@@ -558,8 +558,8 @@ describe("(3) every other reason, and every shape of a row", () => {
 
   it("a code made of tower, floor and stack", async () => {
     const o = await begin("c3c");
-    // The reader joins the three columns with a dash.
-    await o.unit(SONG, ["SA1-05-02"]);
+    // The reader joins the three columns the way the tower is written: «SA1» takes dots, «S12» dashes.
+    await o.unit(SONG, ["SA1.05.02"]);
     const headers = [label("Building"), "Tầng", "Căn", label("ListPrice")];
     const run = await o.start({
       headers,
@@ -570,7 +570,7 @@ describe("(3) every other reason, and every shape of a row", () => {
       ],
     });
     expect(run.promised).toEqual([0, 1, 2]);
-    await o.offer("SA1-05-02");
+    await o.offer("SA1.05.02");
     const answers = await o.rest(run);
     expect(leftOf(answers)).toEqual([{ row: 1, why: "listed" }]);
     await o.toldOnce(run, answers);
@@ -583,6 +583,8 @@ describe("(3) every other reason, and every shape of a row", () => {
     const codes = fill(BATCH_ROWS + 80);
     const rows = codes.map((c) => [c, PRICE]);
     rows[2] = ["Căn góc, giá tốt trong tuần này", ""];
+    // The batch opens with a row of words: a row marked again anywhere but at its own place is read as something else.
+    rows[BATCH_ROWS] = ["Nhóm căn tầng cao", ""];
     rows[BATCH_ROWS + 4] = ["Các căn dưới đây còn bớt", ""];
     rows[BATCH_ROWS + 10] = [codes[5]!, PRICE];
     const at = BATCH_ROWS + 41;

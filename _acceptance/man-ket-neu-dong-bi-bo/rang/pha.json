@@ -1,0 +1,355 @@
+[
+ {
+  "eval": "E1",
+  "case": "(8)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "select columns, learned",
+    "to": "select contexts, columns, learned"
+   },
+   {
+    "from": "      columns: factsAt(run.columns, rowOffset, rows.length),\n",
+    "to": "      columns: factsAt(run.columns, rowOffset, rows.length),\n      pinned: { contexts: (run as never as { contexts: never[] }).contexts },\n"
+   }
+  ],
+  "says": "(8)",
+  "why": "the marking again reads the contexts pinned when the import opened"
+ },
+ {
+  "eval": "E1",
+  "case": "(9)",
+  "file": "src/modules/imports/imports-http.ts",
+  "edits": [
+   {
+    "from": "        if (promised && !arePromisedOf(promised, b)) return error(\"bad-request\");\n",
+    "to": ""
+   },
+   {
+    "from": "        if (!r.ok) return error(r.problem);\n        const answer",
+    "to": "        if (!r.ok) return error(r.problem);\n        if (promised && !arePromisedOf(promised, b)) return error(\"bad-request\");\n        const answer"
+   }
+  ],
+  "says": "(9)",
+  "why": "the promised rows are checked once the batch is written"
+ },
+ {
+  "eval": "E1",
+  "case": "(6)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  await c.query(\"rollback to savepoint left_out\");\n",
+    "to": ""
+   }
+  ],
+  "says": "reading the list changes no listing",
+  "why": "the readings are never put back"
+ },
+ {
+  "eval": "E1",
+  "case": "(3)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "and k ->> 'why' = any($3::text[])",
+    "to": "and $3::text[] is not null"
+   }
+  ],
+  "says": "the reason is the unit code's",
+  "why": "the reason is that of any cell of the row"
+ },
+ {
+  "eval": "E1",
+  "case": "(2)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  if (on.some((l) => l.open)) return { why: \"listed\" };",
+    "to": "  if (on.length > 0) return { why: \"listed\" };"
+   }
+  ],
+  "says": "the first row of the same batch is withdrawn",
+  "why": "a closed listing counts as one on offer"
+ },
+ {
+  "eval": "E1",
+  "case": "(4)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "{ open: l.open, row: rowOf.get(l.listing) }",
+    "to": "{ open: l.open, row: rowOf.get(l.listing), listing: l.listing }"
+   },
+   {
+    "from": "return { why: \"listed\" };",
+    "to": "return { why: \"listed\", listing: (on.find((l) => l.open) as never as { listing: string }).listing } as never;"
+   }
+  ],
+  "says": "says neither whose it is",
+  "why": "the answer carries the id of the other listing"
+ },
+ {
+  "eval": "E1",
+  "case": "(5)",
+  "file": "src/modules/imports/imports-http.ts",
+  "edits": [
+   {
+    "from": "        const answer: BatchAnswer = promised\n",
+    "to": "        const again = ((globalThis as unknown as { seen?: Set<string> }).seen ??= new Set()).has(`${id}:${b.batchNo}`);\n        ((globalThis as unknown as { seen?: Set<string> }).seen ??= new Set()).add(`${id}:${b.batchNo}`);\n        const answer: BatchAnswer = promised && !again\n"
+   }
+  ],
+  "says": "answers the same",
+  "why": "a batch sent again answers without the list"
+ },
+ {
+  "eval": "E1",
+  "case": "(6)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  } catch (err) {\n",
+    "to": "  } catch (err) {\n    throw err;\n"
+   }
+  ],
+  "says": "each reading of the list broken in turn",
+  "why": "a reading that fails leaves the door"
+ },
+ {
+  "eval": "E1",
+  "case": "(6)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  await c.query(\"rollback to savepoint left_out\");\n",
+    "to": "  if (out) await c.query(\"rollback to savepoint left_out\");\n"
+   }
+  ],
+  "says": "each reading of the list broken in turn",
+  "why": "a reading that fails is caught and not put back"
+ },
+ {
+  "eval": "E1",
+  "case": "(3)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "    out = await read(c, runId, batch);\n",
+    "to": "    out = (await read(c, runId, batch)).filter((r) => r.why !== \"unknown\");\n"
+   }
+  ],
+  "says": "one Excel made a date",
+  "why": "a row with no reason the machine can name is kept silent"
+ },
+ {
+  "eval": "E1",
+  "case": "(7)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "    out = await read(c, runId, batch);\n",
+    "to": "    out = (await read(c, runId, batch)).slice(0, 1);\n"
+   }
+  ],
+  "says": "150 rows left out",
+  "why": "only the first row left out is named"
+ },
+ {
+  "eval": "E1",
+  "case": "(7)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  if (missing.length === 0) return [];\n",
+    "to": "  if (missing.length === 0) {\n    await c.query(\"select 1\");\n    return [];\n  }\n"
+   }
+  ],
+  "says": "no promised row left out",
+  "why": "one more reading where no row is left out"
+ },
+ {
+  "eval": "E1",
+  "case": "(7)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  if (missing.length === 0) return [];\n",
+    "to": "  if (missing.length === 0) return [];\n  await c.query(\"select 1\");\n"
+   }
+  ],
+  "says": "2 rows left out",
+  "why": "one more reading where rows are left out"
+ },
+ {
+  "eval": "E1",
+  "case": "(7)",
+  "file": "src/modules/imports/imports-http.ts",
+  "edits": [
+   {
+    "from": "        if (!r.ok) return error(r.problem);\n        const answer",
+    "to": "        if (!r.ok) return error(r.problem);\n        if (promised && !((globalThis as unknown as { seen?: Set<string> }).seen ??= new Set()).has(`${id}:${b.batchNo}`)) await c.query(\"select 1\");\n        ((globalThis as unknown as { seen?: Set<string> }).seen ??= new Set()).add(`${id}:${b.batchNo}`);\n        const answer"
+   }
+  ],
+  "says": "no promised row left out",
+  "why": "one more reading, only as the batch is first written"
+ },
+ {
+  "eval": "E1",
+  "case": "(6)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  await c.query(\"savepoint left_out\");\n",
+    "to": "  const early = await withoutListing(c, runId, batch.promised);\n  await c.query(\"savepoint left_out\");\n"
+   },
+   {
+    "from": "    out = await read(c, runId, batch);\n",
+    "to": "    out = await read(c, runId, batch, early);\n"
+   },
+   {
+    "from": "async function read(c: Queryable, runId: string, batch: Batch)",
+    "to": "async function read(c: Queryable, runId: string, batch: Batch, early: number[])"
+   },
+   {
+    "from": "  const missing = await withoutListing(c, runId, batch.promised);\n",
+    "to": "  const missing = early;\n"
+   }
+  ],
+  "says": "each reading of the list broken in turn",
+  "why": "the first reading stands before the savepoint"
+ },
+ {
+  "eval": "E1",
+  "case": "(3)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "rows: rows.map((row, r) => (here.has(r) ? row : row.map(() => \"\")))",
+    "to": "rows: asked.map((r) => rows[r - rowOffset]!)"
+   },
+   {
+    "from": "      skipRows: rows.flatMap((_, r) => (here.has(r) ? [] : [r])),\n",
+    "to": "      skipRows: here.size < 0 ? [0] : [],\n"
+   },
+   {
+    "from": "marked.rows[r - rowOffset]!.unit",
+    "to": "marked.rows[asked.indexOf(r)]!.unit"
+   }
+  ],
+  "says": "rows of words, a project said",
+  "why": "the rows are marked again at another place than their own"
+ },
+ {
+  "eval": "E1",
+  "case": "(7)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "  const missing = await withoutListing(c, runId, batch.promised);\n",
+    "to": "  const every = batch.rows.map((_, r) => batch.rowOffset + r);\n  const missing = await withoutListing(c, runId, every);\n"
+   }
+  ],
+  "says": "no promised row left out",
+  "why": "rows nobody promised are looked at"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "  const running = useRef(false);\n",
+    "to": "  const running = useRef(false);\n  const latest = useRef(props.promised);\n  useEffect(() => void (latest.current = props.promised));\n"
+   },
+   {
+    "from": "const promised = at.promised.map(",
+    "to": "const promised = latest.current.map("
+   }
+  ],
+  "says": "what the screen changes while the batches are written",
+  "why": "the promised rows sent follow the screen, not the press"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "          ...at.leftOut,\n",
+    "to": ""
+   }
+  ],
+  "says": "rows left out in both batches",
+  "why": "the rows of an earlier batch are forgotten"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "          {rows.map((r) => (\n",
+    "to": "          {rows.slice(0, 100).map((r) => (\n"
+   }
+  ],
+  "says": "400 rows left out are 400 lines",
+  "why": "the list is cut at a hundred rows"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/paste-add-dialog.tsx",
+  "edits": [
+   {
+    "from": "if (leftOutSays(r, \"paste\")) return setApplied(r);",
+    "to": "if (leftOutSays(r, \"paste\")) return (report(r), setApplied(r));"
+   }
+  ],
+  "says": "stays with the rows left out",
+  "why": "the notice comes as soon as the paste is applied"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/paste-add-dialog.tsx",
+  "edits": [
+   {
+    "from": "        ?.focus();\n  }, [applied]);",
+    "to": "        ?.getAttribute(\"type\");\n  }, [applied]);"
+   }
+  ],
+  "says": "stays with the rows left out",
+  "why": "nothing puts the focus on the close button"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/paste-add-dialog.tsx",
+  "edits": [
+   {
+    "from": "        {heard}\n        {plan.over",
+    "to": "        {plan.over"
+   }
+  ],
+  "says": "a region that stood there before",
+  "why": "the dialog's words come in together with their region"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "      <div role=\"status\" className=\"flex flex-col gap-2\">\n        {done}",
+    "to": "      <div className=\"flex flex-col gap-2\">\n        {done}"
+   }
+  ],
+  "says": "the count and the opening sentence are read out together",
+  "why": "the count and its sentence are not read out"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "edits": [
+   {
+    "from": "export const BATCH_ROWS = 200;",
+    "to": "export const BATCH_ROWS = 200 as number;"
+   }
+  ],
+  "says": "src/modules/imports/store.ts changed since",
+  "why": "one word of store.ts is changed"
+ }
+]

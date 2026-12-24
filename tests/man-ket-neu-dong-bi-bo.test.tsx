@@ -33,16 +33,10 @@ import { FormDialog } from "@/components/candidate/form-dialog";
 import { Button } from "@/components/ui/button";
 import { label } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
-import { NO_CHOICES } from "@/modules/imports";
 import type { BatchAnswer, LeftOutRow, LeftOutWhy } from "@/modules/imports/left-out";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
-import {
-  ApplyBatches,
-  LeftOutRows,
-  type LeftOutShown,
-  type PromisedRow,
-} from "@/modules/imports/ui/import-wizard";
+import { LeftOutRows, type LeftOutShown } from "@/modules/imports/ui/import-wizard";
 import { PasteAddDialog } from "@/modules/imports/ui/paste-add-dialog";
 
 beforeAll(() => {
@@ -96,10 +90,22 @@ const wrote = (created: number, leftOut?: LeftOutRow[] | null): BatchAnswer => (
   ...(leftOut === undefined ? {} : { leftOut }),
 });
 
-/** A preview of the rows sent: each code makes a waiting unit, one that starts with «CO» is on offer already. */
-const previewOf = ({ headers, rows }: { headers: string[]; rows: string[][] }) => {
+type PreviewSent = { headers: string[]; rows: string[][]; choices?: { skipRows?: number[] } };
+/**
+ * A preview of the rows sent: each code makes a waiting unit, one that starts with «CO» is on offer already, one said
+ * twice is the first row's that is not left out.
+ */
+const previewOf = ({ headers, rows, choices }: PreviewSent) => {
   const isListed = (r: string[]) => r[0]!.startsWith("CO");
-  const create = rows.filter((r) => !isListed(r)).length;
+  const taken = new Set<string>();
+  const fates = rows.map((r, i) => {
+    if (choices?.skipRows?.includes(i)) return "skipped";
+    if (isListed(r)) return "listed";
+    if (taken.has(r[0]!)) return "blocked";
+    taken.add(r[0]!);
+    return "create";
+  });
+  const create = fates.filter((f) => f === "create").length;
   return {
     columns: headers.map((header, index) => ({
       index,
@@ -116,11 +122,10 @@ const previewOf = ({ headers, rows }: { headers: string[]; rows: string[][] }) =
           : { mark: "keep", value: r[j], why: "pending" },
       ),
     ),
-    rows: rows.map((r) =>
-      isListed(r)
-        ? { fate: "listed", unit: null }
-        : { fate: "create", unit: { newPending: r[0]! } },
-    ),
+    rows: rows.map((r, i) => ({
+      fate: fates[i],
+      unit: fates[i] === "create" ? { newPending: r[0]! } : null,
+    })),
     counts: { keep: create, fixed: 0, ask: 0, block: 0 },
     createCount: create,
     keptCount: 0,
@@ -134,13 +139,16 @@ const previewOf = ({ headers, rows }: { headers: string[]; rows: string[][] }) =
 function server(reply: (b: BatchSent, sentBefore: number) => Reply | Promise<Reply>) {
   const batches: BatchSent[] = [];
   const undone: string[] = [];
+  const previews: PreviewSent[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (!init?.method || init.method === "GET") return Response.json([]);
       const body: unknown = JSON.parse(String(init.body));
-      if (url.endsWith("/preview"))
-        return Response.json(previewOf(body as { headers: string[]; rows: string[][] }));
+      if (url.endsWith("/preview")) {
+        previews.push(body as PreviewSent);
+        return Response.json(previewOf(body as PreviewSent));
+      }
       if (url === "/api/v1/imports") return Response.json({ id: "run-1" }, { status: 201 });
       if (url.endsWith("/undo")) {
         undone.push(url);
@@ -155,7 +163,7 @@ function server(reply: (b: BatchSent, sentBefore: number) => Reply | Promise<Rep
       return Response.json(answer);
     }),
   );
-  return { batches, undone };
+  return { batches, undone, previews };
 }
 
 const codes = (n: number) => Array.from({ length: n }, (_, i) => `A-${i + 1}`);
@@ -186,7 +194,7 @@ async function importFile(list: readonly string[]) {
   await waitFor(() => expect(screen.getByRole("button", { name: next })).toBeTruthy());
   for (let i = 0; i < 3; i += 1)
     await act(async () => fireEvent.click(screen.getByRole("button", { name: next })));
-  const create = list.filter((c) => c !== "" && !c.startsWith("CO")).length;
+  const create = new Set(list.filter((c) => c !== "" && !c.startsWith("CO"))).size;
   await act(async () => fireEvent.click(screen.getByRole("button", { name: C.apply(create, 0) })));
 }
 const finished = (n: number) =>
@@ -286,38 +294,14 @@ describe("(4) the promised rows sent", () => {
       if (batchNo === 0) await held;
       return wrote(1, []);
     });
-    const rows = codes(202).map((c) => [c]);
-    const promised: PromisedRow[] = rows.map(([code], row) => ({ row, code: code! }));
-    const Screen = () => {
-      const [now, setNow] = useState(promised);
-      return (
-        <>
-          <button onClick={() => setNow(promised.slice(0, 201))}>bỏ dòng cuối</button>
-          <ApplyBatches
-            busy={false}
-            blocked={false}
-            onBlocked={() => {}}
-            words="Áp"
-            table={{ headers: ["Mã căn"], rows, sheet: null, otherSheets: [], fileName: "a.csv" }}
-            choices={NO_CHOICES}
-            promised={now}
-            newFieldColumns={[]}
-            open={async () => "run-1"}
-            onBusy={() => {}}
-            onBanner={() => {}}
-            onDone={() => {}}
-          />
-        </>
-      );
-    };
-    render(<Screen />);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Áp" })));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "bỏ dòng cuối" })));
+    // The last row says the code of the first: left out while the first stands, promised once the first is dropped.
+    await importFile([...codes(201), "A-1"]);
+    await waitFor(() => expect(s.batches).toHaveLength(1));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: `${C.skipRow} 1` })));
+    await waitFor(() => expect(s.previews.at(-1)!.choices?.skipRows).toEqual([0]));
     await act(async () => release());
     await waitFor(() => expect(s.batches).toHaveLength(2));
-    expect(s.batches[1]!.promised, "the rows sent follow the screen, not the press").toEqual([
-      200, 201,
-    ]);
+    expect(s.batches[1]!.promised, "the rows sent follow the screen, not the press").toEqual([200]);
   });
 });
 
@@ -329,6 +313,15 @@ describe("(5) nothing left out, and a list the server could not read", () => {
     expect(block()).toBeNull();
     expect(document.querySelector('[data-state="bi-bo-chua-doc"]')).toBeNull();
     expect(screen.getByText("Đã thêm 5 dòng").closest('[role="status"]')).toBeNull();
+  });
+
+  it("an unread list and no row named: the finish screen still says some may be missing", async () => {
+    server(() => wrote(5, null));
+    await importFile(codes(5));
+    await finished(5);
+    const said = screen.getByText(UNREAD);
+    expect(within(said.closest<HTMLElement>('[role="status"]')!).getByText("Đã thêm 5 dòng"));
+    expect(block()).toBeNull();
   });
 
   it("an unread list says so beside the rows the other batch named", async () => {
@@ -376,7 +369,7 @@ describe("(6) the paste dialog", () => {
       </>
     );
   };
-  async function paste(reply: BatchAnswer, role: Role = "ListAgent") {
+  async function paste(reply: BatchAnswer | Promise<BatchAnswer>, role: Role = "ListAgent") {
     const s = server(() => reply);
     render(
       <SessionRoles roles={[role]}>
@@ -391,7 +384,9 @@ describe("(6) the paste dialog", () => {
     return s;
   }
   const dialog = () => screen.getByRole("dialog");
-  const footerClose = () => within(dialog()).getByRole("button", { name: "Đóng" });
+  /** The button of the form: the × over the corner, outside it, is named «Đóng» as well. */
+  const footerClose = () =>
+    within(dialog().querySelector("form")!).getByRole("button", { name: "Đóng" });
   const WAYS: [string, () => void][] = [
     ["the button", () => fireEvent.click(footerClose())],
     ["Esc", () => fireEvent.keyDown(document.activeElement!, { key: "Escape" })],
@@ -439,6 +434,23 @@ describe("(6) the paste dialog", () => {
     },
   );
 
+  it("what was added and what was not is read out, by a region that stood there before", async () => {
+    let answerWith = (_: BatchAnswer) => {};
+    await paste(new Promise<BatchAnswer>((done) => (answerWith = done)));
+    const quiet = within(dialog())
+      .getAllByRole("status")
+      .filter((s) => s.textContent === "");
+    expect(
+      quiet,
+      "nothing waits to be filled: a region put in with its words is not read",
+    ).toHaveLength(1);
+    await act(async () => answerWith(wrote(5, [{ row: 2, why: "listed" }])));
+    await waitFor(() =>
+      expect(quiet[0]!.textContent).toBe(`Đã thêm 5 ${label("Unit").toLowerCase()}. ${LEAD(1)}`),
+    );
+    expect(quiet[0]!.isConnected).toBe(true);
+  });
+
   it("made-up permission table, a person who may not undo: closing still reports, with no «Hoàn tác»", async () => {
     spies.isUndoRefused = true;
     await paste(wrote(5, [{ row: 2, why: "listed" }]));
@@ -465,7 +477,13 @@ describe("(6) the paste dialog", () => {
     await waitFor(() => expect(lines()).toHaveLength(6));
     cleanup();
     await paste(wrote(6, null));
-    await waitFor(() => expect(within(dialog()).getByText(/Máy chưa đọc được đủ/)).toBeTruthy());
+    await waitFor(() =>
+      expect(
+        within(dialog()).getByText(
+          "Máy chưa đọc được đủ danh sách dòng chưa thêm. Bạn dán lại khối này để thấy dòng nào còn thiếu.",
+        ),
+      ).toBeTruthy(),
+    );
     expect(onApplied).not.toHaveBeenCalled();
   });
 });
