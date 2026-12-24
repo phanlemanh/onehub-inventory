@@ -1,0 +1,166 @@
+# Màn kết nêu dòng bị bỏ — kế hoạch thi công
+
+> **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Làm từng việc một trong một phiên: các việc nối nhau qua cùng một
+> kiểu dữ liệu, và Việc 3–4 cùng sửa màn Nạp tệp.
+
+**Mục tiêu:** nạp tệp hay dán xong, người nạp thấy dòng nào đã hứa mà chưa thêm được: dòng số mấy, mã gì, vì sao.
+
+**Cách làm:** màn gửi kèm mỗi lô số các dòng đã hứa. Sau khi `writeBatch` ghi xong, `left-out.ts` đọc trong cùng giao dịch xem dòng nào không có
+tin và vì sao. Màn cộng dồn qua các lô rồi vẽ một danh sách, dùng cho cả màn kết lẫn hộp dán.
+
+**Thiết kế:** `docs/superpowers/specs/2026-12-24-man-ket-neu-dong-bi-bo-design.md` · hợp đồng và bài đo trong thư mục này.
+
+**Mã đã đọc:** `729321e87` (mã cuối của `can-moi-nap-tu-khop`). Trước Việc 1: hai hàng `gia-so-tran-dung-don-vi` và `can-moi-nap-tu-khop` đã vào
+main, gộp main vào nhánh, đo đường nền ở đúng commit ấy, và đọc lại các chỗ ghi **đọc lại** dưới đây.
+
+## Luật chung
+
+- Không sửa `store.ts`, `table.ts`, `mark.ts`. Không thêm tệp nào trong `src/modules/imports/ui/`.
+- `left-out.ts` không ghi gì; mọi câu đọc đi qua giao dịch của `withCompany` mà cửa `batch` đã mở cho chính người nạp.
+- Câu trên màn chép đúng bảng ở design doc và nằm trong `ui/copy.ts`; từ nghiệp vụ lấy qua `word()` / `label()`.
+- Không câu trả lời nào mang mã tin, mã lần nạp khác, tên người, tên tệp, giá.
+- `FormDialog`: tham số mới không bắt buộc, mặc định «Thôi». `design/component-registry.json` chỉ do `make gen` sinh.
+- Kiểm kiểu nhẹ bằng `node tools/typecheck_own.mjs`; vitest một phần thêm `--coverage.enabled=false`.
+
+## Dễ sót khi chấm
+
+Mỗi dòng có bài ở việc ghi trong ngoặc.
+
+1. Bấm «Bỏ dòng» hay «Quay lại» khi tệp đang ghi: danh sách theo lúc bấm Áp (Việc 3).
+2. Lô chỉ có dòng không hứa: không tra gì thêm (Việc 1).
+3. Dự án riêng của sàn vừa được nối vào danh mục giữa hai lô: đọc lại có thể không ra căn → câu «Máy chưa rõ vì sao», không phải câu sai (Việc 1).
+4. Mọi dòng của lần nạp đều bị bỏ: «Đã thêm 0 dòng» vẫn kèm danh sách, hộp dán vẫn ở lại (Việc 3, 4).
+5. Người nạp không có quyền hoàn tác: đóng hộp dán vẫn có thông báo, không có «Hoàn tác» (Việc 4).
+
+## Việc 1 — Máy chủ nêu dòng bị bỏ
+
+**Tệp:** tạo `src/modules/imports/left-out.ts`, `tests/db/man-ket-neu-dong-bi-bo.db.test.ts`; sửa `src/modules/imports/imports-http.ts` (`BATCH`,
+`batch`).
+
+**Cho việc sau dùng:**
+
+```ts
+/** Why a promised row has no listing. `takenBy` and `row` count rows over the whole file, from 0. */
+export type LeftOutWhy =
+  | { why: "same-file"; takenBy: number }
+  | { why: "listed" | "many-units" | "other-project" | "unknown" };
+export type LeftOutRow = { row: number } & LeftOutWhy;
+/** What a batch answers when the screen sent its promised rows; null when the reading failed and the batch stood. */
+export type LeftOut = LeftOutRow[] | null;
+export type BatchAnswer = Extract<BatchResult, { ok: true }> & { leftOut?: LeftOut };
+
+export async function leftOutOf(
+  c: Queryable,
+  runId: string,
+  batch: ImportTable & { rowOffset: number; choices: Choices; about?: FileAbout; promised: readonly number[] },
+): Promise<LeftOut>;
+```
+
+`BATCH` nhận thêm `promised: z.array(z.number().int().min(0)).max(BATCH_ROWS).optional()`, số dòng đếm trên cả tệp. Số ngoài khoảng của lô → `bad-request`.
+Không gửi `promised` thì câu trả lời y như trước, không có khoá `leftOut`.
+
+**Thuật toán của `leftOutOf`** (chữ ký và bài không tự quyết được):
+
+1. Câu đọc 1: trong các `listingIdOf(runId, row)` của `promised`, cái nào không có trong `listings` của lần nạp này. Không thiếu cái nào → trả `[]`.
+2. Mở điểm lưu `left_out`; từ đây lỗi nào cũng quay về điểm lưu và trả `null`, ghi `console.error` tên lỗi như `guarded` làm.
+3. Câu đọc 2: `columns`, `contexts`, `learned->'awaited'`, `kept`, số lô của `import_runs` theo `runId`.
+4. Lý do của ô mã căn: mục `kept` của dòng ấy có `why` là `duplicate-unit`, `many-units` hay `other-project`. Hai lý do sau trả thẳng.
+5. Các dòng còn lại: gọi `previewImport` với chính lát 200 dòng của lô, mọi dòng khác **để ô trống** và cho vào `skipRows`, `columns` qua `factsAt`,
+   `pinned` qua `contextsAt`, `batchOf` như `writeBatch`. Để trống thì vị trí cột đã ghim vẫn khớp mà chỉ mã của dòng bị bỏ được tra.
+6. Câu đọc 3: các tin đứng trên những căn vừa tìm ra (`listing_units`, và `listing_pending_units` gồm cả căn chờ đã khớp — cùng ba nhánh với câu
+   đọc `listed` trong `store.ts`), kèm còn mở hay không.
+7. Tin thuộc lần nạp này khi mã nằm trong tập `listingIdOf(runId, 0…số dòng)`; chỉ số tìm được là `takenBy`.
+   `duplicate-unit`: tin của lần nạp này, mở hay đóng → `same-file`; không có → `unknown`. Không có mục ô mã: tin **đang mở** của lần nạp này →
+   `same-file`; tin đang mở khác → `listed`; không có tin mở → `unknown`.
+8. Quay về điểm lưu trong mọi trường hợp. Trả danh sách theo thứ tự dòng.
+
+- [ ] Viết bảy ca của E1 theo mẫu `importWorld`, `openOnly`, `sendBatch` của `tests/db/nhap-excel.db.test.ts`; việc đổi dữ liệu nằm giữa `openOnly` và
+      `sendBatch`. Cảnh của ca (2): chép ca «known limit» trong `tests/db/can-moi-nap-tu-khop.db.test.ts`. Câu kiểm mẫu:
+
+```ts
+expect(answer.leftOut).toEqual([{ row: 200, why: "same-file", takenBy: 0 }]);
+expect(JSON.stringify(answer)).not.toMatch(/\[Tên\]|canh-tep|canh-ghi-chu|987654321/);
+```
+
+- [ ] Ca (6), phần đọc ném lỗi: bọc `c` để câu đọc 2 ném lỗi; chờ `200`, `leftOut: null`, tin của lô còn đủ sau khi giao dịch đóng.
+- [ ] Ca (7) đếm câu đọc qua `c.query` bị bọc; lệnh mở và quay về điểm lưu đếm riêng và in ra. Chờ: lô không thiếu dòng nào 1 câu; lô có thiếu =
+      số câu của `previewImport` đúng các dòng ấy + tối đa 3.
+- [ ] Chạy, thấy đỏ vì chưa có `leftOut`: `DB_LANE=<lane> DB_PORT=<port> npx vitest run -c vitest.db.config.ts tests/db/man-ket-neu-dong-bi-bo.db.test.ts`.
+- [ ] Viết `left-out.ts`, nối vào cửa `batch` sau `writeBatch` khi `r.ok && b.promised`. Chạy lại: xanh. Chạy `nhap-excel`, `nap-tep-ap-theo-lo`,
+      `nap-tep-ap-giong-truoc`: xanh, không sửa bài nào.
+- [ ] Commit `feat(imports): a batch answers which promised rows got no listing, and why`.
+
+## Việc 2 — Chữ của nút đóng ở khung hộp thoại chung
+
+**Tệp:** sửa `src/components/candidate/form-dialog.tsx`; `design/component-registry.json` sinh lại; tạo `tests/man-ket-neu-dong-bi-bo.test.tsx` với ca (9).
+
+**Cho việc sau dùng:** `FormDialog` nhận `closeLabel?: string`, vắng thì `FRAME_COPY.confirm.cancel`.
+
+- [ ] Ca (9): không truyền → nút «Thôi», Esc đóng, tiêu điểm về nút đã mở; `closeLabel="Đóng"` → nút «Đóng», không còn «Thôi». Đỏ, sửa, xanh.
+- [ ] `make gen`; `git diff design/component-registry.json` chỉ thêm một thuộc tính. Commit `feat(ui): a form dialog may name its close button`.
+
+## Việc 3 — Màn kết của Nạp tệp
+
+**Tệp:** sửa `src/modules/imports/ui/import-wizard.tsx`, `src/modules/imports/ui/copy.ts`; thêm ca vào `tests/man-ket-neu-dong-bi-bo.test.tsx`.
+**Đọc lại** cả hai tệp sau khi hàng của A vào main: A đang đổi chỗ đọc giá ở màn này.
+
+**Cho việc sau dùng:**
+
+```ts
+export type PromisedRow = { row: number; code: string };
+/** The rows a preview promised, each with its code as the file says it (composed codes through composedRows). */
+export function promisedRows(marked: MarkedTable, rows: readonly string[][]): PromisedRow[];
+export type LeftOutShown = LeftOutRow & { code: string };
+// ApplyBatches: new prop `promised: PromisedRow[]`; onDone's result gains `leftOut: LeftOutShown[]; leftOutUnread: boolean`.
+export function LeftOutRows(p: { rows: LeftOutShown[]; unread: boolean; of: "file" | "paste"; joined?: boolean }): ReactNode;
+```
+
+- `ApplyBatches` chụp `promised` vào `progress` lúc mở lần nạp, gửi `promised` của từng lô, nối `leftOut` của các lô, và giữ `leftOutUnread` khi có
+  lô trả `null`. Lô phải gửi lại thì chỉ nối câu trả lời thành công cuối.
+- `LeftOutRows` không vẽ gì khi `rows` rỗng và đọc được. `data-state="bi-bo"`; vùng cuộn `role="region"`, `tabIndex={0}`, viền tiêu điểm và cách
+  giữ bề rộng chép từ `data-slot="them-can-dong-dan"`; chưa đọc được đủ thì thêm câu ở `data-state="bi-bo-chua-doc"`.
+- Ở màn kết khối đứng ngay dưới `C.done`; `joined` là khi tệp gộp nhiều trang.
+
+- [ ] Thêm năm câu lý do, câu đầu, câu chân, câu chưa đọc được vào `copy.ts` đúng như design doc.
+- [ ] Viết ca (1)–(5), (7), (8) của E2; gói giả khai kiểu `BatchAnswer`. Ca (1) kiểm nguyên dòng, ví dụ `Dòng 4`, `LK09-01`, `Căn này đã lấy ở dòng 1 của tệp.`
+      Ca (4) kiểm thân yêu cầu gửi đi: `promised` của lô hai bằng đúng các dòng đã hứa lúc bấm Áp dù `skipRows` đổi giữa chừng. Đỏ.
+- [ ] Sửa màn; chạy bài mới và mọi bài đơn vị của phần nạp tệp: xanh.
+- [ ] Commit `feat(imports): the finish screen names each promised row that was left out`.
+
+## Việc 4 — Hộp dán ở Bảng hàng
+
+**Tệp:** sửa `src/modules/imports/ui/paste-add-dialog.tsx`, `copy.ts`; thêm ca (6) của E2.
+
+- Không dòng nào bị bỏ và đọc được: gọi `notifyResult` rồi `onApplied` như hôm nay.
+- Có dòng bị bỏ hay chưa đọc được: giữ kết quả trong state; hộp vẽ tiêu đề `P.applied(created)`, mô tả là câu đầu, `LeftOutRows of="paste"`,
+  `closeLabel` «Đóng», không vẽ danh sách xem trước hay nút Áp. `onOpenChange(false)` (nút, Esc, dấu X) → `onApplied` rồi `notifyResult` kèm
+  «Hoàn tác», đúng một lần. `PasteUndo` phải còn được vẽ khi hộp ở trạng thái này.
+- **Đọc lại** `paste-add-provider.tsx`: `onApplied` đóng hộp và đọc lại lưới; thứ tự gọi giữ như hôm nay.
+
+- [ ] Ca (6) đỏ với cả ba cách đóng, sửa, xanh; ca người không có quyền hoàn tác; chạy các bài dán sẵn có không sửa.
+- [ ] Commit `feat(imports): the paste dialog stays to name the rows it could not add`.
+
+## Việc 5 — Bài trình duyệt, lệnh đo và chiều đỏ
+
+**Tệp:** tạo `tests/e2e-db/man-ket-neu-dong-bi-bo.spec.ts`, `rang/chay.sh`, `rang/hai-chieu.mjs`, `rang/pha.json`; điền ma trận trạng thái và bảng khối
+trong `chung-minh-man.md`.
+
+- Bài trình duyệt theo mẫu `tests/e2e-db/nhap-excel.spec.ts`: `page.route` giữ yêu cầu `POST …/batches`, một thành viên khác mở tin trên căn của
+  một dòng qua `/api/v1`, rồi thả yêu cầu. Hai cảnh: Nạp tệp, dán vào Bảng hàng. Mỗi cảnh ở 1440 sáng và 1024 tối: axe không lỗi, màn không cuộn
+  ngang, chụp bốn ảnh E4. Thêm: đóng hộp, bấm «Hoàn tác», căn biến khỏi lưới.
+- `chay.sh`: E1, E2, E3, `anh` như `evals.yaml`; E3 so băm `store.ts`, `table.ts`, `mark.ts`, hai bài cũ và bản mẫu với điểm rẽ khỏi main.
+- `pha.json`: bảy phép phá của E1, bốn của E2, một của E3. `hai-chieu.mjs` chép cách làm của `_acceptance/nap-tep-loi-excel-moi/rang/`; mỗi phép phá phải
+  đỏ ở đúng ca đã khai, và cây trở lại sạch.
+
+- [ ] Chạy từng lệnh E1–E5 và `anh`; đọc mã thoát từng lệnh và dòng cuối. Xem bốn ảnh.
+- [ ] Commit `test(imports): browser proof, commands and red sides of the left-out rows`.
+
+## Việc 6 — Xong S3
+
+- [ ] `make check`; `make e2e`; ba bộ `tests/db` chạm phần nạp tệp; `tests/e2e-db` của hàng.
+- [ ] `make log m="…"`. Đổi `status: implemented`.
+- [ ] Người soát mã với ngữ cảnh sạch đọc cả nhánh; sửa mọi điểm nặng trước khi xin lượt chấm.
+
+## Đối chiếu
+
+AC-1, AC-2, AC-3, AC-4, AC-5: Việc 1, 3 · AC-6: Việc 1, 3, 4 · AC-7: Việc 2, 4 · AC-8: Việc 1, 3, 5.
