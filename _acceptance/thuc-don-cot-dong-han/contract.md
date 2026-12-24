@@ -5,7 +5,7 @@ slug: thuc-don-cot-dong-han
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci, docs]
-status: verified
+status: signed-off
 approved_by:
 approved_at:
 veto_state: mo
@@ -62,3 +62,7 @@ bản; tốc độ thường, bản hiện tại → AC-2. Bản cũ ở tốc �
 - Ngoài-2 (máy định tuyến 2026-12-24, đề xuất S4 known-limits): Người dùng sản phẩm không bị ảnh hưởng. Nếu sau này lời chờ trong bài kiểm bị vô hiệu, phép soát phạm vi vẫn có thể báo là còn nguyên và bộ kiểm lại đỏ oan. — `_acceptance/thuc-don-cot-dong-han/rang/vung.mjs`
 - Ngoài-3 (máy định tuyến 2026-12-24, đề xuất S4 known-limits): Người dùng sản phẩm không bị ảnh hưởng. Phép soát phạm vi có thể báo đạt về một bản bài kiểm khác với bản đang chạy, nếu còn chỗ sửa chưa được lưu vào lịch sử. — `_acceptance/thuc-don-cot-dong-han/rang/vung.mjs`
 - Ngoài-5 (máy định tuyến 2026-12-24, đề xuất S4 known-limits): Nếu tên một nút trên màn đổi sau này, trang hướng dẫn dùng thử có thể vẫn ghi tên cũ mà không phép kiểm nào báo, người thử phải tự tìm nút. — `tests/db/du-lieu-thu-buoc.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-2: Nếu sau này lời chờ trong bài kiểm bị vô hiệu, phép soát phạm vi vẫn có thể báo là còn nguyên và bộ kiểm lại đỏ oan. Người dùng sản phẩm không bị ảnh hưởng.
+  - Ngoài-3: Phép soát phạm vi có thể báo đạt về một bản bài kiểm khác với bản đang chạy, nếu còn chỗ sửa chưa được lưu vào lịch sử. Người dùng sản phẩm không bị ảnh hưởng.
+  - Ngoài-5: Nếu tên một nút trên màn đổi sau này, trang hướng dẫn dùng thử có thể vẫn ghi tên cũ mà không phép kiểm nào báo, người thử phải tự tìm nút.
