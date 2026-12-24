@@ -46,7 +46,7 @@ hồ sơ chủ nhà», không thành câu hỏi và không chặn Áp.
   máy chủ từ chối ở cả lúc mở lẫn lúc ghi từng đợt. (cross-layer)
 - **AC-7** — Given sàn đã nạp tệp như vậy trước bản sửa, nên mẫu nhập còn nhớ cột ấy là trường riêng và bảng có cột ấy, When nạp lại cùng dạng tệp,
   Then cột hiện một dòng chờ người với đúng một câu trả lời là bỏ cột, trả lời rồi thì nạp xong; When dán một khối vào dòng thêm mới, Then các
-  dòng vẫn thêm được và hộp dán nêu cột bị bỏ. Cả hai lối, không giá trị nào của cột vào sàn. (cross-layer)
+  dòng vẫn thêm được, mọi ô khác của dòng được ghi đủ, và hộp dán nêu tên cột bị bỏ như mọi cột bị bỏ khác. Cả hai lối, không giá trị nào của cột vào sàn. (cross-layer)
 - **AC-8** — Given cột nói về người mà tên viết dính hay lẫn ký tự vô hình, When máy hỏi Claude nghĩa của cột, Then cột chủ nhà không được hỏi,
   còn cột người khác («Tênkhách», «Sốtàikhoản», «Emailkhách») chỉ gửi tên cột, không gửi giá trị nào. Mọi cột hôm nay không gửi giá trị thì vẫn
   không gửi.
@@ -66,10 +66,11 @@ Không quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳn
 
 - OOS-1: tiêu đề viết đúng nhưng không nêu chủ nhà («Chủ», «Người bán», «Hotline», «Di động», «Email», «CCCD»): vẫn thành trường riêng như hôm
   nay (Hỏi-1).
-- OOS-2: nhận cột bằng giá trị trong ô, như cột toàn số điện thoại (Hỏi-1).
+- OOS-2: nhận cột bằng giá trị trong ô (Hỏi-1). Vì vậy ba đường sau chưa được che: cột không có tên hay tên chỉ là số, thường gặp khi «Chủ nhà»
+  viết trên hai cột mà không gộp ô; khối dán vào một cột khác của bảng; tên hay số nằm trong cột khác như «Ghi chú».
 - OOS-3: cho nạp cột giá có chữ «chủ nhà» (Hỏi-2).
 - OOS-4: dọn tên và số đã lỡ vào trường riêng từ trước. Giám sát đếm trên bản thử trong việc riêng.
-- OOS-5: tên trường riêng do người tự đặt ở Cài đặt.
+- OOS-5: kiểm tên trường riêng do người đặt, ở Cài đặt hay ngay lúc nạp, và tên do Claude gợi ý.
 - OOS-6: lần nhập đã mở trước lúc đưa bản sửa lên thì các đợt còn lại ghi theo cột đã ghim. Khoảng ấy ngắn, và chưa sàn nào nạp tệp thật.
 
 ## Notes

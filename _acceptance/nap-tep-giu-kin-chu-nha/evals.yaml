@@ -53,7 +53,7 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E7
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
-    expected: "exit 0. Sàn có sẵn trường «SĐTchủnhà» và mẫu nhập ghép cột vào trường ấy, đúng như bản trước sửa để lại. Nạp lại: xem trước trả block, lý do owner-column; Áp thẳng bị từ chối và không ghi gì; chọn bỏ cột rồi Áp thì tin được tạo. Dán một khối phủ cột ấy bằng đúng kế hoạch của pasteTable: các dòng thêm được. Cả hai lối, không giá trị nào của cột nằm trong sàn. Đối chứng: cùng mẫu với cột «Ngân hàng» thì giá trị vào sàn."
+    expected: "exit 0. Sàn có sẵn trường «SĐTchủnhà» và mẫu nhập ghép cột vào trường ấy, đúng như bản trước sửa để lại. Nạp lại: xem trước trả block, lý do owner-column; Áp thẳng bị từ chối và không ghi gì; chọn bỏ cột rồi Áp thì tin được tạo. Dán một khối phủ cột ấy bằng đúng kế hoạch của pasteTable: các dòng thêm được, và mọi ô khác của từng dòng đọc lại từ cơ sở dữ liệu đúng như đã dán. Cả hai lối, không giá trị nào của cột nằm trong sàn. Đối chứng: cùng mẫu với cột «Ngân hàng» thì giá trị vào sàn."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-7

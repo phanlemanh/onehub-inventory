@@ -36,7 +36,7 @@ sách cách viết, không vá cả lớp. Phiên soát chỉ ra nó bỏ oan 44
 | | Phép cũ | Phép mới |
 |---|---|---|
 | 19 cách viết hỏng của phiên soát | giữ 3 | giữ 19 |
-| 12 cách viết lạ khác | giữ 0 | giữ 12 |
+| 12 cách viết lạ khác, liệt kê dưới bảng | giữ 0 | giữ 12 |
 | 11 cách thiếu một khoảng trắng của phản biện | giữ 0 | giữ 11 |
 | 54 tiêu đề, mọi cách bỏ khoảng trắng: 3.392 lượt | — | sót 64, đều là «Giá bán kỳ vọng của chủ nhàT12/2026» |
 | 1.700 lượt chèn ký tự vô hình | sót 750 (15 ký tự, mỗi ký tự 50; U+034F và U+FE0F không sót) | sót 0 |

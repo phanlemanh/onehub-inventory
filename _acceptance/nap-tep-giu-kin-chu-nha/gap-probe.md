@@ -31,4 +31,5 @@ xử trước thẻ.
 |---|---|---|---|
 | P1 | Chữ số bị coi như khoảng trắng. | «Lô số 1 · DT», «S1 · DT» là diện tích mà bị bỏ; 44 trên 84 tên cột. | fixed: dãy số là vách ngăn; 84 tên vào AC-4 và E4, bỏ oan 0 |
 | P2 | Mã `_xHHHH_` của Excel chỉ xử một mã. | «Chủ_x000A_nhà», «Chủ_x200B_nhà» lọt. | fixed: đổi mọi mã về ký tự nó thay; E2 |
+| P1 | Ba đường chỉ nhận ra bằng giá trị: cột không tên, khối dán vào cột khác, tên hay số trong cột khác. | Chủ kho tưởng hàng này che hết. | human-gate1: nêu ở OOS-2 và trên thẻ |
 | P2 | «S ĐT», cột chỉ ghi «ĐT», tên trường đặt lúc nạp. | Số điện thoại vẫn vào sàn. | human-gate1: ghi vào Notes, nêu trên thẻ; Hỏi-1 nói lối (c) bắt được «ĐT» |
