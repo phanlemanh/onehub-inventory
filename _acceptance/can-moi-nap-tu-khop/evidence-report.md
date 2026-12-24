@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: b686771031245c58ae54dbc6140ec1df69a611b8
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-25
 ---
 
 # Evidence Report: can-moi-nap-tu-khop
