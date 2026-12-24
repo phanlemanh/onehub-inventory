@@ -1,7 +1,7 @@
 schema_version: 1
 feature_slug: cach-ly-khong-do-oan
-# Lệnh riêng của hồ sơ chạy từ rang/chay.sh, viết ở bước làm (không thêm khoá vào _acceptance/config.yaml). Mỗi eval có cơ sở dữ liệu
-# dựng một Postgres dùng-rồi-bỏ của riêng nó, gỡ khi thoát. «Bộ chạy gốc» lấy bằng git show ở điểm rẽ khỏi main, sha ghi trong rang/goc.txt.
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh, viết ở bước làm (không thêm khoá vào _acceptance/config.yaml). E3, E8 và E10 dựng
+# Postgres dùng-rồi-bỏ của riêng mình, gỡ khi thoát; E4 tới E7 dùng chung Postgres của dãy, phải đang chạy (make db-up). «Bộ chạy gốc» lấy bằng git show ở điểm rẽ khỏi main, sha ghi trong rang/goc.txt.
 # Mỗi bản phá là một bản chép tạm của db/, thay đúng một chỗ và kiểm lần thay thật sự đổi tệp. Chờ theo sự kiện, không ngủ cố định.
 evals:
   - id: E1
@@ -9,7 +9,7 @@ evals:
     executor: test
     cmd: npx vitest run tests/cach-ly-so-ca.test.ts --coverage.enabled=false --reporter=verbose -t "a listed case is never called unlisted"
     paths: ["db/scripts/cach-ly.sh", "tests/cach-ly-so-ca.test.ts", "tests/fixtures/cach-ly-d85d815.sh"]
-    expected: "exit 0, ba ca. Bài rút đúng hàm chay_bo_kiem của bộ chạy rồi chạy nó với danh sách 61 tên dài hơn 64 KiB (ca đầu của bài khẳng định cỡ ấy): không dòng HỎNG, mã 0. Chiều đỏ trong cùng tệp: bộ chạy còn ống (tests/fixtures/cach-ly-d85d815.sh) trên cùng đầu vào thoát 1 và có đúng câu 'HỎNG ca-dau: ca không có trong danh sách'."
+    expected: "exit 0, ba ca. Bài rút đúng hàm chay_bo_kiem của bộ chạy rồi chạy nó với danh sách 61 tên dài hơn ba bộ đệm ống (192 KiB; ca đầu của bài khẳng định cỡ ấy, để trên Linux ống cũng vỡ mọi lần): không dòng HỎNG, mã 0. Chiều đỏ trong cùng tệp: bộ chạy còn ống (tests/fixtures/cach-ly-d85d815.sh) trên cùng đầu vào thoát 1 và có đúng câu 'HỎNG ca-dau: ca không có trong danh sách'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2

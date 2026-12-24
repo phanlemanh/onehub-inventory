@@ -1,7 +1,9 @@
 // Row cach-ly-khong-do-oan, E1 and E2: the isolation runner looks up a case name in its own list without a pipe.
 // `printf list | grep -q name` under pipefail reads a listed name as unlisted when grep stops at the match and printf
-// dies of SIGPIPE. With 63 short names that happens once in thousands of lookups; a list longer than a pipe buffer
-// (64 KiB) makes it happen every time, so the red direction does not depend on luck. No database: psql is replaced.
+// dies of SIGPIPE. With 63 short names that happens once in thousands of lookups. A list a little longer than a pipe
+// buffer (64 KiB) is still luck on Linux: grep takes one read, and printf may fit the rest in before grep closes the
+// pipe (117 KiB: 123 of 1,500 lookups). A list of over three buffers cannot fit, so the red direction does not depend on
+// luck. Names over some 5,000 letters are too long for the grep of macOS. No database: psql is replaced.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,8 +16,10 @@ const NOW = readFileSync(join(ROOT, "db/scripts/cach-ly.sh"), "utf8");
 /** The runner of commit d85d815, byte for byte: it still has the pipe. */
 const OLD = readFileSync(join(ROOT, "tests/fixtures/cach-ly-d85d815.sh"), "utf8");
 const PIPE_BUFFER = 64 * 1024;
+/** The pipe holds one, grep reads at most one and a half before it stops: three never fit. */
+const BUFFERS = 3;
 const FIRST = "ca-dau";
-const NAMES = [FIRST, ...Array.from({ length: 60 }, (_, i) => `ca-${i}-${"x".repeat(2_000)}`)];
+const NAMES = [FIRST, ...Array.from({ length: 60 }, (_, i) => `ca-${i}-${"x".repeat(4_000)}`)];
 const unlisted = (name: string) => `HỎNG ${name}: ca không có trong danh sách`;
 
 /** Runs the runner's own chay_bo_kiem on `printed` cases, with CA_SQL = NAMES; returns its fault lines and exit code. */
@@ -37,8 +41,8 @@ function check(runner: string, printed: readonly string[]): { code: string; faul
 }
 
 describe("isolation runner: a listed case is never called unlisted (E1)", () => {
-  it("the list is longer than a pipe buffer, so a pipe breaks every time", () => {
-    expect(NAMES.join("\n").length).toBeGreaterThan(PIPE_BUFFER);
+  it("the list is over three pipe buffers long, so a pipe breaks every time", () => {
+    expect(NAMES.join("\n").length).toBeGreaterThan(BUFFERS * PIPE_BUFFER);
   });
 
   it("every listed case printed once: no fault, exit 0", () => {
