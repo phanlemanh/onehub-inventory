@@ -65,7 +65,7 @@ interface Scene {
  * without one, so the preview promises both rows. Once the company admin gives the second its project they are one unit.
  */
 async function scene(browser: Browser, info: TestInfo, tag: string): Promise<Scene> {
-  const world = await makeWorld(info, tag, ["ListAgent", "CompanyAdmin"]);
+  const world = await makeWorld(info, tag, ["ListAgent", "CompanyAdmin", "TeamLead"]);
   const mark = world.stamp
     .replaceAll(/[^a-z0-9]/gi, "")
     .slice(-8)
@@ -95,11 +95,10 @@ async function scene(browser: Browser, info: TestInfo, tag: string): Promise<Sce
       [unit, `${slug}/${code}`],
     );
   const known = await pendingUnit(world, first);
-  await rows("update company_pending_units set subdivision_key = $2, unit_key = $3 where id = $1", [
-    known,
-    slug,
-    unit,
-  ]);
+  await rows(
+    "update company_pending_units set subdivision_key = $2, unit_key = $3, matched_at = now() where id = $1",
+    [known, slug, unit],
+  );
   const waiting = await pendingUnit(world, taken);
   const offered = `OF${mark}-1`;
   const offeredUnit = await pendingUnit(world, offered);
@@ -108,7 +107,14 @@ async function scene(browser: Browser, info: TestInfo, tag: string): Promise<Sce
   list[AT_OFFERED - 1] = [offered, PRICE];
   list[AT_TAKEN - 1] = [taken, PRICE];
   const change = async () => {
-    await openListing(world, { pendingUnitId: offeredUnit });
+    // The helper gives the listing to the list agent, who is the one importing here: another member keeps it.
+    const listing = await openListing(world, { pendingUnitId: offeredUnit });
+    const other = world.people.TeamLead!;
+    await rows(
+      "update listings set list_agent_user_id = $2, list_agent_full_name = $3 where id = $1",
+      [listing, other.userId, other.name],
+    );
+    // Somebody who is a company admin only: a person who may also see the imports would keep the unit for its row.
     const admin = await signedIn(browser, info, world, "CompanyAdmin");
     const given = await admin.page.request.post("/api/v1/company-layer/pending-units/assign", {
       data: { ids: [waiting], subdivisionKey: slug },
