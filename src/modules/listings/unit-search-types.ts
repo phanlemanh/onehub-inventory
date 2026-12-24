@@ -1,6 +1,8 @@
 // The answer of the unit-code search (roadmap row 12, AC-2, AC-3, AC-11): GET /api/v1/catalog/units?code=. Pure and
 // browser-safe, so the draft and «Gắn sang căn khác» read the wire shape without importing the server code that builds
 // it (unit-search.ts re-exports these).
+import type { ProjectOption } from "@/modules/company-config";
+
 import type { Unit } from "../../generated/ontology";
 
 import { TYPED_LIMIT } from "./add-listing-body";
@@ -24,7 +26,6 @@ export interface FoundCatalogFields
       Unit,
       | "upi"
       | "unitNumber"
-      | "buildingName"
       | "floor"
       | "livingArea"
       | "bedroomsTotal"
@@ -32,8 +33,20 @@ export interface FoundCatalogFields
       | "propertySubType"
     > {
   subdivisionName: string;
+  /** The tower or row; a unit of the catalog can be without one (row DT-9), so nothing here may count on it. */
+  buildingName?: string;
   complexName?: string;
 }
+
+/** Who keeps an open listing, as its inventory row says it (row DT-6, AC-7). */
+export interface UnitKeeper {
+  name: string;
+  /** The person who asks keeps it. */
+  self: boolean;
+}
+
+/** The keepers of the open listings an answer names, by listing id; a listing nobody keeps is not in it. */
+export type UnitKeepers = Readonly<Record<string, UnitKeeper>>;
 
 /** One unit the search found: a catalog unit, or a pending unit of the company not yet matched to one. */
 export type FoundUnit =
@@ -68,4 +81,43 @@ export interface UnitSearch {
   code: string;
   units: FoundUnit[];
   near: NearUnit[];
+  /**
+   * Row DT-6 (AC-2): every unit a low-rise code names when it comes without its project, catalog and waiting, each with
+   * its project; never chosen for the person. Absent for any other code.
+   */
+  lowRise?: FoundUnit[];
+  /** Who keeps the open listings among these units; absent when none is kept. */
+  keepers?: UnitKeepers;
 }
+
+/** A tower or a row, with the project it is in. */
+export interface PlaceBuilding {
+  project: ProjectOption;
+  name: string;
+}
+
+/** What the search answers for words (row DT-6, AC-1): projects, towers and units that fit, none chosen. */
+export interface PlaceSearch {
+  text: string;
+  projects: ProjectOption[];
+  buildings: PlaceBuilding[];
+  units: FoundUnit[];
+  /** There are more than these: the person types on to narrow it down. */
+  more: boolean;
+  keepers: UnitKeepers;
+}
+
+/** The towers of one project (AC-4). */
+export interface PlaceBuildings {
+  buildings: string[];
+}
+
+/** The units of one tower, or those of the project without a tower (AC-4). */
+export interface PlaceUnits {
+  units: FoundUnit[];
+  keepers: UnitKeepers;
+}
+
+/** The most units, and the most projects or towers, the search by words answers. */
+export const FOUND_UNITS_LIMIT = 8;
+export const FOUND_PLACES_LIMIT = 5;

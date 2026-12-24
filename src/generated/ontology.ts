@@ -464,7 +464,7 @@ export interface ListingEvent {
   /** Order of writing across the company; breaks ties between events of the same instant. */
   seq: number;
   kind: ListingEventKind;
-  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). When the file wrote the status in other words than the status the listing took, it also carries those words (`statusWritten`): the one free text of the history, left out as the rule status-text-to-history of ImportRun says (decision 0100). */
   change: Record<string, unknown> | unknown[];
   /** id of Member */
   actorUserId: string;
@@ -577,6 +577,35 @@ export interface MemberHandover {
   restoredListings?: number;
   restoredContacts?: number;
   kept?: number;
+}
+
+export type MessagingChannelKind = "zalo";
+
+export type MessagingChannelState = "new" | "connected" | "dropped" | "expired" | "disconnected";
+
+export type MessagingChannelExpiredReason = "refused" | "kicked" | "opened-elsewhere" | "key-missing";
+
+/** The brokerage's own Zalo number connected to the product: one for each company, connected by a company admin who scans a code, seen connected, lost or expired, and disconnected by a company admin. It records when a message last came, never the message, its sender or the session key. Nothing sends through it by itself. Our own (row ZL-1, decision 0093). */
+export interface MessagingChannel {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  kind: MessagingChannelKind;
+  state: MessagingChannelState;
+  expiredReason?: MessagingChannelExpiredReason;
+  accountName?: string;
+  connectedBy?: string;
+  /** ISO datetime */
+  connectedAt?: string;
+  disconnectedBy?: string;
+  /** ISO datetime */
+  disconnectedAt?: string;
+  /** ISO datetime */
+  stateAt: string;
+  /** ISO datetime */
+  lastMessageAt?: string;
+  /** ISO datetime */
+  serviceSeenAt?: string;
 }
 
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
@@ -1008,6 +1037,15 @@ export interface EraseContactPersonalDataInput {
 export interface RecordWebVitalsInput {
 }
 
+export interface ViewMessagingChannelInput {
+}
+
+export interface ConnectMessagingChannelInput {
+}
+
+export interface DisconnectMessagingChannelInput {
+}
+
 /** Implement these in src/actions/ — one function per ontology action. */
 export interface ActionHandlers {
   /** Read the roles one holds in the company of the session. */
@@ -1126,6 +1164,12 @@ export interface ActionHandlers {
   eraseContactPersonalData(input: EraseContactPersonalDataInput, ctx: ActionContext): Promise<void>;
   /** Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session. */
   recordWebVitals(input: RecordWebVitalsInput, ctx: ActionContext): Promise<void>;
+  /** See whether the brokerage's messaging channel is connected, since when and by whom, and the code while it is scanned. */
+  viewMessagingChannel(input: ViewMessagingChannelInput, ctx: ActionContext): Promise<void>;
+  /** Ask for a code and connect the brokerage's messaging channel by scanning it, for the first time or again. */
+  connectMessagingChannel(input: ConnectMessagingChannelInput, ctx: ActionContext): Promise<void>;
+  /** Disconnect the brokerage's messaging channel; its session key is deleted and connecting again needs a new scan. */
+  disconnectMessagingChannel(input: DisconnectMessagingChannelInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -2637,6 +2681,78 @@ export const ACTIONS: readonly ActionSpec[] = [
       db: ["table web_vital_samples insert"],
     },
   },
+  {
+    name: "viewMessagingChannel",
+    description: "See whether the brokerage's messaging channel is connected, since when and by whom, and the code while it is scanned.",
+    entity: "MessagingChannel",
+    kind: "query",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/messaging/channel"],
+      db: ["table messaging_channels select", "table messaging_channel_codes select", "function app.messaging_clean_codes()"],
+    },
+  },
+  {
+    name: "connectMessagingChannel",
+    description: "Ask for a code and connect the brokerage's messaging channel by scanning it, for the first time or again.",
+    entity: "MessagingChannel",
+    kind: "create",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/channel/code", "POST /api/v1/messaging/channel/code/watch"],
+      db: ["table messaging_channels insert (company_id)", "table messaging_channel_codes insert (company_id)", "table messaging_channel_codes insert (channel_id)", "table messaging_channel_codes insert (requested_by)", "table messaging_channel_codes update", "function app.messaging_clean_codes()"],
+    },
+  },
+  {
+    name: "disconnectMessagingChannel",
+    description: "Disconnect the brokerage's messaging channel; its session key is deleted and connecting again needs a new scan.",
+    entity: "MessagingChannel",
+    kind: "delete",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/channel/disconnect"],
+      db: ["table messaging_channels update (state)", "table messaging_channels update (state_at)", "table messaging_channels update (expired_reason)", "table messaging_channels update (account_name)", "table messaging_channels update (disconnected_by)", "table messaging_channels update (disconnected_at)", "table messaging_channel_codes update", "function app.messaging_clean_codes()"],
+    },
+  },
 ];
 
 export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
@@ -2668,6 +2784,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "GET /api/v1/health",
     reason: "Read-only health of the running build (row 22) — commit, environment and whether the connection role passes the query door; reads no company data and needs no session.",
+    reads: [],
+  },
+  {
+    door: "POST /api/v1/messaging/service",
+    reason: "The messaging service reports its connections and asks for work (decision 0093); it is no person, so a key opens the door before the body is read and it reaches the two messaging tables only.",
     reads: [],
   },
   {
@@ -2716,6 +2837,16 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     reads: ["table listings select"],
   },
   {
+    door: "function app.messaging_service_report(text, jsonb)",
+    reason: "The messaging service, no person and no company, says how the connections it holds are; it touches the two messaging tables only and refuses a signed-in session (row ZL-1, decision 0093).",
+    reads: [],
+  },
+  {
+    door: "function app.messaging_service_work(text, jsonb)",
+    reason: "Gives the messaging service the channels it holds and the scans to run; the same two tables and the same refusal (row ZL-1, decision 0093).",
+    reads: [],
+  },
+  {
     door: "function app.catalog_units_on_offer(text[])",
     reason: "Reads which of these catalog units the company has on offer, so a waiting unit is not matched into a second open listing (row NT-D); runs as the caller, so the row rules of the listings still apply.",
     reads: ["table listing_units select", "table listing_pending_units select"],
@@ -2749,6 +2880,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],
   Member: ["name"],
+  MessagingChannel: ["accountName"],
   OwnerCall: ["note"],
   ShareLink: ["recipientName"],
 };

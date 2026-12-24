@@ -200,6 +200,7 @@ describe("screens", () => {
         // Row 19a: the permission table and the admin log, read only.
         "/settings/roles",
         "/settings/admin-log",
+        "/settings/zalo",
         "/settings/appearance",
         // Row IA-2: the person's profile and companies, in the person's group of the settings entry.
         "/settings/profile",

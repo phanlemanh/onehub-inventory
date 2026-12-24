@@ -1,16 +1,26 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
-import { ROW_LIMIT, type ReadProblem } from "../read-file";
+import { ROW_LIMIT, type ReadProblem, type Refused } from "../read-file";
 import { formatMoney } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { AboutField, AboutLine, ContextSource } from "../file-context";
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
+import type { LongSheet } from "../shape";
 import type { AskedReason } from "../table";
 
 /** A concept's label inside a sentence: the product's word, lower case (the same as src/app/(app)/layout.tsx). */
 const word = (c: Parameters<typeof label>[0]) => label(c).toLocaleLowerCase("vi");
+
+/** Row NT-I: at most three sheets by name, then how many more; and the limit with what to do about it. */
+const NAMED_SHEETS = 3;
+const sheetList = (parts: readonly string[]) => {
+  const more = parts.length - NAMED_SHEETS;
+  return `Trang ${parts.slice(0, NAMED_SHEETS).join(", ")}${more > 0 ? ` và ${more} trang khác` : ""}`;
+};
+const perSheet = `mỗi trang tối đa ${ROW_LIMIT.toLocaleString("vi")} dòng`;
+const splitSheets = (n: number) => `Tách ${n > 1 ? "các trang" : "trang"} này rồi nạp từng phần.`;
 
 /** Row NT-C: what one cell asked for each reason is called in a count. */
 const ASKED_CELLS: Record<AskedReason, string> = {
@@ -38,8 +48,13 @@ const UNREAD_WHY: Readonly<Record<string, string>> = {
   "floor-unread": "Chưa đọc ra số — gõ lại bằng chữ số",
   "date-unread": "Chưa đọc ra ngày — gõ đủ ngày/tháng/năm",
   "wrong-kind": "Không đúng kiểu của cột này",
+  // Row NT-S: what is missing is a choice, not a spelling.
+  "status-not-reachable": `${label("Unit")} mới nạp chưa đặt được trạng thái này. Chọn trạng thái khác; chưa chọn thì căn ở «${label("StatusIncomplete")}».`,
+  "status-needs": `Cần ${label("WithdrawnReason").toLocaleLowerCase("vi")}. Chưa chọn thì căn ở «${label("StatusIncomplete")}».`,
 };
 const UNKNOWN_WORD = "Máy chưa hiểu chữ này — gõ cách viết đúng";
+/** A word of the status column the machine does not know: its answer is a button, never a spelling to type. */
+const UNKNOWN_STATUS = `Máy chưa biết chữ này. Chọn một trạng thái; chưa chọn thì căn ở «${label("StatusIncomplete")}».`;
 
 /** The row numbers a person reads: the first row under the header is 1. */
 const rowList = (rows: readonly number[]) => rows.map((r) => r + 1);
@@ -53,8 +68,18 @@ export const IMPORT_COPY = {
   readFrom: "Đọc từ tệp",
   sheetsLabel: "Trang",
   sheetButton: (name: string, n: number) => `${name} · ${n.toLocaleString("vi")} dòng`,
-  sheetOver: (name: string) => `${name} · hơn ${ROW_LIMIT.toLocaleString("vi")} dòng`,
-  sheetOverWhy: `Trang này hơn ${ROW_LIMIT.toLocaleString("vi")} dòng — tách thành tệp nhỏ hơn rồi nạp.`,
+  /** A sheet whose count stopped early (row NT-I): `n` is the count it is past. */
+  sheetOver: (name: string, n: number) => `${name} · hơn ${n.toLocaleString("vi")} dòng`,
+  /** Under the list: which sheets cannot be chosen, and why. */
+  longWhy: (names: readonly string[]) =>
+    `${sheetList(names.map((n) => `«${n}»`))} không chọn được: ${perSheet}. ${splitSheets(names.length)}`,
+  /** The file is refused: no sheet fits, or the header row chosen makes the open one too long. */
+  longRefused: (sheets: readonly LongSheet[]) =>
+    `${sheetList(
+      sheets.map(
+        (s) => `«${s.name}» có ${s.exact ? "" : "hơn "}${s.rows.toLocaleString("vi")} dòng`,
+      ),
+    )}, ${perSheet}. ${splitSheets(sheets.length)}`,
   sameHeader: (names: string[]) =>
     `${names.length > 1 ? "Các trang" : "Trang"} ${names.map((n) => `«${n}»`).join(", ")} cùng tiêu đề với trang này.`,
   merge: (sheets: number, rows: number) =>
@@ -119,7 +144,10 @@ export const IMPORT_COPY = {
     why === "price-far" && median !== undefined
       ? `${ASKED_WHY[why]} (ở giữa là ${formatMoney(median)})`
       : ASKED_WHY[why],
-  unreadWhy: (why: string) => UNREAD_WHY[why] ?? UNKNOWN_WORD,
+  unreadWhy: (why: string, isStatus = false) =>
+    UNREAD_WHY[why] ?? (isStatus ? UNKNOWN_STATUS : UNKNOWN_WORD),
+  /** Row NT-S: the answers row by row, closed under the one answer for the whole group. */
+  rowByRow: "Trả lời từng dòng",
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */
   askedCells: (why: AskedReason, n: number, rows: readonly number[], isMore: boolean) =>
     `${n} ${ASKED_CELLS[why]} (dòng ${rowList(rows).join(", ")}${isMore ? "…" : ""})`,
@@ -146,8 +174,7 @@ export const IMPORT_COPY = {
   toNote: "ghi chú",
   toProposal: "đề xuất (cần người)",
   /** The cells that say a deposit was paid (Cổng 1.5): they stay in the note as written and propose nothing. */
-  depositCells: (n: number) =>
-    `${n} ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.`,
+  depositCells: (n: number) => `${n} ô ghi đã cọc — giữ nguyên chữ, không thành đề xuất.`,
   /** The mark of a proposal the machine never applies on its own (Hỏi-2). */
   needsPerson: "Cần người",
   proposalAsk: (rows: number) =>
@@ -278,6 +305,10 @@ export const PROBLEM_WORDS: Record<ReadProblem, string> = {
   "not-utf8":
     "Tệp .csv không lưu bằng UTF-8, dấu tiếng Việt sẽ hỏng. Trong Excel: Lưu thành → CSV UTF-8, rồi chọn lại.",
 };
+
+/** Why a file is refused, naming the long sheets when the reader knows them (row NT-I). */
+export const problemWords = (r: Refused): string =>
+  r.long?.length ? IMPORT_COPY.longRefused(r.long) : PROBLEM_WORDS[r.problem];
 
 export const WHY_WORDS: Record<string, string> = {
   template: `Theo ${word("ImportTemplate")} của ${word("Company")}`,

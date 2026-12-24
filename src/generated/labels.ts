@@ -325,6 +325,10 @@ export const LABELS = {
   PriceUnitMillion: {"pref": "Triệu đồng"},
   PriceUnitDong: {"pref": "Đồng, viết đủ số"},
   PriceUnitMillionPerSqm: {"pref": "Triệu đồng mỗi m²"},
+  MessagingChannel: {"pref": "Zalo của sàn"},
+  ViewMessagingChannel: {"pref": "Xem kết nối"},
+  ConnectMessagingChannel: {"pref": "Nối bằng quét mã"},
+  DisconnectMessagingChannel: {"pref": "Ngắt kết nối"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import { GIAO as RUNNER_GIAO } from "../tools/e2e_templates/runner";
 import { GIAO, handOver, type PwReport, rows } from "./e2e-db/dem-giao-nhan";
+import { testFiles } from "./e2e-db/dem-giao-nhan";
 import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -349,5 +350,187 @@ describe("doc nhieu bao cao (1W-5)", () => {
     const r = countFolder({ ...parts(), "co-phien.json": inn });
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/^bao cao trung phan: co-phien\.json cung /m);
+  });
+});
+
+// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong): the database tests come as two reports, one per half. The
+// stored report is a green CI run of main (76 files, 1174 tests; fields the count does not read left out), split here by
+// the selection ci-db.sh prints for odd and even places. Every call names its files with --tep-bai: a test file main
+// gains later is not in the stored reports.
+interface DbReport {
+  startTime: number;
+  testResults: {
+    name: string;
+    startTime: number;
+    endTime: number;
+    assertionResults: { ancestorTitles: string[]; title: string; status: string }[];
+  }[];
+}
+const DB_STORED = join(ROOT, "_acceptance/ci-bai-db-ba-luong/do/bai-db-main.json");
+const loadDb = () => JSON.parse(readFileSync(DB_STORED, "utf8")) as DbReport;
+
+/** The files of the stored report at odd (1) or even (2) places, sorted by name as ci-db.sh sorts them. */
+const dbHalf = (whole: DbReport, half: 1 | 2): DbReport => ({
+  ...whole,
+  testResults: [...whole.testResults]
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
+    .filter((_, i) => (i % 2) + 1 === half),
+});
+
+/** Runs the count on a folder of reports laid out as CI downloads them, with the stored reports' own files. */
+function countDb(db: Record<string, DbReport>, count = COUNT, more: string[] = []) {
+  const dir = tempDir("dem-hai-nua-");
+  const inn = load("co-phien");
+  const put = (path: string, report: unknown) => {
+    mkdirSync(join(dir, dirname(path)), { recursive: true });
+    writeFileSync(join(dir, path), JSON.stringify(report));
+  };
+  put("e2e-db-khong-phien/khong-phien.json", load("khong-phien"));
+  put("co-phien/co-phien.json", inn);
+  for (const [path, report] of Object.entries(db)) put(path, report);
+  const files = [...reportFiles(inn), ...loadDb().testResults.map((t) => t.name), ...more];
+  writeFileSync(join(dir, "tep-bai.txt"), files.join("\n") + "\n");
+  return spawnSync(process.execPath, [count, dir, "--tep-bai", join(dir, "tep-bai.txt")], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+}
+const ONE = "e2e-db-bai-db-1/bai-db-1.json";
+const TWO = "e2e-db-cach-ly-bai-db/bai-db-2.json";
+const halves = () => ({ [ONE]: dbHalf(loadDb(), 1), [TWO]: dbHalf(loadDb(), 2) });
+const fileLines = (text: string) => text.split("\n").filter((l) => l.startsWith("tep: tests/db/"));
+
+describe("hai nua bai co so du lieu doc nhu mot (HP-4)", () => {
+  it("two halves count the same files, with the same passed tests, as the whole report", () => {
+    const whole = countDb({ "e2e-db-cach-ly-bai-db/bai-db.json": loadDb() });
+    const two = countDb(halves());
+    expect(whole.status).toBe(0);
+    expect(two.status).toBe(0);
+    expect(fileLines(whole.stdout)).toHaveLength(76);
+    expect(fileLines(two.stdout)).toEqual(fileLines(whole.stdout));
+    expect(two.stdout).not.toContain("bai-db: khong co bao cao");
+  });
+
+  it.each([
+    [ONE, "bai-db-1.json"],
+    [TWO, "bai-db-2.json"],
+  ])("break: without %s the count is red and names the missing half", (gone, name) => {
+    const reports: Record<string, DbReport> = halves();
+    delete reports[gone];
+    const r = countDb(reports);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(new RegExp(`^thieu bao cao: ${name.replace(".", "\\.")}$`, "m"));
+  });
+
+  it("break: one half in two folders is red with 'bao cao trung phan:'", () => {
+    const r = countDb({ ...halves(), "e2e-db-bai-db-1-again/bai-db-1.json": dbHalf(loadDb(), 1) });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/^bao cao trung phan: bai-db-1\.json /m);
+  });
+
+  it("break: the whole report next to a half is red with 'bao cao trung phan:'", () => {
+    const r = countDb({ ...halves(), "cu/bai-db.json": loadDb() });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(
+      /^bao cao trung phan: bai-db\.json cung bai-db-1\.json, bai-db-2\.json$/m,
+    );
+  });
+
+  it("break: a file both halves ran is red, naming the file", () => {
+    const reports = halves();
+    const again = reports[ONE]!.testResults[0]!;
+    reports[TWO] = { ...reports[TWO]!, testResults: [...reports[TWO]!.testResults, again] };
+    const r = countDb(reports);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain(`bao cao trung phan: ${again.name} o ca hai nua`);
+  });
+
+  it("break: a file neither half ran is red, naming the file", () => {
+    const reports = halves();
+    const [gone, ...rest] = reports[TWO]!.testResults;
+    reports[TWO] = { ...reports[TWO]!, testResults: rest };
+    const r = countDb(reports);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain(`tep khong co bai dat: ${gone!.name}`);
+  });
+});
+
+describe("tep bai o thu muc con cua tests/db (HP-4)", () => {
+  // ci-db.sh and vitest.db.config.ts take sub-folders of tests/db; the count names a file there that ran in no half.
+  const NEW = "tests/db/nhom/moi.db.test.ts";
+
+  it("a file of a sub-folder that neither half ran is red, naming the file", () => {
+    const r = countDb(halves(), COUNT, [NEW]);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain(`tep khong co bai dat: ${NEW}`);
+  });
+
+  it("the files on disk are read with the sub-folders", () => {
+    const root = tempDir("dem-thu-muc-con-");
+    mkdirSync(join(root, dirname(NEW)), { recursive: true });
+    writeFileSync(join(root, NEW), "");
+    writeFileSync(join(root, "tests/db/cu.db.test.ts"), "");
+    const found = testFiles(root, "tests/db", /\.db\.test\.ts$/, undefined, true);
+    expect(found).toEqual(["tests/db/cu.db.test.ts", NEW]);
+  });
+});
+
+describe("mot nua qua dai thi canh bao, khong do (HP-7)", () => {
+  /** The two halves, the given one ending `minutes` after it started. */
+  const lasting = (path: string, minutes: number) => {
+    const reports: Record<string, DbReport> = halves();
+    const r = reports[path]!;
+    const end = r.startTime + minutes * 60_000;
+    reports[path] = {
+      ...r,
+      testResults: r.testResults.map((t, i) => ({
+        ...t,
+        startTime: r.startTime,
+        endTime: i === 3 ? end : r.startTime + 1000,
+      })),
+    };
+    return reports;
+  };
+  const warnings = (text: string) => text.split("\n").filter((l) => l.startsWith("::warning::"));
+  /** "" when a half of 66 minutes gives its one warning and leaves the count green, else the pinned message. */
+  const problem = (r: { status: number | null; stdout: string }, half: string) => {
+    if (r.status !== 0) return "HP-7 HONG: warning turned red";
+    return JSON.stringify(warnings(r.stdout)) ===
+      JSON.stringify([`::warning::${half} dai 66.0 phut, qua moc 65: chia lai hai nua`])
+      ? ""
+      : "HP-7 HONG: no warning";
+  };
+  /** The count with one edit, in a folder of its own; it imports nothing but node:. */
+  const copyOf = (edit: (s: string) => string) => {
+    const src = readFileSync(COUNT, "utf8");
+    const copy = edit(src);
+    expect(copy).not.toBe(src);
+    const file = join(tempDir("dem-ban-sao-"), "dem-giao-nhan.ts");
+    writeFileSync(file, copy);
+    return file;
+  };
+
+  it.each([
+    [ONE, "bai-db-1"],
+    [TWO, "bai-db-2"],
+  ])("66 minutes in %s: one warning naming the half and the minutes, still green", (path, half) => {
+    expect(problem(countDb(lasting(path, 66)), half)).toBe("");
+  });
+
+  it("65 minutes exactly, and the stored run: no warning", () => {
+    expect(warnings(countDb(lasting(ONE, 65)).stdout)).toEqual([]);
+    expect(warnings(countDb(halves()).stdout)).toEqual([]);
+  });
+
+  it("break: a copy without the warning is caught", () => {
+    const copy = copyOf((s) => s.replace(/console\.log\((\s*`::warning::)/, "String($1"));
+    expect(problem(countDb(lasting(ONE, 66), copy), "bai-db-1")).toBe("HP-7 HONG: no warning");
+  });
+
+  it("break: a copy whose warning turns the count red is caught", () => {
+    const copy = copyOf((s) => s.replace(/(console\.log\(\s*`::warning::)/, "red = true;\n$1"));
+    expect(problem(countDb(lasting(ONE, 66), copy), "bai-db-1")).toBe(
+      "HP-7 HONG: warning turned red",
+    );
   });
 });

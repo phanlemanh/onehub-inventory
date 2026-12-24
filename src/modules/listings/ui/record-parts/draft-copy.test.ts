@@ -21,7 +21,9 @@ describe("draft words (them-can)", () => {
   it("«Gắn sang căn khác» names the unit it is on, how to choose, what is missing and where it went", () => {
     // The noun before «này» is a known limit of the record (Ngoài: the word «tin»), so only the unit's part is held.
     expect(DRAFT_COPY.moveNow("S1.01-1202")).toContain(`đang ở ${unit} S1.01-1202.`);
-    expect(DRAFT_COPY.moveHow()).toBe(`Gõ mã ${unit} mới rồi chọn trong danh sách gợi ý.`);
+    expect(DRAFT_COPY.moveHow()).toBe(
+      `Gõ mã, ${label("Subdivision").toLowerCase()} hoặc ${label("Building").toLowerCase()} rồi chọn trong danh sách gợi ý.`,
+    );
     expect(DRAFT_COPY.moveMissing()).toBe(`Chọn một ${unit} trong danh sách gợi ý.`);
     expect(DRAFT_COPY.moveDone("S1.02-0905")).toContain(`sang ${unit} S1.02-0905.`);
   });
