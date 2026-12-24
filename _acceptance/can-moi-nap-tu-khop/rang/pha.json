@@ -136,15 +136,15 @@
  {
   "eval": "E5",
   "file": "src/modules/company-config/store.ts",
-  "from": "  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
-  "to": "  await c.query(\n    \"update listings set list_price = 6300000000, version = version + 1 where id in (select listing_id from listing_pending_units where pending_unit_id = any($1::uuid[]))\",\n    [(rows as { id: string }[]).map((r) => r.id)],\n  );\n  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
+  "from": "  return { matched, held: held.size };\n",
+  "to": "  await c.query(\n    \"update listings set list_price = 6300000000, version = version + 1 where id in (select listing_id from listing_pending_units where pending_unit_id = any($1::uuid[]))\",\n    [(rows as { id: string }[]).map((r) => r.id)],\n  );\n  return { matched, held: held.size };\n",
   "says": "a price a person changed was overwritten"
  },
  {
   "eval": "E5",
   "file": "src/modules/company-config/store.ts",
-  "from": "  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
-  "to": "  await c.query(\n    \"update listings set property_sub_type = 'Townhouse', version = version + 1 where id in (select listing_id from listing_pending_units where pending_unit_id = any($1::uuid[]))\",\n    [(rows as { id: string }[]).map((r) => r.id)],\n  );\n  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
+  "from": "  return { matched, held: held.size };\n",
+  "to": "  await c.query(\n    \"update listings set property_sub_type = 'Townhouse', version = version + 1 where id in (select listing_id from listing_pending_units where pending_unit_id = any($1::uuid[]))\",\n    [(rows as { id: string }[]).map((r) => r.id)],\n  );\n  return { matched, held: held.size };\n",
   "says": "a subtype a person chose was overwritten"
  },
  {
