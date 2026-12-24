@@ -1,0 +1,1 @@
+An import asks one reason for each spelling of a withdrawn status, never puts a dealt unit on sale by itself, and the listing's history keeps the status as the file wrote it (NT-S, nap-tep-trang-thai-da-giao-dich)
