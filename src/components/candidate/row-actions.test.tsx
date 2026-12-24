@@ -156,6 +156,23 @@ describe("menu-rong-khong-hien", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  // Row ZL-4: some actions have an «own» of their own. Inviting an owner asks who keeps the unit, editing the contact asks
+  // who is in charge of it, and both stand in one «…».
+  it("an action's own mine decides for that action only, both ways", async () => {
+    show(ownOnly, [{ ...actions()[1]!, mine: true }, actions()[2]!, actions()[0]!], false);
+    await openMenu();
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Đổi giá"]);
+    cleanup();
+    show(ownOnly, [{ ...actions()[1]!, mine: false }, actions()[2]!], true);
+    await openMenu();
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Gộp"]);
+  });
+
+  it("an action's own mine gives nothing the role does not have", () => {
+    show(() => false, [{ ...actions()[1]!, mine: true }], false);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("outside a permission provider nothing is permitted", () => {
     render(<RowActions actions={actions()} mine title="S1.01-1201" />);
     expect(screen.queryByRole("button")).toBeNull();
