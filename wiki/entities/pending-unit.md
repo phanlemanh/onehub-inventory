@@ -65,7 +65,7 @@ trong hồ sơ và «Gắn sang căn khác» thì chờ tới lượt rồi mớ
 Hoàn tác một lần nạp (hàng NT-D) thì dự án, phân khu, nguồn và lần khớp của căn bằng đúng trạng thái nếu lần nạp ấy chưa từng
 chạy, còn các lần nạp khác và việc người làm vẫn giữ. Trừ một điều: dự án của căn còn thì lần khớp ở lại, không gỡ và không chọn lại. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời
 của lần nạp sớm nhất còn hiệu lực; không ai nói thì căn về chờ khớp, tin giữ nguyên (chủ kho chọn 22/12). Căn do các lần nạp đã
-hoàn tác tạo mà không còn tin nào thì thôi dùng. Mỗi lần nạp ghi lời của nó cho từng căn (`placesAfter` ở
+hoàn tác tạo mà không còn tin nào thì thôi dùng, trừ căn đã khớp mà dự án trống hoặc do người gán. Mỗi lần nạp ghi lời của nó cho từng căn (`placesAfter` ở
 `src/modules/imports/store.ts` tính, `settleUnitPlaces` ở `src/modules/company-config/store.ts` ghi); bài kiểm sinh các chuỗi
 việc ngẫu nhiên và so với việc chạy lại chuỗi ấy bỏ lần nạp đã hoàn tác. Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
 (`src/modules/listings/save-door.ts`).

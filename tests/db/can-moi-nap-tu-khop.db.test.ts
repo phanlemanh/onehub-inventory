@@ -615,8 +615,8 @@ describe("E4 · undoing the import takes its match back", () => {
         .map((l) => ({ ...l, number: 0 })),
     })),
   });
-  const matched = async (o: Office, upi: string) =>
-    expect((await o.units()).get(CODE)?.upi, "a unit the import made still waits").toBe(upi);
+  const matched = async (o: Office, upi: string, says = "a unit the import made still waits") =>
+    expect((await o.units()).get(CODE)?.upi, says).toBe(upi);
 
   it("alone: the company stands as if the import never ran", async () => {
     const o = await start("e4a");
@@ -667,6 +667,28 @@ describe("E4 · undoing the import takes its match back", () => {
     },
     120_000,
   );
+
+  // The one exception the rule names; so on main before this row too (evidence/hoan-tac-xem-truoc.md).
+  it("a match the preview of the undone file made stays: the unit has its project from an earlier import", async () => {
+    const o = await start("e4e");
+    await o.load(sheetOf([CODE]));
+    const { upi } = await o.house("mau-song", CODE);
+    expect((await o.units()).get(CODE)).toEqual({
+      project: "mau-song",
+      said: "Supplemented",
+      upi: null,
+    });
+    const later = sheetOf([CODE, "LK88-01"]);
+    await o.preview(later);
+    await matched(o, upi, "a preview made no match");
+    const { id } = await o.load(later);
+    expect((await o.units()).has("LK88-01")).toBe(true);
+    await o.undo(id);
+    expect((await o.units()).has("LK88-01"), "the import was not undone").toBe(false);
+    await matched(o, upi, "a match whose project stays was taken back");
+    expect((await o.units()).get(CODE)?.project).toBe("mau-song");
+    expect(await o.offers(upi)).toBe(1);
+  }, 120_000);
 
   it("a listing whose price a person changed stays with that price; its unit waits with no project", async () => {
     const o = await start("e4d");

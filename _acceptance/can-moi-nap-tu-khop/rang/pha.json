@@ -85,6 +85,13 @@
   "says": "an undo took what another import said"
  },
  {
+  "eval": "E4",
+  "file": "src/modules/company-config/store.ts",
+  "from": "await matchInCatalog(c, waiting, held ? \"second-offer\" : \"peek\")",
+  "to": "await matchInCatalog(c, waiting, \"peek\")",
+  "says": "a preview made no match"
+ },
+ {
   "eval": "E5",
   "file": "src/modules/company-config/store.ts",
   "from": "      p.subdivision_key ? { project: p.subdivision_key } : undefined,\n",
