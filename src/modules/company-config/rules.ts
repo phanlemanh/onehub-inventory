@@ -133,8 +133,9 @@ export interface FieldContext {
 }
 
 /**
- * Every problem of a field draft. `editing` is the code of the field being edited: its own name is not a clash and it
- * does not count against the limit. The kind of an edited field never changes; the store refuses that separately.
+ * Every problem of a field draft. `editing` is the code of the field being edited: the name it has is not a clash, not
+ * even one a standard column or a label took later (row 3i), and it does not count against the limit. The kind of an
+ * edited field never changes; the store refuses that separately.
  */
 export function checkFieldDraft(
   draft: FieldDraft,
@@ -150,7 +151,9 @@ export function checkFieldDraft(
   const taken = new Set(
     [...others.map((f) => f.name), ...ctx.labels, ...ctx.standardHeaders].map(fold),
   );
-  if (name.length > 0 && taken.has(fold(name))) out.push("name-taken");
+  const own = ctx.liveFields.find((f) => f.code === editing)?.name;
+  const kept = own !== undefined && fold(own) === fold(name);
+  if (name.length > 0 && !kept && taken.has(fold(name))) out.push("name-taken");
   if (draft.kind === "single_select") {
     if (draft.options.length < 1 || draft.options.length > OPTION_LIMIT) out.push("options-count");
     const folded = draft.options.map((o) => fold(o));

@@ -1,0 +1,9 @@
+# Ca có cơ sở dữ liệu của tên ba cột, chạy trên mã trước khi sửa (layer-types, rules, company-layer-http của 231118b2c)
+     × doi-chu-ba-cot: each word is kept by the door and read by the grid's title; another company keeps the standard one, and retiring it brings the standard one back 3712ms
+     × truong-trung-ten-cot: no field takes one of the three names, in any case and spacing; «Tầng hầm» is taken 3661ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+Error: doi-chu-ba-cot: Loại hình không đổi được chữ ({"error":"concept-unknown"})
+     85|         throw new Error(
+Error: truong-trung-ten-cot: nhận trường «Loại hình» (201)
+    111|         throw new Error(`truong-trung-ten-cot: nhận trường «${name}» (…
+      Tests  2 failed | 4 passed (6)

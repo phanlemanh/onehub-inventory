@@ -22,7 +22,7 @@ Cột một sàn có mà chuẩn không có. Năm kiểu: chữ, số, ngày, ch
 
 ## Rules
 
-Tối đa 20 trường đang dùng, giữ ở cả cửa và cơ sở dữ liệu; chọn một có 1–30 lựa chọn; mã cấp một lần, không đổi, không dùng lại; kiểu không đổi khi sửa; tên không trùng sau khi gấp chữ với trường riêng, nhãn riêng, tiêu đề chuẩn của Bảng hàng. Ngừng dùng không xoá giá trị cũ.
+Tối đa 20 trường đang dùng, giữ ở cả cửa và cơ sở dữ liệu; chọn một có 1–30 lựa chọn; mã cấp một lần, không đổi, không dùng lại; kiểu không đổi khi sửa; tên không trùng sau khi gấp chữ với trường riêng, nhãn riêng, tiêu đề chuẩn của Bảng hàng (từ hàng 3i có thêm Loại hình, Tầng, Hướng; cùng một danh sách cho màn cài đặt và cho nạp tệp, `LABELABLE_CONCEPTS` trong `layer-types.ts`); trường đã mang tên ấy từ trước giữ tên và vẫn sửa được. Ngừng dùng không xoá giá trị cũ.
 
 ## Where in the code
 
