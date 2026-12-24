@@ -18,7 +18,7 @@ evals:
     cmd: bash _acceptance/roi-ho-so-doc-mot-lan/rang/chay.sh E2
     chay_rieng: true
     long_running: 10
-    paths: ["tests/e2e/sua-ca-ho-so.spec.ts", "src/components/candidate/record-panel.tsx", "_acceptance/roi-ho-so-doc-mot-lan/rang/**"]
+    paths: ["tests/e2e/sua-ca-ho-so.spec.ts", "src/components/candidate/record-panel.tsx", "src/modules/listings/ui/listing-record-edit.tsx", "_acceptance/roi-ho-so-doc-mot-lan/rang/**"]
     expected: "exit 0; rang/giu-mo.mjs chép tệp bài và chặn cú bấm Đóng chỉ sau khi «Ở lại» đã được bấm (nửa đầu của ca cần nút Đóng thật); ca «Đóng» ở 1440 và ở 360 đều thoát 1 với đủ ba câu 'left after Đóng', 'Timeout 5000ms exceeded while waiting on the predicate', 'Received: false', in 'đạt: khung giữ mở ở 1440 đỏ' và dòng tương ứng của 360. Ca xanh, hay thiếu một trong ba câu, thì thoát 1 'KHÔNG đạt: khung giữ mở'. Bản chép bị xoá khi lệnh kết thúc, và mọi lệnh của chay.sh xoá bản chép cũ trước khi chạy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
