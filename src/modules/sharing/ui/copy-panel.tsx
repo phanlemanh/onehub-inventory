@@ -14,7 +14,12 @@
 import { CheckIcon, CopyIcon, DownloadIcon, PlusIcon, SendIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import type { RecordView } from "@/components/candidate/record-panel";
+import {
+  useRecordLeave,
+  type RecordLeave,
+  type RecordView,
+} from "@/components/candidate/record-panel";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
@@ -56,6 +61,12 @@ export interface CopyPanelProps {
 
 type ShownPhotos = { files: File[]; urls: string[] } | "loi";
 
+/** Tells the record panel what leaving would drop. Drawn in the foot: the hook that builds the view runs outside it. */
+function MessageLeave({ leave }: { leave: RecordLeave }) {
+  useRecordLeave(leave);
+  return null;
+}
+
 const probe = () => new File([new Uint8Array(1)], "probe.jpg", { type: "image/jpeg" });
 
 export function useCopyPanel(props: CopyPanelProps): RecordView {
@@ -63,6 +74,8 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   const device: CopyDevice | undefined =
     props.device ?? (globalThis.navigator as unknown as CopyDevice | undefined);
   const [message, setMessage] = useState<string | null>(null);
+  // The message «Chép tất cả» last put on the clipboard: only that button takes it, and only a copy that went through.
+  const [taken, setTaken] = useState<string | null>(null);
   const [messageOpen, setMessageOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState<ReadonlySet<string>>(new Set());
@@ -73,6 +86,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   if (openedAt !== (props.opening ?? 0)) {
     setOpenedAt(props.opening ?? 0);
     setMessage(null);
+    setTaken(null);
     setMessageOpen(false);
     setNotice(null);
     setCopied(new Set());
@@ -126,13 +140,23 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   }, [key, opening]);
 
   const over = Math.max(0, units.length - SEND_MAX_LISTINGS);
-  const greeting = message ?? defaultCopyMessage(units.length, u);
+  const sample = defaultCopyMessage(units.length, u);
+  const greeting = message ?? sample;
+  // Row NQ-B (decision:leave-unsaved-asks): copying or sending one unit leaves the message behind, so it still asks.
+  const leave: RecordLeave = {
+    dirty: message !== null && message !== sample && message !== taken,
+    question: FRAME_COPY.discard.title,
+    why: FRAME_COPY.discard.why,
+    confirm: FRAME_COPY.discard.discard,
+    stay: FRAME_COPY.discard.stay,
+    onLeave: () => setMessage(null),
+  };
   const all = copyAllText(
     greeting,
     units.map((x) => x.copyText),
   );
 
-  function copy(text: string, ids: readonly string[]) {
+  function copy(text: string, ids: readonly string[], withMessage?: string) {
     const clip = device?.clipboard;
     if (!clip) {
       setManual(text);
@@ -144,6 +168,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
         setManual(null);
         setNotice(COPY_COPY.copied);
         setCopied((s) => new Set([...s, ...ids]));
+        if (withMessage !== undefined) setTaken(withMessage);
       },
       () => {
         setManual(text);
@@ -244,6 +269,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
   const showMessage = !canShareFiles || messageOpen || message !== null;
   const footer: ReactNode = (
     <div className="border-border flex w-full flex-col gap-2 border-t">
+      <MessageLeave leave={leave} />
       {/* The footer draws its button edge to edge; the message keeps the body's inset. */}
       <div className="flex flex-col gap-2 px-4 pt-3" data-slot="copy-message">
         {showMessage ? (
@@ -276,6 +302,7 @@ export function useCopyPanel(props: CopyPanelProps): RecordView {
             copy(
               all,
               units.map((x) => x.id),
+              greeting,
             )
           }
         >
