@@ -11,6 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { dungYen } from "../e2e/dung-yen";
 import { suaTrang } from "../e2e/sua-trang";
 
 import {
@@ -147,20 +148,21 @@ async function spot(page: Page): Promise<Spot | null> {
 }
 
 /**
- * The spot once the menu and the notice have stopped moving: no animation runs, and two reads in a row agree. Two reads
- * alone are not enough: the notice slides up to its place, two close reads fall on one rounded pixel while it still has
- * up to 50 px to go, and it then leaves the item bare just before the click.
+ * The spot once the menu and the notice have stopped moving: every animation has finished, and two reads in a row
+ * agree. Two reads alone are not enough: the notice slides up to its place, two close reads fall on one rounded pixel
+ * while it still has up to 50 px to go, and it then leaves the item bare just before the click.
  */
 async function still(page: Page): Promise<Spot | null> {
-  let last: Spot | null = null;
+  const read = async () => {
+    await dungYen(page);
+    return spot(page);
+  };
+  let last = await read();
   await expect
     .poll(async () => {
-      const quiet = await page.evaluate(() =>
-        document.getAnimations().every((a) => a.playState !== "running"),
-      );
-      const now = await spot(page);
-      const same = quiet && now !== null && JSON.stringify(now) === JSON.stringify(last);
-      last = quiet ? now : null;
+      const now = await read();
+      const same = JSON.stringify(now) === JSON.stringify(last);
+      last = now;
       return same;
     })
     .toBe(true);

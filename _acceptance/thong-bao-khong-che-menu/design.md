@@ -125,5 +125,6 @@ Nguyên nhân nằm ở bài, không ở máy: `still()` coi hai lần đọc li
 còn đang trượt lên. Đo sáu lượt: lúc bài đo, mép trên của thông báo ở 734–784; lúc hết hiệu ứng luôn ở 734. Ở lượt đỏ
 mép trên là 755, tâm mục menu là 826; trượt nốt 21 px thì mép dưới thông báo lên 807, mục menu hở ra trước cú bấm.
 
-Sửa: `still()` đòi thêm không còn hiệu ứng nào đang chạy, như các bài khác của kho. Sau sửa, che-menu 1440 chạy 30/30
+Sửa: `still()` chờ mọi hiệu ứng chạy xong bằng hàm chung `dungYen` (`tests/e2e/dung-yen.ts`) trước mỗi lần đọc. (Bản sửa
+đầu, `75b6293ac`, tự viết lệnh chờ nên `make check` đỏ ở luật «hand-written animation waits»; E4 của nó xanh.) Sau sửa, che-menu 1440 chạy 30/30
 xanh, cả 30 lượt đo thông báo ở 734. Mọi điều bài kiểm giữ nguyên.
