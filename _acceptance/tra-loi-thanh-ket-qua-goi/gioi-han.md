@@ -33,6 +33,10 @@
 - Bấm «Bỏ qua» rồi tải lại trang ngay: lựa chọn vẫn tới máy chủ, nhưng nếu trang mới hỏi trước khi máy chủ ghi xong thì gợi ý có thể hiện thêm một lần. Mất mạng đúng lúc bấm thì gợi ý hiện lại, vì chưa có gì được ghi.
 - Câu trả lời có đường dẫn mà trong đó chữ dính liền số, đọc giống tên một toà nhà: tin ấy không có gợi ý, vì máy coi như chủ nhà nói về căn khác. Môi giới tự ghi kết quả như trước.
 
+**Chữ đang gõ trong khung «Sửa» (chủ kho chọn ở thẻ, chưa ai nhận):**
+
+- Hai lúc người dùng mất giá mới, giá chốt và ngày bán đang gõ: bị đổi vai mà vẫn còn đăng nhập, khi Hộp thư thành «Không đủ quyền», lối ra «Về trang đầu»; và tự tải lại hay đóng trang. Không có gì bị ghi. Ô viết tin và ghi chú của Hộp thư đang như vậy. Màn «Không đủ quyền» đã duyệt (`ST-inbox-forbidden`, `_acceptance/hop-thu-doc-va-tra-loi/design.md`), còn việc mất chữ thì chưa. Hết phiên, mất căn, cuộc bị khoá gửi hay gợi ý đổi thì chữ còn để chép.
+
 **Giữa hai sàn (thông tin, không phải lỗi):**
 
 - Với Trưởng nhóm, người đọc mọi cuộc của sàn mình, cuộc trò chuyện và kết quả đã ghi chỉ có một lớp ngăn với sàn khác: luật theo dòng của cơ sở dữ liệu. Đó là thiết kế chung của kho. Tin nhắn, gợi ý và lần ghi có hai lớp. Bỏ từng lớp rồi đo: `rang/pha-bang.mjs`, E8.

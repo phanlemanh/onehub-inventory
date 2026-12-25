@@ -61,6 +61,28 @@ const reading = async (page: Page, state: string) => {
   await shot(page, `reading-${state}`, part);
 };
 
+/** The settings page of this row beside the reference of its family, the same person and brokerage, at the four sizes of the family. */
+async function beside(page: Page) {
+  await page.emulateMedia({ colorScheme: "light" });
+  for (const [name, open] of [
+    ["company-zalo", () => openPage(page)],
+    ["profile", () => page.goto("/settings/profile")],
+  ] as const) {
+    await open();
+    await expect(page.locator('[data-slot="item"]').first()).toBeVisible({ timeout: LOOKED_MS });
+    for (const [width, height] of [
+      [360, 800],
+      [414, 896],
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await dungYen(page);
+      await chupAnh(page, { path: `${DIR}/${name}-${width}.png`, style: NO_BADGE });
+    }
+  }
+}
+
 async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", Page>) {
   const { D } = pages;
   let n = 0;
@@ -166,6 +188,21 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
     await shot(D, name);
   }
 
+  // The price changed in the panel, refused, and then the session ends: it is left to copy, and nothing else of the conversation.
+  const typed = await lowered();
+  await press(D, "Sửa").click();
+  await panel(D).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
+  await onPress(D, (route) => route.fulfill({ json: { notRecorded: "newer" } }));
+  await button(D, "Lưu").click();
+  await says(D, /chủ nhà vừa nhắn thêm/);
+  await shot(D, "newer-written");
+  const door = "**/api/v1/messaging/**";
+  await D.route(door, (route) => route.fulfill({ status: 401, json: {} }));
+  await expect(D.getByText("chép lại trước khi đăng nhập lại")).toBeVisible({ timeout: LOOKED_MS });
+  await expect(D.getByText(typed.code)).toHaveCount(0);
+  await shot(D, "signed-out-written", "main");
+  await D.unroute(door);
+
   n += 1;
   const quiet = await seller(w, n, `S1.01-${1000 + n}`);
   const none = await said(w, quiet, "Chào em, mai chị về");
@@ -205,6 +242,7 @@ desk(all)(
     await reading(pages.Q, "off");
     await turn(w, true);
     await reading(pages.Q, "on");
+    await beside(pages.Q);
     await inbox(pages.D, w, pages);
     await spend(w, 200);
     await reading(pages.Q, "spent");

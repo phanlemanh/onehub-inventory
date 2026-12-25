@@ -8,7 +8,7 @@
 // from 768 a side sheet.
 // Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
 // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   BottomSheet,
@@ -78,6 +78,9 @@ export interface CallDoor {
   save(request: SaveRequest): Promise<SaveOutcome | { kind: "told" }>;
 }
 
+/** What a person wrote in the boxes of the panel, each as it stands there; empty where they wrote nothing of their own. */
+export type CallTyped = { price: string; closePrice: string; closeDate: string };
+
 export interface CallResultPanelProps {
   listing: CallListing;
   /** «toà · mã căn», as the list shows it. */
@@ -95,6 +98,8 @@ export interface CallResultPanelProps {
   door?: CallDoor;
   /** Row ZL-6: opened on what an owner wrote, filled in. With it «price raised» is a result too, and `writes` is «call». */
   offered?: FromMessage;
+  /** Row ZL-6: told what the person wrote, as it changes, by a screen that may have to close under them. */
+  onTyped?: (typed: CallTyped) => void;
   /** Where the focus goes when the panel closes, when what opened it may be gone. */
   returnFocus?: BottomSheetReturn;
   /**
@@ -145,8 +150,17 @@ export function CallResultPanel(props: CallResultPanelProps) {
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
   const { ask, noteField, dialog, asking } = useLeaveAsk(true);
 
-  const typed =
-    priceText.trim() !== startPrice || closePriceText.trim() !== "" || closeDate !== startDate;
+  const own: CallTyped = {
+    price: priceText.trim() === startPrice ? "" : priceText.trim(),
+    closePrice: closePriceText.trim(),
+    closeDate: closeDate === startDate ? "" : closeDate,
+  };
+  const typed = priceText.trim() !== startPrice || own.closePrice !== "" || closeDate !== startDate;
+  const tell = useEffectEvent((now: CallTyped) => props.onTyped?.(now));
+  useEffect(
+    () => tell({ price: own.price, closePrice: own.closePrice, closeDate: own.closeDate }),
+    [own.price, own.closePrice, own.closeDate],
+  );
   /** Every way out goes through here: typed input that is neither on its way nor refused is asked about first. */
   const leave = (go: () => void) =>
     ask(

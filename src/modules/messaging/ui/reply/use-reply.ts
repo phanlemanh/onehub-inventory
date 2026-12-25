@@ -3,8 +3,10 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
 import { notifyResult } from "@/components/templates/notify";
+import { formatDate } from "@/lib/format";
 
 import type { ConversationView } from "../../conversation";
+import { RESULT_BOXES, useDrafts } from "../inbox/drafts";
 import type { Ask } from "../inbox/press";
 import { REPLY_COPY } from "./copy";
 import { ReplyFeed, type ReplyState } from "./reply-feed";
@@ -36,6 +38,7 @@ export function useReply({
   onChanged: () => void;
 }): Reply {
   const changed = useEffectEvent(onChanged);
+  const drafts = useDrafts();
   const [feed] = useState(
     () =>
       new ReplyFeed({
@@ -43,6 +46,15 @@ export function useReply({
         conversationId: view.id,
         about,
         onNotDismissed: () => notifyResult({ message: REPLY_COPY.notDismissed }),
+        written: {
+          keep: ({ price, closePrice, closeDate }) => {
+            drafts.put(view.id, "result-price", price);
+            drafts.put(view.id, "result-close-price", closePrice);
+            drafts.put(view.id, "result-close-date", closeDate && formatDate(closeDate));
+          },
+          drop: () => RESULT_BOXES.forEach((box) => drafts.drop(view.id, box)),
+          doubt: (doubt) => drafts.doubtResult(view.id, doubt),
+        },
       }),
   );
   const state = useSyncExternalStore(feed.subscribe, feed.snapshot, feed.snapshot);

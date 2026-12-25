@@ -121,7 +121,13 @@ export { AddRow, type AddRowProps } from "./add-row";
 export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add-row-paste";
 // The photos that go with a unit sent to a customer (row 16a): one door for the server and the sample company.
 export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
-export { CallResultPanel, type CallDoor, type CallOutcome } from "./record-parts/call-result";
+export {
+  CallResultPanel,
+  type CallDoor,
+  type CallOutcome,
+  type CallTyped,
+} from "./record-parts/call-result";
+export { NEW_PRICE } from "./record-parts/call-copy";
 // Row ZL-6: a unit nobody keeps, beside the message that cannot be recorded for want of a keeper.
 export { claimOverHttp, claimWords } from "./record-parts/claim";
 export { ChangeKeeperDialog, openChangeKeeper } from "./record-parts/keeper-change";

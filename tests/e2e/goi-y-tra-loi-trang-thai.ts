@@ -2,7 +2,7 @@
 // (_acceptance/tra-loi-thanh-ket-qua-goi/design.md): how to come to each, and the words that must be read there, written by hand
 // from the table and never read from the code. The four rows of the settings page are in tests/e2e-db/goi-y-tra-loi-cong-tac.ts,
 // where there is a company admin; the two of Today wait for row ZL-5.
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import type { Offer, Offers } from "../../src/modules/messaging/reply/judge";
 import type { NotRecorded, RecordedLine } from "../../src/modules/messaging/reply/view";
@@ -143,6 +143,22 @@ export const STATES: Record<string, State> = {
     hides: NEXT,
   },
   newer: refused("newer", "Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi."),
+  // What was changed in the panel and not recorded stands under the reason, to copy.
+  "newer-written": {
+    row: "newer",
+    path: TALK,
+    change: both(one(lowered), (all) => void (all.told = { notRecorded: "newer" })),
+    then: async (page) => {
+      await press(page, "Sửa");
+      await page.getByRole("dialog").getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
+      await pressed("Lưu", "Chưa ghi: chủ nhà vừa nhắn thêm")(page);
+      const left = page.getByRole("log").getByRole("textbox", { name: "Giá mới" });
+      await expect(left).toHaveValue("4,15 tỷ");
+      await expect(left).not.toBeEditable();
+    },
+    says: ["Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.", "Giá mới"],
+    hides: NEXT,
+  },
   changed: refused("changed", "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi."),
   "not-keeper": refused("not-keeper", "Chưa ghi: bạn không còn giữ căn này."),
   locked: refused("locked", "Chưa ghi: cuộc này đang khoá gửi, chưa chắc người nhắn là chủ nhà."),

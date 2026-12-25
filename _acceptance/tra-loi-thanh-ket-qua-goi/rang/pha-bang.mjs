@@ -12,6 +12,7 @@
 const M = "src/modules/messaging";
 const REPLY = `${M}/reply`;
 const UI = `${M}/ui/reply`;
+const INBOX = `${M}/ui/inbox/inbox-screen.test.tsx`;
 const unit = (name) => `tests/goi-y-tra-loi-${name}`;
 const db = (name) => `tests/db/goi-y-tra-loi-${name}.db.test.ts`;
 
@@ -644,5 +645,104 @@ export const BREAKS = [
     ],
     check: [unit("khoi.test.tsx"), "stays with a person who writes meanwhile"],
     want: "focus stolen",
+  },
+  // What a person wrote in the panel «Sửa», when the conversation closes or moves under it.
+  {
+    of: "E11",
+    name: "what was written in the panel goes with the conversation",
+    edits: [[`${UI}/reply-feed.ts`, "    if (this.wrote) this.of.written.keep(now);\n", ""]],
+    check: [unit("khoi.test.tsx"), "the conversation goes: what they wrote is left"],
+    want: "typed words lost",
+  },
+  {
+    of: "E11",
+    name: "signed out, the words of the panel are not shown to copy",
+    edits: [
+      [
+        `${M}/ui/inbox/drafts.tsx`,
+        "      .filter(({ key, text, unsure }) => unsure || this.opened.get(key) !== text);",
+        '      .filter(({ key }) => !key.startsWith("result-"));',
+      ],
+    ],
+    check: [INBOX, "the session ends: only the price is left"],
+    want: "typed words lost",
+  },
+  {
+    of: "E11",
+    name: "no keeper any more, the words of the panel are not shown to copy",
+    edits: [
+      [`${M}/ui/inbox/inbox-screen.tsx`, "            <LeftResult conversationId={open.id} />\n", ""],
+    ],
+    check: [INBOX, "the conversation is not theirs any more"],
+    want: "typed words lost",
+  },
+  {
+    of: "E11",
+    name: "signed out in another tab, what was written in the panel stays",
+    edits: [
+      [
+        `${M}/ui/inbox/drafts.tsx`,
+        "onSessionChanged(() => setHeld((now) => new Drafts(now.owner)))",
+        "onSessionChanged(() => setHeld((now) => Object.assign(new Drafts(now.owner), { texts: new Map(now.texts) })))",
+      ],
+    ],
+    check: [INBOX, "signed out in another tab: it is gone"],
+    want: "words of another session",
+  },
+  {
+    of: "E11",
+    name: "the next person sees what was written in the panel",
+    edits: [
+      [`${M}/ui/inbox/drafts.tsx`, "  if (held.owner !== owner) setHeld(new Drafts(owner));\n", ""],
+    ],
+    check: [INBOX, "the next person does not see it"],
+    want: "words of another person",
+  },
+  {
+    of: "E11",
+    name: "signed out while it is saved, nobody says that it is not known",
+    edits: [[`${UI}/reply-feed.ts`, '    if (body.as === "edited") written.doubt(true);\n', ""]],
+    check: [unit("khoi.test.tsx"), "the session ends while it is saved: nobody knows"],
+    want: "claims what nobody knows",
+  },
+  {
+    of: "E11",
+    name: "signed out before it is saved, the panel closes on what was written",
+    edits: [[`${UI}/reply-feed.ts`, 'return { kind: "expired" };', 'return { kind: "told" };']],
+    check: [unit("khoi.test.tsx"), "the session ends before it is saved"],
+    want: "the panel closed on what was written",
+  },
+  {
+    of: "E11",
+    name: "not recorded, what was written does not stand under the reason",
+    edits: [
+      [
+        `${UI}/reply-block.tsx`,
+        "  const left = written && under === lastIn && !press && !state.editing?.open;\n",
+        "  const left = written && !lastIn;\n",
+      ],
+    ],
+    check: [unit("khoi.test.tsx"), "not recorded, newer"],
+    want: "typed words lost",
+  },
+  {
+    of: "E11",
+    name: "opening the panel again throws away what waits to be copied",
+    edits: [[`${UI}/reply-feed.ts`, "    if (this.wrote) this.of.written.keep(now);", "    this.of.written.keep(now);"]],
+    check: [unit("khoi.test.tsx"), "goes once it is recorded, let go"],
+    want: "opening the panel again loses the words before",
+  },
+  {
+    of: "E11",
+    name: "what the machine filled in is kept as if the person wrote it",
+    edits: [
+      [
+        "src/modules/listings/ui/record-parts/call-result.tsx",
+        '    price: priceText.trim() === startPrice ? "" : priceText.trim(),',
+        "    price: priceText.trim(),",
+      ],
+    ],
+    check: [unit("khoi.test.tsx"), "what the panel was filled in with is nobody's words"],
+    want: "kept what nobody wrote",
   },
 ];

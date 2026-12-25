@@ -31,10 +31,10 @@ import { ASSIGN_COPY, personName } from "./assign-copy";
 import { ConversationList, conversationHref, type Named } from "./conversation-list";
 import { BackButton, ConversationPane } from "./conversation-pane";
 import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
-import { useDraft, useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
+import { useDraft, useDrafts, useLeftDrafts } from "./drafts";
 import type { Problem } from "./inbox-api";
 import { InvitableOwners } from "./invite";
-import { LeftWords } from "./left-words";
+import { LeftResult, LeftWords, WRITTEN } from "./left-words";
 import { useLookups } from "./lookup";
 import { inboxHref, placeHref, placeOf, withPlace } from "./places";
 import { KeptUnits } from "./units";
@@ -253,6 +253,7 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
             />
             <LeftWords name={WRITTEN["sender-name"]} why={WRITTEN["sender-name"]} text={name} />
             <LeftWords name={WRITTEN["sender-phone"]} why={WRITTEN["sender-phone"]} text={phone} />
+            <LeftResult conversationId={open.id} />
             <ToList onBack={onBack} />
           </>
         }
@@ -260,14 +261,6 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
     </div>
   );
 }
-
-const WRITTEN: Record<Written, string> = {
-  reply: INBOX_COPY.message,
-  note: LABELS.InternalNote.pref,
-  greeting: PERSON_COPY.greeting,
-  "sender-name": LABELS.ContactFullName.pref,
-  "sender-phone": LABELS.ContactPhones.pref,
-};
 
 /** Nothing that was read stays: a person who was locked out of the company comes here too. Signing in loads the page anew, so
  * what was being written has to be copied first. */

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversationView, EntryView } from "@/modules/messaging/conversation";
 import type { Offer, Offers } from "@/modules/messaging/reply/judge";
 import type { Pressed, RecordedLine, ReplyAnswer } from "@/modules/messaging/reply/view";
+import { Drafts, DraftsContext } from "@/modules/messaging/ui/inbox/drafts";
 import type { Answer } from "@/modules/messaging/ui/inbox/inbox-api";
 import type { Ask } from "@/modules/messaging/ui/inbox/press";
 import { ReplyBlock, ReplyPanel } from "@/modules/messaging/ui/reply/reply-block";
@@ -84,7 +85,7 @@ const line = (more: Partial<RecordedLine> = {}): RecordedLine => ({
   ...more,
 });
 
-type Said<T> = T | "unheard" | "offline" | "error" | "forbidden" | Promise<T>;
+type Said<T> = T | "unheard" | "offline" | "error" | "forbidden" | "signed-out" | Promise<T>;
 type Call = {
   talk: string;
   door: "open" | "record" | "dismiss";
@@ -97,6 +98,10 @@ let opens: Said<ReplyAnswer>;
 let records: Said<Pressed>;
 let dismisses: Said<object>;
 const changed = vi.fn();
+/** What this person wrote, which outlives the conversation on the screen. */
+let drafts: Drafts;
+/** What is left to copy, wherever it is shown. */
+const left = () => drafts.left().map(({ pane, text, unsure }) => [pane, text, unsure]);
 
 const ask: Ask = async <T,>(
   path: string,
@@ -108,7 +113,7 @@ const ask: Ask = async <T,>(
   calls.push({ talk: id!, door: door as Call["door"], body: body as Call["body"], outlives });
   const said = await (door === "open" ? opens : door === "record" ? records : dismisses);
   if (said === "unheard") return { ok: false, why: "error", unheard: true };
-  if (said === "offline" || said === "error" || said === "forbidden")
+  if (said === "offline" || said === "error" || said === "forbidden" || said === "signed-out")
     return { ok: false, why: said };
   return { ok: true, body: said as T };
 };
@@ -118,6 +123,7 @@ let visibility: DocumentVisibilityState;
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   calls = [];
+  drafts = new Drafts("[Tên] D");
   opens = suggests(one());
   records = { recorded: line() };
   dismisses = {};
@@ -155,15 +161,20 @@ function Talk({ view }: { view: ConversationView }) {
     </>
   );
 }
-function Screen({ view }: { view: ConversationView }) {
+/** `here`: the conversation is still on the screen. */
+function Screen({ view, here = true }: { view: ConversationView; here?: boolean }) {
   return (
-    <>
-      <Talk key={view.id} view={view} />
+    <DraftsContext value={drafts}>
+      {here ? <Talk key={view.id} view={view} /> : null}
       <textarea aria-label="viết" />
-    </>
+    </DraftsContext>
   );
 }
 let page: ReturnType<typeof render>;
+const leaves = async () => {
+  page.rerender(<Screen view={talk()} here={false} />);
+  await pass();
+};
 const open = async (view = talk()) => {
   page = render(<Screen view={view} />);
   await pass();
@@ -436,6 +447,17 @@ describe("a press", () => {
     },
   );
 
+  it("once signed out says nothing of its own, and has the conversation read again, which says so", async () => {
+    records = "signed-out";
+    await open();
+    changed.mockClear();
+    await press("Ghi kết quả");
+    await pass(5_000);
+    expect(to("record")).toHaveLength(1);
+    expect(text(), "claims what did not happen").not.toMatch(/Đã ghi|Chưa ghi|Chưa rõ/);
+    expect(changed, "nobody tells the person that they are signed out").toHaveBeenCalledOnce();
+  });
+
   it("asks again once a unit of the owner became theirs", async () => {
     opens = { suggestion: null };
     vi.stubGlobal("fetch", async () => Response.json({}));
@@ -636,6 +658,167 @@ describe("the result panel", () => {
     await pass(1_000);
     expect(to("record")[0]!.body).toMatchObject({ suggestionId: "s1" });
     expect(panel()).toBeNull();
+  });
+});
+
+describe("what was written in the panel, when the conversation closes or moves under it", () => {
+  const PRICE = "4,15 tỷ";
+  const write = async () => {
+    opens = suggests(one(lowered(4.1 * TY)));
+    await open();
+    await press("Sửa");
+    fireEvent.change(priceBox(), { target: { value: PRICE } });
+    await pass();
+  };
+  const save = async () => {
+    fireEvent.click(within(panel()!).getByRole("button", { name: "Lưu" }));
+    await pass();
+  };
+  /** What stands under the message to copy. */
+  const copies = () =>
+    within(screen.getByRole("log", { hidden: true }))
+      .queryAllByRole<HTMLTextAreaElement>("textbox", { hidden: true })
+      .map((box) => [box.getAttribute("aria-label"), box.value, box.readOnly]);
+  const KEPT = [["result-price", PRICE, false]];
+
+  it("the conversation goes: what they wrote is left, as nobody's doubt", async () => {
+    await write();
+    await leaves();
+    expect(left(), "typed words lost").toEqual(KEPT);
+  });
+
+  it("what the panel was filled in with is nobody's words", async () => {
+    opens = suggests(one(lowered(4.1 * TY)));
+    await open();
+    await press("Sửa");
+    fireEvent.click(within(panel()!).getByRole("button", { name: /^Giữ giá/ }));
+    await leaves();
+    expect(left(), "kept what nobody wrote").toEqual([]);
+  });
+
+  it("the price and the day of a sale are left too, the day as people write it", async () => {
+    await open();
+    await press("Sửa");
+    fireEvent.click(within(panel()!).getByRole("button", { name: /^Đã cọc \/ bán/ }));
+    fireEvent.click(within(panel()!).getByRole("button", { name: /mình bán/ }));
+    fireEvent.change(within(panel()!).getByLabelText("Giá chốt"), { target: { value: "4 tỷ" } });
+    fireEvent.change(within(panel()!).getByLabelText("Ngày bán"), {
+      target: { value: "2026-12-20" },
+    });
+    await leaves();
+    expect(left(), "typed words lost").toEqual([
+      ["result-close-price", "4 tỷ", false],
+      ["result-close-date", "20/12/2026", false],
+    ]);
+  });
+
+  it("the session ends before it is saved: nothing is claimed, the panel keeps it, and so does what comes after", async () => {
+    records = "signed-out";
+    await write();
+    changed.mockClear();
+    await save();
+    expect(panel(), "the panel closed on what was written").not.toBeNull();
+    expect(priceBox().value, "typed words lost").toBe(PRICE);
+    expect(document.body.textContent, "claims what did not happen").not.toMatch(
+      /Đã ghi|Chưa ghi|Chưa rõ/,
+    );
+    expect(changed, "nobody tells the person that they are signed out").toHaveBeenCalledOnce();
+    await leaves();
+    expect(left(), "typed words lost").toEqual(KEPT);
+  });
+
+  it("the session ends while it is saved: nobody knows, until the answer comes after all", async () => {
+    let come = (_: Pressed) => {};
+    records = new Promise<Pressed>((done) => (come = done));
+    await write();
+    await save();
+    await leaves();
+    expect(left(), "claims what nobody knows").toEqual([["result-price", PRICE, true]]);
+    await act(async () => come({ notRecorded: "newer" }));
+    expect(left(), "still in doubt once it is known").toEqual(KEPT);
+  });
+
+  it("recorded after the conversation went: nothing is left to copy", async () => {
+    let come = (_: Pressed) => {};
+    records = new Promise<Pressed>((done) => (come = done));
+    await write();
+    await save();
+    await leaves();
+    await act(async () => come({ recorded: line() }));
+    expect(left(), "asks to copy what was recorded").toEqual([]);
+  });
+
+  it("the answer is lost, then the session ends: nobody knows", async () => {
+    records = "unheard";
+    await write();
+    await save();
+    records = "signed-out";
+    await press("Ghi lại");
+    await leaves();
+    expect(left(), "claims what nobody knows").toEqual([["result-price", PRICE, true]]);
+  });
+
+  it.each([
+    ["newer", { notRecorded: "newer" }],
+    ["changed", { notRecorded: "changed" }],
+    ["not-keeper", { notRecorded: "not-keeper" }],
+    ["locked", { notRecorded: "locked" }],
+    ["recorded before", { recordedBefore: line() }],
+  ] as [string, Pressed][])(
+    "not recorded, %s: it stands under the reason to copy",
+    async (_, end) => {
+      records = end;
+      await write();
+      opens = { suggestion: null };
+      await save();
+      expect(panel()).toBeNull();
+      expect(copies(), "typed words lost").toEqual([["Giá mới", PRICE, true]]);
+    },
+  );
+
+  it("the unit goes to somebody else, or the machine reads something new: the open panel keeps it", async () => {
+    await write();
+    opens = suggests(one(), "s2", 3);
+    await showNow(talk({ entries: [came(1), came(2), came(3)] }));
+    expect(priceBox().value, "typed words lost").toBe(PRICE);
+    await showNow(talk({ keptUnits: [{ ...unit, keeper: "other" }] }));
+    expect(priceBox().value, "typed words lost").toBe(PRICE);
+    expect(copies(), "shown twice").toEqual([]);
+  });
+
+  it("goes once it is recorded, let go, set aside, or written anew", async () => {
+    records = { notRecorded: "newer" };
+    await write();
+    await save();
+    expect(copies()).toHaveLength(1);
+    await press("Sửa");
+    expect(left(), "opening the panel again loses the words before").toEqual(KEPT);
+    fireEvent.click(within(panel()!).getByRole("button", { name: "Thôi" }));
+    await pass();
+    expect(copies()).toHaveLength(1);
+    await press("Sửa");
+    fireEvent.change(priceBox(), { target: { value: PRICE } });
+    fireEvent.click(within(panel()!).getByRole("button", { name: "Thôi" }));
+    await pass();
+    fireEvent.click(screen.getByRole("button", { name: "Bỏ thay đổi" }));
+    await pass();
+    expect(left(), "kept what was let go").toEqual([]);
+    await press("Sửa");
+    fireEvent.change(priceBox(), { target: { value: PRICE } });
+    await save();
+    await press("Bỏ qua");
+    expect(left(), "kept what was set aside").toEqual([]);
+  });
+
+  it("a save that failed says itself what goes again: the words do not stand there twice", async () => {
+    records = "error";
+    await write();
+    await save();
+    expect(text()).toContain("Hạ giá: 4,2 tỷ còn 4,15 tỷ");
+    expect(copies()).toEqual([]);
+    records = { recorded: line({ outcome: "PriceLowered", price: 4.15 * TY }) };
+    await press("Ghi lại");
+    expect(left(), "asks to copy what was recorded").toEqual([]);
   });
 });
 

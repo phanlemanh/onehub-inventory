@@ -154,6 +154,8 @@ case "${1:-}" in
     xanh don_vi $T-chu.test.ts $T-khoi.test.tsx src/modules/messaging/ui/reading-switch.test.tsx tests/link-types.test.ts tests/ghi-cuoc-goi-mo-hinh.test.ts
     # The App Shell loads the doors of the inbox, and with them those of this row.
     xanh don_vi tests/mot-lan-doc.test.tsx tests/bang-hang-khong-du-quyen.test.tsx tests/bang-hang-khong-du-quyen-doi-chung.test.tsx
+    # What a person wrote in the panel outlives the conversation on the screen: the whole inbox around it.
+    xanh don_vi src/modules/messaging/ui/inbox/inbox-screen.test.tsx src/modules/messaging/ui/inbox/drafts.test.tsx
     xanh trang_mau tests/e2e/goi-y-tra-loi.spec.ts
     xanh man cong-tac
     xanh man_khong_dau cong-tac

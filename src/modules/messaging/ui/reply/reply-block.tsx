@@ -23,6 +23,7 @@ import {
 
 import type { Offer } from "../../reply/judge";
 import type { RecordedLine } from "../../reply/view";
+import { LeftResult, useLeftResult } from "../inbox/left-words";
 import {
   offerTitle,
   pickButton,
@@ -60,7 +61,11 @@ export function ReplyBlock({ reply, under, now }: { reply: Reply; under: number;
   const unkept = under === lastIn ? view.unkept : [];
   const said = refused?.under === under ? COPY.not[refused.why] : null;
   const edited = before?.under === under ? recordedBefore(before) : null;
-  if (lines.length + unkept.length === 0 && !pressed && !offered && !said && !edited) return null;
+  // What was written in the panel and not recorded. On its way, the card says it; under an open panel, the panel does.
+  const written = useLeftResult(view.id).length > 0;
+  const left = written && under === lastIn && !press && !state.editing?.open;
+  if (lines.length + unkept.length === 0 && !pressed && !offered && !said && !edited && !left)
+    return null;
   return (
     <div data-slot={SLOT} className="flex flex-col gap-2 pt-2">
       {lines.map((line) => (
@@ -75,6 +80,11 @@ export function ReplyBlock({ reply, under, now }: { reply: Reply; under: number;
         <Answered fresh key={edited ?? said}>
           <Line icon={CircleAlertIcon}>{edited ?? said}</Line>
         </Answered>
+      ) : null}
+      {left ? (
+        <div className="max-w-md">
+          <LeftResult conversationId={view.id} />
+        </div>
       ) : null}
       {pressed ? (
         <Card
@@ -359,6 +369,7 @@ function Panel({
       words={(code) => LABELS[code].pref}
       open={open}
       onClose={feed.closePanel}
+      onTyped={feed.typed}
       onDone={() => {}}
       side={phone ? "bottom" : "right"}
       writes="call"

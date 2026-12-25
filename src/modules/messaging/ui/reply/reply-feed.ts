@@ -3,7 +3,7 @@
 // tab is looked at again. Nothing it fails at is said, except of a press; an answer that comes after the conversation was
 // left changes nothing.
 import type { OwnerCallOutcome } from "@/generated/ontology";
-import type { CallDoor } from "@/modules/listings/ui";
+import type { CallDoor, CallTyped } from "@/modules/listings/ui";
 
 import type { Offer } from "../../reply/judge";
 import type {
@@ -88,6 +88,10 @@ export class ReplyFeed {
   private asked = 0;
   /** The panel starts anew each time it is opened. */
   private opened = 0;
+  /** The person wrote in it since it opened. Until then what stands to be copied from before stays. */
+  private wrote = false;
+  /** What was edited in it was sent: closing it lets nothing go. */
+  private sent = false;
   private onChanged = () => {};
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** The place of the owner's last words; null while they wrote nothing. */
@@ -105,6 +109,14 @@ export class ReplyFeed {
       about: string | null;
       /** Setting a suggestion aside did not go through. */
       onNotDismissed: () => void;
+      /** What the person wrote in the result panel, which outlives this. */
+      written: {
+        keep: (typed: CallTyped) => void;
+        /** It was recorded, or let go. */
+        drop: () => void;
+        /** It is on its way, or was lost there. */
+        doubt: (doubt: boolean) => void;
+      };
     },
   ) {}
 
@@ -207,12 +219,19 @@ export class ReplyFeed {
 
   edit = (offer: Offer) => {
     const { suggestion, press } = this.shown;
-    if (suggestion && !press)
-      this.show({ editing: { offer, suggestion, open: true, n: (this.opened += 1) } });
+    if (!suggestion || press) return;
+    this.wrote = this.sent = false;
+    this.show({ editing: { offer, suggestion, open: true, n: (this.opened += 1) } });
+  };
+  typed = (now: CallTyped) => {
+    this.wrote ||= Object.values(now).some(Boolean);
+    if (this.wrote) this.of.written.keep(now);
   };
   closePanel = () => {
     const { editing } = this.shown;
-    if (editing) this.show({ editing: { ...editing, open: false } });
+    if (!editing) return;
+    if (this.wrote && !this.sent) this.of.written.drop();
+    this.show({ editing: { ...editing, open: false } });
   };
   /** Where the panel saves: here, as an edited press. It keeps what was typed only when the change itself is at fault. */
   readonly door: CallDoor = {
@@ -221,7 +240,10 @@ export class ReplyFeed {
       if (!editing || press || change.field !== "call") return { kind: "told" };
       const { offer, suggestion } = editing;
       const body = { ...this.bodyOf(suggestion, offer), as: "edited" as const, change };
-      return this.record({ offer, under: suggestion.under, body });
+      this.sent = true;
+      const end = await this.record({ offer, under: suggestion.under, body });
+      this.sent = end.kind === "told";
+      return end;
     },
   };
 
@@ -231,11 +253,16 @@ export class ReplyFeed {
       this.show({ press: { state, offer, under, body, doubt } });
     this.show({ refused: null, before: null });
     pressed("saving");
+    const { written } = this.of;
+    if (body.as === "edited") written.doubt(true);
     const end = await settle<Pressed>({ again: doubt, over: () => {} }, async () => {
       const answer = await this.of.ask<Pressed>(`${this.path}/record`, "POST", body);
       if (!answer.ok && (answer.why === "offline" || answer.unheard)) doubt = true;
       return answer;
     });
+    // Known even after the conversation left the screen: what was written may stand somewhere else by then.
+    if (end.ok ? "recorded" in end.body : false) written.drop();
+    else if (end.ok || !(doubt || end.why === "signed-out-unsure")) written.doubt(false);
     if (!this.live) return { kind: "told" };
     if (!end.ok) {
       const why = REFUSED[end.why];
@@ -244,6 +271,7 @@ export class ReplyFeed {
         // Nothing was recorded, and the inbox itself says that the person is signed out.
         this.show({ press: null });
         this.onChanged();
+        return { kind: "expired" };
       } else pressed(doubt || end.why === "signed-out-unsure" ? "unsure" : "failed");
       return { kind: "told" };
     }
@@ -282,6 +310,7 @@ export class ReplyFeed {
     if (!suggestion || press) return;
     this.aside.add(suggestion.id);
     this.show({ suggestion: null, refused: null, before: null });
+    this.of.written.drop();
     // It is gone from the screen at once, so a person may well leave before the answer: the request goes on without the page.
     const about = { suggestionId: suggestion.id };
     const answer = await this.of.ask(`${this.path}/dismiss`, "POST", about, true);

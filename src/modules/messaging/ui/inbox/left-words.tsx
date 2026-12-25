@@ -1,4 +1,22 @@
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
+import { LABELS } from "@/generated/labels";
+import { NEW_PRICE } from "@/modules/listings/ui";
+
+import { PERSON_COPY } from "../person/copy";
+import { INBOX_COPY } from "./copy";
+import { RESULT_BOXES, useLeftDrafts, type Place } from "./drafts";
+
+/** What each box is called where its words are left to copy. */
+export const WRITTEN: Record<Place, string> = {
+  reply: INBOX_COPY.message,
+  note: LABELS.InternalNote.pref,
+  greeting: PERSON_COPY.greeting,
+  "sender-name": LABELS.ContactFullName.pref,
+  "sender-phone": LABELS.ContactPhones.pref,
+  "result-price": NEW_PRICE,
+  "result-close-price": LABELS.ClosePrice.pref,
+  "result-close-date": LABELS.CloseDate.pref,
+};
 
 /** What a person was writing where it cannot go any more: theirs, to copy. */
 export function LeftWords({ name, why, text }: { name: string; why: string; text: string }) {
@@ -11,4 +29,16 @@ export function LeftWords({ name, why, text }: { name: string; why: string; text
       </InputGroup>
     </div>
   );
+}
+
+/** What was changed in a suggestion of this conversation and not recorded (row ZL-6). */
+export function useLeftResult(conversationId: string) {
+  return useLeftDrafts().filter(({ key }) =>
+    RESULT_BOXES.some((box) => key === `${box} ${conversationId}`),
+  );
+}
+export function LeftResult({ conversationId }: { conversationId: string }) {
+  return useLeftResult(conversationId).map(({ key, pane, text }) => (
+    <LeftWords key={key} name={WRITTEN[pane]} why={WRITTEN[pane]} text={text} />
+  ));
 }
