@@ -1,5 +1,6 @@
 // Browser runs of this record: the scenes (tests/e2e-db/the-can-anh-*.spec.ts), the breaks (pha.pw.ts, in a copy of the tree) and the
-// frames E9U judges (anh.pw.ts), and the trial of the owner (thu-that.pw.ts). ZALO_RANG names the file. The database, the dev server and the sign-in are those of
+// frames E9U judges (anh.pw.ts), the picture pairs of the screen proof (anh-mau.pw.ts) and the trial of the owner (thu-that.pw.ts).
+// ZALO_RANG names the file. The database, the dev server and the sign-in are those of
 // playwright.db.config.ts; what is added is the way of the product to the photos of the stand-in for Zalo
 // (tests/support/pictures-from-fake-zalo.mjs), with no switch in the product for it. Run from the root of the tree: every path
 // of that configuration starts there.
@@ -14,9 +15,9 @@ import base from "../../../playwright.db.config";
 const root = process.cwd();
 const server = base.webServer as Exclude<typeof base.webServer, unknown[] | undefined>;
 const file = process.env["ZALO_RANG"] ?? "";
-if (!/^(pha|anh|thu-that)\.pw\.ts$|^the-can-anh-[a-z-]+\.spec\.ts$/.test(file))
+if (!/^(pha|anh|anh-mau|thu-that)\.pw\.ts$|^the-can-anh-[a-z-]+\.spec\.ts$/.test(file))
   throw new Error(
-    "ZALO_RANG names the file to run: pha.pw.ts, anh.pw.ts, thu-that.pw.ts or the-can-anh-<name>.spec.ts",
+    "ZALO_RANG names the file to run: pha.pw.ts, anh.pw.ts, anh-mau.pw.ts, thu-that.pw.ts or the-can-anh-<name>.spec.ts",
   );
 
 // The trial with the real Zalo asks the real hosts, as the product does, and writes no log: an address could be in one.
