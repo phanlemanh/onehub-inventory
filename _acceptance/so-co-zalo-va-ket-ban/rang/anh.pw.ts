@@ -174,8 +174,21 @@ for (const [width, height] of [
       w.zalo.addPerson({ user: "nguoi-moi", phone: "0900000099", name: "[Tên] Zalo 99" });
       await add(page, "MAU-0399", "0900 000 099");
       await shot(page, "bh-co-1", { dark: true });
+      let asked = 0;
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().endsWith("/lookups/number")) asked += 1;
+      });
       await typed(page).getByRole("button", { name: LOOK, exact: true }).click();
-      await expect(typed(page)).toContainText("[Tên] Zalo 99", SOON);
+      // Red once at 1440 on another machine, 25/12/2026, with only the button there for 20 seconds and no cause found: a red run
+      // says whether the press asked for anything, and what the number field answered.
+      await expect(typed(page))
+        .toContainText("[Tên] Zalo 99", SOON)
+        .catch(async (red: Error) => {
+          const field = await part(page).locator('[data-slot="record-field-error"]').allTextContents();
+          throw new Error(
+            `${red.message}\nlookups asked: ${asked}; the number field says: ${JSON.stringify(field)}`,
+          );
+        });
       await shot(page, "bh-co-2", { dark: true });
       await shot(page, "bh-toan-co-2", { whole: true });
       await inPart(page, "Lưu").click();
