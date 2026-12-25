@@ -308,12 +308,12 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
       price whose failed save is told to nobody once the sheet is closed, were there before this row; they are listed for a new row, not
       repaired here. Two: the check of typed fields knows whether a field is wired to the leave question, and nothing about answers that
       come late; only the cases of `owner.test.tsx`, `price.test.tsx` and Task 1 hold that, for the places this row repaired.
-- [ ] A third limit for the same page (G-2512-749), in «Known limits» of the contract: the check of what opens over a record reads an address
-      only where it is written in the call. An address that goes through a variable into `router.push`, and a `Link` to `?record=`, pass it;
-      both were tried on a copy on 25/12.
-- [ ] Waits for a decision: one live `Link` of that kind loses words. On Contacts, when a typed number already belongs to someone, «Mở» of
-      that person (`contacts-grid.tsx`, `openTaken`) leaves the record without a question. Pressed on the edit of a contact on 25/12: no
-      question, the words gone. The new contact's draft draws the same link from the same code; there it was read, not pressed.
+- [x] A third limit for the same page (G-2512-749), in «Known limits» of the contract. The check of what opens over a record now follows
+      an address through constants and the panel's own functions, and judges every link. What still passes it is listed there, each tried
+      on a copy on 25/12.
+- [x] One live `Link` lost words, repaired here on the owner's word («Sửa ở đây», 25/12). On Contacts, when a typed number already belongs
+      to someone, «Mở» of that person (`contacts-grid.tsx`, `openTaken`) now goes through `openRecordAddress`. Both places were pressed
+      red first: the draft and the edit (`contacts.test.tsx`).
 - [x] `paths` of the evals worked out again (G-2512-749), and `chay_rieng` set on E4, E7 and E12. E11 is a `ui-check`, which the kit does not
       run alone: its pictures are taken before the round.
 

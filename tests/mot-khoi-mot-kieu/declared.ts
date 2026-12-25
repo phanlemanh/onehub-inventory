@@ -113,6 +113,12 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
   },
   {
     check: "openers",
+    file: "src/app/(app)/inventory/page.tsx",
+    what: "next.set(QUERY_WORD.record, opening.recordId)",
+    why: "the search of the top bar found one unit and the page loads with it open: going elsewhere does not ask yet, left out of this row's scope",
+  },
+  {
+    check: "openers",
     file: "src/modules/listings/ui/use-filter-address.ts",
     what: 'window.history.replaceState(null, "", url)',
     why: "writes the filters only; the open record stays",
@@ -385,6 +391,7 @@ export const OPENERS: OpenerNames = {
   asksAll: ["leaveOpenRecord"],
   mustAsk: ["enterCallMode"],
   params: ["record", "them", "gui"],
+  hrefs: ["draftHref", "sendHref", "seededDraftHref", "recordHref", "useRecordHref"],
   leaveHooks: TYPED.leaveHooks,
   askHooks: TYPED.askHooks,
   ask: TYPED.ask,

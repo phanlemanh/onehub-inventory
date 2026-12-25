@@ -23,7 +23,9 @@ import {
   DataRegion,
   RecordFoot,
   draftHref,
+  isPlainClick,
   openDraftAddress,
+  openRecordAddress,
   useRecordAsk,
   useRecordLeave,
   type CellEditSession,
@@ -361,7 +363,17 @@ function ContactFields({
                 size="sm"
                 className="self-start"
                 nativeButton={false}
-                render={<Link href={`?record=${takenHere.id}`} />}
+                render={
+                  <Link
+                    href={`?record=${takenHere.id}`}
+                    // In place of this record: what is typed here is asked about first.
+                    onClick={(event) => {
+                      if (!isPlainClick(event)) return;
+                      event.preventDefault();
+                      openRecordAddress(takenHere.id);
+                    }}
+                  />
+                }
               >
                 {C.openTaken(takenHere.fullName)}
               </Button>

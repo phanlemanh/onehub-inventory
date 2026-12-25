@@ -3,6 +3,7 @@
 // ask on × as before, in their own words, and ask when something else opens over them. The unit's places are in
 // page.test.tsx, the rules of the panel alone in frame.test.tsx.
 import { cleanup, render } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -29,6 +30,23 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }),
   usePathname: () => "/contacts",
   useSearchParams: () => new URLSearchParams(""),
+}));
+
+/** The router's link in few words: its own handler first, then the address moves unless that handler stopped it. */
+vi.mock("next/link", () => ({
+  default: ({ href, onClick, ...rest }: ComponentProps<"a"> & { href: string }) => (
+    <a
+      {...rest}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        window.history.pushState(null, "", href);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }}
+    />
+  ),
 }));
 
 beforeEach(() => P.pageBrowser());
@@ -75,6 +93,8 @@ const nameField = () => body()!.querySelector<HTMLInputElement>("input")!;
 const add = () => P.press(P.slot("create-contact"));
 let writes: string[];
 let ids: string[];
+/** The first number of the second contact: nobody else may take it. */
+let takenPhone: string;
 
 async function open() {
   writes = [];
@@ -94,6 +114,9 @@ async function open() {
     add: (...a) => (writes.push("add"), inner.add(...a)),
     update: (...a) => (writes.push("update"), inner.update(...a)),
   };
+  const theirs = await inner.reveal(ids[1]!);
+  if (theirs.kind !== "shown") throw new Error("the second sample contact shows no number");
+  takenPhone = theirs.phones[0]!;
   window.history.replaceState(null, "", "/contacts");
   render(
     <SessionRoles roles={["TeamLead"]}>
@@ -152,6 +175,33 @@ describe("places · Contacts", () => {
       expect(writes).toEqual([]);
     });
   }
+
+  for (const [place, p] of Object.entries(PLACES))
+    it(`${place}: the way to the contact who has the number asks, and «Bỏ thay đổi» takes it`, async () => {
+      await open();
+      await p.open();
+      await P.typeIn(nameField(), TYPED);
+      const type = body()!.querySelector('[role="checkbox"]')!;
+      if (type.getAttribute("aria-checked") !== "true") await P.press(type);
+      await P.typeIn(
+        body()!.querySelector<HTMLInputElement>('[data-edit-field="phone-0"]')!,
+        takenPhone,
+      );
+      await P.press(document.querySelector('[data-slot="record-edit-save"]'));
+      const other = () => body()!.querySelector(`a[href$="record=${ids[1]}"]`);
+      await P.press(other(), "the link to the contact who has the number");
+      expect(
+        P.questions(),
+        "typing lost on the way to the contact who has the number",
+      ).toHaveLength(1);
+      expect(title()).toBe(p.asks);
+      await P.stay();
+      expect(nameField().value).toBe(TYPED);
+      await P.press(other());
+      await P.drop();
+      expect(P.recordShown()).toBe(ids[1]);
+      expect(body()!.dataset.recordMode, "the other contact opens to be read").not.toBe("edit");
+    });
 
   it("nháp Liên hệ: the add button pressed again keeps the draft and its words, unasked", async () => {
     await open();

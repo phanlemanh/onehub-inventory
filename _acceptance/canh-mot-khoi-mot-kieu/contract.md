@@ -167,11 +167,12 @@ màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là l�
 
 Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy thứ hai. Tiêu chí giữ nguyên chữ.
 
-- AC-5, phép quét lối mở đè: máy chỉ nhận ra một địa chỉ hồ sơ khi địa chỉ được viết ngay trong lời gọi. Hai cách viết lọt qua, đã
-  thử trên bản chép: địa chỉ đi qua một biến rồi mới vào `router.push`, và `Link` trỏ thẳng `?record=`. Màn mới viết theo hai cách
-  ấy mà quên hỏi thì bộ kiểm vẫn xanh.
-- Một chỗ đang chạy thuộc kiểu thứ hai: ở Liên hệ, khi số vừa gõ đã là của người khác, bấm «Mở [người ấy]» thì sang hồ sơ kia ngay,
-  không hỏi, chữ đang gõ mất. Có từ trước hàng này, tìm ra ngày 25/12; chưa sửa, chờ quyết định sửa ở đây hay ở hàng khác.
+- AC-5, phép quét lối mở đè: máy nhận ra một địa chỉ hồ sơ khi địa chỉ viết ngay trong lời gọi hay trong đường dẫn, nằm trong một
+  hằng số, hoặc do hàm của khung hồ sơ dựng. Các cách viết vòng hơn vẫn lọt, đã thử trên bản chép ngày 25/12: địa chỉ do một hàm
+  riêng của màn dựng, đi qua tham số hay thuộc tính, qua biến gán lại, viết thành đối tượng `query`, hoặc gán vào `location.href`.
+  Màn mới viết theo các cách ấy mà quên hỏi thì bộ kiểm vẫn xanh. Hôm nay không lối mở nào được biết là viết như thế.
+- Một chỗ mất chữ có từ trước hàng này, tìm ra và sửa ngày 25/12 theo lời chủ kho («Sửa ở đây»): ở Liên hệ, khi số vừa gõ đã là
+  của người khác, nút «Mở [người ấy]» nay hỏi trước, cả lúc thêm mới lẫn lúc sửa.
 
 ## Vai × Màn
 
