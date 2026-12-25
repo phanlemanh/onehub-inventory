@@ -55,7 +55,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "own-call",
     section: 5,
-    line: "Bấm Gọi, rồi chọn một kết quả",
+    line: "Bấm **Ghi cuộc gọi**, rồi chọn một kết quả",
     chain: "call",
     after: "runs-again",
   },
@@ -99,9 +99,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   },
 ];
 
-// Sections whose writing steps have no case yet, each with why. Row 18b is not on main: its steps cannot be taken here.
+// Sections whose writing steps have no case yet, each with why.
 export const STEPS_WAITING: Readonly<Record<number, string>> = {
-  14: "18b chờ PR #316 gộp: gỡ hàng và xoá liên hệ chưa có trên main",
+  14: "18b đã gộp (PR #316); hai bước xoá căn, xoá tên và số chưa có ca ở đây",
 };
 
 // A «Thử» line that writes: a verb of the product's writes at its start, after its number or after the role that acts.
