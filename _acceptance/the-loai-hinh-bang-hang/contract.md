@@ -166,6 +166,18 @@ chỉ có ở bản phát triển), `src/components/candidate/data-region.tsx`, 
 `design/screens/inventory.yaml`, và các bài ở bảng trên. #438 (NQ-B) đang giữ bốn tệp trong số đó, nên **viết mã sau khi #438 vào `main`**; #438
 không chạm bài cũ nào ở bảng trên. Hàng này không chạm tệp nào của NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
 
+NQ-B còn sửa thêm tám tệp trước khi chấm (giám sát báo chiều 25/12): `more.tsx`, `call-mode.tsx`, `quick-edit.tsx` trong `record-parts/`;
+`listing-record-edit.tsx`; `contacts-grid.tsx`, `owner-part.tsx` của Liên hệ; `record-panel.tsx`; có thể cả `form-dialog.tsx`. Hàng này không sửa tệp nào
+trong số ấy, nhưng bài đo có mở hồ sơ căn thì chạy qua chúng, nên phần đụng chúng **chờ NQ-B vào `main`**:
+
+| Phần | Trước khi NQ-B vào `main` |
+| --- | --- |
+| `type-scope.ts`, `type-tabs.tsx`, bài đơn vị của chúng, dòng mẫu ở `inventory-rows.ts`, phần nối ở `inventory-grid.tsx`, các dòng bài cũ của `rang/cau-doi.json` | không vướng tệp nào của NQ-B |
+| `data-region.tsx` | #438 đang giữ, nhưng chỉ thêm hai tên xuất ở cuối tệp, xa chỗ hàng này sửa; viết trước hay không do giám sát định |
+| ba tệp chữ trong `design/`; các ca có hồ sơ của E2 và E3d; E2d, E3b; E4, E4b; đo nền; vòng chấm | chờ |
+
+Viết trước phần nào thì cũng phải có lời duyệt phạm vi đã.
+
 **Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ. Số
 14 tới 23 giờ trong đề xuất sáng 25/12 đếm cả phần soạn hồ sơ; số 5 tới 7 của dãy U chỉ đếm tới lúc xong mã.
 
