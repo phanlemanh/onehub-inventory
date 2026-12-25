@@ -13,6 +13,7 @@ const LOCK = db("nhan-chu-nha-khoa");
 const ROW = "tests/nhan-chu-nha-hom-nay.test.tsx";
 const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
 const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
+const NEXT = "src/modules/messaging/ui/inbox/next-task.test.tsx";
 const SENTENCE = "tests/nhan-chu-nha-cau-san.test.ts";
 
 const MESSAGING = "src/modules/messaging";
@@ -402,7 +403,7 @@ export const BREAKS = [
     name: "whoever reads a conversation is told its next task",
     want: "next task shown to a non-holder",
     edits: [
-      [STORE, "  if (!hasToday(await rolesOf(client))) return { tasks: {} };\n", ""],
+      [STORE, "  if (!hasToday(await rolesOf(client))) return { tasks: {}, keeps: false };\n", ""],
       ["src/modules/listings/kept-units.ts", "readOwned(client, \"l.list_agent_user_id::text = current_setting('app.user_id', true)\")", 'readOwned(client, "true")'],
       [
         STORE,
@@ -411,6 +412,20 @@ export const BREAKS = [
       ],
     ],
     check: [LOCK, "whoever reads the conversation reads the question"],
+  },
+  {
+    of: "E10",
+    name: "whoever has a Today is given the filter, with or without a unit",
+    want: "a filter with nothing in it",
+    edits: [[STORE, "keeps: units.size > 0", "keeps: true"]],
+    check: [LOCK, "whoever reads the conversation reads the question"],
+  },
+  {
+    of: "E10",
+    name: "the filter of a reader who keeps nothing",
+    want: "a filter with nothing in it",
+    edits: [[`${MESSAGING}/ui/inbox/next-task.tsx`, "return mine && keeps ?", "return mine ?"]],
+    check: [NEXT, "a list agent who keeps no unit"],
   },
   {
     of: "E11",

@@ -84,6 +84,9 @@ export type NextTasks = Record<
   { listingId: string; unitCode: string; task: "price" | "waiting" }[]
 >;
 
+/** `keeps`: whether they keep a unit with an owner at all; one who does may have nothing left to do today. */
+export type TasksView = { tasks: NextTasks; keeps: boolean };
+
 export type Talk = { contactId: string; conversationId: string };
 
 const ms = (at: string): number => Date.parse(at);

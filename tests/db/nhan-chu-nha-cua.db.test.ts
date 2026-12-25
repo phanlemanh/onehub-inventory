@@ -123,6 +123,7 @@ function doors(w: World, who: Person, company: Company = "A") {
       return { status, body: { ...(entry as EntryView), ...(taskId && { taskId }), why } };
     },
     tasks: async () => (await read<{ tasks: NextTasks }>(h.tasks(request("GET")))).body.tasks,
+    keeps: async () => (await read<{ keeps: boolean }>(h.tasks(request("GET")))).body.keeps,
     talks: async (of: string) =>
       (await read<{ talks: Talk[] }>(h.talks(request("GET", undefined, `?${of}`)))).body.talks,
     again: (conversation: string, entry: string) =>
@@ -567,6 +568,11 @@ describe("the next tasks and the way to a conversation", () => {
     expect(tasks[other]).toEqual([expect.objectContaining({ listingId: long, task: "price" })]);
     await call(w, "LA", paused, "StillPaused");
     expect((await doors(w, "LA").tasks())[owner]).toHaveLength(1);
+    await stand(w, listing, 1);
+    await stand(w, long, 1);
+    expect(await doors(w, "LA").tasks()).toEqual({});
+    expect(await doors(w, "LA").keeps(), "a keeper with nothing left today").toBe(true);
+    expect(await doors(w, "X").keeps(), "a list agent without a unit").toBe(false);
     for (const who of ["TL", "CA"] as const)
       expect(await doors(w, who).tasks(), "next task shown to a non-holder").toEqual({});
   });

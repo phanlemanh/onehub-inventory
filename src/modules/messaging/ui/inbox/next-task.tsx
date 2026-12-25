@@ -1,14 +1,15 @@
 "use client";
 
 // What is still to be done for the owner of a conversation (row ZL-5, AC-10): the tasks of the person's own Today, read from
-// its door and never worked out here a second time. Only a list agent has a Today, so nobody else asks.
+// its door and never worked out here a second time. Only a list agent has a Today, so nobody else asks; one who keeps no unit,
+// and reads a conversation because it was given to them, has none of this either.
 import { useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/reui/badge";
 import { useSessionRoles } from "@/modules/identity/ui";
 import { hasToday } from "@/modules/listings";
 
-import type { NextTasks } from "../../ask";
+import type { NextTasks, TasksView } from "../../ask";
 import { useAskDoor } from "../ask/door";
 import { NEXT_TASK } from "./copy";
 
@@ -23,11 +24,15 @@ export type Tasks = {
   again: () => void;
 };
 
-/** Null for whoever has no Today. Read when the inbox opens and when the tab comes back, where a call may have been saved. */
+/** Null for whoever has no Today or keeps no unit. Read when the inbox opens and when the tab comes back, where a call may have been saved. */
 export function useNextTasks(): Tasks | null {
   const mine = hasToday(useSessionRoles());
   const door = useAskDoor();
-  const [read, setRead] = useState<Omit<Tasks, "again">>({ of: null, failed: false });
+  const [read, setRead] = useState<Omit<Tasks, "again"> & { keeps: boolean }>({
+    of: null,
+    failed: false,
+    keeps: true, // until the door says so
+  });
   const again = useRef(() => {});
   useEffect(() => {
     if (!mine || !door) return;
@@ -35,10 +40,12 @@ export function useNextTasks(): Tasks | null {
     let on = true;
     const ask = async () => {
       const asked = (ticket += 1);
-      const answer = await door<{ tasks: NextTasks }>("/next-tasks");
+      const answer = await door<TasksView>("/next-tasks");
       if (!on || asked !== ticket) return;
       setRead((now) =>
-        answer.ok ? { of: answer.body.tasks, failed: false } : { ...now, failed: now.of === null },
+        answer.ok
+          ? { of: answer.body.tasks, failed: false, keeps: answer.body.keeps }
+          : { ...now, failed: now.of === null },
       );
     };
     const seen = () => {
@@ -52,7 +59,8 @@ export function useNextTasks(): Tasks | null {
       document.removeEventListener("visibilitychange", seen);
     };
   }, [mine, door]);
-  return mine ? { ...read, again: () => again.current() } : null;
+  const { of, failed, keeps } = read;
+  return mine && keeps ? { of, failed, again: () => again.current() } : null;
 }
 
 /** The first task of an owner; the first of one kind, while only those are listed. */

@@ -161,7 +161,10 @@ export function ConversationList({
           <Notice icon={UserSearchIcon}>{INBOX_COPY.held}</Notice>
         ) : null}
         {/* A search and a filter run over every card, so no card is the chosen one meanwhile. */}
-        {todo ? <TaskFilter kind={todo.kind} onChange={todo.onKind} /> : null}
+        {/* Once it is known that they keep a unit; or when that cannot be read, which is no reason to take it away. */}
+        {todo && (todo.tasks.of || todo.tasks.failed) ? (
+          <TaskFilter kind={todo.kind} onChange={todo.onKind} />
+        ) : null}
         {everyCard ? null : (
           <Tabs value={card} onValueChange={(value) => setCard(value as Card)}>
             <TabsList variant="line">

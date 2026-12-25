@@ -100,7 +100,7 @@ beforeEach(() => {
   answers = {
     "GET /inbox": INBOX,
     "GET /inbox/a": talk("a"),
-    "GET /next-tasks": { tasks: TASKS },
+    "GET /next-tasks": { tasks: TASKS, keeps: true },
   };
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
@@ -113,7 +113,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const call = `${init.method ?? "GET"} ${path.replace("/api/v1/messaging", "")}`;
     calls.push({ call, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
-    const answer = answers[call.replace(/\?conversation=[^&]*$/, "")] ?? 404;
+    const answer = (await answers[call.replace(/\?conversation=[^&]*$/, "")]) ?? 404;
     return typeof answer === "number"
       ? Response.json({ error: "x" }, { status: answer })
       : Response.json(answer);
@@ -175,6 +175,7 @@ describe("on a conversation", () => {
 
   it("a unit with no code: the task alone, no dangling dot", async () => {
     answers["GET /next-tasks"] = {
+      keeps: true,
       tasks: { a: [{ listingId: "l", unitCode: "", task: "price" }] },
     };
     await open();
@@ -193,7 +194,7 @@ describe("on a conversation", () => {
 
 describe("the filter", () => {
   it("lists only the conversations with that task, on every card, and names it without a digit", async () => {
-    answers["GET /next-tasks"] = { tasks: { ...TASKS, x: TASKS.b } };
+    answers["GET /next-tasks"] = { tasks: { ...TASKS, x: TASKS.b }, keeps: true };
     await open();
     await choose(WAITING);
     expect(listed()).toEqual(["t-a", "t-b", "t-x"]);
@@ -227,7 +228,7 @@ describe("the filter", () => {
   });
 
   it("nobody with that task: it says so and offers every conversation again", async () => {
-    answers["GET /next-tasks"] = { tasks: {} };
+    answers["GET /next-tasks"] = { tasks: {}, keeps: true };
     await open("/inbox?task=price");
     expect(document.body.textContent).toContain("Không có cuộc nào có việc này.");
     fireEvent.click(screen.getByRole("button", { name: "Bỏ lọc" }));
@@ -239,7 +240,7 @@ describe("the filter", () => {
     answers["GET /next-tasks"] = 500;
     await open("/inbox?task=price");
     expect(document.body.textContent).not.toContain("Không có cuộc nào có việc này.");
-    answers["GET /next-tasks"] = { tasks: TASKS };
+    answers["GET /next-tasks"] = { tasks: TASKS, keeps: true };
     fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.retry }));
     await pass(20);
     expect(listed()).toEqual(["t-a"]);
@@ -257,7 +258,7 @@ describe("when it is read", () => {
     await open();
     await pass(60_000);
     expect(asked(), "asked while the tab only stood there").toBe(1);
-    answers["GET /next-tasks"] = { tasks: { b: TASKS.b } };
+    answers["GET /next-tasks"] = { tasks: { b: TASKS.b }, keeps: true };
     for (const state of ["hidden", "visible"] as const) {
       shown = state;
       document.dispatchEvent(new Event("visibilitychange"));
@@ -266,6 +267,37 @@ describe("when it is read", () => {
     expect(asked()).toBe(2);
     expect(taskOn("a")).toBeNull();
     expect(taskOn("b")).toBe(`${WAITING} · C1-1302`);
+  });
+
+  it("a list agent who keeps no unit has no task and no filter, also by the address", async () => {
+    answers["GET /next-tasks"] = { tasks: {}, keeps: false };
+    await open("/inbox?task=price");
+    expect(filter(), "a filter with nothing in it").toBeNull();
+    expect(listed()).toEqual(["t-a", "t-b", "t-c"]);
+  });
+
+  it("a keeper with nothing left to do today keeps the filter", async () => {
+    answers["GET /next-tasks"] = { tasks: {}, keeps: true };
+    await open();
+    expect(filter()!.textContent).toBe("Lọc");
+  });
+
+  it("the filter comes once it is known that they keep a unit, and goes with the last one", async () => {
+    let tell = (_: unknown) => {};
+    answers["GET /next-tasks"] = new Promise((done) => (tell = done));
+    await open();
+    expect(listed()).toEqual(["t-a", "t-b", "t-c"]);
+    expect(filter(), "a filter before anybody knows").toBeNull();
+    tell({ tasks: TASKS, keeps: true });
+    await pass(20);
+    expect(filter()).not.toBeNull();
+    answers["GET /next-tasks"] = { tasks: {}, keeps: false };
+    for (const state of ["hidden", "visible"] as const) {
+      shown = state;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+    await pass(20);
+    expect(filter()).toBeNull();
   });
 
   it.each<Role>(["TeamLead", "CompanyAdmin", "BuyerAgent"])(

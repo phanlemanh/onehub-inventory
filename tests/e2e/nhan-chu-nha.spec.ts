@@ -94,7 +94,7 @@ async function openInbox(page: Page, state: InboxState): Promise<void> {
   await inboxDoors(page, said(state.change));
   // Asked for last, answered first.
   await page.route("**/api/v1/messaging/next-tasks", (route) =>
-    route.fulfill({ json: state.tasks }),
+    route.fulfill({ json: { tasks: state.tasks, keeps: true } }),
   );
   await page.goto(`${state.path}${state.path.includes("?") ? "&" : "?"}role=ListAgent`);
   await pageReady(page);

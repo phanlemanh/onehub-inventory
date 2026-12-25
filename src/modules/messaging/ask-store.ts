@@ -22,6 +22,7 @@ import {
   type AskSent,
   type AskView,
   type NextTasks,
+  type TasksView,
   type NotOwner,
   type Reply,
   type Talk,
@@ -307,8 +308,8 @@ export async function readNextTasks(
   client: DbClient,
   userId: string,
   now: Date,
-): Promise<{ tasks: NextTasks }> {
-  if (!hasToday(await rolesOf(client))) return { tasks: {} };
+): Promise<TasksView> {
+  if (!hasToday(await rolesOf(client))) return { tasks: {}, keeps: false };
   const { queue } = await readToday(client, userId, now);
   const units = new Map((await readKeptUnits(client)).map((unit) => [unit.listingId, unit]));
   const due = [
@@ -324,7 +325,7 @@ export async function readNextTasks(
     for (const owner of unit?.ownerContactIds ?? [])
       tasks[owner] = [...(tasks[owner] ?? []), { listingId: id, unitCode: unit!.unitCode, task }];
   }
-  return { tasks };
+  return { tasks, keeps: units.size > 0 };
 }
 
 /**

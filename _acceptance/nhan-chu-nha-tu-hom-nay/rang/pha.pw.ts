@@ -20,6 +20,7 @@ import { SCENES as ANSWER } from "../../../tests/e2e-db/nhan-chu-nha-tra-loi";
 import { SCENES as NEXT } from "../../../tests/e2e-db/nhan-chu-nha-viec-ke";
 import { sleep } from "../../../tests/e2e-db/zalo-san";
 import { functionOf, replaceOnce } from "./di-tru";
+import { fellOver } from "./sap";
 
 const MESSAGING = "src/modules/messaging";
 const TODAY = "src/modules/workspace/ui/today-screen.tsx";
@@ -167,7 +168,7 @@ const BREAKS: Record<string, Break> = {
         // Only for whoever has no task of their own: the keeper is measured first, and their list stays what it was.
         '  if (due.length === 0) due.push(...[...units.keys()].map((id) => ({ id, task: "price" as const })));\n  const tasks: NextTasks = {};\n',
       ],
-      [`${MESSAGING}/ask-store.ts`, "  if (!hasToday(await rolesOf(client))) return { tasks: {} };\n", ""],
+      [`${MESSAGING}/ask-store.ts`, "  if (!hasToday(await rolesOf(client))) return { tasks: {}, keeps: false };\n", ""],
     ],
   },
 };
@@ -255,6 +256,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
     expect(said, "the break stayed green").not.toBe("");
     expect(said).toContain(want);
     // A product that fell over is red as well, and says nothing about the measure.
+    expect(fellOver(said), "the product fell over under the break").toBeNull();
     expect(down.said, "the product fell over under the break").toEqual([]);
   });
 }

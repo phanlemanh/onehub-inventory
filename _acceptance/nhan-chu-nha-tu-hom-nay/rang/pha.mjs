@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import { broken } from "./di-tru.ts";
 import { BREAKS } from "./pha-bang.mjs";
+import { assertionsWith, fellOver, misread } from "./sap.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const RANG = "_acceptance/nhan-chu-nha-tu-hom-nay/rang";
@@ -76,6 +77,10 @@ function fit() {
       misfits += 1;
       console.error(`${of} ${name}: ${error instanceof Error ? error.message : error}`);
     }
+  for (const said of misread()) {
+    misfits += 1;
+    console.error(`sap.ts takes this for the other kind: ${said}`);
+  }
   console.log(`${BREAKS.length - misfits}/${BREAKS.length} breaks fit the code that runs`);
   return misfits === 0;
 }
@@ -87,10 +92,6 @@ const saidRed = (out) =>
     .filter((line) => /^\s*(→ )?\w*Error: |^\+ /.test(line))
     .join("\n");
 
-/** The product fell over instead of doing the wrong thing: such a red says nothing, whatever words are in it. */
-const FELL =
-  /^\s*(→ )?((Type|Reference|Syntax|Range)Error: |Error: Test timed out|error: .*(does not exist|syntax error))/m;
-
 function red({ name, want, check: [file, only] }, dir, env) {
   const config = file.startsWith("tests/db/")
     ? ["-c", "vitest.db.config.ts"]
@@ -100,16 +101,19 @@ function red({ name, want, check: [file, only] }, dir, env) {
     cwd: dir,
     env,
   });
-  const fell = FELL.exec(r.out);
-  if (fell) {
-    console.error(`${name}: THE PRODUCT FELL OVER: ${fell[0].trim()}`);
-    return false;
-  }
-  if (r.status !== 0 && saidRed(r.out).includes(want)) {
+  const pinned = r.status === 0 ? [] : assertionsWith(r.out, want);
+  if (pinned.some((said) => !fellOver(said))) {
     console.log(`${name}: red with «${want}»`);
     return true;
   }
-  console.error(`${name}: ${r.status === 0 ? "STAYED GREEN" : `red without «${want}»`}`);
+  if (pinned.length > 0) {
+    console.error(`${name}: THE PRODUCT FELL OVER, «${fellOver(pinned[0])}»: this break proves nothing`);
+    console.error(pinned[0]);
+    return false;
+  }
+  const ran = /Tests\s+.*\b\d+ (passed|failed)/.test(r.out);
+  const said = r.status === 0 ? "STAYED GREEN" : `red without «${want}»`;
+  console.error(`${name}: ${ran ? said : `NO TEST RAN for «${only}»`}`);
   console.error(saidRed(r.out).split("\n").slice(0, 12).join("\n") || r.out.slice(-1500));
   return false;
 }

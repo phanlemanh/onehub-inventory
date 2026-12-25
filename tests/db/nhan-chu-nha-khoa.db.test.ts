@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import type { AsksView } from "@/modules/messaging/ask";
+import type { AsksView, TasksView } from "@/modules/messaging/ask";
 import type { ConversationView, EntryView } from "@/modules/messaging/conversation";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
@@ -182,7 +182,9 @@ describe("ai chi doc", () => {
       const line = entries.find((e) => e.id === entryId) as Extract<EntryView, { kind: "out" }>;
       expect(line.ask, `${who} reads which unit it was about`).toMatchObject({ holder });
       const { status, body } = await knock(w, who, "tasks");
-      expect([status, body], "next task shown to a non-holder").toEqual([200, { tasks: {} }]);
+      const { tasks, keeps } = body as TasksView;
+      expect([status, tasks], "next task shown to a non-holder").toEqual([200, {}]);
+      expect(keeps, `${who}: a filter with nothing in it`).toBe(false);
       expect(
         (await press(w, who, listing, A)).status,
         `reader can send from today: ${who}`,
