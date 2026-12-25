@@ -20,7 +20,7 @@ import { withCard } from "@/modules/sharing";
 import { LIMITS } from "../../service-protocol";
 import { CARD_WORDS, goneSentence, goneWhy, reasonOf } from "./card-copy";
 import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
-import { useCard, useDraft, useDrafts, type Pane } from "./drafts";
+import { useCard, useDraft, useDrafts, useLostCard, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
 import { AttachUnit, CardOnBox, type CardUnit, type ChosenCard } from "./unit-card";
 import type { Done } from "./use-inbox";
@@ -80,6 +80,11 @@ export function WriteBox({
   const locked = blocked && !note;
 
   const card = note ? null : chosen;
+  const lost = useLostCard(conversationId);
+  /** Said for as long as nobody knows, also when the person comes back to the conversation. */
+  const unsure =
+    note || locked || !lost ? undefined : lost === "same" ? INBOX_COPY.unsure : CARD_WORDS.lost;
+  const shown = problem ?? (saving ? undefined : unsure);
 
   const pick = async (listingId: string) => {
     const mine = (picked.current += 1);
@@ -118,6 +123,7 @@ export function WriteBox({
     if (done.ok) {
       setDraft(without(draft));
       if (still) choose(null);
+      if (!note) drafts.readLost(conversationId);
       return;
     }
     const gone = goneWhy(done.why);
@@ -176,9 +182,9 @@ export function WriteBox({
         <InputGroupAddon align="block-end">
           <span className="min-w-0 flex-1 text-xs font-normal">
             <span role="status" className="text-destructive">
-              {problem}
+              {shown}
             </span>
-            {problem ? null : <Hint note={note} locked={locked} who={who} />}
+            {shown ? null : <Hint note={note} locked={locked} who={who} />}
           </span>
           {locked || note || !cards ? null : (
             <AttachUnit button={attach} units={cards.units} onPick={(id) => void pick(id)} />

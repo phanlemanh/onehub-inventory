@@ -179,7 +179,7 @@ describe("a card beside the words", () => {
     expect(id(card(5))).toBe(lost.id);
     expect(new Set([lost.id, id(card(6)), id(card(5, "e")), id()]).size).toBe(4);
   });
-  it("a box with a card is not empty: the press of it is remembered until the card is dropped too", () => {
+  it("a box with a card is not empty: the press of it is remembered, also when the card is dropped too", () => {
     const drafts = new Drafts("a");
     drafts.choose("x", card(5));
     drafts.write("reply x", "dạ");
@@ -189,7 +189,10 @@ describe("a card beside the words", () => {
     expect(drafts.press("x", "reply", "", undefined, card(5)).id).toBe(lost.id);
     drafts.press("x", "reply", "", undefined, card(5)).lost();
     drafts.choose("x", null);
-    expect(drafts.press("x", "reply", "", undefined, card(5)).id).not.toBe(lost.id);
+    expect(
+      drafts.press("x", "reply", "", undefined, card(5)).id,
+      "the same card again is a second message",
+    ).toBe(lost.id);
   });
   it("words that went with a card and nobody knows of are «unsure» too", () => {
     const drafts = new Drafts("a");

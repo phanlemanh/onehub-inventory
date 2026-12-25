@@ -1,5 +1,6 @@
 // The sentences about the card of a unit, word for word as the owner approved them (row ZL-7: the state table of the design,
 // held by unit-card.test.tsx).
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 
 import type { CardStop } from "../../conversation";
@@ -28,6 +29,9 @@ export const CARD_WORDS = {
   stale: `${UNIT} đã khác lúc soạn tin này. Kèm lại ${NOUN} rồi gửi.`,
   tooLong: "Chữ và thẻ dài quá 2.000 ký tự. Rút bớt chữ.",
   notRead: "Chưa lấy được thẻ. Bạn thử lại.",
+  /** A message with a card was pressed, its answer was lost, and the box holds something else by now. */
+  lost: `Thẻ ${NOUN}. Chưa rõ đã lưu chưa. Xem cuộc trò chuyện đã có chưa rồi hãy gửi.`,
+  lostSignedOut: `Thẻ ${NOUN}. Chưa rõ đã lưu chưa. ${FRAME_COPY.signInAgain} xong, xem cuộc trò chuyện đã có chưa rồi hãy gửi.`,
 } as const;
 
 export const reasonOf = (why: GoneWhy) => REASON[why];

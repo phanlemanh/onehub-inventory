@@ -64,7 +64,8 @@ case "${1:-}" in
     pha trinh-duyet E1
     ;;
   E2)
-    don_vi $M/card-store.test.ts $M/inbox-http.test.ts $I/unit-card.test.tsx $I/write-box.test.tsx $I/inbox-screen.test.tsx
+    don_vi $M/card-store.test.ts $M/inbox-http.test.ts $I/unit-card.test.tsx $I/write-box.test.tsx $I/drafts.test.tsx $I/card-lost.test.tsx \
+      $I/inbox-screen.test.tsx
     db the-can-anh-cua the-can-anh-hai-lop
     man the
     pha E2

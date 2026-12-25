@@ -16,6 +16,7 @@ const MESSAGE = db("tin");
 const LINE = db("anh");
 const DOORS = db("cua");
 const LOST = `${UI}/photo-group-lost.test.tsx`;
+const CARD_LOST = `${UI}/card-lost.test.tsx`;
 const ERASE_BOX = "src/modules/contacts/ui/erase-dialog.tsx";
 const ERASE_LIST = "src/modules/contacts/ui/erase-photos.test.tsx";
 const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
@@ -1133,5 +1134,59 @@ export const BREAKS = [
       ],
     ],
     check: [LINE, "in flight is waited for"],
+  },
+  // A message with a card whose answer was lost (card-lost.test.tsx): each way the box is emptied, for a card alone and with words.
+  {
+    of: "E2",
+    name: "a lost message is forgotten with its card",
+    want: "the same card again is a second message",
+    edits: [
+      [
+        `${UI}/drafts.tsx`,
+        "press.going || press.unit || presses.delete(words)",
+        "press.going || presses.delete(words)",
+      ],
+    ],
+    check: [`${UI}/drafts.test.tsx`, "remembered, also when the card is dropped too"],
+  },
+  {
+    of: "E2",
+    name: "a lost message with a card is not said in the box",
+    want: "nothing says that it may have gone",
+    edits: [
+      [
+        `${UI}/write-box.tsx`,
+        "note || locked || !lost ? undefined",
+        "note || locked || lost ? undefined",
+      ],
+    ],
+    check: [CARD_LOST, "it is said, and the same again is the same message"],
+  },
+  {
+    of: "E2",
+    name: "a card that stood there before counts as the lost one",
+    want: "one sent before counts as the lost one",
+    edits: [[`${UI}/drafts.tsx`, "entry.seq > press.after &&", ""]],
+    check: [CARD_LOST, "a card sent before by somebody is not the one that was lost"],
+  },
+  {
+    of: "E2",
+    name: "a lost message is forgotten once it is read, with its card still on the box",
+    want: "pressed again it is a second message",
+    edits: [
+      [
+        `${UI}/drafts.tsx`,
+        "if (said === this.holds(key)) press.read = true;",
+        "if (false) press.read = true;",
+      ],
+    ],
+    check: [CARD_LOST, "while the card still is on the box"],
+  },
+  {
+    of: "E2",
+    name: "the screen without a session says nothing of a lost card",
+    want: "signed out, and nothing says that it may have gone",
+    edits: [[`${UI}/inbox-screen.tsx`, "{lost ? <p", "{!lost ? <p"]],
+    check: [CARD_LOST, "signed out with a card lost"],
   },
 ];

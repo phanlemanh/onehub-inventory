@@ -30,8 +30,15 @@ import { PERSON_COPY } from "../person/copy";
 import { ASSIGN_COPY, personName } from "./assign-copy";
 import { ConversationList, conversationHref, type Named } from "./conversation-list";
 import { BackButton, ConversationPane } from "./conversation-pane";
+import { CARD_WORDS } from "./card-copy";
 import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
-import { useDraft, useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
+import {
+  useAnyLostCard,
+  useDraft,
+  useDrafts,
+  useLeftDrafts,
+  type Place as Written,
+} from "./drafts";
 import type { Problem } from "./inbox-api";
 import { InvitableOwners } from "./invite";
 import { LeftWords } from "./left-words";
@@ -273,6 +280,7 @@ const WRITTEN: Record<Written, string> = {
  * what was being written has to be copied first. */
 function SignedOut({ here }: { here: string }) {
   const left = useLeftDrafts();
+  const lost = useAnyLostCard();
   return (
     <div className="m-auto flex w-full max-w-sm flex-col gap-4 py-6">
       <div role="alert">
@@ -288,6 +296,7 @@ function SignedOut({ here }: { here: string }) {
           })}
         </div>
       ) : null}
+      {lost ? <p className="px-6">{CARD_WORDS.lostSignedOut}</p> : null}
     </div>
   );
 }

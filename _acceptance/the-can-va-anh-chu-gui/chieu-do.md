@@ -115,6 +115,11 @@
 | E8 | thêm | the erase holds a photo of another company | «a photo of another company is held» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E8 | thêm | the person is erased and their photos stay | «the photo stays when its owner is erased» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E8 | thêm | an add in flight is not waited for | «an add in flight is not waited for» | `tests/db/the-can-anh-anh.db.test.ts` |
+| E2 | thêm | a lost message is forgotten with its card | «the same card again is a second message» | `src/modules/messaging/ui/inbox/drafts.test.tsx` |
+| E2 | thêm | a lost message with a card is not said in the box | «nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | a card that stood there before counts as the lost one | «one sent before counts as the lost one» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | a lost message is forgotten once it is read, with its card still on the box | «pressed again it is a second message» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | the screen without a session says nothing of a lost card | «signed out, and nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E8 | thêm | xoá mà không hỏi lại danh sách ảnh | «erased on a list nobody saw» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E8 | thêm | có nút xoá khi chưa đọc được danh sách | «erase before the list is read» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |

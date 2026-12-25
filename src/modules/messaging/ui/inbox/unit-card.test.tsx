@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CARD_WORDS as W, goneSentence, stoppedSentence, type GoneWhy } from "./card-copy";
+import { INBOX_COPY } from "./copy";
 import { AttachUnit, CardOnBox, type CardUnit, type ChosenCard } from "./unit-card";
 
 const table = readFileSync("_acceptance/the-can-va-anh-chu-gui/design.md", "utf8")
@@ -30,6 +31,12 @@ const CARD: ChosenCard = {
 const text = (element: Element | null) => element?.textContent ?? "";
 
 describe("the sentences, word for word as approved", () => {
+  it("a lost message with a card: said as of words, and never which unit", () => {
+    expect(W.lost).toBe(
+      "Thẻ căn. Chưa rõ đã lưu chưa. Xem cuộc trò chuyện đã có chưa rồi hãy gửi.",
+    );
+    expect(W.lostSignedOut).toBe(`Thẻ căn. ${INBOX_COPY.unsureSignedOut}`);
+  });
   it("those that never change", () => {
     for (const sentence of [W.attach, W.notSentAlong, W.drop, W.moved, W.stale, W.tooLong])
       inTable(`«${sentence}»`);
