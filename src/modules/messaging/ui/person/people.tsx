@@ -2,12 +2,12 @@
 
 // Lends a page's places at a person to the block of the network (row ZL-4): the column of the contacts, the item of a
 // person's «…», the button beside the number and the block under it. The pages hold no word of it themselves.
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { use, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { PersonSlotsProvider, type PersonSlots, type SlotPerson } from "@/modules/contacts/ui";
 
 import { standing, type ZaloPeople as Read } from "../../relation";
-import { useDrafts } from "../inbox/drafts";
+import { DraftsContext, useDrafts } from "../inbox/drafts";
 import { columnValue, zaloColumn } from "./column";
 import { PERSON_COPY } from "./copy";
 import { LookButton, TypedNumber, ZaloPerson } from "./person";
@@ -71,8 +71,14 @@ type Props = { people: Read | null; children: ReactNode };
 /**
  * `people` null: this person's page has nothing of the network, and is drawn as if this were not here. For another person or
  * another company the page starts anew, as the drafts do: nothing of the one before stays, and its late answers are nobody's.
+ * Whether the drafts are around the page never changes while it is open, so losing `people` for a moment redraws nothing.
  */
 export function ZaloPeople(props: Props) {
+  const alone = use(DraftsContext) === null && props.people === null;
+  return alone ? props.children : <PageOf {...props} />;
+}
+
+function PageOf(props: Props) {
   return <Page key={useDrafts().id} {...props} />;
 }
 

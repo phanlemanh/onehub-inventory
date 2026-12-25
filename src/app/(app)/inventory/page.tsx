@@ -11,7 +11,6 @@ import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
-import { myZaloPeople } from "@/modules/messaging/server";
 import { ZaloPeople } from "@/modules/messaging/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 import { sentListingIds } from "@/modules/sharing/server";
@@ -203,9 +202,9 @@ export default async function Page({ searchParams }: Props) {
     viewId ? mySavedView(viewId) : Promise.resolve(null),
     myCompanyLayer(),
     myFeeSchedule(),
-    // Row ZL-4: the owners of the units this person keeps, on the network.
+    // Row ZL-4: the owners of the units this person keeps, on the network. The sample company has no server to load for it.
     live
-      ? myZaloPeople()
+      ? import("@/modules/messaging/server").then((m) => m.myZaloPeople())
       : role && data && allowedScope([role], "findOwnerOnZalo") !== null
         ? samplePeople(data, first(query.zalo))
         : null,

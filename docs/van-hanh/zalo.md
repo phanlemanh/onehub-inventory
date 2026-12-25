@@ -218,11 +218,8 @@ Chủ kho làm một lần, khoảng 5 phút, trước lượt chấm đầu ti�
 tra số thật nào. Trình duyệt mở một thẻ hướng dẫn, nói từng việc và nút phải bấm.
 
 Máy chuẩn bị: cài thư viện (`npm ci --prefix services/zalo`), bật cơ sở dữ liệu thử (`make db-up`), commit mọi tệp, rồi diễn lại bằng
-Zalo giả: `bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh dien-lai`. Lệnh của lần thử thật, chỉ chạy khi chủ kho ngồi trước máy:
-
-```bash
-DB_LANE=zl4 DB_PORT=5599 node _acceptance/so-co-zalo-va-ket-ban/rang/thu-that.mjs
-```
+Zalo giả. Phiên Claude làm hàng ZL-4 giữ cả hai lệnh, lệnh diễn lại và lệnh thử thật; lệnh thử thật chỉ chạy khi chủ kho ngồi trước
+máy.
 
 **Cần có:**
 

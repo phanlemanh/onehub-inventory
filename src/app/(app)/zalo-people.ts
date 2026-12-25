@@ -1,7 +1,6 @@
-import "server-only";
-
 // What a page lends to the block of an owner on the network (row ZL-4) on the sample company: `?zalo=<state>` opens one state
-// of it, off production only, as `?state=` does for a region. Without it the sample company is not connected.
+// of it, off production only, as `?state=` does for a region. Without it the sample company is not connected. Made on the
+// server, as the other samples: the client gets the state alone.
 import { buildSampleContacts } from "@/modules/contacts";
 import type { InventoryData } from "@/modules/listings";
 import { sampleZaloPeople, type ZaloPeople } from "@/modules/messaging";

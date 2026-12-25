@@ -66,9 +66,14 @@ export async function myZaloPeople(): Promise<ZaloPeople | null> {
   }
 }
 
-/** The handler behind POST /api/v1/messaging/service. */
-export const serviceHandler = createServiceHandler({
-  key: () => process.env.MESSAGING_SERVICE_KEY,
-  pool: serverPool,
-  withCompany,
-});
+let service: ReturnType<typeof createServiceHandler> | undefined;
+
+/** The handler behind POST /api/v1/messaging/service, made at its first call: the pages read this module too (row ZL-4). */
+export const serviceHandler: ReturnType<typeof createServiceHandler> = (req) => {
+  service ??= createServiceHandler({
+    key: () => process.env.MESSAGING_SERVICE_KEY,
+    pool: serverPool,
+    withCompany,
+  });
+  return service(req);
+};

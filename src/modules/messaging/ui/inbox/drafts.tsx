@@ -118,7 +118,7 @@ export class Drafts {
   }
 }
 
-const DraftsContext = createContext<Drafts | null>(null);
+export const DraftsContext = createContext<Drafts | null>(null);
 
 /**
  * Stands around the App Shell's screens. `owner` names the person and the company; with another one it starts empty, and so it
