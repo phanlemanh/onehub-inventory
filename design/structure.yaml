@@ -376,3 +376,57 @@ rows:
     entry:
       - screen
     decided: "«Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, hợp đồng AC-6: bấm «Ngắt» thì hộp hỏi lại», 2026-12-22"
+  - entity: Conversation
+    task: view
+    actions:
+      - viewConversations
+    surface: page
+    mode: read
+    screen: inbox
+    pattern: hop-thu
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: Conversation
+    task: edit
+    actions:
+      - changeConversationStatus
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: ConversationEntry
+    task: view
+    surface: page
+    mode: read
+    screen: inbox
+    pattern: hop-thu
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: ConversationEntry
+    task: create
+    actions:
+      - sendMessage
+      - addInternalNote
+    surface: page
+    mode: draft
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: Conversation
+    task: findOwnerOnZalo
+    actions:
+      - findOwnerOnZalo
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"

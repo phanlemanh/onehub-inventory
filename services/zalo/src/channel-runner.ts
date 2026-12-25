@@ -7,6 +7,7 @@ import {
   type ChannelReport,
   type ChannelWork,
   type ExpiredReason,
+  type InboundMessage,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import {
   SessionEnded,
@@ -18,6 +19,7 @@ import {
 import { faultOf, type Why } from "./fault.ts";
 import { KeyFileError, readKey, removeKey, writeKey, type SessionKey } from "./key-file.ts";
 import { log } from "./log.ts";
+import { accountOf } from "./task-table.ts";
 
 const RETRY_MS = [1_000, 2_000, 5_000, 10_000];
 const LONGEST_RETRY_MS = 10_000;
@@ -28,6 +30,17 @@ export type RunnerWork = {
   channel?: ChannelWork;
   attempt?: AttemptWork;
   accepted?: { attemptId: string; generation: number };
+  /** The call this answers did not carry report(). */
+  unreported?: true;
+};
+
+/** `receive` takes each message of a person. */
+type Deps = {
+  adapter: ZaloAdapter;
+  dir: string;
+  secret: Buffer;
+  now(): number;
+  receive?(message: InboundMessage): void;
 };
 
 type Attempt = {
@@ -44,7 +57,7 @@ type Attempt = {
 };
 
 export class ChannelRunner {
-  readonly #deps: { adapter: ZaloAdapter; dir: string; secret: Buffer; now(): number };
+  readonly #deps: Deps;
   readonly #companyId: string;
   readonly #channelId: string;
   #tell: () => void = () => undefined;
@@ -73,11 +86,7 @@ export class ChannelRunner {
   #files: Promise<void> = Promise.resolve();
   #writing = false;
 
-  constructor(
-    deps: { adapter: ZaloAdapter; dir: string; secret: Buffer; now(): number },
-    companyId: string,
-    channelId: string,
-  ) {
+  constructor(deps: Deps, companyId: string, channelId: string) {
     this.#deps = deps;
     this.#companyId = companyId;
     this.#channelId = channelId;
@@ -96,6 +105,29 @@ export class ChannelRunner {
     return this.#attempt?.id ?? null;
   }
 
+  /** The connection that is open now, and the Zalo account it is of. */
+  get connected(): {
+    channelId: string;
+    generation: number;
+    account: string;
+    at: Connection;
+  } | null {
+    if (!this.#connection || !this.#held) return null;
+    return {
+      channelId: this.#channelId,
+      generation: this.#held.generation,
+      account: accountOf(this.#companyId, this.#connection.ownId),
+      at: this.#connection,
+    };
+  }
+
+  /** Asks Zalo for the recent messages: some may have come while nobody could take them. */
+  catchUp(): void {
+    if (!this.#connection) return;
+    this.#connection.catchUp();
+    log("caught-up", { channelId: this.#channelId });
+  }
+
   /** Settles when no file operation is left. */
   idle(): Promise<void> {
     return this.#files;
@@ -103,7 +135,7 @@ export class ChannelRunner {
 
   /** One answer of the product. The order matters: a login it accepts is kept before anything else is judged. */
   apply(work: RunnerWork): void {
-    this.#messageKnown = this.#messageSent;
+    if (!work.unreported) this.#messageKnown = this.#messageSent;
     if (work.accepted) this.#accept(work.accepted);
     if (work.channel?.want === "closed") this.#disconnect();
     if (this.#attempt && this.#attempt.id !== work.attempt?.attemptId) this.#forgetAttempt();
@@ -245,12 +277,18 @@ export class ChannelRunner {
     this.#refusedAt = null;
     this.#show("open");
     log("connected", { channelId: this.#channelId });
-    connection.onMessage((at) => {
-      if (this.#connection !== connection) return;
+    connection.onMessage(({ ref, from, at, body }) => {
+      const connected = this.connected;
+      if (!connected || connected.at !== connection) return;
       // The message carries the time on the wall, and this service's own clock may be ahead of it: only the age is theirs
       // to share.
       const age = Math.max(0, Date.now() - at.getTime());
       this.#message = Math.max(this.#message, this.#deps.now() - age);
+      const { channelId, generation, account } = connected;
+      this.#deps.receive?.({
+        ...{ channelId, generation, account },
+        ...{ messageRef: ref, from, agoMs: age, body },
+      });
     });
     connection.onUnreadable((unread) => {
       const now = this.#deps.now();
@@ -261,6 +299,7 @@ export class ChannelRunner {
     connection.onClose((cause, code) => {
       if (this.#connection === connection) this.#fell(cause, code);
     });
+    this.catchUp();
   }
 
   #fell(cause: CloseCause, code: number): void {

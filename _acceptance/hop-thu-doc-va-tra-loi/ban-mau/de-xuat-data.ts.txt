@@ -1,0 +1,273 @@
+// Made-up data of the proposed inbox (row ZL-2 and the rows after it). No real name, number or message.
+export type Stage = "nay" | "du";
+export type Role = "dau-chu" | "truong-nhom";
+export type Work = "Gọi chỉnh giá" | "Hỏi lại hàng chờ" | "Thiếu ảnh";
+export const WORKS: readonly Work[] = ["Gọi chỉnh giá", "Hỏi lại hàng chờ", "Thiếu ảnh"];
+
+export type Unit = {
+  code: string;
+  status: string;
+  tone: "success-light" | "warning-light";
+  price: string;
+  /** Days since the owner last confirmed; 0 is today. */
+  confirmed: number;
+  work?: Work;
+};
+export type Entry = {
+  id: string;
+  day: string;
+  at: string;
+  kind: "in" | "out" | "note" | "photos" | "event";
+  text: string;
+  by?: string;
+  state?: "sending" | "delivered" | "unclear" | "not-sent";
+  card?: Unit;
+  /** Only once the rows after ZL-2 are in. */
+  later?: boolean;
+  /** What the machine read in this message (row ZL-6): a result the person may record. */
+  suggest?: { code: string; words: string; price: string };
+};
+export type Thread = {
+  id: string;
+  name: string;
+  tail: string;
+  kind: string;
+  at: string;
+  keeper?: string;
+  done?: boolean;
+  later?: boolean;
+  /** Not a Zalo friend of the company's number yet (row ZL-4). */
+  stranger?: boolean;
+  /** Not a contact of the company yet (row ZL-3). */
+  unknown?: boolean;
+  units: Unit[];
+  entries: Entry[];
+};
+
+const on = { status: "Đang chào", tone: "success-light" } as const;
+const D = "[Tên] D";
+const E = "[Tên] E";
+
+export const THREADS: Thread[] = [
+  {
+    id: "a",
+    name: "[Tên] A",
+    tail: "001",
+    kind: "Chủ bán",
+    at: "08:12",
+    keeper: D,
+    units: [
+      { code: "S1.01-0905", ...on, price: "4,2 tỷ", confirmed: 12, work: "Gọi chỉnh giá" },
+      {
+        code: "S1.01-1101",
+        status: "Tạm giữ",
+        tone: "warning-light",
+        price: "5,1 tỷ",
+        confirmed: 1,
+      },
+    ],
+    entries: [
+      {
+        id: "a1",
+        day: "Hôm qua",
+        at: "16:40",
+        kind: "out",
+        by: D,
+        state: "delivered",
+        text: "Chào anh, căn 0905 đang chào 4,2 tỷ. Tuần này anh còn giữ giá ấy không ạ?",
+      },
+      {
+        id: "a2",
+        day: "Hôm qua",
+        at: "17:20",
+        kind: "note",
+        by: D,
+        text: "Chủ này hay đổi giá cuối tháng, lúc chốt nhớ xin xác nhận bằng tin nhắn.",
+      },
+      {
+        id: "a3",
+        day: "Hôm nay",
+        at: "08:08",
+        kind: "in",
+        text: "Khách xem kỹ rồi thì anh bớt còn 4,1 tỷ nhé em.",
+        suggest: { code: "S1.01-0905", words: "Hạ giá còn 4,1 tỷ", price: "4,1 tỷ" },
+      },
+      {
+        id: "a4",
+        day: "Hôm nay",
+        at: "08:10",
+        kind: "photos",
+        text: "Ba ảnh phòng khách",
+      },
+      {
+        id: "a5",
+        day: "Hôm nay",
+        at: "08:12",
+        kind: "in",
+        text: "Chiều thứ Sáu sau 15 giờ thì khách qua xem được.",
+      },
+    ],
+  },
+  {
+    id: "u",
+    name: "Số lạ · đuôi 209",
+    tail: "209",
+    kind: "Chưa có trong Liên hệ",
+    at: "08:05",
+    later: true,
+    unknown: true,
+    units: [],
+    entries: [
+      {
+        id: "u1",
+        day: "Hôm nay",
+        at: "08:05",
+        kind: "in",
+        text: "Chào sàn, tôi có căn hai phòng ngủ ở toà S1.02 muốn gửi bán.",
+      },
+    ],
+  },
+  {
+    id: "b",
+    name: "[Tên] B",
+    tail: "014",
+    kind: "Chủ bán",
+    at: "07:55",
+    keeper: D,
+    units: [{ code: "S1.02-0601", ...on, price: "3,8 tỷ", confirmed: 3, work: "Thiếu ảnh" }],
+    entries: [
+      {
+        id: "b1",
+        day: "Hôm nay",
+        at: "07:55",
+        kind: "in",
+        text: "Em ơi, có khách nào hỏi căn nhà chị chưa?",
+      },
+    ],
+  },
+  {
+    id: "m",
+    name: "[Tên] M",
+    tail: "071",
+    kind: "Chủ cho thuê",
+    at: "Hôm qua",
+    keeper: E,
+    later: true,
+    units: [{ code: "S2.03-0802", ...on, price: "18 triệu", confirmed: 5 }],
+    entries: [
+      {
+        id: "m1",
+        day: "Hôm qua",
+        at: "19:30",
+        kind: "in",
+        text: "Tháng sau nhà trống, em tìm khách giúp anh.",
+      },
+    ],
+  },
+  {
+    id: "c",
+    name: "[Tên] C",
+    tail: "027",
+    kind: "Chủ bán",
+    at: "Hôm qua",
+    keeper: D,
+    units: [
+      {
+        code: "S2.05-1208",
+        status: "Tạm giữ",
+        tone: "warning-light",
+        price: "2,9 tỷ",
+        confirmed: 9,
+        work: "Hỏi lại hàng chờ",
+      },
+    ],
+    entries: [
+      { id: "c1", day: "Hôm qua", at: "09:02", kind: "in", text: "Chị đang bàn lại với gia đình." },
+      {
+        id: "c2",
+        day: "Hôm qua",
+        at: "09:10",
+        kind: "out",
+        by: D,
+        state: "delivered",
+        text: "Dạ vâng, cuối tuần em xin phép hỏi lại chị ạ.",
+      },
+    ],
+  },
+  {
+    id: "l",
+    name: "[Tên] L",
+    tail: "066",
+    kind: "Chủ bán",
+    at: "Thứ Hai",
+    keeper: D,
+    later: true,
+    stranger: true,
+    units: [{ code: "S2.02-0710", ...on, price: "3,4 tỷ", confirmed: 14, work: "Gọi chỉnh giá" }],
+    entries: [],
+  },
+  {
+    id: "g",
+    name: "[Tên] G",
+    tail: "033",
+    kind: "Chủ bán",
+    at: "Thứ Hai",
+    keeper: D,
+    units: [{ code: "S1.03-0601", ...on, price: "3,3 tỷ", confirmed: 2 }],
+    entries: [
+      {
+        id: "g1",
+        day: "Thứ Hai",
+        at: "14:20",
+        kind: "out",
+        by: D,
+        state: "delivered",
+        text: "Em gửi anh lịch xem nhà ngày mai: 10 giờ và 16 giờ ạ.",
+      },
+    ],
+  },
+  {
+    id: "h",
+    name: "[Tên] H",
+    tail: "048",
+    kind: "Chủ bán",
+    at: "19/12",
+    keeper: D,
+    done: true,
+    units: [{ code: "S1.07-0302", ...on, price: "3,6 tỷ", confirmed: 5 }],
+    entries: [
+      { id: "h1", day: "19/12", at: "10:02", kind: "in", text: "Ok em, vậy cuối tuần gặp." },
+      {
+        id: "h2",
+        day: "19/12",
+        at: "10:05",
+        kind: "out",
+        by: D,
+        state: "delivered",
+        text: "Dạ em cảm ơn anh ạ.",
+      },
+    ],
+  },
+];
+
+/** Owners of the person's units with no conversation yet: the search box offers them. */
+export const OWNERS = [
+  { name: "[Tên] K", tail: "052", units: "S2.01-1502" },
+  { name: "[Tên] N", tail: "083", units: "S1.05-0404" },
+];
+
+export const TEMPLATES = [
+  {
+    title: "Hỏi giá còn giữ không",
+    text: (c: string, p: string) =>
+      `Chào anh chị, căn ${c} đang chào ${p}. Tuần này mình còn giữ giá ấy không ạ?`,
+  },
+  {
+    title: "Xin giờ xem nhà",
+    text: (c: string) => `Em có khách muốn xem căn ${c}. Tuần này giờ nào tiện cho mình ạ?`,
+  },
+  {
+    title: "Xin ảnh căn",
+    text: (c: string) => `Anh chị gửi giúp em vài ảnh mới của căn ${c} để em giới thiệu khách ạ.`,
+  },
+];
