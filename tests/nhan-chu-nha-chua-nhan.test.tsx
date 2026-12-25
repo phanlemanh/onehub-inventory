@@ -321,7 +321,9 @@ describe("the box", () => {
   });
 
   it("while the connection is lost the box of whoever can be written to waits with its words", async () => {
-    await open(view(person("friend"), { offer: { state: "lost" }, talk: { block: "lost" } }));
+    await open(
+      view(person("friend"), { offer: { state: "lost" }, talk: { block: "lost", waits: true } }),
+    );
     expect(box()!.value).toContain("Chào anh chị");
     expect(buttons()).toEqual([]);
   });
@@ -453,28 +455,69 @@ describe("what a press brings", () => {
     expect(greeting().value, "the dropped words came back").toBe("Chào anh chị");
   });
 
-  it("a question to one owner is stored while a greeting to the other is written: the drawer and the words stay", async () => {
+  it.each([
+    ["the same drawer", false],
+    ["one opened anew", true],
+  ])(
+    "a question to one owner is stored while a greeting to the other is written in %s: the drawer and the words stay",
+    async (_, anew) => {
+      const B = { contactId: "o-2", name: "[Tên] B" };
+      const both = { owners: [A, B] };
+      let stored: (answer: unknown) => void = () => {};
+      doors.answers[`POST ${DOOR}`] = () => new Promise((done) => (stored = done));
+      const toB = { ...view(person("none")), ...both, contactId: B.contactId };
+      doors.answers[`GET ${DOOR}?owner=o-2`] = {
+        ...toB,
+        zalo: { ...toB.zalo!, relations: { [B.contactId]: person("none") } },
+      };
+      await open({ ...view(person("friend"), OPEN), ...both });
+      await click("Gửi");
+      if (anew) {
+        await click("Đóng");
+        fireEvent.click(writeButton("l-1")!);
+        await pass(50);
+      }
+      fireEvent.click(screen.getByRole("tab", { name: B.name }));
+      await pass(50);
+      await click(INVITE);
+      fireEvent.change(greeting(), { target: { value: "Chào anh, em là [Tên]" } });
+      stored({
+        entry: { ...{ id: "e-1", seq: 1, kind: "out", at: NOW }, author: "D", delivery: "sending" },
+        taskId: "t-1",
+      });
+      await pass(400);
+      expect(greeting().value, "words lost").toBe("Chào anh, em là [Tên]");
+      await click("Đóng");
+      expect(screen.queryByRole("alertdialog"), "closed without a question").not.toBeNull();
+    },
+  );
+
+  it("the owner leaves the unit while the greeting is written: the words can be copied, also beside the next owner", async () => {
     const B = { contactId: "o-2", name: "[Tên] B" };
-    const both = { owners: [A, B] };
-    let stored: (answer: unknown) => void = () => {};
-    doors.answers[`POST ${DOOR}`] = () => new Promise((done) => (stored = done));
-    const toB = { ...view(person("none")), ...both, contactId: B.contactId };
-    doors.answers[`GET ${DOOR}?owner=o-2`] = {
-      ...toB,
-      zalo: { ...toB.zalo!, relations: { [B.contactId]: person("none") } },
-    };
-    await open({ ...view(person("friend"), OPEN), ...both });
-    await click("Gửi");
-    fireEvent.click(screen.getByRole("tab", { name: B.name }));
-    await pass(50);
+    await open({ ...view(person("none")), owners: [A, B] });
     await click(INVITE);
     fireEvent.change(greeting(), { target: { value: "Chào anh, em là [Tên]" } });
-    stored({
-      entry: { ...{ id: "e-1", seq: 1, kind: "out", at: NOW }, author: "D", delivery: "sending" },
-      taskId: "t-1",
-    });
-    await pass(400);
+    const ours = globalThis.fetch;
+    const refusal = { error: "conflict", why: "not-owner", owners: [B] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) =>
+        url.includes(DOOR) && !url.includes("o-2")
+          ? Response.json(refusal, { status: 409 })
+          : ours(url, init),
+      ),
+    );
+    doors.answers[`GET ${DOOR}?owner=o-2`] = {
+      ...view(null, OPEN),
+      ...{ owners: [B], contactId: B.contactId },
+    };
+    await pass(4_000);
     expect(greeting().value, "words lost").toBe("Chào anh, em là [Tên]");
+    expect(greeting().readOnly).toBe(true);
+    fireEvent.click(screen.getByRole("tab", { name: B.name }));
+    await pass(50);
+    expect(box(), "no box for the next owner").not.toBeNull();
+    expect(greeting().value, "words lost with the choice").toBe("Chào anh, em là [Tên]");
     await click("Đóng");
     expect(screen.queryByRole("alertdialog"), "closed without a question").not.toBeNull();
   });
@@ -504,6 +547,22 @@ describe("what a press brings", () => {
       { requestId: expect.any(String), conversationId: "c-1", greeting: "Chào anh chị" },
     ]);
     expect(drawer().textContent).toContain("Họ đồng ý rồi thì tìm lại để nhắn.");
+    await click("Đóng");
+    expect(screen.queryByRole("alertdialog"), "asked about a greeting that went").toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a greeting changed and dropped by its own button: closing the drawer asks nothing more", async () => {
+    await open(view(person("none")));
+    await click(INVITE);
+    fireEvent.change(greeting(), { target: { value: "Khác" } });
+    fireEvent.keyDown(greeting(), { key: "Escape" });
+    await pass(50);
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.discard.discard }));
+    await pass(300);
+    await click("Đóng");
+    expect(screen.queryByRole("alertdialog"), "asked about no words").toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

@@ -56,6 +56,9 @@ const KNOWN = {
   "still-unclear": invited(1, { state: "unclear", lookedSince: true }, { relation: "unknown" }),
 } satisfies Record<string, Known>;
 
+/** A friend there is a conversation with, and so a way to it from their record (row ZL-5). Not one of the states of the column above. */
+const TALKED = person({ relation: "friend", talked: true });
+
 /** What stops everybody of the brokerage. */
 const OFFERS: Record<string, Partial<ZaloOffer>> = {
   "look-full": { lookRoom: false },
@@ -82,17 +85,22 @@ export function sampleZaloPeople(
   } as const;
   const all = Object.values(KNOWN) as Known[];
   const pick = (n: number): Known | undefined =>
-    state === "column"
-      ? all[n % all.length]
-      : isKnown(state)
-        ? KNOWN[state]
-        : Object.hasOwn(OFFERS, state)
-          ? KNOWN["found-before"]
-          : undefined;
+    state === "talked"
+      ? TALKED
+      : state === "column"
+        ? all[n % all.length]
+        : isKnown(state)
+          ? KNOWN[state]
+          : Object.hasOwn(OFFERS, state)
+            ? KNOWN["found-before"]
+            : undefined;
   if (!pick(0)) return state === "unread" ? { offer, relations: null } : null;
   return {
     offer: { ...offer, ...OFFERS[state] },
     relations: Object.fromEntries(contactIds.map((id, n) => [id, pick(n)!(id, now)])),
+    ...(state === "talked" && {
+      talks: Object.fromEntries(contactIds.map((id) => [id, `sample-${id}`])),
+    }),
   };
 }
 

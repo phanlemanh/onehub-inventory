@@ -3,6 +3,7 @@
 import type { ActionName } from "@/modules/identity/permissions";
 import { requireAction } from "@/modules/identity/require-action";
 import { withCompany } from "@/modules/identity/with-company";
+import { createAskHandlers } from "@/modules/messaging/ask-http";
 import { createAssignHandlers } from "@/modules/messaging/assign-http";
 import { createInboxHandlers, type InboxDeps } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
@@ -19,6 +20,8 @@ const HANDLERS = {
   sender: createSenderHandlers,
   assign: createAssignHandlers,
   unlock: createUnlockHandlers,
+  // Row ZL-5.
+  ask: createAskHandlers,
 };
 /** All the doors of the inbox for one person; each answer is kept with the name of its door. */
 export function openDoors(

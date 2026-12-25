@@ -17,7 +17,10 @@ const PRICE = "Gọi chỉnh giá";
 const WAITING = "Hỏi lại hàng chờ";
 const labels = (page: Page) => page.locator('[data-slot="next-task"]').filter({ visible: true });
 const filter = (page: Page) => page.locator('[data-slot="task-filter"]').filter({ visible: true });
-const way = (page: Page) => panel(page).getByRole("link", { name: "Mở Hộp thư", exact: true });
+/** The name says whose conversation it is: two owners of one unit have two. */
+const way = (page: Page) => panel(page).getByRole("link", { name: /^Mở Hộp thư · / });
+/** Nothing is on its way to the page any more. The block of the owners is drawn after its own reading: before it, no link proves nothing. */
+const settled = (page: Page) => page.waitForLoadState("networkidle");
 const openUnit = async (page: Page, listing: string) => {
   await page.goto(`/inventory?record=${listing}`);
   await regionReady(page);
@@ -153,6 +156,7 @@ scene(
 
     await openUnit(page, silent.listing);
     await expect(panel(page)).toContainText(silent.name, SOON);
+    await settled(page);
     await expect(way(page), "a way to nothing").toHaveCount(0);
     await give(
       pages.G,
@@ -166,12 +170,15 @@ scene(
     );
     for (const one of [pages.Q, pages.F]) {
       await openUnit(one, a.listing);
+      await settled(one);
       await expect(way(one), "a record leads whoever keeps nothing to a conversation").toHaveCount(
         0,
       );
     }
     await w.put("disconnected");
     await openUnit(page, a.listing);
+    await expect(panel(page)).toContainText(a.name, SOON);
+    await settled(page);
     await expect(way(page), "a way to an inbox the brokerage has not connected").toHaveCount(0);
   },
 );

@@ -215,14 +215,14 @@ export const DRAWER: Record<string, AskState> = {
   },
   lost: {
     row: "ST-today-nhan-mat-noi",
-    view: askView({ channel: LOST, talk: { block: "lost" } }),
+    view: askView({ channel: LOST, talk: { block: "lost", waits: true } }),
     says: [new RegExp(`Zalo của sàn mất kết nối từ ${HOUR}, đang tự nối lại\\.`)],
     buttons: [],
     box: QUESTION,
   },
   expired: {
     row: "ST-today-nhan-het-phien",
-    view: askView({ channel: EXPIRED, talk: { block: "expired" } }),
+    view: askView({ channel: EXPIRED, talk: { block: "expired", waits: true } }),
     says: [`Zalo của sàn đã hết phiên. ${SCAN}`],
     buttons: [],
     box: QUESTION,

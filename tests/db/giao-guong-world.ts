@@ -665,16 +665,19 @@ export function probesOf(
         );
     }
   // The first message to an owner (row ZL-5): asked by the service for whoever pressed, and in a session about the person of it.
+  // The service works for every brokerage, and whoever has a message waiting in B is rightly told yes about that conversation: outside
+  // a session only the conversations of A are asked about.
   for (const u of ["LA", "X", "K", "L"])
     for (const [name, talk] of both(has.talks)) {
       const id = w.id[u as "X"];
-      asks(
-        `${u} may go first in ${name}`,
-        null,
-        "select app.messaging_may_go_first($1, $2) as r",
-        talk,
-        id,
-      );
+      if (name in has.talks)
+        asks(
+          `${u} may go first in ${name}`,
+          null,
+          "select app.messaging_may_go_first($1, $2) as r",
+          talk,
+          id,
+        );
       asks(
         `${u} may go first in ${name}, in a session`,
         null,

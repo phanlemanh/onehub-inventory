@@ -26,6 +26,7 @@ import { button, until } from "./zalo-san";
 
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
+const UNSURE = "Chưa rõ đã lưu chưa. Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.";
 const LOST = /Zalo của sàn mất kết nối từ \d\d:\d\d, đang tự nối lại\./;
 
 scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600_000, async (page, w) => {
@@ -56,6 +57,9 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await askBox(page).fill("viết lúc mất nối");
   w.zalo.drop();
   await until(async () => (await w.row())?.state === "dropped", "the line never fell", 30_000);
+  await expect(drawer(page)).toContainText(LOST, SOON);
+  await expect(askBox(page), "half-written words lost").toHaveValue("viết lúc mất nối");
+  await expect(button(page, "Gửi")).toHaveCount(0);
   const refused = await askDoor(page, a.listing, oneAsk(a.contactId, "bấm lúc mất nối"));
   expect(refused.body["delivery"], JSON.stringify(refused.body)).toBe("not-sent");
   await openToday(page);
@@ -66,11 +70,12 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   w.zalo.restore();
   await w.ready(undefined, 90_000);
   // Five minutes later still nothing, and the box is open again.
-  await w.pass(60);
+  await w.pass(300);
   await w.asked(4);
   for (const text of ["câu bị từ chối", "câu không rõ"])
     expect(sent(text), `${text}: sent again by itself`).toBe(1);
-  expect(sent("bấm lúc mất nối"), "sent when the line came back").toBe(0);
+  for (const text of ["bấm lúc mất nối", "viết lúc mất nối"])
+    expect(sent(text), "sent when the line came back").toBe(0);
   await openToday(page);
   await openAsk(page, a);
   await expect(askBox(page)).toHaveValue("bấm lúc mất nối");
@@ -115,20 +120,31 @@ scene(
     await button(page, "Gửi").click();
     await arrived(page, a);
 
-    // Reaches it, and the answer is lost on the way back.
+    // Reaches it, and the answer is lost on the way back; nothing else comes back either, until the network does.
     await openToday(page);
-    await page.route(door(b.listing), async (route) => {
-      if (route.request().method() !== "POST") return route.continue();
-      await route.fetch();
-      await route.abort();
-    });
     await openAsk(page, b);
     await askBox(page).fill("câu tới mà không có lời đáp");
+    const presses: string[] = [];
+    await page.route(`**${ASKS}**`, async (route) => {
+      if (route.request().method() === "POST") {
+        presses.push((route.request().postDataJSON() as { requestId: string }).requestId);
+        await route.fetch();
+      }
+      await route.abort();
+    });
+    for (const time of ["first", "again"]) {
+      const before = presses.length;
+      await button(page, "Gửi").click();
+      await expect.poll(() => presses.length, SOON).toBeGreaterThan(before);
+      await expect(drawer(page), `${time}: nobody knows`).toContainText(UNSURE, SOON);
+      await expect(askBox(page), "the words are gone").toHaveValue("câu tới mà không có lời đáp");
+      await expect(askedOn(page, b)).toHaveText("Chưa rõ tin đã đi chưa");
+    }
+    expect(new Set(presses).size, "second send for one press").toBe(1);
+    await page.unroute(`**${ASKS}**`);
     await button(page, "Gửi").click();
-    // Nobody knows for a moment; the next reading does, and the drawer closes by itself.
-    await arrived(page, b);
     await expect(drawer(page)).toHaveCount(0, SOON);
-    await page.unroute(door(b.listing));
+    await arrived(page, b);
     await w.asked(2);
     expect(
       w.zalo.calls.slice(quiet).map((call) => call["text"]),

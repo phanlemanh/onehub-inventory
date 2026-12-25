@@ -134,6 +134,8 @@ export function TodayScreen({
   // Row ZL-5: what became of the questions, and the unit whose owner is being written to.
   const messageButtons = useRef(new Map<string, HTMLButtonElement>());
   const [messaging, setMessaging] = useState<string | null>(null);
+  /** As its row said it last: the drawer stays with what is typed in it when the unit leaves the list. */
+  const [lastMessaged, setLastMessaged] = useState<TodayItem | TodayReminder | null>(null);
   /** No row says how the question about this unit ended. */
   const ended = (unitCode: string, end: AskEnd) => {
     if (end !== "went") notifyResult({ message: C[end](unitCode, w) });
@@ -396,9 +398,11 @@ export function TodayScreen({
       w,
     }),
   );
-  const messaged = [...queue.items, ...(queue.reminders?.items ?? [])].find(
+  const listed = [...queue.items, ...(queue.reminders?.items ?? [])].find(
     (item) => item.listing.id === messaging,
   );
+  if (listed && listed !== lastMessaged) setLastMessaged(listed);
+  const messaged = listed ?? (lastMessaged?.listing.id === messaging ? lastMessaged : null);
   const codeOf = (l: Listing) => l.unitNumber ?? unitNameOf(l);
 
   const waiting = queue.reminders

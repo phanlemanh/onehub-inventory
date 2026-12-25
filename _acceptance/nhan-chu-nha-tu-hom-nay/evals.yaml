@@ -96,7 +96,7 @@ evals:
     criterion: AC-11
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E11
-    paths: [src/modules/workspace/ui/**, "src/app/(app)/page.tsx", design/**, ontology/**, architecture/modules.yaml, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "src/modules/messaging/ui/**"]
+    paths: [src/modules/workspace/ui/**, "src/app/(app)/page.tsx", design/**, ontology/**, architecture/modules.yaml, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "src/modules/messaging/ui/**", "src/modules/messaging/sample.ts", "src/app/(app)/zalo-people.ts", "tests/e2e/nhan-chu-nha*.ts", "tests/nhan-chu-nha-bang.test.ts"]
     expected: "exit 0; mọi dòng của bảng trạng thái ở Hôm nay, Hộp thư, hồ sơ căn, hồ sơ liên hệ × (360, 414, 1024, 1440) × (sáng, tối): đúng câu viết trước, 0 cuộn ngang, 0 vi phạm axe, nút trên điện thoại cao rộng từ 44 trở lên; trọn đường mở, sửa, gửi, đóng chỉ bằng bàn phím, đóng xong tiêu điểm về nút «Nhắn» của đúng dòng; `make ontology` xanh. Chiều đỏ: bỏ trả tiêu điểm thì đỏ «focus lost»; một câu gõ thẳng trong mã thì đỏ kèm tên tệp"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

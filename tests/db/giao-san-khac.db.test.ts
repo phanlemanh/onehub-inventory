@@ -225,9 +225,20 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       "assign.here": [[talk, () => ({})]],
       "unlock.card": [[talk]],
       "unlock.confirm": [[talk, () => ({ ...press(), number: ids.number })]],
+      "ask.list": [[]],
+      "ask.open": [[ids.listing], [ids.listing, undefined, `?owner=${ids.owner}`]],
+      "ask.send": [[ids.listing, () => ({ ...press(), contactId: ids.owner, text: "chào" })]],
+      "ask.tasks": [[]],
+      "ask.talks": [
+        [undefined, undefined, `?listing=${ids.listing}`],
+        [undefined, undefined, `?contact=${ids.owner}`],
+      ],
     };
     // These answer everybody, each with what is their own.
-    const own = ["inbox.list", "assign.assignees", "people.result"];
+    const own = [
+      ...["inbox.list", "assign.assignees", "people.result"],
+      ...["ask.list", "ask.tasks", "ask.talks"],
+    ];
     const mine = () =>
       rows(
         w,

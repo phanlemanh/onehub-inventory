@@ -54,7 +54,9 @@ scene(
     for (const marker of markers)
       expect(await seenIn(w, marker), `${marker} was never here`).toContain("database");
     for (const marker of markers) expect(w.output(), `${marker} in the log`).not.toContain(marker);
-    expect(w.output(), "the log says nothing at all").not.toBe("");
+    expect(w.output(), "the log has no line of a message that went").toMatch(
+      /"event":"task-ended"[^\n]*"kind":"send-text"/,
+    );
 
     const { request } = page;
     const link = await request.post("/api/v1/share-links", {

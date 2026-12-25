@@ -16,6 +16,7 @@ import {
   openToday,
   order,
   ownerOf,
+  questions,
   said,
   SOON,
   writeOn,
@@ -110,6 +111,13 @@ scene(
     };
     await ask(a.name, "hỏi A");
     await ask(b.name, "hỏi B");
+    // The mark of A would hide a question to B that never went.
+    await expect
+      .poll(async () => (await questions(w, a.listing)).map((q) => [q.contact, q.delivery]), SOON)
+      .toEqual([
+        [a.contactId, "delivered"],
+        [b.contactId, "delivered"],
+      ]);
     w.zalo.message({ from: a.user, text: "Tôi A đây" });
     await expect(askedOn(page, a), "earlier owner reply hidden").toHaveText(
       `Chủ nhà đã trả lời · ${a.name}: Tôi A đây`,

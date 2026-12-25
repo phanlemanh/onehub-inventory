@@ -40,24 +40,10 @@ const isWords = (entry: EntryView): entry is Words =>
   entry.kind === "in" || entry.kind === "out" || entry.kind === "note";
 const never = async () => {};
 
-/**
- * Only the connection is missing: once it is back a message can go, to somebody who wrote or to a friend. Anybody else could not be
- * written to with it either, so a box would promise what does not come. Where nothing is known of them the box stays.
- */
-function onlyWaits({ talk, zalo, contactId }: AskView): boolean {
-  if (talk.lock || talk.closed) return false;
-  const relation = zalo?.relations?.[contactId];
-  if (!relation) return true;
-  return (
-    talk.entries.some((entry) => entry.kind === "in") ||
-    (relation.relation === "friend" && relation.conversationId === talk.conversationId)
-  );
-}
-
 /** Why nothing goes now though it could a moment ago: said in the place of the button, under words that stay. */
-function insteadOf(view: AskView, now: Date): string | null {
-  const { channel, talk } = view;
-  if (!onlyWaits(view)) return null;
+function insteadOf({ channel, talk }: AskView, now: Date): string | null {
+  // Whom nobody could write to with the connection either has no box that waits for it.
+  if (!talk.waits) return null;
   if (talk.block === "lost") return lost(channel, now);
   return talk.block === "expired" ? expired(channel) : null;
 }
@@ -100,7 +86,7 @@ export function AskBody({
   onSeek: (what: Sought) => Promise<Lookup>;
   onRetry: () => void;
   /** A greeting was begun here, for this conversation. */
-  onGreeting: (conversationId: string) => void;
+  onGreeting: (conversationId: string, contactId: string) => void;
 }) {
   const { view, problem, others, numberless } = asked;
   const left = (name: string | null) =>
@@ -179,7 +165,7 @@ function WayOn({
   now: Date;
   open: boolean;
   onSeek: (what: Sought) => Promise<Lookup>;
-  onGreeting: (conversationId: string) => void;
+  onGreeting: (conversationId: string, contactId: string) => void;
 }) {
   const { talk, contactId, channel, zalo } = view;
   const lookups = useLookups(
@@ -191,8 +177,8 @@ function WayOn({
   const greets = box?.conversationId;
   const [greeting] = useDraft(greets ?? "", "greeting");
   useEffect(() => {
-    if (greets) onGreeting(greets);
-  }, [greets, onGreeting]);
+    if (greets) onGreeting(greets, contactId);
+  }, [greets, contactId, onGreeting]);
 
   const { block, lock, find, entries } = talk;
   const closed = block === "locked" || block === "number-changed" || block === "old-account";

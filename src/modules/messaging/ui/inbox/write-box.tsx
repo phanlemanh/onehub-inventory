@@ -95,7 +95,8 @@ export function WriteBox({
     const done = await (note && onNote ? onNote : onSend)(text);
     busy.current = false;
     setSaving(false);
-    if (done.ok) return setDraft(withoutSent(draft));
+    // What a question said leaves its box where it is stored, also when this one is gone by then (use-ask.ts): not a second time here.
+    if (done.ok) return ask ? undefined : setDraft(withoutSent(draft));
     const said = nobodyKnows(done)
       ? unsureSentence(done.why, INBOX_COPY.unsure)
       : (ask?.refused(done.why) ?? INBOX_COPY.notStored);

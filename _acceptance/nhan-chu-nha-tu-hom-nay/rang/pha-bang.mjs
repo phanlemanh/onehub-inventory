@@ -1,0 +1,429 @@
+// Every way of getting this row wrong that evals.yaml names under «Chiều đỏ», as a change to the product, the test that has to turn red
+// and the message it has to say. A break of a function or of a policy names it, and changes the last migration that defines it
+// (di-tru.ts). What only a browser sees is in pha.pw.ts.
+import { LAST } from "./di-tru.ts";
+
+const fn = (name) => `function app.${name}`;
+const ENTRIES = "on conversation_entries";
+const db = (name) => `tests/db/${name}.db.test.ts`;
+const COLUMN = db("nhan-chu-nha");
+const DOORS = db("nhan-chu-nha-cua");
+const FIRST = db("nhan-chu-nha-dau-tien");
+const LOCK = db("nhan-chu-nha-khoa");
+const ROW = "tests/nhan-chu-nha-hom-nay.test.tsx";
+const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
+const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
+const SENTENCE = "tests/nhan-chu-nha-cau-san.test.ts";
+
+const MESSAGING = "src/modules/messaging";
+const STORE = `${MESSAGING}/ask-store.ts`;
+const RULE = `${MESSAGING}/ask.ts`;
+const ASK = `${MESSAGING}/ui/ask`;
+const INBOX = `${MESSAGING}/ui/inbox`;
+const TODAY = "src/modules/workspace/ui/today-screen.tsx";
+const WORDS = "src/modules/workspace/ask-sentences.ts";
+
+const NO_BUTTON = "no channel, or no owner with a number";
+const TWO_PRESSES = "two presses are one message";
+const ONE_PRESS = "one press, one message";
+const THE_CALL = "    const answer = await settle(press, () =>\n";
+/** One press that writes to every unit: `how` is one more way to write the loop. */
+const everybody = (name, how, more = []) => ({
+  of: "E4",
+  name: `one press asks every owner: ${name}`,
+  want: ONE_PRESS,
+  edits: [[`${ASK}/use-ask.ts`, THE_CALL, `    ${how}\n${THE_CALL}`], ...more],
+  check: [DRAWER, TWO_PRESSES],
+});
+
+/** @type {{ of: string, name: string, want: string, edits: [string, string | null, string][], check: [string, string] }[]} */
+export const BREAKS = [
+  {
+    of: "E1",
+    name: "a brokerage that disconnected counts as connected",
+    want: "message button without a channel",
+    edits: [
+      [STORE, 'const zalo = channel === "not-connected" ? null : channel;', "const zalo = channel;"],
+    ],
+    check: [LOCK, NO_BUTTON],
+  },
+  {
+    of: "E1",
+    name: "a unit has the button without anybody to reach",
+    want: "message button without a number",
+    edits: [[STORE, ".filter((unit) => unit.ownerContactIds.some((id) => numbered.has(id)))", ""]],
+    check: [LOCK, NO_BUTTON],
+  },
+  {
+    of: "E2",
+    name: "a friend of long ago is still one after a lookup that found nobody",
+    want: "first message after a lookup that found nobody",
+    edits: [[fn("messaging_is_friend"), " and r.found_at >= r.looked_at);", ");"]],
+    check: [FIRST, "whom a lookup on day 10 did not find"],
+  },
+  {
+    of: "E2",
+    name: "whoever was found can be written to",
+    want: "first message to a non-friend accepted",
+    edits: [[fn("messaging_is_friend"), "r.relation = 'friend' and ", ""]],
+    check: [FIRST, "not a friend"],
+  },
+  {
+    of: "E2",
+    name: "an empty conversation counts as one they wrote in",
+    want: "first message to a non-friend accepted",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "elsif p_kind = 'send-text' and v_talk.last_in_seq is null and not app.messaging_may_open(v_talk.id, p_user) then",
+        "elsif p_kind = 'send-text' and v_talk.id is null then",
+      ],
+    ],
+    check: [FIRST, "invited, and has not answered"],
+  },
+  {
+    of: "E2",
+    name: "the brokerage's account is not compared",
+    want: "friend of an old channel accepted",
+    edits: [[fn("messaging_refusal"), "elsif v_talk.account <> p_channel.account then", "elsif false then"]],
+    check: [FIRST, "a friend of the account the brokerage had before"],
+  },
+  {
+    of: "E2",
+    name: "somebody who can only be looked up again has no button for it",
+    want: "friend without a way on",
+    edits: [[`${ASK}/owner-block.tsx`, "<LookButton onClick={() => void people.look(contactId)} />", ""]],
+    check: [NOT_YET, "Zalo did not say"],
+  },
+  {
+    of: "E2",
+    name: "whoever was invited cannot be looked up again",
+    want: "accepted invite never opens the composer",
+    edits: [
+      [`${ASK}/owner-block.tsx`, "const beside = !settled", 'const beside = says !== "asked" && !settled'],
+    ],
+    check: [NOT_YET, "one look at an owner who accepted the invitation"],
+  },
+  {
+    of: "E2",
+    name: "the door that sends has a reason the door that reads does not know",
+    want: "drawer and door disagree",
+    edits: [
+      [
+        fn("messaging_may_send"),
+        "coalesce(case when p_listing is not null then app.messaging_ask_refusal(v_company, v_user, v_talk.contact_id, p_listing) end,",
+        "coalesce(null,",
+      ],
+    ],
+    check: [COLUMN, "says in every state what the press then gets"],
+  },
+  {
+    of: "E2",
+    name: "the drawer says nothing of a number that was typed later",
+    want: "Today sent without the reminder",
+    edits: [[STORE, "...(found.lateNumber && { lateNumber: true }),", ""]],
+    check: [LOCK, "the reminder stands in both places"],
+  },
+  {
+    of: "E2",
+    name: "a friend is written to although two contacts just became one",
+    want: "merged friend mark opened the composer",
+    edits: [[fn("messaging_refusal"), "    if app.messaging_ground(v_talk.id) is null then", "    if v_talk.last_in_seq is not null and app.messaging_ground(v_talk.id) is null then"]],
+    check: [LOCK, "a friend merged into the owner"],
+  },
+  {
+    of: "E2",
+    name: "opening the drawer looks the owner up",
+    want: "lookup without a press",
+    edits: [
+      [
+        `${ASK}/use-ask.ts`,
+        '    document.addEventListener("visibilitychange", seen);\n',
+        '    document.addEventListener("visibilitychange", seen);\n    void door("/lookups/contact", "POST", {});\n',
+      ],
+    ],
+    check: [NOT_YET, "nobody looked"],
+  },
+  {
+    of: "E2",
+    name: "two owners of a unit share what is being written",
+    want: "draft crossed owners",
+    edits: [[`${ASK}/use-ask.ts`, "=> `${listingId} ${contactId}`;", "=> `${listingId} ${contactId && 0}`;"]],
+    check: [DRAWER, "two owners: one box each"],
+  },
+  {
+    of: "E2",
+    name: "whoever could not be written to keeps a box while the connection is lost",
+    want: "a box for a closed conversation",
+    edits: [[`${ASK}/ask-body.tsx`, "  if (!talk.waits) return null;\n", ""]],
+    check: [NOT_YET, "a conversation that is closed besides has no box"],
+  },
+  {
+    of: "E3",
+    name: "the sentence carries the name of whoever keeps the unit",
+    want: "MARK-KEEPER",
+    edits: [
+      [
+        WORDS,
+        "return askSentence({ company, unitCode, transaction, listPrice, task: taskOf(row) });",
+        'return `${askSentence({ company, unitCode, transaction, listPrice, task: taskOf(row) })} ${row.listing.listAgentFullName ?? ""}`;',
+      ],
+    ],
+    check: [SENTENCE, "nothing of the unit but its code and list price"],
+  },
+  {
+    of: "E3",
+    name: "a unit for rent is asked about as one for sale",
+    want: "price-held, lease, priced",
+    edits: [[WORDS, "const deal = DEAL[transaction];", "const deal = DEAL.sale;"]],
+    check: [SENTENCE, "price-held, lease, priced"],
+  },
+  {
+    of: "E4",
+    name: "the same press twice is two messages",
+    want: ONE_PRESS,
+    edits: [
+      [fn("messaging_place_task"), "where t.company_id = v_company and t.request_id = v_request;", "where false;"],
+      [
+        "db/migrations/072_hop_thu_zalo.sql",
+        "create unique index messaging_tasks_one_request",
+        "create index messaging_tasks_one_request",
+      ],
+      [
+        "db/migrations/072_hop_thu_zalo.sql",
+        "  constraint conversation_entries_one_request unique (company_id, request_id),\n",
+        "",
+      ],
+    ],
+    check: [FIRST, "to a friend, by who keeps a unit of theirs"],
+  },
+  {
+    of: "E4",
+    name: "the button takes a second press while the first is on its way",
+    want: ONE_PRESS,
+    edits: [
+      [`${INBOX}/write-box.tsx`, "if (busy.current || locked) return;", "if (locked) return;"],
+      [`${INBOX}/write-box.tsx`, "                disabled={saving}\n", ""],
+    ],
+    check: [DRAWER, TWO_PRESSES],
+  },
+  {
+    of: "E4",
+    name: "Enter sends from the drawer",
+    want: "sent by Enter",
+    edits: [[`${INBOX}/write-box.tsx`, "if (asked || event.key", "if (event.key"]],
+    check: [DRAWER, "Enter makes a new line and sends nothing"],
+  },
+  {
+    of: "E4",
+    name: "nobody asks whether the receiver owns the unit",
+    want: "unit of another owner accepted",
+    edits: [[fn("messaging_ask_refusal"), "and o.contact_id = p_contact and o.removed_at is null) then 'unit-moved' end;", "and o.removed_at is null) then 'unit-moved' end;"]],
+    check: [COLUMN, "a unit and a receiver that do not belong together"],
+  },
+  everybody(
+    "a loop with the whole address",
+    'for (const to of ["l-2", "l-3"]) await fetch(`/api/v1/messaging/asks/${to}`, { method: "POST", body: "{}" });',
+  ),
+  everybody(
+    "a loop that puts the address together",
+    'const [WHERE, HOW] = ["/asks", "POST"]; for (const to of ["l-2", "l-3"]) await door([WHERE, to].join("/"), HOW, {});',
+  ),
+  everybody(
+    "a loop through a store of another name",
+    'const box = { put: door }; for (const to of ["l-2", "l-3"]) await box.put(`/asks/${to}`, "POST", {});',
+  ),
+  everybody("a function that is called in a loop", 'await Promise.all(["l-2", "l-3"].map(toOne(door)));', [
+    [
+      `${ASK}/use-ask.ts`,
+      "export function useAsk(",
+      'const toOne = (put: NonNullable<ReturnType<typeof useAskDoor>>) => (to: string) => put(`/asks/${to}`, "POST", {});\nexport function useAsk(',
+    ],
+  ]),
+  {
+    of: "E4",
+    name: "one press asks every owner: the page repeats it for its rows",
+    want: ONE_PRESS,
+    edits: [
+      [
+        TODAY,
+        "            const { listing: l } = messaged;\n",
+        '            const { listing: l } = messaged;\n            for (const { listing } of queue.items)\n              void fetch(`/api/v1/messaging/asks/${listing.id}`, { method: "POST", body: "{}" });\n',
+      ],
+    ],
+    check: [DRAWER, TWO_PRESSES],
+  },
+  {
+    of: "E5",
+    name: "a message counts as a call",
+    want: "a message counted as a call",
+    edits: [
+      [
+        TODAY,
+        "waitingLine(queue.reminders.kept, queue.reminders.asked, w)",
+        "waitingLine(queue.reminders.kept, queue.reminders.asked + queue.reminders.items.filter(({ listing }) => marks[listing.id]).length, w)",
+      ],
+    ],
+    check: [ROW, "the counts at the head stay"],
+  },
+  {
+    of: "E5",
+    name: "a mark of the round before stays",
+    want: "stale mark in a new round",
+    edits: [[RULE, " && (start === null || ms(a.at) >= ms(start)));", ");"]],
+    check: [`${MESSAGING}/ask.test.ts`, "a question of an earlier round leaves no mark"],
+  },
+  {
+    of: "E6",
+    name: "only the last question can be answered",
+    want: "earlier owner reply hidden",
+    edits: [[RULE, "round.some((a) => answers(r, a))", "answers(r, last)"]],
+    check: [`${MESSAGING}/ask.test.ts`, "two owners, and the first one asked answers"],
+  },
+  {
+    of: "E6",
+    name: "what stood there before the question answers it",
+    want: "old message counted as reply",
+    edits: [
+      [RULE, "  reply.seq > ask.seq &&\n", ""],
+      [RULE, "  ms(reply.wroteAt) > ms(ask.at);", "  true;"],
+    ],
+    check: [`${MESSAGING}/ask.test.ts`, "words from before the question are no answer"],
+  },
+  {
+    of: "E6",
+    name: "Today does not ask again",
+    want: "not asked after 15 seconds",
+    edits: [["src/modules/workspace/ui/use-asks.ts", "const EVERY_MS = 15_000;", "const EVERY_MS = 90_000;"]],
+    check: [ROW, "every fifteen seconds once an owner was asked"],
+  },
+  {
+    of: "E7",
+    name: "the row is marked at the press",
+    want: "marked as sent before the outcome",
+    edits: [
+      [`${ASK}/use-ask.ts`, THE_CALL, `    onSent({ kind: "waiting", at: new Date().toISOString() });\n${THE_CALL}`],
+    ],
+    check: [DRAWER, "refused by the channel"],
+  },
+  {
+    of: "E7",
+    name: "pressing again after a lost answer is another message",
+    want: "second send for one press",
+    edits: [[`${INBOX}/drafts.tsx`, "const before = presses.get(text);", "const before = presses.get(text) && undefined;"]],
+    check: [DRAWER, "an answer that was lost: the row says nobody knows"],
+  },
+  {
+    of: "E8",
+    name: "whoever reads the conversation asks about its unit",
+    want: "reader can send from today: TL",
+    edits: [
+      [fn("messaging_ask_refusal"), "and l.removed_at is null and l.list_agent_user_id = p_user", "and l.removed_at is null"],
+      [STORE, "  if (!hasToday(await rolesOf(client))) return \"not-found\";\n  const state = await readInboxState(client);\n  const talk =", "  const state = await readInboxState(client);\n  const talk ="],
+    ],
+    check: [LOCK, "whoever reads the conversation reads the question"],
+  },
+  {
+    of: "E8",
+    name: "the unit of a message is read by a rule of its own",
+    want: "TL: expected [] to deeply equal",
+    edits: [
+      [
+        LAST,
+        null,
+        "create policy pha_rieng on conversation_entries as restrictive for select using (listing_id is null\n  or listing_id in (select l.id from listings l where l.list_agent_user_id::text = current_setting('app.user_id', true)));",
+      ],
+    ],
+    check: [COLUMN, "whoever reads the message reads its unit"],
+  },
+  {
+    of: "E8",
+    name: "the brokerage is not compared",
+    want: "unit of another company",
+    edits: [
+      [
+        `policy conversation_entries_read ${ENTRIES}`,
+        "create policy conversation_entries_read on conversation_entries for select using (company_id = app.current_company_id());",
+        "create policy conversation_entries_read on conversation_entries for select using (true);",
+      ],
+      [
+        `policy conversation_entries_read_by_permission ${ENTRIES}`,
+        "  using (conversation_id in (select c.id from conversations c)\n         and (arrived_at > now() - interval '30 days'",
+        "  using (company_id is distinct from app.current_company_id() or conversation_id in (select c.id from conversations c)\n         and (arrived_at > now() - interval '30 days'",
+      ],
+    ],
+    check: [COLUMN, "whoever reads the message reads its unit"],
+  },
+  {
+    of: "E9",
+    name: "what failed is written down whole",
+    want: "src/modules/messaging/inbox-http.ts logs the message",
+    edits: [[`${MESSAGING}/inbox-http.ts`, "call failed:`, errorCode(err));", "call failed:`, errorCode(err), err);"]],
+    check: ["tests/nhan-chu-nha-nhat-ky.test.ts", "a failure leaves its code in the log"],
+  },
+  {
+    of: "E9",
+    name: "Today is told the numbers",
+    want: "full phone in the page",
+    edits: [
+      [STORE, "  return {\n    owners,\n    contactId,\n", "  return {\n    owners,\n    phones: await readContactPhones(client, contactId),\n    contactId,\n"],
+      [STORE, "import { readContactBriefs }", "import { readContactBriefs, readContactPhones }"],
+    ],
+    check: [LOCK, "no door of Today gives a whole number"],
+  },
+  {
+    of: "E10",
+    name: "the inbox has a rule of its own for the next task",
+    want: "to be undefined",
+    edits: [
+      [
+        STORE,
+        '    ...queue.items.map(({ listing }) => ({ id: listing.id, task: "price" as const })),\n',
+        '    ...[...units.keys()].map((id) => ({ id, task: "price" as const })),\n',
+      ],
+    ],
+    check: [DOORS, "are the units of Today one by one"],
+  },
+  {
+    of: "E10",
+    name: "a conversation is found by the name of its owner",
+    want: "the conversation of a namesake",
+    edits: [
+      [
+        `${MESSAGING}/relation-store.ts`,
+        "from conversations where contact_id = any ($1::uuid[]) and last_entry_at is not null",
+        "from (select a.id as contact_id, v.id, v.last_entry_at from contacts a join contacts b on b.full_name = a.full_name join conversations v on v.contact_id = b.id) v where contact_id = any ($1::uuid[]) and last_entry_at is not null",
+      ],
+    ],
+    check: [LOCK, "a record opens the conversation of its own owner"],
+  },
+  {
+    of: "E10",
+    name: "whoever reads a conversation is told its next task",
+    want: "next task shown to a non-holder",
+    edits: [
+      [STORE, "  if (!hasToday(await rolesOf(client))) return { tasks: {} };\n", ""],
+      ["src/modules/listings/kept-units.ts", "readOwned(client, \"l.list_agent_user_id::text = current_setting('app.user_id', true)\")", 'readOwned(client, "true")'],
+      [
+        STORE,
+        '    ...queue.items.map(({ listing }) => ({ id: listing.id, task: "price" as const })),\n',
+        '    ...[...units.keys()].map((id) => ({ id, task: "price" as const })),\n',
+      ],
+    ],
+    check: [LOCK, "whoever reads the conversation reads the question"],
+  },
+  {
+    of: "E11",
+    name: "the row does not get the focus back",
+    want: "focus lost",
+    edits: [[TODAY, "returnFocus={() => messageButtons.current.get(messaged.listing.id) ?? null}", "returnFocus={() => false}"]],
+    check: [DRAWER, TWO_PRESSES],
+  },
+  {
+    of: "E11",
+    name: "a label is written by hand",
+    want: `${MESSAGING}/ui/open-inbox.tsx`,
+    edits: [[`${MESSAGING}/ui/open-inbox.tsx`, "`Mở ${LABELS.Inbox.pref}`", '"Mở Hộp thư"']],
+    check: ["tests/language.test.ts", "does not hard-code labels"],
+  },
+];

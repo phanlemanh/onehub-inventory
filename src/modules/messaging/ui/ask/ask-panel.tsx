@@ -2,7 +2,7 @@
 
 // Asking an owner from a row of Today (row ZL-5, decision 0104): the frame of the call result panel with the inbox's own box inside. The
 // question stands written; a person reads it, changes it and presses once. What was typed is asked about before it is dropped.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
@@ -14,6 +14,7 @@ import type { AskMark } from "../../ask";
 import { useDrafts } from "../inbox/drafts";
 import { INBOX_COPY } from "../inbox/copy";
 import { LeftWords } from "../inbox/left-words";
+import { PERSON_COPY } from "../person/copy";
 import { ZaloPeople } from "../person/people";
 import { AskBody, hasBox } from "./ask-body";
 import { ASK_COPY } from "./copy";
@@ -52,9 +53,14 @@ export function AskPanel({
 }: AskPanelProps) {
   const drafts = useDrafts();
   const [owners, setOwners] = useState<string[]>([]);
-  /** The conversations a greeting was begun for in this drawer. */
-  const greetings = useRef(new Set<string>());
-  const onGreeting = useCallback((id: string) => void greetings.current.add(id), []);
+  const [greetings, setGreetings] = useState(() => drafts.greetingsOf(listing.id));
+  const onGreeting = useCallback(
+    (id: string, owner: string) => {
+      drafts.greeted(listing.id, id, owner);
+      setGreetings(drafts.greetingsOf(listing.id));
+    },
+    [drafts, listing.id],
+  );
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), MINUTE_MS);
@@ -65,27 +71,36 @@ export function AskPanel({
   /** Every box of this unit is put away; what nobody knows to be stored stays for the next time. */
   const putAway = () => {
     for (const owner of owners) drafts.close(askBox(listing.id, owner), "ask");
-    for (const id of greetings.current) drafts.close(id, "greeting");
+    for (const id of drafts.greetingsOf(listing.id).keys()) drafts.close(id, "greeting");
   };
   const leave = () => {
     putAway();
     onClose();
   };
-  const greets = () => [...greetings.current].some((id) => drafts.touched(id, "greeting"));
-  /** Other words are being typed about this unit, to anybody, here or in a drawer opened since: they stay, and so does it. */
-  const typing = () =>
+  const greets = () =>
+    [...drafts.greetingsOf(listing.id).keys()].some((id) => drafts.loses(id, "greeting"));
+  /**
+   * Words are being typed about this unit, here or in a drawer opened since: they stay, and so does it. `but`: the owner whose words
+   * were pressed and are of no use any more.
+   */
+  const typing = (but?: string) =>
     greets() ||
     drafts
       .left()
-      .some(({ key, unsure }) => key.startsWith(`ask ${askBox(listing.id, "")}`) && !unsure);
+      .some(
+        ({ key, unsure }) =>
+          key.startsWith(`ask ${askBox(listing.id, "")}`) &&
+          key !== `ask ${askBox(listing.id, but ?? "")}` &&
+          !unsure,
+      );
   const { asked, send, seek, choose, again } = useAsk(listing.id, {
     onSent: (mark, taskId) => {
       onSent(mark, taskId);
       if (taskId && !typing()) leave();
     },
-    onMoved: () => {
+    onMoved: (to) => {
       onMoved();
-      leave();
+      if (!typing(to)) leave();
     },
     onRefused,
   });
@@ -100,7 +115,7 @@ export function AskPanel({
 
   const close = () =>
     ask(leave, {
-      dirty: owners.some((owner) => drafts.touched(askBox(listing.id, owner), "ask")) || greets(),
+      dirty: owners.some((owner) => drafts.loses(askBox(listing.id, owner), "ask")) || greets(),
       question: FRAME_COPY.discard.title,
       why: FRAME_COPY.discard.why,
       confirm: FRAME_COPY.discard.discard,
@@ -115,7 +130,15 @@ export function AskPanel({
       (view !== null || others !== null) &&
       !reachable.has(owner) &&
       !(owner === contactId && hasBox(asked, now)) &&
-      drafts.touched(askBox(listing.id, owner), "ask"),
+      drafts.loses(askBox(listing.id, owner), "ask"),
+  );
+  // A greeting stands with its owner as long as they own the unit.
+  const leftGreetings = [...greetings].filter(
+    ([id, owner]) =>
+      (view !== null || others !== null) &&
+      !reachable.has(owner) &&
+      !(owner === contactId && others === null) &&
+      drafts.loses(id, "greeting"),
   );
   /** Whom one can choose; one owner alone is chosen already, unless the drawer was with somebody else. */
   const choices = others ?? (view && view.owners.length > 1 ? view.owners : []);
@@ -162,7 +185,7 @@ export function AskPanel({
             onGreeting={onGreeting}
           />
         </ZaloPeople>
-        {left.length > 0 ? (
+        {left.length + leftGreetings.length > 0 ? (
           <div className="flex flex-col gap-3 px-4 text-sm">
             {left.map((owner) => (
               <LeftWords
@@ -170,6 +193,14 @@ export function AskPanel({
                 name={INBOX_COPY.message}
                 why={INBOX_COPY.leftWords}
                 text={drafts.read(`ask ${askBox(listing.id, owner)}`)}
+              />
+            ))}
+            {leftGreetings.map(([id]) => (
+              <LeftWords
+                key={id}
+                name={PERSON_COPY.greeting}
+                why={INBOX_COPY.leftWords}
+                text={drafts.read(`greeting ${id}`)}
               />
             ))}
           </div>

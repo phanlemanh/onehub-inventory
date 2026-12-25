@@ -3,8 +3,6 @@
 // Row ZL-5 (nhan-chu-nha-tu-hom-nay, E11): every row of the state table in its screen, on the sample company with made-up answers of
 // the doors, at the four sizes: the words of the table, no sideways scroll, the box whole, buttons of 44 px on a phone, axe WCAG 2.2
 // AA in light and dark, and the whole way by the keyboard alone. The doors are measured with a database in tests/e2e-db/nhan-chu-nha-*.
-import { readFileSync } from "node:fs";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -21,7 +19,6 @@ import {
   MARKS,
   QUESTION,
   RECORDS,
-  ROWS,
   SEND,
   type AskState,
   type InboxState,
@@ -30,7 +27,6 @@ import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const DESIGN = "_acceptance/nhan-chu-nha-tu-hom-nay/design.md";
 /** A unit the stand-in agent keeps, with two owners (tests/e2e/ket-ban.spec.ts). */
 const UNIT = "4d415500-0001-4000-8000-000000000015";
 const SOON = { timeout: 20_000 };
@@ -115,14 +111,15 @@ async function reachInbox(page: Page, name: string, state: InboxState): Promise<
   for (const gone of state.hides) expect(lines, `${name} still shows ${gone}`).not.toContain(gone);
   await dungYen(page);
 }
-const WAY = "Mở Hộp thư";
+/** The name says whose conversation it is: two owners of one unit have two. */
+const WAY = /^Mở Hộp thư · \[Tên\] /;
 async function reachRecord(page: Page, screen: string): Promise<Locator> {
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  await answer(page, { "GET /talks": [{ contactId: "x", conversationId: "talk-x" }] });
+  await answer(page, {});
   await page.goto(
     screen === "inventory"
-      ? `/inventory?role=ListAgent&record=${UNIT}&zalo=friend`
-      : "/contacts?role=ListAgent&zalo=friend",
+      ? `/inventory?role=ListAgent&record=${UNIT}&zalo=talked`
+      : "/contacts?role=ListAgent&zalo=talked",
   );
   await regionReady(page);
   await pageReady(page);
@@ -132,10 +129,7 @@ async function reachRecord(page: Page, screen: string): Promise<Locator> {
       .locator("visible=true")
       .first()
       .click();
-  const way = page
-    .locator('[data-slot="record-panel"]')
-    .getByRole("link", { name: WAY, exact: true })
-    .first();
+  const way = page.locator('[data-slot="record-panel"]').getByRole("link", { name: WAY }).first();
   await expect(way, `${screen}: no way to the inbox`).toBeVisible(SOON);
   await way.scrollIntoViewIfNeeded();
   await dungYen(page);
@@ -183,14 +177,6 @@ const axe = async (page: Page, ...scopes: string[]) => {
   return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
 };
 
-test("every row of the approved table has a case, and no case is of another table", ({ page }) => {
-  test.skip(width(page) !== 1440, "one reading of a file");
-  const table = readFileSync(DESIGN, "utf8").split("<!-- <<<UX-STATE-TABLE -->")[1]!;
-  const rows = table.split("<!-- UX-STATE-TABLE>>> -->")[0]!.match(/ST-[a-z-]+(?= \|)/g)!;
-  expect(rows.length).toBeGreaterThan(30);
-  expect([...ROWS].toSorted()).toEqual([...new Set(rows)].toSorted());
-});
-
 for (const colorScheme of ["light", "dark"] as const) {
   test(`Today and its drawer, ${colorScheme}`, async ({ page }) => {
     test.setTimeout(300_000);
@@ -236,7 +222,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const { screen, row } of RECORDS)
       await test.step(row, async () => {
         const way = await reachRecord(page, screen);
-        await expect(way).toHaveAttribute("href", /^\/inbox\/[^?]+\?conversation=talk-x/);
+        await expect(way).toHaveAttribute("href", /^\/inbox\/([^/?]+)\?conversation=sample-\1$/);
         expect(await overflow(page), row).toEqual([]);
         if (phone(page)) {
           const target = way.locator('xpath=ancestor-or-self::*[@data-slot="touch-target"][1]');
@@ -250,12 +236,20 @@ for (const colorScheme of ["light", "dark"] as const) {
 
 test("a record that is not open has no way to the inbox", async ({ page }) => {
   test.setTimeout(120_000);
-  await answer(page, { "GET /talks": [{ contactId: "x", conversationId: "talk-x" }] });
+  // The address names a record that has the way when the page has it: without that, no state could show one.
+  const records: Record<string, string> = {};
+  for (const { screen } of RECORDS) {
+    await reachRecord(page, screen);
+    records[screen] = new URL(page.url()).searchParams.get("record") ?? "";
+    expect(records[screen], `${screen}: the address does not name the record`).not.toBe("");
+  }
   for (const { screen, state, row } of CLOSED_RECORDS) {
     const how = state === "no-results" ? "q=khong-co-ai-ten-nay" : `state=${state}`;
-    await page.goto(`/${screen}?role=ListAgent&zalo=friend&${how}`);
+    await page.goto(`/${screen}?role=ListAgent&zalo=talked&record=${records[screen]}&${how}`);
+    await pageReady(page);
     await expect(page.getByRole("main")).toBeVisible();
-    await expect(page.getByRole("link", { name: WAY, exact: true }), row).toHaveCount(0);
+    await dungYen(page);
+    await expect(page.getByRole("link", { name: WAY }), row).toHaveCount(0);
   }
 });
 

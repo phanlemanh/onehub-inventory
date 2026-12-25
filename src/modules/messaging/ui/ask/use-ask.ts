@@ -51,8 +51,8 @@ export function useAsk(
   }: {
     /** The message is stored, with its task; or, without a task, nobody knows whether it is. */
     onSent: (mark: AskMark, taskId?: string) => void;
-    /** The unit is no longer this person's: nothing was stored. */
-    onMoved: () => void;
+    /** The unit is no longer this person's: nothing was stored of what was pressed for this owner. */
+    onMoved: (to: string) => void;
     /** Nothing was stored either, and the box that would say why is not on the screen any more. */
     onRefused: () => void;
   },
@@ -120,7 +120,7 @@ export function useAsk(
       onSent(markOfEntry(answer.body.entry), answer.body.taskId);
       return { ok: true };
     }
-    if (answer.why === "unit-moved") onMoved();
+    if (answer.why === "unit-moved") onMoved(to);
     else if (nobodyKnows(answer)) onSent({ kind: "unclear", at: new Date().toISOString() });
     else if (boxOf.current !== pressedIn) onRefused();
     else await again.current();

@@ -47,6 +47,8 @@ export class Drafts {
   private readonly opened = new Map<string, string>();
   /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
   private readonly presses = new Map<string, Map<string, Press>>();
+  /** The greetings begun beside the question about each unit (row ZL-5), each with its owner: a drawer opened anew has them too. */
+  private readonly beside = new Map<string, ReadonlyMap<string, string>>();
   private readonly listeners = new Set<() => void>();
   private changes = 0;
   /** The person they are written for is still the one in front of the page. */
@@ -83,7 +85,12 @@ export class Drafts {
     this.texts.clear();
     this.opened.clear();
     this.presses.clear();
+    this.beside.clear();
     this.changed();
+  }
+  greetingsOf = (unit: string) => this.beside.get(unit) ?? new Map<string, string>();
+  greeted(unit: string, conversationId: string, contactId: string) {
+    this.beside.set(unit, new Map(this.beside.get(unit)).set(conversationId, contactId));
   }
   /** Another number whenever `left` may say something else. */
   version = () => this.changes;
@@ -118,7 +125,10 @@ export class Drafts {
   }
   private unsure = (key: string) =>
     [this.read(key), this.read(key).trim()].some((sent) => this.presses.get(key)?.has(sent));
-  /** A person wrote here, and would lose it: words that went out while nobody knows are kept. */
+  /** A person wrote here and the words are still there: they would be lost with the box. One that was emptied has nothing to lose. */
+  loses = (conversationId: string, pane: Place) =>
+    this.touched(conversationId, pane) && this.read(boxOf(conversationId, pane)).trim() !== "";
+  /** A person changed what stands here; words that went out while nobody knows are kept, and are no change. */
   touched(conversationId: string, pane: Place) {
     const key = boxOf(conversationId, pane);
     return this.opened.has(key) && this.opened.get(key) !== this.read(key) && !this.unsure(key);

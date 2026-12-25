@@ -9,6 +9,7 @@ import {
   fillMirror,
   listener,
   probesOf,
+  twin,
   undone,
   undoneInside,
   without,
@@ -58,6 +59,7 @@ const [N1, N2, N3, N4, N5, N6, N7, N8] = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `09
 let w: World;
 let probes: Probe[];
 let moved: string;
+let owned: string;
 
 /** Everything this row knows of, once: whatever is not in the scene cannot turn a measure red. */
 async function scene() {
@@ -123,11 +125,9 @@ async function scene() {
   const moved = await contact(w, ["0900000010"]);
   const says = await stranger(w, "u-says");
   await ask(w, "TL", "select app.messaging_claim($1, $2)", [says, "0900000010"]);
-  // Locked here, with a unit and a conversation that were theirs.
   const L = await invite(w, "L", "ListAgent");
   await unit(w, L, owner);
   await assign(w, claims, L);
-  expect(await lock(w, L)).toBe("ok");
   await age(w, 60);
   await poll(w, ABLE);
   const asked = await askFriend(w, "TL", conversation);
@@ -136,6 +136,10 @@ async function scene() {
   // LA asked about the unit (row ZL-5).
   const about = await send(w, "LA", conversation, "x", { listingId: listing });
   expect(about.entryId).toBeDefined();
+  // Locked here, with a unit and a conversation that were theirs, and with a message that still waits to be taken: only the service
+  // asks about them now, and a member of B by the same name must not answer for them.
+  expect((await send(w, L, conversation, "x")).entryId).toBeDefined();
+  expect(await lock(w, L)).toBe("ok");
   // Two look at it now, one looked long ago; the old stranger's line is past its days.
   for (const who of ["TL", "LA", "X"] as const)
     await ask(w, who, "select app.messaging_here($1)", [conversation]);
@@ -219,6 +223,7 @@ beforeAll(async () => {
   w = await inbox("guong");
   const has = await scene();
   moved = has.contacts.moved;
+  owned = has.talks.owned;
   probes = probesOf(w, has);
 }, 60_000);
 afterAll(() => dropWorld(w));
@@ -355,4 +360,70 @@ describe("san kia la mot ban y het", () => {
       ).toEqual([]);
     });
   }, 600_000);
+
+  it("whoever pressed in the other brokerage is judged by what they are there, and by nothing they are here", async () => {
+    await undone(w, async () => {
+      await fillMirror(w, OFFSETS[0]!, moved);
+      const { owner } = w.db;
+      const ask = async (company: string | null) => {
+        await owner.query(
+          "select set_config('app.user_id', $1, true), set_config('app.company_id', $2, true)",
+          [company ? w.id.LA : "", company ?? ""],
+        );
+        // LA has a message waiting in this conversation of B, keeps the unit there, and has every role there.
+        const { r } = await one<{ r: boolean }>(
+          w,
+          "select app.messaging_may_go_first($1, $2) as r",
+          [twin(owned), w.id.LA],
+        );
+        return r;
+      };
+      const once = async (change: string) => {
+        let told: boolean | undefined;
+        await undoneInside(w, async () => {
+          await owner.query("set local session_replication_role = replica");
+          const { rowCount } = await owner.query(
+            `${change} where company_id = $1 and user_id = $2`,
+            [w.B, w.id.LA],
+          );
+          expect(rowCount, change).toBe(1);
+          told = await ask(null);
+        });
+        return told;
+      };
+      const answers = async () => ({
+        "in a session of A": await ask(w.A),
+        "outside one": await ask(null),
+        "outside one, a member of A alone": await once("delete from company_members"),
+        "outside one, with no role there that writes to an owner": await once(
+          "update company_members set roles = '{BuyerAgent}'",
+        ),
+      });
+      const right = {
+        "in a session of A": false,
+        "outside one": true,
+        "outside one, a member of A alone": false,
+        "outside one, with no role there that writes to an owner": false,
+      };
+      expect(await answers(), "a right of A counts in B").toEqual(right);
+      // The other way round: L is locked at A and at work in B, and a message of theirs still waits here.
+      const { r: locked } = await one<{ r: boolean }>(
+        w,
+        "select app.messaging_may_go_first($1, $2) as r",
+        [owned, w.id["L" as "X"]],
+      );
+      expect(locked, "a right of B counts in A").toBe(false);
+      const tried: string[] = [];
+      const unseen: string[] = [];
+      for (const c of await conditions(w, /^079_/))
+        if (/^messaging_may_go_first /.test(c.name) && !(c.name in BESIDE_AN_ID))
+          await undoneInside(w, async () => {
+            await owner.query(without(c));
+            tried.push(c.name);
+            if (JSON.stringify(await answers()) === JSON.stringify(right)) unseen.push(c.name);
+          });
+      expect(tried).toEqual(["messaging_may_go_first #3", "messaging_may_go_first #4"]);
+      expect(unseen, "brokerage condition nobody misses").toEqual([]);
+    });
+  }, 60_000);
 });

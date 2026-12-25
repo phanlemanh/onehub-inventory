@@ -257,8 +257,8 @@ describe("one press, one message", () => {
     const event = createEvent.keyDown(box(), { key: "Enter" });
     fireEvent(box(), event);
     await pass(1_000);
-    expect(event.defaultPrevented).toBe(false);
     expect(posts(), "sent by Enter").toEqual([]);
+    expect(event.defaultPrevented).toBe(false);
     expect(drawer()?.textContent).not.toContain("Enter để gửi");
   });
 
@@ -270,7 +270,7 @@ describe("one press, one message", () => {
     fireEvent.click(send);
     fireEvent.click(send);
     await pass(50);
-    expect(posts()).toHaveLength(1);
+    expect(posts(), "one press, one message").toHaveLength(1);
     expect(posts()[0]!.body).toEqual({
       requestId: expect.any(String),
       contactId: "c-a",
@@ -324,7 +324,8 @@ describe("one press, one message", () => {
     expect(markOn("l-001")).toBe("Chưa rõ tin đã đi chưa");
     answers["POST /asks/l-001"] = says({ entry: out(), taskId: "t-1" });
     await press("Gửi");
-    expect(new Set(posts().map(({ body }) => body!.requestId)).size).toBe(1);
+    const presses = new Set(posts().map(({ body }) => body!.requestId));
+    expect(presses.size, "second send for one press").toBe(1);
     expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
     expect(drawer()).toBeNull();
   });
@@ -350,13 +351,16 @@ describe("one press, one message", () => {
     show();
     await open();
     answers["GET /asks/l-001"] = says(
-      view({ channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } }, { block: "lost" }),
+      view(
+        { channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } },
+        { block: "lost", waits: true },
+      ),
     );
     await press("Gửi");
     expect(box().value).toBe(PRICE);
     expect(drawer()?.textContent).toContain("Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.");
     expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
-    expect(markOn("l-001")).toBeNull();
+    expect(markOn("l-001"), "marked as sent before the outcome").toBeNull();
   });
 });
 
@@ -536,6 +540,15 @@ describe("what was typed", () => {
     expect(posts()).toEqual([]);
   });
 
+  it("a box that was emptied has nothing to lose: it closes at once", async () => {
+    show();
+    await open();
+    write("  ");
+    await press("Đóng");
+    expect(question(), "asked about no words").toBeNull();
+    expect(drawer()).toBeNull();
+  });
+
   it("Esc asks as «Đóng» does, and the focus goes back to the row", async () => {
     show();
     await open("l-002", false);
@@ -587,6 +600,32 @@ describe("what was typed", () => {
 });
 
 describe("while it is open", () => {
+  it("the unit leaves Today, and comes back: the drawer stays with what was typed, and asks before it drops it", async () => {
+    const without = (): TodayQueue => {
+      const queue = queueAt();
+      return { ...queue, due: 1, items: queue.items.filter((i) => i.listing.id !== "l-001") };
+    };
+    const screenOf = show();
+    await open();
+    write("Chữ đang gõ");
+    screenOf.rerender(page(without()));
+    await pass(400);
+    expect(drawer(), "the drawer went with the row").not.toBeNull();
+    expect(drawer()?.textContent).toContain("S1.01-0901");
+    expect(box().value).toBe("Chữ đang gõ");
+    screenOf.rerender(page(queueAt()));
+    await pass(400);
+    expect(box().value).toBe("Chữ đang gõ");
+    screenOf.rerender(page(without()));
+    await press("Đóng");
+    expect(question(), "closed without a question").not.toBeNull();
+    await press(FRAME_COPY.discard.discard);
+    expect(drawer()).toBeNull();
+    screenOf.rerender(page(queueAt()));
+    await pass(400);
+    expect(drawer(), "opened by itself").toBeNull();
+  });
+
   it("another owner comes first in the list: the drawer, its words and the press stay with the one it opened on", async () => {
     const first = { contactId: "c-0", name: "[Tên] 0" };
     show();
@@ -810,6 +849,36 @@ describe("while it is open", () => {
       await kept("Giá có đổi không?");
     });
 
+    it("the same words once more: what went leaves the box once", async () => {
+      show();
+      await open();
+      write("Dạ alo");
+      await press("Gửi");
+      write("Dạ alo Dạ alo anh ơi");
+      await stored();
+      await kept("Dạ alo anh ơi");
+    });
+
+    it("the unit went, and only the other owner's words are left: said once, and they can be copied", async () => {
+      show();
+      await open();
+      await press("Gửi");
+      fireEvent.click(screen.getByRole("tab", { name: "[Tên] B" }));
+      await pass(50);
+      write("Chữ cho B");
+      answers["GET /asks/l-001?owner=c-b"] = says({ error: "not-found" }, 404);
+      done(Response.json({ error: "conflict", why: "unit-moved" }, { status: 409 }));
+      await pass(4_000);
+      expect(notifyResult.mock.calls).toEqual([
+        [{ message: "Tin chưa đi: bạn không còn giữ căn S1.01-0901." }],
+      ]);
+      expect(drawer(), "the drawer went with the words").not.toBeNull();
+      expect(box().value).toBe("Chữ cho B");
+      expect(screen.queryByRole("button", { name: "Gửi" }), "a way to send").toBeNull();
+      await press("Đóng");
+      expect(question(), "closed without a question").not.toBeNull();
+    });
+
     it("in the drawer opened anew", async () => {
       show();
       await open();
@@ -830,6 +899,20 @@ describe("while it is open", () => {
       write("Chữ cho B");
       await stored();
       await kept("Chữ cho B");
+    });
+
+    it("the words for the other owner put back as they were: nothing is left to ask about", async () => {
+      show();
+      await open();
+      await press("Gửi");
+      fireEvent.click(screen.getByRole("tab", { name: "[Tên] B" }));
+      await pass(50);
+      write("Chữ cho B");
+      await stored();
+      write(PRICE);
+      await press("Đóng");
+      expect(question(), "asked about words that went").toBeNull();
+      expect(drawer()).toBeNull();
     });
 
     it("nothing else was typed: the drawer opened anew closes, and what went is not in it the next time", async () => {
@@ -897,13 +980,13 @@ describe("nothing can be sent now", () => {
     [
       "lost",
       { channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } },
-      { block: "lost" },
+      { block: "lost", waits: true },
       "Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.",
     ],
     [
       "expired",
       { channel: { state: "expired", admins: ["[Tên]"] } },
-      { block: "expired" },
+      { block: "expired", waits: true },
       "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.",
     ],
   ])(
