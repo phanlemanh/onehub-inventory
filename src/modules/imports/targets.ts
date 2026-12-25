@@ -382,30 +382,28 @@ const isOrdinaryTel = (word: string) => ORDINARY_TEL.has(word.toLowerCase()) || 
 const OWNER = "chủ|chu|owner|landlord|lessor|seller|vendor";
 const PERSON = `(?:${[
   OWNER,
-  "khách|khach|buyer|client|customer|guest|tenant|contact|lh|mrs?|ms|anh|chị|ông|bà|vợ|đại diện|dai dien",
+  "(?<!(?:phòng|phong|nhà|nha) ?)(?:khách|khach)(?: ?(?:hàng|hang|mua|thuê|thue|cọc|coc))?",
+  "buyer|client|customer|guest|tenant|contact|lh|mrs?|ms|anh|chị|ông|bà|vợ|đại diện|dai dien",
   "(?:người|nguoi|bên|ben) (?:bán|ban|mua|nhà|nha|(?:cho )?thu[eê]|sở hữu|so huu|đại diện|dai dien|đứng tên|dung ten)",
   "(?:bên|ben) [ab]",
 ].join("|")})`;
 const PERSON_BEFORE = new RegExp(`(?<!\\p{L})(?<!ghi ?)${PERSON}\\P{L}*$`, "iu");
 const PERSON_AFTER = new RegExp(`^\\P{L}*(?=${PERSON}(?!\\p{L}))`, "iu");
-const OWNER_FIRST = new RegExp(`^(?:${OWNER})(?!\\p{L})`, "iu");
 const OWNER_WORD = new RegExp(`(?<!\\p{L})(?<!ghi ?)(?:${OWNER})(?!\\p{L})`, "giu");
 const namesOwner = (text: string) =>
   [...text.matchAll(OWNER_WORD)].some(({ index }) => !namesNobody(text.slice(index)));
 /**
- * A word that ends in «tel» reads as a phone wherever the header names an owner («Chính chủ Hometel») and next to any
- * other person. A name over a column about guests changes nothing: «Stella · Khách» goes the way of «Khách». Over a
- * column that starts with the owner («Stella · Chủ») it does not open it.
+ * An ordinary word opens nothing where the header names an owner, however far off («Chính chủ Hometel»), or has another
+ * person next to the word. A name over a column about guests changes nothing: «Stella · Khách» goes the way of «Khách».
+ * A word that ends in «tel» is no such name, for beside a person it reads as a phone.
  */
 const isBesidePerson = (word: string, before: string, after: string) => {
-  const isPhone = /tels?$/i.test(word);
   if (PERSON_BEFORE.test(before)) return true;
-  if (isPhone && (namesOwner(before) || namesOwner(after))) return true;
+  if (namesOwner(before) || namesOwner(after)) return true;
   const between = PERSON_AFTER.exec(after)?.[0];
   if (between === undefined) return false;
-  const person = after.slice(between.length);
-  if (namesNobody(person)) return false;
-  return isPhone || !between.includes("·") || OWNER_FIRST.test(person);
+  if (namesNobody(after.slice(between.length))) return false;
+  return !between.includes("·") || /tels?$/i.test(word);
 };
 /** The text with each of those words taken out; undefined when one stands beside a word for a person. */
 function withoutOrdinary(text: string): string | undefined {

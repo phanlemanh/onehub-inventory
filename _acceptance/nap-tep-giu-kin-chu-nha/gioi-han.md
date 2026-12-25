@@ -10,15 +10,17 @@
   - **Từ tiếng Anh hiếm** có các chữ ấy: từ điển 234.000 từ còn khoảng 1.300 từ bị bỏ («lintel», «muscatel», «teleology»). Đếm theo tài liệu tiếng Anh có sẵn trên máy thì trong các từ gặp ở đó chỉ còn «phones», «telephone», «telephony» (chữ về số điện thoại) và «teletype».
   - **«Tell»** bị bỏ, dù là một từ tiếng Anh rất thường: đứng đầu cột thì nó gần như luôn là «Tel» gõ sai, và dưới nó là số máy.
   - **Chữ tắt có «SĐT», «ĐT» bên trong**, trừ «HSĐT», «TSĐT», «CSĐT», «ĐSĐT»: «GSĐT», «HSĐTM», «BSĐT», «KSĐT», «NSĐT», «ĐT CNTT»; chúng trùng chữ với «G SĐT», «SĐT M», «B SĐT», «K SĐT».
-  - **Từ thường ấy đứng ngay cạnh chữ chỉ người** cũng bị bỏ: «Hotel khách», «Khách Stella», «Hotel contact», «Hotel Anh Đào».
+  - **Từ thường ấy đứng ngay cạnh chữ chỉ người** cũng bị bỏ: «Hotel khách», «Khách Stella», «Khách thuê Hotel», «Hotel contact». Tên riêng có «Chu», «Anh» cũng vậy: «Hotel Chu Thiên», «Hotel Anh Đào».
   - **«HOMETEL», «hometel»**, và «SHOPTEL», «VILLATEL», «STUDIOTEL», «BOATEL» viết kiểu ấy: đọc được là «home tel». Viết «Hometel» thì vào được.
   - **Tên dự án và cột về khách không có dấu « · » ở giữa** bị bỏ: «Stella Khách», «Stella - Khách». Có dấu « · » (ô gộp) thì vào được.
   - «USDT» viết dính với chữ khác thì vẫn bị bỏ: «GiáUSDT», «USDTm2», «VNDUSDT»; thêm khoảng trắng thì vào được.
 - **Có thể mang tên chủ nhà thật mà vẫn vào sàn.** Khoảng hở này có sẵn trên bản đang chạy, hàng này không sửa; đề nghị mở một hàng kín riêng:
-  - Tên cột hai tầng dưới một tên dự án: «Masteri · Chủ», «Masteri · Tên», «Estella Heights · Chủ».
+  - Tên cột hai tầng dưới một tên dự án: «Masteri · Chủ», «Masteri · Tên». Dưới một tên có trong danh sách thì cột «Chủ» bị bỏ, nhưng «Stella · người bán», «Stella · bên A» vẫn vào.
   - Cách gọi người không kèm chữ về số máy: «của chủ», «vợ chủ», «người bán», «ông Nam», «anh Thanh» đứng một mình thì vào. Kèm «SĐT», «Tel», «Zalo», «Tên chủ», «Liên hệ» thì bị bỏ.
+  - Chữ chỉ người chưa có trong danh sách, đứng cạnh một từ thường: «Hotel cô Lan», «Hotel bác Ba», «Hotel môi giới», «Stella đồng sở hữu», KH, host; và người nối bằng chữ «và»: «Stella và người bán».
   - Tên người trùng từng chữ với một cụm thường: «Hotel Chủ Quyền», «HSĐT CHỦ TRƯƠNG», «Hotel chu tri». Viết «chủ Quyền» (chủ viết thường, tên viết hoa) thì bị bỏ.
   - «HSĐT khách Nam»: chữ «H SĐT» viết dính trước tên khách, không phải chủ nhà.
+- **Thước E1 rộng hơn vòng 2 ở đúng ba cách viết:** «ĐSĐT», «đsđt» (đường sắt đô thị) và «USDT» (tiền số). Cả ba trùng chữ với «Đ SĐT», «U SDT» viết dính, tức số máy của một người hay toà ghi bằng một chữ cái. Quét ngẫu nhiên vì vậy cho qua 116 trên 167.597 cách, vòng 2 là 113.
 - **Vẫn vào sàn, dù trùng chữ với một cách viết dính của cột chủ nhà:**
   - tên cột thường của AC-4: «HSĐT», «TSĐT», «CSĐT»; «CĐT», «KĐT», kể cả trước «chủ» hay «CN»; «SDTXD» (là «S DTXD»); «Hotel»; «Telegram»;
   - ngoài AC-4: «Motel», «Hostel», «Condotel», «Officetel», «Stella», «Satellite», «Interphone» và các từ khác của hai danh sách đóng ở hợp đồng; trong đó «Officetel» trùng chữ với «Office tel» viết dính; «USDT»; «ĐSĐT»; «Telesale» và vài từ bắt đầu bằng «Tele»; «chung», «chủng»; «DT CNQSDĐ»; «HSĐT chủ đầu tư», «HSĐT chủ trì»;

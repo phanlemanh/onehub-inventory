@@ -97,13 +97,13 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
   megaphones, saxophone, saxophones, gramophone, gramophones, xylophone, xylophones, vibraphone, vibraphones, dictaphone, dictaphones,
   francophone, francophones, homophone, homophones, phonetic, phonetics, persephone.
 - «USDT» và «ĐSĐT» (đường sắt đô thị) đứng trọn từ, đúng dấu; «USĐT», «DSĐT», «DSDT» thì bị bỏ.
-- Mọi từ ở bốn dòng trên mà đứng sát chữ chỉ người thì bị bỏ. Chữ chỉ người gồm: chủ, owner, landlord, lessor, seller, vendor, khách, buyer, client,
+- Mọi từ ở bốn dòng trên bị bỏ khi tên cột có chữ chỉ chủ (chủ, owner, landlord, lessor, seller, vendor) ở bất cứ đâu: «Hotel chính chủ», «Chủ mới
+  Stella», «Estella Heights · Chủ»; hoặc khi đứng sát một chữ chỉ người khác: khách, khách hàng, khách mua, khách thuê, khách cọc, buyer, client,
   customer, guest, tenant, contact, LH, Mr, Mrs, Ms, anh, chị, ông, bà, vợ, đại diện, «người» hay «bên» kèm bán, mua, nhà, thuê, cho thuê, sở hữu, đại
-  diện, đứng tên, và «bên A», «bên B». Từ kết bằng «tel» thì chữ chỉ chủ đứng đâu trong tên cột cũng làm cột bị bỏ: «Hotel chính chủ», «Chủ mới
-  Hometel». Không tính là người, và chỉ khi trọn từ: «chủ đầu tư», «chủ quyền», «chủ trì», «chủ trương», «chủ động», «chủ đề», «chủ yếu», «chủ thể»,
-  «chu kỳ», «chu vi», «chu trình», «khách sạn», «ghi chú», và địa danh Chu Lai, Chu Văn An, Chu Mạnh Trinh, Chu Huy Mân, Bà Nà, Bà Rịa, Bà Triệu, Bà
+  diện, đứng tên, và «bên A», «bên B». Không tính là người, và chỉ khi trọn từ: «chủ đầu tư», «chủ quyền», «chủ trì», «chủ trương», «chủ động», «chủ đề», «chủ yếu», «chủ thể»,
+  «chu kỳ», «chu vi», «chu trình», «khách sạn», «phòng khách», «nhà khách», «ghi chú», và địa danh Chu Lai, Chu Văn An, Chu Mạnh Trinh, Chu Huy Mân, Bà Nà, Bà Rịa, Bà Triệu, Bà
   Huyện, Bà Điểm, Bà Chiểu, Ông Ích, Ông Đốc, Ông Lãnh. «chủ Triều», «chủ Trung», «khách Sanh» là tên người nên bị bỏ.
-- Tên dự án ở ô gộp không làm đổi kết quả của cột về khách: «Stella · Khách» đi đúng như «Khách» đứng một mình. Cột mở đầu bằng chữ chỉ chủ
+- Tên dự án ở ô gộp không làm đổi kết quả của cột về khách: «Stella · Khách» đi đúng như «Khách» đứng một mình. Cột có chữ chỉ chủ
   («Stella · Chủ») thì vẫn bị bỏ, và cột nào đứng một mình bị bỏ thì ở dưới tên dự án cũng bị bỏ.
 - Từ bắt đầu bằng «Telegram», «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework».
 - «chủng» sau «Tên», «Số», «ĐT»; «chung» sau «Ten», «So», «DT»; «DT CNQSD», «DT CNQSDĐ».

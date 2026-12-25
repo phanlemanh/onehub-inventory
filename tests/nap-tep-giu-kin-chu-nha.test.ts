@@ -467,7 +467,7 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
   });
 
   it("E4 · a word or a project whose letters hold «tel», «sdt» or «phone» is left alone, its neighbours held", () => {
-    expect([WRITTEN.chuaCum.length, WRITTEN.canhChuaCum.length]).toEqual([107, 108]);
+    expect([WRITTEN.chuaCum.length, WRITTEN.canhChuaCum.length]).toEqual([111, 119]);
     expect(heldBy(oldRule, WRITTEN.chuaCum)).toEqual([]);
     expect(heldBy(isOwnerHeader, WRITTEN.chuaCum)).toEqual([]);
     // The same words beside a phone, run into one, or typed so that the phone shows.
@@ -557,11 +557,17 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
       ]),
       ...telWords.map((w) => `${w} khach sanh`),
     );
-    // For a word that ends in «tel» the owner may stand further off.
+    // The owner may stand further off, and a guest may be said in two words.
     beside.push(
-      ...typed
-        .filter((w) => /tels?$/i.test(w))
-        .flatMap((w) => [`${w} chính chủ`, `chủ mới ${w}`, `${w} GIA CHỦ`, `Chủ hộ: căn ${w}`]),
+      ...telWords.flatMap((w) => [
+        `${w} chính chủ`,
+        `chủ mới ${w}`,
+        `${w} GIA CHỦ`,
+        `Chủ hộ: căn ${w}`,
+        `khách mua ${w}`,
+        `KHÁCH HÀNG ${w}`,
+        `${w} · Căn của chủ`,
+      ]),
     );
     expect(beside.length).toBeGreaterThan(20_000);
     expect(missedBy(isOwnerHeader, beside)).toEqual([]);
@@ -593,9 +599,9 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
       const under = (x: string) => isOwnerHeader(`${name} · ${x}`);
       expect(columns.filter((x) => isOwnerHeader(x) && !under(x))).toEqual([]);
       expect(guests.filter((x) => under(x) !== roundTwoRule(x))).toEqual([]);
-      // What is held under a name only is a column that starts with the owner.
+      // What is held under a name only is a column with a word for the owner in it.
       const more = columns.filter((x) => under(x) && !isOwnerHeader(x));
-      expect(more.filter((x) => !/^\P{L}*(?:chủ|chu|owner)/iu.test(x))).toEqual([]);
+      expect(more.filter((x) => !/chủ|(?<!\p{L})chu|owner/iu.test(x))).toEqual([]);
     }
     expect(isOwnerHeader("Stella · Chủ")).toBe(true);
   });
