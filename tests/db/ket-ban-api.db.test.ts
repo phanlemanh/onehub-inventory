@@ -320,7 +320,11 @@ describe("ai doc duoc gi", () => {
     expect(Object.keys(await read(w))).toEqual([mine]);
     expect(Object.keys(await read(w, undefined, "X"))).toEqual([theirs]);
     expect(await read(w, [])).toEqual({});
-    for (const who of ["TL", "CA"] as const) expect(await read(w, [mine], who)).toEqual({});
+    expect(await read(w, [mine], "CA")).toEqual({});
+    // A team lead looks owners up for the whole brokerage (row ZL-3; the rest is in giao-quyen-tim-moi.db.test.ts).
+    expect(Object.keys(await read(w, [mine, theirs, elsewhere], "TL")).sort()).toEqual(
+      [mine, theirs].sort(),
+    );
   });
 
   it("the door: one's own owner, and 403 for everybody else", async () => {

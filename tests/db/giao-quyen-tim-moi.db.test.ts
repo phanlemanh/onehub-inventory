@@ -3,13 +3,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { assign, invite as join, setRoles } from "./giao-world";
+import { assign, invite as join, removeContact, setRoles } from "./giao-world";
 import {
   ABLE,
   as,
   bring,
+  connect,
   contact,
   conversationOf,
+  disown,
+  HASH_2,
   inbox,
   invite,
   linkFound,
@@ -28,6 +31,8 @@ import {
 } from "./hop-thu-world";
 
 vi.mock("server-only", () => ({}));
+
+import { readRelation, readZaloPeople } from "@/modules/messaging/relation-store";
 
 const PHONE = "0900000001";
 const OTHER = "0900000002";
@@ -141,6 +146,76 @@ describe("ai doc quan he", () => {
         expect(said, "relation detail in the send reason").not.toMatch(/none|asked|friend/);
       }
     }
+  });
+
+  it("the page and the door give a lead whoever they may look up, and nobody else", async () => {
+    const { w, owner } = await make("cua");
+    await found(w, owner);
+    const nobodys = await contact(w, [OTHER]);
+    const typed = async (types: string, phone: string) =>
+      (
+        await one<{ id: string }>(
+          w,
+          `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, lead_source)
+           values ($1, '[Tên]', $2, $3, $3, $4, 'Referral') returning id`,
+          [w.A, types, phone, w.id.TL],
+        )
+      ).id;
+    const buyer = await typed("{Buyer}", BUYER);
+    // A buyer who has a unit of their own is an owner too.
+    const both = await typed("{Buyer}", "0900000004");
+    await unit(w, "X", both);
+    // One who no longer has any was an owner once; one removed from the book is nobody's to look up.
+    const once = await typed("{Buyer}", "0900000005");
+    await unit(w, "X", once);
+    await disown(w, once);
+    const gone = await contact(w, ["0900000006"]);
+    await removeContact(w, gone);
+    const page = (who: Person, company: "A" | "B" = "A") =>
+      as(w, who, async (c) => (await readZaloPeople(c))?.relations ?? {}, company);
+
+    const lead = await page("TL");
+    expect(Object.keys(lead).sort(), "the page of a lead").toEqual(
+      [owner, nobodys, both, once].sort(),
+    );
+    expect(lead[owner], "the lead reads less than the keeper").toEqual((await page("X"))[owner]);
+    expect(lead[owner]).toMatchObject({ known: "person", relation: "none" });
+    const F = await join(w, "F", "ListAgent");
+    await bring(w, await message(w, "u1", "chào"));
+    await assign(w, (await conversationOf(w, "u1")).id, F);
+    for (const who of [F, "LA", "CA", "BA"] as Person[]) expect(await page(who), who).toEqual({});
+    expect(await page("Y", "B"), "another brokerage").toEqual({});
+    // A lead of two brokerages asks each of them about the owners of the other.
+    await w.db.owner.query(
+      `insert into company_members (company_id, user_id, name, roles, invited_at)
+       values ($1, $2, '[Tên]', '{TeamLead}', now())`,
+      [w.B, w.id.TL],
+    );
+    await connect(w, HASH_2, "B");
+    const elsewhere = await contact(w, [OTHER], "B");
+    expect(Object.keys(await page("TL", "B")), "owners of the other brokerage").toEqual([
+      elsewhere,
+    ]);
+    expect(Object.keys(await page("TL")), "owners of the other brokerage").not.toContain(elsewhere);
+
+    const door = async (who: Person, id: string) =>
+      (await as(w, who, (c) => readRelation(c, id))) !== null;
+    for (const [id, open] of [
+      [owner, true],
+      [nobodys, true],
+      [both, true],
+      [once, true],
+      [gone, false],
+      [buyer, false],
+    ] as const) {
+      expect(await door("TL", id), "the door of a lead").toBe(open);
+      for (const who of [F, "CA", "BA"] as Person[]) expect(await door(who, id), who).toBe(false);
+    }
+
+    // Their role goes while the page is open: the next question is refused.
+    expect(await setRoles(w, "TL", "ListAgent")).toBe("ok");
+    expect(await door("TL", owner), "still read after the role went").toBe(false);
+    expect(await page("TL")).toEqual({});
   });
 
   it("somebody who is a team lead and a list agent reads all of them", async () => {

@@ -89,6 +89,20 @@ export const BREAKS = [
   },
   {
     of: "E2",
+    name: "the page and the door of a lead read only what the keeper of a unit reads",
+    want: "the page of a lead",
+    edits: [["src/modules/messaging/relation-store.ts", "(select app.allowed('findOwnerOnZalo')) = 'company'", "false"]],
+    check: [FIND, "the page and the door give a lead"],
+  },
+  {
+    of: "E2",
+    name: "the page of a lead has the buyers too",
+    want: "the page of a lead",
+    edits: [["src/modules/messaging/relation-store.ts", "c.contact_types && array['Seller', 'Landlord'] or", "true or"]],
+    check: [FIND, "the page and the door give a lead"],
+  },
+  {
+    of: "E2",
     name: "what is known on Zalo is read by whoever reads the conversation",
     want: "relation table open to assignee or admin",
     edits: [
