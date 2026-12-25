@@ -15,6 +15,7 @@ export class Drafts {
   /** The last press of each box, and of each «Gửi lại», while nobody knows whether it was stored. */
   private readonly presses = new Map<string, { text: string; id: string }>();
   private readonly listeners = new Set<() => void>();
+  private changes = 0;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -27,8 +28,22 @@ export class Drafts {
     else this.texts.delete(key);
     // What is in the box from now on is another message, even with the same words.
     this.presses.delete(key);
-    for (const listener of this.listeners) listener();
+    this.changed();
   };
+  private changed() {
+    this.changes += 1;
+    for (const listener of this.listeners) listener();
+  }
+  /** Another number whenever `left` may say something else. */
+  version = () => this.changes;
+  /** What is in every box now. `unsure`: it was sent, and nobody knows whether it is stored. */
+  left = () =>
+    [...this.texts].map(([key, text]) => ({
+      key,
+      pane: key.split(" ")[0] as Pane,
+      text,
+      unsure: this.presses.has(key),
+    }));
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
   press(conversationId: string, pane: Pane, text: string, instead?: string) {
@@ -43,7 +58,9 @@ export class Drafts {
       again,
       /** It is known what became of it. */
       over: () => {
-        if (this.presses.get(key) === press) this.presses.delete(key);
+        if (this.presses.get(key) !== press) return;
+        this.presses.delete(key);
+        this.changed();
       },
     };
   }
@@ -62,6 +79,13 @@ export function useDrafts(): Drafts {
   const drafts = use(DraftsContext);
   if (!drafts) throw new Error("the inbox needs InboxDrafts around it");
   return drafts;
+}
+
+/** Everything the person has begun to write in the inbox, for a screen that has none of its conversations any more. */
+export function useLeftDrafts() {
+  const drafts = useDrafts();
+  useSyncExternalStore(drafts.subscribe, drafts.version, drafts.version);
+  return drafts.left();
 }
 
 export function useDraft(

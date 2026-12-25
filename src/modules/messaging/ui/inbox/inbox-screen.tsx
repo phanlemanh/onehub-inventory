@@ -13,7 +13,7 @@ import { TouchTarget } from "@/components/candidate/touch-target";
 import { FillFrame } from "@/components/templates/fill-frame";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { PageHeader } from "@/components/templates/page-header";
-import { loginHref, PageState } from "@/components/templates/page-state";
+import { PageState } from "@/components/templates/page-state";
 import {
   clearScreenBanner,
   getScreenBanner,
@@ -28,7 +28,7 @@ import type { ConversationRow } from "../../conversation";
 import { ConversationList, conversationHref } from "./conversation-list";
 import { BackButton, ConversationPane } from "./conversation-pane";
 import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
-import { useDraft } from "./drafts";
+import { useDraft, useLeftDrafts } from "./drafts";
 import type { Problem } from "./inbox-api";
 import { useLookups } from "./lookup";
 import { KeptUnits } from "./units";
@@ -54,11 +54,10 @@ export function InboxScreen() {
     setLast({ contact, id: conversation.id });
 
   const here = `${HOME}${contact ? `/${contact}` : ""}${named ? `?conversation=${named}` : ""}`;
-  useProblemBanner(problem, inbox !== null || problem === "offline", here, feed.refresh);
+  useProblemBanner(problem, inbox !== null || problem === "offline", feed.refresh);
 
   if (problem === "forbidden") return <PageState kind="forbidden" />;
-  if (!inbox && problem === "signed-out")
-    return <PageState kind="session-expired" returnTo={here} />;
+  if (problem === "signed-out") return <SignedOut here={here} />;
   if (!inbox && problem === "error")
     return <PageState kind="error" onRetry={() => void feed.refresh()} />;
   if (!inbox) return <InboxWaiting />;
@@ -217,6 +216,29 @@ function NoLongerMine({ conversationId, onBack }: { conversationId: string; onBa
   );
 }
 
+/** Nothing that was read stays: a person who was locked out of the company comes here too. Signing in loads the page anew, so
+ * what was being written has to be copied first. */
+function SignedOut({ here }: { here: string }) {
+  const left = useLeftDrafts();
+  return (
+    <div className="m-auto flex w-full max-w-sm flex-col gap-4 py-6">
+      <div role="alert">
+        <PageState kind="session-expired" returnTo={here} />
+      </div>
+      {left.length > 0 ? (
+        <div className="flex flex-col gap-4 px-6">
+          <p>{INBOX_COPY.copyFirst}</p>
+          {left.map(({ key, pane, text, unsure }) => {
+            const name = pane === "note" ? LABELS.InternalNote.pref : INBOX_COPY.message;
+            const why = unsure ? `${name}. ${INBOX_COPY.unsureSignedOut}` : name;
+            return <LeftWords key={key} name={name} why={why} text={text} />;
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function LeftWords({ name, why, text }: { name: string; why: string; text: string }) {
   if (!text) return null;
   return (
@@ -273,29 +295,14 @@ function useAddress(contact: string | null) {
 }
 
 /** A problem that leaves the screen readable is told above it, and goes when it is over. */
-function useProblemBanner(
-  problem: Problem | null,
-  told: boolean,
-  here: string,
-  retry: () => Promise<void>,
-) {
+function useProblemBanner(problem: Problem | null, told: boolean, retry: () => Promise<void>) {
   const shown = useRef<ScreenBannerState | null>(null);
   const bannerOf = useEffectEvent((why: Problem): ScreenBannerState => {
-    if (why === "signed-out")
-      return {
-        kind: "other",
-        title: FRAME_COPY.sessionExpired.title,
-        detail: INBOX_COPY.copyFirst,
-        action: {
-          label: FRAME_COPY.signInAgain,
-          href: loginHref(here),
-        },
-      };
     const { title, detail } = why === "offline" ? FRAME_COPY.offline : INBOX_COPY.notFresh;
     return { kind: "other", title, detail, retry: () => void retry() };
   });
   useEffect(() => {
-    if (!problem || !told || problem === "forbidden") return;
+    if (!problem || !told || problem === "forbidden" || problem === "signed-out") return;
     // Without a network the App Shell says so itself, and takes it back when the network returns.
     if (problem === "offline" && navigator.onLine === false) return;
     const mine = bannerOf(problem);

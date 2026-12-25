@@ -160,6 +160,17 @@ const FILES = [
     db("tests/db/hop-thu-viec.db.test.ts", "a removed person"),
   ],
   [
+    "E3",
+    "the row of a conversation that is gone waits for the next turn of the list",
+    ["404 asks for the list at once"],
+    [
+      "src/modules/messaging/ui/inbox/use-inbox.ts",
+      "if (!this.shown.missing) void this.readList();",
+      "",
+    ],
+    unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
+  ],
+  [
     "E5",
     "a person no row can hold reaches the database",
     ["messaging_tasks_zalo_user_check"],

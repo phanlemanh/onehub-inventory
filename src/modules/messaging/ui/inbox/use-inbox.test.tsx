@@ -7,13 +7,6 @@ import type { ConversationView, EntryView, InboxView } from "../../conversation"
 import { InboxDrafts, useDraft } from "./drafts";
 import { useInbox, type Lookup, type LookupReason } from "./use-inbox";
 
-const LIST: InboxView = {
-  channel: { state: "connected" },
-  held: false,
-  dayHasRoom: true,
-  conversations: [],
-  owners: [],
-};
 const entry = (seq: number, text = `tin ${seq}`): EntryView => ({
   id: `e${seq}`,
   seq,
@@ -22,6 +15,23 @@ const entry = (seq: number, text = `tin ${seq}`): EntryView => ({
   text,
   wroteAt: "2026-12-24T02:00:00.000Z",
 });
+const listed = (contactId: string): InboxView["conversations"][number] => ({
+  id: `talk-${contactId}`,
+  contactId,
+  name: `[Tên] ${contactId}`,
+  units: [],
+  status: "open",
+  waiting: true,
+  last: entry(1),
+  lastAt: "2026-12-24T02:00:00.000Z",
+});
+const LIST: InboxView = {
+  channel: { state: "connected" },
+  held: false,
+  dayHasRoom: true,
+  conversations: [listed("a"), listed("b")],
+  owners: [],
+};
 const talk = (contactId: string, entries: EntryView[], more = false): ConversationView => ({
   id: `talk-${contactId}`,
   contactId,
@@ -265,7 +275,6 @@ describe("asking", () => {
 
 describe("what goes wrong", () => {
   it.each([
-    [401, "signed-out"],
     [403, "forbidden"],
     [500, "error"],
     ["broken", "offline"],
@@ -315,6 +324,68 @@ describe("what goes wrong", () => {
     answers["GET /inbox/a"] = 500;
     await pass(15_000);
     expect(screen.now.problem).toBe("signed-out");
+  });
+
+  // Also what a person gets who was locked out of the company: the doors say both the same way.
+  it.each([
+    ["the conversation", "a", "GET /inbox/a", 3_000],
+    ["the list alone", null, "GET /inbox", 15_000],
+  ])("401 of %s: nothing that was read stays, until an answer comes", async (_, at, door, ms) => {
+    const screen = await open("b");
+    await screen.move(at);
+    const good = { ...answers };
+    answers[door] = 401;
+    await pass(ms);
+    const { inbox, conversation, problem, gone } = screen.now;
+    expect({ inbox, conversation, problem, gone }).toEqual({
+      inbox: null,
+      conversation: null,
+      problem: "signed-out",
+      gone: false,
+    });
+    // Not even the one that was open before it.
+    answers = Object.fromEntries(Object.keys(good).map((one) => [one, 401]));
+    await screen.move("b");
+    expect(screen.now.conversation).toBeNull();
+    answers = good;
+    await pass(15_000);
+    expect(screen.now.problem).toBeNull();
+    expect(screen.now.inbox).toEqual(LIST);
+    expect(texts(screen.now.conversation)).toEqual(["tin 9"]);
+  });
+
+  it("401, then an answer that was on its way before it: that one is not shown", async () => {
+    const screen = await open("a");
+    let late!: (list: object) => void;
+    answers["GET /inbox"] = new Promise<object>((done) => (late = done));
+    answers["GET /inbox/a"] = 401;
+    await pass(15_000);
+    late(LIST);
+    await pass(0);
+    expect([screen.now.inbox, screen.now.problem]).toEqual([null, "signed-out"]);
+  });
+
+  it("a conversation the list no longer has is not shown again on the way back to it", async () => {
+    const screen = await open("b");
+    await screen.move("a");
+    answers["GET /inbox"] = { ...LIST, conversations: [listed("a")] };
+    await pass(15_000);
+    answers["GET /inbox/b"] = new Promise<object>(() => {});
+    await screen.move("b");
+    expect(screen.now.conversation).toBeNull();
+    await screen.move("a");
+    expect(texts(screen.now.conversation)).toEqual(["tin 1"]);
+  });
+
+  it("404 asks for the list at once, and once: its row goes with the conversation", async () => {
+    const screen = await open("a");
+    answers["GET /inbox/a"] = 404;
+    const before = asked("/inbox").length;
+    await pass(3_000);
+    expect(asked("/inbox")).toHaveLength(before + 1);
+    await pass(6_000);
+    expect(asked("/inbox")).toHaveLength(before + 1);
+    expect(screen.now.gone).toBe(true);
   });
 
   it("404 clears the name, the entries and the units, and says it was there before", async () => {

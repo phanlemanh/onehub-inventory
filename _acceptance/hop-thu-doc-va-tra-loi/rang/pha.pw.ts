@@ -21,6 +21,7 @@ const STORE = "src/modules/messaging/conversation-store.ts";
 const UNITS = "src/modules/listings/kept-units.ts";
 const BOX = "src/modules/messaging/ui/inbox/write-box.tsx";
 const DRAFTS = "src/modules/messaging/ui/inbox/drafts.tsx";
+const FEED = "src/modules/messaging/ui/inbox/use-inbox.ts";
 const LINKS = "src/modules/sharing/list-share-links.ts";
 const WORK = "messaging_service_work";
 const PLACE = "messaging_place_task";
@@ -125,6 +126,11 @@ const BREAKS: Record<string, Break> = {
         "if true then\n        update",
       ],
     ],
+  },
+  "E3 người bị khoá còn thấy chữ đang mở": {
+    scene: "chuyển căn",
+    want: ["a locked person still reads what was open"],
+    files: [[FEED, 'if (why === "signed-out") return this.signedOut(of);', ""]],
   },
   "E4 bỏ mã yêu cầu duy nhất": {
     scene: "một lần bấm",

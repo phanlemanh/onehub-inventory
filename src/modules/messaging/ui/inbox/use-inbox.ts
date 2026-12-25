@@ -1,7 +1,7 @@
 "use client";
 
 // The inbox of the person, kept up to date by asking (row ZL-2): the open conversation often, the list now and then, nothing
-// while the tab is hidden. What is on screen stays there when an answer fails.
+// while the tab is hidden. What is on screen stays there when an answer fails, unless it says the person may not read it.
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
@@ -186,8 +186,12 @@ class InboxFeed {
 
   private readList = () =>
     this.turn<InboxView>("list", LIST_MS, "/inbox", (answer) => {
-      if (answer.ok) this.show({ inbox: answer.body, ...this.told("list", null) });
-      else this.fail("list", answer.why);
+      if (!answer.ok) return this.fail("list", answer.why);
+      const listed = new Set(answer.body.conversations.map((row) => row.id));
+      // A conversation that left the list while another was open is not shown again on the way back to it.
+      for (const [key, view] of this.read)
+        if (key !== this.key && !listed.has(view.id)) this.read.delete(key);
+      this.show({ inbox: answer.body, ...this.told("list", null) });
     });
 
   private async readTalk() {
@@ -208,6 +212,8 @@ class InboxFeed {
         if (before && moved) void this.readList();
       } else if (answer.why === "not-found") {
         const gone = this.shown.gone || this.shown.conversation !== null;
+        // Its row, with the name and the last words, goes with it.
+        if (!this.shown.missing) void this.readList();
         this.read.clear();
         this.show({ conversation: null, missing: true, gone, ...this.told("talk", null) });
       } else this.fail("talk", answer.why);
@@ -217,7 +223,22 @@ class InboxFeed {
     problems: { ...this.shown.problems, [of]: problem },
   });
   private fail(of: Asked, why: Problem | "not-found" | "conflict") {
+    if (why === "signed-out") return this.signedOut(of);
     this.show(this.told(of, why === "not-found" || why === "conflict" ? "error" : why));
+  }
+
+  /** Signed out, or locked out of the company: the doors say both the same way, and nothing that was read stays. */
+  private signedOut(of: Asked) {
+    this.tooLate();
+    this.read.clear();
+    const { problems } = this.shown;
+    this.show({
+      inbox: null,
+      conversation: null,
+      missing: false,
+      gone: false,
+      problems: { ...problems, list: "signed-out", [of]: "signed-out" },
+    });
   }
 
   older = async (): Promise<void> => {

@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import type { Role } from "@/generated/ontology";
 
+import { isWaiting, sendBlock, type EntryView } from "../src/modules/messaging/conversation";
+import { said, type Said } from "./e2e/hop-thu-du-lieu";
 import { STATES } from "./e2e/hop-thu-trang-thai";
 
 const { state } = vi.hoisted(() => ({
@@ -86,4 +88,66 @@ it("every row of the approved table has its state in the browser test", () => {
   const rows = [...table.matchAll(/^\| ST-inbox-(\S+) /gm)].map(([, id]) => id!);
   const here = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
   expect([...here].sort()).toEqual(rows.sort());
+});
+
+/** What is in the made-up answers that the real doors (conversation-store.ts, tasks.ts, migration 072) never say. */
+function neverSaid({ inbox, talks, lookup }: Said): string[] {
+  const wrong: string[] = [];
+  const must = (what: string, ok: boolean) => void (ok || wrong.push(what));
+  const { channel } = inbox;
+  const last = (all: EntryView[], is: (entry: EntryView) => boolean) =>
+    all.findLast(is)?.seq ?? null;
+  const pairs = {
+    going: [undefined],
+    done: [undefined, "not-found", "attached"],
+    unclear: [undefined, "unsupported"],
+    "not-done": ["refused", "offline", "waited", "wrong-account", "not-allowed", "unsupported"],
+  };
+  pairs["not-done"].push("number-changed");
+  must("lookup", (pairs[lookup.state] as unknown[]).includes(lookup.why));
+  must("held", !inbox.held || channel.state === "connected");
+  must("since", !!channel.since === ["lost", "expired"].includes(channel.state));
+  must("admins", !!channel.admins === ["expired", "not-connected"].includes(channel.state));
+  const times = inbox.conversations.map((row) => row.lastAt);
+  must("the newest first", times.join() === times.toSorted().reverse().join());
+  for (const row of inbox.conversations) {
+    const talk = Object.values(talks).find((t) => t.id === row.id);
+    const said = talk?.entries.filter((entry) => entry.kind !== "note").at(-1);
+    must(`${row.id}: last`, !talk || JSON.stringify(said) === JSON.stringify(row.last));
+    must(`${row.id}: row`, !talk || (talk.waiting === row.waiting && talk.status === row.status));
+  }
+  for (const [contactId, talk] of Object.entries(talks)) {
+    const { entries, status, waiting, closed, block } = talk;
+    const lastInSeq = last(entries, (entry) => entry.kind === "in");
+    const lastDeliveredSeq = last(entries, (e) => e.kind === "out" && e.delivery === "delivered");
+    must(`${talk.id}: waiting`, waiting === isWaiting({ status, lastInSeq, lastDeliveredSeq }));
+    must(`${talk.id}: a page is 50`, talk.more === (entries.length === 50));
+    must(
+      `${talk.id}: sending past its minute`,
+      entries.every(
+        (e) =>
+          e.kind !== "out" || e.delivery !== "sending" || Date.now() - Date.parse(e.at) < 60_000,
+      ),
+    );
+    const found = inbox.owners.find((owner) => owner.contactId === contactId)?.found;
+    const foundOnAccount = found ?? !closed;
+    const of = {
+      numberChanged: closed === "number-changed",
+      sameAccount: closed !== "old-account",
+    };
+    must(`${talk.id}: found`, !!closed || foundOnAccount);
+    const rows = inbox.conversations.filter((row) => row.contactId === contactId).length;
+    must(`${talk.id}: wrote elsewhere`, !!talk.wroteElsewhere === rows > 1);
+    must(`${talk.id}: wrote elsewhere`, !talk.wroteElsewhere || (!!closed && foundOnAccount));
+    must(
+      `${talk.id}: block`,
+      block ===
+        sendBlock({ channel: channel.state, wrote: lastInSeq !== null, ...of, foundOnAccount }),
+    );
+  }
+  return wrong;
+}
+
+it.each(Object.entries(STATES))("%s: its answers are ones the real doors give", (_name, state) => {
+  expect(neverSaid(said(state.change))).toEqual([]);
 });

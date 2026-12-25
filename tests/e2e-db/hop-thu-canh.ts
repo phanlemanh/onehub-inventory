@@ -533,13 +533,37 @@ export const SCENES = {
       const again = w.startService();
       await stopped(a, b);
 
-      // The same with the person locked, the unit still theirs.
+      // The same with the person locked, the unit still theirs; and what they have open, the conversation on one page and
+      // only the list on another, is taken off the screen when it next asks.
       await w.kill(again);
+      await openInbox(page, c);
+      await tab(page, "Ghi chú nội bộ").click();
+      await noteBox(page).fill("Hẹn chị C thứ Bảy");
+      await button(page, "Lưu ghi chú").click();
+      await expect(entryOf(page, "Hẹn chị C thứ Bảy")).toBeVisible();
+      await tab(page, "Trả lời").click();
+      await box(page).fill("viết dở cho C");
       await press(c);
+      const listOnly = await page.context().newPage();
+      await openInbox(listOnly);
+      await expect(rowOf(listOnly, c)).toContainText(c.name);
       await w.owner.query(
         "update company_members set locked_at = now(), locked_by = $3 where company_id = $1 and user_id = $2",
         [w.companyId, w.D.id, w.people.CompanyAdmin.id],
       );
+      for (const [open, ms] of [
+        [page, 10_000],
+        [listOnly, 25_000],
+      ] as const) {
+        const still = "a locked person still reads what was open";
+        await expect(open.getByText("Phiên đăng nhập đã hết hạn"), still).toBeVisible({
+          timeout: ms,
+        });
+        for (const gone of [c.name, c.code, "Em ơi", "Hẹn chị C thứ Bảy", "gửi dở"])
+          await expect(open.locator("body"), still).not.toContainText(gone);
+      }
+      await expect(box(page)).toHaveValue("viết dở cho C");
+      await listOnly.close();
       w.startService();
       await stopped(c);
 
