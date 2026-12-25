@@ -418,7 +418,7 @@ function typeRows(): GridRow[] {
     price: number,
     project: 0 | 1,
   ): GridRow => ({
-    id: `loai-${code.toLowerCase()}`,
+    id: `loai-${code}`,
     "Listing.unitNumber": code,
     "Listing.buildingName": null,
     "Listing.subdivisionName": PROJECTS[project],

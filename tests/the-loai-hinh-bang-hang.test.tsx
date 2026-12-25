@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// decision:type-tabs-are-the-type-filter
 // Row BHH2 (the-loai-hinh-bang-hang) × AC-1, AC-2, AC-4, AC-5, AC-6 on the drawn inventory: the type tabs, the column's
 // own filter and the «Đang lọc» strip say one thing whichever door changed it; a press keeps the rest of the grid; the
 // columns follow the press, the person's choices and a saved view. jsdom reads no CSS, so both forms of the control are in

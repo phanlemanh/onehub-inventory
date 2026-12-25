@@ -468,7 +468,7 @@ test("AC-3 · a tab and a project in the address: a reload and a new window open
   await expect(page).toHaveURL(/Townhouse/);
   const url = page.url();
   expect(addressProblems(url)).toEqual([]);
-  const codes = ["loai-np-01", "loai-np-02"];
+  const codes = ["loai-NP-01", "loai-NP-02"];
   expect(await litTab(page)).toBe(HOUSE);
 
   await page.reload();
