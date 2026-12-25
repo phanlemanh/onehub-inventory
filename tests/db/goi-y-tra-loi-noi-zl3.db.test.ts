@@ -1,12 +1,21 @@
 // Row ZL-6 on row ZL-3: the four places of ZL-6 that stand on what ZL-3 brings: whom a conversation is given to and the units
 // beside it (migrations 074 and 075), why it is locked (076), and who reads every conversation (074).
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
 import { startFakeClaude, type FakeClaude } from "../support/fake-claude-server";
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { answers, coded, doors, give, owner, pressOf, replyWorld } from "./goi-y-tra-loi-world";
+import {
+  answers,
+  coded,
+  doors,
+  give,
+  owner,
+  pressOf,
+  recordsOf,
+  replyWorld,
+} from "./goi-y-tra-loi-world";
 import { bring, contact, mergeContacts, message, rows } from "./hop-thu-world";
 
 const LOWER = "Chị bớt còn 4 tỷ nhé em";
@@ -33,8 +42,8 @@ const linesFor = async (w: World, who: Person, contactId: string) =>
 
 beforeAll(async () => {
   fake = await startFakeClaude();
-  answers(fake, "PriceLowered", "4 tỷ");
 });
+beforeEach(() => answers(fake, "PriceLowered", "4 tỷ"));
 afterEach(async () => {
   for (const w of worlds.splice(0)) await dropWorld(w);
 });
@@ -50,12 +59,16 @@ describe("joined with ZL-3", () => {
     const asked = await by(w, "X").open(a.talk);
     expect(asked.body.suggestion ?? null, "suggested to a non-keeper").toBeNull();
     // To read is all it gives: the same words offered by hand are refused, and end with the assignment.
+    // The machine must point at the price of these words, or the reading is dropped and nothing is left to refuse.
+    answers(fake, "PriceLowered", "3,9 tỷ");
     await a.says("Thôi chị bớt còn 3,9 tỷ");
     const { suggestion } = (await by(w, "LA").open(a.talk)).body;
+    expect(suggestion, "nothing for the assignee to be refused").not.toBeNull();
     expect(
       (await by(w, "X").record(a.talk, pressOf(suggestion))).body,
       "written by a non-keeper",
     ).toEqual({ notRecorded: "not-keeper" });
+    expect(await recordsOf(w, a.talk), "a refused press left a record").toHaveLength(1);
     await give(w, a.talk, null);
     expect(await linesFor(w, "X", a.id), "still reads it").toBeUndefined();
   });

@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 vi.mock("server-only", () => ({}));
 
+import { withCompany } from "@/modules/identity/with-company";
 import type { ReplyDeps } from "@/modules/messaging/reply-http";
 
 import { startFakeClaude, type FakeClaude } from "../support/fake-claude-server";
@@ -410,18 +411,37 @@ describe("what leaves", () => {
   });
 
   // The approved words are «tên người của sàn», with no exception for who left.
+  // Row ZL-3 (migration 074) leaves one state where a conversation is read and its owner's name is not: the contact is taken out
+  // of the book between the two readings of one opening. The door reads them in one transaction, each statement as things are.
   it("nothing leaves when the owner's own contact cannot be read, and no reading is spent", async () => {
     const w = await make("khong_ten");
     const a = await owner(w);
     await a.says(LOWER);
-    await removeContact(w, a.id);
-    // Removing also shuts the conversation (migration 073); opened again, only the missing name stands in the way.
-    await w.db.owner.query("update conversations set phone_changed_at = null where id = $1", [
-      a.talk,
-    ]);
-    expect(await by(w, "LA").open(a.talk)).toEqual(NOTHING);
+    let taken = 0;
+    const during: ReplyDeps["withCompany"] = (pool, ctx, fn) =>
+      withCompany(pool, ctx, (client) =>
+        fn({
+          release: () => client.release(),
+          query: async (text, params) => {
+            if (/from contacts where id = any/.test(text) && taken++ === 0)
+              await removeContact(w, a.id);
+            return client.query(text, params);
+          },
+        }),
+      );
+    expect(await by(w, "LA", { withCompany: during }).open(a.talk)).toEqual(NOTHING);
+    expect(taken, "the contact was not removed between the two readings").toBe(1);
     expect([asked(), await callsToday(w)], "sent without knowing whom to hide").toEqual([0, 0]);
     expect(await rows(w, "select 1 from owner_reply_suggestions")).toEqual([]);
+  });
+
+  it("a contact removed before the opening: the conversation is nobody's to read, and nothing leaves", async () => {
+    const w = await make("da_go");
+    const a = await owner(w);
+    await a.says(LOWER);
+    await removeContact(w, a.id);
+    expect((await by(w, "LA").open(a.talk)).status).toBe(404);
+    expect([asked(), await callsToday(w)]).toEqual([0, 0]);
   });
 
   it("a name of who left the brokerage is hidden, though typed small and though they worked on another owner's unit", async () => {
