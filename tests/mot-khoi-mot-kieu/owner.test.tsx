@@ -449,6 +449,24 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await untouched("sửa", "typed owner lost when an earlier save was answered");
     });
 
+  it("an edit refused by rights, left while the owners are read again, leaves the next edit alone", async () => {
+    const owners = { owners: [FIRST, SECOND], mine: true };
+    const again = held<typeof owners>();
+    let reads = 0;
+    const list = async () => (reads++ === 0 ? owners : again.ask());
+    await open(fakeDoor({ list, edit: async () => ANSWERS.refused.edit }).door);
+    await JOBS["sửa"].start();
+    await send("sửa");
+    await more(SECOND.fullName, WORDS.edit!);
+    await drop();
+    await type(nameOf("sửa"), TYPED);
+    vi.mocked(toast).mockClear();
+    await again.answer(0, owners);
+    expect(box("owner-edit")?.getAttribute("data-owner")).toBe(SECOND.id);
+    await untouched("sửa", "typed owner lost when an earlier refusal was read again");
+    expect(vi.mocked(toast), "the answer is still told").toHaveBeenCalled();
+  });
+
   for (const how of ["saved", "refused"] as const)
     it(`an owner added, answered «${how}» after a new one was begun, leaves the new one alone`, async () => {
       const add = held<Of<"add">>();
