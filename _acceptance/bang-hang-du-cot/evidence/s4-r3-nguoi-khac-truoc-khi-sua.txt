@@ -1,0 +1,101 @@
+# Trọn bảng «người khác vừa đổi căn» trên mã trước khi sửa (b825a3b4e)
+✓ khac-answer: three cells, one after the other, at write 1
+✓ khac-answer: three cells, one after the other, at write 2
+✓ khac-answer: three cells, one after the other, at write 3
+× khac-page: three cells, one after the other, at write 1
+× khac-page: three cells, one after the other, at write 2
+✓ khac-page: three cells, one after the other, at write 3
+✓ khac-khong-ai: three cells, one after the other, the page only reads the person's own saves early
+✓ khac-answer: undo of one cell, behind another cell's edit, at write 2
+✓ khac-answer: undo of one cell, behind another cell's edit, at write 3
+✓ khac-answer: undo of one cell, behind another cell's edit, at write 4
+× khac-page: undo of one cell, behind another cell's edit, at write 2
+× khac-page: undo of one cell, behind another cell's edit, at write 3
+✓ khac-page: undo of one cell, behind another cell's edit, at write 4
+✓ khac-khong-ai: undo of one cell, behind another cell's edit, the page only reads the person's own saves early
+× khac-answer: undo of a block, last cell first, at write 4
+× khac-answer: undo of a block, last cell first, at write 5
+✓ khac-answer: undo of a block, last cell first, at write 6
+× khac-page: undo of a block, last cell first, at write 4
+× khac-page: undo of a block, last cell first, at write 5
+✓ khac-page: undo of a block, last cell first, at write 6
+✓ khac-khong-ai: undo of a block, last cell first, the page only reads the person's own saves early
+✓ khac-khoi-answer: a pasted block, at write 1
+✓ khac-khoi-answer: a pasted block, at write 2
+✓ khac-khoi-answer: a pasted block, at write 3
+× khac-khoi-page: a pasted block, at write 1
+× khac-khoi-page: a pasted block, at write 2
+✓ khac-khoi-page: a pasted block, at write 3
+✓ khac-khoi-own: a pasted block, at write 1
+✓ khac-khoi-own: a pasted block, at write 2
+✓ khac-khoi-own: a pasted block, at write 3
+✓ khac-xen-answer: the price edited in the middle of a block, at write 1
+✓ khac-xen-answer: the price edited in the middle of a block, at write 2
+✓ khac-xen-answer: the price edited in the middle of a block, at write 3
+× khac-xen-page: the price edited in the middle of a block, at write 1
+× khac-xen-page: the price edited in the middle of a block, at write 2
+✓ khac-xen-page: the price edited in the middle of a block, at write 3
+✓ khac-xen-own: the price edited in the middle of a block, at write 1
+✓ khac-xen-own: the price edited in the middle of a block, at write 2
+✓ khac-xen-own: the price edited in the middle of a block, at write 3
+✓ khac-da-thay: an undo pressed after their change was seen is sent
+× khac-thu-lai: «Thử lại» after a block's undo met their change sends exactly the cells it named
+× khac-thu-lai-chua-thay: «Thử lại» pressed before their change is on the screen writes nothing over it
+× khac-cua-chung: the shared batch does the same with and without being told of a press
+× khac-o-mo-khong-go: T open and nothing typed, pressed away, answer
+× khac-o-mo-da-go: T typed in an editor opened before, answer
+× khac-o-mo-khong-go: T open and nothing typed, pressed away, page
+× khac-o-mo-da-go: T typed in an editor opened before, page
+✓ khac-o-mo-khong-go: T open and nothing typed, pressed away, own
+✓ khac-o-mo-da-go: T typed in an editor opened before, own
+× khac-o-mo-khong-go: G open and nothing typed, pressed away, answer
+× khac-o-mo-da-go: G typed in an editor opened before, answer
+× khac-o-mo-khong-go: G open and nothing typed, pressed away, page
+× khac-o-mo-da-go: G typed in an editor opened before, page
+✓ khac-o-mo-khong-go: G open and nothing typed, pressed away, own
+✓ khac-o-mo-da-go: G typed in an editor opened before, own
+✓ khac-o-mo-gui-lai: T open on an edit of one's own that then fails, Enter
+✓ khac-o-mo-gui-lai: T open on an edit of one's own that then fails, gõ lại rồi bấm ra ngoài
+× khac-o-mo-gui-lai: T open on an edit of one's own that then fails, chỉ bấm ra ngoài
+✓ khac-o-mo-gui-lai: G open on an edit of one's own that then fails, Enter
+✓ khac-o-mo-gui-lai: G open on an edit of one's own that then fails, gõ lại rồi bấm ra ngoài
+× khac-o-mo-gui-lai: G open on an edit of one's own that then fails, chỉ bấm ra ngoài
+✓ khac-o-sang-o: an editor goes straight from a price to T of another unit and starts afresh there
+× khac-o-sang-o: an editor goes straight from a price to G of another unit and starts afresh there
+× khac-o-mo-chon: a value picked from a list opened before, answer
+× khac-xem-truoc: a block applied from a preview opened before, answer
+× khac-hop-hoi: a status move answered in a dialog opened before, answer
+× khac-o-mo-chon: a value picked from a list opened before, page
+× khac-xem-truoc: a block applied from a preview opened before, page
+× khac-hop-hoi: a status move answered in a dialog opened before, page
+✓ khac-o-mo-chon: a value picked from a list opened before, own
+✓ khac-xem-truoc: a block applied from a preview opened before, own
+✓ khac-hop-hoi: a status move answered in a dialog opened before, own
+✓ khac-goi-chi-ghi: a call that is only noted keeps the version; the edits behind a conflict still end
+× khac-san-sang: the record's «ready» behind a cell's edit is not sent over their change; pressed after, it is
+⎯⎯⎯⎯⎯⎯ Failed Tests 33 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: các ô đã gửi: expected 'THN' to be 'T' // Object.is equality
+AssertionError: các ô đã gửi: expected 'THN' to be 'TH' // Object.is equality
+AssertionError: các ô đã gửi: expected 'THTN' to be 'TH' // Object.is equality
+AssertionError: các ô đã gửi: expected 'THTN' to be 'THT' // Object.is equality
+AssertionError: các ô đã gửi: expected 'THNNHT' to be 'THNN' // Object.is equality
+AssertionError: các ô đã gửi: expected 'THNNHT' to be 'THNNH' // Object.is equality
+AssertionError: các ô đã gửi: expected 'THN' to be 'T' // Object.is equality
+AssertionError: các ô đã gửi: expected 'THN' to be 'TH' // Object.is equality
+AssertionError: các ô đã gửi: expected 'TGH' to be 'T' // Object.is equality
+AssertionError: các ô đã gửi: expected 'TGH' to be 'TG' // Object.is equality
+AssertionError: answer 4: expected 'N' to be 'NHT' // Object.is equality
+AssertionError: một ô, page: expected 'TTGT' to be 'TTG' // Object.is equality
+AssertionError: một lần cho mỗi lần bấm: expected "vi.fn()" to be called 2 times, but got 0 times
+AssertionError: expected 'HT' to be 'H' // Object.is equality
+AssertionError: expected 'HT' to be 'H' // Object.is equality
+AssertionError: ô sửa đã đóng: expected true to be false // Object.is equality
+AssertionError: expected 'HG' to be 'H' // Object.is equality
+AssertionError: expected 'TT' to be 'T' // Object.is equality
+AssertionError: expected 'GG' to be 'G' // Object.is equality
+AssertionError: ô của căn B giữ chữ gõ ở căn A: expected 'abc' not to be 'abc' // Object.is equality
+AssertionError: expected 'TH' to be 'T' // Object.is equality
+AssertionError: expected 'GTHN' to be 'G' // Object.is equality
+AssertionError: expected 'TS' to be 'T' // Object.is equality
+AssertionError: page: expected [ 'saved', 'TS' ] to deeply equal [ 'conflict', 'T' ]
+      Tests  33 failed | 41 passed (74)

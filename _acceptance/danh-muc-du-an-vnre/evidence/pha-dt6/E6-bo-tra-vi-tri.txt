@@ -1,0 +1,9 @@
+case: E6-bo-tra-vi-tri
+broken: the add door makes the unit without looking its place up, before it is written or as it takes its project
+files: src/modules/listings/add-listing.ts
+measured: bd4666fe025fe450007a20fe9005499ff33e0819dce906834241c98d3efd824a
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-5 · a unit made from its place
+exit: 1
+pinned: a waiting twin of a catalog unit
+said: AssertionError: a waiting twin of a catalog unit: expected { unit: [ 's1.05-0701', …(3) ], …(1) } to deeply equal { Object (unit, made) }
+result: red as pinned

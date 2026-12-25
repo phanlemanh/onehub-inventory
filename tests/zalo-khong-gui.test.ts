@@ -1,6 +1,7 @@
-// AC-9 of noi-zalo-cua-san (row ZL-1), SP-3: no line of code sends a Zalo message. The library can send, so this reads
-// the syntax tree of the service and of the product: one file imports the library, that file names nothing outside a
-// closed list, and nobody calls a Zalo address directly.
+// AC-9 of noi-zalo-cua-san (row ZL-1) and of hop-thu-doc-va-tra-loi (row ZL-2), SP-3: only the task table sends. This
+// reads the syntax tree of the service and of the product: one file imports the library, that file names nothing outside
+// a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, and
+// nobody calls a Zalo address directly.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -11,15 +12,33 @@ const ROOT = join(import.meta.dirname, "..");
 const ADAPTER = "services/zalo/src/zalo-adapter.ts";
 
 /** The library's own names the adapter may use, then the few of the language it needs. */
-const LIBRARY = ["loginQR", "login", "listener", "on", "start", "stop", "abort"];
+const LIBRARY = [
+  ...["loginQR", "login", "listener", "on", "start", "stop", "abort"],
+  ...["findUser", "getUserInfo", "getFriendRequestStatus", "getOwnId", "requestOldMessages"],
+];
 const LANGUAGE = [
   ...["type", "data", "actions", "ts", "image", "display_name", "cookie", "imei", "userAgent"],
   ...["QRCodeGenerated", "QRCodeExpired", "QRCodeScanned", "QRCodeDeclined", "GotLoginInfo"],
   ...["User", "message", "status", "aborted", "addEventListener", "includes", "isFinite"],
   ...["onCode", "onScanned", "onExpired", "onDeclined", "reject", "resolve", "promise"],
-  ...["now", "then", "race", "cause", "code", "zalo", "seen"],
+  ...["now", "then", "race", "cause", "code", "zalo", "seen", "name", "test", "find", "some"],
+  ...["get", "set", "replace", "replaceAll", "slice", "splice", "length", "forEach", "push"],
+  ...["entries", "canParse", "protocol", "hostname", "href", "endsWith"],
+  // A call that stalled is stopped, so that it cannot arrive after the person was told it may not have.
+  ...["signal", "timeout", "any", "inUse", "zaloCallMs"],
 ];
-const ALLOWED = new Set([...LIBRARY, ...LANGUAGE]);
+/** What the adapter reads from what Zalo gave, and the limit of a text. */
+const READS = [
+  ...["isSelf", "msgId", "uidFrom", "msgType", "content", "receiveChars"],
+  ...["is_friend", "is_requesting", "is_requested", "uid", "avatar"],
+  ...["changed_profiles", "phoneNumber"],
+];
+const ALLOWED = new Set([...LIBRARY, ...LANGUAGE, ...READS]);
+const TASK_TABLE = "services/zalo/src/task-table.ts";
+/** Where Zalo keeps pictures: a constant of the adapter, and what its test compares with. Never an address to call. */
+const PICTURE_HOSTS = new Set([".zadn.vn", ".zdn.vn"]);
+const KNOWS_PICTURES = new Set([ADAPTER, "services/zalo/test/zalo-adapter.test.ts"]);
+const IS_TEST = /\.test\.tsx?$|^services\/zalo\/test\//;
 /** Checks by hand that the library still has these names; the service never loads it. */
 const SURFACE_CHECK = "services/zalo/test/surface.ts";
 const IMPORTERS = new Set([ADAPTER, SURFACE_CHECK]);
@@ -73,6 +92,22 @@ function written(node: ts.Node): string | null {
   return null;
 }
 
+/** The name a piece of code takes from an object: `a.name`, `a["name"]`, `{ name } = a`. */
+function taken(node: ts.Node): string | null {
+  if (ts.isPropertyAccessExpression(node)) return node.name.text;
+  if (ts.isElementAccessExpression(node)) return written(node.argumentExpression);
+  if (!ts.isBindingElement(node) || !ts.isObjectBindingPattern(node.parent)) return null;
+  const name = node.propertyName ?? node.name;
+  return ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : null;
+}
+
+/** Whether the nearest method around the node has this name. */
+function within(node: ts.Node, name: string): boolean {
+  let at = node.parent;
+  while (at && !ts.isMethodDeclaration(at)) at = at.parent;
+  return !!at && ts.isMethodDeclaration(at) && at.name.getText() === name;
+}
+
 const known = new Map<string, { text: string; found: string[] }>();
 
 /** Every place that breaks the rule, as `file:line what`. A file read before, unchanged, is not read again. */
@@ -88,6 +123,7 @@ function breaks(files: Map<string, string>): string[] {
 
 function breaksOf(file: string, text: string): string[] {
   const found: string[] = [];
+  let sends = 0;
   const inService = file.startsWith("services/zalo/src/");
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const say = (node: ts.Node, what: string) => {
@@ -113,21 +149,26 @@ function breaksOf(file: string, text: string): string[] {
         say(node, "loads a module built at run time");
       if (inService && NETWORK_MODULE.test(name)) say(node, `opens the network with ${name}`);
     }
-    if (!told && ZALO_ADDRESS.test(written(node) ?? "")) {
+    const text = written(node) ?? "";
+    const isPictureHost = PICTURE_HOSTS.has(text) && KNOWS_PICTURES.has(file);
+    if (!told && ZALO_ADDRESS.test(text) && !isPictureHost) {
       say(node, "names a Zalo address");
       told = true; // its parts say the same address
     }
     // A declaration file only names types; it cannot open anything.
     if (inService && !source.isDeclarationFile && !NETWORK_FILES.has(file) && ts.isIdentifier(node))
       if (NETWORK_NAME.has(node.text)) say(node, `opens the network with ${node.text}`);
+    if (!IS_TEST.test(file) && taken(node) === "sendText" && (file !== TASK_TABLE || sends++ > 0))
+      say(node, "sends a message");
     if (file === ADAPTER) {
       if (ts.isElementAccessExpression(node)) say(node, "reaches a name built at run time");
-      if (ts.isPropertyAccessExpression(node) && !ALLOWED.has(node.name.text))
+      const theSend = taken(node) === "sendMessage" && within(node, "sendText") && sends++ === 0;
+      if (ts.isPropertyAccessExpression(node) && !ALLOWED.has(node.name.text) && !theSend)
         say(node, `uses ${node.name.text}`);
       if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        const taken = node.propertyName ?? node.name;
-        if (node.dotDotDotToken || !ts.isIdentifier(taken) || !ALLOWED.has(taken.text))
-          say(node, `takes ${taken.getText(source)}`);
+        const name = node.propertyName ?? node.name;
+        if (node.dotDotDotToken || !ts.isIdentifier(name) || !ALLOWED.has(name.text))
+          say(node, `takes ${name.getText(source)}`);
       }
     }
     ts.forEachChild(node, (child) => visit(child, told));
@@ -143,11 +184,13 @@ function planted(file: string, change: (text: string) => string): Map<string, st
   return new Map(files).set(file, change(files.get(file) ?? ""));
 }
 
-describe("no line of code sends a Zalo message", () => {
+describe("only the task table sends a Zalo message", () => {
   it("holds for the service and the product as they are", () => {
     expect(files.has(ADAPTER)).toBe(true);
     expect(files.size).toBeGreaterThan(300);
     expect(files.get(ADAPTER)).toContain('from "zca-js"');
+    expect(files.get(ADAPTER)!.split(".sendMessage(")).toHaveLength(2);
+    expect(files.get(TASK_TABLE)!.split(".sendText(")).toHaveLength(2);
     expect(breaks(files)).toEqual([]);
     const loadsTheCheck = [...files].filter(([, text]) => /from ["'][^"']*\/surface/.test(text));
     expect(loadsTheCheck).toEqual([]);
@@ -168,6 +211,49 @@ describe("no line of code sends a Zalo message", () => {
       ADAPTER,
       'api[name + "Message"]("x");',
       `${ADAPTER}:${lines} reaches a name built at run time`,
+    ],
+    ["a send to a group", ADAPTER, "ThreadType.Group;", `${ADAPTER}:${lines} uses Group`],
+    [
+      "an ask to be friends",
+      ADAPTER,
+      'api.sendFriendRequest("x", "y");',
+      `${ADAPTER}:${lines} uses sendFriendRequest`,
+    ],
+    [
+      "a second send in a method of the same name",
+      ADAPTER,
+      'const more = { sendText() { session.sendMessage("x", "y"); } };',
+      `${ADAPTER}:${lines} uses sendMessage`,
+    ],
+    [
+      "another file of the service that sends",
+      "services/zalo/src/planted.ts",
+      'connection.sendText("x", "y");',
+      "services/zalo/src/planted.ts:1 sends a message",
+    ],
+    [
+      "a send of the product, by a name in quotes",
+      "src/modules/messaging/planted.ts",
+      'connection["send" + "Text"]("x", "y");',
+      "src/modules/messaging/planted.ts:1 sends a message",
+    ],
+    [
+      "a second send of the task table",
+      TASK_TABLE,
+      'connection.sendText("x", "y");',
+      `${TASK_TABLE}:${files.get(TASK_TABLE)?.split("\n").length} sends a message`,
+    ],
+    [
+      "a picture host in another file",
+      "src/modules/messaging/planted.ts",
+      'const host = ".zadn.vn";',
+      "src/modules/messaging/planted.ts:1 names a Zalo address",
+    ],
+    [
+      "a call to a picture host from the adapter",
+      ADAPTER,
+      'fetch("https://s120.zadn.vn/a");',
+      `${ADAPTER}:${lines} names a Zalo address`,
     ],
     [
       "the library in another file",

@@ -25,6 +25,8 @@ export {
   findTemplate,
   lookupInCompany,
   lookupManyInCompany,
+  matchPendingIn,
+  pendingByCodes,
   matchPendingUnits,
   nearInCompany,
   readLayer,
@@ -35,7 +37,9 @@ export {
   keepUnitProject,
   setUnitProject,
   settleUnitPlaces,
+  type LeftFree,
   type SettledPlace,
+  type StillToCome,
   type CodeLookupResult,
   type CompanyLayer,
   type LabelableConcept,
@@ -46,7 +50,7 @@ export {
   type LayerPart,
   type LayerPendingUnit,
   type LayerProblem,
-  type LayerProject,
+  type LayerPendingProject,
   type LayerTemplate,
   type NearCode,
   type PlaceSource,
@@ -84,6 +88,10 @@ export {
 
 // Row DT-5 (du-an-cho-khop): the projects a pending unit can belong to, their search and their one write rule.
 export {
+  catalogOptions,
+  followLinks,
+  linkOf,
+  readOwnProjects,
   readCompanyProjectNames,
   resolveProject,
   searchProjects,

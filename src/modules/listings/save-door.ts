@@ -476,14 +476,19 @@ function applyCall(
   return { ok: true, listing: { ...next, version: listing.version + 1, lastConfirmedAt: at } };
 }
 
-/** The project a pending unit had, for an undo; with who said it and its phân khu when it had one (row NT-D). */
+/**
+ * The project a pending unit had, for an undo; with who said it and its phân khu when it had one (row NT-D). A unit that
+ * came through the link of a project the company made goes back through it, so taking the link back still finds it
+ * (row DT-11); a link taken back meanwhile leads it to the company's project, where the unit would be by now.
+ */
 export interface UnitBefore {
   project: UnitProject | null;
   said?: PlaceSaid;
 }
 export function unitBefore(waiting: WaitingUnitRead | undefined): UnitBefore {
   if (!waiting?.project) return { project: null };
-  const { project, projectSource, complexName, complexSource } = waiting;
+  const { via, projectSource, complexName, complexSource } = waiting;
+  const project = via ? { pendingSubdivisionId: via } : waiting.project;
   // A person's own word needs no naming: it is what the save writes for any project it is given. So does the project of a
   // unit from before the sources were kept: only people gave one then.
   const source = projectSource ?? "Typed";

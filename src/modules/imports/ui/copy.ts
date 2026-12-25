@@ -1,7 +1,7 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
 import { ROW_LIMIT, type ReadProblem, type Refused } from "../read-file";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { AboutField, AboutLine, ContextSource } from "../file-context";
@@ -48,8 +48,13 @@ const UNREAD_WHY: Readonly<Record<string, string>> = {
   "floor-unread": "Chưa đọc ra số — gõ lại bằng chữ số",
   "date-unread": "Chưa đọc ra ngày — gõ đủ ngày/tháng/năm",
   "wrong-kind": "Không đúng kiểu của cột này",
+  // Row NT-S: what is missing is a choice, not a spelling.
+  "status-not-reachable": `${label("Unit")} mới nạp chưa đặt được trạng thái này. Chọn trạng thái khác; chưa chọn thì căn ở «${label("StatusIncomplete")}».`,
+  "status-needs": `Cần ${label("WithdrawnReason").toLocaleLowerCase("vi")}. Chưa chọn thì căn ở «${label("StatusIncomplete")}».`,
 };
 const UNKNOWN_WORD = "Máy chưa hiểu chữ này — gõ cách viết đúng";
+/** A word of the status column the machine does not know: its answer is a button, never a spelling to type. */
+const UNKNOWN_STATUS = `Máy chưa biết chữ này. Chọn một trạng thái; chưa chọn thì căn ở «${label("StatusIncomplete")}».`;
 
 /** The row numbers a person reads: the first row under the header is 1. */
 const rowList = (rows: readonly number[]) => rows.map((r) => r + 1);
@@ -139,7 +144,10 @@ export const IMPORT_COPY = {
     why === "price-far" && median !== undefined
       ? `${ASKED_WHY[why]} (ở giữa là ${formatMoney(median)})`
       : ASKED_WHY[why],
-  unreadWhy: (why: string) => UNREAD_WHY[why] ?? UNKNOWN_WORD,
+  unreadWhy: (why: string, isStatus = false) =>
+    UNREAD_WHY[why] ?? (isStatus ? UNKNOWN_STATUS : UNKNOWN_WORD),
+  /** Row NT-S: the answers row by row, closed under the one answer for the whole group. */
+  rowByRow: "Trả lời từng dòng",
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */
   askedCells: (why: AskedReason, n: number, rows: readonly number[], isMore: boolean) =>
     `${n} ${ASKED_CELLS[why]} (dòng ${rowList(rows).join(", ")}${isMore ? "…" : ""})`,
@@ -155,6 +163,17 @@ export const IMPORT_COPY = {
   rowNumber: (row: number) => `Dòng ${row + 1}`,
   moreRows: (n: number) => `và ${n} dòng nữa`,
   rowsCounted: "Số dòng đếm từ dòng ngay dưới tiêu đề.",
+  /** The price a bare number was read as, under the number itself; one counted in thousands says so. */
+  priceRead: (v: number) => `đọc là ${formatMoneyPrecise(v)}`,
+  priceMultiplied: (v: number) => `nhân 1.000: ${formatMoneyPrecise(v)}`,
+  /** How many prices were counted in thousands, their lowest and highest, and how to take it back for the whole file. */
+  multipliedSum: (n: number, low: number, high: number) => {
+    const range =
+      low === high
+        ? formatMoneyPrecise(low)
+        : `từ ${formatMoneyPrecise(low)} tới ${formatMoneyPrecise(high)}`;
+    return `Máy đã nhân 1.000 cho ${n.toLocaleString("vi")} ô giá, ${range}. Sai thì quay lại «${STEP_WORDS[0]}», đổi ${label("PriceUnit")} thành «${label("PriceUnitDong")}».`;
+  },
   /** Row NT-C3: the cells the machine cut into parts, one group for each column and each way of cutting. */
   splitTitle: "Chữ của ô đi vào đâu",
   splitHow:
@@ -166,8 +185,7 @@ export const IMPORT_COPY = {
   toNote: "ghi chú",
   toProposal: "đề xuất (cần người)",
   /** The cells that say a deposit was paid (Cổng 1.5): they stay in the note as written and propose nothing. */
-  depositCells: (n: number) =>
-    `${n} ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.`,
+  depositCells: (n: number) => `${n} ô ghi đã cọc — giữ nguyên chữ, không thành đề xuất.`,
   /** The mark of a proposal the machine never applies on its own (Hỏi-2). */
   needsPerson: "Cần người",
   proposalAsk: (rows: number) =>

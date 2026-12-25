@@ -30,8 +30,16 @@ import {
   type Recipe,
 } from "./recipes";
 import * as registerModule from "./register";
-import { REPO_ROOT, SIGNED_OUT_SCREENS, signedOutProblems } from "./register";
+import {
+  addressOf,
+  loadRegister,
+  REPO_ROOT,
+  SIGNED_OUT_SCREENS,
+  signedOutProblems,
+  skipReason,
+} from "./register";
 import { ownNotFound, withQuery } from "./runner";
+import { pairs } from "../../tests/e2e-db/vai-man";
 import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
@@ -386,7 +394,7 @@ describe("sổ giả thêm màn thì có bộ", () => {
        * (128 became 144). Row IA-2 adds the person's profile and companies (144 became 176). Row 13a builds the
        * Contacts screen (176 became 192). Row 19a builds the permission table and the admin log (192 became 224).
        * Row 18a builds the handover of the locked members (224 became 240). Row ZL-1 builds the Zalo of the company
-       * (240 became 256).
+       * (240 became 256). Row ZL-2 builds the inbox (256 became 272).
        */
       const SCREENS = [
         "today",
@@ -405,17 +413,18 @@ describe("sổ giả thêm màn thì có bộ", () => {
         "admin-log",
         "handover",
         "company-zalo",
+        "inbox",
       ];
       const expected = SCREENS.flatMap((s) =>
         SIZES.flatMap((z) => FRAME_TESTS.map((t) => `${z} ${s} ${t}`)),
       );
-      expect(expected).toHaveLength(256);
+      expect(expected).toHaveLength(272);
 
       const root = copyRegister();
       const before = list(root);
       expect(before.status).toBe(0);
       expect(frameCases(before.lines, "khung").sort()).toEqual([...expected].sort());
-      expect(frameCases(before.lines, "pha khung")).toHaveLength(256);
+      expect(frameCases(before.lines, "pha khung")).toHaveLength(272);
       // Every built screen has a suite or a named skip line.
       for (const s of bridge(root).screens.filter((x) => x.status === "built")) {
         const has = before.lines.some((l) => l.includes(` › man ${s.id} › `));
@@ -434,11 +443,11 @@ describe("sổ giả thêm màn thì có bộ", () => {
       expect(added.status).toBe(0);
       const ghost = frameCases(added.lines, "khung").filter((c) => c.includes(" ghost-built "));
       expect(ghost).toHaveLength(16);
-      expect(frameCases(added.lines, "khung")).toHaveLength(272);
+      expect(frameCases(added.lines, "khung")).toHaveLength(288);
 
       edit(root, "design/screens.yaml", (t) => t.split("  - id: ghost-built\n")[0]!);
       rmSync(join(root, "src/app/ghost"), { recursive: true });
-      expect(frameCases(list(root).lines, "khung")).toHaveLength(256);
+      expect(frameCases(list(root).lines, "khung")).toHaveLength(272);
     },
     SLOW * 3,
   );
@@ -736,6 +745,23 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
     expect(withQuery("/settings/company-layer?part=pending-units", undefined)).toBe(
       "/settings/company-layer?part=pending-units",
     );
+  });
+
+  it("a screen is opened at an address a person can be at, never at the pattern of its route (row ZL-2)", () => {
+    expect(addressOf("/inbox/[[...contact]]")).toBe("/inbox");
+    expect(addressOf("/[[...all]]")).toBe("/");
+    expect(addressOf("/inventory")).toBe("/inventory");
+    expect(addressOf("/proto/[slug]")).toBe("/proto/[slug]");
+    const screens = loadRegister().screens;
+    expect(screens.find((s) => s.id === "inbox")?.route).toBe("/inbox");
+    expect(
+      screens.filter((s) => skipReason(s) === null && s.route.includes("[")).map((s) => s.id),
+    ).toEqual([]);
+    const walked = pairs().pairs;
+    expect(walked.filter((p) => p.screen === "inbox").map((p) => p.route)).toEqual(
+      Array(4).fill("/inbox"),
+    );
+    expect(walked.filter((p) => p.route.includes("["))).toEqual([]);
   });
 
   it("only the address's own 404 is not a browser error; a 404 of what the page loads still is (row VP13)", () => {
@@ -1043,11 +1069,11 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     369,
     "async function seriousViolations(page: Page): Promise<string[]> {",
   ],
-  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 387, "}"],
-  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 766, "if (open) await openDisplay(page);"],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 393, "}"],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 777, "if (open) await openDisplay(page);"],
   [
     "tests/e2e-db/luoi-mot-kieu.spec.ts",
-    1095,
+    1107,
     'await expect(page.locator("[data-record-beside]")).toHaveCount(1);',
   ],
   ["tests/e2e-db/mot-cho-cai-dat.spec.ts", 121, "await frames();"],
@@ -1111,7 +1137,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   ["tests/e2e-db/thap-tang.spec.ts", 70, "async function still(page: Page): Promise<void> {"],
   ["tests/e2e-db/vp13.spec.ts", 124, "await frames();"],
-  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 64, "await regionReady(page);"],
+  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 68, "await regionReady(page);"],
   ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 571, ");"],
   [
     "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
@@ -1125,8 +1151,8 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     841,
     "const el = document.querySelector<HTMLElement>(sel);",
   ],
-  ["tests/e2e/dung-yen.ts", 15, "export async function dungYen(page: Page): Promise<void> {"],
-  ["tests/e2e/dung-yen.ts", 17, "export async function dungYen(page: Page): Promise<void> {"],
+  ["tests/e2e/dung-yen.ts", 16, "export async function dungYen(page: Page): Promise<void> {"],
+  ["tests/e2e/dung-yen.ts", 19, "export async function dungYen(page: Page): Promise<void> {"],
   [
     "tests/e2e/ghim-ngan.spec.ts",
     576,
@@ -1139,7 +1165,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   [
     "tests/e2e/ho-so-du-thong-tin.spec.ts",
-    324,
+    328,
     "async function seriousViolations(page: Page): Promise<string[]> {",
   ],
   [

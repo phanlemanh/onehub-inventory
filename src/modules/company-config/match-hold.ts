@@ -4,10 +4,12 @@ import type { DbClient } from "@/modules/identity/server";
 
 /**
  * How careful one pass is. `second-offer`: every pass over many units (an import, a lookup, the button, an assignment)
- * matches what it always did, but never makes a second open listing. `none`: one unit saved by hand, where the save
- * itself refuses and says why. `peek`: a preview while another pass runs reads what would match and writes none of it.
+ * matches what it always did, but never makes a second open listing. `taken`: a link (row DT-11) leaves a unit waiting
+ * whenever its catalog unit is on offer, also a unit without a listing, and says how many. `none`: one unit saved by
+ * hand, where the save itself refuses and says why. `peek`: a preview while another pass runs reads what would match and
+ * writes none of it.
  */
-export type Hold = "second-offer" | "none" | "peek";
+export type Hold = "taken" | "second-offer" | "none" | "peek";
 
 /** A waiting unit and the one catalog unit its code finds. */
 export interface FoundUnit {
@@ -185,11 +187,11 @@ export async function heldBack(
   );
   const { taken, offered } = rows[0] as { taken: string[]; offered: string[] };
   const own = new Set(offered);
+  // Without a listing of its own a unit makes no second offer: only the careful pass counts it.
+  const counts = hold === "taken" ? found : found.filter((f) => own.has(f.id));
   const gone = new Set(taken);
   const held = new Set<string>();
-  for (const f of found) {
-    // Without a listing of its own a unit makes no second offer.
-    if (!own.has(f.id)) continue;
+  for (const f of counts) {
     if (gone.has(f.unitKey)) held.add(f.id);
     else gone.add(f.unitKey);
   }

@@ -109,6 +109,7 @@ const READ_VALUES: Readonly<Record<string, readonly unknown[]>> = {
   unitCodes: [["S1.02-1508"], ["0703", "0704"], undefined],
   bareNumber: ["1508", "0703", undefined],
   subdivisionName: ["[Dự án danh mục]", "[Dự án khác]", undefined],
+  projectKey: ["vnre-1508", "mau-du-an-khac", undefined],
   complexName: ["[Khu danh mục]", "[Khu khác]", undefined],
   rowRoad: [{ roadWidth: 3 }, { roadWidth: 57 }, undefined],
 };

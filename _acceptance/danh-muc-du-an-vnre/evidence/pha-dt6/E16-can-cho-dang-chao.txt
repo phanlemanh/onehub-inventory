@@ -1,0 +1,9 @@
+case: E16-can-cho-dang-chao
+broken: a waiting unit of the project is taken before the one with the typed code, on offer at the same place, is asked
+files: src/modules/listings/add-listing.ts
+measured: d1d3fdd31f7b1636f2ac9c53939d84d83790f551bb7a363da12227fc87bca27c
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-7 · an open unit is refused
+exit: 1
+pinned: a second open listing
+said: AssertionError: a second open listing: expected { status: 201, left: { …(3) } } to deeply equal { status: 409, left: { …(3) } }
+result: red as pinned

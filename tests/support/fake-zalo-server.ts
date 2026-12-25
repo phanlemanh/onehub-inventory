@@ -2,8 +2,24 @@
 // and still ask how many connections are open. Its client is services/zalo/test/fake-adapter.ts. It is driven by the
 // test that starts it; nothing here talks to the real Zalo.
 import { randomUUID } from "node:crypto";
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+
+/** One person on the stand-in. `phone` is the number that finds them, `shows` the one their profile gives away. */
+export type FakePerson = {
+  user: string;
+  phone: string;
+  name?: string;
+  avatarUrl?: string;
+  relation?: "friend" | "asked" | "asked-us" | "none";
+  shows?: string;
+};
+export type FakeCall = {
+  kind: "send-text" | "find-user" | "read-profile";
+  [field: string]: unknown;
+};
+/** How a call ends: as asked, with Zalo's number for no, or in one of the ways nobody can read. */
+export type FakeAnswer = "accept" | { refuse: number } | "broken" | "unreadable" | "silence";
 
 export type FakeZalo = Awaited<ReturnType<typeof startFakeZalo>>;
 
@@ -12,8 +28,15 @@ export const CODE_IMAGE =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
 export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
-  const sessions = new Set<string>();
-  const listeners = new Set<ServerResponse>();
+  const sessions = new Map<string, string>();
+  const people: FakePerson[] = [];
+  const calls: FakeCall[] = [];
+  const answered: { own: string; how: FakeAnswer; at: number }[] = [];
+  const answers: FakeAnswer[] = [];
+  const recent: { to?: string }[] = [];
+  let asked = 0;
+  /** Each open connection, with the account it belongs to. */
+  const listeners = new Map<ServerResponse, string>();
   let code: ServerResponse | null = null;
   let name = "";
   let down = false;
@@ -26,18 +49,27 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   const say = (response: ServerResponse, event: object) =>
     void response.write(`${JSON.stringify(event)}\n`);
   const endAll = (event?: object) => {
-    for (const response of listeners) {
+    for (const response of listeners.keys()) {
       if (event) response.end(`${JSON.stringify(event)}\n`);
       else response.destroy();
     }
     listeners.clear();
   };
+  const ownOf = (request: IncomingMessage) => sessions.get(request.headers.authorization ?? "");
+  const isFor = (own: string | undefined, { to }: { to?: string }) => !to || !own || to === own;
   const endCode = (event: object) => {
     code?.end(`${JSON.stringify(event)}\n`);
     code = null;
   };
 
-  const server = createServer((request, response) => {
+  function answerTo(call: FakeCall): object {
+    if (call.kind === "send-text") return { ref: `sent-${calls.length}` };
+    // The person added last holds the number: a test gives it to someone else by adding them.
+    if (call.kind === "find-user") return people.findLast((p) => p.phone === call.phone) ?? {};
+    return { phone: people.find((p) => p.user === call.user)?.shows };
+  }
+
+  const server = createServer(async (request, response) => {
     if (down) return void request.socket.destroy();
     const url = new URL(request.url ?? "/", "http://zalo.test");
     if (url.pathname === "/code") {
@@ -53,16 +85,33 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       ]).toString("base64");
       return say(response, { type: "code", image });
     }
+    if (url.pathname === "/recent") {
+      asked++;
+      return void response.end(JSON.stringify(recent.filter((m) => isFor(ownOf(request), m))));
+    }
+    if (url.pathname === "/call") {
+      let body = "";
+      for await (const piece of request) body += String(piece);
+      const call = JSON.parse(body) as FakeCall;
+      calls.push(call);
+      const how = answers.shift() ?? "accept";
+      answered.push({ own: ownOf(request) ?? "", how, at: Date.now() });
+      if (how === "silence") return;
+      if (how === "broken") return void response.writeHead(500).end();
+      if (how === "unreadable") return void response.end("<html>");
+      if (how !== "accept") return void response.writeHead(409).end(JSON.stringify(how));
+      return void response.end(JSON.stringify(answerTo(call)));
+    }
     if (url.pathname === "/listen") {
       tried++;
-      const session = request.headers.authorization ?? "";
-      if (!sessions.has(session)) return void response.writeHead(401).end();
+      const own = ownOf(request);
+      if (own === undefined) return void response.writeHead(401).end();
       if (hanging > 0) return void hanging--; // no answer, not even a refusal
-      listeners.add(response);
+      listeners.set(response, own);
       opened++;
       most = Math.max(most, listeners.size);
       response.on("close", () => listeners.delete(response));
-      return say(response, { type: "open" });
+      return say(response, { type: "open", own });
     }
     response.writeHead(404).end();
   });
@@ -83,25 +132,49 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       name = by;
       if (code) say(code, { type: "scanned", name });
     },
+    /** Every call to send, look up or read a profile, in order, whatever became of it. */
+    calls,
+    /** Beside each call: the account it came from, how it ended and when. */
+    answered,
+    /** How many times a service asked for the recent messages. */
+    askedForRecent: () => asked,
+    addPerson: (person: FakePerson) => void people.push(person),
+    /** How the next calls end, one each; after them every call is accepted. */
+    answerNext: (...how: FakeAnswer[]) => void answers.push(...how),
     /** The person confirms on the phone. Gives the session, so that a test can look for it where it must not be. */
-    confirm(): string {
+    confirm(own = "own-1"): string {
       const session = `session-${randomUUID()}`;
-      sessions.add(session);
+      sessions.set(session, own);
       endCode({ type: "login", session, name });
       return session;
     },
     decline: () => endCode({ type: "declined" }),
     expireCode: () => endCode({ type: "expired" }),
-    /** `text` stands for what a message says and who sent it: it must never leave the service. */
-    message(options: { group?: boolean; at?: number; text?: string } = {}) {
+    /** Without a `from`, `text` stands for the sender too; without a `to`, every connected account gets it. While no service listens the message waits in the recent ones. */
+    message(
+      options: {
+        group?: boolean;
+        at?: number;
+        text?: string;
+        from?: string;
+        to?: string;
+        kind?: "photo" | "file" | "voice" | "sticker" | "other";
+        ref?: string;
+      } = {},
+    ): string {
       const event = {
         type: "message",
+        ref: options.ref ?? randomUUID(),
         group: options.group ?? false,
         at: options.at ?? Date.now(),
-        text: options.text,
-        from: options.text,
+        text: options.text ?? "",
+        from: options.from ?? options.text ?? "person-1",
+        kind: options.kind,
+        to: options.to,
       };
-      for (const response of listeners) say(response, event);
+      recent.push(event);
+      for (const [response, own] of listeners) if (isFor(own, event)) say(response, event);
+      return event.ref;
     },
     /** The line falls and stays down until restore(). */
     drop() {

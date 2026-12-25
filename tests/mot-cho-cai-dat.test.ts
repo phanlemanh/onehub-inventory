@@ -41,11 +41,12 @@ const permittedFor = (roles: readonly Role[]) => (action: string, mine: boolean)
 
 /** The working screens keep their order on the rail; another row may add its own screen (row 13a adds «Liên hệ»,
  * G-0712-15), so the rail is held by what it must and must not hold, not by its length. */
-const WORKING = ["Hôm nay", "Bảng hàng", "Đã gửi"];
+const WORKING = ["Hôm nay", "Hộp thư", "Bảng hàng", "Đã gửi"];
 // Row 16 d-74 showed Đã gửi only to a role holding listShareLinks; row 16a (chep-cho-khach Hỏi-3) took it out of the
 // menu for every role until row ZL-8. It stays in WORKING, so its coming back is caught.
 const WORKING_OF: Record<Role, string[]> = {
-  ListAgent: ["Hôm nay", "Bảng hàng"],
+  // Row ZL-2 (AC-10): the inbox right under today's screen, for the list agent alone.
+  ListAgent: ["Hôm nay", "Hộp thư", "Bảng hàng"],
   BuyerAgent: ["Hôm nay", "Bảng hàng"],
   TeamLead: ["Hôm nay", "Bảng hàng"],
   CompanyAdmin: ["Hôm nay", "Bảng hàng"],
@@ -65,6 +66,8 @@ const MATRIX: Record<string, Record<Role, boolean>> = {
   "Trường riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Từ điển giá trị": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Căn chờ khớp": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  // Row DT-11: everybody reads the list; the two presses have their own cells.
+  "Dự án chờ khớp": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Nạp tệp": { ListAgent: true, BuyerAgent: false, TeamLead: true, CompanyAdmin: false },
   "Mẫu nhập": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Thuế phí": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
@@ -149,6 +152,7 @@ describe("mot-cho-cai-dat", () => {
       "Trường riêng",
       "Từ điển giá trị",
       "Căn chờ khớp",
+      "Dự án chờ khớp",
       "Mẫu nhập",
       "Thuế phí",
     ]);
@@ -156,7 +160,7 @@ describe("mot-cho-cai-dat", () => {
   });
 
   it("matrix: 4 roles × 12 places, each cell as written", () => {
-    expect(checkMatrix(NAV)).toBe(48); // row 19a: + the permission table and the admin log; row ZL-1: + the messaging channel
+    expect(checkMatrix(NAV)).toBe(52); // row 19a: + the permission table and the admin log; row DT-11: + the company's own projects; row ZL-1: + the messaging channel
   });
 
   it("matrix · break: members without its action is caught", () => {
@@ -200,6 +204,7 @@ describe("mot-cho-cai-dat", () => {
       "/settings/fields",
       "/settings/aliases",
       "/settings/pending-units",
+      "/settings/pending-projects",
       "/nhap-tep",
       "/settings/templates",
       "/settings/fee-schedule",
@@ -222,6 +227,7 @@ describe("mot-cho-cai-dat", () => {
       "fields",
       "aliases",
       "pending-units",
+      "pending-projects",
       "templates",
       "fee-schedule",
     ]);

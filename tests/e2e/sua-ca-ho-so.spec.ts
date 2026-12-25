@@ -385,13 +385,29 @@ async function exitBy(page: Page, by: Exit): Promise<void> {
   else await page.locator('[data-slot="record-edit-cancel"]').click();
 }
 
-/** Whether the person left the edit state of MIDDLE: the panel closed, another record opened, or the record reads. */
-const leftEdit = async (page: Page): Promise<boolean> => {
-  if (await leave(page).isVisible()) return false;
-  if ((await panel(page).count()) === 0 || (await panel(page).isHidden())) return true;
-  const id = await panel(page).getAttribute("data-record-id");
-  return id !== MIDDLE || (await foot(page).isHidden());
-};
+/**
+ * Whether the person left the edit state of MIDDLE: the panel closed, another record opened, or the record reads. Read in
+ * one go: the panel closes by itself between two reads, and an attribute asked of a panel that is gone waits for one.
+ */
+const leftEdit = (page: Page): Promise<boolean> =>
+  page.evaluate((middle) => {
+    /** The one element of a slot, if it shows; two of them are an error, as they are to a locator. */
+    const slotInView = (slot: string) => {
+      const [first, ...more] = document.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`);
+      if (more.length > 0) throw new Error(`leftEdit: ${more.length + 1} ${slot} on the page`);
+      const box = first?.getBoundingClientRect();
+      return first &&
+        box!.width > 0 &&
+        box!.height > 0 &&
+        getComputedStyle(first).visibility === "visible"
+        ? first
+        : null;
+    };
+    if (slotInView("record-leave")) return false;
+    return (
+      slotInView("record-panel")?.dataset["recordId"] !== middle || !slotInView("record-edit-foot")
+    );
+  }, MIDDLE);
 
 test.describe("rời khi đang sửa", () => {
   for (const by of ["Đóng", "Esc", "Trước", "Sau", "mã căn", "Thôi"] as const) {

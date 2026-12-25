@@ -79,8 +79,12 @@ const PARTS = [
   "_acceptance/khoa-nguoi-ban-giao/decisions.jsonl",
   // Row DT-3: its scope gate (Hỏi-5) holds the owner call no one changes nor removes.
   "_acceptance/hom-nay-nhac-coc-va-tam-ngung/decisions.jsonl",
+  // Row DT-11: the owner's word on the project a company made, which nobody renames nor removes.
+  "_acceptance/danh-muc-du-an-vnre/decisions.jsonl",
   // Row ZL-1: its scope gate holds the messaging channel that has no edit of its own.
   "_acceptance/noi-zalo-cua-san/decisions.jsonl",
+  // Row ZL-2: the owner's answer of 24/12 holds the conversation and its entries that no one adds, edits or removes by hand.
+  "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -158,6 +162,8 @@ describe("man-khai-hien", () => {
         "handover",
         // Row ZL-1: the brokerage's Zalo connection, a place of the company's group.
         "company-zalo",
+        // Row ZL-2: the inbox of that Zalo (planned until its screen is built).
+        "inbox",
       ].sort(),
     );
   });
@@ -212,6 +218,7 @@ describe("may-thay-man-hien", () => {
         "FeeItem",
         "ImportTemplate",
         "Listing",
+        "PendingSubdivision",
         "PendingUnit",
         "Unit",
       ],
@@ -232,9 +239,11 @@ describe("may-thay-man-hien", () => {
       handover: ["MemberHandover"],
       // Row ZL-1: the brokerage's own channel, its connection and the scan of its code.
       "company-zalo": ["MessagingChannel"],
+      // Row ZL-2: read from its buttons while it is planned.
+      inbox: ["Conversation", "ConversationEntry"],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(17);
+    expect(Object.keys(screens).length).toBe(18);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -837,6 +846,16 @@ describe("bang-da-duyet", () => {
       // Row NT-G: the owner approved the assign cell on 15/12 («Đồng ý cả bốn»).
       gan_du_an: "assignPendingUnitProject",
     },
+    // Row DT-11 (danh-muc-du-an-vnre): saving a waiting unit makes the project; the two presses came with the scope gate of
+    // 22/12. Renaming and removing stay out, as the owner signed at row DT-5.
+    PendingSubdivision: {
+      them: "luu_cua PendingUnit",
+      xem: "readCompanyLayer",
+      sua: "khong",
+      go: "khong",
+      noi: "linkPendingSubdivision",
+      go_noi: "unlinkPendingSubdivision",
+    },
     // Row 11 (nhap-excel): an import is started, seen, continued and undone on the Nạp tệp screen; the owner sees these
     // cells at row 11's evidence gate.
     ImportRun: {
@@ -902,6 +921,22 @@ describe("bang-da-duyet", () => {
       sua: "khong",
       go: "disconnectMessagingChannel",
     },
+    // Row ZL-2 (its scope gate of 24/12): the list agent reads, answers, notes and closes; nobody adds or removes a
+    // conversation by hand, and a message or note once written stays as it is.
+    Conversation: {
+      them: "khong",
+      xem: "viewConversations",
+      sua: "changeConversationStatus",
+      go: "khong",
+      tim_tren_zalo: "findOwnerOnZalo",
+    },
+    ConversationEntry: {
+      them: "sendMessage",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+      ghi_chu: "addInternalNote",
+    },
   };
   type Cell = {
     co?: string;
@@ -943,8 +978,9 @@ describe("bang-da-duyet", () => {
     // Row 18a adds Member's two own cells, lock and unlock, and the four of MemberHandover.
     // Row NT-G adds PendingUnit's assign cell: 82 + 1.
     // Row DT-3 adds the four of OwnerCall: 83 + 4.
-    // Row ZL-1 adds the four of MessagingChannel: 87 + 4.
-    expect(cells).toBe(91);
+    // Row DT-11 adds the four of PendingSubdivision and its link and take-back, row ZL-1 the four of MessagingChannel:
+    // 87 + 6 + 4. Row ZL-2 adds the five of Conversation and the five of ConversationEntry: 97 + 10.
+    expect(cells).toBe(107);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -1013,9 +1049,16 @@ describe("bang-da-duyet", () => {
     expect(
       refs.filter((r) => r === "hom-nay-nhac-coc-va-tam-ngung#d-20261220T114713Z-22"),
     ).toHaveLength(2);
+    // Row DT-11: the owner's word of 22/12 holds the two cells of a project the company made: not renamed, not removed.
+    expect(refs.filter((r) => r === "danh-muc-du-an-vnre#d-20261222T092821Z-42")).toHaveLength(2);
     // Row ZL-1's scope gate of 22/12 holds the channel with no edit of its own: scanning again is the change.
     expect(refs.filter((r) => r === "noi-zalo-cua-san#d-20261222T032140Z-29")).toHaveLength(1);
-    expect(refs).toHaveLength(20);
+    // Row ZL-2: the owner's answer of 24/12 holds the conversation no one adds or removes by hand, and the messages and notes
+    // no one edits or removes one by one.
+    expect(refs.filter((r) => r === "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31")).toHaveLength(
+      4,
+    );
+    expect(refs).toHaveLength(26);
   });
 });
 
