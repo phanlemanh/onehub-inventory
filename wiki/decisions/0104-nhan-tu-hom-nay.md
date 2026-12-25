@@ -17,6 +17,7 @@ sources:
     "_acceptance/nhan-chu-nha-tu-hom-nay/contract.md",
     "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl (Hỏi-1 tới Hỏi-6, duyệt ở Cổng Phạm vi ngày 2026-12-24)",
     "docs/superpowers/plans/2026-12-24-nhan-chu-nha-tu-hom-nay.md",
+    "user, 2026-12-25 20:47 («Cho cả ba»: hàm messaging_may_go_first, kể cả với khách mua)",
   ]
 ---
 
@@ -45,6 +46,10 @@ mình đã hỏi căn nào và ai đã trả lời. Mô-đun `workspace` khi ấ
   căn của chủ nhà ấy. Cơ sở dữ liệu là nơi quyết; ngăn hỏi chính hàm sẽ nhận tin rồi mới vẽ ô viết.
 - **Việc kế của Hộp thư có cửa riêng,** hỏi khi mở Hộp thư, khi quay lại thẻ và sau khi ghi cuộc gọi. Câu trả lời của cửa Hộp thư vì thế không bao
   giờ mang việc của ai, và Trưởng nhóm, Quản trị sàn hay người được giao không có gì để bị giấu.
+  Cửa ấy nói thêm người hỏi có giữ căn nào có chủ nhà không: Đầu chủ không giữ căn nào thì không có nút «Lọc», còn người giữ căn mà hôm nay
+  hết việc thì vẫn có.
+- **Có được nhắn trước hay không là một câu hỏi của cơ sở dữ liệu,** `app.messaging_may_go_first` (079). Hàm chỉ trả có hay không. Phần nối Zalo cũng
+  hỏi nó, nên khi Trưởng nhóm nhắn một khách mua thì phần ấy suy ra được người nhận là khách mua. Chủ kho cho phép ngày 25/12/2026, lúc 20:47:15 («Cho cả ba»).
 
 ## Consequences
 
