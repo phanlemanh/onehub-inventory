@@ -49,6 +49,8 @@ export interface OpenerNames extends QuestionNames {
   home: string;
   /** Its functions that move the address without asking. */
   straight: readonly string[];
+  /** Its hooks that give a caller ways to move the address without asking: every use has a reason. */
+  hands: readonly string[];
   /** Functions of `home` that put the question about the whole open record, then go on with what they are given. */
   asksAll: readonly string[];
   /** Functions that swap what the record shows: every use stands inside the question. */
@@ -994,7 +996,15 @@ function hearsItsBody(tree: Tree, file: ts.SourceFile, states: Set<ts.Symbol>): 
 export function checkOpeners(tree: Tree, d: OpenerNames): Report {
   const problems: string[] = [];
   const listed: string[] = [];
-  const counts = { files: tree.files.size, straight: 0, mustAsk: 0, address: 0, links: 0 };
+  const counts = {
+    files: tree.files.size,
+    straight: 0,
+    mustAsk: 0,
+    address: 0,
+    links: 0,
+    home: 0,
+    hands: 0,
+  };
   const unused = [...d.reasons];
   const found = new Set<string>();
   const judge = (node: ts.Node, what: string) => {
@@ -1121,11 +1131,82 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
     return stops;
   };
 
+  const historyMove = (n: ts.Node): boolean => {
+    const method = ts.isCallExpression(n) ? methodOf(n) : undefined;
+    return (
+      method !== undefined &&
+      /^((push|replace)State|back|forward|go)$/.test(method.name) &&
+      moves(method.on)
+    );
+  };
+  /**
+   * Inside `home` itself: what moves the address there and does not stand in the question. A function of its own, or a
+   * constant that holds one, passes the move on to whoever names it; one that `home` gives away is judged there.
+   */
+  const movers = new Set<ts.Symbol>();
+  const given = new Set<ts.Symbol>();
+  const excused = [...d.straight, ...d.hands];
+  const judgeHome = (source: ts.SourceFile) => {
+    const file = tree.checker.getSymbolAtLocation(source);
+    for (const s of file ? tree.checker.getExportsOfModule(file) : [])
+      given.add(s.flags & ts.SymbolFlags.Alias ? tree.checker.getAliasedSymbol(s) : s);
+    const holderOf = (n: ts.Node): ts.Symbol | undefined => {
+      let inFunction = false;
+      for (let at = n.parent; !ts.isSourceFile(at); at = at.parent) {
+        if (ts.isFunctionDeclaration(at) && at.name) return symbolOf(tree, at.name);
+        inFunction ||= isFunction(at) || ts.isMethodDeclaration(at);
+        if (inFunction && ts.isVariableDeclaration(at) && ts.isIdentifier(at.name))
+          return symbolOf(tree, at.name);
+      }
+      return undefined;
+    };
+    const names = (n: ts.Node): boolean => {
+      if (!ts.isIdentifier(n) || ts.isExportSpecifier(n.parent) || ts.isTypeQueryNode(n.parent))
+        return false;
+      const symbol = symbolOf(tree, n);
+      // One that goes straight on purpose is excused where it is called, here as anywhere.
+      const straight = symbol && given.has(symbol) && excused.includes(symbol.name);
+      if (!symbol || !(straight || movers.has(symbol))) return false;
+      return (symbol.valueDeclaration as { name?: ts.Node } | undefined)?.name !== n;
+    };
+    let hits: { node: ts.Node; holder: ts.Symbol | undefined }[] = [];
+    for (let before = -1; before !== movers.size;) {
+      before = movers.size;
+      hits = [];
+      walk(source, (n) => {
+        if ((historyMove(n) || names(n)) && !inQuestion(n))
+          hits.push({ node: n, holder: holderOf(n) });
+      });
+      for (const { holder } of hits) if (holder && !given.has(holder)) movers.add(holder);
+    }
+    for (const { node, holder } of hits) {
+      if (holder && !given.has(holder)) continue;
+      counts.home += 1;
+      if (holder && excused.includes(holder.name)) continue;
+      judge(node, `${holder?.name ?? "module"}: ${textOf(node)}`);
+    }
+  };
+  if (own) judgeHome(own);
+  /** `address.navigate` of what a hook of `hands` gave. */
+  const handed = (n: ts.Identifier): boolean => {
+    const at = ts.isPropertyAccessExpression(n.parent)
+      ? tree.checker.getSymbolAtLocation(n)?.valueDeclaration
+      : undefined;
+    if (!at || at.getSourceFile() !== own || !ts.isShorthandPropertyAssignment(at)) return false;
+    const value = tree.checker.getShorthandAssignmentValueSymbol(at);
+    return value !== undefined && movers.has(value);
+  };
+
   for (const [file, source] of tree.files)
     walk(source, (n) => {
       if (ts.isIdentifier(n)) {
         const parent = n.parent;
         if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) return;
+        if (file !== d.home && handed(n)) {
+          counts.hands += 1;
+          if (!inQuestion(n)) judge(n, textOf(parent));
+          return;
+        }
         const member = ts.isPropertyAccessExpression(parent) && parent.name === n;
         const symbol = symbolOf(tree, member ? parent : n);
         if (!symbol?.valueDeclaration) return;
@@ -1135,6 +1216,11 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
           if (isDeclaration || file === d.home) return;
           counts.straight += 1;
           if (!inQuestion(n)) judge(n, n.text);
+        } else if (d.hands.includes(symbol.name) && declaredIn(symbol) === own) {
+          if (isDeclaration) found.add(symbol.name);
+          if (isDeclaration || file === d.home || ts.isTypeQueryNode(parent)) return;
+          counts.hands += 1;
+          judge(n, n.text);
         } else if (
           d.mustAsk.includes(symbol.name) &&
           ts.isSourceFile(topOf(symbol.valueDeclaration).parent)
@@ -1169,7 +1255,7 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
   for (const name of [...d.asksAll, ...d.hrefs])
     if (own?.statements.some((s) => ts.isFunctionDeclaration(s) && s.name?.text === name))
       found.add(name);
-  for (const name of [...d.straight, ...d.mustAsk, ...d.asksAll, ...d.hrefs])
+  for (const name of [...d.straight, ...d.hands, ...d.mustAsk, ...d.asksAll, ...d.hrefs])
     if (!found.has(name)) problems.push(`declared name is not there: ${name}`);
   for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
   return { counts, listed, problems };
