@@ -1115,4 +1115,23 @@ describe("photos and cards in a conversation", () => {
     });
     expect(document.querySelector("[data-slot=card-on-box]")).toBeNull();
   });
+  it("«Gửi lại» about a unit that has changed: the words and the card chosen since stay on the box", async () => {
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [went(1, "unclear", { card: {} })],
+      myUnits: [UNIT],
+    });
+    const card = { listingId: UNIT.listingId, code: UNIT.unitCode, text: "[Thẻ]", digest: "d" };
+    answers[`GET /conversations/t-a/cards/${UNIT.listingId}`] = card;
+    answers["POST /conversations/t-a/messages"] = conflict("card-moved");
+    await open("/inbox/a");
+    await press(CARD_WORDS.attach);
+    fireEvent.click(screen.getByRole("menuitem"));
+    await pass();
+    write("đang viết dở");
+    await press(INBOX_COPY.resend);
+    expect(asked("POST", "/conversations/t-a/messages")).toHaveLength(1);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(box().value).toBe("đang viết dở");
+    expect(document.querySelector("[data-slot=card-on-box]")?.textContent).toContain("[Thẻ]");
+  });
 });
