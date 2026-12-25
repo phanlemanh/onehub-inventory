@@ -337,7 +337,10 @@ describe("price · what closes the sheet by itself", () => {
   });
 
   /** The price sent from a sheet that was left, and the sheet opened again before the answer: that price in it. */
-  const again = async (typed?: string[], out: WriteOutcome = "saved") => {
+  const again = async (
+    typed?: string[] | ((shown: string) => string[]),
+    out: WriteOutcome = "saved",
+  ) => {
     const { api, writes, answer } = door("saved", true);
     const view = render(tree(api));
     await openSheet();
@@ -346,7 +349,8 @@ describe("price · what closes the sheet by itself", () => {
     await WAYS.Thôi();
     await openSheet();
     expect(input().value, "the sheet shows a price that is being replaced").toBe("3.300.000.000");
-    for (const text of typed ?? []) await type(text);
+    const words = typeof typed === "function" ? typed(input().value) : (typed ?? []);
+    for (const text of words) await type(text);
     await answer(out);
     // The record is read again and brings the new price in under the open sheet.
     await act(async () =>
@@ -373,7 +377,7 @@ describe("price · what closes the sheet by itself", () => {
     ["Thôi", WAYS.Thôi],
   ] as const) {
     it(`opened again, one digit typed and taken back, then ${how}: the new price stays`, async () => {
-      const writes = await again(["3.300.000.0001", "3.300.000.000"]);
+      const writes = await again((shown) => [`${shown}1`, shown]);
       await leave();
       expect(writes, "the old price was written back over the new one").toHaveLength(1);
       expect(asks()).toBeNull();

@@ -719,6 +719,19 @@ describe("cells · the company's own layer, on its page", () => {
       await LEAVES[leave]();
       expect(sent).toEqual(["huong: Hướng mới"]);
     });
+  for (const leave of LEAVE_NAMES)
+    it(`saved, opened again, then the page comes in under the open cell: nothing goes back over the new words, left by ${leave}`, async () => {
+      const { s, layer, sent, saves, reads, write } = await page();
+      await write("huong", "Hướng mới");
+      s.holdReads = true;
+      await saves.give("ok");
+      await openCell("huong", FIELD);
+      await reads.give(Response.json(layer()));
+      await LEAVES[leave]();
+      expect(sent, "the old words were written back over the new ones").toEqual([
+        "huong: Hướng mới",
+      ]);
+    });
   it("a page read before the save comes in after it: the cell never goes back to the old words", async () => {
     const { s, layer, sent, saves, reads, write } = await page();
     await write("ghi_chu", "Ghi chú mới");
