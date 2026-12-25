@@ -24,6 +24,9 @@ rules:
   - id: one-admin-left
     description: A company always keeps at least one CompanyAdmin.
     implemented_in: db/migrations/003_moi_nguoi_gan_vai.sql
+  - id: roles-saved-over-what-was-seen
+    description: A change of roles names the roles its author saw; when the member holds other roles by then, nothing is written and the author is given the roles held now. A member who already holds exactly the wanted roles is a success without a write.
+    implemented_in: src/modules/identity/members.ts
   - id: locked-opens-no-door
     description: A locked person keeps their row and history, but no door of that company opens for them; other companies are untouched.
     implemented_in: db/migrations/038_khoa_nguoi_ban_giao.sql
