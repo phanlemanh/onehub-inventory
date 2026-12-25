@@ -7,6 +7,7 @@ import {
   type Relation,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import {
+  endOfInvitation,
   SessionEnded,
   SessionRefused,
   ZaloRefused,
@@ -32,10 +33,6 @@ const REFUSED_STATUS = [401, 403];
 const LIBRARY_ERROR = "ZcaApiError";
 /** Zalo's number for «nobody with this phone number». */
 const NOBODY = 216;
-/** Its numbers for an invitation, from the library's note on sendFriendRequest: friends already, or they had asked us. */
-const FRIENDS_NOW = [225, 222];
-/** From the same note: this person blocks us. */
-const BLOCKED = 215;
 /** Where Zalo keeps pictures. A picture from anywhere else is left out. */
 const PICTURE_HOSTS = [".zadn.vn", ".zdn.vn"];
 const KINDS = new Map<unknown, "photo" | "file" | "voice" | "sticker">([
@@ -162,9 +159,7 @@ function requests(
       } catch (error) {
         const code = numberOf(error);
         if (code === null) throw error;
-        if (FRIENDS_NOW.includes(code)) return { now: "friend" };
-        // As for a message: a number nobody explains does not say that the invitation stayed behind.
-        throw code === BLOCKED ? new ZaloRefused(code) : new ZaloFault("zalo", code);
+        return endOfInvitation(code);
       }
     },
     async findUser(phone, card) {

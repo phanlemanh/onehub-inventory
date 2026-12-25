@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import type { ContactList } from "@/modules/contacts";
+import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { withCompany } from "@/modules/identity/with-company";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { standing, type RelationView, type ZaloPeople } from "@/modules/messaging/relation";
@@ -395,5 +397,30 @@ describe("doc hong", () => {
     expect(await page()).toEqual([null, 1]);
     // A code, and nothing of whom it was about.
     expect(said.mock.calls.map((call) => call.at(-1))).toEqual(["XX001", "XX001"]);
+  });
+});
+
+describe("beside the contacts", () => {
+  /** GET /contacts as its route calls it, for a person with this scope. */
+  const list = async (w: World, who: Person, scope: "own" | "company") => {
+    const door = { pool: w.pool, ctx: { userId: w.id[who], companyId: w.A }, scope };
+    const answer = await createContactsHandlers({
+      withCompany,
+      door: () => Promise.resolve(door as never),
+    }).list(new Request("http://x/api/v1/contacts"), readZaloPeople);
+    return (await answer.json()) as ContactList & { beside: ZaloPeople | null };
+  };
+
+  it("the list carries one's own owners and nobody else's; a team lead gets the list and nothing beside it", async () => {
+    const w = await make("canh_danh_sach");
+    const mine = await owner(w, 11);
+    const theirs = await owner(w, 12, "X");
+    const got = await list(w, "LA", "own");
+    expect(got.contacts.map((c) => c.id)).toEqual(expect.arrayContaining([mine]));
+    expect(Object.keys(got.beside!.relations!)).toEqual([mine]);
+    expect(Object.keys((await list(w, "X", "own")).beside!.relations!)).toEqual([theirs]);
+    const lead = await list(w, "TL", "company");
+    expect(lead.contacts).toHaveLength(2);
+    expect(lead.beside).toBeNull();
   });
 });

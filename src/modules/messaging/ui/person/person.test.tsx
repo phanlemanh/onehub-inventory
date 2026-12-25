@@ -629,6 +629,41 @@ describe("leaving the greeting", () => {
   });
 });
 
+describe("what a press brought is on the screen", () => {
+  // A browser may answer this with a promise; jsdom has none of it.
+  const scrolled = vi.fn(function (this: Element, _to?: unknown) {
+    return Promise.resolve();
+  });
+  const at = () => scrolled.mock.contexts.map((el) => (el as HTMLElement).dataset["slot"]);
+  beforeEach(() => {
+    scrolled.mockClear();
+    Object.assign(Element.prototype, { scrollIntoView: scrolled });
+  });
+  afterEach(() => {
+    cleanup();
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
+  it("the lookup and its answer; nothing moves when a record only opens", async () => {
+    show(NEVER);
+    await pass();
+    expect(at()).toEqual([]);
+    await press(LOOK);
+    expect(new Set(at())).toEqual(new Set(["zalo-result"]));
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("the greeting, then why it did not go", async () => {
+    show(view());
+    await press(INVITE);
+    expect(at()).toEqual(["zalo-greeting"]);
+    answers["GET /tasks/t2"] = { state: "not-done", why: "refused" };
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toContain("Chưa đi:");
+    expect(at()).toEqual(["zalo-greeting", "zalo-greeting"]);
+  });
+});
+
 describe("under the number of a new owner", () => {
   const incomplete = vi.fn();
   function Draft({ phone }: { phone: string }) {

@@ -141,6 +141,14 @@ export function ZaloPerson({
     if (looking && document.activeElement === document.body) block.current?.focus();
   }, [looking]);
 
+  const seen = useRef(spot);
+  useEffect(() => {
+    // What a press brought may start below the foot of the record: it is brought into view, and nothing is on opening it.
+    if (seen.current === spot) return;
+    seen.current = spot;
+    if (spot) block.current?.scrollIntoView?.({ block: "nearest" });
+  }, [spot]);
+
   if (!people || !state?.offer || !state.relations) return null;
   const { offer } = state;
   const expired = offer.state === "expired";

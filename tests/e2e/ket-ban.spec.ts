@@ -1,0 +1,352 @@
+// decision:wcag-aa
+// decision:no-sideways-scroll
+// Row ZL-4 (so-co-zalo-va-ket-ban, E10): an owner on Zalo in the unit's record and in the contact's, on the sample company with
+// made-up answers of the doors, at the four sizes. Every state of the table says the same words in both places; the block
+// stays inside its record with a 60-character name; its buttons are 44 px on a phone; axe WCAG 2.2 AA in light and dark; the
+// keyboard alone looks up and invites; nothing is asked without a press (SP-3). The doors themselves are measured with a
+// database and the fake Zalo in tests/e2e-db/ket-ban-*.spec.ts.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+import { label } from "../../src/modules/company-config";
+
+import { dungYen } from "./dung-yen";
+import {
+  COLUMN,
+  INVITE,
+  LONG_NAME,
+  LOOK,
+  NOT_FRIEND,
+  press,
+  SEND,
+  STATES,
+  type Doors,
+  type Place,
+  type State,
+} from "./ket-ban-trang-thai";
+import { regionReady } from "./phone-list";
+import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
+
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+/** A unit the stand-in agent keeps, with two owners, and the contact of an owner of theirs (tests/e2e/sua-go-xoa-du-lieu.spec.ts). */
+const UNIT = "4d415500-0001-4000-8000-000000000015";
+const PLACES: Place[] = ["inventory", "contacts"];
+const width = (page: Page) => page.viewportSize()?.width ?? 0;
+const phone = (page: Page) => width(page) < 768;
+const record = (page: Page, place: Place) =>
+  page.locator(place === "inventory" ? '[data-slot="record-owner"]' : '[data-slot="record-panel"]');
+const block = (page: Page, place: Place) =>
+  record(page, place).locator('[data-slot="zalo-result"]').first();
+
+type Call = { door: string; body: unknown };
+/** The doors answer from the table; what was asked is kept, reads and writes alike. */
+async function answer(page: Page, doors: Doors = {}): Promise<Call[]> {
+  const got: Call[] = [];
+  await page.route("**/api/v1/messaging/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api/v1/messaging", "");
+    if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
+    const door = `${request.method()} ${path}`;
+    got.push({ door, body: request.method() === "GET" ? undefined : request.postDataJSON() });
+    const said = doors[door] ?? doors[door.replace(/\/relations\/.*/, "/relations/*")] ?? 503;
+    if (said === "never") return;
+    if (typeof said === "number") return route.fulfill({ status: said, json: { error: "x" } });
+    return route.fulfill({ json: said });
+  });
+  return got;
+}
+
+async function open(page: Page, place: Place, zalo: string, doors?: Doors): Promise<Call[]> {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  const got = await answer(page, doors);
+  const state = zalo ? `&zalo=${zalo}` : "";
+  await page.goto(
+    place === "inventory"
+      ? `/inventory?role=ListAgent&record=${UNIT}${state}`
+      : `/contacts?role=ListAgent${state}`,
+  );
+  await regionReady(page);
+  await pageReady(page);
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+  if (place === "contacts") await openContact(page);
+  await expect(record(page, place)).toBeVisible();
+  await record(page, place).scrollIntoViewIfNeeded();
+  await dungYen(page);
+  return got;
+}
+const nameOf = (type: "Seller" | "Buyer", n: string) => `[Tên] ${label(type)} ${n} · MAU`;
+async function openContact(page: Page, name = nameOf("Seller", "01")) {
+  const shown = page.getByText(name, { exact: true });
+  await shown.locator("visible=true").first().click();
+}
+
+/** Comes to a state of the table in one place and reads its words and its buttons. */
+async function reach(page: Page, place: Place, name: string, state: State): Promise<Locator> {
+  await open(page, place, state.zalo, state.doors);
+  const here = block(page, place);
+  await state.then?.(here, page, place);
+  const words = () => here.evaluate((el) => (el as HTMLElement).innerText);
+  for (const said of state.says)
+    await expect
+      .poll(words, `${place} ${name}: ${String(said)}`)
+      [typeof said === "string" ? "toContain" : "toMatch"](said as string & RegExp);
+  if (state.says.length === 0) await expect(here, `${place} ${name}`).toBeHidden();
+  const buttons = here.getByRole("button");
+  await expect(buttons, `${place} ${name}: buttons`).toHaveText(state.buttons);
+  for (const gone of state.hides ?? [])
+    await expect(record(page, place).getByRole("button", { name: gone, exact: true })).toHaveCount(
+      0,
+    );
+  await dungYen(page);
+  return here;
+}
+
+/** The table in parts of about a minute, that run beside each other where there are workers for it. */
+const PARTS = [0, 1, 2].map((part) =>
+  Object.entries(STATES).filter((_, n, all) => Math.floor((n * 3) / all.length) === part),
+);
+
+/** What runs past the record or the window. */
+const overflow = (page: Page, here: Locator) =>
+  here.evaluate((root) => {
+    const out: string[] = [];
+    const doc = document.documentElement;
+    if (doc.scrollWidth > doc.clientWidth + 1) out.push("overflow: the page scrolls sideways");
+    const edge = root.parentElement!.getBoundingClientRect();
+    for (const el of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
+      const r = el.getBoundingClientRect();
+      // A turning spinner's corners leave its own square; what is measured is words and buttons.
+      if (r.width === 0 || !el.checkVisibility() || el.closest("svg")) continue;
+      if (r.right > edge.right + 1 || r.left < edge.left - 1)
+        out.push(`overflow: «${(el.textContent ?? "").trim().slice(0, 30)}»`);
+    }
+    return out;
+  });
+/** The foot of the block is on the screen, with nothing over it: what a press brought is read without scrolling. */
+const footShown = (here: Locator) =>
+  here.evaluate((root) => {
+    const r = root.getBoundingClientRect();
+    const at = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3);
+    return at !== null && root.contains(at);
+  });
+const short = (here: Locator) =>
+  here.getByRole("button").evaluateAll((els) =>
+    els
+      .map((el) => {
+        const target = el.closest('[data-slot="touch-target"]') ?? el;
+        const height = Math.max(
+          el.getBoundingClientRect().height,
+          target.getBoundingClientRect().height,
+        );
+        return height < 43.5 ? `«${el.textContent}» ${Math.round(height)}px` : "";
+      })
+      .filter(Boolean),
+  );
+
+for (const [part, states] of PARTS.entries())
+  test(`every state says the same words in both places, inside its record (${part + 1}/3)`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const read: Record<string, string> = {};
+    for (const [name, state] of states)
+      for (const place of PLACES)
+        await test.step(`${place} ${name}`, async () => {
+          const here = await reach(page, place, name, state);
+          const words = await here.evaluate((el) => (el as HTMLElement).innerText);
+          expect(words.replace(/[ .]/g, ""), `${name}: a whole number`).not.toMatch(/\d{10}/);
+          read[name] ??= words;
+          expect(words, `screens disagree on ${name}`).toBe(read[name]);
+          expect(await overflow(page, here), `${place} ${name}`).toEqual([]);
+          if (state.then)
+            expect(await footShown(here), `${place} ${name}: hidden below the fold`).toBe(true);
+          if (phone(page)) expect(await short(here), `${place} ${name}: under 44 px`).toEqual([]);
+          const shots = process.env["SHOTS_DIR"];
+          if (shots && (width(page) === 360 || width(page) === 1440))
+            await chupAnh(page, { path: `${shots}/${place}-${name}-${width(page)}.png` });
+        });
+  });
+
+test("break: a name that is not cut is caught as an overflow", async ({ page }) => {
+  const here = await reach(page, "inventory", "found", STATES["found"]!);
+  await suaTrang(here.getByText(LONG_NAME), (el) => {
+    el.style.whiteSpace = "nowrap";
+    el.style.width = "max-content";
+    el.style.maxWidth = "none";
+    el.style.fontSize = "40px";
+  });
+  expect((await overflow(page, here)).join()).toContain("overflow");
+});
+
+test("a brokerage that is not connected, and a role that may not look up, see nothing of it", async ({
+  page,
+}) => {
+  for (const place of PLACES) {
+    await open(page, place, "");
+    await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
+    await expect(record(page, place)).not.toContainText("Zalo");
+  }
+  for (const role of ["TeamLead", "BuyerAgent"]) {
+    await page.goto(`/contacts?role=${role}&zalo=column`);
+    await regionReady(page);
+    await pageReady(page);
+    // «Zalo» may still be the lead source of a contact: a value of another column.
+    await expect(page.getByRole("columnheader", { name: /Zalo/ })).toHaveCount(0);
+    await expect(page.locator('[data-action="findOwnerOnZalo"]')).toHaveCount(0);
+  }
+});
+
+test("the column: six words, a dash for the others, and nobody is asked about", async ({
+  page,
+}) => {
+  test.skip(phone(page), "below 768 the list is cards");
+  const got = await answer(page);
+  await page.goto("/contacts?role=ListAgent&zalo=column");
+  await regionReady(page);
+  await pageReady(page);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("columnheader", { name: /Zalo/ })).toHaveCount(1);
+  for (const word of COLUMN)
+    await expect(main.getByRole("gridcell", { name: word, exact: true }).first()).toBeAttached();
+  expect(got, "a lookup without a press").toEqual([]);
+});
+
+test("not an owner of a unit one keeps: one locked line, no button", async ({ page }) => {
+  const got = await answer(page);
+  await page.goto("/contacts?role=ListAgent&zalo=found-before&loai=Buyer");
+  await regionReady(page);
+  await pageReady(page);
+  await openContact(page, nameOf("Buyer", "02"));
+  const here = block(page, "contacts");
+  await expect(here).toHaveText("Chỉ kết bạn được với chủ nhà của căn bạn giữ.");
+  await expect(
+    record(page, "contacts").getByRole("button", { name: LOOK, exact: true }),
+  ).toHaveCount(0);
+  expect(got).toEqual([]);
+});
+
+test("the keyboard alone: look up, read who it is, change the greeting, send once", async ({
+  page,
+}) => {
+  const doors: Doors = {
+    ...STATES["found"]!.doors,
+    "POST /invitations": { taskId: "i" },
+    "GET /tasks/i": { state: "done", at: new Date().toISOString() },
+  };
+  const got = await open(page, "contacts", "ready", doors);
+  const panel = record(page, "contacts");
+  const here = block(page, "contacts");
+  await panel.getByRole("button", { name: LOOK, exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(here).toContainText(NOT_FRIEND);
+  const button = here.getByRole("button", { name: INVITE, exact: true });
+  for (let i = 0; i < 10 && !(await button.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  const box = here.getByRole("textbox", { name: "Lời chào" });
+  await expect(box).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Em chào chị");
+  const send = here.getByRole("button", { name: SEND, exact: true });
+  for (let i = 0; i < 5 && !(await send.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(here).toContainText("Đã mời kết bạn");
+  await expect(here.getByRole("button")).toHaveCount(0);
+  const writes = got.filter((c) => c.door.startsWith("POST"));
+  const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown;
+  expect(writes).toEqual([
+    {
+      door: "POST /lookups/contact",
+      body: { requestId, contactId: expect.any(String) as unknown },
+    },
+    {
+      door: "POST /invitations",
+      body: { requestId, conversationId: "talk", greeting: "Em chào chị" },
+    },
+  ]);
+});
+
+test("a changed greeting is asked about before Escape drops it, and the record stays", async ({
+  page,
+}) => {
+  for (const place of PLACES) {
+    const got = await open(page, place, "found-before");
+    const here = block(page, place);
+    await press(here, INVITE);
+    const box = here.getByRole("textbox", { name: "Lời chào" });
+    await box.fill("Em chào chị");
+    await page.keyboard.press("Escape");
+    const asked = page.getByRole("alertdialog");
+    await asked.getByRole("button", { name: "Ở lại" }).click();
+    await expect(box).toHaveValue("Em chào chị");
+    await page.keyboard.press("Escape");
+    await asked.getByRole("button", { name: "Bỏ thay đổi" }).click();
+    await expect(box).toHaveCount(0);
+    await expect(record(page, place)).toBeVisible();
+    expect(got, place).toEqual([]);
+  }
+});
+
+const axe = async (page: Page, place: Place) => {
+  await page.mouse.move(0, 0);
+  await dungYen(page);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(AXE_TAGS)
+    .include(place === "inventory" ? '[data-slot="record-owner"]' : '[data-slot="record-panel"]')
+    .analyze();
+  return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
+};
+for (const colorScheme of ["light", "dark"] as const)
+  for (const [part, states] of PARTS.entries())
+    test(`axe, ${colorScheme} (${part + 1}/3)`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.emulateMedia({ colorScheme });
+      for (const [name, state] of states)
+        for (const place of PLACES) {
+          const here = await reach(page, place, name, state);
+          expect(await axe(page, place), `${place} ${name}`).toEqual([]);
+          if (name !== "friend" || place !== "contacts") continue;
+          // Break: the same reading on a line made too faint.
+          await suaTrang(here.locator("span").first(), (el) => {
+            el.style.color = "color-mix(in oklab, var(--background) 80%, var(--foreground))";
+          });
+          expect((await axe(page, place)).join()).toContain("color-contrast");
+        }
+    });
+
+test("the number being typed for a new owner: incomplete, looking, found and to save first", async ({
+  page,
+}) => {
+  let answered: object = { state: "going" };
+  const got = await open(page, "inventory", "ready");
+  await page.route("**/api/v1/messaging/lookups/**", (route) =>
+    route.fulfill({
+      json: route.request().method() === "POST" ? { taskId: "n" } : answered,
+    }),
+  );
+  const part = record(page, "inventory");
+  await part.getByRole("button", { name: label("AddListingOwner"), exact: true }).click();
+  const number = part.getByLabel(label("OwnerPhone"), { exact: true });
+  const typed = part.locator('[data-slot="zalo-typed"]');
+  await number.fill("09000");
+  await press(typed, LOOK);
+  await expect(part).toContainText("Số chủ nhà cần 10 chữ số, bắt đầu bằng 0 hoặc +84.");
+  await expect(number).toBeFocused();
+  expect(got, "asked about half a number").toEqual([]);
+  await number.fill("0900000099");
+  await press(typed, LOOK);
+  await expect(typed).toHaveText("Đang tìm…");
+  answered = { state: "found", relation: "none", name: LONG_NAME, conversationId: "talk" };
+  await expect(typed).toContainText(LONG_NAME);
+  await expect(typed).toContainText(NOT_FRIEND);
+  await expect(typed).toContainText("Lưu chủ nhà rồi bấm «Kết bạn».");
+  await expect(typed.getByRole("button")).toHaveCount(0);
+  expect(await overflow(page, typed)).toEqual([]);
+  expect(await axe(page, "inventory")).toEqual([]);
+  // Another number: nothing of the last one stays under it.
+  await number.fill("0900000098");
+  await expect(typed).not.toContainText(LONG_NAME);
+  await expect(typed.getByRole("button")).toHaveText([LOOK]);
+});

@@ -2,12 +2,14 @@ import "server-only";
 
 // Server API of the messaging module (row ZL-1, decision 0093): the doors of a company admin on the brokerage's channel and
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
-import { actionDoor, serverPool, withCompany } from "@/modules/identity/server";
+import { actionDoor, serverPool, sessionDoor, withCompany } from "@/modules/identity/server";
 
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
-import { createServiceHandler } from "./service-http";
+import type { ZaloPeople } from "./relation";
+import { readZaloPeople } from "./relation-store";
+import { createServiceHandler, errorCode } from "./service-http";
 
 export { readChannel } from "./channel-store";
 export type { RelationView, ZaloOffer, ZaloPeople } from "./relation";
@@ -47,6 +49,21 @@ let people: PeopleHandlers | undefined;
 export function peopleHandlers(): PeopleHandlers {
   people ??= createPeopleHandlers({ door: actionDoor, withCompany });
   return people;
+}
+
+/**
+ * The owners of the units this person keeps, for a page that reads no contacts (the inventory, row ZL-4). Null for a role that
+ * may not look anybody up, and when it could not be read: the page opens as if there were nothing of it.
+ */
+export async function myZaloPeople(): Promise<ZaloPeople | null> {
+  try {
+    const door = await sessionDoor("findOwnerOnZalo");
+    if (typeof door === "string") return null;
+    return await withCompany(door.pool, door.ctx, readZaloPeople);
+  } catch (err) {
+    console.error("[messaging] reading the owners of a page failed:", errorCode(err));
+    return null;
+  }
 }
 
 /** The handler behind POST /api/v1/messaging/service. */

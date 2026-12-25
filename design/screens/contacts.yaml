@@ -13,9 +13,12 @@ nut:
     mergeContacts,
     eraseContactPersonalData,
     viewOwnerPhone,
+    findOwnerOnZalo,
+    sendFriendInvitation,
   ]
 nut_chung: []
-hien: [Contact, ListingOwner]
+# MessagingRelation: how the brokerage's Zalo stands with the owners of the units one keeps (row ZL-4).
+hien: [Contact, ListingOwner, MessagingRelation]
 # The data region's states, then the contact record's and the screen's own states (row 13a, the state table of
 # _acceptance/lien-he-tren-luoi/design.md).
 states:
@@ -35,3 +38,13 @@ states:
   # Erasing a person's name and number on request (row 18b, the state table of _acceptance/sua-go-xoa-du-lieu/design.md).
   - erase-confirm
   - erase-date-error
+  # An owner on Zalo and the invitation to be friends (row ZL-4, the state table of
+  # _acceptance/so-co-zalo-va-ket-ban/design.md).
+  - zalo-not-connected
+  - zalo-column
+  - zalo-found
+  - zalo-found-before
+  - zalo-greeting
+  - zalo-invited
+  - zalo-expired
+  - zalo-not-owner
