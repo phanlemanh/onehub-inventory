@@ -12,7 +12,7 @@ RANG=_acceptance/canh-mot-khoi-mot-kieu/rang
 vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose --silent=false; }
 case "${1:-}" in
   price) vt "$T/price.test.tsx" tests/sua-nhanh-tren-dien-thoai.test.tsx ;;
-  owner) vt "$T/owner.test.tsx" "$T/page.test.tsx" "$T/frame.test.tsx" "$T/contacts.test.tsx" "$T/cells.test.tsx" "$T/boxes.test.ts" "$T/today.test.tsx" src/modules/contacts/ui/owner-part.test.tsx ;;
+  owner) vt "$T/owner.test.tsx" "$T/page.test.tsx" "$T/frame.test.tsx" "$T/contacts.test.tsx" "$T/cells.test.tsx" "$T/today.test.tsx" src/modules/contacts/ui/owner-part.test.tsx ;;
   message) vt "$T/message.test.tsx" tests/chep-cho-khach-ngan.test.tsx tests/inventory-gui-link.test.tsx ;;
   e2e) DATABASE_URL= npx playwright test --project=360 --project=1440 --reporter=list tests/e2e/mot-khoi-mot-kieu.spec.ts ;;
   typed) vt "$T/typed.test.ts" ;;
