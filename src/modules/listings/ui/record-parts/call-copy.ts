@@ -116,9 +116,9 @@ export const CALL_COPY = {
 };
 
 /**
- * Told under the choices of a panel still open. `twice`: the call was sent and is only noted, which leaves the listing's
- * version as it is, so saving it again could keep it twice. Every other result moves the version, and the server
- * refuses the second save: pressing save again is right there, and what was typed stays.
+ * Told under the choices of a panel still open. `twice`: saving again could keep the call twice. That is a call only
+ * noted, which leaves the listing's version as it is, or a save refused right after a lost answer (./call-lost.tsx).
+ * Every other result moves the version, and the server refuses the second save: pressing save again is right there.
  */
 export const callFailed = (why: CallFailure, w: Word, twice: boolean): string =>
   twice && mayBeSaved(why) ? notSure(why, w) : CALL_COPY.failed(why, w);

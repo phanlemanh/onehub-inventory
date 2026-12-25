@@ -13,6 +13,7 @@ import type { CellEditLabels } from "./cell-edit-copy";
 import { confirmationAge } from "../record";
 import { detailText } from "../edit-rules";
 import type { DetailsChange, Invalid, ListingChange } from "../save-door";
+import { LostCallMemory } from "./record-parts/call-lost";
 
 /** The four details as the record holds them. */
 export interface ListingDetails {
@@ -63,7 +64,11 @@ export function DetailsEditProvider({
   api: DetailsEditApi | null;
   children: ReactNode;
 }) {
-  return <DetailsEditContext.Provider value={api}>{children}</DetailsEditContext.Provider>;
+  return (
+    <DetailsEditContext.Provider value={api}>
+      <LostCallMemory>{children}</LostCallMemory>
+    </DetailsEditContext.Provider>
+  );
 }
 
 /** The record's details of one listing: the saved ones when the grid saved it since the page was read. */

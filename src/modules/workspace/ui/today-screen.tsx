@@ -33,7 +33,7 @@ import {
   type TodayItem,
   type TodayReminder,
 } from "@/modules/listings";
-import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
+import { CallResultPanel, LostCallMemory, type CallOutcome } from "@/modules/listings/ui";
 
 import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
 import {
@@ -463,27 +463,29 @@ export function TodayScreen({
           rows={reminderRows}
         />
       ) : null}
-      {active ? (
-        <PermittedAction action="updateListing">
-          <CallResultPanel
-            listing={active}
-            unitName={unitNameOf(active)}
-            words={w}
-            open
-            door={door}
-            // The reminder frame saves a call with the outcomes of the unit's status (DT-2's table); «Gọi chỉnh giá»
-            // keeps row 14's four choices.
-            writes={fromReminders ? "call" : "change"}
-            side={phone === true ? "bottom" : "right"}
-            initialChoice={firstChoice}
-            onChoice={(choice) => {
-              if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
-            }}
-            onClose={() => closed(active)}
-            onDone={done}
-          />
-        </PermittedAction>
-      ) : null}
+      <LostCallMemory>
+        {active ? (
+          <PermittedAction action="updateListing">
+            <CallResultPanel
+              listing={active}
+              unitName={unitNameOf(active)}
+              words={w}
+              open
+              door={door}
+              // The reminder frame saves a call with the outcomes of the unit's status (DT-2's table); «Gọi chỉnh giá»
+              // keeps row 14's four choices.
+              writes={fromReminders ? "call" : "change"}
+              side={phone === true ? "bottom" : "right"}
+              initialChoice={firstChoice}
+              onChoice={(choice) => {
+                if (keptCall()?.listingId === active.id) keepCall({ listingId: active.id, choice });
+              }}
+              onClose={() => closed(active)}
+              onDone={done}
+            />
+          </PermittedAction>
+        ) : null}
+      </LostCallMemory>
     </div>
   );
 }

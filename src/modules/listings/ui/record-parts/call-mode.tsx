@@ -43,6 +43,7 @@ import {
   type CallFailure,
 } from "./call-copy";
 import { CallMissing } from "./call-missing";
+import { useLostCall } from "./call-lost";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
   buildCall,
@@ -93,7 +94,7 @@ type Failed = {
   why: CallFailure;
   missing: readonly ReadyCondition[] | null;
   misfit: boolean;
-  /** The call left the device and is only noted: a second save could keep it twice. */
+  /** Saving again could keep the call twice: it was sent and is only noted, or an earlier answer to it was lost. */
   twice?: boolean;
 };
 
@@ -202,6 +203,7 @@ export function CallMode({
   const sending = useRef(false);
   // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
   const openings = useOpenings();
+  const lost = useLostCall(listing.id);
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -307,17 +309,21 @@ export function CallMode({
     setAsking(null);
     setFailed(null);
     const still = openings.sent();
-    const twice = navigator.onLine && RECORD_ONLY_OUTCOMES.has(built.change.outcome);
+    const online = navigator.onLine;
     const out = await write(listing.id, built.change);
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
+      const why = lost.failed(listing.id, out.why, online);
+      const twice = online && (why !== out.why || RECORD_ONLY_OUTCOMES.has(built.change.outcome));
       // The person is sent to the history, so it reads again: the server may have kept the call.
-      if (mayBeSaved(out.why)) api?.changed();
-      if (!still()) return notifyResult({ message: callNotSaved(out, unitName, w, tx) });
-      setFailed({ ...out, twice });
+      if (mayBeSaved(why)) api?.changed();
+      if (!still())
+        return notifyResult({ message: callNotSaved({ ...out, why }, unitName, w, tx) });
+      setFailed({ ...out, why, twice });
       return;
     }
+    lost.saved();
     api?.changed();
     notifyResult({ message: M.saved(unitName) });
     // Left before the answer came: the mode open now, if any, is of another call.

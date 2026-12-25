@@ -29,6 +29,7 @@ import {
   leaveCallMode,
   useCallModeOf,
 } from "@/modules/listings/ui/record-parts/call-mode-store";
+import { LostCallMemory } from "@/modules/listings/ui/record-parts/call-lost";
 import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
 import { COMPARE_COPY } from "@/modules/listings/ui/record-parts/compare-copy";
 import { RecordHistory, type CallView } from "@/modules/listings/ui/record-parts/history";
@@ -218,6 +219,15 @@ function keepingServer(answer: () => Response) {
         server.patches += 1;
         return new Promise<Response>((done, fail) => {
           server.reply = () => {
+            let given: Response | null = null;
+            let gone: unknown;
+            try {
+              given = answer();
+            } catch (lost) {
+              gone = lost;
+            }
+            // A save the server refused for its version is not kept.
+            if (given?.status === 409) return done(given);
             kept.push({
               outcome: (JSON.parse(String(init.body)) as { change: CallChange }).change.outcome,
               note: null,
@@ -226,11 +236,8 @@ function keepingServer(answer: () => Response) {
               calledAt: "2026-12-25T03:00:00.000Z",
               listingNumber: 1,
             });
-            try {
-              done(answer());
-            } catch (lost) {
-              fail(lost as Error);
-            }
+            if (given) done(given);
+            else fail(gone as Error);
           };
         });
       }
@@ -673,6 +680,144 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       }
     },
   );
+
+  describe("a save refused right after a lost answer", () => {
+    const MOVED = { ...HELD[0]!, version: LISTING.version + 1 };
+    const refusal = () => Response.json({ error: "conflict", current: MOVED }, { status: 409 });
+    const saveButton = (sheet: boolean) =>
+      sheet ? screen.getByRole("button", { name: C.save }) : q("[data-slot=call-save]");
+
+    it.each(
+      Object.entries(UNSURE).flatMap(([name, u]) =>
+        [false, true].map((sheet) => ({ name, sheet, ...u })),
+      ),
+    )(
+      "$name, then refused (sheet: $sheet): says look first, reads the history again, and locks nothing",
+      async ({ answer: lost, why, sheet }) => {
+        const answers = [lost, refusal, refusal];
+        const server = keepingServer(() => answers.shift()!());
+        if (!sheet) enterCallMode(HERE);
+        await lent(sheet);
+        const press = async () => {
+          await click(saveButton(sheet));
+          await act(async () => server.reply());
+        };
+        await click(choice("keep"));
+        await press();
+        expect(await screen.findByText(C.failed(why, w))).toBeTruthy();
+        const before = server.reads;
+        await press();
+        expect(await screen.findByText(look(why)), "invited to record it again").toBeTruthy();
+        await waitFor(() => expect(server.reads).toBe(before + 1));
+        // Whoever has looked may still save; that answer speaks for itself.
+        await press();
+        expect(server.patches).toBe(3);
+        expect(await screen.findByText(C.failed("conflict", w))).toBeTruthy();
+      },
+    );
+
+    it.each([false, true])(
+      "control: a colleague changed the unit and no answer was lost (sheet: %s): says so, as before",
+      async (sheet) => {
+        const server = keepingServer(refusal);
+        if (!sheet) enterCallMode(HERE);
+        await lent(sheet);
+        await click(choice("keep"));
+        await click(saveButton(sheet));
+        await act(async () => server.reply());
+        expect(await screen.findByText(C.failed("conflict", w))).toBeTruthy();
+        expect(screen.queryByText(look("offline"))).toBeNull();
+      },
+    );
+
+    it("left before the refusal came: the sentence told names the unit", async () => {
+      const answers = [UNSURE["the connection lost"]!.answer, refusal];
+      const server = keepingServer(() => answers.shift()!());
+      told.mockClear();
+      enterCallMode(HERE);
+      await lent();
+      await click(choice("keep"));
+      await click(saveButton(false));
+      await act(async () => server.reply());
+      await click(saveButton(false));
+      await click(q("[data-slot=call-cancel]"));
+      await act(async () => server.reply());
+      await waitFor(() => expect(told.mock.calls).toEqual([[{ message: FAILED.offline!.says }]]));
+    });
+
+    /** One sheet after another on the same screen, as Today opens them: what each save is told. */
+    async function sheets(...steps: { id: string; out: Answer; network?: boolean }[]) {
+      const said: (string | undefined)[] = [];
+      const at = (step: number | null) => (
+        <LostCallMemory>
+          {step === null ? null : (
+            <CallResultPanel
+              listing={{ id: steps[step]!.id, version: 4, listPrice: 3_000_000_000 }}
+              unitName={UNIT}
+              words={w}
+              door={{ save: async () => steps[step]!.out }}
+              open
+              onClose={() => {}}
+              onDone={() => {}}
+            />
+          )}
+        </LostCallMemory>
+      );
+      const view = render(at(null));
+      for (const [i, step] of steps.entries()) {
+        await act(async () => view.rerender(at(i)));
+        await click(choice("keep"));
+        const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(step.network ?? true);
+        await click(saveButton(true));
+        network.mockRestore();
+        said.push(document.querySelector("[data-slot=call-problem]")?.textContent ?? undefined);
+        await act(async () => view.rerender(at(null)));
+      }
+      return said.at(-1);
+    }
+    const LOST: Answer = { kind: "offline" };
+    const REFUSED: Answer = { kind: "conflict" };
+
+    it("closed and opened again on the same unit: still says look first", async () => {
+      expect(await sheets({ id: HERE, out: LOST }, { id: HERE, out: REFUSED })).toBe(
+        look("offline"),
+      );
+    });
+    it.each<[string, Parameters<typeof sheets>]>([
+      [
+        "another unit",
+        [
+          { id: HERE, out: LOST },
+          { id: NEXT, out: REFUSED },
+        ],
+      ],
+      [
+        "another unit's call opened in between",
+        [
+          { id: HERE, out: LOST },
+          { id: NEXT, out: REFUSED },
+          { id: HERE, out: REFUSED },
+        ],
+      ],
+      [
+        "a save that went through in between",
+        [
+          { id: HERE, out: LOST },
+          { id: HERE, out: SAVED },
+          { id: HERE, out: REFUSED },
+        ],
+      ],
+      [
+        "no network at the press: nothing was sent",
+        [
+          { id: HERE, out: LOST, network: false },
+          { id: HERE, out: REFUSED },
+        ],
+      ],
+    ])("%s: says the unit changed elsewhere, as before", async (_, steps) => {
+      expect(await sheets(...steps)).toBe(C.failed("conflict", w));
+    });
+  });
 
   it("a note on its way: leaving asks first, and once dropped the failed call is still told", async () => {
     let give: (a: Answer) => void = () => {};

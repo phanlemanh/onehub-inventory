@@ -27,14 +27,8 @@ import { vnDay } from "../../today-queue";
 import { httpSaveDoor } from "../http-save-door";
 import { DetailsEditContext } from "../listing-details-edit";
 
-import {
-  CALL_COPY as C,
-  callFailed,
-  callNotSaved,
-  mayBeSaved,
-  type CallFailure,
-  type Word,
-} from "./call-copy";
+import { CALL_COPY as C, callFailed, callNotSaved, mayBeSaved, type Word } from "./call-copy";
+import { useLostCall } from "./call-lost";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
   callOptions,
@@ -124,6 +118,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [refused, setRefused] = useState(false);
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
   const openings = useOpenings();
+  const lost = useLostCall(listing.id);
   /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
   const record = useContext(DetailsEditContext);
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
@@ -223,8 +218,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setRefused(false);
     setProblem(null);
     const still = openings.sent();
-    const twice =
-      navigator.onLine && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome);
+    const online = navigator.onLine;
     const out = await door.save({
       id: listing.id,
       version: listing.version,
@@ -232,9 +226,12 @@ export function CallResultPanel(props: CallResultPanelProps) {
       at: new Date().toISOString(),
     });
     setBusy(false);
-    if (out.kind === "saved" || mayBeSaved(out.kind)) record?.changed();
     if (out.kind !== "saved") {
-      const why: CallFailure = out.kind;
+      const why = lost.failed(listing.id, out.kind, online);
+      const twice =
+        online &&
+        (why !== out.kind || (change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome)));
+      if (mayBeSaved(why)) record?.changed();
       const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
       if (!still())
         return notifyResult({
@@ -245,6 +242,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
       setRefused(why === "refused");
       return setProblem({ kind: "message", text: callFailed(why, words, twice) });
     }
+    lost.saved();
+    record?.changed();
     if (change.field === "call") {
       notifyResult({ message: M.saved(unitName) });
       onDone({ kind: "called", outcome: change.outcome, listing: out.listing });
