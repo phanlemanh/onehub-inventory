@@ -195,7 +195,9 @@ export function PhotoGrid({
           data-slot="photo-tile"
           data-photo-id={photo.id}
           data-cover={photo.isCover && tab === "Public" ? "" : undefined}
-          className="relative aspect-square overflow-hidden rounded-md bg-muted"
+          // A link may open the record at this photo (row ZL-7); Tab does not stop here.
+          tabIndex={-1}
+          className="focus-visible:ring-2 focus-visible:ring-ring relative aspect-square overflow-hidden rounded-md bg-muted"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- the bytes are «private, no-store»; the image optimiser would keep them on disk (AC-8) */}
           <img

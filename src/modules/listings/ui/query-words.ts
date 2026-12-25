@@ -11,6 +11,8 @@ export const QUERY_WORD = {
   subdivision: "subdivision",
   /** The open unit record (row 3); the same word as the record panel's RECORD_PARAM, which is a client file. */
   record: "record",
+  /** With `record`, the photo the record opens at (row ZL-7); the photo part drops it once it was shown. */
+  photo: "photo",
   /** A place of the geography tree (row 2d). */
   place: "place",
   /** A saved view (row 2c). */

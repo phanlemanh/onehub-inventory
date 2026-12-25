@@ -494,18 +494,81 @@ describe("the photo at the head of the record", () => {
   });
 });
 
-describe("an undo of a photo that is back in the unit another way (row ZL-7, AC-6)", () => {
-  const photo = (id: string): PhotoView => ({
-    id,
-    permission: "Public",
-    isCover: false,
-    width: 64,
-    height: 48,
-    thumbWidth: 32,
-    thumbHeight: 24,
-    addedAt: "2026-12-25T00:00:00.000Z",
+const photo = (id: string, permission: PhotoView["permission"] = "Public"): PhotoView => ({
+  id,
+  permission,
+  isCover: false,
+  width: 64,
+  height: 48,
+  thumbWidth: 32,
+  thumbHeight: 24,
+  addedAt: "2026-12-25T00:00:00.000Z",
+});
+
+describe("a link that opens the record at one photo (row ZL-7, AC-8)", () => {
+  const scrolled = vi.fn();
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = scrolled;
+    scrolled.mockClear();
+  });
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  async function open(query: string, internal = true) {
+    window.history.replaceState(null, "", `/inventory?${query}`);
+    const all = [photo("p1"), photo("p2"), photo("rieng", "Private")];
+    const source: PhotoSource = {
+      ...HTTP_PHOTO_SOURCE,
+      href: () => "data:,",
+      list: async () => (internal ? all : all.slice(0, 2)),
+    };
+    render(
+      <PhotoSourceProvider source={source}>
+        <PhotoPart
+          listingId="can-zl7"
+          unitNumber="1202"
+          can={{ add: false, update: false, remove: false }}
+          internal={internal}
+          frame={(_head, body) => body}
+        />
+      </PhotoSourceProvider>,
+    );
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-slot="photo-tile"]')).not.toBeNull(),
+    );
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }
+  const focused = () => document.activeElement?.getAttribute("data-photo-id");
+  const tab = () => document.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+
+  it.each([
+    ["p2", LABELS.PhotoPublic.pref],
+    ["rieng", LABELS.PhotoPrivate.pref],
+  ])(
+    "%s: its tab is open, it has the focus and is in view; the address forgets it",
+    async (id, name) => {
+      await open(`record=can-zl7&photo=${id}&status=Hold`);
+      expect(focused()).toBe(id);
+      expect(tab()).toContain(name);
+      expect(scrolled).toHaveBeenCalledOnce();
+      expect(window.location.search).toBe("?record=can-zl7&status=Hold");
+    },
+  );
+
+  it("the photo is not there any more, or not for this person: the record opens as it does", async () => {
+    await open("record=can-zl7&photo=rieng", false);
+    expect(focused()).toBeFalsy();
+    expect(tab()).toContain(LABELS.PhotoPublic.pref);
+    expect(window.location.search).toBe("?record=can-zl7");
   });
 
+  it("no photo asked for, or one of another record: nothing moves", async () => {
+    await open("record=can-khac&photo=p2");
+    expect(focused()).toBeFalsy();
+    expect(window.location.search).toBe("?record=can-khac&photo=p2");
+  });
+});
+
+describe("an undo of a photo that is back in the unit another way (row ZL-7, AC-6)", () => {
   it("says the photo is there, offers no «Thử lại», and reads the photos again", async () => {
     let kept = [photo("cu"), photo("khac")];
     const source: PhotoSource = {

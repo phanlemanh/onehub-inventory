@@ -441,6 +441,7 @@ const KEEP_OR_LEAVE: Readonly<Record<keyof typeof QUERY_WORD, KeepOrLeave>> = {
   building: "gone",
   subdivision: "gone",
   record: "kept",
+  photo: "kept",
   place: "kept",
   view: "kept",
   role: "kept",

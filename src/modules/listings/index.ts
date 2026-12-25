@@ -102,3 +102,5 @@ export {
 export * from "./field-set";
 // Row ZL-2: a unit beside the conversation with its owner.
 export type { KeptUnit } from "./kept-units";
+// Row ZL-7: a link that opens a unit at one of its photos.
+export { photoPath } from "./messages";
