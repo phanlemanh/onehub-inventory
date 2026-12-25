@@ -7,7 +7,7 @@ import { appendFileSync, closeSync, existsSync, openSync, readFileSync, rmSync }
 
 import { REPLY_MAX_TOKENS } from "../../src/ai/owner-reply";
 
-/** USD for a million tokens, from the model's page on platform.claude.com, read on 2026-12-25. */
+/** USD for a million tokens, at the standard rate: platform.claude.com/docs/en/about-claude/pricing, read on 2026-12-26. */
 const PRICE: Readonly<Record<string, { in: number; out: number }>> = {
   "claude-opus-5-5": { in: 4, out: 20 },
 };

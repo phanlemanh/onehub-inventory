@@ -141,5 +141,23 @@
    "outcome": "PriceKept"
   },
   "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-009",
+  "asked": "Căn 2503 mình giá 4,3 tỷ còn bán không ạ?",
+  "reply": [
+   "căn 2503 3,90 tỷ là bán"
+  ],
+  "unit": {
+   "unitCode": "CT-2503",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4300000000
+  },
+  "expect": {
+   "outcome": "PriceLowered",
+   "price": 3900000000
+  },
+  "group": "ma-can-kem-gia"
  }
 ]

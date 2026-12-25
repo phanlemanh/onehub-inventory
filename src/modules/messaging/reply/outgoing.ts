@@ -84,9 +84,12 @@ const RUN = new RegExp(`[0-9](?:${NUMBER_GAP}*[0-9])*`, "gu");
 const UNIT = "^(?:[1-9]|[0-5]\\d)(?!00)[0-3]\\d";
 const SHORT_PRICE = "(?:[1-9][.,](?:\\d|\\d[1-9]|\\d{3})|[1-9]\\d[.,]\\d)$";
 const UNIT_AND_PRICE = new RegExp(`${UNIT}[,:;]? +${SHORT_PRICE}`, "u");
-/** With its unit of money behind it a price may also stand after a dash, in the next message, or be «850 triệu». */
+/**
+ * With its unit of money behind it a price may also stand after a dash, in the next message, be «850 triệu», or end its
+ * two decimals in nought.
+ */
 const UNIT_AND_MONEY = new RegExp(
-  `${UNIT}[,:;]?\\s+(?:[\\p{Pd}=]\\s+)?(?:${SHORT_PRICE}|[1-9]\\d{2}$)`,
+  `${UNIT}[,:;]?\\s+(?:[\\p{Pd}=]\\s+)?(?:${SHORT_PRICE}|[1-9]\\d?[.,]\\d0$|[1-9]\\d{2}$)`,
   "u",
 );
 const MONEY = /^ ?(?:tỷ|tỉ|ty|tỏi|t|triệu|trieu|tr|củ)(?![\p{L}\p{N}])/iu;

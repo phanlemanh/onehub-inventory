@@ -487,6 +487,14 @@ describe("what leaves with an owner's reply", () => {
         ["căn 2503 4,15 tỷ"],
         ["2503 3.95"],
         ["2503", "4,15 tỷ nhé"],
+        // two decimals that end in nought, told by the unit of money right behind
+        ["P-1203 3,90 tỷ"],
+        ["P-1203 4.00 tỷ nhé"],
+        ["a-305 12,50 tỷ"],
+        ["P-1203", "3,90 tỷ"],
+        ["căn 2503 3,90 tỷ"],
+        ["305 12,50 tỷ"],
+        ["2503", "3,90 tỷ nhé"],
       ].map((said) => ({ said })),
     )("is no landline: $said", ({ said }) => {
       expect(leave(said)?.said).toEqual(said);
@@ -522,6 +530,14 @@ describe("what leaves with an owner's reply", () => {
         ["2503 395 tr"],
         ["2503.3.95"],
         ["305 12.50"],
+        // two decimals that end in nought, and no unit of money right behind
+        ["2503 3.90"],
+        ["2503 3,90 nhé"],
+        ["2503 3.90, tỷ lệ"],
+        ["2503", "3.90"],
+        ["a-2503 3.90 nhé, tỷ"],
+        ["dt-2503 3,90 tỷ"],
+        ["a-2503 0,90 tỷ"],
       ].map((said) => ({ said })),
     )("hides no landline: $said", ({ said }) => {
       const out = (leave(said)?.said ?? []).join("").replace(/\D/g, "");
@@ -533,7 +549,7 @@ describe("what leaves with an owner's reply", () => {
     const added = JSON.parse(
       readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/evidence/mau-tin-them.json", "utf8"),
     ) as { id: string; asked: string | null; reply: string[] }[];
-    expect(added).toHaveLength(8);
+    expect(added).toHaveLength(9);
     for (const { id, asked, reply } of added)
       expect(leave(reply, NAMES, asked), id).toEqual({ asked, said: reply });
   });
