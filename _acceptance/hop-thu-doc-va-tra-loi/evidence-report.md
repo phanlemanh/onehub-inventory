@@ -2,12 +2,12 @@
 schema_version: 2
 feature_slug: hop-thu-doc-va-tra-loi
 verdict: REJECT
-failed_evals: [E5]
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6b5af37c269ceca552376f90440887294fc48dde
+verified_commit: 985d3bbb6b941939452611cf2f98ef310128f42b
 human_signoff:
 ---
 
@@ -15,8 +15,9 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
+REJECT vì lệnh hồi quy `make check` đỏ ở bước lint. Lệnh này không gắn eval nào, nên `failed_evals` để trống; cả 15 eval của vòng này đều đạt.
 
-verified_at của mọi khối lấy theo mốc bắt đầu lượt nhìn giao diện của vòng này (evidence/E10U-start.txt), không phải giờ riêng của từng lệnh.
+verified_at của các khối script và lệnh suite lấy theo mốc trong mã lượt của vòng này (20261225101957); khối E10U lấy theo mốc ghi trong evidence/E10U-start.txt. Đây không phải giờ riêng của từng lệnh.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -24,7 +25,7 @@ verified_at của mọi khối lấy theo mốc bắt đầu lượt nhìn giao 
 | E2 | AC-2 | script | PASS |
 | E3 | AC-3 | script | PASS |
 | E4 | AC-4 | script | PASS |
-| E5 | AC-5 | script | FAIL |
+| E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
 | E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
@@ -39,227 +40,189 @@ verified_at của mọi khối lấy theo mốc bắt đầu lượt nhìn giao 
 ## Evidence
 
 - eval: E1
-  run_id: minted-hop-thu-doc-va-tra-loi-E1-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    4 passed (2.2m)
+    4 passed (2.1m)
     __EXIT=0
 
 - eval: E2
-  run_id: minted-hop-thu-doc-va-tra-loi-E2-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    4 passed (3.5m)
+    4 passed (3.4m)
     __EXIT=0
 
 - eval: E3
-  run_id: minted-hop-thu-doc-va-tra-loi-E3-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    1 passed (35.0s)
+    2 passed (1.1m)
     __EXIT=0
 
 - eval: E4
-  run_id: minted-hop-thu-doc-va-tra-loi-E4-r2
+  run_id: r3-l4-1-20261225101957
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    4 passed (56.9s)
+    4 passed (56.4s)
     __EXIT=0
 
 - eval: E5
-  run_id: minted-hop-thu-doc-va-tra-loi-E5-r2
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
-  output: |
-    Error Context: _acceptance/hop-thu-doc-va-tra-loi/rang/node_modules/.cache/onehub-ket-qua/luot-e2e-db-64044/pha.pw.ts-E5-mời-lại-việc-quá-một-phút-1440/error-context.md
-
-      1 failed
-        [1440] › _acceptance/hop-thu-doc-va-tra-loi/rang/pha.pw.ts:420:3 › E5 mời lại việc quá một phút
-      6 passed (3.5m)
-
-    __EXIT=1
-
-- eval: E6
-  run_id: minted-hop-thu-doc-va-tra-loi-E6-r2
+  run_id: r3-l5-1-20261225101957
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    1 passed (1.0m)
+    7 passed (3.5m)
+    __EXIT=0
+
+- eval: E6
+  run_id: minted-hop-thu-doc-va-tra-loi-E6-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
+  verified_at: 2026-12-25T10:19:57Z
+  output: |
+    1 passed (59.8s)
     __EXIT=0
 
 - eval: E7
-  run_id: minted-hop-thu-doc-va-tra-loi-E7-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    2 passed (1.0m)
+    2 passed (59.6s)
     __EXIT=0
 
 - eval: E8
-  run_id: minted-hop-thu-doc-va-tra-loi-E8-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    2 passed (1.5m)
+    2 passed (1.4m)
     __EXIT=0
 
 - eval: E9
-  run_id: minted-hop-thu-doc-va-tra-loi-E9-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E9-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    2 passed (46.6s)
+    2 passed (42.3s)
     __EXIT=0
 
 - eval: E10
-  run_id: minted-hop-thu-doc-va-tra-loi-E10-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E10-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
     __EXIT=0
 
 - eval: E10U
-  run_id: minted-hop-thu-doc-va-tra-loi-E10U-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E10U-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   screenshot: evidence/E10U-step1.png
   observed: |
-    Cả sáu điều đều trả lời CÓ.
-
-    1) Dáng giống lối đã chọn: CÓ.
-    - ready-1440 (step1) và ready-1440-dark (step3): dải biểu tượng; cột «Hộp thư» có ô tìm, ba thẻ Đang mở / Chờ trả lời / Đã xong và hai cuộc [Tên] An, [Tên] Bình; cuộc giữa có đầu cuộc, nút «Xong», ô viết với thẻ «Trả lời» / «Ghi chú nội bộ» và nút «Gửi»; cột phải «Căn của chủ nhà này» với SA5 12.08 (3,25 tỷ) và S2 03.11 (Chưa có giá).
-    - ready-360 (step2), ready-360-dark (step4), unclear-360 và unclear-360-dark (step6, step8): dải hai căn nằm ngay dưới đầu cuộc, căn thứ hai bị cắt ở mép như ảnh lối chọn loi-chon-360.
-    - unclear-1440 và unclear-1440-dark (step5, step7): vẫn đủ ba vùng.
-
-    2) Phân biệt ba loại tin không cần màu: CÓ.
-    - ready-1440 (sáng và tối): tin chủ nhà nằm trái, không có tên («Ừ, 16 giờ chị có nhà»); tin sàn nằm phải, có «[Tên] D» phía trên; ghi chú nằm phải, có biểu tượng tờ giấy và chữ «Ghi chú nội bộ · [Tên] D».
-    - not-sent-360 (step10) và note-1440 (step11, ô đang soạn ghi chú ghi «Chỉ người trong sàn đọc được», nút «Lưu ghi chú») cũng phân biệt được.
-
-    3) Chưa đi và chưa rõ nói bằng chữ: CÓ.
-    - not-sent-1440/360 (step9, step10): «Chưa đi: Zalo từ chối tin này.» kèm «Gửi lại».
-    - unclear-1440/360 sáng và tối (step5-8): «Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.»
-
-    4) Nhiều nhất một nút chính: CÓ.
-    - ready, unclear, not-sent, done, too-long: chỉ «Gửi» là nút tô màu; «Xong», «Mở lại», «Gửi lại» là nút viền.
-    - note: chỉ «Lưu ghi chú».
-    - number-changed: «Tìm trên Zalo» là nút viền, không có «Gửi».
-    - lost, expired, old-account: không có nút chính.
-    - search, not-found (step40-43): một nút «Tìm trên Zalo».
-    - list, waiting, held, empty, no-match, found-silent, not-connected, units-360: không có nút chính.
-
-    5) Không số điện thoại đủ: CÓ. Cả 43 ảnh không có số nào đủ mười chữ số; tên sàn «[Sàn ZL 78fdf6cc0f]» là chuỗi ngẫu nhiên.
-
-    6) Ở 360, ô viết và «Gửi» thấy trọn: CÓ. ready-360, ready-360-dark, unclear-360, unclear-360-dark, not-sent-360, too-long-360 (câu «Dài quá 2.000 ký tự» và «Gửi» đều trọn), done-360: không thanh nào che; thanh đáy không hiện trong cuộc. units-360 (step19) là ngăn căn mở đè lên cuộc theo đúng thao tác bấm.
-
-    Từng trạng thái còn lại:
-    - list / waiting (step13-16): hai cuộc, có dải báo tin từ người chưa nhận ra.
-    - held (step20-21): dải báo đó trên danh sách trống.
-    - done (step22-23): cuộc Bình có «Mở lại», rời danh sách Đang mở.
-    - number-changed (step24-25): «Số của chủ nhà đã đổi...».
-    - lost (step26-27): «mất kết nối, đang tự nối lại».
-    - expired (step28-29): «đã hết phiên».
-    - old-account (step30-31): «Cuộc này thuộc số Zalo trước của sàn» và câu «Chưa tìm được...».
-    - not-connected (step32-33): «Sàn chưa nối Zalo».
-    - empty (step34-35): «Chưa có cuộc trò chuyện nào».
-    - no-match (step36-37): «Không có cuộc nào khớp».
-    - found-silent (step38-39): «Đã thấy trên Zalo».
-    - search (step40-41): «Có 2 số, sẽ tìm bằng số thứ 1».
-    - not-found (step42-43): «Số này không có Zalo...».
-
-    Điểm khác ảnh lối chọn hoặc đáng để ý (ngoài sáu câu hỏi, không tính là trượt):
-    - Ghi chú đã lưu hiện thành bong bóng viền mảnh, không phải khung viền đứt màu cam như loi-chon; nhãn chữ nằm ngoài bong bóng (ready-1440, not-sent-360).
-    - Giờ nằm dưới bong bóng, không nằm trong.
-    - Đầu cuộc ghi mã căn («SA5 12.08 +1 căn»), ảnh chọn ghi «Chủ bán · số đuôi 001».
-    - Ở ready-360 (step2, bản sáng) luồng tin chưa cuộn tới cuối: tin mới nhất «Ừ, 16 giờ chị có nhà» khuất dưới mép vùng tin; ready-360-dark chụp ngay sau đó thì thấy tin này.
+    step1 ready-1440: ba vùng; danh sách [Tên] An và Bình; cuộc có ghi chú, hai tin sàn "Chưa đi" và "Chưa rõ" kèm "Gửi lại", tin chủ nhà "Ừ, 16 giờ chị có nhà" bên trái; cột hai căn SA5 12.08 (3,25 tỷ) và S2 03.11 (Chưa có giá); một nút "Gửi". step2 ready-360: dải hai căn trên cuộc (căn thứ hai bị cắt mép, cuộn ngang trong dải), ô viết và "Gửi" trọn. step3 ready-1440-dark: cùng bố cục, chữ đọc được trên nền tối. step4 ready-360-dark: như step2 ở nền tối.
+    step5-6 not-connected 1440/360: "Sàn chưa nối Zalo", nêu tên Quản trị sàn, không nút; 360 có thanh đáy. step7-8 empty: "Chưa có cuộc trò chuyện nào"; 1440 vùng phải "Chọn một cuộc trò chuyện để đọc." step9-10 held: thêm dòng "Có tin từ người chưa nhận ra..." step11-12 list: hai cuộc Bình, An ("Chủ nhà gửi ảnh."), chấm chưa trả lời. step13-14 waiting: thẻ "Chờ trả lời" chọn, hai cuộc.
+    step15 note-1440: ngăn "Ghi chú nội bộ", chữ đang viết, "Chỉ người trong sàn đọc được.", nút "Lưu ghi chú", tin đến trái, tin sàn phải "Đã chuyển". step16 note-360: như trên, dải căn, nút lưu trọn. step17-18 not-sent: "Chưa đi: Zalo từ chối tin này." với "Gửi lại"; ghi chú có nhãn chữ; "Gửi" trọn. step19-20 unclear: thêm "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại." step21-22 unclear-dark 1440/360: cùng nội dung ở nền tối, chữ đọc được.
+    step23-24 too-long: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.", "Gửi" xanh đặc và trọn ở 360. step25 units-360: ngăn "Căn của chủ nhà này" với hai căn đủ giá và lần xác nhận. step26-27 no-match: "Không có cuộc nào khớp". step28-29 found-silent: [Tên] Vân, S3 05.05, "Đã thấy trên Zalo...". step30-31 search: [Tên] Yến, nút phụ "Tìm trên Zalo", "Có 2 số, sẽ tìm bằng số thứ 1." step32-33 not-found: "Số này không có Zalo, hoặc người ấy chặn tìm bằng số." và "số thứ 2".
+    step34-35 done: cuộc Bình, nút "Mở lại", một căn, ô viết và "Gửi". step36-37 number-changed: "Số của chủ nhà đã đổi..." với "Tìm trên Zalo", "Chưa gửi được lúc này." thay nút Gửi. step38-39 lost: "Zalo của sàn mất kết nối, đang tự nối lại...", "Chưa gửi lại được lúc này.", khoá thay "Gửi". step40-41 expired: "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn quét lại mã...", không "Gửi". step42-43 old-account: "Cuộc này thuộc số Zalo trước của sàn." và "Chưa tìm được: Zalo của sàn đang mất kết nối.", không nút "Tìm trên Zalo", không "Gửi".
+    Không frame nào có số điện thoại đủ.
   network_observed: n-a (driver)
   output: |
-    A4 Mỗi trạng thái nhiều nhất một nút chính: CÓ. Đủ 43 ảnh.
-    A5 Không hiện số điện thoại đủ: CÓ. Đủ 43 ảnh.
-    A6 Ở 360, ô viết và «Gửi» thấy trọn, không bị che: CÓ. ready-360(-dark), unclear-360(-dark), not-sent-360, too-long-360, done-360; note-360 là «Lưu ghi chú» thấy trọn; number-changed-360, lost-360, expired-360, old-account-360 thấy trọn ô viết với dòng «Chưa gửi được lúc này» thay nút Gửi.
+    Lúc dọn: còn một tiến trình "playwright test" và "next dev -p 3767" trong worktree này, bắt đầu 17:38:43 giữa lúc tôi đang chạy. Đó không phải lệnh tôi mở nên tôi không tắt. git status sạch.
+    ⚠ khung chua vao evidence/ cua ho so — con o cho tam /Users/manhphan/dev/onehub-inventory/.claude/worktrees/zl-2-hop-thu-zalo-9adab2/.acceptance-runs/hop-thu-doc-va-tra-loi/s4-ui/20261225101957
+
+Ghi chú cho E10U: phần observed mô tả từng khung, không ghi riêng câu trả lời có hay không cho từng điều trong câu hỏi của eval. Các khung của vòng này còn ở chỗ tạm, chưa chép vào evidence/ của hồ sơ. (Ghi sau lượt chấm: 43 khung ấy nay nằm trong evidence/, giống từng byte với bản ở chỗ tạm; đường dẫn ảnh ở khối E10U đã đổi theo.)
 
 - eval: E11
-  run_id: minted-hop-thu-doc-va-tra-loi-E11-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E11-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
     a file changed since: red with «changed since the trial: services/zalo/src/main.ts»
     __EXIT=0
 
 - eval: E12
-  run_id: minted-hop-thu-doc-va-tra-loi-E12-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E12-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    3 passed (1.1m)
+    7 passed (3.1m)
     __EXIT=0
 
 - eval: E13
-  run_id: minted-hop-thu-doc-va-tra-loi-E13-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E13-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
-    43 tệp giao diện ngoài bản đồ
+    45 tệp giao diện ngoài bản đồ
     __EXIT=0
 
 - eval: E14
-  run_id: minted-hop-thu-doc-va-tra-loi-E14-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-E14-r3
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
   output: |
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-make_check-r2
-  exit_code: 0
-  verified_at: 2026-12-25T03:40:56Z
+  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-make_check-r3
+  exit_code: 2
+  verified_at: 2026-12-25T10:19:57Z
 
 - cmd: npm run build
-  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-build-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-25T03:40:56Z
+  verified_at: 2026-12-25T10:19:57Z
 
-Lệnh đỏ duy nhất của vòng này là `bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E5`, thuộc eval E5.
+Lệnh đỏ duy nhất của vòng này là `make check`, không gắn eval nào. Đoạn cuối đầu ra:
+
+    ✖ 4 problems (0 errors, 4 warnings)
+    [warn] .superpowers/sdd/2026-12-24-hop-thu-doc-va-tra-loi/progress.md
+    [warn] Code style issues found in the above file. Run Prettier with --write to fix.
+    make: *** [lint] Error 1
+
+Tệp bị báo là sổ tiến độ nháp ở máy này; `.superpowers/sdd/.gitignore` chứa `*` nên git bỏ qua nó. Lệnh dừng ở bước lint, nên các bước đứng sau lint trong `make check` chưa được chứng minh ở vòng này.
 
 ## Known limits
 
@@ -271,18 +234,18 @@ Eval không phân biệt (xanh cả trên nhánh lẫn trên bản gốc): E13, 
 
 ### Baseline khong do
 
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E1: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E2: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E3: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E4: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E5: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E6: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E7: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E8: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E9: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E10 && npx vitest run --coverage.enabled=false src/modules/identity/permission-page.test.ts tests/bang-quyen-va-nhat-ky.test.tsx: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E11: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E12: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 7c6e063d96f34f6ab45fe041388bf09b5480f777 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E1: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E2: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E3: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E4: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E5: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E6: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E7: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E8: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E9: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E10 && npx vitest run --coverage.enabled=false src/modules/identity/permission-page.test.ts tests/bang-quyen-va-nhat-ky.test.tsx: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E11: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E12: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -292,7 +255,6 @@ none — mọi eval chạy một lần, không eval nào có pass_rate lẫn l�
 
 Round 1: E1, E11 failed. E1 dừng vì một cơ sở dữ liệu nháp bị xoá giữa lúc áp migration; E11 chưa có nhật ký lần thử thật. Trả về bước dựng.
 
-Round 2: E5 failed. E1 và E11 đã xanh; ba lệnh suite (vòng trước chưa chạy) đã chạy và xanh. Trả về bước dựng.
+Round 2: E5 failed — ca phá «E5 mời lại việc quá một phút» không đạt. E1 và E11 đã xanh; ba lệnh suite đã chạy và xanh. Trả về bước dựng.
 
-- E5: ca đỏ là một ca phá (chiều đỏ) trong `rang/pha.pw.ts`, «E5 mời lại việc quá một phút»: nới hạn 60 giây của việc đang chờ rồi đòi phép đo đỏ với câu «stale send went out». Phần đuôi log không cho biết ca phá vẫn xanh hay đỏ vì lý do khác, nên chiều đỏ này của AC-5 chưa được chứng minh ở vòng này. Vì `chay.sh` nối các bước bằng `&&` và ca phá chạy sau cùng, các bước đo đứng trước đã qua.
-- E5 xanh ở vòng 1; giữa hai vòng cây đã đổi (có cả `rang/pha.pw.ts`) và eval chỉ chạy một lần ở vòng này, nên chưa kết luận được là bài chập chờn hay lỗi thật.
+Round 3: cả 15 eval đạt, E5 đã xanh; `npm run build` và `make e2e` xanh. `make check` đỏ ở bước lint vì Prettier báo một tệp nháp mà git bỏ qua. Đã hết ba vòng, nên chuyển người quyết; verdict REJECT.
