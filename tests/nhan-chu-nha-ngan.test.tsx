@@ -129,9 +129,10 @@ const messageOf = (id: string) =>
     name: /^Nhắn · /,
     hidden: true,
   });
-async function open(id = "l-001") {
+/** `focused`: whether the press leaves the focus on the button; on a Mac, Safari does not. */
+async function open(id = "l-001", focused = true) {
   const button = messageOf(id);
-  button.focus();
+  if (focused) button.focus();
   fireEvent.click(button);
   await pass(50);
 }
@@ -411,12 +412,12 @@ describe("what was typed", () => {
 
   it("Esc asks as «Đóng» does, and the focus goes back to the row", async () => {
     show();
-    await open();
+    await open("l-002", false);
     fireEvent.keyDown(box(), { key: "Escape" });
     await pass(400);
     expect(drawer()).toBeNull();
-    expect(document.activeElement, "focus lost").toBe(messageOf("l-001"));
-    await open();
+    expect(document.activeElement, "focus lost").toBe(messageOf("l-002"));
+    await open("l-002", false);
     write("Chữ đang viết dở");
     fireEvent.keyDown(box(), { key: "Escape" });
     await pass(50);
