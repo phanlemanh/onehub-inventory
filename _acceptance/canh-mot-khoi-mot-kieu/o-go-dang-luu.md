@@ -99,7 +99,8 @@ thì chữ còn nguyên. Cố ý gõ lại giá trị cũ vẫn lưu được. L
 
 Giá trị vừa gửi được giữ ở trang, theo từng dòng và cột, nên cuộn đi hay đóng ô rồi quay lại vẫn còn. Nó chỉ được bỏ khi dòng ấy đã đọc
 lại **sau** lần lưu, nhận ra bằng số phiên bản của dòng, không bằng cách so giá trị: người khác sửa tiếp thì ô theo người ấy. Ô lớp riêng
-của sàn không có số phiên bản, nên trang bỏ mọi lần đọc bắt đầu trước lần lưu cuối. Máy chủ không trả lời rõ (đứt mạng giữa chừng, lỗi máy
+của sàn không có số phiên bản, nên số thứ tự là lượt đọc của trang: mỗi lần lưu xong trang đọc lại và bỏ mọi lượt đọc bắt đầu trước đó, kể
+cả khi chúng về ngược thứ tự. Máy chủ không trả lời rõ (đứt mạng giữa chừng, lỗi máy
 chủ) thì Liên hệ, phần Chủ nhà và Tuỳ chỉnh sàn đọc lại dòng; đọc lại hỏng thì màn giữ nguyên. Căn thì không đọc lại: lần lưu sau mang số
 phiên bản cũ nên máy chủ báo xung đột, không ghi đè.
 
@@ -128,12 +129,13 @@ Mỗi nơi có ca kiểm thân yêu cầu lần hai: ô không ai gõ thì khôn
 | --- | --- | --- |
 | Sửa chủ nhà, đã đóng hẳn hồ sơ rồi mở lại | mốc cũ; tự xung đột, chữ còn | **có sẵn trên `main`**, chờ chủ kho quyết |
 | Đổi tên góc nhìn; các hộp đổi tên, sửa trong Tuỳ chỉnh sàn | hiện chữ cũ; bấm «Lưu» trước khi câu trả lời về thì chữ cũ được gửi | **có sẵn trên `main`**, chờ chủ kho quyết |
-| Ô giá và ô trường riêng trên Bảng hàng | hàng hiện ngay giá trị vừa gửi; các lần ghi của một căn đi nối nhau | an toàn |
+| Ô giá trên Bảng hàng, sau khi sửa giá trong hồ sơ căn; ô tên ở Liên hệ, sau khi sửa tên trong hồ sơ | hai hộp khác nhau cùng một trường: hộp thứ hai hiện giá trị cũ, lưu ở đó có thể đè | **có sẵn trên `main`**, chờ chủ kho quyết |
+| Ô giá và ô trường riêng trên Bảng hàng, mở lại chính ô ấy | hàng hiện ngay giá trị vừa gửi; các lần ghi của một căn đi nối nhau | an toàn |
 | Hộp «Đổi trạng thái» | cùng một căn thì không mở lại được lúc đang lưu | an toàn |
 | Thuế phí | sửa ngay trên trang, không có hộp để mở lại | không có dáng này |
 | Thêm liên hệ, ghi chủ nhà, thêm căn, bản nháp căn, mời thành viên, nối và gán dự án, giá sàn, ghi chú cuộc gọi | bắt đầu trống, không có mốc | không có dáng này |
 
-Hai dòng chờ quyết: đọc mã mà thấy, chưa bấm thử.
+Ba dòng chờ quyết: đọc mã mà thấy, chưa bấm thử.
 
 ## Nút chọn và phím tắt lúc đang lưu
 
