@@ -235,7 +235,7 @@ async function claim(
 }
 
 /** What there is to show now, or the reading this opening has to do. */
-async function look(
+async function readTurn(
   client: DbClient,
   id: string,
   about: string | null,
@@ -306,7 +306,7 @@ export async function openReply(
   about: string | null,
   deps: OpenDeps,
 ): Promise<ReplyAnswer | "forbidden" | "not-found"> {
-  const seen = await within((client) => look(client, id, about, deps)).catch((err: unknown) => {
+  const seen = await within((client) => readTurn(client, id, about, deps)).catch((err: unknown) => {
     if (err instanceof DaySpent) return NOTHING;
     throw err;
   });
@@ -316,7 +316,7 @@ export async function openReply(
   // A reading that failed is tried again at a later opening, not at once.
   if (got === "failed" || got === null) return NOTHING;
   // The owner may have written again meanwhile: that reply is read at the next opening, not claimed here and left.
-  const after = await within((client) => look(client, id, about, deps, false));
+  const after = await within((client) => readTurn(client, id, about, deps, false));
   return typeof after !== "string" && "claim" in after
     ? { ...NOTHING, again: ASK_AGAIN_MS }
     : after;

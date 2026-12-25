@@ -177,7 +177,7 @@ export class ReplyFeed {
     const { suggestion, press } = this.shown;
     if (!suggestion || press) return;
     if (offer.press === "review") return this.edit(offer);
-    void this.sendOutright({
+    void this.recordOutright({
       offer,
       under: suggestion.under,
       body: {
@@ -191,11 +191,11 @@ export class ReplyFeed {
   /** The same press once more: it cannot record twice. */
   again = () => {
     const { press } = this.shown;
-    if (press && press.state !== "saving") void this.sendOutright(press);
+    if (press && press.state !== "saving") void this.recordOutright(press);
   };
   /** With no panel open to say what is missing, the unit is to be looked at again. */
-  private async sendOutright(press: Omit<Press, "state">) {
-    const end = await this.send(press);
+  private async recordOutright(press: Omit<Press, "state">) {
+    const end = await this.record(press);
     if (end.kind === "invalid") this.refuse("changed", press.under, press.body.suggestionId);
   }
   private bodyOf = (suggestion: SuggestionView, offer: Offer) => ({
@@ -221,11 +221,11 @@ export class ReplyFeed {
       if (!editing || press || change.field !== "call") return { kind: "told" };
       const { offer, suggestion } = editing;
       const body = { ...this.bodyOf(suggestion, offer), as: "edited" as const, change };
-      return this.send({ offer, under: suggestion.under, body });
+      return this.record({ offer, under: suggestion.under, body });
     },
   };
 
-  private async send({ offer, under, body, ...before }: Omit<Press, "state">): Promise<Outcome> {
+  private async record({ offer, under, body, ...before }: Omit<Press, "state">): Promise<Outcome> {
     let doubt = before.doubt ?? false;
     const pressed = (state: Press["state"]) =>
       this.show({ press: { state, offer, under, body, doubt } });
