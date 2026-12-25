@@ -152,6 +152,18 @@ const BREAKS: Record<string, Break> = {
       ],
     ],
   },
+  "E10 sàn đã ngắt mà hồ sơ vẫn mở Hộp thư": {
+    of: NEXT,
+    scene: "E10 · từ hồ sơ",
+    want: "a way to an inbox the brokerage has not connected",
+    files: [
+      [
+        `${MESSAGING}/relation-store.ts`,
+        '  if (!inbox?.lookup || inbox.channel.state === "not-connected") return null;',
+        "  if (!inbox?.lookup) return null;",
+      ],
+    ],
+  },
   "E10 ai đọc được cuộc cũng thấy việc kế": {
     of: NEXT,
     scene: "E10 · việc kế",

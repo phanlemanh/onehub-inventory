@@ -12,11 +12,13 @@ const EVERY_MS = 15_000;
 const SOON_MS = 3_000;
 
 /** A question this tab pressed: its task says how it ended even when the unit is no longer this person's. */
-export type Pressed = { listingId: string; unitCode: string; taskId: string };
+export type Pressed = { listingId: string; unitCode: string; taskId: string; contactId: string };
 type Outcome = { state: "going" | "done" | "not-done" | "unclear"; why?: string };
 
 /** The database says one word for a unit that went and for an owner who left it. */
 const MOVED = new Set(["unit-moved", "not-allowed"]);
+/** What this person's own door says of the unit and of the owner that was asked; `kept` while it is theirs with that owner on it. */
+type Standing = "kept" | "owner-left" | "gone";
 /** How a question ended whose mark is on no row: `went`, with a unit that is this person's no longer. */
 export type AskEnd = "went" | "moved" | "ownerChanged" | "notSent" | "unclear";
 /** Only of a question that did not go is there nothing more to hear. */
@@ -26,10 +28,14 @@ const awaited = (view: AsksView | null) =>
 const isLost = (answer: { ok: true } | { ok: false; why: string }) =>
   !answer.ok && (answer.why === "offline" || answer.why === "error");
 /** Null: the row is there, and it says this itself or there is nothing to say. Its mark may be of a question to somebody else. */
-function endOf(task: Outcome | null, kept: boolean, mark?: AskMark["kind"]): AskEnd | null {
+function endOf(task: Outcome | null, stands: Standing, mark?: AskMark["kind"]): AskEnd | null {
+  const kept = stands !== "gone";
   if (task?.state === "unclear") return mark === "unclear" ? null : "unclear";
   if (task?.state !== "not-done") return kept ? null : "went";
-  if (!MOVED.has(task.why ?? "")) return mark === "not-sent" ? null : "notSent";
+  // No reason is given to whoever keeps nothing of that owner any more, and none is known for an owner who never wrote (073): what the
+  // page can see for itself is said, and nothing is guessed.
+  const moved = task.why ? MOVED.has(task.why) : stands !== "kept";
+  if (!moved) return mark === "not-sent" ? null : "notSent";
   return kept ? "ownerChanged" : "moved";
 }
 
@@ -135,7 +141,7 @@ class AsksFeed {
   }
   private async ending(
     door: AskDoor,
-    { taskId, unitCode, listingId }: Pressed,
+    { taskId, unitCode, listingId, contactId }: Pressed,
     listed: boolean,
     mark: AskMark["kind"] | undefined,
   ) {
@@ -143,12 +149,21 @@ class AsksFeed {
     // Somebody who may not be told is asked for no longer; a lost answer, and a task that goes on, come with the next turn.
     if (isLost(answer) || (answer.ok && answer.body.state === "going")) return;
     // A unit whose last owner left is on no list either, and is this person's all the same.
-    const unit = listed ? null : await door<object>(`/asks/${listingId}`);
+    const isSaid = !answer.ok || answer.body.state !== "not-done" || Boolean(answer.body.why);
+    const unit =
+      listed && isSaid ? null : await door<object>(`/asks/${listingId}?owner=${contactId}`);
     if (unit && isLost(unit)) return;
-    const kept = unit === null || unit.ok || unit.why === "conflict";
+    const stands: Standing =
+      unit === null || unit.ok
+        ? "kept"
+        : unit.why !== "conflict"
+          ? "gone"
+          : unit.rule === "not-owner"
+            ? "owner-left"
+            : "kept";
     // The session is another one by now: how it ended is not theirs to hear.
     if (this.door !== door || !this.pressed.delete(taskId)) return;
-    const end = endOf(answer.ok ? answer.body : null, kept, mark);
+    const end = endOf(answer.ok ? answer.body : null, stands, mark);
     if (end) this.over(unitCode, end);
   }
 

@@ -3,7 +3,7 @@
 // somebody said that the two numbers had never written to each other: that is what the trial is for, since the fake Zalo only guesses
 // that a first message to a friend goes. Then every step in its order and from its own source, the answer on the row within 60 seconds,
 // Zalo asked to send once, the real library on every line, nothing beyond the listed fields and no long number in them, and no file of
-// the eval's paths changed since. tests/nhan-chu-nha-thu-that.test.ts holds the same rules on a made-up trial.
+// PATHS changed since. tests/nhan-chu-nha-thu-that.test.ts holds the same rules on a made-up trial.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -11,11 +11,21 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const file = resolve(root, "_acceptance/nhan-chu-nha-tu-hom-nay/evidence/thu-that.jsonl");
-const PATHS = [
+/** The way of a question from Today to the library and of the answer back, and the trial itself. Tests carry nothing of it. */
+export const PATHS = [
+  "src/app/(app)/page.tsx",
+  "src/app/(app)/today",
+  "src/app/(app)/inbox",
+  "src/app/api/v1/messaging",
   "src/modules/workspace",
   "src/modules/messaging",
   "services/zalo",
-  "_acceptance/nhan-chu-nha-tu-hom-nay/rang",
+  ":(glob)db/migrations/07[2-9]_*.sql",
+  ":(glob)_acceptance/nhan-chu-nha-tu-hom-nay/rang/*thu-that*",
+  "_acceptance/nhan-chu-nha-tu-hom-nay/rang/playwright.config.ts",
+  ":(exclude,glob)**/*.test.*",
+  ":(exclude)services/zalo/test",
+  ":(exclude)services/zalo/README.md",
 ];
 /** `[step, where it is seen]`. */
 export const STEPS = [
@@ -107,6 +117,19 @@ export function breaks(lines) {
 /** Whether the problems hold this one, of a line or of the whole. */
 export const says = (found, want) => found.some((p) => p === want || p.endsWith(`: ${want}`));
 
+/** The files of PATHS that differ from `commit`, those git does not know yet among them. */
+export function changedSince(commit, tree = root) {
+  if (!COMMIT.test(String(commit))) return ["no commit"];
+  const git = (...args) =>
+    execFileSync("git", ["-C", tree, ...args, "--", ...PATHS], { encoding: "utf8" })
+      .split("\n")
+      .filter(Boolean);
+  return [
+    ...git("diff", "--name-only", commit),
+    ...git("ls-files", "--others", "--exclude-standard"),
+  ];
+}
+
 function main() {
   if (!existsSync(file)) {
     console.error("no trial yet: evidence/thu-that.jsonl is missing (thu-that.mjs, by the owner)");
@@ -116,15 +139,7 @@ function main() {
     .split("\n")
     .filter(Boolean)
     .map((l) => JSON.parse(l));
-  const changed = (commit) =>
-    COMMIT.test(String(commit))
-      ? execFileSync("git", ["-C", root, "diff", "--name-only", commit, "--", ...PATHS], {
-          encoding: "utf8",
-        })
-          .split("\n")
-          .filter(Boolean)
-      : ["no commit"];
-  const found = problems(lines, changed);
+  const found = problems(lines, changedSince);
   if (found.length) {
     console.error(found.join("\n"));
     process.exit(1);

@@ -61,7 +61,7 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await expect(askBox(page), "half-written words lost").toHaveValue("viết lúc mất nối");
   await expect(button(page, "Gửi")).toHaveCount(0);
   const refused = await askDoor(page, a.listing, oneAsk(a.contactId, "bấm lúc mất nối"));
-  expect(refused.body["delivery"], JSON.stringify(refused.body)).toBe("not-sent");
+  expect(refused.body.entry?.delivery, JSON.stringify(refused.body)).toBe("not-sent");
   await openToday(page);
   await expect(askedOn(page, a)).toHaveText("Chưa đi");
   await openAsk(page, a);
@@ -115,6 +115,8 @@ scene(
     await openAsk(page, a);
     await askBox(page).fill("câu lúc mất mạng");
     await button(page, "Gửi").click();
+    // The page calls for the same press a few times by itself; only then is it for the person to press again.
+    await expect(drawer(page)).toContainText(UNSURE, SOON);
     await w.asked(2);
     expect(await questions(w, a.listing), "stored without reaching the server").toEqual([]);
     await expect(askBox(page), "the words are gone").toHaveValue("câu lúc mất mạng");

@@ -1,14 +1,14 @@
 // What a row of Today says after a question (row ZL-5, E5): the unit stays where it was, under those nobody asked about, and only a call
 // settles it. The mark goes with the unit, and a new round begins without it.
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { into, pagesOf, type Scenes } from "./giao-san";
 import {
   arrived,
   askedOn,
   askFor,
+  call,
   counts,
-  drawer,
   dueToday,
   enterToday,
   openToday,
@@ -20,16 +20,6 @@ import {
 
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
-
-/** Writes the result of a call down, in the panel that was there before this row. */
-async function call(page: Page, of: { listing: string }, result: RegExp): Promise<void> {
-  await rowOn(page, of)
-    .getByRole("button", { name: /^Ghi cuộc gọi · / })
-    .click();
-  await drawer(page).getByRole("button", { name: result }).click();
-  await drawer(page).getByRole("button", { name: /^Lưu/ }).click();
-  await expect(drawer(page)).toHaveCount(0);
-}
 
 scene("E5 · nhắn không phải là đã hỏi; ghi cuộc gọi mới xong việc", 420_000, async (page, w) => {
   const a = await ownerOf(w, "A", 1, "SA5 12.08");

@@ -57,10 +57,14 @@ Dấu biến khỏi dòng khi căn đổi người giữ, khi người nhận kh
 |---|---|---|
 | Đã đi | còn | Không |
 | Đã đi | không | Không; Hôm nay đọc lại |
-| Chưa đi, `unit-moved` | không | Tin chưa đi: bạn không còn giữ căn S1.01-0901. |
-| Chưa đi, `unit-moved` | còn | Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà. |
-| Chưa đi, lý do khác | còn hay không | Tin hỏi về căn S1.01-0901 chưa đi. |
+| Chưa đi, `unit-moved` hay không kèm lý do | không | Tin chưa đi: bạn không còn giữ căn S1.01-0901. |
+| Chưa đi, `unit-moved`, hay không kèm lý do mà người nhận thôi là chủ | còn | Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà. |
+| Chưa đi, lý do khác, hay không kèm lý do mà căn và chủ vẫn vậy | còn hay không | Tin hỏi về căn S1.01-0901 chưa đi. |
 | Chưa rõ | còn hay không | Chưa rõ tin hỏi về căn S1.01-0901 đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại. |
+
+Cửa việc nói «chưa đi» mà không kèm lý do ở hai ca: người bấm không còn giữ căn nào của chủ nhà ấy (073: điều Zalo nói về chủ nhà không
+còn là của họ), và người nhận chưa từng nhắn cho sàn. Khi ấy trang tự hỏi căn này còn của mình không và người nhận còn là chủ không, rồi
+mới chọn câu; không suy từ chỗ trống.
 
 Căn có hai chủ và dòng đang mang dấu của câu hỏi cho người kia thì dấu ấy ở nguyên, và lời báo vẫn ra đúng một lần theo bảng trên. Trừ
 khi dòng đã nói đúng điều ấy: dấu «Chưa đi» với tin bị từ chối, dấu «Chưa rõ» với tin chưa rõ. Cửa việc trả 403 hay 404 thì không báo gì:

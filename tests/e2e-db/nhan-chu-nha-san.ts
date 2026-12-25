@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { pageReady } from "../e2e/sua-trang";
+import { pageReady, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 import { type Inbox, PHONE } from "./hop-thu-san";
 import { button, until } from "./zalo-san";
@@ -104,10 +104,18 @@ export const order = (page: Page): Promise<string[]> =>
     .filter({ visible: true })
     .evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset["listing"]!));
 
+/** A press that finds nothing says so in half a minute, not when the whole scene is over. A first page may still be building. */
+export function inTime(page: Page): void {
+  page.setDefaultTimeout(30_000);
+  page.setDefaultNavigationTimeout(120_000);
+}
 export async function openToday(page: Page): Promise<void> {
+  inTime(page);
   await page.goto("/");
   await pageReady(page);
   await expect(page.locator('[data-slot="today-list"]').filter({ visible: true })).toBeVisible();
+  // The badge of the development server lies over the foot of the panel; the product has none.
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
 }
 export async function enterToday(page: Page, email: string): Promise<void> {
   await signInWithCode(page, email);
@@ -141,13 +149,19 @@ export const arrived = (page: Page, of: { listing: string }) =>
 
 // The doors, and what was counted
 
+/** What the door answers with, by name: a field it does not have is a type error, never two nothings that are the same. */
+type AskAnswer = {
+  entry?: { id: string; delivery?: string; why?: string };
+  taskId?: string;
+  why?: string;
+};
 export async function askDoor(
   page: Page,
   listing: string,
   body: unknown,
-): Promise<{ status: number; body: Record<string, unknown> }> {
+): Promise<{ status: number; body: AskAnswer }> {
   const answer = await page.request.post(`${ASKS}/${listing}`, { data: body });
-  return { status: answer.status(), body: (await answer.json()) as Record<string, unknown> };
+  return { status: answer.status(), body: (await answer.json()) as AskAnswer };
 }
 export const oneAsk = (contactId: string, text = QUESTION) => ({
   requestId: randomUUID(),
@@ -169,3 +183,15 @@ export const questions = (w: Inbox, listing: string) =>
       where e.listing_id = $1 order by e.seq`,
     [listing],
   );
+/** Writes the result of a call down, in the panel that was there before this row. */
+const NO_ANSWER = /Không nghe máy/;
+/** A call kept from its row. «Không nghe máy» is one press: there is nothing more to say, so it is kept at once. */
+export async function call(page: Page, of: { listing: string }, result: RegExp): Promise<void> {
+  await rowOn(page, of)
+    .getByRole("button", { name: /^Ghi cuộc gọi · / })
+    .click();
+  await drawer(page).getByRole("button", { name: result }).click();
+  if (result.source !== NO_ANSWER.source)
+    await drawer(page).getByRole("button", { name: /^Lưu/ }).click();
+  await expect(drawer(page)).toHaveCount(0);
+}

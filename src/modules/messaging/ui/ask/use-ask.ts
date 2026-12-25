@@ -50,7 +50,7 @@ export function useAsk(
     onRefused,
   }: {
     /** The message is stored, with its task; or, without a task, nobody knows whether it is. */
-    onSent: (mark: AskMark, taskId?: string) => void;
+    onSent: (mark: AskMark, task?: { taskId: string; contactId: string }) => void;
     /** The unit is no longer this person's: nothing was stored of what was pressed for this owner. */
     onMoved: (to: string) => void;
     /** Nothing was stored either, and the box that would say why is not on the screen any more. */
@@ -117,7 +117,7 @@ export function useAsk(
     );
     if (answer.ok) {
       drafts.sent(askBox(listingId, to), "ask", text);
-      onSent(markOfEntry(answer.body.entry), answer.body.taskId);
+      onSent(markOfEntry(answer.body.entry), { taskId: answer.body.taskId, contactId: to });
       return { ok: true };
     }
     if (answer.why === "unit-moved") onMoved(to);

@@ -7,7 +7,16 @@ import { pageReady } from "../e2e/sua-trang";
 import { give, into, openTalk, pagesOf, rowOfTalk, type Scenes, talkOf } from "./giao-san";
 import { entryOf, inboxReady, openInbox, unitsOf } from "./hop-thu-san";
 import { panel } from "./ket-ban-san";
-import { drawer, openToday, order, ownerOf, rowOn, SOON, wroteBefore } from "./nhan-chu-nha-san";
+import {
+  call,
+  inTime,
+  openToday,
+  order,
+  ownerOf,
+  rowOn,
+  SOON,
+  wroteBefore,
+} from "./nhan-chu-nha-san";
 
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
@@ -53,6 +62,7 @@ scene("E10 · việc kế ở Hộp thư là việc của Hôm nay", 600_000, as
     C: await talkOf(w, c.user),
   };
   const pages = await pagesOf(browser, page, { D, G, Q, F });
+  Object.values(pages).forEach(inTime);
 
   await openToday(page);
   expect((await order(page)).sort()).toEqual([a.listing, b.listing].sort());
@@ -68,7 +78,8 @@ scene("E10 · việc kế ở Hộp thư là việc của Hôm nay", 600_000, as
   );
   await expect(rowOfTalk(page, talk.C).locator('[data-slot="next-task"]')).toHaveCount(0);
   await openInbox(page, a);
-  await expect(unitsOf(page)).toContainText(`Việc kế: ${PRICE}`);
+  // The name of the fact and its value stand side by side, without a colon.
+  await expect(unitsOf(page)).toContainText(new RegExp(`Việc kế\\s*${PRICE}`));
 
   for (const [name, has, not] of [
     [PRICE, talk.A, [talk.B, talk.C]],
@@ -84,13 +95,7 @@ scene("E10 · việc kế ở Hộp thư là việc của Hôm nay", 600_000, as
 
   // The result of the call settles the task in both places.
   await openToday(page);
-  await rowOn(page, a)
-    .getByRole("button", { name: /^Ghi cuộc gọi · / })
-    .click();
-  await drawer(page)
-    .getByRole("button", { name: /Giữ giá/ })
-    .click();
-  await drawer(page).getByRole("button", { name: /^Lưu/ }).click();
+  await call(page, a, /Giữ giá/);
   await expect(rowOn(page, a)).toHaveCount(0);
   await openInbox(page);
   await expect(rowOfTalk(page, talk.B).locator('[data-slot="next-task"]')).toBeVisible(SOON);
@@ -137,6 +142,7 @@ scene(
     await wroteBefore(w, { ...a, user: "zalo-trùng tên" }, "chữ của người thứ nhất");
     await wroteBefore(w, { ...b, user: "zalo-b" }, "chữ của người thứ hai");
     const pages = await pagesOf(browser, page, { D, G, Q, F });
+    Object.values(pages).forEach(inTime);
 
     for (const one of [pages.D, pages.G])
       for (const [of, words, others] of [
@@ -175,7 +181,10 @@ scene(
         0,
       );
     }
-    await w.put("disconnected");
+    // By its own door: the conversations stay, so the channel cannot be laid down anew.
+    const off = await pages.Q.request.post("/api/v1/messaging/channel/disconnect", { data: {} });
+    expect(off.ok(), await off.text()).toBe(true);
+    await w.reaches("disconnected", "the account never disconnected", 30_000);
     await openUnit(page, a.listing);
     await expect(panel(page)).toContainText(a.name, SOON);
     await settled(page);

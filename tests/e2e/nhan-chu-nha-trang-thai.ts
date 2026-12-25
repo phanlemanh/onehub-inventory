@@ -1,7 +1,7 @@
 // Every state row ZL-5 adds, one for each row of the table the owner approved (_acceptance/nhan-chu-nha-tu-hom-nay/design.md): how
 // to come to it, and the words that must be read there, written by hand from the table and never read from the code. Where the words
 // differ from the table, the line says why.
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { AskView } from "../../src/modules/messaging/ask";
 import { sampleZaloPeople } from "../../src/modules/messaging/sample";
@@ -62,6 +62,25 @@ export const DRAWER: Record<string, AskState> = {
     row: "ST-today-nhan-soan",
     view: askView(),
     says: [OWNER.name, LAST],
+    buttons: [SEND],
+    box: QUESTION,
+  },
+  // Reading what was said before: the button back to the last words is there only then.
+  "reading-back": {
+    row: "ST-today-nhan-soan",
+    view: askView({
+      talk: {
+        entries: Array.from({ length: 30 }, (_, n) => came(n + 1, `Tin cũ ${n + 1}`, 3000 - n)),
+      },
+    }),
+    then: async (page) => {
+      const back = page.getByRole("dialog").locator('[data-slot="message-scroller-button"]');
+      await expect(back).toHaveAttribute("data-active", "false");
+      await page.getByRole("dialog").locator('[data-slot="message-scroller-viewport"]').hover();
+      await page.mouse.wheel(0, -2000);
+      await expect(back).toHaveAttribute("data-active", "true");
+    },
+    says: ["Tin cũ 1"],
     buttons: [SEND],
     box: QUESTION,
   },
@@ -260,8 +279,10 @@ export type InboxState = {
   row: string;
   path: string;
   tasks: object;
+  /** Whether the person keeps a unit; they do unless this says no. */
+  keeps?: boolean;
   change?: (all: Said) => void;
-  says: string[];
+  says: (string | RegExp)[];
   hides: string[];
 };
 export const INBOX: Record<string, InboxState> = {
@@ -276,7 +297,8 @@ export const INBOX: Record<string, InboxState> = {
     row: "ST-inbox-viec-ke",
     path: "/inbox/c0",
     tasks: { c0: [PRICE] },
-    says: ["Việc kế: Gọi chỉnh giá"],
+    // A name and its value in a list of facts: no colon between them on the screen.
+    says: [/Việc kế\s+Gọi chỉnh giá/],
     hides: [],
   },
   "resend-is-theirs": {
@@ -299,6 +321,15 @@ export const INBOX: Record<string, InboxState> = {
     row: "ST-inbox-khong-viec",
     path: "/inbox",
     tasks: {},
+    says: ["[Tên] An", "Lọc"],
+    hides: ["Gọi chỉnh giá", "Hỏi lại hàng chờ"],
+  },
+  // Whoever keeps no unit has no task to filter by (AC-10).
+  "no-unit": {
+    row: "ST-inbox-khong-viec",
+    path: "/inbox",
+    tasks: {},
+    keeps: false,
     says: ["[Tên] An"],
     hides: ["Gọi chỉnh giá", "Hỏi lại hàng chờ", "Lọc"],
   },

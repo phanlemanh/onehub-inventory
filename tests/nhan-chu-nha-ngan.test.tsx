@@ -404,6 +404,44 @@ describe("the unit went to somebody else", () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  // The database keeps the reason from whoever keeps nothing of that owner any more: what Zalo says of them is not theirs to hear.
+  it("and nothing else of that owner is theirs: the door gives no reason, and the same is said", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
+    answers["GET /tasks/t-1"] = says({ state: "not-done" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls, "not told that the unit went").toEqual([[{ message: MOVED }]]);
+  });
+
+  it("its owner left, and the door gives no reason: the unit stayed, so it is said of the owner", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /asks/l-001"] = says({ error: "conflict", why: "not-owner", owners: [B] }, 409);
+    answers["GET /tasks/t-1"] = says({ state: "not-done" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([
+      [{ message: "Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà." }],
+    ]);
+  });
+
+  it.each([
+    ["no reason, as for an owner who never wrote", {}],
+    ["a reason this page does not know", { why: "something-new" }],
+  ])("%s, and nothing changed hands: only that it did not go is said", async (_name, more) => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /tasks/t-1"] = says({ state: "not-done", ...more });
+    await pass(60_000);
+    expect(notifyResult.mock.calls, "a reason was guessed").toEqual([
+      [{ message: "Tin hỏi về căn S1.01-0901 chưa đi." }],
+    ]);
+  });
+
   it("its owner left while the unit stayed: said as that, never that the unit went", async () => {
     show();
     await open();

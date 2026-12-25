@@ -61,7 +61,7 @@ scene("E2 · mời, họ nhận lời, tìm lại rồi mới nhắn được", 
   await expect(drawer(page)).toContainText("Họ đồng ý rồi thì tìm lại để nhắn.");
   await expect(askBox(page)).toHaveCount(0);
   const early = await askDoor(page, a.listing, oneAsk(a.contactId));
-  expect([early.status, early.body["why"]], "first message to a non-friend accepted").toEqual([
+  expect([early.status, early.body.why], "first message to a non-friend accepted").toEqual([
     409,
     "never-wrote",
   ]);
@@ -142,10 +142,7 @@ scene(
     await expect(askBox(page), "merged friend mark opened the composer").toHaveCount(0);
     await expect(drawer(page)).toContainText(MERGED);
     const refused = await askDoor(page, a.listing, oneAsk(a.contactId));
-    expect([refused.status, refused.body["why"]], "drawer and door disagree").toEqual([
-      409,
-      "locked",
-    ]);
+    expect([refused.status, refused.body.why], "drawer and door disagree").toEqual([409, "locked"]);
     expect(w.calls("send-text")).toHaveLength(0);
 
     await look(page);

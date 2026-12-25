@@ -15,6 +15,8 @@ const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
 const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
 const NEXT = "src/modules/messaging/ui/inbox/next-task.test.tsx";
 const SENTENCE = "tests/nhan-chu-nha-cau-san.test.ts";
+/** The browser suite on the sample company; a break of it also names the size it is seen at. */
+const SAMPLE = "tests/e2e/nhan-chu-nha.spec.ts";
 
 const MESSAGING = "src/modules/messaging";
 const STORE = `${MESSAGING}/ask-store.ts`;
@@ -37,7 +39,7 @@ const everybody = (name, how, more = []) => ({
   check: [DRAWER, TWO_PRESSES],
 });
 
-/** @type {{ of: string, name: string, want: string, edits: [string, string | null, string][], check: [string, string] }[]} */
+/** @type {{ of: string, name: string, want: string, edits: [string, string | null, string][], check: [file: string, test: string, size?: string] }[]} */
 export const BREAKS = [
   {
     of: "E1",
@@ -300,6 +302,20 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "without a reason, the page does not look whether the unit went",
+    want: "not told that the unit went",
+    edits: [["src/modules/workspace/ui/use-asks.ts", ': stands !== "kept";', ": false;"]],
+    check: [DRAWER, "the door gives no reason, and the same is said"],
+  },
+  {
+    of: "E7",
+    name: "no reason is taken for a unit that went",
+    want: "a reason was guessed",
+    edits: [["src/modules/workspace/ui/use-asks.ts", ': stands !== "kept";', ": true;"]],
+    check: [DRAWER, "no reason, as for an owner who never wrote"],
+  },
+  {
+    of: "E7",
     name: "the row is marked at the press",
     want: "marked as sent before the outcome",
     edits: [
@@ -453,5 +469,93 @@ export const BREAKS = [
     want: `${MESSAGING}/ui/open-inbox.tsx`,
     edits: [[`${MESSAGING}/ui/open-inbox.tsx`, "`Mở ${LABELS.Inbox.pref}`", '"Mở Hộp thư"']],
     check: ["tests/language.test.ts", "does not hard-code labels"],
+  },
+  {
+    of: "E11",
+    name: "the row's own button is as small as on a wide screen",
+    want: "Today: under 44 px",
+    edits: [
+      [
+        TODAY,
+        "      <TouchTarget phoneOnly>\n        <Button\n          variant=\"outline\"\n          size=\"sm\"\n          aria-label={`${text} · ${name}`}",
+        "      <span>\n        <Button\n          variant=\"outline\"\n          size=\"sm\"\n          aria-label={`${text} · ${name}`}",
+      ],
+      [TODAY, "          {text}\n        </Button>\n      </TouchTarget>", "          {text}\n        </Button>\n      </span>"],
+    ],
+    check: [SAMPLE, "Today and its drawer, light", "360"],
+  },
+  {
+    of: "E11",
+    name: "the units beside a conversation name no next task",
+    want: "next-task-beside: ",
+    edits: [[`${INBOX}/units.tsx`, "{tasks?.has(unit.listingId) ? (", '{tasks?.has("") ? (']],
+    check: [SAMPLE, "the inbox and the records, light", "1440"],
+  },
+  {
+    of: "E11",
+    name: "the units beside a conversation have a next task without a name",
+    want: "next-task-beside: ",
+    edits: [[`${INBOX}/units.tsx`, "{NEXT_TASK[tasks.get(unit.listingId)!]}", '{""}']],
+    check: [SAMPLE, "the inbox and the records, light", "1440"],
+  },
+  {
+    of: "E11",
+    name: "whoever keeps no unit is given the filter",
+    want: "no-unit still shows Lọc",
+    edits: [[`${INBOX}/next-task.tsx`, "return mine && keeps ?", "return mine ?"]],
+    check: [SAMPLE, "the inbox and the records, light", "1440"],
+  },
+  {
+    of: "E11",
+    name: "the filter goes with the last task",
+    want: "no-task: Lọc",
+    edits: [[`${INBOX}/next-task.tsx`, "return mine && keeps ?", "return mine && keeps && (of === null || Object.keys(of).length > 0) ?"]],
+    check: [SAMPLE, "the inbox and the records, light", "1440"],
+  },
+  {
+    of: "E11",
+    name: "the button back to the last words is as small as on a wide screen",
+    want: "reading-back: under 44 px",
+    edits: [[`${ASK}/ask-body.tsx`, ' max-md:[&_[data-slot=message-scroller-button]]:size-11', ""]],
+    check: [SAMPLE, "Today and its drawer, light", "360"],
+  },
+  {
+    of: "E11",
+    name: "a filter that finds nothing opens a record nobody named",
+    want: "ST-inventory-no-results",
+    edits: [
+      [
+        "src/components/candidate/record-panel.tsx",
+        "  return new URLSearchParams(search).get(param);",
+        '  const asked = new URLSearchParams(search);\n  return asked.get(param) ?? (asked.has("q") ? "4d415500-0001-4000-8000-000000000015" : null);',
+      ],
+    ],
+    check: [SAMPLE, "a record that is not open has no way to the inbox", "1440"],
+  },
+  {
+    of: "E11",
+    name: "a filter that finds nothing shuts the record its address names",
+    want: "the record its address names has no way",
+    edits: [
+      [
+        "src/components/candidate/record-panel.tsx",
+        "  return new URLSearchParams(search).get(param);",
+        '  const asked = new URLSearchParams(search);\n  return asked.has("q") ? null : asked.get(param);',
+      ],
+    ],
+    check: [SAMPLE, "a record that is not open has no way to the inbox", "1440"],
+  },
+  {
+    of: "E11",
+    name: "a unit that went is told as an owner who changed",
+    want: "whoever pressed is not told that the unit went",
+    edits: [
+      [
+        "src/modules/workspace/ui/use-asks.ts",
+        'return kept ? "ownerChanged" : "moved";',
+        'return "ownerChanged";',
+      ],
+    ],
+    check: [SAMPLE, "held back because the unit had gone to somebody else", "1440"],
   },
 ];

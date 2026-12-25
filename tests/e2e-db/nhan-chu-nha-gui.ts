@@ -67,7 +67,11 @@ scene("E4 · một lần bấm một tin, tới đúng người", 420_000, async
     await askDoor(page, b.listing, again),
   ];
   expect([first.status, second.status]).toEqual([200, 200]);
-  expect(second.body["id"]).toBe(first.body["id"]);
+  expect(first.body.entry?.id, "the door names no message").toBeTruthy();
+  expect([second.body.entry?.id, second.body.taskId], "one press, two messages").toEqual([
+    first.body.entry?.id,
+    first.body.taskId,
+  ]);
   await until(() => sent().length === 2, "the question never left", 30_000);
   await w.asked(2);
   expect(sent().map((call) => call["to"])).toEqual([a.user, b.user]);

@@ -107,23 +107,30 @@ const saidRed = (out) =>
     .filter((line) => /^\s*(→ )?(\w*Error|error): |^\+ /.test(line))
     .join("\n");
 
-/** The part of a run's output that tells its failures: vitest's list of failed tests. A log line above it says nothing of why it is red. */
-function failures(out) {
+/** The part of a run's output that tells its failures: vitest's list of failed tests, Playwright's first one. A log line above it says nothing of why it is red. */
+function failures(out, sample) {
   const plain = stripVTControlCharacters(out);
-  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) /m);
+  const start = plain.search(sample ? /^ {2}1\) \[/m : /^.*⎯ Failed (?:Tests|Suites) /m);
   return start < 0 ? "" : plain.slice(start);
 }
 
-function red({ name, want, check: [file, only] }, dir, env) {
+function red({ name, want, check: [file, only, size] }, dir, env) {
+  // The suite on the sample company: its own dev server on the copy, and no database.
+  const sample = file.startsWith("tests/e2e/");
   const config = file.startsWith("tests/db/")
     ? ["-c", "vitest.db.config.ts"]
     : ["--coverage.enabled=false"];
   const pattern = only.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const r = sh("npx", ["vitest", "run", ...config, "--maxWorkers=1", file, "-t", pattern], {
-    cwd: dir,
-    env,
-  });
-  const pinned = r.status === 0 ? [] : assertionsWith(failures(r.out), want);
+  const r = sample
+    ? sh("npx", ["playwright", "test", `--project=${size}`, file, "--grep", pattern], {
+        cwd: dir,
+        env: { ...env, DATABASE_URL: "" },
+      })
+    : sh("npx", ["vitest", "run", ...config, "--maxWorkers=1", file, "-t", pattern], {
+        cwd: dir,
+        env,
+      });
+  const pinned = r.status === 0 ? [] : assertionsWith(failures(r.out, sample), want);
   if (pinned.some((said) => !fellOver(said))) {
     console.log(`${name}: red with «${want}»`);
     // The whole of it: another reader of what is red is then tried on the log, without running the breaks again.
@@ -135,7 +142,7 @@ function red({ name, want, check: [file, only] }, dir, env) {
     console.error(pinned[0]);
     return false;
   }
-  const ran = /Tests\s+.*\b\d+ (passed|failed)/.test(r.out);
+  const ran = (sample ? /^\s+\d+ (passed|failed)/m : /Tests\s+.*\b\d+ (passed|failed)/).test(r.out);
   const said = r.status === 0 ? "STAYED GREEN" : `red without «${want}»`;
   console.error(`${name}: ${ran ? said : `NO TEST RAN for «${only}»`}`);
   console.error(saidRed(r.out).split("\n").slice(0, 12).join("\n") || r.out.slice(-1500));

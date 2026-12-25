@@ -94,7 +94,7 @@ async function openInbox(page: Page, state: InboxState): Promise<void> {
   await inboxDoors(page, said(state.change));
   // Asked for last, answered first.
   await page.route("**/api/v1/messaging/next-tasks", (route) =>
-    route.fulfill({ json: { tasks: state.tasks, keeps: true } }),
+    route.fulfill({ json: { tasks: state.tasks, keeps: state.keeps ?? true } }),
   );
   await page.goto(`${state.path}${state.path.includes("?") ? "&" : "?"}role=ListAgent`);
   await pageReady(page);
@@ -106,7 +106,10 @@ async function reachInbox(page: Page, name: string, state: InboxState): Promise<
   if (name === "next-task-beside" && width(page) < 1280)
     await page.getByRole("button", { name: /^SA5 12\.08/ }).click();
   const words = () => page.evaluate(() => document.body.innerText);
-  for (const one of state.says) await expect.poll(words, `${name}: ${one}`).toContain(one);
+  for (const one of state.says)
+    await expect
+      .poll(words, `${name}: ${String(one)}`)
+      [typeof one === "string" ? "toContain" : "toMatch"](one as string & RegExp);
   const lines = (await words()).split("\n").map((line) => line.trim());
   for (const gone of state.hides) expect(lines, `${name} still shows ${gone}`).not.toContain(gone);
   await dungYen(page);
@@ -151,11 +154,15 @@ const overflow = (page: Page) =>
     }
     return out;
   });
-/** Buttons too small for a finger, by what takes the press. */
+/** Buttons too small for a finger, by what takes the press. The scroller's button at the last words is not shown and takes none. */
 const small = (where: Locator) =>
   where.getByRole("button").evaluateAll((els) =>
     els
-      .filter((el) => (el as HTMLElement).checkVisibility())
+      .filter(
+        (el) =>
+          (el as HTMLElement).checkVisibility() &&
+          !el.matches('[data-slot="message-scroller-button"][data-active="false"]'),
+      )
       .map((el) => {
         const own = el.getBoundingClientRect();
         const target = (el.closest('[data-slot="touch-target"]') ?? el).getBoundingClientRect();
@@ -190,7 +197,8 @@ for (const colorScheme of ["light", "dark"] as const) {
           row,
         ).toHaveText(says);
       expect(await overflow(page)).toEqual([]);
-      if (phone(page)) expect(await small(page.getByRole("main"))).toEqual([]);
+      if (phone(page))
+        expect(await small(page.getByRole("main")), "Today: under 44 px").toEqual([]);
       expect(await axe(page, "main")).toEqual([]);
       await shot(page, "today-asked", colorScheme);
     });
@@ -244,12 +252,24 @@ test("a record that is not open has no way to the inbox", async ({ page }) => {
     expect(records[screen], `${screen}: the address does not name the record`).not.toBe("");
   }
   for (const { screen, state, row } of CLOSED_RECORDS) {
-    const how = state === "no-results" ? "q=khong-co-ai-ten-nay" : `state=${state}`;
-    await page.goto(`/${screen}?role=ListAgent&zalo=talked&record=${records[screen]}&${how}`);
+    // A filter that finds nothing leaves no line to open, but does not shut a record its address names: that one has its way.
+    const how =
+      state === "no-results" ? "q=khong-co-ai-ten-nay" : `record=${records[screen]}&state=${state}`;
+    await page.goto(`/${screen}?role=ListAgent&zalo=talked&${how}`);
     await pageReady(page);
     await expect(page.getByRole("main")).toBeVisible();
     await dungYen(page);
     await expect(page.getByRole("link", { name: WAY }), row).toHaveCount(0);
+  }
+  for (const { screen } of RECORDS) {
+    await page.goto(
+      `/${screen}?role=ListAgent&zalo=talked&record=${records[screen]}&q=khong-co-ai-ten-nay`,
+    );
+    await regionReady(page);
+    const named = page.locator('[data-slot="record-panel"]').getByRole("link", { name: WAY });
+    await expect(named.first(), `${screen}: the record its address names has no way`).toBeVisible(
+      SOON,
+    );
   }
 });
 
@@ -260,13 +280,14 @@ test("held back because the unit had gone to somebody else: whoever pressed is t
   let sent = false;
   const taskId = "00000000-0000-4000-8000-0000000000aa";
   await openToday(page, "ready", {
-    "GET /asks/*": askView(),
+    // The unit is somebody else's from the press on: its own door is shut to this person.
+    "GET /asks/*": () => (sent ? 404 : askView()),
     "POST /asks/*": () => {
       sent = true;
       return { ...went(2, "x", 0, { delivery: "sending" }), taskId };
     },
     "GET /asks": () => ({ zalo: "connected", reach: [], marks: {} }),
-    [`GET /tasks/${taskId}`]: { state: "not-done", at: ago(0), why: "unit-moved" },
+    [`GET /tasks/${taskId}`]: { state: "not-done", at: ago(0) },
   });
   await writers(page).first().click();
   await button(drawer(page), SEND).click();
@@ -274,7 +295,9 @@ test("held back because the unit had gone to somebody else: whoever pressed is t
   expect(sent).toBe(true);
   // The page reads what became of it every fifteen seconds.
   const told = page.getByText(/^Tin chưa đi: bạn không còn giữ căn .+\.$/);
-  await expect(told).toBeVisible({ timeout: 25_000 });
+  await expect(told, "whoever pressed is not told that the unit went").toBeVisible({
+    timeout: 25_000,
+  });
   expect(await overflow(page)).toEqual([]);
 });
 

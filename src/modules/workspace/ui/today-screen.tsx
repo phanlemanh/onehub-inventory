@@ -304,20 +304,22 @@ export function TodayScreen({
     // The row's one button, outline as on the wide screen: a list of solid buttons breaks the one main button of a
     // screen (the rule «hai nut chinh» of tests/e2e/may-giu-nut.spec.ts; the family's slot one-button, trang-chu.md).
     return (
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label={`${text} · ${name}`}
-        disabled={!online || calling !== null}
-        aria-busy={calling === l.id || undefined}
-        ref={(el) => {
-          if (el) buttons.current.set(l.id, el);
-          else buttons.current.delete(l.id);
-        }}
-        onClick={() => void call(l, reminder)}
-      >
-        {text}
-      </Button>
+      <TouchTarget phoneOnly>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`${text} · ${name}`}
+          disabled={!online || calling !== null}
+          aria-busy={calling === l.id || undefined}
+          ref={(el) => {
+            if (el) buttons.current.set(l.id, el);
+            else buttons.current.delete(l.id);
+          }}
+          onClick={() => void call(l, reminder)}
+        >
+          {text}
+        </Button>
+      </TouchTarget>
     );
   };
 
@@ -521,9 +523,9 @@ export function TodayScreen({
           side={phone === true ? "bottom" : "right"}
           // An answer may come after the drawer was closed, when another unit has it.
           onClose={() => setOpened((now) => (now?.id === messaged.listing.id ? null : now))}
-          onSent={(mark, taskId) => {
+          onSent={(mark, task) => {
             const { listing: l } = messaged;
-            asks.sent(l.id, mark, taskId && { listingId: l.id, unitCode: codeOf(l), taskId });
+            asks.sent(l.id, mark, task && { listingId: l.id, unitCode: codeOf(l), ...task });
           }}
           onMoved={() => told("moved")}
           onRefused={() => told("notSent")}

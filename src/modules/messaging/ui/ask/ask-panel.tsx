@@ -31,7 +31,7 @@ export interface AskPanelProps {
   side: "right" | "bottom";
   onClose: () => void;
   /** With its task the message is stored and the drawer closes; without one nobody knows, and it stays. */
-  onSent: (mark: AskMark, taskId?: string) => void;
+  onSent: (mark: AskMark, task?: { taskId: string; contactId: string }) => void;
   /** The unit is no longer this person's, and nothing was stored. */
   onMoved: () => void;
   /** Nothing was stored, and the drawer does not show it: it was closed, or is with another owner. */
@@ -94,9 +94,9 @@ export function AskPanel({
           !unsure,
       );
   const { asked, send, seek, choose, again } = useAsk(listing.id, {
-    onSent: (mark, taskId) => {
-      onSent(mark, taskId);
-      if (taskId && !typing()) leave();
+    onSent: (mark, task) => {
+      onSent(mark, task);
+      if (task && !typing()) leave();
     },
     onMoved: (to) => {
       onMoved();

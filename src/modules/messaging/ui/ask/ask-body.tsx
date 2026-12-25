@@ -231,7 +231,8 @@ function LastWords({ entries, name, now }: { entries: Words[]; name: string; now
   const days = entries.map((entry) => dayName(writtenAt(entry), now));
   return (
     // As high as a few messages on a phone, whose sheet has no height of its own; the rest of the panel beside a list.
-    <div className="h-60 min-h-0 border-y bg-muted md:h-auto md:flex-1">
+    // The button back to the last words is as wide as a finger there (the rule of record-panel.tsx).
+    <div className="h-60 min-h-0 border-y bg-muted max-md:[&_[data-slot=message-scroller-button]]:size-11 md:h-auto md:flex-1">
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller>
           <MessageScrollerViewport aria-label={talkWith(name)}>
