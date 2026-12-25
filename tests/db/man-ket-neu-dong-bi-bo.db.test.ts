@@ -664,6 +664,7 @@ describe("(4) nothing of the listing that is in the way", () => {
       const r = await o.send(run, 0, { who });
       expect([r.status, r.text], who).toEqual([404, '{"error":"not-found"}']);
     }
+    await o.toldOnce(run, await o.rest(run));
   });
 });
 
@@ -723,7 +724,10 @@ describe("(5) a batch sent again", () => {
     const { run } = await twoBatches(o);
     await o.remove(listingIdOf(run.id, 0));
     await o.offer("GOC-1", "X", SONG);
-    expect((await o.sent(run, 1)).answer.leftOut).toEqual([{ row: BATCH_ROWS, why: "listed" }]);
+    const last = await o.sent(run, 1);
+    expect(last.answer.leftOut).toEqual([{ row: BATCH_ROWS, why: "listed" }]);
+    // The first row has lost its listing as well: its batch sent again names it.
+    await o.toldOnce(run, [await o.sent(run, 0), last]);
   });
 });
 
@@ -751,6 +755,10 @@ describe("(6) what is written does not change", () => {
     await o.offer("SA1-01.01");
     const res = await o.openWith(t, m);
     expect([res.status, await res.json()]).toEqual([409, { error: "counts-changed" }]);
+    // The screen reads the preview again: that one promises the two other rows, and they are added.
+    const run = await o.start(t);
+    expect(run.promised).toEqual([1, 2]);
+    await o.toldOnce(run, await o.rest(run));
   });
 
   it("counts that make up for each other let it open: the promised row is named, the other gets its listing", async () => {
@@ -855,6 +863,7 @@ describe("(6) what is written does not change", () => {
       expect(r.status, `reading ${n + 1}: ${r.text}`).toBe(200);
       expect(r.answer.leftOut, `reading ${n + 1}`).toBeNull();
       expect(await o.written(run), `reading ${n + 1}: the batch was lost`).toEqual(new Set([1, 2]));
+      await o.toldOnce(run, await o.rest(run));
     }
   }, 240_000);
 });
