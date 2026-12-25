@@ -3,6 +3,7 @@
 // a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, once, and
 // nobody calls a Zalo address directly. Row ZL-4 adds the invitation to be friends, held the same way, and that the product
 // asks for a lookup, an invitation or a message on a press alone: in no loop, on no timer, not when something opens.
+// Of the doors of row ZL-5 one alone sends, once: the press of one unit to one of its owners.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -376,7 +377,7 @@ describe("only the task table sends a Zalo message", () => {
 });
 
 /** What puts one task in the table, by the name the product calls it: the store's function, the doors, the screen's own. */
-const PLACES = new Set(["placeTask", "lookContact", "lookNumber"]);
+const PLACES = new Set(["placeTask", "placeMessage", "sendAsk", "lookContact", "lookNumber"]);
 const DOOR = /^\/(lookups\/(contact|number)|invitations|find)$/;
 /** These are words of other things too: here only when asked of the screen's own holders. */
 const PLACES_OF = /\b(people|feed|inbox)\??\.(find|invite|look)$/;
@@ -626,5 +627,122 @@ describe("giving, saving, correcting, unlocking and being there only record", ()
   ])("goes red on %s", (_what, name, code, want) => {
     const file = recorder(name);
     expect(reachesOut(planted(file, (text) => `${text}${code}\n`))).toEqual([`${file} ${want}`]);
+  });
+});
+
+const ASK_STORE = "src/modules/messaging/ask-store.ts";
+const ASK_DOORS = "src/modules/messaging/ask-http.ts";
+const ASK_ROUTE = "src/app/api/v1/messaging/asks/[listing]/route.ts";
+/** Everything of the module that can put a task in the table, as a file of it may import it. */
+const SENDERS = /^(placeTask|placeMessage|findForConversation|findOwner)$/;
+
+/** Every use of a name in a file outside its imports, as the top-level function or constant it stands in. */
+function usesIn(file: string, text: string, is: (name: string) => boolean): string[] {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  for (const statement of source.statements) {
+    if (ts.isImportDeclaration(statement)) continue;
+    const at = ts.isFunctionDeclaration(statement)
+      ? (statement.name?.text ?? "default")
+      : ts.isVariableStatement(statement)
+        ? statement.declarationList.declarations.map((d) => d.name.getText()).join(" ")
+        : "the file";
+    const visit = (node: ts.Node): void => {
+      if (ts.isIdentifier(node) && is(node.text) && node.parent !== statement) found.push(at);
+      ts.forEachChild(node, visit);
+    };
+    visit(statement);
+  }
+  return found;
+}
+
+/** Where row ZL-5 sends beyond its one press, as `file what`; nothing when only that press reaches the task table. */
+function asksBeyond(files: Map<string, string>): string[] {
+  const store = files.get(ASK_STORE) ?? "";
+  const found = usesIn(ASK_STORE, store, (name) => SENDERS.test(name))
+    .filter((at, n) => at !== "sendAsk" || n > 0)
+    .map((at) => `${ASK_STORE} sends in ${at}`);
+  if (/messaging_place_task/.test(store)) found.push(`${ASK_STORE} places a task itself`);
+  const doors = files.get(ASK_DOORS) ?? "";
+  if (usesIn(ASK_DOORS, doors, (name) => SENDERS.test(name)).length)
+    found.push(`${ASK_DOORS} sends by itself`);
+  // One use, and it is the whole answer of the door named `send`.
+  if (
+    usesIn(ASK_DOORS, doors, (name) => name === "sendAsk").length !== 1 ||
+    !doors.includes('    send: handler("sendMessage", json, Asked, sendAsk),')
+  )
+    found.push(`${ASK_DOORS} sends from another door`);
+  for (const [file, text] of files) {
+    if (!file.startsWith("src/app/") || !text.includes("askHandlers")) continue;
+    for (const at of usesIn(file, text, (name) => name === "send"))
+      if (file !== ASK_ROUTE || at !== "POST") found.push(`${file} sends on ${at}`);
+  }
+  return found;
+}
+
+describe("of the doors of row ZL-5 the press of one unit alone sends", () => {
+  it("holds for the doors as they are", () => {
+    for (const file of [ASK_STORE, ASK_DOORS, ASK_ROUTE]) expect(files.has(file), file).toBe(true);
+    expect(usesIn(ASK_ROUTE, files.get(ASK_ROUTE)!, (name) => name === "send")).toEqual(["POST"]);
+    expect(asksBeyond(files)).toEqual([]);
+  });
+
+  const end = (code: string) => (text: string) => `${text}${code}\n`;
+  const TALKS = "src/app/api/v1/messaging/talks/route.ts";
+  it.each([
+    [
+      "a reading that sends",
+      ASK_STORE,
+      end('export const warm = (c: DbClient) => placeMessage(c, "x", {} as never);'),
+      `${ASK_STORE} sends in warm`,
+    ],
+    [
+      "a second message of the same press",
+      ASK_STORE,
+      (text: string) =>
+        text.replace(
+          "  return placeMessage(client, talk.id,",
+          "  await placeMessage(client, talk.id, written);\n  return placeMessage(client, talk.id,",
+        ),
+      `${ASK_STORE} sends in sendAsk`,
+    ],
+    [
+      "a task placed in the database itself",
+      ASK_STORE,
+      end('const direct = "select app.messaging_place_task($1)";'),
+      `${ASK_STORE} places a task itself`,
+    ],
+    [
+      "a door that opens and sends",
+      ASK_DOORS,
+      (text: string) =>
+        text.replace(
+          'handler("viewConversations", query, Owner, readAsk)',
+          'handler("viewConversations", query, Owner, sendAsk as never)',
+        ),
+      `${ASK_DOORS} sends from another door`,
+    ],
+    [
+      "the opening of the drawer",
+      ASK_ROUTE,
+      (text: string) => text.replace("askHandlers().open(", "askHandlers().send("),
+      `${ASK_ROUTE} sends on GET`,
+    ],
+    [
+      "another route",
+      TALKS,
+      (text: string) => text.replace("askHandlers().talks(", "askHandlers().send("),
+      `${TALKS} sends on GET`,
+    ],
+  ])("goes red on %s", (_what, file, change, want) => {
+    const after = planted(file, change);
+    expect(after.get(file), "nothing was planted").not.toBe(files.get(file));
+    expect(asksBeyond(after)).toEqual([want]);
+  });
+
+  it("goes red on one press that asks every owner in turn", () => {
+    const FILE = "src/modules/messaging/planted.ts";
+    const every = "owners.map((o) => sendAsk(client, id, { ...asked, contactId: o.id }));";
+    expect(unpressed(planted(FILE, () => every))).toEqual([`${FILE}:1 asks in a loop`]);
   });
 });
