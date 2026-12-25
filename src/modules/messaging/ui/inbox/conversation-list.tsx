@@ -24,7 +24,7 @@ import {
   unitsLine,
 } from "./copy";
 import { Face } from "./face";
-import { InviteRow, useIsPerson, useKnownSentence } from "./invite";
+import { InviteRow, useIsPerson, useKnownSentence, useLooksAgain } from "./invite";
 import { FindButton, FindStatus, type Lookups, type Search } from "./lookup";
 import { Notice } from "./notice";
 
@@ -286,8 +286,9 @@ function OwnerRow({
 }) {
   const known = useKnownSentence(owner.contactId);
   const invitable = useIsPerson(owner.contactId) && !talking;
+  const looksAgain = useLooksAgain(owner.contactId) && invitable;
   const found = owner.found || search.end === "found";
-  const offered = canFind && (!found || more) && owner.phones > 0;
+  const offered = canFind && (!found || more) && owner.phones > 0 && !looksAgain;
   const instead =
     found && !talking
       ? invitable

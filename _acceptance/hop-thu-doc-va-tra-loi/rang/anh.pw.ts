@@ -121,7 +121,7 @@ test("ảnh mọi trạng thái", async ({ page, baseURL }) => {
     await shot(page, "no-match");
     await search(page).fill("S3 05.05");
     await button(page, "Tìm trên Zalo").click();
-    await shows("Đã thấy trên Zalo.");
+    await shows("Chưa kết bạn với Zalo của sàn.");
     await shot(page, "found-silent");
     await search(page).fill("S4 09.10");
     await shot(page, "search");

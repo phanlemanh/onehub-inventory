@@ -188,25 +188,28 @@ export function ZaloPerson({
     const card = same || elsewhere ? found : undefined;
     const sentence = says && relationSentence(says, spoken, new Date(), elsewhere);
     const canLook = hasPhone && offer.lookRoom && !off;
-    const button = writing ? null : offers === "invite" && offer.inviteRoom && !off ? (
-      <TouchTarget phoneOnly>
-        <Button
-          ref={invite}
-          variant="outline"
-          size="sm"
-          data-action="sendFriendInvitation"
-          onClick={() => {
-            people.open(contactId);
-            onInvite?.(spoken.conversationId!);
-          }}
-        >
-          <UserPlusIcon aria-hidden />
-          {C.invite}
-        </Button>
-      </TouchTarget>
-    ) : offers === "look" && canLook ? (
-      <LookButton onClick={() => void people.look(contactId)} />
-    ) : null;
+    // In the list a greeting begun is written elsewhere: the button goes back to it, to the person it was begun for.
+    const begun = onInvite && writing;
+    const button =
+      box || writing?.sending ? null : offers === "invite" && offer.inviteRoom && !off ? (
+        <TouchTarget phoneOnly>
+          <Button
+            ref={invite}
+            variant="outline"
+            size="sm"
+            data-action="sendFriendInvitation"
+            onClick={() => {
+              if (!begun) people.open(contactId);
+              onInvite?.((begun || spoken).conversationId!);
+            }}
+          >
+            <UserPlusIcon aria-hidden />
+            {C.invite}
+          </Button>
+        </TouchTarget>
+      ) : offers === "look" && canLook ? (
+        <LookButton onClick={() => void people.look(contactId)} />
+      ) : null;
     let next: ReactNode = null;
     if (box) {
       const locked = off
@@ -240,7 +243,7 @@ export function ZaloPerson({
       const lines = live
         ? [
             offers === "invite" &&
-              !writing &&
+              !writing?.sending &&
               (off ? C.noInvite(offer) : !offer.inviteRoom && C.inviteFull),
             offers === "look" && !later && noFindSentence(offer, offer.lookRoom),
           ]

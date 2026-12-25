@@ -5,7 +5,17 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { signInWithCode } from "./dang-nhap-vai";
 import { another, box, openInbox, rowOf, search } from "./hop-thu-san";
-import { INVITE, LOOK, lookUp, MARK, NOT_FRIEND, peopleWorld, SEND, SOON } from "./ket-ban-san";
+import {
+  FRIEND,
+  INVITE,
+  LOOK,
+  lookUp,
+  MARK,
+  NOT_FRIEND,
+  peopleWorld,
+  SEND,
+  SOON,
+} from "./ket-ban-san";
 import { until } from "./zalo-san";
 
 const GREETING = "Chào chị, em xin kết bạn ạ.";
@@ -32,17 +42,42 @@ const press = (where: ReturnType<typeof talk>, name: string) =>
   where.getByRole("button", { name, exact: true }).click();
 const invitations = () => at.asked("ask-friend");
 
-test("looked up and invited from the inbox: Enter and «Thôi» send nothing, one press sends one invitation with those words", async ({
-  page,
-}) => {
-  const who = await at.person(71);
+/** Looked up in the list of the inbox, which says that they are not friends; then «Kết bạn». */
+async function begin(page: Page, who: Who) {
   await signInWithCode(page, at.w.D.email);
   const row = await find(page, who);
   await press(row, LOOK);
   await expect(row).toContainText(NOT_FRIEND, SEEN);
-  await expect(page.locator("body"), "a name of Zalo in the inbox").not.toContainText(who.zalo);
   await press(row, INVITE);
-  const here = talk(page, who);
+  return talk(page, who);
+}
+
+test("looked up from the inbox: whether they are friends is said, a friend is not invited, no name of Zalo is shown", async ({
+  page,
+}) => {
+  const [who, friend] = [await at.person(71), await at.person(75, at.w.D, [], "friend")];
+  await signInWithCode(page, at.w.D.email);
+  for (const [one, says, buttons] of [
+    [who, NOT_FRIEND, [INVITE]],
+    [friend, FRIEND, []],
+  ] as const) {
+    const row = await find(page, one);
+    await press(row, LOOK);
+    await expect(row).toContainText(says, SEEN);
+    await expect(row.getByRole("button"), `the buttons beside «${says}»`).toHaveText([...buttons]);
+    await expect(page.locator("body"), "a name of Zalo in the inbox").not.toContainText(one.zalo);
+  }
+  await openInbox(page, { contactId: friend.contact });
+  await expect(talk(page, friend)).toContainText(FRIEND, SEEN);
+  await expect(talk(page, friend).getByRole("button", { name: INVITE, exact: true })).toHaveCount(
+    0,
+  );
+  expect(at.asked("find-user"), "one press, one lookup").toHaveLength(2);
+  expect(invitations()).toEqual([]);
+});
+
+test("the greeting of the inbox: Enter and «Thôi» send nothing", async ({ page }) => {
+  const here = await begin(page, await at.person(76));
   await expect(here).toContainText(COMES_HERE, SOON);
   await expect(greeting(page)).toHaveValue(/Em xin kết bạn/);
   await expect(greeting(page)).not.toHaveValue(/MAU-/);
@@ -54,8 +89,13 @@ test("looked up and invited from the inbox: Enter and «Thôi» send nothing, on
   await page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }).click();
   await expect(greeting(page)).toHaveCount(0);
   expect(invitations(), "sent without a press on send").toEqual([]);
+});
 
-  await press(here, INVITE);
+test("the greeting of the inbox: a double press on send sends one invitation with those words", async ({
+  page,
+}) => {
+  const who = await at.person(77);
+  const here = await begin(page, who);
   await greeting(page).fill(GREETING);
   await here.getByRole("button", { name: SEND, exact: true }).dblclick();
   await expect(here).toContainText(MARK, SEEN);
@@ -63,6 +103,19 @@ test("looked up and invited from the inbox: Enter and «Thôi» send nothing, on
     invitations().map((c) => [c["to"], c["greeting"]]),
     "the invitation of the inbox",
   ).toEqual([[who.user, GREETING]]);
+});
+
+test("a greeting begun and left for the list: «Kết bạn» goes back to the same words, and nothing was sent", async ({
+  page,
+}) => {
+  const who = await at.person(78);
+  await begin(page, who);
+  await greeting(page).fill(GREETING);
+  // The list stands beside the conversation at this width.
+  const row = page.getByRole("listitem").filter({ hasText: who.name });
+  await press(row, INVITE);
+  await expect(greeting(page), "the words were begun anew").toHaveValue(GREETING);
+  expect(invitations()).toEqual([]);
 });
 
 test("invited on a unit: the one who did and a colleague read the same mark in the inbox, and nobody looks up again", async ({

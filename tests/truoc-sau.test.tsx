@@ -88,15 +88,15 @@ function openMenu(trigger: Element) {
     fireEvent.click(trigger);
   });
 }
-async function sort(header: string) {
+async function sort(header: string, way = /Tăng dần/) {
   const head = [...document.querySelectorAll("thead th")].find((th) =>
     th.textContent?.includes(header),
   )!;
   openMenu(head.querySelector("button")!);
   fireEvent.click(
     await screen
-      .findByRole("menuitemradio", { name: /Tăng dần/ })
-      .catch(() => screen.findByRole("menuitem", { name: /Tăng dần/ })),
+      .findByRole("menuitemradio", { name: way })
+      .catch(() => screen.findByRole("menuitem", { name: way })),
   );
 }
 async function group() {
@@ -252,6 +252,23 @@ const CASES: Case[] = [
       await sort("Căn");
     },
     left: ["a", "c", "d", "e"],
+    previous: null,
+    next: null,
+    says: ORDERED,
+  },
+  {
+    what: "it left by itself, then the same column is ordered the other way",
+    open: "b",
+    before: async () => {
+      only();
+      await sort("Căn");
+    },
+    then: async () => {
+      reload({ b: "da" });
+      expect(button("Sau").disabled).toBe(false);
+      await sort("Căn", /Giảm dần/);
+    },
+    left: ["e", "d", "c", "a"],
     previous: null,
     next: null,
     says: ORDERED,

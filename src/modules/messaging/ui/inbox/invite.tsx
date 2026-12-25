@@ -43,6 +43,12 @@ export function useKnownSentence(contactId: string): string | undefined {
   return relationSentence(standing(view).says!, view, new Date());
 }
 
+/** The block of the owner has its own button to look again: a second one beside it would say the same and ask another door. */
+export const useLooksAgain = (contactId: string) => {
+  const view = usePeople()?.[1].relations?.[contactId];
+  return view !== undefined && standing(view).offers === "look";
+};
+
 const isPerson = (view: RelationView | undefined) => view?.known === "person";
 /** There is a person of this owner to speak of, whom nobody spoke with. */
 export const useIsPerson = (contactId: string) => isPerson(usePeople()?.[1].relations?.[contactId]);

@@ -151,6 +151,27 @@ const BREAKS = [
   ],
   [
     "E3",
+    "the inbox looks up without asking about the friendship",
+    ["looked up without asking whether they are friends"],
+    [`${M}/conversation-store.ts`, "    card: true,\n", "    card: false,\n"],
+    unit(`${M}/inbox-http.test.ts`, "asks for the person's card"),
+  ],
+  [
+    "E3",
+    "the row of the list has no button while a greeting is written",
+    ["no way back to the words being written"],
+    [BLOCK, "box || writing?.sending ? null", "writing ? null"],
+    block("a greeting begun and left"),
+  ],
+  [
+    "E3",
+    "the row of the list begins the greeting anew",
+    ["the words go to another person"],
+    [BLOCK, "onInvite?.((begun || spoken).conversationId!)", "onInvite?.(spoken.conversationId!)"],
+    block("a greeting begun and left"),
+  ],
+  [
+    "E3",
     "the invitation goes to whoever is known now",
     ["sent to the other person"],
     [
@@ -636,6 +657,17 @@ const BREAKS = [
       GRID,
       "    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),\n    [filters, sortBy?.field, sortBy?.direction, isGrouped],\n",
       "    () => ({ filters }),\n    [filters],\n",
+    ],
+    walks,
+  ],
+  [
+    "E12",
+    "the other way round is the same list",
+    ["steps on after a new order"],
+    [
+      GRID,
+      "    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),\n    [filters, sortBy?.field, sortBy?.direction, isGrouped],\n",
+      "    () => ({ filters, field: sortBy?.field, isGrouped }),\n    [filters, sortBy?.field, isGrouped],\n",
     ],
     walks,
   ],

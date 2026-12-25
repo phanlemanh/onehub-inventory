@@ -15,7 +15,7 @@ tep() {
   case "$1" in
     E1) echo "$C/owner-part.test.tsx $C/person-slots.test.tsx||tim lan-luot" ;;
     E2) echo "services/zalo/test/zalo-adapter.test.ts services/zalo/test/task-table.test.ts services/zalo/test/service-loop.test.ts $M/people-http.test.ts $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx src/components/candidate/row-actions.test.tsx||khong-thay" ;;
-    E3) echo "$M/greeting.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox|ket-ban-hop-thu|mot-lan-bam tim cham hop-thu" ;;
+    E3) echo "$M/greeting.test.ts $M/inbox-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox|ket-ban-hop-thu|mot-lan-bam tim cham hop-thu" ;;
     E4) echo "|ket-ban|da-moi hop-thu" ;;
     E5) echo "$M/relation.test.ts $M/relation-store.test.ts|ket-ban-chuyen-cuoc ket-ban-hop-thu hop-thu hop-thu-viec hop-thu-api|ket-cuc cham hop-thu" ;;
     E6) echo "||chua-noi" ;;

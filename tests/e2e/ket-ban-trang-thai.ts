@@ -100,6 +100,8 @@ export function inboxIn({ zalo, lost }: Pick<State, "zalo" | "lost">): Said {
     const since =
       state === "connected" ? {} : { since: new Date(Date.now() - 480_000).toISOString() };
     Object.assign(inbox, { channel: { state, ...since, ...(admins && { admins }) }, offer });
+    // Nobody unknown wrote: with such a message the list also offers the owner's other number (ZL-2).
+    inbox.held = false;
     const owner = inbox.owners.find((one) => one.contactId === contactId)!;
     Object.assign(owner, { relation, found: relation.known === "person" });
     talks[contactId] = {
