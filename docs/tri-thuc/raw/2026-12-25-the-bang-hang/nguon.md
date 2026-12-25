@@ -6,4 +6,4 @@ ai: Phan Le Manh
 ---
 
 - `kiem-ke.md` a6a7f851753ba892225e7412cada9e7f9221af6f
-- `loi-chu-kho.md` fde91f41cd66f9651eb267402ebcc70f5e9659a8
+- `loi-chu-kho.md` 4d61825e58332f9b6db2244e260ff7512f672981
