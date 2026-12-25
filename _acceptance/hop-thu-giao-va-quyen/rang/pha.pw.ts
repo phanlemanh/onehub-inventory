@@ -24,7 +24,7 @@ import { SCENES as CALL } from "../../../tests/e2e-db/giao-xac-nhan";
 import { sleep } from "../../../tests/e2e-db/zalo-san";
 import { functionOf, replaceOnce } from "./di-tru.ts";
 import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
-import { fellOver } from "./sap.ts";
+import { assertionsWith, fellOver } from "./sap.ts";
 
 const SCENES: Record<string, Scenes> = {
   "cho": PLACES,
@@ -120,12 +120,16 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       if (sql) await owner.query(sql[1]);
       if (files.length > 0) await served(baseURL!); // the next break starts from the whole product
     }
-    const said = failure instanceof Error ? failure.message : String(failure ?? "");
+    // As a runner prints it, so that it is read as the breaks of the unit and database tests are.
+    const said = stripVTControlCharacters(
+      failure instanceof Error ? `${failure.name}: ${failure.message}` : String(failure ?? ""),
+    );
     // For whoever reads the log: why it is red, not only that the pinned words are in it.
-    console.log(`${name}: ${stripVTControlCharacters(said).replace(/\s+/g, " ").slice(0, 400)}`);
+    console.log(`${name}: ${said.replace(/\s+/g, " ").slice(0, 400)}`);
     expect(said, "the break stayed green").not.toBe("");
-    expect(said).toContain(want);
-    expect(fellOver(said), "the product fell over: this break proves nothing").toBeNull();
+    const [carrying] = assertionsWith(said, want);
+    expect(carrying, `red without «${want}»: ${said}`).toBeDefined();
+    expect(fellOver(carrying!), "the product fell over: this break proves nothing").toBeNull();
     expect(fell, "a door fell over: this break proves nothing").toEqual([]);
   });
 }

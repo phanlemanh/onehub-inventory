@@ -18,6 +18,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { fileURLToPath } from "node:url";
 
 import { broken, functionOf, replaceOnce } from "./di-tru.ts";
@@ -106,6 +107,14 @@ const saidRed = (out) =>
     .filter((line) => /^\s*(→ )?(\w*Error|error): |^\+ /.test(line))
     .join("\n");
 
+/** The part of a run that tells its failures, without the colours: the names of the cases that passed are not in it. */
+function failures(out) {
+  const plain = stripVTControlCharacters(out);
+  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) |^ +1\) \[/m);
+  // Playwright sets a failure in by four spaces, the signs of a difference with it.
+  return start < 0 ? "" : plain.slice(start).replace(/^ {4}/gm, "");
+}
+
 function red({ name, want, check: [file, only] }, dir, env) {
   const config = file.startsWith("tests/db/")
     ? ["-c", "vitest.db.config.ts"]
@@ -116,9 +125,11 @@ function red({ name, want, check: [file, only] }, dir, env) {
     cwd: dir,
     env,
   });
-  const pinned = r.status === 0 ? [] : assertionsWith(r.out, want);
+  const pinned = r.status === 0 ? [] : assertionsWith(failures(r.out), want);
   if (pinned.some((said) => !fellOver(said))) {
     console.log(`${name}: red with «${want}»`);
+    // What it was red with, so that another reader can be tried on the log instead of on the machine.
+    console.log(pinned.join("\n").replace(/^/gm, "    | "));
     return true;
   }
   if (pinned.length > 0) {
