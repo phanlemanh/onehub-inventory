@@ -30,14 +30,21 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 
 ### Ma trận trạng thái
 
-Đo trên thứ hàng ZL-4 thêm vào phần «Chủ nhà» của hồ sơ căn: khối «người Zalo» dưới số, ô lời chào và mục «…». Trạng thái của lưới, của
-ngăn và của chính phần «Chủ nhà» là của các hàng trước, không đổi.
+Đo trên thứ hàng ZL-4 thêm vào phần «Chủ nhà» của hồ sơ căn: khối «người Zalo» dưới số, ô lời chào và mục «…». Phần còn lại của màn,
+so với `main` ở `9796466ff`:
+
+- Không đổi một dòng: lưới Bảng hàng (`src/modules/listings/ui/inventory-grid.tsx`), hồ sơ căn (`src/modules/listings/ui/listing-record.tsx`)
+  và ngăn (`src/components/candidate/record-panel.tsx`).
+- Có đổi: `src/modules/contacts/ui/owner-part.tsx` chừa chỗ cho khối dưới dòng số và dưới ô số; `src/components/candidate/row-actions.tsx`
+  nhận một việc bị khoá kèm lý do; `src/components/candidate/data-region.tsx` giữ chỗ cho dòng đang mở khi «Trước», «Sau». Bài trạng thái
+  cũ của ba tệp ấy (`src/modules/contacts/ui/owner-part.test.tsx`, `tests/grid.test.tsx`, `tests/behavior.test.tsx`) không đổi một dòng
+  và vẫn xanh.
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
 | Chờ tải | đạt | tests/e2e/ket-ban.spec.ts («Đang tìm…» và «Đang gửi…» ở mọi chỗ, bốn khổ); src/modules/messaging/ui/person/people.test.tsx (lưu lúc đang tìm: dòng của chủ nhà vẫn «Đang tìm…» tới khi có câu trả lời) |
 | Trống | đạt | src/modules/messaging/ui/person/people.test.tsx (chưa biết gì về chủ nhà: không chiếm chỗ dưới dòng); src/modules/messaging/ui/person/person.test.tsx (không có số: không có gì để tìm; số không có Zalo: một câu nói rõ) |
-| Không có dòng nào khớp | không áp | Khối không có ô lọc hay ô tìm; lọc của lưới giữ như các hàng trước |
+| Không có dòng nào khớp | không áp | Khối không có ô lọc hay ô tìm; lưới Bảng hàng không đổi (`src/modules/listings/ui/inventory-grid.tsx` giống `main`) |
 | Lỗi | đạt | src/modules/messaging/ui/person/person.test.tsx (mỗi lý do một câu «Chưa tìm được:» hay «Chưa đi:», nút tìm lại đứng cạnh lý do, lời chào còn nguyên) |
 | Một phần hỏng | đạt | src/modules/messaging/ui/person/person.test.tsx (không đọc được quan hệ: không nói gì về Zalo, không nút nào); src/modules/messaging/ui/person/use-people.test.tsx (đã gửi mà không đọc lại được quan hệ: vẫn nói đã mời) |
 | Chữ dài | đạt | tests/e2e/ket-ban.spec.ts (tên dài trên Zalo ở bốn khổ: không gì vượt ngăn; bỏ cắt chữ thì bài đỏ) |
@@ -87,16 +94,17 @@ Hồ sơ mở cạnh bảng ở khổ 1440: evidence/canh-mau/contacts-1440-ho-s
 
 ### Mặt so
 
-Hàng ZL-4 chỉ thêm cột «Zalo», mục «Tìm trên Zalo» trong «…» và khối dưới số trong hồ sơ; các mặt khác giữ như các hàng trước đã so.
+Hàng ZL-4 chỉ thêm cột «Zalo», mục «Tìm trên Zalo» trong «…» và khối dưới số trong hồ sơ. Cả mười hai mặt dưới đây so lại
+trên ảnh chụp ở hàng này, không chép kết quả của hàng trước.
 
 | Mặt | Kết quả | Căn cứ |
 | --- | --- | --- |
 | Khung và bố cục | giống | ảnh 1440: cột trái, đường dẫn đầu màn, nút việc chính bên phải và khung lưới đứng đúng chỗ như Bảng hàng |
-| Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột chính là tên người, cột trái lọc theo loại liên hệ, không có góc nhìn lưu; cột «Zalo» đứng ngay sau «Số liên hệ» |
+| Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột chính là tên người, cột trái lọc theo loại liên hệ, không có góc nhìn lưu; cột «Zalo» đứng ngay sau «Số liên hệ». Lệch với bản mẫu đã duyệt: ở 1440 px khi cột trái mở, «Nguồn liên hệ» bị cắt và «Ngày tạo» phải kéo ngang mới thấy; trước hàng này cả bảng vừa khung (`_acceptance/luoi-mot-kieu-dong-cong-cu/evidence/sau/contacts-1440.png`) |
 | Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: ô lọc «Zalo» là nút «Chọn» như «Trạng thái» của Bảng hàng, có mũi tên sắp xếp; «Hiển thị» và nút toàn màn hình cùng chỗ |
-| Bảng | giống | ảnh 1440: cột số dòng, chiều cao dòng, đường kẻ, chân đếm «7 dòng»; cột «Zalo» là chữ thường, không màu |
+| Bảng | giống | ảnh 1440: cột số dòng, chiều cao dòng, đường kẻ, chân đếm «7 dòng»; cột «Zalo» là chữ thường, không màu. Dòng cuối của Liên hệ không có đường kẻ dưới, đã vậy từ trước hàng này |
 | Mở chi tiết cạnh bảng | giống | ảnh 1440 lúc mở hồ sơ: ngăn cùng bề rộng, dòng đang mở có vạch và nền, công cụ thu về biểu tượng; dấu «Đã mời kết bạn» nằm dưới số |
-| Trạng thái tải, trống, lỗi | khác — có lý do | `src/modules/messaging/ui/person/people.test.tsx`: tải, trống, lỗi là của vùng lưới chung, không đổi; riêng cột «Zalo» để ô trống khi không đọc được quan hệ, bảng vẫn dùng được |
+| Trạng thái tải, trống, lỗi | khác — có lý do | `src/modules/messaging/ui/person/people.test.tsx`: ảnh không có ba trạng thái này; chúng do vùng lưới chung vẽ và bài của nó (`tests/grid.test.tsx`) giống `main`; riêng cột «Zalo» để ô trống khi không đọc được quan hệ, bảng vẫn dùng được |
 | Ghi và báo đã lưu | khác — có lý do | `src/modules/messaging/ui/person/person.test.tsx`: mời không phải lưu ô nên không có «Hoàn tác»; kết quả là dấu có ngày và tên người mời ngay dưới số |
 | Phím tắt | giống | ảnh 1440 lúc mở hồ sơ: ô đang chọn có viền như Bảng hàng; tìm, đọc, sửa lời chào và gửi chỉ bằng bàn phím có bài riêng ở tests/e2e/ket-ban.spec.ts |
 | Điện thoại | khác — có lý do | `design/patterns/luoi.md`: chỉ Bảng hàng đã khai thẻ, Liên hệ giữ bảng; cột «Zalo» nằm sau khi vuốt ngang, còn «…» và hồ sơ có đủ việc |
@@ -143,9 +151,9 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
-| Chờ tải | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (loading, của ZL-2, không đổi); src/modules/messaging/ui/inbox/invite.test.tsx (đang mời: ô chữ và nút gửi khoá lại, một lời mời) |
+| Chờ tải | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (loading, ca của ZL-2 giữ nguyên, tệp chỉ thêm ca); src/modules/messaging/ui/inbox/invite.test.tsx (đang mời: ô chữ và nút gửi khoá lại, một lời mời) |
 | Trống | đạt | src/modules/messaging/ui/inbox/invite.test.tsx (chủ nhà chưa có cuộc: giữa khung nói tin sẽ hiện ở đây, đáy là quan hệ và «Kết bạn») |
-| Không có dòng nào khớp | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (no-match, của ZL-2, không đổi) |
+| Không có dòng nào khớp | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (no-match, ca của ZL-2 giữ nguyên, tệp chỉ thêm ca) |
 | Lỗi | đạt | src/modules/messaging/ui/inbox/invite.test.tsx (lời mời chưa đi: câu lý do, chữ còn nguyên) |
 | Một phần hỏng | đạt | tests/db/ket-ban-hop-thu.db.test.ts (chỉ người chưa có tin mang quan hệ; cuộc đã có tin giữ nguyên như ZL-2) |
 | Chữ dài | đạt | tests/e2e/ket-ban.spec.ts (dòng danh sách và đáy cuộc ở bốn khổ, sáng và tối: trang không vượt cửa sổ) |
