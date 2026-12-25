@@ -254,12 +254,16 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
       const where = `${JSON.stringify(file.run)} ${JSON.stringify(file.prices.map(([h, t]) => `${h}→${t.slice(8)}`))} ${JSON.stringify(file.rows)}`;
       for (const spelling of Object.keys(SPELLINGS) as Spelling[]) {
         const now = spelling === "dots" ? dots : readIn(file, spelling);
+        // The asking prices that are read; when their header asks about every one, those typed past 100 million.
+        const asking = now.map((row) => row[askingAt] ?? "");
         const middle =
-          askingAt < 0
-            ? null
-            : middleOf(
-                now.map((row) => row[askingAt]!).flatMap((a) => (isWritten(a) ? [priceOf(a)] : [])),
-              );
+          middleOf(asking.flatMap((a) => (isWritten(a) ? [priceOf(a)] : []))) ??
+          middleOf(
+            file.rows.flatMap((row) => {
+              const typed = row[askingAt];
+              return typeof typed === "number" && typed > 100 * M ? [typed] : [];
+            }),
+          );
         now.forEach((row, r) =>
           row.forEach((is, c) => {
             const [header] = file.prices[c]!;
@@ -295,10 +299,12 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
                 (changes[
                   `${change} ${isAsked(old) ? "asked" : "written"}→${isAsked(is) ? "asked" : "written"}`
                 ] ?? 0) + 1;
+            // With an asking column nothing can be read of, no price is known to be near.
             const isFar =
-              middle !== null &&
               !isAsked(is) &&
-              (priceOf(is) > 5 * middle || priceOf(is) * 5 < middle);
+              (middle === null
+                ? askingAt >= 0
+                : priceOf(is) > 5 * middle || priceOf(is) * 5 < middle);
             if (isAsked(old) && (old === "xa" || change === "AC-8") && isFar)
               expect
                 .soft(is, `a price far from the asking prices is now written: ${cell}`)

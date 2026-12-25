@@ -323,8 +323,9 @@ function priceFacts(
     ...(median !== undefined && around.some((value) => isFarPrice(value, median))
       ? { priceMedian: median }
       : {}),
-    ...(isBesideFull && isCompared && file.middle !== undefined
-      ? { priceFarBoth: [medianOf(whole), file.middle] as const }
+    // With no asking price to read, the middle of the whole column stands alone.
+    ...(isBesideFull && isCompared
+      ? { priceFarBoth: [medianOf(whole), file.middle ?? medianOf(whole)] as const }
       : {}),
     ...(isNeeded && before !== undefined && !asksInBillions(file) ? { pricePast: before } : {}),
   };

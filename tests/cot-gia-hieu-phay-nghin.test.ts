@@ -322,6 +322,31 @@ describe("a small closing price is held against the asking prices in full (AC-8)
     ).toBe("hỏi hỏi hỏi hỏi hỏi xa");
   });
 
+  it("a price asked for being far stays asked beside asking prices none of which can be read", () => {
+    // Typed in thousands with no word of it: every asking price here is asked, so there is none to be near.
+    const thousands = [4_650_000, 5_200_000, 4_900_000, 6_100_000, 5_500_000, 95_000_000];
+    const small = [4_600_000, 5_100_000, 4_800_000, 6_000_000, 5_400_000];
+    const files = [
+      ["Million", small, "120000000"],
+      ["Million", small, "650000000"],
+      ["MillionPerSqm", small, "650000000"],
+      ["Million", ["4,6", "5,1", "4,8", "6", "5,4"], "75 triệu"],
+      ["MillionPerSqm", ["4,6", "5,1", "4,8", "6", "5,4"], "75 triệu"],
+    ] as const;
+    for (const [past, others, far] of files)
+      for (const s of SPELLINGS) {
+        const typed = (c: number | string) =>
+          typeof c === "number" || /^\d{7,}$/.test(c) ? spell(Number(c), s) : c;
+        const answers = closing([...others, far].map(typed), { past }, (i) => typed(thousands[i]!));
+        expect
+          .soft(
+            answers.split(" ").at(-1),
+            `a price far from the others is now written: ${past} ${typed(far)}`,
+          )
+          .toBe("xa");
+      }
+  });
+
   it("a few numbers of billions among prices in full are asked", () => {
     const cells = [...ASKING.map((n) => spell(n, ".")), "4,65"];
     for (const past of ["Million", "MillionPerSqm"] as const)
