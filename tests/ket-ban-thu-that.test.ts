@@ -16,7 +16,7 @@ const trial = (): Line[] =>
     env: "trial",
     product: "0".repeat(40),
     service: "0".repeat(40),
-    ...(step === WAITING && { isFriend: 0, isRequested: 0, isRequesting: 1 }),
+    ...(step === WAITING && { isFriend: 0, isRequested: 1, isRequesting: 0 }),
   }));
 const none = () => [];
 

@@ -167,6 +167,13 @@ const BREAKS = [
   ],
   [
     "E3",
+    "the two words of Zalo are read the wrong way round",
+    ["as asked", "as asked-us"],
+    ["services/zalo/src/adapter.ts", 'if (isRequested === 1) return "asked";', 'if (isRequesting === 1) return "asked";'],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
+  ],
+  [
+    "E3",
     "the inbox looks up without asking about the friendship",
     ["whether they are friends is not known without a card"],
     ["services/zalo/src/zalo-adapter.ts", "if (!card) return { found: true, user, relation };", 'if (!card) return { found: true, user, relation: "unknown" };'],

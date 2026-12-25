@@ -3,9 +3,10 @@
 import type { KeptUnit } from "@/modules/listings";
 
 import type { RelationView, ZaloOffer } from "./relation";
+import type { NotDone } from "./service-protocol";
 
-export type NotSentReason =
-  "refused" | "offline" | "waited" | "not-allowed" | "wrong-account" | "number-changed";
+/** What the service may give, and what the product knows by itself. */
+export type NotSentReason = NotDone | "number-changed";
 
 export type EntryView =
   | {

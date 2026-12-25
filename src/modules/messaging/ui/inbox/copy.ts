@@ -191,6 +191,7 @@ const NOT_SENT: Record<NotSentReason, string> = {
   waited: "Các tin trước chưa gửi xong.",
   "not-allowed": NO_LONGER_MINE,
   "wrong-account": NOT_DONE["wrong-account"],
+  unsupported: NOT_DONE.unsupported,
   "number-changed": NUMBER_CHANGED,
 };
 export const notSentSentence = (why: NotSentReason | undefined) =>

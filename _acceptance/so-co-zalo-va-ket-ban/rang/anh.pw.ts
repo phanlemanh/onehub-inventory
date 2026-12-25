@@ -250,8 +250,8 @@ for (const [width, height] of [
       await invite(page);
       await shows(page, UNCLEAR);
       await shot(page, "bh-chua-ro-1");
-      // Zalo finds the person and does not say how they stand, so what became of that invitation stays open.
-      w.zalo.addPerson({ user: lost.user, phone: lost.phone, name: "[Tên] Zalo 28" });
+      // The number answers nobody any more (the person added last holds it), so what became of that invitation stays open.
+      w.zalo.addPerson({ user: "", phone: lost.phone });
       await inResult(page, LOOK).click();
       await shows(page, "Zalo không cho biết lời mời trước đã đi chưa.");
       await shot(page, "bh-van-chua-ro-1");
