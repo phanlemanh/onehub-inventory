@@ -100,4 +100,28 @@ export const BROWSER_BREAKS: Record<string, BrowserBreak> = {
       ],
     ],
   },
+  "E8 xoá mà không hỏi lại danh sách ảnh": {
+    of: "hop-xoa",
+    scene: "E8 · hộp xoá nêu",
+    want: "erased on a list nobody saw",
+    files: [
+      [
+        "src/modules/contacts/ui/erase-dialog.tsx",
+        "if (readSent && !(await samePhotos()))",
+        "if (false)",
+      ],
+    ],
+  },
+  "E8 có nút xoá khi chưa đọc được danh sách": {
+    of: "hop-xoa",
+    scene: "E8 · hộp xoá: danh sách",
+    want: "erase before the list is read",
+    files: [
+      [
+        "src/modules/contacts/ui/erase-dialog.tsx",
+        'hideSubmit={photos === null || photos === "reading"}',
+        "hideSubmit={false}",
+      ],
+    ],
+  },
 };

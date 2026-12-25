@@ -1,6 +1,6 @@
 // Erased with the person (row ZL-7, E8, SP-1 and the law on personal data): the lines, the addresses and the photos nobody uses. What
-// customers may get in a unit still in use stays, until that unit is removed too. The box in Contacts that names those photos first
-// is not here yet: it waits for the pull request it is built on.
+// customers may get in a unit still in use stays, until that unit is removed too. The box in Contacts that names those photos first:
+// the-can-anh-hop-xoa.ts.
 import { expect, type Page } from "@playwright/test";
 
 import { addPhoto } from "./anh-can-the-gioi";
@@ -49,7 +49,7 @@ type Table = {
   others: Record<"added by hand" | "of another owner", string>;
 };
 /** The five photos of the approved table, and one of another owner, in one unit of both. */
-async function sixPhotos(page: Page, w: Crew): Promise<Table & { contact: string }> {
+export async function sixPhotos(page: Page, w: Crew): Promise<Table & { contact: string }> {
   const { a, id, one, two } = await told(page, w);
   const b = await w.known("B", 2, "S5 05.05");
   await w.own(one, b.contactId);
@@ -86,7 +86,13 @@ async function sixPhotos(page: Page, w: Crew): Promise<Table & { contact: string
   };
 }
 
-async function erasedWell(page: Page, lead: Page, w: Crew, t: Table, before: Row[]): Promise<void> {
+export async function erasedWell(
+  page: Page,
+  lead: Page,
+  w: Crew,
+  t: Table,
+  before: Row[],
+): Promise<void> {
   for (const theirs of [page, lead])
     for (const [which, id] of Object.entries(t.gone)) {
       expect(await read(theirs, id), `erased photo still readable: ${which}`).toBe(404);

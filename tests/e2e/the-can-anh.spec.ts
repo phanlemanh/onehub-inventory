@@ -1,23 +1,34 @@
 // decision:wcag-aa
 // decision:no-sideways-scroll
-// Row ZL-7 (the-can-va-anh-chu-gui, E9): the card of a unit and the photos an owner sends, on the inbox screen in a browser, on
-// made-up answers of its doors, at the four sizes: every state of the approved table says its words and stands still, axe WCAG 2.2 AA
+// Row ZL-7 (the-can-va-anh-chu-gui, E9): the card of a unit and the photos an owner sends, on the inbox screen, and what the box that
+// erases a person says of their photos, on the Contacts screen, in a browser, on made-up answers of the doors, at the four sizes: every state of the approved table says its words and stands still, axe WCAG 2.2 AA
 // in light and dark, and the whole way by the keyboard alone. The doors themselves are measured with a database in
-// tests/e2e-db/the-can-anh-*.spec.ts.
-import { readFileSync } from "node:fs";
-
+// tests/e2e-db/the-can-anh-*.spec.ts; that the states are those of the table, in tests/the-can-anh-bang-trang-thai.test.ts.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { dungYen } from "./dung-yen";
 import { pressed } from "./hop-thu-du-lieu";
+import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
-import { box, cardOnBox, CODE, groups, openDoors, STATES, TALK } from "./the-can-anh-trang-thai";
+import {
+  box,
+  cardOnBox,
+  CODE,
+  ERASE_STATES,
+  eraseBox,
+  groups,
+  openDoors,
+  openErase,
+  STATES,
+  TALK,
+} from "./the-can-anh-trang-thai";
+
+const NAMES = [...Object.keys(STATES), ...Object.keys(ERASE_STATES)];
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 /** The screen reads its conversation again every three seconds; a sentence that never comes is red by itself. */
 const SOON = { timeout: 15_000 };
-const DESIGN = "_acceptance/the-can-va-anh-chu-gui/design.md";
 const width = (page: Page) => page.viewportSize()?.width ?? 0;
 
 async function open(page: Page, state: Pick<(typeof STATES)[string], "change" | "role">) {
@@ -32,9 +43,18 @@ async function open(page: Page, state: Pick<(typeof STATES)[string], "change" | 
 
 /** Comes to a state of the table and reads its words, on the screen and as a screen reader reads its buttons. */
 async function reach(page: Page, name: string) {
-  const state = STATES[name]!;
-  await open(page, state);
-  await state.then?.(page);
+  const erase = ERASE_STATES[name];
+  const state = erase ?? STATES[name]!;
+  if (erase) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.goto("/contacts?role=TeamLead&photos=1");
+    await regionReady(page);
+    await pageReady(page);
+    await openErase(page, erase);
+  } else {
+    await open(page, STATES[name]!);
+    await STATES[name]!.then?.(page);
+  }
   const words = () => page.evaluate(() => document.body.innerText);
   for (const want of state.says)
     await expect
@@ -45,6 +65,11 @@ async function reach(page: Page, name: string) {
       page.getByRole("button", { name: want, exact: true }),
       `state sentence differs: ${name}: the name ${String(want)}`,
     ).toHaveCount(1);
+  for (const none of erase?.lacks ?? [])
+    await expect(
+      page.getByRole("button", { name: none, exact: true }),
+      `state sentence differs: ${name}: a button ${none}`,
+    ).toHaveCount(0);
   for (const gone of state.hides ?? [])
     await expect
       .poll(words, { ...SOON, message: `${name} still shows ${String(gone)}` })
@@ -78,28 +103,14 @@ const frame = (page: Page) =>
   });
 const STILL = { sideways: 0, down: 0, wide: [] };
 
-test("the states are the rows of the table the owner approved", async ({ page: _page }) => {
-  const [, table] = /<<<UX-STATE-TABLE([\s\S]*)UX-STATE-TABLE>>>/.exec(
-    readFileSync(DESIGN, "utf8"),
-  )!;
-  const rows = [...table!.matchAll(/^\| ST-(\S+) \|/gm)].map(([, name]) => name!);
-  expect(rows).toHaveLength(29);
-  const here = new Set(Object.entries(STATES).map(([name, { row }]) => `inbox-${row ?? name}`));
-  expect(
-    rows.filter((name) => !here.has(name)),
-    "rows of the table with no state here",
-  ).toEqual([]);
-  expect([...here].filter((name) => !rows.includes(name))).toEqual([]);
-});
-
 test("every state says its words and stands still", async ({ page }) => {
   test.setTimeout(300_000);
-  for (const name of Object.keys(STATES))
+  for (const name of NAMES)
     await test.step(name, async () => {
       await reach(page, name);
       await dungYen(page);
       expect(await frame(page), name).toEqual(STILL);
-      const at = await box(page).boundingBox();
+      const at = await (name in ERASE_STATES ? eraseBox(page) : box(page)).boundingBox();
       expect(at!.y + at!.height, `${name}: the box is cut`).toBeLessThanOrEqual(
         page.viewportSize()!.height,
       );
@@ -200,7 +211,7 @@ for (const colorScheme of ["light", "dark"] as const)
   test(`axe, ${colorScheme}`, async ({ page }) => {
     test.setTimeout(420_000);
     await page.emulateMedia({ colorScheme });
-    for (const name of Object.keys(STATES)) {
+    for (const name of NAMES) {
       await reach(page, name);
       const faults = await axe(page);
       // The rule first, so that a red run says which one.

@@ -3,6 +3,7 @@
 // the table and never read from the code. The doors of the card and of the photos are made up here, over those of hop-thu-du-lieu.ts.
 import { expect, type Page } from "@playwright/test";
 
+import type { SentPhotos } from "../../src/modules/contacts";
 import type { ConversationView, EntryView } from "../../src/modules/messaging/conversation";
 import { jpeg } from "../fixtures/anh/sinh-anh";
 import { ago, came, doors, said, went, type Said } from "./hop-thu-du-lieu";
@@ -394,4 +395,72 @@ export async function openDoors(page: Page, state: Pick<State, "change">) {
     return route.fallback();
   });
   return got;
+}
+
+/** The word of the button that erases, and of the item that opens its box. */
+export const ERASE = "Xoá tên và số";
+/** The box that erases a person, on the Contacts screen of a team lead, by what its door says of their photos. */
+export type EraseState = Pick<State, "says" | "names" | "hides"> & {
+  /** null: the door breaks. */
+  photos: SentPhotos | null;
+  /** Buttons that must not be there. */
+  lacks?: string[];
+};
+const ERASE_BOX = "Xoá tên và số theo yêu cầu?";
+const WITH_PHOTOS = "Ảnh người này gửi qua Zalo";
+const FAILED = "Chưa đọc được ảnh người này gửi.";
+export const ERASE_STATES: Record<string, EraseState> = {
+  "contacts-erase-photos": {
+    photos: {
+      internal: 2,
+      kept: [
+        {
+          photoId: id(5),
+          unitCode: CODE,
+          href: `/inventory?record=${id(0)}&photo=${id(5)}`,
+          thumb: `/api/v1/listing-photos/${id(5)}/thumb`,
+        },
+      ],
+    },
+    says: [
+      ERASE_BOX,
+      WITH_PHOTOS,
+      "2 ảnh Nội bộ: xoá hẳn.",
+      "1 ảnh Gửi được: giữ lại, vì căn đang dùng.",
+      `Mở ảnh ở căn ${CODE}`,
+    ],
+    names: [ERASE, "Thôi"],
+  },
+  "contacts-erase-no-photos": {
+    photos: { internal: 0, kept: [] },
+    says: [ERASE_BOX],
+    names: [ERASE, "Thôi"],
+    hides: [WITH_PHOTOS, "Nội bộ:", "Gửi được:", FAILED],
+  },
+  "contacts-erase-photos-failed": {
+    photos: null,
+    says: [ERASE_BOX, FAILED],
+    names: ["Thử lại", "Thôi"],
+    hides: [WITH_PHOTOS],
+    lacks: [ERASE],
+  },
+};
+
+export const eraseBox = (page: Page) => page.getByRole("dialog");
+/** Answers the door of the photos as this state says, and opens the box for the first contact of the list in front. */
+export async function openErase(page: Page, { photos }: EraseState): Promise<void> {
+  await page.route("**/api/v1/messaging/contacts/*/photos", (route) =>
+    photos
+      ? route.fulfill({ json: photos })
+      : route.fulfill({ status: 500, json: { error: "internal" } }),
+  );
+  await page.route("**/api/v1/listing-photos/**", (route) =>
+    route.fulfill({ contentType: "image/jpeg", body: JPEG }),
+  );
+  await page
+    .getByRole("button", { name: /^Việc với / })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: ERASE }).click();
+  await expect(eraseBox(page)).toBeVisible();
 }

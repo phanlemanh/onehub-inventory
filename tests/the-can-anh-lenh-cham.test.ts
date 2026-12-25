@@ -11,10 +11,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const SCRIPT = "_acceptance/the-can-va-anh-chu-gui/rang/chay.sh";
 const CASES = ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "anh"];
-/** Red today with nothing broken, and what it says: a part that waits for another row is never a green nobody ran. */
-const WAITING: Record<string, string> = {
-  E8: "tests/e2e-db/the-can-anh-hop-xoa.spec.ts",
-};
 
 let dir: string;
 beforeAll(() => {
@@ -59,14 +55,10 @@ const usesDatabase = ({ args }: Call) =>
   /vitest\.db\.config|rang\/playwright\.config|pha\.mjs|cach-ly\.sh/.test(args);
 
 describe.each(CASES)("chay.sh %s", (id) => {
-  it("is green when everything it starts is, except for a part that waits, which it names", () => {
+  it("is green when everything it starts is", () => {
     const { status, said, calls } = run([id]);
     expect(calls.length).toBeGreaterThan(0);
-    const waits = WAITING[id];
-    if (waits) {
-      expect(status, said).not.toBe(0);
-      expect(said).toContain(waits);
-    } else expect(status, said).toBe(0);
+    expect(status, said).toBe(0);
   });
 
   it("is red when any one of them is, and starts nothing after it", () => {

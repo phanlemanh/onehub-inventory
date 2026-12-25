@@ -1,7 +1,7 @@
 // The frames E9U judges, with a list agent of a made-up brokerage signed in for real, each state at 360 and 1440 and those of DARK in
 // the dark as well. The card, the photos and the large photo are the real way: the real service, the stand-in for the chat app
 // and its photos. Every other state of the table is the same signed-in screen on made-up answers of its doors, those of
-// tests/e2e/the-can-anh-trang-thai.ts: a photo of 21 MB or a unit that changes in between looks the same whoever made it.
+// tests/e2e/the-can-anh-trang-thai.ts, those of the erase box as the team lead: a photo of 21 MB or a unit that changes in between looks the same whoever made it.
 import { mkdirSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -9,6 +9,8 @@ import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
 import { play } from "../../../tests/e2e-db/giao-san";
+import { another } from "../../../tests/e2e-db/hop-thu-san";
+import { regionReady } from "../../../tests/e2e/phone-list";
 import {
   attach,
   largeOne,
@@ -22,13 +24,17 @@ import {
 } from "../../../tests/e2e-db/the-can-anh-san";
 import { dungYen } from "../../../tests/e2e/dung-yen";
 import { chupAnh, pageReady } from "../../../tests/e2e/sua-trang";
-import { openDoors, STATES, TALK } from "../../../tests/e2e/the-can-anh-trang-thai";
+import {
+  ERASE_STATES,
+  openDoors,
+  openErase,
+  STATES,
+  TALK,
+} from "../../../tests/e2e/the-can-anh-trang-thai";
 
 const DIR = process.env["THE_CAN_ANH"]!;
 const REAL = ["card-ready", "photos", "photo-large"];
-const DARK = REAL;
-/** Of the erase dialog of a contact, which comes with row NQ-B. */
-const WAITING = ["erase-photos", "erase-no-photos", "erase-photos-failed"];
+const DARK = [...REAL, "contacts-erase-photos"];
 const SIZES = [
   [360, 800],
   [1440, 900],
@@ -93,6 +99,20 @@ test("ảnh mọi trạng thái", async ({ page, browser, baseURL }) => {
             await shot(first, name, width);
           }
         }
+
+        const lead = await another(browser, first, w.G.email);
+        for (const [name, state] of Object.entries(ERASE_STATES))
+          for (const [width, height] of SIZES) {
+            await lead.setViewportSize({ width, height });
+            await lead.unrouteAll({ behavior: "ignoreErrors" });
+            await lead.goto("/contacts");
+            await regionReady(lead);
+            await pageReady(lead);
+            await openErase(lead, state);
+            for (const want of state.says)
+              await expect(lead.getByRole("dialog"), name).toContainText(want);
+            await shot(lead, name, width);
+          }
       },
     },
     owner,
@@ -103,7 +123,4 @@ test("ảnh mọi trạng thái", async ({ page, browser, baseURL }) => {
   await end();
   await owner.end();
   if (failed) throw failed;
-  expect(WAITING, "frames of the table nobody can take yet: the dialog waits for row NQ-B").toEqual(
-    [],
-  );
 });

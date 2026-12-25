@@ -11,6 +11,7 @@ import pg from "pg";
 import { DB_URL } from "../../../playwright.db.config";
 import { play, type Scenes } from "../../../tests/e2e-db/giao-san";
 import { SCENES as CHANGED } from "../../../tests/e2e-db/the-can-anh-doi-can";
+import { SCENES as ERASE_BOX } from "../../../tests/e2e-db/the-can-anh-hop-xoa";
 import { SCENES as CUSTOMER } from "../../../tests/e2e-db/the-can-anh-khach";
 import { SCENES as FAILED } from "../../../tests/e2e-db/the-can-anh-loi";
 import { SCENES as CARD } from "../../../tests/e2e-db/the-can-anh-the";
@@ -24,6 +25,7 @@ import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
 
 const SCENES: Record<string, Scenes> = {
   "doi-can": CHANGED,
+  "hop-xoa": ERASE_BOX,
   khach: CUSTOMER,
   loi: FAILED,
   the: CARD,

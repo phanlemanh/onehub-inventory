@@ -37,6 +37,7 @@ tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần n
 | E8 | «photo of a removed unit survived» | xoá căn mà ảnh ở lại | «photo of a removed unit survived» | `tests/e2e-db/the-can-anh-xoa.ts` |
 | E9 | «state sentence differs» | a sentence of the card is another one | «state sentence differs» | `tests/e2e/the-can-anh.spec.ts` |
 | E9 | «state sentence differs» | a sentence of the photos is another one | «state sentence differs» | `tests/e2e/the-can-anh.spec.ts` |
+| E9 | «state sentence differs» | a sentence of the erase box is another one | «state sentence differs» | `tests/e2e/the-can-anh.spec.ts` |
 | E10 | «missing step» | nhật ký thiếu hay sai | «missing step» | `tests/the-can-anh-thu-that.test.ts` |
 | E10 | «large photo neither tried nor declared» | nhật ký thiếu hay sai | «large photo neither tried nor declared» | `tests/the-can-anh-thu-that.test.ts` |
 | E10 | «unexpected field» | nhật ký thiếu hay sai | «unexpected field» | `tests/the-can-anh-thu-that.test.ts` |
@@ -74,6 +75,11 @@ tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần n
 | E7 | thêm | «no longer there» is written over again | ««no longer there» is written again» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the two questions of the undo still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the constraint of the table still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E8 | thêm | the erase does not wait for the list of the photos | «erase before the list is read» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the erase does not ask for the list again | «erased on a list nobody saw» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the list says a photo of a removed unit stays | «a photo of a removed unit is said to stay» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E8 | thêm | whoever reads the inbox reads the list | «read by who may not erase» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E8 | thêm | a removed contact is said to have sent none | «said to have none» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E8 | thêm | every photo goes with the unit | «a photo of somebody else goes with the unit» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E8 | thêm | the removal of the unit holds no photo | «the removal of the unit does not wait» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E8 | thêm | the removal of the unit holds only the photos with a mark | «the removal of the unit does not wait» | `tests/db/the-can-anh-nguon.db.test.ts` |
@@ -81,4 +87,6 @@ tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần n
 | E8 | thêm | the erase holds a photo of another company | «a photo of another company is held» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E8 | thêm | the person is erased and their photos stay | «the photo stays when its owner is erased» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E8 | thêm | an add in flight is not waited for | «an add in flight is not waited for» | `tests/db/the-can-anh-anh.db.test.ts` |
+| E8 | thêm | xoá mà không hỏi lại danh sách ảnh | «erased on a list nobody saw» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
+| E8 | thêm | có nút xoá khi chưa đọc được danh sách | «erase before the list is read» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |

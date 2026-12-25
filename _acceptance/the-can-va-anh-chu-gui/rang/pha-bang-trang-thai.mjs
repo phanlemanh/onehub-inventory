@@ -18,6 +18,19 @@ export const STATE_BREAKS = [
   },
   {
     of: "E9",
+    name: "a sentence of the erase box is another one",
+    want: "state sentence differs",
+    edits: [
+      [
+        "src/modules/contacts/ui/contacts-copy.ts",
+        'failed: "Chưa đọc được ảnh người này gửi."',
+        'failed: "Lỗi đọc ảnh."',
+      ],
+    ],
+    only: WORDS,
+  },
+  {
+    of: "E9",
     name: "a photo without a name",
     want: "axe button-name",
     edits: [

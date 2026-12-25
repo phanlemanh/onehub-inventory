@@ -15,7 +15,7 @@ db() { npx vitest run -c vitest.db.config.ts $(printf 'tests/db/%s.db.test.ts ' 
 don_vi() { DATABASE_URL= npx vitest run --coverage.enabled=false "$@" || return 1; }
 man() {
   local file="the-can-anh-$1.spec.ts"
-  [ -f "tests/e2e-db/$file" ] || { echo "tests/e2e-db/$file: not written yet, ${2:-}" >&2; return 1; }
+  [ -f "tests/e2e-db/$file" ] || { echo "tests/e2e-db/$file: not written yet" >&2; return 1; }
   ZALO_RANG="$file" npx playwright test -c "$R/playwright.config.ts" || return 1
 }
 pha() { node "$R/pha.mjs" "$@" || return 1; }
@@ -98,18 +98,18 @@ case "${1:-}" in
     pha trinh-duyet E7
     ;;
   E8)
-    don_vi tests/the-can-anh-don-byte.test.ts
+    don_vi tests/the-can-anh-don-byte.test.ts $M/photos-http.test.ts $M/ui/person/erase-photos.test.tsx \
+      src/modules/contacts/ui/erase-photos.test.tsx src/modules/contacts/ui/erase-dialog.test.tsx tests/anh-can-giao-dien.test.tsx
     db the-can-anh-nguon the-can-anh-anh the-can-anh-cua the-can-anh-hai-lop
     man xoa
+    man hop-xoa
     pha E8
     pha trinh-duyet E8
-    # What the erase dialog of a contact says of the photos. The dialog itself comes with row NQ-B.
-    man hop-xoa "the dialog waits for row NQ-B"
     ;;
   # The sample pages: with a database address in the tree's own .env they would open the sign-in page.
   E9)
     don_vi $I/unit-card.test.tsx $I/photo-copy.test.ts $I/photo-group.test.tsx $I/inbox-screen.test.tsx tests/hop-thu-trang.test.tsx \
-      tests/language.test.ts
+      src/modules/contacts/ui/erase-photos.test.tsx tests/language.test.ts tests/the-can-anh-bang-trang-thai.test.ts
     DATABASE_URL= npx playwright test tests/e2e/the-can-anh.spec.ts
     DATABASE_URL= make ontology
     pha trang-thai

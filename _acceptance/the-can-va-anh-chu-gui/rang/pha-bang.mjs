@@ -528,6 +528,59 @@ export const BREAKS = [
   ),
   {
     of: "E8",
+    name: "the erase does not wait for the list of the photos",
+    want: "erase before the list is read",
+    edits: [
+      [
+        "src/modules/contacts/ui/erase-dialog.tsx",
+        'hideSubmit={photos === null || photos === "reading"}',
+        "hideSubmit={false}",
+      ],
+    ],
+    check: ["src/modules/contacts/ui/erase-photos.test.tsx", "reading, and not read"],
+  },
+  {
+    of: "E8",
+    name: "the erase does not ask for the list again",
+    want: "erased on a list nobody saw",
+    edits: [
+      [
+        "src/modules/contacts/ui/erase-dialog.tsx",
+        "if (readSent && !(await samePhotos()))",
+        "if (false)",
+      ],
+    ],
+    check: ["src/modules/contacts/ui/erase-photos.test.tsx", "the list is another one by then"],
+  },
+  {
+    of: "E8",
+    name: "the list says a photo of a removed unit stays",
+    want: "a photo of a removed unit is said to stay",
+    edits: [
+      [
+        "src/modules/listings/photos-of-source.ts",
+        "from listing_photos p join listings l on l.id = p.listing_id",
+        "from listing_photos p",
+      ],
+    ],
+    check: [DOORS, "the team lead reads which go and which stay"],
+  },
+  {
+    of: "E8",
+    name: "whoever reads the inbox reads the list",
+    want: "read by who may not erase",
+    edits: [[`${M}/photos-http.ts`, '"eraseContactPersonalData",', '"viewConversations",']],
+    check: [DOORS, "who may not erase does not read it"],
+  },
+  {
+    of: "E8",
+    name: "a removed contact is said to have sent none",
+    want: "said to have none",
+    edits: [[`${M}/photo-store.ts`, '...(standing === "removed" && { unseen: true })', ""]],
+    check: [DOORS, "a removed contact: the list is not known"],
+  },
+  {
+    of: "E8",
     name: "a unit that was removed counts as in use",
     want: "photo of a removed unit survived",
     edits: [
