@@ -113,6 +113,12 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
   },
   {
     check: "openers",
+    file: "src/modules/contacts/ui/contacts-grid.tsx",
+    what: "window.history.back()",
+    why: "Cancel of a new contact: the button puts the question first, then goes back",
+  },
+  {
+    check: "openers",
     file: "src/app/(app)/inventory/page.tsx",
     what: "next.set(QUERY_WORD.record, opening.recordId)",
     why: "the search of the top bar found one unit and the page loads with it open: going elsewhere does not ask yet, left out of this row's scope",
@@ -221,6 +227,18 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
   },
   {
     check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "...waiting: undoing",
+    why: "busy under another name: the import is being undone; «Try again»",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "...waiting: undoing",
+    why: "the same, for «Undo»",
+  },
+  {
+    check: "locked",
     file: "src/modules/listings/ui/record-parts/call-missing.tsx",
     what: "locked",
     why: "the outcome chosen only records the call; a sentence above says so",
@@ -260,6 +278,12 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     file: "src/modules/imports/read-file.ts",
     what: "`${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`",
     why: "reads a date cell of a file into the form the rules take; not shown",
+  },
+  {
+    check: "dates",
+    file: "src/modules/imports/ui/copy.ts",
+    what: "s.rows.toLocaleString",
+    why: "a number of rows, not a date",
   },
   {
     check: "dates",
@@ -340,12 +364,26 @@ export const TYPED: TypedNames = {
     "ComboboxChipsInput",
     "AutocompleteInput",
     "CommandInput",
+    "SidebarInput",
   ],
   valueRoots: ["Autocomplete", "Combobox"],
   dialogs: [{ tag: "FormDialog", off: "askBeforeDiscard" }],
   leaveHooks: ["useRecordLeave"],
   askHooks: ["useRecordAsk", "useLeaveAsk"],
   ask: "ask",
+  overlays: [
+    "Sheet",
+    "SheetContent",
+    "Dialog",
+    "DialogContent",
+    "AlertDialog",
+    "AlertDialogContent",
+    "Drawer",
+    "DrawerContent",
+    "Popover",
+    "PopoverContent",
+    "FormDialog",
+  ],
   dirty: "dirty",
   // Fields whose text lives in another file: which file holds it, and as what. The unit draft catches every key typed in
   // its body, so its lines name no text.
@@ -390,6 +428,7 @@ export const OPENERS: OpenerNames = {
   straight: ["openSavedRecordAddress", "closeRecordAddress", "closeSendAddress"],
   asksAll: ["leaveOpenRecord"],
   mustAsk: ["enterCallMode"],
+  router: "useRouter",
   params: ["record", "them", "gui"],
   hrefs: ["draftHref", "sendHref", "seededDraftHref", "recordHref", "useRecordHref"],
   leaveHooks: TYPED.leaveHooks,
@@ -399,7 +438,9 @@ export const OPENERS: OpenerNames = {
 };
 
 export const LOCKED: LockedNames = {
-  buttons: ["Button", "button", "AlertDialogAction", "AlertDialogCancel"],
+  // A fieldset that is off locks every button inside it.
+  buttons: ["Button", "button", "AlertDialogAction", "AlertDialogCancel", "fieldset"],
+  locks: ["disabled", "aria-disabled"],
   busy: ["busy", "saving", "writing", "switching"],
   reasons: reasonsOf("locked"),
   debts: debtsOf("locked"),
@@ -407,6 +448,7 @@ export const LOCKED: LockedNames = {
 
 export const DATES: DateNames = {
   home: "src/lib/format/",
+  libraries: ["date-fns", "dayjs", "moment", "luxon"],
   reasons: reasonsOf("dates"),
   debts: debtsOf("dates"),
 };

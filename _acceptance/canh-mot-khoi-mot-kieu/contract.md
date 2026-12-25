@@ -169,8 +169,18 @@ Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy t
 
 - AC-5, phép quét lối mở đè: máy nhận ra một địa chỉ hồ sơ khi địa chỉ viết ngay trong lời gọi hay trong đường dẫn, nằm trong một
   hằng số, hoặc do hàm của khung hồ sơ dựng. Các cách viết vòng hơn vẫn lọt, đã thử trên bản chép ngày 25/12: địa chỉ do một hàm
-  riêng của màn dựng, đi qua tham số hay thuộc tính, qua biến gán lại, viết thành đối tượng `query`, hoặc gán vào `location.href`.
+  riêng của màn dựng, đi qua tham số hay thuộc tính, qua biến gán lại, viết thành đối tượng `query`, hoặc gửi qua
+  `location.assign`, gán vào `location.href`; lùi trang qua một tham số không tên là router.
   Màn mới viết theo các cách ấy mà quên hỏi thì bộ kiểm vẫn xanh. Hôm nay không lối mở nào được biết là viết như thế.
+- Ba phép quét còn lại đọc chữ của mã, nên không giữ được «mọi nút, mọi ô, mọi ngày». Ngày 25/12 đã vá các cách viết máy thứ hai
+  tìm ra, rồi thử tiếp trên bản chép: những cách dưới đây vẫn lọt, bộ kiểm vẫn xanh.
+  - Nút khoá (AC-6): đặt trạng thái bận theo một điều kiện (`setSaving(!name)`); tên bận do một hàm riêng tính; khoá nằm trong
+    thuộc tính nhận từ ngoài (`{...p}`); khoá giao cho khối khác dưới một tên khác (`locked`); nút tắt bằng kiểu dáng
+    (`pointer-events-none`).
+  - Ô gõ (AC-5): câu hỏi của hộp tắt theo điều kiện lúc chạy; câu hỏi của hồ sơ đặt ở một trang không có hồ sơ (đặt trong ngăn
+    hay hộp khác thì đỏ); ô dựng bằng `createElement`; ô chọn từ danh sách, vì không phải ô gõ chữ.
+  - Ngày (AC-9): hiện thẳng giá trị máy chủ (`{row.createdAt}`); ngày cắt rồi truyền qua thuộc tính, hay cắt trong tệp câu chữ;
+    `replace` với một hàm; chỉ ghi ngày mà không có tháng; thư viện ngày chưa có tên trong danh sách khai.
 - Một chỗ mất chữ có từ trước hàng này, tìm ra và sửa ngày 25/12 theo lời chủ kho («Sửa ở đây»): ở Liên hệ, khi số vừa gõ đã là
   của người khác, nút «Mở [người ấy]» nay hỏi trước, cả lúc thêm mới lẫn lúc sửa.
 - Cũng ở nút ấy: người đang giữ số vừa được đồng nghiệp thêm sau khi trang của tôi mở. Bấm «Mở [người ấy]», chọn «Bỏ thay đổi»

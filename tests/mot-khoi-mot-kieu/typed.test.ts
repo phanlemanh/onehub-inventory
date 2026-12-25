@@ -167,6 +167,97 @@ function MessageLeave(`,
     ]);
   });
 
+  const DIALOG = `import { FormDialog } from "@/components/candidate/form-dialog";`;
+  const RED = [`typed place without a leave question: ${NEW} words`];
+  it.each([
+    ["by a constant", "askBeforeDiscard={ask}", "const ask = false;"],
+    ["by an object spread onto it", "{...p}", "const p = { askBeforeDiscard: false };"],
+    [
+      "by an object spread onto it, through a name",
+      "{...p}",
+      "const ask = false;\nconst p = { askBeforeDiscard: ask };",
+    ],
+    ["by something spread that nobody can read", "{...p}", "declare const p: object;"],
+  ])("a dialog whose question is turned off %s is red", (_how, given, before) => {
+    const text = sheet(
+      `<FormDialog title="x" open ${given}>${FIELD}</FormDialog>`,
+      `${DIALOG}\n${before}`,
+    );
+    expect(typedAfter({ [NEW]: () => text })).toEqual(RED);
+  });
+
+  it("a dialog whose question is off unless the caller turns it on is red", () => {
+    const text = sheet("<Box ask={false}>x</Box>", DIALOG)
+      .replace(
+        "export function NewSheet() {",
+        "export function NewSheet({ ask = false }: { ask?: boolean }) {",
+      )
+      .replace(
+        "<Box ask={false}>x</Box>",
+        `<FormDialog title="x" open askBeforeDiscard={ask}>${FIELD}</FormDialog>`,
+      );
+    expect(typedAfter({ [NEW]: () => text })).toEqual(RED);
+  });
+
+  it("control: a dialog with its other properties spread, or its question left on, stays green", () => {
+    for (const [given, before] of [
+      ["{...p}", 'const p = { description: "x" };'],
+      ["askBeforeDiscard={ask}", "const ask = true;"],
+    ])
+      expect(
+        typedAfter({
+          [NEW]: () =>
+            sheet(
+              `<FormDialog title="x" open ${given}>${FIELD}</FormDialog>`,
+              `${DIALOG}\n${before}`,
+            ),
+        }),
+      ).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a field held by a constant",
+      `<Field value={words} onChange={() => setWords("")} />`,
+      "const Field = Input;",
+    ],
+    [
+      "a box edited in place",
+      `<div contentEditable onInput={() => setWords("")}>{words}</div>`,
+      "",
+    ],
+    [
+      "the field of the side bar",
+      `<SidebarInput value={words} onChange={() => setWords("")} />`,
+      `import { SidebarInput } from "@/components/ui/sidebar";`,
+    ],
+  ])("%s is still a field", (_how, body, before) => {
+    const red = typedAfter({ [NEW]: () => sheet(body, before) });
+    expect(red).toHaveLength(1);
+    expect(red[0]).toContain(`typed place without a leave question: ${NEW} `);
+  });
+
+  it("a question told to the record, in a sheet that is no record, is red", () => {
+    const text = (body: string) =>
+      sheet(
+        body,
+        `import { DataRegion, useRecordLeave } from "@/components/candidate/data-region";
+function Words() {
+  const [words, setWords] = useState("");
+  useRecordLeave(words ? { dirty: words !== "", title: "x" } : null);
+  return ${FIELD};
+}`,
+      ).replace('  const [words, setWords] = useState("");\n  return', "  return");
+    expect(
+      typedAfter({
+        [NEW]: () => text("<Sheet open><SheetContent><Words /></SheetContent></Sheet>"),
+      }),
+    ).toEqual([`question asked outside the record: ${NEW} Words`]);
+    expect(typedAfter({ [NEW]: () => text("<DataRegion record={() => <Words />} />") })).toEqual(
+      [],
+    );
+  });
+
   it("a dialog's shell is followed too, in its own file and in others", () => {
     const file = "src/modules/company-config/ui/layer-dialogs.tsx";
     const red = typedAfter({
@@ -323,6 +414,48 @@ export const go = () => call("1");
 `,
       2,
       "call",
+    ],
+    [
+      "back in the browser's history",
+      "export const go = () =>\n  window.history.back();\n",
+      2,
+      "window.history.back()",
+    ],
+    ["back, further", "export const go = () =>\n  history.go(-1);\n", 2, "history.go(-1)"],
+    [
+      "back through the router",
+      `export const go = (router: { back(): void }) => {
+  router.back();
+};
+`,
+      2,
+      "router.back()",
+    ],
+    [
+      "back through a router of another name",
+      `import { useRouter } from "next/navigation";
+export function useGo() { const nav = useRouter();
+  return () => nav.back(); }
+`,
+      3,
+      "nav.back()",
+    ],
+    [
+      "sent through a function taken off the router",
+      `import { useRouter } from "next/navigation";
+export function useGo() { const { push } = useRouter();
+  return () => push("/inventory?them=1"); }
+`,
+      3,
+      'push("/inventory?them=1")',
+    ],
+    [
+      "written through the history under another name",
+      `const h = window.history;
+export const go = () => h.pushState(null, "", "?record=1");
+`,
+      2,
+      'h.pushState(null, "", "?record=1")',
     ],
   ])("%s without the question is red", (_how, text, line, name) => {
     expect(openersAfter({ [file]: () => text })).toEqual([

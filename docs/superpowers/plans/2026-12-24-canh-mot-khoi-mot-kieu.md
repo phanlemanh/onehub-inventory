@@ -311,6 +311,9 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [x] The same class on the grids (G-2512-789), pressed red first in `cells.test.tsx`: the dialog of a status that needs more, the name
       cell of Contacts and the cells of the company's own layer. The two cells also opened with the words typed for the row before, so a
       person could be given another one's name: the page's line names that too. The region closes an editor only for its own opening.
+- [x] The scans learn the spellings the second machine slipped past them (G-2512-787), one broken copy each. For the evidence page, one
+      plain line of its own: the scans cannot hold «every button, every field, every date» in the spellings «Known limits» names.
+      Four reasons are new for the owner to read there: two buttons of the import's undo, Cancel of a new contact, a number of rows.
 - [ ] What stays for a new row is listed in «Known limits» of the contract: four kinds of dialog, each holding its own words, so
       `FormDialog` cannot stop it in one place. The check of typed fields still knows nothing about answers that come late; only the
       cases above hold that.
