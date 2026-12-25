@@ -15,6 +15,7 @@ const SOURCE = db("nguon");
 const MESSAGE = db("tin");
 const LINE = db("anh");
 const DOORS = db("cua");
+const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
 
 /** A harm that several layers hold: each alone has to be enough, and with all of them gone it has to be seen. */
 const layers = (of, harm, want, check, parts) => [
@@ -404,6 +405,47 @@ export const BREAKS = [
       "the tab written in the code": TO_THE_TAB,
     },
   ),
+  // The three places that say who has a conversation. One person works at both companies, so only the company they have open keeps
+  // the two apart.
+  {
+    of: "E5",
+    name: "whom a conversation may be given to, of every company",
+    want: "somebody of the other company is offered",
+    edits: [
+      [
+        fn("messaging_people"),
+        "where m.company_id = p_company and m.locked_at is null",
+        "where m.locked_at is null",
+      ],
+    ],
+    check: BESIDE,
+  },
+  {
+    of: "E5",
+    name: "the conversations of every company are told of",
+    want: "a conversation of the other company is told of",
+    edits: [
+      [
+        fn("readable_conversations"),
+        "where v.company_id = app.current_company_id() and app.allowed('viewConversations') = 'company'",
+        "where app.allowed('viewConversations') = 'company'",
+      ],
+    ],
+    check: BESIDE,
+  },
+  {
+    of: "E5",
+    name: "who has a conversation, by their name at every company",
+    want: "called as they are at the other company",
+    edits: [
+      [
+        fn("conversation_people"),
+        "on m.user_id = g.user_id and m.company_id = app.current_company_id()",
+        "on m.user_id = g.user_id",
+      ],
+    ],
+    check: BESIDE,
+  },
   {
     of: "E5",
     name: "where a photo is, asked of every company",

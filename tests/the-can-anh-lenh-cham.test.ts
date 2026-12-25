@@ -3,18 +3,19 @@
 // happened to the commands of two other rows. Here every command it starts is a stand-in that only writes itself down, and
 // each one is red once, in every case: the whole has to be red too, and to stop there.
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { tempDir } from "./support/temp-dir";
 
 const SCRIPT = "_acceptance/the-can-va-anh-chu-gui/rang/chay.sh";
 const CASES = ["E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "anh"];
 
 let dir: string;
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "the-can-anh-lenh-cham-"));
+  dir = tempDir("the-can-anh-lenh-cham-");
   // A stand-in: one line for each call; the call whose number is in RED ends with 1.
   const body = `#!/bin/sh
 echo "$(basename "$0")|\${DATABASE_URL-unset}|$*" >> "$CALLS"
@@ -26,7 +27,6 @@ exit 0
     chmodSync(join(dir, name), 0o755);
   }
 });
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 type Call = { program: string; database: string; args: string };
 function run(args: string[], red = 0, script = SCRIPT) {
@@ -90,6 +90,34 @@ it("asks first whether every break still fits, and runs those of the case", () =
         id,
       ).toHaveLength(1);
     }
+  }
+});
+
+it("every test a case runs is among the paths its eval watches", () => {
+  const evals = readFileSync(SCRIPT.replace("rang/chay.sh", "evals.yaml"), "utf8").split(
+    /^(?= {2}- id: )/m,
+  );
+  for (const id of CASES.filter((of) => of !== "anh")) {
+    const block = evals.find((text) => text.startsWith(`  - id: ${id}\n`))!;
+    const paths = [
+      ...block
+        .split("\n    paths: [")[1]!
+        .split("]\n")[0]!
+        .matchAll(/"([^"]+)"/g),
+    ];
+    // As the gate reads them, in the pattern of a shell `case`: one star crosses a slash, and [id] would be a set of letters.
+    const watched = paths.map(([, glob]) => {
+      expect(glob, `${id}: square brackets match no folder`).not.toMatch(/[[\]]/);
+      return new RegExp(`^${glob!.replace(/[.()+?^$]/g, "\\$&").replace(/\*+/g, ".*")}$`);
+    });
+    const files = run([id]).calls.flatMap(({ args }) =>
+      args.split(" ").filter((word) => /^(src|tests|services|db)\/.*\.\w+$/.test(word)),
+    );
+    expect(files.length, id).toBeGreaterThan(0);
+    expect(
+      files.filter((file) => !watched.some((glob) => glob.test(file))),
+      `${id} runs these and is not asked again when they change`,
+    ).toEqual([]);
   }
 });
 

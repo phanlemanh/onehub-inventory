@@ -68,6 +68,9 @@ tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần n
 | E5 | thêm | the table takes a second one in use | «the table takes the same photo twice» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E5 | một lớp | the caller names the tab: without the closed form still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E5 | một lớp | the caller names the tab: without the tab written in the code still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | thêm | whom a conversation may be given to, of every company | «somebody of the other company is offered» | `tests/db/giao-san-khac.db.test.ts` |
+| E5 | thêm | the conversations of every company are told of | «a conversation of the other company is told of» | `tests/db/giao-san-khac.db.test.ts` |
+| E5 | thêm | who has a conversation, by their name at every company | «called as they are at the other company» | `tests/db/giao-san-khac.db.test.ts` |
 | E5 | thêm | where a photo is, asked of every company | «a photo of another company is found» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E5 | thêm | who lost the role still learns which unit | «no list agent, and learns which unit» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E5 | thêm | nobody reads where a photo came from | «where a photo came from is hidden from its reader» | `tests/db/the-can-anh-anh.db.test.ts` |

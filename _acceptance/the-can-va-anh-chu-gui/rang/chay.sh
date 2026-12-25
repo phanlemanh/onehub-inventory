@@ -73,10 +73,11 @@ case "${1:-}" in
     pha E4
     pha trinh-duyet E4
     ;;
-  # The isolation suite with it: the two tables of this row are asked by another company and by the role of the service.
+  # The isolation suite with it: the two tables of this row are asked by another company and by the role of the service. So are the
+  # doors of the inbox, those of this row among them.
   E5)
     don_vi $M/photos-http.test.ts $I/photo-group.test.tsx $I/use-add-photos.test.tsx $I/photo-copy.test.ts tests/the-can-anh-nguon-cua.test.ts
-    db the-can-anh-nguon the-can-anh-anh the-can-anh-cua the-can-anh-hai-lop
+    db the-can-anh-nguon the-can-anh-anh the-can-anh-cua the-can-anh-hai-lop giao-san-khac
     bash db/scripts/cach-ly.sh || exit 1
     man them
     pha E5
