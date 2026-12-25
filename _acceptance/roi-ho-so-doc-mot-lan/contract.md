@@ -5,7 +5,7 @@ slug: roi-ho-so-doc-mot-lan
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: implemented
+status: machine-cleared
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 design_doc: _acceptance/roi-ho-so-doc-mot-lan/design.md
@@ -69,3 +69,5 @@ Bài toán một chiều: một hàm đọc, nguyên nhân đã đo từ vết c
 
 - Hồ sơ đã ký `khuon-tao-moi-va-luat-truong` (04/12) gọi đích danh tệp bài này ở E5, E6, E7, E8, nên thành cũ khi hàng này
   vào `main`. Phần hồ sơ ấy đo không đổi. Kho chỉ đòi ghim lại hồ sơ mà một PR chạm vào; hàng này không chạm nó.
+- Ngoài-1 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Câu «đã quét, không thấy chỗ nào tương tự» rộng hơn phạm vi đã quét thật, nên vẫn có thể còn bài kiểm khác thỉnh thoảng báo đỏ oan và phải chạy lại. — `_acceptance/roi-ho-so-doc-mot-lan/rang/quet-lop.mjs`
+- Ngoài-2 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Phép soi tự động có thể không nhận ra nếu sau này bài kiểm bị làm cho che lỗi hoặc đọc lặp, nên phần lời hứa đó còn phải dựa vào người đọc lại. — `_acceptance/roi-ho-so-doc-mot-lan/rang/kiem-ham.mjs`

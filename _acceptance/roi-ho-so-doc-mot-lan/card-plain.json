@@ -85,11 +85,11 @@
     },
     {
       "i": 4,
-      "p": "Các lối rời trên màn thật: 160 lượt, sáu lối ở máy tính, hai lối ở điện thoại (AC-1). Chạy thử ngày 25/12 xanh đủ; lượt chấm sẽ chạy lại."
+      "p": "Các lối rời trên màn thật: 160 lượt, sáu lối ở máy tính, hai lối ở điện thoại (AC-1). Lượt chấm ngày 25/12 xanh đủ."
     },
     {
       "i": 5,
-      "p": "Bài vẫn biết báo đỏ khi hồ sơ không đóng: có, trên màn thật (AC-2). Chạy thử ngày 25/12 đạt; lượt chấm sẽ chạy lại."
+      "p": "Bài vẫn biết báo đỏ khi hồ sơ không đóng: có, trên màn thật (AC-2). Lượt chấm ngày 25/12 đạt."
     },
     {
       "i": 6,
@@ -97,7 +97,7 @@
     },
     {
       "i": 7,
-      "p": "Bài khác mắc cùng lỗi: đã quét, không thấy."
+      "p": "Bài khác mắc cùng lỗi: quét một phần, chưa thấy; các bài dùng hàm ở tệp khác thì chưa quét (Ngoài-1)."
     }
   ]
 }
