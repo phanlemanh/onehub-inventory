@@ -1,6 +1,7 @@
-// The door of the messaging service (row ZL-1, decision 0093): it reports how the connections it holds are and learns what
-// to do, in one call. The service is no person and belongs to no company, so a key opens this door instead of a session,
-// and the two functions it calls touch the two messaging tables only. Nothing of a report is ever logged.
+// The door of the messaging service (rows ZL-1 and ZL-2, decisions 0093 and 0101): it reports how the connections it holds
+// are, brings messages and results, and learns what to do, in one call. The service is no person and belongs to no company, so
+// a key opens this door instead of a session, and the two functions it calls touch the messaging tables only. Nothing of a
+// report is ever logged.
 import type { DbClient, DbPool } from "@/modules/identity/server";
 
 import type { ServiceAnswer } from "./service-protocol";
@@ -35,7 +36,8 @@ export function createServiceHandler(deps: ServiceDeps): (req: Request) => Promi
       if (!request) return error("bad-request");
       const pool = deps.pool();
       if (!pool) return error("server-error");
-      const { instance, holds, channels, attempts } = request;
+      const { instance, holds, claims, ...report } = request;
+      const { run, can } = request;
       const answer = await deps.withCompany(
         pool,
         { userId: "", companyId: null },
@@ -44,15 +46,16 @@ export function createServiceHandler(deps: ServiceDeps): (req: Request) => Promi
             const { rows } = await client.query(sql, [instance, JSON.stringify(body)]);
             return (rows[0] as { answer: T }).answer;
           };
-          const report = await ask<Pick<ServiceAnswer, "accepted">>(
+          const stored = await ask<Pick<ServiceAnswer, "accepted" | "settled" | "received">>(
             "select app.messaging_service_report($1, $2::jsonb) as answer",
-            { channels, attempts },
+            report,
           );
-          const work = await ask<Pick<ServiceAnswer, "channels" | "attempts">>(
+          const work = await ask<Omit<ServiceAnswer, "accepted" | "received" | "accepts">>(
             "select app.messaging_service_work($1, $2::jsonb) as answer",
-            holds,
+            run ? { holds, run, can, claims } : holds,
           );
-          return { ...report, ...work };
+          const settled = [...(stored.settled ?? []), ...(work.settled ?? [])];
+          return { ...stored, ...work, ...(run && { settled }), accepts: "tasks-1" };
         },
       );
       return Response.json(answer, { headers: { "cache-control": "no-store" } });

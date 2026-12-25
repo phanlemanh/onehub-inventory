@@ -90,3 +90,111 @@ describe("the report of the service", () => {
     expect(half?.attempts[0]?.name).toBe("🏠".repeat(200));
   });
 });
+
+describe("messages and tasks", () => {
+  const message = (more: object = {}) => ({
+    channelId: ID,
+    generation: 3,
+    account: "hash",
+    messageRef: "m1",
+    from: "u1",
+    agoMs: 40,
+    body: { kind: "text", text: "Bên mình còn không?" },
+    ...more,
+  });
+  const TASKS: ServiceRequest = {
+    ...FULL,
+    run: ID,
+    accounts: [{ channelId: ID, generation: 3, account: "hash" }],
+    can: ["send-text", "find-user", "read-profile"],
+    claims: [ID],
+    results: [
+      { taskId: ID, outcome: "done", kind: "send-text", messageRef: "m9" },
+      { taskId: ID, outcome: "done", kind: "find-user", found: false },
+      {
+        taskId: ID,
+        outcome: "done",
+        kind: "find-user",
+        found: true,
+        user: "u1",
+        name: "[Tên]",
+        avatarUrl: "https://example.test/a.jpg",
+        relation: "none",
+      },
+      { taskId: ID, outcome: "done", kind: "read-profile", phone: "0900000001" },
+      { taskId: ID, outcome: "done", kind: "ask-friend", now: "asked" },
+      { taskId: ID, outcome: "not-done", why: "refused", code: -216 },
+      { taskId: ID, outcome: "unclear" },
+    ],
+    messages: [
+      message() as never,
+      message({ messageRef: "m2", body: { kind: "photo" } }) as never,
+      message({ messageRef: "m3", body: { kind: "text", text: "dài", cut: true } }) as never,
+    ],
+  };
+  const messages = async (...some: object[]) =>
+    (await read({ ...FULL, run: ID, messages: some }))?.messages;
+
+  it("are read as they were sent", async () => {
+    expect(await read(TASKS)).toEqual(TASKS);
+  });
+
+  it.each([
+    ["a task result with a field of its own", { results: [{ ...TASKS.results![0], text: "x" }] }],
+    ["a result that says two things", { results: [{ taskId: ID, outcome: "unclear", code: 1 }] }],
+    ["a code no row can hold", { results: [{ ...TASKS.results![5], code: 2 ** 31 }] }],
+    ["a reason we do not know", { results: [{ taskId: ID, outcome: "not-done", why: "tired" }] }],
+    ["work we do not know", { can: ["post-to-group"] }],
+    ["a claim that is no id", { claims: ["x"] }],
+    ["a run that is no id", { run: "x" }],
+    ["21 messages", { messages: Array.from({ length: 21 }, () => message()) }],
+    [
+      "over 200 KB of messages",
+      {
+        messages: Array.from({ length: 8 }, () =>
+          message({ body: { kind: "text", text: "ấ".repeat(9_000) } }),
+        ),
+      },
+    ],
+    ["a message without its ref", { messages: [{ ...message(), messageRef: undefined }] }],
+    ["messages of no run", { run: undefined, messages: [message()] }],
+  ])("are refused with %s", async (_, more) => {
+    expect(await read({ ...TASKS, ...more })).toBeNull();
+  });
+
+  it("keep one odd message from blocking the others", async () => {
+    expect(
+      await messages(
+        message(),
+        message({ messageRef: "m2", body: { kind: "poll", options: [] } }),
+        message({ messageRef: "m3", from: 7 }),
+      ),
+    ).toEqual([
+      message(),
+      message({ messageRef: "m2", body: { kind: "unreadable" } }),
+      { messageRef: "m3" },
+    ]);
+  });
+
+  it("leave out what the database refuses in a text, and keep its lines", async () => {
+    const text = "Dòng 1\nDòng 2\u0000 \ud83d 🏠";
+    expect(await messages(message({ body: { kind: "text", text } }))).toEqual([
+      message({ body: { kind: "text", text: "Dòng 1\nDòng 2 \ufffd 🏠" } }),
+    ]);
+  });
+
+  it("drop a picture or a number that is none, not the result", async () => {
+    const [, , found, profile] = TASKS.results!;
+    const report = await read({
+      ...TASKS,
+      results: [
+        { ...found, avatarUrl: "javascript:alert(1)" },
+        { ...profile, phone: "84900000001" },
+      ],
+    });
+    expect(report?.results).toEqual([
+      { ...found, avatarUrl: undefined },
+      { ...profile, phone: undefined },
+    ]);
+  });
+});

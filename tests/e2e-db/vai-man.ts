@@ -7,7 +7,12 @@ import { join } from "node:path";
 
 import type { Role } from "../../src/generated/ontology";
 import { allowedScope, type ActionName } from "../../src/modules/identity/permissions";
-import { loadRegister, REPO_ROOT, SIGNED_OUT_SCREENS } from "../../tools/e2e_templates/register";
+import {
+  addressOf,
+  loadRegister,
+  REPO_ROOT,
+  SIGNED_OUT_SCREENS,
+} from "../../tools/e2e_templates/register";
 
 /** The four widths of the repository's browser tests. */
 export const SIZES = ["360", "414", "1024", "1440"] as const;
@@ -111,7 +116,7 @@ export function pairs(root: string = REPO_ROOT): {
       const allowed = (section.cells[role] ?? []).map((c) => c.action);
       out.push({
         screen: section.id,
-        route: section.route,
+        route: addressOf(section.route),
         title: SIGNED_OUT_SCREENS[section.id] ? null : (titles.get(section.id) ?? null),
         role,
         expect,
