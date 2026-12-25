@@ -34,6 +34,11 @@
   - «teL» dính giữa hai chữ, chữ đứng sau L là nguyên âm: «sốteLan», «khachteLanh», kể cả khi có chữ chỉ người: «chủteLan», «KháchhoteLan», «chủ hoteLanh» (4.965 trên 46.612 cách ghép). Chặn hết thì mất «SiteLink», «UpdateLại».
   - Viết hoa ở giữa từ mà cũng đọc được là hai từ: «inteLan», «HoteLan» («Hote Lan»), «anHotel» («an Hotel»), «HoteLowner» («Hote Lowner»). «Hotelowner», «HOTELOWNER» thì bị bỏ. «SốTeLan» thì bị bỏ.
   - «HSĐT khách Nam»: chữ «H SĐT» viết dính trước tên khách, không phải chủ nhà.
+  - «Chủ» đi với một cụm không tính là người rồi thêm một tiếng nữa, cạnh một từ thường: quyền, trì, trương, động, đề, yếu, thể, đầu tư. «Hotel chủ đề nghị», «USDT chủ trì hoãn», «Hotel chủ thể chấp», «Hotel chủ đầu tư cá nhân» vẫn vào.
+  - Chữ chỉ chủ ngay sau «ghi», hay sau «nghi» không dấu, và chữ chỉ người khác nằm giữa «ghi», «nghi» ấy với một từ thường: «Hotel de nghi chu», «Hotel ghi seller», «De nghi khach Hotel» vẫn vào. «Đề nghị» viết đủ dấu thì bị bỏ.
+  - Dấu tiếng Việt lưu tách rời mà có ký tự vô hình chen ngay trước dấu: «Hotel khách», «Hotel người bán», «Hotel đại diện», «Chủ nhân» viết kiểu ấy vẫn vào.
+  - «Khách» sau «phòng», «nhà», hay «khach san» không dấu, rồi thêm chữ, cạnh một từ thường: «Phòng khách thuê Hotel», «Nhà khách mua Hotel», «Hotel khach san sang mua» vẫn vào.
+  - «ba» (bà) không dấu cạnh một từ thường: «Hotel ba Lan» vẫn vào.
 - **Thước E1 rộng hơn vòng 2 ở đúng một cách viết: «USDT».** Đó là một loại tiền, nhưng cũng trùng chữ với «U SDT» viết dính. Quét ngẫu nhiên vì vậy cho qua 114 trên 167.597 cách; vòng 2 là 113.
 - **Vẫn vào sàn, dù trùng chữ với một cách viết dính của cột chủ nhà:**
   - tên cột thường của AC-4: «HSĐT», «TSĐT», «CSĐT»; «CĐT», «KĐT», kể cả trước «chủ» hay «CN»; «HSĐT CN», «TSĐT CN», «USDT CN»; «SDTXD» (là «S DTXD»); «Hotel»; «Telegram»;
