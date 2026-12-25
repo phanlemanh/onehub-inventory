@@ -284,12 +284,6 @@ export const REASONS: readonly {
   },
   {
     check: "locked",
-    file: `${INBOX}/invite.tsx`,
-    what: "writing: mine && silent",
-    why: "locks nothing: it says that the greeting box stands where the write box does",
-  },
-  {
-    check: "locked",
     file: "src/modules/messaging/ui/person/greeting-box.tsx",
     what: "sending",
     why: "busy under another name: the invitation is being sent; «Send»",
