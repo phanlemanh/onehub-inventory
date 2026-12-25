@@ -962,8 +962,9 @@ describe("one press, one invitation", () => {
       [...bodyOf(name).matchAll(/return '([a-z-]+)'/g)].map((m) => m[1]!),
     );
     expect(reasons).toEqual(expect.arrayContaining(["not-allowed", "locked", "asked"]));
-    // These close the box and are read off the state of the person; `old-account` is said as `wrong-account`.
-    const elsewhere = ["asked", "friend", "look-first", "never-wrote", "old-account"];
+    // These close the box and are read off the state of the person; `old-account` is said as `wrong-account`, and only a message
+    // asks about a unit (row ZL-5).
+    const elsewhere = ["asked", "friend", "look-first", "never-wrote", "old-account", "unit-moved"];
     for (const why of reasons.filter((r) => !elsewhere.includes(r)))
       expect(notGoneSentence(why), why).not.toBe(notGoneSentence("nobody said why"));
   });

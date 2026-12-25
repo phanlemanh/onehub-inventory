@@ -38,6 +38,7 @@ const NOT_SENT: Record<NotSentReason, string> = {
   unsupported: "Chưa đi: Zalo của sàn chưa làm được việc này.",
   "number-changed": "Chưa đi: Số của chủ nhà đã đổi.",
   locked: "Chưa đi.",
+  "unit-moved": "Chưa đi: Căn này đã đổi người giữ hoặc đổi chủ nhà.",
 };
 const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();

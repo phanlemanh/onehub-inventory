@@ -203,6 +203,8 @@ const NOT_SENT: Record<Exclude<NotSentReason, "locked">, string> = {
   "wrong-account": NOT_DONE["wrong-account"],
   unsupported: NOT_DONE.unsupported,
   "number-changed": NUMBER_CHANGED,
+  // Row ZL-5: a question sent from a row of Today. The database says one word for both.
+  "unit-moved": `${LABELS.Unit.pref} này đã đổi người giữ hoặc đổi chủ nhà.`,
 };
 /** A locked conversation says by itself why nothing goes and what to do, so the message says only that it did not go (row ZL-3). */
 export const notSentSentence = (why: NotSentReason | undefined) =>
