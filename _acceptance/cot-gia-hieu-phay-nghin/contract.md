@@ -79,7 +79,7 @@ Hàng này không đổi vai nào vào màn nào.
 - OOS-3 — Đổi cách máy nhớ đơn vị giữa các lần nạp, hay hạn nhớ (xem giới hạn ở Hỏi-1).
 - OOS-4 — Giá đã ghi sai từ các lần nạp trước: máy không tự sửa.
 - OOS-5 — Phẩy nghìn ở cột diện tích, số phòng và cột số khác (AC-9 giữ nguyên).
-- OOS-6 — Chỗ ba cách viết còn lệch ở các nhóm AC-5 giữ nguyên: cột «Giá/m2» và «Đơn giá», không nhớ gì, người đã tự chọn đơn vị, và giá chốt có tiêu đề tự nói đơn vị như «Giá chốt (tỷ)».
+- OOS-6 — Chỗ ba cách viết còn lệch ở các nhóm AC-5 giữ nguyên: cột «Giá/m2» và «Đơn giá», không nhớ gì, nhớ Đồng, người đã tự chọn đơn vị, và giá chốt có tiêu đề tự nói đơn vị như «Giá chốt (tỷ)».
 
 ## Notes
 
@@ -95,7 +95,7 @@ Hàng này không đổi vai nào vào màn nào.
     lên 100 ô, chọn «Đồng» thì còn 20 ô bán như hôm nay. Tất cả là tệp dựng, chưa đo tệp thật của sàn.
   - Giới hạn: (a) chỉ chặn tệp ĐẦU sau khi đổi đơn vị. Nạp xong tệp ấy, đơn vị máy nhớ thành «Đồng», nên tệp sau ghi `4.650.000` lại ra 4,65 triệu, không hỏi.
     Xem trước vẫn nói «đọc là 4,7 triệu». Đổi cách nhớ là việc khác (OOS-3).
-  - Giới hạn của AC-8: `75` cạnh giá chào 20 tỷ chỉ lệch 3,75 lần nên vẫn ghi 75 tỷ. Nhớ Tỷ thì `75` vẫn ghi 75 tỷ như hôm nay.
+  - Giới hạn của AC-8: `75` cạnh giá chào 20 tỷ chỉ lệch 3,75 lần nên vẫn ghi 75 tỷ. Nhớ Tỷ hay không nhớ gì, và nhớ Đồng mà giá chào viết chấm, thì `75` vẫn bị ghi 75 tỷ như hôm nay (tệp dựng: 20 trên 29 ô).
   - Hỏi thêm ở ca hiếm: nhớ Tỷ, giá chào viết phẩy nghìn, cột giá chốt phần lớn đủ đồng lẫn vài ô như `5,35`: hôm nay ghi đúng 5,35 tỷ, sau hàng này hỏi, như khi viết chấm. Cột giá
     chốt lẫn đủ đồng với vài ô `4,65`, nhớ Triệu hay mỗi m²: cũng hỏi.
 - **Hỏi-2, khuyến nghị (a).** Giá chốt, tiêu đề trơn, nhớ Triệu mỗi m², ô ghi `4.650.000.000`: hôm nay hỏi nếu viết chấm, ghi nếu viết phẩy.
@@ -107,7 +107,10 @@ Hàng này không đổi vai nào vào màn nào.
     «Lần nạp trước đọc giá theo «Tỷ đồng», nên máy hỏi N ô giá. Nếu tệp này ghi đủ số đồng, quay lại «Chọn tệp», mở Đơn vị giá và chọn lại «Đồng, viết đủ số».»
     Tệp có giá chào ghi theo tỷ thì không hiện dòng này, vì «Đồng» sai với tệp ấy: người nạp trả lời từng giá chốt khác nhau.
   - (b) Không đổi màn: người nạp trả lời từng giá khác nhau, hoặc tự tìm ra.
-- **Hàng này MỞ một phép đo đã ký, có chủ ý.** Hai ca của E2 ở `tests/gia-so-tran-dung-don-vi.test.ts` so với mã TRƯỚC hàng giá và chỉ cho ô có đơn vị nhớ đổi sang hỏi. Hỏi-2 (a) và AC-8
+- **Hỏi-4, khuyến nghị (a).** Mở hai ca đo đã ký của hàng giá.
+  - (a) Mở, chỉ cho đúng các nhóm ô nêu dưới đây. Chọn lối nào ở Hỏi-2 cũng phải mở, vì AC-8.
+  - (b) Không mở: phải bỏ Hỏi-1 (a) và AC-8, tức là giữ gần hết lỗi hàng này định chữa.
+- **Vì sao phải mở phép đo đã ký.** Hai ca của E2 ở `tests/gia-so-tran-dung-don-vi.test.ts` so với mã TRƯỚC hàng giá và chỉ cho ô có đơn vị nhớ đổi sang hỏi. Hỏi-2 (a) và AC-8
   cần một chiều nữa: từ hỏi sang ghi. Vì vậy danh sách được phép đổi rộng thêm.
   - Giữ chặt bằng cách: nhóm ô mới mang tên của hàng này, không mượn tên AC của hàng giá; mỗi nhóm giới hạn theo đơn vị nhớ, tiêu đề trơn, khoảng số và chiều đổi. Số đếm đo trên
     bản thử: 1.555 thành 1.672 và 1.303 thành 1.354, đếm lại khi mã xong. Bản thử trước ra 1.356; con số xuống 1.354 vì bản sau trả một cột về lý do cũ «Giá mỗi m²»

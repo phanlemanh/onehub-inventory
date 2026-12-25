@@ -3,7 +3,7 @@
   "will_do": [
     {
       "id": "AC-1",
-      "p": "Sẽ cho cùng kết quả ở ba cách viết 4650000, 4.650.000 và 4,650,000: cùng một giá, hoặc cùng một câu hỏi. Áp cho cả giá chào và giá chốt."
+      "p": "Sẽ cho cùng kết quả ở ba cách viết 4650000, 4.650.000 và 4,650,000, ở cột mà máy đang nhớ một đơn vị khác đồng: cùng một giá, hoặc cùng một câu hỏi. Áp cho cả giá chào và giá chốt."
     },
     {
       "id": "AC-2",
@@ -31,7 +31,7 @@
     },
     {
       "id": "AC-8",
-      "p": "Sẽ so giá chốt ghi số nhỏ với giá chào của tệp: 4,65 thì ghi 4,65 tỷ, còn 75 cạnh giá chào 4,65 tỷ thì hỏi. Hôm nay 75 bị ghi thành 75 tỷ."
+      "p": "Sẽ so giá chốt ghi số nhỏ với giá chào ghi đủ đồng, khi máy nhớ Triệu hay Triệu mỗi m²: 4,65 thì ghi 4,65 tỷ, còn 75 cạnh giá chào 4,65 tỷ thì hỏi. Nhớ Tỷ, nhớ Đồng hay không nhớ gì thì 75 vẫn có thể bị ghi thành 75 tỷ như hôm nay (Hỏi-1)."
     },
     {
       "id": "AC-9",
@@ -49,7 +49,7 @@
     },
     {
       "id": "OOS-3",
-      "p": "Sẽ KHÔNG đổi cách máy nhớ đơn vị giữa các lần nạp."
+      "p": "Sẽ KHÔNG đổi cách máy nhớ đơn vị giữa các lần nạp, nên chỉ tệp đầu sau khi đổi đơn vị được chặn (Hỏi-1)."
     },
     {
       "id": "OOS-4",
@@ -61,7 +61,7 @@
     },
     {
       "id": "OOS-6",
-      "p": "Sẽ KHÔNG chữa chỗ ba cách viết còn lệch ở cột «Giá/m2», «Đơn giá», và khi tiêu đề tự nói đơn vị như «Giá chốt (tỷ)»."
+      "p": "Sẽ KHÔNG chữa chỗ ba cách viết còn lệch ở cột «Giá/m2», «Đơn giá», khi máy nhớ «Đồng», và khi tiêu đề tự nói đơn vị như «Giá chốt (tỷ)»."
     }
   ],
   "coverage_plain": [
@@ -117,7 +117,7 @@
     },
     {
       "i": 5,
-      "p": "Hồ sơ nói không phải nới phép đo đã ký, mà thật ra phải mở. Đã sửa: nói thẳng ở Hỏi-2, kèm số."
+      "p": "Hồ sơ nói không phải nới phép đo đã ký, mà thật ra phải mở. Đã sửa: thành câu riêng ở Hỏi-4, kèm số."
     },
     {
       "i": 6,
