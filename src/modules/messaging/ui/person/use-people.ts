@@ -12,8 +12,7 @@ import { lookupSentence } from "../inbox/copy";
 import type { Drafts } from "../inbox/drafts";
 import { ask } from "../inbox/inbox-api";
 import { ended, nobodyKnows, settle, type Settled } from "../inbox/press";
-import { lookupEnd } from "../inbox/use-inbox";
-import { notGoneSentence, PERSON_COPY } from "./copy";
+import { notFoundSentence, notGoneSentence, PERSON_COPY } from "./copy";
 
 /** Who the last lookup found, for the one who pressed. */
 export type Card = Pick<FoundView, "name" | "avatarUrl" | "conversationId" | "attached">;
@@ -180,8 +179,8 @@ export class People {
     const end = await ended<LookupView>(`/lookups/${taskId}`);
     if (end === "signed-out") return SIGNED_OUT;
     if (end?.state === "found") return { taskId, found: end };
-    const why = lookupEnd(end?.state === "ended" ? end.why : undefined);
-    return { taskId, said: lookupSentence(why)!, ...(why === "not-found" && { missed: true }) };
+    const why = end?.state === "going" ? "unclear" : end?.state === "ended" ? end.why : undefined;
+    return { taskId, said: notFoundSentence(why), ...(why === "not-found" && { missed: true }) };
   }
   /** What stops everybody of the brokerage: one locked line says it, wherever the button was. */
   private closed(why: string, room: "lookRoom" | "inviteRoom"): boolean {

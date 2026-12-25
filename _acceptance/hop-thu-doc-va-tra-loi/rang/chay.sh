@@ -32,7 +32,8 @@ case "${1:-}" in
   E1) $V $S/message-queue.test.ts $S/zalo-adapter.test.ts $S/channel-runner.test.ts $S/product-client.test.ts \
       $M/service-request.test.ts $M/service-http.test.ts \
       && loc "tin toi|mat ket noi" tests/db/hop-thu-viec.db.test.ts && canh E1 tin-toi ;;
-  E2) loc "tin toi|ngay va han|tim chu nha" tests/db/hop-thu-viec.db.test.ts tests/db/hop-thu-api.db.test.ts \
+  E2) $V $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/copy.test.ts \
+      && loc "tin toi|ngay va han|tim chu nha" tests/db/hop-thu-viec.db.test.ts tests/db/hop-thu-api.db.test.ts \
       && canh E2 tim ;;
   E3) $V $M/inbox-http.test.ts src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts \
       && $VDB tests/db/hop-thu.db.test.ts tests/db/hop-thu-api.db.test.ts tests/db/bang-quyen.db.test.ts \
@@ -40,9 +41,9 @@ case "${1:-}" in
       && loc "a locked person|a removed person|what would refuse the press" tests/db/hop-thu-viec.db.test.ts \
       && bash db/scripts/cach-ly.sh && canh E3 quyen ;;
   E4) $V $M/ui/inbox/write-box.test.tsx $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/inbox-screen.test.tsx && canh E4 gui ;;
-  E5) $V $S/task-table.test.ts $S/service-loop.test.ts $S/zalo-adapter.test.ts \
+  E5) $V $S/task-table.test.ts $S/service-loop.test.ts $S/zalo-adapter.test.ts $M/service-request.test.ts \
       && loc "nhieu nhat mot lan|cung luc" tests/db/hop-thu-viec.db.test.ts && canh E5 khong-di ;;
-  E6) loc "Xong" tests/db/hop-thu-viec.db.test.ts && canh E6 xong-ghi-chu ;;
+  E6) $V $M/ui/inbox/use-inbox.test.tsx && loc "Xong" tests/db/hop-thu-viec.db.test.ts && canh E6 xong-ghi-chu ;;
   E7) loc "tin di va ghi chu" tests/db/hop-thu.db.test.ts && canh E7 xong-ghi-chu ;;
   E8) $VDB tests/db/zalo-cua-san.db.test.ts && canh E8 ket-noi ;;
   # The breaks of «only the task table sends» are cases of that test itself.

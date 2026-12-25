@@ -51,6 +51,16 @@ export async function startLine(product: string) {
   const answers: string[] = [];
   let meddle: Meddle | null = null;
   let cut = false;
+  /** What the product is being told: it goes on writing after the service, or this line, has gone. */
+  const telling = new Set<Promise<unknown>>();
+  async function tell(authorization: string, body: string) {
+    const answer = await fetch(new URL(SERVICE_DOOR, product), {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization },
+      body,
+    });
+    return { ok: answer.ok, status: answer.status, text: await answer.text() };
+  }
   const server = createServer(async (request, response) => {
     if (cut) return void request.socket.destroy();
     if (request.url !== SERVICE_DOOR) return void response.writeHead(404).end();
@@ -58,15 +68,10 @@ export async function startLine(product: string) {
     for await (const chunk of request) body += String(chunk);
     bodies.push(body);
     try {
-      const answer = await fetch(new URL(SERVICE_DOOR, product), {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          authorization: request.headers.authorization ?? "",
-        },
-        body,
-      });
-      const text = await answer.text();
+      const told = tell(request.headers.authorization ?? "", body);
+      telling.add(told);
+      const answer = await told.finally(() => telling.delete(told));
+      const { text } = answer;
       answers.push(text);
       const fate =
         answer.ok &&
@@ -94,9 +99,11 @@ export async function startLine(product: string) {
     cut: () => void (cut = true),
     restore: () => void (cut = false),
     last: () => JSON.parse(bodies.at(-1)!) as ServiceRequest,
+    /** Nothing the product was told is still being written when this ends. */
     async stop() {
       server.closeAllConnections();
       await new Promise((done) => server.close(done));
+      await Promise.allSettled(telling);
     },
   };
 }

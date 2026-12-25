@@ -5,6 +5,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import type { NotDone } from "../../service-protocol";
 import { useDrafts, type Drafts, type Pane } from "./drafts";
 import { ask, type Answer, type Problem } from "./inbox-api";
 import { ended, settle } from "./press";
@@ -20,27 +21,27 @@ export type Lookup =
   | "refused"
   | "offline"
   | "waited"
-  | "not-allowed"
-  | "wrong-account"
-  | "unsupported"
   | "unclear"
   | "day-full"
   | "signed-out"
   | "forbidden"
   | "error";
-const LOOKUP_ENDS = new Set<Lookup>([
-  "not-found",
-  "attached",
-  "refused",
-  "offline",
-  "waited",
-  "not-allowed",
-  "wrong-account",
-  "unsupported",
-]);
-/** Why a lookup came to nothing, in a word the screens have a sentence for. */
-export const lookupEnd = (why: string | undefined): Lookup =>
-  LOOKUP_ENDS.has(why as Lookup) ? (why as Lookup) : "unclear";
+/** Why a lookup found nobody the person can write to, as the task says it. */
+export type LookupReason = NotDone | "not-found" | "attached" | "number-changed";
+/** «unclear» is only for a lookup the chat app left without an answer; what failed otherwise is tried again. */
+const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
+  refused: "refused",
+  offline: "offline",
+  waited: "waited",
+  "not-allowed": "forbidden",
+  "not-found": "not-found",
+  attached: "attached",
+  "wrong-account": "error",
+  unsupported: "error",
+  "number-changed": "error",
+};
+const endOf = (why: string): Lookup =>
+  (LOOKUP_ENDS as Partial<Record<string, Lookup>>)[why] ?? "error";
 
 type Asked = "list" | "talk";
 type Shown = {
@@ -86,6 +87,11 @@ class InboxFeed {
   private pinned: string | null = null;
   /** The conversations read since the page opened, so that going back shows one at once. */
   private read = new Map<string, ConversationView>();
+  /**
+   * The last place of each conversation that the server answered with. What the person wrote is shown before it is read
+   * back, so it says nothing about a message that took a place before it.
+   */
+  private seen = new Map<string, number>();
   private tickets = { list: { asked: 0, shown: 0 }, talk: { asked: 0, shown: 0 } };
   private timers: { list?: ReturnType<typeof setTimeout>; talk?: ReturnType<typeof setTimeout> } =
     {};
@@ -188,6 +194,7 @@ class InboxFeed {
         const before = this.shown.conversation;
         const next = joined(before, answer.body);
         this.pinned = next.id;
+        this.seen.set(next.id, lastSeq(answer.body));
         this.read.set(key, next);
         this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
@@ -258,7 +265,7 @@ class InboxFeed {
     if (!talk) return { ok: false, why: "not-found" };
     const answer = await ask(`/conversations/${talk.id}`, "PATCH", {
       status,
-      seenSeq: lastSeq(talk),
+      seenSeq: this.seen.get(talk.id) ?? 0,
     });
     this.tooLate();
     await this.refresh();
@@ -274,7 +281,8 @@ class InboxFeed {
     if (!placed.ok) {
       if (placed.rule === "day-full") void this.readList();
       if (placed.rule === "day-full") return "day-full";
-      return placed.why === "not-found" || placed.why === "conflict" ? "error" : placed.why;
+      // «offline» of a lookup is the brokerage's connection; this one is the person's own.
+      return placed.why === "signed-out" || placed.why === "forbidden" ? placed.why : "error";
     }
     const { taskId } = placed.body;
     const end = taskId ? await this.lookupOf(taskId) : "found";
@@ -284,8 +292,10 @@ class InboxFeed {
   private async lookupOf(taskId: string): Promise<Lookup> {
     const end = await ended<{ state: string; why?: string }>(`/tasks/${taskId}`);
     if (end === "signed-out") return end;
-    const why = lookupEnd(end?.why);
-    return end?.state === "done" && why === "unclear" ? "found" : why;
+    if (!end) return "error";
+    if (end.why) return endOf(end.why);
+    if (end.state === "done") return "found";
+    return end.state === "not-done" ? "error" : "unclear";
   }
 }
 

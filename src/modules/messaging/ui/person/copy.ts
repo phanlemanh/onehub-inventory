@@ -5,8 +5,9 @@ import { LABELS } from "@/generated/labels";
 import { formatDate } from "@/lib/format";
 
 import type { RelationView, Says } from "../../relation";
-import { LIMITS } from "../../service-protocol";
+import { LIMITS, type NotDone } from "../../service-protocol";
 import { expired, INBOX_COPY, lookupSentence, NOT_DONE, OURS } from "../inbox/copy";
+import type { LookupReason } from "../inbox/use-inbox";
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const INVITE = LABELS.SendFriendInvitation.pref;
@@ -69,8 +70,29 @@ export function relationSentence(
   return elsewhere ? `${mark}, ở số khác của ${OWNER} này.` : mark;
 }
 
+const notFound = (why: string) => `Chưa tìm được: ${why}`;
+const NOT_FOUND: Record<LookupReason, string> = {
+  refused: lookupSentence("refused")!,
+  offline: notFound(NOT_DONE.offline),
+  waited: notFound(NOT_DONE.waited),
+  "not-allowed": notFound(NOT_DONE["not-allowed"]),
+  "wrong-account": notFound(NOT_DONE["wrong-account"]),
+  unsupported: notFound(NOT_DONE.unsupported),
+  "not-found": lookupSentence("not-found")!,
+  attached: lookupSentence("attached")!,
+  "number-changed": lookupSentence("error")!,
+};
+/** Why a lookup came to nothing. `unclear` is only for one the chat app left without an answer; the rest is tried again. */
+export const notFoundSentence = (why: string | undefined) =>
+  why === "unclear"
+    ? lookupSentence("unclear")!
+    : ((NOT_FOUND as Partial<Record<string, string>>)[why ?? ""] ?? lookupSentence("error")!);
+
 /** Why an invitation did not go, or that nobody knows; the words of the greeting stay in both cases. */
-const NOT_GONE: Record<string, string> = {
+const NOT_GONE: Record<
+  NotDone | "number-changed" | "signed-out" | "unsure" | "signed-out-unsure",
+  string
+> = {
   refused: notGone(`${ZALO} từ chối lời mời này.`),
   offline: notGone(NOT_DONE.offline),
   waited: notGone(NOT_DONE.waited),
@@ -82,4 +104,5 @@ const NOT_GONE: Record<string, string> = {
   unsure: `${UNCLEAR} Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.`,
   "signed-out-unsure": `${UNCLEAR} ${FRAME_COPY.signInAgain} rồi tìm lại trên ${ZALO} trước khi mời.`,
 };
-export const notGoneSentence = (why: string) => NOT_GONE[why] ?? "Chưa gửi được. Bạn thử lại.";
+export const notGoneSentence = (why: string) =>
+  (NOT_GONE as Partial<Record<string, string>>)[why] ?? "Chưa gửi được. Bạn thử lại.";

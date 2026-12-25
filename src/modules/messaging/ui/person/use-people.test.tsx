@@ -4,7 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { standing } from "../../relation";
 import { Drafts } from "../inbox/drafts";
-import { doors, GREETING, NEVER, NOW, OFFER, refusal, view, type Answers } from "./fixture";
+import {
+  doors,
+  GREETING,
+  NEVER,
+  NOW,
+  OFFER,
+  refusal,
+  view,
+  type Answer,
+  type Answers,
+} from "./fixture";
 import { People } from "./use-people";
 
 vi.mock("@/components/templates/notify", () => ({ notifyResult: vi.fn() }));
@@ -297,11 +307,15 @@ describe("one press, one invitation", () => {
     expect(drafts.read("greeting talk-x")).toBe(GREETING);
   });
 
-  it("nobody says how it ended: unclear, and one must look first", async () => {
-    answers["GET /tasks/t2"] = { state: "unclear" };
+  it.each<[string, Answer]>([
+    ["the chat app never said", { state: "unclear" }],
+    ["it is given up", { state: "going" }],
+    ["our own server fails", 500],
+  ])("nobody says how it ended, %s: unclear, and one must look first", async (_what, answer) => {
+    answers["GET /tasks/t2"] = answer;
     answers["GET /relations/a"] = 500;
     void send();
-    await pass(0);
+    await pass(100_000);
     expect(box(), "unclear reported as not sent").toBeUndefined();
     expect(standing(known()!)).toMatchObject({ says: "unclear", offers: "look" });
   });

@@ -124,6 +124,24 @@ const BREAKS = [
     unit(`${P}/people.test.tsx`, "the day's lookups are spent: the row's"),
   ],
   [
+    "E2",
+    "whatever went wrong is told as a silence of the chat app",
+    ["a known reason called a silence"],
+    [
+      `${P}/copy.ts`,
+      '  why === "unclear"\n    ? lookupSentence("unclear")!',
+      '  why !== "not-found"\n    ? lookupSentence("unclear")!',
+    ],
+    block("a lookup that ended with offline was answered"),
+  ],
+  [
+    "E2",
+    "an answer that could not be kept is told as a silence of the chat app",
+    ["an answer called a silence"],
+    [HTTP, '...(!task.why && { why: "unclear" })', 'why: "unclear"'],
+    unit(`${M}/people-http.test.ts`, "answered, and the answer could not be kept"),
+  ],
+  [
     "E3",
     "a repeated call of one press has an id of its own",
     ["two invitations"],

@@ -10,6 +10,7 @@ import { PersonSlotsProvider, usePersonSlots, type SlotPerson } from "@/modules/
 
 import type { RelationView, ZaloOffer } from "../../relation";
 import { InboxDrafts } from "../inbox/drafts";
+import type { LookupReason } from "../inbox/use-inbox";
 import {
   doors,
   GREETING,
@@ -19,6 +20,7 @@ import {
   OFFER,
   refusal,
   view,
+  type Answer,
   type Answers,
 } from "./fixture";
 import { ZaloPeople } from "./people";
@@ -372,7 +374,7 @@ describe("looking up", () => {
   });
 });
 
-const WHY: [string, string, string][] = [
+const WHY: [LookupReason, string, string][] = [
   ["refused", `${Z} từ chối lần tìm này.`, `${Z} từ chối lời mời này.`],
   ["offline", `${OURS} đang mất kết nối.`, `${OURS} đang mất kết nối.`],
   ["waited", "Các việc trước chưa xong.", "Các việc trước chưa xong."],
@@ -409,6 +411,42 @@ describe("why it did not go", () => {
     expect(screen.getByRole("alert").textContent).toBe(`Chưa đi: ${invite}`);
     expect(box()!.value).toBe(GREETING);
     expect(box()!.getAttribute("aria-invalid")).toBe("true");
+  });
+  // A reason added to the type and not here does not compile. Only a lookup the chat app left without an answer says so.
+  const SILENT = `Chưa tìm được: ${Z} không trả lời.`;
+  const AGAIN = "Chưa tìm được. Bạn thử lại.";
+  const REASONS: Record<LookupReason, true> = {
+    refused: true,
+    offline: true,
+    waited: true,
+    "not-allowed": true,
+    "wrong-account": true,
+    unsupported: true,
+    "not-found": true,
+    attached: true,
+    "number-changed": true,
+  };
+  it.each(Object.keys(REASONS))("a lookup that ended with %s was answered", async (why) => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why };
+    await press(LOOK);
+    expect(block()!.textContent).toMatch(/Chưa tìm được|Số này không có|Người này đang gắn/);
+    expect(block()!.textContent, "a known reason called a silence").not.toContain(SILENT);
+  });
+  it.each<[string, Answer, string]>([
+    ["no reason: the answer could not be kept", { state: "ended" }, AGAIN],
+    ["a reason of a later version", { state: "ended", why: "tired" }, AGAIN],
+    ["a lookup nobody finds any more", { state: "missing" }, AGAIN],
+    ["our own server fails", 500, AGAIN],
+    ["the person's own connection falls", "broken", AGAIN],
+    ["the chat app never answers", { state: "going" }, SILENT],
+  ])("%s", async (_what, answer, said) => {
+    show(view());
+    answers["GET /lookups/t1"] = answer;
+    await press(LOOK);
+    await pass(100_000);
+    expect(block()!.textContent).toContain(said);
+    expect(screen.getByRole("button", { name: LOOK })).toBeTruthy();
   });
   it("nobody answered: a lookup failed, an invitation is unclear", async () => {
     show(view());

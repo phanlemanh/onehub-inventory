@@ -68,7 +68,9 @@ async function readLookup(client: DbClient, taskId: string): Promise<LookupView>
   const task = await readTask(client, taskId);
   if (!task) return { state: "missing" };
   if (task.state === "going") return { state: "going" };
-  if (task.state !== "done") return { state: "ended", why: task.why ?? "unclear" };
+  // An answer that came and could not be kept is no reason of the service, and not a silence of the chat app either.
+  if (task.state === "unclear") return { state: "ended", ...(!task.why && { why: "unclear" }) };
+  if (task.state !== "done") return { state: "ended", ...(task.why && { why: task.why }) };
   if (task.result?.kind !== "find-user") return { state: "missing" };
   if (!task.result.found) return { state: "ended", why: "not-found" };
   const { user, relation, name, avatarUrl } = task.result;

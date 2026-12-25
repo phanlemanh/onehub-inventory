@@ -119,8 +119,8 @@ export type ZaloPeople = { offer: ZaloOffer; relations: Record<string, RelationV
 export type LookupView =
   | { state: "going" }
   | { state: "missing" }
-  /** A reason of the service, `not-found`, or `unclear` when nobody answered. */
-  | { state: "ended"; why: string }
+  /** A reason of the service, `not-found`, or `unclear` when the chat app gave no answer; none when nobody can say why. */
+  | { state: "ended"; why?: string }
   | FoundView;
 export type FoundView = {
   state: "found";

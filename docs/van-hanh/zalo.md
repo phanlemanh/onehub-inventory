@@ -201,15 +201,16 @@ mở bài thử; chủ kho quét mã, nhắn từ điện thoại thứ hai và 
 Trình duyệt mở một thẻ hướng dẫn, nói từng việc phải làm. Số điện thoại thứ hai chỉ nằm trong lần thử và bị xoá khi xong. Nhật ký
 thử chỉ có tên bước, giờ, nguồn, thư viện và bản mã.
 
-Năm điều đọc từ mã thư viện, chưa đối chứng với Zalo thật. Thiết kế đã chọn nhánh an toàn cho từng điều:
+Năm điều đọc từ mã thư viện. Lần thử ngày 25/12/2026 đã đối chứng ba điều với Zalo thật; hai điều còn lại chưa đo. Thiết kế đã
+chọn nhánh an toàn cho từng điều:
 
-| Điều chưa biết                                           | Hộp thư đang làm                                                                          | Biết nhờ đâu                                                     | Kết quả |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------- |
-| Zalo có cho biết số của người vừa nhắn không             | Có thì tự nhận ra; không thì Đầu chủ bấm «Tìm trên Zalo»                                  | Lần thử: bước `matched-by-profile` hay `matched-by-search`       | chưa đo |
-| Nhắn người chưa là bạn có tới không                      | Zalo trả mã số thì nói «Chưa rõ», không gửi lại                                           | Lần thử, khi hai số chưa kết bạn                                 | chưa đo |
-| Nối lại thì Zalo có trả tin đã lỡ không                  | Vẫn nói «có thể thiếu tin» trong 24 giờ                                                   | Lần thử: bước `caught-up-yes` hay `caught-up-no`                 | chưa đo |
-| Tìm số không có Zalo hay chặn tìm thì trả gì             | Mọi trả lời không có người đều là «Số này không có Zalo, hoặc người ấy chặn tìm bằng số.» | Dòng `task-ended` loại `find-user` có `code` trong tuần chạy thử | chưa đo |
-| Mã người dùng có đổi khi sàn đổi sang số Zalo khác không | Coi là có đổi: đổi số thì mỗi chủ nhà là một cuộc mới                                     | Cần số Zalo thứ hai của sàn; lần thử này không trả lời được      | chưa đo |
+| Điều chưa biết                                           | Hộp thư đang làm                                                                          | Biết nhờ đâu                                                     | Kết quả                                                                       |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Zalo có cho biết số của người vừa nhắn không             | Có thì tự nhận ra; không thì Đầu chủ bấm «Tìm trên Zalo»                                  | Lần thử: bước `matched-by-profile` hay `matched-by-search`       | Không, ba lượt sáng 25/12/2026 đều phải bấm «Tìm trên Zalo»                   |
+| Nhắn người chưa là bạn có tới không                      | Zalo trả mã số thì nói «Chưa rõ», không gửi lại                                           | Lần thử, khi hai số chưa kết bạn                                 | Có, 25/12/2026: tin tới điện thoại nhận, hai số chưa kết bạn theo lời chủ kho |
+| Nối lại thì Zalo có trả tin đã lỡ không                  | Vẫn nói «có thể thiếu tin» trong 24 giờ                                                   | Lần thử: bước `caught-up-yes` hay `caught-up-no`                 | Có, 25/12/2026, khi mất kết nối 18 giây; chưa thử lâu hơn                     |
+| Tìm số không có Zalo hay chặn tìm thì trả gì             | Mọi trả lời không có người đều là «Số này không có Zalo, hoặc người ấy chặn tìm bằng số.» | Dòng `task-ended` loại `find-user` có `code` trong tuần chạy thử | chưa đo                                                                       |
+| Mã người dùng có đổi khi sàn đổi sang số Zalo khác không | Coi là có đổi: đổi số thì mỗi chủ nhà là một cuộc mới                                     | Cần số Zalo thứ hai của sàn; lần thử này không trả lời được      | chưa đo                                                                       |
 
 ## Lần thử thật của lời mời kết bạn
 

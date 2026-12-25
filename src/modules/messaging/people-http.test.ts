@@ -278,6 +278,12 @@ describe("how a lookup ended", () => {
     ],
     ["asked and never answered", { state: "unclear" }, { state: "ended", why: "unclear" }],
     [
+      "answered, and the answer could not be kept",
+      { state: "unclear", why: "unsupported" },
+      { state: "ended" },
+    ],
+    ["not done, and nobody says why", { state: "not-done" }, { state: "ended" }],
+    [
       "nobody has the number",
       {
         state: "done",
@@ -315,7 +321,7 @@ describe("how a lookup ended", () => {
     const { h } = harness({ ...FINE, messaging_read_task: task });
     const res = await h.result(request("GET"), TASK);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(answer);
+    expect(await res.json(), "an answer called a silence").toEqual(answer);
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 

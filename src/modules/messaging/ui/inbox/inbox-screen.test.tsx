@@ -174,6 +174,8 @@ const press = async (name: string | RegExp) => {
 };
 const pick = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: INBOX_COPY.message });
+const noteBox = () =>
+  screen.getByRole<HTMLTextAreaElement>("textbox", { name: LABELS.InternalNote.pref });
 const write = (value: string) => fireEvent.change(box(), { target: { value } });
 const search = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
@@ -470,12 +472,18 @@ describe("one conversation, then another", () => {
     await pass();
     expect(address.path).toBe("/inbox/a?conversation=t-a");
     write("cho a");
+    pick(LABELS.InternalNote.pref);
+    fireEvent.change(noteBox(), { target: { value: "ghi chú về a" } });
     act(() => goTo("/inbox/b"));
     await pass();
     expect(box().value).toBe("");
+    pick(LABELS.InternalNote.pref);
+    expect(noteBox().value).toBe("");
     act(() => goTo("/inbox/a"));
     await pass();
     expect(box().value).toBe("cho a");
+    pick(LABELS.InternalNote.pref);
+    expect(noteBox().value).toBe("ghi chú về a");
   });
 
   it("a message sent just before moving on lands in its own conversation", async () => {
@@ -574,8 +582,7 @@ describe("one conversation, then another", () => {
       expect(text()).toContain(INBOX_COPY.unsure);
       if (between === "writes a note in between") {
         pick(LABELS.InternalNote.pref);
-        const note = screen.getByRole("textbox", { name: LABELS.InternalNote.pref });
-        fireEvent.change(note, { target: { value: "gọi lại sau" } });
+        fireEvent.change(noteBox(), { target: { value: "gọi lại sau" } });
         pick(INBOX_COPY.reply);
       } else {
         rerender(app(false));

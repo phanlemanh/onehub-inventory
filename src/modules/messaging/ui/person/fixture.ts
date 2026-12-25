@@ -6,7 +6,7 @@ import type { RelationView, ZaloOffer } from "../../relation";
 export const API = "/api/v1/messaging";
 export type Call = { method: string; path: string; body: Record<string, unknown> | undefined };
 /** What the doors answer now: a value, a status, a broken network, or an answer that comes later. */
-type Answer = object | number | "broken" | Promise<object>;
+export type Answer = object | number | "broken" | Promise<object>;
 export type Answers = Record<string, Answer | (() => Answer)>;
 
 export const NOW = "2026-12-24T03:00:00.000Z";

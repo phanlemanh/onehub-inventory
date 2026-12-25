@@ -1,56 +1,96 @@
-# Review findings: hop-thu-doc-va-tra-loi (round 1)
+# Review findings: hop-thu-doc-va-tra-loi (round 2)
 
 ## Trong hợp đồng
 
-- **MessagingTask trong ontology lệch với bảng messaging_tasks cùng thay đổi: channelId/account ghi bắt buộc nhưng được để trống, thiếu loại ask-friend và các cột dữ liệu cá nhân** — `ontology/entities/MessagingTask.yaml:11` · low · AC: AC-10
-  AGENTS.md coi ontology là nguồn sự thật và đòi khai ở ontology trong cùng thay đổi. Ở đây hai bên nói khác nhau.  (1) MessagingTask.yaml khai `channelId` và `account` là `required: true`, nên kiểu sinh ra ở src/generated/ontology.ts (dòng 677-683) là `channelId: string; account: string`. Migration 072 lại cố ý cho hai cột này null: ràng buộc `messaging_tasks_state` chỉ đòi chúng khi `state <> 'not-done'`, kèm chú thích «Sàn chưa từng nối Zalo thì việc hết ngay từ lúc đặt». Đường này chạy tới được: gọi POST /api/v1/messaging/find ở sàn chưa có dòng kênh thì `app.messaging_place_task` ghi một dòng với channel_id và account null.  (2) `kind` trong ontology chỉ có send-text, find-user, read-profile. CHECK của bảng và `TaskKind` ở service-protocol.ts có thêm `ask-friend`.  (3) Các cột `found_name`, `found_avatar` (tên và ảnh Zalo của người được tìm) và `greeting` không được khai, nên không có cờ `pii`. PII_FIELDS.MessagingTask sinh ra chỉ có phone và zaloUser, vì vậy `redactPII` không che ba trường kia. wiki/entities/conversation.md còn ghi «Không giữ tên hay ảnh Zalo của chủ nhà», trong khi `messaging_take_result` ghi hai cột ấy khi `card` là true và `messaging_tidy` chỉ xoá sau 2 phút.  Hướng sửa: bỏ `required` ở channelId và account, khai đủ loại việc và các trường cá nhân kèm `pii: true`, rồi chạy `make gen`.
-- **Hình dạng 4 (assertion âm-tính-một-mình): «the note went to a customer» đo trên một link không bao giờ được tạo** — `tests/e2e-db/hop-thu-canh.ts:1040` · high · AC: AC-7
-  Cảnh «ghi chú không ra ngoài» (E7), dòng 1039-1045: POST /api/v1/share-links rồi GET /api/v1/share-links, sau đó chỉ `expect(await answer.text(), "the note went to a customer").not.toContain(marker)`. Không có assert nào về status 201 hay về việc câu trả lời có chứa căn đó. Với dữ liệu của chính cảnh này, link chắc chắn bị từ chối: `unit()` ở tests/e2e-db/hop-thu-san.ts:71 chỉ ghi standard_status, list_price, người giữ và last_confirmed_at, không ghi legal_status và occupant_type (hai cột ở migration 013 không có default). READY_CONDITIONS ở src/modules/listings/ready.ts:10 đòi cả hai, nên create-share-link.ts:89 trả `listing_not_ready` (422). GET sau đó trả danh sách rỗng. Hai assert âm vì vậy luôn xanh trên một thân lỗi và một danh sách rỗng, kể cả khi ghi chú thật sự lọt sang dữ liệu cho khách. E7 trong evals.yaml còn hứa «0 lần thấy ở ... trang khách của căn ấy», nhưng trang /s/<code> không hề được mở. pha.pw.ts cũng không có ca phá nào cho thông điệp này. Đối chứng có sẵn trong kho: tests/e2e-db/gui-link.spec.ts:107 ghim status 201 cho cùng cửa.
+- **«Xong» đóng được cuộc còn tin của chủ nhà mà người bấm chưa thấy, vì seenSeq lấy theo dòng cuối trên màn, kể cả tin hay ghi chú của chính mình** — `src/modules/messaging/ui/inbox/use-inbox.ts:271` · medium · AC: AC-6
+  `mark()` gửi `seenSeq: lastSeq(talk)`, là seq của dòng cuối thuộc bất kỳ loại nào. Máy chủ (`markConversation`, src/modules/messaging/conversation-store.ts:266-268) chỉ chặn khi `last_in_seq > seenSeq`. Sau khi gửi tin hay lưu ghi chú, `write()` tự ghép dòng vừa ghi vào danh sách qua `keep(...)` mà chưa tải lại các dòng ở giữa.  Chuỗi lỗi: 1. Màn đang có tới seq 9. 2. Chủ nhà nhắn, tin vào cơ sở dữ liệu với seq 10. Màn chưa thấy vì mỗi 3 giây mới hỏi một lần. 3. Đầu chủ bấm «Gửi» hoặc «Lưu ghi chú», dòng của họ có seq 11. Màn thành [.., 9, 11], thiếu 10, và mọi lời hỏi đang bay bị `tooLate()` bỏ. 4. Đầu chủ bấm «Xong» trước khi `refresh()` trả lời, hoặc khi lần tải lại ấy lỗi. Trình duyệt gửi seenSeq = 11. 5. Máy chủ so 10 <= 11 nên nhận. Cuộc sang «Đã xong», không còn «Chờ trả lời», dù tin seq 10 chưa từng hiện lúc bấm.  Việc này trái với chú thích của `markConversation` («Done only covers what the person has seen») và với AC-6 («A nhắn đúng lúc D bấm Xong thì cuộc không bị nằm ở Đã xong»). Trả lời rồi bấm «Xong» ngay là thao tác thường gặp, nhưng cửa sổ lỗi ngắn: chỉ kéo dài tới khi lần tải lại xong.  Bài kiểm hiện có không bắt được. Bài ở use-inbox.test.tsx:513 chỉ dùng các dòng đã tải từ máy chủ. Bài chạy đua ở tests/db/hop-thu-viec.db.test.ts:810 truyền thẳng `last_in_seq` làm seenSeq.  Hướng sửa: gửi seq lớn nhất của các dòng `kind === "in"` đang hiện (0 nếu không có), thay cho seq của dòng cuối bất kỳ. Thêm ca kiểm: có tin tới chưa hiện, gửi một tin, rồi bấm «Xong» trước khi tải lại thì phải nhận 409.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Đường dẫn Hộp thư có ?conversation= không phải uuid làm khung đọc chờ mãi, không ra trạng thái «Không có cuộc trò chuyện này»**
-  Người dùng thấy gì: Mở một đường dẫn Hộp thư bị cắt hay gõ sai phần cuối thì khung trò chuyện cứ chờ mãi và báo chưa lấy được tin mới, thay vì nói không có cuộc trò chuyện này.
-  Căn cứ: Chỉ gặp khi đường dẫn đã hỏng, không mất hay lộ dữ liệu, người dùng tự thoát bằng cách bấm vào cuộc khác trong danh sách.
-  file: `src/modules/messaging/ui/inbox/inbox-screen.tsx`
-  severity: low
-  Đề xuất: known-limits
-
-- **A failing inbox list is hidden by the conversation that still answers: the error is wiped within 3 seconds**
-  Người dùng thấy gì: Khi danh sách cuộc không tải được mà cuộc đang mở vẫn tải, cảnh báo chỉ nháy vài giây rồi tắt, nên người dùng có thể nhìn danh sách cũ mà tưởng là mới. Mở thẳng một cuộc trong lúc đó thì có thể chỉ thấy khung chờ.
-  Căn cứ: Chỉ xảy ra khi máy chủ lỗi một phần và hết khi tải lại được, không mất hay lộ dữ liệu, nhưng người dùng có thể trả lời chậm vì không biết có tin mới.
-  file: `src/modules/messaging/ui/inbox/use-inbox.ts`
+- **Module listings đọc thẳng bảng listing_owners của module contacts**
+  Người dùng thấy gì: Người dùng hiện chưa thấy gì khác. Nếu sau này luật xác định ai còn là chủ nhà đổi, danh sách căn cạnh cuộc trò chuyện có thể lệch với phần còn lại của sản phẩm.
+  Căn cứ: Chưa gây sai màn hình hay lộ dữ liệu; là nợ tổ chức bên trong, sửa sau không tốn nhiều.
+  file: `src/modules/listings/kept-units.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **After the owner's phone list shrinks, the lookup keeps an out-of-range number index and wrongly says the unit is no longer yours**
-  Người dùng thấy gì: Nếu một số của chủ nhà bị xoá giữa hai lần bấm tìm, màn báo sai là bạn không còn giữ căn của chủ nhà này, và bấm lại vẫn vậy.
-  Căn cứ: Tình huống hiếm, không mất hay lộ dữ liệu, mở lại màn là tìm được, nhưng câu báo sai có thể làm người dùng tưởng đã mất quyền.
-  file: `src/modules/messaging/ui/inbox/lookup.tsx`
+- **Cửa dịch vụ nhận mã người dùng Zalo tới 200 ký tự, cơ sở dữ liệu chỉ nhận 100: một kết quả vượt mức làm hỏng cả báo cáo và bị gửi lại**
+  Người dùng thấy gì: Nếu Zalo trả một mã người dùng dài bất thường, kết quả các việc và trạng thái kết nối đi cùng đợt báo ấy bị kẹt, lặp lại mà không tự thoát.
+  Căn cứ: Khả năng xảy ra rất thấp vì mã Zalo thật ngắn hơn nhiều, nhưng nếu xảy ra thì người dùng không tự gỡ được; sửa sau rẻ.
+  file: `src/modules/messaging/service-request.ts`
   severity: low
   Đề xuất: known-limits
 
-- **A lookup stopped for a known reason is reported as "Zalo không trả lời"**
-  Người dùng thấy gì: Khi lần tìm bị dừng vì sàn đã đổi số Zalo hoặc bạn không còn được phép, màn lại nói Zalo không trả lời. Người dùng có thể thử lại vô ích vì không biết lý do thật.
-  Căn cứ: Chỉ gặp khi đổi số hay đổi quyền đúng lúc đang tìm, không gửi nhầm và không lộ dữ liệu, sai ở câu giải thích.
-  file: `src/modules/messaging/ui/inbox/use-inbox.ts`
+- **Chú thích trong sổ kiến trúc nói Hộp thư hiện số đã che, mã thì cố ý không đưa số nào ra**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng. Người làm sau đọc sổ kiến trúc có thể tưởng việc hiện số đã che trong Hộp thư đã được duyệt.
+  Căn cứ: Chỉ là một câu ghi chú lệch, không lộ dữ liệu, sửa rất rẻ.
+  file: `architecture/modules.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **A link with a malformed ?conversation= id leaves an endless skeleton instead of "Không có cuộc trò chuyện này"**
-  Người dùng thấy gì: Dán một đường dẫn Hộp thư bị cắt mất đoạn cuối thì màn cứ chờ mãi, không nói đường dẫn đã cũ.
-  Căn cứ: Chỉ gặp với đường dẫn hỏng, không mất hay lộ dữ liệu, người dùng bấm vào cuộc khác là thoát.
-  file: `src/modules/messaging/inbox-http.ts`
-  severity: low
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): «group message stored» của E1 đo bộ lọc nhóm nằm trong đồ giả, không phải bộ lọc của sản phẩm**
+  Người dùng thấy gì: Người dùng hiện không gặp gì vì tin nhóm vẫn được lọc. Nếu bộ lọc thật bị gỡ, bài kiểm trọn luồng sẽ không báo.
+  Căn cứ: Vẫn còn một bài kiểm nhỏ giữ bộ lọc thật; đây là độ chắc của bài kiểm, không phải lỗi người dùng thấy.
+  file: `_acceptance/hop-thu-doc-va-tra-loi/rang/pha.pw.ts`
+  severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): «mỗi lý do chưa đi và mỗi kết cục của lần tìm có trong mã đều có một câu trong bảng»**
-  Người dùng thấy gì: Hôm nay người dùng không thấy gì khác. Về sau nếu thêm một lý do mới, câu chữ của nó có thể lên màn mà chưa được đối chiếu với bảng đã duyệt.
-  Căn cứ: Không ảnh hưởng người dùng hiện tại, không đụng dữ liệu, rủi ro chỉ là câu chữ chưa duyệt lọt qua sau này.
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): ca «Zalo từ chối» khi gửi của E5 dựng một kết quả mà adapter thật không bao giờ sinh ra**
+  Người dùng thấy gì: Khi Zalo thật trả mã lỗi cho một lần gửi, người dùng sẽ thấy «Chưa rõ tin đã đi chưa» chứ không thấy «Zalo từ chối tin này» như bài kiểm mô tả.
+  Căn cứ: Không mất tin và không tự gửi lại; câu hiện ra kém cụ thể hơn, người dùng vẫn tự xem và gửi lại được.
+  file: `tests/e2e-db/hop-thu-canh.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert «chuỗi có mặt» trong khi lời hứa là quan hệ lý do → câu): đổi chéo hai lý do «chưa đi» vẫn xanh**
+  Người dùng thấy gì: Người dùng hiện không thấy sai. Nếu sau này hai câu giải thích «Chưa đi» bị tráo, không bài kiểm nào báo và người dùng sẽ đọc sai lý do.
+  Căn cứ: Chưa có lỗi thật, chỉ ảnh hưởng hai lý do ít gặp, bổ sung bài kiểm sau rẻ.
   file: `src/modules/messaging/ui/inbox/copy.test.ts`
   severity: medium
   Đề xuất: known-limits
+
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): «Chờ trả lời» khi tin cuối «Chưa đi» hay «Chưa rõ» chỉ đo trên cặp số tự đặt**
+  Người dùng thấy gì: Người dùng hiện không thấy sai. Nếu về sau tin không đi được lại làm cuộc rời khỏi «Chờ trả lời», chủ nhà có thể bị bỏ quên mà bài kiểm không báo.
+  Căn cứ: Chưa có lỗi thật; là bảo vệ chống hỏng về sau, bổ sung rẻ.
+  file: `src/modules/messaging/conversation.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): Enter ở «từng trạng thái khoá gửi» chỉ đo một trạng thái**
+  Người dùng thấy gì: Người dùng hiện không thấy sai. Việc phím Enter không gửi gì mới được kiểm khi mất kết nối, chưa kiểm ở bốn tình huống khoá gửi khác.
+  Căn cứ: Chưa thấy lỗi thật; rủi ro còn lại là về độ phủ kiểm tra, bổ sung sau rẻ.
+  file: `tests/e2e-db/hop-thu-canh.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 2 (chiều đỏ dùng dữ liệu tự đặt): «một tệp trong paths đổi sau lần thử» của E11 không chạy hàm đo thật**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng trực tiếp. Lần thử với Zalo thật có thể vẫn được coi là còn giá trị dù một phần mã đã đổi sau đó.
+  Căn cứ: Chỉ ảnh hưởng độ tin của hồ sơ nghiệm thu, người ký có thể đối chiếu bằng mắt; không đụng dữ liệu người dùng.
+  file: `_acceptance/hop-thu-doc-va-tra-loi/rang/doc-thu-that.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm-tính-một-mình): «tên trên Zalo 0 lần thấy» không có đối chứng là cái tên từng tới dịch vụ**
+  Người dùng thấy gì: Chưa thấy tên trên Zalo bị lưu lại. Nhưng nếu sản phẩm lỡ giữ tên ấy, bài kiểm trọn luồng sẽ không phát hiện.
+  Căn cứ: Liên quan dữ liệu cá nhân nhưng chưa có rò rỉ nào được chỉ ra; người ký nên biết phép kiểm này chưa chứng minh được.
+  file: `tests/e2e-db/hop-thu-canh.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm-tính-một-mình): phép quét sau khi xoá dữ liệu cá nhân chạy trên ba bảng Hộp thư đang rỗng**
+  Người dùng thấy gì: Người dùng hiện không bị ảnh hưởng. Một trong các bài kiểm việc xoá dữ liệu cá nhân không thực sự chứng minh gì cho Hộp thư.
+  Căn cứ: Việc xoá vẫn được kiểm ở hai chỗ khác; bổ sung dữ liệu mẫu sau rẻ.
+  file: `tests/db/xoa-du-lieu-khong-sot.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 2 (bản chép tay thay cho bên ghi thật): bài «Xong» tự viết câu lệnh cập nhật có điều kiện rồi đo chính nó**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng. Có một bài kiểm về «Xong» không đo sản phẩm, nhưng luật ấy được kiểm ở chỗ khác.
+  Căn cứ: Không có hậu quả cho người dùng và đã có bài kiểm khác giữ luật.
+  file: `tests/db/hop-thu.db.test.ts`
+  severity: low
+  Đề xuất: wont-fix
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
