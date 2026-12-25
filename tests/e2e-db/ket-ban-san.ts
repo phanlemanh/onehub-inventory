@@ -59,10 +59,15 @@ export function peopleWorld() {
     asked: (kind: "find-user" | "ask-friend") =>
       held.w.zalo.calls.filter((call) => call.kind === kind),
     /** An owner on Zalo nobody has looked up, with one unit of `keeper`; `more` are further numbers of theirs. */
-    async person(n: number, keeper: { id: string; name: string } = held.w.D, more: string[] = []) {
+    async person(
+      n: number,
+      keeper: { id: string; name: string } = held.w.D,
+      more: string[] = [],
+      relation: "none" | "friend" = "none",
+    ) {
       const phone = `09000000${n}`;
       const user = `nguoi-${n}`;
-      held.w.zalo.addPerson({ user, phone, name: `[Tên] Zalo ${n}`, relation: "none" });
+      held.w.zalo.addPerson({ user, phone, name: `[Tên] Zalo ${n}`, relation });
       const contact = await held.w.contact(`Chủ ${n}`, [phone, ...more]);
       const listing = await held.w.unit(keeper, `MAU-03${n}`, [contact]);
       return { user, phone, contact, listing, name: `[Tên] Chủ ${n}`, zalo: `[Tên] Zalo ${n}` };

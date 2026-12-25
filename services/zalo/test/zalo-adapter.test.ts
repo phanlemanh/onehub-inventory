@@ -541,15 +541,21 @@ describe("what the task table may ask", () => {
   const PICTURES = ".zadn.vn";
   const PERSON = { uid: "u1", display_name: "[Tên]", avatar: `https://s120${PICTURES}/a.jpg` };
 
-  it("gives no name, no picture and asks for no friendship without a card", async () => {
+  it("gives the friendship and no name and no picture without a card", async () => {
     const { connection } = await opened();
     api.findUser.mockResolvedValue(PERSON);
-    expect(await connection.findUser("0900000001", false)).toEqual({
+    api.getFriendRequestStatus.mockResolvedValue({
+      ...{ is_friend: 1, is_requested: 0, is_requesting: 0 },
+    });
+    expect(
+      await connection.findUser("0900000001", false),
+      "whether they are friends is not known without a card",
+    ).toEqual({
       found: true,
       user: "u1",
-      relation: "unknown",
+      relation: "friend",
     });
-    expect(api.getFriendRequestStatus).not.toHaveBeenCalled();
+    expect(api.getFriendRequestStatus).toHaveBeenCalledExactlyOnceWith("u1");
   });
 
   it.each([

@@ -151,6 +151,34 @@ const BREAKS = [
   ],
   [
     "E3",
+    "the inbox looks up without asking about the friendship",
+    ["whether they are friends is not known without a card"],
+    ["services/zalo/src/zalo-adapter.ts", "if (!card) return { found: true, user, relation };", 'if (!card) return { found: true, user, relation: "unknown" };'],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the friendship and no name"),
+  ],
+  [
+    "E3",
+    "the inbox asks for a name of the chat app",
+    ["asked for a name of the chat app"],
+    [`${M}/conversation-store.ts`, "    card: false,\n", "    card: true,\n"],
+    unit(`${M}/inbox-http.test.ts`, "asks for no name and no picture"),
+  ],
+  [
+    "E3",
+    "the row of the list has no button while a greeting is written",
+    ["no way back to the words being written"],
+    [BLOCK, "box || writing?.sending ? null", "writing ? null"],
+    block("a greeting begun and left"),
+  ],
+  [
+    "E3",
+    "the row of the list begins the greeting anew",
+    ["the words go to another person"],
+    [BLOCK, "onInvite?.((begun || spoken).conversationId!)", "onInvite?.(spoken.conversationId!)"],
+    block("a greeting begun and left"),
+  ],
+  [
+    "E3",
     "the invitation goes to whoever is known now",
     ["sent to the other person"],
     [
@@ -636,6 +664,17 @@ const BREAKS = [
       GRID,
       "    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),\n    [filters, sortBy?.field, sortBy?.direction, isGrouped],\n",
       "    () => ({ filters }),\n    [filters],\n",
+    ],
+    walks,
+  ],
+  [
+    "E12",
+    "the other way round is the same list",
+    ["steps on after a new order"],
+    [
+      GRID,
+      "    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),\n    [filters, sortBy?.field, sortBy?.direction, isGrouped],\n",
+      "    () => ({ filters, field: sortBy?.field, isGrouped }),\n    [filters, sortBy?.field, isGrouped],\n",
     ],
     walks,
   ],

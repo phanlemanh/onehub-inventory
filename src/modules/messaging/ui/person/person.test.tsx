@@ -32,6 +32,7 @@ import {
 } from "./fixture";
 import { ZaloPeople } from "./people";
 import { ZaloPerson } from "./person";
+import { usePeople } from "./use-people";
 
 const notifyResult = vi.hoisted(() => vi.fn());
 vi.mock("@/components/templates/notify", () => ({ notifyResult }));
@@ -1066,6 +1067,19 @@ describe("in the inbox, which asks by itself how the connection stands", () => {
     <ZaloPerson contactId="a" name="[Tên] A" photo={false} live {...more} />
   );
   const text = () => block()?.textContent;
+  /** The store of the page, beside the block of the list. */
+  let people: NonNullable<ReturnType<typeof usePeople>>[0];
+  function Store() {
+    const here = usePeople();
+    useLayoutEffect(() => void (people = here![0]));
+    return null;
+  }
+  const inList = (onInvite: (id: string) => void) => (
+    <>
+      {at({ onInvite })}
+      <Store />
+    </>
+  );
 
   it.each<[string, Partial<ZaloOffer>, string]>([
     ["lost", { state: "lost" }, LOST],
@@ -1128,7 +1142,28 @@ describe("in the inbox, which asks by itself how the connection stands", () => {
     show(view(), {}, at({ onInvite }));
     await press(INVITE);
     expect(onInvite).toHaveBeenCalledExactlyOnceWith("talk-x");
-    expect([box(), buttons(), text()]).toEqual([null, [], `Chưa kết bạn với ${OURS}.`]);
+    expect([box(), text()]).toEqual([null, `Chưa kết bạn với ${OURS}.${INVITE}`]);
+  });
+
+  it("in the list, a greeting begun and left: the button goes back to it, to the same person, and begins nothing anew", async () => {
+    const onInvite = vi.fn();
+    show(view(), {}, inList(onInvite));
+    await press(INVITE);
+    const begun = people.snapshot().boxes["a"];
+    expect(buttons(), "no way back to the words being written").toEqual([INVITE]);
+    // A lookup of a colleague found another number of the owner's meanwhile: the words are still for the first person.
+    act(() => people.list({ offer: OFFER, relations: { a: view({ conversationId: "talk-y" }) } }));
+    await press(INVITE);
+    expect(onInvite.mock.calls, "the words go to another person").toEqual([["talk-x"], ["talk-x"]]);
+    expect(people.snapshot().boxes["a"], "began anew").toBe(begun);
+    expect(door.calls).toEqual([]);
+  });
+
+  it("in the list, while the invitation is being sent: no button", async () => {
+    show(view(), {}, inList(vi.fn()));
+    await press(INVITE);
+    act(() => void people.invite("a", "[Tên] A", "Chào chị"));
+    expect(buttons()).toEqual([]);
   });
 
   it("an owner nothing is known of: the words are the list's own; it asks nothing by itself", async () => {

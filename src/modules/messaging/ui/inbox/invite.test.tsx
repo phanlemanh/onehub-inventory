@@ -183,6 +183,17 @@ describe("in the row of the list", () => {
     expect(buttons(within(screen.getByText("[Tên] A").closest("li")!))).toEqual(has);
   });
 
+  it.each<[string, RelationView, string[]]>([
+    ["unclear", invited({ state: "unclear" }), [LOOK]],
+    ["past day 30", invited({ held: false }), [LOOK]],
+    ["found before", view(), [LOOK, INVITE]],
+  ])("another number and someone unknown wrote, %s: never two looks", async (_, relation, has) => {
+    answers["GET /inbox"] = list(relation, { held: true }, { phones: 2 });
+    await open();
+    await search();
+    expect(buttons(within(screen.getByText("[Tên] A").closest("li")!))).toEqual(has);
+  });
+
   it.each([
     ["not-found", `Số này không có ${Z}, hoặc người ấy chặn tìm bằng số.`],
     ["attached", "Người này đang gắn với một liên hệ khác của sàn."],

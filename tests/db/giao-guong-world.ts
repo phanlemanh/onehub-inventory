@@ -508,6 +508,12 @@ export function probesOf(
       id,
     );
     acts(
+      `marks who has the numbers or the messages of ${name}`,
+      "TL",
+      "select x from app.mark_same_number_for_erase($1, null, current_date) x",
+      id,
+    );
+    acts(
       `changes the number of ${name}`,
       "TL",
       "update contacts set phones = '0900000099', phone_key = '0900000099', updated_by = $2, version = version + 1 where id = $1",

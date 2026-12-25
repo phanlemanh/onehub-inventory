@@ -174,13 +174,14 @@ function requests(
       }
       if (!person?.uid) return { found: false };
       const user = String(person.uid);
-      if (!card) return { found: true, user, relation: "unknown" };
+      const relation = await relationTo(user);
+      if (!card) return { found: true, user, relation };
       const { display_name: name, avatar } = person;
       const avatarUrl = pictureAt(avatar);
       return {
         found: true,
         user,
-        relation: await relationTo(user),
+        relation,
         ...(typeof name === "string" && name !== "" && { name }),
         ...(avatarUrl && { avatarUrl }),
       };

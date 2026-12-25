@@ -143,6 +143,12 @@ async function scene() {
     "update conversation_entries set arrived_at = now() - interval '31 days' where conversation_id = $1",
     [old],
   );
+  // A number of the second owner showed somebody of another contact: what the app said of them is kept at the owner.
+  await w.db.owner.query(
+    `insert into messaging_relations (company_id, contact_id, account, result, relation, found_at, looked_at, looked_by)
+     values ($1, $2, 'tai-khoan-1', 'attached', 'none', now(), now(), $3)`,
+    [w.A, second.owner, w.id.TL],
+  );
   // An answer about a number nobody has any more, and a name Zalo gave: both are tidied away in time.
   await w.db.owner.query(
     "insert into number_lookups (company_id, number_id, account, first_at, last_at) values ($1, gen_random_uuid(), 'tai-khoan-1', now(), now())",
@@ -224,20 +230,29 @@ const BESIDE_AN_ID: Record<string, string> = {
   "conversation_units #2": "l.id = o.listing_id",
   "end_assignment_on_move #1": "c.id = old.contact_id",
   "keep_owner_side #1": "o.listing_id = new.listing_id",
+  "mark_same_number_for_erase #2": "m.merged_into = chain.id",
+  "mark_same_number_for_erase #5": "m.merged_into = chain.id",
+  "mark_same_number_for_erase #7": "c.id = coalesce(v.contact_id, v.saved_contact)",
+  "mark_same_number_for_erase #8": "v.earlier_contact_ids && v_chain",
+  "mark_same_number_for_erase #9": "x.id = any (v_marked)",
   "messaging_assign #3": "e.id = v_talk.assignment",
+  "messaging_calls #1":
+    "e.owner_contact_id in (select s.side from app.messaging_sides(p_company, p_contact) s)",
   "messaging_confirm #4": "j.contact_id = v_call.contact_id",
   "messaging_follow_contact #2": "m.contact_id = new.id",
   "messaging_follow_contact #4": "v.contact_id = new.id",
-  "messaging_follow_contact #5": "v.contact_id = new.id",
-  "messaging_follow_contact #7": "v.saved_contact = new.id",
+  "messaging_follow_contact #6": "v.contact_id = new.id",
   "messaging_follow_contact #8": "v.saved_contact = new.id",
-  "messaging_follow_contact #9": "v.saved_contact = new.id",
-  "messaging_follow_contact #11": "v.contact_id = new.id",
-  "messaging_follow_contact #12": "t.contact_id = new.id",
+  "messaging_follow_contact #9": "v.contact_id = new.id",
+  "messaging_follow_contact #11": "v.saved_contact = new.id",
+  "messaging_follow_contact #12": "v.saved_contact = new.id",
   "messaging_follow_contact #13": "v.saved_contact = new.id",
-  "messaging_follow_contact #14": "v.contact_id = new.id",
   "messaging_follow_contact #15": "v.contact_id = new.id",
   "messaging_follow_contact #16": "t.contact_id = new.id",
+  "messaging_follow_contact #17": "v.saved_contact = new.id",
+  "messaging_follow_contact #18": "v.contact_id = new.id",
+  "messaging_follow_contact #19": "v.contact_id = new.id",
+  "messaging_follow_contact #20": "t.contact_id = new.id",
   "messaging_judge #1": "j.contact_id = about",
   "messaging_number_withheld #1": "o.contact_id = n.contact_id",
   "messaging_one_assignment #1": "v.contact_id = p_contact",
@@ -255,8 +270,15 @@ const BESIDE_AN_ID: Record<string, string> = {
   "messaging_state #2": "v.channel_id = v_channel.id",
   "write_assignment_ended #1": "e.id = old.assignment",
 };
-/** Three that stand in for each other: a unit, its owner and the conversation have to be of one brokerage. Taken out together. */
-const TOGETHER = ["messaging_in_charge #2", "messaging_in_charge #3", "messaging_in_charge #4"];
+/** Those that stand in for each other, taken out together. */
+const TOGETHER = [
+  // A unit, its owner and the conversation have to be of one brokerage.
+  ["messaging_in_charge #2", "messaging_in_charge #3", "messaging_in_charge #4"],
+  // The contact that is erased, and the numbers read from it.
+  ["mark_same_number_for_erase #1", "mark_same_number_for_erase #3"],
+  // Whoever was removed with one of these numbers, looked for and then read.
+  ["mark_same_number_for_erase #4", "mark_same_number_for_erase #6"],
+];
 /** Policies of tables the API role may not read at all: there is nobody to see them gone. */
 const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups"];
 
@@ -269,7 +291,7 @@ describe("san kia la mot ban y het", () => {
     const names = all.map((c) => c.name);
     const known = [
       ...Object.keys(BESIDE_AN_ID),
-      ...TOGETHER,
+      ...TOGETHER.flat(),
       ...NOBODY_READS.map((t) => `${t}_read #1`),
     ];
     expect(
@@ -291,7 +313,10 @@ describe("san kia la mot ban y het", () => {
 
     const cuts = [
       ...all.filter((c) => !known.includes(c.name)).map((c) => ({ name: c.name, sql: without(c) })),
-      { name: TOGETHER.join(), sql: without(...all.filter((c) => TOGETHER.includes(c.name))) },
+      ...TOGETHER.map((some) => ({
+        name: some.join(),
+        sql: without(...all.filter((c) => some.includes(c.name))),
+      })),
     ];
     await undone(w, async () => {
       const differ = await listener(w, probes);

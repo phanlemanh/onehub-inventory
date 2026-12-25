@@ -43,7 +43,8 @@ const phone = (page: Page) => width(page) < 768;
 const RECORD: Record<Place, string> = {
   inventory: '[data-slot="record-owner"]',
   contacts: '[data-slot="record-panel"]',
-  inbox: 'section[tabindex="-1"]',
+  // The notices of the App Shell are such a section too, outside the frame of the page.
+  inbox: '[data-slot="fill-frame"] section[tabindex="-1"]',
 };
 const record = (page: Page, place: Place) => page.locator(RECORD[place]);
 const block = (page: Page, place: Place) =>
@@ -365,7 +366,10 @@ test("a changed greeting is asked about before Escape drops it, and the record s
     await page.keyboard.press("Escape");
     const asked = page.getByRole("alertdialog");
     await asked.getByRole("button", { name: "Ở lại" }).click();
+    await expect(asked).toHaveCount(0);
     await expect(box).toHaveValue("Em chào chị");
+    // The keyboard comes back to the words one frame after the question is gone.
+    await expect(box).toBeFocused();
     await page.keyboard.press("Escape");
     await asked.getByRole("button", { name: "Bỏ thay đổi" }).click();
     await expect(box).toHaveCount(0);
@@ -475,6 +479,19 @@ test("the row of the inbox: every state says what the conversation says, and «K
   }
 });
 
+test("someone unknown wrote and the owner has another number: it can be looked up beside «Kết bạn»", async ({
+  page,
+}) => {
+  const all = inboxIn({ zalo: "found-before" });
+  all.inbox.held = true;
+  const got = await openInbox(page, "/inbox", all);
+  const row = await rowOf(page);
+  await expect(row).toContainText(NOT_FRIEND);
+  await expect(row).toContainText("Có 2 số, sẽ tìm bằng số thứ 1.");
+  await expect(row.getByRole("button")).toHaveText([LOOK, INVITE]);
+  expect(got, "a lookup without a press").toEqual([]);
+});
+
 test("already looked up from another screen: the inbox says it at once, and asks nobody", async ({
   page,
 }) => {
@@ -537,6 +554,8 @@ test("the inbox by the keyboard alone: the owner, «Kết bạn», another greet
 test("the connection is lost while the greeting is written, and comes back: the words are whole", async ({
   page,
 }) => {
+  // The list is read every 15 seconds, and this waits for two of those reads.
+  test.setTimeout(90_000);
   const all = inboxIn({ zalo: "found-before" });
   const got = await openInbox(page, SILENT_PATH, all);
   const here = block(page, "inbox");
