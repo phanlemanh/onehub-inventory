@@ -5,10 +5,21 @@ family: home
 audience: staff
 status: built
 vao: null
-nut: [updateListing, viewOwnerPhone, recordOwnerCall, sendMessage]
+# sendMessage: a question to an owner beside the call (row ZL-5); findOwnerOnZalo and sendFriendInvitation stand in its drawer for an
+# owner nobody can write to yet, as in their record (row ZL-4).
+nut:
+  [
+    updateListing,
+    viewOwnerPhone,
+    recordOwnerCall,
+    sendMessage,
+    findOwnerOnZalo,
+    sendFriendInvitation,
+  ]
 nut_chung: []
 # ConversationEntry: what became of the question about a unit (row ZL-5).
-hien: [Listing, ListingOwner, OwnerCall, ConversationEntry]
+# Conversation, MessagingRelation: how an owner nobody can write to yet stands, in the drawer that asks them (row ZL-5).
+hien: [Listing, ListingOwner, OwnerCall, Conversation, ConversationEntry, MessagingRelation]
 # The call result panel's states (row NQ-A; the state table of _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md): the
 # question before typed input is dropped, and «Lưu» pressed with something missing.
 states:

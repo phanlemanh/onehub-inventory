@@ -197,7 +197,15 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
-      today: ["ConversationEntry", "Listing", "ListingOwner", "OwnerCall"],
+      // Row ZL-5: what was said with the owner about a unit, and how an owner nobody can write to yet stands.
+      today: [
+        "Conversation",
+        "ConversationEntry",
+        "Listing",
+        "ListingOwner",
+        "MessagingRelation",
+        "OwnerCall",
+      ],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
       inventory: [

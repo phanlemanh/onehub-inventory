@@ -9,6 +9,7 @@ import { cn } from "cn";
 
 import { foldCode } from "@/components/candidate/grid-view";
 import { PaneState, PaneWaiting, Working } from "@/components/candidate/pane-state";
+import { RegionError } from "@/components/candidate/region-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Badge } from "@/components/reui/badge";
@@ -82,6 +83,7 @@ export function ConversationList({
   lookups,
   onSearch,
   todo,
+  onRetry,
 }: {
   inbox: InboxView;
   now: Date;
@@ -96,6 +98,8 @@ export function ConversationList({
   onSearch?: (on: boolean) => void;
   /** Of whoever has a Today (row ZL-5); with a `kind`, only the conversations with that task are listed. */
   todo?: { tasks: Tasks; kind: TaskKind | null; onKind: (kind: TaskKind | null) => void } | null;
+  /** Reads the list again, now. */
+  onRetry?: () => void;
 }) {
   const { tasks = null, kind = null } = todo ?? {};
   const [card, setCard] = useState<Card>("open");
@@ -120,6 +124,8 @@ export function ConversationList({
     { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
   ].filter((group) => kind === null && group.owners.length > 0);
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
+  // What was found stands, and is not all there may be.
+  const isUnread = searching && !kind && inbox.everyOwner === "unread";
   const canLookUp = inbox.owners.length > 0 || inbox.everyOwner !== undefined;
 
   return (
@@ -186,7 +192,7 @@ export function ConversationList({
           <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
             <Working>{INBOX_COPY.finding}</Working>
           </p>
-        ) : groups.length === 0 ? (
+        ) : groups.length === 0 && !isUnread ? (
           <Nobody searching={searching} atAll={conversations.length === 0} place={place} />
         ) : null}
         {groups.map(({ title, owners, talking }, n) => (
@@ -213,6 +219,7 @@ export function ConversationList({
             </ul>
           </section>
         ))}
+        {isUnread ? <RegionError onRetry={onRetry} /> : null}
       </div>
     </div>
   );

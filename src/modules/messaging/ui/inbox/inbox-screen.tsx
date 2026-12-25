@@ -136,6 +136,7 @@ function Inbox({ me }: { me: string }) {
                 lookups={lookups}
                 onSearch={feed.search}
                 todo={tasks && { tasks, kind, onKind: listBy }}
+                onRetry={() => void feed.refresh()}
               />
             )}
           </div>
