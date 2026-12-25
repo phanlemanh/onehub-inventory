@@ -1,0 +1,457 @@
+// Row cot-gia-hieu-phay-nghin, E1 to E1d and the number columns of E3: while a unit is remembered from an earlier import,
+// one price typed in three spellings is one answer. Answers are written by hand from the contract, in the words of
+// tests/support/doc-gia.ts: «hỏi», «m²», «xa», «4.65ty», «75tr». Every file here is made up.
+import { describe, expect, it } from "vitest";
+
+import {
+  aboutOf,
+  factsAt,
+  markTable,
+  matchColumns,
+  NO_CHOICES,
+  type Choices,
+  type MarkedTable,
+  type PriceUnit,
+} from "@/modules/imports";
+
+import {
+  BASE,
+  column,
+  HEADER_UNIT,
+  LAYER,
+  mark,
+  markFile,
+  read,
+  shown,
+  type Run,
+} from "./support/doc-gia";
+
+const LIST = "Listing.listPrice";
+const CLOSE = "Listing.closePrice";
+const TARGETS = [LIST, CLOSE] as const;
+const PAST = ["Million", "Billion", "MillionPerSqm"] as const satisfies PriceUnit[];
+const PLAIN = ["Giá", "Giá bán", "Giá chốt", "Giá đã gồm VAT"];
+
+/** The three spellings of a whole number that must be one answer. */
+const SPELLINGS = ["", ".", ","] as const;
+const spell = (n: number, mark: string) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, mark);
+
+/** Six asking prices around 4.8 billion, in full. */
+const ASKING = [4_650, 4_700, 4_800, 5_000, 5_400, 5_200].map((m) => m * 1_000_000);
+/** The closing prices of a file, each beside an asking price; the asking prices are in full unless said. */
+function closing(
+  cells: readonly string[],
+  run: Run,
+  asking: (row: number) => string = (i) => spell(ASKING[i % ASKING.length]!, "."),
+): string {
+  const t = markFile(
+    [
+      ["Giá bán", LIST],
+      ["Giá chốt", CLOSE],
+    ],
+    cells.map((c, i) => [asking(i), c]),
+    run,
+  );
+  return cells.map((_, i) => shown(t, i, 2)).join(" ");
+}
+const times = (n: number, cell: string) => Array.from({ length: n }, () => cell);
+
+describe("one number in three spellings is one answer (AC-1)", () => {
+  // The last one is past the ceiling of a price.
+  const SIZES = [
+    4_650_000, 100_000_000, 350_000_000, 750_000_000, 4_650_000_000, 1_500_000_000_000,
+  ];
+  const COLUMNS: readonly (readonly (number | string)[])[] = [
+    ...SIZES.map((n) => [n]),
+    ...SIZES.map((n) => times(6, "x").map(() => n)),
+    [4_650_000, 4_700_000, "46500", 4_650_000],
+    [4_650_000_000, 4_700_000_000, 4_800_000_000, 5_000_000_000, 5_200_000_000, "4,65", 46_500_000],
+    [4_650_000_000, "4,65 tỷ", "liên hệ", 120_000_000, "75"],
+    ["4,65", "4,7", "4,8", 4_650_000, 4_650_000_000],
+    ["4650", "4700", 4_650_000_000, 350_000_000],
+    [45_000_000, 48_000_000, 52_000_000, 120_000_000, 58_000_000, 50_000_000],
+  ];
+  // A cell is asked, with its reason, or written, with its price; «keep» and «fixed» only say how it was typed.
+  const answers = (t: MarkedTable, col = 1) =>
+    t.cells.map((r) => {
+      const { mark: m, value, why } = r[col]!;
+      return m === "ask" ? `asked ${why}` : `written ${String(value)}`;
+    });
+  const written = (cells: readonly (number | string)[], how: string) =>
+    cells.map((c) => (typeof c === "number" ? spell(c, how) : c));
+
+  it("in each price column alone, under every plain header", () => {
+    for (const past of PAST)
+      for (const header of PLAIN)
+        for (const target of TARGETS)
+          for (const cells of COLUMNS) {
+            const [plain, dots, commas] = SPELLINGS.map((s) =>
+              answers(mark(header, written(cells, s), { past, target })),
+            );
+            cells.forEach((c, i) => {
+              const where = `${past} ${target} «${header}» ${cells.join(" ; ")}: ${c}`;
+              expect.soft(commas![i], `two spellings read apart: ${where}`).toBe(dots![i]);
+              expect.soft(plain![i], `two spellings read apart: ${where}`).toBe(dots![i]);
+            });
+          }
+  });
+
+  it("in two price columns, each spelt its own way", () => {
+    for (const past of PAST)
+      for (const cells of COLUMNS) {
+        const reads = SPELLINGS.flatMap((a) =>
+          SPELLINGS.map((c) => {
+            const t = markFile(
+              [
+                ["Giá bán", LIST],
+                ["Giá chốt", CLOSE],
+              ],
+              written(cells, c).map((cell, i) => [spell(ASKING[i % 6]!, a), cell]),
+              { past },
+            );
+            return [...answers(t, 1), ...answers(t, 2)].join(" | ");
+          }),
+        );
+        expect
+          .soft(new Set(reads).size, `two spellings read apart: ${past} ${cells.join(" ; ")}`)
+          .toBe(1);
+      }
+  });
+
+  it("with the spellings mixed in one column", () => {
+    const cells = [4_650_000_000, 46_500_000, 4_700_000_000, 4_800_000_000, 350_000_000, 5e9];
+    for (const past of PAST)
+      for (const target of TARGETS) {
+        const mixed = cells.map((n, i) => spell(n, SPELLINGS[i % 3]!));
+        expect
+          .soft(
+            column("Giá", mixed, { past, target }),
+            `two spellings read apart: ${past} ${target} ${mixed.join(" ; ")}`,
+          )
+          .toBe(column("Giá", written(cells, "."), { past, target }));
+      }
+  });
+});
+
+describe("a price of 1 to 100 million against the remembered unit is asked (AC-2)", () => {
+  it("in every spelling, both ends in, and just past them as today", () => {
+    for (const past of ["Million", "Billion"] as const)
+      for (const target of TARGETS)
+        for (const s of SPELLINGS)
+          for (const [n, answer] of [
+            [1_000_000, "hỏi"],
+            [4_650_000, "hỏi"],
+            [100_000_000, "hỏi"],
+            [100_000_001, "100.000001tr"],
+          ] as const)
+            expect
+              .soft(
+                read("Giá", spell(n, s), { past, target }),
+                `a price against the remembered unit written: ${past} ${target} ${spell(n, s)}`,
+              )
+              .toBe(answer);
+    // Just under the range a number is small, and nobody means 999.999 million.
+    expect(read("Giá", "999.999", { past: "Million" })).toBe("hỏi");
+  });
+
+  it("though most of the column is written in full", () => {
+    const cells = [...ASKING.map((n) => spell(n, ".")), "4.650.000", "4,650,000"];
+    for (const past of ["Million", "Billion"] as const)
+      for (const target of TARGETS)
+        expect(
+          column("Giá", cells, { past, target }),
+          "a price against the remembered unit written: 4.650.000",
+        ).toBe("4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty hỏi hỏi");
+  });
+
+  it("beside asking prices that count in billions, with their unit or without", () => {
+    for (const asking of ["4,65", "4,65 tỷ"])
+      for (const past of PAST)
+        for (const cell of ["4600000", "4.600.000", "4,600,000"])
+          expect
+            .soft(
+              closing(times(6, cell), { past }, () => asking),
+              `a price against the remembered unit written: ${past} ${cell} beside ${asking}`,
+            )
+            .toBe("hỏi hỏi hỏi hỏi hỏi hỏi");
+  });
+
+  it("an answer that is a bare number leaves the question open (Review Focus 1)", () => {
+    for (const past of PAST)
+      for (const target of TARGETS) {
+        const run = { past, target, answers: { "4,650,000": "4.650.000" } };
+        expect
+          .soft(
+            read("Giá", "4,650,000", run),
+            `a price against the remembered unit written: ${past} ${target} by an answer`,
+          )
+          .toBe(past === "MillionPerSqm" ? "m²" : "hỏi");
+        // With its own unit the answer is a price, whatever is remembered.
+        expect
+          .soft(read("Giá", "4,650,000", { ...run, answers: { "4,650,000": "4,65 tỷ" } }))
+          .toBe("4.65ty");
+      }
+  });
+});
+
+describe("remembered per square metre: asked up to 500 million, the whole price past it (AC-3)", () => {
+  const past = "MillionPerSqm" as const;
+  it("in both price columns and every spelling", () => {
+    for (const target of TARGETS)
+      for (const s of SPELLINGS)
+        for (const [n, answer] of [
+          [1_000_000, "m²"],
+          [350_000_000, "m²"],
+          [500_000_000, "m²"],
+          [500_000_001, "500.000001tr"],
+          [4_650_000_000, "4.65ty"],
+          [100_000_000_000, "100ty"],
+          [1_500_000_000_000, "hỏi"],
+        ] as const)
+          expect
+            .soft(
+              read("Giá", spell(n, s), { past, target }),
+              n > 500_000_000
+                ? `a whole price asked as a price per square metre: ${target} ${spell(n, s)}`
+                : `a price per square metre written as a whole price: ${target} ${spell(n, s)}`,
+            )
+            .toBe(answer);
+  });
+
+  it("a whole price far from the others is still asked", () => {
+    const cells = [...ASKING.map((n) => spell(n, ",")), "46,500,000,000"];
+    for (const target of TARGETS)
+      expect(column("Giá", cells, { past, target })).toBe("4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty xa");
+  });
+
+  it("not under a header per square metre, nor when the person says the unit", () => {
+    for (const header of ["Đơn giá", "Giá/m2"])
+      for (const cell of ["4.650.000.000", "350.000.000"])
+        expect
+          .soft(
+            read(header, cell, { past }),
+            `«${header}» ${cell} follows the rule of a plain header`,
+          )
+          .toBe("m²");
+    for (const cell of ["75", "350.000.000", "4.650.000.000", "4,650,000,000"])
+      expect.soft(read("Giá", cell, { person: past }), `the person's unit: ${cell}`).toBe("m²");
+  });
+
+  it("small numbers and a number under 500 million in one closing column are all asked", () => {
+    expect(closing(["75", "78", "350.000.000"], { past })).toBe("m² m² m²");
+  });
+
+  it("beside asking prices in billions the question does not say «per square metre»", () => {
+    for (const cell of ["350.000.000", "350,000,000"])
+      expect(closing(times(6, cell), { past }, () => "4,65")).toBe("hỏi hỏi hỏi hỏi hỏi hỏi");
+  });
+});
+
+describe("a small closing price is held against the asking prices in full (AC-8)", () => {
+  const SMALL = "a small closing price written far from the asking prices";
+  const RIGHT = "a right closing price asked";
+  const beside = (spelling: string) => (i: number) => spell(ASKING[i % 6]!, spelling);
+
+  it("written when it lands near them in billions or in the remembered millions", () => {
+    for (const s of SPELLINGS) {
+      for (const past of ["Million", "MillionPerSqm"] as const) {
+        expect
+          .soft(closing(times(6, "4,65"), { past }, beside(s)), `${RIGHT}: 4,65`)
+          .toBe(times(6, "4.65ty").join(" "));
+        expect
+          .soft(closing(times(6, "75"), { past }, beside(s)), `${SMALL}: 75`)
+          .toBe(times(6, past === "Million" ? "hỏi" : "m²").join(" "));
+      }
+      expect
+        .soft(closing(times(6, "4650"), { past: "Million" }, beside(s)), `${RIGHT}: 4650`)
+        .toBe(times(6, "4.65ty").join(" "));
+      expect
+        .soft(closing(times(6, "4650"), { past: "MillionPerSqm" }, beside(s)))
+        .toBe(times(6, "m²").join(" "));
+    }
+  });
+
+  it("up to 5 times away on each side, both ends in", () => {
+    // Every asking price is 20 billion, so the ends are 4 and 100 billion.
+    const twenty = () => "20.000.000.000";
+    for (const past of ["Million", "MillionPerSqm"] as const) {
+      const asked = past === "Million" ? "hỏi" : "m²";
+      for (const [cell, answer] of [
+        ["3,9", asked],
+        ["4", "4ty"],
+        ["75", "75ty"],
+        ["100", "100ty"],
+      ] as const)
+        expect
+          .soft(
+            closing([cell], { past }, twenty),
+            answer === asked ? `${SMALL}: ${cell}` : `${RIGHT}: ${cell}`,
+          )
+          .toBe(answer);
+    }
+    for (const [cell, answer] of [
+      ["3999", "hỏi"],
+      ["4000", "4ty"],
+      ["100000", "100ty"],
+    ] as const)
+      expect
+        .soft(closing([cell], { past: "Million" }, twenty), `${SMALL} or ${RIGHT}: ${cell}`)
+        .toBe(answer);
+  });
+
+  it("remembered in billions, a small closing price reads as today", () => {
+    for (const s of [".", ""]) {
+      expect(closing(times(6, "4,65"), { past: "Billion" }, beside(s))).toBe(
+        times(6, "4.65ty").join(" "),
+      );
+      expect(closing(times(6, "75"), { past: "Billion" }, beside(s))).toBe(
+        times(6, "75ty").join(" "),
+      );
+    }
+  });
+
+  it("a price left almost alone by the small ones is compared with the asking prices", () => {
+    expect(
+      closing([...times(5, "75"), "465.000.000"], { past: "Million" }),
+      "a price far from the asking prices is now written: 465.000.000",
+    ).toBe("hỏi hỏi hỏi hỏi hỏi xa");
+  });
+
+  it("a few numbers of billions among prices in full are asked", () => {
+    const cells = [...ASKING.map((n) => spell(n, ".")), "4,65"];
+    for (const past of ["Million", "MillionPerSqm"] as const)
+      expect(closing(cells, { past })).toBe(
+        `4.65ty 4.7ty 4.8ty 5ty 5.4ty 5.2ty ${past === "Million" ? "hỏi" : "m²"}`,
+      );
+  });
+
+  it("beside an asking column with no number at all, nothing is held against nothing (Review Focus 4)", () => {
+    for (const past of PAST) {
+      const t = closing(["75", "4,600,000", "4,650,000,000"], { past }, () => "liên hệ").split(" ");
+      expect
+        .soft(t[1], `a price against the remembered unit written: ${past} 4,600,000`)
+        .toMatch(/^(hỏi|m²)$/);
+      expect.soft(t[2]).toBe("4.65ty");
+    }
+  });
+
+  it("in a file of a hundred rows a right price is never asked, nor read wrong", () => {
+    let seed = 7;
+    const next = () => (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648;
+    const prices = Array.from({ length: 100 }, () => 2_500 + 50 * Math.floor(next() * 90));
+    const forms: Record<string, (million: number) => string> = {
+      "in full": (m) => spell(m * 1_000_000, ","),
+      "4,65": (m) => String(m / 1_000).replace(".", ","),
+      "4650": String,
+      "4,65 tỷ": (m) => `${String(m / 1_000).replace(".", ",")} tỷ`,
+    };
+    for (const [form, write] of Object.entries(forms))
+      for (const s of SPELLINGS) {
+        const t = markFile(
+          [
+            ["Giá bán", LIST],
+            ["Giá chốt", CLOSE],
+          ],
+          prices.map((m, i) => [spell(m * 1_000_000, s), i < 29 ? write(m - 50) : ""]),
+          { past: "Million" },
+        );
+        prices.forEach((m, i) => {
+          expect.soft(t.cells[i]![1]!.value, `asking ${spell(m, ".")}`).toBe(m * 1_000_000);
+          if (i < 29)
+            expect
+              .soft(t.cells[i]![2]!.value, `${RIGHT}: ${write(m - 50)} (${form})`)
+              .toBe((m - 50) * 1_000_000);
+        });
+      }
+  });
+});
+
+describe("the same file read twice, and in batches", () => {
+  it("a later batch reads its rows by the facts of the whole file", () => {
+    const cells = [...ASKING.map((n) => spell(n, ",")), "4,650,000", "350,000,000", "75"];
+    for (const past of PAST) {
+      const whole = markFile(
+        [
+          ["Giá bán", LIST],
+          ["Giá chốt", CLOSE],
+        ],
+        cells.map((c, i) => [spell(ASKING[i % 6]!, ","), c]),
+        { past },
+      );
+      cells.forEach((cell, i) => {
+        const batch = markTable(
+          {
+            headers: [HEADER_UNIT, "Giá bán", "Giá chốt"],
+            rows: [["A1-09", spell(ASKING[i % 6]!, ","), cell]],
+          },
+          { ...BASE, columns: factsAt(whole.columns, i, 1) },
+          NO_CHOICES,
+        );
+        for (const col of [1, 2])
+          expect
+            .soft(batch.cells[0]![col], `a later batch read another price: ${past} ${cell}`)
+            .toEqual(whole.cells[i]![col]);
+      });
+    }
+  });
+});
+
+describe("other number columns read as before this row (AC-9)", () => {
+  /** A number column beside an asking price with commas, a unit remembered. */
+  const readAs = (
+    standard: "Unit.livingArea" | "Unit.bedroomsTotal",
+    header: string,
+    cells: readonly string[],
+  ) => {
+    const headers = [HEADER_UNIT, header, "Giá"];
+    const rows = cells.map((c, i) => [`A1-0${i + 1}`, c, "4,650,000,000"]);
+    const choices: Choices = {
+      ...NO_CHOICES,
+      columns: { 1: { target: { standard } }, 2: { target: { standard: LIST } } },
+    };
+    const about = aboutOf(
+      {
+        origin: { fileName: "a.xlsx", sheets: [] },
+        contexts: [{ scope: "file", priceUnit: "Billion", source: "work-area" }],
+      },
+      {
+        columns: matchColumns(headers, LAYER, choices, rows),
+        rows,
+        units: new Map(),
+        names: { projects: [], complexes: [], areas: [] },
+      },
+    );
+    const t = markTable({ headers, rows }, { ...BASE, about }, choices);
+    return t.cells.map((r) => (r[1]!.mark === "ask" ? "asked" : String(r[1]!.value)));
+  };
+
+  it("an area and a count of rooms, with commas for thousands and without", () => {
+    // Taken on 7c6e063d9, before this row: a comma is a decimal mark in these columns.
+    for (const [standard, header, answers] of [
+      [
+        "Unit.livingArea",
+        "Diện tích",
+        {
+          "75,5": "75.5",
+          "1.250": "asked",
+          "1,250": "1.25",
+          "1,250,000": "asked",
+          "1.250.000": "1250000",
+          "75": "75",
+        },
+      ],
+      [
+        "Unit.bedroomsTotal",
+        "Phòng ngủ",
+        { "2": "2", "3,0": "3", "1,250": "asked", "1,250,000": "asked" },
+      ],
+    ] as const) {
+      const cells = Object.keys(answers);
+      readAs(standard, header, cells).forEach((answer, i) =>
+        expect
+          .soft(answer, `a number column changed: ${cells[i]!}`)
+          .toBe(Object.values(answers)[i]),
+      );
+    }
+  });
+});
