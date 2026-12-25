@@ -22,6 +22,12 @@ export async function readContactBriefs(
   return rows as ContactBrief[];
 }
 
+/** The names of the people of the brokerage, for a rule that hides them (row ZL-6); none for a role that sees no contacts. */
+export async function readMemberNames(client: DbClient): Promise<string[]> {
+  const { rows } = await client.query("select name from app.contact_members()");
+  return (rows as { name: string }[]).map((row) => row.name);
+}
+
 /** The numbers of one contact, in their order; none when the person of the session may not see them. */
 export async function readContactPhones(client: DbClient, id: string): Promise<string[]> {
   const { rows } = await client.query("select app.contact_phones($1) as phones", [id]);

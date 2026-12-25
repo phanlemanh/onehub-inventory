@@ -1,8 +1,9 @@
 // The inbox as its screen reads it (row ZL-2), and the two rules it shows: whether an owner waits for an answer, and why a
 // message cannot be sent right now. Safe in the browser.
-import type { KeptUnit } from "@/modules/listings";
+import type { KeptUnit, UnkeptUnit } from "@/modules/listings";
 
 import type { RelationView, ZaloOffer } from "./relation";
+import type { RecordedLine } from "./reply/view";
 
 export type NotSentReason =
   "refused" | "offline" | "waited" | "not-allowed" | "wrong-account" | "number-changed";
@@ -84,6 +85,10 @@ export type ConversationView = Omit<ConversationRow, "last" | "lastAt"> & {
   entries: EntryView[];
   more: boolean;
   keptUnits: KeptUnit[];
+  /** What was recorded from the owner's replies here, for who may see it (row ZL-6). */
+  recorded: RecordedLine[];
+  /** The owner's units nobody keeps, for which a reply of these days cannot be recorded yet (row ZL-6). */
+  unkept: UnkeptUnit[];
 };
 
 /**

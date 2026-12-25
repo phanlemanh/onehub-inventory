@@ -12,7 +12,7 @@ const sha = (text: string): string => createHash("sha256").update(text).digest("
 
 /** The text of one exported function, from its `export` to the brace that closes it at the start of a line. */
 export function functionText(source: string, name: string): string {
-  const at = source.search(new RegExp(`^export function ${name}\\(`, "m"));
+  const at = source.search(new RegExp(`^export (?:async )?function ${name}\\(`, "m"));
   const end = at === -1 ? -1 : source.indexOf("\n}\n", at);
   if (end === -1) throw new Error(`no exported function ${name}`);
   return source.slice(at, end + 2);

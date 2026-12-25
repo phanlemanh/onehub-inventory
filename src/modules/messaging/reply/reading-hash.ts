@@ -19,6 +19,11 @@ export const READING_FILES: readonly string[] = [
 /** Single functions of files that otherwise have nothing to do with reading. */
 export const READING_PARTS: readonly { file: string; name: string }[] = [
   { file: "src/modules/company-config/rules.ts", name: "fold" },
+  // Which lines are read, and which names are hidden in them.
+  { file: "src/modules/messaging/reply/store.ts", name: "readLines" },
+  { file: "src/modules/messaging/reply/store.ts", name: "namesFor" },
+  { file: "src/modules/contacts/briefs.ts", name: "readMemberNames" },
+  { file: "src/modules/listings/reply-units.ts", name: "readUnitPeople" },
 ];
 
 /** Files the reading passes through that decide nothing of it, each with why. */
@@ -28,5 +33,5 @@ export const NOT_READING: Readonly<Record<string, string>> = {
 
 export const READING_HASH = {
   words: "bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2",
-  code: "ce9bc8ce0177299e95d40c2eae97608a799bf0e4a345b994c862a9cb4583c0ff",
+  code: "70a21b21aa8c91b41053c82d638d35377fdedfda201716e694edcf59343ae3d9",
 } as const;

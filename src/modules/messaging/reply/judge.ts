@@ -266,6 +266,14 @@ function unitsNamed(lines: readonly string[], units: readonly UnitFacts[]): Name
   return inBlock.length > 0 ? { by: "part", units: inBlock } : { by: "nothing" };
 }
 
+/** The unit the company's last words named, when they named one of these and no other. */
+export function unitAsked(burst: BurstWords, units: readonly UnitFacts[]): string | null {
+  const named = unitsNamed(burst.before, units);
+  return (named.by === "whole" || named.by === "part") && named.units.length === 1
+    ? named.units[0]!.listingId
+    : null;
+}
+
 /**
  * The offers for the units one person keeps.
  * @param of.elsewhere this owner has a unit this person does not keep

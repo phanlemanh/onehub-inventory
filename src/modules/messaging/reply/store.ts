@@ -1,0 +1,410 @@
+import "server-only";
+
+// Reading a reply when somebody who keeps a unit of the owner opens the conversation (row ZL-6, AC-1, AC-3, AC-6, AC-8). A
+// reply is read once whoever opens it, on however many screens: a row is claimed first, in a short transaction, and the
+// machine is asked outside of any. What it is offered for is worked out at every opening, from the units as they are then.
+import { readContactBriefs, readMemberNames } from "@/modules/contacts/server";
+import type { DbClient } from "@/modules/identity/server";
+import type { UnitFacts } from "@/modules/listings";
+import {
+  listingUnitCodes,
+  ownerHasUnitElsewhere,
+  readReplyUnits,
+  readUnitPeople,
+  readUnkeptUnits,
+  type UnkeptUnit,
+} from "@/modules/listings/server";
+
+import type { Within } from "../inbox-http";
+import type { AskDeps } from "./ask";
+import { type Burst, type BurstWords, currentBurst, type Line, TOO_OLD_MS, wordsOf } from "./burst";
+import {
+  type Offer,
+  type Offers,
+  offersOf,
+  type Reading,
+  SUGGESTED_BY_STATUS,
+  unitAsked,
+} from "./judge";
+import type { Names } from "./outgoing";
+import { readBurst } from "./reading";
+import { isReadingOn, type ReadingLimits, takeReading } from "./switch";
+import type { RecordedLine, ReplyAnswer } from "./view";
+
+/** A claim older than this was left behind: the machine is given up after 10 seconds. */
+const CLAIM_MS = 30_000;
+const ASK_AGAIN_MS = 1000;
+/** More than any reply and the question before it; older lines say nothing of today. */
+const LINES = 200;
+
+export interface Talk {
+  id: string;
+  contactId: string;
+  locked: boolean;
+}
+
+/**
+ * The conversation, when the person of the session may read it. `locked`: nothing may be sent in it, for it is not sure that
+ * who writes is the owner. Read from the row alone, never through app.messaging_state, which holds the channel. This is the
+ * one place row ZL-6 asks for the lock.
+ */
+export async function readTalk(client: DbClient, id: string): Promise<Talk | null> {
+  const { rows } = await client.query(
+    `select id::text as id, contact_id::text as "contactId", phone_changed_at is not null as locked
+       from conversations where id = $1 and contact_id is not null`,
+    [id],
+  );
+  return (rows as Talk[])[0] ?? null;
+}
+
+type Said = Line & { author: string | null };
+type LineRow = Omit<Said, "seq"> & { seq: string };
+
+/** Every line that may be read; the company's notes, and what did not leave, are never among them. */
+export async function readLines(client: DbClient, talkId: string): Promise<Said[]> {
+  const { rows } = await client.query(
+    `select seq::text as seq, kind, body, text, cut, wrote_at as "wroteAt", arrived_at as "arrivedAt", author_name as author
+       from conversation_entries
+      where conversation_id = $1 and kind <> 'note' and delivery is distinct from 'not-sent'
+      order by seq desc limit ${LINES}`,
+    [talkId],
+  );
+  return (rows as LineRow[]).map((row) => ({ ...row, seq: Number(row.seq) }));
+}
+
+export interface Row {
+  id: string;
+  toSeq: number;
+  state: "reading" | "none" | "failed" | "suggested";
+  reads: number;
+  startedAt: Date;
+  reading: Reading | null;
+  recordedToSeq: number | null;
+  dismissed: boolean;
+}
+
+async function readRows(client: DbClient, talkId: string): Promise<Row[]> {
+  const { rows } = await client.query(
+    `select s.id::text as id, s.to_seq::text as "toSeq", s.state, s.reads, s.started_at as "startedAt", s.outcome,
+            s.price::text as price, s.price_bare::text as bare, s.recorded_to_seq::text as "recordedToSeq",
+            exists (select 1 from owner_reply_dismissals d
+                     where d.suggestion_id = s.id and d.user_id::text = current_setting('app.user_id', true)) as dismissed
+       from owner_reply_suggestions s where s.conversation_id = $1 order by s.to_seq desc`,
+    [talkId],
+  );
+  type Stored = Omit<Row, "toSeq" | "recordedToSeq" | "reading"> & {
+    toSeq: string;
+    recordedToSeq: string | null;
+    outcome: Reading["outcome"] | null;
+    price: string | null;
+    bare: string | null;
+  };
+  return (rows as Stored[]).map(({ outcome, price, bare, ...row }) => {
+    const said = bare ?? price;
+    return {
+      ...row,
+      toSeq: Number(row.toSeq),
+      recordedToSeq: row.recordedToSeq === null ? null : Number(row.recordedToSeq),
+      reading: outcome && {
+        outcome,
+        price: said === null ? null : { bare: bare !== null, value: Number(said) },
+      },
+    };
+  });
+}
+
+/** Every name that is hidden before the words leave: the owner's, and those of the company's people, who left it or not. */
+export async function namesFor(
+  client: DbClient,
+  talk: Talk,
+  lines: readonly Said[],
+): Promise<Names> {
+  const [owner] = await readContactBriefs(client, [talk.contactId]);
+  const members = await readMemberNames(client);
+  // app.contact_members leaves out who is locked or was removed; 073 names them too, by who they are.
+  const { rows } = await client.query("select name from app.messaging_member_names($1::uuid[])", [
+    await readUnitPeople(client),
+  ]);
+  const worked = (rows as { name: string }[]).map((row) => row.name);
+  const wrote = lines.flatMap((line) => line.author ?? []);
+  return {
+    owner: owner ? [owner.name] : [],
+    company: [...new Set([...members, ...worked, ...wrote])],
+  };
+}
+
+/** The units a reply can still say something new of. */
+const open = (units: readonly UnitFacts[], burst: Burst): UnitFacts[] =>
+  units.filter(
+    (unit) =>
+      SUGGESTED_BY_STATUS[unit.status] !== undefined &&
+      (unit.changedAt === null || unit.changedAt.getTime() <= burst.wroteAt.getTime()),
+  );
+
+export async function offersFor(
+  client: DbClient,
+  talk: Talk,
+  of: { reading: Reading; burst: Burst; units: readonly UnitFacts[]; about: string | null },
+): Promise<Offers | null> {
+  const words = wordsOf(of.burst);
+  return offersOf(of.reading, words, of.units, {
+    elsewhere: await ownerHasUnitElsewhere(client, talk.contactId),
+    askedLast: unitAsked(words, of.units) ?? of.about,
+  });
+}
+
+export const offerOf = (offers: Offers | null, listingId: string): Offer | undefined =>
+  offers === null
+    ? undefined
+    : (offers.kind === "one" ? [offers.offer] : offers.offers).find(
+        (o) => o.listingId === listingId,
+      );
+
+/** What was found of a suggestion when a person presses on it. */
+export type Standing = {
+  row: Row;
+  burst: Burst;
+  units: UnitFacts[];
+  /** The last line there is, whoever wrote it. */
+  newest: number;
+};
+
+/** The suggestion a person presses on, or "newer" when the owner has said something since; null when there is none such. */
+export async function standingOf(
+  client: DbClient,
+  talk: Talk,
+  suggestionId: string,
+): Promise<Standing | "newer" | null> {
+  const rows = await readRows(client, talk.id);
+  const row = rows.find((one) => one.id === suggestionId);
+  if (!row || row.state !== "suggested") return null;
+  const lines = await readLines(client, talk.id);
+  // As it was when it was read: time passing alone makes no reply older, and a line that came since is one too fresh.
+  const burst = currentBurst(lines, rows, row.startedAt);
+  if (!("to" in burst) || burst.to !== row.toSeq) return "newer";
+  const newest = Math.max(...lines.map((line) => line.seq));
+  return { row, burst, units: await readReplyUnits(client, talk.contactId), newest };
+}
+
+const NOTHING: ReplyAnswer = { suggestion: null };
+type Claim = { id: string; reads: number; words: BurstWords; names: Names };
+
+/** The readings of the day are used up: thrown, so that the claim made just before is undone. */
+class DaySpent extends Error {}
+
+export interface OpenDeps {
+  limits: ReadingLimits;
+  ask: AskDeps;
+  now(): Date;
+}
+
+async function claim(
+  client: DbClient,
+  talk: Talk,
+  burst: Burst,
+  row: Row | undefined,
+  { limits, now }: OpenDeps,
+): Promise<{ id: string; reads: number } | null> {
+  const at = now();
+  const { rows } = row
+    ? await client.query(
+        `update owner_reply_suggestions set state = 'reading', reads = reads + 1, started_at = $2
+          where id = $1 and reads = $3 and reads < 2 and state in ('reading', 'failed') and started_at = $4
+          returning id::text as id, reads`,
+        [row.id, at, row.reads, row.startedAt],
+      )
+    : await client.query(
+        `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, started_at)
+         values (app.current_company_id(), $1, $2, $3, $4)
+         on conflict (conversation_id, to_seq) do nothing returning id::text as id, reads`,
+        [talk.id, burst.from, burst.to, at],
+      );
+  const mine = (rows as { id: string; reads: number }[])[0];
+  if (!mine) return null;
+  if (!(await takeReading(client, limits.perDay, at))) throw new DaySpent();
+  return mine;
+}
+
+/** What there is to show now, or the reading this opening has to do. */
+async function look(
+  client: DbClient,
+  id: string,
+  about: string | null,
+  deps: OpenDeps,
+  /** Whether a reply nobody has read yet may be claimed, and so paid for. */
+  mayClaim = true,
+): Promise<ReplyAnswer | { claim: Claim } | "forbidden" | "not-found"> {
+  if (deps.limits.shut || deps.limits.perDay < 1 || !(await isReadingOn(client))) return NOTHING;
+  const talk = await readTalk(client, id);
+  if (!talk) return "not-found";
+  const units = await readReplyUnits(client, talk.contactId);
+  if (units.length === 0) return "forbidden";
+  if (talk.locked) return NOTHING;
+  const now = deps.now();
+  const lines = await readLines(client, talk.id);
+  const rows = await readRows(client, talk.id);
+  const burst = currentBurst(lines, rows, now);
+  if (!("to" in burst)) return burst.none === "wait" ? { ...NOTHING, again: burst.ms } : NOTHING;
+  const left = open(units, burst);
+  if (left.length === 0) return NOTHING;
+
+  const row = rows.find((one) => one.toSeq === burst.to);
+  if (row?.state === "none" || row?.dismissed) return NOTHING;
+  if (row?.reading) {
+    // All the units, not only those left: a unit already recorded still tells which one the words are about.
+    const offers = await offersFor(client, talk, { reading: row.reading, burst, units, about });
+    return offers ? { suggestion: { id: row.id, under: row.toSeq, offers } } : NOTHING;
+  }
+  if (row?.state === "reading" && now.getTime() - row.startedAt.getTime() < CLAIM_MS)
+    return { ...NOTHING, again: ASK_AGAIN_MS };
+  if (row && row.reads >= 2) return NOTHING;
+  if (!mayClaim) return { ...NOTHING, again: ASK_AGAIN_MS };
+
+  const mine = await claim(client, talk, burst, row, deps);
+  // Somebody else claimed it at this very moment.
+  if (!mine) return { ...NOTHING, again: ASK_AGAIN_MS };
+  return {
+    claim: {
+      ...mine,
+      words: wordsOf(burst),
+      names: await namesFor(client, talk, lines),
+    },
+  };
+}
+
+/** Writes how a reading ended, where the row is still this claim. */
+async function settle(client: DbClient, mine: Claim, got: Reading | null | "failed") {
+  const reading = got === "failed" ? null : got;
+  const price = reading?.price ?? null;
+  await client.query(
+    `update owner_reply_suggestions set state = $3, outcome = $4, price = $5, price_bare = $6
+      where id = $1 and reads = $2 and state = 'reading'`,
+    [
+      mine.id,
+      mine.reads,
+      got === "failed" ? "failed" : reading ? "suggested" : "none",
+      reading?.outcome ?? null,
+      price && !price.bare ? Math.round(price.value) : null,
+      price?.bare ? price.value : null,
+    ],
+  );
+}
+
+/**
+ * The suggestion under the owner's last reply, for the person of the session.
+ * @param about the unit the person came from, which stands first among several when the company named none
+ */
+export async function openReply(
+  within: Within,
+  id: string,
+  about: string | null,
+  deps: OpenDeps,
+): Promise<ReplyAnswer | "forbidden" | "not-found"> {
+  const seen = await within((client) => look(client, id, about, deps)).catch((err: unknown) => {
+    if (err instanceof DaySpent) return NOTHING;
+    throw err;
+  });
+  if (typeof seen === "string" || !("claim" in seen)) return seen;
+  const got = await readBurst(seen.claim.words, seen.claim.names, deps.ask);
+  await within((client) => settle(client, seen.claim, got));
+  // A reading that failed is tried again at a later opening, not at once.
+  if (got === "failed" || got === null) return NOTHING;
+  // The owner may have written again meanwhile: that reply is read at the next opening, not claimed here and left.
+  const after = await within((client) => look(client, id, about, deps, false));
+  return typeof after !== "string" && "claim" in after
+    ? { ...NOTHING, again: ASK_AGAIN_MS }
+    : after;
+}
+
+/** Sets a suggestion aside for the person of the session alone. */
+export async function dismiss(
+  client: DbClient,
+  who: { userId: string },
+  id: string,
+  suggestionId: string,
+): Promise<{ dismissed: true } | "not-found"> {
+  const { rowCount } = await client.query(
+    `insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id)
+     select s.company_id, s.conversation_id, s.id, $3 from owner_reply_suggestions s
+      where s.id = $1 and s.conversation_id = $2
+     on conflict (suggestion_id, user_id) do nothing`,
+    [suggestionId, id, who.userId],
+  );
+  if (rowCount === 1) return { dismissed: true };
+  const { rows } = await client.query(
+    "select 1 from owner_reply_dismissals where suggestion_id = $1 and conversation_id = $2 and user_id = $3",
+    [suggestionId, id, who.userId],
+  );
+  return rows.length > 0 ? { dismissed: true } : "not-found";
+}
+
+type RecordRow = Omit<RecordedLine, "unitCode" | "price" | "at" | "under"> & {
+  price: string | null;
+  at: Date;
+  under: string;
+  requestId?: string;
+};
+const RECORD = `r.listing_id::text as "listingId", r.outcome, r.price::text as price, r.recorded_name as by,
+                r.recorded_at as at, r.to_seq::text as under`;
+
+async function linesOf(client: DbClient, rows: RecordRow[]): Promise<RecordedLine[]> {
+  const codes = new Map(
+    (await listingUnitCodes(client, [...new Set(rows.map((row) => row.listingId))])).map(
+      ({ id, code }) => [id, code],
+    ),
+  );
+  return rows.map(({ requestId: _requestId, ...row }) => ({
+    ...row,
+    unitCode: codes.get(row.listingId) ?? "",
+    price: row.price === null ? null : Number(row.price),
+    at: row.at.toISOString(),
+    under: Number(row.under),
+  }));
+}
+
+/**
+ * What was recorded from the replies of one conversation, the oldest first, for a person who keeps the unit or reads every
+ * conversation of the brokerage. Who recorded it and keeps the unit no more does not get the line.
+ */
+export async function readRecorded(client: DbClient, talkId: string): Promise<RecordedLine[]> {
+  const { rows } = await client.query(
+    `select ${RECORD} from owner_reply_records r
+      where r.conversation_id = $1
+        and (app.listing_kept_by_me(r.listing_id) or (select app.allowed('viewConversations')) = 'company')
+      order by r.recorded_at, r.listing_id`,
+    [talkId],
+  );
+  return linesOf(client, rows as RecordRow[]);
+}
+
+/** One unit already recorded from one suggestion, for whoever recorded it or keeps the unit. */
+export async function recordedFrom(
+  client: DbClient,
+  of: { talkId: string; suggestionId: string; listingId: string },
+): Promise<{ line: RecordedLine; requestId: string } | null> {
+  const { rows } = await client.query(
+    `select ${RECORD}, r.request_id::text as "requestId" from owner_reply_records r
+      where r.conversation_id = $1 and r.suggestion_id = $2 and r.listing_id = $3`,
+    [of.talkId, of.suggestionId, of.listingId],
+  );
+  const [row] = rows as RecordRow[];
+  if (!row) return null;
+  return { line: (await linesOf(client, [row]))[0]!, requestId: row.requestId! };
+}
+
+/**
+ * The owner's units nobody keeps, while a reply of these days cannot be recorded for want of a keeper. Only while the
+ * brokerage has reading on: without it the conversation looks as it did before row ZL-6.
+ */
+export async function readUnkept(
+  client: DbClient,
+  talk: { id: string; contactId: string },
+  { limits, now }: Pick<OpenDeps, "limits" | "now">,
+): Promise<UnkeptUnit[]> {
+  if (limits.shut || limits.perDay < 1 || !(await isReadingOn(client))) return [];
+  const { rows } = await client.query(
+    "select 1 from conversation_entries where conversation_id = $1 and kind = 'in' and wrote_at > $2 limit 1",
+    [talk.id, new Date(now().getTime() - TOO_OLD_MS)],
+  );
+  return rows.length === 0 ? [] : readUnkeptUnits(client, talk.contactId);
+}

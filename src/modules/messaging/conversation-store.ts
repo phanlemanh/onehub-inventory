@@ -14,6 +14,7 @@ import {
   type NotSentReason,
 } from "./conversation";
 import { zaloPeopleOf } from "./relation-store";
+import { type OpenDeps, readRecorded, readUnkept } from "./reply/store";
 import { placeTask, readInboxState, type PlaceRefusal } from "./tasks";
 
 const PAGE = 50;
@@ -148,6 +149,7 @@ export async function readConversation(
   client: DbClient,
   contactId: string,
   of: { conversation?: string; before?: number },
+  replies: Pick<OpenDeps, "limits" | "now">,
 ): Promise<ConversationView | "forbidden" | "not-found"> {
   const state = await readInboxState(client);
   if (!state) return "forbidden";
@@ -171,7 +173,7 @@ export async function readConversation(
       [of.conversation, contactId],
     );
     const kept = (rows as { contact_id: string }[])[0]?.contact_id;
-    if (kept) return readConversation(client, kept, of);
+    if (kept) return readConversation(client, kept, of, replies);
   }
   const [owner] = await readContactBriefs(client, [contactId]);
   if (!talk || !owner) return "not-found";
@@ -212,6 +214,8 @@ export async function readConversation(
     entries: entries.slice(0, PAGE).reverse().map(entryView),
     more: entries.length > PAGE,
     keptUnits,
+    recorded: await readRecorded(client, talk.id),
+    unkept: await readUnkept(client, { id: talk.id, contactId }, replies),
   };
 }
 

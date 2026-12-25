@@ -157,3 +157,22 @@ export const wordsOf = (burst: Burst): BurstWords => ({
   said: burst.said.map(textOf),
   wroteAt: burst.wroteAt,
 });
+
+/**
+ * The reply as it stands, by what was recorded before it. A unit recorded from this very reply starts nothing: the units
+ * still open keep the words they were read from. So the last row's own mark counts only once a newer reply is there.
+ */
+export function currentBurst(
+  lines: readonly Line[],
+  rows: readonly { toSeq: number; recordedToSeq: number | null }[],
+  now: Date,
+): Burst | NoBurst {
+  const newest = Math.max(...rows.map((row) => row.toSeq));
+  const upTo = (some: readonly { recordedToSeq: number | null }[]): number | null =>
+    some.reduce<number | null>(
+      (top, { recordedToSeq: at }) => (at === null ? top : Math.max(top ?? at, at)),
+      null,
+    );
+  const same = burstOf(lines, now, upTo(rows.filter((row) => row.toSeq !== newest)));
+  return "to" in same && same.to === newest ? same : burstOf(lines, now, upTo(rows));
+}

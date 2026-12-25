@@ -110,6 +110,11 @@ describe("the hash of the reading", () => {
     const [fold] = READING_PARTS;
     expect(withChange(fold!.file, (s) => `${s}\n// more`)).toBe(before);
     expect(withChange(fold!.file, (s) => s.replace('.replace(/[đĐ]/g, "d")', ""))).not.toBe(before);
+    // The one place that says whose names are hidden: a name left out there would leave unseen.
+    expect(
+      withChange("src/modules/messaging/reply/store.ts", (s) => s.replace("...worked, ", "")),
+      "names hidden no more, and still measured",
+    ).not.toBe(before);
   });
 
   it("covers every file a reading runs through", () => {

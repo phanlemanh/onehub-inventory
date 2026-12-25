@@ -2,7 +2,7 @@ import "server-only";
 
 // The one call of row ZL-6, and the one file of the messaging module that reaches src/ai with a request: it sends what
 // `outgoing` let out, and writes one log line of counts and times, never a word of a message or of the answer.
-import { LLMRefusedError, makeClient, type LLMClient } from "@/ai/llm";
+import { LLMRefusedError, makeClient, modelName, type LLMClient } from "@/ai/llm";
 import { askOwnerReply, ReplyInvalidError, type RawReply } from "@/ai/owner-reply";
 
 import type { Outgoing } from "./outgoing";
@@ -20,6 +20,9 @@ export interface AskDeps {
   log(line: ReplyCallLog): void;
   timeoutMs: number;
 }
+
+/** The model that would be asked now: what a measure vouches for holds for that one only. */
+export const readingModel = (): string => modelName();
 
 /** A reading that takes longer is dropped: the messages have been on the screen all along. */
 export const REPLY_TIMEOUT_MS = 10_000;
