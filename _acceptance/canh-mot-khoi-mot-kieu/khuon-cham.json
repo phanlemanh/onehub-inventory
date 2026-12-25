@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "den": "a78baeddc4f0b6be2c2d4c462ec2d618d83b7f88",
+  "den": "4477a819dede741de9898bd1f06b3c45cae5c3f1",
   "base": "9796466ff4d15a91659b57c9bf2a41ba2c12492e",
   "ghim": {
     "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
@@ -14,12 +14,28 @@
   },
   "theo_khuon": [
     "src/modules/contacts/ui/contacts-grid.tsx",
-    "src/modules/listings/ui/record-parts/draft-open-unit.tsx"
+    "src/modules/listings/ui/inventory-grid.tsx",
+    "src/modules/listings/ui/record-parts/draft-open-unit.tsx",
+    "src/modules/workspace/ui/today-screen.tsx"
   ],
   "lech_moi": [],
   "no_cu": [
     {
+      "tep": "src/modules/listings/ui/record-parts/call-calc.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
       "tep": "src/modules/listings/ui/record-parts/call-footer.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/call-missing.tsx",
       "khoi": "RecordPanel",
       "loai": "khuon",
       "so": 1,
@@ -33,7 +49,21 @@
       "nhom": "ho-so-can"
     },
     {
+      "tep": "src/modules/listings/ui/record-parts/compare-tab.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
       "tep": "src/modules/listings/ui/record-parts/draft-save.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/floor-field.tsx",
       "khoi": "RecordPanel",
       "loai": "khuon",
       "so": 1,
@@ -57,7 +87,7 @@
   "khong_do": [
     "src/modules/listings/ui/record-parts/call-mode.tsx — nhập động"
   ],
-  "ngoai_ban_do": 18,
+  "ngoai_ban_do": 24,
   "nhom": [
     "app-frame",
     "dang-nhap",
