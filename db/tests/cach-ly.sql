@@ -363,7 +363,7 @@ insert into luat_thu_hep values
   ('owner_reply_switches', 'owner_reply_switches_update_by_permission',
    '(( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text)'),
   ('owner_reply_switches', 'owner_reply_switches_update_by_permission',
-   '((( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text) AND ((changed_by)::text = current_setting(''app.user_id''::text, true)))'));
+   '((( SELECT app.allowed(''setReplyReading''::text) AS allowed) = ''company''::text) AND ((changed_by)::text = current_setting(''app.user_id''::text, true)))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
