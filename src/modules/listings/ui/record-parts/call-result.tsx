@@ -115,7 +115,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const left = useRef(false);
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
-  const { ask, noteField, dialog, asking } = useLeaveAsk(true);
+  const { ask, noteField, dialog, asking } = useLeaveAsk(listing.id, true);
 
   const typed = priceText.trim() !== "" || closePriceText.trim() !== "" || closeDate !== startDate;
   /** Every way out goes through here: typed input that is neither on its way nor refused is asked about first. */

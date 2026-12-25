@@ -306,6 +306,24 @@ describe("message · every way out of the send panel", () => {
     expect(inAddress()).toBe(false);
   });
 
+  it("asked, Back, a record opened: no question about the message comes up over it", async () => {
+    await open();
+    await type(TYPED);
+    await WAYS["×"]!.go();
+    expect(asks()).not.toBeNull();
+    await act(async () => {
+      const back = new Promise((ok) => window.addEventListener("popstate", ok, { once: true }));
+      window.history.back();
+      await back;
+    });
+    await settle();
+    expect(inAddress(), "Back left the send panel").toBe(false);
+    expect(asks()).toBeNull();
+    await WAYS["mở hồ sơ căn khác"]!.go();
+    expect(asks(), "the question about the message came up over a record").toBeNull();
+    expect(WAYS["mở hồ sơ căn khác"]!.then()).toBe(true);
+  });
+
   it("a message changed again after «Chép tất cả» is asked about again", async () => {
     await open();
     await type(TYPED);

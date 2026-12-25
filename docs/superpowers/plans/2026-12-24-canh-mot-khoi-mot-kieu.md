@@ -314,6 +314,12 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [x] One live `Link` lost words, repaired here on the owner's word («Sửa ở đây», 25/12). On Contacts, when a typed number already belongs
       to someone, «Mở» of that person (`contacts-grid.tsx`, `openTaken`) now goes through `openRecordAddress`. Both places were pressed
       red first: the draft and the edit (`contacts.test.tsx`).
+- [x] Two faults of AC-4 found by a second reader on 25/12 (G-2512-783), each pressed red first. One: a question still waiting when Back
+      closed what it was about came up over the next record. `useLeaveAsk` now takes what is open (`about`) and lets the question go with it;
+      `FormDialog` does the same with its own. Two: a refusal by rights stood for every later save of the owner part and of the price sheet;
+      it is cleared when a save begins. The other dialogs told of a refusal have no save button after it, so they had no such fault.
+- [x] Two more limits for the same page, in «Known limits»: changing company while typing (a row of its own, before the
+      release), and closing or reloading the browser tab.
 - [x] `paths` of the evals worked out again (G-2512-749), and `chay_rieng` set on E4, E7 and E12. E11 is a `ui-check`, which the kit does not
       run alone: its pictures are taken before the round.
 

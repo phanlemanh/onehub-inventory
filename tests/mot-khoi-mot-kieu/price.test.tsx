@@ -88,10 +88,10 @@ function Record({ p }: { p: RecordPartProps }): ReactNode {
     </div>
   );
 }
-const tree = (api: DetailsEditApi, status?: ListingStandardStatus) => (
+const tree = (api: DetailsEditApi, status?: ListingStandardStatus, id = "l-1") => (
   <SessionRoles roles={["ListAgent"]}>
     <DetailsEditProvider api={api}>
-      <Record p={props(status)} />
+      <Record p={{ ...props(status), listing: { ...props(status).listing, id } }} />
     </DetailsEditProvider>
   </SessionRoles>
 );
@@ -259,6 +259,36 @@ describe("price · what closes the sheet by itself", () => {
     await WAYS.Thôi();
     expect(asks(), "typed price lost on Thôi without asking").not.toBeNull();
     expect(writes).toHaveLength(1);
+  });
+
+  for (const way of WAY_NAMES)
+    it(`${way} · refused by rights, typed on, the next save fails for another reason: asks`, async () => {
+      const { api } = door();
+      vi.mocked(api.write).mockResolvedValueOnce("refused").mockResolvedValueOnce("fault");
+      render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      expect(slot("quick-edit-error")?.textContent).toBe(FRAME_COPY.refusedAction);
+      await type("3,4 tỷ");
+      await save();
+      expect(slot("quick-edit-error")?.textContent).not.toBe(FRAME_COPY.refusedAction);
+      await WAYS[way]();
+      expect(asks(), "typed price lost: an earlier refusal still stood").not.toBeNull();
+      await stay();
+      expect(input().value).toBe("3,4 tỷ");
+    });
+
+  it("another listing comes under the sheet while it asks: the question goes with the price it was about", async () => {
+    const { api } = door();
+    const view = render(tree(api));
+    await openSheet();
+    await type("3,3 tỷ");
+    await WAYS.Thôi();
+    expect(asks()).not.toBeNull();
+    await act(async () => view.rerender(tree(api, "Active", "l-2")));
+    await frame();
+    expect(asks(), "a question about another listing's price").toBeNull();
   });
 
   it("a save answered after the sheet was left closes nothing opened since", async () => {

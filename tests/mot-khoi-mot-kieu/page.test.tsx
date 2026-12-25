@@ -249,6 +249,19 @@ describe("places · each that asked before asks for everything now", () => {
     });
   }
 
+  for (const [place, { type }] of Object.entries(PLACES))
+    it(`${place}: asked, Back, another unit opened: no question comes up over it`, async () => {
+      await open();
+      await type();
+      await P.closeRecord();
+      expect(P.questions()).toHaveLength(1);
+      await P.backTo("/inventory");
+      expect(P.questions()).toHaveLength(0);
+      await P.press(document.querySelector(`[data-record-open="${P.AFTER}"]`));
+      expect(P.questions(), "the question about the other place came up here").toHaveLength(0);
+      expect(P.recordShown()).toBe(P.AFTER);
+    });
+
   it("nháp căn: Thêm căn again, and another code entered in the add row, keep the same draft unasked", async () => {
     await open();
     await PLACES["nháp căn"]!.type();

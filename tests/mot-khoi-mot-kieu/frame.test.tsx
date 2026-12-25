@@ -14,6 +14,7 @@ import {
   useRecordLeave,
   type GridRow,
 } from "@/components/candidate/data-region";
+import { FormDialog } from "@/components/candidate/form-dialog";
 import { openSendAddress } from "@/components/candidate/record-panel";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 
@@ -308,5 +309,101 @@ describe("frame · three that go straight, no word lost", () => {
     await type(DRAFT);
     await run(() => region.openDraftAddress());
     expect(boxes(), "typing lost when openDraftAddress opened over the send panel").toHaveLength(1);
+  });
+});
+
+/** What the browser's Back does: the address is another one, and the page hears of it. A closed box leaves by a frame. */
+const backTo = async (to: string) => {
+  await run(() => {
+    window.history.replaceState(null, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await frame();
+};
+
+describe("frame · a question left waiting goes with what it was about", () => {
+  const PLACES: Record<string, { at: string; name: string }> = {
+    "hồ sơ": { at: AT, name: OWNER },
+    "bản nháp": { at: "/inventory?them=1", name: DRAFT },
+    "ngăn gửi": { at: "/inventory?them=1&gui=1", name: DRAFT },
+  };
+  const WAITED = "a question about something closed waited, and came up over something else";
+  for (const width of [1440, 390])
+    for (const [place, { at: from, name }] of Object.entries(PLACES))
+      it(`${width} · ${place}: asked, Back, another record opened: nothing is asked, it stays open`, async () => {
+        await show({ at: from, width });
+        await type(name);
+        await close();
+        expect(boxes()).toHaveLength(1);
+        await backTo("/inventory");
+        expect(boxes(), "the question outlived what it was about").toHaveLength(0);
+        await run(() => region.openRecordAddress("c"));
+        expect(boxes(), WAITED).toHaveLength(0);
+        expect(at()).toBe("?record=c");
+        expect(screen.getByTestId("record").dataset.id).toBe("c");
+        // The record open now asks for itself, and staying keeps it.
+        await type(OWNER);
+        await close();
+        expect(question()).toBe(`Bỏ ${OWNER}?`);
+        await stay();
+        expect(at()).toBe("?record=c");
+        expect(field(OWNER).value).toBe("vừa gõ");
+      });
+
+  for (const [how, to] of [
+    ["another record", "/inventory?record=c"],
+    ["the draft", "/inventory?them=1"],
+  ] as const)
+    it(`Back goes straight from the record to ${how}: the question goes too`, async () => {
+      await show();
+      await type(OWNER);
+      await close();
+      expect(boxes()).toHaveLength(1);
+      await backTo(to);
+      expect(boxes(), WAITED).toHaveLength(0);
+    });
+
+  it("Back goes from the send panel to the draft that stands in the same place: the question goes too", async () => {
+    await show({ at: "/inventory?them=1&gui=1" });
+    await type(DRAFT);
+    await close();
+    expect(boxes()).toHaveLength(1);
+    await backTo("/inventory?them=1");
+    expect(boxes(), WAITED).toHaveLength(0);
+  });
+
+  it("the address moves and the same record stays open: the question waits for its answer", async () => {
+    await show();
+    await type(OWNER);
+    await close();
+    await backTo("/inventory?record=b&q=11");
+    expect(boxes()).toHaveLength(1);
+    await stay();
+    expect(field(OWNER).value).toBe("vừa gõ");
+  });
+
+  it("a form dialog closed by its screen while it asks opens again without that question", async () => {
+    const dialog = (open: boolean) => (
+      <FormDialog
+        title="Tiêu đề"
+        description="Một câu."
+        submitLabel="Gửi"
+        busyLabel="Đang gửi"
+        busy={false}
+        open={open}
+        onOpenChange={() => {}}
+        onSubmit={() => {}}
+      >
+        <input aria-label={UNIT} />
+      </FormDialog>
+    );
+    const view = render(dialog(true));
+    await type(UNIT);
+    await press(screen.getByRole("button", { name: FRAME_COPY.confirm.cancel }));
+    expect(boxes()).toHaveLength(1);
+    await run(() => view.rerender(dialog(false)));
+    await frame();
+    await run(() => view.rerender(dialog(true)));
+    expect(boxes(), WAITED).toHaveLength(0);
   });
 });

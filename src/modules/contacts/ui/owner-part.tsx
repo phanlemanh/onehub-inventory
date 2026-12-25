@@ -392,7 +392,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // Which of the two jobs is being saved: the other one, open beside it, still has words to lose.
   const [saving, setSaving] = useState<"draft" | "edit" | null>(null);
   const busy = saving !== null;
-  // The job the server refused by rights: nothing typed there can be kept, so leaving it asks nothing.
+  // The job whose last save the server refused by rights: nothing typed there can be kept, so leaving it asks nothing.
+  // The next save is judged afresh.
   const [barred, setBarred] = useState<{ draft?: boolean; edit?: boolean }>({});
   const [edit, setEdit] = useState<Edit | null>(null);
   const [editErrs, setEditErrs] = useState<EditErrors>({ phones: {} });
@@ -551,6 +552,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setEditProblem(null);
     if (found.fullName || Object.keys(found.phones).length > 0) return;
     setSaving("edit");
+    setBarred((b) => ({ ...b, edit: false }));
     const still = editOpenings.sent();
     const got = await door.edit!(edit.owner.contactId, edit.version, {
       fullName: edit.fullName,
@@ -594,6 +596,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setProblem(null);
     if (Object.keys(found).length > 0) return;
     setSaving("draft");
+    setBarred((b) => ({ ...b, draft: false }));
     const still = draftOpenings.sent();
     const got = await door.add(listingId, draft);
     if (still()) setSaving(null);

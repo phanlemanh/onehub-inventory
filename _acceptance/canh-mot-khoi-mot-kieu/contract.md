@@ -176,6 +176,9 @@ Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy t
 - Cũng ở nút ấy: người đang giữ số vừa được đồng nghiệp thêm sau khi trang của tôi mở. Bấm «Mở [người ấy]», chọn «Bỏ thay đổi»
   thì hồ sơ đóng lại, không hồ sơ nào mở ra và không có lời báo, vì trang chỉ mở được liên hệ đã nạp; tải lại trang thì thấy
   người ấy. Có từ trước hàng này, đọc mã mà thấy, chưa bấm thử. Khuyến nghị: ghi giới hạn, không sửa ở hàng này.
+- Đổi sàn lúc đang gõ: hàng riêng của Mac Studio, trước phát hành.
+- Đóng thẻ trình duyệt hay tải lại trang trong lúc đang gõ thì mất chữ, không được hỏi. Hàng này chỉ hỏi ở các lối đi bên trong
+  ứng dụng.
 
 ## Vai × Màn
 

@@ -196,6 +196,20 @@ describe("places · Contacts", () => {
   }
 
   for (const [place, p] of Object.entries(PLACES))
+    it(`${place}: asked, Back, another contact opened: no question comes up over it`, async () => {
+      await open();
+      await p.open();
+      await P.typeIn(nameField(), TYPED);
+      await P.closeRecord();
+      expect(P.questions()).toHaveLength(1);
+      await P.backTo("/contacts");
+      expect(P.questions()).toHaveLength(0);
+      await openRow(1);
+      expect(P.questions(), "the question about the other place came up here").toHaveLength(0);
+      expect(P.recordShown()).toBe(ids[1]);
+    });
+
+  for (const [place, p] of Object.entries(PLACES))
     it(`${place}: the way to the contact who has the number asks, and «Bỏ thay đổi» takes it`, async () => {
       await saveTakenNumber(p);
       await P.press(other(), "the link to the contact who has the number");

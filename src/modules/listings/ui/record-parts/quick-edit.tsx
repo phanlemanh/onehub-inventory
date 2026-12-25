@@ -93,7 +93,11 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const priceTap = useRef<HTMLButtonElement>(null);
   const statusTap = useRef<HTMLButtonElement>(null);
   // A typed price is asked about before it is dropped (row NQ-B); `nested`: the question stands above this sheet.
-  const { ask: askLeave, noteField, dialog: leaveDialog } = useLeaveAsk(true);
+  const {
+    ask: askLeave,
+    noteField,
+    dialog: leaveDialog,
+  } = useLeaveAsk(open === null ? null : listing.id, true);
   const priceLeave = useRef<RecordLeave | null>(null);
   const openings = useOpenings();
   const labels = api?.editLabels;
@@ -399,6 +403,8 @@ function PriceSheet({
     inFlight.current = true;
     setAsking(null);
     setBusy(true);
+    // A refusal is about the save it answered: the next one is judged afresh.
+    setRefused(false);
     try {
       const failure = await onSave(value);
       setError(failure?.text ?? null);

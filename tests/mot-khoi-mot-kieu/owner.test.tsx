@@ -355,6 +355,30 @@ describe("owner · every way out of the part", () => {
       });
 });
 
+describe("owner · a refusal by rights holds until the next save", () => {
+  for (const job of JOB_NAMES)
+    it(`${job}: refused, typed on, the next save fails for another reason: × asks`, async () => {
+      const answers = (["forbidden", "fault"] as const).map((why) => ({
+        kind: "refused" as const,
+        why,
+      }));
+      const next = async () => answers.shift()!;
+      await open(fakeDoor({ add: next, edit: next }).door);
+      await JOBS[job].start();
+      await type(nameOf(job), "[Tên] lần một");
+      await type(phoneOf(job), "0900 000 014");
+      await press(JOBS[job].save());
+      await screen.findByText(C.refused("forbidden", WORDS.unit));
+      await type(nameOf(job), TYPED);
+      await press(JOBS[job].save());
+      await screen.findByText(C.refused("fault", WORDS.unit));
+      await WAYS["×"]!.go(job);
+      expect(asks(), "typed owner lost: an earlier refusal still stood").not.toBeNull();
+      await stay();
+      expect(nameOf(job).value).toBe(TYPED);
+    });
+});
+
 describe("owner · the two jobs side by side", () => {
   it("«Ghi chủ nhà» during an edit asks nothing: both boxes stay; «Thôi» of one never drops the other", async () => {
     await open(fakeDoor().door);

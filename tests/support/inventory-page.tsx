@@ -159,6 +159,14 @@ export async function openPage(
 
 export const word = (code: ConceptCode) => label(code);
 export const address = () => new URLSearchParams(window.location.search);
+/** What the browser's Back does: the address is another one, and the page hears of it. */
+export const backTo = async (to: string) => {
+  await act(async () => {
+    window.history.replaceState(null, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await settle();
+};
 export const recordShown = () => slot("record-panel")?.dataset.recordId ?? null;
 export const draftShown = () => slot("record-panel")?.dataset.recordMode === "draft";
 export const closeRecord = () => press(slot("record-panel-close"));
