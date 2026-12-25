@@ -218,4 +218,4 @@ Căn cứ: hàng này thêm hai việc trong cuộc trò chuyện đã có; ch�
 - Địa chỉ ảnh có thể hết hạn ở Zalo trước khi có người bấm. Đổi lại sàn không giữ ảnh giấy tờ mà không ai quyết. Đo ở AC-10.
 - Miền chứa ảnh của tin nhắn đọc từ mã thư viện, chưa đối chứng.
 - Hàng này dựng sau khi ZL-2, ZL-4 và ZL-3 vào bản chính. Cùng một ngày chờ ở AC-10, nhiều khả năng xong sau 27/12; `du-bao.json` dự báo cả mốc 31/12.
-- Trần 4,5 MB chỉ có ở nền chạy thật, nên Zalo giả tại máy không chứng được ảnh lớn. AC-10 đòi mở và thêm một ảnh trên 5 MB trên bản thử. Đưa bản này lên bản thử trước lúc gộp bằng cách nào thì hỏi giám sát lúc dựng.
+- Trần 4,5 MB chỉ có ở nền chạy thật, nên Zalo giả tại máy không chứng được ảnh lớn. Chủ kho chọn 25/12: mở và thêm một ảnh trên 5 MB trên bản thử ngay sau khi gộp (AC-10); trước đó thẻ bằng chứng ghi «chưa đo». Hỏng thì ảnh lớn chưa xem được cho tới bản sửa.
