@@ -206,16 +206,21 @@ const NEAR = 60;
 // «HSĐT», «TSĐT» and «CSĐT» are files and bodies of the state; after another letter or a word it is the phone («KHSĐT»).
 const MARKED_PHONE =
   /(?<!(?<!\p{L}|(?<!\p{L})\p{L}[./_-])[htc])(sđt)|(?<=(?<!\p{L})\p{L}[./_-]\p{L})(sdt)/giu;
-// «Chủ» and «khách» that name nobody: the developer, sovereignty, a period, a hotel, a place.
+// «Chủ» and «khách» that name nobody: the developer, sovereignty, a period, a hotel, a place. Without marks «chu dong y»
+// is the owner who agrees. Other words may be joined to the phrase, but it is not the start of a longer syllable
+// («chudautuan») nor, typed with its space, of a longer word («chu videophone»).
+const JOINS_ON = "(?!\\p{L})|(?=[bdđghklqrsvx]|[tcp]h|tr)|(?<=[gnh])(?=[cmnpt])";
+const BARE_NOBODY =
+  "dau ?tu|quyen|tri|truong|dong(?! ?y)|de(?! ?(?:nghi|xuat|lai))|yeu(?! ?cau)|the(?! ?chap)|k[yỳ]|vi";
 const NOT_A_PERSON = new RegExp(
   `^(?:${[
-    "chủ ?(?:đầu ?tư|quyền|trì|trương|động|đề|yếu|thể)",
-    "chu ?(?:dau ?tu|quyen|tri|truong|dong|de|yeu|the|k[yỳ]|vi)",
-    "chu ?trình|chu (?:lai|v[aă]n an|m[aạ]nh trinh|huy m[aâ]n)",
-    "khách ?sạn|khach ?san",
-    "bà ?(?:nà|rịa|triệu|huyện|điểm|chiểu)",
-    "ông ?(?:ích|đốc|lãnh)",
-  ].join("|")})(?!\\p{L})`,
+    `chủ ?(?:đầu ?tư|quyền|trì|trương|động|đề|yếu|thể)(?:${JOINS_ON})`,
+    `chu(?:${BARE_NOBODY})(?:${JOINS_ON})|chu (?:${BARE_NOBODY})(?!\\p{L})`,
+    `chu ?trình|chu ?(?:lai|v[aă]n an|m[aạ]nh trinh|huy m[aâ]n)(?!\\p{L})`,
+    `khách ?sạn(?:${JOINS_ON})|khach ?san(?![gh])(?:${JOINS_ON})`,
+    "bà ?(?:nà|rịa|triệu|huyện|điểm|chiểu)(?!\\p{L})",
+    "ông ?(?:ích|đốc|lãnh)(?!\\p{L})",
+  ].join("|")})`,
   "iu",
 );
 /** Whether the text starts with one of them, and not with a name of the same letters: «chủ Quyền», «chủ Trương». */
@@ -225,7 +230,7 @@ const namesNobody = (text: string) =>
 const PHONE_OF = /(?<=(?<!\p{L})[htc])s[đd]t(?= ?(?:chủ(?!ng)|chu(?!\p{L})))/giu;
 /**
  * The breaks a dropped space leaves to be seen: a capital after a small letter («EmailSĐT»), the end of «chủ», which no
- * Vietnamese syllable goes on from but «chủng» («Tên chủông»), and the phrases above with their marks and without.
+ * Vietnamese syllable goes on from but «chủng» («Tên chủông», «Chủnghỉ»), and the phrases above with their marks and without.
  */
 const breakWords = (clean: string) =>
   clean
@@ -235,7 +240,7 @@ const breakWords = (clean: string) =>
         : ` ${phone} `,
     )
     .replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ")
-    .replace(/(chủ)(?=\p{L})(?!ng(?:đ|[^aeiouyà-ỹ]|$))/giu, "$1 ")
+    .replace(/(chủ)(?=\p{L})(?!ng(?:đ|(?!h[iyeêìíỉĩịềếểễệẻẽẹéè])[^aeiouyà-ỹ]|$))/giu, "$1 ")
     .replace(BARE_CHU, "$& ")
     .replace(BARE_CHU_NHA, "$1 ")
     .replace(MARKED, "$1 ")
@@ -378,25 +383,63 @@ export const ORDINARY_TEL: ReadonlySet<string> = new Set(
 /** «HOMETEL» and «hometel» are «home» and its «tel» typed together; only «Hometel» is the kind of property. */
 const TWO_WAYS = /^(?:Home|Shop|Villa|Studio|Boa)tels?$/;
 const isOrdinaryTel = (word: string) => ORDINARY_TEL.has(word.toLowerCase()) || TWO_WAYS.test(word);
-// Beside a word for a person «Hotel» is «họ» and «tel» again; «Ghi chu Hotel» is a note. These words too are typed with
-// their spaces dropped («Vợchủ», «Têncủachủ», «Ngườibán»), so only the short ones ask for a word of their own.
-const OWNER =
-  "chủ(?!\\p{L})|chu(?:(?:ho|moi|cu|dat|nha|that)?(?!\\p{L}))|owner|landlord|lessor|seller|vendor";
-const PERSON = `(?:${[
-  OWNER,
-  "(?<!(?:phòng|phong|nhà|nha) ?)(?:khách|khach)(?: ?(?:hàng|hang|mua|thuê|thue|cọc|coc))?",
-  "(?:buyer|client|customer|guest|tenant|contact)s?|đại ?diện|dai ?dien",
-  "(?:người|nguoi|bên|ben) ?(?:bán|ban|mua|nhà|nha|(?:cho ?)?thu[eê]|sở ?hữu|so ?huu|đại ?diện|dai ?dien|đứng ?tên|dung ?ten)",
-  "(?<!\\p{L})(?:lh|mrs?|ms|anh|chị|ông|bà|vợ|bên ?[ab]|ben [ab])",
-].join("|")})`;
-const PERSON_BEFORE = new RegExp(`(?<!ghi ?)${PERSON}\\P{L}*$`, "iu");
-const PERSON_AFTER = new RegExp(`^\\P{L}*(?=${PERSON}(?!\\p{L}))`, "iu");
+// Beside a word for a person «Hotel» is «họ» and «tel» again; «Ghi chu Hotel» is a note. A heading typed without its
+// spaces goes the way it goes with them («Vợchủ», «chugửi», «Kháchbáo»), so these words are looked for inside a longer
+// one too, and a letter after them must start a word of its own: `STARTS` says which can.
+const VOWEL = "(?:(?![bcdđfghjklmnpqrstvwxz])\\p{L})";
+const STARTS = `(?:ng(?!i)|ngh|nh?|gh?|kh?|ph|qu?|t[hr]?|ch?|[bdđhlmrsvx])${VOWEL}`;
+/**
+ * After a bare «chu»: no letter, or the start of a word of its own («chugui», «chumua», «chuo dau»). It is one syllable
+ * with what follows in «chung», «chui», «chuoi», «chuot», «chuyen», and before any marked vowel («chuẩn», «chuông»).
+ */
+const CHU_ENDS = `(?!\\p{L})|(?=[bdđghklqrsvxue]|i\\p{L}|o(?!i|[cmnt](?!${VOWEL}))|y[ue]u|${STARTS})`;
+const OWNER = `chủ(?!\\p{L})|chu(?:${CHU_ENDS})|owner|landlord|lessor|(?<!best)seller|vendor`;
+const TITLES = "mrs?|ms|anh|chị|ông|bà|vợ";
+const PEOPLE = [
+  "lh|(?<!(?:phòng|phong|nhà|nha) ?)(?:khách|khach)(?: ?(?:hàng|hang|mua|thuê|thue|cọc|coc))?",
+  "(?:buyer|client(?!ele)|customer|guest(?! ?(?:house|room))|tenant|contact(?!less))s?|đại ?diện|dai ?dien",
+  "(?:người|nguoi|bên|ben) ?(?:bán|ban|mua|(?:nhà|nha)(?!n(?!(?:h|gh?)?[aeiouyà-ỹ]))|(?:cho ?)?thu[eê]|sở ?hữu|so ?huu|đại ?diện|dai ?dien|đứng ?tên|dung ?ten)",
+  `(?:bên|ben) ?[ab](?:(?!\\p{L})|(?=${STARTS}))`,
+].join("|");
+const PERSON_BEFORE = new RegExp(`(?<!ghi ?)(?:${PEOPLE}|(?<!\\p{L})(?:${TITLES}))\\P{L}*$`, "iu");
+// The short ones are letters of many words, so joined to the word before they count after whole syllables only, and
+// «doanh» is one word. «Rooms» and «Forms» end in «ms»: «Mr» and «Ms» ask for a space there.
+const JOINED_TITLE = /(?<!\p{L})(\p{L}{1,40})(?:(anh)|chị|(?<!(?:ch|[bltvx])u)ông|bà|vợ)\P{L}*$/iu;
+function endsInTitle(text: string): boolean {
+  const [, before, isAnh] = JOINED_TITLE.exec(text) ?? [];
+  if (before === undefined || (isAnh && /(?:d|kh|l|t|x|(?<!\p{L})h)o$|nh$/iu.test(before)))
+    return false;
+  const letters = fold(before);
+  return (
+    /^(?![cgkpt]h$|n[gh]$|tr$)[^aeiouy]{2,}$/.test(letters) ||
+    cutsOf(letters).before(letters.length)
+  );
+}
+const PERSON_AFTER = new RegExp(
+  `^\\P{L}*(?=${PEOPLE}|(?:${TITLES})(?:(?!\\p{L})|(?=${STARTS}))|(?:mrs?|ms|anh|ông)${VOWEL}|(?:chị|bà|vợ)(?:y[eê]|(?![iouy])${VOWEL}))`,
+  "iu",
+);
 const OWNER_WORD = new RegExp(`(?<!ghi ?)(?:${OWNER})`, "giu");
-const namesOwner = (text: string) =>
-  [...text.matchAll(OWNER_WORD)].some(({ index }) => !namesNobody(text.slice(index)));
+/**
+ * «Giachuathue»: a phrase of ORDINARY_CHU joined to the word before it is that phrase. Where the word starts with it
+ * («chuathue Hotel») it stays the owner's, as it was: the two cannot be told apart, and a stored name is not seen.
+ */
+const GLUED_CHU = new RegExp(
+  `(?<=\\p{L})chu(?:a ?(?:bao ?gom|thue ?phi)|(?:${ORDINARY_CHU.replaceAll(" ", " ?")})(?!\\p{L}))`,
+  "giu",
+);
+const ENGLISH_CHU = /(?<!\p{L})(?:brochure|parachute)s?(?!\p{L})/giu;
+/** Whether an owner is named anywhere in the header, as it is typed. */
+function namesOwner(clean: string): boolean {
+  const asked = clean.replace(ENGLISH_CHU, " ").replace(GLUED_CHU, " ");
+  return [asked, breakWords(asked)].some((text) =>
+    [...text.matchAll(OWNER_WORD)].some(({ index }) => !namesNobody(text.slice(index))),
+  );
+}
 /**
  * An ordinary word opens nothing where the header names an owner, however far off («Chính chủ Hometel»): the callers ask
- * that once, of the whole header. Nor does it beside another person, however wide the gap of dashes between them. A name over a column about guests changes nothing: «Stella · Khách» goes the way of «Khách».
+ * that once, of the whole header. Nor does it beside another person, however wide the gap of dashes between them.
+ * A name over a column about guests changes nothing: «Stella · Khách» goes the way of «Khách».
  * A word that ends in «tel» is no such name, for beside a person it reads as a phone.
  */
 function isBesidePerson(text: string, word: string, start: number): boolean {
@@ -406,30 +449,30 @@ function isBesidePerson(text: string, word: string, start: number): boolean {
   while (left > 0 && !isLetter(left - 1)) left -= 1;
   while (right < text.length && !isLetter(right)) right += 1;
   const after = text.slice(end, right + NEAR);
-  if (PERSON_BEFORE.test(text.slice(Math.max(0, left - NEAR), start))) return true;
+  const before = text.slice(Math.max(0, left - NEAR), start);
+  if (PERSON_BEFORE.test(before) || endsInTitle(before)) return true;
   const between = PERSON_AFTER.exec(after)?.[0];
   if (between === undefined) return false;
   if (namesNobody(after.slice(between.length))) return false;
   return !between.includes("·") || /tels?$/i.test(word);
 }
 /** The text with each of those words taken out; undefined when one stands beside a word for a person. */
-function withoutOrdinary(text: string): string | undefined {
+function withoutOrdinary(text: string, hasOwner: () => boolean): string | undefined {
   const found = [...text.matchAll(ORDINARY_WORD)];
   const isOwners =
     found.length > 0 &&
-    (namesOwner(text) || found.some(({ 0: word, index }) => isBesidePerson(text, word, index)));
+    (hasOwner() || found.some(({ 0: word, index }) => isBesidePerson(text, word, index)));
   return isOwners ? undefined : text.replace(ORDINARY_WORD, "x");
 }
-function holdsTel(clean: string): boolean {
+function holdsTel(clean: string, hasOwner: () => boolean): boolean {
   const tels = [...clean.matchAll(TEL)];
-  const hasOwner = tels.length > 0 && namesOwner(clean);
   return tels.some(({ index }) => {
     const [before] = /\p{L}*$/u.exec(clean.slice(Math.max(0, index - NEAR), index))!;
     const rest = clean.slice(index + "tel".length, index + NEAR);
     const [after] = /^\p{L}*/u.exec(rest)!;
     if (TELE.test(rest)) return false;
     const word = `${before}${clean.slice(index, index + "tel".length)}${after}`;
-    return !isOrdinaryTel(word) || hasOwner || isBesidePerson(clean, word, index - before.length);
+    return !isOrdinaryTel(word) || hasOwner() || isBesidePerson(clean, word, index - before.length);
   });
 }
 
@@ -566,9 +609,11 @@ export function isOwnerHeader(header: string): boolean {
   if (isOwnerUnderName(clean)) return true;
   if (MASTER.test(clean)) return true;
   const parted = breakWords(clean);
-  if (holdsTel(parted)) return true;
+  let known: boolean | undefined; // asked once, of the header as typed, and only where an ordinary word stands
+  const hasOwner = () => (known ??= namesOwner(clean));
+  if (holdsTel(parted, hasOwner)) return true;
   return [clean, parted].some((typed) => {
-    const text = withoutOrdinary(typed);
+    const text = withoutOrdinary(typed, hasOwner);
     if (text === undefined || isOwnerFolded(fold(text))) return true;
     const words = wordsOf(text);
     return (
