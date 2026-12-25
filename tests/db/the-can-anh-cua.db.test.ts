@@ -18,15 +18,19 @@ import { assign, invite, setRoles } from "./giao-world";
 import {
   as,
   carryOut,
+  contact,
   disown,
   eraseContact,
   handOver,
+  mergeContacts,
   one,
   own,
   poll,
+  removeContact,
   rewrite,
   rows,
   talk,
+  unit,
   type Company,
 } from "./hop-thu-world";
 import { change, doors, FULL, HOST, kept, looked, photo } from "./the-can-anh-cua-world";
@@ -502,6 +506,106 @@ describe("a photo of an owner", () => {
       body: { why: "photo-too-many" },
     });
     expect(await stored(w)).toEqual(NOTHING);
+  });
+});
+
+describe("what an erase takes and leaves, before it is pressed", () => {
+  const NONE = { internal: 0, kept: [] };
+  /** Four photos in units: one Private, one Public, one taken down, and one Public in a unit that was removed. */
+  async function four(suffix: string) {
+    const made = await start(suffix);
+    const { w, owner, listing } = made;
+    const second = await unit(w, "LA", owner);
+    const d = doors(w, "LA");
+    const lines: string[] = [];
+    const ids: string[] = [];
+    for (const to of [listing, listing, listing, second]) {
+      const line = await photo(w);
+      lines.push(line);
+      expect((await d.add(line, to)).status).toBe(200);
+      const made = "select photo_id as id from conversation_photos where entry_id = $1";
+      ids.push((await one<{ id: string }>(w, made, [line])).id);
+    }
+    const [, open, down, elsewhere] = ids;
+    await w.db.owner.query(
+      "update listing_photos set permission = 'Public' where id = any($1::uuid[])",
+      [[open, elsewhere]],
+    );
+    await w.db.owner.query(
+      "update listing_photos set removed_at = now(), removed_by = added_by where id = $1",
+      [down],
+    );
+    await w.db.owner.query(
+      "update listings set removed_at = now(), removed_by = $2 where id = $1",
+      [second, w.id.TL],
+    );
+    const { unitCode } = (await d.open(owner)).body.myUnits!.find((u) => u.listingId === listing)!;
+    const said = {
+      internal: 1,
+      kept: [
+        {
+          photoId: open,
+          unitCode,
+          href: `/inventory?record=${listing}&photo=${open}`,
+          thumb: `/api/v1/listing-photos/${open}/thumb`,
+        },
+      ],
+    };
+    return { ...made, said, lines, second };
+  }
+
+  it("the team lead reads which go and which stay; a photo of a removed unit is not said to stay", async () => {
+    const { w, owner, listing, said, second, lines } = await four("truoc_xoa");
+    // Somebody else's photo in the same unit is not this person's.
+    const other = await talk(w, "u2", "0900000002");
+    await own(w, other.owner, listing);
+    expect((await doors(w, "LA").add(await photo(w, "u2"), listing)).status).toBe(200);
+    const d = doors(w, "TL");
+    const answer = await d.beforeErase(owner);
+    expect(JSON.stringify(answer.body), "a photo of a removed unit is said to stay").not.toContain(
+      second,
+    );
+    expect(answer).toEqual({ status: 200, body: said });
+    // Neither the line a photo came by nor the key that ties it to the person leaves with it.
+    const keys = await rows<{ key: string }>(
+      w,
+      "select photo_key::text as key from conversation_entries where photo_key is not null",
+    );
+    for (const secret of [...lines, ...keys.map(({ key }) => key)])
+      expect(d.said()).not.toContain(secret);
+    expect(await d.beforeErase(randomUUID())).toMatchObject({ status: 404 });
+  });
+
+  it("who may not erase does not read it, nor does another company or another tab", async () => {
+    const { w, owner } = await four("ai_doc");
+    for (const who of ["LA", "BA", "CA"] as const)
+      expect((await doors(w, who).beforeErase(owner)).status, "read by who may not erase").toBe(
+        403,
+      );
+    // The same person leads a team there too.
+    await joinB(w, "TL");
+    expect((await doors(w, "TL", { company: "B" }).beforeErase(owner)).status).toBe(404);
+    const tab = `${w.id.LA} ${w.A}`;
+    expect((await doors(w, "TL", { tab }).beforeErase(owner)).status).toBe(409);
+  });
+
+  it("merged into another contact: that one has them, and the first has nothing left to erase", async () => {
+    const { w, owner, said } = await four("da_gop");
+    const into = await contact(w, ["0900000009"]);
+    await mergeContacts(w, owner, into);
+    expect((await doors(w, "TL").beforeErase(into)).body).toEqual(said);
+    expect((await doors(w, "TL").beforeErase(owner)).body).toEqual(NONE);
+  });
+
+  it("a removed contact: the list is not known, and says so; once erased there is none", async () => {
+    const { w, owner } = await four("da_go");
+    await removeContact(w, owner);
+    expect((await doors(w, "TL").beforeErase(owner)).body, "said to have none").toEqual({
+      ...NONE,
+      unseen: true,
+    });
+    await eraseContact(w, owner);
+    expect((await doors(w, "TL").beforeErase(owner)).body).toEqual(NONE);
   });
 });
 

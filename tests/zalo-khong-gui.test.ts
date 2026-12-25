@@ -631,7 +631,7 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
     takes: {
       "./inbox-http": ["entered"],
       "./owner-pictures": ["readOwnerPicture"],
-      "./photo-store": ["addFromConversation", "markGone", "pictureOf"],
+      "./photo-store": ["addFromConversation", "markGone", "pictureOf", "sentPhotosOf"],
       "./service-http": ["errorCode"],
     },
     calls: [],

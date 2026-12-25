@@ -9,6 +9,7 @@ import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import type { ActionName } from "@/modules/identity";
 import { requireAction } from "@/modules/identity/require-action";
 import { withCompany } from "@/modules/identity/with-company";
+import type { SentPhotos } from "@/modules/contacts";
 import { postgresPhotoStore } from "@/modules/listings/photo-store";
 import type { ConversationView, EntryView } from "@/modules/messaging";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
@@ -104,6 +105,7 @@ export function doors(
       if (res.status !== 200) said.push(new TextDecoder().decode(bytes));
       return { status: res.status, bytes: res.status === 200 ? bytes.length : 0 };
     },
+    beforeErase: (contact: string) => read<SentPhotos>(photos.ofContact(ask("GET"), contact)),
     add: (entry: string, listing: string, more: Record<string, string> = {}) => {
       const form = new FormData();
       for (const [name, value] of Object.entries(more)) form.set(name, value);

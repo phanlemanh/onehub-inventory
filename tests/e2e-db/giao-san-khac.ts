@@ -37,6 +37,7 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
       const doors = [
         ["GET", at],
         ["GET", `/inbox/${a.contactId}`],
+        ["GET", `/contacts/${a.contactId}/photos`],
         ["PATCH", at, { status: "done", seenSeq: 1 }],
         ["POST", `${at}/messages`, { ...press(), text: "chào" }],
         // Row ZL-7: a card to look at, a message with one.
@@ -78,7 +79,7 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
     expect(list.text).not.toContain(G.id);
     expect(people.text, "assignee of another company").not.toContain(G.id);
   }
-  expect(ran).toBe(2 * 2 * 14);
+  expect(ran).toBe(2 * 2 * 15);
   // Its photo is not told either, and goes into no unit (row ZL-7).
   for (const who of ["G2", "Q2"] as const) {
     for (const size of ["small", "large"] as const)

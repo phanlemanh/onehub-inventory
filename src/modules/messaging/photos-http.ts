@@ -1,20 +1,30 @@
-// The two doors of a photo an owner sent (row ZL-7):
+// The doors of the photos owners sent (row ZL-7):
 //   GET   /api/v1/messaging/photos/[entry]/[size]      its bytes, passed on as they come and kept nowhere here
 //   POST  /api/v1/messaging/photos/[entry]/listings    into the Private photos of one unit: the two copies the browser drew
+//   GET   /api/v1/messaging/contacts/[id]/photos       what erasing this person takes and leaves, before it is pressed
 // No answer and no log says where a photo is kept.
 import { z } from "zod";
 
 import type { DbClient } from "@/modules/identity/server";
 import { readPhotoForm, type PhotoStore } from "@/modules/listings/server";
 
-import { entered, Id, personDoor, type InboxDeps, type OfOne } from "./inbox-http";
+import {
+  entered,
+  Id,
+  nothing,
+  Nothing,
+  personDoor,
+  type InboxDeps,
+  type OfOne,
+} from "./inbox-http";
 import { readOwnerPicture } from "./owner-pictures";
-import { addFromConversation, markGone, pictureOf } from "./photo-store";
+import { addFromConversation, markGone, pictureOf, sentPhotosOf } from "./photo-store";
 import { errorCode } from "./service-http";
 
 export type PhotosHandlers = {
   picture(req: Request, entryId: string, size: string): Promise<Response>;
   add: OfOne;
+  ofContact: OfOne;
 };
 
 const NONE = {
@@ -71,6 +81,12 @@ export function createPhotosHandlers(
       z.custom<Form>((form) => form !== null),
       (client, entryId, form, who) =>
         addFromConversation(client, who, entryId, form, deps.store(client)),
+    ),
+    ofContact: personDoor(deps, "photo")(
+      "eraseContactPersonalData",
+      nothing,
+      Nothing,
+      sentPhotosOf,
     ),
   };
 }

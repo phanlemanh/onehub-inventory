@@ -38,6 +38,8 @@ export {
 } from "./briefs";
 // Row ZL-3 (hop-thu-giao-va-quyen): the inbox keeps somebody unknown the way this module's own door adds a contact.
 export { createContact, type NewContact } from "./create";
+// Row ZL-7: how a contact stands for an erase, asked before the photos the person sent are named.
+export { eraseStanding } from "./erase";
 
 let handlers: OwnersHandlers | undefined;
 let contacts: ContactsHandlers | undefined;

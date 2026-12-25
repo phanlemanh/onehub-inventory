@@ -110,8 +110,8 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row ZL-3: assignConversation with two doors, who has a conversation open and one conversation by its own id
 // (viewConversations), saveSenderAsContact and unlockConversation with two doors each, 8 doors × 4 roles — 32.
 // Row ZL-7: a photo an owner sent (viewConversations), the card of a unit (attachUnitCard) and a photo into a unit
-// (addPhotoFromConversation), 3 doors × 4 roles — 12.
-const API_CELLS = 384;
+// (addPhotoFromConversation), and the photos of a person before an erase (eraseContactPersonalData), 4 doors × 4 roles — 16.
+const API_CELLS = 388;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -698,6 +698,11 @@ async function apiWorld(suffix: string) {
         );
       case "POST /api/v1/messaging/photos/[entry]/listings":
         return sentPhotos.add(req(`${messagingAt}/photos/x/listings`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/contacts/[id]/photos":
+        return sentPhotos.ofContact(
+          req(`${messagingAt}/contacts/x/photos`, "GET", undefined, cookie),
+          NO_VIEW,
+        );
       case "GET /api/v1/messaging/conversations/[id]/cards/[listing]":
         return inbox.card(
           req(`${messagingAt}/conversations/x/cards/x`, "GET", undefined, cookie),

@@ -1,11 +1,15 @@
 // The photos owners send (row ZL-7, decision 0106): where one is kept, for the server alone, and putting one into the Private
 // photos of a unit. Who may read a photo is who may read its line.
+import type { SentPhotos } from "@/modules/contacts";
+import { eraseStanding } from "@/modules/contacts/server";
 import type { DbClient, OpenedDoor } from "@/modules/identity/server";
+import { photoPath } from "@/modules/listings";
 import {
   addPhoto,
   holdMyUnitOf,
   PhotoError,
   type PhotoErrorCode,
+  readPhotosOfSource,
   type PhotoStore,
 } from "@/modules/listings/server";
 
@@ -84,4 +88,42 @@ export async function addFromConversation(
     if (err.code !== "photo-again") throw err;
   }
   return (await readPhotoMarks(client, [line.key])).get(line.key)!;
+}
+
+/**
+ * What erasing this contact does to the photos they sent that are in units: read before the erase, since nothing says whose a
+ * photo was afterwards. The conversations are those the erase takes (migration 076). A photo in a removed unit goes too, and is
+ * not named: nobody uses it. The conversation of a removed contact is nobody's to read (migration 074), so of them it is only
+ * said that the list is not known.
+ */
+export async function sentPhotosOf(
+  client: DbClient,
+  contactId: string,
+): Promise<SentPhotos | "not-found"> {
+  const standing = await eraseStanding(client, contactId);
+  if (standing === null) return "not-found";
+  if (standing !== "in-use")
+    return { internal: 0, kept: [], ...(standing === "removed" && { unseen: true }) };
+  const { rows } = await client.query(
+    `select e.photo_key::text as key
+       from conversation_entries e join conversations v on v.id = e.conversation_id
+      where e.photo_key is not null
+        and (v.contact_id = $1 or (v.contact_id is null and v.saved_contact = $1))`,
+    [contactId],
+  );
+  const photos = await readPhotosOfSource(
+    client,
+    (rows as { key: string }[]).map(({ key }) => key),
+  );
+  return {
+    internal: photos.filter(({ tab }) => tab === "Private").length,
+    kept: photos
+      .filter(({ tab }) => tab === "Public")
+      .map(({ photoId, listingId, unitCode }) => ({
+        photoId,
+        unitCode,
+        href: photoPath(listingId, photoId),
+        thumb: `/api/v1/listing-photos/${photoId}/thumb`,
+      })),
+  };
 }

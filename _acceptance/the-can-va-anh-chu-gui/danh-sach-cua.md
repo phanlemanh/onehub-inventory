@@ -1,7 +1,7 @@
 # Danh sách ghim sẵn, đối với từng thứ mới của hàng ZL-7
 
 Lần thứ hai một danh sách cửa thiếu cửa mới của hàng (`khoa-ban-giao`, rồi `giao-san-khac`), nên quét cả lớp (quyết định 0056, L3).
-Thứ mới của hàng: ba cửa (`inbox.card`, `photos.picture`, `photos.add`) và một cửa đổi hình (`inbox.send` có thẻ căn); hai thao tác
+Thứ mới của hàng: bốn cửa (`inbox.card`, `photos.picture`, `photos.add`, `photos.ofContact`) và một cửa đổi hình (`inbox.send` có thẻ căn); hai thao tác
 (`attachUnitCard`, `addPhotoFromConversation`); hai bảng (`conversation_cards`, `conversation_photos`); mười cột (ba ở
 `listing_photos`, bảy ở `conversation_entries`); chín hàm của di trú 080, 081.
 
@@ -29,6 +29,10 @@ tim "attachUnitCard|addPhotoFromConversation" sendMessage addInternalNote saveSe
 | `tests/db/nhan-can-doi-nguoi-giu`: thao tác theo người giữ căn | hai thao tác bị câu lọc bỏ qua lặng lẽ | bắt được, và trỏ rõ tới `the-can-anh-cua`, nơi đo đổi người giữ khi có cuộc |
 | `tests/db/khoa-ban-giao-scene`: cửa của người bị khoá | hai thao tác | đủ từ r7 |
 | `tests/db/xoa-du-lieu-khong-sot`, `ket-ban-khong-sot`: nơi có dữ liệu cá nhân | hai bảng, các cột | đủ từ r7 |
+
+Cửa thứ tư, `photos.ofContact` (ảnh của một người, đọc trước khi xoá, sau lưng thao tác `eraseContactPersonalData`), vào sau ba cửa kia
+và đã có ở: `giao-cua-world`, `giao-san-khac` (Postgres và trình duyệt), `giao-cua-tra-loi`, `bang-quyen-api`, `permissions.test`,
+`sua-go-xoa-du-lieu-mo-hinh.test`, `zalo-khong-gui`.
 
 ## Đã có sẵn
 

@@ -65,6 +65,7 @@ describe("cua tra loi", () => {
       await call("inbox.card", talk, undefined, "", listing, PUBLIC_UNIT_WORDS);
       await call("photos.picture", line, undefined, "", "small");
       await call("photos.add", line, photoForm(listing));
+      await call("photos.ofContact", A);
       // Saved with one number, corrected to the owner's.
       await call("sender.save", other, {
         ...id(),
@@ -131,6 +132,7 @@ describe("cua tra loi", () => {
           "inbox.list",
           "inbox.read",
           "photos.picture",
+          "photos.ofContact",
         ])
           expect(answered, `${door} said nothing: ${JSON.stringify(said)}`).toContain(door);
       for (const [door, , text] of said) {

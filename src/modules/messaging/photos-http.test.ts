@@ -8,6 +8,7 @@ const deep = vi.hoisted(() => ({
   pictureOf: vi.fn(),
   markGone: vi.fn(),
   addFromConversation: vi.fn(),
+  sentPhotosOf: vi.fn(),
 }));
 vi.mock("./photo-store", () => deep);
 
@@ -48,6 +49,7 @@ function form(change: (form: FormData) => void = () => {}, headers: Record<strin
 beforeEach(() => {
   deep.pictureOf.mockResolvedValue(ADDRESS);
   deep.addFromConversation.mockResolvedValue({ units: [] });
+  deep.sentPhotosOf.mockResolvedValue({ internal: 0, kept: [] });
 });
 afterEach(() => vi.resetAllMocks());
 
@@ -55,6 +57,7 @@ type H = ReturnType<typeof createPhotosHandlers>;
 const DOORS: [string, string, (h: H, headers?: Record<string, string>) => Promise<Response>][] = [
   ["picture", "viewConversations", (h, headers) => h.picture(get(headers), ID, "small")],
   ["add", "addPhotoFromConversation", (h, headers) => h.add(form(undefined, headers), ID)],
+  ["ofContact", "eraseContactPersonalData", (h, headers) => h.ofContact(get(headers), ID)],
 ];
 describe.each(DOORS)("%s", (_name, action, call) => {
   it.each([
@@ -191,5 +194,27 @@ describe("a photo into a unit", () => {
     deep.addFromConversation.mockResolvedValue({ refused: "not-kept" });
     const res = await harness().h.add(form(), ID);
     expect([res.status, await res.json()]).toEqual([409, { error: "conflict", why: "not-kept" }]);
+  });
+});
+
+describe("the photos an erase would take and leave", () => {
+  it("answers what the store read, kept by nobody", async () => {
+    const list = {
+      internal: 2,
+      kept: [{ photoId: ID, unitCode: "S1.01-0905", href: "/inventory", thumb: "/x" }],
+    };
+    deep.sentPhotosOf.mockResolvedValue(list);
+    const res = await harness().h.ofContact(get(), ID);
+    expect([res.status, await res.json()]).toEqual([200, list]);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(deep.sentPhotosOf.mock.calls.map(([, id]) => id)).toEqual([ID]);
+  });
+
+  it("a contact nobody here has: 404; an id that is none: 404 and no query", async () => {
+    deep.sentPhotosOf.mockResolvedValue("not-found");
+    expect((await harness().h.ofContact(get(), ID)).status).toBe(404);
+    const { h, withCompany } = harness();
+    expect((await h.ofContact(get(), "x")).status).toBe(404);
+    expect(withCompany).not.toHaveBeenCalled();
   });
 });

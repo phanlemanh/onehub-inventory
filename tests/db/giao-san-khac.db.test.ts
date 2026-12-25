@@ -325,6 +325,7 @@ describe("tung cua, san ben canh da noi Zalo", () => {
           [ids.theirPhoto, ids.listing],
         ] as const
       ).map(([from, listing]): Ask => [from, () => photoForm(listing)]),
+      "photos.ofContact": [[ids.owner]],
       "inbox.note": [[talk, () => ({ ...press(), text: "ghi" })]],
       "inbox.mark": [[talk, () => ({ status: "done", seenSeq: 99 })]],
       "inbox.find": [

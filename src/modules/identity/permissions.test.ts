@@ -304,6 +304,7 @@ const API_DOORS = [
   "GET /api/v1/messaging/photos/[entry]/[size]",
   "GET /api/v1/messaging/conversations/[id]/cards/[listing]",
   "POST /api/v1/messaging/photos/[entry]/listings",
+  "GET /api/v1/messaging/contacts/[id]/photos",
   "GET /api/v1/messaging/relations/[contact]",
 ];
 const EXEMPT_API = [
