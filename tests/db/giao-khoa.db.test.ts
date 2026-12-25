@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { ask, assign, invite, removeContact, saveAs, setRoles, stranger } from "./giao-world";
+import { assign, erase, invite, removeContact, saveAs, setRoles, stranger } from "./giao-world";
 import {
   as,
   contact,
@@ -253,13 +253,7 @@ describe("lien he da luu", () => {
        select company_id, channel_id, account, 'read-profile', zalo_user, 'waiting' from conversations where id = $1`,
       [conversation],
     );
-    const { code } = await ask<{ code: string }>(
-      w,
-      "TL",
-      "select code from app.erase_contact($1, (select version from contacts where id = $1), current_date - 1)",
-      [B],
-    );
-    expect(code).toBe("ok");
+    await erase(w, B);
     const left = await one(
       w,
       `select (select count(*)::int from conversations where id = $1) as talks,
@@ -276,13 +270,7 @@ describe("lien he da luu", () => {
     const F = await invite(w, "F", "ListAgent");
     await assign(w, conversation, F);
     await as(w, F, (c) => c.query("select app.messaging_here($1)", [conversation]));
-    const { code } = await ask<{ code: string }>(
-      w,
-      "TL",
-      "select code from app.erase_contact($1, (select version from contacts where id = $1), current_date - 1)",
-      [owner],
-    );
-    expect(code).toBe("ok");
+    await erase(w, owner);
     expect(
       await one(
         w,
@@ -303,12 +291,7 @@ describe("lien he da luu", () => {
       conversation,
       other,
     ]);
-    await ask(
-      w,
-      "TL",
-      "select code from app.erase_contact($1, (select version from contacts where id = $1), current_date - 1)",
-      [B],
-    );
+    await erase(w, B);
     const now = await one(
       w,
       "select contact_id, saved_contact, claimed_phone from conversations where id = $1",

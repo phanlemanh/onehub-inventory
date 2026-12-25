@@ -1,5 +1,7 @@
 // What the tests of row ZL-3 (hop-thu-giao-va-quyen, migration 074) add to the inbox scene of ZL-2: people who come and go through
 // the real functions, a conversation given to somebody, a stranger saved, and who is in charge according to the database.
+import { expect } from "vitest";
+
 import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { createOwnersHandlers } from "@/modules/contacts/owners-http";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
@@ -228,4 +230,16 @@ export function doors(w: World) {
         ),
       ),
   };
+}
+
+/** The team lead erases a contact as the door does: whoever holds a conversation it once had is marked first, then it is emptied. */
+export async function erase(w: World, id: string): Promise<void> {
+  const { rows } = await as(w, "TL", async (c) => {
+    await c.query("select app.mark_same_number_for_erase($1, null, current_date - 1)", [id]);
+    return c.query(
+      "select code from app.erase_contact($1, (select version from contacts where id = $1), current_date - 1)",
+      [id],
+    );
+  });
+  expect(rows).toEqual([{ code: "ok" }]);
 }

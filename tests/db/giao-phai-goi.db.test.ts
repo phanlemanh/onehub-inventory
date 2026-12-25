@@ -47,7 +47,10 @@ describe("a lookup of the owner's second number", () => {
     const owner = await twoNumbers(w);
     await stranger(w, "u2");
     const taskId = await look(w, "LA", owner, SECOND, saw("u2", "none"));
-    expect(await task(w, taskId)).toMatchObject({ state: "done", why: "held" });
+    expect(await task(w, taskId), "told to merge two contacts").toMatchObject({
+      state: "done",
+      why: "held",
+    });
     expect(await readTask(w, "LA", taskId)).toMatchObject({ state: "done", why: "held" });
     expect(await conversationOf(w, "u2")).toMatchObject({ contact_id: null });
     expect(await kept(w, owner), "what a stranger is was written at the owner").toEqual([]);

@@ -260,6 +260,7 @@ for (const colorScheme of ["light", "dark"] as const)
     for (const [name, state] of Object.entries(STATES)) {
       if (state.sameLook) continue;
       await reach(page, name, state);
+      expect(await frame(page), name).toEqual(STILL);
       expect(await axe(page), name).toEqual([]);
       const shots = process.env["SHOTS_DIR"];
       if (shots)

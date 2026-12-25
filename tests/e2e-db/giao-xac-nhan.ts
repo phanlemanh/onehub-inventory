@@ -2,11 +2,21 @@
 // has it, and the press itself sends nothing. The four locks and every way back are in tests/db/giao-xac-nhan.db.test.ts.
 import { randomUUID } from "node:crypto";
 
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { hidden, into, openTalk, pagesOf, type Scenes, SEEN_MS, writes, written } from "./giao-san";
+import {
+  type Crew,
+  hidden,
+  into,
+  openTalk,
+  pagesOf,
+  type Scenes,
+  SEEN_MS,
+  writes,
+  written,
+} from "./giao-san";
 import { another, door, entryOf, PHONE, send } from "./hop-thu-san";
-import { button } from "./zalo-san";
+import { button, until } from "./zalo-san";
 
 const UNLOCK = "Mở khoá gửi";
 const YES = "Đúng là họ nhắn";
@@ -165,3 +175,114 @@ scene(
     expect(w.calls("send-text")).toHaveLength(0);
   },
 );
+
+// The other three locks. Each brings X to the owner by another way; what a call does about it is the same.
+
+/** Looks a number of the contact up, the first one unless told, and waits for the answer. */
+async function lookUp(page: Page, w: Crew, contactId: string, phone?: number): Promise<void> {
+  const body = { requestId: randomUUID(), contactId };
+  const said =
+    phone === undefined
+      ? await door(page, "POST", "/lookups/contact", body)
+      : await door(page, "POST", "/find", { ...body, phone });
+  expect(said.status, `not looked up: ${said.text}`).toBe(200);
+  const answered = "select 1 from messaging_tasks where id = $1 and state = 'done'";
+  const task = said.body["taskId"];
+  expect(task, `nobody was looked up: ${said.text}`).toBeDefined();
+  await until(async () => (await w.rows(answered, [task])).length === 1, "no answer", SEEN_MS);
+}
+const versionOf = async (w: Crew, id: string) =>
+  (await w.rows<{ version: number }>("select version from contacts where id = $1", [id]))[0]!
+    .version;
+/** Somebody the brokerage knows by the number X writes with goes into the owner. */
+async function mergeInto(page: Page, w: Crew, own: string, from: string): Promise<void> {
+  const data = { from, version: await versionOf(w, own) };
+  const said = await page.request.post(`/api/v1/contacts/${own}/merge`, { data });
+  expect(said.status(), await said.text()).toBe(200);
+}
+
+const LOCKS: Record<string, (page: Page, w: Crew, own: string) => Promise<string>> = {
+  "chủ nhà đã gắn người cũ, số của họ nay ra người khác": async (page, w, own) => {
+    w.zalo.addPerson({ user: "zalo-cu", phone: PHONE(1) });
+    await lookUp(page, w, own);
+    // The number changes hands on Zalo.
+    const id = await writes(w, hidden(w, "zalo-x", PHONE(1)).user, "chuoi-cua-X");
+    await lookUp(page, w, own);
+    return id;
+  },
+  "gộp, số riêng của chủ nhà không có Zalo": async (page, w, own) => {
+    const b = await w.contact("X", [PHONE(9)]);
+    const id = await writes(w, hidden(w, "zalo-x", PHONE(9)).user, "chuoi-cua-X");
+    await lookUp(page, w, b);
+    await mergeInto(page, w, own, b);
+    await lookUp(page, w, own);
+    return id;
+  },
+  "gộp, số riêng không ra ai, số thêm sau ra đúng họ": async (page, w, own) => {
+    const b = await w.contact("X", [PHONE(9)]);
+    const id = await writes(w, hidden(w, "zalo-x", PHONE(9)).user, "chuoi-cua-X");
+    await lookUp(page, w, b);
+    await mergeInto(page, w, own, b);
+    const phones = [PHONE(1), PHONE(9), PHONE(41)];
+    const data = { phones, version: await versionOf(w, own) };
+    const said = await page.request.patch(`/api/v1/contacts/${own}`, { data });
+    expect(said.status(), await said.text()).toBe(200);
+    w.zalo.addPerson({ user: "zalo-x", phone: PHONE(41) });
+    await lookUp(page, w, own);
+    await lookUp(page, w, own, phones.indexOf(PHONE(41)));
+    return id;
+  },
+};
+
+for (const [name, build] of Object.entries(LOCKS))
+  scene(
+    `E13 · ${name}: gọi rồi mới gửi được, đúng một lời gọi`,
+    420_000,
+    async (page, w, browser) => {
+      const { D, G, Q } = w;
+      const own = await w.contact("A", [PHONE(1)]);
+      await w.unit(D, "SA5 12.08", [own]);
+      w.startService();
+      await w.connect();
+      const pages = await pagesOf(browser, page, { G, D, Q });
+      const id = await build(page, w, own);
+      const at = `/conversations/${id}`;
+
+      await openTalk(page, id);
+      await expect(button(page, UNLOCK)).toBeVisible({ timeout: SEEN_MS });
+      await expect(button(page, "Gửi")).toHaveCount(0);
+      for (const theirs of [page, pages.D, pages.Q]) {
+        const body = { requestId: randomUUID(), text: "thử gửi" };
+        expect([403, 404, 409]).toContain(
+          (await door(theirs, "POST", `${at}/messages`, body)).status,
+        );
+      }
+      await w.asked(2);
+      expect(w.calls("send-text"), "a message reached them before the call").toHaveLength(0);
+
+      const calls = w.zalo.calls.length;
+      await button(page, UNLOCK).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog, "dialog offers the stranger number").toContainText(
+        `Gọi [Tên] A bằng số trong sổ, đuôi ${PHONE(1).slice(-3)}.`,
+      );
+      await button(page, YES).click();
+      await expect(page.getByText("Đã mở khoá gửi.").first()).toBeVisible();
+      await w.asked(2);
+      expect(w.zalo.calls, "the press itself did something on Zalo").toHaveLength(calls);
+
+      const trace = `${G.name} đã gọi, chủ nhà nhận là họ nhắn`;
+      for (const theirs of [page, pages.D, pages.Q]) {
+        await openTalk(theirs, id);
+        await expect(theirs.getByText(trace), "unlock left no trace").toHaveCount(1);
+      }
+      await send(pages.D, "tra-loi-cua-D");
+      await expect(entryOf(pages.D, "tra-loi-cua-D")).toContainText("Đã chuyển", {
+        timeout: SEEN_MS,
+      });
+      expect(
+        w.calls("send-text").map(({ to }) => to),
+        "sent to somebody else",
+      ).toEqual(["zalo-x"]);
+    },
+  );

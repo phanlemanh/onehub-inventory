@@ -76,8 +76,12 @@ test("ảnh mọi trạng thái", async ({ page, browser, baseURL }) => {
         await lead.setViewportSize({ width: 360, height: 800 });
         await lead.getByRole("button", { name: "Mở hoặc đóng thanh bên" }).first().click();
         await expect(lead.getByRole("link", { name: "Của tôi", exact: true })).toBeVisible();
-        await dungYen(lead);
-        await chupAnh(lead, { path: `${DIR}/places-360.png`, style: NO_BADGE });
+        for (const colorScheme of ["dark", "light"] as const) {
+          await lead.emulateMedia({ colorScheme });
+          await dungYen(lead);
+          const dark = colorScheme === "dark" ? "-dark" : "";
+          await chupAnh(lead, { path: `${DIR}/places-360${dark}.png`, style: NO_BADGE });
+        }
         await lead.keyboard.press("Escape");
 
         await openTalk(lead, stranger);

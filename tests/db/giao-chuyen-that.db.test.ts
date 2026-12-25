@@ -11,7 +11,7 @@ import * as told from "../../_acceptance/hop-thu-giao-va-quyen/rang/khoa/ca.mjs"
 import * as life from "../../_acceptance/hop-thu-giao-va-quyen/rang/khoa/viec.mjs";
 
 import { dropWorld, type World } from "./bang-quyen-world";
-import { age, ask } from "./giao-world";
+import { age, ask, erase } from "./giao-world";
 import {
   as,
   bring,
@@ -20,7 +20,6 @@ import {
   connect,
   contact,
   disconnect,
-  eraseContact,
   inbox,
   linkFound,
   lookUp,
@@ -315,7 +314,7 @@ class Life {
       await connect(w, accountOf(after.account));
     },
     remove: async (_, c) => void (await removeContact(w, this.id(c!))),
-    erase: (_, c) => eraseContact(w, this.id(c!)),
+    erase: (_, c) => erase(w, this.id(c!)),
     zalo: async () => {},
   };
 

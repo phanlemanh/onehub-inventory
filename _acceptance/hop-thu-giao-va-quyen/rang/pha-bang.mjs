@@ -262,7 +262,7 @@ export const BREAKS = [
   {
     of: "E7",
     name: "a lookup that shows a stranger tells them to merge two contacts",
-    want: "read as attached: expected",
+    want: "told to merge two contacts: expected",
     edits: [[M6, "then 'held' else 'attached' end\n           where t.id = v_task.id;", "then 'attached' else 'attached' end\n           where t.id = v_task.id;"]],
     check: [CALLFIRST, "shows somebody unknown who wrote"],
   },

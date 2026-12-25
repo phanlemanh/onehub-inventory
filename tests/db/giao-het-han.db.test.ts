@@ -15,6 +15,7 @@ import {
   bring,
   carryOut,
   contact,
+  conversationOf,
   inbox,
   lookUp,
   message,
@@ -22,6 +23,7 @@ import {
   place,
   poll,
   readTask,
+  relationOf,
   rows,
   saw,
   send,
@@ -199,6 +201,33 @@ it("what Zalo calls them, and their picture, are kept in no column", async () =>
   const card = await place(w, "TL", { kind: "find-user", phone: "0900000052", card: true });
   await carryOut(w, card.taskId, shown);
   expect(JSON.stringify(await readTask(w, "TL", card.taskId))).toContain("danh-dau-ten");
+});
+
+// The body of migration 073 the owner is to put in place (its fifth version): red with the one before it.
+it("already a friend, and looked up without asking for the card: it is known, and an answer that says nothing leaves it", async () => {
+  const w = await inbox("het_han_ban");
+  worlds.push(w);
+  const owner = await contact(w, [SAVED]);
+  await unit(w, "LA", owner);
+  const known: unknown[] = [];
+  for (const relation of ["friend", "unknown", "none"] as const) {
+    await poll(w);
+    const { taskId, why } = await lookUp(w, "LA", SAVED, { contactId: owner, card: false });
+    expect(why).toBeUndefined();
+    const shown = {
+      ...saw(WHO!, relation),
+      name: "danh-dau-ten",
+      avatarUrl: "https://zalo.test/danh-dau-anh.jpg",
+    };
+    await carryOut(w, taskId, shown);
+    const { id } = await conversationOf(w, WHO!);
+    known.push((await relationOf(w, id))?.["relation"]);
+  }
+  expect(known).toEqual(["friend", "friend", "none"]);
+  expect(
+    (await dumped(w)).filter((mark) => /-(ten|anh)$/.test(mark)),
+    "a name of Zalo is kept",
+  ).toEqual([]);
 });
 
 it("a contact is tied to a lookup only once Zalo has answered it", async () => {

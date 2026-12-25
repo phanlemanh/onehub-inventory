@@ -28,9 +28,9 @@ import {
 } from "./giao-goi-world";
 import {
   age,
-  ask,
   assign,
   DAY,
+  erase,
   invite,
   lock as lockMember,
   removeContact,
@@ -425,13 +425,7 @@ describe("dau goi", () => {
     const { talk, A } = await first(w);
     await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
     expect(await calls(w)).toHaveLength(1);
-    const { code } = await ask<{ code: string }>(
-      w,
-      "TL",
-      "select code from app.erase_contact($1, (select version from contacts where id = $1), current_date - 1)",
-      [A],
-    );
-    expect(code).toBe("ok");
+    await erase(w, A);
     expect(
       await one(
         w,
