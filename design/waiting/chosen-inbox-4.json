@@ -1,0 +1,15 @@
+{
+  "id": "chosen-inbox-4",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "This corrects the first line of chosen-inbox-3, which named the wrong look: the task of a conversation is a Badge outline with the name of the task and the code of the unit, quieter than the warning-light reason of Today, because the list already marks what waits for a reply",
+      "where": "src/modules/messaging/ui/inbox/next-task.tsx:76",
+      "basis": "the code of the row, read again after the first list was filed"
+    }
+  ],
+  "chosen_on": "2026-12-25",
+  "filed": "9383b13797fe60ff"
+}
