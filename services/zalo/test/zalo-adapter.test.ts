@@ -308,6 +308,102 @@ describe("messages", () => {
     expect(got.map((m) => m.body)).toEqual([{ kind }]);
   });
 
+  describe("a photo", () => {
+    const PICTURES = ".zdn.vn";
+    const SMALL = `https://photo-stal-1${PICTURES}/small.jpg?a=1`;
+    const LARGE = `https://photo-stal-1${PICTURES}/large.jpg?a=1`;
+    const bodyOf = async (content: object) => {
+      const { got } = await listening();
+      listener.emit("message", message({ msgType: "chat.photo", content }));
+      return got[0]?.body;
+    };
+
+    it("brings where its two pictures are and the words with it", async () => {
+      expect(
+        await bodyOf({ thumb: SMALL, href: LARGE, description: "Phòng khách", title: "marker" }),
+      ).toEqual({ kind: "photo", picture: { small: SMALL, large: LARGE, caption: "Phòng khách" } });
+      expect(await bodyOf({ thumb: SMALL, href: LARGE, title: "", description: "" })).toEqual({
+        kind: "photo",
+        picture: { small: SMALL, large: LARGE },
+      });
+    });
+
+    it.each([
+      ["no small one", { href: LARGE }, LARGE],
+      ["no large one", { thumb: SMALL }, SMALL],
+      [
+        "a small one from another host",
+        { thumb: `https://photo-stal-1${PICTURES}.example.test/a`, href: LARGE },
+        LARGE,
+      ],
+    ])("shows the one it has when there is %s", async (_what, content, one) => {
+      expect(await bodyOf(content)).toEqual({
+        kind: "photo",
+        picture: { small: one, large: one },
+      });
+    });
+
+    it.each([
+      ["another host", "https://example.test/a.jpg"],
+      ["a host that only ends alike", `https://evil${PICTURES.slice(1)}/a.jpg`],
+      ["http", `http://photo-stal-1${PICTURES}/a.jpg`],
+      ["no address", 7],
+      ["an address no row can hold", `https://photo-stal-1${PICTURES}/${"a".repeat(2_048)}`],
+    ])("stays a photo, without a picture and its words, with %s", async (_what, address) => {
+      expect(await bodyOf({ thumb: address, href: address, description: "marker" })).toEqual({
+        kind: "photo",
+      });
+    });
+
+    it("cuts long words where a row ends, and leaves no half of a letter", async () => {
+      const body = await bodyOf({ thumb: SMALL, description: `\0${"a".repeat(1_999)}😀b` });
+      expect(body).toMatchObject({ picture: { caption: `${"a".repeat(1_999)}\ufffd` } });
+    });
+
+    it("brings the set it was sent in and its place there", async () => {
+      const params = JSON.stringify({ group_layout_id: "1766373300", id_in_group: 2, width: 1 });
+      const set = { id: "1766373300", index: 2 };
+      expect(await bodyOf({ href: LARGE, params })).toMatchObject({ picture: { set } });
+      const asNumber = JSON.stringify({ group_layout_id: 1766373300, id_in_group: "2" });
+      expect(await bodyOf({ href: LARGE, params: asNumber })).toMatchObject({ picture: { set } });
+    });
+
+    it.each([
+      ["nothing", undefined],
+      ["no JSON", "{"],
+      ["null", "null"],
+      ["a photo of its own", JSON.stringify({ width: 1 })],
+      ["no place", JSON.stringify({ group_layout_id: "7" })],
+      ["a place that is none", JSON.stringify({ group_layout_id: "7", id_in_group: -1 })],
+      ["a set no row can hold", JSON.stringify({ group_layout_id: "7 \0", id_in_group: 0 })],
+    ])("brings the photo without a set when Zalo says %s of it", async (_what, params) => {
+      expect(await bodyOf({ href: LARGE, params })).toEqual({
+        kind: "photo",
+        picture: { small: LARGE, large: LARGE },
+      });
+    });
+
+    it("puts nothing of it in the log, also when a part of it cannot be read", async () => {
+      const said = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      try {
+        const { got, faults } = await listening();
+        const content = {
+          thumb: SMALL,
+          get href(): string {
+            throw new Error(`marker ${LARGE}`);
+          },
+        };
+        listener.emit("message", message({ msgType: "chat.photo", content }));
+        listener.emit("message", message({ msgType: "chat.photo", content: { thumb: SMALL } }));
+        expect(got).toHaveLength(1);
+        expect(faults).toEqual([{ fault: "answer" }]);
+        expect(JSON.stringify([said.mock.calls, faults])).not.toMatch(/zdn|marker/);
+      } finally {
+        said.mockRestore();
+      }
+    });
+  });
+
   it("never brings a group's message or one of the account itself, live or caught up", async () => {
     const { got } = await listening();
     listener.emit("message", message({}, 1));

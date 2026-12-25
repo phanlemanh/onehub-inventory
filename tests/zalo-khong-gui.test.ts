@@ -34,6 +34,9 @@ const READS = [
   ...["isSelf", "msgId", "uidFrom", "msgType", "content", "receiveChars"],
   ...["is_friend", "is_requesting", "is_requested", "uid", "avatar"],
   ...["changed_profiles", "phoneNumber"],
+  // Row ZL-7: where the photo of an owner is kept, its words and its place among the photos sent with it. Read, never called.
+  ...["thumb", "description", "params", "group_layout_id", "id_in_group"],
+  ...["parse", "isInteger", "pictureAddressChars", "captionChars"],
 ];
 const ALLOWED = new Set([...LIBRARY, ...LANGUAGE, ...READS]);
 const TASK_TABLE = "services/zalo/src/task-table.ts";

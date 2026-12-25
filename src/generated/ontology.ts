@@ -345,6 +345,8 @@ export interface ConversationEntry {
   toldApart?: boolean;
   /** The words an owner sent with a photo. */
   caption?: string;
+  photoSet?: string;
+  photoIndex?: number;
   /** When Zalo first answered that it no longer has the photo. A lost connection writes nothing.; ISO datetime */
   pictureGoneAt?: string;
 }
