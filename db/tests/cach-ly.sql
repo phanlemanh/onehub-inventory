@@ -3831,8 +3831,9 @@ begin
   end if;
 
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
-  if app.allowed('viewConversations') is distinct from 'own' then
-    raise exception 'HỎNG the-can-tin-theo-san: người của sàn B không có quyền xem hội thoại, ca này không đo được gì';
+  -- The widest reader there is (074: a team lead reads every conversation of the company), and still no card of A.
+  if app.allowed('viewConversations') is distinct from 'company' then
+    raise exception 'HỎNG the-can-tin-theo-san: người của sàn B không đọc được cả sàn B, ca này không đo được gì';
   end if;
   select count(*) into n from conversation_cards;
   if n <> 0 then raise exception 'HỎNG the-can-tin-theo-san: sàn B thấy % thẻ của A', n; end if;

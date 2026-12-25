@@ -1207,7 +1207,7 @@ exempt:
   - door: function app.pending_units_moved(uuid[])
     reason: Reads which of these waiting units have a listing that moved onto the catalog unit for good, so taking a link back leaves them (row DT-11); runs as the caller as well.
     reads: ["table listing_pending_units select"]
-  - door: function app.unit_card_listing_mark(listings)
+  - door: function app.unit_card_listing_mark(text, bigint, text, text, text, numeric, text, integer, text, text, text)
     reason: Digests the row of a listing it is given, so that a changed unit is noticed (row ZL-7); reads no table and no session.
   - door: function app.unit_card_mark(uuid, uuid)
     reason: Digests a unit with its catalog names, so that a changed unit is noticed before a message goes (row ZL-7); runs as the caller, so the row rules of the listings still apply.

@@ -5,8 +5,9 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
-import type { DbClient } from "@/modules/identity/with-company";
+import { withCompany, type DbClient } from "@/modules/identity/with-company";
 import { readAsShown } from "@/modules/listings/as-shown";
+import { setFileValues } from "@/modules/listings/create";
 import { unitCard } from "@/modules/sharing/unit-card";
 
 import { asPerson, dropWorld, joinB, type Person, type World } from "./bang-quyen-world";
@@ -365,7 +366,7 @@ describe("the unit a message carried", () => {
     expect(await read("LA")).toEqual([{ entry_id: entry, listing_id: listing }]);
     expect(await read("X")).toEqual([]);
     expect(await read("Y", w.B)).toEqual([]);
-    // Who sent it, in B: a list agent reads conversations there (a company admin reads none anywhere), and not this one.
+    // Who sent it, in B: a team lead there reads every conversation of that company (row ZL-3), and still not this one.
     await joinB(w, "LA");
     const may = await asPerson(
       w,
@@ -373,7 +374,7 @@ describe("the unit a message carried", () => {
       w.B,
       async (c) => (await c.query("select app.allowed('viewConversations') as may")).rows,
     );
-    expect(may).toEqual([{ may: "own" }]);
+    expect(may).toEqual([{ may: "company" }]);
     expect(await read("LA", w.B)).toEqual([]);
     await w.db.owner.query("delete from conversation_entries where id = $1", [entry]);
     expect(await rows(w, "select 1 from conversation_cards")).toEqual([]);
@@ -529,6 +530,51 @@ describe("asked once more when the service takes the message", () => {
     // The service hears that it is over, and nothing of the unit.
     expect(JSON.stringify(answer)).not.toMatch(/unit-|3000000000|3100000000/);
     expect(JSON.stringify(answer)).not.toContain(listing);
+  });
+
+  it("an old import read again after the press: the version stays, and the message does not go", async () => {
+    const { w, listing, taskId, entryId } = await pressed("doc_lai");
+    const now = () =>
+      one<{ version: number; area: string | null }>(
+        w,
+        "select version, living_area::text as area from listings where id = $1",
+        [listing],
+      );
+    const before = await now();
+    await expect(
+      withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
+        setFileValues(c, listing, { livingArea: 61.5 }),
+      ),
+    ).resolves.toBe("set");
+    expect(await now()).toEqual({ version: before.version, area: "61.5" });
+    expect((await poll(w, { claims: [taskId] })).granted ?? []).toEqual([]);
+    expect(await entry(w, entryId)).toMatchObject({ delivery: "not-sent", why: "unit-changed" });
+  });
+
+  it("the role that answers reads these columns of a unit and no other", async () => {
+    const { w } = await pressed("cot_doc");
+    const { c } = await one<{ c: string }>(
+      w,
+      `select string_agg(a.attname, ' ' order by a.attname) as c from pg_attribute a
+        where a.attrelid = 'listings'::regclass and a.attnum > 0 and not a.attisdropped
+          and has_column_privilege('quy_hang_identity', a.attrelid, a.attnum, 'SELECT')`,
+    );
+    expect(c.split(" ")).toEqual(
+      [
+        // Before row ZL-7: 028, 039 and 044.
+        ...["company_id", "id", "list_agent_user_id", "removed_at", "standard_status", "version"],
+        // Row ZL-7, for the one question of this block.
+        ...[
+          "bedrooms_total",
+          "direction_faces",
+          "floor",
+          "furnished",
+          "legal_status",
+          "list_price",
+        ],
+        ...["living_area", "occupant_type", "property_sub_type", "property_sub_type_source"],
+      ].sort(),
+    );
   });
 
   it("a message without a card is asked nothing; a card of another message or company is not spoken of", async () => {
