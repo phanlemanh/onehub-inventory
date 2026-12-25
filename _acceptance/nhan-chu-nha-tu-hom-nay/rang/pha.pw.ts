@@ -163,8 +163,9 @@ const BREAKS: Record<string, Break> = {
       ],
       [
         `${MESSAGING}/ask-store.ts`,
-        '    ...queue.items.map(({ listing }) => ({ id: listing.id, task: "price" as const })),\n',
-        '    ...[...units.keys()].map((id) => ({ id, task: "price" as const })),\n',
+        "  const tasks: NextTasks = {};\n",
+        // Only for whoever has no task of their own: the keeper is measured first, and their list stays what it was.
+        '  if (due.length === 0) due.push(...[...units.keys()].map((id) => ({ id, task: "price" as const })));\n  const tasks: NextTasks = {};\n',
       ],
       [`${MESSAGING}/ask-store.ts`, "  if (!hasToday(await rolesOf(client))) return { tasks: {} };\n", ""],
     ],

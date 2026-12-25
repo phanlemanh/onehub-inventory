@@ -43,11 +43,12 @@ co_du() {
   return "$bad"
 }
 
+# Called before `&&`, where bash does not end a function at its first red command: every line says so itself (tu-thu.mjs).
 chay() {
   local f
   local -a all=() units=() dbs=() pw=()
   while IFS= read -r f; do all+=("$f"); done < <(cua "$1")
-  co_du "${all[@]}"
+  co_du "${all[@]}" || return 1
   for f in "${all[@]}"; do
     case "$f" in
       tests/db/*) dbs+=("$f") ;;
@@ -55,9 +56,9 @@ chay() {
       *) units+=("$f") ;;
     esac
   done
-  [ "${#units[@]}" = 0 ] || npx vitest run --coverage.enabled=false "${units[@]}"
-  [ "${#dbs[@]}" = 0 ] || npx vitest run -c vitest.db.config.ts "${dbs[@]}"
-  [ "${#pw[@]}" = 0 ] || npx playwright test -c playwright.db.config.ts --project=360 --project=1440 "${pw[@]}"
+  [ "${#units[@]}" = 0 ] || npx vitest run --coverage.enabled=false "${units[@]}" || return 1
+  [ "${#dbs[@]}" = 0 ] || npx vitest run -c vitest.db.config.ts "${dbs[@]}" || return 1
+  [ "${#pw[@]}" = 0 ] || npx playwright test -c playwright.db.config.ts --project=360 --project=1440 "${pw[@]}" || return 1
 }
 
 danh_sach() {

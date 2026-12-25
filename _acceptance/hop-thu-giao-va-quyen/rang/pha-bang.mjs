@@ -346,6 +346,19 @@ export const BREAKS = [
   },
   {
     of: "E6",
+    name: "a contact who owns nothing is recognised by their number",
+    want: "the contact of a buyer is tied",
+    edits: [
+      [
+        fn("messaging_contact_for_phone"),
+        "\n     and exists (select from public.listing_owners o where o.contact_id = v_ids[1] and o.company_id = p_company) then",
+        " then",
+      ],
+    ],
+    check: [db("giao-man"), "a buyer of the contacts who writes"],
+  },
+  {
+    of: "E6",
     name: "an assignment keeps the words past 30 days",
     want: "expired text still in the dump",
     edits: [[fn("messaging_tidy"), STRANGERS, STRANGERS.replace("where", "where v.assigned_to is null and")]],

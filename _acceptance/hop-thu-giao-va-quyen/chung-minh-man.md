@@ -11,7 +11,7 @@ khai trong sổ màn; mục «Màn inbox» ở cuối, bảng đầy đủ đi�
 
 ## Màn inventory
 
-Trưởng nhóm thấy khối «người Zalo» mà ZL-4 đã dựng cho Đầu chủ ở phần Chủ nhà của hồ sơ căn. Không khối mới, không đổi dáng. Bảng so với màn mẫu điền ở bước dựng.
+Trưởng nhóm thấy khối «người Zalo» mà ZL-4 đã dựng cho Đầu chủ ở phần Chủ nhà của hồ sơ căn. Không khối mới, không đổi dáng.
 
 ### Từ Quỹ hàng
 
@@ -35,9 +35,37 @@ Trưởng nhóm thấy khối «người Zalo» mà ZL-4 đã dựng cho Đầu 
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng 4, ảnh chép từ `_acceptance/so-chu-nha/evidence/reui/`.
 
+### Ma trận trạng thái
+
+Đo trên phần hàng này mở: khối «người Zalo» ở phần Chủ nhà, vai Trưởng nhóm. Trạng thái của lưới chung không đổi và đã chứng ở các hồ sơ trước.
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | src/modules/contacts/ui/owner-part.test.tsx (vai thấy chủ của mọi căn: phần Chủ nhà hiện khung chờ); src/modules/messaging/ui/person/use-people.test.tsx (đang tìm thì hỏi tiếp tới khi có kết quả) |
+| Trống | đạt | src/modules/messaging/ui/person/people.test.tsx (chưa biết gì về chủ nhà: không chiếm chỗ dưới dòng của họ) |
+| Không có dòng nào khớp | không áp | Khối nằm trong hồ sơ của một căn, không có lọc hay tìm; lưới của Bảng hàng không đổi ở hàng này |
+| Lỗi | đạt | src/modules/messaging/ui/person/person.test.tsx (tìm hỏng: lý do và nút tìm lại; lời mời không đi: lý do, chữ còn nguyên) |
+| Một phần hỏng | đạt | src/modules/messaging/ui/person/person.test.tsx (không đọc được quan hệ: khối không nói gì, hồ sơ vẫn đọc được); src/modules/contacts/ui/owner-part.test.tsx (đọc hỏng: nói ra, «Thử lại») |
+| Chữ dài | đạt | tests/e2e/ket-ban.spec.ts (tên 60 chữ ở bốn khổ: khối không vượt hồ sơ) |
+| Không đủ quyền | đạt | src/modules/messaging/ui/person/person.test.tsx (bảng tám người, sáu thứ); tests/db/giao-quyen-tim-moi.db.test.ts (Trưởng nhóm tìm được chủ của căn đồng nghiệp giữ, không bao giờ tìm được người chỉ mua) |
+| Xung đột khi lưu | đạt | src/modules/messaging/ui/person/use-people.test.tsx (số đổi giữa lúc đang mời: nói ra); src/modules/messaging/ui/person/people.test.tsx (ghi số khác: người của số cũ mất khỏi khối) |
+| Phiên hết hạn | đạt | src/modules/messaging/ui/person/use-people.test.tsx (hết phiên: nói ra, thôi hỏi, không giữ tên hay ảnh của ai) |
+| Mất mạng khi lưu | đạt | src/modules/messaging/ui/person/person.test.tsx (không ai trả lời: tìm thì hỏng, mời thì «chưa rõ»); src/modules/messaging/ui/person/use-people.test.tsx (bấm lại là đúng lời mời ấy, không thành hai) |
+| Link hết hạn | không áp | chỉ trang khách có link |
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| Item | trong-kho | | | | khối «người Zalo» của ZL-4, nay hiện cho Trưởng nhóm |
+| Avatar | trong-kho | | | | ảnh trên Zalo, không có ảnh thì chữ đầu tên |
+| InputGroup | trong-kho | | | | ô lời chào của ZL-4 |
+| RowActions | trong-kho | | | | «Tìm trên Zalo» trong «…» của dòng chủ nhà |
+| Button | trong-kho | | | | «Tìm trên Zalo», «Kết bạn» |
+
 ## Màn contacts
 
-Trưởng nhóm thấy cột «Zalo» và khối «người Zalo» mà ZL-4 đã dựng cho Đầu chủ. Không khối mới, không đổi dáng. Bảng so với màn mẫu điền ở bước dựng.
+Trưởng nhóm thấy cột «Zalo» và khối «người Zalo» mà ZL-4 đã dựng cho Đầu chủ. Không khối mới, không đổi dáng.
 
 ### Từ Quỹ hàng
 
@@ -51,9 +79,20 @@ Trưởng nhóm thấy cột «Zalo» và khối «người Zalo» mà ZL-4 đã
 | --- | --- | --- |
 | grid | theo mẫu | màn Liên hệ theo mẫu Lưới từ hàng 13a (`design/patterns/luoi.md` ghi `Màn: inventory`); hàng ZL-3 chỉ mở cột và khối có sẵn của ZL-4 cho Trưởng nhóm |
 
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| DataRegion | trong-kho | | | | cột «Zalo» của ZL-4 trên lưới chung, nay hiện cho Trưởng nhóm |
+| Item | trong-kho | | | | khối «người Zalo» của ZL-4, nay hiện cho Trưởng nhóm |
+| Avatar | trong-kho | | | | ảnh trên Zalo, không có ảnh thì chữ đầu tên |
+| InputGroup | trong-kho | | | | ô lời chào của ZL-4 |
+| RowActions | trong-kho | | | | «Tìm trên Zalo» đứng sau «Sửa», trước việc xoá |
+| Button | trong-kho | | | | «Tìm trên Zalo» cạnh «Hiện số», «Kết bạn» trong khối |
+
 ## Màn inbox
 
-Hàng này thêm ba chỗ, ô người phụ trách, phần người lạ và mở khoá sau khi gọi vào màn của ZL-2; không đổi khung ba vùng. Ma trận trạng thái và bảng khối điền ở bước dựng.
+Hàng này thêm ba chỗ, ô người phụ trách, phần người lạ và mở khoá sau khi gọi vào màn của ZL-2; không đổi khung ba vùng.
 
 ### Từ Quỹ hàng
 
@@ -76,3 +115,39 @@ Hàng này thêm ba chỗ, ô người phụ trách, phần người lạ và m�
 | màn | ai-chat-1 | evidence/reui/ai-chat-1.png | |
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng ZL-2, ảnh chép từ `_acceptance/hop-thu-doc-va-tra-loi/evidence/reui/`.
+
+### Ma trận trạng thái
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (loading, của ZL-2); src/modules/messaging/ui/inbox/conversation-list.test.tsx (đang hỏi cả sàn: chưa nói «không có ai»); src/modules/messaging/ui/inbox/unlock.test.tsx (thẻ cuộc gọi đang tới: chưa xác nhận được gì) |
+| Trống | đạt | tests/e2e/hop-thu.spec.ts (none-unassigned, none-mine: mỗi chỗ một câu khi không có cuộc nào) |
+| Không có dòng nào khớp | đạt | src/modules/messaging/ui/inbox/conversation-list.test.tsx (tìm không ra ai, sau khi đã hỏi cả sàn) |
+| Lỗi | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (error, của ZL-2: câu ba phần và «Thử lại»); src/modules/messaging/ui/inbox/in-charge.test.tsx (không đọc được danh sách người: nói ra, lần mở sau hỏi lại) |
+| Một phần hỏng | đạt | src/modules/messaging/ui/inbox/conversation-list.test.tsx (không đọc được cả sàn: người đã thấy còn nguyên, có câu báo và «Thử lại»); tests/db/giao-quyen-tim-moi.db.test.ts (cửa vẫn trả danh sách và nói phần ấy chưa đọc được) |
+| Chữ dài | đạt | tests/e2e/hop-thu.spec.ts (long-text và mọi trạng thái của hàng này ở bốn khổ: trang đứng yên, ô viết còn nguyên) |
+| Không đủ quyền | đạt | src/modules/messaging/ui/inbox/assign-screen.test.tsx (Đầu chủ chỉ đọc tên người phụ trách; mất vai giữa chừng thì không còn gì đã đọc); src/modules/messaging/ui/inbox/save-sender.test.tsx (lưu liên hệ theo bảng quyền); tests/db/giao-ma-tran.db.test.ts (cửa từ chối theo từng vai) |
+| Xung đột khi lưu | đạt | src/modules/messaging/ui/inbox/in-charge.test.tsx («Hoàn tác» tới muộn: không đổi, nêu ai đang phụ trách); src/modules/messaging/ui/inbox/save-sender.test.tsx (đồng nghiệp ghi số khác giữa lúc soạn: không bỏ chữ đang gõ) |
+| Phiên hết hạn | đạt | src/modules/messaging/ui/inbox/assign-screen.test.tsx (hết phiên khi đang lưu liên hệ hay đang soạn lời mời: chữ còn để chép, đăng nhập quay về đúng chỗ); src/modules/messaging/ui/inbox/viewers.test.tsx (dòng người cùng mở mất đi) |
+| Mất mạng khi lưu | đạt | src/modules/messaging/ui/inbox/in-charge.test.tsx và src/modules/messaging/ui/inbox/save-sender.test.tsx (câu trả lời bị mất: bấm lại là đúng việc ấy); src/modules/messaging/ui/inbox/unlock.test.tsx (hỏi lại cùng mã) |
+| Link hết hạn | không áp | chỉ trang khách có link |
+
+Mỗi trạng thái riêng của hàng này có một cảnh trong `tests/e2e/hop-thu-nhieu-nguoi.ts`, chạy ở bốn khổ bởi `tests/e2e/hop-thu.spec.ts`.
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| Select | trong-kho | | | | ô người phụ trách ở đầu cuộc trò chuyện; ô chọn trong hộp lưu liên hệ |
+| FormDialog | trong-kho | | | | hộp «Lưu thành liên hệ» và hộp xác nhận cuộc gọi, bỏ chữ đang gõ thì hỏi trước |
+| RecordField | trong-kho | | | | các ô của hộp lưu liên hệ |
+| Input | trong-kho | | | | tên và số trong hộp lưu liên hệ |
+| PaneState | trong-kho | | | | chỗ không có cuộc nào |
+| Badge | trong-kho | | | | trạng thái cuộc ở dòng danh sách, của ZL-2 |
+| Avatar | trong-kho | | | | chữ đầu tên, của ZL-2 |
+| InputGroup | trong-kho | | | | ô tìm và ô viết, của ZL-2 |
+| Tabs | trong-kho | | | | ba thẻ của danh sách, của ZL-2 |
+| Button | trong-kho | | | | «Tìm trên Zalo», «Lưu thành liên hệ», «Đúng là họ nhắn» |
+
+Câu báo không đọc được cả sàn dùng `RegionError`, trạng thái lỗi có sẵn của lưới chung (`src/components/candidate/region-state.tsx`). Phần ảnh của
+hồ sơ căn đã dùng nó ngoài lưới từ trước. Sổ khối chưa có dòng riêng cho nó, nên nó không đứng trong bảng trên: nêu ở Cổng Bằng chứng.

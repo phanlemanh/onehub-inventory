@@ -41,7 +41,7 @@ if grep -E -- ' (-t|-g|--grep|--testNamePattern)( |=)' <<<"$cases" >&2; then
 fi
 
 # A break that no longer fits the code that runs measures nothing: said here, before the hour the tests take.
-[ "${1:-}" = anh ] || pha vua
+case "${1:-}" in anh | anh-mau) ;; *) pha vua ;; esac
 
 case "${1:-}" in
   E1) don_vi $M/places.test.ts $M/conversation.test.ts $I/places.test.ts $I/conversation-list.test.tsx \
@@ -66,8 +66,9 @@ case "${1:-}" in
   E8) don_vi $I/viewers.test.tsx && db giao-cho-ai && man cung-mo && pha E8 && pha trinh-duyet E8 ;;
   E9) don_vi tests/zalo-khong-gui.test.ts && db giao-cho-ai && man khong-gui && pha E9 && pha trinh-duyet E9 ;;
   E10) db giao-cua-tra-loi giao-khoa giao-xac-nhan giao-nho-lien-he giao-xoa-dua xoa-du-lieu-khong-sot sua-go-xoa-du-lieu && man du-lieu && pha E10 && pha trinh-duyet E10 ;;
+  # The sample pages: with a database address in the tree's own .env they would open the sign-in page.
   E11) don_vi $I tests/hop-thu-trang.test.tsx src/modules/identity/permission-page.test.ts tests/nav-roles.test.tsx tests/ap-0312/thanh-duoi-vai.test.ts \
-      tests/language.test.ts && npx playwright test tests/e2e/hop-thu.spec.ts \
+      tests/language.test.ts && DATABASE_URL= npx playwright test tests/e2e/hop-thu.spec.ts \
       && python3 tools/proof_gate/check.py --root . && make ontology && pha E11 ;;
   # The written answers of the stories too: the database is measured against the rule, so the rule has to be right.
   E13) don_vi $M/unlock-http.test.ts $I/unlock.test.tsx $I/lock-copy.test.ts $I/assign-screen.test.tsx \
@@ -75,5 +76,8 @@ case "${1:-}" in
   # The frames E11U judges.
   anh) HOP_THU_ANH="$PWD/.acceptance-runs/hop-thu-giao-va-quyen/e11u" ZALO_RANG=anh.pw.ts \
       npx playwright test -c "$R/playwright.config.ts" ;;
-  *) echo "usage: chay.sh E1..E11 | E13 | anh (E11U is a ui-check)" >&2; exit 2 ;;
+  # The picture pairs of chung-minh-man.md.
+  anh-mau) HOP_THU_ANH="$PWD/.acceptance-runs/hop-thu-giao-va-quyen/anh-mau" ZALO_RANG=anh-mau.pw.ts \
+      npx playwright test -c "$R/playwright.config.ts" ;;
+  *) echo "usage: chay.sh E1..E11 | E13 | anh (E11U is a ui-check) | anh-mau" >&2; exit 2 ;;
 esac

@@ -138,8 +138,9 @@ scene(
 
     await openToday(page);
     await openAsk(page, a);
-    await expect(drawer(page)).toContainText(MERGED);
+    // The drawer has been read by now (openAsk): no box first, then the reason that stands in its place.
     await expect(askBox(page), "merged friend mark opened the composer").toHaveCount(0);
+    await expect(drawer(page)).toContainText(MERGED);
     const refused = await askDoor(page, a.listing, oneAsk(a.contactId));
     expect([refused.status, refused.body["why"]], "drawer and door disagree").toEqual([
       409,

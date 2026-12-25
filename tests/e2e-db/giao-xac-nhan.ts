@@ -117,6 +117,7 @@ scene(
     // The number that was called is changed: locked again, and the old call counts for nothing.
     await w.renumber(own, PHONE(41));
     await openTalk(pages.D, id);
+    await expect(entryOf(pages.D, "tra-loi-cua-D")).toBeVisible({ timeout: SEEN_MS });
     await expect(button(pages.D, "Gửi"), "old confirmation survived a new number").toHaveCount(0);
     const late = { requestId: randomUUID(), text: "sau khi đổi số" };
     expect((await door(pages.D, "POST", `${at}/messages`, late)).status).toBe(409);

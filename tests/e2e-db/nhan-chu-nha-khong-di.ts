@@ -69,6 +69,8 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await expect(button(page, "Gửi")).toHaveCount(0);
   w.zalo.restore();
   await w.ready(undefined, 90_000);
+  // The service has asked for its tasks since the line came back: whatever waited would have gone by now.
+  await w.asked(2);
   // Five minutes later still nothing, and the box is open again.
   await w.pass(300);
   await w.asked(4);
