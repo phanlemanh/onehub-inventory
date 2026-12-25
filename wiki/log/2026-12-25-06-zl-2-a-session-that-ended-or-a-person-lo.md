@@ -1,0 +1,1 @@
+ZL-2: a session that ended, or a person locked out of the company, takes everything that was read off the inbox and leaves only what was being written; a conversation that is gone takes its row in the list with it — PR #430

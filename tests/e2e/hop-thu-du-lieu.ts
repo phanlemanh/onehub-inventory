@@ -1,0 +1,205 @@
+// What the inbox's doors answer in the browser test of the screen (row ZL-2): made-up owners, written against the shapes the
+// screen reads, so a changed shape is a type error here. That every answer is one the real doors can give is measured by
+// tests/hop-thu-trang.test.tsx.
+import type { Page } from "@playwright/test";
+
+import type {
+  ConversationView,
+  EntryView,
+  InboxView,
+} from "../../src/modules/messaging/conversation";
+import type { LookupReason } from "../../src/modules/messaging/ui/inbox/use-inbox";
+
+export const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+export const LONG = "Chị bận mấy hôm nay, em cứ cho khách xem nhà rồi báo chị. ".repeat(12).trim();
+const LINK = `https://example.com/${"a".repeat(180)}`;
+const NAMES = [
+  ...["An", "Bình", "Chi", "Dũng", "Em", "Giang", "Hà", "Khánh", "Lan"].map((n) => `[Tên] ${n}`),
+  "[Tên] rất dài để thử chỗ cắt chữ của một dòng tên người không vừa",
+];
+
+export const came = (seq: number, text: string, min: number): EntryView => ({
+  id: `e${seq}`,
+  seq,
+  kind: "in",
+  body: "text",
+  text,
+  wroteAt: ago(min),
+});
+type Out = Extract<EntryView, { kind: "out" }>;
+export const went = (seq: number, text: string, min: number, more: Partial<Out>): EntryView => ({
+  id: `e${seq}`,
+  seq,
+  kind: "out",
+  text,
+  author: "[Tên] D",
+  at: ago(min),
+  delivery: "delivered",
+  ...more,
+});
+
+/** What a door does instead of answering well: refuse with a status, never answer, or be out of reach. */
+const REFUSED = {
+  401: "unauthenticated",
+  403: "forbidden",
+  404: "not-found",
+  500: "server-error",
+} as const;
+type Fault = keyof typeof REFUSED | "never" | "cut";
+/** Why the chat app, or the service, did not do a lookup: the found-but reasons come with «done». */
+export type FindFailure = Exclude<LookupReason, "not-found" | "attached">;
+export type Said = {
+  inbox: InboxView;
+  talks: Record<string, ConversationView>;
+  /** By the path of the door. */
+  faults: Record<string, Fault>;
+  /** How a lookup stands. */
+  lookup:
+    | { state: "going" | "unclear"; why?: undefined }
+    | { state: "done"; why?: "not-found" | "attached" }
+    | { state: "not-done"; why: FindFailure };
+};
+
+type Entry<Kind> = Extract<EntryView, { kind: Kind }>;
+const seqOf = (entries: EntryView[], is: (entry: EntryView) => boolean) =>
+  entries.findLast(is)?.seq ?? 0;
+const delivered = (entry: EntryView) => entry.kind === "out" && entry.delivery === "delivered";
+/** What the doors work out from the rest: who waits, the last words in the list, and what a lost connection closes. */
+function settle({ inbox, talks }: Said): void {
+  const { state } = inbox.channel;
+  if (state !== "connected") inbox.held = false;
+  for (const talk of Object.values(talks)) {
+    const { entries } = talk;
+    if (state !== "connected") talk.block = state;
+    talk.waiting =
+      talk.status === "open" && seqOf(entries, (e) => e.kind === "in") > seqOf(entries, delivered);
+    const row = inbox.conversations.find(({ id }) => id === talk.id);
+    const last = entries.findLast((e): e is Entry<"in" | "out"> => e.kind !== "note");
+    if (!row || !last) continue;
+    const lastAt = last.kind === "in" ? last.wroteAt : last.at;
+    Object.assign(row, { status: talk.status, waiting: talk.waiting, last, lastAt });
+  }
+}
+
+/** Ten conversations, the first with one entry of every kind and three units, and one owner nobody looked up yet. */
+export function said(change: (all: Said) => void = () => {}): Said {
+  const conversations = NAMES.map((name, i) => ({
+    id: `t${i}`,
+    contactId: `c${i}`,
+    name,
+    units: i ? ["SA5 12.08"] : ["SA5 12.08", "S2 03.11", "S1 21.05"],
+    status: i === 8 ? ("done" as const) : ("open" as const),
+    // These three follow from the entries: `settle`.
+    waiting: false,
+    last: came(0, "", 0),
+    lastAt: "",
+  }));
+  const talks = Object.fromEntries(
+    conversations.map(({ last: _last, lastAt: _lastAt, ...row }, i) => {
+      const t = i * 200;
+      // The last conversation is a whole page, with older entries behind it.
+      const before = i < 9 ? [] : Array.from({ length: 39 }, (_, n) => n + 1);
+      const seq = before.length;
+      return [
+        row.contactId,
+        {
+          ...row,
+          block: null,
+          more: before.length > 0,
+          keptUnits: row.units.map((unitCode, n) => ({
+            listingId: `00000000-0000-4000-8000-00000000000${n}`,
+            unitCode,
+            status: n ? "Hold" : "Active",
+            listPrice: n === 2 ? null : 3_250_000_000,
+            lastConfirmedAt: n === 2 ? null : ago(3 * 1440),
+          })),
+          entries: [
+            ...before.map((n) => came(n, `Tin cũ ${n}`, t + 1800 - n)),
+            came(seq + 1, "Chào em, căn này chị vẫn bán", t + 1700),
+            went(seq + 2, "Dạ em chào chị", t + 1690, {}),
+            {
+              id: `e${seq + 3}`,
+              seq: seq + 3,
+              kind: "note",
+              text: LONG,
+              author: "[Tên] D",
+              at: ago(t + 1600),
+            },
+            came(seq + 4, LONG, t + 300),
+            came(seq + 5, LINK, t + 299),
+            { id: `e${seq + 6}`, seq: seq + 6, kind: "in", body: "photo", wroteAt: ago(t + 298) },
+            went(seq + 7, "Dạ vâng chị", t + 200, { delivery: "not-sent", why: "refused" }),
+            went(seq + 8, "Em gửi khách chiều nay", t + 100, { delivery: "unclear" }),
+            // Nothing stays on its way for longer than a minute.
+            went(seq + 9, "Khách xem lúc 4 giờ", t + 0.5, i ? {} : { delivery: "sending" }),
+            came(seq + 10, i ? LONG : "Ừ em", t + 0.2),
+            ...(i % 2 ? [went(seq + 11, LONG, t + 0.1, {})] : []),
+          ],
+        } satisfies ConversationView,
+      ];
+    }),
+  );
+  const all: Said = {
+    inbox: {
+      channel: { state: "connected" },
+      held: true,
+      dayHasRoom: true,
+      conversations,
+      owners: [
+        ...conversations.map((c) => ({ ...c, phones: 1, found: true })),
+        { contactId: "v", name: "[Tên] Vân", units: ["S2 07.02"], phones: 2, found: false },
+      ],
+    },
+    talks,
+    faults: {},
+    lookup: { state: "going" },
+  };
+  change(all);
+  settle(all);
+  return all;
+}
+
+/** The doors answer with `all`; what was sent to them is kept in the returned list. */
+export async function doors(page: Page, all: Said): Promise<{ path: string; body: unknown }[]> {
+  const got: { path: string; body: unknown }[] = [];
+  await page.route("**/api/v1/messaging/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api/v1/messaging", "");
+    if (request.method() !== "GET") got.push({ path, body: request.postDataJSON() as unknown });
+    const fault = all.faults[path];
+    if (fault === "never") return;
+    if (fault === "cut") return route.abort("connectionrefused");
+    if (fault) return route.fulfill({ status: fault, json: { error: REFUSED[fault] } });
+    if (path === "/inbox") return route.fulfill({ json: all.inbox });
+    if (path === "/find") return route.fulfill({ json: { taskId: "k" } });
+    if (path === "/tasks/k") {
+      const ended = all.lookup.state !== "going" && { at: ago(0) };
+      return route.fulfill({ json: { ...all.lookup, ...ended } });
+    }
+    const talk = all.talks[path.replace("/inbox/", "")];
+    if (talk) return route.fulfill({ json: talk });
+    const to = /^\/conversations\/(t\d+)\/messages$/.exec(path)?.[1];
+    const owner = Object.values(all.talks).find((t) => t.id === to);
+    if (owner) {
+      const { text } = request.postDataJSON() as { text: string };
+      const entry = went(owner.entries.at(-1)!.seq + 1, text, 0, { delivery: "sending" });
+      owner.entries = [...owner.entries, entry];
+      settle(all);
+      return route.fulfill({ json: entry });
+    }
+    const marked = Object.values(all.talks).find((t) => path === `/conversations/${t.id}`);
+    if (marked) {
+      const { status, seenSeq } = request.postDataJSON() as {
+        status: "open" | "done";
+        seenSeq: number;
+      };
+      if (status === "done" && seqOf(marked.entries, (e) => e.kind === "in") > seenSeq)
+        return route.fulfill({ status: 409, json: { error: "conflict" } });
+      marked.status = status;
+      settle(all);
+      return route.fulfill({ json: { status } });
+    }
+    return route.fulfill({ status: 404, json: { error: "not-found" } });
+  });
+  return got;
+}
