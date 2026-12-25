@@ -302,14 +302,19 @@ class InboxFeed {
   }
 
   /** With `instead`, a new message with the words of that one; only a press for that same one can repeat it. */
-  async write(pane: Pane, text: string, instead?: string): Promise<Done> {
+  /** `instead`: the message this one stands for; `again`: that message asked about a unit, and so does this one (row ZL-5). */
+  async write(pane: Pane, text: string, instead?: string, again = false): Promise<Done> {
     const { key, drafts } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
     const press = drafts.press(talk.id, pane, text, instead);
     const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
     const answer = await settle(press, () =>
-      this.ask<EntryView>(path, "POST", { requestId: press.id, text }),
+      this.ask<EntryView>(path, "POST", {
+        requestId: press.id,
+        text,
+        ...(again && { again: instead }),
+      }),
     );
     if (!answer.ok) {
       void this.refresh();
@@ -404,7 +409,8 @@ export function useInbox(contactId: string | null, conversationId: string | null
     refresh: feed.refresh,
     older: feed.older,
     send: (text: string) => feed.write("reply", text),
-    resend: (entryId: string, text: string) => feed.write("reply", text, entryId),
+    resend: (entryId: string, text: string, asked = false) =>
+      feed.write("reply", text, entryId, asked),
     saveNote: (text: string) => feed.write("note", text),
     finish: feed.finish,
     reopen: feed.reopen,

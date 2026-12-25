@@ -151,17 +151,39 @@ export async function readRelations(
   return relationsOn(client, inbox.account, contactIds);
 }
 
+/**
+ * The newest conversation with a message, by contact, of those the person may read (row ZL-5). The row rules let somebody a
+ * conversation was given to read it as well: whom a record may ask about is the caller's to say.
+ */
+export async function readTalksOf(
+  client: DbClient,
+  contactIds: readonly string[],
+): Promise<Record<string, string>> {
+  if (contactIds.length === 0) return {};
+  const { rows } = await client.query(
+    `select distinct on (contact_id) contact_id::text as contact, id::text as id
+       from conversations where contact_id = any ($1::uuid[]) and last_entry_at is not null
+      order by contact_id, last_entry_at desc, id`,
+    [contactIds],
+  );
+  return Object.fromEntries(
+    (rows as { contact: string; id: string }[]).map(({ contact, id }) => [contact, id]),
+  );
+}
+
 /** One owner, with the connection; null for anybody the person may not look up. */
 export async function readRelation(
   client: DbClient,
   contactId: string,
-): Promise<{ offer: ZaloOffer | null; relation: RelationView } | null> {
+): Promise<{ offer: ZaloOffer | null; relation: RelationView; talk?: string } | null> {
   const inbox = await readInboxState(client);
   if (!inbox) return null;
   // The state still names the account of before after a disconnection: nothing of it is anybody's to read then.
   const account = inbox.channel.state === "not-connected" ? null : inbox.account;
   const relation = (await relationsOn(client, account, [contactId]))[contactId];
-  return relation ? { offer: await offerOf(client, inbox), relation } : null;
+  if (!relation) return null;
+  const talk = account === null ? undefined : (await readTalksOf(client, [contactId]))[contactId];
+  return { offer: await offerOf(client, inbox), relation, ...(talk && { talk }) };
 }
 
 /** What failed leaves the transaction as it was, and one code in the log. */
@@ -181,7 +203,12 @@ async function apart<T>(client: DbClient, read: () => Promise<T>): Promise<T | "
 /** What a page of contacts reads beside its list, in the page's own transaction: a failure here never closes the page. */
 export async function readZaloPeople(client: DbClient): Promise<ZaloPeople | null> {
   const inbox = await apart(client, () => readInboxState(client));
-  return inbox === "failed" ? null : zaloPeopleOf(client, inbox);
+  if (inbox === "failed") return null;
+  const people = await zaloPeopleOf(client, inbox);
+  if (!people?.relations) return people;
+  const owners = Object.keys(people.relations);
+  const talks = await apart(client, () => readTalksOf(client, owners));
+  return talks === "failed" ? people : { ...people, talks };
 }
 
 /** The same, for whoever has read the state of the inbox already; of the owners named, when a list is given. */

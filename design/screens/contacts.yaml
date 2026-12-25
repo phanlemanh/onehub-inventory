@@ -52,3 +52,5 @@ states:
   - zalo-not-owner
   # The same for a team lead (row ZL-3, _acceptance/hop-thu-giao-va-quyen/design.md §3).
   - zalo-truong-nhom
+  # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
+  - mo-hop-thu

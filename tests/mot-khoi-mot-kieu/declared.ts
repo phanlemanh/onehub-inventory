@@ -191,7 +191,7 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", withPlace(conversationHref(row), place))',
+    what: 'window.history.pushState(null, "", withTask(withPlace(conversationHref(row), place), kind))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
@@ -205,9 +205,16 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", place ? placeHref(place) : HOME)',
+    what: 'window.history.pushState(null, "", withTask(place ? placeHref(place) : HOME, kind))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.replaceState(null, "", withTask(inboxHref(contact, named, place), next))',
+    why: "writes the filter only: the same conversation stays open, with what is being written in it",
+    proof: [[`${INBOX}/next-task.test.tsx`, "keeps the open conversation and its words"]],
   },
   {
     check: "locked",

@@ -27,6 +27,7 @@ import {
 } from "./ask";
 import type { SendBlock } from "./conversation";
 import { placeMessage, readConversation, type Written } from "./conversation-store";
+import { readTalksOf } from "./relation-store";
 import { readInboxState, type PlaceRefusal } from "./tasks";
 
 /** The last messages the drawer shows above its box. */
@@ -281,11 +282,11 @@ export async function readTalks(
       );
   const contacts = named.filter((id) => mine === null || mine.has(id));
   if (contacts.length === 0) return { talks: [] };
-  const { rows } = await client.query(
-    `select distinct on (contact_id) contact_id::text as "contactId", id::text as "conversationId"
-       from conversations where contact_id = any ($1::uuid[]) and last_entry_at is not null
-      order by contact_id, last_entry_at desc, id`,
-    [contacts],
-  );
-  return { talks: rows as Talk[] };
+  const found = await readTalksOf(client, contacts);
+  return {
+    talks: Object.entries(found).map(([contactId, conversationId]) => ({
+      contactId,
+      conversationId,
+    })),
+  };
 }

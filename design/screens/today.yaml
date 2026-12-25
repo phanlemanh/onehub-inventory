@@ -14,3 +14,13 @@ hien: [Listing, ListingOwner, OwnerCall, ConversationEntry]
 states:
   - goi-bo-thay-doi
   - goi-con-thieu
+  # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
+  - nhan-soan
+  - nhan-dang-gui
+  - nhan-cho
+  - nhan-tra-loi
+  - nhan-chua-di
+  - nhan-chua-ro
+  - nhan-mat-noi
+  - nhan-mat-can
+  - nhan-het-phien
