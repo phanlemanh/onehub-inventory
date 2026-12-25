@@ -48,7 +48,7 @@ begin
 end $f$;
 create trigger pha_het_giao after update of list_agent_user_id on listings for each row when (${when}) execute function app.pha_het_giao();`;
 
-/** @type {{ of: string, name: string, want: string, edits: [string, string | null, string][], check: [string, string] }[]} */
+/** @type {{ of: string, name: string, want: string, edits: [string, string | null, string][], check: [string, string | RegExp] }[]} */
 export const BREAKS = [
   {
     of: "E1",
@@ -225,28 +225,28 @@ export const BREAKS = [
     name: "who a contact was merged into is told to every brokerage",
     want: "a contact of another brokerage was answered",
     edits: [[fn("messaging_kept"), "0 as depth from public.contacts c where c.id = p_contact and c.company_id = p_company", "0 as depth from public.contacts c where c.id = p_contact"]],
-    check: [FOUR, "messaging_kept.*nothing when asked"],
+    check: [FOUR, /messaging_kept.*nothing when asked/],
   },
   {
     of: "E3",
     name: "the sides of a contact are told to every brokerage",
     want: "a contact of another brokerage was answered",
     edits: [[fn("messaging_sides"), "as joined_at from public.contacts c where c.id = p_contact and c.company_id = p_company", "as joined_at from public.contacts c where c.id = p_contact"]],
-    check: [FOUR, "messaging_sides.*nothing when asked"],
+    check: [FOUR, /messaging_sides.*nothing when asked/],
   },
   {
     of: "E3",
     name: "the numbers of a contact are told to every brokerage",
     want: "a contact of another brokerage was answered",
     edits: [[fn("messaging_numbers"), "where n.contact_id = p_contact and n.company_id = p_company;", "where n.contact_id = p_contact;"]],
-    check: [FOUR, "messaging_numbers.*nothing when asked"],
+    check: [FOUR, /messaging_numbers.*nothing when asked/],
   },
   {
     of: "E3",
     name: "whether a contact has a number is told to every brokerage",
     want: "a contact of another brokerage was answered",
     edits: [[fn("contact_number_ids"), "where n.company_id = p_company and n.contact_id = p_contact and n.phone = p_phone;", "where n.contact_id = p_contact and n.phone = p_phone;"]],
-    check: [FOUR, "contact_number_ids.*nothing when asked"],
+    check: [FOUR, /contact_number_ids.*nothing when asked/],
   },
   {
     of: "E3",
@@ -495,7 +495,7 @@ export const BREAKS = [
     name: "the door of sending does not ask the lock",
     want: "the two doors say two things",
     edits: [[fn("messaging_refusal"), "    if app.messaging_ground(v_talk.id) is null then\n", "    if false then\n"]],
-    check: [STATES, "every played state|the door of sending refuses"],
+    check: [STATES, /every played state|the door of sending refuses/],
   },
   {
     of: "E7",
@@ -833,7 +833,7 @@ export const BREAKS = [
     name: "the press takes whatever number it is given",
     want: "unlocked without an old number",
     edits: [[fn("messaging_confirm"), "  elsif v_call.number_id is distinct from p_number then\n    return '{\"why\": \"changed\"}';\n", ""]],
-    check: [STATES, "every played state|no call opens a conversation"],
+    check: [STATES, /every played state|no call opens a conversation/],
   },
   {
     of: "E13",

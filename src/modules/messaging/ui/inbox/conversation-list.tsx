@@ -2,14 +2,21 @@
 
 // The list of the inbox (row ZL-2): the person's conversations on three cards, a search over all of them, and looking up an
 // owner who has no conversation yet. One press looks up one number.
-import { LockIcon, MessagesSquareIcon, SearchIcon, UnplugIcon, UserSearchIcon } from "lucide-react";
+import {
+  LockIcon,
+  MessagesSquareIcon,
+  SearchIcon,
+  TriangleAlertIcon,
+  UnplugIcon,
+  UserSearchIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type MouseEvent } from "react";
 import { cn } from "cn";
 
+import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { foldCode } from "@/components/candidate/grid-view";
 import { PaneState, PaneWaiting, Working } from "@/components/candidate/pane-state";
-import { RegionError } from "@/components/candidate/region-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Badge } from "@/components/reui/badge";
@@ -219,7 +226,7 @@ export function ConversationList({
             </ul>
           </section>
         ))}
-        {isUnread ? <RegionError onRetry={onRetry} /> : null}
+        {isUnread ? <Unread onRetry={onRetry} /> : null}
       </div>
     </div>
   );
@@ -256,6 +263,20 @@ function NoTask({ onClear }: { onClear: () => void }) {
         </TouchTarget>
       }
     />
+  );
+}
+
+/** Everybody could not be read: said in the words every region has for it, under whoever was found. */
+function Unread({ onRetry }: { onRetry?: () => void }) {
+  const { title, why, next, nextNoRetry } = GRID_COPY.error;
+  return (
+    <PaneState
+      icon={TriangleAlertIcon}
+      title={title}
+      action={onRetry ? <Button onClick={onRetry}>{GRID_COPY.retry}</Button> : null}
+    >
+      {why} {onRetry ? next : nextNoRetry}
+    </PaneState>
   );
 }
 

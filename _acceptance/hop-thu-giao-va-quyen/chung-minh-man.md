@@ -142,12 +142,11 @@ Mỗi trạng thái riêng của hàng này có một cảnh trong `tests/e2e/ho
 | FormDialog | trong-kho | | | | hộp «Lưu thành liên hệ» và hộp xác nhận cuộc gọi, bỏ chữ đang gõ thì hỏi trước |
 | RecordField | trong-kho | | | | các ô của hộp lưu liên hệ |
 | Input | trong-kho | | | | tên và số trong hộp lưu liên hệ |
-| PaneState | trong-kho | | | | chỗ không có cuộc nào |
+| PaneState | trong-kho | | | | chỗ không có cuộc nào; câu báo không đọc được cả sàn |
 | Badge | trong-kho | | | | trạng thái cuộc ở dòng danh sách, của ZL-2 |
 | Avatar | trong-kho | | | | chữ đầu tên, của ZL-2 |
 | InputGroup | trong-kho | | | | ô tìm và ô viết, của ZL-2 |
 | Tabs | trong-kho | | | | ba thẻ của danh sách, của ZL-2 |
 | Button | trong-kho | | | | «Tìm trên Zalo», «Lưu thành liên hệ», «Đúng là họ nhắn» |
 
-Câu báo không đọc được cả sàn dùng `RegionError`, trạng thái lỗi có sẵn của lưới chung (`src/components/candidate/region-state.tsx`). Phần ảnh của
-hồ sơ căn đã dùng nó ngoài lưới từ trước. Sổ khối chưa có dòng riêng cho nó, nên nó không đứng trong bảng trên: nêu ở Cổng Bằng chứng.
+Câu báo không đọc được cả sàn cũng là `PaneState`, với chữ báo lỗi chung của lưới (`src/components/candidate/grid-copy.ts`) và nút «Thử lại».
