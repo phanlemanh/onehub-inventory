@@ -11,6 +11,7 @@ import {
   Link2Icon,
   ListPlusIcon,
   MessageCircleIcon,
+  MessagesSquareIcon,
   PaletteIcon,
   PercentIcon,
   PuzzleIcon,
@@ -21,6 +22,7 @@ import {
   UploadIcon,
   UserIcon,
   UsersIcon,
+  UserXIcon,
 } from "lucide-react";
 import { createElement } from "react";
 
@@ -32,6 +34,7 @@ import { allowedScope } from "@/modules/identity";
 import { LAYER_PARTS_SHOWN, PART_TITLE } from "@/modules/company-config/ui";
 import { CONTACT_TYPES } from "@/modules/contacts";
 import { contactsTypeHref } from "@/modules/contacts/ui";
+import { inboxPlaces } from "@/modules/messaging/ui";
 
 import type { Role } from "@/generated/ontology";
 
@@ -79,6 +82,9 @@ const PART_ICON: Record<(typeof LAYER_PARTS_SHOWN)[number], typeof SendIcon> = {
   templates: FileSpreadsheetIcon,
   "fee-schedule": PercentIcon,
 };
+
+/** The icon of each place of the inbox (row ZL-3). */
+const PLACE_ICON = { mine: UserIcon, unassigned: UserXIcon, all: MessagesSquareIcon } as const;
 
 const COPY = FRAME_COPY.secondColumn;
 
@@ -224,6 +230,23 @@ export function settingsSections(): NavSection[] {
  */
 export const NAV: NavItem[] = [
   { href: "/", title: label("Today"), icon: icon(CalendarCheckIcon) },
+  // Row ZL-2 (AC-10): the brokerage's inbox, right under today's screen. Row ZL-3 (AC-1): the team lead and the company admin too.
+  {
+    href: "/inbox",
+    title: label("Inbox"),
+    icon: icon(MessageCircleIcon),
+    action: "viewConversations",
+    // Three places for whoever gives conversations; a list agent has one list, so no column (ZL-3, AC-1).
+    sections: [
+      {
+        items: inboxPlaces().map(({ place, ...link }) => ({
+          ...link,
+          icon: icon(PLACE_ICON[place]),
+          action: "assignConversation" as const,
+        })),
+      },
+    ],
+  },
   {
     href: "/inventory",
     title: label("Inventory"),

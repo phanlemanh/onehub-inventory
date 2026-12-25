@@ -45,6 +45,12 @@ import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
 import { createChannelHandlers } from "@/modules/messaging/channel-http";
+import { createAskHandlers } from "@/modules/messaging/ask-http";
+import { createAssignHandlers } from "@/modules/messaging/assign-http";
+import { createSenderHandlers } from "@/modules/messaging/sender-http";
+import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
+import { createInboxHandlers } from "@/modules/messaging/inbox-http";
+import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
 import {
@@ -96,7 +102,15 @@ const ORIGIN = "http://127.0.0.1:3485";
 // /api/v1/company-layer/pending-projects/[id]/link), 2 doors × 4 roles — 8.
 // Row ZL-1: the messaging channel (viewMessagingChannel, connectMessagingChannel with two doors,
 // disconnectMessagingChannel), 4 doors × 4 roles — 16.
-const API_CELLS = 288;
+// Row ZL-2: the inbox (viewConversations and findOwnerOnZalo with two doors each, sendMessage, addInternalNote,
+// changeConversationStatus), 7 doors × 4 roles — 28.
+// Row ZL-4: looking owners up and asking them to be friends (findOwnerOnZalo with five more doors, sendFriendInvitation),
+// 6 doors × 4 roles — 24.
+// Row ZL-3: assignConversation with two doors, who has a conversation open and one conversation by its own id
+// (viewConversations), saveSenderAsContact and unlockConversation with two doors each, 8 doors × 4 roles — 32.
+// Row ZL-5: messages from Today, what is still to be done and the way to a conversation (viewConversations with four more
+// doors, sendMessage with one), 5 doors × 4 roles — 20.
+const API_CELLS = 392;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -242,6 +256,34 @@ async function apiWorld(suffix: string) {
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
+  // Row ZL-2: the inbox, on a conversation and a task that do not exist. Refused answers 403; allowed answers 200 (the
+  // list), 404, or 400 for an empty body after the door, so no message, note or task is written.
+  const inbox = createInboxHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const asks = createAskHandlers({
+    door: (req, action) => openDoor(() => w.pool, tokenFrom(req), action),
+    withCompany,
+  });
+  const people = createPeopleHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row ZL-3: who looks after a conversation, on one that does not exist, in the same way.
+  const assigning = createAssignHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const saving = createSenderHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const unlocking = createUnlockHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const messagingAt = `${ORIGIN}/api/v1/messaging`;
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -626,6 +668,63 @@ async function apiWorld(suffix: string) {
         return channel.disconnect(
           req(`${ORIGIN}/api/v1/messaging/channel/disconnect`, "POST", {}, cookie),
         );
+      case "GET /api/v1/messaging/inbox":
+        return inbox.list(req(`${messagingAt}/inbox`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/inbox/[contactId]":
+        return inbox.open(
+          req(`${messagingAt}/inbox/${NO_CONTACT}`, "GET", undefined, cookie),
+          NO_CONTACT,
+        );
+      case "POST /api/v1/messaging/conversations/[id]/messages":
+        return inbox.send(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/notes":
+        return inbox.note(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/[id]":
+        return inbox.read(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "PATCH /api/v1/messaging/conversations/[id]":
+        return inbox.mark(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
+      // Row ZL-5: 403 is the permission table's word; whoever has no Today, or keeps no such unit, is answered 404.
+      case "GET /api/v1/messaging/asks":
+        return asks.list(req(`${messagingAt}/asks`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/asks/[listing]":
+        return asks.open(req(`${messagingAt}/asks/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/asks/[listing]":
+        return asks.send(req(`${messagingAt}/asks/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/next-tasks":
+        return asks.tasks(req(`${messagingAt}/next-tasks`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/talks":
+        return asks.talks(req(`${messagingAt}/talks?listing=${NO_VIEW}`, "GET", undefined, cookie));
+      case "POST /api/v1/messaging/find":
+        return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/tasks/[id]":
+        return inbox.task(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/lookups/contact":
+        return people.lookContact(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "POST /api/v1/messaging/lookups/number":
+        return people.lookNumber(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/lookups/[task]":
+        return people.result(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/lookups/[task]":
+        return people.tie(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/invitations":
+        return people.invite(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "POST /api/v1/messaging/conversations/[id]/assignment":
+        return assigning.assign(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/assignees":
+        return assigning.assignees(req(`${messagingAt}/x`, "GET", undefined, cookie));
+      case "POST /api/v1/messaging/conversations/[id]/here":
+        return assigning.here(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/contact":
+        return saving.save(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "PATCH /api/v1/messaging/conversations/[id]/contact":
+        return saving.correct(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/[id]/unlock":
+        return unlocking.card(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/unlock":
+        return unlocking.confirm(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/relations/[contact]":
+        // No id at all: past the role, a contact that is not the caller's own answers 403 too.
+        return people.relation(req(`${messagingAt}/x`, "GET", undefined, cookie), "x");
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

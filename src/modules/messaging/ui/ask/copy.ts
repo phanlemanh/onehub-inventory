@@ -1,0 +1,34 @@
+// The sentences only the drawer of Today says (row ZL-5); every other one is the inbox's own.
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { LABELS } from "@/generated/labels";
+
+import { INBOX_COPY } from "../inbox/copy";
+
+const ZALO = LABELS.LeadSourceSocialZalo.pref;
+const UNIT = LABELS.Unit.pref.toLocaleLowerCase("vi");
+
+export const ASK_COPY = {
+  close: "Đóng",
+  blank: "Chưa có chữ nào để gửi.",
+  /** The same owner was asked about another unit (AC-6). */
+  shared: `Bạn còn hỏi người này về ${UNIT} khác. ${ZALO} không cho biết câu trả lời là về ${UNIT} nào.`,
+  /** Nothing was read yet, and nobody can be written to. */
+  nobody: `${LABELS.Unit.pref} này chưa có chủ nhà nào để nhắn.`,
+  forbidden: "Bạn không còn quyền nhắn chủ nhà này.",
+  signedOut: `${FRAME_COPY.sessionExpired.title}. ${INBOX_COPY.copyFirst}`,
+  /** Nothing was read, so nothing is there to copy. */
+  signIn: `${FRAME_COPY.sessionExpired.title}. ${FRAME_COPY.sessionExpired.next}`,
+} as const;
+
+/** `others`: somebody else owns the unit now. Nobody is chosen for the person. */
+export const ownerLeft = (name: string, others: boolean) =>
+  `${name} không còn là chủ của ${UNIT} này.${others ? " Chọn người khác để nhắn." : ""}`;
+
+/** Why a press was not stored, where what is read after it does not say. Trying again helps only when no rule refused it. */
+export const refusedSentence = (why: string) => {
+  if (why === "signed-out") return ASK_COPY.signedOut;
+  if (why === "forbidden") return ASK_COPY.forbidden;
+  return why === "conflict"
+    ? INBOX_COPY.notStored
+    : `${INBOX_COPY.cannotSend} Chữ bạn viết còn nguyên.`;
+};

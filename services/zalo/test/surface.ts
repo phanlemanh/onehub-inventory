@@ -10,12 +10,35 @@ const source = (file: string) => {
   return readFileSync(new URL(file, main), "utf8");
 };
 const listen = source("apis/listen.js");
+/** The library builds its session only after a login, so these are looked up in its source. */
+const has = (name: string) => source("apis.js").includes(`this.${name} = ${name}Factory(`);
 const checks: Record<string, boolean> = {
   loginQR: typeof zalo.loginQR === "function",
   login: typeof zalo.login === "function",
   "listener.on": /class Listener extends EventEmitter/.test(listen),
   "listener.start": /\n {4}start\(\{ retryOnClose/.test(listen),
   "listener.stop": /\n {4}stop\(\)/.test(listen),
+  "listener.requestOldMessages": /\n {4}requestOldMessages\(threadType/.test(listen),
+  "events of the messages": ["cipher_key", "message", "old_messages"].every((name) =>
+    listen.includes(`this.emit("${name}"`),
+  ),
+  "a message": ["uidFrom", "isSelf"].every((n) => source("models/Message.js").includes(n)),
+  "a message taken back": /hasOwn\(msg\.content, "deleteMsg"\)/.test(listen),
+  ...Object.fromEntries(
+    [
+      ...["sendMessage", "sendFriendRequest", "findUser", "getUserInfo"],
+      ...["getFriendRequestStatus", "getOwnId"],
+    ].map((name) => [name, has(name)]),
+  ),
+  "text of a send as a string": /typeof message == "string"/.test(source("apis/sendMessage.js")),
+  "an invitation, the words first": /function sendFriendRequest\(msg, userId\)/.test(
+    source("apis/sendFriendRequest.js"),
+  ),
+  "nobody with this number": /code != 216/.test(source("apis/findUser.js")),
+  "kinds of messages": ["chat.photo", "share.file", "chat.voice", "chat.sticker"].every((kind) =>
+    source("utils.js").includes(`"${kind}"`),
+  ),
+  "the name of an error": /ZcaApiError/.test(source("Errors/ZaloApiError.js")),
   abort: /abort/.test(source("apis/loginQR.js")),
   "codes of the events":
     LoginQRCallbackEventType.QRCodeDeclined === 3 && LoginQRCallbackEventType.GotLoginInfo === 4,

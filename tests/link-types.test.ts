@@ -122,6 +122,8 @@ function checkGenerated(text: string): string[] {
       "createdAt?: string;",
       "removedAt?: string;",
       "removedBy?: string;",
+      // Row ZL-3: whose unit it is, as the contact was before any merge.
+      "side?: string;",
     ],
     ListingUnit: ["id: string;", "companyId: string;", "listingId: string;", "upi: string;"],
   };
@@ -337,6 +339,10 @@ const APPROVED_DEPENDENCIES = new Set([
   // Row ZL-1 (noi-zalo-cua-san, owner's plan approval 2026-12-22): the doors of the messaging channel open the identity
   // door (wiki/decisions/0093-zalo-cua-san.md).
   "messaging → identity",
+  // Row ZL-2 (hop-thu-doc-va-tra-loi, owner's plan approval 2026-12-24): the inbox shows the owner's name from contacts and the
+  // units the person keeps from listings; neither knows messaging (wiki/decisions/0101-hop-thu-zalo.md).
+  "messaging → contacts",
+  "messaging → listings",
   "listings → contacts",
   "contacts → identity",
   "imports → identity",
@@ -361,6 +367,9 @@ const APPROVED_DEPENDENCIES = new Set([
   "workspace → company-config",
   "workspace → listings",
   "workspace → contacts",
+  // Row ZL-5 (nhan-chu-nha-tu-hom-nay): Today shows what became of a question to an owner; messaging does not know workspace
+  // (wiki/decisions/0104-nhan-tu-hom-nay.md).
+  "workspace → messaging",
   // Row 20a (cwv-nguoi-dung-that): the speed-sample write door opens the identity door for the session and the company
   // (wiki/decisions/0086-so-do-toc-do-nguoi-dung-that.md).
   "metrics → identity",

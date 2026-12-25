@@ -1,0 +1,227 @@
+// What the block of a person needs beside what is known of them (row ZL-4): the brokerage's connection as this person may see
+// it, whether the day still has room, and the greeting the box opens with; and what is known of the owners this person may
+// look up, for a page of them at once. Row ZL-5 reads the same functions through server.ts.
+import { sessionCompanyName, type DbClient } from "@/modules/identity/server";
+
+import { openingGreeting } from "./greeting";
+import type { RelationView, ZaloOffer, ZaloPeople } from "./relation";
+import { errorCode } from "./service-http";
+import { readInboxState, type InboxState } from "./tasks";
+
+/** Null: the role may not, or the brokerage never connected, or disconnected. Then the pages show nothing of it. */
+export async function readZaloOffer(client: DbClient): Promise<ZaloOffer | null> {
+  return offerOf(client, await readInboxState(client));
+}
+
+/** How far the person of the session looks owners up: of the units they keep, or of the whole brokerage. */
+export async function lookupScope(client: DbClient): Promise<"own" | "company" | null> {
+  const { rows } = await client.query("select app.allowed('findOwnerOnZalo') as scope");
+  return (rows as { scope: "own" | "company" | null }[])[0]?.scope ?? null;
+}
+
+/** Reading the inbox is not enough: a company admin reads every conversation and looks nobody up (row ZL-3). */
+async function offerOf(client: DbClient, inbox: InboxState | null): Promise<ZaloOffer | null> {
+  if (!inbox?.lookup || inbox.channel.state === "not-connected") return null;
+  const { state, admins } = inbox.channel;
+  return {
+    state,
+    ...(state === "expired" && admins && { admins }),
+    lookRoom: inbox.room["find-user"],
+    inviteRoom: inbox.room["ask-friend"],
+    greeting: openingGreeting((await sessionCompanyName(client)) ?? ""),
+  };
+}
+
+/**
+ * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes
+ * first, else the one looked at last; then what a lookup that tied nobody left; then a conversation locked since a number
+ * changed. The rules of what counts are those of app.messaging_invite_refusal, which decides again at the press.
+ * Whoever looks up for the whole brokerage (row ZL-3) has everybody but those who only buy, as app.messaging_only_buys says it.
+ */
+const READ = `
+with owners as (
+  select o.id from app.my_owner_contacts() o (id) where $2::uuid[] is null or o.id = any ($2::uuid[])
+   union
+  select c.id from contacts c
+   where (select app.allowed('findOwnerOnZalo')) = 'company' and c.removed_at is null
+     and ($2::uuid[] is null or c.id = any ($2::uuid[]))
+     and (c.contact_types && array['Seller', 'Landlord'] or exists (select from listing_owners o where o.contact_id = c.id))
+), known as (
+  select v.contact_id, v.id as conversation_id, v.phone_changed_at is not null as locked,
+         v.last_entry_at is not null as talked, null::text as result, r.relation, r.found_at, r.looked_at,
+         r.invited_at, r.invited_by, r.confirmed_at, app.messaging_read_task(r.invite_task) as task
+    from conversations v left join messaging_relations r on r.conversation_id = v.id
+   where v.account = $1 and v.contact_id in (select id from owners)
+  union all
+  select r.contact_id, null, false, false, r.result, r.relation, r.found_at, r.looked_at, null, null, null, null
+    from messaging_relations r where r.account = $1 and r.contact_id in (select id from owners)
+), said as (
+  select k.*, (k.task ->> 'at')::timestamptz as ended_at,
+         case when k.invited_at is null or (k.task ->> 'state' = 'not-done' and k.confirmed_at is null) then null
+              when k.confirmed_at is not null or k.task is null or k.task ->> 'state' = 'done' then 'asked'
+              when k.task ->> 'state' = 'unclear' then 'unclear' else 'going' end as invited,
+         app.messaging_days_since(k.invited_at) as days,
+         app.messaging_days_since(k.invited_at) - app.messaging_days_since(k.looked_at) > 30 as looked_past
+    from known k
+), spoken as (
+  select distinct on (s.contact_id) s.*, coalesce(s.invited = 'asked' and s.days <= 30, false) as held
+    from said s
+   order by s.contact_id, s.locked, s.conversation_id is null,
+            coalesce(s.invited = 'going' or (s.invited = 'asked' and s.days <= 30), false) desc,
+            s.looked_at desc nulls last, s.conversation_id
+)
+select o.id::text as contact_id, s.conversation_id::text, s.locked, s.talked, s.result, s.invited, s.invited_at, s.held,
+       case when s.task ->> 'now' is not null and (s.found_at is null or s.ended_at > s.found_at) then s.task ->> 'now'
+            else s.relation end as relation,
+       coalesce(s.relation = 'asked' and s.found_at >= s.looked_at, false) as asked_now,
+       coalesce(case s.invited when 'unclear' then s.looked_at > s.ended_at when 'asked' then s.looked_past end, false) as looked_since,
+       coalesce(s.looked_at > coalesce(s.found_at, '-infinity') and s.looked_at > coalesce(s.ended_at, '-infinity'), false) as missed,
+       s.invited_by::text = current_setting('app.user_id', true) as mine, n.name as by
+  from owners o
+  left join spoken s on s.contact_id = o.id
+  left join app.messaging_member_names((select array_agg(distinct invited_by) from spoken)) n on n.user_id = s.invited_by`;
+
+type Row = {
+  contact_id: string;
+  conversation_id: string | null;
+  /** Null, with every other column of what is known: nobody looked. */
+  locked: boolean | null;
+  talked: boolean;
+  result: "not-found" | "attached" | null;
+  invited: "going" | "asked" | "unclear" | null;
+  invited_at: Date;
+  held: boolean;
+  relation: RelationView["relation"] | null;
+  asked_now: boolean;
+  looked_since: boolean;
+  missed: boolean;
+  mine: boolean;
+  by: string | null;
+};
+
+function viewOf(row: Row): RelationView {
+  const nothing = { relation: "unknown", missed: false, talked: false } as const;
+  if (row.locked === null) return { known: "never", ...nothing };
+  if (row.locked) return { known: "number-changed", ...nothing };
+  const relation = row.relation ?? "unknown";
+  if (!row.conversation_id) return { ...nothing, known: row.result!, relation };
+  // An «asked» of our own invitation, past day 30 and not said again by a later lookup: the door no longer counts it.
+  const old = row.invited === "asked" && !row.held && row.looked_since && !row.asked_now;
+  return {
+    known: "person",
+    conversationId: row.conversation_id,
+    relation: relation === "asked" && old ? "unknown" : relation,
+    missed: row.missed,
+    talked: row.talked,
+    ...(row.invited && {
+      invitation: {
+        state: row.invited,
+        at: row.invited_at.toISOString(),
+        by: row.by ?? "",
+        mine: row.mine,
+        held: row.held,
+        lookedSince: row.looked_since,
+      },
+    }),
+  };
+}
+
+/** `account` null: no account is connected, so nobody was looked up on it. */
+async function relationsOn(
+  client: DbClient,
+  account: string | null,
+  contactIds?: readonly string[],
+): Promise<Record<string, RelationView>> {
+  const { rows } = await client.query(READ, [account, contactIds ?? null]);
+  return Object.fromEntries((rows as Row[]).map((row) => [row.contact_id, viewOf(row)]));
+}
+
+/**
+ * What is known of whoever this person may look up, by contact: the owners of the units they keep, or for a team lead
+ * everybody who does not only buy; of those named, when a list is given. A contact missing from the answer is one they may
+ * not look up. Empty while the brokerage is not connected: `readZaloOffer` tells.
+ */
+export async function readRelations(
+  client: DbClient,
+  contactIds?: readonly string[],
+): Promise<Record<string, RelationView>> {
+  if (contactIds?.length === 0) return {};
+  const inbox = await readInboxState(client);
+  if (!inbox || inbox.channel.state === "not-connected") return {};
+  return relationsOn(client, inbox.account, contactIds);
+}
+
+/**
+ * The newest conversation with a message, by contact, of those the person may read (row ZL-5). The row rules let somebody a
+ * conversation was given to read it as well: whom a record may ask about is the caller's to say.
+ */
+export async function readTalksOf(
+  client: DbClient,
+  contactIds: readonly string[],
+): Promise<Record<string, string>> {
+  if (contactIds.length === 0) return {};
+  const { rows } = await client.query(
+    `select distinct on (contact_id) contact_id::text as contact, id::text as id
+       from conversations where contact_id = any ($1::uuid[]) and last_entry_at is not null
+      order by contact_id, last_entry_at desc, id`,
+    [contactIds],
+  );
+  return Object.fromEntries(
+    (rows as { contact: string; id: string }[]).map(({ contact, id }) => [contact, id]),
+  );
+}
+
+/** One owner, with the connection; null for anybody the person may not look up. */
+export async function readRelation(
+  client: DbClient,
+  contactId: string,
+): Promise<{ offer: ZaloOffer | null; relation: RelationView; talk?: string } | null> {
+  const inbox = await readInboxState(client);
+  if (!inbox) return null;
+  // The state still names the account of before after a disconnection: nothing of it is anybody's to read then.
+  const account = inbox.channel.state === "not-connected" ? null : inbox.account;
+  const relation = (await relationsOn(client, account, [contactId]))[contactId];
+  if (!relation) return null;
+  const talk = account === null ? undefined : (await readTalksOf(client, [contactId]))[contactId];
+  return { offer: await offerOf(client, inbox), relation, ...(talk && { talk }) };
+}
+
+/** What failed leaves the transaction as it was, and one code in the log. */
+async function apart<T>(client: DbClient, read: () => Promise<T>): Promise<T | "failed"> {
+  await client.query("savepoint zalo_people");
+  try {
+    const answer = await read();
+    await client.query("release savepoint zalo_people");
+    return answer;
+  } catch (err) {
+    await client.query("rollback to savepoint zalo_people");
+    console.error("[messaging] reading the owners of a page failed:", errorCode(err));
+    return "failed";
+  }
+}
+
+/** What a page of contacts reads beside its list, in the page's own transaction: a failure here never closes the page. */
+export async function readZaloPeople(client: DbClient): Promise<ZaloPeople | null> {
+  const inbox = await apart(client, () => readInboxState(client));
+  if (inbox === "failed") return null;
+  const people = await zaloPeopleOf(client, inbox);
+  if (!people?.relations) return people;
+  const owners = Object.keys(people.relations);
+  const talks = await apart(client, () => readTalksOf(client, owners));
+  return talks === "failed" ? people : { ...people, talks };
+}
+
+/** The same, for whoever has read the state of the inbox already; of the owners named, when a list is given. */
+export async function zaloPeopleOf(
+  client: DbClient,
+  inbox: InboxState | null,
+  contactIds?: readonly string[],
+): Promise<ZaloPeople | null> {
+  const known = await apart(client, async () => {
+    const offer = await offerOf(client, inbox);
+    return offer && { offer, account: inbox!.account };
+  });
+  if (!known || known === "failed") return null;
+  const relations = await apart(client, () => relationsOn(client, known.account, contactIds));
+  return { offer: known.offer, relations: relations === "failed" ? null : relations };
+}

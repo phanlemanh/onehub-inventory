@@ -45,6 +45,7 @@ export type {
   UndoResult,
 } from "./handover";
 export {
+  sessionCompanyName,
   sessionMemberName,
   type LockResult,
   type MemberRow,

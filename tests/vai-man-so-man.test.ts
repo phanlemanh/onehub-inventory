@@ -127,6 +127,8 @@ describe("tap-cap-bang-tich", () => {
     "handover",
     // Row ZL-1: the brokerage's own Zalo number; only the company admin opens it.
     "company-zalo",
+    // Row ZL-2: the inbox; row ZL-3 opens it to the team lead and the company admin, the buyer's agent stays out.
+    "inbox",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
@@ -134,7 +136,7 @@ describe("tap-cap-bang-tich", () => {
   let realPairs: ReturnType<typeof pairs> | undefined;
   const real = () => (realPairs ??= pairs(ROOT));
 
-  it("64 pairs, and every other screen of the register with its reason", () => {
+  it("68 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = real();
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
@@ -161,6 +163,8 @@ describe("tap-cap-bang-tich", () => {
       "handover×BuyerAgent",
       "handover×CompanyAdmin",
       "handover×ListAgent",
+      // Rows ZL-2 and ZL-3: only the buyer's agent holds no viewConversations.
+      "inbox×BuyerAgent",
       "members×BuyerAgent",
       "members×ListAgent",
       "members×TeamLead",
@@ -190,12 +194,12 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(68);
+    expect(all).toHaveLength(72);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
-    // Đối chứng: the same reader on the real register gives 48 (row IA-1 added the look of the app, row IA-2 the
+    // Đối chứng: the same reader on the real register gives 68 (row IA-1 added the look of the app, row IA-2 the
     // profile and the companies, row 13a the Contacts screen, row 19a the permission table and the admin log, row 18a
-    // the handover).
-    expect(real().pairs).toHaveLength(64);
+    // the handover, row ZL-1 the brokerage's Zalo, row ZL-2 the inbox).
+    expect(real().pairs).toHaveLength(68);
   });
 });
 

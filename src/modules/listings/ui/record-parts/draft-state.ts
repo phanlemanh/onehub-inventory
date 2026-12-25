@@ -5,11 +5,13 @@
 // built by the pure steps of draft-rules.ts. The unit slot empties it when the draft opens and when it closes.
 import { useSyncExternalStore } from "react";
 
-import { openRecordAddress } from "@/components/candidate/data-region";
+import { openSavedRecordAddress } from "@/components/candidate/data-region";
 
 import { EMPTY_DRAFT, type DraftState } from "./draft-rules";
 
 let current: DraftState = EMPTY_DRAFT;
+/** Counts the drafts opened and closed: a save belongs to the one it left from. */
+let opening = 0;
 const listeners = new Set<() => void>();
 
 /** The draft as it stands now. */
@@ -27,7 +29,17 @@ export function updateDraft(step: (draft: DraftState) => DraftState): void {
 
 /** Back to an empty draft (the draft opened or closed). */
 export function resetDraft(): void {
+  opening += 1;
   updateDraft(() => EMPTY_DRAFT);
+}
+
+/**
+ * Called at the save. The function it gives says whether the draft open now is still the one that sent (the rule of
+ * src/components/candidate/late-answer.ts, for a draft kept outside React).
+ */
+export function draftSent(): () => boolean {
+  const from = opening;
+  return () => from === opening;
 }
 
 function subscribe(listener: () => void): () => void {
@@ -47,9 +59,9 @@ export function useDraft(): DraftState {
 /**
  * After a save: the page reads its rows again, so the grid has the new one, and the same panel turns into the record of
  * the new listing — the draft's history entry replaced by the record's address (VP10-4: the panel switches records only
- * through its address).
+ * through its address). False when the draft has left the address meanwhile: nothing opens then.
  */
-export function openSavedRecord(id: string, refresh: () => void): void {
+export function openSavedRecord(id: string, refresh: () => void): boolean {
   refresh();
-  openRecordAddress(id);
+  return openSavedRecordAddress(id);
 }

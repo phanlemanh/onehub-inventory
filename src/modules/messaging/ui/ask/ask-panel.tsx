@@ -1,0 +1,166 @@
+"use client";
+
+// Asking an owner from a row of Today (row ZL-5, decision 0104): the frame of the call result panel with the inbox's own box inside. The
+// question stands written; a person reads it, changes it and presses once. What was typed is asked about before it is dropped.
+import { useEffect, useState } from "react";
+
+import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+import { useLeaveAsk } from "@/components/candidate/data-region";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+import type { AskMark } from "../../ask";
+import { useDrafts } from "../inbox/drafts";
+import { INBOX_COPY } from "../inbox/copy";
+import { LeftWords } from "../inbox/left-words";
+import { AskBody, hasBox } from "./ask-body";
+import { ASK_COPY } from "./copy";
+import { askBox, useAsk } from "./use-ask";
+
+const MINUTE_MS = 60_000;
+
+export interface AskPanelProps {
+  /** `why`: what brought the unit to Today, as its row says it. */
+  listing: { id: string; name: string; why: string };
+  /** The question as the row's task writes it; the box follows it until a person changes a word. */
+  sentence: string;
+  /** «bottom» on a phone, «right» from 768. */
+  side: "right" | "bottom";
+  onClose: () => void;
+  /** With its task the message is stored and the drawer closes; without one nobody knows, and it stays. */
+  onSent: (mark: AskMark, taskId?: string) => void;
+  /** The unit is no longer this person's, and nothing was stored. */
+  onMoved: () => void;
+  /** Where the focus goes when the drawer closes. */
+  returnFocus: () => HTMLElement | null;
+}
+
+/** Mounted while it is open; its `key` is the unit. */
+export function AskPanel({
+  listing,
+  sentence,
+  side,
+  onClose,
+  onSent,
+  onMoved,
+  returnFocus,
+}: AskPanelProps) {
+  const drafts = useDrafts();
+  const [owners, setOwners] = useState<string[]>([]);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), MINUTE_MS);
+    return () => clearInterval(timer);
+  }, []);
+  const { ask, noteField, dialog } = useLeaveAsk(listing.id, true);
+
+  /** Every box of this unit is put away; what nobody knows to be stored stays for the next time. */
+  const putAway = () => {
+    for (const owner of owners) drafts.close(askBox(listing.id, owner), "ask");
+  };
+  const leave = () => {
+    putAway();
+    onClose();
+  };
+  const { asked, send, choose, again } = useAsk(listing.id, {
+    onSent: (mark, taskId) => {
+      onSent(mark, taskId);
+      if (taskId) leave();
+    },
+    onMoved: () => {
+      onMoved();
+      leave();
+    },
+  });
+
+  const { view, others } = asked;
+  const contactId = view?.contactId ?? null;
+  if (contactId && !owners.includes(contactId)) setOwners([...owners, contactId]);
+  const words = view?.last?.text ?? sentence;
+  useEffect(() => {
+    if (contactId) drafts.renew(askBox(listing.id, contactId), "ask", words);
+  }, [drafts, listing.id, contactId, words]);
+
+  const close = () =>
+    ask(leave, {
+      dirty: owners.some((owner) => drafts.touched(askBox(listing.id, owner), "ask")),
+      question: FRAME_COPY.discard.title,
+      why: FRAME_COPY.discard.why,
+      confirm: FRAME_COPY.discard.discard,
+      stay: FRAME_COPY.discard.stay,
+    });
+
+  // Typed for somebody whose box is not on the screen and cannot be opened: theirs, to copy.
+  const reachable = new Set((others ?? view?.owners ?? []).map((owner) => owner.contactId));
+  if (contactId) reachable.delete(contactId);
+  const left = owners.filter(
+    (owner) =>
+      view !== null &&
+      !reachable.has(owner) &&
+      !(owner === contactId && hasBox(asked, now)) &&
+      drafts.touched(askBox(listing.id, owner), "ask"),
+  );
+  /** Whom one can choose; one owner alone is chosen already, unless the drawer was with somebody else. */
+  const choices = others ?? (view && view.owners.length > 1 ? view.owners : []);
+
+  const name = view?.owners.find((owner) => owner.contactId === contactId)?.name;
+  return (
+    <BottomSheet
+      open
+      onClose={close}
+      title={name ? `${listing.name} · ${name}` : listing.name}
+      side={side}
+      returnFocus={returnFocus}
+    >
+      <div
+        data-slot="ask-panel"
+        className="flex min-h-0 flex-1 flex-col gap-3"
+        onFocusCapture={(event) => noteField(event.target)}
+      >
+        <p className="px-4 text-xs text-muted-foreground">{listing.why}</p>
+        {choices.length > 0 ? (
+          <div className="overflow-x-auto px-4">
+            <Tabs
+              value={others ? null : contactId}
+              onValueChange={(value) => choose(String(value))}
+            >
+              <TabsList variant="line">
+                {choices.map((owner) => (
+                  <TabsTrigger key={owner.contactId} value={owner.contactId}>
+                    {owner.name}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+        ) : null}
+        <AskBody
+          listingId={listing.id}
+          asked={asked}
+          now={now}
+          onSend={send}
+          onRetry={() => void again()}
+        />
+        {left.length > 0 ? (
+          <div className="flex flex-col gap-3 px-4 text-sm">
+            {left.map((owner) => (
+              <LeftWords
+                key={owner}
+                name={INBOX_COPY.message}
+                why={INBOX_COPY.leftWords}
+                text={drafts.read(`ask ${askBox(listing.id, owner)}`)}
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <BottomSheetFoot>
+        <Button type="button" variant="outline" onClick={close}>
+          {ASK_COPY.close}
+        </Button>
+      </BottomSheetFoot>
+      {dialog}
+    </BottomSheet>
+  );
+}

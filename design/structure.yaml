@@ -376,3 +376,122 @@ rows:
     entry:
       - screen
     decided: "«Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, hợp đồng AC-6: bấm «Ngắt» thì hộp hỏi lại», 2026-12-22"
+  - entity: Conversation
+    task: view
+    actions:
+      - viewConversations
+    surface: page
+    mode: read
+    screen: inbox
+    pattern: hop-thu
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: Conversation
+    task: edit
+    actions:
+      - changeConversationStatus
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: ConversationEntry
+    task: view
+    surface: page
+    mode: read
+    screen: inbox
+    pattern: hop-thu
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: ConversationEntry
+    task: create
+    actions:
+      - sendMessage
+      - addInternalNote
+    surface: page
+    mode: draft
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: Conversation
+    task: findOwnerOnZalo
+    actions:
+      - findOwnerOnZalo
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: MessagingRelation
+    task: sendFriendInvitation
+    actions:
+      - sendFriendInvitation
+    surface: panel
+    mode: draft
+    screen: contacts
+    pattern: ho-so-can
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Kiểm lại chúng ta có 2 nơi có thể thực hiện invite đó là trên bảng liên hệ và Liên hệ ở bảng hàng hoặc nơi có liên hệ.»; «Duyệt bốn lối khuyên» — Cổng Phạm vi hàng ZL-4, thiết kế ghi ô lời chào mở ngay tại chỗ trong hồ sơ, không thêm màn, ngăn hay hộp thoại, 2026-12-24"
+  - entity: MessagingRelation
+    task: sendFriendInvitation
+    actions:
+      - sendFriendInvitation
+    surface: page
+    mode: draft
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«Kiểm lại chúng ta có 2 nơi có thể thực hiện invite đó là trên bảng liên hệ và Liên hệ ở bảng hàng hoặc nơi có liên hệ.»; «Duyệt bốn lối khuyên» — Cổng Phạm vi hàng ZL-4, thiết kế ghi trong Hộp thư ô viết của cuộc là ô lời chào, 2026-12-24"
+  - entity: Conversation
+    task: assignConversation
+    actions:
+      - assignConversation
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: ô người phụ trách ở đầu cuộc trò chuyện, 2026-12-24"
+  - entity: Conversation
+    task: saveSenderAsContact
+    actions:
+      - saveSenderAsContact
+    surface: dialog
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: hộp hai ô tên và số ở cuộc của người lạ, 2026-12-24"
+  - entity: Conversation
+    task: unlockConversation
+    actions:
+      - unlockConversation
+    surface: dialog
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: nút đứng ở chỗ nút gửi mở hộp gọi xác nhận, 2026-12-24"

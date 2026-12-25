@@ -1,8 +1,15 @@
 import { EventEmitter } from "node:events";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SessionEnded, SessionRefused, type CloseCause } from "../src/adapter.ts";
+import { LIMITS } from "../../../src/modules/messaging/service-protocol.ts";
+import {
+  SessionEnded,
+  SessionRefused,
+  ZaloRefused,
+  type CloseCause,
+  type Incoming,
+} from "../src/adapter.ts";
 
 // The events and errors below are those of zca-js 2.4.0 (dist/zalo.js, dist/apis/loginQR.js, dist/apis/listen.js).
 const lib = vi.hoisted(() => ({
@@ -33,18 +40,37 @@ const { createZaloAdapter } = await import("../src/zalo-adapter.ts");
 class FakeListener extends EventEmitter {
   start = vi.fn();
   stop = vi.fn(() => void this.emit("closed", 1000, ""));
+  requestOldMessages = vi.fn();
+}
+
+/** An error of the library: a number only when Zalo itself answered with one (dist/Errors/ZaloApiError.js). */
+class ZaloApiError extends Error {
+  code: number | null;
+  constructor(message: string, code?: number) {
+    super(message);
+    this.name = "ZcaApiError";
+    this.code = code ?? null;
+  }
 }
 
 const KEY = { cookie: [{ key: "zpsid", value: "v" }], imei: "device-1", userAgent: "agent" };
 const never = new AbortController().signal;
 let listener: FakeListener;
+const api = {
+  getOwnId: () => "own",
+  sendMessage: vi.fn(),
+  findUser: vi.fn(),
+  getUserInfo: vi.fn(),
+  getFriendRequestStatus: vi.fn(),
+  sendFriendRequest: vi.fn(),
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
   lib.options.splice(0);
   listener = new FakeListener();
   listener.start.mockImplementation(() => queueMicrotask(() => listener.emit("connected")));
-  lib.login.mockResolvedValue({ listener });
+  lib.login.mockResolvedValue({ listener, ...api });
 });
 
 async function opened() {
@@ -192,7 +218,7 @@ describe("opening with a key", () => {
     );
     await expect(createZaloAdapter().open(KEY, never)).rejects.not.toBeInstanceOf(SessionEnded);
     listener = new FakeListener();
-    lib.login.mockResolvedValue({ listener });
+    lib.login.mockResolvedValue({ listener, ...api });
     listener.start.mockImplementation(() =>
       queueMicrotask(() => listener.emit("closed", 3003, "")),
     );
@@ -209,7 +235,7 @@ describe("opening with a key", () => {
     const opening = createZaloAdapter().open(KEY, abort.signal);
     abort.abort();
     await expect(opening).rejects.toThrow();
-    finish({ listener });
+    finish({ listener, ...api });
     await new Promise((resolve) => setImmediate(resolve));
     expect(listener.start).not.toHaveBeenCalled();
   });
@@ -226,35 +252,400 @@ describe("opening with a key", () => {
 });
 
 describe("messages", () => {
-  const message = (type: number) => ({
+  const SENT = 1766373300000;
+  const data = (more: object = {}) => ({
+    msgId: "m1",
+    uidFrom: "u1",
+    msgType: "webchat",
+    ts: `${SENT}`,
+    content: "Chị gửi em số nhà ạ",
+    dName: "marker",
+    ...more,
+  });
+  const message = (more: object = {}, type = 0, isSelf = false) => ({
     type,
-    threadId: "marker",
-    data: { ts: "1766373300000", content: "marker", dName: "marker", uidFrom: "marker" },
+    isSelf,
+    threadId: "u1",
+    data: data(more),
+  });
+  async function listening() {
+    const { connection } = await opened();
+    const got: Incoming[] = [];
+    const faults: unknown[] = [];
+    connection.onMessage((incoming) => got.push(incoming));
+    connection.onUnreadable((why) => faults.push(why));
+    return { connection, got, faults };
+  }
+
+  it("brings a person's text with its id, its sender and its time, and no name", async () => {
+    const { got } = await listening();
+    listener.emit("message", message());
+    expect(got).toEqual([
+      {
+        ref: "m1",
+        from: "u1",
+        at: new Date(SENT),
+        body: { kind: "text", text: "Chị gửi em số nhà ạ" },
+      },
+    ]);
   });
 
-  it("passes the time of a person's message and nothing else", async () => {
-    const { connection } = await opened();
-    const onMessage = vi.fn();
-    connection.onMessage(onMessage);
-    listener.emit("message", message(0));
-    expect(onMessage.mock.calls).toEqual([[new Date(1766373300000)]]);
+  it.each([
+    ["chat.photo", "photo"],
+    ["share.file", "file"],
+    ["chat.voice", "voice"],
+    ["chat.sticker", "sticker"],
+    ["chat.video.msg", "other"],
+    ["chat.recommended", "other"],
+  ])("brings %s as its kind, with no address and no caption", async (msgType, kind) => {
+    const { got } = await listening();
+    const content = {
+      href: "https://files.example.test/marker",
+      title: "marker",
+      description: "x",
+    };
+    listener.emit("message", message({ msgType, content }));
+    expect(got.map((m) => m.body)).toEqual([{ kind }]);
   });
 
-  it("drops a group's message", async () => {
+  it("never brings a group's message or one of the account itself, live or caught up", async () => {
+    const { got } = await listening();
+    listener.emit("message", message({}, 1));
+    listener.emit("message", message({}, 0, true));
+    listener.emit("message", message({ uidFrom: "own" }));
+    listener.emit("old_messages", [message({}, 1)], 1);
+    listener.emit("old_messages", [message({}, 0, true), message({ uidFrom: "own" })], 0);
+    expect(got).toEqual([]);
+  });
+
+  it("brings the recent messages Zalo gives when asked, without the recalled ones", async () => {
+    const { connection, got } = await listening();
+    listener.emit("cipher_key", "k");
+    connection.catchUp();
+    expect(listener.requestOldMessages.mock.calls).toEqual([[0]]);
+    const recalled = message({ msgId: "m3", content: { deleteMsg: 1 } });
+    listener.emit("old_messages", [message(), message({ msgId: "m2" }), recalled], 0);
+    expect(got.map((m) => m.ref)).toEqual(["m1", "m2"]);
+  });
+
+  it("asks only once Zalo gave the key its answer is written with", async () => {
+    const { connection } = await listening();
+    connection.catchUp();
+    expect(listener.requestOldMessages).not.toHaveBeenCalled();
+    listener.emit("cipher_key", "k");
+    expect(listener.requestOldMessages).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps what comes before anyone listens", async () => {
     const { connection } = await opened();
-    const onMessage = vi.fn();
-    connection.onMessage(onMessage);
-    listener.emit("message", message(1));
-    expect(onMessage).not.toHaveBeenCalled();
+    listener.emit("message", message());
+    const got: Incoming[] = [];
+    connection.onMessage((incoming) => got.push(incoming));
+    listener.emit("message", message({ msgId: "m2" }));
+    expect(got.map((m) => m.ref)).toEqual(["m1", "m2"]);
+  });
+
+  it.each([
+    ["no data", { type: 0, isSelf: false, data: null }],
+    ["no id", message({ msgId: undefined })],
+    ["no sender", message({ uidFrom: "" })],
+  ])("says a message with %s was lost, and brings the ones around it", async (_what, broken) => {
+    const { got, faults } = await listening();
+    listener.emit("old_messages", [message(), broken, message({ msgId: "m2" })], 0);
+    listener.emit("message", broken);
+    expect(got.map((m) => m.ref)).toEqual(["m1", "m2"]);
+    expect(faults).toEqual([{ fault: "answer" }, { fault: "answer" }]);
+  });
+
+  it("cuts a long text and says so, and drops what a database cannot hold", async () => {
+    const { got } = await listening();
+    listener.emit("message", message({ content: "a".repeat(12_000) }));
+    listener.emit("message", message({ content: "a".repeat(LIMITS.receiveChars) }));
+    listener.emit("message", message({ content: "a\0b" }));
+    listener.emit("message", message({ content: `${"a".repeat(LIMITS.receiveChars - 1)}😀` }));
+    expect(got.map((m) => m.body)).toEqual([
+      { kind: "text", text: "a".repeat(LIMITS.receiveChars), cut: true },
+      { kind: "text", text: "a".repeat(LIMITS.receiveChars) },
+      { kind: "text", text: "ab" },
+      { kind: "text", text: `${"a".repeat(LIMITS.receiveChars - 1)}\ufffd`, cut: true },
+    ]);
   });
 
   it("uses the time it came when Zalo's is not a time", async () => {
+    const { got } = await listening();
+    listener.emit("message", message({ ts: "marker" }));
+    expect(Math.abs(got[0]!.at.getTime() - Date.now())).toBeLessThan(5_000);
+  });
+});
+
+describe("a call Zalo never answers", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const stalled = () =>
+    vi.fn(
+      (_: unknown, init?: RequestInit) =>
+        new Promise<Response>((_done, fail) =>
+          init?.signal?.addEventListener("abort", () => fail(init.signal!.reason)),
+        ),
+    );
+  const ask = () =>
+    (lib.options[0]!.polyfill as typeof fetch)("https://zalo.example.test/send", {
+      method: "POST",
+    });
+
+  it("is stopped when the task gives it up, so that it cannot arrive later", async () => {
+    vi.stubGlobal("fetch", stalled());
+    const given = new AbortController();
+    const limit = vi.spyOn(AbortSignal, "timeout").mockReturnValue(given.signal);
+    await opened();
+    const call = ask();
+    given.abort(new Error("given up"));
+    await expect(call).rejects.toThrow("given up");
+    expect(limit).toHaveBeenCalledExactlyOnceWith(LIMITS.zaloCallMs);
+  });
+
+  it("is not timed while a person still scans the code", async () => {
+    const fetched = stalled();
+    vi.stubGlobal("fetch", fetched);
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    lib.loginQR.mockImplementation(async () => void ask());
+    void createZaloAdapter()
+      .requestCode(
+        { onCode: vi.fn(), onScanned: vi.fn(), onExpired: vi.fn(), onDeclined: vi.fn() },
+        never,
+      )
+      .catch(() => undefined);
+    expect(fetched).toHaveBeenCalledOnce();
+    expect(limit).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the task table may ask", () => {
+  it("knows the account that is connected", async () => {
+    expect((await opened()).connection.ownId).toBe("own");
+  });
+
+  it("sends the text as it is to one person", async () => {
     const { connection } = await opened();
-    const onMessage = vi.fn();
-    connection.onMessage(onMessage);
-    listener.emit("message", { type: 0, data: { ts: "marker" } });
-    const [at] = onMessage.mock.calls[0] as [Date];
-    expect(Math.abs(at.getTime() - Date.now())).toBeLessThan(5_000);
+    api.sendMessage.mockResolvedValue({ message: { msgId: 987 }, attachment: [] });
+    expect(await connection.sendText("u1", "Dạ em gửi ạ\n@u2")).toEqual({ ref: "987" });
+    expect(api.sendMessage.mock.calls).toEqual([["Dạ em gửi ạ\n@u2", "u1", 0]]);
+  });
+
+  it("a send answered with a number: nobody knows, and the number is kept for the log", async () => {
+    const { connection } = await opened();
+    api.sendMessage.mockRejectedValue(new ZaloApiError("marker", -201));
+    const failure = await connection.sendText("u1", "a").catch((e: unknown) => e);
+    expect(failure).not.toBeInstanceOf(ZaloRefused);
+    expect(failure).toMatchObject({ fault: "zalo", code: -201 });
+    expect(String(failure)).not.toContain("marker");
+  });
+
+  it.each([
+    ["status 500", new ZaloApiError("Request failed with status code 500")],
+    ["an answer nobody can read", new ZaloApiError("Failed to parse response data")],
+    ["a call that was cut, whose error has a number too", new DOMException("cut", "AbortError")],
+    ["the network", new TypeError("fetch failed")],
+  ])("does not read %s as a refusal", async (_what, error) => {
+    const { connection } = await opened();
+    api.sendMessage.mockRejectedValue(error);
+    const failure = await connection.sendText("u1", "a").catch((e: unknown) => e);
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure).not.toBeInstanceOf(ZaloRefused);
+  });
+
+  it.each([{ message: null, attachment: [] }, { message: {} }, undefined])(
+    "does not know what became of a send answered with %j",
+    async (answer) => {
+      const { connection } = await opened();
+      api.sendMessage.mockResolvedValue(answer);
+      const failure = await connection.sendText("u1", "a").catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).not.toBeInstanceOf(ZaloRefused);
+    },
+  );
+
+  describe("an invitation to be friends (row ZL-4)", () => {
+    it("carries the greeting as it is to one person, once: the words first, as the library wants them", async () => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockResolvedValue("");
+      expect(await connection.askFriend("u1", "Chào anh chị\nêm 🙂")).toEqual({ now: "asked" });
+      expect(api.sendFriendRequest.mock.calls).toEqual([["Chào anh chị\nêm 🙂", "u1"]]);
+    });
+
+    // The note on sendFriendRequest in zca-js 2.4.0: 225 friends already, 222 they had asked us, so this accepts them.
+    it.each([225, 222])("answered with %i: they are friends now", async (code) => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
+      expect(await connection.askFriend("u1", "a")).toEqual({ now: "friend" });
+      expect(api.sendFriendRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it("answered with 215, they block us: refused, with the number", async () => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", 215));
+      const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(ZaloRefused);
+      expect(failure).toMatchObject({ code: 215 });
+      expect(String(failure)).not.toContain("marker");
+    });
+
+    it.each([-201, 0, 216, 221])(
+      "answered with %i, which nobody explains: not a refusal, and the number is kept for the log",
+      async (code) => {
+        const { connection } = await opened();
+        api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
+        const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+        expect(failure, "unknown code reported as refused").not.toBeInstanceOf(ZaloRefused);
+        expect(failure).toMatchObject({ fault: "zalo", code });
+        expect(String(failure)).not.toContain("marker");
+      },
+    );
+
+    it.each([
+      ["status 500", new ZaloApiError("Request failed with status code 500")],
+      ["a call that was cut, whose error has a number too", new DOMException("cut", "AbortError")],
+      ["the network", new TypeError("fetch failed")],
+      [
+        "another error that has the number of a friend",
+        Object.assign(new Error("x"), { code: 225 }),
+      ],
+    ])("does not know what became of it after %s", async (_what, error) => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(error);
+      const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).not.toBeInstanceOf(ZaloRefused);
+    });
+  });
+
+  it("finds nobody when Zalo says 216 or nothing", async () => {
+    const { connection } = await opened();
+    api.findUser.mockRejectedValueOnce(new ZaloApiError("marker", 216));
+    expect(await connection.findUser("0900000001", true)).toEqual({ found: false });
+    for (const nothing of [null, undefined, {}, { uid: "" }]) {
+      api.findUser.mockResolvedValueOnce(nothing);
+      expect(await connection.findUser("0900000001", true)).toEqual({ found: false });
+    }
+    expect(api.findUser).toHaveBeenCalledWith("0900000001");
+  });
+
+  it("reads another number of a look-up as a refusal", async () => {
+    const { connection } = await opened();
+    api.findUser.mockRejectedValue(new ZaloApiError("marker", 221));
+    await expect(connection.findUser("0900000001", false)).rejects.toMatchObject({ code: 221 });
+  });
+
+  const PICTURES = ".zadn.vn";
+  const PERSON = { uid: "u1", display_name: "[Tên]", avatar: `https://s120${PICTURES}/a.jpg` };
+
+  it("gives the friendship and no name and no picture without a card", async () => {
+    const { connection } = await opened();
+    api.findUser.mockResolvedValue(PERSON);
+    api.getFriendRequestStatus.mockResolvedValue({
+      ...{ is_friend: 1, is_requested: 0, is_requesting: 0 },
+    });
+    expect(
+      await connection.findUser("0900000001", false),
+      "whether they are friends is not known without a card",
+    ).toEqual({
+      found: true,
+      user: "u1",
+      relation: "friend",
+    });
+    expect(api.getFriendRequestStatus).toHaveBeenCalledExactlyOnceWith("u1");
+  });
+
+  it.each([
+    [{ is_friend: 1, is_requested: 0, is_requesting: 0 }, "friend"],
+    [{ is_friend: 0, is_requested: 0, is_requesting: 1 }, "asked"],
+    [{ is_friend: 0, is_requested: 1, is_requesting: 0 }, "asked-us"],
+    [{ is_friend: 0, is_requested: 0, is_requesting: 0 }, "none"],
+    // Zalo leaves one out: nobody can say that they are strangers.
+    [{}, "unknown"],
+    [{ is_friend: 0 }, "unknown"],
+    [{ is_friend: 0, is_requested: 0 }, "unknown"],
+    [{ is_requested: 0, is_requesting: 0 }, "unknown"],
+    [{ is_friend: 0, is_requesting: 1 }, "asked"],
+    [null, "unknown"],
+    [new ZaloApiError("marker", 1), "unknown"],
+  ])("gives the card with the friendship %j as %s", async (status, relation) => {
+    const { connection } = await opened();
+    api.findUser.mockResolvedValue(PERSON);
+    if (status instanceof Error) api.getFriendRequestStatus.mockRejectedValue(status);
+    else api.getFriendRequestStatus.mockResolvedValue(status);
+    expect(await connection.findUser("0900000001", true)).toEqual({
+      found: true,
+      user: "u1",
+      relation,
+      name: "[Tên]",
+      avatarUrl: PERSON.avatar,
+    });
+  });
+
+  it("logs the three numbers of a friendship as Zalo gave them, and nothing of who it is", async () => {
+    const { connection } = await opened();
+    const out = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    api.findUser.mockResolvedValue(PERSON);
+    api.getFriendRequestStatus.mockResolvedValue({
+      is_friend: 0,
+      is_requested: 0,
+      is_requesting: 1,
+      addFriendPrivacy: 7,
+    });
+    await connection.findUser("0900000001", true);
+    const lines = out.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+    out.mockRestore();
+    expect(lines).toEqual([
+      {
+        at: expect.any(String),
+        event: "friendship",
+        isFriend: 0,
+        isRequested: 0,
+        isRequesting: 1,
+      },
+    ]);
+  });
+
+  it.each([
+    `http://s120${PICTURES}/a.jpg`,
+    `https://s120${PICTURES}.example.test/a.jpg`,
+    "https://pictures.example.test/a.jpg",
+    "javascript:alert(1)",
+    "",
+    undefined,
+  ])("leaves out a picture at %s", async (avatar) => {
+    const { connection } = await opened();
+    api.findUser.mockResolvedValue({ ...PERSON, avatar });
+    api.getFriendRequestStatus.mockResolvedValue(null);
+    expect(await connection.findUser("0900000001", true)).not.toHaveProperty("avatarUrl");
+  });
+
+  it.each([
+    ["84900000001", "0900000001"],
+    ["+84900000001", "0900000001"],
+    ["0900000001", "0900000001"],
+    ["", undefined],
+    ["840900000001", undefined],
+    ["1234", undefined],
+    [undefined, undefined],
+  ])("reads the number %s of a profile as %s", async (phoneNumber, phone) => {
+    const { connection } = await opened();
+    api.getUserInfo.mockResolvedValue({ changed_profiles: { u1_0: { phoneNumber } } });
+    expect(await connection.readProfile("u1")).toEqual(phone ? { phone } : {});
+    expect(api.getUserInfo).toHaveBeenCalledWith("u1");
+  });
+
+  it("gives no number of somebody else, and none when Zalo gives no profile", async () => {
+    const { connection } = await opened();
+    api.getUserInfo.mockResolvedValue({
+      changed_profiles: { u2_0: { phoneNumber: "0900000002" } },
+    });
+    expect(await connection.readProfile("u1")).toEqual({});
+    api.getUserInfo.mockResolvedValue({ changed_profiles: {}, unchanged_profiles: {} });
+    expect(await connection.readProfile("u1")).toEqual({});
   });
 });
 
@@ -290,7 +681,7 @@ describe("a code", () => {
     s.say(0, { image: "UE5H", code: "c", token: "t" });
     s.say(2, { display_name: "[Tên]", avatar: "marker" });
     s.say(4, { cookie: KEY.cookie, imei: KEY.imei, userAgent: KEY.userAgent });
-    s.settle().resolve({ listener });
+    s.settle().resolve({ listener, ...api });
     const login = await s.login;
     expect(s.events.onCode).toHaveBeenCalledWith("UE5H");
     expect(s.events.onScanned).toHaveBeenCalledWith("[Tên]");

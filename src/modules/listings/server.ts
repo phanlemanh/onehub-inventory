@@ -301,9 +301,26 @@ export { listingLoadStatements, type Statement as ListingStatement } from "./loa
 // Row 16 (gui-link): which listings may go into a share link, answered by the module that owns the rule (decision 0072).
 export { checkSendable, type SendCheck } from "./send-check";
 export { listingUnitCodes } from "./unit-codes";
+// Rows ZL-2 and ZL-3: the owners' units the person of the session keeps, and the units beside a conversation.
+export {
+  keepsListing,
+  readHolders,
+  readKeptUnits,
+  readOwnerIds,
+  readUnitsById,
+  readUnitsOfOwner,
+  type KeptUnit,
+  type UnitHolder,
+} from "./kept-units";
 
 // Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.
-export { readToday, noReveals, type RevealsReader, type TodayData } from "./today-read";
+export {
+  readRoundStarts,
+  readToday,
+  noReveals,
+  type RevealsReader,
+  type TodayData,
+} from "./today-read";
 
 /** What the Today read gives a screen: the list, a person who is not a list agent, or why there is none to show. */
 export type MyToday =

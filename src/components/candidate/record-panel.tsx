@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -196,34 +197,57 @@ export function useDraftSeed(): string {
   return useSyncExternalStore(subscribeAddress, readDraftSeed, () => "");
 }
 
-/** Opens the draft in place: a new history entry, so the browser's back closes it (the add button, VP10-4). */
+/** The question of the record panel on the page while something is open in it; null otherwise. */
+let panelAsk: ((go: () => void) => void) | null = null;
+
+/**
+ * Runs `go` through the question of the record panel on the page (row NQ-B): what is typed in the open record, draft or
+ * send panel is asked about first. At once when nothing is open there or nothing is typed. Whatever opens over the
+ * record from outside it goes this way.
+ */
+export function leaveOpenRecord(go: () => void): void {
+  if (panelAsk) panelAsk(go);
+  else go();
+}
+
+/** Whether the draft of a new record is open now; the send panel stands in the same slot but is not that draft. */
+const draftOpenNow = (): boolean =>
+  new URLSearchParams(window.location.search).get(DRAFT_PARAM) === "1" &&
+  !sendOpenIn(window.location.search);
+
+/** Moves the address in place with a new history entry, so the browser's back closes what it opens. */
+function pushAddress(href: string): void {
+  window.history.pushState(window.history.state, "", `${href}${window.location.hash}`);
+  window.dispatchEvent(new Event(ADDRESS_EVENT));
+}
+
+/**
+ * Opens the draft in place (the add button, VP10-4), asking first about what is typed in the open record. A draft
+ * already open stays with its words, so nothing is asked then.
+ */
 export function openDraftAddress(): void {
-  window.history.pushState(
-    window.history.state,
-    "",
-    `${draftHref(window.location.pathname, window.location.search)}${window.location.hash}`,
-  );
-  window.dispatchEvent(new Event(ADDRESS_EVENT));
+  const go = () => pushAddress(draftHref(window.location.pathname, window.location.search));
+  if (draftOpenNow()) go();
+  else leaveOpenRecord(go);
 }
 
-/** Row 16: opens the send panel in place, a new history entry, so the browser's back closes it. */
+/** Row 16: opens the send panel in place, asking first about what is typed in the open record. */
 export function openSendAddress(): void {
-  window.history.pushState(
-    window.history.state,
-    "",
-    `${sendHref(window.location.pathname, window.location.search)}${window.location.hash}`,
-  );
-  window.dispatchEvent(new Event(ADDRESS_EVENT));
+  leaveOpenRecord(() => pushAddress(sendHref(window.location.pathname, window.location.search)));
 }
 
-/** Row 12b: opens the draft in place with the code typed in the add row, as openDraftAddress opens the plain one. */
-export function openSeededDraftAddress(seed: string): void {
-  window.history.pushState(
-    window.history.state,
-    "",
-    `${seededDraftHref(window.location.pathname, window.location.search, seed)}${window.location.hash}`,
-  );
-  window.dispatchEvent(new Event(ADDRESS_EVENT));
+/**
+ * Row 12b: opens the draft in place with the code typed in the add row, as openDraftAddress opens the plain one; a draft
+ * already open takes the code and keeps its words. `onOpen` runs just before the address moves, never when the person
+ * chose to stay.
+ */
+export function openSeededDraftAddress(seed: string, onOpen?: () => void): void {
+  const go = () => {
+    onOpen?.();
+    pushAddress(seededDraftHref(window.location.pathname, window.location.search, seed));
+  };
+  if (draftOpenNow()) go();
+  else leaveOpenRecord(go);
 }
 
 /**
@@ -244,12 +268,14 @@ export function closeSendAddress(): void {
 }
 
 /**
- * Row 18b: closes the open record in place, once what it showed is gone (a listing removed from its own «…»): the entry
- * becomes the page without the record, so the browser's back does not open a record that no longer exists.
+ * Row 18b: closes the record `id` in place, once what it showed is gone (a listing removed from its own «…»): the entry
+ * becomes the page without the record, so the browser's back does not open a record that no longer exists. Nothing moves
+ * when another record, or none, is open by the time the removal is answered: that one stays, with what is typed in it.
  */
-export function closeRecordAddress(param: string = RECORD_PARAM): void {
+export function closeRecordAddress(id: string): void {
+  if (recordIdIn(window.location.search) !== id) return;
   const next = new URLSearchParams(window.location.search);
-  next.delete(param);
+  next.delete(RECORD_PARAM);
   const query = next.toString();
   window.history.replaceState(
     window.history.state,
@@ -267,11 +293,24 @@ export function useSendOpen(): boolean {
   return useSyncExternalStore(subscribeAddress, sendOpenNow, sendClosedOnServer);
 }
 
-/**
- * Opens a record in place of the draft once the draft is saved (row 12, AC-1): the draft's history entry becomes the
- * record's, so the same panel shows the new record and the browser's back goes where the person was before the draft.
- */
+/** Opens a record in place of what the panel shows, asking first about what is typed there. */
 export function openRecordAddress(id: string): void {
+  leaveOpenRecord(() => replaceWithRecord(id));
+}
+
+/**
+ * Opens a record in place of the draft once the draft is saved (row 12, AC-1), or from inside the draft: the draft's
+ * history entry becomes the record's, so the same panel shows the record and the browser's back goes where the person
+ * was before the draft. Nothing is asked: the draft's words are saved, or its own answer says the unit has a record.
+ * False, and nothing moves, when the draft is not open any more: the person went elsewhere before the save answered.
+ */
+export function openSavedRecordAddress(id: string): boolean {
+  if (!draftOpenNow()) return false;
+  replaceWithRecord(id);
+  return true;
+}
+
+function replaceWithRecord(id: string): void {
   window.history.replaceState(
     window.history.state,
     "",
@@ -310,36 +349,49 @@ interface RecordFrame {
   /** Where a state of the record draws its own foot instead of the record's footer. */
   foot: HTMLElement | null;
   takeFoot: (taken: boolean) => void;
-  /** Keeps what leaving the record now would drop, for the panel's next Đóng, Esc, Trước or Sau. */
-  setLeave: (leave: RecordLeave | null) => void;
-  /** Runs `go` at once, or after the person chose to drop what `leave` would lose. */
+  /**
+   * Keeps what leaving the record now would drop from one part of it, under that part's own key: the unit's edit and
+   * the owner part may both be typed in, and one never forgets the other.
+   */
+  setLeave: (part: string, leave: RecordLeave | null) => void;
+  /** Runs `go` at once, or after the person chose to drop what `leave` would lose; without `leave`, every part. */
   ask: (go: () => void, leave?: RecordLeave | null) => void;
 }
 
 const RecordFrameContext = createContext<RecordFrame | null>(null);
 
 /**
- * Tells the panel what leaving the record now would drop; null when nothing. The body calls it on every render, so the
- * panel always asks about the latest state.
+ * Tells the panel what leaving the record now would drop from this part of it; null when nothing. The part calls it on
+ * every render, so the panel always asks about the latest state, and each part is remembered apart from the others.
  */
 export function useRecordLeave(leave: RecordLeave | null): void {
-  const frame = useContext(RecordFrameContext);
+  const setLeave = useContext(RecordFrameContext)?.setLeave;
+  const part = useId();
   useEffect(() => {
-    frame?.setLeave(leave);
+    setLeave?.(part, leave);
   });
-  useEffect(() => () => frame?.setLeave(null), [frame]);
+  useEffect(() => () => setLeave?.(part, null), [setLeave, part]);
 }
 
 /** The fields whose typing a leave keeps: text, and the trigger of a choice or a suggestion input. */
 const FIELD_SELECTOR = "input, textarea, [role=combobox]";
 
-/** The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body). */
-export function useLeaveAsk(nested = false) {
+/**
+ * The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body).
+ * `about` names what is open here now, null when nothing is. A question still waiting goes when that changes some other
+ * way than its answer (the browser's Back): kept, it would come up over the next thing opened and close that one.
+ */
+export function useLeaveAsk(about: string | null, nested = false) {
   const [asking, setAsking] = useState<{
     leave: RecordLeave;
     go: () => void;
     onStay?: () => void;
   } | null>(null);
+  const [askedAbout, setAskedAbout] = useState(about);
+  if (askedAbout !== about) {
+    setAskedAbout(about);
+    setAsking(null);
+  }
   const lastField = useRef<HTMLElement | null>(null);
   /** Leaves through `go`, asking first when `leave` is dirty; `onStay` runs when the person stays. */
   const ask = useCallback((go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {
@@ -348,8 +400,14 @@ export function useLeaveAsk(nested = false) {
       go();
       return;
     }
+    // The field noted inside wins: a question raised from the grid's add row still gives focus back to what was typed.
     const active = document.activeElement;
-    if (active instanceof HTMLElement && active.matches(FIELD_SELECTOR)) lastField.current = active;
+    if (
+      !lastField.current?.isConnected &&
+      active instanceof HTMLElement &&
+      active.matches(FIELD_SELECTOR)
+    )
+      lastField.current = active;
     setAsking({ leave, go, onStay });
   }, []);
   /** Remembers the last field the person was in, so staying gives focus back to it. */
@@ -360,6 +418,7 @@ export function useLeaveAsk(nested = false) {
     asking?.onStay?.();
     setAsking(null);
     const back = lastField.current;
+    lastField.current = null;
     requestAnimationFrame(() => {
       if (back?.isConnected) back.focus();
     });
@@ -415,11 +474,13 @@ export function RecordFoot({ children }: { children: ReactNode }) {
 
 /** Asks before a body's own way out (the edit state's «Thôi»): the panel's question, or the body's own outside it. */
 export function useRecordAsk(): {
-  ask: (go: () => void, leave: RecordLeave | null) => void;
+  /** Without `leave`, every part of the record is asked about. */
+  ask: (go: () => void, leave?: RecordLeave | null) => void;
   dialog: ReactNode;
 } {
   const frame = useContext(RecordFrameContext);
-  const local = useLeaveAsk();
+  // Outside the panel the body is drawn for one record alone, and its question leaves the page with it.
+  const local = useLeaveAsk(null);
   return frame ? { ask: frame.ask, dialog: null } : { ask: local.ask, dialog: local.dialog };
 }
 
@@ -672,14 +733,50 @@ export function RecordPanel({
   const view = draftOpen ? draft.render() : openId === null ? null : render(openId);
   const previous = index > 0 ? ids[index - 1] : undefined;
   const next = index >= 0 && index < ids.length - 1 ? ids[index + 1] : undefined;
-  // Leaving with something typed asks first (VP10-4): the body says what would be lost, the panel asks.
-  const leaveRef = useRef<RecordLeave | null>(null);
-  const leaveAsk = useLeaveAsk(isPhone);
+  // Leaving with something typed asks first (VP10-4): each part of the body says what would be lost, the panel asks once
+  // for all of them, in the words of the first one typed in (row NQ-B).
+  const parts = useRef(new Map<string, RecordLeave>());
+  // Set while an action goes on: what it opens in turn is already agreed to.
+  const going = useRef(false);
+  // The send panel stands where the draft stands, under the draft's key: to the question they are two things.
+  const sendOpen = useSendOpen();
+  const leaveAsk = useLeaveAsk(draftOpen && sendOpen ? SEND_PARAM : shownKey, isPhone);
   const { ask } = leaveAsk;
-  const tryLeave = useCallback<RecordGuard>(
-    (go, onStay) => ask(go, leaveRef.current, onStay),
+  const askFor = useCallback(
+    (go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {
+      if (going.current) return go();
+      const goOn = () => {
+        going.current = true;
+        try {
+          if (leave === undefined) for (const part of [...parts.current.values()]) part.onLeave?.();
+          go();
+        } finally {
+          going.current = false;
+        }
+      };
+      if (leave !== undefined) return ask(goOn, leave, onStay);
+      const typed = [...parts.current.values()].find((part) => part.dirty);
+      ask(goOn, typed ? { ...typed, onLeave: undefined } : null, onStay);
+    },
     [ask],
   );
+  const setLeave = useCallback((part: string, leave: RecordLeave | null) => {
+    if (leave) parts.current.set(part, leave);
+    else parts.current.delete(part);
+  }, []);
+  // A record that closed is still drawn while it fades: its words are gone already, so nothing is asked about them.
+  const isOpen = shownKey !== null;
+  const tryLeave = useCallback<RecordGuard>(
+    (go, onStay) => (isOpen ? askFor(go, undefined, onStay) : go()),
+    [askFor, isOpen],
+  );
+  useEffect(() => {
+    if (!isOpen) return;
+    panelAsk = tryLeave;
+    return () => {
+      if (panelAsk === tryLeave) panelAsk = null;
+    };
+  }, [isOpen, tryLeave]);
   useEffect(() => {
     if (!guardRef) return;
     guardRef.current = tryLeave;
@@ -722,12 +819,10 @@ export function RecordPanel({
     () => ({
       foot,
       takeFoot: setFootTaken,
-      setLeave: (leave) => {
-        leaveRef.current = leave;
-      },
-      ask: (go, leave) => ask(go, leave === undefined ? leaveRef.current : leave),
+      setLeave,
+      ask: askFor,
     }),
-    [foot, ask],
+    [foot, setLeave, askFor],
   );
   const focusRow = useCallback(() => {
     if (lastWasDraft.current) {
@@ -757,7 +852,12 @@ export function RecordPanel({
   }, []);
   /** The record's foot: its own footer, unless a state of its body drew its own there (VP10-4, the edit state). */
   const footer = (
-    <div ref={setFoot} data-slot="record-panel-foot" className="contents">
+    <div
+      ref={setFoot}
+      data-slot="record-panel-foot"
+      className="contents"
+      onFocusCapture={(event) => leaveAsk.noteField(event.target)}
+    >
       {view?.footer && !footTaken ? <RecordFooter>{view.footer}</RecordFooter> : null}
     </div>
   );

@@ -1,0 +1,832 @@
+// @vitest-environment jsdom
+// Row ZL-5 (nhan-chu-nha-tu-hom-nay), Task 6: the drawer of «Nhắn» on Today. The question stands written, a person reads it,
+// changes it and presses once (SP-3); what was typed is never lost, and nothing is looked up, invited or sent by itself.
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import type { Listing } from "@/generated/ontology";
+import { SessionRoles } from "@/modules/identity/ui";
+import type { TodayQueue } from "@/modules/listings";
+import type { AsksView, AskView, EntryView } from "@/modules/messaging";
+import { InboxDrafts } from "@/modules/messaging/ui";
+import { TodayScreen } from "@/modules/workspace/ui/today-screen";
+
+import { setWidth } from "./hom-nay-kho";
+
+const { refresh, notifyResult } = vi.hoisted(() => ({ refresh: vi.fn(), notifyResult: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult }));
+
+const NOW = new Date("2026-12-25T10:00:00+07:00");
+const AT = "2026-12-25T09:30:00+07:00";
+const COMPANY = "[Tên sàn]";
+const PRICE =
+  "Chào anh chị, em ở sàn [Tên sàn]. Căn S1.01-0901 mình còn bán giá 5,71 tỷ không ạ? Có đổi gì anh chị nhắn em với ạ.";
+const NEW_PRICE = PRICE.replace("5,71", "5,9");
+const HOLD =
+  "Chào anh chị, em ở sàn [Tên sàn]. Căn S1.01-0903 mình đang tạm ngừng bán. Giờ anh chị muốn bán lại chưa ạ?";
+
+const listing = (n: number, extra: Partial<Listing> = {}): Listing => ({
+  id: `l-00${n}`,
+  companyId: "co-a",
+  buildingName: "[Tên]",
+  unitNumber: `S1.01-090${n}`,
+  standardStatus: "Active",
+  listPrice: 5_710_000_000,
+  listAgentKey: "agent-a",
+  version: 1,
+  ...extra,
+});
+const queueAt = (listPrice = 5_710_000_000): TodayQueue => ({
+  held: 3,
+  due: 2,
+  items: [1, 2].map((n) => ({
+    listing: listing(n, { listPrice }),
+    heldDays: 31,
+    reason: "price-held" as const,
+    revealedAt: null,
+  })),
+  reminders: {
+    kept: 1,
+    asked: 0,
+    items: [
+      {
+        listing: listing(3, { standardStatus: "Hold" }),
+        status: "Hold",
+        days: 40,
+        revealedAt: null,
+      },
+    ],
+  },
+});
+const ASKS: AsksView = { zalo: "connected", reach: ["l-001", "l-002", "l-003"], marks: {} };
+
+const A = { contactId: "c-a", name: "[Tên] A" };
+const B = { contactId: "c-b", name: "[Tên] B" };
+const out = (over: Partial<Extract<EntryView, { kind: "out" }>> = {}): EntryView => ({
+  id: "e-1",
+  seq: 1,
+  kind: "out",
+  at: AT,
+  author: "[Tên] D",
+  text: "Căn mình còn bán không ạ?",
+  delivery: "delivered",
+  ...over,
+});
+const into = (over: Partial<Extract<EntryView, { kind: "in" }>> = {}): EntryView => ({
+  id: "e-2",
+  seq: 2,
+  kind: "in",
+  wroteAt: AT,
+  body: "text",
+  text: "Vẫn giá cũ em nhé.",
+  ...over,
+});
+const view = (over: Partial<AskView> = {}, talk: Partial<AskView["talk"]> = {}): AskView => ({
+  owners: [A],
+  contactId: A.contactId,
+  channel: { state: "connected" },
+  shared: false,
+  ...over,
+  talk: { conversationId: "v-a", block: null, entries: [], ...talk },
+});
+
+type Call = { call: string; body?: { requestId: string; contactId: string; text: string } };
+let calls: Call[];
+let answers: Record<string, () => Response | Promise<Response>>;
+const says =
+  (body: unknown, status = 200) =>
+  () =>
+    Response.json(body, { status });
+const lostNet = () => {
+  throw new TypeError("offline");
+};
+const posts = () => calls.filter(({ call }) => call.startsWith("POST"));
+const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+const page = (queue: TodayQueue) => (
+  <InboxDrafts owner="u co-a">
+    <SessionRoles roles={["ListAgent"]}>
+      <TodayScreen state={{ kind: "ready", data: { queue } }} asks={ASKS} company={COMPANY} />
+    </SessionRoles>
+  </InboxDrafts>
+);
+function show(phone = false) {
+  setWidth(phone);
+  return render(page(queueAt()));
+}
+const messageOf = (id: string) =>
+  within(document.querySelector<HTMLElement>(`[data-listing="${id}"]`)!).getByRole("button", {
+    name: /^Nhắn · /,
+    hidden: true,
+  });
+/** `focused`: whether the press leaves the focus on the button; on a Mac, Safari does not. */
+async function open(id = "l-001", focused = true) {
+  const button = messageOf(id);
+  if (focused) button.focus();
+  fireEvent.click(button);
+  await pass(50);
+}
+const drawer = () => screen.queryByRole("dialog");
+const box = () => screen.getByRole<HTMLTextAreaElement>("textbox");
+const write = (value: string) => fireEvent.change(box(), { target: { value } });
+async function press(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await pass(50);
+}
+const markOn = (id: string) =>
+  document.querySelector(`[data-listing="${id}"] [data-part=ask]`)?.textContent ?? null;
+const question = () => screen.queryByRole("alertdialog");
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  calls = [];
+  answers = {
+    "GET /asks": says(ASKS),
+    "GET /asks/l-001": says(view()),
+    "GET /asks/l-002": says(view()),
+    "GET /asks/l-003": says(view()),
+    "POST /asks/l-001": says({ entry: out({ delivery: "sending" }), taskId: "t-1" }),
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const call = `${init?.method ?? "GET"} ${url.replace("/api/v1/messaging", "")}`;
+      calls.push({ call, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+      // Once it is open the drawer names the owner it opened on.
+      const answer = answers[call] ?? answers[call.replace(/\?owner=c-a$/, "")];
+      if (!answer) return Response.json({ why: `no answer for ${call}` }, { status: 500 });
+      return answer();
+    }),
+  );
+  refresh.mockReset();
+  notifyResult.mockReset();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("opening it", () => {
+  it("the question is written, the caret after its last word, and the drawer says whom and about what", async () => {
+    show();
+    await open();
+    expect(drawer()?.textContent).toContain("S1.01-0901 · [Tên] A");
+    expect(drawer()?.textContent).toContain("Giá giữ 31 ngày");
+    expect(box().value).toBe(PRICE);
+    expect(document.activeElement).toBe(box());
+    expect(box().selectionStart).toBe(PRICE.length);
+  });
+
+  it("a unit of the other frame is asked about its own task", async () => {
+    show(true);
+    await open("l-003");
+    expect(box().value).toBe(HOLD);
+  });
+
+  it("the last messages stand above the box, with no second way to send", async () => {
+    answers["GET /asks/l-001"] = says(
+      view({}, { entries: [out({ delivery: "not-sent" }), into()] }),
+    );
+    show();
+    await open();
+    expect(drawer()?.textContent).toContain("Vẫn giá cũ em nhé.");
+    expect(screen.queryByRole("button", { name: "Gửi lại" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Ghi chú nội bộ" })).toBeNull();
+  });
+
+  it("the text of a message that did not go comes back with its reason", async () => {
+    answers["GET /asks/l-001"] = says(
+      view(
+        { last: { text: "Còn bán không anh?", delivery: "not-sent", why: "refused" } },
+        { entries: [out({ text: "Còn bán không anh?", delivery: "not-sent", why: "refused" })] },
+      ),
+    );
+    show();
+    await open();
+    expect(box().value).toBe("Còn bán không anh?");
+    expect(drawer()?.textContent).toContain("Chưa đi: Zalo từ chối tin này.");
+  });
+
+  it("an owner asked about two units: it says that nobody can tell which one an answer is about", async () => {
+    answers["GET /asks/l-001"] = says(view({ shared: true }, { entries: [into()] }));
+    show();
+    await open();
+    expect(drawer()?.textContent).toContain(
+      "Bạn còn hỏi người này về căn khác. Zalo không cho biết câu trả lời là về căn nào.",
+    );
+  });
+
+  it("opened and closed, ten minutes later: nothing was looked up, invited or sent", async () => {
+    show();
+    await open();
+    await pass(600_000);
+    await press("Đóng");
+    expect(drawer()).toBeNull();
+    expect(calls.filter(({ call }) => !/^GET \/asks(\/l-001(\?owner=c-a)?)?$/.test(call))).toEqual(
+      [],
+    );
+  });
+
+  it("a failed reading offers to read again", async () => {
+    answers["GET /asks/l-001"] = says({}, 500);
+    show();
+    await open();
+    expect(drawer()?.textContent).toContain("Chưa lấy được tin mới");
+    answers["GET /asks/l-001"] = says(view());
+    await press("Thử lại");
+    expect(box().value).toBe(PRICE);
+  });
+});
+
+describe("one press, one message", () => {
+  it("Enter makes a new line and sends nothing", async () => {
+    show();
+    await open();
+    const event = createEvent.keyDown(box(), { key: "Enter" });
+    fireEvent(box(), event);
+    await pass(1_000);
+    expect(event.defaultPrevented).toBe(false);
+    expect(posts(), "sent by Enter").toEqual([]);
+    expect(drawer()?.textContent).not.toContain("Enter để gửi");
+  });
+
+  it("two presses are one message, to one owner, word for word; the drawer closes and the row says so", async () => {
+    show();
+    await open();
+    write("Căn mình còn bán không ạ?");
+    const send = screen.getByRole("button", { name: "Gửi" });
+    fireEvent.click(send);
+    fireEvent.click(send);
+    await pass(50);
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]!.body).toEqual({
+      requestId: expect.any(String),
+      contactId: "c-a",
+      text: "Căn mình còn bán không ạ?",
+    });
+    expect(drawer()).toBeNull();
+    expect(question()).toBeNull();
+    expect(markOn("l-001")).toBe("Đang gửi");
+    expect(document.activeElement, "focus lost").toBe(messageOf("l-001"));
+  });
+
+  it("what went is not in the box the next time", async () => {
+    show();
+    await open();
+    write("Căn mình còn bán không ạ?");
+    await press("Gửi");
+    await open();
+    expect(box().value).toBe(PRICE);
+  });
+
+  it.each([
+    ["nothing", "", "Chưa có chữ nào để gửi."],
+    ["only spaces and line breaks", "  \n ", "Chưa có chữ nào để gửi."],
+    [
+      "one character too many",
+      "a".repeat(2_001),
+      "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.",
+    ],
+  ])("%s: said at the box, no call, the text stays", async (_name, text, why) => {
+    show();
+    await open();
+    write(text);
+    await press("Gửi");
+    expect(drawer()?.textContent).toContain(why);
+    expect(box().value).toBe(text);
+    expect(posts()).toEqual([]);
+  });
+
+  it("an answer that was lost: the row says nobody knows, and pressing again is the same message", async () => {
+    answers["POST /asks/l-001"] = lostNet;
+    show();
+    await open();
+    await press("Gửi");
+    await pass(3_000);
+    expect(drawer()?.textContent).toContain("Chưa rõ đã lưu chưa.");
+    expect(box().value).toBe(PRICE);
+    expect(markOn("l-001")).toBe("Chưa rõ tin đã đi chưa");
+    answers["POST /asks/l-001"] = says({ entry: out(), taskId: "t-1" });
+    await press("Gửi");
+    expect(new Set(posts().map(({ body }) => body!.requestId)).size).toBe(1);
+    expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
+    expect(drawer()).toBeNull();
+  });
+
+  it("closed while nobody knows: no question, and the same words are the same message later", async () => {
+    answers["POST /asks/l-001"] = lostNet;
+    show();
+    await open();
+    write("Căn mình còn bán không ạ?");
+    await press("Gửi");
+    await pass(3_000);
+    await press("Đóng");
+    expect(question()).toBeNull();
+    answers["POST /asks/l-001"] = says({ entry: out(), taskId: "t-1" });
+    await open();
+    expect(box().value).toBe("Căn mình còn bán không ạ?");
+    await press("Gửi");
+    expect(new Set(posts().map(({ body }) => body!.requestId)).size).toBe(1);
+  });
+
+  it("refused by the channel: the text stays, and the reason stands where the button was", async () => {
+    answers["POST /asks/l-001"] = says({ error: "conflict", why: "lost" }, 409);
+    show();
+    await open();
+    answers["GET /asks/l-001"] = says(
+      view({ channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } }, { block: "lost" }),
+    );
+    await press("Gửi");
+    expect(box().value).toBe(PRICE);
+    expect(drawer()?.textContent).toContain("Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.");
+    expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
+    expect(markOn("l-001")).toBeNull();
+  });
+});
+
+describe("the unit went to somebody else", () => {
+  const MOVED = "Tin chưa đi: bạn không còn giữ căn S1.01-0901.";
+
+  it("before the press: nothing is stored, it is said once, and Today is read anew", async () => {
+    answers["POST /asks/l-001"] = says({ error: "conflict", why: "unit-moved" }, 409);
+    show();
+    await open();
+    await press("Gửi");
+    expect(notifyResult.mock.calls).toEqual([[{ message: MOVED }]]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(drawer()).toBeNull();
+    expect(question()).toBeNull();
+  });
+
+  it("after it, before the message left: said once, from what became of the press", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
+    answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([[{ message: MOVED }]]);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("its owner left while the unit stayed: said as that, never that the unit went", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    // The mark of somebody who is no owner any more is not on the row; the unit is still on Today.
+    answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([
+      [{ message: "Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà." }],
+    ]);
+  });
+
+  it("the only owner left, so no owner is there to write to: the same words", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "conflict", why: "not-owner", owners: [] }, 409);
+    answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([
+      [{ message: "Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà." }],
+    ]);
+  });
+
+  it.each([
+    [{ state: "not-done", why: "refused" }, "Tin hỏi về căn S1.01-0901 chưa đi."],
+    [
+      { state: "unclear" },
+      "Chưa rõ tin hỏi về căn S1.01-0901 đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.",
+    ],
+  ])("no mark is left to say it: %o is said once", async (end, message) => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /tasks/t-1"] = says(end);
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([[{ message }]]);
+  });
+
+  it("it went, and the unit stayed: nothing to say, and Today is not read again", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /tasks/t-1"] = says({ state: "done" });
+    await pass(60_000);
+    expect(notifyResult).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("after the message left: Today is read anew and nobody is told that it did not go", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
+    answers["GET /tasks/t-1"] = says({ state: "done" });
+    await pass(60_000);
+    expect(notifyResult).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe("what was typed", () => {
+  it("unchanged closes at once; changed asks, staying keeps it, leaving drops it", async () => {
+    show();
+    await open();
+    await press("Đóng");
+    expect(drawer()).toBeNull();
+    await open();
+    write("Chữ đang viết dở");
+    await press("Đóng");
+    expect(question()?.textContent).toContain(FRAME_COPY.discard.title);
+    await press(FRAME_COPY.discard.stay);
+    expect(question()).toBeNull();
+    expect(box().value).toBe("Chữ đang viết dở");
+    await press("Đóng");
+    await press(FRAME_COPY.discard.discard);
+    expect(drawer()).toBeNull();
+    await open();
+    expect(box().value).toBe(PRICE);
+    expect(posts()).toEqual([]);
+  });
+
+  it("Esc asks as «Đóng» does, and the focus goes back to the row", async () => {
+    show();
+    await open("l-002", false);
+    fireEvent.keyDown(box(), { key: "Escape" });
+    await pass(400);
+    expect(drawer()).toBeNull();
+    expect(document.activeElement, "focus lost").toBe(messageOf("l-002"));
+    await open("l-002", false);
+    write("Chữ đang viết dở");
+    fireEvent.keyDown(box(), { key: "Escape" });
+    await pass(50);
+    expect(question()).not.toBeNull();
+  });
+
+  it("a price that changed meanwhile: untouched words follow it, changed ones stay", async () => {
+    const screenOf = show();
+    await open();
+    screenOf.rerender(page(queueAt(5_900_000_000)));
+    await pass();
+    expect(box().value).toBe(NEW_PRICE);
+    write("Chữ của tôi");
+    screenOf.rerender(page(queueAt()));
+    await pass();
+    expect(box().value).toBe("Chữ của tôi");
+  });
+
+  it("two owners: one box each, and closing asks about either", async () => {
+    answers["GET /asks/l-001"] = says(view({ owners: [A, B] }));
+    answers["GET /asks/l-001?owner=c-b"] = says(view({ owners: [A, B], contactId: "c-b" }));
+    answers["GET /asks/l-001?owner=c-a"] = answers["GET /asks/l-001"]!;
+    show();
+    await open();
+    write("Cho người thứ nhất");
+    fireEvent.click(screen.getByRole("tab", { name: "[Tên] B" }));
+    await pass(50);
+    expect(drawer()?.textContent).toContain("S1.01-0901 · [Tên] B");
+    expect(box().value, "draft crossed owners").toBe(PRICE);
+    await press("Đóng");
+    expect(question()).not.toBeNull();
+    await press(FRAME_COPY.discard.stay);
+    fireEvent.click(screen.getByRole("tab", { name: "[Tên] A" }));
+    await pass(50);
+    expect(box().value).toBe("Cho người thứ nhất");
+    fireEvent.click(screen.getByRole("tab", { name: "[Tên] B" }));
+    await pass(50);
+    await press("Gửi");
+    expect(posts()[0]!.body!.contactId).toBe("c-b");
+  });
+});
+
+describe("while it is open", () => {
+  it("another owner comes first in the list: the drawer, its words and the press stay with the one it opened on", async () => {
+    const first = { contactId: "c-0", name: "[Tên] 0" };
+    show();
+    await open();
+    write("Đang gõ dở");
+    answers["GET /asks/l-001"] = says(view({ owners: [first, A], contactId: first.contactId }));
+    answers["GET /asks/l-001?owner=c-a"] = says(view({ owners: [first, A] }));
+    await pass(3_100);
+    expect(drawer()?.textContent).toContain("S1.01-0901 · [Tên] A");
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(box().value, "the words went under another name").toBe("Đang gõ dở");
+    await press("Gửi");
+    expect(posts()[0]!.body).toMatchObject({ contactId: "c-a", text: "Đang gõ dở" });
+  });
+
+  describe("the owner it is with is one no longer", () => {
+    const left = (owners: { contactId: string; name: string }[]) =>
+      says({ error: "conflict", why: "not-owner", owners }, 409);
+    const LEFT = "[Tên] A không còn là chủ của căn này.";
+
+    it("said, nothing can be sent, what was typed can be copied, and a person chooses who is next", async () => {
+      answers["GET /asks/l-001"] = says(view({}, { entries: [into()] }));
+      show();
+      await open();
+      write("Đang gõ dở");
+      answers["GET /asks/l-001?owner=c-a"] = left([B]);
+      answers["GET /asks/l-001?owner=c-b"] = says(view({ owners: [B], contactId: "c-b" }));
+      answers["GET /asks/l-001"] = answers["GET /asks/l-001?owner=c-b"];
+      // Read again and again: whoever is first in the list now is still not chosen for the person.
+      await pass(10_000);
+      expect(drawer()?.textContent).toContain(`${LEFT} Chọn người khác để nhắn.`);
+      expect(drawer()?.textContent, "the drawer went to another owner by itself").toContain(
+        "S1.01-0901 · [Tên] A",
+      );
+      expect(drawer()?.textContent, "words of somebody who is no owner").not.toContain(
+        "Vẫn giá cũ",
+      );
+      expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
+      expect(box().readOnly).toBe(true);
+      expect(box().value).toBe("Đang gõ dở");
+      const next = screen.getByRole("tab", { name: "[Tên] B" });
+      expect(next.getAttribute("aria-selected")).toBe("false");
+      fireEvent.click(next);
+      await pass(50);
+      const [writing, kept] = screen.getAllByRole<HTMLTextAreaElement>("textbox");
+      expect(kept!.value, "typed words were lost").toBe("Đang gõ dở");
+      expect(writing!.value, "draft crossed owners").toBe(PRICE);
+      await press("Gửi");
+      expect(posts().map(({ body }) => body!.contactId)).toEqual(["c-b"]);
+    });
+
+    it("nobody else to write to: said, with no box and no choice", async () => {
+      show();
+      await open();
+      answers["GET /asks/l-001?owner=c-a"] = left([]);
+      await pass(3_100);
+      expect(drawer()?.textContent).toContain(LEFT);
+      expect(drawer()?.textContent).not.toContain("Chọn người khác");
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("tab")).toBeNull();
+    });
+
+    it("found out by the press: nobody is told that the unit went", async () => {
+      show();
+      await open();
+      write("Đang gõ dở");
+      answers["POST /asks/l-001"] = says({ error: "conflict", why: "not-owner" }, 409);
+      answers["GET /asks/l-001?owner=c-a"] = left([B]);
+      await press("Gửi");
+      expect(drawer()?.textContent).toContain(LEFT);
+      expect(box().value).toBe("Đang gõ dở");
+      expect(notifyResult).not.toHaveBeenCalled();
+      expect(markOn("l-001")).toBeNull();
+    });
+
+    it("an owner again: the box and the words are back", async () => {
+      show();
+      await open();
+      write("Đang gõ dở");
+      answers["GET /asks/l-001?owner=c-a"] = left([B]);
+      await pass(3_100);
+      answers["GET /asks/l-001?owner=c-a"] = says(view());
+      await pass(3_100);
+      expect(drawer()?.textContent).not.toContain(LEFT);
+      expect(box().readOnly).toBe(false);
+      expect(box().value).toBe("Đang gõ dở");
+    });
+  });
+
+  it("an answer that was lost is looked for until it is known, though the drawer was closed", async () => {
+    answers["POST /asks/l-001"] = says({}, 500);
+    show();
+    await open();
+    await press("Gửi");
+    await press("Đóng");
+    answers["GET /asks"] = says({ ...ASKS, marks: { "l-001": { kind: "unclear", at: AT } } });
+    await pass(60_000);
+    expect(markOn("l-001")).toBe("Chưa rõ tin đã đi chưa");
+    answers["GET /asks"] = says({ ...ASKS, marks: { "l-001": { kind: "waiting", at: AT } } });
+    await pass(15_000);
+    expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
+  });
+
+  it("the answer to a press about one unit leaves the drawer of another alone", async () => {
+    let done: (answer: Response) => void = () => {};
+    answers["POST /asks/l-001"] = () => new Promise<Response>((answer) => (done = answer));
+    show();
+    await open();
+    await press("Gửi");
+    await press("Đóng");
+    await open("l-002");
+    write("Đang gõ cho căn hai");
+    done(Response.json({ entry: out({ delivery: "sending" }), taskId: "t-1" }));
+    await pass(400);
+    expect(drawer()?.textContent).toContain("S1.01-0902");
+    expect(box().value).toBe("Đang gõ cho căn hai");
+    expect(question()).toBeNull();
+    expect(markOn("l-001")).toBe("Đang gửi");
+  });
+});
+
+describe("what the row says of a press", () => {
+  it.each<[string, Partial<Extract<EntryView, { kind: "out" }>>, string]>([
+    ["did not go", { delivery: "not-sent", why: "offline" }, "Chưa đi"],
+    ["nobody knows", { delivery: "unclear" }, "Chưa rõ tin đã đi chưa"],
+  ])("%s", async (_name, entry, mark) => {
+    answers["POST /asks/l-001"] = says({ entry: out(entry), taskId: "t-1" });
+    show();
+    await open();
+    await press("Gửi");
+    expect(markOn("l-001")).toBe(mark);
+  });
+
+  it("stored, though the conversation is no longer this person's to read: how it ended is asked of its task", async () => {
+    answers["POST /asks/l-001"] = says({ entry: null, taskId: "t-1" });
+    show();
+    await open();
+    await press("Gửi");
+    expect(drawer()).toBeNull();
+    expect(markOn("l-001")).toBe("Đang gửi");
+    answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
+    answers["GET /tasks/t-1"] = says({ state: "done" });
+    await pass(60_000);
+    expect(notifyResult, "told that a message which went did not").not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+describe("nothing can be sent now", () => {
+  it.each<[string, Partial<AskView>, Partial<AskView["talk"]>, string]>([
+    [
+      "lost",
+      { channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } },
+      { block: "lost" },
+      "Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.",
+    ],
+    [
+      "expired",
+      { channel: { state: "expired", admins: ["[Tên]"] } },
+      { block: "expired" },
+      "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.",
+    ],
+  ])(
+    "%s: the words stay in the box, a line stands where the button was",
+    async (_n, of, talk, why) => {
+      answers["GET /asks/l-001"] = says(view(of, talk));
+      show();
+      await open();
+      expect(box().value).toBe(PRICE);
+      expect(drawer()?.textContent).toContain(why);
+      expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
+    },
+  );
+
+  it("the owner never wrote: no box, and the row keeps its own button", async () => {
+    answers["GET /asks/l-001"] = says(view({}, { conversationId: null, block: "never-wrote" }));
+    show();
+    await open();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(drawer()?.textContent).toContain("Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.");
+  });
+});
+
+// Every end a door has, against what the person sees: a screen that says something else than what happened is what the first
+// reading of this row found five times. The same table stands in the record: bang-ket-cuc.md.
+describe("what a door answers, and what the drawer says of it", () => {
+  const problem = (error: string, status: number, more: object = {}) =>
+    says({ error, ...more }, status);
+  const EXPIRED = "Phiên đăng nhập đã hết hạn.";
+  const NOT_MINE = "Bạn không còn giữ căn của chủ nhà này.";
+  const NO_RIGHT = "Bạn không còn quyền nhắn chủ nhà này.";
+  const COPY_FIRST = `${EXPIRED} Chữ bạn viết còn ở đây: chép lại trước khi đăng nhập lại.`;
+  const NOT_READ = "Chưa lấy được tin mới";
+  type End = [name: string, answer: () => Response, says: string, box: boolean, send: boolean];
+
+  const seen = ([, , sentence, hasBox, send]: End) => {
+    expect(drawer()?.textContent).toContain(sentence);
+    expect(screen.queryAllByRole("textbox"), "the box").toHaveLength(hasBox ? 1 : 0);
+    expect(screen.queryAllByRole("button", { name: "Gửi" }), "the button").toHaveLength(
+      send ? 1 : 0,
+    );
+  };
+
+  const OPENING: End[] = [
+    ["signed out", problem("unauthenticated", 401), `${EXPIRED} Bạn đăng nhập lại`, false, false],
+    ["no right", problem("forbidden", 403), NO_RIGHT, false, false],
+    ["another keeper", problem("not-found", 404), NOT_MINE, false, false],
+    [
+      "no owner to write to",
+      problem("conflict", 409, { why: "not-owner", owners: [] }),
+      "Căn này chưa có chủ nhà nào để nhắn.",
+      false,
+      false,
+    ],
+    ["the server failed", problem("server-error", 500), NOT_READ, false, false],
+    ["no network", lostNet, NOT_READ, false, false],
+  ];
+  it.each(OPENING)("opening it: %s", async (...end) => {
+    answers["GET /asks/l-001"] = end[1];
+    show();
+    await open();
+    seen(end);
+  });
+
+  const WHILE_OPEN: End[] = [
+    ["signed out", problem("unauthenticated", 401), COPY_FIRST, true, false],
+    ["no right", problem("forbidden", 403), NO_RIGHT, true, false],
+    ["another keeper", problem("not-found", 404), NOT_MINE, true, false],
+    // Nothing is claimed about now: a press asks the server.
+    ["the server failed", problem("server-error", 500), "S1.01-0901 · [Tên] A", true, true],
+    ["no network", lostNet, "S1.01-0901 · [Tên] A", true, true],
+  ];
+  it.each(WHILE_OPEN)("while it is open: %s, and the words stay", async (...end) => {
+    show();
+    await open();
+    write("Đang gõ dở");
+    answers["GET /asks/l-001?owner=c-a"] = end[1];
+    await pass(3_100);
+    seen(end);
+    expect(box().value).toBe("Đang gõ dở");
+  });
+
+  // What stops this owner from being written to is read again after the press, and stands where the box was.
+  const blocked = (block: AskView["talk"]["block"], talk: Partial<AskView["talk"]> = {}) =>
+    says(view({}, { block, ...talk }));
+  const rule = (why: string) => problem("conflict", 409, { why });
+  const PRESSED: [...End, after: (() => Response) | null][] = [
+    ["signed out", problem("unauthenticated", 401), COPY_FIRST, true, true, null],
+    [
+      "signed out, and the next reading says so too",
+      problem("unauthenticated", 401),
+      COPY_FIRST,
+      true,
+      false,
+      problem("unauthenticated", 401),
+    ],
+    ["no right", problem("forbidden", 403), NO_RIGHT, true, false, problem("forbidden", 403)],
+    [
+      "the number changed",
+      rule("number-changed"),
+      "Số của chủ nhà đã đổi.",
+      true,
+      false,
+      blocked("number-changed", { find: "phone" as never }),
+    ],
+    [
+      "the brokerage changed its number",
+      rule("old-account"),
+      "Cuộc này thuộc số Zalo trước của sàn.",
+      true,
+      false,
+      blocked("old-account"),
+    ],
+    [
+      "not sure who it is",
+      rule("locked"),
+      "Chưa gửi được lúc này.",
+      true,
+      false,
+      blocked("locked"),
+    ],
+    [
+      "they never wrote",
+      rule("never-wrote"),
+      "Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.",
+      true,
+      false,
+      blocked("never-wrote", { conversationId: null }),
+    ],
+    [
+      "a rule refused it, and the reading after it was lost",
+      rule("number-changed"),
+      "Chưa gửi được lúc này. Chữ bạn viết còn nguyên.",
+      true,
+      true,
+      lostNet,
+    ],
+    ["the server failed", problem("server-error", 500), "Chưa rõ đã lưu chưa.", true, true, null],
+  ];
+  it.each(PRESSED)("a press: %s; what was typed is still there", async (...end) => {
+    const after = end[5];
+    show();
+    await open();
+    write("Đang gõ dở");
+    answers["POST /asks/l-001"] = end[1];
+    if (after) answers["GET /asks/l-001?owner=c-a"] = after;
+    await press("Gửi");
+    seen(end.slice(0, 5) as End);
+    expect(box().value, "typed words were lost").toBe("Đang gõ dở");
+    expect(drawer()?.textContent, "told to try again").not.toContain("bạn thử lại");
+    expect(notifyResult).not.toHaveBeenCalled();
+  });
+});
