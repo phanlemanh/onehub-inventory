@@ -73,6 +73,20 @@ export function pastDoubt({
 export const asksInBillions = (file: FilePriceUnit | undefined): boolean =>
   file?.guessed === "from-column" && file.unit === "Billion";
 
+/**
+ * The remembered unit when it is what makes this cell ask, for the preview to say so; null for every other cell. Only a
+ * plain header remembers a unit, and it asks of itself about no number in full, so the reason and the size settle it.
+ */
+export function askedByPast(
+  facts: { pricePast?: PriceUnit } | undefined,
+  raw: string,
+  cell: { mark: string; why: string },
+): PriceUnit | null {
+  const isAsked =
+    cell.mark === "ask" && (cell.why === "price-unread" || cell.why === "price-per-sqm");
+  return isAsked && (bareInFull(raw) ?? 0) >= FULL_PRICE ? (facts?.pricePast ?? null) : null;
+}
+
 const askingOf = (columns: readonly ColumnMatch[]): ColumnMatch | undefined =>
   columns.find(
     (c) => c.target && "standard" in c.target && c.target.standard === "Listing.listPrice",

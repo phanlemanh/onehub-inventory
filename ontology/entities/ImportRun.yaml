@@ -169,6 +169,22 @@ rules:
       bare number from one million. Otherwise a rent stays đồng unless its header counts in thousands, in another currency
       or by the metre.
     implemented_in: src/modules/imports/price-header.ts
+  - id: price-unit-remembered-asks
+    description: >-
+      The price unit an earlier import left on the project of a file only puts a cell in doubt, the same in every spelling
+      of its number. Under a header that names a price and no unit, with millions or billions remembered a bare number of
+      1 to 100 million asks a person, and with millions per square metre one of 1 to 500 million. A small closing price
+      beside asking prices in full is written only where it makes a price near them, and asks otherwise. Beside asking
+      prices whose header says how they are read, a closing price in those ranges asks only when it is more than five
+      times away from their middle, and only with five asking prices to compare it by. The preview says how many cells
+      the remembered unit asks about, and a person who says the unit of the file settles them all.
+    implemented_in: src/modules/imports/price-past.ts
+  - id: price-unit-guess-is-not-remembered
+    description: >-
+      A price unit the machine guessed from the numbers of a file reads that file and never takes the place of the
+      millions, billions or millions per square metre remembered for its project. Only the unit a person says for the
+      file, or one its asking price header names, does.
+    implemented_in: src/modules/imports/price-past.ts
   - id: price-counted-in-thousands
     description: >-
       Under a header that counts in thousands of đồng, a bare number that makes 1 to 100 billion when multiplied by a

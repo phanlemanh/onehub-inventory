@@ -727,6 +727,9 @@ function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
       contexts: l.contexts.map((c) => ({ ...c, source: "person" })),
     };
   const [field, value] = a === "other" ? ["project", null] : Object.entries(a)[0]!;
+  // Taking back the unit the numbers show says no other: the one of the last import still asks about them.
+  const before = field === "priceUnit" && value === null && l.contexts[0]?.priceBefore;
+  if (before) return { ...l, ...said, contexts: [onlyBefore(before)], mark: "keep" };
   // The words of a column that names each phân khu are answered by one name for the whole file.
   const reach: ImportContext[] =
     l.contexts.length > 0 && field === "project"
@@ -760,8 +763,9 @@ export function answered(lines: readonly AboutLine[], answers: AboutAnswers): Ab
   const after = projectSaid(out.find((l) => l.id === "project"));
   if (before === after || (before && after && sameProject(before.choice, after.choice))) return out;
   return out.map((l) => {
-    if (l.field === "project" || l.source === "person" || l.contexts.length === 0) return l;
-    const follows = isRemembered(l) || (l.field === "complex" && l.source !== "column");
+    if (l.field === "project" || l.contexts.length === 0) return l;
+    const isSaid = l.source === "person";
+    const follows = isRemembered(l) || (!isSaid && l.field === "complex" && l.source !== "column");
     return follows ? blank(l.field) : l;
   });
 }

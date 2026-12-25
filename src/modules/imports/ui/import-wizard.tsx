@@ -44,6 +44,7 @@ import { priceShown } from "../column-facts";
 import type { FileAbout } from "../group-rows";
 import type { LearnedItem } from "../learned";
 import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
+import { askedByPast } from "../price-past";
 import { readShape, readTable } from "../read-file";
 import { sentAtEnd } from "../split-write";
 import { hasColumnsToAsk, type Suggestion } from "../suggestion";
@@ -630,6 +631,7 @@ export function ImportWizard({
                 </div>
                 <AskedReasons marked={marked} />
                 <MultipliedPrices marked={marked} rows={table!.rows} />
+                <PricesAskedByPast marked={marked} rows={table!.rows} />
                 {marked.notCreatedCount > 0 ? (
                   <p className="text-muted-foreground text-sm" data-state="chua-nhap">
                     {C.notCreated(marked.notCreatedCount)}
@@ -1141,6 +1143,31 @@ function MultipliedPrices({
   return (
     <p className="text-sm" data-state="gia-nhan">
       {C.multipliedSum(prices.length, low, high)}
+    </p>
+  );
+}
+
+/** How many prices of the whole file are asked for the unit an earlier import left, and how a person settles them all. */
+function PricesAskedByPast({
+  marked,
+  rows,
+}: {
+  marked: MarkedTable;
+  rows: readonly (readonly string[])[];
+}) {
+  const units = marked.cells.flatMap((cells, r) =>
+    marked.rows[r]?.fate !== "create"
+      ? []
+      : marked.columns.flatMap((c) => {
+          const cell = cells[c.index];
+          return (cell && askedByPast(c.facts, rows[r]?.[c.index] ?? "", cell)) ?? [];
+        }),
+  );
+  const [unit] = units;
+  if (!unit) return null;
+  return (
+    <p className="text-sm" data-state="gia-nho">
+      {C.askedByPast(units.length, unit)}
     </p>
   );
 }

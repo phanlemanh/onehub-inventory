@@ -7,11 +7,14 @@ vi.mock("server-only", () => ({}));
 
 import {
   aboutOf,
+  answered,
   factsAt,
   markTable,
   matchColumns,
   NO_CHOICES,
   pricedByColumn,
+  settledOf,
+  type AboutLine,
   type Choices,
   type ImportContext,
   type MarkedTable,
@@ -594,6 +597,43 @@ describe("the unit an import leaves for the next one", () => {
     // Asked in every file until the person says đồng once, and in none after it.
     expect(chain([rents, rents], { past: "Billion" })).toEqual(["hỏi hỏi hỏi", "hỏi hỏi hỏi"]);
     expect(chain([rents, rents], { person: "Dong" })).toEqual(times(2, "15tr 16tr 14.5tr"));
+  });
+
+  it("the unit of the file taken back: the remembered one still asks, until the project changes too", () => {
+    const song = { choice: { subdivisionKey: "mau-song" }, name: "Khu đô thị Sông Mẫu" };
+    const doi = { choice: { subdivisionKey: "mau-doi" }, name: "Khu đô thị Đồi Mẫu" };
+    const lines: AboutLine[] = [
+      {
+        id: "project",
+        field: "project",
+        mark: "fixed",
+        source: "file-name",
+        why: "sure",
+        example: "",
+        contexts: [{ scope: "file", project: song, source: "file-name" }],
+      },
+      {
+        id: "priceUnit",
+        field: "priceUnit",
+        mark: "fixed",
+        source: "values",
+        why: "sure",
+        example: "",
+        contexts: [{ scope: "file", priceUnit: "Dong", priceBefore: "Billion", source: "values" }],
+      },
+    ];
+    const unitOf = (answers: Parameters<typeof answered>[1]) =>
+      settledOf(answered(lines, answers)).filter((c) => !c.project);
+    expect(unitOf({ priceUnit: { priceUnit: null } }), "the remembered unit fell silent").toEqual([
+      { scope: "file", priceBefore: "Billion", source: "work-area" },
+    ]);
+    expect(
+      unitOf({ priceUnit: { priceUnit: null }, project: { project: doi } }),
+      "the unit of one project asks about the file of another",
+    ).toEqual([]);
+    expect(unitOf({ priceUnit: { priceUnit: "Dong" }, project: { project: doi } })).toEqual([
+      { scope: "file", priceUnit: "Dong", source: "person" },
+    ]);
   });
 
   it("nothing remembered or đồng remembered: the numbers of the file are remembered, as before", () => {
