@@ -17,6 +17,7 @@
 - **Có thể mang tên chủ nhà thật mà vẫn vào sàn.** Khoảng hở này có sẵn trên bản đang chạy, hàng này không sửa; đề nghị mở một hàng kín riêng:
   - Tên cột hai tầng dưới một tên dự án: «Masteri · Chủ», «Masteri · Tên». Dưới một tên có trong danh sách thì cột «Chủ» bị bỏ, nhưng «Stella · người bán», «Stella · bên A» vẫn vào.
   - Cách gọi người không kèm chữ về số máy: «của chủ», «vợ chủ», «người bán», «ông Nam», «anh Thanh» đứng một mình thì vào. Kèm «SĐT», «Tel», «Zalo», «Tên chủ», «Liên hệ» thì bị bỏ.
+  - Cách gọi ấy đi kèm «Email», «ĐT», «Hotline», «CCCD», «số máy»: «Email người bán», «ĐT của chủ», «CCCD người bán», «Hotline người bán» vẫn vào. Dưới một tên có trong danh sách cũng vậy: «Stella · Email người bán» ở vòng 2 bị bỏ, nay vào như bản đang chạy.
   - Chữ chỉ người chưa có trong danh sách, đứng cạnh một từ thường: «Hotel cô Lan», «Hotel bác Ba», «Hotel môi giới», «Stella đồng sở hữu», KH, host; và người nối bằng chữ «và»: «Stella và người bán».
   - Tên người trùng từng chữ với một cụm thường: «Hotel Chủ Quyền», «HSĐT CHỦ TRƯƠNG», «Hotel chu tri». Viết «chủ Quyền» (chủ viết thường, tên viết hoa) thì bị bỏ.
   - «HSĐT khách Nam»: chữ «H SĐT» viết dính trước tên khách, không phải chủ nhà.
