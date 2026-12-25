@@ -123,6 +123,9 @@ describe("the log that could not be read (AC-10)", () => {
     await openLog();
     await pressRetry();
     expect(retry()!.getAttribute("aria-busy")).toBe("true");
+    // Off, and still the place the keyboard stands on: a button truly disabled would drop it.
+    expect(retry()!.getAttribute("aria-disabled")).toBe("true");
+    expect(retry()!.hasAttribute("disabled"), "the keyboard is dropped while it reads").toBe(false);
     await act(async () => fireEvent.click(retry()!));
     expect(log.count).toBe(2);
     await act(async () => let_go());
@@ -163,6 +166,7 @@ function waitingFrame(title: string) {
   const list = late?.querySelector(`[role="list"][aria-busy="true"][aria-label="${title}"]`);
   if (!list) throw new Error(`waits without the frame of «${title}»`);
   expect(list.querySelectorAll('[data-part="waiting"]')).toHaveLength(4);
+  expect(late?.getAttribute("aria-hidden"), "grey rows read aloud").toBe("true");
   return late as HTMLElement;
 }
 
@@ -272,6 +276,7 @@ const pick = async (code: string, name: string) => {
 
 describe("the menu of a fee (AC-10)", () => {
   it("is the shared «…» and offers each fee what it offered before, removing last in red", async () => {
+    const said = vi.spyOn(console, "error");
     await openFees();
     for (const [code, wanted] of Object.entries(OFFERED)) {
       const button = feeMenu(code);
@@ -294,6 +299,9 @@ describe("the menu of a fee (AC-10)", () => {
       await act(async () => fireEvent.keyDown(items[0]!, { key: "Escape" }));
       await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     }
+    // The three things fall under one row of the permission table: each still has a key of its own.
+    expect(said.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
+    said.mockRestore();
   });
 
   it("without the right to change fees there is no menu at all", async () => {
@@ -308,7 +316,13 @@ describe("the menu of a fee (AC-10)", () => {
     await openFees();
     await pick("added", RENAME);
     expect(feeRow("added").querySelector('[data-slot="fee-name"]')).not.toBeNull();
+    await pick("brokerage", RENAME);
+    const included = () => feeRow("brokerage").querySelector('[data-slot="fee-include"]')!;
+    await act(async () => fireEvent.click(included()));
+    expect(included().getAttribute("aria-checked")).toBe("false");
     await pick("brokerage", RESET);
+    expect(feeRow("brokerage").querySelector('[data-slot="fee-name"]'), "still naming").toBeNull();
+    expect(included().getAttribute("aria-checked")).toBe("true");
     expect(feeRow("brokerage").textContent).toContain("Phí môi giới");
     expect(
       feeRow("brokerage").querySelector<HTMLInputElement>('[data-slot="fee-rate"]')!.value,
@@ -327,6 +341,27 @@ describe("the menu of a fee (AC-10)", () => {
       fireEvent.click(document.querySelector<HTMLElement>('[data-slot="fee-save"]')!),
     );
     expect(calls).toEqual(["GET", "PUT"]);
+  });
+});
+
+describe("what the server refused (AC-10)", () => {
+  it("goes with the fee it was about once a fee is removed, never onto the next one", async () => {
+    await openFees();
+    await pick("added", RENAME);
+    const name = () => feeRow("added").querySelector<HTMLInputElement>('[data-slot="fee-name"]')!;
+    await act(async () => fireEvent.change(name(), { target: { value: "Phí khác" } }));
+    // The third fee is the one refused; the one after it takes its place in the list when it is removed.
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ problems: [{ index: 2, problem: "name-duplicate" }] }, { status: 400 }),
+    );
+    await act(async () =>
+      fireEvent.click(document.querySelector<HTMLElement>('[data-slot="fee-save"]')!),
+    );
+    const notes = () => [...document.querySelectorAll('[id^="fee-note-"]')].length;
+    await waitFor(() => expect(notes()).toBe(1));
+    await pick("brokerage", REMOVE);
+    await waitFor(() => expect(feeRow("brokerage")).toBeNull());
+    expect(notes(), "the refusal moved to another fee").toBe(0);
   });
 });
 

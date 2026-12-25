@@ -96,6 +96,11 @@ const shownCodes = () =>
       ),
     );
 
+const header = (field: string) => document.querySelector<HTMLElement>(`th[data-col-id="${field}"]`);
+/** The words of the «Đang lọc» strip. */
+const chips = () =>
+  [...document.querySelectorAll('[data-slot="filter-chip"]')].map((el) => el.textContent);
+
 async function open(match?: string) {
   if (match) window.history.replaceState(null, "", `${AT}?match=${match}`);
   render(
@@ -146,15 +151,69 @@ describe("the state button of pending units (AC-5)", () => {
     await open();
     filteredTo(4);
     expect(window.location.search).toBe("");
+    expect(document.activeElement, "the keyboard taken as the screen opens").not.toBe(trigger());
+    const plain = trigger().className;
     await pick(C.waiting);
     await waitFor(() => filteredTo(3));
     expect(window.location.search).toBe("?match=waiting");
     expect(trigger().getAttribute("aria-label")).toBe(`${C.col.state}: ${C.waiting}`);
+    expect(trigger().className, "a state that is on looks like none").not.toBe(plain);
+    // The button says it already: the strip does not say it a second time.
+    expect(chips()).toEqual([]);
     // The keyboard stays on the button, as on the inventory.
     expect(document.activeElement).toBe(trigger());
     await pick(EVERY);
     await waitFor(() => filteredTo(4));
     expect(window.location.search).toBe("");
+  });
+
+  it("both states ticked in the column: no single state in the address, and the strip says it", async () => {
+    await open("waiting");
+    await act(
+      async () =>
+        void fireEvent.click(
+          header("custom.state")!.querySelector('[data-slot="column-filter"] button')!,
+        ),
+    );
+    const other = [...document.querySelectorAll<HTMLElement>('[role="button"][aria-pressed]')].find(
+      (el) => el.textContent?.includes(C.matchedState),
+    )!;
+    await act(async () => void fireEvent.click(other));
+    await waitFor(() => filteredTo(4));
+    expect(window.location.search).toBe("");
+    expect(trigger().getAttribute("data-lit")).toBe("several");
+    expect(chips()).toHaveLength(1);
+  });
+
+  it("a pick keeps the order and the hidden columns", async () => {
+    await open();
+    const sorted = () => header("PendingUnit.rawCode")!.getAttribute("aria-sort");
+    await act(
+      async () => void fireEvent.click(header("PendingUnit.rawCode")!.querySelector("button")!),
+    );
+    // The first line of the column's own menu puts it in order.
+    const inOrder = (await screen.findAllByRole("menuitem"))[0]!;
+    await act(async () => void fireEvent.click(inOrder));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    const order = sorted();
+    expect(order).toMatch(/ascending|descending/);
+    const display = document.querySelector<HTMLElement>('[data-slot="display-menu"]')!;
+    act(() => {
+      fireEvent.pointerDown(display, { button: 0, pointerType: "mouse" });
+      fireEvent.mouseDown(display, { button: 0 });
+      fireEvent.click(display);
+    });
+    const state = (await screen.findAllByRole("menuitemcheckbox")).find(
+      (el) => el.textContent?.trim() === C.col.state,
+    )!;
+    await act(async () => void fireEvent.click(state));
+    expect(header("custom.state")).toBeNull();
+    await act(async () => void fireEvent.keyDown(state, { key: "Escape" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await pick(C.waiting);
+    await waitFor(() => filteredTo(3));
+    expect(sorted(), "the order was lost").toBe(order);
+    expect(header("custom.state"), "a hidden column came back").toBeNull();
   });
 
   it("opened again from its address it still filters", async () => {
@@ -205,6 +264,32 @@ describe("the state button of pending units (AC-5)", () => {
     await pick(C.matchedState);
     await waitFor(() => filteredTo(1));
     expect(window.location.search).toBe("?match=matched");
+    // Pressed once more with the keyboard on the entry: the state button takes it only after its own pick.
+    screen.getByTestId("entry").focus();
+    await act(async () => void fireEvent.click(screen.getByTestId("entry")));
+    await waitFor(() => filteredTo(4));
+    expect(document.activeElement).toBe(screen.getByTestId("entry"));
+  });
+
+  it("the other parts of the company's layer keep their grid when their entry is pressed again", async () => {
+    function Entry() {
+      const { reopen } = usePlaceChange();
+      return <button data-testid="entry" onClick={reopen} />;
+    }
+    render(
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <PlaceChangeProvider>
+          <Entry />
+          <CompanyLayerScreen part="labels" concepts={["Unit"]} />
+        </PlaceChangeProvider>
+      </SessionRoles>,
+    );
+    await waitFor(() => expect(document.querySelector('[data-state="ready"]')).not.toBeNull());
+    const region = () => document.querySelector('[data-part="labels"]')!.lastElementChild;
+    const before = region();
+    await act(async () => void fireEvent.click(screen.getByTestId("entry")));
+    expect(region()).toBe(before);
+    expect(document.querySelector('[data-slot="status-menu"]')).toBeNull();
   });
 
   it("keeps the filter and counts again once a unit left the list", async () => {

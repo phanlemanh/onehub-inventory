@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONTACTS_COPY } from "@/modules/contacts/ui/contacts-copy";
 import { logView } from "@/modules/identity";
 import { SessionRoles } from "@/modules/identity/ui";
+import { IMPORT_COPY } from "@/modules/imports/ui/copy";
 import { ImportWizard } from "@/modules/imports/ui/import-wizard";
 
 import { MOMENTS, sameDay } from "./moments";
@@ -32,6 +33,19 @@ describe("days in Vietnam time, one way of writing (AC-8)", () => {
     );
     const line = (await screen.findByText("tep.csv")).closest("li")!;
     sameDay(line.textContent, wanted);
+  });
+
+  it("an import taken back says so in place of its day", async () => {
+    const run = { id: "r1", fileName: "tep.csv", status: "undone", createdCount: 3, keptCount: 0 };
+    vi.stubGlobal("fetch", async () => Response.json([{ ...run, createdAt: MOMENTS[0][0] }]));
+    render(
+      <SessionRoles roles={["ListAgent"]}>
+        <ImportWizard />
+      </SessionRoles>,
+    );
+    const line = (await screen.findByText("tep.csv")).closest("li")!;
+    expect(line.textContent).toContain(IMPORT_COPY.undoneShort);
+    expect(line.textContent).not.toMatch(/\d{2}\/\d{2}\/\d{4}/);
   });
 
   it("the log: the day a fee schedule was set", () => {

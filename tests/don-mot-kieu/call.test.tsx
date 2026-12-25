@@ -256,6 +256,14 @@ describe("leaving the call state (AC-6)", () => {
     expect(sent).toEqual([]);
   });
 
+  it("a note of blanks alone is nothing typed", async () => {
+    await open();
+    await type(field("note"), "  ");
+    await WAYS["«Thôi»"]!.go();
+    if (asking()) throw new Error("asked about a blank note");
+    expect(WAYS["«Thôi»"]!.left()).toBe(true);
+  });
+
   it("control: «Lưu» writes once", async () => {
     await open();
     await click(choice("keep"));

@@ -193,6 +193,15 @@ describe("closing the draft (AC-7)", () => {
     await closesAtOnce("asked about an emptied draft");
   });
 
+  it("the add row's code typed by hand into the next empty draft is asked about", async () => {
+    await seeded();
+    await closesAtOnce("asked about the code of the add row");
+    P.doors.units = [];
+    await P.press(P.slot("create-listing"));
+    await P.typeIn(code(), CODE);
+    await asks("the code typed by hand was dropped as if the add row had put it there");
+  });
+
   it("another code typed over the add row's is asked about", async () => {
     await seeded();
     await P.typeIn(code(), "ZZ-2");

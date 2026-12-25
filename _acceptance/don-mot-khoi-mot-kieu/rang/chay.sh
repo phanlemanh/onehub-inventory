@@ -16,7 +16,7 @@ case "${1:-}" in
   e2e-look) web "look · " ;;
   sent) vt "$T/sent.test.tsx" tests/sent-page.test.tsx tests/sent.test.tsx ;;
   pending)
-    vt "$T/pending.test.tsx"
+    vt "$T/pending.test.tsx" "$T/pending-address.test.ts"
     web "pending · "
     ;;
   call)
@@ -24,7 +24,7 @@ case "${1:-}" in
     web "call · "
     ;;
   draft)
-    vt "$T/draft.test.tsx"
+    vt "$T/draft.test.tsx" "$T/draft-words.test.ts"
     web "draft · "
     ;;
   dates)
