@@ -3,7 +3,7 @@ slug: cot-gia-hieu-phay-nghin
 at: 2026-12-25T03:05:21Z
 verdict: findings
 p0: 2
-p1: 12
+p1: 13
 p2: 1
 claims_input: ok
 ---
@@ -11,7 +11,7 @@ claims_input: ok
 # Phản biện độc lập — cot-gia-hieu-phay-nghin
 
 Người phản biện là một phiên khác, không viết hợp đồng hay bản thử. Phiên ấy đọc hợp đồng, thiết kế, phép đo và cả mã, rồi tự viết bài quét chạy trên
-bản thử: bốn lượt, 25/12. Lượt bốn không còn lỗi nặng, không tìm ra nhóm ô nào ngoài ba nhóm của AC-4. Mức P0 và P1 dưới đây do người soạn xếp lại: ca
+bản thử: bốn lượt đọc mã, 25/12, rồi một lượt đọc thẻ và câu chữ. Lượt bốn không còn lỗi nặng, không tìm ra nhóm ô nào ngoài ba nhóm của AC-4. Mức P0 và P1 dưới đây do người soạn xếp lại: ca
 ghi sai một giá mà không hỏi là P0. Chưa ai chạy cơ sở dữ liệu, trình duyệt thật hay tệp thật của sàn.
 
 ## Findings
@@ -33,3 +33,4 @@ ghi sai một giá mà không hỏi là P0. Chưa ai chạy cơ sở dữ liệu
 | P0 | contract | Lượt 4: ô xa giá chào quá 5 lần vẫn được ghi khi cột còn đủ năm giá | Nhớ Triệu, giá chào quanh 9,9 tỷ, ô chốt «1,2 tỷ» từ hỏi thành ghi | E2 | fixed: AC-4 đòi so với giá chào; E2 thêm cụm lệch |
 | P1 | contract | Lượt 4: tiêu đề thuế, phí vẫn lọt ở số nhỏ | Cột «Số tiền thuế đã gồm phí», ô 4 thành 4 tỷ | E2b | fixed: định nghĩa tiêu đề trơn loại chúng; E2b thêm ca |
 | P2 | contract, evals | Bốn lượt: mười mục nhẹ về câu chữ và ca thiếu | Khoá mới bị lược đồ từ chối; cột lẫn cách viết; Hỏi-2 nói quá về mốc 500 triệu | E1, E2, E4 | fixed: đã sửa ở hợp đồng và phép đo |
+| P1 | contract | Lượt 5: câu ở Xem trước bảo chọn «Đồng» cả khi cột là giá mỗi m² | Nhớ mỗi m², sáu ô từ 45.000.000 tới 120.000.000: làm theo câu thì ghi 6/6 thành giá cả căn | E5 | fixed: câu chỉ dành cho cột giá cả căn; E5 thêm ca |

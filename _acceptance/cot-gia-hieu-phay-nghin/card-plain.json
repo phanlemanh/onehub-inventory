@@ -109,7 +109,7 @@
     },
     {
       "i": 3,
-      "p": "Câu hỏi cho chủ kho thiếu ba điều cần biết. Đã sửa: ghi đủ ở Hỏi-1."
+      "p": "Câu hỏi cho chủ kho thiếu ba điều cần biết. Đã sửa: ghi ở Hỏi-1, gồm cả việc chỉ tệp đầu được chặn."
     },
     {
       "i": 4,
@@ -154,6 +154,10 @@
     {
       "i": 14,
       "p": "Mười góp ý nhỏ về câu chữ và ca thử còn thiếu. Đã sửa hết."
+    },
+    {
+      "i": 15,
+      "p": "Dòng ở Xem trước bảo chọn «Đồng» cả khi cột là giá mỗi m², làm theo thì giá mỗi m² thành giá cả căn. Đã sửa: câu nói rõ chỉ dành cho cột giá cả căn."
     }
   ]
 }
