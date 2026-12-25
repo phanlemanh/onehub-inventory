@@ -429,6 +429,8 @@ describe("doc hong", () => {
         const asked = vi.spyOn(c, "query");
         const { relations } = (await readZaloPeople(c))!;
         const all = asked.mock.calls.map(([sql]) => String(sql));
+        // The pool may lend this connection to the next page, which must count its own alone.
+        asked.mockRestore();
         return {
           owners: Object.keys(relations!).length,
           reads: all.filter((sql) => !sql.includes("savepoint")),
