@@ -228,6 +228,39 @@ describe("the contacts", () => {
     expect(record().textContent!.split(PERSON_COPY.expired(undefined))).toHaveLength(2);
   });
 
+  it("the day's lookups are spent: the row's «…» says so in place of the look, and in the record the block does", async () => {
+    await show({ [a.id]: NEVER }, { lookRoom: false });
+    const items = await menuOf(row(a.id));
+    expect(items.slice(0, 2), "no reason in the row's «…»").toEqual([
+      WORDS.edit,
+      PERSON_COPY.lookFull,
+    ]);
+    expect(items).not.toContain(LOOK);
+    fireEvent.click(screen.getByRole("menuitem", { name: PERSON_COPY.lookFull }));
+    await pass(500);
+    expect(record(), "the line opened something").toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    // Who may not look them up is not told that there are none left.
+    expect(await menuOf(row(stranger.id))).not.toContain(PERSON_COPY.lookFull);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await open(a.id);
+    expect(record().textContent!.split(PERSON_COPY.lookFull)).toHaveLength(2);
+    expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
+    expect(door.calls).toEqual([]);
+  });
+
+  it("the session is over: the row's «…» names who can scan the code, in place of the look", async () => {
+    await show({ [a.id]: NEVER }, { state: "expired", admins: ["[Tên] Q"], lookRoom: false });
+    expect((await menuOf(row(a.id))).slice(0, 2)).toEqual([
+      WORDS.edit,
+      PERSON_COPY.expired(["[Tên] Q"]),
+    ]);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await open(a.id);
+    expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
+    expect(door.calls).toEqual([]);
+  });
+
   it("from the row's «…»: looks, opens the record, and the column follows", async () => {
     answers[`GET /relations/${a.id}`] = { offer: OFFER, relation: view() };
     await show({ [a.id]: NEVER });
@@ -301,7 +334,11 @@ describe("the owner part", () => {
       </section>
     );
   }
-  const show = async (relations: Record<string, RelationView>, owners: OwnerRow[]) => {
+  const show = async (
+    relations: Record<string, RelationView>,
+    owners: OwnerRow[],
+    offer: object = {},
+  ) => {
     const lines = [...owners];
     const of = {
       list: async () => ({ mine: true, owners: [...lines] }),
@@ -311,7 +348,7 @@ describe("the owner part", () => {
       },
     } as unknown as OwnerDoor;
     page(
-      { offer: OFFER, relations },
+      { offer: { ...OFFER, ...offer }, relations },
       <OwnerDoorProvider live={false} door={of} words={WORDS}>
         <Part />
       </OwnerDoorProvider>,
@@ -382,5 +419,43 @@ describe("the owner part", () => {
   it("nothing known of an owner: no room is taken under the line", async () => {
     await show({ x: NEVER }, [owner("x")]);
     expect(line().querySelector('[data-slot="zalo-result"]')!.className).toBe("hidden");
+  });
+
+  // AC-2 and AC-6: the same line in place of the look, at each of the places it stands on a unit. The table and the
+  // record of the contacts have their own cases above.
+  describe.each([
+    ["the day's lookups are spent", { lookRoom: false }, PERSON_COPY.lookFull],
+    [
+      "the session is over",
+      { state: "expired", admins: ["[Tên] Q"] },
+      PERSON_COPY.expired(["[Tên] Q"]),
+    ],
+  ])("%s", (_, offer, why) => {
+    it("the «…» of every owner says so, the second one too, and the unit says it once under the lines", async () => {
+      await show({ x: NEVER, y: NEVER }, [owner("x"), owner("y")], offer);
+      const part = screen.getAllByRole("listitem")[0]!.closest("section")!;
+      expect(part.textContent!.split(why)).toHaveLength(2);
+      for (const one of screen.getAllByRole("listitem")) {
+        const items = await menuOf(one);
+        expect(items).toContain(why);
+        expect(items).not.toContain(LOOK);
+        fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+        await pass(500);
+      }
+      expect(door.calls).toEqual([]);
+    });
+
+    it("under the number being typed: the line, no button, and the owner can still be saved", async () => {
+      await show({}, [], offer);
+      await type("0900000001");
+      const typed = document.querySelector<HTMLElement>('[data-slot="zalo-typed"]')!;
+      expect(typed.textContent).toBe(why);
+      expect(typed.querySelector("svg"), "no lock").not.toBeNull();
+      expect(within(typed).queryByRole("button")).toBeNull();
+      expect(door.calls).toEqual([]);
+      await press(OWNER_COPY.save);
+      await pass(500);
+      expect(line().textContent).toContain("[Tên] new");
+    });
   });
 });

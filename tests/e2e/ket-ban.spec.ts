@@ -211,6 +211,58 @@ test("the column: six words, a dash for the others, and nobody is asked about", 
   expect(got, "a lookup without a press").toEqual([]);
 });
 
+test("the «…» of a contact with no lookup left: the reason in place of the look, met by the keyboard, read in both schemes", async ({
+  page,
+}) => {
+  for (const [zalo, why] of [
+    ["look-full", "Hôm nay sàn đã hết lượt tìm trên Zalo."],
+    [
+      "expired",
+      "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.",
+    ],
+  ] as const) {
+    const got = await answer(page);
+    await page.goto(`/contacts?role=ListAgent&zalo=${zalo}`);
+    await regionReady(page);
+    await pageReady(page);
+    const name = nameOf("Seller", "01");
+    const row = phone(page)
+      ? page.locator('[data-slot="phone-card"]').filter({ hasText: name })
+      : page.getByRole("row").filter({ hasText: name });
+    await row.locator('[data-slot="row-actions"]').first().click();
+    const menu = page.getByRole("menu");
+    const line = menu.getByRole("menuitem", { name: why, exact: true });
+    await expect(line, zalo).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: LOOK, exact: true })).toHaveCount(0);
+    for (let i = 0; i < 8 && !(await line.evaluate((el) => el === document.activeElement)); i++)
+      await page.keyboard.press("ArrowDown");
+    await expect(line, "the keyboard passes the reason by").toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(line).toBeVisible();
+    const inside = await menu.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && el.scrollWidth <= el.clientWidth;
+    });
+    expect(inside, "the line is cut").toBe(true);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await dungYen(page);
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(AXE_TAGS)
+        .include('[role="menu"]')
+        .analyze();
+      expect(
+        violations.map((v) => v.id),
+        `${zalo} ${colorScheme}`,
+      ).toEqual([]);
+      // axe leaves a disabled item out of its contrast rule: this reads it by itself.
+      expect(await line.evaluate((el) => getComputedStyle(el).opacity), "a dimmed line").toBe("1");
+    }
+    expect(got, "asked about a held action").toEqual([]);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});
+
 test("not an owner of a unit one keeps: one locked line, no button", async ({ page }) => {
   const got = await answer(page);
   await page.goto("/contacts?role=ListAgent&zalo=found-before&loai=Buyer");

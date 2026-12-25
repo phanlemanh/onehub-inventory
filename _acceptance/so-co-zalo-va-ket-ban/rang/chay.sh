@@ -13,7 +13,7 @@ C=src/modules/contacts/ui
 tep() {
   case "$1" in
     E1) echo "$C/owner-part.test.tsx $C/person-slots.test.tsx||tim lan-luot" ;;
-    E2) echo "services/zalo/test/zalo-adapter.test.ts services/zalo/test/task-table.test.ts services/zalo/test/service-loop.test.ts||khong-thay" ;;
+    E2) echo "services/zalo/test/zalo-adapter.test.ts services/zalo/test/task-table.test.ts services/zalo/test/service-loop.test.ts $M/ui/person/people.test.tsx src/components/candidate/row-actions.test.tsx||khong-thay" ;;
     E3) echo "$M/greeting.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox||mot-lan-bam tim cham" ;;
     E4) echo "|ket-ban|da-moi" ;;
     E5) echo "$M/relation.test.ts|ket-ban-chuyen-cuoc hop-thu hop-thu-viec hop-thu-api|ket-cuc cham" ;;

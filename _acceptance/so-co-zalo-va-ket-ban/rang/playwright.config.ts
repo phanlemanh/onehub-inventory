@@ -17,6 +17,8 @@ export default defineConfig({
   ...base,
   testDir: resolve(root, "_acceptance/so-co-zalo-va-ket-ban/rang"),
   testMatch: files,
+  // A path of the base starts at the file that holds it: from here it would fall into the record.
+  outputDir: resolve(root, base.outputDir!),
   retries: 0,
   reporter: [["list"]],
   // hinh.mjs has the tree of the first commit and today's write to and read from one folder.

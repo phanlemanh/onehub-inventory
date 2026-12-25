@@ -113,6 +113,17 @@ const BREAKS = [
     people("a task that ends after its full minute"),
   ],
   [
+    "E2",
+    "a lookup that is held back only goes from the «…»",
+    ["no reason in the row's «…»"],
+    [
+      `${M}/ui/person/people.tsx`,
+      "      theirs(person)\n        ? [",
+      "      !locked && theirs(person)\n        ? [",
+    ],
+    unit(`${P}/people.test.tsx`, "the day's lookups are spent: the row's"),
+  ],
+  [
     "E3",
     "a repeated call of one press has an id of its own",
     ["two invitations"],

@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { label } from "../../src/modules/company-config";
 import { signInWithCode } from "./dang-nhap-vai";
-import { LOOK, openContact, openUnit, panel, part, peopleWorld } from "./ket-ban-san";
+import { LOOK, openContact, openContacts, openUnit, panel, part, peopleWorld } from "./ket-ban-san";
 import { until } from "./zalo-san";
 
 const NOT_FOUND = "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.";
@@ -83,9 +83,7 @@ test("the service goes away before it takes the lookup: «Đang tìm…» until 
   expect(lookups()).toEqual([]);
 });
 
-// AC-2 asks for the locked line at all four places. The «…» of a contact's row does not say it yet: the item is only gone,
-// and the reason is read one press further, in the record. That gap is with the owner's side, so it is written here as it is.
-test("the brokerage looked up a hundred times today: a locked line under the number and in both records, no button, no task", async ({
+test("the brokerage looked up a hundred times today: a locked line at all four places, no button, no task", async ({
   page,
 }) => {
   const contact = await at.w.contact("Chủ cũ", ["0900000034"]);
@@ -106,7 +104,18 @@ test("the brokerage looked up a hundred times today: a locked line under the num
   await part(page)
     .getByRole("button", { name: /^Việc với/ })
     .click();
-  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: DAY_FULL, exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: LOOK, exact: true })).toHaveCount(0);
+
+  await openContacts(page);
+  await page
+    .getByRole("row")
+    .filter({ hasText: "[Tên] Chủ cũ" })
+    .locator('[data-slot="row-actions"]')
+    .click();
+  const line = page.getByRole("menuitem", { name: DAY_FULL, exact: true });
+  await expect(line, "no reason in the row's «…»").toBeVisible();
+  await expect(line).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByRole("menuitem", { name: LOOK, exact: true })).toHaveCount(0);
 
   await openContact(page, "[Tên] Chủ cũ");

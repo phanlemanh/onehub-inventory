@@ -16,10 +16,17 @@ type State = ReturnType<People["snapshot"]>;
 
 function slotsOf(people: People, state: State): PersonSlots {
   const { offer, relations, spots, boxes } = state;
-  /** Whether a press may look this person up now. */
-  const mayLook = ({ contactId, hasPhone, kept }: SlotPerson) =>
-    Boolean(offer?.lookRoom) &&
-    offer?.state !== "expired" &&
+  /** Why nobody of the brokerage can look anybody up now. */
+  const locked = !offer
+    ? undefined
+    : offer.state === "expired"
+      ? PERSON_COPY.expired(offer.admins)
+      : offer.lookRoom
+        ? undefined
+        : PERSON_COPY.lookFull;
+  /** Theirs to look up, and not being looked up or written to already. */
+  const theirs = ({ contactId, hasPhone, kept }: SlotPerson) =>
+    offer !== null &&
     relations !== null &&
     hasPhone &&
     (contactId in relations || kept === true) &&
@@ -31,13 +38,14 @@ function slotsOf(people: People, state: State): PersonSlots {
       valueOf: (contactId) => columnValue(relations, contactId),
     },
     actionsOf: (person) =>
-      mayLook(person)
+      theirs(person)
         ? [
             {
               action: "findOwnerOnZalo",
               label: PERSON_COPY.look,
               // Who is in charge of the contact does not matter here: only who keeps a unit of theirs.
               mine: true,
+              ...(locked && { locked }),
               onSelect: () => void people.look(person.contactId),
             },
           ]
@@ -46,7 +54,7 @@ function slotsOf(people: People, state: State): PersonSlots {
       const view = relations?.[person.contactId];
       // The block under the number has its own button to look again.
       const inBlock = view && (standing(view).offers === "look" || spots[person.contactId]?.failed);
-      if (!mayLook(person) || inBlock) return null;
+      if (locked || !theirs(person) || inBlock) return null;
       return <LookButton onClick={() => void people.look(person.contactId)} />;
     },
     under: (person) => <ZaloPerson key={person.contactId} {...person} />,
