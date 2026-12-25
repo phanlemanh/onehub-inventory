@@ -67,6 +67,18 @@ describe("a lookup of the owner's second number", () => {
     expect(await task(w, taskId)).toMatchObject({ state: "done", why: "attached" });
     expect(await kept(w, owner)).toEqual([{ result: "attached" }]);
   });
+
+  it("shows somebody who stands at another contact: they stay there, and the one who looked is told", async () => {
+    const w = await make("dang_dung");
+    const owner = await twoNumbers(w);
+    const other = await contact(w, [THIRD]);
+    const id = await recognise(w, "TL", other, THIRD, "u2");
+    const taskId = await look(w, "LA", owner, SECOND, saw("u2", "none"));
+    const { contact_id: at } = await conversationOf(w, "u2");
+    expect(at, "conversation moved to another person").toBe(other);
+    expect(await conversationOf(w, "u2")).toMatchObject({ id });
+    expect(await task(w, taskId)).toMatchObject({ state: "done", why: "attached" });
+  });
 });
 
 describe("a person who stands at a contact that was removed", () => {
