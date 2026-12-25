@@ -7,7 +7,7 @@ import { convOf, story } from "./viec.mjs";
 
 /** What the rule is made of; `off` leaves one of them out. */
 export const CLAUSES = [
-  "gone", "side", "late", "lateCarried", "lateAccount", "moved", "taken", "aside", "elsewhere", "every", "changed", "claim", "shown", "pointing", "lateMessage",
+  "gone", "side", "late", "lateCarried", "lateAccount", "moved", "taken", "aside", "elsewhere", "elsewhereCounts", "every", "changed", "claim", "saved", "shown", "pointing", "lateMessage",
   "callNumber", "callMerge", "callStart", "sureHour", "sureSide", "sureLate",
 ];
 

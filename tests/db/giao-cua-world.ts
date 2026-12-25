@@ -4,12 +4,12 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { requireAction } from "@/modules/identity/require-action";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAssignHandlers } from "@/modules/messaging/assign-http";
-import { createInboxHandlers } from "@/modules/messaging/inbox-http";
+import { createInboxHandlers, type InboxDeps } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createSenderHandlers } from "@/modules/messaging/sender-http";
 import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
 
-import type { Person, World } from "./bang-quyen-world";
+import { asPerson, type Person, type World } from "./bang-quyen-world";
 import type { Company } from "./hop-thu-world";
 
 export type Said = [door: string, status: number, text: string];
@@ -26,11 +26,16 @@ export function openDoors(
   who: Person,
   said: Said[],
   // By itself the first door is open to everybody, so that what stands behind it is what refuses.
-  { company = "A", tableAsks = false }: { company?: Company; tableAsks?: boolean } = {},
+  // `isTakenBack`: whatever a door writes is rolled back once it has answered.
+  {
+    company = "A",
+    tableAsks = false,
+    isTakenBack = false,
+  }: { company?: Company; tableAsks?: boolean; isTakenBack?: boolean } = {},
 ) {
   const ctx = { userId: w.id[who], companyId: w[company] };
-  const deps = {
-    withCompany,
+  const deps: InboxDeps = {
+    withCompany: isTakenBack ? (_pool, _ctx, fn) => asPerson(w, who, w[company], fn) : withCompany,
     door: async (_req: Request, action: ActionName) => {
       const scope = tableAsks ? await requireAction({ pool: w.pool }, ctx, action) : "company";
       return scope === null ? ("forbidden" as const) : { pool: w.pool, ctx, scope };

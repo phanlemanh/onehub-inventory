@@ -140,10 +140,10 @@ afterEach(() => {
 });
 
 const pass = (ms = 0) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
-async function open(path: string, role: Role, me: string) {
+async function open(path: string, role: Role | readonly Role[], me: string) {
   address.path = path;
   render(
-    <SessionRoles roles={[role]}>
+    <SessionRoles roles={typeof role === "string" ? [role] : [...role]}>
       <InboxDrafts owner={me}>
         <InboxScreen me={me} />
       </InboxDrafts>
@@ -610,13 +610,17 @@ const unknownRow = (more: Partial<ConversationRow> = {}) =>
   row("x", [], { contactId: null, name: null, units: [], sender: {}, ...more });
 const unknown = (more: Partial<ConversationView> = {}) =>
   talk("x", [], { contactId: null, name: null, units: [], sender: {}, ...more });
-async function openUnknown(more: Partial<ConversationView>, role: Role = "TeamLead") {
+async function openUnknown(
+  more: Partial<ConversationView>,
+  role: Role | readonly Role[] = "TeamLead",
+) {
   answers["GET /inbox"] = list([unknownRow()]);
   answers["GET /conversations/t-x"] = unknown(more);
   await open("/inbox?conversation=t-x", role, "g");
 }
 const button = (name: string) => screen.queryByRole("button", { name });
 const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
+const giveBox = () => screen.queryByRole("combobox", { name: LABELS.ContactOwnerMember.pref });
 
 it("somebody unknown waits in «unassigned», says so, and opens at an address of their own", async () => {
   answers["GET /inbox"] = list([unknownRow()], { held: true });
@@ -765,6 +769,23 @@ it("the brokerage changed its number: whoever is unknown can only write again", 
     `${LABELS.Company.pref} đã đổi số ${ZALO}. Người này nhắn tới số mới thì trả lời được.`,
   );
   expect(button(FINDS)).toBeNull();
+});
+
+// AC-2 as the screen shows it, for the conversation of somebody unknown: whoever has two roles has what either of them gives.
+it.each([
+  [["TeamLead"], { save: true, correct: true, give: true }],
+  [["ListAgent"], { save: true, correct: true, give: false }],
+  [["CompanyAdmin"], { save: false, correct: false, give: true }],
+  [["ListAgent", "CompanyAdmin"], { save: true, correct: true, give: true }],
+  [["TeamLead", "CompanyAdmin"], { save: true, correct: true, give: true }],
+] as const)("%s: the buttons over somebody unknown", async (roles, has) => {
+  await openUnknown({ inCharge: [F], assignedTo: "f" }, roles);
+  expect(button(SAVE) !== null, "keeps them as a contact").toBe(has.save);
+  expect(button(INBOX_COPY.send), "whoever reads may answer").toBeTruthy();
+  expect(giveBox() !== null, "gives them to somebody").toBe(has.give);
+  cleanup();
+  await openUnknown({ sender: { claim: "unchecked" }, correctable: true }, roles);
+  expect(button(CORRECT) !== null, "corrects the number they gave").toBe(has.correct);
 });
 
 it("an admin answers and gives, and saves nobody", async () => {

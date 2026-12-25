@@ -9,6 +9,7 @@ import type { DbClient } from "@/modules/identity/with-company";
 
 import { MAY, PEOPLE, TALKS } from "../support/giao-bang-quyen";
 import { asPerson, dropWorld, type Person, type World } from "./bang-quyen-world";
+import { openDoors, type Said } from "./giao-cua-world";
 import { assign, changeKeeper, invite, stranger } from "./giao-world";
 import {
   ABLE,
@@ -129,6 +130,9 @@ const task = async (c: DbClient, body: object) =>
     ])
   ).r.taskId !== undefined;
 
+/** Whoever was invited has a name of their own; a line signed with another is refused for that, whatever the right. */
+const signature = (who: Who) => (who === "F" || who === "H" ? `[Tên] ${who}` : "[Tên]");
+
 /** Does the work as the product's own statements do; true when it happened. */
 const DO: Record<Work, (c: DbClient, who: Who, talk: Talk) => Promise<boolean>> = {
   view: async (c, _who, talk) => {
@@ -142,19 +146,19 @@ const DO: Record<Work, (c: DbClient, who: Who, talk: Talk) => Promise<boolean>> 
     );
     return seen.rows.length === 1;
   },
-  reply: (c, _who, talk) =>
-    task(c, { kind: "send-text", conversationId: ids[talk].id, text: "chào", author: "[Tên]" }),
+  reply: (c, who, talk) =>
+    task(c, {
+      kind: "send-text",
+      conversationId: ids[talk].id,
+      text: "chào",
+      author: signature(who),
+    }),
   note: async (c, who, talk) =>
     (
       await c.query(
         `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
          values ($1, $2, 'note', $3, $4, 'ghi', gen_random_uuid())`,
-        [
-          w.A,
-          ids[talk].id,
-          w.id[PERSON[who]],
-          who === "F" || who === "H" ? `[Tên] ${who}` : "[Tên]",
-        ],
+        [w.A, ids[talk].id, w.id[PERSON[who]], signature(who)],
       )
     ).rowCount === 1,
   done: async (c, _who, talk) =>
@@ -239,6 +243,79 @@ it(
     }
     expect(wrong, "the database and the table of the owner disagree").toEqual([]);
     expect(ran).toBe(8 * 7 * 7);
+  },
+);
+
+/** The same works at the doors of the product: which one, and what the screen sends it. */
+const PRESS: Record<Work, (talk: Talk) => Promise<[door: string, id?: string, body?: object]>> = {
+  view: async (talk) => ["inbox.read", ids[talk].id],
+  reply: async (talk) => ["inbox.send", ids[talk].id, { requestId: randomUUID(), text: "chào" }],
+  note: async (talk) => ["inbox.note", ids[talk].id, { requestId: randomUUID(), text: "ghi" }],
+  // The screen says how far it has read: a newer message would keep the conversation open.
+  done: async (talk) => {
+    const { seq } = await one<{ seq: string | null }>(
+      w,
+      "select last_in_seq as seq from conversations where id = $1",
+      [ids[talk].id],
+    );
+    return ["inbox.mark", ids[talk].id, { status: "done", seenSeq: Number(seq ?? 0) }];
+  },
+  assign: async (talk) => {
+    const { seen } = await one<{ seen: string | null }>(
+      w,
+      "select assignment as seen from conversations where id = $1",
+      [ids[talk].id],
+    );
+    return ["assign.assign", ids[talk].id, { requestId: randomUUID(), to: w.id.X, seen }];
+  },
+  find: async (talk) => [
+    "inbox.find",
+    undefined,
+    {
+      requestId: randomUUID(),
+      ...(ids[talk].contactId
+        ? { contactId: ids[talk].contactId, phone: 0 }
+        : { conversationId: ids[talk].id }),
+    },
+  ],
+  invite: async (talk) => [
+    "people.invite",
+    undefined,
+    { requestId: randomUUID(), conversationId: ids[talk].id, greeting: GREETING },
+  ],
+  save: async (talk) => [
+    "sender.save",
+    ids[talk].id,
+    {
+      requestId: randomUUID(),
+      name: "[Tên] Khách",
+      phone: "0900000009",
+      contactType: "Seller",
+    },
+  ],
+};
+
+it(
+  `${CELLS.length} cells at the doors: the same answers, and a refused one writes nothing`,
+  { timeout: 180_000 },
+  async () => {
+    const wrong: string[] = [];
+    const said: Said[] = [];
+    for (const { work, talk, who } of CELLS) {
+      const open = WANTED[work]![talk].includes(who);
+      const cell = `${who} ${work} ${talk}`;
+      const before = await digest();
+      const { call } = openDoors(w, PERSON[who], said, { tableAsks: true, isTakenBack: open });
+      const [door, id, body] = await PRESS[work]!(talk);
+      await call(door, id, body);
+      const [, status, text] = said.at(-1)!;
+      if ((status === 200) !== open) wrong.push(`${cell}: ${status} ${text.slice(0, 80)}`);
+      // Refused is an answer of the door, never a failure of it.
+      if (!open && ![403, 404, 409].includes(status)) wrong.push(`${cell}: failed with ${status}`);
+      if ((await digest()) !== before) wrong.push(`${cell} wrote something`);
+    }
+    expect(wrong, "a door and the table of the owner disagree").toEqual([]);
+    expect(said).toHaveLength(8 * 7 * 7);
   },
 );
 

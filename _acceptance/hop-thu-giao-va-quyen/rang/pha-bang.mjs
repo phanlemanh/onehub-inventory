@@ -19,6 +19,7 @@ const DOORS = db("giao-cua");
 const CALL = db("giao-xac-nhan");
 const LEFT = db("giao-nho-lien-he");
 const DAYS = db("giao-het-han");
+const AFTER = db("giao-gui-sau-tim");
 const MIRROR = db("giao-guong");
 const STATES = db("giao-su-kien");
 const UNTOLD = "the owner holds their messages, and nobody is told";
@@ -408,6 +409,33 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "the contact they were saved as says nothing",
+    want: "disagree: the saved number is taken off the owner they were saved as",
+    edits: [[M6, "     where c.removed_at is null\n  )\n  select p.contact_id", "     where c.removed_at is null and false\n  )\n  select p.contact_id"]],
+    check: [STATES, "every played state"],
+  },
+  {
+    of: "E7",
+    name: "a call a merge has undone still proves by its number",
+    want: "disagree: called on the former account, the call undone by a merge",
+    edits: [[M6, "(v_elsewhere.number_id = n.id and v_elsewhere.counts)", "v_elsewhere.number_id = n.id"]],
+    check: [STATES, "every played state"],
+  },
+  {
+    of: "E7",
+    name: "the reminder outlives the answer",
+    want: "is reminded after the answer",
+    edits: [
+      [
+        M6,
+        "where e.conversation_id = v.id and e.kind = 'out' and e.delivery <> 'not-sent'",
+        "where false and e.conversation_id = v.id and e.kind = 'out' and e.delivery <> 'not-sent'",
+      ],
+    ],
+    check: [AFTER, "is there for everybody who reads"],
+  },
+  {
+    of: "E7",
     name: "a contact is tied before the lookup has answered",
     want: "tied while nobody knows whose the number is",
     edits: [
@@ -709,6 +737,13 @@ export const BREAKS = [
       ],
     ],
     check: [CALL, "a message of long ago comes in"],
+  },
+  {
+    of: "E13",
+    name: "the press takes whatever number it is given",
+    want: "unlocked without an old number",
+    edits: [[M6, "  elsif v_call.number_id is distinct from p_number then\n    return '{\"why\": \"changed\"}';\n", ""]],
+    check: [STATES, "every played state|no call opens a conversation"],
   },
   {
     of: "E13",

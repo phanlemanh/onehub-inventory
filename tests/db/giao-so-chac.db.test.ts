@@ -123,6 +123,26 @@ describe("san doi so Zalo", () => {
   });
 });
 
+describe("cuoc bat dau truoc lan doi", () => {
+  it("keeps its own mark: a number written before they first wrote is sure, though the brokerage changed and came back", async () => {
+    const w = await make("giu_moc");
+    await age(w, DAY);
+    const A = await contact(w, [Q!]);
+    await unit(w, "LA", A);
+    await ownSide(w);
+    await age(w, DAY);
+    const talk = await writesTo(w, HASH);
+    await age(w, DAY);
+    await reconnect(w, HASH_2);
+    await age(w, DAY);
+    await reconnect(w, HASH);
+    await claim(w, "TL", talk, Q!);
+    expect(await offered(w, talk, A, Q!), "the change took back an older number").toEqual({
+      tail: "001",
+    });
+  });
+});
+
 describe("san da noi tu truoc 074", () => {
   /** Connected, then an owner is put in the book, then 074 runs, and only then does X write. */
   const release = async (suffix: string, again?: string) => {

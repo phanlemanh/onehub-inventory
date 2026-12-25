@@ -110,6 +110,28 @@ export const numberId = async (w: World, contactId: string, phone: string) =>
       [contactId, phone],
     )
   ).id;
+/** How many messages Zalo is given when somebody presses send now, or why the door refuses; whatever is given is sent. */
+export async function reaches(w: World, who: Person, talk: string): Promise<number | string> {
+  await poll(w);
+  const { taskId, why } = await send(w, who, talk, "Chào anh/chị");
+  if (!taskId) return why ?? "no reason";
+  const { granted } = await poll(w, { claims: [taskId] });
+  const { granted: again } = await poll(w, { claims: [taskId] });
+  await poll(w, {
+    results: [{ taskId, kind: "send-text", outcome: "done", messageRef: `da-${taskId}` }],
+  });
+  return new Set([...(granted ?? []), ...(again ?? [])].map((g) => g.taskId)).size;
+}
+/** Every message Zalo was ever given for a conversation. */
+export const given = async (w: World, talk: string) =>
+  (
+    await one<{ n: number }>(
+      w,
+      `select count(*)::int as n from messaging_tasks t join conversation_entries e on e.id = t.entry_id
+        where e.conversation_id = $1 and t.kind = 'send-text' and t.granted_at is not null`,
+      [talk],
+    )
+  ).n;
 export const sent = async (w: World, who: Person, talk: string) => {
   await poll(w);
   const { taskId, why } = await send(w, who, talk, "Chào anh/chị");

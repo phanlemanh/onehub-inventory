@@ -149,7 +149,7 @@ const proves = (s, f, v, side, off) => {
   const c = root(s, n.typedFor);
   if (!off.aside && isSetAside(s, v, c)) return false;
   const elsewhere = toldElsewhere(s, v, c);
-  if (!off.elsewhere && elsewhere && !(f.number === elsewhere.number && callCounts(s, elsewhere, off))) return false;
+  if (!off.elsewhere && elsewhere && !(f.number === elsewhere.number && (off.elsewhereCounts || callCounts(s, elsewhere, off)))) return false;
   return true;
 };
 export const isProven = (s, v, side, off = {}) =>
@@ -170,7 +170,7 @@ const allProven = (s, v, c, off) => {
 export const claimed = (s, v, off = {}) => [
   ...new Set([
     ...s.numbers.filter((n) => stands(s, n) && (n.value === v.claim || (!off.shown && isShown(s, v, n.value)))).map((n) => root(s, n.typedFor)),
-    ...(v.saved !== null && !s.removed.includes(root(s, v.saved)) ? [root(s, v.saved)] : []),
+    ...(!off.saved && v.saved !== null && !s.removed.includes(root(s, v.saved)) ? [root(s, v.saved)] : []),
   ]),
 ];
 

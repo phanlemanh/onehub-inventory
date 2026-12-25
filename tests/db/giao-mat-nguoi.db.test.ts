@@ -166,6 +166,18 @@ describe("moi duong doi nguoi", () => {
       if (has.includes(who)) expect(end, `${who} still has it`).toMatchObject({ went: 1 });
       else expect(end, `${who}: message left after the right was gone`).toEqual(LEFT);
     }
+    // And whoever was writing when it happened presses send only now.
+    for (const who of ["LA", "X", F] as const) {
+      const now = await send(w, who, conversation, `viết dở của ${who}`).catch(
+        (error: { code?: string }): { taskId?: string; why?: string } => ({ why: error.code }),
+      );
+      if (has.includes(who))
+        expect(await ends(w, now.taskId!), `${who} still has it`).toMatchObject({ went: 1 });
+      else {
+        expect(now.taskId, `${who}: sends after: ${name}`).toBeUndefined();
+        expect(["not-allowed", "42501"], `${who} after: ${name}`).toContain(now.why);
+      }
+    }
   });
 
   it("the ways are the twelve of the contract", () => {

@@ -43,7 +43,7 @@ fi
 case "${1:-}" in
   E1) don_vi $M/places.test.ts $M/conversation.test.ts $I/places.test.ts $I/conversation-list.test.tsx \
       && db giao-man && man cho && pha E1 && pha trinh-duyet E1 ;;
-  E2) don_vi $M/people-http.test.ts $M/inbox-http.test.ts $M/assign-http.test.ts $M/relation-store.test.ts \
+  E2) don_vi $M/people-http.test.ts $M/inbox-http.test.ts $M/assign-http.test.ts $M/relation-store.test.ts $M/ui/person/people.test.tsx \
       src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts tests/giao-trang-quyen.test.tsx \
       && db giao-ma-tran giao-ai-thay giao-khoa giao-quyen-tim-moi bang-quyen bang-quyen-api && man quyen && man bon-noi && pha E2 && pha trinh-duyet E2 ;;
   E3) db giao-san-khac giao-ai-thay giao-cho-ai giao-guong && bash db/scripts/cach-ly.sh && man san-khac && pha E3 && pha trinh-duyet E3 ;;
@@ -57,7 +57,7 @@ case "${1:-}" in
       && don_vi tests/giao-luat-khoa.test.ts $M/lock.test.ts $M/sender-http.test.ts $I/lock-copy.test.ts $I/save-sender.test.tsx \
       $I/assign-screen.test.tsx $I/conversation-list.test.tsx \
       && song_song \
-      "db giao-su-kien giao-het-han giao-chuyen-that giao-nguon-so giao-tao-lien-he giao-cua giao-khoa giao-ai-thay giao-quyen-tim-moi ket-ban ket-ban-chuyen-cuoc" \
+      "db giao-su-kien giao-cap-viec giao-gui-sau-tim giao-xac-nhan giao-het-han giao-chuyen-that giao-nguon-so giao-tao-lien-he giao-cua giao-khoa giao-ai-thay giao-quyen-tim-moi ket-ban ket-ban-chuyen-cuoc" \
       "man khoa && pha trinh-duyet E7" "pha E7" ;;
   # A real clock: run it with nothing beside it.
   E8) don_vi $I/viewers.test.tsx && db giao-cho-ai && man cung-mo && pha E8 && pha trinh-duyet E8 ;;

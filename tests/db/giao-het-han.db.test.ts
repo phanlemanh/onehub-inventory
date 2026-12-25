@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { addNote, readConversation } from "@/modules/messaging/conversation-store";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
+import { openDoors, type Said } from "./giao-cua-world";
 import { claim, find, sent } from "./giao-goi-world";
 import { age, ask, assign, DAY, invite } from "./giao-world";
 import {
@@ -20,6 +21,7 @@ import {
   one,
   place,
   poll,
+  readTask,
   rows,
   saw,
   send,
@@ -151,7 +153,7 @@ describe("ba muoi ngay", () => {
 });
 
 it("what Zalo calls them, and their picture, are kept in no column", async () => {
-  const { w, id } = await story("ten", false);
+  const { w, F, id } = await story("ten", false);
   expect(await claim(w, "TL", id, SAVED, await contact(w, [SAVED]))).toBe("saved");
   await poll(w);
   const { taskId, why } = await place(w, "TL", {
@@ -160,11 +162,12 @@ it("what Zalo calls them, and their picture, are kept in no column", async () =>
     card: false,
   });
   expect(why).toBeUndefined();
-  await carryOut(w, taskId, {
+  const shown = {
     ...saw(WHO!, "none"),
     name: "danh-dau-ten",
     avatarUrl: "https://zalo.test/danh-dau-anh.jpg",
-  });
+  };
+  await carryOut(w, taskId, shown);
   const columns = await rows<{ at: string; name: string }>(
     w,
     `select c.oid::regclass::text as at, a.attname as name from pg_class c join pg_attribute a on a.attrelid = c.oid
@@ -179,6 +182,23 @@ it("what Zalo calls them, and their picture, are kept in no column", async () =>
       kept.push(`${at}.${name}`);
   expect(kept, "a name of Zalo is kept").toEqual([]);
   expect(await dumped(w), "the search finds nothing at all").toContain(WHO);
+
+  // Nor is it in what a door answers, for the lead or for whoever it was given to.
+  await assign(w, id, F);
+  for (const who of ["TL", "CA", F] as Person[]) {
+    const said: Said[] = [];
+    const { call } = openDoors(w, who, said, { tableAsks: true });
+    await call("inbox.read", id);
+    await call("inbox.list");
+    expect(said.map(([, status]) => status)).toEqual([200, 200]);
+    expect(said[0]![2], "the answer is empty").toContain(FIRST);
+    expect(JSON.stringify(said), "a name of Zalo went out").not.toMatch(/danh-dau-(ten|anh)/);
+  }
+  // Zalo did send it: the same answer to somebody who asked for the card says the name.
+  await poll(w);
+  const card = await place(w, "TL", { kind: "find-user", phone: "0900000052", card: true });
+  await carryOut(w, card.taskId, shown);
+  expect(JSON.stringify(await readTask(w, "TL", card.taskId))).toContain("danh-dau-ten");
 });
 
 it("a contact is tied to a lookup only once Zalo has answered it", async () => {

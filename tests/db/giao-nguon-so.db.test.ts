@@ -443,6 +443,47 @@ describe("du lieu cu", () => {
     expect(of(C)).toEqual({ first: false, never: null, at_once: null });
   });
 
+  it("the first connection is not later than the oldest conversation or task still there", async () => {
+    const w = await before("kenh_cu");
+    await connect(w);
+    await talk(w);
+    await disconnect(w);
+    await connect(w);
+    // What is left is older than anything the channel itself remembers.
+    await w.db.owner.query("alter table conversation_entries disable trigger user");
+    await w.db.owner.query("alter table conversations disable trigger user");
+    await w.db.owner.query("alter table messaging_tasks disable trigger user");
+    for (const [table, columns] of [
+      ["conversations", ["started_at", "last_entry_at"]],
+      ["messaging_tasks", ["placed_at", "granted_at", "ended_at"]],
+    ] as const)
+      await w.db.owner.query(
+        `update ${table} set ${columns.map((c) => `${c} = ${c} - interval '40 days'`).join(", ")}`,
+      );
+    for (const table of ["conversation_entries", "conversations", "messaging_tasks"])
+      await w.db.owner.query(`alter table ${table} enable trigger user`);
+    migrate(w.db.name);
+    const { isEarly } = await one<{ isEarly: boolean }>(
+      w,
+      `select c.first_connected_at <= least((select min(started_at) from conversations), (select min(placed_at) from messaging_tasks)) as "isEarly"
+         from messaging_channels c where c.company_id = $1`,
+      [w.A],
+    );
+    expect(isEarly, "connected for the first time after somebody wrote").toBe(true);
+    // One that connects only now is like a new brokerage: nothing to doubt, and the hour is this one.
+    await connect(w, "tai-khoan-b", "B");
+    const { isNew, never } = await one<{ isNew: boolean; never: boolean }>(
+      w,
+      `select first_connected_at > now() - interval '5 minutes' as "isNew", account_changed_at = 'infinity' as never
+         from messaging_channels where company_id = $1`,
+      [w.B],
+    );
+    expect({ isNew, never }, "a brokerage that never connected is read as changed").toEqual({
+      isNew: true,
+      never: true,
+    });
+  });
+
   it("an owner of before 074 is recognised again as before", async () => {
     const w = await before("nhan_lai");
     const { owner, conversation } = await talk(w);

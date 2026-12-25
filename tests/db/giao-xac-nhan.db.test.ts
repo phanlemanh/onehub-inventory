@@ -22,6 +22,8 @@ import {
   calls,
   tasks,
   numberId,
+  given,
+  reaches,
   sent,
 } from "./giao-goi-world";
 import {
@@ -115,7 +117,10 @@ describe("mo khoa", () => {
   it.each(Object.entries(LOCKS))("%s: a call opens it", async (name, build) => {
     const w = await make(`mo_${Object.keys(LOCKS).indexOf(name)}`);
     const { talk, A, listing, number } = await build(w);
-    for (const who of ["TL", "CA"] as const) expect(await sent(w, who, talk)).toBe("locked");
+    const F = await invite(w, "F", "ListAgent");
+    await assign(w, talk, F);
+    for (const who of ["TL", "CA", F] as const) expect(await sent(w, who, talk)).toBe("locked");
+    expect(await given(w, talk), "a message reached them before the call").toBe(0);
     const said = await lock(w, "TL", talk);
     expect(said, "read door hides the merge lock").toMatchObject({ find: false, call: "sure" });
     expect(said!.why?.startsWith("merged"), "read door hides the merge lock").toBe(
@@ -143,8 +148,22 @@ describe("mo khoa", () => {
     expect(await calls(w), "unlock left no trace").toEqual([
       expect.objectContaining({ author: w.id.TL, contact: A, number: shown.number }),
     ]);
+    // Whoever reads the conversation reads who called, and when.
+    for (const who of ["LA", F, "CA", "TL"] as Person[]) {
+      const marks = await as(w, who, (c) =>
+        c.query(
+          "select author_user_id as by, wrote_at as at from conversation_entries where conversation_id = $1 and kind = 'confirm'",
+          [talk],
+        ),
+      );
+      expect(marks.rows, `unlock left no trace for ${who}`).toEqual([
+        { by: w.id.TL, at: expect.any(Date) },
+      ]);
+    }
     expect(await lock(w, "LA", talk)).toBeNull();
-    expect(await sent(w, "LA", talk)).toBe("sent");
+    expect(await given(w, talk), "the press itself sent something").toBe(0);
+    expect(await reaches(w, "LA", talk)).toBe(1);
+    expect(await given(w, talk), "more than one message reached them").toBe(1);
     expect((await conversationOf(w, "x")).contact_id).toBe(A);
   });
 

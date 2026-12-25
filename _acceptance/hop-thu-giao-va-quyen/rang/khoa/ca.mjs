@@ -263,3 +263,23 @@ CASES.push(
   ["looked up first, corrected after: the owner is locked, with no number to call", passed, lookedUpFirst, { answer: "claimed-other-person", who: "O", call: null }],
   ["and so is whoever has the old number", passed, lookedUpFirst, { answer: "number-changed" }],
 );
+// The contact they were saved as is a claim of its own: it stands when the number that said the same is gone from the contact
+const savedAndOwner = [...theirs, ["unit", "B", "p"]];
+CASES.push(
+  ["the saved number is taken off the owner they were saved as: still a claim", world(), [...savedAndOwner, ["takeOff", "B", "p"]], { answer: "claimed-owner" }],
+  ["the same when it is edited into another number", world(), [...savedAndOwner, ["edit", "B", "p", "k"]], { answer: "claimed-owner" }],
+);
+// A call on the former account that a merge has undone says who the owner was, and no longer that its number proves them
+const calledThenNewAccount = [["changeAccount", 2], ["look", "A", "q"], ["write", "O"]];
+const setAsideThere = [...taken, ["look", "A", "q"], ["call", "O"], ["type", "D", "d"]];
+CASES.push(
+  ["called on the former account, the call undone by a merge: the same number opens nothing", world({ q: "O" }), [...setAsideThere, ["merge", "D", "A"], ...calledThenNewAccount], { answer: "once-set-aside", who: "O" }],
+  ["and without the merge it does", world({ q: "O" }), [...setAsideThere, ...calledThenNewAccount], { answer: "lookup", who: "O" }],
+);
+// The same with the other contact kept, and the way out after a late message: a call to a number older than that message
+const twoOwners = connected(story(start({ p: "X", q: null, r: null, b: null }), ["type", "A", "q"], ["unit", "A"], ["type", "B", "b"], ["unit", "B"]));
+CASES.push(
+  ["never saved, their number in a contact typed by hand, which is kept", world(), [X, ["type", "B", "p"], intoB, ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-nobody" }],
+  ["they write only after the merge, their contact kept", world(), [["type", "B", "p"], intoB, X, ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-nobody" }],
+  ["locked by a late message, then called by a number older than it: open", twoOwners, [["type", "A", "r"], ["takeOff", "A", "q"], X, ["save", "X", "S", "r"], ["look", "A", "r"], ["call", "X"], ["oldMessage", "X"], intoA, ["look", "A", "b"], ["call", "X"]], { answer: "call" }],
+);

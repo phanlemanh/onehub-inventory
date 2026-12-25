@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
+import { openDoors, type Said } from "./giao-cua-world";
 import { assign, invite as join, removeContact, setRoles } from "./giao-world";
 import {
   ABLE,
@@ -138,6 +139,16 @@ describe("ai doc quan he", () => {
       JSON.stringify(
         (await as(w, who, (c) => c.query("select app.conversation_lock($1) as said", [talk]))).rows,
       );
+    // Word for word, at the three doors that could let it slip; for the lead one of them does change with it.
+    const answers = async (who: Person) => {
+      const said: Said[] = [];
+      const { call } = openDoors(w, who, said, { tableAsks: true });
+      await call("inbox.read", talk);
+      await call("inbox.list");
+      await call("people.relation", owner);
+      return said;
+    };
+    const heard: Record<string, Set<string>> = {};
     for (const state of ["none", "asked", "friend"]) {
       await w.db.owner.query("update messaging_relations set relation = $1", [state]);
       for (const who of [F, "CA"] as Person[]) {
@@ -145,6 +156,16 @@ describe("ai doc quan he", () => {
         expect(said, "relation detail in the send reason").toBe(await told("TL"));
         expect(said, "relation detail in the send reason").not.toMatch(/none|asked|friend/);
       }
+      for (const who of ["TL", F, "CA"] as Person[])
+        (heard[who] ??= new Set()).add(JSON.stringify(await answers(who)));
+    }
+    expect(heard["TL"]!.size, "nothing changed with the relation at all").toBe(3);
+    for (const who of [F, "CA"] as Person[]) {
+      expect(heard[who]!.size, `relation detail in an answer to ${who}`).toBe(1);
+      const [[read, readStatus], [, listStatus], [, relationStatus]] = JSON.parse(
+        [...heard[who]!][0]!,
+      ) as [Said, Said, Said];
+      expect([read, readStatus, listStatus, relationStatus]).toEqual(["inbox.read", 200, 200, 403]);
     }
   });
 
