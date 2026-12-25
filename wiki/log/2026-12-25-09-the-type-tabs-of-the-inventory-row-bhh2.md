@@ -1,0 +1,1 @@
+The type tabs of the inventory (row BHH2, the-loai-hinh-bang-hang): four tabs or one button filter the type column, a tab hides the columns its type has no field for, saved views keep their own — _acceptance/the-loai-hinh-bang-hang/contract.md

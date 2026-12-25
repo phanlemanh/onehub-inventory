@@ -10,6 +10,8 @@ vao: null
 # Row 18b (Hỏi-6): the owner part of the unit record draws the Edit item of the owner's contact (updateContact).
 # Row 18d: the claim button at the foot of an unkept unit's record (claimListing) and the change-keeper item of the
 # record's «…» (changeListAgent).
+# Row BHH2: the type tabs before the status button are a filter, not an action, so no entry of `nut`; they add no state either:
+# an empty tab is no-results, one type is dang-loc, an unknown code in the address is loc-khong-ap-duoc.
 nut:
   - saveView
   - editView
