@@ -392,11 +392,24 @@ export const BREAKS = [
     edits: [
       [
         `${MESSAGING}/relation-store.ts`,
-        "from conversations where contact_id = any ($1::uuid[]) and last_entry_at is not null",
-        "from (select a.id as contact_id, v.id, v.last_entry_at from contacts a join contacts b on b.full_name = a.full_name join conversations v on v.contact_id = b.id) v where contact_id = any ($1::uuid[]) and last_entry_at is not null",
+        "from conversations where contact_id = any (${whose}) and last_entry_at is not null",
+        "from (select a.id as contact_id, v.id, v.last_entry_at from contacts a join contacts b on b.full_name = a.full_name join conversations v on v.contact_id = b.id) v where contact_id = any (${whose}) and last_entry_at is not null",
       ],
     ],
     check: [LOCK, "a record opens the conversation of its own owner"],
+  },
+  {
+    of: "E10",
+    name: "a page reads the conversation of each owner on its own",
+    want: "a statement more for every owner",
+    edits: [
+      [
+        `${MESSAGING}/relation-store.ts`,
+        "Object.fromEntries(\n      owners.flatMap(({ contact_id, talk }) => (talk ? [[contact_id, talk]] : [])),\n    )",
+        "await owners.reduce<Promise<Record<string, string>>>(async (all, row) => ({ ...(await all), ...(await readTalksOf(client, [row.contact_id])) }), Promise.resolve({}))",
+      ],
+    ],
+    check: ["tests/db/ket-ban-api.db.test.ts", "sixty owners are one statement"],
   },
   {
     of: "E10",
