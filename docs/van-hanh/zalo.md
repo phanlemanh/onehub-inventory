@@ -200,6 +200,8 @@ kèm `code`. Chỉ `task-started` mới nghĩa là Zalo đã được gọi.
 Dòng `friendship` là điều Zalo trả lời về quan hệ với người vừa tìm: ba số `isFriend`, `isRequested`, `isRequesting`, ghi nguyên như
 Zalo trả. `isRequested` bằng 1 là sàn đã mời: thư viện không giải nghĩa, lần thử thật lúc 21:40 ngày 25/12/2026 của hàng ZL-4 cho biết.
 `isRequesting` bằng 1 là người ấy mời sàn: suy ra từ đó, chưa thấy với Zalo thật.
+Suy ra sai thì với người đã mời sàn, màn có thể ghi «Zalo của sàn đã mời, đang chờ trả lời.» và không cho nút mời, tới khi có người bấm đồng ý trên điện thoại.
+Không gì tự gửi.
 Dòng `friendship` chỉ có `fault` là `timeout`: Zalo trả lời quá lâu, dịch vụ chờ nhiều nhất 5 giây. Người ấy vẫn được tìm thấy; quan hệ
 coi như Zalo không nói rõ.
 
