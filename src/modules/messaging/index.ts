@@ -1,4 +1,6 @@
 // Public, browser-safe API of the messaging module (rows ZL-1 and ZL-2, decisions 0093 and 0101). Server code goes in ./server.ts.
+export type { Ask, AskMark, Reply } from "./ask";
+export { markOf } from "./ask";
 export type { ChannelView } from "./channel";
 export type {
   ChannelState,
