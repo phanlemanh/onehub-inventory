@@ -7,7 +7,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E1
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/sharing/**", "src/modules/listings/**", "services/zalo/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/sharing/**", "src/modules/listings/**", "services/zalo/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "src/app/(app)/inventory-view.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; Postgres, dịch vụ và trình duyệt thật với Zalo giả, phiên D: chữ sau dòng trống ở lời gọi gửi trùng từng byte với chữ mà cửa «Gửi cho khách» trả cho cùng căn; bảng viết trước đủ mọi trường của căn, mỗi trường nội bộ một chuỗi đánh dấu: 0 lần thấy ở lời gọi gửi, câu trả lời cho dịch vụ và nhật ký, và mỗi trường gửi được có mặt đúng một lần (đối chứng dương); căn thiếu hướng, nội thất: không có dòng trống hay gạch; quét mã: chỉ một nơi định nghĩa danh sách phần gửi được, messaging chỉ gọi cửa của sharing. Chiều đỏ: thêm mã căn vào chữ của thẻ thì đỏ «internal field in card»; dựng chữ thẻ riêng trong messaging thì đỏ «second redaction rule»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -16,7 +16,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E2
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/sharing/**", "services/zalo/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/sharing/**", "services/zalo/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; phiên D: menu đúng hai mã căn; chữ hiện trên thẻ trùng từng byte với phần thẻ ở Zalo giả; bỏ thẻ rồi gửi: chữ đi không có phần thẻ; chữ và thẻ, chỉ thẻ, bấm đúp, phát lại cùng mã yêu cầu: mỗi ca đúng 1 lời gọi tới đúng A; ngăn ghi chú: 0 nút «Kèm căn», ghi chú lưu xong không có thẻ, thẻ ở ngăn «Trả lời» còn nguyên; tổng 2.000 ký tự thì đi, 2.001 thì câu viết trước và 0 lời gọi; cửa nhận thân có chữ thẻ, hay hai thẻ: 400. Chiều đỏ: ghép thẻ vào ghi chú thì đỏ «card in a note»; bỏ mã yêu cầu thì đỏ «sent twice»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -25,7 +25,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E3
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/sharing/**", "src/modules/listings/**", "services/zalo/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/sharing/**", "src/modules/listings/**", "services/zalo/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; bảng năm việc xảy ra (giá đổi, thôi chào, thiếu điều kiện, đổi người giữ, gỡ chủ nhà) × hai lúc (trước khi bấm, sau khi bấm mà chưa nhận), mười ô viết trước: năm ô đầu 0 lời gọi, đúng câu, chữ đang viết còn nguyên; năm ô sau «Chưa đi» đúng lý do, 0 lời gọi; không việc nào xảy ra: 1 lời gọi, chữ trùng thứ đã xem (đối chứng dương); đổi từng cột của căn, mỗi lần một cột: chữ thẻ hay điều kiện gửi đổi thì dấu của căn đổi, số cột đã thử bằng số cột của bảng; lời gọi của dịch vụ: 0 giá trị của căn trong câu trả lời; «Gửi lại» khi căn không đổi: 1 lời gọi; khi giá đổi và khi căn thôi gửi được, lúc ô viết đang có chữ và thẻ khác: 0 lời gọi, đúng câu, chữ và thẻ ấy còn nguyên; căn 3 và căn sàn khác qua cửa: cùng một câu trả lời như căn không tồn tại; đổi giá sau khi tin đã đi: chữ trong cuộc không đổi. Chiều đỏ: bỏ so dấu băm thì đỏ «sent a card nobody saw»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -34,7 +34,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E4
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "services/zalo/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "services/zalo/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; ba ảnh tới liền: một nhóm ba ô ≤30 giây, lời kèm là chữ thường (thẻ HTML trong lời kèm không chạy); ảnh nhỏ và lớn về đúng byte của Zalo giả; bảng người × việc viết trước: D, E (giữ căn 3 của A), T, Quản trị sàn, F đã được giao cuộc nhận đủ byte (đối chứng dương); F chưa được giao, Đầu khách, Đầu chủ sàn khác: từ chối, 0 byte; T, Quản trị sàn, F đã được giao: 0 nút «Kèm căn», 0 nút thêm ảnh, gọi thẳng hai cửa với căn 1 thì bị từ chối, 0 lời gọi gửi, 0 dòng ảnh, còn D cùng lời gọi thì được; E bị chuyển căn 3 đi thì cũng bị từ chối; ảnh 19 MB về đúng byte; bốn địa chỉ xấu: bộ đếm máy nội bộ và miền lạ bằng 0, địa chỉ tốt bằng 1; cửa trả đúng loại ảnh, cấm đoán loại; địa chỉ ảnh: 0 lần thấy trong trang, dữ liệu kèm trang và câu trả lời của cửa; tin xen giữa hay cách quá 5 phút: tách nhóm. Chiều đỏ: theo chuyển hướng thì đỏ «left the picture hosts»; bỏ xét quyền thì đỏ «picture read by a stranger»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -43,7 +43,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E5
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; đếm thẳng ở cơ sở dữ liệu: căn 1 thêm 3 ảnh Nội bộ, căn 2 thêm 1, ngăn «Gửi được» thêm 0; bấm đúp, và 50 lượt hai kết nối cùng thêm một ảnh: luôn một ảnh còn dùng; gỡ: dấu mất, thêm lại được; gỡ, thêm lại, rồi hoàn tác: từ chối kèm «Ảnh này đã có lại trong căn.», vẫn một ảnh; hoàn tác và thêm lại cùng lúc ở hai kết nối, 50 lượt: luôn một ảnh còn dùng; bảng dấu viết trước (chưa vào, căn 1, căn 2, cả hai) × (Nội bộ, «Gửi được», đã gỡ) và nhóm chưa, vài, đủ ảnh: đúng câu, đúng có hay không nút của cả nhóm, trước và sau khi tải lại, ở D và E; ở E mã căn 1 và mã nội bộ của nó: 0 lần thấy trong trang và câu trả lời của cửa, ở D đúng một dòng dấu (đối chứng dương); đọc và ghi thẳng bảng ảnh từ cuộc bằng vai ứng dụng của sàn khác và bằng vai của dịch vụ: 0 dòng; menu chọn căn đúng hai mã; một căn: nút ghi mã căn, không menu; năm lời gọi thẳng (căn 3, ngăn «Gửi được», tin chữ, cuộc của chủ khác, sàn khác) và ca chuyển căn giữa chừng: 0 dòng ảnh, 0 dòng dấu. Chiều đỏ: bỏ ràng buộc duy nhất thì đỏ «duplicate photo»; nhận tên ngăn từ thân lời gọi thì đỏ «public photo from chat»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -52,7 +52,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E6
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**", "src/modules/sharing/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**", "src/modules/sharing/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; ảnh có mẫu màu nhận ra được: 0 lần thấy ở cửa ảnh cho khách, chữ và ảnh của «Gửi cho khách» trước khi chuyển, 1 lần sau khi D chuyển (đối chứng dương); năm vai × chuyển ngăn so bảng viết trước: chỉ D và T; quét màn Hộp thư: 0 nút đưa sang «Gửi được»; hai căn giống hệt, một nhận ảnh từ Hộp thư, một tải tay cùng tệp: số ảnh, ngăn, cỡ, và kết quả Sẵn sàng bán bằng nhau trước và sau, ở cả căn đủ và căn thiếu điều kiện; ảnh có toạ độ nơi chụp: bản lưu 0 khối thông tin ẩn. Chiều đỏ: cho ảnh vào ngăn «Gửi được» thì đỏ «chat photo reached a customer»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -61,7 +61,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E7
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**", "services/zalo/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**", "services/zalo/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; bảng mười ca viết trước (không còn, im 10 giây với đồng hồ giả, đứt giữa chừng, 21 MB có và không có khai độ dài, tệp không phải ảnh, ảnh cụt, ngăn còn hai chỗ, một trong ba lỗi, tin không có địa chỉ, tin cũ): đúng câu ở đúng ảnh; ảnh tốt vào đủ, «Đã vào 2/3 ảnh.»; «Thử lại» ra đúng một lời gọi cho ảnh chưa vào; sau mỗi ca: số dòng ảnh bằng số cặp byte ở kho; ảnh 19 MB: vào được (đối chứng dương); quá 20 MB: dừng đọc ở trần, không đọc hết; dấu giờ «không còn» có đúng một lần dù xem lại, ca im và đứt: 0 dấu. Chiều đỏ: bỏ trần đọc thì đỏ «read past the limit»; nuốt lỗi một ảnh thì đỏ «said all were added»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -70,7 +70,7 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E8
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**", "src/modules/contacts/**", "services/zalo/**"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "src/modules/listings/**", "src/modules/contacts/**", "services/zalo/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; chuỗi đánh dấu trong địa chỉ và lời kèm: 0 lần thấy ở nhật ký hai bên kể cả nhánh ném lỗi; tin ảnh đã tới, đã xem mà chưa ai thêm: 0 byte ảnh ở kho; T xoá A: 0 dòng tin, địa chỉ, dấu; bảng năm ảnh viết trước (Nội bộ, đã gỡ, «Gửi được» trong căn đã xoá: đọc và hoàn tác bị từ chối, 0 byte; «Gửi được» ở căn còn dùng, tải tay: còn nguyên byte); kho ảnh ném lỗi lúc xoá: vẫn 0 lối đọc, lần dọn kế xoá hết; A đã gộp vào B rồi xoá B: như trên; cuộc bị xoá qua lối xoá cuộc của ZL-3: cùng bảng năm ảnh, cùng phần ảnh trước khi bấm; hộp xoá nêu đúng từng ảnh «Gửi được» ở căn còn dùng kèm mã căn trước khi bấm, không nêu ảnh trong căn đã xoá là giữ lại, lối mở tới đúng ảnh, gỡ rồi thì hộp nêu 0 ảnh, và người không có quyền xoá không đọc được danh sách ấy (T đọc được: đối chứng dương); đọc danh sách lỗi: 0 nút xoá; ảnh của chủ nhà khác cùng căn: còn nguyên. Chiều đỏ: bỏ bước chặn đọc thì đỏ «erased photo still readable»; bỏ điều kiện căn đã xoá thì đỏ «photo of a removed unit survived»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -78,7 +78,7 @@ evals:
     criterion: AC-9
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E9
-    paths: ["src/app/(app)/inbox/**", "src/app/(app)/contacts/**", "src/modules/contacts/ui/**", "src/modules/messaging/ui/**", "src/components/**", "tests/e2e/the-can-anh*", "_acceptance/the-can-va-anh-chu-gui/rang/**", "ontology/**", "architecture/modules.yaml", "design/screens/**", "design/patterns/**", "wiki/decisions/**"]
+    paths: ["src/app/(app)/inbox/**", "src/app/(app)/contacts/**", "src/modules/contacts/ui/**", "src/modules/messaging/ui/**", "src/components/**", "tests/e2e/the-can-anh*", "_acceptance/the-can-va-anh-chu-gui/rang/**", "ontology/**", "architecture/modules.yaml", "design/screens/**", "design/patterns/**", "wiki/decisions/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts"]
     expected: "exit 0; mỗi trạng thái của bảng trạng thái (29 dòng, số khẳng định bằng số dòng, gồm ba dòng của hộp xoá ở màn Liên hệ với phiên T) ở 360, 414, 1024, 1440: đúng câu viết trước, không cuộn ngang, 0 vi phạm axe ở sáng và tối; kèm căn, bỏ thẻ, gửi, mở ảnh lớn, sang ảnh, đóng, thêm, chọn căn chỉ bằng bàn phím, tiêu điểm về đúng nút đã mở; 0 nút mờ; tên đọc của ảnh, thẻ và dấu đúng câu viết trước; make ontology xanh, thực thể ConversationPhoto, thao tác và phụ thuộc sang sharing có mặt. Chiều đỏ: đổi một câu của bảng thì đỏ «state sentence differs»; bỏ tên đọc của ảnh thì axe đỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -86,7 +86,7 @@ evals:
     criterion: AC-9
     executor: ui-check
     layer: ui-observed
-    paths: ["src/app/(app)/inbox/**", "src/app/(app)/contacts/**", "src/modules/contacts/ui/**", "src/modules/messaging/ui/**", "src/components/**", "tests/e2e/the-can-anh*", "_acceptance/the-can-va-anh-chu-gui/rang/**"]
+    paths: ["src/app/(app)/inbox/**", "src/app/(app)/contacts/**", "src/modules/contacts/ui/**", "src/modules/messaging/ui/**", "src/components/**", "tests/e2e/the-can-anh*", "_acceptance/the-can-va-anh-chu-gui/rang/**", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts"]
     steps:
       - "Run bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh anh: the real screen signed in as a listing agent of a made-up brokerage, with the fake Zalo service; it saves <state>-<360|1440>.png for every state of the table and the dark frames of card-ready, photos and photo-large"
       - "Open every frame it saved"
@@ -99,6 +99,6 @@ evals:
     executor: script
     cmd: bash _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E10
     layer: backend-effect
-    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "services/zalo/**", "tests/the-can-anh-thu-that.test.ts"]
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/app/api/v1/messaging/**", "db/migrations/*_the_can_va_anh_chu_gui.sql", "_acceptance/the-can-va-anh-chu-gui/rang/**", "tests/e2e-db/the-can-anh-*", "tests/db/the-can-anh-*", "tests/support/fake-zalo-server.ts", "services/zalo/**", "tests/the-can-anh-thu-that.test.ts", "src/lib/pictures/**", "tests/the-can-anh-nguon-cua.test.ts", "tests/db/bang-quyen-world.ts"]
     expected: "exit 0; đọc nhật ký lần thử thật của chủ kho (evidence/thu-that.jsonl; mỗi dòng đúng các trường step, at, source, host, count, env, commit): đủ các bước theo thứ tự: photo-with-words-sent (person), photo-shown (screen), three-photos-sent (person, một ảnh trên 5 MB), three-photos-shown (screen, count), photo-added (service of record), card-sent (screen), card-received-once (person), card-words-match (person), photo-after-24h (screen, còn hay không, cách photo-shown ít nhất 24 giờ), photo-without-sign-in (service of record, mở được hay không khi không có phiên Zalo); mọi host thuộc danh sách đã cho phép; bước gửi thẻ khớp đúng một lời gọi; commit là bản đang chấm hay tổ tiên mà các tệp của paths không đổi. Ảnh sau 24 giờ không còn: đỏ «photo gone within a day», chủ kho quyết lại. Chiều đỏ: thiếu một bước thì đỏ «missing step», báo cáo không ghi «ảnh trên 5 MB trên bản thử: chưa đo» mà nhật ký cũng không có hai bước large-photo-shown và large-photo-added với env là bản thử thì đỏ «large photo neither tried nor declared», trường lạ thì đỏ «unexpected field»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
