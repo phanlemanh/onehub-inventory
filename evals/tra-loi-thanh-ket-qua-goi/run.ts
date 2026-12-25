@@ -9,7 +9,7 @@
  * fails ends the run there, since the report could not pass any more.
  */
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,6 +42,13 @@ import { ceilingFrom, costOf, mostOf, Purse } from "./tran";
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export const RECORD = join(ROOT, "_acceptance/tra-loi-thanh-ket-qua-goi");
 export const EVIDENCE = join(RECORD, "evidence");
+
+/** Every call sent for this row, and what it cost. */
+export const CALLS = join(EVIDENCE, "so-lan-do.jsonl");
+/** Who approved the contract: whose word allows the spending, and who looks at the labels. */
+export const ownerOf = (): string =>
+  /^approved_by: *(.+)$/m.exec(readFileSync(join(RECORD, "contract.md"), "utf8"))?.[1]?.trim() ??
+  "";
 
 /** The made-up names the samples are written with. */
 const NAMES: Names = { owner: ["Ví Dụ"], company: ["Mẫu"] };
@@ -211,23 +218,24 @@ async function main(args: string[]): Promise<number> {
     out = join(ROOT, ".acceptance-runs/tra-loi-thanh-ket-qua-goi", `may-gia-${Date.now()}`);
     mkdirSync(out, { recursive: true });
   } else {
-    const owner =
-      /^approved_by: *(.+)$/m.exec(readFileSync(join(RECORD, "contract.md"), "utf8"))?.[1] ?? "";
+    const owner = ownerOf();
     const id = args[args.indexOf("--loi-chu-kho") + 1] ?? "";
     if (!args.includes("--loi-chu-kho"))
       throw new Error("refused: --loi-chu-kho <id of the owner's line in decisions.jsonl>");
-    ceiling = ceilingFrom(readFileSync(join(RECORD, "decisions.jsonl"), "utf8"), id, owner.trim());
+    ceiling = ceilingFrom(readFileSync(join(RECORD, "decisions.jsonl"), "utf8"), id, owner);
     const checkedFile = join(EVIDENCE, "nhan-soi.json");
     const labels = missesOfLabels(
       existsSync(checkedFile) ? readJson<LabelsChecked>(checkedFile) : null,
       hash,
+      owner,
     );
     if (labels.length) throw new Error(`refused: ${labels.join("; ")}`);
     if (!process.env["ANTHROPIC_API_KEY"]) throw new Error("set ANTHROPIC_API_KEY first");
-    client = new Anthropic();
+    // The address by name: a variable of this machine may point the client at a stand-in.
+    client = new Anthropic({ baseURL: "https://api.anthropic.com" });
   }
 
-  const purse = new Purse(join(out, "so-lan-do.jsonl"), ceiling);
+  const purse = new Purse(fake ? join(out, "so-lan-do.jsonl") : CALLS, ceiling);
   const before = purse.spent();
   const mine = half ? samples.filter(isOdd) : samples;
   try {
@@ -269,6 +277,12 @@ async function main(args: string[]): Promise<number> {
         results: results.sort((a, b) => a.round - b.round || a.id.localeCompare(b.id)),
       };
       const file = join(out, "do-may.json");
+      // An earlier whole run is kept beside the new one: a run that failed is a part of the evidence.
+      if (existsSync(file))
+        renameSync(
+          file,
+          join(out, `do-may-${readJson<Report>(file).at.replace(/[^0-9TZ]/g, "")}.json`),
+        );
       writeFileSync(file, `${JSON.stringify(report, null, 1)}\n`);
       console.log(`written: ${file}`);
     }

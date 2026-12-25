@@ -1,6 +1,6 @@
 // E10 of row ZL-6: reads the report of the paid measure and counts it again. Calls nothing.
 //   node --conditions=react-server --import tsx …/doc-bao-cao.ts [--pha sai-gia|bot-tin|doi-cau-lenh] [--bao-cao <file>]
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { modelName } from "@/ai/llm";
@@ -13,7 +13,13 @@ import {
   type Report,
   tableOf,
 } from "../../../evals/tra-loi-thanh-ket-qua-goi/cham";
-import { EVIDENCE, samplesOf } from "../../../evals/tra-loi-thanh-ket-qua-goi/run";
+import {
+  CALLS,
+  EVIDENCE,
+  ownerOf,
+  samplesOf,
+} from "../../../evals/tra-loi-thanh-ket-qua-goi/run";
+import { Purse } from "../../../evals/tra-loi-thanh-ket-qua-goi/tran";
 
 const arg = (name: string) => {
   const at = process.argv.indexOf(name);
@@ -44,10 +50,13 @@ const misses = missesOf(
   report,
   { model: modelName(), messages: hash, ...readingHash(), mark: MEASURED },
   checked,
+  { owner: ownerOf(), spent: new Purse(CALLS, { usd: 0, calls: 0 }).spent() },
 );
 if (pha === undefined) {
   console.log(`${report.model}, ${report.at}, ${report.calls} calls, ${report.usd} USD`);
   console.log(`labels checked by: ${checked?.by ?? "nobody"}`);
+  const earlier = readdirSync(EVIDENCE).filter((f) => /^do-may-.+\.json$/.test(f));
+  console.log(`earlier whole runs, kept beside this one: ${earlier.join(", ") || "none"}`);
   console.log(tableOf(samples, report.results));
 }
 console.log(misses.length ? misses.join("\n") : "PASS");

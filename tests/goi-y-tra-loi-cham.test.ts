@@ -1,8 +1,10 @@
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-10): how the paid measure is judged, and that it cannot spend past what the
 // owner allowed. Every call here goes to a stand-in server.
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
 
 import Anthropic from "@anthropic-ai/sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +27,8 @@ const { samples, hash } = samplesOf();
 const version = { model: MODEL, messages: hash, words: "w", code: "c" };
 const at = "2026-12-25T00:00:00Z";
 const mark = { model: MODEL, words: "w", code: "c", at };
-const checked: LabelsChecked = { by: "[Tên]", at: "2026-12-25", messages: hash };
+const checked: LabelsChecked = { by: "[Tên]", at: "2026-12-25", messages: hash, wrong: [] };
+const spent = { usd: 6, calls: 480 };
 
 const right = (s: Sample, round: number): Result => ({
   id: s.id,
@@ -48,8 +51,12 @@ function report(change: (s: Sample, r: Result) => Partial<Result> | null = () =>
   );
   return { ...version, at, fake: false, calls: 480, usd: 6, results };
 }
-const misses = (r: Report, now: Partial<Parameters<typeof missesOf>[2]> = {}, labels = checked) =>
-  missesOf(samples, r, { ...version, mark, ...now }, labels);
+const misses = (
+  r: Report,
+  now: Partial<Parameters<typeof missesOf>[2]> = {},
+  labels = checked,
+  of = {},
+) => missesOf(samples, r, { ...version, mark, ...now }, labels, { owner: "[Tên]", spent, ...of });
 /** The first `n` samples of a kind, by id. */
 const first = (n: number, kind: (s: Sample) => boolean) =>
   new Set(
@@ -133,11 +140,41 @@ describe("how the measure is judged", () => {
 
   it("takes neither a dry run nor labels nobody checked", () => {
     expect(misses({ ...report(), fake: true })).toEqual(["measured against the stand-in server"]);
-    expect(misses(report(), {}, { ...checked, by: " " })).toEqual([
-      "labels not checked by a person",
+    for (const by of [" ", "Claude"])
+      expect(misses(report(), {}, { ...checked, by })).toEqual(["labels not checked by the owner"]);
+    expect(misses(report(), {}, checked, { owner: "" })).toEqual([
+      "labels not checked by the owner",
+    ]);
+    expect(misses(report(), {}, { ...checked, wrong: ["m-001"] })).toEqual([
+      "labels found wrong: m-001",
+    ]);
+    expect(misses(report(), {}, { ...checked, wrong: undefined as unknown as string[] })).toEqual([
+      "labels checked, but not said which are wrong",
     ]);
     expect(misses(report(), {}, { ...checked, messages: "0" })).toEqual([
       "labels checked on another set of messages",
+    ]);
+  });
+});
+
+describe("a report nobody measured", () => {
+  it("does not pass on suggestions no answer stands behind", () => {
+    const made = report();
+    made.results = made.results.map((r) => ({
+      ...r,
+      call: "not-asked",
+      inputTokens: 0,
+      outputTokens: 0,
+    }));
+    expect(misses(made).join("\n")).toContain("a suggestion no answer stands behind: m-001");
+  });
+
+  it("does not pass with less cost than its answers had, or past what the ledger holds", () => {
+    const cheap = "the report says less cost than its answers had";
+    expect(misses({ ...report(), calls: 1 })).toEqual([cheap]);
+    expect(misses({ ...report(), usd: 0.0001 })).toEqual([cheap]);
+    expect(misses(report(), {}, checked, { spent: { usd: 6, calls: 479 } })).toEqual([
+      "the ledger of calls does not hold this run",
     ]);
   });
 });
@@ -187,6 +224,21 @@ describe("the ceiling", () => {
     expect((await go(purse(20, 50))).stopped).toBe(true);
     expect(server.requests, "a call past the ceiling").toHaveLength(50);
   });
+
+  it("lets no two processes past the ceiling at one time", async () => {
+    const file = join(dir, "so.jsonl");
+    const script = join(dir, "take.ts");
+    const tran = resolve(import.meta.dirname, "../evals/tra-loi-thanh-ket-qua-goi/tran.ts");
+    writeFileSync(
+      script,
+      `import { Purse } from ${JSON.stringify(tran)};
+       const p = new Purse(${JSON.stringify(file)}, { usd: 20, calls: 100 });
+       for (let i = 0; i < 60; i += 1) p.take(process.pid + "-" + i, 0.0001);`,
+    );
+    const run = promisify(execFile);
+    await Promise.all([1, 2, 3, 4].map(() => run(process.execPath, ["--import", "tsx", script])));
+    expect(purse(20, 100).spent().calls, "a call past the ceiling").toBe(100);
+  }, 30_000);
 
   it("sets a call right to what it did cost", async () => {
     const p = purse(20, 100);

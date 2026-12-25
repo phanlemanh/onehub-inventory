@@ -4,6 +4,8 @@
  */
 import type { SuggestedOutcome } from "../../src/modules/messaging/reply/judge";
 
+import { costOf } from "./tran";
+
 export interface Sample {
   id: string;
   asked: string | null;
@@ -54,6 +56,8 @@ export interface LabelsChecked {
   by: string;
   at: string;
   messages: string;
+  /** Labels this person found wrong. They are put right, and looked at again, before anything is measured. */
+  wrong: string[];
 }
 
 export const ROUNDS = 3;
@@ -120,6 +124,8 @@ export function missesOfRound(
     // A call that never answered says nothing of the reading; silence there is not a right silence.
     else if (got[0]!.call === "timeout" || got[0]!.call === "error")
       say(`message missing from the run: ${s.id} was never answered (${got[0]!.call})`);
+    else if (got[0]!.outcome !== "none" && (got[0]!.call !== "ok" || got[0]!.outputTokens <= 0))
+      say(`a suggestion no answer stands behind: ${s.id} (${got[0]!.call})`);
   }
   const known = new Set(samples.map((s) => s.id));
   for (const r of mine) if (!known.has(r.id)) say(`a message nobody wrote: ${r.id}`);
@@ -149,12 +155,30 @@ export function missesOfSamples(samples: readonly Sample[]): string[] {
   return out;
 }
 
-export const missesOfLabels = (checked: LabelsChecked | null, messages: string): string[] =>
-  !checked || !checked.by?.trim() || !checked.at?.trim()
-    ? ["labels not checked by a person"]
-    : checked.messages !== messages
-      ? ["labels checked on another set of messages"]
-      : [];
+/** @param owner who has to have looked: the one who approved the contract */
+export function missesOfLabels(
+  checked: LabelsChecked | null,
+  messages: string,
+  owner: string,
+): string[] {
+  if (!checked || !owner || checked.by !== owner || !checked.at?.trim())
+    return ["labels not checked by the owner"];
+  if (checked.messages !== messages) return ["labels checked on another set of messages"];
+  if (!Array.isArray(checked.wrong)) return ["labels checked, but not said which are wrong"];
+  return checked.wrong.length ? [`labels found wrong: ${checked.wrong.join(", ")}`] : [];
+}
+
+/** The cost the report tells, against its own answers and against the ledger of what was sent. */
+function missesOfCost(report: Report, spent: { usd: number; calls: number }): string[] {
+  const asked = report.results.filter((r) => r.call !== "not-asked");
+  const usd = asked.reduce((n, r) => n + costOf(report.model, r.inputTokens, r.outputTokens), 0);
+  const out: string[] = [];
+  if (!(report.usd > 0) || report.calls < asked.length || report.usd < usd - 0.001)
+    out.push("the report says less cost than its answers had");
+  if (spent.calls < report.calls || spent.usd < report.usd - 0.001)
+    out.push("the ledger of calls does not hold this run");
+  return out;
+}
 
 /** Everything wrong with a report; empty when it passes. */
 export function missesOf(
@@ -162,11 +186,13 @@ export function missesOf(
   report: Report,
   now: Version & { mark: { model: string; words: string; code: string; at: string } | null },
   checked: LabelsChecked | null,
+  of: { owner: string; spent: { usd: number; calls: number } },
 ): string[] {
-  const out = [...missesOfSamples(samples), ...missesOfLabels(checked, now.messages)];
+  const out = [...missesOfSamples(samples), ...missesOfLabels(checked, now.messages, of.owner)];
   if (report.fake) out.push("measured against the stand-in server");
   for (const key of ["model", "messages", "words", "code"] as const)
     if (report[key] !== now[key]) out.push(`measured another version: ${key}`);
+  if (report.model === now.model) out.push(...missesOfCost(report, of.spent));
   const { mark } = now;
   if (!mark) out.push("the server holds no mark of this measure");
   else if (
@@ -176,7 +202,6 @@ export function missesOf(
     mark.at !== report.at
   )
     out.push("the mark on the server is of another measure");
-  if (!(report.usd > 0) || !(report.calls > 0)) out.push("the report says no cost");
   for (const r of report.results)
     if (!Number.isInteger(r.round) || r.round < 1 || r.round > ROUNDS)
       out.push(`a round nobody asked for: ${r.id} in ${r.round}`);

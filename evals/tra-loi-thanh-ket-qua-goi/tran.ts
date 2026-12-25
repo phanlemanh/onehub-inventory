@@ -3,7 +3,7 @@
  * written down before it is sent, at the most it could cost, and set right when the answer says what it did cost; a call
  * that never answers keeps the most.
  */
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, openSync, readFileSync, rmSync } from "node:fs";
 
 import { REPLY_MAX_TOKENS } from "../../src/ai/owner-reply";
 
@@ -45,6 +45,28 @@ export function ceilingFrom(ledger: string, id: string, owner: string): Ceiling 
   return { usd: Number(most!.usd), calls: Number(most!.goi) };
 }
 
+/** One at a time over every process: what is read here is still so when the call is written down. */
+function alone<T>(file: string, work: () => T): T {
+  const lock = `${file}.khoa`;
+  const until = Date.now() + 10_000;
+  for (;;)
+    try {
+      closeSync(openSync(lock, "wx"));
+      break;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      // Not taken over: whoever left it may have been cut off in the middle of a line.
+      if (Date.now() > until)
+        throw new Error(`refused: ${lock} is held; look why, then remove it`, { cause: err });
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  try {
+    return work();
+  } finally {
+    rmSync(lock);
+  }
+}
+
 type Entry = { call: string; most: number; at: string } | { call: string; cost: number };
 
 export class Purse {
@@ -66,14 +88,16 @@ export class Purse {
 
   /** Writes the call down, or says false: the ceiling would be passed, and nothing may be sent. */
   take(call: string, most: number): boolean {
-    const spent = this.spent();
-    if (spent.calls + 1 > this.ceiling.calls || spent.usd + most > this.ceiling.usd) return false;
-    this.write({ call, most, at: new Date().toISOString() });
-    return true;
+    return alone(this.file, () => {
+      const spent = this.spent();
+      if (spent.calls + 1 > this.ceiling.calls || spent.usd + most > this.ceiling.usd) return false;
+      this.write({ call, most, at: new Date().toISOString() });
+      return true;
+    });
   }
 
   settle(call: string, cost: number): void {
-    this.write({ call, cost });
+    alone(this.file, () => this.write({ call, cost }));
   }
 
   private write(e: Entry): void {
