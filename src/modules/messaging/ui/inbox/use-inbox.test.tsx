@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
-import { InboxDrafts, useDraft } from "./drafts";
+import { InboxDrafts, useDraft, useDrafts } from "./drafts";
 import { useInbox, type Lookup, type LookupReason } from "./use-inbox";
 
 const entry = (seq: number, text = `tin ${seq}`): EntryView => ({
@@ -87,7 +87,12 @@ beforeEach(() => {
     calls.push({
       method,
       path,
-      body: init.body ? JSON.parse(String(init.body)) : undefined,
+      body:
+        init.body instanceof FormData
+          ? Object.fromEntries(init.body)
+          : init.body
+            ? JSON.parse(String(init.body))
+            : undefined,
       owner,
     });
     const door = `${method} ${path.slice(API.length)}`;
@@ -987,4 +992,203 @@ describe("403 to something done", () => {
       expect([asked("/inbox").length, asked("/inbox/a").length]).toEqual(before.map((n) => n + 1));
     },
   );
+});
+
+// Row ZL-7: the card of a unit and the photos of the owner, through the same feed: as the person of the tab, and gone with
+// the conversation.
+describe("a card in a message", () => {
+  const CARD = { listingId: "1", code: "S1.01-0905", text: "[Thẻ]", digest: "d" };
+  const POST = "/conversations/talk-a/messages";
+  it("is read from its door, and says why when it cannot be", async () => {
+    const feed = await open();
+    answers["GET /conversations/talk-a/cards/1"] = CARD;
+    expect(await feed.now.readCard("1")).toEqual({ ok: true, card: CARD });
+    answers["GET /conversations/talk-a/cards/1"] = { status: 409, why: "unit-not-active" };
+    expect(await feed.now.readCard("1")).toEqual({ ok: false, why: "unit-not-active" });
+    answers["GET /conversations/talk-a/cards/1"] = "broken";
+    expect(await feed.now.readCard("1")).toEqual({ ok: false, why: "offline" });
+  });
+  it("sends which unit and what was looked at, never the text of the card", async () => {
+    const feed = await open();
+    answers[`POST ${POST}`] = entry(2, "Dạ\n\n[Thẻ]");
+    let done: unknown;
+    await act(async () => void (done = await feed.now.send("Dạ", CARD)));
+    expect(done).toEqual({ ok: true });
+    expect(asked(POST, "POST")[0]!.body).toEqual({
+      requestId: expect.any(String),
+      text: "Dạ",
+      card: { listingId: "1", digest: "d" },
+    });
+  });
+  it("the unit changed: the new card comes back with the reason", async () => {
+    const feed = await open();
+    const now = { ...CARD, text: "[Thẻ mới]", digest: "e" };
+    answers[`POST ${POST}`] = { status: 409, why: "unit-changed", card: now };
+    let done: unknown;
+    await act(async () => void (done = await feed.now.send("Dạ", CARD)));
+    expect(done).toEqual({ ok: false, why: "unit-changed", card: now });
+  });
+  it("the answer lost, the same words with the same card are the same message; with another card, another", async () => {
+    const feed = await open();
+    answers[`POST ${POST}`] = "broken";
+    const send = async (card: typeof CARD) => {
+      const from = asked(POST, "POST").length;
+      let over = false;
+      void feed.now.send("Dạ", card).then(() => (over = true));
+      while (!over) await pass(1_000);
+      return new Set(
+        asked(POST, "POST")
+          .slice(from)
+          .map((c) => c.body!.requestId),
+      );
+    };
+    const [first] = await send(CARD);
+    expect(await send(CARD)).toEqual(new Set([first]));
+    expect(await send({ ...CARD, listingId: "2" })).not.toContain(first);
+  });
+});
+
+it.each([401, 403])(
+  "shut out (%i): the chosen card goes with what was read, the words stay",
+  async (status) => {
+    let drafts!: ReturnType<typeof useDrafts>;
+    const hook = renderHook(
+      () => {
+        drafts = useDrafts();
+        return useInbox("a", null);
+      },
+      { wrapper: ({ children }) => <InboxDrafts owner="me">{children}</InboxDrafts> },
+    );
+    await pass(0);
+    act(() => {
+      drafts.write("reply talk-a", "Dạ");
+      drafts.choose("talk-a", { listingId: "1", code: "S1.01-0905", text: "[Thẻ]", digest: "d" });
+      drafts.choose("talk-b", { listingId: "2", code: "S1.01-0906", text: "[Thẻ]", digest: "d" });
+    });
+    answers["GET /inbox/a"] = status;
+    await pass(4_000);
+    expect(hook.result.current.conversation).toBeNull();
+    expect([drafts.cardOf("talk-a"), drafts.cardOf("talk-b")]).toEqual([null, null]);
+    expect(drafts.left()).toMatchObject([{ text: "Dạ" }]);
+  },
+);
+
+it("the conversation goes to somebody else: its card goes, the one of another conversation stays", async () => {
+  let drafts!: ReturnType<typeof useDrafts>;
+  renderHook(
+    () => {
+      drafts = useDrafts();
+      return useInbox("a", null);
+    },
+    { wrapper: ({ children }) => <InboxDrafts owner="me">{children}</InboxDrafts> },
+  );
+  await pass(0);
+  const card = { listingId: "1", code: "S1.01-0905", text: "[Thẻ]", digest: "d" };
+  act(() => {
+    drafts.choose("talk-a", card);
+    drafts.choose("talk-b", card);
+  });
+  answers["GET /inbox/a"] = 404;
+  await pass(4_000);
+  expect([drafts.cardOf("talk-a"), drafts.cardOf("talk-b")]).toEqual([null, card]);
+});
+
+describe("the photos of an owner", () => {
+  const UNIT = { listingId: "1", code: "S1.01-0905" };
+  const photo = (seq: number): EntryView => ({
+    id: `e${seq}`,
+    seq,
+    kind: "in",
+    body: "photo",
+    wroteAt: "2026-12-24T02:00:00.000Z",
+    photo: { units: [] },
+  });
+  const PARTS = { full: new Blob(["full"]), thumb: new Blob(["thumb"]) };
+  const ADD = "/photos/e1/listings";
+  beforeEach(() => {
+    answers["GET /inbox/a"] = talk("a", [photo(1), photo(2)]);
+  });
+  it("a picture is asked for as the person of the tab, by its message and size", async () => {
+    const feed = await open();
+    answers["GET /photos/e1/large"] = { bytes: "x" };
+    expect((await feed.now.photos.picture("e1", "large")).ok).toBe(true);
+    expect(asked("/photos/e1/large")).toMatchObject([{ owner: "me" }]);
+  });
+  it("an add names the unit and brings the two copies, and nothing about a tab; the photo is marked at once", async () => {
+    const feed = await open();
+    answers[`POST ${ADD}`] = { units: [UNIT] };
+    let end: unknown;
+    await act(async () => void (end = await feed.now.photos.add("e1", "1", PARTS)));
+    expect(end).toEqual({ ok: true });
+    expect(Object.keys(asked(ADD, "POST")[0]!.body!).sort()).toEqual(["full", "listing", "thumb"]);
+    expect(feed.now.conversation!.entries).toMatchObject([
+      { id: "e1", photo: { units: [UNIT] } },
+      { id: "e2", photo: { units: [] } },
+    ]);
+  });
+  it("what was asked before the add does not take the mark away again", async () => {
+    const feed = await open();
+    let late!: (view: object) => void;
+    answers["GET /inbox/a"] = () => new Promise<object>((done) => (late = done));
+    await pass(3_000);
+    answers[`POST ${ADD}`] = { units: [UNIT] };
+    await act(async () => void (await feed.now.photos.add("e1", "1", PARTS)));
+    await act(async () => late(talk("a", [photo(1), photo(2)])));
+    expect(feed.now.conversation!.entries[0]).toMatchObject({ photo: { units: [UNIT] } });
+  });
+  it.each([
+    ["a picture", 401],
+    ["a picture", 403],
+    ["an add", 401],
+    ["an add", 403],
+  ])(
+    "%s is refused with %i: nothing of the conversation stays, also without a network after",
+    async (what, status) => {
+      const feed = await open();
+      answers[what === "an add" ? `POST ${ADD}` : "GET /photos/e1/small"] = status;
+      let end: { ok: boolean; why?: string } | undefined;
+      await act(async () => {
+        const { photos } = feed.now;
+        end = await (what === "an add"
+          ? photos.add("e1", "1", PARTS)
+          : photos.picture("e1", "small"));
+      });
+      expect(end).toEqual({ ok: false, why: "shut" });
+      expect(feed.now).toMatchObject({ conversation: null, inbox: null });
+      for (const door of Object.keys(answers)) answers[door] = "broken";
+      await pass(20_000);
+      expect(feed.now).toMatchObject({ conversation: null, inbox: null });
+    },
+  );
+  it("the tab is somebody else's by now: the page is loaded anew, and nothing more is asked", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    const feed = await open();
+    answers["GET /photos/e1/small"] = { status: 409, why: "another-owner" };
+    await act(async () => {
+      await feed.now.photos.picture("e1", "small");
+      await feed.now.photos.add("e1", "1", PARTS);
+    });
+    expect(reload).toHaveBeenCalledOnce();
+    expect(asked(ADD, "POST")).toHaveLength(0);
+    expect(feed.now.conversation).toBeNull();
+  });
+  it("the doors are the same ones as the conversation moves on: no picture is asked for twice", async () => {
+    const feed = await open();
+    const { photos } = feed.now;
+    await pass(6_000);
+    expect(feed.now.photos).toBe(photos);
+  });
+});
+
+// Row ZL-3 says that somebody left a conversation while the page goes: the shared way to ask must hand that on (ZL-7 took it apart).
+it("a call that must outlive the page is asked for as one", async () => {
+  const feed = await open();
+  const seen = vi.fn(async () => Response.json({}));
+  vi.stubGlobal("fetch", seen);
+  await feed.now.ask("/conversations/talk-a/here", "POST", {}, true);
+  await feed.now.ask("/conversations/talk-a/here", "POST", {});
+  const [first, second] = seen.mock.calls as unknown as [string, RequestInit][];
+  expect(first![1].keepalive).toBe(true);
+  expect(second![1].keepalive).toBeUndefined();
 });

@@ -35,6 +35,7 @@ import {
   type EntryView,
   type InboxView,
 } from "../../conversation";
+import { groupPhotos } from "../../photo-groups";
 import { hasKeeper } from "../../places";
 import { ASSIGN_COPY, assignedLine, claimLine, personName } from "./assign-copy";
 import { PERSON_COPY } from "../person/copy";
@@ -57,17 +58,22 @@ import { InviteFoot, useInviting } from "./invite";
 import { LeftWords } from "./left-words";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
+import { PhotoDoorsContext, type PhotoDoors } from "./photo-doors";
+import { PhotoGroup } from "./photo-group";
 import { nobodyKnows, type Ask } from "./press";
 import type { Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
+import type { ChosenCard } from "./unit-card";
 import { Unlock } from "./unlock";
 import { AlsoHere } from "./viewers";
-import { WriteBox } from "./write-box";
+import { WriteBox, type Cards } from "./write-box";
 
 export type TalkActions = {
   /** For the calls that a block of the conversation makes itself. */
   ask: Ask;
-  send: (text: string) => Promise<Done>;
+  send: (text: string, card?: ChosenCard) => Promise<Done>;
+  readCard: Cards["read"];
+  photos: PhotoDoors;
   /** `asked`: the message asked about a unit from Today (row ZL-5). */
   resend: (entryId: string, text: string, asked: boolean) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
@@ -150,7 +156,9 @@ export function ConversationPane({
           <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
         </div>
       )}
-      <Said view={view} now={now} actions={actions} />
+      <PhotoDoorsContext value={actions.photos}>
+        <Said view={view} now={now} actions={actions} />
+      </PhotoDoorsContext>
       <Foot view={view} inbox={inbox} now={now} actions={actions} lookups={lookups} />
     </MessageScrollerProvider>
   );
@@ -227,37 +235,46 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const { here } = useInviting(view);
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
-  const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
+  const drawn = groupPhotos(view.entries);
+  const days = drawn.map((one) =>
+    dayName(one.kind === "photos" ? one.lines[0]!.wroteAt : writtenAt(one.entry), now),
+  );
   return (
     <div className="min-h-0 flex-1 bg-muted">
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">
             {view.more ? <Older onPress={actions.older} /> : null}
-            {view.entries.map((entry, n) => (
-              <Fragment key={entry.id}>
+            {drawn.map((one, n) => (
+              <Fragment key={one.id}>
                 {n === 0 || days[n] !== days[n - 1] ? (
                   <MessageScrollerItem>
                     <Centred>{days[n]}</Centred>
                   </MessageScrollerItem>
                 ) : null}
-                <MessageScrollerItem messageId={entry.id}>
-                  {entry.kind === "assign" ? (
+                <MessageScrollerItem messageId={one.id}>
+                  {one.kind === "photos" ? (
+                    <div className="px-3">
+                      <PhotoGroup lines={one.lines} units={view.myUnits ?? []} />
+                    </div>
+                  ) : one.entry.kind === "assign" ? (
                     <Centred>
-                      {assignedLine(entry.author, entry.to)} · {formatTime(entry.at)}
+                      {assignedLine(one.entry.author, one.entry.to)} · {formatTime(one.entry.at)}
                     </Centred>
-                  ) : entry.kind === "confirm" ? (
+                  ) : one.entry.kind === "confirm" ? (
                     <Centred>
-                      {confirmedLine(entry.author)} · {formatTime(entry.at)}
+                      {confirmedLine(one.entry.author)} · {formatTime(one.entry.at)}
                     </Centred>
                   ) : (
                     <div className="px-3">
                       <Entry
-                        entry={entry}
+                        entry={one.entry}
                         who={whoWrites(view)}
                         locked={view.block !== null}
-                        resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
-                        onResend={(text) => resend(entry, text)}
+                        resent={
+                          one.entry.kind === "out" && last.get(one.entry.text) !== one.entry.id
+                        }
+                        onResend={(text) => resend(one.entry, text)}
                       />
                     </div>
                   )}
@@ -335,11 +352,13 @@ function Foot({
   const find = () =>
     lock || !view.contactId ? lookups.lookUpHere(view.id) : lookups.lookUp(view.contactId, phones);
   /** The person's own words are the last ones: show them. */
-  const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
-    const end = await act(text);
-    if (end.ok) scrollToEnd();
-    return end;
-  };
+  const thenShow =
+    <Said extends unknown[]>(act: (...said: Said) => Promise<Done>) =>
+    async (...said: Said) => {
+      const end = await act(...said);
+      if (end.ok) scrollToEnd();
+      return end;
+    };
   return (
     <div className="flex flex-col gap-2 border-t bg-background p-3">
       {stop ? (
@@ -385,6 +404,7 @@ function Foot({
           name={personName(view)}
           who={whoWrites(view)}
           blocked={view.block !== null}
+          cards={view.myUnits && { units: view.myUnits, read: actions.readCard }}
           onSend={thenShow(actions.send)}
           onNote={thenShow(actions.saveNote)}
         />

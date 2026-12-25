@@ -2,7 +2,8 @@
 // again when the answer is lost, and no word of what became of it while nobody knows.
 import { ANOTHER_OWNER } from "../../tab-owner";
 import type { Drafts } from "./drafts";
-import { ask, type Answer } from "./inbox-api";
+import { ask, readPicture, sendForm, type Answer, type PictureAnswer } from "./inbox-api";
+import type { ChosenCard } from "./unit-card";
 
 const TASK_MS = 1_000;
 /** A little longer than a task can last. */
@@ -20,12 +21,16 @@ export type Ask = <T>(
  * Asks as the person and the company of `drafts`. Once the session is somebody else's, `leave` takes off the page what was
  * read, what was written goes, the page is loaded anew, and nothing more is asked.
  */
-export function askFor(drafts: Drafts, leave: () => void): Ask {
+export const askFor = (drafts: Drafts, leave: () => void): Ask => doorsFor(drafts, leave).ask;
+
+/** The same for every way to ask: a picture and a form of the inbox too (row ZL-7). */
+export function doorsFor(drafts: Drafts, leave: () => void) {
   let left = false;
-  return async (path, method, body, keepalive) => {
-    const theirs = { ok: false, why: "conflict", rule: ANOTHER_OWNER } as const;
-    if (left) return theirs;
-    const answer = await ask<never>(drafts.owner, path, method, body, keepalive);
+  const asOwner = async <A extends { ok: boolean; rule?: string | undefined }>(
+    call: (owner: string) => Promise<A>,
+  ): Promise<A | { ok: false; why: "conflict"; rule: string }> => {
+    if (left) return { ok: false, why: "conflict", rule: ANOTHER_OWNER };
+    const answer = await call(drafts.owner);
     if (!answer.ok && answer.rule === ANOTHER_OWNER && !left) {
       left = true;
       leave();
@@ -35,6 +40,14 @@ export function askFor(drafts: Drafts, leave: () => void): Ask {
     }
     return answer;
   };
+  return {
+    ask: (<T>(path: string, method?: string, body?: object, keepalive?: true) =>
+      asOwner<Answer<T>>((owner) => ask<T>(owner, path, method, body, keepalive))) satisfies Ask,
+    picture: (path: string): Promise<PictureAnswer> =>
+      asOwner<PictureAnswer>((owner) => readPicture(owner, path)),
+    form: <T>(path: string, form: FormData): Promise<Answer<T>> =>
+      asOwner<Answer<T>>((owner) => sendForm<T>(owner, path, form)),
+  };
 }
 
 export const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -43,7 +56,8 @@ export const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const UNSURE = new Set<string | undefined>(["offline", "error", "signed-out-unsure"]);
 export const nobodyKnows = (end: { ok: boolean; why?: string }) => !end.ok && UNSURE.has(end.why);
 
-export type Settled<T> = { ok: true; body: T } | { ok: false; why: string };
+export type Settled<T> =
+  { ok: true; body: T } | { ok: false; why: string; card?: ChosenCard | undefined };
 
 /** Calls until somebody answers. The press is over once it is known what became of it. */
 export async function settle<T>(
@@ -71,7 +85,13 @@ export async function settle<T>(
     };
   }
   press.over();
-  return answer.ok ? answer : { ok: false, why: answer.rule ?? answer.why };
+  return answer.ok
+    ? answer
+    : {
+        ok: false,
+        why: answer.rule ?? answer.why,
+        ...(answer.said?.card && { card: answer.said.card }),
+      };
 }
 
 /**
