@@ -7,6 +7,12 @@ import { FormDialog } from "@/components/candidate/form-dialog";
 import { Badge } from "@/components/reui/badge";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { type Notice, notify, notifyResult } from "@/components/templates/notify";
+import {
+  clearScreenBanner,
+  getScreenBanner,
+  type ScreenBannerState,
+  showScreenBanner,
+} from "@/components/templates/screen-banner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -16,6 +22,12 @@ import { MEMBER_NAME_MAX, MEMBERS_BASE_PATH, ROLES } from "@/modules/identity";
 
 import { lockRefusal, MEMBERS_COPY as COPY, removeRefusal } from "./copy";
 import type { LockLabels, Member, MembersLabels, RemoveLabels } from "./members-screen";
+
+/** A sentence of the copy as the banner takes it: the first one is its title, and the banner adds the full stop. */
+function asNotice(sentences: string): Notice {
+  const [first = "", ...rest] = sentences.split(". ");
+  return { message: first.replace(/\.$/, ""), detail: rest.join(". ") };
+}
 
 /** The body of a refused change of roles; `roles` are the ones held now. */
 type Refusal = { error?: string; roles?: Role[] };
@@ -260,9 +272,20 @@ export function RolesDialog({
   useEffect(() => {
     openNow.current = open;
   }, [open]);
-  function refuse(inside: { roles?: string; form?: string }, outside: Notice) {
-    if (openNow.current) setErrors(inside);
-    else notify("screen", outside);
+  // The banner this dialog put up. It goes when the person opens the dialog again or leaves the screen, and only then:
+  // a banner of someone else is never taken down here.
+  const said = useRef<ScreenBannerState | null>(null);
+  useEffect(
+    () => () => {
+      if (said.current && getScreenBanner() === said.current) clearScreenBanner();
+      said.current = null;
+    },
+    [open],
+  );
+  function refuse(inside: { roles?: string; form?: string }, say: () => void) {
+    if (openNow.current) return setErrors(inside);
+    say();
+    said.current = getScreenBanner();
   }
 
   async function submit() {
@@ -289,29 +312,35 @@ export function RolesDialog({
         return;
       }
       // One status, 409, has two reasons: the code of the body says which.
-      const answer = res.status === 409 ? ((await res.json()) as Refusal) : {};
+      const answer: Refusal = res.status === 409 ? await res.json().catch(() => ({})) : {};
       if (answer.error === "conflict" && answer.roles) {
         setSeen(answer.roles);
         setRoles(answer.roles);
         setStale(true);
-        refuse(
-          { roles: COPY.rolesStale },
-          { message: COPY.rolesNotSaved(member.name, labels.changeRoles) },
+        refuse({ roles: COPY.rolesStale }, () =>
+          notify("screen", COPY.rolesNotSaved(member.name, labels.changeRoles)),
         );
         onRoles(answer.roles);
       } else if (answer.error === "last-admin") {
         const why = COPY.lastAdmin(labels.companyAdmin);
-        refuse({ roles: why }, { message: why });
+        refuse({ roles: why }, () => notify("screen", asNotice(why)));
       } else if (res.status === 403) {
         if (openNow.current) refusal.refused();
-        refuse({ form: FRAME_COPY.refusedAction }, { message: FRAME_COPY.refusedAction });
+        refuse({ form: FRAME_COPY.refusedAction }, () =>
+          notify("screen", asNotice(FRAME_COPY.refusedAction)),
+        );
       } else if (res.status === 401) {
         const { title, next } = FRAME_COPY.sessionExpired;
-        refuse({ form: COPY.failed }, { message: title, detail: next });
-      } else refuse({ form: COPY.failed }, { message: COPY.rolesServerFailed });
+        refuse({ form: COPY.failed }, () => notify("screen", { message: title, detail: next }));
+      } else
+        refuse({ form: COPY.failed }, () => notify("screen", asNotice(COPY.rolesServerFailed)));
     } catch {
       // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
-      refuse({ form: COPY.failed }, { message: FRAME_COPY.offline.title });
+      // The frame may be saying so already; its banner, like this one, leaves when the network returns.
+      refuse({ form: COPY.failed }, () => {
+        if (getScreenBanner()?.kind !== "offline")
+          showScreenBanner({ kind: "offline", title: FRAME_COPY.offline.title, detail: "" });
+      });
     } finally {
       setBusy(false);
     }

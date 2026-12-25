@@ -28,10 +28,12 @@ export const MEMBERS_COPY = {
     `Mỗi sàn cần ít nhất một ${admin}. Gán vai này cho người khác trước.`,
   rolesStale:
     "Vai của người này vừa được người khác đổi. Các ô trên là vai mới; bạn chọn lại rồi lưu.",
-  // Said in the screen banner: the person closed the dialog before this answer came.
-  rolesNotSaved: (name: string, changeRoles: string) =>
-    `Chưa đổi được vai của ${name}. Mở lại «${changeRoles}» để xem vai đang có rồi chọn lại.`,
-  // The same, for a server error: the banner has no «Thử lại», so the sentence names no button.
+  // Said in the screen banner: the person closed the dialog before this answer came. The banner puts its own full stop
+  // after `message`, and has no «Thử lại», so no sentence here names that button.
+  rolesNotSaved: (name: string, changeRoles: string) => ({
+    message: `Chưa đổi được vai của ${name}`,
+    detail: `Mở lại «${changeRoles}» để xem vai đang có rồi chọn lại.`,
+  }),
   rolesServerFailed: "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút.",
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",

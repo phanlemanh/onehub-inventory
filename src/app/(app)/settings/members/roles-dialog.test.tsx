@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 // The roles dialog when the save does not reach the server, or is refused for a reason it does not know
 // (doi-vai-khong-de-len-nhau). The refusal «changed meanwhile» is in tests/e2e-db/doi-vai-khong-de.spec.ts.
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
-import { notify } from "@/components/templates/notify";
+import {
+  clearScreenBanner,
+  ConnectionWatcher,
+  ScreenBanner,
+  showScreenBanner,
+} from "@/components/templates/screen-banner";
 import { label } from "@/modules/company-config";
 
 import { MEMBERS_COPY } from "./copy";
@@ -14,7 +19,6 @@ import type { Member, MembersLabels } from "./members-screen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("sonner", () => ({ toast: vi.fn() }));
-vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 
 const ADMIN = label("CompanyAdmin");
 const LABELS: MembersLabels = {
@@ -53,7 +57,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  vi.mocked(notify).mockClear();
+  act(clearScreenBanner);
 });
 
 function open(answer: () => Promise<Response>) {
@@ -61,7 +65,14 @@ function open(answer: () => Promise<Response>) {
   vi.stubGlobal("fetch", fetch);
   const onRoles = vi.fn();
   const onSaved = vi.fn();
-  render(<RolesDialog member={MEMBER} labels={LABELS} onRoles={onRoles} onSaved={onSaved} />);
+  // The real banner, as the frame draws it: what the person reads, and when it goes.
+  render(
+    <>
+      <ConnectionWatcher />
+      <ScreenBanner />
+      <RolesDialog member={MEMBER} labels={LABELS} onRoles={onRoles} onSaved={onSaved} />
+    </>,
+  );
   fireEvent.click(screen.getByRole("button", { name: `${LABELS.changeRoles} · ${MEMBER.name}` }));
   const dialog = screen.getByRole("dialog");
   const box = (role: keyof MembersLabels["roles"]) =>
@@ -104,52 +115,71 @@ describe("hộp đổi vai — a save that did not go through", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     return { ...seen, answers };
   }
-  const said = () => vi.mocked(notify).mock.calls.map(([event, notice]) => ({ event, ...notice }));
+  const banner = () =>
+    document.querySelector('[data-slot="screen-banner"]')?.textContent?.trim() ?? null;
+  const reopen = () =>
+    fireEvent.click(screen.getByRole("button", { name: `${LABELS.changeRoles} · ${MEMBER.name}` }));
 
-  it("closed before the answer, roles changed meanwhile: said in the banner, and the row gets the roles held now", async () => {
+  it("closed before the answer, roles changed meanwhile: said in the banner until the dialog is open again", async () => {
     const { answers, onRoles, onSaved } = await closedWhileSaving();
     answers[0]!.ok(Response.json({ error: "conflict", roles: ["TeamLead"] }, { status: 409 }));
-    await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
-    const message = MEMBERS_COPY.rolesNotSaved(MEMBER.name, LABELS.changeRoles);
-    expect(said()).toEqual([{ event: "screen", message }]);
+    await waitFor(() =>
+      expect(banner()).toBe(
+        `Chưa đổi được vai của ${MEMBER.name}. Mở lại «${LABELS.changeRoles}» để xem vai đang có rồi chọn lại.`,
+      ),
+    );
     expect(onRoles).toHaveBeenCalledWith(["TeamLead"]);
     expect(onSaved).not.toHaveBeenCalled();
+    reopen();
+    expect(banner(), "dải báo còn đứng sau khi mở lại hộp").toBeNull();
   });
 
   it.each([
-    ["the last admin", 409, "last-admin", { message: MEMBERS_COPY.lastAdmin(ADMIN) }],
-    ["no right any more", 403, "forbidden", { message: FRAME_COPY.refusedAction }],
+    ["the last admin", 409, "last-admin", MEMBERS_COPY.lastAdmin(ADMIN)],
+    ["no right any more", 403, "forbidden", FRAME_COPY.refusedAction],
     [
       "the session is over",
       401,
       "unauthenticated",
-      { message: FRAME_COPY.sessionExpired.title, detail: FRAME_COPY.sessionExpired.next },
+      `${FRAME_COPY.sessionExpired.title}. ${FRAME_COPY.sessionExpired.next}`,
     ],
+    ["the server failed", 500, "server-error", MEMBERS_COPY.rolesServerFailed],
   ])(
-    "closed before the answer, %s: its own sentence, not «choose again»",
-    async (_, status, error, notice) => {
+    "closed before the answer, %s: its own sentences, each with one full stop",
+    async (_, status, error, words) => {
       const { answers, onRoles } = await closedWhileSaving();
       answers[0]!.ok(Response.json({ error }, { status }));
-      await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
-      expect(said()).toEqual([{ event: "screen", ...notice }]);
+      await waitFor(() => expect(banner()).toBe(words));
       expect(onRoles).not.toHaveBeenCalled();
+      cleanup();
+      render(<ScreenBanner />);
+      expect(banner(), "dải báo đi theo sang màn khác").toBeNull();
     },
   );
 
-  it("closed before the answer, the server failed or the network was lost: said, and a lost network claims nothing", async () => {
-    const server = await closedWhileSaving();
-    server.answers[0]!.ok(Response.json({ error: "server-error" }, { status: 500 }));
-    await waitFor(() =>
-      expect(said()).toEqual([{ event: "screen", message: MEMBERS_COPY.rolesServerFailed }]),
-    );
-    cleanup();
-    vi.mocked(notify).mockClear();
-    const network = await closedWhileSaving();
-    network.answers[0]!.lost(new TypeError("offline"));
-    const message = FRAME_COPY.offline.title;
-    await waitFor(() => expect(said()).toEqual([{ event: "screen", message }]));
-    expect(message, "says it was not saved, which nobody knows").not.toMatch(/[Cc]hưa/);
-    expect(network.onRoles).not.toHaveBeenCalled();
+  it("closed before the answer, the network was lost: says only that, and goes when the network is back", async () => {
+    const { answers, onRoles } = await closedWhileSaving();
+    answers[0]!.lost(new TypeError("offline"));
+    await waitFor(() => expect(banner()).toBe(`${FRAME_COPY.offline.title}.`));
+    expect(banner(), "says it was not saved, which nobody knows").not.toMatch(/[Cc]hưa/);
+    expect(onRoles).not.toHaveBeenCalled();
+    act(() => void window.dispatchEvent(new Event("online")));
+    expect(banner(), "dải báo còn đứng khi mạng đã về").toBeNull();
+  });
+
+  it("a banner of someone else stays when the dialog is opened again", async () => {
+    const { answers } = await closedWhileSaving();
+    answers[0]!.ok(Response.json({ error: "server-error" }, { status: 500 }));
+    await waitFor(() => expect(banner()).toBe(MEMBERS_COPY.rolesServerFailed));
+    act(() => showScreenBanner({ title: "Việc khác", detail: "" }));
+    reopen();
+    expect(banner()).toBe("Việc khác.");
+  });
+
+  it("an answer that cannot be read is a server error, not a lost network", async () => {
+    const { answers } = await closedWhileSaving();
+    answers[0]!.ok(new Response("<html>", { status: 409 }));
+    await waitFor(() => expect(banner()).toBe(MEMBERS_COPY.rolesServerFailed));
   });
 
   it("changed meanwhile: the sentence goes with the first new choice, and comes back when nothing is chosen", async () => {
@@ -159,7 +189,7 @@ describe("hộp đổi vai — a save that did not go through", () => {
     fireEvent.click(box("BuyerAgent"));
     save();
     await waitFor(() => expect(within(dialog).getByText(MEMBERS_COPY.rolesStale)).toBeTruthy());
-    expect(notify).not.toHaveBeenCalled();
+    expect(banner()).toBeNull();
     fireEvent.click(box("BuyerAgent"));
     expect(within(dialog).queryByText(MEMBERS_COPY.rolesStale)).toBeNull();
     fireEvent.click(box("BuyerAgent"));
