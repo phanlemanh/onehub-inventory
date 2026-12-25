@@ -114,3 +114,7 @@ dự án (`db/danh-muc/`), tên và mã đã nạp thì lần nạp sau không �
 
 Hàng NT-D (nap-tep-boi-canh-va-bo-sung), 22/12/2026: căn chờ có phân khu và nguồn của dự án, phân khu; migration
 `066_boi_canh_va_vung_lam_viec.sql`, quyết định [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
+
+Hàng NQ-C, 25/12/2026 (`_acceptance/don-mot-khoi-mot-kieu/`): màn Căn chờ khớp lọc nhanh theo tình trạng bằng cùng khối với nút «Trạng
+thái» của Bảng hàng (`src/components/candidate/state-menu.tsx`); lựa chọn nằm ở địa chỉ `?match=waiting` hoặc `?match=matched`, chữ
+lạ thì không lọc. Màu của tình trạng đi theo mã, không theo chữ hiện trên màn.

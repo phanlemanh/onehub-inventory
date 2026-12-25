@@ -1,0 +1,1 @@
+the same task looks and behaves the same on every screen: one look for an answer picked among several, a quick state filter on pending units, leaving a call or a draft asks only about what was typed, dates by the shared function (row NQ-C)
