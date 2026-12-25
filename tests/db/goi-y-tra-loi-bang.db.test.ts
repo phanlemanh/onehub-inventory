@@ -1,0 +1,328 @@
+// Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-5, AC-7, AC-8, AC-9), migration 085 on this lane's Postgres: what the five tables
+// hold and refuse by themselves, whoever writes; who reads what was recorded; the narrow question; and what erasing leaves.
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { ownerHasUnitElsewhere, readReplyUnits } from "@/modules/listings/server";
+import { takeReading } from "@/modules/messaging/reply/switch";
+
+import { dropWorld, PEOPLE, type Person, type World } from "./bang-quyen-world";
+import { coded, owner, replyWorld } from "./goi-y-tra-loi-world";
+import {
+  as,
+  code,
+  contact,
+  disown,
+  eraseContact,
+  handOver,
+  one,
+  outcome,
+  rows,
+} from "./hop-thu-world";
+
+const worlds: World[] = [];
+const make = async (suffix: string) => {
+  const w = await replyWorld(`bang_${suffix}`);
+  worlds.push(w);
+  return w;
+};
+afterEach(async () => {
+  for (const w of worlds.splice(0)) await dropWorld(w);
+});
+
+const TABLES = [
+  "owner_reply_suggestions",
+  "owner_reply_records",
+  "owner_reply_dismissals",
+  "owner_reply_call_days",
+  "owner_reply_switches",
+];
+
+const claim = (w: World, who: Person, talk: string, seq = 1) =>
+  outcome(
+    as(w, who, (c) =>
+      c.query(
+        `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq) values ($1, $2, $3, $3)
+         on conflict (conversation_id, to_seq) do nothing`,
+        [w.A, talk, seq],
+      ),
+    ) as Promise<{ rowCount: number | null }>,
+  );
+const read = async (w: World, talk: string, seq = 1) =>
+  (
+    await one<{ id: string }>(
+      w,
+      `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, state, outcome)
+       values ($1, $2, $3, $3, 'suggested', 'PriceKept') returning id`,
+      [w.A, talk, seq],
+    )
+  ).id;
+const record = (
+  w: World,
+  who: Person,
+  of: { talk: string; suggestion: string; unit: string },
+  by = who,
+) =>
+  outcome(
+    as(w, who, (c) =>
+      c.query(
+        `insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome,
+                                          edited, recorded_by, recorded_name)
+         values ($1, $2, $3, $4, 1, gen_random_uuid(), 'PriceKept', false, $5, '[Tên]')`,
+        [w.A, of.talk, of.suggestion, of.unit, w.id[by]],
+      ),
+    ) as Promise<{ rowCount: number | null }>,
+  );
+
+describe("one row for one reply", () => {
+  it("two keepers who claim it at the same moment get one row between them", async () => {
+    const w = await make("mot_dong");
+    const a = await owner(w);
+    await coded(w, "X", a.id);
+    const got = await Promise.all(
+      (["LA", "X", "LA", "X"] as const).map((p) => claim(w, p, a.talk)),
+    );
+    expect(got.sort(), "read twice").toEqual([0, 0, 0, 1]);
+  });
+
+  it("twenty who ask with one reading left take one", async () => {
+    const w = await make("hai_muoi");
+    const now = new Date();
+    const take = () => as(w, "LA", (c) => takeReading(c, 3, now));
+    expect([await take(), await take()]).toEqual([true, true]);
+    const got = await Promise.all(Array.from({ length: 20 }, take));
+    expect(got.filter(Boolean), "over the daily cap").toHaveLength(1);
+    expect(await rows(w, "select calls from owner_reply_call_days")).toEqual([{ calls: 3 }]);
+  });
+
+  it("the day is Vietnam's: seven in the evening of UTC is tomorrow", async () => {
+    const w = await make("ngay_viet_nam");
+    await as(w, "LA", (c) => takeReading(c, 3, new Date("2026-12-25T16:59:00Z")));
+    await as(w, "LA", (c) => takeReading(c, 3, new Date("2026-12-25T17:01:00Z")));
+    expect(
+      await rows(w, "select day::text as day, calls from owner_reply_call_days order by day"),
+    ).toEqual([
+      { day: "2026-12-25", calls: 1 },
+      { day: "2026-12-26", calls: 1 },
+    ]);
+  });
+
+  it("one unit is recorded once from one suggestion, for whoever keeps it, in the own name", async () => {
+    const w = await make("ghi_mot_lan");
+    const a = await owner(w);
+    const other = await coded(w, "X", a.id);
+    const of = { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id };
+    expect(await record(w, "X", of), "recorded on another listing").toBe("42501");
+    expect(await record(w, "LA", of, "X")).toBe("42501");
+    expect(await record(w, "LA", of)).toBe(1);
+    expect(await record(w, "LA", of), "recorded twice").toBe("23505");
+    expect(await record(w, "X", { ...of, unit: other.id })).toBe(1);
+    // Filled in once, by who recorded it, and never again.
+    const fill = (who: Person) =>
+      outcome(
+        as(w, who, (c) =>
+          c.query(
+            "update owner_reply_records set call_id = gen_random_uuid() where listing_id = $1",
+            [of.unit],
+          ),
+        ) as Promise<{ rowCount: number | null }>,
+      );
+    expect([await fill("X"), await fill("LA"), await fill("LA")]).toEqual([0, 1, 0]);
+  });
+
+  it("a reading that says something must say what, with one price where the result has one", async () => {
+    const w = await make("dung_dang");
+    const { talk } = await owner(w);
+    let seq = 1;
+    const put = (columns: string, values: string) =>
+      outcome(
+        w.db.owner.query(
+          `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, ${columns})
+           values ($1, $2, $3, $3, ${values})`,
+          [w.A, talk, (seq += 1)],
+        ),
+      );
+    expect(await put("state, outcome", "'suggested', 'PriceKept'")).toBe(1);
+    expect(await put("state, outcome, price", "'suggested', 'PriceLowered', 4000000000")).toBe(1);
+    expect(await put("state, outcome, price_bare", "'suggested', 'PriceNew', 4.1")).toBe(1);
+    for (const [columns, values] of [
+      ["state", "'suggested'"],
+      ["state, outcome", "'none', 'PriceKept'"],
+      ["state, outcome", "'suggested', 'PriceLowered'"],
+      ["state, outcome, price, price_bare", "'suggested', 'PriceLowered', 4000000000, 4"],
+      ["state, outcome, price", "'suggested', 'PriceKept', 4000000000"],
+      ["state, outcome", "'suggested', 'NoAnswer'"],
+      ["reads", "3"],
+      ["recorded_to_seq", "1"],
+    ] as const)
+      expect(await put(columns, values), `${columns} = ${values}`).toBe("23514");
+  });
+
+  it("a raised price is known from a message only", async () => {
+    const w = await make("tang_gia");
+    const { unit } = await owner(w);
+    const put = (source: string) =>
+      outcome(
+        w.db.owner.query(
+          `insert into owner_calls (company_id, listing_id, outcome, source, caller_user_id, caller_roles)
+           values ($1, $2, 'PriceRaised', $3, $4, '{ListAgent}')`,
+          [w.A, unit.id, source, w.id.LA],
+        ),
+      );
+    expect([await put("Call"), await put("ZaloMessage"), await put("Fax")]).toEqual([
+      "23514",
+      1,
+      "23514",
+    ]);
+  });
+});
+
+describe("who reads what", () => {
+  it("every person × five tables, beside what they may see", async () => {
+    const w = await make("ai_doc");
+    const a = await owner(w);
+    await coded(w, "X", a.id);
+    const suggestion = await read(w, a.talk);
+    await record(w, "LA", { talk: a.talk, suggestion, unit: a.unit.id });
+    await w.db.owner.query(
+      `insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id) values ($1, $2, $3, $4)`,
+      [w.A, a.talk, suggestion, w.id.LA],
+    );
+    await as(w, "LA", (c) => takeReading(c, 9, new Date()));
+    const seen: Partial<Record<Person, number[]>> = {};
+    for (const who of PEOPLE.filter((p) => p !== "Y"))
+      seen[who] = await as(w, who, async (c) => {
+        const counts: number[] = [];
+        for (const table of TABLES)
+          counts.push((await c.query(`select * from ${table}`)).rows.length);
+        return counts;
+      });
+    // In the order of TABLES. X keeps another unit of the same owner: the reading, and nothing recorded on LA's unit.
+    expect(seen).toEqual({
+      LA: [1, 1, 1, 1, 1],
+      X: [1, 0, 0, 1, 1],
+      BA: [0, 0, 0, 0, 0],
+      TL: [0, 0, 0, 0, 0],
+      CA: [0, 0, 0, 1, 1],
+    });
+    // Given to X, the unit shows its record to X; who recorded it still finds it, for the same press sent again.
+    await handOver(w, a.unit.id, "X");
+    for (const who of ["X", "LA"] as const)
+      expect(
+        await as(
+          w,
+          who,
+          async (c) => (await c.query("select * from owner_reply_records")).rows.length,
+        ),
+        who,
+      ).toBe(1);
+  });
+
+  it("the messaging service has no right at all on the five", async () => {
+    const w = await make("dich_vu");
+    for (const table of TABLES)
+      for (const right of ["select", "insert", "update", "delete"])
+        expect(
+          await one(w, "select has_table_privilege('quy_hang_messaging', $1, $2) as may", [
+            table,
+            right,
+          ]),
+          `${right} ${table}`,
+        ).toEqual({ may: false });
+  });
+});
+
+describe("has this owner a unit elsewhere", () => {
+  const ask = (w: World, who: Person, id: string, company: "A" | "B" = "A") =>
+    as(w, who, (c) => ownerHasUnitElsewhere(c, id), company).catch(code);
+
+  it("yes or no for an owner of a unit one keeps, whatever the status of the other; nothing for anyone else", async () => {
+    const w = await make("can_khac");
+    const a = await owner(w);
+    expect(await ask(w, "LA", a.id)).toBe(false);
+    await coded(w, "LA", a.id);
+    expect(await ask(w, "LA", a.id), "two of one's own").toBe(false);
+    const nobodys = await coded(w, null, a.id, { status: "Hold" });
+    expect(await ask(w, "LA", a.id), "one nobody keeps").toBe(true);
+    await w.db.owner.query(
+      "update listing_owners set removed_at = now(), removed_by = $2 where listing_id = $1",
+      [nobodys.id, w.id.TL],
+    );
+    expect(await ask(w, "LA", a.id), "the owner taken off it").toBe(false);
+    await coded(w, "X", a.id);
+    expect([await ask(w, "LA", a.id), await ask(w, "X", a.id)]).toEqual([true, true]);
+    for (const who of ["BA", "TL", "CA"] as const)
+      expect(await ask(w, who, a.id), who).toBe("42501");
+    expect(await ask(w, "Y", a.id, "B")).toBe("42501");
+    const stranger = await contact(w, ["0900000099"]);
+    await coded(w, "X", stranger);
+    expect(await ask(w, "LA", stranger)).toBe("42501");
+    await disown(w, a.id);
+    expect(await ask(w, "LA", a.id)).toBe("42501");
+  });
+});
+
+describe("the units a reply is judged against", () => {
+  it("one's own of this owner, with a code, and when price, status or confirmation last moved", async () => {
+    const w = await make("can_cua_minh");
+    const a = await owner(w);
+    await coded(w, "X", a.id);
+    const units = () => as(w, "LA", (c) => readReplyUnits(c, a.id));
+    expect(await units()).toEqual([
+      {
+        listingId: a.unit.id,
+        unitCode: a.unit.code,
+        version: 1,
+        status: "Active",
+        transaction: "sale",
+        listPrice: 4_200_000_000,
+        changedAt: null,
+      },
+    ]);
+    // As the button «Xác nhận» of Today writes it.
+    const at = new Date(Date.now() - 5000);
+    await w.db.owner.query(
+      `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles, occurred_at)
+       values ($1, $2, 'OwnerConfirmed', $4, '{ListAgent}', $3)`,
+      [w.A, a.unit.id, at, w.id.LA],
+    );
+    expect((await units())[0]!.changedAt).toEqual(at);
+    await as(w, "LA", (c) =>
+      c.query(
+        `insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles)
+         values ($1, $2, 'NoAnswer', $3, app.member_roles())`,
+        [w.A, a.unit.id, w.id.LA],
+      ),
+    );
+    expect((await units())[0]!.changedAt!.getTime()).toBeGreaterThan(at.getTime());
+  });
+});
+
+describe("erasing the owner", () => {
+  it("takes the readings, the records and who set them aside; the call stays on the unit and leads to nobody", async () => {
+    const w = await make("xoa");
+    const a = await owner(w);
+    const suggestion = await read(w, a.talk);
+    await record(w, "LA", { talk: a.talk, suggestion, unit: a.unit.id });
+    await w.db.owner.query(
+      `insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id) values ($1, $2, $3, $4)`,
+      [w.A, a.talk, suggestion, w.id.LA],
+    );
+    await as(w, "LA", (c) =>
+      c.query(
+        `insert into owner_calls (company_id, listing_id, outcome, source, caller_user_id, caller_roles)
+         values ($1, $2, 'PriceKept', 'ZaloMessage', $3, app.member_roles())`,
+        [w.A, a.unit.id, w.id.LA],
+      ),
+    );
+    await eraseContact(w, a.id);
+    for (const table of TABLES.slice(0, 3))
+      expect(await rows(w, `select 1 from ${table}`), table).toEqual([]);
+    const calls = await rows(w, "select * from owner_calls");
+    expect(calls).toHaveLength(1);
+    const left = JSON.stringify(calls);
+    for (const id of [a.id, a.talk, suggestion, a.user])
+      expect(left, "still linked to a person").not.toContain(id);
+  });
+});

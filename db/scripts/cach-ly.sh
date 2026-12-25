@@ -97,6 +97,7 @@ CA_SQL=(
   zalo-theo-san
   hop-thu-theo-san
   quan-he-zalo-theo-san
+  goi-y-tra-loi-theo-san
 )
 CA_LENH=(
   ap-hai-lan
@@ -141,7 +142,8 @@ pha_thu_tep() {
   case "$1" in
     bo-ep-luat) printf '%s\n' bo-ep-luat goc-nhin-bo-ep-luat lop-rieng-khong-ep thue-phi-khong-ep can-chao-khong-ep \
       anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep luot-goi-ai-khong-ep du-an-cho-khong-ep \
-      zalo-khong-ep hop-thu-khong-ep hop-thu-tin-khong-ep hop-thu-viec-khong-ep quan-he-zalo-khong-ep ;;
+      zalo-khong-ep hop-thu-khong-ep hop-thu-tin-khong-ep hop-thu-viec-khong-ep quan-he-zalo-khong-ep \
+      goi-y-khong-ep goi-y-da-ghi-khong-ep goi-y-bo-qua-khong-ep goi-y-luot-khong-ep goi-y-cong-tac-khong-ep ;;
     luat-them-khong-kiem)
       printf '%s\n' luat-them-khong-kiem luat-them-khong-kiem-doi-tac luat-ghi-for-all-doi-tac luat-xoa-doi-tac \
         nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo \
@@ -149,7 +151,8 @@ pha_thu_tep() {
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
         chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san \
-        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san luot-goi-ai-doc-mo quan-he-zalo-doc-mo ;;
+        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san luot-goi-ai-doc-mo quan-he-zalo-doc-mo \
+        goi-y-doc-mo ;;
     bang-moi-luat-mo) printf '%s\n' bang-moi-luat-mo ;;
     ghi-bi-chan) printf '%s\n' ghi-bi-chan ;;
     quyen-nguy-hiem) printf '%s\n' cap-xoa-sach cap-trigger-public ;;
@@ -182,6 +185,11 @@ pha_thu_ghim() {
     hop-thu-tin-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: conversation_entries" ;;
     hop-thu-viec-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: messaging_tasks" ;;
     quan-he-zalo-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: messaging_relations" ;;
+    goi-y-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_suggestions" ;;
+    goi-y-da-ghi-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_records" ;;
+    goi-y-bo-qua-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_dismissals" ;;
+    goi-y-luot-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_call_days" ;;
+    goi-y-cong-tac-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_switches" ;;
     luat-them-khong-kiem) printf '%s\n' "HỎNG a-khong-them-dong-ten-b" "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-them-khong-kiem-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-ghi-for-all-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: bang_doi_tac_mau" ;;
@@ -229,6 +237,8 @@ pha_thu_ghim() {
         "HỎNG luot-goi-ai-theo-san: đầu chủ A đọc 2 dòng" ;;
     quan-he-zalo-doc-mo)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: messaging_relations — luật messaging_relations_read không đúng dạng cho phép: true" ;;
+    goi-y-doc-mo)
+      printf '%s\n' "HỎNG luat-doc-ghi-theo-san: owner_reply_suggestions — luật owner_reply_suggestions_read không đúng dạng cho phép: true" ;;
     lich-su-cap-update) printf '%s\n' "HỎNG lich-su-theo-san: câu chạy được" ;;
     lien-he-dau-mo-so-khong-dieu-kien-san)
       printf '%s\n' "HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true" ;;

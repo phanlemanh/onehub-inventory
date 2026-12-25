@@ -750,6 +750,14 @@ const SCAN_TABLES: readonly string[] = [
   "public.owner_calls",
   "public.owner_floor_prices",
   "public.owner_phone_reveals",
+  // What was understood of an owner's reply (row ZL-6, migration 085): no name, number or word of theirs. Erasing a contact
+  // removes the readings, what was recorded from them and who set them aside, with the conversation; the count of a day and
+  // the switch say nothing of a contact.
+  "public.owner_reply_call_days",
+  "public.owner_reply_dismissals",
+  "public.owner_reply_records",
+  "public.owner_reply_suggestions",
+  "public.owner_reply_switches",
   "public.photo_bytes",
   "public.saved_view",
   "public.share_link",

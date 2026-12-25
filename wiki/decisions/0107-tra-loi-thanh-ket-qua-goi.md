@@ -4,6 +4,8 @@ title: Máy đọc câu trả lời của chủ nhà để gợi ý kết quả 
 links:
   [
     wiki/decisions/0093-zalo-cua-san.md,
+    wiki/entities/owner-reply-suggestion.md,
+    db/migrations/085_tra_loi_thanh_ket_qua_goi.sql,
     src/ai/owner-reply.ts,
     src/modules/messaging/reply/reading.ts,
     src/modules/messaging/reply/judge.ts,
@@ -23,8 +25,8 @@ sources:
 
 ## Status
 
-Proposed, 2026-12-25, trong hàng ZL-6 (`tra-loi-thanh-ket-qua-goi`). Có hiệu lực khi hàng ấy vào nhánh chính. Trang này mới
-ghi phần bộ đọc; phần lưu gợi ý và phần màn được ghi thêm khi dựng tới.
+Proposed, 2026-12-25, trong hàng ZL-6 (`tra-loi-thanh-ket-qua-goi`). Có hiệu lực khi hàng ấy vào nhánh chính. Phần hiện gợi
+ý ở ngăn nhắn của Hôm nay được ghi thêm khi dựng tới.
 
 ## Context
 
@@ -42,6 +44,16 @@ không dấu, nhiều cách nói giá, nên luật chữ thuần không đọc n
   đọc giá và biết căn. Hai mô-đun kia không biết `messaging`, nên không có vòng.
 - Bộ đọc khoá cho tới khi có đủ hai dấu: đã đo đạt trên đúng bản mã và câu lệnh đang chạy, và hồ sơ gửi dữ liệu ra nước ngoài
   đã được xem kèm lời của chủ kho. Đổi một tệp trong danh sách băm là khoá lại.
+- Gửi đi: tin của sàn ngay trước câu trả lời và câu trả lời ấy, đã che, nhiều nhất 2.000 ký tự. Không bao giờ gửi: tên, số, ảnh
+  của chủ nhà; tên người của sàn; ghi chú nội bộ; giá chào, giá đáy, trạng thái và địa chỉ trong sổ căn; tin cũ hơn; ảnh.
+- Sản phẩm giữ điều máy hiểu, không giữ chữ của tin. Gợi ý cho căn nào thì tính lại lúc có người mở, vì căn, giá và người giữ có
+  thể đã đổi từ lúc đọc.
+- Bấm ghi thì đi đúng luật ghi cuộc gọi của `listings`, trong một giao dịch với dòng «đã ghi». Mỗi căn trong một gợi ý ghi được
+  một lần, và cơ sở dữ liệu giữ điều ấy. `OwnerCall` thêm nguồn (gọi điện hay Zalo) và kết quả «Tăng giá», chỉ từ Zalo.
+- Muốn chắc chủ nhà chỉ có một căn thì phải hỏi cả những căn người bấm không thấy. Một hàm quyền cao trả lời đúng câu «chủ nhà này
+  còn căn khác mà bạn không giữ không», chỉ có hay không, và chỉ cho người đang giữ một căn của chủ nhà ấy. Chủ kho cho ở Cổng Kế
+  hoạch.
+- Dịch vụ giữ kết nối Zalo không có quyền nào trên năm bảng mới.
 
 ## Consequences
 
