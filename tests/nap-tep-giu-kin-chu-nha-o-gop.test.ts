@@ -19,7 +19,7 @@ import {
   type LayerView,
 } from "@/modules/imports";
 import { isPersonHeader } from "@/modules/imports/redact";
-import { STANDARD_COLUMN_NAMES } from "@/modules/imports/standard-columns";
+import { isStandardColumnName, STANDARD_COLUMN_NAMES } from "@/modules/imports/standard-columns";
 import { HEADER_DICTIONARY, STANDARD_TARGETS, TARGET_CONCEPT } from "@/modules/imports/targets";
 
 import { oldPersonRule, oldRule } from "./fixtures/giu-kin-chu-nha/phep-cu";
@@ -58,12 +58,12 @@ const pairs = (headings: readonly string[], columns: readonly string[]) =>
 
 describe("nap-tep-giu-kin-chu-nha · a merged heading over a standard column", () => {
   it("E4 · the closed list is written here word by word and leaves out no name the import knows but «DT» and «TT»", () => {
-    expect([...STANDARD_COLUMN_NAMES].toSorted()).toEqual(
-      LISTS.cotChuan
-        .flat()
-        .map((c) => c.toLowerCase())
-        .toSorted(),
-    );
+    const written = LISTS.cotChuan.flat().map((c) => c.toLowerCase());
+    expect(written).toHaveLength(52);
+    // The code keeps one spelling of a mark's place; the contract's list and the case below hold both.
+    const oneSpelling = written.filter((c) => !/[òóỏõọ][ae](?!\p{L})|[ùúủũụ]y(?!\p{L})/u.test(c));
+    expect([...STANDARD_COLUMN_NAMES].toSorted()).toEqual(oneSpelling.toSorted());
+    expect(written.filter((c) => !isStandardColumnName(c))).toEqual([]);
     const known = new Set([...STANDARD_COLUMN_NAMES].map(fold));
     const own = [
       ...Object.keys(HEADER_DICTIONARY),
@@ -121,6 +121,14 @@ describe("nap-tep-giu-kin-chu-nha · a merged heading over a standard column", (
       },
     });
     expect([chosen[0]!.mark, chosen[4]!.mark]).toEqual(["fixed", "fixed"]);
+  });
+
+  it("E4 · a header of any length is answered in time, and a run of units is no column's name", () => {
+    for (const n of [100, 2_000, 16_000]) {
+      const at = performance.now();
+      expect(isOwnerHeader(`Montela · Giá${" đ".repeat(n)}`), String(n)).toBe(true);
+      expect(performance.now() - at, String(n)).toBeLessThan(1_000);
+    }
   });
 
   it("E4 · red: read by the heading alone, a strange name and a sheet's title take the price with them", () => {

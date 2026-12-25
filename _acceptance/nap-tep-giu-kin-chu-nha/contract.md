@@ -125,7 +125,8 @@ Danh sách đóng, viết đủ dấu, không phân biệt hoa thường; bài E
   trạng thái, hiện trạng, nội thất, pháp lý, tài chính, lý do ngừng, ngày bán, ngày check, cập nhật, ngày cập nhật, ngày xác nhận, xác
   nhận lúc.
 
-Đơn vị đo: tỷ, triệu, nghìn, đồng, đô, VNĐ, USD, USDT, %, m2; chia theo m2, căn, tháng, năm. Trong ngoặc thì đọc sau mọi tên ở trên; không có ngoặc
+Đơn vị đo, danh sách đóng: tỷ, triệu, trđ, tr.đ, tr, nghìn, ngàn, đồng, đô, đ, VNĐ, VND, USD, USDT, %, m2; đứng sau có thể có đồng, đ, VNĐ, VND
+(«tỷ đ», «ngàn đồng»); chia theo m2, căn, tháng, năm. Nhiều nhất hai đơn vị; tên riêng dài quá 80 ký tự thì không tính. Trong ngoặc thì đọc sau mọi tên ở trên; không có ngoặc
 («Giá bán/m2», «Giá bán: tỷ») thì chỉ đọc sau giá, phí, diện tích và phải đúng dấu. «DT (m2)», «DT m2», «DT/m2» là diện tích.
 
 ## Coverage

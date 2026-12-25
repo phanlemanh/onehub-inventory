@@ -60,7 +60,14 @@
     ["Diện\ntích", "Giá bán/m2", "Giá / m2", "Giá bán / căn", "Giá/tỷ"],
     ["Diện tích/m2", "Giá thuê/tháng", "Giá tr/m²", "Giá bán/m2 (triệu)", "Giá bán (tỷ)/căn"],
     ["Giá (tỷ/căn)", "Giá bán ( tỷ )", "Giá [tỷ]", "Giá bán - tỷ", "Giá bán: tỷ"],
-    ["Giá bán tỷ", "Diện tích m2", "DT m2", "DT/m2"]
+    ["Giá bán tỷ", "Diện tích m2", "DT m2", "DT/m2", "Giá (trđ)"],
+    [
+      "Giá (tr.đ)",
+      "Giá bán (Tr.đ/m2)",
+      "Giá (tỷ đ)",
+      "Giá bán (ngàn đồng)",
+      "Giá thuê (ngàn đồng/tháng)"
+    ]
   ],
   "khongDau": [
     ["Ma can", "Gia ban", "Dien tich", "Phong ngu", "Loai hinh"],
