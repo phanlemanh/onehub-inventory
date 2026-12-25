@@ -20,7 +20,7 @@ tep() {
     E5) echo "$M/relation.test.ts $M/relation-store.test.ts|ket-ban-chuyen-cuoc ket-ban-hop-thu hop-thu hop-thu-viec hop-thu-api|ket-cuc cham hop-thu" ;;
     E6) echo "||chua-noi" ;;
     E7) echo "$M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-ai-lam-gi ket-ban-api ket-ban-doc-viec bang-quyen bang-quyen-api|quyen" ;;
-    E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu" ;;
+    E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts src/modules/contacts/contacts-http.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu" ;;
     E9) echo "$M/people-http.test.ts tests/zalo-khong-gui.test.ts tests/ket-ban-khong-hang-loat.test.ts||lan-luot" ;;
     E11) echo "tests/ket-ban-thu-that.test.ts||" ;;
     E12) echo "src/components/candidate/row-actions.test.tsx tests/truoc-sau.test.tsx tests/behavior.test.tsx tests/ho-so-can.test.tsx tests/vong-doi-thao-tac.test.ts||noi-tiep" ;;
