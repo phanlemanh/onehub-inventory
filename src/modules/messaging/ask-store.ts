@@ -25,7 +25,7 @@ import {
   type Reply,
   type Talk,
 } from "./ask";
-import type { SendBlock } from "./conversation";
+import type { ChannelState, SendBlock } from "./conversation";
 import { placeMessage, readConversation, type Written } from "./conversation-store";
 import { readTalksOf } from "./relation-store";
 import { readInboxState, type PlaceRefusal } from "./tasks";
@@ -89,8 +89,13 @@ async function readRounds(
   const starts = await readRoundStarts(client, [...new Set(rows.map((row) => row.listing))]);
   const rounds = new Map<string, { asks: Asked[]; start: string | null }>();
   for (const [listing, start] of starts) {
+    // Whoever is no longer an owner of the unit answers for it no more.
+    const owners = units.find((unit) => unit.listingId === listing)?.ownerContactIds ?? [];
     const asks = rows
-      .filter((row) => row.listing === listing && names.has(row.contactId))
+      .filter(
+        (row) =>
+          row.listing === listing && owners.includes(row.contactId) && names.has(row.contactId),
+      )
       .map(({ id, contactId, seq, at, delivery, why }) => ({
         id,
         contactId,
@@ -143,15 +148,23 @@ export async function readAsks(client: DbClient): Promise<AsksView | "forbidden"
   };
 }
 
-const maySend = async (client: DbClient, conversationId: string, listingId: string) =>
-  (
-    (
-      await client.query("select app.messaging_may_send($1, $2) as block", [
-        conversationId,
-        listingId,
-      ])
-    ).rows[0] as { block: SendBlock | "unit-moved" }
-  ).block;
+type Refusal = Exclude<SendBlock, "lost" | "expired" | "not-connected"> | "unit-moved";
+
+/** What a press would be answered now. The database knows only that the channel is not ready; its state says what to call that. */
+async function maySend(
+  client: DbClient,
+  conversationId: string,
+  listingId: string,
+  { state }: ChannelState,
+): Promise<AskView["talk"]["block"] | "not-allowed"> {
+  const { rows } = await client.query("select app.messaging_may_send($1, $2) as why", [
+    conversationId,
+    listingId,
+  ]);
+  const { why } = rows[0] as { why: Refusal | "offline" | "not-allowed" };
+  if (why !== "offline") return why;
+  return state === "connected" ? "lost" : state;
+}
 
 /** One unit and one of its owners. A unit this person does not keep, and somebody who is not its owner, are answered alike. */
 export async function readAsk(
@@ -177,13 +190,16 @@ export async function readAsk(
   if (found === "forbidden") return found;
   const { channel } = state;
   const nobody = channel.state === "connected" ? "never-wrote" : channel.state;
+  const block =
+    found === "not-found" ? nobody : await maySend(client, found.id, listingId, channel);
+  if (block === "not-allowed") return "forbidden";
   const talk: AskView["talk"] =
     found === "not-found"
-      ? { conversationId: null, entries: [], block: nobody }
+      ? { conversationId: null, entries: [], block }
       : {
           conversationId: found.id,
           entries: found.entries.slice(-SHOWN),
-          block: await maySend(client, found.id, listingId),
+          block,
           ...(found.lock && { lock: found.lock }),
           ...(found.lateNumber && { lateNumber: true }),
           ...(found.closed && { closed: found.closed }),
@@ -220,7 +236,11 @@ const textOf = async (client: DbClient, id: string) =>
       { text: string | null } | undefined
   )?.text ?? null;
 
-/** One press, one message, one owner. Whether it may go is the database's to say, in the same lock as the unit is asked. */
+/**
+ * One press, one message, one owner. Whether it may go is the database's to say, in the same lock as the unit is asked. It looks
+ * for the press before it looks for a reason, so it is asked even when the conversation cannot be read any more: a message that
+ * was stored before the unit went to somebody else must not be called one that never went.
+ */
 export async function sendAsk(
   client: DbClient,
   listingId: string,
@@ -229,9 +249,10 @@ export async function sendAsk(
   if (!hasToday(await rolesOf(client))) return "not-found";
   const talk = await readConversation(client, contactId, {});
   if (talk === "forbidden") return talk;
-  if (talk === "not-found")
-    return { refused: (await keepsListing(client, listingId)) ? "never-wrote" : "unit-moved" };
-  return placeMessage(client, talk.id, { ...written, listingId });
+  const readable = talk !== "not-found";
+  const placed = await placeMessage(client, readable ? talk.id : null, { ...written, listingId });
+  if (readable || (typeof placed === "object" && "taskId" in placed)) return placed;
+  return { refused: (await keepsListing(client, listingId)) ? "never-wrote" : "unit-moved" };
 }
 
 /** The tasks of Today by owner; none for whoever has no Today. Today's own rule says them: there is no second one. */

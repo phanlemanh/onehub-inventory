@@ -10,7 +10,7 @@ vi.mock("server-only", () => ({}));
 import type { Role } from "@/generated/ontology";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
 import { readToday } from "@/modules/listings/server";
-import type { AsksView, AskView, EntryView, NextTasks, Talk } from "@/modules/messaging";
+import type { AsksView, AskSent, AskView, EntryView, NextTasks, Talk } from "@/modules/messaging";
 import { createAskHandlers } from "@/modules/messaging/ask-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { readZaloPeople } from "@/modules/messaging/relation-store";
@@ -93,13 +93,17 @@ function doors(w: World, who: Person, company: Company = "A") {
     list: () => read<AsksView>(h.list(request("GET"))),
     open: (listing: string, owner?: string) =>
       read<AskView>(h.open(request("GET", undefined, owner ? `?owner=${owner}` : ""), listing)),
-    send: (listing: string, contactId: string, more: object = {}) =>
-      read<EntryView>(
+    /** The message as stored; `taskId` alone when it can be read no more. */
+    send: async (listing: string, contactId: string, more: object = {}) => {
+      const { status, body } = await read<AskSent>(
         h.send(
           request("POST", { requestId: randomUUID(), contactId, text: QUESTION, ...more }),
           listing,
         ),
-      ),
+      );
+      const { entry, taskId, why } = body;
+      return { status, body: { ...(entry as EntryView), ...(taskId && { taskId }), why } };
+    },
     tasks: async () => (await read<{ tasks: NextTasks }>(h.tasks(request("GET")))).body.tasks,
     talks: async (of: string) =>
       (await read<{ talks: Talk[] }>(h.talks(request("GET", undefined, `?${of}`)))).body.talks,
@@ -228,6 +232,21 @@ describe("sending", () => {
     expect((await doors(w, "X").open(listing)).body.last).toBeUndefined();
   });
 
+  it("the same press again, after the unit went: its task, and no second message", async () => {
+    const w = await make("bam_lai");
+    const { owner, listing } = await scene(w);
+    const requestId = randomUUID();
+    const d = doors(w, "LA");
+    const { body } = await d.send(listing, owner, { requestId });
+    await handOver(w, listing, "X");
+    const before = await counts(w);
+    const again = await d.send(listing, owner, { requestId });
+    expect([again.status, again.body.taskId, again.body.id]).toEqual([200, body.taskId, undefined]);
+    const other = await d.send(listing, owner);
+    expect([other.status, other.body.why], "a new press").toEqual([409, "unit-moved"]);
+    expect(await counts(w)).toEqual(before);
+  });
+
   it("sent again: by the keeper of now, about the same unit; everybody else is told who keeps it", async () => {
     const w = await make("gui_lai");
     const { owner, listing, conversation } = await scene(w);
@@ -292,6 +311,21 @@ describe("the marks", () => {
     expect((await d.list()).body.marks).toEqual({});
     await d.open(listing);
     expect(d.said()).not.toMatch(/Vẫn giá cũ|Căn này mình/);
+  });
+
+  it("somebody who is no longer an owner of the unit takes their question and answer off it", async () => {
+    const w = await make("chu_cu");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    await own(w, await contact(w, ["0900000002"]), listing);
+    // The conversation stays theirs to read, through another unit of the same person.
+    await unit(w, "LA", owner);
+    expect(await kinds(w, "LA")).toEqual({ [listing]: "waiting" });
+    await w.db.owner.query(
+      "update listing_owners set removed_at = now(), removed_by = $3 where contact_id = $1 and listing_id = $2",
+      [owner, listing, w.id.TL],
+    );
+    expect(await kinds(w, "LA")).toEqual({});
   });
 
   it("words the owner wrote before the question are no answer", async () => {
@@ -362,6 +396,15 @@ describe("the drawer of one unit", () => {
     });
     expect((await d.open(listing, randomUUID())).status).toBe(404);
     expect(d.said()).not.toMatch(/\d{9}/);
+  });
+
+  it("the connection is gone: said in a word the drawer has, and what was said stays", async () => {
+    const w = await make("ngan_mat_noi");
+    const { owner, listing } = await scene(w);
+    await pass(w, 600);
+    const { talk: of, channel } = (await doors(w, "LA").open(listing, owner)).body;
+    expect([channel.state, of.block]).toEqual(["lost", "lost"]);
+    expect(of.entries).toHaveLength(1);
   });
 
   it("the last question that did not go is there to be sent again; another unit of the owner is told", async () => {

@@ -8,7 +8,8 @@ import type { TaskResult } from "./service-protocol";
 export type PlaceTask =
   | {
       kind: "send-text";
-      conversationId: string;
+      /** Null: only to hear of a press that may have been stored; nothing new is placed. */
+      conversationId: string | null;
       text: string;
       requestId: string;
       /** The unit it asks about (row ZL-5). */

@@ -63,9 +63,9 @@ export type AskView = {
 
 /**
  * A question as it was stored. The task is how its sender hears that it never went once the unit is another's: they may not
- * read the conversation any more then.
+ * read the conversation any more then, and `entry` is null when the same press is asked about that late.
  */
-export type AskSent = { entry: EntryView; taskId: string };
+export type AskSent = { entry: EntryView | null; taskId: string };
 
 /** The tasks of Today, by owner, in the order of Today. */
 export type NextTasks = Record<

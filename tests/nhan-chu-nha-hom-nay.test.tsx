@@ -241,7 +241,7 @@ describe("asking again", () => {
     expect(asked()).toBe(0);
   });
 
-  it("every fifteen seconds while an owner is waited for, until they answered", async () => {
+  it("every fifteen seconds once an owner was asked, and still when they answered: they may write again", async () => {
     answers["GET /asks"] = says(waits);
     show(waits);
     await pass(14_000);
@@ -254,8 +254,32 @@ describe("asking again", () => {
     await pass(15_000);
     expect(markOn("l-002")).toBe("Chủ nhà đã trả lời · Còn em nhé.");
     expect(idsOf("Gọi chỉnh giá")[0]).toBe("l-002");
-    await pass(600_000);
-    expect(asked()).toBe(5);
+    answers["GET /asks"] = says(asks({ marks: { "l-002": replied("À nhầm, đã bán em ạ.") } }));
+    await pass(15_000);
+    expect(markOn("l-002")).toBe("Chủ nhà đã trả lời · À nhầm, đã bán em ạ.");
+  });
+
+  it("while nobody knows whether a question went, until it is known", async () => {
+    const unknown = asks({ marks: { "l-001": { kind: "unclear", at: AT } } });
+    answers["GET /asks"] = says(unknown);
+    show(unknown);
+    await pass(30_000);
+    expect(asked()).toBe(2);
+    answers["GET /asks"] = says(waits);
+    await pass(15_000);
+    expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
+  });
+
+  it("the network is back: at once, but not while the tab is hidden", async () => {
+    answers["GET /asks"] = says(waits);
+    show(waits);
+    fireEvent(window, new Event("online"));
+    await pass(0);
+    expect(asked()).toBe(1);
+    await setHidden(true);
+    fireEvent(window, new Event("online"));
+    await pass(0);
+    expect(asked()).toBe(1);
   });
 
   it("never while the tab is hidden, and at once when it comes back", async () => {
