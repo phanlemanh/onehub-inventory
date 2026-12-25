@@ -22,3 +22,7 @@
 
 - Quản trị sàn tắt khi gợi ý đã hiện trên màn của người giữ căn: người ấy bấm thì kết quả vẫn được ghi. Lần bấm không gửi chữ nào ra ngoài; gợi ý biến mất ở lần đọc sau.
 - Tắt đúng lúc một lượt đọc vừa bắt đầu: lượt ấy vẫn có thể gửi đi. Khe dài vài mili giây.
+
+**Gợi ý của máy (chủ kho có thể đổi ý):**
+
+- Không ai sửa được chính gợi ý, và không ai gỡ được nó cho cả sàn: «Sửa» là sửa kết quả sắp ghi, «Bỏ qua» chỉ ẩn với người bấm. Đây là AC-4 của hợp đồng đã duyệt; trang Cổng Phạm vi không có câu riêng về điều này.

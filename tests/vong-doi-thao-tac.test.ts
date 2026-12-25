@@ -965,6 +965,26 @@ describe("bang-da-duyet", () => {
       tim_tren_zalo: "findOwnerOnZalo",
       moi_ket_ban: "sendFriendInvitation",
     },
+    // Row ZL-6 (its scope gate of 25/12, AC-4 and AC-7): opening the conversation has the reply read, pressing records it, and
+    // the company admin turns reading on or off; what was offered or recorded is never changed nor removed.
+    OwnerReplySuggestion: {
+      them: "readOwnerReply",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+    },
+    OwnerReplyRecord: {
+      them: "recordOwnerReply",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+    },
+    OwnerReplyReading: {
+      them: "khong",
+      xem: "viewMessagingChannel",
+      sua: "setReplyReading",
+      go: "khong",
+    },
   };
   type Cell = {
     co?: string;
@@ -1008,8 +1028,8 @@ describe("bang-da-duyet", () => {
     // Row DT-3 adds the four of OwnerCall: 83 + 4.
     // Row DT-11 adds the four of PendingSubdivision and its link and take-back, row ZL-1 the four of MessagingChannel:
     // 87 + 6 + 4. Row ZL-2 adds the five of Conversation and the five of ConversationEntry: 97 + 10.
-    // Row ZL-4 adds the six of MessagingRelation: 107 + 6.
-    expect(cells).toBe(113);
+    // Row ZL-4 adds the six of MessagingRelation: 107 + 6. Row ZL-6 adds four each of its three: 113 + 12.
+    expect(cells).toBe(125);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -1092,7 +1112,15 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "so-co-zalo-va-ket-ban#d-20261225T063116Z-141")).toHaveLength(
       6,
     );
-    expect(refs).toHaveLength(32);
+    // Row ZL-6: the scope gate of 25/12 holds the record (the gate page) and the suggestion (AC-4), neither changed nor removed.
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-87"),
+    ).toHaveLength(2);
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-88"),
+    ).toHaveLength(2);
+    // The two of the switch (OwnerReplyReading) wait for the owner's own answer; the case on gate lines stays red till then.
+    expect(refs).toHaveLength(38);
   });
 });
 

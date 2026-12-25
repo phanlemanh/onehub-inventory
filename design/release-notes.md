@@ -2,6 +2,30 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-25: rule written: `structure:OwnerReplyReading/edit`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerReplyReading/edit` written: surface page, mode edit
+- why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
+- screens to bring over: company-zalo
+
+## 2026-12-25: rule written: `structure:OwnerReplyRecord/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerReplyRecord/create` written: surface page, mode edit
+- why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
+- screens to bring over: inbox
+
+## 2026-12-25: rule written: `structure:OwnerReplySuggestion/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:OwnerReplySuggestion/create` written: surface page, mode edit
+- why: «/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A»
+- screens to bring over: inbox
+
 ## 2026-12-24: rule written: `structure:MessagingRelation/sendFriendInvitation`
 
 <!-- design-assembly: rule -->

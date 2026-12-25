@@ -125,12 +125,12 @@ vong_doi:
   sua:
     {
       khong: "Gợi ý không sửa được; «Sửa» là sửa kết quả sắp ghi, không sửa gợi ý.",
-      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-88",
     }
   go:
     {
       khong: "Bỏ qua thì gợi ý ẩn với riêng người bấm; gợi ý chỉ mất cùng cuộc trò chuyện.",
-      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-88",
     }
 
 code:

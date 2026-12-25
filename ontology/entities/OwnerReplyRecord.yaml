@@ -117,12 +117,12 @@ vong_doi:
   sua:
     {
       khong: "Kết quả đã ghi là việc đã xảy ra, không sửa; ghi nhầm thì ghi lại kết quả đúng.",
-      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-87",
     }
   go:
     {
       khong: "Dòng «Đã ghi» chỉ mất cùng cuộc trò chuyện; cuộc gọi đã ghi ở lại căn.",
-      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-87",
     }
 
 code:

@@ -495,3 +495,40 @@ rows:
     entry:
       - screen
     decided: "«ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: nút đứng ở chỗ nút gửi mở hộp gọi xác nhận, 2026-12-24"
+  - entity: OwnerReplySuggestion
+    task: create
+    actions:
+      - readOwnerReply
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A», 2026-12-25"
+  - entity: OwnerReplyRecord
+    task: create
+    actions:
+      - recordOwnerReply
+    surface: page
+    mode: edit
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A», 2026-12-25"
+  - entity: OwnerReplyReading
+    task: edit
+    actions:
+      - setReplyReading
+    surface: page
+    mode: edit
+    screen: company-zalo
+    pattern: trang-cai-dat
+    then: same-surface-read
+    save: whole
+    decided: "«/acceptance-gate:approve tra-loi-thanh-ket-qua-goi duyệt; Hỏi-1: A», 2026-12-25"
