@@ -5,6 +5,7 @@ import { loginHref, PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
+import { SessionRoles } from "@/modules/identity/ui";
 import { InboxScreen } from "@/modules/messaging/ui";
 
 import { inventorySource, standInRole } from "../../inventory-source";
@@ -24,7 +25,7 @@ type Props = {
 export default async function InboxPage({ params, searchParams }: Props) {
   const { contact = [] } = await params;
   if (contact.length > 1) notFound();
-  const { conversation, role } = await searchParams;
+  const { conversation, place, role } = await searchParams;
   const standIn = standInRole(
     await inventorySource(),
     typeof role === "string" ? role : undefined,
@@ -32,12 +33,16 @@ export default async function InboxPage({ params, searchParams }: Props) {
   );
   const session = await currentSession();
   if (!standIn && !session?.company) {
-    const query =
-      typeof conversation === "string" ? `?${new URLSearchParams({ conversation })}` : "";
-    redirect(loginHref(`/inbox${contact[0] ? `/${contact[0]}` : ""}${query}`));
+    const query = new URLSearchParams({
+      ...(typeof conversation === "string" && { conversation }),
+      ...(typeof place === "string" && { place }),
+    }).toString();
+    redirect(loginHref(`/inbox${contact[0] ? `/${contact[0]}` : ""}${query ? `?${query}` : ""}`));
   }
   const roles = standIn ? [standIn] : (session?.roles ?? []);
   if (allowedScope(roles, "viewConversations") === null)
     return <PageState kind="forbidden" homeHref="/" />;
-  return <InboxScreen />;
+  const screen = <InboxScreen me={session?.userId ?? ""} />;
+  // The frame knows the roles of a session only: a role that is stood in for has to reach the buttons too, as on the inventory.
+  return standIn ? <SessionRoles roles={[standIn]}>{screen}</SessionRoles> : screen;
 }

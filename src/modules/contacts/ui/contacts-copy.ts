@@ -147,7 +147,7 @@ export const CONTACTS_COPY = {
   editFailed: "Chưa lưu được. Phần bạn gõ vẫn còn; bấm «Lưu» lần nữa.",
   merge: {
     description: (name: string) =>
-      `Chọn ${contact} trùng với ${name}. Sau khi gộp còn một ${contact} giữ đủ số, loại và các căn của cả hai; việc gộp không hoàn tác được.`,
+      `Chọn ${contact} trùng với ${name}. Hai ${contact} này có phải là một người không? Chỉ gộp khi chắc chắn. Sau khi gộp còn một ${contact} giữ đủ số, loại và các căn của cả hai; việc gộp không hoàn tác được.`,
     search: "Gõ tên hoặc ba số cuối",
     none: `Không có ${contact} nào khớp.`,
     pick: `Chọn một ${contact} để gộp.`,

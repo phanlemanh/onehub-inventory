@@ -12,6 +12,7 @@ import type {
   InboxView,
   NotSentReason,
   SendBlock,
+  Sender,
 } from "../../conversation";
 import { moment } from "../copy";
 import type { Lookup } from "./use-inbox";
@@ -19,9 +20,12 @@ import type { Lookup } from "./use-inbox";
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 export const OURS = `${ZALO} của sàn`;
 const PLACE = `${LABELS.Settings.pref} › ${OURS}`;
-const TODAY = LABELS.Today.pref;
+export const TODAY = LABELS.Today.pref;
 /** Whoever sells or lets the unit, in the word both parties share. */
 const OWNER = LABELS.Seller.alt[0];
+/** Whoever writes, where nobody knows whether they are an owner (row ZL-3). */
+const SOMEBODY = "Người này";
+export const whoWrites = (of: { sender?: Sender }) => (of.sender ? SOMEBODY : OWNER);
 const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
 const FIND = `Tìm trên ${ZALO}`;
 const WILL_WRITE = `${OWNER} nhắn tới ${OURS} thì tin hiện ở đây.`;
@@ -39,6 +43,13 @@ export const NOT_DONE = {
   "wrong-account": `${LABELS.Company.pref} đã đổi số ${ZALO}.`,
   unsupported: `${OURS} chưa làm được việc này.`,
 } as const;
+
+/** Under the box, while there is nothing else to say. */
+export const sentFrom = (who: string = OWNER) =>
+  `Gửi từ ${OURS}, ${who.toLocaleLowerCase("vi")} không thấy tên bạn.`;
+/** Their words came while the person was pressing «Xong». */
+export const wroteMeanwhile = (who: string = OWNER) =>
+  `${who} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`;
 
 export const INBOX_COPY = {
   tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
@@ -75,8 +86,7 @@ export const INBOX_COPY = {
   message: "Tin nhắn",
   send: "Gửi",
   saveNote: "Lưu ghi chú",
-  /** Under the box, while there is nothing else to say. */
-  sentFrom: `Gửi từ ${OURS}, chủ nhà không thấy tên bạn.`,
+  sentFrom: sentFrom(),
   enter: "Enter để gửi, Shift+Enter xuống dòng.",
   insideOnly: "Chỉ người trong sàn đọc được.",
   cannotSend: "Chưa gửi được lúc này.",
@@ -98,8 +108,7 @@ export const INBOX_COPY = {
   newest: "Về tin mới nhất",
   done: "Xong",
   reopen: "Mở lại",
-  /** The owner's words came while the person was pressing «Xong». */
-  wroteMeanwhile: `${OWNER} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`,
+  wroteMeanwhile: wroteMeanwhile(),
   notMarked: "Chưa đổi được trạng thái cuộc trò chuyện. Bạn thử lại.",
   notResent: "Chưa gửi lại được. Bạn thử lại.",
   resentUnsure: "Chưa rõ đã gửi lại chưa. Bấm lại vẫn chỉ tính một lần.",
@@ -165,37 +174,39 @@ export function daysAgo(days: number | null): string {
 }
 
 type Body = Extract<EntryView, { kind: "in" }>["body"];
-const NOT_TEXT: Record<Exclude<Body, "text">, string> = {
-  photo: `${OWNER} gửi ảnh.`,
-  file: `${OWNER} gửi tệp.`,
-  voice: `${OWNER} gửi tin thoại.`,
-  sticker: `${OWNER} gửi nhãn dán.`,
-  other: `${OWNER} gửi một nội dung không hiện được ở đây.`,
-  unreadable: "Có một tin không đọc được.",
+const SENT: Record<Exclude<Body, "text" | "unreadable">, string> = {
+  photo: "gửi ảnh.",
+  file: "gửi tệp.",
+  voice: "gửi tin thoại.",
+  sticker: "gửi nhãn dán.",
+  other: "gửi một nội dung không hiện được ở đây.",
 };
 /** What stands where a message has no words to show. */
-export const bodySentence = (body: Exclude<Body, "text">) => NOT_TEXT[body];
+export const bodySentence = (body: Exclude<Body, "text">, who: string = OWNER) =>
+  body === "unreadable" ? "Có một tin không đọc được." : `${who} ${SENT[body]}`;
 /** Where the rest of such a message is; a sticker has nothing more to see. */
 export const seeOnPhone = (body: Exclude<Body, "text">) =>
   body === "sticker" ? "" : `Mở ${OURS} trên điện thoại để xem.`;
 
-export function entryLine(entry: EntryView): string {
+export function entryLine(entry: EntryView, who?: string): string {
   if (entry.kind === "out") return `${LABELS.Company.pref}: ${entry.text}`;
-  if (entry.kind === "in" && entry.body !== "text") return bodySentence(entry.body);
-  return entry.text ?? "";
+  if (entry.kind === "in" && entry.body !== "text") return bodySentence(entry.body, who);
+  return "text" in entry ? (entry.text ?? "") : "";
 }
 
-const NOT_SENT: Record<NotSentReason, string> = {
+const NOT_SENT: Record<Exclude<NotSentReason, "locked">, string> = {
   refused: `${ZALO} từ chối tin này.`,
   offline: OFFLINE,
   waited: "Các tin trước chưa gửi xong.",
-  "not-allowed": NO_LONGER_MINE,
+  // Read by everybody who may read the conversation, and the right to write may have come from being given it (row ZL-3).
+  "not-allowed": "Người gửi không còn quyền nhắn ở cuộc này.",
   "wrong-account": NOT_DONE["wrong-account"],
   unsupported: NOT_DONE.unsupported,
   "number-changed": NUMBER_CHANGED,
 };
+/** A locked conversation says by itself why nothing goes and what to do, so the message says only that it did not go (row ZL-3). */
 export const notSentSentence = (why: NotSentReason | undefined) =>
-  why ? `Chưa đi: ${NOT_SENT[why]}` : "Chưa đi.";
+  why && why !== "locked" ? `Chưa đi: ${NOT_SENT[why]}` : "Chưa đi.";
 
 /** Who can put it right: every admin by name, or the role alone when the brokerage has none. */
 const askAdmin = ({ admins = [] }: ChannelState, what: string) =>
@@ -204,19 +215,25 @@ export const notConnectedSentence = (channel: ChannelState) => askAdmin(channel,
 export const expired = (channel: ChannelState) =>
   `${OURS} đã hết phiên. ${askAdmin(channel, "quét lại mã")}`;
 
+const ASK_AGAIN = `${LABELS.TeamLead.pref} tìm lại.`;
 const CLOSED: Record<Closed, string> = {
   "number-changed": NUMBER_CHANGED,
   "old-account": `Cuộc này thuộc số ${ZALO} trước của sàn.`,
 };
 /**
  * Why nothing can be sent in a conversation. One that is `closed` though its owner was found in another says why first, and
- * nothing else once they have written there.
+ * nothing else once they have written there. Where a new lookup helps, whoever may not make one is told whom to ask.
  */
 export function blockSentence(
   block: SendBlock,
   channel: ChannelState,
   now: Date,
-  { closed, wroteElsewhere }: Pick<ConversationView, "closed" | "wroteElsewhere"> = {},
+  {
+    closed,
+    wroteElsewhere,
+    find,
+    sender,
+  }: Pick<ConversationView, "closed" | "wroteElsewhere" | "find" | "sender"> = {},
 ): string | null {
   switch (block) {
     case null:
@@ -228,9 +245,15 @@ export function blockSentence(
     case "not-connected":
       return `${NOT_CONNECTED}. ${notConnectedSentence(channel)}`;
     case "number-changed":
-      return `${CLOSED[block]} Tìm lại trên ${ZALO} trước khi nhắn.`;
+      return `${CLOSED[block]} ${find ? `Tìm lại trên ${ZALO} trước khi gửi.` : `Nhờ ${ASK_AGAIN}`}`;
     case "old-account":
-      return CLOSED[block];
+      // There is no number to look them up by, and nobody knows whom to call.
+      if (sender)
+        return `${LABELS.Company.pref} đã đổi số ${ZALO}. ${SOMEBODY} nhắn tới số mới thì trả lời được.`;
+      return `${CLOSED[block]} Gọi chủ nhà, hoặc ${find ? `tìm lại trên ${ZALO}.` : `nhờ ${ASK_AGAIN}`}`;
+    // Said by lock-copy, from the reason that comes with it.
+    case "locked":
+      return null;
     case "never-wrote":
       if (!closed) return FOUND_SILENT;
       return wroteElsewhere ? CLOSED[closed] : `${CLOSED[closed]} ${FOUND_SILENT}`;
@@ -251,19 +274,30 @@ export function noFindSentence(channel: ChannelState, dayHasRoom: boolean): stri
   }
 }
 
+/** The owner has another person on the chat app already: nobody is told to merge, a call comes first (row ZL-3). */
+export const OTHER_PERSON = `Số này đã gắn với một người ${ZALO} khác. Gọi để kiểm.`;
+const ELSEWHERE = "Người này đang gắn với một liên hệ khác của sàn.";
+/** The lookup came to somebody of another contact. Whoever may merge contacts is not sent to a colleague (row ZL-3). */
+export const attachedSentence = (mayMerge: boolean) =>
+  mayMerge
+    ? `${ELSEWHERE} Gọi hỏi lại; đúng là một người thì gộp hai liên hệ.`
+    : `${ELSEWHERE} Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`;
+
 const LOOKUP: Record<Exclude<Lookup, "found">, string> = {
   refused: `Chưa tìm được: ${ZALO} từ chối lần tìm này.`,
   offline: `Chưa tìm được: ${NOT_DONE.offline}`,
   waited: `Chưa tìm được: ${NOT_DONE.waited}`,
   unclear: `Chưa tìm được: ${ZALO} không trả lời.`,
   "not-found": `Số này không có ${ZALO}, hoặc người ấy chặn tìm bằng số.`,
-  attached: `Người này đang gắn với một liên hệ khác của sàn. Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`,
+  attached: attachedSentence(false),
+  held: OTHER_PERSON,
   "day-full": DAY_FULL,
   forbidden: NO_LONGER_MINE,
   "signed-out": `${FRAME_COPY.sessionExpired.title}. Bạn đăng nhập lại rồi tìm.`,
   error: "Chưa tìm được. Bạn thử lại.",
 };
-export const lookupSentence = (end: Lookup) => (end === "found" ? null : LOOKUP[end]);
+export const lookupSentence = (end: Lookup, mayMerge = false) =>
+  end === "found" ? null : end === "attached" ? attachedSentence(mayMerge) : LOOKUP[end];
 
 export const gapSentence = ({ from, to }: NonNullable<InboxView["gap"]>, now: Date) =>
   `${OURS} mất kết nối từ ${moment(from, now)} tới ${moment(to, now)}, có thể thiếu tin.`;

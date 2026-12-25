@@ -1,6 +1,6 @@
 // What the block of a person needs beside what is known of them (row ZL-4): the brokerage's connection as this person may see
-// it, whether the day still has room, and the greeting the box opens with; and what is known of the owners of the units this
-// person keeps, for a page of them at once. Row ZL-5 reads the same functions through server.ts.
+// it, whether the day still has room, and the greeting the box opens with; and what is known of the owners this person may
+// look up, for a page of them at once. Row ZL-5 reads the same functions through server.ts.
 import { sessionCompanyName, type DbClient } from "@/modules/identity/server";
 
 import { openingGreeting } from "./greeting";
@@ -13,8 +13,15 @@ export async function readZaloOffer(client: DbClient): Promise<ZaloOffer | null>
   return offerOf(client, await readInboxState(client));
 }
 
+/** How far the person of the session looks owners up: of the units they keep, or of the whole brokerage. */
+export async function lookupScope(client: DbClient): Promise<"own" | "company" | null> {
+  const { rows } = await client.query("select app.allowed('findOwnerOnZalo') as scope");
+  return (rows as { scope: "own" | "company" | null }[])[0]?.scope ?? null;
+}
+
+/** Reading the inbox is not enough: a company admin reads every conversation and looks nobody up (row ZL-3). */
 async function offerOf(client: DbClient, inbox: InboxState | null): Promise<ZaloOffer | null> {
-  if (!inbox || inbox.channel.state === "not-connected") return null;
+  if (!inbox?.lookup || inbox.channel.state === "not-connected") return null;
   const { state, admins } = inbox.channel;
   return {
     state,
@@ -29,10 +36,16 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
  * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes
  * first, else the one looked at last; then what a lookup that tied nobody left; then a conversation locked since a number
  * changed. The rules of what counts are those of app.messaging_invite_refusal, which decides again at the press.
+ * Whoever looks up for the whole brokerage (row ZL-3) has everybody but those who only buy, as app.messaging_only_buys says it.
  */
 const READ = `
 with owners as (
-  select distinct o.id from app.my_owner_contacts() o (id) where $2::uuid[] is null or o.id = any ($2::uuid[])
+  select o.id from app.my_owner_contacts() o (id) where $2::uuid[] is null or o.id = any ($2::uuid[])
+   union
+  select c.id from contacts c
+   where (select app.allowed('findOwnerOnZalo')) = 'company' and c.removed_at is null
+     and ($2::uuid[] is null or c.id = any ($2::uuid[]))
+     and (c.contact_types && array['Seller', 'Landlord'] or exists (select from listing_owners o where o.contact_id = c.id))
 ), known as (
   select v.contact_id, v.id as conversation_id, v.phone_changed_at is not null as locked,
          v.last_entry_at is not null as talked, null::text as result, r.relation, r.found_at, r.looked_at,
@@ -124,8 +137,9 @@ async function relationsOn(
 }
 
 /**
- * What is known of the owners of the units this person keeps, by contact; of those named, when a list is given. A contact
- * missing from the answer is one they may not look up. Empty while the brokerage is not connected: `readZaloOffer` tells.
+ * What is known of whoever this person may look up, by contact: the owners of the units they keep, or for a team lead
+ * everybody who does not only buy; of those named, when a list is given. A contact missing from the answer is one they may
+ * not look up. Empty while the brokerage is not connected: `readZaloOffer` tells.
  */
 export async function readRelations(
   client: DbClient,

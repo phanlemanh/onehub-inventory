@@ -17,7 +17,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LABELS } from "@/generated/labels";
 
 import { LIMITS } from "../../service-protocol";
-import { inTalkWith, INBOX_COPY, placeholder, unsureSentence } from "./copy";
+import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
 import { useDraft, useDrafts, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
 import type { Done } from "./use-inbox";
@@ -30,6 +30,7 @@ const without = (sent: string) => (now: string) =>
 export function WriteBox({
   conversationId,
   name,
+  who,
   blocked,
   onSend,
   onNote,
@@ -37,6 +38,8 @@ export function WriteBox({
   conversationId: string;
   /** Who reads the message. */
   name: string;
+  /** The same person in a word: an owner when nothing is said. */
+  who?: string | undefined;
   /** Nothing can be sent now; notes still can be written. */
   blocked: boolean;
   onSend: (text: string) => Promise<Done>;
@@ -125,7 +128,7 @@ export function WriteBox({
             <span role="status" className="text-destructive">
               {problem}
             </span>
-            {problem ? null : <Hint note={note} locked={locked} />}
+            {problem ? null : <Hint note={note} locked={locked} who={who} />}
           </span>
           {locked ? null : (
             <TouchTarget phoneOnly>
@@ -147,7 +150,7 @@ export function WriteBox({
   );
 }
 
-function Hint({ note, locked }: { note: boolean; locked: boolean }) {
+function Hint({ note, locked, who }: { note: boolean; locked: boolean; who: string | undefined }) {
   if (note) return INBOX_COPY.insideOnly;
   if (locked)
     return (
@@ -158,7 +161,7 @@ function Hint({ note, locked }: { note: boolean; locked: boolean }) {
     );
   return (
     <>
-      {INBOX_COPY.sentFrom}
+      {sentFrom(who)}
       <span className="max-lg:hidden"> {INBOX_COPY.enter}</span>
     </>
   );

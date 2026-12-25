@@ -10,6 +10,8 @@ export type State = {
   /** The row of the table, when the name says more than the row does. */
   row?: string;
   path?: string;
+  /** Who looks; an agent when nothing is said. */
+  role?: "TeamLead";
   change?: (all: Said) => void;
   then?: (page: Page, all: Said) => Promise<unknown>;
   says: (string | RegExp)[];
@@ -21,6 +23,8 @@ export type State = {
 };
 
 const TALK = "/inbox/c0";
+/** A sentence that never comes turns red by itself, not with the whole test. */
+const SOON_MS = 30_000;
 const FIND = "Tìm trên Zalo";
 const FOUND = "Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
 const ASK = "Nhờ Quản trị sàn [Tên]";
@@ -29,10 +33,11 @@ const NOT_SENT: Record<NotSentReason, string> = {
   refused: "Chưa đi: Zalo từ chối tin này.",
   offline: "Chưa đi: Zalo của sàn đang mất kết nối.",
   waited: "Chưa đi: Các tin trước chưa gửi xong.",
-  "not-allowed": "Chưa đi: Bạn không còn giữ căn của chủ nhà này.",
+  "not-allowed": "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
   "wrong-account": "Chưa đi: Sàn đã đổi số Zalo.",
   unsupported: "Chưa đi: Zalo của sàn chưa làm được việc này.",
   "number-changed": "Chưa đi: Số của chủ nhà đã đổi.",
+  locked: "Chưa đi.",
 };
 const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
@@ -40,7 +45,7 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name }).click(
 const write = (page: Page, text: string) =>
   page.getByRole("textbox", { name: "Tin nhắn" }).fill(text);
 const search = (page: Page, text: string) => page.getByRole("searchbox").fill(text);
-const find = async (page: Page) => {
+export const find = async (page: Page) => {
   await search(page, "van");
   await press(page, FIND);
 };
@@ -50,7 +55,22 @@ const block =
     all.talks["c0"]!.block = why;
     if (why !== "number-changed" && why !== "old-account") return;
     all.talks["c0"]!.closed = why;
+    all.talks["c0"]!.find = { phones: 1 };
     all.inbox.owners.find((owner) => owner.contactId === "c0")!.found = false;
+  };
+/** The conversation is gone while they write. The screen asks again every three seconds. */
+const loses =
+  (says: string): NonNullable<State["then"]> =>
+  async (page, all) => {
+    await write(page, "viết dở");
+    all.faults[TALK] = 404;
+    all.inbox.conversations = all.inbox.conversations.slice(1);
+    all.inbox.owners = all.inbox.owners.slice(1);
+    await page.getByText(says).first().waitFor({ timeout: SOON_MS });
+    // The conversation goes with that sentence; its row, with the name and the last words, right after it.
+    if (await page.getByRole("log").count()) throw new Error("the conversation is still there");
+    const listed = page.locator('[data-contact="c0"]').first();
+    await listed.waitFor({ state: "detached", timeout: 2_000 });
   };
 /** The owner was found again, in another conversation than the one on the screen. */
 const found =
@@ -183,7 +203,11 @@ export const STATES: Record<string, State> = {
   "old-account": {
     path: TALK,
     change: block("old-account"),
-    says: ["Cuộc này thuộc số Zalo trước của sàn.", FIND, "Ừ em"],
+    says: [
+      "Cuộc này thuộc số Zalo trước của sàn. Gọi chủ nhà, hoặc tìm lại trên Zalo.",
+      FIND,
+      "Ừ em",
+    ],
   },
   "old-account-found": {
     path: TALK,
@@ -273,7 +297,7 @@ export const STATES: Record<string, State> = {
   "number-changed": {
     path: TALK,
     change: block("number-changed"),
-    says: ["Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.", FIND, "Ừ em"],
+    says: ["Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi gửi.", FIND, "Ừ em"],
   },
   "number-changed-found": {
     path: TALK,
@@ -290,17 +314,7 @@ export const STATES: Record<string, State> = {
   },
   "no-longer-mine": {
     path: TALK,
-    then: async (page, all) => {
-      await write(page, "viết dở");
-      all.faults[TALK] = 404;
-      all.inbox.conversations = all.inbox.conversations.slice(1);
-      all.inbox.owners = all.inbox.owners.slice(1);
-      await page.getByText("Bạn không còn giữ căn").first().waitFor();
-      // The conversation goes with that sentence; its row, with the name and the last words, right after it.
-      if (await page.getByRole("log").count()) throw new Error("the conversation is still there");
-      const listed = page.locator('[data-contact="c0"]').first();
-      await listed.waitFor({ state: "detached", timeout: 2_000 });
-    },
+    then: loses("Bạn không còn giữ căn"),
     says: ["Bạn không còn giữ căn của chủ nhà này."],
     hides: ["Ừ em", "Căn của chủ nhà này", "[Tên] An"],
   },
@@ -325,6 +339,18 @@ export const STATES: Record<string, State> = {
     ],
     hides: ["Ừ em", "Căn của chủ nhà này", "[Tên] An", "SA5 12.08", "Hộp thư"],
   },
+  // It was given to them, and they keep no unit of this owner.
+  "no-longer-mine-given": {
+    row: "no-longer-mine",
+    path: TALK,
+    change: (all) => {
+      all.talks["c0"]!.inCharge = [{ userId: "", name: "[Tên] D", how: "assigned" }];
+    },
+    then: loses("Cuộc này không còn là của bạn"),
+    says: ["Cuộc này không còn là của bạn."],
+    hides: ["Ừ em", "Căn của chủ nhà này"],
+    sameLook: true,
+  },
   "not-connected-history": {
     path: TALK,
     change: block("not-connected", none),
@@ -335,7 +361,7 @@ export const STATES: Record<string, State> = {
     then: async (page, all) => {
       await write(page, "viết dở");
       all.faults[TALK] = "cut";
-      await page.getByText("Mất kết nối mạng").first().waitFor();
+      await page.getByText("Mất kết nối mạng").first().waitFor({ timeout: SOON_MS });
     },
     says: ["Mất kết nối mạng", "Thử lại", "Ừ em"],
   },

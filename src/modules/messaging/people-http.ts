@@ -10,7 +10,7 @@ import { keepsListing } from "@/modules/listings/server";
 import { greetingProblem } from "./greeting";
 import { Id, json, nothing, Nothing, personDoor, storable, type InboxDeps } from "./inbox-http";
 import { NAME_MS, type LookupView } from "./relation";
-import { readRelation } from "./relation-store";
+import { lookupScope, readRelation } from "./relation-store";
 import {
   linkFound,
   placeTask,
@@ -74,6 +74,8 @@ async function readLookup(client: DbClient, taskId: string): Promise<LookupView>
   if (task.result?.kind !== "find-user") return { state: "missing" };
   if (!task.result.found) return { state: "ended", why: "not-found" };
   const { user, relation, name, avatarUrl } = task.result;
+  // Somebody nobody knows yet: what the chat app says of them is nobody's to read (row ZL-3).
+  if (task.why === "held") return { state: "ended", why: "held" };
   const attached = task.why === "attached";
   const conversationId = attached ? undefined : await conversationOf(client, user);
   return {
@@ -107,7 +109,9 @@ export function createPeopleHandlers(deps: InboxDeps): PeopleHandlers {
   });
   const lookNumber = door("findOwnerOnZalo", json, Typed, async (client, _id, body) => {
     const { requestId, listingId, phone } = body;
-    if (!(await keepsListing(client, listingId))) return "forbidden";
+    // The unit is where the number is typed, no more: the task has none, and whoever looks up for the brokerage needs none.
+    if (!(await keepsListing(client, listingId)) && (await lookupScope(client)) !== "company")
+      return "forbidden";
     return place(client, { kind: "find-user", phone, card: true, requestId });
   });
   const invite = door("sendFriendInvitation", json, Invitation, (client, _id, body) =>

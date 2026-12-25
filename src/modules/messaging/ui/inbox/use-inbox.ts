@@ -18,6 +18,8 @@ export type Lookup =
   | "found"
   | "not-found"
   | "attached"
+  /** Somebody unknown who wrote before, while the owner has a person already: a call comes first (row ZL-3). */
+  | "held"
   | "refused"
   | "offline"
   | "waited"
@@ -27,7 +29,7 @@ export type Lookup =
   | "forbidden"
   | "error";
 /** Why a lookup found nobody the person can write to, as the task says it. */
-export type LookupReason = NotDone | "not-found" | "attached" | "number-changed";
+export type LookupReason = NotDone | "not-found" | "attached" | "held" | "number-changed";
 /** «unclear» is only for a lookup the chat app left without an answer; what failed otherwise is tried again. */
 const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
   refused: "refused",
@@ -36,6 +38,7 @@ const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
   "not-allowed": "forbidden",
   "not-found": "not-found",
   attached: "attached",
+  held: "held",
   "wrong-account": "error",
   unsupported: "error",
   "number-changed": "error",
@@ -78,10 +81,18 @@ function joined(before: ConversationView | null, page: ConversationView): Conver
   return { ...page, entries: [...older, ...page.entries], more: before!.more };
 }
 
+/** Somebody unknown stands at no contact: their conversation has only its own address. */
+function talkPath(contact: string | null, id: string | null, more: Record<string, string> = {}) {
+  const asked = new URLSearchParams({ ...(contact && id && { conversation: id }), ...more });
+  const query = asked.size > 0 ? `?${asked}` : "";
+  return `${contact ? `/inbox/${contact}` : `/conversations/${id}`}${query}`;
+}
+
 class InboxFeed {
   /** The session is another person's now, or another company's: this tab asks nothing more. */
   private left = false;
-  private readonly ask: Ask;
+  /** Also what the blocks of the conversation ask with. */
+  readonly ask: Ask;
   constructor(private readonly drafts: Drafts) {
     this.ask = askFor(drafts, () => {
       this.left = true;
@@ -203,9 +214,8 @@ class InboxFeed {
 
   private async readTalk() {
     const { contact, pinned, key } = this;
-    if (!contact) return;
-    const path = `/inbox/${contact}${pinned ? `?conversation=${encodeURIComponent(pinned)}` : ""}`;
-    await this.turn<ConversationView>("talk", TALK_MS, path, (answer) => {
+    if (!contact && !pinned) return;
+    await this.turn<ConversationView>("talk", TALK_MS, talkPath(contact, pinned), (answer) => {
       if (answer.ok) {
         // Asked before one was open, answered after: about another conversation than the one on the screen.
         if (this.pinned && answer.body.id !== this.pinned) return;
@@ -275,7 +285,7 @@ class InboxFeed {
     const first = conversation?.entries[0];
     if (!conversation || !first) return;
     const answer = await this.ask<ConversationView>(
-      `/inbox/${conversation.contactId}?conversation=${conversation.id}&before=${first.seq}`,
+      talkPath(conversation.contactId, conversation.id, { before: String(first.seq) }),
     );
     if (!answer.ok) return this.fail("talk", answer.why);
     const now = this.read.get(key);
@@ -332,12 +342,22 @@ class InboxFeed {
   reopen = () => this.mark("open");
 
   /** Looks one number up, by its place among the owner's numbers, and waits for how it ends. */
-  find = async (contactId: string, phone: number): Promise<Lookup> => {
-    const body = { requestId: crypto.randomUUID(), contactId, phone };
+  find = (contactId: string, phone: number) => this.lookUp({ contactId, phone });
+  /** The number this conversation still has to be checked by. */
+  findHere = (conversationId: string) => this.lookUp({ conversationId });
+  private async lookUp(
+    what: { contactId: string; phone: number } | { conversationId: string },
+  ): Promise<Lookup> {
+    const body = { requestId: crypto.randomUUID(), ...what };
     const placed = await this.ask<{ taskId?: string; found?: true }>("/find", "POST", body);
     if (!placed.ok) {
       if (placed.rule === "day-full") void this.readList();
       if (placed.rule === "day-full") return "day-full";
+      // Somebody else looked it up meanwhile: the conversation, read again, says what came of it.
+      if (placed.rule === "nothing-to-look-up") {
+        void this.readTalk();
+        return "found";
+      }
       if (placed.why === "signed-out") this.fail("list", placed.why);
       // Not one's owner any more, or not one's role: the doors say which.
       if (placed.why === "forbidden") void this.refresh();
@@ -348,7 +368,7 @@ class InboxFeed {
     const end = taskId ? await this.lookupOf(taskId) : "found";
     void this.refresh();
     return end;
-  };
+  }
   private async lookupOf(taskId: string): Promise<Lookup> {
     const end = await ended<{ state: string; why?: string }>(this.ask, `/tasks/${taskId}`);
     if (end === "signed-out") {
@@ -374,11 +394,13 @@ export function useInbox(contactId: string | null, conversationId: string | null
   const stale =
     shown.conversation !== null &&
     (shown.contact !== contactId ||
+      (contactId === null && conversationId === null) ||
       (conversationId !== null && shown.conversation.id !== conversationId));
   return {
     ...shown,
     problem: worst(shown.problems),
     conversation: stale ? null : shown.conversation,
+    ask: feed.ask,
     refresh: feed.refresh,
     older: feed.older,
     send: (text: string) => feed.write("reply", text),
@@ -387,5 +409,6 @@ export function useInbox(contactId: string | null, conversationId: string | null
     finish: feed.finish,
     reopen: feed.reopen,
     find: feed.find,
+    findHere: feed.findHere,
   };
 }

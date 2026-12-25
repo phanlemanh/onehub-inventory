@@ -5,17 +5,19 @@
 import { use, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { PersonSlotsProvider, type PersonSlots, type SlotPerson } from "@/modules/contacts/ui";
+import { usePermitted } from "@/modules/identity/ui";
 
 import { standing, type ZaloPeople as Read } from "../../relation";
 import { DraftsContext, useDrafts } from "../inbox/drafts";
 import { columnValue, zaloColumn } from "./column";
 import { PERSON_COPY } from "./copy";
-import { LookButton, TypedNumber, ZaloPerson } from "./person";
+import { isTheirs, LookButton, TypedNumber, ZaloPerson } from "./person";
 import { People, PeopleContext } from "./use-people";
 
 type State = ReturnType<People["snapshot"]>;
 
-function slotsOf(people: People, state: State): PersonSlots {
+/** `everyOwner`: the viewer may look up the owners of every unit, not only of those they keep. */
+function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots {
   const { offer, relations, spots, boxes } = state;
   /** Why nobody of the brokerage can look anybody up now. */
   const locked = !offer
@@ -30,7 +32,7 @@ function slotsOf(people: People, state: State): PersonSlots {
     offer !== null &&
     relations !== null &&
     hasPhone &&
-    (contactId in relations || kept === true) &&
+    (contactId in relations || isTheirs(kept, everyOwner)) &&
     !spots[contactId]?.looking &&
     !boxes[contactId];
   return {
@@ -44,7 +46,7 @@ function slotsOf(people: People, state: State): PersonSlots {
             {
               action: "findOwnerOnZalo",
               label: PERSON_COPY.look,
-              // Who is in charge of the contact does not matter here: only who keeps a unit of theirs.
+              // Who is in charge of the contact does not matter here: only whose owner they are.
               mine: true,
               ...(locked && { locked }),
               onSelect: () => void people.look(person.contactId),
@@ -87,7 +89,11 @@ function Page({ people, children }: Props) {
   const [held] = useState(() => new People(people, drafts));
   useEffect(() => held.list(people), [held, people]);
   const state = useSyncExternalStore(held.subscribe, held.snapshot, held.snapshot);
-  const slots = useMemo(() => (state.offer ? slotsOf(held, state) : null), [held, state]);
+  const everyOwner = usePermitted()("findOwnerOnZalo", false);
+  const slots = useMemo(
+    () => (state.offer ? slotsOf(held, state, everyOwner) : null),
+    [held, state, everyOwner],
+  );
   return (
     <PeopleContext value={held}>
       <PersonSlotsProvider slots={slots}>{children}</PersonSlotsProvider>

@@ -188,9 +188,10 @@ describe("quyen", () => {
     });
   });
 
-  it("only who keeps a unit of that owner", async () => {
+  // Row ZL-3 (migration 077) adds the team lead, for every owner: tests/db/giao-quyen-tim-moi.db.test.ts.
+  it("only who keeps a unit of that owner, and a team lead", async () => {
     const { w, conversation } = await make("quyen");
-    for (const who of ["X", "BA", "TL", "CA"] as const)
+    for (const who of ["X", "BA", "CA"] as const)
       expect(await invite(w, who, conversation), who).toEqual({ why: "not-allowed" });
     expect(
       await place(
@@ -681,14 +682,14 @@ describe("ai doc duoc quan he", () => {
   const read = (w: World, who: Person, company: "A" | "B" = "A", from = "messaging_relations") =>
     outcome(as(w, who, (c) => c.query(`select id from ${from}`), company) as never);
 
-  it("the keeper alone reads it, and nobody writes it", async () => {
+  it("the keeper and a team lead read it, and nobody writes it", async () => {
     const { w, owner } = await make("doc");
     await look(w, "LA", owner, PHONE, saw("u1", "none"));
     for (const [who, company, n] of [
       ["LA", "A", 1],
       ["X", "A", 0],
       ["BA", "A", 0],
-      ["TL", "A", 0],
+      ["TL", "A", 1],
       ["CA", "A", 0],
       ["Y", "B", 0],
       ["X", "B", 0],

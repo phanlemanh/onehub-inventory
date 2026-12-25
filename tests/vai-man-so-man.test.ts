@@ -127,7 +127,7 @@ describe("tap-cap-bang-tich", () => {
     "handover",
     // Row ZL-1: the brokerage's own Zalo number; only the company admin opens it.
     "company-zalo",
-    // Row ZL-2: the inbox; only the list agent opens it.
+    // Row ZL-2: the inbox; row ZL-3 opens it to the team lead and the company admin, the buyer's agent stays out.
     "inbox",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
@@ -163,10 +163,8 @@ describe("tap-cap-bang-tich", () => {
       "handover×BuyerAgent",
       "handover×CompanyAdmin",
       "handover×ListAgent",
-      // Row ZL-2: only the list agent holds viewConversations.
+      // Rows ZL-2 and ZL-3: only the buyer's agent holds no viewConversations.
       "inbox×BuyerAgent",
-      "inbox×CompanyAdmin",
-      "inbox×TeamLead",
       "members×BuyerAgent",
       "members×ListAgent",
       "members×TeamLead",

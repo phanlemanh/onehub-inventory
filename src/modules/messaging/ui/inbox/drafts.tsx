@@ -16,8 +16,11 @@ import { onSessionChanged } from "@/modules/identity";
 
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
-/** What a person may be writing to an owner: the greeting of an invitation stands beside the panes (row ZL-4). */
-type Place = Pane | "greeting";
+/**
+ * What a person may be writing: the greeting of an invitation stands beside the panes (row ZL-4), and so do the name and the
+ * number of somebody they keep as a contact (row ZL-3).
+ */
+export type Place = Pane | "greeting" | "sender-name" | "sender-phone";
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
