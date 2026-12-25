@@ -5,9 +5,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 vi.mock("server-only", () => ({}));
 
 import { startFakeClaude, type FakeClaude } from "../support/fake-claude-server";
-import { dropWorld, type Person, type World } from "./bang-quyen-world";
+import { dropWorld, PEOPLE, type Person, type World } from "./bang-quyen-world";
 import {
   answers,
+  callsToday,
   coded,
   doors,
   give,
@@ -16,7 +17,18 @@ import {
   recordsOf,
   replyWorld,
 } from "./goi-y-tra-loi-world";
-import { bring, contact, mergeContacts, message, rows } from "./hop-thu-world";
+import {
+  as,
+  bring,
+  connect,
+  contact,
+  disconnect,
+  HASH_2,
+  mergeContacts,
+  message,
+  recognise,
+  rows,
+} from "./hop-thu-world";
 
 const LOWER = "Chị bớt còn 4 tỷ nhé em";
 
@@ -112,6 +124,71 @@ describe("joined with ZL-3", () => {
       notRecorded: "locked",
     });
     expect((await la.open(a.talk)).body.suggestion, "suggested while locked").toBeNull();
+  });
+
+  // The lock answers null to who may not read the conversation, just as it does when nothing is locked: readTalk tells the two
+  // apart only as long as the row and the function open for the same people.
+  it("ZL-3, 074 and 076: whoever reads a locked conversation is told that it is locked, and nobody else", async () => {
+    const w = await make("khoa_va_quyen_doc");
+    const a = await owner(w);
+    await a.says(LOWER);
+    const asked = async () => {
+      const [reads, told]: Person[][] = [[], []];
+      for (const who of PEOPLE)
+        await as(
+          w,
+          who,
+          async (c) => {
+            const { rows: row } = await c.query("select 1 from conversations where id = $1", [
+              a.talk,
+            ]);
+            const { rows: lock } = await c.query(
+              "select coalesce(app.conversation_lock($1) ? 'why', false) as why",
+              [a.talk],
+            );
+            if (row.length > 0) reads!.push(who);
+            if ((lock[0] as { why: boolean }).why) told!.push(who);
+          },
+          who === "Y" ? "B" : "A",
+        );
+      return { reads, told };
+    };
+    expect((await asked()).told, "locked before the scene locks it").toEqual([]);
+    await rows(w, "update conversations set phone_changed_at = now() where id = $1", [a.talk]);
+    for (const to of [null, "X"] as const) {
+      if (to) await give(w, a.talk, to);
+      const { reads, told } = await asked();
+      expect(reads, "the scene has nobody who reads, or nobody who does not").toEqual(
+        PEOPLE.filter((who) => ["LA", "TL", "CA", to].includes(who)),
+      );
+      expect(told, "read without being told of the lock").toEqual(reads);
+    }
+  });
+
+  it("ZL-3, 076: once the brokerage connects another Zalo account, only what is written to that one is read", async () => {
+    const w = await make("tai_khoan_khac");
+    const a = await owner(w);
+    const la = by(w, "LA");
+    await a.says(LOWER);
+    const { suggestion } = (await la.open(a.talk)).body;
+    const press = pressOf(suggestion);
+    await disconnect(w);
+    await connect(w, HASH_2);
+    expect((await la.open(a.talk)).body.suggestion, "suggested on the former account").toBeNull();
+    expect((await la.record(a.talk, press)).body, "recorded on the former account").toEqual({
+      notRecorded: "locked",
+    });
+    expect(await callsToday(w), "read on the former account").toBe(1);
+
+    const now = await recognise(w, "LA", a.id, a.phone, `${a.user}-moi`);
+    expect(now, "the scene has one conversation").not.toBe(a.talk);
+    await bring(w, await message(w, `${a.user}-moi`, LOWER, { account: HASH_2 }));
+    const again = (await la.open(now)).body.suggestion;
+    expect(
+      (await la.record(now, pressOf(again))).body,
+      "nothing on the new account",
+    ).toHaveProperty("recorded");
+    expect(await recordsOf(w, a.talk)).toEqual([]);
   });
 
   // A list agent reads the owner of no unit but their own (listing_owners, migration 063): the unit comes from the list of

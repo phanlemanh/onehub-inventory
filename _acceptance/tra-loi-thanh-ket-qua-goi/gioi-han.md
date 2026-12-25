@@ -8,7 +8,7 @@
 - Số tài khoản, số giấy tờ dưới tám chữ số hoặc viết giống giá, khi quanh đó không có chữ nào trong danh sách chữ chỉ tài khoản và giấy tờ: không che. Máy nhìn 20 dòng phía trên câu trả lời.
 - Số bàn không kèm mã vùng: đếm theo số chữ số, ngắt nhóm kiểu nào cũng vậy. Từ tám chữ số thì che, trừ khi viết đúng kiểu giá tròn chục nghìn. Bảy chữ số bắt đầu bằng 2 tới 9 thì che. Đứng ngay sau chữ và gạch nối thì từ bảy chữ số là che.
 - Ngoại lệ là mã căn đứng cạnh giá, vì cộng lại cũng bảy, tám chữ số. Máy giữ lại khi số đầu đọc được là tầng và số căn, và một trong hai điều: giá có phần lẻ, nằm cùng tin với mã căn; hoặc ngay sau giá là đơn vị tiền, khi ấy giá ở tin kế cũng được giữ. Số bàn nào viết giống hệt như vậy thì có thể còn sót.
-- Có đơn vị tiền ngay sau mà giá vẫn bị che, ở bốn cách viết; chỉ mất gợi ý: mã căn không kèm tên toà, cộng với giá đủ tám chữ số; mã căn bốn chữ số không kèm tên toà, giá ba chữ số không có phần lẻ; giá từ mười trở lên có hai số lẻ mà số cuối khác 0; giá nối liền mã căn bằng gạch nối, không khoảng trắng. Mã căn ghi cả số toà trước gạch nối thì không dính cách nào.
+- Có đơn vị tiền ngay sau mà giá vẫn có thể bị che; chỉ mất gợi ý. Vài ví dụ, không phải danh sách đủ: mã căn không kèm tên toà, cộng với giá đủ tám chữ số; mã căn bốn chữ số không kèm tên toà, giá ba chữ số không có phần lẻ; giá từ mười trở lên có hai số lẻ mà số cuối khác 0; giá nối liền mã căn bằng gạch nối, không khoảng trắng. Mã căn ghi cả số toà trước gạch nối thì không dính ví dụ nào ở đây.
 - Không có đơn vị tiền ngay sau thì che thêm: giá có hai số lẻ kết thúc bằng 0; giá gửi ở tin ngay sau mã căn; giá đứng sát ngày hay giờ khi cộng lại đủ bảy chữ số. Giá hay ngày viết liền sau chữ và gạch nối cũng bị che. Chỉ mất gợi ý.
 - «tk», «ck», «mb» cũng là chữ của nghề (thiết kế, chiết khấu, mặt bằng). Máy chỉ bỏ qua khi mọi số dài quanh đó đều viết như giá, không đứng ngay sau, và gần đó không có chữ chỉ người hay nơi nhận tiền. Còn lại coi là nói về tài khoản. Số tài khoản viết giống hệt giá thì vẫn có thể còn sót ở những chỗ được bỏ qua ấy.
 - Chiều ngược lại: quanh câu trả lời có chữ như vậy thì giá viết đủ số cũng bị che, nên không có gợi ý. Giá viết kèm «tỷ», «triệu» vẫn còn. Chỉ mất gợi ý, không lộ gì.
@@ -22,6 +22,10 @@
 
 - Quản trị sàn tắt khi gợi ý đã hiện trên màn của người giữ căn: người ấy bấm thì kết quả vẫn được ghi. Lần bấm không gửi chữ nào ra ngoài; gợi ý biến mất ở lần đọc sau.
 - Tắt đúng lúc một lượt đọc vừa bắt đầu: lượt ấy vẫn có thể gửi đi. Khe dài vài mili giây.
+
+**Sàn nối một tài khoản Zalo khác:**
+
+- Cuộc trò chuyện của tài khoản cũ khoá gửi, nên từ lúc ấy tin ở đó không được đọc, không có gợi ý, và gợi ý đang hiện trên màn cũng không ghi được nữa. Chủ nhà nhắn tới tài khoản mới thì đọc và gợi ý như thường. Lúc bấm, màn vẫn nói câu chung của cuộc đang khoá gửi, không nói riêng là do đổi tài khoản.
 
 **Gợi ý của máy (chủ kho có thể đổi ý):**
 

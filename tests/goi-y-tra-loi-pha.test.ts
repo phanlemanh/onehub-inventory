@@ -75,6 +75,39 @@ describe("a break of a rule of the database", () => {
       expect(run("tim", kind, name)).toMatchObject({ status: 1 });
   });
 
+  it.each([
+    [
+      "a block makes it by a name put together",
+      ["luat", "labels_read"],
+      "foreach t in array array['labels'] loop execute format('create policy %I on %I for select using (true)', t || '_read', t); end loop;",
+    ],
+    [
+      "a later block may have written it again",
+      ["luat", "notes_read"],
+      "execute format('drop policy %I on notes', 'notes_read');",
+    ],
+    [
+      "a later block may have taken the grant away",
+      ["quyen", "update notes"],
+      "execute format('revoke all on notes from %I', 'web');",
+    ],
+  ])("is refused, with the block named, when %s", (_why, rule, body) => {
+    writeFileSync(at("003_c.sql"), `\ndo $$\ndeclare t text;\nbegin ${body} end $$;\n`);
+    const { status, said } = run("tim", ...rule);
+    expect(status, said).toBe(1);
+    expect(said).toMatch(/«do … execute» block .*003_c\.sql:2/);
+  });
+
+  it("is refused when two functions of the name stand, and not when one took the place of the other", () => {
+    const wider = `create function app.mine(p uuid, q text default 'a, b') returns boolean language sql as $$ select true $$;\n`;
+    writeFileSync(at("003_c.sql"), wider);
+    const { status, said } = run("tim", "ham", "app.mine");
+    expect(status, said).toBe(1);
+    expect(said).toContain("2 functions are called app.mine: (uuid), (uuid, text)");
+    writeFileSync(at("003_c.sql"), `drop function app.mine(uuid);\n${wider}`);
+    expect(run("tim", "ham", "app.mine").status).toBe(0);
+  });
+
   it("gives a database already built the last text back", () => {
     const args = ["--tu", "or app.lead()", "--thanh", "or true", "--vao", "out"];
     expect(run("sql", "luat", "notes_read", ...args).status).toBe(0);
@@ -95,5 +128,8 @@ describe("a break of a rule of the database", () => {
       ["quyen", "update owner_reply_records"],
     ])
       expect(run("tim", ...rule).status, rule.join(" ")).toBe(0);
+    // These are made in a block, for five tables at once.
+    for (const verb of ["read", "insert", "update"])
+      expect(run("tim", "luat", `owner_reply_records_${verb}`).said).toContain("085_");
   });
 });

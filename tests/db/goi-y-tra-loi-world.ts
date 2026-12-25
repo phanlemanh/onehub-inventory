@@ -105,6 +105,7 @@ export async function owner(w: World, keeps: Unit = {}) {
   const talk = await recognise(w, "LA", id, phone, user);
   return {
     id,
+    phone,
     user,
     talk,
     unit,
