@@ -1,0 +1,71 @@
+{
+  "feature_plain": "Bài kiểm «đưa căn lên Đang bán khi mất quyền» không còn bấm nhầm vào thông báo lỗi che menu ảnh ở màn rộng: 20/20 lượt xanh trên máy từng đỏ. Không đổi gì người dùng thấy.",
+  "will_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ có một bài dựng đúng ca thông báo che mục «Xoá ảnh», cho thấy chỗ che có thật và cách chờ thông báo tắt thì bấm được."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ chạy bài trên Mini M6, máy từng đỏ, ở bản đã có chân hồ sơ của DT-2: 20/20 lượt ở màn rộng, 5/5 ở điện thoại, 10/10 bài mới, không thử lại."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ KHÔNG mở menu ảnh khi thông báo lỗi còn trên màn: bài dời chuột ra, chờ thông báo tắt (khoảng 4 giây) rồi mới bấm."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ KHÔNG nới bài: không bỏ kiểm tra nào, không cho thử lại, không kéo dài giờ chờ, không bỏ qua ca nào."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không sửa sản phẩm ở vòng này (menu nằm trên thông báo): đó là Hỏi-1."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đổi việc chân hồ sơ hiện ở mọi trạng thái của DT-2."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không rà mọi bài khác có thể bấm menu khi thông báo còn; cần thì làm thành một hàng riêng."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không nâng giờ chờ chung hay đổi cấu hình chạy bài."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Gộp sau #385, theo thứ tự giám sát đã chốt."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Chỉ một chỗ hỏng, nguyên nhân đã đo, nên không quét thêm chiều nào."
+    },
+    {
+      "i": 2,
+      "p": "Bài cũ bấm khi thông báo còn: sửa ở AC-1, chứng ổn định ở AC-4."
+    },
+    {
+      "i": 3,
+      "p": "Ca bị che dựng tất định, có cả chiều che và chiều không che: AC-2."
+    },
+    {
+      "i": 4,
+      "p": "Không nới bài, không thử lại: AC-3 quét chênh lệch, có 10 cách phá phải bị bắt."
+    },
+    {
+      "i": 5,
+      "p": "Màn điện thoại vẫn xanh: AC-4."
+    },
+    {
+      "i": 6,
+      "p": "Người dùng thật cũng bị che ở màn rộng cho tới khi dời chuột: không sửa ở vòng này; Hỏi-2 hỏi có ghi vào giới hạn đã biết không, Hỏi-1 hỏi có sửa sản phẩm không."
+    }
+  ],
+  "scope_plain": "Vòng này chỉ sửa bài kiểm. Người dùng thật vẫn có thể gặp thông báo che menu ở màn rộng; việc ấy đã ghi vào giới hạn.",
+  "analyst_plain": "Bốn phép đo của vòng này đều mới, nên không chạy được trên mã cũ để so. Thay vào đó, bài cũ được chạy lại ba lần trên Mini M6: đỏ 16/60 lượt; bài mới xanh 60/60. Thông báo che menu là một nguyên nhân có thật, chưa chắc là nguyên nhân duy nhất."
+}

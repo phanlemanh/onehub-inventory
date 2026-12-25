@@ -439,6 +439,9 @@ test("places and groups: a unit in no row stands in its complex, else its projec
     await head.getByRole("button").first().click();
     await page.getByRole("menuitem", { name: "Ghim bên trái" }).click();
     await page.keyboard.press("Escape");
+    // A menu fades out after the pick, still in the page: the next header's menu would stand beside it with an item of the
+    // same name, and the press then has two to choose from (CI run 51461158122, both tries).
+    await expect(page.getByRole("menu"), "the header's menu has left the page").toHaveCount(0);
     await expect(head).toHaveAttribute("data-pinned", "start");
   }
   await expect

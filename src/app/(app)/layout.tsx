@@ -12,7 +12,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
-import { ChannelNotice } from "@/modules/messaging/ui";
+import { ChannelNotice, InboxDrafts } from "@/modules/messaging/ui";
 import { UnitJump, geoSections, geoTree } from "@/modules/listings/ui";
 
 import { AccountMenu } from "./account-menu";
@@ -102,7 +102,10 @@ export default async function FrameLayout({ children }: { children: React.ReactN
           {session?.company && !entryRefused(NAV, ZALO_HREF, roles) ? (
             <ChannelNotice href={ZALO_HREF} />
           ) : null}
-          {children}
+          {/* What was written to an owner waits here while the person looks at another screen (row ZL-2). */}
+          <InboxDrafts owner={session ? `${session.userId} ${session.company?.id}` : ""}>
+            {children}
+          </InboxDrafts>
         </AppShell>
       </PlaceChangeProvider>
     </SessionRoles>

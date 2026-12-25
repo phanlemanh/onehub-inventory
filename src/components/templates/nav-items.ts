@@ -176,12 +176,12 @@ export function currentEntry(
   );
 }
 
-/** The screens of the phone's bottom bar, in its order (Gate 1 Hỏi-1 of ap-quyet-dinh-thiet-ke-0312). */
-export const BOTTOM_BAR_HREFS = ["/", "/inventory", "/sent"] as const;
+/** The screens of the phone's bottom bar, in its order (Gate 1 Hỏi-1 of ap-quyet-dinh-thiet-ke-0312; the inbox, row ZL-2). */
+export const BOTTOM_BAR_HREFS = ["/", "/inventory", "/inbox", "/sent"] as const;
 
 /**
  * The entries of the phone's bottom bar: of the screens the person's roles open (the rail's own rule, `visibleNav`),
- * only today's screen, the inventory and the sent list, in that order. The account comes after them; the company's admin screens stay in
+ * only today's screen, the inventory, the inbox and the sent list, in that order. The account comes after them; the company's admin screens stay in
  * the sheet.
  */
 export function bottomBarItems(

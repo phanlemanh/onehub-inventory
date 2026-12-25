@@ -1,0 +1,9 @@
+// A file opened from disk or inside a sandboxed frame has no cookie jar and may have no storage: keep both in memory.
+const jar = new Map<string, string>();
+try {
+  Object.defineProperty(document, "cookie", { configurable: true, get: () => [...jar].map(([k, v]) => `${k}=${v}`).join("; "), set: (s: string) => { const [p] = s.split(";"); const i = p!.indexOf("="); jar.set(p!.slice(0, i), p!.slice(i + 1)); } });
+} catch {}
+try { void window.localStorage; } catch {
+  const m = new Map<string, string>();
+  Object.defineProperty(window, "localStorage", { value: { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => m.set(k, v), removeItem: (k: string) => m.delete(k) } });
+}

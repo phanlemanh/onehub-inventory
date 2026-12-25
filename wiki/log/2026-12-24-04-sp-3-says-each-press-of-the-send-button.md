@@ -1,0 +1,1 @@
+SP-3 says each press of the send button reaches exactly one person, no bulk sending, and its signal also finds sendMessage, sendFriendRequest and forwardMessage; the owner's words of 24/12, https://github.com/phanlemanh/onehub-inventory/pull/428
