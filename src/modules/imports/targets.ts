@@ -203,10 +203,9 @@ const MARKED = /(chủ ?nhà|chủ ?căn|liên ?hệ|liên ?lạc)(?=\p{L})/giu;
 const MASTER = /^\P{L}*chủ ?nhân(?!\p{L}| ?viên)|(?:của|địa ?chỉ|thông ?tin) ?chủ ?nhân/iu;
 // Only so much of a cell is read around a word, so a cell of thousands of letters costs no more than a header.
 const NEAR = 60;
-// «HSĐT», «TSĐT» and «CSĐT» are files and bodies of the state, «ĐSĐT» is the metro; after two letters or a
-// word it is the phone («KHSĐT»).
+// «HSĐT», «TSĐT» and «CSĐT» are files and bodies of the state; after another letter or a word it is the phone («KHSĐT»).
 const MARKED_PHONE =
-  /(?<!(?<!\p{L}|(?<!\p{L})\p{L}[./_-])[htcđ])(sđt)|(?<=(?<!\p{L})\p{L}[./_-]\p{L})(sdt)/giu;
+  /(?<!(?<!\p{L}|(?<!\p{L})\p{L}[./_-])[htc])(sđt)|(?<=(?<!\p{L})\p{L}[./_-]\p{L})(sdt)/giu;
 // «Chủ» and «khách» that name nobody: the developer, sovereignty, a period, a hotel, a place.
 const NOT_A_PERSON = new RegExp(
   `^(?:${[
@@ -223,7 +222,7 @@ const NOT_A_PERSON = new RegExp(
 const namesNobody = (text: string) =>
   NOT_A_PERSON.test(text) && !/^(?:chủ|chu) (?!Đầu|Dau)\p{Lu}\p{Ll}/u.test(text);
 // «HSĐT chủ đầu tư» is a file; «HSĐT chủ» with nothing of that kind after it is «H» and the owner's phone.
-const PHONE_OF = /(?<=(?<!\p{L})[htcđ])s[đd]t(?= ?(?:chủ(?!ng)|chu(?!\p{L})))/giu;
+const PHONE_OF = /(?<=(?<!\p{L})[htc])s[đd]t(?= ?(?:chủ(?!ng)|chu(?!\p{L})))/giu;
 /**
  * The breaks a dropped space leaves to be seen: a capital after a small letter («EmailSĐT»), the end of «chủ», which no
  * Vietnamese syllable goes on from but «chủng» («Tên chủông»), and the phrases above with their marks and without.
@@ -254,14 +253,13 @@ const lettersOf = (words: string) => words.replace(/[ #]/g, "");
 const ANYWHERE = /dien ?thoai|chu ?so ?huu|phone|mobile|zalo/;
 /**
  * Ordinary words with the letters of a phone inside, whole: «Phones», «Smartphone», «Vinaphone» and «Zalopay» may head
- * numbers and are not among them. «USDT» is a currency and «ĐSĐT» the metro, with exactly these
- * marks: «USĐT» and «DSĐT» are a phone.
+ * numbers and are not among them. «USDT» is a currency, with exactly these marks: «USĐT» is a phone.
  */
 const ORDINARY_WORD = new RegExp(
   `(?<!\\p{L})(?:${[
     "interphones? videophones? microphones? headphones? earphones? megaphones?",
     "saxophones? gramophones? xylophones? vibraphones? dictaphones? francophones?",
-    "homophones? phonetics? persephone usdt đsđt",
+    "homophones? phonetics? persephone usdt",
   ]
     .join(" ")
     .replaceAll(" ", "|")})(?!\\p{L})`,

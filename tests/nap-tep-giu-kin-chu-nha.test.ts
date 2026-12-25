@@ -190,7 +190,7 @@ const RUNS_INTO = [
   /(?<!\p{L})(?:[ck]|[ht]s)[đd]t ?(?:ch[uủ]|cn)/iu, // chủ đầu tư, khu đô thị
   /(?:đt|ten|tên|số|so) ?chủng|(?:dt|ten|so) ?chung/iu,
   /(?<!\p{L})(?:ho|mo|in|mat|man|pas|car|office)tel(?!\p{L})/iu,
-  /(?<!\p{L})(?:usdt|đsđt)(?!\p{L})/iu, // a currency, the metro
+  /(?<!\p{L})usdt(?!\p{L})/iu, // a currency
 ];
 /** How many ways the ordinary headers have to drop their spaces, counted once and written here. */
 const GLUED_ORDINARY = 25_000;
@@ -276,7 +276,7 @@ describe("E1 · an owner header with its spaces dropped", () => {
     const missed = missedBy(isOwnerHeader, glued);
     expect(missed.filter((h) => !RUNS_INTO.some((word) => word.test(h)))).toEqual([]);
     // The number itself, so a rule that lets more through under the same words is seen.
-    expect([glued.length, missed.length]).toEqual([167_597, 116]);
+    expect([glued.length, missed.length]).toEqual([167_597, 114]);
   });
 
   it("E1 · each phrase glued to every syllable of Vietnamese, before it and after it, is held", () => {
@@ -467,7 +467,7 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
   });
 
   it("E4 · a word or a project whose letters hold «tel», «sdt» or «phone» is left alone, its neighbours held", () => {
-    expect([WRITTEN.chuaCum.length, WRITTEN.canhChuaCum.length]).toEqual([111, 119]);
+    expect([WRITTEN.chuaCum.length, WRITTEN.canhChuaCum.length]).toEqual([107, 125]);
     expect(heldBy(oldRule, WRITTEN.chuaCum)).toEqual([]);
     expect(heldBy(isOwnerHeader, WRITTEN.chuaCum)).toEqual([]);
     // The same words beside a phone, run into one, or typed so that the phone shows.
@@ -608,7 +608,7 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
 
   it("E4 · what the rule of round two dropped goes in only with a word of the written list in it", () => {
     const named = new RegExp(
-      `(?<!\\p{L})(?:${[...ORDINARY.tel, ...ORDINARY.phone, "usdt", "đsđt"].join("|")})(?!\\p{L})`,
+      `(?<!\\p{L})(?:${[...ORDINARY.tel, ...ORDINARY.phone, "usdt"].join("|")})(?!\\p{L})`,
       "iu",
     );
     const contacts = ["SĐT", "Tel", "tel", "TEL", "Phone", "Zalo", "chủ", "Chủ nhà", "khách"];

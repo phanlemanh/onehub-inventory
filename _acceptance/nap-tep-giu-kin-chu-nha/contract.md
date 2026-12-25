@@ -96,7 +96,7 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
   interphone, interphones, videophone, videophones, microphone, microphones, headphone, headphones, earphone, earphones, megaphone,
   megaphones, saxophone, saxophones, gramophone, gramophones, xylophone, xylophones, vibraphone, vibraphones, dictaphone, dictaphones,
   francophone, francophones, homophone, homophones, phonetic, phonetics, persephone.
-- «USDT» và «ĐSĐT» (đường sắt đô thị) đứng trọn từ, đúng dấu; «USĐT», «DSĐT», «DSDT» thì bị bỏ.
+- «USDT» (một loại tiền) đứng trọn từ, đúng dấu; «USĐT», «ĐSĐT», «DSĐT», «DSDT» thì bị bỏ.
 - Mọi từ ở bốn dòng trên bị bỏ khi tên cột có chữ chỉ chủ (chủ, owner, landlord, lessor, seller, vendor) ở bất cứ đâu: «Hotel chính chủ», «Chủ mới
   Stella», «Estella Heights · Chủ»; hoặc khi đứng sát một chữ chỉ người khác: khách, khách hàng, khách mua, khách thuê, khách cọc, buyer, client,
   customer, guest, tenant, contact, LH, Mr, Mrs, Ms, anh, chị, ông, bà, vợ, đại diện, «người» hay «bên» kèm bán, mua, nhà, thuê, cho thuê, sở hữu, đại

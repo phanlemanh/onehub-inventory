@@ -823,9 +823,6 @@
     "Saigon Intela · Giá bán",
     "INTELA",
     "Artelia",
-    "Gần ĐSĐT",
-    "Ga ĐSĐT",
-    "Khoảng cách ĐSĐT · m",
     "Swissotel",
     "Swissôtel",
     "Eurotel",
@@ -851,7 +848,6 @@
     "Chatelaine",
     "Bank teller",
     "The Interstellar",
-    "Khoảng cách tới ga ĐSĐT",
     "Ghi chu Hotel",
     "GHI CHU STELLA",
     "Ghi chú Stella",
@@ -1003,6 +999,12 @@
     "khách hàng Hotel",
     "khách mua Hotel",
     "KHÁCH THUÊ HOTEL",
-    "khách cọc Stella"
+    "khách cọc Stella",
+    "Gần ĐSĐT",
+    "Ga ĐSĐT",
+    "Khoảng cách ĐSĐT · m",
+    "Khoảng cách tới ga ĐSĐT",
+    "ĐSĐT",
+    "đsđt"
   ]
 }
