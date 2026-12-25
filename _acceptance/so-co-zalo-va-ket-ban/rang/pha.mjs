@@ -128,6 +128,17 @@ const BREAKS = [
   ],
   [
     "E2",
+    "a block that came back is still counted as away",
+    ["cleared under the reader's eyes"],
+    [
+      STORE,
+      "    this.away.delete(listingId);\n    this.fields",
+      "    this.fields",
+    ],
+    people("away for a moment"),
+  ],
+  [
+    "E2",
     "a name that went leaves no way to see it again",
     ["no way to see the name again"],
     [
