@@ -59,6 +59,13 @@ describe("one answer of the owner", () => {
     expect(wordsOf(long).above).toEqual(many.map((l) => l.text));
   });
 
+  it("looks twenty lines up for what a number is, past the words between", () => {
+    const old = Array.from({ length: 30 }, (_, i) => (i % 2 ? firm : owner)(`tin ${i}`));
+    const b = burstOf([...old, owner("còn em")], NOW, null);
+    if ("none" in b) throw new Error("no answer found");
+    expect(wordsOf(b).above).toEqual(old.slice(-20).map((l) => l.text));
+  });
+
   it("finds an answer nobody asked for, and none where the owner said nothing", () => {
     expect(said([owner("chị giảm còn 4 tỷ nhé")])).toEqual(["chị giảm còn 4 tỷ nhé"]);
     expect(said([firm("Dạ còn không ạ?")])).toEqual({ none: "nothing" });

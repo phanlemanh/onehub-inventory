@@ -83,6 +83,87 @@ describe("what leaves with an owner's reply", () => {
     ).toBeNull();
   });
 
+  // A landline is typed without its area code: eight digits in the two big cities, seven elsewhere.
+  it.each([
+    "38000012",
+    "3800 0012",
+    "3800-0012",
+    "38.000.012",
+    "380 00 012",
+    "38 00 00 12",
+    "3800012",
+    "380 0012",
+    "3800 012",
+    "380 00 12",
+    "3.800.012",
+  ])("holds no landline without its area code: «%s»", (phone) => {
+    const digits = phone.replace(/\D/g, "");
+    const left = (lines: (string | null | undefined)[]) => lines.join("").replace(/\D/g, "");
+    for (const raw of [phone, `gọi số bàn ${phone} nhé`, `còn nhé, 4 tỷ, ${phone}`])
+      expect(left(leave(raw)?.said ?? []), "personal data left the company: phone").not.toContain(
+        digits,
+      );
+    const asked = leave("đúng rồi", NAMES, `Số chị là ${phone} ạ?`);
+    expect(asked?.said).toEqual(["đúng rồi"]);
+    expect(left([asked?.asked]), "personal data left the company: phone").not.toContain(digits);
+  });
+
+  it("holds back a landline sent in two messages", () => {
+    for (const two of [
+      ["3800", "0012 nhé"],
+      ["380", "0012"],
+    ])
+      expect(leave(two), "personal data left the company: phone").toBeNull();
+  });
+
+  it.each([
+    [null, "15.000.000"],
+    [null, "15.500.000/tháng nhé"],
+    [null, "12,750,000 nha em"],
+    [null, "8.500.000"],
+    [null, "8.750.000 nhé"],
+    [null, "31.450.000.000"],
+    [null, "25/12/2026 mới trống"],
+    ["Giá căn 1203?", "3.950"],
+    ["Căn 1203 còn giữ giá 4.150?", "3.950 nhé"],
+  ])("takes no price or date for a landline: after «%s», «%s»", (asked, raw) => {
+    expect(leave(raw, NAMES, asked)).toEqual({ asked, said: [raw] });
+  });
+
+  // Six digits: too few to be masked for their length, so it is the word that holds them back.
+  it.each(
+    (
+      "chuyển vào đây|gửi tiền cho chị|gửi cọc cho chị|nhận tiền|nhận cọc|bắn tiền|nộp tiền|quét mã|mã QR|ví điện tử|zalo pay" +
+      "|ZaloPay|ViettelPay|VNPay|internet banking|số giấy tờ|CMTND|mã định danh|bằng lái|GPLX|thẻ ATM|thẻ tín dụng|mã thẻ" +
+      "|chủ thẻ|Vietcom|Vietin|Techcom|Sacom|Agri|VPB|STB|HDB|EIB|LPB|CTG|SSB|NCB|HSBC|Shinhan|Timo" +
+      "|mb của chị|ck cho chị|tk của chị|ck"
+    ).split("|"),
+  )("knows «%s» for a word of accounts and papers", (word) => {
+    expect(leave("123456")?.said).toEqual(["123456"]);
+    for (const way of [
+      leave([word, "123456"]),
+      leave([word.toUpperCase(), "123456"]),
+      leave("123456", NAMES, null, [word]),
+    ])
+      expect(
+        (way?.said ?? []).join("").replace(/\D/g, ""),
+        "personal data left the company: account",
+      ).toBe("");
+  });
+
+  it.each([
+    "mb 120m2 giá 3.450.000.000",
+    "MB kinh doanh, 3.450.000.000",
+    "ck 2% còn 3.450.000.000",
+    "chưa ck 50 triệu, 3.450.000.000",
+    "tk đẹp, nhà mới, giá 3.450.000.000",
+    "tk nội thất rồi, 3.450.000.000",
+    "vp cho thuê, 3.450.000.000",
+    "giấy tờ đủ, 3.450.000.000",
+  ])("leaves the price beside a word of the trade: «%s»", (raw) => {
+    expect(text(raw)).toBe(raw);
+  });
+
   // A word that names an account or an identity number holds for the whole reply, wherever in the conversation it stands.
   it.each<[where: string, above: string[], asked: string | null, said: string[], secret: string]>([
     ["in the message before", [], null, ["stk của chị đây", "1.234.500.000"], "1234500000"],

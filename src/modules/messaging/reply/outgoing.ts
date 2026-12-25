@@ -3,8 +3,9 @@
 // links, the names of the owner and of the company's people in any case, and prices written in full, which that rule
 // would take for accounts. What is lost when in doubt is a price, never a phone: once a word that names an account or an
 // identity number stands anywhere in the reply or in the lines above it, no long number leaves, whatever it looks like. It
-// takes names and text and nothing else, so no fact of the book can reach it. Declared limits: a third person's name in
-// small letters, a number spelled in words or split by words, and one asked for by a word that is not on the list.
+// takes names and text and nothing else, so no fact of the book can reach it. A landline typed without its area code is
+// shorter than that rule measures, and is masked here. Declared limits: a third person's name in small letters, a number
+// spelled in words or split by words, and a short one, or one written as a price, that no word on the list speaks of.
 import { NUMBER_GAP, REDACT_MARKS, redactText } from "@/modules/imports";
 import { pricesIn } from "@/modules/listings";
 
@@ -40,15 +41,39 @@ const DIGIT_BEFORE = new RegExp(`[+\\p{N}]${NUMBER_GAP}*$`, "u");
 const DIGIT_AFTER = new RegExp(`^${NUMBER_GAP}*\\p{N}`, "u");
 // Grouped by thousands up to the billions, round to a hundred thousand: how a price is written, not an account.
 const FULL_PRICE = /^[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3}){2,}$/;
-/** Words that name an account or an identity number, or send money to one, typed without marks or capitals. */
+// The same for a rent, up to the tens of millions: rounder than a landline grouped that way is.
+const FULL_RENT = /^[1-9]\d?([.,])\d{2}0\1(?:000)$/;
+const DATE = /(?<![\d/])(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|1[0-2])\/20[23]\d(?![\d/])/gu;
+/**
+ * Words that name an account or an identity number, or send money to one, typed without marks or capitals. Three short
+ * ones are also words of the trade («mặt bằng», «chiết khấu», «thiết kế»), and are passed over only where they read so.
+ */
 const LABEL = new RegExp(
-  "(?<!\\p{L})(?:s\\.?\\s?t\\.?\\s?k|t\\.?k|tai\\s+khoan|acc(?:t|ount)?|so\\s+the|chuyen\\s+(?:khoan|tien|coc)|ck" +
-    "|cccd|cmnd|cmt|can\\s+cuoc|ho\\s+chieu|passport|dinh\\s+danh|ma\\s+so\\s+thue|mst" +
-    "|ngan\\s+hang|[a-z]*bank|vcb|tcb|acb|bidv|vib|mbb?|msb|scb|shb|ocb|tpb|momo)(?!\\p{L})",
+  `(?<!\\p{L})(?:${[
+    "s\\.? ?t\\.? ?k|tai khoan|acc(?:t|ount)?|iban|swift",
+    "t\\.?k(?! (?:dep|moi|hien dai|noi that|can ho|nha)(?!\\p{L}))",
+    "ck(?! ?\\d+(?:[.,]\\d+)? ?(?:%|(?:phan tram|tr|trieu|ty|ti)(?!\\p{L})))",
+    "(?:chuyen|gui|nhan|nop|ban) (?:khoan|tien|coc)|(?:chuyen|gui|nop) vao",
+    "quet (?:ma|qr)|(?:viet)?qr|vi dien tu|(?:zalo|viettel|vn|shopee) ?pay|momo",
+    "(?:so|ma|chu) the|the (?:atm|tin dung)|atm|visa",
+    "cccd|cmnd|cmtnd|cmt|can cuoc|ho chieu|passport|dinh danh|so giay to|bang lai|gplx|ma so thue|mst|bhxh",
+    "ngan hang|[a-z]*bank(?:ing)?|vietcom|viett?in|techcom|sacom|agri|shinhan|timo|cimb|hsbc|uob",
+    "mbb|mb(?! ?\\d+(?:[.,]\\d+)? ?m| (?:kinh doanh|ban hang|cho thue|dep|rong|tang|nha|pho|shop)(?!\\p{L}))",
+    "vcb|tcb|acb|bidv|vib|msb|scb|shb|ocb|tpb|vpb|stb|hdb|eib|lpb|ctg|ssb|ncb|nab|bab|abb|vab|klb|bvb|pgb|gpb",
+  ].join("|")})(?!\\p{L})`,
   "u",
 );
 /** The shortest number such a word may name, however it is grouped. */
 const LONG_NUMBER = new RegExp(`[0-9](?:${NUMBER_GAP}*[0-9]){5,}`, "gu");
+/** A number read whole, and how a landline of seven digits is grouped: «380 0012», not «1203 3.95». */
+const RUN = new RegExp(`[0-9](?:${NUMBER_GAP}*[0-9])*`, "gu");
+const SEVEN = new RegExp(
+  "^[2-9](?:\\d{6}|\\d{2}_\\d{4}|\\d{3}_\\d{3}|\\d{2}_\\d{2}_\\d{2}|_\\d{3}_\\d{3})$".replaceAll(
+    "_",
+    `${NUMBER_GAP}+`,
+  ),
+  "u",
+);
 /** A mail typed with a space before its sign. */
 const LOOSE_MAIL = /[^\s@]+\s+@\s*[^\s@]+\.[^\s@]+|[^\s@]+@\s+[^\s@]+\.[^\s@]+/gu;
 /** A unit code: its digits are no part of the number that follows, «S1.01-0905 4,1 tỷ». */
@@ -58,7 +83,11 @@ const HELD = "ǂ";
 
 /** Whether any of the lines, or two of them together, name an account or an identity number. */
 const namesAccount = (lines: readonly string[]): boolean =>
-  LABEL.test(plain(lines.join("\n").replace(/\p{Cf}/gu, "")).toLowerCase());
+  LABEL.test(
+    plain(lines.join("\n").replace(/\p{Cf}/gu, ""))
+      .toLowerCase()
+      .replace(/\s+/g, " "),
+  );
 
 /**
  * Unit codes, unless more digits follow than a short price has: together they may be a phone or an account.
@@ -78,13 +107,20 @@ function heldCodes(
   });
 }
 
-/** The prices in full digits, which are the only ones the redaction rule would mask. */
+/** Landlines typed without their area code: every number of eight digits, and one of seven grouped as they are. */
+const maskLandlines = (text: string): string =>
+  text.replace(RUN, (run) => {
+    const { length } = digitsOf(run);
+    return length >= 8 || SEVEN.test(run) ? REDACT_MARKS.phone : run;
+  });
+
+/** The prices in full digits, which are the only ones a mask would take. */
 function heldPrices(text: string): { at: number; end: number }[] {
   return pricesIn(text).filter(({ at, end }) => {
     const shown = text.slice(at, end).normalize("NFKC");
-    if (!FULL_PRICE.test(shown)) return false;
     const digits = shown.replace(/\D/g, "");
-    if (!digits.endsWith("00000")) return false;
+    if (!FULL_RENT.test(shown) && !(FULL_PRICE.test(shown) && digits.endsWith("00000")))
+      return false;
     if (digits.startsWith("84") && digits.length === 11) return false; // a phone with the country in front
     const before = text.slice(0, at);
     return !DIGIT_BEFORE.test(before) && !DIGIT_AFTER.test(text.slice(end));
@@ -92,7 +128,8 @@ function heldPrices(text: string): { at: number; end: number }[] {
 }
 
 /**
- * Mask one line; the price in full stays as typed. `probe` is the same line with that price held out of sight.
+ * Mask one line; the price in full stays as typed. `probe` is the same line with that price held out of sight, and
+ * landlines still in it: what looks like one may be the first half of a longer number.
  * @param account an account is spoken of around it: then no price in full is told from one, and none stays
  */
 function maskLine(raw: string, after: string, account: boolean): { shown: string; probe: string } {
@@ -106,7 +143,12 @@ function maskLine(raw: string, after: string, account: boolean): { shown: string
     return { shown: probe.replace(LONG_NUMBER, REDACT_MARKS.account), probe };
   }
   const prices = heldPrices(text);
-  const held = [...prices, ...heldCodes(text, after, prices)].sort((a, b) => a.at - b.at);
+  const dates = [...text.matchAll(DATE)]
+    .map((m) => ({ at: m.index, end: m.index + m[0].length }))
+    .filter(
+      ({ at, end }) => !DIGIT_BEFORE.test(text.slice(0, at)) && !DIGIT_AFTER.test(text.slice(end)),
+    );
+  const held = [...prices, ...dates, ...heldCodes(text, after, prices)].sort((a, b) => a.at - b.at);
   let rest = "";
   let from = 0;
   for (const { at, end } of held) {
@@ -116,10 +158,10 @@ function maskLine(raw: string, after: string, account: boolean): { shown: string
   const probe = redactText(rest + text.slice(from));
   if (probe.split(HELD).length - 1 !== held.length) {
     const all = redactText(text);
-    return { shown: all, probe: all };
+    return { shown: maskLandlines(all), probe: all };
   }
   let i = 0;
-  const shown = probe.replaceAll(HELD, () => {
+  const shown = maskLandlines(probe).replaceAll(HELD, () => {
     const { at, end } = held[i++]!;
     return text.slice(at, end);
   });
@@ -323,6 +365,9 @@ export function outgoing(burst: BurstWords, names: Names): Outgoing | null {
   // Last look, over all lines as one text: a phone sent in two messages, an account under its label.
   const together = lines.map((l) => l.probe).join("\n");
   if (digitsOf(redactText(together)) !== digitsOf(together)) return null;
+  // The owner's own lines alone: a unit asked about and a price that answers are no landline.
+  const own = lines.slice(1).map((l) => l.probe);
+  if (maskLandlines(own.join("\n")) !== own.map(maskLandlines).join("\n")) return null;
   // What is still a long number after the masks was sent in pieces.
   if (
     account &&
