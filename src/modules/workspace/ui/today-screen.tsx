@@ -4,7 +4,6 @@
 // the fresh-stock line above the «Gọi chỉnh giá» frame, one row per unit to call, and the call result panel of the
 // listings module. Saving a result works the list out again with the list's own rule, so the line and the frame's count
 // move together (AC-12).
-import { PhoneOutgoingIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,17 +11,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import {
   FramedList,
-  ListFace,
   type FramedListEmpty,
   type FramedListRow,
 } from "@/components/candidate/framed-list";
-import { Badge } from "@/components/reui/badge";
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
-import { formatMoney } from "@/lib/format";
 import { label } from "@/modules/company-config";
 import { useOwnerDoor } from "@/modules/contacts/ui";
 import { PermittedAction } from "@/modules/identity/ui";
@@ -36,15 +32,9 @@ import {
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
 
 import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
-import {
-  TODAY_COPY as C,
-  resultLine,
-  vnTime,
-  waitingLine,
-  waitingReason,
-  type Word,
-} from "./today-copy";
+import { TODAY_COPY as C, resultLine, waitingLine, waitingReason, type Word } from "./today-copy";
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
+import { todayRow, unitNameOf } from "./today-row";
 import { afterReminderCall, afterReveal, afterSave } from "./today-state";
 
 /** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
@@ -82,21 +72,6 @@ export interface TodayScreenProps {
   door?: ListingSaveDoor;
   /** Where «Gọi» sends the tel: link; the browser's own unless a test gives another. */
   dial?: (href: string) => void;
-}
-
-/** «building · unit number» of a listing. */
-export function unitNameOf(l: Listing): string {
-  return [l.buildingName, l.unitNumber].filter(Boolean).join(" · ") || l.id;
-}
-
-function priceLine(l: Listing, w: Word): string {
-  const fee =
-    l.feeInclusion === "Included"
-      ? w("FeeIncluded")
-      : l.feeInclusion === "Excluded"
-        ? w("FeeExcluded")
-        : null;
-  return fee ? `${formatMoney(l.listPrice)} · ${fee}` : formatMoney(l.listPrice);
 }
 
 function reasonOf(item: TodayItem): string {
@@ -324,96 +299,38 @@ export function TodayScreen({
     </Button>
   );
 
-  const rows: FramedListRow[] = queue.items.map((item) => {
-    const l = item.listing;
+  const rowControl = (l: Listing, reminder = false) => {
     const name = unitNameOf(l);
-    const mark = item.revealedAt ? (
-      <span
-        data-part="revealed"
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <PhoneOutgoingIcon aria-hidden className="size-3.5" />
-        {C.revealed(vnTime(item.revealedAt))}
-      </span>
-    ) : undefined;
-    const face = (
-      <ListFace
-        name={name}
-        sub={phone === true ? C.phoneSub(reasonOf(item), priceLine(l, w)) : priceLine(l, w)}
-        avatar={false}
-      />
+    return (
+      <PermittedAction action="updateListing">
+        {phone === true ? phoneButton(l, name, reminder) : wideButton(l, name, reminder)}
+      </PermittedAction>
     );
-    return {
-      id: l.id,
-      data: { "data-listing": l.id },
-      // AC-11: the list's secondary part shows only from 56rem, so on a phone the card carries the mark under its face.
-      main:
-        phone === true && mark ? (
-          <span className="flex min-w-0 flex-col gap-1">
-            {face}
-            {mark}
-          </span>
-        ) : (
-          face
-        ),
-      secondary: phone === true ? undefined : mark,
-      tags:
-        phone === true ? undefined : (
-          <Badge variant={item.reason === "never-confirmed" ? "secondary" : "warning-light"}>
-            {reasonOf(item)}
-          </Badge>
-        ),
-      control: (
-        <PermittedAction action="updateListing">
-          {phone === true ? phoneButton(l, name) : wideButton(l, name)}
-        </PermittedAction>
-      ),
-    };
-  });
+  };
+
+  const rows: FramedListRow[] = queue.items.map((item) =>
+    todayRow({
+      listing: item.listing,
+      why: reasonOf(item),
+      tone: item.reason === "never-confirmed" ? "secondary" : "warning-light",
+      revealedAt: item.revealedAt,
+      phone: phone === true,
+      control: rowControl(item.listing),
+      w,
+    }),
+  );
 
   // DT-3: the reminder frame's rows, in the same shape as the list's: the unit, why it is here, one button.
-  const reminderRows: FramedListRow[] = (queue.reminders?.items ?? []).map(
-    (item: TodayReminder) => {
-      const l = item.listing;
-      const name = unitNameOf(l);
-      const why = waitingReason(item.status, item.days, w);
-      const mark = item.revealedAt ? (
-        <span
-          data-part="revealed"
-          className="flex items-center gap-1.5 text-xs text-muted-foreground"
-        >
-          <PhoneOutgoingIcon aria-hidden className="size-3.5" />
-          {C.revealed(vnTime(item.revealedAt))}
-        </span>
-      ) : undefined;
-      const face = (
-        <ListFace
-          name={name}
-          sub={phone === true ? C.phoneSub(why, priceLine(l, w)) : priceLine(l, w)}
-          avatar={false}
-        />
-      );
-      return {
-        id: l.id,
-        data: { "data-listing": l.id },
-        main:
-          phone === true && mark ? (
-            <span className="flex min-w-0 flex-col gap-1">
-              {face}
-              {mark}
-            </span>
-          ) : (
-            face
-          ),
-        secondary: phone === true ? undefined : mark,
-        tags: phone === true ? undefined : <Badge variant="warning-light">{why}</Badge>,
-        control: (
-          <PermittedAction action="updateListing">
-            {phone === true ? phoneButton(l, name, true) : wideButton(l, name, true)}
-          </PermittedAction>
-        ),
-      };
-    },
+  const reminderRows: FramedListRow[] = (queue.reminders?.items ?? []).map((item: TodayReminder) =>
+    todayRow({
+      listing: item.listing,
+      why: waitingReason(item.status, item.days, w),
+      tone: "warning-light",
+      revealedAt: item.revealedAt,
+      phone: phone === true,
+      control: rowControl(item.listing, true),
+      w,
+    }),
   );
   const waiting = queue.reminders
     ? waitingLine(queue.reminders.kept, queue.reminders.asked, w)
