@@ -31,6 +31,8 @@ export const MEMBERS_COPY = {
   // Said in the screen banner: the person closed the dialog before this answer came.
   rolesNotSaved: (name: string, changeRoles: string) =>
     `Chưa đổi được vai của ${name}. Mở lại «${changeRoles}» để xem vai đang có rồi chọn lại.`,
+  // The same, for a server error: the banner has no «Thử lại», so the sentence names no button.
+  rolesServerFailed: "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút.",
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
   invited: (name: string) => `Đã mời ${name}`,

@@ -140,7 +140,7 @@ describe("hộp đổi vai — a save that did not go through", () => {
     const server = await closedWhileSaving();
     server.answers[0]!.ok(Response.json({ error: "server-error" }, { status: 500 }));
     await waitFor(() =>
-      expect(said()).toEqual([{ event: "screen", message: MEMBERS_COPY.failed }]),
+      expect(said()).toEqual([{ event: "screen", message: MEMBERS_COPY.rolesServerFailed }]),
     );
     cleanup();
     vi.mocked(notify).mockClear();
