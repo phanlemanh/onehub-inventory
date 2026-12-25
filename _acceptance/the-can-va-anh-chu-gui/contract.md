@@ -103,6 +103,7 @@ Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): Đầu chủ k�
 - Đổi điều kiện Sẵn sàng bán để tính cả ảnh.
 - Tìm lại ảnh tải tay của một người khi xoá dữ liệu cá nhân: ảnh tải tay không ghi ai chụp.
 - Dọn byte của các ảnh khác trong một căn đã xoá: hôm nay chúng ở lại kho không hạn, không ai xem được. Chuyện có sẵn từ trước hàng này; ghi vào Known limits.
+- Hạn chắc chắn cho byte của ảnh đã xoá hẳn: ảnh hết xem được ngay, còn byte nằm trong kho tới khi Trưởng nhóm ghi ảnh hay xoá dữ liệu một liên hệ, hoặc có người chạy lệnh dọn. Ghi vào Known limits; khuyên một lượt dọn theo lịch ở hàng vận hành sau.
 
 > Out of scope = scope-truth (Gate 1 duyệt mục này). Rationale/trade-off từng mục → 1 entry `descope` trong `decisions.jsonl`.
 

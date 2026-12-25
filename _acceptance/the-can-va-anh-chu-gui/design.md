@@ -89,6 +89,8 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
   và không ai xem được ảnh của nó nữa. Đây là giám sát mở rộng từ lời «Xoá luôn» của chủ kho (G-2512-792), chủ kho chưa nói riêng về ca này. Ảnh khác trong căn đã xoá vẫn giữ byte không hạn: có sẵn từ trước, ngoài hàng này.
 - Byte trên bản thật nằm ở kho tệp, không cùng giao dịch với cơ sở dữ liệu. Vì vậy thứ tự là: chặn đọc trước, trong cùng lần xoá; xoá byte sau; xoá hỏng thì lần dọn kế tiếp
   làm nốt, ảnh vẫn không ai đọc được.
+- Lần dọn kế tiếp không có hạn chắc chắn: nó chạy khi Trưởng nhóm ghi ảnh hay xoá dữ liệu một liên hệ, hoặc khi có người chạy lệnh dọn. Đầu chủ xoá căn thì chính họ không dọn được ảnh của căn ấy, vì căn đã xoá không còn là của ai. Không nới quyền
+  cho họ: nới quyền là việc chủ kho phải nói (G-2512-800). Khuyên một lượt dọn theo lịch ở hàng vận hành sau.
 
 ### Ảnh sống bao lâu, ai xoá được
 
