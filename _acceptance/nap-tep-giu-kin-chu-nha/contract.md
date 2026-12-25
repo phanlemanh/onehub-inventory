@@ -32,8 +32,10 @@ hồ sơ chủ nhà», không thành câu hỏi và không chặn Áp.
 
 - **AC-1** — Given một tiêu đề chỉ chủ nhà hay số liên hệ mà phép cũ giữ khi viết đúng, When bỏ bất kỳ khoảng trắng nào của nó, một hay nhiều chỗ,
   Then cột vẫn bị bỏ, dù ô là tên hay là số. Phép đo thử mọi cách bỏ khoảng trắng của 54 tiêu đề, cộng 19 cách phiên soát tìm ra và 12 cách viết
-  lạ khác («S.Đ.T», «SĐT1», «Ðiện thoại» với chữ Đ của bảng mã khác…). Ngoại lệ duy nhất, nêu đích danh: tháng dính liền sau chữ «nhà» ở cột giá
-  («…chủ nhàT12/2026»).
+  lạ khác («S.Đ.T», «SĐT1», «Ðiện thoại» với chữ Đ của bảng mã khác…). Ngoại lệ duy nhất, nêu đích danh: nhóm tên cột viết
+  không dấu trùng từng chữ với tên một chủ nhà viết dính («Ten chuong trinh», «So chua co», «Ghi chu nhap lieu», «DT chua VAT»…), liệt kê đủ ở bảng
+  «Tên trùng chữ» ngay dưới các tiêu chí, vẫn vào sàn như cột thường. Tên cột thường của AC-4 thì theo AC-4. «Viết đúng» là đúng dấu và đủ khoảng
+  trắng: tên gõ sai dấu mà lại dính chữ thì theo dòng «Gõ sai dấu» của `gioi-han.md`.
 - **AC-2** — Given một cụm chỉ chủ nhà viết đúng, When chèn một ký tự không nhìn thấy vào bất kỳ chỗ nào của nó, Then cột vẫn bị bỏ. Phép đo
   thử mọi vị trí của 14 cụm với 17 ký tự như vậy, và chữ toàn khổ, ký tự Excel ghi thành mã như `_x000D_`, `_x200B_`.
 - **AC-3** — Given mọi tiêu đề mà phép cũ đang giữ, When dùng phép mới, Then vẫn giữ, không sót cái nào, kể cả cột giá có chữ «chủ nhà».
@@ -53,6 +55,26 @@ hồ sơ chủ nhà», không thành câu hỏi và không chặn Áp.
 - **AC-8** — Given cột nói về người mà tên viết dính hay lẫn ký tự vô hình, When máy hỏi Claude nghĩa của cột, Then cột chủ nhà không được hỏi,
   còn cột người khác («Tênkhách», «Sốtàikhoản», «Emailkhách») chỉ gửi tên cột, không gửi giá trị nào. Mọi cột hôm nay không gửi giá trị thì vẫn
   không gửi.
+
+### Tên trùng chữ (ngoại lệ của AC-1)
+
+| Tên cột viết không dấu, đủ khoảng trắng, vẫn vào sàn | Tiêu đề chủ nhà viết dính ra đúng chữ ấy |
+|---|---|
+| «chuong» rồi: trinh, trai, nuoi, cua, muc, heo, lon, ga, vit, bo, trau, de, chim | «Ten», «So», «DT» đứng trước; tên chủ có xưng hô, viết không dấu và dính, tên đúng bằng chữ sau (chủ ông, chủ a, chủ Yến, chủ c) |
+| «chua» rồi: ban, coc, co, vat, gom, lay, goi, xem, kiem, thue, bao gom, tinh thue, thanh toan, thanh ly, xac nhan, xac minh, nhan nha, nhan coc, nhan tien, giao dich, cho thue, hoan thien, dat coc, cap nhat, tra tien | «Ten», «So», «DT» đứng trước; tên chủ có xưng hô, viết không dấu và dính, tên đúng bằng chữ sau (chủ ông, chủ a, chủ Yến, chủ c) |
+| «chuyen» rồi: nhuong, khoan, doi, giao, den, vien, muc, tien | «Ten», «So», «DT» đứng trước; tên chủ có xưng hô, viết không dấu và dính, tên đúng bằng chữ sau (chủ ông, chủ a, chủ Yến, chủ c) |
+| «chuc» rồi: nang, vu, danh, nghiep | «Ten», «So», «DT» đứng trước; tên chủ có xưng hô, viết không dấu và dính, tên đúng bằng chữ sau (chủ ông, chủ a, chủ Yến, chủ c) |
+| «chu nhap» rồi: lieu, hang, kho, tay, them, boi | «chủ nhà», một chữ cái, rồi tên đúng bằng phần còn lại, viết không dấu và dính: chủ nhà c Lài thành «Chu nhac Lai» |
+| «chu nhan» rồi: ve, xet, biet, dang, coc, tien, ban | «chủ nhà», một chữ cái, rồi tên đúng bằng phần còn lại, viết không dấu và dính: chủ nhà c Lài thành «Chu nhac Lai» |
+| «chu nhac» rồi: hen, no, nho, viec, lai | «chủ nhà», một chữ cái, rồi tên đúng bằng phần còn lại, viết không dấu và dính: chủ nhà c Lài thành «Chu nhac Lai» |
+
+Không phải ngoại lệ, ghi để người đọc biết: các tên dưới đây cũng vào sàn. Chúng là từ thường, chỉ trùng chữ khi ghép với phần không chỉ chủ nhà nào.
+
+- Tên cột thường của AC-4 («HSĐT», «TSĐT», «CSĐT», «CĐT», «KĐT», «SDTXD», «Hotel», «Telegram»), và ba tên đầu khi đứng trước «chủ đầu tư», «chủ trì»,
+  «chủ trương», «chủ quyền», «chủ động».
+- Trọn từ: Motel, Hostel, Condotel, Novotel, Officetel, Sofitel, Aparthotel, Apartotel, Cartel, Pastel, Mattel, Mantel, Intel; và từ bắt đầu bằng
+  «Telegram», «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework».
+- «chủng» sau «Tên», «Số», «ĐT»; «chung» sau «Ten», «So», «DT»; «DT CNQSD», «DT CNQSDĐ».
 
 ## Coverage
 
