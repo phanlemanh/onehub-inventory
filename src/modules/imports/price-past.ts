@@ -26,13 +26,17 @@ const isPlainHeader = (header: string): boolean => {
   return sure && unit === null;
 };
 
+/** A header under which a remembered unit speaks: it names a price, says no unit, and does not ask about every number. */
+export const isRememberedUnder = (header: string): boolean =>
+  isPlainHeader(header) && !asksAllByHeader(header);
+
 /** The unit an earlier import left on this column; none where a person, or the header itself, says how to read it. */
 export function rememberedOn(
   header: string,
   file: FilePriceUnit | undefined,
   said: FilePriceUnit | undefined,
 ): PriceUnit | undefined {
-  if (!isPlainHeader(header) || asksAllByHeader(header)) return undefined;
+  if (!isRememberedUnder(header)) return undefined;
   return said?.guessed === "from-past" ? said.unit : file?.before;
 }
 

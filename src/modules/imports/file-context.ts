@@ -17,7 +17,7 @@ import {
 import { bareInFull, isFormulaError, readNumber, saysBillions } from "./cell-readers";
 import { readPriceHeader } from "./column-facts";
 import type { ColumnMatch, Mark } from "./mark";
-import { FULL_PRICE } from "./price-past";
+import { FULL_PRICE, isRememberedUnder } from "./price-past";
 import { VALUE_CONCEPTS, VALUE_DICTIONARY } from "./targets";
 
 export type { ContextNames };
@@ -639,11 +639,16 @@ const columnOf = (columns: readonly ColumnMatch[], target: string) =>
   columns.find((c) => c.target && "standard" in c.target && c.target.standard === target);
 
 /** No unit for the file, and the one of the last import still known: it holds a closing price against the asking prices. */
-const onlyBefore = (priceBefore: PriceUnit): ImportContext => ({
-  scope: "file",
-  priceBefore,
-  source: "work-area",
-});
+const onlyBefore = (
+  priceBefore: PriceUnit,
+  source: "work-area" | "person" = "work-area",
+): ImportContext => ({ scope: "file", priceBefore, source });
+
+/** The contexts of a line without what an earlier import left: its project is another one, or nobody confirmed it. */
+const withoutPast = (contexts: readonly ImportContext[]): ImportContext[] =>
+  contexts.flatMap(({ priceBefore, ...own }) =>
+    own.source === "work-area" || (priceBefore && !own.priceUnit) ? [] : [own],
+  );
 
 /**
  * What the price column says of its own unit, by its header and then by its numbers; null when it says nothing. `past` is
@@ -689,7 +694,8 @@ function priceLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
 /**
  * The settled contexts for the columns as they stand now. The first step settles the price unit, and the price column may
  * be found only on the second: a unit nobody said then gives way to what that column says. What past imports said stands
- * when the column says nothing; a unit read from another column does not.
+ * when the column says nothing; a unit read from another column does not. A person who took the unit back is heard: only
+ * the numbers under a header that names no unit are looked at again, for the remembered one to ask about them.
  */
 export function pricedByColumn(
   settled: readonly ImportContext[],
@@ -699,7 +705,11 @@ export function pricedByColumn(
   const column = columnOf(columns, "Listing.listPrice");
   if (!column) return [...settled];
   return settled.flatMap((c) => {
-    if ((c.priceUnit ?? c.priceBefore) === undefined || c.source === "person") return [c];
+    if ((c.priceUnit ?? c.priceBefore) === undefined) return [c];
+    if (c.source === "person")
+      return c.priceUnit || !isRememberedUnder(column.header)
+        ? [c]
+        : (priceOfColumn(column, rows, c.priceBefore)?.contexts ?? [c]);
     // Read again, a context that already gave way still knows what it gave way from.
     const remembered = c.source === "work-area" ? c.priceUnit : undefined;
     const past = remembered ?? c.priceBefore;
@@ -729,7 +739,7 @@ function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
   const [field, value] = a === "other" ? ["project", null] : Object.entries(a)[0]!;
   // Taking back the unit the numbers show says no other: the one of the last import still asks about them.
   const before = field === "priceUnit" && value === null && l.contexts[0]?.priceBefore;
-  if (before) return { ...l, ...said, contexts: [onlyBefore(before)], mark: "keep" };
+  if (before) return { ...l, ...said, contexts: [onlyBefore(before, "person")], mark: "keep" };
   // The words of a column that names each phân khu are answered by one name for the whole file.
   const reach: ImportContext[] =
     l.contexts.length > 0 && field === "project"
@@ -743,10 +753,6 @@ function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
     ? { ...l, contexts, mark: "ask", why: "other" }
     : { ...l, ...said, contexts, mark: value === null ? "keep" : "fixed" };
 }
-
-/** Whether a line says only what past imports of the project said; one without a unit may still hold the last one. */
-const isRemembered = (l: AboutLine) =>
-  l.source === "work-area" || l.contexts[0]?.source === "work-area";
 
 const projectSaid = (l: AboutLine | undefined) => l?.contexts[0]?.project ?? null;
 
@@ -764,9 +770,9 @@ export function answered(lines: readonly AboutLine[], answers: AboutAnswers): Ab
   if (before === after || (before && after && sameProject(before.choice, after.choice))) return out;
   return out.map((l) => {
     if (l.field === "project" || l.contexts.length === 0) return l;
-    const isSaid = l.source === "person";
-    const follows = isRemembered(l) || (!isSaid && l.field === "complex" && l.source !== "column");
-    return follows ? blank(l.field) : l;
+    const isRead = l.field === "complex" && l.source !== "column" && l.source !== "person";
+    const contexts = isRead ? [] : withoutPast(l.contexts);
+    return contexts.length > 0 ? { ...l, contexts } : blank(l.field);
   });
 }
 
@@ -785,7 +791,7 @@ export function settledOf(lines: readonly AboutLine[]): ImportContext[] {
       return l.contexts.flatMap((c) =>
         c.scope === "file" || c.project === undefined ? [] : [{ ...c, project: null }],
       );
-    return open && l.field !== "project" && isRemembered(l) ? [] : l.contexts;
+    return open && l.field !== "project" ? withoutPast(l.contexts) : l.contexts;
   });
 }
 

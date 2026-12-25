@@ -26,6 +26,7 @@ need() {
 export DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}" DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
 UNIT=tests/cot-gia-hieu-phay-nghin.test.ts
 BESIDE=tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts
+ANSWER=tests/cot-gia-hieu-phay-nghin-doi-y.test.ts
 SWEEP=tests/cot-gia-hieu-phay-nghin-quet.test.ts
 SIGNED=tests/gia-so-tran-dung-don-vi.test.ts
 SCREEN=tests/cot-gia-hieu-phay-nghin-man.test.tsx
@@ -34,8 +35,8 @@ DB=tests/db/cot-gia-hieu-phay-nghin.db.test.ts
 vt() { passed npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 
 case "${1:-}" in
-  E1) need "$UNIT" "$BESIDE"; vt "$UNIT" "$BESIDE" ;;
-  E2) need "$SWEEP" "$SIGNED"; vt "$SWEEP" "$SIGNED" ;;
+  E1) need "$UNIT" "$BESIDE" "$ANSWER"; vt "$UNIT" "$BESIDE" "$ANSWER" ;;
+  E2) need "$SWEEP" "$SIGNED" "$ANSWER"; vt "$SWEEP" "$SIGNED" "$ANSWER" ;;
   E4) need "$DB"; passed npx vitest run -c vitest.db.config.ts "$DB" --reporter=verbose ;;
   E5) need "$SCREEN"; vt "$SCREEN" ;;
   anh) need "$SPEC"; PHAY_NGHIN_ANH=1 passed npx playwright test "$SPEC" --project=1440 -g "pictures for E6" --reporter=list ;;

@@ -172,7 +172,8 @@ rules:
   - id: price-unit-remembered-asks
     description: >-
       The price unit an earlier import left on the project of a file only puts a cell in doubt, the same in every spelling
-      of its number. Under a header that names a price and no unit, with millions or billions remembered a bare number of
+      of its number, and only once that project is settled for the file: one nobody confirmed, or one the person changed,
+      asks about nothing. Under a header that names a price and no unit, with millions or billions remembered a bare number of
       1 to 100 million asks a person, and with millions per square metre one of 1 to 500 million. A small closing price
       beside asking prices in full is written only where it makes a price near them, and asks otherwise. Beside asking
       prices whose header says how they are read, a closing price in those ranges asks only when it is more than five
@@ -198,7 +199,9 @@ rules:
       A value the machine can read in more than one way is never written before a person answers: a price more than five
       times over or under the middle price of its column, a cell Excel turned into a date, and a number with one group of
       three digits after a dot. The cell says which of these it is. A cell asked for its unit still counts when the others
-      are compared. A price is still written on a likely reading, without a question, by `price-unit-from-column`, by
+      are compared, except where a small number has a second unit to be in, or the remembered unit is millions per square
+      metre: those cells are left out of the middle. A closing price may be held against the middle asking price of its
+      file instead, by `price-unit-remembered-asks`. A price is still written on a likely reading, without a question, by `price-unit-from-column`, by
       `price-counted-in-thousands`, and by the unit remembered from an earlier import.
     implemented_in: src/modules/imports/mark.ts
   - id: repeated-code-one-listing

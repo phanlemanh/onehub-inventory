@@ -62,6 +62,7 @@ red() {
 vt() { echo "npx vitest run $* --coverage.enabled=false --maxWorkers=1"; }
 U=$(vt tests/cot-gia-hieu-phay-nghin.test.ts)
 C=$(vt tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts)
+A=$(vt tests/cot-gia-hieu-phay-nghin-doi-y.test.ts)
 W=$(vt tests/cot-gia-hieu-phay-nghin-quet.test.ts)
 V=$(vt tests/cot-gia-hieu-phay-nghin-man.test.tsx)
 D="npx vitest run -c vitest.db.config.ts tests/db/cot-gia-hieu-phay-nghin.db.test.ts"
@@ -94,7 +95,7 @@ if [ "${1:-nhanh}" = db ]; then
     '(price?.source === "values" ? price.priceBefore : undefined) ?? price?.priceUnit;' 'price?.priceUnit;' \
     'a guessed unit replaced the remembered one' "$B"
 else
-  for t in "$U" "$C" "$W" "$V"; do green "$t"; done
+  for t in "$U" "$C" "$A" "$W" "$V"; do green "$t"; done
   echo "ban sao xanh truoc khi pha"
   red "E1 · numbers in full counted by the reader of other columns" "$CONTEXT" \
     '(before ? bareInFull(t) : null) ?? readNumber(t)' 'readNumber(t)' 'two spellings read apart: ' "$U"
@@ -119,14 +120,23 @@ else
     'price?.priceBefore' 'the header was not heard' "$U"
   red "E1e · the unit taken back takes the remembered one along" "$CONTEXT" 'if (before) return {' \
     'if (before && l.id === "") return {' 'the remembered unit fell silent' "$U"
-  red "E1e · the unit of one project kept for another" "$CONTEXT" 'const follows = isRemembered(l) || ' \
-    'const follows = (!isSaid && isRemembered(l)) || ' 'the unit of one project asks about the file of another' "$U"
+  red "E1e · the unit of one project kept for another" "$CONTEXT" ': withoutPast(l.contexts);' \
+    ': l.contexts;' 'the unit of one project asks about the file of another' "$U"
+  red "E1e · the unit kept when only the project changes" "$CONTEXT" ': withoutPast(l.contexts);' ': l.contexts;' \
+    'the unit of one project asks about the file of another: ' "$A"
+  red "E1e · the unit of a project nobody confirmed" "$CONTEXT" '? withoutPast(l.contexts) : l.contexts' \
+    '? l.contexts : l.contexts' 'the unit of a project nobody confirmed still speaks' "$A"
+  red "E2b · the header brings back the unit taken back" "$CONTEXT" 'return c.priceUnit || !isRememberedUnder(column.header)' \
+    'return c.priceUnit' 'the unit a person took back is read from the header again: ' "$A"
+  red "E1e · the door knows two of the three remembered units" "$HTTP" \
+    'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"])' 'priceBefore: z.enum(["Billion", "Million", "Dong"])' \
+    'the import refused its own context: MillionPerSqm' "$U"
   red "E2 · far from both middles no longer asked" "$VALUE" \
     'priceFarBoth?.every((middle) => isFarPrice(value, middle))' 'false' \
     'a price far from the asking prices is now written: ' "$W"
   red "E2b · the old reading not kept under a header that settles" "$PAST" 'return isByCommas && isSettledByHeader' \
     'return false && isSettledByHeader' 'a column that says its unit changed: ' "$W"
-  red "E2b · any header remembers a unit" "$PAST" 'if (!isPlainHeader(header) || asksAllByHeader(header)) return undefined;' '' \
+  red "E2b · any header remembers a unit" "$PAST" 'if (!isRememberedUnder(header)) return undefined;' '' \
     'a column outside the promise changed: ' "$W"
   red "E2 · the remembered unit reads the column again" "$FACT" 'const said = unitFor(column, file);' \
     'const said = unitFor(column, file?.before ? { unit: file.before, guessed: "from-past" } : file);' \

@@ -625,7 +625,7 @@ describe("the unit an import leaves for the next one", () => {
     const unitOf = (answers: Parameters<typeof answered>[1]) =>
       settledOf(answered(lines, answers)).filter((c) => !c.project);
     expect(unitOf({ priceUnit: { priceUnit: null } }), "the remembered unit fell silent").toEqual([
-      { scope: "file", priceBefore: "Billion", source: "work-area" },
+      { scope: "file", priceBefore: "Billion", source: "person" },
     ]);
     expect(
       unitOf({ priceUnit: { priceUnit: null }, project: { project: doi } }),
@@ -676,6 +676,19 @@ describe("the door takes the contexts the preview gave (AC-7)", () => {
     const { status, table } = await preview([context!]);
     expect(status, "the import refused its own context").toBe(200);
     expect([0, 1, 2].map((r) => shown(table, r))).toEqual(["4.65ty", "4.7ty", "hỏi"]);
+  });
+
+  it("whichever unit was remembered, and with the unit of the file taken back", async () => {
+    for (const priceBefore of PAST)
+      for (const context of [
+        { scope: "file", priceUnit: "Dong", priceBefore, source: "values" },
+        { scope: "file", priceBefore, source: "person" },
+      ] satisfies ImportContext[]) {
+        const { status, table } = await preview([context]);
+        expect(status, `the import refused its own context: ${priceBefore}`).toBe(200);
+        const why = priceBefore === "MillionPerSqm" ? "m²" : "hỏi";
+        expect([0, 1, 2].map((r) => shown(table, r))).toEqual(["4.65ty", "4.7ty", why]);
+      }
   });
 
   it("without it, as an import opened before this row sends them", async () => {

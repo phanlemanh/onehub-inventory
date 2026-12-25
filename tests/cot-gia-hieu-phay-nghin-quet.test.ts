@@ -195,10 +195,8 @@ const middleOf = (values: readonly number[]): number | null => {
   const mid = Math.floor(s.length / 2);
   return s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 };
-/** «4.650,000» and «4,650.000» are 4650000 typed with both marks: such a column is held to the one typed with dots. */
+/** «4.650,000» and «4,650.000» are 4650000 typed with both marks: such a cell is held to the one typed with dots. */
 const BOTH_MARKS: readonly Cell[] = ["4.650,000", "4,650.000"];
-const isOfBothMarks = ({ rows }: FileOfPrices) =>
-  rows.some((r) => r.some((c) => BOTH_MARKS.includes(c)));
 const withDots = (file: FileOfPrices): FileOfPrices => ({
   ...file,
   rows: file.rows.map((r) => r.map((c) => (BOTH_MARKS.includes(c) ? 4_650_000 : c))),
@@ -283,7 +281,9 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
             // A column with commas is held to the one with dots, and that one to what it was.
             if (is !== dots[r]![c])
               expect.soft(is, `two spellings read apart: ${cell}`).toBe(dots[r]![c]);
-            if (spelling === "commas" || is === old || isOfBothMarks(file)) return;
+            if (spelling === "commas" || is === old) return;
+            // Only the cell itself is let off: the others of its column are held to what they were.
+            if (BOTH_MARKS.includes(file.rows[r]![c]!)) return;
             const change = changeOf(file, [r, c], [old, is]);
             if (change === null)
               expect
@@ -317,17 +317,17 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
     process.stdout.write(`cells outside the promise: ${JSON.stringify(outside)}\n`);
     // A limit moved leaves cells as they were, which the checks above cannot see, so the counts are held too.
     expect(changes, "how many cells each criterion changes").toEqual({
-      "AC-2 written→asked": 644,
-      "AC-2 asked→asked": 290,
-      "AC-3 written→asked": 560,
-      "AC-3 asked→asked": 178,
-      "AC-3 asked→written": 468,
-      "AC-4 asked→written": 6,
+      "AC-2 written→asked": 788,
+      "AC-2 asked→asked": 334,
+      "AC-3 written→asked": 634,
+      "AC-3 asked→asked": 222,
+      "AC-3 asked→written": 560,
+      "AC-4 asked→written": 10,
       "AC-8 written→asked": 96,
-      "AC-8 asked→asked": 484,
-      "AC-8 asked→written": 124,
-      "far written→asked": 88,
-      "reason asked→asked": 42,
+      "AC-8 asked→asked": 488,
+      "AC-8 asked→written": 132,
+      "far written→asked": 114,
+      "reason asked→asked": 66,
     });
     // Each group of AC-5 has columns to be wrong in.
     for (const header of [...IN_DOUBT, ...SAYS_UNIT, ...OTHERS, ...PLAIN])
