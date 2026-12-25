@@ -5,7 +5,7 @@ slug: tra-loi-thanh-ket-qua-goi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
-screens: [today, company-zalo]
+screens: [today, company-zalo, inbox]
 status: approved
 approved_by: Manh Phan
 approved_at: 2026-12-25
@@ -62,9 +62,10 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
 | today | được — gợi ý trong ngăn nhắn của việc mình, ghi, sửa, bỏ qua (AC-1, AC-4) | chặn — không có việc chủ nhà ở Hôm nay, không có gợi ý (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ (AC-8) |
+| inbox | được — đọc tin; thấy và ghi gợi ý của căn mình giữ, kể cả khi được giao cuộc hay kiêm Trưởng nhóm (AC-8) | chặn — không có gợi ý (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ; thấy dòng «Đã ghi» (AC-8) | chặn — không thấy gợi ý ở căn mình không giữ; thấy dòng «Đã ghi» (AC-8) |
 | company-zalo | chặn — không đổi được công tắc (AC-7) | chặn — không đổi được công tắc (AC-7) | chặn — không đổi được công tắc (AC-7) | được — bật, tắt việc đọc tin (AC-7) |
 
-Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): xét theo từng căn, không theo tên vai (AC-8). Giữ căn nào thì thấy và ghi gợi ý của căn ấy, kể cả khi kiêm Trưởng nhóm hay được giao cuộc; căn không giữ thì đọc tin như thường, không thấy gợi ý.
+Hộp thư xét theo từng căn, không theo tên vai (AC-8). Giữ căn nào thì thấy và ghi gợi ý của căn ấy, kể cả khi kiêm Trưởng nhóm hay được giao cuộc; căn không giữ thì đọc tin như thường, không thấy gợi ý.
 
 ## Out of scope
 
