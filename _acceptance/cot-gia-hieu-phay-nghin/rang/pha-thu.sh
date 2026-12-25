@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # The red directions of cot-gia-hieu-phay-nghin: each one breaks ONE thing in a copy of the code and must turn its measure
-# red with the message evals.yaml pins. The repository itself is never changed.
-# Usage: bash _acceptance/cot-gia-hieu-phay-nghin/rang/pha-thu.sh [nhanh|db]
-#   nhanh (default): E1 to E1e, E2, E2b, E3, E5, no database · db: E4 and E4b, after make db-up DB_LANE=a DB_PORT=5583
+# red with the message evals.yaml pins, said by the failed assertion itself (do-dung.mjs). The repository is never changed.
+# Usage: bash _acceptance/cot-gia-hieu-phay-nghin/rang/pha-thu.sh [nhanh|E1|E2|E4|E5]
+#   nhanh (default): all of E1, E2 and E5, no database · E4: with E4b, after make db-up DB_LANE=a DB_PORT=5583
+# chay.sh runs each group after the green side of its eval. E1 takes E1b to E1e and E3 along (E3 itself is `make check`,
+# and its red case stands in the same test file), E2 takes E2b.
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
-REPO=$PWD
 RECORD=_acceptance/cot-gia-hieu-phay-nghin
 export NO_COLOR=1 DATABASE_URL= ANTHROPIC_API_KEY= DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}"
 COPY=$(mktemp -d)
@@ -27,6 +28,13 @@ STORE=src/modules/imports/store.ts
 WIZARD=src/modules/imports/ui/import-wizard.tsx
 PICK=src/modules/imports/ui/file-context.tsx
 COPYTEXT=src/modules/imports/ui/copy.ts
+GROUP=${1:-nhanh}
+case "$GROUP" in
+  nhanh) ONLY='^E[1235]' ;;
+  E1) ONLY='^E[13]' ;;
+  E2 | E4 | E5) ONLY="^$GROUP" ;;
+  *) echo "unknown group: $GROUP" >&2; exit 2 ;;
+esac
 bad=0
 n=0
 
@@ -39,25 +47,44 @@ if text.count(old) != 1:
 open(path, "w", encoding="utf-8").write(text.replace(old, new))
 '
 
+# One break in a copy of its own; prints one line, and exits 1 when the measure did not see it for the reason it was made.
+one() {
+  local name=$1 file=$2 mine="$COPY.$n" out rc why
+  cp -R "$COPY" "$mine"
+  if ! python3 -c "$BREAK" "$mine/$file" "$3" "$4"; then
+    echo "HONG · $name: the text to break is not there exactly once"
+    rm -r "$mine"
+    return 1
+  fi
+  out=$(cd "$mine" && bash -c "$6" 2>&1)
+  rc=$?
+  rm -r "$mine"
+  if why=$(printf '%s\n' "$out" | node "$RECORD/rang/do-dung.mjs" "$5") && [ "$rc" -ne 0 ]; then
+    echo "DO DUNG · $name · «$5»"
+    return 0
+  fi
+  echo "HONG · $name: exit $rc, $why"
+  printf '%s\n' "$out" | tail -5
+  return 1
+}
+
+# The breaks do not touch each other, so a few run at once; the database takes one at a time.
+AT_ONCE=${PHA_ONCE:-4}
+[ "$GROUP" = E4 ] && AT_ONCE=1
+started=""
+collect() {
+  local job
+  for job in $started; do wait "$job" || bad=$((bad + 1)); done
+  started=""
+}
+
 # red <name> <file> <text to find, exactly once> <text to put there> <pinned message> <command run in the copy>
 red() {
-  local name=$1 file=$2 out rc
+  [[ "$1" =~ $ONLY ]] || return 0
   n=$((n + 1))
-  if ! python3 -c "$BREAK" "$COPY/$file" "$3" "$4"; then
-    echo "HONG · $name: the text to break is not there exactly once"
-    bad=$((bad + 1))
-    return
-  fi
-  out=$(cd "$COPY" && bash -c "$6" 2>&1)
-  rc=$?
-  cp "$REPO/$file" "$COPY/$file"
-  if [ "$rc" -ne 0 ] && [[ "$out" == *"$5"* ]]; then
-    echo "DO DUNG · $name · «$5»"
-  else
-    echo "HONG · $name: exit $rc, message «$5» not seen"
-    printf '%s\n' "$out" | tail -5
-    bad=$((bad + 1))
-  fi
+  one "$@" &
+  started="$started $!"
+  [ $((n % AT_ONCE)) -ne 0 ] || collect
 }
 
 vt() { echo "npx vitest run $* --coverage.enabled=false --maxWorkers=1"; }
@@ -66,6 +93,13 @@ C=$(vt tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts)
 A=$(vt tests/cot-gia-hieu-phay-nghin-doi-y.test.ts)
 W=$(vt tests/cot-gia-hieu-phay-nghin-quet.test.ts)
 V=$(vt tests/cot-gia-hieu-phay-nghin-man.test.tsx)
+# The table of the answers prints one line for each cell that reads wrongly, thousands for one break: only the case that
+# says the pinned message runs. A name that fits no case ends green, which is no red.
+NAMED="$A -t 'the person names Million'"
+EMPTY="$A -t 'the person leaves it empty'"
+SILENT="$A -t 'the person says nothing'"
+GUESSED="$A -t 'the numbers of a file under a plain header'"
+CLOSING="$A -t 'a closing price beside it'"
 D="npx vitest run -c vitest.db.config.ts tests/db/cot-gia-hieu-phay-nghin.db.test.ts"
 # The signed case of nap-tep-boi-canh-va-bo-sung whose answer AC-10 changed.
 B="npx vitest run -c vitest.db.config.ts tests/db/nap-tep-boi-canh.db.test.ts -t 'a unit of past imports gives way'"
@@ -78,7 +112,7 @@ green() {
   fi
 }
 
-if [ "${1:-nhanh}" = db ]; then
+if [ "$GROUP" = E4 ]; then
   green "$D"
   green "$B"
   echo "ban sao xanh truoc khi pha"
@@ -96,7 +130,13 @@ if [ "${1:-nhanh}" = db ]; then
     '(price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;' 'price?.priceUnit;' \
     'a guessed unit replaced the remembered one' "$B"
 else
-  for t in "$U" "$C" "$A" "$W" "$V"; do green "$t"; done
+  case "$GROUP" in
+    E1) of=("$U" "$C" "$A") ;;
+    E2) of=("$A" "$W") ;;
+    E5) of=("$V") ;;
+    *) of=("$U" "$C" "$A" "$W" "$V") ;;
+  esac
+  for t in "${of[@]}"; do green "$t"; done
   echo "ban sao xanh truoc khi pha"
   red "E1 · numbers in full counted by the reader of other columns" "$CONTEXT" \
     'inFull(t) ?? readNumber(t);' 'readNumber(t);' 'two spellings read apart: ' "$U"
@@ -128,25 +168,28 @@ else
   red "E1e · the unit of one project kept for another" "$CONTEXT" ': withoutPast(l.contexts);' \
     ': l.contexts;' 'the unit of one project asks about the file of another' "$U"
   red "E1e · the unit kept when only the project changes" "$CONTEXT" ': withoutPast(l.contexts);' ': l.contexts;' \
-    'the unit of one project asks about the file of another: ' "$A"
+    'the unit of one project asks about the file of another: ' "$SILENT"
   red "E1e · the unit of a project nobody confirmed" "$CONTEXT" '? withoutPast(l.contexts) : l.contexts' \
-    '? l.contexts : l.contexts' 'the unit of a project nobody confirmed still speaks' "$A"
+    '? l.contexts : l.contexts' 'the unit of a project nobody confirmed still speaks' "$SILENT"
   red "E2b · the header brings back the unit taken back" "$CONTEXT" 'isRememberedUnder(column.header) && priceOfColumn(' \
-    'priceOfColumn(' 'the unit a person took back is read again: ' "$A"
+    'priceOfColumn(' 'the unit a person took back is read again: ' "$EMPTY"
   red "E2b · the numbers of the file win over the unit a person names" "$CONTEXT" \
     'if (!c.priceBefore) return [c];' 'if (!c.priceBefore) return priceOfColumn(column, rows, undefined)?.contexts ?? [c];' \
-    'is not obeyed: ' "$A"
+    'is not remembered: ' "$NAMED"
+  red "E2b · an answer that names a unit taken for an empty one" "$CONTEXT" \
+    'field === "priceUnit" && value === null && l.contexts[0]?.priceBefore;' \
+    'field === "priceUnit" && l.contexts[0]?.priceBefore;' 'is not obeyed: ' "$NAMED"
   red "E2b · a closing price read in the unit taken back" "$PAST" '&& !file?.isTakenBack ?' '?' \
-    'an empty answer writes a closing price: «Giá chốt»' "$A"
+    'an empty answer writes a closing price: «Giá chốt»' "$CLOSING"
   red "E2b · the same under a closing header that says that unit" "$PAST" 'return file.isTakenBack ? undefined : {' 'return {' \
-    'an empty answer writes a closing price: «Giá chốt (triệu)»' "$A"
+    'an empty answer writes a closing price: «Giá chốt (triệu)»' "$CLOSING"
   red "E2b · every closing price asked once the unit is taken back" "$PAST" \
     '  if (!isBesideFull || before === "Billion") return own;' \
     '  if (isBesideFull && file?.isTakenBack) return { bare: "all" }; if (!isBesideFull || before === "Billion") return own;' \
-    'an empty answer asks about a sure closing price: ' "$A"
+    'an empty answer asks about a sure closing price: ' "$CLOSING"
   red "E1e · the unit read off the numbers stands on the rows" "$TABLE" \
     'const left = context.priceUnit && leftUnit ? { ...context, priceUnit: leftUnit } : context;' 'const left = context;' \
-    'a guess replaced the remembered unit: ' "$A"
+    'a guess replaced the remembered unit: ' "$GUESSED"
   red "E1e · the door knows two of the three remembered units" "$HTTP" \
     'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"])' 'priceBefore: z.enum(["Billion", "Million", "Dong"])' \
     'the import refused its own context: MillionPerSqm' "$U"
@@ -157,6 +200,8 @@ else
     'return withMiddle;' 'a column that says its unit changed: ' "$W"
   red "E2b · any header remembers a unit" "$PAST" 'if (!isRememberedUnder(header)) return undefined;' '' \
     'a column outside the promise changed: ' "$W"
+  red "E2b · the remembered unit wins over the doubt of the header" "$PAST" 'if (!isRememberedUnder(header)) return undefined;' '' \
+    'a header in doubt is now written: ' "$W"
   red "E2 · the remembered unit reads the column again" "$FACT" 'const said = unitFor(column, file);' \
     'const said = unitFor(column, file?.before ? { unit: file.before, guessed: "from-past" } : file);' \
     'an asked cell is now written: 46500' "$W"
@@ -176,6 +221,7 @@ else
     'a cell that is no number in full is counted' "$V"
 fi
 
+collect
 if [ "$n" -eq 0 ] || [ "$bad" -gt 0 ]; then
   echo "HONG · $bad of $n red directions"
   exit 1

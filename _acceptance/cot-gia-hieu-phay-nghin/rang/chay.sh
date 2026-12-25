@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Commands of the record cot-gia-hieu-phay-nghin, one per eval, run from the repository root.
 # Usage: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh <E1|E2|E4|E5|anh>
-# E1b to E1e run with E1, E2b with E2 and E4b with E4 (evals.yaml gives them the same command). E4 needs this record's
+# E1b to E1e run with E1, E2b with E2 and E4b with E4 (evals.yaml gives them the same command). Each command then breaks a
+# copy of the code (pha-thu.sh) and asks for the red its eval promises; the red of E3 runs with E1. E4 needs this record's
 # lane DB first: make db-up DB_LANE=a DB_PORT=5583. The test files are written after the scope gate; until then a command exits 4.
 # «anh» takes the pictures of E6, no database.
 set -euo pipefail
@@ -32,13 +33,14 @@ SIGNED=tests/gia-so-tran-dung-don-vi.test.ts
 SCREEN=tests/cot-gia-hieu-phay-nghin-man.test.tsx
 SPEC=tests/e2e/cot-gia-hieu-phay-nghin.spec.ts
 DB=tests/db/cot-gia-hieu-phay-nghin.db.test.ts
+red() { bash _acceptance/cot-gia-hieu-phay-nghin/rang/pha-thu.sh "$1"; }
 vt() { passed npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 
 case "${1:-}" in
-  E1) need "$UNIT" "$BESIDE" "$ANSWER"; vt "$UNIT" "$BESIDE" "$ANSWER" ;;
-  E2) need "$SWEEP" "$SIGNED" "$ANSWER"; vt "$SWEEP" "$SIGNED" "$ANSWER" ;;
-  E4) need "$DB"; passed npx vitest run -c vitest.db.config.ts "$DB" --reporter=verbose ;;
-  E5) need "$SCREEN"; vt "$SCREEN" ;;
+  E1) need "$UNIT" "$BESIDE" "$ANSWER"; vt "$UNIT" "$BESIDE" "$ANSWER"; red E1 ;;
+  E2) need "$SWEEP" "$SIGNED" "$ANSWER"; vt "$SWEEP" "$SIGNED" "$ANSWER"; red E2 ;;
+  E4) need "$DB"; passed npx vitest run -c vitest.db.config.ts "$DB" --reporter=verbose; red E4 ;;
+  E5) need "$SCREEN"; vt "$SCREEN"; red E5 ;;
   anh) need "$SPEC"; PHAY_NGHIN_ANH=1 passed npx playwright test "$SPEC" --project=1440 -g "pictures for E6" --reporter=list ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
 esac
