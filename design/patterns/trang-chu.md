@@ -11,7 +11,7 @@ mau_dang_chay:
 khe_bat_buoc: [queue-frame, task-row, one-button, result-panel]
 cam_ngoai_khuon: [DataGrid, DataGridTable, Table, DataRegion]
 ngoai_le: []
-nhan_viec: Đầu chủ mở Hôm nay mỗi sáng, gọi chủ nhà những căn giá đứng yên và ghi chủ nhà nói gì
+nhan_viec: Đầu chủ mở Hôm nay mỗi sáng, gọi hay nhắn chủ nhà những căn giá đứng yên và ghi chủ nhà nói gì
 ---
 
 Họ màn Trang chủ (`home` trong `design/screens/_shared.yaml`), mở ở hàng 14 (`_acceptance/hom-nay`). Chủ kho duyệt ở Cổng
@@ -25,6 +25,10 @@ quyết định 0019).
 Mục tiêu → kết quả → hành động. Trang chủ không phải bảng số: đầu trang là một dòng kết quả nói mục tiêu đang ở đâu,
 dưới đó là các khung việc sinh ra chính kết quả ấy. Mỗi khung việc là một danh sách người xem làm được ngay, mỗi dòng một
 nút làm việc đó; làm xong thì dòng rời khung và dòng kết quả đổi theo, không tải lại trang.
+
+Cạnh nút ghi việc, một dòng có thể mang thêm **nhiều nhất một nút nhắn**. Chủ kho chọn lối A ở Cổng Phạm vi của
+`nhan-chu-nha-tu-hom-nay` (Hỏi-1, 24/12/2026): hai nút viền cạnh nhau, nút ghi việc giữ chỗ, chữ và việc như trước. Nhắn không
+làm xong việc: dòng ở lại khung và mang dấu đã nhắn, hai số của dòng kết quả không đổi.
 
 Dòng kết quả và khung việc đọc cùng một luật: hai số của dòng là hai số của luật đã dựng danh sách, không đếm lần hai.
 Một khung việc nào cũng có đúng một chỉ số nó làm tươi, và một chỉ số nào cũng có ít nhất một khung việc kéo nó lên —
@@ -40,7 +44,7 @@ trang này dành cho ai, không thấy việc của người khác.
 | Đầu trang    | `result-line` — dòng kết quả của mục tiêu                                     | không    | «Hàng tươi 3/5 căn · còn 2 căn …»   |
 | Khung        | `queue-frame` — một `FramedList`, tên khung là tên danh sách, dòng đếm là số  | có       | «Gọi chỉnh giá» · «2 căn»           |
 | Dòng         | `task-row` — `ListFace` của căn, chữ phụ nói vì sao căn nằm ở đây             | có       | «Giá giữ 12 ngày»                   |
-| Cuối dòng    | `one-button` — đúng một nút làm việc của dòng                                 | có       | «Ghi cuộc gọi»                      |
+| Cuối dòng    | `one-button` — một nút ghi việc của dòng, kèm nhiều nhất một nút nhắn         | có       | «Ghi cuộc gọi», cạnh nó «Nhắn»      |
 | Ngăn kết quả | `result-panel` — ngăn ghi kết quả của việc, phải trên màn rộng, đáy trên điện | có       | «Kết quả cuộc gọi», bốn lối H G B K |
 
 ## Danh sách việc ↔ chỉ số
@@ -71,7 +75,7 @@ Màn: today
 
 - Khung và bố cục
 - Dòng kết quả đầu trang
-- Dòng việc: căn, vì sao, một nút
+- Dòng việc: căn, vì sao, một nút ghi việc và nhiều nhất một nút nhắn
 - Ngăn kết quả
 - Trạng thái chờ, rỗng, lỗi, không đủ quyền
 - Chữ và nhãn

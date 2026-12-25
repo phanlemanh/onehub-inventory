@@ -2,7 +2,7 @@ import { formatMoney } from "@/lib/format";
 import { label, type TransactionKind } from "@/modules/company-config";
 import type { TodayItem, TodayReminder } from "@/modules/listings";
 
-// Row ZL-5 (nhan-chu-nha-tu-hom-nay): the question already written when a list agent presses «Nhắn» on a row of Today.
+// Row ZL-5 (nhan-chu-nha-tu-hom-nay): the question already written when a list agent asks to write from a row of Today.
 // The person reads it, changes it and sends it; nothing here sends. It goes to someone outside the brokerage, so it is
 // built from the four things of AskFacts and nothing else: no name of a person, no note, no other price, no day count.
 
