@@ -61,6 +61,7 @@ evals:
     paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin-man.test.tsx", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
     expected: "exit 0; ở màn Nạp tệp: dòng ở Xem trước hiện khi và chỉ khi có ô bị hỏi vì đơn vị nhớ; làm đúng lời dòng ấy, kể cả chọn lại đúng chữ đang hiện sẵn, thì không ô nào còn hỏi vì đơn vị nhớ, cột đã ghép và câu đã trả lời còn nguyên. Tệp thử có bốn căn từ 4,65 tới 5 tỷ và một ô 15.000.000: ô ấy vẫn hỏi, lý do «xa các giá khác». Dòng không đếm ô giá chốt `75`. Tệp giá chào `4,65`, giá chốt `4.600.000`: ô được hỏi mà không có dòng. Chiều đỏ: bỏ điều kiện giá chào theo tỷ → 'the line advises a unit the asking prices do not use'; lựa chọn không thắng đơn vị nhớ → 'the choice for the file did not settle the cells'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  # The kit reads chay_rieng on test and script evals only, so E6 cannot carry it: its pictures are taken alone, before the round.
   - id: E6
     criterion: AC-6
     executor: ui-check
@@ -69,8 +70,8 @@ evals:
     layer: ui-observed
     paths: ["src/modules/imports/**", "tests/e2e/cot-gia-hieu-phay-nghin.spec.ts", "tests/e2e/dung-yen.ts", "tests/e2e/sua-trang.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
     steps:
-      - "Open _acceptance/cot-gia-hieu-phay-nghin/evidence/e6-1-xem-truoc-1440.png and e6-2-xem-truoc-768.png: the preview step of the import screen for a file whose price column is headed «Giá» and holds prices such as 4,650,000 while the last import was read in billions. Both come from one run of `bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh anh` at the graded commit, on the real ImportWizard."
-      - "Answer each question of this eval from the images only."
+      - "Open _acceptance/cot-gia-hieu-phay-nghin/evidence/e6-1-xem-truoc-1440.png and e6-2-xem-truoc-768.png: the preview step of the import screen for a file whose price column is headed «Giá» and holds prices such as 4,650,000 while the last import was read in billions. Both come from one run of `bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh anh` at the graded commit, on the real ImportWizard, taken alone before the round starts."
+      - "Answer each question of this eval from the images only. Do not run that command or start a browser during the round: a missing or older picture is a failed eval, not one to take again."
     question: "Người nạp có đọc được ngay vì sao máy hỏi giá, hỏi bao nhiêu ô, và làm gì để bỏ cả loạt không? Có thấy ô bị hỏi khác ô đã đọc được không, kể cả khi không phân biệt được màu? Ở khổ 768, khổ nhỏ nhất mà màn này mở, dòng ấy có bị cắt, hoặc trang có bị đẩy rộng không?"
     expected: "Hai ảnh ở _acceptance/cot-gia-hieu-phay-nghin/evidence/; hai câu đầu trả lời có, câu cuối trả lời không, chỉ được vào ảnh."
     evidence_required: [run_id, verifier, verified_at, screenshot, observed]
