@@ -26,8 +26,8 @@ sources:
 ## Status
 
 Accepted, 2026-12-24. Chủ kho duyệt Cổng Phạm vi và kế hoạch của hàng ZL-3 (`hop-thu-giao-va-quyen`) cùng ngày.
-Ngày 25/12/2026 chủ kho cho thêm quyền của phần nối Zalo ở 074 và 075, và nhận giới hạn 60 giây. **Mười một quyền còn chưa có lời chủ kho:** xem
-mục Decision.
+Ngày 25/12/2026 chủ kho cho thêm quyền của phần nối Zalo ở 074 và 075, và nhận giới hạn 60 giây; 15:38 cùng ngày cho mười
+một quyền đọc còn lại (mục Decision).
 
 ## Context
 
@@ -81,7 +81,9 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
   (tối đa 60 giây), thì lượt tìm vẫn đi. Hết khi ZL-8a vào, vì hàng ấy cho Trưởng nhóm tìm cả khách mua.
   Bịt thì `quy_hang_identity`, vai vốn đã đọc được số của liên hệ, đọc thêm cột số của việc (`messaging_tasks.phone`), và
   `app.messaging_task_still_stands` thêm một điều kiện; không vai nào mới được thấy số điện thoại. Bài «a typed number saved as a buyer while it waits» ghi đúng hành vi này.
-- **Mười một quyền CHƯA CÓ LỜI CHỦ KHO,** hỏi một lần. Chưa có lời thì hàng này không được gộp.
+- **Mười một quyền đọc, chủ kho cho đủ** («A cả bảy», 15:38:13 ngày 25/12/2026, sổ `hop-thu-giao-va-quyen`, dòng `d-20261225T090354Z-208`). Đi kèm: Quản
+  trị sàn thấy tên liên hệ trong Hộp thư dù không mở được mục Liên hệ, và bài `vai-danh-tinh-chi-doc-cot-can` của hàng 18a đổi một dòng. Thêm
+  quyền nào nữa thì phải hỏi lại.
   - Vai `quy_hang_identity` đọc thêm bốn cột: loại liên hệ (`contacts.contact_types`, 074), liên hệ mà người lạ được lưu thành
     (`conversations.saved_contact`, 074), tên liên hệ (`contacts.full_name`, 075), số người lạ tự khai (`conversations.claimed_phone`, 076).
   - Vai của dịch vụ gọi thêm năm hàm của 076: `app.messaging_kept`, `app.messaging_sides`, `app.messaging_numbers`,

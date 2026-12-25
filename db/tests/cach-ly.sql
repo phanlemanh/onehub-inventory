@@ -880,8 +880,8 @@ insert into ham_cho_phep values
   -- 2026-12-24). The case giao-cuoc-theo-san holds them.
   ('app.my_conversations', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   -- Ids only, of the company of the session: the conversations the row rules close to every role because the contact was removed.
-  -- NOT YET APPROVED: the plan does not name it, and row 169 of the ledger is the coordinator's word, not the owner's.
-  ('app.conversations_of_removed_contacts', 'quy_hang_identity', 'chờ lời chủ kho'),
+  -- The owner's word of 2026-12-25, 15:38: one of the eleven rights to read.
+  ('app.conversations_of_removed_contacts', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261225T090354Z-208'),
   ('app.contact_number_side', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   ('app.keep_contact_numbers', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   ('app.keep_owner_side', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
@@ -899,8 +899,8 @@ insert into ham_cho_phep values
   ('app.messaging_claim', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   ('app.messaging_call_card', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   ('app.messaging_confirm', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
-  -- NOT YET APPROVED: the plan names app.messaging_lock, which no person calls, and not this door to it.
-  ('app.conversation_lock', 'quy_hang_messaging', 'chờ lời chủ kho');
+  -- The door to app.messaging_lock, which no person calls: another of the eleven.
+  ('app.conversation_lock', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261225T090354Z-208');
 -- Not here: app.end_assignment_on_move and app.write_assignment_ended of 075. Their triggers watch conversations.contact_id, which
 -- the API role may not write, so it can never set them off; tests/db/bang-quyen.db.test.ts lists them with every other definer.
 do $$
@@ -3816,6 +3816,8 @@ insert into conversations (id, company_id, channel_id, account, zalo_user, conta
 insert into number_lookups (company_id, number_id, account, conversation_id)
   select company_id, id, 'x', '00000000-0000-4000-8000-0000000000e1' from contact_numbers where contact_id = '00000000-0000-4000-8000-0000000000d1';
 insert into conversation_viewers (company_id, conversation_id, user_id) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000a3');
+insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'note', '00000000-0000-4000-8000-0000000000a3', '[Tên]', 'x', gen_random_uuid());
 do $$
 declare dong int; cot text;
 begin
@@ -3887,12 +3889,29 @@ begin
   foreach cot in array array['contact_id', 'earlier_contact_ids', 'saved_contact', 'claimed_phone', 'left_merge_at', 'stood_before'] loop
     perform pg_temp.phai_loi('giao-cuoc-theo-san', format('update conversations set %I = null', cot), 'permission denied');
   end loop;
+  -- The other new columns, each by name: company B reads none of A's rows by it and changes none.
+  foreach cot in array array['conversations.assignment_seen_at', 'conversations.claimed_result', 'conversations.assigned_by', 'conversations.assignment',
+                             'conversation_entries.about_user_id', 'conversation_entries.about_name', 'conversation_entries.owner_contact_id',
+                             'conversation_entries.told_apart', 'conversation_entries.number_id',
+                             'messaging_channels.first_connected_at', 'messaging_channels.account_changed_at'] loop
+    bang := split_part(cot, '.', 1);
+    execute format('select count(*) from (select %I from %I where company_id = ''00000000-0000-4000-8000-00000000000a'') x', split_part(cot, '.', 2), bang) into dong;
+    if dong <> 0 then raise exception 'HỎNG giao-cuoc-theo-san: sàn B đọc % dòng của A theo cột %', dong, cot; end if;
+    begin
+      execute format('update %I set %I = null where company_id = ''00000000-0000-4000-8000-00000000000a''', bang, split_part(cot, '.', 2));
+      get diagnostics dong = row_count;
+      if dong <> 0 then raise exception 'HỎNG giao-cuoc-theo-san: sàn B đổi % dòng của A ở cột %', dong, cot; end if;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
   perform pg_temp.phai_loi('giao-cuoc-theo-san', 'insert into conversation_entries (company_id, conversation_id, kind, number_id) values (app.current_company_id(), ''00000000-0000-4000-8000-0000000000e1'', ''confirm'', gen_random_uuid())', 'permission denied');
 
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a3', true);
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
   select count(*) into dong from conversations;
   if dong <> 1 then raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — Trưởng nhóm sàn A thấy % cuộc', dong; end if;
+  select count(*) into dong from conversation_entries;
+  if dong <> 1 then raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — Trưởng nhóm sàn A thấy % dòng', dong; end if;
   if app.contact_number_side('00000000-0000-4000-8000-0000000000d1', '0900000001') is distinct from '00000000-0000-4000-8000-0000000000d1' then
     raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — sàn A không đọc được nguồn số của mình';
   end if;

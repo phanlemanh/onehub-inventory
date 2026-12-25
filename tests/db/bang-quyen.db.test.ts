@@ -2618,14 +2618,14 @@ const REVIEWED_DEFINERS = [
   // hop-thu-giao-va-quyen#d-20261224T142617Z-108).
   "app.messaging_in_charge",
   "app.my_conversations",
-  // Added on 2026-12-25 on the word of the coordinator: it closes conversations and opens none.
+  // The owner's word of 2026-12-25 (hop-thu-giao-va-quyen#d-20261225T090354Z-208): it closes conversations and opens none.
   "app.conversations_of_removed_contacts",
   "app.conversations_in_charge",
   "app.contact_number_side",
   "app.keep_contact_numbers",
   "app.keep_owner_side",
   // Added to 074 on 2026-12-25, after that approval, and named by the coordinator: the rule under both questions and who is a
-  // mere buyer, which no role may call, and whether a waiting task may still go. The last one waits for the owner's word.
+  // mere buyer, which no role may call, and whether a waiting task may still go. The owner allowed the last one (row 190).
   "app.messaging_right_holds",
   "app.messaging_only_buys",
   "app.messaging_task_still_stands",
