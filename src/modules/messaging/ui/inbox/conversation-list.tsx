@@ -9,6 +9,7 @@ import { cn } from "cn";
 
 import { foldCode } from "@/components/candidate/grid-view";
 import { PaneState, Working } from "@/components/candidate/pane-state";
+import { RegionError } from "@/components/candidate/region-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Badge } from "@/components/reui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -82,6 +83,7 @@ export function ConversationList({
   onOpen,
   lookups,
   onSearch,
+  onRetry,
 }: {
   inbox: InboxView;
   now: Date;
@@ -94,6 +96,8 @@ export function ConversationList({
   lookups: Lookups;
   /** A search began, or is over. */
   onSearch?: (on: boolean) => void;
+  /** Reads the list again, now. */
+  onRetry?: () => void;
 }) {
   const [card, setCard] = useState<Card>("open");
   const [query, setQuery] = useState("");
@@ -113,6 +117,8 @@ export function ConversationList({
     { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
   ].filter((group) => group.owners.length > 0);
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
+  // What was found stands, and is not all there may be.
+  const isUnread = searching && inbox.everyOwner === "unread";
   const canLookUp = inbox.owners.length > 0 || inbox.everyOwner !== undefined;
 
   return (
@@ -173,7 +179,7 @@ export function ConversationList({
           <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
             <Working>{INBOX_COPY.finding}</Working>
           </p>
-        ) : groups.length === 0 ? (
+        ) : groups.length === 0 && !isUnread ? (
           <Nobody searching={searching} atAll={conversations.length === 0} place={place} />
         ) : null}
         {groups.map(({ title, owners, talking }, n) => (
@@ -200,6 +206,7 @@ export function ConversationList({
             </ul>
           </section>
         ))}
+        {isUnread ? <RegionError onRetry={onRetry} /> : null}
       </div>
     </div>
   );

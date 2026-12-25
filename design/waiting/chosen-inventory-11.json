@@ -1,0 +1,21 @@
+{
+  "id": "chosen-inventory-11",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Người tìm thấy đang gắn với liên hệ khác: Trưởng nhóm được bảo gọi hỏi lại rồi gộp, vai khác được bảo nhờ Trưởng nhóm",
+      "where": "src/modules/messaging/ui/person/copy.ts:75",
+      "basis": "Bảng trạng thái của ZL-3, dòng gắn liên hệ khác; hồ sơ căn dùng cùng câu với Hộp thư"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát chữ ZL-3 thêm ở phần Chủ nhà của hồ sơ căn trên văn bản, so với design/language.md; không chạy gói của lệnh soát thiết kế, và chưa xem trên ảnh của màn chạy thật; ảnh được xem trước vòng chấm. Kết quả: không câu nào sai, giữ nguyên",
+      "where": "src/modules/messaging/ui/person/copy.ts:75",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "754ee3f464541b0b"
+}
