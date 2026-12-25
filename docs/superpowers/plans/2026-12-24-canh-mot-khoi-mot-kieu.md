@@ -314,15 +314,17 @@ check is red in four places of `src/modules/messaging/ui/inbox/`. Read on that b
 | `inbox-screen.tsx`, `open` (`:265`) | the address of one conversation | an `openers` reason: no record panel here, the draft is kept |
 | `inbox-screen.tsx`, `back` (`:269`) | the address of the list         | the same                                                     |
 
-- [ ] First the proof, then the reasons. The text is held by `InboxDrafts` (`drafts.tsx`), one box per conversation and pane, and
-      `src/app/(app)/layout.tsx` stands it around every screen, so changing the conversation should lose nothing. `drafts.test.tsx` holds this for
-      bare boxes (each conversation has its own; still there after another screen), and `inbox-screen.test.tsx` for leaving the inbox and coming
-      back. No case found on that branch goes from one conversation to another on the screen itself.
-- [ ] Write that case: type in conversation 1, press conversation 2 in the list, its box is empty, go back to 1, the words are all there; the same
-      for the note. Show it red once with the draft held by `WriteBox` itself. Green: add the four reasons, no new question. Red: a place that
-      loses words, so stop there and tell the supervisor.
-- [ ] Read the line numbers and expressions again on the merged code, and count what ZL-4 adds by itself (its greeting is a third box of
-      `InboxDrafts`). Then `make check`.
+Tried on 25/12 on a local draft branch, `draft/nq-b-with-zalo-inbox`, that joins `d6e0f70ea` (G-2512-710). The typed check was red in these
+four places and no other; with the reasons it is green, and the checks of locked buttons, dates, head buttons and debts are green too.
+
+- [ ] Take the reasons from the last commit of that branch (`git cherry-pick draft/nq-b-with-zalo-inbox`). A reason that says words are kept
+      now names its tests (`proof`), and a case fails when one of them is gone. Conflict expected in `design/release-notes.md`: keep both.
+- [ ] No case to write: ZL-2 already holds all of it. Another screen and back, message and note, in the browser: «chữ viết dở» of
+      `tests/e2e-db/hop-thu-canh.ts`. Another conversation and back: «the box of each keeps its own words» of `inbox-screen.test.tsx` (the first
+      reading of that branch missed it). Seen red with the draft held by `WriteBox` itself.
+- [ ] Loading the page again loses the draft: it lives in memory and is never written to the device, which `drafts.test.tsx` and «chữ viết dở»
+      hold on purpose. The reason says so, and so does the evidence card.
+- [ ] `make setup` first: ZL-2 adds `@shadcn/react`, and the inbox does not load without it. Then all of `make check`, before the grading.
 
 ## Where each eval is served
 
