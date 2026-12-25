@@ -13,6 +13,7 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { Words as WordsView } from "../../conversation";
+import { CARD_WORDS } from "./card-copy";
 import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
@@ -33,8 +34,10 @@ export function Entry({
   locked: boolean;
   /** The same words were sent again after this message. */
   resent: boolean;
+  /** «card-moved»: the unit it carried is not what it was when this was written, so nothing went (row ZL-7). */
   onResend: (text: string) => Promise<unknown>;
 }) {
+  const [moved, setMoved] = useState(false);
   const side = entry.kind === "in" ? "start" : "end";
   const failed =
     entry.kind === "out" && (entry.delivery === "not-sent" || entry.delivery === "unclear");
@@ -78,7 +81,17 @@ export function Entry({
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
-            {resent ? null : <Resend locked={locked} onPress={() => onResend(entry.text)} />}
+            {resent ? null : (
+              <Resend
+                locked={locked}
+                onPress={async () => setMoved((await onResend(entry.text)) === "card-moved")}
+              />
+            )}
+            {moved && !resent ? (
+              <p role="status" className="w-full text-right">
+                {CARD_WORDS.stale}
+              </p>
+            ) : null}
           </div>
         ) : null}
       </MessageContent>

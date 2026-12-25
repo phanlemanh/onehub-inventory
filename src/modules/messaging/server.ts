@@ -3,10 +3,12 @@ import "server-only";
 // Server API of the messaging module (row ZL-1, decision 0093): the doors of a company admin on the brokerage's channel and
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
 import { actionDoor, serverPool, sessionDoor, withCompany } from "@/modules/identity/server";
+import { photoStore } from "@/modules/listings/server";
 
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
+import { createPhotosHandlers, type PhotosHandlers } from "./photos-http";
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import type { ZaloPeople } from "./relation";
 import { readZaloPeople } from "./relation-store";
@@ -52,6 +54,14 @@ let people: PeopleHandlers | undefined;
 export function peopleHandlers(): PeopleHandlers {
   people ??= createPeopleHandlers({ door: actionDoor, withCompany });
   return people;
+}
+
+let photos: PhotosHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/photos (row ZL-7). */
+export function photosHandlers(): PhotosHandlers {
+  photos ??= createPhotosHandlers({ door: actionDoor, withCompany, store: photoStore });
+  return photos;
 }
 
 let assigning: AssignHandlers | undefined;

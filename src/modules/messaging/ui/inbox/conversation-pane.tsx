@@ -74,7 +74,8 @@ export type TalkActions = {
   send: (text: string, card?: ChosenCard) => Promise<Done>;
   readCard: Cards["read"];
   photos: PhotoDoors;
-  resend: (entryId: string, text: string) => Promise<Done>;
+  /** `carried`: the message carried the card of a unit, and so does this one. */
+  resend: (entryId: string, text: string, carried: boolean) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
@@ -222,8 +223,10 @@ const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : e
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
   const resend = async (entry: EntryView, text: string) => {
-    const end = await actions.resend(entry.id, text);
-    if (end.ok) return;
+    const carried = entry.kind === "out" && entry.card !== undefined;
+    const end = await actions.resend(entry.id, text, carried);
+    // What the message carried reads otherwise now: said under it (row ZL-7).
+    if (end.ok || end.why === "card-moved") return end.ok ? undefined : "card-moved";
     notifyResult({
       message: nobodyKnows(end)
         ? unsureSentence(end.why, INBOX_COPY.resentUnsure)

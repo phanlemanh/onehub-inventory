@@ -61,6 +61,8 @@ export type EntryView =
       at: string;
       delivery: "sending" | "delivered" | "not-sent" | "unclear";
       why?: NotSentReason | CardStop;
+      /** It carried the card of a unit; which one is said to its keeper alone (row ZL-7). */
+      card?: { listingId?: string; code?: string };
     };
 
 /** What was said or noted; the other lines say what was done about the conversation. */

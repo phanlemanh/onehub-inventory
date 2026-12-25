@@ -2,6 +2,7 @@
 // real sign-in handlers of row 8 and calls the real members handlers of row 9; the database is this lane's Postgres.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { ACTIONS, type ActionSpec } from "@/generated/ontology";
 import { createAuthHandlers } from "@/modules/identity/http";
 import { captureInviteSender } from "@/modules/identity/invite-mail";
@@ -50,6 +51,7 @@ import { createSenderHandlers } from "@/modules/messaging/sender-http";
 import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
+import { createPhotosHandlers } from "@/modules/messaging/photos-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
 import {
@@ -107,7 +109,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // 6 doors × 4 roles — 24.
 // Row ZL-3: assignConversation with two doors, who has a conversation open and one conversation by its own id
 // (viewConversations), saveSenderAsContact and unlockConversation with two doors each, 8 doors × 4 roles — 32.
-const API_CELLS = 372;
+// Row ZL-7: a photo an owner sent (viewConversations), the card of a unit (attachUnitCard) and a photo into a unit
+// (addPhotoFromConversation), 3 doors × 4 roles — 12.
+const API_CELLS = 384;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -275,6 +279,15 @@ async function apiWorld(suffix: string) {
   const unlocking = createUnlockHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
+  });
+  // Row ZL-7: the photos of a conversation, on a line that does not exist: 404 after the door, and nothing is fetched.
+  const sentPhotos = createPhotosHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    store: postgresPhotoStore,
+    send: async () => {
+      throw new Error("no photo is fetched here");
+    },
   });
   const messagingAt = `${ORIGIN}/api/v1/messaging`;
   // Row 2c: saved views through the identity module's shared door.
@@ -676,6 +689,22 @@ async function apiWorld(suffix: string) {
         return inbox.read(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
       case "PATCH /api/v1/messaging/conversations/[id]":
         return inbox.mark(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
+      // Row ZL-7: refused answers 403; allowed answers 404, or 400 for a body that is no form.
+      case "GET /api/v1/messaging/photos/[entry]/[size]":
+        return sentPhotos.picture(
+          req(`${messagingAt}/photos/x/small`, "GET", undefined, cookie),
+          NO_VIEW,
+          "small",
+        );
+      case "POST /api/v1/messaging/photos/[entry]/listings":
+        return sentPhotos.add(req(`${messagingAt}/photos/x/listings`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/[id]/cards/[listing]":
+        return inbox.card(
+          req(`${messagingAt}/conversations/x/cards/x`, "GET", undefined, cookie),
+          NO_VIEW,
+          NO_LISTING,
+          PUBLIC_UNIT_WORDS,
+        );
       case "POST /api/v1/messaging/find":
         return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
       case "GET /api/v1/messaging/tasks/[id]":

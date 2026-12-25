@@ -200,6 +200,12 @@ export function comparablesHandlers(): ComparablesHandlers {
 let photoHandlersCache: PhotoHandlers | undefined;
 let liveStore: "postgres" | PhotoStore | undefined;
 
+/** Where the bytes of photos are kept, for one transaction; also for a photo that comes from a conversation (row ZL-7). */
+export function photoStore(client: Parameters<typeof postgresPhotoStore>[0]): PhotoStore {
+  liveStore ??= photoStoreFromEnv();
+  return liveStore === "postgres" ? postgresPhotoStore(client) : liveStore;
+}
+
 /**
  * The handlers behind /api/v1/listings/[id]/photos and /api/v1/listing-photos (row 15). The byte store is chosen from
  * the environment on first use (decision 0064): the bucket when its key is set, else photo_bytes on the transaction's
@@ -209,10 +215,7 @@ export function photoHandlers(): PhotoHandlers {
   photoHandlersCache ??= createPhotoHandlers({
     door: actionDoor,
     withCompany,
-    store: (client) => {
-      liveStore ??= photoStoreFromEnv();
-      return liveStore === "postgres" ? postgresPhotoStore(client) : liveStore;
-    },
+    store: photoStore,
   });
   return photoHandlersCache;
 }
@@ -371,4 +374,5 @@ export async function todayThrough(
 export { readAsShown } from "./as-shown";
 export { readPhotoForm } from "./photos-http";
 export { readPhotosOfSource } from "./photos-of-source";
+export { holdMyUnitOf, readMyUnitsOf, type MyUnit } from "./my-units";
 export type { PhotoOrigin } from "./photos-server";

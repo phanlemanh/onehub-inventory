@@ -332,8 +332,14 @@ class InboxFeed {
     if (key === this.key) this.show({ conversation: view });
   }
 
-  /** With `instead`, a new message with the words of that one; only a press for that same one can repeat it. */
-  async write(pane: Pane, text: string, instead?: string, card?: ChosenCard): Promise<Done> {
+  /** `instead`: the message this one stands for; `again`: that message carried the card of a unit, and so does this one. */
+  async write(
+    pane: Pane,
+    text: string,
+    instead?: string,
+    again = false,
+    card?: ChosenCard,
+  ): Promise<Done> {
     const { key, drafts } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
@@ -343,6 +349,7 @@ class InboxFeed {
       this.ask<EntryView>(path, "POST", {
         requestId: press.id,
         text,
+        ...(again && { again: instead }),
         // The text of the card stays here: the server builds it again and compares.
         ...(card && { card: { listingId: card.listingId, digest: card.digest } }),
       }),
@@ -492,10 +499,11 @@ export function useInbox(contactId: string | null, conversationId: string | null
     refresh: feed.refresh,
     search: feed.search,
     older: feed.older,
-    send: (text: string, card?: ChosenCard) => feed.write("reply", text, undefined, card),
+    send: (text: string, card?: ChosenCard) => feed.write("reply", text, undefined, false, card),
     readCard: feed.readCard,
     photos: feed.photos,
-    resend: (entryId: string, text: string) => feed.write("reply", text, entryId),
+    resend: (entryId: string, text: string, carried = false) =>
+      feed.write("reply", text, entryId, carried),
     saveNote: (text: string) => feed.write("note", text),
     finish: feed.finish,
     reopen: feed.reopen,
