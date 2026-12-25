@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: e8ce4dd1b31d1d3a970c9f717c58d0fec11604a6
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-25
 ---
 
 # Evidence Report: gia-so-tran-dung-don-vi
