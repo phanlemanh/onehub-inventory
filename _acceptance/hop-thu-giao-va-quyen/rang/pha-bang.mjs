@@ -636,7 +636,7 @@ export const BREAKS = [
         "    where true",
       ],
     ],
-    check: [db("ket-ban-chuyen-cuoc"), "a contact that never had the number"],
+    check: [db("giao-phai-goi"), "shows somebody who stands at another contact"],
   },
   {
     of: "E7",

@@ -87,6 +87,10 @@ const saidRed = (out) =>
     .filter((line) => /^\s*(→ )?\w*Error: |^\+ /.test(line))
     .join("\n");
 
+/** The product fell over instead of doing the wrong thing: such a red says nothing, whatever words are in it. */
+const FELL =
+  /^\s*(→ )?((Type|Reference|Syntax|Range)Error: |Error: Test timed out|error: .*(does not exist|syntax error))/m;
+
 function red({ name, want, check: [file, only] }, dir, env) {
   const config = file.startsWith("tests/db/")
     ? ["-c", "vitest.db.config.ts"]
@@ -96,6 +100,11 @@ function red({ name, want, check: [file, only] }, dir, env) {
     cwd: dir,
     env,
   });
+  const fell = FELL.exec(r.out);
+  if (fell) {
+    console.error(`${name}: THE PRODUCT FELL OVER: ${fell[0].trim()}`);
+    return false;
+  }
   if (r.status !== 0 && saidRed(r.out).includes(want)) {
     console.log(`${name}: red with «${want}»`);
     return true;

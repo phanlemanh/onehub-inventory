@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
 
-import { expect, test } from "@playwright/test";
+import { type Browser, type BrowserContext, expect, test } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
@@ -176,6 +176,24 @@ const BREAKS: Record<string, Break> = {
 const PROBE = "src/app/api/pha-do/route.ts";
 let probes = 0;
 
+/** Every answer of 500 and up that a page of this scene gets, in any window it opens; and what stops the listening. */
+function fallen(browser: Browser, first: BrowserContext): { said: string[]; stop: () => void } {
+  const said: string[] = [];
+  const listen = (context: BrowserContext) =>
+    context.on("response", (answer) => {
+      if (answer.status() >= 500)
+        said.push(`${answer.status()} ${new URL(answer.url()).pathname}`);
+    });
+  listen(first);
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await open(options);
+    listen(context);
+    return context;
+  };
+  return { said, stop: () => void (browser.newContext = open) };
+}
+
 /** Waits until the dev server serves what is on the disk: a page written after the break and served means the break is, too. */
 async function served(baseURL: string): Promise<void> {
   const mark = `pha-${process.pid}-${++probes}`;
@@ -214,6 +232,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       changed.set(fn, replaceOnce(changed.get(fn) ?? functionOf(process.cwd(), fn), from, to, fn));
     let failure: unknown;
     let end = async (): Promise<void> => {};
+    const down = fallen(browser, page.context());
     try {
       for (const [file, from, to] of files)
         writeFileSync(file, replaceOnce(readFileSync(file, "utf8"), from, to, file));
@@ -222,6 +241,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       if (files.length > 0) await served(baseURL!);
       ({ end, failed: failure } = await play(scene, owner, baseURL!, page, browser));
     } finally {
+      down.stop();
       // Clearing up after a red scene may fail as well; the product is put back all the same.
       await end().catch((error: unknown) => console.log(`${name}: clearing up: ${String(error)}`));
       for (const [file, text] of before) writeFileSync(file, text);
@@ -234,5 +254,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
     console.log(`${name}: ${stripVTControlCharacters(said).replace(/\s+/g, " ").slice(0, 400)}`);
     expect(said, "the break stayed green").not.toBe("");
     expect(said).toContain(want);
+    // A product that fell over is red as well, and says nothing about the measure.
+    expect(down.said, "the product fell over under the break").toEqual([]);
   });
 }

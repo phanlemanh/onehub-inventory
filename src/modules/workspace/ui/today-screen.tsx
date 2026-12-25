@@ -418,7 +418,7 @@ export function TodayScreen({
   if (messaging && listed && (listed !== messaging.last || place !== messaging.place))
     setOpened({ ...messaging, last: listed, place });
   const messaged = listed ?? messaging?.last ?? null;
-  /** Its own row's button; that of the row that took its place, once the unit left the list; the page itself when none is left. */
+  /** Its own row's button; that of the row that took its place, once the unit left the list; the first thing to press on the page when none is left. */
   const afterMessage = (id: string) => {
     const next = drawn[Math.min(messaging?.place ?? 0, drawn.length - 1)]?.listing.id ?? "";
     return (

@@ -37,7 +37,7 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 
 ### Ma trận trạng thái
 
-Đo trên phần hàng này mở: khối «người Zalo» ở phần Chủ nhà, vai Trưởng nhóm. Trạng thái của lưới chung không đổi và đã chứng ở các hồ sơ trước.
+Đo trên phần hàng này mở: khối «người Zalo» ở phần Chủ nhà, vai Trưởng nhóm; dòng nào đo bằng vai khác thì ghi rõ. Trạng thái của lưới chung không đổi và đã chứng ở các hồ sơ trước.
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 | Không có dòng nào khớp | không áp | Khối nằm trong hồ sơ của một căn, không có lọc hay tìm; lưới của Bảng hàng không đổi ở hàng này |
 | Lỗi | đạt | src/modules/messaging/ui/person/person.test.tsx (tìm hỏng: lý do và nút tìm lại; lời mời không đi: lý do, chữ còn nguyên) |
 | Một phần hỏng | đạt | src/modules/messaging/ui/person/person.test.tsx (không đọc được quan hệ: khối không nói gì, hồ sơ vẫn đọc được); src/modules/contacts/ui/owner-part.test.tsx (đọc hỏng: nói ra, «Thử lại») |
-| Chữ dài | đạt | tests/e2e/ket-ban.spec.ts (tên 60 chữ ở bốn khổ: khối không vượt hồ sơ) |
+| Chữ dài | đạt | tests/e2e/ket-ban.spec.ts (tên 60 chữ ở bốn khổ, vai Đầu chủ, cùng một khối: khối không vượt hồ sơ) |
 | Không đủ quyền | đạt | src/modules/messaging/ui/person/person.test.tsx (bảng tám người, sáu thứ); tests/db/giao-quyen-tim-moi.db.test.ts (Trưởng nhóm tìm được chủ của căn đồng nghiệp giữ, không bao giờ tìm được người chỉ mua) |
 | Xung đột khi lưu | đạt | src/modules/messaging/ui/person/use-people.test.tsx (số đổi giữa lúc đang mời: nói ra); src/modules/messaging/ui/person/people.test.tsx (ghi số khác: người của số cũ mất khỏi khối) |
 | Phiên hết hạn | đạt | src/modules/messaging/ui/person/use-people.test.tsx (hết phiên: nói ra, thôi hỏi, không giữ tên hay ảnh của ai) |
@@ -132,7 +132,7 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 | Mất mạng khi lưu | đạt | src/modules/messaging/ui/inbox/in-charge.test.tsx và src/modules/messaging/ui/inbox/save-sender.test.tsx (câu trả lời bị mất: bấm lại là đúng việc ấy); src/modules/messaging/ui/inbox/unlock.test.tsx (hỏi lại cùng mã) |
 | Link hết hạn | không áp | chỉ trang khách có link |
 
-Mỗi trạng thái riêng của hàng này có một cảnh trong `tests/e2e/hop-thu-nhieu-nguoi.ts`, chạy ở bốn khổ bởi `tests/e2e/hop-thu.spec.ts`.
+Trạng thái riêng của hàng này có cảnh trong `tests/e2e/hop-thu-nhieu-nguoi.ts`, chạy ở bốn khổ bởi `tests/e2e/hop-thu.spec.ts`. Trừ hai trạng thái không dừng lại trên màn (đang giao, vừa có người khác giao): chỉ `src/modules/messaging/ui/inbox/in-charge.test.tsx` giữ.
 
 ### Khối
 

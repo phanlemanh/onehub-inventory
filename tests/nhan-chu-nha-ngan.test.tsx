@@ -685,6 +685,30 @@ describe("another session", () => {
   );
 
   it.each(OTHERS)(
+    "%s after the page was read again: its marks are shown to nobody",
+    async (_, next) => {
+      const waitsOn = (id: string): AsksView => ({
+        ...ASKS,
+        marks: { [id]: { kind: "waiting", at: AT } },
+      });
+      answers["GET /asks"] = says({}, 500);
+      setWidth(false);
+      const screenOf = render(pageOf("u co-a", ready(queueAt()), { ...ASKS, marks: {} }));
+      const again = waitsOn("l-001");
+      screenOf.rerender(pageOf("u co-a", ready(queueAt()), again));
+      await pass(400);
+      expect(markOn("l-001")).toContain("chờ chủ nhà");
+      screenOf.rerender(pageOf(next, ready(queueAt()), again));
+      await pass(400);
+      expect(markOn("l-001"), "a mark of the session before").toBeNull();
+      // What is read for the new session is shown.
+      screenOf.rerender(pageOf(next, ready(queueAt()), waitsOn("l-002")));
+      await pass(400);
+      expect(markOn("l-002")).toContain("chờ chủ nhà");
+    },
+  );
+
+  it.each(OTHERS)(
     "%s while it is asked how a question ended: the answer is told to nobody",
     async (_, next) => {
       const screenOf = show();
@@ -771,6 +795,21 @@ describe("while it is open", () => {
       expect(document.activeElement, "focus lost").toBe(to());
     },
   );
+
+  it("closed after no unit is left, the focus goes to the first thing to press on the page", async () => {
+    setWidth(false);
+    const framed = (queue: TodayQueue) => <main tabIndex={-1}>{page(queue)}</main>;
+    const screenOf = render(framed(queueAt()));
+    await open();
+    screenOf.rerender(framed(EMPTY));
+    await pass(400);
+    await press("Đóng");
+    await pass(400);
+    expect(drawer()).toBeNull();
+    const first = screen.getByRole("main").querySelector("a, button");
+    expect(first).not.toBeNull();
+    expect(document.activeElement, "focus lost").toBe(first);
+  });
 
   it("another owner comes first in the list: the drawer, its words and the press stay with the one it opened on", async () => {
     const first = { contactId: "c-0", name: "[Tên] 0" };

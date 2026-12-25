@@ -17,3 +17,6 @@ export type { RelationView, ZaloPeople } from "./relation";
 // The sample company's owners on the network, for the pages without a database (row ZL-4).
 export { sampleAsks, sampleZaloPeople } from "./sample";
 export { tabOwner } from "./tab-owner";
+// Row ZL-5: the words of a message and of its time as the inbox says them, for Today to say the same. Text only, no component.
+export { bodySentence, NEXT_TASK } from "./ui/inbox/copy";
+export { moment } from "./ui/copy";

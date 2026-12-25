@@ -56,6 +56,8 @@ class AsksFeed {
     return () => void this.listeners.delete(listener);
   };
   snapshot = () => this.view;
+  /** Whether this is what the page was read with last. */
+  readWith = (from: AsksView | null | undefined) => from === this.from;
   private show(view: AsksView) {
     this.view = view;
     for (const listener of this.listeners) listener();
@@ -168,9 +170,9 @@ export function useAsks(
   const door = useAskDoor();
   // The door is another one whenever another person or another brokerage is in front of the page: what was pressed and read before is
   // not theirs. The page itself may be read anew only later.
-  const [held, setHeld] = useState(() => ({ door, first, feed: new AsksFeed(first) }));
+  const [held, setHeld] = useState(() => ({ door, feed: new AsksFeed(first) }));
   if (held.door !== door)
-    setHeld({ door, first, feed: new AsksFeed(first, undefined, first === held.first) });
+    setHeld({ door, feed: new AsksFeed(first, undefined, held.feed.readWith(first)) });
   const { feed } = held;
   const view = useSyncExternalStore(feed.subscribe, feed.snapshot, feed.snapshot);
   const over = useEffectEvent(onOver);

@@ -65,7 +65,8 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
     ];
     expect(list.body["conversations"]).toEqual([]);
     expect(people.status).toBe(200);
-    for (const seen of [list.text, people.text]) expect(seen).not.toContain(G.id);
+    expect(list.text).not.toContain(G.id);
+    expect(people.text, "assignee of another company").not.toContain(G.id);
   }
   expect(ran).toBe(2 * 2 * 12);
   expect(await written(w), "another company wrote something").toEqual(before);

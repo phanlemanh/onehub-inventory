@@ -2,8 +2,8 @@
 // `w`; the sentences here are the screen's own. The result line's two numbers come from the list's own rule
 // (`todayQueue`: held, due), never from a second count.
 import { LABELS, type ConceptCode } from "@/generated/labels";
-import type { AskMark } from "@/modules/messaging";
-import { bodySentence, moment, NEXT_TASK } from "@/modules/messaging/ui";
+// The plain door and not the one with components: a browser test reads these words outside Next.
+import { bodySentence, moment, NEXT_TASK, type AskMark } from "@/modules/messaging";
 
 /** A concept's word from the label table. */
 export type Word = (code: ConceptCode) => string;
