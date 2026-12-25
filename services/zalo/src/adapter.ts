@@ -33,7 +33,7 @@ export interface Connection {
   sendText(to: string, text: string): Promise<{ ref: string }>;
   /** Asks one person to be friends. Throws like sendText; `friend` when they are friends by now. */
   askFriend(to: string, greeting: string): Promise<{ now: "asked" | "friend" }>;
-  /** Name, picture and friendship only for a card. */
+  /** The friendship always; the name and the picture only for a card. */
   findUser(phone: string, card: boolean): Promise<Found>;
   /** The phone number, when Zalo shows it. */
   readProfile(user: string): Promise<{ phone?: string }>;

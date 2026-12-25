@@ -152,9 +152,16 @@ const BREAKS = [
   [
     "E3",
     "the inbox looks up without asking about the friendship",
-    ["looked up without asking whether they are friends"],
-    [`${M}/conversation-store.ts`, "    card: true,\n", "    card: false,\n"],
-    unit(`${M}/inbox-http.test.ts`, "asks for the person's card"),
+    ["whether they are friends is not known without a card"],
+    ["services/zalo/src/zalo-adapter.ts", "if (!card) return { found: true, user, relation };", 'if (!card) return { found: true, user, relation: "unknown" };'],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the friendship and no name"),
+  ],
+  [
+    "E3",
+    "the inbox asks for a name of the chat app",
+    ["asked for a name of the chat app"],
+    [`${M}/conversation-store.ts`, "    card: false,\n", "    card: true,\n"],
+    unit(`${M}/inbox-http.test.ts`, "asks for no name and no picture"),
   ],
   [
     "E3",

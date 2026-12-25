@@ -121,7 +121,7 @@ export function createFakeAdapter(url: string): ZaloAdapter {
         });
         if (!person.user) return { found: false };
         const { user, name, avatarUrl, relation = "none" } = person;
-        if (!card) return { found: true, user, relation: "unknown" };
+        if (!card) return { found: true, user, relation };
         return { found: true, user, relation, name, avatarUrl };
       },
       readProfile: (user) => call(session, { kind: "read-profile", user }),
