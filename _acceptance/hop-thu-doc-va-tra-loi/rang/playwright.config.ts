@@ -18,6 +18,8 @@ export default defineConfig({
   ...base,
   testDir: resolve(root, "_acceptance/hop-thu-doc-va-tra-loi/rang"),
   testMatch: files,
+  // A relative folder would start at this file's: the results of a run belong beside those of every other run.
+  outputDir: resolve(root, base.outputDir!),
   retries: 0,
   reporter: [["list"]],
   globalSetup: resolve(root, "tests/e2e-db/setup.ts"),

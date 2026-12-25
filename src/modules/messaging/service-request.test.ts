@@ -7,6 +7,7 @@ import { readServiceRequest, serviceKeyAccepted } from "./service-request";
 
 const KEY = randomBytes(32).toString("base64");
 const ID = "0b9f2c1e-6f0a-4d57-9d0c-1f2e3a4b5c6d";
+const OTHER = "1c9f2c1e-6f0a-4d57-9d0c-1f2e3a4b5c6d";
 const FULL: ServiceRequest = {
   instance: ID,
   holds: [{ companyId: ID, generation: 3 }],
@@ -142,7 +143,7 @@ describe("messages and tasks", () => {
   it.each([
     ["a task result with a field of its own", { results: [{ ...TASKS.results![0], text: "x" }] }],
     ["a result that says two things", { results: [{ taskId: ID, outcome: "unclear", code: 1 }] }],
-    ["a code no row can hold", { results: [{ ...TASKS.results![5], code: 2 ** 31 }] }],
+    ["a code that is no number", { results: [{ ...TASKS.results![5], code: "x" }] }],
     ["a reason we do not know", { results: [{ taskId: ID, outcome: "not-done", why: "tired" }] }],
     ["work we do not know", { can: ["post-to-group"] }],
     ["a claim that is no id", { claims: ["x"] }],
@@ -181,6 +182,55 @@ describe("messages and tasks", () => {
     expect(await messages(message({ body: { kind: "text", text } }))).toEqual([
       message({ body: { kind: "text", text: "Dòng 1\nDòng 2 \ufffd 🏠" } }),
     ]);
+  });
+
+  // An id comes from the provider: one that no row can hold ends its own result, or the report would come back forever.
+  it("end a lookup whose person no row can hold, and keep the results beside it", async () => {
+    const [sent, , found] = TASKS.results!;
+    const report = await read({
+      ...TASKS,
+      results: [sent!, { ...found, taskId: OTHER, user: "u".repeat(101) } as never, found!],
+    });
+    expect(report?.results).toEqual([
+      sent,
+      { taskId: OTHER, outcome: "unclear", why: "unsupported" },
+      found,
+    ]);
+  });
+
+  it("take the longest id a row can hold", async () => {
+    const [sent, , found] = TASKS.results!;
+    const results = [
+      { ...sent, messageRef: "m".repeat(200) },
+      { ...found, user: "u".repeat(100) },
+    ] as never;
+    expect((await read({ ...TASKS, results }))?.results).toEqual(results);
+  });
+
+  it("drop the id of a message that went out when no row can hold it: the message still went", async () => {
+    const [sent] = TASKS.results!;
+    const results = [{ ...sent, messageRef: "m".repeat(201) }] as never;
+    expect((await read({ ...TASKS, results }))?.results).toEqual([
+      { ...sent, messageRef: undefined },
+    ]);
+  });
+
+  it("give back only the ref of a message whose ids no row can hold, so that it is not sent again", async () => {
+    const long = "m".repeat(201);
+    expect(
+      await messages(message(), message({ messageRef: "m2", from: "u".repeat(101) }), {
+        ...message({ messageRef: long }),
+      }),
+    ).toEqual([message(), { messageRef: "m2" }, { messageRef: long }]);
+  });
+
+  it("drop a code no row can hold, not the refusal", async () => {
+    const refused = TASKS.results![5];
+    for (const code of [2 ** 31, 1.5])
+      expect(
+        (await read({ ...TASKS, results: [{ ...refused, code }] as never }))?.results,
+        String(code),
+      ).toEqual([{ ...refused, code: undefined }]);
   });
 
   it("drop a picture or a number that is none, not the result", async () => {

@@ -9,6 +9,7 @@ import {
   type InboundMessage,
   type ServiceRequest,
   type TaskKind,
+  type TaskResult,
 } from "./service-protocol";
 
 const KEY_MIN = 32;
@@ -35,26 +36,41 @@ const Name = z
   .string()
   .transform((name) => [...name.replace(/[\p{Cc}\p{Cs}]/gu, "")].slice(0, NAME_MAX).join(""));
 const Kind = z.enum(["send-text", "find-user", "read-profile", "ask-friend"] satisfies TaskKind[]);
-/** An id the provider gave. */
-const Ref = z.string().regex(/^[^\p{Cc}\p{Cs}]{1,200}$/u);
-const Account = Ref;
+// An id of the provider comes from outside too. One longer than its column ends what it stands in and nothing else: refused
+// or left to the database, the whole report would come back forever.
+/** The id of a message, which goes back to the service as it came. */
+const Ref = z.string().regex(/^[^\p{Cc}\p{Cs}]+$/u);
+const ref = (max: number) => Ref.max(max);
+const MessageRef = ref(200);
+/** A person, or the hash of the brokerage's own account. */
+const User = ref(100);
+const Account = ref(100);
 
 const Done = { taskId: z.uuid(), outcome: z.literal("done") };
+const Found = {
+  ...Done,
+  kind: z.literal("find-user"),
+  found: z.literal(true),
+  name: Name.optional(),
+  avatarUrl: z
+    .url({ protocol: /^https$/ })
+    .optional()
+    .catch(undefined),
+  relation: z.enum(["friend", "asked", "asked-us", "none", "unknown"]),
+};
 const Result = z.union([
-  z.strictObject({ ...Done, kind: z.literal("send-text"), messageRef: Ref }),
-  z.strictObject({ ...Done, kind: z.literal("find-user"), found: z.literal(false) }),
   z.strictObject({
     ...Done,
-    kind: z.literal("find-user"),
-    found: z.literal(true),
-    user: Ref,
-    name: Name.optional(),
-    avatarUrl: z
-      .url({ protocol: /^https$/ })
-      .optional()
-      .catch(undefined),
-    relation: z.enum(["friend", "asked", "asked-us", "none", "unknown"]),
+    kind: z.literal("send-text"),
+    // The message went, whatever its id.
+    messageRef: MessageRef.or(z.string().transform(() => undefined)),
   }),
+  z.strictObject({ ...Done, kind: z.literal("find-user"), found: z.literal(false) }),
+  z.strictObject({ ...Found, user: User }),
+  // The provider was asked, so it counts for the day; whom it found cannot be kept.
+  z
+    .strictObject({ ...Found, user: z.string() })
+    .transform(({ taskId }) => ({ taskId, outcome: "unclear", why: "unsupported" })),
   z.strictObject({
     ...Done,
     kind: z.literal("read-profile"),
@@ -69,7 +85,16 @@ const Result = z.union([
     taskId: z.uuid(),
     outcome: z.literal("not-done"),
     why: z.enum(["refused", "offline", "waited", "wrong-account", "not-allowed", "unsupported"]),
-    code: z.int32().optional(),
+    // Only for whoever reads the log: one that no row can hold is left out.
+    code: z
+      .int32()
+      .or(
+        z
+          .number()
+          .nullable()
+          .transform(() => undefined),
+      )
+      .optional(),
   }),
   z.strictObject({ taskId: z.uuid(), outcome: z.literal("unclear") }),
 ]);
@@ -89,8 +114,8 @@ const Message = z.strictObject({
   channelId: z.uuid(),
   generation: Generation,
   account: Account,
-  messageRef: Ref,
-  from: Ref,
+  messageRef: MessageRef,
+  from: User,
   agoMs: Age,
   body: Body.or(z.unknown().transform(() => ({ kind: "unreadable" as const }))),
 });
@@ -140,8 +165,10 @@ const Report = z
       run || !(accounts || can || claims || results || messages),
   );
 
-/** A report as the database takes it: a message may be unreadable, or no more than a ref. */
-export type AcceptedRequest = Omit<ServiceRequest, "messages"> & {
+/** A report as the database takes it: a message may be unreadable, or no more than a ref; a lookup may have found someone
+ *  who cannot be kept. */
+export type AcceptedRequest = Omit<ServiceRequest, "messages" | "results"> & {
+  results?: (TaskResult | { taskId: string; outcome: "unclear"; why: "unsupported" })[];
   messages?: (
     | (Omit<InboundMessage, "body"> & { body: InboundMessage["body"] | { kind: "unreadable" } })
     | { messageRef: string }

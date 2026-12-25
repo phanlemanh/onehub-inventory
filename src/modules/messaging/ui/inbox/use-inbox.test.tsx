@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
 import { InboxDrafts, useDraft } from "./drafts";
-import { useInbox } from "./use-inbox";
+import { useInbox, type Lookup, type LookupReason } from "./use-inbox";
 
 const LIST: InboxView = {
   channel: { state: "connected" },
@@ -333,7 +333,7 @@ describe("what goes wrong", () => {
   });
 });
 
-const OUT: EntryView = {
+const OUT: Extract<EntryView, { kind: "out" }> = {
   id: "e2",
   seq: 2,
   kind: "out",
@@ -518,6 +518,58 @@ describe("done", () => {
     expect(asked(PATCH, "PATCH")[0]!.body).toEqual({ status: "done", seenSeq: 4 });
   });
 
+  // The owner's message has place 2 and is not on screen yet; what the person wrote after it has place 3.
+  it.each([
+    ["an answer", "messages", "out"],
+    ["a note", "notes", "note"],
+  ] as const)(
+    "%s of one's own says nothing about a message that came before it",
+    async (_, at, kind) => {
+      const mine = { ...OUT, id: "mine", seq: 3, kind };
+      answers[`POST /conversations/talk-a/${at}`] = mine;
+      answers[`PATCH ${PATCH}`] = 409;
+      const screen = await open("a");
+      answers["GET /inbox/a"] = () => new Promise<object>(() => {});
+      await act(async () => {
+        await (kind === "note" ? screen.now.saveNote(OUT.text) : screen.now.send(OUT.text));
+      });
+      expect(texts(screen.now.conversation)).toEqual(["tin 1", "Còn anh nhé"]);
+      void screen.now.finish();
+      await pass(0);
+      const seen = asked(PATCH, "PATCH")[0]!.body!["seenSeq"];
+      expect(seen, "done over a message nobody saw").toBe(1);
+    },
+  );
+
+  it.each([
+    ["an answer", "messages", "out"],
+    ["a note", "notes", "note"],
+  ] as const)("%s of one's own says no more when reading again fails", async (_, at, kind) => {
+    answers[`POST /conversations/talk-a/${at}`] = { ...OUT, id: "mine", seq: 3, kind };
+    answers[`PATCH ${PATCH}`] = 409;
+    const screen = await open("a");
+    answers["GET /inbox/a"] = "broken";
+    await act(async () => {
+      await (kind === "note" ? screen.now.saveNote(OUT.text) : screen.now.send(OUT.text));
+    });
+    await pass(3_000);
+    expect(texts(screen.now.conversation)).toEqual(["tin 1", "Còn anh nhé"]);
+    await act(async () => void (await screen.now.finish()));
+    const seen = asked(PATCH, "PATCH")[0]!.body!["seenSeq"];
+    expect(seen, "done over a message nobody saw").toBe(1);
+  });
+
+  it("one's own words count once they are read back with all that came before them", async () => {
+    answers[`POST ${SEND}`] = { ...OUT, seq: 3 };
+    answers[`PATCH ${PATCH}`] = { status: 200 };
+    const screen = await open("a");
+    answers["GET /inbox/a"] = talk("a", [entry(1), entry(2), { ...OUT, id: "mine", seq: 3 }]);
+    await act(async () => void (await screen.now.send(OUT.text)));
+    await pass(0);
+    await act(async () => void (await screen.now.finish()));
+    expect(asked(PATCH, "PATCH")[0]!.body).toEqual({ status: "done", seenSeq: 3 });
+  });
+
   it("a message that came meanwhile: stays open and shows it", async () => {
     answers[`PATCH ${PATCH}`] = 409;
     const screen = await open("a");
@@ -536,14 +588,33 @@ describe("looking an owner up", () => {
     await pass(ms);
     return result;
   };
-  it.each([
+  // A reason added to the type and not here does not compile. Only a lookup the chat app left without an answer says so.
+  const REASONS: Record<LookupReason, Lookup> = {
+    refused: "refused",
+    offline: "offline",
+    waited: "waited",
+    "not-allowed": "forbidden",
+    "not-found": "not-found",
+    attached: "attached",
+    "wrong-account": "error",
+    unsupported: "error",
+    "number-changed": "error",
+  };
+  const FOUND_BUT: string[] = ["not-found", "attached"] satisfies LookupReason[];
+  it.each<[outcome: { state: string; why?: string }, want: Lookup]>([
     [{ state: "done" }, "found"],
-    [{ state: "done", why: "not-found" }, "not-found"],
-    [{ state: "done", why: "attached" }, "attached"],
-    [{ state: "not-done", why: "refused" }, "refused"],
-    [{ state: "not-done", why: "offline" }, "offline"],
-    [{ state: "not-done", why: "waited" }, "waited"],
+    ...Object.entries(REASONS).map(
+      ([why, end]) =>
+        [{ state: FOUND_BUT.includes(why) ? "done" : "not-done", why }, end] as [
+          { state: string; why: string },
+          Lookup,
+        ],
+    ),
     [{ state: "unclear" }, "unclear"],
+    // The answer came and could not be kept.
+    [{ state: "unclear", why: "unsupported" }, "error"],
+    [{ state: "not-done" }, "error"],
+    [{ state: "not-done", why: "a reason of a later version" }, "error"],
   ])("ends with %j: %s", async (outcome, want) => {
     answers["POST /find"] = { taskId: "t1" };
     let n = 0;
@@ -556,15 +627,28 @@ describe("looking an owner up", () => {
       phone: 1,
     });
   });
-  it.each([
+  it.each<[answer: Answer, want: Lookup]>([
     [{ found: true }, "found"],
     [{ status: 409, why: "day-full" }, "day-full"],
     [403, "forbidden"],
     [500, "error"],
+    // It is the person's own connection that fell, not the brokerage's.
+    ["broken", "error"],
   ])("answered %j at once: %s", async (answer, want) => {
     answers["POST /find"] = answer;
     expect(await find(await open("a"), 5_000)).toBe(want);
     expect(calls.filter((c) => c.path.includes("/tasks/"))).toEqual([]);
+  });
+  it.each([
+    [401, "signed-out"],
+    [403, "error"],
+    [404, "error"],
+    [500, "error"],
+    ["broken", "error"],
+  ] as const)("the door answers %j instead of how it ended: %s", async (answer, want) => {
+    answers["POST /find"] = { taskId: "t1" };
+    answers["GET /tasks/t1"] = answer;
+    expect(await find(await open("a"), 100_000)).toBe(want);
   });
   it("a task that never ends is given up", async () => {
     answers["POST /find"] = { taskId: "t1" };

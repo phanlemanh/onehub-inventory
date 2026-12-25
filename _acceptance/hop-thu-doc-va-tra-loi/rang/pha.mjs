@@ -91,6 +91,17 @@ const FILES = [
     db("tests/db/hop-thu.db.test.ts", "a removed unit opens nothing"),
   ],
   [
+    "E2",
+    "every way a lookup can fail is said to be an app that did not answer",
+    ['"why":"not-allowed"}: forbidden', '"why":"wrong-account"}: error'],
+    [
+      "src/modules/messaging/ui/inbox/use-inbox.ts",
+      "if (why) return endOf(why);",
+      'if (why) return ["forbidden", "error"].includes(endOf(why)) ? "unclear" : endOf(why);',
+    ],
+    unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
+  ],
+  [
     "E3",
     "the narrowing to who keeps the unit is gone",
     ["X reads it"],
@@ -149,6 +160,13 @@ const FILES = [
     db("tests/db/hop-thu-viec.db.test.ts", "a removed person"),
   ],
   [
+    "E5",
+    "a person no row can hold reaches the database",
+    ["messaging_tasks_zalo_user_check"],
+    ["src/modules/messaging/service-request.ts", "const User = ref(100);", "const User = Ref;"],
+    db("tests/db/hop-thu-viec.db.test.ts", "a person no row can hold"),
+  ],
+  [
     "E6",
     "«Xong» no longer looks at the last message",
     ["reply hidden in done, time"],
@@ -158,6 +176,17 @@ const FILES = [
       "where id = $1 and $3::bigint is not null",
     ],
     db("tests/db/hop-thu-viec.db.test.ts", "against an arriving message"),
+  ],
+  [
+    "E6",
+    "«Xong» counts one's own words as all that came before them",
+    ["done over a message nobody saw"],
+    [
+      "src/modules/messaging/ui/inbox/use-inbox.ts",
+      "seenSeq: this.seen.get(talk.id) ?? 0,",
+      "seenSeq: lastSeq(talk),",
+    ],
+    unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
   ],
   [
     "E7",
