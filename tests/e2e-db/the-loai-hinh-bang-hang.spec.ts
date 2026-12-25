@@ -30,6 +30,7 @@ import {
   TYPE_FIELD,
   TYPE_WORD,
   columnsDrawn,
+  crowdedToday,
   focusedOn,
   lineProblems,
   litTab,
@@ -227,8 +228,13 @@ test("AC-6 · a view saved on a tab opens again as it was, and an old one keeps 
   await expect.poll(() => litTab(page)).toBe(HOUSE);
   await expect.poll(() => viewProblems(page)).toEqual([]);
   await expect(saveChanges(page)).toHaveCount(0);
-  // Red: the tab's own columns laid over the old view.
+  // The lit tab pressed again keeps the view's columns: a saved view stands above the tab's.
   await typeTab(page, HOUSE).click();
+  expect(await viewProblems(page)).toEqual([]);
+  await expect(saveChanges(page)).toHaveCount(0);
+  // Red: the column gone, as it would be with the tab's own columns laid over the view.
+  await tickDisplay(page, label("UnitFloorLocation"));
+  await page.keyboard.press("Escape");
   await expect
     .poll(() => viewProblems(page))
     .toEqual(["an old view opens without its floor column"]);
@@ -293,7 +299,8 @@ test("AC-9 · a unit changes its type: it leaves the tab, the counts follow, and
   await expect(row).toHaveCount(1);
   await expect.poll(() => followed([4, 0])).toEqual([]);
 
-  // Once more, from the unit's record.
+  // Once more, from the unit's record. The badge of Next's dev server stands over «Lưu» there; no user meets it.
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
   await page.locator(`[data-record-open="${id}"]`).filter({ visible: true }).first().click();
   const record = page.locator(`[data-slot="listing-record"][data-listing-id="${id}"]`);
   await record.locator('[data-slot="record-edit"]').click();
@@ -403,7 +410,7 @@ const saveProblems = async (page: Page) =>
     ? []
     : ["no save buttons: the case did not run"];
 const drawnProblems = (read: LineRead) =>
-  read.form !== "given way" && read.overlapsBefore.length > 0
+  read.form !== "given way" && crowdedToday(read)
     ? ["the type control is drawn where the toolbar already overlaps"]
     : [];
 

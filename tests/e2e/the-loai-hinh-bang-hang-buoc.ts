@@ -130,7 +130,9 @@ export interface LineRead {
   form: Form;
   /** Every control of the line, left to right; one entry for the type control. */
   order: string[];
+  /** The middle of every button, with the type control and without it: one line has one middle. */
   mids: number[];
+  midsBefore: number[];
   /** Buttons over their neighbour or past the line's end, with the type control and without it. */
   overlaps: string[];
   overlapsBefore: string[];
@@ -189,6 +191,7 @@ export async function readLine(page: Page): Promise<LineRead> {
           )
           .map(nameOf);
       };
+      const mids = () => buttons().map((b) => Math.round(box(b).top + box(b).height / 2));
       const now = buttons();
       const inScope = now.filter((b) => scope.contains(b));
       const tabs = inScope.filter((b) => b.getAttribute("role") === "tab");
@@ -212,7 +215,7 @@ export async function readLine(page: Page): Promise<LineRead> {
               ? "tabs and counts"
               : "tabs") as LineRead["form"],
         order: [...new Set(now.map((b) => (scope.contains(b) ? "type-scope" : nameOf(b))))],
-        mids: now.map((b) => Math.round(box(b).top + box(b).height / 2)),
+        mids: mids(),
         overlaps: overlaps(),
         cut,
         statusWidth: status(),
@@ -227,6 +230,7 @@ export async function readLine(page: Page): Promise<LineRead> {
       const before = {
         cutBefore: cutWords(),
         overlapsBefore: overlaps(),
+        midsBefore: mids(),
         statusWidthBefore: status(),
         othersBefore: others(),
       };
@@ -238,6 +242,11 @@ export async function readLine(page: Page): Promise<LineRead> {
   );
 }
 
+const wraps = (mids: readonly number[]) => Math.max(...mids) - Math.min(...mids) > 2;
+/** Without the type control the buttons already stand over one another or on two lines: no room for one more. */
+export const crowdedToday = (read: LineRead) =>
+  read.overlapsBefore.length > 0 || wraps(read.midsBefore);
+
 /** What is wrong with a line: AC-7, one pinned message each. `types` are the types filtered on. */
 export function lineProblems(read: LineRead, types: readonly ListingPropertySubType[]): string[] {
   const out: string[] = [];
@@ -246,7 +255,7 @@ export function lineProblems(read: LineRead, types: readonly ListingPropertySubT
   if (!way && at !== 0) out.push(`the type control is at ${at}, wanted first`);
   const status = read.order.indexOf("status-menu");
   if (status !== (way ? 0 : 1)) out.push(`the status button is at ${status}`);
-  if (Math.max(...read.mids) - Math.min(...read.mids) > 2)
+  if (wraps(read.mids) && !wraps(read.midsBefore))
     out.push(`toolbar wraps: ${read.mids.join(" ")}`);
   for (const name of read.overlaps)
     if (!read.overlapsBefore.includes(name)) out.push(`toolbar overlaps: ${name}`);
