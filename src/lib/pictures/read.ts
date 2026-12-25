@@ -4,6 +4,11 @@
 // name, no port, no redirect. What the bytes are is read from the bytes, never from what the answer says of itself. The
 // body is passed on as it comes and is never held whole; only its first 12 bytes wait, until the type is known.
 //
+// The chat service answers the first call for a new picture with 202 and no byte, and a later one with the picture
+// (measured on 2026-12-25: five of five, the second call 0.1 to 0.5 seconds after the first). So an answer without a
+// picture's bytes is «not ready»: asked again a few times, all within the silence allowed, and only then «failed»,
+// which a person may try again. It is never «gone» and never a picture.
+//
 // Once the answer to the browser has begun its status can no longer change, so a body longer than declared ends one byte
 // past the limit: the browser counts, and that one byte means «too large». Nothing here logs, and no error thrown into
 // the stream says where the picture came from.
@@ -21,6 +26,9 @@ export type PictureMime = "image/jpeg" | "image/png" | "image/webp";
 export type PictureRead =
   | { kind: "picture"; mime: PictureMime; body: ReadableStream<Uint8Array> }
   | { kind: "gone" | "failed" | "too-large" | "not-a-picture" };
+
+/** Between two calls for a picture that is not ready; together well inside the silence allowed. */
+const PAUSES_MS = [300, 700, 1_500, 3_000];
 
 /** The most bytes any of the three types needs to be known by. */
 const HEAD_BYTES = 12;
@@ -78,6 +86,25 @@ export async function readPicture(
 ): Promise<PictureRead> {
   const url = allowed(address, rules.hosts);
   if (!url) return { kind: "failed" };
+  const until = Date.now() + rules.silenceMs;
+  let read = await readOnce(url, rules, rules.silenceMs, send);
+  for (const pause of PAUSES_MS) {
+    if (read !== "not-ready") return read;
+    await new Promise((resolve) => setTimeout(resolve, pause));
+    const left = until - Date.now();
+    if (left <= 0) break;
+    read = await readOnce(url, rules, left, send);
+  }
+  return read === "not-ready" ? { kind: "failed" } : read;
+}
+
+/** One call. `openMs` is how long its headers, and then its first bytes, may take. */
+async function readOnce(
+  url: URL,
+  rules: PictureRules,
+  openMs: number,
+  send: typeof fetch,
+): Promise<PictureRead | "not-ready"> {
   const call = new AbortController();
   const giveUp = () => call.abort();
 
@@ -91,26 +118,33 @@ export async function readPicture(
         referrerPolicy: "no-referrer",
         signal: call.signal,
       }),
-      rules.silenceMs,
+      openMs,
       giveUp,
     );
   } catch {
     return { kind: "failed" };
   }
 
-  const refuse = (kind: "gone" | "failed" | "too-large"): PictureRead => {
+  const leave = () => {
     response.body?.cancel().catch(() => {});
     giveUp();
+  };
+  const refuse = (kind: "gone" | "failed" | "too-large"): PictureRead => {
+    leave();
     return { kind };
   };
   if (response.status === 404 || response.status === 410) return refuse("gone");
   if (!response.ok) return refuse("failed");
+  if (response.status === 202) {
+    leave();
+    return "not-ready";
+  }
   if (Number(response.headers.get("content-length") ?? "0") > rules.maxBytes)
     return refuse("too-large");
-  if (!response.body) return { kind: "not-a-picture" };
+  if (!response.body) return "not-ready";
 
   const reader = response.body.getReader();
-  const next = () => within(reader.read(), rules.silenceMs, giveUp);
+  const next = (ms = rules.silenceMs) => within(reader.read(), ms, giveUp);
   /** Nobody reads the rest: the source stops sending. Never waited for, since a silent source may not answer this either. */
   const stop = () => {
     reader.cancel().catch(() => {});
@@ -121,7 +155,7 @@ export async function readPicture(
   let heldBytes = 0;
   try {
     while (heldBytes < HEAD_BYTES) {
-      const { done, value } = await next();
+      const { done, value } = await next(openMs);
       if (done) break;
       held.push(value);
       heldBytes += value.byteLength;
@@ -129,6 +163,10 @@ export async function readPicture(
   } catch {
     stop();
     return { kind: "failed" };
+  }
+  if (heldBytes === 0) {
+    stop();
+    return "not-ready";
   }
   const head = joined(held);
   const mime = pictureMime(head);

@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readPicture, type PictureRead, type PictureRules } from "./read";
 
-const RULES: PictureRules = { hosts: ["zdn.vn"], maxBytes: 20 * 1024 ** 2, silenceMs: 10_000 };
-const ADDRESS = "https://photo-stal-1.zdn.vn/bi-mat/anh.jpg?khoa=bi-mat";
+const RULES: PictureRules = { hosts: ["anh.example"], maxBytes: 20 * 1024 ** 2, silenceMs: 10_000 };
+const ADDRESS = "https://kho-1.anh.example/bi-mat/anh.jpg?khoa=bi-mat";
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 2, 3, 4, 5];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 7, 7];
@@ -70,14 +70,14 @@ afterEach(() => {
 
 describe("which addresses are called at all", () => {
   it.each([
-    ["http:", "http://photo-stal-1.zdn.vn/a.jpg"],
+    ["http:", "http://kho-1.anh.example/a.jpg"],
     ["the machine itself", "https://127.0.0.1/a.jpg"],
-    ["the host as a prefix of another", "https://zdn.vn.example.com/a.jpg"],
-    ["the host as the tail of a word", "https://evilzdn.vn/a.jpg"],
-    ["a user name", "https://ai@photo.zdn.vn/a.jpg"],
-    ["a password", "https://:khoa@photo.zdn.vn/a.jpg"],
-    ["the host as a user name", "https://photo.zdn.vn@example.com/a.jpg"],
-    ["a port", "https://photo.zdn.vn:8443/a.jpg"],
+    ["the host as a prefix of another", "https://anh.example.example.com/a.jpg"],
+    ["the host as the tail of a word", "https://evilanh.example/a.jpg"],
+    ["a user name", "https://ai@photo.anh.example/a.jpg"],
+    ["a password", "https://:khoa@photo.anh.example/a.jpg"],
+    ["the host as a user name", "https://photo.anh.example@example.com/a.jpg"],
+    ["a port", "https://photo.anh.example:8443/a.jpg"],
     ["no address", ""],
     ["not an address", "anh.jpg"],
   ])("%s: no call, failed", async (_what, address) => {
@@ -86,7 +86,7 @@ describe("which addresses are called at all", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it.each(["https://zdn.vn/a.jpg", "https://PHOTO.ZDN.VN/a.jpg", ADDRESS])(
+  it.each(["https://anh.example/a.jpg", "https://PHOTO.ANH.EXAMPLE/a.jpg", ADDRESS])(
     "%s: one call",
     async (address) => {
       const send = answering(() => new Response(new Uint8Array(JPEG)));
@@ -148,30 +148,17 @@ describe("what the answer means", () => {
   });
 
   it.each([
-    ["a sign-in page", text("<!doctype html><title>Đăng nhập</title>")],
+    ["a sign-in page", text("<!doctype html><title>Sign in</title>")],
     ["a GIF", GIF],
     ["a RIFF file that is no WebP", [...WEBP.slice(0, 8), ...text("WAVEfmt ")]],
     ["the first two bytes of a JPEG alone", JPEG.slice(0, 2)],
-    ["an empty body", []],
   ])("%s is not a picture, whatever the answer calls it", async (_what, bytes) => {
-    const { body, seen } = source(bytes.length ? [bytes] : [], 0, "close");
+    const { body, seen } = source([bytes], 0, "close");
     const send = answering(
       () => new Response(body as BodyInit, { headers: { "content-type": "image/jpeg" } }),
     );
     expect(await readPicture(ADDRESS, RULES, send)).toEqual({ kind: "not-a-picture" });
     expect(seen.taken).toBe(bytes.length);
-  });
-
-  it("an answer with no body at all is not a picture", async () => {
-    expect(
-      await readPicture(
-        ADDRESS,
-        RULES,
-        answering(() => new Response(null)),
-      ),
-    ).toEqual({
-      kind: "not-a-picture",
-    });
   });
 
   it("first bytes split over three chunks: still recognised, and every byte comes out once", async () => {
@@ -183,6 +170,81 @@ describe("what the answer means", () => {
     );
     expect(read).toMatchObject({ kind: "picture", mime: "image/webp" });
     expect(await all(read)).toEqual([...WEBP, 1, 2, 3]);
+  });
+});
+
+// The trial with the real chat service (2026-12-25): the first call for a new picture was answered 202 with no byte,
+// five times of five, and the second one, 0.1 to 0.5 seconds later, with the picture.
+describe("an answer that is not ready yet", () => {
+  const picture = () => new Response(new Uint8Array(JPEG));
+  const NOT_READY: [string, () => Response][] = [
+    ["202 with an empty body", () => new Response(new Uint8Array(0), { status: 202 })],
+    ["202 with no body", () => new Response(null, { status: 202 })],
+    ["200 with an empty body", () => new Response(new Uint8Array(0))],
+    ["200 with no body", () => new Response(null)],
+  ];
+  const inTurn = (...answers: (() => Response)[]) => {
+    let at = 0;
+    return answering(() => answers[Math.min(at++, answers.length - 1)]!());
+  };
+
+  it.each(NOT_READY)(
+    "%s, then the picture: the picture, whole, within a second",
+    async (_what, first) => {
+      vi.useFakeTimers();
+      const send = inTurn(first, picture);
+      const read = readPicture(ADDRESS, RULES, send);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(await all(await read)).toEqual(JPEG);
+      expect(send).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it.each(NOT_READY)(
+    "%s for ever: failed within ten seconds, after a few calls",
+    async (_what, first) => {
+      vi.useFakeTimers();
+      const send = inTurn(first);
+      const read = readPicture(ADDRESS, RULES, send);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await read).toEqual({ kind: "failed" });
+      expect(send).toHaveBeenCalledTimes(5);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(send).toHaveBeenCalledTimes(5);
+    },
+  );
+
+  it("a later call that says nothing is given up ten seconds after the first one", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const send = vi.fn<typeof fetch>(async () =>
+      calls++ === 0 ? new Response(null, { status: 202 }) : new Promise<Response>(() => {}),
+    );
+    const read = readPicture(ADDRESS, RULES, send);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await read).toEqual({ kind: "failed" });
+    expect(send.mock.calls[1]![1]!.signal!.aborted).toBe(true);
+  });
+
+  it("not ready, then gone: gone, and not one call more", async () => {
+    vi.useFakeTimers();
+    const send = inTurn(
+      () => new Response(null, { status: 202 }),
+      () => new Response(null, { status: 404 }),
+    );
+    const read = readPicture(ADDRESS, RULES, send);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await read).toEqual({ kind: "gone" });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("a 202 that carries bytes is not taken for the picture", async () => {
+    vi.useFakeTimers();
+    const send = inTurn(() => new Response(new Uint8Array(JPEG), { status: 202 }), picture);
+    const read = readPicture(ADDRESS, RULES, send);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect((await read).kind).toBe("picture");
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -315,7 +377,7 @@ describe("ten seconds without a byte", () => {
       );
       await vi.advanceTimersByTimeAsync(10_000);
       expect(await said).not.toBe("whole");
-      expect(await said).not.toContain("zdn.vn");
+      expect(await said).not.toContain("anh.example");
       expect(await said).not.toContain("bi-mat");
     },
   );

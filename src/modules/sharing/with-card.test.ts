@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { withCard } from "./with-card";
 
-const CARD = "Căn hộ · 2 phòng ngủ\nGiá chào 3,2 tỷ";
+const CARD = "dòng một của thẻ\ndòng hai của thẻ";
 
 describe("words and card in one message", () => {
   it.each([
