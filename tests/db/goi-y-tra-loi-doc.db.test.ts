@@ -429,12 +429,11 @@ describe("what leaves", () => {
           },
         }),
       );
-    expect(
-      await by(w, "LA", { withCompany: during }).open(a.talk),
-      "answered without knowing whom to hide",
-    ).toEqual(NOTHING);
+    const said = await by(w, "LA", { withCompany: during }).open(a.talk);
     expect(taken, "the contact was not removed between the two readings").toBe(1);
+    // What left comes first: an answer that merely differs is the smaller half of it.
     expect([asked(), await callsToday(w)], "sent without knowing whom to hide").toEqual([0, 0]);
+    expect(said, "answered without knowing whom to hide").toEqual(NOTHING);
     expect(await rows(w, "select 1 from owner_reply_suggestions")).toEqual([]);
   });
 

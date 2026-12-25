@@ -78,7 +78,7 @@ describe("joined with ZL-3", () => {
     expect(suggestion, "nothing for the assignee to be refused").not.toBeNull();
     expect(
       (await by(w, "X").record(a.talk, pressOf(suggestion))).body,
-      "written by a non-keeper",
+      "a non-keeper is told another reason",
     ).toEqual({ notRecorded: "not-keeper" });
     expect(await recordsOf(w, a.talk), "a refused press left a record").toHaveLength(1);
     await give(w, a.talk, null);

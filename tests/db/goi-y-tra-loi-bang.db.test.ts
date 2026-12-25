@@ -279,7 +279,7 @@ describe("who reads what", () => {
     await record(w, "LA", of);
     expect(await recordsSeen(w, "X"), "read by who neither keeps nor was given").toBe(0);
     await give(w, a.talk, "X");
-    expect(await recordsSeen(w, "X")).toBe(1);
+    expect(await recordsSeen(w, "X"), "assignee cannot see the record").toBe(1);
     expect(
       await outcome(
         as(w, "X", (c) =>
@@ -294,7 +294,7 @@ describe("who reads what", () => {
     await disown(w, a.id);
     expect(await recordsSeen(w, "X"), "read of a unit no longer the owner's").toBe(0);
     await own(w, a.id, a.unit.id);
-    expect(await recordsSeen(w, "X")).toBe(1);
+    expect(await recordsSeen(w, "X"), "the unit is the owner's again and is not seen").toBe(1);
     await give(w, a.talk, null);
     expect(await recordsSeen(w, "X"), "read by who it is given to no more").toBe(0);
   });

@@ -404,12 +404,16 @@ describe("the right unit, by the right person", () => {
       ["another result", { ...of, outcome: "PriceKept", price: null }, { notRecorded: "changed" }],
       ["an old version", { ...of, version: 9 }, { notRecorded: "changed" }],
     ];
-    for (const [what, press, answer] of cases)
-      expect((await la.record(a.talk, press)).body, `recorded on another listing: ${what}`).toEqual(
-        answer,
-      );
-    expect(await rows(w, "select 1 from owner_reply_records")).toEqual([]);
-    expect(await rows(w, "select 1 from owner_calls")).toEqual([]);
+    for (const [what, press, answer] of cases) {
+      const { body } = await la.record(a.talk, press);
+      // What was written, then what was said: a wrong reason is not a record.
+      for (const table of ["owner_reply_records", "owner_calls"])
+        expect(
+          await rows(w, `select 1 from ${table}`),
+          `recorded on another listing: ${what}`,
+        ).toEqual([]);
+      expect(body, `another reason is told: ${what}`).toEqual(answer);
+    }
   });
 
   it("each keeper records their own unit from one reply; who keeps none is refused, whatever their role", async () => {

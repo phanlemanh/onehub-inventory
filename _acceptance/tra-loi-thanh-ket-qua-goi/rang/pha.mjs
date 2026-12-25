@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The red side of the measures of tra-loi-thanh-ket-qua-goi. Each line of pha-bang.mjs changes the product in a copy of the tree and
-// runs the one test that guards against it: a break is seen when the run is red and the failed assertion says the pinned words, and
-// a break of one layer of two when the run is green and did run. The copy lives in the system's temporary folder and is removed at the end;
+// runs the one test that guards against it: a break is seen when the run is red, the failed assertion says the pinned words and the
+// product answered instead of falling over (sap.ts of ZL-3); a break of one layer of two when the run is green and did run. The copy lives in the system's temporary folder and is removed at the end;
 // neither the working tree nor a migration of the repository is touched.
 //   node pha.mjs E5 [E7…]          every break of these evals; DB_LANE and DB_PORT name the lane of Postgres
 //   node pha.mjs nhe E5 [E7…]      only those whose test needs no database
@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { assertionsWith, fellOver, misread } from "../../hop-thu-giao-va-quyen/rang/sap.ts";
 import { BREAKS } from "./pha-bang.mjs";
 import { broken, lastOf } from "./pha-di-tru.mjs";
 
@@ -84,8 +85,11 @@ async function fit() {
     look(`${one.of} ${one.name}`, () => {
       changed(ROOT, one);
       if (Boolean(one.want) === Boolean(one.stays)) throw new Error("either `want` or `stays`");
+      // A name is looked for letter by letter: one that was meant as a pattern would run no test at all.
+      if (/\||\.\*/.test(one.check[1])) throw new Error(`«${one.check[1]}» is a pattern`);
       const text = namesIn(one.check[0]);
-      if (one.want && !text.includes(one.want)) throw new Error(`${one.check[0]} never says «${one.want}»`);
+      // «said: which case»: the test puts the two together while it runs.
+      if (one.want && !one.want.split(": ").every((part) => text.includes(part))) throw new Error(`${one.check[0]} never says «${one.want}»`);
     });
   const { BROWSER_BREAKS } = await import("./pha-bang-trinh-duyet.mjs");
   for (const one of BROWSER_BREAKS)
@@ -96,6 +100,7 @@ async function fit() {
       if (text.split(`"${start}`).length !== 2) throw new Error(`${file}: no one scene starts with «${start}»`);
       if (!text.includes(one.want)) throw new Error(`${file} never says «${one.want}»`);
     });
+  for (const said of misread()) misfits.push(`sap.ts takes this for the other kind: ${said}`);
   for (const line of misfits) console.error(line);
   const all = BREAKS.length + BROWSER_BREAKS.length;
   console.log(`${all - misfits.length}/${all} breaks fit the code that runs`);
@@ -129,11 +134,11 @@ function breakIn(dir, one) {
   return whole;
 }
 
-/** What the failed assertions say: their first line. Not the code around them. */
+/** What the failed assertions say, for whoever reads the log: their first line, and what they got that they should not have. */
 const saidRed = (out) =>
   out
     .split("\n")
-    .filter((line) => /^\s*(→ )?\w*Error: /.test(line))
+    .filter((line) => /^\s*(→ )?\w*Error: |^\+ /.test(line))
     .join("\n");
 
 function seen({ want, stays, name, check: [file, only] }, dir, env) {
@@ -145,9 +150,15 @@ function seen({ want, stays, name, check: [file, only] }, dir, env) {
     console.log(`${name}: still refused, by the other layer`);
     return true;
   }
-  if (want && r.status !== 0 && saidRed(r.out).includes(want)) {
+  const pinned = want && r.status !== 0 ? assertionsWith(r.out, want) : [];
+  if (pinned.some((said) => !fellOver(said))) {
     console.log(`${name}: red with «${want}»`);
     return true;
+  }
+  if (pinned.length > 0) {
+    console.error(`${name}: THE PRODUCT FELL OVER, «${fellOver(pinned[0])}»: this break proves nothing`);
+    console.error(pinned[0]);
+    return false;
   }
   const what = !ran
     ? "NO TEST RAN"

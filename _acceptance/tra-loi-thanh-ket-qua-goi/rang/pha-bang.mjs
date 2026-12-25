@@ -5,7 +5,8 @@
 //   rules  [kind, name, from, to]…: a rule of the database, broken where the migrations write it last (pha-di-tru.mjs)
 //   sql    a statement added after the last migration, for what cannot be broken in place
 //   check  [test file, a piece of the test's name]
-//   want   the words the failed assertion must say; or `stays: true`: ANOTHER LAYER still refuses, so the test stays green
+//   want   the words the failed assertion must say, on an answer the product gave: a break that makes it fall over is not seen
+//          (sap.ts of hop-thu-giao-va-quyen); or `stays: true`: ANOTHER LAYER still refuses, so the test stays green
 // Where two layers guard one thing there are three lines: each layer broken alone stays green, both broken turn red. A single
 // break that stays green would otherwise read as a test that measures nothing.
 const M = "src/modules/messaging";
@@ -48,6 +49,10 @@ const KEEPER_HELD = [
   "\n              and app.listing_kept_by_me(listing_id)",
   "",
 ];
+
+/** The two rules that keep the claim of a reading to who keeps a unit of the owner, without that part. */
+const CLAIMED_BY_ANYBODY = `drop policy owner_reply_suggestions_read_by_permission on owner_reply_suggestions;
+drop policy owner_reply_suggestions_insert_by_permission on owner_reply_suggestions;`;
 
 export const BREAKS = [
   // ---- E1 -------------------------------------------------------------------------------------------------------------
@@ -226,17 +231,11 @@ export const BREAKS = [
     want: "recorded twice",
   },
   {
-    // The first words of that test are «recorded twice»: with the lock gone in code alone nothing is written twice, because the
-    // version of the unit is asked too, and the second person is told something that is not so.
+    // The first words of that test are «recorded twice»: the row still lets one press in and nothing is written twice, but who
+    // waited for it is told something that is not so.
     of: "E5",
-    name: "a second press does not wait for the first one's row",
-    edits: [
-      [
-        `${REPLY}/record.ts`,
-        "on conflict (suggestion_id, listing_id) do nothing`",
-        "on conflict (suggestion_id, listing_id) do update set request_id = excluded.request_id`",
-      ],
-    ],
+    name: "a press that waited does not look at what the first one recorded",
+    edits: [[`${REPLY}/record.ts`, "    if (meanwhile) return meanwhile;\n", ""]],
     check: [db("ghi"), "twenty presses at once"],
     want: "a press that did not write is told otherwise",
   },
@@ -337,9 +336,20 @@ export const BREAKS = [
     check: [unit("che.test.ts"), "holds no "],
     want: "personal data left the company",
   },
+  // Two layers: the code asks whose name to hide, and the database lets nobody claim a reading of an owner who is no longer theirs.
+  // With the code alone gone the claim is refused by an error, so nothing leaves and the door falls over: red, and no proof, so it
+  // has no line here. With the rules alone gone the code refuses; with both gone the words do leave.
   {
     of: "E7",
-    name: "the words leave though it is not known whose name to hide",
+    name: "the words leave though it is not known whose name to hide: the rules of the database alone",
+    sql: CLAIMED_BY_ANYBODY,
+    check: [db("doc"), "nothing leaves when the owner's own contact cannot be read"],
+    stays: true,
+  },
+  {
+    of: "E7",
+    name: "the words leave though it is not known whose name to hide: both layers",
+    sql: CLAIMED_BY_ANYBODY,
     edits: [
       [
         `${REPLY}/store.ts`,
@@ -349,7 +359,7 @@ export const BREAKS = [
       [`${REPLY}/store.ts`, "owner: [owner.name],", "owner: owner ? [owner.name] : [],"],
     ],
     check: [db("doc"), "nothing leaves when the owner's own contact cannot be read"],
-    want: "answered without knowing whom to hide",
+    want: "sent without knowing whom to hide",
   },
   {
     of: "E7",
@@ -413,15 +423,15 @@ export const BREAKS = [
     check: [db("bang"), "every person × five tables"],
     want: "row level security missing",
   },
-  // With both gone the unit is still not among the person's own when the offers are worked out: nothing is written, and the
-  // answer names the wrong reason, which is what turns red.
+  // With both gone the unit is still not among the person's own when the offers are worked out: nothing is written. What can be seen,
+  // and what is pinned, is that the person is told another reason; a record that is really written is the next break.
   ...layers({
     of: "E8",
-    thing: "who does not keep the unit records it",
+    thing: "who does not keep the unit is not told so",
     one: { what: "the question in code", edits: [KEEPER_ASKED] },
     two: { what: "the rule of the database", rules: [KEEPER_HELD] },
     check: [db("ghi"), "a press with another unit"],
-    want: "recorded on another listing",
+    want: "another reason is told: a colleague's unit",
   }),
   ...layers({
     of: "E8",
@@ -447,8 +457,31 @@ export const BREAKS = [
       ],
     },
     check: [db("ghi"), "a press with another unit"],
-    want: "recorded on another listing",
+    want: "recorded on another listing: another owner's unit",
   }),
+  {
+    // Whom a conversation is given to finds no suggestion in it, so the press ends at «no such suggestion» where the code no
+    // longer asks who keeps the unit.
+    of: "E8",
+    name: "whom the conversation is given to is not told that they do not keep the unit",
+    edits: [KEEPER_ASKED],
+    check: [db("noi-zl3"), "ZL-3, 074"],
+    want: "a non-keeper is told another reason",
+  },
+  {
+    of: "E8",
+    name: "whom the conversation is given to does not read what was recorded",
+    rules: [
+      [
+        "luat",
+        "owner_reply_records_read_by_permission",
+        "\n               or (conversation_id, listing_id) in (select u.conversation_id, u.listing_id from app.conversation_units() u (conversation_id, listing_id))",
+        "",
+      ],
+    ],
+    check: [db("bang"), "whom the conversation is given to reads what was recorded"],
+    want: "assignee cannot see the record",
+  },
   {
     of: "E8",
     name: "the note of the call comes with what was recorded",

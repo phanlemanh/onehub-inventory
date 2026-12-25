@@ -522,7 +522,7 @@ describe("the product asks for a task on a press alone", () => {
   });
 });
 
-/** The doors of row ZL-3 that only record: what each file may take from its own module, and what it may ask the database. */
+/** The doors of rows ZL-3 and ZL-6 that only record: what each file may take from its own module, and what it may ask the database. */
 const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[] }> = {
   "assign-http": {
     takes: { "./assign-store": ["assignConversation", "beHere", "readAssignees"] },
@@ -536,6 +536,28 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
   "sender-store": { takes: {}, calls: ["messaging_claim", "conversation_lock", "allowed"] },
   "unlock-http": { takes: { "./unlock-store": ["confirmCall", "readCallCard"] }, calls: [] },
   "unlock-store": { takes: {}, calls: ["messaging_call_card", "messaging_confirm"] },
+  // Row ZL-6: an owner's words are read, set aside or recorded on a unit, and nobody is written to.
+  "reply-http": {
+    takes: {
+      "./inbox-http": ["personDoorApart"],
+      "./reply/ask": ["AskDeps", "defaultReplyDeps", "readingModel"],
+      "./reply/judge": ["SuggestedOutcome"],
+      "./reply/record": ["Press", "recordPress"],
+      "./reply/release": ["marksOf", "shutBy"],
+      "./reply/store": ["dismiss", "openReply"],
+      "./reply/switch": ["ReadingLimits", "readReading", "setReading"],
+    },
+    calls: [],
+  },
+  "reply/record": {
+    takes: {
+      "../inbox-http": ["Within"],
+      "./judge": ["SuggestedOutcome"],
+      "./store": ["offerOf", "offersFor", "readTalk", "recordedFrom", "standingOf"],
+      "./view": ["NotRecorded", "Pressed"],
+    },
+    calls: [],
+  },
 };
 /** The parts of a door that every door of the inbox shares: who is asking, and how an answer is written. */
 const SHARED = ["Id", "json", "nothing", "Nothing", "personDoor", "storable", "InboxDeps", "OfOne"];
@@ -557,7 +579,7 @@ function reachesOut(files: Map<string, string>): string[] {
       if (ts.isImportDeclaration(node)) {
         const from = (node.moduleSpecifier as ts.StringLiteral).text;
         if (from.startsWith(".") || from.startsWith("@/modules/messaging")) {
-          const may = from === "./inbox-http" ? SHARED : (takes[from] ?? []);
+          const may = [...(from === "./inbox-http" ? SHARED : []), ...(takes[from] ?? [])];
           const names = node.importClause?.namedBindings;
           if (!names || !ts.isNamedImports(names) || node.importClause?.name)
             found.push(`${file} takes all of ${from}`);
@@ -621,6 +643,12 @@ describe("giving, saving, correcting, unlocking and being there only record", ()
       "unlock-http",
       'import * as tasks from "./tasks";',
       "takes all of ./tasks",
+    ],
+    [
+      "an answer to the owner after the press that records",
+      "reply/record",
+      'import { placeTask } from "../tasks";',
+      "takes placeTask from ../tasks",
     ],
     ["a file loaded later", "assign-http", 'await import("./tasks");', "loads a file later"],
   ])("goes red on %s", (_what, name, code, want) => {
