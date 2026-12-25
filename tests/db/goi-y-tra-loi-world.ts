@@ -64,10 +64,21 @@ export async function coded(
 ): Promise<{ id: string; code: string }> {
   const { id } = await one<{ id: string }>(
     w,
+    // A closed unit carries what it was sold for and when, as its own rule asks (migration 013).
     `insert into listings (id, company_id, standard_status, list_price, legal_status, fee_inclusion, furnished, occupant_type,
-                           list_agent_user_id, list_agent_full_name)
-     values (gen_random_uuid(), $1, $2, $3, $4, 'Excluded', 'Furnished', 'Owner', $5, $6) returning id`,
-    [w[company], status, price, bare ? null : "Sổ hồng", keeper && w.id[keeper], keeper && "[Tên]"],
+                           list_agent_user_id, list_agent_full_name, close_price, close_date)
+     values (gen_random_uuid(), $1, $2, $3, $4, 'Excluded', 'Furnished', 'Owner', $5, $6, $7, $8) returning id`,
+    [
+      ...[
+        w[company],
+        status,
+        price,
+        bare ? null : "Sổ hồng",
+        keeper && w.id[keeper],
+        keeper && "[Tên]",
+      ],
+      ...(status === "Closed" ? [price, "2026-12-01"] : [null, null]),
+    ],
   );
   const raw = code ?? `S1.01-${(codes += 1)}`;
   const { id: pending } = await one<{ id: string }>(

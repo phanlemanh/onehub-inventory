@@ -9,7 +9,7 @@ vi.mock("server-only", () => ({}));
 
 import type { ListingStandardStatus } from "@/generated/ontology";
 import type { SuggestedOutcome } from "@/modules/messaging/reply/judge";
-import { withCompany } from "@/modules/identity/with-company";
+import { withCompany, type DbClient } from "@/modules/identity/with-company";
 import { saveChange } from "@/modules/listings/server";
 import { recordPress } from "@/modules/messaging/reply/record";
 
@@ -346,6 +346,19 @@ describe("what changed between seeing and pressing", () => {
   });
 });
 
+/** Until exactly one session waits for a lock: whoever is asked about next is that one, or the case proves nothing. */
+const oneWaits = (w: World) =>
+  vi.waitFor(
+    async () => {
+      // Inside one transaction the activity is read once and kept.
+      await rows(w, "select pg_stat_clear_snapshot()");
+      const waits =
+        "select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'";
+      expect(await rows(w, waits), "nobody waits").toHaveLength(1);
+    },
+    { timeout: 5000, interval: 50 },
+  );
+
 describe("what changes while the press runs", () => {
   it("the unit goes to somebody else in a transaction the press waits for: nothing is written", async () => {
     const w = await make("giua_luc_ghi");
@@ -356,16 +369,7 @@ describe("what changes while the press runs", () => {
     try {
       await handOver(w, a.unit.id, "X");
       const press = la.record(a.talk, pressOf(shown));
-      // It must be the press that waits, or this proves nothing. Inside one transaction the activity is read once and kept.
-      await vi.waitFor(
-        async () => {
-          await rows(w, "select pg_stat_clear_snapshot()");
-          const waits =
-            "select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'";
-          expect(await rows(w, waits)).toHaveLength(1);
-        },
-        { timeout: 5000, interval: 50 },
-      );
+      await oneWaits(w);
       await w.db.owner.query("commit");
       expect((await press).body, "recorded for who keeps it no more").toHaveProperty("notRecorded");
     } finally {
@@ -439,17 +443,20 @@ describe("the owner erased at the same moment", () => {
     const wait = new Promise<void>((done) => (open = done));
     return { open, wait };
   };
+  const erase = async (c: DbClient, id: string) =>
+    (await c.query("select code from app.erase_contact($1, 1, current_date - 1)", [id])).rows;
   const settled = async (p: Promise<unknown>, ms = 400) =>
     Promise.race([p.then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
 
   it("the press first: the erasure waits, then takes what was recorded; the call stays", async () => {
     const w = await make("xoa_sau");
     const { a, shown } = await scene(w);
-    const g = gate();
+    const [written, g] = [gate(), gate()];
     const pressing = recordPress(
       (fn) =>
         withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, async (c) => {
           const got = await fn(c);
+          written.open();
           await g.wait;
           return got;
         }),
@@ -457,15 +464,9 @@ describe("the owner erased at the same moment", () => {
       a.talk,
       pressOf(shown),
     );
-    await vi.waitFor(async () =>
-      expect(
-        await rows(
-          w,
-          "select 1 from pg_stat_activity where datname = current_database() and state = 'idle in transaction'",
-        ),
-      ).not.toEqual([]),
-    );
+    await Promise.race([written.wait, pressing]);
     const erasing = eraseContact(w, a.id);
+    await oneWaits(w);
     expect(await settled(erasing), "the erasure did not wait").toBe(false);
     g.open();
     expect(await pressing).toHaveProperty("recorded");
@@ -478,29 +479,45 @@ describe("the owner erased at the same moment", () => {
   it("the erasure first: the press waits, then finds no such conversation and writes nothing", async () => {
     const w = await make("xoa_truoc");
     const { a, la, shown } = await scene(w);
-    const g = gate();
+    const [gone, g] = [gate(), gate()];
+    // The conversation goes with the owner when the erasure commits (a deferred trigger, migration 073). Asked for at once
+    // here, so that the erasure can be held at the very moment the conversation is deleted and not committed yet.
     const erasing = as(w, "TL", async (c) => {
-      const { rows: done } = await c.query(
-        "select code from app.erase_contact($1, 1, current_date - 1)",
-        [a.id],
-      );
+      const done = await erase(c, a.id);
+      await c.query("set constraints all immediate");
+      gone.open();
       await g.wait;
       return done;
     });
-    await vi.waitFor(async () =>
-      expect(
-        await rows(
-          w,
-          "select 1 from pg_stat_activity where datname = current_database() and state = 'idle in transaction'",
-        ),
-      ).not.toEqual([]),
-    );
+    await Promise.race([gone.wait, erasing]);
     const pressing = la.record(a.talk, pressOf(shown));
+    await oneWaits(w);
     expect(await settled(pressing), "the press did not wait").toBe(false);
     g.open();
     expect(await erasing).toEqual([{ code: "ok" }]);
     expect((await pressing).status).toBe(404);
     expect(await rows(w, "select 1 from owner_reply_suggestions")).toEqual([]);
     expect((await book(w, a.unit.id)).calls).toEqual([]);
+  });
+
+  it("between the erasure and its commit: the press is recorded, and goes with the conversation at the commit; only the call stays", async () => {
+    const w = await make("xoa_giua");
+    const { a, la, shown } = await scene(w);
+    const [asked, g] = [gate(), gate()];
+    const erasing = as(w, "TL", async (c) => {
+      const done = await erase(c, a.id);
+      asked.open();
+      await g.wait;
+      return done;
+    });
+    await Promise.race([asked.wait, erasing]);
+    expect((await la.record(a.talk, pressOf(shown))).body).toHaveProperty("recorded");
+    expect(await recordsOf(w, a.talk), "nothing to lose, so this proves nothing").toHaveLength(1);
+    g.open();
+    expect(await erasing).toEqual([{ code: "ok" }]);
+    expect(await rows(w, "select 1 from conversations where id = $1", [a.talk])).toEqual([]);
+    for (const left of ["owner_reply_suggestions", "owner_reply_records"])
+      expect(await rows(w, `select 1 from ${left}`), left).toEqual([]);
+    expect((await book(w, a.unit.id)).calls).toHaveLength(1);
   });
 });
