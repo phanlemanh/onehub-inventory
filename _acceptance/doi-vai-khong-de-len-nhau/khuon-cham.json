@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "den": "15c87ecbc92e723d0361693698001f50ddb63705",
+  "base": "9796466ff4d15a91659b57c9bf2a41ba2c12492e",
+  "ghim": null,
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [],
+  "ngoai_ban_do": 3,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "hop-thu",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}

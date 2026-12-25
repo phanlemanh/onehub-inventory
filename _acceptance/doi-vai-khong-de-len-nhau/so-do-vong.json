@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "slug": "doi-vai-khong-de-len-nhau",
+  "ghi_luc": "2026-12-25T22:59:35Z",
+  "vong_cham": 1,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      3,
+      3
+    ],
+    "thuoc": [
+      6,
+      6
+    ],
+    "nhat": 1
+  },
+  "gio_may": {
+    "gio_may": 1.13,
+    "gio_cho": 7.98,
+    "phan_tram_tuan": 5.58
+  }
+}
