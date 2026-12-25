@@ -9,7 +9,7 @@ evals:
     cmd: bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh E1
     layer: backend-effect
     chay_rieng: true
-    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/**]
+    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql]
     expected: "exit 0; ca 'doi-vai-cu': R {ListAgent, TeamLead}; P đổi thành {ListAgent} → 200; Q gửi {ListAgent, TeamLead, BuyerAgent} kèm bộ vai cũ → 409 'conflict' kèm bộ vai hiện tại; đọc lại company_members: đúng {ListAgent}; admin_events không thêm dòng nào cho lần của Q. Chiều đỏ: bản bỏ phép so thì ca in 'doi-vai-cu: vai vừa bỏ đã quay lại'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
@@ -17,7 +17,7 @@ evals:
     executor: script
     cmd: bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh E2
     chay_rieng: true
-    paths: ["src/app/(app)/settings/members/**", src/modules/identity/**, tests/e2e-db/doi-vai-khong-de.spec.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/**, src/components/candidate/form-dialog.tsx, src/components/templates/notify.ts]
+    paths: ["src/app/(app)/settings/members/**", src/modules/identity/**, tests/e2e-db/doi-vai-khong-de.spec.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql, src/components/candidate/form-dialog.tsx, src/components/templates/notify.ts]
     expected: "exit 0; bốn khổ 360, 414, 1024, 1440, hai quản trị ở hai trình duyệt: sau khi P lưu, Q bấm «Lưu» → hộp còn mở, hiện câu người khác vừa đổi vai, không hiện câu quản trị cuối cùng, ô chọn đúng bộ vai mới đọc từ Postgres; Q bấm «Lưu» ngay khi chưa chọn lại → không yêu cầu nào được gửi, hộp và câu báo còn nguyên, không có lời «Đã đổi vai»; Q chọn thêm Đầu khách rồi «Lưu» → hộp đóng, danh sách hiện đủ hai vai, không lần tải trang nào; mở lại hộp ngay khi danh sách chưa đọc lại xong (giữ câu trả lời của lần đọc) → hộp hiện bộ vai vừa lưu và «Lưu» tiếp được; ở lượt khác Q bấm «Thôi» → dòng của R và hộp mở lại đều hiện bộ vai mới; danh sách đọc lại ngầm khi hộp đang mở không làm bộ vai đã thấy đổi theo; axe sáng và tối không lỗi. Chiều đỏ: hộp giữ câu quản trị cuối cùng cho mọi 409 thì ca in 'câu báo sai lý do'; bản cứ gửi rồi báo thành công thì ca in 'nói đã đổi vai mà không đổi gì'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
@@ -26,7 +26,7 @@ evals:
     cmd: bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh E3
     layer: backend-effect
     chay_rieng: true
-    paths: [src/modules/identity/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/**]
+    paths: [src/modules/identity/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql]
     expected: "exit 0; ca 'doi-vai-cung-luc': kết nối thứ nhất giữ khoá và chưa kết thúc, kết nối thứ hai được thấy đang chờ khoá trong pg_locks, rồi thứ nhất kết thúc (hai bộ vai muốn lưu khác nhau) → đúng một 200 và một 409, bộ vai cuối là của yêu cầu được nhận. Không thấy kết nối chờ thì exit 2. Chiều đỏ: bản đọc vai trước khi giữ khoá thì cả hai 200 và ca in 'doi-vai-cung-luc: hai lần đều được nhận'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
@@ -35,7 +35,7 @@ evals:
     cmd: bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh E4
     layer: backend-effect
     chay_rieng: true
-    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/**]
+    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql]
     expected: "exit 0; ca 'doi-vai-thieu-bo-cu': thiếu trường, mảng rỗng, vai lạ, vai lặp, chữ thay mảng → 400 cả năm, bộ vai và admin_events không đổi. Chiều đỏ: bản coi thiếu trường là cho qua thì ca in 'doi-vai-thieu-bo-cu: thiếu bộ vai cũ mà vẫn ghi'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
@@ -43,7 +43,7 @@ evals:
     executor: script
     cmd: bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh E5
     chay_rieng: true
-    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/**]
+    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/doi-vai-khong-de.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql]
     expected: "exit 0; members-http.test.ts: mọi hoán vị của bộ vai hai và ba vai đều lưu được, và bộ vai gửi đi giống hôm nay; trên Postgres ca 'bam-lai': gửi đúng một yêu cầu hai lần → cả hai 200, company_members và admin_events như sau lần đầu. Chiều đỏ: bản so theo thứ tự thì ca in 'cùng bộ vai khác thứ tự bị từ chối'; bản không nhận ra bộ vai muốn lưu đã có thì ca in 'bam-lai: bị báo về chính mình'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
@@ -52,14 +52,14 @@ evals:
     cmd: bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh E6
     layer: backend-effect
     chay_rieng: true
-    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/moi-nguoi.db.test.ts, tests/db/doi-vai-khong-de.db.test.ts, tests/db/nhat-ky-quan-tri.db.test.ts, tests/db/bang-quyen-api.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/**]
+    paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/moi-nguoi.db.test.ts, tests/db/doi-vai-khong-de.db.test.ts, tests/db/nhat-ky-quan-tri.db.test.ts, tests/db/bang-quyen-api.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql]
     expected: "exit 0; quản trị cuối cùng bỏ vai → 409 'last-admin'; cùng việc ấy với bộ vai đã thấy đã cũ → 409 'conflict'; người sàn khác và người đã gỡ → 404 'not-member'; ba vai còn lại → 403; không dòng nào đổi; quản trị bị bỏ quyền ngay trước khi có khoá → 403, không phải 404 hay 409; các ca đổi vai sẵn có của ba tệp bài cũ và của members-http.test.ts xanh, chỉ thêm bộ vai đã thấy vào thân gửi và câu đọc vai vào cơ sở dữ liệu giả. Chiều đỏ: bản trả 'conflict' cho người sàn khác thì ca in 'người ngoài sàn bị lộ là đã đổi vai'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-7
     executor: script
     cmd: bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh E7
-    paths: [src/**, tests/doi-vai-mot-cho-goi.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/**]
+    paths: [src/**, tests/doi-vai-mot-cho-goi.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql]
     expected: "exit 0; quét src/ trừ src/generated/ và trừ tệp bài *.test.ts, *.test.tsx: đúng một chỗ gọi app.member_set_roles, trong setMemberRoles; đúng một chỗ gọi setMemberRoles, trong members-http.ts, và bộ vai đã thấy truyền vào lấy từ thân yêu cầu đã kiểm; khoá mà setMemberRoles giữ trùng từng chữ với khoá của hàm app.member_set_roles bản mới nhất trong db/migrations; các chiều đỏ trên bản chép: thêm một chỗ gọi ở mỗi bậc → 'hai chỗ gọi', bỏ chỗ gọi → 'không còn chỗ gọi', tự đọc bộ vai hiện tại làm «đã thấy» → 'đã thấy không lấy từ người bấm'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8

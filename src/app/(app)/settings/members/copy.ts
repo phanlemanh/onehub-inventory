@@ -28,9 +28,9 @@ export const MEMBERS_COPY = {
     `Mỗi sàn cần ít nhất một ${admin}. Gán vai này cho người khác trước.`,
   rolesStale:
     "Vai của người này vừa được người khác đổi. Các ô trên là vai mới; bạn chọn lại rồi lưu.",
-  // Said outside the dialog: the person closed it before the answer came.
-  rolesNotSaved: (name: string) =>
-    `Chưa đổi vai của ${name}. Mở lại hộp để xem vai đang có rồi chọn lại.`,
+  // Said in the screen banner: the person closed the dialog before this answer came.
+  rolesNotSaved: (name: string, changeRoles: string) =>
+    `Chưa đổi được vai của ${name}. Mở lại «${changeRoles}» để xem vai đang có rồi chọn lại.`,
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
   invited: (name: string) => `Đã mời ${name}`,

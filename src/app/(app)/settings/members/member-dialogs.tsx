@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { Badge } from "@/components/reui/badge";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
-import { notify, notifyResult } from "@/components/templates/notify";
+import { type Notice, notify, notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -16,6 +16,9 @@ import { MEMBER_NAME_MAX, MEMBERS_BASE_PATH, ROLES } from "@/modules/identity";
 
 import { lockRefusal, MEMBERS_COPY as COPY, removeRefusal } from "./copy";
 import type { LockLabels, Member, MembersLabels, RemoveLabels } from "./members-screen";
+
+/** The body of a refused change of roles; `roles` are the ones held now. */
+type Refusal = { error?: string; roles?: Role[] };
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -257,12 +260,12 @@ export function RolesDialog({
   useEffect(() => {
     openNow.current = open;
   }, [open]);
-  function refuse(why: { roles?: string; form?: string }) {
-    if (openNow.current) setErrors(why);
-    else notify("screen", { message: COPY.rolesNotSaved(member.name) });
+  function refuse(inside: { roles?: string; form?: string }, outside: Notice) {
+    if (openNow.current) setErrors(inside);
+    else notify("screen", outside);
   }
 
-  async function submit() {
+  function submit() {
     if (!roles.length) {
       setErrors({ roles: COPY.rolesEmpty });
       return;
@@ -271,36 +274,50 @@ export function RolesDialog({
       setErrors({ roles: COPY.rolesStale });
       return;
     }
+    void send({ seen, roles });
+  }
+
+  /** Sending the same change twice is safe: the server takes it as done when the member already holds the roles. */
+  async function send(change: { seen: Role[]; roles: Role[] }) {
+    const retry = () => void send(change);
     setBusy(true);
     try {
       const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/roles`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ seen, roles }),
+        body: JSON.stringify(change),
       });
       if (res.ok) {
         setOpen(false);
         setErrors({});
-        onRoles(roles);
+        onRoles(change.roles);
         onSaved();
-      } else if (res.status === 409) {
-        // One status, two reasons: the code of the body says which.
-        const answer = (await res.json()) as { error?: string; roles?: Role[] };
-        if (answer.error === "conflict" && answer.roles) {
-          setSeen(answer.roles);
-          setRoles(answer.roles);
-          setStale(true);
-          refuse({ roles: COPY.rolesStale });
-          onRoles(answer.roles);
-        } else if (answer.error === "last-admin")
-          refuse({ roles: COPY.lastAdmin(labels.companyAdmin) });
-        else refuse({ form: COPY.failed });
+        return;
+      }
+      // One status, 409, has two reasons: the code of the body says which.
+      const answer = res.status === 409 ? ((await res.json()) as Refusal) : {};
+      if (answer.error === "conflict" && answer.roles) {
+        setSeen(answer.roles);
+        setRoles(answer.roles);
+        setStale(true);
+        refuse(
+          { roles: COPY.rolesStale },
+          { message: COPY.rolesNotSaved(member.name, labels.changeRoles) },
+        );
+        onRoles(answer.roles);
+      } else if (answer.error === "last-admin") {
+        const why = COPY.lastAdmin(labels.companyAdmin);
+        refuse({ roles: why }, { message: why });
       } else if (res.status === 403) {
-        refusal.refused();
-        refuse({ form: FRAME_COPY.refusedAction });
-      } else refuse({ form: COPY.failed });
+        if (openNow.current) refusal.refused();
+        refuse({ form: FRAME_COPY.refusedAction }, { message: FRAME_COPY.refusedAction });
+      } else if (res.status === 401) {
+        const { title, next } = FRAME_COPY.sessionExpired;
+        refuse({ form: COPY.failed }, { message: title, detail: next });
+      } else refuse({ form: COPY.failed }, { message: COPY.failed, retry });
     } catch {
-      refuse({ form: COPY.failed });
+      // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
+      refuse({ form: COPY.failed }, { message: FRAME_COPY.offline.title, retry });
     } finally {
       setBusy(false);
     }
@@ -337,7 +354,7 @@ export function RolesDialog({
       }}
       // Nothing of the person's own is lost while the boxes still hold the roles the server gave.
       askBeforeDiscard={!sameRoles(roles, seen)}
-      onSubmit={() => void submit()}
+      onSubmit={submit}
       formError={errors.form}
       refused={refusal.is}
     >
