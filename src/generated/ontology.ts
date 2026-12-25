@@ -3559,7 +3559,7 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     reads: ["table listing_pending_units select"],
   },
   {
-    door: "function app.unit_card_listing_mark(listings)",
+    door: "function app.unit_card_listing_mark(text, bigint, text, text, text, numeric, text, integer, text, text, text)",
     reason: "Digests the row of a listing it is given, so that a changed unit is noticed (row ZL-7); reads no table and no session.",
     reads: [],
   },
