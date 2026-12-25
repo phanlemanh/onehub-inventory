@@ -73,7 +73,7 @@ export type Inviting = {
   /** No message was exchanged, and the block speaks of the very person of this conversation. */
   here: boolean;
   /** The box to write in is the box of the greeting. */
-  writing: boolean;
+  greeting: boolean;
   /** A message came while the greeting was written: the person's own words, to copy. */
   left: string;
 };
@@ -86,7 +86,7 @@ export function useInviting(view: ConversationView): Inviting {
   const mine = about && box !== undefined;
   return {
     here: about && silent,
-    writing: mine && silent,
+    greeting: mine && silent,
     left: mine && !silent && !box.sending && words !== box.opened ? words : "",
   };
 }

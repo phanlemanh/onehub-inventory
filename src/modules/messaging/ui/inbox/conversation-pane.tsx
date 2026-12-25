@@ -261,7 +261,7 @@ function Foot({
 }) {
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
-  const { here, writing, left } = useInviting(view);
+  const { here, greeting, left } = useInviting(view);
   // A new lookup is what opens these two again.
   const findable = view.block === "number-changed" || view.block === "old-account";
   // The block of the owner says itself why nobody can be invited.
@@ -309,7 +309,7 @@ function Foot({
       ) : null}
       {here ? <InviteFoot view={view} phones={phones} /> : null}
       <LeftWords name={PERSON_COPY.greeting} why={INBOX_COPY.leftWords} text={left} />
-      {writing ? null : (
+      {greeting ? null : (
         <WriteBox
           conversationId={view.id}
           name={view.name}

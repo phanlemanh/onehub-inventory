@@ -117,6 +117,7 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 | --- | --- | --- | --- | --- |
 | inventory | được — tìm và mời ở căn mình giữ (AC-1, AC-3) | chặn — không thấy phần «Chủ nhà» (AC-7) | chặn — phần «Chủ nhà» như hôm nay, không có gì của Zalo; mở ở ZL-3 (AC-7) | chặn — không thấy phần «Chủ nhà» (AC-7) |
 | contacts | được — cột «Zalo», tìm và mời chủ nhà của căn mình giữ (AC-1, AC-12) | chặn — vào màn như hôm nay, không có cột hay nút nào của Zalo (AC-7) | chặn — vào màn như hôm nay, không có cột hay nút nào của Zalo; mở ở ZL-3 (AC-7) | chặn — không vào màn Liên hệ (AC-7) |
+| inbox | được — tìm và mời chủ nhà của căn mình giữ (AC-3, AC-7) | chặn — «Không đủ quyền», như ZL-2 (AC-7) | chặn — «Không đủ quyền», mở ở ZL-3 (AC-7) | chặn — «Không đủ quyền», như ZL-2 (AC-7) |
 
 Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng như phạm vi ZL-2 đã duyệt (AC-3, AC-7). Người kiêm vai tính theo vai Đầu chủ, với căn mình giữ (AC-7).
 

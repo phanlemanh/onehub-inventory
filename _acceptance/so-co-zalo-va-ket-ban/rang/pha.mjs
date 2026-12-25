@@ -207,7 +207,7 @@ const BREAKS = [
     "E3",
     "the box of the conversation stays beside the greeting's",
     ["the invitation opens the conversation, and its box is the box of the greeting"],
-    [`${M}/ui/inbox/conversation-pane.tsx`, "{writing ? null : (", "{writing && !view ? null : ("],
+    [`${M}/ui/inbox/conversation-pane.tsx`, "{greeting ? null : (", "{greeting && !view ? null : ("],
     unit(`${M}/ui/inbox/invite.test.tsx`, "its box is the box of the greeting"),
   ],
   [
