@@ -67,6 +67,8 @@ const Written = z.strictObject({
     .refine((text) => text.trim() !== "" && !text.includes("\u0000"))
     .transform(storable),
 });
+/** Sent again, a message names the one it repeats: the unit it asks about is copied from there (row ZL-5). */
+const Sent = Written.extend({ again: Id.optional() });
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
 const Find = z.union([
   z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) }),
@@ -145,7 +147,7 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
     read: handler("viewConversations", query, Page.omit({ conversation: true }), (client, id, of) =>
       readConversation(client, null, { ...of, conversation: id }),
     ),
-    send: handler("sendMessage", json, Written, sendMessage),
+    send: handler("sendMessage", json, Sent, sendMessage),
     note: handler("addInternalNote", json, Written, (client, id, body, who) =>
       addNote(client, who, id, body),
     ),

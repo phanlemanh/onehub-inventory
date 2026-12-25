@@ -304,11 +304,13 @@ export { listingUnitCodes } from "./unit-codes";
 // Rows ZL-2 and ZL-3: the owners' units the person of the session keeps, and the units beside a conversation.
 export {
   keepsListing,
+  readHolders,
   readKeptUnits,
   readOwnedUnits,
   readUnitsById,
   readUnitsOfOwner,
   type KeptUnit,
+  type UnitHolder,
 } from "./kept-units";
 
 // Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.

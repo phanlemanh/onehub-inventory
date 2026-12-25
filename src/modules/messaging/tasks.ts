@@ -6,7 +6,17 @@ import type { ChannelState } from "./conversation";
 import type { TaskResult } from "./service-protocol";
 
 export type PlaceTask =
-  | { kind: "send-text"; conversationId: string; text: string; requestId: string }
+  | {
+      kind: "send-text";
+      /** Null: only to hear of a press that may have been stored; nothing new is placed. */
+      conversationId: string | null;
+      text: string;
+      requestId: string;
+      /** The unit it asks about (row ZL-5). */
+      listingId?: string;
+      /** A message of this conversation that is sent again: it asks about the same unit. */
+      again?: string;
+    }
   | { kind: "find-user"; phone: string; contactId?: string; card: boolean; requestId: string }
   /** The number that a conversation still has to be checked by: the database picks it (row ZL-3). */
   | { kind: "find-user"; conversationId: string; card: false; requestId: string }
@@ -24,7 +34,9 @@ export type PlaceRefusal =
   | "friend"
   /** It is not certain that this person is the owner (row ZL-3). */
   | "locked"
-  | "nothing-to-look-up";
+  | "nothing-to-look-up"
+  /** Whoever pressed does not keep the unit, or the receiver is not its owner (row ZL-5). */
+  | "unit-moved";
 
 export type OutcomeView = {
   state: "going" | "done" | "not-done" | "unclear";

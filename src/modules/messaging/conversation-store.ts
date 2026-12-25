@@ -346,20 +346,42 @@ async function readEntry(client: DbClient, where: string, values: unknown[]) {
 
 export type Written = { requestId: string; text: string };
 
+/**
+ * The message as stored, with the task that takes it away. In no conversation nothing new can be placed: a press that was
+ * stored before, in one that cannot be read any more, answers with its task alone.
+ */
+export async function placeMessage(
+  client: DbClient,
+  conversationId: string | null,
+  { requestId, text, ...about }: Written & { listingId?: string; again?: string },
+): Promise<
+  { entry: EntryView | null; taskId: string } | "forbidden" | "conflict" | { refused: PlaceRefusal }
+> {
+  const placed = await placeTask(client, {
+    kind: "send-text",
+    conversationId,
+    text,
+    requestId,
+    ...about,
+  });
+  if (!placed.placed) return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
+  if (conversationId === null) return { entry: null, taskId: placed.taskId };
+  // The same request id used for another conversation is a mistake of the caller, not a message of this one.
+  const entry = await readEntry(client, "e.id = $1 and e.conversation_id = $2", [
+    placed.entryId,
+    conversationId,
+  ]);
+  return entry ? { entry, taskId: placed.taskId } : "conflict";
+}
+
 export async function sendMessage(
   client: DbClient,
   conversationId: string,
-  { requestId, text }: Written,
+  written: Written & { listingId?: string; again?: string },
 ): Promise<EntryView | "forbidden" | "conflict" | { refused: PlaceRefusal }> {
-  const placed = await placeTask(client, { kind: "send-text", conversationId, text, requestId });
-  if (!placed.placed) return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
-  // The same request id used for another conversation is a mistake of the caller, not a message of this one.
-  return (
-    (await readEntry(client, "e.id = $1 and e.conversation_id = $2", [
-      placed.entryId,
-      conversationId,
-    ])) ?? "conflict"
-  );
+  const placed = await placeMessage(client, conversationId, written);
+  if (typeof placed !== "object" || "refused" in placed) return placed;
+  return placed.entry ?? "conflict";
 }
 
 export async function addNote(
