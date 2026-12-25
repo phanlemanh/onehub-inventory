@@ -2629,8 +2629,10 @@ const REVIEWED_DEFINERS = [
   "app.contact_number_side",
   "app.keep_contact_numbers",
   "app.keep_owner_side",
-  // Added to 074 on 2026-12-25, after that approval, and named by the coordinator: the rule under both questions and who is a
-  // mere buyer, which no role may call, and whether a waiting task may still go. The owner allowed the last one (row 190).
+  // Added to 074 on 2026-12-25, after that approval: the rule under both questions and who is a mere buyer, which no role may call,
+  // and whether a waiting task may still go. The owner allowed the last one (row 190), and named with their word of 20:47 the first
+  // two, keep_owner_side above, and four below: readable_conversations, the two that end an assignment, messaging_number_withheld
+  // (rows d-20261225T155646Z-209 to 215 of the same ledger).
   "app.messaging_right_holds",
   "app.messaging_only_buys",
   "app.messaging_task_still_stands",
@@ -2643,7 +2645,7 @@ const REVIEWED_DEFINERS = [
   "app.conversation_assignees",
   "app.conversation_people",
   "app.conversation_units",
-  // Added on 2026-12-25 on the word of the coordinator: a conversation that moves to another contact ends its assignment.
+  // Added on 2026-12-25: a conversation that moves to another contact ends its assignment.
   "app.end_assignment_on_move",
   "app.write_assignment_ended",
   // Row ZL-3 (migration 076), the plan of Gate 1.5: what a person says of themselves, the card for a call, the press after it, and

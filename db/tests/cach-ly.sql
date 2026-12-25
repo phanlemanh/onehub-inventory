@@ -889,7 +889,8 @@ insert into ham_cho_phep values
   ('app.conversations_of_removed_contacts', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261225T090354Z-208'),
   ('app.contact_number_side', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   ('app.keep_contact_numbers', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
-  ('app.keep_owner_side', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
+  -- By name since the owner's word of 2026-12-25, 20:47: the plan only described what it does.
+  ('app.keep_owner_side', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261225T155646Z-213'),
   -- 075_giao_cuoc.sql (hàng ZL-3): give a conversation to somebody of the same company, whom it can be given to, who else has it
   -- open; and of the conversations the person of the session reads, the name, who is in charge and which units stand beside.
   -- Company and person from the session. The same plan and the same case.
@@ -898,6 +899,10 @@ insert into ham_cho_phep values
   ('app.conversation_assignees', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   ('app.conversation_people', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   ('app.conversation_units', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
+  -- The two triggers that end an assignment when a conversation goes to another contact, and write the line that says so. Nobody
+  -- calls them; the API role may write some columns of the table they watch. The owner's word of 2026-12-25, 20:47.
+  ('app.end_assignment_on_move', 'quy_hang_identity', 'hop-thu-giao-va-quyen#d-20261225T155646Z-214'),
+  ('app.write_assignment_ended', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261225T155646Z-215'),
   -- 076_khoa_va_xac_nhan.sql (hàng ZL-3): what a stranger says of themselves, the card for a call, the press after it, and why a
   -- conversation is locked. Company and person from the session; an id of another company is answered as one that is not there.
   -- The same plan and the same case for the first three.
@@ -906,8 +911,6 @@ insert into ham_cho_phep values
   ('app.messaging_confirm', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261224T142617Z-108'),
   -- The door to app.messaging_lock, which no person calls: another of the eleven.
   ('app.conversation_lock', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261225T090354Z-208');
--- Not here: app.end_assignment_on_move and app.write_assignment_ended of 075. Their triggers watch conversations.contact_id, which
--- the API role may not write, so it can never set them off; tests/db/bang-quyen.db.test.ts lists them with every other definer.
 do $$
 declare r record; k int := 0;
 begin

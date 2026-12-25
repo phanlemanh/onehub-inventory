@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { dropWorld, type World } from "./bang-quyen-world";
 import { changeContact, removeContact, saveAs, stranger, without } from "./giao-world";
 import {
+  as,
   carryOut,
   contact,
   conversationOf,
@@ -65,6 +66,48 @@ describe("a lookup of the owner's second number", () => {
     const taskId = await look(w, "LA", owner, SECOND, saw("u2", "none"));
     expect(await task(w, taskId)).toMatchObject({ state: "done", why: "attached" });
     expect(await kept(w, owner)).toEqual([{ result: "attached" }]);
+  });
+});
+
+describe("a person who stands at a contact that was removed", () => {
+  it("is not tied by the owner's second number; a contact of their own with that number brings them back", async () => {
+    const w = await make("da_xoa");
+    const { owner } = await talk(w);
+    const gone = await contact(w, [SECOND]);
+    await stranger(w, "u2");
+    await carryOut(
+      w,
+      (await lookUp(w, "TL", SECOND, { contactId: gone })).taskId,
+      saw("u2", "none"),
+    );
+    const { id } = await conversationOf(w, "u2");
+    expect(await conversationOf(w, "u2")).toMatchObject({ contact_id: gone });
+    await removeContact(w, gone);
+    const card = async () =>
+      (await as(w, "TL", (c) => c.query("select app.messaging_call_card($1) as card", [id])))
+        .rows[0];
+
+    await changeContact(w, owner, "phones = $2", `${PHONE}, ${SECOND}`);
+    const taskId = await look(w, "TL", owner, SECOND, saw("u2", "none"));
+    expect(await task(w, taskId)).toMatchObject({ why: "held" });
+    expect(
+      await card(),
+      "the call could be written down after all: the limit on the card is gone",
+    ).toEqual({
+      card: { why: "not-allowed" },
+    });
+
+    // What the card tells a team lead to do.
+    await changeContact(w, owner, "phones = $2", PHONE);
+    const own = await contact(w, [SECOND]);
+    await look(w, "TL", own, SECOND, saw("u2", "none"));
+    expect(await conversationOf(w, "u2")).toMatchObject({ id, contact_id: own });
+    const read = await as(w, "TL", (c) =>
+      c.query("select 1 from conversation_entries where conversation_id = $1 and kind = 'in'", [
+        id,
+      ]),
+    );
+    expect(read.rowCount, "the way out of the card does not work").toBeGreaterThan(0);
   });
 });
 
