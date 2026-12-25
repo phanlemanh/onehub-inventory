@@ -48,6 +48,8 @@ export interface Report extends Version {
   fake: boolean;
   calls: number;
   usd: number;
+  /** Messages that got no answer at first and were asked again when the run went on. */
+  unanswered?: number;
   results: Result[];
 }
 

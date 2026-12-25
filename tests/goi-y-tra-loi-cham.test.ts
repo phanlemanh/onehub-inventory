@@ -1,7 +1,7 @@
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-10): how the paid measure is judged, and that it cannot spend past what the
 // owner allowed. Every call here goes to a stand-in server.
 import { execFile } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -19,6 +19,7 @@ import {
 } from "../evals/tra-loi-thanh-ket-qua-goi/cham";
 import { measure, samplesOf, wordsOfSample } from "../evals/tra-loi-thanh-ket-qua-goi/run";
 import { ceilingFrom, costOf, mostOf, Purse } from "../evals/tra-loi-thanh-ket-qua-goi/tran";
+import { Progress } from "../evals/tra-loi-thanh-ket-qua-goi/tung-luot";
 import { type FakeClaude, startFakeClaude } from "./support/fake-claude-server";
 import { tempDir } from "./support/temp-dir";
 
@@ -216,9 +217,9 @@ describe("the ceiling", () => {
   it("sends no call past the number allowed, over two runs", async () => {
     expect((await go(purse(20, 50))).stopped).toBe(false);
     expect(server.requests).toHaveLength(40);
-    expect((await go(purse(20, 50))).stopped).toBe(true);
+    expect((await go(purse(20, 50))).stopped).toBe("ceiling");
     expect(server.requests, "a call past the ceiling").toHaveLength(50);
-    expect((await go(purse(20, 50))).stopped).toBe(true);
+    expect((await go(purse(20, 50))).stopped).toBe("ceiling");
     expect(server.requests, "a call past the ceiling").toHaveLength(50);
   });
 
@@ -248,7 +249,7 @@ describe("the ceiling", () => {
     const most = mostOf(MODEL, "");
     const p = purse(most * 12, 1_000);
     const { stopped } = await go(p, 30);
-    expect(stopped).toBe(true);
+    expect(stopped).toBe("ceiling");
     expect(server.requests.length, "a call past the ceiling").toBeLessThan(12);
     expect(server.requests.length).toBeGreaterThan(2);
     expect(p.spent().usd).toBeLessThanOrEqual(most * 12);
@@ -270,6 +271,78 @@ describe("the ceiling", () => {
     const { results } = await go(purse(20, 100));
     expect(JSON.stringify(results)).not.toContain("lời của máy");
     expect(readFileSync(join(dir, "so.jsonl"), "utf8")).not.toContain("lời của máy");
+  });
+
+  describe("a run cut off in the middle", () => {
+    const head = { kind: "whole", ...version };
+    const some = samples.slice(0, 40);
+    const at = (h = head) => new Progress(join(dir, "dang-do-whole.jsonl"), h);
+    const on = (p: Progress, calls = 1_000, usd = 20) => {
+      const mine = purse(usd, calls);
+      const { done, before, again } = p.open(mine.spent());
+      const run = () =>
+        measure({
+          samples: some,
+          rounds: 2,
+          client: new Anthropic({ baseURL: server.url, apiKey: "stand-in", maxRetries: 0 }),
+          model: MODEL,
+          purse: mine,
+          timeoutMs: 2_000,
+          done,
+          keep: (r) => p.add(r),
+        });
+      return { run, before, again, done };
+    };
+
+    it("goes on where it stopped, and pays for no answer twice", async () => {
+      const first = await on(at(), 50).run();
+      expect(first.stopped).toBe("ceiling");
+      // Killed while it wrote: half a line stays behind.
+      appendFileSync(join(dir, "dang-do-whole.jsonl"), '{"id":"m-0');
+      const second = on(at());
+      expect(second.done).toHaveLength(50);
+      expect(second.before).toEqual({ usd: 0, calls: 0 });
+      const { results, stopped } = await second.run();
+      expect(stopped).toBe(false);
+      expect(server.requests, "an answer paid for twice").toHaveLength(80);
+      expect(new Set(results.map((r) => `${r.round} ${r.id}`)).size).toBe(80);
+      expect(results).toHaveLength(80);
+      expect(on(at()).done, "a line lost behind the half one").toHaveLength(80);
+    });
+
+    it("stops when the service is away, and asks those messages again when it goes on", async () => {
+      server.answer({ as: "status", status: 503 });
+      const { stopped } = await on(at()).run();
+      expect(stopped).toBe("no answers");
+      expect(server.requests.length, "money spent on a service that is away").toBeLessThan(30);
+      server.answer({ as: "json", value: { outcome: "none", priceWords: null } });
+      const second = on(at());
+      expect(second.done).toEqual([]);
+      expect(second.again).toBeGreaterThanOrEqual(8);
+      expect((await second.run()).results).toHaveLength(80);
+    });
+
+    it("judges no round before every message of it is answered", async () => {
+      let n = 0;
+      server.answer(() => {
+        n += 1;
+        return n === 5 || n === 6 || n === 7 || n === 8
+          ? { as: "status", status: 503 }
+          : { as: "json", value: { outcome: "none", priceWords: null } };
+      });
+      const { results, stopped } = await on(at()).run();
+      const none = results.filter((r) => r.call === "error");
+      expect(stopped).toBe(none.length > 0 ? "no answers" : false);
+      const all = await on(at()).run();
+      expect(all.stopped).toBe(false);
+      expect(all.results.every((r) => r.call !== "error")).toBe(true);
+    });
+
+    it("starts afresh for another version, and keeps the earlier lines", async () => {
+      await on(at(), 10).run();
+      expect(on(at({ ...head, code: "another" })).done).toEqual([]);
+      expect(readdirSync(dir).filter((f) => f.startsWith("da-do-"))).toHaveLength(1);
+    });
   });
 
   it("refuses a model whose price nobody wrote down", () => {

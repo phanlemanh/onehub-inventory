@@ -3,14 +3,19 @@
  * it runs only on the owner's word, only after a person checked the labels, and stops at the owner's ceiling.
  *
  *   node --conditions=react-server --import tsx evals/tra-loi-thanh-ket-qua-goi/run.ts --loi-chu-kho <id> [--nua-le]
- *   … run.ts --may-gia    a dry run against a stand-in server: no key, no money, its own files under .acceptance-runs/
+ *   … run.ts --may-gia [--vao <folder>] [--loi-chu-kho <id>]    a dry run against a stand-in server: no key, no money,
+ *     its own files under .acceptance-runs/; with an id, under that line's ceiling
  *
  * --nua-le: the odd half once, for tuning. Without it: all of them three times, a round at a time, and a round that
- * fails ends the run there, since the report could not pass any more.
+ * fails ends the run there, since the report could not pass any more. Then the eight messages added later, a group of
+ * its own that no limit counts; --chi-them runs those alone.
+ *
+ * Every answer is written down as it comes. A run that was cut off, reached the ceiling or got no answers any more goes
+ * on where it stopped when the same command is given again; what was answered is not asked, or paid for, twice.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import Anthropic from "@anthropic-ai/sdk";
@@ -26,6 +31,7 @@ import { readBurst } from "@/modules/messaging/reply/reading";
 
 import { readingHash } from "./bam";
 import {
+  countOf,
   isOdd,
   type LabelsChecked,
   missesOfLabels,
@@ -38,6 +44,7 @@ import {
   type Version,
 } from "./cham";
 import { ceilingFrom, costOf, mostOf, Purse } from "./tran";
+import { isAnswered, Progress } from "./tung-luot";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export const RECORD = join(ROOT, "_acceptance/tra-loi-thanh-ket-qua-goi");
@@ -55,6 +62,8 @@ const NAMES: Names = { owner: ["Ví Dụ"], company: ["Mẫu"] };
 const AT_ONCE = 4;
 /** A call that never answered is sent once more; it is a call of its own, counted and paid for. */
 const TRIES = 2;
+/** So many messages in a row without an answer: the service is away, and each would cost the most a call can. */
+const AWAY = 8;
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 
@@ -98,6 +107,10 @@ export interface Measuring {
   model: string;
   purse: Purse;
   timeoutMs?: number;
+  /** What an earlier run was answered: not asked again. */
+  done?: readonly Result[];
+  /** Called with each result as it comes. */
+  keep?: (result: Result) => void;
   /** Called after each round; false ends the run. */
   goOn?: (results: readonly Result[], round: number) => boolean;
 }
@@ -152,23 +165,34 @@ async function readOne(sample: Sample, round: number, of: Measuring): Promise<Re
   };
 }
 
-/** The results so far, and whether the ceiling ended the run. */
-export async function measure(of: Measuring): Promise<{ results: Result[]; stopped: boolean }> {
-  const results: Result[] = [];
+/** The results so far, and what ended the run before its end, if anything did: it may go on later. */
+export async function measure(
+  of: Measuring,
+): Promise<{ results: Result[]; stopped: false | "ceiling" | "no answers" }> {
+  const results: Result[] = [...(of.done ?? [])];
+  let away = 0;
   for (let round = 1; round <= of.rounds; round += 1) {
-    const waiting = [...of.samples];
-    let stopped = false;
+    const there = new Set(results.filter((r) => r.round === round).map((r) => r.id));
+    const waiting = of.samples.filter((s) => !there.has(s.id));
+    let stopped: false | "ceiling" | "no answers" = false;
     const worker = async () => {
       for (let next = waiting.shift(); next && !stopped; next = waiting.shift())
         try {
-          results.push(await readOne(next, round, of));
+          const result = await readOne(next, round, of);
+          results.push(result);
+          of.keep?.(result);
+          away = isAnswered(result) ? 0 : away + 1;
+          if (away >= AWAY) stopped = "no answers";
         } catch (err) {
           if (!(err instanceof CeilingReached)) throw err;
-          stopped = true;
+          stopped = "ceiling";
         }
     };
     await Promise.all(Array.from({ length: AT_ONCE }, worker));
     if (stopped) return { results, stopped };
+    // Nothing is judged on a round that is not whole: the few that got no answer are asked when the run goes on.
+    if (results.some((r) => r.round === round && !isAnswered(r)))
+      return { results, stopped: "no answers" };
     if (of.goOn && !of.goOn(results, round)) break;
   }
   return { results, stopped: false };
@@ -194,35 +218,130 @@ function rightAnswers(samples: readonly Sample[]): (content: string) => RawReply
   return (content) => of.get(content) ?? { outcome: "none", priceWords: null };
 }
 
+const valueOf = (args: string[], name: string): string | undefined =>
+  args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : undefined;
+
+interface Setting {
+  out: string;
+  model: string;
+  client: LLMClient;
+  purse: Purse;
+  ceiling: { usd: number; calls: number };
+  fake: boolean;
+}
+
+/** One group of messages, from where an earlier run left it: null when it was stopped and may go on. */
+async function group(
+  of: Setting,
+  mine: readonly Sample[],
+  version: Version,
+  kind: "whole" | "half" | "added",
+): Promise<{ results: Result[]; calls: number; usd: number; again: number } | null> {
+  const progress = new Progress(join(of.out, `dang-do-${kind}.jsonl`), { kind, ...version });
+  const { before, done, again } = progress.open(of.purse.spent());
+  if (done.length) console.log(`${kind}: goes on after ${done.length} answers`);
+  const { results, stopped } = await measure({
+    samples: mine,
+    rounds: kind === "half" ? 1 : ROUNDS,
+    client: of.client,
+    model: of.model,
+    purse: of.purse,
+    done,
+    keep: (r) => progress.add(r),
+    goOn: (sofar, round) => {
+      if (kind === "added") return true;
+      const misses = missesOfRound(mine, sofar, round);
+      if (kind === "whole" && misses.length) console.log(misses.join("\n"));
+      return misses.length === 0;
+    },
+  });
+  const spent = of.purse.spent();
+  const calls = spent.calls - before.calls;
+  const usd = spent.usd - before.usd;
+  console.log(tableOf(mine, results));
+  console.log(
+    `${kind}: ${calls} calls, ${usd.toFixed(2)} USD; ` +
+      `so far ${spent.calls}/${of.ceiling.calls} calls, ${spent.usd.toFixed(2)}/${of.ceiling.usd} USD`,
+  );
+  if (stopped) {
+    console.log(
+      stopped === "ceiling"
+        ? "the owner's ceiling is reached: stop and ask"
+        : "stopped: some messages got no answer; the same command goes on from here",
+    );
+    return null;
+  }
+  progress.close();
+  return { results, calls, usd: Number(usd.toFixed(4)), again };
+}
+
+/** An earlier file is kept beside the new one: a run that failed is a part of the evidence. */
+function write(file: string, report: { at: string }): void {
+  if (existsSync(file)) {
+    const at = readJson<Report>(file).at.replace(/[^0-9TZ]/g, "");
+    renameSync(file, file.replace(/\.json$/, `-${at}.json`));
+  }
+  writeFileSync(file, `${JSON.stringify(report, null, 1)}\n`);
+  console.log(`written: ${file}`);
+}
+
+const inOrder = (results: readonly Result[]) =>
+  [...results].sort((a, b) => a.round - b.round || a.id.localeCompare(b.id));
+
+/** The messages added on 2026-12-25: nobody checked their answers, so they are told apart and count in no limit. */
+async function added(of: Setting, samples: readonly Sample[], version: Version): Promise<boolean> {
+  console.log("\nadded later, nobody checked these answers, counted in no limit:");
+  const got = await group(of, samples, version, "added");
+  if (!got) return false;
+  const c = countOf(samples, got.results);
+  const bad = [...c.wrongPrice, ...c.wrongMove, ...c.keptWrongly];
+  if (bad.length) console.log(`TELL AT ONCE: wrong among the added messages: ${bad.join(", ")}`);
+  const { again: _again, ...rest } = got;
+  write(join(of.out, "do-them.json"), {
+    ...version,
+    at: new Date().toISOString(),
+    fake: of.fake,
+    note: "added later, nobody checked the answers, counted in no limit",
+    wrong: bad,
+    ...rest,
+    results: inOrder(got.results),
+  } as { at: string });
+  return true;
+}
+
 async function main(args: string[]): Promise<number> {
   const fake = args.includes("--may-gia");
   const half = args.includes("--nua-le");
   const { samples, hash } = samplesOf();
+  const more = samplesOf(join(EVIDENCE, "mau-tin-them.json"));
   const model = modelName();
   const version: Version = { model, messages: hash, ...readingHash() };
 
+  const owner = ownerOf();
+  const id = valueOf(args, "--loi-chu-kho");
+  const allowed = () =>
+    ceilingFrom(readFileSync(join(RECORD, "decisions.jsonl"), "utf8"), id ?? "", owner);
   let client: LLMClient;
   let ceiling;
   let out = EVIDENCE;
   let stop = async () => {};
   if (fake) {
     const { startFakeClaude } = await import("../../tests/support/fake-claude-server");
-    const answer = rightAnswers(samples);
+    const answer = rightAnswers([...samples, ...more.samples]);
     const server = await startFakeClaude((r) => ({
       as: "json",
       value: answer(String(r.body.messages?.[0]?.content)),
     }));
     stop = server.stop;
     client = new Anthropic({ baseURL: server.url, apiKey: "stand-in" });
-    ceiling = { usd: 1_000, calls: 100_000 };
-    out = join(ROOT, ".acceptance-runs/tra-loi-thanh-ket-qua-goi", `may-gia-${Date.now()}`);
+    ceiling = id === undefined ? { usd: 1_000, calls: 100_000 } : allowed();
+    const folder = basename(valueOf(args, "--vao") ?? `may-gia-${Date.now()}`);
+    out = join(ROOT, ".acceptance-runs/tra-loi-thanh-ket-qua-goi", folder);
     mkdirSync(out, { recursive: true });
   } else {
-    const owner = ownerOf();
-    const id = args[args.indexOf("--loi-chu-kho") + 1] ?? "";
-    if (!args.includes("--loi-chu-kho"))
+    if (id === undefined)
       throw new Error("refused: --loi-chu-kho <id of the owner's line in decisions.jsonl>");
-    ceiling = ceilingFrom(readFileSync(join(RECORD, "decisions.jsonl"), "utf8"), id, owner);
+    ceiling = allowed();
     const checkedFile = join(EVIDENCE, "nhan-soi.json");
     const labels = missesOfLabels(
       existsSync(checkedFile) ? readJson<LabelsChecked>(checkedFile) : null,
@@ -236,27 +355,14 @@ async function main(args: string[]): Promise<number> {
   }
 
   const purse = new Purse(fake ? join(out, "so-lan-do.jsonl") : CALLS, ceiling);
-  const before = purse.spent();
+  const setting: Setting = { out, model, client, purse, ceiling, fake };
+  const runAdded = () => added(setting, more.samples, { ...version, messages: more.hash });
   const mine = half ? samples.filter(isOdd) : samples;
   try {
-    const { results, stopped } = await measure({
-      samples: mine,
-      rounds: half ? 1 : ROUNDS,
-      client,
-      model,
-      purse,
-      goOn: (sofar, round) => {
-        const misses = missesOfRound(mine, sofar, round);
-        if (!half && misses.length) console.log(misses.join("\n"));
-        return misses.length === 0;
-      },
-    });
-    const after = purse.spent();
-    console.log(tableOf(mine, results));
-    console.log(
-      `this run ${after.calls - before.calls} calls, ${(after.usd - before.usd).toFixed(2)} USD; ` +
-        `so far ${after.calls}/${ceiling.calls} calls, ${after.usd.toFixed(2)}/${ceiling.usd} USD`,
-    );
+    if (args.includes("--chi-them")) return (await runAdded()) ? 0 : 1;
+    const got = await group(setting, mine, version, half ? "half" : "whole");
+    if (!got) return 1;
+    const { results } = got;
     if (half || fake) {
       const of = new Map(mine.map((s) => [s.id, s.expect]));
       for (const r of results.filter((x) => x.round === 1)) {
@@ -267,29 +373,21 @@ async function main(args: string[]): Promise<number> {
           );
       }
     }
-    if (!half) {
-      const report: Report = {
-        ...version,
-        at: new Date().toISOString(),
-        fake,
-        calls: after.calls - before.calls,
-        usd: Number((after.usd - before.usd).toFixed(4)),
-        results: results.sort((a, b) => a.round - b.round || a.id.localeCompare(b.id)),
-      };
-      const file = join(out, "do-may.json");
-      // An earlier whole run is kept beside the new one: a run that failed is a part of the evidence.
-      if (existsSync(file))
-        renameSync(
-          file,
-          join(out, `do-may-${readJson<Report>(file).at.replace(/[^0-9TZ]/g, "")}.json`),
-        );
-      writeFileSync(file, `${JSON.stringify(report, null, 1)}\n`);
-      console.log(`written: ${file}`);
-    }
-    if (stopped) console.log("the owner's ceiling is reached: stop and ask");
+    if (half) return 0;
+    const report: Report = {
+      ...version,
+      at: new Date().toISOString(),
+      fake,
+      calls: got.calls,
+      usd: got.usd,
+      unanswered: got.again,
+      results: inOrder(results),
+    };
+    write(join(out, "do-may.json"), report);
     const last = Math.max(0, ...results.map((r) => r.round));
-    const whole = !stopped && last === (half ? 1 : ROUNDS);
-    return whole && (half || missesOfRound(mine, results, last).length === 0) ? 0 : 1;
+    const passed = last === ROUNDS && missesOfRound(mine, results, last).length === 0;
+    await runAdded();
+    return passed ? 0 : 1;
   } finally {
     await stop();
   }
