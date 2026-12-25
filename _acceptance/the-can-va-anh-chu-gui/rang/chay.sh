@@ -5,17 +5,30 @@
 # no longer stops inside a function, and a red test in the middle ends with 0. tests/the-can-anh-lenh-cham.test.ts holds this.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export DB_LANE="${DB_LANE:-zl7}" DB_PORT="${DB_PORT:-5601}"
+export DB_LANE="${DB_LANE:-zl7}" DB_PORT="${DB_PORT:-5607}"
 R=_acceptance/the-can-va-anh-chu-gui/rang
 M=src/modules/messaging
 I=$M/ui/inbox
 
 # db NAME...: tests/db/NAME.db.test.ts, whole. man NAME: tests/e2e-db/the-can-anh-NAME.spec.ts, whole, at 1440.
-db() { npx vitest run -c vitest.db.config.ts $(printf 'tests/db/%s.db.test.ts ' "$@") || return 1; }
-don_vi() { DATABASE_URL= npx vitest run --coverage.enabled=false "$@" || return 1; }
+# vitest leaves out a file that is not there, and ends with 0: each one is looked for first.
+co_that() {
+  local file
+  for file in "$@"; do [ -f "$file" ] || { echo "$file: not written yet" >&2; return 1; }; done
+}
+db() {
+  local name files=()
+  for name in "$@"; do files+=("tests/db/$name.db.test.ts"); done
+  co_that "${files[@]}" || return 1
+  npx vitest run -c vitest.db.config.ts "${files[@]}" || return 1
+}
+don_vi() {
+  co_that "$@" || return 1
+  DATABASE_URL= npx vitest run --coverage.enabled=false "$@" || return 1
+}
 man() {
   local file="the-can-anh-$1.spec.ts"
-  [ -f "tests/e2e-db/$file" ] || { echo "tests/e2e-db/$file: not written yet" >&2; return 1; }
+  co_that "tests/e2e-db/$file" || return 1
   ZALO_RANG="$file" npx playwright test -c "$R/playwright.config.ts" || return 1
 }
 pha() { node "$R/pha.mjs" "$@" || return 1; }
