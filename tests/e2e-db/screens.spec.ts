@@ -20,6 +20,7 @@ const MEASURED = [
   "company-zalo",
   "contacts",
   "handover",
+  "inbox",
   "inventory",
   "members",
   "my-companies",

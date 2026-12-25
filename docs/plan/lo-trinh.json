@@ -175,7 +175,7 @@
     },
     {
       "ten": "Các hạng mục còn lại: Zalo, cụm máy, bảng hàng và nền, rồi lên bản thử và cập nhật bản chính thức",
-      "ngay": "2026-12-27",
+      "ngay": "2026-12-31",
       "loai": "phat-hanh",
       "hang": [
         "3i",
@@ -193,7 +193,9 @@
         "ZL-5",
         "ZL-6",
         "ZL-7",
-        "ZL-8"
+        "ZL-8a",
+        "ZL-8",
+        "ZL-8b"
       ]
     }
   ],
@@ -2617,7 +2619,7 @@
         "db/**",
         "ontology/**"
       ],
-      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (cuộc trò chuyện). Họ màn mới: Cổng Phạm vi trình ứng viên ReUI bằng ảnh; bản bấm được của phiên thảo luận nằm ở nhánh claude/zalo-inbox-ban-mau"
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (cuộc trò chuyện). Họ màn mới: Cổng Phạm vi trình ứng viên ReUI bằng ảnh; bản bấm được của phiên thảo luận nằm ở nhánh claude/zalo-inbox-ban-mau. Thứ tự gộp hai giám sát xếp ngày 25/12/2026 (issue 243, 02:04): 3i (đã vào ngày 25/12, PR #427), thong-bao-khong-che-menu, cach-ly-khong-do-oan, gia-so-tran-dung-don-vi, cho-thuc-don-cot-dong-han, can-moi-nap-tu-khop, rồi ZL-2. Hàng nào sẵn trước thì vào trước. Từ 12:00 ngày 25/12 nhánh chính đứng yên cho ZL-2, hàng chưa vào lúc ấy thì vào sau ZL-2. Năm hàng ở giữa chỉ có tên trong sổ đợt, không có mã ở lộ trình này. Đây là thứ tự gộp, không phải quan hệ cần kết quả của nhau"
     },
     {
       "ma": "ZL-3",
@@ -2668,6 +2670,7 @@
         "src/modules/contacts/create.ts",
         "src/modules/contacts/owners-http.ts",
         "src/modules/contacts/server.ts",
+        "src/modules/contacts/ui/contacts-copy.ts",
         "src/modules/identity/permission-table.test.ts",
         "src/modules/identity/permissions.test.ts",
         "src/modules/identity/permitted-action.test.tsx",
@@ -2676,13 +2679,13 @@
         "tests/db/bang-quyen-api.db.test.ts",
         "tests/db/bang-quyen.db.test.ts",
         "tests/db/dang-nhap.db.test.ts",
-        "tests/db/giao-noi-ham.sql",
         "tests/db/hop-thu-world.ts",
         "tests/db/hop-thu.db.test.ts",
         "tests/db/xoa-du-lieu-khong-sot.db.test.ts",
         "tests/db/zalo-cua-san.db.test.ts",
         "tests/e2e-db/giao-san.ts",
         "tests/e2e/giao.spec.ts",
+        "tests/giao-luat-khoa.test.ts",
         "tests/ham-thay-khong-mat-dong.test.ts",
         "tests/mot-khoi-mot-kieu/declared.ts",
         "tests/vai-man-so-man.test.ts",
@@ -2698,7 +2701,7 @@
         "ontology/glossary/ConversationViewer.md",
         "ontology/glossary/NumberLookup.md"
       ],
-      "ghi_chu": "Chạm các lớp khó đảo: quyền, migration, và việc xoá tin của người lạ sau 30 ngày. Phần chỉ cần ZL-2 có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; hàng chỉ gộp sau ZL-4"
+      "ghi_chu": "Chạm các lớp khó đảo: quyền, migration, và việc xoá tin của người lạ sau 30 ngày. Chủ kho cho viết chồng ngày 24/12/2026: viết mã được trên nhánh của hàng trước trong lúc hàng ấy còn đang chấm; chỉ chấm và đẩy sau khi hàng trước đã vào main. Hàng gộp sau ZL-4"
     },
     {
       "ma": "ZL-4",
@@ -2731,6 +2734,7 @@
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
+        "ZL-3",
         "ZL-4",
         "14"
       ],
@@ -2789,7 +2793,7 @@
         "wiki/decisions/0104-nhan-tu-hom-nay.md",
         "wiki/entities/conversation.md"
       ],
-      "ghi_chu": "Phần chỉ cần ZL-2 có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; hàng chỉ gộp sau ZL-4. Làm sau ZL-3 là đề nghị của hai giám sát, chủ kho đổi được"
+      "ghi_chu": "Chủ kho cho viết chồng ngày 24/12/2026: viết mã được trên nhánh của hàng trước trong lúc hàng ấy còn đang chấm; chỉ chấm và đẩy sau khi hàng trước đã vào main. Hàng gộp sau ZL-3"
     },
     {
       "ma": "ZL-6",
@@ -2820,7 +2824,7 @@
       "cau_giao": "Đầu chủ kèm thẻ căn vào tin nhắn và đưa ảnh chủ nhà gửi vào ảnh của căn",
       "vai": "Đầu chủ",
       "tieu_chi": 8,
-      "vi_sao": "Chủ kho 2026-12-08: «Có, vào ảnh Nội bộ». Thẻ căn và ảnh là hai chiều nối cuộc trò chuyện với căn: thẻ đi ra chỉ mang phần gửi được, ảnh đi vào thì vào nhóm Nội bộ trước",
+      "vi_sao": "Chủ kho 2026-12-08: «Có, vào ảnh Nội bộ». Thẻ căn và ảnh là hai chiều nối cuộc trò chuyện với căn: thẻ đi ra chỉ mang phần gửi được, ảnh đi vào thì vào nhóm Nội bộ trước. Chủ kho duyệt phạm vi ngày 2026-12-24, theo cả ba lối máy khuyên; còn chờ lời riêng cho câu dịch vụ Zalo hỏi căn còn như lúc bấm gửi hay không (quyết định 0101)",
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
@@ -2839,30 +2843,85 @@
       ]
     },
     {
+      "ma": "ZL-8a",
+      "cau_giao": "Đầu khách kết bạn và nhắn tin với khách mình phụ trách bằng Zalo của sàn, ngay trong Hộp thư và hồ sơ liên hệ",
+      "vai": "Đầu khách",
+      "tieu_chi": 12,
+      "vi_sao": "Tách từ ZL-8 ngày 24/12 khi soạn phạm vi: hàng ZL-4 đã duyệt chỉ cho Đầu chủ kết bạn với chủ nhà và ghi «Khách mua: ZL-8», còn tin khách mua nhắn tới sàn thì không Đầu khách nào đọc được. Gửi căn cho khách mà không kết bạn được và không đọc được câu trả lời thì chưa dùng được, nên phần này đi trước. Chủ kho duyệt phạm vi và Cổng Đáng ngày 2026-12-24, gồm cả việc chia ba phần",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-3",
+        "ZL-4",
+        "ZL-5",
+        "13a"
+      ],
+      "slug": "ket-ban-va-nhan-tin-khach",
+      "bat_khi": "Đầu khách thấy trong Hộp thư đúng các cuộc với khách mình phụ trách và không thấy cuộc nào với chủ nhà; tìm một khách trên Zalo rồi mời kết bạn, mỗi lần bấm một số, một lời mời; nhắn được cho khách đã là bạn hay đã nhắn tới sàn, mỗi tin một lần bấm; khách trả lời thì tin vào đúng cuộc trong 30 giây; khách đổi người phụ trách thì cuộc đi theo; phía khách dùng hết phần lượt của mình thì Đầu chủ vẫn còn lượt",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "GC2"
+      ],
+      "vung": [
+        "src/modules/messaging/**",
+        "src/modules/contacts/**",
+        "src/app/(app)/inbox/**",
+        "services/zalo/**",
+        "db/**",
+        "ontology/**"
+      ],
+      "ghi_chu": "Hàng này mở mục chờ ZH5 («Đầu khách đọc và trả lời khách của mình trong Hộp thư», mã GC2) trước điều kiện cũ của mục ấy («ZL-8 dùng thật»): chủ kho duyệt ngày 2026-12-24 cùng phạm vi của hàng. Mục ZH5 vì vậy rời danh sách chờ. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b. Hàng này làm song song với ZL-6 và ZL-7, không chờ hai hàng ấy xong mới bắt đầu. Thứ tự vào nhánh chính hai cụm chốt cùng ngày (issue 243, 04:55): ZL-7 trước, hàng này sau; ZL-7 dùng migration 080–081, hàng này 082–084. ZL-7 chậm mà hàng này đã ký thì hai cụm bàn lại"
+    },
+    {
       "ma": "ZL-8",
-      "cau_giao": "Đầu khách gửi các căn đã chọn qua Zalo của sàn ngay trong ngăn «Gửi cho khách», kèm ảnh và tin dựng từ luật ẩn, lưu được khách thành liên hệ, và thấy các lần gửi này ở Đã gửi",
+      "cau_giao": "Đầu khách gửi tin chữ của các căn đã chọn qua Zalo của sàn ngay trong ngăn «Gửi cho khách», tin dựng từ luật ẩn, lưu được khách thành liên hệ, và thấy các lần gửi này ở Đã gửi",
       "vai": "Đầu khách",
       "tieu_chi": 10,
       "vi_sao": "Ý của chủ kho 2026-12-08: «nếu tích hợp zalo thì bảng hàng có thể copy mang luôn cả thông tin và hình ảnh để gửi cho người dùng», rồi «Dựng thử cho tôi cùng ngăn» và «Mở sẵn như vậy». Đối chiếu với hàng 16 ở docs/zalo-inbox/co-hoi.md mục 6: không lệch quyết định nào, dùng lại ngăn, chữ và quyền của hàng 16. Chủ kho 2026-12-11 tại phiên giám sát: «Mở phiên độc lập thảo luận về hướng 17 Trang Khách tôi muốn đổi hoàn toàn hướng chia sẻ link cho đầu khách hoặc nội bộ. Đối với chia sẻ cho khách chỉ có một đường còn lại đó là chia sẻ thông qua zalo hoặc copy để tránh làm phức tạp hoá hệ thống trong khi hiệu quả có thể không cao.»; cùng ngày tại phiên thảo luận, sau bản phân tích (bỏ hàng 17, bỏ lượt mở và tắt link của hàng 18, hàng 16 thành «Chép cho khách», trong sàn dùng chính Bảng hàng): «Phân tích 2 lựa chọn giữ link nội bộ với bỏ như hướng trên.» rồi «Chốt, nội bộ để chờ»: tin không còn mang link, và hàng này nhận việc lưu khách và màn Đã gửi đọc dữ liệu thật từ hàng 18 đã rời lộ trình (quyết định 0078)",
       "hang": "T3",
       "dung_tren": [
-        "ZL-4",
+        "ZL-8a",
+        "ZL-7",
         "16a",
         "13a"
       ],
       "slug": "gui-can-qua-zalo-cua-san",
-      "bat_khi": "Ngăn «Gửi cho khách» của hàng 16 có thêm «Gửi qua»: bảng chia sẻ của máy, hay Zalo của sàn; sàn đã nối Zalo thì mở sẵn ở «Zalo của sàn · Ảnh và tin», chưa nối thì chỉ có lối của hàng 16a; cách gửi là ảnh và tin, không còn link; ảnh và tin chỉ mang phần gửi được; người thấy trước đúng thứ người nhận sẽ thấy; mỗi người nhận một lần bấm, không gửi nhóm; người nhận chưa là bạn thì chỉ sang kết bạn; quá ngưỡng số căn kèm ảnh thì nói rõ, lời gợi ý thay cho «chỉ gửi link» do Cổng Phạm vi của hàng định; lần gửi hiện ở Đã gửi cùng chỗ với lần gửi của hàng 16, có dấu tin đã đến hay chưa",
+      "bat_khi": "Ngăn «Gửi cho khách» của hàng 16 có thêm «Gửi qua»: bảng chia sẻ của máy, hay Zalo của sàn; sàn đã nối Zalo thì mở sẵn ở «Zalo của sàn», chưa nối thì chỉ có lối của hàng 16a; cách gửi là tin chữ, không còn link, ảnh kèm theo là hàng ZL-8b; tin chỉ mang phần gửi được; người thấy trước đúng thứ người nhận sẽ thấy; mỗi người nhận một lần bấm, không gửi nhóm; người nhận chưa là bạn thì chỉ sang kết bạn; quá ngưỡng số căn thì nói rõ; lần gửi hiện ở Đã gửi cùng chỗ với lần gửi của hàng 16, có dấu tin đã đến hay chưa",
       "nhom": "zalo",
       "dot": "zalo-1",
       "phu": [
-        "Z7",
         "GC1"
       ],
       "vung": [
         "src/modules/sharing/**",
         "src/modules/contacts/**"
       ],
-      "ghi_chu": "Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai). Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ"
+      "ghi_chu": "Ngày 24/12 tách ba phần, chủ kho nhận ở Cổng Phạm vi của ZL-8a: kết bạn và nhắn tin với khách (ZL-8a), gửi chữ (hàng này), kèm ảnh (ZL-8b). Câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt). Câu «khách trả lời số của sàn thì ai thấy» đã có trong phạm vi ZL-8a (AC-6): khách đã được tìm trên Zalo thì Đầu khách phụ trách đọc, chưa tìm thì vào «Chưa giao» của Trưởng nhóm. Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
+    },
+    {
+      "ma": "ZL-8b",
+      "cau_giao": "Đầu khách gửi căn cho khách qua Zalo của sàn kèm ảnh Gửi được của căn",
+      "vai": "Đầu khách",
+      "tieu_chi": 7,
+      "vi_sao": "Tách từ ZL-8 ngày 24/12: đường gửi của ZL-2 chỉ mang chữ, chưa có đường đưa ảnh sang dịch vụ, và chưa ai đo gửi ảnh trên Zalo thật. Ý gốc của chủ kho 2026-12-08 là «mang luôn cả thông tin và hình ảnh». Chủ kho nhận việc chia ba phần ở Cổng Phạm vi của ZL-8a ngày 2026-12-24",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-8"
+      ],
+      "slug": "gui-can-kem-anh-qua-zalo",
+      "bat_khi": "Mỗi căn gửi qua Zalo của sàn kèm ảnh Gửi được, ảnh bìa đứng đầu, trong trần đã đo; người gửi thấy trước đúng ảnh nào đi; ảnh vừa chuyển sang Nội bộ thì không đi; chữ tới mà ảnh chưa tới thì màn nói đúng như vậy; tin của Đầu chủ không phải chờ vì một lần gửi ảnh",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "phu": [
+        "Z7"
+      ],
+      "vung": [
+        "src/modules/sharing/**",
+        "src/modules/messaging/**",
+        "services/zalo/**",
+        "db/**"
+      ],
+      "ghi_chu": "Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
     },
     {
       "ma": "NT-A",
@@ -4058,7 +4117,7 @@
       "cau_giao": "Người dùng gặp cùng một việc ở màn nào cũng thấy cùng một kiểu nút, cùng chỗ lưu và cùng cách trình bày",
       "vai": "Đầu chủ",
       "tieu_chi": 9,
-      "vi_sao": "Soát nhất quán giao diện 19/12/2026. Chủ kho trả lời báo cáo: «Nhận cả ba», trong đó nhận các kiểu ở dòng «Khuyên» làm chuẩn cho hàng này",
+      "vi_sao": "Soát nhất quán giao diện 19/12/2026. Chủ kho trả lời báo cáo: «Nhận cả ba», trong đó nhận các kiểu ở dòng «Khuyên» làm chuẩn cho hàng này. Chủ kho duyệt phạm vi ngày 2026-12-24, ở phiên của hàng này trên MacBook",
       "hang": "T2",
       "dung_tren": [
         "NQ-B"
@@ -4307,16 +4366,6 @@
         "HT9"
       ],
       "mo_lai_khi": "Hộp thư dùng thật cho thấy cuộc bị quên khi chủ nhà hẹn trả lời sau"
-    },
-    {
-      "ma": "ZH5",
-      "dot": "zalo-1",
-      "cau_giao": "Đầu khách đọc và trả lời khách của mình trong Hộp thư",
-      "ly_do": "Chủ kho chọn «Chủ nhà trước»; quan hệ với khách thuộc ai chưa chốt",
-      "phu": [
-        "GC2"
-      ],
-      "mo_lai_khi": "Hàng ZL-8 dùng thật và chủ kho mở Hộp thư cho phía khách"
     },
     {
       "ma": "ZH6",

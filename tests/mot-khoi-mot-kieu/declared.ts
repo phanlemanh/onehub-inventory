@@ -18,7 +18,17 @@ const LOGIN = "src/app/login/login-form.tsx";
 const GRID_CELL = "a cell edited on the grid: a press outside saves it, Esc drops it (03/12)";
 const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is out of scope";
 
-export const REASONS: readonly { check: CheckName; file: string; what: string; why: string }[] = [
+const INBOX = "src/modules/messaging/ui/inbox";
+const OTHER_CONVERSATION = "the address names a conversation, not a record; its draft is kept";
+
+/** `proof`: the tests that hold a reason which says something is kept: the file, and the name of the case. */
+export const REASONS: readonly {
+  check: CheckName;
+  file: string;
+  what: string;
+  why: string;
+  proof?: readonly (readonly [file: string, name: string])[];
+}[] = [
   { check: "typed", file: LOGIN, what: "code", why: "sign-in: a one-time code" },
   { check: "typed", file: LOGIN, what: "email", why: "sign-in: nothing to close" },
   {
@@ -106,6 +116,31 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     why: "a trial number of the calculator, saved nowhere",
   },
   {
+    check: "typed",
+    file: `${INBOX}/conversation-list.tsx`,
+    what: "query",
+    why: "a search field: it saves nothing",
+  },
+  {
+    check: "typed",
+    file: `${INBOX}/write-box.tsx`,
+    what: "draft",
+    why: "kept for its conversation through another screen and another conversation; when the session runs out here it is shown to be copied, and the screen says to copy it before signing in; lost when the page is loaded again, because it is never written to the device; dropped unasked when another tab signs out or moves to another company, or the session is another person's, so that whoever sits down next never reads it",
+    proof: [
+      ["tests/e2e-db/hop-thu-canh.ts", "chữ viết dở"],
+      [`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"],
+      [`${INBOX}/drafts.test.tsx`, "is still there after another screen"],
+      [`${INBOX}/drafts.test.tsx`, "leaves nothing in the browser or the address"],
+      [`${INBOX}/drafts.test.tsx`, "another tab ended the session: the drafts here are gone"],
+      [`${INBOX}/inbox-screen.test.tsx`, "what was begun before is there to copy"],
+      [`${INBOX}/inbox-screen.test.tsx`, "comes back by itself, with what was being written"],
+      [
+        `${INBOX}/inbox-screen.test.tsx`,
+        "signed out in another tab: the words begun here are gone",
+      ],
+    ],
+  },
+  {
     check: "openers",
     file: "src/modules/contacts/ui/contacts-grid.tsx",
     what: "openSavedRecordAddress",
@@ -152,6 +187,27 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     file: "src/modules/sharing/ui/inventory-send.tsx",
     what: "closePickAddress",
     why: "the address opened the send panel with no unit ticked: it closes before anything could be typed",
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.pushState(null, "", conversationHref(row))',
+    why: OTHER_CONVERSATION,
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: "window.history.back()",
+    why: "back to the list of conversations it was opened from; its draft is kept",
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.pushState(null, "", HOME)',
+    why: OTHER_CONVERSATION,
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
   {
     check: "locked",
@@ -439,7 +495,14 @@ export const OPENERS: OpenerNames = {
 
 export const LOCKED: LockedNames = {
   // A fieldset that is off locks every button inside it.
-  buttons: ["Button", "button", "AlertDialogAction", "AlertDialogCancel", "fieldset"],
+  buttons: [
+    "Button",
+    "button",
+    "AlertDialogAction",
+    "AlertDialogCancel",
+    "InputGroupButton",
+    "fieldset",
+  ],
   locks: ["disabled", "aria-disabled"],
   busy: ["busy", "saving", "writing", "switching"],
   reasons: reasonsOf("locked"),

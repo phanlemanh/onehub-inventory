@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+// E11: reads the owner's trial with the real Zalo (evidence/thu-that.jsonl), then turns each rule red on a copy in memory.
+// Every step in its order and from its own source, the message on the screen within 60 seconds of being recognised, Zalo
+// asked to send once in the whole trial, the real library on every line, nothing beyond the listed fields, and no file
+// of the eval's paths changed since the commit of the trial. tests/hop-thu-thu-that.test.ts holds the same rules on a
+// made-up trial, so they are measured before there is a real one.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const file = resolve(root, "_acceptance/hop-thu-doc-va-tra-loi/evidence/thu-that.jsonl");
+const PATHS = [
+  "src/app/(app)/inbox",
+  "services/zalo",
+  "src/modules/messaging",
+  ":(glob)db/migrations/072_*.sql",
+  "src/app/api/v1/messaging",
+  "_acceptance/hop-thu-doc-va-tra-loi/rang",
+];
+/** `[step or the steps one of which it is, where it is seen]`. */
+export const STEPS = [
+  ["inbound-sent", "person"],
+  ["matched-by-profile|matched-by-search", "service"],
+  ["inbound-shown", "screen"],
+  ["send-pressed", "screen"],
+  ["send-called", "service"],
+  ["delivered-shown", "screen"],
+  ["received-once", "person"],
+  ["no-author-name", "person"],
+  ["done-pressed", "screen"],
+  ["reopened-shown", "screen"],
+  ["service-stopped", "service"],
+  ["sent-while-stopped", "person"],
+  ["reconnected", "service"],
+  ["caught-up-yes|caught-up-no", "screen"],
+];
+const FIELDS = "adapter,at,commit,env,source,step";
+const ADAPTER = /^zca-js@\d+\.\d+\.\d+$/;
+const SHOWN_MS = 60_000;
+
+/** What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit. */
+export function problems(lines, changed) {
+  const out = [];
+  lines.forEach((l, i) => {
+    if (Object.keys(l).sort().join() !== FIELDS) out.push(`line ${i + 1}: other fields`);
+    if (!ADAPTER.test(l.adapter)) out.push(`line ${i + 1}: not the real library`);
+    if (!Number.isFinite(Date.parse(l.at))) out.push(`line ${i + 1}: no time`);
+    if (i > 0 && Date.parse(l.at) < Date.parse(lines[i - 1].at))
+      out.push(`line ${i + 1}: out of time order`);
+  });
+  STEPS.forEach(([step, source], i) => {
+    if (!step.split("|").includes(lines[i]?.step)) out.push(`step ${i + 1} is not ${step}`);
+    else if (lines[i].source !== source) out.push(`${step} does not come from the ${source}`);
+  });
+  if (lines.length > STEPS.length) out.push("steps nobody asked for");
+  if (lines.filter((l) => l.step === "send-called").length > 1)
+    out.push("Zalo was asked to send more than once");
+  const shown = lines.findIndex((l) => l.step === "inbound-shown");
+  const took = Date.parse(lines[shown]?.at ?? "") - Date.parse(lines[shown - 1]?.at ?? "");
+  if (!(took <= SHOWN_MS)) out.push("the message took over 60 seconds");
+  const commits = new Set(lines.map((l) => l.commit));
+  if (commits.size !== 1) out.push("lines of more than one commit");
+  else for (const path of changed([...commits][0])) out.push(`changed since the trial: ${path}`);
+  return out;
+}
+
+/** Every rule broken once on a copy of a good trial: `[name, copy, changed, what must be said]`. */
+export function breaks(lines) {
+  const none = () => [];
+  const index = (step) => lines.findIndex((l) => l.step === step);
+  const change = (i, more) => lines.map((l, n) => (n === i ? { ...l, ...more } : l));
+  const called = index("send-called");
+  const shown = index("inbound-shown");
+  const late = new Date(Date.parse(lines[shown - 1].at) + SHOWN_MS + 1).toISOString();
+  return [
+    ...lines.map((line, i) => [
+      `without ${line.step}`,
+      lines.filter((_, n) => n !== i),
+      none,
+      `step ${i + 1} is not ${STEPS[i][0]}`,
+    ]),
+    [
+      "two calls to send",
+      lines.toSpliced(called, 0, lines[called]),
+      none,
+      "Zalo was asked to send more than once",
+    ],
+    [
+      "a step of the screen told by the service",
+      change(index("delivered-shown"), { source: "service" }),
+      none,
+      "delivered-shown does not come from the screen",
+    ],
+    ["a stand-in library", change(0, { adapter: "fake" }), none, "not the real library"],
+    ["a field off the list", change(0, { name: "x" }), none, "other fields"],
+    ["shown too late", change(shown, { at: late }), none, "the message took over 60 seconds"],
+    [
+      "a file changed since",
+      lines,
+      () => ["services/zalo/src/main.ts"],
+      "changed since the trial: services/zalo/src/main.ts",
+    ],
+  ];
+}
+
+/** Whether the problems hold this one, of a line or of the whole. */
+export const says = (found, want) => found.some((p) => p === want || p.endsWith(`: ${want}`));
+
+function main() {
+  if (!existsSync(file)) {
+    console.error("no trial yet: evidence/thu-that.jsonl is missing (thu-that.mjs, by the owner)");
+    process.exit(1);
+  }
+  const lines = readFileSync(file, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
+  const changed = (commit) =>
+    /^[0-9a-f]{40}$/.test(String(commit))
+      ? execFileSync("git", ["-C", root, "diff", "--name-only", commit, "--", ...PATHS], {
+          encoding: "utf8",
+        })
+          .split("\n")
+          .filter(Boolean)
+      : ["no commit"];
+  const found = problems(lines, changed);
+  if (found.length) {
+    console.error(found.join("\n"));
+    process.exit(1);
+  }
+  console.log(`the trial is whole: ${lines.map((l) => l.step).join(", ")}`);
+  let ok = true;
+  for (const [name, copy, change, want] of breaks(lines)) {
+    const red = says(problems(copy, change), want);
+    console.log(`${name}: ${red ? `red with «${want}»` : "STAYED GREEN"}`);
+    ok &&= red;
+  }
+  process.exit(ok ? 0 : 1);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
