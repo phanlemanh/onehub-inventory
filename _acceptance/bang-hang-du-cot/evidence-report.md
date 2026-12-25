@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 52d77e3219f5f2e6e95a6d7085a66940d2ac4236
-human_signoff:
+human_signoff: Manh Phan 2026-12-25
 ---
 
 # Evidence Report: bang-hang-du-cot
@@ -170,7 +170,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
   verified_at: 2026-12-24T10:41:22Z
-  screenshot: /Users/manhphan/dev/onehub-inventory/.claude/worktrees/confident-dubinsky-bb9dea/.acceptance-runs/bang-hang-du-cot/s4-ui/20261224104122/E13-step1.png
+  screenshot: evidence/E13-step1.png
   observed: |
     step1 (1440 sáng, đầu bảng): Bảng hàng 5 dòng; Căn, Toà, Dự án, Phân khu, Trạng thái, Giá chào, Về tay, Đầu chủ trọn trong màn đầu, Diện tích bị cắt ở mép phải; ba cột mới nằm ngoài, phải cuộn ngang.
     step2 (1440 sáng, cuộn tới ba cột): thứ tự Đầu chủ, Diện tích, Phòng ngủ, Loại hình, Tầng, Hướng; chữ đọc rõ (Căn hộ, Nhà phố, Biệt thự; 15A, —, —, 5, 6; Đông, Đông Bắc, Đông, Tây Nam, Đông Nam). Chấm xám nhỏ ở phía trên trong ô, cách chữ, không đè (15A, Đông, Nhà phố, Biệt thự).
@@ -190,9 +190,10 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
     step16 (360 tối, đã lọc): 2 thẻ, chip "Hướng: Đông", "2 / 5 dòng".
   network_observed: n-a (driver)
   output: |
-    Frames (16, mapping in E13-map.txt) in /Users/manhphan/dev/onehub-inventory/.claude/worktrees/confident-dubinsky-bb9dea/.acceptance-runs/bang-hang-du-cot/s4-ui/20261224104122/: E13-step1.png ... E13-step16.png; also E13-z8.png (enlarged crop for the side note below), E13-run.log, E13-network.txt. The playwright runner has no network reader.
+    Frames (16, mapping in E13-map.txt) in .acceptance-runs/bang-hang-du-cot/s4-ui/20261224104122/: E13-step1.png ... E13-step16.png; also E13-z8.png (enlarged crop for the side note below), E13-run.log, E13-network.txt. The playwright runner has no network reader.
     Side note, not part of E13's expected: in dark mode at this horizontal scroll (step8, step9) a sliver about 1px wide of the scrolled content shows between the pinned "#" and "Căn" columns. I did not check whether it predates this change.
-    ⚠ khung chua vao evidence/ cua ho so — con o cho tam /Users/manhphan/dev/onehub-inventory/.claude/worktrees/confident-dubinsky-bb9dea/.acceptance-runs/bang-hang-du-cot/s4-ui/20261224104122
+    ⚠ khung chua vao evidence/ cua ho so — con o cho tam .acceptance-runs/bang-hang-du-cot/s4-ui/20261224104122
+    (Phien dung ghi them sau khi cham: 17 khung da chep vao evidence/, trung tung byte voi cho tam; duong dan trong khoi nay doi tu tuyet doi sang tuong doi.)
 
 - eval: E14
   run_id: minted-bang-hang-du-cot-E14-r3
