@@ -68,13 +68,13 @@ async function make(suffix: string) {
 }
 const invitations = (w: World) =>
   rows(w, "select 1 from messaging_tasks where kind = 'ask-friend'");
-/** Invitations of the day that went to other owners. */
-const fill = (w: World, n: number) =>
+/** Invitations of the day that went to other owners, or lookups of the day. */
+const fill = (w: World, n: number, kind = "ask-friend") =>
   w.db.owner.query(
     `insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, state, ended_at)
-     select $1, c.id, 'x', 'ask-friend', $2, gen_random_uuid(), 'done', now()
+     select $1, c.id, 'x', $4, $2, gen_random_uuid(), 'done', now()
        from messaging_channels c, generate_series(1, $3) where c.company_id = $1`,
-    [w.A, w.id.LA, n],
+    [w.A, w.id.LA, n, kind],
   );
 
 describe("moi mot lan", () => {
@@ -101,7 +101,7 @@ describe("moi mot lan", () => {
     ]);
     expect(b).toEqual(a);
     expect(await invite(w, "X", conversation, { requestId })).toEqual({ why: "not-allowed" });
-    expect(await invitations(w)).toHaveLength(1);
+    expect(await invitations(w), "two invitations").toHaveLength(1);
   });
 
   it("two agents pressing for one owner at once, twenty owners: one invitation each", async () => {
@@ -117,9 +117,12 @@ describe("moi mot lan", () => {
     await poll(w, ABLE);
     for (const conversation of talks) {
       const got = await Promise.all([invite(w, "LA", conversation), invite(w, "X", conversation)]);
-      expect(got.map((g) => g.why ?? "placed").sort()).toEqual(["asked", "placed"]);
+      expect(got.map((g) => g.why ?? "placed").sort(), "two invitations").toEqual([
+        "asked",
+        "placed",
+      ]);
     }
-    expect(await invitations(w)).toHaveLength(20);
+    expect(await invitations(w), "two invitations").toHaveLength(20);
   });
 
   it("the person and the owner come from the conversation, never from who calls", async () => {
@@ -150,6 +153,8 @@ describe("moi mot lan", () => {
     expect(await lookUp(w, "LA", OTHER_PHONE)).toHaveProperty("taskId");
     await w.db.owner.query("update messaging_tasks set placed_at = placed_at - interval '1 day'");
     expect(await invite(w, "LA", conversation)).toHaveProperty("taskId");
+    await fill(w, 100, "find-user");
+    expect(await lookUp(w, "LA", OTHER_PHONE), "101st lookup placed").toEqual({ why: "day-full" });
   });
 
   it("one that never left gives its place back; one Zalo refused does not", async () => {
@@ -168,6 +173,20 @@ describe("moi mot lan", () => {
 });
 
 describe("quyen", () => {
+  it("who keeps the unit, whoever is in charge of the contact", async () => {
+    const w = await inbox("ket_ban_phu_trach");
+    worlds.push(w);
+    const owner = await contact(w, [PHONE], "A", "X");
+    await unit(w, "LA", owner);
+    expect(
+      await lookUp(w, "LA", PHONE, { contactId: owner, card: true }),
+      "holder refused",
+    ).toHaveProperty("taskId");
+    expect(await lookUp(w, "X", PHONE, { contactId: owner, card: true })).toEqual({
+      why: "not-allowed",
+    });
+  });
+
   it("only who keeps a unit of that owner", async () => {
     const { w, conversation } = await make("quyen");
     for (const who of ["X", "BA", "TL", "CA"] as const)
@@ -375,8 +394,8 @@ describe("khoa 30 ngay", () => {
     await invited(s);
     await mergeContacts(w, owner, kept);
     await days(w, 5); // 31 days for one, 5 for the other
-    expect(await invite(w, "LA", other)).toEqual({ why: "asked" });
-    expect(await invite(w, "LA", conversation)).toEqual({ why: "asked" });
+    for (const each of [other, conversation])
+      expect(await invite(w, "LA", each), "mark lost in merge").toEqual({ why: "asked" });
   });
 });
 
@@ -457,7 +476,7 @@ describe("ghi quan he", () => {
     const before = (await relationOf(w, conversation))!;
     await look(w, "LA", owner, PHONE, nobody);
     const after = (await relationOf(w, conversation))!;
-    expect(after).toEqual({ ...before, looked_at: after["looked_at"] });
+    expect(after, "erased by a miss").toEqual({ ...before, looked_at: after["looked_at"] });
     expect(after["looked_at"]).not.toEqual(before["looked_at"]);
     expect(await relationOf(w, owner)).toBeUndefined();
   });
@@ -632,7 +651,8 @@ describe("ai doc duoc quan he", () => {
       ["Y", "B", 0],
       ["X", "B", 0],
     ] as const) {
-      expect(await read(w, who, company), `${who} in ${company}`).toBe(n);
+      const reads = who === "TL" ? "manager reads zalo" : `${who} in ${company}`;
+      expect(await read(w, who, company), reads).toBe(n);
       for (const sql of [
         "insert into messaging_relations (company_id) values (app.current_company_id())",
         "update messaging_relations set relation = 'friend'",
@@ -688,7 +708,7 @@ describe("ai doc duoc quan he", () => {
       "update company_members set roles = '{BuyerAgent}' where company_id = $1 and user_id = $2",
       [w.A, w.id.LA],
     );
-    expect(await read(w, "LA")).toBe(0);
+    expect(await read(w, "LA"), "former agent reads zalo").toBe(0);
   });
 });
 
@@ -729,7 +749,9 @@ describe("luc bam", () => {
   it("a conversation whose number changed, or of another account, is refused by name", async () => {
     const { w, owner, conversation } = await make("cuoc_cu");
     await phones(w, owner, [OTHER_PHONE]);
-    expect(await invite(w, "LA", conversation)).toEqual({ why: "number-changed" });
+    expect(await invite(w, "LA", conversation), "sent to the old number").toEqual({
+      why: "number-changed",
+    });
     const s = await make("so_san_moi");
     await disconnect(s.w);
     await connect(s.w, HASH_2);

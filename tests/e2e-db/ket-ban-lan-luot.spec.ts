@@ -6,12 +6,14 @@ import { expect, test } from "@playwright/test";
 import { signInWithCode } from "./dang-nhap-vai";
 import { door } from "./hop-thu-san";
 import {
+  cell,
   greet,
   greeting,
   lookUp,
   MARK,
   openContacts,
   openUnit,
+  panel,
   peopleWorld,
   result,
   SOON,
@@ -68,4 +70,54 @@ test("one invited: nobody else is looked up or greeted by itself, and the contac
   await at.w.asked(2);
   expect(at.asked("find-user"), "a lookup when a record opens").toHaveLength(1);
   expect(at.asked("ask-friend")).toHaveLength(1);
+});
+
+test("sixty contacts opened, sorted, filtered and walked through ten times: one reading of the list, and nobody is looked up", async ({
+  page,
+}) => {
+  for (let n = 10; n < 70; n += 1) await at.person(n);
+  const before = await at.w.rows<{ n: number }>(
+    "select count(*)::int as n from messaging_tasks where company_id = $1",
+    [at.w.companyId],
+  );
+  await signInWithCode(page, at.w.D.email);
+  const doors: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/v1/messaging/")) doors.push(`${request.method()} ${pathname}`);
+  });
+  await openContacts(page);
+  const head = page.getByRole("columnheader", { name: /Zalo/ });
+  await head.getByRole("button", { name: /Zalo/ }).first().click();
+  await page.getByRole("menuitem", { name: "Tăng dần" }).click();
+  await expect(head).toHaveAttribute("aria-sort", "ascending");
+  await head.locator('[data-slot="popover-trigger"]').click();
+  await page.getByRole("option", { name: "Chưa tìm", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(cell(page, "Chưa tìm").first()).toBeVisible();
+  await page
+    .getByText(/^\[Tên\] Chủ \d\d$/)
+    .first()
+    .click();
+  const seen = new Set<string>();
+  const name = async () => (await panel(page).innerText()).match(/\[Tên\] Chủ \d\d/)![0];
+  seen.add(await name());
+  for (let step = 1; step <= 10; step += 1) {
+    await panel(page).locator('[aria-label="Sau"]').first().click();
+    await expect.poll(async () => seen.has(await name()), `step ${step}`).toBe(false);
+    seen.add(await name());
+  }
+  expect(seen.size).toBe(11);
+  await at.w.asked(2);
+  expect(
+    doors.filter((door) => /lookups|invitations|relations|tasks/.test(door)),
+    "one read per row, or a lookup without a press",
+  ).toEqual([]);
+  const after = await at.w.rows<{ n: number }>(
+    "select count(*)::int as n from messaging_tasks where company_id = $1",
+    [at.w.companyId],
+  );
+  expect(after, "a task nobody pressed for").toEqual(before);
+  expect(at.asked("find-user")).toEqual([]);
+  expect(at.asked("ask-friend")).toEqual([]);
 });

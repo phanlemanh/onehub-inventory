@@ -114,13 +114,18 @@ const WAYS = {
 const again = async (w: World, e: string, phone: string) =>
   (await readTask(w, "X", await look(w, "X", e, phone, saw("u1", "none"))))!["why"] ?? "linked";
 
+/** What the red side of E5 asks for (rang/pha.mjs). */
+const PULLED = "conversation pulled from its holder";
+const LOST = "invitation lost in the move";
+const STUCK = "stuck behind a removed contact";
+
 describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) => {
   const tag = name.split(" ")[0]!;
 
   it("a contact that never had the number: the person stays with D", async () => {
     const { w, d } = await make(`${tag}_chua_tung`);
     const { e, end } = await way(w, TWO);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     expect(await held(w)).toEqual([2, 0, d, false]);
     expect(await relationOf(w, e)).toMatchObject({ result: "attached", relation: "none" });
   });
@@ -129,7 +134,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { w, d } = await make(`${tag}_mot_hai_ba`);
     await phones(w, d, [TWO]);
     const { end } = await way(w, THREE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     expect(await held(w)).toEqual([2, 0, d, true]);
   });
 
@@ -142,7 +147,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     expect(before["phone_changed_at"]).not.toBeNull();
     await poll(w, ABLE);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("linked");
+    expect(end, STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
     expect((await conversationOf(w, "u1"))["started_at"]).toEqual(before["started_at"]);
   });
@@ -151,11 +156,11 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { w, d } = await make(`${tag}_con_la_chu`);
     await removeContact(w, d);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     expect((await conversationOf(w, "u1")).contact_id).toBe(d);
     expect(await entriesOf(w, "X")).toBe(0);
     await disown(w, d);
-    expect(await again(w, e, ONE)).toBe("linked");
+    expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
   });
 
@@ -165,9 +170,9 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     await removeUnit(w, listing);
     await removeContact(w, d);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     await removeUnit(w, second);
-    expect(await again(w, e, ONE)).toBe("linked");
+    expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
   });
 
@@ -175,14 +180,14 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { w, d } = await make(`${tag}_bo_dung_so`);
     await phones(w, d, [TWO]);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     expect(await held(w)).toEqual([2, 0, d, true]);
     const { id } = await conversationOf(w, "u1");
     expect(await invite(w, "X", id)).toEqual({ why: "not-allowed" });
     expect(await relationOf(w, id)).toBeUndefined();
     await disown(w, d);
     await removeContact(w, d);
-    expect(await again(w, e, ONE)).toBe("linked");
+    expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
   });
 });
@@ -199,8 +204,8 @@ describe("chuyen roi", () => {
     expect(await readTask(w, "X", taskId)).toBeNull();
     const { e, end } = await WAYS["saved first"](w, ONE);
     expect(end).toBe("linked");
-    expect(await invite(w, "X", conversation)).toEqual({ why: "asked" });
-    expect(await readTask(w, "X", taskId)).toMatchObject({ state: "done", now: "asked" });
+    expect(await invite(w, "X", conversation), LOST).toEqual({ why: "asked" });
+    expect(await readTask(w, "X", taskId), LOST).toMatchObject({ state: "done", now: "asked" });
     expect(await one(w, "select contact_id from messaging_tasks where id = $1", [taskId])).toEqual({
       contact_id: e,
     });
@@ -345,7 +350,7 @@ describe("xoa du lieu ca nhan cua lien he cu", () => {
     const { w, d } = await make("xoa_ba_lien_he");
     const e = await movesOn(w, d, TWO);
     const f = await movesOn(w, e, THREE);
-    expect(await eraseAsked(w, d)).toEqual([f]);
+    expect(await eraseAsked(w, d), "named somebody else than who holds the talk").toEqual([f]);
     expect(await eraseAsked(w, e)).toEqual([f]);
     expect(await waiting(w)).toEqual([f]);
     expect(await eraseAsked(w, f)).toEqual([]);

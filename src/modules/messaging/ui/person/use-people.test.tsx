@@ -71,6 +71,17 @@ describe("looking an owner up", () => {
     expect(spot().card).toBeDefined();
   });
 
+  it("a task that ends after its full minute is still waited for", async () => {
+    const from = Date.now();
+    answers["GET /lookups/t1"] = () =>
+      Date.now() - from < 65_000 ? { state: "going" } : { state: "ended", why: "offline" };
+    void people.look("a");
+    await pass(64_000);
+    expect(spot(), "screen gave up before the task").toEqual({ looking: true });
+    await pass(3_000);
+    expect(spot()).toMatchObject({ failed: true });
+  });
+
   it("signed out: says so and stops asking", async () => {
     answers["GET /lookups/t1"] = 401;
     void people.look("a");
@@ -139,7 +150,7 @@ describe("the number being typed", () => {
     people.retype("unit", "0900000001");
     answer(FOUND);
     await pass(0);
-    expect(typed()).toBeUndefined();
+    expect(typed(), "stale result shown").toBeUndefined();
   });
 
   it("saved while looking: tied when the task ends, without a second lookup", async () => {
@@ -152,7 +163,10 @@ describe("the number being typed", () => {
     expect(typed()).toBeUndefined();
     expect(spot()).toEqual({ looking: true });
     await pass(3_000);
-    expect(door.to("POST /lookups/t1").map((c) => c.body)).toEqual([{ contactId: "a" }]);
+    expect(
+      door.to("POST /lookups/t1").map((c) => c.body),
+      "result lost on save",
+    ).toEqual([{ contactId: "a" }]);
     expect(door.to("POST /lookups/number")).toHaveLength(1);
     expect(door.to("POST /lookups/contact")).toHaveLength(0);
     expect(spot().card?.name).toBe("[Tên] Z");
@@ -228,7 +242,7 @@ describe("one press, one invitation", () => {
     answers["POST /invitations"] = { taskId: "t2" };
     void send();
     await pass(0);
-    expect(new Set(sent().map((b) => b?.requestId)).size).toBe(1);
+    expect(new Set(sent().map((b) => b?.requestId)).size, "two invitations").toBe(1);
     expect(box()).toBeUndefined();
   });
 
@@ -258,7 +272,7 @@ describe("one press, one invitation", () => {
     expect(box()?.view.conversationId).toBe("talk-x");
     void send();
     await pass(0);
-    expect(sent()[0]?.conversationId).toBe("talk-x");
+    expect(sent()[0]?.conversationId, "sent to the other person").toBe("talk-x");
     people.open("a", drafts);
     expect(box()?.conversationId).toBe("talk-y");
   });
@@ -288,6 +302,7 @@ describe("one press, one invitation", () => {
     answers["GET /relations/a"] = 500;
     void send();
     await pass(0);
+    expect(box(), "unclear reported as not sent").toBeUndefined();
     expect(standing(known()!)).toMatchObject({ says: "unclear", offers: "look" });
   });
 

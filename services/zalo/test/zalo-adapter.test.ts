@@ -498,7 +498,7 @@ describe("what the task table may ask", () => {
         const { connection } = await opened();
         api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
         const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
-        expect(failure).not.toBeInstanceOf(ZaloRefused);
+        expect(failure, "unknown code reported as refused").not.toBeInstanceOf(ZaloRefused);
         expect(failure).toMatchObject({ fault: "zalo", code });
         expect(String(failure)).not.toContain("marker");
       },

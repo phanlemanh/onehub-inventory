@@ -451,7 +451,7 @@ describe("the greeting", () => {
     expect(buttons()).toEqual([CANCEL, SEND]);
     // Enter breaks the line.
     expect(fireEvent.keyDown(box()!, { key: "Enter" })).toBe(true);
-    expect(sent()).toHaveLength(0);
+    expect(sent(), "sent by Enter").toHaveLength(0);
   });
 
   it("goes with one press, says so and leaves the mark", async () => {
@@ -529,8 +529,10 @@ describe("the greeting", () => {
     write("Lời cho X");
     const other = view({ conversationId: "talk-y", relation: "asked-us" });
     act(() => slots!.onList({ offer: OFFER, relations: { a: other } }));
-    expect(block()!.textContent).toContain(`Chưa kết bạn với ${OURS}.`);
-    expect(box()!.value).toBe("Lời cho X");
+    expect(block()!.textContent, "receiver changed while writing").toContain(
+      `Chưa kết bạn với ${OURS}.`,
+    );
+    expect(box()!.value, "receiver changed while writing").toBe("Lời cho X");
     await press(CANCEL);
     fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.discard.discard }));
     await pass(500);

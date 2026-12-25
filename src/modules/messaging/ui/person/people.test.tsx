@@ -182,7 +182,8 @@ describe("the contacts", () => {
   it("the column: a word for whom one may look up, a dash for anybody else", async () => {
     await show({ [a.id]: invited(), [b.id]: NEVER });
     expect([cell(a.id), cell(b.id), cell(stranger.id)]).toEqual(["Đã mời", "Chưa tìm", "—"]);
-    expect(door.calls).toEqual([]);
+    await open(b.id);
+    expect(door.calls, "looked up without a press").toEqual([]);
   });
 
   it("the relations could not be read: blank cells, and no word of it in a record", async () => {
@@ -333,6 +334,8 @@ describe("the owner part", () => {
     answers["GET /relations/new"] = { offer: OFFER, relation: view() };
     await show({}, []);
     await type("0900 000 001");
+    await pass(5_000);
+    expect(door.calls, "looked up without a press").toEqual([]);
     await press(LOOK);
     expect(screen.getByText(PERSON_COPY.saveFirst)).toBeDefined();
     await press(OWNER_COPY.save);

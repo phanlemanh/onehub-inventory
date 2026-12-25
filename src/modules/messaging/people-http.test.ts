@@ -152,7 +152,7 @@ describe("a body that is not one press for one person: 400, and nothing is asked
 
 describe("one press places one task", () => {
   it("a contact: its first number, with a card, also when the person was found before", async () => {
-    const { h, placed } = harness({ ...FINE, conversations: [{ id: ID }] });
+    const { h, placed, queries } = harness({ ...FINE, conversations: [{ id: ID }] });
     const res = await h.lookContact(request("POST", CONTACT));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ taskId: TASK });
@@ -160,6 +160,10 @@ describe("one press places one task", () => {
     expect(placed()).toEqual([
       { kind: "find-user", phone: NUMBER, contactId: OTHER, card: true, requestId: ID },
     ]);
+    expect(
+      queries.filter(([sql]) => sql.includes("phone_reveals")),
+      "reveal mark written",
+    ).toEqual([]);
   });
 
   it("a typed number of a unit one keeps: as the contact would keep it, and tied to nobody", async () => {
@@ -175,7 +179,7 @@ describe("one press places one task", () => {
     expect(await (await h.invite(request("POST", INVITE))).json()).toEqual({ taskId: TASK });
     const longest = "a".repeat(LIMITS.greetingChars);
     expect((await h.invite(request("POST", { ...INVITE, greeting: longest }))).status).toBe(200);
-    expect(placed()).toEqual([
+    expect(placed(), "greeting changed").toEqual([
       { kind: "ask-friend", conversationId: OTHER, greeting: GREETING, requestId: ID },
       { kind: "ask-friend", conversationId: OTHER, greeting: longest, requestId: ID },
     ]);

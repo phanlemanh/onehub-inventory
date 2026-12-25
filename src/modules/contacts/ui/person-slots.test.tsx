@@ -152,7 +152,10 @@ describe("the owner part", () => {
   it("under each owner's line, but not of an erased one", async () => {
     await show(door([owner(1), owner(2, { erased: true, fullName: "", phoneTail: null })]));
     expect(screen.getAllByTestId("under").map((u) => u.textContent)).toEqual(["c1"]);
-    expect(after(lines()[0]!.firstElementChild!, screen.getByTestId("under"))).toBe(true);
+    expect(
+      after(lines()[0]!.querySelector('[aria-haspopup="menu"]')!, screen.getByTestId("under")),
+      "block not under the number",
+    ).toBe(true);
     expect(lines()[1]!.className).toContain("flex");
   });
 
@@ -312,7 +315,7 @@ describe("the contacts", () => {
     expect(reveal.nextElementSibling?.textContent).toBe("lent-beside");
     const phones = record()!.querySelector('[data-field="Contact.phones"]');
     const under = screen.getByTestId("under").parentElement!;
-    expect(under.previousElementSibling?.contains(reveal)).toBe(true);
+    expect(under.previousElementSibling?.contains(reveal), "block not under the number").toBe(true);
     expect(phones === null || phones.contains(under)).toBe(false);
   });
 

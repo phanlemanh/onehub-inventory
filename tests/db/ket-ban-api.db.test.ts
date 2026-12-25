@@ -29,6 +29,7 @@ import {
   inbox,
   invite,
   look,
+  mergeContacts,
   message,
   nobody,
   one,
@@ -205,10 +206,37 @@ describe("dau cua tung chu nha", () => {
     await recognise(w, "LA", id, number(1), "u1");
     await poll(w, ABLE);
     const quiet = await viewOf(w, id);
-    expect(quiet).toMatchObject({ known: "person", relation: "unknown", talked: false });
+    expect(quiet, "seen but no way on").toMatchObject({
+      known: "person",
+      relation: "unknown",
+      talked: false,
+    });
     await bring(w, await message(w, "u1", "Căn này còn không?"));
     expect(await viewOf(w, id)).toMatchObject({ talked: true });
     await agree(w, quiet);
+  });
+});
+
+describe("gop dung nhu man khuyen", () => {
+  // «Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.»: whichever of the two is kept.
+  it.each(["the one that reads it", "the other one"])("kept: %s", async (kept) => {
+    const w = await make(kept === "the other one" ? "gop_giu_kia" : "gop_giu_nay");
+    const holds = await owner(w, 1);
+    await look(w, "LA", holds, number(1), saw("u1", "none"));
+    const reads = await owner(w, 2);
+    await look(w, "LA", reads, number(2), saw("u1", "asked-us"));
+    expect(say(await viewOf(w, reads))).toBe("attached");
+    const [from, into] = kept === "the other one" ? [reads, holds] : [holds, reads];
+    await mergeContacts(w, from, into);
+    const { id: conversation } = await conversationOf(w, "u1");
+    const view = await viewOf(w, into);
+    expect(view, "still asks to merge").toMatchObject({
+      known: "person",
+      conversationId: conversation,
+    });
+    // What Zalo said of the person who moved, not of whom the contact was looked up for.
+    expect(say(view), "still asks to merge").toBe("none!");
+    await agree(w, view);
   });
 });
 
@@ -346,7 +374,10 @@ describe("ai doc duoc gi", () => {
     await look(w, "LA", missing, number(2), nobody);
     await disconnect(w);
     expect(await read(w, [id])).toEqual({});
-    expect(await as(w, "LA", (c) => readZaloPeople(c))).toBeNull();
+    expect(
+      await as(w, "LA", (c) => readZaloPeople(c)),
+      "zalo shown while not connected",
+    ).toBeNull();
     expect(await door(w, "LA")(id)).toMatchObject({ status: 200, body: { offer: null } });
     await connect(w, HASH_2);
     await poll(w, { accounts: [await accountOf(w, HASH_2)] });
@@ -373,7 +404,10 @@ describe("doc hong", () => {
       const { relations } = (await readZaloPeople(c))!;
       expect(Object.keys(relations!)).toHaveLength(60);
       const reads = asked.mock.calls.map(([sql]) => String(sql));
-      expect(reads.filter((sql) => sql.includes("messaging_relations"))).toHaveLength(1);
+      expect(
+        reads.filter((sql) => sql.includes("messaging_relations")),
+        "one read per row",
+      ).toHaveLength(1);
       // The connection, the name of the brokerage, the owners; the rest opens and closes the two savepoints.
       expect(reads.filter((sql) => !sql.includes("savepoint")).length).toBeLessThanOrEqual(3);
     });
@@ -390,7 +424,7 @@ describe("doc hong", () => {
         const people = await readZaloPeople(c);
         const { rows: after } = await c.query("select 1 from listings");
         return [people, after.length];
-      });
+      }).catch((err: unknown) => `contacts closed by a zalo failure: ${String(err)}`);
     await rewrite(w, "app.messaging_read_task", broken);
     expect(await page()).toMatchObject([{ offer: { state: "connected" }, relations: null }, 1]);
     await rewrite(w, "app.messaging_state", broken);
