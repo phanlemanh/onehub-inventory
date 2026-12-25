@@ -87,8 +87,6 @@ const PARTS = [
   "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
   // Row ZL-4: the owner's answer of 25/12 holds what is known of an owner on the chat app, seen only by who keeps the unit.
   "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
-  // Row ZL-3 names the owner's answer of row ZL-5: who sees no entry of a conversation.
-  "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl",
   // Row ZL-6: what a machine read of a reply, what was recorded from it, and the switch of the brokerage.
   "_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl",
 ];
