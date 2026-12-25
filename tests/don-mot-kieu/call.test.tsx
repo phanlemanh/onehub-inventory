@@ -758,6 +758,47 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       },
     );
 
+    /** In the record: opens the unit's call, saves «keeps the price», reads the answer. */
+    async function callInRecord(server: ReturnType<typeof keepingServer>) {
+      await act(async () => enterCallMode(HERE));
+      await click(choice("keep"));
+      await click(saveButton(false));
+      await act(async () => server.reply());
+    }
+
+    it("the record's call closed and opened again on the same unit still says look first", async () => {
+      const answers = [UNSURE["the connection lost"]!.answer, refusal];
+      const server = keepingServer(() => answers.shift()!());
+      await lent();
+      await callInRecord(server);
+      expect(await screen.findByText(C.failed("offline", w))).toBeTruthy();
+      await click(q("[data-slot=call-cancel]"));
+      expect(q("[data-slot=call-save]"), "the call is still open").toBeNull();
+      await callInRecord(server);
+      expect(server.patches).toBe(2);
+      expect(
+        await screen.findByText(/^Chưa/),
+        "the record forgot the lost answer when its call was closed",
+      ).toHaveProperty("textContent", look("offline"));
+    });
+
+    it("the record's call saved after a lost answer: a later refusal says the unit changed elsewhere", async () => {
+      const saved = () => Response.json({ listing: HELD[0] });
+      const answers = [UNSURE["the connection lost"]!.answer, saved, refusal];
+      const server = keepingServer(() => answers.shift()!());
+      await lent();
+      await callInRecord(server);
+      await click(saveButton(false));
+      await act(async () => server.reply());
+      await waitFor(() => expect(q("[data-slot=call-save]"), "the call is still open").toBeNull());
+      await callInRecord(server);
+      expect(server.patches).toBe(3);
+      expect(
+        await screen.findByText(/^Chưa/),
+        "a saved call left its mark on the unit",
+      ).toHaveProperty("textContent", C.failed("conflict", w));
+    });
+
     it("left before the refusal came: the sentence told names the unit", async () => {
       const answers = [UNSURE["the connection lost"]!.answer, refusal];
       const server = keepingServer(() => answers.shift()!());
