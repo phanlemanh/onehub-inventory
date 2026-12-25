@@ -4,10 +4,12 @@
 // company's own layer, and the dialog of a status that needs more. The keyboard of one ordinary edit stays as it was.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { toast } from "sonner";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { typedColumn } from "@/components/candidate/column-kind";
-import { DataRegion, type GridRow } from "@/components/candidate/data-region";
+import { DataRegion, type CellEditSession, type GridRow } from "@/components/candidate/data-region";
+import { Input } from "@/components/ui/input";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import type { CompanyLayer } from "@/modules/company-config/layer-types";
@@ -93,6 +95,16 @@ async function openCell(id: string, field: string) {
   expect(editor(), "the cell's editor").not.toBeNull();
 }
 const press = (key: string) => act(async () => void fireEvent.keyDown(box(), { key }));
+/** A press outside the editor, which leaves it as a click elsewhere in the page does. */
+const pressAway = () =>
+  act(async () => {
+    for (const on of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const)
+      fireEvent[on](document.body);
+    await new Promise((ok) => setTimeout(ok, 20));
+  });
+/** The ways out of an editor that save what is typed in it. */
+const LEAVES = { Enter: () => press("Enter"), "a press away": pressAway } as const;
+const LEAVE_NAMES = Object.keys(LEAVES) as (keyof typeof LEAVES)[];
 /** The focus as the grid leaves it: on the scroll area that hears its keys. */
 const gridHasFocus = () =>
   document.activeElement?.closest('[data-slot="data-region-scroll-content"]') !== null &&
@@ -223,6 +235,49 @@ describe("cells · the name of a contact", () => {
       expect(editor()).toBeNull();
     });
 
+  /** The name is sent, the cell left by Esc, and opened again before the answer: it still holds the old name. */
+  const again = async () => {
+    await open();
+    await openCell(ids[0]!, NAME);
+    await P.typeIn(box(), "[Tên] Một mới");
+    await press("Enter");
+    await press("Escape");
+    await P.frame();
+    await openCell(ids[0]!, NAME);
+    expect(box().value).toBe(names[0]);
+  };
+  for (const leave of LEAVE_NAMES)
+    it(`opened again before the answer, nothing typed, left by ${leave}: the new name stays`, async () => {
+      await again();
+      await held.give(null);
+      expect.soft(box().value, "the cell shows the name it has now").toBe("[Tên] Một mới");
+      await LEAVES[leave]();
+      expect(renames, "the old name was written back over the new one").toEqual([
+        [ids[0], "[Tên] Một mới"],
+      ]);
+      expect(editor()).toBeNull();
+    });
+  it("opened again before the answer, and the old name typed on purpose: it is written", async () => {
+    await again();
+    await P.typeIn(box(), "[Tên] khác");
+    await P.typeIn(box(), names[0]!);
+    await held.give(null);
+    expect(box().value).toBe(names[0]);
+    await press("Enter");
+    expect(renames[1], "a name typed on purpose is a change").toEqual([ids[0], names[0]]);
+  });
+
+  it("asked for again while it is open: the same editor stays, and its save closes it", async () => {
+    await open();
+    await openCell(ids[0]!, NAME);
+    await P.typeIn(box(), "[Tên] Một mới");
+    await press("Enter");
+    await act(async () => void fireEvent.doubleClick(cellOf(ids[0]!, NAME)));
+    expect(box().value).toBe("[Tên] Một mới");
+    await held.give(null);
+    expect(editor(), "the save no longer closes the cell it was sent from").toBeNull();
+  });
+
   it("a name not understood, then the next cell: it starts from its own name", async () => {
     await open();
     await openCell(ids[0]!, NAME);
@@ -281,23 +336,32 @@ describe("cells · the company's own layer", () => {
   };
   const FIELD = "CustomField.name";
   const COLUMNS = [typedColumn({ field: FIELD, header: "Tên" })];
-  const ROWS: GridRow[] = LAYER.fields.map((f) => ({ id: f.code, [FIELD]: f.name }));
   const done = vi.fn();
-  function Layer() {
-    const cellEdit = useLayerCellEdit("fields", LAYER, done);
+  /** `readAgain`: a saved name comes back with the layer, as on the page, which reads it again once told. */
+  function Layer({ readAgain }: { readAgain?: string }) {
+    const [layer, setLayer] = useState(LAYER);
+    const rows = layer.fields.map((f) => ({ id: f.code, [FIELD]: f.name }));
+    const cellEdit = useLayerCellEdit("fields", layer, (message) => {
+      done(message);
+      if (readAgain)
+        setLayer({
+          ...LAYER,
+          fields: LAYER.fields.map((f, i) => (i === 0 ? { ...f, name: readAgain } : f)),
+        });
+    });
     return (
       <SessionRoles roles={["CompanyAdmin"]}>
         <DataRegion
           title="Vùng"
           columns={COLUMNS}
-          rows={ROWS}
+          rows={rows}
           status="ready"
           {...(cellEdit ? { cellEdit } : {})}
         />
       </SessionRoles>
     );
   }
-  async function sending() {
+  async function sending(readAgain?: string) {
     const held = holding<Response>();
     const sent: string[] = [];
     vi.stubGlobal(
@@ -308,7 +372,7 @@ describe("cells · the company's own layer", () => {
       }),
     );
     done.mockClear();
-    render(<Layer />);
+    render(<Layer {...(readAgain ? { readAgain } : {})} />);
     await P.settle();
     await openCell("huong", FIELD);
     await P.typeIn(box(), "Hướng mới");
@@ -343,6 +407,31 @@ describe("cells · the company's own layer", () => {
       expect(sent[1]).toContain("fields/ghi_chu");
       expect(sent[1]).toContain("Ghi chú mới");
     });
+  const again = async () => {
+    const all = await sending("Hướng mới");
+    await press("Escape");
+    await P.frame();
+    await openCell("huong", FIELD);
+    expect(box().value).toBe("Hướng nhìn");
+    return all;
+  };
+  for (const leave of LEAVE_NAMES)
+    it(`opened again before the answer, nothing typed, left by ${leave}: the new words stay`, async () => {
+      const { held, sent } = await again();
+      await held.give(Response.json({ id: "huong" }));
+      expect.soft(box().value, "the cell shows the words it has now").toBe("Hướng mới");
+      await LEAVES[leave]();
+      expect(sent, "the old words were written back over the new ones").toHaveLength(1);
+      expect(editor()).toBeNull();
+    });
+  it("opened again before the answer, and the old words typed on purpose: they are written", async () => {
+    const { held, sent } = await again();
+    await P.typeIn(box(), "khác");
+    await P.typeIn(box(), "Hướng nhìn");
+    await held.give(Response.json({ id: "huong" }));
+    await press("Enter");
+    expect(sent[1]).toContain("Hướng nhìn");
+  });
   it("still open: saved closes and gives the keyboard back; refused says why under the cell", async () => {
     const { held } = await sending();
     await held.give(Response.json({}, { status: 403 }));
@@ -352,6 +441,74 @@ describe("cells · the company's own layer", () => {
     await held.give(Response.json({ id: "huong" }));
     expect(editor()).toBeNull();
     expect(gridHasFocus()).toBe(true);
+  });
+});
+
+describe("cells · the price of the inventory, opened again before its save is answered", () => {
+  // The row shows the new price at once and the editor opens on it. Enter with nothing typed sends again only an edit
+  // that failed (signed with row bang-hang-du-cot, `khac-o-mo-gui-lai`); a saved one is not written a second time.
+  for (const leave of LEAVE_NAMES)
+    it(`nothing typed, left by ${leave}: written once, the new price stays`, async () => {
+      let give = () => {};
+      P.doors.change = (id) =>
+        new Promise((ok) => {
+          give = () => {
+            const l = P.DATA.current.find((x) => x.id === id)!;
+            ok(Response.json({ listing: { ...l, listPrice: 5_000_000_000, version: 99 } }));
+          };
+        });
+      await P.openPage(Page as never, "");
+      await openCell(P.HERE, "Listing.listPrice");
+      await P.typeIn(box(), "5 tỷ");
+      await press("Enter");
+      await openCell(P.HERE, "Listing.listPrice");
+      expect(box().value).toBe("5.000.000.000");
+      await act(async () => give());
+      await P.settle();
+      await LEAVES[leave]();
+      expect(P.calls.writes).toHaveLength(1);
+      expect(cellOf(P.HERE, "Listing.listPrice").textContent).toContain("5 tỷ");
+    });
+});
+
+describe("cells · one editor to the next in the same row", () => {
+  const A = "Contact.fullName";
+  const B = "CustomField.name";
+  function Own({ session }: { session: CellEditSession }) {
+    const [text, setText] = useState(String(session.row[session.field]));
+    return <Input autoFocus value={text} onChange={(e) => setText(e.target.value)} />;
+  }
+  it("the next cell starts from its own value, never from the words of the one before", async () => {
+    render(
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <DataRegion
+          title="Vùng"
+          columns={[
+            typedColumn({ field: A, header: "Một" }),
+            typedColumn({ field: B, header: "Hai" }),
+          ]}
+          rows={[{ id: "r", [A]: "chữ một", [B]: "chữ hai" } as GridRow]}
+          status="ready"
+          cellEdit={{
+            action: "editCompanyLayer",
+            fields: [A, B],
+            label: () => "sửa",
+            render: (session) => <Own session={session} />,
+          }}
+        />
+      </SessionRoles>,
+    );
+    await P.settle();
+    await openCell("r", A);
+    await P.typeIn(box(), "gõ dở");
+    // Straight from one to the other: no press outside comes first, so the editor before is not closed.
+    const next = cellOf("r", B);
+    await act(async () => {
+      fireEvent.mouseDown(next);
+      fireEvent.mouseUp(next);
+    });
+    await act(async () => void fireEvent.doubleClick(next));
+    expect(box().value, "the words of one cell stood in the next of its row").toBe("chữ hai");
   });
 });
 

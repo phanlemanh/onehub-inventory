@@ -90,7 +90,7 @@ describe("typed fields", () => {
   });
 
   it.each([
-    ["the price sheet", PRICE, swap("text.trim() !== opened && ", ""), ["text"]],
+    ["the price sheet", PRICE, swap("text.trim() !== stored && ", ""), ["text"]],
     [
       "a new owner",
       OWNER,

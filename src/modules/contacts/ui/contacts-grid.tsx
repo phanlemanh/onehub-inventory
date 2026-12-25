@@ -1091,14 +1091,17 @@ function ContactNameEditor({
   door: ContactsDoor;
   onSaved: () => void;
 }) {
-  const [text, setText] = useState(session.initialText ?? row.fullName);
+  // Null while nothing is typed: the cell then shows the name the row has now, and leaving it writes nothing. A save sent
+  // from an earlier opening may bring a new name in under this one.
+  const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
+  const text = typed ?? row.fullName;
   const [why, setWhy] = useState<string | null>(null);
   const busy = useRef(false);
   const { sent } = useOpenings();
   const submit = async () => {
     if (busy.current) return;
     const name = text.trim();
-    if (name === row.fullName) {
+    if (typed === null || name === row.fullName) {
       session.close();
       return;
     }
@@ -1156,7 +1159,7 @@ function ContactNameEditor({
         onChange={(e) => {
           // Nothing is taken once the name is sent: its answer closes the cell, and words typed since would go with it.
           if (busy.current) return;
-          setText(e.target.value);
+          setTyped(e.target.value);
           setWhy(null);
         }}
         onKeyDown={(e) => {

@@ -398,8 +398,11 @@ function PriceSheet({
   /** Tells the sheet's owner what leaving now would drop; null once the sheet is gone. */
   report: (leave: RecordLeave | null) => void;
 }) {
-  const [opened] = useState(price === null ? "" : exactNumber(price));
-  const [text, setText] = useState(opened);
+  // Null while nothing is typed: the sheet then shows the price the listing has now, and leaving it writes nothing. A save
+  // sent from an earlier opening may bring a new price in under this one (row NQ-B).
+  const [typed, setTyped] = useState<string | null>(null);
+  const stored = price === null ? "" : exactNumber(price);
+  const text = typed ?? stored;
   const [asking, setAsking] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -428,7 +431,7 @@ function PriceSheet({
   const locked = priceLocked(status);
   useEffect(() => {
     report({
-      dirty: text.trim() !== opened && !busy && !refused && !locked,
+      dirty: text.trim() !== stored && !busy && !refused && !locked,
       question: FRAME_COPY.discard.title,
       why: FRAME_COPY.discard.why,
       confirm: FRAME_COPY.discard.discard,
@@ -438,6 +441,7 @@ function PriceSheet({
   });
   const submit = () => {
     if (inFlight.current) return;
+    if (typed === null && price !== null) return onDone();
     setTried(true);
     if (!read.ok) return;
     if (priceUnchanged(price, read.value)) return onDone();
@@ -471,7 +475,7 @@ function PriceSheet({
           aria-invalid={wrong || (tried && text.trim() === "") || undefined}
           aria-describedby="quick-edit-price-read"
           onChange={(event) => {
-            setText(event.target.value);
+            setTyped(event.target.value);
             setTried(false);
             setError(null);
           }}

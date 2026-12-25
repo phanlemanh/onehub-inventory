@@ -311,6 +311,15 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [x] The same class on the grids (G-2512-789), pressed red first in `cells.test.tsx`: the dialog of a status that needs more, the name
       cell of Contacts and the cells of the company's own layer. The two cells also opened with the words typed for the row before, so a
       person could be given another one's name: the page's line names that too. The region closes an editor only for its own opening.
+- [x] Nothing typed writes nothing (G-2512-813), pressed red first in `cells.test.tsx` and `price.test.tsx`. An editor held the words it
+      opened on and compared them with the value the row has now, so one opened before a save was answered wrote the old value back on
+      Enter or a press away. This row had opened that way for the name cell of Contacts, the company's own layer and the phone's price
+      sheet; `main` closed the editor on the late answer. The three now keep words only once they are typed (`typed: string | null`),
+      show the value of now until then, and compare a value typed on purpose with the value of now. Read and left as they are: the cells
+      of the inventory, where Enter with nothing typed sends a failed edit again (signed with row bang-hang-du-cot, decisions 71 and 72)
+      and the version of the opening keeps someone else's change; measured on the page, a saved price is written once. The lists of
+      choices write only what is pressed; the edits of an owner, a contact and a unit send the version they opened on or only what
+      changed.
 - [x] The scans learn the spellings the second machine slipped past them (G-2512-787), one broken copy each. For the evidence page, one
       plain line of its own: the scans cannot hold «every button, every field, every date» in the spellings «Known limits» names.
       Four reasons are new for the owner to read there: two buttons of the import's undo, Cancel of a new contact, a number of rows.

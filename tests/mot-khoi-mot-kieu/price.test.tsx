@@ -89,10 +89,15 @@ function Record({ p }: { p: RecordPartProps }): ReactNode {
     </div>
   );
 }
-const tree = (api: DetailsEditApi, status?: ListingStandardStatus, id = "l-1") => (
+const tree = (
+  api: DetailsEditApi,
+  status?: ListingStandardStatus,
+  id = "l-1",
+  listPrice = 3_200_000_000,
+) => (
   <SessionRoles roles={["ListAgent"]}>
     <DetailsEditProvider api={api}>
-      <Record p={{ ...props(status), listing: { ...props(status).listing, id } }} />
+      <Record p={{ ...props(status), listing: { ...props(status).listing, id, listPrice } }} />
     </DetailsEditProvider>
   </SessionRoles>
 );
@@ -306,6 +311,45 @@ describe("price · what closes the sheet by itself", () => {
     expect(sheetOpen(), "a late answer closed the sheet typed in since").toBe(true);
     expect(input().value).toBe("3,4 tỷ");
     expect(writes).toHaveLength(1);
+  });
+
+  /** The price saved from a sheet that was left, and the sheet opened again before the answer: the old price in it. */
+  const again = async (typed?: string[]) => {
+    const { api, writes, answer } = door("saved", true);
+    const view = render(tree(api));
+    await openSheet();
+    await type("3,3 tỷ");
+    await save();
+    await WAYS.Thôi();
+    await openSheet();
+    expect(input().value).toBe("3.200.000.000");
+    for (const text of typed ?? []) await type(text);
+    await answer("saved");
+    // The record is read again and brings the new price in under the open sheet.
+    await act(async () => view.rerender(tree(api, "Active", "l-1", 3_300_000_000)));
+    return writes;
+  };
+  for (const [how, leave] of [
+    ["Lưu", save],
+    ["Enter", () => press("Enter")],
+    ["Thôi", WAYS.Thôi],
+  ] as const)
+    it(`opened again before the answer, nothing typed, then ${how}: the new price stays`, async () => {
+      const writes = await again();
+      expect.soft(input().value, "the sheet shows the price it has now").toBe("3.300.000.000");
+      await leave();
+      expect(writes, "the old price was written back over the new one").toHaveLength(1);
+      expect(asks(), "asked about words nobody typed").toBeNull();
+      expect(sheetOpen()).toBe(false);
+    });
+  it("opened again before the answer, and the old price typed on purpose: asked about, then written", async () => {
+    const writes = await again(["3,4 tỷ", "3.200.000.000"]);
+    expect(input().value).toBe("3.200.000.000");
+    await WAYS.Thôi();
+    expect(asks(), "a price typed on purpose was lost").not.toBeNull();
+    await stay();
+    await save();
+    expect(writes[1]).toEqual({ field: "listPrice", listPrice: 3_200_000_000 });
   });
 
   it("a move answered after its dialog was left closes no dialog opened since", async () => {

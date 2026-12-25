@@ -117,7 +117,10 @@ function LayerCellEditor({
   done: (message: string) => void;
 }) {
   const previous = currentOf(part, session.row, layer);
-  const [text, setText] = useState(session.initialText ?? previous);
+  // Null while nothing is typed: the cell then shows the value it has now, and leaving it writes nothing. A save sent from
+  // an earlier opening may bring a new value in under this one.
+  const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
+  const text = typed ?? previous;
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { sent } = useOpenings();
@@ -144,7 +147,9 @@ function LayerCellEditor({
     done(C.saved(savedName(part, session.row, value, layer)));
   };
   const submit = () => {
-    if (!busy) void save(text);
+    if (busy) return;
+    if (typed === null) session.close();
+    else void save(typed);
   };
   // Clicking away saves like Enter (VP11). A list of values has nothing typed: clicking away closes it, as on the grid.
   useSaveOnAway(() => {
@@ -199,7 +204,7 @@ function LayerCellEditor({
           aria-label={name}
           aria-invalid={refusal ? true : undefined}
           onChange={(event) => {
-            setText(event.target.value);
+            setTyped(event.target.value);
             setRefusal(null);
           }}
           onKeyDown={onKeyDown}
