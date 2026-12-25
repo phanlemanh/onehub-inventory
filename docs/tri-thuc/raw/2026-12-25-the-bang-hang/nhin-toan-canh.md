@@ -2,6 +2,7 @@
 
 Phiên thảo luận viết ngày 25/12/2026 theo lời chủ kho lúc 10:14 (`loi-chu-kho.md`). Đây là phân tích và đề xuất của phiên,
 **chưa điều nào được chủ kho chốt**. Đo trên mã của `98c51066e`, dữ liệu mẫu, khổ 1440 × 900 và 360 × 780.
+Bản bấm thử và ảnh chụp nằm ở ghi chú của phiên (`bhh2-thao-luan/ban-bam/`, `bhh2-thao-luan/toan-canh/`), không nằm trong kho.
 
 ## Tên gọi
 
@@ -31,7 +32,7 @@ Chín màn dùng chung khuôn bảng (`DataRegion`).
 | Từ điển giá trị | 5 | trống 90 % | 533 / 326 px | giá trị chuẩn |
 | Căn chờ khớp | 5 | trống 90 % | 521 / 326 px | tình trạng |
 | Mẫu nhập | 4 | trống 90 % | vừa khung | — |
-| Dự án chờ nối | 5 | trống 90 % | danh sách thẻ | — |
+| Dự án chờ khớp | 5 | trống 90 % | danh sách thẻ | — |
 
 Khối ReUI trong ảnh, mở ở 375 × 812: dòng dữ liệu đầu tiên bắt đầu ở 413 px, tức nửa màn hình; bảng rộng 1087 px trong khung
 341 px. Bảng hàng của kho trên điện thoại: thẻ đầu ở 205 px trên 780 px.
@@ -66,7 +67,7 @@ Cột «Dài tới đâu» là ước của phiên, trừ hai trần có trong m
 | Trường riêng | tối đa 20 (`FIELD_LIMIT`) | thêm, sửa | danh sách |
 | Từ điển giá trị | không có trần, thường vài chục | đọc cặp «chữ sàn viết → giá trị chuẩn» | danh sách, nhóm theo trường |
 | Mẫu nhập | vài mẫu | đổi tên, ngừng dùng | danh sách |
-| Dự án chờ nối | ít | nối từng dự án | danh sách |
+| Dự án chờ khớp | ít | khớp từng dự án với danh mục | danh sách |
 
 Thành viên, Bàn giao, Thuế phí, Bảng quyền, Nhật ký, Hồ sơ, Giao diện, Các sàn, Zalo đã là danh sách hay trang cài đặt: giữ.
 
