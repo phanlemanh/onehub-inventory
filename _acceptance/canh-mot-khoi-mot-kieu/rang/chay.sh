@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Commands of the record canh-mot-khoi-mot-kieu (row NQ-B), one per eval, run from the repository root.
 # Usage: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh <price|owner|message|e2e|typed|locked|header|dates|debt|old>
-# header and old also need a Postgres of this lane: DB_LANE and DB_PORT.
+# header and old also need a Postgres of this lane, started first: DB_LANE=nqb, DB_PORT=5567 unless the caller sets them.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
+export DB_LANE="${DB_LANE:-nqb}" DB_PORT="${DB_PORT:-5567}"
 T=tests/mot-khoi-mot-kieu
 RANG=_acceptance/canh-mot-khoi-mot-kieu/rang
 vt() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose --silent=false; }
