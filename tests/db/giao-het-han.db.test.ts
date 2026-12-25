@@ -220,6 +220,8 @@ it("already a friend, and looked up without asking for the card: it is known, an
       avatarUrl: "https://zalo.test/danh-dau-anh.jpg",
     };
     await carryOut(w, taskId, shown);
+    // What a lookup said of somebody is kept as the one who pressed reads it, as the screen does at once.
+    await readTask(w, "LA", taskId);
     const { id } = await conversationOf(w, WHO!);
     known.push((await relationOf(w, id))?.["relation"]);
   }
