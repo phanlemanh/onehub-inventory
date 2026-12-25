@@ -428,10 +428,11 @@ export function callParts(
       closeDate === undefined
       ? []
       : "bad";
-  const pricing = outcome === "PriceLowered" || outcome === "DetailsCompleted";
+  const newPrice = outcome === "PriceLowered" || outcome === "PriceRaised";
+  const pricing = newPrice || outcome === "DetailsCompleted";
   if (!pricing && listPrice !== undefined) return "bad";
   if (outcome !== "SoldHere" && (closePrice !== undefined || closeDate !== undefined)) return "bad";
-  if (outcome === "PriceLowered" && listPrice === undefined) return "bad";
+  if (newPrice && listPrice === undefined) return "bad";
   const parts: ListingChange[] = [];
   if (details !== undefined) parts.push({ ...details, field: "details" });
   if (listPrice !== undefined) parts.push({ field: "listPrice", listPrice });
