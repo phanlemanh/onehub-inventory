@@ -544,6 +544,61 @@ describe("the box waits for the list", () => {
       );
     });
 
+    const saved = {
+      kind: "refused",
+      why: "conflict",
+      by: "[Tên]",
+      latest: 4,
+      row: { ...ROW, version: 4 },
+    } as ContactErased;
+    /** What the list hears; the day of before again, or the box asks whether to discard it first. */
+    async function closed() {
+      fireEvent.change(screen.getByLabelText(WORDS.requestedOn), {
+        target: { value: "2026-12-26" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Thôi" }));
+      await waitFor(() => expect(props.onClose).toHaveBeenCalledOnce());
+      return await props.onClose.mock.calls[0]![0];
+    }
+
+    it("the list changed and the server says not erased: closed then, the list hears that it is known", async () => {
+      await lost();
+      checkErased.mockResolvedValue("not-erased");
+      await again();
+      expect(said()).toContain(C.erase.photos.changed);
+      expect(await closed(), "what the server said is not heard").toEqual({
+        kind: "refused",
+        shown: true,
+      });
+    });
+
+    it("a save meanwhile is refused as one, so the lost erase did not go through: the list hears it", async () => {
+      await lost();
+      read.mockResolvedValue(SOME);
+      erase.mockResolvedValue(saved);
+      await again();
+      expect(said()).toContain(C.erase.changed("[Tên]"));
+      expect(await closed(), "what the server said is not heard").toEqual({
+        kind: "refused",
+        shown: true,
+      });
+    });
+
+    it("the same, and a colleague erases after it: said with the day of the last press", async () => {
+      await lost();
+      read.mockResolvedValue(SOME);
+      erase.mockResolvedValue(saved);
+      fireEvent.change(screen.getByLabelText(WORDS.requestedOn), {
+        target: { value: "2026-12-24" },
+      });
+      await again();
+      erase.mockResolvedValue({ kind: "refused", why: "erased" } as ContactErased);
+      await again();
+      expect(props.onAlready.mock.calls, "the day of a press that did nothing").toEqual([
+        ["2026-12-24"],
+      ]);
+    });
+
     it("closed while the server is asked: the box says no more", async () => {
       await lost();
       let answer: (check: "erased") => void = () => {};
