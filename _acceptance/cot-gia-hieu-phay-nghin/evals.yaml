@@ -6,22 +6,29 @@ evals:
     criterion: AC-1
     executor: test
     cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
+    paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
     expected: "exit 0; mỗi cột viết ba cách, ba đơn vị nhớ khác Đồng, bốn tiêu đề trơn, giá chào và giá chốt, sáu độ lớn gồm số trên trần giá, và cột trộn: được ghi hay được hỏi, giá và lý do bằng nhau từng ô. Chiều đỏ: đếm số đủ đồng lại bằng readNumber → 'two spellings read apart: <cột> <ô>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1b
     criterion: AC-2
     executor: test
     cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
-    expected: "exit 0; đáp án viết tay ở hai biên 1.000.000 và 100.000.000 và số ngay ngoài biên; cả giá chốt `4.600.000` cạnh giá chào `4,65` và cạnh «4,65 tỷ». Chiều đỏ: bỏ đơn vị nhớ khi cột đoán là đồng → 'a price against the remembered unit written: <ô>'"
+    paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
+    expected: "exit 0; đáp án viết tay ở hai biên 1.000.000 và 100.000.000 và số ngay ngoài biên; cả giá chốt `4.600.000` cạnh giá chào `4,65` và cạnh «4,65 tỷ». Giá chốt cạnh giá chào tự nói đơn vị, giá thuê hay có chữ lạ: `4.600.000` cạnh 4,65 tỷ hỏi «xa», `14.500.000` cạnh giá thuê 15 triệu ghi; bốn giá chào thì như hôm nay, năm thì so. Chiều đỏ: bỏ đơn vị nhớ khi cột đoán là đồng → 'a price against the remembered unit written: <ô>'; bỏ so với giá chào tự nói đơn vị → 'a closing price far from the asking prices written'; hỏi mọi giá chốt ấy → 'a closing price near the asking prices asked'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1c
     criterion: AC-3
     executor: test
     cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
+    expected: "exit 0; 500.000.000 và 350.000.000 hỏi, 500.000.001 ghi, ở hai cột giá và ba cách viết; tiêu đề «Đơn giá» và «Giá/m2» không theo luật này; người tự chọn «Triệu mỗi m²» thì mọi số trần vẫn hỏi; cột chốt `75 ; 78 ; 350.000.000` hỏi cả ba; giá chào ghi theo tỷ thì `350.000.000` hỏi với lý do chung. Giá chốt cạnh giá chào tự nói đơn vị: `350.000.000` hỏi khi nhớ Triệu mỗi m², ghi như hôm nay khi nhớ Tỷ. Chiều đỏ: bỏ mốc → 'a whole price asked as a price per square metre: <ô>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E1e
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E1
     paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
-    expected: "exit 0; 500.000.000 và 350.000.000 hỏi, 500.000.001 ghi, ở hai cột giá và ba cách viết; tiêu đề «Đơn giá» và «Giá/m2» không theo luật này; người tự chọn «Triệu mỗi m²» thì mọi số trần vẫn hỏi; cột chốt `75 ; 78 ; 350.000.000` hỏi cả ba; giá chào ghi theo tỷ thì `350.000.000` hỏi với lý do chung. Chiều đỏ: bỏ mốc → 'a whole price asked as a price per square metre: <ô>'"
+    expected: "exit 0; nhớ Triệu, Tỷ hay Triệu mỗi m², tệp đủ đồng hay nghìn đồng viết ba cách, tiêu đề trơn: đơn vị để lại là đơn vị cũ; chuỗi đủ đồng, đủ đồng, nghìn đồng thì tệp thứ ba được hỏi. Người chọn «Đồng», hay tiêu đề «Giá (đồng)», «Giá (tỷ)», thì đơn vị ấy thay. Không nhớ gì hoặc nhớ Đồng: để lại đơn vị đoán, như trước hàng. Chiều đỏ: để lại đơn vị đoán → 'is forgotten after a file'; giữ đơn vị cũ cả khi tiêu đề nói → 'the header was not heard'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-4
@@ -54,6 +61,15 @@ evals:
     paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "tests/db/cot-gia-hieu-phay-nghin.db.test.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
     expected: "exit 0; tệp hơn một lượt ghi, viết phẩy, có đơn vị nhớ thật từ một lần nạp trước trong cơ sở dữ liệu, mọi bước đi qua đường mạng `/api/v1/imports`, không gọi thẳng store; giá ở mọi lượt bằng giá Xem trước. Chiều đỏ: lượt sau quên đơn vị nhớ → 'a later batch read another price'; lược đồ không nhận khoá mới → 'the import refused its own context'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4b
+    criterion: AC-10
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E4
+    chay_rieng: true
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/app/api/v1/imports/**", "tests/db/cot-gia-hieu-phay-nghin.db.test.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
+    expected: "exit 0; ba lần nạp thật qua `/api/v1/imports` cho cùng một dự án đang nhớ Tỷ, đủ đồng rồi đủ đồng rồi nghìn đồng, viết chấm: đọc `company_work_areas` bằng vai chủ bảng sau mỗi lần, đơn vị vẫn là Tỷ, và lần ba hỏi. Người chọn «Đồng» thì bảng ghi Đồng và lần sau thôi hỏi. Hoàn tác lần nạp thì đơn vị về như trước lần ấy. Chiều đỏ: ghi đơn vị đoán → 'the remembered unit was replaced by a guess'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-6
     executor: test
@@ -79,6 +95,6 @@ evals:
     criterion: AC-8
     executor: test
     cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
+    paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
     expected: "exit 0; giá chào đủ đồng viết ba cách, nhớ Triệu và Triệu mỗi m²: `75` hỏi; `4,65` ghi 4,65 tỷ; `4650` ghi 4,65 tỷ khi nhớ Triệu, hỏi khi nhớ mỗi m²; đáp án ở hai bên mốc 5 lần. Nhớ Tỷ, cột chốt toàn `4,65` hay toàn `75`: như hôm nay. Nhớ Triệu, năm ô `75` và một ô `465.000.000` cạnh giá chào 4,8 tỷ: ô ấy hỏi «xa các giá khác». Cột chốt đủ đồng lẫn `4,65`: ô `4,65` hỏi. Tệp 100 dòng hai cột giá: giá ghi đúng có 0 ô hỏi và 0 ô sai. Chiều đỏ: bỏ so với giá chào → 'a small closing price written far from the asking prices: 75'; hỏi mọi số nhỏ → 'a right closing price asked: 4,65'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

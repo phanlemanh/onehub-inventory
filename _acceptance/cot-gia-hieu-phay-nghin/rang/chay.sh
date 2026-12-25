@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Commands of the record cot-gia-hieu-phay-nghin, one per eval, run from the repository root.
 # Usage: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh <E1|E2|E4|E5|anh>
-# E1b, E1c and E1d run with E1 and E2b with E2 (evals.yaml gives them the same command). E4 needs this record's lane DB
-# first: make db-up DB_LANE=a DB_PORT=5583. The test files are written after the scope gate; until then a command exits 4.
+# E1b to E1e run with E1, E2b with E2 and E4b with E4 (evals.yaml gives them the same command). E4 needs this record's
+# lane DB first: make db-up DB_LANE=a DB_PORT=5583. The test files are written after the scope gate; until then a command exits 4.
 # «anh» takes the pictures of E6, no database.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."

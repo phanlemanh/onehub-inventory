@@ -150,6 +150,8 @@ Added to the second and third rows, beside an asking price in full, unless `Bill
 - [ ] **Step 3: Ontology and wiki** — the rule says a remembered unit asks up to 100 million, or up to 500 million by the square metre, in every spelling, and that a small closing price is held against the asking prices. `make gen`, then `make ontology`. The pull request names this change.
 - [ ] **Step 4: Run on a granted slot.** Commit — `feat(imports): carry the remembered price unit through every batch`
 
+- [ ] **Added 2026-12-25 for AC-10 (E4b):** in the same database test file, three real imports through `/api/v1/imports` of one project that remembers Tỷ, typed with dots: in full, in full, in thousands. After each, `company_work_areas` read as the table owner still says `Billion`, and the third is asked. A person's «Đồng» replaces it; undoing that import brings the earlier unit back. Red: store the guessed unit → `the remembered unit was replaced by a guess`.
+
 ### Task 5: The preview says why it asks, and the way out
 
 **independent:** true after 3 (wave 2) · **serves:** E5, E6
@@ -167,7 +169,7 @@ export function askedByPast(
 ): PriceUnit | null;
 // copy.ts, exact words for «Tỷ đồng» and N cells
 askedByPast: (n: number, unit: PriceUnit) => string;
-// Lần nạp trước đọc giá theo «Tỷ đồng», nên máy hỏi N ô giá. Nếu cột này là giá cả căn, ghi đủ số đồng, quay lại «Chọn tệp», mở Đơn vị giá và chọn lại «Đồng, viết đủ số».
+// Máy đang nhớ giá theo «Tỷ đồng» từ một lần nạp trước, nên hỏi N ô giá. Nếu cột này là giá cả căn, ghi đủ số đồng, quay lại «Chọn tệp», mở Đơn vị giá và chọn lại «Đồng, viết đủ số».
 ```
 
 `askedByPast` is a cell asked as `price-unread` or `price-per-sqm`, a bare number in full within the asked range, in a column with `pricePast`. So `75` is not counted, nor a cell asked for being far.

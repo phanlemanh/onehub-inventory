@@ -7,11 +7,11 @@
     },
     {
       "id": "AC-2",
-      "p": "Sẽ hỏi khi lần trước sàn nạp giá theo triệu hay tỷ, còn ô lần này chỉ có số từ 1 triệu tới 100 triệu. Hôm nay ô viết chấm bị ghi thành 4,65 triệu (Hỏi-1)."
+      "p": "Sẽ hỏi khi lần trước sàn nạp giá theo triệu hay tỷ, còn ô lần này chỉ có số từ 1 triệu tới 100 triệu. Hôm nay ô viết chấm bị ghi thành 4,65 triệu (Hỏi-1). Giá chốt cạnh giá chào tự nói đơn vị thì chỉ hỏi khi lệch quá 5 lần."
     },
     {
       "id": "AC-3",
-      "p": "Sẽ hỏi tới 500 triệu khi lần trước sàn nạp giá mỗi m²; trên 500 triệu thì ghi là giá cả căn, ở cả hai cột giá (Hỏi-2)."
+      "p": "Sẽ hỏi tới 500 triệu khi lần trước sàn nạp giá mỗi m²; trên 500 triệu thì ghi là giá cả căn, ở cả hai cột giá (Hỏi-2). Giá chốt cạnh giá chào tự nói đơn vị thì chỉ hỏi khi lệch quá 5 lần."
     },
     {
       "id": "AC-4",
@@ -19,11 +19,11 @@
     },
     {
       "id": "AC-5",
-      "p": "Sẽ giữ nguyên mọi thứ khi máy không nhớ đơn vị, khi nhớ «Đồng», khi tiêu đề cột đã nói đơn vị, ở cột giá thuê, và khi người nạp đã chọn đơn vị."
+      "p": "Sẽ giữ nguyên mọi thứ khi máy không nhớ đơn vị, khi nhớ «Đồng», khi tiêu đề cột đã nói đơn vị, ở cột giá thuê, và khi người nạp đã chọn đơn vị. Riêng giá chốt nêu ở AC-2 và AC-3 là ngoại lệ."
     },
     {
       "id": "AC-6",
-      "p": "Sẽ có một dòng ở Xem trước: vì sao máy hỏi, bao nhiêu ô, và cách bỏ cả loạt (Hỏi-3). Tệp có giá chào ghi như 4,65 thì không có dòng này, vì chọn «Đồng» ở đó là sai."
+      "p": "Sẽ có một dòng ở Xem trước: vì sao máy hỏi, bao nhiêu ô, và cách bỏ cả loạt (Hỏi-3). Tệp có giá chào ghi như 4,65 thì không có dòng này, vì chọn «Đồng» ở đó là sai. Giá chốt bị hỏi vì xa giá chào không tính vào dòng này."
     },
     {
       "id": "AC-7",
@@ -36,6 +36,10 @@
     {
       "id": "AC-9",
       "p": "Sẽ giữ nguyên cách đọc cột diện tích, số phòng và các cột số khác."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ giữ đơn vị dự án đang nhớ khi máy chỉ đoán đơn vị từ các số. Chỉ người chọn, hoặc tiêu đề cột giá chào, mới đổi được. Không che tệp có cột «Dự án» ghi theo từng dòng."
     }
   ],
   "wont_do": [
@@ -49,7 +53,7 @@
     },
     {
       "id": "OOS-3",
-      "p": "Sẽ KHÔNG đổi cách máy nhớ đơn vị giữa các lần nạp, nên chỉ tệp đầu sau khi đổi đơn vị được chặn (Hỏi-1)."
+      "p": "Sẽ KHÔNG đổi hạn nhớ đơn vị, hay cách máy nhớ đơn vị ở chỗ nào khác ngoài AC-10."
     },
     {
       "id": "OOS-4",

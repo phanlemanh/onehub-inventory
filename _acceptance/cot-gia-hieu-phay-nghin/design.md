@@ -60,4 +60,4 @@ Quét riêng giá chốt có tiêu đề nói đơn vị cạnh giá chào trơn
 ## Đặc tả UX
 
 Không màn mới. Thêm một dòng ở Xem trước (Hỏi-3), cùng chỗ và cùng kiểu dòng tổng của ô nhân 1.000. Câu chữ:
-«Lần nạp trước đọc giá theo «Tỷ đồng», nên máy hỏi N ô giá. Nếu cột này là giá cả căn, ghi đủ số đồng, quay lại «Chọn tệp», mở Đơn vị giá và chọn lại «Đồng, viết đủ số».» Đơn vị trong câu là nhãn của đơn vị đang nhớ. Bài ngôn ngữ của kho xanh với đúng câu này (25/12, 11:54). Sáu ô giá mỗi m² và hai cột giá cả căn thử với câu này: `evidence/cau-xem-truoc.txt`.
+«Máy đang nhớ giá theo «Tỷ đồng» từ một lần nạp trước, nên hỏi N ô giá. Nếu cột này là giá cả căn, ghi đủ số đồng, quay lại «Chọn tệp», mở Đơn vị giá và chọn lại «Đồng, viết đủ số».» Đơn vị trong câu là nhãn của đơn vị đang nhớ. Phần đầu câu đổi 25/12 15:38 theo AC-10; bài ngôn ngữ của kho xanh với câu cũ (25/12, 11:54), phải chạy lại với câu mới ở đợt 2. Sáu ô giá mỗi m² và hai cột giá cả căn thử với câu này: `evidence/cau-xem-truoc.txt`.
