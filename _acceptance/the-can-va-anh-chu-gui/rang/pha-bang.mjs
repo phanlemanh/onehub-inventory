@@ -506,6 +506,50 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "an add whose answer was lost says the photo did not load",
+    want: "says the photo did not load, and it did",
+    edits: [
+      [`${UI}/photo-copy.ts`, 'unsure: "Chưa rõ ảnh đã vào chưa."', 'unsure: "Chưa tải được ảnh."'],
+    ],
+    check: [`${UI}/photo-group.test.tsx`, "only that it is not known, at the one"],
+  },
+  {
+    of: "E7",
+    name: "a lost answer is forgotten when it is tried again",
+    want: "a lost answer is forgotten",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        "const unsure = new Set(start.unsure);",
+        "const unsure = new Set<string>();",
+      ],
+    ],
+    check: [`${UI}/use-add-photos.test.tsx`, "which one is not known is still said"],
+  },
+  {
+    of: "E7",
+    name: "a picture that does not come the second time ends that it is not known",
+    want: "a lost answer is forgotten",
+    edits: [
+      [`${UI}/use-add-photos.ts`, 'end === "failed" && unsure.has(id) ? "unsure" : end', "end"],
+    ],
+    check: [`${UI}/use-add-photos.test.tsx`, "the picture does not come the second time"],
+  },
+  {
+    of: "E7",
+    name: "a unit handed over says the photo is not in, after a lost answer",
+    want: "says the photo is not in, and nobody knows",
+    edits: [
+      [
+        `${UI}/photo-parts.tsx`,
+        "unsure\n          ? PHOTO_WORDS.notMineUnsure\n          : PHOTO_WORDS.notMine",
+        "PHOTO_WORDS.notMine",
+      ],
+    ],
+    check: [`${UI}/photo-group.test.tsx`, "then the unit is somebody else's: not said"],
+  },
+  {
+    of: "E7",
     name: "what went wrong with one photo is swallowed",
     want: "said all were added",
     edits: [
@@ -707,6 +751,33 @@ export const BREAKS = [
       ],
     ],
     check: [ERASE_LIST, "a connection that is gone in between"],
+  },
+  {
+    of: "E8",
+    name: "the server says not erased, and the list hears that it is not known",
+    want: "what the server said is not heard",
+    edits: [
+      [
+        ERASE_BOX,
+        'if (fate.current.kind === "unknown") fate.current = { kind: "refused", shown: true };\n',
+        "",
+      ],
+    ],
+    check: [ERASE_LIST, "the list changed and the server says not erased: closed then"],
+  },
+  {
+    of: "E8",
+    name: "a save meanwhile does not end that it is not known",
+    want: "what the server said is not heard",
+    edits: [[ERASE_BOX, 'why === "conflict" || why === "not-erased"', 'why === "not-erased"']],
+    check: [ERASE_LIST, "a save meanwhile is refused as one"],
+  },
+  {
+    of: "E8",
+    name: "the day of a press that is known to have done nothing is kept",
+    want: "the day of a press that did nothing",
+    edits: [[ERASE_BOX, "else if (why && saysNotErased(why)) lostOn.current = null;", ""]],
+    check: [ERASE_LIST, "the same, and a colleague erases after it"],
   },
   {
     of: "E8",

@@ -4,7 +4,7 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 import { PHOTO_LIMITS } from "@/modules/listings";
 
-import type { PhotoProblem } from "./photo-doors";
+import type { AddProblem } from "./photo-doors";
 
 const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
 const INSIDE = LABELS.PhotoPrivate.pref;
@@ -24,6 +24,8 @@ export const PHOTO_WORDS = {
   again: "Thử lại",
   full: `Ảnh ${INSIDE} của ${NOUN} này đã đủ ${PHOTO_LIMITS.maxPrivate}. Gỡ bớt ở hồ sơ ${NOUN} rồi thêm lại.`,
   notMine: `Bạn không còn giữ ${NOUN} này nên ảnh chưa vào.`,
+  /** The same after an add whose answer was lost: that photo may be in. */
+  notMineUnsure: `Bạn không còn giữ ${NOUN} này. Chưa rõ ảnh đã vào chưa.`,
 
   /** The code follows, and opens the record. */
   allIn: `Đã vào ảnh của ${NOUN} `,
@@ -39,10 +41,11 @@ export const PHOTO_WORDS = {
   more: (n: number) => `, còn ${n} ảnh nữa`,
 } as const;
 
-const PROBLEMS: Record<PhotoProblem, string> = {
+const PROBLEMS: Record<AddProblem, string> = {
   gone: `${LABELS.LeadSourceSocialZalo.pref} không còn giữ ảnh này. Nhờ chủ nhà gửi lại.`,
   failed: "Chưa tải được ảnh.",
+  unsure: "Chưa rõ ảnh đã vào chưa.",
   bad: "Ảnh này không đọc được. Nhờ chủ nhà gửi lại.",
   "too-large": "Ảnh lớn hơn 20 MB. Nhờ chủ nhà gửi bản nhỏ hơn.",
 };
-export const problemSentence = (why: PhotoProblem) => PROBLEMS[why];
+export const problemSentence = (why: AddProblem) => PROBLEMS[why];

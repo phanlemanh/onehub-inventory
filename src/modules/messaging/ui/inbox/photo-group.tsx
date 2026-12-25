@@ -14,7 +14,7 @@ import { formatTime } from "@/lib/format";
 
 import { marksOf, type PhotoLine } from "../../photo-groups";
 import { PHOTO_WORDS, problemSentence } from "./photo-copy";
-import type { PhotoProblem } from "./photo-doors";
+import type { AddProblem } from "./photo-doors";
 import { PhotoLarge } from "./photo-large";
 import { AddingStatus, AddToUnit, Again, InUnits, type PhotoUnit } from "./photo-parts";
 import { useAddPhotos, type UnitOfOwner } from "./use-add-photos";
@@ -141,7 +141,7 @@ function Place({
   more: number;
   alone: boolean;
   /** Why it did not go into the unit. */
-  problem: PhotoProblem | undefined;
+  problem: AddProblem | undefined;
   onOpen: () => void;
   button: Ref<HTMLButtonElement>;
 }) {

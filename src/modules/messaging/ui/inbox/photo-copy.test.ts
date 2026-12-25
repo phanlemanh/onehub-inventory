@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import { LABELS } from "@/generated/labels";
 import { PHOTO_LIMITS } from "@/modules/listings";
 
-import type { PhotoProblem } from "./photo-doors";
+import type { AddProblem, PhotoProblem } from "./photo-doors";
 import { PHOTO_WORDS, problemSentence } from "./photo-copy";
 
 const table = readFileSync("_acceptance/the-can-va-anh-chu-gui/design.md", "utf8")
@@ -44,6 +44,11 @@ const PROBLEMS: Record<PhotoProblem, true> = {
 it.each(Object.keys(PROBLEMS) as PhotoProblem[])("a photo that is %s", (why) =>
   inTable(`«${problemSentence(why)}»`),
 );
+it("an answer that was lost: never that the photo is not in (beside the table; the owner reads these on the card)", () => {
+  const unsure: AddProblem = "unsure";
+  expect(problemSentence(unsure)).toBe("Chưa rõ ảnh đã vào chưa.");
+  expect(W.notMineUnsure).toBe("Bạn không còn giữ căn này. Chưa rõ ảnh đã vào chưa.");
+});
 it("one photo is «this one», and a unit without a code is still said", () => {
   expect(W.addAll(1, UNIT)).toBe(W.addThis(UNIT));
   expect(W.addAll(1, null)).toBe(`${LABELS.AddPhotos.pref} này vào căn…`);
