@@ -73,6 +73,16 @@
 | E7 | thêm | a unit handed over says the photo is not in, after a lost answer | «says the photo is not in, and nobody knows» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
 | E7 | thêm | a picture that is gone hides that its add lost the answer | «asks the owner to send again one that may be in» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
 | E7 | thêm | one that can never be read is offered again | «tried again for ever» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
+| E7 | thêm | one photo added anew forgets the lost answer | «one photo is asked for anew» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | the whole group added anew forgets the lost answer | «the group is asked for anew» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | the large photo added anew forgets the lost answer | «the large one is asked for anew» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | a refusal ends the lost answer before it | «trying again forgets» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | an answer about another unit ends the lost one | «the other unit wipes it out» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | the large photo says of a lost answer only while it stays open | «closing it forgets» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | what was not heard goes with the group | «reading again forgets» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | an add still on its way counts as never sent | «the one on its way is forgotten» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | the large photo offers the same unit beside «try again» | «two buttons ask for the same» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
+| E7 | thêm | a photo seen in the unit stays not known | «not known for ever» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
 | E7 | thêm | «no longer there» is written over again | ««no longer there» is written again» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the two questions of the undo still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the constraint of the table still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |

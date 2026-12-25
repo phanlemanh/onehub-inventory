@@ -86,7 +86,11 @@ function One({
   const { progress, end } = adding;
   // How another photo went is said under the group.
   const about = progress !== undefined || (end?.of === 1 && end.ids[0] === line.id);
-  const open = units.filter((unit) => !inside.some((u) => u.listingId === unit.listingId));
+  // «Try again» asks for that very unit: no second button beside it, but another unit may take the photo.
+  const asked = about && end?.again ? end.unit.listingId : undefined;
+  const open = units.filter(
+    ({ listingId }) => listingId !== asked && !inside.some((u) => u.listingId === listingId),
+  );
   return (
     <>
       <div className="flex h-80 md:h-96 items-center justify-center overflow-hidden rounded-lg bg-muted">

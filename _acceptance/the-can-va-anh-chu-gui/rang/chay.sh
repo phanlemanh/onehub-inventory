@@ -104,7 +104,7 @@ case "${1:-}" in
     pha trinh-duyet E6
     ;;
   E7)
-    don_vi src/lib/pictures/read.test.ts $M/photos-http.test.ts $I/use-add-photos.test.tsx $I/use-picture.test.tsx $I/photo-copy.test.ts \
+    don_vi src/lib/pictures/read.test.ts $M/photos-http.test.ts $I/photo-group.test.tsx $I/photo-group-lost.test.tsx $I/use-add-photos.test.tsx $I/use-picture.test.tsx $I/photo-copy.test.ts \
       services/zalo/test/zalo-adapter.test.ts
     db the-can-anh-cua the-can-anh-anh
     man loi

@@ -6,7 +6,13 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PhotoLine } from "../../photo-groups";
-import { PhotoDoorsContext, type AddEnd, type PhotoDoors, type PictureEnd } from "./photo-doors";
+import {
+  AddsNotHeard,
+  PhotoDoorsContext,
+  type AddEnd,
+  type PhotoDoors,
+  type PictureEnd,
+} from "./photo-doors";
 import { useAddPhotos } from "./use-add-photos";
 
 const redraw = vi.hoisted(() => vi.fn());
@@ -26,8 +32,9 @@ const FULL = new Blob(["full"]);
 const THUMB = new Blob(["thumb"]);
 const picture = vi.fn<PhotoDoors["picture"]>();
 const add = vi.fn<PhotoDoors["add"]>();
-const doors: PhotoDoors = { picture, add };
+let doors: PhotoDoors;
 beforeEach(() => {
+  doors = { picture, add, notHeard: new AddsNotHeard() };
   picture.mockReset().mockImplementation(async (id) => ({ ok: true, body: new Blob([id]) }));
   add.mockReset().mockResolvedValue({ ok: true });
   redraw.mockReset().mockResolvedValue({ ok: true, full: FULL, thumb: THUMB });

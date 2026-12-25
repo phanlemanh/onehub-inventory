@@ -8,7 +8,7 @@ import type { ConversationView, EntryView, InboxView, PhotoOnLine } from "../../
 import type { NotDone } from "../../service-protocol";
 import { useDrafts, type Drafts, type Pane } from "./drafts";
 import type { Answer, Problem } from "./inbox-api";
-import { addEnd, pictureEnd, type PhotoDoors } from "./photo-doors";
+import { AddsNotHeard, addEnd, pictureEnd, type PhotoDoors } from "./photo-doors";
 import { doorsFor, ended, settle, type Ask } from "./press";
 import type { ChosenCard } from "./unit-card";
 import type { Cards } from "./write-box";
@@ -389,6 +389,7 @@ class InboxFeed {
   }
   /** One object for as long as the page: a photo on the screen is not asked for again. */
   readonly photos: PhotoDoors = {
+    notHeard: new AddsNotHeard(),
     picture: async (entryId, size) => {
       const answer = await this.doors.picture(`/photos/${entryId}/${size}`);
       this.refused(answer);

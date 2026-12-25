@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PhotoLine } from "../../photo-groups";
 import { PHOTO_WORDS as W, problemSentence } from "./photo-copy";
-import { PhotoDoorsContext, type PhotoDoors } from "./photo-doors";
+import { AddsNotHeard, PhotoDoorsContext, type PhotoDoors } from "./photo-doors";
 import { PhotoGroup, type PhotoUnit } from "./photo-group";
 
 const redraw = vi.hoisted(() => vi.fn());
@@ -29,8 +29,9 @@ const name = (n: number, of = 3) => `Ảnh ${n}/${of} chủ nhà gửi lúc 08:1
 
 const picture = vi.fn<PhotoDoors["picture"]>();
 const add = vi.fn<PhotoDoors["add"]>();
-const doors: PhotoDoors = { picture, add };
+let doors: PhotoDoors;
 beforeEach(() => {
+  doors = { picture, add, notHeard: new AddsNotHeard() };
   told.mockReset();
   picture.mockReset().mockImplementation(async (id) => ({ ok: true, body: new Blob([id]) }));
   add.mockReset().mockResolvedValue({ ok: true });

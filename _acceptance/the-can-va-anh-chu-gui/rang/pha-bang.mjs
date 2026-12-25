@@ -15,6 +15,7 @@ const SOURCE = db("nguon");
 const MESSAGE = db("tin");
 const LINE = db("anh");
 const DOORS = db("cua");
+const LOST = `${UI}/photo-group-lost.test.tsx`;
 const ERASE_BOX = "src/modules/contacts/ui/erase-dialog.tsx";
 const ERASE_LIST = "src/modules/contacts/ui/erase-photos.test.tsx";
 const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
@@ -519,9 +520,9 @@ export const BREAKS = [
     want: "a lost answer is forgotten",
     edits: [
       [
-        `${UI}/use-add-photos.ts`,
-        "const unsure = new Set(start.unsure);",
-        "const unsure = new Set<string>();",
+        `${UI}/photo-doors.ts`,
+        "this.set(id, listing, this.of(id, listing) - 1)",
+        "this.set(id, listing, 0)",
       ],
     ],
     check: [`${UI}/use-add-photos.test.tsx`, "which one is not known is still said"],
@@ -530,7 +531,7 @@ export const BREAKS = [
     of: "E7",
     name: "a picture that does not come the second time ends that it is not known",
     want: "a lost answer is forgotten",
-    edits: [[`${UI}/use-add-photos.ts`, 'unsure.has(id) ? "unsure" : end', "end"]],
+    edits: [[`${UI}/use-add-photos.ts`, 'mayBeIn(id) ? "unsure" : end', "end"]],
     check: [`${UI}/use-add-photos.test.tsx`, "the picture does not come the second time"],
   },
   {
@@ -553,8 +554,8 @@ export const BREAKS = [
     edits: [
       [
         `${UI}/use-add-photos.ts`,
-        'unsure.has(id) ? "unsure" : end',
-        'end === "failed" && unsure.has(id) ? "unsure" : end',
+        'mayBeIn(id) ? "unsure" : end',
+        'end === "failed" && mayBeIn(id) ? "unsure" : end',
       ],
     ],
     check: [`${UI}/use-add-photos.test.tsx`, "a lost answer, then a picture that is gone"],
@@ -567,10 +568,133 @@ export const BREAKS = [
       [
         `${UI}/use-add-photos.ts`,
         'if (end !== "failed" && end !== "unsure") never.add(id);',
-        'if (end !== "failed" && end !== "unsure" && !unsure.has(id)) never.add(id);',
+        'if (end !== "failed" && end !== "unsure" && !mayBeIn(id)) never.add(id);',
       ],
     ],
     check: [`${UI}/use-add-photos.test.tsx`, "a lost answer, then a picture that is gone"],
+  },
+  {
+    of: "E7",
+    name: "one photo added anew forgets the lost answer",
+    want: "one photo is asked for anew",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        "doors.notHeard.has(id, start.unit.listingId)",
+        "start.unsure.has(id)",
+      ],
+    ],
+    check: [LOST, "lost, then one photo under the group"],
+  },
+  {
+    of: "E7",
+    name: "the whole group added anew forgets the lost answer",
+    want: "the group is asked for anew",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        "doors.notHeard.has(id, start.unit.listingId)",
+        "start.unsure.has(id)",
+      ],
+    ],
+    check: [LOST, "lost, then the whole group"],
+  },
+  {
+    of: "E7",
+    name: "the large photo added anew forgets the lost answer",
+    want: "the large one is asked for anew",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        "doors.notHeard.has(id, start.unit.listingId)",
+        "start.unsure.has(id)",
+      ],
+    ],
+    check: [LOST, "lost, then the large photo alone"],
+  },
+  {
+    of: "E7",
+    name: "a refusal ends the lost answer before it",
+    want: "trying again forgets",
+    edits: [
+      [
+        `${UI}/photo-doors.ts`,
+        "this.set(id, listing, this.of(id, listing) - 1)",
+        "this.set(id, listing, 0)",
+      ],
+    ],
+    check: [LOST, "lost, then tried again"],
+  },
+  {
+    of: "E7",
+    name: "an answer about another unit ends the lost one",
+    want: "the other unit wipes it out",
+    edits: [
+      [`${UI}/photo-doors.ts`, "this.of(id, listing) + 1", "1"],
+      [
+        `${UI}/photo-doors.ts`,
+        "(id: string, listing: string) => this",
+        "(id: string, _: string) => this",
+      ],
+      [`${UI}/photo-doors.ts`, "get(`${id} ${listing}`)", "get(id)"],
+      [`${UI}/photo-doors.ts`, "set(`${id} ${listing}`, n)", "set(id, n)"],
+      [`${UI}/photo-doors.ts`, "delete(`${id} ${listing}`)", "delete(id)"],
+    ],
+    check: [LOST, "lost, then another unit and the first one again"],
+  },
+  {
+    of: "E7",
+    name: "the large photo says of a lost answer only while it stays open",
+    want: "closing it forgets",
+    edits: [
+      [
+        `${UI}/photo-group.tsx`,
+        "adding={adding}\n        onMove",
+        "adding={{ ...adding, end: undefined }}\n        onMove",
+      ],
+    ],
+    check: [LOST, "lost, then the large photo closed and opened again"],
+  },
+  {
+    of: "E7",
+    name: "what was not heard goes with the group",
+    want: "reading again forgets",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        "import { usePhotoDoors,",
+        "import { AddsNotHeard, usePhotoDoors,",
+      ],
+      [
+        `${UI}/use-add-photos.ts`,
+        "const doors = usePhotoDoors();",
+        "const page = usePhotoDoors(); const [own] = useState(() => new AddsNotHeard()); const doors = { ...page, notHeard: own };",
+      ],
+    ],
+    check: [LOST, "lost, then the conversation is read again"],
+  },
+  {
+    of: "E7",
+    name: "an add still on its way counts as never sent",
+    want: "the one on its way is forgotten",
+    edits: [[`${UI}/use-add-photos.ts`, "doors.notHeard.sent(id, unit.listingId);", ""]],
+    check: [LOST, "read again before the answer came"],
+  },
+  {
+    of: "E7",
+    name: "the large photo offers the same unit beside «try again»",
+    want: "two buttons ask for the same",
+    edits: [[`${UI}/photo-large.tsx`, "listingId !== asked && ", ""]],
+    check: [LOST, "the large photo does not offer the same unit beside it"],
+  },
+  {
+    of: "E7",
+    name: "a photo seen in the unit stays not known",
+    want: "not known for ever",
+    edits: [
+      [`${UI}/use-add-photos.ts`, 'doors.notHeard.heard(id, listingId, "in");', "void listingId;"],
+    ],
+    check: [LOST, "once seen in the unit and taken out again"],
   },
   {
     of: "E7",

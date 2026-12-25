@@ -4,13 +4,13 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { PhotoDoorsContext, type PhotoDoors, type PictureEnd } from "./photo-doors";
+import { AddsNotHeard, PhotoDoorsContext, type PhotoDoors, type PictureEnd } from "./photo-doors";
 import { usePicture } from "./use-picture";
 
 let held: Set<string>;
 let made = 0;
 const picture = vi.fn<PhotoDoors["picture"]>();
-const doors: PhotoDoors = { picture, add: vi.fn() };
+const doors: PhotoDoors = { picture, add: vi.fn(), notHeard: new AddsNotHeard() };
 beforeEach(() => {
   held = new Set();
   picture.mockReset().mockResolvedValue({ ok: true, body: new Blob(["x"]) });

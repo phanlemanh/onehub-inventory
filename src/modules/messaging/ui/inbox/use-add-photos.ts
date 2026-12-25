@@ -30,7 +30,7 @@ type Round = {
   ids: string[];
   got: ReadonlySet<string>;
   problems: ReadonlyMap<string, AddProblem>;
-  /** Those whose add lost its answer, until the server says of them. */
+  /** Those that may be in: an add of theirs into this unit was never answered. */
   unsure: ReadonlySet<string>;
   /** Those whose picture can never be read. */
   never: ReadonlySet<string>;
@@ -55,8 +55,12 @@ async function addOne(doors: PhotoDoors, id: string, unit: UnitOfOwner, left: ()
     if (left()) return "left";
     const { full, thumb } = drawn;
     sent = true;
-    const end = await doors.add(id, unit.listingId, { full, thumb });
-    return end.ok ? "in" : end.why;
+    doors.notHeard.sent(id, unit.listingId);
+    const answer = await doors.add(id, unit.listingId, { full, thumb });
+    const end = answer.ok ? "in" : answer.why;
+    // Also when they have left: the answer of an add is about the photo, not about the group that sent it.
+    doors.notHeard.heard(id, unit.listingId, end);
+    return end;
   } catch {
     return sent ? "unsure" : "failed";
   }
@@ -70,7 +74,10 @@ export function useAddPhotos(lines: readonly PhotoLine[]) {
   const now = useRef(lines);
   useEffect(() => {
     now.current = lines;
-  }, [lines]);
+    // Seen in the unit: whatever was not heard of it is over.
+    for (const { id, photo } of lines)
+      for (const { listingId } of photo.units) doors.notHeard.heard(id, listingId, "in");
+  }, [doors, lines]);
   useEffect(() => {
     left.current = false;
     return () => void (left.current = true);
@@ -82,7 +89,7 @@ export function useAddPhotos(lines: readonly PhotoLine[]) {
     going.current = true;
     const got = new Set(start.got);
     const problems = new Map(start.problems);
-    const unsure = new Set(start.unsure);
+    const mayBeIn = (id: string) => doors.notHeard.has(id, start.unit.listingId);
     const never = new Set(start.never);
     let stop: AddStop | undefined;
     for (const [n, id] of ids.entries()) {
@@ -100,19 +107,17 @@ export function useAddPhotos(lines: readonly PhotoLine[]) {
         setRound(null);
         return false;
       }
-      // Only what looked at this very photo in this very unit ends that it is not known.
-      if (end === "unsure") unsure.add(id);
-      else if (end === "in" || end === "full") unsure.delete(id);
       if (end === "in") got.add(id);
       else if (end === "full" || end === "not-mine") stop = end;
       else if (end !== "left") {
         if (end !== "failed" && end !== "unsure") never.add(id);
-        problems.set(id, unsure.has(id) ? "unsure" : end);
+        problems.set(id, mayBeIn(id) ? "unsure" : end);
       }
       if (stop) break;
     }
     going.current = false;
     // Those a stop left unasked keep it.
+    const unsure = new Set(start.ids.filter(mayBeIn));
     for (const id of unsure) if (!problems.has(id)) problems.set(id, "unsure");
     const { unit, ids: all } = start;
     setRound({ unit, ids: all, got, problems, unsure, never, ...(stop && { stop }) });

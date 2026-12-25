@@ -17,10 +17,37 @@ export type AddStop = "full" | "not-mine";
 export type PictureEnd = { ok: true; body: Blob } | { ok: false; why: PhotoProblem | "shut" };
 export type AddEnd = { ok: true } | { ok: false; why: "failed" | "unsure" | AddStop | "shut" };
 
+/**
+ * The adds that were sent and whose answer was lost, or has not come yet: that photo may be in that unit. It outlives the
+ * press, the large photo and the group, so that whoever adds it next is not told that it is not in.
+ */
+export class AddsNotHeard {
+  private readonly open = new Map<string, number>();
+  private of = (id: string, listing: string) => this.open.get(`${id} ${listing}`) ?? 0;
+  private set(id: string, listing: string, n: number) {
+    if (n > 0) this.open.set(`${id} ${listing}`, n);
+    else this.open.delete(`${id} ${listing}`);
+  }
+  sent(id: string, listing: string) {
+    this.set(id, listing, this.of(id, listing) + 1);
+  }
+  /** A refusal ends its own add only; what looked at this very photo in this very unit ends the ones before it too. */
+  heard(id: string, listing: string, end: "in" | AddProblem | AddStop | "shut") {
+    if (end === "in" || end === "full") this.set(id, listing, 0);
+    else if (end !== "unsure") this.set(id, listing, this.of(id, listing) - 1);
+    else if (!this.has(id, listing)) this.sent(id, listing);
+  }
+  has(id: string, listing: string) {
+    return this.of(id, listing) > 0;
+  }
+}
+
 export type PhotoDoors = {
   picture: (entryId: string, size: "small" | "large") => Promise<PictureEnd>;
   /** Always into the tab that stays inside; `parts` are the two copies this browser drew. */
   add: (entryId: string, listingId: string, parts: { full: Blob; thumb: Blob }) => Promise<AddEnd>;
+  /** For as long as the page, as the doors are. */
+  notHeard: AddsNotHeard;
 };
 
 const SHUT = new Set(["signed-out", "forbidden"]);
