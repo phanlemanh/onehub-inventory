@@ -1,0 +1,234 @@
+// A card that is not what the person saw never goes (row ZL-7, E3): the unit changes before the press, or after it and before the
+// service takes the message, or before «Gửi lại». The words and the card on the box are the person's and stay.
+import { randomUUID } from "node:crypto";
+
+import { expect, type Page } from "@playwright/test";
+
+import { into, type Crew, type Scenes } from "./giao-san";
+import { box, door, entryOf, PHONE } from "./hop-thu-san";
+import {
+  attach,
+  cardOnBox,
+  cardText,
+  lastOut,
+  ONE,
+  pressed,
+  readCard,
+  SEEN,
+  sentTo,
+  told,
+  TWO,
+  type Told,
+} from "./the-can-anh-san";
+import { button, until } from "./zalo-san";
+
+export const SCENES: Scenes = {};
+const scene = into(SCENES);
+
+type Event = {
+  happens: (w: Crew, t: Told) => Promise<unknown>;
+  undo: (w: Crew, t: Told) => Promise<unknown>;
+  before: string;
+  after: string;
+};
+const set =
+  (column: string, value: unknown) =>
+  (w: Crew, { one }: Told) =>
+    w.owner.query(`update listings set ${column} = $2 where id = $1`, [one, value]);
+const GONE = "Căn này không gửi được nữa nên tin chưa đi.";
+const STOPPED = "Chưa đi: căn không gửi được nữa.";
+/** The five things that may happen to a unit, and what is said of each, written by hand from the approved table. */
+const EVENTS: Record<string, Event> = {
+  "giá đổi": {
+    happens: set("list_price", 3_390_000_000),
+    undo: set("list_price", 3_250_000_000),
+    before: "Căn vừa đổi nên tin chưa đi. Xem lại thẻ rồi bấm «Gửi».",
+    after: "Chưa đi: căn vừa đổi.",
+  },
+  "thôi chào": {
+    happens: set("standard_status", "Hold"),
+    undo: set("standard_status", "Active"),
+    before: `${GONE} Không còn đang chào.`,
+    after: `${STOPPED} Không còn đang chào.`,
+  },
+  "thiếu điều kiện": {
+    happens: set("legal_status", null),
+    undo: set("legal_status", "Sổ hồng"),
+    before: `${GONE} Chưa đủ điều kiện gửi.`,
+    after: `${STOPPED} Chưa đủ điều kiện gửi.`,
+  },
+  "đổi người giữ": {
+    happens: (w, { one }) => w.handOver(one, w.E),
+    undo: (w, { one }) => w.handOver(one, w.D),
+    before: `${GONE} Bạn không còn giữ căn này.`,
+    after: `${STOPPED} Bạn không còn giữ căn này.`,
+  },
+  "gỡ chủ nhà": {
+    happens: (w, { one, a }) => w.disown(one, a.contactId),
+    undo: (w, { one, a }) => w.own(one, a.contactId),
+    before: `${GONE} Căn không còn là của chủ nhà này.`,
+    after: `${STOPPED} Căn không còn là của chủ nhà này.`,
+  },
+};
+const PRICE = "giá đổi";
+
+/** The menu has this unit to press again. */
+async function offered(page: Page): Promise<void> {
+  await page.reload();
+  await expect(box(page)).toBeVisible();
+}
+
+scene("E3 · căn đổi trước lúc bấm: tin không đi, chữ còn nguyên", 420_000, async (page, w) => {
+  const t = await told(page, w);
+  for (const [what, { happens, undo, before }] of Object.entries(EVENTS)) {
+    await attach(page, ONE);
+    const seen = await cardText(page).innerText();
+    await box(page).fill(`chữ lúc ${what}`);
+    await happens(w, t);
+    await button(page, "Gửi").click();
+    await until(
+      async () =>
+        sentTo(w, t.a.user).length > 0 ||
+        (await page.getByText(before).filter({ visible: true }).count()) > 0,
+      `«${before}» was never said`,
+    );
+    await w.asked(2);
+    expect(sentTo(w, t.a.user), "sent a card nobody saw").toHaveLength(0);
+    await expect(page.getByText(before), what).toBeVisible();
+    await expect(box(page), what).toHaveValue(`chữ lúc ${what}`);
+    if (what === PRICE) {
+      await expect(cardText(page)).toContainText("3,39 tỷ");
+      expect(await cardText(page).innerText(), "the old card is still there").not.toBe(seen);
+      await button(page, "Bỏ thẻ").click();
+    } else await expect(cardOnBox(page), what).toHaveCount(0);
+    expect(await lastOut(w, t.a), what).toBeUndefined();
+    await undo(w, t);
+    await offered(page);
+  }
+
+  // Nothing happens to it: what they saw goes, once.
+  await attach(page, ONE);
+  const seen = await cardText(page).innerText();
+  await box(page).fill("không việc nào");
+  await button(page, "Gửi").click();
+  await until(() => sentTo(w, t.a.user).length === 1, "nothing was sent", SEEN.timeout);
+  expect(sentTo(w, t.a.user)[0]!["text"]).toBe(`không việc nào\n\n${seen}`);
+
+  // What went stays as it went, whatever the unit costs later.
+  await set("list_price", 4_100_000_000)(w, t);
+  await page.reload();
+  await expect(entryOf(page, "không việc nào")).toContainText("3,25 tỷ");
+  await expect(entryOf(page, "không việc nào")).not.toContainText("4,1 tỷ");
+});
+
+scene(
+  "E3 · căn đổi sau lúc bấm mà chưa tới dịch vụ: «Chưa đi», không lời gọi",
+  420_000,
+  async (page, w) => {
+    const t = await told(page, w);
+    for (const [what, { happens, undo, after }] of Object.entries(EVENTS)) {
+      await attach(page, ONE);
+      const words = `sau lúc bấm ${what}`;
+      await box(page).fill(words);
+      w.line.cut();
+      const heard = w.line.answers.length;
+      await button(page, "Gửi").click();
+      await expect(entryOf(page, words)).toBeVisible();
+      await happens(w, t);
+      w.line.restore();
+      await until(
+        async () => !["sending", undefined, null].includes((await lastOut(w, t.a))?.delivery),
+        "the message never came to an end",
+        70_000,
+      );
+      await w.asked(2);
+      expect(sentTo(w, t.a.user), "sent a card nobody saw").toHaveLength(0);
+      await expect(entryOf(page, words), what).toContainText(after, SEEN);
+      const answered = w.line.answers.slice(heard).join("\n");
+      expect(answered, "a value of the unit went to the service").not.toMatch(
+        /tỷ|list_price|listPrice/,
+      );
+      await undo(w, t);
+      await offered(page);
+    }
+    await attach(page, ONE);
+    await box(page).fill("đợi rồi đi");
+    w.line.cut();
+    await button(page, "Gửi").click();
+    await expect(entryOf(page, "đợi rồi đi")).toBeVisible();
+    w.line.restore();
+    await until(() => sentTo(w, t.a.user).length === 1, "nothing was sent", 70_000);
+  },
+);
+
+scene("E3 · «Gửi lại» một tin có thẻ", 420_000, async (page, w) => {
+  const t = await told(page, w);
+  const refused = async (words: string) => {
+    w.zalo.answerNext({ refuse: 221 });
+    await attach(page, ONE);
+    await box(page).fill(words);
+    const n = sentTo(w, t.a.user).length;
+    await button(page, "Gửi").click();
+    await until(() => sentTo(w, t.a.user).length === n + 1, "nothing was sent", SEEN.timeout);
+    await expect(entryOf(page, words).getByRole("button", { name: "Gửi lại" })).toBeVisible(SEEN);
+  };
+  await refused("lần một");
+  const first = sentTo(w, t.a.user)[0]!["text"];
+  await entryOf(page, "lần một").getByRole("button", { name: "Gửi lại" }).click();
+  await until(() => sentTo(w, t.a.user).length === 2, "it was not sent again", SEEN.timeout);
+  await w.asked(3);
+  expect(sentTo(w, t.a.user).map((call) => call["text"])).toEqual([first, first]);
+
+  for (const what of [PRICE, "thôi chào"]) {
+    const { happens, undo } = EVENTS[what]!;
+    const words = `gửi lại khi ${what}`;
+    await refused(words);
+    const n = sentTo(w, t.a.user).length;
+    await attach(page, TWO);
+    const other = await cardText(page).innerText();
+    await box(page).fill("đang viết dở");
+    await happens(w, t);
+    await entryOf(page, words).getByRole("button", { name: "Gửi lại" }).click();
+    await until(
+      async () =>
+        sentTo(w, t.a.user).length > n ||
+        (await page.getByText("Căn đã khác lúc soạn tin này. Kèm lại căn rồi gửi.").count()) > 0,
+      "nothing was said of the unit",
+    );
+    await w.asked(2);
+    expect(sentTo(w, t.a.user), "sent a card nobody saw").toHaveLength(n);
+    await expect(entryOf(page, words)).toContainText(
+      "Căn đã khác lúc soạn tin này. Kèm lại căn rồi gửi.",
+    );
+    await expect(box(page)).toHaveValue("đang viết dở");
+    await expect(cardText(page)).toHaveText(other);
+    await button(page, "Bỏ thẻ").click();
+    await box(page).fill("");
+    await undo(w, t);
+    await offered(page);
+  }
+});
+
+scene("E3 · căn của đồng nghiệp và của sàn khác như căn không có", 240_000, async (page, w) => {
+  const t = await told(page, w);
+  const next = await w.neighbour();
+  const theirs = await w.contact("chủ nhà bên cạnh", [PHONE(31)], next.companyId);
+  const beside = await w.unit(next.agent, "SX 01.01", [theirs], { companyId: next.companyId });
+  const { digest } = await readCard(page, t.id, t.one);
+  const answers = async (listingId: string) => {
+    const seen = await door(page, "GET", `/conversations/${t.id}/cards/${listingId}`);
+    const sent = await door(
+      page,
+      "POST",
+      `/conversations/${t.id}/messages`,
+      pressed({ listingId, digest }, "chữ"),
+    );
+    return [seen, sent].map(({ status, text }) => ({ status, text }));
+  };
+  const none = await answers(randomUUID());
+  for (const { status } of none) expect(status).toBeGreaterThanOrEqual(400);
+  expect(await answers(t.three), "a colleague's unit is known").toEqual(none);
+  expect(await answers(beside), "another company's unit is known").toEqual(none);
+  await w.asked(2);
+  expect(w.calls("send-text")).toHaveLength(0);
+});
