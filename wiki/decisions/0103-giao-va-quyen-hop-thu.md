@@ -1,0 +1,101 @@
+---
+type: decision
+title: Một hàm trả lời ai phụ trách một cuộc trò chuyện, giao tay đứng cạnh người giữ căn, và số tự khai không phải bằng chứng
+links:
+  [
+    wiki/decisions/0101-hop-thu-zalo.md,
+    wiki/entities/conversation.md,
+    wiki/entities/contact-number.md,
+    wiki/entities/number-lookup.md,
+    wiki/entities/conversation-viewer.md,
+    ontology/entities/Conversation.yaml,
+  ]
+sources:
+  [
+    "_acceptance/hop-thu-giao-va-quyen/design.md",
+    "_acceptance/hop-thu-giao-va-quyen/contract.md",
+    "_acceptance/hop-thu-giao-va-quyen/decisions.jsonl (d-20261224T103715Z-74, d-20261224T142617Z-106, d-20261224T142617Z-108, d-20261225T012920Z-190, d-20261225T012920Z-191)",
+    "docs/superpowers/plans/2026-12-24-hop-thu-giao-va-quyen.md",
+    "user, 2026-12-24 («ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào»; «ZL-3 và ZL-5: duyệt kế hoạch, nhận, không đổi câu nào»)",
+    "user, 2026-12-25 07:34 («A cho cả hai»: quyền của phần nối Zalo và giới hạn 60 giây)",
+  ]
+---
+
+# 0103 Một hàm trả lời ai phụ trách một cuộc trò chuyện, giao tay đứng cạnh người giữ căn, và số tự khai không phải bằng chứng
+
+## Status
+
+Accepted, 2026-12-24. Chủ kho duyệt Cổng Phạm vi và kế hoạch của hàng ZL-3 (`hop-thu-giao-va-quyen`) cùng ngày.
+Ngày 25/12/2026 chủ kho cho thêm quyền của phần nối Zalo ở 074 và 075, và nhận giới hạn 60 giây. **Phần của 076 chưa có lời chủ kho:** xem
+gạch cuối của Decision.
+
+## Context
+
+Ở quyết định [0101](0101-hop-thu-zalo.md) chỉ Đầu chủ đang giữ căn thấy cuộc của chủ nhà. Còn ba chỗ hở: căn không ai giữ thì không ai
+trả lời; người lạ nhắn tới thì không ai đọc; và khi gộp hai liên hệ, cuộc trò chuyện đi theo, nên gộp nhầm là gửi giá của chủ nhà cho
+người khác. Luật «giữ một căn của người ấy» lại đang viết ở hai chỗ trong 072.
+
+## Decision
+
+- **Một hàm, `app.messaging_in_charge`,** trả lời ai phụ trách: người còn làm việc, có quyền nhắn, và đang giữ một căn của chủ nhà hay được
+  giao cuộc. Luật theo dòng, cửa và màn đều hỏi nó. Quyền nhắn chỉ tính qua một vai khác Đầu khách: ai mất vai Đầu chủ mà căn còn đứng
+  tên thì không đọc lại được cuộc với chủ nhà, dù sau này Đầu khách cũng được nhắn.
+- **Lần giao không đi theo cuộc sang liên hệ khác** (giám sát chốt 25/12). Luật đứng ở chính dòng cuộc (`app.end_assignment_on_move`), nên lối chuyển
+  nào cũng qua. Gộp thì vẫn là một người, lần giao còn. Vai của dịch vụ không biết liên hệ nào gộp vào đâu: vai danh tính quyết, vai của dịch vụ chỉ
+  viết dòng «Cuộc này sang liên hệ khác nên không còn giao cho [Tên]».
+- **Cuộc của liên hệ đã gỡ thì đóng với mọi vai,** cả đọc lẫn ghi, và vẫn được giữ. Người lạ đã lưu rồi bị gỡ cũng vậy;
+  gộp thì không phải là gỡ. Luật theo dòng đóng đọc, ghi chú và Xong; câu hỏi quyền
+  đóng gửi, tin đang chờ, giao và báo đang mở. Vai API gọi thêm một hàm hẹp, `app.conversations_of_removed_contacts`: chỉ trả mã các cuộc đã
+  đóng của chính sàn mình, sàn khác hỏi thì không có dòng nào. Phần nối Zalo không được thêm quyền nào: nó chỉ nghe «thôi», như mọi lý do khác.
+- **Giao tay đứng cạnh, không thay.** Người giữ căn vẫn thấy cuộc đã giao cho người khác. Căn đổi người giữ thì người giữ mới thấy, người
+  được giao vẫn thấy.
+- **Giao tay chỉ tính khi người ấy còn làm được việc** và chỉ khi giao sau lần họ vào sàn gần nhất. Khoá, mở khoá, gỡ hay mời lại một người
+  không phải ghi gì vào cuộc.
+- **Trưởng nhóm và Quản trị sàn** đọc, trả lời, ghi chú, bấm «Xong» và giao mọi cuộc của sàn, kể cả cuộc của người lạ.
+- **Số người lạ tự khai là lời khai.** Nó không gắn họ vào chủ nhà nào, và không mở nút gửi tới một chủ nhà.
+- **Khoá gửi được tính từ dữ kiện, không lưu.** Dữ kiện là: số ghi cho ai, lúc nào; Zalo trả lời gì cho số ấy; ai đứng ở đó trước; ai đã
+  gọi. Mặc định là khoá; danh sách căn cứ để mở là một danh sách đóng, ở một hàm. Không sự kiện nào tự mở một cuộc.
+- **Gọi xác nhận** chỉ mở khoá khi gọi một số chắc là của chủ nhà, tức số của chính bên đứng tên căn và có trong sổ từ trước khi cuộc bắt
+  đầu. Người gọi là Trưởng nhóm; tên và giờ nằm lại trong cuộc.
+- **Không giữ dấu của số đã bỏ.** Chữ số bị xoá, chỉ còn lúc bỏ.
+- **Ở 074, vai `quy_hang_identity` đọc thêm sáu cột của `conversations`:** mã, sàn, liên hệ, người được giao, lúc giao, liên hệ mà người lạ được lưu thành. Không mã Zalo, không số tự
+  khai. Của một việc đang chờ, vai ấy đọc bảy cột: mã, sàn, loại việc, người bấm, liên hệ, tin, trạng thái; của một dòng tin chỉ mã dòng
+  và mã cuộc, không chữ nào. Của liên hệ, vai ấy đọc thêm loại liên hệ và tên.
+- **Vai `quy_hang_messaging` của dịch vụ chạm thêm ba bảng,** chủ kho cho phép ngày 25/12/2026, vì quyết định [0101](0101-hop-thu-zalo.md) đòi như
+  vậy và thẻ Cổng Kế hoạch của hàng này không nói ra. Đủ bốn quyền ở `number_lookups` và `conversation_viewers`; ở `contact_numbers` chỉ đọc mã dòng,
+  để dọn, không số, không liên hệ. Sổ thứ hai ghi nhân viên nào đang mở cuộc nào, quá 45 giây thì thôi hiện, và bị xoá ở lượt mở hay lượt dọn kế tiếp.
+- **Hai câu hỏi mới về người và về cuộc, cùng vế khách mua của câu cũ, chỉ có câu trả lời trong phiên của một người,** như
+  `app.contact_phones` của 072: ai đang làm ở sàn, cuộc nào đang có người phụ trách, và liên hệ có chỉ là khách mua không. Hai hàm mà dịch vụ
+  gọi được đều từ chối phiên của người, nên qua hai hàm ấy dịch vụ không hỏi được các câu này. Dịch vụ không được cho biết ai là khách mua,
+  nhưng khi một lượt tìm bị dừng thì có lúc suy ra được (gạch dưới). Đây là cách chống nhầm trong mã, không phải hàng rào ở vai: mã nào chạy
+  dưới vai ấy mà tự đặt phiên thì vẫn hỏi được.
+- **Lúc giao việc, dịch vụ hỏi theo mã của việc:** «việc này còn được đi không» (`app.messaging_task_still_stands`), không hỏi theo liên hệ.
+  Hàm chỉ nhận việc đang chờ, lấy sàn từ dòng của việc, và mọi câu «không» như nhau: người bấm nghỉ, thôi giữ căn, hay người kia đã thành
+  khách mua. Nhờ vậy lần tìm một người vừa đổi thành khách mua thì dừng. Dịch vụ không được cho biết vì sao; so các việc của cùng một người
+  bấm thì có lúc suy ra được, và điều đó đi cùng luật «trừ khách mua», mã không bịt được. Luật nằm ở một hàm trong mà dịch vụ không gọi được.
+- **Ba hàm vai của dịch vụ được gọi thêm,** chủ kho cho phép cùng câu với ba bảng ở trên, vì 0101 kể đủ các hàm rồi ghi «ngoài ra
+  không hàm nào»: `app.messaging_people`, `app.conversations_in_charge`, và `app.messaging_task_still_stands`. Hai hàm đầu chỉ trả lời trong
+  phiên của một người; hàm thứ ba trả lời cả khi không có phiên, và chỉ được cấp ở 076, cùng tệp đóng `app.messaging_still_allowed` ngoài
+  phiên: có cả hai câu trả lời cạnh nhau thì chỗ lệch nói ra «khách mua». Tên người ở sàn được lấy để hiện danh sách giao cuộc.
+- **Giới hạn đi kèm, chủ kho nhận** cùng câu trên: số gõ tay chưa thuộc ai, được lưu thành khách mua trong lúc lượt tìm đang chờ
+  (tối đa 60 giây), thì lượt tìm vẫn đi. Hết khi ZL-8a vào, vì hàng ấy cho Trưởng nhóm tìm cả khách mua.
+  Bịt thì `quy_hang_identity`, vai vốn đã đọc được số của liên hệ, đọc thêm cột số của việc (`messaging_tasks.phone`), và
+  `app.messaging_task_still_stands` thêm một điều kiện; không vai nào mới được thấy số điện thoại. Bài «a typed number saved as a buyer while it waits» ghi đúng hành vi này.
+- **076 xin thêm, CHƯA CÓ LỜI CHỦ KHO:** sáu hàm mới cho vai của dịch vụ (`app.messaging_kept`, `app.messaging_sides`,
+  `app.messaging_numbers`, `app.contact_number_ids`, `app.messaging_pointed`, `app.messaging_call_facts`), và vai `quy_hang_identity` đọc thêm một cột
+  là số: số người lạ tự khai. Không hàm nào trả số hay tên khi không có phiên của một người. Chưa có lời thì 076 không được gộp.
+- **Chỗ nào ZL-4 còn sửa thì chưa viết.** 074 đi sau 073 và chép thân hàm từ bản cuối cùng, để không hàng nào lấy mất phần của hàng kia.
+
+## Consequences
+
+- Mỗi cuộc gắn với liên hệ đã từng gộp đều khoá tới khi tìm lại trên Zalo. Số cuộc ấy đếm trên sàn chạy thử và ghi ở thẻ bằng chứng.
+- Sau khi sàn đổi số Zalo, người từng bị Trưởng nhóm gạt có thể nhắn lại mà không cần cuộc gọi mới, khi Zalo chỉ ra họ bằng đúng số đã
+  gọi. Chủ kho nhận giới hạn này ngày 24/12.
+- Chủ nhà thật có thể bị khoá khi không số nào chắc là của họ. Khi ấy chỉ còn điện thoại.
+
+## Alternatives
+
+- **Giao là chuyển hẳn, người giữ căn thôi thấy.** Người giữ căn mất lời của chủ nhà mình. Bỏ.
+- **Lưu danh sách ai thấy cuộc nào.** Phải ghi lại ở mọi lần bàn giao, khoá, mời lại; quên một chỗ là lộ hay mất cuộc. Bỏ.
+- **Ghi cờ «đã mở khoá» vào cuộc.** Mỗi chuyện mới phải nhớ gỡ cờ; mọi lần soát đều tìm ra một chuyện quên gỡ. Bỏ.
+- **Lấy số tự khai làm bằng chứng.** Ai cũng gõ được số của chủ nhà. Bỏ.
