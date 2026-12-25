@@ -38,8 +38,9 @@ run() {
 hidden=0
 kinds() { # <branch>: the kinds of test its eval asks for
   case "$1" in
-    E2 | E10) echo "unit" ;;
-    E4 | E5) echo "postgres browser" ;;
+    E10) echo "unit" ;;
+    E2) echo "unit postgres" ;;
+    E5) echo "postgres browser" ;;
     E11) echo "unit browser" ;;
     anh) echo "browser" ;;
     *) echo "unit postgres browser" ;;

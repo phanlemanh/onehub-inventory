@@ -25,6 +25,9 @@ do_() { if [ "$fail" -ne 0 ]; then echo "not run, a test above is red: $*" >&2; 
 don_vi() { DATABASE_URL= npx vitest run --coverage.enabled=false "$@"; }
 db() { npx vitest run -c vitest.db.config.ts $(printf 'tests/db/goi-y-tra-loi-%s.db.test.ts ' "$@"); }
 man() { npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/goi-y-tra-loi-$1.spec.ts"; }
+# The files of other rows that name every door, action or table one by one, with those of this row now among them.
+db_chung() { npx vitest run -c vitest.db.config.ts $(printf 'tests/db/%s.db.test.ts ' "$@"); }
+man_chung() { npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/$1.spec.ts"; }
 # The same with the marks the repository holds, and not those of the tests: what is handed over.
 man_khong_dau() { E2E_OWNER_REPLY_MARKS= npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/goi-y-tra-loi-$1.spec.ts"; }
 trang_mau() { DATABASE_URL= npx playwright test "$@"; }
@@ -70,7 +73,8 @@ case "${1:-}" in
     do_ pha trinh-duyet E1
     ;;
   E2)
-    xanh don_vi $T-gia.test.ts $T-chan.test.ts $T-loat.test.ts
+    xanh don_vi $T-gia.test.ts $T-chan.test.ts $T-loat.test.ts $T-khoi.test.tsx
+    xanh db doc
     do_ pha E2
     ;;
   E3)
@@ -81,6 +85,7 @@ case "${1:-}" in
     do_ pha trinh-duyet E3
     ;;
   E4)
+    xanh don_vi tests/zalo-khong-gui.test.ts
     xanh db ghi
     xanh man ghi
     do_ pha E4
@@ -93,7 +98,7 @@ case "${1:-}" in
     do_ pha trinh-duyet E5
     ;;
   E6)
-    xanh don_vi $T-goi-may.test.ts
+    xanh don_vi $T-goi-may.test.ts tests/chay-lai-ci.test.ts
     xanh db bang doc
     xanh man may
     do_ pha E6
@@ -111,16 +116,19 @@ case "${1:-}" in
     ;;
   # The tool that breaks a rule of the database is measured here, where it is used most.
   E8)
-    xanh don_vi $T-pha.test.ts
+    xanh don_vi $T-pha.test.ts tests/giao-trang-quyen.test.tsx src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts src/modules/identity/permitted-action.test.tsx
     xanh db bang doc ghi noi-zl3
+    xanh db_chung khoa-ban-giao go-thanh-vien giao-man dang-nhap hop-thu
     xanh bash db/scripts/cach-ly.sh
     xanh man quyen
+    xanh man_chung giao-san-khac
     do_ pha E8
     do_ pha trinh-duyet E8
     ;;
   E9)
     xanh don_vi $T-goi-may.test.ts
     xanh db bang
+    xanh db_chung xoa-du-lieu-khong-sot
     xanh man dau-vet
     do_ pha E9
     do_ pha trinh-duyet E9
@@ -135,7 +143,7 @@ case "${1:-}" in
     ;;
   # The sample pages open without a sign-in only when no database is named.
   E11)
-    xanh don_vi $T-chu.test.ts $T-khoi.test.tsx src/modules/messaging/ui/reading-switch.test.tsx
+    xanh don_vi $T-chu.test.ts $T-khoi.test.tsx src/modules/messaging/ui/reading-switch.test.tsx tests/link-types.test.ts tests/ghi-cuoc-goi-mo-hinh.test.ts
     xanh trang_mau tests/e2e/goi-y-tra-loi.spec.ts
     xanh man cong-tac
     xanh man_khong_dau cong-tac

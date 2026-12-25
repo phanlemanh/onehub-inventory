@@ -1,13 +1,16 @@
 schema_version: 1
 feature_slug: tra-loi-thanh-ket-qua-goi
+# chay_rieng: every eval that needs Postgres or the browser. They share one lane, one dev server and the port of the stand-in for
+# Claude, so they run one after another.
 evals:
 
   - id: E1
     criterion: AC-1
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E1
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts"]
     expected: "exit 0; Postgres và trình duyệt thật, Zalo giả, máy giả, phiên D: bảng viết trước 15 kết quả × 6 trạng thái (90 ô): ô gợi ý được hiện đúng căn, kết quả, giá cũ và mới ở Hộp thư, rồi đúng như vậy ở ngăn của Hôm nay, 1 lời gọi máy cho mỗi lần ngừng nhắn 20 giây; mọi ô còn lại 0 gợi ý; số ô gợi ý được đúng bằng số viết trước (đối chứng dương); năm tin rời trong 15 giây khi cuộc đang mở: 1 lời gọi; sàn đáp «dạ em cảm ơn», B nhắn «ok em»: gợi ý còn, 0 lời gọi thêm; B nhắn «để anh nghĩ lại»: gợi ý mất; sàn hỏi «vậy 4 tỷ nhé?», B «ok em»: gợi ý cũ mất; ba ca đổi giá và ca «cho thuê được rồi» ở căn thuê: đúng giá tháng, chữ «Cho thuê nơi khác». Chiều đỏ: bỏ phép so trạng thái căn thì đỏ «outcome not allowed for status»; đọc riêng ở từng màn thì đỏ «read twice»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -15,6 +18,7 @@ evals:
     criterion: AC-2
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E2
+    chay_rieng: true
     layer: backend-effect
     paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/modules/imports/index.ts", "src/modules/imports/redact.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/company-config/rules.ts", "tests/goi-y-tra-loi-*"]
     expected: "exit 0; bảng ca viết trước, mỗi loại của AC-2 ít nhất ba câu, máy giả trả một kết quả sai có chủ ý: 0 gợi ý, 0 câu báo, nút ghi tay còn; cùng bảng ấy với máy trả đúng ở câu không vướng luật nào: có gợi ý (đối chứng dương); trích cụt, số nối bằng chữ, hai giá, từ chặn, «ok em» sau giá sàn đề nghị (mở ngay, và mở sau khi sàn đã cảm ơn), mã lạ: 0 gợi ý; căn đổi giá, đổi trạng thái, ghi tay sau giờ của tin, đã đọc và chưa đọc: 0 gợi ý; tin 71 giờ có gợi ý, 73 giờ không; «4.1» ở căn 4,2 tỷ thành 4,1 tỷ, ở căn 9 tỷ im, «16» ở căn thuê 15 triệu thành 16 triệu; «4 tỷ rưỡi», «4 tỏi 1», «4ty1», «3.450.000.000» đọc đúng số viết trước; các câu đo không có trong mã nguồn (tìm chuỗi: 0 lần). Chiều đỏ: chỉ so đoạn trích có trong tin thì đỏ «price cut short»; bỏ hạn 3 ngày thì đỏ «stale message suggested»; bỏ phép so giờ đổi căn thì đỏ «suggested on a listing changed since»"
@@ -24,8 +28,9 @@ evals:
     criterion: AC-3
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E3
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/modules/imports/index.ts", "src/modules/imports/redact.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/company-config/rules.ts", "tests/goi-y-tra-loi-*"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/modules/imports/index.ts", "src/modules/imports/redact.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/company-config/rules.ts", "tests/goi-y-tra-loi-*", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts"]
     expected: "exit 0; các cách nói của AC-3 × hai phiên D, E × ba loại kết quả: đúng ô viết trước; ca không nói mã: đúng số nút, mỗi nút đúng mã, việc, giá cũ và mới của riêng căn ấy, căn vừa hỏi đứng đầu, 0 căn chọn sẵn, có «Bỏ qua»; căn không hợp trạng thái không có nút; bốn căn thì ba nút và «Căn khác» mở ra đúng căn thứ tư; ghi căn 1 rồi căn 2, và ghi căn 1 rồi A «ok em» rồi căn 2: mỗi ca 2 dòng, mỗi căn một, phần của E còn đúng; tìm mã căn 3 trong mọi câu trả lời gợi ý tới D, mã căn 1 và 2 tới E, trước và sau khi người kia ghi: 0 lần, tới đúng người giữ: có (đối chứng dương); hai căn trùng đuôi mã: người chọn. Chiều đỏ: tự lấy căn vừa hỏi thì đỏ «listing guessed»; trả danh sách chưa lọc thì đỏ «other keeper's listing leaked»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -33,8 +38,9 @@ evals:
     criterion: AC-4
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E4
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts", "tests/zalo-khong-gui.test.ts"]
     expected: "exit 0; phiên D: mở cuộc mà không bấm: sổ cuộc gọi, căn, lịch sử trùng từng dòng với trước; mỗi kết quả bấm ghi rồi so với căn giống hệt ghi tay cùng kết quả: cùng giá, trạng thái, giờ xác nhận, lịch sử, chỉ khác nguồn; lệch 20% ghi ngay, 20,1% và đổi trạng thái mở ngăn, 0 dòng tới khi «Lưu»; sửa giá, sửa kết quả, sửa «Tăng giá» 4,4 thành 4,45 tỷ: lưu đúng thứ đã sửa, nguồn Zalo, dấu «đã sửa»; bỏ qua: mở lại không hiện, E vẫn thấy; dòng việc rời Hôm nay; ghi chú trống; cửa ghi cuộc gọi thường nhận «Tăng giá» thì 4xx; Zalo giả đếm 0 lời gọi gửi. Chiều đỏ: ghi lúc vừa hiện gợi ý thì đỏ «recorded without a press»; quên giờ xác nhận thì đỏ «not confirmed like a call»; lưu bản sửa qua cửa thường thì đỏ «source lost»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -42,8 +48,9 @@ evals:
     criterion: AC-5
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E5
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts"]
     expected: "exit 0; bấm đúp, hai thẻ, mất mạng sau khi máy chủ ghi rồi «Ghi lại»: mỗi ca đúng 1 dòng và màn nói đã ghi; ca ghép mất mạng rồi tin mới, mất mạng rồi giá đổi: 1 dòng, màn nói «Đã ghi»; mất mạng sau khi ghi «Giữ giá» rồi «Sửa» thành 4,1 tỷ: 1 dòng, giá căn không đổi, màn nói bản sửa chưa lưu; bốn việc giữa chừng (tin mới, giá đổi, đổi người giữ, gỡ chủ nhà): 0 dòng, đúng câu; đã ghi «Giữ giá» rồi «thôi bớt còn 4 tỷ»: gợi ý mới «Hạ giá», lời gọi chỉ mang tin mới; lần đọc và lần ghi về muộn 3 giây sau khi D sang cuộc khác, đóng ngăn, mở ngăn của căn khác: chữ đang viết, cuộc và ngăn đang mở không đổi; lời gọi song song ở mức cơ sở dữ liệu: 1 dòng. Chiều đỏ: bỏ khoá dòng gợi ý thì đỏ «recorded twice»; bỏ phép so phiên bản căn thì đỏ «recorded on a changed listing»; kiểm tin mới trước khi xét đã ghi thì đỏ «said not recorded after recording»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -51,8 +58,9 @@ evals:
     criterion: AC-6
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E6
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts", "tests/chay-lai-ci.test.ts"]
     expected: "exit 0; máy giả từ chối, lỗi 500, im 11 giây, trả rác, bỏ khoá, sàn tắt, hết lượt: tin hiện trong cùng thời gian như khi tắt (chênh dưới 200 ms), 0 câu lỗi, 0 gợi ý, ghi tay và gửi tin chạy; hết lượt, bỏ khoá, tắt: 0 lời gọi; 20 cuộc mở cùng lúc khi còn 1 lượt: đúng 1 lời gọi; hai người mở cùng loạt: 1 lời gọi; loạt lỗi mở năm lần: 2 lời gọi, tính 2 lượt; một loạt 5 tin rời có hai lần ngừng quá 20 giây: 2 lời gọi, 2 lượt. Bài kiểm không cần khoá thật. Chiều đỏ: chờ máy rồi mới trả tin thì đỏ «thread waits for the model»; đếm lượt sau khi gọi thì đỏ «over the daily cap»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -60,8 +68,9 @@ evals:
     criterion: AC-7
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E7
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/modules/imports/redact.ts", "src/app/(app)/settings/zalo/**", "src/modules/imports/index.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/company-config/rules.ts", "tests/goi-y-tra-loi-*", "src/modules/contacts/**"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/modules/imports/redact.ts", "src/app/(app)/settings/zalo/**", "src/modules/imports/index.ts", "src/modules/imports/unicode-numerals.ts", "src/modules/company-config/rules.ts", "tests/goi-y-tra-loi-*", "src/modules/contacts/**", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts", ".env.example"]
     expected: "exit 0; có khoá mà không có dấu đo đạt, dấu của bản Claude khác, của câu lệnh khác, của mã đọc khác: Q không bật được, đúng câu, sàn đang bật có 0 lời gọi; dấu đúng thì bật được (đối chứng dương); đang bật mà dấu lệch: Q tắt được, dấu đúng trở lại: 0 lời gọi; sửa một tệp trong danh sách phần đọc tin thì dấu lệch; dấu «đã xem hồ sơ» (cả ca dưới đây có dấu đo đạt đúng): bản đang chấm, không thêm gì, không có dấu ấy: ở hai sàn Q đều không bật được, đúng câu, 0 lời gọi; dấu thiếu tên, thiếu ngày, thiếu lời chủ kho: như không có; đủ cả ba, chỉ trong bài kiểm: bật được và có lời gọi (đối chứng dương); gỡ khi sàn đang bật: 0 lời gọi từ lần mở sau, Q tắt được; sàn mới: tắt, 0 lời gọi; Q bật được, bốn vai kia gọi cửa công tắc thì bị từ chối; đọc nguyên thân lời gọi máy giả nhận: chỉ tin của sàn ngay trước loạt và loạt tin, không quá 2.000 ký tự; bảng chuỗi cá nhân viết trước (số viết liền, chấm, cách, +84, số tài khoản, căn cước, thư, đường dẫn, tên A và tên D viết hoa, viết thường, không dấu sau tiếng xưng hô): 0 lần thấy, mỗi chuỗi có mặt trong tin gốc (đối chứng dương); giá viết đủ số và «4 tỷ năm» của chủ nhà tên Năm còn nguyên, tên không dấu trùng chữ thường («van», «ha») không làm hỏng câu quanh nó; chuỗi đánh dấu ở tên, mã nội bộ, giá đáy, địa chỉ của sổ: 0 lần; tắt rồi thì gợi ý chưa bấm không hiện; dưới công tắc có đúng bốn câu của thiết kế, so từng chữ; bộ kiểm che của Nạp tệp vẫn xanh. Chiều đỏ: gửi chữ chưa che thì đỏ «personal data left the company»; bỏ phép so dấu thì đỏ «switch opened without a passing measure»; bỏ phép xét dấu hồ sơ, hay giao ra kèm sẵn dấu ấy, thì đỏ «switch opened without the owner's word on the transfer file»; mặc định bật thì đỏ «reading on for a new company»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -69,8 +78,9 @@ evals:
     criterion: AC-8
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E8
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "tests/db/cach-ly*", "db/tests/cach-ly.sql", "db/tests/pha-thu/goi-y-*", "db/scripts/cach-ly.sh"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "tests/db/cach-ly*", "db/tests/cach-ly.sql", "db/tests/pha-thu/goi-y-*", "db/scripts/cach-ly.sh", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts", "tests/giao-trang-quyen.test.tsx", "src/modules/identity/permissions.test.ts", "src/modules/identity/permission-table.test.ts", "src/modules/identity/permitted-action.test.tsx", "tests/db/khoa-ban-giao*", "tests/db/go-thanh-vien*", "tests/db/giao-man.db.test.ts", "tests/db/dang-nhap.db.test.ts", "tests/db/hop-thu.db.test.ts", "tests/db/bang-quyen*", "tests/e2e-db/giao-san-khac*", "src/modules/contacts/**"]
     expected: "exit 0; sáu loại người không giữ căn × (thấy, cửa đọc, cửa ghi): 0 gợi ý, 0 lời gọi máy do họ, cửa trả từ chối; F giữ một trong ba căn: gợi ý và ghi được đúng căn ấy, hai căn kia từ chối; D ghi căn 1 qua «Sửa» với chuỗi đánh dấu ở ghi chú, căn 1 có giá đáy đánh dấu: dòng «Đã ghi» có mã căn ở F, T, Q, và cả câu trả lời của máy chủ tới từng người lẫn chữ trên màn có 0 lần ghi chú, 0 lần giá đáy, còn hồ sơ căn của D có cả hai (đối chứng dương); còn ở E có 0 dòng và mã căn 1 có 0 lần trong câu trả lời; bốn lời gọi của D: từ chối, 0 dòng; D ghi đúng căn mình: 1 dòng (đối chứng dương); T kiêm Đầu chủ, giữ căn: thấy và ghi được; căn chưa ai giữ: cửa ghi từ chối F, T, Q, 0 lời gọi máy, đúng câu và đúng lối của từng người, 0 nút mờ, F «Nhận căn» xong: có gợi ý, ghi 1 dòng; D không được giao: 0 lần thấy mã căn chưa ai giữ; người lạ chưa kiểm số: 0 gợi ý, 0 lời gọi máy; cuộc khoá gửi: 0 gợi ý, 0 lời gọi máy, khoá giữa lúc hiện và bấm: 0 dòng, đúng câu, mở khoá: có gợi ý (đối chứng dương); bộ kiểm cách ly có ca của bảng gợi ý và bảng đếm lượt, luật theo dòng bật và ép buộc. Chiều đỏ: bỏ luật theo dòng thì đỏ «row level security missing»; tin mã căn do trình duyệt gửi thì đỏ «recorded on another listing»; trả cả dòng cuộc gọi thay cho phần được phép thì đỏ «call note leaked»; xét theo tên vai thay cho căn thì đỏ «keeper refused by role»; bỏ kiểm khoá gửi thì đỏ «suggested in a locked conversation»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -78,8 +88,9 @@ evals:
     criterion: AC-9
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E9
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/modules/contacts/**", "src/modules/sharing/**"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/modules/contacts/**", "src/modules/sharing/**", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts", "tests/db/xoa-du-lieu-khong-sot.db.test.ts"]
     expected: "exit 0; chuỗi đánh dấu trong tin, chạy mọi nhánh của E6 và E4: tìm trong nhật ký máy chủ và dịch vụ, mọi cột của bảng gợi ý, sổ cuộc gọi, lịch sử căn: 0 lần, bảng tin nhắn: có (đối chứng dương); sau khi T xoá dữ liệu của A: 0 dòng gợi ý, dòng cuộc gọi còn, không cột nào trỏ về cuộc hay liên hệ; trang khách, chữ chép, ảnh gửi khách và dữ liệu đi kèm: 0 lần thấy nguồn, kết quả, gợi ý. Chiều đỏ: ghi lỗi kèm chữ của tin thì đỏ «message text in log»; giữ con trỏ về tin sau khi xoá thì đỏ «still linked to a person»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -96,8 +107,9 @@ evals:
     criterion: AC-11
     executor: script
     cmd: bash _acceptance/tra-loi-thanh-ket-qua-goi/rang/chay.sh E11
+    chay_rieng: true
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/components/**", "src/app/(app)/settings/zalo/**", "ontology/**", "architecture/modules.yaml", "design/screens/**", "design/patterns/**"]
+    paths: ["src/modules/messaging/**", "src/ai/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "src/app/(app)/inbox/**", "src/modules/workspace/**", "db/migrations/*_tra_loi_thanh_ket_qua_goi.sql", "tests/e2e-db/goi-y-tra-loi-*", "tests/db/goi-y-tra-loi-*", "tests/support/fake-zalo-server.ts", "tests/support/fake-claude*", "_acceptance/tra-loi-thanh-ket-qua-goi/rang/**", "src/components/**", "src/app/(app)/settings/zalo/**", "ontology/**", "architecture/modules.yaml", "design/screens/**", "design/patterns/**", "playwright.db.config.ts", "tests/e2e/cong-chay.ts", "tests/e2e-db/hop-thu-san.ts", "tests/e2e/goi-y-tra-loi*", "tests/goi-y-tra-loi-*", "tests/e2e/hop-thu-du-lieu.ts", "tests/e2e/ket-ban-trang-thai.ts", "tests/link-types.test.ts", "tests/ghi-cuoc-goi-mo-hinh.test.ts", "tests/vong-doi-thao-tac.test.ts", "src/generated/**", "src/app/(app)/proto/**"]
     expected: "exit 0; mọi dòng của bảng trạng thái (21 dòng, số khẳng định bằng số dòng) ở 360, 414, 1024, 1440: đúng câu viết trước, không cuộn ngang, 0 vi phạm axe ở sáng và tối; ghi, sửa, bỏ qua, chọn căn, bật tắt chỉ bằng bàn phím; đang gõ khi gợi ý tới: tiêu điểm và chữ còn nguyên; đã cuộn lên: vị trí cuộn không đổi; 0 nút mờ; dòng việc của Hôm nay có đúng các nút như trước hàng này; make ontology xanh, nguồn, «Tăng giá», thực thể và ba thao tác có mặt. Chiều đỏ: đổi một câu của bảng thì đỏ «state sentence differs»; gợi ý tự lấy tiêu điểm thì đỏ «focus stolen»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

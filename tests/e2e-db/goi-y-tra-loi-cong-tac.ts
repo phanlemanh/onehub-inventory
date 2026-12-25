@@ -18,6 +18,7 @@ import {
   said,
   seller,
   spend,
+  turnedAway,
   ty,
   wordsIn,
 } from "./goi-y-tra-loi-san";
@@ -102,17 +103,17 @@ if (MARKED) {
       const a = await seller(w, 1, "S1.01-0905");
       w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
       await said(w, a, "Để 4 tỷ 1 nhé em");
-      const theirs = {} as Record<"D" | "G" | "K", Page>;
+      const OTHERS = ["D", "F", "G", "K"] as const;
+      const theirs = {} as Record<(typeof OTHERS)[number], Page>;
       await enter(page, w.Q.email);
-      for (const who of ["D", "G", "K"] as const)
-        theirs[who] = await another(browser, page, w[who].email);
+      for (const who of OTHERS) theirs[who] = await another(browser, page, w[who].email);
       await openInbox(theirs.D, a);
       await expect(entryOf(theirs.D, "Để 4 tỷ 1")).toBeVisible();
       await nothingOffered(theirs.D, w, "reading on for a new company");
       expect(w.machine.requests, "reading on for a new company").toEqual([]);
 
       await state(page, "off", null);
-      for (const who of ["D", "G", "K"] as const)
+      for (const who of OTHERS)
         for (const on of [true, false]) {
           const { status, text } = await readingDoor(theirs[who], on);
           expect(status, `${who} may turn the switch: ${text}`).toBe(403);
@@ -128,7 +129,7 @@ if (MARKED) {
       const since = `${w.Q.name} bật ngày ${today()}.`;
       await expect(part(page).getByText(since)).toBeVisible();
       expect(await isOn(w)).toBe(true);
-      for (const who of ["D", "G", "K"] as const)
+      for (const who of OTHERS)
         expect((await readingDoor(theirs[who], false)).status, who).toBe(403);
       await state(page, "on", since);
 
@@ -211,8 +212,9 @@ if (MARKED) {
       await state(page, "unavailable", SHUT);
       await expect(lever(page), OPENED).toHaveCount(0);
       const { status, body, text } = await readingDoor(page, true);
-      expect(status >= 400 || "refused" in body, `${OPENED}: ${text}`).toBe(true);
+      expect(turnedAway(status) || "refused" in body, `${OPENED}: ${text}`).toBe(true);
       expect(await isOn(w), OPENED).toBe(false);
+      expect(w.machine.requests, OPENED).toEqual([]);
     },
     { reading: false },
   );
@@ -236,6 +238,10 @@ if (MARKED) {
       await lever(page).click();
       await expect(lever(page)).toHaveCount(0);
       expect(await isOn(w)).toBe(false);
+      // Off, it is as shut here as in a brokerage that never had it on.
+      const { status, body, text } = await readingDoor(page, true);
+      expect(turnedAway(status) || "refused" in body, `${OPENED}: ${text}`).toBe(true);
+      expect(await isOn(w), OPENED).toBe(false);
       expect(w.machine.requests, OPENED).toEqual([]);
     },
   );

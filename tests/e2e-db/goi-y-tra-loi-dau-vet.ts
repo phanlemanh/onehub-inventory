@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 
 import { DIST_DIR } from "../../playwright.db.config";
+import { jpeg } from "../fixtures/anh/sinh-anh";
 import { another, enter, entryOf, openInbox } from "./hop-thu-san";
 import type { Scenes } from "./giao-san";
 import {
@@ -152,7 +153,23 @@ scene("E9 · không gì của lần đọc tới khách", 420_000, async (page, 
   const copied = /copyText\W+([^"\\]*)/.exec(units)?.[1] ?? "";
   // The new price is what a customer is meant to see, and nothing of how it came.
   expect(copied, "no text for a customer").toContain("4,1 tỷ");
-  for (const text of [await link.text(), await links.text(), copied])
+  // The photos that go with the unit: what the screen is told of them, and the very bytes of one.
+  const bytes = Buffer.from(jpeg(64, 48));
+  const file = (name: string) => ({ name, mimeType: "image/jpeg", buffer: bytes });
+  const added = await page.request.post(`/api/v1/listings/${a.listing}/photos`, {
+    multipart: { tab: "Public", full: file("full"), thumb: file("thumb") },
+  });
+  expect(added.status(), await added.text()).toBe(201);
+  const { photo } = (await added.json()) as { photo: { id: string } };
+  const photos = await page.request.get(`/api/v1/listings/${a.listing}/photos`);
+  expect(await photos.text(), "the photo is not in the list").toContain(photo.id);
+  const picture = await page.request.get(`/api/v1/listing-photos/${photo.id}/full`);
+  expect(picture.status(), "the photo cannot be sent").toBe(200);
+  const inside = [(await picture.body()).toString("utf8"), JSON.stringify(picture.headers())];
+  for (const text of [
+    ...[await link.text(), await links.text(), copied],
+    ...[await photos.text(), ...inside],
+  ])
     for (const inner of [
       MARK,
       "ZaloMessage",

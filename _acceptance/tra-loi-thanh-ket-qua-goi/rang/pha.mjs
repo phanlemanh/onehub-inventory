@@ -100,10 +100,26 @@ async function fit() {
       if (text.split(`"${start}`).length !== 2) throw new Error(`${file}: no one scene starts with «${start}»`);
       if (!text.includes(one.want)) throw new Error(`${file} never says «${one.want}»`);
     });
+  // What evals.yaml says a measure turns red with, one break of that very eval has to be seen by. E10 pins its own in chay.sh.
+  const evals = readFileSync(join(ROOT, RANG, "../evals.yaml"), "utf8").split(/^ {2}- id: /m).slice(1);
+  let promised = 0;
+  for (const text of evals) {
+    const id = text.slice(0, text.indexOf("\n"));
+    const red = /Chiều đỏ:(.*)/.exec(text)?.[1] ?? "";
+    for (const [, words] of red.matchAll(/«([^»]+)»/g)) {
+      promised += 1;
+      const pinned =
+        id === "E10"
+          ? readFileSync(join(ROOT, RANG, "chay.sh"), "utf8").includes(`do_ghim "${words}"`)
+          : BREAKS.some(({ of, want }) => of === id && (want === words || want?.startsWith(`${words}: `)));
+      if (!pinned) misfits.push(`${id}: no break is pinned to «${words}», which evals.yaml promises`);
+    }
+  }
+  if (promised === 0) misfits.push("evals.yaml promises no red side: it was not read");
   for (const said of misread()) misfits.push(`sap.ts takes this for the other kind: ${said}`);
   for (const line of misfits) console.error(line);
   const all = BREAKS.length + BROWSER_BREAKS.length;
-  console.log(`${all - misfits.length}/${all} breaks fit the code that runs`);
+  console.log(`${all} breaks, ${promised} red sides promised: ${misfits.length} do not fit the code that runs`);
   return misfits.length === 0;
 }
 

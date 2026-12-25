@@ -44,11 +44,32 @@ async function quiet(page: Page, what: string) {
   await expect(page.locator('[data-slot="reply-block"]'), what).toHaveCount(0);
 }
 
+/** A line that asks nothing is sent, and a call that lowers the price is written down by hand. */
+async function asBefore(
+  page: Page,
+  w: Desk,
+  what: string,
+  listing: string,
+  { version = 1, to = ty(4.1), line = "Dạ em ghi nhận ạ" } = {},
+) {
+  const before = await callsOf(w, listing);
+  await send(page, line);
+  const byHand = await page.request.patch(`/api/v1/listings/${listing}`, {
+    data: { version, change: { field: "call", outcome: "PriceLowered", listPrice: to } },
+  });
+  expect(byHand.status(), `${what}: ${await byHand.text()}`).toBe(200);
+  expect(await callsOf(w, listing), what).toEqual([
+    ...before,
+    { outcome: "PriceLowered", source: "Call", note: null },
+  ]);
+}
+
 scene("E6 · máy hỏng kiểu nào thì tin vẫn đó và tối đa hai lần đọc", 900_000, async (page, w) => {
   const FAULTS: Record<string, Reads[string]> = {
     "từ chối": { as: "refusal" },
     "lỗi máy": { as: "status", status: 500 },
     "trả rác": { as: "text", text: "khong phai ket qua" },
+    "im 11 giây": { as: "wait", ms: DEAF_MS, then: { as: "refusal" } },
   };
   await enter(page, w.D.email);
   let paid = 0;
@@ -76,27 +97,35 @@ scene("E6 · máy hỏng kiểu nào thì tin vẫn đó và tối đa hai lần
     expect(await counted(w), what).toBe(paid);
 
     // What was there before this row works as it did.
-    await send(page, `Dạ em ghi nhận ${n + 1}`);
-    const byHand = await page.request.patch(`/api/v1/listings/${a.listing}`, {
-      data: { version: 1, change: { field: "call", outcome: "PriceLowered", listPrice: ty(4.1) } },
-    });
-    expect(byHand.status(), await byHand.text()).toBe(200);
-    expect(await callsOf(w, a.listing), what).toEqual([
-      { outcome: "PriceLowered", source: "Call", note: null },
-    ]);
+    await asBefore(page, w, what, a.listing);
   }
-  await until(() => w.calls("send-text").length === 3, "a message was not sent", LOOKED_MS);
+  await until(() => w.calls("send-text").length === 4, "a message was not sent", LOOKED_MS);
 });
 
 scene(
   "E6 · tin hiện không chờ máy im 11 giây",
-  600_000,
+  1_200_000,
   async (page, w) => {
     const TIMES = 5;
+    /** How the machine may fail, and the two ways it is not asked at all; `null` is reading off, beside which each is held. */
+    const WAYS: Record<string, Reads[string] | "spent" | null> = {
+      off: null,
+      deaf: { as: "wait", ms: DEAF_MS, then: { as: "refusal" } },
+      refuses: { as: "refusal" },
+      "answers 500": { as: "status", status: 500 },
+      "says rubbish": { as: "text", text: "khong phai ket qua" },
+      "used up": "spent",
+    };
+    // By turns, so that a busy minute of this machine weighs on all of them.
+    const turns = Array.from({ length: TIMES }, () => Object.keys(WAYS)).flat();
+    const words = (n: number) => `Để 4 tỷ 1 nhé, lần ${n}.`;
+    // The first conversation of a page is built by the dev server; it counts for no side.
     const owners: Awaited<ReturnType<typeof seller>>[] = [];
-    for (let n = 1; n <= TIMES * 2; n += 1) {
-      const a = await seller(w, n, `S1.01-${1000 + n}`);
-      w.zalo.message({ from: a.user, text: `Để 4 tỷ 1 nhé, lần ${n}.` });
+    for (const [n, way] of ["off", ...turns].entries()) {
+      const a = await seller(w, n + 1, `S1.01-${1001 + n}`);
+      const is = WAYS[way];
+      if (is && is !== "spent") w.reads({ [words(n)]: is });
+      w.zalo.message({ from: a.user, text: words(n) });
       owners.push(a);
     }
     await until(
@@ -107,38 +136,36 @@ scene(
       LOOKED_MS,
     );
     await w.pass(25);
-    const deaf: Reads[string] = { as: "wait", ms: DEAF_MS, then: { as: "refusal" } };
-    w.reads({ "Để 4 tỷ 1 nhé": deaf });
     await enter(page, w.D.email);
-    // The first conversation of a page is built by the dev server; it counts for neither side.
     await rowOf(page, owners[0]!).click();
-    await expect(entryOf(page, "lần 1.")).toBeVisible();
-    const took = async (n: number) => {
+    await expect(entryOf(page, words(0))).toBeVisible();
+    const times: Record<string, number[]> = {};
+    let asked = 0;
+    for (const [i, way] of turns.entries()) {
+      const n = i + 1;
+      await spend(w, WAYS[way] === "spent" ? 200 : 1);
+      await turn(w, way !== "off");
       const from = performance.now();
-      await rowOf(page, owners[n - 1]!).click();
-      await expect(entryOf(page, `lần ${n}.`)).toBeVisible({ timeout: LOOKED_MS });
-      return performance.now() - from;
-    };
-    // By turns, so that a busy minute of this machine weighs on both.
-    const times: Record<"on" | "off", number[]> = { on: [], off: [] };
-    for (let n = 2; n <= TIMES * 2; n += 1) {
-      const on = n % 2 === 0;
-      await turn(w, on);
-      times[on ? "on" : "off"].push(await took(n));
-      if (on)
+      await rowOf(page, owners[n]!).click();
+      await expect(entryOf(page, words(n))).toBeVisible({ timeout: LOOKED_MS });
+      (times[way] ??= []).push(performance.now() - from);
+      if (way !== "off" && way !== "used up") {
+        asked += 1;
         await until(
-          () => w.machine.requests.length === times.on.length,
-          "the machine was not asked",
+          () => w.machine.requests.length === asked,
+          `the machine was not asked: ${way}`,
           LOOKED_MS,
         );
-      await quiet(page, `opened ${n}`);
+      }
+      await quiet(page, `${way}, opened ${n}`);
     }
+    expect(w.machine.requests, "asked while off or used up").toHaveLength(asked);
     const middle = (of: number[]) => [...of].sort((x, y) => x - y)[Math.floor(of.length / 2)]!;
-    const [on, off] = [middle(times.on), middle(times.off)];
-    console.log(
-      `E6: ${Math.round(on)} ms with the machine deaf, ${Math.round(off)} ms with reading off`,
-    );
-    expect(on - off, "thread waits for the model").toBeLessThan(SAME_MS);
+    const said = Object.entries(times).map(([way, of]) => [way, Math.round(middle(of))] as const);
+    console.log(`E6: ${said.map(([way, ms]) => `${way} ${ms} ms`).join(", ")}`);
+    const off = middle(times["off"]!);
+    for (const [way, ms] of said)
+      expect(ms - off, `thread waits for the model: ${way}`).toBeLessThan(SAME_MS);
   },
   { reading: false },
 );
@@ -146,11 +173,16 @@ scene(
 scene("E6 · hết lượt trong ngày và đang tắt thì không gọi", 420_000, async (page, w) => {
   const a = await seller(w, 1, "S1.01-0905");
   w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  const other = await w.unit(w.D, "S1.01-1203", [a.contactId], { price: ty(4.2) });
   await said(w, a, "Để 4 tỷ 1 nhé em");
   await enter(page, w.D.email);
-  for (const [what, set] of [
-    ["used up", () => spend(w, 200)],
-    ["turned off", () => turn(w, false)],
+  for (const [what, set, byHand] of [
+    ["used up", () => spend(w, 200), {}],
+    [
+      "turned off",
+      () => turn(w, false),
+      { version: 2, to: ty(4), line: "Dạ được ạ, em cảm ơn chị" },
+    ],
   ] as const) {
     await set();
     await openInbox(page, a);
@@ -158,7 +190,10 @@ scene("E6 · hết lượt trong ngày và đang tắt thì không gọi", 420_0
     await nothingOffered(page, w, what);
     await quiet(page, what);
     expect(w.machine.requests, `over the daily cap: ${what}`).toEqual([]);
+    // Another unit of this owner takes the call, so that the reply still says something new of the first.
+    await asBefore(page, w, what, other, byHand);
   }
+  await until(() => w.calls("send-text").length === 2, "a message was not sent", LOOKED_MS);
   // The same reply is read once it may be: nothing else stood in the way.
   await turn(w, true);
   await spend(w, 199);

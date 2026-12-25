@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 vi.mock("server-only", () => ({}));
 
 import { withCompany } from "@/modules/identity/with-company";
+import { saveChange } from "@/modules/listings/server";
 import type { ReplyDeps } from "@/modules/messaging/reply-http";
 
 import { startFakeClaude, type FakeClaude } from "../support/fake-claude-server";
@@ -26,7 +27,16 @@ import {
   replyWorld,
   turn,
 } from "./goi-y-tra-loi-world";
-import { bring, eraseContact, handOver, message, removeContact, rows, send } from "./hop-thu-world";
+import {
+  as,
+  bring,
+  eraseContact,
+  handOver,
+  message,
+  removeContact,
+  rows,
+  send,
+} from "./hop-thu-world";
 
 let fake: FakeClaude;
 beforeAll(async () => {
@@ -249,6 +259,42 @@ describe("the reading", () => {
     expect(await rows(w, "select 1 from owner_reply_suggestions")).toHaveLength(1);
     const none = by(w, "LA", { limits: () => ({ shut: null, perDay: 0 }) });
     expect(await none.open(talks[0]!)).toEqual(NOTHING);
+  });
+});
+
+describe("a unit that moved after the owner wrote", () => {
+  const MOVES = {
+    "a new price": { field: "listPrice", listPrice: 4_300_000_000 },
+    "a new status": { field: "call", outcome: "Deposited" },
+    "a call by hand": { field: "call", outcome: "PriceKept" },
+  } as const;
+  it.each(
+    Object.keys(MOVES).flatMap((move) =>
+      (["read", "not read yet"] as const).map((when) => [move, when] as const),
+    ),
+  )("%s, the reply %s: nothing is suggested", async (move, when) => {
+    const n = Object.keys(MOVES).indexOf(move);
+    const w = await make(`doi_${n}_${when === "read" ? "da" : "chua"}`);
+    const a = await owner(w);
+    await a.says(LOWER);
+    const la = by(w, "LA");
+    if (when === "read") expect(offersIn((await la.open(a.talk)).body.suggestion)).toHaveLength(1);
+    const before = asked();
+    await as(w, "LA", (c) =>
+      saveChange(
+        c,
+        { ctx: { userId: w.id.LA }, scope: "own" },
+        { id: a.unit.id, version: 1, change: MOVES[move as keyof typeof MOVES] as never },
+      ),
+    );
+    const [unit] = await rows<{ version: number }>(
+      w,
+      "select version from listings where id = $1",
+      [a.unit.id],
+    );
+    expect(unit!.version, "the unit did not move").toBe(2);
+    expect(await la.open(a.talk), "suggested on a listing changed since").toEqual(NOTHING);
+    expect(asked(), "read though it can say nothing new").toBe(before);
   });
 });
 

@@ -22,6 +22,7 @@ import {
   said,
   says,
   seller,
+  turnedAway,
   ty,
 } from "./goi-y-tra-loi-san";
 import { button } from "./zalo-san";
@@ -34,7 +35,7 @@ const lowers = (w: Desk) => w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ
 /** The door records nothing for them, in whatever way it says so. */
 async function refused(page: Page, talk: string, body: object, who: string) {
   const said = await recordDoor(page, talk, { ...body, requestId: randomUUID() });
-  const no = said.status >= 400 || said.body["notRecorded"] === "not-keeper";
+  const no = turnedAway(said.status) || said.body["notRecorded"] === "not-keeper";
   expect(no, `recorded on another listing by ${who}: ${said.status} ${said.text}`).toBe(true);
 }
 
@@ -203,7 +204,7 @@ scene("E8 · căn chưa ai giữ", 600_000, async (page, w, browser) => {
       ...press,
       requestId: randomUUID(),
     });
-    expect(status >= 400 || "notRecorded" in body, `${who}: ${text}`).toBe(true);
+    expect(turnedAway(status) || "notRecorded" in body, `${who}: ${text}`).toBe(true);
   }
   expect(w.machine.requests, "read for a unit nobody keeps").toEqual([]);
   // D keeps another unit of the owner and was not given the conversation.
@@ -240,7 +241,8 @@ scene("E8 · người lạ và cuộc đang khoá gửi", 600_000, async (page, 
   await openTalk(lead, unknown);
   await expect(entryOf(lead, "để 4 tỷ 1")).toBeVisible();
   await nothingOffered(lead, w, "suggested for a stranger");
-  expect((await askDoor(lead, unknown)).status).toBeGreaterThanOrEqual(400);
+  const asked = await askDoor(lead, unknown);
+  expect(turnedAway(asked.status), `${asked.status} ${asked.text}`).toBe(true);
   expect(w.machine.requests, "suggested in a locked conversation").toEqual([]);
 
   await lock(false);

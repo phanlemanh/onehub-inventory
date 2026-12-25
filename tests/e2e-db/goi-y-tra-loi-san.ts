@@ -158,6 +158,8 @@ export async function pressBody(page: Page, talk: string, listing?: string) {
     ...{ as: "offered", outcome, price: to },
   };
 }
+/** Turned away, and not by a server that fell over: a 500 is no refusal. */
+export const turnedAway = (status: number) => status >= 400 && status < 500;
 export const recordDoor = (page: Page, talk: string, body: object) =>
   door(page, "POST", `/conversations/${talk}/reply/record`, body);
 
