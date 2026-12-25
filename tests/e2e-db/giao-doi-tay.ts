@@ -65,7 +65,16 @@ scene("E5 · đổi người giữ, bàn giao, hoàn tác, khoá", 480_000, asyn
 
   expect(await sees(agents, id)).toEqual(["D"]);
   await give(pages.G, w, id, F.id);
+  // The unit goes while its keeper has the conversation open and is writing in it.
+  await openTalk(pages.D, id);
+  await expect(entryOf(pages.D, "chuoi-cua-A")).toBeVisible();
+  await box(pages.D).fill("viết dở");
   await keeper(D.id, E.id);
+  await expect(entryOf(pages.D, "chuoi-cua-A"), "still on the screen").toHaveCount(0, {
+    timeout: SEEN_MS,
+  });
+  await expect(box(pages.D), "the words being written are gone").toHaveValue("viết dở");
+  await expect(rowOfTalk(pages.D, id), "still in the list").toHaveCount(0, { timeout: SEEN_MS });
   expect(await sees(agents, id), "assignment ended by a transfer").toEqual(["E", "F"]);
   await openTalk(pages.E, id);
   await expect(

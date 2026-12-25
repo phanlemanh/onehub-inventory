@@ -54,10 +54,10 @@ describe("the line", () => {
     expect(said()).toBeNull();
   });
 
-  it("goes when nobody can say any more who is there", async () => {
+  it.each([401, 403, 404])("goes when nobody can say any more who is there: %i", async (status) => {
     render(<AlsoHere conversationId="x" />);
     await settle();
-    answer = async () => Response.json({ error: "not-found" }, { status: 404 });
+    answer = async () => Response.json({ error: "x" }, { status });
     await settle(10_000);
     expect(said()).toBeNull();
     answer = others("[Tên] D");

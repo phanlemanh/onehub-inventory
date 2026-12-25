@@ -17,7 +17,7 @@ import type { InCharge } from "../../places";
 import { INBOX_COPY } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
-import { lockSentence, STILL_THEM } from "./lock-copy";
+import { lockSentence, STILL_THEM, UNLOCK_COPY } from "./lock-copy";
 
 const { address } = vi.hoisted(() => ({
   address: { path: "/inbox", listeners: new Set<() => void>() },
@@ -322,6 +322,52 @@ it("the contact was removed while somebody wrote: the press is refused and the w
   const left = screen.getByRole<HTMLTextAreaElement>("textbox");
   expect(left.value).toBe("viết dở");
   expect(left.readOnly).toBe(true);
+});
+
+/** A team lead at a conversation that nobody is sure of: words being written, and the card of the call open over them. */
+async function leadAtTheCard() {
+  answers["GET /inbox/a"] = talk("a", [D], {
+    block: "locked",
+    lock: { why: "merged-late", call: "mine", sure: true },
+  });
+  answers["GET /conversations/t-a/unlock"] = {
+    name: "[Tên] a",
+    units: ["SA5 12.08"],
+    tail: "0xx",
+    number: "n1",
+    wroteAt: AT,
+  };
+  await open("/inbox/a?conversation=t-a&place=all", "TeamLead", "g");
+  fireEvent.change(screen.getByRole("textbox", { name: INBOX_COPY.message }), {
+    target: { value: "viết dở" },
+  });
+  await press(UNLOCK_COPY.open);
+  expect(screen.getByRole("dialog").textContent).toContain("0xx");
+}
+const nothingRead = () => {
+  expect(screen.queryByRole("dialog"), "the card of the call is still open").toBeNull();
+  for (const read of ["Chào em", "SA5 12.08", "0xx"]) expect(text()).not.toContain(read);
+};
+
+it("a team lead who becomes a list agent meanwhile: the conversation and the card of the call go, the words stay", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox"] = list([]);
+  answers["GET /inbox/a"] = 404;
+  await pass(15_000);
+  nothingRead();
+  expect(text()).toContain("Cuộc này không còn là của bạn.");
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: INBOX_COPY.message }).value).toBe(
+    "viết dở",
+  );
+});
+
+it("a team lead who loses every role of the inbox meanwhile reads nothing of it any more", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox"] = 403;
+  answers["GET /inbox/a"] = 403;
+  await pass(3_000);
+  nothingRead();
+  expect(text()).toContain(FRAME_COPY.forbidden.title);
 });
 
 const FINDS = INBOX_COPY.find;

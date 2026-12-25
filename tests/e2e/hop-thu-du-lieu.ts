@@ -7,6 +7,7 @@ import type {
   EntryView,
   InboxView,
 } from "../../src/modules/messaging/conversation";
+import type { NoCall } from "../../src/modules/messaging/unlock-store";
 
 export const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 export const LONG = "Chị bận mấy hôm nay, em cứ cho khách xem nhà rồi báo chị. ".repeat(12).trim();
@@ -138,7 +139,10 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
     if (path.endsWith("/unlock"))
       return all.card
         ? route.fulfill({ json: all.card })
-        : route.fulfill({ status: 409, json: { error: "no-sure-number" } });
+        : route.fulfill({
+            status: 409,
+            json: { error: "conflict", why: "no-sure-number" satisfies NoCall },
+          });
     const stranger = Object.values(all.talks).find((t) => path === `/conversations/${t.id}`);
     if (stranger && request.method() === "GET") return route.fulfill({ json: stranger });
     const talk = all.talks[path.replace("/inbox/", "")];
