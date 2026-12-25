@@ -7,6 +7,7 @@ import { readServiceRequest, serviceKeyAccepted } from "./service-request";
 
 const KEY = randomBytes(32).toString("base64");
 const ID = "0b9f2c1e-6f0a-4d57-9d0c-1f2e3a4b5c6d";
+const OTHER = "1c9f2c1e-6f0a-4d57-9d0c-1f2e3a4b5c6d";
 const FULL: ServiceRequest = {
   instance: ID,
   holds: [{ companyId: ID, generation: 3 }],
@@ -88,5 +89,162 @@ describe("the report of the service", () => {
     // Half an emoji is text the database refuses, whether it came that way or was cut here.
     const half = await read(withAttempt({ step: "scanned", name: `\ud83d${"🏠".repeat(201)}` }));
     expect(half?.attempts[0]?.name).toBe("🏠".repeat(200));
+  });
+});
+
+describe("messages and tasks", () => {
+  const message = (more: object = {}) => ({
+    channelId: ID,
+    generation: 3,
+    account: "hash",
+    messageRef: "m1",
+    from: "u1",
+    agoMs: 40,
+    body: { kind: "text", text: "Bên mình còn không?" },
+    ...more,
+  });
+  const TASKS: ServiceRequest = {
+    ...FULL,
+    run: ID,
+    accounts: [{ channelId: ID, generation: 3, account: "hash" }],
+    can: ["send-text", "find-user", "read-profile"],
+    claims: [ID],
+    results: [
+      { taskId: ID, outcome: "done", kind: "send-text", messageRef: "m9" },
+      { taskId: ID, outcome: "done", kind: "find-user", found: false },
+      {
+        taskId: ID,
+        outcome: "done",
+        kind: "find-user",
+        found: true,
+        user: "u1",
+        name: "[Tên]",
+        avatarUrl: "https://example.test/a.jpg",
+        relation: "none",
+      },
+      { taskId: ID, outcome: "done", kind: "read-profile", phone: "0900000001" },
+      { taskId: ID, outcome: "done", kind: "ask-friend", now: "asked" },
+      { taskId: ID, outcome: "not-done", why: "refused", code: -216 },
+      { taskId: ID, outcome: "unclear" },
+    ],
+    messages: [
+      message() as never,
+      message({ messageRef: "m2", body: { kind: "photo" } }) as never,
+      message({ messageRef: "m3", body: { kind: "text", text: "dài", cut: true } }) as never,
+    ],
+  };
+  const messages = async (...some: object[]) =>
+    (await read({ ...FULL, run: ID, messages: some }))?.messages;
+
+  it("are read as they were sent", async () => {
+    expect(await read(TASKS)).toEqual(TASKS);
+  });
+
+  it.each([
+    ["a task result with a field of its own", { results: [{ ...TASKS.results![0], text: "x" }] }],
+    ["a result that says two things", { results: [{ taskId: ID, outcome: "unclear", code: 1 }] }],
+    ["a code that is no number", { results: [{ ...TASKS.results![5], code: "x" }] }],
+    ["a reason we do not know", { results: [{ taskId: ID, outcome: "not-done", why: "tired" }] }],
+    ["work we do not know", { can: ["post-to-group"] }],
+    ["a claim that is no id", { claims: ["x"] }],
+    ["a run that is no id", { run: "x" }],
+    ["21 messages", { messages: Array.from({ length: 21 }, () => message()) }],
+    [
+      "over 200 KB of messages",
+      {
+        messages: Array.from({ length: 8 }, () =>
+          message({ body: { kind: "text", text: "ấ".repeat(9_000) } }),
+        ),
+      },
+    ],
+    ["a message without its ref", { messages: [{ ...message(), messageRef: undefined }] }],
+    ["messages of no run", { run: undefined, messages: [message()] }],
+  ])("are refused with %s", async (_, more) => {
+    expect(await read({ ...TASKS, ...more })).toBeNull();
+  });
+
+  it("keep one odd message from blocking the others", async () => {
+    expect(
+      await messages(
+        message(),
+        message({ messageRef: "m2", body: { kind: "poll", options: [] } }),
+        message({ messageRef: "m3", from: 7 }),
+      ),
+    ).toEqual([
+      message(),
+      message({ messageRef: "m2", body: { kind: "unreadable" } }),
+      { messageRef: "m3" },
+    ]);
+  });
+
+  it("leave out what the database refuses in a text, and keep its lines", async () => {
+    const text = "Dòng 1\nDòng 2\u0000 \ud83d 🏠";
+    expect(await messages(message({ body: { kind: "text", text } }))).toEqual([
+      message({ body: { kind: "text", text: "Dòng 1\nDòng 2 \ufffd 🏠" } }),
+    ]);
+  });
+
+  // An id comes from the provider: one that no row can hold ends its own result, or the report would come back forever.
+  it("end a lookup whose person no row can hold, and keep the results beside it", async () => {
+    const [sent, , found] = TASKS.results!;
+    const report = await read({
+      ...TASKS,
+      results: [sent!, { ...found, taskId: OTHER, user: "u".repeat(101) } as never, found!],
+    });
+    expect(report?.results).toEqual([
+      sent,
+      { taskId: OTHER, outcome: "unclear", why: "unsupported" },
+      found,
+    ]);
+  });
+
+  it("take the longest id a row can hold", async () => {
+    const [sent, , found] = TASKS.results!;
+    const results = [
+      { ...sent, messageRef: "m".repeat(200) },
+      { ...found, user: "u".repeat(100) },
+    ] as never;
+    expect((await read({ ...TASKS, results }))?.results).toEqual(results);
+  });
+
+  it("drop the id of a message that went out when no row can hold it: the message still went", async () => {
+    const [sent] = TASKS.results!;
+    const results = [{ ...sent, messageRef: "m".repeat(201) }] as never;
+    expect((await read({ ...TASKS, results }))?.results).toEqual([
+      { ...sent, messageRef: undefined },
+    ]);
+  });
+
+  it("give back only the ref of a message whose ids no row can hold, so that it is not sent again", async () => {
+    const long = "m".repeat(201);
+    expect(
+      await messages(message(), message({ messageRef: "m2", from: "u".repeat(101) }), {
+        ...message({ messageRef: long }),
+      }),
+    ).toEqual([message(), { messageRef: "m2" }, { messageRef: long }]);
+  });
+
+  it("drop a code no row can hold, not the refusal", async () => {
+    const refused = TASKS.results![5];
+    for (const code of [2 ** 31, 1.5])
+      expect(
+        (await read({ ...TASKS, results: [{ ...refused, code }] as never }))?.results,
+        String(code),
+      ).toEqual([{ ...refused, code: undefined }]);
+  });
+
+  it("drop a picture or a number that is none, not the result", async () => {
+    const [, , found, profile] = TASKS.results!;
+    const report = await read({
+      ...TASKS,
+      results: [
+        { ...found, avatarUrl: "javascript:alert(1)" },
+        { ...profile, phone: "84900000001" },
+      ],
+    });
+    expect(report?.results).toEqual([
+      { ...found, avatarUrl: undefined },
+      { ...profile, phone: undefined },
+    ]);
   });
 });
