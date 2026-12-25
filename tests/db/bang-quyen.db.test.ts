@@ -1819,20 +1819,31 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         return (rows.length > 0 ? "company" : null) as Seen;
       });
     }
-    // Row ZL-7: a photo of the person's own unit, asked for by its source; the door is open when its unit comes back.
+    // Row ZL-7: two photos asked for by their source, one of the person's own unit and one of a colleague's. The door is open
+    // when it says both are in a unit. Which unit goes with that only for a list agent, and only for their own (migration 081).
     case "function app.photos_by_source(uuid[])": {
-      const photo = (await photoFixture(w)).photo[who]!;
-      const key = crypto.randomUUID();
-      await w.db.owner.query("update listing_photos set source_key = $2 where id = $1", [
-        photo,
-        key,
-      ]);
+      const { photo, listing } = await photoFixture(w);
+      const other = who === "BA" ? "TL" : "BA";
+      const [mine, theirs] = [crypto.randomUUID(), crypto.randomUUID()];
+      await w.db.owner.query(
+        `update listing_photos p set source_key = x.key
+           from (values ($1::uuid, $2::uuid), ($3::uuid, $4::uuid)) x (id, key) where p.id = x.id`,
+        [photo[who], mine, photo[other], theirs],
+      );
       return asPerson(w, who, A, async (c) => {
-        const { rows } = await c.query(
-          "select listing_id from app.photos_by_source($1::uuid[]) where listing_id is not null",
-          [[key]],
+        const { rows } = await c.query("select * from app.photos_by_source($1::uuid[])", [
+          [mine, theirs],
+        ]);
+        if (rows.length === 0) return null;
+        const told = Object.fromEntries(
+          (rows as { source_key: string; listing_id: string | null }[]).map((r) => [
+            r.source_key,
+            r.listing_id,
+          ]),
         );
-        return (rows.length > 0 ? "company" : null) as Seen;
+        const unit = who === "LA" || who === "X" ? listing[who] : null;
+        const right = rows.length === 2 && told[mine] === unit && told[theirs] === null;
+        return (right ? "company" : `?${JSON.stringify(told)}`) as Seen;
       });
     }
     // Row 13a: the names of the company's members, for anyone who views contacts (14th privileged function).
