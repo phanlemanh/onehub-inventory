@@ -57,7 +57,8 @@ async function fill(w: World) {
   await as(w, "LA", (c) =>
     c.query(
       `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
-       values ($1, $2, 'note', $3, '[Tên]', 'gọi lại', gen_random_uuid())`,
+       select $1, $2, 'note', m.user_id, m.name, 'gọi lại', gen_random_uuid()
+         from company_members m where m.company_id = $1 and m.user_id = $3`,
       [w.A, conversation, w.id.LA],
     ),
   );

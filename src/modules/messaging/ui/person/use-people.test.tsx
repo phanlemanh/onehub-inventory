@@ -7,6 +7,7 @@ import { Drafts } from "../inbox/drafts";
 import {
   doors,
   GREETING,
+  invited,
   NEVER,
   NOW,
   OFFER,
@@ -70,6 +71,15 @@ describe("looking an owner up", () => {
     });
   });
 
+  it.each([500, "broken"])("%s while waiting for the outcome: goes on asking", async (broken) => {
+    let n = 0;
+    answers["GET /lookups/t1"] = () =>
+      ++n === 1 ? broken : { ...FOUND, conversationId: "talk-x" };
+    void people.look("a");
+    await pass(1_000);
+    expect(spot().card?.name).toBe("[Tên] Z");
+  });
+
   it("repeats a call nobody answered with the same id", async () => {
     let n = 0;
     answers["POST /lookups/contact"] = () => (++n < 3 ? "broken" : { taskId: "t1" });
@@ -108,6 +118,33 @@ describe("looking an owner up", () => {
     await pass(0);
     expect(people.snapshot().offer).toMatchObject({ lookRoom: false });
     expect(spot()).toEqual({});
+  });
+
+  it.each([
+    ["the session with the chat app is over", "expired", { state: "expired" }],
+    ["the brokerage left the chat app", "not-connected", null],
+  ])("%s, and our own server does not say: the page knows", async (_what, why, offer) => {
+    answers["POST /lookups/contact"] = refusal(why);
+    answers["GET /relations/a"] = 500;
+    void people.look("a");
+    await pass(0);
+    if (offer) expect(people.snapshot().offer).toMatchObject(offer);
+    else expect(people.snapshot().offer).toBeNull();
+    expect(spot()).toEqual({});
+  });
+
+  it("left while it is looked up: still being looked up, and never a second time", async () => {
+    answers["GET /lookups/t1"] = { state: "going" };
+    const leave = people.watch("a");
+    void people.look("a");
+    await pass(0);
+    leave();
+    leave();
+    await pass(1);
+    expect(spot()).toEqual({ looking: true });
+    void people.look("a");
+    await pass(0);
+    expect(door.to("POST /lookups/contact")).toHaveLength(1);
   });
 
   it("keeps what the lookup brought when the server does not say", async () => {
@@ -163,6 +200,17 @@ describe("the number being typed", () => {
     expect(typed(), "stale result shown").toBeUndefined();
   });
 
+  it("pressed twice, it is looked up once; what a number left behind takes nothing from the next", async () => {
+    void people.lookNumber("unit", "0900000002");
+    void people.lookNumber("unit", "0900000002");
+    await pass(0);
+    expect(door.to("POST /lookups/number")).toHaveLength(1);
+    people.retype("unit", "0900000001");
+    expect(typed()?.end?.found).toBeDefined();
+    people.retype("unit", "0900000002");
+    expect(typed()).toBeUndefined();
+  });
+
   it("saved while looking: tied when the task ends, without a second lookup", async () => {
     let n = 0;
     answers["GET /lookups/t1"] = () => (++n < 3 ? { state: "going" } : FOUND);
@@ -181,6 +229,17 @@ describe("the number being typed", () => {
     expect(door.to("POST /lookups/contact")).toHaveLength(0);
     expect(spot().card?.name).toBe("[Tên] Z");
     expect(known()).toEqual(view());
+  });
+
+  it("tied: the card names the conversation an invitation would go to", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    answers["POST /lookups/t1"] = { linked: "linked" };
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    answers["GET /lookups/t1"] = { ...FOUND, conversationId: "talk-x" };
+    people.saved("unit", "a");
+    await pass(0);
+    expect(spot().card?.conversationId).toBe("talk-x");
   });
 
   it.each([
@@ -218,6 +277,164 @@ describe("the number being typed", () => {
   });
 });
 
+describe("no longer theirs, or nobody signed in", () => {
+  const gone = () => ({ known: known(), card: spot().card, box: people.snapshot().boxes.a });
+  const NOTHING = { known: undefined, card: undefined, box: undefined };
+  const found = async () => {
+    void people.look("a");
+    await pass(0);
+    expect(spot().card).toBeDefined();
+  };
+
+  it("read as not theirs: the person, the card and the greeting go, and a broken server brings none back", async () => {
+    await found();
+    people.open("a", drafts);
+    answers["GET /relations/a"] = 403;
+    await people.read("a");
+    expect(gone(), "still there after 403").toEqual(NOTHING);
+    answers["POST /lookups/contact"] = 403;
+    for (const broken of [500, "broken"] as const) {
+      answers["GET /relations/a"] = broken;
+      await people.read("a");
+      void people.look("a");
+      await pass(0);
+      expect(gone(), "came back after 403").toEqual(NOTHING);
+    }
+    answers["GET /relations/a"] = relation(view());
+    await people.read("a");
+    expect(gone()).toEqual({ ...NOTHING, known: view() });
+  });
+
+  it("found, and not theirs any more a moment later: no name and no picture", async () => {
+    answers["GET /relations/a"] = 403;
+    void people.look("a");
+    await pass(0);
+    expect(gone()).toEqual(NOTHING);
+  });
+
+  it.each(["POST /lookups/contact", "GET /lookups/t1"])(
+    "a lookup refused at %s, then a broken server: what was known goes",
+    async (at) => {
+      people = new People({ offer: OFFER, relations: { a: view(), b: view() } });
+      answers[at] = 403;
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known(), "still there after 403").toBeUndefined();
+      expect(known("b"), "another owner went too").toEqual(view());
+    },
+  );
+
+  it("a lookup the service ended because the unit went to somebody else: what was known goes", async () => {
+    people = new People({ offer: OFFER, relations: { a: view() } });
+    answers["GET /lookups/t1"] = { state: "ended", why: "not-allowed" };
+    answers["GET /relations/a"] = 500;
+    void people.look("a");
+    await pass(0);
+    expect(known(), "still there after 403").toBeUndefined();
+  });
+
+  it("an invitation the service ended for the same reason: only the words and the reason stay", async () => {
+    people = new People({ offer: OFFER, relations: { a: view() } });
+    people.open("a", drafts);
+    answers["GET /tasks/t2"] = { state: "not-done", why: "not-allowed" };
+    void people.invite("a", "[Tên] A", GREETING, drafts);
+    await pass(0);
+    expect(known(), "still there after 403").toBeUndefined();
+    expect(people.snapshot().boxes.a?.problem).toMatch(/không còn giữ căn/);
+  });
+
+  it.each(["POST /invitations", "GET /tasks/t2"])(
+    "signed out at %s: the words stay, and no name of anybody does",
+    async (at) => {
+      await found();
+      people.open("a", drafts);
+      answers[at] = 401;
+      void people.invite("a", "[Tên] A", GREETING, drafts);
+      await pass(0);
+      expect(spot().card, "a name stays after 401").toBeUndefined();
+      expect(people.snapshot().boxes.a?.problem).toBeDefined();
+      expect(drafts.read("greeting talk-x")).toBe(GREETING);
+    },
+  );
+
+  it("refused while an invitation is on its way, then a broken server: nothing of the owner stays", async () => {
+    people = new People({ offer: OFFER, relations: { a: view() } });
+    people.open("a", drafts);
+    answers["GET /tasks/t2"] = 403;
+    answers["GET /relations/a"] = 500;
+    void people.invite("a", "[Tên] A", GREETING, drafts);
+    await pass(0);
+    expect(gone(), "still there after 403").toEqual(NOTHING);
+  });
+
+  it("the invitation itself refused: the words stay with the reason, and nothing else does", async () => {
+    await found();
+    people.open("a", drafts);
+    answers["POST /invitations"] = 403;
+    void people.invite("a", "[Tên] A", GREETING, drafts);
+    await pass(0);
+    expect(gone()).toMatchObject({
+      ...{ known: undefined, card: undefined },
+      box: { problem: "Chưa đi: Bạn không còn giữ căn của chủ nhà này." },
+    });
+    expect(drafts.read("greeting talk-x")).toBe(GREETING);
+    people.close("a");
+    expect(gone(), "came back after 403").toEqual(NOTHING);
+  });
+
+  it("signed out: no name and no picture of anybody stays", async () => {
+    await found();
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    expect(people.snapshot().typed.unit?.end?.found).toBeDefined();
+    answers["GET /relations/b"] = 401;
+    await people.read("b");
+    expect(JSON.stringify(people.snapshot()), "a name stays after 401").not.toMatch(
+      /\[Tên\] Z|a\.test/,
+    );
+  });
+});
+
+describe("one who may read it again", () => {
+  const refused = async () => {
+    answers["GET /relations/a"] = 403;
+    await people.read("a");
+    expect(known()).toBeUndefined();
+  };
+  const lookWhileBroken = async () => {
+    answers["GET /relations/a"] = 500;
+    void people.look("a");
+    await pass(0);
+  };
+
+  it("the page read again gives the owner back, and what is found shows again", async () => {
+    await refused();
+    people.list({ offer: OFFER, relations: { a: NEVER } });
+    await lookWhileBroken();
+    expect(known()?.known).toBe("person");
+    expect(spot().card?.name).toBe("[Tên] Z");
+  });
+  it("read again and theirs: what is found shows again", async () => {
+    await refused();
+    answers["GET /relations/a"] = relation(NEVER);
+    await people.read("a");
+    await lookWhileBroken();
+    expect(spot().card?.name).toBe("[Tên] Z");
+  });
+  it("signed in again: what is found shows again", async () => {
+    answers["GET /relations/a"] = 401;
+    void people.look("a");
+    await pass(0);
+    expect(spot().card, "a name shown after 401").toBeUndefined();
+    answers["GET /relations/a"] = relation(view());
+    await people.read("a");
+    void people.look("a");
+    await pass(0);
+    expect(spot().card?.name).toBe("[Tên] Z");
+  });
+});
+
 describe("one press, one invitation", () => {
   beforeEach(() => {
     people = new People({ offer: OFFER, relations: { a: view() } });
@@ -227,6 +444,36 @@ describe("one press, one invitation", () => {
   const send = (words = GREETING) => people.invite("a", "[Tên] A", words, drafts);
   const sent = () => door.to("POST /invitations").map((c) => c.body);
   const box = () => people.snapshot().boxes.a;
+
+  it("no conversation to send to: nothing opens", () => {
+    people = new People({ offer: OFFER, relations: { a: NEVER } });
+    people.open("a", drafts);
+    expect(box()).toBeUndefined();
+  });
+
+  it("sent, and our own server does not say what is known: it is told as one's own", async () => {
+    answers["GET /relations/a"] = 500;
+    void send();
+    await pass(0);
+    expect(known()?.invitation).toMatchObject({ state: "asked", mine: true, held: true });
+  });
+
+  it("the number was changed on the way: that is known, even when our own server does not say", async () => {
+    answers["GET /tasks/t2"] = { state: "not-done", why: "number-changed" };
+    answers["GET /relations/a"] = 500;
+    void send();
+    await pass(0);
+    expect(known()?.known).toBe("number-changed");
+  });
+
+  it("lost, then signed out: told that nobody knows, and what to do after signing in", async () => {
+    const { notGoneSentence } = await import("./copy");
+    let n = 0;
+    answers["POST /invitations"] = () => (++n === 1 ? "broken" : 401);
+    void send();
+    await pass(1_000);
+    expect(box()?.problem).toBe(notGoneSentence("signed-out-unsure"));
+  });
 
   it("sends once for a double press, and closes on the outcome", async () => {
     void send();
@@ -272,6 +519,25 @@ describe("one press, one invitation", () => {
     const ids = sent().map((b) => b?.requestId);
     expect(ids).toHaveLength(8);
     expect(new Set(ids).size).toBe(4);
+  });
+
+  it("lost, a letter typed and taken away again: another id, and the one that went is told as it is", async () => {
+    const { notifyResult } = await import("@/components/templates/notify");
+    vi.mocked(notifyResult).mockClear();
+    answers["POST /invitations"] = "broken";
+    void send();
+    await pass(2_000);
+    drafts.write("greeting talk-x", `${GREETING}!`);
+    drafts.write("greeting talk-x", GREETING);
+    // The first one was stored after all: the server holds the owner for whoever presses, with any id.
+    answers["POST /invitations"] = refusal("asked");
+    answers["GET /relations/a"] = relation(invited({ mine: true }));
+    void send();
+    await pass(0);
+    expect(new Set(sent().map((b) => b?.requestId)).size).toBe(2);
+    expect(box()).toBeUndefined();
+    expect(standing(known()!)).toMatchObject({ says: "asked", offers: null });
+    expect(notifyResult, "told as sent now").not.toHaveBeenCalled();
   });
 
   it("stays with the person it was opened for, whatever is read again", async () => {

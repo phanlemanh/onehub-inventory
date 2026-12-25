@@ -14,6 +14,7 @@ const M = "src/modules/messaging";
 const P = `${M}/ui/person`;
 const STORE = `${P}/use-people.ts`;
 const BLOCK = `${P}/person.tsx`;
+const PAGE = `${P}/people.tsx`;
 const READS = `${M}/relation-store.ts`;
 const GRID = "src/components/candidate/data-region.tsx";
 const HTTP = `${M}/people-http.ts`;
@@ -388,6 +389,60 @@ const BREAKS = [
       `  using (exists (select from listings l where l.list_agent_user_id = nullif(current_setting('app.user_id', true), '')::uuid));`,
     ],
     rules("a former list agent still named"),
+  ],
+  [
+    "E7",
+    "a lookup names a conversation of the account of before",
+    ["named a conversation of before"],
+    [HTTP, "zalo_user = $1 and account = $2 and", "zalo_user = $1 and $2::text is not null and"],
+    reads("a lookup never names a conversation"),
+  ],
+  // What a page already holds, once its reader may no longer read it.
+  [
+    "E7",
+    "an owner that was refused comes back when the server breaks",
+    ["came back after 403"],
+    [
+      STORE,
+      "        !this.barred.has(contactId) && { card: cardOf(end.found) }),",
+      "        { card: cardOf(end.found) }),",
+    ],
+    people("a broken server brings none back"),
+  ],
+  [
+    "E7",
+    "what this page works out stands in for a refusal",
+    ["came back after 403"],
+    [STORE, "    if (!this.barred.has(contactId)) this.know(contactId, view);", "    this.know(contactId, view);"],
+    people("a broken server brings none back"),
+  ],
+  [
+    "E7",
+    "a lookup that is refused leaves what was known",
+    ["still there after 403"],
+    [STORE, "      if (end.barred) this.bar(contactId);\n      else if", "      if"],
+    people("a lookup refused at"),
+  ],
+  [
+    "E7",
+    "the page of another company goes on with what it held",
+    ["the greeting of the company before"],
+    [PAGE, "  if (page.drafts !== drafts) setPage({ drafts, turn: page.turn + 1 });\n", ""],
+    block("nothing of the page before stays"),
+  ],
+  [
+    "E8",
+    "names and pictures stay on the page of nobody",
+    ["a name stays after 401"],
+    [STORE, '    else if (answer.why === "signed-out") this.signedOut();\n', ""],
+    people("signed out: no name and no picture"),
+  ],
+  [
+    "E8",
+    "the page of nobody goes on asking",
+    ["asked on after 401"],
+    [BLOCK, "      if (!over && !people.out)", "      if (!over)"],
+    block("signed out: nothing is read any more"),
   ],
   // One company filter gone at a time. Not here, because another filter behind it still refuses: the conversation an
   // invitation names (messaging_place_task, messaging_refusal and messaging_still_allowed each end at the company).

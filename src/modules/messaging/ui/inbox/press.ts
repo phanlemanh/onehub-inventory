@@ -44,16 +44,18 @@ export async function settle<T>(
 
 /**
  * How a task ended, asked once a second. Still `going`: the chat app was given up, though our own server goes on answering.
- * Null when our own server did not say.
+ * Null when our own server did not say; `refused` hears that it answered «not yours».
  */
 export async function ended<T extends { state: string }>(
   path: string,
+  refused?: () => void,
 ): Promise<T | "signed-out" | null> {
   let last: T | null = null;
   for (let n = 0; n < TASK_TRIES; n += 1) {
     const answer = await ask<T>(path);
     last = answer.ok ? answer.body : null;
     if (answer.ok && answer.body.state !== "going") return answer.body;
+    if (!answer.ok && answer.why === "forbidden") refused?.();
     if (!answer.ok && answer.why !== "offline" && answer.why !== "error")
       return answer.why === "signed-out" ? "signed-out" : null;
     await wait(TASK_MS);

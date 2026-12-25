@@ -84,8 +84,8 @@ const ago = async (w: World, conversation: string, days: number) => {
   );
   await sql("messaging_relations", ["invited_at", "found_at", "looked_at"], "conversation_id = $1");
 };
-const door = (w: World, who: Person) => {
-  const h = createPeopleHandlers({
+const handlers = (w: World, who: Person) =>
+  createPeopleHandlers({
     door: async () => ({
       pool: w.pool,
       ctx: { userId: w.id[who], companyId: w.A },
@@ -93,6 +93,8 @@ const door = (w: World, who: Person) => {
     }),
     withCompany,
   });
+const door = (w: World, who: Person) => {
+  const h = handlers(w, who);
   return async (contactId: string) => {
     const res = await h.relation(new Request("http://127.0.0.1/x"), contactId);
     return { status: res.status, body: (await res.json()) as unknown };
@@ -364,6 +366,26 @@ describe("ai doc duoc gi", () => {
     });
     for (const id of [theirs, randomUUID()])
       expect(await ask(id)).toEqual({ status: 403, body: { error: "forbidden" } });
+  });
+
+  it.each([
+    [
+      "of an account that is not connected now",
+      "update conversations set account = 'tai-khoan-cu'",
+    ],
+    ["of a number the owner no longer has", "update conversations set phone_changed_at = now()"],
+  ])("a lookup never names a conversation %s", async (_, change) => {
+    const w = await make("tim_ra_cuoc");
+    const id = await owner(w, 1);
+    const task = await look(w, "LA", id, number(1), saw("u1", "none"));
+    const found = async () => {
+      const res = await handlers(w, "LA").result(new Request("http://127.0.0.1/x"), task);
+      return (await res.json()) as { state: string; conversationId?: string };
+    };
+    const { id: conversation } = await conversationOf(w, "u1");
+    expect(await found()).toMatchObject({ state: "found", conversationId: conversation });
+    await w.db.owner.query(change);
+    expect((await found()).conversationId, "named a conversation of before").toBeUndefined();
   });
 
   it("disconnected: nothing to read; another account of the brokerage: nobody was looked up on it", async () => {

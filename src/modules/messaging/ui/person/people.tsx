@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } fr
 import { PersonSlotsProvider, type PersonSlots, type SlotPerson } from "@/modules/contacts/ui";
 
 import { standing, type ZaloPeople as Read } from "../../relation";
+import { useDrafts } from "../inbox/drafts";
 import { columnValue, zaloColumn } from "./column";
 import { PERSON_COPY } from "./copy";
 import { LookButton, TypedNumber, ZaloPerson } from "./person";
@@ -64,8 +65,20 @@ function slotsOf(people: People, state: State): PersonSlots {
   };
 }
 
-/** `people` null: this person's page has nothing of the network, and is drawn as if this were not here. */
-export function ZaloPeople({ people, children }: { people: Read | null; children: ReactNode }) {
+type Props = { people: Read | null; children: ReactNode };
+
+/**
+ * `people` null: this person's page has nothing of the network, and is drawn as if this were not here. For another person or
+ * another company the page starts anew, as the drafts do: nothing of the one before stays, and its late answers are nobody's.
+ */
+export function ZaloPeople(props: Props) {
+  const drafts = useDrafts();
+  const [page, setPage] = useState({ drafts, turn: 0 });
+  if (page.drafts !== drafts) setPage({ drafts, turn: page.turn + 1 });
+  return <Page key={page.turn} {...props} />;
+}
+
+function Page({ people, children }: Props) {
   const [held] = useState(() => new People(people));
   useEffect(() => held.list(people), [held, people]);
   const state = useSyncExternalStore(held.subscribe, held.snapshot, held.snapshot);

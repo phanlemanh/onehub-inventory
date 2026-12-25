@@ -112,7 +112,7 @@ export function ZaloPerson({
   const box = state?.boxes[contactId];
   const now = view && standing(view);
   const known = Boolean(state?.offer && state.relations);
-  const unread = known && kept && !view;
+  const unread = known && kept && !view && !box;
   const going = now?.says === "going" && !box;
   const looking = Boolean(spot?.looking);
 
@@ -128,7 +128,8 @@ export function ZaloPerson({
     let over = false;
     let timer: ReturnType<typeof setTimeout>;
     const again = () => {
-      if (!over) timer = setTimeout(() => void people.read(contactId).then(again), GOING_MS);
+      if (!over && !people.out)
+        timer = setTimeout(() => void people.read(contactId).then(again), GOING_MS);
     };
     again();
     return () => {
@@ -157,16 +158,16 @@ export function ZaloPerson({
 
   let body: ReactNode = null;
   let under: ReactNode = null;
+  const spoken = box?.view ?? view;
   if (looking)
     body = (
       <Shown>
         <Working>{C.looking}</Working>
       </Shown>
     );
-  else if (!view) {
+  else if (!spoken) {
     if (!kept) body = <Locked>{C.notOwner}</Locked>;
   } else {
-    const spoken = box?.view ?? view;
     const { says, offers } = standing(spoken);
     const found = photo ? spot?.card : undefined;
     const same = found?.attached
