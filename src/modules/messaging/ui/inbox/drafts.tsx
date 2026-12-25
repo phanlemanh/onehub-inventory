@@ -40,6 +40,12 @@ export class Drafts {
   private readonly presses = new Map<string, Map<string, Press>>();
   private readonly listeners = new Set<() => void>();
   private changes = 0;
+  /** The person they are written for is still the one in front of the page. */
+  held = false;
+  hold = () => {
+    this.held = true;
+    return () => void (this.held = false);
+  };
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -64,6 +70,7 @@ export class Drafts {
   }
   /** Someone else is signed in. */
   clear() {
+    this.held = false;
     this.texts.clear();
     this.opened.clear();
     this.presses.clear();
@@ -128,6 +135,7 @@ export function InboxDrafts({ owner, children }: { owner: string; children: Reac
   const [held, setHeld] = useState(() => new Drafts(owner));
   if (held.owner !== owner) setHeld(new Drafts(owner));
   useEffect(() => onSessionChanged(() => setHeld((now) => new Drafts(now.owner))), []);
+  useEffect(() => held.hold(), [held]);
   return <DraftsContext value={held}>{children}</DraftsContext>;
 }
 

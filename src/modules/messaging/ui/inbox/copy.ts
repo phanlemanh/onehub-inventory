@@ -129,6 +129,8 @@ export const placeholder = (pane: "reply" | "note", name: string) =>
 export const unsureSentence = (why: string, here: string) =>
   why === "signed-out-unsure" ? INBOX_COPY.unsureSignedOut : here;
 export const talkWith = (name: string) => `${LABELS.Conversation.pref} với ${name}`;
+/** What became of something in a conversation that is not in front of the person any more. */
+export const inTalkWith = (name: string, said: string) => `${talkWith(name)}: ${said}`;
 export const openRecord = (code: string) => `Mở hồ sơ ${code || NOUN}`;
 export const phoneTurn = (phones: number, turn: number) =>
   `Có ${phones} số, sẽ tìm bằng số thứ ${turn}.`;
