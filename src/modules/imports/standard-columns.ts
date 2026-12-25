@@ -37,11 +37,11 @@ const BRACKETED = new RegExp(
 const BARE = new RegExp(`(?: ?[/:,–-] ?| )(?:${AMOUNT}|(?<=/ ?)(?:${PER}))$`, "u");
 const QUANTITY = /^(?:giá|tổng giá|đơn giá|phí|diện tích|dt )/u;
 
-/** The name without the one or two units after it: «giá bán/m2 (triệu)» carries two, no sheet writes three. */
+/** The name without the one or two units after it: «giá bán/m2 (triệu)» carries two, a third is not a unit. */
 function withoutUnit(typed: string): string {
   const once = (name: string) => {
     const rest = name.replace(BRACKETED, "");
-    return QUANTITY.test(rest) ? rest.replace(BARE, "") : rest;
+    return rest === name && QUANTITY.test(name) ? name.replace(BARE, "") : rest;
   };
   return once(once(typed));
 }

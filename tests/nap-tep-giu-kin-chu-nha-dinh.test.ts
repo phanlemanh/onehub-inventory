@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { isOwnerHeader } from "@/modules/imports/targets";
 
 import { SYLLABLES } from "./fixtures/giu-kin-chu-nha/am-tiet";
+import { inParts, slicePart } from "./fixtures/giu-kin-chu-nha/chia-phan";
 
 const FIXTURES = join(import.meta.dirname, "fixtures", "giu-kin-chu-nha");
 const read = <T>(name: string) => JSON.parse(readFileSync(join(FIXTURES, name), "utf8")) as T;
@@ -92,7 +93,10 @@ const far = (name: string, phrase: string) => [
 ];
 
 describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
-  it("E4 · a word for the owner shuts an ordinary word from anywhere, joined to any word on either side", () => {
+  const WRITTEN_WAYS = [(s: string) => s, bare];
+  const byOwner = OWNERS.flatMap((owner) => WRITTEN_WAYS.map((write) => ({ owner, write })));
+  const ownerSweep = inParts(byOwner.length, (k) => {
+    const { owner, write } = byOwner[k]!;
     const missed: string[] = [];
     let count = 0;
     const check = (h: string) => {
@@ -102,28 +106,33 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
     };
     const oneSide = [["", ""], ...BEFORE.map((b) => [b, ""]), ...AFTER.map((a) => ["", a])];
     const twoSides = BEFORE.flatMap((b) => AFTER.map((a) => [b, a]));
-    for (const owner of OWNERS)
-      for (const write of [(s: string) => s, bare]) {
-        for (const [b, a] of oneSide) {
-          const { spaced, glued } = typedWays(write(b!), write(owner), write(a!));
-          for (const phrase of [spaced, ...glued].flatMap(cases))
-            for (const name of NAMES)
-              [...beside(name, phrase), ...far(name, phrase)].forEach(check);
-        }
-        for (const [b, a] of twoSides) {
-          const { spaced, glued } = typedWays(write(b!), write(owner), write(a!));
-          for (const phrase of [spaced, ...glued])
-            [beside("Stella", phrase)[0]!, far("USDT", phrase)[1]!].forEach(check);
-        }
-      }
-    expect(count).toBeGreaterThan(50_000);
-    expect(missed.slice(0, 40)).toEqual([]);
-  }, 60_000);
+    for (const [b, a] of oneSide) {
+      const { spaced, glued } = typedWays(write(b!), write(owner), write(a!));
+      for (const phrase of [spaced, ...glued].flatMap(cases))
+        for (const name of NAMES) [...beside(name, phrase), ...far(name, phrase)].forEach(check);
+    }
+    for (const [b, a] of twoSides) {
+      const { spaced, glued } = typedWays(write(b!), write(owner), write(a!));
+      for (const phrase of [spaced, ...glued])
+        [beside("Stella", phrase)[0]!, far("USDT", phrase)[1]!].forEach(check);
+    }
+    return { count, missed };
+  });
+  it.each(ownerSweep.each)(
+    "E4 · a word for the owner joined to any word on either side, part %i of %i",
+    (_n, _of, k) => expect(ownerSweep.part(k).missed.slice(0, 40)).toEqual([]),
+  );
+  it("E4 · a word for the owner shuts an ordinary word from anywhere, joined to any word on either side", () => {
+    const parts = ownerSweep.all();
+    expect(parts.reduce((n, part) => n + part.count, 0)).toBeGreaterThan(50_000);
+    expect(parts.flatMap((part) => part.missed).slice(0, 40)).toEqual([]);
+  });
 
-  it("E4 · a word for another person shuts the ordinary word it stands beside, joined to the word on its other side", () => {
+  const PERSON_PARTS = 6;
+  const personSweep = inParts(PERSON_PARTS, (k) => {
     const missed: string[] = [];
     let count = 0;
-    for (const person of PEOPLE)
+    for (const person of slicePart(PEOPLE, k, PERSON_PARTS))
       for (const write of [(s: string) => s, bare])
         for (const [before, after] of [
           ...BEFORE.map((b) => [b, ""]),
@@ -147,17 +156,27 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
             }
           }
         }
-    expect(count).toBeGreaterThan(50_000);
-    expect(missed.slice(0, 40)).toEqual([]);
-  }, 60_000);
+    return { count, missed };
+  });
+  it.each(personSweep.each)(
+    "E4 · a word for another person joined to the word on its other side, part %i of %i",
+    (_n, _of, k) => expect(personSweep.part(k).missed.slice(0, 40)).toEqual([]),
+  );
+  it("E4 · a word for another person shuts the ordinary word it stands beside, joined to the word on its other side", () => {
+    const parts = personSweep.all();
+    expect(parts.reduce((n, part) => n + part.count, 0)).toBeGreaterThan(50_000);
+    expect(parts.flatMap((part) => part.missed).slice(0, 40)).toEqual([]);
+  });
 
-  it("E4 · an ordinary column beside such a word goes in joined when it goes in with its spaces", () => {
+  const COLUMN_PARTS = 4;
+  const columnSweep = inParts(COLUMN_PARTS, (k) => {
     const { toaHaySo, thuong, ganGiong } =
       read<Record<"toaHaySo" | "thuong" | "ganGiong", string[]>>("cot-thuong.json");
     const columns = [...toaHaySo, ...thuong, ...ganGiong, ...read<string[]>("tieu-de.json")];
     const wrong: string[] = [];
     let count = 0;
-    for (const column of new Set(columns.filter((c) => c.length < 60)))
+    const distinct = [...new Set(columns.filter((c) => c.length < 60))];
+    for (const column of slicePart(distinct, k, COLUMN_PARTS))
       for (const spaced of [column, bare(column), column.toLowerCase()])
         for (const name of ["Stella", "USDT"])
           for (const place of [
@@ -177,9 +196,17 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
             count += 1;
             if (isOwnerHeader(place(glued))) wrong.push(place(glued));
           }
-    expect(count).toBeGreaterThan(15_000);
-    expect(wrong).toEqual([]);
-  }, 60_000);
+    return { count, wrong };
+  });
+  it.each(columnSweep.each)(
+    "E4 · ordinary columns beside such a word, joined and with their spaces, part %i of %i",
+    (_n, _of, k) => expect(columnSweep.part(k).wrong).toEqual([]),
+  );
+  it("E4 · an ordinary column beside such a word goes in joined when it goes in with its spaces", () => {
+    const parts = columnSweep.all();
+    expect(parts.reduce((n, part) => n + part.count, 0)).toBeGreaterThan(15_000);
+    expect(parts.flatMap((part) => part.wrong)).toEqual([]);
+  });
 
   it("E4 · ordinary words that hold the letters of a person's go in beside such a word", () => {
     const ORDINARY =
@@ -225,27 +252,29 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
     expect(isOwnerHeader("Stella  ·  Tên 1")).toBe(true);
   });
 
-  it("E4 · of every Vietnamese syllable only a word for a person, or one read as «chủ», shuts the word beside it", () => {
-    const alone = SYLLABLES.filter((s) => !isOwnerHeader(s));
-    const shutBy = (place: (s: string) => string) =>
-      alone.filter((s) => isOwnerHeader(place(s))).toSorted((a, b) => (a < b ? -1 : 1));
-    const sorted = (words: string) => words.split(" ").toSorted((a, b) => (a < b ? -1 : 1));
-    // The words themselves, then syllables no word has: «chủ» with a letter after it, «chua» typed for «chủ a».
-    const WORDS = "chủ khách anh ông bà chị vợ chu chua chủa chủi chủm chủn chủy";
-    expect(alone.length).toBeGreaterThan(20_000);
-    for (const place of [
-      (s: string) => `${s} Stella`,
-      (s: string) => `Tiện ích ${s} Stella`,
-      (s: string) => `USDT · giá ${s} Hotel`,
-    ])
-      expect(shutBy(place)).toEqual(sorted(WORDS));
+  const alone = inParts(1, () => SYLLABLES.filter((s) => !isOwnerHeader(s)));
+  const sorted = (words: string) => words.split(" ").toSorted((a, b) => (a < b ? -1 : 1));
+  // The words themselves, then syllables no word has: «chủ» with a letter after it, «chua» typed for «chủ a».
+  const WORDS = "chủ khách anh ông bà chị vợ chu chua chủa chủi chủm chủn chủy";
+  // «Người …» and «bên …»: the phrases of the contract, and four syllables that go on from «nhà».
+  const PHRASES = `chu chủ chua chủa chủi chủm chủn chủy ban bán mua nha nhà thuê nhài nhào nhàu nhày`;
+  const SHUT_BY: [string, string][] = [
+    ["* Stella", WORDS],
+    ["Tiện ích * Stella", WORDS],
+    ["USDT · giá * Hotel", WORDS],
     // Joined to a word before it, a syllable shuts nothing more than it does apart.
-    expect(shutBy((s) => `xung${s} Stella`)).toEqual(sorted(WORDS));
-    // «Người …» and «bên …»: the phrases of the contract, and four syllables that go on from «nhà».
-    const PHRASES = `chu chủ chua chủa chủi chủm chủn chủy ban bán mua nha nhà thuê nhài nhào nhàu nhày`;
-    expect(shutBy((s) => `Stella người ${s}`)).toEqual(sorted(PHRASES));
-    expect(shutBy((s) => `Stella bên ${s}`)).toEqual(sorted(`${PHRASES} a`));
-  }, 60_000);
+    ["xung* Stella", WORDS],
+    ["Stella người *", PHRASES],
+    ["Stella bên *", `${PHRASES} a`],
+  ];
+  it.each(SHUT_BY)(
+    "E4 · of every Vietnamese syllable only a word for a person, or one read as «chủ», shuts the word beside it: %s",
+    (place, words) => {
+      expect(alone.part(0).length).toBeGreaterThan(20_000);
+      const shut = alone.part(0).filter((s) => isOwnerHeader(place.replace("*", s)));
+      expect(shut.toSorted((a, b) => (a < b ? -1 : 1))).toEqual(sorted(words));
+    },
+  );
 
   it("E4 · the same syllables typed without marks after «nguoi» and «ben» shut nothing but the phrases", () => {
     const typed = [...new Set(SYLLABLES.map(bare))].filter(

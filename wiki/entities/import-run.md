@@ -127,10 +127,11 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - `owner-column-never-imported` (hàng nap-tep-giu-kin-chu-nha): cột mà tên nói về chủ nhà hay cách liên hệ chủ nhà thì
   không ô nào của nó vào sàn, kể cả ở dòng bị bỏ, và không thành trường nào; lời gửi ép nó vào một trường thì bị từ chối.
   Riêng tên cột vẫn nằm ở bản ghi lần nạp và mẫu nhập, để lần sau nhận ra cùng dạng tệp. Tên đọc được cả hai nghĩa thì coi
-  là của chủ nhà: cột bị bỏ có tên trên màn, còn ô đã lưu thì khó gỡ. Ngoại lệ là hai danh sách đóng, vẫn vào sàn:
+  là của chủ nhà: cột bị bỏ có tên trên màn, còn ô đã lưu thì khó gỡ. Ngoại lệ là ba danh sách đóng, vẫn vào sàn:
   cụm quen viết không dấu, đủ khoảng trắng («Ten chuong trinh», «So chua ban», «Ghi chu nhap lieu»), và từ thường tình cờ
   chứa chữ của số máy («Officetel», «Stella», «USDT», «HSĐT»), trừ khi tên cột có chữ chỉ chủ ở bất cứ đâu hoặc có chữ chỉ
-  người khác đứng sát từ ấy (`src/modules/imports/targets.ts`).
+  người khác đứng sát từ ấy (`src/modules/imports/targets.ts`); và 52 tên cột thường viết đúng dấu dưới một ô gộp, có
+  hay không kèm đơn vị đo («Montela · Giá bán (tỷ)», `src/modules/imports/standard-columns.ts`).
 - Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /
   Note» (`HEADER_PLAIN_WORDS` trong `src/modules/imports/known-words.ts`). Ngoại lệ chỉ ở tên cột, không bao giờ ở ô:
   `redactCell` che như trước (Hỏi-3 của hàng NT-K2).

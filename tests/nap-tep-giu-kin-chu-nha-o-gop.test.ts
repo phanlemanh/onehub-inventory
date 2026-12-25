@@ -22,6 +22,7 @@ import { isPersonHeader } from "@/modules/imports/redact";
 import { isStandardColumnName, STANDARD_COLUMN_NAMES } from "@/modules/imports/standard-columns";
 import { HEADER_DICTIONARY, STANDARD_TARGETS, TARGET_CONCEPT } from "@/modules/imports/targets";
 
+import { inParts, slicePart } from "./fixtures/giu-kin-chu-nha/chia-phan";
 import { oldPersonRule, oldRule } from "./fixtures/giu-kin-chu-nha/phep-cu";
 
 const FIXTURES = join(import.meta.dirname, "fixtures", "giu-kin-chu-nha");
@@ -79,13 +80,29 @@ describe("nap-tep-giu-kin-chu-nha · a merged heading over a standard column", (
     expect(pairs([...PROJECTS, "Montela"], STANDARD).filter(isOwnerHeader)).toEqual([]);
   });
 
+  const HEADING_PARTS = 8;
+  const persons = inParts(HEADING_PARTS, (k) => {
+    const all = pairs(slicePart(PERSONS, k, HEADING_PARTS), STANDARD);
+    const each = [...new Set(all)];
+    return {
+      asked: all.length,
+      moved: each.filter((h) => isOwnerHeader(h) !== oldRule(h)),
+      // What sent no value to Claude before still sends none.
+      sends: each.filter((h) => oldPersonRule(h) && !isPersonHeader(h)),
+    };
+  });
+  it.each(persons.each)(
+    "E4 · a standard column under headings about a person, part %i of %i",
+    (_n, _of, k) => {
+      expect(persons.part(k).moved.slice(0, 20)).toEqual([]);
+      expect(persons.part(k).sends.slice(0, 20)).toEqual([]);
+    },
+  );
   it("E4 · under a heading about a person a standard column goes the way it went before the row", () => {
-    const all = pairs(PERSONS, STANDARD);
-    expect(all.length).toBeGreaterThan(100_000);
-    expect(all.filter((h) => isOwnerHeader(h) !== oldRule(h)).slice(0, 20)).toEqual([]);
-    // What sent no value to Claude before still sends none.
-    expect(all.filter((h) => oldPersonRule(h) && !isPersonHeader(h)).slice(0, 20)).toEqual([]);
-  }, 60_000);
+    const parts = persons.all();
+    expect(parts.reduce((n, part) => n + part.asked, 0)).toBeGreaterThan(100_000);
+    expect(parts.flatMap((part) => [...part.moved, ...part.sends]).slice(0, 20)).toEqual([]);
+  });
 
   it("E4 · a person's name that reads as a standard column without its marks is held, and sends no value", () => {
     const over = ["SĐTchủnhà", "Tênchủnhà", "SốTel", "Telbán", "Sốđiệnthoại", "Hotel anh Nam"];
@@ -140,5 +157,46 @@ describe("nap-tep-giu-kin-chu-nha · a merged heading over a standard column", (
       "The 9 Stellars Thu Duc · Giá bán",
       "Viettel Complex · Giá bán",
     ]);
+  });
+});
+
+// The contract's closed list of units, written here and not read from the code.
+const MONEY = "tỷ|triệu|trđ|tr.đ|tr|nghìn|ngàn|đồng|đô|đ|VNĐ|VND|USD|USDT|%".split("|");
+const AFTER = ["", " đồng", " đ", " VNĐ", " VND"];
+const PER = ["", "/m2", "/căn", "/tháng", "/năm"];
+const UNITS = ["m2", ...MONEY.flatMap((m) => AFTER.flatMap((a) => PER.map((p) => m + a + p)))];
+const held = (columns: readonly string[]) => columns.filter((c) => isOwnerHeader(`Montela · ${c}`));
+
+describe("nap-tep-giu-kin-chu-nha · the closed list of units", () => {
+  it("E4 · every unit of the closed list, in brackets after any name and bare after a price, keeps its column", () => {
+    expect(UNITS).toHaveLength(376);
+    expect(held(UNITS.map((u) => `Hướng (${u})`))).toEqual([]);
+    expect(held(UNITS.map((u) => `Giá bán ${u}`))).toEqual([]);
+    expect(held(["m2", "căn", "tháng", "năm"].map((p) => `Giá bán/${p}`))).toEqual([]);
+  });
+
+  it("E4 · nothing else is a unit, and only the last level is the column", () => {
+    const others = ["củ", "cây", "chỉ", "lượng", "euro", "k", "tầng", "ngày", "Nam", "Hoa"];
+    expect(held(others.map((u) => `Giá bán (${u})`))).toHaveLength(others.length);
+    const per = ["ngày", "tầng", "lô", "khách"].map((u) => `Giá bán/${u}`);
+    expect(held(per)).toEqual(per);
+    expect(isOwnerHeader("Khu A · Montela · Giá bán")).toBe(false);
+  });
+
+  it("E4 · two units go with a name, three do not", () => {
+    const two = [
+      "Giá bán/m2 (triệu)",
+      "Giá bán (tỷ)/căn",
+      "Giá thuê USD/m2/tháng",
+      "Giá bán (tỷ) (m2)",
+    ];
+    expect(held(two)).toEqual([]);
+    const three = [
+      "Giá bán/m2/căn (tỷ)",
+      "Giá bán (tỷ) (tỷ) (tỷ)",
+      "Giá bán (tỷ)/m2/căn",
+      "Giá bán/m2 (tỷ)/căn (đ)",
+    ];
+    expect(held(three)).toEqual(three);
   });
 });

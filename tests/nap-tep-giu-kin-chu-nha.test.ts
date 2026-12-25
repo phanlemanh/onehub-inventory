@@ -31,6 +31,7 @@ import {
   oldRule,
   spacesOutRule,
 } from "./fixtures/giu-kin-chu-nha/phep-cu";
+import { inParts, slicePart } from "./fixtures/giu-kin-chu-nha/chia-phan";
 import { roundTwoRule } from "./fixtures/giu-kin-chu-nha/luat-vong-2";
 import { SYLLABLES } from "./fixtures/giu-kin-chu-nha/am-tiet";
 
@@ -141,7 +142,7 @@ const GLUED = OWNER_HEADERS.flatMap((h) => spaceDrops(h));
  * A phrase with letters nobody chose glued before it, after it or both: 40,000 draws for each way of typing, always the
  * same ones. A list of neighbours proves only the neighbours on it. Only what `before` holds typed apart is asked for.
  */
-function gluedToRandomLetters(phrases: readonly string[], before: Rule): string[] {
+function gluedToRandomLetters(phrases: readonly string[], before: Rule) {
   let state = 20261225;
   const below = (n: number) => {
     state = (state + 0x6d2b79f5) | 0;
@@ -154,16 +155,23 @@ function gluedToRandomLetters(phrases: readonly string[], before: Rule): string[
     below(3) === 0
       ? ""
       : Array.from({ length: 1 + below(6) }, () => LETTERS[below(LETTERS.length)]).join("");
-  const drawn = TYPINGS.flatMap((as) =>
+  // All the draws first, in one order, whichever way of typing is asked for first.
+  const draws = TYPINGS.map(() =>
     Array.from({ length: 40_000 }, () => {
       const phrase = phrases[below(phrases.length)]!;
       const [a, b] = [some(), some()];
       const inside = below(2) === 0 ? phrase : phrase.replaceAll(" ", "");
-      return before(as(`${a} ${phrase} ${b}`)) ? [as(a + inside + b)] : [];
-    }).flat(),
+      return [`${a} ${phrase} ${b}`, a + inside + b] as const;
+    }),
   );
-  return [...new Set(drawn)];
+  return inParts(TYPINGS.length, (k) => {
+    const as = TYPINGS[k]!;
+    const kept = draws[k]!.filter(([apart]) => before(as(apart)));
+    return [...new Set(kept.map(([, glued]) => as(glued)))];
+  });
 }
+const NEAR_OWNER = inParts(1, () => gluedToRandomLetters(WRITTEN.cumChuNha, oldRule));
+const NEAR_PERSON = inParts(1, () => gluedToRandomLetters(WRITTEN.cumNguoi, oldPersonRule));
 /** The owner headers that, glued to a name, a room or one letter, are letter for letter another word: all of them. */
 const LETTER_FOR_LETTER = [
   // Ordinary columns of AC-4, with their marks or without: a file, a body of the state, the developer, a new town.
@@ -239,9 +247,9 @@ describe("E1 · an owner header with its spaces dropped", () => {
     expect(missedBy(isOwnerHeader, [...glued, ...glued.map((h) => h.toUpperCase())])).toEqual([]);
   });
 
-  it("E1 · the 54 headers and 16 phrases with a name, a room, a month or a building beside them are held glued", () => {
-    expect(WRITTEN.tenPhongToa).toHaveLength(104);
-    const glued = TYPINGS.flatMap((as) =>
+  const besideNames = inParts(TYPINGS.length, (k) => {
+    const as = TYPINGS[k]!;
+    const glued = new Set(
       [...OWNER_HEADERS, ...WRITTEN.cumChuNha].flatMap((h) =>
         WRITTEN.tenPhongToa
           .flatMap((x) => [as(`${h} ${x}`), as(`${x} ${h}`)])
@@ -249,11 +257,27 @@ describe("E1 · an owner header with its spaces dropped", () => {
           .flatMap(oneSpaceOrAll),
       ),
     );
-    expect(new Set(glued).size).toBeGreaterThan(100_000);
-    // What still gets through is this list and nothing else: each is letter for letter another word.
-    const missed = missedBy(isOwnerHeader, glued).map((h) => h.replaceAll(" ", "").toUpperCase());
-    const last = (h: string) => h.replace(/^.*(?=LIENHEM$|LIENLACH$|GHICHUNHAN$|CHUNHAT$)/, "");
-    expect(new Set(missed.map(last))).toEqual(new Set(LETTER_FOR_LETTER));
+    return { glued, missed: missedBy(isOwnerHeader, [...glued]) };
+  });
+  // What still gets through is this list and nothing else: each is letter for letter another word.
+  const lastWords = (missed: readonly string[]) =>
+    missed
+      .map((h) => h.replaceAll(" ", "").toUpperCase())
+      .map((h) => h.replace(/^.*(?=LIENHEM$|LIENLACH$|GHICHUNHAN$|CHUNHAT$)/, ""));
+  it.each(besideNames.each)(
+    "E1 · the headers and phrases with a name, a room, a month or a building beside them, way %i of %i",
+    (_n, _of, k) => {
+      const missed = lastWords(besideNames.part(k).missed);
+      expect(missed.filter((h) => !LETTER_FOR_LETTER.includes(h))).toEqual([]);
+    },
+  );
+  it("E1 · the 54 headers and 16 phrases with a name, a room, a month or a building beside them are held glued", () => {
+    expect(WRITTEN.tenPhongToa).toHaveLength(104);
+    const parts = besideNames.all();
+    expect(new Set(parts.flatMap((part) => [...part.glued])).size).toBeGreaterThan(100_000);
+    expect(new Set(lastWords(parts.flatMap((part) => part.missed)))).toEqual(
+      new Set(LETTER_FOR_LETTER),
+    );
     for (const h of [
       "CHU NHAP1203",
       "CHU NHAP.1203",
@@ -270,36 +294,55 @@ describe("E1 · an owner header with its spaces dropped", () => {
       expect([h, isOwnerHeader(h)]).toEqual([h, true]);
   });
 
+  const randomOwner = inParts(TYPINGS.length, (k) =>
+    missedBy(isOwnerHeader, NEAR_OWNER.part(0).part(k)),
+  );
+  it.each(randomOwner.each)(
+    "E1 · glued to letters drawn at random, way of typing %i of %i",
+    (_n, _of, k) => {
+      const missed = randomOwner.part(k);
+      expect(missed.filter((h) => !RUNS_INTO.some((word) => word.test(h)))).toEqual([]);
+    },
+  );
   it("E1 · glued to letters drawn at random, only what runs into an ordinary word gets through", () => {
-    const glued = gluedToRandomLetters(WRITTEN.cumChuNha, oldRule);
-    expect(glued.length).toBeGreaterThan(160_000);
-    const missed = missedBy(isOwnerHeader, glued);
-    expect(missed.filter((h) => !RUNS_INTO.some((word) => word.test(h)))).toEqual([]);
+    const glued = new Set(NEAR_OWNER.part(0).all().flat());
+    expect(glued.size).toBeGreaterThan(160_000);
+    const missed = new Set(randomOwner.all().flat());
     // The number itself, so a rule that lets more through under the same words is seen.
-    expect([glued.length, missed.length]).toEqual([167_597, 114]);
+    expect([glued.size, missed.size]).toEqual([167_597, 114]);
   });
 
-  it("E1 · each phrase glued to every syllable of Vietnamese, before it and after it, is held", () => {
+  const SYLLABLE_PARTS = 8;
+  /** The phrases of one part before and after every syllable, the space between them and their own dropped. */
+  const gluedToSyllables = (phrases: readonly string[], syllables: readonly string[]) =>
+    phrases.flatMap((phrase) => {
+      const whole = phrase.replaceAll(" ", "");
+      return syllables.flatMap((s) => [whole + s, s + whole]);
+    });
+  it("E1 · each phrase is held apart from a syllable, so each may be asked for glued to one", () => {
     expect(SYLLABLES).toHaveLength(20_388);
-    const glued = (as: (s: string) => string) =>
-      WRITTEN.cumChuNha.flatMap((phrase) =>
-        SYLLABLES.flatMap((s) => [`${phrase} ${s}`, `${s} ${phrase}`])
-          .map(as)
-          .filter(oldRule)
-          .map((h) => h.replaceAll(" ", "")),
-      );
-    expect(
-      missedBy(
-        isOwnerHeader,
-        glued((s) => s),
-      ),
-    ).toEqual([]);
-    const bare = missedBy(
-      isOwnerHeader,
-      glued((s) => plainLetters(s).toUpperCase()),
+    expect(new Set(SYLLABLES.filter((s) => s.includes(" ")))).toEqual(new Set());
+    const [first, last] = [SYLLABLES[0]!, SYLLABLES.at(-1)!];
+    const apart = WRITTEN.cumChuNha.flatMap((p) => [`${p} ${first}`, `${last} ${p}`]);
+    expect(missedBy(oldRule, apart)).toEqual([]);
+  });
+  it.each(inParts(SYLLABLE_PARTS, () => []).each)(
+    "E1 · phrases glued to every syllable of Vietnamese, before it and after it, are held, part %i of %i",
+    (_n, _of, k) => {
+      const phrases = slicePart(WRITTEN.cumChuNha, k, SYLLABLE_PARTS);
+      expect(phrases).toHaveLength(2);
+      expect(missedBy(isOwnerHeader, gluedToSyllables(phrases, SYLLABLES))).toEqual([]);
+    },
+  );
+  it("E1 · each phrase glued to every syllable in capitals without marks is held, but for six words", () => {
+    const capitals = (all: readonly string[]) => [
+      ...new Set(all.map((s) => plainLetters(s).toUpperCase())),
+    ];
+    const glued = gluedToSyllables(capitals(WRITTEN.cumChuNha), capitals(SYLLABLES));
+    expect(new Set(missedBy(isOwnerHeader, [...new Set(glued)]))).toEqual(
+      new Set(["HOTEL", "MOTEL", "INTEL", "MANTEL", "MATTEL", "USDT"]),
     );
-    expect(new Set(bare)).toEqual(new Set(["HOTEL", "MOTEL", "INTEL", "MANTEL", "MATTEL", "USDT"]));
-  }, 60_000);
+  });
 
   it("E1 · the 91 spellings of the reader's set are held, words cut short with a stop or a slash among them", () => {
     expect(READER.phaiBo).toHaveLength(91);
@@ -310,42 +353,46 @@ describe("E1 · an owner header with its spaces dropped", () => {
     }
   });
 
-  it("E1 · typed without marks, only the phrases of the closed list get through, and every one of them", () => {
-    const plain = [...new Set(SYLLABLES.map((s) => plainLetters(s)))];
-    // What can stand right after «chu»: any letter alone, and the words a person is called by.
-    const next = [
-      ..."abcdefghiklmnopqrstuvxy",
-      ..."ong ba anh chi em co chu bac cau di an yen".split(" "),
-    ];
-    const sweep = (before: string, listed: readonly string[], heads: readonly string[]) => {
-      const beyond = new Set(
-        listed.filter((l) => l.split(" ").length - before.split(" ").length === 2),
-      );
-      const middles = [...new Set([...beyond].map((l) => l.split(" ").slice(0, -1).join(" ")))];
-      const tried = [
-        ...heads.flatMap((h) => plain.map((s) => `${before}${h} ${s}`)),
-        ...middles.flatMap((m) => plain.map((s) => `${m} ${s}`)),
-      ];
-      return tried;
-    };
-    const through = (first: string, tried: readonly string[]) =>
-      new Set(
-        missedBy(
-          isOwnerHeader,
-          tried.map((x) => first + x),
-        ).map((h) => h.slice(first.length)),
-      );
-    // «chung …» is no phrase of the list: «Tên chung cư», «Số chung» are read as one word whatever follows.
-    const after = sweep(
-      "chu",
-      WRITTEN.cumQuenSauTen,
-      next.filter((h) => h !== "ng"),
+  const bareSyllables = inParts(1, () => [...new Set(SYLLABLES.map((s) => plainLetters(s)))]);
+  // What can stand right after «chu»: any letter alone, and the words a person is called by.
+  const next = [
+    ..."abcdefghiklmnopqrstuvxy",
+    ..."ong ba anh chi em co chu bac cau di an yen".split(" "),
+  ];
+  const sweep = (before: string, listed: readonly string[], heads: readonly string[]) => {
+    const beyond = new Set(
+      listed.filter((l) => l.split(" ").length - before.split(" ").length === 2),
     );
-    for (const first of ["Ten ", "So ", "DT "])
-      expect([first, through(first, after)]).toEqual([first, new Set(WRITTEN.cumQuenSauTen)]);
+    const middles = [...new Set([...beyond].map((l) => l.split(" ").slice(0, -1).join(" ")))];
+    const tried = [
+      ...heads.flatMap((h) => bareSyllables.part(0).map((s) => `${before}${h} ${s}`)),
+      ...middles.flatMap((m) => bareSyllables.part(0).map((s) => `${m} ${s}`)),
+    ];
+    return tried;
+  };
+  const through = (first: string, tried: readonly string[]) =>
+    new Set(
+      missedBy(
+        isOwnerHeader,
+        tried.map((x) => first + x),
+      ).map((h) => h.slice(first.length)),
+    );
+  // «chung …» is no phrase of the list: «Tên chung cư», «Số chung» are read as one word whatever follows.
+  it.each(["Ten ", "So ", "DT "])(
+    "E1 · typed without marks, only the phrases of the closed list get through after «%s», and every one of them",
+    (first) => {
+      const after = sweep(
+        "chu",
+        WRITTEN.cumQuenSauTen,
+        next.filter((h) => h !== "ng"),
+      );
+      expect(through(first, after)).toEqual(new Set(WRITTEN.cumQuenSauTen));
+    },
+  );
+  it("E1 · typed without marks, only the phrases of the closed list get through after «Ghi chu nha», and every one", () => {
     const noted = through("Ghi ", sweep("chu nha", WRITTEN.cumQuenChuNha, next));
     expect(noted).toEqual(new Set(WRITTEN.cumQuenChuNha));
-  }, 60_000);
+  });
 
   it("E1 · the 19, 12 and 11 spellings found by review are held", () => {
     expect(REVIEWED).toHaveLength(42);
@@ -688,34 +735,46 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
     expect(isOwnerHeader("Stella · Chủ")).toBe(true);
   });
 
-  it("E4 · what the rule of round two dropped goes in only with a word of the written list in it", () => {
-    const named = new RegExp(
-      `(?<!\\p{L})(?:${[...ORDINARY.tel, ...ORDINARY.phone, "usdt"].join("|")})(?!\\p{L})`,
-      "iu",
-    );
-    const contacts = ["SĐT", "Tel", "tel", "TEL", "Phone", "Zalo", "chủ", "Chủ nhà", "khách"];
-    const joined = [...ORDINARY.tel, ...ORDINARY.phone, ...ORDINARY.rieng].flatMap((w) =>
-      contacts.flatMap((c) =>
-        ["", " ", "-", " · "].flatMap((by) =>
-          TYPINGS.flatMap((as) => [as(w + by + c), as(c + by + w)]),
-        ),
+  const named = new RegExp(
+    `(?<!\\p{L})(?:${[...ORDINARY.tel, ...ORDINARY.phone, "usdt"].join("|")})(?!\\p{L})`,
+    "iu",
+  );
+  const CONTACTS = ["SĐT", "Tel", "tel", "TEL", "Phone", "Zalo", "chủ", "Chủ nhà", "khách"];
+  const joinedTyped = (as: (s: string) => string) =>
+    [...ORDINARY.tel, ...ORDINARY.phone, ...ORDINARY.rieng].flatMap((w) =>
+      CONTACTS.flatMap((c) =>
+        ["", " ", "-", " · "].flatMap((by) => [as(w + by + c), as(c + by + w)]),
       ),
     );
-    const all = [
-      ...gluedToRandomLetters(WRITTEN.cumChuNha, oldRule),
-      ...gluedToWords(WRITTEN.cumChuNha, oldRule),
-      ...joined,
-      ...GLUED,
-      ...READER.phaiBo.map((h) => h.tieuDe),
-      ...WRITTEN.canhChuaCum,
-      ...WRITTEN.chuaCum,
-    ];
-    expect(all.length).toBeGreaterThan(200_000);
-    const opened = all.filter((h) => roundTwoRule(h) && !isOwnerHeader(h));
+  // Asked of the rule of today first: what it holds was never opened, whatever the rule of round two said of it.
+  const openedSince = inParts(2 * TYPINGS.length + 1, (k) => {
+    const n = TYPINGS.length;
+    const all =
+      k < n
+        ? NEAR_OWNER.part(0).part(k)
+        : k < 2 * n
+          ? joinedTyped(TYPINGS[k - n]!)
+          : [
+              ...gluedToWords(WRITTEN.cumChuNha, oldRule),
+              ...GLUED,
+              ...READER.phaiBo.map((h) => h.tieuDe),
+              ...WRITTEN.canhChuaCum,
+              ...WRITTEN.chuaCum,
+            ];
+    const opened = [...new Set(all)].filter((h) => !isOwnerHeader(h) && roundTwoRule(h));
+    return { asked: all.length, opened };
+  });
+  const asTyped = new RegExp(`(?<!\\p{L})(?:${ORDINARY.rieng.join("|")})(?!\\p{L})`, "u"); // «Hometel», not «HOMETEL»
+  const isNamed = (h: string) => named.test(h) || asTyped.test(h);
+  it.each(openedSince.each)(
+    "E4 · what the rule of round two dropped, part %i of %i, goes in only with a word of the list",
+    (_n, _of, k) => expect(openedSince.part(k).opened.filter((h) => !isNamed(h))).toEqual([]),
+  );
+  it("E4 · what the rule of round two dropped goes in only with a word of the written list in it", () => {
+    expect(openedSince.all().reduce((n, part) => n + part.asked, 0)).toBeGreaterThan(200_000);
+    const opened = openedSince.all().flatMap((part) => part.opened);
     expect(opened.length).toBeGreaterThan(50); // the red direction: a rule that opens nothing would prove nothing
-    const asTyped = new RegExp(`(?<!\\p{L})(?:${ORDINARY.rieng.join("|")})(?!\\p{L})`, "u"); // «Hometel», not «HOMETEL»
-    const besides = opened.filter((h) => !named.test(h) && !asTyped.test(h));
-    expect(besides).toEqual([]);
+    expect(opened.filter((h) => !isNamed(h))).toEqual([]);
     // Beside a phone or a word for the owner nothing was opened, but for a project's heading over a column of its own.
     const phoneToo = opened.filter(
       (h) =>
@@ -723,7 +782,7 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
         !/ · khách(?: thuê)?$/i.test(h),
     );
     expect(phoneToo).toEqual([]);
-  }, 60_000);
+  });
 
   it("E4 · an ordinary column with a capital for each word, or an abbreviation before it, is left alone", () => {
     const COLUMNS =
@@ -746,15 +805,23 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
     expect(heldBy(oldRule, WRITTEN.boThem)).toEqual([]);
   });
 
-  it("E4 · an ordinary word before every syllable of Vietnamese, with its marks, is left alone", () => {
-    const starts = "Ghi chú,Chú,Chủ,Số,Tên,Hồ sơ,DT,Liền,Căn,HSĐT,TSĐT,CSĐT,CĐT,KĐT".split(",");
-    const typed = starts.flatMap((a) => SYLLABLES.map((s) => `${a} ${s}`));
-    const taken = heldBy(isOwnerHeader, typed).filter((h) => !oldRule(h));
-    // Only a syllable that starts with «chu» or «chủ» as «chủ» does; none of them is a word of a sheet.
-    expect(new Set(taken.map((h) => h.replace(/^(?:Số|Tên|Hồ sơ|DT|[HTC]SĐT) /, "")))).toEqual(
-      new Set(NOT_WORDS),
+  const STARTS = "Ghi chú,Chú,Chủ,Số,Tên,Hồ sơ,DT,Liền,Căn,HSĐT,TSĐT,CSĐT,CĐT,KĐT".split(",");
+  const START_PARTS = 7;
+  const takenBy = inParts(START_PARTS, (k) => {
+    const typed = slicePart(STARTS, k, START_PARTS).flatMap((a) =>
+      SYLLABLES.map((s) => `${a} ${s}`),
     );
-  }, 60_000);
+    const taken = heldBy(isOwnerHeader, typed).filter((h) => !oldRule(h));
+    return taken.map((h) => h.replace(/^(?:Số|Tên|Hồ sơ|DT|[HTC]SĐT) /, ""));
+  });
+  it.each(takenBy.each)(
+    "E4 · ordinary words before every syllable of Vietnamese, part %i of %i",
+    (_n, _of, k) => expect(takenBy.part(k).filter((left) => !NOT_WORDS.includes(left))).toEqual([]),
+  );
+  it("E4 · an ordinary word before every syllable of Vietnamese, with its marks, is left alone", () => {
+    // Only a syllable that starts with «chu» or «chủ» as «chủ» does; none of them is a word of a sheet.
+    expect(new Set(takenBy.all().flat())).toEqual(new Set(NOT_WORDS));
+  });
 
   it("E4 · a glued header of 200 letters is read under 100 ms, 500 of them under 2 s, a full cell under 1 s", () => {
     const units = [
@@ -895,12 +962,19 @@ describe("E9 · what Claude is asked about a column of a person", () => {
     expect(missedBy(isPersonHeader, glued)).toEqual([]);
   });
 
+  const randomPerson = inParts(TYPINGS.length, (k) =>
+    missedBy(isPersonHeader, NEAR_PERSON.part(0).part(k)),
+  );
+  const ENGLISH = /exten[dst]|tenan[ct]|tennis|tender/i;
+  it.each(randomPerson.each)(
+    "E9 · glued to letters drawn at random, way of typing %i of %i",
+    (_n, _of, k) => expect(randomPerson.part(k).filter((h) => !ENGLISH.test(h))).toEqual([]),
+  );
   it("E9 · glued to letters drawn at random, only what holds an English word sends its values", () => {
-    const glued = gluedToRandomLetters(WRITTEN.cumNguoi, oldPersonRule);
-    expect(glued.length).toBeGreaterThan(150_000);
-    const missed = missedBy(isPersonHeader, glued);
-    expect(missed.filter((h) => !/exten[dst]|tenan[ct]|tennis|tender/i.test(h))).toEqual([]);
-    expect(missed.length).toBeLessThan(10);
+    expect(new Set(NEAR_PERSON.part(0).all().flat()).size).toBeGreaterThan(150_000);
+    const missed = new Set(randomPerson.all().flat());
+    expect([...missed].filter((h) => !ENGLISH.test(h))).toEqual([]);
+    expect(missed.size).toBeLessThan(10);
   });
 
   it("E9 · a word about a person with a character nobody sees, at any place of it, sends no value", () => {

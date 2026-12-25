@@ -11,17 +11,17 @@ const STORE = "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts";
 /** `also`: a file of the module that must pass whole, with its least number of cases; this branch may add cases to it. */
 /** `old`: files of earlier rows that must pass whole and that this branch does not edit, each with its least number of cases. */
 const MEASURES = {
-  E1: { file: RULE, cases: 12 },
+  E1: { file: RULE, cases: 34 },
   E2: { file: RULE, cases: 3 },
   E3: { file: RULE, cases: 4 },
   E4: {
     file: RULE,
-    cases: 13,
+    cases: 31,
     also: {
       "src/modules/imports/reread.test.ts": 9,
-      "tests/nap-tep-giu-kin-chu-nha-dai.test.ts": 6,
-      "tests/nap-tep-giu-kin-chu-nha-dinh.test.ts": 7,
-      "tests/nap-tep-giu-kin-chu-nha-o-gop.test.ts": 8,
+      "tests/nap-tep-giu-kin-chu-nha-dai.test.ts": 26,
+      "tests/nap-tep-giu-kin-chu-nha-dinh.test.ts": 34,
+      "tests/nap-tep-giu-kin-chu-nha-o-gop.test.ts": 19,
     },
     old: { "tests/nhap-excel-ghep-cot.test.ts": 10, "tests/nhap-tep-ghep-cot-dap-an.test.ts": 3 },
   },
@@ -29,7 +29,7 @@ const MEASURES = {
   E6: { file: STORE, cases: 3, config: "vitest.db.config.ts" },
   E7: { file: STORE, cases: 2, config: "vitest.db.config.ts" },
   E8: { file: SCREEN, cases: 5 },
-  E9: { file: RULE, cases: 8, old: { "tests/nap-tep-ai-ro-ri.test.ts": 8 } },
+  E9: { file: RULE, cases: 13, old: { "tests/nap-tep-ai-ro-ri.test.ts": 8 } },
 };
 
 const id = process.argv[2];

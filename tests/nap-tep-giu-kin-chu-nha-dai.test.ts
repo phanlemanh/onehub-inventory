@@ -6,8 +6,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { fold } from "@/modules/company-config";
-import { isOwnerHeader, ORDINARY_PHONE, ORDINARY_TEL } from "@/modules/imports/targets";
+import {
+  isOwnerHeader as ownerRule,
+  ORDINARY_PHONE,
+  ORDINARY_TEL,
+} from "@/modules/imports/targets";
 
+import { inParts, remembered, slicePart } from "./fixtures/giu-kin-chu-nha/chia-phan";
 import { roundOneRule } from "./fixtures/giu-kin-chu-nha/luat-vong-1";
 import { roundTwoRule } from "./fixtures/giu-kin-chu-nha/luat-vong-2";
 
@@ -17,6 +22,7 @@ const ORDINARY = read<Record<"tel" | "phone" | "rieng", string[]>>("ten-thuong.j
 const WRITTEN = read<Record<"chuaCum" | "canhChuaCum", string[]>>("cach-viet.json");
 
 type Rule = (header: string) => boolean;
+const isOwnerHeader = remembered(ownerRule);
 const missedBy = (rule: Rule, headers: readonly string[]) => headers.filter((h) => !rule(h));
 
 const NAMES = ["Stella", "Hotel", "OFFICETEL", "Hometel", "USDT", "Interphone"].map((n) =>
@@ -52,8 +58,8 @@ const ways = (name: string, title: string, column: string) =>
 const alsoGlued = (columns: readonly string[]) => [
   ...new Set(columns.flatMap((c) => [c, c.replaceAll(" ", "")])),
 ];
-const between = (columns: readonly string[]) =>
-  NAMES.flatMap((n) => titles.flatMap((t) => columns.flatMap((c) => ways(n, t, c))));
+const between = (columns: readonly string[], names: readonly string[] = NAMES) =>
+  names.flatMap((n) => titles.flatMap((t) => columns.flatMap((c) => ways(n, t, c))));
 
 /** The words for a person as the contract writes them; a gap here is a gap in the measure, not in the rule. */
 const OWNERS = ["chủ", "owner", "landlord", "lessor", "seller", "vendor"];
@@ -71,18 +77,33 @@ const NOBODY =
   /(?<![a-z])(?:chu ?(?:dau ?tu|quyen|tri|truong|dong|de|yeu|the|ky|vi|trinh)|khach ?san|(?:phong|nha) khach|ghi ?chu)(?![a-z])/g;
 
 describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
-  it("E4 · a title of any length between a name and a column never changes the answer", () => {
+  const long = inParts(NAMES.length, (k) => {
+    const names = [NAMES[k]!];
     const held = [
-      ...between(alsoGlued(OWNER_COLUMNS)),
-      ...NAMES.flatMap((n) =>
+      ...between(alsoGlued(OWNER_COLUMNS), names),
+      ...names.flatMap((n) =>
         titles.flatMap((t) => NAME_COLUMNS.flatMap((c) => ways(n, t, c).slice(0, 1))),
       ),
     ];
-    const free = between(alsoGlued(ORDINARY_COLUMNS));
-    expect(held.length).toBeGreaterThan(10_000);
-    expect(free.length).toBeGreaterThan(5_000);
-    expect(missedBy(isOwnerHeader, held)).toEqual([]);
-    expect(free.filter(isOwnerHeader)).toEqual([]);
+    const free = between(alsoGlued(ORDINARY_COLUMNS), names);
+    return {
+      asked: [held.length, free.length] as const,
+      missed: missedBy(isOwnerHeader, held),
+      taken: free.filter(isOwnerHeader),
+    };
+  });
+  it.each(long.each)(
+    "E4 · a title of any length between a name and a column, name %i of %i",
+    (_n, _of, k) => {
+      expect(long.part(k).missed).toEqual([]);
+      expect(long.part(k).taken).toEqual([]);
+    },
+  );
+  it("E4 · a title of any length between a name and a column never changes the answer", () => {
+    const sum = (at: 0 | 1) => long.all().reduce((n, part) => n + part.asked[at], 0);
+    expect(sum(0)).toBeGreaterThan(10_000);
+    expect(sum(1)).toBeGreaterThan(5_000);
+    expect(long.all().flatMap((part) => [...part.missed, ...part.taken])).toEqual([]);
   });
 
   it("E4 · a row of dashes of any length is no distance between a name and a person", () => {
@@ -130,36 +151,36 @@ describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
     expect(missedBy(isOwnerHeader, beside)).toEqual([]);
   });
 
-  it("E4 · what round one or round two dropped goes in only for a word of the list, with nobody named in it", () => {
-    const words = [...ORDINARY.tel, ...ORDINARY.phone, "usdt"].join("|");
-    const listed = new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "giu");
-    const asTyped = new RegExp(`(?<!\\p{L})(?:${ORDINARY.rieng.join("|")})(?!\\p{L})`, "gu");
-    // A capital after a small letter shows where a space was dropped: «hotelsTầng» is read as two words.
-    const plain = (h: string) =>
-      h
-        .replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ")
-        .replace(listed, "x")
-        .replace(asTyped, "x");
-    // A phone or an owner shuts the word from anywhere, a guest only from beside it; «x» is where the word stood.
-    const contact =
-      /(?<![a-z])(?:sdt|tel|phone|zalo)(?![a-z])|chu(?:ho|moi|nha)?(?![a-z])|owner|landlord|lessor|seller|vendor/;
-    const guest =
-      /(?<![a-z])x[^a-z]+(?:khach|(?:nguoi|ben) ?ban)(?![a-z])|(?:khach(?: ?thue)?|(?:nguoi|ben) ?ban)[^a-z]+x(?![a-z])/;
-    /** What may never be opened: a phone or a person beside the word, or a column that is held without the word. */
-    const isWrong = (h: string) => {
-      const rest = plain(h);
-      const column = h.includes(" · ") ? h.slice(h.lastIndexOf(" · ") + 3) : "";
-      if (
-        !/(?<!\p{L})x(?!\p{L})/u.test(rest) ||
-        roundTwoRule(rest) ||
-        (column !== "" && roundTwoRule(plain(column)))
-      )
-        return true;
-      const text = fold(rest).replace(NOBODY, " ");
-      // A column of its own about a guest or a seller goes the way it goes alone: a limit written in gioi-han.md.
-      const isGuestsColumn = / · (?:khach|khach ?thue|(?:nguoi|ben) ?ban)$/.test(fold(h));
-      return contact.test(text) || (guest.test(text) && !isGuestsColumn);
-    };
+  const words = [...ORDINARY.tel, ...ORDINARY.phone, "usdt"].join("|");
+  const listed = new RegExp(`(?<!\\p{L})(?:${words})(?!\\p{L})`, "giu");
+  const asTyped = new RegExp(`(?<!\\p{L})(?:${ORDINARY.rieng.join("|")})(?!\\p{L})`, "gu");
+  // A capital after a small letter shows where a space was dropped: «hotelsTầng» is read as two words.
+  const plain = (h: string) =>
+    h
+      .replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ")
+      .replace(listed, "x")
+      .replace(asTyped, "x");
+  // A phone or an owner shuts the word from anywhere, a guest only from beside it; «x» is where the word stood.
+  const contact =
+    /(?<![a-z])(?:sdt|tel|phone|zalo)(?![a-z])|chu(?:ho|moi|nha)?(?![a-z])|owner|landlord|lessor|seller|vendor/;
+  const guest =
+    /(?<![a-z])x[^a-z]+(?:khach|(?:nguoi|ben) ?ban)(?![a-z])|(?:khach(?: ?thue)?|(?:nguoi|ben) ?ban)[^a-z]+x(?![a-z])/;
+  /** What may never be opened: a phone or a person beside the word, or a column that is held without the word. */
+  const isWrong = (h: string) => {
+    const rest = plain(h);
+    const column = h.includes(" · ") ? h.slice(h.lastIndexOf(" · ") + 3) : "";
+    if (
+      !/(?<!\p{L})x(?!\p{L})/u.test(rest) ||
+      roundTwoRule(rest) ||
+      (column !== "" && roundTwoRule(plain(column)))
+    )
+      return true;
+    const text = fold(rest).replace(NOBODY, " ");
+    // A column of its own about a guest or a seller goes the way it goes alone: a limit written in gioi-han.md.
+    const isGuestsColumn = / · (?:khach|khach ?thue|(?:nguoi|ben) ?ban)$/.test(fold(h));
+    return contact.test(text) || (guest.test(text) && !isGuestsColumn);
+  };
+  it("E4 · the filter of what may never be opened knows a bad header from a good one", () => {
     // The filter itself, first: typed with marks or without, near or far, in a column of its own or not.
     const bad =
       "Stella SDT|SDT Stella|STELLA KHACH|Hotel chu|stella chủ|Stella · Tên 1|Interphone · Họ tên|Montela|Hotel tel|USDT owner|Vợchủ Stella|Stella · Têncủachủ|Ngườibán Hotel|chuho Stella".split(
@@ -169,23 +190,48 @@ describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
     expect(["Stella", "Giá USDT", "Hotel chủ đầu tư", "Stella · Khách"].filter(isWrong)).toEqual(
       [],
     );
+  });
 
-    const letters = (s: string) =>
-      s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-    const cols = alsoGlued([
-      ...[...OWNER_COLUMNS, ...NAME_COLUMNS, ...ORDINARY_COLUMNS],
-      ...["Khách", "Khách thuê", "Người bán", "Bên bán", "Tên người bán"],
-    ]);
-    const near = [...ORDINARY.tel, ...ORDINARY.phone, ...ORDINARY.rieng].flatMap((w) =>
+  const letters = (s: string) =>
+    s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+  const cols = alsoGlued([
+    ...[...OWNER_COLUMNS, ...NAME_COLUMNS, ...ORDINARY_COLUMNS],
+    ...["Khách", "Khách thuê", "Người bán", "Bên bán", "Tên người bán"],
+  ]);
+  const listedWords = [...ORDINARY.tel, ...ORDINARY.phone, ...ORDINARY.rieng];
+  const near = (some: readonly string[]) =>
+    some.flatMap((w) =>
       cols.flatMap((c) =>
         ["", " ", "-", " · "].flatMap((by) => [w + by + c, c + by + w, letters(w + by + c)]),
       ),
     );
-    const all = [...near, ...between(cols), ...WRITTEN.chuaCum, ...WRITTEN.canhChuaCum];
-    for (const before of [roundOneRule, roundTwoRule]) {
-      const opened = all.filter((h) => before(h) && !isOwnerHeader(h));
-      expect(opened.length).toBeGreaterThan(50); // a rule that opens nothing would prove nothing
-      expect(opened.filter(isWrong)).toEqual([]);
-    }
-  }, 60_000);
+  const NEAR_PARTS = 6;
+  // Asked of the rule of today first: what it holds was never opened, whatever the rules of before said of it.
+  const opened = inParts(NEAR_PARTS + NAMES.length + 1, (k) => {
+    const some =
+      k < NEAR_PARTS
+        ? near(slicePart(listedWords, k, NEAR_PARTS))
+        : k < NEAR_PARTS + NAMES.length
+          ? between(cols, [NAMES[k - NEAR_PARTS]!])
+          : [...WRITTEN.chuaCum, ...WRITTEN.canhChuaCum];
+    const free = [...new Set(some)].filter((h) => !isOwnerHeader(h));
+    const [one, two] = [free.filter(roundOneRule), free.filter(roundTwoRule)];
+    return {
+      one: one.length,
+      two: two.length,
+      wrong: [...new Set([...one, ...two])].filter(isWrong),
+    };
+  });
+  it.each(opened.each)(
+    "E4 · what round one or round two dropped, part %i of %i, goes in only for a word of the list",
+    (_n, _of, k) => {
+      expect(opened.part(k).wrong).toEqual([]);
+    },
+  );
+  it("E4 · what round one or round two dropped goes in only for a word of the list, with nobody named in it", () => {
+    // A rule that opens nothing would prove nothing.
+    for (const round of ["one", "two"] as const)
+      expect(opened.all().reduce((n, part) => n + part[round], 0)).toBeGreaterThan(50);
+    expect(opened.all().flatMap((part) => part.wrong)).toEqual([]);
+  });
 });
