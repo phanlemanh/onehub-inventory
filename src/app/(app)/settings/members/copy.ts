@@ -26,6 +26,8 @@ export const MEMBERS_COPY = {
   alreadyMember: "Email này đã ở trong sàn.",
   lastAdmin: (admin: string) =>
     `Mỗi sàn cần ít nhất một ${admin}. Gán vai này cho người khác trước.`,
+  rolesStale:
+    "Vai của người này vừa được người khác đổi. Các ô trên là vai mới; bạn chọn lại rồi lưu.",
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
   invited: (name: string) => `Đã mời ${name}`,

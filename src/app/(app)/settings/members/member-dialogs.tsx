@@ -213,24 +213,41 @@ export function InviteDialog({
   );
 }
 
-/** «Change roles» of one member; the last company admin cannot drop the role. */
+const sameRoles = (a: readonly Role[], b: readonly Role[]) =>
+  a.length === b.length && a.every((r) => b.includes(r));
+
+/**
+ * «Change roles» of one member; the last company admin cannot drop the role. The send carries the roles this dialog
+ * opened with (`seen`), whatever the list behind it reads meanwhile. Another person changed them first: the server
+ * refuses, the dialog stays with the roles held now, and `onRoles` gives them to the row, as it does after a save.
+ */
 export function RolesDialog({
   member,
   labels,
+  onRoles,
   onSaved,
   ...given
 }: {
   member: Member;
   labels: MembersLabels;
+  onRoles: (roles: Role[]) => void;
   onSaved: () => void;
 } & Opened) {
   const [open, setOpen, controlled] = useOpened(given);
   const [roles, setRoles] = useState<Role[]>(member.roles);
+  const [seen, setSeen] = useState<Role[]>(member.roles);
+  // The server refused once because the roles had changed: the boxes hold the new ones until the person picks again.
+  const [stale, setStale] = useState(false);
+  function start() {
+    setRoles(member.roles);
+    setSeen(member.roles);
+    setStale(false);
+  }
   // Opened from the row's «…» (row 18c): start from the member's roles as the list shows them now.
   const [shown, setShown] = useState(open);
   if (open !== shown) {
     setShown(open);
-    if (open) setRoles(member.roles);
+    if (open) start();
   }
   const [errors, setErrors] = useState<{ roles?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
@@ -241,19 +258,35 @@ export function RolesDialog({
       setErrors({ roles: COPY.rolesEmpty });
       return;
     }
+    if (stale && sameRoles(roles, seen)) {
+      setErrors({ roles: COPY.rolesStale });
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/roles`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ roles }),
+        body: JSON.stringify({ seen, roles }),
       });
       if (res.ok) {
         setOpen(false);
         setErrors({});
+        onRoles(roles);
         onSaved();
-      } else if (res.status === 409) setErrors({ roles: COPY.lastAdmin(labels.companyAdmin) });
-      else if (res.status === 403) {
+      } else if (res.status === 409) {
+        // One status, two reasons: the code of the body says which.
+        const answer = (await res.json()) as { error?: string; roles?: Role[] };
+        if (answer.error === "conflict" && answer.roles) {
+          setSeen(answer.roles);
+          setRoles(answer.roles);
+          setStale(true);
+          setErrors({ roles: COPY.rolesStale });
+          onRoles(answer.roles);
+        } else if (answer.error === "last-admin")
+          setErrors({ roles: COPY.lastAdmin(labels.companyAdmin) });
+        else setErrors({ form: COPY.failed });
+      } else if (res.status === 403) {
         refusal.refused();
         setErrors({ form: FRAME_COPY.refusedAction });
       } else setErrors({ form: COPY.failed });
@@ -289,13 +322,12 @@ export function RolesDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setRoles(member.roles);
-        else {
-          refusal.onClose();
-          setRoles(member.roles);
-        }
+        if (!next) refusal.onClose();
+        start();
         setErrors({});
       }}
+      // Nothing of the person's own is lost while the boxes still hold the roles the server gave.
+      askBeforeDiscard={!sameRoles(roles, seen)}
       onSubmit={() => void submit()}
       formError={errors.form}
       refused={refusal.is}
