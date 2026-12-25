@@ -2,6 +2,7 @@
 // so a renamed, skipped or missing case is only seen by counting: exit 1 unless exactly the declared number of cases
 // whose title starts with «E<n> · » passed, and none of them failed or was skipped.
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 
 const RULE = "tests/nap-tep-giu-kin-chu-nha.test.ts";
@@ -35,6 +36,17 @@ const measure = Object.hasOwn(MEASURES, id ?? "") ? MEASURES[id] : undefined;
 if (!measure) {
   console.error(`usage: chay.sh ${Object.keys(MEASURES).join("|")}`);
   process.exit(2);
+}
+
+// The owner accepted the list of limits as it stood: the contract names its hash, and no measure runs on another list.
+const RECORD = "_acceptance/nap-tep-giu-kin-chu-nha";
+const locked = [
+  ...readFileSync(`${RECORD}/contract.md`, "utf8").matchAll(/`gioi-han\.md`[^\n]*sha256 `([0-9a-f]{64})`/g),
+].map((m) => m[1]);
+const listed = createHash("sha256").update(readFileSync(`${RECORD}/gioi-han.md`)).digest("hex");
+if (locked.length !== 1 || locked[0] !== listed) {
+  console.error(`${id} RED: gioi-han.md is ${listed}, the contract locks ${locked.join(", ") || "none"}`);
+  process.exit(1);
 }
 
 const OUT = ".acceptance-runs/nap-tep-giu-kin-chu-nha";
