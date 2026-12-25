@@ -118,7 +118,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [refused, setRefused] = useState(false);
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
   const openings = useOpenings();
-  const lost = useLostCall(listing.id);
+  const lost = useLostCall();
   /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
   const record = useContext(DetailsEditContext);
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
@@ -227,10 +227,9 @@ export function CallResultPanel(props: CallResultPanelProps) {
     });
     setBusy(false);
     if (out.kind !== "saved") {
-      const why = lost.failed(listing.id, out.kind, online);
+      const { why, before } = lost.failed(listing.id, out.kind, online);
       const twice =
-        online &&
-        (why !== out.kind || (change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome)));
+        before || (online && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome));
       if (mayBeSaved(why)) record?.changed();
       const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
       if (!still())
@@ -242,7 +241,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       setRefused(why === "refused");
       return setProblem({ kind: "message", text: callFailed(why, words, twice) });
     }
-    lost.saved();
+    lost.saved(listing.id);
     record?.changed();
     if (change.field === "call") {
       notifyResult({ message: M.saved(unitName) });

@@ -716,6 +716,34 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       },
     );
 
+    it.each(
+      (["keep", "no-answer"] as const).flatMap((pick) =>
+        [false, true].map((sheet) => ({ pick, sheet })),
+      ),
+    )(
+      "$pick lost, then pressed again with no network (sheet: $sheet): still not sure, never «not saved»",
+      async ({ pick, sheet }) => {
+        const server = keepingServer(UNSURE["the connection lost"]!.answer);
+        if (!sheet) enterCallMode(HERE);
+        await lent(sheet);
+        await click(choice(pick));
+        await click(saveButton(sheet));
+        await act(async () => server.reply());
+        const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        try {
+          await click(saveButton(sheet));
+          expect(server.patches).toBe(1);
+          expect(
+            await screen.findByText(look("offline")),
+            "the first save was forgotten once the network went",
+          ).toBeTruthy();
+          expect(screen.queryByText(C.failed("offline", w))).toBeNull();
+        } finally {
+          network.mockRestore();
+        }
+      },
+    );
+
     it.each([false, true])(
       "control: a colleague changed the unit and no answer was lost (sheet: %s): says so, as before",
       async (sheet) => {
@@ -783,20 +811,84 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
         look("offline"),
       );
     });
+    it("lost twice: the second time says look first too", async () => {
+      expect(await sheets({ id: HERE, out: LOST }, { id: HERE, out: LOST })).toBe(look("offline"));
+    });
+    it.each<[string, Answer]>([
+      ["the session ended", { kind: "expired" }],
+      ["the role may not save", { kind: "refused" }],
+    ])("%s in between: nothing is known of the lost save, so look first", async (_, between) => {
+      expect(
+        await sheets(
+          { id: HERE, out: LOST },
+          { id: HERE, out: between },
+          { id: HERE, out: REFUSED },
+        ),
+        "an answer about something else took the mark",
+      ).toBe(look("offline"));
+    });
+    it.each<[string, Answer]>([
+      ["refused", REFUSED],
+      ["saved", SAVED],
+      ["lost too", LOST],
+    ])(
+      "another unit's call in between, %s: the first unit still says look first",
+      async (_, between) => {
+        expect(
+          await sheets(
+            { id: HERE, out: LOST },
+            { id: NEXT, out: between },
+            { id: HERE, out: REFUSED },
+          ),
+          "one unit's lost answer was forgotten for another's",
+        ).toBe(look("offline"));
+      },
+    );
+
+    it("a save of another unit that answers late leaves this unit's lost answer alone", async () => {
+      let give: (a: Answer) => void = () => {};
+      const late = new Promise<Answer>((done) => (give = done));
+      const doors: Record<string, () => Promise<Answer>> = {
+        [HERE]: () => late,
+        [NEXT]: async () => (lostOnce ? REFUSED : ((lostOnce = true), LOST)),
+      };
+      let lostOnce = false;
+      const at = (id: string | null) => (
+        <LostCallMemory>
+          {id === null ? null : (
+            <CallResultPanel
+              key={id}
+              listing={{ id, version: 4, listPrice: 3_000_000_000 }}
+              unitName={UNIT}
+              words={w}
+              door={{ save: doors[id]! }}
+              open
+              onClose={() => {}}
+              onDone={() => {}}
+            />
+          )}
+        </LostCallMemory>
+      );
+      const view = render(at(HERE));
+      await click(choice("keep"));
+      await click(saveButton(true));
+      await act(async () => view.rerender(at(NEXT)));
+      await click(choice("keep"));
+      await click(saveButton(true));
+      await act(async () => give(SAVED));
+      await click(saveButton(true));
+      expect(
+        document.querySelector("[data-slot=call-problem]")?.textContent,
+        "another unit's answer took this unit's mark",
+      ).toBe(look("offline"));
+    });
+
     it.each<[string, Parameters<typeof sheets>]>([
       [
         "another unit",
         [
           { id: HERE, out: LOST },
           { id: NEXT, out: REFUSED },
-        ],
-      ],
-      [
-        "another unit's call opened in between",
-        [
-          { id: HERE, out: LOST },
-          { id: NEXT, out: REFUSED },
-          { id: HERE, out: REFUSED },
         ],
       ],
       [

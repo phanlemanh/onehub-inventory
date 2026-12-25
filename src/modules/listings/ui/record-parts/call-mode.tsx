@@ -203,7 +203,7 @@ export function CallMode({
   const sending = useRef(false);
   // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
   const openings = useOpenings();
-  const lost = useLostCall(listing.id);
+  const lost = useLostCall();
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -314,8 +314,8 @@ export function CallMode({
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
-      const why = lost.failed(listing.id, out.why, online);
-      const twice = online && (why !== out.why || RECORD_ONLY_OUTCOMES.has(built.change.outcome));
+      const { why, before } = lost.failed(listing.id, out.why, online);
+      const twice = before || (online && RECORD_ONLY_OUTCOMES.has(built.change.outcome));
       // The person is sent to the history, so it reads again: the server may have kept the call.
       if (mayBeSaved(why)) api?.changed();
       if (!still())
@@ -323,7 +323,7 @@ export function CallMode({
       setFailed({ ...out, why, twice });
       return;
     }
-    lost.saved();
+    lost.saved(listing.id);
     api?.changed();
     notifyResult({ message: M.saved(unitName) });
     // Left before the answer came: the mode open now, if any, is of another call.
