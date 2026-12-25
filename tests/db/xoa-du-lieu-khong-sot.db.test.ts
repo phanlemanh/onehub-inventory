@@ -723,6 +723,10 @@ const SCAN_TABLES: readonly string[] = [
   "public.company_work_areas",
   "public.contact_phone_reveals",
   "public.contacts",
+  // The conversations with owners, what was written in them and the tasks for the messaging service (row ZL-2): erasing a
+  // contact removes every row of theirs, by the trigger of migration 072, so the scan must find nothing left here.
+  "public.conversation_entries",
+  "public.conversations",
   // Only a company, a day and a count of AI calls: no name, number or text of a person, so the scan reads it and erasing
   // a contact has nothing to remove here (migration 052).
   "public.import_ai_call_days",
@@ -739,6 +743,10 @@ const SCAN_TABLES: readonly string[] = [
   // message says (row ZL-1, migration 064), so the scan reads them and erasing a contact has nothing to remove here.
   "public.messaging_channel_codes",
   "public.messaging_channels",
+  // What the brokerage last knew of an owner on Zalo (row ZL-4, migration 073): no name, number or Zalo id. Erasing a contact
+  // removes its rows, by the key to the conversation and by the trigger.
+  "public.messaging_relations",
+  "public.messaging_tasks",
   "public.owner_calls",
   "public.owner_floor_prices",
   "public.owner_phone_reveals",

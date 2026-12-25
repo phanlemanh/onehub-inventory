@@ -301,3 +301,55 @@ relations:
       A company has one messaging channel, its own Zalo number (row ZL-1). The channel is made for its company at the first
       scan and never moves to another; connecting another number changes the channel, not its company.
     lifecycle: { via: MessagingChannel }
+
+  - from: MessagingChannel
+    name: carries
+    to: Conversation
+    cardinality: one-to-many
+    description: >-
+      The conversations of the brokerage's Zalo number (row ZL-2). A conversation belongs to its channel, and to the Zalo
+      account that was connected then, from its first message on and never moves.
+    lifecycle: { via: Conversation }
+
+  - from: Contact
+    name: talks_in
+    to: Conversation
+    cardinality: one-to-many
+    description: >-
+      The conversations with a contact (row ZL-2). Linked by itself when Zalo shows a number of exactly one owner, or by
+      looking the owner up; moved only when a team lead merges two contacts, and deleted when the contact is erased.
+    lifecycle: { via: Conversation }
+
+  - from: Conversation
+    name: has_entries
+    to: ConversationEntry
+    cardinality: one-to-many
+    description: The messages and notes of a conversation, in the order they arrived; they leave only with it.
+    lifecycle: { via: ConversationEntry }
+
+  - from: ConversationEntry
+    name: sent_by
+    to: MessagingTask
+    cardinality: one-to-one
+    description: >-
+      The one task that sends a message, written with it (row ZL-2). A note and a message of the owner have none, and the
+      database refuses a task that points at one.
+    lifecycle: { via: MessagingTask }
+
+  - from: Conversation
+    name: is_known_as
+    to: MessagingRelation
+    cardinality: one-to-one
+    description: >-
+      What the brokerage knows of the person of a conversation: friends or not, who looked them up, who invited them (row
+      ZL-4, decision 0102). Written by a lookup, and gone with the conversation.
+    lifecycle: { via: MessagingRelation }
+
+  - from: Contact
+    name: was_looked_up_in_vain
+    to: MessagingRelation
+    cardinality: one-to-many
+    description: >-
+      The last lookup of a contact that tied to nobody, one for each Zalo account of the brokerage (row ZL-4). It speaks only
+      while the contact has no conversation in use.
+    lifecycle: { via: MessagingRelation }

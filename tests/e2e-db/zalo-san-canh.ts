@@ -303,6 +303,7 @@ export const SCENES = {
     ms: 150_000,
     async run(page, w) {
       const marker = "chuoi-danh-dau-noi-dung";
+      const said = "chuoi-cua-mot-nguoi";
       w.startService();
       await enter(page, w);
       await connect(page, w);
@@ -312,13 +313,15 @@ export const SCENES = {
       w.zalo.message({ group: true, text: marker });
       await until(() => w.line.bodies.length >= calls + 2, "the service stopped calling");
       expect((await w.row())!["last_message_at"], "group message counted").toBeNull();
-      w.zalo.message({ text: marker });
+      w.zalo.message({ text: said, from: "person-1" });
       // No reload: the page asks by itself.
       await expect(rowOf(page, "last-message"), "last message not shown").not.toContainText(
         "Chưa có",
         { timeout: 60_000 },
       );
       expect(await seenIn(w, marker), "content seen in").toEqual([]);
+      // What one person writes is kept since row ZL-2, and is nowhere else.
+      expect(await seenIn(w, said), "a person's words seen in").toEqual(["database", "calls"]);
     },
   },
 

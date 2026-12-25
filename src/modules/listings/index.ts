@@ -36,6 +36,7 @@ export {
 export {
   askListAgentMessage,
   recordLink,
+  recordPath,
   REPORT_BASIS_MAX,
   REPORT_RIGHT_MAX,
   reportReady,
@@ -101,3 +102,5 @@ export {
 export * from "./field-set";
 // Row ZL-6: the prices in a sentence an owner wrote, and the facts of a unit a reply may be recorded on.
 export * from "./price-in-text";
+// Row ZL-2: a unit beside the conversation with its owner.
+export type { KeptUnit } from "./kept-units";

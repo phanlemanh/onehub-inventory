@@ -1710,6 +1710,18 @@ concepts:
     pref: Triệu đồng mỗi m²
     en: Million đồng per square metre
 
+  # Row ZL-4 (so-co-zalo-va-ket-ban): what the brokerage knows of a person on Zalo, and inviting them.
+  MessagingRelation:
+    kind: entity
+    own: true
+    pref: Quan hệ kết bạn
+    en: Zalo relation
+  SendFriendInvitation:
+    kind: action
+    own: true
+    pref: Kết bạn
+    en: Invite as a friend on Zalo
+
   # Row ZL-1 (noi-zalo-cua-san): the brokerage's own Zalo number.
   MessagingChannel:
     kind: entity
@@ -1731,3 +1743,54 @@ concepts:
     own: true
     pref: Ngắt kết nối
     en: Disconnect
+  # Row ZL-2 (hop-thu-doc-va-tra-loi): the inbox of the brokerage's Zalo.
+  Inbox:
+    kind: surface
+    own: true
+    pref: Hộp thư
+    en: Inbox
+  Conversation:
+    kind: entity
+    own: true
+    pref: Cuộc trò chuyện
+    en: Conversation
+  ConversationEntry:
+    kind: entity
+    own: true
+    pref: Tin trò chuyện
+    en: Conversation entry
+  MessagingTask:
+    kind: entity
+    own: true
+    pref: Việc nhắn tin
+    en: Messaging task
+  InternalNote:
+    kind: entity
+    own: true
+    pref: Ghi chú nội bộ
+    en: Internal note
+  ViewConversations:
+    kind: action
+    own: true
+    pref: Xem trò chuyện
+    en: See conversations
+  SendMessage:
+    kind: action
+    own: true
+    pref: Nhắn chủ nhà
+    en: Send a message to an owner
+  AddInternalNote:
+    kind: action
+    own: true
+    pref: Viết ghi chú
+    en: Add an internal note
+  ChangeConversationStatus:
+    kind: action
+    own: true
+    pref: Xong hay mở lại
+    en: Mark done or open again
+  FindOwnerOnZalo:
+    kind: action
+    own: true
+    pref: Tra số chủ nhà
+    en: Look up an owner on Zalo

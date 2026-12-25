@@ -98,6 +98,7 @@ import {
   heardAlready,
   nextStep,
   unfinishedAfter,
+  unfinishedOf,
   withDue,
   type EraseRest,
   type EraseStep,
@@ -114,6 +115,7 @@ import {
   type ContactWrite,
   type ContactsDoor,
 } from "./contacts-door";
+import { tellEdited, usePersonSlots, type PersonSlots, type SlotPerson } from "./person-slots";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -154,6 +156,12 @@ export type ContactsState = "ready" | "loading" | "error" | "partial" | "forbidd
 
 const PARTIAL_ROWS = 12;
 
+const personOf = (c: ContactRow): SlotPerson => ({
+  contactId: c.id,
+  name: c.fullName,
+  hasPhone: c.phoneCount > 0,
+});
+
 /** The columns of the contacts grid, in order. Exported for the check that a change of the shared grid leaves them as they are. */
 export function columnsOf(w: ContactsWords): TypedColumn[] {
   return [
@@ -167,11 +175,24 @@ export function columnsOf(w: ContactsWords): TypedColumn[] {
   ];
 }
 
+/** The same columns with the one a page lends, right after the number (row ZL-4). */
+function withLent(columns: TypedColumn[], lent: PersonSlots["column"]): TypedColumn[] {
+  if (!lent) return columns;
+  const at = columns.findIndex((c) => c.field === PHONE_FIELD) + 1;
+  return [...columns.slice(0, at), lent.column, ...columns.slice(at)];
+}
+
 const typesText = (w: ContactsWords, types: readonly ContactType[]) =>
   types.map((t) => w.types[t]).join(", ");
 
 /** The field of the number column, whose filter also finds a contact by a whole number. */
 const PHONE_FIELD = "custom.phone" as const;
+/** As much of a contact's numbers as the list holds. */
+const drawnOf = (c: ContactRow) => ({
+  id: c.id,
+  version: c.version,
+  number: `${c.phoneTail} ${c.phoneCount}`,
+});
 const TYPES_FIELD = "custom.contactTypes" as const;
 
 /**
@@ -649,6 +670,7 @@ function ContactRecordBody({
   onSaved: (row: ContactRow) => void;
   team?: readonly ContactMember[];
 }) {
+  const slots = usePersonSlots();
   const [shown, setShown] = useState<string[] | null>(null);
   const [revealing, setRevealing] = useState(false);
   const startOf = (r: ContactRow, numbers: readonly string[] | null): ContactDraft => ({
@@ -730,6 +752,19 @@ function ContactRecordBody({
           result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
       });
   };
+  const revealButton = shown ? null : row.canReveal ? (
+    <Button
+      size="sm"
+      variant="outline"
+      data-slot="contact-reveal"
+      disabled={revealing}
+      onClick={() => void reveal()}
+    >
+      {w.reveal}
+    </Button>
+  ) : (
+    <span className="text-xs text-muted-foreground">{C.phoneHidden}</span>
+  );
   if (editing)
     return (
       <div data-slot="contact-record" data-record-mode="edit" className="flex flex-col gap-4">
@@ -839,21 +874,22 @@ function ContactRecordBody({
                 {row.phoneCount > 1 ? ` ${C.morePhones(row.phoneCount - 1)}` : ""}
               </span>
             )}
-            {shown ? null : row.canReveal ? (
-              <Button
-                size="sm"
-                variant="outline"
-                data-slot="contact-reveal"
-                disabled={revealing}
-                onClick={() => void reveal()}
-              >
-                {w.reveal}
-              </Button>
+            {slots ? (
+              <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                {revealButton}
+                {slots.beside(personOf(row))}
+              </div>
             ) : (
-              <span className="text-xs text-muted-foreground">{C.phoneHidden}</span>
+              revealButton
             )}
           </div>
         </RecordField>
+        {/* On a phone as wide as the record; from 768 px in line with the value: the label's 112 px and the gap of 16. */}
+        {slots ? (
+          <div className="empty:hidden has-[>.hidden]:hidden md:pl-32">
+            {slots.under(personOf(row))}
+          </div>
+        ) : null}
         <RecordField label={w.email} mode="read" field="Contact.email">
           {row.email === "" ? C.none : row.email}
         </RecordField>
@@ -1147,6 +1183,7 @@ export function ContactsGrid({
   const [erasing, setErasing] = useState<EraseStep | null>(null);
   // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
   const permitted = useActionPermission();
+  const slots = usePersonSlots();
   const mayErase = Boolean(
     lent.erase && w.erase && w.requestedOn && permitted("eraseContactPersonalData", false),
   );
@@ -1172,7 +1209,11 @@ export function ContactsGrid({
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
-  const refresh = () => setContacts(door.rows());
+  const refresh = () => {
+    const now = door.rows();
+    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));
+    setContacts(now);
+  };
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
@@ -1222,7 +1263,7 @@ export function ContactsGrid({
   };
   /** A request ended with something left: the line to say, after what was just said. */
   const endUnfinished = (said: string, unfinished: Unfinished | null): string =>
-    unfinished ? `${said} ${C.erase.unfinished(unfinished)}` : said;
+    [said, unfinished ? C.erase.unfinished(unfinished) : ""].filter(Boolean).join(" ");
   /**
    * After an erase whose marks the screen could not hear, what the read of who is due gave: drawn and said, or — the read
    * failed — the number in the filter looked up again and the line says how to see them (row 18e).
@@ -1236,27 +1277,32 @@ export function ContactsGrid({
     askAgain();
     return `${endUnfinished(said, waiting)} ${C.erase.rereadFailed}`;
   };
-  /** What the server said is due, as the line says it; null when nobody is. */
-  const dueLine = (d: { rows: readonly ContactRow[]; more: boolean; since?: string } | null) =>
-    d && d.rows.length > 0
-      ? {
-          left: d.rows.length,
-          more: d.more,
-          ...(d.since ? { since: d.since } : {}),
-        }
-      : null;
+  /**
+   * What the server said is due, as the line says it; null when nobody is. After an erase (`step`), a contact in use is
+   * named only when that request was known to reach it: «người này» is the person just erased, nobody else (row ZL-4).
+   */
+  const dueLine = (
+    d: { rows: readonly ContactRow[]; more: boolean; since?: string } | null,
+    step?: EraseStep,
+  ): Unfinished | null => {
+    if (!d || d.rows.length === 0) return null;
+    const ours = step && new Set([step.row, ...step.waiting].map((r) => r.id));
+    const rows = ours ? d.rows.filter((r) => !r.inUse || ours.has(r.id)) : d.rows;
+    return unfinishedOf(rows, d.more, d.since || undefined) ?? { left: 0, more: false };
+  };
   /**
    * Row 18e: reads the list and who is due from the server again — after an answer that could not be read, an erase heard
    * as done before, or a dialog closed — and draws what it says. Null when the read failed: what is drawn stays.
    */
-  const reread = async (): Promise<Unfinished | null | "failed"> => {
+  const reread = async (step: EraseStep): Promise<Unfinished | null | "failed"> => {
     if (!door.refresh) return "failed";
     const got = await door.refresh();
     if (!got.ok) return "failed";
     setContacts(door.rows());
+    if ("beside" in got) slots?.onList(got.beside);
     const shown = mayErase ? got.due : null;
     setRemoved((r) => withDue(r, shown));
-    return dueLine(shown);
+    return dueLine(shown, step);
   };
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
@@ -1280,12 +1326,21 @@ export function ContactsGrid({
     setRemoved((r) => apartFound(r, null));
     if (read.ok) ask(text, read.digits);
   };
+  const lentColumn = slots?.column;
   const rows = useMemo(
     () => [
-      ...contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
-      ...removed.flatMap((g) => g.rows.map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true }))),
+      ...contacts.map((c) => ({
+        ...gridRowOf(w, c, match?.id === c.id ? match.typed : undefined),
+        ...(lentColumn && { [lentColumn.column.field]: lentColumn.valueOf(c.id) }),
+      })),
+      // Row ZL-4: a due contact in use keeps its own row above, with everything it can do.
+      ...removed.flatMap((g) =>
+        g.rows
+          .filter((c) => !byId.has(c.id))
+          .map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true })),
+      ),
     ],
-    [contacts, w, match, removed],
+    [contacts, byId, w, match, removed, lentColumn],
   );
   const initialFilters = useMemo<ColumnFilters | undefined>(
     () => (contactType ? { [TYPES_FIELD]: w.types[contactType] } : undefined),
@@ -1313,6 +1368,9 @@ export function ContactsGrid({
           },
         ]
       : [];
+  /** Opens the record of a row through the row's own link (data-record-open of the shared grid). */
+  const openRecord = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-record-open="${CSS.escape(id)}"]`)?.click();
   const actionsOf = (c: ContactRow): RecordAction[] => [
     ...(c.canReveal
       ? ([
@@ -1321,10 +1379,8 @@ export function ContactsGrid({
             label: w.edit,
             onSelect: () => {
               editNext.current = c.id;
-              // The row's own open link (data-record-open of the shared grid): the record opens, then its edit state.
-              document
-                .querySelector<HTMLElement>(`[data-record-open="${CSS.escape(c.id)}"]`)
-                ?.click();
+              // The record opens, then its edit state.
+              openRecord(c.id);
             },
           },
         ] satisfies RecordAction[])
@@ -1374,6 +1430,25 @@ export function ContactsGrid({
         ] satisfies RecordAction[])
       : []),
   ];
+
+  /** The row's «…»: what a page lends stands after the edit item, and is answered in the record, which opens for it. */
+  const rowActionsOf = (c: ContactRow): RecordAction[] => {
+    const own = actionsOf(c);
+    const at = own.findIndex((a) => a.action === "updateContact") + 1;
+    const lent = (slots?.actionsOf(personOf(c)) ?? []).map((a) =>
+      a.onSelect
+        ? {
+            ...a,
+            onSelect: () => {
+              a.onSelect();
+              const open = new URLSearchParams(window.location.search).get("record");
+              if (open !== c.id) openRecord(c.id);
+            },
+          }
+        : a,
+    );
+    return [...own.slice(0, at), ...lent, ...own.slice(at)];
+  };
 
   const cellEdit: RegionCellEdit = {
     action: "updateContact",
@@ -1481,7 +1556,7 @@ export function ContactsGrid({
       <DataRegion
         title={title}
         resizeName="contacts"
-        columns={columnsOf(w)}
+        columns={withLent(columnsOf(w), lentColumn)}
         rows={shown}
         status={status}
         onRetry={() => setCurrent("ready")}
@@ -1489,10 +1564,10 @@ export function ContactsGrid({
         emptyAction={<CreateContactButton w={w} variant="outline" />}
         headAction={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
         rowActions={(gridRow) => {
-          const removed = removedOf(gridRow.id);
-          if (removed) return { actions: removedActions(removed), mine: false };
           const c = byId.get(gridRow.id);
-          return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
+          const removed = c ? undefined : removedOf(gridRow.id);
+          if (removed) return { actions: removedActions(removed), mine: false };
+          return { actions: c ? rowActionsOf(c) : [], mine: c?.mine ?? false };
         }}
         record={record}
         cellEdit={cellEdit}
@@ -1533,7 +1608,7 @@ export function ContactsGrid({
               return;
             }
             // Erased before: maybe one's own erase whose answer was lost, so who it marked is read from the server.
-            void reread().then((line) =>
+            void reread(erasing).then((line) =>
               notifyResult({ message: afterReread(already, line, leftOf(heard)) }),
             );
           }}
@@ -1544,7 +1619,7 @@ export function ContactsGrid({
               setRemoved((r) => apartAfter(r, erasing, null));
               refresh();
               // The erase went through and its answer was lost: who is due is read again, and «done» only when nobody is.
-              void reread().then((line) =>
+              void reread(erasing).then((line) =>
                 notifyResult({
                   message:
                     line === null
@@ -1573,7 +1648,8 @@ export function ContactsGrid({
             // What the screen holds (`"held"`: nothing read, or the read failed) or what the server said, said once.
             const said = (line: Unfinished | null | "held") => {
               const left = line === "held" ? (step.follows ? leftAt(step) : null) : line;
-              if (left) notifyResult({ message: C.erase.unfinished(left) });
+              const words = left ? C.erase.unfinished(left) : "";
+              if (words) notifyResult({ message: words });
               if (line === "held" || !left) {
                 // A colleague took the contact off the list while the box was open: the number in the filter finds it
                 // again, or the line asks for it.
@@ -1589,14 +1665,14 @@ export function ContactsGrid({
                 // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone
                 // due: closing sends nothing. Row 18e: the screen may not know everyone due: who is due is read again.
                 if (!again) said("held");
-                else void reread().then((line) => said(line === "failed" ? "held" : line));
+                else void reread(step).then((line) => said(line === "failed" ? "held" : line));
                 return;
               }
               if (say === "done-or-left" || say === "already") {
                 setRemoved((r) => apartAfter(r, step, null));
                 refresh();
               }
-              void reread().then((line) => {
+              void reread(step).then((line) => {
                 if (say === "done-or-left" && line === null) {
                   notifyResult({ message: C.erase.done(eraseWords.erase) });
                   return;
