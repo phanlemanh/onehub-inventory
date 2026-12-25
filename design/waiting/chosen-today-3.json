@@ -1,0 +1,27 @@
+{
+  "id": "chosen-today-3",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "The question is written in the panel at the side that the screen already uses for a call, with the inbox's own writing box and its own bubbles; no second writing box is made",
+      "where": "src/modules/messaging/ui/ask/ask-panel.tsx:38",
+      "basis": "_acceptance/nhan-chu-nha-tu-hom-nay/design.md, and the store has one writing box"
+    },
+    {
+      "kind": "actions",
+      "what": "The way out stands at the foot of the panel as an outline button; the send button stays the only strong one",
+      "where": "src/modules/messaging/ui/ask/ask-panel.tsx:130",
+      "basis": "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl, the line on the foot of the panel"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed as text the sentences of the marks on a row, of the panel and of the unit that went to somebody else, against design/language.md: none is false and none is changed; no picture was looked at in this review",
+      "where": "src/modules/workspace/ui/today-copy.ts:78",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-25",
+  "filed": "a47f931ebc9cff74"
+}

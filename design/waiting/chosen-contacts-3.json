@@ -1,0 +1,15 @@
+{
+  "id": "chosen-contacts-3",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "navigation",
+      "what": "The way to the owner's conversation stands under the Zalo part of the record and goes through the question on unsaved changes",
+      "where": "src/modules/messaging/ui/open-inbox.tsx:18",
+      "basis": "_acceptance/nhan-chu-nha-tu-hom-nay/contract.md, AC-10"
+    }
+  ],
+  "chosen_on": "2026-12-25",
+  "filed": "a4c6ce17333e3298"
+}

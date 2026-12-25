@@ -8,7 +8,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E1
     layer: backend-effect
-    paths: [src/modules/workspace/**, src/modules/listings/today-*.ts, "src/app/(app)/page.tsx", "src/app/(app)/today/**", "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/**, src/modules/listings/today-*.ts, "src/app/(app)/page.tsx", "src/app/(app)/today/**", "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "src/modules/messaging/**"]
     expected: "exit 0; năm trạng thái Zalo × hai khung × (360, 1440), trên Postgres thật và trình duyệt: ba trạng thái đầu đếm đúng một «Nhắn» trên mỗi dòng có chủ nhà có số, hai trạng thái sau đếm 0; dòng không có số đếm 0; nút đang có cùng chữ, cùng thứ tự, bấm ra cùng ngăn như trước; bài kiểm hàng 14 và khung hàng chờ xanh. Chiều đỏ: coi «đã ngắt» là đã nối thì đỏ «message button without a channel»; bỏ điều kiện có số thì đỏ kèm mã căn"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -25,7 +25,7 @@ evals:
     criterion: AC-3
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E3
-    paths: [src/modules/workspace/**, ontology/labels.yaml, tests/nhan-chu-nha-*, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/**, ontology/labels.yaml, tests/nhan-chu-nha-*, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "src/modules/messaging/ui/**"]
     expected: "exit 0; bốn việc × (bán, thuê) × (có giá, chưa có giá) so từng chữ với bảng câu chủ kho chọn; căn mẫu mang chuỗi đánh dấu ở giá chốt, giá sàn, ghi chú, tên người giữ căn, tên chủ nhà và số ngày: câu có 0 chuỗi; chữ rỗng thì 0 lời gửi và một câu báo; đóng ngăn khi đã sửa ra câu hỏi, chưa sửa thì không. Chiều đỏ: thêm tên người bấm vào câu thì đỏ kèm chuỗi thấy; dùng câu bán cho căn thuê thì đỏ kèm tên ca"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -43,7 +43,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E5
     layer: backend-effect
-    paths: [src/modules/workspace/**, src/modules/listings/today-*.ts, src/modules/messaging/**, db/migrations/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/**, src/modules/listings/today-*.ts, src/modules/messaging/**, db/migrations/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "src/app/api/v1/**"]
     expected: "exit 0; tám ca của tiêu chí trên Postgres thật, đồng hồ giả, trình duyệt của D và E: dòng còn ở đúng khung, dấu và giờ đúng, đứng dưới mọi dòng chưa nhắn; hai con số đầu trang trước và sau khi nhắn bằng nhau; ghi kết quả thì dòng rời khung; «Không nghe máy» giữ dấu; lượt sau 0 dấu cũ; đổi người giữ: E thấy cùng dấu, D thấy 0 dòng. Chiều đỏ: tính nhắn là đã hỏi thì đỏ kèm hai con số; giữ dấu theo ngày gửi mà không theo mốc thì đỏ «stale mark in a new round»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -52,7 +52,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E6
     layer: backend-effect
-    paths: [src/modules/workspace/**, src/modules/messaging/**, services/zalo/**, "src/app/(app)/inbox/**", "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/**, src/modules/messaging/**, services/zalo/**, "src/app/(app)/inbox/**", "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "db/migrations/**", "src/app/api/v1/**"]
     expected: "exit 0; bảy ca, A trả lời ở Zalo giả, đồng hồ thật: dòng đổi ≤60 giây, 0 lần tải lại, đứng đầu khung, chữ là tin mới nhất; ngăn và Hộp thư có cùng danh sách mã tin; ảnh ra câu báo; hai chủ nhà, người hỏi trước trả lời: dòng ghi đã trả lời kèm đúng tên; lần hỏi sau bị từ chối: dòng vẫn ghi đã trả lời; hai căn cùng hỏi: cả hai dòng hiện, ngăn có câu nói không biết về căn nào; tin trước lúc hỏi: không đổi dấu; giá, trạng thái, lần xác nhận của C trước và sau bằng nhau từng byte. Chiều đỏ: chỉ xét lần hỏi gần nhất thì đỏ «earlier owner reply hidden»; tính cả tin có trước lúc hỏi thì đỏ «old message counted as reply»; bỏ nhịp hỏi lại thì đỏ kèm số giây"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -61,7 +61,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E7
     layer: backend-effect
-    paths: [src/modules/workspace/**, src/modules/messaging/**, services/zalo/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/**, src/modules/messaging/**, services/zalo/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "db/migrations/**", "src/app/api/v1/**"]
     expected: "exit 0; tám ca, mỗi ca một dòng của bảng viết trước (chữ trên dòng, câu lý do, số lời gọi ở Zalo giả, ai thấy gì): từ chối, mất kết nối, hết phiên, không rõ; mất mạng trước khi tới máy chủ: 0 tin, chữ còn; mất mạng sau khi tới: «Chưa rõ», có mạng lại ra đúng kết cục, bấm lại vẫn 1 lời gọi; mất căn: D thấy 0 dòng và một câu báo, E thấy C như chưa nhắn, 0 lời gọi; D gửi lại ở Hộp thư: tin mới trỏ căn C, dấu ở Hôm nay theo tin mới; Trưởng nhóm và người được giao gửi lại tin ấy: 0 nút, cửa từ chối, 0 lời gọi; C sang E mà D còn giữ căn khác của A: D 0 nút và cửa từ chối, câu nêu tên E, E gửi lại được và tin mới trỏ căn C; C chưa ai giữ: mọi người 0 nút, cửa từ chối, câu riêng. Chờ thêm 5 phút (đồng hồ giả) và cho kết nối trở lại: 0 lời gọi mới tới khi người bấm. Chiều đỏ: ghi dấu lúc bấm mà không đợi kết cục thì đỏ «marked as sent before the outcome»; tự gửi lại khi nối lại thì đỏ đếm ra 2; tạo lần gửi mới khi bấm lại sau mất mạng thì đỏ «second send for one press»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -79,7 +79,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E9
     layer: backend-effect
-    paths: [src/modules/workspace/**, src/modules/messaging/**, src/modules/sharing/**, src/modules/contacts/**, services/zalo/**, db/migrations/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/**, src/modules/messaging/**, src/modules/sharing/**, src/modules/contacts/**, services/zalo/**, db/migrations/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "src/app/api/v1/**"]
     expected: "exit 0; phép đo riêng của SP-4: tìm bốn chuỗi đánh dấu trong dữ liệu và thân trang khách, chữ chép, nhật ký sản phẩm và dịch vụ, cả nhánh lỗi: 0 lần; đối chứng dương: trang khách mở được và có tên căn C, nhật ký có dòng của lần gửi; câu trả lời của máy chủ cho Hôm nay trước khi mở số: 0 lần thấy số đầy đủ; xoá dữ liệu cá nhân của A xong: Hôm nay và cửa đọc 0 lần thấy câu hỏi, câu trả lời, dấu. Chiều đỏ: thêm tin gần nhất vào dữ liệu trang khách thì đỏ «message on the customer page»; ghi thân tin vào nhật ký lỗi thì đỏ kèm tên tệp; gửi cả số xuống màn thì đỏ «full phone in the page»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -88,7 +88,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E10
     layer: backend-effect
-    paths: [src/modules/workspace/**, src/modules/messaging/**, src/modules/listings/**, src/modules/contacts/ui/**, "src/app/(app)/**", "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/**, src/modules/messaging/**, src/modules/listings/**, src/modules/contacts/ui/**, "src/app/(app)/**", "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "db/migrations/**"]
     expected: "exit 0; ba cuộc: chữ việc kế trên dòng, ở cột căn và danh sách của Hôm nay bằng nhau từng mã căn; mỗi bộ lọc ra đúng tập cuộc viết trước, nút ghi đúng tên việc đang lọc, 0 chữ số trong nút; ghi kết quả thì việc kế mất ở cả hai chỗ; hai nút «Mở Hộp thư» mở đúng mã cuộc của A; Trưởng nhóm có nút ở cả hai hồ sơ và mở đúng cuộc; Quản trị sàn, người được giao, vai không đọc được cuộc ấy, sàn chưa nối, chủ nhà chưa có cuộc: 0 nút ở hồ sơ; Trưởng nhóm, Quản trị sàn và người được giao mở đúng cuộc ấy từ Hộp thư: đọc được tin mà 0 chữ việc kế, 0 nút «Lọc», 0 dòng «Việc kế», và câu trả lời của cửa không có việc nào; người vừa là Trưởng nhóm vừa là Đầu chủ: chỉ việc kế của căn mình giữ. Chiều đỏ: tính việc kế bằng ngưỡng riêng khác Hôm nay thì đỏ kèm mã căn lệch; mở cuộc theo tên thay vì mã thì đỏ khi hai chủ nhà trùng tên; trả việc kế cho mọi người đọc được cuộc thì đỏ «next task shown to a non-holder»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -96,7 +96,7 @@ evals:
     criterion: AC-11
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E11
-    paths: [src/modules/workspace/ui/**, "src/app/(app)/page.tsx", design/**, ontology/**, architecture/modules.yaml, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
+    paths: [src/modules/workspace/ui/**, "src/app/(app)/page.tsx", design/**, ontology/**, architecture/modules.yaml, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "src/modules/messaging/ui/**"]
     expected: "exit 0; mọi dòng của bảng trạng thái ở Hôm nay, Hộp thư, hồ sơ căn, hồ sơ liên hệ × (360, 414, 1024, 1440) × (sáng, tối): đúng câu viết trước, 0 cuộn ngang, 0 vi phạm axe, nút trên điện thoại cao rộng từ 44 trở lên; trọn đường mở, sửa, gửi, đóng chỉ bằng bàn phím, đóng xong tiêu điểm về nút «Nhắn» của đúng dòng; `make ontology` xanh. Chiều đỏ: bỏ trả tiêu điểm thì đỏ «focus lost»; một câu gõ thẳng trong mã thì đỏ kèm tên tệp"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

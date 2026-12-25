@@ -45,6 +45,7 @@ import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
 import { createChannelHandlers } from "@/modules/messaging/channel-http";
+import { createAskHandlers } from "@/modules/messaging/ask-http";
 import { createAssignHandlers } from "@/modules/messaging/assign-http";
 import { createSenderHandlers } from "@/modules/messaging/sender-http";
 import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
@@ -107,7 +108,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // 6 doors × 4 roles — 24.
 // Row ZL-3: assignConversation with two doors, who has a conversation open and one conversation by its own id
 // (viewConversations), saveSenderAsContact and unlockConversation with two doors each, 8 doors × 4 roles — 32.
-const API_CELLS = 372;
+// Row ZL-5: messages from Today, what is still to be done and the way to a conversation (viewConversations with four more
+// doors, sendMessage with one), 5 doors × 4 roles — 20.
+const API_CELLS = 392;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -257,6 +260,10 @@ async function apiWorld(suffix: string) {
   // list), 404, or 400 for an empty body after the door, so no message, note or task is written.
   const inbox = createInboxHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const asks = createAskHandlers({
+    door: (req, action) => openDoor(() => w.pool, tokenFrom(req), action),
     withCompany,
   });
   const people = createPeopleHandlers({
@@ -676,6 +683,17 @@ async function apiWorld(suffix: string) {
         return inbox.read(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
       case "PATCH /api/v1/messaging/conversations/[id]":
         return inbox.mark(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
+      // Row ZL-5: 403 is the permission table's word; whoever has no Today, or keeps no such unit, is answered 404.
+      case "GET /api/v1/messaging/asks":
+        return asks.list(req(`${messagingAt}/asks`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/asks/[listing]":
+        return asks.open(req(`${messagingAt}/asks/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/asks/[listing]":
+        return asks.send(req(`${messagingAt}/asks/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/next-tasks":
+        return asks.tasks(req(`${messagingAt}/next-tasks`, "GET", undefined, cookie));
+      case "GET /api/v1/messaging/talks":
+        return asks.talks(req(`${messagingAt}/talks?listing=${NO_VIEW}`, "GET", undefined, cookie));
       case "POST /api/v1/messaging/find":
         return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
       case "GET /api/v1/messaging/tasks/[id]":

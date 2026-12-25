@@ -5,11 +5,22 @@ family: home
 audience: staff
 status: built
 vao: null
-nut: [updateListing, viewOwnerPhone, recordOwnerCall]
+nut: [updateListing, viewOwnerPhone, recordOwnerCall, sendMessage]
 nut_chung: []
-hien: [Listing, ListingOwner, OwnerCall]
+# ConversationEntry: what became of the question about a unit (row ZL-5).
+hien: [Listing, ListingOwner, OwnerCall, ConversationEntry]
 # The call result panel's states (row NQ-A; the state table of _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md): the
 # question before typed input is dropped, and «Lưu» pressed with something missing.
 states:
   - goi-bo-thay-doi
   - goi-con-thieu
+  # Row ZL-5 (the state table of _acceptance/nhan-chu-nha-tu-hom-nay/design.md).
+  - nhan-soan
+  - nhan-dang-gui
+  - nhan-cho
+  - nhan-tra-loi
+  - nhan-chua-di
+  - nhan-chua-ro
+  - nhan-mat-noi
+  - nhan-mat-can
+  - nhan-het-phien

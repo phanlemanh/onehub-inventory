@@ -55,7 +55,9 @@ modules:
     description: Today queues, navigation and team views
     owns: []
     # Row 14 (decision 0074): Today reads the session's queue from listings and reveals an owner phone through contacts.
-    depends_on: [identity, company-config, listings, contacts]
+    # Row ZL-5 (decision 0104): a row of Today also shows what became of the message sent about its unit, and opens the drawer
+    # to write one. Messaging does not know Today: the inbox reads the queue from listings.
+    depends_on: [identity, company-config, listings, contacts, messaging]
   - name: metrics
     description: Operating measures — the speed numbers real people's browsers measure
     owns: [WebVitalSample]

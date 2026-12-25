@@ -51,6 +51,23 @@ export const sentFrom = (who: string = OWNER) =>
 export const wroteMeanwhile = (who: string = OWNER) =>
   `${who} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`;
 
+/** The tasks of Today, by the names its frames have. */
+export const NEXT_TASK = {
+  price: "Gọi chỉnh giá",
+  waiting: `Hỏi lại ${LABELS.Listing.pref.toLocaleLowerCase("vi")} chờ`,
+} as const;
+export const TASK_FILTER = {
+  button: (kind: keyof typeof NEXT_TASK | null) => (kind ? `Lọc: ${NEXT_TASK[kind]}` : "Lọc"),
+  every: "Tất cả",
+  none: "Không có cuộc nào có việc này.",
+  clear: "Bỏ lọc",
+} as const;
+/** In the place of «Gửi lại», for whoever does not keep the unit the message asked about (AC-7). */
+export const askedByHolder = (holder: string | null) =>
+  holder
+    ? `Tin này hỏi về ${NOUN} của ${holder}. Để ${holder} gửi lại.`
+    : `${LABELS.Unit.pref} này chưa có ai giữ. ${LABELS.ClaimListing.pref} rồi gửi lại.`;
+
 export const INBOX_COPY = {
   tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
   search: `Tìm chủ nhà hay mã ${NOUN}`,
@@ -133,7 +150,7 @@ export const INBOX_COPY = {
 
 /** «Dạ còn ạ» of the box: a note's placeholder never reads as a message's. */
 export const placeholder = (pane: "reply" | "note", name: string) =>
-  pane === "note" ? "Ghi cho người trong sàn…" : `Nhắn cho ${name}…`;
+  pane === "note" ? "Ghi cho người trong sàn…" : `${LABELS.MessageOwner.pref} cho ${name}…`;
 /** Nobody knows whether it is stored. After signing in the page is a new one: pressing again there is another message. */
 export const unsureSentence = (why: string, here: string) =>
   why === "signed-out-unsure" ? INBOX_COPY.unsureSignedOut : here;
@@ -217,6 +234,9 @@ export const notConnectedSentence = (channel: ChannelState) => askAdmin(channel,
 export const expired = (channel: ChannelState) =>
   `${OURS} đã hết phiên. ${askAdmin(channel, "quét lại mã")}`;
 
+export const lost = (channel: ChannelState, now: Date) =>
+  `${OURS} mất kết nối${channel.since ? ` từ ${moment(channel.since, now)}` : ""}, đang tự nối lại.`;
+
 const ASK_AGAIN = `${LABELS.TeamLead.pref} tìm lại.`;
 const CLOSED: Record<Closed, string> = {
   "number-changed": NUMBER_CHANGED,
@@ -241,7 +261,7 @@ export function blockSentence(
     case null:
       return null;
     case "lost":
-      return `${OURS} mất kết nối${channel.since ? ` từ ${moment(channel.since, now)}` : ""}, đang tự nối lại. Chữ bạn viết còn nguyên, nối xong thì gửi được.`;
+      return `${lost(channel, now)} Chữ bạn viết còn nguyên, nối xong thì gửi được.`;
     case "expired":
       return expired(channel);
     case "not-connected":
