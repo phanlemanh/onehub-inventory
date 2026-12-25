@@ -272,7 +272,8 @@ export const BREAKS = [
   {
     of: "E10",
     name: "somebody saved, merged and erased: whoever has the messages is not marked",
-    want: "the erase can never be done",
+    // The look at the end of the erase (073) reads only who the conversation is attached to, so the mark is what holds somebody saved.
+    want: "the messages of an erased person stay at another contact, and nobody is told",
     edits: [[fn("mark_same_number_for_erase"), "    join public.contacts c on c.id = coalesce(v.contact_id, v.saved_contact) and c.company_id = v.company_id\n   where v.company_id = v_company and v.earlier_contact_ids", "    join public.contacts c on c.id = v.contact_id and c.company_id = v.company_id\n   where v.company_id = v_company and v.earlier_contact_ids"]],
     check: [RACE, "saved, the contact merged, and then erased"],
   },
