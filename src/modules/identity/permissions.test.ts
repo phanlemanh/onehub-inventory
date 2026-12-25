@@ -128,6 +128,10 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   unlockConversation: { TeamLead: "company" },
   // Row ZL-4 (so-co-zalo-va-ket-ban, scope gate 24/12): the same agent, for the same owners.
   sendFriendInvitation: { ListAgent: "own", TeamLead: "company" },
+  // Row ZL-7 (the-can-va-anh-chu-gui, scope gate 24/12): only who keeps a unit, as its list agent, sends its card or puts an
+  // owner's photo into it; a team lead and an admin write to the owner without them.
+  attachUnitCard: { ListAgent: "own" },
+  addPhotoFromConversation: { ListAgent: "own" },
   // Row 10 (bang-hang-du-lieu-that, owner 2026-11-15): every role reads the inventory, the admin read-only (Hỏi-1 A);
   // three roles change listings company-wide (Hỏi-2 A); Active stays the keeper's or the team lead's.
   viewListings: {
@@ -296,6 +300,10 @@ const API_DOORS = [
   "PATCH /api/v1/messaging/conversations/[id]/contact",
   "GET /api/v1/messaging/conversations/[id]/unlock",
   "POST /api/v1/messaging/conversations/[id]/unlock",
+  // Row ZL-7: a photo an owner sent, the card of a unit to look at, and a photo into a unit.
+  "GET /api/v1/messaging/photos/[entry]/[size]",
+  "GET /api/v1/messaging/conversations/[id]/cards/[listing]",
+  "POST /api/v1/messaging/photos/[entry]/listings",
   "GET /api/v1/messaging/relations/[contact]",
 ];
 const EXEMPT_API = [
@@ -357,7 +365,8 @@ describe("cong-quyen-15-to-hop", () => {
     // row 20a (cwv-nguoi-dung-that): recordWebVitals, 855 → 870 = 58 × 15. Row DT-11: linkPendingSubdivision and unlinkPendingSubdivision, 870 → 900 = 60 × 15. Row ZL-1
     // (noi-zalo-cua-san): three rows, 900 → 945 = 63 × 15. Row ZL-2: 945 → 1020 = 68 × 15. Row ZL-4: 1020 → 1035 = 69 × 15.
     // Row ZL-3 (hop-thu-giao-va-quyen): assignConversation, saveSenderAsContact and unlockConversation, 1035 → 1080 = 72 × 15.
-    expect(r.count).toBe(1080);
+    // Row ZL-7: attachUnitCard and addPhotoFromConversation, 1080 → 1110 = 74 × 15.
+    expect(r.count).toBe(1110);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {
