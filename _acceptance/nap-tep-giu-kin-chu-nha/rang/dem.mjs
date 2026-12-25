@@ -13,7 +13,7 @@ const STORE = "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts";
 const MEASURES = {
   E1: { file: RULE, cases: 12 },
   E2: { file: RULE, cases: 3 },
-  E3: { file: RULE, cases: 3 },
+  E3: { file: RULE, cases: 4 },
   E4: {
     file: RULE,
     cases: 13,

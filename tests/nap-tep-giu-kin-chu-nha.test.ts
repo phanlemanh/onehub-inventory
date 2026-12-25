@@ -485,6 +485,16 @@ describe("E3 · nothing held before is let go", () => {
     expect(missedBy(isOwnerHeader, typed)).toEqual([]);
   });
 
+  it("E3 · a header of two levels held before is held, a price or a unit code under the owner's heading among them", () => {
+    // Read on its own the new rule lets every column of the closed list in, whatever stands over it.
+    const under = ["Mã căn", "Giá bán", "Diện tích"].flatMap((c) =>
+      [...HEADERS, ...OLD_PHRASES].map((h) => `${h} · ${c}`),
+    );
+    const before = heldBy(oldRule, under);
+    expect(before).toHaveLength(3 * (heldBy(oldRule, HEADERS).length + OLD_PHRASES.length));
+    expect(missedBy(isOwnerHeader, before), "cột dưới tiêu đề chủ nhà nay lọt vào").toEqual([]);
+  });
+
   it("E3 · red: a rule blind to one phrase names the headers it lets go", () => {
     const blind = lost((h) => isOwnerHeader(h.replace(/zalo/giu, "")));
     expect(blind).toContain("abc-zalo");
@@ -539,6 +549,8 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
   it("E4 · a word or a project whose letters hold «tel», «sdt» or «phone» is left alone, its neighbours held", () => {
     expect([WRITTEN.chuaCum.length, WRITTEN.canhChuaCum.length]).toEqual([107, 125]);
     expect(heldBy(oldRule, WRITTEN.chuaCum)).toEqual([]);
+    // The red direction: the rule graded in round two held nearly all of them.
+    expect(heldBy(roundTwoRule, WRITTEN.chuaCum)).toHaveLength(92);
     expect(heldBy(isOwnerHeader, WRITTEN.chuaCum)).toEqual([]);
     // The same words beside a phone, run into one, or typed so that the phone shows.
     expect(missedBy(isOwnerHeader, WRITTEN.canhChuaCum)).toEqual([]);
