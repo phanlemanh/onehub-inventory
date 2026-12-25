@@ -57,6 +57,17 @@ properties:
     type: boolean
     display: none
     description: On a line of a call, whether somebody else stood at that owner then.
+  # Row ZL-7: what a photo message carries. The two addresses (columns picture_small and picture_large) and the key that ties a
+  # photo of a unit to its line (photo_key) are for the server alone: no door gives them out, so they are no property here.
+  caption:
+    type: text
+    pii: true
+    display: text
+    description: The words an owner sent with a photo.
+  pictureGoneAt:
+    type: datetime
+    display: none
+    description: When Zalo first answered that it no longer has the photo. A lost connection writes nothing.
 
 rules:
   - id: one-press-one-person
@@ -74,6 +85,11 @@ rules:
       Delivered means Zalo took the message and answered; not sent means it surely did not go; everything else is
       unclear. Nothing is sent again by itself.
     implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: a-photo-is-only-pointed-at
+    description: >-
+      The product keeps where a photo is, never a copy of it, until a person adds it to a unit. The addresses never leave
+      the server.
+    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
 
   - id: ask-about-ones-own-unit
     description: >-

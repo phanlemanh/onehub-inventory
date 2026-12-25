@@ -17,7 +17,7 @@ const REASON: Record<GoneWhy, string> = {
 };
 
 export const CARD_WORDS = {
-  attach: `Kèm ${NOUN}`,
+  attach: LABELS.AttachUnitCard.pref,
   /** Over the units of the menu. */
   only: "Chỉ gửi phần gửi được cho khách",
   notSentAlong: `Mã ${NOUN} không gửi đi`,

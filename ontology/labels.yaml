@@ -1794,6 +1794,27 @@ concepts:
     own: true
     pref: Tra số chủ nhà
     en: Look up an owner on Zalo
+  # Row ZL-7 (the-can-va-anh-chu-gui): a unit attached to a message, and a photo of an owner in the photos of a unit.
+  ConversationCard:
+    kind: entity
+    own: true
+    pref: Thẻ căn trong tin
+    en: Unit card of a message
+  ConversationPhoto:
+    kind: entity
+    own: true
+    pref: Ảnh từ tin nhắn
+    en: Photo from a conversation
+  AttachUnitCard:
+    kind: action
+    own: true
+    pref: Kèm căn
+    en: Attach a unit
+  AddPhotoFromConversation:
+    kind: action
+    own: true
+    pref: Thêm ảnh từ tin
+    en: Add a photo an owner sent
   # Row ZL-3 (hop-thu-giao-va-quyen): who looks after a conversation, and what a number proves.
   ContactNumber:
     kind: entity

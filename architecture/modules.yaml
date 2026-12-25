@@ -72,9 +72,12 @@ modules:
         MessagingRelation,
         NumberLookup,
         ConversationViewer,
+        ConversationCard,
+        ConversationPhoto,
       ]
     # Row ZL-1 (decision 0093): the doors ask identity for the permission door, withCompany and the names of members. The
     # process that holds the Zalo connection lives outside the app, in services/zalo.
     # Row ZL-2 (decision 0101): the inbox shows the owner's name and masked number from contacts, and the units the person
     # keeps, with status and price, from listings; neither of the two knows messaging.
+    # Row ZL-7 (decision 0106): the card of a unit in a message is built by sharing's redaction rule, the one of the customer page.
     depends_on: [identity, contacts, listings, sharing]

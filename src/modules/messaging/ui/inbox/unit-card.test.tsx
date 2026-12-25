@@ -53,7 +53,7 @@ describe("the sentences, word for word as approved", () => {
   });
 });
 
-describe("«Kèm căn»", () => {
+describe(W.attach, () => {
   const show = (units: CardUnit[]) => {
     const onPick = vi.fn();
     render(<AttachUnit units={units} onPick={onPick} />);
