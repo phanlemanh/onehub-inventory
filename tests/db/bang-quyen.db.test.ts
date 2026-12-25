@@ -162,7 +162,7 @@ const EXEMPT_DB = [
   // Row DT-11 (migration 070): which units a link taken back leaves, as the caller (reads the listing links).
   "function app.pending_units_moved(uuid[])",
   // Row ZL-7 (migration 081): what a unit was at the press and why its card cannot go, as the caller.
-  "function app.unit_card_listing_mark(listings)",
+  "function app.unit_card_listing_mark(text, bigint, text, text, text, numeric, text, integer, text, text, text)",
   "function app.unit_card_mark(uuid, uuid)",
   "function app.unit_card_listing_refusal(uuid, uuid, uuid, uuid, text)",
   "function app.unit_card_refusal(uuid, uuid, uuid, uuid, text)",
