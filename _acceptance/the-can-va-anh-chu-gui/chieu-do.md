@@ -71,6 +71,8 @@
 | E7 | thêm | a lost answer is forgotten when it is tried again | «a lost answer is forgotten» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
 | E7 | thêm | a picture that does not come the second time ends that it is not known | «a lost answer is forgotten» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
 | E7 | thêm | a unit handed over says the photo is not in, after a lost answer | «says the photo is not in, and nobody knows» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
+| E7 | thêm | a picture that is gone hides that its add lost the answer | «asks the owner to send again one that may be in» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
+| E7 | thêm | one that can never be read is offered again | «tried again for ever» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
 | E7 | thêm | «no longer there» is written over again | ««no longer there» is written again» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the two questions of the undo still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the constraint of the table still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |

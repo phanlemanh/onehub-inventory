@@ -146,6 +146,31 @@ describe("tried again", () => {
     await act(async () => void (await result.current.retry()));
     expect(result.current.end).toMatchObject({ in: 1, of: 1, unsure: false });
   });
+  it.each(["gone", "bad", "too-large"] as const)(
+    "the picture is %s the second time: still not known whether it is in, and it is not tried again",
+    async (why) => {
+      add.mockResolvedValueOnce({ ok: false, why: "unsure" });
+      const { result } = show([line("a")]);
+      await act(async () => void (await result.current.add(["a"], UNIT)));
+      expect(result.current.end!.again).toBe(true);
+      picture.mockResolvedValueOnce({ ok: false, why });
+      await act(async () => void (await result.current.retry()));
+      expect([...result.current.end!.problems]).toEqual([["a", "unsure"]]);
+      expect(result.current.end).toMatchObject({ unsure: true, again: false });
+    },
+  );
+  it("a lost answer, then a picture that is gone: not said to be sent again", async () => {
+    add.mockResolvedValueOnce({ ok: false, why: "unsure" });
+    const { result } = show([line("a")]);
+    await act(async () => void (await result.current.add(["a"], UNIT)));
+    picture.mockResolvedValueOnce({ ok: false, why: "gone" });
+    await act(async () => void (await result.current.retry()));
+    expect(
+      [...result.current.end!.problems],
+      "asks the owner to send again one that may be in",
+    ).toEqual([["a", "unsure"]]);
+    expect(result.current.end!.again, "tried again for ever").toBe(false);
+  });
   it("leaves out one that can never go", async () => {
     picture.mockResolvedValueOnce({ ok: false, why: "gone" });
     add.mockResolvedValueOnce({ ok: false, why: "failed" });

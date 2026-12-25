@@ -530,9 +530,7 @@ export const BREAKS = [
     of: "E7",
     name: "a picture that does not come the second time ends that it is not known",
     want: "a lost answer is forgotten",
-    edits: [
-      [`${UI}/use-add-photos.ts`, 'end === "failed" && unsure.has(id) ? "unsure" : end', "end"],
-    ],
+    edits: [[`${UI}/use-add-photos.ts`, 'unsure.has(id) ? "unsure" : end', "end"]],
     check: [`${UI}/use-add-photos.test.tsx`, "the picture does not come the second time"],
   },
   {
@@ -547,6 +545,32 @@ export const BREAKS = [
       ],
     ],
     check: [`${UI}/photo-group.test.tsx`, "then the unit is somebody else's: not said"],
+  },
+  {
+    of: "E7",
+    name: "a picture that is gone hides that its add lost the answer",
+    want: "asks the owner to send again one that may be in",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        'unsure.has(id) ? "unsure" : end',
+        'end === "failed" && unsure.has(id) ? "unsure" : end',
+      ],
+    ],
+    check: [`${UI}/use-add-photos.test.tsx`, "a lost answer, then a picture that is gone"],
+  },
+  {
+    of: "E7",
+    name: "one that can never be read is offered again",
+    want: "tried again for ever",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        'if (end !== "failed" && end !== "unsure") never.add(id);',
+        'if (end !== "failed" && end !== "unsure" && !unsure.has(id)) never.add(id);',
+      ],
+    ],
+    check: [`${UI}/use-add-photos.test.tsx`, "a lost answer, then a picture that is gone"],
   },
   {
     of: "E7",
