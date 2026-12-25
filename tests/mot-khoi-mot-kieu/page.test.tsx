@@ -3,15 +3,19 @@
 // about what is typed in it — an owner being added or edited, the unit's edit, the call, the draft of a new unit — and
 // a draft whose save answers late moves nothing. The page is drawn by tests/support/inventory-page.tsx; the ways out of
 // the owner part that stay inside the record panel are in owner.test.tsx, the rules of the panel alone in frame.test.tsx.
-import { act, cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { OWNER_COPY } from "@/modules/contacts/ui/owner-copy";
+import type { SaveOutcome } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
+import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
+import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
 
 import Page from "../../src/app/(app)/inventory/page";
@@ -423,4 +427,243 @@ describe("draft · its save answers", () => {
       expect(told()[0]).toMatch(says);
       expect(told()[0]).not.toMatch(/còn nguyên|«Thử lại»/);
     });
+});
+
+describe("add row · its save answers", () => {
+  const input = () => P.slot("them-can-dong-trong")!.querySelector("input")!;
+  for (const [how, status] of [
+    ["added", 201],
+    ["failed", 500],
+  ] as const)
+    it(`${how}: the next code, typed meanwhile, stays`, async () => {
+      let give: (response: Response) => void = () => {};
+      P.doors.add = () => new Promise((ok) => (give = ok));
+      P.doors.units = [UNIT];
+      await open("");
+      await P.typeIn(input(), "1260");
+      await P.searched();
+      await act(async () => void fireEvent.keyDown(input(), { key: "Enter" }));
+      expect(P.calls.writes).toEqual(["POST /api/v1/listings"]);
+      await P.typeIn(input(), "1261");
+      await act(async () => give(Response.json({ id: P.AFTER, code: "1260" }, { status })));
+      await P.settle();
+      expect(input().value, "the next code was lost when the last one was answered").toBe("1261");
+    });
+});
+
+describe("call sheet · an answer that comes late", () => {
+  const sheet = () => document.querySelector('[data-call-choice="lower"]');
+  const price = () => document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+  /** The sheet with a lower price on its way to the server, and the answer the case gives. */
+  async function sending() {
+    let give: (out: SaveOutcome) => void = () => {};
+    const onDone = vi.fn();
+    function Sheet() {
+      const [shown, setShown] = useState(true);
+      return shown ? (
+        <CallResultPanel
+          listing={{ id: "l-1", version: 1, listPrice: 3_000_000_000, transaction: "sale" }}
+          unitName="[Toà] · A-01"
+          words={(c) => P.word(c)}
+          door={{ save: () => new Promise((ok) => (give = ok)) }}
+          open
+          onClose={() => setShown(false)}
+          onDone={onDone}
+        />
+      ) : null;
+    }
+    const view = render(<Sheet />);
+    await P.press(sheet());
+    await P.typeIn(price(), "2,9 tỷ");
+    await P.press(
+      [...document.querySelectorAll('[data-slot="sheet-content"] button')].find(
+        (b) => b.textContent === CALL_COPY.save,
+      ),
+    );
+    vi.mocked(toast).mockClear();
+    const answer = async (out: SaveOutcome) => {
+      await act(async () => give(out));
+      await P.frame();
+    };
+    return { view, onDone, answer };
+  }
+  const WHYS = ["offline", "conflict", "refused", "expired", "fault"] as const;
+  for (const why of WHYS)
+    for (const way of ["closed", "its screen gone"] as const)
+      it(`${why} once ${way}: says the call was not saved`, async () => {
+        const { view, answer, onDone } = await sending();
+        if (way === "closed")
+          await act(async () => void fireEvent.keyDown(price(), { key: "Escape" }));
+        else view.unmount();
+        await P.frame();
+        expect(sheet()).toBeNull();
+        await answer({ kind: why });
+        expect(told(), "left while saving: nobody was told").toHaveLength(1);
+        expect(told()[0]).not.toMatch(/giữ nguyên/);
+        expect(onDone).not.toHaveBeenCalled();
+      });
+  it("still open: a refusal stays in the sheet, and nothing typed while it saves is taken", async () => {
+    const { answer } = await sending();
+    await P.typeIn(price(), "2,8 tỷ");
+    expect(price().value, "words taken after the send are lost when it is answered").toBe("2,9 tỷ");
+    await answer({ kind: "fault" });
+    expect(price().value).toBe("2,9 tỷ");
+    expect(told()).toEqual([]);
+    await P.typeIn(price(), "2,8 tỷ");
+    expect(price().value).toBe("2,8 tỷ");
+  });
+});
+
+describe("record · an answer that comes late touches only what sent it", () => {
+  const openRow = (id: string) => P.press(document.querySelector(`[data-record-open="${id}"]`));
+  const area = () => document.getElementById("record-edit-livingArea") as HTMLInputElement;
+  const note = () => document.querySelector<HTMLTextAreaElement>('[data-call-field="note"]')!;
+  /** Leaves what is open by ×, through the question when there is one, and opens the record of `id`. */
+  const leaveTo = async (id: string) => {
+    await P.closeRecord();
+    if (P.questions().length > 0) await P.drop();
+    await openRow(id);
+    expect(P.recordShown()).toBe(id);
+  };
+  beforeEach(() => vi.mocked(toast).mockClear());
+
+  /** Removes the unit of the open record from its «…»; the server's answer is still to come. */
+  async function removing() {
+    const answer = P.holdChanges();
+    await open();
+    await P.press(P.slot("record-more")!.querySelector("button"));
+    await P.press(
+      screen.getAllByRole("menuitem").find((el) => el.textContent === P.word("RemoveListing")),
+      "the item that removes the unit",
+    );
+    await P.press([...P.slot("confirm-change")!.querySelectorAll("button")].pop());
+    expect(P.calls.writes).toEqual([`DELETE /api/v1/listings/${P.HERE}`]);
+    return answer;
+  }
+  it("a unit removed: the record of another unit, typed in since, stays", async () => {
+    const answer = await removing();
+    await openRow(P.AFTER);
+    await P.press(P.slot("record-edit"));
+    await P.typeIn(area(), "88");
+    await answer();
+    expect(P.recordShown(), "removing one unit closed the record of another").toBe(P.AFTER);
+    expect(area()?.value, "typing lost when another unit was removed").toBe("88");
+    expect(told(), "what became of the removal is still said").toHaveLength(1);
+  });
+  it("a unit removed while its own record is open: that record closes", async () => {
+    const answer = await removing();
+    await answer();
+    expect(P.recordShown()).toBeNull();
+    expect(P.address().has("record")).toBe(false);
+  });
+
+  /** Writes down a call of the open record; the server's answer is still to come. */
+  async function calling() {
+    const answer = P.holdChanges();
+    await open();
+    await P.press(P.slot("record-call-open"));
+    await P.press(P.slot("call-mode")!.querySelector('[data-call-choice="no-answer"]'));
+    await P.typeIn(note(), "ghi chú 1");
+    await P.press(P.slot("call-save"));
+    expect(P.calls.writes).toEqual([`PATCH /api/v1/listings/${P.HERE}`]);
+    return answer;
+  }
+  for (const [where, id] of [
+    ["another unit", P.AFTER],
+    ["the same unit", P.HERE],
+  ] as const)
+    for (const [how, status] of [
+      ["saved", 200],
+      ["refused", 403],
+      ["failed", 500],
+    ] as const)
+      it(`a call ${how} after the call of ${where} was opened: that one stays, with its note`, async () => {
+        const answer = await calling();
+        await leaveTo(id);
+        await P.press(P.slot("record-call-open"));
+        await P.typeIn(note(), "ghi chú 2");
+        await answer(status);
+        expect(P.slot("call-mode"), "a late answer closed another call").not.toBeNull();
+        expect(note().value, "the note typed since was lost").toBe("ghi chú 2");
+        expect(document.activeElement).toBe(note());
+        expect(P.slot("call-failed"), "the error of another call").toBeNull();
+        expect(told(), "what became of the first call is said once").toHaveLength(1);
+        expect(told()[0]).not.toMatch(/giữ nguyên|còn nguyên/);
+      });
+  it("a call saved while its mode is open goes back to reading; refused, it says why in place", async () => {
+    const answer = await calling();
+    await answer(403);
+    expect(P.slot("call-failed")).not.toBeNull();
+    expect(note().value).toBe("ghi chú 1");
+    await P.press(P.slot("call-save"));
+    await answer();
+    expect(P.slot("call-mode")).toBeNull();
+    expect(P.recordShown()).toBe(P.HERE);
+  });
+  it("a call: what is typed while it saves is not taken, so the answer loses nothing", async () => {
+    const answer = await calling();
+    await P.typeIn(note(), "ghi chú 1 thêm");
+    expect(note().value, "words taken after the send are lost when it is answered").toBe(
+      "ghi chú 1",
+    );
+    await answer();
+    expect(P.slot("call-mode")).toBeNull();
+  });
+
+  /** Edits the unit of the open record and presses «Lưu»; the server's answer is still to come. */
+  async function editing() {
+    const answer = P.holdChanges();
+    await open();
+    await P.press(P.slot("record-edit"));
+    await P.typeIn(area(), "77");
+    await P.press(P.slot("record-edit-save"));
+    expect(P.calls.writes).toEqual([`PATCH /api/v1/listings/${P.HERE}`]);
+    return answer;
+  }
+  const again: Record<string, () => Promise<void>> = {
+    "«Thôi», then edited again": async () => {
+      await P.press(P.slot("record-edit-cancel"));
+      if (P.questions().length > 0) await P.drop();
+    },
+    "closed, then opened and edited again": () => leaveTo(P.HERE),
+    "another unit opened and edited": () => leaveTo(P.AFTER),
+  };
+  for (const [way, go] of Object.entries(again))
+    for (const [how, status] of [
+      ["saved", 200],
+      ["refused", 403],
+      ["changed by someone else", 409],
+      ["failed", 500],
+    ] as const)
+      it(`a unit's edit ${how} after ${way}: the new edit stays as it is`, async () => {
+        const answer = await editing();
+        await go();
+        await P.press(P.slot("record-edit"));
+        expect(
+          (P.slot("record-edit-save") as HTMLButtonElement).disabled,
+          "the new edit waits for the answer of the old one",
+        ).toBe(false);
+        await P.typeIn(area(), "88");
+        await answer(status);
+        expect(area()?.value, "typing lost when an earlier edit was answered").toBe("88");
+        expect(document.activeElement).toBe(area());
+        expect(P.slot("record-edit-error"), "the error of an earlier edit").toBeNull();
+        expect(told(), "what became of the first edit is said once").toHaveLength(1);
+        expect(told()[0]).not.toMatch(/còn nguyên/);
+      });
+  it("a unit's edit: what is typed while it saves is not taken, so the answer loses nothing", async () => {
+    const answer = await editing();
+    await P.typeIn(area(), "78");
+    expect(area().value, "words taken after the send are lost when it is answered").toBe("77");
+    await answer();
+    expect(area()).toBeNull();
+    expect(told()).toHaveLength(1);
+  });
+  it("a unit's edit refused while it is open says so in place, with every word", async () => {
+    const answer = await editing();
+    await answer(500);
+    expect(area().value).toBe("77");
+    expect(P.slot("record-edit-error")).not.toBeNull();
+    expect(told()).toEqual([]);
+  });
 });

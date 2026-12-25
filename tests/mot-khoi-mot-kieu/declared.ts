@@ -108,8 +108,8 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
   {
     check: "openers",
     file: "src/modules/contacts/ui/contacts-grid.tsx",
-    what: 'window.history.replaceState(null, "", `?record=${row.id}`)',
-    why: "the contact was just saved: its draft turns into its record, nothing is left to lose",
+    what: "openSavedRecordAddress",
+    why: "the contact was just saved: its draft, if still open, turns into its record; left meanwhile, nothing moves",
   },
   {
     check: "openers",
@@ -127,13 +127,13 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     check: "openers",
     file: "src/modules/listings/ui/record-parts/more.tsx",
     what: "closeRecordAddress",
-    why: "the listing was just removed: there is no record left to keep",
+    why: "the listing was just removed: only its own record closes; another one open by then stays",
   },
   {
     check: "openers",
     file: "src/modules/listings/ui/record-parts/draft-state.ts",
     what: "openSavedRecordAddress",
-    why: "the draft was just saved: it turns into the record of its listing",
+    why: "the draft was just saved: if still open it turns into the record of its listing",
   },
   {
     check: "openers",

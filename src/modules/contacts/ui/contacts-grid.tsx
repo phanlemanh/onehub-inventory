@@ -26,6 +26,7 @@ import {
   isPlainClick,
   openDraftAddress,
   openRecordAddress,
+  openSavedRecordAddress,
   useRecordAsk,
   useRecordLeave,
   type CellEditSession,
@@ -38,6 +39,7 @@ import {
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -116,6 +118,7 @@ import {
   type ContactWrite,
   type ContactsDoor,
 } from "./contacts-door";
+import { OWNER_COPY } from "./owner-copy";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -500,13 +503,25 @@ const inputOf = (d: ContactDraft, team?: readonly ContactMember[]): ContactInput
   ...(team && d.ownerMember !== "" ? { ownerMember: d.ownerMember } : {}),
 });
 
+/** Why a save did not go through, once its form was left: the form's own words speak of what is still typed there. */
+function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string {
+  const { why, problems, taken, by } = refusal;
+  if (why === "number-taken" && taken) return C.numberTaken(taken.fullName);
+  if (why === "conflict") return C.conflict.why(by ?? "");
+  if (why === "offline") return FRAME_COPY.saveFailedOffline.title;
+  if (why === "forbidden") return FRAME_COPY.refusedAction;
+  if (why === "invalid" && problems?.[0]) return problemText(problems[0]);
+  return OWNER_COPY.refused("fault", "");
+}
+
 /**
  * Saving a draft or an edit: the browser's check first, then the door; a refusal tied to a field shows under it, any
- * other on one line above the foot's buttons. Every field keeps what was typed.
+ * other on one line above the foot's buttons. Every field keeps what was typed. An answer that comes once the form was
+ * left writes nothing in the form open now: `begin` starts a form afresh, and `onSaved` hears whether it is still open.
  */
 function useContactSave(
   send: (input: ContactInput) => Promise<ContactWrite>,
-  onSaved: (row: ContactRow) => void,
+  onSaved: (row: ContactRow, still: boolean) => void,
   team?: readonly ContactMember[],
 ) {
   const [problems, setProblems] = useState<ContactInputProblem[]>([]);
@@ -514,6 +529,15 @@ function useContactSave(
   const [failed, setFailed] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ latest: ContactRow; by: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const { turn, sent } = useOpenings();
+  const begin = () => {
+    turn();
+    setProblems([]);
+    setTaken(null);
+    setFailed(null);
+    setConflict(null);
+    setBusy(false);
+  };
   const save = async (draft: ContactDraft) => {
     const input = inputOf(draft, team);
     const found = contactInputProblems(input);
@@ -522,9 +546,15 @@ function useContactSave(
     setFailed(null);
     if (found.length > 0) return;
     setBusy(true);
+    const still = sent();
     const result = await send(input);
-    setBusy(false);
-    if (result.kind === "saved") return onSaved(result.row);
+    if (still()) setBusy(false);
+    if (result.kind === "saved") return onSaved(result.row, still());
+    if (!still()) {
+      // Erased meanwhile: the screen said so (hearingErased).
+      if (result.why !== "erased") notifyResult({ message: toldLater(result) });
+      return;
+    }
     if (result.why === "invalid") setProblems(result.problems ?? []);
     else if (result.why === "number-taken" && result.taken) setTaken(result.taken);
     else if (result.why === "conflict" && result.latest)
@@ -533,7 +563,7 @@ function useContactSave(
     else if (result.why === "forbidden") setFailed(FRAME_COPY.refusedAction);
     else setFailed(C.editFailed);
   };
-  return { problems, taken, failed, conflict, setConflict, busy, save };
+  return { problems, taken, failed, conflict, setConflict, busy, save, begin, sent };
 }
 
 function SaveFoot({
@@ -608,28 +638,33 @@ function ContactDraftBody({
 }: {
   w: ContactsWords;
   door: ContactsDoor;
-  onAdded: (row: ContactRow) => void;
+  onAdded: (row: ContactRow, still: boolean) => void;
   close: () => void;
 }) {
   // A new contact is in the charge of the one who adds it; a team lead hands it over afterwards, in its edit.
   const [draft, setDraft] = useState<ContactDraft>(emptyDraft);
+  const s = useContactSave((input) => door.add(input), onAdded);
   const leave = {
     dirty: !sameDraft(draft, emptyDraft()),
     question: w.discardDraftQuestion,
     why: FRAME_COPY.discard.why,
     confirm: w.discardDraft,
     stay: FRAME_COPY.discard.stay,
+    // The draft ends as it is left, not once its fade is over: opened again at once, it starts empty.
+    onLeave: () => {
+      s.begin();
+      setDraft(emptyDraft());
+    },
   };
   useRecordLeave(leave);
   const { ask, dialog } = useRecordAsk();
-  const s = useContactSave((input) => door.add(input), onAdded);
   return (
     <div data-slot="contact-record" data-record-mode="draft" className="flex flex-col gap-4">
       <ContactFields
         w={w}
         mode="draft"
         draft={draft}
-        set={setDraft}
+        set={(next) => (s.busy ? undefined : setDraft(next))}
         problems={s.problems}
         taken={s.taken}
       />
@@ -679,8 +714,8 @@ function ContactRecordBody({
   const [draft, setDraft] = useState<ContactDraft>(start);
   const s = useContactSave(
     (input) => door.update(row.id, base.version, input),
-    (saved) => {
-      setEditing(false);
+    (saved, still) => {
+      if (still) setEditing(false);
       setShown(null);
       onSaved(saved);
       notifyResult({ message: C.saved(saved.fullName) });
@@ -694,12 +729,18 @@ function ContactRecordBody({
         why: FRAME_COPY.discard.why,
         confirm: FRAME_COPY.discard.discard,
         stay: FRAME_COPY.discard.stay,
-        onLeave: () => setEditing(false),
+        onLeave: () => {
+          s.begin();
+          setEditing(false);
+        },
       }
     : null;
   useRecordLeave(leave);
   const { ask, dialog } = useRecordAsk();
   const begin = async () => {
+    // Pressed again, or left, while the numbers are on their way: only the last press opens the edit.
+    s.begin();
+    const still = s.sent();
     // The numbers are edited as they are: entering the edit state reveals them, with its mark, as the reveal does.
     let numbers = shown;
     if (!numbers && row.phoneCount > 0) {
@@ -715,6 +756,7 @@ function ContactRecordBody({
         });
         return;
       }
+      if (!still()) return;
       numbers = result.phones;
       setShown(numbers);
     }
@@ -786,7 +828,7 @@ function ContactRecordBody({
           w={w}
           mode="edit"
           draft={draft}
-          set={setDraft}
+          set={(next) => (s.busy ? undefined : setDraft(next))}
           problems={s.problems}
           taken={s.taken}
           team={team}
@@ -1453,11 +1495,11 @@ export function ContactsGrid({
           w={w}
           door={door}
           close={() => window.history.back()}
-          onAdded={(row) => {
+          onAdded={(row, still) => {
             refresh();
             notifyResult({ message: C.added(row.fullName) });
-            window.history.replaceState(null, "", `?record=${row.id}`);
-            window.dispatchEvent(new PopStateEvent("popstate"));
+            // The draft that sent it turns into its record; left meanwhile, what is open now stays.
+            if (still) openSavedRecordAddress(row.id);
           }}
         />
       ),

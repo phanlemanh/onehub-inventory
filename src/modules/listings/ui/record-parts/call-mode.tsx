@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { useRecordWidthHold } from "@/components/candidate/record-pin";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -33,7 +34,7 @@ import { vnDay } from "../../today-queue";
 import { DetailsEditContext } from "../listing-details-edit";
 
 import { CallCalc, calcStart, grossAfter, useFeeItems, type CalcState } from "./call-calc";
-import { CALL_COPY as C, type CallFailure } from "./call-copy";
+import { CALL_COPY as C, callNotSaved, type CallFailure } from "./call-copy";
 import { CallMissing } from "./call-missing";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
@@ -186,6 +187,7 @@ export function CallMode({
   const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const openings = useOpenings();
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -236,6 +238,8 @@ export function CallMode({
   const { ask, dialog } = useRecordAsk();
 
   const change = (patch: Partial<CallDraft>) => {
+    // Nothing is taken once the call is sent: its answer closes the mode, and words typed since would go with it.
+    if (sending.current) return;
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);
     setAsking(null);
@@ -288,16 +292,22 @@ export function CallMode({
     setBusy(true);
     setAsking(null);
     setFailed(null);
+    const still = openings.sent();
     const out = await write(listing.id, built.change);
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
+      if (!still())
+        return notifyResult({
+          message: out.missing ? C.notReady(out.missing, tx) : callNotSaved(out.why, w),
+        });
       setFailed(out);
       return;
     }
     api?.changed();
     notifyResult({ message: M.saved(unitName) });
-    back();
+    // Left before the answer came: the mode open now, if any, is of another call.
+    if (still()) back();
     router.refresh();
   };
 

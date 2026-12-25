@@ -255,7 +255,8 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
       return say({ ...answer, keeper: answer.keeper === undefined ? heldBy : answer.keeper });
     if (answer.kind !== "created") return say(answer);
     // Added: the row empties for the next code and keeps the focus (AC-3), unless the person went elsewhere meanwhile.
-    setTyped("");
+    // The next code may have been typed while this one was on its way: only what was sent goes.
+    setTyped((now) => (now === typed ? "" : now));
     say({ kind: "added", code: answer.code });
     if (cursorIsFree()) input.current?.focus();
     const kept = memory.read();

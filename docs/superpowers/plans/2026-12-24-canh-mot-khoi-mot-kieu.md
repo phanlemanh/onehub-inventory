@@ -304,10 +304,13 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
       case is green only because the machine is slow (G-2512-694). The browser groups draw their own frames and are left out. Done on
       25/12: 18 files, 467 cases green at each of the three, and the old `owner.test.tsx` red 3 of 3 as the control.
 - [ ] The Evidence gate page prints every reason line and exemption in full, in product words, not only their number.
-- [ ] The same page says two limits (G-1912-653). One: seven more groups of places where a late answer can drop typed words, and a phone
-      price whose failed save is told to nobody once the sheet is closed, were there before this row; they are listed for a new row, not
-      repaired here. Two: the check of typed fields knows whether a field is wired to the leave question, and nothing about answers that
-      come late; only the cases of `owner.test.tsx`, `price.test.tsx` and Task 1 hold that, for the places this row repaired.
+- [ ] The same page says in one line that this row also repairs answers that come late, and on which screens (G-2512-784, which takes
+      back the part of G-1912-653 that left them to a new row): the unit's edit, the call mode, the call sheet, the removal of a unit,
+      the add row, the draft and the edit of a contact, and the phone's price and status sheets, which now also say it when a save
+      fails once they are left. Each was pressed red first (`page.test.tsx`, `contacts.test.tsx`, `price.test.tsx`).
+- [ ] What stays for a new row is listed in «Known limits» of the contract: four kinds of dialog, each holding its own words, so
+      `FormDialog` cannot stop it in one place. The check of typed fields still knows nothing about answers that come late; only the
+      cases above hold that.
 - [x] A third limit for the same page (G-2512-749), in «Known limits» of the contract. The check of what opens over a record now follows
       an address through constants and the panel's own functions, and judges every link. What still passes it is listed there, each tried
       on a copy on 25/12.

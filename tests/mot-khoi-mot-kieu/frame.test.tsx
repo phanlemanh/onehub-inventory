@@ -220,7 +220,7 @@ const OPENERS: Record<string, { open: () => void; then: string }> = {
   openSendAddress: { open: () => openSendAddress(), then: "gui=1" },
   openRecordAddress: { open: () => region.openRecordAddress("c"), then: "record=c" },
   leaveOpenRecord: {
-    open: () => region.leaveOpenRecord(() => region.closeRecordAddress()),
+    open: () => region.leaveOpenRecord(() => region.closeRecordAddress("b")),
     then: "",
   },
 };
@@ -254,12 +254,23 @@ describe("frame · nothing opens over typed words", () => {
       // The draft has no onLeave of its own on the unit screen: its words are still there while it fades.
       await show();
       await type(OWNER);
-      await run(() => region.closeRecordAddress());
+      await run(() => region.closeRecordAddress("b"));
       await run(open);
       expect(boxes(), "asked about a record already closed").toHaveLength(0);
       if (then) expect(at()).toContain(then);
     });
   }
+
+  it("closeRecordAddress: closes the record it names, and no other one open by then", async () => {
+    await show();
+    await type(OWNER);
+    await run(() => region.closeRecordAddress("a"));
+    expect(at(), "the end of one record closed another").toBe("?record=b");
+    expect(field(OWNER).value).toBe("vừa gõ");
+    await run(() => region.closeRecordAddress("b"));
+    expect(at()).toBe("");
+    expect(boxes()).toHaveLength(0);
+  });
 
   it("an opener inside a dropped action does not ask again", async () => {
     await show();

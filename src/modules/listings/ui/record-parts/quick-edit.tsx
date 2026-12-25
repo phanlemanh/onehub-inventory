@@ -18,6 +18,7 @@ import { useOpenings } from "@/components/candidate/late-answer";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -110,7 +111,10 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const unit = data.unit.unitNumber;
   const what = (concept: "ListPrice" | "StandardStatus", shown: string) =>
     `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
-  const close = () => setOpen(null);
+  const close = () => {
+    openings.turn();
+    setOpen(null);
+  };
   /** «Thôi», Esc and a tap on the backdrop: the open sheet says what leaving would drop. */
   const leave = () => askLeave(close, priceLeave.current);
 
@@ -166,11 +170,13 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       price === null ? "" : formatMoney(price),
       "ListPrice",
     );
-    if (why)
-      return {
-        text: failedSentence(why, formatMoney(value), "ListPrice"),
-        refused: why === "refused",
-      };
+    if (why) {
+      const text = failedSentence(why, formatMoney(value), "ListPrice");
+      if (still()) return { text, refused: why === "refused" };
+      // The sheet that would say it was left: the person must not take the price for saved.
+      notifyResult({ message: text });
+      return null;
+    }
     if (still()) close();
     return null;
   };
@@ -198,7 +204,12 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       "StandardStatus",
       edit !== undefined,
     );
-    if (why) return failedSentence(why, statusLabel(to, tx), "StandardStatus");
+    if (why) {
+      const text = failedSentence(why, statusLabel(to, tx), "StandardStatus");
+      // Row 4's dialog had the door say it already; a sheet left meanwhile has nobody to say it.
+      if (edit === undefined && !still()) notifyResult({ message: text });
+      return text;
+    }
     if (still()) close();
     return null;
   };

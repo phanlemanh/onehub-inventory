@@ -179,6 +179,12 @@ Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy t
 - Đổi sàn lúc đang gõ: hàng riêng của Mac Studio, trước phát hành.
 - Đóng thẻ trình duyệt hay tải lại trang trong lúc đang gõ thì mất chữ, không được hỏi. Hàng này chỉ hỏi ở các lối đi bên trong
   ứng dụng.
+- Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn
+  chỗ: mời thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Có
+  từ trước hàng này, đọc mã mà thấy, chưa bấm thử. Mỗi hộp tự giữ chữ của mình nên không chặn được ở một chỗ chung; để hàng sau.
+- Phần Chủ nhà bị từ chối vì quyền hai lần liền thì biến mất, mà bấm × vẫn hỏi về chữ vừa gõ ở đó.
+- Ngăn «Gửi cho khách»: sửa lời nhắn, trả về câu mẫu, rồi chọn thêm căn thì đóng vẫn hỏi, và ô còn ghi số căn cũ.
+- Lời nhắn chỉ khác câu mẫu ở dấu cách thì đóng cũng hỏi.
 
 ## Vai × Màn
 

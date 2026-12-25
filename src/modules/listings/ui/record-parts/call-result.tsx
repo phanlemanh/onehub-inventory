@@ -8,10 +8,11 @@
 // from 768 a side sheet.
 // Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
 // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ import type { ListingSaveDoor } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { httpSaveDoor } from "../http-save-door";
 
-import { CALL_COPY as C, type CallFailure, type Word } from "./call-copy";
+import { CALL_COPY as C, callNotSaved, type CallFailure, type Word } from "./call-copy";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
   callOptions,
@@ -112,7 +113,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   /** The server said this role may not save: nothing typed here can be kept. */
   const [refused, setRefused] = useState(false);
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
-  const left = useRef(false);
+  const openings = useOpenings();
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
   const { ask, noteField, dialog, asking } = useLeaveAsk(listing.id, true);
@@ -122,7 +123,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const leave = (go: () => void) =>
     ask(
       () => {
-        left.current = busy;
+        openings.turn();
         go();
       },
       {
@@ -209,6 +210,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setBusy(true);
     setRefused(false);
     setProblem(null);
+    const still = openings.sent();
     const out = await door.save({
       id: listing.id,
       version: listing.version,
@@ -218,9 +220,13 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setBusy(false);
     if (out.kind !== "saved") {
       const why: CallFailure = out.kind;
+      const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
+      if (!still())
+        return notifyResult({
+          message: missing ? C.notReady(missing, tx) : callNotSaved(why, words),
+        });
       // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
-      if (out.kind === "invalid" && out.why.rule === "not-ready")
-        return setProblem({ kind: "message", text: C.notReady(out.why.missing, tx) });
+      if (missing) return setProblem({ kind: "message", text: C.notReady(missing, tx) });
       setRefused(why === "refused");
       return setProblem({ kind: "message", text: C.failed(why, words) });
     }
@@ -232,7 +238,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       onChoice?.(null);
       onDone({ kind: "saved", choice, listing: out.listing });
     }
-    if (!left.current) onClose();
+    if (still()) onClose();
   };
 
   useEffect(() => {
@@ -315,6 +321,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
             placeholder={C.priceHint}
             value={priceText}
             onChange={(e) => {
+              if (busy) return;
               setPriceText(e.target.value);
               setProblem(null);
             }}
@@ -363,6 +370,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               autoComplete="off"
               value={closePriceText}
               onChange={(e) => {
+                if (busy) return;
                 setClosePriceText(e.target.value);
                 setProblem(null);
               }}
@@ -374,6 +382,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               type="date"
               value={closeDate}
               onChange={(e) => {
+                if (busy) return;
                 setCloseDate(e.target.value);
                 setProblem(null);
               }}

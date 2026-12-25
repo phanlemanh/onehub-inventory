@@ -268,12 +268,14 @@ export function closeSendAddress(): void {
 }
 
 /**
- * Row 18b: closes the open record in place, once what it showed is gone (a listing removed from its own «…»): the entry
- * becomes the page without the record, so the browser's back does not open a record that no longer exists.
+ * Row 18b: closes the record `id` in place, once what it showed is gone (a listing removed from its own «…»): the entry
+ * becomes the page without the record, so the browser's back does not open a record that no longer exists. Nothing moves
+ * when another record, or none, is open by the time the removal is answered: that one stays, with what is typed in it.
  */
-export function closeRecordAddress(param: string = RECORD_PARAM): void {
+export function closeRecordAddress(id: string): void {
+  if (recordIdIn(window.location.search) !== id) return;
   const next = new URLSearchParams(window.location.search);
-  next.delete(param);
+  next.delete(RECORD_PARAM);
   const query = next.toString();
   window.history.replaceState(
     window.history.state,
