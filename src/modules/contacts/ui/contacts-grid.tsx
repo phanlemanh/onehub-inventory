@@ -1094,6 +1094,7 @@ function ContactNameEditor({
   const [text, setText] = useState(session.initialText ?? row.fullName);
   const [why, setWhy] = useState<string | null>(null);
   const busy = useRef(false);
+  const { sent } = useOpenings();
   const submit = async () => {
     if (busy.current) return;
     const name = text.trim();
@@ -1107,6 +1108,7 @@ function ContactNameEditor({
       return;
     }
     busy.current = true;
+    const still = sent();
     const result = await door.rename(row.id, row.version, name);
     busy.current = false;
     if (result.kind === "saved") {
@@ -1122,6 +1124,13 @@ function ContactNameEditor({
             else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
           }),
       });
+      return;
+    }
+    if (!still()) {
+      // The cell was left meanwhile: said by the name of the person it was for, never in the cell open now.
+      if (result.why === "conflict") onSaved();
+      if (result.why !== "erased")
+        notifyResult({ message: `${row.fullName}: ${toldLater(result)}` });
       return;
     }
     if (result.why === "invalid") setWhy(C.nameMissing);
@@ -1145,6 +1154,8 @@ function ContactNameEditor({
         value={text}
         maxLength={200}
         onChange={(e) => {
+          // Nothing is taken once the name is sent: its answer closes the cell, and words typed since would go with it.
+          if (busy.current) return;
           setText(e.target.value);
           setWhy(null);
         }}

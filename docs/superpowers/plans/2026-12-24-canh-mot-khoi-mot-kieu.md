@@ -308,6 +308,9 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
       back the part of G-1912-653 that left them to a new row): the unit's edit, the call mode, the call sheet, the removal of a unit,
       the add row, the draft and the edit of a contact, and the phone's price and status sheets, which now also say it when a save
       fails once they are left. Each was pressed red first (`page.test.tsx`, `contacts.test.tsx`, `price.test.tsx`).
+- [x] The same class on the grids (G-2512-789), pressed red first in `cells.test.tsx`: the dialog of a status that needs more, the name
+      cell of Contacts and the cells of the company's own layer. The two cells also opened with the words typed for the row before, so a
+      person could be given another one's name: the page's line names that too. The region closes an editor only for its own opening.
 - [ ] What stays for a new row is listed in «Known limits» of the contract: four kinds of dialog, each holding its own words, so
       `FormDialog` cannot stop it in one place. The check of typed fields still knows nothing about answers that come late; only the
       cases above hold that.
