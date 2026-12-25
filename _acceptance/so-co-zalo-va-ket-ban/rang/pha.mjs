@@ -6,6 +6,7 @@
 // function or a policy of the database is made in the last migration that defines it (cay.mjs, `broken`).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 import { broken, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
 
@@ -213,7 +214,7 @@ const BREAKS = [
   [
     "E3",
     "the two words of Zalo are read the wrong way round",
-    ["as asked", "as asked-us"],
+    ['-   "relation": "asked-us",\n+   "relation": "asked",\n'],
     ["services/zalo/src/adapter.ts", 'if (isRequested === 1) return "asked";', 'if (isRequesting === 1) return "asked";'],
     unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
   ],
@@ -349,21 +350,21 @@ const BREAKS = [
   [
     "E3",
     "a page asks for whoever is signed in now",
-    ["nothing stays, nothing more is asked, one reload"],
+    ["still there for another person"],
     [`${M}/ui/inbox/press.ts`, "answer.rule === ANOTHER_OWNER && !left", "answer.rule === ANOTHER_OWNER && left"],
     unit(`${M}/ui/person/tab-owner.test.tsx`, "answered for another session"),
   ],
   [
     "E3",
     "the box of the conversation stays beside the greeting's",
-    ["the invitation opens the conversation, and its box is the box of the greeting"],
+    ["two boxes to write in"],
     [`${M}/ui/inbox/conversation-pane.tsx`, "{greeting ? null : (", "{greeting && !view ? null : ("],
     unit(`${M}/ui/inbox/invite.test.tsx`, "its box is the box of the greeting"),
   ],
   [
     "E3",
     "the sentence of one person of an owner stands in the conversation of another",
-    ["the sentence of another person of the same owner is never beside this one"],
+    ["invited from another person's conversation"],
     [`${M}/ui/inbox/invite.tsx`, "    here: about && silent,\n", "    here: silent,\n"],
     unit(`${M}/ui/inbox/invite.test.tsx`, "never beside this one"),
   ],
@@ -564,7 +565,7 @@ const BREAKS = [
   [
     "E7",
     "any list agent stands for the one who keeps the unit",
-    ["only who keeps a unit of that owner"],
+    ["X: expected { Object (taskId) } to deeply equal { why: 'not-allowed' }"],
     [
       BASE,
       "l.removed_at is null and l.list_agent_user_id = p_user));\n$f$;\n\ncreate function app.company_admin_names",
@@ -733,7 +734,7 @@ const BREAKS = [
   [
     "E8",
     "who waits from another request joins the box that is open",
-    ["one who waits from another request"],
+    ["expected 'Người này còn ở liên hệ"],
     [
       "src/modules/contacts/ui/erase-steps.ts",
       "!known.has(r.id) && !rest?.others?.includes(r.id)",
@@ -848,7 +849,7 @@ const BREAKS = [
   [
     "E3",
     "another number in the contacts, the same person under it",
-    ["the old number's person"],
+    ["the old number's person can still be invited"],
     [
       "src/modules/contacts/ui/contacts-grid.tsx",
       "    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));\n",
@@ -873,7 +874,7 @@ const BREAKS = [
   [
     "E10",
     "a long name is not cut",
-    ["overflow"],
+    ["overflow: «Nguyễn Thị Tên Rất Dài"],
     [
       BLOCK,
       "<ItemTitle>{card.name}</ItemTitle>",
@@ -884,7 +885,7 @@ const BREAKS = [
   [
     "E10",
     "one screen says a sentence its own way",
-    ["screens disagree"],
+    ["screens disagree on found"],
     [
       BLOCK,
       "            {sentence}\n          </Shown>",
@@ -1000,10 +1001,27 @@ if (mine.length === 0 && id !== "danh-sach") {
   process.exit(2);
 }
 
-/** Runs a check that must fail and say every text of `want`. */
+/**
+ * What the failed assertions of a run say: the part of its output that tells the failures, without the names of the cases,
+ * the lines of code printed around a failure and the stack. A text that stands in one of those says nothing of why it is
+ * red: the case could fail at another assertion, or crash.
+ */
+function told(out) {
+  const plain = stripVTControlCharacters(out);
+  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) |^ +1\) \[/m);
+  if (start < 0) return "";
+  return plain
+    .slice(start)
+    .split("\n")
+    .filter((line) => !/^\s*(?:FAIL |[×✘✗✓❯] |\d+\) \[|\[\w+\] › |at |>?\s*\d*\s*\|)/.test(line))
+    .join("\n");
+}
+
+/** Runs a check that must fail and say every text of `want`, in the words of its failed assertions when it is a test. */
 function red(name, want, cmd, args, opts) {
   const r = sh(cmd, args, opts);
-  const missing = want.filter((text) => !r.out.includes(text));
+  const said = cmd === "npx" ? told(r.out) : r.out;
+  const missing = want.filter((text) => !said.includes(text));
   if (r.status !== 0 && missing.length === 0) {
     console.log(`${name}: red with ${want.map((t) => `«${t}»`).join(", ")}`);
     return true;

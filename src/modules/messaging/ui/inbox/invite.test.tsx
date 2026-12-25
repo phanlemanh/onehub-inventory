@@ -266,7 +266,7 @@ describe("in the conversation", () => {
     await press(INVITE);
     expect(address.path).toBe("/inbox/a?conversation=talk-x");
     expect(greeting()!.value).toBe(GREETING);
-    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(screen.getAllByRole("textbox"), "two boxes to write in").toHaveLength(1);
     expect(foot().getByText(NONE)).toBeTruthy();
     expect(foot().getByText(MIDDLE)).toBeTruthy();
     expect(document.body.textContent).not.toContain(ENTER);
@@ -408,7 +408,10 @@ describe("in the conversation", () => {
   it("the sentence of another person of the same owner is never beside this one", async () => {
     answers["GET /inbox"] = list(view({ conversationId: "talk-y" }));
     await open("/inbox/a?conversation=talk-x");
-    expect(foot().queryByRole("button", { name: INVITE })).toBeNull();
+    expect(
+      foot().queryByRole("button", { name: INVITE }),
+      "invited from another person's conversation",
+    ).toBeNull();
     expect(foot().getByText(INBOX_COPY.foundSilent)).toBeTruthy();
   });
 });
