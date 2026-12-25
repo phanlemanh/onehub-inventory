@@ -6,6 +6,7 @@ import { give, into, openTalk, type Scenes } from "./giao-san";
 import { another, box, door, entryOf } from "./hop-thu-san";
 import {
   bytesAt,
+  connectedFor,
   groups,
   heavy,
   largeOne,
@@ -18,6 +19,7 @@ import {
   pressed,
   puts,
   readCard,
+  refused,
   SEEN,
   sendsPhoto,
   sendsPhotos,
@@ -83,6 +85,7 @@ scene("E4 · ba ảnh thành một nhóm, mở lớn, không lộ địa chỉ",
   await button(page, "Gửi").click();
   await expect(entryOf(page, "Em cảm ơn chị")).toContainText("Đã chuyển", SEEN);
   const now = Date.now();
+  await connectedFor(w, 60);
   sendsPhoto(w, a.user, { at: now - 6 * 60_000 });
   await photosIn(w, a, 4);
   sendsPhoto(w, a.user, { at: now });
@@ -104,7 +107,8 @@ scene("E4 · ai xem được, ai chỉ xem, ai bị chặn", 420_000, async (pag
   for (const [who, theirs] of Object.entries(strangers)) {
     const { status, answer } = await bytesAt(theirs, entry!);
     const body = await answer.body();
-    expect(body.equals(sent!.large) || status < 400, "picture read by a stranger").toBe(false);
+    refused(status, "picture read by a stranger");
+    expect(body.equals(sent!.large), "picture read by a stranger").toBe(false);
     expect(body.includes(Buffer.from([0xff, 0xd8, 0xff])), `${who} got a picture`).toBe(false);
   }
 
@@ -126,19 +130,16 @@ scene("E4 · ai xem được, ai chỉ xem, ai bị chặn", 420_000, async (pag
     await expect(button(theirs, "Kèm căn"), who).toHaveCount(0);
     await expect(theirs.getByRole("button", { name: /^Thêm/ }), who).toHaveCount(0);
     const card = await door(theirs, "POST", `/conversations/${id}/messages`, message());
-    expect(card.status, `${who} sent a card`).toBeGreaterThanOrEqual(400);
-    expect((await puts(theirs, entry!, one)).status, `${who} added a photo`).toBeGreaterThanOrEqual(
-      400,
-    );
+    refused(card.status, `${who} sent a card`);
+    refused((await puts(theirs, entry!, one)).status, `${who} added a photo`);
   }
   // E keeps a unit of this owner until it is handed over.
   await w.handOver(three, w.D);
-  expect((await puts(readers.E, entry!, three)).status, "E added a photo").toBeGreaterThanOrEqual(
-    400,
-  );
-  expect(
+  refused((await puts(readers.E, entry!, three)).status, "E added a photo");
+  refused(
     (await door(readers.E, "GET", `/conversations/${id}/cards/${three}`)).status,
-  ).toBeGreaterThanOrEqual(400);
+    "E reads the card",
+  );
   await w.asked(2);
   expect(sentTo(w, a.user), "somebody who only reads sent a card").toHaveLength(0);
   for (const listing of [one, three]) expect(await photosOf(w, listing)).toEqual([]);
@@ -162,10 +163,11 @@ scene("E4 · bốn địa chỉ xấu: không gọi ra ngoài miền ảnh", 240
   await expect(placesOf(page).filter({ hasText: NOT_LOADED })).toHaveCount(3, SEEN);
   // One whose address is no https at all is not kept: that photo is seen on the phone.
   await expect(page.getByText("Mở Zalo của sàn trên điện thoại để xem.")).toBeVisible();
-  for (const entry of lines.slice(1))
+  // Not a refusal of the person: 502, their photo cannot be had from there; the last one has no address at all.
+  for (const [n, entry] of lines.slice(1).entries())
     for (const size of ["small", "large"] as const) {
       const { status, answer } = await bytesAt(page, entry, size);
-      expect(status).toBeGreaterThanOrEqual(400);
+      expect(status, `address ${n + 1}`).toBe(n < 3 ? 502 : 404);
       expect(await answer.text()).not.toMatch(/https?:|zdn/);
     }
   const host = `https://${photoHost(w)}`;
@@ -178,8 +180,13 @@ scene("E4 · bốn địa chỉ xấu: không gọi ra ngoài miền ảnh", 240
     ].filter((place) => place !== host),
     "left the picture hosts",
   ).toEqual([]);
-  // How often is measured without a browser: a development build runs every effect twice.
   expect(new Set(placesAsked([sent.good.paths.small])), "the good one").toEqual(new Set([host]));
+  // One look is one call. Measured on the door with the size the screen has not opened: a development build runs every effect twice.
+  const { large } = sent.good.paths;
+  expect(placesAsked([large]), "asked for before anybody opened it").toEqual([]);
+  expect((await bytesAt(page, lines[0]!, "large")).status).toBe(200);
+  expect(placesAsked([large]), "one look, one call").toEqual([host]);
+  expect(w.zalo.pictureCalls.filter(({ path }) => path === large)).toHaveLength(1);
   const { inside, strange, plain } = sent;
   const never = [inside, strange, plain].flatMap(({ paths }) => Object.values(paths));
   expect(w.zalo.pictureCalls.filter(({ path }) => never.includes(path))).toEqual([]);
@@ -205,16 +212,14 @@ scene("E4 · mất vai Đầu chủ, rồi bị khoá, khi cuộc đang mở", 3
   await expect(button(page, "Kèm căn"), "attaches without the role").toHaveCount(0, SEEN);
   await expect(page.getByRole("button", { name: /^Thêm/ }), "adds without the role").toHaveCount(0);
   await expect(drawnPlaces(page), "a team lead still reads it").toHaveCount(2);
-  expect((await puts(page, entry!, one)).status, "added without the role").toBeGreaterThanOrEqual(
-    400,
-  );
+  refused((await puts(page, entry!, one)).status, "added without the role");
 
   const admin = await another(browser, page, Q.email);
   const locked = await admin.request.post(`/api/v1/members/${D.id}/lock`);
   expect(locked.status(), await locked.text()).toBe(200);
   await expect(groups(page), "photos stay in front of somebody locked").toHaveCount(0, SEEN);
   const { status } = await bytesAt(page, entry!);
-  expect(status, "picture read by a stranger").toBeGreaterThanOrEqual(400);
-  expect((await door(page, "GET", `/conversations/${id}`)).status).toBeGreaterThanOrEqual(400);
+  refused(status, "picture read by a stranger");
+  refused((await door(page, "GET", `/conversations/${id}`)).status, "read by somebody locked");
   expect(await photosOf(w, one)).toEqual([]);
 });

@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Page } from "@playwright/test";
 
+import type { ServiceAnswer } from "../../src/modules/messaging/service-protocol";
+
 import { into, type Crew, type Scenes } from "./giao-san";
 import { box, door, entryOf, PHONE } from "./hop-thu-san";
 import {
@@ -14,6 +16,7 @@ import {
   ONE,
   pressed,
   readCard,
+  refused,
   SEEN,
   sentTo,
   told,
@@ -30,6 +33,8 @@ type Event = {
   undo: (w: Crew, t: Told) => Promise<unknown>;
   before: string;
   after: string;
+  /** Kept with the message, out of the closed list of database function unit_card_listing_refusal. */
+  why: string;
 };
 const set =
   (column: string, value: unknown) =>
@@ -44,33 +49,61 @@ const EVENTS: Record<string, Event> = {
     undo: set("list_price", 3_250_000_000),
     before: "Căn vừa đổi nên tin chưa đi. Xem lại thẻ rồi bấm «Gửi».",
     after: "Chưa đi: căn vừa đổi.",
+    why: "unit-changed",
   },
   "thôi chào": {
     happens: set("standard_status", "Hold"),
     undo: set("standard_status", "Active"),
     before: `${GONE} Không còn đang chào.`,
     after: `${STOPPED} Không còn đang chào.`,
+    why: "unit-not-active",
   },
   "thiếu điều kiện": {
     happens: set("legal_status", null),
     undo: set("legal_status", "Sổ hồng"),
     before: `${GONE} Chưa đủ điều kiện gửi.`,
     after: `${STOPPED} Chưa đủ điều kiện gửi.`,
+    why: "unit-not-ready",
   },
   "đổi người giữ": {
     happens: (w, { one }) => w.handOver(one, w.E),
     undo: (w, { one }) => w.handOver(one, w.D),
     before: `${GONE} Bạn không còn giữ căn này.`,
     after: `${STOPPED} Bạn không còn giữ căn này.`,
+    why: "unit-not-kept",
   },
   "gỡ chủ nhà": {
     happens: (w, { one, a }) => w.disown(one, a.contactId),
     undo: (w, { one, a }) => w.own(one, a.contactId),
     before: `${GONE} Căn không còn là của chủ nhà này.`,
     after: `${STOPPED} Căn không còn là của chủ nhà này.`,
+    why: "unit-not-theirs",
   },
 };
 const PRICE = "giá đổi";
+
+/**
+ * A message that was pressed is handed to the service with the very words the person saw, and is asked about again when the service
+ * takes it. Beside those words the service is told nothing of the unit, not even why it may not send.
+ */
+function toldNoMore(answers: string[], pressedWords: string, ofTheUnit: string[]): void {
+  const rest = answers.map((text) => {
+    const { offers = [], ...answer } = JSON.parse(text) as ServiceAnswer;
+    const mine = offers.filter((offer) => "text" in offer && offer.text === pressedWords);
+    const ids = mine.map(({ taskId }) => taskId);
+    expect(
+      (answer.granted ?? []).filter(({ taskId }) => ids.includes(taskId)),
+      "sent a card nobody saw",
+    ).toEqual([]);
+    return JSON.stringify({
+      ...answer,
+      offers: offers.map((offer) => (mine.includes(offer) ? { ...offer, text: "" } : offer)),
+    });
+  });
+  expect(answers.length, "the service never asked").toBeGreaterThan(0);
+  for (const value of ofTheUnit)
+    expect(rest.join("\n"), "a value of the unit went to the service").not.toContain(value);
+}
 
 /** The menu has this unit to press again. */
 async function offered(page: Page): Promise<void> {
@@ -126,8 +159,9 @@ scene(
   420_000,
   async (page, w) => {
     const t = await told(page, w);
-    for (const [what, { happens, undo, after }] of Object.entries(EVENTS)) {
+    for (const [what, { happens, undo, after, why }] of Object.entries(EVENTS)) {
       await attach(page, ONE);
+      const seen = await cardText(page).innerText();
       const words = `sau lúc bấm ${what}`;
       await box(page).fill(words);
       w.line.cut();
@@ -144,10 +178,11 @@ scene(
       await w.asked(2);
       expect(sentTo(w, t.a.user), "sent a card nobody saw").toHaveLength(0);
       await expect(entryOf(page, words), what).toContainText(after, SEEN);
-      const answered = w.line.answers.slice(heard).join("\n");
-      expect(answered, "a value of the unit went to the service").not.toMatch(
-        /tỷ|list_price|listPrice/,
-      );
+      expect((await lastOut(w, t.a))?.why, what).toBe(why);
+      toldNoMore(w.line.answers.slice(heard), `${words}\n\n${seen}`, [
+        ...[t.one, ONE, "Sổ hồng", "tỷ", "3,25", "3250000000", "3.250.000.000", "3,39"],
+        ...["3390000000", "3.390.000.000", w.D.name, w.E.name, t.a.name, t.a.phone, why],
+      ]);
       await undo(w, t);
       await offered(page);
     }
@@ -212,8 +247,13 @@ scene("E3 · «Gửi lại» một tin có thẻ", 420_000, async (page, w) => {
 scene("E3 · căn của đồng nghiệp và của sàn khác như căn không có", 240_000, async (page, w) => {
   const t = await told(page, w);
   const next = await w.neighbour();
-  const theirs = await w.contact("chủ nhà bên cạnh", [PHONE(31)], next.companyId);
-  const beside = await w.unit(next.agent, "SX 01.01", [theirs], { companyId: next.companyId });
+  // Written down by somebody of that company: who keeps a contact is a member of its own company.
+  const [theirs] = await w.rows<{ id: string }>(
+    `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, lead_source)
+     values ($1, '[Tên] chủ nhà bên cạnh', '{Seller}', $2, $2, $3, 'Referral') returning id`,
+    [next.companyId, PHONE(31), next.admin.id],
+  );
+  const beside = await w.unit(next.agent, "SX 01.01", [theirs!.id], { companyId: next.companyId });
   const { digest } = await readCard(page, t.id, t.one);
   const answers = async (listingId: string) => {
     const seen = await door(page, "GET", `/conversations/${t.id}/cards/${listingId}`);
@@ -226,7 +266,7 @@ scene("E3 · căn của đồng nghiệp và của sàn khác như căn không c
     return [seen, sent].map(({ status, text }) => ({ status, text }));
   };
   const none = await answers(randomUUID());
-  for (const { status } of none) expect(status).toBeGreaterThanOrEqual(400);
+  for (const { status } of none) refused(status);
   expect(await answers(t.three), "a colleague's unit is known").toEqual(none);
   expect(await answers(beside), "another company's unit is known").toEqual(none);
   await w.asked(2);

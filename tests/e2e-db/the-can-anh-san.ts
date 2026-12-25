@@ -138,6 +138,7 @@ export const bytesOf = (meta: Uint8Array[] = []) => {
   drawn += 1;
   return Buffer.from(jpeg(64 + 8 * (drawn % 60), 48 + 8 * Math.floor(drawn / 60), meta));
 };
+export const SMALL = Buffer.from(jpeg(64, 48));
 /** A picture as heavy as asked for: what follows its end mark changes nothing of what is seen. */
 export const heavy = (megabytes: number) => {
   const picture = bytesOf();
@@ -154,6 +155,13 @@ type Photo = {
   /** What stands before the path; the photo host of this test when nothing is said. */
   origin?: (port: string) => string;
 };
+/** The account was connected this long ago already: the product keeps no message written before it was. */
+export const connectedFor = (w: Inbox, minutes: number) =>
+  w.owner.query(
+    `update messaging_channels set account_since = account_since - make_interval(mins => $2)
+      where company_id = $1`,
+    [w.companyId, minutes],
+  );
 export const photoHost = (w: Inbox) => `p${new URL(w.zalo.url).port}.zdn.vn`;
 
 /** The owner sends one photo. */
@@ -203,20 +211,24 @@ export async function bytesAt(page: Page, entry: string, size: "small" | "large"
   const answer = await page.request.get(`${API}/photos/${entry}/${size}`);
   return { status: answer.status(), type: answer.headers()["content-type"], answer };
 }
-/** The door that puts a photo into a unit, called without the screen. */
+/** The door that puts a photo into a unit, called without the screen. The small copy is within the edge the product allows. */
 export async function puts(
   page: Page,
   entry: string,
   listing: string,
   more: Record<string, string> = {},
-  buffer = Buffer.from(jpeg(64, 48)),
+  full = SMALL,
 ) {
-  const part = (name: string) => ({ name, mimeType: "image/jpeg", buffer });
+  const part = (name: string, buffer: Buffer) => ({ name, mimeType: "image/jpeg", buffer });
   const answer = await page.request.post(`${API}/photos/${entry}/listings`, {
-    multipart: { listing, ...more, full: part("full"), thumb: part("thumb") },
+    multipart: { listing, ...more, full: part("full", full), thumb: part("thumb", SMALL) },
   });
   return { status: answer.status(), text: await answer.text() };
 }
+
+/** The product said no: a 5xx is a product that fell over, and no answer to who may do what. */
+export const refused = (status: number, what = "not refused") =>
+  expect(status >= 400 && status < 500, `${what}: ${status}`).toBe(true);
 
 export type Row = {
   id: string;

@@ -16,6 +16,7 @@ import {
   puts,
   SEEN,
   sendsPhoto,
+  SMALL,
   told,
 } from "./the-can-anh-san";
 import { button, until } from "./zalo-san";
@@ -114,7 +115,7 @@ scene("E6 · tính như ảnh tải tay: hai căn giống hệt nhau", 300_000, 
   sendsPhoto(w, a.user);
   const [entry] = await photosIn(w, a, 1);
   const file = Buffer.from(await jpegOf(page, "#a35d3a"));
-  const part = { name: "p", mimeType: "image/jpeg", buffer: file };
+  const part = (buffer: Buffer) => ({ name: "p", mimeType: "image/jpeg", buffer });
   for (const status of [null, "Sổ hồng"]) {
     await w.owner.query("update listings set legal_status = $2 where id = any($1)", [
       [one, two],
@@ -126,7 +127,7 @@ scene("E6 · tính như ảnh tải tay: hai căn giống hệt nhau", 300_000, 
       expect(await readiness(two)).toBe(before);
       expect((await puts(page, entry!, one, {}, file)).status).toBe(200);
       const byHand = await page.request.post(`/api/v1/listings/${two}/photos`, {
-        multipart: { tab: "Private", full: part, thumb: part },
+        multipart: { tab: "Private", full: part(file), thumb: part(SMALL) },
       });
       expect(byHand.status()).toBe(201);
       expect(await count(one)).toEqual(await count(two));

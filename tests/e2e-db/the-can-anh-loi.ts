@@ -6,6 +6,7 @@ import { addPhoto, toast } from "./anh-can-the-gioi";
 import { into, writes, type Scenes } from "./giao-san";
 import { enter } from "./hop-thu-san";
 import {
+  connectedFor,
   groups,
   heavy,
   ONE,
@@ -50,6 +51,7 @@ scene(
     await w.connect();
     await writes(w, a.user, "Căn này còn không em");
     await enter(page, w.D.email, a);
+    await connectedFor(w, 120);
     let at = Date.now() - 100 * MINUTE;
     let came = 0;
     /** Three together, far enough from the last ones to stand as a group of their own. */

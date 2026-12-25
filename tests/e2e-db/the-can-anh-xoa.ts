@@ -13,6 +13,7 @@ import {
   photosOf,
   productLog,
   puts,
+  refused,
   sendsPhotos,
   told,
   versionOf,
@@ -97,9 +98,7 @@ export async function erasedWell(
     for (const [which, id] of Object.entries(t.gone)) {
       expect(await read(theirs, id), `erased photo still readable: ${which}`).toBe(404);
       const back = await changes(theirs, id, { action: "restore" });
-      expect(back.status, `erased photo still readable: undo, ${which}`).toBeGreaterThanOrEqual(
-        400,
-      );
+      refused(back.status, `erased photo still readable: undo, ${which}`);
     }
   const bytes = await w.rows<{ photo_id: string }>(
     "select photo_id from photo_bytes where photo_id = any($1)",
@@ -113,11 +112,9 @@ export async function erasedWell(
 
   // The conversation, its lines, their addresses and their marks.
   for (const theirs of [page, lead]) {
-    expect((await door(theirs, "GET", `/conversations/${t.id}`)).status).toBeGreaterThanOrEqual(
-      400,
-    );
+    refused((await door(theirs, "GET", `/conversations/${t.id}`)).status, "the conversation");
     for (const entry of t.lines)
-      expect((await bytesAt(theirs, entry)).status).toBeGreaterThanOrEqual(400);
+      refused((await bytesAt(theirs, entry)).status, "erased photo still readable: in the talk");
   }
   const left = await w.rows(
     `select 1 from conversation_entries where id = any($1)
@@ -133,8 +130,8 @@ scene(
   "E8 · xoá chủ nhà: ảnh không ai dùng đi theo, ảnh gửi được đi khi căn bị xoá",
   420_000,
   async (page, w, browser) => {
-    const lead = await another(browser, page, w.G.email);
     const t = await sixPhotos(page, w);
+    const lead = await another(browser, page, w.G.email);
     const before = await photosOf(w, t.one);
     await erase(lead, w, t.contact);
     await erasedWell(page, lead, w, t, before);
@@ -145,22 +142,23 @@ scene(
     await removeUnit(page, w, t.one);
     for (const theirs of [page, lead])
       expect(await read(theirs, t.stays), "photo of a removed unit survived").toBe(404);
+    const stood = (await photosOf(w, t.one)).find((row) => row.id === t.stays);
+    expect(stood, "photo of a removed unit survived").toMatchObject({ erased: true });
+    // Its bytes go with the next purge of whoever may change it: the list agent who removed the unit no longer reaches it.
+    await addPhoto(lead, await w.unit(w.D, "S7 07.07", [await w.contact("chủ khác", [PHONE(34)])]));
     const after = await photosOf(w, t.one);
     expect(
-      after.find((row) => row.id === t.stays),
-      "photo of a removed unit survived",
-    ).toMatchObject({
-      erased: true,
-      bytes: 0,
-    });
+      after.find((row) => row.id === t.stays)!.bytes,
+      "photo of a removed unit survived: bytes",
+    ).toBe(0);
     for (const id of Object.values(t.others))
       expect(after.find((row) => row.id === id)).toEqual(kept.find((row) => row.id === id));
   },
 );
 
 scene("E8 · gộp hồ sơ rồi mới xoá: cũng như vậy", 420_000, async (page, w, browser) => {
-  const lead = await another(browser, page, w.G.email);
   const t = await sixPhotos(page, w);
+  const lead = await another(browser, page, w.G.email);
   const person = await w.contact("chủ nhà ghi hai lần", [PHONE(33)]);
   const merged = await lead.request.post(`/api/v1/contacts/${person}/merge`, {
     data: { from: t.contact, version: await versionOf(w, "contacts", person) },

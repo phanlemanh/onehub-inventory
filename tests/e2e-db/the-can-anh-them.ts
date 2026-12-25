@@ -16,6 +16,7 @@ import {
   photosOf,
   placesOf,
   puts,
+  refused,
   SEEN,
   sendsPhoto,
   sendsPhotos,
@@ -158,7 +159,7 @@ scene(
       "a photo of another owner": (await puts(page, ofB!, one)).status,
       "another company": (await puts(stranger, ofA!, one)).status,
     }))
-      expect(status, what).toBeGreaterThanOrEqual(400);
+      refused(status, what);
 
     // The unit is somebody else's when the drawn copies arrive.
     await page.route("**/api/v1/messaging/photos/*/listings", async (route) => {

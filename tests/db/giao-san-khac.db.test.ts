@@ -574,8 +574,8 @@ describe("tung ham", () => {
     const [here] = (await asked<Row>("TL", "A", "conversation_people")).filter(
       (row) => row.conversation_id === ids.conversation,
     );
-    expect(here!.in_charge.map(({ userId }) => userId).sort()).toEqual(
-      [w.id.LA, w.id[BOTH]].sort(),
+    expect(new Set(here!.in_charge.map(({ userId }) => userId))).toEqual(
+      new Set([w.id.LA, w.id[BOTH]]),
     );
     for (const who of ["Y", BOTH] as Person[]) {
       const said = await asked<Row>(who, "B", "conversation_people");

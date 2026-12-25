@@ -32,8 +32,8 @@ scene(
   "E8 · hộp xoá nêu ảnh nào mất, ảnh nào ở lại, và mở đúng ảnh ấy",
   420_000,
   async (page, w, browser) => {
-    const lead = await another(browser, page, w.G.email);
     const t = await sixPhotos(page, w);
+    const lead = await another(browser, page, w.G.email);
     const before = await photosOf(w, t.one);
     const list = `/contacts/${t.contact}/photos`;
     expect((await door(page, "GET", list)).status, "read by who may not erase").toBe(403);
@@ -84,8 +84,8 @@ scene(
   "E8 · hộp xoá: danh sách chưa đọc được thì chưa có nút xoá",
   300_000,
   async (page, w, browser) => {
-    const lead = await another(browser, page, w.G.email);
     const t = await sixPhotos(page, w);
+    const lead = await another(browser, page, w.G.email);
     const door = "**/api/v1/messaging/contacts/*/photos";
     for (const status of [401, 403, 409, 500, 0]) {
       await lead.unrouteAll({ behavior: "ignoreErrors" });
