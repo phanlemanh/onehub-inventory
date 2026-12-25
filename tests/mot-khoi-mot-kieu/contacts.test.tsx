@@ -381,6 +381,14 @@ describe("contacts · an answer that comes late touches only what sent it", () =
           expect(told()[0]).not.toMatch(/vẫn còn/);
         });
 
+  for (const [what, send] of Object.entries(SENT))
+    it(`${what} left, then the session ended: says to sign in again, not that the server failed`, async () => {
+      await send();
+      await leave();
+      await answer(refused("expired"));
+      expect(told()).toEqual([FRAME_COPY.sessionExpired.title]);
+    });
+
   it("an edit left by «Thôi» and begun again on the same contact is a new one", async () => {
     await editing();
     await P.press(P.slot("record-edit-cancel"));

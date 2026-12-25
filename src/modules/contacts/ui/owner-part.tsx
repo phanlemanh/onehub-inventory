@@ -572,15 +572,17 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   };
 
   /**
-   * A save refused after its box was left is told as a result, not as an error of the box open now. «Session ended» says
-   * that what was typed is still there, which is no longer true: the plain sentence stands in for it.
+   * A save refused after its box was left is told as a result, not as an error of the box open now. The box's own words
+   * for a session that ended say that what was typed is still there, which is no longer true: the frame's stand in.
    */
   const tellRefused = (why: OwnerRefusal | "number-taken") =>
     notifyResult({
       message:
         why === "number-taken"
           ? C.numberTaken
-          : C.refused(why === "expired" ? "fault" : why, words.unit),
+          : why === "expired"
+            ? FRAME_COPY.sessionExpired.title
+            : C.refused(why, words.unit),
     });
 
   const saveEdit = async () => {

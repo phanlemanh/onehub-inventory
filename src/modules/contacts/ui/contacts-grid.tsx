@@ -520,6 +520,7 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
   if (why === "conflict") return C.conflict.why(by ?? "");
   if (why === "offline") return FRAME_COPY.saveFailedOffline.title;
   if (why === "forbidden") return FRAME_COPY.refusedAction;
+  if (why === "expired") return FRAME_COPY.sessionExpired.title;
   if (why === "invalid" && problems?.[0]) return problemText(problems[0]);
   return OWNER_COPY.refused("fault", "");
 }

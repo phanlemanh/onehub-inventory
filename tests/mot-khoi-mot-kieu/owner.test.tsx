@@ -661,6 +661,22 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await untouched("ghi mới", "typed owner lost when an earlier save was answered");
     });
 
+  for (const job of JOB_NAMES)
+    it(`${job}: left, then the session ended: says to sign in again, not that the server failed`, async () => {
+      const [add, edit] = [held<Of<"add">>(), held<Of<"edit">>()];
+      await open(fakeDoor({ add: add.ask, edit: edit.ask }).door);
+      await JOBS[job].start();
+      await send(job);
+      await more((job === "sửa" ? SECOND : FIRST).fullName, WORDS.edit!);
+      vi.mocked(toast).mockClear();
+      const ended = { kind: "refused", why: "expired" } as const;
+      if (job === "sửa") await edit.answer(0, ended);
+      else await add.answer(0, ended);
+      expect(vi.mocked(toast).mock.calls.map((c) => c[0])).toEqual([
+        FRAME_COPY.sessionExpired.title,
+      ]);
+    });
+
   it("leaving asks about the edit typed now while an earlier edit is still being saved", async () => {
     await open(fakeDoor({ edit: held<Of<"edit">>().ask }).door);
     await JOBS["sửa"].start();
