@@ -326,6 +326,13 @@ describe("isolation runner after row 7c keeps everything the main branch measure
  */
 const RUNNER_TIMEOUT = 300_000;
 
+/** The failing lines of a run, for the message of an assertion on it: a red run then says why. */
+const hongLines = (out: string): string =>
+  out
+    .split("\n")
+    .filter((l) => l.startsWith("HỎNG "))
+    .join("\n");
+
 describe("isolation runner names every broken break file (E9b)", () => {
   function runRunner(tests: string): { code: number; out: string } {
     try {
@@ -397,9 +404,12 @@ describe("isolation runner names every broken break file (E9b)", () => {
         writeFileSync(join(dir, "pha-thu/dang-xem-chi-xoa.sql"), "select 1;\n");
         writeFileSync(join(dir, "pha-thu/cap-vai-chu.sql"), "select 1;\n");
         const r = runRunner(dir);
-        expect(r.code).not.toBe(0);
+        expect(r.code, hongLines(r.out)).not.toBe(0);
         expect(r.out).not.toContain(LAST_LINE);
-        expect(r.out.split("\n").filter((l) => l.startsWith("HỎNG pha-thu-"))).toEqual([
+        expect(
+          r.out.split("\n").filter((l) => l.startsWith("HỎNG pha-thu-")),
+          hongLines(r.out),
+        ).toEqual([
           "HỎNG pha-thu-quyen-nguy-hiem: cap-trigger-public: không dựng được bản phá",
           "HỎNG pha-thu-dang-xem-vuot: dang-xem-vat-chat: bộ kiểm vẫn xanh trên bản phá",
           "HỎNG pha-thu-ham-dac-quyen: ham-trigger-dac-quyen: không dựng được bản phá",
