@@ -1,9 +1,12 @@
 // Row NQ-B, AC-5: every field that takes text reaches the question asked before typed words are lost, and nothing opens
 // over a record without that question. Each check is seen going red on a broken copy of the source.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { brokenCopy, ROOT, swap } from "./copy-of-src";
-import { OPENERS, SKIP, TYPED } from "./declared";
+import { OPENERS, REASONS, SKIP, TYPED } from "./declared";
 import {
   checkOpeners,
   checkTyped,
@@ -56,6 +59,15 @@ describe("typed fields", () => {
     expect(dialog! + wired! + held! + exempt!).toBe(fields);
     for (const r of TYPED.reasons)
       expect(typedNow.listed.join("\n")).toContain(`${r.file} ${r.what}: ${r.why}`);
+  });
+
+  it("a reason that says the words are kept names tests that are there", () => {
+    const proofs = REASONS.flatMap((r) => r.proof ?? []);
+    expect(proofs.length).toBeGreaterThan(0);
+    for (const [file, name] of proofs)
+      expect(readFileSync(join(ROOT, file), "utf8"), `${file} no longer has «${name}»`).toContain(
+        name,
+      );
   });
 
   it("a new sheet with a field is red", () => {
