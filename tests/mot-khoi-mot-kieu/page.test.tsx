@@ -1061,10 +1061,10 @@ describe("record · an answer that comes late touches only what sent it", () => 
     });
 
   /** A lower price sent by the call, its mode left, and the call of the same unit opened again before the answer. */
-  async function callingAgain() {
+  async function callingAgain(share = 0.98) {
     const server = P.keepServer();
     const listing = P.DATA.current.find((l) => l.id === P.HERE)!;
-    const lower = Math.round((listing.listPrice! * 0.98) / 1e6) * 1e6;
+    const lower = Math.round((listing.listPrice! * share) / 1e6) * 1e6;
     await open();
     await P.press(P.slot("record-call-open"));
     await P.press(P.slot("call-mode")!.querySelector('[data-call-choice="lower"]'));
@@ -1108,6 +1108,24 @@ describe("record · an answer that comes late touches only what sent it", () => 
       );
       await server.answer();
       expect(server.listing(P.HERE).listPrice).toBe(lower);
+    });
+  /** Prices more than a fifth away from only one of the two: the one just sent (0.85 of the old), and the old one. */
+  const FAR = [
+    ["far from the price sent, near the old one", 1.1, true],
+    ["near the price sent, far from the old one", 0.7, false],
+  ] as const;
+  const near = (price: number, share: number) => Math.round((price * share) / 1e6) * 1e6;
+  for (const [what, share, asksAgain] of FAR)
+    it(`a call opened again while a lower price saves, a price ${what} typed: ${asksAgain ? "asked about" : "not asked about"}`, async () => {
+      const { server, lower, was } = await callingAgain(0.85);
+      const next = near(was, share);
+      await callLower();
+      await P.typeIn(callPrice(), String(next));
+      await P.press(P.slot("call-save"));
+      const asked = CALL_COPY.askAgain(lower, next);
+      expect(document.body.textContent!.includes(asked)).toBe(asksAgain);
+      await server.answer();
+      expect(server.sent, "judged against a price being replaced").toHaveLength(asksAgain ? 1 : 2);
     });
   it("a call opened again while a lower price saves, nothing done: leaving asks nothing", async () => {
     const { server } = await callingAgain();
@@ -1252,6 +1270,32 @@ describe("record · an answer that comes late touches only what sent it", () => 
     await server.answer();
     expect(P.slot("call-result")).toBeNull();
   });
+  for (const [what, share, asksAgain] of FAR)
+    it(`a call on a narrow page after a lower price, a price ${what} typed: ${asksAgain ? "asked about" : "not asked about"}`, async () => {
+      const server = P.keepServer();
+      const was = P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!;
+      const lower = near(was, 0.85);
+      const sheet = () => P.slot("call-result")!.closest<HTMLElement>('[role="dialog"]')!;
+      const lowerTo = async (price: number) => {
+        await P.press(P.slot("record-call-open"));
+        await P.press(sheet().querySelector('[data-call-choice="lower"]'));
+        await P.typeIn(sheet().querySelector('input[inputmode="decimal"]'), String(price));
+        await P.press(
+          [...sheet().querySelectorAll("button")].find((b) => b.textContent === CALL_COPY.save),
+          "«Lưu» of the sheet",
+        );
+      };
+      P.narrow();
+      await open();
+      await lowerTo(lower);
+      await server.answer();
+      await lowerTo(near(was, share));
+      const asked = CALL_COPY.askAgain(lower, near(was, share));
+      expect(document.body.textContent!.includes(asked)).toBe(asksAgain);
+      expect(server.sent, "judged against a price that was replaced").toHaveLength(
+        asksAgain ? 1 : 2,
+      );
+    });
 
   it("a unit's edit: what is typed while it saves is not taken, so the answer loses nothing", async () => {
     const answer = await editing();
