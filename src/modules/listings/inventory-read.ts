@@ -130,20 +130,20 @@ export const LISTING_FROM = `
  * 6 ms on the inner join of row 10 (tests/db/bang-hang-that.db.test.ts, nam-nghin-can). The company's pending unit is
  * still an outer join, so a role that does not read the company layer keeps the listing, without its code.
  */
-const READ_LISTINGS = `
+const readListings = (which = "") => `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
            null::text as pending_unit_key, null::text as pending_subdivision_key,
            null::text as pending_subdivision_id, null::text as pending_via, null::boolean as pending_retired,
            null::text as pending_project_source, null::text as pending_complex, null::text as pending_complex_source
-      from listings l join listing_units u on u.listing_id = l.id
+      from listings l join listing_units u on u.listing_id = l.id ${which}
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
            cpu.subdivision_key, cpu.pending_subdivision_id::text, cpu.via_pending_subdivision_id::text,
            cpu.retired_at is not null,
            cpu.project_source, cpu.complex_name, cpu.complex_source
       from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
-      left join company_pending_units cpu on cpu.id = lp.pending_unit_id
+      left join company_pending_units cpu on cpu.id = lp.pending_unit_id ${which}
   ) r
    order by r.original_entry_timestamp desc, r.id`;
 
@@ -249,9 +249,18 @@ function withCode<
   };
 }
 
-/** The company's inventory, read on a client already inside withCompany for `viewerId`. */
-export async function readInventory(client: DbClient, viewerId: string): Promise<InventoryData> {
-  const { rows } = await client.query(READ_LISTINGS);
+/**
+ * The company's inventory, read on a client already inside withCompany for `viewerId`. With `only`, the same read of
+ * those listings alone (row ZL-7, as-shown.ts); which of them is the current one of its unit is then said among them.
+ */
+export async function readInventory(
+  client: DbClient,
+  viewerId: string,
+  only?: readonly string[],
+): Promise<InventoryData> {
+  const { rows } = await (only
+    ? client.query(readListings("where l.id = any($1::uuid[])"), [[...only]])
+    : client.query(readListings()));
   const listingRows = rows as Row[];
   // Row BH-2: each catalog unit shows its stored code (unitCodeOf); the codes come from the catalog read once it gives
   // them (#351), and until then the unit shows its stored number as before.
