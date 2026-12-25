@@ -654,7 +654,7 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // and row ZL-7's photos of a source, asked for and erased (migration 080: app.photos_by_source, and
     // app.erase_photos_by_source, which no role may call; the owner's word at Gate 1.5,
     // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 60 + 2.
-    expect(await checkIdentityRoleNarrow(w)).toBe(62);
+    expect(await checkIdentityRoleNarrow(w)).toBe(64);
   });
 });
 

@@ -30,6 +30,7 @@ export const FIELD_DISPLAY = {
   "Conversation.status": "status",
   "ConversationEntry.aboutName": "text",
   "ConversationEntry.authorName": "text",
+  "ConversationEntry.caption": "text",
   "ConversationEntry.delivery": "status",
   "ConversationEntry.text": "text",
   "ConversationEntry.wroteAt": "datetime",

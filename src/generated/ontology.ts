@@ -286,6 +286,22 @@ export interface Conversation {
   earlierContactIds: Record<string, unknown> | unknown[];
 }
 
+/** The unit a list agent attached to a message to its owner: which unit, the words about it that went with the message, and what the unit was at that press. The owner reads words only, built from the redaction rule. Our own (row ZL-7, decision 0106). */
+export interface ConversationCard {
+  /** id of Company */
+  companyId: string;
+  /** id of ConversationEntry */
+  entryId: string;
+  /** Which card of the message it is. A message to an owner has one. */
+  position: number;
+  /** id of Listing */
+  listingId: string;
+  /** The words that went, as they went. They are part of the text of the message, which is what the screen shows. */
+  text: string;
+  /** Two digests of the unit at the press, only to tell whether it is still the same. No door gives it out and no screen shows it. */
+  mark: string;
+}
+
 export type ConversationEntryKind = "in" | "out" | "note" | "assign" | "confirm";
 
 export type ConversationEntryBody = "text" | "photo" | "file" | "voice" | "sticker" | "other" | "unreadable";
@@ -327,6 +343,24 @@ export interface ConversationEntry {
   ownerContactId?: string;
   /** On a line of a call, whether somebody else stood at that owner then. */
   toldApart?: boolean;
+  /** The words an owner sent with a photo. */
+  caption?: string;
+  /** When Zalo first answered that it no longer has the photo. A lost connection writes nothing.; ISO datetime */
+  pictureGoneAt?: string;
+}
+
+/** That a photo of a unit was taken from a message of its owner: which line of the conversation, which photo, who pressed and when. The photo itself is a ListingPhoto. Our own (row ZL-7, decision 0106). */
+export interface ConversationPhoto {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of ConversationEntry */
+  entryId: string;
+  /** id of ListingPhoto */
+  photoId: string;
+  addedBy: string;
+  /** ISO datetime */
+  addedAt: string;
 }
 
 /** That a person of the brokerage has a conversation open, and when that was last seen, so that a colleague opening the same one is told before both answer. It is not a history: a row nobody renewed for a short while counts for nothing. Our own (row ZL-3, decision 0103). */
@@ -654,6 +688,7 @@ export interface ListingPhoto {
   sourceKey?: string;
   /** ISO datetime */
   erasedAt?: string;
+  senderErased: boolean;
 }
 
 /** The link between one listing and the shared-catalog unit it offers, inside one company. */
@@ -1297,6 +1332,12 @@ export interface ViewConversationsInput {
 export interface SendMessageInput {
 }
 
+export interface AttachUnitCardInput {
+}
+
+export interface AddPhotoFromConversationInput {
+}
+
 export interface AddInternalNoteInput {
 }
 
@@ -1450,6 +1491,10 @@ export interface ActionHandlers {
   viewConversations(input: ViewConversationsInput, ctx: ActionContext): Promise<void>;
   /** Send one message to one owner from the brokerage's Zalo, by pressing send. */
   sendMessage(input: SendMessageInput, ctx: ActionContext): Promise<void>;
+  /** Attach one unit one keeps to a message to its owner, as words built from the redaction rule. */
+  attachUnitCard(input: AttachUnitCardInput, ctx: ActionContext): Promise<void>;
+  /** Put a photo an owner sent into the Private photos of a unit one keeps. */
+  addPhotoFromConversation(input: AddPhotoFromConversationInput, ctx: ActionContext): Promise<void>;
   /** Write a note in a conversation that only the brokerage reads. */
   addInternalNote(input: AddInternalNoteInput, ctx: ActionContext): Promise<void>;
   /** Mark a conversation done, or open it again; nothing is sent. */
@@ -3128,7 +3173,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]", "GET /api/v1/messaging/conversations/[id]", "POST /api/v1/messaging/conversations/[id]/here", "GET /api/v1/messaging/asks", "GET /api/v1/messaging/asks/[listing]", "GET /api/v1/messaging/next-tasks", "GET /api/v1/messaging/talks"],
-      db: ["table conversations select", "table conversation_entries select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)"],
+      db: ["table conversations select", "table conversation_entries select", "table conversation_entries update (picture_gone_at)", "table conversation_photos select", "table conversation_cards select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)"],
     },
   },
   {
@@ -3155,6 +3200,54 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["POST /api/v1/messaging/conversations/[id]/messages", "POST /api/v1/messaging/asks/[listing]"],
       db: ["function app.messaging_place_task(jsonb)"],
+    },
+  },
+  {
+    name: "attachUnitCard",
+    description: "Attach one unit one keeps to a message to its owner, as words built from the redaction rule.",
+    entity: "ConversationCard",
+    kind: "create",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: [],
+      db: ["table conversation_cards insert (company_id)", "table conversation_cards insert (entry_id)", "table conversation_cards insert (position)", "table conversation_cards insert (listing_id)", "table conversation_cards insert (text)", "table conversation_cards insert (mark)"],
+    },
+  },
+  {
+    name: "addPhotoFromConversation",
+    description: "Put a photo an owner sent into the Private photos of a unit one keeps.",
+    entity: "ConversationPhoto",
+    kind: "create",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: [],
+      db: ["table conversation_photos insert (company_id)", "table conversation_photos insert (entry_id)", "table conversation_photos insert (photo_id)", "table conversation_photos insert (added_by)"],
     },
   },
   {
@@ -3461,6 +3554,26 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     reason: "Reads which of these waiting units have a listing that moved onto the catalog unit for good, so taking a link back leaves them (row DT-11); runs as the caller as well.",
     reads: ["table listing_pending_units select"],
   },
+  {
+    door: "function app.unit_card_listing_mark(listings)",
+    reason: "Digests the row of a listing it is given, so that a changed unit is noticed (row ZL-7); reads no table and no session.",
+    reads: [],
+  },
+  {
+    door: "function app.unit_card_mark(uuid, uuid)",
+    reason: "Digests a unit with its catalog names, so that a changed unit is noticed before a message goes (row ZL-7); runs as the caller, so the row rules of the listings still apply.",
+    reads: ["table listings select", "table listing_units select", "table listing_pending_units select", "table company_pending_units select"],
+  },
+  {
+    door: "function app.unit_card_listing_refusal(uuid, uuid, uuid, uuid, text)",
+    reason: "Says why the card of a unit cannot go, from the listing, its owner and its keeper (row ZL-7); runs as the caller, so the row rules of all three still apply.",
+    reads: ["table listings select", "table company_members select", "table listing_owners select"],
+  },
+  {
+    door: "function app.unit_card_refusal(uuid, uuid, uuid, uuid, text)",
+    reason: "The same question at the press, with the unit's code and names (row ZL-7); runs as the caller as well.",
+    reads: ["table listing_units select", "table listing_pending_units select", "table company_pending_units select"],
+  },
 ];
 
 /** True if `role` (or a role it inherits) may run the action. */
@@ -3483,7 +3596,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   Contact: ["fullName", "phones", "email", "notes"],
   ContactNumber: ["phone"],
   Conversation: ["zaloUser", "claimedPhone"],
-  ConversationEntry: ["authorName", "text", "aboutName"],
+  ConversationEntry: ["authorName", "text", "aboutName", "caption"],
   FeeItem: ["changedByName"],
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],

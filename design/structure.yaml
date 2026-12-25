@@ -417,6 +417,32 @@ rows:
     entry:
       - screen
     decided: "«Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»), 2026-12-24"
+  - entity: ConversationCard
+    task: create
+    actions:
+      - attachUnitCard
+    surface: page
+    mode: draft
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư, 2026-12-24"
+  - entity: ConversationPhoto
+    task: create
+    actions:
+      - addPhotoFromConversation
+    surface: page
+    mode: draft
+    screen: inbox
+    pattern: hop-thu
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve the-can-va-anh-chu-gui duyệt» — Cổng Phạm vi hàng ZL-7, trang có bản bấm được của thẻ căn và ảnh chủ nhà gửi trong Hộp thư, 2026-12-24"
   - entity: Conversation
     task: findOwnerOnZalo
     actions:

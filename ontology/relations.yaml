@@ -336,6 +336,38 @@ relations:
       database refuses a task that points at one.
     lifecycle: { via: MessagingTask }
 
+  - from: ConversationEntry
+    name: carries_card
+    to: ConversationCard
+    cardinality: one-to-many
+    description: >-
+      The unit a message carried (row ZL-7). Written with the message by the same press and gone with it; a message to an
+      owner has one at most.
+    lifecycle: { via: ConversationCard }
+
+  - from: Listing
+    name: went_as
+    to: ConversationCard
+    cardinality: one-to-many
+    description: The messages this unit went in as a card (row ZL-7). What went stays as it went when the unit changes.
+    lifecycle: { via: ConversationCard }
+
+  - from: ConversationEntry
+    name: gave_photo
+    to: ConversationPhoto
+    cardinality: one-to-many
+    description: The photos of units taken from this message, one in use for each unit (row ZL-7).
+    lifecycle: { via: ConversationPhoto }
+
+  - from: ListingPhoto
+    name: came_from
+    to: ConversationPhoto
+    cardinality: one-to-one
+    description: >-
+      The message a photo of a unit was taken from (row ZL-7). Empty for a photo added from a device. The photo does not
+      know it; it only has a random key.
+    lifecycle: { via: ConversationPhoto }
+
   - from: Conversation
     name: is_known_as
     to: MessagingRelation

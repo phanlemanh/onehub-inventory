@@ -253,7 +253,7 @@ describe("with the card of a unit", () => {
     expect(box().value).toBe("");
     expect(onBox()).toBeNull();
   });
-  it("a card alone goes too; dropped, the words go without it and the focus is on «Kèm căn»", async () => {
+  it("a card alone goes too; dropped, the words go without it and the focus is on the button of the units", async () => {
     open();
     await attach();
     await press(INBOX_COPY.send);
