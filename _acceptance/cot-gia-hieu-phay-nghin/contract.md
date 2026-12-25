@@ -109,7 +109,7 @@ Hàng này không đổi vai nào vào màn nào.
   - (b) Không đổi màn: người nạp trả lời từng giá khác nhau, hoặc tự tìm ra.
 - **Hỏi-4, khuyến nghị (a).** Mở hai ca đo đã ký của hàng giá.
   - (a) Mở, chỉ cho đúng các nhóm ô nêu dưới đây. Chọn lối nào ở Hỏi-2 cũng phải mở, vì AC-8.
-  - (b) Không mở: phải bỏ Hỏi-1 (a) và AC-8, tức là giữ gần hết lỗi hàng này định chữa.
+  - (b) Không mở: phải bỏ Hỏi-1 (a), Hỏi-2 (a) và AC-8, tức là giữ gần hết lỗi hàng này định chữa.
 - **Vì sao phải mở phép đo đã ký.** Hai ca của E2 ở `tests/gia-so-tran-dung-don-vi.test.ts` so với mã TRƯỚC hàng giá và chỉ cho ô có đơn vị nhớ đổi sang hỏi. Hỏi-2 (a) và AC-8
   cần một chiều nữa: từ hỏi sang ghi. Vì vậy danh sách được phép đổi rộng thêm.
   - Giữ chặt bằng cách: nhóm ô mới mang tên của hàng này, không mượn tên AC của hàng giá; mỗi nhóm giới hạn theo đơn vị nhớ, tiêu đề trơn, khoảng số và chiều đổi. Số đếm đo trên
