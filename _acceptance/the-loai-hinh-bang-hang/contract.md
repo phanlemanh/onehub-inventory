@@ -119,7 +119,7 @@ Ngoài vùng quét, có tên: chép ô ra ngoài và chọn nhiều dòng (theo 
 - Thước: mở lại đúng từ đường dẫn · số từ: E2c, E3c · bảo đảm bởi: AC-3
 - Thước: bộ cột đổi theo thẻ, đọc bộ trường đã khai · số từ: E1c, E1d · bảo đảm bởi: AC-4, AC-5
 - Thước: góc nhìn đã lưu vẫn mở được · số từ: E1e, E3 · bảo đảm bởi: AC-6
-- Thước: ở 1440 Về tay trong khung nhìn đầu ở mọi thẻ, dòng công cụ luôn một dòng · số từ: E2, E3d · bảo đảm bởi: AC-7
+- Thước: ở 1440 Về tay trong khung nhìn đầu ở mọi thẻ khi chưa mở hồ sơ, dòng công cụ luôn một dòng · số từ: E2, E3d · bảo đảm bởi: AC-7
 - Thước: điện thoại chọn được loại hình · số từ: E2b · bảo đảm bởi: AC-8
 - Thước: không thêm số đếm ở cột thứ hai · số từ: E2 · bảo đảm bởi: AC-7
 
@@ -163,23 +163,25 @@ từng dòng cũ và dòng mới ở `rang/cau-doi.json`. Mọi câu đòi khác
 
 **Vùng tệp và thứ tự.** Tệp mới: `src/modules/listings/ui/type-scope.ts`, `type-tabs.tsx`. Tệp sửa: `inventory-grid.tsx`, `inventory-rows.ts` (dòng mẫu
 chỉ có ở bản phát triển), `src/components/candidate/data-region.tsx`, `design/behaviors.md`, `design/decisions.yaml`, `design/release-notes.md`,
-`design/screens/inventory.yaml`, và các bài ở bảng trên. #438 (NQ-B) đang giữ bốn tệp trong số đó, nên **viết mã sau khi #438 vào `main`**; #438
-không chạm bài cũ nào ở bảng trên. Hàng này không chạm tệp nào của NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
+`design/screens/inventory.yaml`, và các bài ở bảng trên. #438 (NQ-B) đang giữ bốn tệp trong số đó. Theo giám sát, chủ kho đã cho viết chồng lên nhánh
+của hàng trước từ 24/12 («Chốt 31/12»), nên có lời duyệt phạm vi là **viết mã ngay trên bản ghép thử của NQ-B** (`54044361d`), và ghép lại khi NQ-B có
+sha mới. **Chấm và đẩy thì chỉ sau khi #438 vào `main`.** #438 không chạm bài cũ nào ở bảng trên. Hàng này không chạm tệp nào của NQ-C:
+`status-menu.tsx`, `status-strip.tsx` giữ nguyên.
 
 NQ-B còn sửa thêm tám tệp trước khi chấm (giám sát báo chiều 25/12): `more.tsx`, `call-mode.tsx`, `quick-edit.tsx` trong `record-parts/`;
 `listing-record-edit.tsx`; `contacts-grid.tsx`, `owner-part.tsx` của Liên hệ; `record-panel.tsx`; có thể cả `form-dialog.tsx`. Hàng này không sửa tệp nào
-trong số ấy, nhưng bài đo có mở hồ sơ căn thì chạy qua chúng, nên phần đụng chúng **chờ NQ-B vào `main`**:
+trong số ấy, nhưng bài đo có mở hồ sơ căn thì chạy qua chúng, nên việc chia làm ba đợt:
 
-| Phần | Trước khi NQ-B vào `main` |
+| Lúc nào | Phần |
 | --- | --- |
-| `type-scope.ts`, `type-tabs.tsx`, bài đơn vị của chúng, dòng mẫu ở `inventory-rows.ts`, phần nối ở `inventory-grid.tsx`, các dòng bài cũ của `rang/cau-doi.json` | không vướng tệp nào của NQ-B |
-| `data-region.tsx` | #438 đang giữ, nhưng chỉ thêm hai tên xuất ở cuối tệp, xa chỗ hàng này sửa; viết trước hay không do giám sát định |
-| ba tệp chữ trong `design/`; các ca có hồ sơ của E2 và E3d; E2d, E3b; E4, E4b; đo nền; vòng chấm | chờ |
+| ngay sau lời duyệt, trên `54044361d` | `type-scope.ts`, `type-tabs.tsx`, bài đơn vị của chúng, dòng mẫu ở `inventory-rows.ts`, phần nối ở `inventory-grid.tsx`, `data-region.tsx` (#438 chỉ thêm hai tên xuất ở cuối tệp, xa chỗ hàng này sửa), các dòng bài cũ của `rang/cau-doi.json` |
+| khi NQ-B có sha mới, dự kiến khoảng 17:30 ngày 25/12 | ba tệp chữ trong `design/`; các ca có hồ sơ của E2 và E3d; E2d, E3b; E4, E4b |
+| sau khi #438 vào `main` | đo nền, vòng chấm, đẩy |
 
-Viết trước phần nào thì cũng phải có lời duyệt phạm vi đã.
-
-**Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ. Số
-14 tới 23 giờ trong đề xuất sáng 25/12 đếm cả phần soạn hồ sơ; số 5 tới 7 của dãy U chỉ đếm tới lúc xong mã.
+**Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ tính từ
+lời duyệt, hay khoảng 5 tới 13 giờ tính từ lúc NQ-B vào `main`; số sau là ước chia ra, không có số đo. Cả hai dừng ở vòng chấm đạt, chưa gồm chờ ký,
+CI và gộp. Số 14 tới 23 giờ trong đề xuất sáng 25/12 đếm cả phần soạn hồ sơ; số 5 tới 7 của dãy U chỉ đếm tới lúc xong mã. Chọn thêm ba cột nhà đất ở
+Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12.
 
 **Giới hạn đã biết.**
 
@@ -188,9 +190,9 @@ Viết trước phần nào thì cũng phải có lời duyệt phạm vi đã.
 - Góc nhìn cũ đang lọc Nhà phố vẫn hiện cột Tầng trống cho tới khi người dùng lưu lại (AC-6: góc nhìn thắng).
 - Đang mở một góc nhìn mà bấm thẻ thì hai nút lưu hiện ra, chỗ trống hẹp lại: ở 1440, cột trái
   mở, số trên thẻ ẩn đi; ở 1024 bốn thẻ gọn thành một nút.
-- Đang gõ dở trong hồ sơ mà đổi **nút trạng thái** thì vẫn mất chữ như hôm nay; hồ sơ của #438 đã tách việc ấy thành hàng NQ-E, chưa có trên lộ
-  trình. Bấm thẻ loại hình thì không mất: AC-2.
+- Đang gõ dở trong hồ sơ mà đổi **nút trạng thái** thì vẫn mất chữ như hôm nay. Việc ấy là hàng riêng NQ-E, đã ghi vào lộ trình trên nhánh của #438.
+  Bấm thẻ loại hình thì không mất: AC-2.
 - Hỏng sẵn từ trước, không sửa ở đây: đang lọc cả trạng thái lẫn một cột khác mà bấm «Tất cả hàng» thì lọc kia bỏ đi còn trạng thái ở lại (3 trên 3
-  lần thử 25/12). Có thẻ thì cặp lọc ấy sẽ hay gặp hơn. Đã báo giám sát.
+  lần thử 25/12). Có thẻ thì cặp lọc ấy sẽ hay gặp hơn. Giám sát ghi vào danh sách việc sau mốc.
 - Hỏng sẵn từ trước, không sửa ở đây: ở 1024, cột trái mở, hồ sơ mở và góc nhìn đã đổi thì dòng công cụ đè nhau (thiếu khoảng 70 px). Đo bằng
-  hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Đã báo giám sát.
+  hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Giám sát ghi vào danh sách việc sau mốc.

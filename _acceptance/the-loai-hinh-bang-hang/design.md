@@ -18,8 +18,8 @@ nghiệp thì người kia mở ra cùng thẻ ấy.
    | Căn hộ | bớt Loại hình | bớt Loại hình |
    | Nhà phố, Biệt thự | bớt Loại hình, Tầng | bớt hai cột ấy, thêm Diện tích đất, Mặt tiền, Số tầng |
 
-   Khuyên chỉ bớt. Lối kia cỡ 50 giờ máy (hàng 3i thêm ba cột mất 50,2), khó kịp 31/12; Diện tích đất và Mặt tiền hôm nay chỉ có số khi có
-   người gõ tay; và góc nhìn đã lưu từ trước sẽ hiện thêm cả ba cột. Đi kèm lời khuyên: cột người dùng tự tắt thì tắt ở cả bốn thẻ (§4).
+   Khuyên chỉ bớt. Lối kia cộng thêm cỡ 50 giờ máy (hàng 3i thêm ba cột mất 50,2), giám sát tính là không kịp 31/12; Diện tích đất và Mặt tiền
+   hôm nay chỉ có số khi có người gõ tay; và góc nhìn đã lưu từ trước sẽ hiện thêm cả ba cột. Đi kèm lời khuyên: cột người dùng tự tắt thì tắt ở cả bốn thẻ (§4).
    Nói thẳng một điều: ở màn 1440, hai cột bị bớt vốn đã nằm ngoài khung nhìn đầu, nên chỉ thấy khác khi cuộn ngang hay trên màn rộng.
 
 2. **Hỏi-2, có làm luôn hai việc gần đó không**: sàn tự đổi tên bốn loại, và tách nhà liền kề, song lập… thành thẻ riêng. Khuyên để ngoài cả
@@ -136,7 +136,7 @@ Mười chỗ dễ sai:
 
 ## 6. Chữ mới đề nghị cho `design/behaviors.md`
 
-Viết trong cùng thay đổi với mã, sau khi #438 vào `main`:
+Viết trong cùng thay đổi với mã, khi NQ-B có sha mới (NQ-B đang giữ tệp này):
 
 - «Lọc nhanh trên dòng công cụ», thêm: «Riêng loại hình của Bảng hàng: đủ chỗ thì nút ấy bày thành bốn thẻ, đứng trước nút trạng thái; hẹp thì
   về đúng nút trên; hẹp nữa thì nhường chỗ cho nút trạng thái, loại đang chọn hiện thành chip. Lọc từ hai loại ở chỗ hẹp thì chữ «Nhiều loại
@@ -154,11 +154,11 @@ Viết trong cùng thay đổi với mã, sau khi #438 vào `main`:
 ## 7. Tệp chung với hàng khác
 
 - #438 (NQ-B) đang sửa `data-region.tsx`, `behaviors.md`, `decisions.yaml`, `release-notes.md`, và sẽ sửa thêm tám tệp của hồ sơ căn và Liên hệ. Phần nào
-  chờ, phần nào không vướng: bảng ở Notes của `contract.md`.
+  viết lúc nào: bảng ở Notes của `contract.md`.
 - NQ-B đổi khung hồ sơ (`record-panel.tsx`), mà các số đo ở đây lấy trên `main` trước đó. Chiều 25/12 đã thử lại trên bản ghép của NQ-B lúc 14:29
   (`54044361d`): 32 ca có hồ sơ ở bảng §3 ra đúng từng số cũ; bỏ chip, tích ở ô lọc cột, «Xoá tất cả» vẫn giữ chữ đang gõ, nút trạng thái vẫn làm mất.
-  NQ-B còn sửa tiếp, nên khi nó vào `main` thì đo lại hai thứ ấy trước khi dựng phần có hồ sơ. Nếu đổi lọc tại chỗ cũng làm mất chữ thì AC-2 cần
-  một lối khác, và phải báo giám sát trước khi viết.
+  NQ-B còn sửa đúng tệp khung ấy, nên khi nó có sha mới thì đo lại hai thứ ấy trước khi dựng phần có hồ sơ. Nếu đổi lọc tại chỗ cũng làm mất chữ thì
+  AC-2 cần một lối khác, và phải báo giám sát trước khi viết.
 - NQ-C (đã duyệt phạm vi, chưa bắt đầu) sẽ giữ `status-menu.tsx`, `status-strip.tsx`. Hàng này không chạm hai tệp ấy. NQ-C dựng khối «chọn một»
   dùng chung; dạng một nút của hàng này vẽ giống nút trạng thái, nên hàng nào vào sau thì đổi sang khối ấy.
 - Không chạm `record-panel.tsx`, `late-answer.ts`, `add-row.tsx`, `listing-record-*`, `record-parts/**`.
