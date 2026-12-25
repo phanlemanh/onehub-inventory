@@ -85,7 +85,7 @@ type Seen = "company" | "own" | null;
 // 1 door × 4 roles — 4. The inbox gains cells, not doors.
 // Migration 075: whom a conversation is given to, by whom, who has it open, and the names and units beside it,
 // 5 doors × 4 roles — 20.
-const DB_CELLS = 820; // row ZL-7: + 4 (app.photos_by_source × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 872; // row ZL-7: + 4 (app.photos_by_source × 4 roles), + 52 (migration 081: 3 doors of viewConversations, 6 columns of attachUnitCard, 4 of addPhotoFromConversation × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -161,6 +161,11 @@ const EXEMPT_DB = [
   "function app.pending_units_on_offer(uuid[])",
   // Row DT-11 (migration 070): which units a link taken back leaves, as the caller (reads the listing links).
   "function app.pending_units_moved(uuid[])",
+  // Row ZL-7 (migration 081): what a unit was at the press and why its card cannot go, as the caller.
+  "function app.unit_card_listing_mark(listings)",
+  "function app.unit_card_mark(uuid, uuid)",
+  "function app.unit_card_listing_refusal(uuid, uuid, uuid, uuid, text)",
+  "function app.unit_card_refusal(uuid, uuid, uuid, uuid, text)",
 ];
 
 const code = (err: unknown) => (err as { code?: string }).code;
@@ -690,6 +695,8 @@ interface InboxRows {
   lookup: Record<string, string>;
   /** «who target»: a lookup that person asked for that owner, whatever their role, so that only the right decides. */
   asked: Record<string, string>;
+  /** Row ZL-7: the key of a photo of that owner nobody added to a unit yet, and its line. */
+  fresh: Record<string, { id: string; key: string }>;
 }
 const inboxOf = new WeakMap<World, Promise<InboxRows>>();
 function inboxFixture(w: World): Promise<InboxRows> {
@@ -697,7 +704,7 @@ function inboxFixture(w: World): Promise<InboxRows> {
   if (!p) {
     p = (async () => {
       const channel = await channelFixture(w);
-      const { contact } = await ownerFixture(w);
+      const { contact, listing } = await ownerFixture(w);
       const q = async (sql: string, v: unknown[]) =>
         (await w.db.owner.query<{ id: string }>(sql, v)).rows[0]!.id;
       await w.db.owner.query(
@@ -705,7 +712,7 @@ function inboxFixture(w: World): Promise<InboxRows> {
                 can = '{send-text,find-user,read-profile,ask-friend}', service_seen_at = now() where id = $1`,
         [channel],
       );
-      const rows: InboxRows = { contact, conversation: {}, lookup: {}, asked: {} };
+      const rows: InboxRows = { contact, conversation: {}, lookup: {}, asked: {}, fresh: {} };
       for (const [who, id] of Object.entries(contact)) {
         const conversation = await q(
           `insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq, started_at)
@@ -718,6 +725,38 @@ function inboxFixture(w: World): Promise<InboxRows> {
           [w.A, conversation, `m-${who}`],
         );
         rows.conversation[who] = conversation;
+        // Row ZL-7: two photos of theirs, one of them in the unit already, and a message that carried the unit.
+        const photo = async (name: string) => {
+          const key = crypto.randomUUID();
+          const line = await q(
+            `insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key)
+             values ($1, $2, 'in', 'photo', $3, 'https://example.zdn.vn/s', 'https://example.zdn.vn/l', $4) returning id`,
+            [w.A, conversation, `${name}-${who}`, key],
+          );
+          return { id: line, key };
+        };
+        const added = await photo("p1");
+        rows.fresh[who] = await photo("p2");
+        const inUnit = await q(
+          `insert into listing_photos (${PHOTO_COLUMNS}, source_key)
+           values ($1, $2, 'Private', 'image/webp', 4, 3, 4, 3, 3, 3, $3, $4) returning id`,
+          [w.A, listing[who], w.id[who as Person], added.key],
+        );
+        await w.db.owner.query(
+          "insert into conversation_photos (company_id, entry_id, photo_id, added_by) values ($1, $2, $3, $4)",
+          [w.A, added.id, inUnit, w.id[who as Person]],
+        );
+        const out = await q(
+          `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, delivery,
+                                             request_id, wrote_at, arrived_at)
+           values ($1, $2, 'out', $3, '[Tên]', 'Chào', 'delivered', gen_random_uuid(), now() - interval '1 day',
+                   now() - interval '1 day') returning id`,
+          [w.A, conversation, w.id.LA],
+        );
+        await w.db.owner.query(
+          "insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values ($1, $2, $3, 'Căn hộ', repeat('0', 64))",
+          [w.A, out, listing[who]],
+        );
         // Row ZL-3: their number came to them, which opens the conversation; it is younger than their words, so a reminder stands.
         await w.db.owner.query(
           `insert into number_lookups (company_id, number_id, account, conversation_id)
@@ -754,7 +793,14 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
   const f = await inboxFixture(w);
   const read = /^table (\w+) select$/.exec(door)?.[1];
   const reads = async (c: DbClient, table: string) => {
-    const n = (await c.query(`select id from ${table}`)).rowCount!;
+    // Row ZL-7: a conversation has more than one line now, one of them with a card, one with a photo that is in a unit.
+    const one =
+      table === "conversation_entries"
+        ? "distinct conversation_id"
+        : table === "conversation_cards"
+          ? "entry_id"
+          : "id";
+    const n = (await c.query(`select ${one} from ${table}`)).rowCount!;
     if (n === 0) return null;
     return (n === 1 ? "own" : n === Object.keys(f.contact).length ? "company" : `?${n}`) as Seen;
   };
@@ -799,6 +845,55 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
         return (
           await c.query("update conversations set status = 'done' where id = $1", [conversationId])
         ).rowCount!;
+      // Row ZL-7: a photo Zalo no longer has is written down by whoever reads its line.
+      case "table conversation_entries update (picture_gone_at)":
+        return (
+          await c.query("update conversation_entries set picture_gone_at = now() where id = $1", [
+            f.fresh[target]!.id,
+          ])
+        ).rowCount!;
+      case "table conversation_cards insert (company_id)":
+      case "table conversation_cards insert (entry_id)":
+      case "table conversation_cards insert (position)":
+      case "table conversation_cards insert (listing_id)":
+      case "table conversation_cards insert (text)":
+      case "table conversation_cards insert (mark)": {
+        const sent = (await answer(c, "app.messaging_place_task($1::jsonb)", [
+          JSON.stringify({
+            requestId: crypto.randomUUID(),
+            author: "[Tên]",
+            kind: "send-text",
+            conversationId,
+            text: "Chào",
+          }),
+        ])) as { entryId?: string };
+        if (!sent.entryId) return 0;
+        return (
+          await c.query(
+            `insert into conversation_cards (company_id, entry_id, position, listing_id, text, mark)
+             values ($1, $2, 1, $3, 'Căn hộ', repeat('0', 64))`,
+            [w.A, sent.entryId, (await ownerFixture(w)).listing[target]],
+          )
+        ).rowCount!;
+      }
+      case "table conversation_photos insert (company_id)":
+      case "table conversation_photos insert (entry_id)":
+      case "table conversation_photos insert (photo_id)":
+      case "table conversation_photos insert (added_by)": {
+        const { id, key } = f.fresh[target]!;
+        // A team lead may add a photo to any unit, and still writes no record of a conversation.
+        const photo = await c.query(
+          `insert into listing_photos (${PHOTO_COLUMNS}, source_key)
+           values ($1, $2, 'Private', 'image/webp', 4, 3, 4, 3, 3, 3, $3, $4) returning id`,
+          [w.A, (await ownerFixture(w)).listing[target], w.id[who], key],
+        );
+        return (
+          await c.query(
+            "insert into conversation_photos (company_id, entry_id, photo_id, added_by) values ($1, $2, $3, $4)",
+            [w.A, id, (photo.rows[0] as { id: string }).id, w.id[who]],
+          )
+        ).rowCount!;
+      }
       case "function app.messaging_place_task(jsonb)": {
         const sent = await place(c, { kind: "send-text", conversationId, text: "Chào" });
         const contactId = f.contact[target]!;
@@ -2043,6 +2138,19 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "table conversations select":
     case "table conversations update (status)":
     case "table conversation_entries select":
+    case "table conversation_entries update (picture_gone_at)":
+    case "table conversation_cards select":
+    case "table conversation_cards insert (company_id)":
+    case "table conversation_cards insert (entry_id)":
+    case "table conversation_cards insert (position)":
+    case "table conversation_cards insert (listing_id)":
+    case "table conversation_cards insert (text)":
+    case "table conversation_cards insert (mark)":
+    case "table conversation_photos select":
+    case "table conversation_photos insert (company_id)":
+    case "table conversation_photos insert (entry_id)":
+    case "table conversation_photos insert (photo_id)":
+    case "table conversation_photos insert (added_by)":
     case "table conversation_entries insert (company_id)":
     case "table conversation_entries insert (conversation_id)":
     case "table conversation_entries insert (kind)":
@@ -2308,6 +2416,12 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table contacts select (updated_at)",
       "table contacts select (updated_by)",
       "table contacts select (version)",
+      "table conversation_cards insert (company_id)",
+      "table conversation_cards insert (entry_id)",
+      "table conversation_cards insert (listing_id)",
+      "table conversation_cards insert (mark)",
+      "table conversation_cards insert (position)",
+      "table conversation_cards insert (text)",
       "table conversation_entries insert (author_name)",
       "table conversation_entries insert (author_user_id)",
       "table conversation_entries insert (company_id)",
@@ -2315,6 +2429,11 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table conversation_entries insert (kind)",
       "table conversation_entries insert (request_id)",
       "table conversation_entries insert (text)",
+      "table conversation_entries update (picture_gone_at)",
+      "table conversation_photos insert (added_by)",
+      "table conversation_photos insert (company_id)",
+      "table conversation_photos insert (entry_id)",
+      "table conversation_photos insert (photo_id)",
       "table conversations update (status)",
       "table import_ai_call_days update (calls)",
       "table listing_pending_units update (moved_at)",
@@ -2423,8 +2542,8 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // conversation_units): fifty-two; plus app.conversations_of_removed_contacts (migration 074, the same row rules): fifty-three;
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven.
     // plus row ZL-7's app.photos_by_source (privileged, REVIEWED_DEFINERS; migration 080; its erase function is no role's):
-    // fifty-eight.
-    expect(r.scanned).toBe(58);
+    // fifty-eight; its four functions of the card of a unit (the caller's rights; migration 081): sixty-two.
+    expect(r.scanned).toBe(62);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2682,6 +2801,10 @@ const REVIEWED_DEFINERS = [
   // the-can-va-anh-chu-gui#d-20261225T001345Z-54).
   "app.photos_by_source",
   "app.erase_photos_by_source",
+  // Row ZL-7 (migration 081): the photos of an erased person, by trigger (the same approval, 1c), and the third narrow question
+  // of the chat service, whether the unit of a message is still what it was at the press (d-20261225T140224Z-62).
+  "app.contact_photos_erased",
+  "app.unit_card_refusal_at_grant",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

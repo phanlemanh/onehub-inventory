@@ -1,0 +1,55 @@
+name: ConversationCard
+description: >-
+  The unit a list agent attached to a message to its owner: which unit, the words about it that went with the message, and
+  what the unit was at that press. The owner reads words only, built from the redaction rule. Our own (row ZL-7,
+  decision 0106).
+reso: none (our own)
+
+properties:
+  companyId: { type: ref, target: Company, required: true, display: none }
+  entryId: { type: ref, target: ConversationEntry, required: true, display: none }
+  position:
+    type: integer
+    required: true
+    default: 1
+    display: none
+    description: Which card of the message it is. A message to an owner has one.
+  listingId: { type: ref, target: Listing, required: true, display: none }
+  text:
+    type: text
+    required: true
+    display: none
+    description: The words that went, as they went. They are part of the text of the message, which is what the screen shows.
+  mark:
+    type: string
+    required: true
+    display: none
+    description: >-
+      Two digests of the unit at the press, only to tell whether it is still the same. No door gives it out and no
+      screen shows it.
+
+rules:
+  - id: card-from-the-redaction-rule
+    description: >-
+      The words come from the same rule as «Gửi cho khách» and nothing else, so no unit code, exact floor, floor price or
+      owner can be in them (SP-4).
+    implemented_in: src/modules/sharing/unit-card.ts
+  - id: card-only-of-ones-own-unit
+    description: >-
+      Only a list agent attaches one, only a unit in their own name whose owner is the person of the conversation, on
+      offer and ready to send. The database asks again as the row is written.
+    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+  - id: nothing-goes-that-is-not-what-was-seen
+    description: >-
+      The unit is compared with the mark at the press, and its own row once more when the service takes the message. A
+      difference stops the message, and nothing puts a new card in by itself.
+    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
+
+not_set:
+  # Written with the message by the press on send; the mark and the words are read by the server, not taken from the browser.
+  system: [companyId, entryId, position, listingId, text, mark]
+
+code:
+  model: src/modules/messaging/
+  tests: tests/db/the-can-anh-tin.db.test.ts
+wiki: wiki/entities/conversation-card.md

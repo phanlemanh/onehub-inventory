@@ -89,4 +89,6 @@ defines the concept; anything else is marked as our own. Every display label and
 | `ContactNumber` | Một số điện thoại trong sổ của một liên hệ: nó được ghi cho liên hệ nào, ghi lúc nào, đã bỏ lúc nào. Để biết một số có chắc là của chủ nhà không. | Contact, giữ danh sách số đang dùng | Số của liên hệ |
 | `NumberLookup` | Kết quả của việc tìm một số trên Zalo bằng một tài khoản của sàn: ra cuộc trò chuyện nào, hay không ra ai, lần đầu và lần cuối. | MessagingTask, là lần nhờ dịch vụ đi tìm | Lần tìm theo số |
 | `ConversationViewer` | Một người của sàn đang mở một cuộc trò chuyện, và lần cuối thấy họ ở đó. Chỉ để người khác biết mà không trả lời chồng nhau. | người phụ trách cuộc trò chuyện | Người đang mở |
+| `ConversationCard` | Căn mà Đầu chủ kèm vào một tin nhắn chủ nhà: căn nào, phần chữ về căn đã đi, và dấu để biết căn còn như lúc bấm không. Chủ nhà chỉ đọc chữ. | đường dẫn «Gửi cho khách» (`ShareLink`) | Thẻ căn trong tin |
+| `ConversationPhoto` | Dấu nói một ảnh của căn được lấy từ tin nào của chủ nhà, ai bấm, lúc nào. Bản thân ảnh vẫn là ảnh của căn. | `ListingPhoto` | Ảnh từ tin nhắn |
 <!-- Add your terms above. Keep definitions to one sentence. -->

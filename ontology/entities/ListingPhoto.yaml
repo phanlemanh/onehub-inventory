@@ -30,6 +30,8 @@ properties:
   sourceKey: { type: uuid, display: none }
   # Row ZL-7: erased because the person who sent it asked to be erased; no undo, the bytes go at the next purge.
   erasedAt: { type: datetime, display: none }
+  # Row ZL-7: the person who sent it was erased while it stayed as a Public photo; a yes or no that says nothing about whom.
+  senderErased: { type: boolean, default: false, display: none }
 
 rules:
   - id: photo-same-company
@@ -61,9 +63,14 @@ rules:
       company: no undo, no read, and the bytes go at the first purge instead of after 30 days. A Public photo in use
       stays, unless its listing was removed. Every photo of the source forgets it.
     implemented_in: db/migrations/080_nguon_anh_the_can_va_anh_chu_gui.sql
+  - id: photo-goes-with-listing
+    description: >-
+      A Public photo that stayed after its sender was erased is erased for good when its listing is removed. The other
+      photos of that listing stay as they are.
+    implemented_in: db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql
 
 not_set:
-  system: [sourceKey, erasedAt]
+  system: [sourceKey, erasedAt, senderErased]
 
 code:
   model: src/modules/listings/

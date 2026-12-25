@@ -963,10 +963,13 @@ actions:
           "GET /api/v1/messaging/next-tasks",
           "GET /api/v1/messaging/talks",
         ]
-      db:
-        [
+      db: [
           "table conversations select",
           "table conversation_entries select",
+          # Row ZL-7: the photos that went into units, the units that went as cards, and the first «Zalo no longer has it».
+          "table conversation_entries update (picture_gone_at)",
+          "table conversation_photos select",
+          "table conversation_cards select",
           "function app.messaging_state()",
           "function app.conversation_people()",
           "function app.conversation_units()",
@@ -987,6 +990,41 @@ actions:
           "POST /api/v1/messaging/asks/[listing]",
         ]
       db: ["function app.messaging_place_task(jsonb)"]
+
+  # Row ZL-7 (the-can-va-anh-chu-gui, decision 0106): a right of its own, because a team lead and a company admin send
+  # messages and attach nothing. Written by the same press as the message.
+  - name: attachUnitCard
+    description: Attach one unit one keeps to a message to its owner, as words built from the redaction rule.
+    entity: ConversationCard
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      db:
+        [
+          "table conversation_cards insert (company_id)",
+          "table conversation_cards insert (entry_id)",
+          "table conversation_cards insert (position)",
+          "table conversation_cards insert (listing_id)",
+          "table conversation_cards insert (text)",
+          "table conversation_cards insert (mark)",
+        ]
+
+  # Row ZL-7 (the-can-va-anh-chu-gui, decision 0106). The photo itself is added with addListingPhoto's own rule on the row.
+  - name: addPhotoFromConversation
+    description: Put a photo an owner sent into the Private photos of a unit one keeps.
+    entity: ConversationPhoto
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      db:
+        [
+          "table conversation_photos insert (company_id)",
+          "table conversation_photos insert (entry_id)",
+          "table conversation_photos insert (photo_id)",
+          "table conversation_photos insert (added_by)",
+        ]
 
   - name: addInternalNote
     description: Write a note in a conversation that only the brokerage reads.
@@ -1165,3 +1203,25 @@ exempt:
   - door: function app.pending_units_moved(uuid[])
     reason: Reads which of these waiting units have a listing that moved onto the catalog unit for good, so taking a link back leaves them (row DT-11); runs as the caller as well.
     reads: ["table listing_pending_units select"]
+  - door: function app.unit_card_listing_mark(listings)
+    reason: Digests the row of a listing it is given, so that a changed unit is noticed (row ZL-7); reads no table and no session.
+  - door: function app.unit_card_mark(uuid, uuid)
+    reason: Digests a unit with its catalog names, so that a changed unit is noticed before a message goes (row ZL-7); runs as the caller, so the row rules of the listings still apply.
+    reads:
+      [
+        "table listings select",
+        "table listing_units select",
+        "table listing_pending_units select",
+        "table company_pending_units select",
+      ]
+  - door: function app.unit_card_listing_refusal(uuid, uuid, uuid, uuid, text)
+    reason: Says why the card of a unit cannot go, from the listing, its owner and its keeper (row ZL-7); runs as the caller, so the row rules of all three still apply.
+    reads: ["table listings select", "table company_members select", "table listing_owners select"]
+  - door: function app.unit_card_refusal(uuid, uuid, uuid, uuid, text)
+    reason: The same question at the press, with the unit's code and names (row ZL-7); runs as the caller as well.
+    reads:
+      [
+        "table listing_units select",
+        "table listing_pending_units select",
+        "table company_pending_units select",
+      ]
