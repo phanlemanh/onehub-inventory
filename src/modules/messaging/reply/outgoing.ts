@@ -1,9 +1,10 @@
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-7): what of an answer may leave the company for the reading. The one redaction
 // rule of the product (imports/redact.ts) masks phones, accounts, mails and names; this file adds what a chat needs:
 // links, the names of the owner and of the company's people in any case, and prices written in full, which that rule
-// would take for accounts. What is lost when in doubt is a price, never a phone. It takes names and text and nothing
-// else, so no fact of the book can reach it. Declared limits: a third person's name in small letters, and a number
-// spelled in words or split by words.
+// would take for accounts. What is lost when in doubt is a price, never a phone: once a word that names an account or an
+// identity number stands anywhere in the reply or in the lines above it, no long number leaves, whatever it looks like. It
+// takes names and text and nothing else, so no fact of the book can reach it. Declared limits: a third person's name in
+// small letters, a number spelled in words or split by words, and one asked for by a word that is not on the list.
 import { NUMBER_GAP, REDACT_MARKS, redactText } from "@/modules/imports";
 import { pricesIn } from "@/modules/listings";
 
@@ -39,15 +40,15 @@ const DIGIT_BEFORE = new RegExp(`[+\\p{N}]${NUMBER_GAP}*$`, "u");
 const DIGIT_AFTER = new RegExp(`^${NUMBER_GAP}*\\p{N}`, "u");
 // Grouped by thousands up to the billions, round to a hundred thousand: how a price is written, not an account.
 const FULL_PRICE = /^[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3}){2,}$/;
-/** Words that name an account or an identity number, and up to a few words between them and the number. */
-const LABEL =
-  "(?:stk|tk|tài khoản|tai khoan|cccd|cmnd|cmt|căn cước|can cuoc|hộ chiếu|ho chieu|passport|ngân hàng|ngan hang" +
-  "|[a-z]*bank|vcb|tcb|acb|bidv|vib|mbb|mb)";
-const LABELLED = new RegExp(
-  `((?<![\\p{L}])${LABEL}(?!\\p{L})[^\\p{N}\\n]{0,25})\\p{N}(?:${NUMBER_GAP}*\\p{N}){5,}`,
-  "giu",
+/** Words that name an account or an identity number, or send money to one, typed without marks or capitals. */
+const LABEL = new RegExp(
+  "(?<!\\p{L})(?:s\\.?\\s?t\\.?\\s?k|t\\.?k|tai\\s+khoan|acc(?:t|ount)?|so\\s+the|chuyen\\s+(?:khoan|tien|coc)|ck" +
+    "|cccd|cmnd|cmt|can\\s+cuoc|ho\\s+chieu|passport|dinh\\s+danh|ma\\s+so\\s+thue|mst" +
+    "|ngan\\s+hang|[a-z]*bank|vcb|tcb|acb|bidv|vib|mbb?|msb|scb|shb|ocb|tpb|momo)(?!\\p{L})",
+  "u",
 );
-const LABEL_BEFORE = new RegExp(`(?<![\\p{L}])${LABEL}(?!\\p{L})[^\\p{N}\\n]{0,25}$`, "iu");
+/** The shortest number such a word may name, however it is grouped. */
+const LONG_NUMBER = new RegExp(`[0-9](?:${NUMBER_GAP}*[0-9]){5,}`, "gu");
 /** A mail typed with a space before its sign. */
 const LOOSE_MAIL = /[^\s@]+\s+@\s*[^\s@]+\.[^\s@]+|[^\s@]+@\s+[^\s@]+\.[^\s@]+/gu;
 /** A unit code: its digits are no part of the number that follows, «S1.01-0905 4,1 tỷ». */
@@ -55,8 +56,9 @@ const UNIT_CODE = /(?<![\p{L}\p{N}])[a-z]{1,3}\d{0,2}(?:\.\d{1,2})?-\d{2,5}(?![\
 /** Stands for a price while the rest is masked: a letter without case, so no number and no name runs across it. */
 const HELD = "ǂ";
 
-/** Whether the words end in one that names an account. */
-const namesAccount = (before: string): boolean => LABEL_BEFORE.test(before.slice(-60));
+/** Whether any of the lines, or two of them together, name an account or an identity number. */
+const namesAccount = (lines: readonly string[]): boolean =>
+  LABEL.test(plain(lines.join("\n").replace(/\p{Cf}/gu, "")).toLowerCase());
 
 /**
  * Unit codes, unless more digits follow than a short price has: together they may be a phone or an account.
@@ -85,20 +87,24 @@ function heldPrices(text: string): { at: number; end: number }[] {
     if (!digits.endsWith("00000")) return false;
     if (digits.startsWith("84") && digits.length === 11) return false; // a phone with the country in front
     const before = text.slice(0, at);
-    return (
-      !DIGIT_BEFORE.test(before) && !DIGIT_AFTER.test(text.slice(end)) && !namesAccount(before)
-    );
+    return !DIGIT_BEFORE.test(before) && !DIGIT_AFTER.test(text.slice(end));
   });
 }
 
-/** Mask one line; the price in full stays as typed. `probe` is the same line with that price held out of sight. */
-function maskLine(raw: string, after: string): { shown: string; probe: string } {
+/**
+ * Mask one line; the price in full stays as typed. `probe` is the same line with that price held out of sight.
+ * @param account an account is spoken of around it: then no price in full is told from one, and none stays
+ */
+function maskLine(raw: string, after: string, account: boolean): { shown: string; probe: string } {
   const text = raw
     .normalize("NFC")
     .replaceAll(HELD, " ")
     .replace(LOOSE_MAIL, REDACT_MARKS.email)
-    .replace(LINK, LINK_MARK)
-    .replace(LABELLED, `$1${REDACT_MARKS.account}`);
+    .replace(LINK, LINK_MARK);
+  if (account) {
+    const probe = redactText(text);
+    return { shown: probe.replace(LONG_NUMBER, REDACT_MARKS.account), probe };
+  }
   const prices = heldPrices(text);
   const held = [...prices, ...heldCodes(text, after, prices)].sort((a, b) => a.at - b.at);
   let rest = "";
@@ -311,12 +317,21 @@ const digitsOf = (s: string): string => s.replace(/\D/g, "");
 
 /** The request as it leaves, or null when the answer is too long to be read whole, or a number stays in doubt. */
 export function outgoing(burst: BurstWords, names: Names): Outgoing | null {
-  const lines = [burst.asked ?? "", ...burst.said].map((line, i, all) =>
-    maskLine(line, all.slice(i + 1).join("\n")),
-  );
+  const leaving = [burst.asked ?? "", ...burst.said];
+  const account = namesAccount([...burst.above, ...leaving]);
+  const lines = leaving.map((line, i) => maskLine(line, leaving.slice(i + 1).join("\n"), account));
   // Last look, over all lines as one text: a phone sent in two messages, an account under its label.
   const together = lines.map((l) => l.probe).join("\n");
   if (digitsOf(redactText(together)) !== digitsOf(together)) return null;
+  // What is still a long number after the masks was sent in pieces.
+  if (
+    account &&
+    lines
+      .map((l) => l.shown)
+      .join("\n")
+      .search(LONG_NUMBER) >= 0
+  )
+    return null;
 
   const words = wordsOfNames(names);
   const [question, ...said] = lines.map((l) => maskNames(l.shown, words));

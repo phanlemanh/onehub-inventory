@@ -23,14 +23,20 @@ export interface Burst {
   asked: Line | null;
   /** Everything the company wrote since the owner's words before: a price offered there may be what «ok em» accepts. */
   before: Line[];
+  /** The lines above the answer, on either side, recorded or not; `before` is among them. */
+  above: Line[];
   said: Line[];
   /** When the owner wrote the first of it: a unit touched since then is ahead of these words. */
   wroteAt: Date;
 }
 
-/** What the reading needs of an answer: the words as written, and when. Only `asked` and `said` may leave, masked. */
+/**
+ * What the reading needs of an answer: the words as written, and when. Only `asked` and `said` may leave, masked; `above`
+ * is there to know what a number in them may be.
+ */
 export interface BurstWords {
   asked: string | null;
+  above: readonly string[];
   before: readonly string[];
   said: readonly string[];
   wroteAt: Date;
@@ -44,6 +50,8 @@ export const SETTLED_MS = 20_000;
 export const TOO_OLD_MS = 3 * 24 * 60 * 60 * 1000;
 /** Lines this far apart are two answers: «để 4 tỷ nhé» of last week is not said again by «alo em ơi» today. */
 export const APART_MS = 24 * 60 * 60 * 1000;
+/** How far above an answer a word may still say what its numbers are. */
+const ABOVE = 20;
 
 // The closed list of courtesy. Words are compared as typed: without marks «đã bán» would read as «dạ» and «bạn».
 const COURTESY = new Set(
@@ -144,6 +152,7 @@ export function burstOf(
     to: newest.seq,
     asked: before.at(-1) ?? null,
     before,
+    above: rows.slice(Math.max(0, Math.min(start, first - ABOVE)), first),
     said,
     wroteAt,
   };
@@ -153,6 +162,7 @@ const textOf = (line: Line): string => line.text ?? "";
 
 export const wordsOf = (burst: Burst): BurstWords => ({
   asked: burst.asked?.text ?? null,
+  above: burst.above.map(textOf).filter(Boolean),
   before: burst.before.map(textOf).filter(Boolean),
   said: burst.said.map(textOf),
   wroteAt: burst.wroteAt,

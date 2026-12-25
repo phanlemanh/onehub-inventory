@@ -139,7 +139,13 @@ describe("the hash of the reading", () => {
 });
 
 describe("the path of one reading", () => {
-  const words = (said: string) => ({ asked: null, before: [], said: [said], wroteAt: new Date(0) });
+  const words = (said: string) => ({
+    asked: null,
+    above: [],
+    before: [],
+    said: [said],
+    wroteAt: new Date(0),
+  });
   const answering = (value: unknown) => {
     const sent: string[] = [];
     const parse = async (body: { messages: { content: string }[] }) => {

@@ -33,6 +33,7 @@ const sale = (more: Partial<UnitFacts> = {}): UnitFacts => ({
 const lease = (more: Partial<UnitFacts> = {}) =>
   sale({ transaction: "lease", listPrice: TR(12), ...more });
 const burst = (said: string | string[], before: string[] = []): BurstWords => ({
+  above: [],
   asked: before.at(-1) ?? null,
   before,
   said: [said].flat(),

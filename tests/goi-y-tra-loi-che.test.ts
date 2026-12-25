@@ -9,8 +9,12 @@ const NAMES: Names = {
   owner: ["Nguyễn Thị Thử Mẫu"],
   company: ["Trần Văn Ví Dụ"],
 };
-const leave = (said: string | string[], names = NAMES, asked: string | null = null) =>
-  outgoing({ asked, before: [], said: [said].flat(), wroteAt: new Date(0) }, names);
+const leave = (
+  said: string | string[],
+  names = NAMES,
+  asked: string | null = null,
+  above: string[] = [],
+) => outgoing({ asked, above, before: [], said: [said].flat(), wroteAt: new Date(0) }, names);
 const text = (said: string | string[], names?: Names) => {
   const out = leave(said, names);
   return out === null ? "" : out.said.join("\n");
@@ -77,6 +81,75 @@ describe("what leaves with an owner's reply", () => {
       leave("012 nhé", NAMES, "số anh là 0900 000"),
       "personal data left the company: phone",
     ).toBeNull();
+  });
+
+  // A word that names an account or an identity number holds for the whole reply, wherever in the conversation it stands.
+  it.each<[where: string, above: string[], asked: string | null, said: string[], secret: string]>([
+    ["in the message before", [], null, ["stk của chị đây", "1.234.500.000"], "1234500000"],
+    ["in the message before", [], null, ["cccd của chị đây", "12345678"], "12345678"],
+    [
+      "in the company's question",
+      [],
+      "Chị cho em xin số tài khoản ạ?",
+      ["1.234.500.000"],
+      "1234500000",
+    ],
+    ["in the company's question", [], "chi cho em xin so tai khoan a", ["12345678"], "12345678"],
+    [
+      "with a message between",
+      [],
+      null,
+      ["Stk của chị", "đợi chị chút", "1.234.500.000"],
+      "1234500000",
+    ],
+    [
+      "with a message between",
+      ["Chị cho em xin CCCD ạ?"],
+      "Dạ em cảm ơn chị",
+      ["12345678"],
+      "12345678",
+    ],
+    [
+      "before what was read already",
+      ["số tài khoản của chị"],
+      "Dạ vâng ạ",
+      ["1.234.500.000"],
+      "1234500000",
+    ],
+    ["in two messages itself", [], null, ["số tài", "khoản của chị: 1.234.500.000"], "1234500000"],
+    [
+      "far before it in one line",
+      [],
+      null,
+      ["stk của chị ở chi nhánh 2 gần nhà mẹ chị nhé: 1.234.500.000"],
+      "1234500000",
+    ],
+    ["after it", [], null, ["1.234.500.000", "stk của chị đó"], "1234500000"],
+    [
+      "in the question that carries it",
+      [],
+      "Em gửi vào tài khoản cũ của chị, 1.234.500.000 đúng không ạ?",
+      ["đúng rồi"],
+      "1234500000",
+    ],
+    ["over a number in two messages", [], "Chị cho em xin CCCD ạ?", ["1234", "5678"], "12345678"],
+  ])("holds no account named %s", (_where, above, asked, said, secret) => {
+    const digits = (lines: (string | null)[]) => lines.join("").replace(/\D/g, "");
+    expect(digits([asked, ...said])).toContain(secret);
+    const out = leave(said, NAMES, asked, above);
+    expect(
+      digits([out?.asked ?? "", ...(out?.said ?? [])]),
+      "personal data left the company: account",
+    ).not.toContain(secret);
+  });
+
+  it.each<[asked: string, said: string]>([
+    ["Căn mình giá bao nhiêu ạ?", "3.450.000.000"],
+    ["Chị để giá sao ạ?", "3.450.000.000 nha em"],
+    // Asked for an account, a price with its unit is still one.
+    ["Chị cho em xin số tài khoản ạ?", "4 tỷ 1 nhé em"],
+  ])("keeps the price that answers «%s»", (asked, said) => {
+    expect(leave(said, NAMES, asked, [asked])).toEqual({ asked, said: [said] });
   });
 
   it.each([

@@ -18,6 +18,7 @@ const unit = (listingId: string, unitCode: string, more: Partial<UnitFacts> = {}
   ...more,
 });
 const burst = (said: string, before: string[] = []): BurstWords => ({
+  above: [],
   asked: before.at(-1) ?? null,
   before,
   said: [said],

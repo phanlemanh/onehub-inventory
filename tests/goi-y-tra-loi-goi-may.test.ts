@@ -38,6 +38,7 @@ afterEach(() => {
 const words = outgoing(
   {
     asked: "Chị Thử ơi, giá 4,2 tỷ còn giữ không ạ?",
+    above: [],
     before: [],
     said: [`${MARKED} bớt còn 4 tỷ 1, gọi 0900 000 012`],
     wroteAt: new Date(0),

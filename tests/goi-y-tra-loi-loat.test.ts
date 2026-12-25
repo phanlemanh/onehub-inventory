@@ -40,11 +40,23 @@ describe("one answer of the owner", () => {
     if ("none" in b) throw new Error("no answer found");
     expect(wordsOf(b)).toEqual({
       asked: "Căn mình còn bán giá 4,2 tỷ không ạ?",
+      above: ["cũ", "Dạ em chào chị", "Căn mình còn bán giá 4,2 tỷ không ạ?"],
       before: ["Dạ em chào chị", "Căn mình còn bán giá 4,2 tỷ không ạ?"],
       said: ["còn em", "giá vẫn vậy"],
       wroteAt: ago(60),
     });
     expect(burstOf([...lines].reverse(), NOW, null)).toEqual(b);
+  });
+
+  it("knows what stood above it, on either side and recorded already, and all the company wrote in between", () => {
+    const old = owner("số tài khoản của chị");
+    const b = burstOf([old, owner("1")], NOW, old.seq);
+    if ("none" in b) throw new Error("no answer found");
+    expect(wordsOf(b)).toMatchObject({ above: ["số tài khoản của chị"], said: ["1"] });
+    const many = Array.from({ length: 30 }, (_, i) => firm(`tin ${i}`));
+    const long = burstOf([owner("cũ"), ...many, owner("còn em")], NOW, null);
+    if ("none" in long) throw new Error("no answer found");
+    expect(wordsOf(long).above).toEqual(many.map((l) => l.text));
   });
 
   it("finds an answer nobody asked for, and none where the owner said nothing", () => {

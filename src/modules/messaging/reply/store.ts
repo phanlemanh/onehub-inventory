@@ -113,14 +113,18 @@ async function readRows(client: DbClient, talkId: string): Promise<Row[]> {
   });
 }
 
-/** Every name that is hidden before the words leave: the owner's, and those of the company's people, who left it or not. */
+/**
+ * Every name that is hidden before the words leave: the owner's, and those of the company's people, who left it or not.
+ * Null when the owner, or the people of the company, cannot be read: then it is not known whom to hide, and nothing leaves.
+ */
 export async function namesFor(
   client: DbClient,
   talk: Talk,
   lines: readonly Said[],
-): Promise<Names> {
+): Promise<Names | null> {
   const [owner] = await readContactBriefs(client, [talk.contactId]);
   const members = await readMemberNames(client);
+  if (!owner?.name.trim() || members.length === 0) return null;
   // app.contact_members leaves out who is locked or was removed; 073 names them too, by who they are.
   const { rows } = await client.query("select name from app.messaging_member_names($1::uuid[])", [
     await readUnitPeople(client),
@@ -128,7 +132,7 @@ export async function namesFor(
   const worked = (rows as { name: string }[]).map((row) => row.name);
   const wrote = lines.flatMap((line) => line.author ?? []);
   return {
-    owner: owner ? [owner.name] : [],
+    owner: [owner.name],
     company: [...new Set([...members, ...worked, ...wrote])],
   };
 }
@@ -260,16 +264,13 @@ async function look(
   if (row && row.reads >= 2) return NOTHING;
   if (!mayClaim) return { ...NOTHING, again: ASK_AGAIN_MS };
 
+  // Asked before the claim, so that a reply that cannot be sent spends no reading.
+  const names = await namesFor(client, talk, lines);
+  if (!names) return NOTHING;
   const mine = await claim(client, talk, burst, row, deps);
   // Somebody else claimed it at this very moment.
   if (!mine) return { ...NOTHING, again: ASK_AGAIN_MS };
-  return {
-    claim: {
-      ...mine,
-      words: wordsOf(burst),
-      names: await namesFor(client, talk, lines),
-    },
-  };
+  return { claim: { ...mine, words: wordsOf(burst), names } };
 }
 
 /** Writes how a reading ended, where the row is still this claim. */

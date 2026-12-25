@@ -12,10 +12,12 @@ import { startFakeClaude, type FakeClaude } from "../support/fake-claude-server"
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import {
   answers,
+  book,
   callsToday,
   coded,
   doors,
   LATER_MS,
+  OF_A_REPLY,
   OPEN,
   offersIn,
   owner,
@@ -23,7 +25,7 @@ import {
   replyWorld,
   turn,
 } from "./goi-y-tra-loi-world";
-import { bring, handOver, message, rows, send } from "./hop-thu-world";
+import { bring, eraseContact, handOver, message, removeContact, rows, send } from "./hop-thu-world";
 
 let fake: FakeClaude;
 beforeAll(async () => {
@@ -153,6 +155,31 @@ describe("the reading", () => {
     answers(fake, "PriceLowered", "4 tỷ");
     expect((await by(w, "LA").open(a.talk)).body.suggestion).not.toBeNull();
     expect(asked()).toBe(2);
+  });
+
+  it("the owner is erased during a slow reading: what comes back late is written nowhere", async () => {
+    const w = await make("ve_muon");
+    const a = await owner(w);
+    await a.says(LOWER);
+    slowly(3000);
+    let back = false;
+    const first = by(w, "LA")
+      .open(a.talk)
+      .finally(() => (back = true));
+    await vi.waitFor(() => expect(asked()).toBe(1), { timeout: 5000 });
+    expect(await rows(w, "select state from owner_reply_suggestions")).toEqual([
+      { state: "reading" },
+    ]);
+    await eraseContact(w, a.id);
+    expect(back, "the answer came before the erasure, so this proves nothing").toBe(false);
+    expect((await first).status).toBe(404);
+    for (const table of ["conversations", "conversation_entries", ...OF_A_REPLY])
+      expect(await rows(w, `select 1 from ${table}`), table).toEqual([]);
+    expect((await book(w, a.unit.id)).calls).toEqual([]);
+    // The reading was paid for: a number for the day, and nothing of whom.
+    expect(await callsToday(w)).toBe(1);
+    expect((await by(w, "LA").open(a.talk)).status).toBe(404);
+    expect(asked()).toBe(1);
   });
 
   it("each of five failures is read once more at a later opening, then never; no error reaches the screen", async () => {
@@ -383,6 +410,20 @@ describe("what leaves", () => {
   });
 
   // The approved words are «tên người của sàn», with no exception for who left.
+  it("nothing leaves when the owner's own contact cannot be read, and no reading is spent", async () => {
+    const w = await make("khong_ten");
+    const a = await owner(w);
+    await a.says(LOWER);
+    await removeContact(w, a.id);
+    // Removing also shuts the conversation (migration 073); opened again, only the missing name stands in the way.
+    await w.db.owner.query("update conversations set phone_changed_at = null where id = $1", [
+      a.talk,
+    ]);
+    expect(await by(w, "LA").open(a.talk)).toEqual(NOTHING);
+    expect([asked(), await callsToday(w)], "sent without knowing whom to hide").toEqual([0, 0]);
+    expect(await rows(w, "select 1 from owner_reply_suggestions")).toEqual([]);
+  });
+
   it("a name of who left the brokerage is hidden, though typed small and though they worked on another owner's unit", async () => {
     const w = await make("nguoi_da_nghi");
     const a = await owner(w);
