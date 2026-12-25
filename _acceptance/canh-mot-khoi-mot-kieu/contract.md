@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: []
-status: verified
+status: implemented
 design_doc: _acceptance/canh-mot-khoi-mot-kieu/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-24
@@ -195,6 +195,16 @@ Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy t
 - Phần Chủ nhà bị từ chối vì quyền hai lần liền thì biến mất, mà bấm × vẫn hỏi về chữ vừa gõ ở đó.
 - Ngăn «Gửi cho khách»: sửa lời nhắn, trả về câu mẫu, rồi chọn thêm căn thì đóng vẫn hỏi, và ô còn ghi số căn cũ.
 - Lời nhắn chỉ khác câu mẫu ở dấu cách thì đóng cũng hỏi.
+
+Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên chữ.
+
+- Ở 1440, hồ sơ căn đang mở che nút «Thêm căn», hồ sơ liên hệ che nút «Thêm liên hệ»; ở 1440 và 1920, ngăn gửi che «Bỏ chọn» và
+  «Gửi cho khách». Đóng ngăn bằng × hoặc đi bằng bàn phím thì tới được, không mất chữ. Có từ trước hàng này; khổ khác chưa đo.
+- Bấm «Ghi cuộc gọi» ở khổ hẹp khi đang ghi chủ nhà, và việc khoá ô lúc đang lưu: giữ bằng bài trên trang dựng trong máy (E2), chưa
+  có bài trên trình duyệt thật.
+
+Ô gõ lúc đang lưu đã quét cả lớp: bảng 58 ô ở `o-go-dang-luu.md`. Mười lăm ô có sẵn trên `main` và ô tên ở Liên hệ có thể ghi lại tên
+cũ không phải giới hạn đã nhận: chờ chủ kho quyết ở Cổng Bằng chứng.
 
 ## Vai × Màn
 
