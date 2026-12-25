@@ -39,7 +39,7 @@ import {
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
-import { useOpenings } from "@/components/candidate/late-answer";
+import { untouchedTo, useOpenings, useSends, type Sends } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -635,6 +635,8 @@ function SaveFoot({
   );
 }
 
+const wasSaved = (answer: ContactWrite) => answer.kind === "saved";
+
 function sameDraft(a: ContactDraft, b: ContactDraft): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -698,6 +700,7 @@ function ContactRecordBody({
   door,
   editAtOpen,
   onSaved,
+  edits,
   team,
 }: {
   w: ContactsWords;
@@ -705,6 +708,8 @@ function ContactRecordBody({
   door: ContactsDoor;
   editAtOpen: boolean;
   onSaved: (row: ContactRow) => void;
+  /** The edits sent and not on the screen yet. */
+  edits: Sends<ContactDraft, ContactWrite>;
   team?: readonly ContactMember[];
 }) {
   const [shown, setShown] = useState<string[] | null>(null);
@@ -723,8 +728,14 @@ function ContactRecordBody({
   const [base, setBase] = useState(row);
   const [start, setStart] = useState<ContactDraft>(() => startOf(row, null));
   const [draft, setDraft] = useState<ContactDraft>(start);
+  const sentAgain = useRef(false);
   const s = useContactSave(
-    (input) => door.update(row.id, base.version, input),
+    (input) => {
+      sentAgain.current = true;
+      return edits.send(row.id, draft, (ahead) =>
+        door.update(row.id, ahead?.kind === "saved" ? ahead.row.version : base.version, input),
+      );
+    },
     (saved, still) => {
       if (still) setEditing(false);
       setShown(null);
@@ -771,11 +782,21 @@ function ContactRecordBody({
       numbers = result.phones;
       setShown(numbers);
     }
-    const next = startOf(row, numbers);
+    const kept = startOf(row, numbers);
+    const sentBefore = edits.of(row.id);
+    const next = sentBefore ?? kept;
+    sentAgain.current = false;
     setBase(row);
     setStart(next);
     setDraft(next);
     setEditing(true);
+    // Begun again while its save is on its way: the version it leaves is this edit's, and what it did not save is undone.
+    const answer = sentBefore && (await edits.ahead(row.id));
+    // Sent once more meanwhile: that save went with what this form shows, and says itself how it ended.
+    if (!answer || !still() || sentAgain.current) return;
+    if (answer.kind === "saved") return setBase(answer.row);
+    setStart(kept);
+    setDraft((now) => untouchedTo(now, next, kept));
   };
   // The edit item in a row's «…» opens the record straight into its edit state.
   const opened = useRef(false);
@@ -1095,6 +1116,7 @@ function ContactNameEditor({
   door,
   onSaved,
   label,
+  names,
 }: {
   session: CellEditSession;
   /** The name of the input: the column's header. */
@@ -1102,11 +1124,14 @@ function ContactNameEditor({
   row: ContactRow;
   door: ContactsDoor;
   onSaved: () => void;
+  /** The names sent and not on the screen yet. */
+  names: Sends<string, ContactWrite>;
 }) {
-  // Null while nothing is typed: the cell then shows the name the row has now, and leaving it writes nothing. A save sent
-  // from an earlier opening may bring a new name in under this one.
+  // Null while nothing is typed: the cell then shows the name the row has now, or the one on its way to it, and leaving it
+  // writes nothing. Should that one not be saved, the cell shows the name that is kept again.
   const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
-  const text = typed ?? row.fullName;
+  const previous = names.of(row.id) ?? row.fullName;
+  const text = typed ?? previous;
   const [why, setWhy] = useState<string | null>(null);
   const busy = useRef(false);
   const [saving, setSaving] = useState(false);
@@ -1114,7 +1139,7 @@ function ContactNameEditor({
   const submit = async () => {
     if (busy.current) return;
     const name = text.trim();
-    if (typed === null || name === row.fullName) {
+    if (typed === null || name === previous) {
       session.close();
       return;
     }
@@ -1126,13 +1151,18 @@ function ContactNameEditor({
     busy.current = true;
     setSaving(true);
     const still = sent();
-    const result = await door.rename(row.id, row.version, name);
+    // What the contact is kept as when this save's turn comes: as an earlier save of its name left it.
+    let kept = row;
+    const result = await names.send(row.id, name, (ahead) => {
+      if (ahead?.kind === "saved") kept = ahead.row;
+      return door.rename(row.id, kept.version, name);
+    });
     busy.current = false;
     setSaving(false);
     if (result.kind === "saved") {
       onSaved();
       session.close();
-      const was = row.fullName;
+      const was = kept.fullName;
       const saved = result.row;
       notifyResult({
         message: C.saved(saved.fullName),
@@ -1257,6 +1287,9 @@ export function ContactsGrid({
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
   const refresh = () => setContacts(door.rows());
+  // Held here: a cell or a record opened again while its save is on its way starts from what was sent.
+  const names = useSends<string, ContactWrite>(contacts, wasSaved);
+  const edits = useSends<ContactDraft, ContactWrite>(contacts, wasSaved);
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
@@ -1477,6 +1510,7 @@ export function ContactsGrid({
           row={c}
           door={door}
           onSaved={refresh}
+          names={names}
         />
       ) : null;
     },
@@ -1510,6 +1544,7 @@ export function ContactsGrid({
             door={door}
             editAtOpen={editAtOpen}
             onSaved={refresh}
+            edits={edits}
             team={team}
           />
         ),

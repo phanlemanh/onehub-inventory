@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import type { Listing, ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
 
 import { priceAsksAgain, priceUnchanged, readPrice } from "../../edit-rules";
-import type { ListingSaveDoor } from "../../save-door";
+import type { ListingSaveDoor, SaveOutcome } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { httpSaveDoor } from "../http-save-door";
 
@@ -93,6 +93,12 @@ const isTyping = (target: EventTarget | null) =>
 /** A problem to show under the panel; `field` is the input the focus goes to (NQ-A). */
 type Problem =
   { kind: "message"; text: string; field?: string } | { kind: "ask"; text: string } | null;
+
+/**
+ * The call of each listing still on its way: the sheet is gone once left, and one opened again on the same listing sends
+ * after it, with the version it leaves, instead of meeting it as someone else's change (row NQ-B).
+ */
+const callsOnWay = new Map<string, Promise<SaveOutcome>>();
 
 export function CallResultPanel(props: CallResultPanelProps) {
   const { listing, unitName, words, open, onClose, onDone, side = "right", onChoice } = props;
@@ -211,11 +217,19 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setRefused(false);
     setProblem(null);
     const still = openings.sent();
-    const out = await door.save({
-      id: listing.id,
-      version: listing.version,
-      change,
-      at: new Date().toISOString(),
+    const before = callsOnWay.get(listing.id);
+    const mine = (async () => {
+      const ahead = before && (await before.catch(() => null));
+      return door.save({
+        id: listing.id,
+        version: ahead?.kind === "saved" ? ahead.listing.version : listing.version,
+        change,
+        at: new Date().toISOString(),
+      });
+    })();
+    callsOnWay.set(listing.id, mine);
+    const out = await mine.finally(() => {
+      if (callsOnWay.get(listing.id) === mine) callsOnWay.delete(listing.id);
     });
     setBusy(false);
     if (out.kind !== "saved") {

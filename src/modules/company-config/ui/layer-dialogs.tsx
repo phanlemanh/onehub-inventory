@@ -30,7 +30,7 @@ export const LAYER_API = "/api/v1/company-layer";
 type Errors = Record<string, string>;
 
 /** What a send gave back: done, a refusal under a field or the form, the 403 «not allowed», or a failure. */
-type Sent = { ok: true; id: string } | { ok: false; errors: Errors; refused?: boolean };
+export type Sent = { ok: true; id: string } | { ok: false; errors: Errors; refused?: boolean };
 
 /** Sends one write and turns its answer into what the form shows; never throws. */
 export async function send(path: string, method: "POST" | "PATCH", body?: unknown): Promise<Sent> {

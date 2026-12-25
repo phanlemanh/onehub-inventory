@@ -9,9 +9,10 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { formatMoneyPrecise } from "@/lib/format";
 import { defaultFeeSchedule } from "@/modules/company-config";
 import { OWNER_COPY } from "@/modules/contacts/ui/owner-copy";
-import type { SaveOutcome } from "@/modules/listings/save-door";
+import type { SaveOutcome, SaveRequest } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
@@ -663,6 +664,29 @@ describe("call mode · every box is locked while the call saves", () => {
       expect(takes(mode()).sort()).toEqual(all);
       expect(field("note")!.value).toBe("ghi chú 1");
     });
+  it("a new price read under an open call, its own price untouched: completing the details sends no price", async () => {
+    const save = vi.fn(async (_request: SaveRequest) => ({ kind: "fault" }) as SaveOutcome);
+    enterCallMode(LISTING.id);
+    const { Component } = RECORD_CALL_MODE;
+    const draw = (listPrice: number) => (
+      <Component
+        listing={{ ...LISTING, listPrice, standardStatus: "Incomplete" }}
+        unitName="[Toà] · A-01"
+        w={P.word}
+        many={false}
+        door={{ save }}
+      />
+    );
+    const view = render(draw(4_500_000_000));
+    await P.settle();
+    await P.press(mode()!.querySelector('[data-call-outcome="DetailsCompleted"]'));
+    await act(async () => view.rerender(draw(4_400_000_000)));
+    expect(field("price")!.value).toBe(formatMoneyPrecise(4_400_000_000));
+    await P.press(P.slot("call-save"));
+    expect(save.mock.calls[0]![0].change, "the old price went over the new one").not.toHaveProperty(
+      "listPrice",
+    );
+  });
   it("the rate of the calculator changes nothing once the call is sent", async () => {
     const { answer } = await calling();
     await P.press(mode()!.querySelector('[data-call-choice="keep"]'));
@@ -896,6 +920,170 @@ describe("record · an answer that comes late touches only what sent it", () => 
         expect(told(), "what became of the first edit is said once").toHaveLength(1);
         expect(told()[0]).not.toMatch(/còn nguyên/);
       });
+  /** A unit's area sent as 77, left by `go`, and its edit begun again before the answer, over a server that keeps it. */
+  async function editingAgain(go: () => Promise<void>) {
+    const server = P.keepServer();
+    await open();
+    await P.press(P.slot("record-edit"));
+    const was = area().value;
+    await P.typeIn(area(), "77");
+    await P.press(P.slot("record-edit-save"));
+    await go();
+    await P.press(P.slot("record-edit"));
+    expect(area().value, "the edit shows an area that is being replaced").toBe("77");
+    return { server, was };
+  }
+  const saveEdit = () => P.press(P.slot("record-edit-save"));
+  const priceBox = () => document.getElementById("record-edit-listPrice") as HTMLInputElement;
+  for (const [way, go] of Object.entries(again).slice(0, 2)) {
+    it(`a unit's edit ${way}, one digit typed and taken back: the new value stays`, async () => {
+      const { server } = await editingAgain(go);
+      await P.typeIn(area(), "778");
+      await P.typeIn(area(), "77");
+      await server.answer();
+      await saveEdit();
+      expect(server.sent, "the old value was written back over the new one").toHaveLength(1);
+      expect(server.listing(P.HERE)).toMatchObject({ livingArea: 77 });
+    });
+    for (const when of ["before", "after"] as const)
+      it(`a unit's edit ${way}, the old value typed on purpose, saved ${when} the answer: it is kept`, async () => {
+        const { server, was } = await editingAgain(go);
+        await P.typeIn(area(), was === "" ? "60" : was);
+        if (when === "after") await server.answer();
+        await saveEdit();
+        if (when === "before") await server.answer();
+        await server.answer();
+        expect(area(), "refused as someone else's change").toBeNull();
+        expect(server.sent[1]!.version).toBe(server.sent[0]!.version + 1);
+        expect(String(server.listing(P.HERE).livingArea).replace(".", ",")).toBe(
+          was === "" ? "60" : was,
+        );
+      });
+    for (const status of [0, 403, 500])
+      it(`a unit's edit ${way}, then ${status}: what is untouched goes back to what is kept, the rest stays`, async () => {
+        const { server, was } = await editingAgain(go);
+        await P.typeIn(priceBox(), "4,4 tỷ");
+        await server.answer(status);
+        expect(area().value, "an area that was never saved stands in the edit").toBe(was);
+        expect(priceBox().value, "typing lost when an earlier save failed").toBe("4,4 tỷ");
+        expect(told()).toHaveLength(1);
+        await saveEdit();
+        await server.answer();
+        expect(Object.keys(server.sent[1]!.change).sort()).toEqual(["field", "listPrice"]);
+        expect(area()).toBeNull();
+      });
+    for (const status of [200, 500])
+      it(`a unit's edit ${way}, saved again after ${status}: «Hoàn tác» puts back what was kept`, async () => {
+        const { server, was } = await editingAgain(go);
+        await P.typeIn(area(), "88");
+        await saveEdit();
+        await server.answer(status);
+        await server.answer();
+        const undo = vi.mocked(toast).mock.calls.at(-1)![1] as unknown as {
+          action: { onClick: () => void };
+        };
+        await act(async () => undo.action.onClick());
+        await server.answer();
+        const kept = server.listing(P.HERE).livingArea;
+        expect(kept === undefined ? "" : String(kept).replace(".", ",")).toBe(
+          status === 200 ? "77" : was,
+        );
+      });
+  }
+
+  /** A lower price sent by the call, its mode left, and the call of the same unit opened again before the answer. */
+  async function callingAgain() {
+    const server = P.keepServer();
+    const listing = P.DATA.current.find((l) => l.id === P.HERE)!;
+    const lower = Math.round((listing.listPrice! * 0.98) / 1e6) * 1e6;
+    await open();
+    await P.press(P.slot("record-call-open"));
+    await P.press(P.slot("call-mode")!.querySelector('[data-call-choice="lower"]'));
+    await P.typeIn(callPrice(), String(lower));
+    await P.press(P.slot("call-save"));
+    await leaveTo(P.HERE);
+    await P.press(P.slot("record-call-open"));
+    return { server, lower, was: listing.listPrice! };
+  }
+  const callPrice = () => document.querySelector<HTMLInputElement>('[data-call-field="price"]');
+  const callLower = () => P.press(P.slot("call-mode")!.querySelector('[data-call-choice="lower"]'));
+  for (const typed of [false, true])
+    it(`a call opened again while a lower price saves, its price ${typed ? "typed in and put back" : "untouched"}: that price stays`, async () => {
+      const { server, lower } = await callingAgain();
+      await callLower();
+      const shown = callPrice()!.value;
+      expect(shown, "the call shows a price that is being replaced").toBe(
+        formatMoneyPrecise(lower),
+      );
+      if (typed) {
+        await P.typeIn(callPrice(), `${shown}0`);
+        await P.typeIn(callPrice(), shown);
+      }
+      await server.answer();
+      await P.press(P.slot("call-save"));
+      expect(server.sent, "the old price was written back over the new one").toHaveLength(1);
+      expect(server.listing(P.HERE).listPrice).toBe(lower);
+      expect(P.slot("call-mode"), "it says the price is the same").not.toBeNull();
+    });
+  it("a call opened again while a lower price saves, nothing done: leaving asks nothing", async () => {
+    const { server } = await callingAgain();
+    await server.answer();
+    await P.closeRecord();
+    expect(P.questions(), "asked about words nobody typed").toHaveLength(0);
+  });
+  it("a call opened again, the old price typed on purpose before the answer: it is kept", async () => {
+    const { server, was } = await callingAgain();
+    await callLower();
+    await P.typeIn(callPrice(), String(was));
+    await P.press(P.slot("call-save"));
+    await server.answer();
+    await server.answer();
+    expect(server.listing(P.HERE).listPrice).toBe(was);
+    expect(P.slot("call-mode")).toBeNull();
+  });
+  for (const status of [0, 403, 500])
+    it(`a call opened again, then ${status}: the price that is kept is shown, the note typed stays`, async () => {
+      const { server, was } = await callingAgain();
+      await callLower();
+      await P.typeIn(note(), "ghi chú 2");
+      await server.answer(status);
+      expect(callPrice()!.value, "a price that was never saved stands in the call").toBe(
+        formatMoneyPrecise(was),
+      );
+      expect(note().value).toBe("ghi chú 2");
+      expect(told()).toHaveLength(1);
+      await P.press(P.slot("call-save"));
+      expect(server.sent).toHaveLength(1);
+      expect(server.listing(P.HERE).listPrice).toBe(was);
+    });
+  it("a call on a narrow page sent again while the first one saves waits its turn, and is saved", async () => {
+    const server = P.keepServer();
+    P.narrow();
+    await open();
+    const inSheet = (says: string) =>
+      [...P.slot("call-result")!.closest('[role="dialog"]')!.querySelectorAll("button")].find(
+        (b) => b.textContent === says,
+      );
+    const keep = async () => {
+      await P.press(P.slot("record-call-open"));
+      await P.press(P.slot("call-result")!.querySelector('[data-call-choice="keep"]'));
+      await P.press(inSheet(CALL_COPY.save), "«Lưu» of the sheet");
+    };
+    await keep();
+    await P.press(inSheet(CALL_COPY.cancel), "«Thôi» of the sheet");
+    await P.frame();
+    expect(P.slot("call-result")).toBeNull();
+    await keep();
+    expect(server.sent, "two saves of one listing at once").toHaveLength(1);
+    await server.answer();
+    await server.answer();
+    expect(server.sent.map((s) => s.version)).toEqual([
+      server.sent[0]!.version,
+      server.sent[0]!.version + 1,
+    ]);
+    expect(P.slot("call-result"), "refused as someone else's change").toBeNull();
+  });
+
   it("a unit's edit: what is typed while it saves is not taken, so the answer loses nothing", async () => {
     const answer = await editing();
     await P.typeIn(area(), "78");

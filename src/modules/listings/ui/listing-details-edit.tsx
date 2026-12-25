@@ -35,6 +35,13 @@ export interface DetailsEditApi {
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**
+   * The listing with the edits on their way over it, undefined when none is (row NQ-B): a box opened again meanwhile starts
+   * from it. Absent on a door that answers at once.
+   */
+  onWay?: (id: string) => Listing | undefined;
+  /** What the listing held when the turn of its last write came: what undoing that write goes back to. */
+  before?: (id: string) => Listing | undefined;
+  /**
    * Why the server would not take the last write of a listing, when it answered that the change breaks a rule (VP10-4:
    * the record's edit puts the error under the part's input). Null after any other answer.
    */

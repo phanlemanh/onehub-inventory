@@ -19,7 +19,7 @@ import {
 } from "react";
 
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
-import { useOpenings } from "@/components/candidate/late-answer";
+import { untouchedTo, useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -75,6 +75,7 @@ import {
   type CatalogAttributes,
   type OwnAttributes,
   type UnitAttributeField,
+  ownAttributesOf,
 } from "../unit-attributes";
 
 import { fieldsFor, keepOnSave, subtypeOf, type UnitSubtype } from "../field-set";
@@ -87,6 +88,7 @@ import {
   type LandRoadField,
   type OwnLandRoad,
   type RowRoad,
+  ownLandRoadOf,
 } from "../land-road";
 import { label as conceptLabel } from "@/modules/company-config";
 
@@ -241,6 +243,21 @@ function partOf<T extends { field: string }>(change: T): Omit<T, "field"> {
   return rest as Omit<T, "field">;
 }
 
+/** A record's edit target as `listing` has it: the values the edit reads from the listing, the unit's own stay. */
+const withListing = (target: RecordEditTarget, listing: Listing): RecordEditTarget => ({
+  ...target,
+  listPrice: listing.listPrice ?? target.listPrice,
+  own: ownAttributesOf(listing),
+  ownLand: ownLandRoadOf(listing),
+  details: {
+    ...target.details,
+    legalStatus: listing.legalStatus,
+    furnished: listing.furnished,
+    financing: listing.financing,
+    occupantType: listing.occupantType,
+  },
+});
+
 export interface RecordEdit {
   /** The edit state is on: the record draws inputs for every key. */
   editing: boolean;
@@ -271,7 +288,7 @@ export interface RecordEdit {
  * focus is put back.
  */
 export function useRecordEdit({
-  target,
+  target: drawn,
   labels,
   editable,
   lockedWhy,
@@ -284,6 +301,9 @@ export function useRecordEdit({
   root: RefObject<HTMLElement | null>;
 }): RecordEdit {
   const api = useContext(DetailsEditContext);
+  // An edit begun again while an earlier one is on its way starts from what was sent, and compares with it (row NQ-B).
+  const onWay = api?.onWay?.(drawn.id);
+  const target = onWay ? withListing(drawn, onWay) : drawn;
   const permitted = usePermitted();
   const words = labels.attributes;
   const may = Boolean(api && labels.edit && permitted("updateListing"));
@@ -291,6 +311,7 @@ export function useRecordEdit({
   const editing = may && editable && editFor === target.id;
   const [start, setStart] = useState<EditDraft>(() => draftOf(target));
   const [draft, setDraft] = useState<EditDraft>(start);
+  const [fromOnWay, setFromOnWay] = useState(false);
   const [projectStart, setProjectStart] = useState<ProjectDraft>(() => projectDraftOf(target));
   const [project, setProject] = useState<ProjectDraft>(projectStart);
   const [tried, setTried] = useState(false);
@@ -345,6 +366,14 @@ export function useRecordEdit({
     onLeave: stop,
   };
   useRecordLeave(editing ? leaveWords : null);
+
+  if (fromOnWay && !onWay) {
+    // Every save this edit started from is answered: a field left as it was shows what is kept, a field typed in stays.
+    const kept = draftOf(target);
+    setFromOnWay(false);
+    setStart(kept);
+    setDraft(untouchedTo(draft, start, kept));
+  }
 
   const effective = effectiveAttributes(target.own, target.catalog);
   const effectiveLand = effectiveLandRoad(target.ownLand ?? {}, target.catalogLand, target.rowRoad);
@@ -423,6 +452,7 @@ export function useRecordEdit({
     const fresh = draftOf(target);
     setStart(fresh);
     setDraft(fresh);
+    setFromOnWay(onWay !== undefined);
     const own = projectDraftOf(target);
     setProjectStart(own);
     setProject(own);
@@ -456,7 +486,7 @@ export function useRecordEdit({
       return;
     }
     // What the listing held before, for «Hoàn tác»: the record's values, which are the grid's last save when there is one.
-    const before = {
+    let before = {
       ...target.own,
       ...target.ownLand,
       listPrice: target.listPrice,
@@ -471,6 +501,8 @@ export function useRecordEdit({
     if (still()) setBusy(false);
     api.changed();
     if (outcome === "saved") {
+      // With an earlier save ahead, only its answer says what this one went over.
+      if (onWay) before = api.before?.(target.id) ?? before;
       if (still()) end();
       // Row DT-5: a save that matched the unit leaves its project to the catalog, so the undo leaves it alone too.
       const back = undoRecord(

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
-import { useOpenings } from "@/components/candidate/late-answer";
+import { untouchedTo, useOpenings, useSends } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -32,6 +32,7 @@ import {
   type OwnerRefusal,
   type OwnerRow,
   type OwnersRead,
+  type OwnerEdited,
 } from "../owners";
 import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 
@@ -413,6 +414,12 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // An answer that comes late touches only the box that sent it: each box counts its openings.
   const draftOpenings = useOpenings();
   const editOpenings = useOpenings();
+  const sentAgain = useRef(false);
+  // The edits sent and not read again yet: the same owner's edit begun again meanwhile starts from what was sent.
+  const edits = useSends<Pick<Edit, "fullName" | "phones">, OwnerEdited>(
+    read,
+    (answer) => answer.kind === "saved",
+  );
   const closeDraft = () => {
     draftOpenings.turn();
     setSaving((job) => (job === "draft" ? null : job));
@@ -523,14 +530,31 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (!still()) return;
-    const opened = {
+    const kept = {
       fullName: owner.fullName,
       phones: got.phones.length > 0 ? got.phones.map(showPhone) : [""],
     };
+    const sentBefore = edits.of(owner.contactId);
+    const opened = sentBefore ?? kept;
+    sentAgain.current = false;
     setEdit({ owner, version: owner.contactVersion!, ...opened, opened });
     requestAnimationFrame(() => {
       if (!typing()) document.getElementById(editNameId)?.focus();
     });
+    // Begun again while its save is on its way: the version it leaves is this edit's, and what it did not save is undone.
+    const answer = sentBefore && (await edits.ahead(owner.contactId));
+    // Sent once more meanwhile: that save went with what this box shows, and says itself how it ended.
+    if (!answer || !still() || sentAgain.current) return;
+    if (answer.kind === "saved")
+      return setEdit((now) => now && { ...now, version: answer.version });
+    setEdit(
+      (now) =>
+        now && {
+          ...now,
+          ...untouchedTo({ fullName: now.fullName, phones: now.phones }, opened, kept),
+          opened: kept,
+        },
+    );
   };
 
   /**
@@ -554,10 +578,18 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setSaving("edit");
     setBarred((b) => ({ ...b, edit: false }));
     const still = editOpenings.sent();
-    const got = await door.edit!(edit.owner.contactId, edit.version, {
+    sentAgain.current = true;
+    const typed = {
       fullName: edit.fullName,
       phones: edit.phones.filter((p, i) => i === 0 || p.trim() !== ""),
-    });
+    };
+    const got = await edits.send(edit.owner.contactId, typed, (ahead) =>
+      door.edit!(
+        edit.owner.contactId,
+        ahead?.kind === "saved" ? ahead.version : edit.version,
+        typed,
+      ),
+    );
     if (still()) setSaving(null);
     if (got.kind === "saved") {
       if (still()) closeEdit();

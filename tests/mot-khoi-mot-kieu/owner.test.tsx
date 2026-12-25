@@ -502,6 +502,78 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await untouched("sửa", "typed owner lost when an earlier save was answered");
     });
 
+  /** The first owner's edit sent, left by «Thôi» and begun again before the answer. */
+  async function again() {
+    const edit = held<Of<"edit">>();
+    const versions: number[] = [];
+    await open(
+      fakeDoor({
+        edit: (_id, version) => {
+          versions.push(version);
+          return edit.ask();
+        },
+      }).door,
+    );
+    await JOBS["sửa"].start();
+    await send("sửa");
+    await JOBS["sửa"].start();
+    vi.mocked(toast).mockClear();
+    return { edit, versions };
+  }
+  it("the same owner's edit begun again while it saves: starts from what was sent, and is sent over it", async () => {
+    const { edit, versions } = await again();
+    expect(nameOf("sửa").value, "the edit shows a name that is being replaced").toBe(
+      "[Tên] đã gửi",
+    );
+    expect(phoneOf("sửa").value).toBe("0900 000 014");
+    await type(phoneOf("sửa"), "0900 000 015");
+    await edit.answer(0, ANSWERS.saved.edit);
+    expect(nameOf("sửa").value).toBe("[Tên] đã gửi");
+    await press(JOBS["sửa"].save());
+    expect(versions, "refused as someone else's change").toEqual([3, 4]);
+  });
+  it("the same owner's edit begun again and sent before the answer: it waits its turn", async () => {
+    const { edit, versions } = await again();
+    await type(phoneOf("sửa"), "0900 000 015");
+    await press(JOBS["sửa"].save());
+    expect(versions, "two saves of one person at once").toEqual([3]);
+    await edit.answer(0, ANSWERS.saved.edit);
+    expect(versions).toEqual([3, 4]);
+    await edit.answer(1, { ...ANSWERS.saved.edit, version: 5 } as Of<"edit">);
+    expect(box("owner-edit")).toBeNull();
+  });
+  it("the same owner's edit begun again and sent, and both saves are refused: every word sent stays", async () => {
+    const { edit } = await again();
+    await type(phoneOf("sửa"), "0900 000 015");
+    await press(JOBS["sửa"].save());
+    await edit.answer(0, ANSWERS.refused.edit);
+    await edit.answer(1, ANSWERS.refused.edit);
+    expect(nameOf("sửa").value, "a word lost when the save it was in failed").toBe("[Tên] đã gửi");
+    expect(phoneOf("sửa").value).toBe("0900 000 015");
+  });
+  it("the same owner's edit begun again, one letter typed and taken back: leaving asks nothing", async () => {
+    const { edit, versions } = await again();
+    await type(nameOf("sửa"), "[Tên] đã gửix");
+    await type(nameOf("sửa"), "[Tên] đã gửi");
+    await edit.answer(0, ANSWERS.saved.edit);
+    await WAYS["×"]!.go("sửa");
+    expect(asks()).toBeNull();
+    expect(versions).toHaveLength(1);
+  });
+  for (const how of ["refused", "conflict"] as const)
+    it(`the same owner's edit begun again, then «${how}»: what is untouched goes back to what is kept, the rest stays`, async () => {
+      const { edit } = await again();
+      await type(phoneOf("sửa"), "0900 000 015");
+      await edit.answer(0, ANSWERS[how].edit);
+      expect(nameOf("sửa").value, "a name that was never saved stands in the edit").toBe(
+        FIRST.fullName,
+      );
+      expect(phoneOf("sửa").value, "typing lost when an earlier save failed").toBe("0900 000 015");
+      expect(vi.mocked(toast)).toHaveBeenCalledTimes(1);
+      await WAYS["×"]!.go("sửa");
+      expect(asks(), "typed owner lost on × without asking").not.toBeNull();
+    });
+
   it("an edit refused by rights, left while the owners are read again, leaves the next edit alone", async () => {
     const owners = { owners: [FIRST, SECOND], mine: true };
     const again = held<typeof owners>();

@@ -9,6 +9,7 @@ import type { Listing, Role } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
 import type { OwnerRow } from "@/modules/contacts/owners";
 import { SessionRoles } from "@/modules/identity/ui";
+import { applyChange, type ListingChange } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 
 import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
@@ -59,7 +60,7 @@ export const doors: {
   add: () => Promise<Response>;
   units: FoundUnit[];
   /** The answer of a change or a removal of a listing; without it the server fails. */
-  change?: (id: string, method: string) => Promise<Response>;
+  change?: (id: string, method: string, body: unknown) => Promise<Response>;
 } = {
   add: async () => Response.json({ id: AFTER, code: "ZZ-9" }, { status: 201 }),
   units: [],
@@ -88,6 +89,44 @@ export function holdChanges() {
   };
 }
 
+/**
+ * A server that keeps the listings: each change waits, and is judged when the case answers it — by the version it was
+ * sent with, as /api/v1 does, so a change that starts from an older version is refused as someone else's. `answer` takes
+ * the oldest change waiting; a status other than 200 fails it, 0 cuts the line.
+ */
+export function keepServer() {
+  const kept = new Map(DATA.current.map((l) => [l.id, l]));
+  const sent: { version: number; change: ListingChange }[] = [];
+  const waiting: ((status: number) => void)[] = [];
+  doors.change = (id, _method, body) => {
+    const { version, change } = body as (typeof sent)[number];
+    sent.push({ version, change });
+    return new Promise((ok, cut) =>
+      waiting.push((status) => {
+        if (status === 0) return cut(new TypeError("Failed to fetch"));
+        if (status !== 200) return ok(Response.json({}, { status }));
+        const now = kept.get(id)!;
+        if (version !== now.version) return ok(Response.json({ current: now }, { status: 409 }));
+        const next = applyChange(now, change, "2026-12-26T03:00:00Z");
+        if (!next.ok) return ok(Response.json({ why: next.why }, { status: 400 }));
+        kept.set(id, next.listing);
+        ok(Response.json({ listing: next.listing }));
+      }),
+    );
+  };
+  return {
+    sent,
+    listing: (id: string) => kept.get(id)!,
+    answer: async (status = 200) => {
+      const next = waiting.shift();
+      expect(next, "a change is on its way").toBeTruthy();
+      await act(async () => next!(status));
+      await settle();
+      await frame();
+    },
+  };
+}
+
 function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const at = new URL(String(input), "http://x");
   const method = init?.method ?? "GET";
@@ -100,7 +139,9 @@ function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
     calls.writes.push(`${method} ${at.pathname}`);
     if (at.pathname === "/api/v1/listings") return doors.add();
     const one = /^\/api\/v1\/listings\/([^/]+)$/.exec(at.pathname);
-    return one && doors.change ? doors.change(one[1]!, method) : json({}, 500);
+    return one && doors.change
+      ? doors.change(one[1]!, method, JSON.parse(String(init?.body ?? "null")))
+      : json({}, 500);
   }
   if (/\/owners$/.test(at.pathname)) return json({ owners: [FIRST, SECOND], mine: true });
   if (at.pathname === "/api/v1/catalog/units")

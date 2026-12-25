@@ -170,16 +170,21 @@ export function CallMode({
   const [read, retry] = useHistory(listing.id, api?.tick, readsHistory);
   const load: Load = readsHistory ? read : NO_HISTORY;
   const [startDate] = useState(() => vnDay(now()));
-  const [draft, setDraft] = useState<CallDraft>(() => ({
+  // The price the listing has now, or the one on its way to it (row NQ-B): the call opened again while a price saves starts
+  // from that one, and compares with it. `price` is null until a price is typed, so the one shown is never sent by itself.
+  const listPrice = api?.onWay?.(listing.id)?.listPrice ?? listing.listPrice;
+  const [draft, setDraft] = useState<Omit<CallDraft, "price"> & { price: string | null }>(() => ({
     outcome: null,
     deal: null,
-    price: listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "",
+    price: null,
     closePrice: "",
     closeDate: startDate,
     answers: {},
     note: "",
     floor: "",
   }));
+  const startPrice = listPrice ? formatMoneyPrecise(listPrice) : "";
+  const price = draft.price ?? startPrice;
   const [calc, setCalc] = useState<CalcState | null>(null);
   const [tab, setTab] = useState("price");
   const [problem, setProblem] = useState<CallProblem | null>(null);
@@ -212,13 +217,12 @@ export function CallMode({
   const missing = head.completeness.missing.filter((p): p is CallDetail =>
     (CALL_DETAILS as readonly string[]).includes(p),
   );
-  const startPrice = listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "";
   const dirty =
     picked !== null ||
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
-    draft.price !== startPrice ||
+    (draft.price !== null && draft.price !== startPrice) ||
     draft.closePrice.trim() !== "" ||
     draft.closeDate !== startDate;
 
@@ -274,7 +278,7 @@ export function CallMode({
 
   const save = async (confirmed = false) => {
     if (sending.current) return;
-    const built = buildCall({ ...draft, outcome: picked }, listing.listPrice);
+    const built = buildCall({ ...draft, price, outcome: picked }, listPrice);
     if (!built.ok) {
       setProblem(built.problem);
       return;
@@ -282,10 +286,10 @@ export function CallMode({
     if (
       !confirmed &&
       built.price !== undefined &&
-      listing.listPrice &&
-      priceAsksAgain(listing.listPrice, built.price)
+      listPrice &&
+      priceAsksAgain(listPrice, built.price)
     ) {
-      setAsking(C.askAgain(listing.listPrice, built.price));
+      setAsking(C.askAgain(listPrice, built.price));
       return;
     }
     sending.current = true;
@@ -297,6 +301,8 @@ export function CallMode({
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
+      // Whatever was opened again from this call goes back to what is kept.
+      api?.changed();
       if (!still())
         return notifyResult({
           message: out.missing ? C.notReady(out.missing, tx) : callNotSaved(out.why, w),
@@ -357,7 +363,7 @@ export function CallMode({
     }
   };
 
-  const priceRead = readPrice(draft.price);
+  const priceRead = readPrice(price);
   const columns = width === 0 ? 2 : resultColumns(width);
   // Row 14b (AC-1): a two-column panel sets the compact «So giá» beside «Tính giá».
   const beside = comparing && compareSide(width);
@@ -365,12 +371,7 @@ export function CallMode({
   const last = lastCallLine(lastCall, now());
   const noteLength = [...draft.note.normalize("NFC").trim()].length;
   const problemText = problem
-    ? M.problem(
-        problem,
-        w,
-        problem === "price" ? draft.price : "",
-        oneRow ? options.length : undefined,
-      )
+    ? M.problem(problem, w, problem === "price" ? price : "", oneRow ? options.length : undefined)
     : null;
   const facts: readonly { name: string; value: string }[] = [
     {
@@ -474,7 +475,7 @@ export function CallMode({
               autoComplete="off"
               placeholder={C.priceHint}
               aria-invalid={problem === "price" || problem === "unchanged" || undefined}
-              value={draft.price}
+              value={price}
               readOnly={busy}
               onChange={(e) => {
                 setCalc((c) => (c ? { ...c, from: "gross" } : c));
@@ -482,11 +483,11 @@ export function CallMode({
               }}
             />
             <span data-slot="price-read" className="text-xs text-muted-foreground">
-              {draft.price.trim() === ""
+              {price.trim() === ""
                 ? C.priceHint
                 : priceRead.ok
-                  ? C.readAs(priceRead.value, listing.listPrice ?? undefined)
-                  : C.notUnderstood(draft.price)}
+                  ? C.readAs(priceRead.value, listPrice ?? undefined)
+                  : C.notUnderstood(price)}
             </span>
           </label>
         ) : null}
@@ -572,7 +573,7 @@ export function CallMode({
           >
             {calcNow ? (
               <CallCalc
-                price={draft.price}
+                price={price}
                 onPrice={(text) => change({ price: text })}
                 calc={calcNow}
                 onCalc={(next) => (sending.current ? undefined : setCalc(next))}
@@ -584,7 +585,7 @@ export function CallMode({
               />
             ) : (
               <CallCalc
-                price={draft.price}
+                price={price}
                 onPrice={() => undefined}
                 calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
                 onCalc={() => undefined}

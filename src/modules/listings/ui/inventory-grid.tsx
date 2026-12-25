@@ -456,7 +456,15 @@ export function InventoryGrid({
       )
     : undefined;
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const { writeListing, savedListing, shownListing, refusalOf, revertAttribute } = edit;
+  const {
+    writeListing,
+    savedListing,
+    shownListing,
+    listingOnWay,
+    heldBefore,
+    refusalOf,
+    revertAttribute,
+  } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
   const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
   /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
@@ -557,6 +565,8 @@ export function InventoryGrid({
         ? {
             write: writeListing,
             saved: savedListing,
+            onWay: listingOnWay,
+            before: heldBefore,
             refusal: refusalOf,
             matched: edit.matchedBy,
             changed: () => setDetailsTick((n) => n + 1),
@@ -564,7 +574,17 @@ export function InventoryGrid({
             editLabels,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, refusalOf, edit.matchedBy, detailsTick],
+    [
+      listings,
+      editLabels,
+      writeListing,
+      savedListing,
+      listingOnWay,
+      heldBefore,
+      refusalOf,
+      edit.matchedBy,
+      detailsTick,
+    ],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =

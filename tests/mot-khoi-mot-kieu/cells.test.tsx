@@ -159,12 +159,14 @@ const WORDS: ContactsWords = {
 describe("cells · the name of a contact", () => {
   const NAME = "Contact.fullName";
   let renames: [string, string][];
+  let versions: number[];
   let ids: string[];
   let names: string[];
   let held: ReturnType<typeof holding<ContactWrite | null>>;
 
   async function open() {
     renames = [];
+    versions = [];
     held = holding();
     const rows = sampleContactRows({
       data: buildSampleContacts({
@@ -182,6 +184,7 @@ describe("cells · the name of a contact", () => {
       ...inner,
       rename: async (...a) => {
         renames.push([a[0], a[2]]);
+        versions.push(a[1]);
         return (await held.ask()) ?? inner.rename(...a);
       },
     };
@@ -235,7 +238,7 @@ describe("cells · the name of a contact", () => {
       expect(editor()).toBeNull();
     });
 
-  /** The name is sent, the cell left by Esc, and opened again before the answer: it still holds the old name. */
+  /** The name is sent, the cell left by Esc, and opened again before the answer: it shows the name on its way. */
   const again = async () => {
     await open();
     await openCell(ids[0]!, NAME);
@@ -244,7 +247,7 @@ describe("cells · the name of a contact", () => {
     await press("Escape");
     await P.frame();
     await openCell(ids[0]!, NAME);
-    expect(box().value).toBe(names[0]);
+    expect(box().value, "the cell shows a name that is being replaced").toBe("[Tên] Một mới");
   };
   for (const leave of LEAVE_NAMES)
     it(`opened again before the answer, nothing typed, left by ${leave}: the new name stays`, async () => {
@@ -265,7 +268,82 @@ describe("cells · the name of a contact", () => {
     expect(box().value).toBe(names[0]);
     await press("Enter");
     expect(renames[1], "a name typed on purpose is a change").toEqual([ids[0], names[0]]);
+    await held.give(null);
+    expect(versions, "sent with the version of before: refused as someone else's").toEqual([
+      versions[0],
+      versions[0]! + 1,
+    ]);
+    expect(told().at(-1)).toContain(names[0]);
+    expect(cellOf(ids[0]!, NAME).textContent).toContain(names[0]);
   });
+  for (const leave of LEAVE_NAMES)
+    for (const when of ["before", "after"] as const)
+      it(`opened again, one letter typed and taken back, left by ${leave} ${when} the answer: the new name stays`, async () => {
+        await again();
+        const shown = box().value;
+        await P.typeIn(box(), `${shown}x`);
+        await P.typeIn(box(), shown);
+        if (when === "after") await held.give(null);
+        await LEAVES[leave]();
+        if (when === "before") await held.give(null);
+        expect(renames, "the old name was written back over the new one").toEqual([
+          [ids[0], "[Tên] Một mới"],
+        ]);
+        expect(editor()).toBeNull();
+        expect(cellOf(ids[0]!, NAME).textContent).toContain("[Tên] Một mới");
+      });
+  it("the old name typed on purpose and sent before the answer: it waits its turn, and is saved", async () => {
+    await again();
+    await P.typeIn(box(), names[0]!);
+    await press("Enter");
+    expect(renames, "two saves of one name at once").toHaveLength(1);
+    expect(box().readOnly).toBe(true);
+    await held.give(null);
+    expect(renames[1]).toEqual([ids[0], names[0]]);
+    expect(versions[1], "refused as someone else's change").toBe(versions[0]! + 1);
+    await held.give(null);
+    expect(editor()).toBeNull();
+    expect(cellOf(ids[0]!, NAME).textContent).toContain(names[0]);
+  });
+  for (const first of ["saved", "failed"] as const)
+    it(`a second name after the first one ${first}: «Hoàn tác» puts back the name that was kept`, async () => {
+      await again();
+      await P.typeIn(box(), "[Tên] Một nữa");
+      await press("Enter");
+      await held.give(first === "saved" ? null : no("fault"));
+      expect(versions[1]).toBe(versions[0]! + (first === "saved" ? 1 : 0));
+      await held.give(null);
+      const undo = vi.mocked(toast).mock.calls.at(-1)![1] as unknown as {
+        action: { onClick: () => void };
+      };
+      await act(async () => undo.action.onClick());
+      expect(renames[2]).toEqual([ids[0], first === "saved" ? "[Tên] Một mới" : names[0]]);
+    });
+  for (const end of ENDS.slice(1)) {
+    it(`${how(end)} with the cell open again, untouched: back to the name that is kept, and said`, async () => {
+      await again();
+      await held.give(end);
+      expect(box().value, "a name that was never saved stands in the cell").toBe(names[0]);
+      expect(P.slot("contact-name-error")).toBeNull();
+      expect(told()).toHaveLength(1);
+      expect(told()[0]).toContain(names[0]);
+      await press("Enter");
+      expect(renames).toHaveLength(1);
+    });
+    it(`${how(end)} with the cell open again, typed in: the words stay and are saved next`, async () => {
+      await again();
+      await P.typeIn(box(), "[Tên] Một nữa");
+      await held.give(end);
+      expect(box().value, "typing lost when an earlier save failed").toBe("[Tên] Một nữa");
+      expect(document.activeElement).toBe(box());
+      expect(told()).toHaveLength(1);
+      await press("Enter");
+      expect(renames[1]).toEqual([ids[0], "[Tên] Một nữa"]);
+      expect(versions[1]).toBe(versions[0]);
+      await held.give(null);
+      expect(cellOf(ids[0]!, NAME).textContent).toContain("[Tên] Một nữa");
+    });
+  }
 
   it("asked for again while it is open: the same editor stays, and its save closes it", async () => {
     await open();
@@ -441,9 +519,59 @@ describe("cells · the company's own layer", () => {
     await press("Escape");
     await P.frame();
     await openCell("huong", FIELD);
-    expect(box().value).toBe("Hướng nhìn");
+    expect(box().value, "the cell shows words that are being replaced").toBe("Hướng mới");
     return all;
   };
+  for (const leave of LEAVE_NAMES)
+    for (const when of ["before", "after"] as const)
+      it(`opened again, one letter typed and taken back, left by ${leave} ${when} the answer: the new words stay`, async () => {
+        const { held, sent } = await again();
+        const shown = box().value;
+        await P.typeIn(box(), `${shown}x`);
+        await P.typeIn(box(), shown);
+        if (when === "after") await held.give(Response.json({ id: "huong" }));
+        await LEAVES[leave]();
+        if (when === "before") await held.give(Response.json({ id: "huong" }));
+        expect(sent, "the old words were written back over the new ones").toHaveLength(1);
+        expect(editor()).toBeNull();
+      });
+  it("saved, and the page not read again yet: the cell still shows the new words", async () => {
+    const { held, sent } = await sending();
+    await press("Escape");
+    await held.give(Response.json({ id: "huong" }));
+    await openCell("huong", FIELD);
+    expect(box().value).toBe("Hướng mới");
+    await P.typeIn(box(), "Hướng nhìn");
+    await press("Enter");
+    expect(sent[1], "words typed on purpose are a change").toContain("Hướng nhìn");
+  });
+  it("the old words typed on purpose and sent before the answer: they wait their turn, and are saved", async () => {
+    const { held, sent } = await again();
+    await P.typeIn(box(), "Hướng nhìn");
+    await press("Enter");
+    expect(sent, "two saves of one cell at once: the last to arrive wins").toHaveLength(1);
+    await held.give(Response.json({ id: "huong" }));
+    expect(sent[1]).toContain("Hướng nhìn");
+    await held.give(Response.json({ id: "huong" }));
+    expect(editor()).toBeNull();
+  });
+  for (const [how, answer] of [
+    ...ANSWERS.slice(1),
+    ["offline", () => null as unknown as Response] as const,
+  ])
+    for (const typed of [null, "Hướng nữa"])
+      it(`${how} with the cell open again, ${typed ? "typed in: the words stay" : "untouched: back to the words that are kept"}`, async () => {
+        const { held, sent } = await again();
+        if (typed) await P.typeIn(box(), typed);
+        await held.give(answer());
+        expect(box().value).toBe(typed ?? "Hướng nhìn");
+        expect(document.activeElement).toBe(box());
+        expect(told()).toHaveLength(1);
+        expect(told()[0]).toContain("Hướng nhìn");
+        await press("Enter");
+        expect(sent).toHaveLength(typed ? 2 : 1);
+        if (typed) expect(sent[1]).toContain(typed);
+      });
   for (const leave of LEAVE_NAMES)
     it(`opened again before the answer, nothing typed, left by ${leave}: the new words stay`, async () => {
       const { held, sent } = await again();
