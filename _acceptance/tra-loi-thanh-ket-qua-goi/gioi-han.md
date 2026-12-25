@@ -11,6 +11,10 @@
 - Chiều ngược lại: quanh câu trả lời có chữ như vậy thì giá viết đủ số cũng bị che, nên không có gợi ý. Giá viết kèm «tỷ», «triệu» vẫn còn, trừ một ngoại lệ: giá ngắn đứng ngay sau mã căn cũng bị che. Chỉ mất gợi ý, không lộ gì.
 - Hai số đứng sát nhau mà cộng lại đủ tám chữ số, như số căn rồi tới giá không kèm đơn vị, cũng bị che như số bàn; ở hai tin liền nhau thì cả câu không gửi. Giá thuê viết liền không dấu chấm cũng vậy. Chỉ mất gợi ý.
 
+**Ai đọc lại được kết quả đã ghi (chủ kho có thể đổi ý):**
+
+- Đầu chủ đã ghi kết quả cho một căn, sau đó căn sang tay người khác: người ấy vẫn được đọc lại đúng dòng mình đã ghi, chừng nào còn là Đầu chủ. Lý do: mạng rớt ngay sau khi ghi mà bấm lại thì màn phải nói «Đã ghi», không báo nhầm là chưa. Màn cuộc trò chuyện không hiện dòng ấy cho họ nữa. Muốn cắt hẳn thì được, đổi lại lần bấm lại ấy sẽ báo không ghi được.
+
 **Công tắc của sàn:**
 
 - Quản trị sàn tắt khi gợi ý đã hiện trên màn của người giữ căn: người ấy bấm thì kết quả vẫn được ghi. Lần bấm không gửi chữ nào ra ngoài; gợi ý biến mất ở lần đọc sau.
