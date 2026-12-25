@@ -173,6 +173,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   clearScreenBanner();
   vi.useRealTimers();
   vi.unstubAllGlobals();

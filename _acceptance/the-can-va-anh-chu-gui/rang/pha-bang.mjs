@@ -17,6 +17,7 @@ const LINE = db("anh");
 const DOORS = db("cua");
 const LOST = `${UI}/photo-group-lost.test.tsx`;
 const CARD_LOST = `${UI}/card-lost.test.tsx`;
+const KEPT = `${UI}/kept-press.test.ts`;
 const ERASE_BOX = "src/modules/contacts/ui/erase-dialog.tsx";
 const ERASE_LIST = "src/modules/contacts/ui/erase-photos.test.tsx";
 const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
@@ -1143,8 +1144,8 @@ export const BREAKS = [
     edits: [
       [
         `${UI}/drafts.tsx`,
-        "press.going || press.unit || presses.delete(words)",
-        "press.going || presses.delete(words)",
+        "press.going || press.card || this.over(presses, said)",
+        "press.going || this.over(presses, said)",
       ],
     ],
     check: [`${UI}/drafts.test.tsx`, "remembered, also when the card is dropped too"],
@@ -1164,9 +1165,9 @@ export const BREAKS = [
   },
   {
     of: "E2",
-    name: "a card that stood there before counts as the lost one",
+    name: "any message counts as the lost one",
     want: "one sent before counts as the lost one",
-    edits: [[`${UI}/drafts.tsx`, "entry.seq > press.after &&", ""]],
+    edits: [[`${UI}/drafts.tsx`, "if (!there.has(press.id)) continue;", ""]],
     check: [CARD_LOST, "a card sent before by somebody is not the one that was lost"],
   },
   {
@@ -1174,13 +1175,104 @@ export const BREAKS = [
     name: "a lost message is forgotten once it is read, with its card still on the box",
     want: "pressed again it is a second message",
     edits: [
-      [
-        `${UI}/drafts.tsx`,
-        "if (said === this.holds(key)) press.read = true;",
-        "if (false) press.read = true;",
-      ],
+      [`${UI}/drafts.tsx`, "if (press.going || said === this.holds(key)) {", "if (press.going) {"],
     ],
     check: [CARD_LOST, "while the card still is on the box"],
+  },
+  {
+    of: "E2",
+    name: "the id of a press goes with the page",
+    want: "one press made two messages",
+    edits: [[`${UI}/drafts.tsx`, "    keepPress(digest, press.id);\n", ""]],
+    check: [CARD_LOST, "loaded again, the same is the same message"],
+  },
+  {
+    of: "E2",
+    name: "the id of a press is kept only once its answer is lost",
+    want: "one press made two messages",
+    edits: [
+      [`${UI}/drafts.tsx`, "    keepPress(digest, press.id);\n", ""],
+      [
+        `${UI}/drafts.tsx`,
+        "        press.going = false;\n",
+        "        press.going = false;\n        keepPress(digest, press.id);\n",
+      ],
+    ],
+    check: [KEPT, "is the same message when the page went before"],
+  },
+  {
+    of: "E2",
+    name: "a kept press belongs to whoever sits at the machine",
+    want: "somebody else holds the id",
+    edits: [[`${UI}/drafts.tsx`, "pressDigest(this.owner, key, said)", "pressDigest(key, said)"]],
+    check: [CARD_LOST, "also when somebody else"],
+  },
+  {
+    of: "E2",
+    name: "a kept press outlives the message seen in the conversation",
+    want: "a message sent on purpose was swallowed",
+    edits: [[`${UI}/drafts.tsx`, "    forgetPresses(there);\n", ""]],
+    check: [CARD_LOST, "it stands in the conversation: the same again is meant"],
+  },
+  {
+    of: "E2",
+    name: "a kept press outlives the answer to it",
+    want: "a message sent on purpose was swallowed",
+    edits: [[`${UI}/drafts.tsx`, "    if (press) forgetPresses(new Set([press.id]));\n", ""]],
+    check: [KEPT, "is over once it is known what became of it"],
+  },
+  {
+    of: "E2",
+    name: "a kept press is held for ever",
+    want: "a message sent on purpose was swallowed",
+    edits: [[`${UI}/kept-press.ts`, " &&\n  Math.abs(Date.now() - one.at) < HELD_MS", ""]],
+    check: [KEPT, "is held for half an hour"],
+  },
+  {
+    of: "E2",
+    name: "what was pressed is kept as it was said",
+    want: "what was said is kept on the device",
+    edits: [[`${UI}/kept-press.ts`, "return half(text, 1) + half(text, 2);", "return text;"]],
+    check: [KEPT, "leaves its id and a digest"],
+  },
+  {
+    of: "E2",
+    name: "a browser that keeps nothing stops the message",
+    want: "the message was stopped",
+    edits: [
+      [
+        `${UI}/kept-press.ts`,
+        "  } catch {\n    // The browser may",
+        "  } finally {\n    // The browser may",
+      ],
+    ],
+    check: [KEPT, "does not stop it"],
+  },
+  {
+    of: "E2",
+    name: "the press of somebody else is said",
+    want: "the press of somebody else is said",
+    edits: [
+      [
+        "src/modules/messaging/conversation-store.ts",
+        "case when e.author_user_id::text = current_setting('app.user_id', true) then e.request_id::text end as press",
+        "e.request_id::text as press",
+      ],
+    ],
+    check: [DOORS, "which press made a message or a note is said to the one who pressed alone"],
+  },
+  {
+    of: "E2",
+    name: "no press is said to anybody",
+    want: "a lost press is not found again",
+    edits: [
+      [
+        "src/modules/messaging/conversation-store.ts",
+        "...(row.press && { press: row.press }),",
+        "",
+      ],
+    ],
+    check: [DOORS, "which press made a message or a note is said to the one who pressed alone"],
   },
   {
     of: "E2",

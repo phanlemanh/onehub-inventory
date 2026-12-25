@@ -151,6 +151,48 @@ scene("E2 · thấy trước, bỏ được, một bấm một tin", 420_000, as
   expect(w.calls("send-text"), "sent to somebody else").toHaveLength(sentTo(w, a.user).length);
 });
 
+scene("E2 · tải lại trang giữa chừng: vẫn một tin, cố ý thì hai", 300_000, async (page, w) => {
+  const { a, id } = await told(page, w);
+  const write = async () => {
+    await attach(page, ONE);
+    await box(page).fill("Vâng ạ");
+    await button(page, "Gửi").click();
+  };
+  const went = (n: number) =>
+    until(() => sentTo(w, a.user).length === n, `not ${n} at the owner`, SEEN.timeout);
+  // The first press hangs on its way; the server hears it only after the person came back and pressed again.
+  let hanging: string | null = null;
+  await page.route("**/messaging/conversations/*/messages", async (route) => {
+    if (hanging !== null) return route.continue();
+    hanging = route.request().postData();
+  });
+  await write();
+  await until(() => hanging !== null, "nothing was pressed", SEEN.timeout);
+  const kept = await page.evaluate(() =>
+    JSON.stringify([{ ...sessionStorage }, { ...localStorage }]),
+  );
+  const first = JSON.parse(hanging!) as { requestId: string };
+  expect(kept, "the press is not kept").toContain(first.requestId);
+  for (const said of ["Vâng", ONE, a.contactId, id])
+    expect(kept, "what was said is kept on the device").not.toContain(said);
+
+  await page.reload();
+  await expect(box(page)).toHaveValue("");
+  await write();
+  await went(1);
+  const late = await door(page, "POST", `/conversations/${id}/messages`, first);
+  expect(late.status, late.text).toBe(200);
+  await w.asked(3);
+  expect(sentTo(w, a.user), "one press made two messages").toHaveLength(1);
+  await expect(entryOf(page, "Vâng ạ")).toContainText("Đã chuyển", SEEN);
+
+  // It stands there now: whoever sends the same again means it.
+  await page.reload();
+  await expect(entryOf(page, "Vâng ạ")).toHaveCount(1);
+  await write();
+  await went(2);
+});
+
 scene(
   "E2 · ghi chú không mang thẻ, 2.000 ký tự, chữ thẻ của trình duyệt bị từ chối",
   300_000,

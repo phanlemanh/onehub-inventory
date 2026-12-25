@@ -252,7 +252,7 @@ class InboxFeed {
         this.pinned = next.id;
         this.seen.set(next.id, lastSeq(answer.body));
         this.read.set(key, next);
-        this.drafts.seen(next.id, next.entries);
+        this.drafts.seen(next.entries);
         this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
         const isUnknown = this.wantsEverybody && this.shown.inbox?.everyOwner === false;
@@ -345,7 +345,7 @@ class InboxFeed {
     const { key, drafts } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
-    const press = drafts.press(talk.id, pane, text, instead, card, lastSeq(talk));
+    const press = drafts.press(talk.id, pane, text, instead, card);
     const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
     const answer = await settle(press, () =>
       this.ask<EntryView>(path, "POST", {

@@ -48,10 +48,13 @@ type EntryRow = {
   gone: boolean;
   set: string | null;
   place: number | null;
+  /** Of what the person of the session wrote, and of nothing else (row ZL-7). */
+  press: string | null;
 };
 const ENTRY = `e.id::text as id, e.seq::text as seq, e.kind, e.body, e.text, e.cut, e.author_name as author, e.about_name as about,
                e.wrote_at as at, e.delivery, e.why,
-               e.photo_key::text as photo, e.caption, e.picture_gone_at is not null as gone, e.photo_set as "set", e.photo_index as place`;
+               e.photo_key::text as photo, e.caption, e.picture_gone_at is not null as gone, e.photo_set as "set", e.photo_index as place,
+               case when e.author_user_id::text = current_setting('app.user_id', true) then e.request_id::text end as press`;
 
 function entryView(row: EntryRow): EntryView {
   const base = { id: row.id, seq: Number(row.seq) };
@@ -68,7 +71,13 @@ function entryView(row: EntryRow): EntryView {
   if (row.kind === "assign")
     return { ...base, kind: "assign", author: row.author, to: row.about, at };
   if (row.kind === "confirm") return { ...base, kind: "confirm", author: row.author!, at };
-  const written = { ...base, text: row.text!, author: row.author!, at };
+  const written = {
+    ...base,
+    text: row.text!,
+    author: row.author!,
+    at,
+    ...(row.press && { press: row.press }),
+  };
   if (row.kind === "note") return { ...written, kind: "note" };
   return { ...written, kind: "out", delivery: row.delivery, ...(row.why && { why: row.why }) };
 }

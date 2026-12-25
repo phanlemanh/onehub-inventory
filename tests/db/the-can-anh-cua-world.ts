@@ -99,6 +99,8 @@ export function doors(
           PUBLIC_UNIT_WORDS,
         ),
       ),
+    note: (talkId: string, body: object) =>
+      read<Extract<EntryView, { kind: "note" }>>(inbox.note(ask("POST", body), talkId)),
     picture: async (entry: string, size = "small") => {
       const res = await photos.picture(ask("GET"), entry, size);
       const bytes = new Uint8Array(await res.arrayBuffer());

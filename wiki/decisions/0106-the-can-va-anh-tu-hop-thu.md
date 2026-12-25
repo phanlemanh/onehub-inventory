@@ -40,6 +40,9 @@ vào ảnh của căn. Việc đầu chở dữ liệu của căn ra ngoài sàn
 - **Căn khác thứ vừa xem thì tin không đi.** Lúc bấm, sàn so căn với dấu của thẻ. Lúc dịch vụ Zalo nhận việc, sàn so lần nữa. Dấu là hai
   mã băm: một của chính dòng căn, một của danh mục và căn chờ. Lần sau chỉ so mã thứ nhất, nên không vai nào phải đọc thêm danh mục.
   Cái giá: đổi mã căn hay tên dự án trong khoảng một phút sau khi bấm thì tin vẫn đi.
+- **Mã của một lần bấm chưa rõ kết quả sống lâu hơn trang.** Thẻ trình duyệt giữ mã và dấu băm của tin, tối đa 30 phút, cho mọi thứ
+  gửi từ Hộp thư; chữ đang viết vẫn không ghi xuống máy. Nhờ vậy gửi lại sau khi tải lại trang vẫn là một tin. Mã bỏ khi biết kết quả
+  hay khi tin hiện trong cuộc: máy chủ nói mã lần bấm của từng tin, chỉ với người đã bấm. Cái giá: đóng thẻ trình duyệt thì quên.
 - **Căn của thẻ nằm ở bảng riêng `conversation_cards`,** không ở dòng tin. Vai của dịch vụ Zalo không có quyền gì ở bảng ấy.
 - **Ảnh chủ nhà gửi chỉ được giữ địa chỉ và lời kèm.** Không bản chép nào được làm trước khi có người bấm thêm vào căn. Địa chỉ chỉ máy
   chủ đọc. Cái giá: Zalo bỏ ảnh trước khi có người bấm thì ảnh mất, và màn nói nhờ chủ nhà gửi lại.

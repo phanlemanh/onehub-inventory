@@ -34,6 +34,18 @@ export const BROWSER_BREAKS: Record<string, BrowserBreak> = {
       [`${M}/ui/inbox/write-box.tsx`, "const card = note ? null : chosen;", "const card = chosen;"],
     ],
   },
+  "E2 trang mới không nhớ lần bấm của trang cũ": {
+    of: "the",
+    scene: "E2 · tải lại trang giữa chừng",
+    want: "one press made two messages",
+    files: [
+      [
+        `${M}/ui/inbox/drafts.tsx`,
+        "presses.get(said)?.id ?? keptPress(digest)",
+        "presses.get(said)?.id",
+      ],
+    ],
+  },
   "E3 không so chữ đã xem lúc bấm": {
     of: "doi-can",
     scene: "E3 · căn đổi trước lúc bấm",

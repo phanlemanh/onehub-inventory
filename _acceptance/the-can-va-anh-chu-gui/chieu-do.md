@@ -117,11 +117,22 @@
 | E8 | thêm | an add in flight is not waited for | «an add in flight is not waited for» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E2 | thêm | a lost message is forgotten with its card | «the same card again is a second message» | `src/modules/messaging/ui/inbox/drafts.test.tsx` |
 | E2 | thêm | a lost message with a card is not said in the box | «nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
-| E2 | thêm | a card that stood there before counts as the lost one | «one sent before counts as the lost one» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | any message counts as the lost one | «one sent before counts as the lost one» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | a lost message is forgotten once it is read, with its card still on the box | «pressed again it is a second message» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | the id of a press goes with the page | «one press made two messages» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | the id of a press is kept only once its answer is lost | «one press made two messages» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
+| E2 | thêm | a kept press belongs to whoever sits at the machine | «somebody else holds the id» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | a kept press outlives the message seen in the conversation | «a message sent on purpose was swallowed» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | a kept press outlives the answer to it | «a message sent on purpose was swallowed» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
+| E2 | thêm | a kept press is held for ever | «a message sent on purpose was swallowed» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
+| E2 | thêm | what was pressed is kept as it was said | «what was said is kept on the device» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
+| E2 | thêm | a browser that keeps nothing stops the message | «the message was stopped» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
+| E2 | thêm | the press of somebody else is said | «the press of somebody else is said» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E2 | thêm | no press is said to anybody | «a lost press is not found again» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | the screen without a session says nothing of a lost card | «signed out, and nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E8 | thêm | the end of the session reads as photos that cannot be read | «nothing says to sign in again» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | after a lost erase the end of the session says that nothing was erased | «says that nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E2 | thêm | trang mới không nhớ lần bấm của trang cũ | «one press made two messages» | `tests/e2e-db/the-can-anh-the.ts` |
 | E8 | thêm | xoá mà không hỏi lại danh sách ảnh | «erased on a list nobody saw» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E8 | thêm | có nút xoá khi chưa đọc được danh sách | «erase before the list is read» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |

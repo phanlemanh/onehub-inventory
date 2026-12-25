@@ -5,6 +5,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LABELS } from "@/generated/labels";
+
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
 import { CARD_WORDS } from "./card-copy";
 import { INBOX_COPY } from "./copy";
@@ -49,7 +51,7 @@ const cardOf = ({ listingId, unitCode }: typeof UNIT, digest = "d") => ({
   digest,
 });
 const came: EntryView = { id: "e1", seq: 1, kind: "in", body: "text", text: "tin", wroteAt: AT };
-const went = (seq: number, text: string, listingId = "1"): EntryView => ({
+const went = (seq: number, text: string, press: string): EntryView => ({
   id: `e${seq}`,
   seq,
   kind: "out",
@@ -57,7 +59,8 @@ const went = (seq: number, text: string, listingId = "1"): EntryView => ({
   author: "[Tên] D",
   at: AT,
   delivery: "delivered",
-  card: { listingId, code: UNIT.unitCode },
+  card: { listingId: "1", code: UNIT.unitCode },
+  press,
 });
 const talk = (contact: string, entries: EntryView[] = [came]): ConversationView => ({
   id: `t-${contact}`,
@@ -102,7 +105,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const door = `${init.method ?? "GET"} ${path.slice(API.length).replace(/\?.*$/, "")}`;
-    if (door === SEND) sent.push(JSON.parse(String(init.body)));
+    if (/^POST .*\/(messages|notes)$/.test(door)) sent.push(JSON.parse(String(init.body)));
     const answer = answers[door] ?? 404;
     if (answer === "broken") throw new TypeError("Failed to fetch");
     return typeof answer === "number"
@@ -112,6 +115,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -239,7 +243,7 @@ describe.each(["", "Dạ đây ạ"])("the answer was lost, with the words «%s�
   it("it stands in the conversation after all: nothing is said, and the same again is another message", async () => {
     const id = await lost();
     await press(CARD_WORDS.drop);
-    answers["GET /inbox/a"] = talk("a", [came, went(2, `${words}\n\n[Thẻ 1 d]`.trim())]);
+    answers["GET /inbox/a"] = talk("a", [came, went(2, `${words}\n\n[Thẻ 1 d]`.trim(), id)]);
     await pass(3_000);
     expect(text()).not.toContain("Chưa rõ");
     write(words);
@@ -248,7 +252,7 @@ describe.each(["", "Dạ đây ạ"])("the answer was lost, with the words «%s�
   });
   it("it stands in the conversation while the card still is on the box: pressed again, it is the same message", async () => {
     const id = await lost();
-    answers["GET /inbox/a"] = talk("a", [came, went(2, `${words}\n\n[Thẻ 1 d]`.trim())]);
+    answers["GET /inbox/a"] = talk("a", [came, went(2, `${words}\n\n[Thẻ 1 d]`.trim(), id)]);
     await pass(3_000);
     expect(await lose(), "pressed again it is a second message").toBe(id);
   });
@@ -268,7 +272,7 @@ describe.each(["", "Dạ đây ạ"])("the answer was lost, with the words «%s�
 });
 
 it("a card sent before by somebody is not the one that was lost", async () => {
-  answers["GET /inbox/a"] = talk("a", [came, went(2, "[Thẻ 1 d]")]);
+  answers["GET /inbox/a"] = talk("a", [came, went(2, "[Thẻ 1 d]", "another-press")]);
   render(shell());
   await pass();
   await attach();
@@ -324,3 +328,70 @@ it("signed out with nothing lost: no word of a card, though one was chosen", asy
   expect(text()).not.toContain("Chưa rõ");
   expect(text()).not.toContain(CARD_WORDS.lostSignedOut);
 });
+
+// The page itself goes: it is loaded again, or signing in again loads it. For words alone and for a note as much as for a card.
+describe.each([
+  ["words", SEND, async () => write("Vâng ạ"), INBOX_COPY.send],
+  [
+    "a card",
+    SEND,
+    async () => {
+      write("");
+      await attach();
+    },
+    INBOX_COPY.send,
+  ],
+  [
+    "a note",
+    "POST /conversations/t-a/notes",
+    async () => {
+      fireEvent.mouseDown(screen.getByRole("tab", { name: LABELS.InternalNote.pref }));
+      fireEvent.click(screen.getByRole("tab", { name: LABELS.InternalNote.pref }));
+      fireEvent.change(screen.getByRole("textbox", { name: LABELS.InternalNote.pref }), {
+        target: { value: "Vâng ạ" },
+      });
+    },
+    INBOX_COPY.saveNote,
+  ],
+] as const)(
+  "the page was loaded again after %s went without an answer",
+  (_, door, fill, button) => {
+    const page = async (owner = "a") => {
+      cleanup();
+      render(shell(owner));
+      await pass();
+    };
+    const pressed = async (answer: Answer) => {
+      answers[door] = answer;
+      const from = sent.length;
+      await fill();
+      await press(button);
+      await pass(2_500);
+      const ids = new Set(sent.slice(from).map((one) => one.requestId));
+      expect(ids.size, "one press went as more than one message").toBe(1);
+      return [...ids][0]!;
+    };
+    it("loaded again, the same is the same message", async () => {
+      await page();
+      const id = await pressed("broken");
+      await page();
+      expect(await pressed("broken"), "one press made two messages").toBe(id);
+    });
+    it("also when somebody else was signed in between, who gets an id of their own", async () => {
+      await page();
+      const id = await pressed("broken");
+      await page("b");
+      expect(text(), "somebody else reads of it").not.toContain("Chưa rõ");
+      expect(await pressed("broken"), "somebody else holds the id").not.toBe(id);
+      await page();
+      expect(await pressed("broken"), "one press made two messages").toBe(id);
+    });
+    it("it stands in the conversation: the same again is meant, and is another message", async () => {
+      await page();
+      const id = await pressed("broken");
+      answers["GET /inbox/a"] = talk("a", [came, went(2, "Vâng ạ", id)]);
+      await page();
+      expect(await pressed("broken"), "a message sent on purpose was swallowed").not.toBe(id);
+    });
+  },
+);

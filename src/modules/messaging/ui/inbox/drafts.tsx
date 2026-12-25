@@ -1,8 +1,8 @@
 "use client";
 
 // What a person has begun to write in the inbox (row ZL-2): kept in the memory of the App Shell while they look at other
-// screens, and nowhere else. It goes with the person and the company it was written for, and so does the id of a press whose
-// answer was lost: the same words sent again must stay the same message.
+// screens, and nowhere else. It goes with the person and the company it was written for. The id of a press whose answer was lost
+// outlives the page (`kept-press.ts`): the same words sent again must stay the same message.
 import {
   createContext,
   use,
@@ -15,6 +15,7 @@ import {
 import { onSessionChanged } from "@/modules/identity";
 
 import type { EntryView } from "../../conversation";
+import { forgetPresses, keepPress, keptPress, pressDigest } from "./kept-press";
 import type { ChosenCard } from "./unit-card";
 
 /** The two panes of a conversation. */
@@ -33,10 +34,10 @@ const saidWith = (text: string, card: ChosenCard | undefined) =>
 const wordsOf = (said: string) => said.split("\0")[0];
 
 /**
- * `going`: its answer is still waited for. `unit`: it carried the card of that unit, and the conversation ended at `after` when it
- * was pressed; `read`: the person was told that nobody knows what became of it, or can see for themself.
+ * `going`: its answer is still waited for. `card`: it carried the card of a unit. `read`: the person was told that nobody knows
+ * what became of it, or can see for themself.
  */
-type Press = { id: string; going: boolean; unit?: string; after: number; read?: boolean };
+type Press = { id: string; going: boolean; card: boolean; read?: boolean };
 
 let made = 0;
 export class Drafts {
@@ -95,10 +96,16 @@ export class Drafts {
    */
   private forget(key: string) {
     const presses = this.presses.get(key);
-    presses?.forEach((press, words) => press.going || press.unit || presses.delete(words));
+    presses?.forEach((press, said) => press.going || press.card || this.over(presses, said));
+  }
+  /** It is known what became of a press, or the person began another message. */
+  private over(presses: Map<string, Press>, said: string) {
+    const press = presses.get(said);
+    presses.delete(said);
+    if (press) forgetPresses(new Set([press.id]));
   }
   private lostCards = (key: string) =>
-    [...(this.presses.get(key) ?? [])].filter(([, press]) => press.unit && !press.going);
+    [...(this.presses.get(key) ?? [])].filter(([, press]) => press.card && !press.going);
   /** What the box holds, as a press of it would say it. */
   private holds = (key: string) => saidWith(this.read(key).trim(), this.cards.get(key));
   /**
@@ -124,25 +131,27 @@ export class Drafts {
     this.changed();
   }
   /**
-   * The conversation as it stands: a message that was lost is there after all. While the box still holds it, pressing again must
-   * stay the same message; after that, the same card is another one.
+   * What was read of a conversation: a press that was lost is there after all, and the same again is another message. While its box
+   * still holds it, pressing again must stay the same one.
    */
-  seen(conversationId: string, entries: readonly EntryView[]) {
-    const key = boxOf(conversationId, "reply");
+  seen(entries: readonly EntryView[]) {
+    const there = new Set(entries.flatMap((entry) => ("press" in entry && entry.press) || []));
+    if (there.size === 0) return;
     let changed = false;
-    for (const [said, press] of this.lostCards(key)) {
-      const there = entries.some(
-        (entry) =>
-          entry.kind === "out" &&
-          entry.seq > press.after &&
-          entry.card?.listingId === press.unit &&
-          entry.text.startsWith(wordsOf(said)!),
-      );
-      if (!there || (press.read && said === this.holds(key))) continue;
-      if (said === this.holds(key)) press.read = true;
-      else this.presses.get(key)!.delete(said);
-      changed = true;
-    }
+    for (const [key, presses] of this.presses)
+      for (const [said, press] of presses) {
+        if (!there.has(press.id)) continue;
+        if (press.going || said === this.holds(key)) {
+          there.delete(press.id);
+          if (press.going || press.read) continue;
+          press.read = true;
+          changed = true;
+        } else {
+          presses.delete(said);
+          changed = true;
+        }
+      }
+    forgetPresses(there);
     if (changed) this.changed();
   }
   private changed() {
@@ -189,34 +198,27 @@ export class Drafts {
   drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
-  press(
-    conversationId: string,
-    pane: Place,
-    text: string,
-    instead?: string,
-    card?: ChosenCard,
-    /** Where the conversation ended for whoever pressed. */
-    after = 0,
-  ) {
+  press(conversationId: string, pane: Place, text: string, instead?: string, card?: ChosenCard) {
     const said = saidWith(text, card);
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
     const presses = this.presses.get(key) ?? new Map<string, Press>();
-    const before = presses.get(said);
-    const press: Press = before ?? {
-      id: crypto.randomUUID(),
+    const digest = pressDigest(this.owner, key, said);
+    const before = presses.get(said)?.id ?? keptPress(digest);
+    const press: Press = presses.get(said) ?? {
+      id: before ?? crypto.randomUUID(),
       going: true,
-      after,
-      ...(card && { unit: card.listingId }),
+      card: card !== undefined,
     };
     press.going = true;
     this.presses.set(key, presses.set(said, press));
+    keepPress(digest, press.id);
     return {
       id: press.id,
       /** An answer to this very id was lost before: it may be stored already. */
       again: before !== undefined,
       /** It is known what became of it. */
       over: () => {
-        presses.delete(said);
+        this.over(presses, said);
         this.changed();
       },
       /** Nobody can tell what became of it. */

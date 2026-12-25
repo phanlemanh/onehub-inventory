@@ -186,6 +186,9 @@ Các trạng thái khác của Hộp thư giữ nguyên theo hồ sơ ZL-2.
 - «Kèm căn» nằm ở hàng dưới của ô viết, bên trái nút «Gửi», chỉ ở ngăn «Trả lời». Chưa gửi được (mất kết nối, hết phiên) thì ẩn cùng nút «Gửi»; thẻ đã chọn còn nguyên.
 - Không nút mờ: việc bị chặn thì một dòng chữ có ổ khoá nói lý do, theo Hộp thư.
 - Thẻ đã chọn giữ theo cuộc như chữ đang viết: sang cuộc khác rồi quay lại vẫn còn, tải lại trang thì mất.
+- Tin mất câu trả lời thì gửi lại đúng nó vẫn là một tin, kể cả khi trang đã tải lại, đã đăng nhập lại hay thẻ đã bị bỏ. Thẻ trình duyệt giữ
+  mã của lần bấm và dấu băm của tin, tối đa 30 phút, không giữ chữ, tên, số hay mã căn. Điểm này đổi câu «Không ghi xuống máy» của hồ sơ
+  ZL-2 (`hop-thu-doc-va-tra-loi/design.md`, dòng 193); chữ đang viết vẫn không ghi. Tin đã hiện trong cuộc thì gửi lại là tin mới.
 - Nhóm ảnh: 1 ảnh hiện to; 2 trở lên xếp lưới, tối đa 9 ô, còn nữa thì ô cuối ghi «+3». Ảnh chỉ tải khi cuộn tới.
 - Ảnh lớn mở trong hộp thoại; phím mũi tên sang ảnh, Esc đóng, tiêu điểm trở về đúng ảnh.
 - Đang thêm mà sang màn khác: ảnh đã xong thì giữ, ảnh chưa tới thì chưa vào; quay lại thấy đúng dấu của từng ảnh.

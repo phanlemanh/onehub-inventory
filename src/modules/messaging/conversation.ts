@@ -28,6 +28,9 @@ export type PhotoOnLine = {
   set?: { id: string; index: number };
 };
 
+/** Which press made it, said to the one who pressed alone: an answer that was lost is found again by it (row ZL-7). */
+type Pressed = { press?: string };
+
 export type EntryView =
   | {
       id: string;
@@ -40,7 +43,7 @@ export type EntryView =
       photo?: PhotoOnLine;
       wroteAt: string;
     }
-  | { id: string; seq: number; kind: "note"; text: string; author: string; at: string }
+  | ({ id: string; seq: number; kind: "note"; text: string; author: string; at: string } & Pressed)
   /** The conversation was given to somebody, or taken back when `to` is null (row ZL-3). */
   | {
       id: string;
@@ -52,7 +55,7 @@ export type EntryView =
     }
   /** Somebody called the owner, who said that it was them who wrote (row ZL-3). */
   | { id: string; seq: number; kind: "confirm"; author: string; at: string }
-  | {
+  | (Pressed & {
       id: string;
       seq: number;
       kind: "out";
@@ -63,7 +66,7 @@ export type EntryView =
       why?: NotSentReason | CardStop;
       /** It carried the card of a unit; which one is said to its keeper alone (row ZL-7). */
       card?: { listingId?: string; code?: string };
-    };
+    });
 
 /** What was said or noted; the other lines say what was done about the conversation. */
 export type Words = Exclude<EntryView, { kind: "assign" | "confirm" }>;

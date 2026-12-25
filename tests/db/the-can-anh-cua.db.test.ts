@@ -18,12 +18,14 @@ import { dropWorld, joinB, type Person, type World } from "./bang-quyen-world";
 import { assign, invite, setRoles } from "./giao-world";
 import {
   as,
+  bring,
   carryOut,
   contact,
   disown,
   eraseContact,
   handOver,
   mergeContacts,
+  message,
   one,
   own,
   poll,
@@ -194,6 +196,29 @@ describe("a message with a card", () => {
     expect(await lineOf("LA")).toMatchObject({ card: { listingId: listing, code: card.code } });
     expect(await lineOf("TL")).toMatchObject({ card: {} });
     expect(JSON.stringify(await lineOf("TL"))).not.toContain(listing);
+  });
+
+  it("which press made a message or a note is said to the one who pressed alone, and to nobody of the owner's", async () => {
+    const { w, owner, conversation, listing } = await start("lan_bam");
+    const d = doors(w, "LA");
+    await bring(w, await message(w, "u1", "Dạ"));
+    const [words, withCard, note] = [randomUUID(), randomUUID(), randomUUID()];
+    const card = await looked(d, conversation, listing);
+    await d.send(conversation, { requestId: words, text: "Vâng ạ" });
+    await d.send(conversation, { requestId: withCard, card });
+    await d.note(conversation, { requestId: note, text: "Vâng ạ" });
+    const pressesOf = async (who: Person) => {
+      const { status, body } = await doors(w, who).open(owner);
+      expect(status).toBe(200);
+      expect(body.entries.length, `${who} reads fewer lines`).toBeGreaterThanOrEqual(4);
+      return body.entries.flatMap((e) => ("press" in e ? [e.press] : []));
+    };
+    expect(await pressesOf("LA"), "a lost press is not found again").toEqual([
+      words,
+      withCard,
+      note,
+    ]);
+    expect(await pressesOf("TL"), "the press of somebody else is said").toEqual([]);
   });
 
   it("no list agent any more: which unit it was, and which one a photo is in, is not said to who still keeps it", async () => {
