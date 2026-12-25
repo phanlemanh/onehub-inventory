@@ -1,0 +1,241 @@
+// What the browser tests of row ZL-6 share: the brokerage of ZL-3 with reading turned on, a stand-in for Claude that says what
+// each reply means, owners whose units are worth 4,2 tỷ, and what a person sees under a message. No test here calls Claude.
+import { randomUUID } from "node:crypto";
+
+import { expect, type Browser, type Page, type Route } from "@playwright/test";
+
+import { CLAUDE_PORT } from "../../playwright.db.config";
+import {
+  startFakeClaude,
+  type FakeAnswer,
+  type FakeClaude,
+  type SeenRequest,
+} from "../support/fake-claude-server";
+import { type Crew, into, type Scenes, talkOf, writes } from "./giao-san";
+import { door, openInbox, PHONE } from "./hop-thu-san";
+import { until } from "./zalo-san";
+
+/** The page looks again by itself every few seconds, and an owner counts as done 20 seconds after their last line. */
+export const LOOKED_MS = 60_000;
+/** Tỷ đồng, as a whole number: 4.1 times a thousand million is not one. */
+export const ty = (n: number) => Math.round(n * 1_000_000_000);
+
+/** What the machine reads in a reply that holds these words; in any other it reads nothing. */
+export type Reads = Record<string, FakeAnswer | [outcome: string, priceWords?: string]>;
+export type Desk = Crew & {
+  machine: FakeClaude;
+  /** Adds to what the machine understands. */
+  reads(more: Reads): void;
+};
+
+/** What was sent to the machine: the question before the reply, and the reply. */
+export const wordsIn = (request: SeenRequest) =>
+  JSON.parse(String(request.body.messages?.[0]?.content)) as {
+    asked: string | null;
+    said: string[];
+  };
+
+const answerOf = (is: Reads[string]): FakeAnswer =>
+  Array.isArray(is) ? { as: "json", value: { outcome: is[0], priceWords: is[1] ?? null } } : is;
+
+/** Adds a scene to those of its file: with the machine there, the service running and connected, and reading on. */
+export const desk =
+  (all: Scenes) =>
+  (
+    name: string,
+    ms: number,
+    run: (page: Page, w: Desk, browser: Browser) => Promise<void>,
+    { reading = true } = {},
+  ): void =>
+    into(all)(name, ms, async (page, w, browser) => {
+      const known: Reads = {};
+      const machine = await startFakeClaude((request) => {
+        const said = wordsIn(request).said.join("\n");
+        const found = Object.keys(known).find((words) => said.includes(words));
+        return answerOf(found === undefined ? ["none"] : known[found]!);
+      }, CLAUDE_PORT);
+      try {
+        if (reading) await turn(w, true);
+        w.startService();
+        await w.connect();
+        await run(
+          page,
+          { ...w, machine, reads: (more) => void Object.assign(known, more) },
+          browser,
+        );
+      } finally {
+        await machine.stop();
+      }
+    });
+
+/** Turns reading on or off as the company admin, past the door that asks for the marks. */
+export const turn = (w: Crew, on: boolean) =>
+  w.owner.query(
+    `insert into owner_reply_switches (company_id, reading, changed_by, changed_name) values ($1, $2, $3, $4)
+     on conflict (company_id) do update set reading = excluded.reading`,
+    [w.companyId, on, w.Q.id, w.Q.name],
+  );
+
+export type Told = {
+  user: string;
+  phone: string;
+  contactId: string;
+  listing: string;
+  code: string;
+};
+/** An owner of a unit of `keeper` at 4,2 tỷ, whose number Zalo tells. */
+export async function seller(
+  w: Desk,
+  n: number,
+  code: string,
+  { keeper = w.D, price = ty(4.2), name = `Chu${n}`, status = "Active" } = {},
+): Promise<Told> {
+  const phone = PHONE(n);
+  const user = `zalo-chu-${n}`;
+  const contactId = await w.contact(name, [phone]);
+  const listing = await w.unit(keeper, code, [contactId], { price });
+  if (status !== "Active")
+    await w.owner.query("update listings set standard_status = $2 where id = $1", [
+      listing,
+      status,
+    ]);
+  w.zalo.addPerson({ user, phone, shows: phone, name: `[Tên] Zalo ${n}` });
+  return { user, phone, contactId, listing, code };
+}
+/** The owner writes these lines, and then nothing for 25 seconds; gives the conversation. */
+export async function said(w: Desk, a: { user: string }, ...lines: string[]): Promise<string> {
+  for (const line of lines) await writes(w, a.user, line);
+  await w.pass(25);
+  return talkOf(w, a.user);
+}
+
+// The screen, by the words the owner approved
+
+export const offer = (page: Page) => page.getByRole("group", { name: "Gợi ý từ tin này" });
+export const press = (page: Page, name: string) =>
+  offer(page).getByRole("button", { name, exact: true });
+export const panel = (page: Page) => page.getByRole("dialog", { name: /^Kết quả cuộc gọi · / });
+export const RECORD = "Ghi kết quả";
+
+/** Opens the conversation and waits until these words stand in the suggestion. */
+export async function offered(
+  page: Page,
+  a: { contactId: string },
+  words: string,
+  message: string,
+) {
+  await openInbox(page, a);
+  await expect(offer(page).getByText(words), message).toBeVisible({ timeout: LOOKED_MS });
+}
+export const says = (page: Page, sentence: string | RegExp, message = String(sentence)) =>
+  expect(page.getByRole("log").getByText(sentence).first(), message).toBeVisible({
+    timeout: LOOKED_MS,
+  });
+/** The person has the conversation open long enough for a suggestion to have come, and none did. */
+export async function nothingOffered(page: Page, w: Desk, message: string): Promise<void> {
+  await w.asked(2);
+  await expect(offer(page), message).toHaveCount(0);
+}
+
+/** Asks the door of the suggestion as the person of `page`. */
+export const askDoor = (page: Page, talk: string) =>
+  door(page, "POST", `/conversations/${talk}/reply`, { about: null });
+type Offered = { listingId: string; version: number; outcome: string; to: number | null };
+/** What the screen would send for one unit of the suggestion this person is given by the door. */
+export async function pressBody(page: Page, talk: string, listing?: string) {
+  const { body, text } = await askDoor(page, talk);
+  const of = body["suggestion"] as
+    | { id: string; offers: { kind: "one"; offer: Offered } | { kind: "pick"; offers: Offered[] } }
+    | null
+    | undefined;
+  if (!of) throw new Error(`nothing is suggested: ${text}`);
+  const offers = of.offers.kind === "one" ? [of.offers.offer] : of.offers.offers;
+  const one = listing ? offers.find((offer) => offer.listingId === listing) : offers[0];
+  if (!one) throw new Error(`nothing is suggested for this unit: ${text}`);
+  const { listingId, version, outcome, to } = one;
+  return {
+    ...{ requestId: randomUUID(), suggestionId: of.id, listingId, version },
+    ...{ as: "offered", outcome, price: to },
+  };
+}
+export const recordDoor = (page: Page, talk: string, body: object) =>
+  door(page, "POST", `/conversations/${talk}/reply/record`, body);
+
+/** The doors of the suggestion, as the browser calls them. */
+export const READS = /\/api\/v1\/messaging\/conversations\/[^/]+\/reply$/;
+export const RECORDS = /\/api\/v1\/messaging\/conversations\/[^/]+\/reply\/record$/;
+/** What happens to the next press on its way; those after it go through. */
+export const onPress = (page: Page, run: (route: Route) => Promise<void>) =>
+  page.route(RECORDS, run, { times: 1 });
+/** The connection is gone for every press until `back` is called: the first one was heard by the server, or was not. */
+export async function cutPresses(page: Page, heard: boolean): Promise<{ back(): Promise<void> }> {
+  let first = true;
+  const cut = async (route: Route) => {
+    if (first && heard) {
+      first = false;
+      const answer = await route.fetch();
+      expect(answer.status(), await answer.text()).toBe(200);
+    }
+    await route.abort("connectionreset");
+  };
+  await page.route(RECORDS, cut);
+  return { back: () => page.unroute(RECORDS, cut) };
+}
+
+// The book
+
+export type Call = { outcome: string; source: string; note: string | null };
+export const callsOf = (w: Desk, listing: string) =>
+  w.rows<Call>(
+    "select outcome, source, note from owner_calls where listing_id = $1 order by called_at",
+    [listing],
+  );
+export const unitOf = async (w: Desk, listing: string) =>
+  (
+    await w.rows<{ price: number; status: string; version: number; confirmed: boolean }>(
+      `select list_price::float8 as price, standard_status as status, version,
+              coalesce(last_confirmed_at > now() - interval '5 minutes', false) as confirmed
+         from listings where id = $1`,
+      [listing],
+    )
+  )[0]!;
+/** Everything of the book a press may write, as one line for each row. */
+export const book = async (w: Desk) =>
+  Promise.all(
+    ["owner_calls", "listings", "listing_events", "owner_reply_records"].map(async (table) =>
+      (
+        await w.rows<{ row: string }>(
+          `select t::text as row from ${table} t where company_id = $1 order by 1`,
+          [w.companyId],
+        )
+      ).map(({ row }) => row),
+    ),
+  );
+/** The readings of today, counted. */
+export const counted = async (w: Desk) =>
+  (
+    await w.rows<{ calls: number }>(
+      "select calls from owner_reply_call_days where company_id = $1",
+      [w.companyId],
+    )
+  )[0]?.calls ?? 0;
+export const spend = (w: Desk, calls: number) =>
+  w.owner.query(
+    `insert into owner_reply_call_days (company_id, day, calls)
+     values ($1, (now() at time zone 'Asia/Ho_Chi_Minh')::date, $2)
+     on conflict (company_id, day) do update set calls = excluded.calls`,
+    [w.companyId, calls],
+  );
+/** The reading of the last reply came to this end. */
+export const ended = (w: Desk, talk: string, state: string, message: string) =>
+  until(
+    async () =>
+      (
+        await w.rows<{ state: string }>(
+          "select state from owner_reply_suggestions where conversation_id = $1 order by to_seq desc limit 1",
+          [talk],
+        )
+      )[0]?.state === state,
+    message,
+    LOOKED_MS,
+  );

@@ -1,0 +1,269 @@
+// One reply gives one record for each unit, whatever is pressed twice, lost on its way or changed meanwhile (row ZL-6, E5), through
+// the screen. Presses at the very same moment are measured in the database, in tests/db/goi-y-tra-loi-{bang,ghi}.db.test.ts.
+// What comes late to the panel of Today waits for row ZL-5.
+import { expect, type Page } from "@playwright/test";
+
+import { type Scenes, writes } from "./giao-san";
+import { box, enter, entryOf, openInbox, rowOf } from "./hop-thu-san";
+import {
+  callsOf,
+  cutPresses,
+  desk,
+  type Desk,
+  ended,
+  LOOKED_MS,
+  offer,
+  offered,
+  onPress,
+  panel,
+  press,
+  READS,
+  RECORD,
+  RECORDS,
+  said,
+  says,
+  seller,
+  ty,
+  unitOf,
+  wordsIn,
+} from "./goi-y-tra-loi-san";
+import { button, sleep } from "./zalo-san";
+
+export const SCENES: Scenes = {};
+const scene = desk(SCENES);
+const LATE_MS = 3_000;
+const UNSURE = "Chưa rõ đã ghi chưa vì mất mạng. Bấm lại không ghi thành hai lần.";
+
+/** One owner with one unit, who lowers the price to 4,1 tỷ and names the unit. */
+async function lowering(w: Desk, n: number, code: string) {
+  const a = await seller(w, n, code);
+  w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  await said(w, a, `Căn ${code} để 4 tỷ 1 nhé em`);
+  return a;
+}
+const LOWERED = "Hạ giá: 4,2 tỷ còn 4,1 tỷ";
+/** Changes the price as the keeper does from another screen. */
+async function priceTo(page: Page, listing: string, version: number, listPrice: number) {
+  const answer = await page.request.patch(`/api/v1/listings/${listing}`, {
+    data: { version, change: { field: "call", outcome: "PriceLowered", listPrice } },
+  });
+  expect(answer.status(), await answer.text()).toBe(200);
+}
+
+scene("E5 · bấm đúp và bấm ở hai thẻ", 420_000, async (page, w) => {
+  const [a, b] = [await lowering(w, 1, "S1.01-0905"), await lowering(w, 2, "S1.01-0906")];
+  await enter(page, w.D.email);
+  await offered(page, a, LOWERED, "nothing was suggested");
+  await press(page, RECORD).dblclick();
+  await says(page, /Đã ghi cho S1\.01-0905: /);
+  expect(await callsOf(w, a.listing), "recorded twice").toHaveLength(1);
+
+  const second = await page.context().newPage();
+  for (const tab of [page, second]) await offered(tab, b, LOWERED, "nothing was suggested");
+  await Promise.all([page, second].map((tab) => press(tab, RECORD).click()));
+  for (const tab of [page, second]) await says(tab, /Đã ghi cho S1\.01-0906: /);
+  expect(await callsOf(w, b.listing), "recorded twice").toHaveLength(1);
+});
+
+scene("E5 · mất mạng sau khi đã ghi rồi «Ghi lại»", 600_000, async (page, w) => {
+  const between: [string, string, (a: Awaited<ReturnType<typeof lowering>>) => Promise<unknown>][] =
+    [
+      ["S1.01-0905", "nothing in between", async () => {}],
+      ["S1.01-0906", "the owner wrote again", (a) => writes(w, a.user, "Em xem giúp chị nhé")],
+      ["S1.01-0907", "the price moved", (a) => priceTo(page, a.listing, 2, ty(4))],
+    ];
+  const owners = [];
+  for (const [n, [code]] of between.entries()) owners.push(await lowering(w, n + 1, code));
+  await enter(page, w.D.email);
+  for (const [n, [code, what, meanwhile]] of between.entries()) {
+    const a = owners[n]!;
+    await offered(page, a, LOWERED, "nothing was suggested");
+    const line = await cutPresses(page, true);
+    await press(page, RECORD).click();
+    await says(page, UNSURE);
+    expect(await callsOf(w, a.listing), `the server never heard of it: ${what}`).toHaveLength(1);
+    await meanwhile(a);
+    const calls = (await callsOf(w, a.listing)).length;
+    await line.back();
+    await press(page, "Ghi lại").click();
+    await says(
+      page,
+      new RegExp(`Đã ghi cho ${code.replace(".", "\\.")}: Hạ giá còn 4,1 tỷ`),
+      `said not recorded after recording: ${what}`,
+    );
+    await expect(page.getByRole("log").getByText("Chưa ghi:"), what).toHaveCount(0);
+    expect(await callsOf(w, a.listing), `recorded twice: ${what}`).toHaveLength(calls);
+  }
+});
+
+scene("E5 · mất mạng khi chưa tới máy chủ, rồi có mạng lại", 240_000, async (page, w) => {
+  const a = await lowering(w, 1, "S1.01-0905");
+  await enter(page, w.D.email);
+  await offered(page, a, LOWERED, "nothing was suggested");
+  const line = await cutPresses(page, false);
+  await press(page, RECORD).click();
+  await says(page, UNSURE);
+  expect(await callsOf(w, a.listing)).toEqual([]);
+  await line.back();
+  await press(page, "Ghi lại").click();
+  await says(page, /Đã ghi cho S1\.01-0905: /);
+  expect(await callsOf(w, a.listing), "recorded twice").toHaveLength(1);
+});
+
+scene("E5 · đã ghi giữ giá thì bản sửa sau đó không lưu", 300_000, async (page, w) => {
+  const a = await seller(w, 1, "S1.01-0905");
+  w.reads({ "giữ giá": ["PriceKept"] });
+  await said(w, a, "Chị vẫn giữ giá nhé");
+  await enter(page, w.D.email);
+  // The panel stands open on one screen while the other one records, and the answer to that press is lost.
+  const second = await page.context().newPage();
+  for (const tab of [page, second])
+    await offered(tab, a, "Giữ giá 4,2 tỷ", "nothing was suggested");
+  await press(second, "Sửa").click();
+  await expect(panel(second)).toBeVisible();
+  await cutPresses(page, true);
+  await press(page, RECORD).click();
+  await says(page, UNSURE);
+
+  await panel(second).locator("[data-call-choice=lower]").click();
+  await panel(second).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
+  await button(second, "Lưu").click();
+  await says(second, "Đã ghi trước đó: Giữ giá 4,2 tỷ. Bản sửa chưa lưu.");
+  expect(await callsOf(w, a.listing), "recorded twice").toEqual([
+    { outcome: "PriceKept", source: "ZaloMessage", note: null },
+  ]);
+  expect(await unitOf(w, a.listing)).toMatchObject({ price: ty(4.2) });
+});
+
+scene("E5 · bốn việc xảy ra giữa lúc thấy và lúc ghi", 900_000, async (page, w) => {
+  type Told = Awaited<ReturnType<typeof lowering>>;
+  const between: [string, string, string, (a: Told) => Promise<unknown>][] = [
+    [
+      "S1.01-0905",
+      "a new message",
+      "Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.",
+      (a) => writes(w, a.user, "Thôi để chị nghĩ lại"),
+    ],
+    [
+      "S1.01-0906",
+      "the price moved",
+      "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.",
+      (a) => priceTo(page, a.listing, 1, ty(4.15)),
+    ],
+    [
+      "S1.01-0907",
+      "another keeper",
+      "Chưa ghi: bạn không còn giữ căn này.",
+      (a) => w.handOver(a.listing, w.E),
+    ],
+    [
+      "S1.01-0908",
+      "the owner taken off",
+      "Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.",
+      (a) => w.disown(a.listing, a.contactId),
+    ],
+  ];
+  const owners: Told[] = [];
+  for (const [n, [code]] of between.entries()) {
+    const a = await lowering(w, n + 1, code);
+    // Another unit of the owner stays with D, so that the conversation stays theirs to read.
+    await w.unit(w.D, `S9.0${n + 1}-0101`, [a.contactId], { price: ty(9) });
+    owners.push(a);
+  }
+  await enter(page, w.D.email);
+  for (const [n, [, what, sentence, meanwhile]] of between.entries()) {
+    const a = owners[n]!;
+    await offered(page, a, LOWERED, "nothing was suggested");
+    // It happens while the press is on its way: the screen cannot have heard of it.
+    let calls = -1;
+    await onPress(page, async (route) => {
+      await meanwhile(a);
+      calls = (await callsOf(w, a.listing)).length;
+      await route.continue();
+    });
+    await press(page, RECORD).click();
+    await says(page, sentence, `recorded on a changed listing: ${what}`);
+    expect(await callsOf(w, a.listing), `recorded on a changed listing: ${what}`).toHaveLength(
+      calls,
+    );
+    expect(
+      await w.rows("select 1 from owner_reply_records where listing_id = $1", [a.listing]),
+      what,
+    ).toEqual([]);
+  }
+});
+
+scene("E5 · đã ghi rồi chủ nhà đổi ý", 420_000, async (page, w) => {
+  const a = await seller(w, 1, "S1.01-0905");
+  w.reads({ "giữ giá": ["PriceKept"], "bớt còn 4 tỷ": ["PriceLowered", "4 tỷ"] });
+  await said(w, a, "Chị vẫn giữ giá nhé");
+  await enter(page, w.D.email);
+  await offered(page, a, "Giữ giá 4,2 tỷ", "nothing was suggested");
+  await press(page, RECORD).click();
+  await says(page, /Đã ghi cho S1\.01-0905: Giữ giá/);
+  // No time is skipped here: the unit has just changed, and an older message would say nothing new of it.
+  await writes(w, a.user, "Thôi bớt còn 4 tỷ em nhé");
+  await expect(offer(page), "the new reply was not read").toContainText("Hạ giá: 4,2 tỷ còn 4 tỷ", {
+    timeout: LOOKED_MS,
+  });
+  const [first, last] = w.machine.requests.map((request) => wordsIn(request).said);
+  expect(first).toEqual(["Chị vẫn giữ giá nhé"]);
+  expect(last, "what was recorded is sent again").toEqual(["Thôi bớt còn 4 tỷ em nhé"]);
+});
+
+scene("E5 · lần đọc và lần ghi về muộn không đụng cuộc đang mở", 420_000, async (page, w) => {
+  const a = await lowering(w, 1, "S1.01-0905");
+  const b = await seller(w, 2, "S1.01-0906");
+  const other = await said(w, b, "Mai chị về tới nhà");
+  await enter(page, w.D.email, b);
+  await expect(entryOf(page, "Mai chị về")).toBeVisible();
+  // B is read to its end first: the answer that is held up below is one of A.
+  await ended(w, other, "none", "never read");
+
+  /** Leaves for B while an answer of A is on its way, writes there, and sees nothing of it move. */
+  const undisturbed = async (what: string, arrived: Promise<unknown>) => {
+    await rowOf(page, b).click();
+    await expect(entryOf(page, "Mai chị về")).toBeVisible();
+    await box(page).fill("Dạ em");
+    await arrived;
+    await box(page).pressSequentially(" chờ chị");
+    await w.asked(1);
+    await expect(box(page), what).toHaveValue("Dạ em chờ chị");
+    await expect(box(page), `focus stolen: ${what}`).toBeFocused();
+    await expect(entryOf(page, "Mai chị về"), what).toBeVisible();
+    await expect(page.locator('[data-slot="reply-block"]'), what).toHaveCount(0);
+    await box(page).fill("");
+  };
+
+  const late = (doors: RegExp) =>
+    new Promise<void>((arrived, broken) => {
+      void page.route(
+        doors,
+        async (route) => {
+          try {
+            const answer = await route.fetch();
+            await sleep(LATE_MS);
+            await route.fulfill({ response: answer });
+            arrived();
+          } catch (error) {
+            broken(error as Error);
+          }
+        },
+        { times: 1 },
+      );
+    });
+  const read = late(READS);
+  await rowOf(page, a).click();
+  await expect(entryOf(page, "để 4 tỷ 1")).toBeVisible();
+  await undisturbed("a late reading", read);
+
+  await rowOf(page, a).click();
+  await expect(press(page, RECORD)).toBeVisible({ timeout: LOOKED_MS });
+  const recorded = late(RECORDS);
+  await press(page, RECORD).click();
+  await expect(press(page, "Đang ghi…")).toBeVisible();
+  await undisturbed("a late press", recorded);
+  expect(await callsOf(w, a.listing)).toHaveLength(1);
+  await openInbox(page, a);
+  await says(page, /Đã ghi cho S1\.01-0905: /);
+});

@@ -144,9 +144,9 @@ describe("the one call", () => {
     }
     fake.answer({ as: "json", value: { outcome: "PriceLowered", priceWords: MARKED_ANSWER } });
     await askReply(words, depsWith({ log }).deps);
-    expect(said).toHaveLength(FAILURES.length + 1);
     for (const secret of [MARKED, MARKED_ANSWER, "4 tỷ", "SĐT"])
       expect(said.join("\n"), "message text in log").not.toContain(secret);
+    expect(said).toHaveLength(FAILURES.length + 1);
   });
 
   it("sends nothing when the server has no key", async () => {

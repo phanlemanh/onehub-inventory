@@ -1,0 +1,101 @@
+// The red side of the scenes: each test applies one break to the product and asks the scene that guards against it to fail with its
+// own message. Runs only in the copy of the tree that pha.mjs makes, because it rewrites files of src/. The breaks are in
+// pha-bang-trinh-duyet.mjs; those a database or a unit test sees, in pha-bang.mjs.
+import { readFileSync, writeFileSync } from "node:fs";
+import { stripVTControlCharacters } from "node:util";
+
+import { expect, test } from "@playwright/test";
+import pg from "pg";
+
+import { DB_URL } from "../../../playwright.db.config";
+import { play, type Scenes } from "../../../tests/e2e-db/giao-san";
+import { SCENES as UNITS } from "../../../tests/e2e-db/goi-y-tra-loi-can";
+import { SCENES as SWITCH } from "../../../tests/e2e-db/goi-y-tra-loi-cong-tac";
+import { SCENES as TRACES } from "../../../tests/e2e-db/goi-y-tra-loi-dau-vet";
+import { SCENES as DROPPED } from "../../../tests/e2e-db/goi-y-tra-loi-dut";
+import { SCENES as RECORD } from "../../../tests/e2e-db/goi-y-tra-loi-ghi";
+import { SCENES as INBOX } from "../../../tests/e2e-db/goi-y-tra-loi-hop-thu";
+import { SCENES as MACHINE } from "../../../tests/e2e-db/goi-y-tra-loi-may";
+import { SCENES as RIGHTS } from "../../../tests/e2e-db/goi-y-tra-loi-quyen";
+import { sleep } from "../../../tests/e2e-db/zalo-san";
+import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.mjs";
+
+type Break = {
+  of: string;
+  name: string;
+  edits: [file: string, from: string, to: string][];
+  scene: [file: string, start: string];
+  want: string;
+};
+const SCENES: Record<string, Scenes> = {
+  "can": UNITS,
+  "cong-tac": SWITCH,
+  "dau-vet": TRACES,
+  "dut": DROPPED,
+  "ghi": RECORD,
+  "hop-thu": INBOX,
+  "may": MACHINE,
+  "quyen": RIGHTS,
+};
+
+/** A page of the copy that says what this file last wrote into it (pha.mjs puts it there before the server starts). */
+const PROBE = "src/app/api/pha-do/route.ts";
+let probes = 0;
+
+/** Waits until the dev server serves what is on the disk: a page written after the break and served means the break is, too. */
+async function served(baseURL: string): Promise<void> {
+  const mark = `pha-${process.pid}-${++probes}`;
+  writeFileSync(PROBE, readFileSync(PROBE, "utf8").replace(/"[^"]*"\);$/m, `"${mark}");`));
+  const end = Date.now() + 90_000;
+  while (Date.now() < end) {
+    const answer = await fetch(new URL("/api/pha-do", baseURL)).catch(() => null);
+    if (answer?.ok && (await answer.text()) === mark) return;
+    await sleep(250);
+  }
+  throw new Error("the dev server never served the change");
+}
+
+let owner: pg.Client;
+test.beforeAll(async () => {
+  if (process.env["ZALO_BAN_SAO"] !== process.cwd())
+    throw new Error("pha.pw.ts rewrites product files: run it through pha.mjs, in its copy");
+  owner = new pg.Client({ connectionString: DB_URL });
+  await owner.connect();
+});
+test.afterAll(async () => {
+  await owner?.end();
+});
+
+for (const { of, name, edits, scene: at, want } of BROWSER_BREAKS as unknown as Break[]) {
+  const [file, start] = at;
+  const found = Object.entries(SCENES[file] ?? {}).filter(([scene]) => scene.startsWith(start));
+  if (found.length !== 1) throw new Error(`${found.length} scenes start with «${start}»`);
+  const scene = found[0]![1];
+  test(`${of} ${name}`, async ({ page, browser, baseURL }) => {
+    test.setTimeout(scene.ms + 240_000);
+    const before = new Map(edits.map(([path]) => [path, readFileSync(path, "utf8")]));
+    let failure: unknown;
+    let end = async (): Promise<void> => {};
+    try {
+      for (const [path, from, to] of edits) {
+        const text = readFileSync(path, "utf8");
+        expect(text.split(from), `${path} no longer holds it once`).toHaveLength(2);
+        writeFileSync(path, text.replace(from, () => to));
+      }
+      await served(baseURL!);
+      ({ end, failed: failure } = await play(scene, owner, baseURL!, page, browser));
+    } finally {
+      // Clearing up after a red scene may fail as well; the product is put back all the same.
+      await end().catch((error: unknown) => console.log(`${name}: clearing up: ${String(error)}`));
+      for (const [path, text] of before) writeFileSync(path, text);
+      await served(baseURL!); // the next break starts from the whole product
+    }
+    const said = stripVTControlCharacters(
+      failure instanceof Error ? failure.message : String(failure ?? ""),
+    );
+    // For whoever reads the log: why it is red, not only that the pinned words are in it.
+    console.log(`${of} ${name}: ${said.replace(/\s+/g, " ").slice(0, 400)}`);
+    expect(said, "the break stayed green").not.toBe("");
+    expect(said).toContain(want);
+  });
+}

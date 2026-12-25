@@ -429,7 +429,10 @@ describe("what leaves", () => {
           },
         }),
       );
-    expect(await by(w, "LA", { withCompany: during }).open(a.talk)).toEqual(NOTHING);
+    expect(
+      await by(w, "LA", { withCompany: during }).open(a.talk),
+      "answered without knowing whom to hide",
+    ).toEqual(NOTHING);
     expect(taken, "the contact was not removed between the two readings").toBe(1);
     expect([asked(), await callsToday(w)], "sent without knowing whom to hide").toEqual([0, 0]);
     expect(await rows(w, "select 1 from owner_reply_suggestions")).toEqual([]);

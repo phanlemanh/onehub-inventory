@@ -9,7 +9,8 @@ import { join } from "node:path";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { giuCong, KHOANG_E2E_DB } from "./tests/e2e/cong-chay";
+import { READING_HASH } from "./src/modules/messaging/reply/reading-hash";
+import { giuCong, KHOANG_E2E_DB, KHOANG_MAY_GIA } from "./tests/e2e/cong-chay";
 import { thuMucKetQua } from "./tests/e2e/thu-muc-ket-qua";
 import { laneVar } from "./tests/support/lane";
 
@@ -38,7 +39,7 @@ const connects = /playwright/.test(process.argv[1] ?? "") && !process.argv.inclu
 const DB_PORT = connects ? laneVar("DB_PORT") : "unset";
 // Outside .next: `next build` empties .next when it starts, so a build running beside these tests (a gate round runs
 // the build and this command side by side) would delete the dev server's folder under it (row 9, round 1).
-const DIST_DIR = join("node_modules", ".cache", "onehub-e2e-db", RUN, "next");
+export const DIST_DIR = join("node_modules", ".cache", "onehub-e2e-db", RUN, "next");
 // The dev server's own tsconfig (next.config.ts), a copy of the repository's with paths from its own folder: the
 // repository's tsconfig.json stays untouched. Turbopack does not read files inside the build folder, so it lives in
 // the package cache.
@@ -72,6 +73,16 @@ export const TEST_PERSON = `phien-thu-${RUN}@example.test`;
 export const SESSION_FILE = join(tmpdir(), `onehub-e2e-db-phien-${RUN}.json`);
 // Row ZL-1: the key the made-up Zalo service of these tests calls the product with, of this run only.
 export const SERVICE_KEY = (process.env["E2E_SERVICE_KEY"] ??= randomBytes(24).toString("hex"));
+// Row ZL-6: what the dev server takes for Claude. A scene of tests/e2e-db/goi-y-tra-loi-* starts a stand-in on this port and
+// answers there; for every other test nobody is, so no call ever leaves the machine. The port is claimed as the one above.
+process.env["E2E_CLAUDE_PORT"] ??= String(giuCong(digest, KHOANG_MAY_GIA));
+export const CLAUDE_PORT = Number(process.env["E2E_CLAUDE_PORT"]);
+const MODEL = "claude-opus-5-5";
+/** The marks that let a company turn reading on, made up for these tests; E2E_OWNER_REPLY_MARKS='' leaves the committed ones. */
+const MARKS = JSON.stringify({
+  measured: { model: MODEL, ...READING_HASH, at: "2026-12-25" },
+  reviewed: { by: "[Tên]", on: "2026-12-25", ownersWord: "[lời thử của bài kiểm]" },
+});
 const SUITE = /screens\.spec\.ts$/;
 const SIGN_IN_ONCE = /phien\.setup\.ts$/;
 // The role × screen suite (row 9b): the shared role door signs each role in once (`vai`), then one project per width.
@@ -137,6 +148,14 @@ export default defineConfig({
       AUTH_SECRET: "e2e-only-secret",
       MESSAGING_SERVICE_KEY: SERVICE_KEY,
       LOGIN_CODE_OUTBOX: OUTBOX,
+      CLAUDE_MODEL: MODEL,
+      ANTHROPIC_API_KEY: "made-up",
+      ANTHROPIC_BASE_URL: `http://127.0.0.1:${CLAUDE_PORT}`,
+      OWNER_REPLY_MARKS: process.env["E2E_OWNER_REPLY_MARKS"] ?? MARKS,
+      OWNER_REPLY_CALLS_PER_DAY: "200",
+      // The key above is for the replies alone: without a file of answers the import asks nobody, as it did with no key.
+      IMPORT_AI_CALLS_PER_DAY:
+        process.env["IMPORT_AI_CALLS_PER_DAY"] ?? (process.env["NAP_TEP_AI_GIA"] ? "" : "0"),
       // The permission button records its decisions for the role × screen suite (row 9b); dev builds only.
       NEXT_PUBLIC_E2E_BUTTON_RECORD: "1",
     },

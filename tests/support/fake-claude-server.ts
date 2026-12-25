@@ -27,6 +27,8 @@ export async function startFakeClaude(
     as: "json",
     value: { outcome: "none", priceWords: null },
   },
+  /** Where a server that is already running looks for it; a free port when nothing is said. */
+  port = 0,
 ) {
   let answer = first;
   const requests: SeenRequest[] = [];
@@ -73,7 +75,10 @@ export async function startFakeClaude(
       give(typeof answer === "function" ? answer(seen) : answer);
     });
   });
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  await new Promise<void>((done, fail) => {
+    server.once("error", fail);
+    server.listen(port, "127.0.0.1", done);
+  });
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     requests,

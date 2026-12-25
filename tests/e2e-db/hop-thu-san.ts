@@ -324,7 +324,7 @@ export async function talking(
 /** Calls a door of the inbox as the person of `page`. */
 export async function door(
   page: Page,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT",
   path: string,
   data?: object,
 ): Promise<{ status: number; body: Record<string, unknown>; text: string }> {

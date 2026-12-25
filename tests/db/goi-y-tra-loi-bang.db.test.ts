@@ -201,7 +201,7 @@ describe("who reads what", () => {
       });
     // In the order of TABLES. X keeps another unit of the same owner: the reading, and nothing recorded on LA's unit. A team
     // lead and a company admin read every conversation, and so what was recorded from it.
-    expect(seen).toEqual({
+    expect(seen, "row level security missing").toEqual({
       LA: [1, 1, 1, 1, 1],
       X: [1, 0, 0, 1, 1],
       BA: [0, 0, 0, 0, 0],
@@ -398,7 +398,9 @@ describe("erasing the owner", () => {
     );
     await eraseContact(w, a.id);
     for (const table of TABLES.slice(0, 3))
-      expect(await rows(w, `select 1 from ${table}`), table).toEqual([]);
+      expect(await rows(w, `select 1 from ${table}`), `still linked to a person: ${table}`).toEqual(
+        [],
+      );
     const calls = await rows(w, "select * from owner_calls");
     expect(calls).toHaveLength(1);
     const left = JSON.stringify(calls);

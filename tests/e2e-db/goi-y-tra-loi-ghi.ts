@@ -1,0 +1,140 @@
+// Nothing is written until the person presses, and then the unit is as after a call (row ZL-6, E4), through the screen. That each
+// result leaves the unit just as the same call by hand does is measured in tests/db/goi-y-tra-loi-ghi.db.test.ts.
+import { expect } from "@playwright/test";
+
+import type { Scenes } from "./giao-san";
+import { another, enter, entryOf, openInbox } from "./hop-thu-san";
+import {
+  book,
+  callsOf,
+  desk,
+  LOOKED_MS,
+  nothingOffered,
+  offer,
+  offered,
+  panel,
+  press,
+  RECORD,
+  said,
+  says,
+  seller,
+  ty,
+  unitOf,
+} from "./goi-y-tra-loi-san";
+import { button } from "./zalo-san";
+
+export const SCENES: Scenes = {};
+const scene = desk(SCENES);
+const ZALO = (outcome: string) => ({ outcome, source: "ZaloMessage", note: null });
+
+scene(
+  "E4 · mở mà không bấm thì sổ y nguyên, bấm thì như một cuộc gọi",
+  420_000,
+  async (page, w) => {
+    const a = await seller(w, 1, "S1.01-0905");
+    w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+    await said(w, a, "Để 4 tỷ 1 nhé em");
+    const before = await book(w);
+    await enter(page, w.D.email);
+    await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing was suggested");
+    await w.asked(2);
+    expect(await book(w), "recorded without a press").toEqual(before);
+
+    await press(page, RECORD).click();
+    await says(page, /Đã ghi cho S1\.01-0905: Hạ giá còn 4,1 tỷ · \[Tên\] D, \d\d:\d\d/);
+    await expect(offer(page)).toHaveCount(0);
+    expect(await callsOf(w, a.listing), "source lost").toEqual([ZALO("PriceLowered")]);
+    expect(await unitOf(w, a.listing), "not confirmed like a call").toEqual({
+      ...{ price: ty(4.1), status: "Active", version: 2, confirmed: true },
+    });
+    expect(w.calls("send-text"), "a message was sent").toEqual([]);
+  },
+);
+
+scene("E4 · giá lệch hơn 20% và đổi trạng thái thì xem lại trước", 420_000, async (page, w) => {
+  // 4,2 tỷ: 3,36 is twenty percent less, 3,35 a little more than that.
+  const [near, far, sold] = [
+    await seller(w, 1, "S1.01-0905"),
+    await seller(w, 2, "S1.01-0906"),
+    await seller(w, 3, "S1.01-0907"),
+  ];
+  w.reads({
+    "3,36 tỷ": ["PriceLowered", "3,36 tỷ"],
+    "3,35 tỷ": ["PriceLowered", "3,35 tỷ"],
+    "nhận cọc": ["Deposited"],
+  });
+  await said(w, near, "Để 3,36 tỷ nhé");
+  await said(w, far, "Để 3,35 tỷ nhé");
+  await said(w, sold, "Chị nhận cọc rồi");
+  await enter(page, w.D.email);
+  await offered(page, near, "Hạ giá: 4,2 tỷ còn 3,36 tỷ", "nothing was suggested");
+  await press(page, RECORD).click();
+  await says(page, /Đã ghi cho S1\.01-0905/);
+
+  for (const [who, title, outcome, after] of [
+    [far, "Hạ giá: 4,2 tỷ còn 3,35 tỷ", "PriceLowered", { price: ty(3.35), status: "Active" }],
+    [sold, "Đã cọc", "Deposited", { price: ty(4.2), status: "Pending" }],
+  ] as const) {
+    await offered(page, who, title, "nothing was suggested");
+    const before = await book(w);
+    await press(page, "Xem lại rồi ghi").click();
+    await expect(panel(page)).toBeVisible();
+    await w.asked(1);
+    expect(await book(w), "recorded without a press").toEqual(before);
+    await button(page, "Lưu").click();
+    // A price this far off is asked about once more, as in a call.
+    if (who === far) await button(page, "Đúng, lưu giá này").click();
+    await says(page, new RegExp(`Đã ghi cho ${who.code.replace(".", "\\.")}`));
+    await expect(panel(page)).toHaveCount(0);
+    expect(await callsOf(w, who.listing), "source lost").toEqual([ZALO(outcome)]);
+    expect(await unitOf(w, who.listing)).toMatchObject({ ...after, confirmed: true });
+  }
+});
+
+scene("E4 · sửa rồi mới lưu, nguồn vẫn là tin Zalo", 420_000, async (page, w) => {
+  const a = await seller(w, 1, "S1.01-0905");
+  w.reads({ "4 tỷ 4": ["PriceRaised", "4 tỷ 4"] });
+  await said(w, a, "Giờ chị lên 4 tỷ 4 nhé");
+  await enter(page, w.D.email);
+  await offered(page, a, "Tăng giá: 4,2 tỷ lên 4,4 tỷ", "nothing was suggested");
+  await press(page, "Sửa").click();
+  const price = panel(page).getByRole("textbox", { name: "Giá mới" });
+  await expect(price).toHaveValue(/4,4/);
+  await price.fill("4,45 tỷ");
+  await button(page, "Lưu").click();
+  await says(page, /Đã ghi cho S1\.01-0905: Tăng giá lên 4,45 tỷ/);
+  expect(await callsOf(w, a.listing), "source lost").toEqual([ZALO("PriceRaised")]);
+  expect(await unitOf(w, a.listing)).toMatchObject({ price: ty(4.45) });
+  expect(
+    await w.rows("select edited from owner_reply_records where listing_id = $1", [a.listing]),
+  ).toEqual([{ edited: true }]);
+
+  // The door of an ordinary call knows no raised price.
+  const byHand = await page.request.patch(`/api/v1/listings/${a.listing}`, {
+    data: { version: 2, change: { field: "call", outcome: "PriceRaised", listPrice: ty(4.6) } },
+  });
+  expect(byHand.status(), await byHand.text()).toBeGreaterThanOrEqual(400);
+  expect(byHand.status()).toBeLessThan(500);
+  expect(await callsOf(w, a.listing)).toHaveLength(1);
+});
+
+scene("E4 · bỏ qua là của riêng người bỏ", 420_000, async (page, w, browser) => {
+  const a = await seller(w, 1, "S1.01-0905");
+  await w.unit(w.E, "S2.05-1508", [a.contactId], { price: ty(3) });
+  w.reads({ "giữ giá": ["PriceKept"] });
+  await said(w, a, "Vẫn giữ giá em nhé");
+  await enter(page, w.D.email);
+  await openInbox(page, a);
+  await expect(offer(page)).toBeVisible({ timeout: LOOKED_MS });
+  const before = await book(w);
+  await press(page, "Bỏ qua").click();
+  await expect(offer(page)).toHaveCount(0);
+  await openInbox(page, a);
+  await expect(entryOf(page, "Vẫn giữ giá")).toBeVisible();
+  await nothingOffered(page, w, "what was set aside came back");
+  expect(await book(w), "recorded without a press").toEqual(before);
+
+  const theirs = await another(browser, page, w.E.email);
+  await openInbox(theirs, a);
+  await expect(offer(theirs), "set aside for everybody").toBeVisible({ timeout: LOOKED_MS });
+});

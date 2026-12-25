@@ -1,0 +1,554 @@
+// The table of breaks of row ZL-6, read by pha.mjs. One line changes the product in a copy of the tree and runs the one test that
+// guards against it. Fields:
+//   of     the eval;  name  what is broken
+//   edits  [file, from, to]…: the text must stand there exactly once
+//   rules  [kind, name, from, to]…: a rule of the database, broken where the migrations write it last (pha-di-tru.mjs)
+//   sql    a statement added after the last migration, for what cannot be broken in place
+//   check  [test file, a piece of the test's name]
+//   want   the words the failed assertion must say; or `stays: true`: ANOTHER LAYER still refuses, so the test stays green
+// Where two layers guard one thing there are three lines: each layer broken alone stays green, both broken turn red. A single
+// break that stays green would otherwise read as a test that measures nothing.
+const M = "src/modules/messaging";
+const REPLY = `${M}/reply`;
+const UI = `${M}/ui/reply`;
+const unit = (name) => `tests/goi-y-tra-loi-${name}`;
+const db = (name) => `tests/db/goi-y-tra-loi-${name}.db.test.ts`;
+
+/** The three lines of a thing two layers guard. */
+const layers = ({ of, thing, one, two, also = {}, check, want }) => {
+  const both = (field) => [one, two, also].flatMap((layer) => layer[field] ?? []);
+  return [
+    { of, name: `${thing}: ${one.what} alone`, ...one, check, stays: true },
+    { of, name: `${thing}: ${two.what} alone`, ...two, check, stays: true },
+    {
+      ...{ of, name: `${thing}: both layers`, check, want },
+      ...{ edits: both("edits"), rules: both("rules") },
+    },
+  ];
+};
+
+const TOUCHED = [
+  `${REPLY}/judge.ts`,
+  "  if (unit.changedAt !== null && unit.changedAt.getTime() > burst.wroteAt.getTime()) return null;\n",
+  "",
+];
+const VERSION_SEEN = [
+  `${REPLY}/record.ts`,
+  'if (!unit || unit.version !== press.version) throw not("changed");',
+  'if (!unit) throw not("changed");',
+];
+const KEEPER_ASKED = [
+  `${REPLY}/record.ts`,
+  '  if (!(await keepsListing(client, press.listingId))) throw not("not-keeper");\n',
+  "",
+];
+const KEEPER_HELD = [
+  "luat",
+  "owner_reply_records_insert_by_permission",
+  "\n              and app.listing_kept_by_me(listing_id)",
+  "",
+];
+
+export const BREAKS = [
+  // ---- E1 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E1",
+    name: "an outcome is offered whatever the status of the unit",
+    edits: [
+      [
+        `${REPLY}/judge.ts`,
+        'if (outcome === "PriceNew" || !SUGGESTED_BY_STATUS[unit.status]?.includes(outcome)) return null;',
+        'if (outcome === "PriceNew") return null;',
+      ],
+    ],
+    check: [unit("chan.test.ts"), "answers all ninety cells as the design's table does"],
+    want: "outcome not allowed for status",
+  },
+  {
+    // The claim is one row of the database and the wait for it is one question in code: every screen that opens the reply gets
+    // a claim of its own only when both are gone.
+    of: "E1",
+    name: "every screen reads the reply for itself",
+    edits: [
+      [
+        `${REPLY}/store.ts`,
+        "on conflict (conversation_id, to_seq) do nothing returning id::text as id, reads`",
+        "on conflict (conversation_id, to_seq) do update set started_at = excluded.started_at returning id::text as id, reads`",
+      ],
+      [
+        `${REPLY}/store.ts`,
+        'if (row?.state === "reading" && now.getTime() - row.startedAt.getTime() < CLAIM_MS)',
+        "if (now.getTime() < 0)",
+      ],
+    ],
+    check: [db("doc"), "read once for two people and two screens"],
+    want: "read twice",
+  },
+  // ---- E2 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E2",
+    name: "a price is taken for one that stands in the message",
+    edits: [
+      [
+        `${REPLY}/judge.ts`,
+        "const found = said.find((p) => p.bare === named.bare && p.value === named.value);",
+        'const found = words.includes(raw.priceWords ?? "") ? named : undefined;',
+      ],
+    ],
+    check: [unit("chan.test.ts"), "price cut short"],
+    want: "price cut short",
+  },
+  {
+    of: "E2",
+    name: "a price is taken for one that stands in the message: the second look at every price alone",
+    edits: [
+      [
+        `${REPLY}/judge.ts`,
+        "    if (said.some((p) => p !== from && p !== to)) return null;\n",
+        "",
+      ],
+    ],
+    check: [unit("chan.test.ts"), "price cut short"],
+    stays: true,
+  },
+  {
+    of: "E2",
+    name: "a reply has no age",
+    edits: [
+      [
+        `${REPLY}/burst.ts`,
+        '  if (now.getTime() - wroteAt.getTime() > TOO_OLD_MS) return { none: "too-old" };\n',
+        "",
+      ],
+    ],
+    check: [unit("loat.test.ts"), "does not read an answer older than three days"],
+    want: "stale message suggested",
+  },
+  {
+    of: "E2",
+    name: "a unit touched since is offered all the same",
+    edits: [TOUCHED],
+    check: [unit("chan.test.ts"), "offers nothing on a unit touched after the owner wrote"],
+    want: "suggested on a listing changed since",
+  },
+  // ---- E3 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E3",
+    name: "one unit is taken for the one that is meant",
+    edits: [
+      [
+        `${REPLY}/judge.ts`,
+        'if (meant.length === 1 && (named.by === "whole" || !of.elsewhere))',
+        "if (meant.length > 0)",
+      ],
+    ],
+    check: [unit("can.test.ts"), "for D who keeps two and E who keeps one"],
+    want: "listing guessed",
+  },
+  ...layers({
+    of: "E3",
+    thing: "the units of every keeper are read",
+    one: {
+      what: "the question to the book",
+      edits: [
+        [
+          "src/modules/listings/reply-units.ts",
+          "where l.list_agent_user_id::text = current_setting('app.user_id', true)\n     and exists",
+          "where exists",
+        ],
+      ],
+    },
+    two: {
+      what: "the rule on who reads an owner",
+      rules: [
+        [
+          "luat",
+          "listing_owners_read_by_permission",
+          "= 'own'::text) AND app.listing_kept_by_me(listing_id))",
+          "= 'own'::text))",
+        ],
+      ],
+    },
+    check: [db("doc"), "read once for two people and two screens"],
+    want: "other keeper's listing leaked",
+  }),
+  // ---- E4 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E4",
+    name: "what is shown is recorded at once",
+    edits: [
+      [
+        `${M}/reply-http.ts`,
+        "Open, (within, id, { about }) =>\n      openReply(within, id, about, { limits: deps.limits(), ask, now }),\n",
+        `Open, async (within, id, { about }, who) => {
+      const got = await openReply(within, id, about, { limits: deps.limits(), ask, now });
+      if (typeof got !== "string" && got.suggestion?.offers.kind === "one") {
+        const { offer } = got.suggestion.offers;
+        await recordPress(within, who, id, {
+          ...{ requestId: crypto.randomUUID(), suggestionId: got.suggestion.id, listingId: offer.listingId },
+          ...{ version: offer.version, as: "offered", outcome: offer.outcome, price: offer.to },
+        });
+      }
+      return got;
+    },
+`,
+      ],
+    ],
+    check: [db("ghi"), "nothing pressed, nothing written"],
+    want: "recorded without a press",
+  },
+  {
+    of: "E4",
+    name: "the time the owner confirmed is forgotten for a message",
+    edits: [
+      [
+        "src/modules/listings/listings-http.ts",
+        "      l.feeInclusion ?? null,\n      at,\n",
+        '      l.feeInclusion ?? null,\n      source === "ZaloMessage" ? null : at,\n',
+      ],
+    ],
+    check: [db("ghi"), "PriceLowered on a unit that is Active"],
+    want: "not confirmed like a call",
+  },
+  {
+    of: "E4",
+    name: "what a message said is saved as a call",
+    edits: [[`${REPLY}/record.ts`, '    { source: "ZaloMessage" },\n', ""]],
+    check: [db("ghi"), "nothing pressed, nothing written"],
+    want: "source lost",
+  },
+  // ---- E5 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E5",
+    name: "the row of a suggestion and a unit is no lock",
+    sql: "alter table owner_reply_records drop constraint owner_reply_records_pkey;",
+    check: [db("bang"), "one unit is recorded once from one suggestion"],
+    want: "recorded twice",
+  },
+  {
+    // The first words of that test are «recorded twice»: with the lock gone in code alone nothing is written twice, because the
+    // version of the unit is asked too, and the second person is told something that is not so.
+    of: "E5",
+    name: "a second press does not wait for the first one's row",
+    edits: [
+      [
+        `${REPLY}/record.ts`,
+        "on conflict (suggestion_id, listing_id) do nothing`",
+        "on conflict (suggestion_id, listing_id) do update set request_id = excluded.request_id`",
+      ],
+    ],
+    check: [db("ghi"), "twenty presses at once"],
+    want: "a press that did not write is told otherwise",
+  },
+  ...layers({
+    of: "E5",
+    thing: "a unit whose price changed since is recorded",
+    one: { what: "the version the person saw", edits: [VERSION_SEEN] },
+    two: { what: "when the unit was last touched", edits: [TOUCHED] },
+    also: {
+      edits: [
+        [
+          `${REPLY}/record.ts`,
+          "{ id: press.listingId, version: press.version, change },",
+          "{ id: press.listingId, version: unit.version, change },",
+        ],
+      ],
+    },
+    check: [db("ghi"), "changed: said so, and nothing is written"],
+    want: "recorded on a changed listing",
+  }),
+  {
+    of: "E5",
+    name: "a newer message is asked about before what was recorded",
+    edits: [
+      [
+        `${REPLY}/record.ts`,
+        "  if (before) return before;\n",
+        `  const asked = await readTalk(client, talkId);
+  if (asked && (await standingOf(client, asked, press.suggestionId)) === "newer") throw not("newer");
+  if (before) return before;
+`,
+      ],
+    ],
+    check: [db("ghi"), "sent again after the line dropped"],
+    want: "said not recorded after recording",
+  },
+  // ---- E6 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E6",
+    name: "the messages wait until the reply was read",
+    edits: [
+      [
+        `${REPLY}/store.ts`,
+        "export async function readRecorded(client: DbClient, talkId: string): Promise<RecordedLine[]> {\n",
+        `export async function readRecorded(client: DbClient, talkId: string): Promise<RecordedLine[]> {
+  const reading = "select 1 from owner_reply_suggestions where conversation_id = $1 and state = 'reading'";
+  while ((await client.query(reading, [talkId])).rows.length > 0) await client.query("select pg_sleep(0.1)");
+`,
+      ],
+    ],
+    check: [db("doc"), "two who open it during one slow reading"],
+    want: "thread waits for the model",
+  },
+  {
+    of: "E6",
+    name: "a reading is counted after the machine was asked",
+    edits: [
+      [
+        `${REPLY}/store.ts`,
+        "  if (!(await takeReading(client, limits.perDay, at))) throw new DaySpent();\n",
+        "",
+      ],
+      [
+        `${REPLY}/store.ts`,
+        "  await within((client) => settle(client, seen.claim, got));\n",
+        `  await within((client) => takeReading(client, deps.limits.perDay, deps.now()));
+  await within((client) => settle(client, seen.claim, got));
+`,
+      ],
+    ],
+    check: [db("doc"), "twenty openings with one reading left"],
+    want: "over the daily cap",
+  },
+  {
+    of: "E6",
+    name: "the counter of the day has no end",
+    edits: [
+      [
+        `${REPLY}/switch.ts`,
+        "do update set calls = d.calls + 1 where d.calls < $2`",
+        "do update set calls = d.calls + 1 where $2::int > 0`",
+      ],
+    ],
+    check: [db("bang"), "twenty who ask with one reading left"],
+    want: "over the daily cap",
+  },
+  // ---- E7 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E7",
+    name: "the words leave as they were typed",
+    edits: [
+      [
+        `${REPLY}/outgoing.ts`,
+        "const [question, ...said] = lines.map((l) => maskNames(l.shown, words));",
+        "const [question, ...said] = leaving;",
+      ],
+    ],
+    check: [unit("che.test.ts"), "holds no "],
+    want: "personal data left the company",
+  },
+  {
+    of: "E7",
+    name: "the words leave though it is not known whose name to hide",
+    edits: [
+      [
+        `${REPLY}/store.ts`,
+        "if (!owner?.name.trim() || members.length === 0) return null;",
+        "if (members.length === 0) return null;",
+      ],
+      [`${REPLY}/store.ts`, "owner: [owner.name],", "owner: owner ? [owner.name] : [],"],
+    ],
+    check: [db("doc"), "nothing leaves when the owner's own contact cannot be read"],
+    want: "answered without knowing whom to hide",
+  },
+  {
+    of: "E7",
+    name: "any mark of a measure will do",
+    edits: [
+      [
+        `${REPLY}/release.ts`,
+        `    !written(measured.at) ||
+    measured.model !== of.model ||
+    measured.words !== reading.words ||
+    measured.code !== reading.code
+`,
+        "    false\n",
+      ],
+    ],
+    check: [unit("dau.test.ts"), "is shut after a measure of"],
+    want: "switch opened without a passing measure",
+  },
+  {
+    of: "E7",
+    name: "what is handed over holds the mark of the transfer file",
+    edits: [
+      [
+        `${REPLY}/release-marks.ts`,
+        "export const TRANSFER_REVIEWED: TransferReviewed | null = null;",
+        'export const TRANSFER_REVIEWED: TransferReviewed | null = { by: "[Tên]", on: "2026-12-25", ownersWord: "cho bật" };',
+      ],
+    ],
+    check: [unit("dau.test.ts"), "is shut in what is committed"],
+    want: "switch opened without the owner's word on the transfer file",
+  },
+  {
+    of: "E7",
+    name: "the server does not ask for the marks when the switch is turned on",
+    edits: [
+      [`${REPLY}/switch.ts`, "  if (on && limits.shut) return { refused: limits.shut };\n", ""],
+    ],
+    check: [db("doc"), "shut, it cannot be turned on"],
+    want: "switch opened without the owner's word on the transfer file",
+  },
+  {
+    of: "E7",
+    name: "a new company has reading on",
+    edits: [
+      [
+        `${REPLY}/switch.ts`,
+        "return (rows as { reading: boolean }[])[0]?.reading ?? false;",
+        "return (rows as { reading: boolean }[])[0]?.reading ?? true;",
+      ],
+    ],
+    check: [db("doc"), "is off for a brokerage nobody turned on"],
+    want: "reading on for a new company",
+  },
+  // ---- E8 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E8",
+    name: "the five tables have no rule by row",
+    sql: ["suggestions", "records", "dismissals", "call_days", "switches"]
+      .map((table) => `alter table owner_reply_${table} disable row level security;`)
+      .join("\n"),
+    check: [db("bang"), "every person × five tables"],
+    want: "row level security missing",
+  },
+  // With both gone the unit is still not among the person's own when the offers are worked out: nothing is written, and the
+  // answer names the wrong reason, which is what turns red.
+  ...layers({
+    of: "E8",
+    thing: "who does not keep the unit records it",
+    one: { what: "the question in code", edits: [KEEPER_ASKED] },
+    two: { what: "the rule of the database", rules: [KEEPER_HELD] },
+    check: [db("ghi"), "a press with another unit"],
+    want: "recorded on another listing",
+  }),
+  ...layers({
+    of: "E8",
+    thing: "the unit the browser names is believed",
+    one: {
+      what: "that it is one of this owner's",
+      edits: [
+        [
+          `${REPLY}/record.ts`,
+          "const unit = units.find((one) => one.listingId === press.listingId);",
+          "const unit = units.find((one) => one.listingId === press.listingId) ?? { version: press.version };",
+        ],
+      ],
+    },
+    two: {
+      what: "that it was offered",
+      edits: [
+        [
+          `${REPLY}/record.ts`,
+          "const offer = offerOf(offers, press.listingId);",
+          "const offer = offerOf(offers, press.listingId) ?? offerOf(offers, units[0]?.listingId ?? \"\");",
+        ],
+      ],
+    },
+    check: [db("ghi"), "a press with another unit"],
+    want: "recorded on another listing",
+  }),
+  {
+    of: "E8",
+    name: "the note of the call comes with what was recorded",
+    edits: [
+      [
+        `${REPLY}/store.ts`,
+        "r.recorded_at as at, r.to_seq::text as under`;",
+        "r.recorded_at as at, r.to_seq::text as under, (select c.note from owner_calls c where c.id = r.call_id) as note`;",
+      ],
+    ],
+    check: [db("ghi"), "«Tăng giá» from the message"],
+    want: "call note leaked",
+  },
+  {
+    of: "E8",
+    name: "a team lead is refused by the name of the role",
+    edits: [
+      [
+        `${REPLY}/store.ts`,
+        '  if (units.length === 0) return "forbidden";\n',
+        `  const { rows: roles } = await client.query("select app.allowed('viewConversations') as may");
+  if (units.length === 0 || (roles as { may: string }[])[0]?.may === "company") return "forbidden";
+`,
+      ],
+      // What the test reads of a refusal is no suggestion at all.
+      [
+        "tests/db/goi-y-tra-loi-world.ts",
+        "  view === null ? [] : view.offers.kind",
+        "  !view ? [] : view.offers.kind",
+      ],
+    ],
+    check: [db("doc"), "nobody without a unit of this owner"],
+    want: "keeper refused by role",
+  },
+  {
+    of: "E8",
+    name: "a locked conversation is read",
+    edits: [[`${REPLY}/store.ts`, "  if (talk.locked) return NOTHING;\n", ""]],
+    check: [db("doc"), "nothing in a conversation that may not be the owner's"],
+    want: "suggested in a locked conversation",
+  },
+  // ---- E9 -------------------------------------------------------------------------------------------------------------
+  {
+    of: "E9",
+    name: "a failure is logged with what was sent",
+    edits: [
+      [
+        `${REPLY}/ask.ts`,
+        "    say(outcomeOf(err, signal), paid ? err : undefined);\n",
+        '    say(outcomeOf(err, signal), paid ? err : undefined);\n    console.warn("[tra-loi-chu-nha] failed", JSON.stringify(request));\n',
+      ],
+    ],
+    check: [unit("goi-may.test.ts"), "writes no word of a message or of the answer anywhere"],
+    want: "message text in log",
+  },
+  {
+    of: "E9",
+    name: "the reading stays when the owner is erased",
+    sql: "alter table owner_reply_suggestions drop constraint owner_reply_suggestions_conversation;",
+    check: [db("bang"), "takes the readings, the records and who set them aside"],
+    want: "still linked to a person",
+  },
+  // ---- E11 ------------------------------------------------------------------------------------------------------------
+  {
+    of: "E11",
+    name: "a sentence of the table says something else",
+    edits: [
+      [
+        `${UI}/copy.ts`,
+        "vừa đổi. Xem lại ${NOUN} rồi ghi.`",
+        "vừa đổi. Tải lại trang.`",
+      ],
+    ],
+    check: [unit("khoi.test.tsx"), "every row of the state table > changed"],
+    want: "state sentence differs",
+  },
+  {
+    of: "E11",
+    name: "a suggestion takes the focus as it comes",
+    edits: [
+      [
+        `${UI}/reply-block.tsx`,
+        '      <Press onPress={() => feed.press(offer)} opens={offer.press === "review"}>\n',
+        '      <Press onShown={takeFocus} onPress={() => feed.press(offer)} opens={offer.press === "review"}>\n',
+      ],
+    ],
+    check: [unit("khoi.test.tsx"), "is not taken by a suggestion that comes"],
+    want: "focus stolen",
+  },
+  {
+    of: "E11",
+    name: "what was recorded takes the focus from who writes",
+    edits: [
+      [
+        `${UI}/reply-block.tsx`,
+        "    if (fresh && focusIsLost()) place.current?.focus();\n",
+        "    if (fresh) place.current?.focus();\n",
+      ],
+    ],
+    check: [unit("khoi.test.tsx"), "stays with a person who writes meanwhile"],
+    want: "focus stolen",
+  },
+];

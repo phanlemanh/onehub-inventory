@@ -1,0 +1,242 @@
+// The switch that lets the machine read what owners write (row ZL-6, E7, and its four rows of the state table, E11): who may turn
+// it, what is said beside it, and the very bytes that leave once it is on. The dev server is given the two marks this needs, made
+// up in playwright.db.config.ts. With E2E_OWNER_REPLY_MARKS='' it has what the repository holds, and other scenes run: nobody can
+// turn it on. Every way of writing a number or a name is asked of the rule in tests/goi-y-tra-loi-{che,ten}.test.ts.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page } from "@playwright/test";
+
+import { MEASURED, TRANSFER_REVIEWED } from "../../src/modules/messaging/reply/release-marks";
+import { dungYen } from "../e2e/dung-yen";
+import type { Scenes } from "./giao-san";
+import { another, door, enter, entryOf, openInbox, send } from "./hop-thu-san";
+import {
+  desk,
+  type Desk,
+  LOOKED_MS,
+  nothingOffered,
+  offer,
+  said,
+  seller,
+  spend,
+  ty,
+  wordsIn,
+} from "./goi-y-tra-loi-san";
+import { openPage, until } from "./zalo-san";
+
+export const SCENES: Scenes = {};
+const scene = desk(SCENES);
+const MARKED = process.env["E2E_OWNER_REPLY_MARKS"] !== "";
+
+// Word for word from the design the owner approved, and never from the code.
+const NAME = "Gợi ý kết quả từ tin của chủ nhà";
+const FACTS = [
+  "Bật thì câu trả lời của chủ nhà và câu hỏi ngay trước đó được gửi cho Claude, một dịch vụ AI ở nước ngoài, khi Đầu chủ mở cuộc trò chuyện.",
+  "Trước khi gửi, máy che số điện thoại, số tài khoản, số giấy tờ, email, tên chủ nhà và tên người của sàn. Vẫn có thể còn sót: tên người khác, tên viết không dấu, biệt danh, địa chỉ, số viết bằng chữ hoặc bị chữ chen giữa, và số tài khoản hay số giấy tờ không ghi rõ là số gì.",
+  "Claude xoá trong 30 ngày, trừ khi luật đòi giữ hay tin bị gắn cờ vi phạm.",
+  "Tắt thì không tin nào được gửi đi.",
+];
+const part = (page: Page) => page.locator('[data-slot="reading-switch"]');
+const lever = (page: Page) => page.getByRole("switch", { name: NAME });
+const readingDoor = (page: Page, on: boolean) => door(page, "PUT", "/reading", { on });
+const isOn = async (w: Desk) =>
+  (
+    await w.rows<{ reading: boolean }>(
+      "select reading from owner_reply_switches where company_id = $1",
+      [w.companyId],
+    )
+  )[0]?.reading ?? false;
+const today = () =>
+  new Intl.DateTimeFormat("vi-VN", {
+    ...{ day: "2-digit", month: "2-digit", year: "numeric" },
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date());
+
+/** One row of the state table: its words, at the four sizes, in light and dark. */
+async function state(
+  page: Page,
+  name: "off" | "on" | "spent" | "unavailable",
+  line: string | null,
+) {
+  await openPage(page);
+  await expect(part(page), `state sentence differs: ${name}`).toHaveAttribute("data-state", name);
+  expect(await part(page).getByRole("listitem").allInnerTexts(), "state sentence differs").toEqual(
+    FACTS,
+  );
+  if (line) await expect(part(page).getByText(line, { exact: true }), line).toBeVisible();
+  const whole = page.viewportSize()!;
+  for (const [width, height] of [
+    [360, 800],
+    [414, 896],
+    [1024, 768],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await part(page).scrollIntoViewIfNeeded();
+    const sideways = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(sideways, `${name} scrolls sideways at ${width}`).toBe(0);
+    await expect(part(page).locator("button:disabled, [aria-disabled=true]")).toHaveCount(0);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await dungYen(page);
+      const { violations } = await new AxeBuilder({ page })
+        .include('[data-slot="reading-switch"]')
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(
+        violations.map((v) => v.id),
+        `${name} at ${width}, ${colorScheme}`,
+      ).toEqual([]);
+    }
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize(whole);
+}
+
+if (MARKED) {
+  scene(
+    "E7 · sàn mới thì tắt, Quản trị sàn bật và tắt",
+    600_000,
+    async (page, w, browser) => {
+      const a = await seller(w, 1, "S1.01-0905");
+      w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+      await said(w, a, "Để 4 tỷ 1 nhé em");
+      const theirs = {} as Record<"D" | "G" | "K", Page>;
+      await enter(page, w.Q.email);
+      for (const who of ["D", "G", "K"] as const)
+        theirs[who] = await another(browser, page, w[who].email);
+      await openInbox(theirs.D, a);
+      await expect(entryOf(theirs.D, "Để 4 tỷ 1")).toBeVisible();
+      await nothingOffered(theirs.D, w, "reading on for a new company");
+      expect(w.machine.requests, "reading on for a new company").toEqual([]);
+
+      await state(page, "off", null);
+      for (const who of ["D", "G", "K"] as const)
+        for (const on of [true, false]) {
+          const { status, text } = await readingDoor(theirs[who], on);
+          expect(status, `${who} may turn the switch: ${text}`).toBe(403);
+        }
+      expect(await isOn(w)).toBe(false);
+
+      // By the keyboard alone.
+      await openPage(page);
+      await expect(lever(page)).not.toBeChecked();
+      await lever(page).focus();
+      await page.keyboard.press("Space");
+      await expect(lever(page)).toBeChecked();
+      const since = `${w.Q.name} bật ngày ${today()}.`;
+      await expect(part(page).getByText(since)).toBeVisible();
+      expect(await isOn(w)).toBe(true);
+      for (const who of ["D", "G", "K"] as const)
+        expect((await readingDoor(theirs[who], false)).status, who).toBe(403);
+      await state(page, "on", since);
+
+      await openInbox(theirs.D, a);
+      await expect(offer(theirs.D)).toBeVisible({ timeout: LOOKED_MS });
+      expect(w.machine.requests).toHaveLength(1);
+      await spend(w, 200);
+      await state(page, "spent", "Hôm nay sàn đã hết 200 lượt đọc tin. Mai máy đọc tiếp.");
+
+      await openPage(page);
+      await lever(page).click();
+      await expect(lever(page)).not.toBeChecked();
+      await expect(part(page)).toHaveAttribute("data-state", "off");
+      await openInbox(theirs.D, a);
+      await expect(entryOf(theirs.D, "Để 4 tỷ 1")).toBeVisible();
+      await nothingOffered(theirs.D, w, "still suggested with reading off");
+      expect(w.machine.requests, "asked with reading off").toHaveLength(1);
+    },
+    { reading: false },
+  );
+
+  scene("E7 · đúng những chữ rời khỏi sàn", 420_000, async (page, w) => {
+    const P = await w.person("ListAgent", "Quyên");
+    const a = await seller(w, 1, "S1.01-0905", { keeper: P, name: "Hằng" });
+    await w.owner.query(
+      `insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles, called_at)
+       values ($1, $2, 'Talked', 'chuoi-ghi-chu-noi-bo', $3, '{ListAgent}', now() - interval '3 days')`,
+      [w.companyId, a.listing, P.id],
+    );
+    w.reads({ "4.100.000.000": ["PriceLowered", "4.100.000.000"] });
+    await said(w, a, "chuoi-tin-hom-truoc");
+    await enter(page, P.email, a);
+    await until(() => w.machine.requests.length === 1, "never read", LOOKED_MS);
+    await send(page, "Chị Hằng ơi, chị để giá bao nhiêu ạ?");
+    await until(
+      async () =>
+        (await w.entries(a.contactId)).some((e) => e.kind === "out" && e.delivery === "delivered"),
+      "the question was not sent",
+      LOOKED_MS,
+    );
+    const HIDDEN = [
+      ...["0900000001", "0900.000.001", "0900 000 001", "+84 900 000 001"],
+      ...["1234567890123", "ten@example.test", "example.test/a?b=1", "Hằng", "Quyên"],
+    ];
+    const lines = [
+      "Chị Hằng đây em Quyên, số chị 0900000001 hay 0900.000.001, 0900 000 001, +84 900 000 001",
+      "stk 1234567890123, thư ten@example.test, xem https://example.test/a?b=1",
+      "Đăng giá 4.100.000.000 nhé",
+    ];
+    for (const hidden of HIDDEN)
+      expect(lines.join("\n"), `${hidden} was never written`).toContain(hidden);
+    await said(w, a, ...lines);
+    await openInbox(page, a);
+    await expect(offer(page)).toContainText("Hạ giá: 4,2 tỷ còn 4,1 tỷ", { timeout: LOOKED_MS });
+
+    expect(w.machine.requests).toHaveLength(2);
+    const last = w.machine.requests[1]!;
+    const sent = wordsIn(last);
+    expect(sent.asked, "the question before it is missing").toContain("giá bao nhiêu");
+    expect(sent.said.join("\n"), "the price did not get through").toContain("4.100.000.000");
+    for (const hidden of [
+      ...HIDDEN,
+      ...["chuoi-tin-hom-truoc", "chuoi-ghi-chu-noi-bo", "S1.01-0905", a.user],
+    ])
+      expect(last.raw, `personal data left the company: ${hidden}`).not.toContain(hidden);
+    expect(JSON.stringify(sent).length).toBeLessThanOrEqual(2_000);
+  });
+} else {
+  const SHUT = MEASURED
+    ? "Chưa bật được: phần hồ sơ gửi dữ liệu ra nước ngoài chưa xem xong."
+    : "Chưa bật được: phần đọc tin chưa đo đạt mức đúng.";
+  const OPENED = "switch opened without the owner's word on the transfer file";
+
+  scene(
+    "E7 · bản giao ra không ai bật được",
+    300_000,
+    async (page, w) => {
+      expect(TRANSFER_REVIEWED, OPENED).toBeNull();
+      await enter(page, w.Q.email);
+      await state(page, "unavailable", SHUT);
+      await expect(lever(page), OPENED).toHaveCount(0);
+      const { status, body, text } = await readingDoor(page, true);
+      expect(status >= 400 || "refused" in body, `${OPENED}: ${text}`).toBe(true);
+      expect(await isOn(w), OPENED).toBe(false);
+    },
+    { reading: false },
+  );
+
+  scene(
+    "E7 · sàn đang bật mà dấu không còn thì không đọc, tắt vẫn được",
+    420_000,
+    async (page, w, browser) => {
+      const a = await seller(w, 1, "S1.01-0905", { price: ty(4.2) });
+      w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+      await said(w, a, "Để 4 tỷ 1 nhé em");
+      await enter(page, w.Q.email);
+      const theirs = await another(browser, page, w.D.email);
+      await openInbox(theirs, a);
+      await expect(entryOf(theirs, "Để 4 tỷ 1")).toBeVisible();
+      await nothingOffered(theirs, w, OPENED);
+      expect(w.machine.requests, OPENED).toEqual([]);
+
+      await state(page, "unavailable", SHUT);
+      await expect(lever(page)).toBeChecked();
+      await lever(page).click();
+      await expect(lever(page)).toHaveCount(0);
+      expect(await isOn(w)).toBe(false);
+      expect(w.machine.requests, OPENED).toEqual([]);
+    },
+  );
+}

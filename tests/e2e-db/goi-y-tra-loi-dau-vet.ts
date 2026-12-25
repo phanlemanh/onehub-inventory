@@ -1,0 +1,169 @@
+// What an owner wrote stays in the conversation, is gone with them, and never reaches a customer (row ZL-6, E9).
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect } from "@playwright/test";
+
+import { DIST_DIR } from "../../playwright.db.config";
+import { another, enter, entryOf, openInbox } from "./hop-thu-san";
+import type { Scenes } from "./giao-san";
+import {
+  callsOf,
+  desk,
+  type Desk,
+  ended,
+  LOOKED_MS,
+  offered,
+  panel,
+  press,
+  type Reads,
+  RECORD,
+  said,
+  says,
+  seller,
+} from "./goi-y-tra-loi-san";
+import { button, seenIn, until } from "./zalo-san";
+
+export const SCENES: Scenes = {};
+const scene = desk(SCENES);
+const MARK = "chuoi-tin-cua-chu";
+
+/** What the dev server of this run wrote on its console. */
+const serverLog = () =>
+  readdirSync(DIST_DIR, { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith("next-development.log"))
+    .map((name) => readFileSync(join(DIST_DIR, name), "utf8"))
+    .join("\n");
+/** Every row of the company in this table, as text. */
+const rowsOf = async (w: Desk, table: string) =>
+  (
+    await w.rows<{ row: string }>(`select t::text as row from ${table} t where company_id = $1`, [
+      w.companyId,
+    ])
+  )
+    .map(({ row }) => row)
+    .join("\n");
+const OWN_TABLES = [
+  "owner_reply_suggestions",
+  "owner_reply_records",
+  "owner_reply_dismissals",
+  "owner_reply_call_days",
+];
+const BOOKS = ["owner_calls", "listing_events", "listings"];
+
+scene("E9 · chữ của tin chỉ ở bảng tin", 900_000, async (page, w) => {
+  const fault = `loi kem ${MARK}`;
+  const ENDS: [what: string, reads: Reads[string], state: string][] = [
+    ["ghi", ["PriceLowered", "4 tỷ 1"], "suggested"],
+    ["sua", ["PriceLowered", "4 tỷ 1"], "suggested"],
+    ["bo qua", ["PriceLowered", "4 tỷ 1"], "suggested"],
+    ["khong ro", ["none"], "none"],
+    ["tu choi", { as: "refusal" }, "failed"],
+    ["loi may", { as: "status", status: 500, message: fault }, "failed"],
+    ["tra rac", { as: "text", text: fault }, "failed"],
+    ["im", { as: "wait", ms: 11_000, then: { as: "refusal" } }, "failed"],
+  ];
+  await enter(page, w.D.email);
+  for (const [n, [what, reads, state]] of ENDS.entries()) {
+    const a = await seller(w, n + 1, `S1.01-090${n + 1}`);
+    w.reads({ [`(${what})`]: reads });
+    const id = await said(w, a, `Để 4 tỷ 1 nhé ${MARK} (${what})`);
+    await openInbox(page, a);
+    await expect(entryOf(page, MARK)).toBeVisible();
+    await ended(w, id, state, `never ended: ${what}`);
+    if (what === "ghi") await press(page, RECORD).click({ timeout: LOOKED_MS });
+    if (what === "sua") {
+      await press(page, "Sửa").click({ timeout: LOOKED_MS });
+      await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
+      await button(page, "Lưu").click();
+    }
+    if (what === "bo qua") await press(page, "Bỏ qua").click({ timeout: LOOKED_MS });
+    if (what === "ghi" || what === "sua") await says(page, /Đã ghi cho S1\.01-/);
+  }
+  await until(
+    async () =>
+      (await w.rows("select 1 from owner_reply_dismissals where company_id = $1", [w.companyId]))
+        .length === 1,
+    "nothing was set aside",
+    LOOKED_MS,
+  );
+  expect(await rowsOf(w, "conversation_entries"), "the mark was never here").toContain(MARK);
+  expect(w.machine.requests[0]!.raw, "the mark never left").toContain(MARK);
+  for (const table of [...OWN_TABLES, ...BOOKS]) {
+    const rows = await rowsOf(w, table);
+    expect(rows, `${table} is empty`).not.toBe("");
+    expect(rows, `message text in ${table}`).not.toContain(MARK);
+  }
+  expect(await seenIn(w, MARK), "message text in log").not.toContain("log");
+  // The log is written a moment after the line is said.
+  await expect.poll(serverLog, "the server logged no reading").toContain("[tra-loi-chu-nha]");
+  expect(serverLog(), "message text in log").not.toContain(MARK);
+});
+
+scene("E9 · xoá dữ liệu của chủ nhà", 420_000, async (page, w, browser) => {
+  const a = await seller(w, 1, "S1.01-0905");
+  w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  const id = await said(w, a, `Để 4 tỷ 1 nhé ${MARK}`);
+  await enter(page, w.D.email);
+  await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing was suggested");
+  const [{ suggestion }] = (await w.rows<{ suggestion: string }>(
+    "select id::text as suggestion from owner_reply_suggestions where conversation_id = $1",
+    [id],
+  )) as [{ suggestion: string }];
+  await press(page, RECORD).click();
+  await says(page, /Đã ghi cho S1\.01-0905: /);
+
+  const lead = await another(browser, page, w.G.email);
+  const [{ version }] = (await w.rows<{ version: number }>(
+    "select version from contacts where id = $1",
+    [a.contactId],
+  )) as [{ version: number }];
+  const erased = await lead.request.post(`/api/v1/contacts/${a.contactId}/erase`, {
+    data: { version, requestedOn: new Date().toISOString().slice(0, 10) },
+  });
+  expect(erased.status(), await erased.text()).toBe(200);
+  for (const table of OWN_TABLES.filter((name) => name !== "owner_reply_call_days"))
+    expect(await rowsOf(w, table), `still linked to a person: ${table}`).toBe("");
+  expect(await callsOf(w, a.listing), "the call went with the person").toEqual([
+    { outcome: "PriceLowered", source: "ZaloMessage", note: null },
+  ]);
+  for (const table of BOOKS)
+    for (const pointer of [id, a.contactId, suggestion, a.user])
+      expect(await rowsOf(w, table), `still linked to a person: ${table}`).not.toContain(pointer);
+  expect(await seenIn(w, MARK), "still linked to a person").not.toContain("database");
+});
+
+scene("E9 · không gì của lần đọc tới khách", 420_000, async (page, w) => {
+  const a = await seller(w, 1, "S1.01-0905");
+  w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  await said(w, a, `Để 4 tỷ 1 nhé ${MARK}`);
+  await enter(page, w.D.email);
+  await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing was suggested");
+  await press(page, RECORD).click();
+  await says(page, /Đã ghi cho S1\.01-0905: /);
+
+  const link = await page.request.post("/api/v1/share-links", {
+    data: { listingIds: [a.listing], recipientName: "[Tên]" },
+  });
+  expect(link.status(), await link.text()).toBe(201);
+  const links = await page.request.get("/api/v1/share-links");
+  expect(await links.text(), "the link is not in the list").toContain(a.listing);
+  const units = await (await page.request.get("/inventory")).text();
+  const copied = /copyText\W+([^"\\]*)/.exec(units)?.[1] ?? "";
+  // The new price is what a customer is meant to see, and nothing of how it came.
+  expect(copied, "no text for a customer").toContain("4,1 tỷ");
+  for (const text of [await link.text(), await links.text(), copied])
+    for (const inner of [
+      MARK,
+      "ZaloMessage",
+      "PriceLowered",
+      "Hạ giá",
+      "Zalo",
+      "Máy đoán",
+      "4,2 tỷ",
+    ])
+      expect(text, `${inner} went to a customer`).not.toContain(inner);
+  // The customer's own page is row 17. The day it answers, this turns red: look for the same words on it.
+  const { url } = (await link.json()) as { url: string };
+  expect((await page.request.get(url)).status(), "the customer's page is there").toBe(404);
+});

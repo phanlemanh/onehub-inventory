@@ -73,7 +73,7 @@ describe("one press", () => {
     const before = await book(w, a.unit.id);
     await la.open(a.talk);
     expect(await book(w, a.unit.id), "recorded without a press").toEqual(before);
-    expect(before.calls).toEqual([]);
+    expect(before.calls, "recorded without a press").toEqual([]);
 
     const { status, body } = await la.record(a.talk, pressOf(shown));
     expect(status).toBe(200);
@@ -220,10 +220,11 @@ describe("never twice", () => {
     const got = await Promise.all(
       Array.from({ length: 20 }, () => la.record(a.talk, pressOf(shown))),
     );
-    expect(got.map((g) => [g.status, Object.keys(g.body)])).toEqual(
-      got.map(() => [200, ["recorded"]]),
-    );
     expect((await book(w, a.unit.id)).calls, "recorded twice").toHaveLength(1);
+    expect(
+      got.map((g) => [g.status, Object.keys(g.body)]),
+      "a press that did not write is told otherwise",
+    ).toEqual(got.map(() => [200, ["recorded"]]));
     expect((await book(w, a.unit.id)).row).toMatchObject({ version: 2 });
   });
 
