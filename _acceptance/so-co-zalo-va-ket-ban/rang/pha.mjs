@@ -3,7 +3,7 @@
 // still fits its one place. Each break changes one place of the product in a copy of the tree (cay.mjs) and runs the test
 // that guards it. Exit 0 only when every break turned its test red with the pinned message. The lightest test that sees the
 // break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT. A break of a
-// function of the database is made in the last migration that defines it (cay.mjs, `broken`).
+// function or a policy of the database is made in the last migration that defines it (cay.mjs, `broken`).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -986,7 +986,7 @@ if (id === "vua") {
       const { rel } = broken(ROOT, file, from, to);
       if (rel !== file) {
         moved += 1;
-        console.log(`${of} ${name}: made in ${rel}, which writes the function again`);
+        console.log(`${of} ${name}: made in ${rel}, which writes it again`);
       }
     } catch (error) {
       bad += 1;
@@ -1034,7 +1034,9 @@ try {
     const { rel, text } = broken(dir, file, from, to);
     const whole = readFileSync(join(dir, rel), "utf8");
     writeFileSync(join(dir, rel), text);
-    ok = red(`${of} ${name}`, want, "npx", check, opts) && ok;
+    // The sample company is what the pages show with no database named: an address in the shell would open the sign-in.
+    const env = check[0] === "playwright" ? { ...opts.env, DATABASE_URL: "" } : opts.env;
+    ok = red(`${of} ${name}`, want, "npx", check, { ...opts, env }) && ok;
     writeFileSync(join(dir, rel), whole);
   }
 } catch (error) {

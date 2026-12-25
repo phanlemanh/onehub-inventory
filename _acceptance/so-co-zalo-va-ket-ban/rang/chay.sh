@@ -97,7 +97,8 @@ case "${1:-}" in
   E7) chay E7 && bash db/scripts/cach-ly.sh && pha E7 ;;
   # The breaks of «only one press at a time» are cases of the two static tests themselves.
   E9) chay E9 && pha danh-sach ;;
-  E10) npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
+  # No database named, as in `make e2e`: with the address of a .env.local the sample company would open the sign-in.
+  E10) DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
   E11) chay E11 && node "$R/doc-thu-that.mjs" ;;
   danh-sach) danh_sach ;;
   # The frames E10U judges.
