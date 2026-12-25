@@ -664,6 +664,27 @@ export function probesOf(
           }),
         );
     }
+  // The first message to an owner (row ZL-5): asked by the service for whoever pressed, and in a session about the person of it.
+  for (const u of ["LA", "X", "K", "L"])
+    for (const [name, talk] of both(has.talks)) {
+      const id = w.id[u as "X"];
+      asks(
+        `${u} may go first in ${name}`,
+        null,
+        "select app.messaging_may_go_first($1, $2) as r",
+        talk,
+        id,
+      );
+      asks(
+        `${u} may go first in ${name}, in a session`,
+        null,
+        `select r from (with s as materialized (select set_config('app.user_id', $2, true) as u, set_config('app.company_id', $3, true) as c)
+                        select app.messaging_may_go_first($1, $2) as r from s where s.u <> '' and s.c <> '') q`,
+        talk,
+        id,
+        w.A,
+      );
+    }
   for (const u of ["LA", "X", "K"])
     for (const [c, contact] of both(has.contacts))
       for (const [l, listing] of both(has.listings))

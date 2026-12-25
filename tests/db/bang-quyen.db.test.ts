@@ -2672,6 +2672,8 @@ const REVIEWED_DEFINERS = [
   // (_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl nhan-chu-nha-tu-hom-nay#d-20261224T142617Z-49).
   "app.messaging_ask_refusal",
   "app.messaging_may_send",
+  // Row ZL-5 (migration 079): who may write first to an owner who is a friend.
+  "app.messaging_may_go_first",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

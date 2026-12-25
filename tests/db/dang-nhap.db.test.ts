@@ -655,8 +655,10 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // trigger of 075 that ends an assignment when a conversation moves (end_assignment_on_move; the one that writes its line
     // is the messaging role's): 54 + 1; and the six of migration 076 (contact_number_ids, messaging_kept, messaging_sides,
     // messaging_numbers, messaging_pointed, messaging_number_withheld): 55 + 6; and row ZL-5's question whether a person
-    // still keeps a unit of this owner (migration 078: messaging_ask_refusal; nhan-chu-nha-tu-hom-nay d-20261224T142617Z-49): 61 + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(62);
+    // still keeps a unit of this owner (migration 078: messaging_ask_refusal; nhan-chu-nha-tu-hom-nay d-20261224T142617Z-49): 61 + 1;
+    // and who may write first to an owner who is a friend (migration 079: messaging_may_go_first, granted to the messaging role
+    // alone): 62 + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(63);
   });
 });
 

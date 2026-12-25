@@ -25,7 +25,7 @@ vi.mock("server-only", () => ({}));
 
 const DIR = "db/migrations";
 const SQL = readdirSync(DIR)
-  .filter((file) => /^07[4-8]_.*\.sql$/.test(file))
+  .filter((file) => /^07[4-9]_.*\.sql$/.test(file))
   .sort()
   .map((file) => readFileSync(`${DIR}/${file}`, "utf8").replace(/--.*$/gm, ""))
   .join("\n");

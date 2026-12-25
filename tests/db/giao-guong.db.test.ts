@@ -261,6 +261,10 @@ const BESIDE_AN_ID: Record<string, string> = {
   "messaging_follow_contact #20": "t.contact_id = new.id",
   "messaging_judge #1": "j.contact_id = about",
   "messaging_number_withheld #1": "o.contact_id = n.contact_id",
+  "messaging_may_go_first #1": "o.contact_id = v.contact_id",
+  "messaging_may_go_first #2": "l.id = o.listing_id",
+  // The message of the task; that it stands in this very conversation is asked a few words further on.
+  "messaging_may_go_first #5": "e.id = t.entry_id",
   // The conversation only names the contact here, and messaging_ask_refusal and messaging_refusal both ask for the brokerage again.
   "messaging_may_send #2": "v.id = p_conversation",
   "messaging_one_assignment #1": "v.contact_id = p_contact",
@@ -296,7 +300,7 @@ const OFFSETS = [30, -900];
 
 describe("san kia la mot ban y het", () => {
   it("nothing of it is told to A or changed by A, and without any one condition something is", async () => {
-    const all = await conditions(w, /^07[4-8]_/);
+    const all = await conditions(w, /^07[4-9]_/);
     const names = all.map((c) => c.name);
     const known = [
       ...Object.keys(BESIDE_AN_ID),

@@ -652,6 +652,8 @@ describe("vai cua dich vu", () => {
       // Row ZL-4 (migration 073): the owner said yes on 25/12 (decision 0102).
       "app.messaging_contact_removed(uuid,uuid)",
       "app.messaging_kept(uuid,uuid,timestamp with time zone)",
+      // Row ZL-5 (migration 079): whether the person of the session, or who pressed a message that waits, may write first.
+      "app.messaging_may_go_first(uuid,uuid)",
       "app.messaging_numbers(uuid,uuid)",
       "app.messaging_people(uuid)",
       "app.messaging_pointed(uuid,uuid[])",

@@ -391,7 +391,7 @@ describe("hoi truoc bang luc bam", () => {
     const empty = await recognise(w, "LA", silent, "0900000003", "u3");
     const same = async (what: string, who: Person, talkId: string, unitId?: string) => {
       const told = await maySend(w, who, talkId, unitId);
-      expect(await press(w, who, talkId, unitId), what).toBe(told);
+      expect(await press(w, who, talkId, unitId), `drawer and door disagree: ${what}`).toBe(told);
       return told;
     };
     const seen = [
