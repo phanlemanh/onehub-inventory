@@ -283,6 +283,8 @@ export function EraseDialog({
           type="date"
           value={day}
           max={today}
+          // Locked, not disabled, while it is being sent: a disabled field would lose the focus.
+          readOnly={busy}
           onChange={(e) => setDay(e.target.value)}
         />
         <FieldMissing field={dayId} />

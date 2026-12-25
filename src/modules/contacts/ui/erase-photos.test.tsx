@@ -215,6 +215,45 @@ describe("the box waits for the list", () => {
     expect(erase).toHaveBeenCalledOnce();
   });
 
+  it("pressed: the day is locked and keeps the focus until the answer is there", async () => {
+    show();
+    await ready();
+    let answer: (list: SentPhotos | null) => void = () => {};
+    read.mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    const day = () => screen.getByLabelText<HTMLInputElement>(WORDS.requestedOn);
+    day().focus();
+    await press();
+    expect(day().readOnly, "the day can be changed under a press").toBe(true);
+    expect(document.activeElement).toBe(day());
+    await enter();
+    await back();
+    expect(
+      read,
+      "a second press, or a return, asks while the first is on its way",
+    ).toHaveBeenCalledTimes(2);
+    await act(async () => answer(null));
+    expect(day().readOnly).toBe(false);
+  });
+
+  it("an answer of a box that was closed does nothing to the one opened again", async () => {
+    show();
+    await ready();
+    let late: (sent: ContactErased) => void = () => {};
+    erase.mockImplementationOnce(() => new Promise((done) => (late = done)));
+    await press();
+    fireEvent.click(screen.getByRole("button", { name: "Thôi" }));
+    cleanup();
+    show();
+    await ready();
+    await act(async () => late({ kind: "erased" } as ContactErased));
+    expect(
+      props.onErased,
+      "the box opened again is closed by an old answer",
+    ).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+    expect(button()).not.toBeNull();
+  });
+
   it("closed while the press still reads: nothing is erased", async () => {
     show();
     await ready();
