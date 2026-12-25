@@ -273,7 +273,10 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [ ] `old-tests.mjs` lists the old tests this row changed from `git diff` with `rang/base.txt` and compares cases and `expect(` one file at
       a time. Red on a copy: `fewer cases than the base`, `fewer assertions than the base`.
 - [ ] `chay.sh old` runs the fourteen files of E12, the four with Postgres in this lane's own database.
-- [ ] Take the pictures of E11 on the running product and look at each. Run the screen review the design rules ask for on `inventory` and
+- [ ] The pictures of E11 were taken and looked at on 25/12; the review of the screens is still owed. In step 3 the mouse reaches «Bỏ chọn»
+      only when the record is pinned: floating, the send panel lies over that button, on `main` too. Pin a record first, or press the
+      button by the keyboard; both ask. The evidence card says it beside «Thêm căn».
+- [ ] Take the pictures of E11 again at the graded commit. Run the screen review the design rules ask for on `inventory` and
       `contacts`, and declare what it found. Commit.
 
 ### Task 9: Before the push
@@ -281,8 +284,9 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [ ] `make log`, then `make check`, `npm run build`, and every group of `chay.sh`, in the turn given. Then set the contract to `implemented`
       and run the light checks again: the proof gate asks for more in that state.
 - [ ] Stale-record check over every record the branch carries. Tell the supervisor which ones, and ask for the grading turn.
-- [ ] Run the other component tests of `chay.sh` with frames of 0, 100 and 300 ms, as «A test that opens a menu» below says, so that no other
-      case is green only because the machine is slow (G-2512-694). The browser groups draw their own frames and are left out.
+- [x] Run the other component tests of `chay.sh` with frames of 0, 100 and 300 ms, as «A test that opens a menu» below says, so that no other
+      case is green only because the machine is slow (G-2512-694). The browser groups draw their own frames and are left out. Done on
+      25/12: 18 files, 467 cases green at each of the three, and the old `owner.test.tsx` red 3 of 3 as the control.
 - [ ] The Evidence gate page prints every reason line and exemption in full, in product words, not only their number.
 - [ ] The same page says two limits (G-1912-653). One: seven more groups of places where a late answer can drop typed words, and a phone
       price whose failed save is told to nobody once the sheet is closed, were there before this row; they are listed for a new row, not
@@ -298,6 +302,8 @@ the second owner by taking the first «Sửa» on the page, which was still the 
 - Take the item from the menu that the pressed button opened, as `more` in `tests/mot-khoi-mot-kieu/owner.test.tsx` does: the `menu` whose
   `aria-labelledby` is the id of that button, then the `menuitem` inside it. Never the first item with those words on the page.
 - Do not wait one frame or some milliseconds in its place: how many frames the closing takes is not the test's to know.
+- Run the old, faulty test beside it as a control, on a quiet machine or with 300 ms: at a load of 28 a frame of 100 ms was shorter than
+  the time between two presses, and the faulty test was green once.
 - To see such a fault on any machine, make frames slow: put a `requestAnimationFrame` that answers after 100 or 300 ms on `globalThis` and
   `window` (with its `cancelAnimationFrame`) before the first case, in a copy of the test. A test that depends on the frame turns red there.
 - `make check` green proves nothing about this: coverage and tests side by side leave the closing menu the time to go.
