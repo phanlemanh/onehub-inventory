@@ -22,6 +22,7 @@ const UNITS = "src/modules/listings/kept-units.ts";
 const BOX = "src/modules/messaging/ui/inbox/write-box.tsx";
 const DRAFTS = "src/modules/messaging/ui/inbox/drafts.tsx";
 const FEED = "src/modules/messaging/ui/inbox/use-inbox.ts";
+const SCREEN = "src/modules/messaging/ui/inbox/inbox-screen.tsx";
 const LINKS = "src/modules/sharing/list-share-links.ts";
 const WORK = "messaging_service_work";
 const PLACE = "messaging_place_task";
@@ -130,7 +131,11 @@ const BREAKS: Record<string, Break> = {
   "E3 người bị khoá còn thấy chữ đang mở": {
     scene: "chuyển căn",
     want: ["a locked person still reads what was open"],
-    files: [[FEED, 'if (why === "signed-out") return this.signedOut(of);', ""]],
+    // Both guards: what was read is dropped, and the screen draws none of it.
+    files: [
+      [FEED, 'if (why === "signed-out") return this.signedOut(of);', ""],
+      [SCREEN, 'if (problem === "signed-out") return', 'if (!inbox && problem === "signed-out") return'],
+    ],
   },
   "E4 bỏ mã yêu cầu duy nhất": {
     scene: "một lần bấm",
