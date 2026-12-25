@@ -1,7 +1,9 @@
 // Row cot-gia-hieu-phay-nghin, E1 to E1d and the number columns of E3: while a unit is remembered from an earlier import,
 // one price typed in three spellings is one answer. Answers are written by hand from the contract, in the words of
 // tests/support/doc-gia.ts: «hỏi», «m²», «xa», «4.65ty», «75tr». Every file here is made up.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 
 import {
   aboutOf,
@@ -15,6 +17,7 @@ import {
   type MarkedTable,
   type PriceUnit,
 } from "@/modules/imports";
+import { createImportsHandlers, type ImportsDeps } from "@/modules/imports/imports-http";
 
 import {
   BASE,
@@ -512,5 +515,48 @@ describe("other number columns read as before this row (AC-9)", () => {
           .toBe(Object.values(answers)[i]),
       );
     }
+  });
+});
+
+describe("the door takes the contexts the preview gave (AC-7)", () => {
+  const headers = [HEADER_UNIT, "Giá"];
+  const rows = ["4,650,000,000", "4,700,000,000", "4,650,000"].map((c, i) => [`A1-0${i}`, c]);
+  const origin = { fileName: "a.xlsx", sheets: [] };
+  /** A company with nothing in it yet: every question to the database comes back empty. */
+  const deps = {
+    door: async () => ({ pool: {}, ctx: {} }),
+    withCompany: async (_pool: unknown, _ctx: unknown, fn: (c: unknown) => Promise<Response>) =>
+      fn({ query: async () => ({ rows: [], rowCount: 0 }) }),
+  } as unknown as ImportsDeps;
+  const preview = async (contexts: readonly ImportContext[]) => {
+    const body = JSON.stringify({
+      headers,
+      rows,
+      choices: NO_CHOICES,
+      about: { origin, contexts },
+    });
+    const req = new Request("http://localhost/api/v1/imports/preview", { method: "POST", body });
+    const res = await createImportsHandlers(deps).preview(req);
+    return { status: res.status, table: (await res.json()) as MarkedTable };
+  };
+
+  it("with the unit of an earlier import kept beside the unit of the file", async () => {
+    const [context] = markFile(
+      [["Giá", LIST]],
+      rows.map(([, c]) => [c!]),
+      { past: "Billion" },
+    ).about!.contexts;
+    expect(context).toMatchObject({ priceUnit: "Dong", priceBefore: "Billion" });
+    const { status, table } = await preview([context!]);
+    expect(status, "the import refused its own context").toBe(200);
+    expect([0, 1, 2].map((r) => shown(table, r))).toEqual(["4.65ty", "4.7ty", "hỏi"]);
+  });
+
+  it("without it, as an import opened before this row sends them", async () => {
+    const { status, table } = await preview([
+      { scope: "file", priceUnit: "Dong", source: "values" },
+    ]);
+    expect(status).toBe(200);
+    expect(shown(table, 0)).toBe("4.65ty");
   });
 });
