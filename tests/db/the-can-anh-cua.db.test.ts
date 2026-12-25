@@ -436,6 +436,7 @@ describe("a photo of an owner", () => {
     ).toEqual([200, 200]);
     expect(
       await rows(w, "select permission, is_cover from listing_photos where source_key is not null"),
+      "a photo of a message is not Private",
     ).toEqual([{ permission: "Private", is_cover: false }]);
     expect(await count(w, "conversation_photos")).toBe(1);
     const mark = async (who: Person) => {

@@ -116,3 +116,14 @@ two first second && echo done
   );
   expect(run([], 1, broken)).toMatchObject({ status: 0, said: "done\n" });
 });
+
+it("the table of what has to be red is the one the breaks give", () => {
+  const { status, stdout } = spawnSync(
+    process.execPath,
+    [SCRIPT.replace("chay.sh", "pha.mjs"), "bang"],
+    { encoding: "utf8" },
+  );
+  expect(status).toBe(0);
+  const written = readFileSync("_acceptance/the-can-va-anh-chu-gui/chieu-do.md", "utf8");
+  expect(written, "write it again: rang/pha.mjs bang").toContain(stdout.trim());
+});

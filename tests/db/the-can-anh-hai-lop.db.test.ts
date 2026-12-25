@@ -82,6 +82,60 @@ describe("the harm itself", () => {
     expect(got, "picture read by a stranger").toEqual([]);
   });
 
+  it("the same person at another company: no mark of a photo is read, written or changed there", async () => {
+    const { w, listing } = await start("dau_san_kia");
+    await joinB(w, "LA");
+    const kept = await photo(w);
+    const bare = await photo(w);
+    await doors(w, "LA").add(kept, listing);
+    await doors(w, "LA").add(bare, listing);
+    const { photo_id } = await one<{ photo_id: string }>(
+      w,
+      "delete from conversation_photos where entry_id = $1 returning photo_id",
+      [bare],
+    );
+    const marks = async (company: Company) =>
+      (await as(w, "LA", (c) => c.query("select 1 from conversation_photos"), company)).rows.length;
+    const write = (company: Company) =>
+      as(
+        w,
+        "LA",
+        (c) =>
+          c.query(
+            "insert into conversation_photos (company_id, entry_id, photo_id, added_by) values ($1, $2, $3, $4)",
+            [w.A, bare, photo_id, w.id.LA],
+          ),
+        company,
+      );
+    // No line is named: a named one would be asked of the rules for reading too, and they would hide a hole here.
+    const gone = (company: Company) =>
+      as(
+        w,
+        "LA",
+        (c) => c.query("update conversation_entries set picture_gone_at = now()"),
+        company,
+      );
+    const all = () =>
+      rows(w, "select 1 from conversation_photos where entry_id = $1", [bare]).then(
+        (r) => r.length,
+      );
+    const called = () =>
+      rows(w, "select 1 from conversation_entries where picture_gone_at is not null").then(
+        (r) => r.length,
+      );
+    expect(await marks("B"), "a mark of another company is read").toBe(0);
+    await pressed(write("B"));
+    expect(await all(), "a mark is written for another company").toBe(0);
+    await pressed(gone("B"));
+    expect(await called(), "a photo of another company is called gone").toBe(0);
+    // The same three at home, so that nothing above was refused for another reason.
+    expect(await marks("A"), "nobody reads it").toBe(1);
+    await write("A");
+    expect(await all(), "nobody writes it").toBe(1);
+    await gone("A");
+    expect(await called(), "nobody calls it gone").toBe(2);
+  });
+
   it("a photo erased with the person is read by nobody, not even after an undo", async () => {
     const { w, owner, listing } = await start("da_xoa");
     const line = await photo(w);

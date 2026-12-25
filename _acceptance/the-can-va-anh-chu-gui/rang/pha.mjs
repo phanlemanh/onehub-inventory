@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // The red side of the measures of the-can-va-anh-chu-gui: `node pha.mjs E3`, or a few evals at once. Each line of BREAKS changes the
-// product in a copy of the tree and runs the one test that guards against it: that test has to say the words of the line, on a failed
-// assertion and nowhere else, or, where another layer still holds the harm (`want: null`), to run and stay green. The copy is in
+// product in a copy of the tree and runs the one test that guards against it: the assertion that carries the words of the line has to
+// be the one that is red, on an answer and not on a crash (do.ts), or, where another layer still holds the harm (`want: null`), to run and stay green. The copy is in
 // the system's temporary folder and is removed at the end; the working tree is never written. Lane Postgres: DB_LANE, DB_PORT.
 // `node pha.mjs trinh-duyet E4` runs the breaks that need the browser and the service (pha.pw.ts), one after another on one server.
 // `node pha.mjs trang-thai` runs those of the state table (E9): the browser, and no database.
 // `node pha.mjs nhe` runs every break whose test needs neither a database nor a browser.
+// `node pha.mjs bang` writes the table of chieu-do.md: what evals.yaml promises to be red, the break and the words.
 // `node pha.mjs vua` asks of every break whether it still fits the code and its test is still there: a second, and no database.
 import { spawnSync } from "node:child_process";
 import {
@@ -22,7 +23,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { promises, table } from "./chieu-do.mjs";
 import { broken, definitionOf, replaceOnce } from "./di-tru.ts";
+import { misreadRuns, wrongRun } from "./do.ts";
 import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
 import { BREAKS } from "./pha-bang.mjs";
 import { STATE_BREAKS } from "./pha-bang-trang-thai.mjs";
@@ -35,11 +38,15 @@ const isId = (id) => /^E[1-8]$/.test(id);
 const needsDatabase = ({ check: [file] }) => file.startsWith("tests/db/");
 
 if (first === "vua" && rest.length === 0) process.exit(fit() ? 0 : 1);
+if (first === "bang" && rest.length === 0) {
+  console.log(table(ROOT));
+  process.exit(0);
+}
 const inBrowser = first === "trinh-duyet";
 const ids = inBrowser ? rest : [first, ...rest].filter(Boolean);
 const word = ["nhe", "trang-thai"].includes(first) && rest.length === 0 ? first : null;
 if (!word && (ids.length === 0 || !ids.every(isId))) {
-  console.error("usage: pha.mjs vua | nhe | trang-thai | [trinh-duyet] E1..E8");
+  console.error("usage: pha.mjs vua | bang | nhe | trang-thai | [trinh-duyet] E1..E8");
   process.exit(2);
 }
 
@@ -68,6 +75,10 @@ function workingCopy() {
   if (init.status !== 0) throw new Error(init.out);
 }
 
+function escaped(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /** Every break against the code as it stands; one that fits nowhere, or whose test is gone, is said and is an error. */
 function fit() {
   const misfits = [];
@@ -78,25 +89,38 @@ function fit() {
       misfits.push(`${name}: ${error instanceof Error ? error.message : error}`);
     }
   };
+  /** The test itself, from its name to the next one: named once, and one assertion of it carries the words. */
+  const guarded = (file, named, want) => {
+    // A filter of vitest or Playwright reads this one as «or»: a name with it can choose no test at all, and end with 0.
+    if (named.includes("|")) throw new Error(`«${named}» holds a bar`);
+    const [, own, ...again] = readFileSync(join(ROOT, file), "utf8").split(named);
+    if (own === undefined || again.length > 0)
+      throw new Error(
+        `${own === undefined ? 0 : again.length + 1} tests of ${file} are named «${named}»`,
+      );
+    const body = own.split(/^(?:\s*(?:it|test|describe)\b[^\n]*\(| {2}(?:\[?["`]E\d))/m)[0];
+    if (want !== null && !new RegExp(`["\`]${escaped(want)}["\`:]`).test(body))
+      throw new Error(`no assertion of «${named}» says «${want}»`);
+  };
   for (const {
     of,
     name,
+    want,
     edits,
     check: [file, only],
   } of BREAKS)
     look(`${of} ${name}`, () => {
       broken(ROOT, edits);
-      const tests = readFileSync(join(ROOT, file), "utf8").split(only).length - 1;
-      if (tests !== 1) throw new Error(`${tests} tests of ${file} are named «${only}»`);
+      guarded(file, only, want);
     });
-  for (const [name, { of, scene, files = [], objects = [] }] of Object.entries(BROWSER_BREAKS))
+  for (const [name, { of, scene, want, files = [], objects = [] }] of Object.entries(
+    BROWSER_BREAKS,
+  ))
     look(`(trinh-duyet) ${name}`, () => {
       broken(ROOT, files);
       for (const [object, from, to] of objects)
         replaceOnce(definitionOf(ROOT, object), from, to, object);
-      const file = `tests/e2e-db/the-can-anh-${of}.ts`;
-      const scenes = readFileSync(join(ROOT, file), "utf8").split(`"${scene}`).length - 1;
-      if (scenes !== 1) throw new Error(`${scenes} scenes of ${file} start with «${scene}»`);
+      guarded(`tests/e2e-db/the-can-anh-${of}.ts`, `"${scene}`, want);
     });
   for (const { name, edits, only } of STATE_BREAKS)
     look(`(trang-thai) ${name}`, () => {
@@ -112,6 +136,10 @@ function fit() {
     if (!Object.keys(BROWSER_BREAKS).some((name) => name.startsWith(`${id} `)))
       misfits.push(`${id}: no break of a scene`);
   }
+  for (const { id, words, by } of promises(ROOT))
+    if (by.length === 0)
+      misfits.push(`${id}: evals.yaml promises «${words}», and no break asks for it`);
+  for (const run of misreadRuns()) misfits.push(`do.ts takes this for the other kind: ${run}`);
   for (const line of misfits) console.error(line);
   const all = BREAKS.length + Object.keys(BROWSER_BREAKS).length + STATE_BREAKS.length;
   console.log(`${all - misfits.length}/${all} breaks fit the code that runs`);
@@ -132,7 +160,6 @@ const saidRed = (out) =>
     .split("\n")
     .filter((line) => /^\s*(→ )?(\w*[Ee]rror: |Serialized Error: )|^\s*\+ /.test(line))
     .join("\n");
-const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const ran = (out, how) =>
   Number(
     new RegExp(`(\\d+) ${how}`).exec(
@@ -149,11 +176,14 @@ function seen({ name, want }, { status, out }) {
     }
     console.error(`${name}: ${status === 0 ? "NOTHING RAN" : "NOT BLOCKED ANY MORE"}`);
   } else {
-    if (status !== 0 && saidRed(out).includes(want)) {
+    const wrong = status === 0 ? "STAYED GREEN" : wrongRun(out, want);
+    if (wrong === null) {
       console.log(`${name}: red with «${want}»`);
       return true;
     }
-    console.error(`${name}: ${status === 0 ? "STAYED GREEN" : `red without «${want}»`}`);
+    console.error(
+      `${name}: ${ran(out, "passed") + ran(out, "failed") > 0 ? wrong : "NOTHING RAN"}`,
+    );
   }
   console.error(saidRed(out).split("\n").slice(0, 12).join("\n") || out.slice(-1500));
   return false;

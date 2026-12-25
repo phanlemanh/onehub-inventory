@@ -1,0 +1,84 @@
+# Chiều đỏ của từng phép đo
+
+Bảng do `node _acceptance/the-can-va-anh-chu-gui/rang/pha.mjs bang` viết; một bài đơn vị đỏ khi bảng cũ đi. «Lời hứa» là chữ
+`evals.yaml` ghi ở «Chiều đỏ»; «thêm» là phép phá ngoài lời hứa; «một lớp» là bỏ một trong các lớp chặn, tác hại phải vẫn bị chặn.
+
+Một phép phá chỉ tính là đạt khi chính câu đo mang lời ấy đỏ, và đỏ trên một câu trả lời của sản phẩm (`rang/do.ts`). Lời ấy nằm ở
+tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần nhận được thì không tính; mã sập cũng không tính.
+
+| Phép đo | Lời hứa | Phép phá | Câu đỏ phải mang | Bài |
+| --- | --- | --- | --- | --- |
+| E1 | «internal field in card» | the number of the unit in the text of the card | «internal field in card» | `src/modules/sharing/unit-card.test.ts` |
+| E1 | «internal field in card» | số căn trong chữ của thẻ | «internal field in card» | `tests/e2e-db/the-can-anh-the.ts` |
+| E1 | «second redaction rule» | the chat writes the text of a card itself | «second redaction rule» | `tests/the-can-anh-mot-luat.test.ts` |
+| E2 | «card in a note» | the card on the box goes into a note | «card in a note» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | «card in a note» | thẻ ở lại trên ô ghi chú | «card in a note» | `tests/e2e-db/the-can-anh-the.ts` |
+| E2 | «sent twice» | one press, two messages: without the look for the press and the id of the request in the database | «sent twice» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | «sent a card nobody saw» | the text that was looked at is not compared at the press | «sent a card nobody saw: changed before the press» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | «sent a card nobody saw» | the service takes the message without asking of the unit | «sent a card nobody saw: changed after the press» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | «sent a card nobody saw» | không so chữ đã xem lúc bấm | «sent a card nobody saw» | `tests/e2e-db/the-can-anh-doi-can.ts` |
+| E3 | «sent a card nobody saw» | dịch vụ nhận việc mà không hỏi căn | «sent a card nobody saw» | `tests/e2e-db/the-can-anh-doi-can.ts` |
+| E4 | «left the picture hosts» | a redirect is followed | «left the picture hosts» | `src/lib/pictures/read.test.ts` |
+| E4 | «left the picture hosts» | any host is called | «left the picture hosts» | `src/lib/pictures/read.test.ts` |
+| E4 | «left the picture hosts» | đi theo chuyển hướng | «left the picture hosts» | `tests/e2e-db/the-can-anh-xem.ts` |
+| E4 | «picture read by a stranger» | a photo for a stranger: without the question who may see the person and the rules of the rows | «picture read by a stranger» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | «duplicate photo» | the same photo twice: without the look for the photo and the index of the database | «duplicate photo» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | «public photo from chat» | the caller names the tab: without the closed form and the tab written in the code | «public photo from chat» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | «public photo from chat» | ảnh từ tin vào ngăn cho khách | «public photo from chat» | `tests/e2e-db/the-can-anh-them.ts` |
+| E6 | «chat photo reached a customer» | ảnh từ tin tới khách | «chat photo reached a customer» | `tests/e2e-db/the-can-anh-khach.ts` |
+| E7 | «read past the limit» | the reading has no end | «read past the limit» | `src/lib/pictures/read.test.ts` |
+| E7 | «said all were added» | what went wrong with one photo is swallowed | «said all were added» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
+| E7 | «said all were added» | nuốt lỗi của một ảnh | «said all were added» | `tests/e2e-db/the-can-anh-loi.ts` |
+| E8 | «erased photo still readable» | an erased photo is read like any other | «erased photo still readable» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E8 | «erased photo still readable» | an erased photo comes back: without the two questions of the undo and the constraint of the table | «erased photo still readable» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E8 | «photo of a removed unit survived» | a unit that was removed counts as in use | «photo of a removed unit survived» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | «photo of a removed unit survived» | a photo that stays gets no mark | «photo of a removed unit survived» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | «photo of a removed unit survived» | the photos do not go with the unit | «photo of a removed unit survived» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | «photo of a removed unit survived» | xoá căn mà ảnh ở lại | «photo of a removed unit survived» | `tests/e2e-db/the-can-anh-xoa.ts` |
+| E9 | «state sentence differs» | a sentence of the card is another one | «state sentence differs» | `tests/e2e/the-can-anh.spec.ts` |
+| E9 | «state sentence differs» | a sentence of the photos is another one | «state sentence differs» | `tests/e2e/the-can-anh.spec.ts` |
+| E10 | «missing step» | nhật ký thiếu hay sai | «missing step» | `tests/the-can-anh-thu-that.test.ts` |
+| E10 | «large photo neither tried nor declared» | nhật ký thiếu hay sai | «large photo neither tried nor declared» | `tests/the-can-anh-thu-that.test.ts` |
+| E10 | «unexpected field» | nhật ký thiếu hay sai | «unexpected field» | `tests/the-can-anh-thu-that.test.ts` |
+| E2 | một lớp | one press, two messages: without the look for the press still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E2 | một lớp | one press, two messages: without the id of the request in the database still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | thêm | the unit is not asked for again after its text was built | «changed after its text was built» | `src/modules/messaging/card-store.test.ts` |
+| E3 | thêm | the service compares no mark | «granted although the unit may not go» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | the question of the service, without the company | «a card of another company is spoken of» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | a column of the unit the question may not read | «other columns of a unit are read» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | the mark of a unit of another company | «a unit of another company has a mark» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | why a unit of another company may not go | «a unit of another company is looked at» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | a list agent of another company counts | «a role in another company counts» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | the cards of another company are read | «a card of another company is read» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | a card is written for another company | «a card is written for another company» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E4 | một lớp | a photo for a stranger: without the question who may see the person still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E4 | một lớp | a photo for a stranger: without the rules of the rows still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | một lớp | the mark of a photo at another company: without the rule of the company still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | một lớp | the mark of a photo at another company: without the rule by the message still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | thêm | the mark of a photo at another company: without the rule of the company and the rule by the message | «a mark of another company is read» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | một lớp | a mark written from another company: without the rule of the company still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | một lớp | a mark written from another company: without the rule by the message and the unit still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | thêm | a mark written from another company: without the rule of the company and the rule by the message and the unit | «a mark is written for another company» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E7 | một lớp | a photo called gone from another company: without the rule of the company still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E7 | một lớp | a photo called gone from another company: without the rule by the conversation still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E7 | thêm | a photo called gone from another company: without the rule of the company and the rule by the conversation | «a photo of another company is called gone» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | một lớp | the same photo twice: without the look for the photo still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | một lớp | the same photo twice: without the index of the database still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | thêm | the table takes a second one in use | «the table takes the same photo twice» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E5 | một lớp | the caller names the tab: without the closed form still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | một lớp | the caller names the tab: without the tab written in the code still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E5 | thêm | where a photo is, asked of every company | «a photo of another company is found» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E5 | thêm | who lost the role still learns which unit | «no list agent, and learns which unit» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E5 | thêm | nobody reads where a photo came from | «where a photo came from is hidden from its reader» | `tests/db/the-can-anh-anh.db.test.ts` |
+| E6 | thêm | a photo of a message goes into the tab for customers | «a photo of a message is not Private» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E7 | thêm | «no longer there» is written over again | ««no longer there» is written again» | `tests/db/the-can-anh-anh.db.test.ts` |
+| E8 | một lớp | an erased photo comes back: without the two questions of the undo still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E8 | một lớp | an erased photo comes back: without the constraint of the table still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E8 | thêm | every photo goes with the unit | «a photo of somebody else goes with the unit» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | thêm | the removal of the unit holds no photo | «the removal of the unit does not wait» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | thêm | the removal of the unit holds only the photos with a mark | «the removal of the unit does not wait» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | thêm | the erase reaches another company | «a photo of another company is erased» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | thêm | the erase holds a photo of another company | «a photo of another company is held» | `tests/db/the-can-anh-nguon.db.test.ts` |
+| E8 | thêm | the person is erased and their photos stay | «the photo stays when its owner is erased» | `tests/db/the-can-anh-anh.db.test.ts` |
+| E8 | thêm | an add in flight is not waited for | «an add in flight is not waited for» | `tests/db/the-can-anh-anh.db.test.ts` |
+| E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |

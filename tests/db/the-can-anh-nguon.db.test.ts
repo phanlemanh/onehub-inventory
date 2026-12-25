@@ -238,7 +238,7 @@ describe("one photo in use for a source in a listing (E5)", () => {
         [w.A, listing, w.id.LA, key],
       );
     await write();
-    expect(await sqlState(write())).toBe("23505");
+    expect(await sqlState(write()), "the table takes the same photo twice").toBe("23505");
   });
 
   it("a record that cannot be written leaves no row and no byte, in a store outside the transaction too", async () => {
@@ -319,7 +319,9 @@ describe("the photos of a source erased for good (E8)", () => {
     });
     expect(after.get(f.shared)).toEqual({ ...before.get(f.shared)!, source_key: null });
     expect(after.get(f.byHand)).toEqual(before.get(f.byHand));
-    expect(after.get(f.elsewhere)).toEqual(before.get(f.elsewhere));
+    expect(after.get(f.elsewhere), "a photo of another company is erased").toEqual(
+      before.get(f.elsewhere),
+    );
   });
 
   it("while it erases in one company, the photo of the same key in another is not even held", async () => {
@@ -338,7 +340,7 @@ describe("the photos of a source erased for good (E8)", () => {
       f.w.B,
     ).catch((err: { code?: string }) => err.code);
     await f.w.db.owner.query("commit");
-    expect(found).toEqual([{ id: f.elsewhere }]);
+    expect(found, "a photo of another company is held").toEqual([{ id: f.elsewhere }]);
   });
 
   it("without a person who asks, the photo is removed in the name of the one who added it", async () => {
@@ -534,7 +536,7 @@ describe("a photo kept after its sender was erased goes with its unit (E8)", () 
   it("the person first, then the unit: that photo and its bytes go, the others stay as they were", async () => {
     const f = await three("nguoi_roi_can");
     await erase(f.w, [f.key], f.w.id.TL);
-    expect(await marked(f.w)).toEqual([f.kept]);
+    const had = await marked(f.w);
     const read: Call<unknown> = (c, s, a) => readPhotoBytes(c, s, a, f.kept, "full");
     expect(await said(server(f.w, "LA", read))).toBe("ok");
     const before = await rows(f.w);
@@ -544,7 +546,9 @@ describe("a photo kept after its sender was erased goes with its unit (E8)", () 
       ...GONE,
       removed_by: f.w.id.LA,
     });
-    for (const id of [f.another, f.byHand]) expect(after.get(id)).toEqual(before.get(id));
+    expect(had, "another photo has the mark").toEqual([f.kept]);
+    for (const id of [f.another, f.byHand])
+      expect(after.get(id), "a photo of somebody else goes with the unit").toEqual(before.get(id));
     expect(await purge(f.w)).toBe(1);
     const left = await rows(f.w);
     expect([f.kept, f.another, f.byHand].map((id) => left.get(id)!.bytes)).toEqual([0, 2, 2]);
@@ -618,7 +622,12 @@ describe("a photo kept after its sender was erased goes with its unit (E8)", () 
     await f.w.db.owner.query("begin");
     await erase(f.w, [f.key]);
     const removing = removeUnit(f.w, f.listing);
-    await someoneWaits(f.w);
+    // Over before the person is: it held no photo. One that fell over is said by its code, and is no answer either.
+    const first = await Promise.race([
+      someoneWaits(f.w).then(() => "waits"),
+      removing.catch((err: { code?: string }) => `fell over: ${err.code}`),
+    ]);
+    expect(first, "the removal of the unit does not wait").toBe("waits");
     await f.w.db.owner.query("commit");
     expect(await removing).toBe("ok");
     expect((await rows(f.w)).get(f.kept), "photo of a removed unit survived").toMatchObject(GONE);
@@ -763,11 +772,11 @@ describe("who learns where a source's photos are (E7)", () => {
     const hidden = [{ source_key: key, listing_id: null }];
     expect(await where(w, "BA", key)).toEqual(hidden);
     expect(await where(w, "TL", key)).toEqual(hidden);
-    expect(await where(w, "X", key, w.B)).toEqual([]);
-    expect(await where(w, "Y", key, w.B)).toEqual([]);
+    expect(await where(w, "X", key, w.B), "a photo of another company is found").toEqual([]);
+    expect(await where(w, "Y", key, w.B), "a photo of another company is found").toEqual([]);
     // The keeper themself, in another company where they are list agent and team lead: only the company says no.
     await joinB(w, "LA");
-    expect(await where(w, "LA", key, w.B)).toEqual([]);
+    expect(await where(w, "LA", key, w.B), "a photo of another company is found").toEqual([]);
     const there = await photoInB(w, "LA", key);
     expect(await where(w, "LA", key, w.B)).toEqual([
       { source_key: key, listing_id: there.listing },
@@ -792,9 +801,9 @@ describe("who learns where a source's photos are (E7)", () => {
     const hidden = [{ source_key: key, listing_id: null }];
     expect(await now("{ListAgent}")).toEqual(mine);
     // These two still read every conversation of the brokerage.
-    expect(await now("{TeamLead}")).toEqual(hidden);
-    expect(await now("{CompanyAdmin}")).toEqual(hidden);
-    expect(await now("{BuyerAgent}")).toEqual(hidden);
+    expect(await now("{TeamLead}"), "no list agent, and learns which unit").toEqual(hidden);
+    expect(await now("{CompanyAdmin}"), "no list agent, and learns which unit").toEqual(hidden);
+    expect(await now("{BuyerAgent}"), "no list agent, and learns which unit").toEqual(hidden);
     // With a second role beside it they are a list agent as before.
     expect(await now("{ListAgent,TeamLead}")).toEqual(mine);
     expect(await now("{ListAgent,CompanyAdmin}")).toEqual(mine);

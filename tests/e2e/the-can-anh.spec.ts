@@ -202,7 +202,9 @@ for (const colorScheme of ["light", "dark"] as const)
     await page.emulateMedia({ colorScheme });
     for (const name of Object.keys(STATES)) {
       await reach(page, name);
-      expect(await axe(page), name).toEqual([]);
+      const faults = await axe(page);
+      // The rule first, so that a red run says which one.
+      expect(faults, `axe ${faults[0] ?? "finds nothing"}: ${name}`).toEqual([]);
       const shots = process.env["SHOTS_DIR"];
       if (shots)
         await chupAnh(page, { path: `${shots}/${name}-${width(page)}-${colorScheme}.png` });

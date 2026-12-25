@@ -122,11 +122,11 @@ describe("a photo message", () => {
       [conversation],
     );
     expect(await mark("LA", undefined, said.id)).toBe(0);
-    expect(await mark("LA")).toBe(1);
+    expect(await mark("LA"), "the first time").toBe(1);
     const first = (
       await one<Line>(w, "select * from conversation_entries where id = $1", [line.id])
     ).picture_gone_at;
-    expect(await mark("LA")).toBe(0);
+    expect(await mark("LA"), "«no longer there» is written again").toBe(0);
     expect(
       (await one<Line>(w, "select * from conversation_entries where id = $1", [line.id]))
         .picture_gone_at,
@@ -165,7 +165,7 @@ describe("where a photo of a unit came from", () => {
     await add(w, "LA", await photo(w), listing);
     const seen = async (who: Person, company: "A" | "B" = "A") =>
       (await as(w, who, (c) => c.query("select 1 from conversation_photos"), company)).rows.length;
-    expect(await seen("LA")).toBe(1);
+    expect(await seen("LA"), "where a photo came from is hidden from its reader").toBe(1);
     expect(await seen("X")).toBe(0);
     await joinB(w, "LA");
     expect(await seen("LA", "B")).toBe(0);
@@ -190,7 +190,10 @@ describe("the photos go with the person", () => {
     const theirs = await talk(w, "u2", "0900000002");
     const kept = await add(w, "LA", await photo(w, "u2"), theirs.listing);
     await eraseContact(w, owner);
-    expect(await erased(w, mine)).toEqual({ gone: true, source_key: null });
+    expect(await erased(w, mine), "the photo stays when its owner is erased").toEqual({
+      gone: true,
+      source_key: null,
+    });
     expect((await erased(w, kept)).gone).toBe(false);
     expect(await rows(w, "select photo_id from conversation_photos")).toEqual([{ photo_id: kept }]);
     expect(
@@ -257,12 +260,15 @@ describe("the photos go with the person", () => {
     let over = false;
     const erase = eraseContact(w, owner).finally(() => (over = true));
     await expect
-      .poll(async () => (await o.query("select 1 from pg_locks where not granted")).rows.length > 0)
+      .poll(
+        async () => (await o.query("select 1 from pg_locks where not granted")).rows.length > 0,
+        { message: "an add in flight is not waited for" },
+      )
       .toBe(true);
-    expect(over).toBe(false);
+    expect(over, "an add in flight is not waited for").toBe(false);
     await o.query("commit");
     await erase;
-    expect((await erased(w, made[0]!.id)).gone).toBe(true);
+    expect((await erased(w, made[0]!.id)).gone, "an add in flight is not waited for").toBe(true);
   });
 
   it("a stranger's conversation that ran out of time touches no photo of a unit", async () => {

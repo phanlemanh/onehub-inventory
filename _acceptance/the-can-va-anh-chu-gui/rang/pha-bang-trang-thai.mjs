@@ -19,7 +19,7 @@ export const STATE_BREAKS = [
   {
     of: "E9",
     name: "a photo without a name",
-    want: "button-name",
+    want: "axe button-name",
     edits: [
       [
         `${UI}/photo-group.tsx`,

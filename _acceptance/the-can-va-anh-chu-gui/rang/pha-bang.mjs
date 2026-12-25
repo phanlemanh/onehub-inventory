@@ -1,5 +1,5 @@
 // Every way of getting this row wrong that evals.yaml names under «Chiều đỏ», as a change to the product, the test that has to see it
-// and the words it has to say. `want: null` is the other half of a harm that two layers hold: with one of them gone the harm is
+// and the words it has to say: those the assertion that guards carries, and no other of that test. `want: null` is the other half of a harm that two layers hold: with one of them gone the harm is
 // still blocked, so the test has to stay green, and the line with every layer gone has to turn it red.
 import { SQL } from "./di-tru.ts";
 
@@ -15,8 +15,6 @@ const SOURCE = db("nguon");
 const MESSAGE = db("tin");
 const LINE = db("anh");
 const DOORS = db("cua");
-/** Any failed assertion of the one test that is run. */
-const FAILED = "AssertionError: ";
 
 /** A harm that several layers hold: each alone has to be enough, and with all of them gone it has to be seen. */
 const layers = (of, harm, want, check, parts) => [
@@ -56,6 +54,7 @@ const GOES_WITH_UNIT =
   "where p.listing_id = new.id and (p.source_key is not null or p.sender_erased)";
 const PERSON_FIRST = "the person first, then the unit";
 const REMOVAL_WAITS = "the person is being erased while the unit is removed";
+const ELSEWHERE = [HARM, "the same person at another company"];
 const AFTER_PRESS = "after the press: it does not go";
 
 /** @type {{ of: string, name: string, want: string | null, edits: [string, string, string][], check: [string, string] }[]} */
@@ -142,7 +141,7 @@ export const BREAKS = [
   {
     of: "E3",
     name: "the unit is not asked for again after its text was built",
-    want: FAILED,
+    want: "changed after its text was built",
     edits: [
       [
         CARD,
@@ -155,14 +154,14 @@ export const BREAKS = [
   {
     of: "E3",
     name: "the service compares no mark",
-    want: FAILED,
+    want: "granted although the unit may not go",
     edits: [[fn("unit_card_listing_refusal"), "is distinct from left(p_mark, 32)", "is null"]],
     check: [MESSAGE, AFTER_PRESS],
   },
   {
     of: "E3",
     name: "the question of the service, without the company",
-    want: FAILED,
+    want: "a card of another company is spoken of",
     edits: [
       [
         fn("unit_card_refusal_at_grant"),
@@ -175,14 +174,20 @@ export const BREAKS = [
   {
     of: "E3",
     name: "a column of the unit the question may not read",
-    want: FAILED,
-    edits: [[SQL, "grant select (list_price, legal_status,", "grant select (legal_status,"]],
+    want: "other columns of a unit are read",
+    edits: [
+      [
+        SQL,
+        "grant select (list_price, legal_status,",
+        "grant select (list_price, list_agent_full_name, legal_status,",
+      ],
+    ],
     check: [MESSAGE, "reads these columns of a unit"],
   },
   {
     of: "E3",
     name: "the mark of a unit of another company",
-    want: "to be null",
+    want: "a unit of another company has a mark",
     edits: [
       [
         fn("unit_card_mark"),
@@ -195,7 +200,7 @@ export const BREAKS = [
   {
     of: "E3",
     name: "why a unit of another company may not go",
-    want: "expected 'unit-not-theirs' to be 'unit-not-kept'",
+    want: "a unit of another company is looked at",
     edits: [
       [
         fn("unit_card_listing_refusal"),
@@ -208,7 +213,7 @@ export const BREAKS = [
   {
     of: "E3",
     name: "a list agent of another company counts",
-    want: "expected null to be 'unit-not-kept'",
+    want: "a role in another company counts",
     edits: [
       [
         fn("unit_card_listing_refusal"),
@@ -221,7 +226,7 @@ export const BREAKS = [
   {
     of: "E3",
     name: "the cards of another company are read",
-    want: "expected 1 to be",
+    want: "a card of another company is read",
     edits: [
       [
         "policy conversation_cards_read on conversation_cards",
@@ -234,7 +239,7 @@ export const BREAKS = [
   {
     of: "E3",
     name: "a card is written for another company",
-    want: "expected 'written' to be '42501'",
+    want: "a card is written for another company",
     edits: [
       [
         "policy conversation_cards_insert on conversation_cards",
@@ -289,6 +294,77 @@ export const BREAKS = [
   ),
   ...layers(
     "E5",
+    "the mark of a photo at another company",
+    "a mark of another company is read",
+    ELSEWHERE,
+    {
+      "the rule of the company": [
+        [
+          "policy conversation_photos_read on conversation_photos",
+          "using (company_id = app.current_company_id())",
+          "using (true)",
+        ],
+      ],
+      "the rule by the message": [
+        [
+          "policy conversation_photos_read_by_permission on conversation_photos",
+          "using (exists (select from conversation_entries e where e.id = entry_id))",
+          "using (true)",
+        ],
+      ],
+    },
+  ),
+  ...layers(
+    "E5",
+    "a mark written from another company",
+    "a mark is written for another company",
+    ELSEWHERE,
+    {
+      "the rule of the company": [
+        [
+          "policy conversation_photos_insert on conversation_photos",
+          "with check (company_id = app.current_company_id())",
+          "with check (true)",
+        ],
+      ],
+      "the rule by the message and the unit": [
+        [
+          "policy conversation_photos_insert_by_permission on conversation_photos",
+          "and exists (select from conversation_entries e join",
+          "and true or exists (select from conversation_entries e join",
+        ],
+      ],
+    },
+  ),
+  ...layers(
+    "E7",
+    "a photo called gone from another company",
+    "a photo of another company is called gone",
+    ELSEWHERE,
+    {
+      "the rule of the company": [
+        [
+          "policy conversation_entries_update on conversation_entries",
+          "using (company_id = app.current_company_id()) with check (company_id = app.current_company_id())",
+          "using (true) with check (true)",
+        ],
+      ],
+      "the rule by the conversation": [
+        [
+          "policy conversation_entries_update_by_permission on conversation_entries",
+          "picture_gone_at is null and conversation_id in (select c.id from conversations c)",
+          "picture_gone_at is null",
+        ],
+        [
+          "policy conversation_entries_update_by_permission on conversation_entries",
+          "picture_gone_at is not null and conversation_id in (select c.id from conversations c)",
+          "picture_gone_at is not null",
+        ],
+      ],
+    },
+  ),
+  ...layers(
+    "E5",
     "the same photo twice",
     "duplicate photo",
     [HARM, "one photo of a message is once in a unit"],
@@ -308,7 +384,7 @@ export const BREAKS = [
   {
     of: "E5",
     name: "the table takes a second one in use",
-    want: FAILED,
+    want: "the table takes the same photo twice",
     edits: [
       [
         SQL,
@@ -331,7 +407,7 @@ export const BREAKS = [
   {
     of: "E5",
     name: "where a photo is, asked of every company",
-    want: FAILED,
+    want: "a photo of another company is found",
     edits: [
       [
         fn("photos_by_source"),
@@ -344,7 +420,7 @@ export const BREAKS = [
   {
     of: "E5",
     name: "who lost the role still learns which unit",
-    want: FAILED,
+    want: "no list agent, and learns which unit",
     edits: [
       [
         fn("photos_by_source"),
@@ -357,7 +433,7 @@ export const BREAKS = [
   {
     of: "E5",
     name: "nobody reads where a photo came from",
-    want: FAILED,
+    want: "where a photo came from is hidden from its reader",
     edits: [
       [
         "policy conversation_photos_read on conversation_photos",
@@ -370,7 +446,7 @@ export const BREAKS = [
   {
     of: "E6",
     name: "a photo of a message goes into the tab for customers",
-    want: FAILED,
+    want: "a photo of a message is not Private",
     edits: [[`${M}/photo-store.ts`, 'listing, "Private", full', 'listing, "Public", full']],
     check: [DOORS, "into the Private photos, once however often it is pressed"],
   },
@@ -400,7 +476,7 @@ export const BREAKS = [
   {
     of: "E7",
     name: "«no longer there» is written over again",
-    want: FAILED,
+    want: "«no longer there» is written again",
     edits: [
       [
         "policy conversation_entries_update_by_permission on conversation_entries",
@@ -469,7 +545,7 @@ export const BREAKS = [
   {
     of: "E8",
     name: "a photo that stays gets no mark",
-    want: FAILED,
+    want: "photo of a removed unit survived",
     edits: [
       [
         fn("erase_photos_by_source"),
@@ -495,7 +571,7 @@ export const BREAKS = [
   {
     of: "E8",
     name: "every photo goes with the unit",
-    want: FAILED,
+    want: "a photo of somebody else goes with the unit",
     edits: [
       [
         fn("listing_photos_go_with_listing"),
@@ -508,14 +584,14 @@ export const BREAKS = [
   {
     of: "E8",
     name: "the removal of the unit holds no photo",
-    want: "nobody waited for a lock",
+    want: "the removal of the unit does not wait",
     edits: [[fn("listing_photos_go_with_listing"), GOES_WITH_UNIT, "where false"]],
     check: [SOURCE, REMOVAL_WAITS],
   },
   {
     of: "E8",
     name: "the removal of the unit holds only the photos with a mark",
-    want: "nobody waited for a lock",
+    want: "the removal of the unit does not wait",
     edits: [
       [
         fn("listing_photos_go_with_listing"),
@@ -528,7 +604,7 @@ export const BREAKS = [
   {
     of: "E8",
     name: "the erase reaches another company",
-    want: FAILED,
+    want: "a photo of another company is erased",
     edits: [
       [
         fn("erase_photos_by_source"),
@@ -541,7 +617,7 @@ export const BREAKS = [
   {
     of: "E8",
     name: "the erase holds a photo of another company",
-    want: "55P03",
+    want: "a photo of another company is held",
     edits: [
       [
         fn("erase_photos_by_source"),
@@ -554,7 +630,7 @@ export const BREAKS = [
   {
     of: "E8",
     name: "the person is erased and their photos stay",
-    want: FAILED,
+    want: "the photo stays when its owner is erased",
     edits: [
       [
         fn("contact_photos_erased"),
@@ -567,7 +643,7 @@ export const BREAKS = [
   {
     of: "E8",
     name: "an add in flight is not waited for",
-    want: FAILED,
+    want: "an add in flight is not waited for",
     edits: [
       [
         fn("contact_photos_erased"),

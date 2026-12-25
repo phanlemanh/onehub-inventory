@@ -103,7 +103,10 @@ it("another text than the one looked at: nothing goes, and the card of now comes
 
 it("changed between the look and the press: the same, by the database's word", async () => {
   answers.why = [null, "unit-changed", null];
-  expect(await send(PRESS)).toEqual({ refused: "unit-changed", card: SHOWN });
+  expect(await send(PRESS), "changed after its text was built").toEqual({
+    refused: "unit-changed",
+    card: SHOWN,
+  });
   expect(deep.placeMessage).not.toHaveBeenCalled();
 });
 

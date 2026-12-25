@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type BrowserContext } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
@@ -19,6 +19,7 @@ import { SCENES as SEE } from "../../../tests/e2e-db/the-can-anh-xem";
 import { SCENES as ERASE } from "../../../tests/e2e-db/the-can-anh-xoa";
 import { sleep } from "../../../tests/e2e-db/zalo-san";
 import { definitionOf, replaceOnce } from "./di-tru.ts";
+import { wrongRed } from "./do.ts";
 import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
 
 const SCENES: Record<string, Scenes> = {
@@ -76,6 +77,19 @@ for (const [name, { of, scene: start, want, files = [], objects = [] }] of Objec
       );
     let failure: unknown;
     let end = async (): Promise<void> => {};
+    // A page may only show nothing where a door fell over: what the server answered is asked for as well.
+    const fell: string[] = [];
+    const watch = (context: BrowserContext) =>
+      context.on("response", (answer) => {
+        if (answer.status() === 500) fell.push(`${answer.request().method()} ${answer.url()}`);
+      });
+    watch(page.context());
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (options) => {
+      const context = await newContext(options);
+      watch(context);
+      return context;
+    };
     try {
       for (const [file, from, to] of files)
         writeFileSync(file, replaceOnce(readFileSync(file, "utf8"), from, to, file));
@@ -83,16 +97,20 @@ for (const [name, { of, scene: start, want, files = [], objects = [] }] of Objec
       if (files.length > 0) await served(baseURL!);
       ({ end, failed: failure } = await play(scene, owner, baseURL!, page, browser));
     } finally {
+      browser.newContext = newContext;
       // Clearing up after a red scene may fail as well; the product is put back all the same.
       await end().catch((error: unknown) => console.log(`${name}: clearing up: ${String(error)}`));
       for (const [file, text] of before) writeFileSync(file, text);
       for (const object of changed.keys()) await owner.query(definitionOf(process.cwd(), object));
       if (files.length > 0) await served(baseURL!); // the next break starts from the whole product
     }
-    const said = failure instanceof Error ? failure.message : String(failure ?? "");
+    const said = stripVTControlCharacters(
+      failure instanceof Error ? failure.message : String(failure ?? ""),
+    );
     // For whoever reads the log: why it is red, not only that the pinned words are in it.
-    console.log(`${name}: ${stripVTControlCharacters(said).replace(/\s+/g, " ").slice(0, 400)}`);
+    console.log(`${name}: ${said.replace(/\s+/g, " ").slice(0, 400)}`);
     expect(said, "the break stayed green").not.toBe("");
-    expect(said).toContain(want);
+    expect(wrongRed(said, want)).toBeNull();
+    expect(fell, "a door fell over: this break proves nothing").toEqual([]);
   });
 }

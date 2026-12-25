@@ -174,16 +174,16 @@ describe("why a unit may not go", () => {
         ])
       ).m;
     expect(await marked(w.A)).toBe(seen);
-    expect(await marked(w.B)).toBeNull();
+    expect(await marked(w.B), "a unit of another company has a mark").toBeNull();
     expect(await ask(w.A)).toBeNull();
     // Their unit of A, asked for in B, where they are a list agent too.
-    expect(await ask(w.B)).toBe("unit-not-kept");
+    expect(await ask(w.B), "a unit of another company is looked at").toBe("unit-not-kept");
     // Asked for in A, where they no longer are one: being one in B does not count.
     await w.db.owner.query(
       "update company_members set roles = '{BuyerAgent}' where company_id = $1 and user_id = $2",
       [w.A, w.id.LA],
     );
-    expect(await ask(w.A)).toBe("unit-not-kept");
+    expect(await ask(w.A), "a role in another company counts").toBe("unit-not-kept");
   });
 
   it("the unit still in their name, but no working list agent any more: not kept; both roles: may", async () => {
@@ -400,9 +400,12 @@ describe("the unit a message carried", () => {
       const seen = async () => (await rows(w, "select 1 from conversation_cards")).length;
       const write = () => keep(o as unknown as DbClient, w, bare, listing);
       await inCompany(w.B);
-      expect(await seen()).toBe(0);
+      expect(await seen(), "a card of another company is read").toBe(0);
       await o.query("savepoint truoc");
-      expect(await write().then(() => "written", code)).toBe("42501");
+      expect(
+        await write().then(() => "written", code),
+        "a card is written for another company",
+      ).toBe("42501");
       await o.query("rollback to savepoint truoc");
       await inCompany(w.A);
       expect(await seen()).toBe(1);
@@ -523,7 +526,7 @@ describe("asked once more when the service takes the message", () => {
     const { w, owner, listing, taskId, entryId } = await pressed(why.replaceAll("-", "_"));
     await happens(w, listing, owner);
     const answer = await poll(w, { claims: [taskId] });
-    expect(answer.granted ?? []).toEqual([]);
+    expect(answer.granted ?? [], "granted although the unit may not go").toEqual([]);
     expect(answer.settled).toContain(taskId);
     expect(await task(w, taskId)).toMatchObject({ state: "not-done", why });
     expect(await entry(w, entryId)).toMatchObject({ delivery: "not-sent", why });
@@ -559,7 +562,7 @@ describe("asked once more when the service takes the message", () => {
         where a.attrelid = 'listings'::regclass and a.attnum > 0 and not a.attisdropped
           and has_column_privilege('quy_hang_identity', a.attrelid, a.attnum, 'SELECT')`,
     );
-    expect(c.split(" ")).toEqual(
+    expect(c.split(" "), "other columns of a unit are read").toEqual(
       [
         // Before row ZL-7: 028, 039 and 044.
         ...["company_id", "id", "list_agent_user_id", "removed_at", "standard_status", "version"],
@@ -591,7 +594,7 @@ describe("asked once more when the service takes the message", () => {
       ).why;
     expect(await ask(w.A, entryId)).toBe("unit-not-active");
     expect(await ask(w.A, plain.entryId!)).toBeNull();
-    expect(await ask(w.B, entryId)).toBeNull();
+    expect(await ask(w.B, entryId), "a card of another company is spoken of").toBeNull();
     expect(await ask(w.A, crypto.randomUUID())).toBeNull();
   });
 
