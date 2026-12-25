@@ -40,15 +40,15 @@ export const saidOf = ({ internal, kept, unseen }: SentPhotos): string =>
     !!unseen,
   ]);
 
-/** `changed`: the list is another one than when the erase was pressed, so nothing was erased. */
+/** `changed`: what is said of a list that is another one than when the erase was pressed. */
 export function ErasePhotos({
   photos,
-  changed = false,
+  changed,
   onRetry,
   ref,
 }: {
   photos: SentPhotos | null | "reading";
-  changed?: boolean;
+  changed?: string | undefined;
   onRetry: () => void;
   ref?: Ref<HTMLDivElement>;
 }) {
@@ -61,7 +61,7 @@ export function ErasePhotos({
       data-slot="erase-photos"
       className="flex flex-col gap-2 rounded-lg border p-3 text-sm"
     >
-      {changed ? <p role="alert">{C.changed}</p> : null}
+      {changed ? <p role="alert">{changed}</p> : null}
       {body}
     </div>
   );

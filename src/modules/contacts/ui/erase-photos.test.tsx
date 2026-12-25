@@ -208,6 +208,18 @@ describe("the box waits for the list", () => {
     expect(part()?.textContent).toContain(C.erase.photos.failed);
   });
 
+  it("neither the list nor the server answers: the way to read it again, and no word of a change", async () => {
+    show();
+    await ready();
+    read.mockResolvedValue(null);
+    checkErased.mockResolvedValue("unknown");
+    await press();
+    expect(part()?.textContent).toContain(C.erase.photos.failed);
+    expect(screen.getByRole("button", { name: "Thử lại" })).toBeTruthy();
+    expect(said(), "says it changed, and nobody read it").not.toContain("vừa đổi");
+    expect(said()).not.toContain(C.erase.unknown);
+  });
+
   it("back from the tab where a photo was taken down: the list is read again", async () => {
     show();
     await ready();
@@ -312,7 +324,10 @@ describe("the box waits for the list", () => {
     expect(said(), "says nothing was erased, and nobody knows").not.toContain(
       C.erase.photos.changed,
     );
-    expect(said(), "the press did nothing and nothing says why").toContain(C.erase.unknown);
+    expect(said(), "the press did nothing and nothing says why").toContain(
+      "Ảnh người này gửi vừa đổi. Xem lại rồi bấm lần nữa.",
+    );
+    expect(said(), "nothing was sent, and it speaks of an answer").not.toContain(C.erase.unknown);
     expect(erase).not.toHaveBeenCalled();
     await enter();
     expect(erase, "the list shown now is the one agreed to").toHaveBeenCalledOnce();
@@ -334,6 +349,20 @@ describe("the box waits for the list", () => {
       ["2026-12-20"],
     ]);
     expect(erase).toHaveBeenCalledOnce();
+  });
+
+  it("told not yet while the first erase still ran, and nobody can be asked after: not known, also once closed", async () => {
+    show();
+    await ready();
+    erase.mockResolvedValue({ kind: "refused", why: "fault" } as ContactErased);
+    await press();
+    expect(said()).toContain(C.erase.failed);
+    checkErased.mockResolvedValue("unknown");
+    read.mockResolvedValue(NONE);
+    await enter();
+    expect(said(), "an earlier press is forgotten").toContain(C.erase.unknown);
+    fireEvent.click(screen.getByRole("button", { name: "Thôi" }));
+    expect(props.onClose).toHaveBeenCalledExactlyOnceWith({ kind: "unknown" });
   });
 
   it("lost, closed, and opened again before the first erase ended: said to be erased", async () => {
@@ -450,6 +479,15 @@ describe("the box waits for the list", () => {
       expect(said(), "says nothing was erased, and nobody knows").not.toContain(
         C.erase.photos.changed,
       );
+      expect(said()).toContain(C.erase.unknown);
+    });
+
+    it("a connection that is gone in between does not make it known", async () => {
+      await lost();
+      read.mockResolvedValue(SOME);
+      erase.mockResolvedValue({ kind: "refused", why: "offline" } as ContactErased);
+      await again();
+      expect(said(), "says it was not sent, and one was").not.toContain(C.erase.offline);
       expect(said()).toContain(C.erase.unknown);
     });
 

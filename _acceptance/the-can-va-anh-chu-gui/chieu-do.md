@@ -77,6 +77,10 @@
 | E8 | thêm | a colleague erased them while the box was open, and nobody asks | «nobody asked the server» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | closed and opened again after a lost answer, and nobody asks | «says nothing was erased, and it was» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the server cannot be asked, and the box says nothing was erased | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the list is another one, nobody can be asked, and the box says nothing of it | «the press did nothing and nothing says why» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a list nobody could read is said to have changed | «says it changed, and nobody read it» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a press the server had not carried out yet when asked is forgotten | «an earlier press is forgotten» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | «Chưa gửi được» is said of a lost connection, after a lost answer | «says it was not sent, and one was» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | a session that ended counts as an answer to the lost one | «the list hears it is known» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | a refusal on its way when the box closes counts as an answer to the lost one | «the list hears it is known» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | «Chưa xoá được» is said of a session that ended, after a lost answer | «says it was not erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |

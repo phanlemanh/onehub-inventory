@@ -123,7 +123,7 @@ export function EraseDialog({
   const [photos, setPhotos] = useState<SentPhotos | null | "reading">(
     readSent ? "reading" : NO_PHOTOS,
   );
-  const [changed, setChanged] = useState(false);
+  const [changed, setChanged] = useState<string | undefined>();
   const photosPart = useRef<HTMLDivElement>(null);
   const asked = useRef(0);
   const contactId = row.id;
@@ -173,8 +173,12 @@ export function EraseDialog({
     }
     if (check === "not-erased") {
       if (fate.current.kind === "unknown") fate.current = { kind: "refused", shown: true };
-      setChanged(list !== null);
-    } else if (list || fate.current.kind === "unknown") setError(C.erase.unknown);
+      if (list) setChanged(C.erase.photos.changed);
+    } else if (lostOn.current !== null) {
+      // An earlier send may have done it, also where the server, asked while it still ran, had said not yet.
+      fate.current = { kind: "unknown" };
+      setError(C.erase.unknown);
+    } else if (list) setChanged(C.erase.photos.changedOnly);
     requestAnimationFrame(() => photosPart.current?.focus());
     return false;
   };
@@ -193,7 +197,7 @@ export function EraseDialog({
     pressed.current = true;
     setBusy(true);
     setError(undefined);
-    setChanged(false);
+    setChanged(undefined);
     // Without photos to read the send leaves at the press itself, as it always did.
     if (readSent && !(await samePhotos())) {
       pressed.current = false;

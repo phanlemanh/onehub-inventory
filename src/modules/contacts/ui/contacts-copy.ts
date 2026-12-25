@@ -120,6 +120,8 @@ export const CONTACTS_COPY = {
       reading: "Đang đọc ảnh người này gửi…",
       /** Pressed, and the list was not what was looked at any more: nothing was erased. */
       changed: "Ảnh người này gửi vừa đổi nên chưa xoá gì. Xem lại rồi bấm lần nữa.",
+      /** The same, and the server could not say whether anything was erased: only what is known. */
+      changedOnly: "Ảnh người này gửi vừa đổi. Xem lại rồi bấm lần nữa.",
       /** A removed contact: nobody may read what they sent, so the list is not known, and the erase still does its part. */
       unseen: `Người này đã gỡ khỏi danh sách nên chưa xem trước được ảnh họ gửi. Ảnh ${LABELS.PhotoPrivate.pref} sẽ xoá hẳn; ảnh ${LABELS.PhotoPublic.pref} ở ${unit} đang dùng thì giữ lại.`,
     },

@@ -664,6 +664,52 @@ export const BREAKS = [
   },
   {
     of: "E8",
+    name: "the list is another one, nobody can be asked, and the box says nothing of it",
+    want: "the press did nothing and nothing says why",
+    edits: [[ERASE_BOX, "else if (list) setChanged(C.erase.photos.changedOnly);", ""]],
+    check: [ERASE_LIST, "the list is another one, and the server cannot be asked"],
+  },
+  {
+    of: "E8",
+    name: "a list nobody could read is said to have changed",
+    want: "says it changed, and nobody read it",
+    edits: [
+      [
+        ERASE_BOX,
+        "else if (list) setChanged(C.erase.photos.changedOnly)",
+        "else setChanged(C.erase.photos.changedOnly)",
+      ],
+    ],
+    check: [ERASE_LIST, "neither the list nor the server answers"],
+  },
+  {
+    of: "E8",
+    name: "a press the server had not carried out yet when asked is forgotten",
+    want: "an earlier press is forgotten",
+    edits: [
+      [
+        ERASE_BOX,
+        "} else if (lostOn.current !== null) {",
+        '} else if (fate.current.kind === "unknown") {',
+      ],
+    ],
+    check: [ERASE_LIST, "told not yet while the first erase still ran"],
+  },
+  {
+    of: "E8",
+    name: "«Chưa gửi được» is said of a lost connection, after a lost answer",
+    want: "says it was not sent, and one was",
+    edits: [
+      [
+        ERASE_BOX,
+        'else if (fate.current.kind === "unknown") setError(C.erase.unknown);\n    else if (result.why === "offline")',
+        'else if (fate.current.kind === "unknown" && result.why !== "offline") setError(C.erase.unknown);\n    else if (result.why === "offline")',
+      ],
+    ],
+    check: [ERASE_LIST, "a connection that is gone in between"],
+  },
+  {
+    of: "E8",
     name: "a session that ended counts as an answer to the lost one",
     want: "the list hears it is known",
     edits: [[ERASE_BOX, 'before.kind === "unknown" && !saysNotErased(result.why)', "false"]],
@@ -702,8 +748,8 @@ export const BREAKS = [
     edits: [
       [
         ERASE_BOX,
-        'else if (list || fate.current.kind === "unknown") setError(C.erase.unknown);\n    requestAnimationFrame',
-        "requestAnimationFrame",
+        "      setError(C.erase.unknown);\n    } else if (list)",
+        "      if (list) setError(C.erase.unknown);\n    } else if (list)",
       ],
     ],
     check: [ERASE_LIST, "nor can the list be read"],
