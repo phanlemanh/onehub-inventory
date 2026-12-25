@@ -354,6 +354,15 @@ describe("BHH2 AC-1 · the tabs on the page", () => {
     expect(shown).toEqual(promised);
   });
 
+  it("when only a part was read each tab counts the rows on the screen, not all that were asked for", () => {
+    const flats = Array.from({ length: 45 }, (_, i) => unit(`P${i + 1}`, APARTMENT, P1, 3));
+    open({ state: "partial" }, [...flats, unit("B9", VILLA, P1, 30)]);
+    const said = (type: Type | null) =>
+      Number(tab(type).querySelector('[data-slot="type-count"]')?.textContent);
+    // The grid keeps the first forty rows of a partial read, and the villa is the forty-sixth.
+    expect([said(null), said(APARTMENT), said(VILLA)]).toEqual([40, 40, 0]);
+  });
+
   it("each tab names its type in the words of the column", async () => {
     const words = { ...TYPE_WORD, [VILLA]: "[MAU] Nhà vườn" };
     const base = gridOf(CASES) as unknown as { props: { children: { props: GridProps } } };
