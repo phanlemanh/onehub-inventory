@@ -84,7 +84,7 @@ chưa bấm thử.
 
 | Nơi dùng | Xếp loại |
 | --- | --- |
-| Sửa căn, `listing-record-edit.tsx` | hàng này sửa: `readOnly`, trước là `disabled` nên mất con trỏ |
+| Sửa căn, `listing-record-edit.tsx` | hàng này sửa: `readOnly`, trước là `disabled` nên mất con trỏ; mở lại lúc đang lưu thì hiện dự án vừa gửi |
 | Bản nháp căn, `draft-unit.tsx`, `draft-place-fields.tsx` | đã an toàn: `disabled` |
 | Nạp tệp, `file-context.tsx` | không có lúc đang lưu |
 | Nối dự án, `link-project.tsx`; gán dự án, `assign-project.tsx` | **có sẵn trên `main`, chờ chủ kho quyết** |
@@ -117,12 +117,52 @@ Cùng một bộ ca, chạy ngày 26/12/2026 trên `main` `9796466ff` và trên 
 | Ghi cuộc gọi, màn rộng: ô giá không ai gõ | **đè**, khi giá mới về dưới cuộc gọi đang mở và chọn «bổ sung thông tin» | đè, cùng ca | giá cũ được gửi lại dù không ai gõ | **có sẵn trên `main`** |
 | Ghi cuộc gọi, màn rộng: mở lại lúc giá mới đang lưu | ghi một lần: câu trả lời đóng cuộc gọi vừa mở lại | đè, khi chọn «hạ giá» | giá cũ đè giá mới | hàng này |
 | Ghi cuộc gọi, màn hẹp: gửi lần hai | hai lần gửi cùng lúc | hai lần gửi cùng lúc | bị báo «người khác vừa sửa»; không đè | **có sẵn trên `main`** |
-| Sửa căn | câu trả lời đóng phần sửa vừa mở lại | cố ý gõ lại giá trị cũ thì không được ghi; «Hoàn tác» lùi quá một bước | việc sửa bị bỏ qua, không báo | hàng này |
+| Sửa căn | câu trả lời đóng phần sửa vừa mở lại | cố ý gõ lại giá trị cũ thì không được ghi; «Hoàn tác» lùi quá một bước. Riêng ô Dự án của căn chờ khớp còn sai tới `4477a819d`, xem «Quét từng khoá» | việc sửa bị bỏ qua, không báo | hàng này |
 | Sửa liên hệ, sửa chủ nhà | câu trả lời đóng phần sửa vừa mở lại | mốc cũ; hai lần gửi cùng lúc | bị báo «người khác vừa sửa»; máy chủ không để đè | hàng này |
 
-Mọi dòng trên nay đã sửa, có ca giữ ở `tests/mot-khoi-mot-kieu/` (E1, E2). Hai dòng có sẵn trên `main` được sửa cùng vì chung một cách.
+Mọi dòng trên nay đã sửa; ba chỗ còn sót ở `4477a819d` nằm ở bảng dưới. Có ca giữ ở `tests/mot-khoi-mot-kieu/` (E1, E2). Hai dòng có sẵn trên `main` được sửa cùng vì chung một cách.
 Mỗi nơi có ca kiểm thân yêu cầu lần hai: ô không ai gõ thì không có trong đó. Riêng liên hệ và chủ nhà, máy chủ nhận trọn bản ghi, nên ca
 đòi phần không ai gõ mang giá trị vừa gửi, không mang giá trị cũ.
+
+### Quét từng khoá của yêu cầu gửi đi
+
+Ngày 26/12/2026, sau `4477a819d`. Lần trước soát theo nơi, nên ô Dự án lọt: nó nằm trong yêu cầu mà không nằm trong bản ghi tin rao. Lần
+này kê theo khoá của yêu cầu mà mỗi phần sửa mở lại được gửi đi. `version` có ở mọi yêu cầu, không tính vào số khoá.
+
+| Phần sửa | Khoá gửi đi | Mở lại lấy từ | Có câu trả lời thì | «Hoàn tác» lấy từ | Kết quả |
+| --- | --- | --- | --- | --- | --- |
+| Sửa căn | `listPrice`; 13 khoá trong `unitAttributes`; 4 khoá trong `details` | lần đang gửi | đổi theo | giá trị lúc lần ghi ấy tới lượt | mở lại đúng; hoàn tác sai khi ba lần lưu nối nhau, **đã sửa** |
+| Sửa căn | `project` (căn chờ khớp) | trước: bản trang đã đọc. Nay: lần gửi gần nhất, tới khi trang đọc lại căn | trước: không đổi. Nay: đổi theo, hỏng thì về dự án thật | trước: bản trang đã đọc. Nay: dự án lúc lần ghi ấy tới lượt | **sai, đã sửa** |
+| Sửa căn | `projectSaid` | không có ô; chỉ «Hoàn tác» gửi | | đi cùng `project` | đã sửa cùng `project` |
+| Tấm giá trên điện thoại | `listPrice` | lần đang gửi | đổi theo | giá trị lúc lần ghi ấy tới lượt | mở lại đúng; hoàn tác cùng lỗi ba lần lưu, **đã sửa** |
+| Tấm trạng thái trên điện thoại | `standardStatus` | bản đang vẽ | đổi theo | bản đang vẽ | **sai, có sẵn trên `main`, chưa sửa** |
+| Ghi cuộc gọi, màn hẹp và Hôm nay | `listPrice`: ô mở trống; giá đem so là | lần gửi gần nhất chưa hỏng | trước: hỏng thì tấm đã mở lại vẫn so với giá hỏng. Nay: đổi theo | không có hoàn tác | **sai, đã sửa** |
+| Ghi cuộc gọi, màn hẹp và Hôm nay | `outcome` | các nút theo bản trang đã đọc | không đổi tới khi trang đọc lại | không có hoàn tác | **sai, có sẵn trên `main`, chưa sửa** |
+| Ghi cuộc gọi, màn hẹp và Hôm nay | `closePrice`, `closeDate` | mở trống; ngày hôm nay | | không có hoàn tác | đúng |
+| Ghi cuộc gọi, màn rộng | `listPrice` | lần đang gửi | đổi theo | không có hoàn tác | đúng |
+| Ghi cuộc gọi, màn rộng | `outcome` | các nút theo bản đang vẽ | đổi theo; kết quả không còn hợp thì bỏ chọn và nói phải chọn lại | không có hoàn tác | đúng |
+| Ghi cuộc gọi, màn rộng | 4 khoá trong `details`; `floorPrice`; `note`; `closePrice`; `closeDate` | mở trống; chi tiết đã có thì không hỏi | | không có hoàn tác | không ô nào tự gửi giá trị cũ; đọc mã |
+| Liên hệ, ô tên | trọn bản ghi, 7 khoá | lần đang gửi | đổi theo | tên lúc bấm lưu ô ấy | đúng |
+| Liên hệ, sửa hồ sơ | trọn bản ghi, 7 khoá | lần đang gửi | đổi theo | không có hoàn tác | đúng |
+| Chủ nhà | `fullName`, `phones` | lần đang gửi | đổi theo | không có hoàn tác cho lần sửa | đúng |
+| Tuỳ chỉnh sàn, ô lớp riêng | một trong `label`, `value`, `name` | lần đang gửi | đổi theo | không có hoàn tác | đúng |
+
+Đã soát 53 khoá. **4 khoá sai ở lúc mở lại:** 2 đã sửa (`project`; `listPrice` của cuộc gọi màn hẹp), 2 có sẵn trên `main`, chưa sửa. Hai chỗ
+sau không ghi sai: máy chủ từ chối và người dùng được báo.
+
+- Trạng thái trên điện thoại: mở lại lúc đang lưu thì tấm vẫn chào các bước của trạng thái cũ. Hai lần đổi nối nhau thì «Hoàn tác» lần hai
+  đưa căn về trạng thái trước cả hai lần.
+- Kết quả cuộc gọi, màn hẹp: chủ tạm ngừng rồi mở lại thì tấm vẫn chào các kết quả của căn đang bán, tới khi trang đọc lại.
+
+Ngoài ra một lỗi không ở một khoá mà ở giá trị trước của «Hoàn tác», chung cho 18 khoá của tin rao trong Sửa căn và ô giá trên điện thoại:
+đã sửa. Ô của Bảng hàng không kê: chúng đi chung một hàng đợi ghi, mỗi lần ghi tự giữ giá trị trước của nó.
+
+Hai chỗ nữa cùng dáng nhưng không phải «mở lại lúc đang lưu», đo ngày 26/12, có sẵn trên `main`, chưa sửa: bấm «Hoàn tác» rồi bấm «Sửa»
+trước khi có câu trả lời thì mọi ô của Sửa căn mở ở giá trị đang bị hoàn tác; nút lấy lại giá trị danh mục, bấm khi một lần lưu còn đang
+gửi, thì «Hoàn tác» của nó lùi quá một bước.
+
+Tìm lại: `grep -rlE "useSends|SentLog|useLastCalls|calls\.of|onWay\?|onWay\(|project\?\.\(" src --include="*.ts" --include="*.tsx"` cho các tệp giữ
+giá trị đang gửi; `grep -rnE "undo:|undoRecord\(|attributeUndo\(|undoOf\(" src/modules --include="*.ts" --include="*.tsx"` cho mọi nơi dựng «Hoàn tác».
 
 ### Nơi không sửa
 

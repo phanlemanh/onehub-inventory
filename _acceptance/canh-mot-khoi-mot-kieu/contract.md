@@ -204,7 +204,8 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
 ## Chờ chủ kho quyết ở Cổng Bằng chứng
 
 Các điều dưới đây có thể làm mất chữ hoặc ghi nhầm, nên **không phải giới hạn đã nhận** (luật L2 của `wiki/decisions/0056`). Tất cả có từ
-trước hàng này; phần lớn do đọc mã mà thấy, chưa bấm thử.
+trước hàng này, trừ ba lỗi hàng này gây ra hoặc nới rộng, đã sửa sau `4477a819d` và kê ở cuối mục; phần lớn do đọc mã mà thấy, chưa bấm
+thử.
 
 - Tải lại trang hay đóng thẻ trình duyệt lúc đang gõ thì mất chữ, không được hỏi. Tải lại trang và nút Lùi nằm ngoài phạm vi chủ kho
   duyệt 24/12; đóng thẻ trình duyệt thì chưa được duyệt riêng.
@@ -222,8 +223,14 @@ trước hàng này; phần lớn do đọc mã mà thấy, chưa bấm thử.
 - Hai hộp khác nhau cùng một trường: sửa giá trong hồ sơ căn, lưu, rồi mở ô giá trên Bảng hàng khi máy chủ chưa trả lời; sửa tên trong hồ
   sơ liên hệ rồi mở ô tên trên lưới cũng vậy. Hộp thứ hai hiện giá trị cũ, nên lưu ở đó có thể đè giá trị vừa lưu.
 - Sửa căn: lần lưu đầu hỏng, lần sau lưu được, thì ô chưa gửi mất khi phần sửa đóng.
+- Trên điện thoại, mở lại tấm trạng thái lúc đang lưu thì tấm vẫn chào các bước của trạng thái cũ; tấm ghi cuộc gọi cũng vẫn chào các kết quả
+  của trạng thái cũ. Máy chủ từ chối và người dùng được báo. «Hoàn tác» của lần đổi trạng thái thứ hai thì đưa căn về trước cả hai lần.
+- Sửa căn: bấm «Hoàn tác» rồi bấm «Sửa» trước khi có câu trả lời thì các ô mở ở giá trị đang bị hoàn tác. Nút lấy lại giá trị danh mục, bấm
+  khi một lần lưu còn đang gửi, thì «Hoàn tác» của nó lùi quá một bước.
 
-Các ô mở lại được mà do hàng này đổi cách mở thì đã sửa: ô hiện giá trị vừa gửi, không hiện giá trị cũ. Hai lỗi có sẵn trên `main` cùng
+Các ô mở lại được mà do hàng này đổi cách mở thì đã sửa: ô hiện giá trị vừa gửi, không hiện giá trị cũ. Ba chỗ còn sót ở `4477a819d` và
+sửa sau đó: ô Dự án của căn chờ khớp; giá đem so ở «Ghi cuộc gọi» trên điện thoại và ở Hôm nay sau một lần lưu hỏng; «Hoàn tác» khi ba lần lưu
+nối nhau. Ô Dự án có sẵn một phần trên `main`, chỉ trong lúc trang chưa đọc lại; hàng này nới ra suốt lúc đang lưu. Hai lỗi có sẵn trên `main` cùng
 dáng (ô lớp riêng của sàn; giá không ai gõ ở «Ghi cuộc gọi») được sửa cùng một cách. Bảng, kèm kết quả chạy trên hai bản, ở
 `o-go-dang-luu.md`.
 
