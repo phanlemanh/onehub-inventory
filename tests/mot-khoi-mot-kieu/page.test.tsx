@@ -1213,6 +1213,57 @@ describe("record · an answer that comes late touches only what sent it", () => 
       expect(server.sent).toHaveLength(1);
       expect(server.listing(P.HERE).listPrice).toBe(was);
     });
+  describe("a narrow page, two calls on their way: the third is judged by the last price sent", () => {
+    const button = (says: string) =>
+      [...P.slot("call-result")!.closest('[role="dialog"]')!.querySelectorAll("button")].find(
+        (b) => b.textContent === says,
+      );
+    const price = () =>
+      P.slot("call-result")!
+        .closest('[role="dialog"]')!
+        .querySelector<HTMLInputElement>('input[inputmode="decimal"]');
+    /** A call sent from the sheet: a lower price, or the same one kept. */
+    const send = async (lower?: number) => {
+      await P.press(P.slot("record-call-open"));
+      const choice = lower === undefined ? "keep" : "lower";
+      await P.press(P.slot("call-result")!.querySelector(`[data-call-choice="${choice}"]`));
+      if (lower !== undefined) await P.typeIn(price(), String(lower));
+      await P.press(button(CALL_COPY.save), "«Lưu» of the sheet");
+    };
+    const leave = async () => {
+      await P.press(button(CALL_COPY.cancel), "«Thôi» of the sheet");
+      await P.frame();
+    };
+    const begin = async () => {
+      const server = P.keepServer();
+      P.narrow();
+      await open();
+      const was = P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!;
+      return { server, at: (share: number) => Math.round((was * share) / 1e6) * 1e6 };
+    };
+    const sheet = () => P.slot("call-result")!.closest('[role="dialog"]')!.textContent;
+
+    it("a lower price, then the price kept", async () => {
+      const { at } = await begin();
+      await send(at(0.98));
+      await leave();
+      await send();
+      await leave();
+      await send(at(0.98));
+      expect(sheet(), "judged by a price that is being replaced").toContain(CALL_COPY.unchanged);
+    });
+    it("two lower prices, the first one saved", async () => {
+      const { server, at } = await begin();
+      await send(at(0.98));
+      await leave();
+      await send(at(0.96));
+      await leave();
+      await server.answer();
+      await send(at(0.96));
+      expect(sheet(), "judged by a price that is being replaced").toContain(CALL_COPY.unchanged);
+    });
+  });
+
   it("a call on a narrow page sent again while the first one saves waits its turn, and is saved", async () => {
     const server = P.keepServer();
     P.narrow();
@@ -1733,5 +1784,30 @@ describe("record · the project of a waiting unit, its edit begun again while a 
       ).toBe(shown.name);
       await again["«Thôi», then edited again"]!();
     }
+  });
+
+  it("someone else's project read by the page, then another chosen: «Hoàn tác» goes back to theirs", async () => {
+    const { server, view } = await movedTo(B.name, again["«Thôi», then edited again"]!);
+    await again["«Thôi», then edited again"]!();
+    await server.answer();
+    const theirs = P.doors.change!(P.HERE, "PATCH", {
+      version: server.listing(P.HERE).version,
+      change: { ...server.sent[0]!.change, project: idOf(C) },
+    });
+    await server.answer();
+    expect((await theirs).status).toBe(200);
+    reads(C);
+    P.DATA.current = P.DATA.current.with(listing, server.listing(P.HERE));
+    await P.readAgain(view, Page as never);
+    await edit();
+    expect(project().value).toBe(C.name);
+    await choose(A.name);
+    await save();
+    expect(change(server, 2).project).toEqual(idOf(A));
+    await server.answer();
+    await undo(-1);
+    expect(change(server, 3).project, "the undo went back past someone else's project").toEqual(
+      idOf(C),
+    );
   });
 });
