@@ -290,8 +290,14 @@ const keeperActions = () =>
     (a) =>
       a.status === "live" &&
       a.scope.ListAgent === "own" &&
-      /the unit one keeps|a listing the person keeps/.test(a.description),
+      /\bunit one keeps|a listing the person keeps/.test(a.description) &&
+      !(a.name in IN_A_CONVERSATION),
   ).map((a) => a.name);
+/** Those that need a conversation with the owner too: a hand-over is measured where there is one. */
+const IN_A_CONVERSATION: Record<string, string> = {
+  attachUnitCard: "tests/db/the-can-anh-cua.db.test.ts",
+  addPhotoFromConversation: "tests/db/the-can-anh-cua.db.test.ts",
+};
 
 interface Ready {
   version: number;

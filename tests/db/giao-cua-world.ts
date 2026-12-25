@@ -6,19 +6,39 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createAssignHandlers } from "@/modules/messaging/assign-http";
 import { createInboxHandlers, type InboxDeps } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
+import { createPhotosHandlers } from "@/modules/messaging/photos-http";
 import { createSenderHandlers } from "@/modules/messaging/sender-http";
 import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
+
+import { postgresPhotoStore } from "@/modules/listings/photo-store";
+
+import { jpeg } from "../fixtures/anh/sinh-anh";
 
 import { asPerson, type Person, type World } from "./bang-quyen-world";
 import type { Company } from "./hop-thu-world";
 
+/** What the browser sends to put a photo into this unit: the two copies it drew. */
+export function photoForm(listing: string): FormData {
+  const form = new FormData();
+  form.set("listing", listing);
+  for (const name of ["full", "thumb"]) form.set(name, new Blob([PICTURE as BlobPart]), "a.jpg");
+  return form;
+}
 export type Said = [door: string, status: number, text: string];
+/** Whoever gets past a door gets this photo: the place Zalo keeps them is not asked. */
+export const PICTURE = jpeg(64, 48);
 const HANDLERS = {
   inbox: createInboxHandlers,
   people: createPeopleHandlers,
   sender: createSenderHandlers,
   assign: createAssignHandlers,
   unlock: createUnlockHandlers,
+  photos: (deps: InboxDeps) =>
+    createPhotosHandlers({
+      ...deps,
+      store: postgresPhotoStore,
+      send: async () => new Response(PICTURE as BodyInit),
+    }),
 };
 /** All the doors of the inbox for one person; each answer is kept with the name of its door. */
 export function openDoors(
@@ -45,15 +65,17 @@ export function openDoors(
     Object.entries(HANDLERS).flatMap(([group, create]) =>
       Object.entries(create(deps)).map(([name, handler]) => [`${group}.${name}`, handler]),
     ),
-  ) as Record<string, (req: Request, id?: string) => Promise<Response>>;
-  const call = async (door: string, id?: string, body?: object, query = "") => {
+  ) as Record<string, (req: Request, id?: string, ...more: unknown[]) => Promise<Response>>;
+  /** `more`: what a door is given after the id, as its route gives it. */
+  const call = async (door: string, id?: string, body?: object, query = "", ...more: unknown[]) => {
     const req = new Request(`http://127.0.0.1:3485/api/v1/x${query}`, {
       method: body ? "POST" : "GET",
-      ...(body && { body: JSON.stringify(body) }),
+      ...(body && { body: body instanceof FormData ? body : JSON.stringify(body) }),
     });
-    const res = await all[door]!(req, id);
+    const res = await all[door]!(req, id, ...more);
     const text = await res.text();
     said.push([door, res.status, text]);
+    if (res.headers.get("content-type")?.startsWith("image/")) return {};
     return JSON.parse(text) as Record<string, unknown>;
   };
   return { names: Object.keys(all), call };

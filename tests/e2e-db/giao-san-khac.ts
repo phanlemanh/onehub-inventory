@@ -6,6 +6,7 @@ import { expect } from "@playwright/test";
 
 import { assignmentOf, hidden, into, pagesOf, type Scenes, writes, written } from "./giao-san";
 import { door } from "./hop-thu-san";
+import { bytesAt, photosIn, puts, sendsPhotos } from "./the-can-anh-san";
 
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
@@ -19,6 +20,8 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
   await w.connect();
   const a = await w.known("A", 1, "SA5 12.08");
   const known = await writes(w, a.user, "chuoi-cua-chu-nha");
+  sendsPhotos(w, a.user, [{}]);
+  const [picture] = await photosIn(w, a, 1);
   const stranger = await writes(w, hidden(w, "zalo-la", "0900000005").user, "chuoi-nguoi-la");
   const pages = await pagesOf(browser, page, { G, G2, Q2 });
   // The one who may read it has it open, so that there is a viewer to leak.
@@ -36,6 +39,13 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
         ["GET", `/inbox/${a.contactId}`],
         ["PATCH", at, { status: "done", seenSeq: 1 }],
         ["POST", `${at}/messages`, { ...press(), text: "chào" }],
+        // Row ZL-7: a card to look at, a message with one.
+        ["GET", `${at}/cards/${a.listing}`],
+        [
+          "POST",
+          `${at}/messages`,
+          { ...press(), text: "", card: { listingId: a.listing, digest: "0".repeat(64) } },
+        ],
         ["POST", `${at}/notes`, { ...press(), text: "ghi" }],
         ["POST", `${at}/assignment`, { ...press(), to: G2.id, seen: null }],
         [
@@ -68,7 +78,15 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
     expect(list.text).not.toContain(G.id);
     expect(people.text, "assignee of another company").not.toContain(G.id);
   }
-  expect(ran).toBe(2 * 2 * 12);
+  expect(ran).toBe(2 * 2 * 14);
+  // Its photo is not told either, and goes into no unit (row ZL-7).
+  for (const who of ["G2", "Q2"] as const) {
+    for (const size of ["small", "large"] as const)
+      expect([403, 404], `${who} ${size}`).toContain(
+        (await bytesAt(pages[who], picture!, size)).status,
+      );
+    expect([403, 404], who).toContain((await puts(pages[who], picture!, a.listing)).status);
+  }
   expect(await written(w), "another company wrote something").toEqual(before);
 
   const outside = {

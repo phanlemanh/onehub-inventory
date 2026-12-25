@@ -612,7 +612,7 @@ describe("the product asks for a task on a press alone", () => {
   });
 });
 
-/** The doors of row ZL-3 that only record: what each file may take from its own module, and what it may ask the database. */
+/** The doors of rows ZL-3 and ZL-7 that only record: what each file may take from its own module, and what it may ask the database. */
 const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[] }> = {
   "assign-http": {
     takes: { "./assign-store": ["assignConversation", "beHere", "readAssignees"] },
@@ -626,6 +626,20 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
   "sender-store": { takes: {}, calls: ["messaging_claim", "conversation_lock", "allowed"] },
   "unlock-http": { takes: { "./unlock-store": ["confirmCall", "readCallCard"] }, calls: [] },
   "unlock-store": { takes: {}, calls: ["messaging_call_card", "messaging_confirm"] },
+  // Row ZL-7: a photo an owner sent is read and put into a unit; nobody is written to.
+  "photos-http": {
+    takes: {
+      "./inbox-http": ["entered"],
+      "./owner-pictures": ["readOwnerPicture"],
+      "./photo-store": ["addFromConversation", "markGone", "pictureOf"],
+      "./service-http": ["errorCode"],
+    },
+    calls: [],
+  },
+  "photo-store": {
+    takes: { "./on-line": ["readPhotoMarks", "PhotoMarks"] },
+    calls: ["conversation_people"],
+  },
 };
 /** The parts of a door that every door of the inbox shares: who is asking, and how an answer is written. */
 const SHARED = ["Id", "json", "nothing", "Nothing", "personDoor", "storable", "InboxDeps", "OfOne"];
@@ -647,7 +661,7 @@ function reachesOut(files: Map<string, string>): string[] {
       if (ts.isImportDeclaration(node)) {
         const from = (node.moduleSpecifier as ts.StringLiteral).text;
         if (from.startsWith(".") || from.startsWith("@/modules/messaging")) {
-          const may = from === "./inbox-http" ? SHARED : (takes[from] ?? []);
+          const may = [...(from === "./inbox-http" ? SHARED : []), ...(takes[from] ?? [])];
           const names = node.importClause?.namedBindings;
           if (!names || !ts.isNamedImports(names) || node.importClause?.name)
             found.push(`${file} takes all of ${from}`);

@@ -1,31 +1,24 @@
 // Row ZL-3 (hop-thu-giao-va-quyen, E3): a team lead and an admin of another brokerage, with the ids of this one in hand, against every
-// column, table and function the row adds. What there is comes from the migrations themselves, so that a new one without a case is red.
+// column, table and function the row adds, and those of row ZL-7 (080, 081). What there is comes from the migrations themselves, so that a new one without a case is red.
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { openDoors, type Said } from "./giao-cua-world";
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+
+import { dropWorld, joinB, type Person, type World } from "./bang-quyen-world";
+import { openDoors, photoForm, type Said } from "./giao-cua-world";
 import { assign, saveAs, stranger } from "./giao-world";
-import {
-  accountOf,
-  as,
-  connect,
-  contact,
-  HASH_2,
-  inbox,
-  one,
-  poll,
-  rows,
-  talk,
-} from "./hop-thu-world";
+import { accountOf, as, connect, contact, HASH_2, one, poll, rows, unit } from "./hop-thu-world";
+import { doors, HOST, kept, photo } from "./the-can-anh-cua-world";
+import { cardTalk } from "./the-can-anh-world";
 
 vi.mock("server-only", () => ({}));
 
 const DIR = "db/migrations";
 const SQL = readdirSync(DIR)
-  .filter((file) => /^07[4-9]_.*\.sql$/.test(file))
+  .filter((file) => /^0(7[4-9]|8[01])_.*\.sql$/.test(file))
   .sort()
   .map((file) => readFileSync(`${DIR}/${file}`, "utf8").replace(/--.*$/gm, ""))
   .join("\n");
@@ -38,20 +31,35 @@ const OPEN_FUNCTIONS = [
 ].flatMap(([, list]) => [...list!.matchAll(/app\.(\w+)\(/g)].map(([, name]) => name!));
 
 let w: World;
-let ids: Record<"conversation" | "owner" | "listing" | "unknown" | "number" | "line", string>;
+let ids: Record<
+  | "conversation"
+  | "owner"
+  | "listing"
+  | "unknown"
+  | "number"
+  | "line"
+  | "photo"
+  | "faded"
+  | "photoKey"
+  | "theirTalk"
+  | "theirListing"
+  | "theirPhoto",
+  string
+>;
 /** Everything of this brokerage that must not come out. */
 let secrets: string[];
 
 beforeAll(async () => {
-  w = await inbox("san_khac_cot");
+  const made = await cardTalk("san_khac_cot");
+  w = made.w;
   await connect(w, HASH_2, "B");
   // In B, Y leads the team and X is the admin. X is a list agent here, and keeps nothing.
   await w.db.owner.query(
     "update company_members set roles = '{TeamLead}' where company_id = $1 and user_id = $2",
     [w.B, w.id.Y],
   );
-  const { conversation, owner, listing } = await talk(w);
-  const line = await assign(w, conversation, "LA");
+  const { conversation, owner, listing } = made;
+  const given = await assign(w, conversation, "LA");
   const other = await contact(w, ["0900000002"]);
   const unknown = await stranger(w, "u-la", "chuoi-cua-nguoi-la");
   await saveAs(w, unknown, other, "0900000002");
@@ -80,6 +88,56 @@ beforeAll(async () => {
      values ($1, $2, 'out', $3, '[Tên]', 'chuoi-hoi-ve-can', 'delivered', gen_random_uuid(), $4)`,
     [w.A, conversation, w.id.LA, listing],
   );
+  const { id: carrier } = await one<{ id: string }>(
+    w,
+    `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id)
+     values ($1, $2, 'out', $3, '[Tên]', 'chuoi-tin-co-the', 'delivered', gen_random_uuid()) returning id`,
+    [w.A, conversation, w.id.LA],
+  );
+  await o.query(
+    `insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values ($1, $2, $3, 'chuoi-cua-the', repeat('0', 64))`,
+    [w.A, carrier, listing],
+  );
+  const line = await photo(w, "u1", {
+    small: kept("small"),
+    large: kept("large"),
+    caption: "chuoi-chu-thich",
+    set: { id: "chuoi-nhom", index: 0 },
+  });
+  // The real door puts it into the unit: the control for every refusal of a photo or a card below.
+  expect((await doors(w, "LA").add(line, listing)).status, "the control: into the unit").toBe(200);
+  expect((await doors(w, "LA").card(conversation, listing)).status, "the control: the card").toBe(
+    200,
+  );
+  // Another one is not there any more: «gone» would be said of it, and 410 is not what a stranger may hear either.
+  const faded = await photo(w);
+  await o.query("update conversation_entries set picture_gone_at = now() where id = $1", [faded]);
+  const { key, id: photoId } = await one<{ key: string; id: string }>(
+    w,
+    "select source_key as key, id from listing_photos where source_key is not null",
+  );
+  await o.query(
+    `insert into listing_photos (company_id, listing_id, permission, mime_type, width, height, thumb_width, thumb_height,
+                                 full_bytes, thumb_bytes, added_by, removed_at, removed_by, erased_at, sender_erased)
+     values ($1, $2, 'Private', 'image/jpeg', 1, 1, 1, 1, 1, 1, $3, now(), $3, now(), true)`,
+    [w.A, listing, w.id.LA],
+  );
+  // LA works at B as well, as a list agent and a team lead: a unit of their own there, its owner, and a conversation with a photo.
+  await joinB(w, "LA");
+  const theirOwner = await contact(w, ["0900000007"], "B");
+  const theirListing = await unit(w, "LA", theirOwner, "B");
+  const { id: theirTalk } = await one<{ id: string }>(
+    w,
+    `insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq)
+     select company_id, id, account, 'u1-b', $2, 1 from messaging_channels where company_id = $1 returning id`,
+    [w.B, theirOwner],
+  );
+  const { id: theirPhoto } = await one<{ id: string }>(
+    w,
+    `insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key)
+     values ($1, $2, 'in', 'photo', 'tin-cua-b', $3, $4, gen_random_uuid()) returning id`,
+    [w.B, theirTalk, kept("small-b"), kept("large-b")],
+  );
   await o.query(
     "update messaging_channels set account_changed_at = now(), first_connected_at = now() where company_id = $1",
     [w.A],
@@ -91,7 +149,20 @@ beforeAll(async () => {
     "insert into conversation_viewers (company_id, conversation_id, user_id) values ($1, $2, $3)",
     [w.A, conversation, w.id.LA],
   );
-  ids = { conversation, owner, listing, unknown, number, line };
+  ids = {
+    conversation,
+    owner,
+    listing,
+    unknown,
+    number,
+    line: given,
+    photo: line,
+    faded,
+    photoKey: key,
+    theirTalk,
+    theirListing,
+    theirPhoto,
+  };
   secrets = [
     conversation,
     owner,
@@ -99,8 +170,18 @@ beforeAll(async () => {
     "chuoi-hoi-ve-can",
     unknown,
     number,
-    line,
+    given,
     other,
+    carrier,
+    line,
+    faded,
+    key,
+    photoId,
+    HOST,
+    "chuoi-tin-co-the",
+    "chuoi-cua-the",
+    "chuoi-chu-thich",
+    "chuoi-nhom",
     w.id.LA,
     w.id.TL,
     "0900000002",
@@ -111,7 +192,11 @@ afterAll(() => dropWorld(w));
 const OTHERS: [Person, string][] = [
   ["Y", "a team lead"],
   ["X", "an admin"],
+  // Row ZL-7: the card and the photos are a list agent's. This one keeps the unit here and one there.
+  ["LA", "the keeper, at the other"],
 ];
+/** Who they are themselves is nothing they must not be told. */
+const secretsFor = (who: Person) => secrets.filter((secret) => secret !== w.id[who]);
 /** Everything this company has in the tables of the row. The other one's own rows may change: its list being read is noted there. */
 const digest = () =>
   one<{ sum: string }>(
@@ -140,17 +225,27 @@ const tried = (who: Person, sql: string, values: unknown[] = []) =>
 
 describe("tung cot, tung bang", () => {
   it("the migrations add these and no other", () => {
-    expect(NEW_TABLES).toEqual(["contact_numbers", "number_lookups", "conversation_viewers"]);
-    expect(NEW_COLUMNS).toHaveLength(19);
+    expect(NEW_TABLES).toEqual([
+      "contact_numbers",
+      "number_lookups",
+      "conversation_viewers",
+      "conversation_cards",
+      "conversation_photos",
+    ]);
+    // 19 of row ZL-3 and ZL-5; three on the photos of a unit and seven on a line of ZL-7.
+    expect(NEW_COLUMNS).toHaveLength(29);
   });
 
   it("nothing is read and nothing is written, column by column", async () => {
-    const inTables = await rows<{ name: string }>(
+    const inTables = await rows<{ name: string; made: boolean }>(
       w,
-      `select c.relname || '.' || a.attname as name from pg_class c join pg_attribute a on a.attrelid = c.oid
+      `select c.relname || '.' || a.attname as name, a.attgenerated <> '' as made from pg_class c join pg_attribute a on a.attrelid = c.oid
         where c.oid = any ($1::text[]::regclass[]) and a.attnum > 0 and not a.attisdropped`,
       [NEW_TABLES],
     );
+    // A column the database fills by itself is written by nobody, whoever asks.
+    const made = inTables.filter((r) => r.made).map((r) => r.name);
+    expect(made).toEqual(["conversation_photos.entry_kind"]);
     const before = await digest();
     let ran = 0;
     for (const name of [...NEW_COLUMNS, ...inTables.map((r) => r.name)]) {
@@ -166,15 +261,16 @@ describe("tung cot, tung bang", () => {
       for (const [who, what] of OTHERS) {
         const said = await tried(who, `select ${column} from ${table} where company_id = '${w.A}'`);
         expect([[], "42501"], `${what} of another company reads ${name}`).toContainEqual(said);
+        ran += 1;
+        if (made.includes(name)) continue;
         const wrote = await tried(
           who,
           `update ${table} set ${column} = ${column} where company_id = '${w.A}' returning 1`,
         );
         expect([[], "42501"], `${what} of another company writes ${name}`).toContainEqual(wrote);
-        ran += 1;
       }
     }
-    expect(ran).toBe(2 * (NEW_COLUMNS.length + inTables.length));
+    expect(ran).toBe(OTHERS.length * (NEW_COLUMNS.length + inTables.length));
     expect(await digest(), "a refused write left something").toEqual(before);
   });
 });
@@ -191,11 +287,44 @@ describe("tung cua, san ben canh da noi Zalo", () => {
     );
     const press = () => ({ requestId: randomUUID() });
     const talk = ids.conversation;
-    const asks: Record<string, [id?: string, body?: () => object, query?: string][]> = {
+    const card = (listingId: string) => ({ listingId, digest: "0".repeat(64) });
+    type Ask = [id?: string, body?: () => object, query?: string, ...more: unknown[]];
+    const asks: Record<string, Ask[]> = {
       "inbox.list": [[], [undefined, undefined, "?owners=all"]],
       "inbox.open": [[ids.owner]],
       "inbox.read": [[talk], [ids.unknown]],
-      "inbox.send": [[talk, () => ({ ...press(), text: "chào" })]],
+      "inbox.send": [
+        [talk, () => ({ ...press(), text: "chào" })],
+        // A unit of here in a conversation of there, and the other way round.
+        ...[talk, ids.theirTalk].map((to): Ask => [
+          to,
+          () => ({
+            ...press(),
+            text: "",
+            card: card(to === talk ? ids.theirListing : ids.listing),
+          }),
+          "",
+          PUBLIC_UNIT_WORDS,
+        ]),
+        [talk, () => ({ ...press(), text: "", card: card(ids.listing) }), "", PUBLIC_UNIT_WORDS],
+      ],
+      "inbox.card": (
+        [
+          [talk, ids.listing],
+          [talk, ids.theirListing],
+          [ids.theirTalk, ids.listing],
+        ] as const
+      ).map(([to, listing]): Ask => [to, undefined, "", listing, PUBLIC_UNIT_WORDS]),
+      "photos.picture": [ids.photo, ids.faded].flatMap((id) =>
+        ["small", "large"].map((size): Ask => [id, undefined, "", size]),
+      ),
+      "photos.add": (
+        [
+          [ids.photo, ids.listing],
+          [ids.photo, ids.theirListing],
+          [ids.theirPhoto, ids.listing],
+        ] as const
+      ).map(([from, listing]): Ask => [from, () => photoForm(listing)]),
       "inbox.note": [[talk, () => ({ ...press(), text: "ghi" })]],
       "inbox.mark": [[talk, () => ({ status: "done", seenSeq: 99 })]],
       "inbox.find": [
@@ -241,11 +370,14 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       const [before, tasks] = [await digest(), await mine()];
       for (const [door, times] of Object.entries(asks))
         if (door !== TYPED)
-          for (const [id, body, query] of times) await call(door, id, body?.(), query);
+          for (const [id, body, query, ...more] of times)
+            await call(door, id, body?.(), query, ...more);
       for (const [door, status, text] of said) {
         expect(status, `${door} broke: ${text}`).toBeLessThan(500);
-        for (const secret of secrets)
+        for (const secret of secretsFor(who))
           expect(text, `${door} tells ${what} of another company something`).not.toContain(secret);
+        if (door === "photos.picture")
+          expect([403, 404], `${door} says there is one: ${text}`).toContain(status);
         if (!own.includes(door))
           expect(status, `${door} went through for ${what} of another company: ${text}`).not.toBe(
             200,
@@ -254,11 +386,16 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       expect(await mine(), "Zalo is asked about somebody of another company").toEqual(tasks);
       expect(await digest(), "another company wrote something").toEqual(before);
 
+      // Theirs is open to them, so none of the refusals above is only a door that is shut to everybody.
+      if (who === "LA") {
+        await call("photos.picture", ids.theirPhoto, undefined, "", "small");
+        expect(said.at(-1)![1], "their own photo").toBe(200);
+      }
       // A team lead may look up any number they type themselves. The unit they name is not read: the task is of their own company
       // and stands beside no contact.
       const [id, body] = asks[TYPED]![0]!;
       const { taskId } = await call(TYPED, id, body!());
-      expect(typeof taskId, what).toBe(who === "Y" ? "string" : "undefined");
+      expect(typeof taskId, what).toBe(who === "X" ? "undefined" : "string");
       if (taskId)
         expect(
           await one(w, "select company_id, contact_id from messaging_tasks where id = $1", [
@@ -316,6 +453,32 @@ describe("tung ham", () => {
       () => [ids.conversation, ids.listing],
       [{ r: "unit-moved" }],
     ],
+    photos_by_source: [
+      "select * from app.photos_by_source($1::uuid[])",
+      () => [[ids.photoKey]],
+      [],
+    ],
+    // Pure: it answers with a mark of what it is given.
+    unit_card_listing_mark: [
+      "select app.unit_card_listing_mark('Active', 1, null, null, null, null, null, null, null, null, null) as r",
+      () => [],
+      "B",
+    ],
+    unit_card_mark: [
+      "select app.unit_card_mark($1, $2) as r",
+      () => [w.A, ids.listing],
+      [{ r: null }],
+    ],
+    unit_card_listing_refusal: [
+      "select app.unit_card_listing_refusal($1, $2, $3, $4, repeat('0', 64)) as r",
+      () => [w.A, w.id.LA, ids.owner, ids.listing],
+      [{ r: "unit-not-kept" }],
+    ],
+    unit_card_refusal: [
+      "select app.unit_card_refusal($1, $2, $3, $4, repeat('0', 64)) as r",
+      () => [w.A, w.id.LA, ids.owner, ids.listing],
+      [{ r: "unit-not-kept" }],
+    ],
     conversation_lock: [
       "select app.conversation_lock($1) as r",
       () => [ids.conversation],
@@ -337,9 +500,13 @@ describe("tung ham", () => {
         const before = await digest();
         const said = await tried(who, sql, values());
         const text = JSON.stringify(said) ?? "";
-        for (const secret of secrets)
+        for (const secret of secretsFor(who))
           expect(text, `${f} tells ${what} of another company something`).not.toContain(secret);
-        if (Array.isArray(want)) expect([want, "42501"]).toContainEqual(said);
+        // What they have of their own at B is theirs to read.
+        const ofHere = Array.isArray(said)
+          ? said.filter((row) => !JSON.stringify(row).includes(ids.theirTalk))
+          : said;
+        if (Array.isArray(want)) expect([want, "42501"]).toContainEqual(ofHere);
         else if (want === "refused")
           expect(
             said === "42501" ||
@@ -374,7 +541,9 @@ describe("tung ham", () => {
     // With the other company open they have none of it; with this one open they have it.
     const seen = (company: "A" | "B") =>
       as(w, "X", (c) => c.query("select id from conversations"), company);
-    expect((await seen("B")).rows, "a conversation followed them to the other company").toEqual([]);
+    expect((await seen("B")).rows, "a conversation followed them to the other company").toEqual([
+      { id: ids.theirTalk },
+    ]);
     expect((await seen("A")).rows).toEqual([{ id: ids.conversation }]);
   });
 });

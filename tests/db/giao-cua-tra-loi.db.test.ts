@@ -4,8 +4,10 @@ import { randomUUID } from "node:crypto";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { openDoors, type Said } from "./giao-cua-world";
+import { openDoors, photoForm, type Said } from "./giao-cua-world";
 import { find, owner } from "./giao-goi-world";
 import { age, assign, DAY, doors, invite, stranger } from "./giao-world";
 import {
@@ -20,6 +22,7 @@ import {
   poll,
   rows,
 } from "./hop-thu-world";
+import { photo } from "./the-can-anh-cua-world";
 
 vi.mock("server-only", () => ({}));
 
@@ -44,6 +47,7 @@ describe("cua tra loi", () => {
     const other = await stranger(w, "y");
     await assign(w, talk, F);
     await assign(w, other, F);
+    const line = await photo(w, "x");
     const secrets = [OWN, SECOND, THEIRS, TYPED].map((n) => n!.slice(1));
     for (const who of ["TL", F] as Person[]) {
       const said: Said[] = [];
@@ -58,6 +62,9 @@ describe("cua tra loi", () => {
       );
       await call("assign.assign", other, { ...id(), to: w.id[F], seen: assignment });
       await call("assign.here", talk, {});
+      await call("inbox.card", talk, undefined, "", listing, PUBLIC_UNIT_WORDS);
+      await call("photos.picture", line, undefined, "", "small");
+      await call("photos.add", line, photoForm(listing));
       // Saved with one number, corrected to the owner's.
       await call("sender.save", other, {
         ...id(),
@@ -118,7 +125,13 @@ describe("cua tra loi", () => {
       const answered = new Set(said.flatMap(([door, status]) => (status === 200 ? [door] : [])));
       // Whoever does not lead the team is refused at the two doors of the call; the rest answers with something in it.
       if (who === "TL")
-        for (const door of ["unlock.card", "unlock.confirm", "inbox.list", "inbox.read"])
+        for (const door of [
+          "unlock.card",
+          "unlock.confirm",
+          "inbox.list",
+          "inbox.read",
+          "photos.picture",
+        ])
           expect(answered, `${door} said nothing: ${JSON.stringify(said)}`).toContain(door);
       for (const [door, , text] of said) {
         const bare = text.replace(/[\s.\u00a0]/g, "");
