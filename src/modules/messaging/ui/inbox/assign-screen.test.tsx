@@ -16,7 +16,7 @@ import type { ConversationRow, ConversationView, InboxView, Words } from "../../
 import type { LockView } from "../../lock";
 import type { InCharge } from "../../places";
 import { PERSON_COPY } from "../person/copy";
-import { INBOX_COPY } from "./copy";
+import { INBOX_COPY, lookupSentence } from "./copy";
 import { InboxDrafts, useDraft } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
 import { lockSentence, STILL_THEM, UNLOCK_COPY } from "./lock-copy";
@@ -695,6 +695,47 @@ it("a lookup that comes to somebody else says so in the words for a number they 
   expect(text()).toContain(`Số này trên ${ZALO} là của người khác, nên chưa gắn.`);
   expect(text()).not.toContain("gộp hai liên hệ");
 });
+
+// What a lookup came to is about one number. The view says when there is another one to look up, whoever typed it.
+it.each([
+  ["attached", "here", `Số này trên ${ZALO} là của người khác, nên chưa gắn.`, false],
+  ["not-found", "here", lookupSentence("not-found")!, true],
+  ["attached", "by somebody else", `Số này trên ${ZALO} là của người khác, nên chưa gắn.`, true],
+])(
+  "%s, then the number is corrected %s: nothing is said of the number before",
+  async (why, by, said, again) => {
+    const asked = {
+      name: "[Tên] X",
+      sender: { saved: true, claim: "unchecked", find: true },
+    } as const;
+    await openUnknown({ ...asked, correctable: true });
+    answers["POST /find"] = { taskId: "t1" };
+    answers["GET /tasks/t1"] = { state: "done", why };
+    // Read again after the lookup, or not: then the screen never learns that this number is done with.
+    answers["GET /conversations/t-x"] = again
+      ? unknown({ ...asked, sender: { saved: true, claim: "unchecked" }, correctable: true })
+      : 500;
+    await press(FINDS);
+    await pass(2_000);
+    expect(text()).toContain(said);
+    if (by === "here") {
+      await press(CORRECT);
+      fireEvent.change(screen.getByRole("textbox", { name: LABELS.ContactPhones.pref }), {
+        target: { value: "0900000002" },
+      });
+      answers["PATCH /conversations/t-x/contact"] = { saved: true };
+    }
+    answers["GET /conversations/t-x"] = unknown({ ...asked, correctable: true });
+    if (by === "here")
+      await act(
+        async () => void fireEvent.submit(screen.getByRole("dialog").querySelector("form")!),
+      );
+    await pass(3_000);
+    expect(calls.some((c) => c.method === "PATCH")).toBe(by === "here");
+    expect(text()).not.toContain(said);
+    expect(button(FINDS)).toBeTruthy();
+  },
+);
 
 it("no lookups left today stands where the button would be", async () => {
   answers["GET /inbox"] = list([unknownRow()], { dayHasRoom: false });

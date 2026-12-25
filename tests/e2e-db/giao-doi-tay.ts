@@ -143,6 +143,13 @@ waiting("người gửi bị khoá", async (w, { Q }) => {
   const said = await Q.request.post(`/api/v1/members/${w.F.id}/lock`);
   expect(said.status(), await said.text()).toBe(200);
 });
+waiting("người gửi bị gỡ khỏi sàn", async (w, { Q }) => {
+  // Only somebody locked can be removed.
+  for (const step of ["lock", "remove"]) {
+    const said = await Q.request.post(`/api/v1/members/${w.F.id}/${step}`);
+    expect(said.status(), await said.text()).toBe(200);
+  }
+});
 waiting("người gửi mất vai", async (w, { Q }) => {
   const said = await Q.request.put(`/api/v1/members/${w.F.id}/roles`, {
     data: { roles: ["BuyerAgent"] },

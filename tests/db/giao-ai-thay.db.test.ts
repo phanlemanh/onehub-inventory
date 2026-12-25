@@ -87,7 +87,8 @@ const note = (w: World, who: Person, conversation: string, text: string) =>
   as(w, who, (c) =>
     c.query(
       `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
-       values ($1, $2, 'note', $3, '[Tên]', $4, gen_random_uuid())`,
+       values ($1, $2, 'note', $3, (select name from company_members where company_id = $1 and user_id = $3), $4,
+               gen_random_uuid())`,
       [w.A, conversation, w.id[who], text],
     ),
   );
@@ -794,6 +795,12 @@ describe("dong bao", () => {
     expect(await held()).toBe(true);
     await saveAs(w, x, await contact(w, ["0900000033"]), "0900000033");
     expect(await held(), "banner stays on for a handled stranger").toBe(false);
+    // The other way round: saved while somebody has them, and then taken back from that person.
+    const z = await stranger(w, "u-z");
+    await assign(w, z, F);
+    await saveAs(w, z, await contact(w, ["0900000034"]), "0900000034");
+    await assign(w, z, null);
+    expect(await held(), "banner stays on for a saved stranger").toBe(false);
     await stranger(w, "u-y");
     expect(await held(), "banner off while a stranger waits").toBe(true);
     // Their words are past their day and no tidy has run: there is nobody to speak of any more.

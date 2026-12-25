@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 
 import type { ConversationView } from "../../src/modules/messaging/conversation";
-import type { Said } from "./hop-thu-du-lieu";
+import { ago, type Said } from "./hop-thu-du-lieu";
 import type { State } from "./hop-thu-trang-thai";
 
 const TALK = "/inbox/c0";
@@ -38,32 +38,71 @@ const stranger =
   };
 const locked = (lock: NonNullable<ConversationView["lock"]>) => (all: Said) =>
   void Object.assign(all.talks["c0"]!, { block: "locked", lock });
+/** Why it is locked, as the place of «Gửi» says it; nothing but a call opens these. */
+const lockedBy = (
+  row: string,
+  why: NonNullable<ConversationView["lock"]>["why"],
+  says: string,
+): State => ({
+  row,
+  path: TALK,
+  change: locked({ why, call: "lead", sure: true }),
+  says: [`${says} Nhờ Trưởng nhóm gọi xác nhận.`, "Ừ em"],
+  hides: [UNLOCK, FIND, "Gửi"],
+});
+/** A number written down for a stranger turns out to be somebody's. */
+const known = (row: string, answer: NonNullable<Said["known"]>, says: string): State => ({
+  row,
+  role: "TeamLead",
+  path: STRANGER,
+  change: (all) => {
+    stranger({
+      name: "[Tên] X",
+      sender: { saved: true, claim: "unchecked", find: true },
+      correctable: true,
+    })(all);
+    all.known = answer;
+  },
+  then: async (page) => {
+    await press(page, CORRECT);
+    const dialog = page.getByRole("dialog", { name: CORRECT });
+    await dialog.getByRole("textbox", { name: "Số liên hệ" }).fill("0900 000 009");
+    await dialog.getByRole("button", { name: CORRECT, exact: true }).click();
+    await dialog.waitFor({ state: "detached" });
+  },
+  says: [says, FIND],
+});
 const CALL = locked({ why: "merged-late", call: "mine", sure: true });
 const STILL_THEM =
   "Số này vẫn ra đúng người trong cuộc trò chuyện này, nên chưa chắc là chủ nhà. Gọi chủ nhà bằng số không lấy từ cuộc trò chuyện này.";
 
 export const MORE_STATES: Record<string, State> = {
   "none-unassigned": {
+    row: "chua-giao-trong",
     role: "TeamLead",
     change: (all) => void Object.assign(all.inbox, { conversations: [], held: false }),
     says: ["Cuộc nào cũng đã có người lo."],
   },
   "none-mine": {
+    row: "cua-toi-trong",
     role: "TeamLead",
     path: "/inbox?place=mine",
     change: (all) => void Object.assign(all.inbox, { conversations: [], held: false }),
     says: ["Chưa có cuộc nào của bạn."],
   },
   "given-to-me": {
+    row: "duoc-giao",
     change: (all) => void (all.inbox.conversations[0]!.givenBy = "[Tên] G"),
     says: ["[Tên] G giao cho bạn"],
   },
   "also-here": {
+    row: "cung-mo",
     path: TALK,
     change: (all) => void (all.others = ["[Tên] E"]),
     says: ["[Tên] E cũng đang mở cuộc trò chuyện này."],
   },
   "no-keeper": {
+    row: "het-can",
     role: "TeamLead",
     path: TALK,
     change: (all) =>
@@ -71,6 +110,7 @@ export const MORE_STATES: Record<string, State> = {
     says: ["Chủ nhà này không còn căn nào có người giữ.", "Ừ em"],
   },
   "sender-unknown": {
+    row: "nguoi-la",
     role: "TeamLead",
     path: STRANGER,
     change: stranger(),
@@ -78,6 +118,7 @@ export const MORE_STATES: Record<string, State> = {
     hides: [CORRECT, FIND, "Căn của chủ nhà này"],
   },
   "sender-claim-unchecked": {
+    row: "so-tu-khai",
     role: "TeamLead",
     path: STRANGER,
     change: stranger({
@@ -89,6 +130,7 @@ export const MORE_STATES: Record<string, State> = {
     hides: [SAVE, EXPIRES],
   },
   "sender-claim-someone-else": {
+    row: "tim-khac-nguoi",
     role: "TeamLead",
     path: STRANGER,
     change: stranger({
@@ -104,6 +146,7 @@ export const MORE_STATES: Record<string, State> = {
     hides: [FIND, SAVE],
   },
   "saving-sender": {
+    row: "luu-lien-he",
     role: "TeamLead",
     path: STRANGER,
     change: stranger(),
@@ -111,6 +154,7 @@ export const MORE_STATES: Record<string, State> = {
     says: ["Số họ cho là số tự khai, chưa kiểm."],
   },
   locked: {
+    row: "khoa-sau-gop",
     path: TALK,
     change: locked({ why: "merged", find: "mine" }),
     says: [
@@ -121,6 +165,7 @@ export const MORE_STATES: Record<string, State> = {
     hides: [UNLOCK],
   },
   "locked-call": {
+    row: "goi-xac-nhan",
     role: "TeamLead",
     path: TALK,
     change: CALL,
@@ -128,6 +173,7 @@ export const MORE_STATES: Record<string, State> = {
     hides: [FIND],
   },
   "call-card": {
+    row: "hop-xac-nhan",
     role: "TeamLead",
     path: TALK,
     change: (all) => {
@@ -149,6 +195,7 @@ export const MORE_STATES: Record<string, State> = {
     ],
   },
   "call-without-number": {
+    row: "hop-khong-so-chac",
     role: "TeamLead",
     path: TALK,
     change: locked({ why: "merged-late", call: "mine" }),
@@ -161,8 +208,122 @@ export const MORE_STATES: Record<string, State> = {
     hides: ["Đúng là họ nhắn"],
   },
   "late-number": {
+    row: "nhac-so-moi",
     path: TALK,
     change: (all) => void (all.talks["c0"]!.lateNumber = true),
     says: [STILL_THEM, "Gửi", "Ừ em"],
+  },
+  "number-of-an-owner": {
+    row: "tu-khai-la-chu-nha",
+    role: "TeamLead",
+    path: STRANGER,
+    change: stranger({
+      sender: { claim: "unchecked" },
+      correctable: true,
+      block: "locked",
+      lock: { why: "claimed-owner", find: "mine" },
+    }),
+    says: [
+      "Số này là của một chủ nhà trong sàn. Tìm trên Zalo trước khi trả lời.",
+      FIND,
+      CORRECT,
+      EXPIRES,
+    ],
+    hides: ["Gửi", SAVE],
+  },
+  "number-of-an-owner-given": {
+    row: "tu-khai-la-chu-nha",
+    path: STRANGER,
+    change: stranger({
+      sender: { claim: "unchecked" },
+      correctable: true,
+      block: "locked",
+      lock: { why: "claimed-owner", find: "lead" },
+    }),
+    says: ["Số này là của một chủ nhà trong sàn. Nhờ Trưởng nhóm tìm.", CORRECT],
+    hides: ["Gửi", FIND, SAVE],
+  },
+  "number-of-a-buyer": known(
+    "so-khach-mua",
+    { known: "buyer" },
+    "Số này là của một khách mua trong sàn. Bản này chưa gắn được cuộc trò chuyện với khách mua.",
+  ),
+  "number-known": known(
+    "so-da-co",
+    { known: "owner", name: "[Tên] A" },
+    "Số này đã có trong sàn, là của [Tên] A.",
+  ),
+  "number-known-unnamed": known(
+    "so-da-co",
+    { known: "owner" },
+    "Số này đã có trong sàn. Nhờ Trưởng nhóm gắn.",
+  ),
+  "sender-day-full": {
+    row: "het-luot-tim",
+    role: "TeamLead",
+    path: STRANGER,
+    change: (all) => {
+      stranger({
+        name: "[Tên] X",
+        sender: { saved: true, claim: "unchecked", find: true },
+        correctable: true,
+      })(all);
+      all.inbox.dayHasRoom = false;
+    },
+    says: ["Hôm nay sàn đã hết lượt tìm trên Zalo.", CORRECT],
+    hides: [FIND],
+  },
+  "number-of-two": lockedBy("hai-lien-he", "claimed-two", "Số này nằm ở hai liên hệ. Gọi để kiểm."),
+  "number-of-other-person": lockedBy(
+    "so-gan-nguoi-khac",
+    "claimed-other-person",
+    "Số này đã gắn với một người Zalo khác. Gọi để kiểm.",
+  ),
+  "locked-no-number": {
+    row: "khoa-sau-gop-khong-so",
+    path: TALK,
+    change: locked({ why: "merged-no-number", mayAddNumber: true }),
+    says: [
+      "Liên hệ này đã được gộp. Thêm số của chủ nhà rồi tìm trên Zalo. Đừng lấy số trong cuộc trò chuyện này, có thể là số của người khác.",
+      "Ừ em",
+    ],
+    hides: [FIND, UNLOCK, "Gửi"],
+  },
+  "locked-no-number-given": {
+    row: "khoa-sau-gop-khong-so",
+    path: TALK,
+    change: locked({ why: "merged-no-number" }),
+    says: ["Liên hệ này đã được gộp. Nhờ Trưởng nhóm thêm số của chủ nhà."],
+    hides: [FIND, UNLOCK, "Gửi"],
+  },
+  confirmed: {
+    row: "da-xac-nhan",
+    path: TALK,
+    change: (all) => {
+      const { entries } = all.talks["c0"]!;
+      const seq = entries.at(-1)!.seq + 1;
+      entries.push({ id: `e${seq}`, seq, kind: "confirm", author: "[Tên] G", at: ago(0) });
+    },
+    says: [/\[Tên\] G đã gọi, chủ nhà nhận là họ nhắn · \d\d:\d\d/, "Gửi"],
+    hides: [UNLOCK],
+  },
+  "confirmed-no-more": {
+    row: "xac-nhan-het-chac",
+    role: "TeamLead",
+    path: TALK,
+    change: locked({ why: "late-message", call: "mine", sure: true }),
+    says: [
+      "Có tin cũ vừa về. Số đã gọi được ghi sau khi người này nhắn, nên chưa chắc là của chủ nhà.",
+      UNLOCK,
+    ],
+    hides: [FIND, "Gửi"],
+  },
+  "old-account-stranger": {
+    row: "san-doi-so",
+    role: "TeamLead",
+    path: STRANGER,
+    change: stranger({ sender: {}, block: "old-account", closed: "old-account" }),
+    says: ["Sàn đã đổi số Zalo. Người này nhắn tới số mới thì trả lời được."],
+    hides: [FIND, "Gửi"],
   },
 };

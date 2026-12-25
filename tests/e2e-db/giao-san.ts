@@ -150,6 +150,9 @@ export const written = (w: Inbox) =>
       "messaging_tasks",
       "conversation_viewers",
       "contacts",
+      "messaging_relations",
+      "contact_numbers",
+      "number_lookups",
     ].map(
       async (table) =>
         (

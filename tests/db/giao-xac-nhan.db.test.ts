@@ -11,24 +11,43 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readCallCard } from "@/modules/messaging/unlock-store";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { age, ask, assign, DAY, invite, removeContact, stranger } from "./giao-world";
+import {
+  owner,
+  find,
+  claim,
+  card,
+  confirm,
+  codeIt,
+  lock,
+  calls,
+  tasks,
+  numberId,
+  sent,
+} from "./giao-goi-world";
+import {
+  age,
+  ask,
+  assign,
+  DAY,
+  invite,
+  lock as lockMember,
+  removeContact,
+  removeMember,
+  stranger,
+} from "./giao-world";
 import {
   as,
   bring,
-  carryOut,
   contact,
   conversationOf,
   inbox,
-  lookUp,
   mergeContacts,
   message,
-  nobody,
   one,
   outcome,
   phones,
   poll,
   rows,
-  saw,
   send,
   unit,
 } from "./hop-thu-world";
@@ -48,103 +67,6 @@ async function make(suffix: string): Promise<World> {
   worlds.push(w);
   return w;
 }
-
-/** The door records whose the unit is; the helper of the inbox does not, and then every side of a merge would own it. */
-async function ownSide(w: World) {
-  await w.db.owner.query("alter table listing_owners disable trigger user");
-  await w.db.owner.query("update listing_owners set side = contact_id");
-  await w.db.owner.query("alter table listing_owners enable trigger user");
-}
-/** An owner of a unit LA keeps, in the book since ten days. */
-async function owner(w: World, ...numbers: string[]) {
-  const A = await contact(w, numbers);
-  const listing = await unit(w, "LA", A);
-  await ownSide(w);
-  await age(w, 10 * DAY);
-  return { A, listing };
-}
-async function find(w: World, contactId: string, phone: string, user: string | null) {
-  // The service speaks up first: a world made older has not heard from it for days, and would say «offline».
-  await poll(w);
-  const { taskId, why } = await lookUp(w, "TL", phone, { contactId });
-  expect(why, `lookup of ${phone}`).toBeUndefined();
-  await carryOut(w, taskId, user ? saw(user, "none") : nobody);
-}
-const claim = async (w: World, who: Person, talk: string, phone: string, saved?: string) =>
-  (
-    await ask<{ r: string }>(w, who, "select app.messaging_claim($1, $2, $3) as r", [
-      talk,
-      phone,
-      saved,
-    ])
-  ).r;
-type Card = {
-  why?: string;
-  contact?: string;
-  tail?: string;
-  number: string;
-  wroteAt?: string;
-};
-const card = async (w: World, who: Person, talk: string) =>
-  (await ask<{ r: Card }>(w, who, "select app.messaging_call_card($1) as r", [talk])).r;
-const confirm = async (
-  w: World,
-  who: Person,
-  talk: string,
-  number: string,
-  request: string = randomUUID(),
-) =>
-  (
-    await ask<{ r: { confirmed?: true; why?: string } }>(
-      w,
-      who,
-      "select app.messaging_confirm($1, $2, $3) as r",
-      [talk, number, request],
-    )
-  ).r;
-/** The code the unit is known by, as an import writes it. */
-const codeIt = async (w: World, listing: string, code: string) => {
-  const { id } = await one<{ id: string }>(
-    w,
-    "insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id",
-    [w.A, code],
-  );
-  await rows(
-    w,
-    "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, false)",
-    [listing, w.A, id],
-  );
-};
-const lock = async (w: World, who: Person, talk: string) =>
-  (
-    await ask<{ r: { why?: string; find?: boolean; call?: string | null } | null }>(
-      w,
-      who,
-      "select app.conversation_lock($1) as r",
-      [talk],
-    )
-  ).r;
-const calls = (w: World) =>
-  rows<{ id: string; author: string; contact: string; number: string }>(
-    w,
-    `select id, author_user_id as author, owner_contact_id as contact, number_id as number
-       from conversation_entries where kind = 'confirm' order by seq`,
-  );
-const tasks = async (w: World) =>
-  (await one<{ n: number }>(w, "select count(*)::int as n from messaging_tasks")).n;
-const numberId = async (w: World, contactId: string, phone: string) =>
-  (
-    await one<{ id: string }>(
-      w,
-      "select id from contact_numbers where contact_id = $1 and phone = $2",
-      [contactId, phone],
-    )
-  ).id;
-const sent = async (w: World, who: Person, talk: string) => {
-  await poll(w);
-  const { taskId, why } = await send(w, who, talk, "Chào anh/chị");
-  return taskId ? "sent" : why;
-};
 
 /** The person of the lock: X, a stranger. Each returns the contact a call is about and the number it goes to. */
 type Locked = { talk: string; A: string; listing: string; number: string };
@@ -230,9 +152,14 @@ describe("mo khoa", () => {
     const w = await make("nguoi_cu");
     const { talk, A } =
       await LOCKS["the owner's number shows them now, and the owner has somebody else"]!(w);
-    await bring(w, await message(w, "cu", "tôi đây"));
+    await bring(w, await message(w, "cu", "tôi đây"), await message(w, "cu", "gọi lại nhé"));
     const old = (await conversationOf(w, "cu")).id;
+    const lines = () =>
+      rows(w, "select * from conversation_entries where conversation_id = $1", [old]);
+    const before = await lines();
+    expect(before).toHaveLength(2);
     await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
+    expect(await lines(), "a message of whoever stood there before was lost").toEqual(before);
     expect(await sent(w, "TL", old)).toBe("locked");
     expect(await lock(w, "LA", old)).toMatchObject({ why: "other-confirmed", call: null });
     await find(w, A, Q, "x");
@@ -399,7 +326,7 @@ describe("dau goi", () => {
       ["delete from conversation_entries where id = $1", [line!.id]],
       [
         `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, number_id, owner_contact_id,
-                                           request_id) values ($1, $2, 'confirm', $3, 'x', $4, $5, gen_random_uuid())`,
+                                           request_id) values ($1, $2, 'confirm', $3, '[Tên]', $4, $5, gen_random_uuid())`,
         [w.A, talk, w.id.TL, line!.number, line!.contact],
       ],
     ] as const)
@@ -464,6 +391,40 @@ describe("dau goi", () => {
     expect(await lock(again, "TL", talk2)).toMatchObject({ why: "late-message" });
   });
 
+  it("a message of long ago comes in, written after the number was in the book: still open", async () => {
+    const w = await make("tin_cu_van_mo");
+    const { talk } = await first(w);
+    await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
+    // The number is in the book since ten days.
+    await bring(w, await message(w, "x", "tin cũ", { agoMs: 5 * DAY * 1000 }));
+    expect(await lock(w, "TL", talk), "a late message locked for nothing").toBeNull();
+    expect(await sent(w, "LA", talk)).toBe("sent");
+  });
+
+  it("erased: the owner's data goes, and with it the call, the hours of the numbers and the conversation", async () => {
+    const w = await make("xoa_chu");
+    const { talk, A } = await first(w);
+    await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
+    expect(await calls(w)).toHaveLength(1);
+    const { code } = await ask<{ code: string }>(
+      w,
+      "TL",
+      "select code from app.erase_contact($1, (select version from contacts where id = $1), current_date - 1)",
+      [A],
+    );
+    expect(code).toBe("ok");
+    expect(
+      await one(
+        w,
+        `select (select count(*)::int from conversations) as talks, (select count(*)::int from conversation_entries) as lines,
+                (select count(*)::int from messaging_tasks) as tasks,
+                (select count(*)::int from contact_numbers where contact_id = $1) as numbers`,
+        [A],
+      ),
+      "something of an erased owner is left",
+    ).toEqual({ talks: 0, lines: 0, tasks: 0, numbers: 0 });
+  });
+
   // The service may be down, or pass over a conversation somebody holds: what nobody may read any more stays so.
   it.each(["called", "found"])(
     "%s on day 31, before anything was tidied: the line of day 0 does not come back",
@@ -515,38 +476,66 @@ describe("dau goi", () => {
 });
 
 describe("giao", () => {
-  it("two contacts, each given to somebody, are merged: the later one has both conversations", async () => {
-    const w = await make("gop_giao");
-    const { A } = await owner(w, Q);
-    const B = await contact(w, [P]);
-    await find(w, A, Q, "a");
-    await find(w, B, P, "b");
-    await bring(w, await message(w, "a", "chào"), await message(w, "b", "chào"));
-    const [a, b] = [(await conversationOf(w, "a")).id, (await conversationOf(w, "b")).id];
-    const F = await invite(w, "F", "ListAgent");
-    const E = await invite(w, "E", "ListAgent");
-    await assign(w, a, F);
-    await age(w, 60);
-    await assign(w, b, E);
-    await mergeContacts(w, B, A);
-    const has = await rows<{ id: string; assigned_to: string; assignment: string }>(
-      w,
-      "select id, assigned_to, assignment from conversations",
-    );
-    expect(
-      has.map((r) => r.assigned_to),
-      "the older assignment won",
-    ).toEqual([w.id[E], w.id[E]]);
-    const lines = await rows<{ id: string; conversation_id: string }>(
-      w,
-      "select id, conversation_id from conversation_entries where kind = 'assign'",
-    );
-    for (const row of has)
+  // The line says who gave it then. Whoever that was may have another name by now, or be gone; the merge is somebody else's.
+  it.each([
+    ["", "o_lai"],
+    [" (whoever gave it came back under another name)", "doi_ten"],
+    [" (whoever gave it left the brokerage)", "da_roi"],
+  ])(
+    "two contacts, each given to somebody, are merged: the later one has both conversations%s",
+    async (_what, giver) => {
+      const w = await make(`gop_giao_${giver}`);
+      const { A } = await owner(w, Q);
+      const B = await contact(w, [P]);
+      await find(w, A, Q, "a");
+      await find(w, B, P, "b");
+      await bring(w, await message(w, "a", "chào"), await message(w, "b", "chào"));
+      const [a, b] = [(await conversationOf(w, "a")).id, (await conversationOf(w, "b")).id];
+      const F = await invite(w, "F", "ListAgent");
+      const E = await invite(w, "E", "ListAgent");
+      await assign(w, a, F);
+      await age(w, 60);
+      await assign(w, b, E);
+      if (giver !== "o_lai") {
+        // Nobody leaves who still has a contact in their name.
+        await w.db.owner.query("alter table contacts disable trigger user");
+        await w.db.owner.query("update contacts set owner_member = $1", [w.id.LA]);
+        await w.db.owner.query("alter table contacts enable trigger user");
+        expect([await lockMember(w, "TL"), await removeMember(w, "TL")]).toEqual(["ok", "ok"]);
+        if (giver === "doi_ten") await invite(w, "TL", "TeamLead");
+      }
+      const M = await invite(w, "M", "TeamLead");
+      const merged = await as(w, M, (c) =>
+        c.query(
+          `update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1
+          where id = $1`,
+          [B, A, w.id[M]],
+        ),
+      );
+      expect(merged.rowCount).toBe(1);
+      const has = await rows<{ id: string; assigned_to: string; assignment: string }>(
+        w,
+        "select id, assigned_to, assignment from conversations",
+      );
       expect(
-        lines.find((l) => l.id === row.assignment)?.conversation_id,
-        "line of another conversation",
-      ).toBe(row.id);
-  });
+        has.map((r) => r.assigned_to),
+        "the older assignment won",
+      ).toEqual([w.id[E], w.id[E]]);
+      const lines = await rows<{ id: string; conversation_id: string; author_name: string }>(
+        w,
+        "select id, conversation_id, author_name from conversation_entries where kind = 'assign'",
+      );
+      expect(lines).toHaveLength(3);
+      expect(new Set(lines.map((l) => l.author_name)), "the line names somebody else").toEqual(
+        new Set(["[Tên]"]),
+      );
+      for (const row of has)
+        expect(
+          lines.find((l) => l.id === row.assignment)?.conversation_id,
+          "line of another conversation",
+        ).toBe(row.id);
+    },
+  );
 
   it("the conversation goes to a new contact: whoever had it reads nothing, and their message stops", async () => {
     const w = await make("chuyen");

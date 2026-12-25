@@ -2,7 +2,7 @@
 
 // Looking an owner up on the chat app (row ZL-2): one press, one number, and a sentence for how it ended. The list offers it for
 // an owner without a conversation, and a conversation offers it when the owner's number changed.
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
@@ -41,7 +41,16 @@ export function useLookups(
     put({ phone: 0, busy: true });
     put({ phone: 0, busy: false, end: await findHere(conversationId) });
   };
-  return { of, lookUp, lookUpHere };
+  /** Another number is to be looked up under `key`: what the last one came to is not about it. */
+  const outdated = useCallback(
+    (key: string) =>
+      setSearches((all) => {
+        const { end, ...search } = all[key] ?? NOT_ASKED;
+        return end === "not-found" || end === "attached" ? { ...all, [key]: search } : all;
+      }),
+    [],
+  );
+  return { of, lookUp, lookUpHere, outdated };
 }
 export type Lookups = ReturnType<typeof useLookups>;
 

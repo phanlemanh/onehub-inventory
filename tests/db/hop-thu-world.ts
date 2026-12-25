@@ -272,9 +272,12 @@ export const place = (
     async (c) =>
       (
         (
-          await c.query("select app.messaging_place_task($1::jsonb) as r", [
-            JSON.stringify({ requestId: randomUUID(), author: "[Tên]", ...task }),
-          ])
+          await c.query(
+            // Signed with their own name, as the product does (tasks.ts).
+            `select app.messaging_place_task($1::jsonb || jsonb_build_object('author', coalesce($1::jsonb ->> 'author',
+               (select name from company_members where user_id = $2), '[Tên]'))) as r`,
+            [JSON.stringify({ requestId: randomUUID(), ...task }), w.id[who]],
+          )
         ).rows[0] as { r: Placed }
       ).r,
     company,

@@ -149,7 +149,7 @@ function rowsOf(s: Facts) {
       conversation_id: id("conv", k.conv),
       kind: "confirm",
       author_user_id: by,
-      author_name: "[Tên] G",
+      author_name: "[Tên]",
       body: "text",
       cut: false,
       request_id: randomUUID(),
@@ -166,6 +166,11 @@ function rowsOf(s: Facts) {
       .slice(kind.length + 1) ?? null;
   return { rows, account: account(s.account), nameOf };
 }
+
+/** The door of sending names these three itself; every other lock is «locked» there, and the read door says which. */
+const SAID_ALIKE = new Set(["never-wrote", "number-changed", "old-account"]);
+const twoReasons: string[] = [];
+let [asked, unread] = [0, 0];
 
 /** Writes the facts, asks about every conversation, and takes the facts away again. */
 async function ask(s: Facts): Promise<Map<string, Answer>> {
@@ -189,19 +194,37 @@ async function ask(s: Facts): Promise<Map<string, Answer>> {
       );
     }
     await db.query("set local session_replication_role = origin");
+    // The door of sending answers a person only: it is the team lead who would press.
+    await db.query("select set_config('app.user_id', $1, true)", [w.id.TL]);
     const { rows: said } = await db.query<{
       id: string;
       ground: string | null;
       lock: { why: string; number: string | null; call: boolean } | null;
       sure: string[];
       reminder: boolean;
+      refused: string | null;
+      wrote: boolean;
+      readable: boolean;
     }>(
       `select v.id, app.messaging_ground(v.id) as ground, app.messaging_lock(v.id) as lock,
               array(select n::text from app.messaging_sure_numbers(v.id) n) as sure,
-              app.messaging_reminder(v.id) as reminder
-         from conversations v where v.company_id = $1`,
-      [w.A],
+              app.messaging_reminder(v.id) as reminder,
+              app.messaging_refusal(c, $2, 'send-text', null, null, v.id) as refused,
+              v.last_in_seq is not null as wrote,
+              app.messaging_still_allowed(v.company_id, $2, v.contact_id, 'viewConversations', v.id) as readable
+         from conversations v join messaging_channels c on c.id = v.channel_id where v.company_id = $1`,
+      [w.A, w.id.TL],
     );
+    for (const { id, lock, refused, wrote, readable } of said) {
+      const why = lock?.why ?? null;
+      const locked = why === null || SAID_ALIKE.has(why) ? why : "locked";
+      asked += 1;
+      if (!readable) unread += 1;
+      // Whoever wrote nothing is blocked for that, locked or not; what nobody may read, nobody may answer.
+      const read = !readable ? "not-allowed" : wrote ? locked : "never-wrote";
+      if (refused !== read)
+        twoReasons.push(`${nameOf("conv", id)!}: read ${read}, sending ${refused}`);
+    }
     return new Map(
       said.map(({ id, ground, lock, sure, reminder }) => [
         nameOf("conv", id)!,
@@ -253,6 +276,12 @@ it("every played state gets the answer of the rule", { timeout: 300_000 }, async
   expect(STATES).toHaveLength(165 + 13 + 3111);
   for (const [n, [, s]] of STATES.entries()) answers.set(n, await ask(s));
   expect(faults(STATES).slice(0, 20)).toEqual([]);
+});
+
+it("the door of sending refuses exactly what the read door calls locked, for the same reason", () => {
+  expect(answers.size, "nothing was asked").toBe(STATES.length);
+  expect(unread, "nothing was read").toBeLessThan(asked / 10);
+  expect(twoReasons.slice(0, 20), "the two doors say two things").toEqual([]);
 });
 
 it.each(judge.CLAUSES as string[])("a database without the clause %s would be seen", (clause) => {

@@ -149,6 +149,10 @@ scene(
     await expect(button(page, "Gửi"), "the corrected number is not judged anew").toBeVisible({
       timeout: SEEN_MS,
     });
+    await expect(
+      page.getByText("Số này trên Zalo là của người khác, nên chưa gắn."),
+      "what was said of the number before stands under the new one",
+    ).toHaveCount(0);
     await expect(box(page)).toBeVisible();
   },
 );

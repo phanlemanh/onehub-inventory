@@ -62,8 +62,10 @@ export async function assign(w: World, conversation: string, to: Person | null):
     w,
     `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, about_user_id, about_name,
                                        request_id)
-     values ($1, $2, 'assign', $3, '[Tên] G', $4, $5, gen_random_uuid()) returning id`,
-    [w.A, conversation, w.id.TL, to && w.id[to], to && `[Tên] ${to}`],
+     values ($1, $2, 'assign', $3, (select name from company_members where company_id = $1 and user_id = $3), $4,
+             case when $4::uuid is not null then coalesce((select name from company_members where company_id = $1 and user_id = $4), '[Tên]') end,
+             gen_random_uuid()) returning id`,
+    [w.A, conversation, w.id.TL, to && w.id[to]],
   );
   await w.db.owner.query(
     `update conversations set assigned_to = $2, assigned_by = $3, assigned_at = now(), assignment = $4, assignment_seen_at = null

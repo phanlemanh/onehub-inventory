@@ -18,11 +18,14 @@ import {
   charge,
   type Crew,
   give as giveTo,
+  hidden,
   into,
   letGo,
+  openTalk,
   pagesOf,
   type Scenes,
   SEEN_MS,
+  writes,
   written,
 } from "./giao-san";
 import { box, door, entryOf, honest, openInbox, PHONE, send, tab, unitsOf } from "./hop-thu-san";
@@ -263,13 +266,18 @@ runs("E2 · người gửi thấy kết cục của tin mình", 420_000, async (
       "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.",
     ],
   ] as const;
-  for (const [who, talk] of [
-    ["Q", "kept"],
-    ["G", "nobody"],
-  ] as const) {
+  // The team lead writes to somebody nobody knows yet, who has no contact and no number of theirs to show.
+  const x = hidden(w, "zalo-x", PHONE(42));
+  const unknown = await writes(w, x.user, "chuoi-cua-X");
+  const people = [
+    { who: "Q", id: owners.kept.id, contactId: owners.kept.contactId, phone: owners.kept.phone },
+    { who: "F", id: owners.given.id, contactId: owners.given.contactId, phone: owners.given.phone },
+    { who: "G", id: unknown, contactId: undefined, phone: x.phone },
+  ] as const;
+  for (const { who, id, contactId, phone } of people) {
     const page = pages[who];
-    const { contactId, phone } = owners[talk];
-    await openInbox(page, owners[talk]);
+    const open = () => (contactId ? openInbox(page, { contactId }) : openTalk(page, id));
+    await open();
     for (const [name, how, said] of ends) {
       if (how) w.zalo.answerNext(how);
       const text = `ket-cuc-${who}-${name}`;
@@ -277,15 +285,15 @@ runs("E2 · người gửi thấy kết cục của tin mình", 420_000, async (
       await expect(entryOf(page, text), `${who}: ${name}`).toContainText(said, { timeout: 60_000 });
       expect(w.calls("send-text").filter((c) => c["text"] === text)).toHaveLength(1);
     }
-    await honest(w, contactId);
-    await openInbox(page, owners[talk]);
+    if (contactId) await honest(w, contactId);
+    await open();
     for (const [name, , said] of ends)
       await expect(
         entryOf(page, `ket-cuc-${who}-${name}`),
         "outcome lost after reload",
       ).toContainText(said);
     for (const seen of [
-      (await door(page, "GET", `/inbox/${contactId}`)).text,
+      (await door(page, "GET", contactId ? `/inbox/${contactId}` : `/conversations/${id}`)).text,
       await page.locator('[data-slot="fill-frame"]').innerText(),
     ])
       expect(seen, `${who}: a phone number`).not.toContain(phone.slice(1));

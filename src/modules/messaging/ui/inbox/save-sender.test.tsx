@@ -241,3 +241,21 @@ it("saves with the number they gave already, without asking for it again", async
   });
   expect(onSaved).toHaveBeenCalledOnce();
 });
+
+it("a colleague writes their number down while the dialog is open: the one typed here is not dropped without a word", async () => {
+  answer = says({ error: "conflict", why: "changed" }, 409);
+  const at = (hasNumber: boolean) => (
+    <SessionRoles roles={["TeamLead"]}>
+      <InboxDrafts owner="g">
+        <SaveSender conversationId="x" onSaved={onSaved} hasNumber={hasNumber} />
+      </InboxDrafts>
+    </SessionRoles>
+  );
+  const { rerender } = render(at(false));
+  await fill();
+  rerender(at(true));
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: PHONE }).value).toBe("0900 000 009");
+  await submit();
+  expect(calls[0]!.body, "the typed number was dropped").toMatchObject({ phone: "0900 000 009" });
+  expect(alerts()).toEqual([INBOX_COPY.notStored]);
+});

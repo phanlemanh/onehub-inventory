@@ -91,11 +91,11 @@ export const SaveSender = ({
         title={SENDER_COPY.save}
         why={SENDER_COPY.saveWhy}
         asks={hasNumber ? ["fullName", "contactTypes"] : ["fullName", "phones", "contactTypes"]}
-        send={(path, requestId, { fullName, phone, kind }) =>
+        send={(path, requestId, { fullName, phone, kind }, asked) =>
           ask<Saved>(path, "POST", {
             requestId,
             name: fullName.trim(),
-            ...(!hasNumber && { phone }),
+            ...(asked.includes("phones") && { phone }),
             contactType: kind,
           })
         }
@@ -125,17 +125,25 @@ function SenderDialog({
   onSaved,
   title,
   why,
-  asks,
+  asks: asksNow,
   send,
   done,
 }: Props & {
   title: string;
   why: string;
   asks: readonly Asked[];
-  send: (path: string, requestId: string, typed: Typed) => Promise<Answer<Saved>>;
+  send: (
+    path: string,
+    requestId: string,
+    typed: Typed,
+    asked: readonly Asked[],
+  ) => Promise<Answer<Saved>>;
   done: (typed: Typed) => string;
 }) {
   const [open, setOpen] = useState(false);
+  // What it asked for when it was opened: a number a colleague writes down meanwhile takes no typed one from the screen.
+  const [asked, setAsked] = useState(asksNow);
+  const asks = open ? asked : asksNow;
   // The words stay when the conversation goes from the screen under the dialog: they are there to copy.
   const [fullName, setFullName] = useDraft(conversationId, "sender-name");
   const [phone, setPhone] = useDraft(conversationId, "sender-phone");
@@ -154,7 +162,7 @@ function SenderDialog({
   };
   const changeOpen = (next: boolean) => {
     setOpen(next);
-    if (next) return;
+    if (next) return setAsked(asksNow);
     setFullName("");
     setPhone("");
     setKind(null);
@@ -165,7 +173,12 @@ function SenderDialog({
     const words = JSON.stringify(typed);
     if (last.current?.words !== words) last.current = { words, id: crypto.randomUUID() };
     setBusy(true);
-    const answer = await send(`/conversations/${conversationId}/contact`, last.current.id, typed);
+    const answer = await send(
+      `/conversations/${conversationId}/contact`,
+      last.current.id,
+      typed,
+      asks,
+    );
     setBusy(false);
     if (!answer.ok) {
       // The inbox itself says that the session ended, and shows what was typed.

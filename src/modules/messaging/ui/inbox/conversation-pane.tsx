@@ -12,7 +12,7 @@ import {
   UnplugIcon,
   UserXIcon,
 } from "lucide-react";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
 
 import { TouchTarget } from "@/components/candidate/touch-target";
@@ -90,6 +90,12 @@ export function ConversationPane({
   const kept = hasKeeper(view) && !view.sender;
   const name = personName(view);
   const claim = claimLine(view.sender);
+  // The view stops offering a lookup once a number was looked up; it offers one again when there is another number, whoever wrote it.
+  const { outdated } = lookups;
+  const asksAgain = view.sender?.find === true || view.lock?.find !== undefined;
+  useEffect(() => {
+    if (asksAgain) outdated(view.id);
+  }, [asksAgain, outdated, view.id]);
   return (
     <MessageScrollerProvider autoScroll defaultScrollPosition="end">
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 md:flex-nowrap">

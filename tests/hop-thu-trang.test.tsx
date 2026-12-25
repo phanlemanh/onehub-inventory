@@ -10,6 +10,7 @@ import type { Role } from "@/generated/ontology";
 
 import { isWaiting, sendBlock, type EntryView } from "../src/modules/messaging/conversation";
 import { said, type Said } from "./e2e/hop-thu-du-lieu";
+import { MORE_STATES } from "./e2e/hop-thu-nhieu-nguoi";
 import { STATES } from "./e2e/hop-thu-trang-thai";
 
 const { state } = vi.hoisted(() => ({
@@ -95,6 +96,33 @@ it("every row of the approved table has its state in the browser test", () => {
   const here = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
   expect([...here].sort()).toEqual(rows.sort());
 });
+
+/** The rows of ZL-3's table that a state of ZL-2 comes to, because the words are the same. */
+const SAME_WORDS = {
+  "number-changed": "so-vua-doi",
+  "old-account": "san-doi-so",
+  "no-longer-mine-given": "mat-quyen",
+};
+/** Nothing of these two stays on the screen: in-charge.test.tsx holds them. */
+const PASSING = ["dang-giao", "giao-trung"];
+it("every row of ZL-3's approved table has its state in the browser test", () => {
+  const table = readFileSync("_acceptance/hop-thu-giao-va-quyen/design.md", "utf8")
+    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+  const rows = [...table.matchAll(/^\| ST-inbox-(\S+) /gm)].map(([, id]) => id!);
+  const here = new Set([
+    ...Object.entries(MORE_STATES).map(([name, { row }]) => row ?? name),
+    ...Object.entries(SAME_WORDS).flatMap(([name, row]) => (name in STATES ? [row] : [])),
+    ...PASSING,
+  ]);
+  expect([...here].sort()).toEqual(rows.filter((row) => !(row in NOT_SAID_YET)).sort());
+});
+/** The approved words are not the ones on the screen yet, and which stand is not for a test to choose. */
+const NOT_SAID_YET = {
+  "chua-tung-nhan": "the screen says ZL-2's sentence of somebody found who never wrote",
+  "gan-lien-he-khac": "a team lead still reads the sentence for everybody else",
+};
+for (const [row, why] of Object.entries(NOT_SAID_YET)) it.todo(`${row}: ${why}`);
 
 /** What is in the made-up answers that the real doors (conversation-store.ts, tasks.ts, migration 072) never say. */
 function neverSaid({ inbox, talks, lookup }: Said): string[] {

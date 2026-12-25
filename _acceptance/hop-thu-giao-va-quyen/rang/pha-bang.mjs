@@ -1,5 +1,6 @@
 // Every way of getting this row wrong that evals.yaml names under «Chiều đỏ», as a change to the product, the test that has to turn red
 // and the message it has to say. A break of a function changes the last migration that defines it.
+const M2 = "db/migrations/072_hop_thu_zalo.sql";
 const M4 = "db/migrations/074_giao_va_quyen_hop_thu.sql";
 const M5 = "db/migrations/075_giao_cuoc.sql";
 const M6 = "db/migrations/076_khoa_va_xac_nhan.sql";
@@ -9,6 +10,7 @@ const UI = "src/modules/messaging/ui/inbox";
 
 const WHO = db("giao-ai-thay");
 const GIVE = db("giao-cho-ai");
+const CELLS = db("giao-ma-tran");
 const SEND = db("giao-khoa");
 const FIND = db("giao-quyen-tim-moi");
 const NUMBERS = db("giao-nguon-so");
@@ -16,13 +18,16 @@ const LIFE = db("giao-chuyen-that");
 const DOORS = db("giao-cua");
 const CALL = db("giao-xac-nhan");
 const LEFT = db("giao-nho-lien-he");
+const DAYS = db("giao-het-han");
 const MIRROR = db("giao-guong");
+const STATES = db("giao-su-kien");
 const UNTOLD = "the owner holds their messages, and nobody is told";
 
 const RIGHT_OF_TASK = "app.messaging_task_action(t.kind), e.conversation_id)";
 const IN_CHARGE_OF_TALK = "exists (select from app.messaging_in_charge(p_company, p_user, p_conversation))";
 const WORKING = "       and m.locked_at is null and m.removed_at is null\n       and exists (select from app.permissions p where p.action = 'sendMessage'";
 const MAY_SEND = "p.action = 'sendMessage' and p.role = any (m.roles) and p.role <> 'BuyerAgent'";
+const NO_CARD = "found_name = case when t.card then nullif(left(p_result ->> 'name', 200), '') end";
 const DAY_30 = "where e.conversation_id = any (v_held) and e.arrived_at <= now() - interval '30 days';";
 const STRANGERS = "where v.contact_id is null and v.saved_contact is null and (p_company is null";
 const COVERS = "(cardinality(n.covers) = 1\n            or not (wrote.before or w.at > v_changed or app.messaging_came_with_another(p_talk, v_here, n.id, x.side)))";
@@ -60,6 +65,19 @@ export const BREAKS = [
     check: ["src/modules/messaging/places.test.ts", "the three places of a team lead"],
   },
   {
+    of: "E1",
+    name: "an owner without a unit any more is forgotten",
+    want: "conversation in no place",
+    edits: [
+      [
+        "src/modules/messaging/places.ts",
+        '    "all",\n',
+        '    ...(row.inCharge.length > 0 ? (["all"] as const) : []),\n',
+      ],
+    ],
+    check: ["src/modules/messaging/places.test.ts", "owner without a unit any more"],
+  },
+  {
     of: "E2",
     name: "the shared rule no longer asks for the assignment",
     want: "shared rule too wide",
@@ -73,6 +91,16 @@ export const BREAKS = [
     edits: [[M4, "when s.widest is null then false", "when s.widest is null then true"]],
     check: [WHO, "still allowed: the whole company"],
   },
+  ...[
+    [M2, "sendMessage", "E reply kept went through"],
+    [M6, "saveSenderAsContact", "D save unknown went through"],
+  ].map(([file, action, want]) => ({
+    of: "E2",
+    name: `${action} of a list agent is for the whole company`,
+    want,
+    edits: [[file, `('${action}', 'ListAgent', 'own')`, `('${action}', 'ListAgent', 'company')`]],
+    check: [CELLS, "open where the owner said so"],
+  })),
   {
     of: "E2",
     name: "a row of rights without the check of a send",
@@ -179,6 +207,19 @@ export const BREAKS = [
   },
   {
     of: "E4",
+    name: "a merge writes the assignment under the name its giver has now",
+    want: "the line names somebody else",
+    edits: [
+      [
+        M6,
+        "v_line.author_user_id, v_line.author_name, v_line.about_user_id",
+        "v_line.author_user_id, (select p.name from app.messaging_people(p_company) p where p.user_id = v_line.author_user_id), v_line.about_user_id",
+      ],
+    ],
+    check: [CALL, "whoever gave it came back under another name"],
+  },
+  {
+    of: "E4",
     name: "giving takes it from the keeper",
     want: "keeper lost the conversation",
     edits: [
@@ -238,6 +279,13 @@ export const BREAKS = [
     want: "expired text still in the dump",
     edits: [[M6, DAY_30, "where false;"]],
     check: [WHO, "a stranger's line goes by its own day"],
+  },
+  {
+    of: "E6",
+    name: "the name Zalo gives is stored with the lookup",
+    want: "a name of Zalo is kept",
+    edits: [[M6, NO_CARD, "found_name = nullif(left(p_result ->> 'name', 200), '')"]],
+    check: [DAYS, "what Zalo calls them"],
   },
   {
     of: "E6",
@@ -351,6 +399,23 @@ export const BREAKS = [
       [M6, "update public.conversations v set saved_contact = new.merged_into\n", "update public.conversations v set saved_contact = new.merged_into, contact_id = new.merged_into\n"],
     ],
   ].map(([name, want, story, edit]) => ({ of: "E7", name, want, edits: [edit], check: [LIFE, story] })),
+  {
+    of: "E7",
+    name: "the door of sending does not ask the lock",
+    want: "the two doors say two things",
+    edits: [[M7, "    if app.messaging_ground(v_talk.id) is null then\n", "    if false then\n"]],
+    check: [STATES, "every played state|the door of sending refuses"],
+  },
+  {
+    of: "E7",
+    name: "a contact is tied before the lookup has answered",
+    want: "tied while nobody knows whose the number is",
+    edits: [
+      [M6, "     and t.state = 'done' and t.found is not null and t.ended_at > now() - interval '15 minutes';\n  if not found or", "     ;\n  if not found or"],
+      [M6, "  if not v_task.found then\n    update public.messaging_tasks t set contact_id = p_contact where", "  if v_task.found is null then\n    return 'missed';\n  elsif not v_task.found then\n    update public.messaging_tasks t set contact_id = p_contact where"],
+    ],
+    check: [DAYS, "a contact is tied to a lookup only once"],
+  },
   {
     of: "E7",
     name: "a lookup lifts the merge lock",

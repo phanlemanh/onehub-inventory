@@ -83,6 +83,17 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
     "one press, one lookup",
   ).toEqual(["find-user"]);
 
+  // The same counter says one for one press.
+  await openTalk(pages.G, id);
+  await box(pages.G).fill("tin-mot-lan");
+  await button(pages.G, "Gửi").click();
+  await expect(entryOf(pages.G, "tin-mot-lan")).toContainText("Đã chuyển", { timeout: SEEN_MS });
+  await w.asked(2);
+  expect(
+    w.zalo.calls.slice(quiet).map(({ kind }) => kind),
+    "one press, one message",
+  ).toEqual(["find-user", "send-text"]);
+
   // Both press at the same moment: two messages, each in the name of whoever pressed, and no name goes out.
   await openInbox(page, a);
   await openTalk(pages.G, id);
@@ -91,11 +102,11 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
   await Promise.all([button(page, "Gửi").click(), button(pages.G, "Gửi").click()]);
   for (const text of ["tin-cua-D", "tin-cua-G"])
     await expect(entryOf(page, text)).toContainText("Đã chuyển", { timeout: SEEN_MS });
-  const sent = w.calls("send-text");
+  const sent = w.calls("send-text").slice(1);
   expect(sent.map((call) => call["text"]).sort()).toEqual(["tin-cua-D", "tin-cua-G"]);
   for (const name of [D.name, G.name])
     expect(JSON.stringify(sent), "a name went to Zalo").not.toContain(name);
-  const out = (await w.entries(a.contactId)).filter((entry) => entry.kind === "out");
+  const out = (await w.entries(a.contactId)).filter((entry) => entry.kind === "out").slice(1);
   expect(Object.fromEntries(out.map((entry) => [entry.text, entry.author_name]))).toEqual({
     "tin-cua-D": D.name,
     "tin-cua-G": G.name,

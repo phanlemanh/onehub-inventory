@@ -8,6 +8,7 @@ import type {
   EntryView,
   InboxView,
 } from "../../src/modules/messaging/conversation";
+import type { Known } from "../../src/modules/messaging/ui/inbox/assign-copy";
 import type { LookupReason } from "../../src/modules/messaging/ui/inbox/use-inbox";
 import type { NoCall } from "../../src/modules/messaging/unlock-store";
 
@@ -67,9 +68,14 @@ export type Said = {
     | { state: "not-done"; why: FindFailure };
   /** Who else has the conversation open. */
   others?: string[];
+  /** Whose the number is that somebody writes down for a stranger; nobody's when nothing is said. */
+  known?: Known;
   /** Whom to call before sending again; without one, no number is surely the owner's. */
   card?: { name: string; units: string[]; tail: string; number: string; wroteAt: string };
 };
+
+/** Whom a conversation can be given to. */
+export const PERSON_E = { userId: "e", name: "[Tên] E" };
 
 type Entry<Kind> = Extract<EntryView, { kind: Kind }>;
 const seqOf = (entries: EntryView[], is: (entry: EntryView) => boolean) =>
@@ -193,6 +199,20 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
       const ended = all.lookup.state !== "going" && { at: ago(0) };
       return route.fulfill({ json: { ...all.lookup, ...ended } });
     }
+    if (path === "/conversations/assignees") return route.fulfill({ json: { people: [PERSON_E] } });
+    if (path.endsWith("/assignment")) {
+      const given = Object.values(all.talks).find((t) => path.includes(`/${t.id}/`))!;
+      const { to } = request.postDataJSON() as { to: string | null };
+      Object.assign(given, {
+        assignedTo: to,
+        assignment: "a1",
+        inCharge: to ? [{ ...PERSON_E, how: "assigned" }] : [],
+      });
+      const listed = all.inbox.conversations.find((row) => row.id === given.id);
+      if (listed) listed.inCharge = given.inCharge;
+      return route.fulfill({ json: { assignment: "a1" } });
+    }
+    if (path.endsWith("/contact")) return route.fulfill({ json: all.known ?? { saved: true } });
     if (path.endsWith("/unlock"))
       return all.card
         ? route.fulfill({ json: all.card })

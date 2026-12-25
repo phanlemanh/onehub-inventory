@@ -44,7 +44,16 @@ export function SenderStrip({
         {offered ? (
           <FindButton search={search} onFind={() => void lookups.lookUpHere(view.id)} />
         ) : null}
-        {view.correctable ? <CorrectNumber {...changed} /> : null}
+        {view.correctable ? (
+          <CorrectNumber
+            {...changed}
+            onSaved={() => {
+              // Also when the view has not been read since the last lookup, and so never stopped offering one.
+              lookups.outdated(view.id);
+              changed.onSaved();
+            }}
+          />
+        ) : null}
       </div>
       {lock ? null : (
         <FindStatus

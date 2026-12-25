@@ -5,12 +5,13 @@
 // always whole), a phone's two steps, the keyboard alone, and axe WCAG 2.2 AA in light and dark. The doors themselves are
 // measured with a database in tests/e2e-db/hop-thu-*.spec.ts.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { INBOX_COPY } from "../../src/modules/messaging/ui/inbox/copy";
 
 import { dungYen } from "./dung-yen";
-import { doors, pressed, said } from "./hop-thu-du-lieu";
+import { doors, PERSON_E, pressed, said } from "./hop-thu-du-lieu";
 import { MORE_STATES } from "./hop-thu-nhieu-nguoi";
 import { STATES as ZL2_STATES, type State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
@@ -182,6 +183,65 @@ test("the keyboard alone: find an owner, open, write, send, «Xong»", async ({ 
     path: "/conversations/t0",
     body: { status: "done", seenSeq: 11 },
   });
+});
+
+/** Goes there by the keyboard, as somebody without a mouse does. */
+async function tabTo(page: Page, to: Locator, what: string): Promise<void> {
+  const here = () => to.evaluate((el) => el.contains(document.activeElement));
+  for (let i = 0; i < 80 && !(await here()); i++) await page.keyboard.press("Tab");
+  await expect(to, `the keyboard never comes to ${what}`).toBeFocused();
+}
+// Row ZL-3, E11. On a phone the three places stand in the drawer behind ☰.
+test("the keyboard alone: another place, give it to somebody, keep a stranger", async ({
+  page,
+}) => {
+  const got = await open(page, "/inbox?place=mine", said(MORE_STATES["sender-unknown"]!.change), {
+    role: "TeamLead",
+  });
+  const place = page.getByRole("link", { name: "Tất cả", exact: true });
+  if (phone(page)) {
+    await expect(place).toBeHidden();
+    await tabTo(page, page.getByRole("button", { name: FRAME_COPY.openSidebar }), "☰");
+    await page.keyboard.press("Enter");
+    for (const name of ["Của tôi", "Chưa giao", "Tất cả"])
+      await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  await tabTo(page, place, "the place");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/place=all/);
+  await expect(page.locator('[data-slot="page-header-place"]')).toHaveText("Tất cả");
+
+  await tabTo(page, row(page, "c0"), "a conversation");
+  await page.keyboard.press("Enter");
+  const charge = page.getByRole("combobox", { name: "Người phụ trách" });
+  await tabTo(page, charge, "who is in charge");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: PERSON_E.name })).toBeVisible();
+  await page.keyboard.type(PERSON_E.name);
+  await page.keyboard.press("Enter");
+  await expect(charge).toHaveText(PERSON_E.name);
+  await expect(charge, "the keyboard lost its place").toBeFocused();
+
+  await page.goto("/inbox?conversation=tx&role=TeamLead");
+  await pageReady(page);
+  await tabTo(page, page.getByRole("button", { name: "Lưu thành liên hệ" }), "keeping them");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Lưu thành liên hệ" });
+  await tabTo(page, dialog.getByRole("textbox", { name: "Tên liên hệ" }), "the name");
+  await page.keyboard.type("[Tên] X");
+  await tabTo(page, dialog.getByRole("textbox", { name: "Số liên hệ" }), "the number");
+  await page.keyboard.type("0900 000 009");
+  await tabTo(page, dialog.getByRole("combobox", { name: "Loại liên hệ" }), "the kind");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await tabTo(page, dialog.getByRole("button", { name: "Lưu thành liên hệ" }), "the last button");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  expect(pressed(got).map(({ path }) => path)).toEqual([
+    "/conversations/t0/assignment",
+    "/conversations/tx/contact",
+  ]);
 });
 
 const axe = async (page: Page) => {
