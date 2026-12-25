@@ -167,6 +167,9 @@ scene("E6 · khách mua nhắn tới, và ba ca không gửi được", 420_000,
   await shut(second, "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi gửi.", "number changed");
 
   const third = await writes(w, old.user, "chuoi-tai-khoan-truoc");
+  // Another number is connected only once the session of this one is over: until then nobody is given a code.
+  w.zalo.refuse();
+  await w.reaches("expired", "the session never ended", SEEN_MS);
   await w.connect("own-2");
   await shut(
     third,
