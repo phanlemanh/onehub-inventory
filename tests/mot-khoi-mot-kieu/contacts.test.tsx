@@ -1,0 +1,439 @@
+// @vitest-environment jsdom
+// Record canh-mot-khoi-mot-kieu (row NQ-B), E2 on the Contacts screen: the draft of a new contact and the edit of one
+// ask on × as before, in their own words, and ask when something else opens over them. The unit's places are in
+// page.test.tsx, the rules of the panel alone in frame.test.tsx.
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { toast } from "sonner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { LABELS, type ConceptCode } from "@/generated/labels";
+import {
+  CONTACT_TYPES,
+  LEAD_SOURCES,
+  buildSampleContacts,
+  sampleContactRows,
+  type ContactType,
+  type LeadSource,
+} from "@/modules/contacts";
+import {
+  sampleContactsDoor,
+  type ContactWrite,
+  type ContactsDoor,
+} from "@/modules/contacts/ui/contacts-door";
+import { ContactsGrid, type ContactsWords } from "@/modules/contacts/ui/contacts-grid";
+import { SessionRoles } from "@/modules/identity/ui";
+
+import * as P from "../support/inventory-page";
+
+vi.mock("server-only", () => ({}));
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }),
+  usePathname: () => "/contacts",
+  useSearchParams: () => new URLSearchParams(""),
+}));
+
+/**
+ * The router's link in few words: its own handler first, then the address moves unless that handler stopped it. A press
+ * with a modifier is left to the browser, as the router leaves it.
+ */
+vi.mock("next/link", () => ({
+  default: ({ href, onClick, ...rest }: ComponentProps<"a"> & { href: string }) => (
+    <a
+      {...rest}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.history.pushState(null, "", href);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }}
+    />
+  ),
+}));
+
+beforeEach(() => P.pageBrowser());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const word = (code: string) => LABELS[code as ConceptCode].pref;
+const WORDS: ContactsWords = {
+  contact: word("Contact"),
+  newContact: word("NewContact"),
+  draftBadge: word("DraftBadge"),
+  discardDraftQuestion: word("DiscardDraftQuestion"),
+  discardDraft: word("DiscardDraft"),
+  create: word("CreateContact"),
+  save: word("SaveContact"),
+  edit: word("Edit"),
+  remove: word("RemoveContact"),
+  merge: word("MergeContacts"),
+  mergeWith: word("MergeContactWith"),
+  reveal: word("RevealOwnerPhone"),
+  fullName: word("ContactFullName"),
+  contactTypes: word("ContactTypes"),
+  phones: word("ContactPhones"),
+  ownerOf: word("OwnerOfUnits"),
+  createdBy: word("CreatedByMember"),
+  createdAt: word("OriginalEntryTimestamp"),
+  ownerMember: word("ContactOwnerMember"),
+  email: word("ContactEmail"),
+  leadSource: word("LeadSource"),
+  notes: word("ContactNotes"),
+  types: Object.fromEntries(CONTACT_TYPES.map((t) => [t, word(t)])) as Record<ContactType, string>,
+  leadSources: Object.fromEntries(LEAD_SOURCES.map((s) => [s, word(`LeadSource${s}`)])) as Record<
+    LeadSource,
+    string
+  >,
+};
+
+const TYPED = "[Tên] vừa gõ";
+const body = () => P.slot("contact-record");
+const nameField = () => body()!.querySelector<HTMLInputElement>("input")!;
+const add = () => P.press(P.slot("create-contact"));
+let writes: string[];
+let ids: string[];
+/** The first number of the second contact: nobody else may take it. */
+let takenPhone: string;
+
+type Refusal = Extract<ContactWrite, { kind: "refused" }>["why"];
+/** While on, a save (or a reveal of the numbers) waits: the case gives its answer with `answer`. */
+let slow = false;
+let slowNumbers = false;
+let waiting: ((refusal?: ContactWrite) => Promise<void>)[] = [];
+const later = <T,>(go: () => Promise<T>) =>
+  new Promise<T>((ok) =>
+    waiting.push(async (refusal) => ok(refusal ? (refusal as T) : await go())),
+  );
+/** Answers what waits, in the order it was sent: as the server would, or with a refusal. */
+const answer = async (refusal?: ContactWrite) => {
+  expect(waiting.length, "something is on its way").toBeGreaterThan(0);
+  const now = waiting;
+  waiting = [];
+  await act(async () => {
+    for (const give of now) await give(refusal);
+  });
+  await P.settle();
+  await P.frame();
+};
+
+async function open() {
+  writes = [];
+  waiting = [];
+  slow = slowNumbers = false;
+  const s = sampleContactRows({
+    data: buildSampleContacts({
+      companyId: "company-a",
+      listingIds: Array.from({ length: 28 }, (_, i) => `listing-${i + 1}`),
+    }),
+    unitOf: (id) => id,
+    scope: "company",
+    seesOwnerPhones: true,
+  });
+  ids = s.rows.map((r) => r.id);
+  const inner = sampleContactsDoor(s, () => "new-1");
+  const door: ContactsDoor = {
+    ...inner,
+    add: (...a) => (writes.push("add"), slow ? later(() => inner.add(...a)) : inner.add(...a)),
+    update: (...a) => (
+      writes.push("update"),
+      slow ? later(() => inner.update(...a)) : inner.update(...a)
+    ),
+    reveal: (...a) => (slowNumbers ? later(() => inner.reveal(...a)) : inner.reveal(...a)),
+  };
+  const theirs = await inner.reveal(ids[1]!);
+  if (theirs.kind !== "shown") throw new Error("the second sample contact shows no number");
+  takenPhone = theirs.phones[0]!;
+  window.history.replaceState(null, "", "/contacts");
+  render(
+    <SessionRoles roles={["TeamLead"]}>
+      <ContactsGrid door={door} words={WORDS} state="ready" title="Vùng" pageTitle="Trang" />
+    </SessionRoles>,
+  );
+  await P.settle();
+}
+const openRow = (n: number) => P.press(document.querySelector(`[data-record-open="${ids[n]}"]`));
+
+/** How each place is opened and typed in, whose words ask, and what opens over it on this screen. */
+const PLACES = {
+  "nháp Liên hệ": {
+    open: add,
+    asks: WORDS.discardDraftQuestion,
+    over: () => openRow(1),
+    then: () => P.recordShown() === ids[1],
+  },
+  "sửa Liên hệ": {
+    open: async () => {
+      await openRow(0);
+      await P.press(body()!.querySelector('[data-action="updateContact"]'));
+    },
+    begin: () => P.press(body()!.querySelector('[data-action="updateContact"]')),
+    asks: FRAME_COPY.discard.title,
+    over: add,
+    then: () => P.draftShown(),
+  },
+};
+/** The link to the contact who has the number, drawn once «Lưu» found the number taken. */
+const other = () => body()!.querySelector(`a[href$="record=${ids[1]}"]`);
+/** Opens the place, types a name and the number of the second contact, and presses «Lưu». */
+async function saveTakenNumber(p: { open: () => Promise<unknown> }) {
+  await open();
+  await p.open();
+  await P.typeIn(nameField(), TYPED);
+  const type = body()!.querySelector('[role="checkbox"]')!;
+  if (type.getAttribute("aria-checked") !== "true") await P.press(type);
+  await P.typeIn(
+    body()!.querySelector<HTMLInputElement>('[data-edit-field="phone-0"]')!,
+    takenPhone,
+  );
+  await P.press(document.querySelector('[data-slot="record-edit-save"]'));
+}
+const title = () => P.questions()[0]?.querySelector('[data-slot="dialog-title"]')?.textContent;
+
+describe("places · Contacts", () => {
+  for (const [place, p] of Object.entries(PLACES)) {
+    it(`${place}: × asks as before`, async () => {
+      await open();
+      await p.open();
+      await P.typeIn(nameField(), TYPED);
+      await P.closeRecord();
+      expect(P.questions()).toHaveLength(1);
+      expect(title()).toBe(p.asks);
+      await P.drop();
+      expect(P.slot("record-panel")).toBeNull();
+      expect(writes).toEqual([]);
+    });
+    it(`${place}: what opens over it asks in the words of the place`, async () => {
+      await open();
+      await p.open();
+      await P.typeIn(nameField(), TYPED);
+      await p.over();
+      expect(P.questions(), "typing lost when a contact opened over the record").toHaveLength(1);
+      expect(title()).toBe(p.asks);
+      await P.stay();
+      expect(nameField().value).toBe(TYPED);
+      await p.over();
+      await P.drop();
+      expect(p.then()).toBe(true);
+      expect(writes).toEqual([]);
+    });
+  }
+
+  for (const [place, p] of Object.entries(PLACES))
+    it(`${place}: asked, Back, another contact opened: no question comes up over it`, async () => {
+      await open();
+      await p.open();
+      await P.typeIn(nameField(), TYPED);
+      await P.closeRecord();
+      expect(P.questions()).toHaveLength(1);
+      await P.backTo("/contacts");
+      expect(P.questions()).toHaveLength(0);
+      await openRow(1);
+      expect(P.questions(), "the question about the other place came up here").toHaveLength(0);
+      expect(P.recordShown()).toBe(ids[1]);
+    });
+
+  for (const [place, p] of Object.entries(PLACES))
+    it(`${place}: the way to the contact who has the number asks, and «Bỏ thay đổi» takes it`, async () => {
+      await saveTakenNumber(p);
+      await P.press(other(), "the link to the contact who has the number");
+      expect(
+        P.questions(),
+        "typing lost on the way to the contact who has the number",
+      ).toHaveLength(1);
+      expect(title()).toBe(p.asks);
+      await P.stay();
+      expect(nameField().value).toBe(TYPED);
+      await P.press(other());
+      await P.drop();
+      expect(P.recordShown()).toBe(ids[1]);
+      expect(body()!.dataset.recordMode, "the other contact opens to be read").not.toBe("edit");
+    });
+
+  for (const [place, p] of Object.entries(PLACES))
+    it(`${place}: that link pressed with a modifier is the browser's, unasked`, async () => {
+      await saveTakenNumber(p);
+      const at = window.location.href;
+      // Heard last, after the screen's own handlers; the page of a test cannot open a tab, so the press ends here.
+      const stopped: boolean[] = [];
+      const hear = (event: MouseEvent) => {
+        stopped.push(event.defaultPrevented);
+        event.preventDefault();
+      };
+      window.addEventListener("click", hear);
+      try {
+        for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) {
+          fireEvent.click(other()!, { [key]: true });
+          await P.settle();
+          expect(stopped.pop(), `${key}: the browser was stopped from opening the link`).toBe(
+            false,
+          );
+          expect(P.questions(), `${key}: asked although nothing is left`).toHaveLength(0);
+          expect(window.location.href).toBe(at);
+          expect(nameField().value).toBe(TYPED);
+        }
+      } finally {
+        window.removeEventListener("click", hear);
+      }
+    });
+
+  it("nháp Liên hệ: the add button pressed again keeps the draft and its words, unasked", async () => {
+    await open();
+    await add();
+    await P.typeIn(nameField(), TYPED);
+    await add();
+    expect(P.questions()).toHaveLength(0);
+    expect(nameField().value).toBe(TYPED);
+  });
+});
+
+describe("contacts · an answer that comes late touches only what sent it", () => {
+  const told = () => vi.mocked(toast).mock.calls.map(([message]) => String(message));
+  const saveButton = () => P.slot("record-edit-save") as HTMLButtonElement;
+  const edit = async (n: number) => {
+    await openRow(n);
+    await PLACES["sửa Liên hệ"].begin();
+  };
+  const leave = async () => {
+    await P.closeRecord();
+    if (P.questions().length > 0) await P.drop();
+  };
+  const refused = (why: Refusal): ContactWrite => ({
+    kind: "refused",
+    why,
+    ...(why === "number-taken" ? { taken: { id: ids[1]!, fullName: "[Tên] Khác", index: 0 } } : {}),
+    ...(why === "conflict" ? { by: "[Tên] Đồng nghiệp" } : {}),
+  });
+  const ENDS: [string, Refusal | null][] = [
+    ["saved", null],
+    ["refused by rights", "forbidden"],
+    ["offline", "offline"],
+    ["failed", "fault"],
+    ["number taken", "number-taken"],
+    ["changed by someone else", "conflict"],
+  ];
+  beforeEach(() => vi.mocked(toast).mockClear());
+
+  /** A new contact sent, its answer still to come. */
+  async function adding() {
+    await open();
+    await add();
+    await P.typeIn(nameField(), "[Tên] Mới");
+    await P.press(body()!.querySelector('[role="checkbox"]'));
+    await P.typeIn(
+      body()!.querySelector<HTMLInputElement>('[data-edit-field="phone-0"]')!,
+      "0900 000 098",
+    );
+    slow = true;
+    await P.press(saveButton());
+    expect(writes).toEqual(["add"]);
+    slow = false;
+  }
+  /** The first contact's edit sent, its answer still to come. */
+  async function editing() {
+    await open();
+    await edit(0);
+    await P.typeIn(nameField(), "[Tên] Sửa một");
+    slow = true;
+    await P.press(saveButton());
+    expect(writes).toEqual(["update"]);
+    slow = false;
+  }
+  const SENT = { "a new contact": adding, "an edit": editing };
+  const SINCE: Record<string, () => Promise<unknown>> = {
+    "another contact edited": () => edit(2),
+    "the first contact edited": () => edit(0),
+    "a new contact begun": add,
+  };
+
+  for (const [what, send] of Object.entries(SENT))
+    for (const [since, go] of Object.entries(SINCE))
+      for (const [how, why] of ENDS)
+        it(`${what} ${how}, answered with ${since} meanwhile: nothing typed is lost`, async () => {
+          await send();
+          await leave();
+          await go();
+          expect(saveButton().disabled, "the new form waits for the old answer").toBe(false);
+          await P.typeIn(nameField(), TYPED);
+          const at = window.location.href;
+          await answer(why ? refused(why) : undefined);
+          expect(window.location.href, "a late answer moved the screen").toBe(at);
+          expect(body()!.dataset.recordMode, "a late answer closed the form").not.toBe("read");
+          expect(nameField().value, "typing lost when an earlier save was answered").toBe(TYPED);
+          expect(document.activeElement).toBe(nameField());
+          for (const slot of ["record-edit-error", "record-edit-offline", "contact-conflict"])
+            expect(P.slot(slot), "the error of an earlier save").toBeNull();
+          expect(body()!.querySelector('[role="alert"]'), "a field error of another").toBeNull();
+          expect(told(), "what became of the first save is said once").toHaveLength(1);
+          expect(told()[0]).not.toMatch(/vẫn còn/);
+        });
+
+  it("an edit left by «Thôi» and begun again on the same contact is a new one", async () => {
+    await editing();
+    await P.press(P.slot("record-edit-cancel"));
+    if (P.questions().length > 0) await P.drop();
+    await PLACES["sửa Liên hệ"].begin();
+    expect(saveButton().disabled).toBe(false);
+    await P.typeIn(nameField(), TYPED);
+    await answer();
+    expect(nameField()?.value, "typing lost when an earlier edit was answered").toBe(TYPED);
+    expect(told()).toHaveLength(1);
+  });
+  it("a new contact saved after its draft was closed opens nothing", async () => {
+    await adding();
+    await leave();
+    await answer();
+    expect(P.recordShown()).toBeNull();
+    expect(new URLSearchParams(window.location.search).has("record")).toBe(false);
+    expect(told()).toHaveLength(1);
+  });
+  it("still open: a new contact turns into its record, an edit back to reading", async () => {
+    await adding();
+    await answer();
+    expect(P.recordShown()).toBe("new-1");
+    cleanup();
+    vi.mocked(toast).mockClear();
+    await editing();
+    await answer();
+    expect(P.recordShown()).toBe(ids[0]);
+    expect(body()!.dataset.recordMode).toBe("read");
+    expect(told()).toHaveLength(1);
+  });
+  for (const [what, send] of Object.entries(SENT))
+    it(`${what}: what is typed while it saves is not taken, so the answer loses nothing`, async () => {
+      await send();
+      const was = nameField().value;
+      await P.typeIn(nameField(), TYPED);
+      expect(nameField().value, "words taken after the send are lost when it is answered").toBe(
+        was,
+      );
+      await answer(refused("fault"));
+      await P.typeIn(nameField(), TYPED);
+      expect(nameField().value, "after the answer the form takes words again").toBe(TYPED);
+    });
+  it("the edit button pressed twice: numbers that come late reset nothing typed since", async () => {
+    await open();
+    await openRow(0);
+    slowNumbers = true;
+    const button = body()!.querySelector('[data-action="updateContact"]');
+    await P.press(button);
+    await P.press(button);
+    const [first, second] = waiting;
+    waiting = [];
+    await act(async () => second!());
+    await P.settle();
+    await P.typeIn(nameField(), TYPED);
+    await act(async () => first!());
+    await P.settle();
+    expect(nameField().value, "typing lost when the numbers came a second time").toBe(TYPED);
+  });
+});

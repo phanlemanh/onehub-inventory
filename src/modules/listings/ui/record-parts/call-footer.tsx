@@ -9,6 +9,7 @@ import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { useRecordAsk } from "@/components/candidate/data-region";
 import { callAvailable, regionRoom } from "@/components/candidate/record-pin";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
@@ -47,6 +48,7 @@ const PHONE_BELOW_PX = 768;
 export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooterProps) {
   const roles = useSessionRoles();
   const router = useRouter();
+  const { ask, dialog } = useRecordAsk();
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"bottom" | "right">("right");
   if (!callFooterShown(roles, keeper)) return null;
@@ -59,7 +61,8 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           data-action="updateListing"
           data-slot="record-call-open"
           onClick={() => {
-            if (callAvailable(regionRoom())) return enterCallMode(listing.id);
+            // The call takes the place of the record's body: what is typed there is asked about first (row NQ-B).
+            if (callAvailable(regionRoom())) return ask(() => enterCallMode(listing.id));
             // Below 768 at the press the panel is the bottom sheet, as Today opens it: a side sheet there leaves the
             // outcomes too narrow (E1U, round 1).
             setSide(window.innerWidth < PHONE_BELOW_PX ? "bottom" : "right");
@@ -70,6 +73,7 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           {CALL_COPY.open}
         </Button>
       </div>
+      {dialog}
       {open ? (
         <CallResultPanel
           listing={listing}

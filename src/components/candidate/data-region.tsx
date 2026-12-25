@@ -11,6 +11,7 @@ import {
 } from "@tanstack/react-table";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import {
+  Fragment,
   createContext,
   useCallback,
   useContext,
@@ -146,6 +147,16 @@ export type GridRow = {
    */
   findBy?: { codes?: readonly string[]; bare?: string };
 } & Partial<Record<FieldKey, unknown>>;
+
+/** The cell whose editor is open; each opening is an object of its own. */
+type OpenCell = {
+  rowId: string;
+  field: FieldKey;
+  initialText?: string;
+  anchor: Element;
+  /** Closes this opening, and nothing once another one took its place. */
+  close: CellEditSession["close"];
+};
 
 /** One cell being edited: the screen draws the editor and calls `close` when it saved or gave up. */
 export type CellEditSession = {
@@ -1163,12 +1174,13 @@ export function DataRegion({
   // Editing in place (row 4): a cell opens only when the permission table gives the session the edit action, the
   // field is one the screen opened, and the row does not lock it.
   const permitted = useActionPermission();
-  const [editing, setEditing] = useState<{
-    rowId: string;
-    field: FieldKey;
-    initialText?: string;
-    anchor: Element;
-  } | null>(null);
+  const [editing, setEditing] = useState<OpenCell | null>(null);
+  /** The same, read by an editor that closes itself once its save is answered: another cell may be open by then. */
+  const editingNow = useRef<OpenCell | null>(null);
+  const editCell = useCallback((cell: OpenCell | null) => {
+    editingNow.current = cell;
+    setEditing(cell);
+  }, []);
   // Screens build `cellEdit` anew on each of their renders (its editor closes over their state), so the rule below keeps
   // the one it was made from until what it decides changes — the action and the fields. Changing with every new object
   // made the columns new, and new columns draw every cell's content again: right after the grid opened (the screen
@@ -2086,20 +2098,25 @@ export function DataRegion({
   };
 
   // Closing the editor gives the keyboard back to the grid: the edited cell is still the selected cell, so arrows carry
-  // on from it; `next` moves on as Tab does.
-  const closeEditor = useCallback((move?: "next") => {
-    setEditing(null);
-    requestAnimationFrame(() => {
-      const viewport = document.querySelector<HTMLElement>(
-        `[data-slot="data-region-scroll-content"] [tabindex="0"]`,
-      );
-      viewport?.focus();
-      if (move === "next")
-        viewport?.dispatchEvent(
-          new globalThis.KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+  // on from it; `next` moves on as Tab does. An editor closes itself only (row NQ-B): one whose save is answered after
+  // it was left moves neither the editor open now nor the focus.
+  const closeEditor = useCallback(
+    (cell: OpenCell, move?: "next") => {
+      if (editingNow.current !== cell) return;
+      editCell(null);
+      requestAnimationFrame(() => {
+        const viewport = document.querySelector<HTMLElement>(
+          `[data-slot="data-region-scroll-content"] [tabindex="0"]`,
         );
-    });
-  }, []);
+        viewport?.focus();
+        if (move === "next")
+          viewport?.dispatchEvent(
+            new globalThis.KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+          );
+      });
+    },
+    [editCell],
+  );
 
   // The open record follows the selected row (VP11-2, AC-4, AC-5): a cell of another row, chosen by a click, an arrow or
   // Tab, moves the record there, in place in the address (Hỏi-1), through the panel's question when something is typed.
@@ -2551,12 +2568,18 @@ export function DataRegion({
                   `[data-slot="data-region-scroll-content"] td[data-cell-focused]`,
                 );
                 if (!anchor) return;
-                setEditing({
+                const field = request.columnId as FieldKey;
+                // Asked for the cell that is open already: its editor stays as it is.
+                const now = editingNow.current;
+                if (now?.rowId === request.rowId && now.field === field) return;
+                const cell: OpenCell = {
                   rowId: request.rowId,
-                  field: request.columnId as FieldKey,
+                  field,
                   initialText: request.initialText,
                   anchor,
-                });
+                  close: (move) => closeEditor(cell, move),
+                };
+                editCell(cell);
               }
             : undefined
         }
@@ -2591,14 +2614,17 @@ export function DataRegion({
                     )
                   }
                   label={cellEdit.label(row, editing.field)}
-                  onClose={() => closeEditor()}
+                  onClose={() => editing.close()}
                 >
-                  {cellEdit.render({
-                    row,
-                    field: editing.field,
-                    initialText: editing.initialText,
-                    close: closeEditor,
-                  })}
+                  {/* Keyed: a press may open another cell straight from this one, and its editor starts afresh. */}
+                  <Fragment key={`${editing.rowId}:${editing.field}`}>
+                    {cellEdit.render({
+                      row,
+                      field: editing.field,
+                      initialText: editing.initialText,
+                      close: editing.close,
+                    })}
+                  </Fragment>
                 </CellEditor>
               );
             })()
@@ -2841,7 +2867,9 @@ export {
   draftHref,
   closeRecordAddress,
   openDraftAddress,
+  leaveOpenRecord,
   openRecordAddress,
+  openSavedRecordAddress,
   openSeededDraftAddress,
   seededDraftHref,
   useDraftSeed,
