@@ -292,6 +292,9 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 
 - [ ] `make log`, then `make check`, `npm run build`, and every group of `chay.sh`, in the turn given. Then set the contract to `implemented`
       and run the light checks again: the proof gate asks for more in that state.
+- [ ] The baseline (`duong-nen`) is measured after `main` with ZL-2 is merged in, before `make check` (G-2512-735, G-2512-736). It belongs to
+      the commit where the branch leaves `main`; that commit moves with the merge, so numbers taken on `ae98d3a71` would have to be taken
+      again. The owner said «Cấp khoá» on 25/12. Ask for the lock as lane H.
 - [ ] Stale-record check over every record the branch carries. Tell the supervisor which ones, and ask for the grading turn.
 - [x] Run the other component tests of `chay.sh` with frames of 0, 100 and 300 ms, as «A test that opens a menu» below says, so that no other
       case is green only because the machine is slow (G-2512-694). The browser groups draw their own frames and are left out. Done on
