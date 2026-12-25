@@ -85,6 +85,8 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
   còn ở Nội bộ do chính người ấy gửi thôi đọc được ngay trong lần xoá, không hoàn tác được, và byte bị xoá liền sau đó, không chờ 30 ngày; ảnh người phụ trách đã chuyển sang «Gửi được» là ảnh của căn
   đang chào nên ở lại; căn đã xoá thì không ai dùng ảnh nữa nên ảnh mất luôn, dù ở ngăn nào (chủ kho: «Xoá luôn», 25/12). Hộp xoá cho thấy từng ảnh ở lại ấy, thu nhỏ, kèm mã căn và lối mở đúng ảnh, TRƯỚC khi bấm: xoá xong thì dấu nguồn mất, không còn cách nào tìm ra ảnh nào từng là của người ấy. Ảnh đã gỡ khỏi căn mà byte còn trong 30 ngày cũng bị xoá hẳn. Ảnh tải tay không
   có dấu nguồn nên không tự tìm ra được; đây là giới hạn đã có từ trước.
+- Ảnh ở lại ấy mang một dấu có hay không: người gửi đã xin xoá dữ liệu. Không tên, không mã liên hệ, không mã Zalo. Căn chứa nó bị xoá thì ảnh mang dấu mất hẳn trong cùng giao dịch, byte đi ở lần dọn kế. Căn đã xoá không lấy lại được
+  và không ai xem được ảnh của nó nữa. Đây là giám sát mở rộng từ lời «Xoá luôn» của chủ kho (G-2512-792), chủ kho chưa nói riêng về ca này. Ảnh khác trong căn đã xoá vẫn giữ byte không hạn: có sẵn từ trước, ngoài hàng này.
 - Byte trên bản thật nằm ở kho tệp, không cùng giao dịch với cơ sở dữ liệu. Vì vậy thứ tự là: chặn đọc trước, trong cùng lần xoá; xoá byte sau; xoá hỏng thì lần dọn kế tiếp
   làm nốt, ảnh vẫn không ai đọc được.
 
@@ -95,6 +97,7 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 | Địa chỉ ảnh và lời kèm ở dòng tin, kể cả khi chưa ai bấm thêm | cùng tin nhắn, theo luật ZL-2 chủ kho đã xác nhận 24/12 («Đúng như vậy»): tới khi xoá dữ liệu cá nhân của chủ nhà; người chưa nhận ra thì 30 ngày. Ảnh thật vẫn ở Zalo | không ai xoá lẻ; mất cùng cuộc khi Trưởng nhóm xoá dữ liệu cá nhân |
 | Ảnh đã vào căn, hai bản, trong kho ảnh của căn | có người gỡ; «Hoàn tác» có ngay lúc gỡ, màn không có chỗ nào khác để lấy lại; ảnh đã gỡ giữ 30 ngày, rồi byte bị xoá hẳn khi sàn ghi ảnh lần kế hay khi chạy lệnh dọn: luật ảnh tải tay của hàng 15, quyết định 0064 | người đang giữ căn, và Trưởng nhóm |
 | Ảnh đã vào căn, khi chủ nhà đòi xoá dữ liệu | theo Hỏi-3; chưa có lời nào của chủ kho trả lời, nên là câu hỏi ở Cổng Phạm vi | Trưởng nhóm, bằng lệnh xoá sẵn có |
+| Ảnh «Gửi được» ở lại sau lần xoá dữ liệu ấy | có người gỡ (30 ngày, như trên), hay căn bị xoá (mất hẳn, không chờ 30 ngày) | người đang giữ căn, và Trưởng nhóm |
 | Dấu «đã đưa» (tin nào, ảnh nào, ai bấm, lúc nào) | cùng tin nhắn | mất cùng cuộc |
 
 ## Mô hình
@@ -110,7 +113,7 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
   - bảng `conversation_photos`: sàn, dòng tin, căn, ảnh, người bấm, giờ; luật theo dòng ép buộc. Vai ứng dụng đọc được khi đọc được cuộc, thêm được khi giữ căn ấy; không sửa. Hộp xoá không cần hàm đọc riêng: sau ZL-3, Trưởng nhóm đọc được mọi cuộc nên đọc bảng này bằng luật thường; cửa của hộp vẫn chỉ mở cho người được xoá liên hệ ấy. Vai của dịch vụ Zalo không có quyền nào;
   - cột ở dòng tin: căn của thẻ đã gửi (cột riêng, không dùng chung với «căn mà tin này hỏi» của ZL-5: dùng chung thì gửi thẻ sẽ làm màn Hôm nay hiện là đã hỏi chủ nhà), nguyên văn chữ của thẻ, dấu của căn lúc bấm, địa chỉ ảnh nhỏ và lớn, lời kèm của ảnh (cột riêng, vì ZL-2 cấm tin không phải chữ có cột chữ), giờ Zalo trả là không còn ảnh. Địa chỉ chỉ mã máy chủ đọc, không cửa nào trả ra;
   - hàm tính và so dấu của căn, chỉ trả có hay không và lý do; lời gọi của dịch vụ đi qua hàm ấy, không đọc được bảng căn;
-  - cột khoá nguồn ở `listing_photos`, để trống với ảnh tải tay, và ràng buộc mỗi căn một ảnh còn dùng cho một khoá;
+  - cột khoá nguồn ở `listing_photos`, để trống với ảnh tải tay, và ràng buộc mỗi căn một ảnh còn dùng cho một khoá; cột có hay không «người gửi đã xin xoá» cho ảnh ở lại, và một trigger khi căn bị xoá đánh dấu xoá hẳn các ảnh mang nó;
   - một hàm xử ảnh theo Hỏi-3 trước khi cuộc bị xoá, gọi ở cả hai lối: lệnh xoá dữ liệu cá nhân, và lối xoá cuộc ZL-3 thêm. Không lối nào xoá cuộc mà bỏ qua hàm ấy.
 - Trang quyết định mới «Thẻ căn và ảnh từ Hộp thư»; số để trống, giám sát cấp lúc dựng.
 - Giao thức với dịch vụ: tin ảnh thêm trường tuỳ chọn, không đổi `accepts`. Sản phẩm lên trước, dịch vụ sau; dịch vụ bản cũ thì ảnh hiện như ZL-2.
