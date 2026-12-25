@@ -1,0 +1,31 @@
+schema_version: 1
+feature_slug: roi-ho-so-doc-mot-lan
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml), không cần Postgres. Hàm được đo
+# là hàm của chính tệp bài, rang/ham.mjs lấy ra bằng cây cú pháp; không có bản chép.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/roi-ho-so-doc-mot-lan/rang/chay.sh E1
+    chay_rieng: true
+    long_running: 30
+    paths: ["tests/e2e/sua-ca-ho-so.spec.ts", "tests/e2e/khuon-do.ts", "tests/e2e/sua-trang.ts", "tests/e2e/phone-list.ts", "playwright.config.ts", "src/components/candidate/record-panel.tsx", "src/modules/listings/ui/listing-record-edit.tsx", "_acceptance/roi-ho-so-doc-mot-lan/rang/**"]
+    expected: "exit 0; phần một, rang/doc-mot-lan.pw.ts '14 passed': trang gỡ khung ngay sau lần đọc nói khung còn hiện, hàm của cây đang chấm kết thúc phép chờ; hàm cũ (git show của gốc nhánh) trên cùng trang ném 'left after Đóng' kèm 'Timeout 5000ms exceeded while waiting on the predicate' và không có 'Received'; khung ở lại thì hàm mới ném 'left after Đóng' kèm 'Received: false'; mười trạng thái đứng yên, kể cả hai kiểu đang đóng, hai hàm trả lời như nhau; hai khung cùng lúc thì hàm mới ném 'leftEdit: 2 record-panel on the page' và hàm cũ ném 'strict mode violation'. Phần hai, màn thật: '--grep \"rời khi đang sửa\" --grep-invert \"chiều đỏ\"' ở 360 và 1440, --repeat-each=20 --retries=0, đúng '160 passed' (sáu lối ở 1440, hai lối ở 360); thiếu lượt hay có lượt đỏ thì thoát 1 'KHÔNG đạt: màn thật cần 160 passed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/roi-ho-so-doc-mot-lan/rang/chay.sh E2
+    chay_rieng: true
+    long_running: 10
+    paths: ["tests/e2e/sua-ca-ho-so.spec.ts", "tests/e2e/khuon-do.ts", "tests/e2e/sua-trang.ts", "tests/e2e/phone-list.ts", "playwright.config.ts", "src/components/candidate/record-panel.tsx", "src/modules/listings/ui/listing-record-edit.tsx", "_acceptance/roi-ho-so-doc-mot-lan/rang/**"]
+    expected: "exit 0; rang/giu-mo.mjs chép tệp bài và chặn cú bấm Đóng chỉ sau khi «Ở lại» đã được bấm (nửa đầu của ca cần nút Đóng thật); ca «Đóng» ở 1440 và ở 360 đều thoát 1 với đủ ba câu 'left after Đóng', 'Timeout 5000ms exceeded while waiting on the predicate', 'Received: false', in 'đạt: khung giữ mở ở 1440 đỏ' và dòng tương ứng của 360. Ca xanh, hay thiếu một trong ba câu, thì thoát 1 'KHÔNG đạt: khung giữ mở'. Bản chép bị xoá khi lệnh kết thúc, và mọi lệnh của chay.sh xoá bản chép cũ trước khi chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/roi-ho-so-doc-mot-lan/rang/chay.sh E3
+    chay_rieng: true
+    paths: ["tests/e2e/sua-ca-ho-so.spec.ts", "_acceptance/roi-ho-so-doc-mot-lan/rang/**"]
+    expected: "exit 0; rang/kiem-ham.mjs in 'kiem-ham: chỉ thân leftEdit đổi so với <gốc>; phần còn lại của tests/e2e/sua-ca-ho-so.spec.ts giống từng byte'. Khi hàng đã vào main thì so commit sửa với cha của nó, in rõ commit ấy, và vẫn đọc thân hàm của cây đang chấm để bắt giờ chờ hay nuốt lỗi. Năm chiều đỏ, mỗi chiều một chỗ phá trên chữ đọc vào, thoát 1 với thông điệp ghim: nới giờ chờ, đổi câu khẳng định, bỏ một lối rời đều 'ngoài thân leftEdit đổi'; nuốt lỗi trong hàm 'thân leftEdit có «catch»'; sửa tệp khác 'src/x.ts: tệp ngoài danh sách'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
