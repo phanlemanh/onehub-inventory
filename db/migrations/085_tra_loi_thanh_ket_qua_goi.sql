@@ -32,7 +32,6 @@ create table owner_reply_suggestions (
   price_bare      numeric check (price_bare > 0),
   -- Tin cuối lúc có người ghi một căn từ gợi ý này: tin tới sau là một câu trả lời mới. Không nói là căn nào.
   recorded_to_seq bigint,
-  created_at      timestamptz not null default now(),
   constraint owner_reply_suggestions_one_reply unique (conversation_id, to_seq),
   constraint owner_reply_suggestions_of_conversation unique (company_id, conversation_id, id),
   constraint owner_reply_suggestions_conversation foreign key (company_id, conversation_id)
@@ -151,18 +150,21 @@ create policy owner_reply_dismissals_insert_by_permission on owner_reply_dismiss
               and conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts())));
 
 -- Dòng đã ghi: người giữ đúng căn ấy, người đã ghi, và người đọc được mọi cuộc của sàn. Đầu chủ chỉ giữ căn khác của cùng chủ nhà
--- thì không. Người ghi đọc lại được để lần bấm lại sau khi mất mạng nói đúng «Đã ghi», kể cả khi căn đã sang tay người khác.
+-- thì không. Người ghi đọc lại được để lần bấm lại sau khi mất mạng nói đúng «Đã ghi», kể cả khi căn đã sang tay người khác. Hai
+-- người đầu phải đang là Đầu chủ: thôi vai ấy thì thôi đọc, dù còn đứng tên căn hay từng ghi.
 create policy owner_reply_records_read_by_permission on owner_reply_records as restrictive for select
-  using (app.listing_kept_by_me(listing_id)
-         or recorded_by::text = current_setting('app.user_id', true)
+  using (((select app.allowed('recordOwnerReply')) = 'own'
+          and (app.listing_kept_by_me(listing_id) or recorded_by::text = current_setting('app.user_id', true)))
          or (select app.allowed('viewConversations')) = 'company');
 create policy owner_reply_records_insert_by_permission on owner_reply_records as restrictive for insert
   with check ((select app.allowed('recordOwnerReply')) = 'own' and recorded_by::text = current_setting('app.user_id', true)
               and app.listing_kept_by_me(listing_id));
 -- Chỉ điền cuộc gọi, giá sau khi ghi và «đã sửa», một lần, ở dòng của chính mình.
 create policy owner_reply_records_update_by_permission on owner_reply_records as restrictive for update
-  using (recorded_by::text = current_setting('app.user_id', true) and call_id is null)
-  with check (recorded_by::text = current_setting('app.user_id', true) and call_id is not null);
+  using ((select app.allowed('recordOwnerReply')) = 'own' and recorded_by::text = current_setting('app.user_id', true)
+         and call_id is null)
+  with check ((select app.allowed('recordOwnerReply')) = 'own' and recorded_by::text = current_setting('app.user_id', true)
+              and call_id is not null);
 
 -- Số lượt: người làm máy đọc thì đếm; Quản trị sàn đọc được để biết hôm nay đã hết lượt.
 create policy owner_reply_call_days_read_by_permission on owner_reply_call_days as restrictive for select

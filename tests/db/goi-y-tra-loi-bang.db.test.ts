@@ -219,6 +219,57 @@ describe("who reads what", () => {
       ).toBe(1);
   });
 
+  const roles = (w: World, who: Person, to: string[]) =>
+    w.db.owner.query(
+      "update company_members set roles = $3 where company_id = $1 and user_id = $2",
+      [w.A, w.id[who], to],
+    );
+  const recordsSeen = (w: World, who: Person) =>
+    as(w, who, async (c) => (await c.query("select * from owner_reply_records")).rows.length);
+
+  it("a team lead who is a list agent too reads the record of the unit they keep", async () => {
+    const w = await make("kiem_dau_chu");
+    const a = await owner(w);
+    await record(w, "LA", { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id });
+    await roles(w, "TL", ["TeamLead", "ListAgent"]);
+    expect(await recordsSeen(w, "TL")).toBe(0);
+    await handOver(w, a.unit.id, "TL");
+    expect(await recordsSeen(w, "TL")).toBe(1);
+  });
+
+  it("a list agent no more reads no record, though a unit names them or they recorded it", async () => {
+    const w = await make("thoi_dau_chu");
+    const a = await owner(w);
+    await record(w, "LA", { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id });
+    await handOver(w, a.unit.id, "X");
+    expect([await recordsSeen(w, "X"), await recordsSeen(w, "LA")]).toEqual([1, 1]);
+    await roles(w, "X", ["BuyerAgent"]);
+    await roles(w, "LA", ["BuyerAgent"]);
+    expect(await recordsSeen(w, "X"), "read by who keeps it without the role").toBe(0);
+    expect(await recordsSeen(w, "LA"), "read by who recorded it without the role").toBe(0);
+  });
+
+  it("a list agent no more fills in no call, even one who reads every conversation", async () => {
+    const w = await make("thoi_dien_cuoc_goi");
+    const a = await owner(w);
+    await record(w, "LA", { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id });
+    // The team lead reads every conversation once row ZL-3 is in; here the table says so already.
+    await w.db.owner.query(
+      "insert into app.permissions (action, role, scope) values ('viewConversations', 'TeamLead', 'company')",
+    );
+    const fill = () =>
+      outcome(
+        as(w, "LA", (c) =>
+          c.query("update owner_reply_records set call_id = gen_random_uuid()"),
+        ) as Promise<{ rowCount: number | null }>,
+      );
+    await roles(w, "LA", ["TeamLead"]);
+    expect(await recordsSeen(w, "LA")).toBe(1);
+    expect(await fill(), "a call filled in without the role").toBe(0);
+    await roles(w, "LA", ["TeamLead", "ListAgent"]);
+    expect(await fill()).toBe(1);
+  });
+
   it("the messaging service has no right at all on the five", async () => {
     const w = await make("dich_vu");
     for (const table of TABLES)

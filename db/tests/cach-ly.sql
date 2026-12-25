@@ -322,7 +322,7 @@ insert into luat_thu_hep values
    FROM conversations c
   WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts))))))'),
   -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): what was understood of a reply is read, claimed and set aside by who keeps a
-  -- unit of that owner; what was recorded by who keeps that very unit, who recorded it, or who reads every conversation; the
+  -- unit of that owner; what was recorded by the list agent who keeps that very unit or recorded it, or who reads every conversation; the
   -- count of a day by who has a reply read; the switch is the company admin's, in the own name.
   ('owner_reply_suggestions', 'owner_reply_suggestions_read_by_permission',
    '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id IN ( SELECT c.id
@@ -343,13 +343,13 @@ insert into luat_thu_hep values
    FROM conversations c
   WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))))'),
   ('owner_reply_records', 'owner_reply_records_read_by_permission',
-   '(app.listing_kept_by_me(listing_id) OR ((recorded_by)::text = current_setting(''app.user_id''::text, true)) OR (( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''company''::text))'),
+   '(((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND (app.listing_kept_by_me(listing_id) OR ((recorded_by)::text = current_setting(''app.user_id''::text, true)))) OR (( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''company''::text))'),
   ('owner_reply_records', 'owner_reply_records_insert_by_permission',
    '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND app.listing_kept_by_me(listing_id))'),
   ('owner_reply_records', 'owner_reply_records_update_by_permission',
-   '(((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NULL))'),
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NULL))'),
   ('owner_reply_records', 'owner_reply_records_update_by_permission',
-   '(((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NOT NULL))'),
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NOT NULL))'),
   ('owner_reply_call_days', 'owner_reply_call_days_read_by_permission',
    '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''setReplyReading''::text) AS allowed) IS NOT NULL))'),
   ('owner_reply_call_days', 'owner_reply_call_days_insert_by_permission',

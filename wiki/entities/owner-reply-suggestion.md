@@ -42,7 +42,8 @@ Ba khái niệm đi cùng:
 - Một câu trả lời đọc một lần, dù nhiều người hay nhiều màn cùng mở; đọc hỏng thì lần mở sau thử lại đúng một lần.
 - Chỉ Đầu chủ đang giữ căn thấy gợi ý của căn ấy. Căn người khác giữ thì không nêu, cả mã căn.
 - Mỗi căn trong một gợi ý được ghi nhiều nhất một lần, giữ ở cơ sở dữ liệu.
-- Dòng «Đã ghi» chỉ có mã căn, kết quả, giá chào, người ghi và giờ; không có ghi chú cuộc gọi hay giá đáy.
+- Dòng «Đã ghi» chỉ có mã căn, kết quả, giá chào, người ghi và giờ; không có ghi chú cuộc gọi hay giá đáy. Đọc được là Đầu chủ đang
+  giữ căn hay chính người đã ghi, và người đọc được mọi cuộc của sàn. Thôi vai Đầu chủ thì thôi đọc, dù còn đứng tên căn.
 - Chỉ Quản trị sàn bật, tắt được. Bật được khi bộ đọc đã đo đạt và phần hồ sơ gửi dữ liệu ra nước ngoài đã xem xong; thiếu một
   trong hai thì sàn đang bật cũng ngừng đọc, và vẫn tắt được.
 - Mất cùng cuộc trò chuyện khi xoá dữ liệu cá nhân. Cuộc gọi đã ghi ở lại căn và không dẫn về ai.
