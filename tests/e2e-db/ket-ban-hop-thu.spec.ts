@@ -24,8 +24,9 @@ async function find(page: Page, { name }: Who) {
   await search(page).fill(name);
   return page.getByRole("listitem").filter({ hasText: name });
 }
+/** The conversation; the place of its messages, inside it, carries the same name. */
 const talk = (page: Page, { name }: Who) =>
-  page.getByRole("region", { name: `Cuộc trò chuyện với ${name}`, exact: true });
+  page.getByRole("region", { name: `Cuộc trò chuyện với ${name}`, exact: true }).first();
 const greeting = (page: Page) => page.getByRole("textbox", { name: "Lời chào" });
 const press = (where: ReturnType<typeof talk>, name: string) =>
   where.getByRole("button", { name, exact: true }).click();

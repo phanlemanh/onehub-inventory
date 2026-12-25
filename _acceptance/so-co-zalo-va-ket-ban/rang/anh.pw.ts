@@ -1,10 +1,10 @@
 // The frames E10U judges: the real inventory and contacts, signed in as a list agent of a made-up brokerage, with the real
 // service and the stand-in for Zalo, brought to each state by the presses a person would make. A frame has the name of the
 // one the owner approved at the scope gate (../anh/): bh- the owner's part of a unit, bh-toan- the whole page around it,
-// lh- the contacts; «-toi» is the dark one. What the states say, all of them and at four sizes, is measured by
+// lh- the contacts, ht- the inbox; «-toi» is the dark one. What the states say, all of them and at four sizes, is measured by
 // tests/e2e/ket-ban.spec.ts.
 // Not taken: bh-tu (looks up by itself), bh-trong (an empty greeting) and bh-co-can (a greeting with the unit's code) are ways
-// the owner did not choose; ht- (the inbox) comes with Task 8 of the plan.
+// the owner did not choose.
 import { mkdirSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -12,7 +12,7 @@ import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
 import { signInWithCode } from "../../../tests/e2e-db/dang-nhap-vai";
-import { another, makeInbox, type Inbox } from "../../../tests/e2e-db/hop-thu-san";
+import { another, makeInbox, openInbox, search, type Inbox } from "../../../tests/e2e-db/hop-thu-san";
 import {
   filterZalo,
   FRIEND,
@@ -348,6 +348,25 @@ for (const [width, height] of [
           .click();
       await expect(page.getByRole("menuitem", { name: LOOK, exact: true })).toBeVisible();
       await shot(page, "lh-menu");
+    });
+
+    test("Hộp thư: vừa tìm thấy, lời chào, đã mời", async ({ page }) => {
+      const a = await person(61);
+      await openInbox(page);
+      await search(page).fill(a.name);
+      const row = page.getByRole("listitem").filter({ hasText: a.name });
+      await row.getByRole("button", { name: LOOK, exact: true }).click();
+      await expect(row).toContainText(NOT_FRIEND, { timeout: 30_000 });
+      await shot(page, "ht-thay", { dark: true });
+      await row.getByRole("button", { name: INVITE, exact: true }).click();
+      const talk = page.getByRole("region", { name: `Cuộc trò chuyện với ${a.name}`, exact: true });
+      const words = page.getByRole("textbox", { name: "Lời chào" });
+      await expect(words).not.toHaveValue("");
+      await shot(page, "ht-soan", { dark: true });
+      await talk.first().getByRole("button", { name: SEND, exact: true }).click();
+      await expect(words).toHaveCount(0, { timeout: 30_000 });
+      await expect(talk.first()).toContainText(MARK);
+      await shot(page, "ht-moi", { dark: true });
     });
   });
 }
