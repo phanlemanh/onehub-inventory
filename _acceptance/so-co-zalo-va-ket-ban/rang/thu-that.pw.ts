@@ -56,6 +56,7 @@ const NEXT_MS = REHEARSAL ? 30_000 : 100_000;
 const PHONE = "0900000091";
 const NOBODY = "0900000092";
 const NOT_FOUND = "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.";
+const UNCLEAR = "Chưa rõ lời mời đã đi chưa.";
 
 type Line = {
   step: string;
@@ -317,8 +318,10 @@ async function trial(
   if (!when) throw new Error("nobody pressed");
   note("invite-pressed", "screen", when);
   const called = await logged("task-started", NEXT_MS, "ask-friend");
-  const not = result(page).getByRole("alert");
-  await seen(async () => (await says(MARK)()) || (await not.count()) > 0, "the mark was never shown");
+  // Zalo said no: an alert in the box of the greeting. It said nothing: the box is gone and a line says that nobody knows.
+  const over = async () =>
+    (await says(UNCLEAR)()) || (await result(page).getByRole("alert").count()) > 0;
+  await seen(async () => (await says(MARK)()) || (await over()), "the mark was never shown");
   if (!(await says(MARK)()))
     await stop(
       `the invitation did not go: ${events("task-ended", "ask-friend")[0]?.["code"] ?? "no code"}`,
