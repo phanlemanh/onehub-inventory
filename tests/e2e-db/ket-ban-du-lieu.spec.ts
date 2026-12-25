@@ -1,0 +1,109 @@
+// Row ZL-4 (so-co-zalo-va-ket-ban, eval E8), signed in, on the lane's Postgres, with the real service in front of the fake Zalo:
+// what is left of a person after they were looked up and invited. A name, a picture and a greeting live two minutes; a
+// number nobody saved lives fifteen; nothing reaches the log, the service's folder or the browser's own storage.
+import { expect, test, type Page } from "@playwright/test";
+
+import { label } from "../../src/modules/company-config";
+import { signInWithCode } from "./dang-nhap-vai";
+import {
+  greet,
+  LOOK,
+  look,
+  MARK,
+  openContact,
+  openUnit,
+  part,
+  peopleWorld,
+  result,
+  SOON,
+} from "./ket-ban-san";
+import { seenIn, until } from "./zalo-san";
+
+const NAME = "[Tên] chuoi-ten-tren-zalo";
+const PICTURE = "https://chuoi-anh.zdn.vn/a.png";
+const GREETING = "Chào chị, chuoi-loi-chao ạ.";
+const at = peopleWorld();
+
+/** Where the marker can be read, but for what the service says to the product: that is how the name comes in. */
+const kept = async (marker: string) =>
+  (await seenIn(at.w, marker)).filter((place) => place !== "calls");
+/** Everything the browser keeps of its own accord. */
+const stored = (page: Page) =>
+  page.evaluate(async () =>
+    JSON.stringify([
+      { ...localStorage },
+      { ...sessionStorage },
+      (await indexedDB.databases()).map((d) => d.name),
+    ]),
+  );
+
+test("an owner looked up and invited: two minutes later no name, picture or greeting is left anywhere, only the mark", async ({
+  page,
+}) => {
+  // The picture is on no machine: the page must not ask the network for it here.
+  await page.route("https://*.zdn.vn/**", (route) => route.abort());
+  const who = await at.person(91);
+  at.w.zalo.addPerson({
+    user: who.user,
+    phone: who.phone,
+    name: NAME,
+    avatarUrl: PICTURE,
+    relation: "none",
+  });
+  await signInWithCode(page, at.w.D.email);
+  await openUnit(page, who.listing);
+  await look(page);
+  await expect(result(page)).toContainText(NAME, SOON);
+  await greet(page, GREETING);
+  await expect(result(page)).toContainText(MARK, SOON);
+  for (const marker of [NAME, PICTURE, GREETING]) {
+    expect(await kept(marker), `${marker} in a log or a file`).not.toContain("log");
+    expect(await kept(marker), `${marker} in a log or a file`).not.toContain("files");
+    expect(await stored(page), `${marker} kept by the browser`).not.toContain(marker);
+  }
+  // Without this the rest would pass on an empty table.
+  expect(await kept(NAME), "the name was never here").toEqual(["database"]);
+
+  await at.w.pass(130);
+  await openContact(page, who.name);
+  await expect(result(page)).toContainText(MARK);
+  await until(
+    async () =>
+      (await Promise.all([NAME, PICTURE, GREETING].map(kept))).every((places) => !places.length),
+    "a name, a picture or a greeting outlived its two minutes",
+    20_000,
+  );
+  await expect(page.locator("body")).not.toContainText("chuoi-");
+});
+
+test("a number looked up and never saved: a quarter of an hour later neither it nor the person is anywhere", async ({
+  page,
+}) => {
+  const phone = "0900000092";
+  at.w.zalo.addPerson({ user: "chuoi-ma-nguoi-92", phone, name: NAME, relation: "none" });
+  const listing = await at.w.unit(at.w.D, "MAU-0492", []);
+  await signInWithCode(page, at.w.D.email);
+  await openUnit(page, listing);
+  await part(page)
+    .getByRole("button", { name: label("AddListingOwner"), exact: true })
+    .click();
+  await part(page).getByLabel(label("OwnerPhone"), { exact: true }).fill(phone);
+  await part(page).getByRole("button", { name: LOOK, exact: true }).click();
+  await expect(part(page)).toContainText(NAME, SOON);
+  const rowsWith = async (marker: string) =>
+    at.w.rows("select id from messaging_tasks t where company_id = $1 and t::text like $2", [
+      at.w.companyId,
+      `%${marker}%`,
+    ]);
+  expect(await rowsWith(phone), "the number was never here").toHaveLength(1);
+
+  await at.w.pass(16 * 60);
+  await openUnit(page, listing);
+  await until(
+    async () =>
+      (await rowsWith(phone)).length + (await rowsWith("chuoi-ma-nguoi-92")).length === 0 &&
+      !(await kept("chuoi-ma-nguoi-92")).length,
+    "a number nobody saved is still here",
+    20_000,
+  );
+});

@@ -26,13 +26,19 @@ Vì sao: Chủ kho 2026-12-08: «Tài khoản zalo là tài khoản chung của 
 
 ## Ngưỡng chết / ngưỡng UAT
 
-- Câu hỏi phép đo trả lời: [đề xuất] đã đạt «Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút» chưa?
-- Kết quả nào là SỐNG: [đề xuất] Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút
-- Kết quả nào là CHẾT: [đề xuất] chưa đạt «Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút» khi hết timebox
-- Timebox: [đề xuất] 2026-12-27 (mốc Các hạng mục còn lại: Zalo, cụm máy, bảng hàng và nền, rồi lên bản thử và cập nhật bản chính thức)
+- Câu hỏi phép đo trả lời: đã đạt «Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút» chưa?
+- Kết quả nào là SỐNG: Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút
+- Kết quả nào là CHẾT: chưa đạt «Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút» khi hết timebox
+- Timebox:
 
 ## Lời chủ kho ở Cổng Đáng
 
 2026-12-24, lúc 17:37, tại phiên soạn hồ sơ, trả lời chung cho hai thẻ. Nguyên văn: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào».
 
-Lời ấy quyết có làm hàng ZL-3 và duyệt phạm vi. Nó không nhắc các dòng ngưỡng ở trên, nên các dòng ấy vẫn là đề xuất của máy.
+Lời ấy quyết có làm hàng ZL-3 và duyệt phạm vi. Nó không nhắc các dòng ngưỡng ở trên, nên lúc ấy các dòng này còn là đề xuất của máy.
+
+## Lời chủ kho ở Cổng Kế hoạch
+
+2026-12-24, lúc 21:26, tại phiên soạn hồ sơ, trả lời chung cho hai thẻ. Nguyên văn: «ZL-3 và ZL-5: duyệt kế hoạch, nhận, không đổi câu nào».
+
+Lời ấy duyệt kế hoạch hàng ZL-3 và các dòng ngưỡng ở trên như máy đề xuất. Nó cũng nhận hai câu hỏi của thẻ ZL-3 theo lối máy khuyên: hộp «Lưu thành liên hệ» bắt chọn loại liên hệ, không điền sẵn; và sau khi sàn đổi số Zalo, người từng bị Trưởng nhóm gạt nhắn lại được khi Zalo chỉ ra họ bằng đúng số đã gọi. Hạn để trống theo đúng thẻ, tới khi chủ kho chia lại mốc.

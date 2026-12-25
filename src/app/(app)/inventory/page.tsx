@@ -11,6 +11,7 @@ import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { OwnerDoorProvider, type OwnerWords } from "@/modules/contacts/ui";
 import { PasteAddProvider } from "@/modules/imports/ui";
+import { ZaloPeople } from "@/modules/messaging/ui";
 import { mySavedView, mySavedViews } from "@/modules/listings/server";
 import { sentListingIds } from "@/modules/sharing/server";
 import { InventorySend } from "@/modules/sharing/ui";
@@ -21,6 +22,7 @@ import { inventorySource, standInRole } from "../inventory-source";
 import { catalogAttributesOf, placesOf, recordsOf, rowsOf } from "../inventory-view";
 import { entryAction, entryRefused, NAV } from "../nav";
 import { savedViewLabels } from "../saved-view-labels";
+import { samplePeople } from "../zalo-people";
 import {
   ENTRY_COPY,
   InventoryGrid,
@@ -195,11 +197,18 @@ export default async function Page({ searchParams }: Props) {
   const status = first(query.status);
   // A saved view opens by its own address (row 2c): gone, or someone else's, opens every unit with a sentence.
   const viewId = first(query[SAVED_VIEW_PARAM]);
-  const [listed, openView, layer, fees] = await Promise.all([
+  const looksUp = role && allowedScope([role], "findOwnerOnZalo");
+  const [listed, openView, layer, fees, people] = await Promise.all([
     mySavedViews("inventory"),
     viewId ? mySavedView(viewId) : Promise.resolve(null),
     myCompanyLayer(),
     myFeeSchedule(),
+    // Rows ZL-4 and ZL-3: the owners this person may look up, on the network. The sample company has no server to load for it.
+    live
+      ? import("@/modules/messaging/server").then((m) => m.myZaloPeople())
+      : looksUp && data
+        ? samplePeople(data, first(query.zalo), looksUp)
+        : null,
   ]);
   // The company's own words and columns (row 7e); without a readable layer, the standard ones.
   const overrides = labelOverrides(layer?.labels ?? []);
@@ -394,7 +403,9 @@ export default async function Page({ searchParams }: Props) {
         {...inventorySendInput(listings, rows, data ? catalogAttributesOf(data) : {})}
         live={live}
       >
-        <PasteAddProvider>{page}</PasteAddProvider>
+        <PasteAddProvider>
+          <ZaloPeople people={people}>{page}</ZaloPeople>
+        </PasteAddProvider>
       </InventorySend>
     </OwnerDoorProvider>
   );

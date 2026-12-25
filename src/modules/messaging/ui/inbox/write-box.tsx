@@ -3,7 +3,7 @@
 // Where a person writes to an owner, or a note for the brokerage (row ZL-2). One press is one message (SP-3); what was
 // written is never lost, and the text of one pane is never in the other.
 import { LockIcon, SendHorizontalIcon, StickyNoteIcon } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import {
   InputGroup,
@@ -12,13 +12,15 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { TouchTarget } from "@/components/candidate/touch-target";
+import { notifyResult } from "@/components/templates/notify";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LABELS } from "@/generated/labels";
 
 import { LIMITS } from "../../service-protocol";
-import { INBOX_COPY, placeholder, unsureSentence } from "./copy";
-import { useDraft, type Pane } from "./drafts";
-import { nobodyKnows, type Done } from "./use-inbox";
+import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
+import { useDraft, useDrafts, type Pane } from "./drafts";
+import { nobodyKnows } from "./press";
+import type { Done } from "./use-inbox";
 
 /** What went out leaves the box; words added while it was being stored stay. */
 const without = (sent: string) => (now: string) =>
@@ -28,6 +30,7 @@ const without = (sent: string) => (now: string) =>
 export function WriteBox({
   conversationId,
   name,
+  who,
   blocked,
   onSend,
   onNote,
@@ -35,6 +38,8 @@ export function WriteBox({
   conversationId: string;
   /** Who reads the message. */
   name: string;
+  /** The same person in a word: an owner when nothing is said. */
+  who?: string | undefined;
   /** Nothing can be sent now; notes still can be written. */
   blocked: boolean;
   onSend: (text: string) => Promise<Done>;
@@ -42,7 +47,16 @@ export function WriteBox({
 }) {
   const [pane, setPane] = useState<Pane>("reply");
   const [draft, setDraft] = useDraft(conversationId, pane);
-  const [problem, setProblem] = useState<string | null>(null);
+  const drafts = useDrafts();
+  const [problems, setProblems] = useState<Partial<Record<Pane, string>>>({});
+  const problem = problems[pane];
+  const setProblem = (said?: string) => setProblems((now) => ({ ...now, [pane]: said }));
+  /** The pane in front of the person; null once they left the conversation. */
+  const seen = useRef<Pane | null>(null);
+  useEffect(() => {
+    seen.current = pane;
+    return () => void (seen.current = null);
+  }, [pane]);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -60,15 +74,17 @@ export function WriteBox({
     }
     busy.current = true;
     setSaving(true);
-    setProblem(null);
+    setProblem();
     const done = await (note ? onNote : onSend)(text);
     busy.current = false;
     setSaving(false);
-    if (done.ok) setDraft(without(draft));
-    else
-      setProblem(
-        nobodyKnows(done) ? unsureSentence(done.why, INBOX_COPY.unsure) : INBOX_COPY.notStored,
-      );
+    if (done.ok) return setDraft(without(draft));
+    const said = nobodyKnows(done)
+      ? unsureSentence(done.why, INBOX_COPY.unsure)
+      : INBOX_COPY.notStored;
+    setProblem(said);
+    // They look at something else by now, where nothing would say that it did not go.
+    if (seen.current !== pane && drafts.held) notifyResult({ message: inTalkWith(name, said) });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -83,13 +99,7 @@ export function WriteBox({
 
   return (
     <div className="flex flex-col gap-2">
-      <Tabs
-        value={pane}
-        onValueChange={(value) => {
-          setPane(value === "note" ? "note" : "reply");
-          setProblem(null);
-        }}
-      >
+      <Tabs value={pane} onValueChange={(value) => setPane(value === "note" ? "note" : "reply")}>
         <TabsList variant="line">
           <TabsTrigger value="reply">{INBOX_COPY.reply}</TabsTrigger>
           <TabsTrigger value="note">
@@ -106,7 +116,7 @@ export function WriteBox({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
-              setProblem(null);
+              setProblem();
             }}
             onKeyDown={onKeyDown}
             aria-label={note ? LABELS.InternalNote.pref : INBOX_COPY.message}
@@ -118,7 +128,7 @@ export function WriteBox({
             <span role="status" className="text-destructive">
               {problem}
             </span>
-            {problem ? null : <Hint note={note} locked={locked} />}
+            {problem ? null : <Hint note={note} locked={locked} who={who} />}
           </span>
           {locked ? null : (
             <TouchTarget phoneOnly>
@@ -140,7 +150,7 @@ export function WriteBox({
   );
 }
 
-function Hint({ note, locked }: { note: boolean; locked: boolean }) {
+function Hint({ note, locked, who }: { note: boolean; locked: boolean; who: string | undefined }) {
   if (note) return INBOX_COPY.insideOnly;
   if (locked)
     return (
@@ -151,7 +161,7 @@ function Hint({ note, locked }: { note: boolean; locked: boolean }) {
     );
   return (
     <>
-      {INBOX_COPY.sentFrom}
+      {sentFrom(who)}
       <span className="max-lg:hidden"> {INBOX_COPY.enter}</span>
     </>
   );

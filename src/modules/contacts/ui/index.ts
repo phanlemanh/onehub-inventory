@@ -23,3 +23,10 @@ export { httpContactsDoor, sampleContactsDoor, type ContactsDoor } from "./conta
 export { CONTACTS_COPY } from "./contacts-copy";
 /** The Contacts screen opened at one contact type: the second column's «Theo loại» entries (Hỏi-3 lối A). */
 export const contactsTypeHref = (type: string) => `/contacts?loai=${encodeURIComponent(type)}`;
+// Row ZL-4: the places at a person that a page may lend to another module.
+export {
+  PersonSlotsProvider,
+  usePersonSlots,
+  type PersonSlots,
+  type SlotPerson,
+} from "./person-slots";

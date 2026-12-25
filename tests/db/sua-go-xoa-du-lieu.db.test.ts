@@ -1856,6 +1856,9 @@ describe("xoá tên và số", () => {
       ).rows.map((r) => r.r);
     return out;
   };
+  /** The ledger of numbers (row ZL-3, migration 074): each line belongs to the contact that has the number. */
+  const numbersOf = (rows: Record<string, string[]>) =>
+    rows.contact_numbers!.map((r) => JSON.parse(r) as { contact_id: string; phone: string });
   /** What the server writes while `run` goes, every console method. */
   const consoleOf = async <T>(run: () => Promise<T>): Promise<{ got: T; lines: string[] }> => {
     const lines: string[] = [];
@@ -1894,6 +1897,7 @@ describe("xoá tên và số", () => {
     /** Every row but A's, the mark of the same-number rows taken out after it is checked against `mark`. */
     const others = (rows: Record<string, string[]>, mark: string | null) => ({
       ...rows,
+      contact_numbers: numbersOf(rows).filter((r) => r.contact_id !== A),
       contacts: rows
         .contacts!.map((r) => JSON.parse(r) as Record<string, unknown>)
         .filter((r) => r.id !== A)
@@ -1906,6 +1910,9 @@ describe("xoá tên và số", () => {
     });
     expect(others(after, vnDay(-1))).toEqual(others(before, null));
     expect(after.contacts, "đối chứng: dòng được yêu cầu xoá có đổi").not.toEqual(before.contacts);
+    const ofA = (rows: Record<string, string[]>) =>
+      numbersOf(rows).filter((r) => r.contact_id === A).length;
+    expect([ofA(before), ofA(after)], "số của người bị xoá còn ở sổ số").toEqual([1, 0]);
     expect(
       lines.some((l) => l.includes(A)),
       "đối chứng: lệnh có ghi nhật ký",
@@ -2054,7 +2061,7 @@ describe("xoá tên và số", () => {
     const C = await freshCompany();
     const typed = ["0900000011", "0900 000 011", "0900000098", "0900"];
     const R = await contact(C, "[Tên] Chủ 01", ["0900000011"], { removed: true });
-    await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true });
+    const kept = await contact(C, "[Tên] Chủ 01 cũ", ["0900000011"], { removed: true });
     const before = await companyRows(C);
     const seen: string[] = [];
     const send = async (who: Person, body: unknown) => {
@@ -2088,12 +2095,14 @@ describe("xoá tên và số", () => {
     expect(bare("x 0900 000 011"), "đối chứng của phép quét").toContain("900000011");
     for (const s of seen)
       for (const n of ["900000011", "900000098"]) expect(bare(s)).not.toContain(n);
-    // No table but the one contact that still has it, nor any of the rows the command wrote.
+    // No table but the one contact that still has it and that contact's own line in the ledger of numbers (row ZL-3, migration
+    // 074), nor any of the rows the command wrote.
     const after = await companyRows(C);
     for (const [table, rows] of Object.entries(after))
       expect(rows.filter((r) => r.includes("900000011")).length, table).toBe(
-        table === "contacts" ? 1 : 0,
+        table === "contacts" || table === "contact_numbers" ? 1 : 0,
       );
+    expect(numbersOf(after).map((r) => r.contact_id)).toEqual([kept]);
   });
 
   // S4-r7 t6: the contact left the list while the dialog was open. The answer names who, what they did and the version to

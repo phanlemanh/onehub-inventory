@@ -1,11 +1,12 @@
 // Row ZL-2: every sentence of the inbox, held against the state table the owner approved (design.md, part 3).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
 import { LABELS } from "@/generated/labels";
 
 import type { ChannelState, EntryView, NotSentReason, SendBlock } from "../../conversation";
+import type { NotDone } from "../../service-protocol";
 import {
   blockSentence,
   bodySentence,
@@ -22,10 +23,16 @@ import {
 } from "./copy";
 import type { Lookup } from "./use-inbox";
 
-const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
-  .split("<!-- <<<UX-STATE-TABLE -->")[1]!
-  .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+const tableOf = (row: string) =>
+  readFileSync(`_acceptance/${row}/design.md`, "utf8")
+    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+const table = tableOf("hop-thu-doc-va-tra-loi");
 const inTable = (sentence: string) => expect(table).toContain(sentence);
+/** Row ZL-3 lets more people read and look up, so it says the locked states anew, each for whoever may look up and may not. */
+const LOCKED = tableOf("hop-thu-giao-va-quyen");
+/** Row ZL-4 has the sentence for a service that is older than the product: the table of ZL-2 has no row for it. */
+const ofPeople = readFileSync("_acceptance/so-co-zalo-va-ket-ban/design.md", "utf8");
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const NOW = new Date("2026-12-24T05:00:00.000Z"); // 12:00 in Vietnam
@@ -66,32 +73,77 @@ describe("the sentences of the state table, word for word", () => {
       inTable(sentence);
   });
 
-  // A reason added to the type and not here does not compile.
-  const NOT_SENT: Record<NotSentReason, true> = {
+  // A reason added to the type and not here does not compile, nor one the service may give (`NotDone`).
+  const NOT_SENT: Record<NotSentReason | NotDone, true> = {
     refused: true,
     offline: true,
     waited: true,
     "not-allowed": true,
     "wrong-account": true,
+    unsupported: true,
     "number-changed": true,
+    locked: true,
+    "unit-moved": true,
   };
+  it("every reason the database writes on a message that did not go has its words", () => {
+    // The last body of a function in the migrations is the one that runs.
+    const bodyOf = (name: string) =>
+      readdirSync("db/migrations")
+        .sort()
+        .flatMap((file) => [
+          ...readFileSync(`db/migrations/${file}`, "utf8").matchAll(
+            new RegExp(`function app\\.${name}\\([^]*?\\$f\\$;`, "g"),
+          ),
+        ])
+        .at(-1)![0];
+    const refused = [...bodyOf("messaging_refusal").matchAll(/return '([a-z-]+)'/g)];
+    const written = /case v_why (when [^]*?) end\b/.exec(bodyOf("messaging_service_work"))![1]!;
+    const instead = new Map(
+      [...written.matchAll(/when '([a-z-]+)' then (?:'([a-z-]+)'|null)/g)].map((m) => [m[1], m[2]]),
+    );
+    const reasons = refused.map(([, why]) => (instead.has(why) ? instead.get(why) : why));
+    expect(reasons).toEqual(expect.arrayContaining(["not-allowed", "wrong-account", "locked"]));
+    for (const why of reasons)
+      expect(notSentSentence(why as NotSentReason | undefined), why).not.toContain("undefined");
+  });
   it.each(Object.keys(NOT_SENT) as NotSentReason[])("not sent: %s", (why) => {
+    // Row ZL-3: whoever reads this may be somebody else than the sender, whose right may never have come from a unit.
+    if (why === "not-allowed")
+      return expect(notSentSentence(why)).toBe(
+        "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
+      );
+    if (why === "locked") return expect(notSentSentence(why)).toBe("Chưa đi.");
+    // Row ZL-5: a question about a unit that had another keeper or another owner when it was about to go.
+    if (why === "unit-moved")
+      return expect(notSentSentence(why)).toBe(
+        `Chưa đi: ${LABELS.Unit.pref} này đã đổi người giữ hoặc đổi chủ nhà.`,
+      );
     const [head, reason] = notSentSentence(why).split(": ");
     inTable(`«${head}:»`);
-    inTable(`«${reason}»`);
+    if (why === "unsupported") expect(ofPeople).toContain(`«${reason}»`);
+    else inTable(`«${reason}»`);
   });
   it("not sent, and nobody said why: only that", () => {
     expect(notSentSentence(undefined)).toBe("Chưa đi.");
   });
 
   it.each([
-    ["number-changed", { state: "connected" }],
-    ["expired", EXPIRED],
-    ["not-connected", NONE],
-  ] as const)("cannot send: %s", (block, channel) => {
-    const sentence = blockSentence(block, channel, NOW)!;
-    expect(sentence).not.toBe("");
-    if (block === "number-changed") inTable(sentence);
+    ["number-changed", `Số của chủ nhà đã đổi. Tìm lại trên ${ZALO} trước khi gửi.`, true],
+    ["number-changed", `Số của chủ nhà đã đổi. Nhờ ${LABELS.TeamLead.pref} tìm lại.`, false],
+    [
+      "old-account",
+      `Cuộc này thuộc số ${ZALO} trước của sàn. Gọi chủ nhà, hoặc tìm lại trên ${ZALO}.`,
+      true,
+    ],
+    [
+      "old-account",
+      `Cuộc này thuộc số ${ZALO} trước của sàn. Gọi chủ nhà, hoặc nhờ ${LABELS.TeamLead.pref} tìm lại.`,
+      false,
+    ],
+  ] as const)("cannot send: %s, «%s»", (block, says, mayFind) => {
+    const who = mayFind ? { find: { phones: 1 } } : {};
+    expect(blockSentence(block, { state: "connected" }, NOW, who)).toBe(says);
+    expect(LOCKED).toContain(`«${says}»`);
   });
   it("cannot send: the words around a name and an hour", () => {
     expect(blockSentence("lost", LOST, NOW)).toBe(
@@ -102,9 +154,6 @@ describe("the sentences of the state table, word for word", () => {
     );
     expect(blockSentence("not-connected", NONE, NOW)).toBe(
       `${LABELS.Company.pref} chưa nối ${ZALO}. ${notConnectedSentence(NONE)}`,
-    );
-    expect(blockSentence("old-account", { state: "connected" }, NOW)).toBe(
-      `Cuộc này thuộc số ${ZALO} trước của sàn.`,
     );
     expect(blockSentence("never-wrote", { state: "connected" }, NOW)).toBe(INBOX_COPY.foundSilent);
     expect(blockSentence(null, { state: "connected" }, NOW)).toBeNull();
@@ -152,6 +201,8 @@ describe("the sentences of the state table, word for word", () => {
       unclear: "why",
       "not-found": "whole",
       attached: "whole",
+      // Row ZL-3 wrote it, in its own table: held by lock-copy.test.ts.
+      held: "not in the table",
       "day-full": "whole",
       forbidden: "whole",
       found: "nothing",
@@ -224,7 +275,7 @@ it("the units of a row: the first code, then how many more", () => {
 });
 
 it("no block goes without a sentence", () => {
-  const all: Record<Exclude<SendBlock, null>, true> = {
+  const all: Record<Exclude<SendBlock, null | "locked">, true> = {
     lost: true,
     expired: true,
     "not-connected": true,
@@ -232,6 +283,6 @@ it("no block goes without a sentence", () => {
     "old-account": true,
     "never-wrote": true,
   };
-  for (const block of Object.keys(all) as Exclude<SendBlock, null>[])
+  for (const block of Object.keys(all) as Exclude<SendBlock, null | "locked">[])
     expect(blockSentence(block, LOST, NOW)).toBeTruthy();
 });

@@ -24,6 +24,7 @@ const listed = (contactId: string): InboxView["conversations"][number] => ({
   waiting: true,
   last: entry(1),
   lastAt: "2026-12-24T02:00:00.000Z",
+  inCharge: [],
 });
 const LIST: InboxView = {
   channel: { state: "connected" },
@@ -43,6 +44,9 @@ const talk = (contactId: string, entries: EntryView[], more = false): Conversati
   entries,
   more,
   keptUnits: [],
+  inCharge: [],
+  assignedTo: null,
+  assignment: null,
 });
 
 type Call = {
@@ -863,11 +867,12 @@ describe("looking an owner up", () => {
     "not-allowed": "forbidden",
     "not-found": "not-found",
     attached: "attached",
+    held: "held",
     "wrong-account": "error",
     unsupported: "error",
     "number-changed": "error",
   };
-  const FOUND_BUT: string[] = ["not-found", "attached"] satisfies LookupReason[];
+  const FOUND_BUT: string[] = ["not-found", "attached", "held"] satisfies LookupReason[];
   it.each<[outcome: { state: string; why?: string }, want: Lookup]>([
     [{ state: "done" }, "found"],
     ...Object.entries(REASONS).map(
@@ -916,6 +921,29 @@ describe("looking an owner up", () => {
     answers["POST /find"] = { taskId: "t1" };
     answers["GET /tasks/t1"] = answer;
     expect(await find(await open("a"), 100_000)).toBe(want);
+  });
+  // Row ZL-3: the number a conversation still has to be checked by. The same table says how it ended.
+  it.each(Object.entries(REASONS))("of a conversation, ends with %s: %s", async (why, want) => {
+    answers["POST /find"] = { taskId: "t1" };
+    answers["GET /tasks/t1"] = { state: FOUND_BUT.includes(why) ? "done" : "not-done", why };
+    const screen = await open("a");
+    const result = screen.now.findHere("talk-a");
+    await pass(3_000);
+    expect(await result, "a lookup of a conversation ends in other words").toBe(want);
+    expect(asked("/find", "POST")[0]!.body).toEqual({
+      requestId: expect.any(String),
+      conversationId: "talk-a",
+    });
+  });
+  it("of a conversation somebody else checked meanwhile: the conversation is read again", async () => {
+    answers["POST /find"] = { status: 409, why: "nothing-to-look-up" };
+    const screen = await open("a");
+    answers["GET /inbox/a"] = talk("a", [entry(1), entry(2)]);
+    let end: unknown;
+    await act(async () => void (end = await screen.now.findHere("talk-a")));
+    await pass(0);
+    expect(end).toBe("found");
+    expect(texts(screen.now.conversation)).toEqual(["tin 1", "tin 2"]);
   });
   /** The two doors say nothing yet. */
   const UNHEARD = {

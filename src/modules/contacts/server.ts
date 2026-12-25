@@ -6,7 +6,12 @@ import { actionDoor, sessionDoor, withCompany } from "@/modules/identity/server"
 
 import type { ContactList } from "./contacts";
 
-import { contactListOf, createContactsHandlers, type ContactsHandlers } from "./contacts-http";
+import {
+  contactListWith,
+  createContactsHandlers,
+  type Beside,
+  type ContactsHandlers,
+} from "./contacts-http";
 import { createOwnersHandlers, type OwnersHandlers } from "./owners-http";
 import { createFloorPricesHandlers, type FloorPricesHandlers } from "./floor-prices-http";
 
@@ -24,7 +29,15 @@ export {
 // Row 14 (hom-nay): the viewer's own phone reveals of today, for Today's mark (app.my_reveals_today, migration 031).
 export { myRevealsToday } from "./reveals-today";
 // Row ZL-2 (hop-thu-doc-va-tra-loi): the name of an owner beside a conversation, and the number a lookup goes to.
-export { readContactBriefs, readContactPhones, type ContactBrief } from "./briefs";
+export {
+  mayAddNumber,
+  readContactBriefs,
+  readContactPhones,
+  readNumberHolder,
+  type ContactBrief,
+} from "./briefs";
+// Row ZL-3 (hop-thu-giao-va-quyen): the inbox keeps somebody unknown the way this module's own door adds a contact.
+export { createContact, type NewContact } from "./create";
 
 let handlers: OwnersHandlers | undefined;
 let contacts: ContactsHandlers | undefined;
@@ -41,20 +54,25 @@ export function contactsHandlers(): ContactsHandlers {
   return contacts;
 }
 
-export type MyContacts =
-  | { kind: "ready"; list: ContactList }
+export type MyContacts<T = never> =
+  | { kind: "ready"; list: ContactList & { beside?: T } }
   | { kind: "signed-out" }
   | { kind: "forbidden" }
   | { kind: "unreadable" };
 
-/** The signed-in company's contacts for the /contacts page, through the session's door (viewContacts). */
-export async function myContacts(): Promise<MyContacts> {
+/**
+ * The signed-in company's contacts for the /contacts page, through the session's door (viewContacts), and what the page
+ * reads beside them in the same transaction.
+ */
+export async function myContacts<T = never>(beside?: Beside<T>): Promise<MyContacts<T>> {
   try {
     const door = await sessionDoor("viewContacts");
     if (door === "unauthenticated") return { kind: "signed-out" };
     if (door === "forbidden") return { kind: "forbidden" };
     if (door === "server-error") return { kind: "unreadable" };
-    const list = await withCompany(door.pool, door.ctx, (c) => contactListOf(c, door.ctx.userId));
+    const list = await withCompany(door.pool, door.ctx, (c) =>
+      contactListWith(c, door.ctx.userId, beside),
+    );
     return { kind: "ready", list };
   } catch (err) {
     console.error("[lien-he] không đọc được:", err instanceof Error ? err.message : "không rõ");

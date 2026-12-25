@@ -12,7 +12,7 @@ import { Message, MessageContent, MessageFooter, MessageHeader } from "@/compone
 import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
-import type { EntryView } from "../../conversation";
+import type { Words as WordsView } from "../../conversation";
 import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
@@ -21,11 +21,14 @@ const LOOK = { in: "outline", out: "tinted", note: "outline" } as const;
 
 export function Entry({
   entry,
+  who,
   locked,
   resent,
   onResend,
 }: {
-  entry: EntryView;
+  entry: WordsView;
+  /** Whoever writes, where a message has no words of its own; an owner when nothing is said. */
+  who?: string | undefined;
   /** Nothing can be sent in this conversation now. */
   locked: boolean;
   /** The same words were sent again after this message. */
@@ -55,7 +58,7 @@ export function Entry({
         )}
         <Bubble align={side} variant={LOOK[entry.kind]}>
           <BubbleContent>
-            <Words entry={entry} />
+            <Words entry={entry} who={who} />
           </BubbleContent>
         </Bubble>
         <MessageFooter>
@@ -83,11 +86,11 @@ export function Entry({
   );
 }
 
-function Words({ entry }: { entry: EntryView }) {
+function Words({ entry, who }: { entry: WordsView; who: string | undefined }) {
   if (entry.kind === "in" && entry.body !== "text")
     return (
       <span className="text-muted-foreground">
-        {[bodySentence(entry.body), seeOnPhone(entry.body)].filter(Boolean).join(" ")}
+        {[bodySentence(entry.body, who), seeOnPhone(entry.body)].filter(Boolean).join(" ")}
       </span>
     );
   return (
