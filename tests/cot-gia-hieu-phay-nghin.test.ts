@@ -368,6 +368,30 @@ describe("a small closing price is held against the asking prices in full (AC-8)
   });
 });
 
+describe("broken formulas in the asking column", () => {
+  it("say nothing of its prices, however many they are", () => {
+    const small = (broken: number) => {
+      const full = ASKING.slice(0, 3).map((n) => spell(n, "."));
+      const cells = [
+        ["4.650.000.000", "23"],
+        ...full.map((price) => [price, price]),
+        ...times(broken, "#N/A").map((cell) => [cell, "4.650.000.000"]),
+      ];
+      const file = markFile(
+        [
+          ["Giá bán", LIST],
+          ["Giá chốt (tỷ)", CLOSE],
+        ],
+        cells,
+        { past: "Billion" },
+      );
+      return shown(file, 0, 2);
+    };
+    expect(small(0)).toBe("hỏi");
+    expect(small(6), "broken cells change how the prices are read").toBe("hỏi");
+  });
+});
+
 describe("the same file read twice, and in batches", () => {
   it("reading the columns again keeps the remembered unit, also after another column became the asking price", () => {
     const headers = [HEADER_UNIT, "Giá bán", "Giá"];

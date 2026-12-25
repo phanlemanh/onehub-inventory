@@ -31,7 +31,10 @@ export function rememberedOn(
   return said?.guessed === "from-past" ? said.unit : file?.before;
 }
 
-/** What the unit remembered on a column puts in doubt, over what its header does; the header's own doubt stands first. */
+/**
+ * What the unit remembered on a column puts in doubt, over what its header does. A header that doubts more than small
+ * numbers never gets here with a unit: rememberedOn gives it none.
+ */
 export function pastDoubt({
   before,
   byHeader,
@@ -47,7 +50,7 @@ export function pastDoubt({
   inBillions: boolean;
   file: FilePriceUnit | undefined;
 }): PriceDoubt | null {
-  if (before === undefined || (byHeader !== null && byHeader.bare !== "to-100m")) return byHeader;
+  if (before === undefined) return byHeader;
   const own: PriceDoubt | null =
     before === "MillionPerSqm"
       ? { bare: "to-500m", ...(asksInBillions(file) ? { inBillions: true as const } : {}) }
