@@ -125,5 +125,7 @@ Hàng này không đổi vai nào vào màn nào.
   - Số ô đổi ngoài danh sách đã ký: 61 thành 64. Ba ô thêm là giá chốt «980 triệu» trong tệp viết phẩy, thấp hơn giá chào ở giữa quá 5 lần: hỏi, đúng câu cuối của AC-4.
   - Đơn vị máy đoán từ các số không thay đơn vị đang nhớ (AC-10, OOS-3, giới hạn ở Hỏi-1). Câu trên màn ở Hỏi-3 đổi phần đầu theo, vì tệp ngay trước có thể đã đọc theo Đồng.
   - Giá chốt cạnh giá chào tự nói đơn vị, là giá thuê, hoặc có chữ lạ: hỏi khi xa quá 5 lần (cuối AC-2, AC-3; ngoại lệ ở AC-5, AC-6).
+- **Ca đã ký của NT-D đổi mong đợi** (`tests/db/nap-tep-boi-canh.db.test.ts`, hồ sơ `nap-tep-boi-canh-va-bo-sung`), vì AC-10. Dự án đang nhớ Triệu, tệp ghi `4,65`. Câu cũ: nạp xong máy
+  nhớ Tỷ. Câu mới: máy vẫn nhớ Triệu. Ba mong đợi về giá 4,65 tỷ giữ nguyên. Tờ hỏi chủ kho lúc 15:38 không nhắc ca này; thẻ Cổng Bằng chứng nêu nó thành một dòng riêng.
 - **Giới hạn của lối so giá chốt ấy,** vẫn ghi như hôm nay: tệp dưới 5 giá chào đọc được; chưa nhớ gì hoặc đang nhớ Đồng; tệp có cột «Dự án» theo từng dòng; ô ngoài khoảng của AC-2 và
   AC-3, như `250.000.000` khi nhớ Tỷ hay `75` cạnh giá chào 4,65 tỷ. Căn thuê có giá chốt hơn 5 lần mức giữa thì bị hỏi thừa.

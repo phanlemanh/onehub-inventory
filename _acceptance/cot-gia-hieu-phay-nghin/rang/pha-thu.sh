@@ -65,6 +65,8 @@ C=$(vt tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts)
 W=$(vt tests/cot-gia-hieu-phay-nghin-quet.test.ts)
 V=$(vt tests/cot-gia-hieu-phay-nghin-man.test.tsx)
 D="npx vitest run -c vitest.db.config.ts tests/db/cot-gia-hieu-phay-nghin.db.test.ts"
+# The signed case of nap-tep-boi-canh-va-bo-sung whose answer AC-10 changed.
+B="npx vitest run -c vitest.db.config.ts tests/db/nap-tep-boi-canh.db.test.ts -t 'a unit of past imports gives way'"
 
 green() {
   if ! (cd "$COPY" && bash -c "$1") >"$COPY/.xanh" 2>&1; then
@@ -76,6 +78,7 @@ green() {
 
 if [ "${1:-nhanh}" = db ]; then
   green "$D"
+  green "$B"
   echo "ban sao xanh truoc khi pha"
   red "E4 · a batch loses the doubt pinned on its column" "$STORE" \
     'const columns = factsAt(run.columns, input.rowOffset, input.rows.length);' \
@@ -87,6 +90,9 @@ if [ "${1:-nhanh}" = db ]; then
   red "E4b · the guessed unit stored" "$PAST" \
     '(price?.source === "values" ? price.priceBefore : undefined) ?? price?.priceUnit;' 'price?.priceUnit;' \
     'the remembered unit was replaced by a guess' "$D"
+  red "E4b · the guessed unit stored, in the signed case" "$PAST" \
+    '(price?.source === "values" ? price.priceBefore : undefined) ?? price?.priceUnit;' 'price?.priceUnit;' \
+    'a guessed unit replaced the remembered one' "$B"
 else
   for t in "$U" "$C" "$W" "$V"; do green "$t"; done
   echo "ban sao xanh truoc khi pha"
