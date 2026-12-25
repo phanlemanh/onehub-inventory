@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: dd09295cefbe8b5d082cf7435372f9dc67e2f4e1
+verified_commit: 7d490635d72917c60dc140d22de214f261ac84ea
 human_signoff: Manh Phan 2026-12-24
 ---
 
@@ -113,3 +113,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: cả bảy eval đạt. Mốc verified_at là giờ khởi lượt chấm, không phải giờ riêng của từng lệnh.
+
+### Re-pin lần 1 — 2026-12-25, do main đổi package.json và package-lock.json
+run_id: repin-20261225T152802Z-31478
+sha: 7d490635d72917c60dc140d22de214f261ac84ea · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: package-lock.json), E2 (vùng bị chạm: package-lock.json), E3 (vùng bị chạm: package-lock.json), E4 (vùng bị chạm: package-lock.json), E5 (lệnh trùng một suite chung — suite luôn chạy), E6 (lệnh trùng một suite chung — suite luôn chạy), E7 (lệnh trùng một suite chung — suite luôn chạy)
