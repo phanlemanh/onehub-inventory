@@ -74,6 +74,70 @@ describe("locked buttons", () => {
     ]);
   });
 
+  it.each([
+    [
+      "a hook that hands the name out bare",
+      form(`{ busy } as never`, "const busy = saving || !name;"),
+      "busy",
+    ],
+    [
+      "a hook that hands it out under another name",
+      form(`{ busy: blocked } as never`, "const blocked = saving || !name;"),
+      "busy: blocked",
+    ],
+    [
+      "the condition inside Boolean()",
+      form(`<Button disabled={busy}>Lưu</Button>`, "const busy = Boolean(saving || !name);"),
+      "busy",
+    ],
+    [
+      "the condition inside useMemo()",
+      form(
+        `<Button disabled={busy}>Lưu</Button>`,
+        "const busy = useMemo(() => saving || !name, [saving, name]);",
+      ),
+      "busy",
+    ],
+    [
+      "the lock spread onto the button",
+      form(`<Button {...waiting}>Lưu</Button>`, "const waiting = { disabled: !name };"),
+      "...waiting: !name",
+    ],
+    [
+      "the lock spread as an object written there",
+      form(`<Button {...(name ? {} : { disabled: true })}>Lưu</Button>`),
+      "...(name ? {} : { disabled: true }): true",
+    ],
+    ["aria-disabled", form(`<Button aria-disabled={!name}>Lưu</Button>`), "!name"],
+    [
+      "a fieldset around the button",
+      form(`<fieldset disabled={!name}><Button>Lưu</Button></fieldset>`),
+      "!name",
+    ],
+  ])("%s is red", (_how, text, what) => {
+    expect(after({ [NEW]: () => text })).toEqual([`${SAY} ${NEW} ${what}`]);
+  });
+
+  it("the save hook of Contacts, its busy hiding the problems it found, is red", () => {
+    const file = "src/modules/contacts/ui/contacts-grid.tsx";
+    const red = after({
+      [file]: swap(
+        "  return { problems, taken, failed, conflict, setConflict, busy, save, begin, sent };",
+        "  const blocked = busy || problems.length > 0;\n  return { problems, taken, failed, conflict, setConflict, busy: blocked, save, begin, sent };",
+      ),
+    });
+    expect(red).toEqual([`${SAY} ${file} busy: blocked`]);
+  });
+
+  it("control: a lock spread while saving, a busy handed out bare and a text named busy are green", () => {
+    for (const text of [
+      form(`<Button {...waiting}>Lưu</Button>`, "const waiting = { disabled: saving };"),
+      form(`{ busy } as never`, "const busy = saving === true;"),
+      form(`{ busy: words } as never`, 'const words = "x";'),
+    ])
+      expect(after({ [NEW]: () => text })).toEqual([]);
+  });
+
   it("a declared button whose condition changed is red twice: the button and its reason", () => {
     const file = "src/modules/listings/ui/save-view-buttons.tsx";
     const red = after({

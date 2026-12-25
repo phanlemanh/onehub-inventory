@@ -18,7 +18,17 @@ const LOGIN = "src/app/login/login-form.tsx";
 const GRID_CELL = "a cell edited on the grid: a press outside saves it, Esc drops it (03/12)";
 const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is out of scope";
 
-export const REASONS: readonly { check: CheckName; file: string; what: string; why: string }[] = [
+const INBOX = "src/modules/messaging/ui/inbox";
+const OTHER_CONVERSATION = "the address names a conversation, not a record; its draft is kept";
+
+/** `proof`: the tests that hold a reason which says something is kept: the file, and the name of the case. */
+export const REASONS: readonly {
+  check: CheckName;
+  file: string;
+  what: string;
+  why: string;
+  proof?: readonly (readonly [file: string, name: string])[];
+}[] = [
   { check: "typed", file: LOGIN, what: "code", why: "sign-in: a one-time code" },
   { check: "typed", file: LOGIN, what: "email", why: "sign-in: nothing to close" },
   {
@@ -106,10 +116,47 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     why: "a trial number of the calculator, saved nowhere",
   },
   {
+    check: "typed",
+    file: `${INBOX}/conversation-list.tsx`,
+    what: "query",
+    why: "a search field: it saves nothing",
+  },
+  {
+    check: "typed",
+    file: `${INBOX}/write-box.tsx`,
+    what: "draft",
+    why: "kept for its conversation through another screen and another conversation; when the session runs out here it is shown to be copied, and the screen says to copy it before signing in; lost when the page is loaded again, because it is never written to the device; dropped unasked when another tab signs out or moves to another company, or the session is another person's, so that whoever sits down next never reads it",
+    proof: [
+      ["tests/e2e-db/hop-thu-canh.ts", "chữ viết dở"],
+      [`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"],
+      [`${INBOX}/drafts.test.tsx`, "is still there after another screen"],
+      [`${INBOX}/drafts.test.tsx`, "leaves nothing in the browser or the address"],
+      [`${INBOX}/drafts.test.tsx`, "another tab ended the session: the drafts here are gone"],
+      [`${INBOX}/inbox-screen.test.tsx`, "what was begun before is there to copy"],
+      [`${INBOX}/inbox-screen.test.tsx`, "comes back by itself, with what was being written"],
+      [
+        `${INBOX}/inbox-screen.test.tsx`,
+        "signed out in another tab: the words begun here are gone",
+      ],
+    ],
+  },
+  {
     check: "openers",
     file: "src/modules/contacts/ui/contacts-grid.tsx",
-    what: 'window.history.replaceState(null, "", `?record=${row.id}`)',
-    why: "the contact was just saved: its draft turns into its record, nothing is left to lose",
+    what: "openSavedRecordAddress",
+    why: "the contact was just saved: its draft, if still open, turns into its record; left meanwhile, nothing moves",
+  },
+  {
+    check: "openers",
+    file: "src/modules/contacts/ui/contacts-grid.tsx",
+    what: "window.history.back()",
+    why: "Cancel of a new contact: the button puts the question first, then goes back",
+  },
+  {
+    check: "openers",
+    file: "src/app/(app)/inventory/page.tsx",
+    what: "next.set(QUERY_WORD.record, opening.recordId)",
+    why: "the search of the top bar found one unit and the page loads with it open: going elsewhere does not ask yet, left out of this row's scope",
   },
   {
     check: "openers",
@@ -127,13 +174,13 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     check: "openers",
     file: "src/modules/listings/ui/record-parts/more.tsx",
     what: "closeRecordAddress",
-    why: "the listing was just removed: there is no record left to keep",
+    why: "the listing was just removed: only its own record closes; another one open by then stays",
   },
   {
     check: "openers",
     file: "src/modules/listings/ui/record-parts/draft-state.ts",
     what: "openSavedRecordAddress",
-    why: "the draft was just saved: it turns into the record of its listing",
+    why: "the draft was just saved: if still open it turns into the record of its listing",
   },
   {
     check: "openers",
@@ -146,6 +193,27 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     file: "src/modules/sharing/ui/inventory-send.tsx",
     what: "closePickAddress",
     why: "the address opened the send panel with no unit ticked: it closes before anything could be typed",
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.pushState(null, "", conversationHref(row))',
+    why: OTHER_CONVERSATION,
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: "window.history.back()",
+    why: "back to the list of conversations it was opened from; its draft is kept",
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.pushState(null, "", HOME)',
+    why: OTHER_CONVERSATION,
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
   {
     check: "locked",
@@ -221,6 +289,18 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
   },
   {
     check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "...waiting: undoing",
+    why: "busy under another name: the import is being undone; «Try again»",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "...waiting: undoing",
+    why: "the same, for «Undo»",
+  },
+  {
+    check: "locked",
     file: "src/modules/listings/ui/record-parts/call-missing.tsx",
     what: "locked",
     why: "the outcome chosen only records the call; a sentence above says so",
@@ -260,6 +340,12 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     file: "src/modules/imports/read-file.ts",
     what: "`${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`",
     why: "reads a date cell of a file into the form the rules take; not shown",
+  },
+  {
+    check: "dates",
+    file: "src/modules/imports/ui/copy.ts",
+    what: "s.rows.toLocaleString",
+    why: "a number of rows, not a date",
   },
   {
     check: "dates",
@@ -310,12 +396,26 @@ export const TYPED: TypedNames = {
     "ComboboxChipsInput",
     "AutocompleteInput",
     "CommandInput",
+    "SidebarInput",
   ],
   valueRoots: ["Autocomplete", "Combobox"],
   dialogs: [{ tag: "FormDialog", off: "askBeforeDiscard" }],
   leaveHooks: ["useRecordLeave"],
   askHooks: ["useRecordAsk", "useLeaveAsk"],
   ask: "ask",
+  overlays: [
+    "Sheet",
+    "SheetContent",
+    "Dialog",
+    "DialogContent",
+    "AlertDialog",
+    "AlertDialogContent",
+    "Drawer",
+    "DrawerContent",
+    "Popover",
+    "PopoverContent",
+    "FormDialog",
+  ],
   dirty: "dirty",
   // Fields whose text lives in another file: which file holds it, and as what. The unit draft keeps every field in one
   // store, so its lines name the store; which of its parts count is a table that has to name them all (DRAFT_PARTS).
@@ -361,7 +461,9 @@ export const OPENERS: OpenerNames = {
   straight: ["openSavedRecordAddress", "closeRecordAddress", "closeSendAddress"],
   asksAll: ["leaveOpenRecord"],
   mustAsk: ["enterCallMode"],
+  router: "useRouter",
   params: ["record", "them", "gui"],
+  hrefs: ["draftHref", "sendHref", "seededDraftHref", "recordHref", "useRecordHref"],
   leaveHooks: TYPED.leaveHooks,
   askHooks: TYPED.askHooks,
   ask: TYPED.ask,
@@ -369,7 +471,17 @@ export const OPENERS: OpenerNames = {
 };
 
 export const LOCKED: LockedNames = {
-  buttons: ["Button", "ChoiceButton", "button", "AlertDialogAction", "AlertDialogCancel"],
+  // A fieldset that is off locks every button inside it.
+  buttons: [
+    "Button",
+    "ChoiceButton",
+    "button",
+    "AlertDialogAction",
+    "AlertDialogCancel",
+    "InputGroupButton",
+    "fieldset",
+  ],
+  locks: ["disabled", "aria-disabled"],
   busy: ["busy", "saving", "writing", "switching"],
   reasons: reasonsOf("locked"),
   debts: debtsOf("locked"),
@@ -377,6 +489,7 @@ export const LOCKED: LockedNames = {
 
 export const DATES: DateNames = {
   home: "src/lib/format/",
+  libraries: ["date-fns", "dayjs", "moment", "luxon"],
   reasons: reasonsOf("dates"),
   debts: debtsOf("dates"),
 };

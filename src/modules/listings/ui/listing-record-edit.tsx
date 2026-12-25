@@ -19,9 +19,11 @@ import {
 } from "react";
 
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
-import { runDoorChange } from "@/components/candidate/use-change";
+import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -296,6 +298,7 @@ export function useRecordEdit({
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const focusNext = useRef<InputKey | "edit" | null>(null);
+  const openings = useOpenings();
   const { ask, dialog } = useRecordAsk();
 
   // Focus moves after the state is drawn: into the asked input on entering, back to the edit button on leaving.
@@ -326,6 +329,8 @@ export function useRecordEdit({
   const dirty =
     editing && ORDER.some((k) => (k === "project" ? projectDirty : draft[k] !== start[k]));
   const stop = () => {
+    openings.turn();
+    setBusy(false);
     setEditFor(null);
     setTried(false);
     setRefused(null);
@@ -412,6 +417,9 @@ export function useRecordEdit({
 
   const begin = (key: EditKey = "listPrice"): boolean => {
     if (!may || !editable) return false;
+    // A save of an earlier edit may still be on its way: its answer is not this edit's (row NQ-B).
+    openings.turn();
+    setBusy(false);
     const fresh = draftOf(target);
     setStart(fresh);
     setDraft(fresh);
@@ -458,11 +466,12 @@ export function useRecordEdit({
       occupantType: target.details.occupantType,
     } as Listing;
     setBusy(true);
+    const still = openings.sent();
     const outcome = await api.write(target.id, change, new Date().toISOString());
-    setBusy(false);
+    if (still()) setBusy(false);
     api.changed();
     if (outcome === "saved") {
-      end();
+      if (still()) end();
       // Row DT-5: a save that matched the unit leaves its project to the catalog, so the undo leaves it alone too.
       const back = undoRecord(
         before,
@@ -491,6 +500,11 @@ export function useRecordEdit({
       return;
     }
     const why = api.refusal?.(target.id) ?? null;
+    if (!still()) {
+      // The edit that sent it was left: said as a result, never as an error of the edit open now.
+      notifyResult({ message: toldLater(outcome, change, why) });
+      return;
+    }
     if (why?.rule === "record") {
       // The server names the part: the error stands under its first changed input (T8).
       const key = KEYS_OF[why.part].find((k) => draft[k] !== start[k]) ?? KEYS_OF[why.part][0]!;
@@ -507,6 +521,24 @@ export function useRecordEdit({
     setFailed(outcome === "refused" ? FRAME_COPY.refusedAction : RECORD_COPY.editFailed(outcome));
   };
 
+  /** Why a save did not go through, once its edit was left: the edit's own words speak of fields still open. */
+  const toldLater = (
+    outcome: Exclude<WriteOutcome, "saved">,
+    change: RecordChange,
+    why: Invalid | null,
+  ): string => {
+    if (why?.rule === "record") return RECORD_COPY.editPartRefused;
+    return (
+      (change.project !== undefined && why ? projectWhy(why) : null) ??
+      (outcome === "refused"
+        ? FRAME_COPY.refusedAction
+        : CELL_EDIT_COPY.saveFailed(
+            RECORD_COPY.detailsWhat(labels.unit, target.unitNumber),
+            outcome,
+          ))
+    );
+  };
+
   /** Why the server would not take the project, for its own field; null when the refusal is about something else. */
   const projectWhy = (why: Invalid): string | null => {
     if (why.rule === "project") return projectRefusal(why.problem);
@@ -516,6 +548,8 @@ export function useRecordEdit({
   };
 
   const set = (key: EditKey, value: string) => {
+    // Nothing is taken once the edit is sent: its answer closes the edit, and words typed since would go with it.
+    if (busy) return;
     setDraft((now) => ({ ...now, [key]: value }));
     if (refused?.key === key) setRefused(null);
   };

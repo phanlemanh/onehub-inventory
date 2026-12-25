@@ -41,6 +41,7 @@ import {
   type UnitAttributeWords,
 } from "@/modules/listings/ui";
 
+import { priceShown } from "../column-facts";
 import type { FileAbout } from "../group-rows";
 import type { LearnedItem } from "../learned";
 import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
@@ -629,6 +630,7 @@ export function ImportWizard({
                   ))}
                 </div>
                 <AskedReasons marked={marked} />
+                <MultipliedPrices marked={marked} rows={table!.rows} />
                 {marked.notCreatedCount > 0 ? (
                   <p className="text-muted-foreground text-sm" data-state="chua-nhap">
                     {C.notCreated(marked.notCreatedCount)}
@@ -720,6 +722,7 @@ export function ImportWizard({
                               ? C.askedWhy(cell.why, c.facts?.priceMedian)
                               : null;
                           const mark = cell ? MARK_WORDS[cell.mark] : "";
+                          const price = cell ? priceShown(c.target, r[c.index] ?? "", cell) : null;
                           const ours = suppliedShown(marked, i, c.index);
                           if (ours)
                             return (
@@ -746,6 +749,7 @@ export function ImportWizard({
                                 r[c.index]
                               )}
                               {differs}
+                              {price ? <ReadPrice {...price} /> : null}
                               {why ? <span className="sr-only">{` ${mark}: ${why}`}</span> : null}
                             </span>
                           );
@@ -1095,6 +1099,50 @@ function RecentImports() {
         ))}
       </ul>
     </div>
+  );
+}
+
+/**
+ * The price a bare number was read as, under the number: the only place that says it before the import is applied. It
+ * takes a second line rather than being cut, a price cut short being another price.
+ */
+function ReadPrice({ value, isMultiplied }: { value: number; isMultiplied: boolean }) {
+  return (
+    <span
+      data-gia-doc={isMultiplied ? "nhan" : "doc"}
+      className={`block text-xs whitespace-normal ${isMultiplied ? "font-medium text-foreground" : "text-muted-foreground"}`}
+    >
+      {isMultiplied ? C.priceMultiplied(value) : C.priceRead(value)}
+    </span>
+  );
+}
+
+/** How many prices of the whole file were counted in thousands: the list draws the first fifty rows only. */
+function MultipliedPrices({
+  marked,
+  rows,
+}: {
+  marked: MarkedTable;
+  rows: readonly (readonly string[])[];
+}) {
+  const prices = marked.cells.flatMap((cells, r) =>
+    marked.rows[r]?.fate === "skipped"
+      ? []
+      : marked.columns.flatMap((c) => {
+          const cell = cells[c.index];
+          const price = cell && priceShown(c.target, rows[r]?.[c.index] ?? "", cell);
+          return price?.isMultiplied ? [price.value] : [];
+        }),
+  );
+  if (prices.length === 0) return null;
+  const [low, high] = prices.reduce(
+    ([least, most], v) => [Math.min(least, v), Math.max(most, v)] as const,
+    [Infinity, -Infinity] as const,
+  );
+  return (
+    <p className="text-sm" data-state="gia-nhan">
+      {C.multipliedSum(prices.length, low, high)}
+    </p>
   );
 }
 

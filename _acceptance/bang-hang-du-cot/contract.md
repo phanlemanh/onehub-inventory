@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-23
 design_doc: _acceptance/bang-hang-du-cot/design.md
@@ -143,3 +143,17 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
   - Sửa thêm khi Hỏi-3 chọn khoảng: `grid-view.ts` (thử một dòng với luật số), `filter-words.ts` (lời của dải lọc),
     `column-filter-cell.tsx` (ô gõ). Hôm nay kiểu lọc suy từ kiểu cột, nên cột chữ không lọc theo khoảng được. Giám sát
     cho phép ba tệp này, chỉ khi chủ kho chọn khoảng (G-1912-523).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-25:
+  - Ngoài-1: Ngoại lệ chủ kho đồng ý: chưa gõ gì thì bấm ra ngoài chỉ đóng ô, không ghi; Enter thì vẫn ghi. Trang luật còn ghi câu cũ tới khi hàng NQ-B sửa.
+  - Ngoài-2: Hiếm khi trang đọc lại đúng lúc một lần lưu bị báo xung đột thì lần sửa kế tiếp bị từ chối oan; làm lại là được.
+  - Ngoài-3: Chưa có bài kiểm canh việc ô Nội thất hay trường riêng mở từ trước ghi đè bản của người khác; hôm nay sản phẩm đúng.
+  - Ngoài-4: Chưa có bài kiểm canh việc số ô đã ghi và số ô chưa ghi trong lời báo sau khi dán bị đảo cho nhau; hôm nay sản phẩm đúng.
+  - Ngoài-5: Luật «hoàn tác được hay không» còn một bản thừa không ai đọc; đổi luật thì phải sửa đúng chỗ đang dùng.
+  - Ngoài-7: Chưa có bài kiểm canh giá trị hiện sau khi lưu của bốn ô Nội thất, Pháp lý, Vay, Hiện trạng ở và trường riêng kiểu ngày hay có/không.
+  - Ngoài-8: Bài kiểm có thể không thấy nút «Hoàn tác» mời thừa sau một lần lưu hỏng.
+  - Ngoài-9: Bài kiểm chưa chắc thấy chữ «Tầng» cũ còn sót ở hộp xem trước khi dán hay dải lọc sau khi sàn đổi tên.
+  - Thêm-2, lời báo: «người khác vừa đổi» có lúc sai, khi chính người dùng vừa ghi căn ấy ở chỗ khác hoặc mạng rớt lúc máy chủ đã lưu xong; lần sửa kế không được ghi, làm lại là được.
+  - Thêm-2, Hoàn tác: bấm Hoàn tác trong hồ sơ căn đúng lúc một ô của căn ấy trên bảng đang lưu thì có thể lùi quá một bước.
+  - Thêm-2, lưu treo: một lần lưu không bao giờ có trả lời thì các lần sửa sau của căn ấy chờ tới khi tải lại trang.
+  - Thêm-2, phím Tab: bấm Tab qua một ô đang mở mà không gõ gì có thể hiện một lời báo thừa.
+  - Thêm-2, nền tối: khi cuộn ngang có một vệt sáng 1 px giữa cột # và cột Căn.

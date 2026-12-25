@@ -1,6 +1,7 @@
 // Row BH-3 (cot-trai-mot-kieu), E4: what each role sees in the left columns, as plain data. The pinned table
 // tests/cot-trai-mot-kieu-vai.json was written once by this very function on main before the row (the merge base,
 // 9b0ef1a9), so the row may change how the column looks and never who sees which entry or in which order.
+// Row ZL-2 adds one entry by hand: the inbox under today's screen, for the list agent alone (AC-10).
 import { NAV } from "../src/app/(app)/nav";
 import { flattenLinks, visibleNav, visibleSections } from "../src/components/templates/nav-items";
 import type { Role } from "../src/generated/ontology";

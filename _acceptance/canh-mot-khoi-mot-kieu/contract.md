@@ -163,6 +163,39 @@ màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là l�
 - Máy tự phán câu hỏi hiện đúng lúc hay không ở nơi mới: máy chỉ biết đã nối hay chưa, còn đúng lúc thì bài bấm thật của màn ấy giữ.
 - So thiết lập của khối chung giữa các màn: chờ lát 2 của đặc tả 0038 ở design assembly, nhận về ở NQ-D. Tới lúc ấy một màn dùng khối chung theo kiểu riêng vẫn lọt. Đặc tả ấy chỉ soi khối mà trang loại màn nêu tên, hẹp hơn 19 khối hàng này từng định soi.
 
+## Known limits
+
+Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy thứ hai. Tiêu chí giữ nguyên chữ.
+
+- AC-5, phép quét lối mở đè: máy nhận ra một địa chỉ hồ sơ khi địa chỉ viết ngay trong lời gọi hay trong đường dẫn, nằm trong một
+  hằng số, hoặc do hàm của khung hồ sơ dựng. Các cách viết vòng hơn vẫn lọt, đã thử trên bản chép ngày 25/12: địa chỉ do một hàm
+  riêng của màn dựng, đi qua tham số hay thuộc tính, qua biến gán lại, viết thành đối tượng `query`, hoặc gửi qua
+  `location.assign`, gán vào `location.href`; lùi trang qua một tham số không tên là router.
+  Màn mới viết theo các cách ấy mà quên hỏi thì bộ kiểm vẫn xanh. Hôm nay không lối mở nào được biết là viết như thế.
+- Ba phép quét còn lại đọc chữ của mã, nên không giữ được «mọi nút, mọi ô, mọi ngày». Ngày 25/12 đã vá các cách viết máy thứ hai
+  tìm ra, rồi thử tiếp trên bản chép: những cách dưới đây vẫn lọt, bộ kiểm vẫn xanh.
+  - Nút khoá (AC-6): đặt trạng thái bận theo một điều kiện (`setSaving(!name)`); tên bận do một hàm riêng tính; khoá nằm trong
+    thuộc tính nhận từ ngoài (`{...p}`); khoá giao cho khối khác dưới một tên khác (`locked`); nút tắt bằng kiểu dáng
+    (`pointer-events-none`).
+  - Ô gõ (AC-5): câu hỏi của hộp tắt theo điều kiện lúc chạy; câu hỏi của hồ sơ đặt ở một trang không có hồ sơ (đặt trong ngăn
+    hay hộp khác thì đỏ); ô dựng bằng `createElement`; ô chọn từ danh sách, vì không phải ô gõ chữ.
+  - Ngày (AC-9): hiện thẳng giá trị máy chủ (`{row.createdAt}`); ngày cắt rồi truyền qua thuộc tính, hay cắt trong tệp câu chữ;
+    `replace` với một hàm; chỉ ghi ngày mà không có tháng; thư viện ngày chưa có tên trong danh sách khai.
+- Một chỗ mất chữ có từ trước hàng này, tìm ra và sửa ngày 25/12 theo lời chủ kho («Sửa ở đây»): ở Liên hệ, khi số vừa gõ đã là
+  của người khác, nút «Mở [người ấy]» nay hỏi trước, cả lúc thêm mới lẫn lúc sửa.
+- Cũng ở nút ấy: người đang giữ số vừa được đồng nghiệp thêm sau khi trang của tôi mở. Bấm «Mở [người ấy]», chọn «Bỏ thay đổi»
+  thì hồ sơ đóng lại, không hồ sơ nào mở ra và không có lời báo, vì trang chỉ mở được liên hệ đã nạp; tải lại trang thì thấy
+  người ấy. Có từ trước hàng này, đọc mã mà thấy, chưa bấm thử. Khuyến nghị: ghi giới hạn, không sửa ở hàng này.
+- Đổi sàn lúc đang gõ: hàng riêng của Mac Studio, trước phát hành.
+- Đóng thẻ trình duyệt hay tải lại trang trong lúc đang gõ thì mất chữ, không được hỏi. Hàng này chỉ hỏi ở các lối đi bên trong
+  ứng dụng.
+- Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn
+  chỗ: mời thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Có
+  từ trước hàng này, đọc mã mà thấy, chưa bấm thử. Mỗi hộp tự giữ chữ của mình nên không chặn được ở một chỗ chung; để hàng sau.
+- Phần Chủ nhà bị từ chối vì quyền hai lần liền thì biến mất, mà bấm × vẫn hỏi về chữ vừa gõ ở đó.
+- Ngăn «Gửi cho khách»: sửa lời nhắn, trả về câu mẫu, rồi chọn thêm căn thì đóng vẫn hỏi, và ô còn ghi số căn cũ.
+- Lời nhắn chỉ khác câu mẫu ở dấu cách thì đóng cũng hỏi.
+
 ## Vai × Màn
 
 Không đổi quyền hay đường vào của vai nào.

@@ -6,13 +6,15 @@ import type { Page } from "@playwright/test";
 
 /**
  * Resolves when every animation running on the page has finished. Endless ones (a spinner, a loading shimmer) never
- * finish and move nothing a test measures, so they are left out.
+ * finish and move nothing a test measures, so they are left out. So is one that follows a scroll bar and not the clock (the
+ * faded edge of a list): with nothing to scroll it never finishes.
  */
 export async function dungYen(page: Page): Promise<void> {
   await page.evaluate(() =>
     Promise.all(
       document
         .getAnimations()
+        .filter((a) => a.timeline === document.timeline)
         .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
         .map((a) => a.finished.catch(() => undefined)),
     ),

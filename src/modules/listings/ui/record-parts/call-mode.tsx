@@ -189,8 +189,7 @@ export function CallMode({
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
-  const { turn, sent } = useOpenings();
-  useEffect(() => turn, [turn]);
+  const openings = useOpenings();
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -241,6 +240,8 @@ export function CallMode({
   const { ask, dialog } = useRecordAsk();
 
   const change = (patch: Partial<CallDraft>) => {
+    // Nothing is taken once the call is sent: its answer closes the mode, and words typed since would go with it.
+    if (sending.current) return;
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);
     setAsking(null);
@@ -293,7 +294,7 @@ export function CallMode({
     setBusy(true);
     setAsking(null);
     setFailed(null);
-    const still = sent();
+    const still = openings.sent();
     const out = await write(listing.id, built.change);
     sending.current = false;
     setBusy(false);
@@ -304,6 +305,7 @@ export function CallMode({
     }
     api?.changed();
     notifyResult({ message: M.saved(unitName) });
+    // Left before the answer came: the mode open now, if any, is of another call.
     if (still()) back();
     router.refresh();
   };

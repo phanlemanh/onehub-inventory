@@ -5,11 +5,13 @@
 import type { ConceptCode } from "../../../../generated/labels";
 import type { OwnerCallOutcome } from "../../../../generated/ontology";
 import { formatMoney } from "../../../../lib/format";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 
 import { outcomeLabelCode } from "../../owner-call";
 import type { ReadyCondition } from "../../ready";
 import { READY_COPY } from "../photos/copy";
+import { RECORD_COPY } from "../record-copy";
 
 import type { CallChoice, DealPath } from "./call-rules";
 
@@ -96,3 +98,11 @@ export const CALL_COPY = {
               ? "Chưa lưu: lần chào này không còn chuyển được sang trạng thái ấy."
               : "Chưa lưu — máy chủ báo lỗi. Lựa chọn vẫn giữ nguyên; thử lại sau ít phút.",
 };
+
+/** Why a call was not saved, once its panel or mode was left: `failed` speaks of choices that are still there. */
+export const callNotSaved = (why: CallFailure, w: Word): string =>
+  why === "offline"
+    ? FRAME_COPY.saveFailedOffline.title
+    : why === "fault"
+      ? RECORD_COPY.detailsFailed("fault")
+      : CALL_COPY.failed(why, w);

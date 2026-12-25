@@ -1,0 +1,15 @@
+{
+  "id": "chosen-inbox-2",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the sentences of the inbox as text against design/language.md, and on the contact sheets of every state at 1440 and 360 from a static build, not on a pack of the review command, which was not run: none is false, the words stay as the owner approved them; the pictures of the running product are looked at in the grading round",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:35",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-24",
+  "filed": "e9ad3b7cc44f4614"
+}

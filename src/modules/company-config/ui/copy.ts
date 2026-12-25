@@ -175,6 +175,8 @@ export const LAYER_COPY = {
   projectMissing: `Chọn một ${projectWord()} trong danh sách.`,
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
+  /** The same, once the cell it was typed in was left; the words of the owner part (contacts, OWNER_COPY). */
+  failedLater: "Máy chủ chưa làm được. Thử lại sau.",
 } as const;
 
 /** Where a refusal of the store shows in a form, and what it says: under its own field, or under the form. */
