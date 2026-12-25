@@ -5,6 +5,8 @@ import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
+import type { InboundPicture } from "../../src/modules/messaging/service-protocol.ts";
+
 /** One person on the stand-in. `phone` is the number that finds them, `shows` the one their profile gives away. */
 export type FakePerson = {
   user: string;
@@ -20,6 +22,24 @@ export type FakeCall = {
 };
 /** How a call ends: as asked, with Zalo's number for no, or in one of the ways nobody can read. */
 export type FakeAnswer = "accept" | { refuse: number } | "broken" | "unreadable" | "silence";
+
+/** One answer for a picture. Every other one is given at every call; `later` is what the real one does: nothing at first. */
+export type FakePicture =
+  | "picture"
+  | "later"
+  | "never-ready"
+  | "empty"
+  | "gone"
+  | "refused"
+  | "silent"
+  | "broken-off"
+  | "too-large"
+  | "endless"
+  | "no-picture"
+  | "cut-short"
+  | "elsewhere";
+/** The one byte past what the product takes from one picture. */
+const TOO_LARGE = 21 * 1024 ** 2;
 
 export type FakeZalo = Awaited<ReturnType<typeof startFakeZalo>>;
 
@@ -76,9 +96,46 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
     return { phone: people.find((p) => p.user === call.user)?.shows };
   }
 
+  /** The pictures by the path they are asked for, and every call for one, with what it carried. */
+  const pictures = new Map<string, { how: FakePicture; bytes: Buffer; type: string }>();
+  const pictureCalls: { path: string; method: string; headers: IncomingMessage["headers"] }[] = [];
+
+  function givePicture(request: IncomingMessage, response: ServerResponse, path: string): void {
+    const { method = "", headers } = request;
+    const before = pictureCalls.filter((c) => c.path === path).length;
+    pictureCalls.push({ path, method, headers });
+    const { how, bytes, type } = pictures.get(path) ?? {
+      how: "gone" as const,
+      bytes: null,
+      type: "",
+    };
+    if (how === "gone" || !bytes) return void response.writeHead(404).end();
+    if (how === "refused") return void response.writeHead(403).end();
+    if (how === "silent") return;
+    if (how === "never-ready" || (how === "later" && before === 0))
+      return void response.writeHead(202).end();
+    if (how === "elsewhere")
+      return void response.writeHead(302, { location: "https://example.test/a.jpg" }).end();
+    if (how === "no-picture")
+      return void response.writeHead(200, { "content-type": type }).end("<html></html>");
+    if (how === "too-large")
+      return void response
+        .writeHead(200, { "content-type": type, "content-length": TOO_LARGE })
+        .write(bytes);
+    response.writeHead(200, { "content-type": type });
+    if (how === "empty") return void response.end();
+    if (how === "endless")
+      return void response.end(Buffer.concat([bytes, Buffer.alloc(TOO_LARGE - bytes.length)]));
+    if (how === "cut-short") return void response.end(bytes.subarray(0, bytes.length >> 1));
+    if (how === "broken-off")
+      return void response.write(bytes.subarray(0, bytes.length >> 1), () => response.destroy());
+    response.end(bytes);
+  }
+
   const server = createServer(async (request, response) => {
     if (down) return void request.socket.destroy();
     const url = new URL(request.url ?? "/", "http://zalo.test");
+    if (url.pathname.startsWith("/picture/")) return givePicture(request, response, url.pathname);
     if (url.pathname === "/code") {
       codes++;
       code = response;
@@ -166,6 +223,8 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
         from?: string;
         to?: string;
         kind?: "photo" | "file" | "voice" | "sticker" | "other";
+        /** Where a photo is; without it the message is a photo nobody can show. */
+        picture?: InboundPicture;
         ref?: string;
       } = {},
     ): string {
@@ -177,12 +236,24 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
         text: options.text ?? "",
         from: options.from ?? options.text ?? "person-1",
         kind: options.kind,
+        picture: options.picture,
         to: options.to,
       };
       recent.push(event);
       for (const [response, own] of listeners) if (isFor(own, event)) say(response, event);
       return event.ref;
     },
+    /** Keeps a picture, and gives the path it is asked for at. The host in front of it is the test's to say. */
+    addPicture(bytes: Buffer, how: FakePicture = "picture", type = "image/jpeg"): string {
+      const path = `/picture/${randomUUID()}.jpg`;
+      pictures.set(path, { how, bytes, type });
+      return path;
+    },
+    /** From now on the picture at this path is answered so. */
+    changePicture(path: string, how: FakePicture): void {
+      pictures.get(path)!.how = how;
+    },
+    pictureCalls,
     /** The line falls and stays down until restore(). */
     drop() {
       down = true;

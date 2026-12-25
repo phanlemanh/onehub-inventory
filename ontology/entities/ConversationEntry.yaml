@@ -64,6 +64,9 @@ properties:
     pii: true
     display: text
     description: The words an owner sent with a photo.
+  # Photos sent together carry one id of the network and their place among them: they may arrive in another order.
+  photoSet: { type: string, display: none }
+  photoIndex: { type: integer, display: none }
   pictureGoneAt:
     type: datetime
     display: none
