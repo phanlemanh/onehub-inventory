@@ -25,6 +25,7 @@ import {
   given,
   reaches,
   sent,
+  ownSide,
 } from "./giao-goi-world";
 import {
   age,
@@ -206,6 +207,42 @@ describe("mo khoa", () => {
       expect(await sent(w, "TL", talk)).toBe("locked");
     },
   );
+
+  it("an owner of two units on two sides, who writes from a number of their own: a call opens it", async () => {
+    const w = await make("chu_hai_ben");
+    const { A } = await owner(w, Q);
+    const B = await contact(w, [P]);
+    await unit(w, "LA", B);
+    await ownSide(w);
+    await age(w, DAY);
+    const talk = await stranger(w, "x");
+    await find(w, B, P, "x");
+    await mergeContacts(w, B, A);
+    await find(w, A, Q, null);
+    expect(await sent(w, "TL", talk)).toBe("locked");
+    const shown = await card(w, "TL", talk);
+    expect(shown, "the owner of both has no way to be opened").toMatchObject({ contact: A });
+    expect(await confirm(w, "TL", talk, shown.number)).toEqual({ confirmed: true });
+    expect(await sent(w, "TL", talk)).toBe("sent");
+  });
+
+  it("whoever was set aside and has the owner's number now: a call opens it", async () => {
+    const w = await make("tro_lai");
+    const { talk, A, number } =
+      await LOCKS["the owner's number shows them now, and the owner has somebody else"]!(w);
+    await bring(w, await message(w, "cu", "tôi đây"));
+    const old = (await conversationOf(w, "cu")).id;
+    await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
+    expect(await lock(w, "TL", old)).toMatchObject({ why: "other-confirmed" });
+    await find(w, A, Q, "cu");
+    const shown = await card(w, "TL", old);
+    expect(shown, "the owner who came back has no way to be opened").toMatchObject({
+      contact: A,
+      tail: number.slice(-3),
+    });
+    expect(await confirm(w, "TL", old, shown.number)).toEqual({ confirmed: true });
+    expect(await sent(w, "TL", old)).toBe("sent");
+  });
 
   it("whoever stood at the owner before is read, and not answered any more", async () => {
     const w = await make("nguoi_cu");

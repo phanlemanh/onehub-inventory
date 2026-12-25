@@ -167,6 +167,12 @@ export const BROWSER_BREAKS: Record<string, Break> = {
         "s.seen_at <= now() - interval '1 day' for update",
       ],
       ["messaging_here", " and w.seen_at > now() - interval '45 seconds');", ");"],
+      // The service tidies up as well, with every beat: with only the door broken, the mark still goes.
+      [
+        "messaging_tidy",
+        "s.seen_at <= now() - interval '45 seconds' and (p_company",
+        "s.seen_at <= now() - interval '1 day' and (p_company",
+      ],
     ],
   },
   "E9 giao thì gọi ra Zalo": {

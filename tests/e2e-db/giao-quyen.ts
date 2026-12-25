@@ -347,6 +347,9 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
       expect(pressed, `${at}: given by typing`).toEqual([]);
       if (name === w.E.name) {
         const row = G.getByRole("option", { name });
+        const list = (await G.locator('[data-slot="combobox-content"]').boundingBox())!;
+        expect(list.x, `${at}: the list leaves the screen`).toBeGreaterThanOrEqual(0);
+        expect(list.x + list.width, `${at}: the list leaves the screen`).toBeLessThanOrEqual(width);
         await expect(row, at).toHaveAttribute("data-highlighted", "");
         if (width === 360)
           for (const seen of [search, row]) {
@@ -370,6 +373,17 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
     await typeKeys(G, "[Tên]");
     await expect(G.getByRole("option", { name: "Không giao cho ai" })).toHaveCount(0);
     expect(await G.getByRole("option").count(), `${width}: several are left`).toBeGreaterThan(1);
+
+    // The mouse lies still over the list, and the names move under it as they are fewer.
+    const lit = G.locator('[role="option"][data-highlighted]');
+    await search.fill("");
+    const second = (await G.getByRole("option").nth(1).boundingBox())!;
+    await G.mouse.move(second.x + 20, second.y + second.height / 2, { steps: 3 });
+    await expect(lit, `${width}: a mouse that moves there lights a name`).toHaveCount(1);
+    await typeKeys(G, "[Tên]");
+    await expect(G.getByRole("option", { name: "Không giao cho ai" })).toHaveCount(0);
+    await G.waitForTimeout(300);
+    await expect(lit, `${width}: lit by a mouse that lies still`).toHaveCount(0);
 
     // The letters are marked with the mouse, which is let go over a name; then pressed on one name and let go on another.
     const middle = async (of: Locator) => {

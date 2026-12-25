@@ -134,6 +134,7 @@ function Chooser({
   const [typed, setTyped] = useState("");
   /** Letters were typed, and no row is lit for them yet. */
   const [isAsked, setAsked] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -224,7 +225,7 @@ function Chooser({
       }}
     >
       {/* One width whoever is in charge: the list is as wide as the box, and a name with «đang giữ căn» has to fit. */}
-      <div className="flex w-full min-w-0 md:w-48">
+      <div ref={box} className="flex w-full min-w-0 md:w-48">
         <ComboboxTrigger
           render={<Button variant="outline" size="sm" />}
           className="w-full"
@@ -239,7 +240,8 @@ function Chooser({
           </span>
         </ComboboxTrigger>
       </div>
-      <ComboboxContent>
+      {/* With an anchor the list is as wide as its box; without one it is wider, and on a phone it leaves the screen. */}
+      <ComboboxContent anchor={box}>
         {/* A box of its own for the letters: an input method puts them together in the last box written in, wherever the focus is. */}
         <ComboboxInput
           showTrigger={false}
@@ -257,6 +259,10 @@ function Chooser({
               aria-selected={id === before?.userId}
               // The mouse let go here after it was pressed elsewhere, as when letters are marked: the kit would take the row.
               onMouseUp={(event) => event.preventBaseUIHandler()}
+              // A list that moves under a mouse lying still is no going there: the kit knows it of Safari alone.
+              onMouseMove={(event) => {
+                if (event.movementX === 0 && event.movementY === 0) event.preventBaseUIHandler();
+              }}
             >
               {id === NOBODY
                 ? ASSIGN_COPY.nobody

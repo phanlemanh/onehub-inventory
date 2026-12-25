@@ -237,7 +237,26 @@ const LOCKS: Record<string, (page: Page, w: Crew, own: string) => Promise<string
   },
 };
 
-for (const [name, build] of Object.entries(LOCKS))
+/** Merged, and nobody knows whose the unit was: it was recorded by a number both may have, so its row says no side. */
+const UNKNOWN = ", không rõ căn của bên nào";
+const LOCKS_OF_UNKNOWN = Object.fromEntries(
+  Object.entries(LOCKS)
+    .filter(([name]) => name.startsWith("gộp"))
+    .map(([name, build]): [string, (typeof LOCKS)[string]] => [
+      `${name}${UNKNOWN}`,
+      async (page, w, own) => {
+        const id = await build(page, w, own);
+        await w.rows("update listing_owners set side = null where contact_id = $1", [own]);
+        const units = "select side from listing_owners where contact_id = $1";
+        expect(await w.rows(units, [own]), "the unit still says whose it is").toEqual([
+          { side: null },
+        ]);
+        return id;
+      },
+    ]),
+);
+
+for (const [name, build] of Object.entries({ ...LOCKS, ...LOCKS_OF_UNKNOWN }))
   scene(
     `E13 · ${name}: gọi rồi mới gửi được, đúng một lời gọi`,
     420_000,

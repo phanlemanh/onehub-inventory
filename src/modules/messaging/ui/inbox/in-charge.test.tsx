@@ -454,6 +454,39 @@ describe("the people to choose from", () => {
     expect(given, "one of several was given").toEqual([]);
   });
 
+  it("the list moves under a mouse that lies still: no row is lit by it", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("[Tên]");
+    const under = screen.getByRole("option", { name: "[Tên] F" });
+    const move = (movementY: number) =>
+      act(async () => {
+        const event = new MouseEvent("mousemove", { bubbles: true, cancelable: true });
+        Object.defineProperties(event, {
+          movementX: { value: 0 },
+          movementY: { value: movementY },
+        });
+        fireEvent(under, event);
+      });
+    await move(0);
+    expect(lit(), "lit by a mouse that lies still").toBe("");
+    await key("Enter");
+    expect(given, "given to who came under the mouse").toEqual([]);
+  });
+
+  it("a mouse that moves over a name lights it, and Enter gives it", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await act(async () => {
+      const event = new MouseEvent("mousemove", { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { movementX: { value: 0 }, movementY: { value: 4 } });
+      fireEvent(screen.getByRole("option", { name: "[Tên] E" }), event);
+    });
+    expect(lit()).toBe("[Tên] E");
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
   it("pressed on one name and let go on another: neither is given", async () => {
     render(ui(TAKEN));
     await open();

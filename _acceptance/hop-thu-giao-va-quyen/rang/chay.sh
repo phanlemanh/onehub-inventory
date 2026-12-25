@@ -8,10 +8,22 @@ R=_acceptance/hop-thu-giao-va-quyen/rang
 M=src/modules/messaging
 I=$M/ui/inbox
 
+# vitest passes over a path that is not there and still exits 0, so every file is asked for before its runner starts.
+need() {
+  local path
+  for path in "$@"; do
+    [ -e "$path" ] || { echo "no such test: $path" >&2; exit 1; }
+  done
+}
 # db NAME...: tests/db/NAME.db.test.ts, whole. man NAME: tests/e2e-db/giao-NAME.spec.ts, whole, at 1440.
-db() { npx vitest run -c vitest.db.config.ts $(printf 'tests/db/%s.db.test.ts ' "$@"); }
-don_vi() { npx vitest run --coverage.enabled=false "$@"; }
-man() { npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/giao-$1.spec.ts"; }
+db() {
+  local files=("${@/#/tests/db/}")
+  files=("${files[@]/%/.db.test.ts}")
+  need "${files[@]}"
+  npx vitest run -c vitest.db.config.ts "${files[@]}"
+}
+don_vi() { need "$@"; npx vitest run --coverage.enabled=false "$@"; }
+man() { need "tests/e2e-db/giao-$1.spec.ts"; npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/giao-$1.spec.ts"; }
 pha() { node "$R/pha.mjs" "$@"; }
 # song_song CMD CMD...: side by side, so that no part waits for another; every one has to pass.
 song_song() {
@@ -27,6 +39,7 @@ song_song() {
 # Every test of this row is run by a case below, and none in part: a file nobody runs measures nothing.
 cases=$(sed -n '/^case "/,$p' "$0")
 for file in tests/db/giao-*.db.test.ts tests/e2e-db/giao-*.spec.ts; do
+  need "$file" # a pattern that fits nothing stands here as it is written
   name=$(basename "$file")
   case "$file" in
     tests/db/*) call="db( [a-z-]+)* ${name%.db.test.ts}" ;;
@@ -68,7 +81,7 @@ case "${1:-}" in
   E10) db giao-cua-tra-loi giao-khoa giao-xac-nhan giao-nho-lien-he giao-xoa-dua xoa-du-lieu-khong-sot sua-go-xoa-du-lieu && man du-lieu && pha E10 && pha trinh-duyet E10 ;;
   # The sample pages: with a database address in the tree's own .env they would open the sign-in page.
   E11) don_vi $I tests/hop-thu-trang.test.tsx src/modules/identity/permission-page.test.ts tests/nav-roles.test.tsx tests/ap-0312/thanh-duoi-vai.test.ts \
-      tests/language.test.ts && DATABASE_URL= npx playwright test tests/e2e/hop-thu.spec.ts && man ban-phim \
+      tests/language.test.ts && need tests/e2e/hop-thu.spec.ts && DATABASE_URL= npx playwright test tests/e2e/hop-thu.spec.ts && man ban-phim \
       && python3 tools/proof_gate/check.py --root . && make ontology && pha E11 ;;
   # The written answers of the stories too: the database is measured against the rule, so the rule has to be right.
   E13) don_vi $M/unlock-http.test.ts $I/unlock.test.tsx $I/lock-copy.test.ts $I/assign-screen.test.tsx \

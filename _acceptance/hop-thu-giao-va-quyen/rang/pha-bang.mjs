@@ -378,6 +378,13 @@ export const BREAKS = [
   },
   {
     of: "E4",
+    name: "a mouse that lies still lights who comes under it",
+    want: "lit by a mouse that lies still",
+    edits: [[BOX, "if (event.movementX === 0 && event.movementY === 0) event.preventBaseUIHandler();", ""]],
+    check: [BOX_TEST, "the list moves under a mouse that lies still"],
+  },
+  {
+    of: "E4",
     name: "letting go of the mouse over a name is a choice",
     want: "given by letting go of the mouse",
     edits: [[BOX, "onMouseUp={(event) => event.preventBaseUIHandler()}", ""]],
