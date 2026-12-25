@@ -736,7 +736,9 @@ describe("(6) what is written does not change", () => {
   it("no row left out: an empty list, and no key at all for a screen that sends no promised rows", async () => {
     const o = await begin("c6a");
     const run = await o.start(sheet(fill(3)));
-    expect((await o.sent(run, 0)).answer.leftOut).toEqual([]);
+    const all = await o.rest(run);
+    expect(all.map(({ answer }) => answer.leftOut)).toEqual([[]]);
+    await o.toldOnce(run, all);
     const bare = await o.send(run, 0, { promised: "none" });
     expect(bare.answer).not.toHaveProperty("leftOut");
   });
@@ -778,7 +780,9 @@ describe("(6) what is written does not change", () => {
     await o.offer("SA1-01.01");
     const run = await o.start(sheet(["SA1-01.01", ...fill(2)]));
     expect(run.promised).toEqual([1, 2]);
-    expect(leftOf(await o.rest(run))).toEqual([]);
+    const answers = await o.rest(run);
+    expect(leftOf(answers)).toEqual([]);
+    await o.toldOnce(run, answers);
   });
 
   it("reading the list changes no listing, waiting unit or import, even when a unit could be matched now", async () => {
@@ -892,7 +896,7 @@ describe("(7) what the list costs", () => {
     };
     const run = await scene(o);
     expect(run.promised).toEqual([196, 197, 198, 199]);
-    await o.rest(run);
+    await o.toldOnce(run, await o.rest(run));
     const { added, left } = await costOf(o, run);
     console.info(`[bi-bo] 0 left out: ${added.length} statements\n${added.join("\n")}`);
     expect(left).toEqual([]);
