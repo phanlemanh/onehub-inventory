@@ -73,13 +73,13 @@ function RolePicker({
   onChange,
   labels,
   error,
-  disabled = false,
+  readOnly = false,
 }: {
   value: Role[];
   onChange: (roles: Role[]) => void;
   labels: MembersLabels;
   error?: string | undefined;
-  disabled?: boolean;
+  readOnly?: boolean;
 }) {
   const base = useId();
   return (
@@ -93,7 +93,7 @@ function RolePicker({
               name="roles"
               value={r}
               checked={value.includes(r)}
-              disabled={disabled}
+              readOnly={readOnly}
               aria-invalid={error ? true : undefined}
               onCheckedChange={(on) =>
                 onChange(ROLES.filter((x) => (x === r ? on : value.includes(x))))
@@ -397,7 +397,8 @@ export function RolesDialog({
         labels={labels}
         error={errors.roles}
         // What goes out is the set at the press of «Lưu»: a choice made while it is on its way would be lost unsaid.
-        disabled={busy}
+        // Read only and not disabled: a disabled box drops the focus of a person who pressed Enter on it.
+        readOnly={busy}
       />
     </FormDialog>
   );

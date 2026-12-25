@@ -211,7 +211,10 @@ describe("hộp đổi vai — a save that did not go through", () => {
     space("TeamLead");
     expect(box("TeamLead").getAttribute("aria-checked")).toBe("true");
     space("TeamLead");
+    box("ListAgent").focus();
     save();
+    expect(document.activeElement, "khoá ô thì mất con trỏ").toBe(box("ListAgent"));
+    expect(box("ListAgent").tabIndex, "ô khoá không tới được bằng Tab").toBe(0);
     fireEvent.click(box("ListAgent"));
     expect(box("ListAgent").getAttribute("aria-checked"), "bỏ được vai bằng chuột").toBe("true");
     space("ListAgent");
