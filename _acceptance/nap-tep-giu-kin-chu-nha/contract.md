@@ -72,11 +72,26 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
 
 - Tên cột thường của AC-4 («HSĐT», «TSĐT», «CSĐT», «CĐT», «KĐT», «SDTXD», «Hotel», «Telegram»), và ba tên đầu khi đứng trước «chủ đầu tư», «chủ trì»,
   «chủ trương», «chủ quyền», «chủ động».
-- Trọn từ, cả số nhiều: loại hình nhà như Hotel, Motel, Hostel, Condotel, Officetel, Hometel, Apartel, Resortel; tên dự án và từ thường như Stella,
-  Estella, Castella, Satellite, Intelligent, Kartell, Martell, Costello, Cartel, Pastel, Mattel, Mantel, Intel; và từ bắt đầu bằng «Telegram»,
-  «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework». «Officetel», «Hometel» trùng chữ với «Office tel», «Home tel» viết dính;
-  «HomeTel» có chữ hoa ở giữa thì vẫn bị bỏ.
-- «USDT» đứng trọn từ; «USĐT» thì vẫn bị bỏ. «Interphone», «Videophone», «Microphone», «Headphone», «Megaphone».
+- Từ thường có chữ «tel» bên trong, danh sách đóng, chỉ khi là trọn một từ:
+  hotel, hotels, hotelier, hoteliers, hotelroom, hotelrooms, motel, motels, hostel, hostels, condotel, condotels, officetel, officetels,
+  aparthotel, aparthotels, apartotel, apartotels, apartel, apartels, minihotel, minihotels, resortel, resortels, residentel, residentels,
+  dormitel, floatel, novotel, sofitel, swissotel, swissôtel, eurotel, vinhotel, skyhotel, ecohotel, beachhotel, boutiquehotel, seahotel,
+  cityhotel, grandhotel, parkhotel, stella, stellas, stellar, interstellar, estella, castella, castellana, castellar, castell, castello,
+  castel, castels, intela, artelia, costello, martell, martel, martello, pastello, vitello, kartell, kartel, cartella, nutella, patella,
+  tarantella, tagliatelle, bagatelle, immortelle, constellation, constellations, satellite, satellites, satelite, atelier, ateliers,
+  chatelet, chatelaine, clientele, intel, mattel, mantel, mantelpiece, mantelpieces, cartel, cartels, pastel, pastels, antelope, antelopes,
+  teller, tellers, storyteller, storytellers, storytelling, intelligent, intelligence, intellect, intellectual, telescope, telescopes,
+  telescopic, telemetry, telepathy, teleconference, telethon, absolutely, accurately, adequately, alternately, appropriately, approximately,
+  completely, definitely, deliberately, delicately, desperately, exquisitely, fortunately, immediately, infinitely, intimately, lately,
+  moderately, politely, privately, remotely, separately, ultimately, unfortunately.
+- «Hometel», «Hometels» viết đúng hoa thường như vậy; «hometel», «HOMETEL», «HomeTel» đọc được thành «home» và «tel» nên bị bỏ.
+- Từ thường có chữ «phone» bên trong, danh sách đóng, chỉ khi là trọn một từ:
+  interphone, interphones, videophone, videophones, microphone, microphones, headphone, headphones, earphone, earphones, megaphone,
+  megaphones, saxophone, saxophones, gramophone, gramophones, xylophone, xylophones, francophone, francophones, persephone.
+- «USDT» và «ĐSĐT» (đường sắt đô thị) đứng trọn từ, đúng dấu; «USĐT», «DSĐT», «DSDT» thì bị bỏ.
+- Mọi từ ở bốn dòng trên mà đứng cạnh chữ chỉ người («Hotel chủ», «Khách: Hotel») thì vẫn bị bỏ, trừ «chủ đầu tư», «khách sạn» và cột về khách nằm
+  dưới tên dự án («Stella · Khách thuê»).
+- Từ bắt đầu bằng «Telegram», «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework».
 - «chủng» sau «Tên», «Số», «ĐT»; «chung» sau «Ten», «So», «DT»; «DT CNQSD», «DT CNQSDĐ».
 
 ## Coverage

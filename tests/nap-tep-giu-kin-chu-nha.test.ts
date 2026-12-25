@@ -31,6 +31,7 @@ import {
   oldRule,
   spacesOutRule,
 } from "./fixtures/giu-kin-chu-nha/phep-cu";
+import { roundTwoRule } from "./fixtures/giu-kin-chu-nha/luat-vong-2";
 import { SYLLABLES } from "./fixtures/giu-kin-chu-nha/am-tiet";
 
 const FIXTURES = join(import.meta.dirname, "fixtures", "giu-kin-chu-nha");
@@ -66,6 +67,9 @@ const WRITTEN = read<{
   chuaCum: string[];
   canhChuaCum: string[];
 }>("cach-viet.json");
+
+/** The ordinary words the rule lets in though the letters of a phone stand in them, written here in full. */
+const ORDINARY = read<Record<"tel" | "phone" | "rieng", string[]>>("ten-thuong.json");
 
 type Rule = (header: string) => boolean;
 const missedBy = (rule: Rule, headers: readonly string[]) => headers.filter((h) => !rule(h));
@@ -186,7 +190,7 @@ const RUNS_INTO = [
   /(?<!\p{L})(?:[ck]|[ht]s)[đd]t ?(?:ch[uủ]|cn)/iu, // chủ đầu tư, khu đô thị
   /(?:đt|ten|tên|số|so) ?chủng|(?:dt|ten|so) ?chung/iu,
   /(?<!\p{L})(?:ho|mo|in|mat|man|pas|car|office)tel(?!\p{L})/iu,
-  /(?<!\p{L})usdt(?!\p{L})/iu, // a currency
+  /(?<!\p{L})(?:usdt|đsđt)(?!\p{L})/iu, // a currency, the metro
 ];
 /** How many ways the ordinary headers have to drop their spaces, counted once and written here. */
 const GLUED_ORDINARY = 25_000;
@@ -207,12 +211,9 @@ describe("E1 · an owner header with its spaces dropped", () => {
     expect([WRITTEN.cumChuNha.length, WRITTEN.chuDungCanh.length]).toEqual([16, 177]);
     const glued = gluedToWords(WRITTEN.cumChuNha, oldRule);
     expect(glued.length).toBeGreaterThan(20_000);
-    // Typed so, the «Tel» of an office or a home and «họ» + «tel» are letter for letter kinds of property: «Officetel»,
-    // «Hometel», «Hotel». A capital inside the word parts them again.
-    expect(missedBy(isOwnerHeader, glued)).toEqual(
-      ["OFFICETEL", "HOMETEL", "officetel", "hometel", "HOTEL"], // «Hometel» was dropped until round 2
-    );
-    expect(["OfficeTel", "HomeTel"].filter(isOwnerHeader)).toHaveLength(2);
+    // Typed so, the office's «Tel» and «họ» + «tel» are letter for letter «Officetel» and «Hotel», kinds of property.
+    expect(missedBy(isOwnerHeader, glued)).toEqual(["OFFICETEL", "officetel", "HOTEL"]);
+    expect(isOwnerHeader("OfficeTel")).toBe(true);
     // Without marks «chủ ông» is letter for letter «chuong»: the owner's, unless an ordinary word follows it.
     for (const h of ["Ten chuong", "Tenchuong", "SDT chuong", "DT chuong", "So chuong A"])
       expect([h, isOwnerHeader(h)]).toEqual([h, true]);
@@ -275,7 +276,7 @@ describe("E1 · an owner header with its spaces dropped", () => {
     const missed = missedBy(isOwnerHeader, glued);
     expect(missed.filter((h) => !RUNS_INTO.some((word) => word.test(h)))).toEqual([]);
     // The number itself, so a rule that lets more through under the same words is seen.
-    expect([glued.length, missed.length]).toEqual([167_597, 114]);
+    expect([glued.length, missed.length]).toEqual([167_597, 116]);
   });
 
   it("E1 · each phrase glued to every syllable of Vietnamese, before it and after it, is held", () => {
@@ -466,7 +467,7 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
   });
 
   it("E4 · a word or a project whose letters hold «tel», «sdt» or «phone» is left alone, its neighbours held", () => {
-    expect([WRITTEN.chuaCum.length, WRITTEN.canhChuaCum.length]).toEqual([51, 42]);
+    expect([WRITTEN.chuaCum.length, WRITTEN.canhChuaCum.length]).toEqual([86, 76]);
     expect(heldBy(oldRule, WRITTEN.chuaCum)).toEqual([]);
     expect(heldBy(isOwnerHeader, WRITTEN.chuaCum)).toEqual([]);
     // The same words beside a phone, run into one, or typed so that the phone shows.
@@ -475,6 +476,67 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
     for (const h of ["Stella Mega City · Giá bán", "Giá USDT"])
       expect([h, placed(h, ["3,2 tỷ", "4 tỷ", "5 tỷ"]).why]).not.toEqual([h, "owner-column"]);
   });
+
+  it("E4 · each word of the written list goes in on its own, typed three ways, and never beside a word for a person", () => {
+    const words = [...ORDINARY.tel, ...ORDINARY.phone];
+    expect([ORDINARY.tel.length, ORDINARY.phone.length]).toEqual([132, 21]);
+    const typed = words.flatMap((w) => [w, w.toUpperCase(), w[0]!.toUpperCase() + w.slice(1)]);
+    const ways = [...typed, ...ORDINARY.rieng].flatMap((w) => [w, `Giá ${w}`, `${w} · Giá bán`]);
+    expect(heldBy(isOwnerHeader, ways)).toEqual([]);
+    const people = ["chủ", "Chủ", "CHỦ", "chu", "khách", "KHACH", "owner", "Tenant", "anh", "chị"];
+    const telWords = typed.filter((w) => ORDINARY.tel.includes(w.toLowerCase()));
+    const beside = telWords.flatMap((w) =>
+      people.flatMap((p) =>
+        [" ", ": ", "/", ...(/tels?$/i.test(w) ? [" · "] : [])].flatMap((by) => [
+          w + by + p,
+          p + by + w,
+        ]),
+      ),
+    );
+    expect(beside.length).toBeGreaterThan(20_000);
+    expect(missedBy(isOwnerHeader, beside)).toEqual([]);
+    expect(isOwnerHeader("Stella · Khách thuê")).toBe(false);
+    for (const h of ["Stella · Chủ", "Chủ · Stella", "Stella · Owner", "Hotel · Khách"])
+      expect([h, isOwnerHeader(h)]).toEqual([h, true]);
+  });
+
+  it("E4 · what the rule of round two dropped goes in only with a word of the written list in it", () => {
+    const named = new RegExp(
+      `(?<!\\p{L})(?:${[...ORDINARY.tel, ...ORDINARY.phone, "usdt", "đsđt"].join("|")})(?!\\p{L})`,
+      "iu",
+    );
+    const contacts = ["SĐT", "Tel", "tel", "TEL", "Phone", "Zalo", "chủ", "Chủ nhà", "khách"];
+    const joined = [...ORDINARY.tel, ...ORDINARY.phone, ...ORDINARY.rieng].flatMap((w) =>
+      contacts.flatMap((c) =>
+        ["", " ", "-", " · "].flatMap((by) =>
+          TYPINGS.flatMap((as) => [as(w + by + c), as(c + by + w)]),
+        ),
+      ),
+    );
+    const all = [
+      ...gluedToRandomLetters(WRITTEN.cumChuNha, oldRule),
+      ...gluedToWords(WRITTEN.cumChuNha, oldRule),
+      ...joined,
+      ...GLUED,
+      ...READER.phaiBo.map((h) => h.tieuDe),
+      ...WRITTEN.canhChuaCum,
+      ...WRITTEN.chuaCum,
+    ];
+    expect(all.length).toBeGreaterThan(200_000);
+    const opened = all.filter((h) => roundTwoRule(h) && !isOwnerHeader(h));
+    expect(opened.length).toBeGreaterThan(50); // the red direction: a rule that opens nothing would prove nothing
+    const besides = opened.filter(
+      (h) => !named.test(h) && !/(?<!\p{L})Hometels?(?!\p{L})/u.test(h),
+    );
+    expect(besides).toEqual([]);
+    // Beside a phone or a word for the owner nothing was opened, but for a project's heading over a column of its own.
+    const phoneToo = opened.filter(
+      (h) =>
+        /chủ|khách|(?<!\p{L})(?:sđt|tel|phone|zalo)(?!\p{L})/iu.test(h) &&
+        !/ · khách(?: thuê)?$/i.test(h),
+    );
+    expect(phoneToo).toEqual([]);
+  }, 60_000);
 
   it("E4 · the 49 ordinary headers of the reader's set are left alone", () => {
     expect(READER.phaiGiu).toHaveLength(49);
