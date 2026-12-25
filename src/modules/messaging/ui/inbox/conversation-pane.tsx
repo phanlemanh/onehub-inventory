@@ -316,7 +316,7 @@ function Foot({
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
   const { lock } = view;
-  const { here, greeting, left } = useInviting(view);
+  const { here, greeting, left, unsure } = useInviting(view);
   // The block of the owner says itself why nobody can be invited; a lookup opens the other two again.
   const stop = lock
     ? lockSentence(lock)
@@ -376,7 +376,11 @@ function Foot({
       {view.lateNumber ? <Notice icon={PhoneIcon}>{STILL_THEM}</Notice> : null}
       <AlsoHere conversationId={view.id} ask={actions.ask} />
       {here ? <InviteFoot view={view} phones={numbers} /> : null}
-      <LeftWords name={PERSON_COPY.greeting} why={INBOX_COPY.leftWords} text={left} />
+      <LeftWords
+        name={PERSON_COPY.greeting}
+        why={unsure ? INBOX_COPY.leftUnsure : INBOX_COPY.leftWords}
+        text={left}
+      />
       {greeting ? null : (
         <WriteBox
           conversationId={view.id}

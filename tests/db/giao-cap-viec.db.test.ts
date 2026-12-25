@@ -25,6 +25,7 @@ const HOURS = new Set([
   "lastAt",
   "connectedAt",
   "since",
+  "closedAt",
 ]);
 
 /** The facts with each hour as its place among the others: only which came first ever counts. */
@@ -95,7 +96,7 @@ it(
   { timeout: 900_000 },
   async () => {
     // Counted, so that an emptied list is not read as a good one.
-    expect(PAIRS.size).toBe(3621);
+    expect(PAIRS.size).toBe(3777);
     const doors: Doors = { twoReasons: [], asked: 0, unread: 0, pressed: [] };
     const wrong: string[] = [];
     for (const [name, s] of PAIRS.values()) {

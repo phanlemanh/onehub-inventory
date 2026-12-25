@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inbox-5",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Câu mới khi một tin, ghi chú hay lời chào đã bấm gửi mà mất câu trả lời, rồi người ấy không còn vào được cuộc: «Chưa rõ đã lưu chưa. Chữ bạn viết còn ở đây để chép.» Trước đó màn nói «chưa gửi», là điều không ai biết",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:120",
+      "basis": "design/language.md; cùng chữ với hai câu «Chưa rõ đã lưu chưa» đã có của ô viết"
+    },
+    {
+      "kind": "rules",
+      "what": "Ô «Người phụ trách»: Enter chỉ giao cho tên đang sáng và đang nhìn thấy; lăn bánh xe thì tên dưới chuột sáng theo, chuột nằm yên mà danh sách ngắn lại thì không",
+      "where": "src/modules/messaging/ui/inbox/in-charge.tsx:266",
+      "basis": "Phiên soát thấy giao nhầm tên đã trôi khỏi màn, 26/12; giám sát chốt luật này"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát câu «Chưa rõ đã lưu chưa. Chữ bạn viết còn ở đây để chép.» trên văn bản: nói đúng điều biết và điều không biết, một việc làm được; chưa xem trên ảnh của màn chạy thật",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:120",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "e048cba83d87ed6f"
+}

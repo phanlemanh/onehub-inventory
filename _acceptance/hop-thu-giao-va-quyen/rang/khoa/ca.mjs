@@ -288,3 +288,18 @@ CASES.push(
   ["they write only after the merge, their contact kept", world(), [["type", "B", "p"], intoB, X, ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-nobody" }],
   ["locked by a late message, then called by a number older than it: open", twoOwners, [["type", "A", "r"], ["takeOff", "A", "q"], X, ["save", "X", "S", "r"], ["look", "A", "r"], ["call", "X"], ["oldMessage", "X"], intoA, ["look", "A", "b"], ["call", "X"]], { answer: "call" }],
 );
+// Three contacts and a unit nobody knows the side of: two sides are left that the stranger never came with, and one may be theirs too
+const three = world({ q: null, n: null, d: null, p: "X" });
+const threeMerged = [["type", "D", "d"], ["unitOff", "A"], ["type", "B", "p"], X, ["look", "B", "p"], ["merge", "B", "A"], ["merge", "D", "A"], ["type", "A", "n"], ["unit", "A", "n"], ["look", "A", "q"], ["look", "A", "d"], ["look", "A", "n"]];
+// One owner, two contacts, one unit recorded for both: each side is surely an owner, so the number from before the merge is called
+const twoOfOne = [["type", "B", "b"], ["share", "B", "A"], ["write", "O"], ["save", "O", "S", "q"], ["look", "A", "q"]];
+CASES.push(
+  ["three contacts, nobody knows whose the unit is: no number is surely the owner's", three, threeMerged, { answer: "merged-late", call: null }],
+  ...[["B", "A"], ["A", "B"]].flatMap(([from, to]) => {
+    const looked = [...twoOfOne, ["merge", from, to], ["look", to, "q"], ["look", to, "b"]];
+    return [
+      [`one owner, two contacts on one unit, Zalo shows nobody, ${to} kept: the number they gave is called`, world({ q: null, b: null }), looked, { answer: "claimed-owner", who: "O", call: "q" }],
+      [`the unit is recorded again by a number typed after, ${to} kept: nobody knows any more`, world({ q: null, b: null, n: null }), [...looked, ["unitOff", null], ["type", to, "n"], ["unit", to, "n"], ["look", to, "n"]], { answer: "claimed-owner", who: "O", call: null }],
+    ];
+  }),
+);

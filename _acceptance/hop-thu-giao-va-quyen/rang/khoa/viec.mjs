@@ -83,16 +83,19 @@ const steps = {
   },
   unitOff: (s, side) =>
     s.units.some((u) => u.live && u.side === side)
-      ? { ...s, units: s.units.map((u) => (u.side === side ? { ...u, live: false } : u)) }
+      ? { ...s, units: s.units.map((u) => (u.live && u.side === side ? { ...u, live: false, closedAt: s.t } : u)) }
       : null,
-  /** Contacts keeps one row for a unit both sides owned. It says nothing of a side any more, so that every side is asked. */
+  /**
+   * Contacts keeps one row for a unit both sides owned. It says nothing of a side any more, so that every side is asked. That both
+   * owned it can still be read (`wasBoth`): from the row this very merge closed, while the other one stands.
+   */
   merge: (s, from, to) => {
     if (!isLive(s, from) || !isLive(s, to) || from === to) return null;
     const at = (u) => (u.live ? root(s, u.at) : null);
     const isBoth = (u) => [from, to].every((c) => s.units.some((x) => at(x) === c && x.listing === u.listing));
     const units = s.units.map((u) => {
       if (!isBoth(u) || ![from, to].includes(at(u))) return u;
-      return at(u) === from ? { ...u, live: false } : { ...u, side: s.wrong === "a unit both sides owned keeps the side of the contact that was kept" ? u.side : null };
+      return at(u) === from ? { ...u, live: false, closedAt: s.t } : { ...u, side: s.wrong === "a unit both sides owned keeps the side of the contact that was kept" ? u.side : null, wasBoth: s.wrong !== "nobody remembers that both owned a unit" };
     });
     return { ...s, units, merges: [...s.merges, { from, to, at: s.t }] };
   },

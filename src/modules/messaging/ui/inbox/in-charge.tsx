@@ -51,6 +51,15 @@ export const inChargeNames = (people: readonly InCharge[]): string =>
 /** In the list of whoever it was given to, until they open it. */
 export const givenTo = (by: string) => `${by} giao cho bạn`;
 
+/** Nobody lit is nothing to hide: Enter then gives to nobody anyway. */
+function isLitInSight(names: HTMLElement | null): boolean {
+  const lit = names?.querySelector("[data-highlighted]")?.getBoundingClientRect();
+  if (!names || !lit) return true;
+  const { top, bottom } = names.getBoundingClientRect();
+  const middle = (lit.top + lit.bottom) / 2;
+  return middle >= top && middle <= bottom;
+}
+
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** One press: asked again with the same id while the answer gets lost, so it can never count twice. */
@@ -135,6 +144,9 @@ function Chooser({
   /** Letters were typed, and no row is lit for them yet. */
   const [isAsked, setAsked] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const names = useRef<HTMLDivElement>(null);
+  /** The names went under the mouse because somebody turned its wheel, and not because there are fewer of them. */
+  const rolled = useRef(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -201,6 +213,7 @@ function Chooser({
       // Letters light a row only when they leave one person. Said once for each letter: the kit then puts the light out at the next.
       autoHighlight={isAsked && (isOnlyOne || people === "not-yet")}
       onInputValueChange={(text) => {
+        rolled.current = false;
         setTyped(text);
         setAsked(text.trim() !== "");
       }}
@@ -210,6 +223,7 @@ function Chooser({
       open={shot !== null}
       onOpenChange={(next) => {
         if (next && busy) return;
+        rolled.current = false;
         setShot(next ? talk : null);
         if (!next) return;
         setPeople(latest.current ?? "not-yet");
@@ -247,11 +261,15 @@ function Chooser({
           showTrigger={false}
           aria-label={ASSIGN_COPY.findPerson}
           placeholder={ASSIGN_COPY.findPerson}
+          // Enter gives to whoever is lit, so that name has to be one the person sees.
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !isLitInSight(names.current)) event.preventBaseUIHandler();
+          }}
         />
         {typeof people === "string" ? null : (
           <ComboboxEmpty>{ASSIGN_COPY.noSuchPerson}</ComboboxEmpty>
         )}
-        <ComboboxList>
+        <ComboboxList ref={names} onWheel={() => void (rolled.current = true)}>
           {(id: string) => (
             <ComboboxItem
               key={id}
@@ -259,9 +277,10 @@ function Chooser({
               aria-selected={id === before?.userId}
               // The mouse let go here after it was pressed elsewhere, as when letters are marked: the kit would take the row.
               onMouseUp={(event) => event.preventBaseUIHandler()}
-              // A list that moves under a mouse lying still is no going there: the kit knows it of Safari alone.
+              // Names that are fewer move under a mouse lying still, and that is no going there: the kit knows it of Safari alone.
               onMouseMove={(event) => {
-                if (event.movementX === 0 && event.movementY === 0) event.preventBaseUIHandler();
+                const isStill = event.movementX === 0 && event.movementY === 0;
+                if (isStill && !rolled.current) event.preventBaseUIHandler();
               }}
             >
               {id === NOBODY

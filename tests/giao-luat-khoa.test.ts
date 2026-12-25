@@ -26,7 +26,7 @@ describe("who may be sent a message", () => {
   });
 
   it("answers every story of E7 and E13 as written", () => {
-    expect(told.CASES).toHaveLength(177);
+    expect(told.CASES).toHaveLength(182);
     expect(cases()).toEqual([]);
   });
 
@@ -40,8 +40,8 @@ describe("who may be sent a message", () => {
     expect(steps).toBeGreaterThan(0);
   });
 
-  it("is made of twenty-four clauses", () => {
-    expect(clauses).toHaveLength(24);
+  it("is made of twenty-five clauses", () => {
+    expect(clauses).toHaveLength(25);
   });
 
   it.each(clauses)("is noticed when the clause %s is left out", (clause) => {

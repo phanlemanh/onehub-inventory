@@ -51,7 +51,8 @@ const STORIES = (told.CASES as [string, Told, Event[], unknown][]).map(
 );
 const ELSEWHERE = new Set(["release", "forget"]);
 /** A number whose side is not known is one that stood in the book when 074 came: giao-tin-cu writes those. */
-const isOlder = ({ args }: Told["log"][number]) => args.some((arg) => typeof arg === "object");
+const isOlder = ({ args }: Told["log"][number]) =>
+  args.some((arg) => arg !== null && typeof arg === "object");
 const LIVED = STORIES.filter(([, s]) => !s.log.some((e) => ELSEWHERE.has(e.kind) || isOlder(e)));
 
 let w: World;
@@ -431,8 +432,8 @@ async function live(s: Told): Promise<string[]> {
   return [];
 }
 
-it("the stories lived here are all but the eleven of the other files", () => {
-  expect([STORIES.length, LIVED.length]).toEqual([177, 166]);
+it("the stories lived here are all but the ten of the other files", () => {
+  expect([STORIES.length, LIVED.length]).toEqual([182, 172]);
 });
 
 /** What a story would show going wrong, in the words of the record. Every other story says only that the two disagree. */

@@ -411,6 +411,26 @@ describe("in the conversation", () => {
     expect(greeting()).toBeNull();
   });
 
+  it.each(["", "Chào chị"])(
+    "the answer of the invitation was lost, then the owner writes: nobody is told that «%s» did not go",
+    async (own) => {
+      await open("/inbox/a?conversation=talk-x");
+      await press(INVITE, foot());
+      if (own) fireEvent.change(greeting()!, { target: { value: own } });
+      answers["POST /invitations"] = 500;
+      await press(SEND, foot());
+      answers["GET /inbox"] = list(undefined, { conversations: [ROW] });
+      answers["GET /inbox/a?conversation=talk-x"] = talk("talk-x", [CAME]);
+      await again();
+      expect(greeting()?.value).toBe(own || GREETING);
+      const shown = document.body.textContent;
+      expect(shown, "told that an invitation nobody knows of did not go").not.toContain(
+        INBOX_COPY.leftWords,
+      );
+      expect(shown).toContain(INBOX_COPY.leftUnsure);
+    },
+  );
+
   it.each([
     ["signed out", 401],
     ["no longer this person's", 404],

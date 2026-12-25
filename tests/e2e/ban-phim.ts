@@ -15,12 +15,14 @@ const MARKS = /[\u0300-\u036f]/g;
  */
 export async function typeKeys(page: Page, text: string): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
+  let isPutTogether = false;
   for (const key of text.normalize("NFC")) {
     const bare = key.normalize("NFD").replace(MARKS, "").replace("đ", "d").replace("Đ", "D");
     if (bare !== key) {
       for (const so of [bare, key])
         await cdp.send("Input.imeSetComposition", { text: so, selectionStart: 1, selectionEnd: 1 });
       await cdp.send("Input.insertText", { text: key });
+      isPutTogether = true;
       continue;
     }
     await cdp.send("Input.dispatchKeyEvent", {
@@ -32,6 +34,9 @@ export async function typeKeys(page: Page, text: string): Promise<void> {
     await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key });
   }
   await cdp.detach();
+  // An Escape right behind a letter that was put together belongs to that letter, and the kit leaves the list open: measured, 6 of 60
+  // at once and none of 160 from 40 ms on. No hand is that quick.
+  if (isPutTogether) await page.waitForTimeout(100);
 }
 
 /** No letter stands in a box of the page: the one that searches the conversations, and the one a message is written in. */

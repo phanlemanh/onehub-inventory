@@ -107,6 +107,13 @@ const type = async (text: string) => {
 };
 const key = (name: string, more = {}) =>
   act(async () => void fireEvent.keyDown(document.activeElement!, { key: name, ...more }));
+/** The mouse over a name, gone this far since the last time; 0 when the list went and not the mouse. */
+const mouseOver = (name: string, movementY: number) =>
+  act(async () => {
+    const event = new MouseEvent("mousemove", { bubbles: true, cancelable: true });
+    Object.defineProperties(event, { movementX: { value: 0 }, movementY: { value: movementY } });
+    fireEvent(screen.getByRole("option", { name }), event);
+  });
 /** The row Enter takes. */
 const lit = () =>
   screen
@@ -458,30 +465,47 @@ describe("the people to choose from", () => {
     render(ui(TAKEN));
     await openByKeys();
     await type("[Tên]");
-    const under = screen.getByRole("option", { name: "[Tên] F" });
-    const move = (movementY: number) =>
-      act(async () => {
-        const event = new MouseEvent("mousemove", { bubbles: true, cancelable: true });
-        Object.defineProperties(event, {
-          movementX: { value: 0 },
-          movementY: { value: movementY },
-        });
-        fireEvent(under, event);
-      });
-    await move(0);
+    await mouseOver("[Tên] F", 0);
     expect(lit(), "lit by a mouse that lies still").toBe("");
     await key("Enter");
     expect(given, "given to who came under the mouse").toEqual([]);
   });
 
+  it("the names are wheeled away under a mouse: whoever it lit first is not given by Enter", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] E", 4);
+    expect(lit()).toBe("[Tên] E");
+    await act(async () => void fireEvent.wheel(screen.getByRole("option", { name: "[Tên] E" })));
+    await mouseOver("[Tên] F", 0);
+    expect(lit(), "the light stays on a name that is wheeled away").toBe("[Tên] F");
+
+    // Opened again, a mouse lying still lights nobody again.
+    await key("Escape");
+    await openByKeys();
+    await mouseOver("[Tên] E", 0);
+    expect(lit(), "lit by a mouse that lies still").toBe("");
+  });
+
+  it("a lit name that is out of sight is not given by Enter; back in sight it is", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] E", 4);
+    const row = screen.getByRole("option", { name: "[Tên] E" });
+    const names = row.closest('[role="listbox"]')!;
+    names.getBoundingClientRect = () => new DOMRect(0, 100, 190, 200);
+    row.getBoundingClientRect = () => new DOMRect(0, 60, 190, 28);
+    await key("Enter");
+    expect(given, "given to a name nobody sees").toEqual([]);
+    row.getBoundingClientRect = () => new DOMRect(0, 120, 190, 28);
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
   it("a mouse that moves over a name lights it, and Enter gives it", async () => {
     render(ui(TAKEN));
     await openByKeys();
-    await act(async () => {
-      const event = new MouseEvent("mousemove", { bubbles: true, cancelable: true });
-      Object.defineProperties(event, { movementX: { value: 0 }, movementY: { value: 4 } });
-      fireEvent(screen.getByRole("option", { name: "[Tên] E" }), event);
-    });
+    await mouseOver("[Tên] E", 4);
     expect(lit()).toBe("[Tên] E");
     await key("Enter");
     expect(given.map(({ body }) => body.to)).toEqual(["e"]);

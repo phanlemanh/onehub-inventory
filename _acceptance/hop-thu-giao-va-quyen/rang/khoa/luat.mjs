@@ -75,13 +75,16 @@ const cameWithAnother = (s, v, n, side) =>
 
 /**
  * May a number of this side be called? Nobody knows whose unit it is when its owner was recorded by a number that two sides may
- * have. Then the side is called only for somebody who came with another one: with nothing known, no number is surely the owner's.
+ * have. Then the side is called only when it is the one side left that this person never came with: with nothing known, or two
+ * sides left, no number is surely the owner's. A unit both of two contacts owned before they were merged is surely of both.
  */
-const isCalled = (s, v, c, side) => {
+const isCalled = (s, v, c, side, off) => {
   const cameBy = s.found.filter((f) => f.conv === v.id).map((f) => covers(s, number(s, f.number)))
     .filter((of) => of.length === 1 && root(s, of[0]) === c).map(([of]) => of);
-  return sidesAt(s, c).length === 1 || s.units.some((u) => u.live && u.side === side && root(s, u.at) === c) ||
-    (cameBy.length > 0 && !cameBy.includes(side));
+  const all = sidesAt(s, c);
+  const isOf = (u) => u.side === side || (all.length === 2 && u.wasBoth);
+  return all.length === 1 || s.units.some((u) => u.live && root(s, u.at) === c && isOf(u)) ||
+    (cameBy.length > 0 && !cameBy.includes(side) && (off.sureRest || all.every((x) => x === side || cameBy.includes(x))));
 };
 
 /** A number that cannot have come from this person: of a side with a live unit, not carried over, older than the start. */
@@ -90,7 +93,7 @@ export const isSure = (s, n, v, c, off = {}) => {
   return (
     standingAt(s, c).includes(n) && start !== null && (off.sureHour || n.at < start) &&
     askedSides(s, c, true).some(
-      (x) => (off.sureUnit || isCalled(s, v, c, x)) && (off.sureSide || covers(s, n).includes(x)) && (off.sureLate || !isLate(s, n) || !cameWithAnother(s, v, n, x)),
+      (x) => (off.sureUnit || isCalled(s, v, c, x, off)) && (off.sureSide || covers(s, n).includes(x)) && (off.sureLate || !isLate(s, n) || !cameWithAnother(s, v, n, x)),
     )
   );
 };

@@ -328,6 +328,13 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
       pressed.push(request.postData() ?? "");
   });
   const search = findPerson(G);
+  const nobody = G.getByRole("option", { name: "Không giao cho ai" });
+  /** Opens the list, and waits until the letters and the names are there: a letter typed sooner is lost. */
+  const openNames = async (at: string) => {
+    await charge(G).click();
+    await expect(search, at).toBeFocused();
+    await expect(nobody, at).toBeVisible();
+  };
 
   for (const [width, height] of [
     [1440, 900],
@@ -338,9 +345,7 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
     // Somebody who is there, then three nobody is called: «Kho» begins «Không giao cho ai», the other two have marks and spaces.
     for (const name of [w.E.name, "Khoa B", "Đỗ Ân B", "[Tên] Ẩn Danh"]) {
       const at = `${width}, «${name}»`;
-      await charge(G).click();
-      await expect(search, at).toBeFocused();
-      await expect(G.getByRole("option", { name: "Không giao cho ai" }), at).toBeVisible();
+      await openNames(at);
       await typeKeys(G, name);
       await expect(search, `${at}: letters are lost`).toHaveValue(name);
       await nowhereElse(G);
@@ -364,14 +369,13 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
       expect(pressed, `${at}: given by Enter with nobody in the list`).toEqual([]);
     }
     // Enter right after it opened, and with several left: nobody was gone to, so nobody is given it.
-    await charge(G).click();
-    await expect(G.getByRole("option", { name: "Không giao cho ai" })).toBeVisible();
+    await openNames(`${width}`);
     await G.keyboard.press("Enter");
     await expect(search, `${width}: the list is still open`).toHaveCount(0);
     expect(pressed, `${width}: given by Enter right after the list opened`).toEqual([]);
-    await charge(G).click();
+    await openNames(`${width}`);
     await typeKeys(G, "[Tên]");
-    await expect(G.getByRole("option", { name: "Không giao cho ai" })).toHaveCount(0);
+    await expect(nobody).toHaveCount(0);
     expect(await G.getByRole("option").count(), `${width}: several are left`).toBeGreaterThan(1);
 
     // The mouse lies still over the list, and the names move under it as they are fewer.
@@ -381,7 +385,7 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
     await G.mouse.move(second.x + 20, second.y + second.height / 2, { steps: 3 });
     await expect(lit, `${width}: a mouse that moves there lights a name`).toHaveCount(1);
     await typeKeys(G, "[Tên]");
-    await expect(G.getByRole("option", { name: "Không giao cho ai" })).toHaveCount(0);
+    await expect(nobody).toHaveCount(0);
     await G.waitForTimeout(300);
     await expect(lit, `${width}: lit by a mouse that lies still`).toHaveCount(0);
 
@@ -394,11 +398,19 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
     for (const from of [search, rowOf(w.F.name)]) {
       await G.mouse.move(...(await middle(from)));
       await G.mouse.down();
-      await G.mouse.move(...(await middle(rowOf(w.E.name))), { steps: 6 });
-      await expect(rowOf(w.E.name)).toHaveAttribute("data-highlighted", "");
+      const [x, y] = await middle(rowOf(w.E.name));
+      await G.mouse.move(x, y, { steps: 6 });
+      // Pressed on a name, the browser tells of no moving until it is let go, so only a mouse pressed elsewhere lights the way.
+      if (from === search) await expect(rowOf(w.E.name)).toHaveAttribute("data-highlighted", "");
       await G.mouse.up();
       expect(pressed, `${width}: given by letting go of the mouse`).toEqual([]);
       await expect(search, `${width}: letting go closed the list`).toBeVisible();
+      await G.mouse.move(x + 6, y, { steps: 3 });
+      await expect(rowOf(w.E.name), `${width}: a mouse that goes to a name`).toHaveAttribute(
+        "data-highlighted",
+        "",
+      );
+      expect(pressed, `${width}: given by going there`).toEqual([]);
     }
     await G.keyboard.press("Escape");
     await expect(search).toHaveCount(0);
@@ -418,11 +430,35 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
     expect(filled, "no box the browser could fill").toBeGreaterThan(0);
     expect(pressed, `${width}: given by the browser`).toEqual([]);
 
-    await charge(G).click();
+    await openNames(`${width}`);
     await typeKeys(G, "Khoa B");
     await expect(G.getByText("Không có ai tên như vậy."), `${width}`).toBeVisible();
     await expect(G.getByRole("option"), `${width}`).toHaveCount(0);
     await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+
+    // A window so low that the names have to be scrolled: the mouse lights the first, then only its wheel turns.
+    await G.setViewportSize({ width, height: 320 });
+    await openNames(`${width}, a low window`);
+    const names = G.locator('[data-slot="combobox-list"]');
+    const away = await names.evaluate((el) => el.scrollHeight - el.clientHeight);
+    const first = G.getByRole("option").first();
+    const at = (await first.boundingBox())!;
+    expect(away, `${width}: the names do not have to be scrolled`).toBeGreaterThan(at.height);
+    await G.mouse.move(at.x + 20, at.y + at.height / 2, { steps: 3 });
+    await expect(first, `${width}: a mouse that moves there lights a name`).toHaveAttribute(
+      "data-highlighted",
+      "",
+    );
+    await G.mouse.wheel(0, away);
+    await expect.poll(() => names.evaluate((el) => el.scrollTop)).toBeGreaterThan(at.height);
+    await expect(
+      first,
+      `${width}: the light stays on a name that is wheeled away`,
+    ).not.toHaveAttribute("data-highlighted", "");
+    expect(pressed, `${width}: given by the wheel`).toEqual([]);
+    await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
   }
   expect(await assignmentOf(w, id), "given without a word on the screen").toBe(given);
 });

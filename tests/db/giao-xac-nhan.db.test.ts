@@ -61,6 +61,7 @@ vi.mock("server-only", () => ({}));
 const Q = "0900000001"; // the owner's
 const P = "0900000002"; // the one the stranger gives
 const LATER = "0900000003";
+const THIRD = "0900000004";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -113,6 +114,16 @@ const LOCKS: Record<string, (w: World) => Promise<Locked>> = {
     return { talk, A, listing, number: Q };
   },
 };
+/** A unit LA keeps, that has no owner yet. */
+const free = async (w: World) =>
+  (
+    await one<{ id: string }>(
+      w,
+      `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+       values (gen_random_uuid(), $1, 'Incomplete', 3000000000, $2, '[Tên]') returning id`,
+      [w.A, w.id.LA],
+    )
+  ).id;
 const first = LOCKS["gave the number of an owner nobody is found by"]!;
 
 describe("mo khoa", () => {
@@ -178,21 +189,14 @@ describe("mo khoa", () => {
     async (_, hadOne) => {
       const w = await make(`can_khong_ro_${hadOne ? "hai" : "mot"}`);
       const { addOwner, merge } = doors(w);
-      const free = () =>
-        one<{ id: string }>(
-          w,
-          `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
-         values (gen_random_uuid(), $1, 'Incomplete', 3000000000, $2, '[Tên]') returning id`,
-          [w.A, w.id.LA],
-        ).then((r) => r.id);
       const [A, B] = [await contact(w, [Q]), await contact(w, [P])];
-      if (hadOne) await addOwner(await free(), Q);
+      if (hadOne) await addOwner(await free(w), Q);
       await age(w, DAY);
       const talk = await stranger(w, "x");
       await find(w, B, P, "x");
       await merge(B, A);
       await phones(w, A, [Q, P, LATER]);
-      await addOwner(await free(), LATER);
+      await addOwner(await free(w), LATER);
       await find(w, A, Q, null);
       await find(w, A, LATER, null);
       expect(await sent(w, "TL", talk)).toBe("locked");
@@ -207,6 +211,27 @@ describe("mo khoa", () => {
       expect(await sent(w, "TL", talk)).toBe("locked");
     },
   );
+
+  it("three contacts merged and a unit nobody knows the side of: a number the stranger may have brought is not called", async () => {
+    const w = await make("ba_lien_he");
+    const { addOwner, merge } = doors(w);
+    // The third contact is the stranger's too, and nothing in the book says so.
+    const D = await contact(w, [THIRD]);
+    await age(w, DAY);
+    const [A, B] = [await contact(w, [Q]), await contact(w, [P])];
+    await age(w, DAY);
+    const talk = await stranger(w, "x");
+    await find(w, B, P, "x");
+    await merge(B, A);
+    await merge(D, A);
+    await phones(w, A, [Q, P, THIRD, LATER]);
+    await addOwner(await free(w), LATER);
+    for (const number of [Q, THIRD, LATER]) await find(w, A, number, null);
+    expect(await sent(w, "TL", talk)).toBe("locked");
+    expect(await card(w, "TL", talk), "dialog offers a number of the third contact").toEqual({
+      why: "no-sure-number",
+    });
+  });
 
   it("an owner of two units on two sides, who writes from a number of their own: a call opens it", async () => {
     const w = await make("chu_hai_ben");
@@ -224,6 +249,127 @@ describe("mo khoa", () => {
     expect(shown, "the owner of both has no way to be opened").toMatchObject({ contact: A });
     expect(await confirm(w, "TL", talk, shown.number)).toEqual({ confirmed: true });
     expect(await sent(w, "TL", talk)).toBe("sent");
+  });
+
+  it.each([
+    ["Zalo shows them by it", "x"],
+    ["Zalo shows nobody", null],
+  ])(
+    "one owner, two contacts on one unit, merged, %s: the number from before is called",
+    async (_, seen) => {
+      const w = await make(`mot_chu_hai_lien_he_${seen ?? "khong"}`);
+      const { addOwner, removeOwner, merge } = doors(w);
+      const listing = await free(w);
+      const [A, B] = [await contact(w, [Q]), await contact(w, [P])];
+      await addOwner(listing, Q);
+      await addOwner(listing, P);
+      await age(w, DAY);
+      const talk = await stranger(w, "x");
+      if (!seen) expect(await claim(w, "TL", talk, Q)).toBe("saved");
+      await find(w, A, Q, seen);
+      await merge(B, A);
+      await find(w, A, P, null);
+      expect(await sent(w, "TL", talk)).toBe("locked");
+      const shown = await card(w, "TL", talk);
+      expect(shown, "an owner of two contacts lost the number to call").toMatchObject({
+        contact: A,
+        tail: Q.slice(-3),
+      });
+
+      // The number of the second contact is taken off the book: the first one is still the owner's.
+      await phones(w, A, [Q]);
+      if (seen) await find(w, A, Q, seen);
+      const still = await card(w, "TL", talk);
+      expect(still, "an owner of two contacts lost the number to call").toMatchObject({
+        tail: Q.slice(-3),
+      });
+
+      // The way out without a call: the unit's owner is recorded again by the number that is surely theirs.
+      const F = await invite(w, "F", "ListAgent");
+      await assign(w, talk, F);
+      await expect(removeOwner(listing, F), "whoever does not keep the unit").rejects.toThrow(
+        "403",
+      );
+      await expect(addOwner(listing, Q, "LA")).rejects.toThrow("already-owner");
+      await removeOwner(listing, "LA");
+      await addOwner(listing, Q, "LA");
+      expect(await sent(w, "TL", talk)).toBe(seen ? "sent" : "locked");
+      if (seen) return;
+      expect(await confirm(w, "TL", talk, (await card(w, "TL", talk)).number)).toEqual({
+        confirmed: true,
+      });
+      expect(await sent(w, "TL", talk)).toBe("sent");
+    },
+  );
+
+  it("two contacts merged, then a third one: three sides are not two, and the unit recorded again opens the way", async () => {
+    const w = await make("gop_hai_lan");
+    const { addOwner, removeOwner, merge } = doors(w);
+    const listing = await free(w);
+    const [A, B, C] = [await contact(w, [Q]), await contact(w, [P]), await contact(w, [THIRD])];
+    await addOwner(listing, Q);
+    await addOwner(listing, P);
+    await age(w, DAY);
+    const talk = await stranger(w, "x");
+    expect(await claim(w, "TL", talk, Q)).toBe("saved");
+    await find(w, A, Q, null);
+    await merge(B, A);
+    await find(w, A, P, null);
+    expect(await card(w, "TL", talk)).toMatchObject({ tail: Q.slice(-3) });
+
+    await merge(C, A);
+    await find(w, A, THIRD, null);
+    expect(await card(w, "TL", talk), "three sides are taken for two").toEqual({
+      why: "no-sure-number",
+    });
+    await removeOwner(listing, "LA");
+    await addOwner(listing, Q, "LA");
+    expect(await card(w, "TL", talk), "no way out for the owner").toMatchObject({
+      contact: A,
+      tail: Q.slice(-3),
+    });
+  });
+
+  it("a stranger once recorded as the owner by mistake, taken off by hand and then merged: not called", async () => {
+    const w = await make("ghi_nham_roi_go");
+    const { addOwner, removeOwner, merge } = doors(w);
+    const listing = await free(w);
+    const B = await contact(w, [P]);
+    await age(w, DAY);
+    const A = await contact(w, [Q]);
+    await addOwner(listing, P);
+    await removeOwner(listing);
+    await age(w, DAY);
+    const talk = await stranger(w, "x");
+    await find(w, B, P, "x");
+    await merge(B, A);
+    await phones(w, A, [Q, P, LATER]);
+    await addOwner(listing, LATER);
+    for (const number of [Q, LATER]) await find(w, A, number, null);
+    expect(
+      await card(w, "TL", talk),
+      "whoever was taken off by hand counts as an owner",
+    ).toMatchObject({ contact: A, tail: Q.slice(-3) });
+  });
+
+  it("a unit both owned is recorded again by a number typed after the merge: nobody knows any more", async () => {
+    const w = await make("ghi_lai_so_moi");
+    const { addOwner, removeOwner, merge } = doors(w);
+    const listing = await free(w);
+    const [A, B] = [await contact(w, [Q]), await contact(w, [P])];
+    await addOwner(listing, Q);
+    await addOwner(listing, P);
+    await age(w, DAY);
+    const talk = await stranger(w, "x");
+    expect(await claim(w, "TL", talk, Q)).toBe("saved");
+    await merge(B, A);
+    await phones(w, A, [Q, P, LATER]);
+    await removeOwner(listing);
+    await addOwner(listing, LATER);
+    for (const number of [Q, P, LATER]) await find(w, A, number, null);
+    expect(await card(w, "TL", talk), "an owner taken off by hand is still called").toEqual({
+      why: "no-sure-number",
+    });
   });
 
   it("whoever was set aside and has the owner's number now: a call opens it", async () => {
