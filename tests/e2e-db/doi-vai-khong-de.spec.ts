@@ -11,6 +11,7 @@ import pg from "pg";
 import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { MEMBERS_COPY } from "../../src/app/(app)/settings/members/copy";
 import type { Role } from "../../src/generated/ontology";
+import { chupAnh } from "../e2e/sua-trang";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -169,7 +170,7 @@ async function pictures(page: Page, info: TestInfo, now: readonly Role[]) {
         .map((v) => `${colorScheme} ${v.id}`),
     ).toEqual([]);
     if (folder)
-      await page.screenshot({
+      await chupAnh(page, {
         path: join(
           folder,
           `doi-vai-${info.project.name}-${colorScheme === "light" ? "sang" : "toi"}.png`,

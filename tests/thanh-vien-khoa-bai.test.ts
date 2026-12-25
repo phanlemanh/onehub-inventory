@@ -112,12 +112,49 @@ export const ROW_18A_IDENTITY_GRANTS = [
   '      "member_handovers:UPDATE",',
 ];
 
+/**
+ * Row doi-vai-khong-de-len-nhau (supervisor ruling G-2612-1, 2026-12-26): a save of roles now also says which roles the
+ * person saw, and is refused without them (case doi-vai-thieu-bo-cu of tests/db/doi-vai-khong-de.db.test.ts). So the
+ * helper that saves roles sends the ones held now, and the check of another company's member also calls the database
+ * function straight, because the door now answers before it. This whole swap, word for word and once, is allowed; a
+ * part of it, or one line more, is not.
+ */
+export const ROLES_SEEN_SWAP = [
+  "-const setRoles = (w: World, userId: string, roles: unknown, cookie?: string) =>",
+  '-  w.members.setRoles(req(`${MEMBERS}/${userId}/roles`, "PUT", { roles }, cookie), userId);',
+  "+/** Sends the roles the person holds now as the ones seen, as a dialog opened this moment does. */",
+  "+const setRoles = async (w: World, userId: string, roles: unknown, cookie?: string) => {",
+  "+  const seen = (await rolesOf(w, w.p.A, userId)) ?? (await rolesOf(w, w.p.B, userId));",
+  "+  return w.members.setRoles(",
+  '+    req(`${MEMBERS}/${userId}/roles`, "PUT", { seen, roles }, cookie),',
+  "+    userId,",
+  "+  );",
+  "+};",
+  "+  // The door asks who is in the company before it calls the function; the function refuses on its own too.",
+  "+  const [answer] = await direct<{ status: string }>(",
+  "+    w,",
+  "+    w.p.id.P,",
+  "+    w.p.A,",
+  '+    "select app.member_set_roles($1, $2) as status",',
+  '+    [w.p.id.X, ["CompanyAdmin"]],',
+  "+  );",
+  "+  const after = await rolesOf(w, w.p.B, w.p.id.X);",
+  '+  if (answer?.status !== "not-member" || JSON.stringify(after) !== JSON.stringify(["BuyerAgent"]))',
+  '+    throw new Error("doi-vai-nguoi-san-khac: đổi được vai người của sàn khác");',
+];
+
 /** Lines of a unified diff of an unchanged-by-rule file beyond row 19a's three and row 18a's eight identity-grant lines. */
 export function beyondRow19a(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
   const left = [...ROW_19A_IDENTITY_GRANTS, ...ROW_18A_IDENTITY_GRANTS];
+  const rest = [...lines];
+  const whole = ROLES_SEEN_SWAP.every((l) => {
+    const at = rest.indexOf(l);
+    if (at >= 0) rest.splice(at, 1);
+    return at >= 0;
+  });
   const bad: string[] = [];
-  for (const l of lines) {
+  for (const l of whole ? rest : lines) {
     const at = l.startsWith("+") ? left.indexOf(l.slice(1)) : -1;
     if (at >= 0) left.splice(at, 1);
     else bad.push(l.slice(1));
@@ -218,6 +255,15 @@ describe("row 9 tests keep their words (row 9c)", () => {
       expect(beyondRow19a([...row18a, `+${extra}`].join("\n"))).toEqual([extra]);
     expect(beyondRow19a([...row18a, `+${ROW_18A_IDENTITY_GRANTS[2]}`].join("\n"))).toEqual([
       ROW_18A_IDENTITY_GRANTS[2],
+    ]);
+  });
+
+  it("the swap of the roles seen is allowed whole, word for word; a part of it, or one line more, is caught", () => {
+    expect(beyondRow19a(ROLES_SEEN_SWAP.join("\n"))).toEqual([]);
+    for (let i = 0; i < ROLES_SEEN_SWAP.length; i++)
+      expect(beyondRow19a(ROLES_SEEN_SWAP.filter((_, at) => at !== i).join("\n"))).toHaveLength(20);
+    expect(beyondRow19a([...ROLES_SEEN_SWAP, "-  expect(held).toEqual(1);"].join("\n"))).toEqual([
+      "  expect(held).toEqual(1);",
     ]);
   });
 
