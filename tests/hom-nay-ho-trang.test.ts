@@ -1,4 +1,4 @@
-// Row 14 (hom-nay), E10: the sixth page family «Trang chủ» stands in every place that names families, and its file says
+// Row 14 (hom-nay), E10: the page family «Trang chủ» stands in every place that names families, and its file says
 // both ways which task list moves which measure. Owner's words at the Scope Gate, ledger d-20261209T002953Z-42 (Hỏi-6).
 import { readFileSync } from "node:fs";
 
@@ -26,7 +26,7 @@ describe("page family Trang chủ (row 14)", () => {
     const c7 = read("design/ia.md")
       .split("\n")
       .find((l) => l.startsWith("| C-7 |"));
-    expect(c7, "sau-ho-trang: C-7 chưa nêu sáu họ").toMatch(/Sáu họ trang:.*Trang chủ/);
+    expect(c7, "sau-ho-trang: C-7 chưa nêu đủ họ").toMatch(/Bảy họ trang:.*Trang chủ, Hộp thư/);
 
     expect(read("design/screens/_shared.yaml"), "sau-ho-trang: families thiếu home").toMatch(
       /^ {2}home: Trang chủ$/m,

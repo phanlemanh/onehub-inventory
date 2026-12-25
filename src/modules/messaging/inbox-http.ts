@@ -1,0 +1,137 @@
+// The doors of a person on the inbox (row ZL-2). Each opens the shared action door before it reads the body; the row rules and
+// the functions of migration 072 ask again. A body names one conversation or one number, never a receiver.
+import { z } from "zod";
+
+import type { ActionName } from "@/modules/identity";
+import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
+
+import {
+  addNote,
+  findOwner,
+  markConversation,
+  readConversation,
+  readInbox,
+  sendMessage,
+} from "./conversation-store";
+import { errorCode } from "./service-http";
+import { LIMITS } from "./service-protocol";
+import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
+import { readOutcome } from "./tasks";
+
+export interface InboxDeps {
+  door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;
+  withCompany<T>(
+    pool: DbPool,
+    ctx: { userId: string; companyId: string },
+    fn: (client: DbClient) => Promise<T>,
+  ): Promise<T>;
+}
+
+type OfOne = (req: Request, id: string) => Promise<Response>;
+export type InboxHandlers = {
+  list(req: Request): Promise<Response>;
+  open: OfOne;
+  send: OfOne;
+  note: OfOne;
+  mark: OfOne;
+  find(req: Request): Promise<Response>;
+  task: OfOne;
+};
+
+const STATUS = {
+  unauthenticated: 401,
+  forbidden: 403,
+  "bad-request": 400,
+  "not-found": 404,
+  conflict: 409,
+  "server-error": 500,
+} as const;
+type Problem = keyof typeof STATUS;
+const error = (code: Problem) => Response.json({ error: code }, { status: STATUS[code] });
+
+const refused = (why: unknown) => Response.json({ error: "conflict", why }, { status: 409 });
+
+const Id = z.uuid();
+const Seq = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+const Written = z.strictObject({
+  requestId: Id,
+  text: z
+    .string()
+    .max(LIMITS.sendChars)
+    .refine((text) => text.trim() !== "" && !text.includes("\u0000"))
+    // Half of a pair of characters cannot be stored.
+    .transform((text) => text.replace(/\p{Surrogate}/gu, "\uFFFD")),
+});
+const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
+const Find = z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) });
+const Page = z.object({
+  conversation: z.string().optional(),
+  before: z.coerce.number().pipe(Seq).optional(),
+});
+const Nothing = z.unknown();
+
+const json = (req: Request) => req.json().catch(() => undefined);
+const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
+const nothing = async () => undefined;
+
+export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
+  const handler =
+    <Body>(
+      action: ActionName,
+      read: (req: Request) => Promise<unknown>,
+      body: z.ZodType<Body>,
+      run: (
+        client: DbClient,
+        id: string,
+        body: Body,
+        who: OpenedDoor["ctx"],
+      ) => Promise<object | Problem>,
+    ) =>
+    async (req: Request, id: string | null): Promise<Response> => {
+      try {
+        const door = await deps.door(req, action);
+        if (typeof door === "string") return error(door);
+        const drawnFor = req.headers.get(TAB_OWNER);
+        if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
+          return refused(ANOTHER_OWNER);
+        if (id !== null && !Id.safeParse(id).success) return error("not-found");
+        const parsed = body.safeParse(await read(req));
+        if (!parsed.success) return error("bad-request");
+        const result = await deps.withCompany(door.pool, door.ctx, (client) =>
+          run(client, id ?? "", parsed.data, door.ctx),
+        );
+        if (typeof result === "string") return error(result);
+        // Refused by a rule of the conversation or of the day: the screen says which one.
+        if ("refused" in result) return refused(result.refused);
+        return Response.json(result, { headers: { "cache-control": "no-store" } });
+      } catch (err) {
+        console.error("[messaging] inbox call failed:", errorCode(err));
+        return error("server-error");
+      }
+    };
+  const list = handler("viewConversations", nothing, Nothing, (client) => readInbox(client));
+  const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
+    findOwner(client, body),
+  );
+  const open = handler("viewConversations", query, Page, readConversation);
+  return {
+    list: (req) => list(req, null),
+    open: (req, id) => {
+      // The other half of the address, and like the first one: cut short in a pasted link, it is no conversation.
+      const named = new URL(req.url).searchParams.get("conversation");
+      return open(req, named === null || Id.safeParse(named).success ? id : named);
+    },
+    send: handler("sendMessage", json, Written, sendMessage),
+    note: handler("addInternalNote", json, Written, (client, id, body, who) =>
+      addNote(client, who, id, body),
+    ),
+    mark: handler("changeConversationStatus", json, Marked, markConversation),
+    find: (req) => find(req, null),
+    task: handler(
+      "findOwnerOnZalo",
+      nothing,
+      Nothing,
+      async (client, id) => (await readOutcome(client, id)) ?? "not-found",
+    ),
+  };
+}

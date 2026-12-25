@@ -1,0 +1,1 @@
+ZL-2: before grading round 2 a failed list stays told, a link cut short is an old link, a lookup uses a number the owner still has; two older browser tests know the inbox in the list agent's bottom bar — https://github.com/phanlemanh/onehub-inventory/pull/430

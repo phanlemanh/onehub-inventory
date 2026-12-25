@@ -8,6 +8,7 @@ export type Status = "built" | "planned";
 
 export interface Screen {
   id: string;
+  /** The address the browser suites open. The register keeps the route's pattern; see `addressOf`. */
   route: string;
   title: string | null;
   title_text: string | null;
@@ -44,6 +45,14 @@ export class RegisterError extends Error {
   }
 }
 
+/**
+ * The address of a route that a person can be at: its optional last part, `[[...contact]]`, left out. Typed as it stands
+ * in the register it names a contact called `[[...contact]]`, and the suites then measure the answer to a broken link in
+ * place of the screen (row ZL-2).
+ */
+export const addressOf = (route: string): string =>
+  route.replace(/\/\[\[\.\.\.[^\]/]+\]\]$/, "") || "/";
+
 /** Read the register under `root` (default: SCREENS_ROOT, else the repo). A wrong register throws. */
 export function loadRegister(root = process.env["SCREENS_ROOT"] ?? REPO_ROOT): Register {
   const out = execFileSync("python3", [BRIDGE, "--root", root], {
@@ -52,7 +61,10 @@ export function loadRegister(root = process.env["SCREENS_ROOT"] ?? REPO_ROOT): R
   });
   const data = JSON.parse(out) as Register & { errors: string[] };
   if (data.errors.length > 0) throw new RegisterError(data.errors);
-  return { roles: data.roles, screens: data.screens };
+  return {
+    roles: data.roles,
+    screens: data.screens.map((s) => ({ ...s, route: addressOf(s.route) })),
+  };
 }
 
 /**

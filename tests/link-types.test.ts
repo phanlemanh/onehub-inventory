@@ -337,9 +337,12 @@ const APPROVED_DEPENDENCIES = new Set([
   // Row ZL-1 (noi-zalo-cua-san, owner's plan approval 2026-12-22): the doors of the messaging channel open the identity
   // door (wiki/decisions/0093-zalo-cua-san.md).
   "messaging → identity",
-  // Row ZL-6 (tra-loi-thanh-ket-qua-goi, owner's plan approval 2026-12-25): an owner's reply is read for the units of
-  // listings, and masked by the one redaction rule, which imports owns (wiki/decisions/0107-tra-loi-thanh-ket-qua-goi.md).
+  // Row ZL-2 (hop-thu-doc-va-tra-loi, owner's plan approval 2026-12-24): the inbox shows the owner's name from contacts and the
+  // units the person keeps from listings; neither knows messaging (wiki/decisions/0101-hop-thu-zalo.md).
+  "messaging → contacts",
   "messaging → listings",
+  // Row ZL-6 (tra-loi-thanh-ket-qua-goi, owner's plan approval 2026-12-25): an owner's reply is masked by the one
+  // redaction rule, which imports owns (wiki/decisions/0107-tra-loi-thanh-ket-qua-goi.md).
   "messaging → imports",
   "listings → contacts",
   "contacts → identity",

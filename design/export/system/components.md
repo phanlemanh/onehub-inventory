@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 2760998b43e8. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 0e10a6d3813b. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
@@ -21,6 +21,10 @@ Written from the design ledgers at 2760998b43e8. Do not change it here: change a
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, controlBesideName, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
+- **PaneSheet** (organism), `src/components/candidate/pane-sheet.tsx`: open, onOpenChange, title, about
+- **PaneState** (molecule), `src/components/candidate/pane-state.tsx`: icon, title, action
+- **PaneWaiting** (molecule), `src/components/candidate/pane-state.tsx`: rows
+- **Working** (molecule), `src/components/candidate/pane-state.tsx`
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **OutsidePhoneToolbar** (organism), `src/components/candidate/phone-list.tsx`
@@ -201,6 +205,7 @@ Written from the design ledgers at 2760998b43e8. Do not change it here: change a
 - **SecondColumnNav** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles
 - **SecondColumn** (template), `src/components/templates/app-shell/second-column.tsx`: items, roles, initialOpen, initialWidth
 - **NavSheetClose** (template), `src/components/templates/app-shell/sheet-close.tsx`
+- **FillFrame** (template), `src/components/templates/fill-frame.tsx`: covers
 - **LoginLayout** (template), `src/components/templates/login-layout.tsx`: heading, lead, footer
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action
@@ -219,6 +224,10 @@ Written from the design ledgers at 2760998b43e8. Do not change it here: change a
 - **AvatarGroup** (atom), `src/components/ui/avatar.tsx`
 - **AvatarGroupCount** (atom), `src/components/ui/avatar.tsx`
 - **AvatarBadge** (atom), `src/components/ui/avatar.tsx`
+- **BubbleGroup** (atom), `src/components/ui/bubble.tsx`
+- **Bubble** (atom), `src/components/ui/bubble.tsx`: align
+- **BubbleContent** (atom), `src/components/ui/bubble.tsx`: render
+- **BubbleReactions** (atom), `src/components/ui/bubble.tsx`
 - **ButtonGroup** (molecule), `src/components/ui/button-group.tsx`
 - **ButtonGroupSeparator** (molecule), `src/components/ui/button-group.tsx`: orientation
 - **ButtonGroupText** (molecule), `src/components/ui/button-group.tsx`: render
@@ -307,6 +316,18 @@ Written from the design ledgers at 2760998b43e8. Do not change it here: change a
 - **ItemHeader** (molecule), `src/components/ui/item.tsx`
 - **ItemFooter** (molecule), `src/components/ui/item.tsx`
 - **Label** (atom), `src/components/ui/label.tsx`
+- **MessageScrollerProvider** (molecule), `src/components/ui/message-scroller.tsx`
+- **MessageScroller** (molecule), `src/components/ui/message-scroller.tsx`
+- **MessageScrollerViewport** (molecule), `src/components/ui/message-scroller.tsx`
+- **MessageScrollerContent** (molecule), `src/components/ui/message-scroller.tsx`
+- **MessageScrollerItem** (molecule), `src/components/ui/message-scroller.tsx`: scrollAnchor
+- **MessageScrollerButton** (molecule), `src/components/ui/message-scroller.tsx`: direction, render, variant, size
+- **MessageGroup** (atom), `src/components/ui/message.tsx`
+- **Message** (atom), `src/components/ui/message.tsx`: align
+- **MessageAvatar** (atom), `src/components/ui/message.tsx`
+- **MessageContent** (atom), `src/components/ui/message.tsx`
+- **MessageFooter** (atom), `src/components/ui/message.tsx`
+- **MessageHeader** (atom), `src/components/ui/message.tsx`
 - **Popover** (atom), `src/components/ui/popover.tsx`
 - **PopoverContent** (atom), `src/components/ui/popover.tsx`: align, alignOffset, side, sideOffset
 - **PopoverDescription** (atom), `src/components/ui/popover.tsx`
