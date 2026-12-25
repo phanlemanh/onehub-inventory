@@ -629,8 +629,10 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // check of the name a message or a note carries (app.messaging_author_name, run by trigger only, execute revoked from
     // public; same ledger d-20261225T084053Z-72): 32 + 3 + 1;
     // and row ZL-4's names of who looked or invited, and whether a contact was removed from the brokerage (migration 073:
-    // app.messaging_member_names, app.messaging_contact_removed; the owner said yes to the second on 25/12, decision 0102): 38.
-    expect(await checkIdentityRoleNarrow(w)).toBe(38);
+    // app.messaging_member_names, app.messaging_contact_removed; the owner said yes to the second on 25/12, decision 0102): 36 + 2,
+    // and its look, at the end of an erasure, at who was tied to a conversation meanwhile (073 again:
+    // app.messaging_nobody_left_behind, run by a trigger only, which reads and refuses): 39.
+    expect(await checkIdentityRoleNarrow(w)).toBe(39);
   });
 });
 

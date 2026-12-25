@@ -247,8 +247,13 @@ export class People {
     const before = this.state.relations?.[contactId];
     if (!end.out && !(await this.read(contactId))) {
       if (end.barred) this.bar(contactId);
-      else if (end.found) this.guess(contactId, viewOf(end.found));
-      else if (end.missed && (!before || before.known === "never"))
+      else if (end.found) {
+        // What the page knew of an invitation holds until our own server says otherwise.
+        const { invitation } = before ?? {};
+        const mark = invitation && { invitation: { ...invitation, lookedSince: true } };
+        if (!end.found.attached) this.guess(contactId, { ...viewOf(end.found), ...mark });
+        else if (before?.known !== "person") this.guess(contactId, viewOf(end.found));
+      } else if (end.missed && (!before || before.known === "never"))
         this.guess(contactId, { ...NEVER, known: "not-found" });
     }
     // Nobody looks at this owner any more: the name and the picture are for the one visit.

@@ -2525,6 +2525,8 @@ const REVIEWED_DEFINERS = [
   // the brokerage — the owner said yes to the second on 25/12 (decision 0102).
   "app.messaging_member_names",
   "app.messaging_contact_removed",
+  // And the last look of an erasure: a trigger that reads ids and the erase mark, changes nothing, and nobody may call.
+  "app.messaging_nobody_left_behind",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

@@ -871,7 +871,11 @@ insert into ham_cho_phep values
   -- 073_quan_he_zalo.sql (hàng ZL-4): the names of who looked an owner up or invited them, of the session's company, for a
   -- person who may look one up; the owner approved the plan that names it at Gate 1.5 (2026-12-24). The case
   -- quan-he-zalo-theo-san holds it.
-  ('app.messaging_member_names', 'quy_hang_identity', 'so-co-zalo-va-ket-ban#d-20261224T074845Z-78');
+  ('app.messaging_member_names', 'quy_hang_identity', 'so-co-zalo-va-ket-ban#d-20261224T074845Z-78'),
+  -- An erasure looks a last time whether a conversation moved to a contact nobody was told of, and goes back whole if so. It
+  -- reads ids and the erase mark, which its role could read already, and changes nothing. The case is in
+  -- tests/db/ket-ban-nhac-xoa.db.test.ts.
+  ('app.messaging_nobody_left_behind', 'quy_hang_identity', 'so-co-zalo-va-ket-ban#d-20261225T134603Z-180');
 do $$
 declare r record; k int := 0;
 begin

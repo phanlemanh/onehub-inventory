@@ -159,6 +159,54 @@ describe("looking an owner up", () => {
     expect(spot().said).toMatch(/không có/);
   });
 
+  it.each([
+    ["not a friend", view()],
+    ["invited", invited()],
+    ["being invited", invited({ state: "going" })],
+    ["nobody knows whether it went", invited({ state: "unclear" })],
+  ])(
+    "one tied to another contact, the owner's other person is %s, and the server does not say: that stays, beside why",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, attached: true };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known(), "what was known of the owner is lost").toEqual(before);
+      expect(spot().said).toMatch(/đang gắn với một liên hệ khác/);
+    },
+  );
+
+  it("one tied to another contact, nobody known before, and the server does not say: that is known", async () => {
+    answers["GET /lookups/t1"] = { ...FOUND, attached: true };
+    answers["GET /relations/a"] = 500;
+    void people.look("a");
+    await pass(0);
+    expect(known()?.known).toBe("attached");
+    expect(spot().said).toBeUndefined();
+  });
+
+  it.each([
+    ["an invitation that went", invited(), "none", "asked", null],
+    ["one on its way", invited({ state: "going" }), "none", "going", null],
+    ["one that went, past day 30", invited({ held: false }), "none", "none", "invite"],
+    ["one nobody knows of", invited({ state: "unclear" }), "none", "none", "invite"],
+    ["one nobody knows of, and it did go", invited({ state: "unclear" }), "asked", "asked", null],
+    ["one that went, and they are friends now", invited(), "friend", "friend", null],
+  ] as const)(
+    "found again after %s, and the server does not say: the invitation is not forgotten",
+    async (_, before, relation, says, offers) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, relation, conversationId: "talk-x" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(standing(known()!)).toMatchObject({ says, offers });
+    },
+  );
+
   it("the name and the picture go when nobody looks at the owner any more", async () => {
     people = new People({ offer: OFFER, relations: { a: NEVER } }, drafts);
     const leave = people.watch("a");

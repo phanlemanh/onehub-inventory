@@ -482,14 +482,55 @@ describe("ghi quan he", () => {
     expect(await relationOf(w, owner)).toBeUndefined();
   });
 
-  it("the inbox's own lookup did not ask Zalo about friendship: it changes nothing known", async () => {
-    const { w, owner, conversation } = await make("khong_the");
+  const FORGOTTEN = "a friend is forgotten when Zalo does not say";
+  it.each([
+    ["the inbox", false],
+    ["the contacts", true],
+  ])(
+    "looked up again from %s and Zalo does not say: still a friend, only who looked and when change",
+    async (_, card) => {
+      const { w, owner, conversation } = await make(`van_la_ban_${card}`);
+      await unit(w, "X", owner);
+      await look(w, "LA", owner, PHONE, saw("u1", "friend"));
+      const before = (await relationOf(w, conversation))!;
+      const { taskId } = await lookUp(w, "X", PHONE, { contactId: owner, card });
+      await settle(w, taskId, saw("u1", "unknown"));
+      await readTask(w, "X", taskId);
+      const after = (await relationOf(w, conversation))!;
+      const { looked_at, found_at } = after;
+      expect(after, FORGOTTEN).toEqual({ ...before, looked_at, found_at, looked_by: w.id.X });
+      expect(looked_at).not.toEqual(before["looked_at"]);
+      expect(await invite(w, "LA", conversation), FORGOTTEN).toEqual({ why: "friend" });
+    },
+  );
+
+  it("a friend by the answer to an invitation, then looked up and Zalo does not say: still a friend", async () => {
+    const { w, owner, conversation } = await make("ban_do_moi");
+    await look(w, "LA", owner, PHONE, saw("u1", "none"));
+    const { taskId } = await invite(w, "LA", conversation);
+    await settle(w, taskId, { outcome: "done", kind: "ask-friend", now: "friend" });
+    await look(w, "LA", owner, PHONE, saw("u1", "unknown"));
+    expect(await relationOf(w, conversation), FORGOTTEN).toMatchObject({ relation: "friend" });
+    expect(await invite(w, "LA", conversation), FORGOTTEN).toEqual({ why: "friend" });
+  });
+
+  it.each(["none", "asked", "asked-us"] as const)(
+    "known as %s, then Zalo does not say: not known any more, as the approved table has it",
+    async (was) => {
+      const { w, owner, conversation } = await make(`thoi_biet_${was.replace("-", "_")}`);
+      await look(w, "LA", owner, PHONE, saw("u1", was));
+      await look(w, "LA", owner, PHONE, saw("u1", "unknown"));
+      expect(await relationOf(w, conversation), "holds an owner for ever").toMatchObject({
+        relation: "unknown",
+      });
+    },
+  );
+
+  it("no longer a friend when Zalo says so", async () => {
+    const { w, owner, conversation } = await make("het_ban");
     await look(w, "LA", owner, PHONE, saw("u1", "friend"));
-    const before = await relationOf(w, conversation);
-    const { taskId } = await lookUp(w, "LA", PHONE, { contactId: owner });
-    await settle(w, taskId, saw("u1", "unknown"));
-    await readTask(w, "LA", taskId);
-    expect(await relationOf(w, conversation)).toEqual(before);
+    await look(w, "LA", owner, PHONE, saw("u1", "none"));
+    expect(await relationOf(w, conversation)).toMatchObject({ relation: "none" });
   });
 
   it("two people and nobody found: only the one looked at last moves; the other stays unclear", async () => {
@@ -602,27 +643,27 @@ describe("luu sau khi tim", () => {
     await unit(w, "LA", saved);
     return { taskId, saved };
   };
-  it.each([
+  // Two cases, not one: each makes a database of its own, and one case with two outlasts its minute on a busy machine.
+  const ENDS = [
     ["linked", saw("u2", "none"), { relation: "none" }],
     ["missed", nobody, { result: "not-found", relation: null }],
     ["attached", saw("u1", "none"), { result: "attached", relation: "none" }],
-  ] as const)(
-    "%s: at 14 minutes it is tied and noted, at 16 it is not",
-    async (want, says, row) => {
-      const { w } = await make(`luu_${want}`);
-      const { taskId, saved } = await typed(w, says);
-      await pass(w, 14 * 60);
-      expect(await linkFound(w, "LA", taskId, saved)).toBe(want);
-      const id = want === "linked" ? (await conversationOf(w, "u2")).id : saved;
-      expect(await relationOf(w, id)).toMatchObject(row);
-
-      const late = await make(`luu_muon_${want}`);
-      const other = await typed(late.w, says);
-      await pass(late.w, 16 * 60);
-      expect(await linkFound(late.w, "LA", other.taskId, other.saved)).toBe("not-found");
-      expect(await rows(late.w, "select 1 from messaging_relations")).toEqual([]);
-    },
-  );
+  ] as const;
+  it.each(ENDS)("%s: at 14 minutes it is tied and noted", async (want, says, row) => {
+    const { w } = await make(`luu_${want}`);
+    const { taskId, saved } = await typed(w, says);
+    await pass(w, 14 * 60);
+    expect(await linkFound(w, "LA", taskId, saved)).toBe(want);
+    const id = want === "linked" ? (await conversationOf(w, "u2")).id : saved;
+    expect(await relationOf(w, id)).toMatchObject(row);
+  });
+  it.each(ENDS)("%s: at 16 minutes nothing is tied and nothing is noted", async (want, says) => {
+    const { w } = await make(`luu_muon_${want}`);
+    const { taskId, saved } = await typed(w, says);
+    await pass(w, 16 * 60);
+    expect(await linkFound(w, "LA", taskId, saved)).toBe("not-found");
+    expect(await rows(w, "select 1 from messaging_relations")).toEqual([]);
+  });
 
   it("never to a contact that owns no unit the presser keeps", async () => {
     const { w } = await make("luu_khong_giu");

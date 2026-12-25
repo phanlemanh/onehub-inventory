@@ -124,8 +124,9 @@ for (const [width, height] of [
     const inPart = (page: Page, name: string) =>
       part(page).getByRole("button", { name, exact: true });
     const typed = (page: Page) => part(page).locator('[data-slot="zalo-typed"]');
-    const add = async (page: Page, phone: string) => {
-      await openUnit(page, await w.unit(w.D, "MAU-0399", []));
+    /** Each time on a unit of its own: a brokerage has one live unit of a code. */
+    const add = async (page: Page, unit: string, phone: string) => {
+      await openUnit(page, await w.unit(w.D, unit, []));
       await inPart(page, "Ghi chủ nhà").click();
       await part(page).locator("input").first().fill("[Tên] Chủ 03");
       await part(page).locator("input[inputmode=tel]").fill(phone);
@@ -171,7 +172,7 @@ for (const [width, height] of [
 
     test("Bảng hàng: ô thêm chủ nhà, tìm, mời", async ({ page }) => {
       w.zalo.addPerson({ user: "nguoi-moi", phone: "0900000099", name: "[Tên] Zalo 99" });
-      await add(page, "0900 000 099");
+      await add(page, "MAU-0399", "0900 000 099");
       await shot(page, "bh-co-1", { dark: true });
       await typed(page).getByRole("button", { name: LOOK, exact: true }).click();
       await expect(typed(page)).toContainText("[Tên] Zalo 99", SOON);
@@ -180,7 +181,7 @@ for (const [width, height] of [
       await inPart(page, "Lưu").click();
       await expect(inResult(page, INVITE)).toBeVisible(SOON);
       await shot(page, "bh-co-3", { dark: true });
-      await add(page, "0900 000");
+      await add(page, "MAU-0398", "0900 000");
       await typed(page).getByRole("button", { name: LOOK, exact: true }).click();
       await expect(part(page)).toContainText("cần 10 chữ số");
       await shot(page, "bh-thieu-1");
@@ -249,8 +250,8 @@ for (const [width, height] of [
       await invite(page);
       await shows(page, UNCLEAR);
       await shot(page, "bh-chua-ro-1");
-      // The number answers nobody any more, so what became of that invitation stays open.
-      w.zalo.addPerson({ user: lost.user, phone: "0900000098", name: "[Tên] Zalo 28" });
+      // Zalo finds the person and does not say how they stand, so what became of that invitation stays open.
+      w.zalo.addPerson({ user: lost.user, phone: lost.phone, name: "[Tên] Zalo 28" });
       await inResult(page, LOOK).click();
       await shows(page, "Zalo không cho biết lời mời trước đã đi chưa.");
       await shot(page, "bh-van-chua-ro-1");
@@ -291,7 +292,7 @@ for (const [width, height] of [
       await openUnit(page, b.listing);
       await expect(part(page)).not.toContainText("Zalo");
       await shot(page, "bh-tat-1");
-      await add(page, "0900 000 099");
+      await add(page, "MAU-0399", "0900 000 099");
       await expect(part(page)).not.toContainText("Zalo");
       await shot(page, "bh-tat-2");
     });

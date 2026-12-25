@@ -18,6 +18,7 @@ const PAGE = `${P}/people.tsx`;
 const READS = `${M}/relation-store.ts`;
 const GRID = "src/components/candidate/data-region.tsx";
 const HTTP = `${M}/people-http.ts`;
+const TALKS = `${M}/conversation-store.ts`;
 const OWNER = "src/modules/contacts/ui/owner-part.tsx";
 const ADAPTER = "services/zalo/src/adapter.ts";
 
@@ -30,6 +31,7 @@ const sample = (name) => [
 ];
 const people = (name) => unit(`${P}/use-people.test.tsx`, name);
 const block = (name) => unit(`${P}/person.test.tsx`, name);
+const inbox = (name) => db("ket-ban-hop-thu", name);
 const reads = (name) => db("ket-ban-api", name);
 const moves = (name) => db("ket-ban-chuyen-cuoc", name);
 const rules = (name) => db("ket-ban", name);
@@ -48,6 +50,20 @@ const WRITES = "another person is read behind the same owner";
 
 /** `[eval, name, want, [file, what stands there, what stands there instead], the test]`. */
 const BREAKS = [
+  [
+    "E3",
+    "the inbox opens whoever comes first, not the person it speaks of",
+    ["another person opens than the one spoken of"],
+    [TALKS, "(named(relation?.conversationId) ?? talks[0])", "talks[0]"],
+    inbox("an owner with two silent people"),
+  ],
+  [
+    "E5",
+    "an owner who has written is offered an invitation",
+    ["asked to invite who has written"],
+    [TALKS, "talks.filter((t) => t.lastAt).map", "talks.filter(() => false).map"],
+    inbox("an owner who has written keeps"),
+  ],
   [
     "E1",
     "a lookup goes out as soon as the number is whole",
@@ -94,8 +110,8 @@ const BREAKS = [
     ["stale result shown"],
     [
       STORE,
-      "    else if (this.state.typed[listingId] === typed) this.type(",
-      "    else this.type(",
+      "    else if (this.state.typed[listingId] === typed) {",
+      "    else {",
     ],
     people("an answer for the old number never shows"),
   ],
@@ -155,6 +171,46 @@ const BREAKS = [
     ["whether they are friends is not known without a card"],
     ["services/zalo/src/zalo-adapter.ts", "if (!card) return { found: true, user, relation };", 'if (!card) return { found: true, user, relation: "unknown" };'],
     unit("services/zalo/test/zalo-adapter.test.ts", "gives the friendship and no name"),
+  ],
+  [
+    "E3",
+    "what the inbox was told of the friendship is not written down",
+    ["a friend is offered an invitation"],
+    [
+      SQL,
+      "    if v_talk is null then\n      return;\n    end if;\n    insert into public.messaging_relations as r (company_id, conversation_id, relation",
+      "    if v_talk is null or not v_task.card then\n      return;\n    end if;\n    insert into public.messaging_relations as r (company_id, conversation_id, relation",
+    ],
+    db("ket-ban-hop-thu", "looked up from the inbox"),
+  ],
+  [
+    "E4",
+    "a friend is forgotten when Zalo does not say",
+    ["a friend is forgotten when Zalo does not say"],
+    [SQL, "case when excluded.relation = 'unknown' and coalesce(", "case when false and coalesce("],
+    db("ket-ban", "still a friend"),
+  ],
+  [
+    "E4",
+    "what an invitation said of a friend is forgotten",
+    ["a friend is forgotten when Zalo does not say"],
+    [
+      SQL,
+      "where t.id = r.invite_task and (r.found_at is null or t.ended_at > r.found_at)),",
+      "where false),",
+    ],
+    db("ket-ban", "a friend by the answer to an invitation"),
+  ],
+  [
+    "E4",
+    "whatever was known stays when Zalo does not say",
+    ["holds an owner for ever"],
+    [
+      SQL,
+      "                          then 'friend' else excluded.relation end,",
+      "                          then 'friend' when excluded.relation = 'unknown' then r.relation else excluded.relation end,",
+    ],
+    db("ket-ban", "then Zalo does not say: not known any more"),
   ],
   [
     "E3",
@@ -272,6 +328,20 @@ const BREAKS = [
     ["the last lookup is hidden"],
     [STORE, 'found?.attached && known === "person"', 'found?.attached && known === "never"'],
     unit(`${P}/person.test.tsx`, "one tied to another contact, while"),
+  ],
+  [
+    "E3",
+    "somebody tied to another contact takes the place of the owner's other person",
+    ["what was known of the owner is lost"],
+    [STORE, 'else if (before?.known !== "person") this', "else this"],
+    people("that stays, beside why"),
+  ],
+  [
+    "E3",
+    "an invitation is forgotten when the owner is found again and the server is silent",
+    ["to match object { says: 'asked', offers: null }"],
+    [STORE, "{ ...viewOf(end.found), ...mark }", "viewOf(end.found)"],
+    people("the invitation is not forgotten"),
   ],
   [
     "E3",
@@ -484,14 +554,14 @@ const BREAKS = [
   // What a page already holds, once its reader may no longer read it.
   [
     "E7",
-    "an owner that was refused comes back when the server breaks",
-    ["came back after 403"],
+    "the card of an owner who is not theirs any more is drawn all the same",
+    ["a card after 403"],
     [
       STORE,
-      "        !this.barred.has(contactId) && { card: cardOf(end.found) }),",
-      "        { card: cardOf(end.found) }),",
+      "!this.out && !this.barred.has(contactId) && cardOf(found);",
+      "!this.out && cardOf(found);",
     ],
-    people("a broken server brings none back"),
+    people("not theirs any more a moment later"),
   ],
   [
     "E7",
@@ -589,7 +659,7 @@ const BREAKS = [
   [
     "E8",
     "an erasure no longer names who holds the talk",
-    ["named somebody else than who holds the talk"],
+    ["the conversation moved to a contact nobody was told of"],
     [
       SQL,
       "v.earlier_contact_ids && v_chain\n",
@@ -640,6 +710,106 @@ const BREAKS = [
       "    || case when v_task.ended_at > now() - interval '2 days'",
     ],
     db("ket-ban-doc-viec", "after that nobody reads them"),
+  ],
+  [
+    "E8",
+    "it looks at what was there before it held the channel",
+    ["the erasure looked before it held the channel"],
+    [SQL, "create function app.messaging_nobody_left_behind() returns trigger\n  language plpgsql volatile", "create function app.messaging_nobody_left_behind() returns trigger\n  language plpgsql stable"],
+    db("ket-ban-nhac-xoa", "waits for the channel"),
+  ],
+  [
+    "E8",
+    "a holder that is being erased too counts as left behind",
+    ["can never be erased"],
+    [SQL, " and h.erased_at is null\n          and not exists (", " \n          and not exists ("],
+    db("ket-ban-nhac-xoa", "two contacts merged into the one erased"),
+  ],
+  [
+    "E8",
+    "a mark of a later day is enough",
+    ["put off to the day of another request"],
+    [SQL, "where c.erase_due_on <= new.erase_requested_on)) then", "where c.erase_due_on is not null)) then"],
+    db("ket-ban-nhac-xoa", "E waits from another request"),
+  ],
+  [
+    "E8",
+    "the mark of a row merged into the holder does not count",
+    ["sent back for nothing"],
+    [SQL, "select m.id from public.contacts m join held on m.merged_into = held.id where m.company_id = new.company_id\n                )", "select m.id from public.contacts m join held on m.merged_into = held.id where false\n                )"],
+    db("ket-ban-nhac-xoa", "neither waits"),
+  ],
+  [
+    "E8",
+    "it looks across brokerages",
+    ["held back by another brokerage"],
+    [SQL, "where v.company_id = new.company_id and new.id = any (v.earlier_contact_ids)", "where new.id = any (v.earlier_contact_ids)"],
+    db("ket-ban-nhac-xoa", "own brokerage only"),
+  ],
+  [
+    "E8",
+    "the erase is tried again inside its own transaction",
+    ["one press, one erase"],
+    ["src/modules/contacts/contacts-http.ts", "await triedAgain(() => run(once))", "await run((c) => triedAgain(() => once(c)))"],
+    unit("src/modules/contacts/contacts-http.test.ts", "sent back whole when it ends"),
+  ],
+  [
+    "E8",
+    "the talk goes to another contact while the first one is erased",
+    ["and nobody is told"],
+    [
+      SQL,
+      "create constraint trigger messaging_follow_contact_then_look_again after update of erased_at on contacts\n  deferrable initially deferred for each row\n  when (new.erased_at is not null and old.erased_at is null)",
+      "create constraint trigger messaging_follow_contact_then_look_again after update of erased_at on contacts\n  deferrable initially deferred for each row\n  when (false)",
+    ],
+    db("ket-ban-nhac-xoa", "moves before the erasure ends"),
+  ],
+  [
+    "E8",
+    "it looks before it holds the channel",
+    ["the erasure looked before it held the channel"],
+    [
+      SQL,
+      "create constraint trigger messaging_follow_contact_then_look_again after",
+      "create constraint trigger messaging_a_look_again after",
+    ],
+    db("ket-ban-nhac-xoa", "moves while the erasure waits for the channel"),
+  ],
+  [
+    "E8",
+    "what was known of the person erased stays at another contact",
+    ["still says what Zalo told of the person erased"],
+    [
+      SQL,
+      "where m.company_id = new.company_id and m.result = 'attached'",
+      "where m.company_id = new.company_id and m.result = 'attached' and false",
+    ],
+    db("ket-ban-nhac-xoa", "what was known through somebody else's number"),
+  ],
+  [
+    "E8",
+    "a name stays on a record left open",
+    ["a name after two minutes"],
+    [STORE, "    if (card)\n      at(until, () => {", "    if (card && !until)\n      at(until, () => {"],
+    people("in a record left open"),
+  ],
+  [
+    "E3",
+    "another number in the contacts, the same person under it",
+    ["the old number's person"],
+    [
+      "src/modules/contacts/ui/contacts-grid.tsx",
+      "    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));\n",
+      "",
+    ],
+    unit(`${P}/people.test.tsx`, "another number written in the record"),
+  ],
+  [
+    "E3",
+    "another number at an owner, the same person under it",
+    ["the old number's person"],
+    [OWNER, "        tellEdited(slots, drawn.current, now);\n", ""],
+    unit(`${P}/people.test.tsx`, "another number written for an owner"),
   ],
   [
     "E10",
@@ -744,6 +914,14 @@ const LISTS = [
         'tests/zalo-khong-gui.test.ts -t "one case"',
       ),
   ],
+  [
+    "no browser file of an eval opens a screen it promises",
+    "E6 promises the screen contacts",
+    (dir) => {
+      const file = join(dir, "tests/e2e-db/ket-ban-chua-noi.spec.ts");
+      writeFileSync(file, readFileSync(file, "utf8").replaceAll(/openContacts?\(/g, "elsewhere("));
+    },
+  ],
 ];
 
 const id = process.argv[2] ?? "";
@@ -793,6 +971,7 @@ try {
       if (existsSync(planted)) drop(planted);
     }
   const only = process.env["PHA_CHI"];
+  if (only && !mine.some(([, name]) => name.includes(only))) throw new Error(`no break is called «${only}»`);
   for (const [of, name, want, [file, from, to], check] of mine) {
     if (only && !name.includes(only)) continue;
     const whole = readFileSync(join(dir, file), "utf8");
