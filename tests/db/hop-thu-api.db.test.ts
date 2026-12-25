@@ -383,7 +383,7 @@ describe("tim chu nha", () => {
     // Row ZL-3 (AC-7): the owner has a person already, and somebody unknown who wrote before is not made a second one by a number
     // alone. They stay unknown until a team lead has called: whoever keeps the unit reads nothing of them.
     expect(await la.list()).toMatchObject({ held: true, conversations: [{ contactId: owner }] });
-    expect(await task(w, body.taskId)).toMatchObject({ why: "attached" });
+    expect(await task(w, body.taskId)).toMatchObject({ why: "held" });
     expect(await conversationOf(w, "u2")).toMatchObject({ contact_id: null });
     // The first number again: the lookup finds the conversation that is there, and makes no other.
     await carryOut(w, (await la.find(owner, 0)).body.taskId, { ...FOUND, user: "u1" });
