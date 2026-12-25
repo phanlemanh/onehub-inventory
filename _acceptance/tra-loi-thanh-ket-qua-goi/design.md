@@ -108,7 +108,7 @@ Không lấy gì từ sổ căn hay sổ liên hệ để gửi. Nhưng chủ nh
 **Công tắc.** Mặc định tắt. Quản trị sàn bật ở «Cài đặt › Zalo của sàn». Dưới công tắc luôn có bốn câu, đúng từng chữ:
 
 1. «Bật thì câu trả lời của chủ nhà và câu hỏi ngay trước đó được gửi cho Claude, một dịch vụ AI ở nước ngoài, khi Đầu chủ mở cuộc trò chuyện.»
-2. «Trước khi gửi, máy che số điện thoại, số tài khoản, email, tên chủ nhà và tên người của sàn. Tên người khác, tên viết không dấu, biệt danh và địa chỉ viết trong tin có thể còn sót.»
+2. «Trước khi gửi, máy che số điện thoại, số tài khoản, số giấy tờ, email, tên chủ nhà và tên người của sàn. Vẫn có thể còn sót: tên người khác, tên viết không dấu, biệt danh, địa chỉ, số viết bằng chữ hoặc bị chữ chen giữa, và số tài khoản hay số giấy tờ không ghi rõ là số gì.»
 3. «Claude xoá trong 30 ngày, trừ khi luật đòi giữ hay tin bị gắn cờ vi phạm.»
 4. «Tắt thì không tin nào được gửi đi.»
 

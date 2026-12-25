@@ -14,7 +14,7 @@ Khi quanh câu trả lời có chữ chỉ tài khoản hay giấy tờ, kể c�
 
 - Đã duyệt ở Cổng Phạm vi: tên người khác mà chủ nhà nhắc tới, tên viết không dấu, biệt danh khác tên trong sổ, địa chỉ nhà viết bằng chữ.
 - Thấy khi dựng, chủ kho chưa xem: người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót.
-- Thấy khi soát mã ngày 25/12/2026, chủ kho chưa xem. Các dạng này áp cho cả số điện thoại, số tài khoản và số giấy tờ:
+- Thấy khi soát mã ngày 25/12/2026. Chủ kho đã duyệt câu dưới công tắc có nêu các dạng này (25/12/2026), chưa xem phần chi tiết dưới đây. Các dạng này áp cho cả số điện thoại, số tài khoản và số giấy tờ:
   - số viết bằng chữ, cả số hay một phần;
   - số bị chữ chen giữa, trong một tin hay qua nhiều tin;
   - số tài khoản, số giấy tờ dưới chín chữ số, hoặc viết giống giá, khi quanh đó không có chữ nào máy nhận ra là nói về tài khoản hay giấy tờ. Máy nhìn 20 dòng phía trên câu trả lời, theo một danh sách chữ đóng.

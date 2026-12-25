@@ -181,7 +181,7 @@ export const READING_COPY = {
   name: "Gợi ý kết quả từ tin của chủ nhà",
   facts: [
     `Bật thì câu trả lời của chủ nhà và câu hỏi ngay trước đó được gửi cho ${MACHINE}, một dịch vụ AI ở nước ngoài, khi ${LABELS.ListAgent.pref} mở cuộc trò chuyện.`,
-    "Trước khi gửi, máy che số điện thoại, số tài khoản, email, tên chủ nhà và tên người của sàn. Tên người khác, tên viết không dấu, biệt danh và địa chỉ viết trong tin có thể còn sót.",
+    "Trước khi gửi, máy che số điện thoại, số tài khoản, số giấy tờ, email, tên chủ nhà và tên người của sàn. Vẫn có thể còn sót: tên người khác, tên viết không dấu, biệt danh, địa chỉ, số viết bằng chữ hoặc bị chữ chen giữa, và số tài khoản hay số giấy tờ không ghi rõ là số gì.",
     `${MACHINE} xoá trong 30 ngày, trừ khi luật đòi giữ hay tin bị gắn cờ vi phạm.`,
     "Tắt thì không tin nào được gửi đi.",
   ],
