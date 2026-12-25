@@ -59,7 +59,10 @@ export interface ImportContext {
   complexName?: string;
   propertySubType?: ListingPropertySubType;
   priceUnit?: PriceUnit;
-  /** The unit of the last import, which the numbers of this file speak against: it still puts small ones in doubt. */
+  /**
+   * The unit of the last import, which the numbers of this file speak against: it still puts small ones in doubt. With
+   * the source «person», the person took the unit back: it may ask about a price, and no price is read in it.
+   */
   priceBefore?: PriceUnit;
   source: ContextSource;
 }
@@ -706,10 +709,12 @@ export function pricedByColumn(
   if (!column) return [...settled];
   return settled.flatMap((c) => {
     if ((c.priceUnit ?? c.priceBefore) === undefined) return [c];
-    if (c.source === "person")
-      return c.priceUnit || !isRememberedUnder(column.header)
-        ? [c]
-        : (priceOfColumn(column, rows, c.priceBefore)?.contexts ?? [c]);
+    if (c.source === "person") {
+      if (!c.priceBefore) return [c];
+      const left = onlyBefore(c.priceBefore, "person");
+      const own = isRememberedUnder(column.header) && priceOfColumn(column, rows, c.priceBefore);
+      return own ? own.contexts.map((x) => ({ ...x, source: "person" })) : [left];
+    }
     // Read again, a context that already gave way still knows what it gave way from.
     const remembered = c.source === "work-area" ? c.priceUnit : undefined;
     const past = remembered ?? c.priceBefore;
@@ -734,7 +739,7 @@ function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
       ...l,
       ...said,
       mark: "fixed",
-      contexts: l.contexts.map((c) => ({ ...c, source: "person" })),
+      contexts: l.contexts.map(({ priceBefore: _past, ...c }) => ({ ...c, source: "person" })),
     };
   const [field, value] = a === "other" ? ["project", null] : Object.entries(a)[0]!;
   // Taking back the unit the numbers show says no other: the one of the last import still asks about them.

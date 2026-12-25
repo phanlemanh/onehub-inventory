@@ -89,10 +89,10 @@ if [ "${1:-nhanh}" = db ]; then
     'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"]).optional(),' '' \
     'the import refused its own context' "$D"
   red "E4b · the guessed unit stored" "$PAST" \
-    '(price?.source === "values" ? price.priceBefore : undefined) ?? price?.priceUnit;' 'price?.priceUnit;' \
+    '(price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;' 'price?.priceUnit;' \
     'the remembered unit was replaced by a guess' "$D"
   red "E4b · the guessed unit stored, in the signed case" "$PAST" \
-    '(price?.source === "values" ? price.priceBefore : undefined) ?? price?.priceUnit;' 'price?.priceUnit;' \
+    '(price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;' 'price?.priceUnit;' \
     'a guessed unit replaced the remembered one' "$B"
 else
   for t in "$U" "$C" "$A" "$W" "$V"; do green "$t"; done
@@ -114,9 +114,9 @@ else
   red "E1d · every small closing price asked" "$READ" 'if (middle === null) return asked;' 'return asked;' \
     'a right closing price asked: ' "$U"
   red "E1e · the guessed unit left for the next import" "$PAST" \
-    '(price?.source === "values" ? price.priceBefore : undefined) ?? price?.priceUnit;' 'price?.priceUnit;' \
+    '(price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;' 'price?.priceUnit;' \
     'is forgotten after a file' "$U"
-  red "E1e · the header not heard" "$PAST" '(price?.source === "values" ? price.priceBefore : undefined)' \
+  red "E1e · the header not heard" "$PAST" '(price?.source === "column" ? undefined : price?.priceBefore)' \
     'price?.priceBefore' 'the header was not heard' "$U"
   red "E1e · the unit taken back takes the remembered one along" "$CONTEXT" 'if (before) return {' \
     'if (before && l.id === "") return {' 'the remembered unit fell silent' "$U"
@@ -126,19 +126,23 @@ else
     'the unit of one project asks about the file of another: ' "$A"
   red "E1e · the unit of a project nobody confirmed" "$CONTEXT" '? withoutPast(l.contexts) : l.contexts' \
     '? l.contexts : l.contexts' 'the unit of a project nobody confirmed still speaks' "$A"
-  red "E2b · the header brings back the unit taken back" "$CONTEXT" 'return c.priceUnit || !isRememberedUnder(column.header)' \
-    'return c.priceUnit' 'the unit a person took back is read again: ' "$A"
+  red "E2b · the header brings back the unit taken back" "$CONTEXT" 'isRememberedUnder(column.header) && priceOfColumn(' \
+    'priceOfColumn(' 'the unit a person took back is read again: ' "$A"
   red "E2b · the numbers of the file win over the unit a person names" "$CONTEXT" \
-    'return c.priceUnit || !isRememberedUnder(column.header)' 'return !isRememberedUnder(column.header)' \
+    'if (!c.priceBefore) return [c];' 'if (!c.priceBefore) return priceOfColumn(column, rows, undefined)?.contexts ?? [c];' \
     'is not obeyed: ' "$A"
+  red "E2b · a closing price read in the unit taken back" "$PAST" '&& !file?.isTakenBack ?' '?' \
+    'an empty answer writes a closing price: «Giá chốt»' "$A"
+  red "E2b · the same under a closing header that says that unit" "$PAST" 'return file.isTakenBack ? undefined : {' 'return {' \
+    'an empty answer writes a closing price: «Giá chốt (triệu)»' "$A"
   red "E1e · the door knows two of the three remembered units" "$HTTP" \
     'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"])' 'priceBefore: z.enum(["Billion", "Million", "Dong"])' \
     'the import refused its own context: MillionPerSqm' "$U"
   red "E2 · far from both middles no longer asked" "$VALUE" \
     'priceFarBoth?.every((middle) => isFarPrice(value, middle))' 'false' \
     'a price far from the asking prices is now written: ' "$W"
-  red "E2b · the old reading not kept under a header that settles" "$PAST" 'return isByCommas && isSettledByHeader' \
-    'return false && isSettledByHeader' 'a column that says its unit changed: ' "$W"
+  red "E2b · the old reading not kept under a header that settles" "$PAST" 'if (!isByCommas || !isSettledByHeader) return withMiddle;' \
+    'return withMiddle;' 'a column that says its unit changed: ' "$W"
   red "E2b · any header remembers a unit" "$PAST" 'if (!isRememberedUnder(header)) return undefined;' '' \
     'a column outside the promise changed: ' "$W"
   red "E2 · the remembered unit reads the column again" "$FACT" 'const said = unitFor(column, file);' \

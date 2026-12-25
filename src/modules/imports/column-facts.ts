@@ -240,6 +240,8 @@ export interface FilePriceUnit {
   guessed: false | "from-column" | "from-past";
   /** The unit of the last import, when the numbers of the asking column speak against it. */
   before?: PriceUnit;
+  /** With before: the person took the unit back, so no price is read in it. */
+  isTakenBack?: true;
   /** With before: the middle of the asking prices written in full. */
   middle?: number;
 }

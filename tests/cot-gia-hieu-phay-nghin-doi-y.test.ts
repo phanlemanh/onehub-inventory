@@ -13,6 +13,7 @@ import {
   NO_CHOICES,
   type AboutAnswer,
   type AboutAnswers,
+  type Choices,
   type ContextNames,
   type PriceUnit,
 } from "@/modules/imports";
@@ -96,15 +97,24 @@ interface File {
   way: Way;
   /** What the person says of the unit; undefined when they say nothing. */
   unit: PriceUnit | null | undefined;
+  /** A column of closing prices beside the asking ones. */
+  closing?: { header: string; cells: readonly string[] };
 }
 
+const ASKING_COLUMN = { target: { standard: "Listing.listPrice" } } as const;
+const CLOSING_COLUMN = { target: { standard: "Listing.closePrice" } } as const;
+
 /** How each cell reads after «Tiếp», and the unit the import leaves for the next one. */
-function readAfter({ header, cells, remembered, way, unit }: File) {
-  const headers = [HEADER_UNIT, header];
-  const rows = cells.map((c, i) => [`A1-${String(i + 1).padStart(2, "0")}`, c]);
-  const choices = {
+function readAfter({ header, cells, remembered, way, unit, closing }: File) {
+  const headers = [HEADER_UNIT, header, ...(closing ? [closing.header] : [])];
+  const rows = cells.map((c, i) => [
+    `A1-${String(i + 1).padStart(2, "0")}`,
+    c,
+    ...(closing ? [closing.cells[i]!] : []),
+  ]);
+  const choices: Choices = {
     ...NO_CHOICES,
-    columns: { 1: { target: { standard: "Listing.listPrice" as const } } },
+    columns: closing ? { 1: ASKING_COLUMN, 2: CLOSING_COLUMN } : { 1: ASKING_COLUMN },
   };
   const areaOf = (key: keyof Remembered, project: typeof SONG, name: string, day: string) => ({
     project,
@@ -142,7 +152,12 @@ function readAfter({ header, cells, remembered, way, unit }: File) {
   const about = aboutOf({ origin, contexts: settledOf(answered(lines, answers)) }, table);
   const marked = markTable({ headers, rows }, { ...BASE, about }, choices);
   const price = about.contexts.find((c) => c.priceUnit ?? c.priceBefore);
-  return { cells: cells.map((_, r) => shown(marked, r)), leaves: unitToRemember(price) };
+  const readIn = (col: number) => cells.map((_, r) => shown(marked, r, col));
+  return {
+    cells: readIn(1),
+    ...(closing ? { closing: readIn(2) } : {}),
+    leaves: unitToRemember(price),
+  };
 }
 
 const isPlain = (header: string) => header === "Giá" || header === "Giá bán";
@@ -253,5 +268,65 @@ describe("who says the unit of a file, by how the file got its project", () => {
       "hỏi",
     ]);
     expect(read.leaves).toBe("Billion");
+  });
+
+  describe("a closing price beside it", () => {
+    const homes = [4650, 4700, 4800, 5000, 5200, 5400];
+    const spell = (n: number, mark: string) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, mark);
+    const ASKING = [
+      ...["", ".", ","].map((mark) => homes.map((n) => spell(n * 1_000_000, mark))),
+      homes.map(String),
+      homes.map((n) => String(n / 1000).replace(".", ",")),
+    ];
+    const CLOSING = [
+      homes.map(String),
+      homes.map((n) => String(n / 1000).replace(".", ",")),
+      homes.map(() => "75"),
+      homes.map((n) => spell(n * 1000, ".")),
+      homes.map((n) => spell(n * 1_000_000, ",")),
+      ["4650", "4,65", "75", "4.650.000", "4.650.000.000", "465.000.000"],
+    ];
+    /** Each pair of columns under every way to a project, against the same file in a company that remembers nothing. */
+    function beside(
+      unit: File["unit"],
+      check: (f: { file: File; now: string[]; plain: string[]; where: string }) => void,
+    ) {
+      for (const header of ["Giá", "Giá (triệu)", "Giá thuê", "Giá lạ"])
+        for (const cells of ASKING)
+          for (const closingHeader of ["Giá chốt", "Giá chốt (triệu)"])
+            for (const closing of CLOSING)
+              for (const way of WAYS)
+                for (const song of PAST) {
+                  const file: File = {
+                    header,
+                    cells,
+                    remembered: { song, doi: song },
+                    way,
+                    unit,
+                    closing: { header: closingHeader, cells: closing },
+                  };
+                  check({
+                    file,
+                    now: readAfter(file).closing!,
+                    plain: without(file).closing!,
+                    where: `«${closingHeader}» ${closing[0]} beside «${header}» ${cells[0]}, ${way.name}, ${song} remembered`,
+                  });
+                }
+    }
+    it("the unit left empty: the remembered one may ask about it and never writes it", () => {
+      beside(null, ({ now, plain, where }) =>
+        now.forEach((cell, r) => {
+          if (!["hỏi", "m²", "xa"].includes(cell))
+            expect.soft(cell, `an empty answer writes a closing price: ${where}`).toBe(plain[r]);
+        }),
+      );
+    });
+    it("the person's unit is obeyed there too, and a project nobody settled asks about nothing", () => {
+      for (const unit of ["Dong", "Million", undefined] as const)
+        beside(unit, ({ file, now, plain, where }) => {
+          if (unit || file.way.on === null)
+            expect.soft(now, `a closing price is not read as said: ${where}`).toEqual(plain);
+        });
+    });
   });
 });

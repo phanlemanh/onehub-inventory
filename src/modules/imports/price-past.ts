@@ -68,10 +68,14 @@ export function pastDoubt({
   // A small number has two units to be in, the one the numbers of its column show and the one remembered.
   const units = [
     ...(inBillions ? (["Billion"] as const) : []),
-    ...(before === "Million" ? (["Million"] as const) : []),
+    ...(before === "Million" && !file?.isTakenBack ? (["Million"] as const) : []),
   ];
   return { ...own, beside: { middle: file?.middle ?? null, units } };
 }
+
+/** Whether the person took the unit of the file back: the remembered one is left beside no unit they named. */
+export const isTakenBack = (price: ImportContext): boolean =>
+  price.source === "person" && price.priceBefore !== undefined;
 
 /** Whether the numbers of the asking column count in billions. */
 export const asksInBillions = (file: FilePriceUnit | undefined): boolean =>
@@ -110,7 +114,7 @@ const isInFullByCommas = (cells: readonly string[]): boolean =>
  * the remembered unit: only the person or the header does.
  */
 export const unitToRemember = (price: ImportContext | undefined): PriceUnit | undefined =>
-  (price?.source === "values" ? price.priceBefore : undefined) ?? price?.priceUnit;
+  (price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;
 
 /**
  * The price unit of the file as each of its columns takes it, with the middle asking price where the asking prices are
@@ -143,6 +147,7 @@ export function fileUnitFor(
     const isSettledByHeader =
       asksAllByHeader(header) ||
       (index !== asking.index && readPriceHeader(header).unit === before);
-    return isByCommas && isSettledByHeader ? { unit: before, guessed: "from-past" } : withMiddle;
+    if (!isByCommas || !isSettledByHeader) return withMiddle;
+    return file.isTakenBack ? undefined : { unit: before, guessed: "from-past" };
   };
 }
