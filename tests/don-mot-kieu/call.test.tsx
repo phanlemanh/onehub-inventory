@@ -33,6 +33,7 @@ import { LostCallMemory } from "@/modules/listings/ui/record-parts/call-lost";
 import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
 import { COMPARE_COPY } from "@/modules/listings/ui/record-parts/compare-copy";
 import { RecordHistory, type CallView } from "@/modules/listings/ui/record-parts/history";
+import type { LastCalls } from "@/modules/listings/ui/record-parts/last-calls";
 import { RECORD_CALL_MODE } from "@/modules/listings/ui/record-parts/order";
 import type { RecordPartProps } from "@/modules/listings/ui/record-parts/types";
 import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit";
@@ -752,9 +753,15 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
         await lent(sheet);
         await click(choice("keep"));
         await click(saveButton(sheet));
+        const before = server.reads;
         await act(async () => server.reply());
         expect(await screen.findByText(C.failed("conflict", w))).toBeTruthy();
         expect(screen.queryByText(look("offline"))).toBeNull();
+        // The call mode tells the record of every save that failed (row NQ-B), so its history shows the colleague's call.
+        if (!sheet)
+          await waitFor(() =>
+            expect(server.reads, "the record was not told of a refused call").toBe(before + 1),
+          );
       },
     );
 
@@ -922,6 +929,71 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
         document.querySelector("[data-slot=call-problem]")?.textContent,
         "another unit's answer took this unit's mark",
       ).toBe(look("offline"));
+    });
+
+    /**
+     * The call opened again while its first save is on its way (row NQ-B): the second waits for the first. The first is
+     * answered `first`; `back`: the network was gone at the second press and is there again when the second leaves.
+     */
+    async function behind(first: Answer, second: Answer, back = false) {
+      let give: (a: Answer) => void = () => {};
+      const out = [new Promise<Answer>((done) => (give = done)), second, REFUSED];
+      const calls: LastCalls = new Map();
+      const asked = vi.fn<ListingSaveDoor["save"]>(async () => out.shift()!);
+      const at = (opening: number | null) => (
+        <LostCallMemory>
+          {opening === null ? null : (
+            <CallResultPanel
+              key={opening}
+              listing={{ id: HERE, version: 4, listPrice: 3_000_000_000 }}
+              unitName={UNIT}
+              words={w}
+              door={{ save: asked }}
+              calls={calls}
+              open
+              onClose={() => {}}
+              onDone={() => {}}
+            />
+          )}
+        </LostCallMemory>
+      );
+      const view = render(at(1));
+      await click(choice("keep"));
+      await click(saveButton(true));
+      await act(async () => view.rerender(at(2)));
+      await click(choice("keep"));
+      const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(!back);
+      try {
+        await click(saveButton(true));
+        expect(asked, "the second did not wait for the first").toHaveBeenCalledTimes(1);
+        network.mockReturnValue(true);
+        await act(async () => give(first));
+      } finally {
+        network.mockRestore();
+      }
+      expect(asked).toHaveBeenCalledTimes(2);
+      return {
+        said: () => document.querySelector("[data-slot=call-problem]")?.textContent,
+        again: () => click(saveButton(true)),
+      };
+    }
+
+    it("sent behind a first save that is then lost: the refusal of the second says look first", async () => {
+      const sheet = await behind(LOST, REFUSED);
+      expect(sheet.said(), "the second did not hear that the first was lost").toBe(look("offline"));
+    });
+
+    it("control: sent behind a first save that is refused: says the unit changed elsewhere", async () => {
+      const sheet = await behind(REFUSED, REFUSED);
+      expect(sheet.said()).toBe(C.failed("conflict", w));
+    });
+
+    it("no network at the press, there again when it leaves: it was sent, so a later refusal says look first", async () => {
+      const sheet = await behind({ kind: "expired" }, LOST, true);
+      await sheet.again();
+      expect(sheet.said(), "the network was asked at the press, not as the save left").toBe(
+        look("offline"),
+      );
     });
 
     it.each<[string, Parameters<typeof sheets>]>([

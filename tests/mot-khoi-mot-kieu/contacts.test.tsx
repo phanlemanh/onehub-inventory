@@ -100,6 +100,8 @@ const TYPED = "[Tên] vừa gõ";
 const body = () => P.slot("contact-record");
 const nameField = () => body()!.querySelector<HTMLInputElement>("input")!;
 const add = () => P.press(P.slot("create-contact"));
+/** What each save of a contact sent, in order. */
+let bodies: unknown[] = [];
 let writes: string[];
 let ids: string[];
 /** The first number of the second contact: nobody else may take it. */
@@ -128,6 +130,7 @@ const answer = async (refusal?: ContactWrite) => {
 
 async function open() {
   writes = [];
+  bodies = [];
   waiting = [];
   slow = slowNumbers = false;
   const s = sampleContactRows({
@@ -146,6 +149,7 @@ async function open() {
     add: (...a) => (writes.push("add"), slow ? later(() => inner.add(...a)) : inner.add(...a)),
     update: (...a) => (
       writes.push("update"),
+      bodies.push(a[2]),
       slow ? later(() => inner.update(...a)) : inner.update(...a)
     ),
     reveal: (...a) => (slowNumbers ? later(() => inner.reveal(...a)) : inner.reveal(...a)),
@@ -377,6 +381,14 @@ describe("contacts · an answer that comes late touches only what sent it", () =
           expect(told()[0]).not.toMatch(/vẫn còn/);
         });
 
+  for (const [what, send] of Object.entries(SENT))
+    it(`${what} left, then the session ended: says to sign in again, not that the server failed`, async () => {
+      await send();
+      await leave();
+      await answer(refused("expired"));
+      expect(told()).toEqual([FRAME_COPY.sessionExpired.title]);
+    });
+
   it("an edit left by «Thôi» and begun again on the same contact is a new one", async () => {
     await editing();
     await P.press(P.slot("record-edit-cancel"));
@@ -388,6 +400,98 @@ describe("contacts · an answer that comes late touches only what sent it", () =
     expect(nameField()?.value, "typing lost when an earlier edit was answered").toBe(TYPED);
     expect(told()).toHaveLength(1);
   });
+  const BACK: Record<string, () => Promise<unknown>> = {
+    "left by «Thôi»": async () => {
+      await P.press(P.slot("record-edit-cancel"));
+      if (P.questions().length > 0) await P.drop();
+      await PLACES["sửa Liên hệ"].begin();
+    },
+    "closed by ×": async () => {
+      await leave();
+      await edit(0);
+    },
+  };
+  const emailField = () => body()!.querySelector<HTMLInputElement>('input[type="email"]')!;
+  const nameShown = () => document.querySelector(`tr[data-row-id="${ids[0]}"]`)!.textContent;
+  for (const [way, go] of Object.entries(BACK)) {
+    it(`an edit ${way} and begun again while it saves starts from what was sent, and its save is no one else's`, async () => {
+      await editing();
+      await go();
+      expect(nameField().value, "the edit shows a name that is being replaced").toBe(
+        "[Tên] Sửa một",
+      );
+      await P.typeIn(emailField(), "moi@example.com");
+      await answer();
+      expect(nameField().value).toBe("[Tên] Sửa một");
+      await P.press(saveButton());
+      expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
+      expect(body()!.dataset.recordMode).toBe("read");
+      expect(nameShown(), "the old name was written back over the new one").toContain(
+        "[Tên] Sửa một",
+      );
+      expect(body()!.textContent).toContain("moi@example.com");
+    });
+    it(`an edit ${way}, begun again and sent before the answer: it waits its turn, and is saved`, async () => {
+      await editing();
+      await go();
+      await P.typeIn(emailField(), "moi@example.com");
+      await P.press(saveButton());
+      expect(writes, "two saves of one contact at once").toEqual(["update"]);
+      await answer();
+      expect(writes).toEqual(["update", "update"]);
+      expect(bodies[1], "the old name was written back over the new one").toMatchObject({
+        fullName: "[Tên] Sửa một",
+        email: "moi@example.com",
+      });
+      expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
+      expect(body()!.dataset.recordMode).toBe("read");
+      expect(body()!.textContent).toContain("moi@example.com");
+    });
+    it(`an edit ${way}, begun again, one letter typed and taken back: nothing asks, nothing is sent`, async () => {
+      await editing();
+      await go();
+      await P.typeIn(nameField(), "[Tên] Sửa mộtx");
+      await P.typeIn(nameField(), "[Tên] Sửa một");
+      await answer();
+      await P.closeRecord();
+      expect(P.questions()).toHaveLength(0);
+      expect(writes).toEqual(["update"]);
+      expect(nameShown()).toContain("[Tên] Sửa một");
+    });
+    it(`an edit ${way}, begun again and sent, and both saves fail: every word sent the second time stays`, async () => {
+      await editing();
+      await go();
+      await P.typeIn(emailField(), "moi@example.com");
+      slow = true;
+      await P.press(saveButton());
+      await answer(refused("fault"));
+      await answer(refused("fault"));
+      expect(nameField().value, "a word lost when the save it was in failed").toBe("[Tên] Sửa một");
+      expect(emailField().value).toBe("moi@example.com");
+      await P.closeRecord();
+      expect(P.questions()).toHaveLength(1);
+    });
+    for (const why of ["forbidden", "offline", "fault", "conflict"] as const)
+      it(`an edit ${way} and begun again, then ${why}: what is untouched goes back to what is kept, the rest stays`, async () => {
+        await open();
+        const was = nameShown()!;
+        await edit(0);
+        await P.typeIn(nameField(), "[Tên] Sửa một");
+        slow = true;
+        await P.press(saveButton());
+        slow = false;
+        await go();
+        await P.typeIn(emailField(), "moi@example.com");
+        await answer(refused(why));
+        expect(was, "a name that was never saved stands in the edit").toContain(nameField().value);
+        expect(emailField().value, "typing lost when an earlier save failed").toBe(
+          "moi@example.com",
+        );
+        expect(told()).toHaveLength(1);
+        await P.closeRecord();
+        expect(P.questions(), "the words typed are still asked about").toHaveLength(1);
+      });
+  }
   it("a new contact saved after its draft was closed opens nothing", async () => {
     await adding();
     await leave();
@@ -420,6 +524,49 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       await P.typeIn(nameField(), TYPED);
       expect(nameField().value, "after the answer the form takes words again").toBe(TYPED);
     });
+  for (const [what, send] of Object.entries(SENT))
+    for (const why of ["fault", "offline"] as const)
+      it(`${what}: locked for as long as it takes; ${why}: open at once with its words; saved: open the next time`, async () => {
+        await send();
+        const fields = () => [
+          ...body()!.querySelectorAll<HTMLElement>(
+            'input[data-edit-field], textarea[data-edit-field], [role="combobox"], [role="checkbox"]',
+          ),
+        ];
+        const takes = () =>
+          fields()
+            .filter((el) => !(el as HTMLInputElement).readOnly)
+            .filter((el) => el.getAttribute("aria-readonly") !== "true")
+            .map((el) => el.dataset.editField ?? el.getAttribute("aria-label"));
+        const typed = ["fullName", "phone-0", "email", "notes"];
+        const names = fields().map((el) => el.dataset.editField);
+        for (const name of typed) expect(names).toContain(name);
+        nameField().focus();
+        const was = nameField().value;
+        const locked = async () => {
+          for (let wait = 0; wait < 5; wait++) {
+            await P.frame();
+            expect(takes(), "typed while it saves, lost when it is answered").toEqual([]);
+            expect(document.activeElement, "the cursor left the box").toBe(nameField());
+          }
+        };
+        await locked();
+        await answer(refused(why));
+        expect(takes(), "still locked after the save failed").toHaveLength(names.length);
+        expect(nameField().value).toBe(was);
+        expect(document.activeElement).toBe(nameField());
+        slow = true;
+        await P.press(saveButton());
+        slow = false;
+        expect(writes, "saved again").toHaveLength(2);
+        await locked();
+        await answer();
+        expect(body()!.dataset.recordMode, "the form closes once it is saved").toBe("read");
+        await PLACES["sửa Liên hệ"].begin();
+        expect(takes().length, "locked by a save that is over").toBeGreaterThanOrEqual(4);
+        await P.typeIn(nameField(), TYPED);
+        expect(nameField().value).toBe(TYPED);
+      });
   it("the edit button pressed twice: numbers that come late reset nothing typed since", async () => {
     await open();
     await openRow(0);

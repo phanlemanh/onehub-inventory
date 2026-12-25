@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: []
-status: approved
+status: implemented
 design_doc: _acceptance/canh-mot-khoi-mot-kieu/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-24
@@ -186,15 +186,41 @@ Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy t
 - Cũng ở nút ấy: người đang giữ số vừa được đồng nghiệp thêm sau khi trang của tôi mở. Bấm «Mở [người ấy]», chọn «Bỏ thay đổi»
   thì hồ sơ đóng lại, không hồ sơ nào mở ra và không có lời báo, vì trang chỉ mở được liên hệ đã nạp; tải lại trang thì thấy
   người ấy. Có từ trước hàng này, đọc mã mà thấy, chưa bấm thử. Khuyến nghị: ghi giới hạn, không sửa ở hàng này.
-- Đổi sàn lúc đang gõ: hàng riêng của Mac Studio, trước phát hành.
-- Đóng thẻ trình duyệt hay tải lại trang trong lúc đang gõ thì mất chữ, không được hỏi. Hàng này chỉ hỏi ở các lối đi bên trong
-  ứng dụng.
-- Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn
-  chỗ: mời thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Có
-  từ trước hàng này, đọc mã mà thấy, chưa bấm thử. Mỗi hộp tự giữ chữ của mình nên không chặn được ở một chỗ chung; để hàng sau.
-- Phần Chủ nhà bị từ chối vì quyền hai lần liền thì biến mất, mà bấm × vẫn hỏi về chữ vừa gõ ở đó.
 - Ngăn «Gửi cho khách»: sửa lời nhắn, trả về câu mẫu, rồi chọn thêm căn thì đóng vẫn hỏi, và ô còn ghi số căn cũ.
 - Lời nhắn chỉ khác câu mẫu ở dấu cách thì đóng cũng hỏi.
+
+Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên chữ.
+
+- Ở 1440, hồ sơ căn đang mở che nút «Thêm căn», hồ sơ liên hệ che nút «Thêm liên hệ»; ở 1440 và 1920, ngăn gửi che «Bỏ chọn» và
+  «Gửi cho khách». Đóng ngăn bằng × hoặc đi bằng bàn phím thì tới được, không mất chữ. Có từ trước hàng này; khổ khác chưa đo.
+- Bấm «Ghi cuộc gọi» ở khổ hẹp khi đang ghi chủ nhà, và việc khoá ô lúc đang lưu: giữ bằng bài trên trang dựng trong máy (E2), chưa
+  có bài trên trình duyệt thật.
+
+## Chờ chủ kho quyết ở Cổng Bằng chứng
+
+Các điều dưới đây có thể làm mất chữ hoặc ghi nhầm, nên **không phải giới hạn đã nhận** (luật L2 của `wiki/decisions/0056`). Tất cả có từ
+trước hàng này; phần lớn do đọc mã mà thấy, chưa bấm thử.
+
+- Tải lại trang hay đóng thẻ trình duyệt lúc đang gõ thì mất chữ, không được hỏi. Tải lại trang và nút Lùi nằm ngoài phạm vi chủ kho
+  duyệt 24/12; đóng thẻ trình duyệt thì chưa được duyệt riêng.
+- Phần Chủ nhà bị từ chối vì quyền hai lần liền thì biến mất cùng chữ đang gõ ở đó, mà bấm × vẫn hỏi.
+- Đổi sàn lúc đang gõ: hàng riêng của Mac Studio, trước phát hành.
+
+- Mười lăm ô vẫn nhận chữ lúc đang lưu, lưu xong thì phần gõ thêm mất. Cả lớp 58 ô đã quét, bảng ở `o-go-dang-luu.md`. Năm hộp còn đổi
+  được ô chọn hay nút chọn lúc đang lưu; nặng nhất là hộp bàn giao: lưu xong thì căn về người chọn trước.
+- Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn chỗ: mời
+  thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Mỗi hộp tự giữ chữ
+  của mình nên không chặn được ở một chỗ chung.
+  Hộp nào mở lại cũng hiện chữ cũ, nên bấm «Lưu» lúc ấy là chữ cũ đè chữ vừa lưu. Phần Chủ nhà cũng vậy khi đóng hẳn hồ sơ căn rồi mở lại
+  lúc đang lưu: lần lưu sau bị báo «người khác vừa sửa», chữ còn.
+
+- Hai hộp khác nhau cùng một trường: sửa giá trong hồ sơ căn, lưu, rồi mở ô giá trên Bảng hàng khi máy chủ chưa trả lời; sửa tên trong hồ
+  sơ liên hệ rồi mở ô tên trên lưới cũng vậy. Hộp thứ hai hiện giá trị cũ, nên lưu ở đó có thể đè giá trị vừa lưu.
+- Sửa căn: lần lưu đầu hỏng, lần sau lưu được, thì ô chưa gửi mất khi phần sửa đóng.
+
+Các ô mở lại được mà do hàng này đổi cách mở thì đã sửa: ô hiện giá trị vừa gửi, không hiện giá trị cũ. Hai lỗi có sẵn trên `main` cùng
+dáng (ô lớp riêng của sàn; giá không ai gõ ở «Ghi cuộc gọi») được sửa cùng một cách. Bảng, kèm kết quả chạy trên hai bản, ở
+`o-go-dang-luu.md`.
 
 ## Vai × Màn
 

@@ -7,7 +7,7 @@
 // as Today, with the outcomes of the listing's status, each saved as one call (`writes="call"`, Hỏi-3).
 import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { useRecordAsk } from "@/components/candidate/data-region";
 import { callAvailable, regionRoom } from "@/components/candidate/record-pin";
@@ -19,6 +19,7 @@ import { label } from "@/modules/company-config";
 import { PermittedAction, useSessionRoles } from "@/modules/identity/ui";
 
 import type { SampleKeeper } from "../../sample";
+import { DetailsEditContext } from "../listing-details-edit";
 
 import { CALL_COPY } from "./call-copy";
 import { enterCallMode } from "./call-mode-store";
@@ -48,6 +49,7 @@ const PHONE_BELOW_PX = 768;
 export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooterProps) {
   const roles = useSessionRoles();
   const router = useRouter();
+  const calls = useContext(DetailsEditContext)?.calls;
   const { ask, dialog } = useRecordAsk();
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"bottom" | "right">("right");
@@ -82,6 +84,7 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           writes="call"
           side={side}
           {...(door ? { door } : {})}
+          {...(calls ? { calls } : {})}
           open
           onClose={() => setOpen(false)}
           onDone={(outcome) => {

@@ -18,6 +18,8 @@ const LOGIN = "src/app/login/login-form.tsx";
 const GRID_CELL = "a cell edited on the grid: a press outside saves it, Esc drops it (03/12)";
 const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is out of scope";
 
+const PANEL = "src/components/candidate/record-panel.tsx";
+const FRAME_TEST = "tests/mot-khoi-mot-kieu/frame.test.tsx";
 const INBOX = "src/modules/messaging/ui/inbox";
 const OTHER_CONVERSATION = "the address names a conversation, not a record; its draft is kept";
 
@@ -138,6 +140,30 @@ export const REASONS: readonly {
         `${INBOX}/inbox-screen.test.tsx`,
         "signed out in another tab: the words begun here are gone",
       ],
+    ],
+  },
+  {
+    check: "openers",
+    file: PANEL,
+    what: "openDraftAddress: go",
+    why: "a draft already open stays with its words; over anything else it asks",
+    proof: [[FRAME_TEST, "openDraftAddress while the plain draft is open keeps the draft"]],
+  },
+  {
+    check: "openers",
+    file: PANEL,
+    what: "openSeededDraftAddress: go",
+    why: "a draft already open takes the code and keeps its words; over anything else it asks",
+    proof: [[FRAME_TEST, "openSeededDraftAddress while the draft is open gives it the code"]],
+  },
+  {
+    check: "openers",
+    file: "src/components/candidate/data-region.tsx",
+    what: "useRecordAddress",
+    why: "the region that draws the panel: its open buttons and the panel's own ways go through the panel's question",
+    proof: [
+      ["tests/mot-khoi-mot-kieu/owner.test.tsx", '[data-record-open="c"]'],
+      ["tests/sua-ca-ho-so.test.tsx", "a changed price: «Sau» asks"],
     ],
   },
   {
@@ -456,9 +482,11 @@ export const TYPED: TypedNames = {
 };
 
 export const OPENERS: OpenerNames = {
-  home: "src/components/candidate/record-panel.tsx",
-  // These go straight. The other openers of the panel ask by themselves (frame.test.tsx), so they may be called anywhere.
+  home: PANEL,
+  // These go straight. The other openers of the panel ask by themselves (frame.test.tsx), so they may be called anywhere;
+  // one that would not is named where it stands in `home`.
   straight: ["openSavedRecordAddress", "closeRecordAddress", "closeSendAddress"],
+  hands: ["useRecordAddress"],
   asksAll: ["leaveOpenRecord"],
   mustAsk: ["enterCallMode"],
   router: "useRouter",

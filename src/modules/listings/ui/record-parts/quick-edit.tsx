@@ -108,6 +108,9 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const tx = listing.transaction;
   const status = listing.standardStatus;
   const price = listing.listPrice ?? null;
+  // The sheet opened again while a price is on its way starts from that one, and compares with it (row NQ-B).
+  const onWay = api.onWay?.(listing.id);
+  const priceNow = onWay?.listPrice ?? price;
   const unit = data.unit.unitNumber;
   const what = (concept: "ListPrice" | "StandardStatus", shown: string) =>
     `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
@@ -129,6 +132,8 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
     was: string,
     concept: "ListPrice" | "StandardStatus",
     sheetClosed = false,
+    /** What the change went over, read once it is saved: an earlier one may have been ahead of it. */
+    over?: () => { undo: PriceOrStatusChange | null; was: string },
   ): Promise<Failure | null> => {
     const write = async (): Promise<WriteOutcome> => {
       const outcome = await writeSafely(api, listing.id, change);
@@ -138,14 +143,16 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
     if (!sheetClosed) {
       const outcome = await write();
       if (outcome !== "saved") return outcome;
+      if (over) ({ undo, was } = over());
     }
+    const back = undo;
     const outcome = await runDoorChange({
-      done: COPY.done(what(concept, now), undo !== null),
+      done: COPY.done(what(concept, now), back !== null),
       undone: COPY.undone(what(concept, was)),
       write: sheetClosed ? write : () => Promise.resolve("saved"),
-      undo: undo
+      undo: back
         ? async () => {
-            const result = await writeSafely(api, listing.id, undo);
+            const result = await writeSafely(api, listing.id, back);
             if (result === "saved") api.changed();
             return result;
           }
@@ -163,12 +170,19 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
 
   const savePrice = async (value: number): Promise<PriceFailure | null> => {
     const still = openings.sent();
+    const backTo = (kept: number | null) => ({
+      undo: priceUndoable(kept) ? { field: "listPrice" as const, listPrice: kept } : null,
+      was: kept === null ? "" : formatMoney(kept),
+    });
+    const { undo, was } = backTo(price);
     const why = await save(
       { field: "listPrice", listPrice: value },
-      priceUndoable(price) ? { field: "listPrice", listPrice: price } : null,
+      undo,
       formatMoney(value),
-      price === null ? "" : formatMoney(price),
+      was,
       "ListPrice",
+      false,
+      onWay && (() => backTo(api.before?.(listing.id)?.listPrice ?? priceNow)),
     );
     if (why) {
       const text = failedSentence(why, formatMoney(value), "ListPrice");
@@ -301,7 +315,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
               unit={unit}
               tx={tx}
               status={status}
-              price={price}
+              price={priceNow}
               onSave={savePrice}
               onLeave={leave}
               onDone={close}
@@ -398,8 +412,8 @@ function PriceSheet({
   /** Tells the sheet's owner what leaving now would drop; null once the sheet is gone. */
   report: (leave: RecordLeave | null) => void;
 }) {
-  // Null while nothing is typed: the sheet then shows the price the listing has now, and leaving it writes nothing. A save
-  // sent from an earlier opening may bring a new price in under this one (row NQ-B).
+  // Null while nothing is typed: the sheet then shows the price the listing has now, or the one on its way to it, and
+  // leaving it writes nothing. Should that one not be saved, the sheet shows the price that is kept again (row NQ-B).
   const [typed, setTyped] = useState<string | null>(null);
   const stored = price === null ? "" : exactNumber(price);
   const text = typed ?? stored;

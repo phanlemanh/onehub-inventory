@@ -30,6 +30,7 @@ import { DetailsEditContext } from "../listing-details-edit";
 import { CALL_COPY as C, callFailed, callNotSaved, mayBeSaved, type Word } from "./call-copy";
 import { useLostCall } from "./call-lost";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
+import { useLastCalls, type LastCall, type LastCalls } from "./last-calls";
 import {
   callOptions,
   isCallChoice,
@@ -80,6 +81,8 @@ export interface CallResultPanelProps {
   /** Told whenever the choice changes, so a phone can keep it across a reload. */
   onChoice?: (choice: CallPick | null) => void;
   door?: ListingSaveDoor;
+  /** The calls of the page this sheet opens on (row NQ-B); without them each sheet knows only its own. */
+  calls?: LastCalls;
   /**
    * How a result is saved (row DT-2, decision S2): «change», Today's — row 14's four choices as a change of the listing,
    * «no answer» writing nothing; «call», the record's — the listing status's outcomes, each one call row.
@@ -97,6 +100,18 @@ const isTyping = (target: EventTarget | null) =>
 /** A problem to show under the panel; `field` is the input the focus goes to (NQ-A). */
 type Problem =
   { kind: "message"; text: string; field?: string } | { kind: "ask"; text: string } | null;
+
+/** `listing` as the last call left it, or will: the one given once it was read again. */
+function afterLastCall(
+  listing: CallListing,
+  last: LastCall | undefined,
+): Pick<CallListing, "version" | "listPrice"> {
+  if (last?.saved)
+    return last.saved.version > listing.version
+      ? { version: last.saved.version, listPrice: last.saved.listPrice }
+      : listing;
+  return { version: listing.version, listPrice: last?.listPrice ?? listing.listPrice };
+}
 
 export function CallResultPanel(props: CallResultPanelProps) {
   const { listing, unitName, words, open, onClose, onDone, side = "right", onChoice } = props;
@@ -121,6 +136,9 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const lost = useLostCall();
   /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
   const record = useContext(DetailsEditContext);
+  const own = useLastCalls();
+  const calls = props.calls ?? own;
+  const standing = afterLastCall(listing, calls.get(listing.id));
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
   const { ask, noteField, dialog, asking } = useLeaveAsk(listing.id, true);
@@ -156,8 +174,18 @@ export function CallResultPanel(props: CallResultPanelProps) {
     onClose();
   };
 
-  const pick = (next: CallPick) =>
-    next === "no-answer" && writes === "change" ? leave(noAnswer) : setChoice(next);
+  // Nothing of a call changes once it is sent, by a button or by a key heard anywhere on the page: the words on screen
+  // would no longer be the ones saved (row NQ-B).
+  const pick = (next: CallPick) => {
+    if (busy) return;
+    if (next === "no-answer" && writes === "change") leave(noAnswer);
+    else setChoice(next);
+  };
+  const pickDeal = (next: DealPath) => {
+    if (busy) return;
+    setDeal(next);
+    setProblem(null);
+  };
 
   /** Shows a problem and puts the focus on its field; with no field the focus stays on the button. */
   const show = (next: NonNullable<Problem>) => {
@@ -172,14 +200,14 @@ export function CallResultPanel(props: CallResultPanelProps) {
       const read = readPrice(priceText);
       if (!read.ok)
         return { kind: "message", text: M.problem("price", words, priceText), field: ids.price };
-      if (priceUnchanged(listing.listPrice, read.value))
+      if (priceUnchanged(standing.listPrice, read.value))
         return { kind: "message", text: C.unchanged };
       if (
         !confirmed &&
-        listing.listPrice !== undefined &&
-        priceAsksAgain(listing.listPrice, read.value)
+        standing.listPrice !== undefined &&
+        priceAsksAgain(standing.listPrice, read.value)
       )
-        return { kind: "ask", text: C.askAgain(listing.listPrice, read.value) };
+        return { kind: "ask", text: C.askAgain(standing.listPrice, read.value) };
       input = { price: read.value };
     }
     if (choice === "deal") {
@@ -218,12 +246,30 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setRefused(false);
     setProblem(null);
     const still = openings.sent();
-    const online = navigator.onLine;
-    const out = await door.save({
-      id: listing.id,
-      version: listing.version,
-      change,
-      at: new Date().toISOString(),
+    const ahead = calls.get(listing.id);
+    let online = false;
+    const send = async () => {
+      // The one ahead first: its answer says which version this one goes over.
+      if (ahead) await ahead.answer.catch(() => null);
+      // Asked as it leaves, not at the press: it may have waited for the one ahead.
+      online = navigator.onLine;
+      return door.save({
+        id: listing.id,
+        version: Math.max(listing.version, ahead?.saved?.version ?? 0),
+        change,
+        at: new Date().toISOString(),
+      });
+    };
+    const mine: LastCall = { listPrice: input.price ?? standing.listPrice, answer: send() };
+    mine.answer = mine.answer.then((got) => {
+      if (got.kind === "saved") mine.saved = got.listing;
+      return got;
+    });
+    calls.set(listing.id, mine);
+    const out = await mine.answer.finally(() => {
+      if (mine.saved || calls.get(listing.id) !== mine) return;
+      if (ahead?.saved) calls.set(listing.id, ahead);
+      else calls.delete(listing.id);
     });
     setBusy(false);
     if (out.kind !== "saved") {
@@ -276,8 +322,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       const path = DEAL_KEYS[key];
       if (choice === "deal" && path) {
         e.preventDefault();
-        setDeal(path);
-        setProblem(null);
+        pickDeal(path);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -332,6 +377,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
             autoComplete="off"
             placeholder={C.priceHint}
             value={priceText}
+            readOnly={busy}
             onChange={(e) => {
               if (busy) return;
               setPriceText(e.target.value);
@@ -341,7 +387,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               if (e.key === "Enter") void save();
             }}
           />
-          <PriceRead text={priceText} previous={listing.listPrice} />
+          <PriceRead text={priceText} previous={standing.listPrice} />
         </div>
       ) : null}
 
@@ -355,10 +401,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               chosen={deal === p}
               aria-pressed={deal === p}
               aria-keyshortcuts={String(i + 1)}
-              onClick={() => {
-                setDeal(p);
-                setProblem(null);
-              }}
+              onClick={() => pickDeal(p)}
               className="w-full"
             >
               <span className="flex w-full items-center justify-between gap-2">
@@ -380,6 +423,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               inputMode="decimal"
               autoComplete="off"
               value={closePriceText}
+              readOnly={busy}
               onChange={(e) => {
                 if (busy) return;
                 setClosePriceText(e.target.value);
@@ -392,6 +436,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               id={ids.closeDate}
               type="date"
               value={closeDate}
+              readOnly={busy}
               onChange={(e) => {
                 if (busy) return;
                 setCloseDate(e.target.value);

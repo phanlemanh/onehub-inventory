@@ -39,7 +39,7 @@ import {
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
-import { useOpenings } from "@/components/candidate/late-answer";
+import { untouchedTo, useOpenings, useSends, type Sends } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -243,6 +243,7 @@ function ContactFields({
   problems,
   taken,
   team,
+  saving,
 }: {
   w: ContactsWords;
   mode: "draft" | "edit";
@@ -252,6 +253,8 @@ function ContactFields({
   taken: { id: string; fullName: string; index: number } | null;
   /** The members a team lead may put in charge; absent for anyone else, who keeps the member in charge as it is. */
   team?: readonly ContactMember[];
+  /** The answer is on its way: it closes the form, so a word typed now would go with it. */
+  saving: boolean;
 }) {
   const id = useId();
   const of = (field: ContactInputProblem["field"], index?: number) =>
@@ -278,6 +281,7 @@ function ContactFields({
           id={`${id}-name`}
           data-edit-field="fullName"
           value={draft.fullName}
+          readOnly={saving}
           maxLength={120}
           aria-invalid={nameError ? true : undefined}
           onChange={(e) => set({ ...draft, fullName: e.target.value })}
@@ -295,6 +299,7 @@ function ContactFields({
               <Checkbox
                 aria-label={w.types[t]}
                 checked={draft.contactTypes.includes(t)}
+                readOnly={saving}
                 onCheckedChange={(on) =>
                   set({
                     ...draft,
@@ -334,6 +339,7 @@ function ContactFields({
                 data-edit-field={`phone-${index}`}
                 inputMode="tel"
                 value={phone}
+                readOnly={saving}
                 placeholder={C.phonePlaceholder}
                 aria-invalid={error ? true : undefined}
                 onChange={(e) =>
@@ -415,6 +421,7 @@ function ContactFields({
           inputMode="email"
           autoComplete="off"
           value={draft.email}
+          readOnly={saving}
           maxLength={EMAIL_MAX}
           aria-invalid={emailError ? true : undefined}
           onChange={(e) => set({ ...draft, email: e.target.value })}
@@ -430,6 +437,7 @@ function ContactFields({
       >
         <Select
           value={draft.leadSource === "" ? null : draft.leadSource}
+          readOnly={saving}
           onValueChange={(value) => set({ ...draft, leadSource: (value ?? "") as LeadSource | "" })}
           items={sources}
         >
@@ -454,6 +462,7 @@ function ContactFields({
         >
           <Select
             value={draft.ownerMember}
+            readOnly={saving}
             onValueChange={(value) => set({ ...draft, ownerMember: String(value ?? "") })}
             items={team.map((m) => ({ value: m.id, label: m.name }))}
           >
@@ -482,6 +491,7 @@ function ContactFields({
           id={`${id}-notes`}
           data-edit-field="notes"
           value={draft.notes}
+          readOnly={saving}
           maxLength={NOTES_MAX}
           rows={3}
           aria-invalid={notesError ? true : undefined}
@@ -510,6 +520,7 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
   if (why === "conflict") return C.conflict.why(by ?? "");
   if (why === "offline") return FRAME_COPY.saveFailedOffline.title;
   if (why === "forbidden") return FRAME_COPY.refusedAction;
+  if (why === "expired") return FRAME_COPY.sessionExpired.title;
   if (why === "invalid" && problems?.[0]) return problemText(problems[0]);
   return OWNER_COPY.refused("fault", "");
 }
@@ -625,6 +636,8 @@ function SaveFoot({
   );
 }
 
+const wasSaved = (answer: ContactWrite) => answer.kind === "saved";
+
 function sameDraft(a: ContactDraft, b: ContactDraft): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -667,6 +680,7 @@ function ContactDraftBody({
         set={(next) => (s.busy ? undefined : setDraft(next))}
         problems={s.problems}
         taken={s.taken}
+        saving={s.busy}
       />
       <SaveFoot
         failed={s.failed}
@@ -687,6 +701,7 @@ function ContactRecordBody({
   door,
   editAtOpen,
   onSaved,
+  edits,
   team,
 }: {
   w: ContactsWords;
@@ -694,6 +709,8 @@ function ContactRecordBody({
   door: ContactsDoor;
   editAtOpen: boolean;
   onSaved: (row: ContactRow) => void;
+  /** The edits sent and not on the screen yet. */
+  edits: Sends<ContactDraft, ContactWrite>;
   team?: readonly ContactMember[];
 }) {
   const [shown, setShown] = useState<string[] | null>(null);
@@ -712,8 +729,18 @@ function ContactRecordBody({
   const [base, setBase] = useState(row);
   const [start, setStart] = useState<ContactDraft>(() => startOf(row, null));
   const [draft, setDraft] = useState<ContactDraft>(start);
+  const sentAgain = useRef(false);
   const s = useContactSave(
-    (input) => door.update(row.id, base.version, input),
+    (input) => {
+      sentAgain.current = true;
+      return edits.send(row.id, draft, (ahead) =>
+        door.update(
+          row.id,
+          Math.max(base.version, ahead?.kind === "saved" ? ahead.row.version : 0),
+          input,
+        ),
+      );
+    },
     (saved, still) => {
       if (still) setEditing(false);
       setShown(null);
@@ -760,11 +787,21 @@ function ContactRecordBody({
       numbers = result.phones;
       setShown(numbers);
     }
-    const next = startOf(row, numbers);
+    const kept = startOf(row, numbers);
+    const sentBefore = edits.of(row.id);
+    const next = sentBefore ?? kept;
+    sentAgain.current = false;
     setBase(row);
     setStart(next);
     setDraft(next);
     setEditing(true);
+    // Begun again while its save is on its way: the version it leaves is this edit's, and what it did not save is undone.
+    const answer = sentBefore && (await edits.ahead(row.id));
+    // Sent once more meanwhile: that save went with what this form shows, and says itself how it ended.
+    if (!answer || !still() || sentAgain.current) return;
+    if (answer.kind === "saved") return setBase(answer.row);
+    setStart(kept);
+    setDraft((now) => untouchedTo(now, next, kept));
   };
   // The edit item in a row's «…» opens the record straight into its edit state.
   const opened = useRef(false);
@@ -832,6 +869,7 @@ function ContactRecordBody({
           problems={s.problems}
           taken={s.taken}
           team={team}
+          saving={s.busy}
         />
         <SaveFoot
           failed={s.failed}
@@ -1083,6 +1121,7 @@ function ContactNameEditor({
   door,
   onSaved,
   label,
+  names,
 }: {
   session: CellEditSession;
   /** The name of the input: the column's header. */
@@ -1090,18 +1129,22 @@ function ContactNameEditor({
   row: ContactRow;
   door: ContactsDoor;
   onSaved: () => void;
+  /** The names sent and not on the screen yet. */
+  names: Sends<string, ContactWrite>;
 }) {
-  // Null while nothing is typed: the cell then shows the name the row has now, and leaving it writes nothing. A save sent
-  // from an earlier opening may bring a new name in under this one.
+  // Null while nothing is typed: the cell then shows the name the row has now, or the one on its way to it, and leaving it
+  // writes nothing. Should that one not be saved, the cell shows the name that is kept again.
   const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
-  const text = typed ?? row.fullName;
+  const previous = names.of(row.id) ?? row.fullName;
+  const text = typed ?? previous;
   const [why, setWhy] = useState<string | null>(null);
   const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
   const { sent } = useOpenings();
   const submit = async () => {
     if (busy.current) return;
     const name = text.trim();
-    if (typed === null || name === row.fullName) {
+    if (typed === null || name === previous) {
       session.close();
       return;
     }
@@ -1111,13 +1154,20 @@ function ContactNameEditor({
       return;
     }
     busy.current = true;
+    setSaving(true);
     const still = sent();
-    const result = await door.rename(row.id, row.version, name);
+    // What the contact is kept as when this save's turn comes: as an earlier save of its name left it.
+    let kept = row;
+    const result = await names.send(row.id, name, (ahead) => {
+      if (ahead?.kind === "saved" && ahead.row.version > row.version) kept = ahead.row;
+      return door.rename(row.id, kept.version, name);
+    });
     busy.current = false;
+    setSaving(false);
     if (result.kind === "saved") {
       onSaved();
       session.close();
-      const was = row.fullName;
+      const was = kept.fullName;
       const saved = result.row;
       notifyResult({
         message: C.saved(saved.fullName),
@@ -1155,6 +1205,7 @@ function ContactNameEditor({
         aria-label={label}
         aria-invalid={why ? true : undefined}
         value={text}
+        readOnly={saving}
         maxLength={200}
         onChange={(e) => {
           // Nothing is taken once the name is sent: its answer closes the cell, and words typed since would go with it.
@@ -1326,6 +1377,19 @@ export function ContactsGrid({
     setRemoved((r) => withDue(r, shown));
     return dueLine(shown);
   };
+  // Held here: a cell or a record opened again while its save is on its way starts from what was sent. A list read before
+  // the save landed may still come in after it: the version says which one it is.
+  const sending = {
+    saved: wasSaved,
+    caughtUp: (id: string, answer: ContactWrite) =>
+      answer.kind !== "saved" || (byId.get(id)?.version ?? Infinity) >= answer.row.version,
+    failed: (answer: ContactWrite) => {
+      // No plain answer came, so the save may have landed: the list is read again. A read that fails changes nothing.
+      if (answer.kind === "refused" && answer.why === "fault") void reread();
+    },
+  };
+  const names = useSends<string, ContactWrite>(contacts, sending);
+  const edits = useSends<ContactDraft, ContactWrite>(contacts, sending);
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
   useEffect(() => {
@@ -1461,6 +1525,7 @@ export function ContactsGrid({
           row={c}
           door={door}
           onSaved={refresh}
+          names={names}
         />
       ) : null;
     },
@@ -1494,6 +1559,7 @@ export function ContactsGrid({
             door={door}
             editAtOpen={editAtOpen}
             onSaved={refresh}
+            edits={edits}
             team={team}
           />
         ),

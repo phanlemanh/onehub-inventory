@@ -1,0 +1,37 @@
+{
+ "ban": "a23cc4317a4a1add62dd74437ff4fb6c21926865",
+ "base": "2493d1062fa261710a44abfdd6264bdae51e3e0c",
+ "den": "0be725f38f4a5c0aef9a6ccf04cb510a85a08aee",
+ "sua_tep_luat": {
+  "may": [],
+  "nguoi": [
+   "81490107ba799ece31a05c4c580ac1fa73c079aa"
+  ]
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/hop-thu-khong-ep.sql",
+   "dong": 3,
+   "chu": "alter table conversations no force row level security;"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/hop-thu-tin-khong-ep.sql",
+   "dong": 3,
+   "chu": "alter table conversation_entries no force row level security;"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/hop-thu-viec-khong-ep.sql",
+   "dong": 3,
+   "chu": "alter table messaging_tasks no force row level security;"
+  },
+  {
+   "ma": "SP-3",
+   "tep": "services/zalo/src/zalo-adapter.ts",
+   "dong": 131,
+   "chu": "        answer = await session.sendMessage(text, to, ThreadType.User);"
+  }
+ ]
+}

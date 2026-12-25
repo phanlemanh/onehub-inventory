@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
-import type { ListingStandardStatus } from "@/generated/ontology";
+import type { Listing, ListingStandardStatus } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { ListingChange } from "@/modules/listings/save-door";
@@ -64,11 +64,34 @@ const props = (status: ListingStandardStatus = "Active") =>
 function door(outcome: WriteOutcome = "saved", held = false) {
   const writes: ListingChange[] = [];
   const pending: ((o: WriteOutcome) => void)[] = [];
+  const sending: ListingChange[] = [];
+  const kept = { listPrice: 3_200_000_000 };
+  let before = { ...kept };
+  let turn: Promise<unknown> | undefined;
   const api = {
     write: vi.fn(async (_id: string, change: ListingChange) => {
       writes.push(change);
-      return held ? new Promise<WriteOutcome>((ok) => pending.push(ok)) : outcome;
+      if (!held) return outcome;
+      sending.push(change);
+      // As the grid's door: the writes of one listing go one after the other.
+      const ahead = turn;
+      const mine = (async () => {
+        await ahead;
+        before = { ...kept };
+        return new Promise<WriteOutcome>((ok) => pending.push(ok));
+      })();
+      turn = mine;
+      const out = await mine;
+      sending.splice(sending.indexOf(change), 1);
+      if (out === "saved" && change.field === "listPrice") kept.listPrice = change.listPrice;
+      return out;
     }),
+    /** As the grid: the listing with what is on its way over it, nothing when nothing is. */
+    onWay: () => {
+      const last = sending.filter((c) => c.field === "listPrice").at(-1);
+      return last ? ({ ...kept, listPrice: last.listPrice } as Listing) : undefined;
+    },
+    before: () => before as Listing,
     saved: () => undefined,
     changed: vi.fn(),
     tick: 0,
@@ -313,8 +336,11 @@ describe("price · what closes the sheet by itself", () => {
     expect(writes).toHaveLength(1);
   });
 
-  /** The price saved from a sheet that was left, and the sheet opened again before the answer: the old price in it. */
-  const again = async (typed?: string[]) => {
+  /** The price sent from a sheet that was left, and the sheet opened again before the answer: that price in it. */
+  const again = async (
+    typed?: string[] | ((shown: string) => string[]),
+    out: WriteOutcome = "saved",
+  ) => {
     const { api, writes, answer } = door("saved", true);
     const view = render(tree(api));
     await openSheet();
@@ -322,11 +348,14 @@ describe("price · what closes the sheet by itself", () => {
     await save();
     await WAYS.Thôi();
     await openSheet();
-    expect(input().value).toBe("3.200.000.000");
-    for (const text of typed ?? []) await type(text);
-    await answer("saved");
+    expect(input().value, "the sheet shows a price that is being replaced").toBe("3.300.000.000");
+    const words = typeof typed === "function" ? typed(input().value) : (typed ?? []);
+    for (const text of words) await type(text);
+    await answer(out);
     // The record is read again and brings the new price in under the open sheet.
-    await act(async () => view.rerender(tree(api, "Active", "l-1", 3_300_000_000)));
+    await act(async () =>
+      view.rerender(tree(api, "Active", "l-1", out === "saved" ? 3_300_000_000 : 3_200_000_000)),
+    );
     return writes;
   };
   for (const [how, leave] of [
@@ -341,6 +370,82 @@ describe("price · what closes the sheet by itself", () => {
       expect(writes, "the old price was written back over the new one").toHaveLength(1);
       expect(asks(), "asked about words nobody typed").toBeNull();
       expect(sheetOpen()).toBe(false);
+    });
+  for (const [how, leave] of [
+    ["Lưu", save],
+    ["Enter", () => press("Enter")],
+    ["Thôi", WAYS.Thôi],
+  ] as const) {
+    it(`opened again, one digit typed and taken back, then ${how}: the new price stays`, async () => {
+      const writes = await again((shown) => [`${shown}1`, shown]);
+      await leave();
+      expect(writes, "the old price was written back over the new one").toHaveLength(1);
+      expect(asks()).toBeNull();
+      expect(sheetOpen()).toBe(false);
+    });
+    for (const why of ["offline", "refused", "conflict", "fault"] as const)
+      it(`opened again, then ${why}, nothing typed, then ${how}: the price that is kept is shown, and stays`, async () => {
+        const writes = await again([], why);
+        expect(input().value, "a price that was never saved stands in the sheet").toBe(
+          "3.200.000.000",
+        );
+        await leave();
+        expect(writes).toHaveLength(1);
+        expect(asks()).toBeNull();
+        expect(sheetOpen()).toBe(false);
+      });
+  }
+  for (const why of ["offline", "refused", "conflict", "fault"] as const)
+    it(`opened again and typed in, then ${why}: the words stay, and are sent next`, async () => {
+      const writes = await again(["3,4 tỷ"], why);
+      expect(input().value, "typing lost when an earlier save failed").toBe("3,4 tỷ");
+      await save();
+      expect(writes[1]).toEqual({ field: "listPrice", listPrice: 3_400_000_000 });
+    });
+  for (const first of ["saved", "fault"] as const)
+    it(`a second price after the first one, ${first}: «Hoàn tác» puts back the price that was kept`, async () => {
+      const { api, writes, answer } = door("saved", true);
+      render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      await WAYS.Thôi!();
+      await openSheet();
+      await type("3,4 tỷ");
+      await save();
+      if (first === "fault") await answer("fault");
+      else await answer("saved");
+      await answer("saved");
+      const undo = vi
+        .mocked(toast)
+        .mock.calls.map((c) => c[1] as unknown as { action?: { onClick: () => void } } | undefined)
+        .filter((o) => o?.action)
+        .at(-1)!;
+      await act(async () => undo.action!.onClick());
+      expect(writes.at(-1)).toEqual({
+        field: "listPrice",
+        listPrice: first === "saved" ? 3_300_000_000 : 3_200_000_000,
+      });
+    });
+  for (const [text, asksAgain] of [
+    ["2,6 tỷ", true],
+    ["3,9 tỷ", false],
+  ] as const)
+    it(`opened again before the answer, ${text} typed: judged against the price just sent, ${asksAgain ? "asked about" : "not asked about"}`, async () => {
+      const { api, writes, answer } = door("saved", true);
+      render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      await WAYS.Thôi();
+      await openSheet();
+      await type(text);
+      await save();
+      const ask = slot("quick-edit-ask");
+      if (asksAgain) expect(ask?.textContent, "asks from a price being replaced").toContain("3,3");
+      else expect(ask).toBeNull();
+      await answer("saved");
+      expect(writes).toHaveLength(asksAgain ? 1 : 2);
     });
   it("opened again before the answer, and the old price typed on purpose: asked about, then written", async () => {
     const writes = await again(["3,4 tỷ", "3.200.000.000"]);

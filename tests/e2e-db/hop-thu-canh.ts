@@ -1536,6 +1536,91 @@ export const SCENES = {
     },
   },
 
+  "đổi sàn ở thẻ khác": {
+    eval: "E12",
+    ms: 200_000,
+    async run(page, w) {
+      const a = await w.known("A", 1, "SA5 12.08");
+      const next = await w.neighbour();
+      const nameOf = async (id: string) =>
+        (await w.rows<{ name: string }>("select name from companies where id = $1", [id]))[0]!.name;
+      const [here, there] = [await nameOf(w.companyId), await nameOf(next.companyId)];
+      await talking(page, w, a);
+      await w.rows(
+        "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{ListAgent}')",
+        [next.companyId, w.D.id, w.D.name],
+      );
+      await page.reload();
+      await expect(unitsOf(page)).toContainText("SA5 12.08");
+      await box(page).fill("chữ viết ở sàn trước");
+      const second = await page.context().newPage();
+      await second.goto("/");
+      const company = second.locator('[data-slot="app-shell-top-bar"] [data-slot="company-name"]');
+      const moveTo = async (name: string) => {
+        await company.click();
+        await second.getByRole("menuitemradio", { name }).click();
+        await expect(company).toContainText(name);
+        // The menu stays open after a choice: pressing the name again would only close it.
+        await second.keyboard.press("Escape");
+        await expect(second.getByRole("menu")).toHaveCount(0);
+      };
+      /** The first tab asks and hears nothing; what is given back lets every answer through. */
+      const silence = async () => {
+        const held = new Map<string, () => Promise<void>>();
+        let hold = true;
+        await page.route(`**${API}/inbox**`, async (route) => {
+          if (!hold) return route.fallback();
+          held.set(new URL(route.request().url()).pathname, () => route.fallback());
+        });
+        await until(() => held.size === 2, "the first tab never asked", SEEN_MS);
+        return () => {
+          hold = false;
+          // Not waited for: the first answer makes the tab load itself again, and the other then ends nowhere.
+          for (const answer of held.values()) void answer().catch(() => {});
+        };
+      };
+      const main = page.locator("main");
+      const isThere = async () => {
+        await expect(
+          page.getByText("Sàn chưa nối Zalo").first(),
+          "the tab of the company before",
+        ).toBeVisible({ timeout: SEEN_MS });
+        for (const gone of ["SA5 12.08", "[Tên] A"])
+          await expect(main, "the tab of the company before").not.toContainText(gone);
+        await expect(page.getByRole("textbox"), "words of the company before").toHaveCount(0);
+      };
+
+      // D moves to the other company in the second tab: the first one drops what D was writing before it asks anything,
+      // and by itself becomes a tab of that company.
+      let speak = await silence();
+      await moveTo(there);
+      await expect(page.getByRole("textbox"), "words of the company before").toHaveCount(0);
+      speak();
+      await isThere();
+
+      // Again without a word to the first tab, and D presses «Gửi» there before that tab asked anything.
+      await moveTo(here);
+      await openInbox(page, a);
+      await expect(unitsOf(page)).toContainText("SA5 12.08");
+      await box(page).fill("chữ viết ở sàn trước");
+      speak = await silence();
+      const moved = await page
+        .context()
+        .request.put(`${new URL(page.url()).origin}/api/v1/auth/session/company`, {
+          data: { companyId: next.companyId },
+        });
+      expect(moved.ok()).toBe(true);
+      await button(page, "Gửi").click();
+      speak();
+      await isThere();
+      expect(w.calls("send-text"), "sent from the company before").toHaveLength(0);
+      expect(await texts(w, a), "sent from the company before").not.toContain(
+        "chữ viết ở sàn trước",
+      );
+      await second.close();
+    },
+  },
+
   "đổi sàn ngay trên Hộp thư": {
     eval: "E12",
     ms: 200_000,
@@ -1568,7 +1653,7 @@ export const SCENES = {
         });
       await expect(page.getByRole("textbox"), "words of the company before").toHaveCount(0);
       hold = false;
-      await openInbox(page);
+      await page.goto("/inbox");
       await expect(
         page.getByText("Sàn chưa nối Zalo").first(),
         "the inbox of the other company never came",

@@ -34,6 +34,7 @@ import { AttributeDiffersMark, MARK_ROOM_CH, MarkLookProvider } from "./attribut
 import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-attribute-copy";
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
+import { useLastCalls } from "./record-parts/last-calls";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
 import { samplePhotoSource } from "./photos/sample-source";
 import { PhotoSourceProvider } from "./photos/source";
@@ -456,7 +457,15 @@ export function InventoryGrid({
       )
     : undefined;
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const { writeListing, savedListing, shownListing, refusalOf, revertAttribute } = edit;
+  const {
+    writeListing,
+    savedListing,
+    shownListing,
+    listingOnWay,
+    heldBefore,
+    refusalOf,
+    revertAttribute,
+  } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
   const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
   /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
@@ -551,12 +560,16 @@ export function InventoryGrid({
     }),
     [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
+  const calls = useLastCalls();
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
       listings && editLabels
         ? {
             write: writeListing,
             saved: savedListing,
+            onWay: listingOnWay,
+            before: heldBefore,
+            calls,
             refusal: refusalOf,
             matched: edit.matchedBy,
             changed: () => setDetailsTick((n) => n + 1),
@@ -564,7 +577,18 @@ export function InventoryGrid({
             editLabels,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, refusalOf, edit.matchedBy, detailsTick],
+    [
+      listings,
+      editLabels,
+      writeListing,
+      savedListing,
+      listingOnWay,
+      heldBefore,
+      calls,
+      refusalOf,
+      edit.matchedBy,
+      detailsTick,
+    ],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =

@@ -196,6 +196,13 @@ export function useListingCellEdit({
   savedListing: (id: string) => Listing | undefined;
   /** The listing as its row shows it, the edits on their way included; undefined while the grid has not touched it. */
   shownListing: (id: string) => Listing | undefined;
+  /**
+   * The listing with every edit on its way over it, the record's and the calls' included; undefined when nothing is on its
+   * way (row NQ-B). A box opened again meanwhile starts from this, not from the value that is being replaced.
+   */
+  listingOnWay: (id: string) => Listing | undefined;
+  /** What a listing held when the turn of the record's last write came: what undoing that write goes back to. */
+  heldBefore: (id: string) => Listing | undefined;
   /** Why the door refused the last write of a listing as breaking a rule; null after any other answer (VP10-4). */
   refusalOf: (id: string) => Invalid | null;
   /** Whether the last write of a listing saved and matched its unit to the catalog (row DT-5). */
@@ -298,6 +305,9 @@ export function useListingCellEdit({
   );
   /** The edits of each listing not answered yet, oldest first (row 3i). */
   const waiting = useRef(new Map<string, WaitingEdit[]>());
+  /** The record's edits and calls not answered yet: its boxes start from them, the rows wait for the answer (row NQ-B). */
+  const lent = useRef(new Map<string, WaitingEdit[]>());
+  const before = useRef(new Map<string, Listing | undefined>());
   /** The door's last answer: the record's dialog tells «the server would not take it» from «not allowed» (row 3g). */
   const lastKind = useRef<string>("");
   /** The rule each listing's last write broke, by listing (VP10-4: the record's edit names the part it was in). */
@@ -873,12 +883,33 @@ export function useListingCellEdit({
   // The record's details (row 3g) are no column of the grid; their save moves the row's confirmed time like any edit.
   const writeListing = useCallback(
     async (id: string, change: ListingChange, at: string, via?: "record-ready") => {
-      const written = await write(id, change, at, via ? { via } : {});
+      const edit: WaitingEdit = { change, at };
+      lent.current.set(id, [...(lent.current.get(id) ?? []), edit]);
+      const ready = () => {
+        before.current.set(id, heldOf(id));
+        return undefined;
+      };
+      const written = await write(id, change, at, { ready, ...(via ? { via } : {}) }).finally(
+        () => {
+          const left = (lent.current.get(id) ?? []).filter((e) => e !== edit);
+          if (left.length > 0) lent.current.set(id, left);
+          else lent.current.delete(id);
+        },
+      );
       // The cell keeps row 4's reading of a 400; the record's dialog says the server would not take it, not «not allowed».
       return written === "refused" && lastKind.current === "invalid" ? "fault" : written;
     },
-    [write],
+    [write, heldOf],
   );
+  const listingOnWay = useCallback(
+    (id: string) => {
+      const edits = [...(waiting.current.get(id) ?? []), ...(lent.current.get(id) ?? [])];
+      const held = heldOf(id);
+      return held && edits.length > 0 ? withWaiting(held, edits) : undefined;
+    },
+    [heldOf],
+  );
+  const heldBefore = useCallback((id: string) => before.current.get(id), []);
   const refusalOf = useCallback((id: string) => refusals.current.get(id) ?? null, []);
   const matchedBy = useCallback((id: string) => matches.current.has(id), []);
   return {
@@ -888,6 +919,8 @@ export function useListingCellEdit({
     writeListing,
     savedListing,
     shownListing: shownOf,
+    listingOnWay,
+    heldBefore,
     refusalOf,
     matchedBy,
     revertAttribute,

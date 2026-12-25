@@ -560,6 +560,142 @@ export const go = () => leaveOpenRecord(() => closeRecordAddress());
     expect(red[0]).toContain(`${PARTS}/more.tsx`);
   });
 
+  describe("inside the panel's own file", () => {
+    const home = OPENERS.home;
+    const added = (words: string) => (text: string) => `${text}\n${words}\n`;
+    const calls = `import { openAnother } from "@/components/candidate/record-panel";
+export const go = () => openAnother("1");
+`;
+    const pushes = 'window.history.pushState(null, "", "?record=" + id)';
+    it.each([
+      ["a new function", `export function openAnother(id: string) { ${pushes}; }`, pushes],
+      ["one held by a constant", `export const openAnother = (id: string) => ${pushes};`, pushes],
+      [
+        "one that goes through a function of the file",
+        "export function openAnother(id: string) { replaceWithRecord(id); }",
+        "replaceWithRecord",
+      ],
+      [
+        "one that goes through a function of its own",
+        `function quietly(id: string) { ${pushes}; }
+export function openAnother(id: string) { const go = () => quietly(id); go(); }`,
+        "go",
+      ],
+      [
+        "one given away under another name",
+        `function quietly(id: string) { ${pushes}; }
+export { quietly as openAnother };`,
+        pushes,
+      ],
+      [
+        "one that goes through a function that goes straight",
+        "export function openAnother(id: string) { openSavedRecordAddress(id); }",
+        "openSavedRecordAddress",
+      ],
+      [
+        "a hook that hands the way out",
+        "export function openAnother(id: string) { return useRecordAddress().navigate(id); }",
+        "useRecordAddress",
+      ],
+    ])("%s that opens a record without the question is red, called or not", (_how, words, what) => {
+      for (const more of [{}, { [file]: () => calls }] as Record<string, () => string>[]) {
+        const red = openersAfter({ [home]: added(words), ...more });
+        expect(red).toHaveLength(1);
+        expect(red[0]).toContain(`record replaced without the leave question: ${home}:`);
+        expect(red[0]).toMatch(/\((openAnother|quietly): /);
+        expect(red[0]).toContain(what);
+      }
+    });
+
+    it("control: a new function there that asks first is green", () => {
+      for (const words of [
+        "export function openAnother(id: string) { leaveOpenRecord(() => replaceWithRecord(id)); }",
+        `export function openAnother(id: string) {
+  const go = () => replaceWithRecord(id);
+  leaveOpenRecord(go);
+}`,
+        "export function openAnother(id: string) { openRecordAddress(id); }",
+      ])
+        expect(openersAfter({ [home]: added(words), [file]: () => calls }), words).toEqual([]);
+    });
+
+    it.each([
+      [
+        "openRecordAddress",
+        "leaveOpenRecord(() => replaceWithRecord(id));",
+        "replaceWithRecord(id);",
+      ],
+      [
+        "openDraftAddress",
+        "if (draftOpenNow()) go();\n  else leaveOpenRecord(go);",
+        "go();\n  go();",
+      ],
+      [
+        "openSendAddress",
+        "leaveOpenRecord(() => pushAddress(sendHref(window.location.pathname, window.location.search)));",
+        "pushAddress(sendHref(window.location.pathname, window.location.search));",
+      ],
+    ])("%s that no longer asks is red", (name, was, now) => {
+      const red = openersAfter({
+        [home]: (text) => {
+          const at = text.indexOf(`export function ${name}(`);
+          expect(text.indexOf(was, at)).toBeGreaterThan(at);
+          return text.slice(0, at) + text.slice(at).replace(was, () => now);
+        },
+      });
+      expect(red).toHaveLength(1);
+      expect(red[0]).toContain(`(${name}: `);
+    });
+  });
+
+  it.each([
+    [
+      "called where it is used",
+      `import { useRecordAddress } from "@/components/candidate/record-panel";
+export function useGo(id: string) {
+  return () => useRecordAddress().navigate(id);
+}
+`,
+      ["3 (useRecordAddress().navigate)", "3 (useRecordAddress)"],
+    ],
+    [
+      "kept, then called",
+      `import { useRecordAddress as useIt } from "@/components/candidate/record-panel";
+export function useGo(id: string) {
+  const address = useIt();
+  return () => address.navigate(id);
+}
+`,
+      ["3 (useIt)", "4 (address.navigate)"],
+    ],
+    [
+      "taken apart",
+      `import { useRecordAddress } from "@/components/candidate/record-panel";
+export function useGo() {
+  const { closeDraft } = useRecordAddress();
+  return closeDraft;
+}
+`,
+      ["3 (useRecordAddress)"],
+    ],
+  ])("the panel's own hook on another screen, %s, is red", (_how, text, at) => {
+    const red = openersAfter({ [file]: () => text });
+    expect(red.sort()).toEqual(
+      at.map((w) => `record replaced without the leave question: ${file}:${w}`).sort(),
+    );
+  });
+
+  it("the grid that moves the address past the panel's question is red", () => {
+    const red = openersAfter({
+      "src/components/candidate/data-region.tsx": swap(
+        "else addressNavigate.current?.(id);",
+        "else pageAddress.navigate(id);",
+      ),
+    });
+    expect(red).toHaveLength(1);
+    expect(red[0]).toContain("(pageAddress.navigate)");
+  });
+
   it("a name that is no longer there, and a reason that points nowhere, are red", () => {
     const d: OpenerNames = {
       ...OPENERS,

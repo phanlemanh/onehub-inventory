@@ -231,6 +231,8 @@ export function CompanyLayerScreen({
   // «Thử lại» and «Tải lại» drop a forced state, as the inventory does: the next read is a real one.
   const [forced, setForced] = useState<ForcedState | undefined>(forcedAtOpen);
   const [tick, setTick] = useState(0);
+  // A read after a cut line keeps what is on screen when it fails too (row NQ-B).
+  const quiet = useRef(false);
   const [editing, setEditing] = useState<Editing>(null);
   const reload = useCallback(() => setTick((t) => t + 1), []);
   // Row NQ-C, AC-5: the state button is the grid's own filter on the state column seen another way, as on the inventory.
@@ -270,6 +272,8 @@ export function CompanyLayerScreen({
     // A forced loading state stays loading: nothing is read.
     if (forced === "loading") return;
     let alive = true;
+    const keep = quiet.current;
+    quiet.current = false;
     fetch(LAYER_API, { cache: "no-store" })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
@@ -277,7 +281,7 @@ export function CompanyLayerScreen({
       })
       .then(
         (layer) => alive && setLoad({ kind: "ready", layer }),
-        () => alive && setLoad({ kind: "error" }),
+        () => alive && !keep && setLoad({ kind: "error" }),
       );
     return () => {
       alive = false;
@@ -286,6 +290,10 @@ export function CompanyLayerScreen({
 
   const done = (message: string) => {
     notifyResult({ message });
+    reload();
+  };
+  const reread = () => {
+    quiet.current = true;
     reload();
   };
   const title = label(PART_TITLE[part]);
@@ -405,7 +413,7 @@ export function CompanyLayerScreen({
             }
           : {})}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
-        cellEdit={useLayerCellEdit(part, layer, done)}
+        cellEdit={useLayerCellEdit(part, layer, done, reread)}
         {...(assignPick ? { rowSelection: assignPick } : {})}
       />
       {layer && editing ? editDialog(editing, layer, concepts, setEditing, done) : null}

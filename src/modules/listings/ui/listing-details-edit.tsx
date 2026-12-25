@@ -10,6 +10,7 @@ import type { WriteOutcome } from "@/components/candidate/use-change";
 import type { Listing, ListingFurnished, ListingOccupantType } from "@/generated/ontology";
 
 import type { CellEditLabels } from "./cell-edit-copy";
+import type { LastCalls } from "./record-parts/last-calls";
 import { confirmationAge } from "../record";
 import { detailText } from "../edit-rules";
 import type { DetailsChange, Invalid, ListingChange } from "../save-door";
@@ -36,6 +37,13 @@ export interface DetailsEditApi {
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**
+   * The listing with the edits on their way over it, undefined when none is (row NQ-B): a box opened again meanwhile starts
+   * from it. Absent on a door that answers at once.
+   */
+  onWay?: (id: string) => Listing | undefined;
+  /** What the listing held when the turn of its last write came: what undoing that write goes back to. */
+  before?: (id: string) => Listing | undefined;
+  /**
    * Why the server would not take the last write of a listing, when it answered that the change breaks a rule (VP10-4:
    * the record's edit puts the error under the part's input). Null after any other answer.
    */
@@ -45,6 +53,8 @@ export interface DetailsEditApi {
    * catalog's from then on, so undoing that save leaves it alone.
    */
   matched?: (id: string) => boolean;
+  /** The calls sent from the record's call sheet: the sheet and the record may be gone before their answer (row NQ-B). */
+  calls?: LastCalls;
   /** Tells the record a listing changed, so it shows the saved details. */
   changed: () => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */

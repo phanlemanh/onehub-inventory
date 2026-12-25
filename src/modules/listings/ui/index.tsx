@@ -123,3 +123,4 @@ export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add
 export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
 export { LostCallMemory } from "./record-parts/call-lost";
 export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";
+export { useLastCalls } from "./record-parts/last-calls";

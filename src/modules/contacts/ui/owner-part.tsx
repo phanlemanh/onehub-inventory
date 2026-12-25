@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
-import { useOpenings } from "@/components/candidate/late-answer";
+import { untouchedTo, useOpenings, useSends } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -32,6 +32,7 @@ import {
   type OwnerRefusal,
   type OwnerRow,
   type OwnersRead,
+  type OwnerEdited,
 } from "../owners";
 import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 
@@ -191,6 +192,7 @@ function OwnerForm({
       <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
         <Select
           value={draft.contactType}
+          readOnly={saving}
           onValueChange={(v) => setDraft({ ...draft, contactType: v as Draft["contactType"] })}
           items={roles}
         >
@@ -413,6 +415,25 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // An answer that comes late touches only the box that sent it: each box counts its openings.
   const draftOpenings = useOpenings();
   const editOpenings = useOpenings();
+  const sentAgain = useRef(false);
+  // The edits sent and not read again yet: the same owner's edit begun again meanwhile starts from what was sent.
+  const edits = useSends<Pick<Edit, "fullName" | "phones">, OwnerEdited>(read, {
+    saved: (answer) => answer.kind === "saved",
+    // By version: owners read before the save landed may still come in after it.
+    caughtUp: (contactId, answer) =>
+      answer.kind !== "saved" ||
+      (typeof read === "object" &&
+        read.owners.every(
+          (o) => o.contactId !== contactId || (o.contactVersion ?? Infinity) >= answer.version,
+        )),
+    failed: (answer) => {
+      // No plain answer came, so the save may have landed. A read that fails changes nothing.
+      if (answer.kind === "refused" && answer.why === "fault")
+        void door?.list(listingId).then((got) => {
+          if (got !== null && typeof got === "object") setRead(got);
+        });
+    },
+  });
   const closeDraft = () => {
     draftOpenings.turn();
     setSaving((job) => (job === "draft" ? null : job));
@@ -523,26 +544,45 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (!still()) return;
-    const opened = {
+    const kept = {
       fullName: owner.fullName,
       phones: got.phones.length > 0 ? got.phones.map(showPhone) : [""],
     };
+    const sentBefore = edits.of(owner.contactId);
+    const opened = sentBefore ?? kept;
+    sentAgain.current = false;
     setEdit({ owner, version: owner.contactVersion!, ...opened, opened });
     requestAnimationFrame(() => {
       if (!typing()) document.getElementById(editNameId)?.focus();
     });
+    // Begun again while its save is on its way: the version it leaves is this edit's, and what it did not save is undone.
+    const answer = sentBefore && (await edits.ahead(owner.contactId));
+    // Sent once more meanwhile: that save went with what this box shows, and says itself how it ended.
+    if (!answer || !still() || sentAgain.current) return;
+    if (answer.kind === "saved")
+      return setEdit((now) => now && { ...now, version: answer.version });
+    setEdit(
+      (now) =>
+        now && {
+          ...now,
+          ...untouchedTo({ fullName: now.fullName, phones: now.phones }, opened, kept),
+          opened: kept,
+        },
+    );
   };
 
   /**
-   * A save refused after its box was left is told as a result, not as an error of the box open now. «Session ended» says
-   * that what was typed is still there, which is no longer true: the plain sentence stands in for it.
+   * A save refused after its box was left is told as a result, not as an error of the box open now. The box's own words
+   * for a session that ended say that what was typed is still there, which is no longer true: the frame's stand in.
    */
   const tellRefused = (why: OwnerRefusal | "number-taken") =>
     notifyResult({
       message:
         why === "number-taken"
           ? C.numberTaken
-          : C.refused(why === "expired" ? "fault" : why, words.unit),
+          : why === "expired"
+            ? FRAME_COPY.sessionExpired.title
+            : C.refused(why, words.unit),
     });
 
   const saveEdit = async () => {
@@ -554,10 +594,18 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setSaving("edit");
     setBarred((b) => ({ ...b, edit: false }));
     const still = editOpenings.sent();
-    const got = await door.edit!(edit.owner.contactId, edit.version, {
+    sentAgain.current = true;
+    const typed = {
       fullName: edit.fullName,
       phones: edit.phones.filter((p, i) => i === 0 || p.trim() !== ""),
-    });
+    };
+    const got = await edits.send(edit.owner.contactId, typed, (ahead) =>
+      door.edit!(
+        edit.owner.contactId,
+        Math.max(edit.version, ahead?.kind === "saved" ? ahead.version : 0),
+        typed,
+      ),
+    );
     if (still()) setSaving(null);
     if (got.kind === "saved") {
       if (still()) closeEdit();
