@@ -44,27 +44,14 @@ vị: không đổi gì.
 
 ## Criteria
 
-- AC-1: Given tiêu đề trơn và máy nhớ Triệu, Tỷ hay Triệu mỗi m², When các số từ 1 triệu trở lên của cột đổi giữa ba cách viết liền, chấm nghìn và phẩy nghìn, Then mỗi ô của
-  cột cho cùng kết quả: cùng được ghi với cùng một giá, hoặc cùng được hỏi với cùng lý do. Cả giá chào lẫn giá chốt, kể cả số trên trần giá.
-- AC-2 (theo Hỏi-1): Given như AC-1, When ô chỉ có số từ 1 triệu tới 100 triệu (gồm hai đầu), Then ô được hỏi, dù phần lớn cột viết đủ số đồng, và cả khi giá chào của tệp
-  ghi theo tỷ như `4,65`.
-- AC-3 (theo Hỏi-2): Given tiêu đề trơn và máy nhớ Triệu mỗi m², When ô chỉ có số từ 1 triệu tới 500 triệu, Then ô được hỏi với lý do «Giá mỗi m² — gõ giá cả căn»; trên 500 triệu tới trần giá thì ô
-  là giá cả căn, trừ ô xa các giá khác thì vẫn hỏi như thường. Khi giá chào của tệp ghi theo tỷ thì vẫn hỏi, nhưng giữ lý do hỏi chung của hàng giá đã ký.
-- AC-4: Given một cột viết liền hay chấm nghìn, When một ô hôm nay được hỏi, Then sau hàng này ô ấy vẫn được hỏi, trừ ba nhóm: ô trên 500 triệu của AC-3; số
-  nhỏ của AC-8; ô hôm nay hỏi vì «xa các giá khác» mà nay không còn xa, vì các số nhỏ cùng cột thôi được tính vào giá ở giữa hoặc được đọc theo đơn
-  vị khác. Ô nhóm hai, và mọi ô hôm nay hỏi vì «xa», kể cả thuộc nhóm một, chỉ được ghi khi không lệch quá 5 lần so với giá chào ở giữa của tệp.
-  Cột có ô viết phẩy nghìn thì theo chính cột ấy khi viết toàn chấm, kể cả câu hỏi «xa các giá khác»; cột lẫn cách viết cũng vậy.
-- AC-5: Given không nhớ gì, nhớ Đồng, tiêu đề nói đơn vị hay có chữ lạ, tiêu đề mà hôm nay máy hỏi mọi số trần như «Số tiền thuế đã gồm phí», tiêu đề giá thuê, hay người đã chọn đơn vị cho tệp, When đọc, Then giá và câu hỏi ở từng cách viết y như trước
-  hàng này, kể cả chỗ hôm nay ba cách viết còn lệch nhau.
-- AC-6 (theo Hỏi-3): Given có ô là số từ 1 triệu trở lên được hỏi vì đơn vị đang nhớ, và giá chào của tệp không ghi theo tỷ, When Đầu chủ mở Xem trước, Then trên bảng có một dòng nói vì sao, bao nhiêu ô, và
-  cách bỏ cả loạt; dòng ấy chỉ đếm các ô này. Làm đúng như dòng ấy, tức quay lại «Chọn tệp» và chọn «Đồng, viết đủ số» dù ô đang hiện sẵn chữ ấy, thì không ô nào còn bị hỏi
-  vì đơn vị nhớ; ô xa các giá khác vẫn được hỏi với lý do ấy. Cột đã ghép và câu đã trả lời vẫn giữ.
-  Tệp có giá chào ghi theo tỷ như `4,65` thì không có dòng này: chọn «Đồng» ở đó làm cả cột giá chào bị hỏi và giá chốt `4.600.000` bị ghi 4,6 triệu.
-- AC-7 (cross-layer): Given một tệp dài hơn một lượt ghi, viết phẩy nghìn, đơn vị nhớ có từ một lần nạp trước thật, When Đầu chủ áp qua đường mạng, Then giá chào trên Bảng hàng và
-  giá chốt giữ ở lần nạp đúng bằng giá đã đọc ở Xem trước, ở mọi lượt; ô chưa trả lời thì không có giá.
-- AC-8: Given giá chốt đứng cạnh giá chào ghi đủ đồng, cả hai tiêu đề trơn, nhớ Triệu hay Triệu mỗi m², When ô giá chốt chỉ có số dưới 1 triệu, Then máy chỉ ghi khi đọc theo tỷ (phần
-  lớn cột giá chốt ghi số tỷ) hay theo triệu (máy nhớ Triệu) ra giá từ 1 tới 100 tỷ, không lệch quá 5 lần so với giá chào ở giữa của tệp; còn lại thì hỏi. Khi các số nhỏ bị hỏi làm
-  cột còn dưới năm giá để so, ô còn lại được so với giá chào ấy. Mọi cách viết của cột chào ra như nhau.
+- AC-1: Given tiêu đề trơn và máy nhớ Triệu, Tỷ hay Triệu mỗi m², When các số từ 1 triệu trở lên của cột đổi giữa ba cách viết liền, chấm nghìn và phẩy nghìn, Then mỗi ô của cột cho cùng kết quả: cùng được ghi với cùng một giá, hoặc cùng được hỏi với cùng lý do. Cả giá chào lẫn giá chốt, kể cả số trên trần giá.
+- AC-2 (theo Hỏi-1): Given như AC-1, When ô chỉ có số từ 1 triệu tới 100 triệu (gồm hai đầu), Then ô được hỏi, dù phần lớn cột viết đủ số đồng, và cả khi giá chào của tệp ghi theo tỷ như `4,65`.
+- AC-3 (theo Hỏi-2): Given tiêu đề trơn và máy nhớ Triệu mỗi m², When ô chỉ có số từ 1 triệu tới 500 triệu, Then ô được hỏi với lý do «Giá mỗi m² — gõ giá cả căn»; trên 500 triệu tới trần giá thì ô là giá cả căn, trừ ô xa các giá khác thì vẫn hỏi như thường. Khi giá chào của tệp ghi theo tỷ thì vẫn hỏi, nhưng giữ lý do hỏi chung của hàng giá đã ký.
+- AC-4: Given một cột viết liền hay chấm nghìn, When một ô hôm nay được hỏi, Then sau hàng này ô ấy vẫn được hỏi, trừ ba nhóm: ô trên 500 triệu của AC-3; số nhỏ của AC-8; ô hôm nay hỏi vì «xa các giá khác» mà nay không còn xa, vì các số nhỏ cùng cột thôi được tính vào giá ở giữa hoặc được đọc theo đơn vị khác. Ô nhóm hai, và mọi ô hôm nay hỏi vì «xa», kể cả thuộc nhóm một, chỉ được ghi khi không lệch quá 5 lần so với giá chào ở giữa của tệp. Cột có ô viết phẩy nghìn thì theo chính cột ấy khi viết toàn chấm, kể cả câu hỏi «xa các giá khác»; cột lẫn cách viết cũng vậy.
+- AC-5: Given không nhớ gì, nhớ Đồng, tiêu đề nói đơn vị hay có chữ lạ, tiêu đề mà hôm nay máy hỏi mọi số trần như «Số tiền thuế đã gồm phí», tiêu đề giá thuê, hay người đã chọn đơn vị cho tệp, When đọc, Then giá và câu hỏi ở từng cách viết y như trước hàng này, kể cả chỗ hôm nay ba cách viết còn lệch nhau.
+- AC-6 (theo Hỏi-3): Given có ô là số từ 1 triệu trở lên được hỏi vì đơn vị đang nhớ, và giá chào của tệp không ghi theo tỷ, When Đầu chủ mở Xem trước, Then trên bảng có một dòng nói vì sao, bao nhiêu ô, và cách bỏ cả loạt; dòng ấy chỉ đếm các ô này. Làm đúng như dòng ấy, tức quay lại «Chọn tệp» và chọn «Đồng, viết đủ số» dù ô đang hiện sẵn chữ ấy, thì không ô nào còn bị hỏi vì đơn vị nhớ; ô xa các giá khác vẫn được hỏi với lý do ấy. Cột đã ghép và câu đã trả lời vẫn giữ. Tệp có giá chào ghi theo tỷ như `4,65` thì không có dòng này: chọn «Đồng» ở đó làm cả cột giá chào bị hỏi và giá chốt `4.600.000` bị ghi 4,6 triệu.
+- AC-7 (cross-layer): Given một tệp dài hơn một lượt ghi, viết phẩy nghìn, đơn vị nhớ có từ một lần nạp trước thật, When Đầu chủ áp qua đường mạng, Then giá chào trên Bảng hàng và giá chốt giữ ở lần nạp đúng bằng giá đã đọc ở Xem trước, ở mọi lượt; ô chưa trả lời thì không có giá.
+- AC-8: Given giá chốt đứng cạnh giá chào ghi đủ đồng, cả hai tiêu đề trơn, nhớ Triệu hay Triệu mỗi m², When ô giá chốt chỉ có số dưới 1 triệu, Then máy chỉ ghi khi đọc theo tỷ (phần lớn cột giá chốt ghi số tỷ) hay theo triệu (máy nhớ Triệu) ra giá từ 1 tới 100 tỷ, không lệch quá 5 lần so với giá chào ở giữa của tệp; còn lại thì hỏi. Khi các số nhỏ bị hỏi làm cột còn dưới năm giá để so, ô còn lại được so với giá chào ấy. Mọi cách viết của cột chào ra như nhau.
 - AC-9: Given cột diện tích, số phòng và cột số khác, When đọc, Then kết quả y như trước hàng này.
 
 ## Vai × Màn
@@ -92,8 +79,7 @@ Hàng này không đổi vai nào vào màn nào.
 - OOS-3 — Đổi cách máy nhớ đơn vị giữa các lần nạp, hay hạn nhớ (xem giới hạn ở Hỏi-1).
 - OOS-4 — Giá đã ghi sai từ các lần nạp trước: máy không tự sửa.
 - OOS-5 — Phẩy nghìn ở cột diện tích, số phòng và cột số khác (AC-9 giữ nguyên).
-- OOS-6 — Chỗ ba cách viết còn lệch ở các nhóm AC-5 giữ nguyên: cột «Giá/m2» và «Đơn giá», không nhớ gì, người đã tự chọn
-  đơn vị, và giá chốt có tiêu đề tự nói đơn vị như «Giá chốt (tỷ)».
+- OOS-6 — Chỗ ba cách viết còn lệch ở các nhóm AC-5 giữ nguyên: cột «Giá/m2» và «Đơn giá», không nhớ gì, người đã tự chọn đơn vị, và giá chốt có tiêu đề tự nói đơn vị như «Giá chốt (tỷ)».
 
 ## Notes
 

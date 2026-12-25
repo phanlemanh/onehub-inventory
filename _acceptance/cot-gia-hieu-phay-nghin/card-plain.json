@@ -1,0 +1,159 @@
+{
+  "feature_plain": "Khi nạp tệp, giá 4.650.000 và 4,650,000 ra cùng một kết quả, kể cả khi máy còn nhớ đơn vị giá của lần nạp trước. Ô nào máy không chắc thì hỏi, không ghi giá thấp hơn 1.000 lần. Mọi số trên thẻ đo trên tệp dựng, chưa đo trên tệp thật của sàn.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho cùng kết quả ở ba cách viết 4650000, 4.650.000 và 4,650,000: cùng một giá, hoặc cùng một câu hỏi. Áp cho cả giá chào và giá chốt."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ hỏi khi lần trước sàn nạp giá theo triệu hay tỷ, còn ô lần này chỉ có số từ 1 triệu tới 100 triệu. Hôm nay ô viết chấm bị ghi thành 4,65 triệu (Hỏi-1)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ hỏi tới 500 triệu khi lần trước sàn nạp giá mỗi m²; trên 500 triệu thì ghi là giá cả căn, ở cả hai cột giá (Hỏi-2)."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ giữ câu hỏi ở ô hôm nay đang hỏi, trừ ba nhóm nêu tên: giá chốt trên 500 triệu, số nhỏ như 4,65 cạnh giá chào đủ đồng, và ô thôi bị coi là xa các giá khác."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ nguyên mọi thứ khi máy không nhớ đơn vị, khi nhớ «Đồng», khi tiêu đề cột đã nói đơn vị, ở cột giá thuê, và khi người nạp đã chọn đơn vị."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ có một dòng ở Xem trước: vì sao máy hỏi, bao nhiêu ô, và cách bỏ cả loạt (Hỏi-3). Tệp có giá chào ghi như 4,65 thì không có dòng này, vì chọn «Đồng» ở đó là sai."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ ghi vào Bảng hàng đúng giá đã đọc ở Xem trước, kể cả tệp dài phải ghi nhiều lượt. Ô chưa trả lời thì không có giá."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ so giá chốt ghi số nhỏ với giá chào của tệp: 4,65 thì ghi 4,65 tỷ, còn 75 cạnh giá chào 4,65 tỷ thì hỏi. Hôm nay 75 bị ghi thành 75 tỷ."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ giữ nguyên cách đọc cột diện tích, số phòng và các cột số khác."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Sẽ KHÔNG hỏi khi máy không nhớ gì mà cả cột là 4.650.000: vẫn ghi 4,65 triệu, Xem trước nói «đọc là 4,7 triệu»."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Sẽ KHÔNG nhận cách viết 4 650 000: hôm nay máy luôn hỏi, và vẫn vậy."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Sẽ KHÔNG đổi cách máy nhớ đơn vị giữa các lần nạp."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Sẽ KHÔNG tự sửa giá đã ghi sai từ các lần nạp trước."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Sẽ KHÔNG đọc phẩy nghìn ở cột diện tích và cột số khác."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Sẽ KHÔNG chữa chỗ ba cách viết còn lệch ở cột «Giá/m2», «Đơn giá», và khi tiêu đề tự nói đơn vị như «Giá chốt (tỷ)»."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Bốn cách viết một số: liền, chấm nghìn, phẩy nghìn, cách."
+    },
+    {
+      "i": 1,
+      "p": "Mọi đơn vị máy có thể đang nhớ: không nhớ, đồng, triệu, tỷ, triệu mỗi m²."
+    },
+    {
+      "i": 2,
+      "p": "Tiêu đề cột: không nói đơn vị, có nói đơn vị, có chữ lạ, giá thuê."
+    },
+    {
+      "i": 3,
+      "p": "Giá chào, giá chốt đứng một mình, giá chốt cạnh giá chào, và cột số khác."
+    },
+    {
+      "i": 4,
+      "p": "Mọi độ lớn, từ dưới 1 triệu tới quá trần giá."
+    },
+    {
+      "i": 5,
+      "p": "Cột viết một kiểu, cột lẫn nhiều kiểu, cột lẫn số nhỏ với số đủ đồng, và tệp hai cột giá."
+    },
+    {
+      "i": 6,
+      "p": "Ai nói đơn vị: lần nạp trước, các số trong cột, tiêu đề, hay người nạp."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Hai tiêu chí đòi hai điều ngược nhau ở các cột mà hôm nay ba cách viết vốn đã lệch. Đã sửa: các cột ấy giữ nguyên như hôm nay."
+    },
+    {
+      "i": 1,
+      "p": "Bản thử đầu đổi cả cột «Đơn giá», là chỗ không được đổi. Đã sửa: chỉ chạm cột có đơn vị nhớ từ lần trước."
+    },
+    {
+      "i": 2,
+      "p": "Giá chốt 75 từ câu hỏi thành 75 tỷ. Đã sửa: so với giá chào của tệp, và hỏi."
+    },
+    {
+      "i": 3,
+      "p": "Câu hỏi cho chủ kho thiếu ba điều cần biết. Đã sửa: ghi đủ ở Hỏi-1."
+    },
+    {
+      "i": 4,
+      "p": "Cách bỏ cả loạt câu hỏi có chạy nhưng không ai thấy. Đã sửa: thêm dòng ở Xem trước, thành Hỏi-3."
+    },
+    {
+      "i": 5,
+      "p": "Hồ sơ nói không phải nới phép đo đã ký, mà thật ra phải mở. Đã sửa: nói thẳng ở Hỏi-2, kèm số."
+    },
+    {
+      "i": 6,
+      "p": "Bản thử hỏi thừa cả 29 giá chốt 4,65 đang đọc đúng. Đã sửa: còn 0."
+    },
+    {
+      "i": 7,
+      "p": "Hồ sơ hứa chọn «Đồng» thì hết mọi câu hỏi. Đã sửa: ô xa hẳn các giá khác vẫn được hỏi."
+    },
+    {
+      "i": 8,
+      "p": "Giá chốt 4.600.000 cạnh giá chào 4,65 vẫn bị ghi 4,6 triệu. Đã sửa: hỏi."
+    },
+    {
+      "i": 9,
+      "p": "Giá chốt 350.000.000 vẫn được ghi khi cột toàn số nhỏ. Đã sửa: hỏi."
+    },
+    {
+      "i": 10,
+      "p": "Ô gõ thiếu số 465.000.000 từ câu hỏi thành ghi, mà ghi sai. Đã sửa: so với giá chào, vẫn hỏi."
+    },
+    {
+      "i": 11,
+      "p": "Một ô lỗi công thức ở cột giá chào làm đổi cách đọc cột bên cạnh. Đã sửa: ô lỗi không còn ảnh hưởng."
+    },
+    {
+      "i": 12,
+      "p": "Ô «1,2 tỷ» cạnh giá chào 9,9 tỷ từ câu hỏi thành ghi. Đã sửa: lệch quá 5 lần thì vẫn hỏi."
+    },
+    {
+      "i": 13,
+      "p": "Cột tiền thuế, ô 4 từ câu hỏi thành 4 tỷ. Đã sửa: cột thuế, phí vẫn hỏi như hôm nay."
+    },
+    {
+      "i": 14,
+      "p": "Mười góp ý nhỏ về câu chữ và ca thử còn thiếu. Đã sửa hết."
+    }
+  ]
+}
