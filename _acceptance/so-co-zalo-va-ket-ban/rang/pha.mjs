@@ -1034,6 +1034,10 @@ function red(name, want, cmd, args, opts) {
     .filter((why) => why !== null);
   if (r.status !== 0 && wrong.length === 0) {
     console.log(`${name}: red with ${want.map((t) => `«${t}»`).join(", ")}`);
+    // What it is red for, so that a reader need not take the word of this file for it.
+    if (cmd === "npx")
+      for (const said of new Set(want.flatMap((text) => assertionsWith(failures(r.out), text).slice(0, 1))))
+        console.log(said.split("\n").slice(0, 6).map((line) => `    ${line.slice(0, 220)}`).join("\n"));
     return true;
   }
   console.error(`${name}: ${r.status === 0 ? "STAYED GREEN" : wrong.join("; ")}`);
