@@ -34,6 +34,8 @@ type Line = {
   picture_small: string | null;
   picture_large: string | null;
   caption: string | null;
+  photo_set: string | null;
+  photo_index: number | null;
   picture_gone_at: Date | null;
 };
 /** A photo from this person of the chat, with its addresses unless said. */
@@ -80,14 +82,22 @@ const erased = async (w: World, id: string) =>
 describe("a photo message", () => {
   it("with addresses has a key of its own; without them it is the photo it always was", async () => {
     const { w } = await start("dia_chi");
-    const one_ = await photo(w, "u1", { small: SMALL, large: LARGE, caption: "phòng khách" });
+    const one_ = await photo(w, "u1", {
+      small: SMALL,
+      large: LARGE,
+      caption: "phòng khách",
+      set: { id: "g1", index: 2 },
+    });
     const two = await photo(w);
     const none = await photo(w, "u1", null);
     expect(one_).toMatchObject({
       picture_small: SMALL,
       picture_large: LARGE,
       caption: "phòng khách",
+      photo_set: "g1",
+      photo_index: 2,
     });
+    expect(two).toMatchObject({ photo_set: null, photo_index: null });
     expect(one_.photo_key).toMatch(/^[0-9a-f-]{36}$/);
     expect(two.photo_key).not.toBe(one_.photo_key);
     expect(none).toMatchObject({ picture_small: null, picture_large: null, photo_key: null });

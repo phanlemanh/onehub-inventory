@@ -4,6 +4,7 @@ import { LoginQRCallbackEventType, ThreadType, Zalo, type PersonalOrGroupMessage
 import {
   LIMITS,
   type InboundMessage,
+  type InboundPicture,
   type Relation,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import {
@@ -62,15 +63,66 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+/** A text of a person as a row can hold it. */
+function kept(text: string, most: number): string {
+  // The database holds no half of a letter, and a cut can leave one.
+  return text
+    .replaceAll("\0", "")
+    .slice(0, most)
+    .replace(/\p{Surrogate}/gu, "\ufffd");
+}
+
+function pictureAt(address: unknown): string | undefined {
+  if (typeof address !== "string" || !URL.canParse(address)) return undefined;
+  const { protocol, hostname, href } = new URL(address);
+  return protocol === "https:" && PICTURE_HOSTS.some((host) => hostname.endsWith(host))
+    ? href
+    : undefined;
+}
+
+/** The set a photo was sent in. Zalo writes it as text inside the message; what cannot be read is left out. */
+function setOf(params: unknown): InboundPicture["set"] {
+  if (typeof params !== "string") return undefined;
+  try {
+    const said = JSON.parse(params) as { group_layout_id?: unknown; id_in_group?: unknown } | null;
+    const id = String(said?.group_layout_id ?? "");
+    const index = Number(said?.id_in_group ?? -1);
+    return /^[\w-]{1,100}$/.test(id) && Number.isInteger(index) && index >= 0 && index < 1_000
+      ? { id, index }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Where a photo is, or nothing when Zalo gave no address that can be read from. One size stands in for the other. */
+function pictureOf(content: Partial<Record<string, unknown>>): InboundPicture | undefined {
+  const readable = (address: unknown) => {
+    const at = pictureAt(address);
+    return at && at.length <= LIMITS.pictureAddressChars ? at : undefined;
+  };
+  const thumb = readable(content.thumb);
+  const whole = readable(content.href);
+  const small = thumb ?? whole;
+  const large = whole ?? thumb;
+  if (!small || !large) return undefined;
+  const { description } = content;
+  const caption = typeof description === "string" ? kept(description, LIMITS.captionChars) : "";
+  const set = setOf(content.params);
+  return { small, large, ...(caption !== "" && { caption }), ...(set && { set }) };
+}
+
 function bodyOf(type: unknown, content: unknown): InboundMessage["body"] {
   const kind = KINDS.get(type);
+  if (kind === "photo" && typeof content === "object" && content !== null) {
+    const picture = pictureOf(content);
+    return { kind, ...(picture && { picture }) };
+  }
   if (kind) return { kind };
   if (typeof content !== "string") return { kind: "other" };
-  const whole = content.replaceAll("\0", "");
-  // The database holds no half of a letter, and a cut can leave one.
-  const text = whole.slice(0, LIMITS.receiveChars).replace(/\p{Surrogate}/gu, "\ufffd");
+  const text = kept(content, LIMITS.receiveChars);
   if (text === "") return { kind: "other" };
-  return whole.length > LIMITS.receiveChars
+  return content.replaceAll("\0", "").length > LIMITS.receiveChars
     ? { kind: "text", text, cut: true }
     : { kind: "text", text };
 }
@@ -102,14 +154,6 @@ async function answered<T>(work: Promise<T>): Promise<T> {
     const code = numberOf(error);
     throw code === null ? error : new ZaloRefused(code);
   }
-}
-
-function pictureAt(address: unknown): string | undefined {
-  if (typeof address !== "string" || !URL.canParse(address)) return undefined;
-  const { protocol, hostname, href } = new URL(address);
-  return protocol === "https:" && PICTURE_HOSTS.some((host) => hostname.endsWith(host))
-    ? href
-    : undefined;
 }
 
 const numeric = (value: unknown) => (typeof value === "number" ? value : undefined);

@@ -10,6 +10,7 @@ import {
   type Incoming,
   type ZaloAdapter,
 } from "../src/adapter.ts";
+import type { InboundPicture } from "../../../src/modules/messaging/service-protocol.ts";
 import type { SessionKey } from "../src/key-file.ts";
 import type { FakeCall, FakePerson } from "../../../tests/support/fake-zalo-server.ts";
 
@@ -26,13 +27,18 @@ type Event = {
   from?: string;
   text?: string;
   kind?: "photo" | "file" | "voice" | "sticker" | "other";
+  picture?: InboundPicture;
 };
 
+const bodyOf = ({ kind, picture, text }: Event): Incoming["body"] => {
+  if (kind === "photo") return { kind, ...(picture && { picture }) };
+  return kind ? { kind } : { kind: "text", text: text! };
+};
 const incoming = (event: Event): Incoming => ({
   ref: event.ref!,
   from: event.from!,
   at: new Date(event.at!),
-  body: event.kind ? { kind: event.kind } : { kind: "text", text: event.text! },
+  body: bodyOf(event),
 });
 
 async function* lines(response: Response): AsyncGenerator<Event> {

@@ -66,6 +66,19 @@ describe("messages on their way to the product", () => {
     expect(Buffer.byteLength(JSON.stringify(some))).toBeLessThanOrEqual(LIMITS.messageCallBytes);
   });
 
+  it("keeps a call of photos with the longest addresses and words under its size", () => {
+    const address = `https://a.zdn.example/${"a".repeat(LIMITS.pictureAddressChars - 22)}`;
+    const picture = { small: address, large: address, caption: "ế".repeat(LIMITS.captionChars) };
+    for (let n = 0; n < 40; n++) queue.add(message(n, { body: { kind: "photo", picture } }));
+    let brought = 0;
+    for (let some = queue.next(); some.length > 0; some = queue.next()) {
+      expect(Buffer.byteLength(JSON.stringify(some))).toBeLessThanOrEqual(LIMITS.messageCallBytes);
+      brought += some.length;
+      queue.received(refs(some));
+    }
+    expect(brought).toBe(40);
+  });
+
   it("gives the age of a message at the moment it leaves", () => {
     queue.add(message(1, { agoMs: 500 }));
     clock += 7_000;
