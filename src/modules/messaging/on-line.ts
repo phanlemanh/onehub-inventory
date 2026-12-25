@@ -36,19 +36,20 @@ export async function readPhotoMarks(
   );
 }
 
-/** The unit each of these messages carried. */
+/** The unit each of these messages carried; null for whoever may attach none, a former keeper too: only that there was one. */
 export async function readCardUnits(
   client: DbClient,
   entries: readonly string[],
-): Promise<Map<string, string>> {
+): Promise<Map<string, string | null>> {
   if (entries.length === 0) return new Map();
   const { rows } = await client.query(
-    `select entry_id::text as entry, listing_id::text as listing from conversation_cards
+    `select entry_id::text as entry, case when app.allowed('attachUnitCard') = 'own' then listing_id::text end as listing
+       from conversation_cards
       where entry_id = any ($1::uuid[]) and position = 1`,
     [[...entries]],
   );
   return new Map(
-    (rows as { entry: string; listing: string }[]).map((of) => [of.entry, of.listing]),
+    (rows as { entry: string; listing: string | null }[]).map((of) => [of.entry, of.listing]),
   );
 }
 

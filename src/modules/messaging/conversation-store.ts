@@ -83,7 +83,7 @@ async function entryViews(client: DbClient, rows: readonly EntryRow[]): Promise<
     client,
     rows.flatMap((row) => row.photo ?? []),
   );
-  const ids = [...new Set(cards.values())];
+  const ids = [...new Set([...cards.values()].flatMap((listing) => listing ?? []))];
   const units = new Map((await readHolders(client, ids)).map((of) => [of.listingId, of] as const));
   return rows.map((row) => {
     const view = entryView(row);
@@ -102,8 +102,8 @@ async function entryViews(client: DbClient, rows: readonly EntryRow[]): Promise<
     return {
       ...view,
       // Which unit it was is for who keeps it; that there was one, for everybody, because it is sent again in another way.
-      ...(carried && {
-        card: card?.mine ? { listingId: carried, code: card.unitCode } : {},
+      ...(carried !== undefined && {
+        card: card?.mine ? { listingId: card.listingId, code: card.unitCode } : {},
       }),
     };
   });
@@ -334,7 +334,7 @@ export async function readConversation(
     ...(find && { find }),
     ...(closed && { closed }),
     ...(closed && usable.some((t) => t.lastInSeq !== null) && { wroteElsewhere: true }),
-    entries: entries.slice(0, PAGE).reverse().map(entryView),
+    entries: await entryViews(client, entries.slice(0, PAGE).reverse()),
     more: entries.length > PAGE,
     keptUnits,
     myUnits: contactId ? await readMyUnits(client, contactId) : [],
@@ -388,7 +388,7 @@ export async function readEntry(client: DbClient, where: string, values: unknown
     `select ${ENTRY} from conversation_entries e where ${where}`,
     values,
   );
-  return rows[0] ? entryView(rows[0] as EntryRow) : null;
+  return (await entryViews(client, rows as EntryRow[]))[0] ?? null;
 }
 
 export type Written = { requestId: string; text: string };

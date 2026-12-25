@@ -168,7 +168,8 @@ create unique index listing_photos_one_source on listing_photos (listing_id, sou
 -- Both lose source_key.
 app.erase_photos_by_source(p_company uuid, p_keys uuid[], p_by uuid) returns void
 -- Definer, execute for quy_hang_app only, company of the session: one row for each photo in use of these keys;
--- listing_id is null when the caller does not keep the unit.
+-- listing_id is null when the caller does not keep the unit, or keeps it without being a list agent any more (081 replaces the
+-- body: app.allowed('addPhotoFromConversation') = 'own').
 app.photos_by_source(p_keys uuid[]) returns table (source_key uuid, listing_id uuid)
 grant select (id, company_id, listing_id, permission, source_key, removed_at, removed_by, added_by, erased_at),
       update (source_key, removed_at, removed_by, erased_at) on listing_photos to quy_hang_identity;

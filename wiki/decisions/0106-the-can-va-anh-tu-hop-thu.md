@@ -51,7 +51,8 @@ vào ảnh của căn. Việc đầu chở dữ liệu của căn ra ngoài sàn
 
 ### Điều chủ kho cho phép riêng
 
-- **Ba hàm chạy bằng quyền cao hơn người bấm:** `app.photos_by_source` nói một ảnh đã vào căn hay chưa mà không nói căn của người khác;
+- **Ba hàm chạy bằng quyền cao hơn người bấm:** `app.photos_by_source` nói một ảnh đã vào căn hay chưa mà không nói căn của người khác, và chỉ nói căn nào
+  với người giữ căn còn vai Đầu chủ lúc hỏi (081 thay thân của 080; tin đã kèm căn nào cũng theo luật này);
   `app.erase_photos_by_source` xoá ảnh theo khoá, kể cả ở căn người khác giữ; `app.contact_photos_erased` gọi hàm ấy khi cuộc bị xoá.
 - **Câu hỏi hẹp thứ ba của dịch vụ Zalo:** «các căn trong tin này còn như lúc người ta bấm không», chỉ trả có hay không và một lý do trong
   danh sách đóng. Dịch vụ không đọc được bảng căn, giá, chủ nhà hay danh mục. Thêm hàm, cột hay quyền nào nữa thì phải hỏi chủ kho.

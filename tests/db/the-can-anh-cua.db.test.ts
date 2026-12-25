@@ -309,6 +309,28 @@ describe("a message with a card", () => {
     expect(JSON.stringify(await lineOf("TL"))).not.toContain(listing);
   });
 
+  it("no list agent any more: which unit it was, and which one a photo is in, is not said to who still keeps it", async () => {
+    const { w, owner, conversation, listing } = await start("thoi_vai");
+    const line = await photo(w);
+    const d = doors(w, "LA");
+    const card = await looked(d, conversation, listing);
+    const sent = await d.send(conversation, { card });
+    const { units } = (await d.add(line, listing)).body;
+    const seen = async () => {
+      const { entries } = (await d.open(owner)).body;
+      return [sent.body.id, line].map((id) => entries.find((e) => e.id === id));
+    };
+    const named = [{ card: { listingId: listing } }, { photo: { units } }];
+    expect(await seen()).toMatchObject(named);
+    expect(await setRoles(w, "LA", "TeamLead")).toBe("ok");
+    const [message, picture] = await seen();
+    expect(message).toMatchObject({ card: {} });
+    expect(picture).toMatchObject({ photo: { units: [], elsewhere: true } });
+    expect(JSON.stringify([message, picture])).not.toContain(listing);
+    expect(await setRoles(w, "LA", "ListAgent", "TeamLead")).toBe("ok");
+    expect(await seen()).toMatchObject(named);
+  });
+
   it.each(EVENTS)("%s between the look and the press: nothing is stored", async (why, happens) => {
     const made = await start(`truoc_${why.replaceAll("-", "_")}`);
     const { w, conversation, listing } = made;

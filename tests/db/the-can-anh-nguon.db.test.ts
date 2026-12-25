@@ -777,6 +777,29 @@ describe("who learns where a source's photos are (E7)", () => {
     expect(await where(w, "LA", key)).toEqual([]);
   });
 
+  it("who keeps the unit and is no list agent any more learns only that there is one, like everybody else", async () => {
+    const { w, listing } = await photoWorld("thoi_vai");
+    const key = newKey();
+    await add(w, "LA", listing, key);
+    const now = async (roles: string) => {
+      await w.db.owner.query(
+        "update company_members set roles = $3::text[] where company_id = $1 and user_id = $2",
+        [w.A, w.id.LA, roles],
+      );
+      return where(w, "LA", key);
+    };
+    const mine = [{ source_key: key, listing_id: listing }];
+    const hidden = [{ source_key: key, listing_id: null }];
+    expect(await now("{ListAgent}")).toEqual(mine);
+    // These two still read every conversation of the brokerage.
+    expect(await now("{TeamLead}")).toEqual(hidden);
+    expect(await now("{CompanyAdmin}")).toEqual(hidden);
+    expect(await now("{BuyerAgent}")).toEqual(hidden);
+    // With a second role beside it they are a list agent as before.
+    expect(await now("{ListAgent,TeamLead}")).toEqual(mine);
+    expect(await now("{ListAgent,CompanyAdmin}")).toEqual(mine);
+  });
+
   it("neither the app nor the messaging service may call the erase; the service may not ask where either", async () => {
     const { w } = await photoWorld("ai_goi");
     const ask = "select app.erase_photos_by_source($1, $2, null)";
