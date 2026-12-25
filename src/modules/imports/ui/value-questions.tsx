@@ -4,8 +4,7 @@
 // group of split cells is cut.
 import { useId, type ReactNode } from "react";
 
-import { CheckIcon } from "lucide-react";
-
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +44,7 @@ const LEGEND = "px-1 text-sm wrap-break-word";
 /** A unit on more rows than this shows the first ones and the one taken; a word typed in the code column can have 200. */
 const ROWS_SHOWN = 8;
 
-/** One answer of a question: the chosen one carries a mark, so it is told from the others without its colour (E10). */
+/** One answer of a question, in the look every «choose one» group has. */
 function AnswerButton({
   pressed,
   onClick,
@@ -56,16 +55,9 @@ function AnswerButton({
   children: ReactNode;
 }) {
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant={pressed ? "secondary" : "outline"}
-      aria-pressed={pressed}
-      onClick={onClick}
-    >
-      {pressed ? <CheckIcon aria-hidden data-icon="inline-start" /> : null}
+    <ChoiceButton size="sm" wraps chosen={pressed} aria-pressed={pressed} onClick={onClick}>
       {children}
-    </Button>
+    </ChoiceButton>
   );
 }
 
@@ -519,6 +511,8 @@ function ValueBox(
     !doubt && q.spellings && q.options && q.options.length > 0
       ? { spellings: q.spellings, options: q.options }
       : null;
+  const answered =
+    buttons === null ? "typed" : q.column === statusColumnOf(marked) ? "status-buttons" : "buttons";
   return (
     <fieldset className={BOX}>
       <legend className={LEGEND}>{legendOf(q, marked)}</legend>
@@ -528,9 +522,7 @@ function ValueBox(
       {says === null ? null : (
         <p className="text-muted-foreground text-sm" data-slot="ly-do">
           {says ??
-            (doubt
-              ? C.askedWhy(doubt, column.facts?.priceMedian)
-              : C.unreadWhy(q.why, buttons !== null && q.column === statusColumnOf(marked)))}
+            (doubt ? C.askedWhy(doubt, column.facts?.priceMedian) : C.unreadWhy(q.why, answered))}
         </p>
       )}
       {buttons ? (

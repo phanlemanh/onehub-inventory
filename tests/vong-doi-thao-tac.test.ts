@@ -417,10 +417,13 @@ describe("qua-luu-ca-bang", () => {
       t.replace(", matchPendingUnits, setFeeSchedule]", ", matchPendingUnits]"),
     );
     breakFile(dir, "src/modules/company-config/ui/fee-part.tsx", (t) =>
-      t.replaceAll(
-        '<PermittedAction action="setFeeSchedule">',
-        '<PermittedAction action="readFeeSchedule">',
-      ),
+      t
+        .replaceAll(
+          '<PermittedAction action="setFeeSchedule">',
+          '<PermittedAction action="readFeeSchedule">',
+        )
+        // The fee's «…» names the action too (row NQ-C).
+        .replaceAll('action: "setFeeSchedule"', 'action: "readFeeSchedule"'),
     );
     expectRed(dir, "FeeItem.them: setFeeSchedule khong la nut o man nao hien FeeItem");
   });
@@ -553,10 +556,13 @@ describe("luu-cua-tro-cua-luu", () => {
       t.replace(", matchPendingUnits, setFeeSchedule]", ", matchPendingUnits]"),
     );
     breakFile(dir, "src/modules/company-config/ui/fee-part.tsx", (t) =>
-      t.replaceAll(
-        '<PermittedAction action="setFeeSchedule">',
-        '<PermittedAction action="readFeeSchedule">',
-      ),
+      t
+        .replaceAll(
+          '<PermittedAction action="setFeeSchedule">',
+          '<PermittedAction action="readFeeSchedule">',
+        )
+        // The fee's «…» names the action too (row NQ-C).
+        .replaceAll('action: "setFeeSchedule"', 'action: "readFeeSchedule"'),
     );
     expectRed(dir, NO_DOOR("FeeItem"));
   });

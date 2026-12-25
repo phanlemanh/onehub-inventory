@@ -7,9 +7,11 @@ import { useSyncExternalStore } from "react";
 
 import { openSavedRecordAddress } from "@/components/candidate/data-region";
 
-import { EMPTY_DRAFT, type DraftState } from "./draft-rules";
+import { EMPTY_DRAFT, startOf, type DraftState } from "./draft-rules";
 
 let current: DraftState = EMPTY_DRAFT;
+/** The draft as it opened: empty, or with the unit the add row named. What was put in is told from it (row NQ-C). */
+let start: DraftState = EMPTY_DRAFT;
 /** Counts the drafts opened and closed: a save belongs to the one it left from. */
 let opening = 0;
 const listeners = new Set<() => void>();
@@ -30,7 +32,14 @@ export function updateDraft(step: (draft: DraftState) => DraftState): void {
 /** Back to an empty draft (the draft opened or closed). */
 export function resetDraft(): void {
   opening += 1;
+  start = EMPTY_DRAFT;
   updateDraft(() => EMPTY_DRAFT);
+}
+
+/** The add row put a unit in the draft: from here on that unit is where the draft starts, not something typed. */
+export function draftStartsHere(): void {
+  start = startOf(current);
+  for (const listener of listeners) listener();
 }
 
 /**
@@ -54,6 +63,13 @@ const serverDraft = (): DraftState => EMPTY_DRAFT;
 /** The draft, read by a slot; the slot draws again whenever it changes. */
 export function useDraft(): DraftState {
   return useSyncExternalStore(subscribe, readDraft, serverDraft);
+}
+
+const readStart = (): DraftState => start;
+
+/** The draft as it opened, for the rules that ask what was put in since (draft-rules.ts draftTyped). */
+export function useDraftStart(): DraftState {
+  return useSyncExternalStore(subscribe, readStart, serverDraft);
 }
 
 /**

@@ -50,7 +50,7 @@ export function savedViewCopy(l: SavedViewLabels) {
     saved: (name: string) => `Đã lưu ${view} «${name}».`,
     changesSaved: (name: string) => `Đã lưu thay đổi của «${name}».`,
     removeWhat: (name: string) =>
-      `${l.view} «${name}» sẽ mất khỏi cột thứ hai. Dữ liệu trên ${l.inventory} không đổi.`,
+      `${l.view} «${name}» sẽ mất khỏi danh sách ${view}. Dữ liệu trên ${l.inventory} không đổi.`,
     removed: (name: string) => `Đã xoá ${view} «${name}».`,
   };
 }

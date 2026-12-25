@@ -119,13 +119,13 @@ describe("E6, AC-6", () => {
       const brokerage = label("BrokerageFee");
       if (role === "CompanyAdmin") {
         expect(
-          document.querySelectorAll('[data-slot="fee-more"]').length,
+          document.querySelectorAll('[data-slot="row-actions"]').length,
           `cac-muc-12-o: ${role} A «…» của khoản riêng có trên trang`,
         ).toBeGreaterThan(0);
         expect(document.body.querySelector(`[aria-label="${C.more(brokerage)}"]`)).not.toBeNull();
       }
       expect(
-        frame.querySelectorAll('[data-slot="fee-more"]'),
+        frame.querySelectorAll('[data-slot="row-actions"]'),
         `cac-muc-12-o: ${role} A không «…» trong khung`,
       ).toHaveLength(0);
       expect(frame.querySelector(`[aria-label="${C.more(brokerage)}"]`)).toBeNull();

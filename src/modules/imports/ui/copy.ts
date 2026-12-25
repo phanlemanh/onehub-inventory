@@ -53,8 +53,16 @@ const UNREAD_WHY: Readonly<Record<string, string>> = {
   "status-needs": `Cần ${label("WithdrawnReason").toLocaleLowerCase("vi")}. Chưa chọn thì căn ở «${label("StatusIncomplete")}».`,
 };
 const UNKNOWN_WORD = "Máy chưa hiểu chữ này — gõ cách viết đúng";
+/** The same doubt where the answers are buttons: there is no box to type in. */
+const UNKNOWN_CHOICE = "Máy chưa hiểu chữ này. Chọn cách hiểu đúng.";
 /** A word of the status column the machine does not know: its answer is a button, never a spelling to type. */
 const UNKNOWN_STATUS = `Máy chưa biết chữ này. Chọn một trạng thái; chưa chọn thì căn ở «${label("StatusIncomplete")}».`;
+
+const UNKNOWN = {
+  typed: UNKNOWN_WORD,
+  buttons: UNKNOWN_CHOICE,
+  "status-buttons": UNKNOWN_STATUS,
+} as const;
 
 /** The row numbers a person reads: the first row under the header is 1. */
 const rowList = (rows: readonly number[]) => rows.map((r) => r + 1);
@@ -144,8 +152,9 @@ export const IMPORT_COPY = {
     why === "price-far" && median !== undefined
       ? `${ASKED_WHY[why]} (ở giữa là ${formatMoney(median)})`
       : ASKED_WHY[why],
-  unreadWhy: (why: string, isStatus = false) =>
-    UNREAD_WHY[why] ?? (isStatus ? UNKNOWN_STATUS : UNKNOWN_WORD),
+  /** Row NQ-C: the sentence follows how the question is answered: typed, or one of the buttons. */
+  unreadWhy: (why: string, answer: "typed" | "buttons" | "status-buttons" = "typed") =>
+    UNREAD_WHY[why] ?? UNKNOWN[answer],
   /** Row NT-S: the answers row by row, closed under the one answer for the whole group. */
   rowByRow: "Trả lời từng dòng",
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */

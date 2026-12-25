@@ -5,6 +5,7 @@
 // nghe máy» the block locks: the answers stay on screen and are not sent (call-mode-rules.ts buildCall).
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ConceptCode } from "@/generated/labels";
@@ -113,18 +114,18 @@ export function CallMissing({
             <span className="text-xs text-muted-foreground">{w(NAME[detail])}</span>
             <div className="flex flex-wrap gap-1.5">
               {options.map((o, i) => (
-                <Button
+                <ChoiceButton
                   key={o.value}
-                  type="button"
                   size="sm"
                   tabIndex={-1}
                   disabled={locked}
-                  variant={chosen === o.value ? "default" : "outline"}
+                  wraps
+                  chosen={chosen === o.value}
                   aria-pressed={chosen === o.value}
                   onClick={() => onAnswer(detail, chosen === o.value ? undefined : o.value)}
                 >
                   {i + 1}. {o.text}
-                </Button>
+                </ChoiceButton>
               ))}
               {FREE_TEXT.includes(detail) && !typing[detail] && !typed ? (
                 <Button

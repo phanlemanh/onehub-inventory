@@ -1502,9 +1502,11 @@ export interface RecentImport {
   createdAt: string;
 }
 
+/** The last ten imports; the moment goes out in ISO form, which every browser reads, never as Postgres writes it. */
 export async function recentImports(c: Queryable): Promise<RecentImport[]> {
   const { rows } = await c.query(
-    `select id::text, file_name, status, created_count, jsonb_array_length(kept) as kept_count, created_at::text
+    `select id::text, file_name, status, created_count, jsonb_array_length(kept) as kept_count,
+            to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as created_at
        from import_runs order by created_at desc limit 10`,
   );
   return (

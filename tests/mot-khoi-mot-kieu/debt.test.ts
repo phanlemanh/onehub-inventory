@@ -1,5 +1,5 @@
 // Row NQ-B, AC-10 (decision:one-block-one-look): the principle is in the design ledger with what holds it, and the five
-// differences left over belong to a row of the roadmap that is not done. Each direction goes red on texts in memory.
+// differences it left over, repaid by row NQ-C, cannot come back. Each direction goes red on texts in memory.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { brokenCopy, ROOT, swap } from "./copy-of-src";
 import { DATES, DEBT_COUNT, DEBTS, SKIP } from "./declared";
+import { REPAID } from "./repaid";
 import {
   debtProblems,
   ledgerRow,
@@ -52,15 +53,22 @@ describe("the principle in the ledger", () => {
 });
 
 describe("the debts", () => {
-  const problems = (debts = DEBTS, rows = ROWS, status = statusOf) =>
-    debtProblems(debts, DEBT_COUNT, rows, status);
-  const [first, ...rest] = DEBTS;
+  const problems = (debts = REPAID, rows = ROWS, status: typeof statusOf = () => "approved") =>
+    debtProblems(debts, REPAID.length, rows, status);
+  const [first, ...rest] = REPAID;
   const of = (row: string) => [{ ...first!, row }, ...rest];
+  const dates = REPAID.filter((d) => d.check === "dates");
 
-  it("are the five approved, each of a row that is there and not done", () => {
-    expect(DEBTS).toHaveLength(5);
-    expect(new Set(DEBTS.map((d) => d.row))).toEqual(new Set(["NQ-C"]));
-    expect(problems()).toEqual([]);
+  it("are all repaid: none of the five approved is left, and any one put back is red", () => {
+    expect(REPAID).toHaveLength(5);
+    expect(new Set(REPAID.map((d) => d.row))).toEqual(new Set(["NQ-C"]));
+    expect(DEBTS).toEqual([]);
+    expect(debtProblems(DEBTS, DEBT_COUNT, ROWS, statusOf)).toEqual([]);
+    for (const debt of REPAID)
+      expect(
+        debtProblems([debt], DEBT_COUNT, ROWS, () => "approved"),
+        debt.file,
+      ).toEqual(["1 debts, pinned at 0"]);
   });
 
   it("without a row, of a row nobody planned, or a sixth one are red", () => {
@@ -68,24 +76,38 @@ describe("the debts", () => {
     expect(problems(of("NQ-Z"))).toEqual([
       `debt of a row that is not in the roadmap: ${first!.file} NQ-Z`,
     ]);
-    expect(problems([...DEBTS, first!])).toEqual(["6 debts, pinned at 5"]);
+    expect(problems([...REPAID, first!])).toEqual(["6 debts, pinned at 5"]);
   });
 
   it.each(["signed-off", "machine-cleared"])("left when their row is %s are red", (status) => {
-    expect(problems(DEBTS, ROWS, () => status)).toEqual(
-      DEBTS.map((d) => `debt of a row that is done: ${d.file} NQ-C`),
+    expect(problems(REPAID, ROWS, () => status)).toEqual(
+      REPAID.map((d) => `debt of a row that is done: ${d.file} NQ-C`),
     );
   });
 
   it.each([null, "draft", "approved", "implemented"])("of a row at %s are green", (status) => {
-    expect(problems(DEBTS, ROWS, () => status)).toEqual([]);
+    expect(problems(REPAID, ROWS, () => status)).toEqual([]);
   });
 
   it("repaid in the code and still in the list are red (a button's: head.test.ts)", () => {
-    const debt = DEBTS.find((d) => d.file.endsWith("admin-log.ts"))!;
-    const paid = brokenCopy({ [debt.file]: swap(debt.what, "iso") });
-    expect(checkDates(readTree(paid, SKIP), DATES).problems).toEqual([
-      `stale exemption: ${debt.file} ${debt.what}`,
+    expect(dates).toHaveLength(3);
+    expect(checkDates(readTree(ROOT, SKIP), { ...DATES, debts: dates }).problems).toEqual(
+      dates.map((d) => `stale exemption: ${d.file} ${d.what}`),
+    );
+  });
+
+  it.each([
+    [
+      dates[0]!.file,
+      "formatDate(e.item)",
+      '(e.item ?? "").slice(0, 10).split("-").reverse().join("/")',
+    ],
+    [dates[1]!.file, "formatDate(since)", "since.slice(8, 10)}/${since.slice(5, 7)"],
+    [dates[2]!.file, "formatDate(r.createdAt)", "r.createdAt.slice(0, 10)"],
+  ])("a date of %s cut by hand again is red", (file, now, before) => {
+    const back = brokenCopy({ [file]: swap(now, before) });
+    expect(checkDates(readTree(back, SKIP), DATES).problems).toEqual([
+      expect.stringContaining(`date written outside the shared function: ${file}:`),
     ]);
   });
 });

@@ -37,7 +37,9 @@ export interface TypedNames extends QuestionNames {
   dialogs: readonly { tag: string; off: string }[];
   /** The property of the question that says something was typed. */
   dirty: string;
-  /** Fields whose text lives in `holder`, as `text` there; `body`: the holder hears every key typed inside it. */
+  /** Functions that read a store fields keep their text in, outside React. */
+  stores: readonly string[];
+  /** Fields whose text lives in `holder`, as `text` there; `store`: the holder's question looks at one of `stores`. */
   holders: readonly { file: string; what: string; holder: string; text: string }[];
   reasons: readonly Reason[];
 }
@@ -115,17 +117,17 @@ export function readTree(root: string, skip: readonly RegExp[]): Tree {
   return { files, checker: program.getTypeChecker() };
 }
 
-const pathOf = (node: ts.Node) => node.getSourceFile().fileName.slice(BASE.length);
+export const pathOf = (node: ts.Node) => node.getSourceFile().fileName.slice(BASE.length);
 const lineOf = (node: ts.Node) =>
   node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1;
 /** The source text of a node on one line. */
-const textOf = (node: ts.Node) =>
+export const textOf = (node: ts.Node) =>
   node
     .getText()
     .replace(/\s+/g, " ")
     .replace(/,? ([)\]}])/g, (_, close: string) => (close === "}" ? " }" : close));
 
-function walk(node: ts.Node, see: (n: ts.Node) => void): void {
+export function walk(node: ts.Node, see: (n: ts.Node) => void): void {
   see(node);
   ts.forEachChild(node, (c) => walk(c, see));
 }
@@ -160,15 +162,16 @@ function nameOf(tree: Tree, id: ts.Node): string {
   return symbol?.name ?? textOf(id);
 }
 
-type Tag = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
-const isTag = (n: ts.Node): n is Tag => ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n);
-const tagName = (tree: Tree, tag: Tag) =>
+export type Tag = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
+export const isTag = (n: ts.Node): n is Tag =>
+  ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n);
+export const tagName = (tree: Tree, tag: Tag) =>
   ts.isIdentifier(tag.tagName) && /^[a-z]/.test(tag.tagName.text)
     ? tag.tagName.text
     : nameOf(tree, tag.tagName);
 
 /** The expression of a tag's property; `true` for one written bare; undefined when it is not there. */
-function attr(tag: Tag, name: string): ts.Expression | true | undefined {
+export function attr(tag: Tag, name: string): ts.Expression | true | undefined {
   for (const a of tag.attributes.properties)
     if (ts.isJsxAttribute(a) && a.name.getText() === name) {
       if (!a.initializer) return true;
@@ -637,7 +640,6 @@ function questionArgument(tree: Tree, call: ts.CallExpression, d: QuestionNames)
 function askedPaths(tree: Tree, sites: Map<ts.Symbol, Tag[]>, file: ts.SourceFile, d: TypedNames) {
   const tracer = new Tracer(tree, sites);
   const paths: Path[] = [];
-  const states = new Set<ts.Symbol>();
   walk(file, (n) => {
     if (!ts.isCallExpression(n)) return;
     const index = questionArgument(tree, n, d);
@@ -645,23 +647,13 @@ function askedPaths(tree: Tree, sites: Map<ts.Symbol, Tag[]>, file: ts.SourceFil
     if (!leave) return;
     for (const { literal, env } of tracer.objects(leave, EMPTY))
       for (const p of literal.properties) {
-        if (ts.isPropertyAssignment(p) && p.name.getText() === d.dirty) {
-          const seen = tracer.paths(p.initializer, env, "condition");
-          paths.push(...seen);
-          for (const q of seen) states.add(q.root);
-          // `typed ? { dirty: true } : null`: the question hangs on the state in front of it.
-          const choice = p.parent.parent;
-          if (
-            p.initializer.kind === ts.SyntaxKind.TrueKeyword &&
-            ts.isConditionalExpression(choice)
-          )
-            for (const q of tracer.paths(choice.condition, env, "condition")) states.add(q.root);
-        }
+        if (ts.isPropertyAssignment(p) && p.name.getText() === d.dirty)
+          paths.push(...tracer.paths(p.initializer, env, "condition"));
         if (ts.isShorthandPropertyAssignment(p) && p.name.text === d.dirty)
           paths.push(...tracer.paths(p.name, env, "condition"));
       }
   });
-  return { paths, states };
+  return { paths };
 }
 
 /** Whether the question looks at this text: the same variable, and a way in that contains it. */
@@ -780,7 +772,7 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
     let known = askedBy.get(file);
     const source = tree.files.get(file);
     if (!known && source) askedBy.set(file, (known = askedPaths(tree, sites, source, d)));
-    return known ?? { paths: [], states: new Set<ts.Symbol>() };
+    return known ?? { paths: [] };
   };
   const drawnBy = new Map<string, Set<string>>();
   const drawn = (file: string) => {
@@ -860,8 +852,8 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
     }
     const [root, ...way] = h.text.split(".");
     const known =
-      h.text === "body"
-        ? hearsItsBody(tree, tree.files.get(h.holder)!, asked.states)
+      h.text === "store"
+        ? asksItsStore(asked.paths, d.stores)
         : asked.paths.some(
             (p) =>
               p.state && p.root.name === root && !p.presence && way.every((w, i) => p.way[i] === w),
@@ -872,24 +864,9 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
   return { counts, listed, problems };
 }
 
-/** Whether a tag of the file sets, on every key typed inside it, the state its question hangs on. */
-function hearsItsBody(tree: Tree, file: ts.SourceFile, states: Set<ts.Symbol>): boolean {
-  let heard = false;
-  walk(file, (n) => {
-    if (!isTag(n)) return;
-    const on = attr(n, "onInput");
-    if (!on || on === true) return;
-    walk(on, (c) => {
-      if (!ts.isCallExpression(c) || !ts.isIdentifier(c.expression)) return;
-      const at = symbolOf(tree, c.expression)?.valueDeclaration;
-      if (!at || !ts.isBindingElement(at) || !ts.isArrayBindingPattern(at.parent)) return;
-      const state = at.parent.elements[0];
-      if (state && ts.isBindingElement(state) && at.parent.elements[1] === at)
-        for (const s of states) if (s.valueDeclaration === state) heard = true;
-    });
-  });
-  return heard;
-}
+/** Whether the question looks at the store the fields keep their text in: what one of `stores` reads. */
+const asksItsStore = (asked: readonly Path[], stores: readonly string[]): boolean =>
+  asked.some((p) => stores.includes(p.root.name) && !p.presence);
 
 // ---------------------------------------------------------------------------------------------- what opens over a record
 

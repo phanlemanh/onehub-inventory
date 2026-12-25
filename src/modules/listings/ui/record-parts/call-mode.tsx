@@ -11,6 +11,7 @@ import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
 import { useRecordWidthHold } from "@/components/candidate/record-pin";
 import { notifyResult } from "@/components/templates/notify";
@@ -211,8 +212,8 @@ export function CallMode({
     (CALL_DETAILS as readonly string[]).includes(p),
   );
   const startPrice = listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "";
+  // A pick is one press to make again, so it alone never asks (row NQ-C, AC-6); what was typed or answered does.
   const dirty =
-    picked !== null ||
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
@@ -428,12 +429,11 @@ export function CallMode({
             className={columns === 4 ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2"}
           >
             {CALL_CHOICES.map((c) => (
-              <Button
+              <ChoiceButton
                 key={c}
-                type="button"
                 data-call-choice={c}
                 data-call-outcome={c === "deal" ? undefined : (outcomeOf(c, null) ?? undefined)}
-                variant={picked === c ? "default" : "outline"}
+                chosen={picked === c}
                 aria-pressed={picked === c}
                 aria-keyshortcuts={C.key[c]}
                 onClick={() => pick(c)}
@@ -442,7 +442,7 @@ export function CallMode({
                   <span data-call-name>{C.choice[c]}</span>
                   <span className="text-xs opacity-70">{C.key[c]}</span>
                 </span>
-              </Button>
+              </ChoiceButton>
             ))}
           </div>
         )}
@@ -482,13 +482,12 @@ export function CallMode({
         {picked === "deal" ? (
           <div className="flex flex-col gap-1.5">
             {DEAL_PATHS.map((p, i) => (
-              <Button
+              <ChoiceButton
                 key={p}
-                type="button"
                 size="sm"
                 data-call-deal={p}
                 data-call-outcome={outcomeOf("deal", p) ?? undefined}
-                variant={draft.deal === p ? "default" : "outline"}
+                chosen={draft.deal === p}
                 aria-pressed={draft.deal === p}
                 onClick={() => change({ deal: p })}
               >
@@ -498,7 +497,7 @@ export function CallMode({
                   </span>
                   <span className="text-xs opacity-70">{C.dealTo(p, w)}</span>
                 </span>
-              </Button>
+              </ChoiceButton>
             ))}
           </div>
         ) : null}

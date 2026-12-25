@@ -5,7 +5,7 @@
 // this same number («Giá chủ báo» is the draft's one price).
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { Input } from "@/components/ui/input";
 import type { ConceptCode } from "@/generated/labels";
 import { formatMoneyPrecise } from "@/lib/format";
@@ -170,11 +170,10 @@ export function CallCalc({
       <p className="text-xs text-muted-foreground">{M.calc.hint}</p>
       <div role="group" aria-label={w("FeeInclusion")} className="grid grid-cols-2 gap-2">
         {(["Included", "Excluded"] as const).map((v, i) => (
-          <Button
+          <ChoiceButton
             key={v}
-            type="button"
             size="sm"
-            variant={calc.inclusion === v ? "secondary" : "outline"}
+            chosen={calc.inclusion === v}
             aria-pressed={calc.inclusion === v}
             aria-keyshortcuts={`Alt+${i + 1}`}
             data-call-inclusion={v}
@@ -184,7 +183,7 @@ export function CallCalc({
               <span>{w(v === "Included" ? "FeeIncluded" : "FeeExcluded")}</span>
               <span className="text-xs opacity-70">Alt {i + 1}</span>
             </span>
-          </Button>
+          </ChoiceButton>
         ))}
       </div>
       <div className={wide ? "grid grid-cols-2 gap-3" : "flex flex-col gap-3"}>

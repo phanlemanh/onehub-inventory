@@ -6,6 +6,7 @@
 // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
@@ -727,17 +728,17 @@ function NeedsDialog({
           <span>{word(labels, "WithdrawnReason")}</span>
           <div className="flex flex-wrap gap-2">
             {WITHDRAWN_REASON_ORDER.map((r) => (
-              <Button
+              <ChoiceButton
                 key={r}
-                type="button"
                 size="sm"
-                variant={reason === r ? "default" : "outline"}
+                wraps
+                chosen={reason === r}
                 role="radio"
                 aria-checked={reason === r}
                 onClick={() => setReason(r)}
               >
                 {COPY.reason(labels, r, tx)}
-              </Button>
+              </ChoiceButton>
             ))}
           </div>
         </div>

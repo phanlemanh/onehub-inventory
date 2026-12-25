@@ -1,11 +1,12 @@
 # Components
 
-Written from the design ledgers at 2760998b43e8. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at d8458410e4f2. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
 - **BottomSheetFoot** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
+- **ChoiceButton** (molecule), `src/components/candidate/choice-button.tsx`: chosen, wraps
 - **CodeDialog** (organism), `src/components/candidate/code-dialog.tsx`: open, onClose, title, steps, imageAlt, picture, image, line, ticking, action
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **ColumnResizeProvider** (atom), `src/components/candidate/column-resize-handle.tsx`
@@ -39,15 +40,16 @@ Written from the design ledgers at 2760998b43e8. Do not change it here: change a
 - **RegionPartialEmpty** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionForbidden** (molecule), `src/components/candidate/region-state.tsx`
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
-- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, direct, name, focusCell
+- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, direct, touch, name, focusCell
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
 - **RowPickProvider** (organism), `src/components/candidate/row-pick.tsx`: value
 - **SettingsRow** (template), `src/components/candidate/settings-row.tsx`: title, description, row
 - **SettingsGroup** (organism), `src/components/candidate/settings-row.tsx`: label
 - **SettingsValue** (organism), `src/components/candidate/settings-row.tsx`
-- **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`: phoneOnly, spill
+- **StateMenu** (organism), `src/components/candidate/state-menu.tsx`: concept, states, lit, counts, onPick
+- **TouchTarget** (atom), `src/components/candidate/touch-target.tsx`: phoneOnly, spill, lead
 - **TruncatedText** (atom), `src/components/candidate/truncated-text.tsx`: text, hint
-- **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, transaction, lockedReason, editMode, pencil
+- **TypedCell** (molecule), `src/components/candidate/typed-cell.tsx`: kind, value, tone, transaction, lockedReason, editMode, pencil
 - **Autocomplete** (molecule), `src/components/reui/autocomplete.tsx`
 - **AutocompleteValue** (molecule), `src/components/reui/autocomplete.tsx`
 - **AutocompleteTrigger** (molecule), `src/components/reui/autocomplete.tsx`
@@ -205,7 +207,7 @@ Written from the design ledgers at 2760998b43e8. Do not change it here: change a
 - **NavMenu** (template), `src/components/templates/nav-menu.tsx`: items, roles
 - **PageHeader** (template), `src/components/templates/page-header.tsx`: title, action
 - **PageSkeleton** (template), `src/components/templates/page-skeleton.tsx`
-- **PageState** (template), `src/components/templates/page-state.tsx`: kind, onRetry, returnTo, homeHref
+- **PageState** (template), `src/components/templates/page-state.tsx`: kind, onRetry, busy, returnTo, homeHref
 - **ConnectionWatcher** (template), `src/components/templates/screen-banner.tsx`
 - **ScreenBanner** (template), `src/components/templates/screen-banner.tsx`
 - **ShellFocusProvider** (template), `src/components/templates/shell-focus.tsx`

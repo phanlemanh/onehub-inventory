@@ -108,7 +108,7 @@ export {
   type BuildingPlace,
   type GeoNode,
 } from "./geo-tree";
-export { RecordStandInProvider, type RecordStandIns } from "./record-parts/stand-ins";
+export { RecordStandInProvider, standInTyped, type RecordStandIns } from "./record-parts/stand-ins";
 export type {
   DraftPartProps,
   RecordAction as RecordSlotRequest,

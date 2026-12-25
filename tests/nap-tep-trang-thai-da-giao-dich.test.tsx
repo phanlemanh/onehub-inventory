@@ -1274,10 +1274,10 @@ describe("AC-2 · the question says what an import can set", () => {
     );
   });
 
-  it("a status word with buttons no longer says to type; another column keeps its sentence", async () => {
+  it("a status word with buttons no longer says to type; another column says to choose too", async () => {
     await openRows(FILE);
     expect(whyOf(boxOf("Đã cọc"))).toBe(NOT_KNOWN);
-    expect(whyOf(boxOf("abc"))).toBe("Máy chưa hiểu chữ này — gõ cách viết đúng");
+    expect(whyOf(boxOf("abc"))).toBe("Máy chưa hiểu chữ này. Chọn cách hiểu đúng.");
     cleanup();
     await openRows([
       [CODE, STATUS],

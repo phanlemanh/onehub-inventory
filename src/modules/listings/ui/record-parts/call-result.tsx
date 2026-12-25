@@ -10,6 +10,7 @@
 // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -274,12 +275,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
       {oneRow ? null : (
         <div className="grid grid-cols-2 gap-2">
           {CALL_CHOICES.map((c) => (
-            <Button
+            <ChoiceButton
               key={c}
-              type="button"
               data-call-choice={c}
               data-call-outcome={choiceOutcome(c) ?? undefined}
-              variant={choice === c ? "default" : "outline"}
+              chosen={choice === c}
               aria-pressed={choice === c}
               aria-keyshortcuts={C.key[c]}
               onClick={() => pick(c)}
@@ -289,7 +289,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
                 <span data-call-name>{C.choice[c]}</span>
                 <kbd className="text-xs opacity-70">{C.key[c]}</kbd>
               </span>
-            </Button>
+            </ChoiceButton>
           ))}
         </div>
       )}
@@ -330,11 +330,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm text-muted-foreground">{C.dealAsk}</legend>
           {DEAL_PATHS.map((p, i) => (
-            <Button
+            <ChoiceButton
               key={p}
-              type="button"
               data-call-outcome={outcomeOf("deal", p) ?? undefined}
-              variant={deal === p ? "default" : "outline"}
+              chosen={deal === p}
               aria-pressed={deal === p}
               aria-keyshortcuts={String(i + 1)}
               onClick={() => {
@@ -349,7 +348,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
                 </span>
                 <span className="text-xs opacity-70">{C.dealTo(p, words)}</span>
               </span>
-            </Button>
+            </ChoiceButton>
           ))}
         </fieldset>
       ) : null}
@@ -440,12 +439,11 @@ export function OutcomeRow({
   return (
     <div data-slot="call-outcomes" className="grid grid-cols-2 gap-2">
       {options.map((o) => (
-        <Button
+        <ChoiceButton
           key={o.outcome}
-          type="button"
           size={size}
           data-call-outcome={o.outcome}
-          variant={picked === o.outcome ? "default" : "outline"}
+          chosen={picked === o.outcome}
           aria-pressed={picked === o.outcome}
           aria-keyshortcuts={o.key}
           onClick={() => onPick(o.outcome)}
@@ -455,7 +453,7 @@ export function OutcomeRow({
             <span data-call-name>{C.outcome(o.outcome, transaction)}</span>
             <kbd className="text-xs opacity-70">{o.key}</kbd>
           </span>
-        </Button>
+        </ChoiceButton>
       ))}
     </div>
   );

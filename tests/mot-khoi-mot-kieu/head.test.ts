@@ -7,6 +7,7 @@ import { LAYER_PARTS_SHOWN } from "@/modules/company-config/ui/copy";
 
 import { brokenCopy, ROOT } from "./copy-of-src";
 import { debtsOf, HEAD, SKIP } from "./declared";
+import { REPAID } from "./repaid";
 import {
   HEAD_HEIGHT,
   HEAD_SCREENS,
@@ -17,7 +18,8 @@ import {
 } from "./head-rule";
 import { filesWithHeadButton, readTree } from "./reader";
 
-const DEBTS = debtsOf("head");
+/** The two buttons that were 32 px until row NQ-C, as samples of a debt. */
+const DEBTS = REPAID.filter((d) => d.check === "head");
 const filesOf = (root: string) => filesWithHeadButton(readTree(root, SKIP), HEAD);
 
 describe("the screens with a button at their head", () => {
@@ -68,6 +70,16 @@ describe("what a button at a screen's head is", () => {
 
   it("four screens at 28 and the two debts at 32 are green", () => {
     expect(headProblems(reads(), DEBTS)).toEqual([]);
+  });
+
+  it("every screen is held to 28 now: the two debts are repaid, and one back at 32 is red", () => {
+    expect(debtsOf("head")).toEqual([]);
+    const all = reads((r) => ({ ...r, buttons: [{ height: HEAD_HEIGHT, icon: false }] }));
+    expect(headProblems(all, debtsOf("head"))).toEqual([]);
+    expect(headProblems(reads(), debtsOf("head"))).toEqual([
+      "Thành viên: header button 32, expected 28",
+      "Thuế phí: header button 32, expected 28",
+    ]);
   });
 
   it.each([

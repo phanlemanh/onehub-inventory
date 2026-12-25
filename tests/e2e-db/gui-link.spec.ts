@@ -152,11 +152,11 @@ test.describe("gui-link · Sent on the database", () => {
       .locator('[data-slot="data-region"]:visible')
       .getByText("Bạn chưa gửi link nào cho khách");
     await expect(empty).toBeVisible();
-    const start = page
-      .locator('[data-slot="data-region"]:visible')
-      // The store's Button drawn as a link keeps the button role (Base UI, nativeButton={false}); it goes by its href.
-      .getByRole("button", { name: SEND_COPY.title(UNIT) });
+    // Row NQ-C: an empty state offers at most one link inside its words; the button stays in the page header.
+    const region = page.locator('[data-slot="data-region"]:visible');
+    const start = region.getByRole("link", { name: label("Inventory"), exact: true });
     await expect(start).toHaveAttribute("href", "/inventory");
+    await expect(region.getByRole("button", { name: SEND_COPY.title(UNIT) })).toHaveCount(0);
 
     // Two links through the write door: two rows, never opened, nothing from the sample company.
     const written = [

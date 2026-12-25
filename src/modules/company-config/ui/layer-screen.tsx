@@ -1,10 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
+import {
+  customColumn,
+  typedColumn,
+  valueColumn,
+  type TypedColumn,
+  type ValueTone,
+} from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
+import type { GridView } from "@/components/candidate/grid-view";
 import type { RecordAction } from "@/components/candidate/row-actions";
+import {
+  StateMenu,
+  countByState,
+  filtersWithState,
+  focusStateMenu,
+  litStateOf,
+} from "@/components/candidate/state-menu";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
@@ -19,6 +33,7 @@ import type { CompanyLayer } from "../layer-types";
 import { useAssignPick } from "./assign-project";
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
 import { useLayerCellEdit } from "./layer-cell-edit";
+import { MATCH_STATES, matchStateFrom, writeMatchAddress, type MatchState } from "./match-address";
 import {
   AliasDialog,
   FieldDialog,
@@ -96,6 +111,21 @@ function spellingFields(layer: CompanyLayer): SpellingField[] {
   ];
 }
 
+/** Row NQ-C, AC-5: a pending unit's state is a code; the words are the screen's, the colour is the code's. */
+const STATE_FIELD = "custom.state" as const;
+const STATE_WORDS: Record<MatchState, string> = { waiting: C.waiting, matched: C.matchedState };
+const STATES = MATCH_STATES.map((value) => ({ value, label: STATE_WORDS[value] }));
+const STATE_COLUMN: TypedColumn = {
+  ...valueColumn({
+    field: STATE_FIELD,
+    header: C.col.state,
+    kind: "text",
+    valueLabels: STATE_WORDS,
+  }),
+  valueTones: { waiting: "waiting", matched: "done" } satisfies Record<MatchState, ValueTone>,
+  filterBy: { as: "choice", order: MATCH_STATES },
+};
+
 /** Columns and rows of one part, in the words of the screen. */
 function partGrid(
   part: GridPart,
@@ -148,13 +178,13 @@ function partGrid(
           typedColumn({ field: "PendingUnit.rawCode", header: C.col.code }),
           // Row NT-G: the project the unit belongs to, by its name; empty until someone gives it one.
           typedColumn({ field: "PendingUnit.subdivisionKey", header: C.col.project }),
-          customColumn({ code: "state", header: C.col.state, kind: "text" }),
+          STATE_COLUMN,
         ],
         rows: layer.pendingUnits.map((p) => ({
           id: p.id,
           "PendingUnit.rawCode": p.rawCode,
           "PendingUnit.subdivisionKey": p.subdivisionName ?? p.subdivisionKey,
-          "custom.state": p.matchedAt ? C.matchedState : C.waiting,
+          [STATE_FIELD]: (p.matchedAt ? "matched" : "waiting") satisfies MatchState,
         })),
       };
     case "templates":
@@ -186,12 +216,15 @@ export function CompanyLayerScreen({
   part,
   concepts,
   forced: forcedAtOpen,
+  match,
 }: {
   part: GridPart;
   /** The concepts a company may give its own words. */
   concepts: readonly string[];
   /** A region state a development build opens with `?state=`, as the inventory does; never set in production. */
   forced?: ForcedState | undefined;
+  /** Pending units only: the state the address filters on (`?match=`); a word it does not know filters nothing. */
+  match?: string | undefined;
 }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   // «Thử lại» and «Tải lại» drop a forced state, as the inventory does: the next read is a real one.
@@ -199,6 +232,27 @@ export function CompanyLayerScreen({
   const [tick, setTick] = useState(0);
   const [editing, setEditing] = useState<Editing>(null);
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  // Row NQ-C, AC-5: the state button is the grid's own filter on the state column seen another way, as on the inventory.
+  // A pick reopens the grid (its key holds `picked`) on the same arrangement with that one filter changed.
+  const byState = part === "pending-units";
+  const [opening] = useState(() => {
+    const state = byState ? matchStateFrom(match) : null;
+    return state ? filtersWithState({}, STATE_FIELD, state) : {};
+  });
+  const [view, setView] = useState<GridView | null>(null);
+  const [picked, setPicked] = useState<{ n: number; view?: GridView }>({ n: 0 });
+  const filters = view?.filters ?? opening;
+  const lit = litStateOf(filters, STATE_FIELD, MATCH_STATES);
+  useEffect(() => {
+    if (byState && view) writeMatchAddress(lit === "several" ? null : lit);
+  }, [byState, view, lit]);
+  // The button the keyboard was on goes with the reopened grid; the new one takes it once that grid stands.
+  const pickedNow = useRef(false);
+  useEffect(() => {
+    if (!pickedNow.current) return;
+    pickedNow.current = false;
+    focusStateMenu();
+  }, [picked]);
 
   useEffect(() => {
     // A forced loading state stays loading: nothing is read.
@@ -288,6 +342,7 @@ export function CompanyLayerScreen({
       <PageHeader title={screenTitle} action={head} />
       <p className="text-sm text-muted-foreground">{C.partWhy[part]}</p>
       <DataRegion
+        key={picked.n}
         title={title}
         resizeName={`layer-${part}`}
         columns={grid.columns}
@@ -300,6 +355,43 @@ export function CompanyLayerScreen({
         }}
         emptyWhy={C.empty[part](permitted("addCompanyLayer") ? addName(part) : null, title)}
         headAction={head}
+        {...(byState
+          ? {
+              initialFilters: opening,
+              ...(picked.view ? { initialView: picked.view } : {}),
+              onViewChange: setView,
+              toolbarFilter: {
+                ...(lit === "several" ? {} : { told: STATE_FIELD }),
+                node: (
+                  <StateMenu
+                    concept={C.col.state}
+                    states={STATES}
+                    lit={lit}
+                    counts={countByState(
+                      grid.rows,
+                      grid.columns,
+                      filters,
+                      STATE_FIELD,
+                      MATCH_STATES,
+                    )}
+                    onPick={(state) => {
+                      const now = view ?? {
+                        filters: opening,
+                        sort: [],
+                        grouped: false,
+                        hidden: [],
+                      };
+                      pickedNow.current = true;
+                      setPicked((p) => ({
+                        n: p.n + 1,
+                        view: { ...now, filters: filtersWithState(filters, STATE_FIELD, state) },
+                      }));
+                    }}
+                  />
+                ),
+              },
+            }
+          : {})}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
         cellEdit={useLayerCellEdit(part, layer, done)}
         {...(assignPick ? { rowSelection: assignPick } : {})}

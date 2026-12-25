@@ -5,6 +5,8 @@
 // the production build answers «not found».
 import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 
+import { setText, typeCode } from "./draft-rules";
+import { updateDraft } from "./draft-state";
 import type { DraftPartProps, RecordAction, RecordMenuItem, RecordPartProps } from "./types";
 
 /** Stand-ins by slot; a slot left out keeps its own file. */
@@ -35,3 +37,10 @@ export function RecordStandInProvider({
 export function useRecordStandIns(): RecordStandIns {
   return useContext(StandInContext);
 }
+
+/**
+ * Keeps the text of a stand-in's input in the draft, as the real slots do: closing the draft asks about what the draft
+ * holds (row NQ-C, AC-7), so a stand-in that kept its words to itself would close without a question.
+ */
+export const standInTyped = (field: "code" | "price", text: string): void =>
+  updateDraft((s) => (field === "code" ? typeCode(s, text) : setText(s, "price", text)));

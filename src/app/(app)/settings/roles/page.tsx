@@ -26,7 +26,7 @@ export default async function Page() {
   return (
     <div className="flex flex-col gap-4" data-state="ready">
       <PageHeader title={label("Settings")} />
-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
+      <div className="pb-6">
         <PermissionTable
           groups={permissionGroups()}
           words={{

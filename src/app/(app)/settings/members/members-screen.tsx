@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import { FramedList } from "@/components/candidate/framed-list";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
-import { PageSkeleton } from "@/components/templates/page-skeleton";
 import { PageState } from "@/components/templates/page-state";
 import type { Role } from "@/generated/ontology";
 import { formatDate } from "@/lib/format";
@@ -77,6 +77,9 @@ export interface LockLabels {
   handOver: string;
 }
 
+/** Grey rows while the list is on its way (row NQ-C, AC-9). */
+const WAITING_ROWS = 4;
+
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; members: Member[] };
 
 /** The people of the company in one framed list (ReUI solution-users-8, row 9c), with the invite button at the head. */
@@ -123,7 +126,9 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
     return (
       <div className="flex flex-col gap-6" data-state="loading">
         {header}
-        <PageSkeleton />
+        <div className="onehub-reveal-after-1s" aria-hidden="true">
+          <FramedList title={labels.title} rows={[]} waiting={WAITING_ROWS} />
+        </div>
       </div>
     );
 
