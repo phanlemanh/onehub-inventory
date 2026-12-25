@@ -2,11 +2,12 @@
 // Break runs of so-co-zalo-va-ket-ban: `node pha.mjs E1` … `E12`, or `node pha.mjs vua` to only say whether every break
 // still fits its one place. Each break changes one place of the product in a copy of the tree (cay.mjs) and runs the test
 // that guards it. Exit 0 only when every break turned its test red with the pinned message. The lightest test that sees the
-// break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT.
+// break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT. A break of a
+// function of the database is made in the last migration that defines it (cay.mjs, `broken`).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { changed, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
+import { broken, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
 
 const BASE = "db/migrations/072_hop_thu_zalo.sql";
 const SQL = "db/migrations/073_quan_he_zalo.sql";
@@ -979,14 +980,19 @@ const id = process.argv[2] ?? "";
 const mine = BREAKS.filter(([of]) => of === id);
 if (id === "vua") {
   let bad = 0;
+  let moved = 0;
   for (const [of, name, , [file, from, to]] of BREAKS)
     try {
-      changed(readFileSync(join(ROOT, file), "utf8"), from, to, file);
+      const { rel } = broken(ROOT, file, from, to);
+      if (rel !== file) {
+        moved += 1;
+        console.log(`${of} ${name}: made in ${rel}, which writes the function again`);
+      }
     } catch (error) {
       bad += 1;
       console.error(`${of} ${name}: ${error.message}`);
     }
-  console.log(`${BREAKS.length} breaks, ${bad} do not fit`);
+  console.log(`${BREAKS.length} breaks, ${bad} do not fit, ${moved} made in a later migration`);
   process.exit(bad ? 1 : 0);
 }
 if (mine.length === 0 && id !== "danh-sach") {
@@ -1025,10 +1031,11 @@ try {
   if (only && !mine.some(([, name]) => name.includes(only))) throw new Error(`no break is called «${only}»`);
   for (const [of, name, want, [file, from, to], check] of mine) {
     if (only && !name.includes(only)) continue;
-    const whole = readFileSync(join(dir, file), "utf8");
-    edit(dir, file, from, to);
+    const { rel, text } = broken(dir, file, from, to);
+    const whole = readFileSync(join(dir, rel), "utf8");
+    writeFileSync(join(dir, rel), text);
     ok = red(`${of} ${name}`, want, "npx", check, opts) && ok;
-    writeFileSync(join(dir, file), whole);
+    writeFileSync(join(dir, rel), whole);
   }
 } catch (error) {
   ok = false;
