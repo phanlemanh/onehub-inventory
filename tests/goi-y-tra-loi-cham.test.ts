@@ -1,8 +1,7 @@
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-10): how the paid measure is judged, and that it cannot spend past what the
 // owner allowed. Every call here goes to a stand-in server.
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -21,6 +20,7 @@ import {
 import { measure, samplesOf, wordsOfSample } from "../evals/tra-loi-thanh-ket-qua-goi/run";
 import { ceilingFrom, costOf, mostOf, Purse } from "../evals/tra-loi-thanh-ket-qua-goi/tran";
 import { type FakeClaude, startFakeClaude } from "./support/fake-claude-server";
+import { tempDir } from "./support/temp-dir";
 
 const MODEL = "claude-opus-5-5";
 const { samples, hash } = samplesOf();
@@ -198,13 +198,10 @@ describe("the ceiling", () => {
   let dir: string;
   let server: FakeClaude;
   beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), "zl6-"));
+    dir = tempDir("zl6-");
     server = await startFakeClaude();
   });
-  afterEach(async () => {
-    await server.stop();
-    rmSync(dir, { recursive: true });
-  });
+  afterEach(() => server.stop());
   const purse = (usd: number, calls: number) => new Purse(join(dir, "so.jsonl"), { usd, calls });
   const go = (p: Purse, timeoutMs = 2_000) =>
     measure({

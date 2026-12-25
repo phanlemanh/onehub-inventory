@@ -61,8 +61,8 @@ describe("a clean sentence becomes an offer", () => {
     ],
     ["để 4.1 nhé", to("PriceLowered", "4.1"), sale(), "PriceLowered", TY(4.1), "save"],
     ["lên 4 tỷ rưỡi nhé", to("PriceRaised", "4 tỷ rưỡi"), sale(), "PriceRaised", TY(4.5), "save"],
-    ["giá mới 4 tỷ 1", to("PriceChanged", "4 tỷ 1"), sale(), "PriceLowered", TY(4.1), "save"],
-    ["giá mới 4 tỷ 3", to("PriceChanged", "4 tỷ 3"), sale(), "PriceRaised", TY(4.3), "save"],
+    ["giá mới 4 tỷ 1", to("PriceNew", "4 tỷ 1"), sale(), "PriceLowered", TY(4.1), "save"],
+    ["giá mới 4 tỷ 3", to("PriceNew", "4 tỷ 3"), sale(), "PriceRaised", TY(4.3), "save"],
     ["bỏ 4 tỷ 2, để 4 tỷ", to("PriceLowered", "4 tỷ"), sale(), "PriceLowered", TY(4), "save"],
     ["giảm còn 11tr5 nhé", to("PriceLowered", "11tr5"), lease(), "PriceLowered", TR(11.5), "save"],
     ["lên 13 đi em", to("PriceRaised", "13"), lease(), "PriceRaised", TR(13), "save"],
@@ -225,7 +225,7 @@ const STOPPED: Record<string, [string, RawReply, string[]?][]> = {
   "the wrong way": [
     ["hạ xuống 4 tỷ 5", to("PriceLowered", "4 tỷ 5")],
     ["tăng lên 4 tỷ", to("PriceRaised", "4 tỷ")],
-    ["đổi thành 4 tỷ 2", to("PriceChanged", "4 tỷ 2")],
+    ["đổi thành 4 tỷ 2", to("PriceNew", "4 tỷ 2")],
   ],
   "a unit code that is not this owner's here": [
     ["căn 1508 vẫn vậy nhé", KEPT],

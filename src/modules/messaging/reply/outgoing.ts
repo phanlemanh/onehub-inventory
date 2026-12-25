@@ -128,7 +128,7 @@ const escape = (s: string): string => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const FORMS_OF_ADDRESS = "anh chị cô chú ông bà em bác dì cậu cháu mr ms mrs".split(" ");
 const TRADE = (
   "khách hàng|chủ nhà|môi giới|cần bán|cho thuê|căn hộ|công ty|văn phòng|khách|chủ|nhà|sale|bđs|bds|zalo|bán|thuê|mua" +
-  "|căn|sàn|phòng|tòa|toà"
+  "|căn|sàn|phòng|toà"
 ).split("|");
 // Without marks these read as words of an answer: «van giu gia», «thu 6», «nam sau», «hai ty».
 const ORDINARY = new Set(
@@ -157,13 +157,13 @@ const MEANT_AFTER = /^ (?:giá|xuống|còn|thêm|bớt|tiếp)(?!\p{L})/iu;
 /** «công ty», «văn phòng»: words of the trade, where the name «Công» or «Văn» is meant everywhere else. */
 const TRADE_AFTER: Readonly<Record<string, RegExp>> = {
   công: /^ (?:ty|chứng|trình|việc|viên|nhân|nhận|tác|an|sức|khai|cộng|bằng)(?!\p{L})/iu,
-  văn: /^ (?:phòng|bản|hoá|hóa)(?!\p{L})/iu,
+  văn: /^ (?:phòng|bản|hoá)(?!\p{L})/iu,
 };
 
 const lower = (s: string): string => s.toLocaleLowerCase("vi");
 const hasMarks = (s: string): boolean => plain(s) !== s.normalize("NFC");
 
-/** «hoà» and «hòa» are one name: a mark on either vowel of an open «oa», «oe», «uy». */
+/** One name is typed two ways: with the mark on either vowel of an open «oa», «oe», «uy». */
 function spellings(word: string): string[] {
   const m =
     /^(.*?)([ou])([\u0300\u0301\u0303\u0309\u0323]?)([aey])([\u0300\u0301\u0303\u0309\u0323]?)$/u.exec(
@@ -190,7 +190,7 @@ interface NameWords {
 /** The words of a name without what an address book adds at either end. */
 function core(words: readonly string[], marked: boolean): string[] {
   const same = (typed: string, known: string) =>
-    typed === known || (!marked && typed === plain(known));
+    spellings(typed).includes(known) || (!marked && typed === plain(known));
   const trades = TRADE.map((t) => t.split(" "));
   let left = [...words];
   for (let before = -1; before !== left.length && left.length > 1;) {

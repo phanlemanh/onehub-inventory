@@ -31,7 +31,7 @@ const SPELLED = new Set(
   (
     "tỷ tỉ tỏi triệu củ nghìn ngàn rưỡi rưởi nửa phẩy chấm " +
     "một mốt hai ba bốn tư năm lăm sáu bảy bẩy tám chín mười mươi chục trăm mấy vài kém lẻ hơn " +
-    "mét phòng căn tầng lầu tòa toà tháng ngày tuần giờ phút lần người khách nhà cái ngủ số tháp thứ mùng mồng quận " +
+    "mét phòng căn tầng lầu toà tháng ngày tuần giờ phút lần người khách nhà cái ngủ số tháp thứ mùng mồng quận " +
     "đường hẻm ngõ tuổi lúc mã sáng trưa chiều công tài khoản"
   ).split(" "),
 );
@@ -53,7 +53,12 @@ const OTHER_WORDS = new Set(
 /** What stands for a word in the plain text: itself, or letters that say nothing when it is another word. */
 function plainWord(typed: string): string {
   const flat = stripped(typed);
-  const word = typed.normalize("NFC").toLocaleLowerCase("vi");
+  // Both ways to place the mark of an open «oa», «oe», «uy» are one word; the list holds the newer.
+  const word = typed
+    .normalize("NFD")
+    .replace(/([ou])([\u0300\u0301\u0303\u0309\u0323])([aey])$/iu, "$1$3$2")
+    .normalize("NFC")
+    .toLocaleLowerCase("vi");
   if (word === "tỉ") return "ty";
   if (word === "tối") return "dem";
   if (word === flat || !PLAIN.has(flat) || SPELLED.has(word)) return flat;

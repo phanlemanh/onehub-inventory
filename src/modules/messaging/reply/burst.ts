@@ -10,7 +10,7 @@ export interface Line {
   kind: "in" | "out";
   body: "text" | "photo" | "file" | "voice" | "sticker" | "other" | "unreadable";
   text: string | null;
-  /** Zalo gave only part of the words. */
+  /** The channel gave only part of the words. */
   cut: boolean;
   wroteAt: Date;
   arrivedAt: Date;

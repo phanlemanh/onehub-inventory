@@ -15,11 +15,11 @@ import {
 
 import type { BurstWords } from "./burst";
 
-export type SuggestedOutcome = Exclude<RawReply["outcome"], "none" | "PriceChanged">;
+export type SuggestedOutcome = Exclude<RawReply["outcome"], "none" | "PriceNew">;
 
 export interface Reading {
-  /** `PriceChanged`: lower or higher is told by the list price of each unit. */
-  outcome: SuggestedOutcome | "PriceChanged";
+  /** `PriceNew`: lower or higher is told by the list price of each unit. */
+  outcome: SuggestedOutcome | "PriceNew";
   price: Pick<SaidPrice, "bare" | "value"> | null;
 }
 
@@ -74,7 +74,7 @@ const GUARD =
   /(?<![\p{L}\d])(?:duoi|it nh[au]t|toi thieu|thap nh[au]t|toi da(?= (?:la |thi |chi |duoc |khoang )?\d)|(?:coc|phi|vay|no|hoa hong|phi moi gioi)(?= (?:la |truoc |them )?\d)|neu|hoac|khoang|tro len|tro xuong|gi do|do lai|(?:tam|chung|hon|gan|co|tren|quanh)(?= \d))(?![\p{L}\d])/u;
 
 const isNewPrice = (outcome: Reading["outcome"]): boolean =>
-  outcome === "PriceLowered" || outcome === "PriceRaised" || outcome === "PriceChanged";
+  outcome === "PriceLowered" || outcome === "PriceRaised" || outcome === "PriceNew";
 
 const joined = (lines: readonly string[]): string => lines.join("\n");
 
@@ -134,7 +134,7 @@ function offerFor(reading: Reading, burst: BurstWords, unit: UnitFacts): Offer |
     if (isNewPrice(outcome)) {
       if (to === null || to === from) return null;
       const way = to < from ? "PriceLowered" : "PriceRaised";
-      if (outcome !== "PriceChanged" && outcome !== way) return null;
+      if (outcome !== "PriceNew" && outcome !== way) return null;
       outcome = way;
     }
     // A number alone that is no price of this unit may be half of one that was not understood.
@@ -154,8 +154,7 @@ function offerFor(reading: Reading, burst: BurstWords, unit: UnitFacts): Offer |
       return null;
   }
 
-  if (outcome === "PriceChanged" || !SUGGESTED_BY_STATUS[unit.status]?.includes(outcome))
-    return null;
+  if (outcome === "PriceNew" || !SUGGESTED_BY_STATUS[unit.status]?.includes(outcome)) return null;
   const review =
     !STAYS.has(outcome) || (to !== null && priceAsksAgain(from, to)) ? "review" : "save";
   return {
@@ -184,7 +183,7 @@ const SOME_CODE = new RegExp(
   "gu",
 );
 
-/** A tower or a block: «S1.02», «B2», «tòa 5», «tòa B». «t7» is a day and «q7» a district, unless called a tower. */
+/** A tower or a block: «S1.02», «B2», «toà 5», «toà B». «t7» is a day and «q7» a district, unless called a tower. */
 const SOME_BLOCK =
   /(?<![\p{L}\d])(?:(?!t[2-7](?!\d)|[qp]\d|m[23](?!\d))[a-z]{1,3}\d{1,2}(?:[. ]\d{2})?|(?<=(?:toa|block|thap)(?: nha)?(?: so)? )(?:[a-z]{0,3}\d{1,2}|[a-z]))(?![\p{L}\d]|[.,]\d)/gu;
 
