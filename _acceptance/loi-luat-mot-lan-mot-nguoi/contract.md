@@ -5,7 +5,7 @@ slug: loi-luat-mot-lan-mot-nguoi
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-24
 design_doc: docs/superpowers/specs/2026-12-24-loi-luat-mot-lan-mot-nguoi-design.md
@@ -75,3 +75,7 @@ Hai hồ sơ đã ký giữ nguyên từng chữ, làm lịch sử. Câu luật 
   `sp-3-viet-lai` đã đỏ từ 22/12. Lưới trên PR không báo hai hồ sơ này.
 - Known limits (khai trước): E1 và E4 đòi đúng cả tệp luật của vòng này, nên lần sửa luật sau sẽ làm chúng đỏ, như hai hồ sơ trên.
 - PR để nháp, không bật tự gộp. Chỉ chủ kho gộp, hạn là trước Cổng Bằng chứng của ZL-2.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-25:
+  - AC-1: Phép đo so ba lệnh của phần tự dò với một dòng sổ cũ đã được đính chính, không đọc dòng chủ kho trả lời «Nhận cả ba»; xoá
+    hay đổi dòng ấy thì phép đo vẫn xanh.
+  - Ngoài-1: Nhật ký của kho chưa có mục nói luật «người bấm gửi» đã thêm vế không gửi hàng loạt.
