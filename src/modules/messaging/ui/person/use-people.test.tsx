@@ -487,6 +487,22 @@ describe("the number being typed", () => {
     },
   );
 
+  it("away again when the first two minutes are over: the second time away has two minutes of its own", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    const first = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    first();
+    await pass(NAME_MS - 10_000);
+    const second = people.typing("unit", "0900000001");
+    await pass(5_000);
+    second();
+    await pass(15_000);
+    expect(typed()?.end?.found, "cleared by the time away before").toBeDefined();
+    await pass(NAME_MS);
+    expect(typed()).toBeUndefined();
+  });
+
   it("never drawn again: nothing of the number is kept after two minutes", async () => {
     answers["GET /lookups/t1"] = FOUND;
     const gone = people.typing("unit", "0900000001");

@@ -310,9 +310,9 @@ export function TypedNumber({
   const [, { offer, relations, typed: all }] = here;
   if (!people || !offer || !relations) return null;
   const typed = all[listingId]?.digits === digits ? all[listingId] : undefined;
-  const { found, said, missed } = typed?.end ?? {};
+  const { found, said, missed, unnamed } = typed?.end ?? {};
   const now = found && standing(viewOf(found));
-  const canLook = !typed?.looking && !found && !missed;
+  const canLook = !typed?.looking && (!found || unnamed) && !missed;
   const locked =
     offer.state === "expired" ? C.expired(offer.admins) : offer.lookRoom ? undefined : C.lookFull;
   const next =
