@@ -23,11 +23,11 @@
     },
     {
       "kind": "rules",
-      "what": "ux-copy không chạy cho hàng NQ-B: không chữ nào người dùng đọc là mới; câu hỏi dùng nguyên «Bỏ thay đổi?» và «Bỏ bản nháp này?», lời báo muộn dùng câu lỗi đã có",
+      "what": "ux-copy đã xem ảnh hai màn ở bốn cỡ và ảnh các hộp hỏi ở 360 và 1440, sáng và tối: không chữ nào mới, không chữ nào bị cắt. Một ghi nhận nhẹ, giữ nguyên: ở ngăn gửi, câu hỏi nói chữ «chưa được lưu» trong khi lời nhắn chỉ được chép chứ không lưu",
       "where": "src/modules/contacts/ui/owner-part.tsx:359",
       "basis": "decision:plug-content"
     }
   ],
   "chosen_on": "2026-12-25",
-  "filed": "583e697ef9bbb600"
+  "filed": "afa6aa337deeca0a"
 }

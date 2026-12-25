@@ -11,11 +11,11 @@
     },
     {
       "kind": "rules",
-      "what": "ux-copy không chạy cho hàng NQ-B: màn này không thêm hay đổi chữ nào",
+      "what": "ux-copy đã xem ảnh màn ở bốn cỡ và ảnh hộp hỏi ở 360 và 1440, sáng và tối: không chữ nào mới, không chữ nào bị cắt, không ghi nhận gì",
       "where": "src/modules/contacts/ui/contacts-grid.tsx:611",
       "basis": "decision:plug-content"
     }
   ],
   "chosen_on": "2026-12-25",
-  "filed": "8f65fa20a31abf57"
+  "filed": "b6a604e3e2cd4d47"
 }

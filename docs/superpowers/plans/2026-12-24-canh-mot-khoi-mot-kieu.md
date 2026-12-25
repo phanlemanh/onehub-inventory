@@ -282,10 +282,14 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [x] Both screens were read again in the code on 25/12, only what this row changed. One hole found and repaired in the owner part: an edit
       refused by rights reads the owners again before it writes its error; an edit of another person opened meanwhile took that error, and
       was from then on left without a question. Case «an edit refused by rights, left while the owners are read again». Both screens
-      declared what the row chose alone, and that `ux-copy` was not used because no word is new.
-- [ ] Still owed at the turn: the review drawn by the command, `review.mjs inventory` and `review.mjs contacts`. It opens a browser, and draws
-      each screen as it opens only; what this row changed is behind presses, so the pictures of E11 are what shows it. No eye but the
-      builder's has looked at them.
+      declared what the row chose alone.
+- [x] Both screens were drawn and measured on 25/12 at `be55728e1`. The command draws each as it opens, at four widths, light and dark: no
+      finding of contrast; one of text cut off, the link «Bỏ qua tới nội dung chính», which is hidden until it takes focus. What this row
+      changed is behind presses, so 15 states of it were photographed at 360 and 1440, light and dark (50 pictures, kept out of git under
+      `.acceptance-runs/`): axe found nothing, no word cut, nothing wider than the screen, «Ở lại» has the focus, a new draft opens empty.
+      `ux-copy` looked and left the words as they are. It noted one thing for the card: over the send panel the question says the words are
+      «chưa được lưu», though a message is copied, never saved.
+- [ ] For the card as well: «Thêm liên hệ» at 1440 is covered by an open contact, as «Thêm căn» is on the inventory (seen in the picture; this row moved no box).
 - [ ] Take the pictures of E11 again at the graded commit. Commit.
 
 ### Task 9: Before the push
