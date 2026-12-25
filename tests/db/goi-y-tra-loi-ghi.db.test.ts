@@ -20,6 +20,7 @@ import {
   book,
   coded,
   doors,
+  OF_A_REPLY,
   offersIn,
   owner,
   pressOf,
@@ -443,14 +444,50 @@ describe("the owner erased at the same moment", () => {
     const wait = new Promise<void>((done) => (open = done));
     return { open, wait };
   };
-  const erase = async (c: DbClient, id: string) =>
-    (await c.query("select code from app.erase_contact($1, 1, current_date - 1)", [id])).rows;
+  const erase = async (c: DbClient, id: string, version = 1) =>
+    (await c.query("select code from app.erase_contact($1, $2, current_date - 1)", [id, version]))
+      .rows;
   const settled = async (p: Promise<unknown>, ms = 400) =>
     Promise.race([p.then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
 
+  const OWNER = "Mẫu Thử Chủ";
+  /** The scene, with an owner whose name is nobody else's, so that it can be looked for afterwards. */
+  const named = async (w: World) => {
+    const all = await scene(w);
+    await as(w, "TL", (c) =>
+      c.query(
+        "update contacts set full_name = $2, updated_by = $3, version = version + 1 where id = $1",
+        [all.a.id, OWNER, w.id.TL],
+      ),
+    );
+    const [who] = await rows<{ version: number; phones: string }>(
+      w,
+      "select version, phones from contacts where id = $1",
+      [all.a.id],
+    );
+    return { ...all, version: who!.version, phones: who!.phones };
+  };
+  /** Both sides are committed: nothing of the reply is left but the call on the unit, and it leads to nobody. */
+  const onlyTheCallStays = async (
+    w: World,
+    { a, shown, phones }: Awaited<ReturnType<typeof named>>,
+  ) => {
+    for (const table of ["conversations", "conversation_entries", ...OF_A_REPLY])
+      expect(await rows(w, `select 1 from ${table}`), `left behind: ${table}`).toEqual([]);
+    const calls = await rows(w, "select * from owner_calls where listing_id = $1", [a.unit.id]);
+    expect(calls).toHaveLength(1);
+    const history = await rows(w, "select * from listing_events where listing_id = $1", [
+      a.unit.id,
+    ]);
+    const left = JSON.stringify([calls, history]);
+    for (const secret of [LOWER, "bớt còn", OWNER, phones, a.id, a.talk, a.user, shown!.id])
+      expect(left, "still linked to a person").not.toContain(secret);
+  };
+
   it("the press first: the erasure waits, then takes what was recorded; the call stays", async () => {
     const w = await make("xoa_sau");
-    const { a, shown } = await scene(w);
+    const all = await named(w);
+    const { a, shown } = all;
     const [written, g] = [gate(), gate()];
     const pressing = recordPress(
       (fn) =>
@@ -471,9 +508,7 @@ describe("the owner erased at the same moment", () => {
     g.open();
     expect(await pressing).toHaveProperty("recorded");
     await erasing;
-    expect(await rows(w, "select 1 from owner_reply_suggestions")).toEqual([]);
-    expect(await rows(w, "select 1 from owner_reply_records")).toEqual([]);
-    expect((await book(w, a.unit.id)).calls).toHaveLength(1);
+    await onlyTheCallStays(w, all);
   });
 
   it("the erasure first: the press waits, then finds no such conversation and writes nothing", async () => {
@@ -502,22 +537,29 @@ describe("the owner erased at the same moment", () => {
 
   it("between the erasure and its commit: the press is recorded, and goes with the conversation at the commit; only the call stays", async () => {
     const w = await make("xoa_giua");
-    const { a, la, shown } = await scene(w);
+    const all = await named(w);
+    const { a, la, shown } = all;
     const [asked, g] = [gate(), gate()];
     const erasing = as(w, "TL", async (c) => {
-      const done = await erase(c, a.id);
+      const done = await erase(c, a.id, all.version);
       asked.open();
       await g.wait;
       return done;
     });
     await Promise.race([asked.wait, erasing]);
     expect((await la.record(a.talk, pressOf(shown))).body).toHaveProperty("recorded");
-    expect(await recordsOf(w, a.talk), "nothing to lose, so this proves nothing").toHaveLength(1);
+    expect((await la.dismiss(a.talk, shown!.id)).status).toBe(200);
+    // A reading that somebody started in the same moment, of a later reply.
+    await w.db.owner.query(
+      `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq)
+       select company_id, conversation_id, to_seq + 1, to_seq + 1 from owner_reply_suggestions where id = $1`,
+      [shown!.id],
+    );
+    const held = [];
+    for (const table of OF_A_REPLY) held.push((await rows(w, `select 1 from ${table}`)).length);
+    expect(held, "nothing to lose, so this proves nothing").toEqual([2, 1, 1]);
     g.open();
     expect(await erasing).toEqual([{ code: "ok" }]);
-    expect(await rows(w, "select 1 from conversations where id = $1", [a.talk])).toEqual([]);
-    for (const left of ["owner_reply_suggestions", "owner_reply_records"])
-      expect(await rows(w, `select 1 from ${left}`), left).toEqual([]);
-    expect((await book(w, a.unit.id)).calls).toHaveLength(1);
+    await onlyTheCallStays(w, all);
   });
 });

@@ -224,5 +224,11 @@ export const recordsOf = (w: World, talk: string) =>
     "select * from owner_reply_records where conversation_id = $1 order by recorded_at",
     [talk],
   );
+/** The tables that hold something of one reply (migration 085). */
+export const OF_A_REPLY = [
+  "owner_reply_suggestions",
+  "owner_reply_records",
+  "owner_reply_dismissals",
+] as const;
 export const callsToday = async (w: World) =>
   (await rows<{ calls: number }>(w, "select calls from owner_reply_call_days"))[0]?.calls ?? 0;
