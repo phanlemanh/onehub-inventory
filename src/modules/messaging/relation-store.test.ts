@@ -12,11 +12,7 @@ import { readRelation, readRelations, readZaloOffer, readZaloPeople } from "./re
 const client = (state: object | null, scope: string | null = "own") =>
   ({
     query: async (sql: string) => ({
-      rows: sql.includes("companies")
-        ? [{ name: "[Tên]" }]
-        : sql.includes("findOwnerOnZalo")
-          ? [{ scope }]
-          : [{ answer: state }],
+      rows: sql.includes("companies") ? [{ name: "[Tên]" }] : [{ answer: state, lookup: scope }],
     }),
   }) as unknown as DbClient;
 const room = { "find-user": true, "ask-friend": false };

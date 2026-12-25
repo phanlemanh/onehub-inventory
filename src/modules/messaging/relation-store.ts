@@ -21,8 +21,7 @@ export async function lookupScope(client: DbClient): Promise<"own" | "company" |
 
 /** Reading the inbox is not enough: a company admin reads every conversation and looks nobody up (row ZL-3). */
 async function offerOf(client: DbClient, inbox: InboxState | null): Promise<ZaloOffer | null> {
-  if (!inbox || inbox.channel.state === "not-connected" || !(await lookupScope(client)))
-    return null;
+  if (!inbox?.lookup || inbox.channel.state === "not-connected") return null;
   const { state, admins } = inbox.channel;
   return {
     state,

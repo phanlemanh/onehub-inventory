@@ -85,13 +85,21 @@ export type InboxState = {
   gap?: { from: string; to: string };
   held: boolean;
   room: Record<"find-user" | "ask-friend", boolean>;
+  /** How far the person looks owners up; a company admin reads the inbox and looks nobody up (row ZL-3). */
+  lookup: "own" | "company" | null;
 };
 
 /** Null for someone without an inbox. */
 export async function readInboxState(client: DbClient): Promise<InboxState | null> {
-  const row = await one<
-    (ChannelState & Omit<InboxState, "channel" | "account"> & { account?: string }) | null
-  >(client, "app.messaging_state()");
+  type Row = ChannelState &
+    Omit<InboxState, "channel" | "account" | "lookup"> & { account?: string };
+  const { rows } = await client.query(
+    "select app.messaging_state() as answer, app.allowed('findOwnerOnZalo') as lookup",
+  );
+  const { answer: row, lookup } = rows[0] as {
+    answer: Row | null;
+    lookup?: InboxState["lookup"];
+  };
   if (!row) return null;
   return {
     channel: {
@@ -103,6 +111,7 @@ export async function readInboxState(client: DbClient): Promise<InboxState | nul
     ...(row.gap && { gap: { from: time(row.gap.from), to: time(row.gap.to) } }),
     held: row.held,
     room: row.room,
+    lookup: lookup ?? null,
   };
 }
 

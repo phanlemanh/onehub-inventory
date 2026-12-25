@@ -58,7 +58,10 @@ function harness(answers: Answers = FINE, door: unknown = OPEN) {
       const answer = answers[word];
       if (answer instanceof Error) throw answer;
       if (Array.isArray(answer) && word === "conversations") return { rows: answer };
-      return { rows: answer === undefined ? [] : [{ answer, phones: answer, scope: answer }] };
+      return {
+        rows:
+          answer === undefined ? [] : [{ answer, phones: answer, scope: answer, lookup: "own" }],
+      };
     },
   } as unknown as DbClient;
   const asked = vi.fn(async () => door as never);
