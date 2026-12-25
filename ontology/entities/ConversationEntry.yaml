@@ -72,7 +72,13 @@ rules:
 
 vong_doi:
   them: { co: sendMessage }
-  xem: { co: viewConversations }
+  xem:
+    co: viewConversations
+    # Row ZL-5: Today shows what became of a question to an owner, and a buyer agent opens Today too.
+    chan:
+      BuyerAgent:
+        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
+        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
   sua:
     {
       khong: "Tin đã nhận hay đã gửi và ghi chú là việc đã xảy ra, không sửa.",

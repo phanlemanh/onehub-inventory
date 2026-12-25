@@ -356,11 +356,14 @@ async function readEntry(client: DbClient, where: string, values: unknown[]) {
 
 export type Written = { requestId: string; text: string };
 
-export async function sendMessage(
+/** The message as stored, with the task that takes it away. */
+export async function placeMessage(
   client: DbClient,
   conversationId: string,
   { requestId, text, ...about }: Written & { listingId?: string; again?: string },
-): Promise<EntryView | "forbidden" | "conflict" | { refused: PlaceRefusal }> {
+): Promise<
+  { entry: EntryView; taskId: string } | "forbidden" | "conflict" | { refused: PlaceRefusal }
+> {
   const placed = await placeTask(client, {
     kind: "send-text",
     conversationId,
@@ -370,12 +373,20 @@ export async function sendMessage(
   });
   if (!placed.placed) return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
   // The same request id used for another conversation is a mistake of the caller, not a message of this one.
-  return (
-    (await readEntry(client, "e.id = $1 and e.conversation_id = $2", [
-      placed.entryId,
-      conversationId,
-    ])) ?? "conflict"
-  );
+  const entry = await readEntry(client, "e.id = $1 and e.conversation_id = $2", [
+    placed.entryId,
+    conversationId,
+  ]);
+  return entry ? { entry, taskId: placed.taskId } : "conflict";
+}
+
+export async function sendMessage(
+  client: DbClient,
+  conversationId: string,
+  written: Written & { listingId?: string; again?: string },
+): Promise<EntryView | "forbidden" | "conflict" | { refused: PlaceRefusal }> {
+  const placed = await placeMessage(client, conversationId, written);
+  return typeof placed === "object" && "entry" in placed ? placed.entry : placed;
 }
 
 export async function addNote(

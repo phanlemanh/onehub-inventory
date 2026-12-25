@@ -367,6 +367,9 @@ const APPROVED_DEPENDENCIES = new Set([
   "workspace → company-config",
   "workspace → listings",
   "workspace → contacts",
+  // Row ZL-5 (nhan-chu-nha-tu-hom-nay): Today shows what became of a question to an owner; messaging does not know workspace
+  // (wiki/decisions/0104-nhan-tu-hom-nay.md).
+  "workspace → messaging",
   // Row 20a (cwv-nguoi-dung-that): the speed-sample write door opens the identity door for the session and the company
   // (wiki/decisions/0086-so-do-toc-do-nguoi-dung-that.md).
   "metrics → identity",

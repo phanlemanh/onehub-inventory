@@ -8,12 +8,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { TouchTarget } from "@/components/candidate/touch-target";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import {
   FramedList,
   type FramedListEmpty,
   type FramedListRow,
 } from "@/components/candidate/framed-list";
+import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
@@ -31,11 +33,15 @@ import {
 } from "@/modules/listings";
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
 
+import type { AsksView } from "@/modules/messaging";
+
+import { byAsk } from "../ask-order";
 import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
 import { TODAY_COPY as C, resultLine, waitingLine, waitingReason, type Word } from "./today-copy";
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
 import { todayRow, unitNameOf } from "./today-row";
 import { afterReminderCall, afterReveal, afterSave } from "./today-state";
+import { useAsks } from "./use-asks";
 
 /** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
 export type TodayState =
@@ -72,6 +78,11 @@ export interface TodayScreenProps {
   door?: ListingSaveDoor;
   /** Where «Gọi» sends the tel: link; the browser's own unless a test gives another. */
   dial?: (href: string) => void;
+  /**
+   * Row ZL-5: what became of the questions sent from here, and which units can be written about. Null when the page could not
+   * read it; absent on the sample company, which has no messages.
+   */
+  asks?: AsksView | null | undefined;
 }
 
 function reasonOf(item: TodayItem): string {
@@ -96,6 +107,7 @@ export function TodayScreen({
   inventoryHref = "/inventory",
   door,
   dial = dialInBrowser,
+  asks: first,
 }: TodayScreenProps) {
   const router = useRouter();
   const w: Word = useMemo(() => (code: ConceptCode) => label(code, { overrides }), [overrides]);
@@ -114,6 +126,13 @@ export function TodayScreen({
   const [calling, setCalling] = useState<string | null>(null);
   const [callProblem, setCallProblem] = useState<string | null>(null);
   const [firstChoice, setFirstChoice] = useState<CallChoice | null>(null);
+  // Row ZL-5: what became of the questions, and the unit whose owner is being written to.
+  const messageButtons = useRef(new Map<string, HTMLButtonElement>());
+  const [, setMessaging] = useState<Listing | null>(null);
+  const asks = useAsks(first, (unitCode, unsent) => {
+    if (unsent) notifyResult({ message: C.moved(unitCode, w) });
+    router.refresh();
+  });
   const asked = useRef(new Set<string>());
   const revealed = useRef<{ id: string; at: string } | null>(null);
 
@@ -199,6 +218,7 @@ export function TodayScreen({
     if (queue === null || active === null) return;
     if (outcome.kind === "called") return doneReminder(outcome);
     if (outcome.kind !== "saved") return;
+    void asks.again();
     const next = afterSave(queue, outcome.listing, vnDay(new Date()));
     const at = queue.items.findIndex((i) => i.listing.id === active.id);
     const stays = next.items.some((i) => i.listing.id === active.id);
@@ -213,6 +233,7 @@ export function TodayScreen({
    */
   function doneReminder(outcome: Extract<CallOutcome, { kind: "called" }>) {
     if (queue === null || active === null) return;
+    void asks.again();
     const answered = outcome.outcome !== "NoAnswer";
     const next = afterReminderCall(queue, outcome.listing, answered, vnDay(new Date()));
     const before = queue.reminders?.items ?? [];
@@ -299,17 +320,49 @@ export function TodayScreen({
     </Button>
   );
 
+  const marks = asks.view?.marks ?? {};
+  const reach = asks.view?.zalo ? asks.view.reach : [];
+
+  const messageButton = (l: Listing, name: string) => (
+    <PermittedAction action="sendMessage">
+      <TouchTarget phoneOnly>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`${C.message} · ${name}`}
+          ref={(el) => {
+            if (el) messageButtons.current.set(l.id, el);
+            else messageButtons.current.delete(l.id);
+          }}
+          onClick={() => setMessaging(l)}
+        >
+          {C.message}
+        </Button>
+      </TouchTarget>
+    </PermittedAction>
+  );
+
   const rowControl = (l: Listing, reminder = false) => {
     const name = unitNameOf(l);
-    return (
+    const present = (
       <PermittedAction action="updateListing">
         {phone === true ? phoneButton(l, name, reminder) : wideButton(l, name, reminder)}
       </PermittedAction>
     );
+    if (reach.length === 0) return present;
+    const message = reach.includes(l.id) ? messageButton(l, name) : null;
+    // As wide on every row, so that the reasons keep one column whether a row has the second button or not.
+    return (
+      <span className="flex items-center gap-2 @2xl:min-w-44 @2xl:justify-end">
+        {phone === true ? present : message}
+        {phone === true ? message : present}
+      </span>
+    );
   };
 
-  const rows: FramedListRow[] = queue.items.map((item) =>
+  const rows: FramedListRow[] = byAsk(queue.items, marks).map((item) =>
     todayRow({
+      ask: marks[item.listing.id],
       listing: item.listing,
       why: reasonOf(item),
       tone: item.reason === "never-confirmed" ? "secondary" : "warning-light",
@@ -321,8 +374,12 @@ export function TodayScreen({
   );
 
   // DT-3: the reminder frame's rows, in the same shape as the list's: the unit, why it is here, one button.
-  const reminderRows: FramedListRow[] = (queue.reminders?.items ?? []).map((item: TodayReminder) =>
+  const reminderRows: FramedListRow[] = byAsk<TodayReminder>(
+    queue.reminders?.items ?? [],
+    marks,
+  ).map((item) =>
     todayRow({
+      ask: marks[item.listing.id],
       listing: item.listing,
       why: waitingReason(item.status, item.days, w),
       tone: "warning-light",
@@ -370,6 +427,7 @@ export function TodayScreen({
         title={C.list}
         count={C.count(queue.due, w)}
         rows={rows}
+        controlWidth={reach.length > 0 ? "fit" : "fixed"}
         empty={emptyOf(C.empty(w), C.emptyWhy, inventoryHref, w)}
       />
       {reminderRows.length > 0 ? (
@@ -378,6 +436,7 @@ export function TodayScreen({
           title={C.waitingList(w)}
           count={C.count(reminderRows.length, w)}
           rows={reminderRows}
+          controlWidth={reach.length > 0 ? "fit" : "fixed"}
         />
       ) : null}
       {active ? (
