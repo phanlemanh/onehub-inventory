@@ -320,6 +320,35 @@ describe("cells · the name of a contact", () => {
     expect(editor()).toBeNull();
     expect(gridHasFocus(), "the keyboard goes back to the grid").toBe(true);
   });
+
+  for (const why of ["fault", "offline"] as const)
+    it(`the box is locked for as long as the name takes to save; ${why}: open at once with its words; saved: open the next time`, async () => {
+      await open();
+      await openCell(ids[0]!, NAME);
+      await P.typeIn(box(), "[Tên] Một mới");
+      expect(box().readOnly).toBe(false);
+      const locked = async () => {
+        await press("Enter");
+        for (let wait = 0; wait < 5; wait++) {
+          await P.frame();
+          expect(box().readOnly, "typed while it saves, lost when it is answered").toBe(true);
+          expect(document.activeElement, "the cursor left the box").toBe(box());
+        }
+      };
+      await locked();
+      await held.give(no(why));
+      expect(box().readOnly, "still locked after the save failed").toBe(false);
+      expect(box().value).toBe("[Tên] Một mới");
+      expect(document.activeElement).toBe(box());
+      await locked();
+      expect(renames).toHaveLength(2);
+      await held.give(null);
+      expect(editor()).toBeNull();
+      await openCell(ids[0]!, NAME);
+      expect(box().readOnly, "locked by a save that is over").toBe(false);
+      await P.typeIn(box(), "[Tên] Một nữa");
+      expect(box().value).toBe("[Tên] Một nữa");
+    });
 });
 
 describe("cells · the company's own layer", () => {

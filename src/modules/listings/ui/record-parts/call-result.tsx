@@ -320,6 +320,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
             autoComplete="off"
             placeholder={C.priceHint}
             value={priceText}
+            readOnly={busy}
             onChange={(e) => {
               if (busy) return;
               setPriceText(e.target.value);
@@ -369,6 +370,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               inputMode="decimal"
               autoComplete="off"
               value={closePriceText}
+              readOnly={busy}
               onChange={(e) => {
                 if (busy) return;
                 setClosePriceText(e.target.value);
@@ -381,6 +383,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               id={ids.closeDate}
               type="date"
               value={closeDate}
+              readOnly={busy}
               onChange={(e) => {
                 if (busy) return;
                 setCloseDate(e.target.value);

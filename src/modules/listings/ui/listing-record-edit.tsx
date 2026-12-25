@@ -621,6 +621,7 @@ export function useRecordEdit({
           id={editInputId(key)}
           data-edit-field={key}
           value={draft[key]}
+          readOnly={busy}
           inputMode={
             key === "livingArea" || (land && land !== "openSides")
               ? "decimal"
@@ -663,6 +664,7 @@ export function useRecordEdit({
       >
         <Select
           value={draft[key]}
+          readOnly={busy}
           onValueChange={(value) => set(key, String(value))}
           items={[...items]}
         >
@@ -754,7 +756,7 @@ export function useRecordEdit({
           setProject(next);
         }}
         invalid={errorOf("project") !== undefined}
-        disabled={busy}
+        readOnly={busy}
       />
     </RecordField>
   ) : null;

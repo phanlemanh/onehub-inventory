@@ -243,6 +243,7 @@ function ContactFields({
   problems,
   taken,
   team,
+  saving,
 }: {
   w: ContactsWords;
   mode: "draft" | "edit";
@@ -252,6 +253,8 @@ function ContactFields({
   taken: { id: string; fullName: string; index: number } | null;
   /** The members a team lead may put in charge; absent for anyone else, who keeps the member in charge as it is. */
   team?: readonly ContactMember[];
+  /** The answer is on its way: it closes the form, so a word typed now would go with it. */
+  saving: boolean;
 }) {
   const id = useId();
   const of = (field: ContactInputProblem["field"], index?: number) =>
@@ -278,6 +281,7 @@ function ContactFields({
           id={`${id}-name`}
           data-edit-field="fullName"
           value={draft.fullName}
+          readOnly={saving}
           maxLength={120}
           aria-invalid={nameError ? true : undefined}
           onChange={(e) => set({ ...draft, fullName: e.target.value })}
@@ -295,6 +299,7 @@ function ContactFields({
               <Checkbox
                 aria-label={w.types[t]}
                 checked={draft.contactTypes.includes(t)}
+                readOnly={saving}
                 onCheckedChange={(on) =>
                   set({
                     ...draft,
@@ -334,6 +339,7 @@ function ContactFields({
                 data-edit-field={`phone-${index}`}
                 inputMode="tel"
                 value={phone}
+                readOnly={saving}
                 placeholder={C.phonePlaceholder}
                 aria-invalid={error ? true : undefined}
                 onChange={(e) =>
@@ -415,6 +421,7 @@ function ContactFields({
           inputMode="email"
           autoComplete="off"
           value={draft.email}
+          readOnly={saving}
           maxLength={EMAIL_MAX}
           aria-invalid={emailError ? true : undefined}
           onChange={(e) => set({ ...draft, email: e.target.value })}
@@ -430,6 +437,7 @@ function ContactFields({
       >
         <Select
           value={draft.leadSource === "" ? null : draft.leadSource}
+          readOnly={saving}
           onValueChange={(value) => set({ ...draft, leadSource: (value ?? "") as LeadSource | "" })}
           items={sources}
         >
@@ -454,6 +462,7 @@ function ContactFields({
         >
           <Select
             value={draft.ownerMember}
+            readOnly={saving}
             onValueChange={(value) => set({ ...draft, ownerMember: String(value ?? "") })}
             items={team.map((m) => ({ value: m.id, label: m.name }))}
           >
@@ -482,6 +491,7 @@ function ContactFields({
           id={`${id}-notes`}
           data-edit-field="notes"
           value={draft.notes}
+          readOnly={saving}
           maxLength={NOTES_MAX}
           rows={3}
           aria-invalid={notesError ? true : undefined}
@@ -667,6 +677,7 @@ function ContactDraftBody({
         set={(next) => (s.busy ? undefined : setDraft(next))}
         problems={s.problems}
         taken={s.taken}
+        saving={s.busy}
       />
       <SaveFoot
         failed={s.failed}
@@ -832,6 +843,7 @@ function ContactRecordBody({
           problems={s.problems}
           taken={s.taken}
           team={team}
+          saving={s.busy}
         />
         <SaveFoot
           failed={s.failed}
@@ -1097,6 +1109,7 @@ function ContactNameEditor({
   const text = typed ?? row.fullName;
   const [why, setWhy] = useState<string | null>(null);
   const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
   const { sent } = useOpenings();
   const submit = async () => {
     if (busy.current) return;
@@ -1111,9 +1124,11 @@ function ContactNameEditor({
       return;
     }
     busy.current = true;
+    setSaving(true);
     const still = sent();
     const result = await door.rename(row.id, row.version, name);
     busy.current = false;
+    setSaving(false);
     if (result.kind === "saved") {
       onSaved();
       session.close();
@@ -1155,6 +1170,7 @@ function ContactNameEditor({
         aria-label={label}
         aria-invalid={why ? true : undefined}
         value={text}
+        readOnly={saving}
         maxLength={200}
         onChange={(e) => {
           // Nothing is taken once the name is sent: its answer closes the cell, and words typed since would go with it.

@@ -65,12 +65,16 @@ export const doors: {
   units: [],
 };
 
-/** Holds every change and removal of a listing back until the case gives its answer: a status, 200 when it went through. */
+/**
+ * Holds every change and removal of a listing back until the case gives its answer: a status, 200 when it went through,
+ * 0 when the line is cut and no answer ever comes.
+ */
 export function holdChanges() {
   const waiting: ((status: number) => void)[] = [];
   doors.change = (id) =>
-    new Promise((ok) =>
+    new Promise((ok, cut) =>
       waiting.push((status) => {
+        if (status === 0) return cut(new TypeError("Failed to fetch"));
         const l = DATA.current.find((x) => x.id === id) as Listing & { version: number };
         const body = status === 200 ? { listing: { ...l, version: l.version + 1 } } : {};
         ok(Response.json(body, { status }));

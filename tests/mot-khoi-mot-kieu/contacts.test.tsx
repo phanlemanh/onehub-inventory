@@ -420,6 +420,49 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       await P.typeIn(nameField(), TYPED);
       expect(nameField().value, "after the answer the form takes words again").toBe(TYPED);
     });
+  for (const [what, send] of Object.entries(SENT))
+    for (const why of ["fault", "offline"] as const)
+      it(`${what}: locked for as long as it takes; ${why}: open at once with its words; saved: open the next time`, async () => {
+        await send();
+        const fields = () => [
+          ...body()!.querySelectorAll<HTMLElement>(
+            'input[data-edit-field], textarea[data-edit-field], [role="combobox"], [role="checkbox"]',
+          ),
+        ];
+        const takes = () =>
+          fields()
+            .filter((el) => !(el as HTMLInputElement).readOnly)
+            .filter((el) => el.getAttribute("aria-readonly") !== "true")
+            .map((el) => el.dataset.editField ?? el.getAttribute("aria-label"));
+        const typed = ["fullName", "phone-0", "email", "notes"];
+        const names = fields().map((el) => el.dataset.editField);
+        for (const name of typed) expect(names).toContain(name);
+        nameField().focus();
+        const was = nameField().value;
+        const locked = async () => {
+          for (let wait = 0; wait < 5; wait++) {
+            await P.frame();
+            expect(takes(), "typed while it saves, lost when it is answered").toEqual([]);
+            expect(document.activeElement, "the cursor left the box").toBe(nameField());
+          }
+        };
+        await locked();
+        await answer(refused(why));
+        expect(takes(), "still locked after the save failed").toHaveLength(names.length);
+        expect(nameField().value).toBe(was);
+        expect(document.activeElement).toBe(nameField());
+        slow = true;
+        await P.press(saveButton());
+        slow = false;
+        expect(writes, "saved again").toHaveLength(2);
+        await locked();
+        await answer();
+        expect(body()!.dataset.recordMode, "the form closes once it is saved").toBe("read");
+        await PLACES["sửa Liên hệ"].begin();
+        expect(takes().length, "locked by a save that is over").toBeGreaterThanOrEqual(4);
+        await P.typeIn(nameField(), TYPED);
+        expect(nameField().value).toBe(TYPED);
+      });
   it("the edit button pressed twice: numbers that come late reset nothing typed since", async () => {
     await open();
     await openRow(0);

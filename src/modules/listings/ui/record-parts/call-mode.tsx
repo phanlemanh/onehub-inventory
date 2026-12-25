@@ -475,6 +475,7 @@ export function CallMode({
               placeholder={C.priceHint}
               aria-invalid={problem === "price" || problem === "unchanged" || undefined}
               value={draft.price}
+              readOnly={busy}
               onChange={(e) => {
                 setCalc((c) => (c ? { ...c, from: "gross" } : c));
                 change({ price: e.target.value });
@@ -522,6 +523,7 @@ export function CallMode({
                 autoComplete="off"
                 aria-invalid={problem === "close-price" || undefined}
                 value={draft.closePrice}
+                readOnly={busy}
                 onChange={(e) => change({ closePrice: e.target.value })}
               />
             </label>
@@ -531,6 +533,7 @@ export function CallMode({
                 data-call-field="close-date"
                 type="date"
                 value={draft.closeDate}
+                readOnly={busy}
                 onChange={(e) => change({ closeDate: e.target.value })}
               />
             </label>
@@ -572,7 +575,8 @@ export function CallMode({
                 price={draft.price}
                 onPrice={(text) => change({ price: text })}
                 calc={calcNow}
-                onCalc={setCalc}
+                onCalc={(next) => (sending.current ? undefined : setCalc(next))}
+                saving={busy}
                 items={fees}
                 lease={lease}
                 wide={!beside && width >= RESULT_ROW_MIN}
@@ -598,6 +602,7 @@ export function CallMode({
             missing={missing}
             answers={draft.answers}
             locked={locked}
+            saving={busy}
             onAnswer={(detail, value) =>
               change({
                 answers: Object.fromEntries(
@@ -620,6 +625,7 @@ export function CallMode({
               floorDraft={draft.floor}
               onFloorDraft={(text) => change({ floor: text })}
               locked={locked}
+              saving={busy}
               w={lockW}
             />
           </TabsContent>
@@ -642,6 +648,7 @@ export function CallMode({
               rows={2}
               aria-invalid={problem === "note" || undefined}
               value={draft.note}
+              readOnly={busy}
               onChange={(e) => change({ note: e.target.value })}
             />
           </label>

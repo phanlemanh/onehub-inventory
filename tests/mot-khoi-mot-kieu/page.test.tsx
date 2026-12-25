@@ -9,14 +9,17 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { defaultFeeSchedule } from "@/modules/company-config";
 import { OWNER_COPY } from "@/modules/contacts/ui/owner-copy";
 import type { SaveOutcome } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
-import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
+import { enterCallMode, leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
+import { RECORD_CALL_MODE } from "@/modules/listings/ui/record-parts/order";
 
 import Page from "../../src/app/(app)/inventory/page";
 import * as P from "../support/inventory-page";
@@ -127,6 +130,22 @@ type Job = keyof typeof JOBS;
 const nameOf = (job: Job) =>
   within(P.slot(JOBS[job].slot)!).getByLabelText<HTMLInputElement>(P.word("OwnerName"));
 
+/** The boxes under `from` that take characters; a box switched off by the outcome picked is not one of them. */
+const boxes = (from: ParentNode | null) =>
+  [...from!.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].filter(
+    (el) =>
+      !el.disabled &&
+      !["hidden", "file", "checkbox"].includes(el.type) &&
+      el.getAttribute("aria-hidden") !== "true",
+  );
+const nameOfBox = (el: HTMLElement) => el.dataset.callField ?? el.dataset.editField ?? el.id;
+/** The boxes of `from` a person can type in now. */
+const takes = (from: ParentNode | null) =>
+  boxes(from)
+    .filter((el) => !el.readOnly)
+    .map(nameOfBox);
+const LOST = "takes keys while it saves: what is typed there now is lost when it is answered";
+
 describe("owner · what opens over the whole record", () => {
   for (const job of Object.keys(JOBS) as Job[])
     for (const [way, { go, then, before }] of Object.entries(OVER))
@@ -174,14 +193,35 @@ describe("owner · what opens over the whole record", () => {
   });
 
   it("Ghi cuộc gọi on a narrow page opens its own sheet: nothing is asked, the words stay", async () => {
+    const answer = P.holdChanges();
+    const sheet = () => P.slot("call-result");
+    const inSheet = (says: string) =>
+      [...sheet()!.closest('[role="dialog"]')!.querySelectorAll("button")].find(
+        (b) => b.textContent === says,
+      );
     await open();
     await JOBS["ghi mới"].start();
     await P.typeIn(nameOf("ghi mới"), TYPED);
     P.narrow();
-    await OVER["Ghi cuộc gọi"]!.go();
-    expect(P.questions()).toHaveLength(0);
-    expect(screen.queryAllByRole("dialog").length, "the call's own sheet").toBeGreaterThan(0);
-    expect(nameOf("ghi mới").value).toBe(TYPED);
+    expect(sheet()).toBeNull();
+    for (const end of ["closed", "saved"]) {
+      await OVER["Ghi cuộc gọi"]!.go();
+      expect(P.questions()).toHaveLength(0);
+      expect(sheet()?.closest('[role="dialog"]'), "the call's own sheet").toBeTruthy();
+      expect(P.slot("call-mode"), "the call took the place of the record").toBeNull();
+      expect(nameOf("ghi mới").value).toBe(TYPED);
+      if (end === "closed") await P.press(inSheet(CALL_COPY.cancel), "«Thôi» of the sheet");
+      else {
+        await P.press(sheet()!.querySelector('[data-call-choice="keep"]'));
+        await P.press(inSheet(CALL_COPY.save), "«Lưu» of the sheet");
+        expect(P.calls.writes).toEqual([`PATCH /api/v1/listings/${P.HERE}`]);
+        await answer();
+      }
+      await P.frame();
+      expect(sheet(), `the sheet, ${end}`).toBeNull();
+      expect(P.questions()).toHaveLength(0);
+      expect(nameOf("ghi mới").value, `typing lost once the sheet was ${end}`).toBe(TYPED);
+    }
   });
 
   it("the unit's edit and an owner typed together: one question, both dropped", async () => {
@@ -455,7 +495,12 @@ describe("call sheet · an answer that comes late", () => {
   const sheet = () => document.querySelector('[data-call-choice="lower"]');
   const price = () => document.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
   /** The sheet with a lower price on its way to the server, and the answer the case gives. */
-  async function sending() {
+  async function sending(
+    fill = async () => {
+      await P.press(sheet());
+      await P.typeIn(price(), "2,9 tỷ");
+    },
+  ) {
     let give: (out: SaveOutcome) => void = () => {};
     const onDone = vi.fn();
     function Sheet() {
@@ -473,8 +518,7 @@ describe("call sheet · an answer that comes late", () => {
       ) : null;
     }
     const view = render(<Sheet />);
-    await P.press(sheet());
-    await P.typeIn(price(), "2,9 tỷ");
+    await fill();
     await P.press(
       [...document.querySelectorAll('[data-slot="sheet-content"] button')].find(
         (b) => b.textContent === CALL_COPY.save,
@@ -512,6 +556,207 @@ describe("call sheet · an answer that comes late", () => {
     await P.typeIn(price(), "2,8 tỷ");
     expect(price().value).toBe("2,8 tỷ");
   });
+  const panel = () => document.querySelector('[data-slot="sheet-content"]');
+  it("the price is locked while it saves, keeps the cursor, and opens again when the save fails", async () => {
+    const { answer } = await sending();
+    price().focus();
+    expect(boxes(panel())).toHaveLength(1);
+    expect(takes(panel()), LOST).toEqual([]);
+    expect(document.activeElement, "the cursor left the box").toBe(price());
+    await answer({ kind: "fault" });
+    expect(takes(panel())).toHaveLength(1);
+    expect(price().value).toBe("2,9 tỷ");
+    expect(document.activeElement).toBe(price());
+  });
+  it("the price and the day of a sale are locked while they save, and open again when it fails", async () => {
+    const { answer } = await sending(async () => {
+      await P.press(document.querySelector('[data-call-choice="deal"]'));
+      await P.press(document.querySelector('[data-call-outcome="SoldHere"]'));
+      await P.typeIn(price(), "2,9 tỷ");
+    });
+    expect(boxes(panel()), "the price and the day").toHaveLength(2);
+    expect(takes(panel()), LOST).toEqual([]);
+    await answer({ kind: "fault" });
+    expect(takes(panel())).toHaveLength(2);
+    expect(price().value).toBe("2,9 tỷ");
+  });
+});
+
+describe("call mode · every box is locked while the call saves", () => {
+  const LISTING = {
+    id: "l-001",
+    version: 4,
+    listPrice: 4_500_000_000,
+    feeInclusion: "Included" as const,
+    originalEntryTimestamp: "2026-11-02T03:00:00Z",
+  };
+  const mode = () => P.slot("call-mode");
+  const field = (name: string) =>
+    mode()!.querySelector<HTMLInputElement>(`[data-call-field="${name}"]`);
+  /** The call of one unit, open with its fees read and one missing detail being written by hand. */
+  async function calling() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("fee-schedule")
+          ? Response.json({ items: defaultFeeSchedule() })
+          : Response.json({}, { status: 404 }),
+      ),
+    );
+    let give: (out: SaveOutcome) => void = () => {};
+    const save = vi.fn(() => new Promise<SaveOutcome>((ok) => (give = ok)));
+    enterCallMode(LISTING.id);
+    const { Component } = RECORD_CALL_MODE;
+    render(
+      <Component
+        listing={LISTING}
+        unitName="[Toà] · A-01"
+        w={P.word}
+        many={false}
+        door={{ save }}
+      />,
+    );
+    await P.settle();
+    const answer = async (out: SaveOutcome) => {
+      await act(async () => give(out));
+      await P.frame();
+    };
+    return { save, answer };
+  }
+  const always = ["gross", "net", "broker", "floor", "note"];
+  const CALLS: Record<string, { pick: () => Promise<void>; asks: string[] }> = {
+    "a lower price": {
+      pick: async () => {
+        await P.press(mode()!.querySelector('[data-call-choice="lower"]'));
+        await P.typeIn(field("price"), "4,4 tỷ");
+      },
+      asks: ["price"],
+    },
+    "a sale here": {
+      pick: async () => {
+        await P.press(mode()!.querySelector('[data-call-choice="deal"]'));
+        await P.press(mode()!.querySelector('[data-call-outcome="SoldHere"]'));
+        await P.typeIn(field("close-price"), "4,4 tỷ");
+      },
+      asks: ["close-price", "close-date"],
+    },
+  };
+  for (const [what, { pick, asks }] of Object.entries(CALLS))
+    it(`${what}: no box takes a key until the answer, a failure opens them all with their words`, async () => {
+      const { save, answer } = await calling();
+      await pick();
+      // «Gõ khác…» of each missing detail that has one: the box a person writes the answer in.
+      for (const other of [...P.slot("call-missing")!.querySelectorAll("button")].filter(
+        (b) => b.textContent === CALL_MODE_COPY.missing.typeOther,
+      ))
+        await P.press(other);
+      const written = [...P.slot("call-missing")!.querySelectorAll("input")].map(nameOfBox);
+      expect(written.length, "a missing detail written by hand").toBeGreaterThan(0);
+      await P.typeIn(field("note"), "ghi chú 1");
+      const all = boxes(mode()).map(nameOfBox).sort();
+      expect(all).toEqual([...always, ...asks, ...written].sort());
+      await P.press(P.slot("call-save"));
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(takes(mode()), LOST).toEqual([]);
+      expect(document.activeElement, "the cursor left the box").toBe(field("note"));
+      await answer({ kind: "fault" });
+      expect(takes(mode()).sort()).toEqual(all);
+      expect(field("note")!.value).toBe("ghi chú 1");
+    });
+  it("the rate of the calculator changes nothing once the call is sent", async () => {
+    const { answer } = await calling();
+    await P.press(mode()!.querySelector('[data-call-choice="keep"]'));
+    const was = field("broker")!.value;
+    await P.press(P.slot("call-save"));
+    await P.typeIn(field("broker"), "9");
+    expect(field("broker")!.value, LOST).toBe(was);
+    await answer({ kind: "fault" });
+    await P.typeIn(field("broker"), "9");
+    expect(field("broker")!.value).toBe("9");
+  });
+});
+
+describe("record · a slow save, a failed one and a saved one, on the page", () => {
+  const sheet = () => P.slot("call-result")?.closest<HTMLElement>('[role="dialog"]') ?? null;
+  const inSheet = (says: string) =>
+    [...(sheet()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === says);
+  /** Each place that saves the open unit: how to get there and type, its text box, its button, what holds its boxes. */
+  const SAVES: Record<
+    string,
+    {
+      begin: () => Promise<void>;
+      box: () => HTMLInputElement | null;
+      save: () => Element | null | undefined;
+      from: () => ParentNode | null;
+      text: string;
+    }
+  > = {
+    "a unit's edit": {
+      begin: () => P.press(P.slot("record-edit")),
+      box: () => document.getElementById("record-edit-listPrice") as HTMLInputElement | null,
+      save: () => P.slot("record-edit-save"),
+      from: () => P.slot("record-panel"),
+      text: "4,4 tỷ",
+    },
+    "a call on a wide page": {
+      begin: async () => {
+        await P.press(P.slot("record-call-open"));
+        await P.press(P.slot("call-mode")!.querySelector('[data-call-choice="keep"]'));
+      },
+      // The note stands at the record's foot, outside the call's own body.
+      box: () => document.querySelector<HTMLInputElement>('[data-call-field="note"]'),
+      save: () => P.slot("call-save"),
+      from: () => P.slot("record-panel"),
+      text: "ghi chú 1",
+    },
+    "a call on a narrow page": {
+      begin: async () => {
+        P.narrow();
+        await P.press(P.slot("record-call-open"));
+        await P.press(sheet()!.querySelector('[data-call-choice="lower"]'));
+      },
+      box: () => sheet()?.querySelector('input[inputmode="decimal"]') ?? null,
+      save: () => inSheet(CALL_COPY.save),
+      from: sheet,
+      text: "4,4 tỷ",
+    },
+  };
+  for (const [what, { begin, box, save, from, text }] of Object.entries(SAVES))
+    for (const [how, status] of [
+      ["the server fails", 500],
+      ["the line is cut", 0],
+    ] as const)
+      it(`${what}: locked for as long as it takes; ${how}: open at once with its words; saved: open the next time`, async () => {
+        const answer = P.holdChanges();
+        await open();
+        await begin();
+        await P.typeIn(box(), text);
+        const all = takes(from());
+        expect(all.length).toBeGreaterThan(0);
+        const locked = async (writes: number) => {
+          await P.press(save(), "«Lưu»");
+          expect(P.calls.writes).toHaveLength(writes);
+          for (let slow = 0; slow < 5; slow++) {
+            await P.frame();
+            expect(takes(from()), LOST).toEqual([]);
+            expect(document.activeElement, "the cursor left the box").toBe(box());
+          }
+        };
+        await locked(1);
+        await answer(status);
+        expect(takes(from()), "still locked after the save failed").toEqual(all);
+        expect(box()!.value).toBe(text);
+        expect(document.activeElement, "the cursor left the box").toBe(box());
+        await P.typeIn(box(), `${text} `);
+        await P.typeIn(box(), text);
+        await locked(2);
+        await answer(200);
+        expect(box(), "the place closes once it is saved").toBeNull();
+        await begin();
+        await P.typeIn(box(), text);
+        expect(box()!.value, "locked by a save that is over").toBe(text);
+        expect(takes(from())).toHaveLength(all.length);
+      });
 });
 
 describe("record · an answer that comes late touches only what sent it", () => {
@@ -658,6 +903,50 @@ describe("record · an answer that comes late touches only what sent it", () => 
     await answer();
     expect(area()).toBeNull();
     expect(told()).toHaveLength(1);
+  });
+  it("a unit's edit: every field is locked while it saves, and opens again when the save fails", async () => {
+    const answer = await editing();
+    const body = P.slot("record-panel");
+    const all = boxes(body).filter((el) => el.dataset.editField);
+    expect(all.length).toBeGreaterThan(3);
+    const choices = [...body!.querySelectorAll('[role="combobox"][data-edit-field]')];
+    expect(choices.length, "the fields that are chosen, not typed").toBeGreaterThan(0);
+    const open = () => [
+      ...all.filter((el) => !el.readOnly).map(nameOfBox),
+      ...choices
+        .filter((el) => el.getAttribute("aria-readonly") !== "true")
+        .map((el) => nameOfBox(el as HTMLElement)),
+    ];
+    expect(open(), LOST).toEqual([]);
+    expect(document.activeElement, "the cursor left the box").toBe(area());
+    await answer(500);
+    expect(open()).toHaveLength(all.length + choices.length);
+    expect(area().value).toBe("77");
+    expect(document.activeElement).toBe(area());
+  });
+  it("a unit's edit: its project is locked while it saves, and the cursor stays in the box", async () => {
+    const upi = P.DATA.listingUnits.find((x) => x.listingId === P.HERE)!.upi;
+    P.DATA.waiting = { [upi]: {} };
+    try {
+      const answer = P.holdChanges();
+      await open();
+      await P.press(P.slot("record-edit"));
+      const project = () => document.getElementById("record-edit-project") as HTMLInputElement;
+      await P.typeIn(area(), "77");
+      project().focus();
+      await P.press(P.slot("record-edit-save"));
+      expect(P.calls.writes).toEqual([`PATCH /api/v1/listings/${P.HERE}`]);
+      expect(project().readOnly, LOST).toBe(true);
+      expect(project().disabled, "a box switched off drops the cursor").toBe(false);
+      expect(document.activeElement, "the cursor left the box").toBe(project());
+      await P.press(project());
+      expect(screen.queryAllByRole("option"), "a project can be chosen while it saves").toEqual([]);
+      await answer(500);
+      expect(project().readOnly).toBe(false);
+      expect(document.activeElement).toBe(project());
+    } finally {
+      delete P.DATA.waiting;
+    }
   });
   it("a unit's edit refused while it is open says so in place, with every word", async () => {
     const answer = await editing();
