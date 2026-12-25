@@ -9,11 +9,18 @@
   - **Tên riêng có «tel», «phone», «zalo» bên trong mà chưa có trong danh sách** thì vẫn bị bỏ, và phải đổi tên cột hay tên ở ô gộp phía trên. Danh sách là danh sách đóng nên không bao giờ đủ tên dự án: một dự án mới tên «Montela» thì mọi cột dưới ô gộp «Montela · …» bị bỏ. Những tên đã biết mà vẫn bị bỏ: «Mitel», «Telin», «Pentelic», «Zalora», «Gonzalo», «Phonex», «Viettel Complex».
   - **Từ tiếng Anh hiếm** có các chữ ấy: từ điển 234.000 từ còn khoảng 1.300 từ bị bỏ («lintel», «muscatel», «teleology»). Đếm theo tài liệu tiếng Anh có sẵn trên máy thì trong các từ gặp ở đó chỉ còn «phones», «telephone», «telephony» (chữ về số điện thoại) và «teletype».
   - **«Tell»** bị bỏ, dù là một từ tiếng Anh rất thường: đứng đầu cột thì nó gần như luôn là «Tel» gõ sai, và dưới nó là số máy.
-  - **Chữ tắt có «SĐT», «ĐT» bên trong**, trừ «HSĐT», «TSĐT», «CSĐT», «ĐSĐT», «GSĐT»: «HSĐTM», «BSĐT», «KSĐT», «NSĐT», «ĐT CNTT»; chúng trùng chữ với «SĐT M», «B SĐT», «K SĐT».
-  - **Từ thường ấy đứng ngay cạnh chữ chỉ người** cũng bị bỏ: «Hotel khách», «Khách Stella», «Hotel contact», «Hotel Anh Đào». Tên người đứng sau một chữ xưng hô ở xa thì vẫn lọt: «anh Thanh HOMETEL».
+  - **Chữ tắt có «SĐT», «ĐT» bên trong**, trừ «HSĐT», «TSĐT», «CSĐT», «ĐSĐT»: «GSĐT», «HSĐTM», «BSĐT», «KSĐT», «NSĐT», «ĐT CNTT»; chúng trùng chữ với «G SĐT», «SĐT M», «B SĐT», «K SĐT».
+  - **Từ thường ấy đứng ngay cạnh chữ chỉ người** cũng bị bỏ: «Hotel khách», «Khách Stella», «Hotel contact», «Hotel Anh Đào».
+  - **«HOMETEL», «hometel»**, và «SHOPTEL», «VILLATEL», «STUDIOTEL», «BOATEL» viết kiểu ấy: đọc được là «home tel». Viết «Hometel» thì vào được.
+  - **Tên dự án và cột về khách không có dấu « · » ở giữa** bị bỏ: «Stella Khách», «Stella - Khách». Có dấu « · » (ô gộp) thì vào được.
   - «USDT» viết dính với chữ khác thì vẫn bị bỏ: «GiáUSDT», «USDTm2», «VNDUSDT»; thêm khoảng trắng thì vào được.
+- **Có thể mang tên chủ nhà thật mà vẫn vào sàn.** Khoảng hở này có sẵn trên bản đang chạy, hàng này không sửa; đề nghị mở một hàng kín riêng:
+  - Tên cột hai tầng dưới một tên dự án: «Masteri · Chủ», «Masteri · Tên», «Estella Heights · Chủ».
+  - Cách gọi người không kèm chữ về số máy: «của chủ», «vợ chủ», «người bán», «ông Nam», «anh Thanh» đứng một mình thì vào. Kèm «SĐT», «Tel», «Zalo», «Tên chủ», «Liên hệ» thì bị bỏ.
+  - Tên người trùng từng chữ với một cụm thường: «Hotel Chủ Quyền», «HSĐT CHỦ TRƯƠNG», «Hotel chu tri». Viết «chủ Quyền» (chủ viết thường, tên viết hoa) thì bị bỏ.
+  - «HSĐT khách Nam»: chữ «H SĐT» viết dính trước tên khách, không phải chủ nhà.
 - **Vẫn vào sàn, dù trùng chữ với một cách viết dính của cột chủ nhà:**
   - tên cột thường của AC-4: «HSĐT», «TSĐT», «CSĐT»; «CĐT», «KĐT», kể cả trước «chủ» hay «CN»; «SDTXD» (là «S DTXD»); «Hotel»; «Telegram»;
-  - ngoài AC-4: «Motel», «Hostel», «Condotel», «Officetel», «Stella», «Satellite», «Interphone» và các từ khác của hai danh sách đóng ở hợp đồng; trong đó «Officetel», «Hometel», «Shoptel» trùng chữ với «Office tel», «Home tel», «Shop tel» viết dính; «USDT»; «ĐSĐT»; «GSĐT»; «Telesale» và vài từ bắt đầu bằng «Tele»; «chung», «chủng»; «DT CNQSDĐ»; «HSĐT chủ đầu tư», «HSĐT chủ trì»;
+  - ngoài AC-4: «Motel», «Hostel», «Condotel», «Officetel», «Stella», «Satellite», «Interphone» và các từ khác của hai danh sách đóng ở hợp đồng; trong đó «Officetel» trùng chữ với «Office tel» viết dính; «USDT»; «ĐSĐT»; «Telesale» và vài từ bắt đầu bằng «Tele»; «chung», «chủng»; «DT CNQSDĐ»; «HSĐT chủ đầu tư», «HSĐT chủ trì»;
   - cụm quen viết không dấu, đủ khoảng trắng, là một danh sách đóng: «Ten chuong trinh», «Ten chuc danh», «So chua ban», «Ghi chu nhap lieu»… Chỗ trùng có thật là một nhóm tên, không phải vài tên: mọi tên chủ viết không dấu, dính, mà trùng chữ với một cụm trong danh sách ấy. Ví dụ ông Bộ, ông Của («Ten chuong Cua»), a Cơ, a Thanh Toàn, c Vũ, c Lài («Chu nhac Lai»); «TENCHUYEN VIEN» là chủ Yến Viên.
 - **Gõ sai dấu mà lại dính với chữ đứng sau thì còn lọt:** «Tênchúbán», «Liên hểbán», và «TÊN CHUÁNH» (chữ «chủ» thiếu dấu, tên có dấu). Lẫn hỏi với ngã («Chũ nhàbán») thì vẫn bị bỏ. Sai dấu mà viết rời, đứng một mình, hay dính với chữ đứng trước thì vẫn bị bỏ.

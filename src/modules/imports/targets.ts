@@ -203,16 +203,17 @@ const MARKED = /(chủ ?nhà|chủ ?căn|liên ?hệ|liên ?lạc)(?=\p{L})/giu;
 const MASTER = /^\P{L}*chủ ?nhân(?!\p{L}| ?viên)|(?:của|địa ?chỉ|thông ?tin) ?chủ ?nhân/iu;
 // Only so much of a cell is read around a word, so a cell of thousands of letters costs no more than a header.
 const NEAR = 60;
-// «HSĐT», «TSĐT» and «CSĐT» are files and bodies of the state, «ĐSĐT» is the metro, «GSĐT» the oversight of investment;
-// after two letters or a word it is the phone («KHSĐT»).
+// «HSĐT», «TSĐT» and «CSĐT» are files and bodies of the state, «ĐSĐT» is the metro; after two letters or a
+// word it is the phone («KHSĐT»).
 const MARKED_PHONE =
-  /(?<!(?<!\p{L}|(?<!\p{L})\p{L}[./_-])[htcđg])(sđt)|(?<=(?<!\p{L})\p{L}[./_-]\p{L})(sdt)/giu;
+  /(?<!(?<!\p{L}|(?<!\p{L})\p{L}[./_-])[htcđ])(sđt)|(?<=(?<!\p{L})\p{L}[./_-]\p{L})(sdt)/giu;
 // «Chủ» and «khách» that name nobody: the developer, sovereignty, a period, a hotel, a place.
 const NOT_A_PERSON = new RegExp(
   `^(?:${[
     "chủ ?(?:đầu ?tư|quyền|trì|trương|động|đề|yếu|thể)",
     "chu ?(?:dau ?tu|quyen|tri|truong|dong|de|yeu|the|k[yỳ]|vi)",
-    "kh[aá]ch ?s[aạ]n",
+    "chu ?trình|chu (?:lai|v[aă]n an|m[aạ]nh trinh|huy m[aâ]n)",
+    "khách ?sạn|khach ?san",
     "bà ?(?:nà|rịa|triệu|huyện|điểm|chiểu)",
     "ông ?(?:ích|đốc|lãnh)",
   ].join("|")})(?!\\p{L})`,
@@ -222,7 +223,7 @@ const NOT_A_PERSON = new RegExp(
 const namesNobody = (text: string) =>
   NOT_A_PERSON.test(text) && !/^(?:chủ|chu) (?!Đầu|Dau)\p{Lu}\p{Ll}/u.test(text);
 // «HSĐT chủ đầu tư» is a file; «HSĐT chủ» with nothing of that kind after it is «H» and the owner's phone.
-const PHONE_OF = /(?<=(?<!\p{L})[htcđg])s[đd]t(?= ?(?:chủ(?!ng)|chu(?!\p{L})))/giu;
+const PHONE_OF = /(?<=(?<!\p{L})[htcđ])s[đd]t(?= ?(?:chủ(?!ng)|chu(?!\p{L})))/giu;
 /**
  * The breaks a dropped space leaves to be seen: a capital after a small letter («EmailSĐT»), the end of «chủ», which no
  * Vietnamese syllable goes on from but «chủng» («Tên chủông»), and the phrases above with their marks and without.
@@ -253,14 +254,14 @@ const lettersOf = (words: string) => words.replace(/[ #]/g, "");
 const ANYWHERE = /dien ?thoai|chu ?so ?huu|phone|mobile|zalo/;
 /**
  * Ordinary words with the letters of a phone inside, whole: «Phones», «Smartphone», «Vinaphone» and «Zalopay» may head
- * numbers and are not among them. «USDT» is a currency, «ĐSĐT» the metro, «GSĐT» the oversight of investment, with
- * exactly these marks: «USĐT» and «DSĐT» are a phone.
+ * numbers and are not among them. «USDT» is a currency and «ĐSĐT» the metro, with exactly these
+ * marks: «USĐT» and «DSĐT» are a phone.
  */
 const ORDINARY_WORD = new RegExp(
   `(?<!\\p{L})(?:${[
     "interphones? videophones? microphones? headphones? earphones? megaphones?",
     "saxophones? gramophones? xylophones? vibraphones? dictaphones? francophones?",
-    "homophones? phonetics? persephone usdt đsđt gsđt",
+    "homophones? phonetics? persephone usdt đsđt",
   ]
     .join(" ")
     .replaceAll(" ", "|")})(?!\\p{L})`,
@@ -351,8 +352,8 @@ const TELE = /^e(?:gram|sale|vis|com|mark|port|work)/iu;
 const ORDINARY_TEL = new Set(
   [
     "hotel hotels hôtel hotelier hoteliers hotelroom hotelrooms motel motels hostel hostels condotel condotels officetel",
-    "officetels aparthotel aparthotels apartotel apartotels apartel apartels hometel hometels shoptel shoptels villatel",
-    "villatels studiotel studiotels boatel boatels floatel floatels resortel resortels residentel residentels dormitel",
+    "officetels aparthotel aparthotels apartotel apartotels apartel apartels floatel floatels resortel resortels",
+    "residentel residentels dormitel",
     "dormitels minihotel minihotels swissotel swissôtel eurotel vinhotel skyhotel ecohotel beachhotel boutiquehotel",
     "seahotel cityhotel grandhotel parkhotel novotel sofitel",
     "stella stellas stellar interstellar estella castella castellana castellar castell castello castellated castel castels",
@@ -374,6 +375,9 @@ const ORDINARY_TEL = new Set(
     .join(" ")
     .split(" "),
 );
+/** «HOMETEL» and «hometel» are «home» and its «tel» typed together; only «Hometel» is the kind of property. */
+const TWO_WAYS = /^(?:Home|Shop|Villa|Studio|Boa)tels?$/;
+const isOrdinaryTel = (word: string) => ORDINARY_TEL.has(word.toLowerCase()) || TWO_WAYS.test(word);
 // Beside a word for a person «Hotel» is «họ» and «tel» again; «Ghi chu Hotel» is a note.
 const OWNER = "chủ|chu|owner|landlord|lessor|seller|vendor";
 const PERSON = `(?:${[
@@ -384,14 +388,14 @@ const PERSON = `(?:${[
 ].join("|")})`;
 const PERSON_BEFORE = new RegExp(`(?<!\\p{L})(?<!ghi ?)${PERSON}\\P{L}*$`, "iu");
 const PERSON_AFTER = new RegExp(`^\\P{L}*(?=${PERSON}(?!\\p{L}))`, "iu");
-const OWNER_ALONE = new RegExp(`^(?:${OWNER})\\P{L}*$`, "iu");
+const OWNER_FIRST = new RegExp(`^(?:${OWNER})(?!\\p{L})`, "iu");
 const OWNER_WORD = new RegExp(`(?<!\\p{L})(?<!ghi ?)(?:${OWNER})(?!\\p{L})`, "giu");
 const namesOwner = (text: string) =>
   [...text.matchAll(OWNER_WORD)].some(({ index }) => !namesNobody(text.slice(index)));
 /**
  * A word that ends in «tel» reads as a phone wherever the header names an owner («Chính chủ Hometel») and next to any
- * other person. A name over a column changes nothing: «Stella · Khách» goes the way of «Khách», but for a column that
- * says «Chủ» and no more.
+ * other person. A name over a column about guests changes nothing: «Stella · Khách» goes the way of «Khách». Over a
+ * column that starts with the owner («Stella · Chủ») it does not open it.
  */
 const isBesidePerson = (word: string, before: string, after: string) => {
   const isPhone = /tels?$/i.test(word);
@@ -401,7 +405,7 @@ const isBesidePerson = (word: string, before: string, after: string) => {
   if (between === undefined) return false;
   const person = after.slice(between.length);
   if (namesNobody(person)) return false;
-  return isPhone || !between.includes("·") || OWNER_ALONE.test(person);
+  return isPhone || !between.includes("·") || OWNER_FIRST.test(person);
 };
 /** The text with each of those words taken out; undefined when one stands beside a word for a person. */
 function withoutOrdinary(text: string): string | undefined {
@@ -424,9 +428,7 @@ function holdsTel(clean: string): boolean {
     const word = `${before}${clean.slice(index, index + "tel".length)}${after}`;
     const start = index - before.length;
     const left = clean.slice(Math.max(0, start - NEAR), start);
-    return (
-      !ORDINARY_TEL.has(word.toLowerCase()) || isBesidePerson(word, left, rest.slice(after.length))
-    );
+    return !isOrdinaryTel(word) || isBesidePerson(word, left, rest.slice(after.length));
   });
 }
 
@@ -548,7 +550,7 @@ function isOwnerUnderName(clean: string): boolean {
   const at = clean.lastIndexOf(" · ");
   if (at < 0) return false;
   const over = clean.slice(Math.max(0, at - NEAR), at);
-  const isNamed = (over.match(/\p{L}+/gu) ?? []).some((w) => ORDINARY_TEL.has(w.toLowerCase()));
+  const isNamed = (over.match(/\p{L}+/gu) ?? []).some(isOrdinaryTel);
   return isNamed && isOwnerHeader(clean.slice(at + " · ".length));
 }
 

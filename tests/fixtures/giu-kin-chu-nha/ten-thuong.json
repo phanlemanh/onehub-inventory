@@ -21,16 +21,6 @@
     "apartotels",
     "apartel",
     "apartels",
-    "hometel",
-    "hometels",
-    "shoptel",
-    "shoptels",
-    "villatel",
-    "villatels",
-    "studiotel",
-    "studiotels",
-    "boatel",
-    "boatels",
     "floatel",
     "floatels",
     "resortel",
@@ -237,5 +227,18 @@
     "phonetics",
     "persephone"
   ],
-  "rieng": ["USDT", "ĐSĐT", "GSĐT"]
+  "rieng": [
+    "Hometel",
+    "Hometels",
+    "Shoptel",
+    "Shoptels",
+    "Villatel",
+    "Villatels",
+    "Studiotel",
+    "Studiotels",
+    "Boatel",
+    "Boatels",
+    "USDT",
+    "ĐSĐT"
+  ]
 }

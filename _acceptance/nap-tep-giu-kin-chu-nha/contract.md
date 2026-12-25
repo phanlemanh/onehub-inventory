@@ -74,36 +74,37 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
   «chủ trương», «chủ quyền», «chủ động».
 - Từ thường có chữ «tel» bên trong, danh sách đóng, chỉ khi là trọn một từ:
   hotel, hotels, hôtel, hotelier, hoteliers, hotelroom, hotelrooms, motel, motels, hostel, hostels, condotel, condotels, officetel,
-  officetels, aparthotel, aparthotels, apartotel, apartotels, apartel, apartels, hometel, hometels, shoptel, shoptels, villatel, villatels,
-  studiotel, studiotels, boatel, boatels, floatel, floatels, resortel, resortels, residentel, residentels, dormitel, dormitels, minihotel,
-  minihotels, swissotel, swissôtel, eurotel, vinhotel, skyhotel, ecohotel, beachhotel, boutiquehotel, seahotel, cityhotel, grandhotel,
-  parkhotel, novotel, sofitel, stella, stellas, stellar, interstellar, estella, castella, castellana, castellar, castell, castello,
-  castellated, castel, castels, intela, artelia, costello, martell, martel, martello, pastello, vitello, kartell, kartel, cartella, nutella,
-  patella, tarantella, tagliatelle, bagatelle, immortelle, constellation, constellations, satellite, satellites, satelite, atelier,
-  ateliers, chatelet, chatelaine, clientele, intel, mattel, mantel, mantels, mantelpiece, mantelpieces, cartel, cartels, pastel, pastels,
-  antelope, antelopes, telling, teller, tellers, foretell, retell, storyteller, storytellers, storytelling, fortuneteller, intelligent,
-  intelligently, intelligence, intelligible, unintelligible, intellect, intellectual, intellectually, intellectuals, telescope, telescopes,
-  telescopic, telemetry, telepathy, telepathic, teleconference, telethon, telephoto, telegraph, telugu, platelet, platelets, philatelist,
-  philately, tutelage, whitelist, whitelists, whitelisted, whitelisting, wasteland, wastelands, dateline, stateless, statelessness,
-  tasteless, dateless, absolutely, accurately, acutely, adequately, affectionately, alternately, appropriately, approximately, astutely,
-  collegiately, completely, concretely, considerately, cutely, definitely, deliberately, delicately, desperately, discretely,
-  disproportionately, elaborately, exquisitely, finitely, fortunately, illegitimately, immaculately, immediately, impolitely, inaccurately,
-  inadequately, inappropriately, indefinitely, infinitely, innately, intimately, intricately, irately, lately, legitimately, minutely,
-  moderately, ornately, passionately, politely, privately, proportionately, remotely, resolutely, sedately, separately, stately, ultimately,
-  unfortunately.
+  officetels, aparthotel, aparthotels, apartotel, apartotels, apartel, apartels, floatel, floatels, resortel, resortels, residentel,
+  residentels, dormitel, dormitels, minihotel, minihotels, swissotel, swissôtel, eurotel, vinhotel, skyhotel, ecohotel, beachhotel,
+  boutiquehotel, seahotel, cityhotel, grandhotel, parkhotel, novotel, sofitel, stella, stellas, stellar, interstellar, estella, castella,
+  castellana, castellar, castell, castello, castellated, castel, castels, intela, artelia, costello, martell, martel, martello, pastello,
+  vitello, kartell, kartel, cartella, nutella, patella, tarantella, tagliatelle, bagatelle, immortelle, constellation, constellations,
+  satellite, satellites, satelite, atelier, ateliers, chatelet, chatelaine, clientele, intel, mattel, mantel, mantels, mantelpiece,
+  mantelpieces, cartel, cartels, pastel, pastels, antelope, antelopes, telling, teller, tellers, foretell, retell, storyteller,
+  storytellers, storytelling, fortuneteller, intelligent, intelligently, intelligence, intelligible, unintelligible, intellect,
+  intellectual, intellectually, intellectuals, telescope, telescopes, telescopic, telemetry, telepathy, telepathic, teleconference,
+  telethon, telephoto, telegraph, telugu, platelet, platelets, philatelist, philately, tutelage, whitelist, whitelists, whitelisted,
+  whitelisting, wasteland, wastelands, dateline, stateless, statelessness, tasteless, dateless, absolutely, accurately, acutely, adequately,
+  affectionately, alternately, appropriately, approximately, astutely, collegiately, completely, concretely, considerately, cutely,
+  definitely, deliberately, delicately, desperately, discretely, disproportionately, elaborately, exquisitely, finitely, fortunately,
+  illegitimately, immaculately, immediately, impolitely, inaccurately, inadequately, inappropriately, indefinitely, infinitely, innately,
+  intimately, intricately, irately, lately, legitimately, minutely, moderately, ornately, passionately, politely, privately,
+  proportionately, remotely, resolutely, sedately, separately, stately, ultimately, unfortunately.
+- «Hometel», «Shoptel», «Villatel», «Studiotel», «Boatel» và số nhiều của chúng, chỉ khi viết đúng hoa thường như vậy. «HOMETEL», «hometel» đọc được
+  là «home tel» nên vẫn bị bỏ; bốn tên kia cũng thế.
 - Từ thường có chữ «phone» bên trong, danh sách đóng, chỉ khi là trọn một từ:
   interphone, interphones, videophone, videophones, microphone, microphones, headphone, headphones, earphone, earphones, megaphone,
   megaphones, saxophone, saxophones, gramophone, gramophones, xylophone, xylophones, vibraphone, vibraphones, dictaphone, dictaphones,
   francophone, francophones, homophone, homophones, phonetic, phonetics, persephone.
-- «USDT», «ĐSĐT» (đường sắt đô thị), «GSĐT» (giám sát đầu tư) đứng trọn từ, đúng dấu; «USĐT», «DSĐT», «DSDT», «GSDT» thì bị bỏ.
-- Mọi từ ở ba dòng trên mà đứng sát chữ chỉ người thì bị bỏ. Chữ chỉ người gồm: chủ, owner, landlord, lessor, seller, vendor, khách, buyer, client,
+- «USDT» và «ĐSĐT» (đường sắt đô thị) đứng trọn từ, đúng dấu; «USĐT», «DSĐT», «DSDT» thì bị bỏ.
+- Mọi từ ở bốn dòng trên mà đứng sát chữ chỉ người thì bị bỏ. Chữ chỉ người gồm: chủ, owner, landlord, lessor, seller, vendor, khách, buyer, client,
   customer, guest, tenant, contact, LH, Mr, Mrs, Ms, anh, chị, ông, bà, vợ, đại diện, «người» hay «bên» kèm bán, mua, nhà, thuê, cho thuê, sở hữu, đại
-  diện, đứng tên, và «bên A», «bên B». Từ kết bằng «tel» thì chữ chỉ chủ đứng đâu trong tên cột cũng làm cột bị bỏ: «HOMETEL chính chủ», «Chủ mới
-  Hometel». Không tính là người: «chủ đầu tư», «chủ quyền», «chủ trì», «chủ trương», «chủ động», «chủ đề», «chủ yếu», «chủ thể», «chu kỳ», «chu vi»,
-  «khách sạn», «ghi chú», và địa danh «Bà Nà», «Bà Rịa», «Bà Triệu», «Bà Huyện…», «Bà Điểm», «Bà Chiểu», «Ông Ích…», «Ông Đốc», «Ông Lãnh». «chủ
-  Quyền» (chủ viết thường, tên viết hoa) là tên người nên bị bỏ.
-- Tên dự án không làm đổi kết quả: «Stella · X» đi đúng như «X» đứng một mình. Chặt hơn ở hai chỗ: dưới tên ấy mà cột chỉ ghi «Chủ» hay «Owner» thì bị
-  bỏ, và từ kết bằng «tel» («Hotel · Khách») thì vẫn theo dòng trên.
+  diện, đứng tên, và «bên A», «bên B». Từ kết bằng «tel» thì chữ chỉ chủ đứng đâu trong tên cột cũng làm cột bị bỏ: «Hotel chính chủ», «Chủ mới
+  Hometel». Không tính là người, và chỉ khi trọn từ: «chủ đầu tư», «chủ quyền», «chủ trì», «chủ trương», «chủ động», «chủ đề», «chủ yếu», «chủ thể»,
+  «chu kỳ», «chu vi», «chu trình», «khách sạn», «ghi chú», và địa danh Chu Lai, Chu Văn An, Chu Mạnh Trinh, Chu Huy Mân, Bà Nà, Bà Rịa, Bà Triệu, Bà
+  Huyện, Bà Điểm, Bà Chiểu, Ông Ích, Ông Đốc, Ông Lãnh. «chủ Triều», «chủ Trung», «khách Sanh» là tên người nên bị bỏ.
+- Tên dự án ở ô gộp không làm đổi kết quả của cột về khách: «Stella · Khách» đi đúng như «Khách» đứng một mình. Cột mở đầu bằng chữ chỉ chủ
+  («Stella · Chủ») thì vẫn bị bỏ, và cột nào đứng một mình bị bỏ thì ở dưới tên dự án cũng bị bỏ.
 - Từ bắt đầu bằng «Telegram», «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework».
 - «chủng» sau «Tên», «Số», «ĐT»; «chung» sau «Ten», «So», «DT»; «DT CNQSD», «DT CNQSDĐ».
 
