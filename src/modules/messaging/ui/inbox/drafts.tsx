@@ -28,6 +28,12 @@ const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId
 /** `going`: its answer is still waited for. */
 type Press = { id: string; going: boolean };
 
+/** What went out leaves the box; words added while it was being stored stay. */
+export const withoutSent = (sent: string) => (now: string) => {
+  const [went, words] = [sent.trim(), now.trimStart()];
+  return words.startsWith(went) ? words.slice(went.length).trimStart() : now;
+};
+
 let made = 0;
 export class Drafts {
   /** Another one whenever the drafts start empty again. */
@@ -124,6 +130,9 @@ export class Drafts {
     this.write(key, "");
     this.opened.delete(key);
   }
+  /** These words are stored: they leave the box, and what was typed after them or instead of them stays. */
+  sent = (conversationId: string, pane: Place, text: string) =>
+    this.write(boxOf(conversationId, pane), withoutSent(text));
   /** The words went, or were dropped. */
   drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
 

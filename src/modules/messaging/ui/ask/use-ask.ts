@@ -61,11 +61,11 @@ export function useAsk(
   const [owner, setOwner] = useState<string | null>(null);
   const [asked, setAsked] = useState<Asked>(NOTHING);
   const again = useRef<() => Promise<void>>(async () => {});
-  /** Whose box is on the screen; null once the drawer is closed. */
-  const boxOf = useRef<string | null>(null);
+  /** The box on the screen, another object each time one opens; null once the drawer is closed. */
+  const boxOf = useRef<object | null>(null);
   const contactId = asked.view?.contactId ?? null;
   useEffect(() => {
-    boxOf.current = contactId;
+    boxOf.current = { contactId };
     return () => void (boxOf.current = null);
   }, [contactId]);
 
@@ -109,17 +109,19 @@ export function useAsk(
 
   const send = async (to: string, text: string): Promise<Done> => {
     if (!door) return { ok: false, why: "error" };
+    const pressedIn = boxOf.current;
     const press = drafts.press(askBox(listingId, to), "ask", text);
     const answer = await settle(press, () =>
       door<AskSent>(`/asks/${listingId}`, "POST", { requestId: press.id, contactId: to, text }),
     );
     if (answer.ok) {
+      drafts.sent(askBox(listingId, to), "ask", text);
       onSent(markOfEntry(answer.body.entry), answer.body.taskId);
       return { ok: true };
     }
     if (answer.why === "unit-moved") onMoved();
     else if (nobodyKnows(answer)) onSent({ kind: "unclear", at: new Date().toISOString() });
-    else if (boxOf.current !== to) onRefused();
+    else if (boxOf.current !== pressedIn) onRefused();
     else await again.current();
     return answer;
   };

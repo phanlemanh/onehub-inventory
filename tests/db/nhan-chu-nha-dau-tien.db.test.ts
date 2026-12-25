@@ -296,11 +296,11 @@ describe("ai hoi duoc", () => {
 
 /** Each condition taken out by itself, and the press or the question that then says something else. */
 const GO_FIRST = "app.messaging_may_go_first(uuid, uuid)";
-const OPEN = "app.messaging_may_open(uuid, uuid)";
+const IS_FRIEND = "app.messaging_is_friend(uuid)";
 const BREAKS: Record<string, readonly [string, string, string, string]> = {
-  "somebody who is not a friend": [OPEN, "r.relation = 'friend'", "true", "not a friend"],
+  "somebody who is not a friend": [IS_FRIEND, "r.relation = 'friend'", "true", "not a friend"],
   "a lookup that found nobody": [
-    OPEN,
+    IS_FRIEND,
     "r.found_at >= r.looked_at",
     "true",
     "a friend on day 1 whom a lookup on day 10 did not find",

@@ -629,8 +629,11 @@ describe("the number being typed", () => {
 });
 
 describe("no longer theirs, or nobody signed in", () => {
-  const gone = () => ({ known: known(), card: spot().card, box: people.snapshot().boxes.a });
-  const NOTHING = { known: undefined, card: undefined, box: undefined };
+  const gone = () => {
+    const { boxes, talks } = people.snapshot();
+    return { known: known(), card: spot().card, box: boxes.a, talk: talks.a };
+  };
+  const NOTHING = { known: undefined, card: undefined, box: undefined, talk: undefined };
   const found = async () => {
     void people.look("a");
     await pass(0);
@@ -638,6 +641,10 @@ describe("no longer theirs, or nobody signed in", () => {
   };
 
   it("read as not theirs: the person, the card and the greeting go, and a broken server brings none back", async () => {
+    answers["GET /relations/a"] = { ...relation(view()), talk: "t-1" };
+    await people.read("a");
+    // The way to the inbox at this owner stands on it (row ZL-5).
+    expect(people.snapshot().talks.a).toBe("t-1");
     await found();
     people.open("a");
     answers["GET /relations/a"] = 403;

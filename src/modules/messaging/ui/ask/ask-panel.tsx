@@ -66,10 +66,15 @@ export function AskPanel({
     putAway();
     onClose();
   };
+  /** Other words are being typed about this unit, to anybody, here or in a drawer opened since: they stay, and so does it. */
+  const typing = () =>
+    drafts
+      .left()
+      .some(({ key, unsure }) => key.startsWith(`ask ${askBox(listing.id, "")}`) && !unsure);
   const { asked, send, choose, again } = useAsk(listing.id, {
     onSent: (mark, taskId) => {
       onSent(mark, taskId);
-      if (taskId) leave();
+      if (taskId && !typing()) leave();
     },
     onMoved: () => {
       onMoved();
