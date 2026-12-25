@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inbox]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-24
 design_doc: _acceptance/hop-thu-doc-va-tra-loi/design.md
@@ -147,5 +147,8 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
   1. Tin đầu tiên của người chưa từng nhắn, gửi lúc Zalo của sàn mất kết nối, bị bỏ mà không ai được báo, nếu sàn xoá dữ liệu cá nhân của ai đó trước khi nối lại.
      Giữ luật này vì bỏ nó thì dữ liệu đã xoá có thể quay lại.
   2. Tin của người giấu số và chưa gắn với liên hệ nào không xoá theo yêu cầu được. Tin tự hết sau 30 ngày; trong lúc đó không ai ở sàn đọc được.
+- Giới hạn đã biết, chủ kho nhận 25/12 lúc 19:23 («nhận giới hạn, đo lại đi»), lệch AC-2 do lượt chấm 3 tìm ra, mức vừa: chủ nhà có từ hai số đã thấy trên
+  Zalo mà chưa nhắn, trong lúc sàn đang giữ tin của người chưa nhận ra; tìm số còn lại không ra thì màn vẫn nói «Đã thấy trên Zalo» thay cho lý do, kể cả khi
+  số ấy đang gắn với liên hệ khác. Lượt chấm 4 ra PASS vì người soát chỉ xem phần đổi so với lượt 3; lỗi vẫn còn trong mã của hàng này.
 - Migration 072, số giám sát giữ. `nav.ts` sửa sau khi DT-11 vào nhánh chính.
 - Thứ tự đưa lên bản chạy: sản phẩm trước, dịch vụ sau (giao thức, mục 6). Dịch vụ bản cũ chạy với sản phẩm bản mới thì Hộp thư đọc được, gửi ra «Chưa đi».

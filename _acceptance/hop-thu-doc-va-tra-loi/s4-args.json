@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T10:19:57Z",
-  "generated_sha": "985d3bbb6b941939452611cf2f98ef310128f42b",
+  "generated_at": "2026-12-25T13:42:40Z",
+  "generated_sha": "0be725f38f4a5c0aef9a6ccf04cb510a85a08aee",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "hop-thu-doc-va-tra-loi",
-  "round": 3,
+  "round": 4,
   "riskTier": "T3",
   "evals": [
     {
@@ -559,8 +559,8 @@
   "templatePath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.9.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/zl-2-hop-thu-zalo-9adab2/_acceptance/hop-thu-doc-va-tra-loi/contract.md",
-  "invokedAt": "2026-12-25T10:19:57Z",
-  "invokedSha": "985d3bbb6b941939452611cf2f98ef310128f42b",
+  "invokedAt": "2026-12-25T13:42:40Z",
+  "invokedSha": "0be725f38f4a5c0aef9a6ccf04cb510a85a08aee",
   "vungVat": [
     "DESIGN.md",
     "_acceptance/hop-thu-doc-va-tra-loi/anh/cu-A-1440.png",
@@ -1604,8 +1604,205 @@
   ],
   "coEvalPaths": true,
   "evalsHash": "dbf5aa07c09883bf035705a14fee4a3227027580c10119afcc28f74a89be5868",
-  "runBaseline": true,
+  "runBaseline": false,
+  "carriedAnalyst": {
+    "fromRound": 3,
+    "nonDiscriminating": [
+      {
+        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root .",
+        "evals": [
+          "E13"
+        ]
+      },
+      {
+        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-s4.mjs\" --root .",
+        "evals": [
+          "E14"
+        ]
+      }
+    ]
+  },
+  "carriedEvals": [
+    {
+      "id": "E1",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E1-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E1"
+    },
+    {
+      "id": "E2",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E2-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E2"
+    },
+    {
+      "id": "E3",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E3-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E3"
+    },
+    {
+      "id": "E4",
+      "runId": "r3-l4-1-20261225101957",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E4"
+    },
+    {
+      "id": "E5",
+      "runId": "r3-l5-1-20261225101957",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E5"
+    },
+    {
+      "id": "E6",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E6-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E6"
+    },
+    {
+      "id": "E7",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E7-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E7"
+    },
+    {
+      "id": "E8",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E8-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E8"
+    },
+    {
+      "id": "E9",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E9-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E9"
+    },
+    {
+      "id": "E10",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E10-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E10 && npx vitest run --coverage.enabled=false src/modules/identity/permission-page.test.ts tests/bang-quyen-va-nhat-ky.test.tsx"
+    },
+    {
+      "id": "E10U",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E10U-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "ui-check:E10U",
+      "screenshot": "evidence/E10U-step1.png",
+      "observed": "step1 ready-1440: ba vùng; danh sách [Tên] An và Bình; cuộc có ghi chú, hai tin sàn \"Chưa đi\" và \"Chưa rõ\" kèm \"Gửi lại\", tin chủ nhà \"Ừ, 16 giờ chị có nhà\" bên trái; cột hai căn SA5 12.08 (3,25 tỷ) và S2 03.11 (Chưa có giá); một nút \"Gửi\". step2 ready-360: dải hai căn trên cuộc (căn thứ hai bị cắt mép, cuộn ngang trong dải), ô viết và \"Gửi\" trọn. step3 ready-1440-dark: cùng bố cục, chữ đọc được trên nền tối. step4 ready-360-dark: như step2 ở nền tối.\nstep5-6 not-connected 1440/360: \"Sàn chưa nối Zalo\", nêu tên Quản trị sàn, không nút; 360 có thanh đáy. step7-8 empty: \"Chưa có cuộc trò chuyện nào\"; 1440 vùng phải \"Chọn một cuộc trò chuyện để đọc.\" step9-10 held: thêm dòng \"Có tin từ người chưa nhận ra...\" step11-12 list: hai cuộc Bình, An (\"Chủ nhà gửi ảnh.\"), chấm chưa trả lời. step13-14 waiting: thẻ \"Chờ trả lời\" chọn, hai cuộc.\nstep15 note-1440: ngăn \"Ghi chú nội bộ\", chữ đang viết, \"Chỉ người trong sàn đọc được.\", nút \"Lưu ghi chú\", tin đến trái, tin sàn phải \"Đã chuyển\". step16 note-360: như trên, dải căn, nút lưu trọn. step17-18 not-sent: \"Chưa đi: Zalo từ chối tin này.\" với \"Gửi lại\"; ghi chú có nhãn chữ; \"Gửi\" trọn. step19-20 unclear: thêm \"Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.\" step21-22 unclear-dark 1440/360: cùng nội dung ở nền tối, chữ đọc được.\nstep23-24 too-long: \"Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.\", \"Gửi\" xanh đặc và trọn ở 360. step25 units-360: ngăn \"Căn của chủ nhà này\" với hai căn đủ giá và lần xác nhận. step26-27 no-match: \"Không có cuộc nào khớp\". step28-29 found-silent: [Tên] Vân, S3 05.05, \"Đã thấy trên Zalo...\". step30-31 search: [Tên] Yến, nút phụ \"Tìm trên Zalo\", \"Có 2 số, sẽ tìm bằng số thứ 1.\" step32-33 not-found: \"Số này không có Zalo, hoặc người ấy chặn tìm bằng số.\" và \"số thứ 2\".\nstep34-35 done: cuộc Bình, nút \"Mở lại\", một căn, ô viết và \"Gửi\". step36-37 number-changed: \"Số của chủ nhà đã đổi...\" với \"Tìm trên Zalo\", \"Chưa gửi được lúc này.\" thay nút Gửi. step38-39 lost: \"Zalo của sàn mất kết nối, đang tự nối lại...\", \"Chưa gửi lại được lúc này.\", khoá thay \"Gửi\". step40-41 expired: \"Zalo của sàn đã hết phiên. Nhờ Quản trị sàn quét lại mã...\", không \"Gửi\". step42-43 old-account: \"Cuộc này thuộc số Zalo trước của sàn.\" và \"Chưa tìm được: Zalo của sàn đang mất kết nối.\", không nút \"Tìm trên Zalo\", không \"Gửi\".\nKhông frame nào có số điện thoại đủ.",
+      "networkObserved": "n-a (driver)"
+    },
+    {
+      "id": "E11",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E11-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E11"
+    },
+    {
+      "id": "E12",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E12-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E12"
+    },
+    {
+      "id": "E13",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E13-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root ."
+    },
+    {
+      "id": "E14",
+      "runId": "minted-hop-thu-doc-va-tra-loi-E14-r3",
+      "fromRound": 3,
+      "verifiedAt": "2026-12-25T10:19:57Z",
+      "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-s4.mjs\" --root ."
+    }
+  ],
   "carriedFindings": [
+    {
+      "file": "src/modules/messaging/ui/inbox/conversation-pane.tsx",
+      "title": "Cuộc báo «thuộc số Zalo trước của sàn» nhưng vẫn nói Zalo đang mất kết nối: màn ghép trạng thái kết nối cũ của danh sách với lý do khoá mới của cuộc",
+      "severity": "low",
+      "plain": "Ngay sau khi sàn nối lại Zalo bằng số khác, ở cuộc cũ màn có thể trong khoảng 15 giây vừa nói cuộc thuộc số trước, vừa nói Zalo đang mất kết nối, và chưa hiện nút «Tìm trên Zalo». Sau đó màn tự đúng lại.",
+      "can_cu": "Hậu quả nhẹ và ngắn: không mất hay lộ dữ liệu, không gửi nhầm, người dùng chỉ cần chờ một lát; nhưng nên ghi lại vì câu báo sai có thể làm họ tưởng việc nối lại chưa thành, và ảnh bằng chứng của vòng này chưa cho thấy trạng thái đã ổn định.",
+      "proposal": "known-limits",
+      "fromRound": 4,
+      "tepDoi": false
+    },
+    {
+      "file": "db/migrations/072_hop_thu_zalo.sql",
+      "title": "Luật mới «tin đi và ghi chú mang đúng tên người viết» có trong mã nhưng không được khai ở ontology",
+      "severity": "low",
+      "plain": "Người dùng không gặp gì khác: tin và ghi chú vẫn mang đúng tên người viết. Chỉ tài liệu mô tả nghiệp vụ còn thiếu luật này, nên người làm sau có thể không biết nó đang được giữ.",
+      "can_cu": "Hậu quả nhẹ, không mất hay lộ dữ liệu; luật đã ghi ở trang quyết định và nhật ký, bổ sung mô tả sau thì rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 3,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/messaging/conversation-store.ts",
+      "title": "Tên dự phòng «—» của người viết nay luôn bị cơ sở dữ liệu từ chối",
+      "severity": "low",
+      "plain": "Trong trường hợp hiếm sản phẩm không lấy được tên người đang viết, lưu ghi chú hoặc giao việc sẽ báo lỗi máy chủ chung chung thay vì nói rõ lý do.",
+      "can_cu": "Hầu như không xảy ra vì người viết phải đang đăng nhập vào sàn; không có gì bị ghi sai hay bị lộ.",
+      "proposal": "wont-fix",
+      "fromRound": 3,
+      "tepDoi": false
+    },
+    {
+      "file": "tests/hop-thu-trang.test.tsx",
+      "title": "Hình dạng 2 (khuôn viết tay thay cho vòng rút-từ-cửa-thật): «its answers are ones the real doors give» so dữ liệu giả với một bảng luật chép tay, không với cửa thật",
+      "severity": "medium",
+      "plain": "Người dùng chưa gặp gì. Phép kiểm dữ liệu mẫu của màn Hộp thư không tự phát hiện được khi dữ liệu mẫu lệch với câu trả lời thật, nên một lỗi hiển thị sau này có thể lọt.",
+      "can_cu": "Không ảnh hưởng dữ liệu hay quyền truy cập; làm phép đo lấy từ cửa thật là việc riêng, không cần chặn hàng này.",
+      "proposal": "known-limits",
+      "fromRound": 3,
+      "tepDoi": false
+    },
+    {
+      "file": "_acceptance/hop-thu-doc-va-tra-loi/rang/pha.mjs",
+      "title": "Hình dạng 4 (chiều đỏ không ghim thông điệp): ba ca phá ghim bằng TÊN bài kiểm, mà tên ấy được in cả khi bài ấy xanh",
+      "severity": "low",
+      "plain": "Người dùng không gặp gì. Ở một số nơi chạy, ba ca tự phá thử có thể báo đạt dù bài kiểm cần đỏ vẫn xanh, nên bằng chứng cho ba điểm ấy yếu hơn vẻ ngoài.",
+      "can_cu": "Không đụng tới sản phẩm hay dữ liệu; theo chính finding, khi chạy bằng tác tử phép ghim vẫn đúng.",
+      "proposal": "known-limits",
+      "fromRound": 3,
+      "tepDoi": false
+    },
+    {
+      "file": "_acceptance/hop-thu-doc-va-tra-loi/evals.yaml",
+      "title": "Hình dạng 4 (thông điệp ghim không phải thông điệp đã tuyên): chiều đỏ «bỏ mã sàn khỏi chủ của thẻ» của E12",
+      "severity": "low",
+      "plain": "Người dùng không gặp gì. Một kiểm tra sau khi tải lại trang khi đổi sàn chưa được chứng minh là sẽ báo đỏ khi có lỗi.",
+      "can_cu": "Ca phá thật vẫn đỏ ở kiểm tra đứng trước về việc sàn cũ còn trên màn, nên rủi ro thấp và chỉnh sau thì rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 3,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/messaging/ui/inbox/use-inbox.test.tsx",
+      "title": "Hình dạng 5 (tuyên quét lớp nhưng chỉ có điểm-case): «every call says for whom the tab was drawn» chỉ gọi một phần các cửa",
+      "severity": "low",
+      "plain": "Hiện người dùng không gặp gì. Nếu sau này một thao tác trên Hộp thư quên gửi kèm thẻ đang mở cho ai, bài kiểm phía màn sẽ không phát hiện.",
+      "can_cu": "Chưa có lỗi nào đang xảy ra và các thao tác hiện đi chung một lối gửi; bổ sung bài kiểm sau thì rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 3,
+      "tepDoi": false
+    },
     {
       "file": "src/modules/listings/kept-units.ts",
       "title": "Module listings đọc thẳng bảng listing_owners của module contacts",
@@ -1624,7 +1821,7 @@
       "can_cu": "Khả năng xảy ra rất thấp vì mã Zalo thật ngắn hơn nhiều, nhưng nếu xảy ra thì người dùng không tự gỡ được; sửa sau rẻ.",
       "proposal": "known-limits",
       "fromRound": 2,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "architecture/modules.yaml",
@@ -1644,7 +1841,7 @@
       "can_cu": "Vẫn còn một bài kiểm nhỏ giữ bộ lọc thật; đây là độ chắc của bài kiểm, không phải lỗi người dùng thấy.",
       "proposal": "known-limits",
       "fromRound": 2,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "tests/e2e-db/hop-thu-canh.ts",
@@ -1654,7 +1851,7 @@
       "can_cu": "Không mất tin và không tự gửi lại; câu hiện ra kém cụ thể hơn, người dùng vẫn tự xem và gửi lại được.",
       "proposal": "known-limits",
       "fromRound": 2,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "src/modules/messaging/ui/inbox/copy.test.ts",
@@ -1664,7 +1861,7 @@
       "can_cu": "Chưa có lỗi thật, chỉ ảnh hưởng hai lý do ít gặp, bổ sung bài kiểm sau rẻ.",
       "proposal": "known-limits",
       "fromRound": 2,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "src/modules/messaging/conversation.test.ts",
@@ -1684,7 +1881,7 @@
       "can_cu": "Chưa thấy lỗi thật; rủi ro còn lại là về độ phủ kiểm tra, bổ sung sau rẻ.",
       "proposal": "known-limits",
       "fromRound": 2,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "_acceptance/hop-thu-doc-va-tra-loi/rang/doc-thu-that.mjs",
@@ -1704,7 +1901,7 @@
       "can_cu": "Liên quan dữ liệu cá nhân nhưng chưa có rò rỉ nào được chỉ ra; người ký nên biết phép kiểm này chưa chứng minh được.",
       "proposal": "known-limits",
       "fromRound": 2,
-      "tepDoi": true
+      "tepDoi": false
     },
     {
       "file": "tests/db/xoa-du-lieu-khong-sot.db.test.ts",
@@ -1724,11 +1921,10 @@
       "can_cu": "Không có hậu quả cho người dùng và đã có bài kiểm khác giữ luật.",
       "proposal": "wont-fix",
       "fromRound": 2,
-      "tepDoi": true
+      "tepDoi": false
     }
   ],
   "deltaFiles": [
-    "_acceptance/hop-thu-doc-va-tra-loi/evals.yaml",
     "_acceptance/hop-thu-doc-va-tra-loi/evidence/E10U-frames.txt",
     "_acceptance/hop-thu-doc-va-tra-loi/evidence/E10U-start.txt",
     "_acceptance/hop-thu-doc-va-tra-loi/evidence/E10U-step1.png",
@@ -1774,71 +1970,10 @@
     "_acceptance/hop-thu-doc-va-tra-loi/evidence/E10U-step7.png",
     "_acceptance/hop-thu-doc-va-tra-loi/evidence/E10U-step8.png",
     "_acceptance/hop-thu-doc-va-tra-loi/evidence/E10U-step9.png",
-    "_acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh",
-    "_acceptance/hop-thu-doc-va-tra-loi/rang/pha.mjs",
-    "_acceptance/hop-thu-doc-va-tra-loi/rang/pha.pw.ts",
-    "_acceptance/hop-thu-doc-va-tra-loi/rang/playwright.config.ts",
-    "_acceptance/hop-thu-doc-va-tra-loi/s4-args.json",
-    "_acceptance/roi-ho-so-doc-mot-lan/card-plain.json",
-    "_acceptance/roi-ho-so-doc-mot-lan/card.html",
-    "_acceptance/roi-ho-so-doc-mot-lan/evals.yaml",
-    "_acceptance/roi-ho-so-doc-mot-lan/evidence-page.html",
-    "_acceptance/roi-ho-so-doc-mot-lan/evidence/dau-ra-lenh-vong-1.txt",
-    "_acceptance/roi-ho-so-doc-mot-lan/khuon-cham.json",
-    "_acceptance/roi-ho-so-doc-mot-lan/luat-cham.json",
-    "_acceptance/roi-ho-so-doc-mot-lan/rang/chay.sh",
-    "_acceptance/roi-ho-so-doc-mot-lan/rang/doc-mot-lan.pw.ts",
-    "_acceptance/roi-ho-so-doc-mot-lan/rang/giu-mo.mjs",
-    "_acceptance/roi-ho-so-doc-mot-lan/rang/ham.mjs",
-    "_acceptance/roi-ho-so-doc-mot-lan/rang/kiem-ham.mjs",
-    "_acceptance/roi-ho-so-doc-mot-lan/rang/playwright.config.ts",
-    "_acceptance/roi-ho-so-doc-mot-lan/rang/quet-lop.mjs",
-    "_acceptance/roi-ho-so-doc-mot-lan/s4-args-r1.json",
-    "db/migrations/072_hop_thu_zalo.sql",
-    "db/tests/cach-ly.sql",
-    "src/app/(app)/company-switch.tsx",
-    "src/app/(app)/layout.tsx",
-    "src/app/login/sign-out.ts",
-    "src/modules/identity/index.ts",
-    "src/modules/identity/session-news.ts",
-    "src/modules/messaging/conversation-store.ts",
-    "src/modules/messaging/inbox-http.test.ts",
-    "src/modules/messaging/inbox-http.ts",
-    "src/modules/messaging/index.ts",
-    "src/modules/messaging/service-request.test.ts",
-    "src/modules/messaging/service-request.ts",
-    "src/modules/messaging/tab-owner.ts",
-    "src/modules/messaging/ui/inbox/conversation-list.test.tsx",
-    "src/modules/messaging/ui/inbox/conversation-list.tsx",
-    "src/modules/messaging/ui/inbox/copy.test.ts",
-    "src/modules/messaging/ui/inbox/copy.ts",
-    "src/modules/messaging/ui/inbox/drafts.test.tsx",
-    "src/modules/messaging/ui/inbox/drafts.tsx",
-    "src/modules/messaging/ui/inbox/inbox-api.ts",
-    "src/modules/messaging/ui/inbox/inbox-screen.test.tsx",
-    "src/modules/messaging/ui/inbox/inbox-screen.tsx",
-    "src/modules/messaging/ui/inbox/lookup.tsx",
-    "src/modules/messaging/ui/inbox/use-inbox.test.tsx",
-    "src/modules/messaging/ui/inbox/use-inbox.ts",
-    "tests/bao-doi-phien.test.tsx",
-    "tests/db/bang-quyen.db.test.ts",
-    "tests/db/dang-nhap.db.test.ts",
-    "tests/db/hop-thu-api.db.test.ts",
-    "tests/db/hop-thu-viec.db.test.ts",
-    "tests/db/hop-thu-world.ts",
-    "tests/db/hop-thu.db.test.ts",
-    "tests/e2e-db/hop-thu-canh.ts",
-    "tests/e2e-db/zalo-san.ts",
-    "tests/e2e/hop-thu-du-lieu.ts",
-    "tests/e2e/hop-thu-trang-thai.ts",
-    "tests/e2e/sua-ca-ho-so.spec.ts",
-    "tests/hop-thu-chu-the.test.tsx",
-    "tests/hop-thu-trang.test.tsx",
-    "tests/zalo-day-noi.test.ts",
-    "tools/e2e_templates/runner.ts"
+    "_acceptance/hop-thu-doc-va-tra-loi/s4-args.json"
   ],
   "thuocChup": {
-    "sha": "985d3bbb6b941939452611cf2f98ef310128f42b",
+    "sha": "0be725f38f4a5c0aef9a6ccf04cb510a85a08aee",
     "n": 1160,
     "digest": "f35c2c58314b54f4b0d0d9ddfc200172df8fa3891db4dff82425957e2b3307af",
     "tep": {
@@ -3005,7 +3140,7 @@
     }
   },
   "cayChup": {
-    "sha": "985d3bbb6b941939452611cf2f98ef310128f42b",
+    "sha": "0be725f38f4a5c0aef9a6ccf04cb510a85a08aee",
     "ban": {},
     "chuaTheoDoi": []
   }

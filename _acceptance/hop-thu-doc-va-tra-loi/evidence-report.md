@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: hop-thu-doc-va-tra-loi
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 985d3bbb6b941939452611cf2f98ef310128f42b
+verified_commit: 0be725f38f4a5c0aef9a6ccf04cb510a85a08aee
 human_signoff:
 ---
 
@@ -15,27 +15,30 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-REJECT vì lệnh hồi quy `make check` đỏ ở bước lint. Lệnh này không gắn eval nào, nên `failed_evals` để trống; cả 15 eval của vòng này đều đạt.
 
-verified_at của các khối script và lệnh suite lấy theo mốc trong mã lượt của vòng này (20261225101957); khối E10U lấy theo mốc ghi trong evidence/E10U-start.txt. Đây không phải giờ riêng của từng lệnh.
+Cả 15 eval đạt ở vòng 3 và được mang sang, không chạy lại ở vòng 4. Ba lệnh hồi quy `make check`, `npm run build` và `DATABASE_URL= make e2e` đều xanh ở vòng 4.
+
+`DATABASE_URL= make e2e` ở lần chạy đầu của vòng 4 bị dừng vì quá thời lượng khai. Lần chạy lại (`.acceptance-runs/hop-thu-doc-va-tra-loi/s4-lenh-dai/r4-l3-1-20261225134240.log`) đi hết bộ: 2647 bài đạt, 3001 bài bỏ qua.
+
+verified_at của các khối eval là của vòng 3. verified_at của ba lệnh suite lấy theo mốc trong mã lượt chạy lại của lệnh e2e (20261225134240), không phải giờ riêng của từng lệnh.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | PASS |
-| E2 | AC-2 | script | PASS |
-| E3 | AC-3 | script | PASS |
-| E4 | AC-4 | script | PASS |
-| E5 | AC-5 | script | PASS |
-| E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | PASS |
-| E8 | AC-8 | script | PASS |
-| E9 | AC-9 | script | PASS |
-| E10 | AC-10 | script | PASS |
-| E10U | AC-10 | ui-check | PASS |
-| E11 | AC-11 | script | PASS |
-| E12 | AC-12 | script | PASS |
-| E13 | AC-10 | script | PASS |
-| E14 | AC-10 | script | PASS |
+| E1 | AC-1 | script | PASS (mang từ vòng 3) |
+| E2 | AC-2 | script | PASS (mang từ vòng 3) |
+| E3 | AC-3 | script | PASS (mang từ vòng 3) |
+| E4 | AC-4 | script | PASS (mang từ vòng 3) |
+| E5 | AC-5 | script | PASS (mang từ vòng 3) |
+| E6 | AC-6 | script | PASS (mang từ vòng 3) |
+| E7 | AC-7 | script | PASS (mang từ vòng 3) |
+| E8 | AC-8 | script | PASS (mang từ vòng 3) |
+| E9 | AC-9 | script | PASS (mang từ vòng 3) |
+| E10 | AC-10 | script | PASS (mang từ vòng 3) |
+| E10U | AC-10 | ui-check | PASS (mang từ vòng 3) |
+| E11 | AC-11 | script | PASS (mang từ vòng 3) |
+| E12 | AC-12 | script | PASS (mang từ vòng 3) |
+| E13 | AC-10 | script | PASS (mang từ vòng 3) |
+| E14 | AC-10 | script | PASS (mang từ vòng 3) |
 
 ## Evidence
 
@@ -45,6 +48,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     4 passed (2.1m)
     __EXIT=0
@@ -55,6 +60,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     4 passed (3.4m)
     __EXIT=0
@@ -65,6 +72,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     2 passed (1.1m)
     __EXIT=0
@@ -75,6 +84,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     4 passed (56.4s)
     __EXIT=0
@@ -85,6 +96,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     7 passed (3.5m)
     __EXIT=0
@@ -95,6 +108,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     1 passed (59.8s)
     __EXIT=0
@@ -105,6 +120,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     2 passed (59.6s)
     __EXIT=0
@@ -115,6 +132,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     2 passed (1.4m)
     __EXIT=0
@@ -125,6 +144,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     2 passed (42.3s)
     __EXIT=0
@@ -135,6 +156,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     __EXIT=0
 
@@ -144,6 +167,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   screenshot: evidence/E10U-step1.png
   observed: |
     step1 ready-1440: ba vùng; danh sách [Tên] An và Bình; cuộc có ghi chú, hai tin sàn "Chưa đi" và "Chưa rõ" kèm "Gửi lại", tin chủ nhà "Ừ, 16 giờ chị có nhà" bên trái; cột hai căn SA5 12.08 (3,25 tỷ) và S2 03.11 (Chưa có giá); một nút "Gửi". step2 ready-360: dải hai căn trên cuộc (căn thứ hai bị cắt mép, cuộn ngang trong dải), ô viết và "Gửi" trọn. step3 ready-1440-dark: cùng bố cục, chữ đọc được trên nền tối. step4 ready-360-dark: như step2 ở nền tối.
@@ -153,11 +178,8 @@ verified_at của các khối script và lệnh suite lấy theo mốc trong mã
     step34-35 done: cuộc Bình, nút "Mở lại", một căn, ô viết và "Gửi". step36-37 number-changed: "Số của chủ nhà đã đổi..." với "Tìm trên Zalo", "Chưa gửi được lúc này." thay nút Gửi. step38-39 lost: "Zalo của sàn mất kết nối, đang tự nối lại...", "Chưa gửi lại được lúc này.", khoá thay "Gửi". step40-41 expired: "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn quét lại mã...", không "Gửi". step42-43 old-account: "Cuộc này thuộc số Zalo trước của sàn." và "Chưa tìm được: Zalo của sàn đang mất kết nối.", không nút "Tìm trên Zalo", không "Gửi".
     Không frame nào có số điện thoại đủ.
   network_observed: n-a (driver)
-  output: |
-    Lúc dọn: còn một tiến trình "playwright test" và "next dev -p 3767" trong worktree này, bắt đầu 17:38:43 giữa lúc tôi đang chạy. Đó không phải lệnh tôi mở nên tôi không tắt. git status sạch.
-    ⚠ khung chua vao evidence/ cua ho so — con o cho tam /Users/manhphan/dev/onehub-inventory/.claude/worktrees/zl-2-hop-thu-zalo-9adab2/.acceptance-runs/hop-thu-doc-va-tra-loi/s4-ui/20261225101957
 
-Ghi chú cho E10U: phần observed mô tả từng khung, không ghi riêng câu trả lời có hay không cho từng điều trong câu hỏi của eval. Các khung của vòng này còn ở chỗ tạm, chưa chép vào evidence/ của hồ sơ. (Ghi sau lượt chấm: 43 khung ấy nay nằm trong evidence/, giống từng byte với bản ở chỗ tạm; đường dẫn ảnh ở khối E10U đã đổi theo.)
+Ghi chú cho E10U: phần observed mô tả từng khung, không ghi riêng câu trả lời có hay không cho từng điều trong câu hỏi của eval. Hai khung step42-43 cho thấy hai câu không khớp nhau (cuộc thuộc số trước, và Zalo đang mất kết nối) và chưa có nút «Tìm trên Zalo»; xem mục ngoài hợp đồng trong review-findings.md.
 
 - eval: E11
   run_id: minted-hop-thu-doc-va-tra-loi-E11-r3
@@ -165,6 +187,8 @@ Ghi chú cho E10U: phần observed mô tả từng khung, không ghi riêng câu
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     a file changed since: red with «changed since the trial: services/zalo/src/main.ts»
     __EXIT=0
@@ -175,6 +199,8 @@ Ghi chú cho E10U: phần observed mô tả từng khung, không ghi riêng câu
   baseline: n-a
   verifier: _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     7 passed (3.1m)
     __EXIT=0
@@ -182,9 +208,11 @@ Ghi chú cho E10U: phần observed mô tả từng khung, không ghi riêng câu
 - eval: E13
   run_id: minted-hop-thu-doc-va-tra-loi-E13-r3
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     45 tệp giao diện ngoài bản đồ
     __EXIT=0
@@ -192,60 +220,49 @@ Ghi chú cho E10U: phần observed mô tả từng khung, không ghi riêng câu
 - eval: E14
   run_id: minted-hop-thu-doc-va-tra-loi-E14-r3
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.floor
   verified_at: 2026-12-25T10:19:57Z
+  carried_from_round: 3
+  note: carry-forward tu round 3 — delta khong cham paths cua eval
   output: |
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-make_check-r3
-  exit_code: 2
-  verified_at: 2026-12-25T10:19:57Z
+  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-make_check-r4
+  exit_code: 0
+  verified_at: 2026-12-25T13:42:40Z
 
 - cmd: npm run build
-  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-build-r3
+  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-25T10:19:57Z
+  verified_at: 2026-12-25T13:42:40Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-hop-thu-doc-va-tra-loi-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-25T10:19:57Z
-
-Lệnh đỏ duy nhất của vòng này là `make check`, không gắn eval nào. Đoạn cuối đầu ra:
-
-    ✖ 4 problems (0 errors, 4 warnings)
-    [warn] .superpowers/sdd/2026-12-24-hop-thu-doc-va-tra-loi/progress.md
-    [warn] Code style issues found in the above file. Run Prettier with --write to fix.
-    make: *** [lint] Error 1
-
-Tệp bị báo là sổ tiến độ nháp ở máy này; `.superpowers/sdd/.gitignore` chứa `*` nên git bỏ qua nó. Lệnh dừng ở bước lint, nên các bước đứng sau lint trong `make check` chưa được chứng minh ở vòng này.
+  verified_at: 2026-12-25T13:42:40Z
 
 ## Known limits
 
+- AC-2, chủ kho nhận làm giới hạn (decisions.jsonl d-20261225T122400Z-73, nguyên văn «nhận giới hạn, đo lại đi»): chủ nhà có từ hai số, đã thấy trên Zalo mà chưa nhắn, tìm số còn lại không ra thì màn vẫn nói «Đã thấy trên Zalo». Lời này chưa phải chữ ký của Cổng Bằng chứng và chưa phải lời cho gộp.
+
 ## Ngoài hợp đồng
+
+- 20 mục chờ người quyết ở Cổng Bằng chứng (1 mục mới ở vòng 4, 19 mục mang sang từ vòng trước); chi tiết ở review-findings.md.
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên nhánh lẫn trên bản gốc): E13, E14. Hai eval này đo sàn thiết kế (khuôn màn và mã màu), nên chỉ chứng minh không có hồi quy, không chứng minh tính năng.
+carried tu round 3 — baseline khong do lai round nay
+
+Eval không phân biệt (xanh cả trên nhánh lẫn trên bản gốc, đo ở vòng 3): E13, E14. Hai eval này đo sàn thiết kế (khuôn màn và mã màu), nên chỉ chứng minh không có hồi quy, không chứng minh tính năng.
 
 ### Baseline khong do
 
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E1: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E2: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E3: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E4: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E5: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E6: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E7: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E8: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E9: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E10 && npx vitest run --coverage.enabled=false src/modules/identity/permission-page.test.ts tests/bang-quyen-va-nhat-ky.test.tsx: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E11: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh E12: bo qua baseline: tep _acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- Mọi khối eval ghi n-a vì vòng này không đo lại baseline: evals.yaml không đổi từ lần đo ở vòng 3.
+- Ở vòng 3, E1 tới E12 cũng không đo được trên bản gốc vì `_acceptance/hop-thu-doc-va-tra-loi/rang/chay.sh` chưa có ở merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c. E10U không có phép đo baseline.
 
 ## Variance
 
@@ -257,4 +274,6 @@ Round 1: E1, E11 failed. E1 dừng vì một cơ sở dữ liệu nháp bị xo�
 
 Round 2: E5 failed — ca phá «E5 mời lại việc quá một phút» không đạt. E1 và E11 đã xanh; ba lệnh suite đã chạy và xanh. Trả về bước dựng.
 
-Round 3: cả 15 eval đạt, E5 đã xanh; `npm run build` và `make e2e` xanh. `make check` đỏ ở bước lint vì Prettier báo một tệp nháp mà git bỏ qua. Đã hết ba vòng, nên chuyển người quyết; verdict REJECT.
+Round 3: cả 15 eval đạt; `npm run build` và `make e2e` xanh. `make check` đỏ ở bước lint vì một tệp nháp mà git bỏ qua. Kết luận REJECT, chuyển người quyết.
+
+Round 4 (chủ kho cho thêm, d-20261225T122400Z-73): 15 eval mang sang từ vòng 3; `make check` và `npm run build` xanh. Lần chạy đầu của `make e2e` bị dừng vì quá thời lượng (kết luận lúc ấy là BLOCKED); lần chạy lại đi hết bộ và xanh. Kết luận PASS.
