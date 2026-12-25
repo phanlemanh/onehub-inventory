@@ -100,9 +100,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // disconnectMessagingChannel), 4 doors × 4 roles — 16.
 // Row ZL-2: the inbox (viewConversations and findOwnerOnZalo with two doors each, sendMessage, addInternalNote,
 // changeConversationStatus), 7 doors × 4 roles — 28.
-// Row ZL-4: looking owners up and asking them to be friends (findOwnerOnZalo with four more doors, sendFriendInvitation),
-// 5 doors × 4 roles — 20.
-const API_CELLS = 336;
+// Row ZL-4: looking owners up and asking them to be friends (findOwnerOnZalo with five more doors, sendFriendInvitation),
+// 6 doors × 4 roles — 24.
+const API_CELLS = 340;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -670,6 +670,9 @@ async function apiWorld(suffix: string) {
         return people.tie(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
       case "POST /api/v1/messaging/invitations":
         return people.invite(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/relations/[contact]":
+        // No id at all: past the role, a contact that is not the caller's own answers 403 too.
+        return people.relation(req(`${messagingAt}/x`, "GET", undefined, cookie), "x");
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

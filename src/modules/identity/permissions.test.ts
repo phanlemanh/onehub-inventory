@@ -282,6 +282,7 @@ const API_DOORS = [
   "GET /api/v1/messaging/lookups/[task]",
   "POST /api/v1/messaging/lookups/[task]",
   "POST /api/v1/messaging/invitations",
+  "GET /api/v1/messaging/relations/[contact]",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",

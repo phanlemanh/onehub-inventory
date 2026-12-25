@@ -30,6 +30,7 @@ const DOORS: [string, string, (h: PeopleHandlers) => Promise<Response>][] = [
   ["result", "findOwnerOnZalo", (h) => h.result(request("GET"), TASK)],
   ["tie", "findOwnerOnZalo", (h) => h.tie(request("POST", { contactId: OTHER }), TASK)],
   ["invite", "sendFriendInvitation", (h) => h.invite(request("POST", INVITE))],
+  ["relation", "findOwnerOnZalo", (h) => h.relation(request("GET"), OTHER)],
 ];
 
 const OPEN = { pool: {}, ctx: { userId: "u", companyId: "c" }, scope: "own" };

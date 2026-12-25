@@ -3121,7 +3121,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]", "POST /api/v1/messaging/lookups/contact", "POST /api/v1/messaging/lookups/number", "GET /api/v1/messaging/lookups/[task]", "POST /api/v1/messaging/lookups/[task]"],
+      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]", "POST /api/v1/messaging/lookups/contact", "POST /api/v1/messaging/lookups/number", "GET /api/v1/messaging/lookups/[task]", "POST /api/v1/messaging/lookups/[task]", "GET /api/v1/messaging/relations/[contact]"],
       db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)", "function app.messaging_member_names(uuid[])", "table messaging_relations select"],
     },
   },

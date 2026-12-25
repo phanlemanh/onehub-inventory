@@ -10,6 +10,7 @@ import { keepsListing } from "@/modules/listings/server";
 import { greetingProblem } from "./greeting";
 import { Id, json, nothing, Nothing, personDoor, storable, type InboxDeps } from "./inbox-http";
 import type { LookupView } from "./relation";
+import { readRelation } from "./relation-store";
 import {
   linkFound,
   placeTask,
@@ -25,6 +26,7 @@ export type PeopleHandlers = {
   result(req: Request, taskId: string): Promise<Response>;
   tie(req: Request, taskId: string): Promise<Response>;
   invite(req: Request): Promise<Response>;
+  relation(req: Request, contactId: string): Promise<Response>;
 };
 
 const Contact = z.strictObject({ requestId: Id, contactId: Id });
@@ -116,5 +118,11 @@ export function createPeopleHandlers(deps: InboxDeps): PeopleHandlers {
       return linked === "not-found" ? linked : { linked };
     }),
     invite: (req) => invite(req, null),
+    relation: door(
+      "findOwnerOnZalo",
+      nothing,
+      Nothing,
+      async (client, contactId) => (await readRelation(client, contactId)) ?? "forbidden",
+    ),
   };
 }

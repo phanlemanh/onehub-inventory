@@ -1012,6 +1012,7 @@ actions:
           "POST /api/v1/messaging/lookups/number",
           "GET /api/v1/messaging/lookups/[task]",
           "POST /api/v1/messaging/lookups/[task]",
+          "GET /api/v1/messaging/relations/[contact]",
         ]
       db:
         [

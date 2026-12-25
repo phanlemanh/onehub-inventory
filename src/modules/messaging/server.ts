@@ -10,8 +10,8 @@ import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import { createServiceHandler } from "./service-http";
 
 export { readChannel } from "./channel-store";
-export type { ZaloOffer } from "./relation";
-export { readZaloOffer } from "./relation-store";
+export type { RelationView, ZaloOffer, ZaloPeople } from "./relation";
+export { readRelations, readZaloOffer, readZaloPeople } from "./relation-store";
 export {
   channelState,
   dayHasRoom,
@@ -43,7 +43,7 @@ export function inboxHandlers(): InboxHandlers {
 
 let people: PeopleHandlers | undefined;
 
-/** The handlers behind /api/v1/messaging/lookups and invitations (row ZL-4). */
+/** The handlers behind /api/v1/messaging/lookups, invitations and relations (row ZL-4). */
 export function peopleHandlers(): PeopleHandlers {
   people ??= createPeopleHandlers({ door: actionDoor, withCompany });
   return people;
