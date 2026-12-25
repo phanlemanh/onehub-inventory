@@ -319,7 +319,9 @@ describe("the box", () => {
   });
 
   it("while the connection is lost the box of whoever can be written to waits with its words", async () => {
-    await open(view(person("friend"), { offer: { state: "lost" }, talk: { block: "lost" } }));
+    await open(
+      view(person("friend"), { offer: { state: "lost" }, talk: { block: "lost", waits: true } }),
+    );
     expect(box()!.value).toContain("Chào anh chị");
     expect(buttons()).toEqual([]);
   });

@@ -346,7 +346,10 @@ describe("one press, one message", () => {
     show();
     await open();
     answers["GET /asks/l-001"] = says(
-      view({ channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } }, { block: "lost" }),
+      view(
+        { channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } },
+        { block: "lost", waits: true },
+      ),
     );
     await press("Gửi");
     expect(box().value).toBe(PRICE);
@@ -801,13 +804,13 @@ describe("nothing can be sent now", () => {
     [
       "lost",
       { channel: { state: "lost", since: "2026-12-25T09:12:00+07:00" } },
-      { block: "lost" },
+      { block: "lost", waits: true },
       "Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.",
     ],
     [
       "expired",
       { channel: { state: "expired", admins: ["[Tên]"] } },
-      { block: "expired" },
+      { block: "expired", waits: true },
       "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.",
     ],
   ])(
