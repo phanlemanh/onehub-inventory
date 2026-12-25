@@ -364,13 +364,9 @@ const BREAKS: Record<string, Break> = {
   },
   "E12 chủ của thẻ không mang sàn": {
     scene: "đổi sàn ngay trên Hộp thư",
-    want: ["the inbox of the other company never came"],
+    want: ["the company before is still on the screen"],
     files: [
-      [
-        "src/app/(app)/layout.tsx",
-        "tabOwner(session.userId, session.company.id)",
-        'tabOwner(session.userId, "")',
-      ],
+      ["src/modules/messaging/tab-owner.ts", "`${userId} ${companyId}`", "`${userId}${companyId && \"\"}`"],
     ],
   },
   "E12 bỏ phép lọc theo người giữ": {
