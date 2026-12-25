@@ -113,6 +113,8 @@ const MA_TRAN: readonly (readonly [string, string, string | null])[] = [
   ["docs/plan/lo-trinh.json", "nút đầu màn", "dau-man"],
   // Row IA-3: the status chips above the grid.
   ["docs/plan/lo-trinh.json", "trạng thái là dải thẻ ngay trên bảng", "dai-trang-thai"],
+  // Row BHH2: the type tabs before it.
+  ["docs/plan/lo-trinh.json", "chia Bảng hàng theo thẻ loại hình", "the-loai-hinh"],
 ];
 
 /** The pattern files: each must appear in the matrix, so a new pattern file is not silently left out. */

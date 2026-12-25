@@ -102,7 +102,7 @@ test.describe("call mode of the unit record (row 14a)", () => {
   test("ket-qua-va-tab", async ({ page }, info) => {
     test.skip(!WIDE.has(info.project.name), "1024 và 1440");
     await enterCall(page);
-    const tabs = page.getByRole("tab");
+    const tabs = page.locator('[data-slot="record-panel"]').getByRole("tab");
     // Row 14b (can-cu-tra-gia, AC-1): the kept sample unit is a sale, so «So giá» stands last.
     await expect(tabs).toHaveCount(4);
     expect((await tabs.allTextContents()).map((t) => t.replace(/\d+$/, "").trim())).toEqual([

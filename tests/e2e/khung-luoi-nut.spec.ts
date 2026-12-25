@@ -457,9 +457,9 @@ test.describe("Đã gửi · the same frame as Bảng hàng", () => {
 async function pinnedToolbar(page: Page): Promise<void> {
   const g = await page.evaluate(() => {
     const bar = document.querySelector('[data-slot="region-toolbar"]')!;
-    const buttons = [...bar.querySelectorAll<HTMLElement>("button")].filter(
-      (b) => b.offsetParent !== null,
-    );
+    const buttons = [
+      ...bar.querySelectorAll<HTMLElement>('button:not([data-slot="type-scope"] *)'),
+    ].filter((b) => b.offsetParent !== null);
     const tops = buttons.map((b) => Math.round(b.getBoundingClientRect().top));
     return {
       count: buttons.length,
@@ -491,7 +491,9 @@ async function pinnedToolbar(page: Page): Promise<void> {
  * components table, approved at its scope gate), and two hints on one button would stack.
  */
 async function hintless(page: Page): Promise<number> {
-  const buttons = page.locator('[data-slot="region-toolbar"] button:visible');
+  const buttons = page.locator(
+    '[data-slot="region-toolbar"] button:visible:not([data-slot="type-scope"] *)',
+  );
   let missing = 0;
   for (const button of await buttons.all()) {
     if (await button.getAttribute("title")) continue;

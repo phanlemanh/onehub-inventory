@@ -386,7 +386,9 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
     const bar = [...document.querySelectorAll('[data-slot="region-toolbar"]')].find(
       (e) => e.getBoundingClientRect().height > 0,
     )!;
-    const buttons = [...bar.querySelectorAll<HTMLButtonElement>("button")]
+    const buttons = [
+      ...bar.querySelectorAll<HTMLButtonElement>('button:not([data-slot="type-scope"] *)'),
+    ]
       .filter((b) => b.getBoundingClientRect().width > 0)
       .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
     const name = (b: HTMLElement) =>
