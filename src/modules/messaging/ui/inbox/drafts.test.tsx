@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,4 +152,50 @@ it("another tab ended the session: the drafts here are gone", async () => {
   tab.postMessage(null);
   await vi.waitFor(() => expect(box("x reply").value).toBe(""));
   tab.close();
+});
+
+// Row ZL-7: the card of a unit stands beside the words of one conversation.
+describe("a card beside the words", () => {
+  const card = (n: number, digest = "d") => ({
+    listingId: `${n}`,
+    code: `S1.01-090${n}`,
+    text: "[Thẻ]",
+    digest,
+  });
+  it("belongs to its conversation, and goes with the person", () => {
+    const drafts = new Drafts("a");
+    drafts.choose("x", card(5));
+    expect(drafts.cardOf("x")).toEqual(card(5));
+    expect(drafts.cardOf("y")).toBeNull();
+    drafts.clear();
+    expect(drafts.cardOf("x")).toBeNull();
+  });
+  it("the same words with another card, or with none, are another message; with the same card, the same one", () => {
+    const drafts = new Drafts("a");
+    const lost = drafts.press("x", "reply", "dạ", undefined, card(5));
+    lost.lost();
+    const id = (chosen?: ReturnType<typeof card>) =>
+      drafts.press("x", "reply", "dạ", undefined, chosen).id;
+    expect(id(card(5))).toBe(lost.id);
+    expect(new Set([lost.id, id(card(6)), id(card(5, "e")), id()]).size).toBe(4);
+  });
+  it("a box with a card is not empty: the press of it is remembered until the card is dropped too", () => {
+    const drafts = new Drafts("a");
+    drafts.choose("x", card(5));
+    drafts.write("reply x", "dạ");
+    const lost = drafts.press("x", "reply", "", undefined, card(5));
+    lost.lost();
+    drafts.write("reply x", "");
+    expect(drafts.press("x", "reply", "", undefined, card(5)).id).toBe(lost.id);
+    drafts.press("x", "reply", "", undefined, card(5)).lost();
+    drafts.choose("x", null);
+    expect(drafts.press("x", "reply", "", undefined, card(5)).id).not.toBe(lost.id);
+  });
+  it("words that went with a card and nobody knows of are «unsure» too", () => {
+    const drafts = new Drafts("a");
+    drafts.choose("x", card(5));
+    drafts.write("reply x", "dạ");
+    drafts.press("x", "reply", "dạ", undefined, card(5)).lost();
+    expect(drafts.left()).toMatchObject([{ text: "dạ", unsure: true }]);
+  });
 });

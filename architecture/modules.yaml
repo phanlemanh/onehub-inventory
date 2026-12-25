@@ -77,4 +77,4 @@ modules:
     # process that holds the Zalo connection lives outside the app, in services/zalo.
     # Row ZL-2 (decision 0101): the inbox shows the owner's name and masked number from contacts, and the units the person
     # keeps, with status and price, from listings; neither of the two knows messaging.
-    depends_on: [identity, contacts, listings]
+    depends_on: [identity, contacts, listings, sharing]

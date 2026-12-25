@@ -14,6 +14,8 @@ import {
 
 import { onSessionChanged } from "@/modules/identity";
 
+import type { ChosenCard } from "./unit-card";
+
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
 /**
@@ -24,6 +26,10 @@ export type Place = Pane | "greeting" | "sender-name" | "sender-phone";
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
+/** What makes two presses of a box the same message: the words, and the card that goes with them (row ZL-7). */
+const saidWith = (text: string, card: ChosenCard | undefined) =>
+  card ? `${text}\0${card.listingId} ${card.digest}` : text;
+const wordsOf = (said: string) => said.split("\0")[0];
 
 /** `going`: its answer is still waited for. */
 type Press = { id: string; going: boolean };
@@ -37,6 +43,8 @@ export class Drafts {
     readonly owner: string,
   ) {}
   private readonly texts = new Map<string, string>();
+  /** The card a person chose beside the words of a box. */
+  private readonly cards = new Map<string, ChosenCard>();
   /** The words a box opened with, which nobody wrote. */
   private readonly opened = new Map<string, string>();
   /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
@@ -60,9 +68,23 @@ export class Drafts {
     if (text) this.texts.set(key, text);
     else this.texts.delete(key);
     // An emptied box begins another message, even with the same words. Until then the same words are the same message.
-    if (!text) this.forget(key);
+    if (!text && !this.cards.has(key)) this.forget(key);
     this.changed();
   };
+  cardOf = (conversationId: string) => this.cards.get(boxOf(conversationId, "reply")) ?? null;
+  choose(conversationId: string, card: ChosenCard | null) {
+    const key = boxOf(conversationId, "reply");
+    if (card) this.cards.set(key, card);
+    else this.cards.delete(key);
+    if (!card && !this.texts.has(key)) this.forget(key);
+    this.changed();
+  }
+  /** What was read may not stay; the words beside it do. */
+  dropCards() {
+    for (const key of this.cards.keys()) if (!this.texts.has(key)) this.forget(key);
+    this.cards.clear();
+    this.changed();
+  }
   private forget(key: string) {
     const presses = this.presses.get(key);
     presses?.forEach((press, words) => press.going || presses.delete(words));
@@ -75,6 +97,7 @@ export class Drafts {
   clear() {
     this.held = false;
     this.texts.clear();
+    this.cards.clear();
     this.opened.clear();
     this.presses.clear();
     this.changed();
@@ -88,7 +111,7 @@ export class Drafts {
         key,
         pane: key.split(" ")[0] as Place,
         text,
-        unsure: [text, text.trim()].some((sent) => this.presses.get(key)?.has(sent)),
+        unsure: this.unsure(key),
       }))
       .filter(({ key, text, unsure }) => unsure || this.opened.get(key) !== text);
 
@@ -99,24 +122,32 @@ export class Drafts {
     this.opened.set(key, text);
     this.write(key, text);
   }
+  /** With the card or without it: it is the words that may be there already. */
+  private unsure = (key: string) => {
+    const now = this.read(key);
+    return [...(this.presses.get(key)?.keys() ?? [])].some((said) =>
+      [now, now.trim()].includes(wordsOf(said)!),
+    );
+  };
   /** The words went, or were dropped. */
   drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
-  press(conversationId: string, pane: Place, text: string, instead?: string) {
+  press(conversationId: string, pane: Place, text: string, instead?: string, card?: ChosenCard) {
+    const said = saidWith(text, card);
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
     const presses = this.presses.get(key) ?? new Map<string, Press>();
-    const before = presses.get(text);
+    const before = presses.get(said);
     const press = before ?? { id: crypto.randomUUID(), going: true };
     press.going = true;
-    this.presses.set(key, presses.set(text, press));
+    this.presses.set(key, presses.set(said, press));
     return {
       id: press.id,
       /** An answer to this very id was lost before: it may be stored already. */
       again: before !== undefined,
       /** It is known what became of it. */
       over: () => {
-        presses.delete(text);
+        presses.delete(said);
         this.changed();
       },
       /** Nobody can tell what became of it. */
@@ -165,5 +196,17 @@ export function useDraft(
   return [
     useSyncExternalStore(drafts.subscribe, read, read),
     (change) => drafts.write(key, change),
+  ];
+}
+
+/** The card chosen beside the answer that is being written. */
+export function useCard(
+  conversationId: string,
+): [card: ChosenCard | null, choose: (card: ChosenCard | null) => void] {
+  const drafts = useDrafts();
+  const read = () => drafts.cardOf(conversationId);
+  return [
+    useSyncExternalStore(drafts.subscribe, read, read),
+    (card) => drafts.choose(conversationId, card),
   ];
 }

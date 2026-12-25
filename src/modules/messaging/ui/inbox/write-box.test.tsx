@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LABELS } from "@/generated/labels";
 
+import { CARD_WORDS as W, goneSentence, reasonOf } from "./card-copy";
 import { INBOX_COPY } from "./copy";
 import { InboxDrafts, useDrafts } from "./drafts";
 import type { Done } from "./use-inbox";
-import { WriteBox } from "./write-box";
+import { WriteBox, type Cards } from "./write-box";
 
 const told = vi.hoisted(() => vi.fn());
 vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
@@ -310,5 +311,209 @@ describe.each([
     act(() => clear());
     await end({ ok: false, why: "another-owner" });
     expect(told).not.toHaveBeenCalled();
+  });
+});
+
+// Row ZL-7: the card of a unit goes in the same message, and no words are lost over it.
+describe("with the card of a unit", () => {
+  const card = (n: number, text = "[Thẻ]") => ({
+    listingId: `${n}`,
+    code: `S1.01-090${n}`,
+    text,
+    digest: `d${n}`,
+  });
+  const read = vi.fn<Cards["read"]>();
+  const units = [5, 6].map((n) => ({ listingId: `${n}`, unitCode: `S1.01-090${n}`, listPrice: 1 }));
+  beforeEach(() => {
+    read.mockReset().mockImplementation(async (id) => ({ ok: true, card: card(Number(id)) }));
+  });
+  const open = (more: { blocked?: boolean; cards?: Cards } = {}) =>
+    render(
+      <InboxDrafts owner="a">
+        <WriteBox
+          conversationId="x"
+          name="[Tên]"
+          blocked={more.blocked ?? false}
+          cards={"cards" in more ? more.cards : { units, read }}
+          onSend={onSend}
+          onNote={onNote}
+        />
+      </InboxDrafts>,
+    );
+  const attach = async (n = 5) => {
+    fireEvent.click(screen.getByRole("button", { name: W.attach }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: new RegExp(`090${n}`) }));
+    await settle();
+  };
+  const onBox = () => document.querySelector("[data-slot=card-on-box]")?.textContent ?? null;
+
+  it("words and card in one message; then both are gone from the box", async () => {
+    open();
+    write("Dạ đây ạ");
+    await attach();
+    expect(read).toHaveBeenCalledExactlyOnceWith("5");
+    expect(onBox()).toContain("[Thẻ]");
+    await press(INBOX_COPY.send);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ đây ạ", card(5));
+    expect(box().value).toBe("");
+    expect(onBox()).toBeNull();
+  });
+  it("a card alone goes too; dropped, the words go without it and the focus is on «Kèm căn»", async () => {
+    open();
+    await attach();
+    await press(INBOX_COPY.send);
+    expect(onSend).toHaveBeenLastCalledWith("", card(5));
+    await attach(6);
+    await press(W.drop);
+    expect(onBox()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: W.attach }));
+    write("a");
+    await press(INBOX_COPY.send);
+    expect(onSend).toHaveBeenLastCalledWith("a");
+  });
+  it("pressed twice, it goes once", async () => {
+    let stored!: (done: Done) => void;
+    onSend.mockReturnValue(new Promise((done) => (stored = done)));
+    open();
+    await attach();
+    await press(INBOX_COPY.send);
+    await press(INBOX_COPY.send);
+    expect(onSend).toHaveBeenCalledOnce();
+    await act(async () => stored({ ok: true }));
+  });
+  it("too long together: the sentence, and nothing is sent", async () => {
+    read.mockResolvedValue({ ok: true, card: card(5, "t".repeat(1_000)) });
+    open();
+    await attach();
+    write("a".repeat(998));
+    await press(INBOX_COPY.send);
+    expect(onSend).toHaveBeenCalledOnce();
+    await attach();
+    write("a".repeat(999));
+    await press(INBOX_COPY.send);
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(screen.getByText(W.tooLong)).toBeTruthy();
+    expect(onBox()).toContain("t");
+  });
+  it("the unit changed: the new card stands there, the words stay, and nothing goes by itself", async () => {
+    onSend.mockResolvedValueOnce({ ok: false, why: "unit-changed", card: card(5, "[Thẻ mới]") });
+    open();
+    write("Dạ đây ạ");
+    await attach();
+    await press(INBOX_COPY.send);
+    expect(onBox()).toContain("[Thẻ mới]");
+    expect(box().value).toBe("Dạ đây ạ");
+    expect(screen.getByText(W.moved)).toBeTruthy();
+    expect(onSend).toHaveBeenCalledOnce();
+    await press(INBOX_COPY.send);
+    expect(onSend).toHaveBeenLastCalledWith("Dạ đây ạ", card(5, "[Thẻ mới]"));
+  });
+  it.each(["not-active", "not-ready", "not-kept", "not-theirs"] as const)(
+    "the unit cannot go any more (%s): the card is gone, the words stay",
+    async (why) => {
+      onSend.mockResolvedValue({ ok: false, why: `unit-${why}` });
+      open();
+      write("Dạ đây ạ");
+      await attach();
+      await press(INBOX_COPY.send);
+      expect(onBox()).toBeNull();
+      expect(box().value).toBe("Dạ đây ạ");
+      expect(screen.getByText(goneSentence(why))).toBeTruthy();
+    },
+  );
+  it("the unit changed while the person looked at another conversation: told there, and the new card waits here", async () => {
+    let end!: (result: Done) => void;
+    onSend.mockReturnValue(new Promise((r) => (end = r)));
+    const shell = (id: string) => (
+      <InboxDrafts owner="a">
+        <WriteBox
+          key={id}
+          conversationId={id}
+          name={`[Tên] ${id}`}
+          blocked={false}
+          cards={{ units, read }}
+          onSend={onSend}
+          onNote={onNote}
+        />
+      </InboxDrafts>
+    );
+    const { rerender } = render(shell("x"));
+    await attach();
+    await press(INBOX_COPY.send);
+    rerender(shell("y"));
+    await act(async () => end({ ok: false, why: "unit-changed", card: card(5, "[Thẻ mới]") }));
+    expect(told.mock.calls).toEqual([
+      [{ message: `${LABELS.Conversation.pref} với [Tên] x: ${W.moved}` }],
+    ]);
+    expect(onBox()).toBeNull();
+    rerender(shell("x"));
+    expect(onBox()).toContain("[Thẻ mới]");
+  });
+  it("nobody knows whether it went: words and card stay, to be pressed again", async () => {
+    onSend.mockResolvedValue({ ok: false, why: "offline" });
+    open();
+    write("a");
+    await attach();
+    await press(INBOX_COPY.send);
+    expect(onBox()).toContain("[Thẻ]");
+    expect(screen.getByText(INBOX_COPY.unsure)).toBeTruthy();
+  });
+  it("a card that cannot be read says so, and the one before stays", async () => {
+    open();
+    await attach(5);
+    read.mockResolvedValueOnce({ ok: false, why: "offline" });
+    await attach(6);
+    expect(screen.getByText(W.notRead)).toBeTruthy();
+    expect(onBox()).toContain("S1.01-0905");
+    read.mockResolvedValueOnce({ ok: false, why: "unit-not-active" });
+    await attach(6);
+    expect(screen.getByText(reasonOf("not-active"), { exact: false })).toBeTruthy();
+  });
+  it("of two picked in a row, the one picked last stands there, whichever is read first", async () => {
+    const answers: ((end: Awaited<ReturnType<Cards["read"]>>) => void)[] = [];
+    read.mockImplementation(() => new Promise((done) => answers.push(done)));
+    open();
+    await attach(5);
+    await attach(6);
+    await act(async () => answers[1]!({ ok: true, card: card(6) }));
+    await act(async () => answers[0]!({ ok: true, card: card(5) }));
+    expect(onBox()).toContain("S1.01-0906");
+  });
+  it("a note never has one: no button, no card, and it stays where it was", async () => {
+    open();
+    await attach();
+    toNote();
+    expect(screen.queryByRole("button", { name: W.attach })).toBeNull();
+    expect(onBox()).toBeNull();
+    write("ghi");
+    await press(INBOX_COPY.saveNote);
+    expect(onNote).toHaveBeenCalledExactlyOnceWith("ghi");
+    fireEvent.click(screen.getByRole("tab", { name: INBOX_COPY.reply }));
+    expect(onBox()).toContain("[Thẻ]");
+  });
+  it("nothing can be sent now: no button, and the chosen card stays", async () => {
+    const { rerender } = open();
+    await attach();
+    rerender(
+      <InboxDrafts owner="a">
+        <WriteBox
+          conversationId="x"
+          name="[Tên]"
+          blocked
+          cards={{ units, read }}
+          onSend={onSend}
+          onNote={onNote}
+        />
+      </InboxDrafts>,
+    );
+    expect(screen.queryByRole("button", { name: W.attach })).toBeNull();
+    expect(onBox()).toContain("[Thẻ]");
+  });
+  it("who keeps no unit of this owner sees no way to attach one", () => {
+    open({ cards: { units: [], read } });
+    expect(screen.queryByRole("button", { name: W.attach })).toBeNull();
+    cleanup();
+    open({ cards: undefined });
+    expect(screen.queryByRole("button", { name: W.attach })).toBeNull();
   });
 });
