@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep, inventory]
 design_doc: docs/superpowers/specs/2026-12-24-man-ket-neu-dong-bi-bo-design.md
-status: implemented
+status: machine-cleared
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 ---
@@ -72,3 +72,11 @@ Hàng này không đổi vai nào vào màn nào.
 - 296 cảnh thiếu tin ở bài quét của dãy U là cảnh máy sinh, không phải tỉ lệ ở tệp thật. Chưa có số từ tệp thật.
 - Tin đã lấy căn bị hoàn tác sau đó thì dòng bị bỏ không tự quay lại; người nạp nạp lại dòng ấy.
 - Khung hộp thoại dùng chung (`FormDialog`) nhận thêm một tham số chữ cho nút đóng; mặc định vẫn «Thôi» nên các hộp khác không đổi. Giám sát duyệt vùng ấy ngày 24/12/2026.
+- Ngoài-1 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Người dùng trình đọc màn hình có thể không nghe được câu báo đã thêm bao nhiêu và có dòng bị bỏ khi màn kết hiện ra. Chữ vẫn nằm trên màn và đọc được khi họ tự duyệt tới. — `src/modules/imports/ui/import-wizard.tsx:929`
+- Ngoài-2 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Hôm nay người dùng chưa thấy gì khác. Nếu sau này quy tắc xác định căn đã có tin được sửa ở một chỗ mà quên chỗ kia, lý do nêu cho dòng bị bỏ có thể lệch với việc máy đã làm. — `src/modules/imports/left-out.ts:162`
+- Ngoài-3 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Người dùng không thấy khác gì. Bản mô tả nghiệp vụ của lần nạp thiếu quy tắc nêu dòng bị bỏ và không nói của ai đang giữ tin, nên người làm sau dễ bỏ sót. — `src/modules/imports/left-out.ts:1`
+- Ngoài-4 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Hôm nay câu lý do hiện đúng chữ. Nếu sau này đổi tên gọi của Toà hay Dự án, hai câu này vẫn giữ chữ cũ. — `src/modules/imports/ui/copy.ts:64`
+- Ngoài-6 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Chưa thấy lỗi trên màn, nhưng bài kiểm chỉ thử trường hợp căn đã bị dòng đầu tệp lấy. Nếu máy gọi sai số dòng ở trường hợp khác, người nạp sẽ dò nhầm dòng trong tệp mà bài kiểm không báo. — `tests/db/man-ket-neu-dong-bi-bo.db.test.ts:431`
+- Ngoài-7 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Chưa thấy lỗi trên màn, nhưng bài kiểm màn dùng dữ liệu xem trước dựng tay. Nếu máy chủ đổi cách gửi dữ liệu, danh sách dòng bị bỏ hay mã ghép có thể hiện sai mà bài kiểm vẫn báo đạt. — `tests/man-ket-neu-dong-bi-bo.test.tsx:104`
+- Ngoài-8 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Hôm nay màn đúng. Nếu sau này có người sửa nút «Thử lại» làm mất dấu «chưa đọc được danh sách», màn kết sẽ không nói là danh sách còn thiếu mà bài kiểm vẫn báo đạt. — `tests/man-ket-neu-dong-bi-bo.test.tsx:328`
+- Ngoài-9 (máy định tuyến 2026-12-25, đề xuất S4 known-limits): Người dùng không thấy gì. Khi một tệp dùng chung của bài kiểm đổi, hồ sơ này không bị coi là cũ nên máy không tự nhắc chạy lại phép đo. — `_acceptance/man-ket-neu-dong-bi-bo/evals.yaml:11`
