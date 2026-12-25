@@ -18,7 +18,8 @@ import {
 import { filesWithHeadButton, readTree } from "./reader";
 
 const DEBTS = debtsOf("head");
-const filesOf = (root: string) => filesWithHeadButton(readTree(root, SKIP), HEAD);
+const filesOf = (root: Parameters<typeof readTree>[0]) =>
+  filesWithHeadButton(readTree(root, SKIP), HEAD);
 
 describe("the screens with a button at their head", () => {
   it("are the ones the browser test measures, and every place of Tuỳ chỉnh sàn is in one list", () => {

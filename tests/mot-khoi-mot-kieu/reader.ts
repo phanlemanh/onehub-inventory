@@ -86,15 +86,36 @@ const OPTIONS: ts.CompilerOptions = {
 /** Files parsed before, by name and text: a broken copy parses only what its edits changed. */
 const parsed = new Map<string, { text: string; file: ts.SourceFile }>();
 
-/** Reads src/**\/*.{ts,tsx} without tests, minus what `skip` matches. */
-export function readTree(root: string, skip: readonly RegExp[]): Tree {
-  const files = new Map<string, ts.SourceFile>();
+/** The source of `root` with some files changed or added, by path from `root`. */
+export interface BrokenCopy {
+  root: string;
+  changed: ReadonlyMap<string, string>;
+}
+
+/** Every file of `root`/src, read from disk once. */
+const onDisk = new Map<string, ReadonlyMap<string, string>>();
+function sourceOf(root: string): ReadonlyMap<string, string> {
+  const known = onDisk.get(root);
+  if (known) return known;
+  const out = new Map<string, string>();
   for (const entry of readdirSync(join(root, "src"), { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const path = join(entry.parentPath, entry.name).slice(root.length + 1);
+    if (!entry.isFile() || !/\.tsx?$/.test(entry.name)) continue;
+    const path = join(entry.parentPath, entry.name);
+    out.set(path.slice(root.length + 1), readFileSync(path, "utf8"));
+  }
+  onDisk.set(root, out);
+  return out;
+}
+
+/** Reads src/**\/*.{ts,tsx} without tests, minus what `skip` matches. */
+export function readTree(from: string | BrokenCopy, skip: readonly RegExp[]): Tree {
+  const { root, changed } =
+    typeof from === "string" ? { root: from, changed: new Map<string, string>() } : from;
+  const files = new Map<string, ts.SourceFile>();
+  for (const [path, text] of new Map([...sourceOf(root), ...changed])) {
+    if (!path.startsWith("src/")) continue;
     if (!/\.tsx?$/.test(path) || /\.(test|d)\.tsx?$/.test(path)) continue;
     if (skip.some((s) => s.test(path))) continue;
-    const text = readFileSync(join(root, path), "utf8");
     const known = parsed.get(path);
     if (known?.text === text) files.set(path, known.file);
     else {
@@ -138,6 +159,30 @@ function walk(node: ts.Node, see: (n: ts.Node) => void): void {
   ts.forEachChild(node, (c) => walk(c, see));
 }
 
+/**
+ * The nodes under one that `pick` takes, in the order `walk` meets them, without going below what `stop` names. The
+ * tree of a file never changes, so each is gone through once, however many broken copies hold that file.
+ */
+function picked<T extends ts.Node>(
+  pick: (n: ts.Node) => n is T,
+  stop?: (n: ts.Node) => boolean,
+): (under: ts.Node) => readonly T[] {
+  const known = new WeakMap<ts.Node, readonly T[]>();
+  return (under) => {
+    const before = known.get(under);
+    if (before) return before;
+    const out: T[] = [];
+    const see = (n: ts.Node): void => {
+      if (stop?.(n)) return;
+      if (pick(n)) out.push(n);
+      ts.forEachChild(n, see);
+    };
+    see(under);
+    known.set(under, out);
+    return out;
+  };
+}
+
 /** The declared thing behind a name, through imports and re-exports as far as the tree goes. */
 function symbolOf(tree: Tree, id: ts.Node): ts.Symbol | undefined {
   let symbol: ts.Symbol | undefined;
@@ -160,6 +205,27 @@ function symbolOf(tree: Tree, id: ts.Node): ts.Symbol | undefined {
   return target.declarations?.length ? target : symbol;
 }
 
+/**
+ * Every word that can stand for one of `declared` in the tree: the names themselves, and each name an import or an
+ * export gives to a thing it had under another one. A word that is not here need not be resolved.
+ */
+function namesFor(tree: Tree, declared: readonly string[]): Set<string> {
+  const out = new Set([...declared, "default"]);
+  for (const source of tree.files.values())
+    for (const s of source.statements) {
+      if (ts.isImportEqualsDeclaration(s)) out.add(s.name.text);
+      if (ts.isImportDeclaration(s) && s.importClause) {
+        const { name, namedBindings: many } = s.importClause;
+        if (name) out.add(name.text);
+        if (many && ts.isNamedImports(many))
+          for (const e of many.elements) if (e.propertyName) out.add(e.name.text);
+      }
+      if (ts.isExportDeclaration(s) && s.exportClause && ts.isNamedExports(s.exportClause))
+        for (const e of s.exportClause.elements) if (e.propertyName) out.add(e.name.text);
+    }
+  return out;
+}
+
 /** The name a thing was declared under; for a thing outside the tree, the name it is imported by. */
 function nameOf(tree: Tree, id: ts.Node): string {
   const symbol = symbolOf(tree, id);
@@ -170,6 +236,29 @@ function nameOf(tree: Tree, id: ts.Node): string {
 
 type Tag = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 const isTag = (n: ts.Node): n is Tag => ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n);
+const tagsIn = picked(isTag);
+const tagsAndCallsIn = picked(
+  (n): n is Tag | ts.CallExpression => isTag(n) || ts.isCallExpression(n),
+);
+const tagsCallsAndNamesIn = picked(
+  (n): n is Tag | ts.CallExpression | ts.Identifier =>
+    ts.isIdentifier(n) || isTag(n) || ts.isCallExpression(n),
+);
+const shorthandsIn = picked(ts.isShorthandPropertyAssignment);
+const bindingsIn = picked(ts.isBindingElement);
+/** `ref.current = …` */
+const refsSetIn = picked(
+  (n): n is ts.BinaryExpression & { left: ts.PropertyAccessExpression } =>
+    ts.isBinaryExpression(n) &&
+    n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+    ts.isPropertyAccessExpression(n.left) &&
+    n.left.name.text === "current",
+);
+/** The names a declaration uses as a value. */
+const valueNamesIn = picked(
+  ts.isIdentifier,
+  (n) => ts.isTypeNode(n) || ts.isImportDeclaration(n) || ts.isInterfaceDeclaration(n),
+);
 /** The name of a tag, also through `const Field = Input`. */
 function tagName(tree: Tree, tag: Tag): string {
   if (ts.isIdentifier(tag.tagName) && /^[a-z]/.test(tag.tagName.text)) return tag.tagName.text;
@@ -243,11 +332,11 @@ function functionOf(tree: Tree, callee: ts.Node) {
 function sitesIn(tree: Tree): Map<ts.Symbol, Tag[]> {
   const out = new Map<ts.Symbol, Tag[]>();
   for (const file of tree.files.values())
-    walk(file, (n) => {
-      if (!isTag(n) || !ts.isIdentifier(n.tagName) || /^[a-z]/.test(n.tagName.text)) return;
+    for (const n of tagsIn(file)) {
+      if (!ts.isIdentifier(n.tagName) || /^[a-z]/.test(n.tagName.text)) continue;
       const symbol = symbolOf(tree, n.tagName);
       if (symbol) out.set(symbol, [...(out.get(symbol) ?? []), n]);
-    });
+    }
   return out;
 }
 
@@ -590,16 +679,8 @@ class Tracer {
     const ref = symbolOf(this.tree, e.expression);
     const out: { literal: ts.ObjectLiteralExpression; env: Env }[] = [];
     if (!ref) return out;
-    walk(e.getSourceFile(), (n) => {
-      if (
-        ts.isBinaryExpression(n) &&
-        n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-        ts.isPropertyAccessExpression(n.left) &&
-        n.left.name.text === "current" &&
-        symbolOf(this.tree, n.left.expression) === ref
-      )
-        out.push(...this.objects(n.right, env));
-    });
+    for (const n of refsSetIn(e.getSourceFile()))
+      if (symbolOf(this.tree, n.left.expression) === ref) out.push(...this.objects(n.right, env));
     return out;
   }
 
@@ -664,7 +745,7 @@ function askedPaths(tree: Tree, sites: Map<ts.Symbol, Tag[]>, file: ts.SourceFil
   const tracer = new Tracer(tree, sites);
   const paths: Path[] = [];
   const states = new Set<ts.Symbol>();
-  walk(file, (n) => {
+  tagsAndCallsIn(file).forEach((n) => {
     if (!ts.isCallExpression(n)) return;
     const index = questionArgument(tree, n, d);
     const leave = index === null ? undefined : n.arguments[index];
@@ -797,9 +878,8 @@ function inOverlay(
   if (/^use[A-Z]/.test(owner.name))
     for (const file of tree.files.values())
       if (file.text.includes(owner.name))
-        walk(file, (n) => {
+        for (const n of tagsAndCallsIn(file))
           if (ts.isCallExpression(n) && symbolOf(tree, bare(n.expression)) === owner) drawn.push(n);
-        });
   return drawn.some((n) => inOverlay(tree, sites, n, d, seen));
 }
 
@@ -825,27 +905,20 @@ function valueOf(tree: Tree, tag: Tag, d: TypedNames): ts.Expression | undefined
   return undefined;
 }
 
-/** Every file reached from the declarations of `from`, by what they use as a value. */
-function drawnFrom(tree: Tree, from: ts.SourceFile): Set<string> {
-  const files = new Set<string>([pathOf(from)]);
+/** Every file reached from the declarations of `from`, by what they use as a value; one at a time, as it is met. */
+function* drawnFrom(tree: Tree, from: ts.SourceFile): Generator<string, void> {
   const seen = new Set<ts.Node>();
-  const visit = (top: ts.Node) => {
+  function* visit(top: ts.Node): Generator<string, void> {
     if (seen.has(top)) return;
     seen.add(top);
-    files.add(pathOf(top));
-    const see = (n: ts.Node) => {
-      if (ts.isTypeNode(n) || ts.isImportDeclaration(n) || ts.isInterfaceDeclaration(n)) return;
-      if (ts.isIdentifier(n)) {
-        let at: ts.Node | undefined = symbolOf(tree, n)?.valueDeclaration;
-        while (at && at.parent && !ts.isSourceFile(at.parent)) at = at.parent;
-        if (at && !ts.isSourceFile(at)) visit(at);
-      }
-      ts.forEachChild(n, see);
-    };
-    see(top);
-  };
-  from.statements.forEach(visit);
-  return files;
+    yield pathOf(top);
+    for (const n of valueNamesIn(top)) {
+      const at = symbolOf(tree, n)?.valueDeclaration;
+      if (at && !ts.isSourceFile(at)) yield* visit(topOf(at));
+    }
+  }
+  yield pathOf(from);
+  for (const statement of from.statements) yield* visit(statement);
 }
 
 export function checkTyped(tree: Tree, d: TypedNames): Report {
@@ -870,12 +943,21 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
     if (!known && source) askedBy.set(file, (known = askedPaths(tree, sites, source, d)));
     return known ?? { paths: [], states: new Set<ts.Symbol>() };
   };
-  const drawnBy = new Map<string, Set<string>>();
-  const drawn = (file: string) => {
-    let known = drawnBy.get(file);
-    const source = tree.files.get(file);
-    if (!known) drawnBy.set(file, (known = source ? drawnFrom(tree, source) : new Set()));
-    return known;
+  const drawnBy = new Map<string, { met: Set<string>; more: Iterator<string, void> }>();
+  /** Whether `holder` draws something of `file`; goes no further than it has to, and goes on from there next time. */
+  const draws = (holder: string, file: string): boolean => {
+    let known = drawnBy.get(holder);
+    if (!known) {
+      const source = tree.files.get(holder);
+      if (!source) return false;
+      drawnBy.set(holder, (known = { met: new Set(), more: drawnFrom(tree, source) }));
+    }
+    while (!known.met.has(file)) {
+      const next = known.more.next();
+      if (next.done) return false;
+      known.met.add(next.value);
+    }
+    return true;
   };
   const excused = (file: string, what: string) => {
     const at = unused.findIndex((r) => r.file === file && r.what === what);
@@ -891,7 +973,7 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
   for (const [file, source] of tree.files) {
     if (!file.endsWith(".tsx")) continue;
     counts.files += 1;
-    walk(source, (n) => {
+    tagsAndCallsIn(source).forEach((n) => {
       if (
         ts.isCallExpression(n) &&
         ts.isIdentifier(n.expression) &&
@@ -946,7 +1028,7 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
       for (const site of sites.get(c) ?? []) {
         const at = pathOf(site);
         if (at === file || inAskingDialog(tree, sites, site, d)) continue;
-        if (holders.some((h) => drawn(h.holder).has(at))) continue;
+        if (holders.some((h) => draws(h.holder, at))) continue;
         if (!excused(at, c.name)) say(at, c.name);
       }
   }
@@ -954,7 +1036,7 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
   for (const h of d.holders) {
     if (!usedHolders.has(h)) problems.push(`stale holder: ${h.file} ${h.what}`);
     const asked = askedIn(h.holder);
-    if (!drawn(h.holder).has(h.file)) {
+    if (!draws(h.holder, h.file)) {
       problems.push(`holder does not render it: ${h.holder} ${h.file}`);
       continue;
     }
@@ -992,6 +1074,9 @@ function hearsItsBody(tree: Tree, file: ts.SourceFile, states: Set<ts.Symbol>): 
 }
 
 // ---------------------------------------------------------------------------------------------- what opens over a record
+
+/** The methods that can move the address, by any object: `checkOpeners` then asks what they are called on. */
+const METHODS = /^(pushState|replaceState|back|forward|go|push|replace|set|append|delete)$/;
 
 export function checkOpeners(tree: Tree, d: OpenerNames): Report {
   const problems: string[] = [];
@@ -1034,12 +1119,22 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
     const held = constantOf(tree, e);
     return held !== undefined && moves(held);
   };
+  /** Every word that can stand for something taken out of an object: `push` of `const { push } = useRouter()`. */
+  const takenOut = namesFor(
+    tree,
+    [...tree.files.values()].flatMap((file) =>
+      bindingsIn(file)
+        .filter((n) => METHODS.test((n.propertyName ?? n.name).getText()))
+        .map((n) => n.name.getText()),
+    ),
+  );
   /** The method called, and what it is called on; `const { push } = useRouter()` reads as a method too. */
   const methodOf = (call: ts.CallExpression): { name: string; on: ts.Expression } | undefined => {
     const callee = bare(call.expression);
     if (ts.isPropertyAccessExpression(callee))
       return { name: callee.name.text, on: callee.expression };
-    const at = ts.isIdentifier(callee) ? symbolOf(tree, callee)?.valueDeclaration : undefined;
+    const taken = ts.isIdentifier(callee) && takenOut.has(callee.text);
+    const at = taken ? symbolOf(tree, callee)?.valueDeclaration : undefined;
     if (!at || !ts.isBindingElement(at) || !ts.isObjectBindingPattern(at.parent)) return undefined;
     const owner = at.parent.parent;
     return ts.isVariableDeclaration(owner) && owner.initializer && moves(owner.initializer)
@@ -1173,7 +1268,7 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
     for (let before = -1; before !== movers.size;) {
       before = movers.size;
       hits = [];
-      walk(source, (n) => {
+      tagsCallsAndNamesIn(source).forEach((n) => {
         if ((historyMove(n) || names(n)) && !inQuestion(n))
           hits.push({ node: n, holder: holderOf(n) });
       });
@@ -1187,8 +1282,12 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
     }
   };
   if (own) judgeHome(own);
-  /** `address.navigate` of what a hook of `hands` gave. */
+  /** The names `home` writes as `{ navigate }`: only a property of such a name can be one it hands out. */
+  const shorthands = new Set<string>();
+  if (own) for (const n of shorthandsIn(own)) shorthands.add(n.name.text);
+  /** `address.navigate` of what a hook of `hands` gave. Asks for the type of what it stands on, so by name first. */
   const handed = (n: ts.Identifier): boolean => {
+    if (!shorthands.has(n.text)) return false;
     const at = ts.isPropertyAccessExpression(n.parent)
       ? tree.checker.getSymbolAtLocation(n)?.valueDeclaration
       : undefined;
@@ -1197,9 +1296,11 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
     return value !== undefined && movers.has(value);
   };
 
+  const mayName = namesFor(tree, [...d.straight, ...d.hands, ...d.mustAsk]);
   for (const [file, source] of tree.files)
-    walk(source, (n) => {
+    tagsCallsAndNamesIn(source).forEach((n) => {
       if (ts.isIdentifier(n)) {
+        if (!mayName.has(n.text) && !shorthands.has(n.text)) return;
         const parent = n.parent;
         if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) return;
         if (file !== d.home && handed(n)) {
@@ -1652,8 +1753,8 @@ export function checkDates(tree: Tree, d: DateNames): Report {
 export function filesWithHeadButton(tree: Tree, head: { tag: string; prop: string }): string[] {
   const files = new Set<string>();
   for (const source of tree.files.values())
-    walk(source, (n) => {
-      if (!isTag(n) || tagName(tree, n) !== head.tag) return;
+    tagsIn(source).forEach((n) => {
+      if (tagName(tree, n) !== head.tag) return;
       const given = attr(n, head.prop);
       if (given && !(given !== true && textOf(given) === "undefined")) files.add(pathOf(n));
     });
