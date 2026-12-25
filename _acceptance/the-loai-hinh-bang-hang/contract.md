@@ -164,19 +164,20 @@ từng dòng cũ và dòng mới ở `rang/cau-doi.json`. Mọi câu đòi khác
 **Vùng tệp và thứ tự.** Tệp mới: `src/modules/listings/ui/type-scope.ts`, `type-tabs.tsx`. Tệp sửa: `inventory-grid.tsx`, `inventory-rows.ts` (dòng mẫu
 chỉ có ở bản phát triển), `src/components/candidate/data-region.tsx`, `design/behaviors.md`, `design/decisions.yaml`, `design/release-notes.md`,
 `design/screens/inventory.yaml`, và các bài ở bảng trên. #438 (NQ-B) đang giữ bốn tệp trong số đó. Theo giám sát, chủ kho đã cho viết chồng lên nhánh
-của hàng trước từ 24/12 («Chốt 31/12»), nên có lời duyệt phạm vi là **viết mã ngay trên bản ghép thử của NQ-B** (`54044361d`), và ghép lại khi NQ-B có
-sha mới. **Chấm và đẩy thì chỉ sau khi #438 vào `main`.** #438 không chạm bài cũ nào ở bảng trên. Hàng này không chạm tệp nào của NQ-C:
-`status-menu.tsx`, `status-strip.tsx` giữ nguyên.
+của hàng trước từ 24/12 («Chốt 31/12»), nên có lời duyệt phạm vi là **viết mã ngay trên bản ghép thử của NQ-B** (`54044361d`), trừ `data-region.tsx`, và
+ghép lại khi NQ-B có sha mới. **Chấm và đẩy thì chỉ sau khi #438 vào `main`.** #438 không chạm bài cũ nào ở bảng trên. Hàng này không chạm tệp nào của
+NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
 
 NQ-B còn sửa thêm tám tệp trước khi chấm (giám sát báo chiều 25/12): `more.tsx`, `call-mode.tsx`, `quick-edit.tsx` trong `record-parts/`;
 `listing-record-edit.tsx`; `contacts-grid.tsx`, `owner-part.tsx` của Liên hệ; `record-panel.tsx`; có thể cả `form-dialog.tsx`. Hàng này không sửa tệp nào
-trong số ấy, nhưng bài đo có mở hồ sơ căn thì chạy qua chúng, nên việc chia làm ba đợt:
+trong số ấy, nhưng bài đo có mở hồ sơ căn thì chạy qua chúng. NQ-B cũng đang sửa phần sửa ô của `data-region.tsx`, quanh dòng 2090 và 2600, và thêm tệp
+`use-listing-cell-edit.tsx` (giám sát báo 15:12); dòng công cụ mà hàng này chạm nằm ở dòng 2623, sát ngay đó. Vì vậy việc chia làm ba đợt:
 
 | Lúc nào | Phần |
 | --- | --- |
-| ngay sau lời duyệt, trên `54044361d` | `type-scope.ts`, `type-tabs.tsx`, bài đơn vị của chúng, dòng mẫu ở `inventory-rows.ts`, phần nối ở `inventory-grid.tsx`, `data-region.tsx` (#438 chỉ thêm hai tên xuất ở cuối tệp, xa chỗ hàng này sửa), các dòng bài cũ của `rang/cau-doi.json` |
-| khi NQ-B có sha mới, dự kiến khoảng 17:30 ngày 25/12 | ba tệp chữ trong `design/`; các ca có hồ sơ của E2 và E3d; E2d, E3b; E4, E4b |
-| sau khi #438 vào `main` | đo nền, vòng chấm, đẩy |
+| ngay sau lời duyệt, trên `54044361d` | `type-scope.ts`, `type-tabs.tsx`, bài đơn vị của chúng, dòng mẫu ở `inventory-rows.ts`, phần nối ở `inventory-grid.tsx`, các dòng bài cũ của `rang/cau-doi.json`. Chỗ chạm `data-region.tsx` giữ thành một miếng vá nhỏ, chưa áp |
+| khi NQ-B có sha mới, từ 17:30, chậm nhất 18:30 ngày 25/12 | áp miếng vá `data-region.tsx`; ba tệp chữ trong `design/`; các ca có hồ sơ của E2 và E3d; E2d, E3b; E4, E4b |
+| sau khi #438 vào `main` | đo nền; **chạy khô `s4-args`** bằng lượt của dãy U, bắt buộc trước vòng 1 (chưa chạy lần nào: chiều 25/12 dãy khác giữ khoá chấm); vòng chấm; đẩy |
 
 **Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ tính từ
 lời duyệt, hay khoảng 5 tới 13 giờ tính từ lúc NQ-B vào `main`; số sau là ước chia ra, không có số đo. Cả hai dừng ở vòng chấm đạt, chưa gồm chờ ký,

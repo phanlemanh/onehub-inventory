@@ -155,6 +155,8 @@ Viết trong cùng thay đổi với mã, khi NQ-B có sha mới (NQ-B đang gi�
 
 - #438 (NQ-B) đang sửa `data-region.tsx`, `behaviors.md`, `decisions.yaml`, `release-notes.md`, và sẽ sửa thêm tám tệp của hồ sơ căn và Liên hệ. Phần nào
   viết lúc nào: bảng ở Notes của `contract.md`.
+- Khe `toolbarFilter` trong `data-region.tsx`, theo dòng của `54044361d`: khai báo ở 1021 và 1067 tới 1070, dải chip ở 2337 tới 2343, hàng công cụ trên
+  điện thoại ở 2430 tới 2442, dòng công cụ trên máy tính ở 2623. NQ-B đang sửa quanh 2090 và 2600, nên chỗ 2623 dễ va nhất khi áp miếng vá.
 - NQ-B đổi khung hồ sơ (`record-panel.tsx`), mà các số đo ở đây lấy trên `main` trước đó. Chiều 25/12 đã thử lại trên bản ghép của NQ-B lúc 14:29
   (`54044361d`): 32 ca có hồ sơ ở bảng §3 ra đúng từng số cũ; bỏ chip, tích ở ô lọc cột, «Xoá tất cả» vẫn giữ chữ đang gõ, nút trạng thái vẫn làm mất.
   NQ-B còn sửa đúng tệp khung ấy, nên khi nó có sha mới thì đo lại hai thứ ấy trước khi dựng phần có hồ sơ. Nếu đổi lọc tại chỗ cũng làm mất chữ thì
