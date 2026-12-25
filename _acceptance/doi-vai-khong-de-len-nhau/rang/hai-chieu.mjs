@@ -1,0 +1,117 @@
+// The red direction of each measure: breaks the rule one way at a time in a COPY of the tree, runs the measure there and
+// asks for its named message. Never run on the tree itself: the copy is named on the command line.
+//   node hai-chieu.mjs <folder of the copy> [name of a break …]
+// E7 breaks copies of the text inside its own test, so it is not here.
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const RULE = "src/modules/identity/members.ts";
+const DOOR = "src/modules/identity/members-http.ts";
+const DIALOG = "src/app/(app)/settings/members/member-dialogs.tsx";
+const SCREEN = "src/app/(app)/settings/members/members-screen.tsx";
+
+const COMPARE = '    if (!sameRoles(now, change.seen)) return { status: "conflict", roles: now };\n';
+const SAME = '    if (sameRoles(now, change.roles)) return { status: "ok" };\n';
+const LOCK = "    await client.query(LOCK_MEMBERS_SQL);\n";
+const HELD =
+  '    const held = await client.query("select roles from app.member_list() where user_id = $1", [\n      userId,\n    ]);\n';
+
+/** name: the measure, what it must print, and the edits [file, from, to]. */
+const BREAKS = {
+  "bo-phep-so": ["E1", "doi-vai-cu: vai vừa bỏ đã quay lại", [[RULE, COMPARE, ""]]],
+  "doc-truoc-khoa": [
+    "E3",
+    "doi-vai-cung-luc: hai lần đều được nhận",
+    [
+      [RULE, HELD, ""],
+      [RULE, LOCK, HELD + LOCK],
+    ],
+  ],
+  "thieu-la-cho-qua": [
+    "E4",
+    "doi-vai-thieu-bo-cu: thiếu bộ vai cũ mà vẫn ghi",
+    [
+      [DOOR, "z.object({ seen: RoleSet, roles", "z.object({ seen: RoleSet.optional(), roles"],
+      [RULE, "if (!sameRoles(now, change.seen))", "if (change.seen && !sameRoles(now, change.seen))"],
+    ],
+  ],
+  "so-theo-thu-tu": [
+    "E5",
+    "cùng bộ vai khác thứ tự bị từ chối",
+    [[RULE, "canonicalRoles(a).join() === canonicalRoles(b).join()", "a.join() === b.join()"]],
+  ],
+  "khong-nhan-bam-lai": ["E5", "bam-lai: bị báo về chính mình", [[RULE, SAME, ""]]],
+  "lo-nguoi-san-khac": [
+    "E6",
+    "người ngoài sàn bị lộ là đã đổi vai",
+    [[RULE, 'if (!row) return { status: "not-member" }', 'if (!row) return { status: "conflict", roles: [] }']],
+  ],
+  "moi-409-la-quan-tri-cuoi": [
+    "E2",
+    "câu báo sai lý do",
+    [[DIALOG, 'answer.error === "conflict" && answer.roles', 'answer.error === "khong" && answer.roles']],
+  ],
+  "gui-du-chua-chon-lai": [
+    "E2",
+    "nói đã đổi vai mà không đổi gì",
+    [[DIALOG, "if (stale && sameRoles(roles, seen)) {", "if (stale && !roles) {"]],
+  ],
+  "thay-theo-danh-sach": [
+    "E2",
+    "bộ vai đã thấy đổi theo danh sách đọc ngầm",
+    [[DIALOG, "JSON.stringify({ seen, roles })", "JSON.stringify({ seen: member.roles, roles })"]],
+  ],
+  "dong-giu-vai-cu": [
+    "E2",
+    "hộp mở lại trước khi danh sách đọc xong",
+    [[SCREEN, "onRoles={(roles) => setLoad((now) => withRoles(now, m.userId, roles))}", "onRoles={() => {}}"]],
+  ],
+};
+
+const [copy, ...only] = process.argv.slice(2);
+const own = realpathSync(fileURLToPath(new URL("../../..", import.meta.url)));
+if (!copy || realpathSync(copy) === own) {
+  console.error("name the folder of a copy of the tree, never the tree itself");
+  process.exit(2);
+}
+const unknown = only.filter((name) => !Object.hasOwn(BREAKS, name));
+if (unknown.length > 0) {
+  console.error(`no such break: ${unknown.join(", ")}`);
+  process.exit(2);
+}
+
+let wrong = 0;
+for (const name of only.length > 0 ? only : Object.keys(BREAKS)) {
+  const [measure, says, edits] = BREAKS[name];
+  const files = [...new Set(edits.map(([file]) => file))];
+  const before = Object.fromEntries(files.map((f) => [f, readFileSync(join(copy, f), "utf8")]));
+  const after = { ...before };
+  for (const [file, from, to] of edits) {
+    if (after[file].split(from).length !== 2) {
+      console.error(`${name}: the text to break is not there exactly once in ${file}`);
+      process.exit(2);
+    }
+    after[file] = after[file].replace(from, () => to);
+  }
+  let run;
+  try {
+    for (const f of files) writeFileSync(join(copy, f), after[f]);
+    run = spawnSync("bash", ["_acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh", measure], {
+      cwd: copy,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  } finally {
+    for (const f of files) writeFileSync(join(copy, f), before[f]);
+  }
+  const red = run.status === 1 && `${run.stdout}${run.stderr}`.includes(says);
+  if (!red) wrong += 1;
+  console.log(`${red ? "red as asked" : "NOT RED"} · ${name} · ${measure} exit ${run.status} · «${says}»`);
+}
+if (only.length === 0) {
+  const same = execFileSync("diff", ["-rq", join(own, "src"), join(copy, "src")], { encoding: "utf8" });
+  if (same) console.log(same);
+}
+process.exit(wrong > 0 ? 1 : 0);

@@ -152,8 +152,10 @@ async function savedByP(p: Page, t: Team, roles: Role[]) {
   expect(res.status()).toBe(200);
 }
 
-async function pictures(page: Page, info: TestInfo) {
+async function pictures(page: Page, info: TestInfo, now: readonly Role[]) {
   const folder = process.env["DOI_VAI_ANH"];
+  // The person who looks at the pictures compares the boxes with this line.
+  if (folder) console.log(`vai mới (${info.project.name}): ${now.map((r) => LABEL[r]).join(", ")}`);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.waitForTimeout(250);
@@ -202,7 +204,7 @@ test("doi-vai-bi-tu-choi: the later save is told, shows the new roles, and saves
   await expect(d.getByText(MEMBERS_COPY.lastAdmin(LABEL.CompanyAdmin))).toHaveCount(0);
   expect(await stored(t)).toEqual(["ListAgent"]);
   await boxesAre(d, await stored(t), "ô chọn sau khi bị từ chối");
-  await pictures(page, info);
+  await pictures(page, info, await stored(t));
 
   // Pressed again with nothing chosen: nothing is sent, and the screen does not say the roles changed.
   await save(d).click();
