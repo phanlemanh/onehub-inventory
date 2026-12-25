@@ -5,9 +5,9 @@ slug: cot-gia-hieu-phay-nghin
 risk_tier: T2
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-25
 design_doc: _acceptance/cot-gia-hieu-phay-nghin/design.md
 owner: phanlemanh@gmail.com
 ---
