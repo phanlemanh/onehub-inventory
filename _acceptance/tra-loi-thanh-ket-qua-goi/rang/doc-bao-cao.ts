@@ -16,6 +16,7 @@ import {
 import {
   CALLS,
   EVIDENCE,
+  ledgerOf,
   ownerOf,
   samplesOf,
 } from "../../../evals/tra-loi-thanh-ket-qua-goi/run";
@@ -50,7 +51,7 @@ const misses = missesOf(
   report,
   { model: modelName(), messages: hash, ...readingHash(), mark: MEASURED },
   checked,
-  { owner: ownerOf(), spent: new Purse(CALLS, { usd: 0, calls: 0 }).spent() },
+  { owner: ownerOf(), ledger: ledgerOf(), spent: new Purse(CALLS, { usd: 0, calls: 0 }).spent() },
 );
 if (pha === undefined) {
   console.log(`${report.model}, ${report.at}, ${report.calls} calls, ${report.usd} USD`);

@@ -17,7 +17,12 @@ import {
   type Result,
   type Sample,
 } from "../evals/tra-loi-thanh-ket-qua-goi/cham";
-import { measure, samplesOf, wordsOfSample } from "../evals/tra-loi-thanh-ket-qua-goi/run";
+import {
+  clientOf,
+  measure,
+  samplesOf,
+  wordsOfSample,
+} from "../evals/tra-loi-thanh-ket-qua-goi/run";
 import { ceilingFrom, costOf, mostOf, Purse } from "../evals/tra-loi-thanh-ket-qua-goi/tran";
 import { Progress } from "../evals/tra-loi-thanh-ket-qua-goi/tung-luot";
 import { type FakeClaude, startFakeClaude } from "./support/fake-claude-server";
@@ -28,7 +33,16 @@ const { samples, hash } = samplesOf();
 const version = { model: MODEL, messages: hash, words: "w", code: "c" };
 const at = "2026-12-25T00:00:00Z";
 const mark = { model: MODEL, words: "w", code: "c", at };
-const checked: LabelsChecked = { by: "[Tên]", at: "2026-12-25", messages: hash, wrong: [] };
+const LINE = "d-20261226T000000Z-1";
+const checked: LabelsChecked = {
+  by: "[Tên]",
+  at: "2026-12-25",
+  messages: hash,
+  line: LINE,
+  wrong: [],
+};
+const word = { id: LINE, decided_by: "[Tên]", dap_an: hash };
+const ledger = JSON.stringify(word);
 const spent = { usd: 6, calls: 480 };
 
 const right = (s: Sample, round: number): Result => ({
@@ -57,7 +71,13 @@ const misses = (
   now: Partial<Parameters<typeof missesOf>[2]> = {},
   labels = checked,
   of = {},
-) => missesOf(samples, r, { ...version, mark, ...now }, labels, { owner: "[Tên]", spent, ...of });
+) =>
+  missesOf(samples, r, { ...version, mark, ...now }, labels, {
+    owner: "[Tên]",
+    ledger,
+    spent,
+    ...of,
+  });
 /** The first `n` samples of a kind, by id. */
 const first = (n: number, kind: (s: Sample) => boolean) =>
   new Set(
@@ -155,6 +175,75 @@ describe("how the measure is judged", () => {
     expect(misses(report(), {}, { ...checked, messages: "0" })).toEqual([
       "labels checked on another set of messages",
     ]);
+  });
+});
+
+describe("the owner's word on the labels", () => {
+  const none = ["no line of the ledger holds the owner's word on these labels"];
+  it.each<[what: string, ledger: string, why: string[]]>([
+    ["is in no line", "", none],
+    ["is somebody else's", JSON.stringify({ ...word, decided_by: "[Tên khác]" }), none],
+    ["is of other messages", JSON.stringify({ ...word, dap_an: "0" }), none],
+    [
+      "is his leave to spend, not of the labels",
+      JSON.stringify({ ...word, dap_an: undefined }),
+      none,
+    ],
+    [
+      "was replaced",
+      `${ledger}\n${JSON.stringify({ id: "d-2", supersedes: LINE })}`,
+      [`the owner's word on the labels, line ${LINE}, was replaced`],
+    ],
+  ])("does not count when it %s", (_what, said, why) => {
+    expect(misses(report(), {}, checked, { ledger: said })).toEqual(why);
+  });
+});
+
+describe("the key the owner types", () => {
+  const KEY = "sk-ant-made-up-0000";
+  let server: FakeClaude;
+  beforeEach(async () => {
+    server = await startFakeClaude();
+  });
+  afterEach(() => server.stop());
+
+  it("is the one the calls carry, whatever this machine holds", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "of-the-machine");
+    vi.stubEnv("ANTHROPIC_AUTH_TOKEN", "of-the-machine");
+    await clientOf(server.url, () => Promise.resolve(KEY));
+    vi.unstubAllEnvs();
+    expect(server.requests.map((r) => [r.path, r.headers["authorization"]])).toEqual([
+      ["/v1/models?limit=1", `Bearer ${KEY}`],
+    ]);
+    expect(server.requests[0]!.raw + JSON.stringify(server.requests[0]!.headers)).not.toContain(
+      "of-the-machine",
+    );
+  });
+
+  it("stops at an empty one, and sends nothing", async () => {
+    await expect(clientOf(server.url, () => Promise.resolve(""))).rejects.toThrow(/Chưa có khoá/);
+    expect(server.requests).toEqual([]);
+  });
+
+  it.each([
+    [401, /không nhận khoá này/],
+    [404, /Chưa nối được/],
+  ])("stops when Claude answers %i, and says nothing of the key", async (status, why) => {
+    server.answer({ as: "status", status, message: KEY });
+    const err = await clientOf(server.url, () => Promise.resolve(KEY)).then(
+      () => null,
+      (e: Error) => e,
+    );
+    expect(err?.message).toMatch(why);
+    expect(String(err?.stack) + String(err?.cause)).not.toContain(KEY);
+  });
+
+  it("is refused through a pipe", async () => {
+    const terminal = process.stdin.isTTY;
+    process.stdin.isTTY = false;
+    await expect(clientOf(server.url)).rejects.toThrow(/not piped/);
+    process.stdin.isTTY = terminal;
+    expect(server.requests).toEqual([]);
   });
 });
 

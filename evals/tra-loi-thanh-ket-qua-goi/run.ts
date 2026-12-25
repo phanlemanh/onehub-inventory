@@ -3,8 +3,11 @@
  * it runs only on the owner's word, only after a person checked the labels, and stops at the owner's ceiling.
  *
  *   node --conditions=react-server --import tsx evals/tra-loi-thanh-ket-qua-goi/run.ts --loi-chu-kho <id> [--nua-le]
- *   … run.ts --may-gia [--vao <folder>] [--loi-chu-kho <id>]    a dry run against a stand-in server: no key, no money,
- *     its own files under .acceptance-runs/; with an id, under that line's ceiling
+ *   … run.ts --may-gia [--vao <folder>] [--loi-chu-kho <id>] [--hoi-khoa]    a dry run against a stand-in server: no
+ *     money, its own files under .acceptance-runs/; with an id, under that line's ceiling
+ *
+ * The key is typed by the owner, unseen, once everything else is in order, and lives in this process alone: it is read
+ * from no file and no variable, and written nowhere. --hoi-khoa asks for one in a dry run too, to try just that.
  *
  * --nua-le: the odd half once, for tuning. Without it: all of them three times, a round at a time, and a round that
  * fails ends the run there, since the report could not pass any more. Then the eight messages added later, a group of
@@ -49,6 +52,9 @@ import { isAnswered, Progress } from "./tung-luot";
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 export const RECORD = join(ROOT, "_acceptance/tra-loi-thanh-ket-qua-goi");
 export const EVIDENCE = join(RECORD, "evidence");
+const LEDGER = join(RECORD, "decisions.jsonl");
+/** Every decision of this row, the owner's own among them. */
+export const ledgerOf = (): string => readFileSync(LEDGER, "utf8");
 
 /** Every call sent for this row, and what it cost. */
 export const CALLS = join(EVIDENCE, "so-lan-do.jsonl");
@@ -309,6 +315,33 @@ async function added(of: Setting, samples: readonly Sample[], version: Version):
   return true;
 }
 
+/** The terminal shows nothing of what is typed, and a pipe is refused: the command before it would keep the key. */
+async function askUnseen(question: string): Promise<string> {
+  if (!process.stdin.isTTY) throw new Error("refused: the key is typed in a terminal, not piped");
+  const from = "../../tools/deploy/dat-khoa.mjs";
+  const { terminalAsk } = (await import(from)) as { terminalAsk: () => typeof askUnseen };
+  return terminalAsk()(question);
+}
+
+/** A client with the key the owner types, once Claude took that key. */
+export async function clientOf(baseURL: string, ask = askUnseen): Promise<Anthropic> {
+  const apiKey = await ask("Dán khoá Claude rồi bấm Enter (chữ dán không hiện ra):");
+  if (!apiKey) throw new Error("Chưa có khoá, nên chưa gọi lần nào. Chạy lại lệnh này.");
+  // The address by name: a variable of this machine may point the client at a stand-in. No log of the SDK, no other token.
+  const client = new Anthropic({ baseURL, apiKey, authToken: null, logLevel: "off" });
+  // Free of charge, and it says at once whether the key is good: a bad one would cost eight calls of the ledger.
+  await client.get("/v1/models?limit=1", { maxRetries: 1, timeout: 15_000 }).catch((err) => {
+    const status = err instanceof Anthropic.APIError ? err.status : undefined;
+    throw new Error(
+      status === 401 || status === 403
+        ? `Claude không nhận khoá này (mã ${status}), nên chưa gọi lần nào. Xem lại khoá rồi chạy lại lệnh này.`
+        : `Chưa nối được với Claude (${status ? `mã ${status}` : "mạng"}), nên chưa gọi lần nào. Chạy lại lệnh này.`,
+    );
+  });
+  console.log("Khoá dùng được. Bắt đầu đo.");
+  return client;
+}
+
 async function main(args: string[]): Promise<number> {
   const fake = args.includes("--may-gia");
   const half = args.includes("--nua-le");
@@ -319,8 +352,7 @@ async function main(args: string[]): Promise<number> {
 
   const owner = ownerOf();
   const id = valueOf(args, "--loi-chu-kho");
-  const allowed = () =>
-    ceilingFrom(readFileSync(join(RECORD, "decisions.jsonl"), "utf8"), id ?? "", owner);
+  const allowed = () => ceilingFrom(ledgerOf(), id ?? "", owner);
   let client: LLMClient;
   let ceiling;
   let out = EVIDENCE;
@@ -328,12 +360,17 @@ async function main(args: string[]): Promise<number> {
   if (fake) {
     const { startFakeClaude } = await import("../../tests/support/fake-claude-server");
     const answer = rightAnswers([...samples, ...more.samples]);
-    const server = await startFakeClaude((r) => ({
-      as: "json",
-      value: answer(String(r.body.messages?.[0]?.content)),
-    }));
+    const server = await startFakeClaude((r) =>
+      // As Claude does with a key it does not know; the stand-in knows one by its first letters.
+      args.includes("--hoi-khoa") &&
+      !String(r.headers["authorization"]).startsWith("Bearer sk-ant-")
+        ? { as: "status", status: 401 }
+        : { as: "json", value: answer(String(r.body.messages?.[0]?.content)) },
+    );
     stop = server.stop;
-    client = new Anthropic({ baseURL: server.url, apiKey: "stand-in" });
+    client = args.includes("--hoi-khoa")
+      ? await clientOf(server.url)
+      : new Anthropic({ baseURL: server.url, apiKey: "stand-in" });
     ceiling = id === undefined ? { usd: 1_000, calls: 100_000 } : allowed();
     const folder = basename(valueOf(args, "--vao") ?? `may-gia-${Date.now()}`);
     out = join(ROOT, ".acceptance-runs/tra-loi-thanh-ket-qua-goi", folder);
@@ -346,12 +383,10 @@ async function main(args: string[]): Promise<number> {
     const labels = missesOfLabels(
       existsSync(checkedFile) ? readJson<LabelsChecked>(checkedFile) : null,
       hash,
-      owner,
+      { owner, ledger: ledgerOf() },
     );
     if (labels.length) throw new Error(`refused: ${labels.join("; ")}`);
-    if (!process.env["ANTHROPIC_API_KEY"]) throw new Error("set ANTHROPIC_API_KEY first");
-    // The address by name: a variable of this machine may point the client at a stand-in.
-    client = new Anthropic({ baseURL: "https://api.anthropic.com" });
+    client = await clientOf("https://api.anthropic.com");
   }
 
   const purse = new Purse(fake ? join(out, "so-lan-do.jsonl") : CALLS, ceiling);
@@ -389,6 +424,11 @@ async function main(args: string[]): Promise<number> {
     await runAdded();
     return passed ? 0 : 1;
   } finally {
+    const { usd, calls } = purse.spent();
+    console.log(
+      `\nĐã tiêu tới nay: ${usd.toFixed(2)} trên ${ceiling.usd} USD, ${calls} trên ${ceiling.calls} lần gọi. ` +
+        `Đứt giữa chừng thì chạy lại đúng lệnh này, máy đo tiếp từ chỗ dừng.`,
+    );
     await stop();
   }
 }

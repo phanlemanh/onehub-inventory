@@ -58,6 +58,8 @@ export interface LabelsChecked {
   by: string;
   at: string;
   messages: string;
+  /** The line of the ledger of decisions that holds this person's own words on the labels. */
+  line: string;
   /** Labels this person found wrong. They are put right, and looked at again, before anything is measured. */
   wrong: string[];
 }
@@ -161,11 +163,21 @@ export function missesOfSamples(samples: readonly Sample[]): string[] {
 export function missesOfLabels(
   checked: LabelsChecked | null,
   messages: string,
-  owner: string,
+  { owner, ledger }: { owner: string; ledger: string },
 ): string[] {
   if (!checked || !owner || checked.by !== owner || !checked.at?.trim())
     return ["labels not checked by the owner"];
   if (checked.messages !== messages) return ["labels checked on another set of messages"];
+  const lines = ledger
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as Record<string, unknown>);
+  const word = lines.find((l) => l["id"] === checked.line);
+  // The line names the very messages it speaks of: the leave to spend is a line of the owner's too, and says nothing of them.
+  if (!word || word["decided_by"] !== owner || word["dap_an"] !== messages)
+    return ["no line of the ledger holds the owner's word on these labels"];
+  if (lines.some((l) => l["supersedes"] === checked.line))
+    return [`the owner's word on the labels, line ${checked.line}, was replaced`];
   if (!Array.isArray(checked.wrong)) return ["labels checked, but not said which are wrong"];
   return checked.wrong.length ? [`labels found wrong: ${checked.wrong.join(", ")}`] : [];
 }
@@ -188,9 +200,9 @@ export function missesOf(
   report: Report,
   now: Version & { mark: { model: string; words: string; code: string; at: string } | null },
   checked: LabelsChecked | null,
-  of: { owner: string; spent: { usd: number; calls: number } },
+  of: { owner: string; ledger: string; spent: { usd: number; calls: number } },
 ): string[] {
-  const out = [...missesOfSamples(samples), ...missesOfLabels(checked, now.messages, of.owner)];
+  const out = [...missesOfSamples(samples), ...missesOfLabels(checked, now.messages, of)];
   if (report.fake) out.push("measured against the stand-in server");
   for (const key of ["model", "messages", "words", "code"] as const)
     if (report[key] !== now[key]) out.push(`measured another version: ${key}`);
