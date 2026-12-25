@@ -73,14 +73,12 @@ type Props = { people: Read | null; children: ReactNode };
  * another company the page starts anew, as the drafts do: nothing of the one before stays, and its late answers are nobody's.
  */
 export function ZaloPeople(props: Props) {
-  const drafts = useDrafts();
-  const [page, setPage] = useState({ drafts, turn: 0 });
-  if (page.drafts !== drafts) setPage({ drafts, turn: page.turn + 1 });
-  return <Page key={page.turn} {...props} />;
+  return <Page key={useDrafts().id} {...props} />;
 }
 
 function Page({ people, children }: Props) {
-  const [held] = useState(() => new People(people));
+  const drafts = useDrafts();
+  const [held] = useState(() => new People(people, drafts));
   useEffect(() => held.list(people), [held, people]);
   const state = useSyncExternalStore(held.subscribe, held.snapshot, held.snapshot);
   const slots = useMemo(() => (state.offer ? slotsOf(held, state) : null), [held, state]);

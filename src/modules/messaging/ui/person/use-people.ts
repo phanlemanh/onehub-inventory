@@ -17,8 +17,7 @@ import {
 } from "../../relation";
 import { lookupSentence } from "../inbox/copy";
 import type { Drafts } from "../inbox/drafts";
-import { ask } from "../inbox/inbox-api";
-import { ended, nobodyKnows, settle, type Settled } from "../inbox/press";
+import { askFor, ended, nobodyKnows, settle, type Ask, type Settled } from "../inbox/press";
 import { notFoundSentence, notGoneSentence, PERSON_COPY } from "./copy";
 
 /** Who the last lookup found, for the one who pressed. */
@@ -103,7 +102,18 @@ export class People {
   /** Nobody is signed in any more, as far as the last answer goes. */
   out = false;
 
-  constructor(private given: ZaloPeople | null) {
+  /** The session is another person's now, or another company's: nothing is shown any more. */
+  private left = false;
+  private readonly ask: Ask;
+
+  constructor(
+    private given: ZaloPeople | null,
+    private readonly drafts: Drafts,
+  ) {
+    this.ask = askFor(drafts, () => {
+      this.put({ offer: null, relations: null, spots: {}, typed: {}, boxes: {} });
+      this.left = true;
+    });
     this.state = {
       offer: given?.offer ?? null,
       relations: given?.relations ?? null,
@@ -118,6 +128,7 @@ export class People {
   };
   snapshot = () => this.state;
   private put(change: Partial<State>) {
+    if (this.left) return;
     this.state = { ...this.state, ...change };
     for (const listener of this.listeners) listener();
   }
@@ -207,7 +218,7 @@ export class People {
   /** Our own server's word on one owner; the network is not asked. False when it did not answer. */
   read = async (contactId: string): Promise<boolean> => {
     const edits = this.edits.get(contactId);
-    const answer = await ask<Omit<ZaloPeople, "relations"> & { relation: RelationView }>(
+    const answer = await this.ask<Omit<ZaloPeople, "relations"> & { relation: RelationView }>(
       `/relations/${contactId}`,
     );
     // Asked before an edit: the read that the edit started speaks for the contact as it is now.
@@ -259,7 +270,7 @@ export class People {
     const requestId = crypto.randomUUID();
     const press = { again: false, over: () => {} };
     const placed = await settle(press, () =>
-      ask<{ taskId: string }>(path, "POST", { ...body, requestId }),
+      this.ask<{ taskId: string }>(path, "POST", { ...body, requestId }),
     );
     if (placed.ok) return this.result(placed.body.taskId);
     if (this.closed(placed.why, "lookRoom")) return {};
@@ -269,7 +280,7 @@ export class People {
   }
   private async result(taskId: string): Promise<End> {
     let barred = false;
-    const end = await ended<LookupView>(`/lookups/${taskId}`, () => (barred = true));
+    const end = await ended<LookupView>(this.ask, `/lookups/${taskId}`, () => (barred = true));
     if (end === "signed-out") return this.signedOut();
     if (end?.state === "found")
       return { taskId, found: end, until: Date.now() + (end.leftMs ?? NAME_MS) };
@@ -334,7 +345,7 @@ export class People {
     const { taskId } = end;
     const press = { again: false, over: () => {} };
     const tied = await settle(press, () =>
-      ask<{ linked: "linked" | "missed" | "attached" }>(`/lookups/${taskId}`, "POST", {
+      this.ask<{ linked: "linked" | "missed" | "attached" }>(`/lookups/${taskId}`, "POST", {
         contactId,
       }),
     );
@@ -347,12 +358,12 @@ export class People {
   }
 
   /** Opens the greeting for the person the block speaks of at this press. */
-  open = (contactId: string, drafts: Drafts) => {
+  open = (contactId: string) => {
     const view = this.state.relations?.[contactId];
     if (!view?.conversationId || !this.state.offer) return;
     const { conversationId } = view;
     const opened = this.state.offer.greeting;
-    drafts.begin(conversationId, "greeting", opened);
+    this.drafts.begin(conversationId, "greeting", opened);
     this.box(contactId, { conversationId, view, opened });
   };
   close = (contactId: string) => this.put({ boxes: without(this.state.boxes, contactId) });
@@ -361,20 +372,15 @@ export class People {
   }
 
   /** One press, one invitation (SP-3), to the conversation the box was opened for. True once the box is closed. */
-  invite = async (
-    contactId: string,
-    name: string,
-    greeting: string,
-    drafts: Drafts,
-  ): Promise<boolean> => {
+  invite = async (contactId: string, name: string, greeting: string): Promise<boolean> => {
     const box = this.state.boxes[contactId];
     if (!box || box.sending) return false;
     const { problem: _problem, ...open } = box;
     const { conversationId } = box;
     this.box(contactId, { ...open, sending: true });
-    const press = drafts.press(conversationId, "greeting", greeting);
+    const press = this.drafts.press(conversationId, "greeting", greeting);
     const placed = await settle(press, () =>
-      ask<{ taskId: string }>("/invitations", "POST", {
+      this.ask<{ taskId: string }>("/invitations", "POST", {
         requestId: press.id,
         conversationId,
         greeting,
@@ -402,6 +408,7 @@ export class People {
       return stay(unplaced(placed));
     }
     const end = await ended<{ state: string; why?: string; now?: string; at?: string }>(
+      this.ask,
       `/tasks/${placed.body.taskId}`,
       () => this.bar(contactId),
     );
@@ -421,7 +428,7 @@ export class People {
       },
     });
     if (end?.state === "done") {
-      drafts.forget(conversationId, "greeting");
+      this.drafts.drop(conversationId, "greeting");
       if (end.now === "friend") return over({ ...box.view, relation: "friend" });
       await over(asked("asked"));
       notifyResult({ message: PERSON_COPY.sent(name) });

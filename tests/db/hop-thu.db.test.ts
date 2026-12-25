@@ -2,12 +2,16 @@
 // with an owner, and where it goes when the unit, the contact or the number changes.
 //   «ai doc duoc» — role × table × command against the table written here; the keeper of the unit of now, and nobody else.
 //   «tin di va ghi chu» — no way to an outgoing message but the one function, and none from a note to Zalo.
+//   «ten nguoi viet» — a message and a note carry the name of the person who writes, or they are refused.
 //   «theo lien he» — merge, erase, a number removed; and a company without Zalo does not notice any of it.
 //   «vai cua dich vu» — what the role behind the functions can reach, compared with the catalog.
 //   «mo hinh khop bang» — the three entities of the ontology say what the three tables say.
 import { execFileSync } from "node:child_process";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { addNote } from "@/modules/messaging/conversation-store";
+import { placeTask } from "@/modules/messaging/tasks";
 
 import { asPerson, dropWorld, type Person, type World } from "./bang-quyen-world";
 import {
@@ -21,6 +25,7 @@ import {
   lookUp,
   mergeContacts,
   message,
+  nameOf,
   one,
   outcome,
   own,
@@ -36,6 +41,8 @@ import {
   inboxWorld,
 } from "./hop-thu-world";
 
+vi.mock("server-only", () => ({}));
+
 const worlds: World[] = [];
 afterEach(async () => {
   for (const w of worlds.splice(0)) await dropWorld(w);
@@ -50,10 +57,13 @@ const note = (w: World, who: Person, conversation: string, author: Person = who)
   as(w, who, (c) =>
     c.query(
       `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
-       values ($1, $2, 'note', $3, '[Tên] ' || $4, 'Chủ muốn bán nhanh', gen_random_uuid())`,
-      [w.A, conversation, w.id[author], author],
+       select $1, $2, 'note', $3, name, 'Chủ muốn bán nhanh', gen_random_uuid()
+         from company_members where user_id = $3`,
+      [w.A, conversation, w.id[author]],
     ),
   );
+const rename = (w: World, who: Person, name: string) =>
+  w.db.owner.query("update company_members set name = $2 where user_id = $1", [w.id[who], name]);
 /** What a person sees: the kind and author of each entry, in order. */
 const seen = async (w: World, who: Person) =>
   (
@@ -132,10 +142,11 @@ describe("ai doc duoc", () => {
 
   it("a conversation follows the unit: its new keeper reads every line, names and notes, and the old one none", async () => {
     const w = await make("doi_nguoi");
+    await rename(w, "LA", "[Tên] LA");
     const { conversation, listing } = await talk(w);
     await note(w, "LA", conversation);
     await send(w, "LA", conversation, "Còn anh nhé");
-    const all = ["in", "note [Tên] LA", "out [Tên]"];
+    const all = ["in", "note [Tên] LA", "out [Tên] LA"];
     expect(await seen(w, "LA")).toEqual(all);
     expect(await seen(w, "X"), "X reads it").toEqual([]);
     await handOver(w, listing, "X");
@@ -225,6 +236,149 @@ describe("tin di va ghi chu", () => {
     expect(await insert("kind, author_user_id, author_name", `'note', '${w.id.X}', '[Tên]'`)).toBe(
       "42501",
     );
+  });
+
+  describe("ten nguoi viet", () => {
+    const REFUSED = "conversation_entries: not the name of the person who writes";
+    const refusal = (run: Promise<unknown>) =>
+      run.then(
+        () => "stored",
+        (e: Error) => e.message,
+      );
+    /** A note and a message by LA under `name`, straight at the database. */
+    const both = async (w: World, conversation: string, name: string) => [
+      await refusal(
+        as(w, "LA", (c) =>
+          c.query(
+            `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
+             values ($1, $2, 'note', $3, $4, 'chữ', gen_random_uuid())`,
+            [w.A, conversation, w.id.LA, name],
+          ),
+        ),
+      ),
+      await refusal(send(w, "LA", conversation, "chữ", { author: name })),
+    ];
+
+    it("a message or a note under another person's name is refused, and leaves no line and no task", async () => {
+      const w = await make("ten_khac");
+      await rename(w, "LA", "[Tên] LA");
+      await rename(w, "X", "[Tên] X");
+      const { conversation } = await talk(w);
+      expect(await both(w, conversation, "[Tên] X")).toEqual([REFUSED, REFUSED]);
+      // What stands where the person has no name on record.
+      expect(await both(w, conversation, "—")).toEqual([REFUSED, REFUSED]);
+      expect(await seen(w, "LA")).toEqual(["in"]);
+      expect(await rows(w, "select 1 from messaging_tasks where kind = 'send-text'")).toEqual([]);
+      expect(await both(w, conversation, "[Tên] LA")).toEqual(["stored", "stored"]);
+    });
+
+    it("the check reads the members itself, whichever role writes, and nobody can call it", async () => {
+      const w = await make("ten_ai_doc");
+      const f = "'app.messaging_author_name()'";
+      expect(
+        await one(
+          w,
+          `select pg_get_userbyid(proowner) as owner, prosecdef as own_rights,
+                  has_function_privilege('quy_hang_app', oid, 'execute')
+                    or has_function_privilege('quy_hang_messaging', oid, 'execute') as callable,
+                  has_any_column_privilege('quy_hang_messaging', 'company_members', 'select') as service_reads
+             from pg_proc where oid = ${f}::regprocedure`,
+        ),
+      ).toEqual({
+        owner: "quy_hang_identity",
+        own_rights: true,
+        callable: false,
+        service_reads: false,
+      });
+      const { conversation } = await talk(w);
+      const name = await nameOf(w, "LA");
+      expect(await both(w, conversation, name)).toEqual(["stored", "stored"]);
+      // Under the rights of whoever writes it could not answer: the service's role reads no member.
+      await w.db.owner.query("alter function app.messaging_author_name() security invoker");
+      await w.db.owner.query(`grant execute on function app.messaging_author_name() to public`);
+      expect(await both(w, conversation, name)).toEqual([
+        "stored",
+        "permission denied for table company_members",
+      ]);
+    });
+
+    it("a name of the other company is not a name here", async () => {
+      const w = await make("ten_san_khac");
+      await w.db.owner.query(
+        "update company_members set name = '[Tên] ' || case company_id when $1 then 'A' else 'B' end where user_id = $2",
+        [w.A, w.id.X],
+      );
+      const { conversation, listing } = await talk(w);
+      await handOver(w, listing, "X");
+      const write = (author: string) => refusal(send(w, "X", conversation, "chữ", { author }));
+      expect([await write("[Tên] B"), await write("[Tên] A")]).toEqual([REFUSED, "stored"]);
+    });
+
+    it("a person renamed in the middle writes on under the new name; the lines before keep the old one", async () => {
+      const w = await make("doi_ten");
+      await rename(w, "LA", "[Tên] cũ");
+      const { conversation } = await talk(w);
+      const write = () =>
+        as(w, "LA", async (c) => {
+          const who = { userId: w.id.LA, companyId: w.A };
+          const written = { requestId: crypto.randomUUID(), text: "chữ" };
+          return [
+            typeof (await addNote(c, who, conversation, written)),
+            (
+              await placeTask(c, {
+                kind: "send-text",
+                conversationId: conversation,
+                text: "chữ",
+                requestId: crypto.randomUUID(),
+              })
+            ).placed,
+          ];
+        });
+      expect(await write()).toEqual(["object", true]);
+      await rename(w, "LA", "[Tên] mới");
+      expect(await write()).toEqual(["object", true]);
+      expect(await seen(w, "LA")).toEqual([
+        "in",
+        "note [Tên] cũ",
+        "out [Tên] cũ",
+        "note [Tên] mới",
+        "out [Tên] mới",
+      ]);
+    });
+
+    it("a note sent again after its writer was renamed is the note kept the first time", async () => {
+      const w = await make("doi_ten_gui_lai");
+      await rename(w, "LA", "[Tên] cũ");
+      const { conversation } = await talk(w);
+      const written = { requestId: crypto.randomUUID(), text: "chữ" };
+      const write = () =>
+        as(w, "LA", (c) => addNote(c, { userId: w.id.LA, companyId: w.A }, conversation, written));
+      const first = await write();
+      await rename(w, "LA", "[Tên] mới");
+      expect(await write()).toEqual(first);
+      // Sent again under the name read before the change: nothing new is kept, so no name is asked.
+      const again = as(w, "LA", (c) =>
+        c.query(
+          `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
+           values ($1, $2, 'note', $3, '[Tên] cũ', 'chữ', $4) on conflict (company_id, request_id) do nothing`,
+          [w.A, conversation, w.id.LA, written.requestId],
+        ),
+      );
+      expect(await refusal(again)).toBe("stored");
+      expect(await seen(w, "LA")).toEqual(["in", "note [Tên] cũ"]);
+    });
+
+    it("what an owner of a unit writes asks nobody's name", async () => {
+      const w = await make("ten_tin_toi");
+      const { conversation } = await talk(w);
+      await rename(w, "LA", "[Tên] LA");
+      await w.db.owner.query(
+        `insert into conversation_entries (company_id, conversation_id, kind, text, message_ref)
+         values ($1, $2, 'in', 'chữ', 'm-ten')`,
+        [w.A, conversation],
+      );
+      expect(await seen(w, "LA")).toEqual(["in", "in"]);
+    });
   });
 
   it("no role turns a note into a message, nor gives one to Zalo", async () => {

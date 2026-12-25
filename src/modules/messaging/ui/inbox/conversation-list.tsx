@@ -36,18 +36,27 @@ const ON_CARD: Record<Card, (row: ConversationRow) => boolean> = {
   done: (row) => row.status === "done",
 };
 
-/** Who a search finds, by name or unit code, on every card; an owner is listed only while they have no conversation. */
+/** Someone wrote whom nobody recognised yet, and this owner has more numbers than the one they were found by. */
+const mayBeHeld = (inbox: InboxView, owner: Owner) => inbox.held && owner.phones > 1;
+
+/**
+ * Who a search finds, by name or unit code, on every card. An owner is listed while they have no conversation; one who has is
+ * listed apart, while a message that is held may have come from another of their numbers.
+ */
 export function matching(
-  { conversations, owners }: InboxView,
+  inbox: InboxView,
   query: string,
-): { conversations: ConversationRow[]; owners: Owner[] } {
+): { conversations: ConversationRow[]; owners: Owner[]; talking: Owner[] } {
+  const { conversations, owners } = inbox;
   const asked = foldCode(query);
   const fits = (of: { name: string; units: string[] }) =>
     [of.name, ...of.units].some((text) => foldCode(text).includes(asked));
-  const talking = new Set(conversations.map((row) => row.contactId));
+  const talks = new Set(conversations.map((row) => row.contactId));
+  const asWell = (owner: Owner) => talks.has(owner.contactId);
   return {
     conversations: conversations.filter(fits),
-    owners: owners.filter((owner) => !talking.has(owner.contactId) && fits(owner)),
+    owners: owners.filter((owner) => !asWell(owner) && fits(owner)),
+    talking: owners.filter((owner) => asWell(owner) && fits(owner) && mayBeHeld(inbox, owner)),
   };
 }
 
@@ -75,7 +84,10 @@ export function ConversationList({
   const searching = query.trim() !== "";
   const found = searching ? matching(inbox, query) : null;
   const rows = found?.conversations ?? conversations.filter(ON_CARD[card]);
-  const owners = found?.owners ?? [];
+  const groups = [
+    { title: INBOX_COPY.others, owners: found?.owners ?? [], talking: false },
+    { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
+  ].filter((group) => group.owners.length > 0);
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
 
   return (
@@ -128,13 +140,13 @@ export function ConversationList({
               />
             ))}
           </ul>
-        ) : owners.length === 0 ? (
+        ) : groups.length === 0 ? (
           <Nobody searching={searching} atAll={conversations.length === 0} />
         ) : null}
-        {owners.length > 0 ? (
-          <section className="flex flex-col gap-1">
-            <h2 className="px-3 text-xs font-medium text-muted-foreground">{INBOX_COPY.others}</h2>
-            {noFind ? (
+        {groups.map(({ title, owners, talking }, n) => (
+          <section key={title} className="flex flex-col gap-1">
+            <h2 className="px-3 text-xs font-medium text-muted-foreground">{title}</h2>
+            {noFind && n === 0 ? (
               <div className="px-3">
                 <Notice icon={LockIcon}>{noFind}</Notice>
               </div>
@@ -146,12 +158,14 @@ export function ConversationList({
                   owner={owner}
                   search={lookups.of(owner.contactId)}
                   canFind={!noFind}
+                  talking={talking}
+                  more={mayBeHeld(inbox, owner)}
                   onFind={() => void lookups.lookUp(owner.contactId, owner.phones)}
                 />
               ))}
             </ul>
           </section>
-        ) : null}
+        ))}
       </div>
     </div>
   );
@@ -251,20 +265,27 @@ function OwnerRow({
   owner,
   search,
   canFind,
+  talking,
+  more,
   onFind,
 }: {
   owner: Owner;
   search: Search;
   canFind: boolean;
+  /** They have a conversation already. */
+  talking: boolean;
+  /** Another number is worth a lookup though they were found. */
+  more: boolean;
   onFind: () => void;
 }) {
   const found = owner.found || search.end === "found";
-  const offered = canFind && !found && owner.phones > 0;
-  const instead = found
-    ? INBOX_COPY.foundSilent
-    : owner.phones === 0
-      ? INBOX_COPY.noPhone
-      : undefined;
+  const offered = canFind && (!found || more) && owner.phones > 0;
+  const instead =
+    found && !talking
+      ? INBOX_COPY.foundSilent
+      : owner.phones === 0
+        ? INBOX_COPY.noPhone
+        : undefined;
   return (
     <li className="flex flex-col gap-1 px-3 py-2 text-sm">
       <div className="flex items-center gap-3">

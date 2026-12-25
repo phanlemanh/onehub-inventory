@@ -2,6 +2,7 @@
 import { vi } from "vitest";
 
 import type { RelationView, ZaloOffer } from "../../relation";
+import { TAB_OWNER } from "../../tab-owner";
 
 export const API = "/api/v1/messaging";
 export type Call = { method: string; path: string; body: Record<string, unknown> | undefined };
@@ -47,8 +48,11 @@ export const invited = (
 /** Stands in for the server; `answers` may be changed while a test runs. */
 export function doors(answers: Answers) {
   const calls: Call[] = [];
+  /** For whom each call said its page was drawn. */
+  const owners: (string | null)[] = [];
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
+    owners.push(new Headers(init.headers).get(TAB_OWNER));
     calls.push({
       method,
       path: path.slice(API.length),
@@ -63,6 +67,7 @@ export function doors(answers: Answers) {
   });
   return {
     calls,
+    owners,
     to: (door: string) => calls.filter((c) => `${c.method} ${c.path}` === door),
   };
 }

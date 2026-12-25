@@ -15,6 +15,7 @@ import {
 } from "./conversation-store";
 import { errorCode } from "./service-http";
 import { LIMITS } from "./service-protocol";
+import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
 import { readOutcome } from "./tasks";
 
 export interface InboxDeps {
@@ -47,6 +48,8 @@ const STATUS = {
 } as const;
 type Problem = keyof typeof STATUS;
 const error = (code: Problem) => Response.json({ error: code }, { status: STATUS[code] });
+
+const refused = (why: unknown) => Response.json({ error: "conflict", why }, { status: 409 });
 
 export const Id = z.uuid();
 const Seq = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
@@ -90,6 +93,9 @@ export function personDoor(deps: InboxDeps, what: string) {
       try {
         const door = await deps.door(req, action);
         if (typeof door === "string") return error(door);
+        const drawnFor = req.headers.get(TAB_OWNER);
+        if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
+          return refused(ANOTHER_OWNER);
         if (id !== null && !Id.safeParse(id).success) return error("not-found");
         const parsed = body.safeParse(await read(req));
         if (!parsed.success) return error("bad-request");
@@ -98,8 +104,7 @@ export function personDoor(deps: InboxDeps, what: string) {
         );
         if (typeof result === "string") return error(result);
         // Refused by a rule of the conversation or of the day: the screen says which one.
-        if ("refused" in result)
-          return Response.json({ error: "conflict", why: result.refused }, { status: 409 });
+        if ("refused" in result) return refused(result.refused);
         return Response.json(result, { headers: { "cache-control": "no-store" } });
       } catch (err) {
         console.error(`[messaging] ${what} call failed:`, errorCode(err));

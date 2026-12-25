@@ -15,7 +15,6 @@ import { readPhone } from "@/modules/contacts";
 
 import { standing } from "../../relation";
 import { noFindSentence } from "../inbox/copy";
-import { useDrafts } from "../inbox/drafts";
 import { PERSON_COPY as C, relationSentence } from "./copy";
 import { GreetingBox } from "./greeting-box";
 import { Locked } from "./locked";
@@ -110,7 +109,6 @@ export function ZaloPerson({
   onInvite?: (conversationId: string) => void;
 }) {
   const here = usePeople();
-  const drafts = useDrafts();
   const block = useRef<HTMLDivElement>(null);
   const invite = useRef<HTMLButtonElement>(null);
   const [people, state] = here ?? [];
@@ -198,7 +196,7 @@ export function ZaloPerson({
           size="sm"
           data-action="sendFriendInvitation"
           onClick={() => {
-            people.open(contactId, drafts);
+            people.open(contactId);
             onInvite?.(spoken.conversationId!);
           }}
         >
@@ -228,7 +226,7 @@ export function ZaloPerson({
           locked={locked}
           main={live}
           onSend={(greeting) =>
-            void people.invite(contactId, name, greeting, drafts).then((over) => {
+            void people.invite(contactId, name, greeting).then((over) => {
               if (over && document.activeElement === document.body) focus(block);
             })
           }

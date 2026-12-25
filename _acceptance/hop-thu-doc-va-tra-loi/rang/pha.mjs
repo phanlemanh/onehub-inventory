@@ -160,6 +160,39 @@ const FILES = [
     db("tests/db/hop-thu-viec.db.test.ts", "a removed person"),
   ],
   [
+    "E3",
+    "the row of a conversation that is gone waits for the next turn of the list",
+    ["404 asks for the list at once"],
+    [
+      "src/modules/messaging/ui/inbox/use-inbox.ts",
+      "if (!this.shown.missing) void this.readList();",
+      "",
+    ],
+    unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
+  ],
+  [
+    "E3",
+    "a person who is no list agent any more keeps what was read",
+    ["403, and then forbidden 500: nothing that was read comes back"],
+    [
+      "src/modules/messaging/ui/inbox/use-inbox.ts",
+      'if (why === "signed-out" || why === "forbidden") return',
+      'if (why === "signed-out") return',
+    ],
+    unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
+  ],
+  [
+    "E4",
+    "the database takes a message under any name",
+    ["not the name of the person who writes"],
+    [
+      MIGRATION,
+      "for each row when (new.kind in ('out', 'note')) execute function app.messaging_author_name()",
+      "for each row when (false) execute function app.messaging_author_name()",
+    ],
+    db("tests/db/hop-thu.db.test.ts", "a message or a note under another person's name"),
+  ],
+  [
     "E5",
     "a person no row can hold reaches the database",
     ["messaging_tasks_zalo_user_check"],

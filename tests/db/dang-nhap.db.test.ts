@@ -625,10 +625,12 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // owner approved at Gate 1.5, _acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl d-20261218T133740Z-22): 30 + 2,
     // and row ZL-2's contact of a number, right asked again when a message leaves, and names of the company's admins
     // (migration 072: app.messaging_contact_for_phone, app.messaging_still_allowed, app.company_admin_names; in the plan
-    // the owner approved at Gate 1.5, _acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl d-20261224T044759Z-29): 32 + 3;
+    // the owner approved at Gate 1.5, _acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl d-20261224T044759Z-29), and its
+    // check of the name a message or a note carries (app.messaging_author_name, run by trigger only, execute revoked from
+    // public; same ledger d-20261225T084053Z-72): 32 + 3 + 1;
     // and row ZL-4's names of who looked or invited, and whether a contact was removed from the brokerage (migration 073:
-    // app.messaging_member_names, app.messaging_contact_removed; the owner said yes to the second on 25/12, decision 0102): 37.
-    expect(await checkIdentityRoleNarrow(w)).toBe(37);
+    // app.messaging_member_names, app.messaging_contact_removed; the owner said yes to the second on 25/12, decision 0102): 38.
+    expect(await checkIdentityRoleNarrow(w)).toBe(38);
   });
 });
 

@@ -161,6 +161,7 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-number-changed-found | inbox | «Số của chủ nhà đã đổi. Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» Đọc được, chưa gửi được, không còn nút tìm. Chủ nhà đã nhắn ở cuộc mới thì chỉ còn «Số của chủ nhà đã đổi.» (thêm 24/12/2026, sau Cổng Phạm vi, từ lượt đối chiếu của ZL-4) | Gọi điện, hoặc nhắn từ điện thoại của sàn |
 | ST-inbox-no-longer-mine | inbox | «Bạn không còn giữ căn của chủ nhà này.» Tên, tin, ghi chú và căn mất khỏi màn; chỉ phần đang viết còn để chép | Về danh sách |
 | ST-inbox-not-connected-history | inbox | Như chưa nối, câu báo nằm trên danh sách; cuộc cũ đọc được, không gửi được | Nhờ Quản trị sàn |
+| ST-inbox-signed-out | inbox | «Phiên đăng nhập đã hết hạn» của kho, cũng là màn của người vừa bị khoá khỏi sàn. Tên, tin, ghi chú, căn và danh sách mất khỏi màn; chỉ phần đang viết còn, dưới câu «Chữ bạn viết còn ở đây: chép lại trước khi đăng nhập lại.» (hàng thêm 25/12/2026, sau Cổng Phạm vi, từ lượt rà AC-3; câu của kho và câu đã có, chủ kho chưa xem) | «Đăng nhập lại» |
 | ST-inbox-offline | inbox | Câu của kho khi mất mạng, phần đang viết còn nguyên | «Thử lại» |
 | ST-inbox-error | inbox | Lời báo lỗi của kho | «Thử lại» |
 | ST-inbox-no-find | inbox | Mất kết nối: «Chưa tìm được: Zalo của sàn đang mất kết nối.» Hết phiên: «Chưa tìm được: Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.» Câu này đứng thay nút «Tìm trên Zalo» | Chờ nối lại, hoặc nhờ Quản trị sàn |
@@ -186,7 +187,8 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 - Địa chỉ của Hộp thư mang mã liên hệ của cuộc đang mở, không mang số hay tên. Liên hệ có nhiều cuộc thì mở cuộc mới nhất.
 - Chỗ «Tìm trên Zalo» dùng khối «người Zalo» của ZL-4 khi khối ấy có, ở dáng không ảnh: chữ đầu tên và tên trong danh bạ. Chữ chung hai hàng theo bảng của ZL-4.
 - Ô tìm lọc danh sách theo tên hay mã căn, chỉ dò trên căn mình giữ, và cho thấy chủ nhà của căn mình giữ mà chưa có cuộc.
-- Trần 2.000 ký tự; tin trống không gửi được. Bấm hai lần liền chỉ ra một tin.
+  Khi sàn đang giữ tin của người chưa nhận ra, chủ nhà có từ hai số trở lên vẫn tìm được bằng số còn lại dù đã có cuộc: họ đứng ở nhóm «Chủ nhà còn số khác để tìm».
+- Trần 2.000 ký tự; tin trống không gửi được. Bấm hai lần liền chỉ ra một tin. Chưa biết lần trước đã gửi được chưa thì bấm lại cùng chữ vẫn là tin ấy, cả khi vừa gõ thêm rồi xoá; xoá hết ô rồi viết lại là một tin mới.
 - Màn tự hỏi tin mới mỗi 3 giây khi một cuộc đang mở, mỗi 15 giây khi chỉ có danh sách, dừng khi thẻ trình duyệt bị che.
 - Phần đang viết giữ riêng cho từng cuộc và từng ngăn, trong bộ nhớ của App Shell, nên mở hồ sơ căn rồi quay lại vẫn còn. Không ghi xuống máy: tải lại, đăng xuất, đổi sàn thì mất.
 - Ở 360: danh sách, rồi cuộc trò chuyện chiếm trọn vùng dưới thanh trên và che thanh đáy, để ô viết có chỗ; nút quay lại trả về đúng dòng.

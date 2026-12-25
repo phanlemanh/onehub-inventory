@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 
 import type { NotSentReason } from "../../src/modules/messaging/conversation";
-import { ago, LONG, went, type Said } from "./hop-thu-du-lieu";
+import { ago, came, LONG, went, type FindFailure, type Said } from "./hop-thu-du-lieu";
 
 export type State = {
   /** The row of the table, when the name says more than the row does. */
@@ -47,20 +47,29 @@ const block =
   (why: Said["talks"][string]["block"], channel?: Said["inbox"]["channel"]) => (all: Said) => {
     if (channel) all.inbox.channel = channel;
     all.talks["c0"]!.block = why;
+    if (why !== "number-changed" && why !== "old-account") return;
+    all.talks["c0"]!.closed = why;
+    all.inbox.owners.find((owner) => owner.contactId === "c0")!.found = false;
   };
 /** The owner was found again, in another conversation than the one on the screen. */
 const found =
   (closed: "old-account" | "number-changed", more: { wroteElsewhere?: true } = {}) =>
-  (all: Said) =>
-    void Object.assign(all.talks["c0"]!, { block: "never-wrote", closed, ...more });
+  (all: Said) => {
+    Object.assign(all.talks["c0"]!, { block: "never-wrote", closed, ...more });
+    if (!more.wroteElsewhere) return;
+    const last = came(20, "Chị nhắn ở đây nhé", 60);
+    const other = { id: "t10", waiting: true, last, lastAt: ago(60) };
+    all.inbox.conversations.splice(1, 0, { ...all.inbox.conversations[0]!, ...other });
+  };
 const lost = () => ({ state: "lost", since: ago(8) }) as const;
 const expired = () => ({ state: "expired" as const, since: ago(8), admins: ["[Tên]"] });
 const none = { state: "not-connected" as const, admins: ["[Tên]"] };
-const failed = (why: string, says: string, more: Partial<State> = {}): State => ({
+const failed = (why: FindFailure | "unclear", says: string, more: Partial<State> = {}): State => ({
   row: "find-failed",
-  change: (all) => void (all.lookup = { state: "not-done", why }),
+  change: (all) =>
+    void (all.lookup = why === "unclear" ? { state: why } : { state: "not-done", why }),
   then: find,
-  says: [`Chưa tìm được: ${says}`, FIND],
+  says: [says, FIND],
   ...more,
 });
 
@@ -100,7 +109,10 @@ export const STATES: Record<string, State> = {
   "waiting-none": {
     row: "waiting",
     change: (all) => {
-      for (const row of all.inbox.conversations) row.waiting = false;
+      Object.values(all.talks).forEach((talk, n) => {
+        const answer = went(talk.entries.at(-1)!.seq + 1, "Dạ vâng", n, {});
+        talk.entries = [...talk.entries, answer].slice(-50);
+      });
     },
     then: (page) => tab(page, "Chờ trả lời"),
     says: ["Không còn cuộc nào ở đây"],
@@ -119,15 +131,19 @@ export const STATES: Record<string, State> = {
   sending: { path: TALK, says: ["Khách xem lúc 4 giờ", "Đang gửi…"] },
   delivered: {
     path: TALK,
-    change: (all) => void (all.talks["c0"]!.entries = [went(1, "Dạ còn ạ", 5, {})]),
+    change: (all) =>
+      void (all.talks["c0"]!.entries = [came(1, "Còn không em?", 6), went(2, "Dạ còn ạ", 5, {})]),
     says: ["Dạ còn ạ", "[Tên] D", "Đã chuyển", new RegExp(at)],
   },
   "not-sent": {
     path: TALK,
     change: (all) =>
-      void (all.talks["c0"]!.entries = (Object.keys(NOT_SENT) as NotSentReason[]).map((why, n) =>
-        went(n + 1, `tin ${n}`, 9 - n, { delivery: "not-sent", why }),
-      )),
+      void (all.talks["c0"]!.entries = [
+        came(1, "Còn không em?", 10),
+        ...(Object.keys(NOT_SENT) as NotSentReason[]).map((why, n) =>
+          went(n + 2, `tin ${n}`, 9 - n, { delivery: "not-sent", why }),
+        ),
+      ]),
     says: [...Object.values(NOT_SENT), "Gửi lại"],
   },
   unclear: {
@@ -192,15 +208,41 @@ export const STATES: Record<string, State> = {
     hides: [FIND],
   },
   "found-silent": {
-    change: (all) => void (all.lookup = { state: "done" }),
+    change: (all) => {
+      all.lookup = { state: "done" };
+      all.inbox.held = false;
+    },
     then: find,
     says: [FOUND, "[Tên] Vân"],
     hides: [FIND],
   },
-  "find-failed": failed("refused", "Zalo từ chối lần tìm này."),
-  "find-failed-offline": failed("offline", "Zalo của sàn đang mất kết nối.", { sameLook: true }),
-  "find-failed-waited": failed("waited", "Các việc trước chưa xong.", { sameLook: true }),
-  "find-failed-unclear": failed("unclear", "Zalo không trả lời.", { sameLook: true }),
+  // Someone unknown wrote: it may be this owner, from the other number.
+  "found-silent-other-number": {
+    row: "found-silent",
+    change: (all) => void (all.lookup = { state: "done" }),
+    then: find,
+    says: [FOUND, "Có 2 số, sẽ tìm bằng số thứ 2.", FIND],
+  },
+  "other-numbers": {
+    row: "held",
+    change: (all) => void (all.inbox.owners[0]!.phones = 2),
+    then: (page) => search(page, "an"),
+    says: ["Chủ nhà còn số khác để tìm", "Có 2 số, sẽ tìm bằng số thứ 1.", FIND],
+  },
+  "find-failed": failed("refused", "Chưa tìm được: Zalo từ chối lần tìm này."),
+  "find-failed-offline": failed("offline", "Chưa tìm được: Zalo của sàn đang mất kết nối.", {
+    sameLook: true,
+  }),
+  "find-failed-waited": failed("waited", "Chưa tìm được: Các việc trước chưa xong.", {
+    sameLook: true,
+  }),
+  "find-failed-unclear": failed("unclear", "Chưa tìm được: Zalo không trả lời.", {
+    sameLook: true,
+  }),
+  "find-failed-not-mine": failed("not-allowed", "Bạn không còn giữ căn của chủ nhà này.", {
+    sameLook: true,
+  }),
+  "find-failed-other": failed("unsupported", "Chưa tìm được. Bạn thử lại.", { sameLook: true }),
   "not-found": {
     change: (all) => void (all.lookup = { state: "done", why: "not-found" }),
     then: find,
@@ -253,9 +295,34 @@ export const STATES: Record<string, State> = {
       all.inbox.conversations = all.inbox.conversations.slice(1);
       all.inbox.owners = all.inbox.owners.slice(1);
       await page.getByText("Bạn không còn giữ căn").first().waitFor();
+      // The conversation goes with that sentence; its row, with the name and the last words, right after it.
+      if (await page.getByRole("log").count()) throw new Error("the conversation is still there");
+      const listed = page.locator('[data-contact="c0"]').first();
+      await listed.waitFor({ state: "detached", timeout: 2_000 });
     },
     says: ["Bạn không còn giữ căn của chủ nhà này."],
-    hides: ["Ừ em", "Căn của chủ nhà này"],
+    hides: ["Ừ em", "Căn của chủ nhà này", "[Tên] An"],
+  },
+  "signed-out": {
+    path: TALK,
+    then: async (page, all) => {
+      await write(page, "viết dở");
+      await tab(page, "Ghi chú nội bộ");
+      await page.getByRole("textbox", { name: "Ghi chú nội bộ" }).fill("ghi dở");
+      all.faults[TALK] = all.faults["/inbox"] = 401;
+      await page.getByText("Phiên đăng nhập đã hết hạn").first().waitFor();
+      const left = page.getByRole("textbox");
+      const texts = await left.evaluateAll((all) =>
+        all.map((one) => (one as HTMLTextAreaElement).value),
+      );
+      if (texts.join() !== "viết dở,ghi dở") throw new Error(`left to copy: ${texts.join()}`);
+    },
+    says: [
+      "Phiên đăng nhập đã hết hạn",
+      "Chữ bạn viết còn ở đây: chép lại trước khi đăng nhập lại.",
+      "Đăng nhập lại",
+    ],
+    hides: ["Ừ em", "Căn của chủ nhà này", "[Tên] An", "SA5 12.08", "Hộp thư"],
   },
   "not-connected-history": {
     path: TALK,

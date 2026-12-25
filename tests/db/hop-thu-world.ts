@@ -251,6 +251,16 @@ export async function message(
 /** The service brings messages, in a call of their own. */
 export const bring = (w: World, ...messages: InboundMessage[]) => call(w, { run: RUN, messages });
 
+/** What this person is called in this company. */
+export const nameOf = async (w: World, who: Person, company: Company = "A") =>
+  (
+    await one<{ name: string }>(
+      w,
+      "select name from company_members where company_id = $1 and user_id = $2",
+      [w[company], w.id[who]],
+    )
+  ).name;
+
 /** Runs as a person of a company, committed. */
 export const as = <T>(
   w: World,
@@ -260,25 +270,27 @@ export const as = <T>(
 ): Promise<T> => withCompany(w.pool, { userId: w.id[who], companyId: w[company] }, fn);
 
 type Placed = { taskId: string; entryId?: string; why?: string };
-export const place = (
+export const place = async (
   w: World,
   who: Person,
   task: Record<string, unknown>,
   company: Company = "A",
-): Promise<Placed> =>
-  as(
+): Promise<Placed> => {
+  const author = await nameOf(w, who, company);
+  return as(
     w,
     who,
     async (c) =>
       (
         (
           await c.query("select app.messaging_place_task($1::jsonb) as r", [
-            JSON.stringify({ requestId: randomUUID(), author: "[Tên]", ...task }),
+            JSON.stringify({ requestId: randomUUID(), author, ...task }),
           ])
         ).rows[0] as { r: Placed }
       ).r,
     company,
   );
+};
 export const lookUp = (
   w: World,
   who: Person,

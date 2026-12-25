@@ -3,7 +3,16 @@
 // What a person has begun to write in the inbox (row ZL-2): kept in the memory of the App Shell while they look at other
 // screens, and nowhere else. It goes with the person and the company it was written for, and so does the id of a press whose
 // answer was lost: the same words sent again must stay the same message.
-import { createContext, use, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+import { onSessionChanged } from "@/modules/identity";
 
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
@@ -13,11 +22,22 @@ type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
 
+/** `going`: its answer is still waited for. */
+type Press = { id: string; going: boolean };
+
+let made = 0;
 export class Drafts {
+  /** Another one whenever the drafts start empty again. */
+  readonly id = ++made;
+  constructor(
+    /** The person and the company they are written for. */
+    readonly owner: string,
+  ) {}
   private readonly texts = new Map<string, string>();
-  /** The last press of each box, and of each «Gửi lại», while nobody knows whether it was stored. */
-  private readonly presses = new Map<string, { text: string; id: string }>();
+  /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
+  private readonly presses = new Map<string, Map<string, Press>>();
   private readonly listeners = new Set<() => void>();
+  private changes = 0;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -28,10 +48,34 @@ export class Drafts {
     const text = typeof change === "string" ? change : change(this.read(key));
     if (text) this.texts.set(key, text);
     else this.texts.delete(key);
-    // What is in the box from now on is another message, even with the same words.
-    this.presses.delete(key);
-    for (const listener of this.listeners) listener();
+    // An emptied box begins another message, even with the same words. Until then the same words are the same message.
+    if (!text) this.forget(key);
+    this.changed();
   };
+  private forget(key: string) {
+    const presses = this.presses.get(key);
+    presses?.forEach((press, words) => press.going || presses.delete(words));
+  }
+  private changed() {
+    this.changes += 1;
+    for (const listener of this.listeners) listener();
+  }
+  /** Someone else is signed in. */
+  clear() {
+    this.texts.clear();
+    this.presses.clear();
+    this.changed();
+  }
+  /** Another number whenever `left` may say something else. */
+  version = () => this.changes;
+  /** What is in every box now. `unsure`: it was sent, and nobody knows whether it is stored. */
+  left = () =>
+    [...this.texts].map(([key, text]) => ({
+      key,
+      pane: key.split(" ")[0] as Pane,
+      text,
+      unsure: this.presses.get(key)?.has(text.trim()) ?? false,
+    }));
 
   /** The words a box opens with, unless something is written there already: those stay, and so does the id of their press. */
   begin(conversationId: string, pane: Place, text: string) {
@@ -39,22 +83,29 @@ export class Drafts {
     if (!this.texts.has(key)) this.write(key, text);
   }
   /** The words went, or were dropped. */
-  forget = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
+  drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
   press(conversationId: string, pane: Place, text: string, instead?: string) {
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
-    const before = this.presses.get(key);
-    const again = before?.text === text;
-    const press = again ? before : { text, id: crypto.randomUUID() };
-    this.presses.set(key, press);
+    const presses = this.presses.get(key) ?? new Map<string, Press>();
+    const before = presses.get(text);
+    const press = before ?? { id: crypto.randomUUID(), going: true };
+    press.going = true;
+    this.presses.set(key, presses.set(text, press));
     return {
       id: press.id,
       /** An answer to this very id was lost before: it may be stored already. */
-      again,
+      again: before !== undefined,
       /** It is known what became of it. */
       over: () => {
-        if (this.presses.get(key) === press) this.presses.delete(key);
+        presses.delete(text);
+        this.changed();
+      },
+      /** Nobody can tell what became of it. */
+      lost: () => {
+        press.going = false;
+        this.changed();
       },
     };
   }
@@ -62,17 +113,28 @@ export class Drafts {
 
 const DraftsContext = createContext<Drafts | null>(null);
 
-/** Stands around the App Shell's screens. `owner` names the person and the company; with another one it starts empty. */
+/**
+ * Stands around the App Shell's screens. `owner` names the person and the company; with another one it starts empty, and so it
+ * does when the person signs out or moves to another company in another tab.
+ */
 export function InboxDrafts({ owner, children }: { owner: string; children: ReactNode }) {
-  const [held, setHeld] = useState(() => ({ owner, drafts: new Drafts() }));
-  if (held.owner !== owner) setHeld({ owner, drafts: new Drafts() });
-  return <DraftsContext value={held.drafts}>{children}</DraftsContext>;
+  const [held, setHeld] = useState(() => new Drafts(owner));
+  if (held.owner !== owner) setHeld(new Drafts(owner));
+  useEffect(() => onSessionChanged(() => setHeld((now) => new Drafts(now.owner))), []);
+  return <DraftsContext value={held}>{children}</DraftsContext>;
 }
 
 export function useDrafts(): Drafts {
   const drafts = use(DraftsContext);
   if (!drafts) throw new Error("the inbox needs InboxDrafts around it");
   return drafts;
+}
+
+/** Everything the person has begun to write in the inbox, for a screen that has none of its conversations any more. */
+export function useLeftDrafts() {
+  const drafts = useDrafts();
+  useSyncExternalStore(drafts.subscribe, drafts.version, drafts.version);
+  return drafts.left();
 }
 
 export function useDraft(

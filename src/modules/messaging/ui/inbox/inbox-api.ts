@@ -1,4 +1,6 @@
 // The doors of the inbox, as the browser calls them (row ZL-2). A call says what happened and never throws.
+import { TAB_OWNER } from "../../tab-owner";
+
 export const INBOX_API = "/api/v1/messaging";
 
 export type Problem = "offline" | "error" | "signed-out" | "forbidden";
@@ -12,16 +14,20 @@ const WHY: Record<number, "signed-out" | "forbidden" | "not-found" | "conflict">
   409: "conflict",
 };
 
-export async function ask<T>(path: string, method = "GET", body?: object): Promise<Answer<T>> {
+/** `owner` is whom this tab was drawn for: with another session the door does nothing and answers `ANOTHER_OWNER`. */
+export async function ask<T>(
+  owner: string,
+  path: string,
+  method = "GET",
+  body?: object,
+): Promise<Answer<T>> {
   let answer: Response;
   try {
     answer = await fetch(INBOX_API + path, {
       method,
       cache: "no-store",
-      ...(body && {
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }),
+      headers: { [TAB_OWNER]: owner, ...(body && { "content-type": "application/json" }) },
+      ...(body && { body: JSON.stringify(body) }),
     });
   } catch {
     return { ok: false, why: "offline" };

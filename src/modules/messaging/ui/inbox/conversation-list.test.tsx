@@ -180,6 +180,34 @@ describe("«Tìm trên …»", () => {
     expect(text()).toContain(INBOX_COPY.foundSilent);
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
   });
+  it("found by one of two numbers and never wrote: said, and the other can be looked up while someone unknown wrote", async () => {
+    const two = [owner("Vân", { found: true, phones: 2 })];
+    show(inbox({ held: true, owners: two }));
+    search("van");
+    expect(text()).toContain(INBOX_COPY.foundSilent);
+    await press(INBOX_COPY.find);
+    await press(INBOX_COPY.find);
+    expect(find.mock.calls.map(([, phone]) => phone)).toEqual([0, 1]);
+    cleanup();
+    show(inbox({ owners: two }));
+    search("van");
+    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+  });
+  it("an owner in conversation with two numbers: offered apart, only while someone unknown wrote", async () => {
+    const two = [owner("Lan", { found: true, phones: 2 }), owner("Đông", { found: true })];
+    show(inbox({ held: true, owners: two }));
+    search("ten");
+    expect(text()).toContain(INBOX_COPY.otherNumbers);
+    expect(text()).not.toContain(INBOX_COPY.others);
+    expect(text()).not.toContain(INBOX_COPY.foundSilent);
+    expect(names()).toContain("Lan");
+    await press(INBOX_COPY.find);
+    expect(find).toHaveBeenCalledExactlyOnceWith("Lan", 0);
+    cleanup();
+    show(inbox({ owners: two }));
+    search("ten");
+    expect(text()).not.toContain(INBOX_COPY.otherNumbers);
+  });
   it("a contact without a number: said, no button", () => {
     show(phones(0));
     search("van");

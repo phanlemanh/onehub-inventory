@@ -129,6 +129,11 @@ export async function waitReady(page: Page): Promise<void> {
   const el =
     (await region.count()) > 0 ? region : (await main.count()) > 0 ? main : page.locator("h1");
   await pageReady(page, { el, timeout: 30_000 });
+  // A pane that waits for its first rows is drawn anew when they come: what a test changed in it before would be undone.
+  await expect(
+    page.locator('[data-slot="pane-waiting"]'),
+    "a pane still waits for its first rows",
+  ).toHaveCount(0, { timeout: 30_000 });
 }
 
 const FAILED_LOAD = "Failed to load resource:";

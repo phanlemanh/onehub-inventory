@@ -9,15 +9,19 @@ import type { DbClient } from "@/modules/identity/server";
 
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import { LIMITS } from "./service-protocol";
+import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
 
 const ID = "22222222-2222-4222-8222-222222222222";
 const OTHER = "33333333-3333-4333-8333-333333333333";
 const TASK = "44444444-4444-4444-8444-444444444444";
 const NUMBER = "0900000012";
 const GREETING = "  Chào anh chị\nem xin kết bạn 🙂 ";
+/** Whom the tab that asks was drawn for; none of its own unless a test says so. */
+let drawnFor: string | undefined;
 const request = (method: string, body?: unknown) =>
   new Request("http://localhost/api/v1/messaging/lookups", {
     method,
+    ...(drawnFor === undefined ? {} : { headers: { [TAB_OWNER]: drawnFor } }),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
@@ -69,7 +73,10 @@ function harness(answers: Answers = FINE, door: unknown = OPEN) {
   return { h, asked, withCompany, queries, placed };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  drawnFor = undefined;
+  vi.restoreAllMocks();
+});
 
 describe.each(DOORS)("%s", (_name, action, call) => {
   it.each([
@@ -83,6 +90,21 @@ describe.each(DOORS)("%s", (_name, action, call) => {
     expect(await res.json()).toEqual({ error: refusal });
     expect(asked).toHaveBeenCalledExactlyOnceWith(expect.any(Request), action);
     expect(withCompany).not.toHaveBeenCalled();
+  });
+
+  it("a page drawn for another person or another company: refused, and no query", async () => {
+    for (const theirs of [tabOwner("v", "c"), tabOwner("u", "d"), ""]) {
+      drawnFor = theirs;
+      const { h, withCompany } = harness();
+      const res = await call(h);
+      expect(res.status, `answered a page of «${theirs}»`).toBe(409);
+      expect(await res.json()).toEqual({ error: "conflict", why: ANOTHER_OWNER });
+      expect(withCompany).not.toHaveBeenCalled();
+    }
+    drawnFor = tabOwner("u", "c");
+    const { h, withCompany } = harness();
+    await call(h);
+    expect(withCompany).toHaveBeenCalledOnce();
   });
 
   it("a failure answers 500, and the log has its code and nothing else", async () => {
