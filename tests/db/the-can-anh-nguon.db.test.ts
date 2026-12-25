@@ -504,6 +504,149 @@ describe("the photos of a source erased for good (E8)", () => {
   });
 });
 
+describe("a photo kept after its sender was erased goes with its unit (E8)", () => {
+  /** app.remove_listing as this person, with the version they saw (`stale` off by one); its code. */
+  const removeUnit = (w: World, listing: string, who: Person = "LA", stale = 0) =>
+    as(w, who, async (c) => {
+      const { rows: r } = await c.query(
+        "select r.code from listings l, app.remove_listing(l.id, l.version + $2) r where l.id = $1",
+        [listing, stale],
+      );
+      return (r[0] as { code: string } | undefined)?.code;
+    });
+  const marked = async (w: World) => {
+    const sql = "select id from listing_photos where sender_erased";
+    return (await w.db.owner.query<{ id: string }>(sql)).rows.map((r) => r.id);
+  };
+  const purge = (w: World) => server(w, "TL", (c, s, a) => purgeRemovedPhotos(c, s, a, new Date()));
+  const GONE = { removed_at: expect.any(Date), erased_at: expect.any(Date), source_key: null };
+
+  /** One unit with three photos for the customer: of the person erased, of another owner, and uploaded by hand. */
+  async function three(suffix: string) {
+    const { w, listing } = await photoWorld(suffix);
+    const [key, otherKey] = [newKey(), newKey()];
+    const kept = (await add(w, "LA", listing, key, "Public")).id;
+    const another = (await add(w, "LA", listing, otherKey, "Public")).id;
+    const byHand = (await add(w, "LA", listing, undefined, "Public")).id;
+    return { w, listing, key, kept, another, byHand };
+  }
+
+  it("the person first, then the unit: that photo and its bytes go, the others stay as they were", async () => {
+    const f = await three("nguoi_roi_can");
+    await erase(f.w, [f.key], f.w.id.TL);
+    expect(await marked(f.w)).toEqual([f.kept]);
+    const read: Call<unknown> = (c, s, a) => readPhotoBytes(c, s, a, f.kept, "full");
+    expect(await said(server(f.w, "LA", read))).toBe("ok");
+    const before = await rows(f.w);
+    expect(await removeUnit(f.w, f.listing)).toBe("ok");
+    const after = await rows(f.w);
+    expect(after.get(f.kept), "photo of a removed unit survived").toMatchObject({
+      ...GONE,
+      removed_by: f.w.id.LA,
+    });
+    for (const id of [f.another, f.byHand]) expect(after.get(id)).toEqual(before.get(id));
+    expect(await purge(f.w)).toBe(1);
+    const left = await rows(f.w);
+    expect([f.kept, f.another, f.byHand].map((id) => left.get(id)!.bytes)).toEqual([0, 2, 2]);
+  });
+
+  it("a store that fails then: nobody reads it, and the next purge finishes", async () => {
+    const f = await three("kho_hong_khi_xoa_can");
+    await erase(f.w, [f.key]);
+    expect(await removeUnit(f.w, f.listing)).toBe("ok");
+    await expect(
+      as(f.w, "TL", (c) => {
+        const broken = { ...postgresPhotoStore(c), remove: () => Promise.reject(new Error("no")) };
+        return purgeRemovedPhotos(c, broken, actorOf(f.w, "TL"), new Date());
+      }),
+    ).rejects.toThrow("no");
+    const read: Call<unknown> = (c, s, a) => readPhotoBytes(c, s, a, f.kept, "full");
+    expect(await said(server(f.w, "TL", read))).toBe("photo-not-found");
+    expect((await rows(f.w)).get(f.kept)).toMatchObject({ purged_at: null, bytes: 2 });
+    expect(await purge(f.w)).toBe(1);
+    expect((await rows(f.w)).get(f.kept)!.bytes).toBe(0);
+  });
+
+  it("taken down in between: erased with the unit, not 30 days later; who took it down stays", async () => {
+    const f = await three("go_giua_chung");
+    await erase(f.w, [f.key]);
+    await change.remove(f.w, f.kept, "TL");
+    const down = (await rows(f.w)).get(f.kept)!;
+    expect(await removeUnit(f.w, f.listing)).toBe("ok");
+    expect((await rows(f.w)).get(f.kept)).toEqual({ ...down, erased_at: expect.any(Date) });
+  });
+
+  it("a removal of the unit that is refused changes no photo", async () => {
+    const f = await three("xoa_can_bi_tu_choi");
+    await erase(f.w, [f.key]);
+    const before = await rows(f.w);
+    expect(await removeUnit(f.w, f.listing, "LA", 1)).toBe("conflict");
+    expect(await rows(f.w)).toEqual(before);
+  });
+
+  it("another company's unit, with a photo of the same source kept there, is left alone", async () => {
+    const f = await three("xoa_can_san_khac");
+    await joinB(f.w, "LA");
+    const there = (await photoInB(f.w, "LA", f.key)).id;
+    const share = "update listing_photos set permission = 'Public' where id = $1";
+    await f.w.db.owner.query(share, [there]);
+    await erase(f.w, [f.key]);
+    await erase(f.w, [f.key], null, f.w.B);
+    expect((await marked(f.w)).sort()).toEqual([f.kept, there].sort());
+    const before = (await rows(f.w)).get(there);
+    expect(await removeUnit(f.w, f.listing)).toBe("ok");
+    expect((await rows(f.w)).get(there)).toEqual(before);
+  });
+
+  it("the unit is being removed while the person is erased: the erase waits, and the photo goes", async () => {
+    const f = await three("can_truoc_nguoi_cho");
+    let erasing: Promise<unknown> | undefined;
+    await as(f.w, "LA", async (c) => {
+      await c.query(
+        "select r.code from listings l, app.remove_listing(l.id, l.version) r where l.id = $1",
+        [f.listing],
+      );
+      erasing = erase(f.w, [f.key]);
+      await new Promise((done) => setTimeout(done, 200));
+    });
+    await erasing;
+    expect((await rows(f.w)).get(f.kept), "photo of a removed unit survived").toMatchObject(GONE);
+  });
+
+  it("the person is being erased while the unit is removed: the removal waits, and the photo goes", async () => {
+    const f = await three("nguoi_truoc_can_cho");
+    await f.w.db.owner.query("begin");
+    await erase(f.w, [f.key]);
+    const removing = removeUnit(f.w, f.listing);
+    await someoneWaits(f.w);
+    await f.w.db.owner.query("commit");
+    expect(await removing).toBe("ok");
+    expect((await rows(f.w)).get(f.kept), "photo of a removed unit survived").toMatchObject(GONE);
+  });
+
+  it("both at once, over and over: no deadlock, and never a photo left behind", async () => {
+    const { w } = await photoWorld("nguoi_va_can_cung_luc");
+    for (let i = 0; i < ROUNDS; i++) {
+      const listing = await listingOf(w, w.A, "LA");
+      const key = newKey();
+      const { id } = await add(w, "LA", listing, key, "Public");
+      const got = await Promise.all([erase(w, [key]).then(() => "ok"), removeUnit(w, listing)]);
+      expect(got, `round ${i}`).toEqual(["ok", "ok"]);
+      expect((await rows(w)).get(id), `round ${i}`).toMatchObject(GONE);
+    }
+  }, 60_000);
+
+  it("the mark never stands beside a source, and no list of photos shows it", async () => {
+    const f = await three("dau_khong_noi_ai");
+    const write = "update listing_photos set sender_erased = true where id = $1";
+    expect(await sqlState(f.w.db.owner.query(write, [f.kept]))).toBe("23514");
+    await erase(f.w, [f.key]);
+    const seen = await server(f.w, "TL", (c, s, a) => listPhotos(c, s, a, f.listing));
+    expect(seen.map((p) => p.id)).toContain(f.kept);
+    expect(JSON.stringify(seen)).not.toMatch(/erased/i);
+  });
+});
+
 describe("the bytes of an erased photo (E8)", () => {
   it("go at the first purge, one removed yesterday stays; a store that fails leaves them for the next", async () => {
     const { w, listing } = await photoWorld("don_ngay");
