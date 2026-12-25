@@ -73,24 +73,37 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
 - Tên cột thường của AC-4 («HSĐT», «TSĐT», «CSĐT», «CĐT», «KĐT», «SDTXD», «Hotel», «Telegram»), và ba tên đầu khi đứng trước «chủ đầu tư», «chủ trì»,
   «chủ trương», «chủ quyền», «chủ động».
 - Từ thường có chữ «tel» bên trong, danh sách đóng, chỉ khi là trọn một từ:
-  hotel, hotels, hotelier, hoteliers, hotelroom, hotelrooms, motel, motels, hostel, hostels, condotel, condotels, officetel, officetels,
-  aparthotel, aparthotels, apartotel, apartotels, apartel, apartels, minihotel, minihotels, resortel, resortels, residentel, residentels,
-  dormitel, floatel, novotel, sofitel, swissotel, swissôtel, eurotel, vinhotel, skyhotel, ecohotel, beachhotel, boutiquehotel, seahotel,
-  cityhotel, grandhotel, parkhotel, stella, stellas, stellar, interstellar, estella, castella, castellana, castellar, castell, castello,
-  castel, castels, intela, artelia, costello, martell, martel, martello, pastello, vitello, kartell, kartel, cartella, nutella, patella,
-  tarantella, tagliatelle, bagatelle, immortelle, constellation, constellations, satellite, satellites, satelite, atelier, ateliers,
-  chatelet, chatelaine, clientele, intel, mattel, mantel, mantelpiece, mantelpieces, cartel, cartels, pastel, pastels, antelope, antelopes,
-  teller, tellers, storyteller, storytellers, storytelling, intelligent, intelligence, intellect, intellectual, telescope, telescopes,
-  telescopic, telemetry, telepathy, teleconference, telethon, absolutely, accurately, adequately, alternately, appropriately, approximately,
-  completely, definitely, deliberately, delicately, desperately, exquisitely, fortunately, immediately, infinitely, intimately, lately,
-  moderately, politely, privately, remotely, separately, ultimately, unfortunately.
-- «Hometel», «Hometels» viết đúng hoa thường như vậy; «hometel», «HOMETEL», «HomeTel» đọc được thành «home» và «tel» nên bị bỏ.
+  hotel, hotels, hôtel, hotelier, hoteliers, hotelroom, hotelrooms, motel, motels, hostel, hostels, condotel, condotels, officetel,
+  officetels, aparthotel, aparthotels, apartotel, apartotels, apartel, apartels, hometel, hometels, shoptel, shoptels, villatel, villatels,
+  studiotel, studiotels, boatel, boatels, floatel, floatels, resortel, resortels, residentel, residentels, dormitel, dormitels, minihotel,
+  minihotels, swissotel, swissôtel, eurotel, vinhotel, skyhotel, ecohotel, beachhotel, boutiquehotel, seahotel, cityhotel, grandhotel,
+  parkhotel, novotel, sofitel, stella, stellas, stellar, interstellar, estella, castella, castellana, castellar, castell, castello,
+  castellated, castel, castels, intela, artelia, costello, martell, martel, martello, pastello, vitello, kartell, kartel, cartella, nutella,
+  patella, tarantella, tagliatelle, bagatelle, immortelle, constellation, constellations, satellite, satellites, satelite, atelier,
+  ateliers, chatelet, chatelaine, clientele, intel, mattel, mantel, mantels, mantelpiece, mantelpieces, cartel, cartels, pastel, pastels,
+  antelope, antelopes, telling, teller, tellers, foretell, retell, storyteller, storytellers, storytelling, fortuneteller, intelligent,
+  intelligently, intelligence, intelligible, unintelligible, intellect, intellectual, intellectually, intellectuals, telescope, telescopes,
+  telescopic, telemetry, telepathy, telepathic, teleconference, telethon, telephoto, telegraph, telugu, platelet, platelets, philatelist,
+  philately, tutelage, whitelist, whitelists, whitelisted, whitelisting, wasteland, wastelands, dateline, stateless, statelessness,
+  tasteless, dateless, absolutely, accurately, acutely, adequately, affectionately, alternately, appropriately, approximately, astutely,
+  collegiately, completely, concretely, considerately, cutely, definitely, deliberately, delicately, desperately, discretely,
+  disproportionately, elaborately, exquisitely, finitely, fortunately, illegitimately, immaculately, immediately, impolitely, inaccurately,
+  inadequately, inappropriately, indefinitely, infinitely, innately, intimately, intricately, irately, lately, legitimately, minutely,
+  moderately, ornately, passionately, politely, privately, proportionately, remotely, resolutely, sedately, separately, stately, ultimately,
+  unfortunately.
 - Từ thường có chữ «phone» bên trong, danh sách đóng, chỉ khi là trọn một từ:
   interphone, interphones, videophone, videophones, microphone, microphones, headphone, headphones, earphone, earphones, megaphone,
-  megaphones, saxophone, saxophones, gramophone, gramophones, xylophone, xylophones, francophone, francophones, persephone.
-- «USDT» và «ĐSĐT» (đường sắt đô thị) đứng trọn từ, đúng dấu; «USĐT», «DSĐT», «DSDT» thì bị bỏ.
-- Mọi từ ở bốn dòng trên mà đứng cạnh chữ chỉ người («Hotel chủ», «Khách: Hotel») thì vẫn bị bỏ, trừ «chủ đầu tư», «khách sạn» và cột về khách nằm
-  dưới tên dự án («Stella · Khách thuê»).
+  megaphones, saxophone, saxophones, gramophone, gramophones, xylophone, xylophones, vibraphone, vibraphones, dictaphone, dictaphones,
+  francophone, francophones, homophone, homophones, phonetic, phonetics, persephone.
+- «USDT», «ĐSĐT» (đường sắt đô thị), «GSĐT» (giám sát đầu tư) đứng trọn từ, đúng dấu; «USĐT», «DSĐT», «DSDT», «GSDT» thì bị bỏ.
+- Mọi từ ở ba dòng trên mà đứng sát chữ chỉ người thì bị bỏ. Chữ chỉ người gồm: chủ, owner, landlord, lessor, seller, vendor, khách, buyer, client,
+  customer, guest, tenant, contact, LH, Mr, Mrs, Ms, anh, chị, ông, bà, vợ, đại diện, «người» hay «bên» kèm bán, mua, nhà, thuê, cho thuê, sở hữu, đại
+  diện, đứng tên, và «bên A», «bên B». Từ kết bằng «tel» thì chữ chỉ chủ đứng đâu trong tên cột cũng làm cột bị bỏ: «HOMETEL chính chủ», «Chủ mới
+  Hometel». Không tính là người: «chủ đầu tư», «chủ quyền», «chủ trì», «chủ trương», «chủ động», «chủ đề», «chủ yếu», «chủ thể», «chu kỳ», «chu vi»,
+  «khách sạn», «ghi chú», và địa danh «Bà Nà», «Bà Rịa», «Bà Triệu», «Bà Huyện…», «Bà Điểm», «Bà Chiểu», «Ông Ích…», «Ông Đốc», «Ông Lãnh». «chủ
+  Quyền» (chủ viết thường, tên viết hoa) là tên người nên bị bỏ.
+- Tên dự án không làm đổi kết quả: «Stella · X» đi đúng như «X» đứng một mình. Chặt hơn ở hai chỗ: dưới tên ấy mà cột chỉ ghi «Chủ» hay «Owner» thì bị
+  bỏ, và từ kết bằng «tel» («Hotel · Khách») thì vẫn theo dòng trên.
 - Từ bắt đầu bằng «Telegram», «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework».
 - «chủng» sau «Tên», «Số», «ĐT»; «chung» sau «Ten», «So», «DT»; «DT CNQSD», «DT CNQSDĐ».
 
