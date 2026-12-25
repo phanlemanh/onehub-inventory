@@ -272,9 +272,9 @@ describe("how much is read", () => {
         { ...RULES, maxBytes },
         answering(() => new Response(body as BodyInit)),
       );
-      expect(await all(read)).toHaveLength(maxBytes + 1);
+      expect(await all(read), "read past the limit").toHaveLength(maxBytes + 1);
       expect(seen.cancelled).toBe(true);
-      expect(seen.taken).toBeLessThan(maxBytes + 1 + 2 * JPEG.length);
+      expect(seen.taken, "read past the limit").toBeLessThan(maxBytes + 1 + 2 * JPEG.length);
     },
   );
 

@@ -8,28 +8,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
-import type { ActionName } from "@/modules/identity";
-import { requireAction } from "@/modules/identity/require-action";
 import { withCompany } from "@/modules/identity/with-company";
 import { postgresPhotoStore, type PhotoStore } from "@/modules/listings/photo-store";
 import { createPhotoHandlers } from "@/modules/listings/photos-http";
-import type { ConversationView, EntryView } from "@/modules/messaging";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
-import { createPhotosHandlers } from "@/modules/messaging/photos-http";
-import type { InboundMessage } from "@/modules/messaging/service-protocol";
-
-import { jpeg } from "../fixtures/anh/sinh-anh";
 
 import { dropWorld, joinB, type Person, type World } from "./bang-quyen-world";
 import { assign, invite, setRoles } from "./giao-world";
 import {
   as,
-  bring,
   carryOut,
   disown,
   eraseContact,
   handOver,
-  message,
   one,
   own,
   poll,
@@ -38,6 +29,7 @@ import {
   talk,
   type Company,
 } from "./hop-thu-world";
+import { change, doors, FULL, HOST, kept, looked, photo } from "./the-can-anh-cua-world";
 import { cardTalk } from "./the-can-anh-world";
 
 const worlds: World[] = [];
@@ -51,108 +43,6 @@ async function start(suffix: string) {
   return made;
 }
 
-const FULL = jpeg(64, 48);
-const THUMB = jpeg(32, 24);
-const HOST = "example.zdn.vn";
-/** Where the photo of a line is kept, as this file gives it. */
-const kept = (size: string) => `https://${HOST}/${size}.jpg`;
-async function photo(w: World, user = "u1", picture: object | null = null) {
-  const at = picture ?? { small: kept("small"), large: kept("large") };
-  const body = { kind: "photo", picture: at } as InboundMessage["body"];
-  const sent = await message(w, user, "", { body });
-  await bring(w, sent);
-  return (
-    await one<{ id: string }>(w, "select id from conversation_entries where message_ref = $1", [
-      sent.messageRef,
-    ])
-  ).id;
-}
-
-type Said<T> = { status: number; body: T };
-type Card = { listingId: string; code: string; text: string; digest: string };
-type Refused = { error?: string; why?: string; card?: Card };
-/** The doors as `who`, by the roles they hold now; every answer is kept, to search it for what must not leave. */
-function doors(
-  w: World,
-  who: Person,
-  {
-    company = "A",
-    tab,
-    store = postgresPhotoStore,
-  }: { company?: Company; tab?: string; store?: typeof postgresPhotoStore } = {},
-) {
-  const ctx = { userId: w.id[who], companyId: w[company] };
-  const calls: string[] = [];
-  let answer = () => new Response(FULL as BodyInit);
-  const deps = {
-    door: async (_req: Request, action: ActionName) => {
-      const scope = await requireAction({ pool: w.pool }, ctx, action);
-      return scope === null ? ("forbidden" as const) : { pool: w.pool, ctx, scope };
-    },
-    withCompany,
-  };
-  const inbox = createInboxHandlers(deps);
-  const photos = createPhotosHandlers({
-    ...deps,
-    store,
-    send: async (url) => {
-      calls.push(String(url));
-      return answer();
-    },
-  });
-  const said: string[] = [];
-  const headers = tab ? { "x-tab-owner": tab } : undefined;
-  const read = async <T>(given: Promise<Response>): Promise<Said<T & Refused>> => {
-    const res = await given;
-    const text = await res.text();
-    said.push(text);
-    return { status: res.status, body: JSON.parse(text) as T & Refused };
-  };
-  const ask = (method: string, body?: unknown) =>
-    new Request("http://127.0.0.1/x", {
-      method,
-      ...(headers && { headers }),
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
-  return {
-    calls,
-    said: () => said.join("\n"),
-    answers: (next: () => Response) => (answer = next),
-    open: (contact: string) => read<ConversationView>(inbox.open(ask("GET"), contact)),
-    card: (talkId: string, listing: string) =>
-      read<Card>(inbox.card(ask("GET"), talkId, listing, PUBLIC_UNIT_WORDS)),
-    send: (talkId: string, body: object) =>
-      read<Extract<EntryView, { kind: "out" }>>(
-        inbox.send(
-          ask("POST", { requestId: randomUUID(), text: "", ...body }),
-          talkId,
-          PUBLIC_UNIT_WORDS,
-        ),
-      ),
-    picture: async (entry: string, size = "small") => {
-      const res = await photos.picture(ask("GET"), entry, size);
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (res.status !== 200) said.push(new TextDecoder().decode(bytes));
-      return { status: res.status, bytes: res.status === 200 ? bytes.length : 0 };
-    },
-    add: (entry: string, listing: string) => {
-      const form = new FormData();
-      form.set("listing", listing);
-      form.set("full", new Blob([FULL as BlobPart]), "a.jpg");
-      form.set("thumb", new Blob([THUMB as BlobPart]), "b.jpg");
-      const req = new Request("http://127.0.0.1/x", {
-        method: "POST",
-        body: form,
-        ...(headers && { headers }),
-      });
-      return read<{ units: { listingId: string; code: string }[]; elsewhere?: true }>(
-        photos.add(req, entry),
-      );
-    },
-  };
-}
-type Doors = ReturnType<typeof doors>;
-
 const count = async (w: World, table: string) =>
   (await one<{ n: number }>(w, `select count(*)::int as n from ${table}`)).n;
 /** The messages people sent, the work they left, the cards, the photos with a source and their bytes. */
@@ -163,14 +53,6 @@ const stored = async (w: World) => ({
   photos: await count(w, "listing_photos where source_key is not null"),
 });
 const NOTHING = { sent: 0, tasks: 0, cards: 0, photos: 0 };
-const looked = async (d: Doors, conversation: string, listing: string) => {
-  const { status, body } = await d.card(conversation, listing);
-  expect(status).toBe(200);
-  return { listingId: listing, digest: body.digest };
-};
-const change = (w: World, listing: string, set: string) =>
-  w.db.owner.query(`update listings set ${set} where id = $1`, [listing]);
-
 type Made = Awaited<ReturnType<typeof start>>;
 /** What can happen to a unit between the look at its card and the press, and what is said then. */
 const EVENTS: [string, (made: Made) => Promise<unknown>][] = [
