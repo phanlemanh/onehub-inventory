@@ -53,6 +53,10 @@ scene(
     // The internal words first: a card with one of them is not merely another text.
     const answers = w.line.answers.join("\n");
     expect(answers, "the message was never handed over").toContain("Em gửi chị căn này ạ");
+    // The inbox and the inventory each have a name of their own for the unit; both end in its number.
+    const number = code.split(/[\s.-]/).at(-1)!;
+    expect(number, "a unit without a number").toMatch(/^\d{3,}$/);
+    expect(text, "internal field in card").not.toContain(number);
     for (const word of [code, ...internal]) {
       expect(text, "internal field in card").not.toContain(word);
       expect(answers, "internal field in what the service hears").not.toContain(word);

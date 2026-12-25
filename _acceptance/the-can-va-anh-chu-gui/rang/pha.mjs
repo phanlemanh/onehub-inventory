@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 
 import { promises, table } from "./chieu-do.mjs";
 import { broken, definitionOf, replaceOnce } from "./di-tru.ts";
-import { misreadRuns, wrongRun } from "./do.ts";
+import { failures, heard, misreadRuns, wrongRun } from "./do.ts";
 import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
 import { BREAKS } from "./pha-bang.mjs";
 import { STATE_BREAKS } from "./pha-bang-trang-thai.mjs";
@@ -176,9 +176,9 @@ function seen({ name, want }, { status, out }) {
     }
     console.error(`${name}: ${status === 0 ? "NOTHING RAN" : "NOT BLOCKED ANY MORE"}`);
   } else {
-    const wrong = status === 0 ? "STAYED GREEN" : wrongRun(out, want);
+    const wrong = status === 0 ? "STAYED GREEN" : wrongRun(failures(out), want);
     if (wrong === null) {
-      console.log(`${name}: red with «${want}»`);
+      console.log(`${name}: red with «${want}»\n${heard(out, want)}`);
       return true;
     }
     console.error(

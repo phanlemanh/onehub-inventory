@@ -4,7 +4,9 @@
 import { expect, type Page } from "@playwright/test";
 
 import type { SentPhotos } from "../../src/modules/contacts";
+import type { CardRefusal, ShownCard } from "../../src/modules/messaging/card-store";
 import type { ConversationView, EntryView } from "../../src/modules/messaging/conversation";
+import type { PhotoMarks } from "../../src/modules/messaging/on-line";
 import { jpeg } from "../fixtures/anh/sinh-anh";
 import { ago, came, doors, said, went, type Said } from "./hop-thu-du-lieu";
 
@@ -27,7 +29,7 @@ export const unit = (n: number, unitCode: string, more: Partial<Unit> = {}): Uni
 const ONE = unit(0, CODE);
 const TWO = unit(1, CODE_2, { listPrice: 4_100_000_000 });
 export const CARD_LINES = ["Căn hộ 2 phòng ngủ, 68,5 m²", "Toà [Toà A] · Dự án [Dự án]"];
-const cardOf = (price: string) => ({
+const cardOf = (price: string): ShownCard => ({
   listingId: ONE.listingId,
   code: CODE,
   text: [...CARD_LINES, `Giá ${price}`].join("\n"),
@@ -35,14 +37,17 @@ const cardOf = (price: string) => ({
 });
 const CARD = cardOf("3,25 tỷ");
 
-/** What the doors of this row do. */
+/** How the door of a picture says no, by its status (src/modules/messaging/photos-http.ts). */
+const NO_PICTURE = { 410: "gone", 413: "too-large", 415: "not-a-picture", 502: "failed" } as const;
+type Why = CardRefusal["refused"];
+/** What the doors of this row do. Every answer is typed as the real door's, so that a made-up one cannot drift from it. */
 export type Doors = {
   /** A message with a card, or one sent again: it goes, or this is why it does not. */
-  send?: { why: string; card?: typeof CARD };
+  send?: { why: Why; card?: ShownCard };
   /** The status a photo is answered with, by «entry/size»; a picture when nothing is said. */
-  photos: Record<string, 410 | 413 | 415 | 502 | "never">;
+  photos: Record<string, keyof typeof NO_PICTURE | "never">;
   /** Why a photo does not go into the unit, by entry. */
-  adding: Record<string, string>;
+  adding: Record<string, "not-kept" | "photo-too-many">;
 };
 export type State = {
   /** The row of the table, when the name says more than the row does. */
@@ -57,7 +62,9 @@ export type State = {
 };
 
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
-export const box = (page: Page) => page.getByRole("textbox", { name: "Tin nhắn" });
+/** Also while a dialog hides the rest of the page from a screen reader: the box is still drawn under it. */
+export const box = (page: Page) =>
+  page.getByRole("textbox", { name: "Tin nhắn", includeHidden: true });
 export const cardOnBox = (page: Page) => page.locator('[data-slot="card-on-box"]');
 export const groups = (page: Page) => page.locator('[data-kind="photos"]');
 export const attach = async (page: Page) => {
@@ -83,7 +90,7 @@ const photo = (seq: number, more: Partial<OnLine> = {}): EntryView => ({
   wroteAt: ago(5),
   photo: { units: [], set: { id: "s", index: seq }, ...more },
 });
-const IN = { units: [{ listingId: ONE.listingId, code: CODE }] };
+const IN: PhotoMarks = { units: [{ listingId: ONE.listingId, code: CODE }] };
 /** The owner's words, then three photos; `more` changes the photo at that place. */
 const three =
   (units: Unit[], more: Partial<Record<1 | 2 | 3, Partial<OnLine>>> = {}): State["change"] =>
@@ -134,8 +141,7 @@ const REASONS = {
   "not-kept": "Bạn không còn giữ căn này",
   "not-theirs": "Căn không còn là của chủ nhà này",
 } as const;
-type Why = keyof typeof REASONS;
-const whys = Object.keys(REASONS) as Why[];
+const whys = Object.keys(REASONS) as (keyof typeof REASONS)[];
 
 export const STATES: Record<string, State> = {
   "card-menu": {
@@ -323,7 +329,10 @@ export const STATES: Record<string, State> = {
     change: and(three([ONE]), ({ photos }) => void (photos["p22/large"] = 502)),
     then: async (page) => {
       await press(page, ADD);
-      await expect(groups(page).locator("ul > li").nth(1)).toHaveText("Chưa tải được ảnh.");
+      await expect(
+        groups(page).locator("ul > li").nth(1),
+        "state sentence differs: photos-partly: in the place of the photo",
+      ).toHaveText("Chưa tải được ảnh.");
     },
     says: ["Đã vào 2/3 ảnh.", "Chưa tải được ảnh.", "Thử lại"],
   },
@@ -370,7 +379,7 @@ export async function openDoors(page: Page, state: Pick<State, "change">) {
   await page.route("**/api/v1/messaging/**", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace("/api/v1/messaging", "");
-    const refused = (why: string, more = {}) =>
+    const refused = (why: Why | Doors["adding"][string], more: { card?: ShownCard } = {}) =>
       route.fulfill({ status: 409, json: { error: "conflict", why, ...more } });
     if (/^\/conversations\/t0\/cards\//.test(path)) return route.fulfill({ json: CARD });
     const [, entry, size] = /^\/photos\/(\w+)\/(small|large|listings)$/.exec(path) ?? [];
@@ -380,12 +389,12 @@ export async function openDoors(page: Page, state: Pick<State, "change">) {
       if (why) return refused(why);
       const line = talk.entries.find((one) => one.id === entry) as PhotoEntry;
       line.photo = { ...line.photo!, ...IN };
-      return route.fulfill({ json: { added: true } });
+      return route.fulfill({ json: IN });
     }
     if (entry) {
       const end = made.photos[`${entry}/${size}`];
       if (end === "never") return;
-      if (end) return route.fulfill({ status: end, json: { error: "x" } });
+      if (end) return route.fulfill({ status: end, json: { error: NO_PICTURE[end] } });
       return route.fulfill({ contentType: "image/jpeg", body: JPEG });
     }
     if (made.send && path === "/conversations/t0/messages") {

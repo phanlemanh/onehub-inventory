@@ -8,6 +8,7 @@ import { into, type Crew, type Scenes } from "./giao-san";
 import { another, door } from "./hop-thu-san";
 import { changes, ONE, photosOf, SEEN, TWO } from "./the-can-anh-san";
 import { erasedWell, sixPhotos } from "./the-can-anh-xoa";
+import { until } from "./zalo-san";
 
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
@@ -64,8 +65,14 @@ scene(
 
     // The box still shows the list of before when it is pressed without the tab having been left.
     await erase(lead).click();
-    await expect(words.getByRole("alert")).toContainText("vừa đổi nên chưa xoá gì", SEEN);
+    const alert = words.getByRole("alert");
+    await until(
+      async () => (await alert.count()) > 0 || (await isErased(w, t.contact)),
+      "the press came to nothing",
+      SEEN.timeout,
+    );
     expect(await isErased(w, t.contact), "erased on a list nobody saw").toBe(false);
+    await expect(alert).toContainText("vừa đổi nên chưa xoá gì");
     await expect(words).not.toContainText("Gửi được:");
     await expect(link).toHaveCount(0);
 

@@ -41,8 +41,11 @@ async function open(page: Page, state: Pick<(typeof STATES)[string], "change" | 
   return got;
 }
 
-/** Comes to a state of the table and reads its words, on the screen and as a screen reader reads its buttons. */
-async function reach(page: Page, name: string) {
+/**
+ * Comes to a state of the table and reads its words, on the screen and as a screen reader reads its buttons. Without `names`
+ * a button that has none is left for axe to find.
+ */
+async function reach(page: Page, name: string, { names = true } = {}) {
   const erase = ERASE_STATES[name];
   const state = erase ?? STATES[name]!;
   if (erase) {
@@ -60,7 +63,7 @@ async function reach(page: Page, name: string) {
     await expect
       .poll(words, { ...SOON, message: `state sentence differs: ${name}: ${String(want)}` })
       [typeof want === "string" ? "toContain" : "toMatch"](want as string & RegExp);
-  for (const want of state.names ?? [])
+  for (const want of (names && state.names) || [])
     await expect(
       page.getByRole("button", { name: want, exact: true }),
       `state sentence differs: ${name}: the name ${String(want)}`,
@@ -122,7 +125,7 @@ test("break: an element wider than the window is caught", async ({ page }) => {
   await suaTrang(groups(page), (group) => {
     const wide = document.createElement("div");
     wide.dataset["slot"] = "too-wide";
-    wide.style.width = "3000px";
+    wide.style.cssText = "flex: none; width: 3000px";
     group.append(wide);
   });
   expect((await frame(page)).wide).toContain("too-wide");
@@ -179,6 +182,12 @@ test("the keyboard alone: a photo large, the next one, back, then all of them in
   await page.keyboard.press("Enter");
   const large = page.getByRole("dialog");
   await expect(large.getByRole("heading")).toContainText("Ảnh 1/3");
+  // The focus comes in some 10 ms after the box, sooner than a hand can press again but not sooner than this test.
+  await expect
+    .poll(() => large.evaluate((el) => el.contains(document.activeElement)), {
+      message: "the focus never comes into the photo",
+    })
+    .toBe(true);
   await page.keyboard.press("ArrowRight");
   await expect(large.getByRole("heading")).toContainText("Ảnh 2/3");
   await tabTo(page, large.getByRole("button", { name: "Ảnh trước" }), "«Ảnh trước»");
@@ -212,7 +221,7 @@ for (const colorScheme of ["light", "dark"] as const)
     test.setTimeout(420_000);
     await page.emulateMedia({ colorScheme });
     for (const name of NAMES) {
-      await reach(page, name);
+      await reach(page, name, { names: false });
       const faults = await axe(page);
       // The rule first, so that a red run says which one.
       expect(faults, `axe ${faults[0] ?? "finds nothing"}: ${name}`).toEqual([]);

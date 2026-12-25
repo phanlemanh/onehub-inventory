@@ -87,7 +87,8 @@ scene(
         `${how}: nothing was said`,
         SEEN.timeout,
       );
-      await expect(toast(page, "Đã thêm 3 ảnh"), "said all were added").toHaveCount(0);
+      // At once: a notice that is waited for goes away by itself.
+      expect(await toast(page, "Đã thêm 3 ảnh").count(), "said all were added").toBe(0);
       await expect(inGroup(page, "Đã vào 2/3 ảnh."), how).toBeVisible();
       await expect(placesOf(page).nth(1), how).toContainText(why);
       for (const good of [0, 2]) await expect(placesOf(page).nth(good), how).toHaveText("");

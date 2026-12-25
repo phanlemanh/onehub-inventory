@@ -338,7 +338,7 @@ describe("the photos of a source erased for good (E8)", () => {
         return (await c.query(sql, [f.keys])).rows;
       },
       f.w.B,
-    ).catch((err: { code?: string }) => err.code);
+    ).catch((err: { code?: string }) => (err.code === "55P03" ? "held" : err.code));
     await f.w.db.owner.query("commit");
     expect(found, "a photo of another company is held").toEqual([{ id: f.elsewhere }]);
   });

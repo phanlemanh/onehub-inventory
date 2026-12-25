@@ -196,6 +196,7 @@ describe("the harm itself", () => {
       await pressed(d.send(conversation, { requestId, card }));
       return { requestId, looked: body.text };
     };
+    /** Whether the service was given the message; what it was given it sends at once, or the next would wait for that one. */
     const granted = async (requestId: string) => {
       const [task] = await rows<{ id: string }>(
         w,
@@ -203,7 +204,10 @@ describe("the harm itself", () => {
         [requestId],
       );
       if (!task) return [];
-      return (await poll(w, { claims: [task.id] })).granted ?? [];
+      const given = (await poll(w, { claims: [task.id] })).granted ?? [];
+      const sent = { outcome: "done", kind: "send-text", messageRef: `r-${task.id}` } as const;
+      for (const { taskId } of given) await poll(w, { results: [{ taskId, ...sent }] });
+      return given;
     };
     const unmoved = await press();
     expect(await granted(unmoved.requestId), "nothing ever goes").toHaveLength(1);
@@ -221,5 +225,8 @@ describe("the harm itself", () => {
       await granted(after.requestId),
       "sent a card nobody saw: changed after the press",
     ).toEqual([]);
+    // The same way as the one that was stopped, so that nothing else had stopped it.
+    const last = await press();
+    expect(await granted(last.requestId), "nothing goes any more").toHaveLength(1);
   });
 });

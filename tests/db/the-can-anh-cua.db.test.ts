@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { withCompany } from "@/modules/identity/with-company";
+import { readInventory } from "@/modules/listings/inventory-read";
 import { postgresPhotoStore, type PhotoStore } from "@/modules/listings/photo-store";
 import { createPhotoHandlers } from "@/modules/listings/photos-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
@@ -535,11 +536,17 @@ describe("what an erase takes and leaves, before it is pressed", () => {
       "update listing_photos set removed_at = now(), removed_by = added_by where id = $1",
       [down],
     );
-    await w.db.owner.query(
-      "update listings set removed_at = now(), removed_by = $2 where id = $1",
-      [second, w.id.TL],
+    const { rows: gone } = await as(w, "LA", (c) =>
+      c.query(
+        "select code from app.remove_listing($1, (select version from listings where id = $1))",
+        [second],
+      ),
     );
-    const { unitCode } = (await d.open(owner)).body.myUnits!.find((u) => u.listingId === listing)!;
+    expect(gone).toEqual([{ code: "ok" }]);
+    // As the inventory names it, where the way of the box leads; the inbox has a name of its own for a unit.
+    const { current } = await as(w, "TL", (c) => readInventory(c, w.id.TL));
+    const unitCode = current.find(({ id }) => id === listing)!.unitNumber;
+    expect(unitCode, "a unit without a code").toBeTruthy();
     const said = {
       internal: 1,
       kept: [
