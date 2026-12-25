@@ -1,0 +1,49 @@
+name: OwnerReplyReading
+description: >-
+  Whether a company lets the machine read what its owners reply on Zalo: off until a company admin turns it on, with who
+  changed it last and when. Our own (row ZL-6, decision 0107).
+reso: none (our own)
+
+properties:
+  companyId: { type: ref, target: Company, required: true, unique: true, display: none }
+  reading: { type: boolean, required: true, default: false, display: status }
+  changedBy: { type: ref, target: Member, required: true, display: none }
+  changedName: { type: string, required: true, pii: true, display: text }
+  changedAt: { type: datetime, required: true, display: datetime }
+
+rules:
+  - id: off-by-default
+    description: A company without a row has reading off, and nothing its owners write leaves the brokerage.
+    implemented_in: src/modules/messaging/reply/switch.ts
+  - id: two-marks-first
+    description: >-
+      It turns on only while the reading in use was measured good enough and the sending of personal data abroad was
+      reviewed with the owner of the product saying yes. Without either, a company that has it on reads nothing, and can
+      still turn it off.
+    implemented_in: src/modules/messaging/reply/release.ts
+  - id: the-company-admin-only
+    description: Only a company admin turns it on or off, for the own company.
+    implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+
+not_set:
+  # The door writes who and when from the session.
+  system: [companyId, changedBy, changedName, changedAt]
+
+vong_doi:
+  them:
+    {
+      khong: "Mỗi sàn có sẵn một công tắc, mặc định tắt; không ai thêm công tắc.",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+    }
+  xem: { co: viewMessagingChannel }
+  sua: { co: setReplyReading }
+  go:
+    {
+      khong: "Công tắc không gỡ được, chỉ tắt; tắt thì không tin nào được gửi đi.",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+    }
+
+code:
+  model: src/modules/messaging/reply/
+  tests: tests/db/goi-y-tra-loi-doc.db.test.ts
+wiki: wiki/entities/owner-reply-suggestion.md

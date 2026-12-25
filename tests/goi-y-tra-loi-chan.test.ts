@@ -298,7 +298,7 @@ describe("which outcome fits which status", () => {
       ["Hold", "OwnerResumed StillPaused OwnerChangedMind"],
     ].flatMap(([status, outcomes]) => outcomes!.split(" ").map((o) => `${status} ${o}`)),
   );
-  const cells = [...OWNER_CALL_OUTCOMES, "PriceRaised"].flatMap((outcome) =>
+  const cells = OWNER_CALL_OUTCOMES.flatMap((outcome) =>
     STATUSES.map((status) => [status, outcome] as const),
   );
 

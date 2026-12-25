@@ -5,7 +5,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 import type { OwnerCallOutcome } from "@/generated/ontology";
-import { OWNER_CALL_OUTCOMES } from "@/modules/listings";
+import { OWNER_CALL_DOOR_OUTCOMES } from "@/modules/listings";
 import type { CallOutcome } from "@/modules/listings/ui";
 
 /**
@@ -27,7 +27,7 @@ const CHOICES: readonly CallChoice[] = [
   "keep",
   "deal",
   "no-answer",
-  ...OWNER_CALL_OUTCOMES,
+  ...OWNER_CALL_DOOR_OUTCOMES,
 ];
 
 function storage(): Storage | null {

@@ -16,8 +16,9 @@ sources:
 
 ## Definition
 
-Một cuộc gọi Đầu chủ gọi chủ nhà của một căn, lưu một lần từ trạng thái Gọi của hồ sơ căn: kết quả (mười bốn kết quả, mỗi
-trạng thái của căn có tập riêng — xem Rules), ghi chú tuỳ chọn tối đa 500 ký tự, người gọi và vai lúc ấy, lúc
+Một cuộc gọi Đầu chủ gọi chủ nhà của một căn, lưu một lần từ trạng thái Gọi của hồ sơ căn; hoặc một câu trả lời của
+chủ nhà trên Zalo mà Đầu chủ bấm ghi (hàng ZL-6). Mỗi dòng có kết quả (mười lăm kết quả, mỗi
+trạng thái của căn có tập riêng — xem Rules), nguồn (gọi điện hay Zalo), ghi chú tuỳ chọn tối đa 500 ký tự, người gọi và vai lúc ấy, lúc
 lưu. Không phải một việc của sổ việc (`ListingEvent`): sổ việc chỉ thêm và không giữ chữ tự do (quyết định 0057), còn
 ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng của chủ nhà, nên cuộc gọi có bảng riêng `owner_calls`.
 
@@ -34,6 +35,8 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
   quả chỉ ghi (đã nói chuyện, không nghe máy, vẫn ngừng, chủ muốn bán lại) chỉ mang ghi chú. Máy chủ từ chối kết quả ngoài
   tập của trạng thái trước khi ghi gì. «Đã đủ thông tin» và «Chủ bán lại» chỉ đưa căn lên Đang bán khi căn đủ để rao, như
   nút «Đưa lên Đang bán»; «Chủ bán lại» tính là đã xác nhận với chủ nhà.
+- «Tăng giá» chỉ ghi được từ tin Zalo của chủ nhà, ở căn Đang bán (hàng ZL-6): cửa ghi cuộc gọi thường và bảng đều từ chối
+  nó khi nguồn là cuộc gọi. Màn gọi giữ nguyên các lựa chọn. Dòng cũ đều có nguồn là cuộc gọi.
 - Ghi chú chỉ trả về cho người được xem số chủ nhà của căn (người giữ căn, Trưởng nhóm); người khác thấy dòng cuộc gọi
   không có ghi chú. Lọc ở câu đọc trên máy chủ.
 - Cách ly theo sàn; vai ứng dụng chỉ đọc và thêm. Không có khoá chỉ-thêm cứng như sổ việc, để yêu cầu xoá dữ liệu cá
@@ -52,7 +55,7 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
 - Bảng kết quả theo trạng thái: `src/modules/listings/owner-call.ts`; lần lưu ghép phần của cuộc gọi: `callParts` trong
   `src/modules/listings/save-door.ts`; kết quả mới nhận ở bảng: `db/migrations/056_cuoc_goi_moi_trang_thai.sql`.
 - Quyết định: [0079](../decisions/0079-ghi-cuoc-goi-bang-rieng.md),
-  [0087](../decisions/0087-ket-qua-cuoc-goi-theo-trang-thai.md).
+  [0087](../decisions/0087-ket-qua-cuoc-goi-theo-trang-thai.md), [0107](../decisions/0107-tra-loi-thanh-ket-qua-goi.md).
 - Bài thử: `tests/db/ghi-cuoc-goi.db.test.ts`, `tests/ghi-cuoc-goi-man.test.tsx`, `tests/e2e/ghi-cuoc-goi.spec.ts`,
   `tests/e2e-db/ghi-cuoc-goi.spec.ts`; hàng DT-2: `tests/ghi-cuoc-goi-moi-trang-thai.test.ts`,
   `tests/ghi-cuoc-goi-moi-trang-thai.test.tsx`, `tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts`,
@@ -65,3 +68,5 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
   quyền ghi và đọc bảng `owner_calls` mà 034 cấp; bài kiểm `bang-quyen` đòi điều đó.
 - 2026-12-19 — hàng DT-2 `ghi-cuoc-goi-moi-trang-thai`: cuộc gọi ghi được ở mọi trạng thái của căn, mỗi trạng thái một tập
   kết quả; tám kết quả mới (migration 056, quyết định 0087).
+- 2026-12-25 — hàng ZL-6 `tra-loi-thanh-ket-qua-goi`: thêm nguồn (gọi điện hay Zalo) và kết quả thứ mười lăm, «Tăng giá»
+  (migration 085, quyết định 0107).

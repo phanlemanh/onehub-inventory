@@ -1,0 +1,128 @@
+name: OwnerReplyRecord
+description: >-
+  One unit recorded from a suggestion: which call it became, what was recorded, who pressed and when. It keeps one press
+  from being recorded twice, and shows «Đã ghi» under the reply to whoever may see it. Our own (row ZL-6, decision 0107).
+reso: none (our own)
+
+properties:
+  companyId: { type: ref, target: Company, required: true, display: none }
+  conversationId: { type: ref, target: Conversation, required: true, display: none }
+  suggestionId: { type: ref, target: OwnerReplySuggestion, required: true, display: none }
+  listingId: { type: ref, target: Listing, required: true, display: none }
+  toSeq:
+    type: integer
+    required: true
+    display: none
+    description: The last message of the reply it was recorded from; the line stands under it.
+  requestId:
+    type: uuid
+    required: true
+    display: none
+    description: The press it came from; the same press sent again after a lost connection carries the same one.
+  callId:
+    type: ref
+    target: OwnerCall
+    display: none
+    description: The call it became, set in the same transaction.
+  outcome:
+    type: enum
+    values:
+      [
+        PriceLowered,
+        PriceKept,
+        Deposited,
+        SoldHere,
+        SoldElsewhere,
+        NoAnswer,
+        Talked,
+        OwnerPaused,
+        DetailsCompleted,
+        DepositFell,
+        OwnerResumed,
+        StillPaused,
+        OwnerChangedMind,
+        WantsToRelist,
+        PriceRaised,
+      ]
+    required: true
+    display: status
+  price:
+    {
+      type: integer,
+      min: 1,
+      display: money,
+      description: The asking price of the unit once recorded.,
+    }
+  edited:
+    type: boolean
+    required: true
+    display: none
+    description: Whether what was recorded differs from what was offered; the server compares, nobody says so.
+  recordedBy: { type: ref, target: Member, required: true, display: none }
+  recordedName:
+    type: string
+    required: true
+    pii: true
+    display: text
+    description: The name of the person who pressed, as it was then.
+  recordedAt: { type: datetime, required: true, display: datetime }
+
+rules:
+  - id: once-for-each-unit
+    description: >-
+      One suggestion gives one unit one record at most, however many times, tabs or people press; pressing again answers
+      what was recorded.
+    implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+  - id: like-any-call
+    description: >-
+      What is recorded goes through the same rule as a call saved by hand, in one transaction: the price, the status, the
+      confirmation, the history and one OwnerCall whose source is ZaloMessage.
+    implemented_in: src/modules/messaging/reply/record.ts
+  - id: who-reads-a-record
+    description: >-
+      Read by who keeps the unit, by whom the conversation is given to, by the team lead and the company admin. It holds
+      the unit, the outcome, the asking price, the name and the time: never the note of the call nor the owner's floor.
+    implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+  - id: gone-with-the-conversation
+    description: >-
+      It goes when the conversation is erased. The call stays with the listing and leads to nobody.
+    implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+
+not_set:
+  # The door writes them from the press, the suggestion and the session.
+  system:
+    [
+      companyId,
+      conversationId,
+      suggestionId,
+      listingId,
+      toSeq,
+      requestId,
+      callId,
+      outcome,
+      price,
+      edited,
+      recordedBy,
+      recordedName,
+      recordedAt,
+    ]
+
+# As a call is: the contract the owner approved keeps changing or removing a saved call out of this row.
+vong_doi:
+  them: { co: recordOwnerReply }
+  xem: { co: viewConversations }
+  sua:
+    {
+      khong: "Kết quả đã ghi là việc đã xảy ra, không sửa; ghi nhầm thì ghi lại kết quả đúng.",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+    }
+  go:
+    {
+      khong: "Dòng «Đã ghi» chỉ mất cùng cuộc trò chuyện; cuộc gọi đã ghi ở lại căn.",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+    }
+
+code:
+  model: src/modules/messaging/reply/
+  tests: tests/db/goi-y-tra-loi-ghi.db.test.ts
+wiki: wiki/entities/owner-reply-suggestion.md
