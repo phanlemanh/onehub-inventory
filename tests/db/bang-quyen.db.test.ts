@@ -698,6 +698,8 @@ interface InboxRows {
   asked: Record<string, string>;
   /** Row ZL-7: the key of a photo of that owner nobody added to a unit yet, and its line. */
   fresh: Record<string, { id: string; key: string }>;
+  /** How many lines each conversation was given, counted as they were written here. */
+  lines: Record<string, number>;
 }
 const inboxOf = new WeakMap<World, Promise<InboxRows>>();
 function inboxFixture(w: World): Promise<InboxRows> {
@@ -713,8 +715,16 @@ function inboxFixture(w: World): Promise<InboxRows> {
                 can = '{send-text,find-user,read-profile,ask-friend}', service_seen_at = now() where id = $1`,
         [channel],
       );
-      const rows: InboxRows = { contact, conversation: {}, lookup: {}, asked: {}, fresh: {} };
+      const rows: InboxRows = {
+        contact,
+        conversation: {},
+        lookup: {},
+        asked: {},
+        fresh: {},
+        lines: {},
+      };
       for (const [who, id] of Object.entries(contact)) {
+        let lines = 0;
         const conversation = await q(
           `insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq, started_at)
            values ($1, $2, 'x', $3, $4, 1, now() - interval '1 day') returning id`,
@@ -725,6 +735,7 @@ function inboxFixture(w: World): Promise<InboxRows> {
            values ($1, $2, 'in', 'Chào', $3)`,
           [w.A, conversation, `m-${who}`],
         );
+        lines += 1;
         rows.conversation[who] = conversation;
         // Row ZL-7: two photos of theirs, one of them in the unit already, and a message that carried the unit.
         const photo = async (name: string) => {
@@ -734,6 +745,7 @@ function inboxFixture(w: World): Promise<InboxRows> {
              values ($1, $2, 'in', 'photo', $3, 'https://example.zdn.vn/s', 'https://example.zdn.vn/l', $4) returning id`,
             [w.A, conversation, `${name}-${who}`, key],
           );
+          lines += 1;
           return { id: line, key };
         };
         const added = await photo("p1");
@@ -754,6 +766,8 @@ function inboxFixture(w: World): Promise<InboxRows> {
                    now() - interval '1 day') returning id`,
           [w.A, conversation, w.id.LA],
         );
+        lines += 1;
+        rows.lines[conversation] = lines;
         await w.db.owner.query(
           "insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values ($1, $2, $3, 'Căn hộ', repeat('0', 64))",
           [w.A, out, listing[who]],
@@ -795,6 +809,14 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
   const read = /^table (\w+) select$/.exec(door)?.[1];
   const reads = async (c: DbClient, table: string) => {
     // Row ZL-7: a conversation has more than one line now, one of them with a card, one with a photo that is in a unit.
+    // Whoever reads one of its lines reads them all: a scope of conversations says nothing of a line that is missing.
+    if (table === "conversation_entries") {
+      const { rows } = await c.query(
+        "select conversation_id as id, count(*)::int as n from conversation_entries group by 1",
+      );
+      const part = (rows as { id: string; n: number }[]).find(({ id, n }) => n !== f.lines[id]);
+      if (part) return `?${part.n} of ${f.lines[part.id]} lines` as Seen;
+    }
     const one =
       table === "conversation_entries"
         ? "distinct conversation_id"
@@ -2267,6 +2289,21 @@ describe("csdl-theo-bang", () => {
       "csdl-theo-bang: updateListing × CompanyAdmin",
     ]);
     expect(r.failures[0]).toContain("(cửa table listing_units update (upi)");
+  });
+
+  it("break: one line of one conversation hidden from everybody is seen at every role that reads lines", async () => {
+    const w = await make("pha_mot_dong");
+    const door = "table conversation_entries select";
+    const only = (d: string) => d === door;
+    expect((await checkDbCells(w, ACTIONS, only)).failures).toEqual([]);
+    const f = await inboxFixture(w);
+    await w.db.owner.query(
+      `create policy hidden on conversation_entries as restrictive for select to quy_hang_app
+         using (not (conversation_id = '${f.conversation["LA"]}' and kind = 'out'))`,
+    );
+    const { failures } = await checkDbCells(w, ACTIONS, only);
+    expect(failures.length).toBeGreaterThan(0);
+    for (const failure of failures) expect(failure).toContain("3 of 4 lines");
   });
 
   it("break pha-thu-allowed-moi-san: roles of every company leak into A", async () => {

@@ -13,9 +13,14 @@ import { actionVisibility } from "@/modules/identity";
 import type { Role } from "@/generated/ontology";
 import type { HistoryWriter } from "@/modules/listings/keeper";
 import { claimOffered } from "@/modules/listings";
+import { openDoor } from "@/modules/identity/action-door";
+import { tokenFrom } from "@/modules/identity/http";
+import { withCompany } from "@/modules/identity/with-company";
+import { createPeopleHandlers } from "@/modules/messaging/people-http";
 
 import { jpeg } from "../fixtures/anh/sinh-anh";
 
+import { connect } from "./hop-thu-world";
 import { DOORS, apiReq, dropWorlds } from "./khoa-ban-giao-scene";
 import {
   NAME,
@@ -284,7 +289,7 @@ describe("row 18d: claim a unit and change its keeper (migration 054)", () => {
 
 const ORIGIN = "http://127.0.0.1:3486";
 
-/** The ten actions «of mine» by the keeper of the unit, read from the permission table at run time. */
+/** The eleven actions «of mine» by the keeper of the unit, read from the permission table at run time. */
 const keeperActions = () =>
   ACTIONS.filter(
     (a) =>
@@ -318,6 +323,8 @@ interface KeeperDoor {
 
 interface Seed {
   privatePhoto: string;
+  /** An owner of Y, and their number: whoever keeps Y may look them up on Zalo (row ZL-4). */
+  asked: { contactId: string; phone: string };
   dbContact: string;
   nextPhone(): string;
 }
@@ -339,6 +346,7 @@ const WRITTEN: Record<string, { api: [string, string]; db: [string, string] }> =
   addListingOwner: { api: ["201", "403 forbidden"], db: ["rows", "42501"] },
   removeListingOwner: { api: ["204", "403 forbidden"], db: ["rows", "0 rows"] },
   removeListing: { api: ["409 conflict", "403 forbidden"], db: ["rows", "0 rows"] },
+  findOwnerOnZalo: { api: ["200", "403 forbidden"], db: ["rows", "0 rows"] },
 };
 
 /** The status of an answer, and the error code of a refusal. */
@@ -549,6 +557,36 @@ const KEEPER_DOORS: Record<string, KeeperDoor> = {
       ),
     db: { sql: DOORS["removeListing"]!.sql, params: (s) => [s.unit.Y] },
   },
+  // Of those the action has, the two that start a lookup; reading what an earlier one said is measured by row ZL-4.
+  findOwnerOnZalo: {
+    api: async (s, who, _r, seed) =>
+      answerToken(
+        await createPeopleHandlers({
+          door: (r, action) => openDoor(() => s.w.pool, tokenFrom(r), action),
+          withCompany,
+        }).lookContact(
+          apiReq(
+            "/api/v1/messaging/lookups/contact",
+            "POST",
+            { requestId: crypto.randomUUID(), contactId: seed.asked.contactId },
+            await s.cookie(who),
+          ),
+        ),
+      ),
+    // The caller has the right number in hand, so that only who keeps the unit decides. It answers in words, never with an error.
+    db: {
+      sql: "select 1 from (select app.messaging_place_task($1::jsonb) as r offset 0) said where r ->> 'taskId' is not null",
+      params: (s, who, _r, seed) => [
+        JSON.stringify({
+          kind: "find-user",
+          requestId: crypto.randomUUID(),
+          author: NAME[who],
+          card: true,
+          ...seed.asked,
+        }),
+      ],
+    },
+  },
 };
 
 const LAYERS = ["API", "vai API"] as const;
@@ -562,15 +600,18 @@ async function keeperRights(s: KeeperScene): Promise<void> {
   );
   expect(
     names.length,
-    `quyen-theo-nguoi-giu: số thao tác «của tôi» theo người giữ căn là ${names.length}, không phải 10`,
-  ).toBe(10);
+    `quyen-theo-nguoi-giu: số thao tác «của tôi» theo người giữ căn là ${names.length}, không phải 11`,
+  ).toBe(11);
   expect([...names].sort(), "quyen-theo-nguoi-giu: bảng viết trước khác ACTIONS").toEqual(
     Object.keys(KEEPER_DOORS).sort(),
   );
 
   // Seeds T writes through the real doors: a Private photo of Y, an owner of Y; one contact the API role links.
+  await connect(w);
   let phone = 40;
+  const askedPhone = "0900000038";
   const seed: Seed = {
+    asked: { contactId: (await ownerBy(s, "T", askedPhone)).contactId, phone: askedPhone },
     privatePhoto: await photoBy(s, "T", "Private"),
     dbContact: (
       await w.db.owner.query<{ id: string }>(
@@ -631,7 +672,7 @@ async function keeperRights(s: KeeperScene): Promise<void> {
   await pass("sau", "Q", "P");
   console.info(`quyen-theo-nguoi-giu: ${names.length} thao tác, ${asserts} assert`);
   expect(asserts).toBe(2 * 2 * names.length * LAYERS.length);
-  expect(asserts).toBe(80);
+  expect(asserts).toBe(88);
   expect(failures, failures.join("\n")).toEqual([]);
   // Hỏi-4: the owner contact stays with whoever is in charge of it; the keeper change does not move it.
   expect(await ownerMember(), "quyen-theo-nguoi-giu: liên hệ chủ nhà đổi người phụ trách").toBe(
