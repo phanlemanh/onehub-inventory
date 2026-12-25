@@ -61,3 +61,17 @@ Lời chủ kho, nguyên văn:
 
 Phiên hiểu lời này là xin điền sẵn hai chỗ trống của đúng thẻ ấy theo khuyến nghị của máy. Lời này không phải lời duyệt phạm vi, cũng không
 phải lời quyết có làm: chưa có gì được quyết cho tới khi chủ kho gửi câu đã điền.
+
+## 25/12 lúc 17:36, ở phiên thảo luận: duyệt phạm vi và quyết làm
+
+Bối cảnh: tin ngay trước đưa câu đã điền sẵn, giải nghĩa «duyệt» là nhận phạm vi như thẻ gửi lúc 17:01 theo cả bốn lời khuyên, và «làm» là
+làm hàng này cho mốc 31/12, chốt luôn các ngưỡng.
+
+Câu hỏi, nguyên văn:
+
+> Bạn có quyết làm hàng bốn thẻ loại nhà trên Bảng hàng cho mốc 31/12, và duyệt phạm vi của nó theo cả bốn lời khuyên để dãy U bắt đầu
+> viết mã không?
+
+Lời chủ kho, nguyên văn:
+
+> /acceptance-gate:approve the-loai-hinh-bang-hang duyệt; Cổng Đáng: làm
