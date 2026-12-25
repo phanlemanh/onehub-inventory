@@ -83,12 +83,20 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       changed.set(fn, replaceOnce(changed.get(fn) ?? functionOf(process.cwd(), fn), from, to, fn));
     let failure: unknown;
     let end = async (): Promise<void> => {};
-    // A page may only show nothing where a door fell over: what the server answered is asked for as well.
+    // A page may only show nothing where a door fell over: what the server answered is asked for as well, to the page and to a scene
+    // that asks the door itself, which the browser says nothing of.
     const fell: string[] = [];
-    const watch = (context: BrowserContext) =>
+    const watch = (context: BrowserContext) => {
       context.on("response", (answer) => {
         if (answer.status() === 500) fell.push(`${answer.request().method()} ${answer.url()}`);
       });
+      const fetch = context.request.fetch.bind(context.request);
+      context.request.fetch = async (...asked) => {
+        const answer = await fetch(...asked);
+        if (answer.status() === 500) fell.push(`asked by the scene: ${answer.url()}`);
+        return answer;
+      };
+    };
     watch(page.context());
     const newContext = browser.newContext.bind(browser);
     browser.newContext = async (options) => {

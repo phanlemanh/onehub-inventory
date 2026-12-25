@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Does chay.sh say it when a part of a measure is red? Every command it calls is replaced by one that does nothing, and then each of
 # them is made to fail once: chay.sh has to end with an error every time. Runs no test and needs no database.
+# Run by hand after a change of chay.sh; no eval calls it.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 CHAY=_acceptance/hop-thu-giao-va-quyen/rang/chay.sh
@@ -27,6 +28,7 @@ hidden=0
 for id in $(sed -n 's/^  \(E[0-9]*\)) .*/\1/p' "$CHAY") anh anh-mau; do
   run "$id" 0 || { echo "$id: red with nothing red" >&2; hidden=1; }
   calls=$(find "$tmp/calls" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')
+  [ "$calls" -gt 0 ] || { echo "$id: chay.sh calls nothing for it" >&2; hidden=1; }
   for red in $(seq 1 "$calls"); do
     if run "$id" "$red"; then
       echo "$id: call $red of $calls failed and chay.sh ended with 0" >&2
