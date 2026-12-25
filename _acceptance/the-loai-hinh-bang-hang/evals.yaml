@@ -1,0 +1,153 @@
+schema_version: 1
+feature_slug: the-loai-hinh-bang-hang
+# Bản nháp: chưa có mã, chưa có rang/chay.sh. Mọi lệnh chạy từ gốc kho; mỗi bước đỏ khi không ra đủ số ca ghi trước.
+# Mỗi ca mang đúng tên nêu ở «expected» và tự chạy bản phá của nó: vật lành thì xanh, vật phá thì đỏ với câu ghi sẵn.
+# Không khai riêng một phép đo chạy trọn bộ bài trình duyệt (chủ kho 22/12).
+evals:
+- id: E1
+  criterion: AC-1
+  executor: script
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E1
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - src/app/(app)/inventory/**
+  - src/modules/listings/field-set.ts
+  - src/modules/catalog/low-rise.ts
+  - ontology/labels.yaml
+  - ontology/entities/Unit.yaml
+  - tests/the-loai-hinh-bang-hang.test.ts
+  - tests/the-loai-hinh-bang-hang.test.tsx
+  - tests/e2e/the-loai-hinh-bang-hang.spec.ts
+  - tests/e2e/the-loai-hinh-bang-hang-buoc.ts
+  expected: 'exit 0; ca ''nam-loai-bon-the'': năm căn A, N, B, D, C cộng năm tên thấp tầng, bảng viết trước (thẻ → tập mã căn): Căn hộ ra A; Nhà phố ra N, liền kề, shophouse; Biệt thự ra B, song lập, tứ lập, đơn lập; Tất cả ra đủ, có D và C. Ca ''chu-cua-the'': đổi chữ «Biệt thự» trong bảng chữ thì thẻ và ô cột cùng đổi. Ca ''san-chi-can-ho'': vẫn đủ bốn thẻ. Chiều đỏ: xếp shophouse sang Biệt thự thì in ''nam-loai-bon-the: Biệt thự thừa shophouse''; bỏ C khỏi Tất cả thì in ''nam-loai-bon-the: Tất cả thiếu C'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E2
+  criterion: AC-2
+  executor: script
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E2
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - tests/the-loai-hinh-bang-hang.test.ts
+  - tests/the-loai-hinh-bang-hang.test.tsx
+  - tests/e2e/the-loai-hinh-bang-hang.spec.ts
+  - tests/e2e/the-loai-hinh-bang-hang-buoc.ts
+  expected: 'exit 0; ca ''mot-trang-thai'': ma trận viết trước 6 trạng thái lọc (không, ba loại, chỉ Đất, hai loại) × 6 cửa (thẻ, ô lọc cột, bỏ chip, «Xoá tất cả», địa chỉ, ngăn Lọc điện thoại), ô nào không thể có thì ghi lý do; mỗi ô so ba thứ: thẻ sáng, giá trị ô lọc cột, chip ở dải. Số phép so bằng số ô. Ca ''bam-giu-nguyen'': đang có nơi, lọc giá, sắp giá, nhóm theo Toà, bấm thẻ thì bốn thứ ấy còn nguyên. Chiều đỏ: thẻ giữ trạng thái riêng thì in ''mot-trang-thai: bỏ chip mà Nhà phố còn sáng'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E3
+  criterion: AC-3
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E3
+  paths:
+  - src/modules/listings/ui/**
+  - src/app/(app)/inventory/**
+  - src/app/(app)/inventory-source.ts
+  - tests/the-loai-hinh-bang-hang.test.ts
+  - tests/the-loai-hinh-bang-hang.test.tsx
+  - tests/e2e/the-loai-hinh-bang-hang.spec.ts
+  - tests/e2e/the-loai-hinh-bang-hang-buoc.ts
+  - tests/e2e-db/the-loai-hinh-bang-hang.spec.ts
+  expected: 'exit 0; ca ''mo-lai'': bấm thẻ và chọn phân khu, tải lại, và mở địa chỉ ở trang mới: thẻ, cột, tập căn đúng ở lần vẽ đầu (đọc từ HTML máy chủ trả, trước khi máy khách chạy). Ca ''dia-chi-ma'': địa chỉ chứa mã chuẩn, không chứa chữ nào của bảng chữ, không có từ truy vấn ngoài danh sách QUERY_WORD hiện có. Ca ''ma-la'': Tất cả sáng, dải nói «không áp được». Ca có cơ sở dữ liệu ''qua-dang-nhap'': hết phiên, đăng nhập lại, về đúng thẻ. Chiều đỏ: chỉ đặt bộ cột sau khi máy khách chạy thì in ''mo-lai: lần vẽ đầu còn cột Tầng'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E4
+  criterion: AC-4
+  covers: [AC-4, AC-5]
+  executor: script
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E4
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - src/modules/listings/field-set.ts
+  - src/modules/catalog/low-rise.ts
+  - ontology/labels.yaml
+  - ontology/entities/Unit.yaml
+  - tests/the-loai-hinh-bang-hang.test.ts
+  - tests/the-loai-hinh-bang-hang.test.tsx
+  - tests/e2e/the-loai-hinh-bang-hang.spec.ts
+  - tests/e2e/the-loai-hinh-bang-hang-buoc.ts
+  expected: 'exit 0; ca ''bo-cot'': danh sách tiêu đề đầy đủ của bốn thẻ bằng đúng bốn danh sách viết trước theo Hỏi-1, cột riêng của sàn còn ở cả bốn. Ca ''doc-bo-truong'': thêm Tầng vào bộ trường thấp tầng trong bài thì Tầng hiện ở Nhà phố, nên mã đọc bộ trường chứ không viết lại. Ca ''nguoi-dung-doi'': tắt Pháp lý ở Nhà phố, bật Tầng ở Nhà phố, sang Tất cả thấy Pháp lý và Tầng, về Nhà phố thấy đúng hai thay đổi, tải lại về ban đầu. Ca ''tich-do-dang'': tích Nhà phố ở ô lọc cột Loại hình, danh sách còn mở, cột còn đó, tích tiếp Biệt thự được. Chiều đỏ: trộn cột thẻ ẩn với cột người dùng ẩn thì in ''nguoi-dung-doi: Tất cả mất Tầng'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E5
+  criterion: AC-6
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E5
+  paths:
+  - src/modules/listings/ui/**
+  - src/modules/listings/saved-view.ts
+  - src/modules/listings/saved-views.ts
+  - src/components/candidate/**
+  - tests/the-loai-hinh-bang-hang.test.ts
+  - tests/the-loai-hinh-bang-hang.test.tsx
+  - tests/e2e-db/the-loai-hinh-bang-hang.spec.ts
+  expected: 'exit 0; ca ''goc-nhin-cu'': góc nhìn ghi bằng bộ ghi thật của main trước hàng này, đang lọc Nhà phố và không ẩn cột nào, mở ra: thẻ Nhà phố sáng, cột Tầng vẫn hiện, không báo «đã đổi». Ca có cơ sở dữ liệu ''goc-nhin-moi'' ở 1440: ở thẻ Nhà phố tắt Pháp lý, lưu, tải lại, mở: đúng thẻ, đúng cột, không «đã đổi»; bấm Căn hộ thì «đã đổi»; bản ghi trong cơ sở dữ liệu chỉ có bốn khoá như trước. Chiều đỏ: áp bộ cột của thẻ đè lên góc nhìn thì in ''goc-nhin-cu: mất cột Tầng'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E6
+  criterion: AC-7
+  covers: [AC-7, AC-8]
+  executor: script
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E6
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - src/components/templates/**
+  - tests/e2e/the-loai-hinh-bang-hang.spec.ts
+  - tests/e2e/the-loai-hinh-bang-hang-buoc.ts
+  - tests/e2e/screens/inventory-width.spec.ts
+  expected: 'exit 0; ca ''ve-tay-bon-the'' ở 1440: 4 thẻ × cột trái mở, gập = 8 lượt, mỗi lượt Căn tới Về tay nằm trọn trong khung nhìn đầu, in số px còn dư; trang không cuộn ngang; cột thứ hai không có số. Ca ''mot-dong'': 1024 và 1440 × ca ngắn nhất, rộng nhất × có, không hồ sơ = 8 lượt, đúng một dòng, đúng thứ tự, không nút nào tràn hay đè nhau; thẻ gọn thành nút thì tên đọc được vẫn đủ. Đếm đủ 16 lượt. Chiều đỏ: đẩy Loại hình ra trước Về tay thì in ''ve-tay-bon-the: Về tay ngoài khung''; bày bốn thẻ khi hồ sơ mở ở 1024 thì in ''mot-dong: hai dòng'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E7
+  criterion: AC-9
+  covers: [AC-9]
+  executor: script
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E7
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - tests/e2e/the-loai-hinh-bang-hang.spec.ts
+  - tests/e2e/the-loai-hinh-bang-hang-buoc.ts
+  expected: 'exit 0; ca ''dien-thoai'' ở 360 và 414: nút loại hình cạnh nút trạng thái trên một hàng, vùng chạm từ 44 px, chọn đủ bốn, ngăn Lọc cùng trạng thái. Ca ''ban-phim'' ở 1440: chỉ dùng phím chọn đủ bốn thẻ, tiêu điểm ở lại thẻ vừa chọn sau khi lưới mở lại. Ca ''doc-duoc'': vai và trạng thái chọn đọc từ cây trợ năng. axe ở bốn khổ, sáng và tối, không lỗi nặng mới. Chiều đỏ: không trả tiêu điểm thì in ''ban-phim: tiêu điểm rơi về trang'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E8
+  criterion: AC-10
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E8
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - tests/the-loai-hinh-bang-hang.test.ts
+  - tests/the-loai-hinh-bang-hang.test.tsx
+  - tests/e2e-db/the-loai-hinh-bang-hang.spec.ts
+  expected: 'exit 0; ca có cơ sở dữ liệu ''doi-loai-tai-the'': ở Nhà phố đổi N sang Biệt thự thì N rời bảng, Hoàn tác thì N về, tải lại vẫn đúng. Ca ''loc-cot-an'': lọc Tầng 10-20 rồi vào Nhà phố: dải còn chip Tầng, lưới nói «không khớp» kèm lối bỏ lọc, bỏ chip thì ra lại nhà phố. Ca ''the-rong'': sàn không có biệt thự, bấm Biệt thự: câu «không khớp», không phải câu bảng trống. Chiều đỏ: bỏ ngầm lọc Tầng thì in ''loc-cot-an: chip Tầng mất'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E9
+  criterion: AC-11
+  executor: script
+  cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E9
+  paths:
+  - src/components/candidate/**
+  - src/modules/listings/ui/**
+  - src/modules/contacts/ui/contacts-grid.tsx
+  - src/modules/sharing/ui/sent-grid.tsx
+  - tests/the-loai-hinh-bang-hang.test.ts
+  - tests/the-loai-hinh-bang-hang.test.tsx
+  expected: 'exit 0; ca ''luoi-khac'': lưới Liên hệ và Đã gửi vẽ ra HTML giống bản của main ghi sẵn. Ca ''ky-vong-cu'': so các tệp bài cũ với main, chỉ những dòng nêu tên trước ở Notes được đổi, số phép so không giảm. Chiều đỏ: đổi một kỳ vọng ngoài danh sách thì in ''ky-vong-cu: dòng ngoài danh sách'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E10
+  criterion: AC-8
+  executor: ui-check
+  layer: ui-observed
+  steps:
+  - Mở /inventory ở 1440 sáng, 1440 tối, 1024 có hồ sơ mở cạnh, 360; bấm lần lượt bốn thẻ, chụp từng thẻ
+  - Đặt cạnh ảnh lối chủ kho chọn ở Cổng Phạm vi
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  expected: 'Thẻ đang sáng phân biệt được với ba thẻ kia ở sáng và tối; nút trạng thái không bị nhầm là thẻ thứ năm; chữ không cắt, không đè; cùng bố cục với ảnh đã chọn'
+  evidence_required: [screenshots, notes]
