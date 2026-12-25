@@ -50,3 +50,14 @@ Lời chủ kho, nguyên văn:
 
 Phiên hiểu lời này là chốt hướng, kể cả hai lời cũ được đổi như đã nêu. Lời này không phải lời duyệt phạm vi của hàng nào, chưa chọn mốc
 cho các phần ngoài thẻ loại nhà, và chưa trả lời mỗi thẻ ẩn cột nào.
+
+## 25/12 lúc 17:34, ở phiên thảo luận: xin điền sẵn câu trả lời
+
+Bối cảnh: thẻ phạm vi của hàng bốn thẻ loại nhà đang chờ trả lời, câu mẫu để hai chỗ trống: duyệt phạm vi, và có làm hàng này không.
+
+Lời chủ kho, nguyên văn:
+
+> Điền sẵn khuyến nghị
+
+Phiên hiểu lời này là xin điền sẵn hai chỗ trống của đúng thẻ ấy theo khuyến nghị của máy. Lời này không phải lời duyệt phạm vi, cũng không
+phải lời quyết có làm: chưa có gì được quyết cho tới khi chủ kho gửi câu đã điền.
