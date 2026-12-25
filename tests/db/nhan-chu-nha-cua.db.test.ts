@@ -13,6 +13,7 @@ import { readToday } from "@/modules/listings/server";
 import type { AsksView, AskView, EntryView, NextTasks, Talk } from "@/modules/messaging";
 import { createAskHandlers } from "@/modules/messaging/ask-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
+import { readZaloPeople } from "@/modules/messaging/relation-store";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import {
@@ -467,6 +468,11 @@ describe("the next tasks and the way to a conversation", () => {
     await own(w, silent, listing);
     await recognise(w, "LA", silent, "0900000003", "u3");
     const wanted = [{ contactId: owner, conversationId: conversation }];
+    /** What the pages of the units and of the contacts are drawn with. */
+    const onPage = (who: Person) =>
+      withCompany(w.pool, { userId: w.id[who], companyId: w.A }, async (client) =>
+        Object.entries((await readZaloPeople(client))?.talks ?? {}),
+      );
     for (const who of ["LA", "TL"] as const) {
       expect(await doors(w, who).talks(`listing=${listing}`), who).toEqual(wanted);
       expect(await doors(w, who).talks(`contact=${owner}`), who).toEqual(wanted);
@@ -476,8 +482,12 @@ describe("the next tasks and the way to a conversation", () => {
       expect(await doors(w, who).talks(`listing=${listing}`), who).toEqual([]);
       expect(await doors(w, who).talks(`contact=${owner}`), who).toEqual([]);
     }
+    for (const who of ["LA", "TL"] as const)
+      expect(await onPage(who), who).toEqual([[owner, conversation]]);
+    for (const who of ["X", "CA", "BA"] as const) expect(await onPage(who), who).toEqual([]);
     await disconnect(w);
     expect(await doors(w, "LA").talks(`listing=${listing}`)).toEqual([]);
+    expect(await onPage("LA")).toEqual([]);
   });
 
   it("a lookup older than a day changes none of it", async () => {

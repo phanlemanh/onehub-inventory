@@ -59,6 +59,8 @@ type Typed = { digits: string; looking?: true; end?: End };
 type State = {
   offer: ZaloPeople["offer"] | null;
   relations: ZaloPeople["relations"];
+  /** The conversation of each owner who has one with a message (row ZL-5). */
+  talks: Record<string, string>;
   spots: Record<string, Spot>;
   typed: Record<string, Typed>;
   boxes: Record<string, Box>;
@@ -113,12 +115,13 @@ export class People {
     private readonly drafts: Drafts,
   ) {
     this.ask = askFor(drafts, () => {
-      this.put({ offer: null, relations: null, spots: {}, typed: {}, boxes: {} });
+      this.put({ offer: null, relations: null, talks: {}, spots: {}, typed: {}, boxes: {} });
       this.left = true;
     });
     this.state = {
       offer: given?.offer ?? null,
       relations: given?.relations ?? null,
+      talks: given?.talks ?? {},
       spots: {},
       typed: {},
       boxes: {},
@@ -148,10 +151,11 @@ export class People {
   /** Not theirs any more: nothing that was read stays. `box` stays only to say why the press did not go. */
   private bar(contactId: string, keep?: "box") {
     this.barred.add(contactId);
-    const { relations, spots, boxes } = this.state;
+    const { relations, talks, spots, boxes } = this.state;
     const { card: _card, ...spot } = spots[contactId] ?? {};
     this.put({
       relations: relations && without(relations, contactId),
+      talks: without(talks, contactId),
       spots: { ...spots, [contactId]: spot },
       ...(!keep && { boxes: without(boxes, contactId) }),
     });
@@ -177,7 +181,11 @@ export class People {
     if (people === this.given) return;
     this.given = people;
     this.barred.clear();
-    this.put({ offer: people?.offer ?? null, relations: people?.relations ?? null });
+    this.put({
+      offer: people?.offer ?? null,
+      relations: people?.relations ?? null,
+      talks: people?.talks ?? {},
+    });
   };
 
   /** A block of this contact is on the screen, until the function it gives is called. */
@@ -220,15 +228,18 @@ export class People {
   /** Our own server's word on one owner; the network is not asked. False when it did not answer. */
   read = async (contactId: string): Promise<boolean> => {
     const edits = this.edits.get(contactId);
-    const answer = await this.ask<Omit<ZaloPeople, "relations"> & { relation: RelationView }>(
-      `/relations/${contactId}`,
-    );
+    const answer = await this.ask<{
+      offer: ZaloPeople["offer"];
+      relation: RelationView;
+      talk?: string;
+    }>(`/relations/${contactId}`);
     // Asked before an edit: the read that the edit started speaks for the contact as it is now.
     if (edits !== this.edits.get(contactId)) return true;
     if (answer.ok) {
       this.out = false;
       this.barred.delete(contactId);
-      this.put({ offer: answer.body.offer });
+      const { offer, talk } = answer.body;
+      this.put({ offer, ...(talk && { talks: { ...this.state.talks, [contactId]: talk } }) });
       this.know(contactId, answer.body.relation);
     } else if (answer.why === "forbidden") this.bar(contactId);
     else if (answer.why === "signed-out") this.signedOut();

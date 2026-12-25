@@ -51,6 +51,23 @@ export const sentFrom = (who: string = OWNER) =>
 export const wroteMeanwhile = (who: string = OWNER) =>
   `${who} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`;
 
+/** The tasks of Today, by the names its frames have. */
+export const NEXT_TASK = {
+  price: "Gọi chỉnh giá",
+  waiting: `Hỏi lại ${LABELS.Listing.pref.toLocaleLowerCase("vi")} chờ`,
+} as const;
+export const TASK_FILTER = {
+  button: (kind: keyof typeof NEXT_TASK | null) => (kind ? `Lọc: ${NEXT_TASK[kind]}` : "Lọc"),
+  every: "Tất cả",
+  none: "Không có cuộc nào có việc này.",
+  clear: "Bỏ lọc",
+} as const;
+/** In the place of «Gửi lại», for whoever does not keep the unit the message asked about (AC-7). */
+export const askedByHolder = (holder: string | null) =>
+  holder
+    ? `Tin này hỏi về ${NOUN} của ${holder}. Để ${holder} gửi lại.`
+    : `${LABELS.Unit.pref} này chưa có ai giữ. ${LABELS.ClaimListing.pref} rồi gửi lại.`;
+
 export const INBOX_COPY = {
   tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
   search: `Tìm chủ nhà hay mã ${NOUN}`,

@@ -3,7 +3,7 @@
 // (`todayQueue`: held, due), never from a second count.
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import type { AskMark } from "@/modules/messaging";
-import { bodySentence, moment } from "@/modules/messaging/ui";
+import { bodySentence, moment, NEXT_TASK } from "@/modules/messaging/ui";
 
 /** A concept's word from the label table. */
 export type Word = (code: ConceptCode) => string;
@@ -39,7 +39,7 @@ export const TODAY_COPY = {
   /** DT-3: the reminder frame's name (the screen's own words; asked of the owner with its measure, Hỏi-4). */
   waitingList: (w: Word) => `Hỏi lại ${lower(w, "Listing")} chờ`,
   /** The list's name (Hỏi-11). */
-  list: "Gọi chỉnh giá",
+  list: NEXT_TASK.price,
   count: (due: number, w: Word) => `${due} ${lower(w, "Unit")}`,
   empty: (w: Word) => `${w("Today")} không còn việc`,
   emptyWhy: "Mọi căn đang chào đều đã được xác nhận giá gần đây.",

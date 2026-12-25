@@ -9,6 +9,7 @@ import { usePermitted } from "@/modules/identity/ui";
 
 import { standing, type ZaloPeople as Read } from "../../relation";
 import { useDrafts } from "../inbox/drafts";
+import { OpenInbox } from "../open-inbox";
 import { columnValue, zaloColumn } from "./column";
 import { PERSON_COPY } from "./copy";
 import { isTheirs, LookButton, TypedNumber, ZaloPerson } from "./person";
@@ -60,7 +61,12 @@ function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots
       if (locked || !theirs(person) || inBlock) return null;
       return <LookButton onClick={() => void people.look(person.contactId)} />;
     },
-    under: (person) => <ZaloPerson key={person.contactId} {...person} />,
+    under: (person) => {
+      const id = state.talks[person.contactId];
+      const { contactId, name } = person;
+      const foot = id ? <OpenInbox talk={{ id, contactId }} name={name} /> : null;
+      return <ZaloPerson key={contactId} {...person} foot={foot} />;
+    },
     underDraft: (draft) => <TypedNumber {...draft} />,
     onSaved: people.saved,
     onList: (beside) => people.list((beside ?? null) as Read | null),

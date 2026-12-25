@@ -28,7 +28,7 @@ import { usePermitted } from "@/modules/identity/ui";
 import type { Place } from "../../places";
 import { PERSON_COPY } from "../person/copy";
 import { ASSIGN_COPY, personName } from "./assign-copy";
-import { ConversationList, conversationHref, type Named } from "./conversation-list";
+import { ConversationList } from "./conversation-list";
 import { BackButton, ConversationPane } from "./conversation-pane";
 import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
 import { useDraft, useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
@@ -36,7 +36,17 @@ import type { Problem } from "./inbox-api";
 import { InvitableOwners } from "./invite";
 import { LeftWords } from "./left-words";
 import { useLookups } from "./lookup";
-import { inboxHref, placeHref, placeOf, withPlace } from "./places";
+import { tasksByUnit, useNextTasks, type TaskKind } from "./next-task";
+import {
+  conversationHref,
+  inboxHref,
+  placeHref,
+  placeOf,
+  taskKindOf,
+  withPlace,
+  withTask,
+  type Named,
+} from "./places";
 import { KeptUnits } from "./units";
 import { useInbox } from "./use-inbox";
 
@@ -57,6 +67,8 @@ function Inbox({ me }: { me: string }) {
   const named = search.get("conversation");
   const mayAssign = usePermitted()("assignConversation");
   const place = mayAssign ? placeOf(search.get("place"), true) : null;
+  const tasks = useNextTasks();
+  const kind = tasks ? taskKindOf(search.get("task")) : null;
   const feed = useInbox(contact, named);
   const { inbox, conversation, problem } = feed;
   const lookups = useLookups(feed.find, feed.findHere);
@@ -66,7 +78,7 @@ function Inbox({ me }: { me: string }) {
   const [sheet, setSheet] = useState<string | null>(null);
   /** What the address opens: a contact, or by its own id a conversation with somebody unknown. */
   const at = contact ?? named;
-  const { list, pane, open, back } = useAddress(at, place);
+  const { list, pane, open, back } = useAddress(at, place, kind);
   // What was being written is still there after the conversation is not.
   const [last, setLast] = useState<Open | null>(null);
   if (at && conversation) {
@@ -75,7 +87,10 @@ function Inbox({ me }: { me: string }) {
     if (id !== last?.id || given !== last.given) setLast({ at, id, given });
   }
 
-  const here = inboxHref(contact, named, place);
+  const here = withTask(inboxHref(contact, named, place), kind);
+  const listBy = (next: TaskKind | null) =>
+    window.history.replaceState(null, "", withTask(inboxHref(contact, named, place), next));
+  const unitTasks = tasksByUnit(tasks);
   useProblemBanner(problem, inbox !== null || problem === "offline", feed.refresh);
 
   if (problem === "forbidden") return <PageState kind="forbidden" />;
@@ -119,6 +134,7 @@ function Inbox({ me }: { me: string }) {
                 me={me}
                 onOpen={open}
                 lookups={lookups}
+                todo={tasks && { tasks, kind, onKind: listBy }}
               />
             )}
           </div>
@@ -174,7 +190,7 @@ function Inbox({ me }: { me: string }) {
               className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex"
             >
               <h2 className="text-sm font-medium">{INBOX_COPY.unitsTitle}</h2>
-              <KeptUnits units={conversation.keptUnits} now={now} />
+              <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
             </aside>
           ) : null}
         </div>
@@ -185,7 +201,7 @@ function Inbox({ me }: { me: string }) {
             title={INBOX_COPY.unitsTitle}
             about={personName(conversation)}
           >
-            <KeptUnits units={conversation.keptUnits} now={now} />
+            <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
           </PaneSheet>
         ) : null}
       </FillFrame>
@@ -302,7 +318,7 @@ function useNow(): Date {
 }
 
 /** Opening a conversation and coming back: the address changes without asking the server for the page again. */
-function useAddress(at: string | null, place: Place | null) {
+function useAddress(at: string | null, place: Place | null, kind: TaskKind | null) {
   const list = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLElement>(null);
   const opened = useRef<{ row: string | null; fromList: boolean }>({ row: null, fromList: false });
@@ -330,11 +346,11 @@ function useAddress(at: string | null, place: Place | null) {
     pane,
     open: (row: Named) => {
       opened.current = { row: row.id, fromList: at === null };
-      window.history.pushState(null, "", withPlace(conversationHref(row), place));
+      window.history.pushState(null, "", withTask(withPlace(conversationHref(row), place), kind));
     },
     back: () => {
       if (opened.current.fromList) window.history.back();
-      else window.history.pushState(null, "", place ? placeHref(place) : HOME);
+      else window.history.pushState(null, "", withTask(place ? placeHref(place) : HOME, kind));
       opened.current.fromList = false;
     },
   };

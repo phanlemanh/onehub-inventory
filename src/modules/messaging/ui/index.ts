@@ -11,5 +11,5 @@ export { inboxPlaces } from "./inbox/places";
 export { AskPanel } from "./ask/ask-panel";
 export { useAskDoor } from "./ask/door";
 export type { Ask as AskDoor } from "./inbox/press";
-export { bodySentence } from "./inbox/copy";
+export { NEXT_TASK, bodySentence } from "./inbox/copy";
 export { moment } from "./copy";

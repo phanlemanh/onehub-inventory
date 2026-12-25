@@ -68,7 +68,8 @@ export type TalkActions = {
   /** For the calls that a block of the conversation makes itself. */
   ask: Ask;
   send: (text: string) => Promise<Done>;
-  resend: (entryId: string, text: string) => Promise<Done>;
+  /** `asked`: the message asked about a unit from Today (row ZL-5). */
+  resend: (entryId: string, text: string, asked: boolean) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
@@ -214,7 +215,8 @@ const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : e
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
   const resend = async (entry: EntryView, text: string) => {
-    const end = await actions.resend(entry.id, text);
+    const asked = entry.kind === "out" && entry.ask !== undefined;
+    const end = await actions.resend(entry.id, text, asked);
     if (end.ok) return;
     notifyResult({
       message: nobodyKnows(end)
