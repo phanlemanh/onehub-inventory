@@ -440,7 +440,13 @@ export const removeContact = (w: World, id: string) =>
       [id, w.id.TL],
     ),
   );
-export const linkFound = (w: World, who: Person, taskId: string, contactId: string) =>
+export const linkFound = (
+  w: World,
+  who: Person,
+  taskId: string,
+  contactId: string,
+  company: Company = "A",
+) =>
   as(
     w,
     who,
@@ -449,6 +455,7 @@ export const linkFound = (w: World, who: Person, taskId: string, contactId: stri
         (await c.query("select app.messaging_link_found($1, $2) as r", [taskId, contactId]))
           .rows[0] as { r: string }
       ).r,
+    company,
   );
 export const DAY = 86_400;
 

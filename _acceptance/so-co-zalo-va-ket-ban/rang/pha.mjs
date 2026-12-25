@@ -389,6 +389,64 @@ const BREAKS = [
     ],
     rules("a former list agent still named"),
   ],
+  // One company filter gone at a time. Not here, because another filter behind it still refuses: the conversation an
+  // invitation names (messaging_place_task, messaging_refusal and messaging_still_allowed each end at the company).
+  ...[
+    [
+      "a task is read from another company",
+      "task read from another company",
+      "where t.id = p_task and t.company_id = v_company;",
+      "where t.id = p_task;",
+    ],
+    [
+      "a lookup is tied to a contact of another company",
+      "lookup tied to a contact of another company",
+      "where t.id = p_task and t.company_id = v_company and t.requested_by = v_user",
+      "where t.id = p_task and t.requested_by = v_user",
+    ],
+    [
+      "names are read from another company",
+      "names read from another company",
+      "where m.company_id = v_company and m.user_id = any (p_users);",
+      "where m.user_id = any (p_users);",
+    ],
+    [
+      "the id of a press answers in another company",
+      "press of another company answered",
+      "where t.company_id = v_company and t.request_id = v_request;",
+      "where t.request_id = v_request;",
+    ],
+    [
+      "the relations have no company rule",
+      "relation read from another company",
+      "on messaging_relations for select using (company_id = app.current_company_id());",
+      "on messaging_relations for select using (true);",
+    ],
+    [
+      "one company fills the day of another",
+      "one company fills another's day",
+      "where t.company_id = p_company and t.kind = p_kind\n     and t.placed_at",
+      "where t.kind = p_kind\n     and t.placed_at",
+      BASE,
+    ],
+  ].map(([name, want, from, to, file = SQL]) => [
+    "E7",
+    name,
+    [want],
+    [file, from, to],
+    rules("the same agent signed in to another company"),
+  ]),
+  [
+    "E7",
+    "an erasure names a contact of another company",
+    ["erasure names a contact of another company"],
+    [
+      SQL,
+      "where v.company_id = v_company and v.earlier_contact_ids && v_chain",
+      "where v.earlier_contact_ids && v_chain",
+    ],
+    moves("another company sees nothing of it"),
+  ],
   [
     "E8",
     "an erasure no longer names who holds the talk",

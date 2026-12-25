@@ -20,6 +20,7 @@ import {
   eraseContact,
   GREETING,
   handOver,
+  HASH,
   HASH_2,
   inbox,
   invite,
@@ -699,6 +700,70 @@ describe("ai doc duoc quan he", () => {
       f.replace(/\$function\$[\s\S]*\$function\$/, "$$function$$ select true $$function$$"),
     );
     expect(await X()).toEqual([0, "placed"]);
+  });
+
+  // The sharpest caller from another company: the same person, a list agent who keeps a unit in both, so that nothing but the
+  // company stands between them and what they did themselves in A. A team lead may not even ask here.
+  it("the same agent signed in to another company, with a unit there too, reaches nothing of the first", async () => {
+    const { w, owner, conversation } = await make("hai_san");
+    await w.db.owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{ListAgent}')",
+      [w.B, w.id.LA],
+    );
+    const theirs = await contact(w, [OTHER_PHONE], "B");
+    await unit(w, "LA", theirs, "B");
+    await look(w, "LA", owner, PHONE, saw("u1", "none"));
+    // A number typed in A and saved nowhere yet; the owner of B carries the same one.
+    const typed = await look(w, "LA", undefined, OTHER_PHONE, saw("u2", "none"));
+    await fill(w, 20);
+    await fill(w, 100, "find-user");
+    await connect(w, HASH, "B");
+
+    expect(await readTask(w, "LA", typed, "B"), "task read from another company").toBeNull();
+    expect(
+      await linkFound(w, "LA", typed, theirs, "B"),
+      "lookup tied to a contact of another company",
+    ).toBe("not-found");
+    const names = await as(
+      w,
+      "LA",
+      (c) => c.query("select user_id from app.messaging_member_names($1)", [[w.id.LA, w.id.CA]]),
+      "B",
+    );
+    expect(names.rows, "names read from another company").toEqual([{ user_id: w.id.LA }]);
+    expect(await state(w, "LA", "B"), "one company fills another's day").toMatchObject({
+      room: { "find-user": true, "ask-friend": true },
+    });
+    expect(
+      await place(
+        w,
+        "LA",
+        { kind: "ask-friend", conversationId: conversation, greeting: GREETING },
+        "B",
+      ),
+    ).toEqual({ why: "not-allowed" });
+    // The id of a press in A, sent again from B, is a press of B.
+    const { request_id: requestId } = await task(w, typed);
+    const again = await place(
+      w,
+      "LA",
+      { kind: "find-user", phone: OTHER_PHONE, contactId: theirs, requestId },
+      "B",
+    );
+    expect(again.taskId, "press of another company answered").not.toBe(typed);
+    expect(await task(w, again.taskId)).toMatchObject({ company_id: w.B, contact_id: theirs });
+
+    // Control: in A the same person reads the task and the relation, and the day is full.
+    expect(await readTask(w, "LA", typed)).toMatchObject({ state: "done" });
+    expect(await state(w, "LA")).toMatchObject({
+      room: { "find-user": false, "ask-friend": false },
+    });
+    expect([await read(w, "LA"), await read(w, "LA", "B")]).toEqual([1, 0]);
+    // The rule by permission ends at the company as well. Without it, the company rule alone still keeps B out.
+    await w.db.owner.query(
+      "alter policy messaging_relations_read_by_permission on messaging_relations using (true)",
+    );
+    expect(await read(w, "LA", "B"), "relation read from another company").toBe(0);
   });
 
   it("a former list agent still named on the unit reads none", async () => {

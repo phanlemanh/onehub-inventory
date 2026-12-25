@@ -462,6 +462,25 @@ describe("xoa du lieu ca nhan cua lien he cu", () => {
         .rows,
     ).toEqual([]);
     await expect(as(w, "X", asked)).rejects.toMatchObject({ code: "42501" });
+    // Nothing writes a contact of B into a conversation of A; were it there, B's erasure would still name nobody of A.
+    const theirs = await contact(w, [THREE], "B");
+    const earlier = (change: string) =>
+      w.db.owner.query(
+        `update conversations set earlier_contact_ids = ${change}(earlier_contact_ids, $1::uuid)`,
+        [theirs],
+      );
+    await earlier("array_append");
+    const named = await as(
+      w,
+      "TL",
+      (c) =>
+        c.query("select * from app.mark_same_number_for_erase($1, null, current_date - 1)", [
+          theirs,
+        ]),
+      "B",
+    );
+    expect(named.rows, "erasure names a contact of another company").toEqual([]);
+    await earlier("array_remove");
     expect(await waiting(w)).toEqual([]);
     // Control: the same question by A's team lead names E. They read no conversation, only who to erase.
     expect((await as(w, "TL", asked)).rows).toEqual([{ mark_same_number_for_erase: e }]);
