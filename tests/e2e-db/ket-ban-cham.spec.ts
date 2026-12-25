@@ -48,11 +48,11 @@ test("saved fourteen minutes after the lookup: invited without another one, thou
   page,
 }) => {
   await typedAndFound(page, 11);
-  await at.w.pass(14 * 60);
+  await at.later(14 * 60);
   await save(page);
   await inResult(page, INVITE).click();
   await greeting(page).fill("Chào chị, em xin kết bạn ạ.");
-  await at.w.pass(130);
+  await at.later(130);
   await inResult(page, SEND).click();
   await expect(result(page)).toContainText(MARK, SOON);
   expect(at.asked("find-user"), "looked up again by itself").toHaveLength(1);
@@ -63,7 +63,7 @@ test("saved sixteen minutes after it: no invitation is offered and nobody is loo
   page,
 }) => {
   await typedAndFound(page, 12);
-  await at.w.pass(16 * 60);
+  await at.later(16 * 60);
   await save(page);
   await expect(part(page)).toContainText("[Tên] Chủ 12");
   await at.w.asked(2);

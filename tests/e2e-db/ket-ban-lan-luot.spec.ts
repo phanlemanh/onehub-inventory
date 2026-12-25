@@ -7,6 +7,7 @@ import { signInWithCode } from "./dang-nhap-vai";
 import { door } from "./hop-thu-san";
 import {
   cell,
+  filterZalo,
   greet,
   greeting,
   lookUp,
@@ -91,9 +92,7 @@ test("sixty contacts opened, sorted, filtered and walked through ten times: one 
   await head.getByRole("button", { name: /Zalo/ }).first().click();
   await page.getByRole("menuitem", { name: "Tăng dần" }).click();
   await expect(head).toHaveAttribute("aria-sort", "ascending");
-  await head.locator('[data-slot="popover-trigger"]').click();
-  await page.getByRole("option", { name: "Chưa tìm", exact: true }).click();
-  await page.keyboard.press("Escape");
+  await filterZalo(page, "Chưa tìm");
   await expect(cell(page, "Chưa tìm").first()).toBeVisible();
   await page
     .getByText(/^\[Tên\] Chủ \d\d$/)

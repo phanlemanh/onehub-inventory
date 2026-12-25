@@ -272,6 +272,71 @@ describe("the contacts", () => {
     expect(door.to("POST /lookups/contact").map((c) => c.body?.contactId)).toEqual([a.id]);
   });
 
+  it("filtered to «Chưa tìm», each looked up and invited: the record stays though its row leaves, and «Sau» skips nobody", async () => {
+    const three = [a, b, stranger];
+    for (const [index, who] of three.entries()) {
+      const conversationId = `talk-${index}`;
+      const sent = () =>
+        door.to("POST /invitations").some((c) => c.body?.conversationId === conversationId);
+      answers[`GET /relations/${who.id}`] = () => ({
+        offer: OFFER,
+        relation: sent() ? invited({}, { conversationId }) : view({ conversationId }),
+      });
+    }
+    answers["GET /lookups/t1"] = () => {
+      const last = door.to("POST /lookups/contact").at(-1)!.body!.contactId;
+      const conversationId = `talk-${three.findIndex((who) => who.id === last)}`;
+      return { state: "found", relation: "none", name: "[Tên] Z", conversationId };
+    };
+    await show(Object.fromEntries(three.map((who) => [who.id, NEVER])));
+    const head = [...document.querySelectorAll<HTMLElement>("th, [role=columnheader]")].find((h) =>
+      h.textContent?.includes(label("LeadSourceSocialZalo")),
+    )!;
+    fireEvent.click(head.querySelector('[data-slot="popover-trigger"]')!);
+    await pass(500);
+    const list = document.querySelector<HTMLElement>('[data-slot="popover-content"]')!;
+    // A value of the grid's filter is a button that stays pressed: what the browser tests press too.
+    const value = within(list).getByRole("button", { name: /^Chưa tìm( ?\d+)?$/ });
+    fireEvent.click(value);
+    await pass();
+    expect(value.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(value, { key: "Escape" });
+    await pass(500);
+    const listed = () =>
+      three
+        .filter((who) => openLink(who.id))
+        .sort((x, y) =>
+          openLink(x.id).compareDocumentPosition(openLink(y.id)) & Node.DOCUMENT_POSITION_FOLLOWING
+            ? -1
+            : 1,
+        );
+    const order = listed();
+    expect(order).toHaveLength(3);
+    expect(document.querySelectorAll("[data-record-open]")).toHaveLength(3);
+
+    await open(order[0]!.id);
+    for (const [index, who] of order.entries()) {
+      expect(record().textContent).toContain(who.fullName);
+      await press(LOOK, record());
+      await pass(500);
+      expect(listed(), "the row left as soon as somebody was found").toEqual(
+        order.slice(index + 1),
+      );
+      await press(INVITE, record());
+      await press(SEND, record());
+      await pass(500);
+      expect(record().textContent, "the record closed with its row").toContain(who.fullName);
+      if (index < 2) fireEvent.click(document.querySelector('[aria-label="Sau"]')!);
+      await pass(500);
+    }
+    expect(door.to("POST /lookups/contact").map((c) => c.body?.contactId)).toEqual(
+      order.map((who) => who.id),
+    );
+    expect(door.to("POST /invitations").map((c) => c.body?.conversationId)).toEqual(
+      order.map((who) => `talk-${three.indexOf(who)}`),
+    );
+  });
+
   it("the greeting in the record: Escape is the box's, and going to another contact asks nothing", async () => {
     await show({ [a.id]: view(), [b.id]: view({ conversationId: "talk-b" }) });
     await open(a.id);

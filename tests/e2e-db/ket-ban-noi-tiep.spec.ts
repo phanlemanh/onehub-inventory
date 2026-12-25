@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
   cell,
+  filterZalo,
   greet,
   LOOK,
   lookUp,
@@ -31,10 +32,7 @@ test("«Chưa tìm» filtered, then three owners in a row with «Sau»: the reco
   await expect(result(page)).toContainText(MARK, SOON);
 
   await openContacts(page);
-  const head = page.getByRole("columnheader", { name: /Zalo/ });
-  await head.locator('[data-slot="popover-trigger"]').click();
-  await page.getByRole("option", { name: "Chưa tìm", exact: true }).click();
-  await page.keyboard.press("Escape");
+  await filterZalo(page, "Chưa tìm");
   await expect(cell(page, "Chưa tìm")).toHaveCount(3);
   await expect(cell(page, "Đã mời")).toHaveCount(0);
 

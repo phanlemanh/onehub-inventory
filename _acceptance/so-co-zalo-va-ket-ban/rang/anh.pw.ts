@@ -14,6 +14,7 @@ import { DB_URL } from "../../../playwright.db.config";
 import { signInWithCode } from "../../../tests/e2e-db/dang-nhap-vai";
 import { another, makeInbox, type Inbox } from "../../../tests/e2e-db/hop-thu-san";
 import {
+  filterZalo,
   FRIEND,
   greeting,
   inResult,
@@ -336,10 +337,7 @@ for (const [width, height] of [
       await shot(page, "lh-bang", { dark: true });
       const more = page.locator('[data-slot="row-actions"]').filter({ visible: true }).first();
       if (width === 1440) {
-        const head = page.getByRole("columnheader", { name: /Zalo/ });
-        await head.locator('[data-slot="popover-trigger"]').click();
-        await page.getByRole("option", { name: "Chưa tìm", exact: true }).click();
-        await page.keyboard.press("Escape");
+        await filterZalo(page, "Chưa tìm");
         await shot(page, "lh-loc");
         await more.click();
       } else

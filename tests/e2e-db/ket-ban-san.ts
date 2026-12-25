@@ -47,6 +47,15 @@ export function peopleWorld() {
     get w() {
       return held.w;
     },
+    /**
+     * This much time passes for a person at the screen while the service goes on asking, as it does every five seconds.
+     * `w.pass` alone also makes the service look silent for as long, and past 90 seconds that is a lost connection.
+     */
+    async later(seconds: number) {
+      await held.w.pass(seconds);
+      // The first question after it says that the service is there; the second, that the product has taken that in.
+      await held.w.asked(2);
+    },
     asked: (kind: "find-user" | "ask-friend") =>
       held.w.zalo.calls.filter((call) => call.kind === kind),
     /** An owner on Zalo nobody has looked up, with one unit of `keeper`; `more` are further numbers of theirs. */
@@ -72,6 +81,20 @@ export const greeting = (page: Page) => result(page).getByRole("textbox", { name
 /** The column «Zalo» of the contacts, by the one word it says. */
 export const cell = (page: Page, word: string) =>
   page.getByRole("gridcell", { name: word, exact: true });
+/** Filters the contacts to one word of the column «Zalo». A value of the grid's filter is a button that stays pressed. */
+export async function filterZalo(page: Page, word: string): Promise<void> {
+  const list = page.locator('[data-slot="popover-content"]');
+  await page
+    .getByRole("columnheader", { name: /Zalo/ })
+    .locator('[data-slot="popover-trigger"]')
+    .click();
+  // Its name may end in how many rows hold it.
+  const value = list.getByRole("button", { name: new RegExp(`^${word}( ?\\d+)?$`) });
+  await value.click();
+  await expect(value).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+}
 
 export async function openUnit(page: Page, listing: string): Promise<void> {
   await page.goto(`/inventory?record=${listing}`);
