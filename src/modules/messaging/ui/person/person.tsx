@@ -304,8 +304,8 @@ export function TypedNumber({
   const people = here?.[0];
   const read = readPhone(phone);
   const digits = read.ok ? read.digits : "";
-  // The result is about the number that was in the field: it goes with that number.
-  useEffect(() => () => people?.retype(listingId, digits), [people, listingId, digits]);
+  // The result is about the number that was in the field: it goes with that number, not with a block that is drawn again.
+  useEffect(() => people?.typing(listingId, digits), [people, listingId, digits]);
   if (!here) return null;
   const [, { offer, relations, typed: all }] = here;
   if (!people || !offer || !relations) return null;

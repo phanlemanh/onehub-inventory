@@ -117,6 +117,28 @@ const BREAKS = [
   ],
   [
     "E2",
+    "a block that is drawn again forgets the lookup on its way",
+    ["a press was swallowed"],
+    [
+      STORE,
+      "      setTimeout(() => this.unseen(listingId));",
+      "      this.type(listingId, null);",
+    ],
+    people("drawn again"),
+  ],
+  [
+    "E2",
+    "a lookup that failed while its block was away is never told",
+    ["a failed press was never told"],
+    [
+      STORE,
+      "      ...(said && { said, ...(end.said",
+      "      ...(seen && said && { said, ...(end.said",
+    ],
+    people("is said when the block is drawn again"),
+  ],
+  [
+    "E2",
     "the day has no end of lookups",
     ["101st lookup placed"],
     [SQL, "else 100 end $f$", "else 100000 end $f$"],

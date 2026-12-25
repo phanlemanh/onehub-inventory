@@ -979,6 +979,20 @@ describe("under the number of a new owner", () => {
     expect(buttons()).toEqual([]);
   });
 
+  it("drawn again with the same number while looking: it goes on looking, and says who it is", async () => {
+    answers["GET /lookups/t1"] = { state: "going" };
+    const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    page.now(<p />);
+    await pass();
+    page.now(<Draft phone="0900 000 001" />);
+    expect(typed(), "a press was swallowed").toBe("Đang tìm…");
+    answers["GET /lookups/t1"] = { state: "found", relation: "none", name: "[Tên] Z" };
+    await pass(1_000);
+    expect(typed(), "a press was swallowed").toContain("[Tên] Z");
+    expect(door.to("POST /lookups/number")).toHaveLength(1);
+  });
+
   it("the same number written another way keeps its answer", async () => {
     const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
     await press(LOOK);

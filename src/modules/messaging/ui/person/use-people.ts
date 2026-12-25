@@ -72,6 +72,11 @@ const cardOf = ({ name, avatarUrl, conversationId, attached }: FoundView): Card 
   ...(conversationId && { conversationId }),
   ...(attached && { attached }),
 });
+const nameless = (end: End): End => {
+  if (!end.found) return end;
+  const { name: _name, avatarUrl: _avatar, ...found } = end.found;
+  return { ...end, found };
+};
 /** What a lookup says of somebody, for as long as the server's own answer is missing. */
 export const viewOf = ({ attached, conversationId, relation }: FoundView): RelationView => ({
   ...NEVER,
@@ -93,6 +98,8 @@ export class People {
   private listeners = new Set<() => void>();
   /** How many blocks of a contact are on the screen. */
   private blocks = new Map<string, number>();
+  /** How many fields of a new owner are on the screen, by unit. */
+  private fields = new Map<string, number>();
   /** Saved while the lookup of their number was still on its way. */
   private savedAs = new Map<Typed, string>();
   /** The owners the server said are not this person's: only the server's own word brings one back. */
@@ -266,8 +273,14 @@ export class People {
     const card = seen && found && !this.out && !this.barred.has(contactId) && cardOf(found);
     this.spot(contactId, {
       ...(card && { card }),
-      ...(seen && said && { said, ...(end.said && !end.missed && { failed: true }) }),
+      ...(said && { said, ...(end.said && !end.missed && { failed: true }) }),
     });
+    // The block may only be off the screen for a moment, and nobody has read yet that the press came to nothing.
+    if (!seen && said)
+      at(Date.now() + NAME_MS, () => {
+        if (this.blocks.get(contactId) === 0 && this.state.spots[contactId]?.said === said)
+          this.spot(contactId, {});
+      });
     if (card)
       at(until, () => {
         const { card: now, ...spot } = this.state.spots[contactId] ?? {};
@@ -324,20 +337,43 @@ export class People {
     if (contactId) await this.tie(contactId, end);
     // Another number is in the field by now: this answer is about nobody on the screen.
     else if (this.state.typed[listingId] === typed) {
+      // The field may be off the screen for a moment: the answer waits for it, the name and the picture do not.
+      if (this.fields.get(listingId) === 0)
+        return this.type(listingId, { digits, end: nameless(end) });
       const shown: Typed = { digits, end };
       this.type(listingId, shown);
       if (end.found && end.until)
         at(end.until, () => {
-          const { name: _name, avatarUrl: _avatar, ...found } = end.found!;
           if (this.state.typed[listingId] === shown)
-            this.type(listingId, { digits, end: { ...end, found } });
+            this.type(listingId, { digits, end: nameless(end) });
         });
     }
   };
-  /** The number in the field is another one, or the field is gone. */
-  retype = (listingId: string, digits: string) => {
-    if (this.state.typed[listingId]?.digits === digits) this.type(listingId, null);
+  /**
+   * The field of a new owner is on the screen with this number, until the function it gives is called. What was looked up goes
+   * when another number is in the field; a field that was closed opens with none. Drawn again with the same number it is the
+   * same press: the lookup goes on, and its answer is shown.
+   */
+  typing = (listingId: string, digits: string) => {
+    const typed = this.state.typed[listingId];
+    if (typed && typed.digits !== digits) this.type(listingId, null);
+    this.fields.set(listingId, (this.fields.get(listingId) ?? 0) + 1);
+    return () => {
+      this.fields.set(listingId, this.fields.get(listingId)! - 1);
+      setTimeout(() => this.unseen(listingId));
+    };
   };
+  /** The field is off the screen: the names go at once (AC-8), and the rest too when it does not come back. */
+  private unseen(listingId: string) {
+    const typed = this.state.typed[listingId];
+    if (!typed || this.fields.get(listingId) !== 0) return;
+    const { digits, end } = typed;
+    if (end?.found) this.type(listingId, { digits, end: nameless(end) });
+    at(Date.now() + NAME_MS, () => {
+      const now = this.state.typed[listingId];
+      if (now?.digits === digits && this.fields.get(listingId) === 0) this.type(listingId, null);
+    });
+  }
 
   /** The owner was saved: what was found of their number goes with them, without another lookup. */
   saved = (listingId: string, contactId: string) => {

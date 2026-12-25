@@ -2,8 +2,9 @@
 // Row ZL-4: what one press becomes when the network is slow, broken or asks again, and what is kept of an owner.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { standing } from "../../relation";
+import { NAME_MS, standing } from "../../relation";
 import { Drafts } from "../inbox/drafts";
+import { notFoundSentence } from "./copy";
 import {
   doors,
   GREETING,
@@ -234,6 +235,32 @@ describe("looking an owner up", () => {
   });
 });
 
+describe("a lookup that came to nothing while the block was off the screen", () => {
+  beforeEach(async () => {
+    people = new People({ offer: OFFER, relations: { a: NEVER } }, drafts);
+    const leave = people.watch("a");
+    answers["GET /lookups/t1"] = () =>
+      new Promise((done) => setTimeout(() => done({ state: "ended", why: "refused" }), 500));
+    void people.look("a");
+    leave();
+    await pass(1_000);
+  });
+
+  it("is said when the block is drawn again, with the button to look again", async () => {
+    people.watch("a");
+    await pass(NAME_MS + 6_000);
+    expect(spot(), "a failed press was never told").toEqual({
+      said: notFoundSentence("refused"),
+      failed: true,
+    });
+  });
+
+  it("is forgotten when nobody comes back within two minutes", async () => {
+    await pass(NAME_MS + 6_000);
+    expect(spot()).toEqual({});
+  });
+});
+
 describe("a name and a picture stay two minutes", () => {
   const TWO = 120_000;
 
@@ -394,12 +421,80 @@ describe("the number being typed", () => {
   it("an answer for the old number never shows", async () => {
     let answer = (_: object) => {};
     answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+    const old = people.typing("unit", "0900000001");
     void people.lookNumber("unit", "0900000001");
     await pass(0);
-    people.retype("unit", "0900000001");
+    old();
+    people.typing("unit", "0900000002");
     answer(FOUND);
     await pass(0);
     expect(typed(), "stale result shown").toBeUndefined();
+  });
+
+  it("the field closed and opened again with nothing in it: the answer is about nobody on the screen", async () => {
+    let answer = (_: object) => {};
+    answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+    const close = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    close();
+    await pass(0);
+    people.typing("unit", "");
+    expect(typed()).toBeUndefined();
+    people.typing("unit", "0900000001");
+    answer(FOUND);
+    await pass(0);
+    expect(typed(), "stale result shown").toBeUndefined();
+  });
+
+  it("drawn again with the same number while looking: the answer is shown, from one lookup", async () => {
+    let answer = (_: object) => {};
+    answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+    const gone = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    gone();
+    await pass(500);
+    people.typing("unit", "0900000001");
+    expect(typed()?.looking, "a press was swallowed").toBe(true);
+    answer(FOUND);
+    await pass(0);
+    expect(typed()?.end?.found?.name, "a press was swallowed").toBe("[Tên] Z");
+    expect(door.to("POST /lookups/number")).toHaveLength(1);
+  });
+
+  it.each(["answered while it was away", "answered before"])(
+    "drawn again, %s: what became of the press is said, without the name",
+    async (when) => {
+      let answer = (_: object) => {};
+      answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+      const gone = people.typing("unit", "0900000001");
+      void people.lookNumber("unit", "0900000001");
+      await pass(0);
+      const before = when === "answered before";
+      if (before) answer(FOUND);
+      await pass(0);
+      gone();
+      await pass(0);
+      if (!before) answer(FOUND);
+      await pass(0);
+      // Nobody has the record on the screen: the name and the picture are not kept (AC-8).
+      expect(typed()?.end?.found, "a press was swallowed").toBeDefined();
+      expect(typed()!.end!.found, "a name kept off the screen").not.toHaveProperty("name");
+      expect(typed()!.end!.found).not.toHaveProperty("avatarUrl");
+      people.typing("unit", "0900000001");
+      expect(typed()?.end?.found?.relation).toBe(FOUND.relation);
+    },
+  );
+
+  it("never drawn again: nothing of the number is kept after two minutes", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    const gone = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    gone();
+    await pass(NAME_MS + 6_000);
+    expect(typed()).toBeUndefined();
   });
 
   it("pressed twice, it is looked up once; what a number left behind takes nothing from the next", async () => {
@@ -407,9 +502,12 @@ describe("the number being typed", () => {
     void people.lookNumber("unit", "0900000002");
     await pass(0);
     expect(door.to("POST /lookups/number")).toHaveLength(1);
-    people.retype("unit", "0900000001");
-    expect(typed()?.end?.found).toBeDefined();
-    people.retype("unit", "0900000002");
+    const old = people.typing("unit", "0900000002");
+    people.typing("unit", "0900000002");
+    old();
+    await pass(0);
+    expect(typed()?.end?.found?.name).toBeDefined();
+    people.typing("unit", "0900000003");
     expect(typed()).toBeUndefined();
   });
 
