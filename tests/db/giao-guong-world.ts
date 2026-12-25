@@ -582,6 +582,39 @@ export function probesOf(
       w.A,
       talk,
     );
+  // Somebody who keeps units at both brokerages and pressed the same things there: what they may do here opens nothing of there.
+  for (const who of ["LA", "X"]) {
+    for (const [name, task] of both(has.tasks)) {
+      asks(`reads ${name}`, who, "select app.messaging_read_task($1) as r", task);
+      for (const [c, id] of both(has.contacts))
+        acts(`ties ${name} to ${c}`, who, "select app.messaging_link_found($1, $2) as r", task, id);
+    }
+    for (const [name, talk] of both(has.talks)) {
+      asks(`card ${name}`, who, "select app.messaging_call_card($1) as r", talk);
+      for (const kind of ["send-text", "find-user", "ask-friend"])
+        acts(
+          `places ${kind} ${name}`,
+          who,
+          "select app.messaging_place_task($1::jsonb) as r",
+          JSON.stringify({
+            kind,
+            conversationId: talk,
+            requestId: request(),
+            author: "[Tên]",
+            text: "Chào",
+            greeting: "Chào",
+          }),
+        );
+    }
+    for (const [name, id] of both(has.contacts))
+      acts(
+        `looks up ${name}`,
+        who,
+        "select app.messaging_place_task(jsonb_build_object('kind', 'find-user', 'requestId', $2::text, 'author', 'x', 'contactId', $1::text, 'phone', '0900000001')) as r",
+        id,
+        request(),
+      );
+  }
   // These take the id alone and are called by the functions above only, which have looked at whose it is.
   for (const [name, id] of Object.entries(has.contacts))
     asks(`sides ${name}`, null, "select * from app.messaging_sides($1)", id);

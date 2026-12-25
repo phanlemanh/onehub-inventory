@@ -161,6 +161,12 @@ async function scene() {
     w,
     "select id, phone, contact_id from contact_numbers where phone is not null order by phone, contact_id",
   );
+  // The lookup LA pressed, by which the first owner was found.
+  const own = await one<{ id: string }>(
+    w,
+    "select id from messaging_tasks where requested_by = $1 and state = 'done' and found",
+    [w.id.LA],
+  );
   const requests = await rows<{ kind: string; id: string }>(
     w,
     "select distinct on (kind) kind, request_id as id from conversation_entries where kind in ('assign', 'confirm') order by kind, seq",
@@ -187,7 +193,13 @@ async function scene() {
     numbers: Object.fromEntries(
       numbers.filter((n) => [N5, N7].includes(n.phone)).map((n, i) => [`${n.phone}/${i}`, n.id]),
     ),
-    tasks: { missed: missed.taskId, loose: loose.taskId, none: none.taskId, waits: waits.taskId },
+    tasks: {
+      missed: missed.taskId,
+      loose: loose.taskId,
+      none: none.taskId,
+      waits: waits.taskId,
+      own: own.id,
+    },
     listings: { listing, free },
   };
 }
