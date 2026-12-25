@@ -1,0 +1,491 @@
+// Row ZL-5 (nhan-chu-nha-tu-hom-nay, evals E4-E10): what the doors of Today, of the next tasks and of the records do to the rows
+// of this lane's Postgres. The handlers are the real ones; only who is calling is given, because signing in and the refusal by
+// the permission table are measured in bang-quyen-api.db.test.ts.
+import { randomUUID } from "node:crypto";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import type { Role } from "@/generated/ontology";
+import { withCompany, type DbClient } from "@/modules/identity/with-company";
+import { readToday } from "@/modules/listings/server";
+import type { AsksView, AskView, EntryView, NextTasks, Talk } from "@/modules/messaging";
+import { createAskHandlers } from "@/modules/messaging/ask-http";
+import { createInboxHandlers } from "@/modules/messaging/inbox-http";
+
+import { dropWorld, type Person, type World } from "./bang-quyen-world";
+import {
+  as,
+  bring,
+  carryOut,
+  contact,
+  DAY,
+  disconnect,
+  eraseContact,
+  handOver,
+  inbox,
+  message,
+  one,
+  own,
+  pass,
+  poll,
+  recognise,
+  rows,
+  talk,
+  task,
+  unit,
+  type Company,
+} from "./hop-thu-world";
+
+const worlds: World[] = [];
+const make = async (suffix: string) => {
+  const w = await inbox(`cua_${suffix}`);
+  worlds.push(w);
+  return w;
+};
+afterEach(async () => {
+  for (const w of worlds.splice(0)) await dropWorld(w);
+});
+
+const QUESTION = "Căn này mình còn bán không ạ?";
+type Said<T> = { status: number; body: T & { why?: string } };
+
+/** The doors as `who`. Every answer is kept, to search it for what must not leave; every question to the database is counted. */
+function doors(w: World, who: Person, company: Company = "A") {
+  let asked = 0;
+  const counted: typeof withCompany = (pool, ctx, fn) =>
+    withCompany(pool, ctx, (client) =>
+      fn({
+        ...client,
+        query: (text: string, values?: unknown[]) => {
+          asked += 1;
+          return client.query(text, values);
+        },
+      } as DbClient),
+    );
+  const deps = {
+    door: async () => ({
+      pool: w.pool,
+      ctx: { userId: w.id[who], companyId: w[company] },
+      scope: "own" as const,
+    }),
+    withCompany: counted,
+  };
+  const h = createAskHandlers(deps);
+  const talks = createInboxHandlers(deps);
+  const said: string[] = [];
+  const read = async <T>(answer: Promise<Response>): Promise<Said<T>> => {
+    const res = await answer;
+    const text = await res.text();
+    said.push(text);
+    return { status: res.status, body: JSON.parse(text) as Said<T>["body"] };
+  };
+  const request = (method: string, body?: unknown, search = "") =>
+    new Request(`http://127.0.0.1/x${search}`, {
+      method,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  return {
+    said: () => said.join("\n"),
+    asked: () => asked,
+    list: () => read<AsksView>(h.list(request("GET"))),
+    open: (listing: string, owner?: string) =>
+      read<AskView>(h.open(request("GET", undefined, owner ? `?owner=${owner}` : ""), listing)),
+    send: (listing: string, contactId: string, more: object = {}) =>
+      read<EntryView>(
+        h.send(
+          request("POST", { requestId: randomUUID(), contactId, text: QUESTION, ...more }),
+          listing,
+        ),
+      ),
+    tasks: async () => (await read<{ tasks: NextTasks }>(h.tasks(request("GET")))).body.tasks,
+    talks: async (of: string) =>
+      (await read<{ talks: Talk[] }>(h.talks(request("GET", undefined, `?${of}`)))).body.talks,
+    again: (conversation: string, entry: string) =>
+      read<EntryView>(
+        talks.send(
+          request("POST", { requestId: randomUUID(), text: QUESTION, again: entry }),
+          conversation,
+        ),
+      ),
+    read: async (conversation: string) =>
+      (await read<{ entries: EntryView[] }>(talks.read(request("GET"), conversation))).body.entries,
+  };
+}
+
+const sent = () => ({ outcome: "done", kind: "send-text", messageRef: randomUUID() }) as const;
+const taskOf = async (w: World, entryId: string) =>
+  (await one<{ id: string }>(w, "select id from messaging_tasks where entry_id = $1", [entryId]))
+    .id;
+const counts = async (w: World) => ({
+  tasks: (await rows(w, "select 1 from messaging_tasks")).length,
+  entries: (await rows(w, "select 1 from conversation_entries")).length,
+});
+const roles = (w: World, who: Person, some: Role[]) =>
+  w.db.owner.query("update company_members set roles = $3 where company_id = $1 and user_id = $2", [
+    w.A,
+    w.id[who],
+    some,
+  ]);
+
+/** The unit has stood in this status, at this price, for so many days. */
+async function stand(w: World, listing: string, days: number, status = "Active"): Promise<void> {
+  await w.db.owner.query("alter table listings disable trigger listings_price_set_at");
+  await w.db.owner.query(
+    `update listings set standard_status = $2, price_set_at = now() - make_interval(days => $3), last_confirmed_at = null,
+            original_entry_timestamp = now() - make_interval(days => $3) where id = $1`,
+    [listing, status, days],
+  );
+  await w.db.owner.query("alter table listings enable trigger listings_price_set_at");
+}
+const call = (w: World, who: Person, listing: string, outcome: string) =>
+  as(w, who, (c) =>
+    c.query(
+      `insert into owner_calls (company_id, listing_id, outcome, called_at, caller_user_id, caller_roles)
+       values (app.current_company_id(), $1, $2, now(), current_setting('app.user_id')::uuid, app.member_roles())`,
+      [listing, outcome],
+    ),
+  );
+
+/** LA keeps a unit that has been on Today for twenty days; its owner once wrote to the brokerage. */
+async function scene(w: World) {
+  const s = await talk(w);
+  await stand(w, s.listing, 20);
+  await pass(w, 60);
+  return s;
+}
+/** Asked from Today, and it arrived. */
+async function ask(w: World, listing: string, owner: string, who: Person = "LA"): Promise<string> {
+  const { status, body } = await doors(w, who).send(listing, owner);
+  expect(status).toBe(200);
+  await carryOut(w, await taskOf(w, body.id), sent());
+  return body.id;
+}
+const kinds = async (w: World, who: Person) =>
+  Object.fromEntries(
+    Object.entries((await doors(w, who).list()).body.marks).map(([id, mark]) => [id, mark.kind]),
+  );
+
+describe("sending", () => {
+  it("one press: one message, one task, the unit it asks about", async () => {
+    const w = await make("gui");
+    const { owner, listing, conversation } = await scene(w);
+    const before = await counts(w);
+    const requestId = randomUUID();
+    const d = doors(w, "LA");
+    const first = await d.send(listing, owner, { requestId });
+    const second = await d.send(listing, owner, { requestId });
+    expect([first.status, second.status, second.body.id]).toEqual([200, 200, first.body.id]);
+    expect(first.body).toMatchObject({
+      kind: "out",
+      text: QUESTION,
+      delivery: "sending",
+      ask: { again: true },
+    });
+    expect(await counts(w)).toEqual({ tasks: before.tasks + 1, entries: before.entries + 1 });
+    expect(
+      await one(w, "select listing_id, conversation_id from conversation_entries where id = $1", [
+        first.body.id,
+      ]),
+    ).toEqual({ listing_id: listing, conversation_id: conversation });
+  });
+
+  it("a unit of another owner, of a colleague, of another company: refused, and nothing is written", async () => {
+    const w = await make("tu_choi");
+    const { owner, listing } = await scene(w);
+    const other = await contact(w, ["0900000002"]);
+    const ofOther = await unit(w, "LA", other);
+    const ofColleague = await unit(w, "X", owner);
+    const abroad = await contact(w, ["0900000003"], "B");
+    const ofAbroad = await unit(w, "Y", abroad, "B");
+    const before = await counts(w);
+    const d = doors(w, "LA");
+    for (const [what, at] of [
+      ["unit of another owner accepted", ofOther],
+      ["unit of a colleague accepted", ofColleague],
+      ["unit of another company", ofAbroad],
+    ] as const) {
+      const { status, body } = await d.send(at, owner);
+      expect([status, body.why], what).toEqual([409, "unit-moved"]);
+    }
+    expect((await d.send(listing, abroad)).status).toBe(409);
+    expect(await counts(w)).toEqual(before);
+  });
+
+  it("the unit changes hands before the message goes: not sent, and its new keeper sees nothing asked", async () => {
+    const w = await make("mat_can");
+    const { owner, listing } = await scene(w);
+    await unit(w, "LA", owner);
+    const { body } = await doors(w, "LA").send(listing, owner);
+    await handOver(w, listing, "X");
+    const { granted } = await poll(w, { claims: [await taskOf(w, body.id)] });
+    expect(granted ?? []).toEqual([]);
+    expect(await task(w, await taskOf(w, body.id))).toMatchObject({ why: "unit-moved" });
+    expect(await kinds(w, "LA")).toEqual({});
+    expect(await kinds(w, "X")).toEqual({});
+    expect((await doors(w, "X").open(listing)).body.last).toBeUndefined();
+  });
+
+  it("sent again: by the keeper of now, about the same unit; everybody else is told who keeps it", async () => {
+    const w = await make("gui_lai");
+    const { owner, listing, conversation } = await scene(w);
+    await unit(w, "LA", owner);
+    const { body } = await doors(w, "LA").send(listing, owner);
+    await carryOut(w, await taskOf(w, body.id), { outcome: "not-done", why: "refused" });
+    expect(await kinds(w, "LA")).toEqual({ [listing]: "not-sent" });
+    const asksOf = async (who: Person) =>
+      (await doors(w, who).read(conversation)).flatMap((e) =>
+        e.kind === "out" && e.ask ? [e.ask] : [],
+      );
+    expect(await asksOf("LA")).toEqual([{ unitCode: "", again: true }]);
+    expect(await asksOf("TL")).toEqual([{ unitCode: "", holder: "[Tên]" }]);
+    await handOver(w, listing, "X");
+    const before = await counts(w);
+    for (const who of ["LA", "TL"] as const)
+      expect((await doors(w, who).again(conversation, body.id)).status, who).toBe(409);
+    expect(await counts(w)).toEqual(before);
+    const again = await doors(w, "X").again(conversation, body.id);
+    expect(again.status).toBe(200);
+    expect(
+      await one(w, "select listing_id from conversation_entries where id = $1", [again.body.id]),
+    ).toEqual({ listing_id: listing });
+    await w.db.owner.query("update listings set list_agent_user_id = null where id = $1", [
+      listing,
+    ]);
+    expect((await asksOf("TL")).at(0)).toEqual({ unitCode: "", holder: null });
+  });
+});
+
+describe("the marks", () => {
+  it("asked, answered, called without an answer, called, handed over, erased", async () => {
+    const w = await make("dau");
+    const { owner, listing } = await scene(w);
+    expect(await kinds(w, "LA")).toEqual({});
+    await ask(w, listing, owner);
+    expect(await kinds(w, "LA")).toEqual({ [listing]: "waiting" });
+    await call(w, "LA", listing, "NoAnswer");
+    expect(await kinds(w, "LA")).toEqual({ [listing]: "waiting" });
+    await bring(w, await message(w, "u1", "Vẫn giá cũ em nhé."));
+    expect((await doors(w, "LA").list()).body.marks[listing]).toMatchObject({
+      kind: "replied",
+      from: null,
+      reply: { body: "text", text: "Vẫn giá cũ em nhé." },
+    });
+    await handOver(w, listing, "X");
+    expect(await kinds(w, "LA")).toEqual({});
+    expect(await kinds(w, "X")).toEqual({ [listing]: "replied" });
+    await handOver(w, listing, "LA");
+    await pass(w, 60);
+    await call(w, "LA", listing, "PriceKept");
+    expect(await kinds(w, "LA"), "stale mark in a new round").toEqual({});
+  });
+
+  it("an owner erased on request leaves no question, no answer and no mark", async () => {
+    const w = await make("xoa");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    await bring(w, await message(w, "u1", "Vẫn giá cũ em nhé."));
+    await eraseContact(w, owner);
+    const d = doors(w, "LA");
+    expect((await d.list()).body.marks).toEqual({});
+    await d.open(listing);
+    expect(d.said()).not.toMatch(/Vẫn giá cũ|Căn này mình/);
+  });
+
+  it("words the owner wrote before the question are no answer", async () => {
+    const w = await make("tin_cu");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    await bring(w, await message(w, "u1", "Tin cũ", { agoMs: 120_000 }));
+    expect(await kinds(w, "LA"), "old message counted as reply").toEqual({ [listing]: "waiting" });
+  });
+
+  it("a fixed number of questions to the database, for two units as for sixty", async () => {
+    const w = await make("dem");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    const few = doors(w, "LA");
+    await few.list();
+    for (let n = 0; n < 60; n += 1) await unit(w, "LA", owner);
+    const many = doors(w, "LA");
+    expect((await many.list()).body.reach).toHaveLength(61);
+    expect(many.asked()).toBe(few.asked());
+  });
+
+  it("without a channel no unit can be written from, and what was asked stays", async () => {
+    const w = await make("ngat");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    expect((await doors(w, "LA").list()).body).toMatchObject({
+      zalo: "connected",
+      reach: [listing],
+    });
+    await disconnect(w);
+    const { body } = await doors(w, "LA").list();
+    expect(body).toMatchObject({ zalo: null, reach: [] });
+    expect(body.marks[listing]?.kind).toBe("waiting");
+  });
+
+  it("an owner without a number is not somebody to write to", async () => {
+    const w = await make("khong_so");
+    const { listing } = await scene(w);
+    const silent = await contact(w, ["0900000009"]);
+    const quiet = await unit(w, "LA", silent);
+    await w.db.owner.query("update contacts set phones = null, phone_key = null where id = $1", [
+      silent,
+    ]);
+    expect((await doors(w, "LA").list()).body.reach).toEqual([listing]);
+    expect((await doors(w, "LA").open(quiet)).status).toBe(404);
+  });
+});
+
+describe("the drawer of one unit", () => {
+  it("its owners with a number, one conversation at a time, and what a press would answer", async () => {
+    const w = await make("ngan");
+    const { owner, listing, conversation } = await scene(w);
+    const second = await contact(w, ["0900000002"]);
+    await own(w, second, listing);
+    const d = doors(w, "LA");
+    const of = (await d.open(listing, owner)).body;
+    expect(of.owners.map((o) => o.contactId).sort()).toEqual([owner, second].sort());
+    expect(of).toMatchObject({
+      contactId: owner,
+      shared: false,
+      talk: { conversationId: conversation, block: null },
+    });
+    expect(of.talk.entries.map((e) => "text" in e && e.text)).toEqual(["Căn này còn không?"]);
+    expect((await d.open(listing, second)).body).toMatchObject({
+      contactId: second,
+      talk: { conversationId: null, entries: [], block: "never-wrote" },
+    });
+    expect((await d.open(listing, randomUUID())).status).toBe(404);
+    expect(d.said()).not.toMatch(/\d{9}/);
+  });
+
+  it("the last question that did not go is there to be sent again; another unit of the owner is told", async () => {
+    const w = await make("ngan_hong");
+    const { owner, listing } = await scene(w);
+    const { body } = await doors(w, "LA").send(listing, owner);
+    await carryOut(w, await taskOf(w, body.id), { outcome: "not-done", why: "refused" });
+    expect((await doors(w, "LA").open(listing)).body.last).toEqual({
+      text: QUESTION,
+      delivery: "not-sent",
+      why: "refused",
+    });
+    const beside = await unit(w, "LA", owner);
+    await stand(w, beside, 30);
+    expect((await doors(w, "LA").open(listing)).body.shared).toBe(false);
+    await ask(w, beside, owner);
+    expect((await doors(w, "LA").open(listing)).body.shared).toBe(true);
+  });
+});
+
+describe("who", () => {
+  it("only the keeper of the unit reads it on Today and sends from there", async () => {
+    const w = await make("ai");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    const before = await counts(w);
+    for (const [who, company, list] of [
+      ["X", "A", 200],
+      ["TL", "A", 404],
+      ["CA", "A", 404],
+      ["BA", "A", 403],
+      ["X", "B", 200],
+    ] as const) {
+      const d = doors(w, who, company);
+      const what = `${who} ${company}`;
+      const answer = await d.list();
+      // The role alone is refused by the permission table, which these handlers are not given: past it nothing is found.
+      expect([list === 403 ? 404 : list], what).toEqual([answer.status]);
+      if (answer.status === 200) expect(answer.body, what).toMatchObject({ reach: [], marks: {} });
+      expect((await d.open(listing)).status, what).toBe(404);
+      const sent = await d.send(listing, owner);
+      expect([404, 409], `reader can send from today: ${what}`).toContain(sent.status);
+      expect(d.said(), what).not.toContain(QUESTION);
+    }
+    expect(await counts(w)).toEqual(before);
+  });
+
+  it("a team lead who is a list agent too: their own units only", async () => {
+    const w = await make("hai_vai");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    await roles(w, "TL", ["TeamLead", "ListAgent"]);
+    const mine = await contact(w, ["0900000005"]);
+    const kept = await unit(w, "TL", mine);
+    await stand(w, kept, 20);
+    const { body } = await doors(w, "TL").list();
+    expect(body).toMatchObject({ reach: [kept], marks: {} });
+    expect((await doors(w, "TL").open(listing)).status).toBe(404);
+    expect(Object.keys(await doors(w, "TL").tasks())).toEqual([mine]);
+  });
+});
+
+describe("the next tasks and the way to a conversation", () => {
+  it("are the units of Today one by one, by owner; a saved call takes one away", async () => {
+    const w = await make("viec_ke");
+    const { owner, listing } = await scene(w);
+    const paused = await unit(w, "LA", owner);
+    await stand(w, paused, 40, "Hold");
+    const second = await contact(w, ["0900000002"]);
+    const fresh = await unit(w, "LA", second);
+    await stand(w, fresh, 1);
+    const other = await contact(w, ["0900000003"]);
+    const long = await unit(w, "LA", other);
+    await stand(w, long, 30);
+    const today = await as(w, "LA", (c) => readToday(c, w.id.LA, new Date()));
+    const expected = [
+      ...today.queue.items.map((i) => ({ listingId: i.listing.id, task: "price" })),
+      ...(today.queue.reminders?.items ?? []).map((i) => ({
+        listingId: i.listing.id,
+        task: "waiting",
+      })),
+    ];
+    expect(expected.map((t) => t.listingId).sort()).toEqual([listing, paused, long].sort());
+    const tasks = await doors(w, "LA").tasks();
+    expect(tasks[second]).toBeUndefined();
+    expect(tasks[owner]).toEqual(
+      expected
+        .filter((t) => t.listingId !== long)
+        .map((t) => expect.objectContaining(t) as unknown),
+    );
+    expect(tasks[other]).toEqual([expect.objectContaining({ listingId: long, task: "price" })]);
+    await call(w, "LA", paused, "StillPaused");
+    expect((await doors(w, "LA").tasks())[owner]).toHaveLength(1);
+    for (const who of ["TL", "CA"] as const)
+      expect(await doors(w, who).tasks(), "next task shown to a non-holder").toEqual({});
+  });
+
+  it("a record opens the conversation for the keeper and the team lead, by its id, and for nobody else", async () => {
+    const w = await make("mo");
+    const { owner, listing, conversation } = await scene(w);
+    const namesake = await contact(w, ["0900000002"]);
+    const theirs = await unit(w, "X", namesake);
+    const silent = await contact(w, ["0900000003"]);
+    await own(w, silent, listing);
+    await recognise(w, "LA", silent, "0900000003", "u3");
+    const wanted = [{ contactId: owner, conversationId: conversation }];
+    for (const who of ["LA", "TL"] as const) {
+      expect(await doors(w, who).talks(`listing=${listing}`), who).toEqual(wanted);
+      expect(await doors(w, who).talks(`contact=${owner}`), who).toEqual(wanted);
+      expect(await doors(w, who).talks(`listing=${theirs}`), who).toEqual([]);
+    }
+    for (const who of ["X", "CA", "BA"] as const) {
+      expect(await doors(w, who).talks(`listing=${listing}`), who).toEqual([]);
+      expect(await doors(w, who).talks(`contact=${owner}`), who).toEqual([]);
+    }
+    await disconnect(w);
+    expect(await doors(w, "LA").talks(`listing=${listing}`)).toEqual([]);
+  });
+
+  it("a lookup older than a day changes none of it", async () => {
+    const w = await make("hom_sau");
+    const { owner, listing } = await scene(w);
+    await ask(w, listing, owner);
+    await stand(w, listing, 25);
+    await pass(w, DAY);
+    expect(await kinds(w, "LA")).toEqual({ [listing]: "waiting" });
+  });
+});

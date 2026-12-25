@@ -7,7 +7,17 @@ import type { InCharge } from "./places";
 import type { RelationView, ZaloOffer } from "./relation";
 
 export type NotSentReason =
-  "refused" | "offline" | "waited" | "not-allowed" | "wrong-account" | "number-changed";
+  | "refused"
+  | "offline"
+  | "waited"
+  | "not-allowed"
+  | "wrong-account"
+  | "number-changed"
+  /** It asked about a unit that its sender kept no longer when it was about to go (row ZL-5). */
+  | "unit-moved";
+
+/** The unit a message asks about, and who may send it again: only its keeper of now (row ZL-5). */
+export type AskOf = { unitCode: string } & ({ again: true } | { holder: string | null });
 
 export type EntryView =
   | {
@@ -40,6 +50,8 @@ export type EntryView =
       at: string;
       delivery: "sending" | "delivered" | "not-sent" | "unclear";
       why?: NotSentReason;
+      /** Only of a message sent from a row of Today. */
+      ask?: AskOf;
     };
 
 /** What was said or noted; the other lines say what was done about the conversation. */

@@ -69,6 +69,46 @@ export async function readUnitsById(
   return named(client, rows as Row[]);
 }
 
+/** Row ZL-5: who stands on a unit as its owner now, as the person of the session may read it. */
+export async function readOwnerIds(client: Queryable, listingId: string): Promise<string[]> {
+  const { rows } = await client.query(
+    "select distinct contact_id::text as id from listing_owners where listing_id = $1 and removed_at is null",
+    [listingId],
+  );
+  return (rows as { id: string }[]).map(({ id }) => id);
+}
+
+export type UnitHolder = {
+  listingId: string;
+  unitCode: string;
+  /** As the inventory shows it; null for a unit nobody keeps. */
+  holder: string | null;
+  mine: boolean;
+};
+
+/** Row ZL-5: who keeps each of these units at this moment. */
+export async function readHolders(
+  client: Queryable,
+  ids: readonly string[],
+): Promise<UnitHolder[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await client.query(
+    `select id::text as id, list_agent_user_id is not null as kept, list_agent_full_name as name,
+            coalesce(list_agent_user_id::text = current_setting('app.user_id', true), false) as mine
+       from listings where id = any($1::uuid[])`,
+    [ids],
+  );
+  const codes = new Map((await listingUnitCodes(client, ids)).map(({ id, code }) => [id, code]));
+  return (rows as { id: string; kept: boolean; name: string | null; mine: boolean }[]).map(
+    ({ id, kept, name, mine }) => ({
+      listingId: id,
+      unitCode: codes.get(id) ?? "",
+      holder: kept ? (name ?? "") : null,
+      mine,
+    }),
+  );
+}
+
 /** The units in the name of one owner, as the person of the session may read them, the oldest first. */
 export async function readUnitsOfOwner(client: Queryable, contactId: string): Promise<KeptUnit[]> {
   const { rows } = await client.query(

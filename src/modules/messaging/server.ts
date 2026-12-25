@@ -4,6 +4,7 @@ import "server-only";
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
 import { actionDoor, serverPool, sessionDoor, withCompany } from "@/modules/identity/server";
 
+import { createAskHandlers, type AskHandlers } from "./ask-http";
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
@@ -44,6 +45,14 @@ let inbox: InboxHandlers | undefined;
 export function inboxHandlers(): InboxHandlers {
   inbox ??= createInboxHandlers({ door: actionDoor, withCompany });
   return inbox;
+}
+
+let asks: AskHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/asks, next-tasks and talks (row ZL-5). */
+export function askHandlers(): AskHandlers {
+  asks ??= createAskHandlers({ door: actionDoor, withCompany });
+  return asks;
 }
 
 let people: PeopleHandlers | undefined;

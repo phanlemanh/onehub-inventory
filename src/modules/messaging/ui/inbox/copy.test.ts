@@ -78,6 +78,7 @@ describe("the sentences of the state table, word for word", () => {
     "not-allowed": true,
     "wrong-account": true,
     "number-changed": true,
+    "unit-moved": true,
   };
   it.each(Object.keys(NOT_SENT) as NotSentReason[])("not sent: %s", (why) => {
     // Row ZL-3: whoever reads this may be somebody else than the sender, whose right may never have come from a unit.
@@ -85,6 +86,9 @@ describe("the sentences of the state table, word for word", () => {
       return expect(notSentSentence(why)).toBe(
         "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
       );
+    // Row ZL-5: a question about a unit, whose sender kept it no longer when it was about to go.
+    if (why === "unit-moved")
+      return expect(notSentSentence(why)).toBe("Chưa đi: Người gửi không còn giữ căn này.");
     const [head, reason] = notSentSentence(why).split(": ");
     inTable(`«${head}:»`);
     inTable(`«${reason}»`);
