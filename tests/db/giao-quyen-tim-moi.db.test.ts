@@ -169,6 +169,53 @@ describe("ai doc quan he", () => {
     }
   });
 
+  it("a search of the inbox finds a lead everybody they may look up, by the code of a colleague's unit too", async () => {
+    const { w, owner } = await make("hop_thu");
+    const nobodys = await contact(w, [OTHER]);
+    const buyer = await contact(w, [BUYER]);
+    await as(w, "TL", (c) =>
+      c.query(
+        "update contacts set contact_types = '{Buyer}', updated_by = $2, version = version + 1 where id = $1",
+        [buyer, w.id.TL],
+      ),
+    );
+    type Listed = { everyOwner?: boolean; owners: { contactId: string; units: string[] }[] };
+    const list = async (who: Person, query = "", company: "A" | "B" = "A") => {
+      const { call } = openDoors(w, who, [], { tableAsks: true, company });
+      const { everyOwner, owners } = (await call(
+        "inbox.list",
+        undefined,
+        undefined,
+        query,
+      )) as unknown as Listed;
+      return { everyOwner, owners: owners.map((o) => o.contactId).sort(), units: owners };
+    };
+    const all = await list("TL", "?owners=all");
+    expect(all.owners, "a buyer is offered to be looked up, or an owner is missing").toEqual(
+      [owner, nobodys].sort(),
+    );
+    expect(all.everyOwner).toBe(true);
+    expect(all.units.find((o) => o.contactId === owner)!.units).toHaveLength(1);
+    // Not asked for, they are not sent every time the list is read.
+    expect(await list("TL")).toMatchObject({ everyOwner: false, owners: [] });
+    // The question opens nothing to whoever may not look everybody up.
+    for (const [who, own] of [
+      ["X", [owner]],
+      ["LA", []],
+      ["CA", []],
+    ] as [Person, string[]][]) {
+      const asked = await list(who, "?owners=all");
+      expect(asked.owners, `${who} is told of somebody else's owners`).toEqual(own);
+      expect(asked.everyOwner).toBeUndefined();
+    }
+    await connect(w, HASH_2, "B");
+    await w.db.owner.query(
+      "update company_members set roles = '{TeamLead}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.Y],
+    );
+    expect((await list("Y", "?owners=all", "B")).owners, "another brokerage").toEqual([]);
+  });
+
   it("the page and the door give a lead whoever they may look up, and nobody else", async () => {
     const { w, owner } = await make("cua");
     await found(w, owner);

@@ -523,6 +523,51 @@ describe("every state of the approved table", () => {
   });
 });
 
+describe("whoever looks up everybody of the brokerage (row ZL-3)", () => {
+  const ALL = "/inbox?owners=all";
+  const lead = (more: Partial<InboxView> = {}) => list({ owners: [], everyOwner: false, ...more });
+  beforeEach(() => {
+    answers["GET /inbox"] = lead();
+    answers[`GET ${ALL}`] = lead({ everyOwner: true, owners: [owner("v")] });
+  });
+
+  it("everybody is asked for while they search, at once, and not before or after", async () => {
+    await open();
+    await pass(15_000);
+    expect(asked("GET", ALL), "everybody was asked for without a search").toHaveLength(0);
+    search("S2 03.11");
+    await pass();
+    expect(asked("GET", ALL)).toHaveLength(1);
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+    search("S2 03");
+    await pass(15_000);
+    expect(asked("GET", ALL), "one press of a key, one more list").toHaveLength(2);
+    search("");
+    await pass(15_000);
+    expect(asked("GET", ALL)).toHaveLength(2);
+  });
+
+  it("also while a conversation without a message is open: how its owner stands comes with them", async () => {
+    answers["GET /inbox"] = lead({ conversations: [row("a")] });
+    await open("/inbox/v");
+    answers["GET /inbox/v"] = talk("v", { entries: [] });
+    await pass(3_000);
+    expect(asked("GET", ALL), "the owner of a silent conversation is known no more").toHaveLength(
+      1,
+    );
+    await pass(15_000);
+    expect(asked("GET", ALL).length).toBeGreaterThan(1);
+  });
+
+  it("everybody else is sent what is their own, and never asks for more", async () => {
+    answers["GET /inbox"] = list();
+    await open();
+    search("S2 03.11");
+    await pass(15_000);
+    expect(asked("GET", ALL)).toHaveLength(0);
+  });
+});
+
 describe("another person, or another company, in the same tab", () => {
   it("nothing of the one before stays, though the network does not answer", async () => {
     address.path = "/inbox/a";

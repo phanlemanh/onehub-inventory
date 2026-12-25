@@ -104,6 +104,11 @@ export type InboxView = {
   /** What inviting an owner needs; absent while the brokerage is not connected (row ZL-4). */
   offer?: ZaloOffer;
   conversations: ConversationRow[];
+  /**
+   * Only for whoever looks up everybody of the brokerage (row ZL-3): whether `owners` holds them all, or those of the units
+   * they keep, as when nobody asked for more.
+   */
+  everyOwner?: boolean;
   owners: {
     contactId: string;
     name: string;

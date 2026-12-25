@@ -2,7 +2,12 @@
 // owner, whom it was given to, and whoever reads all of them (row ZL-3). A message that goes out is written by placeTask alone; here a person adds notes and marks a conversation done.
 import { mayAddNumber, readContactBriefs, readContactPhones } from "@/modules/contacts/server";
 import { sessionMemberName, type DbClient } from "@/modules/identity/server";
-import { readKeptUnits, readUnitsById, type KeptUnit } from "@/modules/listings/server";
+import {
+  readKeptUnits,
+  readOwnedUnits,
+  readUnitsById,
+  type KeptUnit,
+} from "@/modules/listings/server";
 
 import {
   closedFor,
@@ -114,14 +119,22 @@ const PEOPLE = `select conversation_id::text as id, name, in_charge as "inCharge
 const UNITS =
   "select conversation_id::text as talk, listing_id::text as unit from app.conversation_units()";
 
-export async function readInbox(client: DbClient): Promise<InboxView | "forbidden"> {
+/** `owners: "all"` is a question, not a right: whoever may not look up everybody is answered as if it were not asked. */
+export async function readInbox(
+  client: DbClient,
+  of: { owners?: "all" | undefined } = {},
+): Promise<InboxView | "forbidden"> {
   const state = await readInboxState(client);
   if (!state) return "forbidden";
+  const looksEverybodyUp = state.lookup === "company" && state.channel.state !== "not-connected";
+  const everybody =
+    looksEverybodyUp && of.owners === "all" ? await zaloPeopleOf(client, state) : null;
+  const every = everybody?.relations ?? null;
   const units = new Map<string, string[]>();
-  for (const unit of await readKeptUnits(client))
+  for (const unit of every ? await readOwnedUnits(client) : await readKeptUnits(client))
     for (const id of unit.ownerContactIds)
       units.set(id, [...(units.get(id) ?? []), unit.unitCode].filter(Boolean));
-  const owners = await readContactBriefs(client, [...units.keys()]);
+  const owners = await readContactBriefs(client, every ? Object.keys(every) : [...units.keys()]);
 
   const talks = (await client.query(`select ${CONVERSATION}, ${GIVEN_BY} from conversations v`))
     .rows as (ConversationState & { givenBy: string | null })[];
@@ -151,7 +164,8 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
   // Who has written, or was written to, is answered in their conversation: an invitation is for the others.
   const spokenWith = new Set(talks.filter((t) => t.lastAt).map((t) => t.contactId));
   const silent = owners.map((owner) => owner.id).filter((id) => !spokenWith.has(id));
-  const zalo = await zaloPeopleOf(client, state, silent);
+  const zalo = everybody ?? (await zaloPeopleOf(client, state, silent));
+  const isSilent = new Set(silent);
   return {
     channel: state.channel,
     ...(state.gap && { gap: state.gap }),
@@ -178,6 +192,7 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
         };
       })
       .sort((a, b) => b.lastAt.localeCompare(a.lastAt) || a.id.localeCompare(b.id)),
+    ...(looksEverybodyUp && { everyOwner: every !== null }),
     owners: owners
       .map(({ id, name, phones }) => ({
         contactId: id,
@@ -185,7 +200,7 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
         units: units.get(id) ?? [],
         phones,
         found: found.has(id),
-        ...(zalo?.relations?.[id] && { relation: zalo.relations[id] }),
+        ...(isSilent.has(id) && zalo?.relations?.[id] && { relation: zalo.relations[id] }),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "vi") || a.contactId.localeCompare(b.contactId)),
   };

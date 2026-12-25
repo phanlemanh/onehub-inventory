@@ -4,11 +4,11 @@
 // owner who has no conversation yet. One press looks up one number.
 import { LockIcon, MessagesSquareIcon, SearchIcon, UnplugIcon, UserSearchIcon } from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { cn } from "cn";
 
 import { foldCode } from "@/components/candidate/grid-view";
-import { PaneState } from "@/components/candidate/pane-state";
+import { PaneState, Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Badge } from "@/components/reui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -81,6 +81,7 @@ export function ConversationList({
   me,
   onOpen,
   lookups,
+  onSearch,
 }: {
   inbox: InboxView;
   now: Date;
@@ -91,12 +92,19 @@ export function ConversationList({
   me: string;
   onOpen: (row: Named) => void;
   lookups: Lookups;
+  /** A search began, or is over. */
+  onSearch?: (on: boolean) => void;
 }) {
   const [card, setCard] = useState<Card>("open");
   const [query, setQuery] = useState("");
   const { channel } = inbox;
   const conversations = place ? inPlace(inbox.conversations, place, me) : inbox.conversations;
   const searching = query.trim() !== "";
+  useEffect(() => {
+    if (!searching) return;
+    onSearch?.(true);
+    return () => onSearch?.(false);
+  }, [searching, onSearch]);
   // A search goes over every place too: whom one looks for may stand in another.
   const found = searching ? matching(inbox, query) : null;
   const rows = found?.conversations ?? conversations.filter(ON_CARD[card]);
@@ -105,7 +113,7 @@ export function ConversationList({
     { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
   ].filter((group) => group.owners.length > 0);
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
-  const canLookUp = inbox.owners.length > 0;
+  const canLookUp = inbox.owners.length > 0 || inbox.everyOwner !== undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -161,6 +169,10 @@ export function ConversationList({
               />
             ))}
           </ul>
+        ) : groups.length === 0 && searching && inbox.everyOwner === false ? (
+          <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
+            <Working>{INBOX_COPY.finding}</Working>
+          </p>
         ) : groups.length === 0 ? (
           <Nobody searching={searching} atAll={conversations.length === 0} place={place} />
         ) : null}

@@ -33,15 +33,20 @@ export async function keepsListing(client: Queryable, listingId: string): Promis
 const ROW =
   "l.id::text as id, l.standard_status as status, l.list_price::text as price, l.last_confirmed_at as confirmed";
 
+type OwnedUnit = KeptUnit & { ownerContactIds: string[] };
 /** What the person of the session keeps, the oldest first, with the owners of each. */
-export async function readKeptUnits(
-  client: Queryable,
-): Promise<(KeptUnit & { ownerContactIds: string[] })[]> {
+export const readKeptUnits = (client: Queryable): Promise<OwnedUnit[]> =>
+  readOwned(client, "l.list_agent_user_id::text = current_setting('app.user_id', true)");
+/** Every unit with an owner the person of the session may read: for whoever looks up everybody of the brokerage (row ZL-3). */
+export const readOwnedUnits = (client: Queryable): Promise<OwnedUnit[]> =>
+  readOwned(client, "l.removed_at is null");
+
+async function readOwned(client: Queryable, which: string): Promise<OwnedUnit[]> {
   const { rows } = await client.query(
     `select ${ROW}, array_agg(distinct o.contact_id::text) as owners
        from listings l
        join listing_owners o on o.listing_id = l.id and o.removed_at is null
-      where l.list_agent_user_id::text = current_setting('app.user_id', true)
+      where ${which}
       group by l.id`,
     [],
   );

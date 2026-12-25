@@ -46,8 +46,8 @@ export function openDoors(
       Object.entries(create(deps)).map(([name, handler]) => [`${group}.${name}`, handler]),
     ),
   ) as Record<string, (req: Request, id?: string) => Promise<Response>>;
-  const call = async (door: string, id?: string, body?: object) => {
-    const req = new Request("http://127.0.0.1:3485/api/v1/x", {
+  const call = async (door: string, id?: string, body?: object, query = "") => {
+    const req = new Request(`http://127.0.0.1:3485/api/v1/x${query}`, {
       method: body ? "POST" : "GET",
       ...(body && { body: JSON.stringify(body) }),
     });

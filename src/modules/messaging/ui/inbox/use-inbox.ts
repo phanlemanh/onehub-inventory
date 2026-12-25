@@ -120,6 +120,7 @@ class InboxFeed {
   private timers: { list?: ReturnType<typeof setTimeout>; talk?: ReturnType<typeof setTimeout> } =
     {};
   private live = false;
+  private searching = false;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -202,15 +203,29 @@ class InboxFeed {
       );
   }
 
-  private readList = () =>
-    this.turn<InboxView>("list", LIST_MS, "/inbox", (answer) => {
+  /** A search goes over everybody this person may look up, who are too many to be sent every time the list is read (row ZL-3). */
+  search = (on: boolean) => {
+    this.searching = on;
+    if (on && this.shown.inbox?.everyOwner === false) void this.readList();
+  };
+  /** How the owner of a conversation without a message stands comes with the list too. */
+  private get wantsEverybody() {
+    return this.searching || this.shown.conversation?.entries.length === 0;
+  }
+  private readList = () => {
+    const everybody = this.wantsEverybody && this.shown.inbox?.everyOwner !== undefined;
+    const path = everybody ? "/inbox?owners=all" : "/inbox";
+    return this.turn<InboxView>("list", LIST_MS, path, (answer) => {
       if (!answer.ok) return this.fail("list", answer.why);
       const listed = new Set(answer.body.conversations.map((row) => row.id));
       // A conversation that left the list while another was open is not shown again on the way back to it.
       for (const [key, view] of this.read)
         if (key !== this.key && !listed.has(view.id)) this.read.delete(key);
       this.show({ inbox: answer.body, ...this.told("list", null) });
+      if (!everybody && this.wantsEverybody && answer.body.everyOwner === false)
+        void this.readList();
     });
+  };
 
   private async readTalk() {
     const { contact, pinned, key } = this;
@@ -226,7 +241,8 @@ class InboxFeed {
         this.read.set(key, next);
         this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
-        if (before && moved) void this.readList();
+        const isUnknown = this.wantsEverybody && this.shown.inbox?.everyOwner === false;
+        if (before ? moved : isUnknown) void this.readList();
       } else if (answer.why === "not-found") {
         const { inbox, conversation } = this.shown;
         const gone = this.shown.gone || conversation !== null;
@@ -402,6 +418,7 @@ export function useInbox(contactId: string | null, conversationId: string | null
     conversation: stale ? null : shown.conversation,
     ask: feed.ask,
     refresh: feed.refresh,
+    search: feed.search,
     older: feed.older,
     send: (text: string) => feed.write("reply", text),
     resend: (entryId: string, text: string) => feed.write("reply", text, entryId),

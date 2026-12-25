@@ -305,6 +305,7 @@ export { listingUnitCodes } from "./unit-codes";
 export {
   keepsListing,
   readKeptUnits,
+  readOwnedUnits,
   readUnitsById,
   readUnitsOfOwner,
   type KeptUnit,

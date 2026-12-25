@@ -179,8 +179,8 @@ describe("tung cua, san ben canh da noi Zalo", () => {
     );
     const press = () => ({ requestId: randomUUID() });
     const talk = ids.conversation;
-    const asks: Record<string, [id?: string, body?: () => object][]> = {
-      "inbox.list": [[]],
+    const asks: Record<string, [id?: string, body?: () => object, query?: string][]> = {
+      "inbox.list": [[], [undefined, undefined, "?owners=all"]],
       "inbox.open": [[ids.owner]],
       "inbox.read": [[talk], [ids.unknown]],
       "inbox.send": [[talk, () => ({ ...press(), text: "chào" })]],
@@ -226,7 +226,8 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       expect(Object.keys(asks).sort(), "a door nobody asked").toEqual([...names].sort());
       const [before, tasks] = [await digest(), await mine()];
       for (const [door, times] of Object.entries(asks))
-        if (door !== TYPED) for (const [id, body] of times) await call(door, id, body?.());
+        if (door !== TYPED)
+          for (const [id, body, query] of times) await call(door, id, body?.(), query);
       for (const [door, status, text] of said) {
         expect(status, `${door} broke: ${text}`).toBeLessThan(500);
         for (const secret of secrets)

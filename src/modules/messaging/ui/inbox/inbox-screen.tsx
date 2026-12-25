@@ -119,6 +119,7 @@ function Inbox({ me }: { me: string }) {
                 me={me}
                 onOpen={open}
                 lookups={lookups}
+                onSearch={feed.search}
               />
             )}
           </div>

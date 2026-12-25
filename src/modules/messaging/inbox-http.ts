@@ -76,6 +76,8 @@ const Page = z.object({
   conversation: z.string().optional(),
   before: z.coerce.number().pipe(Seq).optional(),
 });
+/** Whom a search goes over; any other word asks for nothing more. */
+const Listed = z.object({ owners: z.literal("all").optional().catch(undefined) });
 export const Nothing = z.unknown();
 
 export const json = (req: Request) => req.json().catch(() => undefined);
@@ -126,7 +128,9 @@ export function personDoor(deps: InboxDeps, what: string) {
 
 export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
   const handler = personDoor(deps, "inbox");
-  const list = handler("viewConversations", nothing, Nothing, (client) => readInbox(client));
+  const list = handler("viewConversations", query, Listed, (client, _id, of) =>
+    readInbox(client, of),
+  );
   const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
     "conversationId" in body ? findForConversation(client, body) : findOwner(client, body),
   );

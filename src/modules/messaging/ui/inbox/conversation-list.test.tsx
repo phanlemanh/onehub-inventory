@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConversationRow, InboxView } from "../../conversation";
+import type { Place } from "../../places";
 import { ConversationList, matching } from "./conversation-list";
 import { INBOX_COPY, lookupSentence, noFindSentence } from "./copy";
 import { useLookups } from "./lookup";
@@ -62,21 +63,22 @@ beforeEach(() => {
   onOpen.mockReset();
 });
 afterEach(cleanup);
-function Listed({ view }: { view: InboxView }) {
+function Listed({ view, place = null }: { view: InboxView; place?: Place | null }) {
   const lookups = useLookups(find, vi.fn());
   return (
     <ConversationList
       inbox={view}
       now={NOW}
       active={null}
-      place={null}
+      place={place}
       me="la"
       onOpen={onOpen}
       lookups={lookups}
     />
   );
 }
-const show = (view = inbox()) => render(<Listed view={view} />);
+const show = (view = inbox(), place: Place | null = null) =>
+  render(<Listed view={view} place={place} />);
 const names = () => screen.queryAllByRole("link").map((a) => a.getAttribute("data-contact"));
 const search = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
@@ -265,6 +267,15 @@ describe("«Tìm trên …»", () => {
   });
 });
 
+it("a search does not say nobody fits while everybody is still being asked for (row ZL-3)", () => {
+  const { rerender } = show(inbox({ owners: [], everyOwner: false }));
+  search("van");
+  expect(text()).toContain(INBOX_COPY.finding);
+  expect(text()).not.toContain(INBOX_COPY.noMatch);
+  rerender(<Listed view={inbox({ owners: [], everyOwner: true })} />);
+  expect(text()).toContain(INBOX_COPY.noMatch);
+});
+
 describe("above the list", () => {
   it("messages from someone not recognised, also when the list is empty", () => {
     show(inbox({ held: true, conversations: [] }));
@@ -273,6 +284,16 @@ describe("above the list", () => {
   it("messages from someone not recognised, also for a list agent who keeps no unit", () => {
     show(inbox({ held: true, conversations: [], owners: [] }));
     expect(text()).toContain(INBOX_COPY.held);
+  });
+  it("messages from someone not recognised, to whoever looks everybody up and keeps no unit (row ZL-3)", () => {
+    const own = inbox({ held: true, owners: [], everyOwner: false });
+    show(own, "unassigned");
+    expect(text()).toContain(INBOX_COPY.held);
+    cleanup();
+    // A company admin reads every conversation and looks nobody up.
+    const { everyOwner: _, ...admin } = own;
+    show(admin, "unassigned");
+    expect(text()).not.toContain(INBOX_COPY.held);
   });
   it("not while nobody can be looked up", () => {
     show(inbox({ held: true, channel: { state: "lost", since: NOW.toISOString() } }));
