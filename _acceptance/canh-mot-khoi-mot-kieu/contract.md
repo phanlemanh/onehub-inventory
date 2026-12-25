@@ -189,9 +189,6 @@ Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy t
 - Đổi sàn lúc đang gõ: hàng riêng của Mac Studio, trước phát hành.
 - Đóng thẻ trình duyệt hay tải lại trang trong lúc đang gõ thì mất chữ, không được hỏi. Hàng này chỉ hỏi ở các lối đi bên trong
   ứng dụng.
-- Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn
-  chỗ: mời thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Có
-  từ trước hàng này, đọc mã mà thấy, chưa bấm thử. Mỗi hộp tự giữ chữ của mình nên không chặn được ở một chỗ chung; để hàng sau.
 - Phần Chủ nhà bị từ chối vì quyền hai lần liền thì biến mất, mà bấm × vẫn hỏi về chữ vừa gõ ở đó.
 - Ngăn «Gửi cho khách»: sửa lời nhắn, trả về câu mẫu, rồi chọn thêm căn thì đóng vẫn hỏi, và ô còn ghi số căn cũ.
 - Lời nhắn chỉ khác câu mẫu ở dấu cách thì đóng cũng hỏi.
@@ -203,8 +200,16 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
 - Bấm «Ghi cuộc gọi» ở khổ hẹp khi đang ghi chủ nhà, và việc khoá ô lúc đang lưu: giữ bằng bài trên trang dựng trong máy (E2), chưa
   có bài trên trình duyệt thật.
 
-Ô gõ lúc đang lưu đã quét cả lớp: bảng 58 ô ở `o-go-dang-luu.md`. Mười lăm ô có sẵn trên `main` và ô tên ở Liên hệ có thể ghi lại tên
-cũ không phải giới hạn đã nhận: chờ chủ kho quyết ở Cổng Bằng chứng.
+Ba điều dưới đây có thể làm mất chữ, nên **không phải giới hạn đã nhận: chờ chủ kho quyết ở Cổng Bằng chứng**. Hai điều đầu có từ trước
+hàng này, do đọc mã mà thấy, chưa bấm thử. Điều thứ ba do hàng này mà có, đã dựng lại trên trang dựng trong máy.
+
+- Mười lăm ô vẫn nhận chữ lúc đang lưu, lưu xong thì phần gõ thêm mất. Cả lớp 58 ô đã quét, bảng ở `o-go-dang-luu.md`.
+- Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn chỗ: mời
+  thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Mỗi hộp tự giữ chữ
+  của mình nên không chặn được ở một chỗ chung.
+- Ô tên ở Liên hệ: mở lại khi tên mới còn đang lưu, gõ một chữ rồi xoá đúng chữ ấy, rồi Enter thì tên cũ ghi đè lên tên vừa lưu.
+  Ô ghi đúng chữ đang hiện, và máy không phân biệt được với người cố ý gõ lại tên cũ; mở lại mà không gõ gì thì không ghi. Trước hàng
+  này, câu trả lời về thì đóng ô đang mở, nên không ghi đè nhưng mất chữ đang gõ.
 
 ## Vai × Màn
 
