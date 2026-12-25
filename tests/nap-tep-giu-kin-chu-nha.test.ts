@@ -780,6 +780,16 @@ describe("E9 · what Claude is asked about a column of a person", () => {
     expect(got).toEqual(WRITTEN.nguoiKhac.map(() => [[]]));
   });
 
+  it("E9 · a person's words with any run of blanks between them send no value beside an ordinary word", () => {
+    const blanks = [" ", "  ", "\n", "\t", "_x000D_\n", "\u00a0 "];
+    const people = ["Bên bán", "Bên mua", "Bên A", "Đại diện", "Bên cho thuê"];
+    const sent = people.flatMap((p) =>
+      blanks.flatMap((b) => [`Hotel ${p.replaceAll(" ", b)}`, `${p.replaceAll(" ", b)} Stella`]),
+    );
+    expect(sent.filter((h) => !isPersonHeader(h))).toEqual([]);
+    expect(isPersonHeader("Hotel  Giá\nbán")).toBe(false);
+  });
+
   it("E9 · a header that sent no value before still sends none, and one of the kit's own sends none more", () => {
     const all = [...HEADERS, ...PLAIN.thuong, ...REVIEWED];
     expect(all.filter((h) => oldPersonRule(h) && !isPersonHeader(h))).toEqual([]);

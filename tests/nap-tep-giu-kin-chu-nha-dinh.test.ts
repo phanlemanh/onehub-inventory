@@ -194,4 +194,30 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
       [...PERSONS.map((c) => `Stella ${c}`), "TTLH Stella"].filter((h) => !isOwnerHeader(h)),
     ).toEqual([]);
   });
+
+  it("E4 · any run of blanks between two words is one space, for a person's words and for ordinary ones", () => {
+    const BLANKS = [
+      "  ",
+      "   ",
+      "\n",
+      "\r\n",
+      "\t",
+      "\u00a0",
+      " \n ",
+      "_x000D_\n",
+      " _x000A_",
+      "_x0009_",
+    ];
+    const spread = (phrase: string) => BLANKS.map((blank) => phrase.replaceAll(" ", blank));
+    const people = PEOPLE.filter((p) => p.includes(" "));
+    const ORDINARY = ["chủ đầu tư", "chủ quyền", "khách sạn", "chu kỳ", "Phòng khách", "Ghi chú"];
+    expect([people.length, BLANKS.length]).toEqual([23, 10]);
+    const at = (phrases: readonly string[]) =>
+      NAMES.flatMap((n) =>
+        phrases.flatMap(spread).flatMap((p) => [`${n} ${p}`, `${p} ${n}`, `${n}\n${p}`]),
+      );
+    expect(at(people).filter((h) => !isOwnerHeader(h))).toEqual([]);
+    expect(at(ORDINARY).filter(isOwnerHeader)).toEqual([]);
+    expect(isOwnerHeader("Stella  ·  Tên 1")).toBe(true);
+  });
 });

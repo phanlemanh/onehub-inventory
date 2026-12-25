@@ -169,13 +169,17 @@ const UNSEEN = /(?![\t\n\r])[\p{DI}\p{Cf}\p{Cc}]/gu;
 /** Excel writes a character its XML cannot hold as its code: «_x000D_» is a carriage return. */
 const EXCEL_CODE = /_x([0-9a-f]{4})_/gi;
 
-/** A header as a person reads it: compatible forms and Excel's codes read, what nobody sees dropped, «Ð» read as «Đ». */
+/**
+ * A header as a person reads it: compatible forms and Excel's codes read, what nobody sees dropped, «Ð» read as «Đ», and
+ * any run of blanks or line breaks one space, for the phrases below are written with one.
+ */
 export function cleanHeader(header: string): string {
   return header
     .normalize("NFKC")
     .replace(EXCEL_CODE, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
     .replace(UNSEEN, "")
-    .replace(/[Ðð]/g, "đ");
+    .replace(/[Ðð]/g, "đ")
+    .replace(/\s+/gu, " ");
 }
 
 // Typed without marks, «chu» and what follows may be one ordinary word («Ten chuong trinh», «So chua ban», «Ghi chu nhap

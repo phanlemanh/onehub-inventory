@@ -19,7 +19,7 @@ const MEASURES = {
     also: {
       "src/modules/imports/reread.test.ts": 9,
       "tests/nap-tep-giu-kin-chu-nha-dai.test.ts": 6,
-      "tests/nap-tep-giu-kin-chu-nha-dinh.test.ts": 4,
+      "tests/nap-tep-giu-kin-chu-nha-dinh.test.ts": 5,
     },
     old: { "tests/nhap-excel-ghep-cot.test.ts": 10, "tests/nhap-tep-ghep-cot-dap-an.test.ts": 3 },
   },
@@ -27,7 +27,7 @@ const MEASURES = {
   E6: { file: STORE, cases: 3, config: "vitest.db.config.ts" },
   E7: { file: STORE, cases: 2, config: "vitest.db.config.ts" },
   E8: { file: SCREEN, cases: 5 },
-  E9: { file: RULE, cases: 7, old: { "tests/nap-tep-ai-ro-ri.test.ts": 8 } },
+  E9: { file: RULE, cases: 8, old: { "tests/nap-tep-ai-ro-ri.test.ts": 8 } },
 };
 
 const id = process.argv[2];
