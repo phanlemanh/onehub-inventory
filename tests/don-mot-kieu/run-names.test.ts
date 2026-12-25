@@ -10,16 +10,16 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { tempDir } from "../support/temp-dir";
 
 const RANG = "_acceptance/don-mot-khoi-mot-kieu/rang";
 const RUN = `${RANG}/chay.sh`;
@@ -50,12 +50,8 @@ const GROUPS = [
 /** What a machine with a .env.local would hand to a command. */
 const REAL = "postgres://localhost/a-real-one";
 
-const made: string[] = [];
-afterAll(() => made.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
-
 function folder() {
-  const root = mkdtempSync(join(tmpdir(), "run-names-"));
-  made.push(root);
+  const root = tempDir("run-names-");
   const put = (path: string, text: string) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
