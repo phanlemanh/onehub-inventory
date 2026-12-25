@@ -423,6 +423,26 @@ describe("price · what closes the sheet by itself", () => {
         listPrice: first === "saved" ? 3_300_000_000 : 3_200_000_000,
       });
     });
+  for (const [text, asksAgain] of [
+    ["2,6 tỷ", true],
+    ["3,9 tỷ", false],
+  ] as const)
+    it(`opened again before the answer, ${text} typed: judged against the price just sent, ${asksAgain ? "asked about" : "not asked about"}`, async () => {
+      const { api, writes, answer } = door("saved", true);
+      render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      await WAYS.Thôi();
+      await openSheet();
+      await type(text);
+      await save();
+      const ask = slot("quick-edit-ask");
+      if (asksAgain) expect(ask?.textContent, "asks from a price being replaced").toContain("3,3");
+      else expect(ask).toBeNull();
+      await answer("saved");
+      expect(writes).toHaveLength(asksAgain ? 1 : 2);
+    });
   it("opened again before the answer, and the old price typed on purpose: asked about, then written", async () => {
     const writes = await again(["3,4 tỷ", "3.200.000.000"]);
     expect(input().value).toBe("3.200.000.000");

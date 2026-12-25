@@ -416,10 +416,23 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const editOpenings = useOpenings();
   const sentAgain = useRef(false);
   // The edits sent and not read again yet: the same owner's edit begun again meanwhile starts from what was sent.
-  const edits = useSends<Pick<Edit, "fullName" | "phones">, OwnerEdited>(
-    read,
-    (answer) => answer.kind === "saved",
-  );
+  const edits = useSends<Pick<Edit, "fullName" | "phones">, OwnerEdited>(read, {
+    saved: (answer) => answer.kind === "saved",
+    // By version: owners read before the save landed may still come in after it.
+    caughtUp: (contactId, answer) =>
+      answer.kind !== "saved" ||
+      (typeof read === "object" &&
+        read.owners.every(
+          (o) => o.contactId !== contactId || (o.contactVersion ?? Infinity) >= answer.version,
+        )),
+    failed: (answer) => {
+      // No plain answer came, so the save may have landed. A read that fails changes nothing.
+      if (answer.kind === "refused" && answer.why === "fault")
+        void door?.list(listingId).then((got) => {
+          if (got !== null && typeof got === "object") setRead(got);
+        });
+    },
+  });
   const closeDraft = () => {
     draftOpenings.turn();
     setSaving((job) => (job === "draft" ? null : job));
@@ -586,7 +599,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     const got = await edits.send(edit.owner.contactId, typed, (ahead) =>
       door.edit!(
         edit.owner.contactId,
-        ahead?.kind === "saved" ? ahead.version : edit.version,
+        Math.max(edit.version, ahead?.kind === "saved" ? ahead.version : 0),
         typed,
       ),
     );

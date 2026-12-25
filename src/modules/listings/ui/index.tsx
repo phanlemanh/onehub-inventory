@@ -122,3 +122,4 @@ export { PasteAddOpener, type AddRowPasteColumn, type OpenPasteAdd } from "./add
 // The photos that go with a unit sent to a customer (row 16a): one door for the server and the sample company.
 export { sharePhotos, type SampleRows, type SharePhoto } from "./photos/share-photos";
 export { CallResultPanel, type CallOutcome } from "./record-parts/call-result";
+export { useLastCalls } from "./record-parts/last-calls";

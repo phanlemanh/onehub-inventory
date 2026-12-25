@@ -33,7 +33,7 @@ import {
   type TodayItem,
   type TodayReminder,
 } from "@/modules/listings";
-import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
+import { CallResultPanel, useLastCalls, type CallOutcome } from "@/modules/listings/ui";
 
 import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
 import {
@@ -126,6 +126,7 @@ export function TodayScreen({
   const w: Word = useMemo(() => (code: ConceptCode) => label(code, { overrides }), [overrides]);
   const [queue, setQueue] = useState(state.kind === "ready" ? state.data.queue : null);
   const [from, setFrom] = useState(state);
+  const calls = useLastCalls();
   const [active, setActive] = useState<Listing | null>(null);
   // DT-3: which frame the open panel was opened from, so its save is worked out by that frame's own rule.
   const [fromReminders, setFromReminders] = useState(false);
@@ -471,6 +472,7 @@ export function TodayScreen({
             words={w}
             open
             door={door}
+            calls={calls}
             // The reminder frame saves a call with the outcomes of the unit's status (DT-2's table); «Gọi chỉnh giá»
             // keeps row 14's four choices.
             writes={fromReminders ? "call" : "change"}

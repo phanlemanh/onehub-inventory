@@ -991,6 +991,20 @@ describe("record · an answer that comes late touches only what sent it", () => 
       });
   }
 
+  for (const [way, go] of Object.entries(again).slice(0, 2))
+    it(`a unit's edit ${way}, another box typed in: only that box is sent`, async () => {
+      const { server } = await editingAgain(go);
+      await P.typeIn(priceBox(), "4,4 tỷ");
+      await server.answer();
+      await saveEdit();
+      await server.answer();
+      expect(Object.keys(server.sent[1]!.change).sort(), "a box nobody typed in was sent").toEqual([
+        "field",
+        "listPrice",
+      ]);
+      expect(server.listing(P.HERE)).toMatchObject({ livingArea: 77, listPrice: 4_400_000_000 });
+    });
+
   /** A lower price sent by the call, its mode left, and the call of the same unit opened again before the answer. */
   async function callingAgain() {
     const server = P.keepServer();
@@ -1024,6 +1038,21 @@ describe("record · an answer that comes late touches only what sent it", () => 
       expect(server.sent, "the old price was written back over the new one").toHaveLength(1);
       expect(server.listing(P.HERE).listPrice).toBe(lower);
       expect(P.slot("call-mode"), "it says the price is the same").not.toBeNull();
+    });
+  for (const when of ["before", "after"] as const)
+    it(`a call opened again while a lower price saves, only a note typed, saved ${when} the answer: no price goes with it`, async () => {
+      const { server, lower } = await callingAgain();
+      await P.press(P.slot("call-mode")!.querySelector('[data-call-choice="keep"]'));
+      await P.typeIn(note(), "ghi chú 2");
+      if (when === "after") await server.answer();
+      await P.press(P.slot("call-save"));
+      if (when === "before") await server.answer();
+      expect(server.sent).toHaveLength(2);
+      expect(server.sent[1]!.change, "a price nobody typed was sent").not.toHaveProperty(
+        "listPrice",
+      );
+      await server.answer();
+      expect(server.listing(P.HERE).listPrice).toBe(lower);
     });
   it("a call opened again while a lower price saves, nothing done: leaving asks nothing", async () => {
     const { server } = await callingAgain();
@@ -1082,6 +1111,47 @@ describe("record · an answer that comes late touches only what sent it", () => 
       server.sent[0]!.version + 1,
     ]);
     expect(P.slot("call-result"), "refused as someone else's change").toBeNull();
+  });
+
+  it("a call on a narrow page after one that was saved, the page not read again: over its version and its price", async () => {
+    const server = P.keepServer();
+    const listing = P.DATA.current.find((l) => l.id === P.HERE)!;
+    const lower = Math.round((listing.listPrice! * 0.98) / 1e6) * 1e6;
+    const save = () =>
+      P.press(
+        [...P.slot("call-result")!.closest('[role="dialog"]')!.querySelectorAll("button")].find(
+          (b) => b.textContent === CALL_COPY.save,
+        ),
+        "«Lưu» of the sheet",
+      );
+    const begin = async (choice: string) => {
+      await P.press(P.slot("record-call-open"));
+      await P.press(P.slot("call-result")!.querySelector(`[data-call-choice="${choice}"]`));
+    };
+    const lowerTo = async (price: number) => {
+      await begin("lower");
+      await P.typeIn(
+        P.slot("call-result")!
+          .closest('[role="dialog"]')!
+          .querySelector<HTMLInputElement>('input[inputmode="decimal"]'),
+        String(price),
+      );
+      await save();
+    };
+    P.narrow();
+    await open();
+    await lowerTo(lower);
+    await server.answer();
+    await lowerTo(lower);
+    expect(server.sent, "the price that is kept was sent again").toHaveLength(1);
+    await P.press(P.slot("call-result")!.querySelector('[data-call-choice="keep"]'));
+    await save();
+    expect(server.sent[1]!.version, "refused as someone else's change").toBe(
+      server.sent[0]!.version + 1,
+    );
+    expect(server.sent[1]!.change, "a price nobody typed was sent").not.toHaveProperty("listPrice");
+    await server.answer();
+    expect(P.slot("call-result")).toBeNull();
   });
 
   it("a unit's edit: what is typed while it saves is not taken, so the answer loses nothing", async () => {

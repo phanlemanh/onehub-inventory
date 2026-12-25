@@ -44,51 +44,64 @@ export interface Sends<T, R> {
   send: (key: string, value: T, run: (ahead: R | undefined) => Promise<R>) => Promise<R>;
 }
 
+type Sent<T, R> = { value: T; answer: Promise<R>; saved?: { answer: R; over: unknown } };
+
 /**
- * Held by the screen that owns the rows, as a box forgets everything when it closes. `shown` is what the screen draws
- * from: what was saved stands in for it until `shown` is another one, which was read after the save. `kept` says whether
- * an answer means saved.
+ * Held by the screen that owns the rows, by row and field, as a box forgets everything when it closes. What was saved
+ * stands in for what the screen shows until the row was read again after the save: `caughtUp` says so by the row's
+ * version, never by its value, which someone else may have changed since. Rows without a version count as read again once
+ * `shown` is another one, so its screen must drop a read that began before the save.
  */
-export function useSends<T, R>(shown: unknown, kept: (answer: R) => boolean): Sends<T, R> {
-  const [sends, setSends] = useState<
-    ReadonlyMap<string, { value: T; answer: Promise<R>; savedOver?: { shown: unknown } }>
-  >(new Map());
-  const last = useRef({ sends, shown, kept });
-  useEffect(() => {
-    last.current = { sends, shown, kept };
-  });
-  const find = (key: string) => {
+export function useSends<T, R>(
+  shown: unknown,
+  rules: {
+    saved: (answer: R) => boolean;
+    caughtUp?: (key: string, answer: R) => boolean;
+    /** Not saved, or not known: a screen that lost the line reads its rows again here. */
+    failed?: (answer: R) => void;
+  },
+): Sends<T, R> {
+  const [sends, setSends] = useState<ReadonlyMap<string, Sent<T, R>>>(new Map());
+  const standing = (key: string) => {
     const one = sends.get(key);
-    return one?.savedOver && one.savedOver.shown !== shown ? undefined : one;
+    if (!one?.saved) return one;
+    const { answer, over } = one.saved;
+    return (rules.caughtUp ? rules.caughtUp(key, answer) : over !== shown) ? undefined : one;
   };
+  const last = useRef({ standing, shown, rules });
+  useEffect(() => {
+    last.current = { standing, shown, rules };
+  });
   const send = useCallback(
     async (key: string, value: T, run: (ahead: R | undefined) => Promise<R>) => {
-      const before = last.current.sends.get(key);
-      const ahead = before && !before.savedOver ? before.answer : undefined;
+      const ahead = last.current.standing(key)?.answer;
       const answer = (async () => run(ahead && (await ahead)))();
-      const mine = { value, answer };
-      const change = (next?: { value: T; answer: Promise<R>; savedOver?: { shown: unknown } }) =>
+      /** A later send of the same thing has taken the place: this answer is no longer the last word. */
+      const settle = (next?: Sent<T, R>) =>
         setSends((now) => {
-          // A later send of the same thing has taken the place: this answer is no longer the last word.
-          if (next !== mine && now.get(key)?.answer !== answer) return now;
+          if (now.get(key)?.answer !== answer) return now;
           const all = new Map(now);
           if (next) all.set(key, next);
           else all.delete(key);
           return all;
         });
-      change(mine);
-      let saved = false;
+      setSends((now) => new Map(now).set(key, { value, answer }));
       try {
         const got = await answer;
-        saved = last.current.kept(got);
+        const saved = last.current.rules.saved(got);
+        settle(
+          saved ? { value, answer, saved: { answer: got, over: last.current.shown } } : undefined,
+        );
+        if (!saved) last.current.rules.failed?.(got);
         return got;
-      } finally {
-        change(saved ? { ...mine, savedOver: { shown: last.current.shown } } : undefined);
+      } catch (error) {
+        settle();
+        throw error;
       }
     },
     [],
   );
-  return { of: (key) => find(key)?.value, ahead: (key) => find(key)?.answer, send };
+  return { of: (key) => standing(key)?.value, ahead: (key) => standing(key)?.answer, send };
 }
 
 /**

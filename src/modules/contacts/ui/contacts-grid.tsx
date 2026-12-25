@@ -733,7 +733,11 @@ function ContactRecordBody({
     (input) => {
       sentAgain.current = true;
       return edits.send(row.id, draft, (ahead) =>
-        door.update(row.id, ahead?.kind === "saved" ? ahead.row.version : base.version, input),
+        door.update(
+          row.id,
+          Math.max(base.version, ahead?.kind === "saved" ? ahead.row.version : 0),
+          input,
+        ),
       );
     },
     (saved, still) => {
@@ -1154,7 +1158,7 @@ function ContactNameEditor({
     // What the contact is kept as when this save's turn comes: as an earlier save of its name left it.
     let kept = row;
     const result = await names.send(row.id, name, (ahead) => {
-      if (ahead?.kind === "saved") kept = ahead.row;
+      if (ahead?.kind === "saved" && ahead.row.version > row.version) kept = ahead.row;
       return door.rename(row.id, kept.version, name);
     });
     busy.current = false;
@@ -1287,9 +1291,6 @@ export function ContactsGrid({
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
   const refresh = () => setContacts(door.rows());
-  // Held here: a cell or a record opened again while its save is on its way starts from what was sent.
-  const names = useSends<string, ContactWrite>(contacts, wasSaved);
-  const edits = useSends<ContactDraft, ContactWrite>(contacts, wasSaved);
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
@@ -1375,6 +1376,19 @@ export function ContactsGrid({
     setRemoved((r) => withDue(r, shown));
     return dueLine(shown);
   };
+  // Held here: a cell or a record opened again while its save is on its way starts from what was sent. A list read before
+  // the save landed may still come in after it: the version says which one it is.
+  const sending = {
+    saved: wasSaved,
+    caughtUp: (id: string, answer: ContactWrite) =>
+      answer.kind !== "saved" || (byId.get(id)?.version ?? Infinity) >= answer.row.version,
+    failed: (answer: ContactWrite) => {
+      // No plain answer came, so the save may have landed: the list is read again. A read that fails changes nothing.
+      if (answer.kind === "refused" && answer.why === "fault") void reread();
+    },
+  };
+  const names = useSends<string, ContactWrite>(contacts, sending);
+  const edits = useSends<ContactDraft, ContactWrite>(contacts, sending);
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
   useEffect(() => {

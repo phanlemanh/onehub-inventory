@@ -14,11 +14,13 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import type { CompanyLayer } from "@/modules/company-config/layer-types";
 import { useLayerCellEdit } from "@/modules/company-config/ui/layer-cell-edit";
+import { CompanyLayerScreen } from "@/modules/company-config/ui/layer-screen";
 import {
   CONTACT_TYPES,
   LEAD_SOURCES,
   buildSampleContacts,
   sampleContactRows,
+  type ContactRow,
   type ContactType,
   type LeadSource,
 } from "@/modules/contacts";
@@ -163,10 +165,15 @@ describe("cells · the name of a contact", () => {
   let ids: string[];
   let names: string[];
   let held: ReturnType<typeof holding<ContactWrite | null>>;
+  /** Changes what the server's list holds, as a read that comes in then brings it. Null: the door's own rows. */
+  let listed: ((rows: ContactRow[]) => ContactRow[]) | null;
+  let reads: number;
 
   async function open() {
     renames = [];
     versions = [];
+    listed = null;
+    reads = 0;
     held = holding();
     const rows = sampleContactRows({
       data: buildSampleContacts({
@@ -182,6 +189,8 @@ describe("cells · the name of a contact", () => {
     const inner = sampleContactsDoor(rows, () => "new-1");
     const door: ContactsDoor = {
       ...inner,
+      rows: () => (listed ? listed(inner.rows()) : inner.rows()),
+      refresh: async () => (reads++, { ok: true, due: null }),
       rename: async (...a) => {
         renames.push([a[0], a[2]]);
         versions.push(a[1]);
@@ -344,6 +353,52 @@ describe("cells · the name of a contact", () => {
       expect(cellOf(ids[0]!, NAME).textContent).toContain("[Tên] Một nữa");
     });
   }
+
+  const with0 = (change: Partial<ContactRow>) => (rows: ContactRow[]) =>
+    rows.map((r) => (r.id === ids[0] ? { ...r, ...change } : r));
+  for (const leave of LEAVE_NAMES)
+    it(`saved, then a list read before the save comes in: the new name stays in the cell, left by ${leave}`, async () => {
+      await again();
+      await press("Escape");
+      listed = with0({ fullName: names[0]!, version: versions[0]! });
+      await held.give(null);
+      await openCell(ids[0]!, NAME);
+      expect(box().value, "an older list brought the old name back into the cell").toBe(
+        "[Tên] Một mới",
+      );
+      await LEAVES[leave]();
+      expect(renames).toHaveLength(1);
+    });
+  it("saved, then changed again by someone else: the cell shows their name, not the one sent from here", async () => {
+    await again();
+    await press("Escape");
+    listed = with0({ fullName: "[Tên] Người khác", version: versions[0]! + 2 });
+    await held.give(null);
+    await openCell(ids[0]!, NAME);
+    expect(box().value, "stuck on the name sent from here").toBe("[Tên] Người khác");
+    await P.typeIn(box(), "[Tên] Một nữa");
+    await press("Enter");
+    expect(versions[1]).toBe(versions[0]! + 2);
+  });
+  for (const leave of LEAVE_NAMES)
+    it(`no answer though the save landed: the list is read again, and nothing goes back over it, left by ${leave}`, async () => {
+      await again();
+      listed = with0({ fullName: "[Tên] Một mới", version: versions[0]! + 1 });
+      await held.give(no("fault"));
+      expect(reads, "nobody asked what was kept").toBe(1);
+      expect(box().value).toBe("[Tên] Một mới");
+      await LEAVES[leave]();
+      expect(renames).toHaveLength(1);
+      expect(cellOf(ids[0]!, NAME).textContent).toContain("[Tên] Một mới");
+    });
+  for (const end of ENDS.slice(1))
+    it(`${how(end)} with the cell open again, untouched, left by a press away: nothing is sent`, async () => {
+      await again();
+      await held.give(end);
+      await pressAway();
+      expect(renames, "a name that was not saved was sent again unasked").toHaveLength(1);
+      expect(editor()).toBeNull();
+    });
 
   it("asked for again while it is open: the same editor stays, and its save closes it", async () => {
     await open();
@@ -568,7 +623,7 @@ describe("cells · the company's own layer", () => {
         expect(document.activeElement).toBe(box());
         expect(told()).toHaveLength(1);
         expect(told()[0]).toContain("Hướng nhìn");
-        await press("Enter");
+        await (typed ? press("Enter") : pressAway());
         expect(sent).toHaveLength(typed ? 2 : 1);
         if (typed) expect(sent[1]).toContain(typed);
       });
@@ -598,6 +653,118 @@ describe("cells · the company's own layer", () => {
     await held.give(Response.json({ id: "huong" }));
     expect(editor()).toBeNull();
     expect(gridHasFocus()).toBe(true);
+  });
+});
+
+describe("cells · the company's own layer, on its page", () => {
+  const FIELD = "CustomField.name";
+  /** The page over a server that keeps the names: `cut` lets a save land and loses its answer; reads wait when held. */
+  async function page() {
+    const kept: Record<string, string> = { huong: "Hướng nhìn", ghi_chu: "Ghi chú" };
+    const layer = () => ({
+      labels: [],
+      fields: Object.entries(kept).map(([code, name], i) => ({
+        code,
+        name,
+        kind: "text",
+        options: [],
+        position: i + 1,
+      })),
+      aliases: [],
+      pendingUnits: [],
+      templates: [],
+      pendingProjects: [],
+    });
+    const sent: string[] = [];
+    const [saves, reads] = [holding<"ok" | "cut">(), holding<Response>()];
+    const s = { kept, layer, sent, saves, reads, holdReads: false, readings: 0 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (!init?.method) {
+          s.readings++;
+          return s.holdReads ? reads.ask() : Response.json(layer());
+        }
+        const { name } = JSON.parse(String(init.body)) as { name: string };
+        const id = url.split("/").at(-1)!;
+        sent.push(`${id}: ${name}`);
+        const how = await saves.ask();
+        kept[id] = name;
+        if (how === "cut") throw new TypeError("Failed to fetch");
+        return Response.json({ id });
+      }),
+    );
+    render(
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <CompanyLayerScreen part="fields" concepts={["Unit"]} />
+      </SessionRoles>,
+    );
+    await P.settle();
+    await P.frame();
+    const write = async (id: string, name: string) => {
+      await openCell(id, FIELD);
+      await P.typeIn(box(), name);
+      await press("Enter");
+    };
+    return { ...s, s, write };
+  }
+  for (const leave of LEAVE_NAMES)
+    it(`saved, the page still being read again: the new words stay in the cell, left by ${leave}`, async () => {
+      const { s, sent, saves, write } = await page();
+      await write("huong", "Hướng mới");
+      s.holdReads = true;
+      await saves.give("ok");
+      await openCell("huong", FIELD);
+      expect(box().value, "the cell shows words that were replaced").toBe("Hướng mới");
+      await LEAVES[leave]();
+      expect(sent).toEqual(["huong: Hướng mới"]);
+    });
+  it("a page read before the save comes in after it: the cell never goes back to the old words", async () => {
+    const { s, layer, sent, saves, reads, write } = await page();
+    await write("ghi_chu", "Ghi chú mới");
+    s.holdReads = true;
+    await saves.give("ok");
+    const before = layer();
+    await write("huong", "Hướng mới");
+    await saves.give("ok");
+    // The read of the first save answers only now, with the words of before the second.
+    await reads.give(Response.json(before));
+    await openCell("huong", FIELD);
+    expect(box().value, "an older read brought the old words back").toBe("Hướng mới");
+    await press("Enter");
+    expect(sent).toHaveLength(2);
+  });
+  it("saved, then changed again by someone else: the cell shows their words once the page is read", async () => {
+    const { s, kept, layer, saves, reads, write } = await page();
+    await write("huong", "Hướng mới");
+    s.holdReads = true;
+    await saves.give("ok");
+    kept["huong"] = "Hướng người khác";
+    await reads.give(Response.json(layer()));
+    await openCell("huong", FIELD);
+    expect(box().value, "stuck on the words sent from here").toBe("Hướng người khác");
+  });
+  for (const leave of LEAVE_NAMES)
+    it(`the line cut though the save landed: the page is read again, nothing goes back over it, left by ${leave}`, async () => {
+      const { s, sent, saves, write } = await page();
+      await write("huong", "Hướng mới");
+      await press("Escape");
+      await saves.give("cut");
+      expect(s.readings, "nobody asked what was kept").toBe(2);
+      expect(cellOf("huong", FIELD).textContent).toContain("Hướng mới");
+      await openCell("huong", FIELD);
+      expect(box().value).toBe("Hướng mới");
+      await LEAVES[leave]();
+      expect(sent).toHaveLength(1);
+    });
+  it("the line cut, and the page cannot be read either: the rows and the words typed stay", async () => {
+    const { s, saves, reads, write } = await page();
+    await write("huong", "Hướng mới");
+    s.holdReads = true;
+    await saves.give("cut");
+    await reads.give(new Response("", { status: 500 }));
+    expect(box().value, "typing lost when the page could not be read").toBe("Hướng mới");
+    expect(cellOf("ghi_chu", FIELD).textContent).toContain("Ghi chú");
   });
 });
 

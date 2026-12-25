@@ -103,8 +103,6 @@ function Refusal({ children }: { children: ReactNode }) {
   );
 }
 
-const wasSaved = (answer: Sent) => answer.ok;
-
 function LayerCellEditor({
   part,
   session,
@@ -227,16 +225,25 @@ function LayerCellEditor({
 /**
  * The in-cell editing of one part of the company layer, for `DataRegion`'s `cellEdit`: one field per part, run under
  * `editCompanyLayer` (a role without it sees no pencil and no editor). Undefined below 768 px, where the row menu's edit dialog edits,
- * for pending units, and until the layer is read. `done` gets the saved notice and reads the layer again.
+ * for pending units, and until the layer is read. `done` gets the saved notice and reads the layer again; `reread` reads it
+ * again after a write with no plain answer, and changes nothing when that fails too.
  */
 export function useLayerCellEdit(
   part: GridPart,
   layer: CompanyLayer | null,
   done: (message: string) => void,
+  reread?: () => void,
 ): RegionCellEdit | undefined {
   const wide = usePhoneLayout() === false;
   // Held here: a cell opened again while its save is on its way starts from what was sent.
-  const sends = useSends<string, Sent>(layer, wasSaved);
+  // The layer's rows have no version: the screen drops every read that began before its last save (its effect's `alive`).
+  const sends = useSends<string, Sent>(layer, {
+    saved: (answer) => answer.ok,
+    failed: (answer) => {
+      // No plain answer came (the line was cut, or the server fell over): the write may have landed.
+      if (!answer.ok && answer.errors["form"] === C.failed) reread?.();
+    },
+  });
   const field = LAYER_CELL_FIELD[part];
   if (!wide || !layer || !field) return undefined;
   return {

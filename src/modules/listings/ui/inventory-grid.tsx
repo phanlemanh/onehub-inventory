@@ -34,6 +34,7 @@ import { AttributeDiffersMark, MARK_ROOM_CH, MarkLookProvider } from "./attribut
 import { attributeText, type MarkLook, type UnitAttributeWords } from "./unit-attribute-copy";
 import { httpSaveDoor } from "./http-save-door";
 import { detailCells, type DetailColumnWords } from "./detail-cells";
+import { useLastCalls } from "./record-parts/last-calls";
 import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit";
 import { samplePhotoSource } from "./photos/sample-source";
 import { PhotoSourceProvider } from "./photos/source";
@@ -559,6 +560,7 @@ export function InventoryGrid({
     }),
     [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
+  const calls = useLastCalls();
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
       listings && editLabels
@@ -567,6 +569,7 @@ export function InventoryGrid({
             saved: savedListing,
             onWay: listingOnWay,
             before: heldBefore,
+            calls,
             refusal: refusalOf,
             matched: edit.matchedBy,
             changed: () => setDetailsTick((n) => n + 1),
@@ -581,6 +584,7 @@ export function InventoryGrid({
       savedListing,
       listingOnWay,
       heldBefore,
+      calls,
       refusalOf,
       edit.matchedBy,
       detailsTick,

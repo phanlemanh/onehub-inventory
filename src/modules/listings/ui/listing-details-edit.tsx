@@ -10,6 +10,7 @@ import type { WriteOutcome } from "@/components/candidate/use-change";
 import type { Listing, ListingFurnished, ListingOccupantType } from "@/generated/ontology";
 
 import type { CellEditLabels } from "./cell-edit-copy";
+import type { LastCalls } from "./record-parts/last-calls";
 import { confirmationAge } from "../record";
 import { detailText } from "../edit-rules";
 import type { DetailsChange, Invalid, ListingChange } from "../save-door";
@@ -51,6 +52,8 @@ export interface DetailsEditApi {
    * catalog's from then on, so undoing that save leaves it alone.
    */
   matched?: (id: string) => boolean;
+  /** The calls sent from the record's call sheet: the sheet and the record may be gone before their answer (row NQ-B). */
+  calls?: LastCalls;
   /** Tells the record a listing changed, so it shows the saved details. */
   changed: () => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */

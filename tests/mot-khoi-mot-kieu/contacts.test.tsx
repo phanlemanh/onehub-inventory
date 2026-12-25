@@ -100,6 +100,8 @@ const TYPED = "[Tên] vừa gõ";
 const body = () => P.slot("contact-record");
 const nameField = () => body()!.querySelector<HTMLInputElement>("input")!;
 const add = () => P.press(P.slot("create-contact"));
+/** What each save of a contact sent, in order. */
+let bodies: unknown[] = [];
 let writes: string[];
 let ids: string[];
 /** The first number of the second contact: nobody else may take it. */
@@ -128,6 +130,7 @@ const answer = async (refusal?: ContactWrite) => {
 
 async function open() {
   writes = [];
+  bodies = [];
   waiting = [];
   slow = slowNumbers = false;
   const s = sampleContactRows({
@@ -146,6 +149,7 @@ async function open() {
     add: (...a) => (writes.push("add"), slow ? later(() => inner.add(...a)) : inner.add(...a)),
     update: (...a) => (
       writes.push("update"),
+      bodies.push(a[2]),
       slow ? later(() => inner.update(...a)) : inner.update(...a)
     ),
     reveal: (...a) => (slowNumbers ? later(() => inner.reveal(...a)) : inner.reveal(...a)),
@@ -427,6 +431,10 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       expect(writes, "two saves of one contact at once").toEqual(["update"]);
       await answer();
       expect(writes).toEqual(["update", "update"]);
+      expect(bodies[1], "the old name was written back over the new one").toMatchObject({
+        fullName: "[Tên] Sửa một",
+        email: "moi@example.com",
+      });
       expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
       expect(body()!.dataset.recordMode).toBe("read");
       expect(body()!.textContent).toContain("moi@example.com");

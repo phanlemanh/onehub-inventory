@@ -503,13 +503,16 @@ describe("owner · an answer that comes late touches only the box that sent it",
     });
 
   /** The first owner's edit sent, left by «Thôi» and begun again before the answer. */
-  async function again() {
+  async function again(over: Partial<OwnerDoor> = {}) {
     const edit = held<Of<"edit">>();
     const versions: number[] = [];
+    const inputs: unknown[] = [];
     await open(
       fakeDoor({
-        edit: (_id, version) => {
+        ...over,
+        edit: (_id, version, input) => {
           versions.push(version);
+          inputs.push(input);
           return edit.ask();
         },
       }).door,
@@ -518,8 +521,50 @@ describe("owner · an answer that comes late touches only the box that sent it",
     await send("sửa");
     await JOBS["sửa"].start();
     vi.mocked(toast).mockClear();
-    return { edit, versions };
+    return { edit, versions, inputs };
   }
+  /** The first owner as a read brings it then, over the version sent from here (3) or not. */
+  const listing = (first: Partial<OwnerRow>) => {
+    let next: Partial<OwnerRow> = {};
+    let reads = 0;
+    return {
+      list: async () => (reads++, { owners: [{ ...FIRST, ...next }, SECOND], mine: true }),
+      bring: () => (next = first),
+      reads: () => reads,
+    };
+  };
+  it("saved, then owners read before the save come in: the edit still starts from what was sent", async () => {
+    const at = listing({});
+    const { edit, versions, inputs } = await again({ list: at.list });
+    await press(JOBS["sửa"].cancel());
+    await edit.answer(0, ANSWERS.saved.edit);
+    await JOBS["sửa"].start();
+    expect(nameOf("sửa").value, "an older read brought the old name back").toBe("[Tên] đã gửi");
+    await type(phoneOf("sửa"), "0900 000 015");
+    await press(JOBS["sửa"].save());
+    expect(versions, "refused as someone else's change").toEqual([3, 4]);
+    expect(inputs[1]).toMatchObject({ fullName: "[Tên] đã gửi" });
+  });
+  it("saved, then changed again by someone else: the edit starts from their name", async () => {
+    const at = listing({ fullName: "[Tên] Người khác", contactVersion: 5 });
+    const { edit, versions } = await again({ list: at.list });
+    await press(JOBS["sửa"].cancel());
+    at.bring();
+    await edit.answer(0, ANSWERS.saved.edit);
+    await more("[Tên] Người khác", WORDS.edit!);
+    expect(nameOf("sửa").value, "stuck on the name sent from here").toBe("[Tên] Người khác");
+    await type(nameOf("sửa"), TYPED);
+    await press(JOBS["sửa"].save());
+    expect(versions).toEqual([3, 5]);
+  });
+  it("no answer though the save landed: the owners are read again, and show what is kept", async () => {
+    const at = listing({ fullName: "[Tên] đã gửi", contactVersion: 4 });
+    const { edit } = await again({ list: at.list });
+    at.bring();
+    await edit.answer(0, { kind: "refused", why: "fault" } as Of<"edit">);
+    expect(at.reads(), "nobody asked what was kept").toBe(2);
+    expect(screen.getAllByText("[Tên] đã gửi").length).toBeGreaterThan(0);
+  });
   it("the same owner's edit begun again while it saves: starts from what was sent, and is sent over it", async () => {
     const { edit, versions } = await again();
     expect(nameOf("sửa").value, "the edit shows a name that is being replaced").toBe(
@@ -533,12 +578,16 @@ describe("owner · an answer that comes late touches only the box that sent it",
     expect(versions, "refused as someone else's change").toEqual([3, 4]);
   });
   it("the same owner's edit begun again and sent before the answer: it waits its turn", async () => {
-    const { edit, versions } = await again();
+    const { edit, versions, inputs } = await again();
     await type(phoneOf("sửa"), "0900 000 015");
     await press(JOBS["sửa"].save());
     expect(versions, "two saves of one person at once").toEqual([3]);
     await edit.answer(0, ANSWERS.saved.edit);
     expect(versions).toEqual([3, 4]);
+    expect(inputs[1], "the old name was written back over the new one").toEqual({
+      fullName: "[Tên] đã gửi",
+      phones: ["0900 000 015"],
+    });
     await edit.answer(1, { ...ANSWERS.saved.edit, version: 5 } as Of<"edit">);
     expect(box("owner-edit")).toBeNull();
   });
