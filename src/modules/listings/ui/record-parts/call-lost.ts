@@ -10,7 +10,7 @@
 // A mark holds the version the call was sent over. The page may be read again before the person comes back to the unit
 // (every other call that goes through does that): the unit then stands at a newer version, perhaps the one the lost call
 // left, and the server would keep a second call instead of refusing it. So the next save asks here first.
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, createElement, useContext, useState, type ReactNode } from "react";
 
 import { mayBeSaved, type CallFailure } from "./call-copy";
 
@@ -59,10 +59,10 @@ function newLostCall(): LostCall {
 
 const LostCallContext = createContext<LostCall | null>(null);
 
-/** Keeps the marks for every call opened under it. */
+/** Keeps the marks for every call opened under it. It draws nothing of its own. */
 export function LostCallMemory({ children }: { children: ReactNode }) {
   const [memory] = useState(newLostCall);
-  return <LostCallContext.Provider value={memory}>{children}</LostCallContext.Provider>;
+  return createElement(LostCallContext.Provider, { value: memory }, children);
 }
 
 /** The marks of the screen around the call; with none around it, the open call keeps its own. */

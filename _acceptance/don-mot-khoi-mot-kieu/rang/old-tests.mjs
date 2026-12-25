@@ -1,7 +1,8 @@
 // E10 of the record don-mot-khoi-mot-kieu (row NQ-C): no test that was there before lost a case or an assertion, and the
 // files this row changed are green. The whole suites are run elsewhere in the same round: make check and make e2e as the
 // shared suites of _acceptance/config.yaml, the browser suite with a database as E17 (chay.sh old-db). From the repository root:
-//   node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs            compare, then run the changed files
+//   bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh old              compare, then run the changed files: chay.sh
+//                                                                        names the lane and the port of the database
 //   node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs --compare  the comparison alone, no test run
 // The base is rang/base.txt. A file counts when this row changed it: it differs from the base and from what main already
 // has. The counts are read from the parsed file, so a call in a comment or a string is none. Every run first shows the
@@ -120,16 +121,25 @@ if (problems.length > 0) {
 }
 console.log(`${files.length} old test files: none lost a case or an assertion`);
 if (process.argv.includes("--compare")) process.exit(0);
+if (!process.env.DB_LANE || !process.env.DB_PORT) {
+  console.error("DB_LANE and DB_PORT are not set: run this through chay.sh old");
+  process.exit(2);
+}
 
-const run = (...command) => {
+const runWith = (env, ...command) => {
   console.log(`\n$ ${command.join(" ")}`);
-  const { status } = spawnSync(command[0], command.slice(1), { stdio: "inherit" });
+  const { status } = spawnSync(command[0], command.slice(1), {
+    stdio: "inherit",
+    env: { ...process.env, ...env },
+  });
   if (status !== 0) process.exit(status ?? 1);
 };
+const run = (...command) => runWith({}, ...command);
 const DB = "playwright.db.config.ts";
 const of = (test) => files.filter((f) => existsSync(f) && test(f));
 const db = of((f) => f.startsWith("tests/e2e-db/"));
 const web = of((f) => f.startsWith("tests/e2e/"));
 run("npx", "vitest", "run", ...of((f) => /\.test\.tsx?$/.test(f)), "--coverage.enabled=false");
 if (db.length > 0) run("npx", "playwright", "test", "-c", DB, ...db);
-if (web.length > 0) run("npx", "playwright", "test", ...web);
+// The sample company: with a DATABASE_URL (a .env.local in the checkout) its pages would open the sign-in page.
+if (web.length > 0) runWith({ DATABASE_URL: "" }, "npx", "playwright", "test", ...web);
