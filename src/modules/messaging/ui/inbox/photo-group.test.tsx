@@ -210,6 +210,40 @@ describe("putting them into a unit", () => {
   });
 });
 
+describe("the answer of an add was lost", () => {
+  it("only that it is not known, at the one, and it may be tried again", async () => {
+    add.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, why: "unsure" });
+    await show();
+    await press(W.addAll(3, "S1.01-0905"));
+    const second = text(screen.getAllByRole("listitem")[1]!);
+    expect(second, "says the photo did not load, and it did").toContain("Chưa rõ ảnh đã vào chưa.");
+    expect(second).not.toContain(problemSentence("failed"));
+    expect(button(W.again)).toBeTruthy();
+  });
+  it("then the unit is somebody else's: not said that the photo is not in", async () => {
+    add.mockResolvedValueOnce({ ok: false, why: "unsure" });
+    await show([line(1)]);
+    await press(W.addThis("S1.01-0905"));
+    expect(text(screen.getByRole("status"))).toContain(problemSentence("unsure"));
+    add.mockResolvedValue({ ok: false, why: "not-mine" });
+    await press(W.again);
+    const said = text(screen.getByRole("status"));
+    expect(said, "says the photo is not in, and nobody knows").not.toContain(W.notMine);
+    expect(said).toContain(W.notMineUnsure);
+    noButton(W.again);
+  });
+  it("in the same press: one is lost, and the next hears of the unit", async () => {
+    add
+      .mockResolvedValueOnce({ ok: false, why: "unsure" })
+      .mockResolvedValueOnce({ ok: false, why: "not-mine" });
+    await show();
+    await press(W.addAll(3, "S1.01-0905"));
+    const said = text(screen.getByRole("status"));
+    expect(said, "says the photo is not in, and nobody knows").not.toContain(W.notMine);
+    expect(said).toContain(W.notMineUnsure);
+  });
+});
+
 describe("photos that are in a unit", () => {
   it("all of them: one line that opens the record, and no button for the group", async () => {
     const { container } = await show(three({ units: [inUnit(ONE)] }));

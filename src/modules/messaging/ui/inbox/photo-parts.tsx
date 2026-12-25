@@ -98,8 +98,15 @@ export function AddingStatus({ adding, onAgain }: { adding: Adding; onAgain: () 
     </div>
   );
 }
-function sentencesOf({ in: got, of, stop, problems }: NonNullable<Adding["end"]>): string {
-  const why = stop === "full" ? PHOTO_WORDS.full : stop ? PHOTO_WORDS.notMine : null;
+function sentencesOf({ in: got, of, stop, problems, unsure }: NonNullable<Adding["end"]>): string {
+  const why =
+    stop === "full"
+      ? PHOTO_WORDS.full
+      : stop
+        ? unsure
+          ? PHOTO_WORDS.notMineUnsure
+          : PHOTO_WORDS.notMine
+        : null;
   const [only] = problems.values();
   if (of === 1) return why ?? (only ? problemSentence(only) : "");
   // With nothing in, the reason that stopped them all says it.

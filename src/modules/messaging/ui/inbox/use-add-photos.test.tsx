@@ -96,6 +96,8 @@ describe("one that cannot", () => {
     ],
     ["cannot be drawn", () => redraw.mockResolvedValueOnce({ ok: false }), "bad"],
     ["is not stored", () => add.mockResolvedValueOnce({ ok: false, why: "failed" }), "failed"],
+    ["loses its answer", () => add.mockResolvedValueOnce({ ok: false, why: "unsure" }), "unsure"],
+    ["breaks on its way", () => add.mockRejectedValueOnce(new Error("gone")), "unsure"],
     ["breaks the drawing", () => redraw.mockRejectedValueOnce(new Error("no memory")), "failed"],
   ] as const)("%s: the rest go in, and it says which and why", async (_, breaks, why) => {
     breaks();
@@ -105,7 +107,7 @@ describe("one that cannot", () => {
     expect(all, "said all were added").toBe(false);
     expect(result.current.end, "said all were added").toMatchObject({ in: 2, of: 3 });
     expect([...result.current.end!.problems], "said all were added").toEqual([["a", why]]);
-    expect(result.current.end!.again).toBe(why === "failed");
+    expect(result.current.end!.again).toBe(why === "failed" || why === "unsure");
   });
 });
 
@@ -131,6 +133,18 @@ describe("tried again", () => {
     add.mockClear();
     await act(async () => void (await result.current.retry()));
     expect(went()).toEqual(["b", "c"]);
+  });
+  it("the picture does not come the second time: whether it is in is as little known as before", async () => {
+    add.mockResolvedValueOnce({ ok: false, why: "unsure" });
+    const { result } = show([line("a")]);
+    await act(async () => void (await result.current.add(["a"], UNIT)));
+    picture.mockResolvedValueOnce({ ok: false, why: "failed" });
+    await act(async () => void (await result.current.retry()));
+    expect([...result.current.end!.problems], "a lost answer is forgotten").toEqual([
+      ["a", "unsure"],
+    ]);
+    await act(async () => void (await result.current.retry()));
+    expect(result.current.end).toMatchObject({ in: 1, of: 1, unsure: false });
   });
   it("leaves out one that can never go", async () => {
     picture.mockResolvedValueOnce({ ok: false, why: "gone" });
@@ -163,6 +177,31 @@ describe("what stops the rest", () => {
     await act(async () => void (await result.current.add(ALL, UNIT)));
     expect(went()).toEqual(["a"]);
     expect(result.current.end).toMatchObject({ stop: "not-mine", in: 0, of: 3, again: false });
+  });
+  it("the unit is someone else's when a lost answer is asked again: which one is not known is still said", async () => {
+    add
+      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce({ ok: false, why: "unsure" })
+      .mockResolvedValueOnce({ ok: true });
+    const { result } = show();
+    await act(async () => void (await result.current.add(ALL, UNIT)));
+    expect(result.current.end).toMatchObject({ in: 2, unsure: true, again: true });
+    add.mockResolvedValue({ ok: false, why: "not-mine" });
+    await act(async () => void (await result.current.retry()));
+    expect(result.current.end, "a lost answer is forgotten").toMatchObject({
+      stop: "not-mine",
+      unsure: true,
+      again: false,
+    });
+    expect([...result.current.end!.problems]).toEqual([["b", "unsure"]]);
+  });
+  it("the tab is full when a lost answer is asked again: that one is known not to be in", async () => {
+    add.mockResolvedValueOnce({ ok: false, why: "unsure" });
+    const { result } = show([line("a")]);
+    await act(async () => void (await result.current.add(["a"], UNIT)));
+    add.mockResolvedValueOnce({ ok: false, why: "full" });
+    await act(async () => void (await result.current.retry()));
+    expect(result.current.end).toMatchObject({ stop: "full", unsure: false, again: true });
   });
   it("shut out: nothing more is asked and nothing is said here", async () => {
     add.mockResolvedValueOnce({ ok: false, why: "shut" });

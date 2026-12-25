@@ -67,6 +67,10 @@
 | E5 | thêm | who lost the role still learns which unit | «no list agent, and learns which unit» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E5 | thêm | nobody reads where a photo came from | «where a photo came from is hidden from its reader» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E6 | thêm | a photo of a message goes into the tab for customers | «a photo of a message is not Private» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E7 | thêm | an add whose answer was lost says the photo did not load | «says the photo did not load, and it did» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
+| E7 | thêm | a lost answer is forgotten when it is tried again | «a lost answer is forgotten» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
+| E7 | thêm | a picture that does not come the second time ends that it is not known | «a lost answer is forgotten» | `src/modules/messaging/ui/inbox/use-add-photos.test.tsx` |
+| E7 | thêm | a unit handed over says the photo is not in, after a lost answer | «says the photo is not in, and nobody knows» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
 | E7 | thêm | «no longer there» is written over again | ««no longer there» is written again» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the two questions of the undo still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E8 | một lớp | an erased photo comes back: without the constraint of the table still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
@@ -81,6 +85,9 @@
 | E8 | thêm | a list nobody could read is said to have changed | «says it changed, and nobody read it» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | a press the server had not carried out yet when asked is forgotten | «an earlier press is forgotten» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | «Chưa gửi được» is said of a lost connection, after a lost answer | «says it was not sent, and one was» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the server says not erased, and the list hears that it is not known | «what the server said is not heard» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a save meanwhile does not end that it is not known | «what the server said is not heard» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the day of a press that is known to have done nothing is kept | «the day of a press that did nothing» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | a session that ended counts as an answer to the lost one | «the list hears it is known» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | a refusal on its way when the box closes counts as an answer to the lost one | «the list hears it is known» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | «Chưa xoá được» is said of a session that ended, after a lost answer | «says it was not erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |

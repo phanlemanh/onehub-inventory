@@ -5,14 +5,17 @@
 import { createContext, use } from "react";
 
 import type { Answer, PictureAnswer } from "./inbox-api";
+import { nobodyKnows } from "./press";
 
 /** Why one photo cannot be shown, or cannot go into a unit. */
 export type PhotoProblem = "gone" | "failed" | "bad" | "too-large";
+/** The same of an add, or its answer was lost: the photo may be in. */
+export type AddProblem = PhotoProblem | "unsure";
 /** Why no other photo can go into that unit either. */
 export type AddStop = "full" | "not-mine";
 /** «shut»: the person may not read this any more, or is somebody else; the inbox says so itself. */
 export type PictureEnd = { ok: true; body: Blob } | { ok: false; why: PhotoProblem | "shut" };
-export type AddEnd = { ok: true } | { ok: false; why: "failed" | AddStop | "shut" };
+export type AddEnd = { ok: true } | { ok: false; why: "failed" | "unsure" | AddStop | "shut" };
 
 export type PhotoDoors = {
   picture: (entryId: string, size: "small" | "large") => Promise<PictureEnd>;
@@ -30,16 +33,20 @@ export function pictureEnd(answer: PictureAnswer): PictureEnd {
   return { ok: false, why: SHUT.has(why) || why === "conflict" ? "shut" : "failed" };
 }
 
-const STOPS: Partial<Record<string, AddStop | "shut">> = {
+const REFUSED: Partial<Record<string, AddStop | "shut" | "failed">> = {
   "photo-too-many": "full",
   "not-kept": "not-mine",
   "another-owner": "shut",
+  "bad-request": "failed",
 };
 export function addEnd(answer: Answer<unknown>): AddEnd {
   if (answer.ok) return { ok: true };
   if (SHUT.has(answer.why)) return { ok: false, why: "shut" };
   if (answer.why === "not-found") return { ok: false, why: "not-mine" };
-  return { ok: false, why: (answer.rule && STOPS[answer.rule]) || "failed" };
+  return {
+    ok: false,
+    why: (answer.rule && REFUSED[answer.rule]) || (nobodyKnows(answer) ? "unsure" : "failed"),
+  };
 }
 
 export const PhotoDoorsContext = createContext<PhotoDoors | null>(null);

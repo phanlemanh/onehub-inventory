@@ -118,8 +118,10 @@ describe("in the words of the screen", () => {
     [{ why: "conflict", rule: "another-owner" }, "shut"],
     [{ why: "signed-out" }, "shut"],
     [{ why: "forbidden" }, "shut"],
-    [{ why: "offline" }, "failed"],
-    [{ why: "error" }, "failed"],
+    [{ why: "offline" }, "unsure"],
+    [{ why: "error" }, "unsure"],
+    [{ why: "error", rule: "server-error" }, "unsure"],
+    [{ why: "error", rule: "bad-request" }, "failed"],
     [{ why: "conflict", rule: "something new" }, "failed"],
   ] as const)("an add: %o → %s", (said, end) => {
     expect(addEnd({ ok: false, ...said })).toEqual({ ok: false, why: end });

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { PhotoLine } from "../../photo-groups";
-import { usePhotoDoors, type AddStop, type PhotoDoors, type PhotoProblem } from "./photo-doors";
+import { usePhotoDoors, type AddProblem, type AddStop, type PhotoDoors } from "./photo-doors";
 
 export type UnitOfOwner = { listingId: string; code: string };
 
@@ -16,7 +16,9 @@ export type AddingEnd = {
   ids: readonly string[];
   in: number;
   of: number;
-  problems: ReadonlyMap<string, PhotoProblem>;
+  problems: ReadonlyMap<string, AddProblem>;
+  /** An add of one that is not seen in the unit lost its answer. */
+  unsure: boolean;
   stop?: AddStop | undefined;
   /** Something is not in that may go when tried again. */
   again: boolean;
@@ -27,7 +29,9 @@ type Round = {
   /** The photos of the first press; trying again counts the same ones. */
   ids: string[];
   got: ReadonlySet<string>;
-  problems: ReadonlyMap<string, PhotoProblem>;
+  problems: ReadonlyMap<string, AddProblem>;
+  /** Those whose add lost its answer, until the server says of them. */
+  unsure: ReadonlySet<string>;
   stop?: AddStop;
   progress?: { at: number; of: number };
 };
@@ -38,6 +42,7 @@ const isIn = (lines: readonly PhotoLine[], id: string, unit: UnitOfOwner) =>
   );
 
 async function addOne(doors: PhotoDoors, id: string, unit: UnitOfOwner, left: () => boolean) {
+  let sent = false;
   try {
     const picture = await doors.picture(id, "large");
     if (!picture.ok) return picture.why;
@@ -47,10 +52,11 @@ async function addOne(doors: PhotoDoors, id: string, unit: UnitOfOwner, left: ()
     if (!drawn.ok) return "bad";
     if (left()) return "left";
     const { full, thumb } = drawn;
+    sent = true;
     const end = await doors.add(id, unit.listingId, { full, thumb });
     return end.ok ? "in" : end.why;
   } catch {
-    return "failed";
+    return sent ? "unsure" : "failed";
   }
 }
 
@@ -74,6 +80,7 @@ export function useAddPhotos(lines: readonly PhotoLine[]) {
     going.current = true;
     const got = new Set(start.got);
     const problems = new Map(start.problems);
+    const unsure = new Set(start.unsure);
     let stop: AddStop | undefined;
     for (const [n, id] of ids.entries()) {
       if (isIn(now.current, id, start.unit)) continue;
@@ -90,13 +97,19 @@ export function useAddPhotos(lines: readonly PhotoLine[]) {
         setRound(null);
         return false;
       }
+      // Only what looked at this very photo in this very unit ends that it is not known.
+      if (end === "unsure") unsure.add(id);
+      else if (end === "in" || end === "full") unsure.delete(id);
       if (end === "in") got.add(id);
       else if (end === "full" || end === "not-mine") stop = end;
-      else if (end !== "left") problems.set(id, end);
+      else if (end !== "left")
+        problems.set(id, end === "failed" && unsure.has(id) ? "unsure" : end);
       if (stop) break;
     }
     going.current = false;
-    setRound({ unit: start.unit, ids: start.ids, got, problems, ...(stop && { stop }) });
+    // Those a stop left unasked keep it.
+    for (const id of unsure) if (!problems.has(id)) problems.set(id, "unsure");
+    setRound({ unit: start.unit, ids: start.ids, got, problems, unsure, ...(stop && { stop }) });
     return start.ids.every((id) => got.has(id) || isIn(now.current, id, start.unit));
   };
 
@@ -105,7 +118,7 @@ export function useAddPhotos(lines: readonly PhotoLine[]) {
   /** What is not in, less what can never go. */
   const open = missing.filter((id) => {
     const why = round?.problems.get(id);
-    return why === undefined || why === "failed";
+    return why === undefined || why === "failed" || why === "unsure";
   });
   const end: AddingEnd | undefined =
     round && !round.progress
@@ -115,17 +128,19 @@ export function useAddPhotos(lines: readonly PhotoLine[]) {
           in: round.ids.length - missing.length,
           of: round.ids.length,
           problems: new Map([...round.problems].filter(([id]) => missing.includes(id))),
+          unsure: missing.some((id) => round.unsure.has(id)),
           stop: round.stop,
           again: round.stop !== "not-mine" && open.length > 0,
         }
       : undefined;
   return {
     add: (ids: string[], unit: UnitOfOwner) =>
-      run({ unit, ids, got: new Set(), problems: new Map() }, ids),
+      run({ unit, ids, got: new Set(), problems: new Map(), unsure: new Set() }, ids),
     retry: async (): Promise<boolean> => {
       if (!round || round.progress || open.length === 0) return false;
       const problems = new Map([...round.problems].filter(([id]) => !open.includes(id)));
-      return run({ unit: round.unit, ids: round.ids, got: round.got, problems }, open);
+      const { unit, ids, got, unsure } = round;
+      return run({ unit, ids, got, problems, unsure }, open);
     },
     progress: round?.progress,
     end,
