@@ -203,14 +203,17 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
 Hai điều dưới đây có thể làm mất chữ, nên **không phải giới hạn đã nhận: chờ chủ kho quyết ở Cổng Bằng chứng**. Cả hai có từ trước hàng
 này, do đọc mã mà thấy, chưa bấm thử.
 
-- Mười lăm ô vẫn nhận chữ lúc đang lưu, lưu xong thì phần gõ thêm mất. Cả lớp 58 ô đã quét, bảng ở `o-go-dang-luu.md`.
+- Mười lăm ô vẫn nhận chữ lúc đang lưu, lưu xong thì phần gõ thêm mất. Cả lớp 58 ô đã quét, bảng ở `o-go-dang-luu.md`. Năm hộp còn đổi
+  được ô chọn hay nút chọn lúc đang lưu; nặng nhất là hộp bàn giao: lưu xong thì căn về người chọn trước.
 - Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn chỗ: mời
   thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Mỗi hộp tự giữ chữ
   của mình nên không chặn được ở một chỗ chung.
   Hộp nào mở lại cũng hiện chữ cũ, nên bấm «Lưu» lúc ấy là gửi lại chữ cũ. Phần Chủ nhà cũng vậy khi đóng hẳn hồ sơ căn rồi mở lại
   lúc đang lưu: lần lưu sau bị báo «người khác vừa sửa», chữ còn.
 
-Các ô mở lại được mà do hàng này đổi cách mở thì đã sửa: ô hiện giá trị vừa gửi, không hiện giá trị cũ. Bảng ở `o-go-dang-luu.md`.
+Các ô mở lại được mà do hàng này đổi cách mở thì đã sửa: ô hiện giá trị vừa gửi, không hiện giá trị cũ. Hai lỗi có sẵn trên `main` cùng
+dáng (ô lớp riêng của sàn; giá không ai gõ ở «Ghi cuộc gọi») được sửa cùng một cách. Bảng, kèm kết quả chạy trên hai bản, ở
+`o-go-dang-luu.md`.
 
 ## Vai × Màn
 

@@ -9,11 +9,14 @@ bảng này thiếu hay thừa ô ở tệp nào. Số ô khớp với số củ
 
 | Xếp loại | Số ô |
 | --- | --- |
-| Hàng này sửa: khoá lại lúc đang lưu | 18, thêm ô Dự án của phần sửa căn |
-| Đã an toàn từ trước | 15, thêm ô Dự án của bản nháp căn (2 nơi) |
+| Hàng này sửa: khoá lại lúc đang lưu | 22, thêm ô Dự án của phần sửa căn |
+| Đã an toàn từ trước | 11, thêm ô Dự án của bản nháp căn (2 nơi) |
 | Không có lúc đang lưu | 11, thêm ô Dự án của Nạp tệp |
 | **Có sẵn trên `main`, chờ chủ kho quyết** | **13, thêm ô Dự án của 2 hộp: 15** |
 | Ô Dự án dùng chung, xếp theo nơi dùng ở bảng dưới | 1 |
+
+**Bảng và lệnh chỉ đếm ô gõ.** Ô chọn, nút chọn và phím tắt không nằm trong 58 ô; chúng ở mục «Nút chọn và phím tắt» bên dưới, do ca của
+E2 giữ. Bài `tests/mot-khoi-mot-kieu/boxes.test.ts` gọi lệnh đếm ở mỗi lần chạy.
 
 ## Hàng này sửa
 
@@ -28,6 +31,7 @@ có ca lưu chậm, lưu hỏng, mất mạng và lưu xong trên trang thật (
 | `src/modules/listings/ui/record-parts/call-missing.tsx` | 1 | ghi cuộc gọi, màn rộng: ghi phần còn thiếu |
 | `src/modules/listings/ui/record-parts/floor-field.tsx` | 1 | ghi cuộc gọi, màn rộng: giá sàn |
 | `src/modules/listings/ui/record-parts/call-result.tsx` | 3 | ghi cuộc gọi, màn hẹp: giá, giá chốt, ngày chốt |
+| `src/modules/contacts/ui/owner-part.tsx` | 4 | ghi và sửa chủ nhà: tên, số; trên `main` chưa khoá |
 | `src/modules/contacts/ui/contacts-grid.tsx` | 5 | thêm và sửa liên hệ: tên, số, email, ghi chú; ô tên trên lưới |
 
 ## Có sẵn trên `main`, chờ chủ kho quyết
@@ -48,7 +52,6 @@ chưa bấm thử.
 
 | Tệp | Số ô | Vì sao |
 | --- | --- | --- |
-| `src/modules/contacts/ui/owner-part.tsx` | 4 | khoá bằng `readOnly` |
 | `src/modules/listings/ui/record-parts/quick-edit.tsx` | 1 | khoá bằng `readOnly` |
 | `src/modules/company-config/ui/layer-cell-edit.tsx` | 1 | khoá bằng `readOnly` |
 | `src/modules/listings/ui/draft-unit-fields.tsx` | 2 | bản nháp căn: khoá bằng `disabled` |
@@ -94,22 +97,62 @@ vừa sửa» dù chính người ấy vừa sửa.
 Cách chung sau khi sửa: ô mở lại hiện giá trị vừa gửi và so với nó. Lưu hỏng mà chưa gõ thì ô về giá trị thật trong sổ, kèm lời báo; đã gõ
 thì chữ còn nguyên. Cố ý gõ lại giá trị cũ vẫn lưu được. Lần lưu thứ hai chờ lần đầu trả lời rồi mới gửi, với số bản ghi mới nhất.
 
-| Nơi | Trước khi sửa, mở lại lúc đang lưu | Nguồn | Nay |
-| --- | --- | --- | --- |
-| Ô tên ở Liên hệ | mốc cũ; tên cũ đè tên mới; tự xung đột | hàng này | đã sửa |
-| Ô lớp riêng của sàn | mốc cũ; chữ cũ đè chữ mới | hàng này | đã sửa |
-| Tấm giá trên điện thoại | mốc cũ; giá cũ đè giá mới | hàng này | đã sửa |
-| Ghi cuộc gọi, màn rộng: ô giá | điền sẵn giá cũ; ở căn chưa đủ thông tin thì gửi lại giá cũ dù không ai gõ ô giá | hàng này | đã sửa |
-| Ghi cuộc gọi, màn hẹp | ô giá bắt đầu trống; lần gửi thứ hai tự xung đột | hàng này | đã sửa |
-| Sửa căn | mốc cũ; cố ý gõ lại giá trị cũ thì không được ghi; «Hoàn tác» lùi quá một bước | hàng này | đã sửa |
-| Sửa liên hệ trong hồ sơ | mốc cũ; tự xung đột, giữ bản của mình thì ghi cả tên cũ | hàng này | đã sửa |
-| Sửa chủ nhà, hồ sơ căn còn mở | mốc cũ; tự xung đột | hàng này | đã sửa |
-| Sửa chủ nhà, đã đóng hẳn hồ sơ rồi mở lại | mốc cũ; tự xung đột, chữ còn | **có sẵn trên `main`** | chờ chủ kho quyết |
-| Đổi tên góc nhìn; các hộp đổi tên, sửa trong Tuỳ chỉnh sàn | hiện chữ cũ; bấm «Lưu» trước khi câu trả lời về thì chữ cũ được gửi | **có sẵn trên `main`** | chờ chủ kho quyết, cùng bốn loại hộp ở hợp đồng |
-| Ô giá và ô trường riêng trên Bảng hàng | hàng hiện ngay giá trị vừa gửi; các lần ghi của một căn đi nối nhau | có sẵn | an toàn |
-| Hộp «Đổi trạng thái» | cùng một căn thì không mở lại được lúc đang lưu | có sẵn | an toàn |
-| Thuế phí | sửa ngay trên trang, không có hộp để mở lại | có sẵn | không có dáng này |
-| Thêm liên hệ, ghi chủ nhà, thêm căn, bản nháp căn, mời thành viên, nối và gán dự án, giá sàn, ghi chú cuộc gọi | bắt đầu trống, không có mốc | có sẵn | không có dáng này |
+Giá trị vừa gửi được giữ ở trang, theo từng dòng và cột, nên cuộn đi hay đóng ô rồi quay lại vẫn còn. Nó chỉ được bỏ khi dòng ấy đã đọc
+lại **sau** lần lưu, nhận ra bằng số phiên bản của dòng, không bằng cách so giá trị: người khác sửa tiếp thì ô theo người ấy. Ô lớp riêng
+của sàn không có số phiên bản, nên trang bỏ mọi lần đọc bắt đầu trước lần lưu cuối. Máy chủ không trả lời rõ (đứt mạng giữa chừng, lỗi máy
+chủ) thì Liên hệ, phần Chủ nhà và Tuỳ chỉnh sàn đọc lại dòng; đọc lại hỏng thì màn giữ nguyên. Căn thì không đọc lại: lần lưu sau mang số
+phiên bản cũ nên máy chủ báo xung đột, không ghi đè.
 
-Tám dòng «đã sửa» có ca giữ ở `tests/mot-khoi-mot-kieu/` (E1, E2). Ô tên đã dựng lại trên `main` và trên bản cũ của hàng; ô giá của cuộc gọi
-và các nơi còn lại có ca đỏ trên bản cũ của hàng. Hai dòng chờ quyết: đọc mã mà thấy, chưa bấm thử.
+### Nguồn của từng lỗi, chạy thật trên hai bản
+
+Cùng một bộ ca, chạy ngày 26/12/2026 trên `main` `9796466ff` và trên bản hàng này đã chấm `a78baeddc`. «Đè» là yêu cầu gửi đi mang giá trị cũ.
+
+| Nơi | `main` | `a78baeddc` | Hậu quả người dùng gặp | Nguồn |
+| --- | --- | --- | --- | --- |
+| Ô tên ở Liên hệ | ghi một lần: câu trả lời đóng luôn ô vừa mở lại | đè | tên cũ đè tên mới | hàng này |
+| Tấm giá trên điện thoại | ghi một lần, cùng lý do | đè | giá cũ đè giá mới | hàng này |
+| Ô lớp riêng của sàn | **đè**, khi trang đọc lại dưới ô đang mở | đè, khi câu trả lời về dưới ô đang mở | chữ cũ đè chữ mới, không ai được báo | **có sẵn trên `main`**; hàng này thêm một đường nữa |
+| Ghi cuộc gọi, màn rộng: ô giá không ai gõ | **đè**, khi giá mới về dưới cuộc gọi đang mở và chọn «bổ sung thông tin» | đè, cùng ca | giá cũ được gửi lại dù không ai gõ | **có sẵn trên `main`** |
+| Ghi cuộc gọi, màn rộng: mở lại lúc giá mới đang lưu | ghi một lần: câu trả lời đóng cuộc gọi vừa mở lại | đè, khi chọn «hạ giá» | giá cũ đè giá mới | hàng này |
+| Ghi cuộc gọi, màn hẹp: gửi lần hai | hai lần gửi cùng lúc | hai lần gửi cùng lúc | bị báo «người khác vừa sửa»; không đè | **có sẵn trên `main`** |
+| Sửa căn | câu trả lời đóng phần sửa vừa mở lại | cố ý gõ lại giá trị cũ thì không được ghi; «Hoàn tác» lùi quá một bước | việc sửa bị bỏ qua, không báo | hàng này |
+| Sửa liên hệ, sửa chủ nhà | câu trả lời đóng phần sửa vừa mở lại | mốc cũ; hai lần gửi cùng lúc | bị báo «người khác vừa sửa»; máy chủ không để đè | hàng này |
+
+Mọi dòng trên nay đã sửa, có ca giữ ở `tests/mot-khoi-mot-kieu/` (E1, E2). Hai dòng có sẵn trên `main` được sửa cùng vì chung một cách.
+Mỗi nơi có ca kiểm thân yêu cầu lần hai: ô không ai gõ thì không có trong đó. Riêng liên hệ và chủ nhà, máy chủ nhận trọn bản ghi, nên ca
+đòi phần không ai gõ mang giá trị vừa gửi, không mang giá trị cũ.
+
+### Nơi không sửa
+
+| Nơi | Lúc mở lại | Xếp loại |
+| --- | --- | --- |
+| Sửa chủ nhà, đã đóng hẳn hồ sơ rồi mở lại | mốc cũ; tự xung đột, chữ còn | **có sẵn trên `main`**, chờ chủ kho quyết |
+| Đổi tên góc nhìn; các hộp đổi tên, sửa trong Tuỳ chỉnh sàn | hiện chữ cũ; bấm «Lưu» trước khi câu trả lời về thì chữ cũ được gửi | **có sẵn trên `main`**, chờ chủ kho quyết |
+| Ô giá và ô trường riêng trên Bảng hàng | hàng hiện ngay giá trị vừa gửi; các lần ghi của một căn đi nối nhau | an toàn |
+| Hộp «Đổi trạng thái» | cùng một căn thì không mở lại được lúc đang lưu | an toàn |
+| Thuế phí | sửa ngay trên trang, không có hộp để mở lại | không có dáng này |
+| Thêm liên hệ, ghi chủ nhà, thêm căn, bản nháp căn, mời thành viên, nối và gán dự án, giá sàn, ghi chú cuộc gọi | bắt đầu trống, không có mốc | không có dáng này |
+
+Hai dòng chờ quyết: đọc mã mà thấy, chưa bấm thử.
+
+## Nút chọn và phím tắt lúc đang lưu
+
+Thêm ngày 26/12/2026. Đổi được một lựa chọn sau khi đã gửi thì màn không còn khớp với thứ đang lưu, và lưu hỏng rồi lưu lại thì gửi thứ khác.
+
+| Nơi | Lỗi | `main` | `a78baeddc` | Nay |
+| --- | --- | --- | --- | --- |
+| Ghi cuộc gọi, màn rộng: Alt+1, Alt+2 | màn đổi sang «không bao phí» mà giá gửi lại vẫn là giá đã gồm phí: 4,146 tỷ thay vì 4 tỷ | đỏ | đỏ | khoá |
+| Ghi cuộc gọi, màn hẹp: nút kết quả, nút «đã cọc / bán», phím H G B K và phím số | đổi được kết quả đang lưu | đỏ | đỏ | khoá ở hàm chung của nút và phím |
+| Ghi chủ nhà: ô «Vai» | đổi được, không vào lần lưu | đỏ | đỏ | `readOnly` |
+
+Cả ba có sẵn trên `main`, sửa luôn ở hàng này theo lời giám sát.
+
+**Năm hộp dưới đây cũng còn đổi được ô chọn hay nút chọn lúc đang lưu. Có sẵn trên `main`, không sửa ở hàng này, chờ chủ kho quyết cùng
+mười lăm ô:**
+
+- `handover-dialog.tsx`, bàn giao khi một người rời sàn: ô chọn người nhận. Đáng sửa nhất: lưu xong thì căn về người chọn trước, không phải
+  người đang hiện trên màn.
+- `fee-part.tsx`: các lựa chọn của từng khoản phí.
+- `member-dialogs.tsx`: ô đánh dấu vai của thành viên.
+- `layer-dialogs.tsx`: ô chọn trong các hộp của Tuỳ chỉnh sàn.
+- `listing-cell-edit.tsx`: lý do ngừng hẳn ở hộp «Đổi trạng thái».
