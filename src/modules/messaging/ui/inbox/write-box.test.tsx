@@ -484,10 +484,10 @@ describe("with the card of a unit", () => {
     await attach();
     toNote();
     expect(screen.queryByRole("button", { name: W.attach })).toBeNull();
-    expect(onBox()).toBeNull();
     write("ghi");
     await press(INBOX_COPY.saveNote);
-    expect(onNote).toHaveBeenCalledExactlyOnceWith("ghi");
+    expect(onNote.mock.calls, "card in a note").toEqual([["ghi"]]);
+    expect(onBox(), "card in a note").toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: INBOX_COPY.reply }));
     expect(onBox()).toContain("[Thẻ]");
   });

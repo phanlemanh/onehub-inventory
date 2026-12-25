@@ -102,9 +102,9 @@ describe("one that cannot", () => {
     const { result } = show();
     let all: boolean | undefined;
     await act(async () => void (all = await result.current.add(ALL, UNIT)));
-    expect(all).toBe(false);
-    expect(result.current.end).toMatchObject({ in: 2, of: 3 });
-    expect([...result.current.end!.problems]).toEqual([["a", why]]);
+    expect(all, "said all were added").toBe(false);
+    expect(result.current.end, "said all were added").toMatchObject({ in: 2, of: 3 });
+    expect([...result.current.end!.problems], "said all were added").toEqual([["a", why]]);
     expect(result.current.end!.again).toBe(why === "failed");
   });
 });

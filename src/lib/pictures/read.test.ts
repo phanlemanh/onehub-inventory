@@ -82,8 +82,9 @@ describe("which addresses are called at all", () => {
     ["not an address", "anh.jpg"],
   ])("%s: no call, failed", async (_what, address) => {
     const send = answering(() => new Response(new Uint8Array(JPEG)));
-    expect(await readPicture(address, RULES, send)).toEqual({ kind: "failed" });
-    expect(send).not.toHaveBeenCalled();
+    const end = await readPicture(address, RULES, send);
+    expect(send, "left the picture hosts").not.toHaveBeenCalled();
+    expect(end).toEqual({ kind: "failed" });
   });
 
   it.each(["https://anh.example/a.jpg", "https://PHOTO.ANH.EXAMPLE/a.jpg", ADDRESS])(
@@ -99,8 +100,8 @@ describe("which addresses are called at all", () => {
     const send = answering(() => new Response(new Uint8Array(JPEG)));
     await readPicture(ADDRESS, RULES, send);
     const init = send.mock.calls[0]![1]!;
+    expect(init.redirect, "left the picture hosts").toBe("manual");
     expect(init).toMatchObject({
-      redirect: "manual",
       cache: "no-store",
       credentials: "omit",
       referrerPolicy: "no-referrer",

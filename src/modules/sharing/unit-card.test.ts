@@ -77,12 +77,15 @@ describe("the card of one unit", () => {
         if (key === NOT_IN_COPY_LAYERS || key === CHOOSES_THE_KIND) continue;
         for (const value of valuesOf(ONTOLOGY, entity, field)) {
           if (value === undefined && NEEDED_FOR_A_COPY.includes(key)) continue;
-          expect(ofBase(withField(full, entity, field.field, value)), key).toEqual(before);
+          expect(
+            ofBase(withField(full, entity, field.field, value)),
+            `internal field in card: ${key}`,
+          ).toEqual(before);
           tried += 1;
         }
       }
     expect(tried).toBeGreaterThan(60);
-    expect(before.text).not.toContain("CANH");
+    expect(before.text, "internal field in card").not.toContain("CANH");
   });
 
   it("with no direction, no furnishing and no floor: no empty line, no dash", () => {
