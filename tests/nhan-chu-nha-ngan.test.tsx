@@ -18,7 +18,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import type { TodayQueue } from "@/modules/listings";
 import type { AsksView, AskView, EntryView } from "@/modules/messaging";
 import { InboxDrafts } from "@/modules/messaging/ui";
-import { TodayScreen } from "@/modules/workspace/ui/today-screen";
+import { TodayScreen, type TodayState } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "./hom-nay-kho";
 
@@ -114,13 +114,27 @@ const lostNet = () => {
 const posts = () => calls.filter(({ call }) => call.startsWith("POST"));
 const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-const page = (queue: TodayQueue) => (
-  <InboxDrafts owner="u co-a">
+/** The page as the server draws it for `owner`, a person at a brokerage. */
+const pageOf = (owner: string, state: TodayState, asks: AsksView | null = ASKS) => (
+  <InboxDrafts owner={owner}>
     <SessionRoles roles={["ListAgent"]}>
-      <TodayScreen state={{ kind: "ready", data: { queue } }} asks={ASKS} company={COMPANY} />
+      <TodayScreen state={state} asks={asks} company={COMPANY} />
     </SessionRoles>
   </InboxDrafts>
 );
+const ready = (queue: TodayQueue): TodayState => ({ kind: "ready", data: { queue } });
+const page = (queue: TodayQueue) => pageOf("u co-a", ready(queue));
+/** Today without these units. */
+const without = (...ids: string[]): TodayQueue => {
+  const queue = queueAt();
+  const { items, kept, asked } = queue.reminders!;
+  return {
+    ...{ held: queue.held, due: 0 },
+    items: queue.items.filter((i) => !ids.includes(i.listing.id)),
+    reminders: { ...{ kept, asked }, items: items.filter((i) => !ids.includes(i.listing.id)) },
+  };
+};
+const EMPTY = without("l-001", "l-002", "l-003");
 function show(phone = false) {
   setWidth(phone);
   return render(page(queueAt()));
@@ -599,16 +613,119 @@ describe("what was typed", () => {
   });
 });
 
-describe("while it is open", () => {
-  it("the unit leaves Today, and comes back: the drawer stays with what was typed, and asks before it drops it", async () => {
-    const without = (): TodayQueue => {
-      const queue = queueAt();
-      return { ...queue, due: 1, items: queue.items.filter((i) => i.listing.id !== "l-001") };
-    };
+describe("another session", () => {
+  const OTHERS = [
+    ["another person", "u2 co-a"],
+    ["another brokerage", "u co-b"],
+  ] as const;
+
+  it.each(OTHERS)("%s: the open drawer is not theirs, whatever their list is", async (_, next) => {
+    answers["GET /asks/l-001"] = says(view({}, { entries: [into()] }));
+    for (const queue of [EMPTY, queueAt()]) {
+      const screenOf = show();
+      await open();
+      expect(drawer()?.textContent).toContain("Vẫn giá cũ em nhé.");
+      screenOf.rerender(pageOf(next, ready(queue)));
+      await pass(400);
+      expect(drawer(), "the drawer of the session before").toBeNull();
+      screenOf.rerender(pageOf(next, ready(queueAt())));
+      await pass(400);
+      expect(drawer(), "opened by itself").toBeNull();
+      cleanup();
+    }
+  });
+
+  it.each(OTHERS)("%s after the page could not be read: no drawer comes back", async (_, next) => {
     const screenOf = show();
     await open();
     write("Chữ đang gõ");
-    screenOf.rerender(page(without()));
+    screenOf.rerender(pageOf("u co-a", { kind: "unreadable" }));
+    await pass(400);
+    screenOf.rerender(pageOf(next, ready(EMPTY)));
+    await pass(400);
+    expect(drawer(), "the drawer of the session before").toBeNull();
+    // Going back does not bring it either: its words went with the session.
+    screenOf.rerender(page(queueAt()));
+    await pass(400);
+    expect(drawer(), "opened by itself").toBeNull();
+  });
+
+  it.each(OTHERS)(
+    "%s: how a question of before ended is nobody's here, and its mark is gone",
+    async (_, next) => {
+      const screenOf = show();
+      await open();
+      await press("Gửi");
+      expect(markOn("l-001")).toBe("Đang gửi");
+      answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
+      calls = [];
+      screenOf.rerender(pageOf(next, ready(queueAt()), null));
+      await pass(20_000);
+      expect(markOn("l-001"), "a mark of the session before").toBeNull();
+      expect(
+        calls.filter(({ call }) => call.includes("/tasks/")),
+        "asked about in another session",
+      ).toEqual([]);
+      expect(notifyResult, "told in another session").not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(OTHERS)(
+    "%s before the page is read anew: the marks it was read with are shown to nobody",
+    async (_, next) => {
+      const asks: AsksView = { ...ASKS, marks: { "l-001": { kind: "waiting", at: AT } } };
+      answers["GET /asks"] = says({}, 500);
+      setWidth(false);
+      const screenOf = render(pageOf("u co-a", ready(queueAt()), asks));
+      expect(markOn("l-001")).toContain("chờ chủ nhà");
+      screenOf.rerender(pageOf(next, ready(queueAt()), asks));
+      await pass(400);
+      expect(markOn("l-001"), "a mark of the session before").toBeNull();
+    },
+  );
+
+  it.each(OTHERS)(
+    "%s while it is asked how a question ended: the answer is told to nobody",
+    async (_, next) => {
+      const screenOf = show();
+      await open();
+      await press("Gửi");
+      let answer: (response: Response) => void = () => {};
+      answers["GET /tasks/t-1"] = () => new Promise<Response>((done) => (answer = done));
+      await pass(4_000);
+      expect(calls.map(({ call }) => call)).toContain("GET /tasks/t-1");
+      screenOf.rerender(pageOf(next, ready(queueAt())));
+      await pass(400);
+      answer(Response.json({ state: "not-done", why: "refused" }));
+      await pass(400);
+      expect(notifyResult, "told in another session").not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(OTHERS)(
+    "%s while a press is on its way: its answer changes nothing here",
+    async (_, next) => {
+      const screenOf = show();
+      let answer: (response: Response) => void = () => {};
+      answers["POST /asks/l-001"] = () => new Promise<Response>((done) => (answer = done));
+      await open();
+      await press("Gửi");
+      screenOf.rerender(pageOf(next, ready(queueAt())));
+      await pass(400);
+      answer(Response.json({ error: "conflict", why: "unit-moved" }, { status: 409 }));
+      await pass(400);
+      expect(notifyResult, "told in another session").not.toHaveBeenCalled();
+      expect([markOn("l-001"), drawer()]).toEqual([null, null]);
+    },
+  );
+});
+
+describe("while it is open", () => {
+  it("the unit leaves Today, and comes back: the drawer stays with what was typed, and asks before it drops it", async () => {
+    const screenOf = show();
+    await open();
+    write("Chữ đang gõ");
+    screenOf.rerender(page(without("l-001")));
     await pass(400);
     expect(drawer(), "the drawer went with the row").not.toBeNull();
     expect(drawer()?.textContent).toContain("S1.01-0901");
@@ -616,7 +733,7 @@ describe("while it is open", () => {
     screenOf.rerender(page(queueAt()));
     await pass(400);
     expect(box().value).toBe("Chữ đang gõ");
-    screenOf.rerender(page(without()));
+    screenOf.rerender(page(without("l-001")));
     await press("Đóng");
     expect(question(), "closed without a question").not.toBeNull();
     await press(FRAME_COPY.discard.discard);
@@ -625,6 +742,35 @@ describe("while it is open", () => {
     await pass(400);
     expect(drawer(), "opened by itself").toBeNull();
   });
+
+  it("the page cannot be read for a while: the drawer comes back with what was typed", async () => {
+    const screenOf = show();
+    await open();
+    write("Chữ đang gõ");
+    screenOf.rerender(pageOf("u co-a", { kind: "unreadable" }));
+    await pass(400);
+    expect(drawer()).toBeNull();
+    screenOf.rerender(page(EMPTY));
+    await pass(400);
+    expect(box().value, "typed words were lost").toBe("Chữ đang gõ");
+  });
+
+  it.each([
+    ["the next row's button", without("l-001"), () => messageOf("l-002")],
+    ["the last one", without("l-001", "l-002"), () => messageOf("l-003")],
+  ])(
+    "closed after its unit left Today, the focus goes to %s",
+    async (_, left: TodayQueue, to: () => HTMLElement) => {
+      const screenOf = show();
+      await open();
+      screenOf.rerender(page(left));
+      await pass(400);
+      await press("Đóng");
+      await pass(400);
+      expect(drawer()).toBeNull();
+      expect(document.activeElement, "focus lost").toBe(to());
+    },
+  );
 
   it("another owner comes first in the list: the drawer, its words and the press stay with the one it opened on", async () => {
     const first = { contactId: "c-0", name: "[Tên] 0" };

@@ -126,16 +126,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const pageOf = (owner: string, roles: Role[]) => (
+  <SessionRoles roles={roles}>
+    <InboxDrafts owner={owner}>
+      <InboxScreen me="la" />
+    </InboxDrafts>
+  </SessionRoles>
+);
 async function open(path = "/inbox", roles: Role[] = ["ListAgent"]) {
   address.path = path;
-  render(
-    <SessionRoles roles={roles}>
-      <InboxDrafts owner="a">
-        <InboxScreen me="la" />
-      </InboxDrafts>
-    </SessionRoles>,
-  );
+  const page = render(pageOf("a", roles));
   await pass(20);
+  return page;
 }
 const rowOf = (contact: string) =>
   document.querySelector<HTMLElement>(`[data-conversation="t-${contact}"]`);
@@ -159,6 +161,16 @@ describe("on a conversation", () => {
     expect(taskOn("a")).toBe(`${PRICE} · S1.01-0905`);
     expect(taskOn("b")).toBe(`${WAITING} · C1-1302`);
     expect(taskOn("c")).toBeNull();
+  });
+
+  it("another session: the tasks of the one before are gone before its own are read", async () => {
+    const page = await open();
+    expect(taskOn("a")).toBe(`${PRICE} · S1.01-0905`);
+    answers["GET /next-tasks"] = 500;
+    page.rerender(pageOf("b", ["ListAgent"]));
+    await pass(20);
+    expect(rowOf("a")).not.toBeNull();
+    expect(taskOn("a"), "a task of the session before").toBeNull();
   });
 
   it("a unit with no code: the task alone, no dangling dot", async () => {

@@ -45,8 +45,10 @@ class AsksFeed {
     private from: AsksView | null | undefined,
     /** Nothing on the page says how a question of this tab ended. */
     private over: (unitCode: string, end: AskEnd) => void = () => {},
+    /** `from` was read for the session before: nothing of it is shown, and it is asked for anew. */
+    stale = false,
   ) {
-    this.view = from ?? null;
+    this.view = stale ? null : (from ?? null);
   }
 
   subscribe = (listener: () => void) => {
@@ -142,7 +144,8 @@ class AsksFeed {
     const unit = listed ? null : await door<object>(`/asks/${listingId}`);
     if (unit && isLost(unit)) return;
     const kept = unit === null || unit.ok || unit.why === "conflict";
-    if (!this.pressed.delete(taskId)) return;
+    // The session is another one by now: how it ended is not theirs to hear.
+    if (this.door !== door || !this.pressed.delete(taskId)) return;
     const end = endOf(answer.ok ? answer.body : null, kept, mark);
     if (end) this.over(unitCode, end);
   }
@@ -163,7 +166,12 @@ export function useAsks(
   onOver: (unitCode: string, end: AskEnd) => void,
 ) {
   const door = useAskDoor();
-  const [feed] = useState(() => new AsksFeed(first));
+  // The door is another one whenever another person or another brokerage is in front of the page: what was pressed and read before is
+  // not theirs. The page itself may be read anew only later.
+  const [held, setHeld] = useState(() => ({ door, first, feed: new AsksFeed(first) }));
+  if (held.door !== door)
+    setHeld({ door, first, feed: new AsksFeed(first, undefined, first === held.first) });
+  const { feed } = held;
   const view = useSyncExternalStore(feed.subscribe, feed.snapshot, feed.snapshot);
   const over = useEffectEvent(onOver);
   const on = first !== undefined;
@@ -172,5 +180,5 @@ export function useAsks(
     () => (door && on ? feed.start(door, (unit, end) => over(unit, end)) : undefined),
     [feed, door, on],
   );
-  return { view: on ? view : null, again: feed.again, sent: feed.sent };
+  return { door, view: on ? view : null, again: feed.again, sent: feed.sent };
 }

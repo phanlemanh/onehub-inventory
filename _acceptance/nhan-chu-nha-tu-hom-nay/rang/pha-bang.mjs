@@ -416,7 +416,7 @@ export const BREAKS = [
     of: "E11",
     name: "the row does not get the focus back",
     want: "focus lost",
-    edits: [[TODAY, "returnFocus={() => messageButtons.current.get(messaged.listing.id) ?? null}", "returnFocus={() => false}"]],
+    edits: [[TODAY, "returnFocus={() => afterMessage(messaged.listing.id)}", "returnFocus={() => false}"]],
     check: [DRAWER, TWO_PRESSES],
   },
   {

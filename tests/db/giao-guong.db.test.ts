@@ -391,6 +391,19 @@ describe("san kia la mot ban y het", () => {
         });
         return told;
       };
+      // The other way round: L is locked at A and at work in B, and a message of theirs still waits here.
+      const L = w.id["L" as "X"];
+      const lockedHere = async () => {
+        await owner.query(
+          "select set_config('app.user_id', '', true), set_config('app.company_id', '', true)",
+        );
+        const { r } = await one<{ r: boolean }>(
+          w,
+          "select app.messaging_may_go_first($1, $2) as r",
+          [owned, L],
+        );
+        return r;
+      };
       const answers = async () => ({
         "in a session of A": await ask(w.A),
         "outside one": await ask(null),
@@ -398,32 +411,38 @@ describe("san kia la mot ban y het", () => {
         "outside one, with no role there that writes to an owner": await once(
           "update company_members set roles = '{BuyerAgent}'",
         ),
+        "in A, of somebody locked there": await lockedHere(),
       });
       const right = {
         "in a session of A": false,
         "outside one": true,
         "outside one, a member of A alone": false,
         "outside one, with no role there that writes to an owner": false,
+        "in A, of somebody locked there": false,
       };
-      expect(await answers(), "a right of A counts in B").toEqual(right);
-      // The other way round: L is locked at A and at work in B, and a message of theirs still waits here.
-      const { r: locked } = await one<{ r: boolean }>(
+      // Without a message that waits the answer below would be no whatever the rule says.
+      const waiting = await rows(
         w,
-        "select app.messaging_may_go_first($1, $2) as r",
-        [owned, w.id["L" as "X"]],
+        "select 1 from messaging_tasks where requested_by = $1 and company_id = $2 and state = 'waiting'",
+        [L, w.A],
       );
-      expect(locked, "a right of B counts in A").toBe(false);
-      const tried: string[] = [];
-      const unseen: string[] = [];
-      for (const c of await conditions(w, /^079_/))
-        if (/^messaging_may_go_first /.test(c.name) && !(c.name in BESIDE_AN_ID))
-          await undoneInside(w, async () => {
-            await owner.query(without(c));
-            tried.push(c.name);
-            if (JSON.stringify(await answers()) === JSON.stringify(right)) unseen.push(c.name);
-          });
-      expect(tried).toEqual(["messaging_may_go_first #3", "messaging_may_go_first #4"]);
-      expect(unseen, "brokerage condition nobody misses").toEqual([]);
+      expect(waiting, "no message of L waits in A").toHaveLength(1);
+      expect(await answers(), "a right of one brokerage counts in the other").toEqual(right);
+      // By what they compare and not by their number: a later migration may write the function anew with more in it.
+      const mine = (await conditions(w, /^079_/)).filter((c) =>
+        c.name.startsWith("messaging_may_go_first "),
+      );
+      for (const [what, compared] of [
+        ["the membership of whoever presses", /^m\.company_id/],
+        ["the brokerage of the session", /current_company_id\(\)$/],
+      ] as const) {
+        const those = mine.filter((c) => compared.test(c.text));
+        expect(those, what).not.toEqual([]);
+        await undoneInside(w, async () => {
+          await owner.query(without(...those));
+          expect(await answers(), `nobody misses ${what}`).not.toEqual(right);
+        });
+      }
     });
   }, 60_000);
 });

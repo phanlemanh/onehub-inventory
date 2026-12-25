@@ -40,6 +40,9 @@ if grep -E -- ' (-t|-g|--grep|--testNamePattern)( |=)' <<<"$cases" >&2; then
   exit 2
 fi
 
+# A break that no longer fits the code that runs measures nothing: said here, before the hour the tests take.
+[ "${1:-}" = anh ] || pha vua
+
 case "${1:-}" in
   E1) don_vi $M/places.test.ts $M/conversation.test.ts $I/places.test.ts $I/conversation-list.test.tsx \
       && db giao-man && man cho && pha E1 && pha trinh-duyet E1 ;;

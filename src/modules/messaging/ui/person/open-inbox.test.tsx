@@ -57,20 +57,24 @@ afterEach(() => {
 function Part() {
   return useOwnerPart({ listingId: "unit" })?.body ?? null;
 }
-async function show(people: Read | null, owners: OwnerRow[]) {
+function pageOf(session: string, people: Read | null, owners: OwnerRow[]) {
   const door = { list: async () => ({ mine: true, owners }) } as unknown as OwnerDoor;
-  render(
+  return (
     <SessionRoles roles={["ListAgent"]}>
-      <InboxDrafts owner="me">
+      <InboxDrafts owner={session}>
         <ZaloPeople people={people}>
           <OwnerDoorProvider live={false} door={door} words={WORDS}>
             <Part />
           </OwnerDoorProvider>
         </ZaloPeople>
       </InboxDrafts>
-    </SessionRoles>,
+    </SessionRoles>
   );
+}
+async function show(people: Read | null, owners: OwnerRow[]) {
+  const page = render(pageOf("me", people, owners));
   await act(async () => {});
+  return page;
 }
 const buttons = () => screen.queryAllByRole("link", { name: new RegExp(`^Mở ${label("Inbox")}`) });
 const hrefs = () => buttons().map((at) => at.getAttribute("href"));
@@ -83,6 +87,14 @@ const known = (talks: Record<string, string>, ...ids: string[]): Read => ({
 it("two owners of one name: each opens their own conversation; one without any has no button", async () => {
   await show(known({ a: "t-1", b: "t-2" }, "a", "b", "c"), [owner("a"), owner("b"), owner("c")]);
   expect(hrefs()).toEqual(["/inbox/a?conversation=t-1", "/inbox/b?conversation=t-2"]);
+});
+
+it("another session: a conversation of the one before is not named", async () => {
+  const page = await show(known({ a: "t-1" }, "a"), [owner("a")]);
+  expect(buttons()).toHaveLength(1);
+  page.rerender(pageOf("somebody else", known({}, "a"), [owner("a")]));
+  await act(async () => {});
+  expect(buttons()).toHaveLength(0);
 });
 
 it("a press goes to the inbox", async () => {

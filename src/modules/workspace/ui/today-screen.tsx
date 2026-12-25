@@ -34,7 +34,7 @@ import {
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
 
 import type { AsksView } from "@/modules/messaging";
-import { AskPanel } from "@/modules/messaging/ui";
+import { AskPanel, type AskDoor } from "@/modules/messaging/ui";
 
 import { byAsk } from "../ask-order";
 import { askSentenceFor } from "../ask-sentences";
@@ -89,6 +89,15 @@ export interface TodayScreenProps {
   company?: string | undefined;
 }
 
+/** The unit whose owner is being written to, kept with the session it was opened in. */
+type Messaged = {
+  door: AskDoor | null;
+  id: string;
+  /** As its row said it last, and where that stood: the drawer stays with what is typed in it when the unit leaves the list. */
+  last?: TodayItem | TodayReminder;
+  place?: number;
+};
+
 function reasonOf(item: TodayItem): string {
   return item.reason === "never-confirmed" ? C.neverConfirmed : C.priceHeld(item.heldDays ?? 0);
 }
@@ -133,15 +142,17 @@ export function TodayScreen({
   const [firstChoice, setFirstChoice] = useState<CallChoice | null>(null);
   // Row ZL-5: what became of the questions, and the unit whose owner is being written to.
   const messageButtons = useRef(new Map<string, HTMLButtonElement>());
-  const [messaging, setMessaging] = useState<string | null>(null);
-  /** As its row said it last: the drawer stays with what is typed in it when the unit leaves the list. */
-  const [lastMessaged, setLastMessaged] = useState<TodayItem | TodayReminder | null>(null);
+  const [opened, setOpened] = useState<Messaged | null>(null);
   /** No row says how the question about this unit ended. */
   const ended = (unitCode: string, end: AskEnd) => {
     if (end !== "went") notifyResult({ message: C[end](unitCode, w) });
     router.refresh();
   };
   const asks = useAsks(first, ended);
+  /** The drawer of another person, or of another brokerage, is nobody's here. */
+  const messaging = opened?.door === asks.door ? opened : null;
+  const session = useRef(asks.door);
+  useEffect(() => void (session.current = asks.door), [asks.door]);
   const asked = useRef(new Set<string>());
   const revealed = useRef<{ id: string; at: string } | null>(null);
 
@@ -343,7 +354,7 @@ export function TodayScreen({
             if (el) messageButtons.current.set(l.id, el);
             else messageButtons.current.delete(l.id);
           }}
-          onClick={() => setMessaging(l.id)}
+          onClick={() => setOpened({ door: asks.door, id: l.id })}
         >
           {C.message}
         </Button>
@@ -398,12 +409,30 @@ export function TodayScreen({
       w,
     }),
   );
-  const listed = [...queue.items, ...(queue.reminders?.items ?? [])].find(
-    (item) => item.listing.id === messaging,
-  );
-  if (listed && listed !== lastMessaged) setLastMessaged(listed);
-  const messaged = listed ?? (lastMessaged?.listing.id === messaging ? lastMessaged : null);
+  const drawn = [
+    ...byAsk(queue.items, marks),
+    ...byAsk<TodayReminder>(queue.reminders?.items ?? [], marks),
+  ];
+  const place = drawn.findIndex((item) => item.listing.id === messaging?.id);
+  const listed = drawn[place];
+  if (messaging && listed && (listed !== messaging.last || place !== messaging.place))
+    setOpened({ ...messaging, last: listed, place });
+  const messaged = listed ?? messaging?.last ?? null;
+  /** Its own row's button; that of the row that took its place, once the unit left the list; the page itself when none is left. */
+  const afterMessage = (id: string) => {
+    const next = drawn[Math.min(messaging?.place ?? 0, drawn.length - 1)]?.listing.id ?? "";
+    return (
+      messageButtons.current.get(id) ??
+      messageButtons.current.get(next) ??
+      buttons.current.get(next) ??
+      document.querySelector("main")
+    );
+  };
   const codeOf = (l: Listing) => l.unitNumber ?? unitNameOf(l);
+  /** How a press ended whose answer comes to the drawer: also once it is closed, and never in another session. */
+  const told = (end: AskEnd) => {
+    if (messaged && session.current === asks.door) ended(codeOf(messaged.listing), end);
+  };
 
   const waiting = queue.reminders
     ? waitingLine(queue.reminders.kept, queue.reminders.asked, w)
@@ -491,14 +520,14 @@ export function TodayScreen({
           sentence={askSentenceFor(messaged, company, "sale")}
           side={phone === true ? "bottom" : "right"}
           // An answer may come after the drawer was closed, when another unit has it.
-          onClose={() => setMessaging((now) => (now === messaged.listing.id ? null : now))}
+          onClose={() => setOpened((now) => (now?.id === messaged.listing.id ? null : now))}
           onSent={(mark, taskId) => {
             const { listing: l } = messaged;
             asks.sent(l.id, mark, taskId && { listingId: l.id, unitCode: codeOf(l), taskId });
           }}
-          onMoved={() => ended(codeOf(messaged.listing), "moved")}
-          onRefused={() => ended(codeOf(messaged.listing), "notSent")}
-          returnFocus={() => messageButtons.current.get(messaged.listing.id) ?? null}
+          onMoved={() => told("moved")}
+          onRefused={() => told("notSent")}
+          returnFocus={() => afterMessage(messaged.listing.id)}
         />
       ) : null}
     </div>
