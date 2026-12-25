@@ -336,6 +336,24 @@ describe("BHH2 AC-1 · the tabs on the page", () => {
     expect(rowsShown()).toEqual([]);
   });
 
+  it("under a price filter each tab says the rows its press shows", async () => {
+    open({ filters: { [PRICE]: ">9" } });
+    const said = () =>
+      [null, APARTMENT, TOWNHOUSE, VILLA].map((type) =>
+        Number(tab(type as Type | null).querySelector('[data-slot="type-count"]')?.textContent),
+      );
+    expect(said()).toEqual([3, 0, 1, 2]);
+    const promised = said();
+    const shown: number[] = [];
+    for (const type of [null, APARTMENT, TOWNHOUSE, VILLA]) {
+      await pressTab(type as Type | null);
+      // The press changes the type alone: every tab goes on saying the same.
+      expect(said()).toEqual(promised);
+      shown.push(rowsShown().length);
+    }
+    expect(shown).toEqual(promised);
+  });
+
   it("each tab names its type in the words of the column", async () => {
     const words = { ...TYPE_WORD, [VILLA]: "[MAU] Nhà vườn" };
     const base = gridOf(CASES) as unknown as { props: { children: { props: GridProps } } };
@@ -672,6 +690,8 @@ const addedProblems = (shown: readonly string[]) =>
     .filter((field) => !ALL_COLUMNS.includes(field))
     .map((field) => `a tab shows a column the all tab does not: ${field}`);
 
+const has = (field: string) => columnsShown().includes(field);
+
 describe("BHH2 AC-4 · the columns of each tab", () => {
   it("are the four lists written ahead, in the same order, with the company's own column in each", async () => {
     open(OWN_COLUMN);
@@ -690,11 +710,35 @@ describe("BHH2 AC-4 · the columns of each tab", () => {
     open({ ...OWN_COLUMN, addressFilters: address([TOWNHOUSE]) });
     expect(columnsShown().filter((f) => f.includes("."))).toEqual(WANT_COLUMNS.get(TOWNHOUSE));
   });
+
+  it("are the tab's again when Back leaves a saved view for the address the page was loaded at", async () => {
+    const at = { addressFilters: address([TOWNHOUSE]) };
+    const drawn = open(at);
+    const loaded = columnsShown();
+    expect([has(FLOOR_FIELD), has(TYPE)]).toEqual([false, false]);
+    const again = (more: Partial<GridProps>) =>
+      act(async () => drawn.rerender(page(gridOf(CASES, { geoTree: TREE, ...at, ...more }))));
+    await again(openedView(stored({ filters: {} })));
+    expect([litTabs(), has(FLOOR_FIELD), has(TYPE)]).toEqual([["all"], true, true]);
+    await again({});
+    expect(litTabs()).toEqual([TOWNHOUSE]);
+    expect(rowsShown().sort()).toEqual(["N1", "N2"]);
+    expect(columnsShown()).toEqual(loaded);
+  });
+
+  it("are the tab's once a read works that a first one failed", async () => {
+    // A failed read knows neither the type column nor the word of the address for it.
+    const at = { addressFilters: address([TOWNHOUSE]), geoTree: TREE };
+    const drawn = open({ ...at, unitAttributes: undefined, readFailed: true });
+    expect(document.querySelector('[data-slot="type-scope"]')).toBeNull();
+    await act(async () => drawn.rerender(page(gridOf(CASES, at))));
+    expect(litTabs()).toEqual([TOWNHOUSE]);
+    expect([has(FLOOR_FIELD), has(TYPE)]).toEqual([false, false]);
+  });
 });
 
 // ---- AC-5 ------------------------------------------------------------------------------------------------------------
 
-const has = (field: string) => columnsShown().includes(field);
 const listingEntryProblems = () => [
   ...(has(LEGAL) ? [] : [`the listing entry of the second column kept a column choice: ${LEGAL}`]),
 ];
@@ -726,17 +770,31 @@ describe("BHH2 AC-5 · columns the person turns on and off", () => {
     );
   });
 
-  it("the status button, which draws the grid anew, keeps both", async () => {
-    open();
-    await twoChanges();
+  async function pickStatus(line: string) {
     const trigger = one('[data-slot="status-menu"]');
     await act(async () => {
       fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
       fireEvent.mouseDown(trigger, { button: 0 });
       fireEvent.click(trigger);
     });
-    await vi.waitFor(() => one('[role="menuitemradio"][data-status="Active"]'));
-    await click(one('[role="menuitemradio"][data-status="Active"]'));
+    await vi.waitFor(() => one(line));
+    await click(one(line));
+  }
+
+  it("the status button leaving no filter at all keeps a column the person turned off", async () => {
+    open();
+    await toggle(LEGAL);
+    await pickStatus('[role="menuitemradio"][data-status="Active"]');
+    expect(has(LEGAL)).toBe(false);
+    await pickStatus('[role="menuitemradio"]');
+    expect(rowsShown()).toHaveLength(CASES.length);
+    expect(has(LEGAL)).toBe(false);
+  });
+
+  it("the status button, which draws the grid anew, keeps both", async () => {
+    open();
+    await twoChanges();
+    await pickStatus('[role="menuitemradio"][data-status="Active"]');
     expect(litTabs()).toEqual([TOWNHOUSE]);
     expect([has(LEGAL), has(FLOOR_FIELD), has(TYPE)]).toEqual([false, true, false]);
     await pressTab(VILLA);

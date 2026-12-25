@@ -345,6 +345,7 @@ export function InventoryGrid({
   // a status pick, which draws the region anew; it starts again with what the region opens with.
   const firstHidden: readonly FieldKey[] = feeHeaders ? HIDDEN_AT_FIRST : NONE_HIDDEN;
   const opensAs = `${openView?.id ?? ""}:${place.reopened}`;
+  const opensWith = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
   const openingWith = (now: ColumnFilters | undefined): ColumnChoices =>
     saved
       ? openingChoices(saved.hidden, tabOf(saved.filters), columns)
@@ -353,7 +354,7 @@ export function InventoryGrid({
   const [openedAs, setOpenedAs] = useState(opensAs);
   if (openedAs !== opensAs) {
     setOpenedAs(opensAs);
-    setChoices(openingWith(filters));
+    setChoices(openingWith(opensWith));
   }
   // «Tất cả hàng» pressed from a place (use-geo-place.ts) reopens the region with no filter but the arrangement it had:
   // the columns start again too, as they do when the entry was lit already. The status button may leave no filter as
@@ -386,6 +387,7 @@ export function InventoryGrid({
       setJudged((n) => n + 1);
     }
   }
+  // Read again: the block above may have judged the address anew.
   const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
   const writeAddress = useFilterAddress({
     columns,
