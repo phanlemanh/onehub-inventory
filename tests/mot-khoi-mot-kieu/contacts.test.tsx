@@ -2,7 +2,7 @@
 // Record canh-mot-khoi-mot-kieu (row NQ-B), E2 on the Contacts screen: the draft of a new contact and the edit of one
 // ask on × as before, in their own words, and ask when something else opens over them. The unit's places are in
 // page.test.tsx, the rules of the panel alone in frame.test.tsx.
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,7 +32,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
-/** The router's link in few words: its own handler first, then the address moves unless that handler stopped it. */
+/**
+ * The router's link in few words: its own handler first, then the address moves unless that handler stopped it. A press
+ * with a modifier is left to the browser, as the router leaves it.
+ */
 vi.mock("next/link", () => ({
   default: ({ href, onClick, ...rest }: ComponentProps<"a"> & { href: string }) => (
     <a
@@ -41,6 +44,7 @@ vi.mock("next/link", () => ({
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         window.history.pushState(null, "", href);
         window.dispatchEvent(new PopStateEvent("popstate"));
@@ -145,6 +149,21 @@ const PLACES = {
     then: () => P.draftShown(),
   },
 };
+/** The link to the contact who has the number, drawn once «Lưu» found the number taken. */
+const other = () => body()!.querySelector(`a[href$="record=${ids[1]}"]`);
+/** Opens the place, types a name and the number of the second contact, and presses «Lưu». */
+async function saveTakenNumber(p: { open: () => Promise<unknown> }) {
+  await open();
+  await p.open();
+  await P.typeIn(nameField(), TYPED);
+  const type = body()!.querySelector('[role="checkbox"]')!;
+  if (type.getAttribute("aria-checked") !== "true") await P.press(type);
+  await P.typeIn(
+    body()!.querySelector<HTMLInputElement>('[data-edit-field="phone-0"]')!,
+    takenPhone,
+  );
+  await P.press(document.querySelector('[data-slot="record-edit-save"]'));
+}
 const title = () => P.questions()[0]?.querySelector('[data-slot="dialog-title"]')?.textContent;
 
 describe("places · Contacts", () => {
@@ -178,17 +197,7 @@ describe("places · Contacts", () => {
 
   for (const [place, p] of Object.entries(PLACES))
     it(`${place}: the way to the contact who has the number asks, and «Bỏ thay đổi» takes it`, async () => {
-      await open();
-      await p.open();
-      await P.typeIn(nameField(), TYPED);
-      const type = body()!.querySelector('[role="checkbox"]')!;
-      if (type.getAttribute("aria-checked") !== "true") await P.press(type);
-      await P.typeIn(
-        body()!.querySelector<HTMLInputElement>('[data-edit-field="phone-0"]')!,
-        takenPhone,
-      );
-      await P.press(document.querySelector('[data-slot="record-edit-save"]'));
-      const other = () => body()!.querySelector(`a[href$="record=${ids[1]}"]`);
+      await saveTakenNumber(p);
       await P.press(other(), "the link to the contact who has the number");
       expect(
         P.questions(),
@@ -201,6 +210,33 @@ describe("places · Contacts", () => {
       await P.drop();
       expect(P.recordShown()).toBe(ids[1]);
       expect(body()!.dataset.recordMode, "the other contact opens to be read").not.toBe("edit");
+    });
+
+  for (const [place, p] of Object.entries(PLACES))
+    it(`${place}: that link pressed with a modifier is the browser's, unasked`, async () => {
+      await saveTakenNumber(p);
+      const at = window.location.href;
+      // Heard last, after the screen's own handlers; the page of a test cannot open a tab, so the press ends here.
+      const stopped: boolean[] = [];
+      const hear = (event: MouseEvent) => {
+        stopped.push(event.defaultPrevented);
+        event.preventDefault();
+      };
+      window.addEventListener("click", hear);
+      try {
+        for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) {
+          fireEvent.click(other()!, { [key]: true });
+          await P.settle();
+          expect(stopped.pop(), `${key}: the browser was stopped from opening the link`).toBe(
+            false,
+          );
+          expect(P.questions(), `${key}: asked although nothing is left`).toHaveLength(0);
+          expect(window.location.href).toBe(at);
+          expect(nameField().value).toBe(TYPED);
+        }
+      } finally {
+        window.removeEventListener("click", hear);
+      }
     });
 
   it("nháp Liên hệ: the add button pressed again keeps the draft and its words, unasked", async () => {
