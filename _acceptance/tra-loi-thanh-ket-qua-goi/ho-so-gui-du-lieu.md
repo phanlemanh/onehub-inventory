@@ -8,10 +8,16 @@
 
 **Che trước khi gửi:** số điện thoại, số tài khoản, số giấy tờ, email, đường dẫn, tên chủ nhà và tên người của sàn.
 
+Khi quanh câu trả lời có chữ chỉ tài khoản hay giấy tờ, kể cả trong câu hỏi của sàn hay ở các tin ngay phía trên, mọi số từ sáu chữ số đều bị che, dù viết giống giá. Không đọc được tên chủ nhà hay tên người của sàn thì không gửi.
+
 **Chỗ còn sót:**
 
 - Đã duyệt ở Cổng Phạm vi: tên người khác mà chủ nhà nhắc tới, tên viết không dấu, biệt danh khác tên trong sổ, địa chỉ nhà viết bằng chữ.
 - Thấy khi dựng, chủ kho chưa xem: người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót.
+- Thấy khi soát mã ngày 25/12/2026, chủ kho chưa xem. Các dạng này áp cho cả số điện thoại, số tài khoản và số giấy tờ:
+  - số viết bằng chữ, cả số hay một phần;
+  - số bị chữ chen giữa, trong một tin hay qua nhiều tin;
+  - số tài khoản, số giấy tờ dưới chín chữ số, hoặc viết giống giá, khi quanh đó không có chữ nào máy nhận ra là nói về tài khoản hay giấy tờ. Máy nhìn 20 dòng phía trên câu trả lời, theo một danh sách chữ đóng.
 
 Chưa biết ngoài đời sót bao nhiêu: tin mẫu chỉ có vài tên giả nên không đoán được.
 

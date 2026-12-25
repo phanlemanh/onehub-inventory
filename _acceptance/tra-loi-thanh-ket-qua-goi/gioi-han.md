@@ -3,6 +3,10 @@
 **Che chữ trước khi gửi Claude:**
 
 - Người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót. Muốn che nốt thì cần một quyền mới, đọc tên mọi thành viên cũ của sàn. Hàng này không thêm quyền ấy; chủ kho định tuyến ở Cổng Bằng chứng. Ca giữ chỗ: `tests/db/goi-y-tra-loi-doc.db.test.ts`.
+- Tên người thứ ba mà chủ nhà nhắc tới, viết chữ thường: không che. Tên viết không dấu trùng một chữ thường, biệt danh khác tên trong sổ và địa chỉ viết bằng chữ cũng có thể còn sót.
+- Số viết bằng chữ, hay bị chữ chen giữa, trong một tin hay qua nhiều tin: không che.
+- Số tài khoản, số giấy tờ dưới chín chữ số hoặc viết giống giá, khi quanh đó không có chữ nào trong danh sách chữ chỉ tài khoản và giấy tờ: không che. Máy nhìn 20 dòng phía trên câu trả lời.
+- Chiều ngược lại: quanh câu trả lời có chữ như vậy thì giá viết đủ số cũng bị che, nên không có gợi ý. Giá viết kèm «tỷ», «triệu» vẫn còn.
 
 **Công tắc của sàn:**
 
