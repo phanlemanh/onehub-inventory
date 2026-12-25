@@ -2,10 +2,12 @@
 // that answers 500 also «did not refuse with 409». Read by pha.mjs and pha.pw.ts, on what the red assertion says it got.
 const FELL: readonly RegExp[] = [
   /\bexpected 500 to\b/,
+  /\bexpected \[ 500, /,
+  /^\+\s+500,?$/m,
   /\bto (?:include|contain) 500\b/,
   /^\+\s+"?status"?: 500\b/m,
   /\b(?:Received|Expected value):\s+500\b/,
-  /(?:expected|^\+.*|Received.*)['" ]server-error\b/m,
+  /(?:expected|^\+.*|Received.*)['" ]+server-error\b/m,
   /\b(?:Type|Reference|Syntax|Range)Error\b/,
   /\bsyntax error at\b|\b(?:function|column|relation|operator|type) \S.* does not exist\b|\bhas no field\b/,
   /\b42(?:601|703|804|883|P01|P02|P10|P13)\b/,
@@ -34,6 +36,11 @@ export function assertionsWith(out: string, want: string): string[] {
 
 /** Both kinds, written by hand: `pha.mjs vua` asks for them, so that this file cannot stop telling them apart unnoticed. */
 const KNOWN: readonly [said: string, fell: boolean][] = [
+  ["AssertionError: x: expected [ 500, { error: 'server-error' } ] to deeply equal [ 200, {} ]", true],
+  ["AssertionError: x\n- Expected\n+ Received\n\n  [\n-   200,\n+   500,", true],
+  ["AssertionError: x: expected 'server-error' to be 'not-owner'", true],
+  ["AssertionError: x: expected [ 200, { price: 500 } ] to deeply equal [ 404, {} ]", false],
+  ["AssertionError: x\n+   1500,", false],
   ["AssertionError: E reply kept went through: expected 500 to be 409", true],
   ["AssertionError: x: expected [ 403, 404 ] to include 500", true],
   ['AssertionError: x: expected { status: 500 } to match\n+   "status": 500,', true],
