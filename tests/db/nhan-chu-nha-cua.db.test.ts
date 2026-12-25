@@ -23,6 +23,7 @@ import {
   contact,
   DAY,
   disconnect,
+  disown,
   eraseContact,
   handOver,
   inbox,
@@ -134,7 +135,8 @@ const roles = (w: World, who: Person, some: Role[]) =>
     some,
   ]);
 
-/** The unit has stood in this status, at this price, for so many days. */
+const codeOf = (listing: string) => `CU-${listing.slice(0, 8)}`;
+/** The unit has a code, and has stood in this status, at this price, for so many days: without a code Today does not read it. */
 async function stand(w: World, listing: string, days: number, status = "Active"): Promise<void> {
   await w.db.owner.query("alter table listings disable trigger listings_price_set_at");
   await w.db.owner.query(
@@ -143,6 +145,12 @@ async function stand(w: World, listing: string, days: number, status = "Active")
     [listing, status, days],
   );
   await w.db.owner.query("alter table listings enable trigger listings_price_set_at");
+  await w.db.owner.query(
+    `with coded as (insert into company_pending_units (company_id, raw_code)
+                    select $1, $2 where not exists (select from listing_pending_units where listing_id = $3) returning id)
+     insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) select $3, $1, id, true from coded`,
+    [w.A, codeOf(listing), listing],
+  );
 }
 const call = (w: World, who: Person, listing: string, outcome: string) =>
   as(w, who, (c) =>
@@ -258,8 +266,8 @@ describe("sending", () => {
       (await doors(w, who).read(conversation)).flatMap((e) =>
         e.kind === "out" && e.ask ? [e.ask] : [],
       );
-    expect(await asksOf("LA")).toEqual([{ unitCode: "", again: true }]);
-    expect(await asksOf("TL")).toEqual([{ unitCode: "", holder: "[Tên]" }]);
+    expect(await asksOf("LA")).toEqual([{ unitCode: codeOf(listing), again: true }]);
+    expect(await asksOf("TL")).toEqual([{ unitCode: codeOf(listing), holder: "[Tên]" }]);
     await handOver(w, listing, "X");
     const before = await counts(w);
     for (const who of ["LA", "TL"] as const)
@@ -270,10 +278,11 @@ describe("sending", () => {
     expect(
       await one(w, "select listing_id from conversation_entries where id = $1", [again.body.id]),
     ).toEqual({ listing_id: listing });
-    await w.db.owner.query("update listings set list_agent_user_id = null where id = $1", [
-      listing,
-    ]);
-    expect((await asksOf("TL")).at(0)).toEqual({ unitCode: "", holder: null });
+    await w.db.owner.query(
+      "update listings set list_agent_user_id = null, list_agent_full_name = null where id = $1",
+      [listing],
+    );
+    expect((await asksOf("TL")).at(0)).toEqual({ unitCode: codeOf(listing), holder: null });
   });
 });
 
@@ -362,16 +371,18 @@ describe("the marks", () => {
     expect(body.marks[listing]?.kind).toBe("waiting");
   });
 
-  it("an owner without a number is not somebody to write to", async () => {
+  it("a unit whose owner is no longer in the book has nobody to write to", async () => {
+    // Every contact has a number until it is erased, so an owner without one is an owner who is gone.
     const w = await make("khong_so");
     const { listing } = await scene(w);
-    const silent = await contact(w, ["0900000009"]);
-    const quiet = await unit(w, "LA", silent);
-    await w.db.owner.query("update contacts set phones = null, phone_key = null where id = $1", [
-      silent,
-    ]);
+    const removed = await contact(w, ["0900000009"]);
+    const erased = await contact(w, ["0900000008"]);
+    const quiet = [await unit(w, "LA", removed), await unit(w, "LA", erased)];
+    expect((await doors(w, "LA").list()).body.reach.sort()).toEqual([listing, ...quiet].sort());
+    await disown(w, removed);
+    await eraseContact(w, erased);
     expect((await doors(w, "LA").list()).body.reach).toEqual([listing]);
-    expect((await doors(w, "LA").open(quiet)).status).toBe(404);
+    for (const one of quiet) expect((await doors(w, "LA").open(one)).status).toBe(404);
   });
 });
 
@@ -430,19 +441,25 @@ describe("who", () => {
     const w = await make("ai");
     const { owner, listing } = await scene(w);
     await ask(w, listing, owner);
+    // One and the same person: a list agent of A who keeps nothing here, a company admin of B; and a list agent of B.
+    await w.db.owner.query(
+      "update company_members set roles = '{ListAgent}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.Y],
+    );
     const before = await counts(w);
     for (const [who, company, list] of [
       ["X", "A", 200],
       ["TL", "A", 404],
       ["CA", "A", 404],
-      ["BA", "A", 403],
-      ["X", "B", 200],
+      // The role alone is refused by the permission table, which these handlers are not given: past it nothing is found.
+      ["BA", "A", 404],
+      ["X", "B", 404],
+      ["Y", "B", 200],
     ] as const) {
       const d = doors(w, who, company);
       const what = `${who} ${company}`;
       const answer = await d.list();
-      // The role alone is refused by the permission table, which these handlers are not given: past it nothing is found.
-      expect([list === 403 ? 404 : list], what).toEqual([answer.status]);
+      expect(answer.status, what).toBe(list);
       if (answer.status === 200) expect(answer.body, what).toMatchObject({ reach: [], marks: {} });
       expect((await d.open(listing)).status, what).toBe(404);
       const sent = await d.send(listing, owner);
