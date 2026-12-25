@@ -8,7 +8,7 @@ evals:
     cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E1
     chay_rieng: true
     paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts", "tests/cot-gia-hieu-phay-nghin-doi-y.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
-    expected: "exit 0; mỗi cột viết ba cách, ba đơn vị nhớ khác Đồng, bốn tiêu đề trơn, giá chào và giá chốt, sáu độ lớn gồm số trên trần giá, và cột trộn, kể cả cột đa số trên trần lẫn số nhỏ, cùng 3.000 cột rút ngẫu nhiên có hạt giống cố định: được ghi hay được hỏi, giá và lý do bằng nhau từng ô. Chiều đỏ: đếm số đủ đồng lại bằng readNumber → 'two spellings read apart: <cột> <ô>'"
+    expected: "exit 0; mỗi cột viết ba cách, ba đơn vị nhớ khác Đồng, bốn tiêu đề trơn, giá chào và giá chốt, sáu độ lớn gồm số trên trần giá, và cột trộn, kể cả cột đa số trên trần lẫn số nhỏ, cùng 3.000 cột rút ngẫu nhiên có hạt giống cố định: được ghi hay được hỏi, giá và lý do bằng nhau từng ô. Số có phần lẻ dưới một đồng: viết liền thì làm tròn tới đồng, có dấu nghìn thì hỏi, ở mọi đơn vị nhớ. Chiều đỏ: đếm số đủ đồng lại bằng readNumber → 'two spellings read apart: <cột> <ô>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1b
     criterion: AC-2

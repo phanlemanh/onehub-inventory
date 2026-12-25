@@ -210,6 +210,19 @@ describe("a price is written in whole đồng, as the database keeps it", () => 
               );
   });
 
+  it("rounded when it has no thousands mark, asked about when it has one", () => {
+    for (const past of [...PAST, "Dong", undefined] as const)
+      for (const header of PLAIN)
+        for (const target of TARGETS) {
+          const run = { ...(past ? { past } : {}), target };
+          const where = `${past} ${target} «${header}»`;
+          for (const cell of ["4650000000.5", "4650000000,5"])
+            expect.soft(read(header, cell, run), `${cell} ${where}`).toBe("4.650000001ty");
+          for (const cell of ["4.650.000.000,5", "4,650,000,000.5"])
+            expect.soft(["hỏi", "m²"], `${cell} ${where}`).toContain(read(header, cell, run));
+        }
+  });
+
   it("beside asking prices in full too", () => {
     for (const past of PAST)
       for (const cell of TAILS)
