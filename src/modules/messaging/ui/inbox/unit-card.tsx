@@ -1,0 +1,100 @@
+"use client";
+
+// The card of a unit beside what a person writes to its owner (row ZL-7, AC-1 to AC-3). The text of a card always comes from
+// the server, which builds it by the one redaction rule; this browser shows it and never sends it back.
+import { Building2Icon, LockIcon, PaperclipIcon, XIcon } from "lucide-react";
+import type { Ref } from "react";
+
+import { TouchTarget } from "@/components/candidate/touch-target";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { formatMoney } from "@/lib/format";
+
+import { CARD_WORDS, reasonOf, type GoneWhy } from "./card-copy";
+import { INBOX_COPY } from "./copy";
+import type { PhotoUnit } from "./photo-parts";
+
+/** A unit of this owner that the person keeps, and why its card may not go. */
+export type CardUnit = PhotoUnit & { notSendable?: Extract<GoneWhy, "not-active" | "not-ready"> };
+/** The card a person chose, as the server gave it. `code` is for the person alone. */
+export type ChosenCard = { listingId: string; code: string; text: string; digest: string };
+
+export function AttachUnit({
+  units,
+  button,
+  onPick,
+}: {
+  units: CardUnit[];
+  button?: Ref<HTMLButtonElement>;
+  onPick: (listingId: string) => void;
+}) {
+  if (units.length === 0) return null;
+  const open = units.filter((unit) => !unit.notSendable);
+  const locked = units.filter((unit) => unit.notSendable);
+  return (
+    <DropdownMenu>
+      <TouchTarget phoneOnly>
+        <DropdownMenuTrigger ref={button} render={<Button variant="ghost" size="sm" />}>
+          <PaperclipIcon aria-hidden />
+          {CARD_WORDS.attach}
+        </DropdownMenuTrigger>
+      </TouchTarget>
+      <DropdownMenuContent align="end" side="top" className="w-72">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{CARD_WORDS.only}</DropdownMenuLabel>
+          {open.map((unit) => (
+            <DropdownMenuItem key={unit.listingId} onClick={() => onPick(unit.listingId)}>
+              <Building2Icon aria-hidden />
+              <span className="tabular-nums">
+                {unit.unitCode || INBOX_COPY.noCode} ·{" "}
+                {unit.listPrice === null ? INBOX_COPY.noPrice : formatMoney(unit.listPrice)}
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        {locked.map((unit) => (
+          <div
+            key={unit.listingId}
+            className="flex gap-2 px-2 py-1.5 text-sm text-muted-foreground"
+          >
+            <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span className="flex min-w-0 flex-col">
+              <span className="tabular-nums">{unit.unitCode || INBOX_COPY.noCode}</span>
+              <span className="text-xs">{reasonOf(unit.notSendable!)}</span>
+            </span>
+          </div>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Over the words, inside the box: what goes after them in the same message. */
+export function CardOnBox({ card, onDrop }: { card: ChosenCard; onDrop: () => void }) {
+  return (
+    <div
+      data-slot="card-on-box"
+      className="flex max-h-48 w-full items-start gap-3 overflow-y-auto border-b p-3 text-sm"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="text-xs text-muted-foreground">
+          <span className="font-medium text-foreground tabular-nums">{card.code}</span> ·{" "}
+          {CARD_WORDS.notSentAlong}
+        </p>
+        <p className="whitespace-pre-wrap">{card.text}</p>
+      </div>
+      <TouchTarget phoneOnly>
+        <Button variant="ghost" size="icon-sm" aria-label={CARD_WORDS.drop} onClick={onDrop}>
+          <XIcon aria-hidden />
+        </Button>
+      </TouchTarget>
+    </div>
+  );
+}

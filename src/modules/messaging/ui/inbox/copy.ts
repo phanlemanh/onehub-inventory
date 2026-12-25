@@ -5,6 +5,7 @@ import { LABELS } from "@/generated/labels";
 import { formatDate, formatTime } from "@/lib/format";
 
 import type {
+  CardStop,
   ChannelState,
   Closed,
   ConversationView,
@@ -15,6 +16,7 @@ import type {
   Sender,
 } from "../../conversation";
 import { moment } from "../copy";
+import { stoppedSentence } from "./card-copy";
 import type { Lookup } from "./use-inbox";
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
@@ -220,8 +222,12 @@ const NOT_SENT: Record<NotSentReason, string> = {
   // Row ZL-5: a question sent from a row of Today.
   "unit-moved": `Người gửi không còn giữ ${NOUN} này.`,
 };
-export const notSentSentence = (why: NotSentReason | undefined) =>
-  why ? `Chưa đi: ${NOT_SENT[why]}` : "Chưa đi.";
+export function notSentSentence(why: NotSentReason | CardStop | undefined): string {
+  if (!why) return "Chưa đi.";
+  return why in NOT_SENT
+    ? `Chưa đi: ${NOT_SENT[why as NotSentReason]}`
+    : stoppedSentence(why as CardStop);
+}
 
 /** Who can put it right: every admin by name, or the role alone when the brokerage has none. */
 const askAdmin = ({ admins = [] }: ChannelState, what: string) =>

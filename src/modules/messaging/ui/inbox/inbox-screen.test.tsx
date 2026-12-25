@@ -12,9 +12,11 @@ import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-b
 import { LABELS } from "@/generated/labels";
 
 import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
+import { CARD_WORDS } from "./card-copy";
 import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
+import { PHOTO_WORDS } from "./photo-copy";
 
 const { address, told } = vi.hoisted(() => ({
   told: vi.fn(),
@@ -936,3 +938,76 @@ it.each(["old-account", "number-changed"] as const)(
     for (const said of await foundElsewhere(closed, true)) expect(text()).toContain(said);
   },
 );
+
+// Row ZL-7: the photos of the owner stand as one group, and a card goes with the words, each for whoever keeps a unit here.
+describe("photos and cards in a conversation", () => {
+  const UNIT = {
+    listingId: "00000000-0000-4000-8000-000000000001",
+    unitCode: "S1.01-0905",
+    status: "Active" as const,
+    listPrice: 3_250_000_000,
+    lastConfirmedAt: AT,
+  };
+  const photo = (seq: number): EntryView => ({
+    id: `e${seq}`,
+    seq,
+    kind: "in",
+    body: "photo",
+    wroteAt: AT,
+    photo: { units: [] },
+  });
+  const said = [came(1), photo(2), photo(3), photo(4), went(5, "delivered"), photo(6)];
+  const groups = () => document.querySelectorAll("[data-kind=photos]");
+  it("three together and one after an answer: two groups, in their places among the words", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: said, myUnits: [UNIT] });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(2);
+    expect(within(groups()[0] as HTMLElement).getAllByRole("listitem")).toHaveLength(3);
+    const order = [...document.querySelectorAll("[data-kind]")].map((e) =>
+      e.getAttribute("data-kind"),
+    );
+    expect(order).toEqual(["in", "photos", "out", "photos"]);
+    expect(screen.getByRole("button", { name: PHOTO_WORDS.addAll(3, UNIT.unitCode) })).toBeTruthy();
+    expect(asked("GET", "/photos/e2/small")).toHaveLength(1);
+  });
+  it("who reads and keeps no unit of this owner: the photos, and no way to add or attach", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: said, myUnits: [] });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Thêm / })).toBeNull();
+    expect(screen.queryByRole("button", { name: CARD_WORDS.attach })).toBeNull();
+  });
+  it("a photo from before stays the sentence it was", async () => {
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [{ id: "old", seq: 1, kind: "in", body: "photo", wroteAt: AT }],
+      myUnits: [UNIT],
+    });
+    await open("/inbox/a");
+    expect(groups()).toHaveLength(0);
+    expect(text()).toContain("trên điện thoại để xem");
+  });
+  it("a card is read, shown and sent; in another conversation it is not there, and here it still is", async () => {
+    answers["GET /inbox/a"] = talk("a", { myUnits: [UNIT] });
+    answers["GET /inbox/b"] = talk("b", { myUnits: [UNIT] });
+    const card = { listingId: UNIT.listingId, code: UNIT.unitCode, text: "[Thẻ]", digest: "d" };
+    answers[`GET /conversations/t-a/cards/${UNIT.listingId}`] = card;
+    await open("/inbox/a");
+    await press(CARD_WORDS.attach);
+    fireEvent.click(screen.getByRole("menuitem"));
+    await pass();
+    expect(text()).toContain("[Thẻ]");
+    act(() => goTo("/inbox/b"));
+    await pass();
+    expect(text()).not.toContain("[Thẻ]");
+    act(() => goTo("/inbox/a"));
+    await pass();
+    expect(text()).toContain("[Thẻ]");
+    answers["POST /conversations/t-a/messages"] = went(2, "sending", { text: "[Thẻ]" });
+    await press(INBOX_COPY.send);
+    expect(asked("POST", "/conversations/t-a/messages")[0]!.body).toMatchObject({
+      text: "",
+      card: { listingId: UNIT.listingId, digest: "d" },
+    });
+    expect(document.querySelector("[data-slot=card-on-box]")).toBeNull();
+  });
+});

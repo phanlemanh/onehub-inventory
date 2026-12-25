@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LABELS } from "@/generated/labels";
 
 import type { Words } from "../../conversation";
+import { stoppedSentence } from "./card-copy";
 import { bodySentence, INBOX_COPY, notSentSentence } from "./copy";
 import { Entry } from "./entry";
 
@@ -100,4 +101,15 @@ describe("what became of a message", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(text).not.toContain(INBOX_COPY.cannotResend);
   });
+});
+
+// Row ZL-7: a message with a card that was stopped after the press says why.
+it.each([
+  "unit-changed",
+  "unit-not-active",
+  "unit-not-ready",
+  "unit-not-kept",
+  "unit-not-theirs",
+] as const)("stopped after the press: %s", (why) => {
+  expect(show(went({ delivery: "not-sent", why })).text).toContain(stoppedSentence(why));
 });
