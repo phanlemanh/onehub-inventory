@@ -1,0 +1,95 @@
+# Nhìn toàn cảnh: đầu bảng và dáng của mọi màn có danh sách
+
+Phiên thảo luận viết ngày 25/12/2026 theo lời chủ kho lúc 10:14 (`loi-chu-kho.md`). Đây là phân tích và đề xuất của phiên,
+**chưa điều nào được chủ kho chốt**. Đo trên mã của `98c51066e`, dữ liệu mẫu, khổ 1440 × 900 và 360 × 780.
+
+## Tên gọi
+
+Vùng tìm, lọc, chỉnh cột nằm sát trên bảng gọi là **thanh công cụ của bảng** (tiếng Anh: toolbar). Trong kho: «dòng công cụ của
+bảng» (`design/behaviors.md`), mã `region-toolbar`. Ảnh chủ kho gửi là khối ReUI `data-grid-advanced-3`, có năm phần:
+
+1. Đầu khung: tên, dòng đếm, việc chính.
+2. Hàng thẻ (tabs), bên phải là nhóm lọc nhanh theo tình trạng.
+3. Thanh công cụ: ô tìm, Filters, Columns, Settings.
+4. Hàng ô lọc dưới tên cột (column filter row).
+5. Chân khung: số dòng, chia trang.
+
+Trên Bảng hàng: phần 2 là thẻ loại nhà (chưa có) và nút «Trạng thái»; ô tìm là ô ⌘K ở thanh trên; phần 4 đã có; Columns và
+Settings là «Hiển thị».
+
+## Số đo hôm nay
+
+Chín màn dùng chung khuôn bảng (`DataRegion`).
+
+| Màn | Cột, kể cả # và Việc | Bên trái dòng công cụ, 1440 | Bảng rộng / khung rộng, 360 | Khuất trên điện thoại |
+|---|---|---|---|---|
+| Bảng hàng | 19 | «Trạng thái» | danh sách thẻ, 6 thẻ thấy trọn | — |
+| Liên hệ | 9 | trống 1147 trên 1270 px (90 %) | 1175 / 326 px | số, căn, người phụ trách |
+| Đã gửi | 7 | trống 90 % | 863 / 326 px | lượt mở, quan tâm |
+| Nhãn riêng | 4 | trống 90 % | 458 / 326 px | một phần chữ của sàn |
+| Trường riêng | 5 | trống 90 % | 550 / 326 px | lựa chọn |
+| Từ điển giá trị | 5 | trống 90 % | 533 / 326 px | giá trị chuẩn |
+| Căn chờ khớp | 5 | trống 90 % | 521 / 326 px | tình trạng |
+| Mẫu nhập | 4 | trống 90 % | vừa khung | — |
+| Dự án chờ nối | 5 | trống 90 % | danh sách thẻ | — |
+
+Khối ReUI trong ảnh, mở ở 375 × 812: dòng dữ liệu đầu tiên bắt đầu ở 413 px, tức nửa màn hình; bảng rộng 1087 px trong khung
+341 px. Bảng hàng của kho trên điện thoại: thẻ đầu ở 205 px trên 780 px.
+
+## Vì sao ra thế này
+
+- 13/11 (hàng 2e): bỏ ô tìm ở mọi bảng vì **Bảng hàng** có hai chỗ gõ; việc tìm chuyển sang ⌘K. Nhưng ⌘K chỉ tìm căn, toà,
+  phân khu (`searchSuggestions` trong `src/modules/listings/ui/inventory-rows.ts`). «Tìm liên hệ ở ô ⌘K» nằm ngoài phạm vi hàng 13a.
+- 13/11 (hàng 7e, Hỏi-3): năm phần của lớp riêng thành năm bảng theo khuyến nghị của máy; lối kia là một trang danh sách gọn.
+- 19/12 (BH-7, luật «một khối, một kiểu»): ký rằng bên trái dòng công cụ của mọi bảng ngoài Bảng hàng là **trống**.
+- Dạng thẻ điện thoại của Liên hệ nằm ngoài phạm vi hàng 13a; màn chưa khai thẻ giữ bảng ở mọi khổ (`design/patterns/luoi.md`).
+- Sổ bối cảnh: việc chính ở Liên hệ là «tìm theo tên hay số, lọc theo loại, mở hồ sơ»; Cài đặt sàn ở Quỹ hàng là khung `settings-3`,
+  không phải bảng; trên điện thoại chỉ bốn việc: gọi lại, đổi giá nhanh, tra căn, gửi khách.
+
+## Khung vấn đề
+
+Bảng hàng đang làm khuôn cho những màn có việc khác hẳn. Đồng nhất nên nằm ở **luật chọn dáng**, không ở hình: cùng việc thì
+cùng dáng. Ba câu hỏi chọn dáng: danh sách dài tới đâu; người dùng so nhiều cột giữa các dòng hay đọc từng dòng rồi làm một việc;
+có dùng ngoài đường bằng điện thoại không.
+
+## Đánh giá từng màn
+
+Cột «Dài tới đâu» là ước của phiên, trừ hai trần có trong mã.
+
+| Màn | Dài tới đâu | Việc chính | Dáng đề xuất |
+|---|---|---|---|
+| Bảng hàng | hàng trăm, hàng nghìn | so, lọc, sửa nhiều cột | giữ bảng; thẻ loại nhà ở đầu dòng công cụ |
+| Liên hệ | hàng trăm | tìm một người theo tên hay số | giữ bảng, thêm ô tìm; điện thoại dạng thẻ. Loại liên hệ đã có ở cột thứ hai (`nav.ts`) |
+| Đã gửi | hàng chục, hàng trăm | xem khách nào đã mở | giữ bảng, thêm thẻ Tất cả, Đã mở, Chưa mở; điện thoại dạng thẻ |
+| Căn chờ khớp | có thể rất dài sau một lần nạp tệp | chọn nhiều dòng gán dự án | giữ bảng; nút lọc tình trạng đã có trong phạm vi NQ-C |
+| Nhãn riêng | tối đa 11 (`LABELABLE_CONCEPTS`) | đổi một chữ | trang cài đặt: đủ 11 tên chuẩn, mỗi tên một hàng |
+| Trường riêng | tối đa 20 (`FIELD_LIMIT`) | thêm, sửa | danh sách |
+| Từ điển giá trị | không có trần, thường vài chục | đọc cặp «chữ sàn viết → giá trị chuẩn» | danh sách, nhóm theo trường |
+| Mẫu nhập | vài mẫu | đổi tên, ngừng dùng | danh sách |
+| Dự án chờ nối | ít | nối từng dự án | danh sách |
+
+Thành viên, Bàn giao, Thuế phí, Bảng quyền, Nhật ký, Hồ sơ, Giao diện, Các sàn, Zalo đã là danh sách hay trang cài đặt: giữ.
+
+Bảng hàng trên điện thoại hôm nay có hai dòng nút, trong đó ba nút chỉ có hình; mỗi thẻ căn bốn dòng chữ. Đề xuất: dòng một là
+thẻ loại nhà kèm số căn (thay cho «60 dòng»), dòng hai là «Trạng thái», «Lọc», «Hiển thị» (gộp ba nút chỉ có hình); thẻ căn còn
+ba dòng chữ.
+
+## Luật đề xuất
+
+1. Cùng việc thì cùng dáng: danh sách dài, so nhiều cột thì dùng bảng; danh sách ngắn, làm từng dòng thì dùng danh sách.
+2. Dòng công cụ: trái là tìm và lọc, phải là cách xem, như hôm nay. Bảng nào không có gì để đặt bên trái thì xem lại màn ấy có
+   cần là bảng không.
+3. Mỗi thứ một chỗ tìm: căn ở ⌘K, người ở ô tìm của Liên hệ. Ô tìm thay hai ô lọc dưới cột Tên và Số, để không có hai chỗ gõ.
+4. Bảng nào người ta dùng ngoài đường thì trên điện thoại là thẻ, không phải bảng thu nhỏ.
+
+## Cái giá
+
+- Cài đặt đổi sang danh sách thì mất: bấm đúp sửa trên ô (VP11-2), kéo và ẩn cột, lọc từng cột, toàn màn hình. Sửa đi qua «Sửa».
+- Lời ký phải đổi: BH-7 AC-1 («bảng khác: trống»), 2e (bỏ ô tìm ở mọi bảng), khuôn `design/patterns/luoi.md`, và hồ sơ của các
+  màn đổi dáng (7e, VP11-2, 13a, 16, DT-11) phải đo lại phần giao diện.
+
+## Cách chia hàng (đề xuất)
+
+1. **BHH2**, mốc 31/12 chủ kho đã xếp: thẻ loại nhà trên Bảng hàng, cả điện thoại.
+2. Hàng mới, sau 31/12: Liên hệ và Đã gửi (ô tìm, thẻ lọc, thẻ điện thoại). Khe `toolbarFilter` và `phoneList` của khung bảng đã có.
+3. Hàng mới, sau 31/12: năm màn Cài đặt từ bảng sang danh sách.
