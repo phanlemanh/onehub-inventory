@@ -15,6 +15,7 @@ import {
   type AboutAnswers,
   type Choices,
   type ContextNames,
+  type MarkedTable,
   type PriceUnit,
 } from "@/modules/imports";
 import { bareInFull } from "@/modules/imports/cell-readers";
@@ -103,6 +104,21 @@ interface File {
 const ASKING_COLUMN = { target: { standard: "Listing.listPrice" } } as const;
 const CLOSING_COLUMN = { target: { standard: "Listing.closePrice" } } as const;
 
+/** The text of a value, for two inputs to be told apart: a map and a set by what they hold. */
+const textOf = (value: unknown) =>
+  JSON.stringify(value, (_, v: unknown) => (v instanceof Map || v instanceof Set ? [...v] : v));
+/**
+ * The marks of a table. Marking takes most of the time here, and an answered file comes out of the guess the same whatever
+ * was remembered: the same table with the same answers is marked once.
+ */
+const marks = new Map<string, MarkedTable>();
+function markedOnce(...input: Parameters<typeof markTable>): MarkedTable {
+  const key = textOf(input);
+  const marked = marks.get(key) ?? markTable(...input);
+  marks.set(key, marked);
+  return marked;
+}
+
 /** How each cell reads after «Tiếp», and the unit the import leaves for the next one. */
 function readAfter({ header, cells, remembered, way, unit, closing }: File) {
   const headers = [HEADER_UNIT, header, ...(closing ? [closing.header] : [])];
@@ -149,7 +165,7 @@ function readAfter({ header, cells, remembered, way, unit, closing }: File) {
       : {};
   const { lines } = aboutOf({ origin, ...project }, table);
   const about = aboutOf({ origin, contexts: settledOf(answered(lines, answers)) }, table);
-  const marked = markTable({ headers, rows }, { ...BASE, about }, choices);
+  const marked = markedOnce({ headers, rows }, { ...BASE, about }, choices);
   const readIn = (col: number) => cells.map((_, r) => shown(marked, r, col));
   return {
     cells: readIn(1),
@@ -216,6 +232,24 @@ function without(file: File) {
 }
 
 describe("who says the unit of a file, by how the file got its project", () => {
+  it("marking keeps nothing from one table to the next, so each is marked once", () => {
+    marks.clear();
+    const files = COLUMNS.flatMap((cells) =>
+      PAST.map((song) => ({
+        header: "Giá",
+        cells,
+        remembered: { song },
+        way: WAYS[0]!,
+        unit: undefined,
+      })),
+    );
+    const first = files.map(readAfter);
+    marks.clear();
+    // The other way round, so that every table now stands behind other ones.
+    const again = files.toReversed().map(readAfter).toReversed();
+    expect(again, "a table is marked otherwise after another one").toEqual(first);
+  });
+
   it.each(PAST)(
     "the person names %s: it is obeyed and remembered, whatever any project remembered",
     (unit) => {
