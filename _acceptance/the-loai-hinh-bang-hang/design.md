@@ -107,17 +107,22 @@ Cột ẩn ở một thẻ = (người dùng ẩn ∪ thẻ ẩn) − bật lạ
 | Luật thẻ (thuần) | `src/modules/listings/ui/type-scope.ts` (mới) | thẻ nào sáng theo bộ lọc; bộ lọc khi bấm thẻ; số căn từng thẻ (như `countByStatus`); cột thẻ ẩn, đọc `fieldsFor` của `field-set.ts`; phép tính ở §4 |
 | Hình thẻ | `src/modules/listings/ui/type-tabs.tsx` (mới) | `Tabs` của kho khi đủ chỗ; dạng một nút là `DropdownMenu` cùng hình với nút trạng thái |
 | Nối vào lưới | `src/modules/listings/ui/inventory-grid.tsx` | đặt trước nút trạng thái, chỉ khi bảng có cột Loại hình; giữ hai tập cột của §4 |
-| Phần chung | `src/components/candidate/data-region.tsx` | phần tử đặt ở `toolbarFilter` nhận một cửa đổi ô lọc của một cột và bộ cột ẩn **tại chỗ**, cùng đường với chip và ô lọc cột; `told` nhận nhiều cột; phần trái dòng công cụ thành vùng đo có tên (`flex-1 min-w-0`, giữ lớp `mr-auto`) |
+| Phần chung | `src/components/candidate/data-region.tsx` | phần tử đặt ở `toolbarFilter` nhận một cửa đổi ô lọc của một cột và bộ cột ẩn **tại chỗ**, cùng đường với chip và ô lọc cột; cửa ấy đợi ô đang sửa lưu xong, ô còn hỏi thì không đổi gì; `told` nhận nhiều cột; phần trái dòng công cụ thành vùng đo có tên (`flex-1 min-w-0`, giữ lớp `mr-auto`) |
 | Dòng để thử | `src/modules/listings/ui/inventory-rows.ts` | thêm một giá trị cho `?sample=` (chỉ có ở bản phát triển): vài căn nhà phố, biệt thự, đất, chưa rõ loại; bộ mẫu «60 dòng» không đổi |
 
 Không đổi `src/app/(app)/inventory/page.tsx`, `use-geo-place.ts`, `filter-address.ts`, `saved-view.ts`, `status-menu.tsx`, `status-strip.tsx`,
 `ontology/`, `db/`.
 
-Mười chỗ dễ sai:
+Mười hai chỗ dễ sai:
 
 - **Dựng lại vùng lưới.** Nút trạng thái đổi lọc theo đường ấy (`pickStatus`). Đo 25/12 trên bản đang chạy, đang gõ giá trong hồ sơ: bấm nút trạng
   thái thì chữ mất, không một câu hỏi, tiêu điểm nhảy về tiêu đề hồ sơ; bỏ chip, «Xoá tất cả» hay tích ở ô lọc cột thì chữ còn nguyên, kể cả khi căn
   đang mở rời bảng. Thẻ đi đường thứ hai. Dòng thêm căn ở cuối bảng nằm trong vùng ấy, nên cũng được giữ.
+- **Ô đang sửa trên bảng.** Lọc tại chỗ mà dòng đang sửa rời bảng thì khung sửa mất chỗ đứng. Hôm nay cảnh ấy cần hai lần bấm ở ô lọc đầu cột; thẻ làm
+  nó trong một lần. Đo 25/12 bằng một nút dựng tay đi đúng đường của thẻ: giá dùng được thì đã lưu, khung đóng, bảng đổi; chữ chưa hiểu được, hay giá
+  lệch phải hỏi lại, thì khung trôi lên góc trái trên của màn, câu «đổi chứ?» không nói căn nào mà «Đổi giá» vẫn lưu. Khung sửa lưu sau khi nhả chuột
+  một nhịp (`cell-editor.tsx`), nên cửa đổi tại chỗ nhường nhịp ấy, rồi xem còn ô nào mở không (`editingNow` của `data-region.tsx`, có từ `348bd75e4`);
+  còn thì không đổi gì. Thử luật ấy trên bản đang chạy, ba cảnh đều đúng: khung nằm đúng ô, chữ còn nguyên, trả lời xong bấm lại là đổi.
 - **Góc nhìn cũ.** Áp thêm bộ cột của thẻ lên góc nhìn đang mở thì nó báo «đã đổi» ngay khi mở.
 - **Tiêu điểm.** Bấm thẻ khi đang mở góc nhìn thì hai nút lưu hiện ra, dạng có thể đổi ngay lúc ấy: bốn thẻ gọn thành nút thì trả tiêu điểm về nút;
   phần loại hình nhường chỗ thì trả về chip của nó ở dải.
@@ -131,12 +136,14 @@ Mười chỗ dễ sai:
 - **Chỗ bài cũ bám vào.** Cả phần loại hình nằm trong một phần tử `data-slot="type-scope"`: bảy chỗ của bài cũ bỏ qua nút của nó bằng đúng tên ấy
   (`rang/cau-doi.json`). Ba bài khác tìm phần trái bằng lớp `mr-auto`. Số trên thẻ không dùng tên `region-count`, `region-footer-count`. Tên nhóm
   «Loại hình» đặt ở danh sách thẻ; không thêm `role="group"` vào dòng công cụ.
+- **Bài quét của NQ-B.** `tests/mot-khoi-mot-kieu/` đọc mọi tệp dưới `src/`, kể cả hai tệp mới của hàng này. Số trên thẻ viết bằng `formatCount`
+  (`src/lib/format`), không `toLocaleString`; thẻ 0 căn không `disabled`; phần loại hình không tự ghi địa chỉ mà đi qua vùng lưới.
 - **Bảng không có cột Loại hình.** Ba cột Loại hình, Tầng, Hướng là tuỳ chọn (`inventory-rows.ts`), và mười bài đơn vị dựng lưới không có
   chúng: không có cột thì không vẽ phần loại hình.
 
 ## 6. Chữ mới đề nghị cho `design/behaviors.md`
 
-Viết trong cùng thay đổi với mã, khi NQ-B có sha mới (NQ-B đang giữ tệp này):
+Viết trong cùng thay đổi với mã, trên bản ghép mới của NQ-B (`348bd75e4`), vì NQ-B đang giữ tệp này:
 
 - «Lọc nhanh trên dòng công cụ», thêm: «Riêng loại hình của Bảng hàng: đủ chỗ thì nút ấy bày thành bốn thẻ, đứng trước nút trạng thái; hẹp thì
   về đúng nút trên; hẹp nữa thì nhường chỗ cho nút trạng thái, loại đang chọn hiện thành chip. Lọc từ hai loại ở chỗ hẹp thì chữ «Nhiều loại
@@ -144,8 +151,8 @@ Viết trong cùng thay đổi với mã, khi NQ-B có sha mới (NQ-B đang gi�
 - Mục mới «Lọc nhanh theo loại hình (Bảng hàng)»: «Bốn thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự là cùng một trạng thái với ô lọc cột Loại hình; địa
   chỉ dùng chữ lọc của cột ấy. Mỗi thẻ ghi số căn ở nơi đang mở dưới các ô lọc khác, thẻ 0 vẫn chọn được. Danh sách của nút có «Mọi loại
   hình» rồi từng loại, có Đất. Thẻ bớt cột Loại hình và cột mà bộ trường của loại ấy không có; không thêm cột; cột người dùng tự ẩn giữ ở mọi
-  thẻ; mục «Tất cả hàng» và tải lại trang đưa về ban đầu. Góc nhìn đã lưu thắng bộ cột của thẻ. Điện thoại: một nút trước nút trạng thái,
-  vùng chạm 44 px.»
+  thẻ; mục «Tất cả hàng» và tải lại trang đưa về ban đầu. Góc nhìn đã lưu thắng bộ cột của thẻ. Đang sửa một ô trên bảng mà ô ấy còn hỏi thì
+  bấm thẻ chưa đổi bảng. Điện thoại: một nút trước nút trạng thái, vùng chạm 44 px.»
 - «Lọc từng cột», sau «cột ẩn» thêm: «(cột do thẻ loại hình ẩn thì hiện lại)».
 - «Mở hồ sơ cạnh bảng», sau câu về nút trạng thái thêm: «và phần loại hình khi còn chỗ»; bỏ «giám sát phán tạm, chờ chủ kho xác nhận», vì chủ
   kho đã xác nhận 19/12.
@@ -153,14 +160,15 @@ Viết trong cùng thay đổi với mã, khi NQ-B có sha mới (NQ-B đang gi�
 
 ## 7. Tệp chung với hàng khác
 
-- #438 (NQ-B) đang sửa `data-region.tsx`, `behaviors.md`, `decisions.yaml`, `release-notes.md`, và sẽ sửa thêm tám tệp của hồ sơ căn và Liên hệ. Phần nào
-  viết lúc nào: bảng ở Notes của `contract.md`.
-- Khe `toolbarFilter` trong `data-region.tsx`, theo dòng của `54044361d`: khai báo ở 1021 và 1067 tới 1070, dải chip ở 2337 tới 2343, hàng công cụ trên
-  điện thoại ở 2430 tới 2442, dòng công cụ trên máy tính ở 2623. NQ-B đang sửa quanh 2090 và 2600, nên chỗ 2623 dễ va nhất khi áp miếng vá.
-- NQ-B đổi khung hồ sơ (`record-panel.tsx`), mà các số đo ở đây lấy trên `main` trước đó. Chiều 25/12 đã thử lại trên bản ghép của NQ-B lúc 14:29
-  (`54044361d`): 32 ca có hồ sơ ở bảng §3 ra đúng từng số cũ; bỏ chip, tích ở ô lọc cột, «Xoá tất cả» vẫn giữ chữ đang gõ, nút trạng thái vẫn làm mất.
-  NQ-B còn sửa đúng tệp khung ấy, nên khi nó có sha mới thì đo lại hai thứ ấy trước khi dựng phần có hồ sơ. Nếu đổi lọc tại chỗ cũng làm mất chữ thì
-  AC-2 cần một lối khác, và phải báo giám sát trước khi viết.
+- #438 (NQ-B) sửa `data-region.tsx`, `behaviors.md`, `decisions.yaml`, `release-notes.md`; hàng này viết chồng lên bản mới của nó. Phần nào viết lúc nào:
+  bảng ở Notes của `contract.md`.
+- Khe `toolbarFilter` trong `data-region.tsx`, theo dòng của `348bd75e4`: khai báo ở 1032 và 1081, dải chip ở 2354 tới 2359, hàng công cụ trên điện thoại
+  ở 2447 tới 2449, dòng công cụ trên máy tính ở 2649. NQ-B sửa phần mở và đóng ô ở 1177 tới 1183, 2101 tới 2119, 2571 tới 2582, 2617 tới 2627: không
+  chạm dòng nào vừa kể, và cho sẵn `editingNow` mà cửa đổi tại chỗ cần đọc.
+- NQ-B đổi khung hồ sơ (`record-panel.tsx`), mà các số đo ở đây lấy trên `main` trước đó. Chiều 25/12 đã đo lại trên cả hai bản ghép của NQ-B
+  (14:29 `54044361d`, 16:24 `348bd75e4`): 32 ca có hồ sơ ở bảng §3 ra đúng từng số cũ; bỏ chip, tích ở ô lọc cột, «Xoá tất cả» vẫn giữ chữ đang gõ, nút
+  trạng thái vẫn làm mất. NQ-B còn đổi khung ấy lần nữa thì đo lại hai thứ này. Nếu đổi lọc tại chỗ cũng làm mất chữ thì AC-2 cần một lối khác, và phải
+  báo giám sát trước khi viết.
 - NQ-C (đã duyệt phạm vi, chưa bắt đầu) sẽ giữ `status-menu.tsx`, `status-strip.tsx`. Hàng này không chạm hai tệp ấy. NQ-C dựng khối «chọn một»
   dùng chung; dạng một nút của hàng này vẽ giống nút trạng thái, nên hàng nào vào sau thì đổi sang khối ấy.
 - Không chạm `record-panel.tsx`, `late-answer.ts`, `add-row.tsx`, `listing-record-*`, `record-parts/**`.

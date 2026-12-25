@@ -46,7 +46,8 @@ này là xác nhận cách xếp ấy cho thẻ. Câu «theo Hỏi-n» ghi lối
   nhìn, ngăn Lọc của điện thoại), Then mọi chỗ khác nói đúng điều ấy, vì chỉ có một trạng thái lọc: không lọc thì Tất cả sáng; lọc đúng một trong ba
   loại thì thẻ ấy sáng và dải «Đang lọc» không lặp lại, trừ lúc phần loại hình nhường chỗ (AC-7); chỉ Đất, hay từ hai loại, thì không thẻ nào sáng và
   chip Loại hình ở dải. Bấm thẻ chỉ đổi loại hình: nơi đang chọn, trạng thái, ô lọc khác, cách sắp, cách nhóm và hồ sơ đang mở giữ nguyên; chữ đang gõ
-  dở trong hồ sơ còn nguyên, kể cả khi căn ấy vừa rời bảng.
+  dở trong hồ sơ còn nguyên, kể cả khi căn ấy vừa rời bảng. Đang sửa một ô ngay trên bảng mà bấm thẻ: giá trị dùng được thì lưu rồi bảng đổi; giá trị
+  chưa hiểu được, hay còn phải hỏi lại, thì bảng chưa đổi, ô ấy ở nguyên chỗ với lời báo của nó, trả lời xong bấm lại là đổi.
 - AC-3 (cross-layer): Given đang ở thẻ Nhà phố của một phân khu, When tải lại, mở địa chỉ ấy ở cửa sổ khác, hay phải đăng nhập giữa chừng, Then thẻ,
   bộ cột và các căn đúng ngay lần vẽ đầu. Địa chỉ dùng lại chữ lọc của cột Loại hình, mang mã chuẩn, không mang chữ hiển thị, không thêm từ mới. Mã lạ
   thì Tất cả sáng và dải nói bộ lọc ấy không áp được.
@@ -101,7 +102,8 @@ Quét theo khuôn entity-feature: loại hình × cửa đổi lọc × bộ c�
   `filtersWithStatus`, `clearAll`, `withoutPlace` và bộ đọc địa chỉ hôm nay] → AC-2, AC-3, AC-5, AC-6, AC-8.
 - Trục bộ cột: thẻ ẩn · người dùng ẩn · bật lại cột thẻ ẩn · góc nhìn đã lưu · đang tích dở ở ô lọc → AC-4, AC-5, AC-6.
 - Trục khổ: 360 · 414 · 1024 · 1440 × cột trái mở, gập × hồ sơ đóng, nổi, ghim × góc nhìn nguyên, đã đổi × lọc không, một, hai loại → AC-7, AC-8.
-- Trục thứ đang mở khi bấm thẻ: không có gì · hồ sơ đang xem · hồ sơ đang gõ dở · căn đang mở vừa rời bảng → AC-2.
+- Trục thứ đang mở khi bấm thẻ: không có gì · hồ sơ đang xem · hồ sơ đang gõ dở · căn đang mở vừa rời bảng · ô đang sửa trên bảng (dùng được, chưa hiểu
+  được, còn hỏi lại) → AC-2.
 - Trục dữ liệu đổi khi đang ở thẻ: đổi loại hình · hoàn tác · thẻ rỗng · lọc trên cột đang ẩn → AC-9.
 
 Ngoài vùng quét, có tên: chép ô ra ngoài và chọn nhiều dòng (theo lưới như hôm nay); khổ 768 (đo rồi, theo cùng luật chỗ trống, không ghim).
@@ -164,19 +166,17 @@ từng dòng cũ và dòng mới ở `rang/cau-doi.json`. Mọi câu đòi khác
 **Vùng tệp và thứ tự.** Tệp mới: `src/modules/listings/ui/type-scope.ts`, `type-tabs.tsx`. Tệp sửa: `inventory-grid.tsx`, `inventory-rows.ts` (dòng mẫu
 chỉ có ở bản phát triển), `src/components/candidate/data-region.tsx`, `design/behaviors.md`, `design/decisions.yaml`, `design/release-notes.md`,
 `design/screens/inventory.yaml`, và các bài ở bảng trên. #438 (NQ-B) đang giữ bốn tệp trong số đó. Theo giám sát, chủ kho đã cho viết chồng lên nhánh
-của hàng trước từ 24/12 («Chốt 31/12»), nên có lời duyệt phạm vi là **viết mã ngay trên bản ghép thử của NQ-B** (`54044361d`), trừ `data-region.tsx`, và
-ghép lại khi NQ-B có sha mới. **Chấm và đẩy thì chỉ sau khi #438 vào `main`.** #438 không chạm bài cũ nào ở bảng trên. Hàng này không chạm tệp nào của
-NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
+của hàng trước từ 24/12 («Chốt 31/12»), nên có lời duyệt phạm vi là **viết mã ngay trên bản ghép mới của NQ-B** (`348bd75e4`, 16:24 ngày 25/12), gồm cả
+`data-region.tsx`, và ghép lại nếu NQ-B còn đổi. **Chấm và đẩy thì chỉ sau khi #438 vào `main`.** #438 không chạm bài cũ nào ở bảng trên. Hàng này
+không chạm tệp nào của NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
 
-NQ-B còn sửa thêm tám tệp trước khi chấm (giám sát báo chiều 25/12): `more.tsx`, `call-mode.tsx`, `quick-edit.tsx` trong `record-parts/`;
-`listing-record-edit.tsx`; `contacts-grid.tsx`, `owner-part.tsx` của Liên hệ; `record-panel.tsx`; có thể cả `form-dialog.tsx`. Hàng này không sửa tệp nào
-trong số ấy, nhưng bài đo có mở hồ sơ căn thì chạy qua chúng. NQ-B cũng đang sửa phần sửa ô của `data-region.tsx`, quanh dòng 2090 và 2600, và thêm tệp
-`use-listing-cell-edit.tsx` (giám sát báo 15:12); dòng công cụ mà hàng này chạm nằm ở dòng 2623, sát ngay đó. Vì vậy việc chia làm ba đợt:
+Tới 16:24 phần chạm `data-region.tsx` còn phải chờ, vì NQ-B đang sửa phần sửa ô của tệp ấy, sát ngay trên dòng công cụ. Bản mới đã gồm phần ấy và cả tám
+tệp NQ-B báo sẽ sửa thêm (hồ sơ căn, Liên hệ, khung hộp). Nó không chạm dòng nào của hàng này, và các số đo có hồ sơ ra y như cũ (`design.md` §7), nên
+không còn phần nào phải chờ. Việc chia làm hai đợt:
 
 | Lúc nào | Phần |
 | --- | --- |
-| ngay sau lời duyệt, trên `54044361d` | `type-scope.ts`, `type-tabs.tsx`, bài đơn vị của chúng, dòng mẫu ở `inventory-rows.ts`, phần nối ở `inventory-grid.tsx`, các dòng bài cũ của `rang/cau-doi.json`. Chỗ chạm `data-region.tsx` giữ thành một miếng vá nhỏ, chưa áp |
-| khi NQ-B có sha mới, từ 17:30, chậm nhất 18:30 ngày 25/12 | áp miếng vá `data-region.tsx`; ba tệp chữ trong `design/`; các ca có hồ sơ của E2 và E3d; E2d, E3b; E4, E4b |
+| ngay sau lời duyệt, trên `348bd75e4` | mọi tệp mã ở trên, kể cả `data-region.tsx`; ba tệp chữ trong `design/`; bài đơn vị; các dòng bài cũ của `rang/cau-doi.json`; mọi ca của E1 tới E4b |
 | sau khi #438 vào `main` | đo nền; **chạy khô `s4-args`** bằng lượt của dãy U, bắt buộc trước vòng 1 (chưa chạy lần nào: chiều 25/12 dãy khác giữ khoá chấm); vòng chấm; đẩy |
 
 **Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ tính từ
@@ -195,5 +195,8 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
   Bấm thẻ loại hình thì không mất: AC-2.
 - Hỏng sẵn từ trước, không sửa ở đây: đang lọc cả trạng thái lẫn một cột khác mà bấm «Tất cả hàng» thì lọc kia bỏ đi còn trạng thái ở lại (3 trên 3
   lần thử 25/12). Có thẻ thì cặp lọc ấy sẽ hay gặp hơn. Giám sát ghi vào danh sách việc sau mốc.
+- Hỏng sẵn từ trước, không sửa ở đây: đang sửa ô giá trên bảng mà giá trị chưa hiểu được hay còn phải hỏi lại, rồi lọc ở **ô lọc đầu cột** cho dòng ấy
+  rời bảng, thì khung sửa trôi lên góc trái trên của màn; câu «đổi chứ?» ở đó không nói căn nào, mà bấm «Đổi giá» vẫn lưu. Đo 25/12: khung trôi trên cả
+  `main` lẫn `348bd75e4`, nút lưu thử trên `348bd75e4`. Bấm thẻ loại hình không đi vào cảnh này: AC-2. Đã báo giám sát.
 - Hỏng sẵn từ trước, không sửa ở đây: ở 1024, cột trái mở, hồ sơ mở và góc nhìn đã đổi thì dòng công cụ đè nhau (thiếu khoảng 70 px). Đo bằng
   hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Giám sát ghi vào danh sách việc sau mốc.

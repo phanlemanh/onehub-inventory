@@ -7,7 +7,7 @@
     },
     {
       "id": "AC-2",
-      "p": "Sẽ luôn khớp với ô lọc của cột Loại hình: đổi ở chỗ này thì chỗ kia đổi theo. Bấm thẻ không làm mất nơi đang chọn, trạng thái, cách sắp, hay chữ đang gõ dở trong hồ sơ."
+      "p": "Sẽ luôn khớp với ô lọc của cột Loại hình: đổi ở chỗ này thì chỗ kia đổi theo. Bấm thẻ không làm mất nơi đang chọn, trạng thái, cách sắp, hay chữ đang gõ dở trong hồ sơ. Đang sửa một ô ngay trên bảng mà ô ấy còn hỏi lại thì bảng đợi bạn trả lời xong mới đổi."
     },
     {
       "id": "AC-3",
@@ -100,7 +100,7 @@
     },
     {
       "i": 5,
-      "p": "Thứ đang mở lúc bấm thẻ: không có gì, hồ sơ đang xem, hồ sơ đang gõ dở."
+      "p": "Thứ đang mở lúc bấm thẻ: không có gì, hồ sơ đang xem, hồ sơ đang gõ dở, ô đang sửa trên bảng."
     },
     {
       "i": 6,
