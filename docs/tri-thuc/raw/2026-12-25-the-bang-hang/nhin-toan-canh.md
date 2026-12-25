@@ -100,9 +100,45 @@ ba dòng chữ.
 
 Hồ sơ nào bị chạm thì phần giao diện của nó phải đo lại, và chỉ đổi khi chủ kho nói rõ.
 
+## Bộ cột từng thẻ của Bảng hàng (đề xuất, chờ chủ kho chọn)
+
+Ảnh: `anh/bo-cot-tung-the.jpg`, dữ liệu mẫu.
+
+| Thẻ | Ẩn | Vì sao |
+| --- | --- | --- |
+| Tất cả | không ẩn cột nào | như hôm nay |
+| Căn hộ | Loại hình | dòng nào cũng là căn hộ |
+| Nhà phố, Biệt thự | Loại hình, Tầng | dòng nào cũng một loại; nhà đất không nằm ở tầng mấy |
+
+- Cột Toà giữ ở mọi thẻ: danh mục ghi tên dãy của nhà đất vào đó (`catalog-file.ts`).
+- Chỉ ẩn thì hai thẻ nhà đất bớt cột thừa nhưng chưa có cột riêng, khác bản thử 16/12.
+- Cách còn lại: thêm Diện tích đất, Mặt tiền, Số tầng. Hôm nay hai cột đầu chỉ có số khi có người gõ tay (`kiem-ke.md`, chỗ chưa ổn
+  số 6), và góc nhìn đã lưu từ trước sẽ hiện thêm cả ba, như AC-1 của `bang-hang-du-cot`.
+- Khuyên: chỉ ẩn cho mốc 31/12. Ba cột nhà đất thành hàng riêng, làm cùng việc cho tệp nạp nhận diện tích đất và mặt tiền.
+
 ## Cách chia hàng (đề xuất)
 
-1. **BHH2**, mốc 31/12 chủ kho đã xếp: thẻ loại nhà trên Bảng hàng, cả điện thoại.
-2. Hàng mới, sau 31/12: Liên hệ và Đã gửi (ô tìm, thẻ lọc, thẻ điện thoại). Khe `toolbarFilter` và `phoneList` của khung bảng đã có.
-3. Hàng mới, sau 31/12: năm màn Cài đặt từ bảng sang danh sách. Sổ màn đang khai sáu phần chung một màn `company-layer`, một họ
-   `grid`; Căn chờ khớp giữ bảng thì phải tách thành màn riêng trong sổ.
+1. **BHH2**, mốc 31/12 chủ kho đã xếp: thẻ loại nhà trên Bảng hàng. Trên điện thoại chỉ có phần chọn loại nhà.
+2. Hàng mới: điện thoại của Bảng hàng, gộp ba nút chỉ có hình vào «Hiển thị».
+3. Hàng mới: Liên hệ và Đã gửi (ô tìm, thẻ lọc, thẻ trên điện thoại). Khe `toolbarFilter` và `phoneList` của khung bảng đã có.
+4. Hàng mới: năm màn Cài đặt từ bảng sang danh sách. Sổ màn đang khai sáu phần chung một màn `company-layer`, một họ `grid`; Căn chờ
+   khớp giữ bảng thì phải tách thành màn riêng trong sổ.
+
+Mốc của ba hàng mới do chủ kho chọn.
+
+## Ước giờ máy
+
+Số đo là dòng `gio-may` mới nhất trong `run-log.jsonl` của từng hồ sơ: giờ làm việc của phiên và tác tử, kể cả chấm, không kể giờ chờ.
+
+| Hàng đã xong, gần giống | Hạng | Lượt chấm | Giờ máy |
+| --- | --- | --- | --- |
+| `bang-hang-cot-trai-gap` | T2 | 3 | 13,6 |
+| `bang-hang-the-dien-thoai` | T2 | 2 | 22,7 |
+| `lop-rieng-cua-san` | T3 | 2 | 24,1 |
+| `luoi-mot-kieu-dong-cong-cu` | T2 | 4 | 47,8 |
+| `bang-hang-du-cot` (thêm ba cột) | T3 | 3 | 50,2 |
+
+Cả kho: 36 hàng T2 có màn, giữa 13,5 giờ, một nửa nằm trong 4,0 tới 28,7. 62 hàng T3 có màn, giữa 19,1, một nửa nằm trong 8,6 tới 48,9.
+
+Suy từ hàng gần giống, chưa phải lời hứa: BHH2 14 tới 23 giờ (nháp của dãy U ước 5 tới 7); gộp nút trên điện thoại 14 tới 23; Liên hệ và
+Đã gửi 23 tới 48; năm màn Cài đặt 24 tới 48; ba cột nhà đất, nếu thêm, cỡ 50.

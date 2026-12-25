@@ -26,11 +26,15 @@ Thẻ loại nhà (Tất cả, Căn hộ, Nhà phố, Biệt thự) và bộ c�
 
 1. Lọc theo loại nhà đã làm được nhưng khuất: ở 1440, cột trái mở, mép phải cột Loại hình ở 1824, khung bảng dừng ở 1399.
 2. Mọi loại nhà chung 18 cột. Tầng luôn trống ở nhà phố và biệt thự.
-3. Bốn cột thấp tầng của bản thử chưa là cột hôm nay. Cơ sở dữ liệu chỉ giữ Số tầng ở tin rao (migration 066); Loại thấp tầng,
+3. Bốn cột thấp tầng của bản thử chưa là cột hôm nay. Trong bốn cột ấy tin rao chỉ tự giữ Số tầng (migration 066); Loại thấp tầng,
    Vị trí lô, Hoàn thiện chỉ có ở căn đã khớp danh mục, nên cột sẽ trống ở căn chưa khớp. Không thêm cột thì thẻ Nhà phố và
    Biệt thự chỉ bớt cột, chưa có gì riêng.
 4. Đất và căn chưa rõ loại hình không thuộc thẻ nào ngoài Tất cả, nên ba thẻ cộng lại có thể ít hơn Tất cả.
 5. `luoi-mot-kieu-dong-cong-cu` AC-1 ghi bên trái dòng công cụ của Bảng hàng chỉ có «Trạng thái». Thêm thẻ thì phải đổi lời ấy.
+6. Tin rao còn tự giữ tám thông tin đất và đường (migration 059), trong đó có Diện tích đất và Mặt tiền; hồ sơ căn và «Thêm căn»
+   gõ được. Nhưng hôm nay hai thông tin ấy chỉ tới bằng gõ tay: 18 đích của nạp tệp (`src/modules/imports/targets.ts`) không có
+   chúng, ba tệp `db/danh-muc/*.json` chưa có căn thấp tầng nào, và mẫu tệp danh mục (`src/modules/catalog/catalog-file.ts`) chưa
+   có chỗ ghi. Số tầng thì ngược lại: đọc từ cột hoàn thiện của tệp nạp, hồ sơ căn chưa có ô gõ. Soát lúc 11:32.
 
 ## Ba cách hiểu câu của chủ kho lúc 09:45
 
