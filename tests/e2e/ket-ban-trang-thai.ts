@@ -105,6 +105,7 @@ export function inboxIn({ zalo, lost }: Pick<State, "zalo" | "lost">): Said {
     talks[contactId] = {
       ...{ id: talk, contactId, name, units: owner.units, status: "open", waiting: false },
       ...{ block: "never-wrote", entries: [], more: false, keptUnits: [] },
+      ...{ inCharge: [], assignedTo: null, assignment: null },
     };
   });
 }

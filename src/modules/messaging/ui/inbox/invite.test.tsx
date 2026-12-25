@@ -10,6 +10,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 
 import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
+import type { InCharge } from "../../places";
 import type { RelationView } from "../../relation";
 import { doors, GREETING, invited, NEVER, NOW, OFFER, view, type Answers } from "../person/fixture";
 import { INBOX_COPY } from "./copy";
@@ -68,6 +69,7 @@ const list = (
   owners: [owner(relation, of)],
   ...more,
 });
+const KEEPER: InCharge = { userId: "d", name: "[Tên] D", how: "unit" };
 const talk = (id: string, entries: EntryView[] = []): ConversationView => ({
   id,
   contactId: "a",
@@ -79,6 +81,9 @@ const talk = (id: string, entries: EntryView[] = []): ConversationView => ({
   entries,
   more: false,
   keptUnits: [],
+  inCharge: [KEEPER],
+  assignedTo: null,
+  assignment: null,
 });
 const CAME: EntryView = {
   id: "e1",
@@ -97,6 +102,7 @@ const ROW: ConversationRow = {
   waiting: true,
   last: CAME,
   lastAt: NOW,
+  inCharge: [KEEPER],
 };
 
 let answers: Answers;
@@ -134,7 +140,7 @@ const open = async (path = "/inbox") => {
   address.path = path;
   render(
     <InboxDrafts owner="me">
-      <InboxScreen />
+      <InboxScreen me="d" />
     </InboxDrafts>,
   );
   await pass(20);
@@ -201,7 +207,47 @@ describe("in the row of the list", () => {
   });
 });
 
+// Row ZL-3 (AC-2): the server lends a relation and the offer to whoever may invite, and to nobody else.
+describe("who has the button", () => {
+  const SPOKEN = { ...ROW, last: { ...CAME, id: "e2" } };
+  it.each<[string, Partial<InboxView>, string[]]>([
+    ["whoever keeps the unit", {}, [INVITE]],
+    ["a team lead who keeps none of theirs", { owners: [owner(view(), { units: [] })] }, [INVITE]],
+    ["the one it was given to", { owners: [owner(undefined)], conversations: [SPOKEN] }, []],
+    ["a buyer's agent it was given to", { owners: [], conversations: [SPOKEN] }, []],
+    ["the company admin", { owners: [], conversations: [SPOKEN], offer: undefined }, []],
+  ])("%s", async (_who, more, has) => {
+    answers["GET /inbox"] = list(view(), more);
+    await open();
+    await search();
+    expect(screen.getAllByText("[Tên] A").length, "the person is on the screen").toBeGreaterThan(0);
+    expect(buttons().filter((name) => name === INVITE)).toEqual(has);
+  });
+});
+
 describe("in the conversation", () => {
+  // Row ZL-3 writes lines in a conversation that are no message.
+  it("nobody spoke yet, and it was given to somebody: the greeting can still be written", async () => {
+    const line: EntryView = {
+      id: "x1",
+      seq: 1,
+      kind: "assign",
+      author: "[Tên] G",
+      to: "[Tên] D",
+      at: NOW,
+    };
+    for (const at of ["", "?conversation=talk-x"])
+      answers[`GET /inbox/a${at}`] = {
+        ...talk("talk-x", [line]),
+        waiting: false,
+        block: "never-wrote",
+      };
+    await open("/inbox/a?conversation=talk-x");
+    expect(foot().getByText(NONE)).toBeTruthy();
+    await press(INVITE);
+    expect(greeting()!.value).toBe(GREETING);
+  });
+
   it("the invitation opens the conversation, and its box is the box of the greeting", async () => {
     await open();
     await search();

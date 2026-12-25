@@ -24,7 +24,7 @@ type Props = {
 export default async function InboxPage({ params, searchParams }: Props) {
   const { contact = [] } = await params;
   if (contact.length > 1) notFound();
-  const { conversation, role } = await searchParams;
+  const { conversation, place, role } = await searchParams;
   const standIn = standInRole(
     await inventorySource(),
     typeof role === "string" ? role : undefined,
@@ -32,12 +32,14 @@ export default async function InboxPage({ params, searchParams }: Props) {
   );
   const session = await currentSession();
   if (!standIn && !session?.company) {
-    const query =
-      typeof conversation === "string" ? `?${new URLSearchParams({ conversation })}` : "";
-    redirect(loginHref(`/inbox${contact[0] ? `/${contact[0]}` : ""}${query}`));
+    const query = new URLSearchParams({
+      ...(typeof conversation === "string" && { conversation }),
+      ...(typeof place === "string" && { place }),
+    }).toString();
+    redirect(loginHref(`/inbox${contact[0] ? `/${contact[0]}` : ""}${query ? `?${query}` : ""}`));
   }
   const roles = standIn ? [standIn] : (session?.roles ?? []);
   if (allowedScope(roles, "viewConversations") === null)
     return <PageState kind="forbidden" homeHref="/" />;
-  return <InboxScreen />;
+  return <InboxScreen me={session?.userId ?? ""} />;
 }

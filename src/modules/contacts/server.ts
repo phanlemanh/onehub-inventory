@@ -29,7 +29,15 @@ export {
 // Row 14 (hom-nay): the viewer's own phone reveals of today, for Today's mark (app.my_reveals_today, migration 031).
 export { myRevealsToday } from "./reveals-today";
 // Row ZL-2 (hop-thu-doc-va-tra-loi): the name of an owner beside a conversation, and the number a lookup goes to.
-export { readContactBriefs, readContactPhones, type ContactBrief } from "./briefs";
+export {
+  mayAddNumber,
+  readContactBriefs,
+  readContactPhones,
+  readNumberHolder,
+  type ContactBrief,
+} from "./briefs";
+// Row ZL-3 (hop-thu-giao-va-quyen): the inbox keeps somebody unknown the way this module's own door adds a contact.
+export { createContact, type NewContact } from "./create";
 
 let handlers: OwnersHandlers | undefined;
 let contacts: ContactsHandlers | undefined;

@@ -45,6 +45,7 @@ const CANCEL = "Thôi";
 const TODAY = LABELS.Today.pref;
 const FROM = `Gửi từ ${OURS}, chủ nhà không thấy tên bạn.`;
 const EXPIRED = `${OURS} đã hết phiên. Nhờ ${LABELS.CompanyAdmin.pref} [Tên] Q quét lại mã ở ${LABELS.Settings.pref} › ${OURS}.`;
+const HELD = `Số này đã gắn với một người ${Z} khác. Gọi để kiểm.`;
 const NOT_OWNER = "Chỉ kết bạn được với chủ nhà của căn bạn giữ.";
 
 let answers: Answers;
@@ -392,6 +393,14 @@ describe("looking up", () => {
     );
   });
 
+  // Row ZL-3 (AC-7): never «gộp hai liên hệ» of somebody nobody knows, and looking again would say the same.
+  it("somebody unknown who wrote before: to call, and the old line and its button stay", async () => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why: "held" };
+    await press(LOOK);
+    expect(block()!.textContent).toBe(`${HELD}Chưa kết bạn với ${OURS}.${INVITE}`);
+  });
+
   it("failed: the button to look again stands beside the reason, and nowhere else", async () => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why: "offline" };
@@ -605,13 +614,16 @@ describe("why it did not go", () => {
     unsupported: true,
     "not-found": true,
     attached: true,
+    held: true,
     "number-changed": true,
   };
   it.each(Object.keys(REASONS))("a lookup that ended with %s was answered", async (why) => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why };
     await press(LOOK);
-    expect(block()!.textContent).toMatch(/Chưa tìm được|Số này không có|Người này đang gắn/);
+    expect(block()!.textContent).toMatch(
+      /Chưa tìm được|Số này không có|Người này đang gắn|Gọi để kiểm/,
+    );
     expect(block()!.textContent, "a known reason called a silence").not.toContain(SILENT);
   });
   it.each<[string, Answer, string]>([

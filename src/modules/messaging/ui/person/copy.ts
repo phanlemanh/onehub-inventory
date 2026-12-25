@@ -6,7 +6,14 @@ import { formatDate } from "@/lib/format";
 
 import type { RelationView, Says, ZaloOffer } from "../../relation";
 import { LIMITS, type NotDone } from "../../service-protocol";
-import { expired, INBOX_COPY, lookupSentence, NOT_DONE, OURS } from "../inbox/copy";
+import {
+  attachedSentence,
+  expired,
+  INBOX_COPY,
+  lookupSentence,
+  NOT_DONE,
+  OURS,
+} from "../inbox/copy";
 import type { LookupReason } from "../inbox/use-inbox";
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
@@ -40,7 +47,7 @@ export const PERSON_COPY = {
   sent: (name: string) => `${LABELS.Sent.pref} lời mời kết bạn tới ${name}.`,
 } as const;
 
-const SAYS: Record<Exclude<Says, "asked" | "going">, string> = {
+const SAYS: Record<Exclude<Says, "asked" | "going" | "attached">, string> = {
   none: `Chưa kết bạn với ${OURS}.`,
   friend: `Đã là bạn với ${OURS}.`,
   "asked-us": `Người này đã mời kết bạn với ${OURS}.`,
@@ -49,7 +56,6 @@ const SAYS: Record<Exclude<Says, "asked" | "going">, string> = {
   unclear: `${UNCLEAR} Tìm trên ${ZALO} để biết trước khi mời lại.`,
   "still-unclear": `${ZALO} không cho biết lời mời trước đã đi chưa.`,
   "not-found": lookupSentence("not-found")!,
-  attached: lookupSentence("attached")!,
   "number-changed": NUMBER_CHANGED,
 };
 
@@ -59,13 +65,14 @@ function dayOf(at: string, now: Date): string {
   return day.slice(-4) === formatDate(now).slice(-4) ? day.slice(0, -5) : day;
 }
 
-/** `elsewhere`: the person in the card is not the one who was invited. */
+/** `elsewhere`: the person in the card is not the one who was invited. `mayMerge`: the viewer may merge two contacts. */
 export function relationSentence(
   says: Says,
   view: RelationView,
   now: Date,
-  elsewhere = false,
+  { elsewhere = false, mayMerge = false }: { elsewhere?: boolean; mayMerge?: boolean } = {},
 ): string {
+  if (says === "attached") return attachedSentence(mayMerge);
   if (says !== "asked" && says !== "going") return SAYS[says];
   const { by = "", at = "", mine = false } = view.invitation ?? {};
   if (says === "going") return mine || !by ? PERSON_COPY.sending : `${by} đang gửi lời mời…`;
@@ -83,6 +90,7 @@ const NOT_FOUND: Record<LookupReason, string> = {
   unsupported: notFound(NOT_DONE.unsupported),
   "not-found": lookupSentence("not-found")!,
   attached: lookupSentence("attached")!,
+  held: lookupSentence("held")!,
   "number-changed": lookupSentence("error")!,
 };
 /** Why a lookup came to nothing. `unclear` is only for one the chat app left without an answer; the rest is tried again. */

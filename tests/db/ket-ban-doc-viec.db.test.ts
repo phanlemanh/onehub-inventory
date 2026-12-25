@@ -80,17 +80,22 @@ describe("ai doc duoc ket cuc", () => {
   it.each<[string, Person]>([
     ["a list agent who keeps none", "X"],
     ["a buyer's agent", "BA"],
-    ["the team lead", "TL"],
     ["the company admin", "CA"],
   ])("%s: nothing", async (_, who) => {
     const { learns } = await make(`vai_${who.toLowerCase()}`);
     expect(await learns(who)).toEqual(NOTHING);
   });
 
-  it("a team lead who is a list agent too: only with a unit of that owner", async () => {
+  // Row ZL-3, Hỏi-4: a team lead looks up and invites for the whole company, so they read how it ended, and never the answer itself.
+  it("the team lead, with no unit: how it ended", async () => {
+    const { learns } = await make("vai_tl");
+    expect(await learns("TL")).toEqual(ENDED);
+  });
+
+  it("a team lead who is a list agent too: with or without a unit of that owner", async () => {
     const { w, owner, learns, roles } = await make("kiem_vai");
     await roles("TL", "{TeamLead,ListAgent}");
-    expect(await learns("TL")).toEqual(NOTHING);
+    expect(await learns("TL")).toEqual(ENDED);
     await unit(w, "TL", owner);
     expect(await learns("TL")).toEqual(ENDED);
   });

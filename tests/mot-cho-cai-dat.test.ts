@@ -45,11 +45,12 @@ const WORKING = ["Hôm nay", "Hộp thư", "Bảng hàng", "Đã gửi"];
 // Row 16 d-74 showed Đã gửi only to a role holding listShareLinks; row 16a (chep-cho-khach Hỏi-3) took it out of the
 // menu for every role until row ZL-8. It stays in WORKING, so its coming back is caught.
 const WORKING_OF: Record<Role, string[]> = {
-  // Row ZL-2 (AC-10): the inbox right under today's screen, for the list agent alone.
+  // Row ZL-2 (AC-10): the inbox right under today's screen, for the list agent; row ZL-3 (AC-1): for the team lead
+  // and the company admin too.
   ListAgent: ["Hôm nay", "Hộp thư", "Bảng hàng"],
   BuyerAgent: ["Hôm nay", "Bảng hàng"],
-  TeamLead: ["Hôm nay", "Bảng hàng"],
-  CompanyAdmin: ["Hôm nay", "Bảng hàng"],
+  TeamLead: ["Hôm nay", "Hộp thư", "Bảng hàng"],
+  CompanyAdmin: ["Hôm nay", "Hộp thư", "Bảng hàng"],
 };
 const SETTINGS_PLACES = ["Thành viên", "Tuỳ chỉnh của sàn", "Nạp tệp"];
 

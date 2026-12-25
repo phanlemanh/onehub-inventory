@@ -17,7 +17,8 @@ nut:
     sendFriendInvitation,
   ]
 nut_chung: []
-# MessagingRelation: how the brokerage's Zalo stands with the owners of the units one keeps (row ZL-4).
+# MessagingRelation: how the brokerage's Zalo stands with the owners of the units one keeps (row ZL-4), for a
+# team lead with every owner (row ZL-3).
 # Conversation: looking an owner up ties the person to their conversation.
 hien: [Contact, Conversation, ListingOwner, MessagingRelation]
 # The data region's states, then the contact record's and the screen's own states (row 13a, the state table of
@@ -49,3 +50,5 @@ states:
   - zalo-invited
   - zalo-expired
   - zalo-not-owner
+  # The same for a team lead (row ZL-3, _acceptance/hop-thu-giao-va-quyen/design.md §3).
+  - zalo-truong-nhom

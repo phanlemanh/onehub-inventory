@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { readPhone } from "@/modules/contacts";
+import { usePermitted } from "@/modules/identity/ui";
 
 import { standing } from "../../relation";
 import { noFindSentence } from "../inbox/copy";
@@ -83,12 +84,16 @@ export function LookButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** An owner of the unit in view whom the viewer may look up: of a unit they keep, or of any (a team lead, row ZL-3). */
+export const isTheirs = (kept: boolean | undefined, everyOwner: boolean) =>
+  kept === true || (kept === false && everyOwner);
+
 export function ZaloPerson({
   contactId,
   name,
   photo = true,
   hasPhone = true,
-  kept = false,
+  kept,
   later = false,
   live = false,
   onInvite,
@@ -99,7 +104,7 @@ export function ZaloPerson({
   /** False where the place shows its own face of the owner. */
   photo?: boolean;
   hasPhone?: boolean;
-  /** The viewer keeps the unit in view and this is its owner. */
+  /** This is an owner of the unit in view: whether the viewer keeps it. Absent where no unit is in view. */
   kept?: boolean;
   /** Not the first person of the record: what is so for all of them is said at the first. */
   later?: boolean;
@@ -109,6 +114,9 @@ export function ZaloPerson({
   onInvite?: (conversationId: string) => void;
 }) {
   const here = usePeople();
+  const permitted = usePermitted();
+  const everyOwner = permitted("findOwnerOnZalo", false);
+  const theirs = isTheirs(kept, everyOwner);
   const block = useRef<HTMLDivElement>(null);
   const invite = useRef<HTMLButtonElement>(null);
   const [people, state] = here ?? [];
@@ -118,7 +126,7 @@ export function ZaloPerson({
   const box = onInvite ? undefined : writing;
   const now = view && standing(view);
   const known = Boolean(state?.offer && state.relations);
-  const unread = known && kept && !view && !box;
+  const unread = known && theirs && !view && !box;
   const going = now?.says === "going" && !box && !live;
   const looking = Boolean(spot?.looking);
 
@@ -174,7 +182,8 @@ export function ZaloPerson({
       </Shown>
     );
   else if (!spoken) {
-    if (!kept && !live) body = <Locked>{C.notOwner}</Locked>;
+    // Whoever has every owner of the brokerage and not this one looks at somebody who only buys.
+    if (!theirs && !live) body = everyOwner ? null : <Locked>{C.notOwner}</Locked>;
     // Nothing is known of them, not even that they are still this person's: why the press came to nothing is.
     else if (spot?.said) body = <Shown>{spot.said}</Shown>;
   } else {
@@ -186,7 +195,12 @@ export function ZaloPerson({
     // Somebody else of the same owner was invited: the card stays, and the sentence says that it is not about them.
     const elsewhere = Boolean(found?.conversationId) && !same && says === "asked";
     const card = same || elsewhere ? found : undefined;
-    const sentence = says && relationSentence(says, spoken, new Date(), elsewhere);
+    const sentence =
+      says &&
+      relationSentence(says, spoken, new Date(), {
+        elsewhere,
+        mayMerge: permitted("mergeContacts"),
+      });
     const canLook = hasPhone && offer.lookRoom && !off;
     const button = writing ? null : offers === "invite" && offer.inviteRoom && !off ? (
       <TouchTarget phoneOnly>
@@ -298,6 +312,7 @@ export function TypedNumber({
   onIncomplete: () => void;
 }) {
   const here = usePeople();
+  const mayMerge = usePermitted()("mergeContacts");
   const people = here?.[0];
   const read = readPhone(phone);
   const digits = read.ok ? read.digits : "";
@@ -328,7 +343,7 @@ export function TypedNumber({
         ) : null}
         {found && now?.says ? (
           <Shown card={found} more={next}>
-            {relationSentence(now.says, viewOf(found), new Date())}
+            {relationSentence(now.says, viewOf(found), new Date(), { mayMerge })}
           </Shown>
         ) : null}
         {said ? <Shown>{said}</Shown> : null}

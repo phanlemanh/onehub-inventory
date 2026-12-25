@@ -1,5 +1,6 @@
-// The units the person of the session keeps that have an owner (row ZL-2): what stands beside a conversation with that owner.
-// Read from the listings at every call, so a price or a status is never a copy; a unit someone else keeps is not in it.
+// The units of an owner (rows ZL-2 and ZL-3): those the person of the session keeps, those that stand beside a conversation,
+// and those in the name of one owner.
+// Read from the listings at every call, so a price or a status is never a copy.
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import type { Queryable } from "./create";
@@ -18,7 +19,6 @@ type Row = {
   status: ListingStandardStatus;
   price: string | null;
   confirmed: Date | null;
-  owners: string[];
 };
 
 /** Whether the person of the session keeps this unit, with or without an owner. */
@@ -30,22 +30,57 @@ export async function keepsListing(client: Queryable, listingId: string): Promis
   return rows.length > 0;
 }
 
-/** Oldest first; only the units of these owners when they are given. */
+const ROW =
+  "l.id::text as id, l.standard_status as status, l.list_price::text as price, l.last_confirmed_at as confirmed";
+
+/** What the person of the session keeps, the oldest first, with the owners of each. */
 export async function readKeptUnits(
   client: Queryable,
-  contactIds?: readonly string[],
 ): Promise<(KeptUnit & { ownerContactIds: string[] })[]> {
   const { rows } = await client.query(
-    `select l.id::text as id, l.standard_status as status, l.list_price::text as price, l.last_confirmed_at as confirmed,
-            array_agg(distinct o.contact_id::text) as owners
+    `select ${ROW}, array_agg(distinct o.contact_id::text) as owners
        from listings l
        join listing_owners o on o.listing_id = l.id and o.removed_at is null
       where l.list_agent_user_id::text = current_setting('app.user_id', true)
-        and ($1::uuid[] is null or o.contact_id = any($1::uuid[]))
       group by l.id`,
-    [contactIds ?? null],
+    [],
   );
-  const units = new Map((rows as Row[]).map((row) => [row.id, row]));
+  const owners = new Map(
+    (rows as (Row & { owners: string[] })[]).map((row) => [row.id, row.owners]),
+  );
+  return (await named(client, rows as Row[])).map((unit) => ({
+    ...unit,
+    ownerContactIds: owners.get(unit.listingId)!,
+  }));
+}
+
+/**
+ * Units by their id, the oldest first. Which of them a person may see beside a conversation is the caller's to have asked. The
+ * owners stay out of it: only the keeper of a unit reads its owners, and whoever a conversation was given to keeps none.
+ */
+export async function readUnitsById(
+  client: Queryable,
+  ids: readonly string[],
+): Promise<KeptUnit[]> {
+  const { rows } = await client.query(
+    `select ${ROW} from listings l where l.id = any($1::uuid[])`,
+    [ids],
+  );
+  return named(client, rows as Row[]);
+}
+
+/** The units in the name of one owner, as the person of the session may read them, the oldest first. */
+export async function readUnitsOfOwner(client: Queryable, contactId: string): Promise<KeptUnit[]> {
+  const { rows } = await client.query(
+    `select ${ROW} from listings l
+      where exists (select from listing_owners o where o.listing_id = l.id and o.contact_id = $1 and o.removed_at is null)`,
+    [contactId],
+  );
+  return named(client, rows as Row[]);
+}
+
+async function named(client: Queryable, rows: readonly Row[]): Promise<KeptUnit[]> {
+  const units = new Map(rows.map((row) => [row.id, row]));
   return (await listingUnitCodes(client, [...units.keys()])).map(({ id, code }) => {
     const unit = units.get(id)!;
     return {
@@ -54,7 +89,6 @@ export async function readKeptUnits(
       status: unit.status,
       listPrice: unit.price === null ? null : Number(unit.price),
       lastConfirmedAt: unit.confirmed?.toISOString() ?? null,
-      ownerContactIds: unit.owners,
     };
   });
 }

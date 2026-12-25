@@ -2,6 +2,8 @@
 // message cannot be sent right now. Safe in the browser.
 import type { KeptUnit } from "@/modules/listings";
 
+import type { LockView } from "./lock";
+import type { InCharge } from "./places";
 import type { RelationView, ZaloOffer } from "./relation";
 
 export type NotSentReason =
@@ -18,6 +20,17 @@ export type EntryView =
       wroteAt: string;
     }
   | { id: string; seq: number; kind: "note"; text: string; author: string; at: string }
+  /** The conversation was given to somebody, or taken back when `to` is null (row ZL-3). */
+  | {
+      id: string;
+      seq: number;
+      kind: "assign";
+      author: string | null;
+      to: string | null;
+      at: string;
+    }
+  /** Somebody called the owner, who said that it was them who wrote (row ZL-3). */
+  | { id: string; seq: number; kind: "confirm"; author: string; at: string }
   | {
       id: string;
       seq: number;
@@ -29,21 +42,48 @@ export type EntryView =
       why?: NotSentReason;
     };
 
+/** What was said or noted; the other lines say what was done about the conversation. */
+export type Words = Exclude<EntryView, { kind: "assign" | "confirm" }>;
+
 export type SendBlock =
-  "lost" | "expired" | "not-connected" | "number-changed" | "old-account" | "never-wrote" | null;
+  | "lost"
+  | "expired"
+  | "not-connected"
+  | "number-changed"
+  | "old-account"
+  | "never-wrote"
+  /** It is not certain that this person is the owner; `lock` says why (row ZL-3). */
+  | "locked"
+  | null;
 /** Why nothing will be sent in one conversation again, whatever the connection does, until its owner is found in it once more. */
 export type Closed = "number-changed" | "old-account";
 
+/** Somebody who stands at no contact yet (row ZL-3, AC-6 and AC-7): what they say of themselves is a claim until a lookup finds them. */
+export type Sender = {
+  /** Kept as a contact of their own: their messages stay, and the name is the one somebody typed. */
+  saved?: true;
+  /** They gave a number: nobody looked, or nobody is found by it, or it is another person's on the chat app. */
+  claim?: "unchecked" | "someone-else";
+  /** That number can be looked up now, by this person. Of a locked conversation `lock` says it. */
+  find?: true;
+};
+
 export type ConversationRow = {
   id: string;
-  contactId: string;
-  name: string;
+  /** Empty for somebody unknown; `sender` is there then. */
+  contactId: string | null;
+  /** Empty for somebody unknown whom nobody saved: the name they have on the chat app is never kept. */
+  name: string | null;
+  sender?: Sender;
   units: string[];
   status: "open" | "done";
   waiting: boolean;
   /** The last message; a note is not one. */
   last: EntryView;
   lastAt: string;
+  inCharge: InCharge[];
+  /** Who gave it to the person of the session, until they open it. */
+  givenBy?: string;
 };
 
 export type ChannelState = {
@@ -74,12 +114,27 @@ export type InboxView = {
   }[];
 };
 
-export type ConversationView = Omit<ConversationRow, "last" | "lastAt"> & {
+export type ConversationView = Omit<ConversationRow, "last" | "lastAt" | "givenBy"> & {
+  /** Whom it was given to by hand: that person may keep a unit too, which `inCharge` alone would hide. */
+  assignedTo: string | null;
+  /** The last time it was given or taken back. */
+  assignment: string | null;
   block: SendBlock;
+  /** With `locked`: why, and what this person can do about it. */
+  lock?: LockView;
+  /** The number they gave of themselves is what counts here, and can be corrected. */
+  correctable?: true;
+  /** Open, by a number that may have come from this person: to be read once, before the next message. */
+  lateNumber?: true;
   /** Stays when the owner was found again in another conversation, where `block` is `never-wrote`. */
   closed?: Closed;
   /** With `closed`: they have written in that other conversation, so nothing more is awaited here. */
   wroteElsewhere?: true;
+  /**
+   * With a block that a new lookup ends: this person may look the owner up, by one of this many numbers. Absent, somebody else has
+   * to: to see an owner's numbers is another right than to look them up.
+   */
+  find?: { phones: number };
   /** The oldest first. */
   entries: EntryView[];
   more: boolean;
@@ -99,6 +154,10 @@ export function isWaiting(row: {
     row.status === "open" && row.lastInSeq !== null && row.lastInSeq > (row.lastDeliveredSeq ?? 0)
   );
 }
+
+/** The two blocks a new lookup of the owner ends. */
+export const endsWithLookup = (block: SendBlock) =>
+  block === "number-changed" || block === "old-account";
 
 export function closedFor(of: {
   numberChanged: boolean;

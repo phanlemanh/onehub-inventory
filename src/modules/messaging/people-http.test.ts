@@ -58,7 +58,7 @@ function harness(answers: Answers = FINE, door: unknown = OPEN) {
       const answer = answers[word];
       if (answer instanceof Error) throw answer;
       if (Array.isArray(answer) && word === "conversations") return { rows: answer };
-      return { rows: answer === undefined ? [] : [{ answer, phones: answer }] };
+      return { rows: answer === undefined ? [] : [{ answer, phones: answer, scope: answer }] };
     },
   } as unknown as DbClient;
   const asked = vi.fn(async () => door as never);
@@ -194,6 +194,16 @@ describe("one press places one task", () => {
     expect(await res.json()).toEqual({ taskId: TASK });
     expect(placed()).toEqual([{ kind: "find-user", phone: NUMBER, card: true, requestId: ID }]);
     expect(queries.find(([sql]) => sql.includes("list_agent_user_id"))![1]).toEqual([OTHER]);
+  });
+
+  it("whoever looks up for the whole brokerage does it from a colleague's unit too (row ZL-3)", async () => {
+    const { h, placed } = harness({
+      ...FINE,
+      list_agent_user_id: undefined,
+      "app.allowed": "company",
+    });
+    expect(await (await h.lookNumber(request("POST", TYPED))).json()).toEqual({ taskId: TASK });
+    expect(placed()).toEqual([{ kind: "find-user", phone: NUMBER, card: true, requestId: ID }]);
   });
 
   it("an invitation: the greeting as it was written, up to 150 characters", async () => {
@@ -377,6 +387,24 @@ describe("how a lookup ended", () => {
     expect(JSON.parse(text)).toEqual({ state: "found", relation: "none", conversationId: OTHER });
     expect(text).not.toContain("u-1");
     expect(queries.at(-1)![1]).toEqual(["u-1", "acc"]);
+  });
+});
+
+// Row ZL-3 (AC-7, AC-6): somebody nobody knows wrote before, and the owner has a person already. Nothing the chat app says of them.
+it("found, but somebody unknown who wrote before: that a call is needed, and not who they are", async () => {
+  const { h } = harness({
+    ...FINE,
+    messaging_read_task: {
+      ...{ state: "done", why: "held", at: "2026-12-25T01:00:00.000Z" },
+      result: {
+        ...{ taskId: TASK, outcome: "done", kind: "find-user", found: true, user: "u-1" },
+        ...{ relation: "friend", name: "[Tên]", avatarUrl: "https://s120.example.test/a.jpg" },
+      },
+    },
+    conversations: [{ id: OTHER }],
+  });
+  expect(await (await h.result(request("GET"), TASK)).json()).toEqual({
+    ...{ state: "ended", why: "held" },
   });
 });
 

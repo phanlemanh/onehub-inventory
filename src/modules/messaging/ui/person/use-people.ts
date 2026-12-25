@@ -46,6 +46,8 @@ type End = {
   until?: number;
   said?: string;
   missed?: true;
+  /** Somebody unknown who wrote before: looking again says the same. */
+  held?: true;
   /** Nobody is signed in any more: nothing else is asked. */
   out?: true;
   /** Not theirs to look up any more. */
@@ -257,7 +259,8 @@ export class People {
     const card = seen && found && !this.out && !this.barred.has(contactId) && cardOf(found);
     this.spot(contactId, {
       ...(card && { card }),
-      ...(seen && end.said && { said: end.said, ...(!end.missed && { failed: true }) }),
+      ...(seen &&
+        end.said && { said: end.said, ...(!end.missed && !end.held && { failed: true }) }),
     });
     if (card)
       at(until, () => {
@@ -289,6 +292,7 @@ export class People {
       taskId,
       said: notFoundSentence(why),
       ...(why === "not-found" && { missed: true }),
+      ...(why === "held" && { held: true }),
       ...((barred || why === "not-allowed") && { barred: true }),
     };
   }
@@ -354,7 +358,7 @@ export class People {
     if (tied.body.linked === "missed") return this.land(contactId, end);
     // Tied now, so the same lookup also names the conversation an invitation would go to.
     const again = await this.result(taskId);
-    return this.land(contactId, again.found ? again : end);
+    return this.land(contactId, again.found || again.held ? again : end);
   }
 
   /** Opens the greeting for the person the block speaks of at this press. */

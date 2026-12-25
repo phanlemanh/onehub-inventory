@@ -5,7 +5,9 @@ export const INBOX_API = "/api/v1/messaging";
 
 export type Problem = "offline" | "error" | "signed-out" | "forbidden";
 export type Answer<T> =
-  { ok: true; body: T } | { ok: false; why: Problem | "not-found" | "conflict"; rule?: string };
+  | { ok: true; body: T }
+  /** `rule`: the rule of ours that refused it; `said`: what the door said with it. */
+  | { ok: false; why: Problem | "not-found" | "conflict"; rule?: string; said?: object };
 
 const WHY: Record<number, "signed-out" | "forbidden" | "not-found" | "conflict"> = {
   401: "signed-out",
@@ -20,6 +22,8 @@ export async function ask<T>(
   path: string,
   method = "GET",
   body?: object,
+  /** The page may go before the answer comes. */
+  keepalive?: true,
 ): Promise<Answer<T>> {
   let answer: Response;
   try {
@@ -28,6 +32,7 @@ export async function ask<T>(
       cache: "no-store",
       headers: { [TAB_OWNER]: owner, ...(body && { "content-type": "application/json" }) },
       ...(body && { body: JSON.stringify(body) }),
+      ...(keepalive && { keepalive }),
     });
   } catch {
     return { ok: false, why: "offline" };
@@ -35,7 +40,11 @@ export async function ask<T>(
   try {
     const said = (await answer.json()) as T & { why?: string };
     if (answer.ok) return { ok: true, body: said };
-    return { ok: false, why: WHY[answer.status] ?? "error", ...(said.why && { rule: said.why }) };
+    return {
+      ok: false,
+      why: WHY[answer.status] ?? "error",
+      ...(said.why && { rule: said.why, said }),
+    };
   } catch {
     // The page of a proxy, or an answer cut on its way.
     return { ok: false, why: WHY[answer.status] ?? "error" };

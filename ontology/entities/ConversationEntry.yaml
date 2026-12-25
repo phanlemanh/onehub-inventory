@@ -13,7 +13,7 @@ properties:
     required: true
     display: none
     description: The order of arrival in the product, which is the order on screen.
-  kind: { type: enum, values: [in, out, note], required: true, display: none }
+  kind: { type: enum, values: [in, out, note, assign, confirm], required: true, display: none }
   authorUserId: { type: ref, target: Member, display: none }
   authorName:
     type: string
@@ -36,6 +36,22 @@ properties:
     display: none
     description: Why a message did not go, as a code of the service protocol.
   requestId: { type: uuid, display: none }
+  aboutUserId:
+    type: ref
+    target: Member
+    display: none
+    description: On a line of assigning, who it was given to; empty when it was taken back; with no author, the assignment to this person ended by itself because the conversation moved to another contact.
+  aboutName: { type: string, pii: true, display: text }
+  numberId:
+    type: ref
+    target: ContactNumber
+    display: none
+    description: On a line of a call, which number was called.
+  ownerContactId: { type: ref, target: Contact, display: none }
+  toldApart:
+    type: boolean
+    display: none
+    description: On a line of a call, whether somebody else stood at that owner then.
 
 rules:
   - id: one-press-one-person
