@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Browser, type Page } from "@playwright/test";
 
+import { findPerson, nowhereElse, typeKeys } from "../e2e/ban-phim";
 import {
   besideOf,
   CELLS,
@@ -308,4 +309,61 @@ runs("E2 · người được giao gửi được, tin tới Zalo", 240_000, asy
     { timeout: SEEN_MS },
   );
   expect(w.calls("send-text").map((call) => call["text"])).toEqual(["tra-loi-cua-F"]);
+});
+
+/** What the keyboard of a phone covers at the most, of a screen 800 high. */
+const PHONE_KEYBOARD = 336;
+scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser) => {
+  const a = await w.known("A", 1, "SA5 12.08");
+  w.startService();
+  await w.connect();
+  const id = await writes(w, a.user, "chuoi-cua-A");
+  const { G } = await pagesOf(browser, page, { G: w.G });
+  await giveTo(G, w, id, w.F.id);
+  const given = await assignmentOf(w, id);
+  const pressed: string[] = [];
+  G.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/assignment"))
+      pressed.push(request.postData() ?? "");
+  });
+  const search = findPerson(G);
+
+  for (const [width, height] of [
+    [1440, 900],
+    [360, 800],
+  ] as const) {
+    await G.setViewportSize({ width, height });
+    await openTalk(G, id);
+    // Somebody who is there, then three nobody is called: «Kho» begins «Không giao cho ai», the other two have marks and spaces.
+    for (const name of [w.E.name, "Khoa B", "Đỗ Ân B", "[Tên] Ẩn Danh"]) {
+      const at = `${width}, «${name}»`;
+      await charge(G).click();
+      await expect(search, at).toBeFocused();
+      await expect(G.getByRole("option", { name: "Không giao cho ai" }), at).toBeVisible();
+      await typeKeys(G, name);
+      await expect(search, `${at}: letters are lost`).toHaveValue(name);
+      await nowhereElse(G);
+      expect(pressed, `${at}: given by typing`).toEqual([]);
+      if (name === w.E.name) {
+        const row = G.getByRole("option", { name });
+        await expect(row, at).toHaveAttribute("data-highlighted", "");
+        if (width === 360)
+          for (const seen of [search, row]) {
+            const { y, height: tall } = (await seen.boundingBox())!;
+            expect(y + tall, `${at}: under the keyboard of the phone`).toBeLessThanOrEqual(
+              height - PHONE_KEYBOARD,
+            );
+          }
+        await G.keyboard.press("Escape");
+      } else await G.keyboard.press("Enter");
+      await expect(search, `${at}: the list is still open`).toHaveCount(0);
+      expect(pressed, `${at}: given by Enter with nobody in the list`).toEqual([]);
+    }
+    await charge(G).click();
+    await typeKeys(G, "Khoa B");
+    await expect(G.getByText("Không có ai tên như vậy."), `${width}`).toBeVisible();
+    await expect(G.getByRole("option"), `${width}`).toHaveCount(0);
+    await G.keyboard.press("Escape");
+  }
+  expect(await assignmentOf(w, id), "given without a word on the screen").toBe(given);
 });

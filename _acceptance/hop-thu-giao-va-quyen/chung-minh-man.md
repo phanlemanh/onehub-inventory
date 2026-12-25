@@ -138,7 +138,8 @@ Trạng thái riêng của hàng này có cảnh trong `tests/e2e/hop-thu-nhieu-
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
 | --- | --- | --- | --- | --- | --- |
-| Select | trong-kho | | | | ô người phụ trách ở đầu cuộc trò chuyện; ô chọn trong hộp lưu liên hệ |
+| Combobox | trong-kho | | | | ô người phụ trách ở đầu cuộc trò chuyện: có ô tìm riêng, để gõ tên có dấu không rơi sang ô khác |
+| Select | trong-kho | | | | ô chọn loại liên hệ trong hộp lưu liên hệ |
 | FormDialog | trong-kho | | | | hộp «Lưu thành liên hệ» và hộp xác nhận cuộc gọi, bỏ chữ đang gõ thì hỏi trước |
 | RecordField | trong-kho | | | | các ô của hộp lưu liên hệ |
 | Input | trong-kho | | | | tên và số trong hộp lưu liên hệ |

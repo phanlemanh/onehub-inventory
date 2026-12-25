@@ -37,7 +37,27 @@ export const BROWSER_BREAKS: Record<string, Break> = {
     of: "quyen",
     scene: "E2 · mỗi việc ở cửa",
     want: "assign kept went through",
+    // Two locks hold this right, the door's table and the database's: with one of them open the other still refuses.
+    files: [
+      [
+        "src/modules/identity/permissions.ts",
+        "const cell = spec.scope[role];",
+        'const cell = action === "assignConversation" && role === "ListAgent" ? "company" : spec.scope[role];',
+      ],
+    ],
     sql: right("assignConversation", "ListAgent", "company"),
+  },
+  "E2 gõ tên không có ai rồi Enter thì bỏ giao": {
+    of: "quyen",
+    scene: "E2 · gõ tên thì không giao cho ai",
+    want: "given by Enter with nobody in the list",
+    files: [
+      [
+        `${SCREEN}/in-charge.tsx`,
+        "(id !== NOBODY && foldText(nameOf(id)).includes(foldText(typed)))",
+        "id === NOBODY || foldText(nameOf(id)).includes(foldText(typed))",
+      ],
+    ],
   },
   "E2 luật mới lúc bấm, luật cũ lúc cho đi": {
     of: "quyen",

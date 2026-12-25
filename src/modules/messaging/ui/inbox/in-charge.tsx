@@ -5,14 +5,18 @@
 import { UserPlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { foldText } from "@/components/candidate/grid-view";
 import { notifyResult } from "@/components/templates/notify";
+import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxTrigger,
+} from "@/components/ui/combobox";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import type { InCharge } from "../../places";
@@ -119,9 +123,14 @@ function Chooser({
   ask: Ask;
   onChanged: () => Promise<void>;
 }) {
-  const [people, setPeople] = useState<readonly Person[] | "unread">([]);
+  const [people, setPeople] = useState<readonly Person[] | "not-yet" | "unread">("not-yet");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  /**
+   * The names as last read. A list that is on the screen never changes under the keyboard: the kit remembers a place by its number,
+   * and a name that comes in above would move the one Enter takes to somebody else. They are shown at the next opening.
+   */
+  const latest = useRef<readonly Person[] | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -130,14 +139,17 @@ function Chooser({
 
   const read = async () => {
     const answer = await ask<{ people: Person[] }>("/conversations/assignees");
-    if (mounted.current) setPeople(answer.ok ? answer.body.people : "unread");
+    if (!mounted.current) return;
+    if (answer.ok) latest.current = answer.body.people;
+    const read = answer.ok ? answer.body.people : "unread";
+    setPeople((now) => (typeof now === "string" ? read : now));
   };
 
   const { inCharge } = talk;
   const before = inCharge.find((person) => person.userId === talk.assignedTo) ?? null;
   const keepers = new Set(inCharge.filter((p) => p.how === "unit").map((p) => p.userId));
-  const known = people === "unread" ? [] : people;
-  // The one it is given to stands in the list before the list is read, or the box would show nobody chosen.
+  const known = typeof people === "string" ? [] : people;
+  // The one it is given to stands in the list also when that person may not be chosen any more, or when nobody could be read.
   const all = before && !known.some((p) => p.userId === before.userId) ? [before, ...known] : known;
   const items = [
     ...all.filter((person) => keepers.has(person.userId)),
@@ -158,21 +170,38 @@ function Chooser({
         // An undo is one more assignment, over this one only; it carries no undo of its own.
         ...(back !== undefined && { undo: () => void assign(back, assignment, undefined) }),
       });
-    } else notifyResult({ message: notGiven(answer, to) });
+    } else {
+      notifyResult({ message: notGiven(answer, to) });
+      if (answer.rule === "not-a-member" && mounted.current) {
+        latest.current = null;
+        setPeople("not-yet");
+      }
+    }
     await onChanged();
     if (mounted.current) setBusy(false);
   };
 
+  const nameOf = (id: string) => items.find((person) => person.userId === id)?.name ?? "";
   return (
-    <Select
+    <Combobox
+      // Nobody is listed before all are, for the same reason.
+      items={people === "not-yet" ? [] : [...items.map((person) => person.userId), NOBODY]}
       value={before?.userId ?? NOBODY}
+      itemToStringLabel={nameOf}
+      // Whoever types looks for a person: taking the conversation back is never what a name finds.
+      filter={(id, typed) =>
+        typed.trim() === "" || (id !== NOBODY && foldText(nameOf(id)).includes(foldText(typed)))
+      }
+      autoHighlight
       // Not `disabled`: the keyboard would lose its place each time a conversation is given.
       readOnly={busy}
       open={open}
       onOpenChange={(next) => {
         if (next && busy) return;
         setOpen(next);
-        if (next) void read();
+        if (!next) return;
+        setPeople((now) => (now === "unread" ? "not-yet" : (latest.current ?? now)));
+        void read();
       }}
       onValueChange={(next) => {
         const to = items.find((person) => person.userId === next) ?? null;
@@ -180,23 +209,53 @@ function Chooser({
         void assign(to, talk.assignment, before);
       }}
     >
-      <SelectTrigger size="sm" aria-label={ASSIGN_COPY.inCharge} aria-busy={busy || undefined}>
-        <UserPlusIcon aria-hidden />
-        <SelectValue>{inChargeNames(inCharge)}</SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {items.map((person) => (
-          <SelectItem key={person.userId} value={person.userId}>
-            {keepers.has(person.userId) ? `${person.name} (${ASSIGN_COPY.keeps})` : person.name}
-          </SelectItem>
-        ))}
-        <SelectItem value={NOBODY}>{ASSIGN_COPY.nobody}</SelectItem>
+      {/* One width whoever is in charge: the list is as wide as the box, and a name with «đang giữ căn» has to fit. */}
+      <div className="flex w-full min-w-0 md:w-48">
+        <ComboboxTrigger
+          render={<Button variant="outline" size="sm" />}
+          className="w-full"
+          aria-label={ASSIGN_COPY.inCharge}
+          aria-busy={busy || undefined}
+          // Before it opens, so that whoever types a name at once finds the names there.
+          onFocus={() => void (people === "not-yet" && read())}
+          // The kit chooses by a letter typed on a closed box, as a plain select does. Here choosing is giving: only an open list may.
+          onKeyDown={(event) => {
+            if (!open && event.key.length === 1 && event.key !== " ") event.preventBaseUIHandler();
+          }}
+        >
+          <UserPlusIcon aria-hidden />
+          <span data-slot="combobox-value" className="min-w-0 flex-1 truncate text-left">
+            {inChargeNames(inCharge)}
+          </span>
+        </ComboboxTrigger>
+      </div>
+      <ComboboxContent>
+        {/* A box of its own for the letters: an input method puts them together in the last box written in, wherever the focus is. */}
+        <ComboboxInput
+          showTrigger={false}
+          aria-label={ASSIGN_COPY.findPerson}
+          placeholder={ASSIGN_COPY.findPerson}
+        />
+        {typeof people === "string" ? null : (
+          <ComboboxEmpty>{ASSIGN_COPY.noSuchPerson}</ComboboxEmpty>
+        )}
+        <ComboboxList>
+          {(id: string) => (
+            <ComboboxItem key={id} value={id}>
+              {id === NOBODY
+                ? ASSIGN_COPY.nobody
+                : keepers.has(id)
+                  ? `${nameOf(id)} (${ASSIGN_COPY.keeps})`
+                  : nameOf(id)}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
         {people === "unread" ? (
           <p role="status" className="px-2 py-1.5 text-sm text-muted-foreground">
             {ASSIGN_COPY.noPeople}
           </p>
         ) : null}
-      </SelectContent>
-    </Select>
+      </ComboboxContent>
+    </Combobox>
   );
 }

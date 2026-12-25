@@ -68,7 +68,7 @@ case "${1:-}" in
   E10) db giao-cua-tra-loi giao-khoa giao-xac-nhan giao-nho-lien-he giao-xoa-dua xoa-du-lieu-khong-sot sua-go-xoa-du-lieu && man du-lieu && pha E10 && pha trinh-duyet E10 ;;
   # The sample pages: with a database address in the tree's own .env they would open the sign-in page.
   E11) don_vi $I tests/hop-thu-trang.test.tsx src/modules/identity/permission-page.test.ts tests/nav-roles.test.tsx tests/ap-0312/thanh-duoi-vai.test.ts \
-      tests/language.test.ts && DATABASE_URL= npx playwright test tests/e2e/hop-thu.spec.ts \
+      tests/language.test.ts && DATABASE_URL= npx playwright test tests/e2e/hop-thu.spec.ts && man ban-phim \
       && python3 tools/proof_gate/check.py --root . && make ontology && pha E11 ;;
   # The written answers of the stories too: the database is measured against the rule, so the rule has to be right.
   E13) don_vi $M/unlock-http.test.ts $I/unlock.test.tsx $I/lock-copy.test.ts $I/assign-screen.test.tsx \

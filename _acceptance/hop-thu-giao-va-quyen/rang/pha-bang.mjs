@@ -108,6 +108,20 @@ export const BREAKS = [
     check: [CELLS, "open where the owner said so"],
   })),
   {
+    // The lock of the database alone: the matrix calls the function itself, with no door in front of it.
+    of: "E2",
+    name: "assignConversation of a list agent, in the table of the database only",
+    want: "D assign kept went through",
+    edits: [
+      [
+        "db/migrations/075_giao_cuoc.sql",
+        "('assignConversation', 'TeamLead', 'company'),",
+        "('assignConversation', 'TeamLead', 'company'), ('assignConversation', 'ListAgent', 'company'),",
+      ],
+    ],
+    check: [CELLS, "open where the owner said so"],
+  },
+  {
     of: "E2",
     name: "a row of rights without the check of a send",
     want: "lead refused by the still-allowed check",
