@@ -90,6 +90,12 @@ export interface CallResultPanelProps {
   writes?: "call" | "change";
 }
 
+/**
+ * One width for the place of the button that saves a call, whatever it says (the longest is «Đúng, lưu giá này»): it
+ * stands at the end of the row, so a narrower word would bring «Thôi» under the finger that has just pressed it.
+ */
+export const SAVE_PLACE = "min-w-36";
+
 /** The outcome a row-14 choice stands for on its own; the deal choice stands for its three paths. */
 const choiceOutcome = (c: CallChoice): OwnerCallOutcome | null =>
   c === "deal" ? null : outcomeOf(c, null);
@@ -468,15 +474,17 @@ export function CallResultPanel(props: CallResultPanelProps) {
       <Button type="button" variant="outline" onClick={close}>
         {C.cancel}
       </Button>
-      {problem?.kind === "ask" ? (
-        <Button type="button" disabled={busy} onClick={() => void save(true)}>
-          {busy ? C.busy : C.confirmPrice}
-        </Button>
-      ) : (
-        <Button type="button" disabled={busy} onClick={() => void save()}>
-          {busy ? C.busy : C.save}
-        </Button>
-      )}
+      <div className={`${SAVE_PLACE} [&>button]:min-h-11`}>
+        {problem?.kind === "ask" ? (
+          <Button className="w-full" type="button" disabled={busy} onClick={() => void save(true)}>
+            {busy ? C.busy : C.confirmPrice}
+          </Button>
+        ) : (
+          <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
+            {busy ? C.busy : C.save}
+          </Button>
+        )}
+      </div>
     </>
   );
 

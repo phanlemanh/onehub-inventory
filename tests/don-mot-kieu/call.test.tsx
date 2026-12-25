@@ -1252,6 +1252,22 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       },
     );
 
+    it("the call mode, the unit never left: look first is on screen before the press that keeps a second call", async () => {
+      await units(false);
+      await call(HERE, "keep");
+      server.lose = true;
+      await save();
+      expect(server.kept[HERE]).toBe(1);
+      await save();
+      // The refusal itself told the grid the new version, so nothing refuses the next press.
+      expect(says(), "the next press keeps a second call and nothing said so").toContain(
+        look("offline"),
+      );
+      expect(server.kept[HERE]).toBe(1);
+      await save();
+      expect(server.kept[HERE]).toBe(2);
+    });
+
     it.each(PLACES)(
       "%s: a price missing is said first and a price far off is asked last, the look between them",
       async (_, inSheet) => {

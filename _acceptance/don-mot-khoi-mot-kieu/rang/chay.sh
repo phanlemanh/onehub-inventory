@@ -23,6 +23,7 @@ case "${1:-}" in
     vt "$T/call.test.tsx" "$T/call-today.test.tsx"
     npx vitest run --config vitest.db.config.ts tests/db/don-mot-kieu-goi.db.test.ts --reporter=verbose
     web "call · "
+    npx playwright test tests/e2e/nut-luu-dung-cho.spec.ts
     ;;
   draft)
     vt "$T/draft.test.tsx" "$T/draft-words.test.ts"

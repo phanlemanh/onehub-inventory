@@ -63,7 +63,7 @@ import { CompareCompact } from "./compare-compact";
 import { COMPARE_COPY } from "./compare-copy";
 import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
 import { CompareTab } from "./compare-tab";
-import { OutcomeRow } from "./call-result";
+import { OutcomeRow, SAVE_PLACE } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
 
@@ -722,7 +722,7 @@ export function CallMode({
             >
               {C.cancel}
             </Button>
-            <div className="max-md:flex-1">
+            <div className={`max-md:flex-1 ${SAVE_PLACE}`}>
               <Button
                 type="button"
                 data-slot="call-save"
