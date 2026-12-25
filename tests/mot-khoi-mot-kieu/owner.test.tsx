@@ -355,6 +355,20 @@ describe("owner · every way out of the part", () => {
       });
 });
 
+describe("owner · a number is typed words too", () => {
+  for (const job of JOB_NAMES)
+    for (const way of ["Thôi", "×"] as const)
+      it(`${job} · ${way}: only the number typed asks, «Ở lại» keeps it`, async () => {
+        await open(fakeDoor().door);
+        await JOBS[job].start();
+        await type(phoneOf(job), "0900 000 015");
+        await WAYS[way]!.go(job);
+        expect(asks(), "a typed number was lost without asking").not.toBeNull();
+        await stay();
+        expect(phoneOf(job).value).toBe("0900 000 015");
+      });
+});
+
 describe("owner · a refusal by rights holds until the next save", () => {
   for (const job of JOB_NAMES)
     it(`${job}: refused, typed on, the next save fails for another reason: × asks`, async () => {

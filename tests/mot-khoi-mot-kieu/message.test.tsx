@@ -333,6 +333,20 @@ describe("message · every way out of the send panel", () => {
     expect(asks(), "typed message lost on × without asking").not.toBeNull();
   });
 
+  it("the message copied in one opening, typed again in the next, is asked about", async () => {
+    await open();
+    await type(TYPED);
+    await button(COPY_COPY.copyAll);
+    await WAYS["×"]!.go();
+    expect(asks()).toBeNull();
+    expect(inAddress()).toBe(false);
+    await frame();
+    await reopen();
+    await type(TYPED);
+    await WAYS["×"]!.go();
+    expect(asks(), "a message of this opening was taken for one copied in the last").not.toBeNull();
+  });
+
   it("a unit taken out changes the default sentence, not what counts as typed", async () => {
     for (const typed of [true, false]) {
       await open();
