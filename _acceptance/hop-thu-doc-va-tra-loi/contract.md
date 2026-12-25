@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inbox]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-24
 design_doc: _acceptance/hop-thu-doc-va-tra-loi/design.md
@@ -152,3 +152,36 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
   số ấy đang gắn với liên hệ khác. Lượt chấm 4 ra PASS vì người soát chỉ xem phần đổi so với lượt 3; lỗi vẫn còn trong mã của hàng này.
 - Migration 072, số giám sát giữ. `nav.ts` sửa sau khi DT-11 vào nhánh chính.
 - Thứ tự đưa lên bản chạy: sản phẩm trước, dịch vụ sau (giao thức, mục 6). Dịch vụ bản cũ chạy với sản phẩm bản mới thì Hộp thư đọc được, gửi ra «Chưa đi».
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-25:
+  - Dữ liệu cá nhân: Đầu chủ giữ căn của một người đọc được mọi tin người ấy nhắn cho sàn, kể cả tin về việc mua nhà và tin có trước khi máy nhận ra họ. Hàng nhật ký gắn cuộc làm trước khi phát hành; nó không chặn việc đọc.
+  - Tìm số thứ hai không ra mà màn vẫn nói «Đã thấy trên Zalo» (lệch AC-2, nêu ở trên); lượt 4 ra PASS vì người soát chỉ xem phần đổi.
+  - Tin đã rời sản phẩm (tối đa 20 giây) thì không rút lại được: bấm trước khi số của chủ nhà đổi thì tin vẫn tới người của cuộc đang mở.
+  - Hộp thư đọc số của chủ nhà để tìm trên Zalo, chỉ trong phiên của người vừa bấm; dịch vụ Zalo không có quyền ấy.
+  - Chưa đo với Zalo thật: tìm một số không có Zalo hay chặn tìm bằng số; sàn đổi sang số Zalo khác; Zalo từ chối một tin; mất kết nối lâu hơn khoảng 20 giây.
+  - Xoá dữ liệu cá nhân của một người thì trả lại lượt tìm đã dùng cho người ấy trong ngày.
+  - Số điện thoại của một việc tìm có thể nằm quá 15 phút khi dịch vụ chết rồi Zalo bị ngắt.
+  - Hết phiên, rồi căn bị chuyển cho người khác, rồi đăng nhập lại: chữ đang viết dở không còn chỗ để chép.
+  - Gộp nhầm hai liên hệ, hay số mới của chủ nhà lại là của người lạ từng nhắn, thì tin có thể tới sai người; ZL-3 xử phần gộp. Liên hệ đã gỡ, hay số chuyển sang người khác, thì cuộc cũ ở lại liên hệ cũ.
+  - Căn vừa rời tay hay vừa bị khoá khỏi sàn: người chỉ mở danh sách còn thấy tên và tin cuối tối đa 15 giây; máy chủ chặn đọc và gửi ngay. Thẻ đang ẩn không nhận được báo thì lúc mở lại còn hiện chữ cũ trong một lượt hỏi.
+  - Chủ nhà nhiều số: tải lại trang thì tìm lại từ số đầu, có thể tốn một lượt; đã có cuộc mà tìm thấy bằng số thứ hai thì màn không nói gì; số bị gỡ đúng lúc Zalo đang tìm thì màn nói «Zalo không trả lời.».
+  - Tin đã thành «Chưa đi» mà bấm «Gửi» lại đúng chữ ấy thì ô trống nhưng không có lần gửi mới; bấm «Gửi lại» thì được. Địa chỉ cũ của một cuộc, sau khi hai liên hệ được gộp, không mở ra gì. Hết phiên Zalo thì tên Quản trị sàn hiện chậm tối đa 15 giây.
+  - Đổi sàn khi trang cài đặt Zalo còn mở ở thẻ khác: hàng riêng của Mac Studio, trước phát hành.
+  - Phép đo: chưa có trang khách nên «ghi chú không ra trang khách» đo ở cửa tạo đường dẫn gửi khách; phép soi khuôn (E13) không đỏ khi trang bỏ hẳn khuôn Hộp thư, E10 giữ chỗ ấy.
+  - Ngoài-1: Bấm «Gửi» hoặc «Lưu ghi chú» rồi sang ngay cuộc khác, nếu lần ấy hỏng thì không có lời báo nào; quay lại chỉ thấy chữ còn trong ô như bản nháp, dễ tưởng chủ nhà đã nhận. Đổi ngăn trong lúc chờ thì lời báo lỗi của tin có thể hiện dưới ô ghi chú rồi mất.
+  - Ngoài-2: Ngay sau khi sàn nối lại Zalo bằng số khác, ở cuộc cũ màn có thể trong khoảng 15 giây vừa nói cuộc thuộc số trước, vừa nói Zalo đang mất kết nối, và chưa hiện nút «Tìm trên Zalo». Sau đó màn tự đúng lại.
+  - Ngoài-3: Người dùng không gặp gì khác: tin và ghi chú vẫn mang đúng tên người viết. Chỉ tài liệu mô tả nghiệp vụ còn thiếu luật này, nên người làm sau có thể không biết nó đang được giữ.
+  - Ngoài-5: Người dùng chưa gặp gì. Phép kiểm dữ liệu mẫu của màn Hộp thư không tự phát hiện được khi dữ liệu mẫu lệch với câu trả lời thật, nên một lỗi hiển thị sau này có thể lọt.
+  - Ngoài-6: Người dùng không gặp gì. Ở một số nơi chạy, ba ca tự phá thử có thể báo đạt dù bài kiểm cần đỏ vẫn xanh, nên bằng chứng cho ba điểm ấy yếu hơn vẻ ngoài.
+  - Ngoài-7: Người dùng không gặp gì. Một kiểm tra sau khi tải lại trang khi đổi sàn chưa được chứng minh là sẽ báo đỏ khi có lỗi.
+  - Ngoài-8: Hiện người dùng không gặp gì. Nếu sau này một thao tác trên Hộp thư quên gửi kèm thẻ đang mở cho ai, bài kiểm phía màn sẽ không phát hiện.
+  - Ngoài-9: Người dùng hiện chưa thấy gì khác. Nếu sau này luật xác định ai còn là chủ nhà đổi, danh sách căn cạnh cuộc trò chuyện có thể lệch với phần còn lại của sản phẩm.
+  - Ngoài-10: Nếu Zalo trả một mã người dùng dài bất thường, kết quả các việc và trạng thái kết nối đi cùng đợt báo ấy bị kẹt, lặp lại mà không tự thoát. Đã sửa trước lượt 3; còn trong danh sách mang sang.
+  - Ngoài-11: Người dùng không bị ảnh hưởng. Người làm sau đọc sổ kiến trúc có thể tưởng việc hiện số đã che trong Hộp thư đã được duyệt.
+  - Ngoài-12: Người dùng hiện không gặp gì vì tin nhóm vẫn được lọc. Nếu bộ lọc thật bị gỡ, bài kiểm trọn luồng sẽ không báo.
+  - Ngoài-13: Khi Zalo thật trả mã lỗi cho một lần gửi, người dùng sẽ thấy «Chưa rõ tin đã đi chưa» chứ không thấy «Zalo từ chối tin này» như bài kiểm mô tả.
+  - Ngoài-14: Người dùng hiện không thấy sai. Nếu sau này hai câu giải thích «Chưa đi» bị tráo, không bài kiểm nào báo và người dùng sẽ đọc sai lý do.
+  - Ngoài-15: Người dùng hiện không thấy sai. Nếu về sau tin không đi được lại làm cuộc rời khỏi «Chờ trả lời», chủ nhà có thể bị bỏ quên mà bài kiểm không báo.
+  - Ngoài-16: Người dùng hiện không thấy sai. Việc phím Enter không gửi gì mới được kiểm khi mất kết nối, chưa kiểm ở bốn tình huống khoá gửi khác.
+  - Ngoài-17: Người dùng không bị ảnh hưởng trực tiếp. Lần thử với Zalo thật có thể vẫn được coi là còn giá trị dù một phần mã đã đổi sau đó.
+  - Ngoài-18: Chưa thấy tên trên Zalo bị lưu lại. Nhưng nếu sản phẩm lỡ giữ tên ấy, bài kiểm trọn luồng sẽ không phát hiện.
+  - Ngoài-19: Người dùng hiện không bị ảnh hưởng. Một trong các bài kiểm việc xoá dữ liệu cá nhân không thực sự chứng minh gì cho Hộp thư.
