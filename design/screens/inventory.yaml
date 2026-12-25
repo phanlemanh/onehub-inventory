@@ -49,6 +49,7 @@ hien:
     ListingPhoto,
     ShareLink,
     Contact,
+    Conversation,
     MessagingRelation,
   ]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;

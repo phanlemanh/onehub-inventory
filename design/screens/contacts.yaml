@@ -18,7 +18,8 @@ nut:
   ]
 nut_chung: []
 # MessagingRelation: how the brokerage's Zalo stands with the owners of the units one keeps (row ZL-4).
-hien: [Contact, ListingOwner, MessagingRelation]
+# Conversation: looking an owner up ties the person to their conversation.
+hien: [Contact, Conversation, ListingOwner, MessagingRelation]
 # The data region's states, then the contact record's and the screen's own states (row 13a, the state table of
 # _acceptance/lien-he-tren-luoi/design.md).
 states:

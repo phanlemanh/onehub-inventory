@@ -83,7 +83,15 @@ vong_doi:
       khong: "Cuộc trò chuyện có khi người ấy nhắn tới Zalo của sàn, hoặc khi Đầu chủ tìm thấy người ấy trên Zalo.",
       duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
     }
-  xem: { co: viewConversations }
+  xem:
+    co: viewConversations
+    # Row ZL-4: Inventory and Contacts show whether an owner was found on Zalo, and other roles open those screens too.
+    chan:
+      BuyerAgent:
+        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
+        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
+      TeamLead: { hang: ZL-3, ly_do: "Trưởng nhóm đọc Hộp thư theo quyền của hàng ZL-3." }
+      CompanyAdmin: { hang: ZL-3, ly_do: "Quản trị sàn đọc Hộp thư theo quyền của hàng ZL-3." }
   sua: { co: changeConversationStatus }
   go:
     {
