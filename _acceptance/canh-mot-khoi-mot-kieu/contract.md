@@ -195,6 +195,11 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   «Gửi cho khách». Đóng ngăn bằng × hoặc đi bằng bàn phím thì tới được, không mất chữ. Có từ trước hàng này; khổ khác chưa đo.
 - Bấm «Ghi cuộc gọi» ở khổ hẹp khi đang ghi chủ nhà, và việc khoá ô lúc đang lưu: giữ bằng bài trên trang dựng trong máy (E2), chưa
   có bài trên trình duyệt thật.
+- Bốn chỗ có thể báo nhầm «người khác vừa sửa» dù chính người ấy vừa sửa. Không chỗ nào ghi đè hay làm mất dữ liệu đã lưu.
+  - Đổi tên ở ô trên lưới Liên hệ rồi mở sửa hồ sơ liên hệ ấy ngay. Có từ trước hàng này, đã chạy.
+  - Sửa căn rồi ghi kết quả cuộc gọi ở màn hẹp ngay. Có từ trước hàng này, đã chạy.
+  - Căn bị đứt mạng lúc lưu mà lần lưu ấy thật ra đã xong, rồi lưu lại. Đọc mã mà thấy.
+  - Sửa chủ nhà, đóng hẳn hồ sơ lúc đang lưu, mở lại rồi sửa tiếp. Có từ trước hàng này, đọc mã mà thấy.
 
 ## Chờ chủ kho quyết ở Cổng Bằng chứng
 

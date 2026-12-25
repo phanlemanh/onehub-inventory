@@ -16,7 +16,8 @@ bảng này thiếu hay thừa ô ở tệp nào. Số ô khớp với số củ
 | Ô Dự án dùng chung, xếp theo nơi dùng ở bảng dưới | 1 |
 
 **Bảng và lệnh chỉ đếm ô gõ.** Ô chọn, nút chọn và phím tắt không nằm trong 58 ô; chúng ở mục «Nút chọn và phím tắt» bên dưới, do ca của
-E2 giữ. Bài `tests/mot-khoi-mot-kieu/boxes.test.ts` gọi lệnh đếm ở mỗi lần chạy.
+E2 giữ. Bảng là ảnh chụp ngày 26/12/2026 ở `efe9d8f22`; lệnh đếm chạy tay, không bài nào gọi, nên hàng sau thêm ô thì bảng này không phải
+sửa theo.
 
 ## Hàng này sửa
 
