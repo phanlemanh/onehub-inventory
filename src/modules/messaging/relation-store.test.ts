@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}));
 import type { DbClient } from "@/modules/identity/server";
 
 import { openingGreeting } from "./greeting";
-import { readRelations, readZaloOffer, readZaloPeople } from "./relation-store";
+import { readRelation, readRelations, readZaloOffer, readZaloPeople } from "./relation-store";
 
 const client = (state: object | null) =>
   ({
@@ -55,6 +55,14 @@ it("an empty list, no inbox, or no connection: nothing, and the owners are not e
       "messaging_relations",
     );
   }
+});
+
+it("disconnected: the door of one owner asks for nobody on the account of before", async () => {
+  const c = client(row("not-connected", { account: "acc" }));
+  const query = vi.spyOn(c, "query");
+  await readRelation(c, "a");
+  const asked = query.mock.calls.filter(([sql]) => String(sql).includes("messaging_relations"));
+  expect(asked.map(([, values]) => values)).toEqual([[null, ["a"]]]);
 });
 
 it("a page without the messaging app closes its savepoint and asks for no owner", async () => {

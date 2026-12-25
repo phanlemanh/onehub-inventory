@@ -13,6 +13,7 @@ import {
   sampleContactRows,
   type ContactType,
   type LeadSource,
+  type OwnerEdit,
   type OwnerRow,
 } from "@/modules/contacts";
 import {
@@ -337,6 +338,27 @@ describe("the contacts", () => {
     );
   });
 
+  it("another number written in the record: who the old one belonged to goes with it, and nobody is looked up", async () => {
+    answers[`GET /relations/${a.id}`] = { offer: OFFER, relation: view() };
+    await show({ [a.id]: NEVER });
+    await open(a.id);
+    await press(LOOK, record());
+    await pass(500);
+    expect(record().textContent).toContain("[Tên] Z");
+    answers[`GET /relations/${a.id}`] = { offer: OFFER, relation: NEVER };
+    door.calls.length = 0;
+    await press(WORDS.edit, record());
+    await pass(500);
+    const field = record().querySelector<HTMLInputElement>('[data-field="Contact.phones"] input')!;
+    fireEvent.change(field, { target: { value: "0900 000 099" } });
+    await press(WORDS.save);
+    await pass(500);
+    expect(record().textContent, "the old number's person").not.toContain("[Tên] Z");
+    expect(within(record()).queryByRole("button", { name: INVITE })).toBeNull();
+    expect(cell(a.id)).toBe("Chưa tìm");
+    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual([`GET /relations/${a.id}`]);
+  });
+
   it("the greeting in the record: Escape is the box's, and going to another contact asks nothing", async () => {
     await show({ [a.id]: view(), [b.id]: view({ conversationId: "talk-b" }) });
     await open(a.id);
@@ -411,6 +433,13 @@ describe("the owner part", () => {
         lines.push(owner("new"));
         return { kind: "saved", owner: owner("new"), linkedExisting: false };
       },
+      contactPhones: async () => ({ kind: "shown", phones: ["0900000001"] }),
+      edit: async (contactId: string, version: number, edit: OwnerEdit) => {
+        const at = lines.findIndex((o) => o.contactId === contactId);
+        const phoneTail = edit.phones[0]!.slice(-3);
+        lines[at] = { ...lines[at]!, contactVersion: version + 1, phoneTail };
+        return { kind: "saved", fullName: edit.fullName, version: version + 1 };
+      },
     } as unknown as OwnerDoor;
     page(
       { offer: { ...OFFER, ...offer }, relations },
@@ -479,6 +508,29 @@ describe("the owner part", () => {
     await pass(5_000);
     expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/x"]);
     expect(line().textContent).toContain(INVITE);
+  });
+
+  it("another number written for an owner: who the old one belonged to goes with it, and nobody is looked up", async () => {
+    const x = { ...owner("x"), contactVersion: 1, inCharge: true };
+    answers["GET /relations/x"] = { offer: OFFER, relation: view() };
+    await show({ x: NEVER }, [x]);
+    await menuOf(line());
+    fireEvent.click(screen.getByRole("menuitem", { name: LOOK }));
+    await pass(500);
+    expect(line().textContent).toContain("[Tên] Z");
+    answers["GET /relations/x"] = { offer: OFFER, relation: NEVER };
+    door.calls.length = 0;
+    expect(await menuOf(line())).toContain(WORDS.edit);
+    fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit }));
+    await pass(500);
+    fireEvent.change(screen.getByDisplayValue("0900 000 001"), {
+      target: { value: "0900 000 099" },
+    });
+    await press(OWNER_COPY.save);
+    await pass(500);
+    expect(line().textContent, "the old number's person").not.toContain("[Tên] Z");
+    expect(within(line()).queryByRole("button", { name: INVITE })).toBeNull();
+    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/x"]);
   });
 
   it("nothing known of an owner: no room is taken under the line", async () => {

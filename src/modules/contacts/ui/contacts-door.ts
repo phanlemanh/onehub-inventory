@@ -498,6 +498,8 @@ export function httpContactsDoor(
           ...(r.body.more === true ? { more: true } : {}),
         };
       }
+      // Row ZL-4 (migration 073): nobody saved anything, the erasure went back by itself. No newer version to read.
+      if (r.why === "conflict" && !("latest" in r.body)) return { kind: "refused", why: r.why };
       if (r.why === "conflict") {
         // A save meanwhile. The erase answer names only the version (it carries no name or number, AC-5), so the
         // whole record is read again through the list the screen reads, and the cached row is replaced by it — fields

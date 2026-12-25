@@ -9,7 +9,7 @@ import { keepsListing } from "@/modules/listings/server";
 
 import { greetingProblem } from "./greeting";
 import { Id, json, nothing, Nothing, personDoor, storable, type InboxDeps } from "./inbox-http";
-import type { LookupView } from "./relation";
+import { NAME_MS, type LookupView } from "./relation";
 import { readRelation } from "./relation-store";
 import {
   linkFound,
@@ -81,6 +81,8 @@ async function readLookup(client: DbClient, taskId: string): Promise<LookupView>
     relation,
     ...(name && { name }),
     ...(avatarUrl && { avatarUrl }),
+    ...((name || avatarUrl) &&
+      task.at && { leftMs: Math.max(0, Date.parse(task.at) + NAME_MS - Date.now()) }),
     ...(conversationId && { conversationId }),
     ...(attached && { attached }),
   };

@@ -26,6 +26,7 @@ export function GreetingBox({
   sending,
   problem,
   locked,
+  main = false,
   onSend,
   onCancel,
 }: {
@@ -37,6 +38,8 @@ export function GreetingBox({
   problem?: string | undefined;
   /** Nobody can be invited now: said in place of the button, the words stay. */
   locked?: string | undefined;
+  /** Its send is the main button of the place; a record has another one. */
+  main?: boolean;
   onSend: (greeting: string) => void;
   /** The box closes and nothing is sent. */
   onCancel: () => void;
@@ -128,7 +131,7 @@ export function GreetingBox({
                 <TouchTarget phoneOnly>
                   <InputGroupButton
                     size="sm"
-                    variant="secondary"
+                    variant={main ? "default" : "secondary"}
                     disabled={sending}
                     focusableWhenDisabled
                     onClick={send}

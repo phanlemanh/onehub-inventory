@@ -13,6 +13,7 @@ import {
   type InboxView,
   type NotSentReason,
 } from "./conversation";
+import { zaloPeopleOf } from "./relation-store";
 import { placeTask, readInboxState, type PlaceRefusal } from "./tasks";
 
 const PAGE = 50;
@@ -96,11 +97,16 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
   const found = new Set(
     talks.filter((t) => t.account === state.account && !t.numberChanged).map((t) => t.contactId),
   );
+  // Who has written, or was written to, is answered in their conversation: an invitation is for the others.
+  const spokenWith = new Set(talks.filter((t) => t.lastAt).map((t) => t.contactId));
+  const silent = owners.map((owner) => owner.id).filter((id) => !spokenWith.has(id));
+  const people = await zaloPeopleOf(client, state, silent);
   return {
     channel: state.channel,
     ...(state.gap && { gap: state.gap }),
     held: state.held,
     dayHasRoom: state.room["find-user"],
+    ...(people && { offer: people.offer }),
     conversations: talks
       .flatMap((talk) => {
         const entry = last.get(talk.id);
@@ -125,15 +131,18 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
         units: units.get(id) ?? [],
         phones,
         found: found.has(id),
+        ...(people?.relations?.[id] && { relation: people.relations[id] }),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "vi") || a.contactId.localeCompare(b.contactId)),
   };
 }
 
 /**
- * One conversation: the newest of the contact, or the one that is named. A named one is found by its own id under whatever
- * contact it stands now, so that it stays open through a merge; `contactId` does not have to be that contact. Who may read it
- * is the row rule's to say, not the address's: unknown and unreadable are answered alike.
+ * One conversation: the newest of the contact, or the one that is named; of an owner no message was exchanged with, the one
+ * of the person their relation speaks of, so that the sentence and the receiver are the same person (row ZL-4). A named one
+ * is found by its own id under whatever contact it stands now, so that it stays open through a merge; `contactId` does not
+ * have to be that contact. Who may read it is the row rule's to say, not the address's: unknown and unreadable are answered
+ * alike.
  */
 export async function readConversation(
   client: DbClient,
@@ -148,7 +157,14 @@ export async function readConversation(
       [contactId],
     )
   ).rows as ConversationState[];
-  const talk = of.conversation ? talks.find((t) => t.id === of.conversation) : talks[0];
+  const silent = talks.length > 0 && !talks.some((t) => t.lastAt);
+  const relation = silent
+    ? (await zaloPeopleOf(client, state, [contactId]))?.relations?.[contactId]
+    : undefined;
+  const named = (id: string | undefined) => talks.find((t) => t.id === id);
+  const talk = of.conversation
+    ? named(of.conversation)
+    : (named(relation?.conversationId) ?? talks[0]);
   if (!talk && of.conversation) {
     const { rows } = await client.query(
       "select contact_id from conversations where id = $1 and contact_id <> $2",

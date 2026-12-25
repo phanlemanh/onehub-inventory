@@ -3,6 +3,7 @@
 // product: the places have to hold for whatever a page lends. That nothing changes without a provider was compared byte by
 // byte when the places were added; the shape that comparison rests on is pinned here.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { valueColumn } from "@/components/candidate/column-kind";
@@ -82,6 +83,7 @@ beforeEach(() => {
     ),
     onSaved: (...a) => void calls.push(["saved", ...a, screen.queryByTestId("draft") !== null]),
     onList: (...a) => void calls.push(["list", ...a]),
+    onEdited: (...a) => void calls.push(["edited", ...a]),
   };
 });
 afterEach(cleanup);
@@ -117,9 +119,9 @@ describe("the owner part", () => {
     inCharge: true,
     ...more,
   });
-  const door = (owners: OwnerRow[], add?: OwnerDoor["add"]) =>
+  const door = (owners: OwnerRow[], add?: OwnerDoor["add"], mine = true) =>
     ({
-      list: async () => ({ mine: true, owners }),
+      list: async () => ({ mine, owners }),
       add:
         add ?? (async () => ({ kind: "saved", owner: owners[0], linkedExisting: true }) as const),
       edit: async () => ({ kind: "refused", why: "fault" }),
@@ -134,9 +136,13 @@ describe("the owner part", () => {
       </section>
     );
   }
-  const show = async (of: OwnerDoor, lent: PersonSlots | null = slots) => {
+  const show = async (
+    of: OwnerDoor,
+    lent: PersonSlots | null = slots,
+    roles: ComponentProps<typeof SessionRoles>["roles"] = ["ListAgent"],
+  ) => {
     render(
-      <SessionRoles roles={["ListAgent"]}>
+      <SessionRoles roles={roles}>
         <OwnerDoorProvider live={false} door={of} words={WORDS}>
           <PersonSlotsProvider slots={lent}>
             <Part />
@@ -157,6 +163,13 @@ describe("the owner part", () => {
       "block not under the number",
     ).toBe(true);
     expect(lines()[1]!.className).toContain("flex");
+  });
+
+  it("a unit somebody else keeps: the lender is told that it is not the viewer's", async () => {
+    await show(door([owner(1)], undefined, false), slots, ["TeamLead", "ListAgent"]);
+    await menu(lines()[0]!);
+    fireEvent.click(screen.getByRole("menuitem", { name: "lent-action" }));
+    expect(calls).toEqual([["action", expect.objectContaining({ contactId: "c1", kept: false })]]);
   });
 
   it("in «…» right after the edit item, told who is the owner of a unit one keeps", async () => {

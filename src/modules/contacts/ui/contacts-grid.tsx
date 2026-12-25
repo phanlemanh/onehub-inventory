@@ -115,7 +115,7 @@ import {
   type ContactWrite,
   type ContactsDoor,
 } from "./contacts-door";
-import { usePersonSlots, type PersonSlots, type SlotPerson } from "./person-slots";
+import { tellEdited, usePersonSlots, type PersonSlots, type SlotPerson } from "./person-slots";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -187,6 +187,12 @@ const typesText = (w: ContactsWords, types: readonly ContactType[]) =>
 
 /** The field of the number column, whose filter also finds a contact by a whole number. */
 const PHONE_FIELD = "custom.phone" as const;
+/** As much of a contact's numbers as the list holds. */
+const drawnOf = (c: ContactRow) => ({
+  id: c.id,
+  version: c.version,
+  number: `${c.phoneTail} ${c.phoneCount}`,
+});
 const TYPES_FIELD = "custom.contactTypes" as const;
 
 /**
@@ -1203,7 +1209,11 @@ export function ContactsGrid({
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
-  const refresh = () => setContacts(door.rows());
+  const refresh = () => {
+    const now = door.rows();
+    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));
+    setContacts(now);
+  };
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);

@@ -310,6 +310,7 @@ describe("how a lookup ended", () => {
         relation: "none",
         name: "[Tên]",
         avatarUrl: "https://s120.example.test/a.jpg",
+        leftMs: 0,
       },
     ],
     [
@@ -324,6 +325,25 @@ describe("how a lookup ended", () => {
     expect(await res.json(), "an answer called a silence").toEqual(answer);
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
+
+  it.each([
+    ["a minute ago", 60_000, 60_000],
+    ["more than two minutes ago, and still in the answer", 130_000, 0],
+  ])(
+    "a name and a picture come with what is left of their two minutes: ended %s",
+    async (...of) => {
+      const [, ago, leftMs] = of;
+      vi.useFakeTimers({ now: new Date("2026-12-24T07:00:00Z"), toFake: ["Date"] });
+      try {
+        const at = new Date(Date.now() - ago).toISOString();
+        const task = { ...found({ name: "[Tên]" }), at };
+        const { h } = harness({ ...FINE, messaging_read_task: task });
+        expect(await (await h.result(request("GET"), TASK)).json()).toMatchObject({ leftMs });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("found and tied: the conversation to invite in, and never the id of the person", async () => {
     const { h, queries } = harness({

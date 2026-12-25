@@ -115,6 +115,9 @@ export type ZaloOffer = {
  */
 export type ZaloPeople = { offer: ZaloOffer; relations: Record<string, RelationView> | null };
 
+/** A name and a picture are read for two minutes after the lookup ended, on the server and on the page alike (AC-8). */
+export const NAME_MS = 120_000;
+
 /** What the person who pressed reads of a lookup. The id of the person it found never leaves the server. */
 export type LookupView =
   | { state: "going" }
@@ -127,6 +130,8 @@ export type FoundView = {
   relation: Relation;
   name?: string;
   avatarUrl?: string;
+  /** How much longer the server lets the name and the picture be read: no page keeps them past it (AC-8). */
+  leftMs?: number;
   /** Where an invitation would go; absent while the person is tied to no owner of a unit one keeps. */
   conversationId?: string;
   /** The person belongs to another contact of the brokerage. */

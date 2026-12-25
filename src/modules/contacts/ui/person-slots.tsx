@@ -33,6 +33,8 @@ export interface PersonSlots {
   onSaved: (listingId: string, contactId: string) => void;
   /** The list was read again, with what the page reads beside it. */
   onList: (beside: unknown) => void;
+  /** What the page draws of this contact is newer than before; `renumbered` when the number itself is seen to be another. */
+  onEdited: (contactId: string, renumbered: boolean) => void;
 }
 
 const SlotsContext = createContext<PersonSlots | null>(null);
@@ -45,6 +47,26 @@ export function PersonSlotsProvider({
   children: ReactNode;
 }) {
   return <SlotsContext value={slots}>{children}</SlotsContext>;
+}
+
+/** One contact as a page draws it: enough to see that it was edited, never the number. */
+type Drawn = { id: string; version: number | undefined; number: string };
+
+/**
+ * Tells the lender of the slots about every contact that is drawn anew after an edit, whoever made it and wherever: what was
+ * known of the person behind the old number is not known of the new one.
+ */
+export function tellEdited(
+  slots: PersonSlots | null,
+  before: readonly Drawn[],
+  after: readonly Drawn[],
+): void {
+  if (!slots) return;
+  const was = new Map(before.map((d) => [d.id, d]));
+  for (const now of new Map(after.map((d) => [d.id, d])).values()) {
+    const old = was.get(now.id);
+    if (old && old.version !== now.version) slots.onEdited(now.id, old.number !== now.number);
+  }
 }
 
 export const usePersonSlots = (): PersonSlots | null => use(SlotsContext);

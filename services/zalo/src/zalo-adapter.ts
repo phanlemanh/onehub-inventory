@@ -132,7 +132,9 @@ function requests(
       log("friendship", { isFriend, isRequested, isRequesting });
       if (isFriend === 1) return "friend";
       if (isRequesting === 1) return "asked";
-      return isRequested === 1 ? "asked-us" : "none";
+      if (isRequested === 1) return "asked-us";
+      // Strangers only when Zalo says all three: one it left out may be the one that matters.
+      return isFriend === 0 && isRequested === 0 && isRequesting === 0 ? "none" : "unknown";
     } catch {
       return "unknown"; // the person was found; only the friendship is not known
     }

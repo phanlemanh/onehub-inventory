@@ -2,12 +2,19 @@
 
 // What one page knows of the owners on the network (row ZL-4): what was read with the page, and what this person's own presses
 // brought since. It asks the network only on a press, one owner at a time (SP-3). Names and pictures live here, in memory, and
-// go when the record leaves the screen; nothing is written in the browser's storage.
+// go when the record leaves the screen, two minutes after the lookup ended at the latest (AC-8); nothing is written in the
+// browser's storage.
 import { createContext, use, useSyncExternalStore } from "react";
 
 import { notifyResult } from "@/components/templates/notify";
 
-import type { FoundView, LookupView, RelationView, ZaloPeople } from "../../relation";
+import {
+  NAME_MS,
+  type FoundView,
+  type LookupView,
+  type RelationView,
+  type ZaloPeople,
+} from "../../relation";
 import { lookupSentence } from "../inbox/copy";
 import type { Drafts } from "../inbox/drafts";
 import { ask } from "../inbox/inbox-api";
@@ -36,6 +43,8 @@ export type Box = {
 type End = {
   taskId?: string;
   found?: FoundView;
+  /** When the name and the picture go, wherever they are shown by then. */
+  until?: number;
   said?: string;
   missed?: true;
   /** Nobody is signed in any more: nothing else is asked. */
@@ -72,6 +81,14 @@ export const viewOf = ({ attached, conversationId, relation }: FoundView): Relat
   ...(conversationId && { conversationId }),
 });
 
+/** A timer stands still while the computer sleeps, so the clock is looked at this often. */
+const CLOCK_MS = 5_000;
+function at(until: number, over: () => void): void {
+  const left = until - Date.now();
+  if (left <= 0) over();
+  else setTimeout(() => at(until, over), Math.min(left, CLOCK_MS));
+}
+
 export class People {
   private state: State;
   private listeners = new Set<() => void>();
@@ -81,6 +98,8 @@ export class People {
   private savedAs = new Map<Typed, string>();
   /** The owners the server said are not this person's: only the server's own word brings one back. */
   private barred = new Set<string>();
+  /** How many times each owner was edited: what was asked before an edit speaks of the number before it. */
+  private edits = new Map<string, number>();
   /** Nobody is signed in any more, as far as the last answer goes. */
   out = false;
 
@@ -162,11 +181,37 @@ export class People {
     };
   };
 
+  /**
+   * The contact was edited. The person behind the old number is not the new one's: seen to be another number, they go at once;
+   * otherwise our own server says whether it is still them, and nothing stays when it does not say. The network is not asked.
+   */
+  edited = (contactId: string, renumbered: boolean) => {
+    if (!this.state.relations?.[contactId]) return;
+    this.edits.set(contactId, (this.edits.get(contactId) ?? 0) + 1);
+    if (renumbered) this.forget(contactId);
+    void this.read(contactId).then((said) => {
+      if (!said) this.forget(contactId);
+    });
+  };
+  private forget(contactId: string) {
+    const { relations, spots, boxes } = this.state;
+    if (!relations?.[contactId]) return;
+    this.put({
+      relations: { ...relations, [contactId]: NEVER },
+      spots: { ...spots, [contactId]: spots[contactId]?.looking ? { looking: true } : {} },
+      // An invitation on its way is not called back by closing its box: the box says what became of it.
+      ...(!boxes[contactId]?.sending && { boxes: without(boxes, contactId) }),
+    });
+  }
+
   /** Our own server's word on one owner; the network is not asked. False when it did not answer. */
   read = async (contactId: string): Promise<boolean> => {
+    const edits = this.edits.get(contactId);
     const answer = await ask<Omit<ZaloPeople, "relations"> & { relation: RelationView }>(
       `/relations/${contactId}`,
     );
+    // Asked before an edit: the read that the edit started speaks for the contact as it is now.
+    if (edits !== this.edits.get(contactId)) return true;
     if (answer.ok) {
       this.out = false;
       this.barred.delete(contactId);
@@ -180,7 +225,10 @@ export class People {
   look = async (contactId: string) => {
     if (this.state.spots[contactId]?.looking) return;
     this.spot(contactId, { looking: true });
-    await this.land(contactId, await this.lookup("/lookups/contact", { contactId }));
+    const edits = this.edits.get(contactId);
+    const end = await this.lookup("/lookups/contact", { contactId });
+    // It looked for the number before the edit: only what our own server says now is shown.
+    await this.land(contactId, edits === this.edits.get(contactId) ? end : {});
   };
 
   /** What a lookup came to, at the owner it is about. */
@@ -194,13 +242,17 @@ export class People {
     }
     // Nobody looks at this owner any more: the name and the picture are for the one visit.
     const seen = this.blocks.get(contactId) !== 0;
+    const { found, until = 0 } = end;
+    const card = seen && found && !this.out && !this.barred.has(contactId) && cardOf(found);
     this.spot(contactId, {
-      ...(seen &&
-        end.found &&
-        !this.out &&
-        !this.barred.has(contactId) && { card: cardOf(end.found) }),
+      ...(card && { card }),
       ...(seen && end.said && { said: end.said, ...(!end.missed && { failed: true }) }),
     });
+    if (card)
+      at(until, () => {
+        const { card: now, ...spot } = this.state.spots[contactId] ?? {};
+        if (now === card) this.spot(contactId, spot);
+      });
   }
 
   private async lookup(path: string, body: object): Promise<End> {
@@ -219,7 +271,8 @@ export class People {
     let barred = false;
     const end = await ended<LookupView>(`/lookups/${taskId}`, () => (barred = true));
     if (end === "signed-out") return this.signedOut();
-    if (end?.state === "found") return { taskId, found: end };
+    if (end?.state === "found")
+      return { taskId, found: end, until: Date.now() + (end.leftMs ?? NAME_MS) };
     const why = end?.state === "going" ? "unclear" : end?.state === "ended" ? end.why : undefined;
     return {
       taskId,
@@ -250,7 +303,16 @@ export class People {
     this.savedAs.delete(typed);
     if (contactId) await this.tie(contactId, end);
     // Another number is in the field by now: this answer is about nobody on the screen.
-    else if (this.state.typed[listingId] === typed) this.type(listingId, { digits, end });
+    else if (this.state.typed[listingId] === typed) {
+      const shown: Typed = { digits, end };
+      this.type(listingId, shown);
+      if (end.found && end.until)
+        at(end.until, () => {
+          const { name: _name, avatarUrl: _avatar, ...found } = end.found!;
+          if (this.state.typed[listingId] === shown)
+            this.type(listingId, { digits, end: { ...end, found } });
+        });
+    }
   };
   /** The number in the field is another one, or the field is gone. */
   retype = (listingId: string, digits: string) => {

@@ -243,6 +243,16 @@ describe("erase dialog (row 18b, AC-1)", () => {
     expect(versions).toEqual([ROW.version, ROW.version]);
   });
 
+  // Row ZL-4 (migration 073): the person's conversation moved while the erasure was being saved, so it went back whole.
+  // Nobody saved anything, so nobody is named, and the same press sent again finds who has to be told.
+  it("the erasure went back by itself: it says not erased, names nobody, and pressing again sends the same version", async () => {
+    const { versions } = await pressTwice(
+      { kind: "refused", why: "conflict" },
+      C.erase.notErased(WORDS.erase),
+    );
+    expect(versions).toEqual([ROW.version, ROW.version]);
+  });
+
   it("after a conflict with a removal alone, the name and number are the ones shown: pressing again erases", async () => {
     const { versions } = await pressTwice(
       { kind: "refused", why: "conflict", by: BY, latest: ROW.version + 1, gone: "removed" },

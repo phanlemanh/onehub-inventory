@@ -4,7 +4,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 import { formatDate } from "@/lib/format";
 
-import type { RelationView, Says } from "../../relation";
+import type { RelationView, Says, ZaloOffer } from "../../relation";
 import { LIMITS, type NotDone } from "../../service-protocol";
 import { expired, INBOX_COPY, lookupSentence, NOT_DONE, OURS } from "../inbox/copy";
 import type { LookupReason } from "../inbox/use-inbox";
@@ -34,6 +34,9 @@ export const PERSON_COPY = {
   inviteFull: `${LABELS.Today.pref} sàn đã hết lượt mời kết bạn.`,
   expired: (admins: string[] | undefined) =>
     expired({ state: "expired", ...(admins && { admins }) }),
+  /** Where the connection is known at any moment, in place of the button (the inbox). */
+  noInvite: (offer: ZaloOffer) =>
+    `Chưa mời được: ${offer.state === "lost" ? NOT_DONE.offline : expired(offer)}`,
   sent: (name: string) => `${LABELS.Sent.pref} lời mời kết bạn tới ${name}.`,
 } as const;
 
