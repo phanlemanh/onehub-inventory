@@ -7,11 +7,10 @@ import { readContactPhones } from "@/modules/contacts/server";
 import type { DbClient } from "@/modules/identity/server";
 import { keepsListing } from "@/modules/listings/server";
 
-import { lookupScope } from "./conversation-store";
 import { greetingProblem } from "./greeting";
 import { Id, json, nothing, Nothing, personDoor, storable, type InboxDeps } from "./inbox-http";
 import { NAME_MS, type LookupView } from "./relation";
-import { readRelation } from "./relation-store";
+import { lookupScope, readRelation } from "./relation-store";
 import {
   linkFound,
   placeTask,

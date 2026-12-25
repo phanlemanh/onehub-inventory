@@ -9,10 +9,14 @@ import type { DbClient } from "@/modules/identity/server";
 import { openingGreeting } from "./greeting";
 import { readRelation, readRelations, readZaloOffer, readZaloPeople } from "./relation-store";
 
-const client = (state: object | null) =>
+const client = (state: object | null, scope: string | null = "own") =>
   ({
     query: async (sql: string) => ({
-      rows: sql.includes("companies") ? [{ name: "[Tên]" }] : [{ answer: state }],
+      rows: sql.includes("companies")
+        ? [{ name: "[Tên]" }]
+        : sql.includes("findOwnerOnZalo")
+          ? [{ scope }]
+          : [{ answer: state }],
     }),
   }) as unknown as DbClient;
 const room = { "find-user": true, "ask-friend": false };
@@ -32,6 +36,12 @@ it.each(["connected", "lost"])("%s: the room of the day and the greeting", async
     inviteRoom: false,
     greeting: openingGreeting("[Tên]"),
   });
+});
+
+it("whoever reads the inbox and looks nobody up: nothing to show, on the page too (row ZL-3)", async () => {
+  const admin = client(row("connected", { account: "acc" }), null);
+  expect(await readZaloOffer(admin)).toBeNull();
+  expect(await readZaloPeople(admin)).toBeNull();
 });
 
 it("expired: who can scan again, and never the account", async () => {

@@ -13,8 +13,16 @@ export async function readZaloOffer(client: DbClient): Promise<ZaloOffer | null>
   return offerOf(client, await readInboxState(client));
 }
 
+/** How far the person of the session looks owners up: of the units they keep, or of the whole brokerage. */
+export async function lookupScope(client: DbClient): Promise<"own" | "company" | null> {
+  const { rows } = await client.query("select app.allowed('findOwnerOnZalo') as scope");
+  return (rows as { scope: "own" | "company" | null }[])[0]?.scope ?? null;
+}
+
+/** Reading the inbox is not enough: a company admin reads every conversation and looks nobody up (row ZL-3). */
 async function offerOf(client: DbClient, inbox: InboxState | null): Promise<ZaloOffer | null> {
-  if (!inbox || inbox.channel.state === "not-connected") return null;
+  if (!inbox || inbox.channel.state === "not-connected" || !(await lookupScope(client)))
+    return null;
   const { state, admins } = inbox.channel;
   return {
     state,

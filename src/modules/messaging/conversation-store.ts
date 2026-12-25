@@ -17,7 +17,7 @@ import {
 } from "./conversation";
 import { lockView, type LockFacts, type LockView, type OpenFacts } from "./lock";
 import type { InCharge } from "./places";
-import { zaloPeopleOf } from "./relation-store";
+import { lookupScope, zaloPeopleOf } from "./relation-store";
 import { placeTask, readInboxState, type PlaceRefusal } from "./tasks";
 
 const PAGE = 50;
@@ -305,12 +305,6 @@ async function lockOf(
     addNumber: contactId !== null && (await mayAddNumber(client, contactId)),
   });
   return lock ? { lock } : {};
-}
-
-/** How far the person of the session looks owners up: of the units they keep, or of the whole brokerage. */
-export async function lookupScope(client: DbClient): Promise<"own" | "company" | null> {
-  const { rows } = await client.query("select app.allowed('findOwnerOnZalo') as scope");
-  return (rows as { scope: "own" | "company" | null }[])[0]?.scope ?? null;
 }
 
 /** Whether the person of the session may look up the numbers of this contact; of somebody at none, who may for the whole company. */

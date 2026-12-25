@@ -484,7 +484,10 @@ describe("beside the contacts", () => {
     expect(Object.keys((await list(w, "X", "own")).beside!.relations!)).toEqual([theirs]);
     // Row ZL-3 (AC-2): a team lead has the owners of every unit. Somebody who only buys is in the list and not in the column.
     const buyer = await contact(w, [number(13)]);
-    await w.db.owner.query("update contacts set contact_types = '{Buyer}' where id = $1", [buyer]);
+    await w.db.owner.query(
+      "update contacts set contact_types = '{Buyer}', version = version + 1 where id = $1",
+      [buyer],
+    );
     const lead = await list(w, "TL", "company");
     expect(lead.contacts.map((c) => c.id).sort()).toEqual([mine, theirs, buyer].sort());
     expect(Object.keys(lead.beside!.relations!).sort()).toEqual([mine, theirs].sort());
