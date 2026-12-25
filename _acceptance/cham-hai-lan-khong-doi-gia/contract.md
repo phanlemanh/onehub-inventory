@@ -5,7 +5,9 @@ slug: cham-hai-lan-khong-doi-gia
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-26
 design_doc: _acceptance/cham-hai-lan-khong-doi-gia/design.md
 owner: phanlemanh@gmail.com
 ---
