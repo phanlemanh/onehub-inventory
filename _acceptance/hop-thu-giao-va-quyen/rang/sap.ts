@@ -4,13 +4,16 @@ const FELL: readonly RegExp[] = [
   /\bexpected 500 to\b/,
   /\bto (?:include|contain) 500\b/,
   /\bexpected \[ 500, /,
+  /\bexpected \[ [^[\]{}]*\b500\b[^[\]{}]* \] to\b/,
   /^\+\s+"?status"?: 500\b/m,
   /^\+\s+500,?$/m,
   /\b(?:Received|Expected value):\s+500\b/,
   /(?:expected|^\+.*|Received.*)['" ]+server-error\b/m,
   /\b(?:Type|Reference|Syntax|Range)Error\b/,
   /\bsyntax error at\b|\b(?:function|column|relation|operator|type) \S.* does not exist\b|\bhas no field\b/,
-  /\b42(?:601|703|804|883|P01|P02|P10|P13)\b/,
+  // A code of Postgres that says the statement itself is wrong. Not among them: what a guard raises (42501, 22023, P0001) and what a
+  // constraint refuses with (23503, 23505, 23514); the database has answered there.
+  /(?:\bexpected (?:\[ )?|\bto (?:include|contain) |^\+\s+(?:"?\w+"?: )?|\b(?:Received|Expected value):\s+)['"](?!42501|22023|P0001)(?:(?:0A|21|22|25|2F|42|P0|XX)[0-9A-Z]{3}|23502|55000)['"]/m,
 ];
 /** The part that shows it, or null when the red assertion got an answer. */
 export function fellOver(said: string): string | null {
@@ -20,6 +23,9 @@ export function fellOver(said: string): string | null {
   }
   return null;
 }
+
+/** A line under the first that says what the assertion got: a difference, or what playwright writes out. */
+const GOT = /^[+-] |^\s*(?:Received|Expected value):/;
 
 /** What vitest prints of each assertion that carries these words, from its first line to the next one, without the code around it. */
 export function assertionsWith(out: string, want: string): string[] {
@@ -31,7 +37,7 @@ export function assertionsWith(out: string, want: string): string[] {
     else if (!/^\s*(?:❯|\d+\|)/.test(line)) parts.at(-1)?.push(line);
   }
   return parts
-    .map((lines) => lines.filter((line, n) => n === 0 || /^[+-] /.test(line)).join("\n"))
+    .map((lines) => lines.filter((line, n) => n === 0 || GOT.test(line)).join("\n"))
     .filter((said) => said.split("\n").some((line) => !line.startsWith("- ") && line.includes(want)));
 }
 
@@ -43,12 +49,23 @@ const KNOWN: readonly [said: string, fell: boolean][] = [
   ["Error: x\n\nExpected value: 500\nReceived array: [403, 404]", true],
   ["AssertionError: x: expected [ 500, 500 ] to deeply equal [ 200, 409 ]\n-   200,\n+   500,", true],
   ["AssertionError: x: expected [ 500, { error: 'server-error' } ] to deeply equal [ 200, {} ]", true],
+  ["AssertionError: x: expected [ 200, 500 ] to include 409", true],
+  ["AssertionError: x: expected [ 200, 409 ] to include 201", false],
   ["AssertionError: x: expected 'server-error' to be 'stale'", true],
   ['error: column "kept_by" does not exist', true],
   ["error: messaging_nobody_left_behind: the conversation moved", false],
   ["AssertionError: x: expected [ 200, { price: 500 } ] to deeply equal [ 404, {} ]", false],
   ["AssertionError: x\n+   1500,", false],
   ["AssertionError: x: expected '42883' to be '42501'", true],
+  ["AssertionError: x: expected '42702' to be '42501'", true],
+  ["AssertionError: x: expected '23502' to be '42501'", true],
+  ["AssertionError: x: expected 'P0002' to be undefined", true],
+  ['AssertionError: x: expected { why: \'22P02\' } to deeply equal { taskId: \'a\' }\n+   "why": "22P02",', true],
+  ["Error: x\n\nExpected: 409\nReceived: 500", true],
+  ["Error: x\n\nExpected: 409\nReceived: 200", false],
+  ["AssertionError: x: expected '23505' to be '42501'", false],
+  ["AssertionError: x: expected '22023' to be '42501'", false],
+  ["AssertionError: x: expected '42501' to be '42883'", false],
   ["AssertionError: x\n+ TypeError: Cannot read properties of null", true],
   ["AssertionError: E reply kept went through: expected 202 to be 409", false],
   ["AssertionError: x: expected '42501' to be undefined", false],
@@ -76,7 +93,10 @@ const COUNTS: readonly [want: string, times: number][] = [
   ["words of the code", 0],
 ];
 export const misread = (): string[] => [
-  ...KNOWN.filter(([said, fell]) => (fellOver(said) !== null) !== fell).map(([said]) => said),
+  // As the browser's breaks read it, whole, and as the others do, through what is kept of an assertion.
+  ...KNOWN.filter(([said, fell]) =>
+    [said, assertionsWith(said, "").join("\n")].some((read) => (fellOver(read) !== null) !== fell),
+  ).map(([said]) => said),
   ...COUNTS.filter(([want, times]) => assertionsWith(PRINTED, want).length !== times).map(
     ([want]) => want,
   ),

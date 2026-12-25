@@ -104,6 +104,8 @@ function red({ name, want, check: [file, only] }, dir, env) {
   const pinned = r.status === 0 ? [] : assertionsWith(r.out, want);
   if (pinned.some((said) => !fellOver(said))) {
     console.log(`${name}: red with «${want}»`);
+    // The whole of it: another reader of what is red is then tried on the log, without running the breaks again.
+    console.log(pinned.join("\n").replace(/^/gm, "    | "));
     return true;
   }
   if (pinned.length > 0) {
