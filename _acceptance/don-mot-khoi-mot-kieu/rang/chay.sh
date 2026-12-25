@@ -20,7 +20,7 @@ case "${1:-}" in
     web "pending · "
     ;;
   call)
-    vt "$T/call.test.tsx"
+    vt "$T/call.test.tsx" "$T/call-today.test.tsx"
     npx vitest run --config vitest.db.config.ts tests/db/don-mot-kieu-goi.db.test.ts --reporter=verbose
     web "call · "
     ;;

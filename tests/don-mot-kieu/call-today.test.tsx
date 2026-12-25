@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+// Row NQ-C, AC-6, on the Today screen itself: the mark of a lost answer lives above the sheet, so closing the sheet and
+// opening it again on the same unit still says «look first». `call.test.tsx` mounts the memory by hand and would stay
+// green if Today held it in the wrong place. Both ways in: «Ghi cuộc gọi» on a wide screen, «Gọi» on a phone, which
+// reveals the number, keeps the call for the tab and moves the card when the sheet closes.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Listing } from "@/generated/ontology";
+import { LABELS, type ConceptCode } from "@/generated/labels";
+import { OwnerDoorProvider, type OwnerDoor, type OwnerWords } from "@/modules/contacts/ui";
+import type { ListingSaveDoor, SaveOutcome, TodayQueue } from "@/modules/listings";
+import { SessionRoles } from "@/modules/identity/ui";
+import { CALL_COPY as C } from "@/modules/listings/ui/record-parts/call-copy";
+import { TodayScreen } from "@/modules/workspace/ui/today-screen";
+
+import { setWidth } from "../hom-nay-kho";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
+
+const w = (code: ConceptCode) => (LABELS[code] as { pref: string }).pref;
+const unit = (n: number): Listing => ({
+  id: `l-00${n}`,
+  companyId: "co-a",
+  buildingName: "[Toà]",
+  unitNumber: `A-0${n}`,
+  standardStatus: "Active",
+  listPrice: 3_000_000_000,
+  listAgentKey: "agent-a",
+  version: 1,
+});
+const QUEUE: TodayQueue = {
+  held: 2,
+  due: 2,
+  items: [1, 2].map((n) => ({
+    listing: unit(n),
+    heldDays: null,
+    reason: "never-confirmed",
+    revealedAt: null,
+  })),
+};
+
+const WORDS: OwnerWords = {
+  title: "Chủ nhà",
+  add: "Thêm chủ nhà",
+  reveal: "Hiện số",
+  remove: "Bỏ chủ nhà",
+  name: "Tên chủ nhà",
+  phone: "Số chủ nhà",
+  seller: "Bên bán",
+  landlord: "Bên cho thuê",
+  unit: "Căn",
+  erased: "Xoá theo yêu cầu",
+};
+/** Every unit has one owner with a number, so a phone reveals and dials it. */
+const owners: OwnerDoor = {
+  list: async (id) => ({
+    mine: true,
+    owners: [
+      {
+        id: `o-${id}`,
+        contactId: "c-1",
+        fullName: "[Tên]",
+        contactType: "Seller",
+        phoneTail: "012",
+      },
+    ],
+  }),
+  reveal: async () => ({ kind: "shown", phones: ["0900 000 012"] }),
+  add: async () => ({ kind: "refused", why: "fault" }),
+  remove: async () => ({ kind: "refused", why: "fault" }),
+};
+
+/** Opens the sheet of one unit, saves «keeps the price», reads what the sheet says, and closes it. */
+async function call(id: string, way: RegExp): Promise<string> {
+  const card = document.querySelector<HTMLElement>(`[data-listing="${id}"]`)!;
+  fireEvent.click(within(card).getByRole("button", { name: way }));
+  const keep = await screen.findByRole("button", { name: new RegExp(C.choice.keep) });
+  if (keep.getAttribute("aria-pressed") !== "true") fireEvent.click(keep);
+  fireEvent.click(screen.getByRole("button", { name: C.save }));
+  const problem = () => document.querySelector("[data-slot=call-problem]")?.textContent;
+  await waitFor(() => expect(problem()).toBeTruthy());
+  const said = problem()!;
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  return said;
+}
+
+/** The Today screen whose door loses the first answer and refuses the second save. */
+function show() {
+  const answers: SaveOutcome[] = [{ kind: "offline" }, { kind: "conflict" }];
+  const save = vi.fn<ListingSaveDoor["save"]>(async () => answers.shift()!);
+  const dial = vi.fn();
+  render(
+    <SessionRoles roles={["ListAgent"]}>
+      <OwnerDoorProvider live={false} door={owners} words={WORDS}>
+        <TodayScreen
+          state={{ kind: "ready", data: { queue: QUEUE } }}
+          door={{ save }}
+          dial={dial}
+        />
+      </OwnerDoorProvider>
+    </SessionRoles>,
+  );
+  return { dial, ids: () => save.mock.calls.map(([r]) => r.id) };
+}
+
+beforeEach(() => sessionStorage.clear());
+afterEach(cleanup);
+
+describe.each([
+  { at: "wide screen", phone: false, way: /^Ghi cuộc gọi · /, dials: 0 },
+  { at: "phone", phone: true, way: /^Gọi · /, dials: 2 },
+])("Today, $at", ({ phone, way, dials }) => {
+  beforeEach(() => setWidth(phone));
+
+  it("the same unit opened again after a lost answer: a refusal says look at the history first", async () => {
+    const today = show();
+    await call("l-001", way);
+    const said = await call("l-001", way);
+    expect(today.ids()).toEqual(["l-001", "l-001"]);
+    expect(today.dial).toHaveBeenCalledTimes(dials);
+    expect(said, "Today asked to save again a call that may be saved").toContain("Lịch sử");
+  });
+
+  it("control: another unit refused after a lost answer says it changed elsewhere", async () => {
+    const today = show();
+    await call("l-001", way);
+    const said = await call("l-002", way);
+    expect(today.ids()).toEqual(["l-001", "l-002"]);
+    expect(said, "another unit told as a lost answer").toBe(C.failed("conflict", w));
+  });
+});
