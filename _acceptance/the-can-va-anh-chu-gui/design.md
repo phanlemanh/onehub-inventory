@@ -83,7 +83,7 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 - Dưới nút thêm không có câu nhắc dài; ảnh lớn cho người bấm nhìn rõ trước khi lấy.
 - Chủ nhà đòi xoá dữ liệu: Trưởng nhóm bấm lệnh sẵn có. Tin, địa chỉ ảnh và dấu «đã đưa» mất cùng cuộc trò chuyện (ZL-2). **Ảnh đã vào căn (Hỏi-3)**, lối khuyên: ảnh
   còn ở Nội bộ do chính người ấy gửi thôi đọc được ngay trong lần xoá, không hoàn tác được, và byte bị xoá liền sau đó, không chờ 30 ngày; ảnh người phụ trách đã chuyển sang «Gửi được» là ảnh của căn
-  đang chào nên ở lại. Hộp xoá cho thấy từng ảnh ở lại ấy, thu nhỏ, kèm mã căn và lối mở đúng ảnh, TRƯỚC khi bấm: xoá xong thì dấu nguồn mất, không còn cách nào tìm ra ảnh nào từng là của người ấy. Ảnh đã gỡ khỏi căn mà byte còn trong 30 ngày cũng bị xoá hẳn. Ảnh tải tay không
+  đang chào nên ở lại; căn đã xoá thì không ai dùng ảnh nữa nên ảnh mất luôn, dù ở ngăn nào (chủ kho: «Xoá luôn», 25/12). Hộp xoá cho thấy từng ảnh ở lại ấy, thu nhỏ, kèm mã căn và lối mở đúng ảnh, TRƯỚC khi bấm: xoá xong thì dấu nguồn mất, không còn cách nào tìm ra ảnh nào từng là của người ấy. Ảnh đã gỡ khỏi căn mà byte còn trong 30 ngày cũng bị xoá hẳn. Ảnh tải tay không
   có dấu nguồn nên không tự tìm ra được; đây là giới hạn đã có từ trước.
 - Byte trên bản thật nằm ở kho tệp, không cùng giao dịch với cơ sở dữ liệu. Vì vậy thứ tự là: chặn đọc trước, trong cùng lần xoá; xoá byte sau; xoá hỏng thì lần dọn kế tiếp
   làm nốt, ảnh vẫn không ai đọc được.
