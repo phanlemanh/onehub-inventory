@@ -1,4 +1,4 @@
-// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 077 is there for nothing. Company B is a mirror of
+// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 078 is there for nothing. Company B is a mirror of
 // company A (giao-guong-world.ts); A is asked everything before the mirror is there and after, and then once more without each of the
 // conditions, one at a time.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -38,6 +38,7 @@ import {
   poll,
   rows,
   saw,
+  send,
   talk,
   unit,
 } from "./hop-thu-world";
@@ -132,6 +133,9 @@ async function scene() {
   const asked = await askFriend(w, "TL", conversation);
   expect(asked).toEqual({ taskId: expect.any(String) });
   const waits = await lookUp(w, "TL", N1);
+  // LA asked about the unit (row ZL-5).
+  const about = await send(w, "LA", conversation, "x", { listingId: listing });
+  expect(about.entryId).toBeDefined();
   // Two look at it now, one looked long ago; the old stranger's line is past its days.
   for (const who of ["TL", "LA", "X"] as const)
     await ask(w, who, "select app.messaging_here($1)", [conversation]);
@@ -207,6 +211,7 @@ async function scene() {
       own: own.id,
     },
     listings: { listing, free },
+    questions: { about: about.entryId! },
   };
 }
 
@@ -235,6 +240,7 @@ const BESIDE_AN_ID: Record<string, string> = {
   "mark_same_number_for_erase #7": "c.id = coalesce(v.contact_id, v.saved_contact)",
   "mark_same_number_for_erase #8": "v.earlier_contact_ids && v_chain",
   "mark_same_number_for_erase #9": "x.id = any (v_marked)",
+  "messaging_ask_refusal #1": "o.listing_id = l.id",
   "messaging_assign #3": "e.id = v_talk.assignment",
   "messaging_calls #1":
     "e.owner_contact_id in (select s.side from app.messaging_sides(p_company, p_contact) s)",
@@ -255,10 +261,13 @@ const BESIDE_AN_ID: Record<string, string> = {
   "messaging_follow_contact #20": "t.contact_id = new.id",
   "messaging_judge #1": "j.contact_id = about",
   "messaging_number_withheld #1": "o.contact_id = n.contact_id",
+  // The conversation only names the contact here, and messaging_ask_refusal and messaging_refusal both ask for the brokerage again.
+  "messaging_may_send #2": "v.id = p_conversation",
   "messaging_one_assignment #1": "v.contact_id = p_contact",
   "messaging_one_assignment #2": "e.id = v_last.assignment",
   "messaging_one_assignment #3": "v.contact_id = p_contact",
   "messaging_pointed #3": "c.id = app.messaging_kept(t.company_id, t.saved_contact)",
+  "messaging_place_task #5": "e.conversation_id = v_talk.id",
   "messaging_proven_sides #1": "j.contact_id = v_here",
   "messaging_refusal #1": "v.id = p_conversation",
   "messaging_right_holds #2": "v.id = p_conversation",
@@ -287,7 +296,7 @@ const OFFSETS = [30, -900];
 
 describe("san kia la mot ban y het", () => {
   it("nothing of it is told to A or changed by A, and without any one condition something is", async () => {
-    const all = await conditions(w, /^07[4-7]_/);
+    const all = await conditions(w, /^07[4-8]_/);
     const names = all.map((c) => c.name);
     const known = [
       ...Object.keys(BESIDE_AN_ID),

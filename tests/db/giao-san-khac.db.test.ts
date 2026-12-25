@@ -25,7 +25,7 @@ vi.mock("server-only", () => ({}));
 
 const DIR = "db/migrations";
 const SQL = readdirSync(DIR)
-  .filter((file) => /^07[4-7]_.*\.sql$/.test(file))
+  .filter((file) => /^07[4-8]_.*\.sql$/.test(file))
   .sort()
   .map((file) => readFileSync(`${DIR}/${file}`, "utf8").replace(/--.*$/gm, ""))
   .join("\n");
@@ -38,7 +38,7 @@ const OPEN_FUNCTIONS = [
 ].flatMap(([, list]) => [...list!.matchAll(/app\.(\w+)\(/g)].map(([, name]) => name!));
 
 let w: World;
-let ids: { conversation: string; owner: string; unknown: string; number: string; line: string };
+let ids: Record<"conversation" | "owner" | "listing" | "unknown" | "number" | "line", string>;
 /** Everything of this brokerage that must not come out. */
 let secrets: string[];
 
@@ -50,7 +50,7 @@ beforeAll(async () => {
     "update company_members set roles = '{TeamLead}' where company_id = $1 and user_id = $2",
     [w.B, w.id.Y],
   );
-  const { conversation, owner } = await talk(w);
+  const { conversation, owner, listing } = await talk(w);
   const line = await assign(w, conversation, "LA");
   const other = await contact(w, ["0900000002"]);
   const unknown = await stranger(w, "u-la", "chuoi-cua-nguoi-la");
@@ -76,6 +76,11 @@ beforeAll(async () => {
     [w.A, conversation, w.id.TL, number, owner],
   );
   await o.query(
+    `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id, listing_id)
+     values ($1, $2, 'out', $3, '[Tên]', 'chuoi-hoi-ve-can', 'delivered', gen_random_uuid(), $4)`,
+    [w.A, conversation, w.id.LA, listing],
+  );
+  await o.query(
     "update messaging_channels set account_changed_at = now(), first_connected_at = now() where company_id = $1",
     [w.A],
   );
@@ -86,8 +91,20 @@ beforeAll(async () => {
     "insert into conversation_viewers (company_id, conversation_id, user_id) values ($1, $2, $3)",
     [w.A, conversation, w.id.LA],
   );
-  ids = { conversation, owner, unknown, number, line };
-  secrets = [conversation, owner, unknown, number, line, other, w.id.LA, w.id.TL, "0900000002"];
+  ids = { conversation, owner, listing, unknown, number, line };
+  secrets = [
+    conversation,
+    owner,
+    listing,
+    "chuoi-hoi-ve-can",
+    unknown,
+    number,
+    line,
+    other,
+    w.id.LA,
+    w.id.TL,
+    "0900000002",
+  ];
 }, 60_000);
 afterAll(() => dropWorld(w));
 
@@ -124,7 +141,7 @@ const tried = (who: Person, sql: string, values: unknown[] = []) =>
 describe("tung cot, tung bang", () => {
   it("the migrations add these and no other", () => {
     expect(NEW_TABLES).toEqual(["contact_numbers", "number_lookups", "conversation_viewers"]);
-    expect(NEW_COLUMNS).toHaveLength(18);
+    expect(NEW_COLUMNS).toHaveLength(19);
   });
 
   it("nothing is read and nothing is written, column by column", async () => {
@@ -167,11 +184,6 @@ describe("tung cua, san ben canh da noi Zalo", () => {
   it("every door of the inbox, with the ids of this company: nothing said, nothing written, nothing asked of Zalo", async () => {
     // Not connected, they would be refused for that alone, and this would prove nothing.
     await poll(w, { accounts: [await accountOf(w, HASH_2, "B")] }, "B");
-    const { id: listing } = await one<{ id: string }>(
-      w,
-      "select listing_id as id from listing_owners where contact_id = $1",
-      [ids.owner],
-    );
     const { id: task } = await one<{ id: string }>(
       w,
       "select id from messaging_tasks where company_id = $1 and kind = 'find-user' limit 1",
@@ -193,7 +205,7 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       "inbox.task": [[task]],
       "people.lookContact": [[undefined, () => ({ ...press(), contactId: ids.owner })]],
       "people.lookNumber": [
-        [undefined, () => ({ ...press(), listingId: listing, phone: "0900000001" })],
+        [undefined, () => ({ ...press(), listingId: ids.listing, phone: "0900000001" })],
       ],
       "people.result": [[task]],
       "people.tie": [[task, () => ({ contactId: ids.owner })]],
@@ -214,6 +226,8 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       "unlock.card": [[talk]],
       "unlock.confirm": [[talk, () => ({ ...press(), number: ids.number })]],
     };
+    // These answer everybody, each with what is their own.
+    const own = ["inbox.list", "assign.assignees", "people.result"];
     const mine = () =>
       rows(
         w,
@@ -231,7 +245,7 @@ describe("tung cua, san ben canh da noi Zalo", () => {
         expect(status, `${door} broke: ${text}`).toBeLessThan(500);
         for (const secret of secrets)
           expect(text, `${door} tells ${what} of another company something`).not.toContain(secret);
-        if (!["inbox.list", "assign.assignees", "people.result"].includes(door))
+        if (!own.includes(door))
           expect(status, `${door} went through for ${what} of another company: ${text}`).not.toBe(
             200,
           );
@@ -296,6 +310,11 @@ describe("tung ham", () => {
       () => [ids.conversation, ids.number, randomUUID()],
       "refused",
     ],
+    messaging_may_send: [
+      "select app.messaging_may_send($1, $2) as r",
+      () => [ids.conversation, ids.listing],
+      [{ r: "unit-moved" }],
+    ],
     conversation_lock: [
       "select app.conversation_lock($1) as r",
       () => [ids.conversation],
@@ -311,6 +330,8 @@ describe("tung ham", () => {
     "%s says nothing of the other company, and does nothing",
     async (f) => {
       const [sql, values, want] = CALLS[f]!;
+      // Refused for the brokerage, and not for a connection that went to sleep.
+      await poll(w, { accounts: [await accountOf(w, HASH_2, "B")] }, "B");
       for (const [who, what] of OTHERS) {
         const before = await digest();
         const said = await tried(who, sql, values());

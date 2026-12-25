@@ -644,6 +644,8 @@ describe("vai cua dich vu", () => {
       // Row ZL-3: this one and app.messaging_people answer in a person's session only (giao-ai-thay.db.test.ts).
       "app.conversations_in_charge()",
       "app.current_company_id()",
+      // Row ZL-5 (migration 078): whether somebody still keeps a unit of this owner; yes or no, never a unit, a name or a number.
+      "app.messaging_ask_refusal(uuid,uuid,uuid,uuid)",
       // Of migration 064: it touches the codes of the service's own table.
       "app.messaging_clean_codes()",
       "app.messaging_contact_for_phone(uuid,text,uuid)",
