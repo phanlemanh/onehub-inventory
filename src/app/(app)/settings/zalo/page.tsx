@@ -6,9 +6,9 @@ import { loginHref, PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { currentSession, sessionDoor, withCompany } from "@/modules/identity/server";
-import type { ChannelView } from "@/modules/messaging";
-import { readChannel } from "@/modules/messaging/server";
-import { ChannelSettings } from "@/modules/messaging/ui";
+import type { ChannelView, ReadingView } from "@/modules/messaging";
+import { readChannel, readReplyReading } from "@/modules/messaging/server";
+import { ChannelSettings, ReadingSwitch } from "@/modules/messaging/ui";
 
 import { ZALO_HREF } from "../routes";
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: label("MessagingChannel") };
 /**
  * The brokerage's own messaging channel (row ZL-1): connected by scanning a code, seen alive or lost, and disconnected. The
  * first state is read on the server through the same door and query as GET /api/v1/messaging/channel; the page asks that
- * API from then on. Company admins only.
+ * API from then on. Under it the switch for reading what owners reply (row ZL-6). Company admins only.
  */
 export default async function Page() {
   const session = await currentSession();
@@ -25,14 +25,17 @@ export default async function Page() {
   if (allowedScope(session.roles, "viewMessagingChannel") === null) {
     return <PageState kind="forbidden" homeHref="/" />;
   }
-  let view: ChannelView | null = null;
+  let view: { channel: ChannelView; reading: ReadingView } | null = null;
   const door = await sessionDoor("viewMessagingChannel");
   if (typeof door === "string") {
     if (door === "forbidden") return <PageState kind="forbidden" homeHref="/" />;
     if (door === "unauthenticated") redirect(loginHref(ZALO_HREF));
   } else {
     try {
-      view = await withCompany(door.pool, door.ctx, readChannel);
+      view = await withCompany(door.pool, door.ctx, async (client) => ({
+        channel: await readChannel(client),
+        reading: await readReplyReading(client),
+      }));
     } catch (err) {
       // The error's code or kind, never its message: a message may carry what was read.
       const { code, name } = err as { code?: string; name?: string };
@@ -45,11 +48,14 @@ export default async function Page() {
       <PageHeader title={label("Settings")} />
       <div className="mx-auto w-full max-w-3xl px-4 pb-6">
         {view ? (
-          <ChannelSettings
-            initial={view}
-            now={new Date().toISOString()}
-            name={label("MessagingChannel")}
-          />
+          <div className="flex flex-col gap-8">
+            <ChannelSettings
+              initial={view.channel}
+              now={new Date().toISOString()}
+              name={label("MessagingChannel")}
+            />
+            <ReadingSwitch initial={view.reading} />
+          </div>
         ) : (
           <div data-state="error">
             <PageState kind="error" />

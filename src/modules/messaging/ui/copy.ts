@@ -5,6 +5,7 @@ import { LABELS } from "@/generated/labels";
 import { formatDate, formatTime } from "@/lib/format";
 
 import type { ChannelView, CodeView } from "../channel";
+import type { ReadingView } from "../reply/view";
 import { TIMES, type ExpiredReason } from "../service-protocol";
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
@@ -169,4 +170,37 @@ export function noticeOf(
     title: `${name} ${view.notice === "expired" ? "hết phiên" : "mất kết nối"}`,
     detail: `Từ ${moment(view.since, now)} sản phẩm không nhận được tin ${ZALO} mới.`,
   };
+}
+
+const MACHINE = "Claude";
+const SHUT = "Chưa bật được:";
+
+/** Row ZL-6: the switch for reading what owners reply, and what is always said under it. */
+export const READING_COPY = {
+  // Longer than a label may be: the approved name says whose words are read, and what for.
+  name: "Gợi ý kết quả từ tin của chủ nhà",
+  facts: [
+    `Bật thì câu trả lời của chủ nhà và câu hỏi ngay trước đó được gửi cho ${MACHINE}, một dịch vụ AI ở nước ngoài, khi ${LABELS.ListAgent.pref} mở cuộc trò chuyện.`,
+    "Trước khi gửi, máy che số điện thoại, số tài khoản, email, tên chủ nhà và tên người của sàn. Tên người khác, tên viết không dấu, biệt danh và địa chỉ viết trong tin có thể còn sót.",
+    `${MACHINE} xoá trong 30 ngày, trừ khi luật đòi giữ hay tin bị gắn cờ vi phạm.`,
+    "Tắt thì không tin nào được gửi đi.",
+  ],
+  shut: {
+    "no-key": `${SHUT} máy chủ chưa nối ${MACHINE}.`,
+    "not-measured": `${SHUT} phần đọc tin chưa đo đạt mức đúng.`,
+    "file-not-reviewed": `${SHUT} phần hồ sơ gửi dữ liệu ra nước ngoài chưa xem xong.`,
+  } satisfies Record<NonNullable<ReadingView["shut"]>, string>,
+  failed: (on: boolean) => `Chưa ${on ? "bật" : "tắt"} được. Bạn thử lại.`,
+  /** The answer was lost, and so was the question what became of it. */
+  unsure: (on: boolean) =>
+    `Chưa rõ đã ${on ? "bật" : "tắt"} chưa vì mất mạng. Tải lại trang để xem.`,
+} as const;
+
+/** The one sentence beside the switch: why nothing can be read, that the day is used up, or who turned it on. */
+export function readingLine(view: ReadingView): string | null {
+  if (view.shut) return READING_COPY.shut[view.shut];
+  if (!view.on) return null;
+  if (view.spent)
+    return `${LABELS.Today.pref} sàn đã hết ${view.perDay} lượt đọc tin. Mai máy đọc tiếp.`;
+  return `${view.by} bật ngày ${formatDate(view.since)}.`;
 }
