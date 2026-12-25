@@ -128,6 +128,7 @@ describe("khoa-nguoi-ban-giao (row 18a, migration 038)", () => {
     const before = await doorsOfLA(s, true);
     expect(await lock(s.w, "CA", s.w.id.LA)).toBe("ok");
     const counts = await snapshot(s.w);
+    expect((await held(s.w, s.w.id.LA)).l, "the locked person keeps no unit any more").toBe(3);
     const during = await doorsOfLA(s, false);
     expect(
       await snapshot(s.w),
