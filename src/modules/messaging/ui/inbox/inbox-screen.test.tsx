@@ -174,6 +174,8 @@ const press = async (name: string | RegExp) => {
 };
 const pick = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: INBOX_COPY.message });
+const noteBox = () =>
+  screen.getByRole<HTMLTextAreaElement>("textbox", { name: LABELS.InternalNote.pref });
 const write = (value: string) => fireEvent.change(box(), { target: { value } });
 const search = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
@@ -470,12 +472,18 @@ describe("one conversation, then another", () => {
     await pass();
     expect(address.path).toBe("/inbox/a?conversation=t-a");
     write("cho a");
+    pick(LABELS.InternalNote.pref);
+    fireEvent.change(noteBox(), { target: { value: "ghi chú về a" } });
     act(() => goTo("/inbox/b"));
     await pass();
     expect(box().value).toBe("");
+    pick(LABELS.InternalNote.pref);
+    expect(noteBox().value).toBe("");
     act(() => goTo("/inbox/a"));
     await pass();
     expect(box().value).toBe("cho a");
+    pick(LABELS.InternalNote.pref);
+    expect(noteBox().value).toBe("ghi chú về a");
   });
 
   it("a message sent just before moving on lands in its own conversation", async () => {
@@ -574,8 +582,7 @@ describe("one conversation, then another", () => {
       expect(text()).toContain(INBOX_COPY.unsure);
       if (between === "writes a note in between") {
         pick(LABELS.InternalNote.pref);
-        const note = screen.getByRole("textbox", { name: LABELS.InternalNote.pref });
-        fireEvent.change(note, { target: { value: "gọi lại sau" } });
+        fireEvent.change(noteBox(), { target: { value: "gọi lại sau" } });
         pick(INBOX_COPY.reply);
       } else {
         rerender(app(false));
@@ -691,6 +698,45 @@ describe("what a person hears and is told", () => {
     answers["GET /inbox/a"] = talk("a");
     await pass(3_000);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a list that never came is told and can be asked again, though the conversation beside it answers", async () => {
+    answers["GET /inbox"] = 500;
+    await open("/inbox/a");
+    await pass(9_000);
+    expect(text()).toContain(FRAME_COPY.error.title);
+    answers["GET /inbox"] = list();
+    await press(FRAME_COPY.retry);
+    expect(text()).toContain("tin 1");
+  });
+
+  it("a list that stops coming is told until it comes, though the conversation beside it answers", async () => {
+    await open("/inbox/a");
+    answers["GET /inbox"] = 500;
+    await pass(15_000);
+    await pass(9_000);
+    expect(screen.getByRole("alert").textContent).toContain(INBOX_COPY.notFresh.title);
+  });
+
+  it("a number of the owner is gone between two lookups: the next press asks for one that is there", async () => {
+    answers["GET /inbox"] = list({ owners: [owner("v", { phones: 2 })] });
+    answers["POST /find"] = { taskId: "t1" };
+    answers["GET /tasks/t1"] = { state: "done", why: "not-found" };
+    await open();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "S2 03.11" } });
+    await pass();
+    await press(INBOX_COPY.find);
+    expect(text()).toContain("sẽ tìm bằng số thứ 2.");
+    answers["GET /inbox"] = list({ owners: [owner("v", { phones: 1 })] });
+    await pass(15_000);
+    await press(INBOX_COPY.find);
+    expect(asked("POST", "/find").map((c) => c.body?.["phone"])).toEqual([0, 0]);
+  });
+
+  it("a link cut short in the conversation is an old link: said, not waited for", async () => {
+    answers["GET /inbox/a?conversation=0000"] = 404;
+    await open("/inbox/a?conversation=0000");
+    expect(text()).toContain(INBOX_COPY.noSuch);
   });
 
   it("«Xong» on a conversation the owner has just written in is not done, and says so", async () => {

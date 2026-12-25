@@ -5,7 +5,7 @@ khuon:
   ten: InboxScreen
   nhap: "@/modules/messaging/ui"
 nhan_dien:
-  - "src/modules/messaging/ui/inbox/**/*.tsx"
+  - "src/app/(app)/inbox/**/page.tsx"
 mau_dang_chay:
   tep: "src/modules/messaging/ui/inbox/inbox-screen.tsx"
 khe_bat_buoc: [conversation-list, conversation, write-box, context-column]

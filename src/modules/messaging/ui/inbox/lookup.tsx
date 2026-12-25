@@ -14,19 +14,22 @@ import type { Lookup } from "./use-inbox";
 /** Where the lookups of one owner have come to: which of their numbers is next, and how the last one ended. */
 export type Search = { phone: number; busy: boolean; end?: Lookup };
 const NOT_ASKED: Search = { phone: 0, busy: false };
+/** The owner may have fewer numbers than when the place was remembered. */
+const placeOf = (phone: number, phones: number) => (phone < phones ? phone : 0);
 
 export function useLookups(find: (contactId: string, phone: number) => Promise<Lookup>) {
   const [searches, setSearches] = useState<Record<string, Search>>({});
   const of = (contactId: string) => searches[contactId] ?? NOT_ASKED;
   const lookUp = async (contactId: string, phones: number) => {
-    const { phone, busy } = of(contactId);
+    const { phone: next, busy } = of(contactId);
     if (busy) return;
+    const phone = placeOf(next, phones);
     const put = (search: Search) => setSearches((all) => ({ ...all, [contactId]: search }));
     put({ phone, busy: true });
     const end = await find(contactId, phone);
     // This number leads nowhere: the next press tries the next one.
-    const next = end === "not-found" || end === "attached";
-    put({ phone: next ? (phone + 1) % phones : phone, busy: false, end });
+    const nowhere = end === "not-found" || end === "attached";
+    put({ phone: nowhere ? (phone + 1) % phones : phone, busy: false, end });
   };
   return { of, lookUp };
 }
@@ -66,7 +69,9 @@ export function FindStatus({
         )}
       </p>
       {offered && !search.busy && phones > 1 ? (
-        <p className="text-xs text-muted-foreground">{phoneTurn(phones, search.phone + 1)}</p>
+        <p className="text-xs text-muted-foreground">
+          {phoneTurn(phones, placeOf(search.phone, phones) + 1)}
+        </p>
       ) : null}
     </>
   );

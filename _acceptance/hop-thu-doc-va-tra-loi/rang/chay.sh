@@ -36,7 +36,9 @@ case "${1:-}" in
       && canh E2 tim ;;
   E3) $V $M/inbox-http.test.ts src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts \
       && $VDB tests/db/hop-thu.db.test.ts tests/db/hop-thu-api.db.test.ts tests/db/bang-quyen.db.test.ts \
-      tests/db/bang-quyen-api.db.test.ts && bash db/scripts/cach-ly.sh && canh E3 quyen ;;
+      tests/db/bang-quyen-api.db.test.ts \
+      && loc "a locked person|a removed person|what would refuse the press" tests/db/hop-thu-viec.db.test.ts \
+      && bash db/scripts/cach-ly.sh && canh E3 quyen ;;
   E4) $V $M/ui/inbox/write-box.test.tsx $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/inbox-screen.test.tsx && canh E4 gui ;;
   E5) $V $S/task-table.test.ts $S/service-loop.test.ts $S/zalo-adapter.test.ts \
       && loc "nhieu nhat mot lan|cung luc" tests/db/hop-thu-viec.db.test.ts && canh E5 khong-di ;;

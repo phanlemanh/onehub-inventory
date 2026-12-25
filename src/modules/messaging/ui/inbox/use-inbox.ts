@@ -33,6 +33,7 @@ const UNSURE = new Set<string | undefined>(["offline", "error", "signed-out-unsu
 export const nobodyKnows = (end: { ok: boolean; why?: string }) => !end.ok && UNSURE.has(end.why);
 const LOOKUP_ENDS = new Set(["not-found", "attached", "refused", "offline", "waited"]);
 
+type Asked = "list" | "talk";
 type Shown = {
   inbox: InboxView | null;
   /** The contact of the address. The conversation goes on under another one after a merge. */
@@ -41,7 +42,8 @@ type Shown = {
   /** There is no conversation here to read; `gone`: there was one a moment ago. */
   missing: boolean;
   gone: boolean;
-  problem: Problem | null;
+  /** What the last answer about each was; one that is well says nothing about the other. */
+  problems: Record<Asked, Problem | null>;
 };
 const NOTHING: Shown = {
   inbox: null,
@@ -49,8 +51,12 @@ const NOTHING: Shown = {
   conversation: null,
   missing: false,
   gone: false,
-  problem: null,
+  problems: { list: null, talk: null },
 };
+/** The one that asks most of the person comes first. */
+const WORST: Problem[] = ["forbidden", "signed-out", "offline", "error"];
+const worst = ({ list, talk }: Shown["problems"]) =>
+  WORST.find((problem) => problem === list || problem === talk) ?? null;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const lastSeq = (view: ConversationView | null) => view?.entries.at(-1)?.seq ?? 0;
 
@@ -119,7 +125,13 @@ class InboxFeed {
     this.tickets.talk.shown = this.tickets.talk.asked;
     const before = this.read.get(this.key) ?? null;
     this.pinned = named ?? before?.id ?? null;
-    this.show({ contact, conversation: before, missing: false, gone: false });
+    this.show({
+      contact,
+      conversation: before,
+      missing: false,
+      gone: false,
+      ...this.told("talk", null),
+    });
     clearTimeout(this.timers.talk);
     if (this.live) void this.readTalk();
   }
@@ -135,12 +147,7 @@ class InboxFeed {
   };
 
   /** Asks and, when the answer is still the newest, shows it; then waits for its next turn. */
-  private async turn<T>(
-    of: "list" | "talk",
-    ms: number,
-    path: string,
-    show: (answer: Answer<T>) => void,
-  ) {
+  private async turn<T>(of: Asked, ms: number, path: string, show: (answer: Answer<T>) => void) {
     const tickets = this.tickets[of];
     const ticket = (tickets.asked += 1);
     clearTimeout(this.timers[of]);
@@ -158,14 +165,14 @@ class InboxFeed {
 
   private readList = () =>
     this.turn<InboxView>("list", LIST_MS, "/inbox", (answer) => {
-      if (answer.ok) this.show({ inbox: answer.body, problem: null });
-      else this.fail(answer.why);
+      if (answer.ok) this.show({ inbox: answer.body, ...this.told("list", null) });
+      else this.fail("list", answer.why);
     });
 
   private async readTalk() {
     const { contact, pinned, key } = this;
     if (!contact) return;
-    const path = `/inbox/${contact}${pinned ? `?conversation=${pinned}` : ""}`;
+    const path = `/inbox/${contact}${pinned ? `?conversation=${encodeURIComponent(pinned)}` : ""}`;
     await this.turn<ConversationView>("talk", TALK_MS, path, (answer) => {
       if (answer.ok) {
         // Asked before one was open, answered after: about another conversation than the one on the screen.
@@ -174,18 +181,21 @@ class InboxFeed {
         const next = joined(before, answer.body);
         this.pinned = next.id;
         this.read.set(key, next);
-        this.show({ conversation: next, missing: false, gone: false, problem: null });
+        this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
         if (before && moved) void this.readList();
       } else if (answer.why === "not-found") {
         const gone = this.shown.gone || this.shown.conversation !== null;
         this.read.clear();
-        this.show({ conversation: null, missing: true, gone, problem: null });
-      } else this.fail(answer.why);
+        this.show({ conversation: null, missing: true, gone, ...this.told("talk", null) });
+      } else this.fail("talk", answer.why);
     });
   }
-  private fail(why: Problem | "not-found" | "conflict") {
-    this.show({ problem: why === "not-found" || why === "conflict" ? "error" : why });
+  private told = (of: Asked, problem: Problem | null) => ({
+    problems: { ...this.shown.problems, [of]: problem },
+  });
+  private fail(of: Asked, why: Problem | "not-found" | "conflict") {
+    this.show(this.told(of, why === "not-found" || why === "conflict" ? "error" : why));
   }
 
   older = async (): Promise<void> => {
@@ -195,7 +205,7 @@ class InboxFeed {
     const answer = await ask<ConversationView>(
       `/inbox/${conversation.contactId}?conversation=${conversation.id}&before=${first.seq}`,
     );
-    if (!answer.ok) return this.fail(answer.why);
+    if (!answer.ok) return this.fail("talk", answer.why);
     const now = this.read.get(key);
     if (!now || now.id !== conversation.id || now.entries[0]?.seq !== first.seq) return;
     this.keep(key, {
@@ -310,6 +320,7 @@ export function useInbox(contactId: string | null, conversationId: string | null
       (conversationId !== null && shown.conversation.id !== conversationId));
   return {
     ...shown,
+    problem: worst(shown.problems),
     conversation: stale ? null : shown.conversation,
     refresh: feed.refresh,
     older: feed.older,

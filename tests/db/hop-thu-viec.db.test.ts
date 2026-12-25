@@ -14,7 +14,7 @@ vi.mock("server-only", () => ({}));
 
 import { markConversation } from "@/modules/messaging/conversation-store";
 
-import { dropWorld, world, type World } from "./bang-quyen-world";
+import { dropWorld, type World } from "./bang-quyen-world";
 import {
   accountOf,
   as,
@@ -27,6 +27,7 @@ import {
   contact,
   conversationOf,
   disconnect,
+  disown,
   entry,
   handOver,
   HASH,
@@ -51,6 +52,7 @@ import {
   talk,
   task,
   unit,
+  inboxWorld,
 } from "./hop-thu-world";
 
 const worlds: World[] = [];
@@ -132,7 +134,7 @@ describe("nhieu nhat mot lan", () => {
   );
 
   it("on the very first connection, before the service names the account, a lookup ends as offline", async () => {
-    const w = await world("hop_thu_lan_dau");
+    const w = await inboxWorld("lan_dau");
     worlds.push(w);
     await connect(w, HASH, "A", { confirm: false });
     const { taskId } = await lookUp(w, "LA", PHONE);
@@ -237,16 +239,23 @@ describe("nhieu nhat mot lan", () => {
     expect((await poll(w, { claims: [next.taskId] })).granted).toHaveLength(1);
   });
 
-  it("a locked person sends nothing, not even what they had pressed", async () => {
-    const w = await make("bi_khoa");
+  // A removed person stays locked (the constraint company_members_removed_locked), so the two marks come together. The
+  // unit is still in their name: nothing but the mark stops the message.
+  it.each([
+    ["locked", "locked_at = now(), locked_by = $2"],
+    ["removed", "locked_at = now(), locked_by = $2, removed_at = now(), removed_by = $2"],
+  ])("a %s person sends nothing, not even what they had pressed", async (mark, set) => {
+    const w = await make(`bi_${mark}`);
     const { conversation } = await talk(w);
     const { taskId } = await send(w, "LA", conversation, "Chào anh");
-    await w.db.owner.query(
-      "update company_members set locked_at = now(), locked_by = $1 where user_id = $1",
-      [w.id.LA],
-    );
-    expect((await poll(w, { claims: [taskId] })).granted).toEqual([]);
-    expect(await task(w, taskId)).toMatchObject({ why: "not-allowed" });
+    await w.db.owner.query(`update company_members set ${set} where user_id = $1`, [
+      w.id.LA,
+      w.id.TL,
+    ]);
+    const { granted } = await poll(w, { claims: [taskId] });
+    expect(granted, `granted though the person is ${mark}`).toEqual([]);
+    expect(await task(w, taskId)).toMatchObject({ state: "not-done", why: "not-allowed" });
+    await expect(send(w, "LA", conversation, "Chào anh")).rejects.toMatchObject({ code: "42501" });
   });
 
   // Every reason app.messaging_place_task refuses a press for, come true between the press and the grant.
@@ -259,6 +268,26 @@ describe("nhieu nhat mot lan", () => {
       "number-changed",
     ],
     "the unit went to someone else": [(w, { listing }) => handOver(w, listing, "X"), "not-allowed"],
+    "the owner was taken off the unit": [(w, { owner }) => disown(w, owner), "not-allowed"],
+    "the unit was removed": [
+      async (w, { listing }) => {
+        const done = await as(w, "TL", (c) =>
+          c.query(
+            "select code from app.remove_listing($1, (select version from listings where id = $1))",
+            [listing],
+          ),
+        );
+        expect(done.rows).toEqual([{ code: "ok" }]);
+      },
+      "not-allowed",
+    ],
+    "the person is no list agent any more, the unit still in their name": [
+      (w) =>
+        w.db.owner.query("update company_members set roles = '{BuyerAgent}' where user_id = $1", [
+          w.id.LA,
+        ]),
+      "not-allowed",
+    ],
     "the owner was merged into one whose units are not mine": [
       async (w, { owner }) => mergeContacts(w, owner, await contact(w, ["0900000002"])),
       "not-allowed",
@@ -286,7 +315,9 @@ describe("nhieu nhat mot lan", () => {
       const at = await talk(w);
       const { taskId, entryId } = await send(w, "LA", at.conversation, "Giá 3 tỷ");
       await change(w, at);
-      expect(await poll(w, { claims: [taskId] })).toMatchObject({ granted: [], settled: [taskId] });
+      const { granted, settled } = await poll(w, { claims: [taskId] });
+      expect(granted, `granted though ${name}`).toEqual([]);
+      expect(settled).toEqual([taskId]);
       expect(await task(w, taskId)).toMatchObject({ state: "not-done", why });
       expect(await entry(w, entryId!)).toMatchObject({ delivery: "not-sent", why });
       expect(await send(w, "LA", at.conversation, "Giá 3 tỷ")).toHaveProperty("why");
