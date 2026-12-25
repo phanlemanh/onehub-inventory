@@ -19,6 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
 import { broken } from "./di-tru.ts";
 import { BREAKS } from "./pha-bang.mjs";
@@ -26,6 +27,19 @@ import { assertionsWith, fellOver, misread } from "./sap.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const RANG = "_acceptance/nhan-chu-nha-tu-hom-nay/rang";
+/** What this record asks of sap.ts besides its own list; sap.ts itself is the file of so-co-zalo-va-ket-ban (row ZL-4), unchanged. */
+const SAMPLES = [
+  ["AssertionError: x: expected [ 200, 500 ] to deeply equal [ 200, 409 ]", true],
+  ["AssertionError: x: expected [ 500, { error: 'server-error' } ] to deeply equal [ 200, {} ]", true],
+  ["AssertionError: x\n- Expected\n+ Received\n-   200,\n+   500,", true],
+  ["AssertionError: x: expected [ 200, 200 ] to deeply equal [ 200, 500 ]", false],
+  ["AssertionError: x\n+   1500,", false],
+  ["Error: x\n\nExpected: 409\nReceived: 500", true],
+  ["Error: x\n\nExpected: 500\nReceived: 409", false],
+  ["AssertionError: x: expected 'server-error' to be 'stale'", true],
+  ["AssertionError: x: expected 'stale' to be 'server-error'", false],
+  ["AssertionError: x: expected '23505' to be '42501'", true],
+];
 const [first, ...rest] = process.argv.slice(2);
 if (first === "vua") process.exit(fit() ? 0 : 1);
 const inBrowser = first === "trinh-duyet";
@@ -77,7 +91,8 @@ function fit() {
       misfits += 1;
       console.error(`${of} ${name}: ${error instanceof Error ? error.message : error}`);
     }
-  for (const said of misread()) {
+  const others = SAMPLES.filter(([said, fell]) => (fellOver(said) !== null) !== fell);
+  for (const said of [...misread(), ...others.map(([text]) => text)]) {
     misfits += 1;
     console.error(`sap.ts takes this for the other kind: ${said}`);
   }
@@ -92,6 +107,13 @@ const saidRed = (out) =>
     .filter((line) => /^\s*(→ )?(\w*Error|error): |^\+ /.test(line))
     .join("\n");
 
+/** The part of a run's output that tells its failures: vitest's list of failed tests. A log line above it says nothing of why it is red. */
+function failures(out) {
+  const plain = stripVTControlCharacters(out);
+  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) /m);
+  return start < 0 ? "" : plain.slice(start);
+}
+
 function red({ name, want, check: [file, only] }, dir, env) {
   const config = file.startsWith("tests/db/")
     ? ["-c", "vitest.db.config.ts"]
@@ -101,7 +123,7 @@ function red({ name, want, check: [file, only] }, dir, env) {
     cwd: dir,
     env,
   });
-  const pinned = r.status === 0 ? [] : assertionsWith(r.out, want);
+  const pinned = r.status === 0 ? [] : assertionsWith(failures(r.out), want);
   if (pinned.some((said) => !fellOver(said))) {
     console.log(`${name}: red with «${want}»`);
     // The whole of it: another reader of what is red is then tried on the log, without running the breaks again.
