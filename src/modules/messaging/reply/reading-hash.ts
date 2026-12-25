@@ -33,5 +33,5 @@ export const NOT_READING: Readonly<Record<string, string>> = {
 
 export const READING_HASH = {
   words: "bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2",
-  code: "3d7a60030696f94b3e233cdd4041bf5e835216ec3c74de15ce08fb4e670ddcf4",
+  code: "7ca5ae921ebcb1cf8acdfc9bf3d8796e485d5972c2579779f08ea087fc6927b2",
 } as const;

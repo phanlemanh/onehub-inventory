@@ -19,8 +19,8 @@ Số bàn viết không kèm mã vùng cũng bị che.
 - Thấy khi soát mã ngày 25/12/2026. Chủ kho đã duyệt câu dưới công tắc có nêu các dạng này (25/12/2026), chưa xem phần chi tiết dưới đây. Các dạng này áp cho cả số điện thoại, số tài khoản và số giấy tờ:
   - số viết bằng chữ, cả số hay một phần;
   - số bị chữ chen giữa, trong một tin hay qua nhiều tin;
-  - số tài khoản, số giấy tờ dưới tám chữ số, hoặc viết giống giá, khi quanh đó không có chữ nào máy nhận ra là nói về tài khoản hay giấy tờ. Máy nhìn 20 dòng phía trên câu trả lời, theo một danh sách chữ đóng;
-  - số bàn bảy chữ số không kèm mã vùng, khi ngắt nhóm khác cách viết số điện thoại thường gặp.
+  - số tài khoản, số giấy tờ dưới tám chữ số, hoặc viết giống giá, khi quanh đó không có chữ nào máy nhận ra là nói về tài khoản hay giấy tờ. Máy nhìn 20 dòng phía trên câu trả lời, theo một danh sách chữ đóng. Ba chữ viết tắt vừa chỉ tài khoản vừa là chữ của nghề (thiết kế, chiết khấu, mặt bằng) được bỏ qua khi câu đọc theo nghĩa nghề, nên số viết giống giá ở đó cũng có thể còn sót;
+  - số bàn bảy chữ số không kèm mã vùng, khi ngắt nhóm khác cách viết số điện thoại thường gặp và không đứng ngay sau chữ với gạch nối.
 
 Chưa biết ngoài đời sót bao nhiêu: tin mẫu chỉ có vài tên giả nên không đoán được.
 

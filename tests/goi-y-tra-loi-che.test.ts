@@ -158,10 +158,93 @@ describe("what leaves with an owner's reply", () => {
     "chưa ck 50 triệu, 3.450.000.000",
     "tk đẹp, nhà mới, giá 3.450.000.000",
     "tk nội thất rồi, 3.450.000.000",
+    "ck 10% rồi còn 3.450.000.000",
+    "ck 1,5% còn 15.000.000",
     "vp cho thuê, 3.450.000.000",
     "giấy tờ đủ, 3.450.000.000",
   ])("leaves the price beside a word of the trade: «%s»", (raw) => {
     expect(text(raw)).toBe(raw);
+  });
+
+  // «tk», «ck» and «mb» are passed over as words of the trade only where nothing around them speaks of an account.
+  describe("the three short words that are also of the trade", () => {
+    const digits = (lines: string[] | undefined) => (lines ?? []).join("").replace(/\D/g, "");
+    const LEFT = "personal data left the company: account";
+
+    it.each(
+      (
+        "tk đẹp|tk mới|tk hiện đại|tk nội thất|tk căn hộ|tk nhà|ck 10%|ck 5tr|ck 50 triệu|ck 1,5 tỷ|ck 2 phần trăm" +
+        "|mb 120m2|mb 5 m|MB kinh doanh|mb cho thuê|mb đẹp|mb tầng"
+      ).split("|"),
+    )("hold back a number that is no price after «%s», in one message or two", (use) => {
+      for (const number of ["123456", "1234567", "12 34 56"])
+        for (const way of [
+          [`${use} ${number}`],
+          [`${use}, ${number} nhé`],
+          [`${use} giá tốt, số ${number}`],
+          [`${number} là ${use}`],
+          [use, number],
+          [use, "đợi chút", number],
+        ])
+          expect(digits(leave(way)?.said), `${LEFT}: ${way.join(" / ")}`).not.toContain(
+            digits([number]),
+          );
+    });
+
+    it.each(["tk đẹp", "tk nội thất", "ck 10%", "ck 50 triệu"])(
+      "hold back even a price in full right after «%s», in one message or two",
+      (use) => {
+        for (const way of [
+          [`${use} 1.234.500.000`],
+          [`${use}: 1.234.500.000`],
+          [use, "1.234.500.000"],
+        ])
+          expect(digits(leave(way)?.said), `${LEFT}: ${way.join(" / ")}`).not.toContain(
+            "1234500000",
+          );
+      },
+    );
+
+    it.each([
+      "tk mới của chị",
+      "số tk mới",
+      "s.tk mới",
+      "tk nhà anh",
+      "ck 10% cho chị",
+      "ck 5tr vào đây",
+      "ck 50 triệu qua số này",
+      "mb đẹp của chị",
+      "mb nhà em",
+    ])("hold back a price in full where a person or a place is told: «%s»", (use) => {
+      for (const way of [
+        [`${use} 1.234.500.000`],
+        [`${use}, 1.234.500.000 nhé`],
+        [`1.234.500.000 là ${use}`],
+        [`1.234.500.000 của chị, ${use}`],
+        [use, "1.234.500.000"],
+        [use, "đợi chút", "1.234.500.000"],
+      ])
+        expect(digits(leave(way)?.said), `${LEFT}: ${way.join(" / ")}`).not.toContain("1234500000");
+    });
+
+    it.each(["tk đẹp", "ck 10%", "mb kinh doanh"])(
+      "hold back a price in full with a person told between it and «%s»",
+      (use) => {
+        for (const raw of [
+          `1.234.500.000 của chị, ${use}`,
+          `${use} rồi nhé, số của chị 1.234.500.000`,
+        ])
+          expect(digits(leave(raw)?.said), `${LEFT}: ${raw}`).not.toContain("1234500000");
+      },
+    );
+
+    it.each(["ck 123456 tr", "ck 123456%", "mb 123456 m", "mb 123456 mẫu", "mb 12 mẫu 345678"])(
+      "are not passed over for a unit behind a long number: «%s»",
+      (raw) => {
+        expect(digits(leave(raw)?.said), LEFT).not.toMatch(/\d{6}/);
+        expect(digits(leave(raw.split(/ (?=\d)/))?.said), LEFT).not.toMatch(/\d{6}/);
+      },
+    );
   });
 
   // A word that names an account or an identity number holds for the whole reply, wherever in the conversation it stands.
@@ -328,6 +411,61 @@ describe("what leaves with an owner's reply", () => {
     "a-0900 000 012 10h gọi",
   ])("does not let a phone hide behind a unit code: «%s»", (raw) => {
     expect(text(raw) ?? "", "personal data left the company: phone").not.toMatch(/000 ?012/);
+  });
+
+  // Letters alone before the hyphen are no building: with seven digits behind them it is a landline.
+  describe("a number behind letters and a hyphen", () => {
+    const digits = (lines: (string | null | undefined)[]) => lines.join("").replace(/\D/g, "");
+
+    it.each(["dt-", "sdt-", "a-", "DT-", "bàn-", "máy bàn-"])(
+      "is a landline from seven digits on, however grouped, in one message or two: «%s»",
+      (word) => {
+        for (const phone of [
+          ...[
+            "3800012",
+            "3800 012",
+            "380 0012",
+            "38 00 012",
+            "38 000 12",
+            "380 00 12",
+            "38.00.012",
+          ],
+          ...["38000012", "3800 0012", "38 00 00 12"],
+        ]) {
+          const secret = digits([phone]);
+          const ways = [
+            [word + phone],
+            [`gọi ${word}${phone} nhé`],
+            [`4 tỷ, ${word}${phone}, 10h`],
+          ];
+          for (let n = 0; n < phone.length; n += 1)
+            ways.push([word + phone.slice(0, n), `${phone.slice(n)} nhé`]);
+          for (const way of ways)
+            expect(
+              digits(leave(way)?.said ?? []),
+              `personal data left the company: phone: ${way.join(" / ")}`,
+            ).not.toContain(secret);
+        }
+        const asked = leave("đúng rồi", NAMES, `Số chị là ${word}38 00 012 ạ?`);
+        expect(digits([asked?.asked]), "personal data left the company: phone").toBe("");
+      },
+    );
+
+    it.each<[asked: string | null, said: string]>([
+      [null, "S1.01-0905 3.950"],
+      [null, "a1-0905 4.150 nhé"],
+      [null, "S2-1205, 3.950"],
+      [null, "P-1203 giữ giá"],
+      [null, "P-1203 15 triệu"],
+      [null, "P-1203 4 tỷ"],
+      ["Giá căn P-1203?", "3.950"],
+      ["Giá căn S1.01-0905?", "3.950"],
+    ])(
+      "stays a unit code with a digit before the hyphen, or a short number behind: «%s», «%s»",
+      (asked, said) => {
+        expect(leave(said, NAMES, asked)).toEqual({ asked, said: [said] });
+      },
+    );
   });
 
   it("lets no phone out in any mix of what stands around it, in one message or two", () => {

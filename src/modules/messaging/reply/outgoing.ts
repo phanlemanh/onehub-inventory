@@ -44,25 +44,37 @@ const FULL_PRICE = /^[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3}){2,}$/;
 // The same for a rent, up to the tens of millions: rounder than a landline grouped that way is.
 const FULL_RENT = /^[1-9]\d?([.,])\d{2}0\1(?:000)$/;
 const DATE = /(?<![\d/])(?:0?[1-9]|[12]\d|3[01])\/(?:0?[1-9]|1[0-2])\/20[23]\d(?![\d/])/gu;
-/**
- * Words that name an account or an identity number, or send money to one, typed without marks or capitals. Three short
- * ones are also words of the trade («mặt bằng», «chiết khấu», «thiết kế»), and are passed over only where they read so.
- */
+/** Words that name an account or an identity number, or send money to one, typed without marks or capitals. */
 const LABEL = new RegExp(
   `(?<!\\p{L})(?:${[
     "s\\.? ?t\\.? ?k|tai khoan|acc(?:t|ount)?|iban|swift",
-    "t\\.?k(?! (?:dep|moi|hien dai|noi that|can ho|nha)(?!\\p{L}))",
-    "ck(?! ?\\d+(?:[.,]\\d+)? ?(?:%|(?:phan tram|tr|trieu|ty|ti)(?!\\p{L})))",
+    "so tk|mbb",
     "(?:chuyen|gui|nhan|nop|ban) (?:khoan|tien|coc)|(?:chuyen|gui|nop) vao",
     "quet (?:ma|qr)|(?:viet)?qr|vi dien tu|(?:zalo|viettel|vn|shopee) ?pay|momo",
     "(?:so|ma|chu) the|the (?:atm|tin dung)|atm|visa",
     "cccd|cmnd|cmtnd|cmt|can cuoc|ho chieu|passport|dinh danh|so giay to|bang lai|gplx|ma so thue|mst|bhxh",
     "ngan hang|[a-z]*bank(?:ing)?|vietcom|viett?in|techcom|sacom|agri|shinhan|timo|cimb|hsbc|uob",
-    "mbb|mb(?! ?\\d+(?:[.,]\\d+)? ?m| (?:kinh doanh|ban hang|cho thue|dep|rong|tang|nha|pho|shop)(?!\\p{L}))",
     "vcb|tcb|acb|bidv|vib|msb|scb|shb|ocb|tpb|vpb|stb|hdb|eib|lpb|ctg|ssb|ncb|nab|bab|abb|vab|klb|bvb|pgb|gpb",
   ].join("|")})(?!\\p{L})`,
   "u",
 );
+/**
+ * Three more, which are also words of the trade: «thiết kế», «chiết khấu», «mặt bằng». Read so, one is passed over while
+ * nothing else speaks of an account: see `namesAccount`.
+ */
+const SHORT_LABEL = /(?<!\p{L})(?:t\.?k|ck|mb)(?!\p{L})/u;
+const SHORT_NUMBER = "(?:\\d{1,2}[.,]\\d{1,3}|\\d{1,4})";
+const TRADE_USE = new RegExp(
+  `(?<!\\p{L})(?:(t\\.?k (?:dep|moi|hien dai|noi that|can ho|nha))(?!\\p{L})` +
+    `|ck ?${SHORT_NUMBER} ?(?:%|(?:phan tram|tr|trieu|ty|ti)(?!\\p{L}))` +
+    `|mb ?${SHORT_NUMBER} ?m2?(?![\\p{L}\\p{N}])` +
+    `|mb (?:kinh doanh|ban hang|cho thue|dep|rong|tang|nha|pho|shop)(?!\\p{L}))`,
+  "gu",
+);
+/** Who or where money goes to, without marks: some are ordinary words too, and cost a price at most. */
+const RECEIVER =
+  "(?<!\\p{L})(?:anh|chi|co|chu|ong|ba|bac|di|cau|em|chau|minh|toi|tui|tao|me|bo|vo|chong|nguoi|ten|cong ty|cty|a|c|e" +
+  "|cua|cho|vao|qua|sang|den|ve|nhan|gui|chuyen|so|day|nay)(?!\\p{L})";
 /** The shortest number such a word may name, however it is grouped. */
 const LONG_NUMBER = new RegExp(`[0-9](?:${NUMBER_GAP}*[0-9]){5,}`, "gu");
 /** A number read whole, and how a landline of seven digits is grouped: «380 0012», not «1203 3.95». */
@@ -80,14 +92,76 @@ const LOOSE_MAIL = /[^\s@]+\s+@\s*[^\s@]+\.[^\s@]+|[^\s@]+@\s+[^\s@]+\.[^\s@]+/g
 const UNIT_CODE = /(?<![\p{L}\p{N}])[a-z]{1,3}\d{0,2}(?:\.\d{1,2})?-\d{2,5}(?![\p{L}\p{N}])/giu;
 /** Stands for a price while the rest is masked: a letter without case, so no number and no name runs across it. */
 const HELD = "ǂ";
+/** The same for a short word of the trade while accounts are looked for: «tk», and the other two. */
+const TK = "ǂ";
+const CK_MB = "ǁ";
+/** A person or a place right after it, a word between at most. */
+const USE_OF_SOMEONE = new RegExp(
+  `[${TK}${CK_MB}][^\\p{L}\\p{N}]*(?:\\p{L}+[^\\p{L}\\p{N}]+)?${RECEIVER}`,
+  "u",
+);
+/** What stands between it and a number that follows at once. A comma parts the two, except after «tk». */
+const AT_ONCE = { [TK]: /^[^\p{L}\p{N}]*$/u, [CK_MB]: /^[^\p{L}\p{N},]*$/u };
 
-/** Whether any of the lines, or two of them together, name an account or an identity number. */
-const namesAccount = (lines: readonly string[]): boolean =>
-  LABEL.test(
-    plain(lines.join("\n").replace(/\p{Cf}/gu, ""))
-      .toLowerCase()
-      .replace(/\s+/g, " "),
-  );
+/** Whether a number is written as a price in full digits is. */
+function writtenAsPrice(shown: string): boolean {
+  const digits = digitsOf(shown);
+  if (digits.startsWith("84") && digits.length === 11) return false; // a phone with the country in front
+  return FULL_RENT.test(shown) || (FULL_PRICE.test(shown) && digits.endsWith("00000"));
+}
+
+/**
+ * Whether any of the lines, or two of them together, name an account or an identity number. A short word of the trade
+ * does, unless every long number around it is written as a price, none follows it at once, and nobody is told of there.
+ */
+function namesAccount(lines: readonly string[]): boolean {
+  const read = plain(
+    lines
+      .join("\n")
+      .normalize("NFKC")
+      .replace(/\p{Cf}/gu, ""),
+  )
+    .toLowerCase()
+    .replace(new RegExp(`[${TK}${CK_MB}\\s]+`, "gu"), " ");
+  if (LABEL.test(read)) return true;
+  const rest = read.replace(TRADE_USE, (_use, tk?: string) => (tk ? TK : CK_MB));
+  if (SHORT_LABEL.test(rest)) return true;
+  const first = rest.search(new RegExp(`[${TK}${CK_MB}]`, "u"));
+  if (first < 0) return false;
+  if (USE_OF_SOMEONE.test(rest)) return true;
+  const receiver = new RegExp(RECEIVER, "u");
+  return [...rest.matchAll(LONG_NUMBER)].some((m) => {
+    if (!writtenAsPrice(m[0])) return true;
+    if (m.index < first) return receiver.test(rest.slice(m.index + m[0].length, first));
+    const last = Math.max(rest.lastIndexOf(TK, m.index), rest.lastIndexOf(CK_MB, m.index));
+    const mark = rest[last] as keyof typeof AT_ONCE;
+    return (
+      AT_ONCE[mark].test(rest.slice(last + 1, m.index)) ||
+      receiver.test(rest.slice(first + 1, m.index))
+    );
+  });
+}
+
+/**
+ * A number right behind letters and a hyphen. From seven digits on it is a landline, not a unit code: a code with a
+ * digit before its hyphen («S1.01-0905») is none of these.
+ */
+const BEHIND_LETTERS = /(?<=(?<![\p{L}\p{N}])\p{L}+\p{Pd}\n?)\p{N}(?:[^\p{L}\p{N}]*\p{N})*/gu;
+const isLandline = (run: string): boolean => digitsOf(run.normalize("NFKC")).length >= 7;
+
+/** Whether such a number begins in one of the lines and is whole only with the ones after it. */
+const landlineInPieces = (lines: readonly string[]): boolean =>
+  lines.some((line, i) => {
+    const text = line.normalize("NFC");
+    const all = [text, ...lines.slice(i + 1)].join("\n").normalize("NFC");
+    return [...all.matchAll(BEHIND_LETTERS)].some(
+      (m) =>
+        m.index <= text.length + 1 &&
+        m.index + m[0].length > text.length &&
+        isLandline(m[0]) &&
+        !isLandline(text.slice(m.index)),
+    );
+  });
 
 /**
  * Unit codes, unless more digits follow than a short price has: together they may be a phone or an account.
@@ -117,11 +191,7 @@ const maskLandlines = (text: string): string =>
 /** The prices in full digits, which are the only ones a mask would take. */
 function heldPrices(text: string): { at: number; end: number }[] {
   return pricesIn(text).filter(({ at, end }) => {
-    const shown = text.slice(at, end).normalize("NFKC");
-    const digits = shown.replace(/\D/g, "");
-    if (!FULL_RENT.test(shown) && !(FULL_PRICE.test(shown) && digits.endsWith("00000")))
-      return false;
-    if (digits.startsWith("84") && digits.length === 11) return false; // a phone with the country in front
+    if (!writtenAsPrice(text.slice(at, end).normalize("NFKC"))) return false;
     const before = text.slice(0, at);
     return !DIGIT_BEFORE.test(before) && !DIGIT_AFTER.test(text.slice(end));
   });
@@ -137,7 +207,8 @@ function maskLine(raw: string, after: string, account: boolean): { shown: string
     .normalize("NFC")
     .replaceAll(HELD, " ")
     .replace(LOOSE_MAIL, REDACT_MARKS.email)
-    .replace(LINK, LINK_MARK);
+    .replace(LINK, LINK_MARK)
+    .replace(BEHIND_LETTERS, (run) => (isLandline(run) ? REDACT_MARKS.phone : run));
   if (account) {
     const probe = redactText(text);
     return { shown: probe.replace(LONG_NUMBER, REDACT_MARKS.account), probe };
@@ -366,6 +437,7 @@ export function outgoing(burst: BurstWords, names: Names): Outgoing | null {
   const together = lines.map((l) => l.probe).join("\n");
   if (digitsOf(redactText(together)) !== digitsOf(together)) return null;
   // The owner's own lines alone: a unit asked about and a price that answers are no landline.
+  if (landlineInPieces(burst.said)) return null;
   const own = lines.slice(1).map((l) => l.probe);
   if (maskLandlines(own.join("\n")) !== own.map(maskLandlines).join("\n")) return null;
   // What is still a long number after the masks was sent in pieces.
