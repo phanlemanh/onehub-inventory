@@ -22,10 +22,11 @@ const MARKS = {
   "not-sent": "not-sent",
   unclear: "unclear",
 } as const;
-const markOfEntry = (entry: EntryView): AskMark =>
-  entry.kind === "out"
+/** Without the entry it is stored all the same: its task says how it ends. */
+const markOfEntry = (entry: EntryView | null): AskMark =>
+  entry?.kind === "out"
     ? { kind: MARKS[entry.delivery], at: entry.at }
-    : { kind: "sending", at: "at" in entry ? entry.at : new Date().toISOString() };
+    : { kind: "sending", at: new Date().toISOString() };
 
 export type Asked = {
   /** Null until the first answer. */
@@ -56,12 +57,14 @@ export function useAsk(
     let on = true;
     let ticket = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const path = `/asks/${listingId}${owner ? `?owner=${owner}` : ""}`;
+    // The owner it opened on is the one it stays with: somebody else may come first in the list while words are being typed.
+    let who = owner;
     const read = async () => {
       clearTimeout(timer);
       const mine = (ticket += 1);
-      const answer = await door<AskView>(path);
+      const answer = await door<AskView>(`/asks/${listingId}${who ? `?owner=${who}` : ""}`);
       if (!on || mine !== ticket) return;
+      if (answer.ok) who = answer.body.contactId;
       setAsked((now) =>
         answer.ok ? { view: answer.body, problem: null } : { view: now.view, problem: answer.why },
       );

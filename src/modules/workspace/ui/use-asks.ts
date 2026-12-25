@@ -1,7 +1,7 @@
 "use client";
 
-// What became of the questions on Today, kept up to date by asking (row ZL-5): now and then while a message is on its way or
-// an owner is waited for, nothing while the tab is hidden. An answer that fails leaves on the screen what is there.
+// What became of the questions on Today, kept up to date by asking (row ZL-5): now and then once an owner was asked, since they
+// may write at any time and write again; nothing while the tab is hidden. An answer that fails leaves on the screen what is there.
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
 import type { AskMark, AsksView } from "@/modules/messaging";
@@ -17,8 +17,9 @@ type Outcome = { state: "going" | "done" | "not-done" | "unclear"; why?: string 
 
 /** Reasons that mean the message stayed because the unit went to somebody else. */
 const MOVED = new Set(["unit-moved", "not-allowed"]);
+/** Only of a question that did not go is there nothing more to hear. */
 const awaited = (view: AsksView | null) =>
-  Object.values(view?.marks ?? {}).some(({ kind }) => kind === "sending" || kind === "waiting");
+  Object.values(view?.marks ?? {}).some(({ kind }) => kind !== "not-sent");
 
 class AsksFeed {
   private view: AsksView | null;

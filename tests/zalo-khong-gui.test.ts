@@ -701,8 +701,8 @@ describe("of the doors of row ZL-5 the press of one unit alone sends", () => {
       ASK_STORE,
       (text: string) =>
         text.replace(
-          "  return placeMessage(client, talk.id,",
-          "  await placeMessage(client, talk.id, written);\n  return placeMessage(client, talk.id,",
+          "  const placed = await placeMessage(client,",
+          "  await placeMessage(client, null, written);\n  const placed = await placeMessage(client,",
         ),
       `${ASK_STORE} sends in sendAsk`,
     ],

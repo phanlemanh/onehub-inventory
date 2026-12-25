@@ -162,7 +162,8 @@ beforeEach(() => {
     vi.fn(async (url: string, init?: RequestInit) => {
       const call = `${init?.method ?? "GET"} ${url.replace("/api/v1/messaging", "")}`;
       calls.push({ call, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
-      const answer = answers[call];
+      // Once it is open the drawer names the owner it opened on.
+      const answer = answers[call] ?? answers[call.replace(/\?owner=c-a$/, "")];
       if (!answer) return Response.json({ why: `no answer for ${call}` }, { status: 500 });
       return answer();
     }),
@@ -232,7 +233,9 @@ describe("opening it", () => {
     await pass(600_000);
     await press("Đóng");
     expect(drawer()).toBeNull();
-    expect(calls.filter(({ call }) => !/^GET \/asks(\/l-001)?$/.test(call))).toEqual([]);
+    expect(calls.filter(({ call }) => !/^GET \/asks(\/l-001(\?owner=c-a)?)?$/.test(call))).toEqual(
+      [],
+    );
   });
 
   it("a failed reading offers to read again", async () => {
@@ -457,6 +460,81 @@ describe("what was typed", () => {
     await pass(50);
     await press("Gửi");
     expect(posts()[0]!.body!.contactId).toBe("c-b");
+  });
+});
+
+describe("while it is open", () => {
+  it("another owner comes first in the list: the drawer, its words and the press stay with the one it opened on", async () => {
+    const first = { contactId: "c-0", name: "[Tên] 0" };
+    show();
+    await open();
+    write("Đang gõ dở");
+    answers["GET /asks/l-001"] = says(view({ owners: [first, A], contactId: first.contactId }));
+    answers["GET /asks/l-001?owner=c-a"] = says(view({ owners: [first, A] }));
+    await pass(3_100);
+    expect(drawer()?.textContent).toContain("S1.01-0901 · [Tên] A");
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(box().value, "the words went under another name").toBe("Đang gõ dở");
+    await press("Gửi");
+    expect(posts()[0]!.body).toMatchObject({ contactId: "c-a", text: "Đang gõ dở" });
+  });
+
+  it("an answer that was lost is looked for until it is known, though the drawer was closed", async () => {
+    answers["POST /asks/l-001"] = says({}, 500);
+    show();
+    await open();
+    await press("Gửi");
+    await press("Đóng");
+    answers["GET /asks"] = says({ ...ASKS, marks: { "l-001": { kind: "unclear", at: AT } } });
+    await pass(60_000);
+    expect(markOn("l-001")).toBe("Chưa rõ tin đã đi chưa");
+    answers["GET /asks"] = says({ ...ASKS, marks: { "l-001": { kind: "waiting", at: AT } } });
+    await pass(15_000);
+    expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
+  });
+
+  it("the answer to a press about one unit leaves the drawer of another alone", async () => {
+    let done: (answer: Response) => void = () => {};
+    answers["POST /asks/l-001"] = () => new Promise<Response>((answer) => (done = answer));
+    show();
+    await open();
+    await press("Gửi");
+    await press("Đóng");
+    await open("l-002");
+    write("Đang gõ cho căn hai");
+    done(Response.json({ entry: out({ delivery: "sending" }), taskId: "t-1" }));
+    await pass(400);
+    expect(drawer()?.textContent).toContain("S1.01-0902");
+    expect(box().value).toBe("Đang gõ cho căn hai");
+    expect(question()).toBeNull();
+    expect(markOn("l-001")).toBe("Đang gửi");
+  });
+});
+
+describe("what the row says of a press", () => {
+  it.each<[string, Partial<Extract<EntryView, { kind: "out" }>>, string]>([
+    ["did not go", { delivery: "not-sent", why: "offline" }, "Chưa đi"],
+    ["nobody knows", { delivery: "unclear" }, "Chưa rõ tin đã đi chưa"],
+  ])("%s", async (_name, entry, mark) => {
+    answers["POST /asks/l-001"] = says({ entry: out(entry), taskId: "t-1" });
+    show();
+    await open();
+    await press("Gửi");
+    expect(markOn("l-001")).toBe(mark);
+  });
+
+  it("stored, though the conversation is no longer this person's to read: how it ended is asked of its task", async () => {
+    answers["POST /asks/l-001"] = says({ entry: null, taskId: "t-1" });
+    show();
+    await open();
+    await press("Gửi");
+    expect(drawer()).toBeNull();
+    expect(markOn("l-001")).toBe("Đang gửi");
+    answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /tasks/t-1"] = says({ state: "done" });
+    await pass(60_000);
+    expect(notifyResult, "told that a message which went did not").not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });
 

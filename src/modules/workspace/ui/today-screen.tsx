@@ -486,7 +486,8 @@ export function TodayScreen({
           // No stored listing says yet that it is let: every unit is asked about as one for sale (decision 0104).
           sentence={askSentenceFor(messaged, company, "sale")}
           side={phone === true ? "bottom" : "right"}
-          onClose={() => setMessaging(null)}
+          // An answer may come after the drawer was closed, when another unit has it.
+          onClose={() => setMessaging((now) => (now === messaged.listing.id ? null : now))}
           onSent={(mark, taskId) => {
             const { listing: l } = messaged;
             asks.sent(l.id, mark, taskId && { listingId: l.id, unitCode: codeOf(l), taskId });
