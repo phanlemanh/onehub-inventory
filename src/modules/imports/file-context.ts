@@ -14,7 +14,7 @@ import {
   type WorkArea,
 } from "@/modules/company-config";
 
-import { bareInFull, isFormulaError, readNumber, saysBillions } from "./cell-readers";
+import { bareInFull, isFormulaError, longNumber, readNumber, saysBillions } from "./cell-readers";
 import { readPriceHeader } from "./column-facts";
 import type { ColumnMatch, Mark } from "./mark";
 import { FULL_PRICE, isRememberedUnder } from "./price-past";
@@ -664,7 +664,9 @@ function priceOfColumn(
   past: PriceUnit | undefined,
 ): AboutLine | null {
   const before = past === "Dong" ? undefined : past;
-  const numberOf = (t: string) => (before ? bareInFull(t) : null) ?? readNumber(t);
+  // A number past the ceiling is no price, but a column of them is still written in full.
+  const inFull = (t: string) => (before ? (bareInFull(t) ?? longNumber(t)) : null);
+  const numberOf = (t: string) => inFull(t) ?? readNumber(t);
   const cells = rows.map((r) => wordsAt(r, column.index)).filter((t) => t !== "");
   const bare = cells.filter((t) => numberOf(t) !== null);
   // The rule the price column is read by (column-facts.ts): a header with a word it does not know leaves it to the person.

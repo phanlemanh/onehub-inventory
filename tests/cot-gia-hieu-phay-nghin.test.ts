@@ -62,6 +62,8 @@ function closing(
   );
   return cells.map((_, i) => shown(t, i, 2)).join(" ");
 }
+/** RANDOM_COLUMNS=100000 draws more of them by hand. */
+const RANDOM_COLUMNS = Number(process.env["RANDOM_COLUMNS"] ?? 3_000);
 const times = (n: number, cell: string) => Array.from({ length: n }, () => cell);
 
 describe("one number in three spellings is one answer (AC-1)", () => {
@@ -78,6 +80,10 @@ describe("one number in three spellings is one answer (AC-1)", () => {
     ["4,65", "4,7", "4,8", 4_650_000, 4_650_000_000],
     ["4650", "4700", 4_650_000_000, 350_000_000],
     [45_000_000, 48_000_000, 52_000_000, 120_000_000, 58_000_000, 50_000_000],
+    // Most of the column past the ceiling: it is still a column in full, so the small numbers beside them are asked.
+    [1_200_000_000_000, 1_300_000_000_000, 1_250_000_000_000, "4650", "4650"],
+    [1_200_000_000_000, 1_300_000_000_000, 1_250_000_000_000, "4,65", "4,65"],
+    [1_200_000_000_000, 4_650_000_000, 1_250_000_000_000, "4650", "75"],
   ];
   // A cell is asked, with its reason, or written, with its price; «keep» and «fixed» only say how it was typed.
   const answers = (t: MarkedTable, col = 1) =>
@@ -102,6 +108,27 @@ describe("one number in three spellings is one answer (AC-1)", () => {
               expect.soft(plain![i], `two spellings read apart: ${where}`).toBe(dots![i]);
             });
           }
+  });
+
+  it("in columns drawn at random, of every size and with small numbers among them", () => {
+    let seed = 20_261_225;
+    const draw = (below: number) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % below;
+    };
+    const small = ["4650", "4,65", "75", "46500", "4,65 tỷ", "liên hệ", ""];
+    for (let k = 0; k < RANDOM_COLUMNS; k += 1) {
+      const cells = Array.from({ length: 1 + draw(9) }, () =>
+        draw(3) === 0 ? small[draw(small.length)]! : SIZES[draw(SIZES.length)]! * (1 + draw(3)),
+      );
+      const [past, header, target] = [PAST[draw(3)]!, PLAIN[draw(4)]!, TARGETS[draw(2)]!];
+      const [plain, dots, commas] = SPELLINGS.map((s) =>
+        answers(mark(header, written(cells, s), { past, target })),
+      );
+      const where = `two spellings read apart: ${past} ${target} «${header}» ${cells.join(" ; ")}`;
+      expect.soft(commas, where).toEqual(dots);
+      expect.soft(plain, where).toEqual(dots);
+    }
   });
 
   it("in two price columns, each spelt its own way", () => {

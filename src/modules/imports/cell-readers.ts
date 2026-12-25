@@ -265,6 +265,9 @@ export function isFarBeside(raw: string, { middle, upTo }: PriceBeside): boolean
 /** A bare number of seven digits or more: in full whatever its size, though past the ceiling it is no price. */
 const isLongNumber = (raw: string): boolean =>
   /^(?:\d{7,}|\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+)$/.test(raw.trim());
+/** That number, the same in every spelling and past the ceiling too; null for any other cell. */
+export const longNumber = (raw: string): number | null =>
+  isLongNumber(raw) ? Number(raw.trim().replace(/[.,]/g, "")) : null;
 
 /** A small number beside asking prices in full: the price it is near them, or the question. */
 function readBeside(

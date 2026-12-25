@@ -18,7 +18,6 @@ import {
   type PriceUnit,
 } from "@/modules/imports";
 import { bareInFull } from "@/modules/imports/cell-readers";
-import { unitToRemember } from "@/modules/imports/price-past";
 
 import { BASE, HEADER_UNIT, LAYER, shown } from "./support/doc-gia";
 
@@ -151,12 +150,12 @@ function readAfter({ header, cells, remembered, way, unit, closing }: File) {
   const { lines } = aboutOf({ origin, ...project }, table);
   const about = aboutOf({ origin, contexts: settledOf(answered(lines, answers)) }, table);
   const marked = markTable({ headers, rows }, { ...BASE, about }, choices);
-  const price = about.contexts.find((c) => c.priceUnit ?? c.priceBefore);
   const readIn = (col: number) => cells.map((_, r) => shown(marked, r, col));
   return {
     cells: readIn(1),
     ...(closing ? { closing: readIn(2) } : {}),
-    leaves: unitToRemember(price),
+    // What the import keeps for the project is read off its rows (workAreasOf).
+    leaves: marked.rows[0]!.context?.priceUnit,
   };
 }
 
@@ -203,17 +202,29 @@ function each(
           }
   expect(count, "the table lost some of its cells").toBe(HEADERS.length * COLUMNS.length * 44);
 }
-/** The same file and answers in a company that remembers no unit: how it read before this row (AC-5). */
-const without = (file: File) => readAfter({ ...file, remembered: {} });
+/**
+ * The same file and answers in a company that remembers no unit: how it read before this row (AC-5). It is the same for
+ * every remembered unit, so it is read once for them all.
+ */
+const readWithout = new Map<string, ReturnType<typeof readAfter>>();
+function without(file: File) {
+  const { header, cells, way, unit, closing } = file;
+  const key = JSON.stringify([header, cells, way.name, String(unit), closing]);
+  const read = readWithout.get(key) ?? readAfter({ ...file, remembered: {} });
+  readWithout.set(key, read);
+  return read;
+}
 
 describe("who says the unit of a file, by how the file got its project", () => {
-  it("the person names a unit: it is obeyed and remembered, whatever any project remembered", () => {
-    for (const unit of PAST)
+  it.each(PAST)(
+    "the person names %s: it is obeyed and remembered, whatever any project remembered",
+    (unit) => {
       each(unit, ({ file, now, where }) => {
         expect.soft(now, `the person's ${unit} is not obeyed: ${where}`).toEqual(without(file));
         expect.soft(now.leaves, `the person's ${unit} is not remembered: ${where}`).toBe(unit);
       });
-  });
+    },
+  );
 
   it("the person leaves it empty: no unit is put back, and the remembered one can only ask", () => {
     each(null, ({ file, now, past, where }) => {
@@ -289,13 +300,14 @@ describe("who says the unit of a file, by how the file got its project", () => {
     /** Each pair of columns under every way to a project, against the same file in a company that remembers nothing. */
     function beside(
       unit: File["unit"],
+      ways: readonly Way[],
       check: (f: { file: File; now: string[]; plain: string[]; where: string }) => void,
     ) {
       for (const header of ["Giá", "Giá (triệu)", "Giá thuê", "Giá lạ"])
         for (const cells of ASKING)
           for (const closingHeader of ["Giá chốt", "Giá chốt (triệu)"])
             for (const closing of CLOSING)
-              for (const way of WAYS)
+              for (const way of ways)
                 for (const song of PAST) {
                   const file: File = {
                     header,
@@ -313,20 +325,54 @@ describe("who says the unit of a file, by how the file got its project", () => {
                   });
                 }
     }
-    it("the unit left empty: the remembered one may ask about it and never writes it", () => {
-      beside(null, ({ now, plain, where }) =>
+    const ASKS = new Set(["hỏi", "m²", "xa"]);
+    /** Whether the remembered unit puts a closing price in doubt once the person took the unit of the file back. */
+    function isPutInDoubt({ header, cells, remembered, way, closing }: File, r: number): boolean {
+      const past = way.on ? remembered[way.on] : undefined;
+      if (!past || past === "Dong" || closing!.header !== "Giá chốt") return false;
+      // Asking prices the person's empty answer leaves unread are none to hold a closing price against (AC-2).
+      if (!isPlain(header) && bareInFull(cells[0]!) === null) return false;
+      // A written limit: these numbers name no unit, so the line shows the remembered one itself, and taking that one back
+      // leaves nothing to ask with. Such a file reads as before this row.
+      if (isPlain(header) && cells[0] === "4650") return false;
+      const n = bareInFull(closing!.cells[r]!);
+      if (n !== null) return n >= 1_000_000 && n <= asksTo(past);
+      // 75 billion, the one small number here that is no price near homes in full.
+      const isFar = closing!.cells[r] === "75" && bareInFull(cells[0]!) !== null;
+      return isFar && isPlain(header) && past !== "Billion";
+    }
+    it("the unit left empty: the remembered one asks about the prices it doubts, writes none and touches no other", () => {
+      let doubted = 0;
+      beside(null, WAYS, ({ file, now, plain, where }) =>
         now.forEach((cell, r) => {
-          if (!["hỏi", "m²", "xa"].includes(cell))
-            expect.soft(cell, `an empty answer writes a closing price: ${where}`).toBe(plain[r]);
+          const isAsked = ASKS.has(cell);
+          const at = `${where}: ${file.closing!.cells[r]}`;
+          if (isPutInDoubt(file, r)) {
+            doubted += 1;
+            expect
+              .soft(isAsked, `an empty answer lets a doubted closing price in: ${at}`)
+              .toBe(true);
+          } else if (isAsked)
+            // Asked before this row too; only its reason may be another one.
+            expect
+              .soft(ASKS.has(plain[r]!), `an empty answer asks about a sure closing price: ${at}`)
+              .toBe(true);
+          else expect.soft(cell, `an empty answer writes a closing price: ${where}`).toBe(plain[r]);
         }),
       );
+      expect(doubted, "no closing price was in doubt").toBeGreaterThan(1_000);
     });
-    it("the person's unit is obeyed there too, and a project nobody settled asks about nothing", () => {
-      for (const unit of ["Dong", "Million", undefined] as const)
-        beside(unit, ({ file, now, plain, where }) => {
-          if (unit || file.way.on === null)
-            expect.soft(now, `a closing price is not read as said: ${where}`).toEqual(plain);
-        });
+    it.each(["Dong", "Million"] as const)("the person's %s is obeyed there too", (unit) => {
+      beside(unit, WAYS, ({ now, plain, where }) =>
+        expect.soft(now, `a closing price is not read as said: ${where}`).toEqual(plain),
+      );
+    });
+    it("a project nobody settled asks about nothing", () => {
+      const unsettled = WAYS.filter((w) => w.on === null);
+      expect(unsettled).toHaveLength(5);
+      beside(undefined, unsettled, ({ now, plain, where }) =>
+        expect.soft(now, `a closing price is not read as said: ${where}`).toEqual(plain),
+      );
     });
   });
 });

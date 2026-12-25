@@ -20,6 +20,7 @@ READ=src/modules/imports/cell-readers.ts
 VALUE=src/modules/imports/cell-value.ts
 FACT=src/modules/imports/column-facts.ts
 PAST=src/modules/imports/price-past.ts
+TABLE=src/modules/imports/table.ts
 CONTEXT=src/modules/imports/file-context.ts
 HTTP=src/modules/imports/imports-http.ts
 STORE=src/modules/imports/store.ts
@@ -98,7 +99,9 @@ else
   for t in "$U" "$C" "$A" "$W" "$V"; do green "$t"; done
   echo "ban sao xanh truoc khi pha"
   red "E1 · numbers in full counted by the reader of other columns" "$CONTEXT" \
-    '(before ? bareInFull(t) : null) ?? readNumber(t)' 'readNumber(t)' 'two spellings read apart: ' "$U"
+    'inFull(t) ?? readNumber(t);' 'readNumber(t);' 'two spellings read apart: ' "$U"
+  red "E1 · a number past the ceiling seen in two spellings only" "$CONTEXT" \
+    '(bareInFull(t) ?? longNumber(t))' 'bareInFull(t)' 'two spellings read apart: ' "$U"
   red "E1b · the remembered unit dropped when the column reads as đồng" "$PAST" ': file?.before;' ': undefined;' \
     'a price against the remembered unit written: ' "$U"
   red "E1b · a closing price not held against asking prices that say their unit" "$READ" \
@@ -135,6 +138,13 @@ else
     'an empty answer writes a closing price: «Giá chốt»' "$A"
   red "E2b · the same under a closing header that says that unit" "$PAST" 'return file.isTakenBack ? undefined : {' 'return {' \
     'an empty answer writes a closing price: «Giá chốt (triệu)»' "$A"
+  red "E2b · every closing price asked once the unit is taken back" "$PAST" \
+    '  if (!isBesideFull || before === "Billion") return own;' \
+    '  if (isBesideFull && file?.isTakenBack) return { bare: "all" }; if (!isBesideFull || before === "Billion") return own;' \
+    'an empty answer asks about a sure closing price: ' "$A"
+  red "E1e · the unit read off the numbers stands on the rows" "$TABLE" \
+    'const left = context.priceUnit && leftUnit ? { ...context, priceUnit: leftUnit } : context;' 'const left = context;' \
+    'a guess replaced the remembered unit: ' "$A"
   red "E1e · the door knows two of the three remembered units" "$HTTP" \
     'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"])' 'priceBefore: z.enum(["Billion", "Million", "Dong"])' \
     'the import refused its own context: MillionPerSqm' "$U"
