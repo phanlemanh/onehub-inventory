@@ -1,0 +1,21 @@
+{
+  "id": "chosen-contacts-2",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "actions",
+      "what": "Bấm «Thêm liên hệ» khi đang gõ dở ở một liên hệ thì hỏi trước, bằng chính câu của khung sửa liên hệ",
+      "where": "src/components/candidate/record-panel.tsx:228",
+      "basis": "decision:leave-unsaved-asks; hàng NQ-B, Hỏi-2 ở Cổng Phạm vi 24/12/2026"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy không chạy cho hàng NQ-B: màn này không thêm hay đổi chữ nào",
+      "where": "src/modules/contacts/ui/contacts-grid.tsx:611",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-25",
+  "filed": "8f65fa20a31abf57"
+}

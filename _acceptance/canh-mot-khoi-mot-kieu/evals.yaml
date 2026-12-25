@@ -90,7 +90,7 @@ evals:
     steps:
       - "Vai Đầu chủ, 360 sáng: mở hồ sơ một căn đang giữ, chạm giá, đổi giá, chạm ra ngoài; chụp"
       - "1440 sáng: phần Chủ nhà → «Ghi chủ nhà», gõ «[Tên]», bấm × của hồ sơ; chụp; bấm «Ở lại»; chụp"
-      - "Vai Đầu khách, 1440 tối: tích một căn, «Gửi cho khách», sửa lời nhắn, bấm «Bỏ chọn»; chụp"
+      - "Vai Đầu khách, 1440 tối: mở một hồ sơ căn, bấm «Ghim thành cột», đóng hồ sơ (chưa ghim thì ngăn gửi nổi che «Bỏ chọn», chuột không tới được; trước hàng này cũng vậy); rồi tích một căn, «Gửi cho khách», sửa lời nhắn, bấm «Bỏ chọn»; chụp"
     expected: "ảnh 1, 2, 4: đúng một hộp «Bỏ thay đổi?» nằm trên nơi đang nhập, có «Bỏ thay đổi» và «Ở lại», không chữ nào bị cắt; ảnh 3: hồ sơ còn mở, ô tên còn «[Tên]»"
     evidence_required: [run_id, screenshot, observed, verifier, verified_at]
 

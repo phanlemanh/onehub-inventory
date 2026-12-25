@@ -273,11 +273,20 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [ ] `old-tests.mjs` lists the old tests this row changed from `git diff` with `rang/base.txt` and compares cases and `expect(` one file at
       a time. Red on a copy: `fewer cases than the base`, `fewer assertions than the base`.
 - [ ] `chay.sh old` runs the fourteen files of E12, the four with Postgres in this lane's own database.
-- [ ] The pictures of E11 were taken and looked at on 25/12; the review of the screens is still owed. In step 3 the mouse reaches «Bỏ chọn»
-      only when the record is pinned: floating, the send panel lies over that button, on `main` too. Pin a record first, or press the
-      button by the keyboard; both ask. The evidence card says it beside «Thêm căn».
-- [ ] Take the pictures of E11 again at the graded commit. Run the screen review the design rules ask for on `inventory` and
-      `contacts`, and declare what it found. Commit.
+- [ ] The pictures of E11 were taken and looked at on 25/12. In step 3 the mouse reaches «Bỏ chọn» only when the record is pinned; the step
+      now says to pin a unit record first, what is expected did not change.
+- [ ] For the evidence card, there before this row and not repaired here: a floating panel lies over buttons behind it. «Thêm căn» at 1440 is
+      covered by an open unit record, floating or pinned; the person closes the record first, or takes «Thêm căn khác» in its «…». «Bỏ chọn»
+      and «Gửi cho khách» are covered by the floating send panel at 1440 and 1920; the person closes the panel by × or
+      goes there by the keyboard; the panel has no pin of its own, it stands as a column only after a unit record was pinned. Other widths were not measured. No typed word is lost by it: every one of these ways asks first.
+- [x] Both screens were read again in the code on 25/12, only what this row changed. One hole found and repaired in the owner part: an edit
+      refused by rights reads the owners again before it writes its error; an edit of another person opened meanwhile took that error, and
+      was from then on left without a question. Case «an edit refused by rights, left while the owners are read again». Both screens
+      declared what the row chose alone, and that `ux-copy` was not used because no word is new.
+- [ ] Still owed at the turn: the review drawn by the command, `review.mjs inventory` and `review.mjs contacts`. It opens a browser, and draws
+      each screen as it opens only; what this row changed is behind presses, so the pictures of E11 are what shows it. No eye but the
+      builder's has looked at them.
+- [ ] Take the pictures of E11 again at the graded commit. Commit.
 
 ### Task 9: Before the push
 
