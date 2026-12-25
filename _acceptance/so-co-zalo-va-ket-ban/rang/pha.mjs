@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
 import { broken, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
+import { assertionsWith, fellOver, misread } from "./sap.ts";
 
 const BASE = "db/migrations/072_hop_thu_zalo.sql";
 const SQL = "db/migrations/073_quan_he_zalo.sql";
@@ -214,7 +215,7 @@ const BREAKS = [
   [
     "E3",
     "the two words of Zalo are read the wrong way round",
-    ['-   "relation": "asked-us",\n+   "relation": "asked",\n'],
+    ['+   "relation": "asked",'],
     ["services/zalo/src/adapter.ts", 'if (isRequested === 1) return "asked";', 'if (isRequesting === 1) return "asked";'],
     unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
   ],
@@ -993,6 +994,10 @@ if (id === "vua") {
       bad += 1;
       console.error(`${of} ${name}: ${error.message}`);
     }
+  for (const said of misread()) {
+    bad += 1;
+    console.error(`sap.ts takes this for the other kind: ${said}`);
+  }
   console.log(`${BREAKS.length} breaks, ${bad} do not fit, ${moved} made in a later migration`);
   process.exit(bad ? 1 : 0);
 }
@@ -1001,34 +1006,37 @@ if (mine.length === 0 && id !== "danh-sach") {
   process.exit(2);
 }
 
-/**
- * What the failed assertions of a run say: the part of its output that tells the failures, without the names of the cases,
- * the lines of code printed around a failure and the stack. A text that stands in one of those says nothing of why it is
- * red: the case could fail at another assertion, or crash.
- */
-function told(out) {
+/** The part of a run's output that tells its failures: vitest's list of failed tests, or playwright's first failure on. */
+function failures(out) {
   const plain = stripVTControlCharacters(out);
   const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) |^ +1\) \[/m);
-  if (start < 0) return "";
-  return plain
-    .slice(start)
-    .split("\n")
-    .filter((line) => !/^\s*(?:FAIL |[×✘✗✓❯] |\d+\) \[|\[\w+\] › |at |>?\s*\d*\s*\|)/.test(line))
-    .join("\n");
+  // Playwright sets a failure in by four spaces, the signs of a difference with it.
+  return start < 0 ? "" : plain.slice(start).replace(/^ {4}/gm, "");
 }
 
-/** Runs a check that must fail and say every text of `want`, in the words of its failed assertions when it is a test. */
+/**
+ * Why a text of `want` is not what the run is red for, or null. It counts only in what a failed assertion says: the name of
+ * a case and a printed line of code say nothing of why it is red. An assertion that is red because the product fell over
+ * says nothing of the guard. A run without a case has no failed assertion, so it never counts.
+ */
+function unproved(out, text) {
+  const carrying = assertionsWith(failures(out), text);
+  if (carrying.length === 0) return `red without «${text}»`;
+  const fell = carrying.map(fellOver);
+  return fell.includes(null) ? null : `THE PRODUCT FELL OVER (${fell[0]}) where it should have been red with «${text}»`;
+}
+
+/** Runs a check that must fail and say every text of `want`, in the words of a failed assertion when it is a test. */
 function red(name, want, cmd, args, opts) {
   const r = sh(cmd, args, opts);
-  const said = cmd === "npx" ? told(r.out) : r.out;
-  const missing = want.filter((text) => !said.includes(text));
-  if (r.status !== 0 && missing.length === 0) {
+  const wrong = want
+    .map((text) => (cmd === "npx" ? unproved(r.out, text) : r.out.includes(text) ? null : `red without «${text}»`))
+    .filter((why) => why !== null);
+  if (r.status !== 0 && wrong.length === 0) {
     console.log(`${name}: red with ${want.map((t) => `«${t}»`).join(", ")}`);
     return true;
   }
-  console.error(
-    `${name}: ${r.status === 0 ? "STAYED GREEN" : `red without «${missing.join("», «")}»`}`,
-  );
+  console.error(`${name}: ${r.status === 0 ? "STAYED GREEN" : wrong.join("; ")}`);
   console.error(r.out.split("\n").slice(-60).join("\n"));
   return false;
 }
