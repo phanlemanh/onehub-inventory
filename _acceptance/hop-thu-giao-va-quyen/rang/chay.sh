@@ -41,7 +41,7 @@ if grep -E -- ' (-t|-g|--grep|--testNamePattern)( |=)' <<<"$cases" >&2; then
 fi
 
 # A break that no longer fits the code that runs measures nothing: said here, before the hour the tests take.
-[ "${1:-}" = anh ] || pha vua
+case "${1:-}" in anh | anh-mau) ;; *) pha vua ;; esac
 
 case "${1:-}" in
   E1) don_vi $M/places.test.ts $M/conversation.test.ts $I/places.test.ts $I/conversation-list.test.tsx \
@@ -75,5 +75,8 @@ case "${1:-}" in
   # The frames E11U judges.
   anh) HOP_THU_ANH="$PWD/.acceptance-runs/hop-thu-giao-va-quyen/e11u" ZALO_RANG=anh.pw.ts \
       npx playwright test -c "$R/playwright.config.ts" ;;
-  *) echo "usage: chay.sh E1..E11 | E13 | anh (E11U is a ui-check)" >&2; exit 2 ;;
+  # The picture pairs of chung-minh-man.md.
+  anh-mau) HOP_THU_ANH="$PWD/.acceptance-runs/hop-thu-giao-va-quyen/anh-mau" ZALO_RANG=anh-mau.pw.ts \
+      npx playwright test -c "$R/playwright.config.ts" ;;
+  *) echo "usage: chay.sh E1..E11 | E13 | anh (E11U is a ui-check) | anh-mau" >&2; exit 2 ;;
 esac
