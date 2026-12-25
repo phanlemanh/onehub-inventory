@@ -98,3 +98,10 @@ evals:
     paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
     expected: "exit 0; giá chào đủ đồng viết ba cách, nhớ Triệu và Triệu mỗi m²: `75` hỏi; `4,65` ghi 4,65 tỷ; `4650` ghi 4,65 tỷ khi nhớ Triệu, hỏi khi nhớ mỗi m²; đáp án ở hai bên mốc 5 lần. Nhớ Tỷ, cột chốt toàn `4,65` hay toàn `75`: như hôm nay. Nhớ Triệu, năm ô `75` và một ô `465.000.000` cạnh giá chào 4,8 tỷ: ô ấy hỏi «xa các giá khác». Cột chốt đủ đồng lẫn `4,65`: ô `4,65` hỏi. Tệp 100 dòng hai cột giá: giá ghi đúng có 0 ô hỏi và 0 ô sai. Chiều đỏ: bỏ so với giá chào → 'a small closing price written far from the asking prices: 75'; hỏi mọi số nhỏ → 'a right closing price asked: 4,65'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc. Phép này chỉ canh bố cục của màn, không phải bằng chứng cho dòng chữ ở Xem trước"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
