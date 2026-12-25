@@ -203,5 +203,6 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
   `main` (`2493d1062`), 3 trên 3 lượt. Bấm thẻ loại hình không đi vào cảnh này: AC-2. Giám sát xếp lỗi ấy vào hàng sửa phím trên lưới của dãy K, sau NQ-B.
 - Hỏng sẵn từ trước, không sửa ở đây: ở 1024, cột trái mở, hồ sơ mở và góc nhìn đã đổi thì dòng công cụ đè nhau (thiếu khoảng 70 px). Đo bằng
   hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Giám sát ghi vào danh sách việc sau mốc.
-  Đo lại 25/12 với hai nút lưu thật: dòng còn gãy làm hai, có hay không có phần loại hình cũng vậy. E3d chỉ miễn đúng chỗ đứng này; nơi khác gãy là đỏ.
+  Đo lại 25/12 với hai nút lưu thật: dòng còn gãy làm hai, có hay không có phần loại hình cũng vậy. E2 và E3d chỉ miễn đúng chỗ đứng này;
+  nơi khác gãy hay đè nhau là đỏ.
 - Bài E3b ẩn nút «N» của Next trước khi bấm «Lưu» ở hồ sơ căn. Nút ấy chỉ có ở bản phát triển, đứng góc phải dưới và đè lên «Lưu» khi hồ sơ mở nổi ở 1440; người dùng không bao giờ gặp. Các bài `thue-phi`, `dong-hop-xoa` và `lich-su-muc-thue-phi` cũng làm vậy.

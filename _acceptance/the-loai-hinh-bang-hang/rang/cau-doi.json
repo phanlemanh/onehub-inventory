@@ -107,12 +107,17 @@
         "    // Row BHH2: one type filtered on is said by its lit tab, not by the strip, and its column is off at that tab.",
         "    const lit = reopened.container.querySelector('[role=\"tab\"][aria-selected=\"true\"]')!;",
         "    expect(lit.textContent).toContain(\"Nhà vườn\");",
-        "    await act(async () => void fireEvent.click(lit.parentElement!.firstElementChild!));"
+        "    await act(async () => void fireEvent.click(lit.parentElement!.firstElementChild!));",
+        "    // Two types light no tab: the strip says them, in the new word too.",
+        "    const two = [`${TYPE}:${VILLA}`, `${TYPE}:${TOWNHOUSE}`];",
+        "    const both = render(gridOf(FIVE, { ...renamed, addressFilters: two }));",
+        "    expect(stripText(both.container)).toContain(\"Nhà vườn\");",
+        "    cleanup();"
       ],
-      "doi_gi": "đọc chữ mới của loại hình ở thẻ đang sáng thay cho dải «Đang lọc», rồi bấm «Tất cả» để cột Loại hình hiện lại; câu đòi mọi ô của căn biệt thự giữ nguyên",
+      "doi_gi": "đọc chữ mới của loại hình ở thẻ đang sáng thay cho dải «Đang lọc», rồi bấm «Tất cả» để cột Loại hình hiện lại; câu đòi mọi ô của căn biệt thự giữ nguyên; thêm một câu với hai loại, để dải lọc vẫn bị đòi nói chữ mới",
       "vi_sao": "lọc đúng một loại thì thẻ nói thay dải, và thẻ Biệt thự ẩn cột Loại hình (AC-2, AC-4)",
       "them_sau_cong": true,
-      "ly_do": "Bài của hàng 3i đã ký, máy sót ở bước thiết kế nên không có trong danh sách trình ở Cổng Phạm vi; `make check` ngày 25/12 mới lộ. Giám sát cho đổi lúc 20:20 cùng ngày. Phá thử: thẻ còn ghi «Biệt thự» sau khi sàn đổi tên thì ca đỏ."
+      "ly_do": "Bài của hàng 3i đã ký, máy sót ở bước thiết kế nên không có trong danh sách trình ở Cổng Phạm vi; `make check` ngày 25/12 mới lộ. Giám sát cho đổi lúc 20:20 cùng ngày. Phá thử: thẻ còn ghi «Biệt thự» sau khi sàn đổi tên thì ca đỏ; dải lọc còn ghi chữ cũ khi lọc hai loại thì ca cũng đỏ."
     }
   ],
   "chi_them": [

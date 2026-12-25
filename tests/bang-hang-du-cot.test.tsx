@@ -520,6 +520,11 @@ describe("a filter kept by its code (E3)", () => {
     await act(async () => void fireEvent.click(lit.parentElement!.firstElementChild!));
     for (const code of VILLAS) expect(shownIn(reopened.container, code, TYPE)).toBe("Nhà vườn");
     cleanup();
+    // Two types light no tab: the strip says them, in the new word too.
+    const two = [`${TYPE}:${VILLA}`, `${TYPE}:${TOWNHOUSE}`];
+    const both = render(gridOf(FIVE, { ...renamed, addressFilters: two }));
+    expect(stripText(both.container)).toContain("Nhà vườn");
+    cleanup();
     window.history.replaceState(null, "", "/inventory");
 
     // Every other place that writes the type's word: the filter's list, the groups, what a copy carries. Its broken twin
