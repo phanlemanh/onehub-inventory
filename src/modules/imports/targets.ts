@@ -220,10 +220,10 @@ const NOT_A_PERSON = new RegExp(
   `^(?:${[
     `chủ ?(?:đầu ?tư|quyền|trì|trương|động|đề|yếu|thể)(?:${JOINS_ON})`,
     `chu(?:${BARE_NOBODY})(?:${JOINS_ON})|chu (?:${BARE_NOBODY})(?!\\p{L})`,
-    `chu ?trình|chu ?(?:lai|v[aă]n an|m[aạ]nh trinh|huy m[aâ]n)(?!\\p{L})`,
+    `chu ?trình|chu ?(?:lai|v[aă]n ?an|m[aạ]nh ?trinh|huy ?m[aâ]n)(?!\\p{L})`,
     `khách ?sạn(?:${JOINS_ON})|khach ?san(?![gh])(?:${JOINS_ON})`,
     "bà ?(?:nà|rịa|triệu|huyện|điểm|chiểu)(?!\\p{L})",
-    "ông ?(?:ích|đốc|lãnh)(?!\\p{L})",
+    `ông ?(?:ích|đốc|lãnh)(?:${JOINS_ON})`,
   ].join("|")})`,
   "iu",
 );
@@ -392,6 +392,8 @@ const isOrdinaryTel = (word: string) => ORDINARY_TEL.has(word.toLowerCase()) || 
 // one too, and a letter after them must start a word of its own: `STARTS` says which can.
 const VOWEL = "(?:(?![bcdđfghjklmnpqrstvwxz])\\p{L})";
 const STARTS = `(?:ng(?!i)|ngh|nh?|gh?|kh?|ph|qu?|t[hr]?|ch?|[bdđhlmrsvx])${VOWEL}`;
+/** After any word: no consonant that makes it a longer one («nguoi nha» and «p», «nguoi ban» and «g»). */
+const WORD_ENDS = `(?!(?!${STARTS})[cghmnpt])`;
 /**
  * After a bare «chu»: no letter, or the start of a word of its own («chugui», «chumua», «chuo dau»). It is one syllable
  * with what follows in «chung», «chui», «chuoi», «chuot», «chuyen», and before any marked vowel («chuẩn», «chuông»).
@@ -401,18 +403,21 @@ const OWNER = `chủ(?!\\p{L})|chu(?:${CHU_ENDS})|owner|landlord|lessor|(?<!best
 const TITLES = "mrs?|ms|anh|chị|ông|bà|vợ";
 const PEOPLE = [
   "lh|(?<!(?:phòng|phong|nhà|nha) ?)(?:khách|khach)(?: ?(?:hàng|hang|mua|thuê|thue|cọc|coc))?",
-  "(?:buyer|client(?!ele)|customer|guest(?! ?(?:house|room))|tenant|contact(?!less))s?|đại ?diện|dai ?dien",
-  "(?:người|nguoi|bên|ben) ?(?:bán|ban|mua|(?:nhà|nha)(?!n(?!(?:h|gh?)?[aeiouyà-ỹ]))|(?:cho ?)?thu[eê]|sở ?hữu|so ?huu|đại ?diện|dai ?dien|đứng ?tên|dung ?ten)",
+  "(?:buyer|client(?!ele)|customer|guest(?!house|room)|tenant|contact(?!less))s?|đại ?diện|dai ?dien",
+  `(?:người|nguoi|bên|ben) ?(?:bán|ban|mua|nhà|nha(?![iou]|y(?!eu))|(?:cho ?)?thu[eê]|sở ?hữu|so ?huu|đại ?diện|dai ?dien|đứng ?tên|dung ?ten)${WORD_ENDS}`,
   `(?:bên|ben) ?[ab](?:(?!\\p{L})|(?=${STARTS}))`,
 ].join("|");
 const PERSON_BEFORE = new RegExp(`(?<!ghi ?)(?:${PEOPLE}|(?<!\\p{L})(?:${TITLES}))\\P{L}*$`, "iu");
 // The short ones are letters of many words, so joined to the word before they count after whole syllables only, and
-// «doanh» is one word. «Rooms» and «Forms» end in «ms»: «Mr» and «Ms» ask for a space there.
-const JOINED_TITLE = /(?<!\p{L})(\p{L}{1,40})(?:(anh)|chị|(?<!(?:ch|[bltvx])u)ông|bà|vợ)\P{L}*$/iu;
+// «doanh», «quanh» and «vuông» are one word. «Rooms» and «Forms» end in «ms»: «Mr» and «Ms» ask for a space there.
+const JOINED_TITLE = /(?<!\p{L})(\p{L}{1,40})(?:(anh)|chị|(ông)|bà|vợ)\P{L}*$/iu;
 function endsInTitle(text: string): boolean {
-  const [, before, isAnh] = JOINED_TITLE.exec(text) ?? [];
-  if (before === undefined || (isAnh && /(?:d|kh|l|t|x|(?<!\p{L})h)o$|nh$/iu.test(before)))
+  const [, before, isAnh, isOng] = JOINED_TITLE.exec(text) ?? [];
+  if (before === undefined) return false;
+  // One syllable with the letter before it: «doanh», «quanh», «nhanh», «vuông».
+  if (isAnh && new RegExp(`(?:(?<!${VOWEL})o|gio|quo|qu|gi|nh|ngh)$`, "iu").test(before))
     return false;
+  if (isOng && new RegExp(`(?:(?<!${VOWEL})u|giu|quu|gi|ngh)$`, "iu").test(before)) return false;
   const letters = fold(before);
   return (
     /^(?![cgkpt]h$|n[gh]$|tr$)[^aeiouy]{2,}$/.test(letters) ||

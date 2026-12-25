@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 
 import { isOwnerHeader } from "@/modules/imports/targets";
 
+import { SYLLABLES } from "./fixtures/giu-kin-chu-nha/am-tiet";
+
 const FIXTURES = join(import.meta.dirname, "fixtures", "giu-kin-chu-nha");
 const read = <T>(name: string) => JSON.parse(readFileSync(join(FIXTURES, name), "utf8")) as T;
 
@@ -66,6 +68,8 @@ const NOT_PROMISED: readonly RegExp[] = [
   /\p{L}(?:mr|mrs|ms)(?!\p{L})/iu,
   // «Chịu», «bài», «vợi» are words: these three joined to a word that starts with a bare i, o, u or y.
   /(?:chị|bà|vợ)[iouy](?!ê)/iu,
+  // «Số anh», «cho anh» joined and bare are one syllable, as «doanh» is; «nguoi nhau», «ben nhai» are no «nhà».
+  /(?<![aeiouy])oanh(?!\p{L})|(?:nguoi|ben) ?nha[iou]/iu,
   // «Bên A», «Bên B» joined to a word that starts with a vowel: «bên ao», «bên bờ sông» are places.
   /(?:bên|ben) ?(?:[ab][oởuưiyeêă]|aa)/iu,
 ];
@@ -179,7 +183,7 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
 
   it("E4 · ordinary words that hold the letters of a person's go in beside such a word", () => {
     const ORDINARY =
-      "Chủng loại|Phân chủng|Chuẩn bàn giao|Chuỗi cửa hàng|Chuông cửa|Bàn giao|Bàngiao|Giá trên mét vuông|m.vuông|Kinh doanh|Kinhdoanh|Số chuông|Sốchuông|HotelChuLai|Ghi chú|Ghichú|Ghi chú nhanh|Bestseller|Brochure|Rooms|Forms|Chủ đầu tư|Chủđầutưchưaxácnhận|chudautuchuaxacnhan|giachuathue|giachuabaogomphi|chuky|Khách sạn|Kháchsạnmới|khachsan|Phòng khách|Chịu thuế|MST|MRT|bên nhận|bennhan".split(
+      "Chủng loại|Phân chủng|Chuẩn bàn giao|Chuỗi cửa hàng|Chuông cửa|Bàn giao|Bàngiao|Giá trên mét vuông|m.vuông|Kinh doanh|Kinhdoanh|xung quanh|Tiện íchxungquanh|người nhập|nguoi nhap|nguoi bang|contactless|guesthouse|chuvanan|Ông Ích Khiêm|ôngíchkhiêm|Số chuông|Sốchuông|HotelChuLai|Ghi chú|Ghichú|Ghi chú nhanh|Bestseller|Brochure|Rooms|Forms|Chủ đầu tư|Chủđầutưchưaxácnhận|chudautuchuaxacnhan|giachuathue|giachuabaogomphi|chuky|Khách sạn|Kháchsạnmới|khachsan|Phòng khách|Chịu thuế|MST|MRT|bên nhận|bennhan".split(
         "|",
       );
     const shut = ORDINARY.flatMap((c) => [`Stella ${c}`, `${c} Stella`, `USDT ${c}`]).filter(
@@ -187,7 +191,7 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
     );
     expect(shut).toEqual([]);
     const PERSONS =
-      "chuaban|chuabaogom|chuyennhuong|chugui|chudongy|chuyeucau|chudenghi|chudautuan|khachsang|kháchgửi|Têncủachủ|anhnam|bàlan|nguoinhanam".split(
+      "guest house|guest room|chuaban|chuabaogom|chuyennhuong|chugui|chudongy|chuyeucau|chudenghi|chudautuan|khachsang|kháchgửi|Têncủachủ|anhnam|bàlan|nguoinhanam".split(
         "|",
       );
     expect(
@@ -219,5 +223,42 @@ describe("nap-tep-giu-kin-chu-nha · words typed together", () => {
     expect(at(people).filter((h) => !isOwnerHeader(h))).toEqual([]);
     expect(at(ORDINARY).filter(isOwnerHeader)).toEqual([]);
     expect(isOwnerHeader("Stella  ·  Tên 1")).toBe(true);
+  });
+
+  it("E4 · of every Vietnamese syllable only a word for a person, or one read as «chủ», shuts the word beside it", () => {
+    const alone = SYLLABLES.filter((s) => !isOwnerHeader(s));
+    const shutBy = (place: (s: string) => string) =>
+      alone.filter((s) => isOwnerHeader(place(s))).toSorted((a, b) => (a < b ? -1 : 1));
+    const sorted = (words: string) => words.split(" ").toSorted((a, b) => (a < b ? -1 : 1));
+    // The words themselves, then syllables no word has: «chủ» with a letter after it, «chua» typed for «chủ a».
+    const WORDS = "chủ khách anh ông bà chị vợ chu chua chủa chủi chủm chủn chủy";
+    expect(alone.length).toBeGreaterThan(20_000);
+    for (const place of [
+      (s: string) => `${s} Stella`,
+      (s: string) => `Tiện ích ${s} Stella`,
+      (s: string) => `USDT · giá ${s} Hotel`,
+    ])
+      expect(shutBy(place)).toEqual(sorted(WORDS));
+    // Joined to a word before it, a syllable shuts nothing more than it does apart.
+    expect(shutBy((s) => `xung${s} Stella`)).toEqual(sorted(WORDS));
+    // «Người …» and «bên …»: the phrases of the contract, and four syllables that go on from «nhà».
+    const PHRASES = `chu chủ chua chủa chủi chủm chủn chủy ban bán mua nha nhà thuê nhài nhào nhàu nhày`;
+    expect(shutBy((s) => `Stella người ${s}`)).toEqual(sorted(PHRASES));
+    expect(shutBy((s) => `Stella bên ${s}`)).toEqual(sorted(`${PHRASES} a`));
+  }, 60_000);
+
+  it("E4 · the same syllables typed without marks after «nguoi» and «ben» shut nothing but the phrases", () => {
+    const typed = [...new Set(SYLLABLES.map(bare))].filter(
+      (s) => !/^chu/.test(s) && !isOwnerHeader(s),
+    );
+    for (const [who, more] of [
+      ["nguoi", ""],
+      ["ben", "a"],
+    ] as const) {
+      const shut = typed.filter((s) => isOwnerHeader(`Stella ${who} ${s}`));
+      expect(shut.toSorted()).toEqual(
+        [...["ban", "mua", "muay", "nha", "thue"], ...(more ? [more] : [])].toSorted(),
+      );
+    }
   });
 });

@@ -13,6 +13,9 @@
   - **Từ thường ấy đứng ngay cạnh chữ chỉ người** cũng bị bỏ: «Hotel khách», «Khách Stella», «Khách thuê Hotel», «Hotel contact». Tên riêng có «Chu», «Anh» cũng vậy: «Hotel Chu Thiên», «Hotel Anh Đào».
   - **«HOMETEL», «hometel»**, và «SHOPTEL», «VILLATEL», «STUDIOTEL», «BOATEL» viết kiểu ấy: đọc được là «home tel». Viết «Hometel» thì vào được.
   - **Tên dự án và cột về khách không có dấu « · » ở giữa** bị bỏ: «Stella Khách», «Stella - Khách». Có dấu « · » (ô gộp) thì vào được.
+  - **Cột về khách dưới một tên có đuôi «tel»** bị bỏ: «Hotel · Khách», «Officetel · Khách»; «Stella · Khách» thì vào.
+  - **«chưa», «chuyển», «chức» không dấu, dính với chữ sau và đứng đầu từ, cạnh một từ thường** bị bỏ: «chuathue Hotel», «Stella chuyennhuong», vì trùng chữ với «chủ A Thuê». Máy chọn bỏ nhầm: cột bị bỏ có hiện tên trên màn, tên chủ nhà đã lưu thì không ai thấy. «Giachuathue Hotel» thì vào được.
+  - **«Interphone · Tên 1», «USDT · Họ tên»:** cột «Tên», «Họ tên» dưới các tên ấy bị bỏ như khi đứng một mình.
   - «USDT» viết dính với chữ khác thì vẫn bị bỏ: «GiáUSDT», «USDTm2», «VNDUSDT»; thêm khoảng trắng thì vào được.
 - **Có thể mang tên chủ nhà thật mà vẫn vào sàn.** Khoảng hở này có sẵn trên bản đang chạy, hàng này không sửa; đề nghị mở một hàng kín riêng:
   - Tên cột hai tầng dưới một tên dự án: «Masteri · Chủ», «Masteri · Tên». Dưới một tên có trong danh sách thì cột «Chủ» bị bỏ, nhưng «Stella · người bán», «Stella · bên A» vẫn vào.
@@ -21,6 +24,10 @@
   - Chữ chỉ người chưa có trong danh sách, đứng cạnh một từ thường: «Hotel cô Lan», «Hotel bác Ba», «Hotel môi giới», «Stella đồng sở hữu», KH, host; và người nối bằng chữ «và»: «Stella và người bán».
   - «Khách» cộng một chữ khác rồi mới tới từ thường: «khách VIP Hotel», «khách cũ Hotel», «khách quen Hotel», «khách đứng tên Hotel», «khách hàng Nam Hotel»; và «chu ky» không dấu, đọc được là «chủ Ký» hay «chu kỳ». Phiên soát thử 25 cụm chỉ người, 28.560 cách viết: 2.233 cách còn vào, trong đó 1.925 là năm cụm «khách …» vừa kê và 308 là «chu ky». Vòng 2 bỏ 1.218 cách trong số đó, bản đang chạy cho vào hết. Kèm «SĐT», «Tel», «Phone», «Zalo», «số điện thoại» thì không cách nào vào.
   - Tên người trùng từng chữ với một cụm thường: «Hotel Chủ Quyền», «HSĐT CHỦ TRƯƠNG», «Hotel chu tri». Viết «chủ Quyền» (chủ viết thường, tên viết hoa) thì bị bỏ.
+  - Chữ chỉ người viết dính, cạnh một từ thường, ở đúng mấy chỗ đọc ra chữ khác: Mr, Mrs, Ms dính sau một chữ («Tênms Hotel», vì «Rooms», «Forms» cũng đuôi ấy); chị, bà, vợ dính trước i, o, u, y («chịuỷ quyền»); bên A, bên B dính trước một nguyên âm («bênaở», vì «bên ao», «bên bờ»); anh, ông mà dính ra một âm tiết («choanh», «soanh», như «doanh»); «chu» không dấu dính ra «chung», «chui», «chuoi», «chuot».
+  - «chi», «ong», «vo» không dấu cạnh một từ thường: «Hotel chi Lan», «Hotel ong Nam». Cụm hai chữ có gạch dài ở giữa: «Hotel người — bán».
+  - Tên cột tự gõ ba tầng bằng dấu « · »: chỉ tầng cuối được xét như một cột đứng riêng, nên «Stella · Tên 1 · ghi thêm» vẫn vào.
+  - Tên dự án và số thứ tự của tên viết chung một ô, không có chữ nào nói là chủ nhà: «Stella … Tên 1».
   - «HSĐT khách Nam»: chữ «H SĐT» viết dính trước tên khách, không phải chủ nhà.
 - **Thước E1 rộng hơn vòng 2 ở đúng một cách viết: «USDT».** Đó là một loại tiền, nhưng cũng trùng chữ với «U SDT» viết dính. Quét ngẫu nhiên vì vậy cho qua 114 trên 167.597 cách; vòng 2 là 113.
 - **Vẫn vào sàn, dù trùng chữ với một cách viết dính của cột chủ nhà:**

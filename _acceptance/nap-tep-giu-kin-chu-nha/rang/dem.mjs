@@ -19,7 +19,7 @@ const MEASURES = {
     also: {
       "src/modules/imports/reread.test.ts": 9,
       "tests/nap-tep-giu-kin-chu-nha-dai.test.ts": 6,
-      "tests/nap-tep-giu-kin-chu-nha-dinh.test.ts": 5,
+      "tests/nap-tep-giu-kin-chu-nha-dinh.test.ts": 7,
     },
     old: { "tests/nhap-excel-ghep-cot.test.ts": 10, "tests/nhap-tep-ghep-cot-dap-an.test.ts": 3 },
   },
