@@ -389,6 +389,15 @@ const WHY: [string, string, string][] = [
   ["unsupported", `${OURS} chưa làm được việc này.`, `${OURS} chưa làm được việc này.`],
 ];
 describe("why it did not go", () => {
+  it("no reason, and the owner is no longer theirs: the box closes and the block goes", async () => {
+    show(view());
+    answers["GET /tasks/t2"] = { state: "not-done" };
+    await press(INVITE);
+    answers["GET /relations/a"] = [403, { error: "forbidden" }];
+    await press(SEND);
+    expect(block()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
   it.each(WHY)("%s", async (why, look, invite) => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why };

@@ -697,12 +697,11 @@ actions:
           "GET /api/v1/listings/[id]/floor-prices",
         ]
       # Row 14b (can-cu-tra-gia): the owner's floor prices are read through this cell, as the call note is (AC-5).
-      db: [
+      db:
+        [
           "table listing_owners select",
           "table owner_phone_reveals insert",
           "table owner_floor_prices select",
-          # Row ZL-2: who may see an owner's number may read how a lookup of it ended, never what it found (AC-3).
-          "function app.messaging_read_task(uuid)",
         ]
 
   - name: addListingOwner

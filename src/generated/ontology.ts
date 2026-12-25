@@ -204,7 +204,7 @@ export interface Contact {
   erasedBy?: string;
   /** The day the company received the person's request; ISO date */
   eraseRequestedOn?: string;
-  /** The request day of an erasure this removed contact still keeps a number of; empty once it is erased; ISO date */
+  /** The request day of an erasure this contact still keeps something of: a number, or a conversation; empty once it is erased; ISO date */
   eraseDueOn?: string;
 }
 
@@ -245,6 +245,8 @@ export interface Conversation {
   lastEntryAt?: string;
   /** When a number of the contact was removed; sending is closed until the person is looked up again.; ISO datetime */
   phoneChangedAt?: string;
+  /** The contacts this conversation left, by id only: each one had been removed from the brokerage when it moved, or was merged into the contact that holds it. Read only when one of them is erased, to mark the contact that holds the conversation now. It goes with the conversation. */
+  earlierContactIds: Record<string, unknown> | unknown[];
 }
 
 export type ConversationEntryKind = "in" | "out" | "note";
@@ -2624,7 +2626,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal", "GET /api/v1/listings/[id]/floor-prices"],
-      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select", "function app.messaging_read_task(uuid)"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select"],
     },
   },
   {

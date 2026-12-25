@@ -314,7 +314,9 @@ export class People {
       notifyResult({ message: PERSON_COPY.sent(name) });
       return true;
     }
-    if (end?.state === "not-done" && end.why !== "number-changed") return stay(end.why ?? "");
+    // No reason given: what is known now says it, or the owner is no longer this person's and their block goes.
+    if (end?.state === "not-done" && !end.why) return over(box.view);
+    if (end?.state === "not-done" && end.why !== "number-changed") return stay(end.why);
     if (end?.why === "number-changed") return over({ ...NEVER, known: "number-changed" });
     return over(asked("unclear"));
   };

@@ -265,6 +265,219 @@ describe("chuyen roi", () => {
   });
 });
 
+// AC-8 beside AC-5: the one whose conversation moved asks to be erased, at the contact it moved from.
+describe("xoa du lieu ca nhan cua lien he cu", () => {
+  const namesFor = async (w: World, phone: string) => {
+    const [active, removed] = await as(w, "TL", async (c) => [
+      (await c.query("select app.contact_for_phone($1) as id", [phone])).rows,
+      (await c.query("select id from app.removed_contacts_for_phone($1) as id", [phone])).rows,
+    ]);
+    return {
+      active: (active![0] as { id: string | null }).id,
+      removed: removed!.map((r) => (r as { id: string }).id),
+    };
+  };
+
+  /** The team lead erases at the person's request, as the contacts door does: marks first, in one transaction. */
+  const eraseAsked = async (w: World, id: string, on = "current_date - 1") => {
+    const { version } = await one<{ version: number }>(
+      w,
+      "select version from contacts where id = $1",
+      [id],
+    );
+    return as(w, "TL", async (c) => {
+      const marked = await c.query(
+        `select x as id from app.mark_same_number_for_erase($1, null, ${on}) x order by 1`,
+        [id],
+      );
+      const done = await c.query(`select code from app.erase_contact($1, $2, ${on})`, [
+        id,
+        version,
+      ]);
+      expect(done.rows).toEqual([{ code: "ok" }]);
+      return marked.rows.map((r) => (r as { id: string }).id);
+    });
+  };
+  /** Who waits to be erased, in use or removed. */
+  const waiting = async (w: World) =>
+    (
+      await rows<{ id: string }>(
+        w,
+        "select id from contacts where erase_due_on is not null order by id",
+      )
+    ).map((r) => r.id);
+  const nothingLeft = async (w: World) => {
+    for (const table of [
+      "conversations",
+      "conversation_entries",
+      "messaging_relations",
+      "messaging_tasks",
+    ])
+      expect(await rows(w, `select 1 from ${table}`), table).toEqual([]);
+    expect(await waiting(w)).toEqual([]);
+  };
+  /** The one who holds the conversation leaves the brokerage; the same person is found again behind another number. */
+  const movesOn = async (w: World, from: string, phone: string) => {
+    await disown(w, from);
+    await removeContact(w, from);
+    const { e, end } = await WAYS["saved first"](w, phone);
+    expect(end).toBe("linked");
+    return e;
+  };
+
+  it("two numbers, one person: erasing the old contact names the one in use; that one erased, nothing stays", async () => {
+    const { w, d } = await make("xoa_khac_so");
+    const e = await movesOn(w, d, TWO);
+    expect(await namesFor(w, ONE)).toEqual({ active: null, removed: [d] });
+    expect(await eraseAsked(w, d)).toEqual([e]);
+    expect(await waiting(w)).toEqual([e]);
+    // Marked, not touched: nothing is erased by itself, and E is still in use.
+    expect(await held(w)).toEqual([0, 2, e, false]);
+    expect(await one(w, "select removed_at, version from contacts where id = $1", [e])).toEqual({
+      removed_at: null,
+      version: 1,
+    });
+    expect(await eraseAsked(w, e)).toEqual([]);
+    await nothingLeft(w);
+  });
+
+  it("moved twice: erasing the first names the last, and so does erasing the second", async () => {
+    const { w, d } = await make("xoa_ba_lien_he");
+    const e = await movesOn(w, d, TWO);
+    const f = await movesOn(w, e, THREE);
+    expect(await eraseAsked(w, d)).toEqual([f]);
+    expect(await eraseAsked(w, e)).toEqual([f]);
+    expect(await waiting(w)).toEqual([f]);
+    expect(await eraseAsked(w, f)).toEqual([]);
+    await nothingLeft(w);
+  });
+
+  it("marked, then removed, and the conversation moves again: the mark stays, and its erasure names the last", async () => {
+    const { w, d } = await make("xoa_giua_chung");
+    const e = await movesOn(w, d, TWO);
+    expect(await eraseAsked(w, d)).toEqual([e]);
+    const f = await movesOn(w, e, THREE);
+    expect(await waiting(w)).toEqual([e]);
+    expect(await eraseAsked(w, e)).toEqual([f]);
+    expect(await eraseAsked(w, f)).toEqual([]);
+    await nothingLeft(w);
+  });
+
+  it("the one in use merged before the erasure: the contact kept is named", async () => {
+    const { w, d } = await make("xoa_sau_khi_gop");
+    const e = await movesOn(w, d, TWO);
+    const kept = await contact(w, [THREE]);
+    await mergeContacts(w, e, kept);
+    expect(await eraseAsked(w, d)).toEqual([kept]);
+    expect(await eraseAsked(w, kept)).toEqual([]);
+    await nothingLeft(w);
+  });
+
+  it("the one in use marked, then merged: the row merged still waits, and its erasure names the contact kept", async () => {
+    const { w, d } = await make("xoa_truoc_khi_gop");
+    const e = await movesOn(w, d, TWO);
+    expect(await eraseAsked(w, d)).toEqual([e]);
+    const kept = await contact(w, [THREE]);
+    await mergeContacts(w, e, kept);
+    expect(await waiting(w)).toEqual([e]);
+    expect(await eraseAsked(w, e)).toEqual([kept]);
+    expect(await eraseAsked(w, kept)).toEqual([]);
+    await nothingLeft(w);
+  });
+
+  it("merged while the mark was on its way: the row merged got it after, and its erasure still names the contact kept", async () => {
+    const { w, d } = await make("xoa_dung_luc_gop");
+    const e = await movesOn(w, d, TWO);
+    const kept = await contact(w, [THREE]);
+    // The merge has moved the conversation and is not over when the erasure of D reads who holds it: E, still. It waits
+    // for E's row, and marks it once the merge is over.
+    let asking: Promise<string[]> | undefined;
+    await as(w, "TL", async (c) => {
+      await c.query(
+        "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
+        [e, kept, w.id.TL],
+      );
+      asking = eraseAsked(w, d);
+      await vi.waitFor(
+        async () =>
+          expect(
+            (
+              await w.db.owner.query(
+                "select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+              )
+            ).rowCount,
+          ).toBe(1),
+        { timeout: 5000, interval: 50 },
+      );
+    });
+    expect(await asking).toEqual([e]);
+    expect(await waiting(w)).toEqual([e]);
+    expect(await eraseAsked(w, e)).toEqual([kept]);
+    expect(await eraseAsked(w, kept)).toEqual([]);
+    await nothingLeft(w);
+  });
+
+  it("the one in use marked, then merged, then the contact kept is erased first: both marks go", async () => {
+    const { w, d } = await make("xoa_ca_chuoi");
+    const e = await movesOn(w, d, TWO);
+    await eraseAsked(w, d);
+    const kept = await contact(w, [THREE]);
+    await mergeContacts(w, e, kept);
+    expect(await eraseAsked(w, kept)).toEqual([]);
+    await nothingLeft(w);
+  });
+
+  it("two requests: the earlier day stays, and the holder is named once when it shares the number too", async () => {
+    const { w, d } = await make("xoa_hai_ngay");
+    const e = await movesOn(w, d, ONE);
+    await disown(w, e);
+    await removeContact(w, e);
+    // E is removed, holds the conversation and has D's number: both branches find it.
+    expect(await eraseAsked(w, d, "current_date - 5")).toEqual([e]);
+    expect(
+      await one(w, "select erase_due_on = current_date - 5 as kept from contacts where id = $1", [
+        e,
+      ]),
+    ).toEqual({ kept: true });
+  });
+
+  it("another company sees nothing of it, and an agent may not ask", async () => {
+    const { w, d } = await make("xoa_san_khac");
+    const e = await movesOn(w, d, TWO);
+    const asked = (c: { query: (s: string, v: unknown[]) => Promise<{ rows: unknown[] }> }) =>
+      c.query("select * from app.mark_same_number_for_erase($1, null, current_date - 1)", [d]);
+    // The sharpest case: the same team lead, signed in to another company.
+    await w.db.owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{TeamLead}')",
+      [w.B, w.id.TL],
+    );
+    expect((await as(w, "TL", asked, "B")).rows).toEqual([]);
+    expect(
+      (await as(w, "TL", (c) => c.query("select earlier_contact_ids from conversations"), "B"))
+        .rows,
+    ).toEqual([]);
+    await expect(as(w, "X", asked)).rejects.toMatchObject({ code: "42501" });
+    expect(await waiting(w)).toEqual([]);
+    // Control: the same question by A's team lead names E. They read no conversation, only who to erase.
+    expect((await as(w, "TL", asked)).rows).toEqual([{ mark_same_number_for_erase: e }]);
+    expect(
+      (await as(w, "TL", (c) => c.query("select earlier_contact_ids from conversations"))).rows,
+    ).toEqual([]);
+  });
+
+  it("one number: the filter finds the contact in use; erased, nothing stays", async () => {
+    const { w, d } = await make("xoa_cung_so");
+    await disown(w, d);
+    await removeContact(w, d);
+    const { e } = await WAYS["saved first"](w, ONE);
+    expect(await namesFor(w, ONE)).toEqual({ active: e, removed: [d] });
+    // D is removed and keeps the number, as row 18e reminds; erased too, no mark is left.
+    expect(await eraseAsked(w, e)).toEqual([d]);
+    expect(await eraseAsked(w, d)).toEqual([]);
+    await nothingLeft(w);
+  });
+});
+
 describe("dong cua lien he", () => {
   it.each([
     ["merged", (w: World, id: string, into: string) => mergeContacts(w, id, into), false],

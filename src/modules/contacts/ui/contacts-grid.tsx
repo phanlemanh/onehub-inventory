@@ -98,6 +98,7 @@ import {
   heardAlready,
   nextStep,
   unfinishedAfter,
+  unfinishedOf,
   withDue,
   type EraseRest,
   type EraseStep,
@@ -1252,7 +1253,7 @@ export function ContactsGrid({
   };
   /** A request ended with something left: the line to say, after what was just said. */
   const endUnfinished = (said: string, unfinished: Unfinished | null): string =>
-    unfinished ? `${said} ${C.erase.unfinished(unfinished)}` : said;
+    [said, unfinished ? C.erase.unfinished(unfinished) : ""].filter(Boolean).join(" ");
   /**
    * After an erase whose marks the screen could not hear, what the read of who is due gave: drawn and said, or — the read
    * failed — the number in the filter looked up again and the line says how to see them (row 18e).
@@ -1266,20 +1267,24 @@ export function ContactsGrid({
     askAgain();
     return `${endUnfinished(said, waiting)} ${C.erase.rereadFailed}`;
   };
-  /** What the server said is due, as the line says it; null when nobody is. */
-  const dueLine = (d: { rows: readonly ContactRow[]; more: boolean; since?: string } | null) =>
-    d && d.rows.length > 0
-      ? {
-          left: d.rows.length,
-          more: d.more,
-          ...(d.since ? { since: d.since } : {}),
-        }
-      : null;
+  /**
+   * What the server said is due, as the line says it; null when nobody is. After an erase (`step`), a contact in use is
+   * named only when that request was known to reach it: «người này» is the person just erased, nobody else (row ZL-4).
+   */
+  const dueLine = (
+    d: { rows: readonly ContactRow[]; more: boolean; since?: string } | null,
+    step?: EraseStep,
+  ): Unfinished | null => {
+    if (!d || d.rows.length === 0) return null;
+    const ours = step && new Set([step.row, ...step.waiting].map((r) => r.id));
+    const rows = ours ? d.rows.filter((r) => !r.inUse || ours.has(r.id)) : d.rows;
+    return unfinishedOf(rows, d.more, d.since || undefined) ?? { left: 0, more: false };
+  };
   /**
    * Row 18e: reads the list and who is due from the server again — after an answer that could not be read, an erase heard
    * as done before, or a dialog closed — and draws what it says. Null when the read failed: what is drawn stays.
    */
-  const reread = async (): Promise<Unfinished | null | "failed"> => {
+  const reread = async (step: EraseStep): Promise<Unfinished | null | "failed"> => {
     if (!door.refresh) return "failed";
     const got = await door.refresh();
     if (!got.ok) return "failed";
@@ -1287,7 +1292,7 @@ export function ContactsGrid({
     if ("beside" in got) slots?.onList(got.beside);
     const shown = mayErase ? got.due : null;
     setRemoved((r) => withDue(r, shown));
-    return dueLine(shown);
+    return dueLine(shown, step);
   };
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
@@ -1318,9 +1323,14 @@ export function ContactsGrid({
         ...gridRowOf(w, c, match?.id === c.id ? match.typed : undefined),
         ...(lentColumn && { [lentColumn.column.field]: lentColumn.valueOf(c.id) }),
       })),
-      ...removed.flatMap((g) => g.rows.map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true }))),
+      // Row ZL-4: a due contact in use keeps its own row above, with everything it can do.
+      ...removed.flatMap((g) =>
+        g.rows
+          .filter((c) => !byId.has(c.id))
+          .map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true })),
+      ),
     ],
-    [contacts, w, match, removed, lentColumn],
+    [contacts, byId, w, match, removed, lentColumn],
   );
   const initialFilters = useMemo<ColumnFilters | undefined>(
     () => (contactType ? { [TYPES_FIELD]: w.types[contactType] } : undefined),
@@ -1544,9 +1554,9 @@ export function ContactsGrid({
         emptyAction={<CreateContactButton w={w} variant="outline" />}
         headAction={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
         rowActions={(gridRow) => {
-          const removed = removedOf(gridRow.id);
-          if (removed) return { actions: removedActions(removed), mine: false };
           const c = byId.get(gridRow.id);
+          const removed = c ? undefined : removedOf(gridRow.id);
+          if (removed) return { actions: removedActions(removed), mine: false };
           return { actions: c ? rowActionsOf(c) : [], mine: c?.mine ?? false };
         }}
         record={record}
@@ -1588,7 +1598,7 @@ export function ContactsGrid({
               return;
             }
             // Erased before: maybe one's own erase whose answer was lost, so who it marked is read from the server.
-            void reread().then((line) =>
+            void reread(erasing).then((line) =>
               notifyResult({ message: afterReread(already, line, leftOf(heard)) }),
             );
           }}
@@ -1599,7 +1609,7 @@ export function ContactsGrid({
               setRemoved((r) => apartAfter(r, erasing, null));
               refresh();
               // The erase went through and its answer was lost: who is due is read again, and «done» only when nobody is.
-              void reread().then((line) =>
+              void reread(erasing).then((line) =>
                 notifyResult({
                   message:
                     line === null
@@ -1628,7 +1638,8 @@ export function ContactsGrid({
             // What the screen holds (`"held"`: nothing read, or the read failed) or what the server said, said once.
             const said = (line: Unfinished | null | "held") => {
               const left = line === "held" ? (step.follows ? leftAt(step) : null) : line;
-              if (left) notifyResult({ message: C.erase.unfinished(left) });
+              const words = left ? C.erase.unfinished(left) : "";
+              if (words) notifyResult({ message: words });
               if (line === "held" || !left) {
                 // A colleague took the contact off the list while the box was open: the number in the filter finds it
                 // again, or the line asks for it.
@@ -1644,14 +1655,14 @@ export function ContactsGrid({
                 // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone
                 // due: closing sends nothing. Row 18e: the screen may not know everyone due: who is due is read again.
                 if (!again) said("held");
-                else void reread().then((line) => said(line === "failed" ? "held" : line));
+                else void reread(step).then((line) => said(line === "failed" ? "held" : line));
                 return;
               }
               if (say === "done-or-left" || say === "already") {
                 setRemoved((r) => apartAfter(r, step, null));
                 refresh();
               }
-              void reread().then((line) => {
+              void reread(step).then((line) => {
                 if (say === "done-or-left" && line === null) {
                   notifyResult({ message: C.erase.done(eraseWords.erase) });
                   return;
