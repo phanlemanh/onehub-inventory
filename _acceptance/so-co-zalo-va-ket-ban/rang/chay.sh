@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Grading commands of so-co-zalo-va-ket-ban (row ZL-4), one case for each eval that is a script. Each case runs its test
 # files whole (never by the name of a case), then its red side: pha.mjs breaks the product in a copy of the tree and asks
-# for the pinned message. `danh-sach` says whether every test of the row is in a list below; every case checks it first.
+# for the pinned message. `danh-sach` says whether every test of the row is in a list below and
+# every screen an eval promises is opened; every case checks it first.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-zl4}" DB_PORT="${DB_PORT:-5599}"
@@ -14,19 +15,35 @@ tep() {
   case "$1" in
     E1) echo "$C/owner-part.test.tsx $C/person-slots.test.tsx||tim lan-luot" ;;
     E2) echo "services/zalo/test/zalo-adapter.test.ts services/zalo/test/task-table.test.ts services/zalo/test/service-loop.test.ts $M/people-http.test.ts $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx src/components/candidate/row-actions.test.tsx||khong-thay" ;;
-    E3) echo "$M/greeting.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox||mot-lan-bam tim cham" ;;
-    E4) echo "|ket-ban|da-moi" ;;
-    E5) echo "$M/relation.test.ts|ket-ban-chuyen-cuoc hop-thu hop-thu-viec hop-thu-api|ket-cuc cham" ;;
+    E3) echo "$M/greeting.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox|ket-ban-hop-thu|mot-lan-bam tim cham hop-thu" ;;
+    E4) echo "|ket-ban|da-moi hop-thu" ;;
+    E5) echo "$M/relation.test.ts $M/relation-store.test.ts|ket-ban-chuyen-cuoc ket-ban-hop-thu hop-thu hop-thu-viec hop-thu-api|ket-cuc cham hop-thu" ;;
     E6) echo "||chua-noi" ;;
-    E7) echo "$M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-api ket-ban-doc-viec bang-quyen bang-quyen-api|quyen" ;;
-    E8) echo "$C/erase-item.test.tsx $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-nhac-xoa xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu" ;;
+    E7) echo "$M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-ai-lam-gi ket-ban-api ket-ban-doc-viec bang-quyen bang-quyen-api|quyen" ;;
+    E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu" ;;
     E9) echo "$M/people-http.test.ts tests/zalo-khong-gui.test.ts tests/ket-ban-khong-hang-loat.test.ts||lan-luot" ;;
     E11) echo "tests/ket-ban-thu-that.test.ts||" ;;
     E12) echo "src/components/candidate/row-actions.test.tsx tests/truoc-sau.test.tsx tests/behavior.test.tsx tests/ho-so-can.test.tsx tests/vong-doi-thao-tac.test.ts||noi-tiep" ;;
   esac
 }
 SAMPLE=tests/e2e/ket-ban.spec.ts
-HELPERS="tests/e2e-db/ket-ban-san.ts tests/e2e/ket-ban-trang-thai.ts"
+# The screens an eval promises to measure on: one of its own browser files has to open each of them.
+man() {
+  case "$1" in
+    E1|E2|E6) echo "inventory contacts" ;;
+    E3|E4|E10) echo "inventory contacts inbox" ;;
+    E5) echo "inbox" ;;
+  esac
+}
+# What opens a screen in a browser file: the helpers of ket-ban-san.ts, or its address.
+mo() {
+  case "$1" in
+    inventory) echo '(openUnit|lookUp)\(|goto\([^;]*/inventory|`/inventory\?' ;;
+    contacts) echo 'openContacts?\(|goto\([^;]*/contacts' ;;
+    inbox) echo 'openInbox\(|goto\([^;]*/inbox' ;;
+  esac
+}
+HELPERS="tests/e2e-db/ket-ban-san.ts tests/e2e/ket-ban-trang-thai.ts tests/support/ket-ban-ai-lam-gi.ts"
 
 # The tests of one eval, each run whole.
 chay() {
@@ -54,6 +71,16 @@ danh_sach() {
       -*|\"*|*\") echo "a test is not run whole: $f" >&2; bad=1 ;;
       *) [ -e "$f" ] || { echo "$f is in a list and does not exist" >&2; bad=1; } ;;
     esac
+  done
+  local -a opens
+  for id in E1 E2 E3 E4 E5 E6 E10; do
+    IFS='|' read -r units dbs specs <<<"$(tep "$id")"
+    opens=()
+    for f in $specs; do opens+=("tests/e2e-db/ket-ban-$f.spec.ts"); done
+    [ "$id" != E10 ] || opens=("$SAMPLE")
+    for f in $(man "$id"); do
+      grep -qE "$(mo "$f")" "${opens[@]}" || { echo "$id promises the screen $f and none of its browser files opens it" >&2; bad=1; }
+    done
   done
   while IFS= read -r f; do
     [[ " $all " == *" $f "* ]] || { echo "$f is in no list" >&2; bad=1; }

@@ -165,7 +165,7 @@ Ghép với các nguồn khác:
 | Số điện thoại của chủ nhà | Có, khi người bấm «Tìm trên Zalo» | Có, như hôm nay, trong liên hệ. Tìm một số chưa có trong sàn mà không lưu thì số và mã người dùng ở bản tạm hết hạn sau 15 phút |
 | Lời chào | Có, khi người bấm «Gửi lời mời» | Không; bản tạm hết hạn 2 phút sau khi việc xong |
 | Tên sàn | Có, trong câu chào có sẵn; người gửi xoá được | Có, như hôm nay |
-| Tên và ảnh trên Zalo | Zalo đưa về | Không; bản tạm hết hạn 2 phút sau khi việc xong, chỉ người bấm đọc được. Ảnh do trình duyệt tải thẳng từ Zalo, nên bộ nhớ đệm của trình duyệt có thể còn giữ một lúc |
+| Tên và ảnh trên Zalo | Zalo đưa về | Không; bản tạm hết hạn 2 phút sau khi việc xong, chỉ người bấm đọc được. Trên màn cũng mất đúng lúc ấy dù hồ sơ còn mở, khối còn lại một dòng quan hệ. Ảnh do trình duyệt tải thẳng từ Zalo, nên bộ nhớ đệm của trình duyệt có thể còn giữ một lúc |
 | Mã người dùng Zalo của chủ nhà | Có, khi mời | Có, gắn với cuộc trò chuyện của ZL-2, để biết mời ai và để Hộp thư nhận ra người này |
 | Có Zalo không, đã là bạn chưa, ai tìm, lúc nào | Không | Có: điều biết gần nhất, không kèm tên hay ảnh Zalo |
 | Ai mời, lúc nào, kết quả | Không | Có |
@@ -290,7 +290,7 @@ thêm câu «Số này không có Zalo, …».
 - Suôn sẻ ở Liên hệ: lọc cột «Zalo» theo «Chưa tìm» → «…» › «Tìm trên Zalo» → hồ sơ mở, thấy tên, ảnh để đối chiếu → «Kết bạn» → lời chào → «Gửi lời mời» → «Đã mời kết bạn
   24/12 · [Tên]» → «Sau».
 - Suôn sẻ ở Bảng hàng: hồ sơ căn › Chủ nhà › «Ghi chủ nhà» → gõ tên, số → «Tìm trên Zalo» → đối chiếu → «Lưu» → «Kết bạn» trên dòng chủ nhà → như trên.
-- Biên: người đã tìm hôm trước thì «Kết bạn» ngay, không tìm lại; sửa số đang gõ thì kết quả cũ mất; lưu lúc còn «Đang tìm…» thì kết quả xuống dòng chủ nhà; người này nhiều số thì tìm số đầu; không phải chủ nhà của căn mình giữ thì không tìm, không mời.
+- Biên: người đã tìm hôm trước thì «Kết bạn» ngay, không tìm lại; sửa số đang gõ thì kết quả cũ mất; sửa số của chủ nhà đã ghi thì người của số cũ mất ngay, máy chủ của sàn nói điều biết về số mới, và không hỏi Zalo; lưu lúc còn «Đang tìm…» thì kết quả xuống dòng chủ nhà; người này nhiều số thì tìm số đầu; không phải chủ nhà của căn mình giữ thì không tìm, không mời.
 - Lỗi & quay lại: tìm không xong → «Chưa tìm được:» kèm lý do và «Tìm trên Zalo»; lời mời không đi → «Chưa đi:» kèm lý do, lời chào còn nguyên.
 
 ### 2. Kiểm kê màn

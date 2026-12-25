@@ -279,8 +279,13 @@ export const place = (
       ).r,
     company,
   );
-export const lookUp = (w: World, who: Person, phone: string, more: object = {}) =>
-  place(w, who, { kind: "find-user", phone, ...more });
+export const lookUp = (
+  w: World,
+  who: Person,
+  phone: string,
+  more: object = {},
+  company: Company = "A",
+) => place(w, who, { kind: "find-user", phone, ...more }, company);
 export const send = (w: World, who: Person, conversationId: string, text: string, more = {}) =>
   place(w, who, { kind: "send-text", conversationId, text, ...more });
 
@@ -382,8 +387,13 @@ export async function outcome(run: Promise<{ rowCount: number | null }>): Promis
 // Row ZL-4 (migration 073): what is known of an owner on Zalo, and who invited them.
 export const ABLE = { can: [...CAN, "ask-friend" as const] };
 export const GREETING = "Chào anh/chị, em bên [Sàn A].";
-export const invite = (w: World, who: Person, conversationId: string, more: object = {}) =>
-  place(w, who, { kind: "ask-friend", conversationId, greeting: GREETING, ...more });
+export const invite = (
+  w: World,
+  who: Person,
+  conversationId: string,
+  more: object = {},
+  company: Company = "A",
+) => place(w, who, { kind: "ask-friend", conversationId, greeting: GREETING, ...more }, company);
 
 /** The service does a task, and still knows how to invite afterwards. */
 export async function settle(

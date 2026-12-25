@@ -400,7 +400,10 @@ describe("ai doc duoc gi", () => {
       await as(w, "LA", (c) => readZaloPeople(c)),
       "zalo shown while not connected",
     ).toBeNull();
-    expect(await door(w, "LA")(id)).toMatchObject({ status: 200, body: { offer: null } });
+    expect(await door(w, "LA")(id)).toMatchObject({
+      status: 200,
+      body: { offer: null, relation: { known: "never", relation: "unknown" } },
+    });
     await connect(w, HASH_2);
     await poll(w, { accounts: [await accountOf(w, HASH_2)] });
     const now = await read(w);
