@@ -9,8 +9,12 @@ set -uo pipefail
 cd "$(dirname "$0")/../../.."
 RECORD=_acceptance/cot-gia-hieu-phay-nghin
 export NO_COLOR=1 DATABASE_URL= ANTHROPIC_API_KEY= DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}"
-COPY=$(mktemp -d)
-trap 'rm -r "$COPY"' EXIT
+# Every copy stands inside one folder, so that a run cut short leaves none behind.
+TOP=$(mktemp -d)
+trap 'rm -r "$TOP"' EXIT
+trap 'exit 130' INT TERM HUP
+COPY=$TOP/whole
+mkdir "$COPY"
 git ls-files -z --cached --others --exclude-standard -- src tests ontology design tools db "$RECORD" \
   package.json tsconfig.json 'vitest*' 'next*' |
   while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done |
@@ -49,7 +53,7 @@ open(path, "w", encoding="utf-8").write(text.replace(old, new))
 
 # One break in a copy of its own; prints one line, and exits 1 when the measure did not see it for the reason it was made.
 one() {
-  local name=$1 file=$2 mine="$COPY.$n" out rc why
+  local name=$1 file=$2 mine="$TOP/$n" out rc why
   cp -R "$COPY" "$mine"
   if ! python3 -c "$BREAK" "$mine/$file" "$3" "$4"; then
     echo "HONG · $name: the text to break is not there exactly once"

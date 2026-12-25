@@ -7,6 +7,13 @@ import { stripVTControlCharacters } from "node:util";
 
 import { assertionsWith, fellOver, misread } from "./sap.ts";
 
+/** The part of a run's output that tells its failures: vitest's list of failed tests. As in the record of row ZL-4. */
+function failures(out) {
+  const plain = stripVTControlCharacters(out);
+  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) /m);
+  return start < 0 ? "" : plain.slice(start);
+}
+
 const wrong = misread();
 if (wrong.length > 0) {
   console.log(`DO-HONG: sap.ts reads this wrongly: ${wrong[0]}`);
@@ -17,7 +24,7 @@ if (!message) {
   console.log("DO-HONG: no message to look for");
   process.exit(2);
 }
-const said = assertionsWith(stripVTControlCharacters(readFileSync(0, "utf8")), message);
+const said = assertionsWith(failures(readFileSync(0, "utf8")), message);
 const fell = said.map(fellOver).find(Boolean);
 if (said.length === 0) console.log(`no assertion says «${message}»`);
 else if (fell) console.log(`the product fell over: ${fell}`);
