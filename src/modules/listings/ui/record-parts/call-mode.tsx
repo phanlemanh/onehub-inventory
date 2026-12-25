@@ -35,7 +35,7 @@ import { vnDay } from "../../today-queue";
 import { DetailsEditContext } from "../listing-details-edit";
 
 import { CallCalc, calcStart, grossAfter, useFeeItems, type CalcState } from "./call-calc";
-import { CALL_COPY as C, type CallFailure } from "./call-copy";
+import { CALL_COPY as C, callNotSaved, type CallFailure } from "./call-copy";
 import { CallMissing } from "./call-missing";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
@@ -299,7 +299,7 @@ export function CallMode({
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
-      if (!still()) return notifyResult({ message: M.lateFailed(unitName) });
+      if (!still()) return notifyResult({ message: callNotSaved(out, unitName, w, tx) });
       setFailed(out);
       return;
     }

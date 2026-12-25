@@ -81,7 +81,5 @@ export const CALL_MODE_COPY = {
                   ? COMPARE_COPY.field.range
                   : "Ghi chú dài quá 500 ký tự.",
   saved: (unit: string) => `Đã lưu cuộc gọi của ${unit}.`,
-  /** Told once the call was left while it was being saved: its foot, where the reason is read, is gone. */
-  lateFailed: (unit: string) => `Chưa lưu được cuộc gọi của ${unit}. Mở lại căn ấy để ghi lại.`,
   reload: "Tải lại",
 } as const;

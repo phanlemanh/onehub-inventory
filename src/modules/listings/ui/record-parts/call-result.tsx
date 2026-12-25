@@ -224,7 +224,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
       if (!still())
         return notifyResult({
-          message: missing ? C.notReady(missing, tx) : callNotSaved(why, words),
+          message: callNotSaved({ why, missing: missing || null }, unitName, words, tx),
         });
       // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
       if (missing) return setProblem({ kind: "message", text: C.notReady(missing, tx) });
