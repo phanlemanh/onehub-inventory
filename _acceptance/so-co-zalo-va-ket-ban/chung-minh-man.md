@@ -1,8 +1,8 @@
 # Chứng minh màn — so-co-zalo-va-ket-ban
 
 Hàng ZL-4 thêm một khối «người Zalo» ngay dưới số điện thoại, ở hồ sơ căn và hồ sơ liên hệ, và một cột «Zalo» cùng một mục «…» ở bảng
-Liên hệ. Không thêm màn, phần, ngăn hay hộp thoại. Màn Hộp thư (của ZL-2) chưa có trong sổ màn; khi ZL-2 vào bản chính thì tệp này
-thêm mục của màn ấy trước khi viết mã.
+Liên hệ. Ở Hộp thư (màn của ZL-2), dòng của chủ nhà chưa nhắn tới và đáy cuộc trò chuyện của họ nói quan hệ và mời được. Không thêm
+màn, phần, ngăn hay hộp thoại.
 
 ## Màn inventory
 
@@ -63,3 +63,53 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 | Avatar | trong-kho | | | | như trên |
 | InputGroup | trong-kho | | | | cùng ô lời chào |
 | Button | trong-kho | | | | «Tìm trên Zalo» cạnh «Hiện số», «Kết bạn» trong khối |
+
+## Màn inbox
+
+### Từ Quỹ hàng
+
+| Trang | Khối Quỹ hàng đã chọn | Giữ | Bỏ | Vì sao |
+| --- | --- | --- | --- | --- |
+| chưa có trang — Quỹ hàng không có hộp thư Zalo | không có | không có gì để giữ | không có gì để bỏ | Hộp thư Zalo là việc mới của kho này (đợt zalo-1) |
+
+### Họ
+
+| Họ đề xuất | Lối | Vì sao |
+| --- | --- | --- |
+| inbox | màn mẫu mới | Hộp thư là màn mẫu của họ Hộp thư, mở ở ZL-2; hàng ZL-4 chỉ thêm vào dòng của chủ nhà chưa nhắn tới và vào ô viết của cuộc ấy, không đổi ba vùng |
+
+### Ứng viên ReUI
+
+| Cho | Ứng viên | Ảnh | Chọn |
+| --- | --- | --- | --- |
+| màn | app-shell-20 | evidence/reui/app-shell-20.png | x |
+| màn | app-shell-4 | evidence/reui/app-shell-4.png | |
+| màn | ai-chat-1 | evidence/reui/ai-chat-1.png | |
+
+Không chọn lại khối của màn: ba ứng viên và lựa chọn là của ZL-2, ảnh chép từ `_acceptance/hop-thu-doc-va-tra-loi/evidence/reui/`.
+
+### Ma trận trạng thái
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (loading, của ZL-2, không đổi); src/modules/messaging/ui/inbox/invite.test.tsx (đang mời: ô chữ và nút gửi khoá lại, một lời mời) |
+| Trống | đạt | src/modules/messaging/ui/inbox/invite.test.tsx (chủ nhà chưa có cuộc: giữa khung nói tin sẽ hiện ở đây, đáy là quan hệ và «Kết bạn») |
+| Không có dòng nào khớp | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (no-match, của ZL-2, không đổi) |
+| Lỗi | đạt | src/modules/messaging/ui/inbox/invite.test.tsx (lời mời chưa đi: câu lý do, chữ còn nguyên) |
+| Một phần hỏng | đạt | tests/db/ket-ban-hop-thu.db.test.ts (chỉ người chưa có tin mang quan hệ; cuộc đã có tin giữ nguyên như ZL-2) |
+| Chữ dài | đạt | tests/e2e/ket-ban.spec.ts (dòng danh sách và đáy cuộc ở bốn khổ, sáng và tối: trang không vượt cửa sổ) |
+| Không đủ quyền | đạt | tests/db/ket-ban-hop-thu.db.test.ts (chỉ người giữ căn của chủ nhà); src/modules/messaging/ui/inbox/invite.test.tsx (căn đổi người giữa lúc soạn: lời chào còn để chép) |
+| Xung đột khi lưu | đạt | src/modules/messaging/ui/inbox/invite.test.tsx (chủ nhà nhắn tới, hay đồng nghiệp tìm được người khác, giữa lúc soạn) |
+| Phiên hết hạn | đạt | src/modules/messaging/ui/inbox/invite.test.tsx (hết phiên: tên mất khỏi màn, lời chào đã sửa còn để chép) |
+| Mất mạng khi lưu | đạt | src/modules/messaging/ui/inbox/invite.test.tsx (mất kết nối: nút gửi mất, chữ còn nguyên, có lại thì gửi được) |
+| Link hết hạn | không áp | chỉ trang khách có link |
+
+Mỗi trạng thái `zalo-*` của màn trong `design.md` có một ca trong `invite.test.tsx` và một cảnh trong `tests/e2e/ket-ban.spec.ts`.
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| InputGroup | trong-kho | | | | ô viết của cuộc thành ô lời chào: cùng chỗ, cùng dáng, thêm số đếm và «Thôi» |
+| Button | trong-kho | | | | «Tìm trên Zalo», «Kết bạn» ở dòng và ở đáy cuộc |
+| Avatar | trong-kho | | | | chữ đầu tên; Hộp thư không hiện tên hay ảnh trên Zalo |

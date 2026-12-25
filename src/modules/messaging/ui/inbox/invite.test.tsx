@@ -226,6 +226,27 @@ describe("in the conversation", () => {
     expect(told).toHaveBeenCalledOnce();
   });
 
+  it("on its way, then not gone: nothing is written over meanwhile, and the words stay with the reason", async () => {
+    answers["GET /tasks/t2"] = { state: "going" };
+    await open("/inbox/a");
+    await press(INVITE, foot());
+    fireEvent.change(greeting()!, { target: { value: "Chào chị" } });
+    await press(SEND);
+    expect(greeting()).toHaveProperty("readOnly", true);
+    expect(
+      foot()
+        .queryAllByRole("button")
+        .filter((b) => !(b as HTMLButtonElement).disabled)
+        .map((b) => b.textContent),
+    ).not.toContain(SEND);
+    answers["GET /tasks/t2"] = { state: "not-done", why: "refused" };
+    await pass(2_000);
+    expect(foot().getByRole("alert").textContent).toBe(`Chưa đi: ${Z} từ chối lời mời này.`);
+    expect(greeting()!.value).toBe("Chào chị");
+    expect(greeting()).toHaveProperty("readOnly", false);
+    expect(door.to("POST /invitations")).toHaveLength(1);
+  });
+
   it("the connection is lost, then back: a line in place of the button, the words whole", async () => {
     await open("/inbox/a");
     await press(INVITE, foot());

@@ -5,7 +5,7 @@ slug: so-co-zalo-va-ket-ban
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
-screens: [inventory, contacts]
+screens: [inventory, contacts, inbox]
 status: approved
 approved_by: Manh Phan
 approved_at: 2026-12-24
