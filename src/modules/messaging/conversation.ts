@@ -106,9 +106,9 @@ export type InboxView = {
   conversations: ConversationRow[];
   /**
    * Only for whoever looks up everybody of the brokerage (row ZL-3): whether `owners` holds them all, or those of the units
-   * they keep, as when nobody asked for more.
+   * they keep, as when nobody asked for more. `unread`: they were asked for, and could not be read.
    */
-  everyOwner?: boolean;
+  everyOwner?: boolean | "unread";
   owners: {
     contactId: string;
     name: string;

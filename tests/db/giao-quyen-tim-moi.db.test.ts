@@ -25,6 +25,7 @@ import {
   own,
   poll,
   readTask,
+  rewrite,
   rows,
   saw,
   settle,
@@ -33,6 +34,8 @@ import {
 
 vi.mock("server-only", () => ({}));
 
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { readRelation, readZaloPeople } from "@/modules/messaging/relation-store";
 
 const PHONE = "0900000001";
@@ -170,7 +173,14 @@ describe("ai doc quan he", () => {
   });
 
   it("a search of the inbox finds a lead everybody they may look up, by the code of a colleague's unit too", async () => {
-    const { w, owner } = await make("hop_thu");
+    const { w, owner, listing } = await make("hop_thu");
+    // A unit has a code once it stands at a unit of the catalog.
+    const catalog = sampleCatalog();
+    for (const s of catalogLoadStatements(catalog)) await w.db.owner.query(s.text, s.values);
+    await w.db.owner.query(
+      "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+      [listing, w.A, catalog.units[0]!.upi],
+    );
     const nobodys = await contact(w, [OTHER]);
     const buyer = await contact(w, [BUYER]);
     await as(w, "TL", (c) =>
@@ -214,6 +224,25 @@ describe("ai doc quan he", () => {
       [w.B, w.id.Y],
     );
     expect((await list("Y", "?owners=all", "B")).owners, "another brokerage").toEqual([]);
+  });
+
+  it("everybody was asked for and could not be read: the list says so, and is there all the same", async () => {
+    const { w, owner } = await make("khong_doc");
+    // Only what became of an invitation is read through the function that is broken below.
+    await invite(w, "TL", await found(w, owner));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await rewrite(w, "app.messaging_read_task", (body) =>
+      body.replace(/\bbegin\b/i, "begin raise exception 'broken' using errcode = 'XX001';"),
+    );
+    const { call } = openDoors(w, "TL", [], { tableAsks: true });
+    const list = (query?: string) => call("inbox.list", undefined, undefined, query);
+    expect(
+      await list("?owners=all"),
+      "a failed read passes for one nobody asked for",
+    ).toMatchObject({ everyOwner: "unread", owners: [], conversations: [] });
+    expect((await list()).everyOwner).toBe(false);
+    expect(log.mock.calls.every((line) => line.at(-1) === "XX001")).toBe(true);
+    log.mockRestore();
   });
 
   it("the page and the door give a lead whoever they may look up, and nobody else", async () => {
