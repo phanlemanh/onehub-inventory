@@ -1,0 +1,137 @@
+{
+ "feature_plain": "Đọc thẻ này sau hai thẻ ZL-3 và ZL-5, vì nó dùng luật khoá gửi của ZL-3. Đầu khách mời khách của mình kết bạn với Zalo của sàn, nhắn tin và đọc câu khách trả lời ngay trong sản phẩm. Đây là phần đầu của việc gửi căn cho khách qua Zalo.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ mở Hộp thư cho Đầu khách, chỉ với khách mình phụ trách; không thấy cuộc nào với chủ nhà, với khách của người khác, hay phần cũ từ hồi khách còn là chủ nhà."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ cho tìm một khách trên Zalo để thấy đúng người; khách đổi số thì khoá mời, nhắn và trả lời tới khi tìm lại. Vừa gộp hai liên hệ thì có câu nhắc trước khi gửi (Hỏi-7); vài ca sau khi gộp thì khoá hẳn, chỉ còn gọi điện."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ cho mời khách kết bạn, mỗi lần bấm một lời mời, sửa được lời chào, 30 ngày mới mời lại; Quản trị sàn không thấy dấu đã mời."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho nhắn khách đã là bạn hoặc đã tự nhắn tới; mỗi tin một lần bấm, không tự gửi lại."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ đưa tin của khách vào đúng Hộp thư trong 30 giây; khách chưa nhận ra thì Trưởng nhóm thấy trước, và phải tìm ra đúng người trên Zalo thì cuộc mới sang Đầu khách."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ chuyển cuộc trò chuyện theo khi khách đổi người phụ trách, kể cả khi gộp hai khách; không ai phụ trách thì về Trưởng nhóm, không mất tin nào."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ chặn đúng quyền ở mọi lớp và tách hẳn các sàn; Hộp thư không cho Đầu khách biết thêm ai là chủ nhà (màn Liên hệ hôm nay đã để lộ một phần, hàng này không sửa)."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, sáng và tối, và bằng bàn phím."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ được thử với hai số Zalo thật trước khi trình anh ký."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ tách phần bán và phần mua của một người: Đầu chủ và Đầu khách chỉ đọc phần của mình; tin chưa rõ thì Trưởng nhóm gắn. Trong lúc người ấy đứng tên căn, Đầu khách không thấy cuộc ấy."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-4",
+   "p": "Sẽ KHÔNG để phía khách dùng hết lượt chung: nhiều nhất 40 lượt tìm và 8 lời mời mỗi ngày cho mọi Đầu khách."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ KHÔNG để ghi chú ra ngoài sàn, KHÔNG lưu tên và ảnh Zalo của khách; xoá dữ liệu một khách thì mất hết trong cùng lần xoá."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Sẽ KHÔNG gửi căn, ảnh, lưu khách trong ngăn hay dựng lại Đã gửi: là hai hàng sau."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Sẽ KHÔNG cho Đầu khách nói chuyện với chủ nhà, hay Đầu chủ với khách mua."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Sẽ KHÔNG giao tay cuộc của khách mua cho ai; Trưởng nhóm đổi người phụ trách ở Liên hệ."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Sẽ KHÔNG gửi nhóm, gửi nhiều khách một lần, hẹn giờ hay tự trả lời."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Sẽ KHÔNG báo khách nhắn tới ở màn khác hay trên điện thoại; chưa nhận được ảnh khách gửi."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Sẽ KHÔNG hiện nhu cầu mua của khách, vì sản phẩm chưa ghi điều ấy."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Tám kiểu người trong cuộc: khách của mình, của người khác, vừa là khách vừa là chủ nhà, từng là chủ nhà, từng là chủ nhà rồi bị gộp, chủ nhà, người lạ, khách chưa tìm (AC-1, AC-6)."
+  },
+  {
+   "i": 1,
+   "p": "Ba cách một cuộc được gắn vào khách: tìm ra đúng người, số tự khai, giao tay trước khi nhận ra (AC-6)."
+  },
+  {
+   "i": 2,
+   "p": "Sáu quan hệ trên Zalo, từ đã là bạn tới không có Zalo (AC-2, AC-3, AC-5)."
+  },
+  {
+   "i": 3,
+   "p": "Bảy điều làm dấu «đã là bạn» trỏ nhầm người, gồm ba kiểu có gộp liên hệ (AC-2)."
+  },
+  {
+   "i": 4,
+   "p": "Sáu việc: tìm, mời, nhắn trước, trả lời, ghi chú, Xong (AC-2, AC-3, AC-5, AC-8)."
+  },
+  {
+   "i": 5,
+   "p": "Mười hai cách một khách đổi tay hay rời sàn (AC-7, AC-9)."
+  },
+  {
+   "i": 6,
+   "p": "Bốn việc đang dở lúc đổi tay: đang viết, vừa gửi, vừa mời, đang tìm (AC-7)."
+  },
+  {
+   "i": 7,
+   "p": "Bốn loại dòng của một người vừa bán vừa mua, với tin tới, tin đi, ghi chú, dòng giao và dòng gọi xác nhận (AC-12, AC-1)."
+  },
+  {
+   "i": 8,
+   "p": "Hết lượt của phía khách, hết lượt của cả sàn, và Đầu chủ dùng hết trước (AC-4)."
+  },
+  {
+   "i": 9,
+   "p": "Bốn tình trạng của kết nối Zalo (AC-1)."
+  },
+  {
+   "i": 10,
+   "p": "Bốn kết cục của một lần gửi hay mời (AC-3, AC-5)."
+  },
+  {
+   "i": 11,
+   "p": "Bốn vai, người hai vai và sàn khác, ở màn, cửa và cơ sở dữ liệu (AC-8)."
+  },
+  {
+   "i": 12,
+   "p": "Năm chỗ dữ liệu có thể lộ, kể cả câu chữ trên màn (AC-8, AC-9)."
+  },
+  {
+   "i": 13,
+   "p": "Bốn khổ màn, sáng và tối (AC-10), và Zalo thật (AC-11)."
+  }
+ ]
+}
