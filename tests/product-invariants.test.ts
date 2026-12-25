@@ -27,8 +27,15 @@ const CASES: Record<string, { breaks: string[]; clean: string[] }> = {
       "await fetch('https://openapi.zalo.me/v3/message');",
       "zaloClient.sendMessage(text);",
       "postToZalo(group);",
+      "await api.sendMessage(text, id, ThreadType.User);",
+      "await api.sendFriendRequest(greeting, user);",
+      "await this.#api.forwardMessage(message, ids);",
     ],
-    clean: ["navigator.share({ url });", "const hasZaloPreview = true;"],
+    clean: [
+      "navigator.share({ url });",
+      "const hasZaloPreview = true;",
+      "await sendMessage({ requestId, text });",
+    ],
   },
   "SP-4": {
     breaks: ['import { x } from "@/modules/contacts";', 'label("ListAgent");'],
