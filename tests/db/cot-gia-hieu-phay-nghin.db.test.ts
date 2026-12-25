@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { sampleCatalog } from "@/modules/catalog";
-import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import {
   answered,
   NO_CHOICES,
@@ -46,7 +44,10 @@ const errorOf = async (res: Response) =>
 async function setUp(suffix: string) {
   const w = await world(`cot_gia_${suffix}`);
   worlds.push(w);
-  for (const s of catalogLoadStatements(sampleCatalog())) await w.db.owner.query(s.text, s.values);
+  await w.db.owner.query(
+    `insert into catalog_nodes (slug, name, node_type, subdivision_slug) values
+       ('mau-song', 'Khu đô thị Sông Mẫu', 'project', null)`,
+  );
   const sent = captureSender();
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-cot-gia", sender: sent.sender };
   const auth = createAuthHandlers(() => deps);
@@ -220,23 +221,17 @@ async function checkWritten(
 }
 
 describe("every batch reads what the preview read (E4)", () => {
-  // Both numbers of the last batch are asked for the unit the first import left, and only the whole file says so.
   const COUNT = BATCH_ROWS + 2;
-  const long = (mark: string) => {
-    const spell = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, mark);
-    const isSmall = (r: number) => r === 1 || r === COUNT - 1;
-    return rowsOf(
-      "DAI",
-      Array.from({ length: COUNT }, (_, r) => spell(isSmall(r) ? 4_650_000 : 4_650_000_000)),
-      Array.from({ length: COUNT }, (_, r) => spell(isSmall(r) ? 4_600_000 : 4_600_000_000)),
-    );
-  };
+  /** Asking prices typed in thousands: only the remembered unit asks about them, none is far from the others. */
+  const thousands = Array.from({ length: COUNT }, (_, r) => IN_THOUSANDS[r % 4]!);
 
   it("a file with commas, longer than a batch, after an import in billions", async () => {
     const e = await setUp("dai");
     await applyFile(e, rowsOf("TY", IN_BILLIONS));
     expect(await remembered(e)).toBe("Billion");
-    const rows = long(",");
+    const comma = (s: string) => s.replaceAll(".", ",");
+    const closing = thousands.map((_, r) => comma(IN_FULL[r % 4]!));
+    const rows = rowsOf("DAI", thousands.map(comma), closing);
     const run = await applyFile(e, rows);
     expect(run.batches).toBe(2);
     expect(
@@ -244,28 +239,30 @@ describe("every batch reads what the preview read (E4)", () => {
       "the import refused its own context: nothing of the earlier unit was sent",
     ).toBe(true);
     const now = await checkWritten(e, rows, run, "a later batch read another price");
-    for (const r of [1, COUNT - 1]) {
+    for (const r of [0, COUNT - 1]) {
       expect.soft(now.asking.get(rows[r]![0]!), `asked price written, row ${r + 1}`).toBeNull();
-      expect.soft(now.closing.get(r) ?? null, `asked closing price, row ${r + 1}`).toBeNull();
-    }
-    for (const r of [0, COUNT - 2]) {
-      expect.soft(now.asking.get(rows[r]![0]!)).toBe(4_650_000_000);
-      expect.soft(now.closing.get(r)).toBe(4_600_000_000);
+      expect
+        .soft(now.closing.get(r), `closing price, row ${r + 1}`)
+        .toBe(Number(closing[r]!.replaceAll(",", "")));
     }
   });
 
   it("an import opened before this row keeps the reading its preview showed to its last batch", async () => {
     const e = await setUp("cu");
     await applyFile(e, rowsOf("TY", IN_BILLIONS));
-    const rows = long(".");
-    // The contexts as the earlier version gave them: the unit read from the numbers, and nothing of the one before it.
+    // Typed in thousands, all of it: the earlier version wrote these as đồng, and this one asks about them.
+    const rows = rowsOf("DAI", thousands, thousands);
+    expect(marksOf(await preview(e, rows, about()), 1)).toEqual(["ask"]);
+    // The contexts as that version gave them: the unit read from the numbers, and nothing of the one before it.
     const run = await applyFile(e, rows, {
       asBefore: (contexts) => contexts.map(({ priceBefore: _, ...c }) => c),
     });
+    expect(run.batches).toBe(2);
     const now = await checkWritten(e, rows, run, "a later batch read another price");
-    expect(now.asking.get(rows[COUNT - 1]![0]!), "an open import changed its reading").toBe(
-      4_650_000,
-    );
+    for (const r of [0, COUNT - 1])
+      expect
+        .soft(now.asking.get(rows[r]![0]!), `an open import changed its reading, row ${r + 1}`)
+        .toBe(Number(thousands[r]!.replaceAll(".", "")));
   });
 });
 

@@ -77,7 +77,7 @@ green() {
 if [ "${1:-nhanh}" = db ]; then
   green "$D"
   echo "ban sao xanh truoc khi pha"
-  red "E4 · the facts of a column worked out again in each batch" "$STORE" \
+  red "E4 · a batch loses the doubt pinned on its column" "$STORE" \
     'const columns = factsAt(run.columns, input.rowOffset, input.rows.length);' \
     'const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) => ({ ...x, facts: { ...x.facts, priceDoubt: undefined } })) as never as typeof run.columns;' \
     'a later batch read another price' "$D"
