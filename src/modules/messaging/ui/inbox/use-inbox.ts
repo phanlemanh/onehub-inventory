@@ -5,12 +5,16 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import type { NotDone } from "../../service-protocol";
 import { useDrafts, type Drafts, type Pane } from "./drafts";
 import { ask, type Answer, type Problem } from "./inbox-api";
-import { ended, settle } from "./press";
+import { settle, wait } from "./press";
 
 const TALK_MS = 3_000;
 const LIST_MS = 15_000;
+const TASK_MS = 1_000;
+/** A little longer than a task can last. */
+const TASK_TRIES = 90;
 
 export type Done = { ok: true } | { ok: false; why: Problem | "not-found" | "conflict" | string };
 export type Lookup =
@@ -28,7 +32,25 @@ export type Lookup =
   | "signed-out"
   | "forbidden"
   | "error";
-const LOOKUP_ENDS = new Set<Lookup>([
+/** Why a lookup found nobody the person can write to, as the task says it. */
+export type LookupReason = NotDone | "not-found" | "attached" | "number-changed";
+/** «unclear» is only for a lookup the chat app left without an answer; what failed otherwise is tried again. */
+const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
+  refused: "refused",
+  offline: "offline",
+  waited: "waited",
+  "not-allowed": "forbidden",
+  "not-found": "not-found",
+  attached: "attached",
+  "wrong-account": "error",
+  unsupported: "error",
+  "number-changed": "error",
+};
+const endOf = (why: string): Lookup =>
+  (LOOKUP_ENDS as Partial<Record<string, Lookup>>)[why] ?? "error";
+
+/** The panel of a person (row ZL-4) has a sentence of its own for each of these. */
+const NAMED_ENDS = new Set<Lookup>([
   "not-found",
   "attached",
   "refused",
@@ -38,9 +60,8 @@ const LOOKUP_ENDS = new Set<Lookup>([
   "wrong-account",
   "unsupported",
 ]);
-/** Why a lookup came to nothing, in a word the screens have a sentence for. */
 export const lookupEnd = (why: string | undefined): Lookup =>
-  LOOKUP_ENDS.has(why as Lookup) ? (why as Lookup) : "unclear";
+  NAMED_ENDS.has(why as Lookup) ? (why as Lookup) : "unclear";
 
 type Asked = "list" | "talk";
 type Shown = {
@@ -93,6 +114,11 @@ class InboxFeed {
   private pinned: string | null = null;
   /** The conversations read since the page opened, so that going back shows one at once. */
   private read = new Map<string, ConversationView>();
+  /**
+   * The last place of each conversation that the server answered with. What the person wrote is shown before it is read
+   * back, so it says nothing about a message that took a place before it.
+   */
+  private seen = new Map<string, number>();
   private tickets = { list: { asked: 0, shown: 0 }, talk: { asked: 0, shown: 0 } };
   private timers: { list?: ReturnType<typeof setTimeout>; talk?: ReturnType<typeof setTimeout> } =
     {};
@@ -194,6 +220,7 @@ class InboxFeed {
         const before = this.shown.conversation;
         const next = joined(before, answer.body);
         this.pinned = next.id;
+        this.seen.set(next.id, lastSeq(answer.body));
         this.read.set(key, next);
         this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
@@ -264,7 +291,7 @@ class InboxFeed {
     if (!talk) return { ok: false, why: "not-found" };
     const answer = await ask(`/conversations/${talk.id}`, "PATCH", {
       status,
-      seenSeq: lastSeq(talk),
+      seenSeq: this.seen.get(talk.id) ?? 0,
     });
     this.tooLate();
     await this.refresh();
@@ -290,18 +317,29 @@ class InboxFeed {
         void this.readTalk();
         return "found";
       }
-      return placed.why === "not-found" || placed.why === "conflict" ? "error" : placed.why;
+      // «offline» of a lookup is the brokerage's connection; this one is the person's own.
+      return placed.why === "signed-out" || placed.why === "forbidden" ? placed.why : "error";
     }
     const { taskId } = placed.body;
-    const end = taskId ? await this.lookupOf(taskId) : "found";
+    const end = taskId ? await this.ended(taskId) : "found";
     void this.refresh();
     return end;
   }
-  private async lookupOf(taskId: string): Promise<Lookup> {
-    const end = await ended<{ state: string; why?: string }>(`/tasks/${taskId}`);
-    if (end === "signed-out") return end;
-    const why = lookupEnd(end?.why);
-    return end?.state === "done" && why === "unclear" ? "found" : why;
+  private async ended(taskId: string): Promise<Lookup> {
+    let heard = false;
+    for (let n = 0; n < TASK_TRIES; n += 1) {
+      const answer = await ask<{ state: string; why?: string }>(`/tasks/${taskId}`);
+      heard = answer.ok;
+      if (answer.ok && answer.body.state !== "going") {
+        const { state, why } = answer.body;
+        if (why) return endOf(why);
+        return state === "done" ? "found" : state === "unclear" ? "unclear" : "error";
+      }
+      if (!answer.ok && answer.why !== "offline" && answer.why !== "error")
+        return answer.why === "signed-out" ? "signed-out" : "error";
+      await wait(TASK_MS);
+    }
+    return heard ? "unclear" : "error";
   }
 }
 

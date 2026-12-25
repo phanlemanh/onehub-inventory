@@ -22,8 +22,8 @@ const RIGHT_OF_TASK = "app.messaging_task_action(t.kind), e.conversation_id)";
 const IN_CHARGE_OF_TALK = "exists (select from app.messaging_in_charge(p_company, p_user, p_conversation))";
 const WORKING = "       and m.locked_at is null and m.removed_at is null\n       and exists (select from app.permissions p where p.action = 'sendMessage'";
 const MAY_SEND = "p.action = 'sendMessage' and p.role = any (m.roles) and p.role <> 'BuyerAgent'";
-const DAY_30 =
-  "v.contact_id is null and v.saved_contact is null and e.arrived_at <= now() - interval '30 days'";
+const DAY_30 = "where e.conversation_id = any (v_held) and e.arrived_at <= now() - interval '30 days';";
+const STRANGERS = "where v.contact_id is null and v.saved_contact is null and (p_company is null";
 const COVERS = "(cardinality(n.covers) = 1\n            or not (wrote.before or w.at > v_changed or app.messaging_came_with_another(p_talk, v_here, n.id, x.side)))";
 const OLDER = "n.stands and n.entered_at < app.messaging_start_of(v.id)";
 const UNLOCKERS = "  ('unlockConversation', 'TeamLead', 'company');";
@@ -207,14 +207,14 @@ export const BREAKS = [
     of: "E6",
     name: "an assignment keeps the words past 30 days",
     want: "expired text still in the dump",
-    edits: [[M4, DAY_30, `v.assigned_to is null and ${DAY_30}`]],
+    edits: [[M6, STRANGERS, STRANGERS.replace("where", "where v.assigned_to is null and")]],
     check: [WHO, "a stranger's line goes by its own day"],
   },
   {
     of: "E6",
     name: "expired words are hidden and not deleted",
     want: "expired text still in the dump",
-    edits: [[M4, DAY_30, "false"]],
+    edits: [[M6, DAY_30, "where false;"]],
     check: [WHO, "a stranger's line goes by its own day"],
   },
   {
@@ -654,7 +654,7 @@ export const BREAKS = [
     of: "E13",
     name: "a stranger is kept past 30 days",
     want: "a trace of the stranger outlived 30 days",
-    edits: [[M4, DAY_30, "false"]],
+    edits: [[M6, DAY_30, "where false;"]],
     check: [CALL, "day 31 after the call"],
   },
   {

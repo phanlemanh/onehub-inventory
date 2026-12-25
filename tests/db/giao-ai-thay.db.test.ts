@@ -161,7 +161,7 @@ describe("bang o thiet ke", () => {
     const { conversation } = await talk(w);
     await assign(w, conversation, F);
     expect(await lock(w, "LA")).toBe("ok");
-    await check(w, conversation, ["F assigned"], ["X", F]);
+    await check(w, conversation, ["F assigned"], ["X", F], "conversation in no place");
     await assign(w, conversation, null);
     await check(w, conversation, [], ["X", F], "conversation in no place");
 
@@ -247,6 +247,7 @@ describe("vai", () => {
         .rowCount,
     ];
     // The line of assigning is one more entry of the stranger's conversation.
+    expect(await count("TL"), "outcome lost after reload").toEqual([2, 3]);
     expect({
       LA: await count("LA"),
       F: await count(F),
@@ -349,16 +350,16 @@ describe("vai", () => {
     expect(await may(F, owner, "sendMessage", conversation)).toBe(true);
     // Being given it is not keeping a unit: no lookup, and without the conversation no message either.
     expect(await may(F, owner, "sendMessage"), "shared rule too wide").toBe(false);
-    expect(await may(F, owner, "findOwnerOnZalo")).toBe(false);
+    expect(await may(F, owner, "findOwnerOnZalo"), "shared rule too wide").toBe(false);
     expect(await may("LA", owner, "findOwnerOnZalo")).toBe(true);
     expect(await may("X", owner, "sendMessage", conversation), "shared rule too wide").toBe(false);
     expect(await may("TL", owner, "findOwnerOnZalo")).toBe(true);
     expect(await may("TL", buyer, "findOwnerOnZalo"), "a lookup of a buyer").toBe(false);
     expect(await may("CA", owner, "sendMessage", conversation)).toBe(true);
-    expect(await may("CA", owner, "findOwnerOnZalo")).toBe(false);
+    expect(await may("CA", owner, "findOwnerOnZalo"), "shared rule too wide").toBe(false);
     expect(await may("BA", owner, "sendMessage", conversation), "shared rule too wide").toBe(false);
     expect(await lock(w, "TL")).toBe("ok");
-    expect(await may("TL", owner, "sendMessage", conversation)).toBe(false);
+    expect(await may("TL", owner, "sendMessage", conversation), "shared rule too wide").toBe(false);
   });
 });
 
@@ -604,7 +605,7 @@ describe("viec con duoc di", () => {
     expect(await changeKeeper(w, listing, "X")).toBe("ok");
     expect(await stands(w, taskId)).toBe(false);
     await assign(w, conversation, "LA");
-    expect(await stands(w, taskId)).toBe(true);
+    expect(await stands(w, taskId), "accepted message never left").toBe(true);
   });
 
   // One way of leaving at a time, with the unit still in the name: a scene of two would hide which rule stops the task.

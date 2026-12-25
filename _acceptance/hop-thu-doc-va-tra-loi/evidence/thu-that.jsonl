@@ -1,0 +1,14 @@
+{"step":"inbound-sent","at":"2026-12-24T23:24:25.648Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"matched-by-search","at":"2026-12-24T23:24:45.367Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"inbound-shown","at":"2026-12-24T23:24:45.861Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"send-pressed","at":"2026-12-24T23:25:20.918Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"send-called","at":"2026-12-24T23:25:22.263Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"delivered-shown","at":"2026-12-24T23:25:24.508Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"received-once","at":"2026-12-24T23:25:27.510Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"no-author-name","at":"2026-12-24T23:25:32.581Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"done-pressed","at":"2026-12-24T23:25:53.334Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"reopened-shown","at":"2026-12-24T23:26:20.834Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"service-stopped","at":"2026-12-24T23:26:20.840Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"sent-while-stopped","at":"2026-12-24T23:26:36.417Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"reconnected","at":"2026-12-24T23:26:38.521Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}
+{"step":"caught-up-yes","at":"2026-12-24T23:26:40.507Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"d1043bc7a42bad0051feae770614f1a69c8093d5"}

@@ -257,6 +257,8 @@ trap 'exit 130' INT
 # Postgres cuts a name at 63 bytes; two names cut to the same prefix would be one database.
 TEN_TOI_DA=63
 
+# fresh_db <db> [<template>]: an empty scratch database, or a clone of <template>. Postgres refuses to clone a database
+# that has a session; its own message then reaches the output and the run stops, it never falls back to another way.
 fresh_db() {
   case "$1" in cach_ly_*) ;; *) echo "từ chối: chỉ tạo cơ sở nháp cach_ly_*, không phải $1" >&2; exit 2 ;; esac
   if [ "${#1}" -gt "$TEN_TOI_DA" ]; then
@@ -281,7 +283,7 @@ fresh_db() {
   # Recorded before it exists, so a run stopped during create still drops it on exit. A create that failed made
   # nothing of ours: take the name off the list so cleanup never drops a database of that name it did not make.
   created+=("$1")
-  if ! pg_cmd postgres "create database $1" >/dev/null; then
+  if ! pg_cmd postgres "create database $1${2:+ template $2}" >/dev/null; then
     created=("${created[@]:0:${#created[@]}-1}")
     exit 2
   fi
@@ -290,7 +292,7 @@ fresh_db() {
 # Run cach-ly.sql on one database. Prints its ok/HỎNG lines; returns 0 only when every SQL case printed ok exactly
 # once, no case failed and no unknown case appeared.
 chay_bo_kiem() {
-  local db="$1" lines rc=0 ca n
+  local db="$1" lines rc=0 ca n khai
   lines=$(pg_psql -d "$db" -X -q -o /dev/null <"$tests/cach-ly.sql" 2>&1 |
     sed -nE 's/^.*(NOTICE|ERROR):  ((ok|HỎNG) .*)$/\2/p')
   [ -n "$lines" ] && printf '%s\n' "$lines"
@@ -302,14 +304,207 @@ chay_bo_kiem() {
       rc=1
     fi
   done
+  # A match inside bash, with no pipe: `printf | grep -q` under pipefail reads a listed case as unlisted when grep
+  # stops at the match and printf dies of SIGPIPE writing the rest (same as db/scripts/migrate.sh).
+  khai=$'\n'"$(printf '%s\n' "${CA_SQL[@]}")"$'\n'
   while read -r ca; do
     [ -z "$ca" ] && continue
-    if ! printf '%s\n' "${CA_SQL[@]}" | grep -qxF "$ca"; then
-      echo "HỎNG $ca: ca không có trong danh sách"
-      rc=1
-    fi
+    case "$khai" in
+      *$'\n'"$ca"$'\n'*) ;;
+      *)
+        echo "HỎNG $ca: ca không có trong danh sách"
+        rc=1
+        ;;
+    esac
   done < <(grep '^ok ' <<<"$lines" | awk '{print $2}')
   return $rc
+}
+
+# --- The template and what guards it (row cach-ly-khong-do-oan). ---
+
+# The kinds of object ke_vat lists; each is the first field of its lines.
+LOAI_VAT=(luoc-do bang cot chinh-sach ham rang-buoc trigger chi-muc kieu quyen-mac-dinh phan-mo-rong so-migration dong-nap)
+
+# ke_vat <db>: one line per object, `<kind>\t<name>\t<md5 of what it is>`, sorted. Every schema except pg_* and
+# information_schema. Privileges are compared by effect (a missing list is its built-in default, the grantor is left
+# out): `revoke … from anon` on a cluster that has that role writes a list equal to the default. Owners, roles and
+# schemas go by name, never by oid. Seeded rows are compared without times and random ids.
+ke_vat() {
+  pg_sql "$1" -A -t <<'SQL' | LC_ALL=C sort | awk '{ print } END { exit NR == 0 }'
+with ns as (
+  select oid, nspname::text as ten, nspowner, nspacl
+  from pg_namespace where nspname !~ '^pg_' and nspname <> 'information_schema'
+), rel as (
+  select c.*, ns.ten || '.' || c.relname as ten from pg_class c join ns on ns.oid = c.relnamespace
+), typ as (
+  select t.*, ns.ten || '.' || t.typname as ten
+  from pg_type t join ns on ns.oid = t.typnamespace
+  where not exists (select from pg_type e where e.typarray = t.oid)
+    and (t.typtype <> 'c' or exists (select from pg_class c where c.oid = t.typrelid and c.relkind = 'c'))
+), acl(loai, id, cot, ds) as (
+  select 'n', oid, 0, coalesce(nspacl, acldefault('n', nspowner)) from ns
+  union all
+  select 'r', oid, 0, coalesce(relacl, acldefault((case relkind when 'S' then 's' else 'r' end)::"char", relowner))
+  from rel where relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+  union all
+  select 'c', a.attrelid, a.attnum, a.attacl
+  from pg_attribute a join rel on rel.oid = a.attrelid where a.attacl is not null and not a.attisdropped
+  union all
+  select 'f', p.oid, 0, coalesce(p.proacl, acldefault('f', p.proowner)) from pg_proc p join ns on ns.oid = p.pronamespace
+  union all
+  select 'T', oid, 0, coalesce(typacl, acldefault('T', typowner)) from typ
+  union all
+  select 'd', oid, 0, defaclacl from pg_default_acl
+), quyen as (
+  select loai, id, cot, string_agg(vai || ' ' || privilege_type || ' ' || cap_lai, ', ' order by vai, privilege_type) as ds
+  from (
+    select loai, id, cot, privilege_type, bool_or(is_grantable) as cap_lai,
+      case when grantee = 0 then 'PUBLIC' else pg_get_userbyid(grantee)::text end as vai
+    from acl, aclexplode(ds) group by loai, id, cot, privilege_type, grantee
+  ) q group by loai, id, cot
+), vat(loai, ten, la) as (
+  select 'luoc-do', ns.ten, jsonb_build_array(pg_get_userbyid(ns.nspowner), q.ds)
+  from ns left join quyen q on q.loai = 'n' and q.id = ns.oid
+  union all
+  select 'bang', r.ten, jsonb_build_array(r.relkind, r.relpersistence, pg_get_userbyid(r.relowner), r.relrowsecurity,
+    r.relforcerowsecurity, r.relreplident, (select array_agg(o order by o) from unnest(r.reloptions) o),
+    case when r.relkind in ('v', 'm') then pg_get_viewdef(r.oid) end,
+    (select to_jsonb(s) - 'seqrelid' from pg_sequence s where s.seqrelid = r.oid), q.ds)
+  from rel r left join quyen q on q.loai = 'r' and q.id = r.oid
+  where r.relkind in ('r', 'p', 'v', 'm', 'f', 'S')
+  union all
+  select 'cot', r.ten || '.' || a.attname, jsonb_build_array(a.attnum, format_type(a.atttypid, a.atttypmod), a.attnotnull,
+    a.attidentity, a.attgenerated, (select collname from pg_collation where oid = a.attcollation),
+    pg_get_expr(d.adbin, d.adrelid), q.ds)
+  from rel r join pg_attribute a on a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
+  left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+  left join quyen q on q.loai = 'c' and q.id = a.attrelid and q.cot = a.attnum
+  where r.relkind in ('r', 'p', 'v', 'm', 'f', 'c')
+  union all
+  select 'chinh-sach', r.ten || '.' || p.polname, jsonb_build_array(p.polcmd, p.polpermissive,
+    (select array_agg(v order by v) from (
+      select case when x = 0 then 'PUBLIC' else pg_get_userbyid(x)::text end as v from unnest(p.polroles) x) vai),
+    pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid))
+  from pg_policy p join rel r on r.oid = p.polrelid
+  union all
+  select 'ham', ns.ten || '.' || p.proname || '(' || oidvectortypes(p.proargtypes) || ')',
+    jsonb_build_array(pg_get_userbyid(p.proowner), q.ds, p.prokind, p.prosecdef, p.proleakproof, p.proisstrict,
+      p.provolatile, p.proparallel, (select lanname from pg_language where oid = p.prolang), p.proconfig,
+      pg_get_function_arguments(p.oid), pg_get_function_result(p.oid), p.prosrc, pg_get_function_sqlbody(p.oid))
+  from pg_proc p join ns on ns.oid = p.pronamespace left join quyen q on q.loai = 'f' and q.id = p.oid
+  union all
+  -- The state of the triggers behind a foreign key belongs to the constraint: switched off, it checks nothing.
+  select 'rang-buoc', coalesce(r.ten, t.ten) || '.' || c.conname, jsonb_build_array(c.contype, pg_get_constraintdef(c.oid),
+    c.convalidated, (select array_agg(g.tgenabled::text order by g.tgtype, g.tgenabled::text)
+                     from pg_trigger g where g.tgconstraint = c.oid and g.tgisinternal))
+  from pg_constraint c left join rel r on r.oid = c.conrelid left join typ t on t.oid = c.contypid
+  where coalesce(r.ten, t.ten) is not null
+  union all
+  select 'trigger', r.ten || '.' || g.tgname, jsonb_build_array(g.tgenabled, pg_get_triggerdef(g.oid))
+  from pg_trigger g join rel r on r.oid = g.tgrelid where not g.tgisinternal
+  union all
+  select 'chi-muc', x.ten, jsonb_build_array(pg_get_indexdef(i.indexrelid), i.indisunique, i.indisprimary, i.indisvalid,
+    i.indisready)
+  from pg_index i join rel x on x.oid = i.indexrelid
+  union all
+  select 'kieu', t.ten, jsonb_build_array(pg_get_userbyid(t.typowner), q.ds, t.typtype, t.typnotnull, t.typdefault,
+    case when t.typtype = 'd' then format_type(t.typbasetype, t.typtypmod) end,
+    (select array_agg(e.enumlabel::text order by e.enumsortorder) from pg_enum e where e.enumtypid = t.oid))
+  from typ t left join quyen q on q.loai = 'T' and q.id = t.oid
+  union all
+  select 'quyen-mac-dinh', pg_get_userbyid(d.defaclrole) || '/'
+      || coalesce((select nspname from pg_namespace where oid = d.defaclnamespace), '*') || '/' || d.defaclobjtype::text,
+    jsonb_build_array(q.ds)
+  from pg_default_acl d left join quyen q on q.loai = 'd' and q.id = d.oid
+  union all
+  select 'phan-mo-rong', e.extname, jsonb_build_array(e.extversion, pg_get_userbyid(e.extowner), e.extrelocatable,
+    (select nspname from pg_namespace where oid = e.extnamespace))
+  from pg_extension e
+  union all
+  select 'so-migration', name, '[]' from public.schema_migrations
+)
+select loai || E'\t' || ten || E'\t' || md5(la::text) from vat;
+
+select format(
+  $f$select 'dong-nap' || E'\t' || %L || E'\t' || md5(string_agg(h, '' order by h))
+     from (select md5((to_jsonb(t) - %L::text[])::text) as h from only %I.%I t) q having count(*) > 0$f$,
+  n.nspname || '.' || c.relname,
+  coalesce((select array_agg(a.attname::text)
+     from pg_attribute a left join pg_attrdef d on d.adrelid = a.attrelid and d.adnum = a.attnum
+     where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+       and (a.atttypid in ('date'::regtype, 'timestamp'::regtype, 'timestamptz'::regtype)
+            or pg_get_expr(d.adbin, d.adrelid) ~ '(random_uuid|uuid_generate)')), '{}'),
+  n.nspname, c.relname)
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where c.relkind = 'r' and n.nspname !~ '^pg_' and n.nspname <> 'information_schema'
+  and (n.nspname, c.relname) <> ('public', 'schema_migrations')
+\gexec
+SQL
+}
+
+# The lines that only one of two sorted texts has.
+lech_hai_ben() {
+  LC_ALL=C comm -3 <(printf '%s\n' "$1") <(printf '%s\n' "$2") | sed $'s/^\t//'
+}
+
+# so_mau <db a> <db b>: `<kind> <name>` of every object that differs or is on one side only, each once. Returns 0 when
+# the two are the same, 1 when they differ, 2 when one of them could not be read.
+so_mau() {
+  local a b
+  a=$(ke_vat "$1") && b=$(ke_vat "$2") || return 2
+  [ "$a" = "$b" ] && return 0
+  lech_hai_ben "$a" "$b" | awk -F'\t' '{ print $1 " " $2 }' | LC_ALL=C sort -u
+  return 1
+}
+
+# cap_co_so <db>: what is set on the database itself, which `create database … template` does not copy: settings,
+# privileges that differ from the built-in ones, an owner that is not the role that runs. One line each.
+cap_co_so() {
+  pg_sql "$1" -A -t <<'SQL'
+with csdl as (
+  select oid, datdba, datacl from pg_database where datname = current_database()
+), co as (
+  select grantee, privilege_type, bool_or(is_grantable) from csdl, aclexplode(coalesce(datacl, acldefault('d', datdba)))
+  group by 1, 2
+), goc as (
+  select grantee, privilege_type, bool_or(is_grantable) from csdl, aclexplode(acldefault('d', datdba)) group by 1, 2
+)
+select 'chủ ' || pg_get_userbyid(datdba) from csdl where pg_get_userbyid(datdba) <> current_user
+union
+select 'cấu hình ' || split_part(c, '=', 1) || case when s.setrole = 0 then '' else ' của vai ' || pg_get_userbyid(s.setrole) end
+from pg_db_role_setting s join csdl on csdl.oid = s.setdatabase, unnest(s.setconfig) c
+union
+select 'quyền ' || privilege_type || ' của ' || case when grantee = 0 then 'PUBLIC' else pg_get_userbyid(grantee)::text end
+from ((table co except table goc) union (table goc except table co)) q
+order by 1;
+SQL
+}
+
+# chup_vai: one line per role quy_hang_*: attributes, settings for the whole cluster, and the roles it is a member of.
+# Roles belong to the cluster, so a break file that changes one reaches every later database. Left out: the password
+# (the lane sets it) and the members OF these roles (other tests make temporary ones on the same cluster).
+chup_vai() {
+  pg_sql postgres -A -t <<'SQL' | LC_ALL=C sort | awk '{ print } END { exit NR == 0 }'
+select r.rolname || E'\t' || jsonb_build_array(r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin,
+  r.rolreplication, r.rolbypassrls, r.rolconnlimit,
+  (select array_agg(c order by c) from pg_db_role_setting s, unnest(s.setconfig) c
+   where s.setrole = r.oid and s.setdatabase = 0),
+  (select jsonb_agg(jsonb_build_array(vai, quan, ke_thua, doi_sang) order by vai) from (
+     select pg_get_userbyid(m.roleid)::text as vai, bool_or(m.admin_option) as quan, bool_or(m.inherit_option) as ke_thua,
+       bool_or(m.set_option) as doi_sang
+     from pg_auth_members m where m.member = r.oid group by m.roleid) q))::text
+from pg_roles r where r.rolname like 'quy\_hang\_%';
+SQL
+}
+
+# Stops the run before the first break database: dung_som <case> <lines>.
+dung_som() {
+  local dong
+  while IFS= read -r dong; do
+    [ -n "$dong" ] && echo "HỎNG $1: $dong"
+  done <<<"$2"
+  echo "cach-ly: dừng trước bản phá đầu tiên — có dòng HỎNG ở trên" >&2
+  exit 1
 }
 
 ket_qua=""
@@ -339,6 +534,30 @@ else
   bao "ok ap-hai-lan"
 fi
 
+# The template of every break database: a clone of the clean one, taken before the suite touches it. Every run compares it
+# with a database that got the real migrations, the one the session cases use below. `mau` holds its name only once it
+# is cloned and compared; while it is empty no break database can be made.
+mau=""
+ban_sao=""
+if [ "$ket_qua" = $'ok ap-hai-lan\n' ]; then
+  cap=$(cap_co_so "$lanh") || cap="không đọc được cấu hình và quyền của $lanh"
+  [ -z "$cap" ] || dung_som cap-co-so-du-lieu "$cap"
+  ban_sao="cach_ly_${nhan}_mau"
+  fresh_db "$ban_sao" "$lanh"
+fi
+dang_nhap="cach_ly_${nhan}_dang_nhap"
+fresh_db "$dang_nhap"
+bash "$here/migrate.sh" "$dang_nhap" >/dev/null 2>&1
+rc_dang_nhap=$?
+if [ -n "$ban_sao" ] && [ "$rc_dang_nhap" -eq 0 ]; then
+  lech=$(so_mau "$ban_sao" "$dang_nhap")
+  case $? in
+    0) mau="$ban_sao" ;;
+    1) dung_som mau-khac-ban-ap "$lech" ;;
+    *) dung_som mau-khac-ban-ap "không đọc được $ban_sao hay $dang_nhap để so" ;;
+  esac
+fi
+
 # 2. The suite on the clean database.
 ket_lanh=$(chay_bo_kiem "$lanh")
 while IFS= read -r dong; do
@@ -346,14 +565,15 @@ while IFS= read -r dong; do
 done <<<"$ket_lanh"
 
 # 3. Break tests: every break file of a case must turn the suite red with its pinned lines.
+vai_truoc=$(chup_vai) || dung_som vai-cum-doi "không đọc được các vai quy_hang_*"
 for pha in bo-ep-luat luat-them-khong-kiem luat-doc-mo bang-moi-luat-mo \
   ghi-bi-chan quyen-nguy-hiem bang-khong-luat dang-xem-vuot ham-dac-quyen dang-xem-chi-ghi gia-tri-rieng-long \
   lich-su-chi-them lien-he-da-go-moi; do
   loi_ca=""
   while IFS= read -r tep; do
     db="cach_ly_${nhan:+${nhan}_}pha_${tep//-/_}"
-    fresh_db "$db"
-    if ! bash "$here/migrate.sh" "$db" >/dev/null 2>&1 || ! pg_sql "$db" <"$tests/pha-thu/$tep.sql" >/dev/null 2>&1; then
+    [ -z "$mau" ] || fresh_db "$db" "$mau"
+    if [ -z "$mau" ] || ! pg_sql "$db" <"$tests/pha-thu/$tep.sql" >/dev/null 2>&1; then
       loi_ca+="$tep: không dựng được bản phá; "
       continue
     fi
@@ -376,6 +596,13 @@ for pha in bo-ep-luat luat-them-khong-kiem luat-doc-mo bang-moi-luat-mo \
     bao "ok pha-thu-$pha"
   fi
 done
+# No break file may leave a role of the cluster changed: every later database would run with it.
+vai_sau=$(chup_vai) || vai_sau=$'(không đọc được)\t'
+if [ "$vai_truoc" != "$vai_sau" ]; then
+  while IFS= read -r vai; do
+    bao "HỎNG vai-cum-doi: $vai"
+  done < <(lech_hai_ben "$vai_truoc" "$vai_sau" | cut -f1 | LC_ALL=C sort -u)
+fi
 
 # 4. The app's login role (row 7c).
 # The catalog case in one rolled-back transaction, after an optional break file. Prints its ok/HỎNG lines.
@@ -391,10 +618,9 @@ vai_dang_nhap_danh_muc() {
 dong=$(vai_dang_nhap_danh_muc "$lanh")
 bao "${dong:-HỎNG vai-dang-nhap-khong-ve-chu: ca không in gì}"
 
-# The session cases, on a connection logged in as quy_hang_login, on their own scratch database with two companies.
-dang_nhap="cach_ly_${nhan:+${nhan}_}dang_nhap"
-fresh_db "$dang_nhap"
-if ! bash "$here/migrate.sh" "$dang_nhap" >/dev/null 2>&1 || ! pg_sql "$dang_nhap" <"$tests/vai-dang-nhap-mau.sql" >/dev/null 2>&1; then
+# The session cases, on a connection logged in as quy_hang_login, on their own scratch database with two companies. It
+# was made with the real migrations before the break databases, to compare the template with.
+if [ "$rc_dang_nhap" -ne 0 ] || ! pg_sql "$dang_nhap" <"$tests/vai-dang-nhap-mau.sql" >/dev/null 2>&1; then
   bao "HỎNG dang-nhap-khong-ve-vai-chu: không dựng được cơ sở nháp của bước phiên"
 else
   echo "phiên đăng nhập: quy_hang_login"

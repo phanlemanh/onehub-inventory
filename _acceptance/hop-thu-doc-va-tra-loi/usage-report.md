@@ -49,3 +49,53 @@ wall: 2415s
 - **claude-opus-5-6**: 3 agent · 34 calls · out 62,591 · in 68 · cache_read 5,226,482 · cache_create 767,852
 - **claude-sonnet-5-6**: 8 agent · 32 calls · out 52,107 · in 64 · cache_read 1,430,100 · cache_create 511,981
 - **claude-haiku-5-5**: 15 agent · 49 calls · out 42,365 · in 98 · cache_read 932,608 · cache_create 527,613
+### S4 round 2 — wf_27b87612-7c6 (27 agent, 193,636 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-6 | 11 | 26,644 | 22 | 1,519,551 | 245 |
+| review:measurement | claude-opus-5-6 | 9 | 21,398 | 18 | 1,541,228 | 173 |
+| synthesize:report | claude-sonnet-5-6 | 9 | 18,101 | 18 | 669,037 | 102 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 17 | 16,965 | 34 | 642,533 | 1535 |
+| ui:E10U | claude-sonnet-5-6 | 7 | 14,569 | 14 | 624,134 | 201 |
+| review:conventions | claude-opus-5-6 | 8 | 12,077 | 16 | 885,266 | 104 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 10,641 | 6 | 81,724 | 69 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 8 | 9,652 | 16 | 235,499 | 546 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 9 | 8,210 | 18 | 272,603 | 640 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 7 | 6,727 | 14 | 196,343 | 467 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 6 | 5,908 | 12 | 160,210 | 387 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 5 | 5,293 | 10 | 126,372 | 243 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 5 | 5,178 | 10 | 125,667 | 313 |
+| triage | claude-sonnet-5-6 | 2 | 4,398 | 4 | 31,728 | 24 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 4 | 4,259 | 8 | 92,148 | 134 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 4 | 4,173 | 8 | 91,890 | 161 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 4 | 3,973 | 8 | 91,775 | 214 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 4 | 3,615 | 8 | 92,122 | 133 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 4 | 3,612 | 8 | 92,252 | 121 |
+| refute:use-inbox.ts | claude-sonnet-5-6 | 4 | 2,895 | 8 | 99,140 | 23 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 1,487 | 4 | 21,366 | 7 |
+| machine:bash _acceptance/hop-thu-doc-va-tra-loi/ | claude-haiku-5-5 | 2 | 1,143 | 4 | 22,580 | 9 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 643 | 4 | 26,157 | 6 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 631 | 4 | 26,152 | 7 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 521 | 4 | 22,560 | 4 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 476 | 4 | 26,064 | 25 |
+| machine:make check | claude-haiku-5-5 | 2 | 447 | 4 | 3,536 | 420 |
+
+
+wall: 5518s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 60,119 | 3,946,045 | 248 | 03:41:48 | 03:45:56 |
+| machine | 17 | 80,905 | 2,323,903 | 5356 | 03:41:48 | 05:11:05 |
+| ui | 1 | 14,569 | 624,134 | 201 | 03:41:48 | 03:45:09 |
+| baseline | 1 | 10,641 | 81,724 | 69 | 03:41:48 | 03:42:57 |
+| chep-anh | 1 | 1,487 | 21,366 | 8 | 05:11:05 | 05:11:13 |
+| triage | 1 | 4,398 | 31,728 | 24 | 05:11:13 | 05:11:37 |
+| refute | 1 | 2,895 | 99,140 | 23 | 05:11:37 | 05:12:00 |
+| capture | 1 | 521 | 22,560 | 4 | 05:12:00 | 05:12:04 |
+| synthesize | 1 | 18,101 | 669,037 | 102 | 05:12:04 | 05:13:46 |
+
+- **claude-opus-5-6**: 3 agent · 28 calls · out 60,119 · in 56 · cache_read 3,946,045 · cache_create 811,563
+- **claude-sonnet-5-6**: 6 agent · 27 calls · out 51,125 · in 54 · cache_read 1,528,323 · cache_create 427,539
+- **claude-haiku-5-5**: 18 agent · 89 calls · out 82,392 · in 178 · cache_read 2,345,269 · cache_create 605,468

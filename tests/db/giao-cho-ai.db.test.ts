@@ -270,6 +270,12 @@ describe("ai giao cho ai", () => {
     const w = await make("cho_nguoi");
     const F = await invite(w, "F", "ListAgent");
     const { conversation } = await talk(w);
+    // At the other brokerage Y could be given a conversation: only the brokerage keeps them off this list.
+    const lead = await w.db.owner.query(
+      "update company_members set roles = array_append(roles, 'TeamLead') where user_id = $1 and company_id = $2",
+      [w.id.Y, w.B],
+    );
+    expect(lead.rowCount).toBe(1);
     const { rows: list } = await as(w, "TL", (c) =>
       c.query("select user_id from app.conversation_assignees()"),
     );
@@ -279,7 +285,7 @@ describe("ai giao cho ai", () => {
     );
 
     expect(await lock(w, F)).toBe("ok");
-    // BA and CA hold no role that looks after owners, Y works at another brokerage.
+    // BA and CA hold no role that looks after owners, Y is a team lead of another brokerage.
     for (const to of [F, "BA", "CA", "Y"] as Person[])
       expect(await give(w, "TL", conversation, to, null), to).toEqual({ why: "not-a-member" });
     expect(await removeMember(w, F)).toBe("ok");

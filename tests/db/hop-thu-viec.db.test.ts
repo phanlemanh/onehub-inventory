@@ -13,6 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { markConversation } from "@/modules/messaging/conversation-store";
+import type { ServiceRequest, TaskResult } from "@/modules/messaging/service-protocol";
+import { readServiceRequest } from "@/modules/messaging/service-request";
 
 import { dropWorld, type World } from "./bang-quyen-world";
 import { without } from "./giao-world";
@@ -47,8 +49,10 @@ import {
   readTask,
   recognise,
   rows,
+  RUN,
   RUN_2,
   send,
+  SERVICE,
   state,
   talk,
   task,
@@ -240,6 +244,50 @@ describe("nhieu nhat mot lan", () => {
     expect(await entry(w, entryId!)).toMatchObject({ delivery: "unclear" });
     expect((await poll(w, { results })).settled).toEqual([taskId]);
     expect(await entry(w, entryId!)).toMatchObject({ delivery: "delivered" });
+  });
+
+  it("a person no row can hold ends their own lookup, and the results beside it are taken", async () => {
+    const w = await make("ma_qua_dai");
+    const users = ["u1", "u".repeat(101), "u3"];
+    const results: TaskResult[] = [];
+    for (const [i, user] of users.entries()) {
+      const phone = `090000000${i + 1}`;
+      const owner = await contact(w, [phone]);
+      await unit(w, "LA", owner);
+      const { taskId } = await lookUp(w, "LA", phone, { contactId: owner });
+      expect((await poll(w, { claims: [taskId] })).granted).toHaveLength(1);
+      // The service was cut off from us: all that ended goes in one report, late.
+      await pass(w, 61);
+      await poll(w);
+      results.push({ taskId, ...FOUND, user });
+    }
+    const { id, generation } = await channel(w);
+    const report = await readServiceRequest(
+      new Request("http://127.0.0.1/x", {
+        method: "POST",
+        body: JSON.stringify({
+          instance: SERVICE,
+          run: RUN,
+          holds: [{ companyId: w.A, generation }],
+          channels: [{ channelId: id, generation, state: "open", sinceMs: 0 }],
+          attempts: [],
+          results,
+        }),
+      }),
+    );
+    const { settled } = await call(w, report as Partial<ServiceRequest>);
+    expect(settled, "the report would come back").toEqual(results.map((r) => r.taskId));
+    const ends = await Promise.all(results.map(({ taskId }) => readTask(w, "LA", taskId)));
+    expect(ends.map((end) => [end!["state"], end!["why"]])).toEqual([
+      ["done", undefined],
+      ["unclear", "unsupported"],
+      ["done", undefined],
+    ]);
+    const found = await rows<{ zalo_user: string }>(
+      w,
+      "select zalo_user from conversations where contact_id is not null order by zalo_user",
+    );
+    expect(found.map((c) => c.zalo_user)).toEqual(["u1", "u3"]);
   });
 
   it("a refusal of Zalo keeps its code; what is unclear never becomes not sent", async () => {
