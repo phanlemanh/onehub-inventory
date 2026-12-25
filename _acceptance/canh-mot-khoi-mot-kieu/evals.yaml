@@ -82,7 +82,7 @@ evals:
     criterion: AC-10
     executor: test
     cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh debt
-    paths: [design/decisions.yaml, design/behaviors.md, docs/plan/lo-trinh.json, "tests/mot-khoi-mot-kieu/**", "src/**/*.ts", "src/**/*.tsx", _acceptance/don-mot-khoi-mot-kieu/contract.md, tests/support/temp-dir.ts, _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh]
+    paths: [design/decisions.yaml, design/behaviors.md, docs/plan/lo-trinh.json, "tests/mot-khoi-mot-kieu/**", "src/**/*.ts", "src/**/*.tsx", "_acceptance/don-mot-khoi-mot-kieu/*.md", tests/support/temp-dir.ts, _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh]
     expected: "exit 0; dòng one-block-one-look có trong sổ và mọi bài nó trỏ đều có thật; đúng 5 dòng nợ, mỗi dòng mang NQ-C, hàng ấy có thật và hồ sơ của nó chưa xong (xong = status của contract là signed-off hay machine-cleared); phạm vi và ghi chú của NQ-C nêu đủ 8 chỗ của bảng nợ; dòng ấy nêu tên hai phép canh chưa có máy giữ (so thiết lập khối chung, kê Màn cùng khối); lộ trình có đúng một hàng nhận cả hai phép và đúng một hàng giữ chữ khi hồ sơ bị dựng lại. Chiều đỏ, mỗi ca một câu: nợ không mã hàng, mã không có trong lộ trình, hồ sơ của hàng ở status signed-off mà còn dòng nợ, dòng nợ thứ 6, dòng nợ hết lệch, sổ mất dòng nguyên tắc. Đối chứng: hồ sơ NQ-C ở status approved (mới duyệt phạm vi) hay chưa có contract thì vẫn xanh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
