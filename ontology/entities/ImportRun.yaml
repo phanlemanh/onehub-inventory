@@ -181,7 +181,8 @@ rules:
       The preview says how many cells the remembered unit asks about, and a person who says the unit of the file settles
       them all. A person who leaves the unit of the file empty takes it back: no price is written in the remembered unit
       any more, a small closing price included, it only asks about the numbers it doubts, and a unit the asking price
-      header names speaks for that column alone.
+      header names speaks for that column alone. Where the unit taken back is the remembered one itself, because nothing
+      in the file names another, it asks about nothing either and the file reads as if none were remembered.
     implemented_in: src/modules/imports/price-past.ts
   - id: price-unit-guess-is-not-remembered
     description: >-

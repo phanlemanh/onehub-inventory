@@ -283,7 +283,8 @@ function readBeside(
 /** A bare number of a plain column remembered per square metre: under 500 million it is one, past it the whole price. */
 function readPerSqmBefore(raw: string, full: number | null, asked: PriceCell): PriceCell | null {
   if (full === null) return isLongNumber(raw) ? { value: null, why: "price-unread" } : null;
-  return full <= PER_SQM_TO ? asked : { value: full, why: "price-read" };
+  // Rounded as readPrice rounds it: a price is kept in whole đồng.
+  return full <= PER_SQM_TO ? asked : { value: Math.round(full), why: "price-read" };
 }
 
 /** What a doubt says of a cell before its unit is asked for; null leaves the cell to the unit of the column. */

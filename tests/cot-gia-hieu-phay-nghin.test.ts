@@ -168,6 +168,66 @@ describe("one number in three spellings is one answer (AC-1)", () => {
   });
 });
 
+describe("a price is written in whole đồng, as the database keeps it", () => {
+  // A price Excel worked out keeps the tail of its division.
+  const TAILS = [
+    "4650000000.5",
+    "4668600000.000001",
+    "750000000,4",
+    "4650000.5",
+    "350000000,5",
+    "4650.5",
+    "4,6505",
+    "1000000000000,5",
+  ];
+  const wholeOnly = (t: MarkedTable, cols: readonly number[], where: string) =>
+    t.cells.forEach((r) =>
+      cols.forEach((c) => {
+        const { mark: m, value } = r[c]!;
+        if (m === "ask") return;
+        expect
+          .soft(String(value), `a price with a part of a đồng is written: ${where}`)
+          .toMatch(/^\d+$/);
+      }),
+    );
+
+  it("rounded as it was before this row, whatever is remembered", () => {
+    for (const target of TARGETS)
+      expect(read("Giá", "4650000000.5", { past: "MillionPerSqm", target })).toBe("4.650000001ty");
+    for (const past of [...PAST, "Dong", undefined] as const)
+      for (const header of [...PLAIN, "Giá (triệu)", "Giá (nghìn đồng)", "Giá lạ"])
+        for (const target of TARGETS)
+          for (const cell of TAILS)
+            for (const cells of [
+              [cell],
+              [...ASKING.map((n) => spell(n, ".")), cell],
+              ["4650", "4,65", cell],
+            ])
+              wholeOnly(
+                mark(header, cells, { ...(past ? { past } : {}), target }),
+                [1],
+                `${past} ${target} «${header}» ${cells.join(" ; ")}`,
+              );
+  });
+
+  it("beside asking prices in full too", () => {
+    for (const past of PAST)
+      for (const cell of TAILS)
+        wholeOnly(
+          markFile(
+            [
+              ["Giá bán", LIST],
+              ["Giá chốt", CLOSE],
+            ],
+            ASKING.map((n) => [spell(n, "."), cell]),
+            { past },
+          ),
+          [1, 2],
+          `${past} closing ${cell}`,
+        );
+  });
+});
+
 describe("a price of 1 to 100 million against the remembered unit is asked (AC-2)", () => {
   it("in every spelling, both ends in, and just past them as today", () => {
     for (const past of ["Million", "Billion"] as const)

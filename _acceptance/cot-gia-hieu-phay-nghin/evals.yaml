@@ -21,7 +21,7 @@ evals:
     executor: test
     cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E1
     paths: ["src/modules/imports/**", "tests/cot-gia-hieu-phay-nghin.test.ts", "tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts", "tests/cot-gia-hieu-phay-nghin-doi-y.test.ts", "tests/support/doc-gia.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
-    expected: "exit 0; 500.000.000 và 350.000.000 hỏi, 500.000.001 ghi, ở hai cột giá và ba cách viết; tiêu đề «Đơn giá» và «Giá/m2» không theo luật này; người tự chọn «Triệu mỗi m²» thì mọi số trần vẫn hỏi; cột chốt `75 ; 78 ; 350.000.000` hỏi cả ba; giá chào ghi theo tỷ thì `350.000.000` hỏi với lý do chung. Giá chốt cạnh giá chào tự nói đơn vị: `350.000.000` hỏi khi nhớ Triệu mỗi m², ghi như hôm nay khi nhớ Tỷ. Chiều đỏ: bỏ mốc → 'a whole price asked as a price per square metre: <ô>'"
+    expected: "exit 0; 500.000.000 và 350.000.000 hỏi, 500.000.001 ghi, ở hai cột giá và ba cách viết; tiêu đề «Đơn giá» và «Giá/m2» không theo luật này; người tự chọn «Triệu mỗi m²» thì mọi số trần vẫn hỏi; cột chốt `75 ; 78 ; 350.000.000` hỏi cả ba; giá chào ghi theo tỷ thì `350.000.000` hỏi với lý do chung. Giá chốt cạnh giá chào tự nói đơn vị: `350.000.000` hỏi khi nhớ Triệu mỗi m², ghi như hôm nay khi nhớ Tỷ. Mọi giá được ghi là số đồng nguyên, kể cả ô Excel tính ra như `4668600000.000001`, ở mọi đơn vị nhớ. Chiều đỏ: bỏ mốc → 'a whole price asked as a price per square metre: <ô>'; bỏ làm tròn → 'a price with a part of a đồng is written'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1e
     criterion: AC-10
@@ -59,7 +59,7 @@ evals:
     cmd: bash _acceptance/cot-gia-hieu-phay-nghin/rang/chay.sh E4
     chay_rieng: true
     paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "tests/db/cot-gia-hieu-phay-nghin.db.test.ts", "_acceptance/cot-gia-hieu-phay-nghin/rang/**"]
-    expected: "exit 0; tệp hơn một lượt ghi, viết phẩy, có đơn vị nhớ thật từ một lần nạp trước trong cơ sở dữ liệu, mọi bước đi qua đường mạng `/api/v1/imports`, không gọi thẳng store; giá ở mọi lượt bằng giá Xem trước. Chiều đỏ: lượt sau quên đơn vị nhớ → 'a later batch read another price'; lược đồ không nhận khoá mới → 'the import refused its own context'"
+    expected: "exit 0; tệp hơn một lượt ghi, viết phẩy, có đơn vị nhớ thật từ một lần nạp trước trong cơ sở dữ liệu, mọi bước đi qua đường mạng `/api/v1/imports`, không gọi thẳng store; giá ở mọi lượt bằng giá Xem trước. Ô có phần lẻ sau một lần nạp theo mỗi m²: ghi được, làm tròn tới đồng. Chiều đỏ: lượt sau quên đơn vị nhớ → 'a later batch read another price'; lược đồ không nhận khoá mới → 'the import refused its own context'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4b
     criterion: AC-10

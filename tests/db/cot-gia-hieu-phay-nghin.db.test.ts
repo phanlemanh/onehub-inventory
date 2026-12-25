@@ -266,6 +266,23 @@ describe("every batch reads what the preview read (E4)", () => {
   });
 });
 
+describe("a price Excel worked out, with a part of a đồng (E4)", () => {
+  it("is written rounded, after an import by the square metre", async () => {
+    const e = await setUp("le");
+    await applyFile(e, rowsOf("M2", ["65", "70", "68", "72"]), {
+      answers: { priceUnit: { priceUnit: "MillionPerSqm" } },
+    });
+    expect(await remembered(e), "the person's unit was not remembered").toBe("MillionPerSqm");
+    const tails = ["4668600000.000001", "4700000000.5", "4800000000,25", "5300000000"];
+    const rows = rowsOf("LE", tails, tails);
+    const run = await applyFile(e, rows);
+    const now = await checkWritten(e, rows, run, "price differs from preview");
+    const whole = [4_668_600_000, 4_700_000_001, 4_800_000_000, 5_300_000_000];
+    expect([...now.asking.values()], "a part of a đồng is written").toEqual(whole);
+    expect([...now.closing.values()], "a part of a đồng is written").toEqual(whole);
+  });
+});
+
 describe("a guessed unit never replaces the remembered one (E4b)", () => {
   const REPLACED = "the remembered unit was replaced by a guess";
 

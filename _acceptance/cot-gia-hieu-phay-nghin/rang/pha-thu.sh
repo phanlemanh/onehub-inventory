@@ -111,6 +111,8 @@ else
     'a closing price near the asking prices asked' "$C"
   red "E1c · no limit to a price per square metre" "$READ" 'return full <= PER_SQM_TO ? asked' \
     'return full <= Infinity ? asked' 'a whole price asked as a price per square metre: ' "$U"
+  red "E1c · a whole price written with a part of a đồng" "$READ" '{ value: Math.round(full), why: "price-read" }' \
+    '{ value: full, why: "price-read" }' 'a price with a part of a đồng is written: ' "$U"
   red "E1d · a small closing price not held against the asking prices" "$READ" \
     'prices.find((price) => !isFarPrice(price.value, middle)) ?? asked' 'prices[0] ?? asked' \
     'a small closing price written far from the asking prices: ' "$U"
