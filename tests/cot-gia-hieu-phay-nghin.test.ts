@@ -543,6 +543,67 @@ describe("other number columns read as before this row (AC-9)", () => {
   });
 });
 
+describe("the unit an import leaves for the next one", () => {
+  const leftBy = (header: string, cells: readonly string[], run: Run) =>
+    mark(header, cells, run).rows[0]!.context?.priceUnit;
+  /** What each file of a chain reads as, each one remembering what the one before it left. */
+  const chain = (files: readonly (readonly string[])[], first: Run): string[] => {
+    let run = first;
+    return files.map((cells) => {
+      const answers = column("Giá bán", cells, run);
+      const past = leftBy("Giá bán", cells, run);
+      run = past ? { past } : {};
+      return answers;
+    });
+  };
+  const full = (s: string) => ASKING.slice(0, 3).map((n) => spell(n, s));
+  const thousands = (s: string) => ASKING.slice(0, 3).map((n) => spell(n / 1000, s));
+
+  it("a unit guessed from the numbers of a file never takes the place of the remembered one", () => {
+    for (const past of PAST)
+      for (const s of SPELLINGS)
+        for (const cells of [full(s), thousands(s)])
+          expect
+            .soft(
+              leftBy("Giá bán", cells, { past }),
+              `${past} is forgotten after a file ${cells[0]}`,
+            )
+            .toBe(past);
+    // Prices in billions say so in each file; the remembered millions stay.
+    expect(leftBy("Giá bán", ["4,65", "4,7", "4,8"], { past: "Million" })).toBe("Million");
+  });
+
+  it("so a file typed in thousands is asked however many files in full came before it", () => {
+    for (const s of SPELLINGS) {
+      const answers = chain([full(s), full(s), thousands(s)], { past: "Billion" });
+      expect(answers, `written a thousand times too low after files in full: ${s}`).toEqual([
+        "4.65ty 4.7ty 4.8ty",
+        "4.65ty 4.7ty 4.8ty",
+        "hỏi hỏi hỏi",
+      ]);
+    }
+  });
+
+  it("the person's word and the header's take its place", () => {
+    const rents = ["15.000.000", "16.000.000", "14.500.000"];
+    for (const past of PAST) {
+      expect(leftBy("Giá", rents, { person: "Dong" })).toBe("Dong");
+      expect(leftBy("Giá (đồng)", full("."), { past }), "the header was not heard").toBe("Dong");
+      expect(leftBy("Giá (tỷ)", ["4,65", "4,7"], { past })).toBe("Billion");
+    }
+    // Asked in every file until the person says đồng once, and in none after it.
+    expect(chain([rents, rents], { past: "Billion" })).toEqual(["hỏi hỏi hỏi", "hỏi hỏi hỏi"]);
+    expect(chain([rents, rents], { person: "Dong" })).toEqual(times(2, "15tr 16tr 14.5tr"));
+  });
+
+  it("nothing remembered or đồng remembered: the numbers of the file are remembered, as before", () => {
+    for (const run of [{}, { past: "Dong" }] satisfies Run[]) {
+      expect(leftBy("Giá bán", full("."), run)).toBe("Dong");
+      expect(leftBy("Giá bán", ["4,65", "4,7", "4,8"], run)).toBe("Billion");
+    }
+  });
+});
+
 describe("the door takes the contexts the preview gave (AC-7)", () => {
   const headers = [HEADER_UNIT, "Giá"];
   const rows = ["4,650,000,000", "4,700,000,000", "4,650,000"].map((c, i) => [`A1-0${i}`, c]);
