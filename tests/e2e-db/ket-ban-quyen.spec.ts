@@ -97,14 +97,23 @@ test("a contact a colleague is in charge of, on a unit A keeps: A looks up and i
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual([who.user]);
 });
 
-test("a team lead, a buyer's agent and the admin read nothing of it", async ({ page, browser }) => {
+// Row ZL-3 (AC-2): a team lead has the owners of every unit. Who it was stays with the one who pressed.
+test("a team lead reads how they stand and not who it is; a buyer's agent and the admin read nothing", async ({
+  page,
+  browser,
+}) => {
   const who = await at.person(67);
   await signInWithCode(page, at.w.D.email);
   await lookUp(page, who);
-  for (const role of ["TeamLead", "BuyerAgent", "CompanyAdmin"] as const) {
+  const lead = await another(browser, page, at.w.people.TeamLead.email);
+  await openUnit(lead, who.listing);
+  await expect(part(lead)).toContainText(NOT_FRIEND);
+  await expect(part(lead), "a colleague's result").not.toContainText(who.zalo);
+  await lead.context().close();
+  for (const role of ["BuyerAgent", "CompanyAdmin"] as const) {
     const other = await another(browser, page, at.w.people[role].email);
     await openUnit(other, who.listing);
-    await expect(other.locator('[data-slot="zalo-result"]'), "manager reads zalo").toHaveCount(0);
+    await expect(other.locator('[data-slot="zalo-result"]'), `${role} reads zalo`).toHaveCount(0);
     await expect(other.getByText(NOT_FRIEND)).toHaveCount(0);
     await other.context().close();
   }

@@ -29,6 +29,10 @@ const came = (seq: number): EntryView => ({
   text: `tin ${seq}`,
   wroteAt: AT,
 });
+const unit: ConversationView["keptUnits"][number] = {
+  ...{ listingId: "l1", unitCode: CODE, status: "Active", listPrice: 4.2 * TY },
+  ...{ lastConfirmedAt: AT, keeper: "me" },
+};
 const talk = (more: Partial<ConversationView> = {}): ConversationView => ({
   id: "t1",
   contactId: "c1",
@@ -39,9 +43,10 @@ const talk = (more: Partial<ConversationView> = {}): ConversationView => ({
   block: null,
   entries: [came(1), came(2)],
   more: false,
-  keptUnits: [
-    { listingId: "l1", unitCode: CODE, status: "Active", listPrice: 4.2 * TY, lastConfirmedAt: AT },
-  ],
+  keptUnits: [unit],
+  inCharge: [],
+  assignedTo: null,
+  assignment: null,
   recorded: [],
   unkept: [],
   ...more,
@@ -425,12 +430,36 @@ describe("a press", () => {
     opens = { suggestion: null };
     vi.stubGlobal("fetch", async () => Response.json({}));
     const free = { listingId: "l1", unitCode: CODE, way: "claim" as const };
-    await open(talk({ keptUnits: [], unkept: [free] }));
+    await open(talk({ keptUnits: [{ ...unit, keeper: "none" }], unkept: [free] }));
     await press("Nhận căn");
     expect(changed, "the conversation is not read again").toHaveBeenCalledOnce();
     opens = suggests(one());
     await showNow(talk());
     expect(names(), "nothing suggested after the claim").toEqual(NEXT);
+  });
+
+  it("asks for nothing while the person keeps no unit of the owner, and still shows what was recorded", async () => {
+    opens = suggests(one());
+    const line = {
+      listingId: "l1",
+      unitCode: CODE,
+      outcome: "PriceKept",
+      price: 4.2 * TY,
+    } as const;
+    const recorded = [{ ...line, by: "[Tên] D", at: AT, under: 2 }];
+    await open(talk({ keptUnits: [{ ...unit, keeper: "other" }], recorded }));
+    await pass(1_000);
+    expect(to("open"), "asked for a unit of somebody else").toEqual([]);
+    expect(names()).toEqual([]);
+    expect(text(), "the record is not shown").toContain("Đã ghi");
+  });
+
+  it("takes the suggestion back once the unit is somebody else's", async () => {
+    opens = suggests(one());
+    await open();
+    expect(names()).toEqual(NEXT);
+    await showNow(talk({ keptUnits: [{ ...unit, keeper: "other" }] }));
+    expect(names(), "still offered to who keeps it no more").toEqual([]);
   });
 
   it("sends the person to the unit when its change is not possible any more", async () => {
@@ -575,19 +604,7 @@ describe("the result panel", () => {
   it("keeps what was typed when the unit is not ready, and says what is missing", async () => {
     records = { notReady: ["listPrice"] } as unknown as Pressed;
     opens = suggests(one(offer({ outcome: "OwnerResumed", press: "review" })));
-    await open(
-      talk({
-        keptUnits: [
-          {
-            listingId: "l1",
-            unitCode: CODE,
-            status: "Hold",
-            listPrice: 4.2 * TY,
-            lastConfirmedAt: AT,
-          },
-        ],
-      }),
-    );
+    await open(talk({ keptUnits: [{ ...unit, status: "Hold" }] }));
     await press("Xem lại rồi ghi");
     await save();
     expect(within(panel()!).getByRole("alert").textContent).not.toBe("");

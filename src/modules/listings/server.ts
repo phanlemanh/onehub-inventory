@@ -301,8 +301,16 @@ export { listingLoadStatements, type Statement as ListingStatement } from "./loa
 // Row 16 (gui-link): which listings may go into a share link, answered by the module that owns the rule (decision 0072).
 export { checkSendable, type SendCheck } from "./send-check";
 export { listingUnitCodes } from "./unit-codes";
-// Row ZL-2 (hop-thu-doc-va-tra-loi): the units beside a conversation, those the person of the session keeps.
-export { keepsListing, readKeptUnits, type KeptUnit } from "./kept-units";
+// Rows ZL-2 and ZL-3: the owners' units the person of the session keeps, and the units beside a conversation.
+export {
+  keepsListing,
+  readKeptUnits,
+  readOwnedUnits,
+  readUnitsById,
+  readUnitsOfOwner,
+  type KeptUnit,
+  type UnitBeside,
+} from "./kept-units";
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi): the units a reply of an owner is judged against, and one change saved in the
 // transaction of another module, by the rules of the ordinary door.
 export {

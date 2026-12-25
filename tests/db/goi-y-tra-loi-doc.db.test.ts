@@ -482,7 +482,7 @@ describe("the units nobody keeps", () => {
     const free = await coded(w, null, a.id);
     await coded(w, null, a.id, { status: "Closed" });
     await a.says(LOWER);
-    // Today a list agent does not read the owner of a unit they do not keep, so they are told of none (see the pull request).
+    // Who only keeps another unit of the owner has just that one beside the conversation, so they are told of none.
     expect((await by(w, "LA").thread(a.id)).body.unkept).toEqual([]);
     // A list agent who leads a team too reads the owner of every unit.
     await w.db.owner.query(

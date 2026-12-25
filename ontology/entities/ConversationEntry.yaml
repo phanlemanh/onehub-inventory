@@ -13,7 +13,7 @@ properties:
     required: true
     display: none
     description: The order of arrival in the product, which is the order on screen.
-  kind: { type: enum, values: [in, out, note], required: true, display: none }
+  kind: { type: enum, values: [in, out, note, assign, confirm], required: true, display: none }
   authorUserId: { type: ref, target: Member, display: none }
   authorName:
     type: string
@@ -36,6 +36,27 @@ properties:
     display: none
     description: Why a message did not go, as a code of the service protocol.
   requestId: { type: uuid, display: none }
+  aboutUserId:
+    type: ref
+    target: Member
+    display: none
+    description: On a line of assigning, who it was given to; empty when it was taken back; with no author, the assignment to this person ended by itself because the conversation moved to another contact.
+  aboutName: { type: string, pii: true, display: text }
+  numberId:
+    type: ref
+    target: ContactNumber
+    display: none
+    description: On a line of a call, which number was called.
+  ownerContactId: { type: ref, target: Contact, display: none }
+  listingId:
+    type: ref
+    target: Listing
+    display: none
+    description: On a message that goes out, the unit it asks about (row ZL-5); empty when it asks about none.
+  toldApart:
+    type: boolean
+    display: none
+    description: On a line of a call, whether somebody else stood at that owner then.
 
 rules:
   - id: one-press-one-person
@@ -54,9 +75,20 @@ rules:
       unclear. Nothing is sent again by itself.
     implemented_in: db/migrations/072_hop_thu_zalo.sql
 
+  - id: ask-about-ones-own-unit
+    description: >-
+      A message that asks about a unit is written, and leaves, only while the person who pressed keeps that unit and the receiver
+      is an owner of it (row ZL-5, decision 0104). Sent again, it asks about the same unit.
+    implemented_in: db/migrations/078_tin_hoi_ve_can.sql
+
 vong_doi:
   them: { co: sendMessage }
-  xem: { co: viewConversations }
+  xem:
+    co: viewConversations
+    chan:
+      BuyerAgent:
+        khong: "Đầu khách không giữ căn, nên Hôm nay của họ không có việc và không có tin nào (AC-8)."
+        duyet: "nhan-chu-nha-tu-hom-nay#d-20261224T103715Z-40"
   sua:
     {
       khong: "Tin đã nhận hay đã gửi và ghi chú là việc đã xảy ra, không sửa.",

@@ -147,6 +147,12 @@ export class ReplyFeed {
   private async read() {
     clearTimeout(this.timer);
     if (!this.live || this.last === null || document.visibilityState === "hidden") return;
+    // Only who keeps a unit is offered anything: whoever just reads the conversation has nothing to ask for.
+    if (this.kept === "") {
+      this.asked += 1;
+      if (this.shown.suggestion) this.show({ suggestion: null });
+      return;
+    }
     const ticket = (this.asked += 1);
     const answer = await this.of.ask<ReplyAnswer>(this.path, "POST", { about: this.of.about });
     if (!this.live || ticket !== this.asked) return;

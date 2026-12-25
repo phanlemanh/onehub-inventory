@@ -11,6 +11,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
+import { relationOf } from "../../../services/zalo/src/adapter";
 import { signInWithCode } from "../../../tests/e2e-db/dang-nhap-vai";
 import { another, door, makeInbox, type Inbox } from "../../../tests/e2e-db/hop-thu-san";
 import {
@@ -20,6 +21,7 @@ import {
   INVITE,
   LOOK,
   MARK,
+  NOT_FRIEND,
   openContact,
   openUnit,
   panel,
@@ -27,6 +29,7 @@ import {
   result,
   SEND,
 } from "../../../tests/e2e-db/ket-ban-san";
+import type { Relation } from "../../../src/modules/messaging/service-protocol";
 import { button, openPage, sleep, until } from "../../../tests/e2e-db/zalo-san";
 import {
   APART,
@@ -53,6 +56,7 @@ const NEXT_MS = REHEARSAL ? 30_000 : 100_000;
 const PHONE = "0900000091";
 const NOBODY = "0900000092";
 const NOT_FOUND = "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.";
+const UNCLEAR = "Chưa rõ lời mời đã đi chưa.";
 
 type Line = {
   step: string;
@@ -67,6 +71,8 @@ type Event = { at: string; event: string; kind?: string } & Record<string, unkno
 /** What goes wrong in a rehearsal. */
 type Wrong =
   | "no such person"
+  | "asked before"
+  | "refused"
   | "no answer"
   | "second"
   | "other way"
@@ -74,6 +80,10 @@ type Wrong =
   | "not accepted"
   | "sixth found"
   | "older service";
+
+/** What Zalo says of a person: these three were read in the owner's trial of 25/12/2026, before the phone accepted. */
+const WE_ASKED = { isFriend: 0, isRequested: 1, isRequesting: 0 };
+const THEY_ASKED = { isFriend: 0, isRequested: 0, isRequesting: 1 };
 
 const NOTHING_TO_TYPE =
   "Chữ trên thẻ này chỉ để đọc, đừng gõ vào ô nào. Thấy người lạ hay lời mời thứ hai thì dừng, đóng cửa sổ này và nhắn máy.";
@@ -147,7 +157,7 @@ async function trial(
   const other = await w.unit(w.D, "CĂN THỬ 02", []);
   const person = {
     ...{ user: "zalo-chu-nha-thu", phone: PHONE, name: "[Tên] Zalo thử" },
-    relation: "none" as "none" | "asked" | "asked-us" | "friend",
+    relation: (wrong === "asked before" ? "asked" : "none") as Relation,
   };
   if (REHEARSAL && wrong !== "no such person") w.zalo.addPerson(person);
   if (REHEARSAL && wrong === "sixth found")
@@ -214,7 +224,8 @@ async function trial(
     guide,
     "Trước khi bắt đầu",
     `Cần ba thứ: điện thoại thứ nhất giữ <b>số Zalo thử của sàn</b>; điện thoại thứ hai giữ <b>một số Zalo khác, chưa kết
-     bạn</b> với số ấy; và <b>một số điện thoại không có Zalo</b>, để dùng ở bước cuối. Bài thử mất khoảng 5 phút. Bấm nút
+     bạn và không có lời mời nào đang chờ</b> với số ấy; và <b>một số điện thoại không có Zalo</b>, để dùng ở bước cuối.
+     Lần trước đã mời số này thì thu hồi lời mời ấy trên điện thoại thứ nhất rồi hãy bấm. Bài thử mất khoảng 5 phút. Bấm nút
      dưới đây, rồi dùng điện thoại thứ nhất quét mã hiện ra và bấm đăng nhập.`,
     "Đủ rồi, cho tôi mã",
   );
@@ -259,6 +270,11 @@ async function trial(
   );
   if (right !== 0) await stop("somebody else was shown", "Màn hiện một người khác.");
   note("right-person", "person");
+  if ((await typed.getByText(NOT_FRIEND).count()) === 0)
+    await stop(
+      "the two numbers are not strangers",
+      "Zalo không nói hai số này là người lạ: có thể đã là bạn, hoặc còn một lời mời đang chờ. Chưa có lời mời nào được gửi trong lần này. Cần thu hồi lời mời cũ, hoặc dùng số Zalo khác.",
+    );
   await tell(guide, "Lưu chủ nhà", "Bấm nút dưới đây, rồi bấm <b>«Lưu»</b>.", "Sang Bảng hàng");
   await page.bringToFront();
   if (REHEARSAL) await press("Lưu").click();
@@ -293,6 +309,7 @@ async function trial(
   await page.bringToFront();
   if (REHEARSAL) {
     if (wrong === "no answer") w.zalo.answerNext("broken");
+    if (wrong === "refused") w.zalo.answerNext({ refuse: 215 });
     await inResult(page, INVITE).click();
     await expect(greeting(page)).not.toHaveValue("");
     await inResult(page, SEND).click();
@@ -301,7 +318,15 @@ async function trial(
   if (!when) throw new Error("nobody pressed");
   note("invite-pressed", "screen", when);
   const called = await logged("task-started", NEXT_MS, "ask-friend");
-  await seen(says(MARK), "the mark was never shown");
+  // Zalo said no: an alert in the box of the greeting. It said nothing: the box is gone and a line says that nobody knows.
+  const over = async () =>
+    (await says(UNCLEAR)()) || (await result(page).getByRole("alert").count()) > 0;
+  await seen(async () => (await says(MARK)()) || (await over()), "the mark was never shown");
+  if (!(await says(MARK)()))
+    await stop(
+      `the invitation did not go: ${events("task-ended", "ask-friend")[0]?.["code"] ?? "no code"}`,
+      "Zalo không nhận lời mời, hoặc không cho biết lời mời đã đi chưa. Có thể vì hai số vừa mời nhau. <b>Đừng bấm gửi lại.</b>",
+    );
   if (REHEARSAL && wrong === "second") {
     const more = await w.contact("Chủ khác", [NOBODY]);
     await w.own(unit, more);
@@ -347,7 +372,8 @@ async function trial(
   note("marked-on-contacts", "screen");
 
   // 4. Looked up again before the phone accepts: only now Zalo's three numbers say which of them means «we asked».
-  if (REHEARSAL && wrong === "other way") person.relation = "asked-us";
+  const numbers = wrong === "other way" ? THEY_ASKED : WE_ASKED;
+  if (REHEARSAL) person.relation = relationOf(numbers);
   const flagsBefore = events("friendship").length;
   const looksBefore = events("task-ended", "find-user").length;
   await tell(
@@ -363,9 +389,8 @@ async function trial(
   const looked = await withOne(logged("task-ended", PERSON_MS, "find-user", looksBefore));
   const flags: Partial<Line> = REHEARSAL
     ? {
-        isFriend: Number(person.relation === "friend"),
-        ...(wrong !== "left out" && { isRequested: Number(person.relation === "asked-us") }),
-        isRequesting: Number(person.relation === "asked"),
+        ...numbers,
+        ...(wrong === "left out" && { isRequested: undefined }),
       }
     : Object.fromEntries(
         Object.entries(events("friendship")[flagsBefore] ?? {}).filter(([k]) => FLAGS.includes(k)),
@@ -455,7 +480,9 @@ test.afterAll(async () => {
 const REHEARSALS: [string, Wrong | undefined, string][] = [
   ["đủ sáu bước", undefined, ""],
   ["không tìm ra người", "no such person", "the person was never shown"],
-  ["Zalo không trả lời lời mời", "no answer", "the mark was never shown"],
+  ["còn lời mời từ lần trước", "asked before", "the two numbers are not strangers"],
+  ["Zalo không trả lời lời mời", "no answer", "the invitation did not go: no code"],
+  ["Zalo từ chối lời mời", "refused", "the invitation did not go: 215"],
   ["lời mời thứ hai", "second", "more than one invitation was sent"],
   ["ba con số ngược lại", "other way", "Zalo's numbers do not read as «the brokerage asked»"],
   ["Zalo thiếu một con số", "left out", NOT_TOLD],

@@ -12,6 +12,7 @@ import {
   readReplyUnits,
   readUnitPeople,
   readUnkeptUnits,
+  type UnitBeside,
   type UnkeptUnit,
 } from "@/modules/listings/server";
 
@@ -44,13 +45,14 @@ export interface Talk {
 }
 
 /**
- * The conversation, when the person of the session may read it. `locked`: nothing may be sent in it, for it is not sure that
- * who writes is the owner. Read from the row alone, never through app.messaging_state, which holds the channel. This is the
- * one place row ZL-6 asks for the lock.
+ * The conversation, when the person of the session may read it. `locked`: nothing may be sent in it, for whatever reason row
+ * ZL-3 finds that who writes may not be the owner (app.conversation_lock, migration 076), the number that changed among them;
+ * a conversation of a former account can no more be told. It reads, and holds no row: never app.messaging_state, which holds
+ * the channel. This is the one place row ZL-6 asks for the lock.
  */
 export async function readTalk(client: DbClient, id: string): Promise<Talk | null> {
   const { rows } = await client.query(
-    `select id::text as id, contact_id::text as "contactId", phone_changed_at is not null as locked
+    `select id::text as id, contact_id::text as "contactId", coalesce(app.conversation_lock(id) ? 'why', false) as locked
        from conversations where id = $1 and contact_id is not null`,
     [id],
   );
@@ -60,12 +62,15 @@ export async function readTalk(client: DbClient, id: string): Promise<Talk | nul
 type Said = Line & { author: string | null };
 type LineRow = Omit<Said, "seq"> & { seq: string };
 
-/** Every line that may be read; the company's notes, and what did not leave, are never among them. */
+/**
+ * What came and what left, and nothing else of the conversation: its notes, who it was given to and what a call confirmed are
+ * the company's own, and what did not leave was never said. A new kind of line stays out until it is named here.
+ */
 export async function readLines(client: DbClient, talkId: string): Promise<Said[]> {
   const { rows } = await client.query(
     `select seq::text as seq, kind, body, text, cut, wrote_at as "wroteAt", arrived_at as "arrivedAt", author_name as author
        from conversation_entries
-      where conversation_id = $1 and kind <> 'note' and delivery is distinct from 'not-sent'
+      where conversation_id = $1 and kind in ('in', 'out') and delivery is distinct from 'not-sent'
       order by seq desc limit ${LINES}`,
     [talkId],
   );
@@ -364,21 +369,23 @@ async function linesOf(client: DbClient, rows: RecordRow[]): Promise<RecordedLin
 }
 
 /**
- * What was recorded from the replies of one conversation, the oldest first, for a person who keeps the unit or reads every
- * conversation of the brokerage. Who recorded it and keeps the unit no more does not get the line.
+ * What was recorded from the replies of one conversation, the oldest first, for a person who keeps the unit, whom the
+ * conversation is given to, or who reads every conversation of the brokerage. Who recorded it and keeps the unit no more does
+ * not get the line.
  */
 export async function readRecorded(client: DbClient, talkId: string): Promise<RecordedLine[]> {
   const { rows } = await client.query(
     `select ${RECORD} from owner_reply_records r
       where r.conversation_id = $1
-        and (app.listing_kept_by_me(r.listing_id) or (select app.allowed('viewConversations')) = 'company')
+        and (app.listing_kept_by_me(r.listing_id) or (select app.allowed('viewConversations')) = 'company'
+             or (r.conversation_id, r.listing_id) in (select u.conversation_id, u.listing_id from app.conversation_units() u))
       order by r.recorded_at, r.listing_id`,
     [talkId],
   );
   return linesOf(client, rows as RecordRow[]);
 }
 
-/** One unit already recorded from one suggestion, for whoever recorded it or keeps the unit. */
+/** One unit already recorded from one suggestion, for whoever recorded it or may read the line. */
 export async function recordedFrom(
   client: DbClient,
   of: { talkId: string; suggestionId: string; listingId: string },
@@ -399,7 +406,7 @@ export async function recordedFrom(
  */
 export async function readUnkept(
   client: DbClient,
-  talk: { id: string; contactId: string },
+  talk: { id: string; beside: readonly UnitBeside[] },
   { limits, now }: Pick<OpenDeps, "limits" | "now">,
 ): Promise<UnkeptUnit[]> {
   if (limits.shut || limits.perDay < 1 || !(await isReadingOn(client))) return [];
@@ -407,5 +414,5 @@ export async function readUnkept(
     "select 1 from conversation_entries where conversation_id = $1 and kind = 'in' and wrote_at > $2 limit 1",
     [talk.id, new Date(now().getTime() - TOO_OLD_MS)],
   );
-  return rows.length === 0 ? [] : readUnkeptUnits(client, talk.contactId);
+  return rows.length === 0 ? [] : readUnkeptUnits(client, talk.beside);
 }

@@ -8,7 +8,7 @@ import { ownerHasUnitElsewhere, readReplyUnits } from "@/modules/listings/server
 import { takeReading } from "@/modules/messaging/reply/switch";
 
 import { dropWorld, PEOPLE, type Person, type World } from "./bang-quyen-world";
-import { coded, owner, replyWorld } from "./goi-y-tra-loi-world";
+import { coded, give, owner, replyWorld } from "./goi-y-tra-loi-world";
 import {
   as,
   code,
@@ -18,6 +18,7 @@ import {
   handOver,
   one,
   outcome,
+  own,
   rows,
 } from "./hop-thu-world";
 
@@ -198,13 +199,14 @@ describe("who reads what", () => {
           counts.push((await c.query(`select * from ${table}`)).rows.length);
         return counts;
       });
-    // In the order of TABLES. X keeps another unit of the same owner: the reading, and nothing recorded on LA's unit.
+    // In the order of TABLES. X keeps another unit of the same owner: the reading, and nothing recorded on LA's unit. A team
+    // lead and a company admin read every conversation, and so what was recorded from it.
     expect(seen).toEqual({
       LA: [1, 1, 1, 1, 1],
       X: [1, 0, 0, 1, 1],
       BA: [0, 0, 0, 0, 0],
-      TL: [0, 0, 0, 0, 0],
-      CA: [0, 0, 0, 1, 1],
+      TL: [0, 1, 0, 0, 1],
+      CA: [0, 1, 0, 1, 1],
     });
     // Given to X, the unit shows its record to X; who recorded it still finds it, for the same press sent again.
     await handOver(w, a.unit.id, "X");
@@ -227,12 +229,16 @@ describe("who reads what", () => {
   const recordsSeen = (w: World, who: Person) =>
     as(w, who, async (c) => (await c.query("select * from owner_reply_records")).rows.length);
 
-  it("a team lead who is a list agent too reads the record of the unit they keep", async () => {
+  it("a team lead reads the record of every unit, a list agent too or not", async () => {
     const w = await make("kiem_dau_chu");
     const a = await owner(w);
     await record(w, "LA", { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id });
+    expect(await recordsSeen(w, "TL")).toBe(1);
     await roles(w, "TL", ["TeamLead", "ListAgent"]);
-    expect(await recordsSeen(w, "TL")).toBe(0);
+    expect(await recordsSeen(w, "TL")).toBe(1);
+    // As a list agent alone, only what they keep.
+    await roles(w, "TL", ["ListAgent"]);
+    expect(await recordsSeen(w, "TL"), "read without the unit").toBe(0);
     await handOver(w, a.unit.id, "TL");
     expect(await recordsSeen(w, "TL")).toBe(1);
   });
@@ -253,10 +259,6 @@ describe("who reads what", () => {
     const w = await make("thoi_dien_cuoc_goi");
     const a = await owner(w);
     await record(w, "LA", { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id });
-    // The team lead reads every conversation once row ZL-3 is in; here the table says so already.
-    await w.db.owner.query(
-      "insert into app.permissions (action, role, scope) values ('viewConversations', 'TeamLead', 'company')",
-    );
     const fill = () =>
       outcome(
         as(w, "LA", (c) =>
@@ -268,6 +270,33 @@ describe("who reads what", () => {
     expect(await fill(), "a call filled in without the role").toBe(0);
     await roles(w, "LA", ["TeamLead", "ListAgent"]);
     expect(await fill()).toBe(1);
+  });
+
+  it("whom the conversation is given to reads what was recorded and writes nothing; no more given, reads no more", async () => {
+    const w = await make("nguoi_duoc_giao");
+    const a = await owner(w);
+    const of = { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id };
+    await record(w, "LA", of);
+    expect(await recordsSeen(w, "X"), "read by who neither keeps nor was given").toBe(0);
+    await give(w, a.talk, "X");
+    expect(await recordsSeen(w, "X")).toBe(1);
+    expect(
+      await outcome(
+        as(w, "X", (c) =>
+          c.query("update owner_reply_records set call_id = gen_random_uuid()"),
+        ) as Promise<{ rowCount: number | null }>,
+      ),
+      "a call filled in by who it was given to",
+    ).toBe(0);
+    const other = { ...of, suggestion: await read(w, a.talk, 2) };
+    expect(await record(w, "X", other), "recorded by who it was given to").toBe("42501");
+    // Only of the unit that stands beside the conversation: one that is another owner's now is not there.
+    await disown(w, a.id);
+    expect(await recordsSeen(w, "X"), "read of a unit no longer the owner's").toBe(0);
+    await own(w, a.id, a.unit.id);
+    expect(await recordsSeen(w, "X")).toBe(1);
+    await give(w, a.talk, null);
+    expect(await recordsSeen(w, "X"), "read by who it is given to no more").toBe(0);
   });
 
   it("the messaging service has no right at all on the five", async () => {

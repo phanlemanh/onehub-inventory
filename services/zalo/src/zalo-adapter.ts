@@ -8,6 +8,7 @@ import {
 } from "../../../src/modules/messaging/service-protocol.ts";
 import {
   endOfInvitation,
+  relationOf,
   SessionEnded,
   SessionRefused,
   ZaloRefused,
@@ -123,13 +124,13 @@ function requests(
   session: Session,
 ): Pick<Connection, "sendText" | "askFriend" | "findUser" | "readProfile"> {
   /**
-   * The library does not say what its two words mean: read the wrong way round, an owner would be invited twice. The log keeps
-   * the numbers as they came, and the trial of row ZL-4 with the real Zalo reads them there. Waited for until `end` and no
-   * longer than FRIENDSHIP_MS: the person was found, and a Zalo that never answers must not lose them. What comes later is
-   * neither read nor logged, for the log would give it to the next lookup.
+   * What the numbers mean is said by `relationOf`; the log keeps them as they came. Waited for until `end` and no longer than
+   * FRIENDSHIP_MS: the person was found, and a Zalo that never answers must not lose them. What comes later is neither read
+   * nor logged, for the log would give it to the next lookup.
    */
   async function relationTo(user: string, end: number): Promise<Relation> {
-    const wait = Math.min(FRIENDSHIP_MS, end - Date.now());
+    const left = end - Date.now();
+    const wait = left < FRIENDSHIP_MS ? left : FRIENDSHIP_MS;
     const late = deferred<"late">();
     const clock = setTimeout(() => late.resolve("late"), wait);
     try {
@@ -142,15 +143,13 @@ function requests(
         return "unknown";
       }
       if (!status) return "unknown";
-      const isFriend = numeric(status.is_friend);
-      const isRequested = numeric(status.is_requested);
-      const isRequesting = numeric(status.is_requesting);
-      log("friendship", { isFriend, isRequested, isRequesting });
-      if (isFriend === 1) return "friend";
-      if (isRequesting === 1) return "asked";
-      if (isRequested === 1) return "asked-us";
-      // Strangers only when Zalo says all three: one it left out may be the one that matters.
-      return isFriend === 0 && isRequested === 0 && isRequesting === 0 ? "none" : "unknown";
+      const friendship = {
+        isFriend: numeric(status.is_friend),
+        isRequested: numeric(status.is_requested),
+        isRequesting: numeric(status.is_requesting),
+      };
+      log("friendship", friendship);
+      return relationOf(friendship);
     } catch {
       return "unknown"; // the person was found; only the friendship is not known
     } finally {

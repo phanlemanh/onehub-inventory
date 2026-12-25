@@ -84,6 +84,10 @@
       "groups": []
     },
     {
+      "rail": "/inbox",
+      "groups": [["/inbox?place=mine", "/inbox", "/inbox?place=all"]]
+    },
+    {
       "rail": "/inventory",
       "groups": [["/inventory"]]
     },
@@ -121,6 +125,10 @@
     {
       "rail": "/",
       "groups": []
+    },
+    {
+      "rail": "/inbox",
+      "groups": [["/inbox?place=mine", "/inbox", "/inbox?place=all"]]
     },
     {
       "rail": "/inventory",

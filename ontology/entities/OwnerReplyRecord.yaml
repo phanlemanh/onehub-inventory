@@ -80,8 +80,10 @@ rules:
     implemented_in: src/modules/messaging/reply/record.ts
   - id: who-reads-a-record
     description: >-
-      Read by the list agent who keeps the unit or recorded it, and by who reads every conversation of the brokerage. Who
-      is no longer a list agent reads none of it, though a unit still names them. It holds the unit, the outcome, the
+      Read by the list agent who keeps the unit or recorded it, by the one the conversation is given to for the units that
+      stand beside it, and by who reads every conversation of the brokerage. Who is no longer a list agent, or is given
+      the conversation no more, reads none of it. Being given a conversation is to read: only who keeps the unit records.
+      It holds the unit, the outcome, the
       asking price, the name and the time: never the note of the call nor the owner's floor.
     implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
   - id: gone-with-the-conversation

@@ -197,16 +197,17 @@ export default async function Page({ searchParams }: Props) {
   const status = first(query.status);
   // A saved view opens by its own address (row 2c): gone, or someone else's, opens every unit with a sentence.
   const viewId = first(query[SAVED_VIEW_PARAM]);
+  const looksUp = role && allowedScope([role], "findOwnerOnZalo");
   const [listed, openView, layer, fees, people] = await Promise.all([
     mySavedViews("inventory"),
     viewId ? mySavedView(viewId) : Promise.resolve(null),
     myCompanyLayer(),
     myFeeSchedule(),
-    // Row ZL-4: the owners of the units this person keeps, on the network. The sample company has no server to load for it.
+    // Rows ZL-4 and ZL-3: the owners this person may look up, on the network. The sample company has no server to load for it.
     live
       ? import("@/modules/messaging/server").then((m) => m.myZaloPeople())
-      : role && data && allowedScope([role], "findOwnerOnZalo") !== null
-        ? samplePeople(data, first(query.zalo))
+      : looksUp && data
+        ? samplePeople(data, first(query.zalo), looksUp)
         : null,
   ]);
   // The company's own words and columns (row 7e); without a readable layer, the standard ones.

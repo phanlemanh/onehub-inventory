@@ -717,6 +717,7 @@ actions:
           "table listing_owners insert",
           "table contacts insert",
           "function app.contact_for_phone(text)",
+          "function app.contact_number_side(uuid, text)",
         ]
 
   - name: removeListingOwner
@@ -943,20 +944,31 @@ actions:
         ]
 
   # The inbox of the brokerage's Zalo (row ZL-2, hop-thu-doc-va-tra-loi, decision 0101): list agents only, for the owners of
-  # the units they keep, as the scope gate of 2026-12-24 says. The team lead and the company admin come with ZL-3.
+  # the units they keep, as the scope gate of 2026-12-24 says. Row ZL-3 (decision 0103) adds the team lead and the company
+  # admin, on every conversation, and lets a list agent into a conversation they are given.
   - name: viewConversations
     description: Read the conversations with the owners of the units one keeps, and those units beside them.
     entity: Conversation
     kind: query
     status: live
-    scope: { ListAgent: own }
+    scope: { ListAgent: own, TeamLead: company, CompanyAdmin: company }
     doors:
-      api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]"]
+      api:
+        [
+          "GET /api/v1/messaging/inbox",
+          "GET /api/v1/messaging/inbox/[contactId]",
+          "GET /api/v1/messaging/conversations/[id]",
+          "POST /api/v1/messaging/conversations/[id]/here",
+        ]
       db:
         [
           "table conversations select",
           "table conversation_entries select",
           "function app.messaging_state()",
+          "function app.conversation_people()",
+          "function app.conversation_units()",
+          "function app.messaging_here(uuid, boolean)",
+          "function app.conversation_lock(uuid)",
           "table owner_reply_records select",
           "table owner_reply_switches select",
         ]
@@ -966,7 +978,7 @@ actions:
     entity: ConversationEntry
     kind: create
     status: live
-    scope: { ListAgent: own }
+    scope: { ListAgent: own, TeamLead: company, CompanyAdmin: company }
     doors:
       api: ["POST /api/v1/messaging/conversations/[id]/messages"]
       db: ["function app.messaging_place_task(jsonb)"]
@@ -976,7 +988,7 @@ actions:
     entity: ConversationEntry
     kind: create
     status: live
-    scope: { ListAgent: own }
+    scope: { ListAgent: own, TeamLead: company, CompanyAdmin: company }
     doors:
       api: ["POST /api/v1/messaging/conversations/[id]/notes"]
       db:
@@ -995,7 +1007,7 @@ actions:
     entity: Conversation
     kind: update
     status: live
-    scope: { ListAgent: own }
+    scope: { ListAgent: own, TeamLead: company, CompanyAdmin: company }
     doors:
       api: ["PATCH /api/v1/messaging/conversations/[id]"]
       db: ["table conversations update (status)"]
@@ -1005,7 +1017,7 @@ actions:
     entity: Conversation
     kind: command
     status: live
-    scope: { ListAgent: own }
+    scope: { ListAgent: own, TeamLead: company }
     doors:
       api:
         [
@@ -1028,14 +1040,65 @@ actions:
 
   # Row ZL-4 (so-co-zalo-va-ket-ban, decision 0102): one press, one owner. How it ended is read at the door of a lookup.
   - name: sendFriendInvitation
-    description: Ask one owner of a unit one keeps to be friends with the brokerage's Zalo, by pressing send.
+    description: Ask one owner to be friends with the brokerage's Zalo, by pressing send. A list agent asks owners of the units they keep.
     entity: MessagingRelation
     kind: command
     status: live
-    scope: { ListAgent: own }
+    scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["POST /api/v1/messaging/invitations"]
       db: ["function app.messaging_place_task(jsonb)"]
+
+  # Row ZL-3 (hop-thu-giao-va-quyen, decision 0103). They turn live with the migration that opens their door.
+  - name: assignConversation
+    description: Give a conversation to one person of the company, beside whoever keeps a unit of the owner, or take it back.
+    entity: Conversation
+    kind: command
+    status: live
+    scope: { TeamLead: company, CompanyAdmin: company }
+    doors:
+      api:
+        [
+          "POST /api/v1/messaging/conversations/[id]/assignment",
+          "GET /api/v1/messaging/conversations/assignees",
+        ]
+      db:
+        [
+          "function app.messaging_assign(uuid, uuid, uuid, uuid)",
+          "function app.conversation_assignees()",
+        ]
+
+  - name: saveSenderAsContact
+    description: Save a person nobody recognised as a new contact, with the name and the number they gave.
+    entity: Conversation
+    kind: command
+    status: live
+    scope: { ListAgent: own, TeamLead: company }
+    doors:
+      api:
+        [
+          "POST /api/v1/messaging/conversations/[id]/contact",
+          "PATCH /api/v1/messaging/conversations/[id]/contact",
+        ]
+      db: ["function app.messaging_claim(uuid, text, uuid)"]
+
+  - name: unlockConversation
+    description: Record that a call to the owner's own number confirmed that they wrote, so that messages can be sent again.
+    entity: Conversation
+    kind: command
+    status: live
+    scope: { TeamLead: company }
+    doors:
+      api:
+        [
+          "GET /api/v1/messaging/conversations/[id]/unlock",
+          "POST /api/v1/messaging/conversations/[id]/unlock",
+        ]
+      db:
+        [
+          "function app.messaging_call_card(uuid)",
+          "function app.messaging_confirm(uuid, uuid, uuid)",
+        ]
 
   # What an owner wrote, offered as the result of a call (row ZL-6, tra-loi-thanh-ket-qua-goi, decision 0107). Own is the
   # unit one keeps: a conversation given to somebody gives them none of this.
@@ -1147,8 +1210,12 @@ exempt:
   - door: function app.listing_kept_by_me(uuid)
     reason: Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.
     reads: ["table listings select"]
+  - door: function app.my_conversations()
+    reason: Reads the session context — which conversations the person looks after, for the row rules of the inbox.
+  - door: function app.conversations_of_removed_contacts()
+    reason: Reads the session context — the ids of the company's own conversations whose contact was removed, which the row rules of the inbox close to every role. No argument, nothing but ids, no row without a session; no function the role already had answers it (its own row rules hide a removed contact from some roles, so asking the table would leave the conversation open).
   - door: function app.my_owner_contacts()
-    reason: Reads the contacts who own a unit the person of the session keeps — the one «own» rule of the conversations (row ZL-2), run by their row rules as the caller, so the row rules of listings and owners still apply.
+    reason: Reads the contacts who own a unit the person of the session keeps — who may look an owner up on Zalo (row ZL-2), run by row rules as the caller, so the row rules of listings and owners still apply.
     reads: ["table listings select", "table listing_owners select"]
   - door: function app.messaging_service_report(text, jsonb)
     reason: The messaging service, no person and no company, says how the connections it holds are and brings messages and results; it touches the messaging tables only, asks one yes or no about a number, and refuses a signed-in session (rows ZL-1 and ZL-2, decisions 0093 and 0101).

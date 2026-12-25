@@ -73,6 +73,22 @@ export function endOfInvitation(code: number): { now: "friend" } {
   throw code === BLOCKED ? new ZaloRefused(code) : new ZaloFault("zalo", code);
 }
 
+/** How a person stands to the account, as Zalo says it: three numbers, of which it may leave one out. */
+export type Friendship = Record<"isFriend" | "isRequested" | "isRequesting", number | undefined>;
+
+/**
+ * The library does not say what its two words mean: read the wrong way round, an owner would be invited twice. The trial of
+ * row ZL-4 with the real Zalo (25/12/2026) says that `isRequested` is 1 for somebody the brokerage asked; that the other
+ * word is for somebody who asked the brokerage follows from it, and was not seen.
+ */
+export function relationOf({ isFriend, isRequested, isRequesting }: Friendship): Relation {
+  if (isFriend === 1) return "friend";
+  if (isRequested === 1) return "asked";
+  if (isRequesting === 1) return "asked-us";
+  // Strangers only when Zalo says all three: one it left out may be the one that matters.
+  return isFriend === 0 && isRequested === 0 && isRequesting === 0 ? "none" : "unknown";
+}
+
 /** Zalo did not accept the key. */
 export class SessionRefused extends Error {}
 

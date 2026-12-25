@@ -560,15 +560,16 @@ describe("what the task table may ask", () => {
 
   it.each([
     [{ is_friend: 1, is_requested: 0, is_requesting: 0 }, "friend"],
-    [{ is_friend: 0, is_requested: 0, is_requesting: 1 }, "asked"],
-    [{ is_friend: 0, is_requested: 1, is_requesting: 0 }, "asked-us"],
+    // What the real Zalo answered on 25/12/2026, the brokerage having asked and nobody accepted yet (row ZL-4).
+    [{ is_friend: 0, is_requested: 1, is_requesting: 0 }, "asked"],
+    [{ is_friend: 0, is_requested: 0, is_requesting: 1 }, "asked-us"],
     [{ is_friend: 0, is_requested: 0, is_requesting: 0 }, "none"],
     // Zalo leaves one out: nobody can say that they are strangers.
     [{}, "unknown"],
     [{ is_friend: 0 }, "unknown"],
     [{ is_friend: 0, is_requested: 0 }, "unknown"],
     [{ is_requested: 0, is_requesting: 0 }, "unknown"],
-    [{ is_friend: 0, is_requesting: 1 }, "asked"],
+    [{ is_friend: 0, is_requested: 1 }, "asked"],
     [null, "unknown"],
     [new ZaloApiError("marker", 1), "unknown"],
   ])("gives the card with the friendship %j as %s", async (status, relation) => {

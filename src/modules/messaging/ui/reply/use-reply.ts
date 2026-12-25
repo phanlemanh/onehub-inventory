@@ -48,7 +48,10 @@ export function useReply({
   const state = useSyncExternalStore(feed.subscribe, feed.snapshot, feed.snapshot);
   const lastIn = view.entries.filter((entry) => entry.kind === "in").at(-1)?.seq ?? null;
   useEffect(() => feed.start(() => changed()), [feed]);
-  const kept = view.keptUnits.map((unit) => unit.listingId).join(" ");
+  const kept = view.keptUnits
+    .filter((unit) => unit.keeper === "me")
+    .map((unit) => unit.listingId)
+    .join(" ");
   useEffect(() => feed.heard(lastIn, kept), [feed, lastIn, kept]);
   return { state, feed, view, lastIn, onChanged };
 }

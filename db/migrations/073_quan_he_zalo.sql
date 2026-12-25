@@ -259,16 +259,21 @@ begin
     select v.id into v_talk from public.conversations v
      where v.channel_id = v_task.channel_id and v.account = v_task.account and v.zalo_user = v_task.zalo_user
        and v.contact_id = v_contact;
-    -- Lần tìm không xin thẻ thì dịch vụ không hỏi Zalo về quan hệ: không có gì để ghi.
-    if v_talk is null or not v_task.card then
+    if v_talk is null then
       return;
     end if;
     insert into public.messaging_relations as r (company_id, conversation_id, relation, found_at, looked_at, looked_by)
       values (v_task.company_id, v_talk, coalesce(v_task.relation, 'unknown'), v_task.ended_at, v_task.ended_at,
               v_task.requested_by)
     on conflict (conversation_id) do update
-      set relation = excluded.relation, found_at = excluded.found_at, looked_at = excluded.looked_at,
-          looked_by = excluded.looked_by,
+      -- Zalo không nói rõ thì không xoá điều đã biết «đã là bạn», dù lần tìm hay lời mời cho biết. Quan hệ khác thì ghi là không rõ:
+      -- giữ lại thì «đang chờ» khoá mãi, và «chưa kết bạn» che mất câu hỏi lời mời trước đã đi chưa.
+      set relation = case when excluded.relation = 'unknown' and coalesce(
+                                 (select t.now_state from public.messaging_tasks t
+                                   where t.id = r.invite_task and (r.found_at is null or t.ended_at > r.found_at)),
+                                 r.relation) = 'friend'
+                          then 'friend' else excluded.relation end,
+          found_at = excluded.found_at, looked_at = excluded.looked_at, looked_by = excluded.looked_by,
           confirmed_at = case when excluded.relation = 'asked' and exists (
                                      select from public.messaging_tasks t
                                       where t.id = r.invite_task and t.state = 'unclear' and t.ended_at < excluded.looked_at)
@@ -727,6 +732,12 @@ begin
        and (t.contact_id = new.id or t.phone = any (string_to_array(old.phones, ', '))
             or t.zalo_user in (select v.zalo_user from public.conversations v
                                 where v.company_id = new.company_id and v.contact_id = new.id));
+    -- Dòng «đang gắn với một liên hệ khác» không ghi là gắn với ai, mà giữ điều Zalo báo về người ấy. Người vừa xoá có thể là
+    -- người ấy, nên mọi dòng như vậy của sàn mất theo: chủ nhà ấy về «chưa tìm», ai cần thì tìm lại. Người chưa từng có trên
+    -- Zalo thì không đụng tới.
+    delete from public.messaging_relations m
+     where m.company_id = new.company_id and m.result = 'attached'
+       and exists (select from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id);
     delete from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id;
     -- Tin cũ bù về sau giờ này không tạo lại cuộc của người vừa xoá.
     update public.messaging_channels c set erased_at = clock_timestamp() where c.id = v_channel;
@@ -825,6 +836,39 @@ begin
 end $$;
 grant select (company_id, contact_id, earlier_contact_ids) on conversations to quy_hang_identity;
 
+-- 11c. Cuộc trò chuyện rời liên hệ đang xoá giữa lúc đánh dấu (11b) và lúc lưu thì không ai được nhắc: 11b không giữ kênh. Hàm này xem
+--      lại lần cuối, và báo 40001 để CẢ lần xoá lùi lại; cửa xoá làm lại từ đầu thì 11b thấy nơi mới. Chỉ đọc, không đánh dấu và không giữ khoá
+--      nào: gộp và sửa giữ liên hệ rồi mới xin kênh, nên giữ thêm liên hệ ở đây là hai bên chờ nhau.
+--      Thứ tự: trigger cùng sự kiện chạy theo tên, nên tên trigger phải đứng SAU messaging_follow_contact, hàm giữ kênh. Đứng trước thì
+--      đọc khi lần chuyển kia chưa lưu, và im lặng cho qua. Hàm phải là volatile: mỗi câu lệnh đọc dữ liệu mới nhất, sau khi có khoá.
+--      Vai danh tính đọc được dấu chờ xoá (049) và ba cột mã của cuộc (11b); vai của dịch vụ thì không, và không gọi được hàm này.
+--      Dấu nằm ở dòng đã gộp vào người đang giữ cuộc cũng tính: màn nhắc tên người giữ lại. Dấu của một yêu cầu khác, ngày muộn hơn, thì
+--      không tính: 11b lấy ngày nhỏ hơn, nên làm lại là qua.
+create function app.messaging_nobody_left_behind() returns trigger
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+as $f$
+begin
+  if exists (
+       select from public.conversations v
+         join public.contacts h on h.id = v.contact_id and h.company_id = v.company_id
+        where v.company_id = new.company_id and new.id = any (v.earlier_contact_ids) and h.erased_at is null
+          and not exists (
+                with recursive held (id) as (
+                  select h.id
+                  union
+                  select m.id from public.contacts m join held on m.merged_into = held.id where m.company_id = new.company_id
+                )
+                select from held join public.contacts c on c.id = held.id where c.erase_due_on <= new.erase_requested_on)) then
+    raise exception 'messaging_nobody_left_behind: the conversation moved to a contact nobody was told of' using errcode = '40001';
+  end if;
+  return null;
+end $f$;
+create constraint trigger messaging_follow_contact_then_look_again after update of erased_at on contacts
+  deferrable initially deferred for each row
+  when (new.erased_at is not null and old.erased_at is null)
+  execute function app.messaging_nobody_left_behind();
+
 -- 12. Chủ và quyền gọi, như mục 13 của 072. Hàm chép lại bằng «create or replace» giữ nguyên chủ và quyền cũ.
 grant create on schema app to quy_hang_messaging, quy_hang_identity;
 do $$
@@ -832,7 +876,8 @@ declare
   f text;
   r text;
 begin
-  foreach f in array array['app.messaging_member_names(uuid[])', 'app.messaging_contact_removed(uuid, uuid)'] loop
+  foreach f in array array['app.messaging_member_names(uuid[])', 'app.messaging_contact_removed(uuid, uuid)',
+                           'app.messaging_nobody_left_behind()'] loop
     execute format('alter function %s owner to quy_hang_identity', f);
     execute format('revoke all on function %s from public', f);
   end loop;

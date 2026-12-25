@@ -49,7 +49,7 @@ export const FLAGS = ["isFriend", "isRequested", "isRequesting"];
 export const saidAll = (l) => FLAGS.every((flag) => typeof l[flag] === "number");
 export const NOT_TOLD = "inconclusive: Zalo did not give all three numbers";
 export const readsAsAsked = (l) =>
-  l.isFriend === 0 && l.isRequested === 0 && l.isRequesting === 1;
+  l.isFriend === 0 && l.isRequested === 1 && l.isRequesting === 0;
 
 /** The service of another commit wipes what the product knows: an older one never asks Zalo for the inbox (migration 073). */
 export const APART = "the product and the service run different code";
@@ -114,8 +114,8 @@ export function breaks(lines) {
       none,
       "Zalo was asked for more than one invitation",
     ],
-    ["the other way round", change(waiting, { isRequested: 1, isRequesting: 0 }), none, asked],
-    ["both at once", change(waiting, { isRequested: 1 }), none, asked],
+    ["the other way round", change(waiting, { isRequested: 0, isRequesting: 1 }), none, asked],
+    ["both at once", change(waiting, { isRequesting: 1 }), none, asked],
     ["friends already", change(waiting, { isFriend: 1 }), none, asked],
     [
       "a number of Zalo missing",

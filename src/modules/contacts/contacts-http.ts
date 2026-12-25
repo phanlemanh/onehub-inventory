@@ -24,6 +24,7 @@ import {
   type ContactType,
   type LeadSource,
 } from "./contacts";
+import { createContact } from "./create";
 import { EraseBody, eraseContact, vnToday } from "./erase";
 import { createLookupLimit } from "./lookup-limit";
 import type { OwnersDeps } from "./owners-http";
@@ -575,25 +576,10 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
         const item = await run(async (client) => {
           const taken = await takenNumber(client, digits, null);
           if (taken) throw new Refused("number-taken", { taken });
-          const id = randomUUID();
-          await client.query(
-            `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
-                                   email, lead_source, notes)
-             values ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10)`,
-            [
-              id,
-              door.ctx.companyId,
-              input.fullName.trim(),
-              [...new Set(input.contactTypes.filter(isType))],
-              digits.join(PHONE_SEPARATOR),
-              digits[0],
-              door.ctx.userId,
-              blankToNull(input.email),
-              blankToNull(input.leadSource),
-              blankToNull(input.notes),
-            ],
-          );
-          return itemById(client, door, id);
+          const made = await createContact(client, door.ctx, input);
+          // Somebody saved the number between the two questions.
+          if ("taken" in made) throw new Refused("number-taken");
+          return itemById(client, door, made.id);
         });
         return Response.json(item, { status: 201 });
       }),

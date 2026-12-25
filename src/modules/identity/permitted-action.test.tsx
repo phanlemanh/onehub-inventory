@@ -32,8 +32,9 @@ afterEach(() => cleanup());
 // disconnectMessagingChannel: 480 → 504 = 4 × 63 × 2. Row ZL-2 (hop-thu-doc-va-tra-loi) adds
 // viewConversations, sendMessage, addInternalNote, changeConversationStatus and findOwnerOnZalo: 504 → 544 = 4 × 68 × 2.
 // Row ZL-4 (so-co-zalo-va-ket-ban) adds sendFriendInvitation: 544 → 552 = 4 × 69 × 2.
-// Row ZL-6 (tra-loi-thanh-ket-qua-goi) adds readOwnerReply, recordOwnerReply and setReplyReading: 552 → 576 = 4 × 72 × 2.
-const CELLS_WRITTEN_BEFORE = 576;
+// Row ZL-3 (hop-thu-giao-va-quyen) adds assignConversation, saveSenderAsContact and unlockConversation: 552 → 576 = 4 × 72 × 2.
+// Row ZL-6 (tra-loi-thanh-ket-qua-goi) adds readOwnerReply, recordOwnerReply and setReplyReading: 576 → 600 = 4 × 75 × 2.
+const CELLS_WRITTEN_BEFORE = 600;
 // The owner's choice O1 at the scope gate: own scope on someone else's record hides the button.
 const OTHERS_WRITTEN_BEFORE: Visibility = "hide";
 

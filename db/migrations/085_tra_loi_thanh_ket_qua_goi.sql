@@ -149,12 +149,14 @@ create policy owner_reply_dismissals_insert_by_permission on owner_reply_dismiss
   with check ((select app.allowed('readOwnerReply')) = 'own' and user_id::text = current_setting('app.user_id', true)
               and conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts())));
 
--- Dòng đã ghi: người giữ đúng căn ấy, người đã ghi, và người đọc được mọi cuộc của sàn. Đầu chủ chỉ giữ căn khác của cùng chủ nhà
--- thì không. Người ghi đọc lại được để lần bấm lại sau khi mất mạng nói đúng «Đã ghi», kể cả khi căn đã sang tay người khác. Hai
+-- Dòng đã ghi: người giữ đúng căn ấy, người đã ghi, người được giao cuộc, và người đọc được mọi cuộc của sàn. Đầu chủ chỉ giữ căn
+-- khác của cùng chủ nhà thì không. Người được giao đọc đúng những căn mà hàng ZL-3 cho thấy cạnh cuộc (app.conversation_units, 075): thôi
+-- được giao là thôi đọc; và chỉ đọc, luật thêm và luật sửa ở dưới vẫn đòi giữ căn hay chính người ghi. Người ghi đọc lại được để lần bấm lại sau khi mất mạng nói đúng «Đã ghi», kể cả khi căn đã sang tay người khác. Ba
 -- người đầu phải đang là Đầu chủ: thôi vai ấy thì thôi đọc, dù còn đứng tên căn hay từng ghi.
 create policy owner_reply_records_read_by_permission on owner_reply_records as restrictive for select
   using (((select app.allowed('recordOwnerReply')) = 'own'
-          and (app.listing_kept_by_me(listing_id) or recorded_by::text = current_setting('app.user_id', true)))
+          and (app.listing_kept_by_me(listing_id) or recorded_by::text = current_setting('app.user_id', true)
+               or (conversation_id, listing_id) in (select u.conversation_id, u.listing_id from app.conversation_units() u (conversation_id, listing_id))))
          or (select app.allowed('viewConversations')) = 'company');
 create policy owner_reply_records_insert_by_permission on owner_reply_records as restrictive for insert
   with check ((select app.allowed('recordOwnerReply')) = 'own' and recorded_by::text = current_setting('app.user_id', true)

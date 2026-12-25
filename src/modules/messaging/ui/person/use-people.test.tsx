@@ -2,8 +2,10 @@
 // Row ZL-4: what one press becomes when the network is slow, broken or asks again, and what is kept of an owner.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { standing } from "../../relation";
+import { LABELS } from "@/generated/labels";
+import { NAME_MS, standing } from "../../relation";
 import { Drafts } from "../inbox/drafts";
+import { notFoundSentence } from "./copy";
 import {
   doors,
   GREETING,
@@ -159,6 +161,88 @@ describe("looking an owner up", () => {
     expect(spot().said).toMatch(/không có/);
   });
 
+  it.each([
+    ["not a friend", view()],
+    ["invited", invited()],
+    ["being invited", invited({ state: "going" })],
+    ["nobody knows whether it went", invited({ state: "unclear" })],
+  ])(
+    "one tied to another contact, the owner's other person is %s, and the server does not say: that stays, beside why",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, attached: true };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known(), "what was known of the owner is lost").toEqual(before);
+      expect(spot().said).toMatch(/đang gắn với một liên hệ khác/);
+    },
+  );
+
+  it("one tied to another contact, nobody known before, and the server does not say: that is known", async () => {
+    answers["GET /lookups/t1"] = { ...FOUND, attached: true };
+    answers["GET /relations/a"] = 500;
+    void people.look("a");
+    await pass(0);
+    expect(known()?.known).toBe("attached");
+    expect(spot().said).toBeUndefined();
+  });
+
+  it.each([
+    ["an invitation that went", invited(), "none", "asked", null],
+    ["one on its way", invited({ state: "going" }), "none", "going", null],
+    ["one that went, past day 30", invited({ held: false }), "none", "none", "invite"],
+    ["one nobody knows of", invited({ state: "unclear" }), "none", "none", "invite"],
+    ["one nobody knows of, and it did go", invited({ state: "unclear" }), "asked", "asked", null],
+    ["one that went, and they are friends now", invited(), "friend", "friend", null],
+  ] as const)(
+    "found again after %s, and the server does not say: the invitation is not forgotten",
+    async (_, before, relation, says, offers) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, relation, conversationId: "talk-x" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(standing(known()!)).toMatchObject({ says, offers });
+    },
+  );
+
+  it.each([
+    ["one that went", invited()],
+    ["one on its way", invited({ state: "going" })],
+  ])(
+    "another person found after %s, and the server does not say: the one who was invited is kept whole",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, conversationId: "talk-y" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known(), "the invitation of one person is told of another").toEqual(before);
+      expect(spot().card).toMatchObject({ name: "[Tên] Z", conversationId: "talk-y" });
+    },
+  );
+
+  it.each([
+    ["one past day 30", invited({ held: false })],
+    ["one nobody knows of", invited({ state: "unclear" })],
+    ["none", view()],
+  ])(
+    "another person found after %s, and the server does not say: the new one, without an invitation",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, conversationId: "talk-y" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known()).toEqual(view({ conversationId: "talk-y" }));
+    },
+  );
+
   it("the name and the picture go when nobody looks at the owner any more", async () => {
     people = new People({ offer: OFFER, relations: { a: NEVER } }, drafts);
     const leave = people.watch("a");
@@ -183,6 +267,32 @@ describe("looking an owner up", () => {
     await pass(1_000);
     expect(spot()).toEqual({});
     expect(known()).toEqual(view());
+  });
+});
+
+describe("a lookup that came to nothing while the block was off the screen", () => {
+  beforeEach(async () => {
+    people = new People({ offer: OFFER, relations: { a: NEVER } }, drafts);
+    const leave = people.watch("a");
+    answers["GET /lookups/t1"] = () =>
+      new Promise((done) => setTimeout(() => done({ state: "ended", why: "refused" }), 500));
+    void people.look("a");
+    leave();
+    await pass(1_000);
+  });
+
+  it("is said when the block is drawn again, with the button to look again", async () => {
+    people.watch("a");
+    await pass(NAME_MS + 6_000);
+    expect(spot(), "a failed press was never told").toEqual({
+      said: notFoundSentence("refused"),
+      failed: true,
+    });
+  });
+
+  it("is forgotten when nobody comes back within two minutes", async () => {
+    await pass(NAME_MS + 6_000);
+    expect(spot()).toEqual({});
   });
 });
 
@@ -346,12 +456,96 @@ describe("the number being typed", () => {
   it("an answer for the old number never shows", async () => {
     let answer = (_: object) => {};
     answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+    const old = people.typing("unit", "0900000001");
     void people.lookNumber("unit", "0900000001");
     await pass(0);
-    people.retype("unit", "0900000001");
+    old();
+    people.typing("unit", "0900000002");
     answer(FOUND);
     await pass(0);
     expect(typed(), "stale result shown").toBeUndefined();
+  });
+
+  it("the field closed and opened again with nothing in it: the answer is about nobody on the screen", async () => {
+    let answer = (_: object) => {};
+    answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+    const close = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    close();
+    await pass(0);
+    people.typing("unit", "");
+    expect(typed()).toBeUndefined();
+    people.typing("unit", "0900000001");
+    answer(FOUND);
+    await pass(0);
+    expect(typed(), "stale result shown").toBeUndefined();
+  });
+
+  it("drawn again with the same number while looking: the answer is shown, from one lookup", async () => {
+    let answer = (_: object) => {};
+    answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+    const gone = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    gone();
+    await pass(500);
+    people.typing("unit", "0900000001");
+    expect(typed()?.looking, "a press was swallowed").toBe(true);
+    answer(FOUND);
+    await pass(0);
+    expect(typed()?.end?.found?.name, "a press was swallowed").toBe("[Tên] Z");
+    expect(door.to("POST /lookups/number")).toHaveLength(1);
+  });
+
+  it.each(["answered while it was away", "answered before"])(
+    "drawn again, %s: what became of the press is said, without the name",
+    async (when) => {
+      let answer = (_: object) => {};
+      answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+      const gone = people.typing("unit", "0900000001");
+      void people.lookNumber("unit", "0900000001");
+      await pass(0);
+      const before = when === "answered before";
+      if (before) answer(FOUND);
+      await pass(0);
+      gone();
+      await pass(0);
+      if (!before) answer(FOUND);
+      await pass(0);
+      // Nobody has the record on the screen: the name and the picture are not kept (AC-8).
+      expect(typed()?.end?.found, "a press was swallowed").toBeDefined();
+      expect(typed()!.end!.found, "a name kept off the screen").not.toHaveProperty("name");
+      expect(typed()!.end!.found).not.toHaveProperty("avatarUrl");
+      people.typing("unit", "0900000001");
+      expect(typed()?.end?.found?.relation).toBe(FOUND.relation);
+    },
+  );
+
+  it("away again when the first two minutes are over: the second time away has two minutes of its own", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    const first = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    first();
+    await pass(NAME_MS - 10_000);
+    const second = people.typing("unit", "0900000001");
+    await pass(5_000);
+    second();
+    await pass(15_000);
+    expect(typed()?.end?.found, "cleared by the time away before").toBeDefined();
+    await pass(NAME_MS);
+    expect(typed()).toBeUndefined();
+  });
+
+  it("never drawn again: nothing of the number is kept after two minutes", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    const gone = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    gone();
+    await pass(NAME_MS + 6_000);
+    expect(typed()).toBeUndefined();
   });
 
   it("pressed twice, it is looked up once; what a number left behind takes nothing from the next", async () => {
@@ -359,9 +553,12 @@ describe("the number being typed", () => {
     void people.lookNumber("unit", "0900000002");
     await pass(0);
     expect(door.to("POST /lookups/number")).toHaveLength(1);
-    people.retype("unit", "0900000001");
-    expect(typed()?.end?.found).toBeDefined();
-    people.retype("unit", "0900000002");
+    const old = people.typing("unit", "0900000002");
+    people.typing("unit", "0900000002");
+    old();
+    await pass(0);
+    expect(typed()?.end?.found?.name).toBeDefined();
+    people.typing("unit", "0900000003");
     expect(typed()).toBeUndefined();
   });
 
@@ -731,6 +928,46 @@ describe("one press, one invitation", () => {
       expect(door.to("GET /relations/a")).toHaveLength(1);
     },
   );
+
+  // Row ZL-3: two contacts merged since, and only a lookup or a call says whose conversation it is.
+  it.each([
+    ["at the press", () => (answers["POST /invitations"] = refusal("locked"))],
+    [
+      "while it waited",
+      () => (answers["GET /tasks/t2"] = { state: "not-done", why: "locked" } as Answer),
+    ],
+  ])("locked by a merge, %s: what to do instead of pressing again", async (_when, lock) => {
+    lock();
+    void send();
+    await pass(0);
+    expect(box()?.problem).toBe(
+      `${LABELS.Contact.pref} này đã được gộp. Tìm lại trên ${LABELS.LeadSourceSocialZalo.pref} hoặc gọi chủ nhà trước khi mời.`,
+    );
+    expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
+  });
+  it("every reason the database refuses an invitation for is said in its own words", async () => {
+    const { notGoneSentence } = await import("./copy");
+    const { readdirSync, readFileSync } = await import("node:fs");
+    // The last body of a function in the migrations is the one that runs.
+    const bodyOf = (name: string) =>
+      readdirSync("db/migrations")
+        .sort()
+        .flatMap((file) => [
+          ...readFileSync(`db/migrations/${file}`, "utf8").matchAll(
+            new RegExp(`function app\\.${name}\\([^]*?\\$f\\$;`, "g"),
+          ),
+        ])
+        .at(-1)![0];
+    const reasons = ["messaging_refusal", "messaging_invite_refusal"].flatMap((name) =>
+      [...bodyOf(name).matchAll(/return '([a-z-]+)'/g)].map((m) => m[1]!),
+    );
+    expect(reasons).toEqual(expect.arrayContaining(["not-allowed", "locked", "asked"]));
+    // These close the box and are read off the state of the person; `old-account` is said as `wrong-account`, and only a message
+    // asks about a unit (row ZL-5).
+    const elsewhere = ["asked", "friend", "look-first", "never-wrote", "old-account", "unit-moved"];
+    for (const why of reasons.filter((r) => !elsewhere.includes(r)))
+      expect(notGoneSentence(why), why).not.toBe(notGoneSentence("nobody said why"));
+  });
 
   it("the last place of the day was taken: the box stays, and so do the words", async () => {
     answers["POST /invitations"] = refusal("day-full");

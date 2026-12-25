@@ -44,8 +44,12 @@ type End = {
   found?: FoundView;
   /** When the name and the picture go, wherever they are shown by then. */
   until?: number;
+  /** They have gone: looking again is the way to see who it was. */
+  unnamed?: true;
   said?: string;
   missed?: true;
+  /** Somebody unknown who wrote before: looking again says the same. */
+  held?: true;
   /** Nobody is signed in any more: nothing else is asked. */
   out?: true;
   /** Not theirs to look up any more. */
@@ -72,6 +76,11 @@ const cardOf = ({ name, avatarUrl, conversationId, attached }: FoundView): Card 
   ...(conversationId && { conversationId }),
   ...(attached && { attached }),
 });
+const nameless = (end: End): End => {
+  if (!end.found) return end;
+  const { name: _name, avatarUrl: _avatar, ...found } = end.found;
+  return { ...end, found, unnamed: true };
+};
 /** What a lookup says of somebody, for as long as the server's own answer is missing. */
 export const viewOf = ({ attached, conversationId, relation }: FoundView): RelationView => ({
   ...NEVER,
@@ -93,6 +102,10 @@ export class People {
   private listeners = new Set<() => void>();
   /** How many blocks of a contact are on the screen. */
   private blocks = new Map<string, number>();
+  /** How many fields of a new owner are on the screen, by unit. */
+  private fields = new Map<string, number>();
+  /** The time a field is off the screen now; each has its own two minutes. */
+  private away = new Map<string, object>();
   /** Saved while the lookup of their number was still on its way. */
   private savedAs = new Map<Typed, string>();
   /** The owners the server said are not this person's: only the server's own word brings one back. */
@@ -247,18 +260,42 @@ export class People {
     const before = this.state.relations?.[contactId];
     if (!end.out && !(await this.read(contactId))) {
       if (end.barred) this.bar(contactId);
-      else if (end.found) this.guess(contactId, viewOf(end.found));
-      else if (end.missed && (!before || before.known === "never"))
+      else if (end.found) {
+        const { invitation } = before ?? {};
+        const same = end.found.conversationId === before?.conversationId;
+        if (end.found.attached) {
+          if (before?.known !== "person") this.guess(contactId, viewOf(end.found));
+        } else if (!invitation) this.guess(contactId, viewOf(end.found));
+        // What the page knew of an invitation holds until our own server says otherwise.
+        else if (same)
+          this.guess(contactId, {
+            ...viewOf(end.found),
+            invitation: { ...invitation, lookedSince: true },
+          });
+        // It is another person of this owner: the invitation was not theirs. One that still holds is kept with whom it went to.
+        else if (invitation.state !== "going" && !(invitation.state === "asked" && invitation.held))
+          this.guess(contactId, viewOf(end.found));
+      } else if (end.missed && (!before || before.known === "never"))
         this.guess(contactId, { ...NEVER, known: "not-found" });
     }
     // Nobody looks at this owner any more: the name and the picture are for the one visit.
     const seen = this.blocks.get(contactId) !== 0;
     const { found, until = 0 } = end;
+    // The number is somebody else's contact while the block speaks of the owner's other person: that has to be said too.
+    const known = this.state.relations?.[contactId]?.known;
+    const said =
+      end.said ?? (found?.attached && known === "person" ? lookupSentence("attached")! : undefined);
     const card = seen && found && !this.out && !this.barred.has(contactId) && cardOf(found);
     this.spot(contactId, {
       ...(card && { card }),
-      ...(seen && end.said && { said: end.said, ...(!end.missed && { failed: true }) }),
+      ...(said && { said, ...(end.said && !end.missed && !end.held && { failed: true }) }),
     });
+    // The block may only be off the screen for a moment, and nobody has read yet that the press came to nothing.
+    if (!seen && said)
+      at(Date.now() + NAME_MS, () => {
+        if (this.blocks.get(contactId) === 0 && this.state.spots[contactId]?.said === said)
+          this.spot(contactId, {});
+      });
     if (card)
       at(until, () => {
         const { card: now, ...spot } = this.state.spots[contactId] ?? {};
@@ -289,6 +326,7 @@ export class People {
       taskId,
       said: notFoundSentence(why),
       ...(why === "not-found" && { missed: true }),
+      ...(why === "held" && { held: true }),
       ...((barred || why === "not-allowed") && { barred: true }),
     };
   }
@@ -315,20 +353,47 @@ export class People {
     if (contactId) await this.tie(contactId, end);
     // Another number is in the field by now: this answer is about nobody on the screen.
     else if (this.state.typed[listingId] === typed) {
+      // The field may be off the screen for a moment: the answer waits for it, the name and the picture do not.
+      if (this.fields.get(listingId) === 0)
+        return this.type(listingId, { digits, end: nameless(end) });
       const shown: Typed = { digits, end };
       this.type(listingId, shown);
       if (end.found && end.until)
         at(end.until, () => {
-          const { name: _name, avatarUrl: _avatar, ...found } = end.found!;
           if (this.state.typed[listingId] === shown)
-            this.type(listingId, { digits, end: { ...end, found } });
+            this.type(listingId, { digits, end: nameless(end) });
         });
     }
   };
-  /** The number in the field is another one, or the field is gone. */
-  retype = (listingId: string, digits: string) => {
-    if (this.state.typed[listingId]?.digits === digits) this.type(listingId, null);
+  /**
+   * The field of a new owner is on the screen with this number, until the function it gives is called. What was looked up goes
+   * when another number is in the field; a field that was closed opens with none. Drawn again with the same number it is the
+   * same press: the lookup goes on, and its answer is shown.
+   */
+  typing = (listingId: string, digits: string) => {
+    const typed = this.state.typed[listingId];
+    if (typed && typed.digits !== digits) this.type(listingId, null);
+    this.away.delete(listingId);
+    this.fields.set(listingId, (this.fields.get(listingId) ?? 0) + 1);
+    return () => {
+      this.fields.set(listingId, this.fields.get(listingId)! - 1);
+      setTimeout(() => this.unseen(listingId));
+    };
   };
+  /** The field is off the screen: the names go at once (AC-8), and the rest too when it does not come back. */
+  private unseen(listingId: string) {
+    const typed = this.state.typed[listingId];
+    if (!typed || this.fields.get(listingId) !== 0) return;
+    const { digits, end } = typed;
+    if (end?.found) this.type(listingId, { digits, end: nameless(end) });
+    const away = {};
+    this.away.set(listingId, away);
+    at(Date.now() + NAME_MS, () => {
+      if (this.away.get(listingId) !== away) return;
+      this.away.delete(listingId);
+      this.type(listingId, null);
+    });
+  }
 
   /** The owner was saved: what was found of their number goes with them, without another lookup. */
   saved = (listingId: string, contactId: string) => {
@@ -354,7 +419,7 @@ export class People {
     if (tied.body.linked === "missed") return this.land(contactId, end);
     // Tied now, so the same lookup also names the conversation an invitation would go to.
     const again = await this.result(taskId);
-    return this.land(contactId, again.found ? again : end);
+    return this.land(contactId, again.found || again.held ? again : end);
   }
 
   /** Opens the greeting for the person the block speaks of at this press. */

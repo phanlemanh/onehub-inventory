@@ -4,6 +4,7 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import type { Queryable } from "./create";
+import type { UnitBeside } from "./kept-units";
 import type { UnitFacts } from "./price-in-text";
 import { listingUnitCodes } from "./unit-codes";
 
@@ -74,26 +75,28 @@ export interface UnkeptUnit {
 }
 
 /**
- * This owner's units nobody keeps and somebody may take (app.claim_listing, migration 054), for a person who may read the
- * owner of a unit they do not keep: the row rules decide, so a list agent with no such right gets none.
+ * Of the units beside a conversation (app.conversation_units, migration 075), those nobody keeps and somebody may take
+ * (app.claim_listing, migration 054). Whoever gets the unit there may be told of it; no right is asked for here.
  */
-export async function readUnkeptUnits(client: Queryable, contactId: string): Promise<UnkeptUnit[]> {
+export async function readUnkeptUnits(
+  client: Queryable,
+  beside: readonly UnitBeside[],
+): Promise<UnkeptUnit[]> {
+  const free = beside.filter(
+    (unit) =>
+      unit.keeper === "none" &&
+      unit.unitCode !== "" &&
+      unit.status !== "Closed" &&
+      unit.status !== "Withdrawn",
+  );
+  if (free.length === 0) return [];
   const { rows } = await client.query(
-    `select l.id::text as id,
-            case when app.allowed('claimListing') is not null then 'claim'
-                 when app.allowed('changeListAgent') is not null then 'change' else 'ask-lead' end as way
-       from listings l
-      where l.list_agent_user_id is null and l.removed_at is null and l.standard_status not in ('Closed', 'Withdrawn')
-        and exists (select 1 from listing_owners o
-                     where o.listing_id = l.id and o.contact_id = $1 and o.removed_at is null)`,
-    [contactId],
+    `select case when app.allowed('claimListing') is not null then 'claim'
+                 when app.allowed('changeListAgent') is not null then 'change' else 'ask-lead' end as way`,
+    [],
   );
-  const ways = new Map(
-    (rows as { id: string; way: UnkeptUnit["way"] }[]).map((row) => [row.id, row.way]),
-  );
-  return (await listingUnitCodes(client, [...ways.keys()])).flatMap(({ id, code }) =>
-    code === "" ? [] : [{ listingId: id, unitCode: code, way: ways.get(id)! }],
-  );
+  const { way } = (rows as Pick<UnkeptUnit, "way">[])[0]!;
+  return free.map(({ listingId, unitCode }) => ({ listingId, unitCode, way }));
 }
 
 /** Whether this owner has a unit in the brokerage that the person of the session does not keep: yes or no, nothing else. */

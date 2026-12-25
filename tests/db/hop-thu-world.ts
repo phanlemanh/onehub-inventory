@@ -449,9 +449,11 @@ const versionOf = async (w: World, id: string) =>
 /** The team lead empties a contact. */
 export async function eraseContact(w: World, id: string): Promise<void> {
   const version = await versionOf(w, id);
-  const done = await as(w, "TL", (c) =>
-    c.query("select code from app.erase_contact($1, $2, current_date - 1)", [id, version]),
-  );
+  const done = await as(w, "TL", async (c) => {
+    // As the door does: whoever holds a conversation of this person is marked first, in the same transaction.
+    await c.query("select app.mark_same_number_for_erase($1, null, current_date - 1)", [id]);
+    return c.query("select code from app.erase_contact($1, $2, current_date - 1)", [id, version]);
+  });
   expect(done.rows).toEqual([{ code: "ok" }]);
 }
 /** The team lead removes a contact from the brokerage. That it owns no unit is a rule of the contacts door, not asked here. */

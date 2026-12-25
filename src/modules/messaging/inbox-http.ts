@@ -7,6 +7,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 
 import {
   addNote,
+  findForConversation,
   findOwner,
   markConversation,
   readConversation,
@@ -28,10 +29,12 @@ export interface InboxDeps {
   ): Promise<T>;
 }
 
-type OfOne = (req: Request, id: string) => Promise<Response>;
+export type OfOne = (req: Request, id: string) => Promise<Response>;
 export type InboxHandlers = {
   list(req: Request): Promise<Response>;
   open: OfOne;
+  /** By its own id: the only address of a conversation with somebody unknown. */
+  read: OfOne;
   send: OfOne;
   note: OfOne;
   mark: OfOne;
@@ -50,7 +53,8 @@ const STATUS = {
 type Problem = keyof typeof STATUS;
 const error = (code: Problem) => Response.json({ error: code }, { status: STATUS[code] });
 
-const refused = (why: unknown) => Response.json({ error: "conflict", why }, { status: 409 });
+const refused = (why: unknown, more: object = {}) =>
+  Response.json({ error: "conflict", why, ...more }, { status: 409 });
 
 export const Id = z.uuid();
 const Seq = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
@@ -65,11 +69,16 @@ const Written = z.strictObject({
     .transform(storable),
 });
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
-const Find = z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) });
+const Find = z.union([
+  z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) }),
+  z.strictObject({ requestId: Id, conversationId: Id }),
+]);
 const Page = z.object({
   conversation: z.string().optional(),
   before: z.coerce.number().pipe(Seq).optional(),
 });
+/** Whom a search goes over; any other word asks for nothing more. */
+const Listed = z.object({ owners: z.literal("all").optional().catch(undefined) });
 export const Nothing = z.unknown();
 
 export const json = (req: Request) => req.json().catch(() => undefined);
@@ -126,7 +135,10 @@ export function personDoorApart(deps: InboxDeps, what: string) {
         const result = await run(within, id ?? "", parsed.data, door.ctx);
         if (typeof result === "string") return error(result);
         // Refused by a rule of the conversation or of the day: the screen says which one.
-        if ("refused" in result) return refused(result.refused);
+        if ("refused" in result) {
+          const { refused: why, ...more } = result;
+          return refused(why, more);
+        }
         return Response.json(result, { headers: { "cache-control": "no-store" } });
       } catch (err) {
         console.error(`[messaging] ${what} call failed:`, errorCode(err));
@@ -141,15 +153,14 @@ export function createInboxHandlers(
   deps: InboxDeps & { replies?: () => Pick<OpenDeps, "limits" | "now"> },
 ): InboxHandlers {
   const handler = personDoor(deps, "inbox");
-  const list = handler("viewConversations", nothing, Nothing, (client) => readInbox(client));
-  const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
-    findOwner(client, body),
+  const list = handler("viewConversations", query, Listed, (client, _id, of) =>
+    readInbox(client, of),
   );
-  const replies =
-    deps.replies ??
-    (() => ({ limits: { shut: "no-key", perDay: 0 }, now: () => new Date() }) as const);
+  const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
+    "conversationId" in body ? findForConversation(client, body) : findOwner(client, body),
+  );
   const open = handler("viewConversations", query, Page, (client, contactId, page) =>
-    readConversation(client, contactId, page, replies()),
+    readConversation(client, contactId, page, deps.replies?.()),
   );
   return {
     list: (req) => list(req, null),
@@ -158,6 +169,9 @@ export function createInboxHandlers(
       const named = new URL(req.url).searchParams.get("conversation");
       return open(req, named === null || Id.safeParse(named).success ? id : named);
     },
+    read: handler("viewConversations", query, Page.omit({ conversation: true }), (client, id, of) =>
+      readConversation(client, null, { ...of, conversation: id }, deps.replies?.()),
+    ),
     send: handler("sendMessage", json, Written, sendMessage),
     note: handler("addInternalNote", json, Written, (client, id, body, who) =>
       addNote(client, who, id, body),

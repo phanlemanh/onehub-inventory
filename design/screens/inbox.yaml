@@ -14,6 +14,9 @@ nut:
     changeConversationStatus,
     findOwnerOnZalo,
     sendFriendInvitation,
+    assignConversation,
+    saveSenderAsContact,
+    unlockConversation,
     readOwnerReply,
     recordOwnerReply,
   ]
@@ -32,7 +35,7 @@ hien:
     OwnerReplySuggestion,
     OwnerReplyRecord,
   ]
-# The state table of _acceptance/hop-thu-doc-va-tra-loi/design.md.
+# The state tables of _acceptance/hop-thu-doc-va-tra-loi/design.md and, from none-unassigned on, hop-thu-giao-va-quyen/design.md.
 states:
   - loading
   - not-connected
@@ -70,6 +73,22 @@ states:
   - unit-blank
   - long-text
   - forbidden
+  - none-unassigned
+  - none-mine
+  - given-to-me
+  - assigning
+  - assigned-meanwhile
+  - also-here
+  - no-keeper
+  - sender-unknown
+  - sender-claim-unchecked
+  - sender-claim-someone-else
+  - saving-sender
+  - locked
+  - locked-call
+  - call-card
+  - call-without-number
+  - late-number
   # An owner without a message and the invitation to be friends (row ZL-4, the state table of
   # _acceptance/so-co-zalo-va-ket-ban/design.md).
   - zalo-found-before

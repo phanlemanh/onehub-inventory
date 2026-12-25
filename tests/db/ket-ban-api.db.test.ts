@@ -352,7 +352,11 @@ describe("ai doc duoc gi", () => {
     expect(Object.keys(await read(w))).toEqual([mine]);
     expect(Object.keys(await read(w, undefined, "X"))).toEqual([theirs]);
     expect(await read(w, [])).toEqual({});
-    for (const who of ["TL", "CA"] as const) expect(await read(w, [mine], who)).toEqual({});
+    expect(await read(w, [mine], "CA")).toEqual({});
+    // A team lead looks owners up for the whole brokerage (row ZL-3; the rest is in giao-quyen-tim-moi.db.test.ts).
+    expect(Object.keys(await read(w, [mine, theirs, elsewhere], "TL")).sort()).toEqual(
+      [mine, theirs].sort(),
+    );
   });
 
   it("the door: one's own owner, and 403 for everybody else", async () => {
@@ -470,7 +474,7 @@ describe("beside the contacts", () => {
     return (await answer.json()) as ContactList & { beside: ZaloPeople | null };
   };
 
-  it("the list carries one's own owners and nobody else's; a team lead gets the list and nothing beside it", async () => {
+  it("the list carries one's own owners and nobody else's; a team lead has every owner, and no buyer", async () => {
     const w = await make("canh_danh_sach");
     const mine = await owner(w, 11);
     const theirs = await owner(w, 12, "X");
@@ -478,8 +482,17 @@ describe("beside the contacts", () => {
     expect(got.contacts.map((c) => c.id)).toEqual(expect.arrayContaining([mine]));
     expect(Object.keys(got.beside!.relations!)).toEqual([mine]);
     expect(Object.keys((await list(w, "X", "own")).beside!.relations!)).toEqual([theirs]);
+    // Row ZL-3 (AC-2): a team lead has the owners of every unit. Somebody who only buys is in the list and not in the column.
+    const buyer = await contact(w, [number(13)]);
+    await as(w, "TL", (c) =>
+      c.query(
+        "update contacts set contact_types = '{Buyer}', updated_by = $2, version = version + 1 where id = $1",
+        [buyer, w.id.TL],
+      ),
+    );
     const lead = await list(w, "TL", "company");
-    expect(lead.contacts).toHaveLength(2);
-    expect(lead.beside).toBeNull();
+    expect(lead.contacts.map((c) => c.id).sort()).toEqual([mine, theirs, buyer].sort());
+    expect(Object.keys(lead.beside!.relations!).sort()).toEqual([mine, theirs].sort());
+    expect((await list(w, "CA", "company")).beside, "the company admin").toBeNull();
   });
 });

@@ -1,20 +1,29 @@
 // The conversations of the person of the session (row ZL-2), read and changed under the row rules: who keeps a unit of the
-// owner. A message that goes out is written by placeTask alone; here a person adds notes and marks a conversation done.
-import { readContactBriefs, readContactPhones } from "@/modules/contacts/server";
+// owner, whom it was given to, and whoever reads all of them (row ZL-3). A message that goes out is written by placeTask alone; here a person adds notes and marks a conversation done.
+import { mayAddNumber, readContactBriefs, readContactPhones } from "@/modules/contacts/server";
 import { sessionMemberName, type DbClient } from "@/modules/identity/server";
-import { readKeptUnits, type KeptUnit } from "@/modules/listings/server";
+import {
+  readKeptUnits,
+  readOwnedUnits,
+  readUnitsById,
+  type UnitBeside,
+} from "@/modules/listings/server";
 
 import {
   closedFor,
+  endsWithLookup,
   isWaiting,
   sendBlock,
   type ConversationView,
   type EntryView,
   type InboxView,
   type NotSentReason,
+  type Sender,
 } from "./conversation";
-import { zaloPeopleOf } from "./relation-store";
-import { type OpenDeps, readRecorded, readUnkept } from "./reply/store";
+import { lockView, type LockFacts, type LockView, type OpenFacts } from "./lock";
+import type { InCharge } from "./places";
+import { lookupScope, zaloPeopleOf } from "./relation-store";
+import { readRecorded, readUnkept, type OpenDeps } from "./reply/store";
 import { placeTask, readInboxState, type PlaceRefusal } from "./tasks";
 
 const PAGE = 50;
@@ -27,11 +36,12 @@ type EntryRow = {
   text: string | null;
   cut: boolean;
   author: string | null;
+  about: string | null;
   at: Date;
   delivery: Extract<EntryView, { kind: "out" }>["delivery"];
   why: NotSentReason | null;
 };
-const ENTRY = `e.id::text as id, e.seq::text as seq, e.kind, e.body, e.text, e.cut, e.author_name as author,
+const ENTRY = `e.id::text as id, e.seq::text as seq, e.kind, e.body, e.text, e.cut, e.author_name as author, e.about_name as about,
                e.wrote_at as at, e.delivery, e.why`;
 
 function entryView(row: EntryRow): EntryView {
@@ -46,6 +56,9 @@ function entryView(row: EntryRow): EntryView {
       ...(row.cut && { cut: true }),
       wroteAt: at,
     };
+  if (row.kind === "assign")
+    return { ...base, kind: "assign", author: row.author, to: row.about, at };
+  if (row.kind === "confirm") return { ...base, kind: "confirm", author: row.author!, at };
   const written = { ...base, text: row.text!, author: row.author!, at };
   if (row.kind === "note") return { ...written, kind: "note" };
   return { ...written, kind: "out", delivery: row.delivery, ...(row.why && { why: row.why }) };
@@ -53,17 +66,42 @@ function entryView(row: EntryRow): EntryView {
 
 type ConversationState = {
   id: string;
-  contactId: string;
+  /** Empty for somebody unknown. */
+  contactId: string | null;
   status: "open" | "done";
   account: string;
   lastInSeq: string | null;
   lastDeliveredSeq: string | null;
   lastAt: Date | null;
   numberChanged: boolean;
+  assignedTo: string | null;
+  assignment: string | null;
+  saved: boolean;
+  claimed: boolean;
+  claimedResult: "found" | "someone-else" | "nobody" | null;
 };
 const CONVERSATION = `v.id::text as id, v.contact_id::text as "contactId", v.status, v.account, v.last_in_seq::text as "lastInSeq",
                       v.last_delivered_seq::text as "lastDeliveredSeq", v.last_entry_at as "lastAt",
-                      v.phone_changed_at is not null as "numberChanged"`;
+                      v.phone_changed_at is not null as "numberChanged", v.assigned_to::text as "assignedTo",
+                      v.assignment::text as assignment, v.saved_contact is not null as saved,
+                      v.claimed_phone is not null as claimed, v.claimed_result as "claimedResult"`;
+/** The one who gave it to the person of the session, who has not opened it since. */
+const GIVEN_BY = `case when v.assigned_to::text = current_setting('app.user_id', true) and v.assignment_seen_at is null
+                       then (select a.author_name from conversation_entries a where a.id = v.assignment) end as "givenBy"`;
+/** What is known of somebody who stands at no contact. A number that found them is not called unchecked: `lock` says what is left. */
+function senderOf(talk: ConversationState): { sender?: Sender } {
+  if (talk.contactId) return {};
+  const claim = talk.claimedResult === "someone-else" ? talk.claimedResult : "unchecked";
+  return {
+    sender: {
+      ...(talk.saved && { saved: true }),
+      ...(talk.claimed && talk.claimedResult !== "found" && { claim }),
+    },
+  };
+}
+/** A contact, or what somebody was saved as, that was removed from the book: its conversation is nobody's to read. */
+const isGone = (talk: ConversationState, who: People | undefined) =>
+  !who || (!who.name && (talk.contactId !== null || talk.saved));
 const place = (seq: string | null) => (seq === null ? null : Number(seq));
 const waiting = (row: ConversationState) =>
   isWaiting({
@@ -72,25 +110,51 @@ const waiting = (row: ConversationState) =>
     lastDeliveredSeq: place(row.lastDeliveredSeq),
   });
 
-export async function readInbox(client: DbClient): Promise<InboxView | "forbidden"> {
+/**
+ * Who a conversation is with and who looks after it. The database says it, because somebody it was given to may not read the
+ * contact itself.
+ */
+type People = { id: string; name: string | null; inCharge: InCharge[] };
+const PEOPLE = `select conversation_id::text as id, name, in_charge as "inCharge" from app.conversation_people()`;
+/** The units beside it, for this person. */
+const UNITS =
+  "select conversation_id::text as talk, listing_id::text as unit from app.conversation_units()";
+
+/** `owners: "all"` is a question, not a right: whoever may not look up everybody is answered as if it were not asked. */
+export async function readInbox(
+  client: DbClient,
+  of: { owners?: "all" | undefined } = {},
+): Promise<InboxView | "forbidden"> {
   const state = await readInboxState(client);
   if (!state) return "forbidden";
+  const looksEverybodyUp = state.lookup === "company" && state.channel.state !== "not-connected";
+  const everybody =
+    looksEverybodyUp && of.owners === "all" ? await zaloPeopleOf(client, state) : null;
+  const every = everybody?.relations ?? null;
   const units = new Map<string, string[]>();
-  for (const unit of await readKeptUnits(client))
+  for (const unit of every ? await readOwnedUnits(client) : await readKeptUnits(client))
     for (const id of unit.ownerContactIds)
       units.set(id, [...(units.get(id) ?? []), unit.unitCode].filter(Boolean));
-  const owners = await readContactBriefs(client, [...units.keys()]);
-  const names = new Map(owners.map((owner) => [owner.id, owner.name]));
+  const owners = await readContactBriefs(client, every ? Object.keys(every) : [...units.keys()]);
 
-  const talks = (await client.query(`select ${CONVERSATION} from conversations v`))
-    .rows as ConversationState[];
+  const talks = (await client.query(`select ${CONVERSATION}, ${GIVEN_BY} from conversations v`))
+    .rows as (ConversationState & { givenBy: string | null })[];
+  const people = new Map(
+    ((await client.query(PEOPLE)).rows as People[]).map((of) => [of.id, of] as const),
+  );
+  const beside = (await client.query(UNITS)).rows as { talk: string; unit: string }[];
+  const codes = await readUnitsById(client, [...new Set(beside.map(({ unit }) => unit))]);
+  const codesOf = (talk: string) => {
+    const mine = new Set(beside.filter((of) => of.talk === talk).map(({ unit }) => unit));
+    return codes.flatMap((of) => (mine.has(of.listingId) && of.unitCode ? [of.unitCode] : []));
+  };
   const last = new Map(
     (
       (
         await client.query(
           `select v.id::text as talk, last.* from conversations v
              cross join lateral (select ${ENTRY} from conversation_entries e
-                                  where e.conversation_id = v.id and e.kind <> 'note' order by e.seq desc limit 1) last`,
+                                  where e.conversation_id = v.id and e.kind in ('in', 'out') order by e.seq desc limit 1) last`,
         )
       ).rows as (EntryRow & { talk: string })[]
     ).map((row) => [row.talk, entryView(row)]),
@@ -101,30 +165,35 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
   // Who has written, or was written to, is answered in their conversation: an invitation is for the others.
   const spokenWith = new Set(talks.filter((t) => t.lastAt).map((t) => t.contactId));
   const silent = owners.map((owner) => owner.id).filter((id) => !spokenWith.has(id));
-  const people = await zaloPeopleOf(client, state, silent);
+  const zalo = everybody ?? (await zaloPeopleOf(client, state, silent));
+  const isSilent = new Set(silent);
   return {
     channel: state.channel,
     ...(state.gap && { gap: state.gap }),
     held: state.held,
     dayHasRoom: state.room["find-user"],
-    ...(people && { offer: people.offer }),
+    ...(zalo && { offer: zalo.offer }),
     conversations: talks
       .flatMap((talk) => {
         const entry = last.get(talk.id);
-        const name = names.get(talk.contactId);
-        if (!entry || !talk.lastAt || name === undefined) return [];
+        const of = people.get(talk.id);
+        if (!entry || !talk.lastAt || !of || isGone(talk, of)) return [];
         return {
           id: talk.id,
           contactId: talk.contactId,
-          name,
-          units: units.get(talk.contactId) ?? [],
+          name: of.name,
+          ...senderOf(talk),
+          units: codesOf(talk.id),
           status: talk.status,
           waiting: waiting(talk),
           last: entry,
           lastAt: talk.lastAt.toISOString(),
+          inCharge: of.inCharge,
+          ...(talk.givenBy && { givenBy: talk.givenBy }),
         };
       })
       .sort((a, b) => b.lastAt.localeCompare(a.lastAt) || a.id.localeCompare(b.id)),
+    ...(looksEverybodyUp && { everyOwner: every !== null }),
     owners: owners
       .map(({ id, name, phones }) => ({
         contactId: id,
@@ -132,51 +201,57 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
         units: units.get(id) ?? [],
         phones,
         found: found.has(id),
-        ...(people?.relations?.[id] && { relation: people.relations[id] }),
+        ...(isSilent.has(id) && zalo?.relations?.[id] && { relation: zalo.relations[id] }),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "vi") || a.contactId.localeCompare(b.contactId)),
   };
 }
 
+const NO_REPLIES: Pick<OpenDeps, "limits" | "now"> = {
+  limits: { shut: "no-key", perDay: 0 },
+  now: () => new Date(),
+};
+const NEWEST = `select ${CONVERSATION} from conversations v where v.contact_id = $1 order by v.last_entry_at desc nulls last, v.id`;
+
 /**
  * One conversation: the newest of the contact, or the one that is named; of an owner no message was exchanged with, the one
  * of the person their relation speaks of, so that the sentence and the receiver are the same person (row ZL-4). A named one
- * is found by its own id under whatever contact it stands now, so that it stays open through a merge; `contactId` does not
- * have to be that contact. Who may read it is the row rule's to say, not the address's: unknown and unreadable are answered
- * alike.
+ * is found by its own id under whatever contact it stands now, so that it stays open through a merge, and with somebody
+ * unknown it stands under none; `address` does not have to be that contact. Who may read it is the row rule's to say, not the
+ * address's: unknown and unreadable are answered alike. `replies`: whether owners' replies are read (row ZL-6), which is off when
+ * nobody says.
  */
 export async function readConversation(
   client: DbClient,
-  contactId: string,
+  address: string | null,
   of: { conversation?: string; before?: number },
-  replies: Pick<OpenDeps, "limits" | "now">,
+  replies: Pick<OpenDeps, "limits" | "now"> = NO_REPLIES,
 ): Promise<ConversationView | "forbidden" | "not-found"> {
   const state = await readInboxState(client);
   if (!state) return "forbidden";
-  const talks = (
-    await client.query(
-      `select ${CONVERSATION} from conversations v where v.contact_id = $1 order by v.last_entry_at desc nulls last, v.id`,
-      [contactId],
-    )
-  ).rows as ConversationState[];
-  const silent = talks.length > 0 && !talks.some((t) => t.lastAt);
-  const relation = silent
-    ? (await zaloPeopleOf(client, state, [contactId]))?.relations?.[contactId]
-    : undefined;
-  const named = (id: string | undefined) => talks.find((t) => t.id === id);
-  const talk = of.conversation
-    ? named(of.conversation)
-    : (named(relation?.conversationId) ?? talks[0]);
-  if (!talk && of.conversation) {
-    const { rows } = await client.query(
-      "select contact_id from conversations where id = $1 and contact_id <> $2",
-      [of.conversation, contactId],
-    );
-    const kept = (rows as { contact_id: string }[])[0]?.contact_id;
-    if (kept) return readConversation(client, kept, of, replies);
-  }
-  const [owner] = await readContactBriefs(client, [contactId]);
-  if (!talk || !owner) return "not-found";
+  const under = async (contact: string) =>
+    (await client.query(NEWEST, [contact])).rows as ConversationState[];
+  const found = of.conversation
+    ? ((
+        await client.query(`select ${CONVERSATION} from conversations v where v.id = $1`, [
+          of.conversation,
+        ])
+      ).rows as ConversationState[])
+    : address
+      ? await under(address)
+      : [];
+  const silent = !of.conversation && found.length > 0 && !found.some((t) => t.lastAt);
+  const relation =
+    silent && address
+      ? (await zaloPeopleOf(client, state, [address]))?.relations?.[address]
+      : undefined;
+  const talk = found.find((t) => t.id === relation?.conversationId) ?? found[0];
+  if (!talk) return "not-found";
+  const { contactId } = talk;
+  const talks = of.conversation && contactId ? await under(contactId) : found;
+  const [who] = (await client.query(`${PEOPLE} where conversation_id = $1`, [talk.id]))
+    .rows as People[];
+  if (!who || isGone(talk, who)) return "not-found";
   const entries = (
     await client.query(
       `select ${ENTRY} from conversation_entries e
@@ -184,39 +259,90 @@ export async function readConversation(
       [talk.id, of.before ?? null, PAGE + 1],
     )
   ).rows as EntryRow[];
-  const keptUnits: KeptUnit[] = (await readKeptUnits(client, [contactId])).map(
-    ({ listingId, unitCode, status, listPrice, lastConfirmedAt }) => ({
-      listingId,
-      unitCode,
-      status,
-      listPrice,
-      lastConfirmedAt,
-    }),
-  );
+  const beside = (await client.query(`${UNITS} where conversation_id = $1`, [talk.id])).rows as {
+    unit: string;
+  }[];
+  const ids = beside.map(({ unit }) => unit);
+  const keptUnits: UnitBeside[] = await readUnitsById(client, ids);
   const where = { numberChanged: talk.numberChanged, sameAccount: talk.account === state.account };
   const closed = closedFor(where);
   const usable = talks.filter((t) => t.account === state.account && !t.numberChanged);
+  const open = sendBlock({
+    channel: state.channel.state,
+    wrote: talk.lastInSeq !== null,
+    ...where,
+    foundOnAccount: usable.length > 0,
+  });
+  const { mayFind, ...held } = open === null ? await lockOf(client, talk.id, contactId) : {};
+  const block = held.lock ? "locked" : open;
+  const find = contactId && endsWithLookup(block) ? await lookupOf(client, contactId) : null;
+  const { sender } = senderOf(talk);
+  const correctable = talk.claimed && (!contactId || held.lock?.why.startsWith("claimed"));
   return {
     id: talk.id,
     contactId,
-    name: owner.name,
+    name: who.name,
+    ...(sender && { sender: { ...sender, ...(mayFind && { find: true }) } }),
+    inCharge: who.inCharge,
+    assignedTo: talk.assignedTo,
+    assignment: talk.assignment,
     units: keptUnits.map((unit) => unit.unitCode).filter(Boolean),
     status: talk.status,
     waiting: waiting(talk),
-    block: sendBlock({
-      channel: state.channel.state,
-      wrote: talk.lastInSeq !== null,
-      ...where,
-      foundOnAccount: usable.length > 0,
-    }),
+    block,
+    ...held,
+    ...(correctable && { correctable: true }),
+    ...(find && { find }),
     ...(closed && { closed }),
     ...(closed && usable.some((t) => t.lastInSeq !== null) && { wroteElsewhere: true }),
     entries: entries.slice(0, PAGE).reverse().map(entryView),
     more: entries.length > PAGE,
     keptUnits,
     recorded: await readRecorded(client, talk.id),
-    unkept: await readUnkept(client, { id: talk.id, contactId }, replies),
+    unkept: await readUnkept(client, { id: talk.id, beside: keptUnits }, replies),
   };
+}
+
+/**
+ * Why a conversation that could be answered is locked, as migration 076 says, and what this person can do; of an open one, the
+ * reminder, or that the number they gave can be looked up.
+ */
+async function lockOf(
+  client: DbClient,
+  conversationId: string,
+  contactId: string | null,
+): Promise<{ lock?: LockView; lateNumber?: true; mayFind?: true }> {
+  const { rows } = await client.query(
+    "select app.conversation_lock($1) as facts, app.allowed('unlockConversation') as unlock",
+    [conversationId],
+  );
+  const { facts, unlock } = rows[0] as {
+    facts: LockFacts | OpenFacts | null;
+    unlock: string | null;
+  };
+  if (!facts) return {};
+  if ("reminder" in facts) return { lateNumber: true };
+  if (facts.why === undefined) return { mayFind: true };
+  const lock = lockView(facts, {
+    find: facts.find && (await mayLookUp(client, contactId)),
+    unlock: unlock === "company",
+    addNumber: contactId !== null && (await mayAddNumber(client, contactId)),
+  });
+  return lock ? { lock } : {};
+}
+
+/** Whether the person of the session may look up the numbers of this contact; of somebody at none, who may for the whole company. */
+async function mayLookUp(client: DbClient, contactId: string | null): Promise<boolean> {
+  const scope = await lookupScope(client);
+  if (scope !== "own") return scope === "company";
+  const kept = contactId ? await readKeptUnits(client) : [];
+  return kept.some((unit) => unit.ownerContactIds.includes(contactId!));
+}
+
+/** How many numbers of the owner the person of the session may look up; null when it is not theirs to do. */
+async function lookupOf(client: DbClient, contactId: string): Promise<{ phones: number } | null> {
+  if (!(await mayLookUp(client, contactId))) return null;
+  return { phones: (await readContactPhones(client, contactId)).length };
 }
 
 async function readEntry(client: DbClient, where: string, values: unknown[]) {
@@ -292,6 +418,21 @@ export async function markConversation(
     conversationId,
   ]);
   return rows.length ? "conflict" : "not-found";
+}
+
+/** Looks up the number a conversation still has to be checked by. */
+export async function findForConversation(
+  client: DbClient,
+  { requestId, conversationId }: { requestId: string; conversationId: string },
+): Promise<{ taskId: string } | { refused: PlaceRefusal } | "forbidden"> {
+  const placed = await placeTask(client, {
+    kind: "find-user",
+    conversationId,
+    card: false,
+    requestId,
+  });
+  if (placed.placed) return { taskId: placed.taskId };
+  return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
 }
 
 /** Looks one number of an owner up, by its place among the owner's numbers: no number comes in or goes out. */

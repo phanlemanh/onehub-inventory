@@ -1,13 +1,12 @@
-// Row ZL-6 on row ZL-3: the four places of ZL-6 that need what ZL-3 brings (migrations 074 and 076). ZL-3 is not in this
-// branch, so each stands skipped, with its reason. Joining the two means: take `.skip` away, see it red, connect it, see
-// it green. ZL-6 is not graded while one of them is skipped.
+// Row ZL-6 on row ZL-3: the four places of ZL-6 that stand on what ZL-3 brings: whom a conversation is given to and the units
+// beside it (migrations 074 and 075), why it is locked (076), and who reads every conversation (074).
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
 import { startFakeClaude, type FakeClaude } from "../support/fake-claude-server";
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
-import { answers, coded, doors, owner, pressOf, replyWorld } from "./goi-y-tra-loi-world";
+import { answers, coded, doors, give, owner, pressOf, replyWorld } from "./goi-y-tra-loi-world";
 import { bring, contact, mergeContacts, message, rows } from "./hop-thu-world";
 
 const LOWER = "Chị bớt còn 4 tỷ nhé em";
@@ -42,21 +41,44 @@ afterEach(async () => {
 afterAll(() => fake.stop());
 
 describe("joined with ZL-3", () => {
-  // Waits for conversations.assigned_to (074) and the row rule that lets the assignee read the conversation.
-  it.skip("ZL-3, 074: whoever the conversation is assigned to reads what was recorded, and gets no suggestion", async () => {
+  it("ZL-3, 074: whoever the conversation is assigned to reads what was recorded, and gets no suggestion", async () => {
     const w = await make("nguoi_duoc_giao");
     const a = await recorded(w);
-    await w.db.owner.query("update conversations set assigned_to = $2 where id = $1", [
-      a.talk,
-      w.id.X,
-    ]);
+    expect(await linesFor(w, "X", a.id), "read by who neither keeps nor was given").toBeUndefined();
+    await give(w, a.talk, "X");
     expect(await linesFor(w, "X", a.id), "assignee cannot see the record").toEqual([a.unit.id]);
     const asked = await by(w, "X").open(a.talk);
     expect(asked.body.suggestion ?? null, "suggested to a non-keeper").toBeNull();
+    // To read is all it gives: the same words offered by hand are refused, and end with the assignment.
+    await a.says("Thôi chị bớt còn 3,9 tỷ");
+    const { suggestion } = (await by(w, "LA").open(a.talk)).body;
+    expect(
+      (await by(w, "X").record(a.talk, pressOf(suggestion))).body,
+      "written by a non-keeper",
+    ).toEqual({ notRecorded: "not-keeper" });
+    await give(w, a.talk, null);
+    expect(await linesFor(w, "X", a.id), "still reads it").toBeUndefined();
   });
 
-  // Waits for app.messaging_lock (076): reply/store.ts asks phone_changed_at alone until then (readTalk).
-  it.skip("ZL-3, 076: a conversation locked for any reason of ZL-3 gives no suggestion and records nothing", async () => {
+  it("ZL-3, 075: giving the conversation to somebody is not a line of it: what the owner wrote is still suggested, and read alone", async () => {
+    const w = await make("dong_giao");
+    const a = await owner(w);
+    await a.says("Chị bớt còn");
+    await give(w, a.talk, "X");
+    await a.says("4 tỷ nhé em");
+    await give(w, a.talk, null);
+    const { suggestion } = (await by(w, "LA").open(a.talk)).body;
+    expect(suggestion, "the assignment hid what the owner wrote").toBeTruthy();
+    const [read] = await rows<{ from: number; to: number }>(
+      w,
+      "select from_seq::int as from, to_seq::int as to from owner_reply_suggestions where conversation_id = $1",
+      [a.talk],
+    );
+    // Both messages of the owner are one reply, with the line of the assignment between them.
+    expect(read!.to - read!.from, "the reply was cut by the assignment").toBe(2);
+  });
+
+  it("ZL-3, 076: a conversation locked for any reason of ZL-3 gives no suggestion and records nothing", async () => {
     const w = await make("khoa");
     const a = await owner(w);
     const la = by(w, "LA");
@@ -79,26 +101,20 @@ describe("joined with ZL-3", () => {
     expect((await la.open(a.talk)).body.suggestion, "suggested while locked").toBeNull();
   });
 
-  // AC-8 promises this to F. Today a list agent reads the owner of no unit but their own (listing_owners, migration 063), so
-  // the unit is not even seen. ZL-3's approved table of rights gives whoever is in charge every unit of the owner, beside the
-  // conversation (design of hop-thu-giao-va-quyen; readUnitsByIds of listings/kept-units.ts): the units nobody keeps are
-  // to come from that very list. No right of our own is added.
-  it.skip("ZL-3, 074: whoever the conversation is assigned to is told of a unit nobody keeps, and may take it", async () => {
+  // A list agent reads the owner of no unit but their own (listing_owners, migration 063): the unit comes from the list of
+  // ZL-3 (app.conversation_units), and no right of our own is added.
+  it("ZL-3, 074: whoever the conversation is assigned to is told of a unit nobody keeps, and may take it", async () => {
     const w = await make("can_chua_ai_giu");
     const a = await owner(w);
     const nobodys = await coded(w, null, a.id);
     await a.says(LOWER);
-    await w.db.owner.query("update conversations set assigned_to = $2 where id = $1", [
-      a.talk,
-      w.id.X,
-    ]);
+    await give(w, a.talk, "X");
     expect((await by(w, "X").thread(a.id)).body.unkept, "a unit nobody keeps is not told").toEqual([
       { listingId: nobodys.id, unitCode: nobodys.code, way: "claim" },
     ]);
   });
 
-  // Waits for ZL-3's row rule of `conversations`: a team lead and a company admin read every conversation.
-  it.skip("ZL-3, 074: a team lead and a company admin read what was recorded and the units nobody keeps", async () => {
+  it("ZL-3, 074: a team lead and a company admin read what was recorded and the units nobody keeps", async () => {
     const w = await make("nguoi_quan_ly");
     const a = await recorded(w);
     const nobodys = await coded(w, null, a.id);

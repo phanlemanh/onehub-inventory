@@ -1,6 +1,6 @@
 # Chứng minh màn — tra-loi-thanh-ket-qua-goi
 
-Màn `inbox` và họ Hộp thư sinh ra ở ZL-2, chưa có trên bản chính, nên hợp đồng chưa khai `inbox` trong `screens:`; thêm vào khi ZL-2 vào bản chính, trước khi viết mã. Hàng này thêm một khối dưới tin, dùng chung cho Hộp thư và ngăn nhắn của Hôm nay, và một công tắc ở «Cài đặt › Zalo của sàn». Không màn nào đổi bố cục.
+Màn `inbox` và họ Hộp thư sinh ra ở ZL-2. Hàng này thêm một khối dưới tin, dùng chung cho Hộp thư và ngăn nhắn của Hôm nay, và một công tắc ở «Cài đặt › Zalo của sàn». Không màn nào đổi bố cục.
 
 ## Màn inbox
 
@@ -15,6 +15,16 @@ Màn `inbox` và họ Hộp thư sinh ra ở ZL-2, chưa có trên bản chính,
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
 | inbox | màn mẫu mới | Chính màn mẫu của họ, chủ kho nhận ở ZL-2 ngày 24/12; hàng này chỉ thêm một khối dưới tin |
+
+### Ứng viên ReUI
+
+| Cho | Ứng viên | Ảnh | Chọn |
+| --- | --- | --- | --- |
+| màn | app-shell-20 | evidence/reui/app-shell-20.png | x |
+| màn | app-shell-4 | evidence/reui/app-shell-4.png | |
+| màn | ai-chat-1 | evidence/reui/ai-chat-1.png | |
+
+Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng ZL-2, ảnh chép từ `_acceptance/hop-thu-doc-va-tra-loi/evidence/reui/`.
 
 ### Khối
 

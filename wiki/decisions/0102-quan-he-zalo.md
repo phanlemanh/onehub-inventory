@@ -41,6 +41,10 @@ nó theo sang khi gộp liên hệ, khoá lại khi bỏ số, thuộc về mộ
 - **Khoá 30 ngày tính theo chủ nhà,** nên người có hai số Zalo, hay vừa được gộp từ hai liên hệ, cũng chỉ được mời một lần.
 - **Điều một lần tìm cho biết được ghi lúc người bấm đọc kết quả,** ngay trong hàm đọc việc của Hộp thư. Vì vậy tìm từ nơi nào
   cũng được ghi. Cái giá: đóng trang trước khi có kết quả thì lần tìm ấy không để lại gì.
+- **Tìm từ Hộp thư cho biết quan hệ, không cho biết tên hay ảnh.** Dịch vụ hỏi Zalo về quan hệ ở mọi lần tìm; tên và ảnh chỉ khi nơi
+  tìm xin. Hộp thư không xin, theo tiêu chí AC-9 của hàng ZL-2.
+- **Zalo không nói rõ thì không xoá điều đã biết «đã là bạn»,** dù lần tìm hay lời mời cho biết. Mọi quan hệ khác thì ghi là không rõ:
+  giữ «đang chờ trả lời» sẽ khoá chủ nhà tới khi đọc lại được, giữ «chưa kết bạn» sẽ che câu hỏi lời mời trước đã đi chưa.
 - **Kết cục của lời mời đọc từ dòng việc,** không chép sang dấu.
 - **Mọi lý do từ chối nằm ở một hàm,** `app.messaging_refusal` của 0101, hỏi lúc bấm và hỏi lại lúc dịch vụ sắp làm.
 - **Hai hàm của 0101 đổi cách chăm cuộc trò chuyện.** `messaging_follow_contact` nghe thêm lúc một liên hệ bị xoá khỏi sàn, và
@@ -53,6 +57,12 @@ nó theo sang khi gộp liên hệ, khoá lại khi bỏ số, thuộc về mộ
 - **Cuộc trò chuyện nhớ các liên hệ nó đã rời đi,** chỉ bằng mã (`earlier_contact_ids`), ở cả hai lối: chuyển sang liên hệ mới và
   gộp liên hệ. Người ấy xin xoá dữ liệu ở liên hệ cũ thì Trưởng nhóm được nhắc xoá cả liên hệ đang giữ cuộc. Không gì tự xoá, và lời
   nhắc không nói vì sao. Mã mất cùng cuộc trò chuyện.
+- **Cuộc chuyển đi đúng lúc đang xoá thì cả lần xoá lùi lại.** Lần đánh dấu không giữ khoá của kênh, nên một lần chuyển lưu xen vào
+  giữa sẽ để tin nhắn ở liên hệ mới mà không ai được nhắc. `app.messaging_nobody_left_behind` xem lại lúc lưu, sau khi có khoá, chỉ
+  đọc, và trả cả lần xoá về. Cửa xoá tự làm lại từ đầu, tối đa ba lần, nên liên hệ mới được nhắc ngay ở lần bấm ấy. Cả ba lần đều bị
+  trả về thì màn nói chưa xoá. Dấu chờ xoá của một yêu cầu khác, ngày muộn hơn, không tính là đã nhắc.
+- **Xoá một người từng có trên Zalo thì mọi dòng «đang gắn với một liên hệ khác» của sàn cũng mất.** Dòng ấy giữ điều Zalo báo về
+  một người mà không ghi là ai, nên không biết dòng nào nói về người vừa xoá.
 - **Kết quả của một việc với Zalo chỉ người còn giữ căn đọc được.** Người bấm đã giao căn thì chỉ biết việc đã xong hay chưa. Quyền
   xem số chủ nhà thôi mở được kết quả ấy.
 
@@ -89,4 +99,6 @@ kết quả; người khác và sàn khác nhận rỗng.
 - **Giữ dấu băm của số đã bỏ để chuyển đúng cuộc.** Số điện thoại Việt Nam đủ ít để dò ngược một dấu băm. Chủ kho chọn không giữ. Bỏ.
 - **Chuyển cuộc khi nó đang bị khoá vì đổi số.** Người giữ liên hệ cũ mất cuộc trò chuyện chỉ vì sửa một số khác. Bỏ.
 - **Xoá luôn cuộc trò chuyện khi xoá liên hệ cũ.** Liên hệ mới mất tin mà không ai được hỏi. Chủ kho chọn nhắc xoá cả hai. Bỏ.
+- **Đánh dấu ngay trong lần xem lại, hay giữ khoá kênh từ lúc đánh dấu.** Gộp và sửa giữ liên hệ rồi mới xin kênh, nên hai bên chờ
+  nhau mãi. Bỏ.
 - **Không bao giờ chuyển.** Chủ nhà mới không bao giờ mời được khi liên hệ cũ đã xoá. Bỏ.

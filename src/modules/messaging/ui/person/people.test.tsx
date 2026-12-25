@@ -26,6 +26,7 @@ import {
   type OwnerDoor,
   type OwnerWords,
 } from "@/modules/contacts/ui";
+import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { tallGridViewport } from "../../../../../tests/virtual-viewport";
@@ -60,11 +61,15 @@ beforeAll(() => {
 });
 
 const label = (code: ConceptCode) => LABELS[code].pref;
+const ELSEWHERE = "Người này đang gắn với một liên hệ khác của sàn.";
+const MERGE_ASK = `${ELSEWHERE} Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`;
+const MERGE_SELF = `${ELSEWHERE} Gọi hỏi lại; đúng là một người thì gộp hai liên hệ.`;
 const { look: LOOK, invite: INVITE, send: SEND, cancel: CANCEL } = PERSON_COPY;
 let answers: Answers;
 let door: ReturnType<typeof doors>;
 const pass = (ms = 20) => act(() => vi.advanceTimersByTimeAsync(ms));
 beforeEach(() => {
+  role = "ListAgent";
   vi.useFakeTimers({ now: new Date(NOW) });
   window.history.replaceState(null, "", "/contacts");
   answers = {
@@ -86,9 +91,11 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+/** Who looks at the page: a team lead has every owner of the brokerage (row ZL-3). */
+let role: Role;
 const page = (people: Read | null, inside: ReactNode) =>
   render(
-    <SessionRoles roles={["ListAgent"]}>
+    <SessionRoles roles={[role]}>
       <InboxDrafts owner="me">
         <ZaloPeople people={people}>{inside}</ZaloPeople>
       </InboxDrafts>
@@ -219,6 +226,38 @@ describe("the contacts", () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await open(stranger.id);
     expect(record().textContent).toContain(PERSON_COPY.notOwner);
+    expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
+  });
+
+  // Row ZL-3 (AC-7): a team lead merges contacts themselves, and keeps no unit.
+  it.each<[Role, string, string]>([
+    ["ListAgent", MERGE_ASK, MERGE_SELF],
+    ["TeamLead", MERGE_SELF, MERGE_ASK],
+  ])(
+    "the person belongs to another contact: a %s reads what they can do",
+    async (who, says, not) => {
+      role = who;
+      await show({ [a.id]: { ...NEVER, known: "attached" } });
+      await open(a.id);
+      expect(record().textContent).toContain(says);
+      expect(record().textContent).not.toContain(not);
+    },
+  );
+
+  it("a team lead looks up an owner of a colleague's unit; of somebody who only buys, no word", async () => {
+    role = "TeamLead";
+    await show({ [stranger.id]: NEVER });
+    expect(await menuOf(row(stranger.id))).toContain(LOOK);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await open(stranger.id);
+    await press(LOOK, record());
+    await pass(1_500);
+    expect(door.to("POST /lookups/contact")).toHaveLength(1);
+    expect(within(record()).getByRole("button", { name: INVITE })).toBeTruthy();
+    cleanup();
+    await show({ [stranger.id]: NEVER });
+    await open(b.id);
+    expect(record().textContent).not.toContain(PERSON_COPY.notOwner);
     expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
   });
 
@@ -421,6 +460,9 @@ describe("the owner part", () => {
       </section>
     );
   }
+  /** The viewer keeps the unit. */
+  let mine = true;
+  beforeEach(() => void (mine = true));
   const show = async (
     relations: Record<string, RelationView>,
     owners: OwnerRow[],
@@ -428,7 +470,7 @@ describe("the owner part", () => {
   ) => {
     const lines = [...owners];
     const of = {
-      list: async () => ({ mine: true, owners: [...lines] }),
+      list: async () => ({ mine, owners: [...lines] }),
       add: async () => {
         lines.push(owner("new"));
         return { kind: "saved", owner: owner("new"), linkedExisting: false };
@@ -460,6 +502,36 @@ describe("the owner part", () => {
   };
   const line = () => screen.getAllByRole("listitem").at(-1)!;
 
+  it("a team lead has the owners of a colleague's unit, one written since the page was read too", async () => {
+    role = "TeamLead";
+    mine = false;
+    answers["GET /relations/n"] = { offer: OFFER, relation: view() };
+    await show({}, [owner("n")]);
+    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/n"]);
+    expect(within(line()).getByRole("button", { name: INVITE })).toBeTruthy();
+  });
+
+  it.each<[Role, string]>([
+    ["ListAgent", MERGE_ASK],
+    ["TeamLead", MERGE_SELF],
+  ])(
+    "the number being typed is somebody's of another contact: a %s reads what they can do",
+    async (who, says) => {
+      role = who;
+      answers["GET /lookups/t1"] = {
+        state: "found",
+        relation: "none",
+        name: "[Tên] Z",
+        attached: true,
+      };
+      await show({}, []);
+      await type("0900 000 001");
+      await press(LOOK);
+      await pass(1_500);
+      expect(document.body.textContent).toContain(says);
+    },
+  );
+
   it("found while typing, saved, then invited: one lookup, and the box stays open for nobody else", async () => {
     answers["POST /lookups/t1"] = { linked: "linked" };
     answers["GET /relations/new"] = { offer: OFFER, relation: view() };
@@ -477,6 +549,20 @@ describe("the owner part", () => {
     await press(INVITE, line());
     await press(SEND, line());
     expect(door.to("POST /invitations").map((c) => c.body?.conversationId)).toEqual(["talk-x"]);
+  });
+
+  it("found while typing, and once saved it is somebody unknown who wrote before: to call, no card", async () => {
+    answers["POST /lookups/t1"] = { linked: "attached" };
+    answers["GET /relations/new"] = { offer: OFFER, relation: view() };
+    await show({}, []);
+    await type("0900 000 001");
+    await press(LOOK);
+    await pass(1_500);
+    answers["GET /lookups/t1"] = { state: "ended", why: "held" };
+    await press(OWNER_COPY.save);
+    await pass(1_500);
+    expect(line().textContent).toContain("Gọi để kiểm.");
+    expect(line().textContent).not.toContain("[Tên] Z");
   });
 
   it("saved while looking: the owner's line goes on looking", async () => {

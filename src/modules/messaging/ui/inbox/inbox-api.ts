@@ -9,7 +9,10 @@ export type Answer<T> =
   | {
       ok: false;
       why: Problem | "not-found" | "conflict";
+      /** The rule of ours that refused it. */
       rule?: string;
+      /** What the door said with it. */
+      said?: object;
       /** The answer did not come from our server, or came cut: what was asked may have been done. */
       unheard?: true;
     };
@@ -27,6 +30,8 @@ export async function ask<T>(
   path: string,
   method = "GET",
   body?: object,
+  /** The page may go before the answer comes. */
+  keepalive?: true,
 ): Promise<Answer<T>> {
   let answer: Response;
   try {
@@ -35,6 +40,7 @@ export async function ask<T>(
       cache: "no-store",
       headers: { [TAB_OWNER]: owner, ...(body && { "content-type": "application/json" }) },
       ...(body && { body: JSON.stringify(body) }),
+      ...(keepalive && { keepalive }),
     });
   } catch {
     return { ok: false, why: "offline" };
@@ -42,7 +48,11 @@ export async function ask<T>(
   try {
     const said = (await answer.json()) as T & { why?: string };
     if (answer.ok) return { ok: true, body: said };
-    return { ok: false, why: WHY[answer.status] ?? "error", ...(said.why && { rule: said.why }) };
+    return {
+      ok: false,
+      why: WHY[answer.status] ?? "error",
+      ...(said.why && { rule: said.why, said }),
+    };
   } catch {
     // The page of a proxy, or an answer cut on its way.
     const why = WHY[answer.status];

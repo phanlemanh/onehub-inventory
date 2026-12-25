@@ -483,11 +483,11 @@ describe("xoa du lieu ca nhan cua lien he cu", () => {
     expect(named.rows, "erasure names a contact of another company").toEqual([]);
     await earlier("array_remove");
     expect(await waiting(w)).toEqual([]);
-    // Control: the same question by A's team lead names E. They read no conversation, only who to erase.
+    // Control: the same question by A's team lead names E, and they read that conversation (row ZL-3, Hỏi-4).
     expect((await as(w, "TL", asked)).rows).toEqual([{ mark_same_number_for_erase: e }]);
     expect(
       (await as(w, "TL", (c) => c.query("select earlier_contact_ids from conversations"))).rows,
-    ).toEqual([]);
+    ).toEqual([{ earlier_contact_ids: [d] }]);
   });
 
   it("one number: the filter finds the contact in use; erased, nothing stays", async () => {

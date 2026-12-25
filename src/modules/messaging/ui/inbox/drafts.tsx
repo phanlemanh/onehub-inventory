@@ -16,8 +16,11 @@ import { onSessionChanged } from "@/modules/identity";
 
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
-/** What a person may be writing to an owner: the greeting of an invitation stands beside the panes (row ZL-4). */
-type Place = Pane | "greeting";
+/**
+ * What a person may be writing: the greeting of an invitation stands beside the panes (row ZL-4), and so do the name and the
+ * number of somebody they keep as a contact (row ZL-3).
+ */
+export type Place = Pane | "greeting" | "sender-name" | "sender-phone";
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
@@ -40,6 +43,12 @@ export class Drafts {
   private readonly presses = new Map<string, Map<string, Press>>();
   private readonly listeners = new Set<() => void>();
   private changes = 0;
+  /** The person they are written for is still the one in front of the page. */
+  held = false;
+  hold = () => {
+    this.held = true;
+    return () => void (this.held = false);
+  };
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -64,6 +73,7 @@ export class Drafts {
   }
   /** Someone else is signed in. */
   clear() {
+    this.held = false;
     this.texts.clear();
     this.opened.clear();
     this.presses.clear();
@@ -128,6 +138,7 @@ export function InboxDrafts({ owner, children }: { owner: string; children: Reac
   const [held, setHeld] = useState(() => new Drafts(owner));
   if (held.owner !== owner) setHeld(new Drafts(owner));
   useEffect(() => onSessionChanged(() => setHeld((now) => new Drafts(now.owner))), []);
+  useEffect(() => held.hold(), [held]);
   return <DraftsContext value={held}>{children}</DraftsContext>;
 }
 

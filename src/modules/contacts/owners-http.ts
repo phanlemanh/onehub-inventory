@@ -240,9 +240,18 @@ export function createOwnersHandlers(deps: OwnersDeps): OwnersHandlers {
           }
           const id = randomUUID();
           await client.query(
-            `insert into listing_owners (id, company_id, contact_id, listing_id, contact_type, created_by)
-             values ($1, $2, $3, $4, $5, $6)`,
-            [id, door.ctx.companyId, contactId, listingId, contactType, door.ctx.userId],
+            // The side says whose unit it is should this contact be merged later (row ZL-3); the number typed here tells it.
+            `insert into listing_owners (id, company_id, contact_id, listing_id, contact_type, created_by, side)
+             values ($1, $2, $3, $4, $5, $6, app.contact_number_side($3, $7))`,
+            [
+              id,
+              door.ctx.companyId,
+              contactId,
+              listingId,
+              contactType,
+              door.ctx.userId,
+              phone.digits,
+            ],
           );
           const c = await rowsOf<{ full_name: string; phone_tail: string }>(
             client,

@@ -45,6 +45,9 @@ import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
 import { createChannelHandlers } from "@/modules/messaging/channel-http";
+import { createAssignHandlers } from "@/modules/messaging/assign-http";
+import { createSenderHandlers } from "@/modules/messaging/sender-http";
+import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createReplyHandlers } from "@/modules/messaging/reply-http";
@@ -103,9 +106,11 @@ const ORIGIN = "http://127.0.0.1:3485";
 // changeConversationStatus), 7 doors × 4 roles — 28.
 // Row ZL-4: looking owners up and asking them to be friends (findOwnerOnZalo with five more doors, sendFriendInvitation),
 // 6 doors × 4 roles — 24.
+// Row ZL-3: assignConversation with two doors, who has a conversation open and one conversation by its own id
+// (viewConversations), saveSenderAsContact and unlockConversation with two doors each, 8 doors × 4 roles — 32.
 // Row ZL-6: reading an owner's reply, setting it aside and recording it (readOwnerReply with two doors, recordOwnerReply), and
 // the brokerage's switch (one more door of viewMessagingChannel, setReplyReading), 5 doors × 4 roles — 20.
-const API_CELLS = 360;
+const API_CELLS = 392;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -267,6 +272,19 @@ async function apiWorld(suffix: string) {
     limits: () => ({ shut: null, perDay: 1 }),
     ask: { client: () => null, log: () => undefined, timeoutMs: 1 },
     now: () => new Date(),
+  });
+  // Row ZL-3: who looks after a conversation, on one that does not exist, in the same way.
+  const assigning = createAssignHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const saving = createSenderHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const unlocking = createUnlockHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
   });
   const messagingAt = `${ORIGIN}/api/v1/messaging`;
   // Row 2c: saved views through the identity module's shared door.
@@ -664,6 +682,8 @@ async function apiWorld(suffix: string) {
         return inbox.send(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
       case "POST /api/v1/messaging/conversations/[id]/notes":
         return inbox.note(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/[id]":
+        return inbox.read(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
       case "PATCH /api/v1/messaging/conversations/[id]":
         return inbox.mark(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
       case "POST /api/v1/messaging/find":
@@ -680,6 +700,20 @@ async function apiWorld(suffix: string) {
         return people.tie(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
       case "POST /api/v1/messaging/invitations":
         return people.invite(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "POST /api/v1/messaging/conversations/[id]/assignment":
+        return assigning.assign(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/assignees":
+        return assigning.assignees(req(`${messagingAt}/x`, "GET", undefined, cookie));
+      case "POST /api/v1/messaging/conversations/[id]/here":
+        return assigning.here(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/contact":
+        return saving.save(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "PATCH /api/v1/messaging/conversations/[id]/contact":
+        return saving.correct(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/[id]/unlock":
+        return unlocking.card(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/unlock":
+        return unlocking.confirm(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
       case "GET /api/v1/messaging/relations/[contact]":
         // No id at all: past the role, a contact that is not the caller's own answers 403 too.
         return people.relation(req(`${messagingAt}/x`, "GET", undefined, cookie), "x");

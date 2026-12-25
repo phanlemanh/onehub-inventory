@@ -46,6 +46,7 @@ const CANCEL = "Thôi";
 const TODAY = LABELS.Today.pref;
 const FROM = `Gửi từ ${OURS}, chủ nhà không thấy tên bạn.`;
 const EXPIRED = `${OURS} đã hết phiên. Nhờ ${LABELS.CompanyAdmin.pref} [Tên] Q quét lại mã ở ${LABELS.Settings.pref} › ${OURS}.`;
+const HELD = `Số này đã gắn với một người ${Z} khác. Gọi để kiểm.`;
 const NOT_OWNER = "Chỉ kết bạn được với chủ nhà của căn bạn giữ.";
 
 let answers: Answers;
@@ -383,6 +384,22 @@ describe("looking up", () => {
     expect(buttons()).not.toContain(INVITE);
   });
 
+  it("another person of the same owner was invited, and the server does not say: the same words", async () => {
+    show(invited());
+    answers["GET /lookups/t1"] = {
+      state: "found",
+      relation: "none",
+      name: "[Tên] Y",
+      conversationId: "talk-y",
+    };
+    answers["GET /relations/a"] = 500;
+    await press(LOOK);
+    expect(block()!.textContent).toContain(
+      "Đã mời kết bạn 24/12 · [Tên] B, ở số khác của chủ nhà này.",
+    );
+    expect(buttons()).not.toContain(INVITE);
+  });
+
   it("found before, not now: the old line and its button stay under the answer", async () => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why: "not-found" };
@@ -391,6 +408,14 @@ describe("looking up", () => {
     expect(block()!.textContent).toBe(
       `Số này không có ${Z}, hoặc người ấy chặn tìm bằng số.Chưa kết bạn với ${OURS}.${INVITE}`,
     );
+  });
+
+  // Row ZL-3 (AC-7): never «gộp hai liên hệ» of somebody nobody knows, and looking again would say the same.
+  it("somebody unknown who wrote before: to call, and the old line and its button stay", async () => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why: "held" };
+    await press(LOOK);
+    expect(block()!.textContent).toBe(`${HELD}Chưa kết bạn với ${OURS}.${INVITE}`);
   });
 
   it("failed: the button to look again stands beside the reason, and nowhere else", async () => {
@@ -499,6 +524,36 @@ describe("who the card is about", () => {
     await press(LOOK);
     expect(block()!.textContent!.includes("[Tên] Z")).toBe(drawn);
   });
+  it.each<[string, RelationView, string]>([
+    ["not a friend", view(), `Chưa kết bạn với ${OURS}.`],
+    ["a friend", view({ relation: "friend" }), `Đã là bạn với ${OURS}.`],
+    ["invited", invited(), "Đã mời kết bạn 24/12"],
+    ["invited, past day 30", invited({ held: false }), "Đã mời kết bạn 24/12"],
+    ["nobody knows whether it went", invited({ state: "unclear" }), "Chưa rõ lời mời đã đi chưa."],
+  ])(
+    "one tied to another contact, while the owner's other person is %s: both are said",
+    async (_, then, sentence) => {
+      answers["GET /lookups/t1"] = { ...PERSON, attached: true };
+      answers["GET /relations/a"] = { offer: OFFER, relation: then };
+      show(then);
+      await press(LOOK);
+      expect(block()!.textContent, "the last lookup is hidden").toContain(
+        "Người này đang gắn với một liên hệ khác của sàn.",
+      );
+      expect(block()!.textContent).toContain(sentence);
+      expect(block()!.textContent, "a name under the sentence of somebody else").not.toContain(
+        "[Tên] Z",
+      );
+      expect(buttons().filter((name) => name === LOOK).length).toBeLessThan(2);
+    },
+  );
+  it("one tied to another contact, as our own server says too: said once", async () => {
+    answers["GET /lookups/t1"] = { ...PERSON, attached: true };
+    answers["GET /relations/a"] = { offer: OFFER, relation: { ...NEVER, known: "attached" } };
+    show(NEVER);
+    await press(LOOK);
+    expect(block()!.textContent!.split("đang gắn với một liên hệ khác")).toHaveLength(2);
+  });
   it.each([
     ["our own server does not answer either", 500],
     ["the owner is not theirs any more", 403],
@@ -606,13 +661,16 @@ describe("why it did not go", () => {
     unsupported: true,
     "not-found": true,
     attached: true,
+    held: true,
     "number-changed": true,
   };
   it.each(Object.keys(REASONS))("a lookup that ended with %s was answered", async (why) => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why };
     await press(LOOK);
-    expect(block()!.textContent).toMatch(/Chưa tìm được|Số này không có|Người này đang gắn/);
+    expect(block()!.textContent).toMatch(
+      /Chưa tìm được|Số này không có|Người này đang gắn|Gọi để kiểm/,
+    );
     expect(block()!.textContent, "a known reason called a silence").not.toContain(SILENT);
   });
   it.each<[string, Answer, string]>([
@@ -947,6 +1005,44 @@ describe("under the number of a new owner", () => {
     await press(LOOK);
     expect(typed()).toContain("hoặc người ấy chặn");
     expect(buttons()).toEqual([]);
+  });
+
+  it("drawn again with the same number while looking: it goes on looking, and says who it is", async () => {
+    answers["GET /lookups/t1"] = { state: "going" };
+    const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    page.now(<p />);
+    await pass();
+    page.now(<Draft phone="0900 000 001" />);
+    expect(typed(), "a press was swallowed").toBe("Đang tìm…");
+    answers["GET /lookups/t1"] = { state: "found", relation: "none", name: "[Tên] Z" };
+    await pass(1_000);
+    expect(typed(), "a press was swallowed").toContain("[Tên] Z");
+    expect(door.to("POST /lookups/number")).toHaveLength(1);
+  });
+
+  it("found, then drawn again: how things stand, and the button to see who it was", async () => {
+    const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    expect(typed()).toContain("[Tên] Z");
+    page.now(<p />);
+    await pass();
+    page.now(<Draft phone="0900 000 001" />);
+    expect(typed()).not.toContain("[Tên] Z");
+    expect(typed()).toContain("Chưa kết bạn");
+    expect(buttons(), "no way to see the name again").toEqual([LOOK]);
+    await press(LOOK);
+    expect(typed()).toContain("[Tên] Z");
+    expect(buttons()).toEqual([]);
+    expect(door.to("POST /lookups/number")).toHaveLength(2);
+  });
+
+  it("found, and two minutes gone: the button to see who it was", async () => {
+    show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    await pass(126_000);
+    expect(typed()).not.toContain("[Tên] Z");
+    expect(buttons(), "no way to see the name again").toEqual([LOOK]);
   });
 
   it("the same number written another way keeps its answer", async () => {

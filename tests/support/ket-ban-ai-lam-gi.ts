@@ -24,7 +24,8 @@ const NONE = { screen: "------", door: "------", table: "------" };
 export const WHO_MAY: Record<string, Record<Layer, string> & { page: Page }> = {
   "the list agent who keeps the unit": { ...ALL, page: "theirs" },
   "another list agent": { ...NONE, page: "not theirs" },
-  "the team lead": { ...NONE, page: "nothing" },
+  // Row ZL-3 (AC-2) gives them the owners of every unit.
+  "the team lead": { ...ALL, page: "theirs" },
   "a buyer's agent": { ...NONE, page: "nothing" },
   "the company admin": { ...NONE, page: "nothing" },
   "a team lead who is a list agent and keeps a unit of theirs": { ...ALL, page: "theirs" },
