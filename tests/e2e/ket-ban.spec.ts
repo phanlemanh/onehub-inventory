@@ -1,7 +1,7 @@
 // decision:wcag-aa
 // decision:no-sideways-scroll
-// Row ZL-4 (so-co-zalo-va-ket-ban, E10): an owner on Zalo in the unit's record and in the contact's, on the sample company with
-// made-up answers of the doors, at the four sizes. Every state of the table says the same words in both places; the block
+// Row ZL-4 (so-co-zalo-va-ket-ban, E10): an owner on Zalo in the unit's record, in the contact's and in the inbox, on the sample
+// company with made-up answers of the doors, at the four sizes. A state says the same words wherever it is reached; the block
 // stays inside its record with a 60-character name; its buttons are 44 px on a phone; axe WCAG 2.2 AA in light and dark; the
 // keyboard alone looks up and invites; nothing is asked without a press (SP-3). The doors themselves are measured with a
 // database and the fake Zalo in tests/e2e-db/ket-ban-*.spec.ts.
@@ -11,14 +11,20 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { label } from "../../src/modules/company-config";
 
 import { dungYen } from "./dung-yen";
+import { doors as inboxDoors, type Said } from "./hop-thu-du-lieu";
 import {
   COLUMN,
+  inboxIn,
   INVITE,
   LONG_NAME,
   LOOK,
   NOT_FRIEND,
+  placesOf,
   press,
+  readIn,
   SEND,
+  SILENT,
+  SILENT_PATH,
   STATES,
   type Doors,
   type Place,
@@ -30,21 +36,34 @@ import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 /** A unit the stand-in agent keeps, with two owners, and the contact of an owner of theirs (tests/e2e/sua-go-xoa-du-lieu.spec.ts). */
 const UNIT = "4d415500-0001-4000-8000-000000000015";
-const PLACES: Place[] = ["inventory", "contacts"];
+const RECORDS: Place[] = ["inventory", "contacts"];
 const width = (page: Page) => page.viewportSize()?.width ?? 0;
 const phone = (page: Page) => width(page) < 768;
-const record = (page: Page, place: Place) =>
-  page.locator(place === "inventory" ? '[data-slot="record-owner"]' : '[data-slot="record-panel"]');
+/** What holds the block: the part of the owners, the panel of the contact, the open conversation. */
+const RECORD: Record<Place, string> = {
+  inventory: '[data-slot="record-owner"]',
+  contacts: '[data-slot="record-panel"]',
+  inbox: 'section[tabindex="-1"]',
+};
+const record = (page: Page, place: Place) => page.locator(RECORD[place]);
 const block = (page: Page, place: Place) =>
   record(page, place).locator('[data-slot="zalo-result"]').first();
 
 type Call = { door: string; body: unknown };
 /** The doors answer from the table; what was asked is kept, reads and writes alike. */
-async function answer(page: Page, doors: Doors = {}): Promise<Call[]> {
+async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call[]> {
   const got: Call[] = [];
+  // The list and the conversation are read by themselves, all the time: the inbox's own doors, never the network.
+  if (inbox) await inboxDoors(page, inbox);
   await page.route("**/api/v1/messaging/**", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace("/api/v1/messaging", "");
+    if (
+      inbox &&
+      /^\/(inbox|find|tasks\/k$)/.test(path) &&
+      !(`${request.method()} ${path}` in doors)
+    )
+      return route.fallback();
     if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
     const door = `${request.method()} ${path}`;
     got.push({ door, body: request.method() === "GET" ? undefined : request.postDataJSON() });
@@ -56,7 +75,18 @@ async function answer(page: Page, doors: Doors = {}): Promise<Call[]> {
   return got;
 }
 
+async function openInbox(page: Page, path: string, inbox: Said, doors?: Doors): Promise<Call[]> {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  const got = await answer(page, doors, inbox);
+  await page.goto(`${path}${path.includes("?") ? "&" : "?"}role=ListAgent`);
+  await pageReady(page);
+  await expect(page.locator('[data-slot="fill-frame"]')).toBeVisible();
+  await expect(page.locator('[data-slot="pane-waiting"]')).toHaveCount(0);
+  await dungYen(page);
+  return got;
+}
 async function open(page: Page, place: Place, zalo: string, doors?: Doors): Promise<Call[]> {
+  if (place === "inbox") return openInbox(page, SILENT_PATH, inboxIn({ zalo }), doors);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   const got = await answer(page, doors);
   const state = zalo ? `&zalo=${zalo}` : "";
@@ -81,8 +111,10 @@ async function openContact(page: Page, name = nameOf("Seller", "01")) {
 }
 
 /** Comes to a state of the table in one place and reads its words and its buttons. */
-async function reach(page: Page, place: Place, name: string, state: State): Promise<Locator> {
-  await open(page, place, state.zalo, state.doors);
+async function reach(page: Page, place: Place, name: string, given: State): Promise<Locator> {
+  const state = readIn(given, place);
+  if (state.lost) await openInbox(page, SILENT_PATH, inboxIn(state), state.doors);
+  else await open(page, place, state.zalo, state.doors);
   const here = block(page, place);
   await state.then?.(here, page, place);
   const words = () => here.evaluate((el) => (el as HTMLElement).innerText);
@@ -144,19 +176,22 @@ const short = (here: Locator) =>
   );
 
 for (const [part, states] of PARTS.entries())
-  test(`every state says the same words in both places, inside its record (${part + 1}/3)`, async ({
+  test(`every state says the same words in every place, inside its record (${part + 1}/3)`, async ({
     page,
   }) => {
     test.setTimeout(180_000);
     const read: Record<string, string> = {};
     for (const [name, state] of states)
-      for (const place of PLACES)
+      for (const place of placesOf(state))
         await test.step(`${place} ${name}`, async () => {
           const here = await reach(page, place, name, state);
           const words = await here.evaluate((el) => (el as HTMLElement).innerText);
           expect(words.replace(/[ .]/g, ""), `${name}: a whole number`).not.toMatch(/\d{10}/);
-          read[name] ??= words;
-          expect(words, `screens disagree on ${name}`).toBe(read[name]);
+          // The one difference that was written down: the inbox knows of the connection before a press.
+          if (place !== "inbox" || state.inbox === true) {
+            read[name] ??= words;
+            expect(words, `screens disagree on ${name}`).toBe(read[name]);
+          }
           expect(await overflow(page, here), `${place} ${name}`).toEqual([]);
           if (state.then)
             expect(await footShown(here), `${place} ${name}: hidden below the fold`).toBe(true);
@@ -181,7 +216,7 @@ test("break: a name that is not cut is caught as an overflow", async ({ page }) 
 test("a brokerage that is not connected, and a role that may not look up, see nothing of it", async ({
   page,
 }) => {
-  for (const place of PLACES) {
+  for (const place of RECORDS) {
     await open(page, place, "");
     await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
     await expect(record(page, place)).not.toContainText("Zalo");
@@ -323,7 +358,7 @@ test("the keyboard alone: look up, read who it is, change the greeting, send onc
 test("a changed greeting is asked about before Escape drops it, and the record stays", async ({
   page,
 }) => {
-  for (const place of PLACES) {
+  for (const place of ["inventory", "contacts", "inbox"] as const) {
     const got = await open(page, place, "found-before");
     const here = block(page, place);
     await press(here, INVITE);
@@ -346,7 +381,7 @@ const axe = async (page: Page, place: Place) => {
   await dungYen(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(AXE_TAGS)
-    .include(place === "inventory" ? '[data-slot="record-owner"]' : '[data-slot="record-panel"]')
+    .include(RECORD[place])
     .analyze();
   return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
 };
@@ -356,7 +391,7 @@ for (const colorScheme of ["light", "dark"] as const)
       test.setTimeout(180_000);
       await page.emulateMedia({ colorScheme });
       for (const [name, state] of states)
-        for (const place of PLACES) {
+        for (const place of placesOf(state)) {
           const here = await reach(page, place, name, state);
           expect(await axe(page, place), `${place} ${name}`).toEqual([]);
           if (name !== "friend" || place !== "contacts") continue;
@@ -401,4 +436,127 @@ test("the number being typed for a new owner: incomplete, looking, found and to 
   await number.fill("0900000098");
   await expect(typed).not.toContainText(LONG_NAME);
   await expect(typed.getByRole("button")).toHaveText([LOOK]);
+});
+
+/** The row of the owner nobody spoke with, once the list is searched for them. */
+async function rowOf(page: Page) {
+  await page.getByRole("searchbox").fill("van");
+  return page.getByRole("listitem").filter({ hasText: SILENT.name });
+}
+
+test("the row of the inbox: every state says what the conversation says, and «Kết bạn» opens it there", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const { greeting: _greeting, ...states } = STATES;
+  for (const [name, state] of Object.entries(states)) {
+    // What is written is written in the conversation; the row is the way there.
+    if (state.then || !(state.inbox || state.lost)) continue;
+    await test.step(name, async () => {
+      const { says, buttons } = readIn(state, "inbox");
+      await openInbox(page, "/inbox", inboxIn(state));
+      const row = await rowOf(page);
+      const words = () => row.evaluate((el) => (el as HTMLElement).innerText);
+      for (const said of says)
+        await expect
+          .poll(words, `row ${name}: ${String(said)}`)
+          [typeof said === "string" ? "toContain" : "toMatch"](said as string & RegExp);
+      await expect(row.getByRole("button"), `row ${name}: buttons`).toHaveText(buttons);
+      const here = row.locator('[data-slot="zalo-result"]');
+      expect(await overflow(page, here), `row ${name}`).toEqual([]);
+      if (phone(page)) expect(await short(here), `row ${name}: under 44 px`).toEqual([]);
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(AXE_TAGS)
+        .include('[data-slot="fill-frame"]')
+        .analyze();
+      expect(
+        violations.map((v) => v.id),
+        `row ${name}`,
+      ).toEqual([]);
+    });
+  }
+});
+
+test("already looked up from another screen: the inbox says it at once, and asks nobody", async ({
+  page,
+}) => {
+  for (const [zalo, says] of [
+    ["not-found", "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."],
+    [
+      "other-contact",
+      "Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.",
+    ],
+  ] as const) {
+    const got = await openInbox(page, "/inbox", inboxIn({ zalo }));
+    const row = await rowOf(page);
+    await expect(row).toContainText(says);
+    await expect(row.getByRole("button")).toHaveText([LOOK]);
+    expect(got, `${zalo}: a lookup without a press`).toEqual([]);
+  }
+});
+
+test("the inbox by the keyboard alone: the owner, «Kết bạn», another greeting, sent once", async ({
+  page,
+}) => {
+  const got = await openInbox(page, "/inbox", inboxIn({ zalo: "found-before" }), {
+    "POST /invitations": { taskId: "i" },
+    "GET /tasks/i": { state: "done", at: new Date().toISOString() },
+  });
+  const to = async (name: string) => {
+    const button = page.getByRole("button", { name, exact: true });
+    for (let i = 0; i < 10 && !(await button.evaluate((el) => el === document.activeElement)); i++)
+      await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await page.keyboard.press("Enter");
+  };
+  await page.getByRole("searchbox").focus();
+  await page.keyboard.type("van");
+  await to(INVITE);
+  await expect(page).toHaveURL(
+    new RegExp(`/inbox/${SILENT.contactId}\\?conversation=${SILENT.talk}`),
+  );
+  const box = page.getByRole("textbox", { name: "Lời chào" });
+  await expect(box).toBeFocused();
+  // The box to write in is the greeting's now: no second one, and no word of Enter sending it.
+  await expect(record(page, "inbox").getByRole("textbox")).toHaveCount(1);
+  await expect(record(page, "inbox")).not.toContainText("Enter để gửi");
+  await expect(record(page, "inbox")).toContainText(
+    "Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.",
+  );
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Em chào chị");
+  await to(SEND);
+  await expect(block(page, "inbox")).toContainText("Đã mời kết bạn");
+  const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown;
+  expect(got.filter((c) => c.door.startsWith("POST"))).toEqual([
+    {
+      door: "POST /invitations",
+      body: { requestId, conversationId: SILENT.talk, greeting: "Em chào chị" },
+    },
+  ]);
+});
+
+test("the connection is lost while the greeting is written, and comes back: the words are whole", async ({
+  page,
+}) => {
+  const all = inboxIn({ zalo: "found-before" });
+  const got = await openInbox(page, SILENT_PATH, all);
+  const here = block(page, "inbox");
+  await press(here, INVITE);
+  const box = here.getByRole("textbox", { name: "Lời chào" });
+  await box.fill("Em chào chị");
+  const back = structuredClone(all);
+  Object.assign(all, inboxIn({ zalo: "found-before", lost: true }));
+  // The list is asked for again by itself within a quarter of a minute.
+  await expect(here).toContainText("Chưa mời được: Zalo của sàn đang mất kết nối.", {
+    timeout: 25_000,
+  });
+  await expect(here.getByRole("button", { name: SEND, exact: true })).toHaveCount(0);
+  await expect(box).toHaveValue("Em chào chị");
+  Object.assign(all, back);
+  await expect(here.getByRole("button", { name: SEND, exact: true })).toBeVisible({
+    timeout: 25_000,
+  });
+  await expect(box).toHaveValue("Em chào chị");
+  expect(got).toEqual([]);
 });

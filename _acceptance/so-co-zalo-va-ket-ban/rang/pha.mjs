@@ -198,6 +198,34 @@ const BREAKS = [
   ],
   [
     "E3",
+    "a page asks for whoever is signed in now",
+    ["nothing stays, nothing more is asked, one reload"],
+    [`${M}/ui/inbox/press.ts`, "answer.rule === ANOTHER_OWNER && !left", "answer.rule === ANOTHER_OWNER && left"],
+    unit(`${M}/ui/person/tab-owner.test.tsx`, "answered for another session"),
+  ],
+  [
+    "E3",
+    "the box of the conversation stays beside the greeting's",
+    ["the invitation opens the conversation, and its box is the box of the greeting"],
+    [`${M}/ui/inbox/conversation-pane.tsx`, "{writing ? null : (", "{writing && !view ? null : ("],
+    unit(`${M}/ui/inbox/invite.test.tsx`, "its box is the box of the greeting"),
+  ],
+  [
+    "E3",
+    "the sentence of one person of an owner stands in the conversation of another",
+    ["the sentence of another person of the same owner is never beside this one"],
+    [`${M}/ui/inbox/invite.tsx`, "    here: about && silent,\n", "    here: silent,\n"],
+    unit(`${M}/ui/inbox/invite.test.tsx`, "never beside this one"),
+  ],
+  [
+    "E3",
+    "a greeting nobody changed is given back as the person's own words",
+    ["what is left to copy"],
+    [`${M}/ui/inbox/drafts.tsx`, "unsure || this.opened.get(key) !== text", "unsure || text !== \"\""],
+    unit(`${M}/ui/inbox/invite.test.tsx`, "only one's own"),
+  ],
+  [
+    "E3",
     "Enter sends",
     ["sent by Enter"],
     [
@@ -427,7 +455,7 @@ const BREAKS = [
     "E7",
     "the page of another company goes on with what it held",
     ["the greeting of the company before"],
-    [PAGE, "  if (page.drafts !== drafts) setPage({ drafts, turn: page.turn + 1 });\n", ""],
+    [PAGE, "<Page key={useDrafts().id} {...props} />", "<Page key={useDrafts() && 0} {...props} />"],
     block("nothing of the page before stays"),
   ],
   [

@@ -24,7 +24,8 @@ const TODAY = LABELS.Today.pref;
 const OWNER = LABELS.Seller.alt[0];
 const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
 const FIND = `Tìm trên ${ZALO}`;
-const FOUND_SILENT = `Đã thấy trên ${ZALO}. ${OWNER} nhắn tới ${OURS} thì tin hiện ở đây.`;
+const WILL_WRITE = `${OWNER} nhắn tới ${OURS} thì tin hiện ở đây.`;
+const FOUND_SILENT = `Đã thấy trên ${ZALO}. ${WILL_WRITE}`;
 const NOT_CONNECTED = `${LABELS.Company.pref} chưa nối ${ZALO}`;
 const NO_LONGER_MINE = `Bạn không còn giữ ${NOUN} của chủ nhà này.`;
 const DAY_FULL = `${TODAY} sàn đã hết lượt tìm trên ${ZALO}.`;
@@ -58,6 +59,7 @@ export const INBOX_COPY = {
   find: FIND,
   finding: "Đang tìm…",
   foundSilent: FOUND_SILENT,
+  willWrite: WILL_WRITE,
   dayFull: DAY_FULL,
   dayFullTomorrow: "Mai tìm lại rồi nhắn.",
   noPhone: `${LABELS.Contact.pref} này chưa có số điện thoại để tìm.`,

@@ -1,0 +1,335 @@
+// @vitest-environment jsdom
+// Row ZL-4: inviting an owner from the inbox, one case for every row of the approved table, then what
+// must not move while a greeting is written.
+import { useSyncExternalStore } from "react";
+
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { LABELS } from "@/generated/labels";
+
+import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
+import type { RelationView } from "../../relation";
+import { doors, GREETING, invited, NEVER, NOW, OFFER, view, type Answers } from "../person/fixture";
+import { INBOX_COPY } from "./copy";
+import { InboxDrafts } from "./drafts";
+import { InboxScreen } from "./inbox-screen";
+
+const { address, told } = vi.hoisted(() => ({
+  told: vi.fn(),
+  address: { path: "/inbox", listeners: new Set<() => void>() },
+}));
+vi.mock("next/navigation", () => {
+  const read = <T,>(of: (url: URL) => T) =>
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- the two hooks of the router, over one address
+    useSyncExternalStore(
+      (changed) => {
+        address.listeners.add(changed);
+        return () => void address.listeners.delete(changed);
+      },
+      () => of(new URL(address.path, "http://localhost")),
+    );
+  return {
+    usePathname: () => read((url) => url.pathname),
+    useSearchParams: () => new URLSearchParams(read((url) => url.search)),
+  };
+});
+vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
+
+const Z = LABELS.LeadSourceSocialZalo.pref;
+const OURS = `${Z} của sàn`;
+const LOOK = `Tìm trên ${Z}`;
+const INVITE = LABELS.SendFriendInvitation.pref;
+const SEND = LABELS.SendInvite.pref;
+const NONE = `Chưa kết bạn với ${OURS}.`;
+const MIDDLE = INBOX_COPY.willWrite;
+const ENTER = INBOX_COPY.enter;
+
+const owner = (relation: RelationView | undefined, more = {}): InboxView["owners"][number] => ({
+  contactId: "a",
+  name: "[Tên] A",
+  units: ["S2 03.11"],
+  phones: 1,
+  found: relation?.known === "person",
+  ...(relation && { relation }),
+  ...more,
+});
+const list = (
+  relation: RelationView | undefined,
+  more: Partial<InboxView> = {},
+  of: object = {},
+): InboxView => ({
+  channel: { state: "connected" },
+  held: false,
+  dayHasRoom: true,
+  offer: OFFER,
+  conversations: [],
+  owners: [owner(relation, of)],
+  ...more,
+});
+const talk = (id: string, entries: EntryView[] = []): ConversationView => ({
+  id,
+  contactId: "a",
+  name: "[Tên] A",
+  units: ["S2 03.11"],
+  status: "open",
+  waiting: entries.length > 0,
+  block: entries.length > 0 ? null : "never-wrote",
+  entries,
+  more: false,
+  keptUnits: [],
+});
+const CAME: EntryView = {
+  id: "e1",
+  seq: 1,
+  kind: "in",
+  body: "text",
+  text: "Chị bán rồi em ạ",
+  wroteAt: NOW,
+};
+const ROW: ConversationRow = {
+  id: "talk-x",
+  contactId: "a",
+  name: "[Tên] A",
+  units: ["S2 03.11"],
+  status: "open",
+  waiting: true,
+  last: CAME,
+  lastAt: NOW,
+};
+
+let answers: Answers;
+let door: ReturnType<typeof doors>;
+const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+const goTo = (path: string) => {
+  address.path = path;
+  for (const changed of address.listeners) changed();
+};
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(NOW) });
+  told.mockReset();
+  address.path = "/inbox";
+  answers = {
+    "GET /inbox": list(view()),
+    "GET /inbox/a": talk("talk-x"),
+    "GET /inbox/a?conversation=talk-x": talk("talk-x"),
+    "GET /inbox/a?conversation=talk-y": talk("talk-y"),
+    "GET /relations/a": { offer: OFFER, relation: view() },
+    "POST /invitations": { taskId: "t2" },
+    "GET /tasks/t2": { state: "done", now: "asked", at: NOW },
+  };
+  door = doors(answers);
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.spyOn(window.history, "back").mockImplementation(() => goTo("/inbox"));
+  vi.spyOn(window.history, "pushState").mockImplementation((_, __, url) => goTo(String(url)));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+const open = async (path = "/inbox") => {
+  address.path = path;
+  render(
+    <InboxDrafts owner="me">
+      <InboxScreen />
+    </InboxDrafts>,
+  );
+  await pass(20);
+};
+const search = async () => {
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "A" } });
+  await pass();
+};
+const rowText = () => screen.getByText("[Tên] A").closest("li")!.textContent;
+/** The conversation; what was said in it carries the same name. */
+const foot = () => within(screen.getAllByRole("region", { name: /\[Tên\] A/ })[0]!);
+const press = async (name: string, inside: Pick<typeof screen, "getByRole"> = screen) => {
+  fireEvent.click(inside.getByRole("button", { name }));
+  await pass(20);
+};
+const greeting = () => screen.queryByRole<HTMLTextAreaElement>("textbox", { name: "Lời chào" });
+const buttons = (inside = screen as Pick<typeof screen, "queryAllByRole">) =>
+  inside.queryAllByRole("button").map((b) => b.textContent);
+/** The list is asked again, by itself. */
+const again = () => pass(15_000);
+
+describe("in the row of the list", () => {
+  it.each<[string, RelationView, string[]]>([
+    [NONE, view(), [INVITE]],
+    [`Đã là bạn với ${OURS}.`, view({ relation: "friend" }), []],
+    [`Người này đã mời kết bạn với ${OURS}.`, view({ relation: "asked-us" }), [INVITE]],
+    [`Đã thấy trên ${Z}, chưa rõ đã kết bạn chưa.`, view({ relation: "unknown" }), [INVITE]],
+    ["Đã mời kết bạn 24/12 · [Tên] B", invited(), []],
+    [
+      `Chưa rõ lời mời đã đi chưa. ${LOOK} để biết trước khi mời lại.`,
+      invited({ state: "unclear" }),
+      [LOOK],
+    ],
+  ])("%s", async (sentence, relation, has) => {
+    answers["GET /inbox"] = list(relation);
+    await open();
+    await search();
+    expect(rowText()).toContain(sentence);
+    expect(rowText()).not.toContain(INBOX_COPY.foundSilent);
+    expect(buttons(within(screen.getByText("[Tên] A").closest("li")!))).toEqual(has);
+  });
+
+  it.each([
+    ["not-found", `Số này không có ${Z}, hoặc người ấy chặn tìm bằng số.`],
+    ["attached", "Người này đang gắn với một liên hệ khác của sàn."],
+  ] as const)("looked up in another place, %s: said at once", async (known, sentence) => {
+    answers["GET /inbox"] = list({ ...NEVER, known });
+    await open();
+    await search();
+    expect(rowText()).toContain(sentence);
+    expect(buttons(within(screen.getByText("[Tên] A").closest("li")!))).toEqual([LOOK]);
+    expect(door.calls.every((c) => c.method === "GET")).toBe(true);
+  });
+
+  it("unclear: looking again asks the door of this row, for the owner's first number", async () => {
+    answers["GET /inbox"] = list(invited({ state: "unclear" }));
+    answers["POST /lookups/contact"] = { taskId: "t1" };
+    answers["GET /lookups/t1"] = { state: "found", relation: "none", conversationId: "talk-x" };
+    await open();
+    await search();
+    await press(LOOK);
+    expect(door.to("POST /lookups/contact")).toHaveLength(1);
+    expect(door.to("POST /find")).toEqual([]);
+  });
+});
+
+describe("in the conversation", () => {
+  it("the invitation opens the conversation, and its box is the box of the greeting", async () => {
+    await open();
+    await search();
+    await press(INVITE);
+    expect(address.path).toBe("/inbox/a?conversation=talk-x");
+    expect(greeting()!.value).toBe(GREETING);
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(foot().getByText(NONE)).toBeTruthy();
+    expect(foot().getByText(MIDDLE)).toBeTruthy();
+    expect(document.body.textContent).not.toContain(ENTER);
+    fireEvent.change(greeting()!, { target: { value: "Chào chị" } });
+    await press(SEND);
+    expect(door.to("POST /invitations").map((c) => c.body)).toEqual([
+      { requestId: expect.any(String), conversationId: "talk-x", greeting: "Chào chị" },
+    ]);
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited({ mine: true }) };
+    answers["GET /inbox"] = list(invited({ mine: true }));
+    await pass(1_000);
+    await again();
+    expect(greeting()).toBeNull();
+    expect(foot().getByText("Đã mời kết bạn 24/12 · [Tên] B")).toBeTruthy();
+    expect(told).toHaveBeenCalledOnce();
+  });
+
+  it("the connection is lost, then back: a line in place of the button, the words whole", async () => {
+    await open("/inbox/a");
+    await press(INVITE, foot());
+    fireEvent.change(greeting()!, { target: { value: "Chào chị" } });
+    for (const [state, line] of [
+      ["lost", `Chưa mời được: ${OURS} đang mất kết nối.`],
+      ["expired", `Chưa mời được: ${OURS} đã hết phiên.`],
+    ] as const) {
+      answers["GET /inbox"] = list(view(), { offer: { ...OFFER, state }, channel: { state } });
+      await again();
+      expect(document.body.textContent).toContain(line);
+      expect(screen.queryByRole("button", { name: SEND })).toBeNull();
+      expect(greeting()!.value).toBe("Chào chị");
+    }
+    answers["GET /inbox"] = list(view());
+    await again();
+    expect(screen.getByRole("button", { name: SEND })).toBeTruthy();
+    expect(greeting()!.value).toBe("Chào chị");
+  });
+
+  it("a colleague finds the owner's other person meanwhile: the box and the send are still the first one's", async () => {
+    await open("/inbox/a");
+    await press(INVITE, foot());
+    fireEvent.change(greeting()!, { target: { value: "Chào chị X" } });
+    answers["GET /inbox"] = list(view({ conversationId: "talk-y", relation: "asked-us" }));
+    answers["GET /inbox/a"] = talk("talk-y");
+    await again();
+    await again();
+    expect(greeting()!.value).toBe("Chào chị X");
+    expect(foot().getByText(NONE)).toBeTruthy();
+    await press(SEND);
+    expect(door.to("POST /invitations")[0]!.body).toMatchObject({
+      conversationId: "talk-x",
+      greeting: "Chào chị X",
+    });
+  });
+
+  it("the owner writes while the greeting is written: their conversation, and the words to copy", async () => {
+    await open("/inbox/a?conversation=talk-x");
+    await press(INVITE, foot());
+    fireEvent.change(greeting()!, { target: { value: "Chào chị" } });
+    answers["GET /inbox"] = list(undefined, { conversations: [ROW] });
+    answers["GET /inbox/a?conversation=talk-x"] = talk("talk-x", [CAME]);
+    await again();
+    expect(foot().getByText("Chị bán rồi em ạ")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: SEND })).toBeNull();
+    expect(screen.getByRole("textbox", { name: INBOX_COPY.message })).toBeTruthy();
+    expect(screen.getByDisplayValue("Chào chị")).toHaveProperty("readOnly", true);
+    expect(door.to("POST /invitations")).toEqual([]);
+  });
+
+  it("the owner writes while the greeting is as it opened: nobody's words, nothing to copy", async () => {
+    await open("/inbox/a?conversation=talk-x");
+    await press(INVITE, foot());
+    answers["GET /inbox"] = list(undefined, { conversations: [ROW] });
+    answers["GET /inbox/a?conversation=talk-x"] = talk("talk-x", [CAME]);
+    await again();
+    expect(greeting()).toBeNull();
+  });
+
+  it.each([
+    ["signed out", 401],
+    ["no longer this person's", 404],
+  ])(
+    "%s while the greeting is written: the words to copy, and only one's own",
+    async (_, status) => {
+      for (const own of ["", "Chào chị"]) {
+        answers["GET /inbox"] = list(view());
+        answers["GET /inbox/a?conversation=talk-x"] = talk("talk-x");
+        await open("/inbox/a?conversation=talk-x");
+        await press(INVITE, foot());
+        if (own) fireEvent.change(greeting()!, { target: { value: own } });
+        if (status === 401) answers["GET /inbox"] = status;
+        else answers["GET /inbox"] = list(undefined, { owners: [] });
+        answers["GET /inbox/a?conversation=talk-x"] = status;
+        await again();
+        expect(screen.queryByRole("button", { name: SEND })).toBeNull();
+        expect(greeting()?.value ?? "", "what is left to copy").toBe(own);
+        cleanup();
+      }
+    },
+  );
+
+  it("back to the list: the keyboard is at the owner whose conversation was open", async () => {
+    await open();
+    await search();
+    await press(INVITE);
+    await press(FRAME_COPY.confirm.cancel, foot());
+    await press(INBOX_COPY.back, foot());
+    expect(document.activeElement?.closest("[data-owner]")).toHaveProperty("dataset.owner", "a");
+  });
+
+  it("a conversation with messages: nothing of an invitation", async () => {
+    answers["GET /inbox"] = list(undefined, { conversations: [ROW] });
+    answers["GET /inbox/a"] = talk("talk-x", [CAME]);
+    await open("/inbox/a");
+    expect(buttons()).not.toContain(INVITE);
+    expect(document.body.textContent).not.toContain(NONE);
+  });
+
+  it("the sentence of another person of the same owner is never beside this one", async () => {
+    answers["GET /inbox"] = list(view({ conversationId: "talk-y" }));
+    await open("/inbox/a?conversation=talk-x");
+    expect(foot().queryByRole("button", { name: INVITE })).toBeNull();
+    expect(foot().getByText(INBOX_COPY.foundSilent)).toBeTruthy();
+  });
+});
