@@ -125,6 +125,21 @@ it("a case nobody wrote is no green", () => {
   for (const args of [[], ["E11"], ["e1"]]) expect(run(args).status).not.toBe(0);
 });
 
+it.each([
+  ["db the-can-anh-the", "db the-can-anh-the khong-co", "tests/db/khong-co.db.test.ts"],
+  ["don_vi src/", "don_vi tests/khong-co.test.ts src/", "tests/khong-co.test.ts"],
+  ["man the\n", "man khong-co\n    man the\n", "tests/e2e-db/the-can-anh-khong-co.spec.ts"],
+])("a file that is not there is named, and is no green: %s", (from, to, file) => {
+  const text = readFileSync(SCRIPT, "utf8");
+  expect(text).toContain(from);
+  const other = join(dir, "other.sh");
+  writeFileSync(other, text.replace(/^cd .*$/m, `cd "${process.cwd()}"`).replace(from, to));
+  const { status, said, calls } = run(["E1"], 0, other);
+  expect(status, "green without a file it names").not.toBe(0);
+  expect(said).toContain(`${file}: not written yet`);
+  expect(calls.filter(({ args }) => args.includes("khong-co"))).toEqual([]);
+});
+
 it("the measure can fail: the same functions behind `&&` let a red one through", () => {
   const broken = join(dir, "broken.sh");
   writeFileSync(
