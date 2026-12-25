@@ -13,9 +13,9 @@ import {
 } from "@/components/templates/screen-banner";
 import { label } from "@/modules/company-config";
 
-import { MEMBERS_COPY } from "./copy";
-import { RolesDialog } from "./member-dialogs";
-import type { Member, MembersLabels } from "./members-screen";
+import { MEMBERS_COPY } from "@/app/(app)/settings/members/copy";
+import { RolesDialog } from "@/app/(app)/settings/members/member-dialogs";
+import type { Member, MembersLabels } from "@/app/(app)/settings/members/members-screen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("sonner", () => ({ toast: vi.fn() }));
