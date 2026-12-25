@@ -300,6 +300,14 @@ export function CallMode({
       setProblem(built.problem);
       return;
     }
+    // The newest version this page knows: the one the grid sends over.
+    const version = () => Math.max(listing.version, api?.saved(listing.id)?.version ?? 0);
+    const unsure = lost.moved(listing.id, version());
+    if (unsure) {
+      setAsking(null);
+      api?.changed();
+      return setFailed({ ...failedOf(unsure, null), twice: true });
+    }
     if (
       !confirmed &&
       built.price !== undefined &&
@@ -314,16 +322,16 @@ export function CallMode({
     setAsking(null);
     setFailed(null);
     const still = openings.sent();
-    // Asked as the call leaves, as the result sheet does; at the press only until then.
-    let online = navigator.onLine;
+    // The version it was sent over, asked as the call leaves, as the result sheet does; null while nothing left.
+    let sent: number | null = null;
     const out = await write(listing.id, built.change, () => {
-      online = navigator.onLine;
+      sent = navigator.onLine ? version() : null;
     });
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
-      const { why, before } = lost.failed(listing.id, out.why, online);
-      const twice = before || (online && RECORD_ONLY_OUTCOMES.has(built.change.outcome));
+      const { why, before } = lost.failed(listing.id, out.why, sent);
+      const twice = before || (sent !== null && RECORD_ONLY_OUTCOMES.has(built.change.outcome));
       // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
       // sent to reads again: the server may have kept the call.
       api?.changed();

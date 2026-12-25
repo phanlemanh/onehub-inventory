@@ -2,7 +2,7 @@
 // Record don-mot-khoi-mot-kieu (row NQ-C), E5: the call state asks before leaving only when something was typed or a
 // missing detail answered. Four ways out by eight cases; the picks alone leave at once.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GRID_COPY } from "@/components/candidate/grid-copy";
@@ -38,7 +38,8 @@ import { RECORD_CALL_MODE } from "@/modules/listings/ui/record-parts/order";
 import type { RecordPartProps } from "@/modules/listings/ui/record-parts/types";
 import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+const page = vi.hoisted(() => ({ refresh: () => {} }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => page.refresh() }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 vi.setConfig({ testTimeout: 20_000 });
 
@@ -1093,6 +1094,223 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
     ])("%s: says the unit changed elsewhere, as before", async (_, steps) => {
       expect(await sheets(...steps)).toBe(C.failed("conflict", w));
     });
+  });
+
+  /**
+   * Two units and a server that judges by version, as /api/v1 does. A call that went through reads the page again, so a
+   * unit whose answer was lost comes back at the version its lost call left: the server no longer refuses it.
+   */
+  describe("a unit whose answer was lost, read again at a newer version", () => {
+    const PLACES = [
+      ["the call mode", false],
+      ["the result sheet", true],
+    ] as const;
+    let sheet = false;
+    let show: (id: string) => Promise<void>;
+    let server: { sent: string[]; kept: Record<string, number>; lose: boolean };
+    let versions: Record<string, number>;
+
+    async function units(inSheet: boolean) {
+      sheet = inSheet;
+      versions = { [HERE]: 4, [NEXT]: 4 };
+      server = { sent: [], kept: { [HERE]: 0, [NEXT]: 0 }, lose: false };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (init?.method !== "PATCH")
+            return Response.json(
+              url.includes("fee-schedule")
+                ? { items: defaultFeeSchedule() }
+                : { events: [], calls: [], startedOn: null, truncated: false, items: [] },
+            );
+          const id = url.split("/").at(-1)!;
+          const sent = JSON.parse(String(init.body)) as { version: number; change: CallChange };
+          server.sent.push(id);
+          const listing = () => ({ ...LISTING, id, version: versions[id]! });
+          if (sent.version !== versions[id])
+            return Response.json({ error: "conflict", current: listing() }, { status: 409 });
+          server.kept[id]! += 1;
+          if (sent.change.outcome !== "NoAnswer") versions[id]! += 1;
+          if (server.lose) {
+            server.lose = false;
+            throw new TypeError("Failed to fetch");
+          }
+          return Response.json({ listing: listing() });
+        }),
+      );
+      const read = () =>
+        [HERE, NEXT].map(
+          (l) => ({ ...LISTING, id: l, version: versions[l], standardStatus: "Active" }) as Listing,
+        );
+      function Units() {
+        const [id, setId] = useState<string | null>(null);
+        const [tick, setTick] = useState(0);
+        const [listings, setListings] = useState(read);
+        const [httpDoor] = useState(() => httpSaveDoor());
+        useEffect(() => {
+          page.refresh = () => setListings(read());
+          show = (next) => act(async () => setId(next));
+        }, []);
+        const edit = useListingCellEdit({
+          rows: NO_ROWS,
+          listings,
+          headers: NO_HEADERS,
+          labels: undefined,
+          door: httpDoor,
+          onServerWork: () => page.refresh(),
+        });
+        const api: DetailsEditApi = {
+          write: edit.writeListing,
+          saved: edit.savedListing,
+          refusal: edit.refusalOf,
+          changed: () => setTick((n) => n + 1),
+          tick,
+        };
+        const calling = useCallModeOf(id ?? "");
+        const listing = listings.find((l) => l.id === id);
+        const { Component } = RECORD_CALL_MODE;
+        return (
+          <DetailsEditProvider api={api}>
+            {listing && calling ? (
+              <Component key={id} listing={listing} unitName={UNIT} w={w} many={false} />
+            ) : null}
+            {listing && sheet ? (
+              <CallResultPanel
+                key={id}
+                listing={listing}
+                unitName={UNIT}
+                words={w}
+                writes="call"
+                open
+                onClose={() => setId(null)}
+                onDone={() => page.refresh()}
+              />
+            ) : null}
+          </DetailsEditProvider>
+        );
+      }
+      await act(
+        async () =>
+          void render(
+            <SessionRoles roles={["ListAgent"]}>
+              <RecordPanel
+                ids={[HERE]}
+                openId={HERE}
+                onNavigate={() => {}}
+                render={(id) => ({ title: id, body: <Units /> })}
+              />
+            </SessionRoles>,
+          ),
+      );
+    }
+    async function call(id: string, pick: string) {
+      await show(id);
+      if (!sheet) await act(async () => enterCallMode(id));
+      await click(choice(pick));
+    }
+    const save = async () => {
+      await click(
+        sheet ? screen.getByRole("button", { name: C.save }) : q("[data-slot=call-save]"),
+      );
+      await act(async () => {});
+    };
+    const leave = () =>
+      click(sheet ? screen.getByRole("button", { name: C.cancel }) : q("[data-slot=call-cancel]"));
+    const says = () =>
+      q(sheet ? "[data-slot=call-problem]" : "[data-slot=call-failed]")?.textContent ?? null;
+    const here = () => server.sent.filter((id) => id === HERE).length;
+    /** «Giữ giá» of the first unit kept by the server and never answered, its call left, the second unit's saved. */
+    async function lostThenAnother(pick = "keep") {
+      await call(HERE, pick);
+      server.lose = true;
+      await save();
+      await leave();
+      await call(NEXT, "keep");
+      await save();
+      expect(server.kept[NEXT], "the other unit's call was not saved").toBe(1);
+    }
+
+    it.each(PLACES)(
+      "%s: the first press sends nothing and says look first, the next one sends",
+      async (_, inSheet) => {
+        await units(inSheet);
+        await lostThenAnother();
+        await call(HERE, "lower");
+        const price = sheet
+          ? screen.getByRole("textbox")
+          : q<HTMLInputElement>('[data-call-field="price"]');
+        await type(price, "2,9 tỷ");
+        await save();
+        expect(here(), "sent again without a word: the call is kept twice").toBe(1);
+        expect(says()).toContain(look("offline"));
+        expect((price as HTMLInputElement).value, "the price typed is gone").toBe("2,9 tỷ");
+        expect(choice("lower").querySelector("svg"), "the pick is gone").not.toBeNull();
+        await save();
+        expect(here(), "whoever has looked may still save").toBe(2);
+        expect(server.kept[HERE]).toBe(2);
+      },
+    );
+
+    it.each(PLACES)(
+      "%s: a price missing is said first and a price far off is asked last, the look between them",
+      async (_, inSheet) => {
+        await units(inSheet);
+        await lostThenAnother();
+        await call(HERE, "lower");
+        const price = sheet
+          ? screen.getByRole<HTMLInputElement>("textbox")
+          : q<HTMLInputElement>('[data-call-field="price"]');
+        const looks = () => document.body.textContent!.includes(look("offline"));
+        await type(price, "");
+        await save();
+        expect(looks(), "told to look while the price is missing").toBe(false);
+        await type(price, "1,5 tỷ");
+        await save();
+        expect(looks(), "a missing price took the look away").toBe(true);
+        await save();
+        await click(screen.getByRole("button", { name: C.confirmPrice }));
+        await act(async () => {});
+        expect(here()).toBe(2);
+      },
+    );
+
+    it.each(PLACES)(
+      "%s: told once, even when the call is left and opened again",
+      async (_, inSheet) => {
+        await units(inSheet);
+        await lostThenAnother();
+        await call(HERE, "keep");
+        await save();
+        expect(here()).toBe(1);
+        await leave();
+        await call(HERE, "keep");
+        await save();
+        expect(here(), "asked to look a second time").toBe(2);
+      },
+    );
+
+    it.each(PLACES)(
+      "%s, a unit with no lost answer: sent at the first press",
+      async (_, inSheet) => {
+        await units(inSheet);
+        await lostThenAnother();
+        await call(NEXT, "keep");
+        await save();
+        expect(server.kept[NEXT], "a unit with nothing lost was held back").toBe(2);
+      },
+    );
+
+    it.each(PLACES)(
+      "%s, the version is the one it was sent over: sent at the first press, as before",
+      async (_, inSheet) => {
+        await units(inSheet);
+        await lostThenAnother("no-answer");
+        await call(HERE, "no-answer");
+        await save();
+        expect(here(), "held back though the unit did not move").toBe(2);
+      },
+    );
   });
 
   it("a note on its way: leaving asks first, and once dropped the failed call is still told", async () => {

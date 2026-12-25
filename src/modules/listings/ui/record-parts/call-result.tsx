@@ -234,6 +234,12 @@ export function CallResultPanel(props: CallResultPanelProps) {
         text: M.problem("no-outcome", words, "", oneRow ? options.length : undefined),
       });
     const input = inputOf(confirmed);
+    if ("kind" in input && input.kind !== "ask") return show(input);
+    const unsure = lost.moved(listing.id, standing.version);
+    if (unsure) {
+      record?.changed();
+      return show({ kind: "message", text: callFailed(unsure, words, true) });
+    }
     if ("kind" in input) return show(input);
     const change =
       writes === "call"
@@ -247,15 +253,16 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setProblem(null);
     const still = openings.sent();
     const ahead = calls.get(listing.id);
-    let online = false;
+    let sent: number | null = null;
     const send = async () => {
       // The one ahead first: its answer says which version this one goes over.
       if (ahead) await ahead.answer.catch(() => null);
       // Asked as it leaves, not at the press: it may have waited for the one ahead.
-      online = navigator.onLine;
+      const version = Math.max(listing.version, ahead?.saved?.version ?? 0);
+      sent = navigator.onLine ? version : null;
       return door.save({
         id: listing.id,
-        version: Math.max(listing.version, ahead?.saved?.version ?? 0),
+        version,
         change,
         at: new Date().toISOString(),
       });
@@ -273,9 +280,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
     });
     setBusy(false);
     if (out.kind !== "saved") {
-      const { why, before } = lost.failed(listing.id, out.kind, online);
+      const { why, before } = lost.failed(listing.id, out.kind, sent);
       const twice =
-        before || (online && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome));
+        before ||
+        (sent !== null && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome));
       if (mayBeSaved(why)) record?.changed();
       const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
       if (!still())
