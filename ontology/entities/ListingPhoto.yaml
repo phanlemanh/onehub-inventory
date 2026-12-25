@@ -25,6 +25,11 @@ properties:
   addedAt: { type: datetime, required: true, display: datetime }
   removedBy: { type: uuid, display: none }
   removedAt: { type: datetime, display: none }
+  # Row ZL-7 (the-can-va-anh-chu-gui): a random key of the place the photo was taken from (a line of a chat), kept so the
+  # same picture is not added twice; it says nothing about the chat. Empty for a photo added from a device.
+  sourceKey: { type: uuid, display: none }
+  # Row ZL-7: erased because the person who sent it asked to be erased; no undo, the bytes go at the next purge.
+  erasedAt: { type: datetime, display: none }
 
 rules:
   - id: photo-same-company
@@ -45,6 +50,20 @@ rules:
       carries only order, width and height.
   - id: photo-remove-undo
     description: Removing a photo marks who and when; undo clears the mark; the bytes are erased 30 days after removal.
+  - id: photo-one-per-source
+    description: >-
+      In one listing, one source has at most one photo in use; adding it again, or undoing a removal after it was added
+      again, is refused. The database enforces it.
+    implemented_in: db/migrations/080_nguon_anh_the_can_va_anh_chu_gui.sql
+  - id: photo-erased-at-once
+    description: >-
+      Erasing a source erases its Private photos in use and its removed photos of both tabs, in every listing of the
+      company: no undo, no read, and the bytes go at the first purge instead of after 30 days. A Public photo in use
+      stays, unless its listing was removed. Every photo of the source forgets it.
+    implemented_in: db/migrations/080_nguon_anh_the_can_va_anh_chu_gui.sql
+
+not_set:
+  system: [sourceKey, erasedAt]
 
 code:
   model: src/modules/listings/

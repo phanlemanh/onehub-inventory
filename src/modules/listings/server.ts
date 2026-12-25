@@ -355,3 +355,9 @@ export async function todayThrough(
     return { kind: "unreadable" };
   }
 }
+
+// Row ZL-7 (the-can-va-anh-chu-gui): a photo taken from a conversation, and one unit read as the inventory shows it.
+export { readAsShown } from "./as-shown";
+export { readPhotoForm } from "./photos-http";
+export { readPhotosOfSource } from "./photos-of-source";
+export type { PhotoOrigin } from "./photos-server";

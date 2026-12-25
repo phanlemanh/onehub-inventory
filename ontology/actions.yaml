@@ -459,7 +459,7 @@ actions:
         ]
       # Row 15 (migration 026): the Public photos and their bytes too; the rule of the rows keeps Private ones to
       # viewInternalPhotos. Row 14 (hom-nay, migration 031): Today's mark «Đã mở số hôm nay», the person's own reveal
-      # marks of today.
+      # marks of today. Row ZL-7 (migration 080): whether the photo of a source is in a unit; the unit only to its keeper.
       db:
         [
           "table listings select",
@@ -470,6 +470,7 @@ actions:
           "table listing_photos select",
           "table photo_bytes select",
           "function app.my_reveals_today(uuid[])",
+          "function app.photos_by_source(uuid[])",
         ]
 
   - name: createListing

@@ -79,7 +79,7 @@ type Seen = "company" | "own" | null;
 // link columns and the units, 8 doors × 4 roles — 32.
 // Row ZL-1 (migration 064): the messaging channel, 3 doors of viewMessagingChannel, 6 of connectMessagingChannel and 8 of
 // disconnectMessagingChannel × 4 roles — 68.
-const DB_CELLS = 704; // row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 708; // row ZL-7: + 4 (app.photos_by_source × 4 roles); row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -1521,6 +1521,22 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         return (rows.length > 0 ? "company" : null) as Seen;
       });
     }
+    // Row ZL-7: a photo of the person's own unit, asked for by its source; the door is open when its unit comes back.
+    case "function app.photos_by_source(uuid[])": {
+      const photo = (await photoFixture(w)).photo[who]!;
+      const key = crypto.randomUUID();
+      await w.db.owner.query("update listing_photos set source_key = $2 where id = $1", [
+        photo,
+        key,
+      ]);
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query(
+          "select listing_id from app.photos_by_source($1::uuid[]) where listing_id is not null",
+          [[key]],
+        );
+        return (rows.length > 0 ? "company" : null) as Seen;
+      });
+    }
     // Row 13a: the names of the company's members, for anyone who views contacts (14th privileged function).
     // Row 19a: the admin log, read with viewAdminLog; the setup of the world wrote A's invitations into it.
     case "table admin_events select":
@@ -2152,8 +2168,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // caller): thirty-two; plus row ZL-1's app.messaging_service_report and app.messaging_service_work (privileged,
     // REVIEWED_DEFINERS; migration 064) and app.messaging_clean_codes (the caller's rights): thirty-five; plus row
     // NT-D's app.catalog_units_on_offer and app.pending_units_on_offer (the caller's rights; migration 067): thirty-seven;
-    // plus row DT-11's app.pending_units_moved (the caller's rights; migration 070): thirty-eight.
-    expect(r.scanned).toBe(38);
+    // plus row DT-11's app.pending_units_moved (the caller's rights; migration 070): thirty-eight; plus row ZL-7's
+    // app.photos_by_source (privileged, REVIEWED_DEFINERS; migration 080; its erase function is no role's): thirty-nine.
+    expect(r.scanned).toBe(39);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2343,6 +2360,11 @@ const REVIEWED_DEFINERS = [
   // noi-zalo-cua-san#d-20261222T034708Z-34).
   "app.messaging_service_report",
   "app.messaging_service_work",
+  // Row ZL-7 (migration 080): where the photos of a source are, and erasing them for good (no role may call that one) —
+  // each named to the owner and approved at Gate 1.5 (_acceptance/the-can-va-anh-chu-gui/decisions.jsonl
+  // the-can-va-anh-chu-gui#d-20261225T001345Z-54).
+  "app.photos_by_source",
+  "app.erase_photos_by_source",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

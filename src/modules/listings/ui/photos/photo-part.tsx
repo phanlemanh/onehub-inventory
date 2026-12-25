@@ -57,11 +57,22 @@ function useChanges(listingId: string, source: PhotoSource, photos: readonly Pho
   return {
     remove: (photo: PhotoView) => {
       showPhotos(source, listingId, changedLocally(photos, photo.id, null));
+      let again = false;
       return runDoorChange({
         done: PHOTO_COPY.removed,
         write: write(photo.id, { action: "remove" }),
-        undo: write(photo.id, { action: "restore" }),
-        undone: PHOTO_COPY.removeUndone,
+        // The same picture is back in the unit already (row ZL-7): nothing to try again, so the undo is over, and its
+        // toast, read after the undo, says what the page now shows.
+        undo: async () => {
+          const answer = await source.change(photo.id, { action: "restore" });
+          again = answer.again === true;
+          if (again) await reloadPhotos(source, listingId);
+          else if (answer.photos) showPhotos(source, listingId, answer.photos);
+          return again ? "saved" : answer.outcome;
+        },
+        get undone() {
+          return again ? PHOTO_COPY.backAlready : PHOTO_COPY.removeUndone;
+        },
         failed: () => PHOTO_COPY.removeFailed,
         undoFailed: () => PHOTO_COPY.removeUndoFailed,
       }).then(settle);

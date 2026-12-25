@@ -614,8 +614,11 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // app.member_not_removed_guard, run by trigger only, execute revoked from public; in the plan the owner approved at
     // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2, and row 18d's claim of a unit nobody keeps and change of
     // who keeps a unit (migration 054: app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid); in the plan the
-    // owner approved at Gate 1.5, _acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl d-20261218T133740Z-22): 30 + 2.
-    expect(await checkIdentityRoleNarrow(w)).toBe(32);
+    // owner approved at Gate 1.5, _acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl d-20261218T133740Z-22): 30 + 2,
+    // and row ZL-7's photos of a source, asked for and erased (migration 080: app.photos_by_source, and
+    // app.erase_photos_by_source, which no role may call; the owner's word at Gate 1.5,
+    // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 32 + 2.
+    expect(await checkIdentityRoleNarrow(w)).toBe(34);
   });
 });
 
