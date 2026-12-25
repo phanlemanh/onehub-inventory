@@ -4,7 +4,9 @@ import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
+import type { PublicWords } from "@/modules/sharing";
 
+import { readCard, sendPressed } from "./card-store";
 import {
   addNote,
   findForConversation,
@@ -12,7 +14,6 @@ import {
   markConversation,
   readConversation,
   readInbox,
-  sendMessage,
 } from "./conversation-store";
 import { errorCode } from "./service-http";
 import { LIMITS } from "./service-protocol";
@@ -34,7 +35,10 @@ export type InboxHandlers = {
   open: OfOne;
   /** By its own id: the only address of a conversation with somebody unknown. */
   read: OfOne;
-  send: OfOne;
+  /** `words`: how a card names things; without them a message with a card fails (row ZL-7). */
+  send(req: Request, id: string, words?: PublicWords): Promise<Response>;
+  /** The card of one unit, to look at before it goes (row ZL-7). */
+  card(req: Request, id: string, listing: string, words: PublicWords): Promise<Response>;
   note: OfOne;
   mark: OfOne;
   find(req: Request): Promise<Response>;
@@ -67,8 +71,22 @@ export const Written = z.strictObject({
     .refine((text) => text.trim() !== "" && !text.includes("\u0000"))
     .transform(storable),
 });
-/** Sent again, a message names the one it repeats: the unit it asks about is copied from there (row ZL-5). */
-const Sent = Written.extend({ again: Id.optional() });
+/**
+ * Sent again, a message names the one it repeats: the unit it asks about is copied from there (row ZL-5). With the card of a
+ * unit it says which text was looked at, never the text, and needs no words of its own (row ZL-7).
+ */
+const Sent = z.union([
+  Written.extend({ again: Id.optional() }),
+  z.strictObject({
+    requestId: Id,
+    text: z
+      .string()
+      .max(LIMITS.sendChars)
+      .refine((text) => !text.includes("\u0000"))
+      .transform(storable),
+    card: z.strictObject({ listingId: Id, digest: z.string().regex(/^[0-9a-f]{64}$/) }),
+  }),
+]);
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
 const Find = z.union([
   z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) }),
@@ -83,6 +101,21 @@ export const Nothing = z.unknown();
 export const json = (req: Request) => req.json().catch(() => undefined);
 export const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
 export const nothing = async () => undefined;
+
+/** Who asks, and from a tab of their own; or the answer that refuses them. */
+export async function entered(
+  deps: InboxDeps,
+  req: Request,
+  action: ActionName,
+  id: string | null,
+): Promise<OpenedDoor | Response> {
+  const door = await deps.door(req, action);
+  if (typeof door === "string") return error(door);
+  const drawnFor = req.headers.get(TAB_OWNER);
+  if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
+    return refused(ANOTHER_OWNER);
+  return id !== null && !Id.safeParse(id).success ? error("not-found") : door;
+}
 
 /** One door of a person: who, then the body, then one transaction; `what` names it in the log. */
 export function personDoor(deps: InboxDeps, what: string) {
@@ -100,12 +133,8 @@ export function personDoor(deps: InboxDeps, what: string) {
     ) =>
     async (req: Request, id: string | null): Promise<Response> => {
       try {
-        const door = await deps.door(req, action);
-        if (typeof door === "string") return error(door);
-        const drawnFor = req.headers.get(TAB_OWNER);
-        if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))
-          return refused(ANOTHER_OWNER);
-        if (id !== null && !Id.safeParse(id).success) return error("not-found");
+        const door = await entered(deps, req, action, id);
+        if (door instanceof Response) return door;
         const parsed = body.safeParse(await read(req));
         if (!parsed.success) return error("bad-request");
         const result = await deps.withCompany(door.pool, door.ctx, (client) =>
@@ -143,7 +172,14 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
     read: handler("viewConversations", query, Page.omit({ conversation: true }), (client, id, of) =>
       readConversation(client, null, { ...of, conversation: id }),
     ),
-    send: handler("sendMessage", json, Sent, sendMessage),
+    send: (req, id, words) =>
+      handler("sendMessage", json, Sent, (client, talk, body, who) =>
+        sendPressed(client, who, talk, body, words),
+      )(req, id),
+    card: (req, id, listing, words) =>
+      handler("attachUnitCard", nothing, Nothing, async (client, talk, _body, who) =>
+        Id.safeParse(listing).success ? readCard(client, who, talk, listing, words) : "not-found",
+      )(req, id),
     note: handler("addInternalNote", json, Written, (client, id, body, who) =>
       addNote(client, who, id, body),
     ),

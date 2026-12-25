@@ -137,6 +137,9 @@ const API = "/api/v1/messaging";
 const asked = (method: string, path: string) =>
   calls.filter((c) => c.method === method && c.path === path);
 
+/** A rule of ours that refuses. */
+const conflict = (why: string) => () => Response.json({ error: "conflict", why }, { status: 409 });
+
 const goTo = (path: string) => {
   address.path = path;
   for (const changed of address.listeners) changed();
@@ -161,6 +164,7 @@ beforeEach(() => {
     const known = answers[door] ?? answers[door.replace(/\?conversation=[^&]*$/, "")] ?? 404;
     const answer = await (typeof known === "function" ? known() : known);
     if (answer === "broken") throw new TypeError("Failed to fetch");
+    if (answer instanceof Response) return answer;
     return typeof answer === "number"
       ? Response.json({ error: "x" }, { status: answer })
       : Response.json(answer);
@@ -652,6 +656,19 @@ describe("one conversation, then another", () => {
     answers["GET /inbox/a"] = talk("a", { entries: [failed, went(2, "unclear")] });
     await pass(3_000);
     expect(screen.getAllByRole("button", { name: INBOX_COPY.resend })).toHaveLength(1);
+  });
+
+  it("«Gửi lại» of a message with a card names that message, and a changed unit is said under it", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear", { card: {} })] });
+    answers["POST /conversations/t-a/messages"] = conflict("card-moved");
+    await open("/inbox/a");
+    write("đang viết dở");
+    await press(INBOX_COPY.resend);
+    const [sent] = asked("POST", "/conversations/t-a/messages");
+    expect(sent!.body?.again).toBe(went(1, "unclear").id);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(told).not.toHaveBeenCalled();
+    expect(box().value).toBe("đang viết dở");
   });
 
   it("«Gửi lại» without an answer: nobody knows, and a press more is the same message", async () => {

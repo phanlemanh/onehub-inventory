@@ -962,6 +962,7 @@ actions:
           "GET /api/v1/messaging/asks/[listing]",
           "GET /api/v1/messaging/next-tasks",
           "GET /api/v1/messaging/talks",
+          "GET /api/v1/messaging/photos/[entry]/[size]",
         ]
       db: [
           "table conversations select",
@@ -1000,6 +1001,8 @@ actions:
     status: live
     scope: { ListAgent: own }
     doors:
+      # The card to look at; it goes with the message, through the door of sendMessage.
+      api: ["GET /api/v1/messaging/conversations/[id]/cards/[listing]"]
       db:
         [
           "table conversation_cards insert (company_id)",
@@ -1018,6 +1021,7 @@ actions:
     status: live
     scope: { ListAgent: own }
     doors:
+      api: ["POST /api/v1/messaging/photos/[entry]/listings"]
       db:
         [
           "table conversation_photos insert (company_id)",

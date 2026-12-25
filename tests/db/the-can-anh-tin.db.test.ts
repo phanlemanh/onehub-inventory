@@ -10,22 +10,20 @@ import { readAsShown } from "@/modules/listings/as-shown";
 import { unitCard } from "@/modules/sharing/unit-card";
 
 import { asPerson, dropWorld, joinB, type Person, type World } from "./bang-quyen-world";
-import { seedSampleInventory } from "./can-mau";
 import {
   as,
   code,
   disown,
   entry,
   handOver,
-  inbox,
   one,
   own,
   poll,
   rows,
   send,
-  talk,
   task,
 } from "./hop-thu-world";
+import { cardTalk } from "./the-can-anh-world";
 
 // Outside Next.js its "server-only" guard has nothing to guard.
 vi.mock("server-only", () => ({}));
@@ -35,33 +33,10 @@ afterAll(async () => {
   for (const w of worlds) await dropWorld(w);
 });
 
-/** A conversation with an owner of a unit that may go, on a catalog unit with every value a card can show. */
 async function cardWorld(suffix: string) {
-  const w = await inbox(`the_${suffix}`);
-  worlds.push(w);
-  await seedSampleInventory(w.db.owner, w.A, { id: w.id.LA, name: "[Tên] LA" });
-  const t = await talk(w);
-  const free = await rows<{
-    unit_key: string;
-    upi: string;
-    subdivision_key: string;
-  }>(
-    w,
-    `select u.unit_key, u.upi, u.subdivision_key from catalog_units u
-      where not exists (select from listing_units l where l.upi = u.upi)
-        and u.building_key is not null and u.living_area is not null and u.direction_faces is not null
-      order by u.unit_key limit 2`,
-  );
-  await w.db.owner.query(
-    `update listings set standard_status = 'Active', occupant_type = 'Vacant', legal_status = 'Sổ hồng',
-                         furnished = 'Partially' where id = $1`,
-    [t.listing],
-  );
-  await w.db.owner.query(
-    "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
-    [t.listing, w.A, free[0]!.upi],
-  );
-  return { w, ...t, unit: free[0]!, other: free[1]! };
+  const made = await cardTalk(`the_${suffix}`);
+  worlds.push(made.w);
+  return made;
 }
 
 const mark = async (c: DbClient, company: string, listing: string) =>

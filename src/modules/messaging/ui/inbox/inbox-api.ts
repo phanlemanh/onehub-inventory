@@ -37,8 +37,11 @@ export async function ask<T>(
     answer = await fetch(INBOX_API + path, {
       method,
       cache: "no-store",
-      headers: { [TAB_OWNER]: owner, ...(body && { "content-type": "application/json" }) },
-      ...(body && { body: JSON.stringify(body) }),
+      headers: {
+        [TAB_OWNER]: owner,
+        ...(body && !(body instanceof FormData) && { "content-type": "application/json" }),
+      },
+      ...(body && { body: body instanceof FormData ? body : JSON.stringify(body) }),
       ...(keepalive && { keepalive }),
     });
   } catch {
@@ -97,25 +100,8 @@ export async function readPicture(owner: string, path: string): Promise<PictureA
 }
 
 /** Sends a form, which writes its own type (row ZL-7). */
-export async function sendForm<T>(owner: string, path: string, form: FormData): Promise<Answer<T>> {
-  let answer: Response;
-  try {
-    answer = await fetch(INBOX_API + path, {
-      method: "POST",
-      cache: "no-store",
-      headers: { [TAB_OWNER]: owner },
-      body: form,
-    });
-  } catch {
-    return { ok: false, why: "offline" };
-  }
-  if (!answer.ok) return refusal(answer);
-  try {
-    return { ok: true, body: (await answer.json()) as T };
-  } catch {
-    return { ok: false, why: "error" };
-  }
-}
+export const sendForm = <T>(owner: string, path: string, form: FormData): Promise<Answer<T>> =>
+  ask<T>(owner, path, "POST", form);
 
 async function refusal(answer: Response): Promise<Extract<Answer<never>, { ok: false }>> {
   const why = WHY[answer.status] ?? "error";

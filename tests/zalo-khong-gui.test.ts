@@ -3,6 +3,8 @@
 // a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, once, and
 // nobody calls a Zalo address directly. Row ZL-4 adds the invitation to be friends, held the same way, and that the product
 // asks for a lookup, an invitation or a message on a press alone: in no loop, on no timer, not when something opens.
+// Row ZL-7 reads the photos owners sent, by the owner's word of 2026-12-25: one file of the product names the two places
+// they are kept, through a reader that only gets, carries nothing of a session and follows no redirect.
 // Of the doors of row ZL-5 one alone sends, once: the press of one unit to one of its owners.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -47,7 +49,25 @@ const REACHES = [
 ];
 /** Where Zalo keeps pictures: a constant of the adapter, and what its test compares with. Never an address to call. */
 const PICTURE_HOSTS = new Set([".zadn.vn", ".zdn.vn"]);
-const KNOWS_PICTURES = new Set([ADAPTER, "services/zalo/test/zalo-adapter.test.ts"]);
+const KNOWS_PICTURES = new Set([
+  ADAPTER,
+  "services/zalo/test/zalo-adapter.test.ts",
+  "src/modules/messaging/photos-http.test.ts",
+]);
+/** Row ZL-7: the one file of the product that names them, everything it may write and call, and the reader it goes through. */
+const OWNER_PICTURES = "src/modules/messaging/owner-pictures.ts";
+const PICTURE_READER = "src/lib/pictures/read.ts";
+const OWNER_PICTURE_HOSTS = new Set(["zadn.vn", "zdn.vn"]);
+const PICTURE_CALL = [
+  "url",
+  [
+    'redirect: "manual"',
+    'cache: "no-store"',
+    'credentials: "omit"',
+    'referrerPolicy: "no-referrer"',
+    "signal: call.signal",
+  ].join(", "),
+];
 const IS_TEST = /\.test\.tsx?$|^services\/zalo\/test\//;
 /** Checks by hand that the library still has these names; the service never loads it. */
 const SURFACE_CHECK = "services/zalo/test/surface.ts";
@@ -162,10 +182,29 @@ function breaksOf(file: string, text: string): string[] {
       if (inService && NETWORK_MODULE.test(loaded)) say(node, `opens the network with ${loaded}`);
     }
     const text = written(node) ?? "";
-    const isPictureHost = PICTURE_HOSTS.has(text) && KNOWS_PICTURES.has(file);
+    const isPictureHost =
+      (PICTURE_HOSTS.has(text) && KNOWS_PICTURES.has(file)) ||
+      (OWNER_PICTURE_HOSTS.has(text) && file === OWNER_PICTURES);
     if (!told && ZALO_ADDRESS.test(text) && !isPictureHost) {
       say(node, "names a Zalo address");
       told = true; // its parts say the same address
+    }
+    if (file === OWNER_PICTURES) {
+      const isImport = text === "@/lib/pictures/read" && ts.isImportDeclaration(node.parent);
+      if (text && !told && !isPictureHost && !isImport) say(node, "names another place");
+      if (ts.isCallExpression(node) && node.expression.getText(source) !== "readPicture")
+        say(node, `calls ${node.expression.getText(source)}`);
+    }
+    if (file === PICTURE_READER && ts.isCallExpression(node)) {
+      const called = node.expression.getText(source);
+      if (NETWORK_NAME.has(called)) say(node, `opens the network with ${called}`);
+      const [url, how, ...more] = node.arguments;
+      const said =
+        how && ts.isObjectLiteralExpression(how)
+          ? [url!.getText(source), how.properties.map((of) => of.getText(source)).join(", ")]
+          : [];
+      if (called === "send" && (more.length > 0 || said.join("|") !== PICTURE_CALL.join("|")))
+        say(node, "calls for a picture in another way");
     }
     // A declaration file only names types; it cannot open anything.
     if (inService && !source.isDeclarationFile && !NETWORK_FILES.has(file) && ts.isIdentifier(node))
@@ -368,6 +407,54 @@ describe("only the task table sends a Zalo message", () => {
     expect(breaks(both)).toEqual([
       `${kept}:${kept.endsWith(".json") ? 2 : 1} names a Zalo address`,
     ]);
+  });
+
+  // Row ZL-7: the four things the owner was told about the reading of a photo, each broken once.
+  const swap = (from: string, to: string) => (text: string) => {
+    expect(text.split(from), from).toHaveLength(2);
+    return text.replace(from, to);
+  };
+  const lineOf = (file: string, what: string) =>
+    files.get(file)!.slice(0, files.get(file)!.indexOf(what)).split("\n").length;
+  it.each([
+    [
+      "a photo asked for with something else than a GET",
+      PICTURE_READER,
+      swap('redirect: "manual",', 'method: "POST", redirect: "manual",'),
+      `${PICTURE_READER}:${lineOf(PICTURE_READER, "send(url")} calls for a picture in another way`,
+    ],
+    [
+      "a session that goes with the call",
+      PICTURE_READER,
+      swap('credentials: "omit"', 'credentials: "include"'),
+      `${PICTURE_READER}:${lineOf(PICTURE_READER, "send(url")} calls for a picture in another way`,
+    ],
+    [
+      "a redirect that is followed out of the two places",
+      PICTURE_READER,
+      swap('redirect: "manual"', 'redirect: "follow"'),
+      `${PICTURE_READER}:${lineOf(PICTURE_READER, "send(url")} calls for a picture in another way`,
+    ],
+    [
+      "a third place",
+      OWNER_PICTURES,
+      swap('"zdn.vn"]', '"zdn.vn", "example.com"]'),
+      `${OWNER_PICTURES}:${lineOf(OWNER_PICTURES, '"zdn.vn"')} names another place`,
+    ],
+    [
+      "a second file that names the two places",
+      CALLER,
+      () => 'const hosts = ["zadn.vn"];',
+      `${CALLER}:1 names a Zalo address`,
+    ],
+    [
+      "that file calling by itself",
+      OWNER_PICTURES,
+      last("fetch(address);"),
+      `${OWNER_PICTURES}:${files.get(OWNER_PICTURES)?.split("\n").length} calls fetch`,
+    ],
+  ])("goes red on %s", (_what, file, change, want) => {
+    expect(breaks(planted(file, change))).toEqual([want]);
   });
 
   it("goes red in a file that may open the network", () => {
