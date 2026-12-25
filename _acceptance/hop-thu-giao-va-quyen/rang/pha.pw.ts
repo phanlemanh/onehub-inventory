@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type BrowserContext } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
@@ -24,6 +24,7 @@ import { SCENES as CALL } from "../../../tests/e2e-db/giao-xac-nhan";
 import { sleep } from "../../../tests/e2e-db/zalo-san";
 import { functionOf, replaceOnce } from "./di-tru.ts";
 import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
+import { fellOver } from "./sap.ts";
 
 const SCENES: Record<string, Scenes> = {
   "cho": PLACES,
@@ -82,6 +83,19 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       changed.set(fn, replaceOnce(changed.get(fn) ?? functionOf(process.cwd(), fn), from, to, fn));
     let failure: unknown;
     let end = async (): Promise<void> => {};
+    // A page may only show nothing where a door fell over: what the server answered is asked for as well.
+    const fell: string[] = [];
+    const watch = (context: BrowserContext) =>
+      context.on("response", (answer) => {
+        if (answer.status() === 500) fell.push(`${answer.request().method()} ${answer.url()}`);
+      });
+    watch(page.context());
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (options) => {
+      const context = await newContext(options);
+      watch(context);
+      return context;
+    };
     try {
       for (const [file, from, to] of files)
         writeFileSync(file, replaceOnce(readFileSync(file, "utf8"), from, to, file));
@@ -90,6 +104,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       if (files.length > 0) await served(baseURL!);
       ({ end, failed: failure } = await play(scene, owner, baseURL!, page, browser));
     } finally {
+      browser.newContext = newContext;
       // Clearing up after a red scene may fail as well; the product is put back all the same.
       await end().catch((error: unknown) => console.log(`${name}: clearing up: ${String(error)}`));
       for (const [file, text] of before) writeFileSync(file, text);
@@ -102,5 +117,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
     console.log(`${name}: ${stripVTControlCharacters(said).replace(/\s+/g, " ").slice(0, 400)}`);
     expect(said, "the break stayed green").not.toBe("");
     expect(said).toContain(want);
+    expect(fellOver(said), "the product fell over: this break proves nothing").toBeNull();
+    expect(fell, "a door fell over: this break proves nothing").toEqual([]);
   });
 }

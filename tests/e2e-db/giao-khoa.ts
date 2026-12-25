@@ -183,7 +183,8 @@ scene(
 
     await openTalk(pages.D, id);
     await expect(entryOf(pages.D, "chuoi-cua-X"), "whoever keeps the unit reads it").toBeVisible();
-    await expect(pages.D.getByText(MERGED).first()).toBeVisible();
+    // Both say it: a conversation that is open has the box to write in where this sentence stands.
+    await expect(pages.D.getByText(MERGED).first(), "kept stranger can receive").toBeVisible();
     await expect(button(pages.D, "Gửi"), "kept stranger can receive").toHaveCount(0);
     await shutTo(w, id, [page, pages.D, pages.Q], "kept stranger can receive");
 
