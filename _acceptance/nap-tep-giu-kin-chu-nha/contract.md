@@ -104,7 +104,7 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
   «chu kỳ», «chu vi», «chu trình», «khách sạn», «phòng khách», «nhà khách», «ghi chú», và địa danh Chu Lai, Chu Văn An, Chu Mạnh Trinh, Chu Huy Mân, Bà Nà, Bà Rịa, Bà Triệu, Bà
   Huyện, Bà Điểm, Bà Chiểu, Ông Ích, Ông Đốc, Ông Lãnh. «chủ Triều», «chủ Trung», «khách Sanh» là tên người nên bị bỏ.
   Chữ chỉ người viết dính vào chữ khác cũng bị bỏ như khi viết rời. Lời hứa này và lời hứa AC-1 (bỏ khoảng trắng nào cũng vẫn chặn) trừ các cách viết kê trong danh sách giới hạn.
-  Danh sách giới hạn là `gioi-han.md`, khoá từ lúc chủ kho chọn vòng 4, sha256 `1bc4d65656084237fef2163b6ac5d37fe6d7f52452cb98d8296993d00c50b309`; thêm hay sửa một dòng thì hỏi lại chủ kho.
+  Danh sách giới hạn là `gioi-han.md`, khoá từ lúc chủ kho chọn vòng 4, sha256 `1bc4d65656084237fef2163b6ac5d37fe6d7f52452cb98d8296993d00c50b309`; thêm hay sửa một dòng thì hỏi lại chủ kho. Đây là ngoại lệ thứ hai của AC-1, bên cạnh bảng «Tên trùng chữ».
 - Khi hai lời hứa của hợp đồng trái nhau về một tên cột thì bỏ cột ấy, trừ các cách viết kê trong danh sách giới hạn.
 - Tên dự án ở ô gộp không làm đổi kết quả của cột về khách: «Stella · Khách» đi đúng như «Khách» đứng một mình. Cột có chữ chỉ chủ
   («Stella · Chủ») thì vẫn bị bỏ, và cột nào đứng một mình bị bỏ thì ở dưới tên dự án cũng bị bỏ.
