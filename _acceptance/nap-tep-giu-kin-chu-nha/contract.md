@@ -72,8 +72,11 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
 
 - Tên cột thường của AC-4 («HSĐT», «TSĐT», «CSĐT», «CĐT», «KĐT», «SDTXD», «Hotel», «Telegram»), và ba tên đầu khi đứng trước «chủ đầu tư», «chủ trì»,
   «chủ trương», «chủ quyền», «chủ động».
-- Trọn từ: Motel, Hostel, Condotel, Novotel, Officetel, Sofitel, Aparthotel, Apartotel, Cartel, Pastel, Mattel, Mantel, Intel; và từ bắt đầu bằng
-  «Telegram», «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework».
+- Trọn từ, cả số nhiều: loại hình nhà như Hotel, Motel, Hostel, Condotel, Officetel, Hometel, Apartel, Resortel; tên dự án và từ thường như Stella,
+  Estella, Castella, Satellite, Intelligent, Kartell, Martell, Costello, Cartel, Pastel, Mattel, Mantel, Intel; và từ bắt đầu bằng «Telegram»,
+  «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework». «Officetel», «Hometel» trùng chữ với «Office tel», «Home tel» viết dính;
+  «HomeTel» có chữ hoa ở giữa thì vẫn bị bỏ.
+- «USDT» đứng trọn từ; «USĐT» thì vẫn bị bỏ. «Interphone», «Videophone», «Microphone», «Headphone», «Megaphone».
 - «chủng» sau «Tên», «Số», «ĐT»; «chung» sau «Ten», «So», «DT»; «DT CNQSD», «DT CNQSDĐ».
 
 ## Coverage

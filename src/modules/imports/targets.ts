@@ -230,7 +230,9 @@ const wordsOf = (header: string) =>
 const lettersOf = (words: string) => words.replace(/[ #]/g, "");
 
 // Phrases no ordinary word holds, found anywhere, with their spaces or without.
-const ANYWHERE = /dien ?thoai|chu ?so ?huu|phone|mobile|zalo/;
+// «Interphone» and «Videophone» are fittings of a building; «Vinaphone» and «Smartphone» may head a column of numbers.
+const ANYWHERE =
+  /dien ?thoai|chu ?so ?huu|(?<!(?<![a-z])(?:inter|video|micro|head|mega))phone|mobile|zalo/;
 const LONGEST_WORD = 12;
 
 /**
@@ -308,8 +310,20 @@ const SPELLED =
 const TEL = /tel|Tel|TEL/g;
 /** «Telegram», «Telesale» and what else goes on from «tele»; «TelEmail» does not. */
 const TELE = /^e(?:gram|sale|vis|com|mark|port|work)/iu;
-/** What stands before «tel» in a word that ends in it, as typed: «Hộtel» is «hộ» and «tel», «Hotel» is not. */
-const ENDS_IN_TEL = /^(?:ho|hos|mo|condo|novo|office|sofi|apart?(?:o|ho)|car|pas|mat|man|in)$/i;
+/**
+ * Ordinary words with «tel» in them, the whole word as typed and never with a mark: «Hộtel» is «hộ» and «tel», «Hotel» is
+ * not. Kinds of property, alone, in the plural or with «-ier»; then the names a project or a fitting goes by («Stella
+ * Mega City», «Satellite», «Kartell»). A closed list: any other letters around «tel» may be a word cut short.
+ */
+const ORDINARY_TEL = new RegExp(
+  `^(?:${[
+    "(?:(?:mini)?ho|hos|mo|condo|office|home|apart?(?:o|ho)?|resor|residen|shop|villa|novo|sofi)tel(?:s|iers?|ry)?",
+    "(?:car|pas|mat|man)tels?|mantelpieces?|intel",
+    "(?:e|ca)?stellas?|constellations?|stellar|costello|castel(?:s|lo|lan|lana)?|satell?ites?|(?:kar|mar)tell",
+    "intellig(?:ent|ence)|intellect(?:ual)?",
+  ].join("|")})$`,
+  "i",
+);
 // Only so much of a cell is read for it, so a cell of thousands of letters costs no more than a header.
 const MOST_TELS = 20;
 const LONGEST_BEFORE_TEL = 60;
@@ -317,7 +331,8 @@ function holdsTel(clean: string): boolean {
   return [...clean.matchAll(TEL)].slice(0, MOST_TELS).some(({ index }) => {
     const [before] = /\p{L}*$/u.exec(clean.slice(Math.max(0, index - LONGEST_BEFORE_TEL), index))!;
     const rest = clean.slice(index + "tel".length, index + LONGEST_BEFORE_TEL);
-    return !(ENDS_IN_TEL.test(before) && !/^\p{L}/u.test(rest)) && !TELE.test(rest);
+    const [after] = /^\p{L}*/u.exec(rest)!;
+    return !ORDINARY_TEL.test(`${before}tel${after}`) && !TELE.test(rest);
   });
 }
 
@@ -374,6 +389,9 @@ function hasBoundedPhrase(text: string, words: string): boolean {
     // A bare «chu» and a marked vowel are one syllable: «Số chuột», «Tên chuỗi».
     return typed.at(-1) === "u" && /^[^\p{ASCII}đ]/u.test(marked.charAt(to));
   };
+  /** «USDT» is a currency; typed «USĐT» it is a phone. */
+  const isMoney = (from: number, to: number, word: string) =>
+    word === "usdt" && marked !== undefined && !marked.slice(from, to).includes("đ");
   const list = words.split(" ");
   // For every place of the text: the word it is in, and where that word starts.
   const wordAt: number[] = [];
@@ -405,6 +423,7 @@ function hasBoundedPhrase(text: string, words: string): boolean {
         !(head !== "" && ordinaryBefore(head, beforeIt)) &&
         !(tail !== "" && (ordinaryAfter(tail, afterIt) || isAnotherWord(from, to, typedAs))) &&
         !(match[1] === "sdt" && NOT_A_PHONE.test(`${head}sdt${tail}`)) &&
+        !(match[1] === "sdt" && isMoney(from, to, `${head}sdt${tail}`)) &&
         !(match[1]!.startsWith("dt ") && NOT_A_PHONE.test(`${head}dt`))
       )
         return true;

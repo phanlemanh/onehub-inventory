@@ -187,11 +187,14 @@ rules:
       - src/modules/imports/redact.ts#isPersonHeader
   - id: owner-column-never-imported
     description: >-
-      A column whose name says the owner of the unit or a way to reach them is never imported: neither its cells nor its
-      name reach the company's data, not even on a row that is left out, and a request that sends it to a field is
-      refused. The name is read as a person reads it, however its words are typed, and under a merged heading that names
-      the owner. A name that can be read both ways is the owner's, because a column left out is named on the screen and a
-      stored name is hard to take back. The owner's name and phone are written on the unit's record instead.
+      A column whose name says the owner of the unit or a way to reach them is never imported: none of its cells reaches
+      the company's data, not even on a row that is left out, no field is made of it, and a request that sends it to a
+      field is refused. Its name alone stays in the record of the import and in the import template, so that the next
+      file with the same columns is recognised. The name is read as a person reads it, however its words are typed, and
+      under a merged heading that names the owner. A name that can be read both ways is the owner's, because a column
+      left out is named on the screen and a stored cell is hard to take back; the exception is a closed list of ordinary
+      phrases typed without marks and with their spaces («Ten chuong trinh», «So chua ban», «Ghi chu nhap lieu»), which
+      go in. The owner's name and phone are written on the unit's record instead.
     implemented_in: src/modules/imports/targets.ts
     functions:
       - src/modules/imports/targets.ts#isOwnerHeader

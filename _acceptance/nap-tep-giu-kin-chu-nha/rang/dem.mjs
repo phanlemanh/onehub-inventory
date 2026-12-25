@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 const RULE = "tests/nap-tep-giu-kin-chu-nha.test.ts";
 const SCREEN = "tests/nap-tep-giu-kin-chu-nha-man.test.tsx";
 const STORE = "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts";
+/** `also`: a file of the module that must pass whole, with its least number of cases; this branch may add cases to it. */
 /** `old`: files of earlier rows that must pass whole and that this branch does not edit, each with its least number of cases. */
 const MEASURES = {
   E1: { file: RULE, cases: 11 },
@@ -14,14 +15,15 @@ const MEASURES = {
   E3: { file: RULE, cases: 2 },
   E4: {
     file: RULE,
-    cases: 8,
+    cases: 9,
+    also: { "src/modules/imports/reread.test.ts": 9 },
     old: { "tests/nhap-excel-ghep-cot.test.ts": 10, "tests/nhap-tep-ghep-cot-dap-an.test.ts": 3 },
   },
   E5: { file: RULE, cases: 4 },
   E6: { file: STORE, cases: 3, config: "vitest.db.config.ts" },
   E7: { file: STORE, cases: 2, config: "vitest.db.config.ts" },
   E8: { file: SCREEN, cases: 5 },
-  E9: { file: RULE, cases: 6, old: { "tests/nap-tep-ai-ro-ri.test.ts": 8 } },
+  E9: { file: RULE, cases: 7, old: { "tests/nap-tep-ai-ro-ri.test.ts": 8 } },
 };
 
 const id = process.argv[2];
@@ -71,17 +73,23 @@ if (passed !== measure.cases || named.length !== measure.cases)
   wrong.push(`${passed} of ${named.length} cases named «${id} · » passed, ${measure.cases} declared`);
 console.log(`${id}: ${passed}/${measure.cases} new cases passed`);
 
-if (measure.old) {
-  const files = Object.keys(measure.old);
-  const old = run(files, []);
-  if (old.status !== 0) wrong.push(`vitest exited ${old.status} on the earlier files`);
+/** Runs the files whole: every case of each passes, and none has fewer than its number. */
+function whole(least) {
+  const files = Object.keys(least);
+  const got = run(files, []);
+  if (got.status !== 0) wrong.push(`vitest exited ${got.status} on ${files.join(", ")}`);
   for (const file of files) {
-    const all = old.cases.filter((c) => c.file.endsWith(`/${file}`));
+    const all = got.cases.filter((c) => c.file.endsWith(`/${file}`));
     const ok = all.filter((c) => c.state === "passed").length;
-    if (ok !== all.length || ok < measure.old[file])
-      wrong.push(`${file}: ${ok} of ${all.length} passed, at least ${measure.old[file]} declared`);
-    console.log(`${id}: ${ok}/${all.length} earlier cases passed in ${file}`);
+    if (ok !== all.length || ok < least[file])
+      wrong.push(`${file}: ${ok} of ${all.length} passed, at least ${least[file]} declared`);
+    console.log(`${id}: ${ok}/${all.length} cases passed in ${file}`);
   }
+  return files;
+}
+if (measure.also) whole(measure.also);
+if (measure.old) {
+  const files = whole(measure.old);
   const base = execFileSync("git", ["merge-base", "HEAD", "origin/main"], { encoding: "utf8" });
   const edited = execFileSync("git", ["diff", "--name-only", base.trim(), "--", ...files], {
     encoding: "utf8",
