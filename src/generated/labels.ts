@@ -219,6 +219,8 @@ export const LABELS = {
   SaveValueAlias: {"pref": "Lưu cách viết"},
   MatchPendingUnits: {"pref": "Khớp với danh mục"},
   AssignPendingUnitProject: {"pref": "Gán dự án"},
+  LinkPendingSubdivision: {"pref": "Nối danh mục"},
+  UnlinkPendingSubdivision: {"pref": "Gỡ nối"},
   CompanyMadeProject: {"pref": "Sàn tự tạo"},
   InCatalog: {"pref": "Trong danh mục"},
   RetireItem: {"pref": "Ngừng dùng"},

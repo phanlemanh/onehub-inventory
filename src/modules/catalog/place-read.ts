@@ -1,14 +1,9 @@
-// The shared catalog read by place (row DT-6, them-can-theo-vi-tri; decision 0095): its projects, the towers or rows of a
-// project, and the units of those towers. Which words fit a tower, and which spellings are one tower, is the listings
-// module's rule (unit-place.ts, unit-place-read.ts); here are only the reads, on the caller's client.
+// The shared catalog read by place (row DT-6, them-can-theo-vi-tri; decision 0095): the towers or rows of a project, and
+// the units of those towers. Which words fit a tower, and which spellings are one tower, is the listings module's rule
+// (unit-place.ts, unit-place-read.ts); here are only the reads, on the caller's client.
 import { LOW_RISE_SUB_TYPES } from "./low-rise";
 import type { QueryClient } from "./read-units";
 import { readLowRiseCode, readUnitCode, tidyCode } from "./unit-code";
-
-export interface PlaceProjectRow {
-  subdivisionKey: string;
-  name: string;
-}
 
 export interface PlaceBuildingRow {
   buildingKey: string;
@@ -30,17 +25,6 @@ export interface RowlessUnitRow {
   upi: string;
   unitNumber: string;
   codes: string[];
-}
-
-/** Every project of the catalog. */
-export async function readPlaceProjects(c: QueryClient): Promise<PlaceProjectRow[]> {
-  const { rows } = await c.query(
-    "select slug, name from catalog_nodes where node_type = 'project' order by slug",
-  );
-  return (rows as { slug: string; name: string }[]).map((r) => ({
-    subdivisionKey: r.slug,
-    name: r.name,
-  }));
 }
 
 /** The towers and rows of the catalog, or of one project. */

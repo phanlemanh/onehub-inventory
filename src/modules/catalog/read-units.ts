@@ -44,6 +44,8 @@ export interface CatalogUnitRead
       | "propertySubType"
     > {
   subdivisionName: string;
+  /** Row DT-11: the project's key. Two projects may have one name, so whoever puts units together goes by this. */
+  subdivisionKey?: string;
   complexName?: string;
   /** Row BH-2: the active codes the reading company gave the unit, newest first; absent when it has none. */
   companyCodes?: string[];
@@ -77,6 +79,7 @@ interface Row {
   direction_faces: string | null;
   property_sub_type: Unit["propertySubType"];
   subdivision_name: string;
+  subdivision_key?: string;
   complex_name: string | null;
   company_codes?: string[] | null;
   catalog_codes?: string[] | null;
@@ -87,7 +90,7 @@ interface Row {
 
 const READ_UNITS = `
   select u.upi, u.unit_number, u.building_name, u.floor, u.living_area, u.bedrooms_total, u.direction_faces,
-         u.property_sub_type, p.name as subdivision_name, c.name as complex_name,
+         u.property_sub_type, p.name as subdivision_name, u.subdivision_key, c.name as complex_name,
          ${Object.values(KIND_COLUMNS)
            .map(([column]) => `u.${column}`)
            .join(", ")},
@@ -145,6 +148,7 @@ function toRead(r: Row): CatalogUnitRead {
     unitNumber: r.unit_number,
     ...(r.building_name !== null ? { buildingName: r.building_name } : {}),
     subdivisionName: r.subdivision_name,
+    ...(r.subdivision_key ? { subdivisionKey: r.subdivision_key } : {}),
     ...(r.complex_name ? { complexName: r.complex_name } : {}),
     ...(r.floor !== null ? { floor: r.floor } : {}),
     ...(r.living_area !== null ? { livingArea: Number(r.living_area) } : {}),

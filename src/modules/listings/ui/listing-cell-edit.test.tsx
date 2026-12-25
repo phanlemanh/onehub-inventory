@@ -18,7 +18,12 @@ import { LABELS } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
 import { formatMoney, statusLabel } from "@/lib/format";
 
-import type { ListingSaveDoor, SaveOutcome } from "../save-door";
+import {
+  applyChange,
+  type ListingSaveDoor,
+  type SaveOutcome,
+  type SaveRequest,
+} from "../save-door";
 
 import { CELL_EDIT_COPY, cellEditLabels } from "./cell-edit-copy";
 import type { InventoryField } from "./inventory-rows";
@@ -261,11 +266,18 @@ const LISTING: Listing = {
   version: 1,
 };
 
+/** The door as the server is: a save answers with the listing after the change it was sent, one version on. */
 function hookWith(answers: SaveOutcome["kind"][]) {
-  const save = vi.fn(async (): Promise<SaveOutcome> => {
+  let kept = LISTING;
+  const save = vi.fn(async (request: SaveRequest): Promise<SaveOutcome> => {
     const kind = answers.shift() ?? "saved";
+    if (kind === "saved") {
+      const next = applyChange(kept, request.change, request.at);
+      if (!next.ok) return { kind: "invalid", why: next.why };
+      kept = next.listing;
+    }
     return kind === "saved"
-      ? { kind, listing: { ...LISTING, version: 2 } }
+      ? { kind, listing: kept }
       : kind === "invalid"
         ? { kind, why: { rule: "locked" } }
         : ({ kind } as SaveOutcome);

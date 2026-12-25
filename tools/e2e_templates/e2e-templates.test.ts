@@ -1043,11 +1043,11 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     369,
     "async function seriousViolations(page: Page): Promise<string[]> {",
   ],
-  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 387, "}"],
-  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 766, "if (open) await openDisplay(page);"],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 393, "}"],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 777, "if (open) await openDisplay(page);"],
   [
     "tests/e2e-db/luoi-mot-kieu.spec.ts",
-    1095,
+    1107,
     'await expect(page.locator("[data-record-beside]")).toHaveCount(1);',
   ],
   ["tests/e2e-db/mot-cho-cai-dat.spec.ts", 121, "await frames();"],
@@ -1111,7 +1111,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   ["tests/e2e-db/thap-tang.spec.ts", 70, "async function still(page: Page): Promise<void> {"],
   ["tests/e2e-db/vp13.spec.ts", 124, "await frames();"],
-  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 64, "await regionReady(page);"],
+  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 68, "await regionReady(page);"],
   ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 571, ");"],
   [
     "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
@@ -1139,7 +1139,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   [
     "tests/e2e/ho-so-du-thong-tin.spec.ts",
-    324,
+    328,
     "async function seriousViolations(page: Page): Promise<string[]> {",
   ],
   [

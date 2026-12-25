@@ -1,0 +1,35 @@
+{
+  "unit": {
+    "src/components/candidate/row-actions.test.tsx": 18,
+    "src/modules/company-config/ui/layer-cell-edit.test.tsx": 11,
+    "src/modules/company-config/ui/layer-screen.test.tsx": 24,
+    "src/modules/listings/add-listing.test.ts": 10,
+    "src/modules/listings/unit-search.test.ts": 5,
+    "tests/company-layer-route.test.ts": 16,
+    "tests/danh-muc-thap-tang.test.ts": 20,
+    "tests/du-an-cho-khop-gan.test.tsx": 14,
+    "tests/du-an-cho-khop-man.test.tsx": 35,
+    "tests/du-an-cho-khop-o.test.tsx": 12,
+    "tests/du-an-cho-khop.test.ts": 25,
+    "tests/luoi-mot-kieu.test.tsx": 21,
+    "tests/mot-cho-cai-dat.test.ts": 12,
+    "tests/ten-du-an-cot.test.ts": 5,
+    "tests/ten-du-an-danh-muc.test.ts": 10,
+    "tests/them-can-canh-trang-khach.test.ts": 5,
+    "tests/them-can-gan-dung.test.ts": 27,
+    "tests/them-can-kiem.test.ts": 12,
+    "tests/them-can-mo-hinh.test.ts": 5,
+    "tests/them-can-tren-luoi.test.ts": 55,
+    "tests/vp13-trong.test.tsx": 12
+  },
+  "db": {
+    "tests/db/can-cho-khop-muon-du-an.db.test.ts": 4,
+    "tests/db/danh-muc-thap-tang.db.test.ts": 26,
+    "tests/db/danh-muc.db.test.ts": 20,
+    "tests/db/du-an-cho-khop.db.test.ts": 46,
+    "tests/db/lop-rieng.db.test.ts": 13,
+    "tests/db/ten-du-an-can-cho.db.test.ts": 10,
+    "tests/db/them-can-tren-luoi.db.test.ts": 9,
+    "tests/db/them-can.db.test.ts": 16
+  }
+}

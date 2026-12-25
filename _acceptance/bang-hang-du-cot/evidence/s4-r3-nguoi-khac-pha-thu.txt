@@ -1,0 +1,116 @@
+# Phá từng phần của luật, chạy bảng «người khác vừa đổi căn» (74 ca; bản phá cuối chạy sau khi thêm ca thứ 74); mỗi bản phá phải đỏ
+
+## Bỏ phép so «người khác đã đổi»
+× khac-answer: three cells, one after the other, at write 1
+× khac-answer: three cells, one after the other, at write 2
+× khac-page: three cells, one after the other, at write 1
+× khac-page: three cells, one after the other, at write 2
+× khac-answer: undo of one cell, behind another cell's edit, at write 2
+× khac-answer: undo of one cell, behind another cell's edit, at write 3
+× khac-page: undo of one cell, behind another cell's edit, at write 2
+× khac-page: undo of one cell, behind another cell's edit, at write 3
+× khac-answer: undo of a block, last cell first, at write 4
+× khac-answer: undo of a block, last cell first, at write 5
+× khac-page: undo of a block, last cell first, at write 4
+× khac-page: undo of a block, last cell first, at write 5
+× khac-khoi-answer: a pasted block, at write 1
+× khac-khoi-answer: a pasted block, at write 2
+× khac-khoi-page: a pasted block, at write 1
+× khac-khoi-page: a pasted block, at write 2
+× khac-xen-answer: the price edited in the middle of a block, at write 1
+× khac-xen-answer: the price edited in the middle of a block, at write 2
+× khac-xen-page: the price edited in the middle of a block, at write 1
+× khac-xen-page: the price edited in the middle of a block, at write 2
+× khac-thu-lai: «Thử lại» after a block's undo met their change sends exactly the cells it named
+× khac-thu-lai-chua-thay: «Thử lại» pressed before their change is on the screen writes nothing over it
+× khac-o-mo-da-go: T typed in an editor opened before, answer
+× khac-o-mo-da-go: T typed in an editor opened before, page
+× khac-o-mo-da-go: G typed in an editor opened before, answer
+× khac-o-mo-da-go: G typed in an editor opened before, page
+× khac-o-mo-chon: a value picked from a list opened before, answer
+× khac-xem-truoc: a block applied from a preview opened before, answer
+× khac-hop-hoi: a status move answered in a dialog opened before, answer
+× khac-o-mo-chon: a value picked from a list opened before, page
+× khac-xem-truoc: a block applied from a preview opened before, page
+× khac-hop-hoi: a status move answered in a dialog opened before, page
+× khac-goi-chi-ghi: a call that is only noted keeps the version; the edits behind a conflict still end
+× khac-san-sang: the record's «ready» behind a cell's edit is not sent over their change; pressed after, it is
+      Tests  34 failed | 39 passed (73)
+
+## Không nhớ các lần lưu của chính mình
+× khac-answer: three cells, one after the other, at write 2
+× khac-answer: three cells, one after the other, at write 3
+× khac-page: three cells, one after the other, at write 2
+× khac-page: three cells, one after the other, at write 3
+× khac-khong-ai: three cells, one after the other, the page only reads the person's own saves early
+× khac-answer: undo of one cell, behind another cell's edit, at write 3
+× khac-answer: undo of one cell, behind another cell's edit, at write 4
+× khac-page: undo of one cell, behind another cell's edit, at write 3
+× khac-page: undo of one cell, behind another cell's edit, at write 4
+× khac-khong-ai: undo of one cell, behind another cell's edit, the page only reads the person's own saves early
+× khac-answer: undo of a block, last cell first, at write 4
+× khac-answer: undo of a block, last cell first, at write 5
+× khac-answer: undo of a block, last cell first, at write 6
+× khac-page: undo of a block, last cell first, at write 4
+× khac-page: undo of a block, last cell first, at write 5
+× khac-page: undo of a block, last cell first, at write 6
+× khac-khong-ai: undo of a block, last cell first, the page only reads the person's own saves early
+× khac-khoi-answer: a pasted block, at write 2
+× khac-khoi-answer: a pasted block, at write 3
+× khac-khoi-page: a pasted block, at write 2
+× khac-khoi-page: a pasted block, at write 3
+× khac-khoi-own: a pasted block, at write 1
+× khac-khoi-own: a pasted block, at write 2
+× khac-khoi-own: a pasted block, at write 3
+× khac-xen-answer: the price edited in the middle of a block, at write 2
+× khac-xen-answer: the price edited in the middle of a block, at write 3
+× khac-xen-page: the price edited in the middle of a block, at write 2
+× khac-xen-page: the price edited in the middle of a block, at write 3
+× khac-xen-own: the price edited in the middle of a block, at write 1
+× khac-xen-own: the price edited in the middle of a block, at write 2
+× khac-xen-own: the price edited in the middle of a block, at write 3
+× khac-thu-lai: «Thử lại» after a block's undo met their change sends exactly the cells it named
+× khac-thu-lai-chua-thay: «Thử lại» pressed before their change is on the screen writes nothing over it
+× khac-o-mo-da-go: T typed in an editor opened before, own
+× khac-o-mo-da-go: G typed in an editor opened before, own
+× khac-o-mo-chon: a value picked from a list opened before, own
+× khac-xem-truoc: a block applied from a preview opened before, own
+× khac-hop-hoi: a status move answered in a dialog opened before, own
+      Tests  38 failed | 35 passed (73)
+
+## Hoàn tác khối không ghi lúc bấm
+× khac-answer: undo of a block, last cell first, at write 4
+× khac-answer: undo of a block, last cell first, at write 5
+× khac-page: undo of a block, last cell first, at write 4
+× khac-page: undo of a block, last cell first, at write 5
+× khac-thu-lai: «Thử lại» after a block's undo met their change sends exactly the cells it named
+× khac-thu-lai-chua-thay: «Thử lại» pressed before their change is on the screen writes nothing over it
+      Tests  6 failed | 67 passed (73)
+
+## Ô sửa không nhớ lúc mở
+× khac-o-mo-da-go: T typed in an editor opened before, answer
+× khac-o-mo-da-go: T typed in an editor opened before, page
+× khac-o-mo-da-go: G typed in an editor opened before, answer
+× khac-o-mo-da-go: G typed in an editor opened before, page
+× khac-o-mo-chon: a value picked from a list opened before, answer
+× khac-o-mo-chon: a value picked from a list opened before, page
+      Tests  6 failed | 67 passed (73)
+
+## Hộp xem trước không nhớ lúc mở
+× khac-xem-truoc: a block applied from a preview opened before, answer
+× khac-xem-truoc: a block applied from a preview opened before, page
+      Tests  2 failed | 71 passed (73)
+
+## Ô chữ không gõ gì, bấm ra ngoài vẫn ghi
+× khac-o-mo-khong-go: T open and nothing typed, pressed away, answer
+× khac-o-mo-khong-go: T open and nothing typed, pressed away, page
+× khac-o-mo-khong-go: G open and nothing typed, pressed away, answer
+× khac-o-mo-khong-go: G open and nothing typed, pressed away, page
+× khac-o-mo-gui-lai: T open on an edit of one's own that then fails, chỉ bấm ra ngoài
+× khac-o-mo-gui-lai: G open on an edit of one's own that then fails, chỉ bấm ra ngoài
+      Tests  6 failed | 67 passed (73)
+
+## Ô sửa đi thẳng sang căn khác không bắt đầu lại
+× khac-o-sang-o: an editor goes straight from a price to T of another unit and starts afresh there
+× khac-o-sang-o: an editor goes straight from a price to G of another unit and starts afresh there
+      Tests  2 failed | 72 passed (74)

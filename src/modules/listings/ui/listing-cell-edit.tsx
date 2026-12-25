@@ -4,7 +4,7 @@
 // chose (Hỏi-4): the input sits in the cell, and one line right under the cell reads the price back, says what was
 // not understood, or asks again on a big change. A move to Closed or Withdrawn asks what it needs in a dialog.
 // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
@@ -55,6 +55,7 @@ import {
   word,
   type CellEditLabels,
 } from "./cell-edit-copy";
+import { floorFits } from "./attribute-cells";
 import { UNIT_ATTRIBUTE_COPY, attributeInput } from "./unit-attribute-copy";
 
 /** The writes an editor asks for; the grid applies them through the save door and offers «Hoàn tác». */
@@ -106,6 +107,7 @@ function PriceEditor({
 }) {
   const previous = (session.row["Listing.listPrice"] as number | null) ?? null;
   const [text, setText] = useState(session.initialText ?? (previous ? exactNumber(previous) : ""));
+  const [typed, setTyped] = useState(session.initialText !== undefined);
   const [asking, setAsking] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const read = readPrice(text);
@@ -121,7 +123,8 @@ function PriceEditor({
     save(read.value, move);
   };
   // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
-  useSaveOnAway(() => submit());
+  // Nothing typed: the words are the value of when the editor opened, not a wish to write it over a newer one.
+  useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -148,6 +151,7 @@ function PriceEditor({
           aria-invalid={error || emptyTried || undefined}
           aria-describedby="cell-edit-line"
           onChange={(event) => {
+            setTyped(true);
             setText(event.target.value);
             setTried(false);
           }}
@@ -308,6 +312,8 @@ export interface CustomCellField {
   header: string;
   kind: CustomKind;
   options: readonly string[];
+  /** The words a choice shows for each option, when the options are codes (row 3i); absent, an option is its own word. */
+  labels?: Readonly<Record<string, string>>;
   key?: string;
   limit?: number;
   /** Row 3h: the cell is one of the listing's unit attributes, read by its own reader; empty takes the catalog again. */
@@ -363,6 +369,7 @@ function CustomTextEditor({
           ? ""
           : COPY.customShown(field.kind, stored)),
   );
+  const [typed, setTyped] = useState(session.initialText !== undefined);
   const [tried, setTried] = useState(false);
   const read: CustomRead | { ok: false; problem: AttributeProblem } = own
     ? readAttribute(own, text)
@@ -378,7 +385,8 @@ function CustomTextEditor({
     if (!sameCustomValue(read.value, stored)) save(read.value);
   };
   // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
-  useSaveOnAway(() => submit());
+  // Nothing typed: the words are the value of when the editor opened, not a wish to write it over a newer one.
+  useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -406,6 +414,7 @@ function CustomTextEditor({
           aria-invalid={problem ? true : undefined}
           aria-describedby="cell-edit-line"
           onChange={(event) => {
+            setTyped(true);
             setText(event.target.value);
             setTried(false);
           }}
@@ -454,6 +463,11 @@ function CustomTextEditor({
   );
 }
 
+/** A list longer than the room under its cell moves up by what would go off the screen (row 3i). */
+const LIST_SHIFT = {
+  "--list-shift": "min(0px, calc(var(--available-height) - 100%))",
+} as CSSProperties;
+
 /** A choice of a single choice or yes/no field: the list of values, then «Chưa có» to clear it (row 3g). */
 function CustomChoiceEditor({
   session,
@@ -475,7 +489,7 @@ function CustomChoiceEditor({
           { value: true, text: GRID_COPY.yes },
           { value: false, text: GRID_COPY.no },
         ]
-      : field.options.map((o) => ({ value: o, text: o }))),
+      : field.options.map((o) => ({ value: o, text: field.labels?.[o] ?? o }))),
     { value: null, text: attribute ? attribute.noneText : COPY.customNone },
   ];
   const pick = (value: string | boolean | null) => {
@@ -494,7 +508,8 @@ function CustomChoiceEditor({
         field.header,
         String(session.row["Listing.unitNumber"] ?? ""),
       )}
-      className="absolute top-0 flex max-h-72 w-max min-w-(--anchor-width) flex-col items-start gap-0.5 overflow-y-auto rounded-md border bg-popover p-1 shadow-md ring-2 ring-primary group-data-[edge=end]/cell-editor:right-0 group-data-[edge=start]/cell-editor:left-0"
+      style={LIST_SHIFT}
+      className="absolute top-0 flex max-h-72 translate-y-(--list-shift) w-max min-w-(--anchor-width) flex-col items-start gap-0.5 overflow-y-auto rounded-md border bg-popover p-1 shadow-md ring-2 ring-primary group-data-[edge=end]/cell-editor:right-0 group-data-[edge=start]/cell-editor:left-0"
     >
       {values.map((o, index) => (
         <Button
@@ -504,8 +519,9 @@ function CustomChoiceEditor({
           size="sm"
           role="option"
           aria-selected={
-            field.attribute && o.value === null
-              ? !attribute?.hasOwn
+            // A cell that follows the catalog shows the catalog's value, and its one choice is the catalog's.
+            field.attribute && !attribute?.hasOwn
+              ? o.value === null
               : sameCustomValue(o.value, stored)
           }
           autoFocus={index === 0}
@@ -735,6 +751,12 @@ export function lockedReasons(
   row: GridRow,
   /** The company's own columns of the grid (row 3g): a closed or withdrawn listing keeps their values too. */
   customFields: readonly string[] = [],
+  /** Row 3i, on a grid with the floor column: the words of the types, and the titles of the two columns. */
+  attributes?: {
+    subTypes: Readonly<Record<string, string>>;
+    typeHeader: string;
+    floorHeader: string;
+  },
 ): GridRow["locked"] {
   const status = row["Listing.standardStatus"] as ListingStandardStatus;
   const name = statusLabel(status, row.transaction);
@@ -748,5 +770,12 @@ export function lockedReasons(
     locked["Listing.feeInclusion"] = COPY.lockedClosed(name);
   }
   if (statusLocked(status)) locked["Listing.standardStatus"] = COPY.lockedFinal(name);
+  const subType = row["Unit.propertySubType"];
+  if (attributes && !locked["Unit.floor"] && !floorFits(subType as string | null | undefined)) {
+    const word = attributes.subTypes[String(subType ?? "")];
+    locked["Unit.floor"] = word
+      ? COPY.lockedNoFloor(word, attributes.floorHeader)
+      : COPY.lockedNoType(attributes.typeHeader);
+  }
   return Object.keys(locked).length > 0 ? locked : undefined;
 }

@@ -214,17 +214,20 @@ export function FormDialog({
             : {})}
       >
         <form ref={watchForm} onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <DialogHeader>
-            {badge ? (
-              <div className="flex flex-wrap items-center gap-2">
+          {/* The × (CornerClose) stands over this corner: the heading ends before it, however its words break. */}
+          <div className="pe-6">
+            <DialogHeader>
+              {badge ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <DialogTitle>{title}</DialogTitle>
+                  {badge}
+                </div>
+              ) : (
                 <DialogTitle>{title}</DialogTitle>
-                {badge}
-              </div>
-            ) : (
-              <DialogTitle>{title}</DialogTitle>
-            )}
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
+              )}
+              <DialogDescription>{description}</DialogDescription>
+            </DialogHeader>
+          </div>
           <MissingContext.Provider value={shown}>{children}</MissingContext.Provider>
           {shown
             .filter((m) => !m.field)

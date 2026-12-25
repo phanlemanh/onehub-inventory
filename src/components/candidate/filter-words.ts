@@ -9,7 +9,7 @@ import type { TypedColumn } from "./column-kind";
 import { GRID_COPY } from "./grid-copy";
 import {
   columnCellText,
-  filterModeFor,
+  filterModeOf,
   readNumberRule,
   type ColumnFilter,
   type NumberClause,
@@ -111,7 +111,7 @@ export function filterWords(
   filter: ColumnFilter,
   context: FilterWordsContext,
 ): string {
-  const mode = filterModeFor(column.kind);
+  const mode = filterModeOf(column);
   if (mode === "values") {
     const chosen = typeof filter === "string" ? [filter] : filter;
     return chosen.map((value) => valueLabel(column, value, context.options ?? [])).join(WORDS.or);
