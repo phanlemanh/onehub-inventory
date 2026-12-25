@@ -166,11 +166,19 @@ scene("E2 · khách mua: không có nút nào, và cửa từ chối", 240_000, 
   // The same screen has it for an owner, so that a page without any of it does not pass.
   await visit(G, `/contacts?record=${seller.contactId}`);
   await expect(button(G, LOOK)).toBeVisible();
+  /** What is known on Zalo has come: from here on, no button is an answer and not a page still being drawn. */
+  const known = () =>
+    expect(G.locator('tr, [role="row"]').filter({ hasText: seller.name }).first()).toContainText(
+      "Chưa tìm",
+      { timeout: SEEN_MS },
+    );
   await visit(G, `/contacts?record=${buyer.contactId}`);
   await expect(record(G)).toBeVisible();
+  await known();
   for (const name of [LOOK, INVITE])
     await expect(button(G, name), `a buyer can be looked up or invited: ${name}`).toHaveCount(0);
   await visit(G, "/contacts");
+  await known();
   await G.getByRole("row")
     .filter({ hasText: buyer.name })
     .getByRole("button", { name: `Việc với ${buyer.name}` })
@@ -179,6 +187,8 @@ scene("E2 · khách mua: không có nút nào, và cửa từ chối", 240_000, 
   await expect(G.getByRole("menuitem", { name: LOOK }), "a buyer can be looked up").toHaveCount(0);
   await openInbox(G);
   await search(G).fill(buyer.name);
+  // Said only once everybody was asked for.
+  await expect(G.getByText("Không có cuộc nào khớp").first()).toBeVisible({ timeout: SEEN_MS });
   await expect(button(G, LOOK), "a buyer can be looked up").toHaveCount(0);
 
   const before = await written(w);

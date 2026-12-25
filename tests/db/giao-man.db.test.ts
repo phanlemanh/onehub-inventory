@@ -27,8 +27,10 @@ import {
 import {
   as,
   bring,
+  carryOut,
   connect,
   contact,
+  conversationOf,
   disconnect,
   disown,
   HASH_2,
@@ -346,9 +348,22 @@ it("somebody unknown who wrote stands in the list of a team lead beside the owne
 // Row ZL-8a names them later, to whoever may know a buyer; until then nobody is told that this is one.
 it("a buyer of the contacts who writes is somebody unknown too, and is answered (AC-6)", async () => {
   const w = await make("khach_mua");
-  const buyer = await contact(w, ["0900000008"]);
+  const phone = "0900000008";
+  const buyer = await contact(w, [phone]);
   await changeContact(w, buyer, "contact_types = $2", "{Buyer}");
-  const talked = await stranger(w, "u-mua");
+  /** They write, and Zalo gives the number of their profile: the number of that contact. */
+  const shows = async (user: string) => {
+    const id = await stranger(w, user);
+    const profile = await one<{ id: string }>(
+      w,
+      "select id from messaging_tasks where kind = 'read-profile' and zalo_user = $1",
+      [user],
+    );
+    await carryOut(w, profile.id, { outcome: "done", kind: "read-profile", phone });
+    return { id, of: (await conversationOf(w, user)).contact_id };
+  };
+  const { id: talked, of } = await shows("u-mua");
+  expect(of, "the contact of a buyer is tied to the conversation").toBeNull();
   const { conversations } = await list(w, "TL");
   expect(conversations, "a buyer who wrote is nowhere").toHaveLength(1);
   expect(conversations[0]).toMatchObject({
@@ -359,6 +374,9 @@ it("a buyer of the contacts who writes is somebody unknown too, and is answered 
   expect(await send(w, "TL", talked, "Chào anh/chị")).toMatchObject({
     taskId: expect.any(String),
   });
+  // The number does lead to that contact: once they own a unit too, whoever shows it is recognised.
+  await unit(w, "LA", buyer);
+  expect((await shows("u-chu")).of, "the number leads to nobody").toBe(buyer);
 });
 
 it("a contact that was removed takes its conversation out of every list, as before this row", async () => {
