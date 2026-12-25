@@ -128,6 +128,17 @@ const BREAKS = [
   ],
   [
     "E2",
+    "a name that went leaves no way to see it again",
+    ["no way to see the name again"],
+    [
+      "src/modules/messaging/ui/person/person.tsx",
+      "const canLook = !typed?.looking && (!found || unnamed) && !missed;",
+      "const canLook = !typed?.looking && !found && !missed;",
+    ],
+    unit("src/modules/messaging/ui/person/person.test.tsx", "drawn again"),
+  ],
+  [
+    "E2",
     "a lookup that failed while its block was away is never told",
     ["a failed press was never told"],
     [

@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { dropWorld, type World } from "./bang-quyen-world";
+import { stranger, without } from "./giao-world";
 import {
   contact,
   conversationOf,
+  eraseContact,
   inbox,
   look,
   lookUp,
@@ -79,6 +81,34 @@ describe("con lai gi sau 16 phut", () => {
     await poll(w);
     expect(await holding(w, ONE.slice(1))).toEqual([]);
     expect(await holding(w, "nguoi-la")).toEqual([]);
+  });
+
+  // Row ZL-3: `claimed_phone` is the one column of a conversation that holds a number, of what somebody unknown said of themselves.
+  // It goes with the erasure of the contact who has that number, though the conversation is somebody else's and stays.
+  describe.each([
+    ["as the rule is", false],
+    ["without the rule of migration 076", true],
+  ])("a number somebody unknown said is theirs, its contact erased, %s", (_what, broken) => {
+    it(broken ? "is still there: the scan sees it" : "is nowhere", async () => {
+      w = await inbox(broken ? "khai_pha" : "khai");
+      if (broken)
+        await without(
+          w,
+          "app.messaging_follow_contact()",
+          "update public.conversations v set claimed_phone = null, claimed_result = null",
+          "update public.conversations v set claimed_phone = v.claimed_phone",
+        );
+      const e = await contact(w, [ONE]);
+      const talking = await stranger(w, "nguoi-la");
+      await w.db.owner.query("update conversations set claimed_phone = $2 where id = $1", [
+        talking,
+        ONE,
+      ]);
+      expect(await holding(w, ONE.slice(1))).toEqual(["conversations"]);
+      await eraseContact(w, e);
+      expect(await holding(w, ONE.slice(1))).toEqual(broken ? ["conversations"] : []);
+      expect((await conversationOf(w, "nguoi-la")).id).toBe(talking);
+    });
   });
 });
 

@@ -2,6 +2,7 @@
 // Row ZL-4: what one press becomes when the network is slow, broken or asks again, and what is kept of an owner.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LABELS } from "@/generated/labels";
 import { NAME_MS, standing } from "../../relation";
 import { Drafts } from "../inbox/drafts";
 import { notFoundSentence } from "./copy";
@@ -521,6 +522,22 @@ describe("the number being typed", () => {
     },
   );
 
+  it("away again when the first two minutes are over: the second time away has two minutes of its own", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    const first = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    first();
+    await pass(NAME_MS - 10_000);
+    const second = people.typing("unit", "0900000001");
+    await pass(5_000);
+    second();
+    await pass(15_000);
+    expect(typed()?.end?.found, "cleared by the time away before").toBeDefined();
+    await pass(NAME_MS);
+    expect(typed()).toBeUndefined();
+  });
+
   it("never drawn again: nothing of the number is kept after two minutes", async () => {
     answers["GET /lookups/t1"] = FOUND;
     const gone = people.typing("unit", "0900000001");
@@ -911,6 +928,45 @@ describe("one press, one invitation", () => {
       expect(door.to("GET /relations/a")).toHaveLength(1);
     },
   );
+
+  // Row ZL-3: two contacts merged since, and only a lookup or a call says whose conversation it is.
+  it.each([
+    ["at the press", () => (answers["POST /invitations"] = refusal("locked"))],
+    [
+      "while it waited",
+      () => (answers["GET /tasks/t2"] = { state: "not-done", why: "locked" } as Answer),
+    ],
+  ])("locked by a merge, %s: what to do instead of pressing again", async (_when, lock) => {
+    lock();
+    void send();
+    await pass(0);
+    expect(box()?.problem).toBe(
+      `${LABELS.Contact.pref} này đã được gộp. Tìm lại trên ${LABELS.LeadSourceSocialZalo.pref} hoặc gọi chủ nhà trước khi mời.`,
+    );
+    expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
+  });
+  it("every reason the database refuses an invitation for is said in its own words", async () => {
+    const { notGoneSentence } = await import("./copy");
+    const { readdirSync, readFileSync } = await import("node:fs");
+    // The last body of a function in the migrations is the one that runs.
+    const bodyOf = (name: string) =>
+      readdirSync("db/migrations")
+        .sort()
+        .flatMap((file) => [
+          ...readFileSync(`db/migrations/${file}`, "utf8").matchAll(
+            new RegExp(`function app\\.${name}\\([^]*?\\$f\\$;`, "g"),
+          ),
+        ])
+        .at(-1)![0];
+    const reasons = ["messaging_refusal", "messaging_invite_refusal"].flatMap((name) =>
+      [...bodyOf(name).matchAll(/return '([a-z-]+)'/g)].map((m) => m[1]!),
+    );
+    expect(reasons).toEqual(expect.arrayContaining(["not-allowed", "locked", "asked"]));
+    // These close the box and are read off the state of the person; `old-account` is said as `wrong-account`.
+    const elsewhere = ["asked", "friend", "look-first", "never-wrote", "old-account"];
+    for (const why of reasons.filter((r) => !elsewhere.includes(r)))
+      expect(notGoneSentence(why), why).not.toBe(notGoneSentence("nobody said why"));
+  });
 
   it("the last place of the day was taken: the box stays, and so do the words", async () => {
     answers["POST /invitations"] = refusal("day-full");

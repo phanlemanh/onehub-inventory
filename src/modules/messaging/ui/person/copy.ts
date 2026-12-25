@@ -101,7 +101,7 @@ export const notFoundSentence = (why: string | undefined) =>
 
 /** Why an invitation did not go, or that nobody knows; the words of the greeting stay in both cases. */
 const NOT_GONE: Record<
-  NotDone | "number-changed" | "signed-out" | "unsure" | "signed-out-unsure",
+  NotDone | "locked" | "number-changed" | "signed-out" | "unsure" | "signed-out-unsure",
   string
 > = {
   refused: notGone(`${ZALO} từ chối lời mời này.`),
@@ -110,6 +110,8 @@ const NOT_GONE: Record<
   "not-allowed": notGone(NOT_DONE["not-allowed"]),
   "wrong-account": notGone(NOT_DONE["wrong-account"]),
   unsupported: notGone(NOT_DONE.unsupported),
+  // Row ZL-3: pressing again never opens it.
+  locked: `${LABELS.Contact.pref} này đã được gộp. Tìm lại trên ${ZALO} hoặc gọi ${OWNER} trước khi mời.`,
   "number-changed": NUMBER_CHANGED,
   "signed-out": `${FRAME_COPY.sessionExpired.title}. Bạn đăng nhập lại rồi mời.`,
   unsure: `${UNCLEAR} Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.`,

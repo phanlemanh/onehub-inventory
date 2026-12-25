@@ -1021,6 +1021,30 @@ describe("under the number of a new owner", () => {
     expect(door.to("POST /lookups/number")).toHaveLength(1);
   });
 
+  it("found, then drawn again: how things stand, and the button to see who it was", async () => {
+    const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    expect(typed()).toContain("[Tên] Z");
+    page.now(<p />);
+    await pass();
+    page.now(<Draft phone="0900 000 001" />);
+    expect(typed()).not.toContain("[Tên] Z");
+    expect(typed()).toContain("Chưa kết bạn");
+    expect(buttons(), "no way to see the name again").toEqual([LOOK]);
+    await press(LOOK);
+    expect(typed()).toContain("[Tên] Z");
+    expect(buttons()).toEqual([]);
+    expect(door.to("POST /lookups/number")).toHaveLength(2);
+  });
+
+  it("found, and two minutes gone: the button to see who it was", async () => {
+    show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    await pass(126_000);
+    expect(typed()).not.toContain("[Tên] Z");
+    expect(buttons(), "no way to see the name again").toEqual([LOOK]);
+  });
+
   it("the same number written another way keeps its answer", async () => {
     const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
     await press(LOOK);

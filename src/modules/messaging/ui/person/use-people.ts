@@ -44,6 +44,8 @@ type End = {
   found?: FoundView;
   /** When the name and the picture go, wherever they are shown by then. */
   until?: number;
+  /** They have gone: looking again is the way to see who it was. */
+  unnamed?: true;
   said?: string;
   missed?: true;
   /** Somebody unknown who wrote before: looking again says the same. */
@@ -77,7 +79,7 @@ const cardOf = ({ name, avatarUrl, conversationId, attached }: FoundView): Card 
 const nameless = (end: End): End => {
   if (!end.found) return end;
   const { name: _name, avatarUrl: _avatar, ...found } = end.found;
-  return { ...end, found };
+  return { ...end, found, unnamed: true };
 };
 /** What a lookup says of somebody, for as long as the server's own answer is missing. */
 export const viewOf = ({ attached, conversationId, relation }: FoundView): RelationView => ({
@@ -102,6 +104,8 @@ export class People {
   private blocks = new Map<string, number>();
   /** How many fields of a new owner are on the screen, by unit. */
   private fields = new Map<string, number>();
+  /** The time a field is off the screen now; each has its own two minutes. */
+  private away = new Map<string, object>();
   /** Saved while the lookup of their number was still on its way. */
   private savedAs = new Map<Typed, string>();
   /** The owners the server said are not this person's: only the server's own word brings one back. */
@@ -369,6 +373,7 @@ export class People {
   typing = (listingId: string, digits: string) => {
     const typed = this.state.typed[listingId];
     if (typed && typed.digits !== digits) this.type(listingId, null);
+    this.away.delete(listingId);
     this.fields.set(listingId, (this.fields.get(listingId) ?? 0) + 1);
     return () => {
       this.fields.set(listingId, this.fields.get(listingId)! - 1);
@@ -381,9 +386,12 @@ export class People {
     if (!typed || this.fields.get(listingId) !== 0) return;
     const { digits, end } = typed;
     if (end?.found) this.type(listingId, { digits, end: nameless(end) });
+    const away = {};
+    this.away.set(listingId, away);
     at(Date.now() + NAME_MS, () => {
-      const now = this.state.typed[listingId];
-      if (now?.digits === digits && this.fields.get(listingId) === 0) this.type(listingId, null);
+      if (this.away.get(listingId) !== away) return;
+      this.away.delete(listingId);
+      this.type(listingId, null);
     });
   }
 
