@@ -47,6 +47,7 @@ import { createListShareLinksHandler } from "@/modules/sharing/list-share-links"
 import { createChannelHandlers } from "@/modules/messaging/channel-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
+import { createReplyHandlers } from "@/modules/messaging/reply-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
 import {
@@ -102,7 +103,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // changeConversationStatus), 7 doors × 4 roles — 28.
 // Row ZL-4: looking owners up and asking them to be friends (findOwnerOnZalo with five more doors, sendFriendInvitation),
 // 6 doors × 4 roles — 24.
-const API_CELLS = 340;
+// Row ZL-6: reading an owner's reply, setting it aside and recording it (readOwnerReply with two doors, recordOwnerReply), and
+// the brokerage's switch (one more door of viewMessagingChannel, setReplyReading), 5 doors × 4 roles — 20.
+const API_CELLS = 360;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -257,6 +260,13 @@ async function apiWorld(suffix: string) {
   const people = createPeopleHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
+  });
+  const replies = createReplyHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+    limits: () => ({ shut: null, perDay: 1 }),
+    ask: { client: () => null, log: () => undefined, timeoutMs: 1 },
+    now: () => new Date(),
   });
   const messagingAt = `${ORIGIN}/api/v1/messaging`;
   // Row 2c: saved views through the identity module's shared door.
@@ -673,6 +683,16 @@ async function apiWorld(suffix: string) {
       case "GET /api/v1/messaging/relations/[contact]":
         // No id at all: past the role, a contact that is not the caller's own answers 403 too.
         return people.relation(req(`${messagingAt}/x`, "GET", undefined, cookie), "x");
+      case "POST /api/v1/messaging/conversations/[id]/reply":
+        return replies.open(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/reply/dismiss":
+        return replies.dismiss(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/reply/record":
+        return replies.record(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/reading":
+        return replies.reading(req(`${messagingAt}/reading`, "GET", undefined, cookie));
+      case "PUT /api/v1/messaging/reading":
+        return replies.setReading(req(`${messagingAt}/reading`, "PUT", {}, cookie));
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

@@ -2,13 +2,27 @@ import "server-only";
 
 // Server API of the messaging module (row ZL-1, decision 0093): the doors of a company admin on the brokerage's channel and
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
-import { actionDoor, serverPool, sessionDoor, withCompany } from "@/modules/identity/server";
+import {
+  actionDoor,
+  serverPool,
+  sessionDoor,
+  withCompany,
+  type DbClient,
+} from "@/modules/identity/server";
 
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import type { ZaloPeople } from "./relation";
 import { readZaloPeople } from "./relation-store";
+import {
+  createReplyHandlers,
+  readingLimits,
+  replyDefaults,
+  type ReplyHandlers,
+} from "./reply-http";
+import { readReading } from "./reply/switch";
+import type { ReadingView } from "./reply/view";
 import { createServiceHandler, errorCode } from "./service-http";
 
 export { readChannel } from "./channel-store";
@@ -39,9 +53,25 @@ let inbox: InboxHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/inbox, conversations, find and tasks. */
 export function inboxHandlers(): InboxHandlers {
-  inbox ??= createInboxHandlers({ door: actionDoor, withCompany });
+  inbox ??= createInboxHandlers({
+    door: actionDoor,
+    withCompany,
+    replies: () => ({ limits: readingLimits(), now: () => new Date() }),
+  });
   return inbox;
 }
+
+let replies: ReplyHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/conversations/[id]/reply and /reading (row ZL-6). */
+export function replyHandlers(): ReplyHandlers {
+  replies ??= createReplyHandlers({ door: actionDoor, withCompany, ...replyDefaults() });
+  return replies;
+}
+
+/** The switch of the brokerage as its page first shows it, by the same query as GET /api/v1/messaging/reading. */
+export const readReplyReading = (client: DbClient): Promise<ReadingView> =>
+  readReading(client, readingLimits(), new Date());
 
 let people: PeopleHandlers | undefined;
 

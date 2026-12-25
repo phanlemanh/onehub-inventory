@@ -13,6 +13,7 @@ import {
   readInbox,
   sendMessage,
 } from "./conversation-store";
+import type { OpenDeps } from "./reply/store";
 import { errorCode } from "./service-http";
 import { LIMITS } from "./service-protocol";
 import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
@@ -75,15 +76,37 @@ export const json = (req: Request) => req.json().catch(() => undefined);
 const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
 export const nothing = async () => undefined;
 
+/** Runs in one transaction of the person's brokerage, under the row rules. */
+export type Within = <T>(fn: (client: DbClient) => Promise<T>) => Promise<T>;
+
 /** One door of a person: who, then the body, then one transaction; `what` names it in the log. */
 export function personDoor(deps: InboxDeps, what: string) {
+  const apart = personDoorApart(deps, what);
+  return <Body>(
+    action: ActionName,
+    read: (req: Request) => Promise<unknown>,
+    body: z.ZodType<Body>,
+    run: (
+      client: DbClient,
+      id: string,
+      body: Body,
+      who: OpenedDoor["ctx"],
+    ) => Promise<object | Problem>,
+  ) =>
+    apart(action, read, body, (within, id, parsed, who) =>
+      within((client) => run(client, id, parsed, who)),
+    );
+}
+
+/** The same door for a call that waits for something outside between two transactions (row ZL-6). */
+export function personDoorApart(deps: InboxDeps, what: string) {
   const handler =
     <Body>(
       action: ActionName,
       read: (req: Request) => Promise<unknown>,
       body: z.ZodType<Body>,
       run: (
-        client: DbClient,
+        within: Within,
         id: string,
         body: Body,
         who: OpenedDoor["ctx"],
@@ -99,9 +122,8 @@ export function personDoor(deps: InboxDeps, what: string) {
         if (id !== null && !Id.safeParse(id).success) return error("not-found");
         const parsed = body.safeParse(await read(req));
         if (!parsed.success) return error("bad-request");
-        const result = await deps.withCompany(door.pool, door.ctx, (client) =>
-          run(client, id ?? "", parsed.data, door.ctx),
-        );
+        const within: Within = (fn) => deps.withCompany(door.pool, door.ctx, fn);
+        const result = await run(within, id ?? "", parsed.data, door.ctx);
         if (typeof result === "string") return error(result);
         // Refused by a rule of the conversation or of the day: the screen says which one.
         if ("refused" in result) return refused(result.refused);
@@ -114,13 +136,21 @@ export function personDoor(deps: InboxDeps, what: string) {
   return handler;
 }
 
-export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
+/** With `replies`, what row ZL-6 shows beside a conversation; without it nothing is read of the switch. */
+export function createInboxHandlers(
+  deps: InboxDeps & { replies?: () => Pick<OpenDeps, "limits" | "now"> },
+): InboxHandlers {
   const handler = personDoor(deps, "inbox");
   const list = handler("viewConversations", nothing, Nothing, (client) => readInbox(client));
   const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
     findOwner(client, body),
   );
-  const open = handler("viewConversations", query, Page, readConversation);
+  const replies =
+    deps.replies ??
+    (() => ({ limits: { shut: "no-key", perDay: 0 }, now: () => new Date() }) as const);
+  const open = handler("viewConversations", query, Page, (client, contactId, page) =>
+    readConversation(client, contactId, page, replies()),
+  );
   return {
     list: (req) => list(req, null),
     open: (req, id) => {
