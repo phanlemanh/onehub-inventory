@@ -85,6 +85,8 @@ const PARTS = [
   "_acceptance/noi-zalo-cua-san/decisions.jsonl",
   // Row ZL-2: the owner's answer of 24/12 holds the conversation and its entries that no one adds, edits or removes by hand.
   "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
+  // Row ZL-4: the owner's answer of 25/12 holds what is known of an owner on the chat app, seen only by who keeps the unit.
+  "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
