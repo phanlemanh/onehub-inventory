@@ -28,12 +28,16 @@ export interface ListingDetails {
 
 /** What the grid lends the record to edit it: its one write, and the listing as last saved. */
 export interface DetailsEditApi {
-  /** `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. */
+  /**
+   * `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. `leaves` is told
+   * as the change is sent, which may be long after the press: the writes of one listing wait for each other.
+   */
   write: (
     id: string,
     change: ListingChange,
     at: string,
     via?: "record-ready",
+    leaves?: () => void,
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**

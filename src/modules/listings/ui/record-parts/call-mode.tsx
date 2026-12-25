@@ -265,21 +265,28 @@ export function CallMode({
       ...(next === "deal" ? {} : { deal: null }),
     });
 
-  const write = async (id: string, c: ListingChange): Promise<"saved" | Failed> => {
+  /** `leaves` is told as the call is sent: it may first wait for another save of the same listing. */
+  const write = async (
+    id: string,
+    c: ListingChange,
+    leaves: () => void,
+  ): Promise<"saved" | Failed> => {
     const at = new Date().toISOString();
     if (door) {
+      leaves();
       const out = await door.save({ id, version: listing.version, change: c, at });
       return out.kind === "saved"
         ? "saved"
         : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
     }
     if (api) {
-      const out = await api.write(id, c, at);
+      const out = await api.write(id, c, at, undefined, leaves);
       if (out === "saved") return out;
       const refusal = api.refusal?.(id);
       return failedOf(out === "fault" && refusal ? "invalid" : out, refusal);
     }
     const { httpSaveDoor } = await import("../http-save-door");
+    leaves();
     const out = await httpSaveDoor().save({ id, version: listing.version, change: c, at });
     return out.kind === "saved"
       ? "saved"
@@ -307,8 +314,11 @@ export function CallMode({
     setAsking(null);
     setFailed(null);
     const still = openings.sent();
-    const online = navigator.onLine;
-    const out = await write(listing.id, built.change);
+    // Asked as the call leaves, as the result sheet does; at the press only until then.
+    let online = navigator.onLine;
+    const out = await write(listing.id, built.change, () => {
+      online = navigator.onLine;
+    });
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {

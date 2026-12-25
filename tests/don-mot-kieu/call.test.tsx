@@ -806,6 +806,77 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       ).toHaveProperty("textContent", C.failed("conflict", w));
     });
 
+    /**
+     * The record's call opened again while its first save is on its way (row NQ-B): the second waits for the first. It is
+     * pressed with no network, which is there again when its turn comes, and its answer is lost.
+     */
+    it.each([
+      ["no-answer", look("offline")],
+      ["keep", C.failed("offline", w)],
+    ] as const)(
+      "the record's call pressed with no network, there again when it leaves (%s): it was sent, so look first",
+      async (pick, says) => {
+        const saved = () => Response.json({ listing: MOVED });
+        const answers = [saved, UNSURE["the connection lost"]!.answer, refusal];
+        const server = keepingServer(() => answers.shift()!());
+        await lent();
+        await act(async () => enterCallMode(HERE));
+        await click(choice("keep"));
+        await click(saveButton(false));
+        await click(q("[data-slot=call-cancel]"));
+        await act(async () => enterCallMode(HERE));
+        await click(choice(pick));
+        const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        try {
+          await click(saveButton(false));
+        } finally {
+          network.mockRestore();
+        }
+        expect(server.patches, "the second did not wait for the first").toBe(1);
+        await act(async () => server.reply());
+        await waitFor(() => expect(server.patches).toBe(2));
+        await act(async () => server.reply());
+        expect(
+          await screen.findByText(/^Chưa/),
+          "the network was asked at the press, not as the call left",
+        ).toHaveProperty("textContent", says);
+        await click(saveButton(false));
+        await act(async () => server.reply());
+        expect(server.patches).toBe(3);
+        await waitFor(() =>
+          expect(
+            q("[data-slot=call-failed]")?.textContent,
+            "the network was asked at the press, not as the call left",
+          ).toContain(look("offline")),
+        );
+      },
+    );
+
+    it("the record's call pressed with a network, gone when its turn comes: nothing is sent, so saving again is right", async () => {
+      const server = keepingServer(() => Response.json({ listing: MOVED }));
+      await lent();
+      await act(async () => enterCallMode(HERE));
+      await click(choice("keep"));
+      await click(saveButton(false));
+      await click(q("[data-slot=call-cancel]"));
+      await act(async () => enterCallMode(HERE));
+      await click(choice("no-answer"));
+      await click(saveButton(false));
+      const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      try {
+        await act(async () => server.reply());
+        await waitFor(() =>
+          expect(
+            q("[data-slot=call-failed]")?.textContent,
+            "a call that never left is told as one that may be saved",
+          ).toBe(C.failed("offline", w)),
+        );
+        expect(server.patches).toBe(1);
+      } finally {
+        network.mockRestore();
+      }
+    });
+
     it("left before the refusal came: the sentence told names the unit", async () => {
       const answers = [UNSURE["the connection lost"]!.answer, refusal];
       const server = keepingServer(() => answers.shift()!());

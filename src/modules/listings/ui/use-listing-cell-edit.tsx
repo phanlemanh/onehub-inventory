@@ -882,11 +882,18 @@ export function useListingCellEdit({
   ) : null;
   // The record's details (row 3g) are no column of the grid; their save moves the row's confirmed time like any edit.
   const writeListing = useCallback(
-    async (id: string, change: ListingChange, at: string, via?: "record-ready") => {
+    async (
+      id: string,
+      change: ListingChange,
+      at: string,
+      via?: "record-ready",
+      leaves?: () => void,
+    ) => {
       const edit: WaitingEdit = { change, at };
       lent.current.set(id, [...(lent.current.get(id) ?? []), edit]);
       const ready = () => {
         before.current.set(id, heldOf(id));
+        leaves?.();
         return undefined;
       };
       const written = await write(id, change, at, { ready, ...(via ? { via } : {}) }).finally(
