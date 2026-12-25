@@ -1,10 +1,11 @@
 // Every way of getting this row wrong that evals.yaml names under «Chiều đỏ», as a change to the product, the test that has to turn red
-// and the message it has to say. A break of a function changes the last migration that defines it.
+// and the message it has to say. A break of a function or of a policy names it, and changes the last migration that defines it (di-tru.ts).
+import { LAST } from "./di-tru.ts";
+
+const fn = (name) => `function app.${name}`;
 const M2 = "db/migrations/072_hop_thu_zalo.sql";
 const M4 = "db/migrations/074_giao_va_quyen_hop_thu.sql";
-const M5 = "db/migrations/075_giao_cuoc.sql";
 const M6 = "db/migrations/076_khoa_va_xac_nhan.sql";
-const M7 = "db/migrations/077_noi_hop_thu_voi_quan_he.sql";
 const db = (name) => `tests/db/${name}.db.test.ts`;
 const UI = "src/modules/messaging/ui/inbox";
 
@@ -53,7 +54,7 @@ export const BREAKS = [
     of: "E1",
     name: "a unit in the name of somebody locked counts as looked after",
     want: "conversation in no place",
-    edits: [[M4, WORKING, WORKING.replace("m.locked_at is null and ", "")]],
+    edits: [[fn("messaging_in_charge"), WORKING, WORKING.replace("m.locked_at is null and ", "")]],
     check: [WHO, "the keeper is locked, handed over"],
   },
   {
@@ -86,14 +87,14 @@ export const BREAKS = [
     of: "E2",
     name: "the shared rule no longer asks for the assignment",
     want: "shared rule too wide",
-    edits: [[M4, IN_CHARGE_OF_TALK, "true"]],
+    edits: [[fn("messaging_right_holds"), IN_CHARGE_OF_TALK, "true"]],
     check: [WHO, "still allowed: the whole company"],
   },
   {
     of: "E2",
     name: "the shared rule no longer asks for the role",
     want: "shared rule too wide",
-    edits: [[M4, "when s.widest is null then false", "when s.widest is null then true"]],
+    edits: [[fn("messaging_right_holds"), "when s.widest is null then false", "when s.widest is null then true"]],
     check: [WHO, "still allowed: the whole company"],
   },
   ...[
@@ -110,14 +111,23 @@ export const BREAKS = [
     of: "E2",
     name: "a row of rights without the check of a send",
     want: "lead refused by the still-allowed check",
-    edits: [[M4, "when s.widest = 'company' then true", "when s.widest = 'nowhere' then true"]],
+    edits: [[fn("messaging_right_holds"), "when s.widest = 'company' then true", "when s.widest = 'nowhere' then true"]],
     check: [SEND, "the one it was given to, the team lead and the admin send"],
+  },
+  {
+    of: "E2",
+    name: "a read of everybody that failed says nothing",
+    want: "a failed read passes for one nobody asked for",
+    edits: [
+      ["src/modules/messaging/conversation-store.ts", 'asksEverybody && !every ? "unread" : every !== null', "every !== null"],
+    ],
+    check: [FIND, "everybody was asked for and could not be read"],
   },
   {
     of: "E2",
     name: "whoever it was given to may invite",
     want: "assignee can invite",
-    edits: [[M7, "case p_kind when 'send-text' then v_talk.id end) end)", "v_talk.id) end)"]],
+    edits: [[fn("messaging_refusal"), "case p_kind when 'send-text' then v_talk.id end) end)", "v_talk.id) end)"]],
     check: [FIND, "whoever it was given to, and the admin"],
   },
   {
@@ -140,7 +150,7 @@ export const BREAKS = [
     want: "relation table open to assignee or admin",
     edits: [
       [
-        M7,
+        "policy messaging_relations_read_by_permission on messaging_relations",
         "using ((select app.allowed('findOwnerOnZalo')) = 'company'",
         "using (conversation_id in (select c.id from conversations c) or (select app.allowed('findOwnerOnZalo')) = 'company'",
       ],
@@ -153,7 +163,7 @@ export const BREAKS = [
     want: "relation detail in the send reason",
     edits: [
       [
-        M6,
+        fn("conversation_lock"),
         "    if app.messaging_reminder(p_conversation) then",
         `    if exists (select from public.messaging_relations m where m.conversation_id = p_conversation and m.relation = 'asked') then
       return '{"reminder": "asked"}';
@@ -180,7 +190,7 @@ export const BREAKS = [
     of: "E2",
     name: "the rule is new at the press and old at the grant",
     want: "accepted message never left",
-    edits: [[M4, RIGHT_OF_TASK, RIGHT_OF_TASK.replace("e.conversation_id", "null")]],
+    edits: [[fn("messaging_task_still_stands"), RIGHT_OF_TASK, RIGHT_OF_TASK.replace("e.conversation_id", "null")]],
     check: [WHO, "a message goes while its sender is in charge"],
   },
   {
@@ -189,7 +199,7 @@ export const BREAKS = [
     want: "outcome lost after reload",
     edits: [
       [
-        M4,
+        "policy conversation_entries_read_by_permission on conversation_entries",
         "using (conversation_id in (select c.id from conversations c)\n",
         "using (conversation_id in (select app.my_conversations())\n",
       ],
@@ -200,77 +210,77 @@ export const BREAKS = [
     of: "E3",
     name: "somebody of another brokerage can be given it",
     want: "assignee of another company",
-    edits: [[M5, "where m.company_id = p_company and m.locked_at is null", "where m.locked_at is null"]],
+    edits: [[fn("messaging_people"), "where m.company_id = p_company and m.locked_at is null", "where m.locked_at is null"]],
     check: [GIVE, "to somebody who works here"],
   },
   {
     of: "E3",
     name: "a lookup of another brokerage can be tied to a contact here",
     want: "one brokerage reads or changes something of the other",
-    edits: [[M6, "where t.id = p_task and t.company_id = v_company and t.requested_by", "where t.id = p_task and t.requested_by"]],
+    edits: [[fn("messaging_link_found"), "where t.id = p_task and t.company_id = v_company and t.requested_by", "where t.id = p_task and t.requested_by"]],
     check: [MIRROR, "nothing of it is told to A"],
   },
   {
     of: "E3",
     name: "who a contact was merged into is told to every brokerage",
     want: "a contact of another brokerage was answered",
-    edits: [[M6, "0 as depth from public.contacts c where c.id = p_contact and c.company_id = p_company", "0 as depth from public.contacts c where c.id = p_contact"]],
+    edits: [[fn("messaging_kept"), "0 as depth from public.contacts c where c.id = p_contact and c.company_id = p_company", "0 as depth from public.contacts c where c.id = p_contact"]],
     check: [FOUR, "messaging_kept.*nothing when asked"],
   },
   {
     of: "E3",
     name: "the sides of a contact are told to every brokerage",
     want: "a contact of another brokerage was answered",
-    edits: [[M6, "as joined_at from public.contacts c where c.id = p_contact and c.company_id = p_company", "as joined_at from public.contacts c where c.id = p_contact"]],
+    edits: [[fn("messaging_sides"), "as joined_at from public.contacts c where c.id = p_contact and c.company_id = p_company", "as joined_at from public.contacts c where c.id = p_contact"]],
     check: [FOUR, "messaging_sides.*nothing when asked"],
   },
   {
     of: "E3",
     name: "the numbers of a contact are told to every brokerage",
     want: "a contact of another brokerage was answered",
-    edits: [[M6, "where n.contact_id = p_contact and n.company_id = p_company;", "where n.contact_id = p_contact;"]],
+    edits: [[fn("messaging_numbers"), "where n.contact_id = p_contact and n.company_id = p_company;", "where n.contact_id = p_contact;"]],
     check: [FOUR, "messaging_numbers.*nothing when asked"],
   },
   {
     of: "E3",
     name: "whether a contact has a number is told to every brokerage",
     want: "a contact of another brokerage was answered",
-    edits: [[M6, "where n.company_id = p_company and n.contact_id = p_contact and n.phone = p_phone;", "where n.contact_id = p_contact and n.phone = p_phone;"]],
+    edits: [[fn("contact_number_ids"), "where n.company_id = p_company and n.contact_id = p_contact and n.phone = p_phone;", "where n.contact_id = p_contact and n.phone = p_phone;"]],
     check: [FOUR, "contact_number_ids.*nothing when asked"],
   },
   {
     of: "E3",
     name: "the brokerage of the session is asked, and the Zalo service has none",
     want: "locked because nobody is signed in",
-    edits: [[M6, "where n.contact_id = p_contact and n.company_id = p_company;", "where n.contact_id = p_contact and n.company_id = app.current_company_id();"]],
+    edits: [[fn("messaging_numbers"), "where n.contact_id = p_contact and n.company_id = p_company;", "where n.contact_id = p_contact and n.company_id = app.current_company_id();"]],
     check: [FOUR, "the service stores a message"],
   },
   {
     of: "E10",
     name: "somebody saved, merged and erased: whoever has the messages is not marked",
     want: "the erase can never be done",
-    edits: [[M6, "    join public.contacts c on c.id = coalesce(v.contact_id, v.saved_contact) and c.company_id = v.company_id\n   where v.company_id = v_company and v.earlier_contact_ids", "    join public.contacts c on c.id = v.contact_id and c.company_id = v.company_id\n   where v.company_id = v_company and v.earlier_contact_ids"]],
+    edits: [[fn("mark_same_number_for_erase"), "    join public.contacts c on c.id = coalesce(v.contact_id, v.saved_contact) and c.company_id = v.company_id\n   where v.company_id = v_company and v.earlier_contact_ids", "    join public.contacts c on c.id = v.contact_id and c.company_id = v.company_id\n   where v.company_id = v_company and v.earlier_contact_ids"]],
     check: [RACE, "saved, the contact merged, and then erased"],
   },
   {
     of: "E10",
     name: "what a lookup kept of somebody saved outlives them",
     want: "what the app said of an erased person stays at an owner",
-    edits: [[M6, "                    where v.company_id = new.company_id and v.contact_id is null and v.saved_contact = new.id);\n    delete from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id;", "                    where v.company_id = new.company_id and false);\n    delete from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id;"]],
+    edits: [[fn("messaging_follow_contact"), "                    where v.company_id = new.company_id and v.contact_id is null and v.saved_contact = new.id);\n    delete from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id;", "                    where v.company_id = new.company_id and false);\n    delete from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id;"]],
     check: [RACE, "somebody saved is erased: what a lookup kept"],
   },
   {
     of: "E7",
     name: "a lookup that shows a stranger tells them to merge two contacts",
     want: "told to merge two contacts: expected",
-    edits: [[M6, "then 'held' else 'attached' end\n           where t.id = v_task.id;", "then 'attached' else 'attached' end\n           where t.id = v_task.id;"]],
+    edits: [[fn("messaging_take_result"), "then 'held' else 'attached' end\n           where t.id = v_task.id;", "then 'attached' else 'attached' end\n           where t.id = v_task.id;"]],
     check: [CALLFIRST, "shows somebody unknown who wrote"],
   },
   {
     of: "E4",
     name: "a merge after 30 days forgets who was given the stranger",
     want: "two people have one owner after the merge",
-    edits: [[M6, "  if not found then\n    select p.name into v_by", "  if not found then\n    return;\n    select p.name into v_by"]],
+    edits: [[fn("messaging_one_assignment"), "  if not found then\n    select p.name into v_by", "  if not found then\n    return;\n    select p.name into v_by"]],
     check: [OLDLINE, "merged: the later assignment has both"],
   },
   {
@@ -279,7 +289,7 @@ export const BREAKS = [
     want: "the line names somebody else",
     edits: [
       [
-        M6,
+        fn("messaging_one_assignment"),
         "  if not found then\n    select p.name into v_by",
         "  if true then\n    select p.name into v_by",
       ],
@@ -292,7 +302,7 @@ export const BREAKS = [
     want: "keeper lost the conversation",
     edits: [
       [
-        M4,
+        fn("messaging_in_charge"),
         "           where p_conversation is null or v.id = p_conversation\n          union all",
         "           where (p_conversation is null or v.id = p_conversation) and v.assigned_to is null\n          union all",
       ],
@@ -303,63 +313,76 @@ export const BREAKS = [
     of: "E4",
     name: "the version the giver looked at is not asked",
     want: "second assignment overwrote the first",
-    edits: [[M5, "if v_talk.assignment is distinct from p_seen then", "if false then"]],
+    edits: [[fn("messaging_assign"), "if v_talk.assignment is distinct from p_seen then", "if false then"]],
     check: [GIVE, "two people give one conversation at once"],
   },
   {
     of: "E4",
     name: "a claimed unit ends the assignment",
     want: "assignment ended by a claim",
-    edits: [[M7, null, endOnKeeper("old.list_agent_user_id is null")]],
+    edits: [[LAST, null, endOnKeeper("old.list_agent_user_id is null")]],
     check: [WHO, "giving, giving again, taking back"],
   },
   {
     of: "E5",
     name: "a unit that changes hands ends the assignment",
     want: "assignment ended by a transfer",
-    edits: [[M7, null, endOnKeeper("old.list_agent_user_id is not null")]],
+    edits: [[LAST, null, endOnKeeper("old.list_agent_user_id is not null")]],
     check: [WHO, "giving, giving again, taking back"],
   },
   {
     of: "E5",
     name: "a keeper who lost the role counts as looking after it",
     want: "conversation in no place",
-    edits: [[M4, MAY_SEND, "p.role = any (m.roles)"]],
+    edits: [[fn("messaging_in_charge"), MAY_SEND, "p.role = any (m.roles)"]],
     check: [WHO, "the keeper becomes a team lead"],
   },
   {
     of: "E6",
     name: "somebody who never wrote can be written to",
     want: "first message to a stranger accepted",
-    edits: [[M7, "elsif p_kind = 'send-text' and v_talk.last_in_seq is null then", "elsif false then"]],
+    edits: [[fn("messaging_refusal"), "elsif p_kind = 'send-text' and v_talk.last_in_seq is null", "elsif false"]],
     check: [SEND, "nobody writes first to a stranger"],
+  },
+  {
+    of: "E6",
+    name: "a contact who owns nothing is recognised by their number",
+    want: "the contact of a buyer is tied",
+    edits: [
+      [
+        fn("messaging_contact_for_phone"),
+        "\n     and exists (select from public.listing_owners o where o.contact_id = v_ids[1] and o.company_id = p_company) then",
+        " then",
+      ],
+    ],
+    check: [db("giao-man"), "a buyer of the contacts who writes"],
   },
   {
     of: "E6",
     name: "an assignment keeps the words past 30 days",
     want: "expired text still in the dump",
-    edits: [[M6, STRANGERS, STRANGERS.replace("where", "where v.assigned_to is null and")]],
+    edits: [[fn("messaging_tidy"), STRANGERS, STRANGERS.replace("where", "where v.assigned_to is null and")]],
     check: [WHO, "a stranger's line goes by its own day"],
   },
   {
     of: "E6",
     name: "expired words are hidden and not deleted",
     want: "expired text still in the dump",
-    edits: [[M6, DAY_30, "where false;"]],
+    edits: [[fn("messaging_tidy"), DAY_30, "where false;"]],
     check: [WHO, "a stranger's line goes by its own day"],
   },
   {
     of: "E6",
     name: "the name Zalo gives is stored with the lookup",
     want: "a name of Zalo is kept",
-    edits: [[M6, NO_CARD, "found_name = nullif(left(p_result ->> 'name', 200), '')"]],
+    edits: [[fn("messaging_take_result"), NO_CARD, "found_name = nullif(left(p_result ->> 'name', 200), '')"]],
     check: [DAYS, "what Zalo calls them"],
   },
   {
     of: "E6",
     name: "the banner counts a stranger somebody looks after",
     want: "banner stays on for a handled stranger",
-    edits: [[M4, "          and v.id not in (select g.id from app.conversations_in_charge() g (id))),", "),"]],
+    edits: [[fn("messaging_state"), "          and v.id not in (select g.id from app.conversations_in_charge() g (id))),", "),"]],
     check: [WHO, "says there is somebody unknown"],
   },
   {
@@ -368,7 +391,7 @@ export const BREAKS = [
     want: "banner off while a stranger waits",
     edits: [
       [
-        M4,
+        fn("messaging_state"),
         "'held', v_state = 'connected' and exists (",
         "'held', v_state = 'connected' and not exists (select from public.conversations x where x.company_id = v_company and x.contact_id is null and x.saved_contact is not null) and exists (",
       ],
@@ -380,112 +403,112 @@ export const BREAKS = [
       "a merge leaves no mark on whoever is found after it",
       "found after the merge without its mark",
       "saved, not proven, merged, found",
-      [M6, "and c.company_id = p_company\n     where c.removed_at <= p_at", "and c.company_id = p_company\n     where false"],
+      [fn("messaging_sides"), "and c.company_id = p_company\n     where c.removed_at <= p_at", "and c.company_id = p_company\n     where false"],
     ],
     [
       "somebody else stood there before, and it is not asked",
       "the database and the rule disagree",
       "the owner's own number goes to the stranger after the merge: locked, A kept",
-      [M6, "and not (wrote.before and exists (", "and not (false and exists ("],
+      [fn("messaging_proven_sides"), "and not (wrote.before and exists (", "and not (false and exists ("],
     ],
     [
       "found elsewhere, the number they gave counts for nothing",
       "being found took back the claim",
       "gave an owner's number, found at a contact without a unit",
-      [M6, "or (cardinality(v_owners) > 0 and cardinality(app.messaging_asked_sides(v_talk.company_id, v_here)) = 0);", "or false;"],
+      [fn("messaging_judge"), "or (cardinality(v_owners) > 0 and cardinality(app.messaging_asked_sides(v_talk.company_id, v_here)) = 0);", "or false;"],
     ],
     [
       "a number typed after they wrote proves nothing, merged or not",
       "plain number change got the merge lock",
       "the same person behind a new number",
-      [M6, "       and ((p_talk).left_merge_at is null or", "       and n.entered_at < (p_talk).started_at and ((p_talk).left_merge_at is null or"],
+      [fn("messaging_proven_sides"), "       and ((p_talk).left_merge_at is null or", "       and n.entered_at < (p_talk).started_at and ((p_talk).left_merge_at is null or"],
     ],
     [
       "whoever stood there on the former account counts today",
       "old account attachment locked the owner",
       "the other person stands on the former account only",
-      [M6, "j.contact_id = v_here and j.account = (p_talk).account and j.id", "j.contact_id = v_here and j.id"],
+      [fn("messaging_proven_sides"), "j.contact_id = v_here and j.account = (p_talk).account and j.id", "j.contact_id = v_here and j.id"],
     ],
     [
       "a conversation keeps the lock of the number of the old contact",
       "moved conversation stayed locked",
       "the contact is taken out, a new one finds them",
-      [M6, "do update set contact_id = p_contact, phone_changed_at = null,\n", "do update set contact_id = p_contact,\n"],
+      [fn("messaging_attach"), "do update set contact_id = p_contact, phone_changed_at = null,\n", "do update set contact_id = p_contact,\n"],
     ],
     [
       "a merge is forgotten with the contact",
       "moving the conversation lifted the merge lock",
       "the same after a merge that locked them",
-      [M6, "and ((p_talk).left_merge_at is null or n.entered_at < (p_talk).left_merge_at)", ""],
+      [fn("messaging_proven_sides"), "and ((p_talk).left_merge_at is null or n.entered_at < (p_talk).left_merge_at)", ""],
     ],
     [
       "the change of account is not looked at for the reminder",
       "account change hid the reminder",
       "never merged, a number typed a year after the change",
-      [M6, "then coalesce(c.first_connected_at, '-infinity')", "then v.started_at"],
+      [fn("messaging_start_of"), "then coalesce(c.first_connected_at, '-infinity')", "then v.started_at"],
     ],
     [
       "after a change of account only numbers from before it open",
       "account change locked the ordinary way",
       "never merged, a number typed a year after the change",
-      [M6, "       and ((p_talk).left_merge_at is null or", "       and n.entered_at < app.messaging_start_of((p_talk).id) and ((p_talk).left_merge_at is null or"],
+      [fn("messaging_proven_sides"), "       and ((p_talk).left_merge_at is null or", "       and n.entered_at < app.messaging_start_of((p_talk).id) and ((p_talk).left_merge_at is null or"],
     ],
     [
       "somebody who writes on the new account is taken for new",
       "account change lifted the merge lock",
       "the same, found before they write",
-      [M6, "wrote.before or w.at > v_changed or app.messaging_came_with_another(p_talk, v_here, n.id, x.side)", "wrote.before"],
+      [fn("messaging_proven_sides"), "wrote.before or w.at > v_changed or app.messaging_came_with_another(p_talk, v_here, n.id, x.side)", "wrote.before"],
     ],
     [
       "one side that is proven is enough",
       "carried number unlocked sending",
       "the number carried over shows them again",
-      [M6, "case when cardinality(a.sides) > 0 then a.sides <@ p.sides else cardinality(p.sides) > 0 end", "cardinality(p.sides) > 0"],
+      [fn("messaging_is_proven"), "case when cardinality(a.sides) > 0 then a.sides <@ p.sides else cardinality(p.sides) > 0 end", "cardinality(p.sides) > 0"],
     ],
     [
       "only the contact that is kept has to be proven",
       "kept stranger can receive",
       "the same, and every number was looked up, B kept",
-      [M6, "'{}')\n    from app.messaging_sides(p_company, p_contact) s;", "'{}')\n    from app.messaging_sides(p_company, p_contact) s where s.side = p_contact;"],
+      [fn("messaging_asked_sides"), "'{}')\n    from app.messaging_sides(p_company, p_contact) s;", "'{}')\n    from app.messaging_sides(p_company, p_contact) s where s.side = p_contact;"],
     ],
     [
       "a number typed after the merge opens",
       "late number unlocked the stranger",
       "a number added after the merge shows them",
-      [M6, COVERS, "true"],
+      [fn("messaging_proven_sides"), COVERS, "true"],
     ],
     [
       "nobody is told of a number that came late",
       "late number opened without a reminder",
       "the same person behind a new number",
-      [M6, "  select coalesce((\n    select app.messaging_ground(v.id) = 'lookup'", "  select coalesce((\n    select false and app.messaging_ground(v.id) = 'lookup'"],
+      [fn("messaging_reminder"), "  select coalesce((\n    select app.messaging_ground(v.id) = 'lookup'", "  select coalesce((\n    select false and app.messaging_ground(v.id) = 'lookup'"],
     ],
     [
       "a merge attaches whoever was only saved",
       "merge verified a stranger",
       "the contact they were saved as goes into the owner",
-      [M6, "update public.conversations v set saved_contact = new.merged_into\n", "update public.conversations v set saved_contact = new.merged_into, contact_id = new.merged_into\n"],
+      [fn("messaging_follow_contact"), "update public.conversations v set saved_contact = new.merged_into\n", "update public.conversations v set saved_contact = new.merged_into, contact_id = new.merged_into\n"],
     ],
   ].map(([name, want, story, edit]) => ({ of: "E7", name, want, edits: [edit], check: [LIFE, story] })),
   {
     of: "E7",
     name: "the door of sending does not ask the lock",
     want: "the two doors say two things",
-    edits: [[M7, "    if app.messaging_ground(v_talk.id) is null then\n", "    if false then\n"]],
+    edits: [[fn("messaging_refusal"), "    if app.messaging_ground(v_talk.id) is null then\n", "    if false then\n"]],
     check: [STATES, "every played state|the door of sending refuses"],
   },
   {
     of: "E7",
     name: "the contact they were saved as says nothing",
     want: "disagree: the saved number is taken off the owner they were saved as",
-    edits: [[M6, "     where c.removed_at is null\n  )\n  select p.contact_id", "     where c.removed_at is null and false\n  )\n  select p.contact_id"]],
+    edits: [[fn("messaging_pointed"), "     where c.removed_at is null\n  )\n  select p.contact_id", "     where c.removed_at is null and false\n  )\n  select p.contact_id"]],
     check: [STATES, "every played state"],
   },
   {
     of: "E7",
     name: "a call a merge has undone still proves by its number",
     want: "disagree: called on the former account, the call undone by a merge",
-    edits: [[M6, "(v_elsewhere.number_id = n.id and v_elsewhere.counts)", "v_elsewhere.number_id = n.id"]],
+    edits: [[fn("messaging_proven_sides"), "(v_elsewhere.number_id = n.id and v_elsewhere.counts)", "v_elsewhere.number_id = n.id"]],
     check: [STATES, "every played state"],
   },
   {
@@ -494,7 +517,7 @@ export const BREAKS = [
     want: "is reminded after the answer",
     edits: [
       [
-        M6,
+        fn("messaging_reminder"),
         "where e.conversation_id = v.id and e.kind = 'out' and e.delivery <> 'not-sent'",
         "where false and e.conversation_id = v.id and e.kind = 'out' and e.delivery <> 'not-sent'",
       ],
@@ -506,8 +529,8 @@ export const BREAKS = [
     name: "a contact is tied before the lookup has answered",
     want: "tied while nobody knows whose the number is",
     edits: [
-      [M6, "     and t.state = 'done' and t.found is not null and t.ended_at > now() - interval '15 minutes';\n  if not found or", "     ;\n  if not found or"],
-      [M6, "  if not v_task.found then\n    update public.messaging_tasks t set contact_id = p_contact where", "  if v_task.found is null then\n    return 'missed';\n  elsif not v_task.found then\n    update public.messaging_tasks t set contact_id = p_contact where"],
+      [fn("messaging_link_found"), "     and t.state = 'done' and t.found is not null and t.ended_at > now() - interval '15 minutes';\n  if not found or", "     ;\n  if not found or"],
+      [fn("messaging_link_found"), "  if not v_task.found then\n    update public.messaging_tasks t set contact_id = p_contact where", "  if v_task.found is null then\n    return 'missed';\n  elsif not v_task.found then\n    update public.messaging_tasks t set contact_id = p_contact where"],
     ],
     check: [DAYS, "a contact is tied to a lookup only once"],
   },
@@ -515,7 +538,7 @@ export const BREAKS = [
     of: "E7",
     name: "a lookup lifts the merge lock",
     want: "lookup lifted the merge lock",
-    edits: [[M6, "case when cardinality(a.sides) > 0 then a.sides <@ p.sides else cardinality(p.sides) > 0 end", "exists (select from public.number_lookups f where f.conversation_id = (p_talk).id)"]],
+    edits: [[fn("messaging_is_proven"), "case when cardinality(a.sides) > 0 then a.sides <@ p.sides else cardinality(p.sides) > 0 end", "exists (select from public.number_lookups f where f.conversation_id = (p_talk).id)"]],
     check: [LIFE, "proven at their own contact, then merged"],
   },
   {
@@ -524,7 +547,7 @@ export const BREAKS = [
     want: "late number chose the side of a unit",
     edits: [
       [
-        M4,
+        fn("contact_number_side"),
         "bool_and(n.side is not null and not exists (\n                             select from public.contacts m where m.merged_into = n.side and m.removed_at <= n.entered_at))",
         "bool_and(n.side is not null)",
       ],
@@ -544,7 +567,7 @@ export const BREAKS = [
     want: "edited number kept its origin",
     edits: [
       [
-        M4,
+        fn("keep_contact_numbers"),
         "insert into public.contact_numbers (company_id, contact_id, phone, side)\n    select distinct new.company_id, new.id, p, new.id\n",
         "insert into public.contact_numbers (company_id, contact_id, phone, side, entered_at)\n    select distinct new.company_id, new.id, p, new.id, (select coalesce(min(n.entered_at), now()) from public.contact_numbers n where n.contact_id = new.id)\n",
       ],
@@ -555,14 +578,14 @@ export const BREAKS = [
     of: "E7",
     name: "the list is written anew at every save",
     want: "untouched number lost its origin",
-    edits: [[M4, "where n.contact_id = new.id and n.phone <> all (string_to_array(new.phones, ', '));", "where n.contact_id = new.id and n.phone is not null;"]],
+    edits: [[fn("keep_contact_numbers"), "where n.contact_id = new.id and n.phone <> all (string_to_array(new.phones, ', '));", "where n.contact_id = new.id and n.phone is not null;"]],
     check: [NUMBERS, "added, one replaced, one taken off and typed again"],
   },
   {
     of: "E7",
     name: "the door that reads gives another reason",
     want: "read door hides the merge lock",
-    edits: [[M6, "return jsonb_build_object('why', v_lock -> 'why', 'find'", "return jsonb_build_object('why', 'claimed-owner', 'find'"]],
+    edits: [[fn("conversation_lock"), "return jsonb_build_object('why', v_lock -> 'why', 'find'", "return jsonb_build_object('why', 'claimed-owner', 'find'"]],
     check: [CALL, "merged into the owner, whose own number is on no Zalo"],
   },
   {
@@ -571,7 +594,7 @@ export const BREAKS = [
     want: "lookup deleted messages",
     edits: [
       [
-        M6,
+        fn("messaging_note_lookup_of"),
         "   where v.channel_id = p_channel and v.account = p_account and v.claimed_phone = p_phone;\n",
         "   where v.channel_id = p_channel and v.account = p_account and v.claimed_phone = p_phone;\n  delete from public.conversation_entries e using public.conversations v where v.id = e.conversation_id and v.claimed_result = 'someone-else';\n",
       ],
@@ -582,14 +605,14 @@ export const BREAKS = [
     of: "E7",
     name: "a claimed number is taken for a proven one",
     want: "message sent to an unverified owner",
-    edits: [[M7, "if app.messaging_ground(v_talk.id) is null then", "if false then"]],
+    edits: [[fn("messaging_refusal"), "if app.messaging_ground(v_talk.id) is null then", "if false then"]],
     check: [SEND, "a stranger is answered by whoever has them"],
   },
   {
     of: "E7",
     name: "the service takes the lines of a conversation before it holds it",
     want: "saving and tidying stopped each other",
-    edits: [[M6, "interval '30 days'))\n       for update skip locked);", "interval '30 days')));"]],
+    edits: [[fn("messaging_tidy"), "interval '30 days'))\n       for update skip locked);", "interval '30 days')));"]],
     check: [DOORS, "every line is past its 30 days"],
   },
   {
@@ -608,7 +631,7 @@ export const BREAKS = [
     want: "conversation moved to another person",
     edits: [
       [
-        M6,
+        fn("messaging_attach"),
         "    where v.contact_id is null or v.contact_id = p_contact\n       or (p_moves and app.messaging_contact_removed(v.company_id, v.contact_id))",
         "    where true",
       ],
@@ -619,7 +642,7 @@ export const BREAKS = [
     of: "E7",
     name: "saving attaches",
     want: "attached without a lookup",
-    edits: [[M6, "then v.claimed_result end, saved_contact = p_saved\n", "then v.claimed_result end, saved_contact = p_saved, contact_id = p_saved\n"]],
+    edits: [[fn("messaging_claim"), "then v.claimed_result end, saved_contact = p_saved\n", "then v.claimed_result end, saved_contact = p_saved, contact_id = p_saved\n"]],
     check: [DOORS, "makes one contact with the number as digits"],
   },
   {
@@ -627,8 +650,8 @@ export const BREAKS = [
     name: "a mark never runs out",
     want: "ghost viewer",
     edits: [
-      [M5, "s.seen_at <= now() - interval '45 seconds' for update", "s.seen_at <= now() - interval '1 day' for update"],
-      [M5, " and w.seen_at > now() - interval '45 seconds');", ");"],
+      [fn("messaging_here"), "s.seen_at <= now() - interval '45 seconds' for update", "s.seen_at <= now() - interval '1 day' for update"],
+      [fn("messaging_here"), " and w.seen_at > now() - interval '45 seconds');", ");"],
     ],
     check: [GIVE, "names the others and never oneself"],
   },
@@ -636,7 +659,7 @@ export const BREAKS = [
     of: "E8",
     name: "whoever may not read it is told who has it open",
     want: "a name given to X",
-    edits: [[M5, "     or not app.messaging_still_allowed(v_company, v_user, null, 'viewConversations', p_conversation)\n", ""]],
+    edits: [[fn("messaging_here"), "     or not app.messaging_still_allowed(v_company, v_user, null, 'viewConversations', p_conversation)\n", ""]],
     check: [GIVE, "somebody who may not read the conversation"],
   },
   {
@@ -645,7 +668,7 @@ export const BREAKS = [
     want: "message sent by an assignment",
     edits: [
       [
-        M5,
+        fn("messaging_assign"),
         "  update public.conversations v\n     set assigned_to = p_to,",
         "  insert into public.messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id)\n    values (v_company, v_talk.channel_id, v_talk.account, 'find-user', v_user, gen_random_uuid());\n  update public.conversations v\n     set assigned_to = p_to,",
       ],
@@ -658,7 +681,7 @@ export const BREAKS = [
     want: "assignment row left",
     edits: [
       [
-        M6,
+        fn("messaging_follow_contact"),
         "    delete from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id;\n",
         "    update public.conversations v set contact_id = null where v.company_id = new.company_id and v.contact_id = new.id;\n",
       ],
@@ -683,14 +706,14 @@ export const BREAKS = [
     of: "E10",
     name: "a conversation forgets whom it left by a call",
     want: UNTOLD,
-    edits: [[M6, "    if v_id <> v_to and not", "    if false and not"]],
+    edits: [[fn("remember_earlier_contact"), "    if v_id <> v_to and not", "    if false and not"]],
     check: [LEFT, "a call says they are the owner"],
   },
   {
     of: "E10",
     name: "somebody saved, who stands nowhere yet, is forgotten at a merge",
     want: UNTOLD,
-    edits: [[M6, "v_to uuid := coalesce(new.contact_id, new.saved_contact);", "v_to uuid := new.contact_id;"]],
+    edits: [[fn("remember_earlier_contact"), "v_to uuid := coalesce(new.contact_id, new.saved_contact);", "v_to uuid := new.contact_id;"]],
     check: [LEFT, "saved as a contact that is merged into the owner, then found"],
   },
   {
@@ -706,7 +729,7 @@ export const BREAKS = [
     of: "E13",
     name: "a call that is over sets nobody aside",
     want: "lost call reopened the impostor",
-    edits: [[M6, "  select coalesce((\n    select k.conversation_id <> (p_talk).id from", "  select false and coalesce((\n    select k.conversation_id <> (p_talk).id from"]],
+    edits: [[fn("messaging_set_aside"), "  select coalesce((\n    select k.conversation_id <> (p_talk).id from", "  select false and coalesce((\n    select k.conversation_id <> (p_talk).id from"]],
     check: [LIFE, "and the one set aside stays set aside"],
   },
   {
@@ -729,7 +752,7 @@ export const BREAKS = [
     want: "unlock left no trace",
     edits: [
       [
-        M6,
+        fn("messaging_confirm"),
         "    return '{\"why\": \"changed\"}';\n  end if;\n  -- Như",
         "    return '{\"why\": \"changed\"}';\n  end if;\n  if true then return '{\"confirmed\": true}'; end if;\n  -- Như",
       ],
@@ -754,35 +777,35 @@ export const BREAKS = [
     of: "E13",
     name: "a number written after they wrote can be called",
     want: "dialog offers the stranger number",
-    edits: [[M6, OLDER, "n.stands"]],
+    edits: [[fn("messaging_sure_numbers"), OLDER, "n.stands"]],
     check: [CALL, "whoever was set aside is not called back by a number written after they wrote"],
   },
   {
     of: "E13",
     name: "the hour of a number of any side counts",
     want: "merged contact lent its number time",
-    edits: [[M6, "where s.holds_unit and s.side = any (n.covers)", "where s.holds_unit"]],
+    edits: [[fn("messaging_sure_numbers"), "where s.holds_unit and s.side = any (n.covers)", "where s.holds_unit"]],
     check: [LIFE, "they write only after the merge"],
   },
   {
     of: "E13",
     name: "the hour of the oldest line that is left",
     want: "first message time lost with the expired text",
-    edits: [[M6, "              else v.started_at end\n", "              else (select min(e.wrote_at) from public.conversation_entries e where e.conversation_id = v.id) end\n"]],
+    edits: [[fn("messaging_start_of"), "              else v.started_at end\n", "              else (select min(e.wrote_at) from public.conversation_entries e where e.conversation_id = v.id) end\n"]],
     check: [CALL, "their first words are deleted after 30 days"],
   },
   {
     of: "E13",
     name: "a call without a number that is sure",
     want: "unlocked without an old number",
-    edits: [[M6, OLDER, "n.stands"]],
+    edits: [[fn("messaging_sure_numbers"), OLDER, "n.stands"]],
     check: [CALL, "a number written after they first wrote is not sure"],
   },
   {
     of: "E13",
     name: "a new account starts everybody anew",
     want: "number given before the account change passed as old",
-    edits: [[M6, "when v.started_at > coalesce(c.account_changed_at, '-infinity') then", "when false then"]],
+    edits: [[fn("messaging_start_of"), "when v.started_at > coalesce(c.account_changed_at, '-infinity') then", "when false then"]],
     check: [LIFE, "the number given on the former account is not sure"],
   },
   {
@@ -798,7 +821,7 @@ export const BREAKS = [
     want: "sure number decided before the late message",
     edits: [
       [
-        M6,
+        fn("messaging_confirm"),
         "  select * into v_call from app.messaging_callable(p_conversation);\n  if v_call.number_id is null then\n    return jsonb_build_object('why', v_call.why);\n  elsif",
         "  select j.about as contact_id, p_number as number_id, null::text as why into v_call from app.messaging_judge(p_conversation) j;\n  if v_call.number_id is null then\n    return jsonb_build_object('why', v_call.why);\n  elsif",
       ],
@@ -809,14 +832,14 @@ export const BREAKS = [
     of: "E13",
     name: "the press takes whatever number it is given",
     want: "unlocked without an old number",
-    edits: [[M6, "  elsif v_call.number_id is distinct from p_number then\n    return '{\"why\": \"changed\"}';\n", ""]],
+    edits: [[fn("messaging_confirm"), "  elsif v_call.number_id is distinct from p_number then\n    return '{\"why\": \"changed\"}';\n", ""]],
     check: [STATES, "every played state|no call opens a conversation"],
   },
   {
     of: "E13",
     name: "a late message does not undo the call",
     want: "late message left the unlock standing",
-    edits: [[M6, "       and n.entered_at < app.messaging_start_of(v.id) and (n.stands or p_leaving)", "       and (n.stands or p_leaving)"]],
+    edits: [[fn("messaging_call_counts"), "       and n.entered_at < app.messaging_start_of(v.id) and (n.stands or p_leaving)", "       and (n.stands or p_leaving)"]],
     check: [CALL, "a message of long ago comes in"],
   },
   {
@@ -825,7 +848,7 @@ export const BREAKS = [
     want: "erasing another contact took the call with it",
     edits: [
       [
-        M6,
+        fn("messaging_follow_contact"),
         "     where v.company_id = new.company_id and v.contact_id is null and v.saved_contact = new.id;\n    update",
         "     where v.company_id = new.company_id and v.saved_contact = new.id;\n    update",
       ],
@@ -843,7 +866,7 @@ export const BREAKS = [
     of: "E13",
     name: "a stranger is kept past 30 days",
     want: "a trace of the stranger outlived 30 days",
-    edits: [[M6, DAY_30, "where false;"]],
+    edits: [[fn("messaging_tidy"), DAY_30, "where false;"]],
     check: [CALL, "day 31 after the call"],
   },
   {
@@ -857,28 +880,28 @@ export const BREAKS = [
     of: "E13",
     name: "a call leaves the conversation a stranger's",
     want: "confirmed messages expired",
-    edits: [[M6, "set contact_id = v_call.contact_id, claimed_phone = null, claimed_result = null where", "set claimed_phone = null, claimed_result = null where"]],
+    edits: [[fn("messaging_confirm"), "set contact_id = v_call.contact_id, claimed_phone = null, claimed_result = null where", "set claimed_phone = null, claimed_result = null where"]],
     check: [CALL, "day 31 after the call"],
   },
   {
     of: "E13",
     name: "a call brings back what was past its 30 days",
     want: "a line past its 30 days came back",
-    edits: [[M6, "where e.conversation_id = v_talk.id and e.arrived_at <= now() - interval '30 days';\n  end if;\n  insert", "where false;\n  end if;\n  insert"]],
+    edits: [[fn("messaging_confirm"), "where e.conversation_id = v_talk.id and e.arrived_at <= now() - interval '30 days';\n  end if;\n  insert", "where false;\n  end if;\n  insert"]],
     check: [CALL, "called on day 31, before anything was tidied"],
   },
   {
     of: "E13",
     name: "being found brings back what was past its 30 days",
     want: "a line past its 30 days came back",
-    edits: [[M6, "where e.conversation_id = v_stranger and", "where false and"]],
+    edits: [[fn("messaging_attach"), "where e.conversation_id = v_stranger and", "where false and"]],
     check: [CALL, "found on day 31, before anything was tidied"],
   },
   {
     of: "E13",
     name: "a call before the number was looked up",
     want: "call confirmed before the lookup",
-    edits: [[M6, "  if exists (select from app.messaging_numbers_to_find(v_talk, v_judge.about)) then", "  if false then"]],
+    edits: [[fn("messaging_callable"), "  if exists (select from app.messaging_numbers_to_find(v_talk, v_judge.about)) then", "  if false then"]],
     check: [CALL, "a number not looked up yet"],
   },
   {
@@ -887,7 +910,7 @@ export const BREAKS = [
     want: "old confirmation survived a new merge",
     edits: [
       [
-        M6,
+        fn("messaging_call_counts"),
         "       and (select count(*) from app.messaging_sides(v.company_id, v.contact_id)) = (select count(*) from app.messaging_sides(v.company_id, v.contact_id, k.called_at))\n",
         "",
       ],

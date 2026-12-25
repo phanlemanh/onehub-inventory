@@ -120,6 +120,7 @@ function Inbox({ me }: { me: string }) {
                 onOpen={open}
                 lookups={lookups}
                 onSearch={feed.search}
+                onRetry={() => void feed.refresh()}
               />
             )}
           </div>

@@ -218,7 +218,8 @@ class InboxFeed {
   /** A search goes over everybody this person may look up, who are too many to be sent every time the list is read (row ZL-3). */
   search = (on: boolean) => {
     this.searching = on;
-    if (on && this.shown.inbox?.everyOwner === false) void this.readList();
+    const every = this.shown.inbox?.everyOwner;
+    if (on && (every === false || every === "unread")) void this.readList();
   };
   /** How the owner of a conversation without a message stands comes with the list too. */
   private get wantsEverybody() {

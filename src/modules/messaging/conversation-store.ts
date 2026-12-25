@@ -173,8 +173,8 @@ export async function readInbox(
   const state = await readInboxState(client);
   if (!state) return "forbidden";
   const looksEverybodyUp = state.lookup === "company" && state.channel.state !== "not-connected";
-  const everybody =
-    looksEverybodyUp && of.owners === "all" ? await zaloPeopleOf(client, state) : null;
+  const asksEverybody = looksEverybodyUp && of.owners === "all";
+  const everybody = asksEverybody ? await zaloPeopleOf(client, state) : null;
   const every = everybody?.relations ?? null;
   const units = new Map<string, string[]>();
   for (const unit of every ? await readOwnedUnits(client) : await readKeptUnits(client))
@@ -238,7 +238,7 @@ export async function readInbox(
         };
       })
       .sort((a, b) => b.lastAt.localeCompare(a.lastAt) || a.id.localeCompare(b.id)),
-    ...(looksEverybodyUp && { everyOwner: every !== null }),
+    ...(looksEverybodyUp && { everyOwner: asksEverybody && !every ? "unread" : every !== null }),
     owners: owners
       .map(({ id, name, phones }) => ({
         contactId: id,

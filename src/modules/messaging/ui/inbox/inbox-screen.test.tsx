@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
 import { LABELS } from "@/generated/labels";
@@ -563,6 +564,21 @@ describe("whoever looks up everybody of the brokerage (row ZL-3)", () => {
     );
     await pass(15_000);
     expect(asked("GET", ALL).length).toBeGreaterThan(1);
+  });
+
+  it("everybody could not be read: a press asks again at once, and the answer takes the sentence away", async () => {
+    const all = answers[`GET ${ALL}`];
+    answers[`GET ${ALL}`] = lead({ everyOwner: "unread" });
+    await open();
+    search("S2 03.11");
+    await pass();
+    expect(text()).toContain(GRID_COPY.error.title);
+    answers[`GET ${ALL}`] = all!;
+    const before = asked("GET", ALL).length;
+    await press(GRID_COPY.retry);
+    expect(asked("GET", ALL)).toHaveLength(before + 1);
+    expect(text()).not.toContain(GRID_COPY.error.title);
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
   });
 
   it("everybody else is sent what is their own, and never asks for more", async () => {

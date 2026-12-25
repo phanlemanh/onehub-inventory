@@ -3,6 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GRID_COPY } from "@/components/candidate/grid-copy";
+
 import type { ConversationRow, InboxView } from "../../conversation";
 import type { Place } from "../../places";
 import { ConversationList, matching } from "./conversation-list";
@@ -63,6 +65,7 @@ beforeEach(() => {
   onOpen.mockReset();
 });
 afterEach(cleanup);
+const onRetry = vi.fn();
 function Listed({ view, place = null }: { view: InboxView; place?: Place | null }) {
   const lookups = useLookups(find, vi.fn());
   return (
@@ -74,6 +77,7 @@ function Listed({ view, place = null }: { view: InboxView; place?: Place | null 
       me="la"
       onOpen={onOpen}
       lookups={lookups}
+      onRetry={onRetry}
     />
   );
 }
@@ -274,6 +278,22 @@ it("a search does not say nobody fits while everybody is still being asked for (
   expect(text()).not.toContain(INBOX_COPY.noMatch);
   rerender(<Listed view={inbox({ owners: [], everyOwner: true })} />);
   expect(text()).toContain(INBOX_COPY.noMatch);
+});
+
+it("a search says it when everybody could not be read, beside whom it did find (row ZL-3)", async () => {
+  onRetry.mockClear();
+  const own = [owner("Vân")];
+  const { rerender } = show(inbox({ owners: [], everyOwner: "unread" }));
+  expect(text(), "said to somebody who looks for nobody").not.toContain(GRID_COPY.error.title);
+  search("van");
+  expect(text(), "searching without an end").not.toContain(INBOX_COPY.finding);
+  expect(text()).not.toContain(INBOX_COPY.noMatch);
+  expect(text()).toContain(GRID_COPY.error.title);
+  await press(GRID_COPY.retry);
+  expect(onRetry).toHaveBeenCalledOnce();
+  rerender(<Listed view={inbox({ owners: own, everyOwner: "unread" })} />);
+  expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+  expect(text(), "part of the answer passes for all of it").toContain(GRID_COPY.error.title);
 });
 
 describe("above the list", () => {

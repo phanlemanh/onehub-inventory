@@ -4,6 +4,7 @@
 // of the failed assertion and nowhere else. The copy is in the system's temporary folder and is removed at the end; neither the
 // working tree nor a migration of the repository is touched. Lane Postgres: DB_LANE, DB_PORT.
 // `node pha.mjs trinh-duyet E1` runs the breaks that need the browser and the service (pha.pw.ts), one after another on one dev server.
+// `node pha.mjs vua` asks of every break, the browser's too, whether it still fits the code that runs: a second, and no database.
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -19,15 +20,18 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { broken, functionOf, replaceOnce } from "./di-tru.ts";
+import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
 import { BREAKS } from "./pha-bang.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const RANG = "_acceptance/hop-thu-giao-va-quyen/rang";
 const [first, ...rest] = process.argv.slice(2);
+if (first === "vua") process.exit(fit() ? 0 : 1);
 const inBrowser = first === "trinh-duyet";
 const ids = inBrowser ? rest : [first, ...rest].filter(Boolean);
 if (ids.length === 0 || ids.some((id) => !/^E([1-9]|1[013])$/.test(id))) {
-  console.error("usage: pha.mjs [trinh-duyet] E1..E11 | E13");
+  console.error("usage: pha.mjs vua | [trinh-duyet] E1..E11 | E13");
   process.exit(2);
 }
 
@@ -55,12 +59,36 @@ function workingCopy() {
   return dir;
 }
 
-/** `from` null: `to` is written at the end. */
-function edit(dir, rel, from, to) {
-  const before = readFileSync(join(dir, rel), "utf8");
-  if (from !== null && before.split(from).length !== 2)
-    throw new Error(`the break fits ${before.split(from).length - 1} places of ${rel}: ${from}`);
-  writeFileSync(join(dir, rel), from === null ? `${before}\n${to}\n` : before.replace(from, () => to));
+/** Every break against the code as it stands; one that fits nowhere, or in two places, is said and is an error. */
+function fit() {
+  const misfits = [];
+  const look = (name, change) => {
+    try {
+      change();
+    } catch (error) {
+      misfits.push(`${name}: ${error instanceof Error ? error.message : error}`);
+    }
+  };
+  for (const { of, name, edits } of BREAKS) look(`${of} ${name}`, () => broken(ROOT, edits));
+  for (const [name, { files = [], functions = [] }] of Object.entries(BROWSER_BREAKS))
+    look(`(trinh-duyet) ${name}`, () => {
+      broken(ROOT, files);
+      const bodies = new Map();
+      for (const [fn, from, to] of functions)
+        bodies.set(fn, replaceOnce(bodies.get(fn) ?? functionOf(ROOT, fn), from, to, fn));
+    });
+  for (const line of misfits) console.error(line);
+  const all = BREAKS.length + Object.keys(BROWSER_BREAKS).length;
+  console.log(`${all - misfits.length}/${all} breaks fit the code that runs`);
+  return misfits.length === 0;
+}
+
+/** Writes the files with these edits into the copy, and gives back what stood there. */
+function breakIn(dir, edits) {
+  const changed = broken(dir, edits);
+  const whole = [...changed.keys()].map((rel) => [rel, readFileSync(join(dir, rel), "utf8")]);
+  for (const [rel, text] of changed) writeFileSync(join(dir, rel), text);
+  return whole;
 }
 
 /** What the failed assertions say: their first line, and what they got that they should not have. Not the code around them. */
@@ -101,12 +129,13 @@ try {
       'export const dynamic = "force-dynamic";\nexport const GET = () => new Response("goc");\n',
     );
     // The dev server of the copy looks at the files itself: macOS tells it of a change late when the machine is busy.
-    edit(
-      dir,
-      "next.config.ts",
-      "const config: NextConfig = {\n",
-      "const config: NextConfig = {\n  watchOptions: { pollIntervalMs: 500 },\n",
-    );
+    breakIn(dir, [
+      [
+        "next.config.ts",
+        "const config: NextConfig = {\n",
+        "const config: NextConfig = {\n  watchOptions: { pollIntervalMs: 500 },\n",
+      ],
+    ]);
     const which = `(${ids.join("|")}) `;
     const r = spawnSync(
       "npx",
@@ -118,9 +147,9 @@ try {
     const mine = BREAKS.filter(({ of }) => ids.includes(of));
     for (const id of ids) if (!mine.some(({ of }) => of === id)) throw new Error(`no break of ${id}`);
     for (const one of mine) {
-      const whole = new Map(one.edits.map(([rel]) => [rel, readFileSync(join(dir, rel), "utf8")]));
+      let whole = [];
       try {
-        for (const [rel, from, to] of one.edits) edit(dir, rel, from, to);
+        whole = breakIn(dir, one.edits);
         if (!red({ ...one, name: `${one.of} ${one.name}` }, dir, env)) failed += 1;
       } catch (error) {
         failed += 1;
