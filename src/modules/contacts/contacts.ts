@@ -58,9 +58,12 @@ export interface ContactRow {
   /**
    * Row 18e: a removed contact that keeps a number of someone a team lead erased at that person's request, marked by the
    * database in that erase with the day of the request (YYYY-MM-DD); it stays until this contact is erased too. Only on
-   * such rows, and only for the company erase cell.
+   * such rows, and only for the company erase cell. Row ZL-4: or a contact, in use too, that the same person is now
+   * behind (migration 073).
    */
   eraseDueOn?: string;
+  /** Row ZL-4: on a due row (`eraseDueOn`) only: the contact is in use, so it stands in the list and is not «removed». */
+  inUse?: true;
 }
 
 /**
@@ -81,8 +84,8 @@ export interface ContactMember {
 }
 
 /**
- * Row 18e: the removed contacts of the company still due to be erased (`eraseDueOn`), earliest day first, at most 50;
- * `more` when others stay; `since` the earliest day of all of them.
+ * Row 18e: the contacts of the company, removed or (row ZL-4) in use, still due to be erased (`eraseDueOn`), earliest
+ * day first, at most 50; `more` when others stay; `since` the earliest day of all of them.
  */
 export interface ContactDue {
   rows: ContactListItem[];

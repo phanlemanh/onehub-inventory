@@ -38,7 +38,8 @@ modules:
     depends_on: [identity, catalog, company-config, contacts] # saved views (row 2c): the shared action door and withCompany, decision 0026; row 10: the catalog units a listing offers, decision 0039; row 12: adding a unit finds or adds the company's pending unit in the same transaction, decision 0068; row 13: the record's owner part, decision 0063
   - name: contacts
     description: Contacts, phones and duplicate detection
-    owns: [Contact, ListingOwner, OwnerPhoneReveal, ContactPhoneReveal, OwnerFloorPrice]
+    owns:
+      [Contact, ContactNumber, ListingOwner, OwnerPhoneReveal, ContactPhoneReveal, OwnerFloorPrice]
     depends_on: [identity] # row 13: the shared action door and withCompany, decision 0063
   - name: sharing
     description: Share links, the public customer page and redaction
@@ -54,15 +55,28 @@ modules:
     description: Today queues, navigation and team views
     owns: []
     # Row 14 (decision 0074): Today reads the session's queue from listings and reveals an owner phone through contacts.
-    depends_on: [identity, company-config, listings, contacts]
+    # Row ZL-5 (decision 0104): a row of Today also shows what became of the message sent about its unit, and opens the drawer
+    # to write one. Messaging does not know Today: the inbox reads the queue from listings.
+    depends_on: [identity, company-config, listings, contacts, messaging]
   - name: metrics
     description: Operating measures — the speed numbers real people's browsers measure
     owns: [WebVitalSample]
     # Row 20a (decision 0086): the write door asks identity for the permission door and withCompany.
     depends_on: [identity]
   - name: messaging
-    description: The brokerage's messaging channel — connecting it, seeing it alive or lost, disconnecting it
-    owns: [MessagingChannel]
+    description: The brokerage's messaging channel — connecting it, seeing it alive or lost — and the inbox of its conversations
+    owns:
+      [
+        MessagingChannel,
+        Conversation,
+        ConversationEntry,
+        MessagingTask,
+        MessagingRelation,
+        NumberLookup,
+        ConversationViewer,
+      ]
     # Row ZL-1 (decision 0093): the doors ask identity for the permission door, withCompany and the names of members. The
     # process that holds the Zalo connection lives outside the app, in services/zalo.
-    depends_on: [identity]
+    # Row ZL-2 (decision 0101): the inbox shows the owner's name and masked number from contacts, and the units the person
+    # keeps, with status and price, from listings; neither of the two knows messaging.
+    depends_on: [identity, contacts, listings]

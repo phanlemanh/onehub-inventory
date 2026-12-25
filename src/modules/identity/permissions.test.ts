@@ -115,6 +115,19 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   viewMessagingChannel: { CompanyAdmin: "company" },
   connectMessagingChannel: { CompanyAdmin: "company" },
   disconnectMessagingChannel: { CompanyAdmin: "company" },
+  // Row ZL-2 (hop-thu-doc-va-tra-loi, scope gate 24/12): the list agent, for the owners of the units they keep. Row ZL-3
+  // (hop-thu-giao-va-quyen, scope gate 24/12): the team lead and the company admin on every conversation; only the team lead
+  // may also look an owner up.
+  viewConversations: { ListAgent: "own", TeamLead: "company", CompanyAdmin: "company" },
+  sendMessage: { ListAgent: "own", TeamLead: "company", CompanyAdmin: "company" },
+  addInternalNote: { ListAgent: "own", TeamLead: "company", CompanyAdmin: "company" },
+  changeConversationStatus: { ListAgent: "own", TeamLead: "company", CompanyAdmin: "company" },
+  findOwnerOnZalo: { ListAgent: "own", TeamLead: "company" },
+  assignConversation: { TeamLead: "company", CompanyAdmin: "company" },
+  saveSenderAsContact: { ListAgent: "own", TeamLead: "company" },
+  unlockConversation: { TeamLead: "company" },
+  // Row ZL-4 (so-co-zalo-va-ket-ban, scope gate 24/12): the same agent, for the same owners.
+  sendFriendInvitation: { ListAgent: "own", TeamLead: "company" },
   // Row 10 (bang-hang-du-lieu-that, owner 2026-11-15): every role reads the inventory, the admin read-only (Hỏi-1 A);
   // three roles change listings company-wide (Hỏi-2 A); Active stays the keeper's or the team lead's.
   viewListings: {
@@ -260,6 +273,36 @@ const API_DOORS = [
   "POST /api/v1/messaging/channel/code",
   "POST /api/v1/messaging/channel/code/watch",
   "POST /api/v1/messaging/channel/disconnect",
+  // Row ZL-2 (hop-thu-doc-va-tra-loi): the inbox, what is written in it, and a lookup.
+  "GET /api/v1/messaging/inbox",
+  "GET /api/v1/messaging/inbox/[contactId]",
+  "GET /api/v1/messaging/conversations/[id]",
+  "PATCH /api/v1/messaging/conversations/[id]",
+  "POST /api/v1/messaging/conversations/[id]/messages",
+  "POST /api/v1/messaging/conversations/[id]/notes",
+  "POST /api/v1/messaging/find",
+  "GET /api/v1/messaging/tasks/[id]",
+  // Row ZL-4 (so-co-zalo-va-ket-ban): looking an owner or a typed number up, how it ended, tying it to a saved owner, inviting.
+  "POST /api/v1/messaging/lookups/contact",
+  "POST /api/v1/messaging/lookups/number",
+  "GET /api/v1/messaging/lookups/[task]",
+  "POST /api/v1/messaging/lookups/[task]",
+  "POST /api/v1/messaging/invitations",
+  // Row ZL-3 (hop-thu-giao-va-quyen): who looks after a conversation, and who has it open.
+  "POST /api/v1/messaging/conversations/[id]/assignment",
+  "POST /api/v1/messaging/conversations/[id]/here",
+  "GET /api/v1/messaging/conversations/assignees",
+  "POST /api/v1/messaging/conversations/[id]/contact",
+  "PATCH /api/v1/messaging/conversations/[id]/contact",
+  "GET /api/v1/messaging/conversations/[id]/unlock",
+  "POST /api/v1/messaging/conversations/[id]/unlock",
+  "GET /api/v1/messaging/relations/[contact]",
+  // Row ZL-5: an owner asked from Today, the inbox's next tasks, and the way there from a record.
+  "GET /api/v1/messaging/asks",
+  "GET /api/v1/messaging/asks/[listing]",
+  "POST /api/v1/messaging/asks/[listing]",
+  "GET /api/v1/messaging/next-tasks",
+  "GET /api/v1/messaging/talks",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -311,15 +354,16 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 63 × 15 = 945 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row DT-11: +2, row ZL-1: +3)", () => {
+  it("every live action × every set of roles gets the widest scope: 72 × 15 = 1080 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row DT-11: +2, row ZL-1: +3, row ZL-2: +5, row ZL-4: +1, row ZL-3: +3)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
     // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
     // Row 18b (sua-go-xoa-du-lieu): removeListing and eraseContactPersonalData, 765 → 795 = 53 × 15. Row NT-G: assignPendingUnitProject, 795 → 810 = 54 × 15.
     // Row 18c (go-thanh-vien): removeMember, 810 → 825 = 55 × 15. Row 18d: claimListing and changeListAgent, 825 → 855;
     // row 20a (cwv-nguoi-dung-that): recordWebVitals, 855 → 870 = 58 × 15. Row DT-11: linkPendingSubdivision and unlinkPendingSubdivision, 870 → 900 = 60 × 15. Row ZL-1
-    // (noi-zalo-cua-san): three rows, 900 → 945 = 63 × 15.
-    expect(r.count).toBe(945);
+    // (noi-zalo-cua-san): three rows, 900 → 945 = 63 × 15. Row ZL-2: 945 → 1020 = 68 × 15. Row ZL-4: 1020 → 1035 = 69 × 15.
+    // Row ZL-3 (hop-thu-giao-va-quyen): assignConversation, saveSenderAsContact and unlockConversation, 1035 → 1080 = 72 × 15.
+    expect(r.count).toBe(1080);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

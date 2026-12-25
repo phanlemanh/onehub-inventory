@@ -1,0 +1,108 @@
+"use client";
+
+// What the drawer of one unit opens on, kept up to date while it is open (row ZL-5), and the one press that sends from it.
+import { useEffect, useRef, useState } from "react";
+
+import type { AskMark, AskSent, AskView } from "../../ask";
+import type { EntryView } from "../../conversation";
+import { useDrafts } from "../inbox/drafts";
+import type { Problem } from "../inbox/inbox-api";
+import { nobodyKnows, settle } from "../inbox/press";
+import type { Done } from "../inbox/use-inbox";
+import { useAskDoor } from "./door";
+
+/** As the inbox does for the conversation that is open. */
+const EVERY_MS = 3_000;
+
+export const askBox = (listingId: string, contactId: string) => `${listingId} ${contactId}`;
+
+const MARKS = {
+  sending: "sending",
+  delivered: "waiting",
+  "not-sent": "not-sent",
+  unclear: "unclear",
+} as const;
+/** Without the entry it is stored all the same: its task says how it ends. */
+const markOfEntry = (entry: EntryView | null): AskMark =>
+  entry?.kind === "out"
+    ? { kind: MARKS[entry.delivery], at: entry.at }
+    : { kind: "sending", at: new Date().toISOString() };
+
+export type Asked = {
+  /** Null until the first answer. */
+  view: AskView | null;
+  problem: Problem | "not-found" | "conflict" | null;
+};
+
+export function useAsk(
+  listingId: string,
+  {
+    onSent,
+    onMoved,
+  }: {
+    /** The message is stored, with its task; or, without a task, nobody knows whether it is. */
+    onSent: (mark: AskMark, taskId?: string) => void;
+    /** The unit is no longer this person's: nothing was stored. */
+    onMoved: () => void;
+  },
+) {
+  const door = useAskDoor();
+  const drafts = useDrafts();
+  const [owner, setOwner] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Asked>({ view: null, problem: null });
+  const again = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    if (!door) return;
+    let on = true;
+    let ticket = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // The owner it opened on is the one it stays with: somebody else may come first in the list while words are being typed.
+    let who = owner;
+    const read = async () => {
+      clearTimeout(timer);
+      const mine = (ticket += 1);
+      const answer = await door<AskView>(`/asks/${listingId}${who ? `?owner=${who}` : ""}`);
+      if (!on || mine !== ticket) return;
+      if (answer.ok) who = answer.body.contactId;
+      setAsked((now) =>
+        answer.ok ? { view: answer.body, problem: null } : { view: now.view, problem: answer.why },
+      );
+      if (document.visibilityState !== "hidden") timer = setTimeout(() => void read(), EVERY_MS);
+    };
+    const seen = () => {
+      if (document.visibilityState === "hidden") clearTimeout(timer);
+      else void read();
+    };
+    again.current = read;
+    void read();
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      on = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", seen);
+    };
+  }, [door, listingId, owner]);
+
+  const send = async (contactId: string, text: string): Promise<Done> => {
+    if (!door) return { ok: false, why: "error" };
+    const press = drafts.press(askBox(listingId, contactId), "ask", text);
+    const answer = await settle(press, () =>
+      door<AskSent>(`/asks/${listingId}`, "POST", { requestId: press.id, contactId, text }),
+    );
+    if (answer.ok) {
+      onSent(markOfEntry(answer.body.entry), answer.body.taskId);
+      return { ok: true };
+    }
+    if (answer.why === "unit-moved") onMoved();
+    else if (nobodyKnows(answer)) onSent({ kind: "unclear", at: new Date().toISOString() });
+    else await again.current();
+    return answer;
+  };
+  /** What was read of another owner is not shown under this one's name. */
+  const choose = (contactId: string) => {
+    setAsked({ view: null, problem: null });
+    setOwner(contactId);
+  };
+  return { ...asked, send, choose, again: () => again.current() };
+}

@@ -19,6 +19,7 @@ import {
   RECORD_DRAFT_PARTS,
   RECORD_DRAFT_SAVE,
   RECORD_DRAFT_SUMMARY,
+  resetDraft,
   type DraftSlot,
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
@@ -67,17 +68,19 @@ export function ListingRecordDraft({ labels, words }: { labels: RecordLabels; wo
   const summary = RECORD_DRAFT_SUMMARY.use(props);
   // Something typed in any slot's field: closing then asks before the draft is dropped (AC-4).
   const [typed, setTyped] = useState(false);
-  useRecordLeave(
-    typed
-      ? {
-          dirty: true,
-          question: words.question,
-          why: FRAME_COPY.discard.why,
-          confirm: words.discard,
-          stay: FRAME_COPY.discard.stay,
-        }
-      : null,
-  );
+  useRecordLeave({
+    dirty: typed,
+    question: words.question,
+    why: FRAME_COPY.discard.why,
+    confirm: words.discard,
+    stay: FRAME_COPY.discard.stay,
+    // The draft ends as it is left, not once its fade is over: a save still on the way no longer finds it, and one
+    // opened again at once starts empty.
+    onLeave: () => {
+      setTyped(false);
+      resetDraft();
+    },
+  });
   return (
     <div
       data-slot="listing-record"

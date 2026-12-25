@@ -3,7 +3,8 @@
 Dịch vụ giữ kết nối Zalo của từng sàn và báo trạng thái về sản phẩm
 ([quyết định 0093](../../wiki/decisions/0093-zalo-cua-san.md)). Nó chạy trên một máy bật suốt ngày đêm; trong đợt chạy thử
 là Mac mini. Khi mở cho nhiều sàn, máy chạy dịch vụ nằm ở Việt Nam. Dịch vụ chỉ gọi ra ngoài, không mở cổng nào, không có
-chuỗi nối cơ sở dữ liệu và không có lệnh gửi tin.
+chuỗi nối cơ sở dữ liệu. Nó đưa tin chủ nhà nhắn tới vào Hộp thư, và chỉ gửi một tin khi sản phẩm giao đúng một việc do một
+người bấm ([quyết định 0101](../../wiki/decisions/0101-hop-thu-zalo.md)); nó không tự gửi lại lần nào.
 
 Sổ này không ghi giá trị khoá, tên người dùng của máy hay địa chỉ mạng. Hai vai:
 
@@ -108,7 +109,23 @@ Mọi thứ của dịch vụ nằm trong một thư mục ngoài kho làm việ
 | Chạy lại    | `launchctl kickstart -k gui/$(id -u)/center.onehub.inventory.zalo`                                   |
 | Lấy bản mới | `git -C ~/zalo-san/kho pull --ff-only && npm ci --prefix ~/zalo-san/kho/services/zalo`, rồi chạy lại |
 
-Dừng hay chạy lại không làm mất phiên: dịch vụ tự nối lại, không cần quét mã.
+Dừng hay chạy lại không làm mất phiên: dịch vụ tự nối lại, không cần quét mã. Tin đang gửi dở lúc ấy hiện «Chưa rõ tin đã đi
+chưa» trong Hộp thư; người gửi xem Zalo của sàn trên điện thoại rồi tự quyết.
+
+### Bản có Hộp thư: sản phẩm trước, dịch vụ sau
+
+1. Đưa bản sản phẩm mới lên trước, theo cách đưa bản thường lệ. Dịch vụ cũ vẫn chạy được với sản phẩm mới.
+2. Trên máy chạy dịch vụ: **Lấy bản mới**, rồi **Chạy lại** (bảng trên).
+3. **Đạt khi:** nhật ký có `connected` rồi `caught-up`; mở Hộp thư không còn dòng báo mất kết nối.
+
+Giữa bước 1 và bước 2, màn «Zalo của sàn» vẫn ghi «Đã nối» nhưng Hộp thư báo Zalo của sàn mất kết nối và chưa gửi được: sản phẩm
+chưa biết dịch vụ cũ đang giữ số nào. Không mất gì; làm xong bước 2 là hết. Làm ngược thứ tự cũng không hỏng: dịch vụ mới đứng
+yên như bản cũ cho tới khi sản phẩm mới lên.
+
+### Bản có lời mời kết bạn: sản phẩm trước, dịch vụ sau
+
+Làm đúng ba bước của «Bản có Hộp thư». Giữa bước 1 và bước 2, bấm «Tìm trên Zalo» hay «Gửi lời mời» thì màn nói «Zalo của sàn chưa
+làm được việc này.»; không có gì được gửi đi. Xong bước 2 thì bấm lại được.
 
 ## Đổi khoá
 
@@ -161,6 +178,93 @@ kèm `code` khi có số:
 | `closed`  | Kết nối đóng ngay lúc đang mở, `code` là mã đóng                                   |
 | `timeout` | Quá 20 giây không có trả lời                                                       |
 | `other`   | Không thuộc các loại trên                                                          |
+
+Dòng `task-claimed`, `task-started`, `task-ended` là một việc đi từ lúc nhận tới lúc xong. `kind` nói loại: `send-text` là gửi một
+tin, `find-user` là «Tìm trên Zalo», `ask-friend` là gửi lời mời kết bạn, `read-profile` là đọc số của người vừa nhắn. Zalo trả lời bằng một mã số lỗi thì dòng `task-ended`
+kèm `code`. Chỉ `task-started` mới nghĩa là Zalo đã được gọi.
+
+Dòng `friendship` là điều Zalo trả lời về quan hệ với người vừa tìm: ba số `isFriend`, `isRequested`, `isRequesting`, ghi nguyên như
+Zalo trả. Dịch vụ đang hiểu `isRequesting` bằng 1 là sàn đã mời; thư viện không giải nghĩa, lần thử thật của hàng ZL-4 đối chứng.
+
+| Thấy gì trong Hộp thư                   | Nghĩa là                                                                      | Làm gì                                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| «Chưa đi: Zalo từ chối tin này.»        | Zalo trả lời không, bằng một mã đã biết chắc là không đi; hiện chưa có mã nào | Đọc `code` của `task-ended`; nhiều tin liền thì ngừng gửi, báo đội                                                   |
+| «Chưa rõ tin đã đi chưa.»               | Đã gọi Zalo mà không có trả lời đọc được, hoặc Zalo trả một mã số lỗi         | Xem Zalo của sàn trên điện thoại trước khi gửi lại; `task-ended` có `code` thì báo đội, nhiều tin liền thì ngừng gửi |
+| «Có tin từ người chưa nhận ra» đứng mãi | Người ấy chưa được nối với chủ nhà nào; giữ 30 ngày rồi xoá                   | Đầu chủ gõ tên chủ nhà rồi bấm «Tìm trên Zalo»                                                                       |
+| Dòng báo mất kết nối, có thể thiếu tin  | Đứt từ 60 giây trở lên trong 24 giờ qua                                       | Xem Zalo trên điện thoại trong khoảng giờ ấy                                                                         |
+
+## Lần thử thật của Hộp thư
+
+Chủ kho làm một lần, khoảng 10 phút, với hai điện thoại: một giữ số Zalo thử của sàn, một giữ số thứ hai đóng vai chủ nhà. Máy
+mở bài thử; chủ kho quét mã, nhắn từ điện thoại thứ hai và bấm «Gửi».
+
+Trình duyệt mở một thẻ hướng dẫn, nói từng việc phải làm. Số điện thoại thứ hai chỉ nằm trong lần thử và bị xoá khi xong. Nhật ký
+thử chỉ có tên bước, giờ, nguồn, thư viện và bản mã.
+
+Năm điều đọc từ mã thư viện. Lần thử ngày 25/12/2026 đã đối chứng ba điều với Zalo thật; hai điều còn lại chưa đo. Thiết kế đã
+chọn nhánh an toàn cho từng điều:
+
+| Điều chưa biết                                           | Hộp thư đang làm                                                                          | Biết nhờ đâu                                                     | Kết quả                                                                       |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Zalo có cho biết số của người vừa nhắn không             | Có thì tự nhận ra; không thì Đầu chủ bấm «Tìm trên Zalo»                                  | Lần thử: bước `matched-by-profile` hay `matched-by-search`       | Không, ba lượt sáng 25/12/2026 đều phải bấm «Tìm trên Zalo»                   |
+| Nhắn người chưa là bạn có tới không                      | Zalo trả mã số thì nói «Chưa rõ», không gửi lại                                           | Lần thử, khi hai số chưa kết bạn                                 | Có, 25/12/2026: tin tới điện thoại nhận, hai số chưa kết bạn theo lời chủ kho |
+| Nối lại thì Zalo có trả tin đã lỡ không                  | Vẫn nói «có thể thiếu tin» trong 24 giờ                                                   | Lần thử: bước `caught-up-yes` hay `caught-up-no`                 | Có, 25/12/2026, khi mất kết nối 18 giây; chưa thử lâu hơn                     |
+| Tìm số không có Zalo hay chặn tìm thì trả gì             | Mọi trả lời không có người đều là «Số này không có Zalo, hoặc người ấy chặn tìm bằng số.» | Dòng `task-ended` loại `find-user` có `code` trong tuần chạy thử | chưa đo                                                                       |
+| Mã người dùng có đổi khi sàn đổi sang số Zalo khác không | Coi là có đổi: đổi số thì mỗi chủ nhà là một cuộc mới                                     | Cần số Zalo thứ hai của sàn; lần thử này không trả lời được      | chưa đo                                                                       |
+
+## Lần thử thật của lời mời kết bạn
+
+Chủ kho làm một lần, khoảng 5 phút, trước lượt chấm đầu tiên của hàng ZL-4, vì kết quả có thể làm dịch vụ phải sửa. Máy không tự
+tra số thật nào. Trình duyệt mở một thẻ hướng dẫn, nói từng việc và nút phải bấm.
+
+Máy chuẩn bị: cài thư viện (`npm ci --prefix services/zalo`), bật cơ sở dữ liệu thử (`make db-up`), commit mọi tệp, rồi diễn lại bằng
+Zalo giả: `bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh dien-lai`. Lệnh của lần thử thật, chỉ chạy khi chủ kho ngồi trước máy:
+
+```bash
+DB_LANE=zl4 DB_PORT=5599 node _acceptance/so-co-zalo-va-ket-ban/rang/thu-that.mjs
+```
+
+**Cần có:**
+
+- Hai điện thoại: một giữ số Zalo thử của sàn, một giữ số Zalo thứ hai đóng vai chủ nhà. Hai số **chưa là bạn, chưa mời nhau**; đã
+  là bạn sau lần thử của Hộp thư thì huỷ kết bạn trên điện thoại trước.
+- Một số chủ kho biết chắc là không có Zalo.
+
+| Bước | Chủ kho làm                                                                        | Phải thấy                                                                     |
+| ---- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 1    | Ở Bảng hàng, gõ số thứ hai vào ô chủ nhà, bấm «Tìm trên Zalo», rồi «Lưu»           | Đúng tên và ảnh của số thứ hai                                                |
+| 2    | Ở Liên hệ, mở người ấy, bấm «Kết bạn», đọc lời chào, bấm «Gửi lời mời» **một lần** | Điện thoại thứ hai nhận đúng một lời mời, đúng chữ đã đọc                     |
+| 3    | Mở lại người ấy ở Bảng hàng và ở Liên hệ                                           | Cả hai nơi ghi «Đã mời kết bạn», kèm ngày và tên người mời                    |
+| 4    | **Chưa bấm đồng ý trên điện thoại.** Bấm «Tìm trên Zalo» lại                       | Màn vẫn ghi «Đã mời kết bạn»; nhật ký có thêm một dòng `friendship`, xem dưới |
+| 5    | Trên điện thoại thứ hai, bấm đồng ý. Về sản phẩm, bấm «Tìm trên Zalo» lại          | «Đã là bạn»                                                                   |
+| 6    | Tìm số không có Zalo                                                               | Màn nói không thấy                                                            |
+
+**Vì sao có bước 4:** thư viện không nói con số nào nghĩa là «sàn đã mời». Dịch vụ đang hiểu `isRequesting` bằng 1 là sàn đã mời, và
+`isRequested` bằng 1 là người ấy mời sàn. Chỉ lúc điện thoại chưa đồng ý mới phân biệt được, và **chỉ nhật ký cho biết**: trong 30 ngày
+đầu màn theo dấu của chính sàn, nên vẫn ghi «Đã mời kết bạn» dù dịch vụ hiểu ngược. Hiểu ngược thì tới ngày 31, tìm lại xong màn hiện
+nút «Kết bạn», và chủ nhà có thể bị mời lần hai.
+
+- **Đạt khi:** dòng `friendship` của bước 4 có `isFriend` bằng 0 và `isRequesting` bằng 1.
+- **Đỏ thì:** ba số khác thế — báo đội trước khi bấm đồng ý ở bước 5; dịch vụ phải sửa rồi thử lại từ đầu.
+
+**Dừng ngay, đừng bấm thêm, khi:** điện thoại nhận lời mời thứ hai, hoặc màn hiện người lạ. Thử lại từ đầu thì huỷ kết bạn trên điện
+thoại trước, và máy dựng sàn thử mới.
+
+Nhật ký thử chỉ có tên bước, giờ, nguồn, thư viện, bản mã, và ba con số ở bước 4. Không có số điện thoại, tên hay lời chào.
+
+| Điều chưa biết                                                    | Sản phẩm đang làm                                          | Biết nhờ đâu                                                 | Kết quả |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ------- |
+| Con số nào nghĩa là «sàn đã mời»                                  | `isRequesting` bằng 1                                      | Bước 4                                                       | chưa đo |
+| Con số nào nghĩa là «người ấy mời sàn»                            | `isRequested` bằng 1                                       | Cần điện thoại mời sàn trước; sáu bước trên không trả lời    | chưa đo |
+| Số không có Zalo có khác người chặn tìm không                     | Màn nói cả hai khả năng                                    | Bước 6 cho biết một vế; vế kia cần một số đã tắt tìm bằng số | chưa đo |
+| Mời người đã mời sàn trước thì có thành bạn ngay không            | Mã 222 thì ghi «Đã là bạn»                                 | Cần điện thoại mời sàn trước                                 | chưa đo |
+| Lời mời hết hạn sau bao lâu; Zalo cho tìm, mời bao nhiêu lần/ngày | Giữ dấu 30 ngày; cả sàn 100 lần tìm và 20 lời mời một ngày | Dòng `task-ended` có `code` trong tuần chạy thử              | chưa đo |
+| Danh bạ Zalo của sàn đầy (khoảng 1.000 người) thì trả mã nào      | Mã lạ thì màn nói «Chưa rõ», không gửi lại                 | Dòng `task-ended` có `code`                                  | chưa đo |
+
+Ba mã của lời mời lấy từ ghi chú trong thư viện `zca-js` 2.4.0, chưa đối chứng với Zalo thật: 225 là đã là bạn, 222 là người ấy đã mời
+sàn trước, 215 là người ấy có thể đã chặn. Mọi mã khác thành «Chưa rõ lời mời đã đi chưa.» trên màn, và số mã nằm ở dòng `task-ended`,
+cạnh `kind` là `ask-friend`. Cùng một mã lạ lặp lại ở nhiều chủ nhà thì ngừng mời và báo đội: có thể danh bạ đã đầy, hoặc sàn mời quá
+nhiều.
 
 ## Lần thử thật đầu tiên
 

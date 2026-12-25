@@ -448,6 +448,11 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await expect(nameInput).toHaveValue(name);
     await nameInput.fill("[Tên] Bỏ dở");
     await ownerEdit(page).getByRole("button", { name: SAID.cancel }).click();
+    // Row NQ-B: a typed name is asked about first, then dropped (decision:leave-unsaved-asks).
+    const asked = page.getByRole("alertdialog", { name: "Bỏ thay đổi?" });
+    await expect(asked).toBeVisible();
+    await expect(nameInput).toHaveValue("[Tên] Bỏ dở");
+    await asked.getByRole("button", { name: "Bỏ thay đổi" }).click();
     await expect(ownerEdit(page)).toHaveCount(0);
     expect((await ownerWrites(page)).filter((c) => c.startsWith("PATCH "))).toEqual([]);
     await expect(ownerLines(page).first()).toContainText(name);

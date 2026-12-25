@@ -5,7 +5,7 @@ Câu trả lời đóng cho các việc lặp lại, để không phải đoán 
 - **Phản hồi theo độ trễ:** Dưới 1 giây không chỉ báo; 1–10 giây có chỉ báo; trên 10 giây có tiến độ và nút huỷ
 - **Lưu:** Đảo được thì làm ngay và cho hoàn tác; không đảo được hoặc ra ngoài sàn thì xác nhận
 - **Gửi ra ngoài:** Người luôn là người bấm gửi
-- **Sửa dữ liệu:** Kiểu `money`, `count`, `text`, `select`, `boolean`, `date` sửa trên ô; còn lại mở hồ sơ cạnh bảng. Ô chỉ mở sửa khi bảng quyền cho vai thao tác và dòng không khoá, từ 768 px; Enter, F2, gõ hay bấm đúp vào sửa; rê lên ô sửa được thì hiện bút chì ở mép phải ô, có chữ gợi ý (máy không rê được: bút trên ô đang chọn — chữ gợi ý và bút trên ô đang chọn là máy chọn, chờ chủ kho veto, VP11 2026-11-28); ô nhập nằm trong ô, một dòng ngay dưới ô đọc lại giá, báo chưa hiểu, hỏi lại khi giá đổi quá 20%; nấc cần thêm thông tin hỏi trong hộp giữa màn; Enter ghi, Tab ghi rồi sang ô kế, bấm ra ngoài ghi như Enter (giá trị chưa hiểu thì khung ở lại), Esc huỷ (hàng 4; Enter vào sửa, bút chì và bấm ra ngoài là ghi: chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1)
+- **Sửa dữ liệu:** Kiểu `money`, `count`, `text`, `select`, `boolean`, `date` sửa trên ô; còn lại mở hồ sơ cạnh bảng. Ô chỉ mở sửa khi bảng quyền cho vai thao tác và dòng không khoá, từ 768 px; Enter, F2, gõ hay bấm đúp vào sửa; rê lên ô sửa được thì hiện bút chì ở mép phải ô, có chữ gợi ý (máy không rê được: bút trên ô đang chọn — chữ gợi ý và bút trên ô đang chọn là máy chọn, chờ chủ kho veto, VP11 2026-11-28); ô nhập nằm trong ô, một dòng ngay dưới ô đọc lại giá, báo chưa hiểu, hỏi lại khi giá đổi quá 20%; nấc cần thêm thông tin hỏi trong hộp giữa màn; Enter ghi, Tab ghi rồi sang ô kế, bấm ra ngoài ghi như Enter (giá trị chưa hiểu thì khung ở lại; riêng Bảng hàng, ô đang mở mà chưa gõ gì thì bấm ra ngoài đóng ô và không ghi, Enter và Tab giữ như cũ — hàng 3i, chủ kho đồng ý 2026-12-25 ở Cổng Bằng chứng của `bang-hang-du-cot`, Ngoài-1), Esc huỷ (hàng 4; Enter vào sửa, bút chì và bấm ra ngoài là ghi: chủ kho 2026-11-27 «Duyệt cả ba lối A», Cổng Phạm vi VP11 2026-11-28 Hỏi-1)
 - **Canh cột:** `money`, `area`, `length`, `count` canh phải; còn lại canh trái
 - **Bề rộng cột:** `max(độ dài nhãn, độ dài mẫu của kiểu) × 1ch + đệm hai bên`; cột `text`, `person` thay độ dài mẫu bằng chuỗi dài nhất vùng đang giữ, không quá độ dài đọc của kiểu, hay độ dài đọc riêng mà cột khai (cột «Đầu chủ» của Bảng hàng: 24 thay vì 20), cộng 1ch dư. Cột có nhãn riêng cho từng giá trị thì đo, lọc, sắp và nhóm theo nhãn, ô lọc của nó chỉ hiện số giá trị đã chọn (hàng BH-6). Bảng khai tên thì người dùng kéo được mép phải đầu cột (chuột, bút, ngón tay): khi kéo có vạch dọc ở chỗ mép sẽ dừng, thả ra cột mới đổi, các cột bên trái mép đứng yên; bàn phím đứng ở mép, mũi tên đổi 16 px, Home và End tới mức hẹp nhất, rộng nhất; bấm đúp hay Enter ở mép trả cột ấy về mặc định, «Trả bề rộng cột về mặc định» trong «Hiển thị» trả mọi cột và chỉ hiện khi có cột đã kéo. Số đã kéo nhớ trên máy theo tên bảng, không vào góc nhìn. Cột đã kéo thì không lần kéo cột khác nào làm nó đổi: mép của cột đứng yên dừng trước khi lấn vào cột đứng yên đã kéo, chỗ dư chỉ vào cột cuộn chưa kéo, không có thì để trống sau cột cuối; bảng đang tràn thì không có chỗ dư và không cột nào khác đổi. Cột ghim bên phải dính lề phải khi các cột lấp đầy bảng nên mép kéo là mép trái; các cột không lấp đầy bảng thì nó đứng liền sau các cột khác và mép kéo là mép phải. Hẹp nhất là đủ ô lọc của cột, riêng cột đầu đủ cả nhãn và nút sắp xếp; rộng nhất 640 px; mỗi cột đứng yên không quá 35 % và mọi cột đứng yên không quá 80 % bề ngang bảng, bảng hẹp lại thì giữ mức mà không quên số đã kéo, kể cả khi lúc hẹp người dùng kéo hay trả cột khác: cột bị giữ đứng yên như đang thấy, bảng rộng trở lại thì về số đã kéo. Cột tự rộng hơn một mức thì không bị mức ấy làm hẹp đi. Bảng không khai tên và điện thoại không có mép kéo (hàng BH-5; chủ kho 2026-12-19, Cổng Phạm vi Hỏi-1, Hỏi-2)
 - **Mật độ bảng:** Tổng bề rộng tối thiểu vượt vùng nội dung thì dày (`h-8`, `text-sm`), không thì thường (`h-12`, `text-base`)
@@ -166,6 +166,25 @@ T8, T9. Mỗi luật có một ca đo trên màn đã vẽ — bản nháp ở t
 - **T9 — Khổ 360.** Ở 360 px nhãn vẫn bên trái ô trong cột 96 px, không xuống trên ô. Ca đo: «T9 · 360 giữ nhãn trái»
 - **T10 — Số.** Số viết theo vi-VN, phẩy thập phân, ở cả chữ đọc lẫn giá trị trong ô: «110,4 m²», «4,65 tỷ». Ca đo:
   «T10 · số theo vi-VN»
+
+## Một khối, một kiểu
+
+Khối dùng chung trông và chạy như nhau ở mọi màn (hàng NQ-B, `one-block-one-look` trong `decisions.yaml`). Màn cần khác thì
+khai một dòng kèm lý do; chỗ lệch chưa sửa là một dòng nợ mang mã hàng sẽ trả. Cả hai nằm ở
+`tests/mot-khoi-mot-kieu/declared.ts`; lệch mà không khai thì bộ kiểm đỏ, gọi tên tệp.
+
+- **Đã gõ thì hỏi trước khi bỏ:** đóng, quay lại hay mở thứ khác đè lên một ô đã gõ thì hỏi «Bỏ thay đổi?»; bản nháp căn hỏi
+  «Bỏ bản nháp này?». Mới bấm chọn, chưa gõ chữ thì đóng luôn. Lời nhắn cho khách đã sửa mà mới chép hay gửi riêng từng căn
+  thì đóng vẫn hỏi.
+- **Nút chỉ khoá khi đang bận:** thiếu dữ liệu thì nút vẫn bấm được và nói thiếu gì; khoá vì lý do khác phải khai.
+- **Ngày:** ngày cho người đọc viết bằng hàm chung `formatDate`, màn không tự ghép ngày, tháng.
+- **Nút đầu màn:** cao 28 px, chỉ có chữ, không biểu tượng.
+- **Lời đáp về muộn:** một lần lưu trả lời sau khi người dùng đã rời chỗ ấy thì chỉ đóng, xoá hay ghi lỗi trong ô đã gửi
+  nó; ô mở sau giữ nguyên chữ và con trỏ, kết quả vẫn báo bằng toast. Dựng ở `src/components/candidate/late-answer.ts`; bài
+  giữ là `owner.test.tsx`, `price.test.tsx` và `page.test.tsx` trong `tests/mot-khoi-mot-kieu/`. Phép quét ô gõ chữ không
+  thấy loại lỗi này: ô mới có lưu qua mạng phải có bài riêng.
+
+Chưa có máy giữ: so mọi thiết lập của khối chung giữa các màn, và kê «Màn cùng khối» khi một hàng chạm khối chung (hàng NQ-D).
 
 ## Dựng ở đâu
 

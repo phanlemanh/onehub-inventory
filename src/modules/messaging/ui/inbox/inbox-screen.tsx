@@ -1,0 +1,377 @@
+"use client";
+
+// The inbox of the brokerage's own chat account (row ZL-2): the list, one conversation, and the units of its owner. The
+// address holds the contact, so the way back and a pasted link work; everything else is asked from the doors.
+import { MessagesSquareIcon, UnplugIcon } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { cn } from "cn";
+
+import { PaneSheet } from "@/components/candidate/pane-sheet";
+import { PaneState, PaneWaiting } from "@/components/candidate/pane-state";
+import { TouchTarget } from "@/components/candidate/touch-target";
+import { FillFrame } from "@/components/templates/fill-frame";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { PageHeader } from "@/components/templates/page-header";
+import { PageState } from "@/components/templates/page-state";
+import {
+  clearScreenBanner,
+  getScreenBanner,
+  showScreenBanner,
+  type ScreenBannerState,
+} from "@/components/templates/screen-banner";
+import { Button } from "@/components/ui/button";
+import { LABELS } from "@/generated/labels";
+
+import { usePermitted } from "@/modules/identity/ui";
+
+import type { Place } from "../../places";
+import { PERSON_COPY } from "../person/copy";
+import { ASSIGN_COPY, personName } from "./assign-copy";
+import { ConversationList } from "./conversation-list";
+import { BackButton, ConversationPane } from "./conversation-pane";
+import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
+import { useDraft, useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
+import type { Problem } from "./inbox-api";
+import { InvitableOwners } from "./invite";
+import { LeftWords } from "./left-words";
+import { useLookups } from "./lookup";
+import { tasksByUnit, useNextTasks, type TaskKind } from "./next-task";
+import {
+  conversationHref,
+  inboxHref,
+  placeHref,
+  placeOf,
+  taskKindOf,
+  withPlace,
+  withTask,
+  type Named,
+} from "./places";
+import { KeptUnits } from "./units";
+import { useInbox } from "./use-inbox";
+
+const HOME = "/inbox";
+/** What was open, kept to say how it was this person's once it no longer is. */
+type Open = { at: string; id: string; given: boolean };
+/** Where the units have their own column (Tailwind `xl`). */
+const WIDE = "(min-width: 80rem)";
+
+/** With other drafts there is another person, another company, or nobody: nothing of the screen before stays. */
+export function InboxScreen({ me }: { me: string }) {
+  return <Inbox key={useDrafts().id} me={me} />;
+}
+
+function Inbox({ me }: { me: string }) {
+  const contact = usePathname().split("/")[2] ?? null;
+  const search = useSearchParams();
+  const named = search.get("conversation");
+  const mayAssign = usePermitted()("assignConversation");
+  const place = mayAssign ? placeOf(search.get("place"), true) : null;
+  const tasks = useNextTasks();
+  const kind = tasks ? taskKindOf(search.get("task")) : null;
+  const feed = useInbox(contact, named);
+  const { inbox, conversation, problem } = feed;
+  const lookups = useLookups(feed.find, feed.findHere);
+  const now = useNow();
+  const [unitsOpen, setUnitsOpen] = useState(true);
+  /** The conversation whose units are open over it. */
+  const [sheet, setSheet] = useState<string | null>(null);
+  /** What the address opens: a contact, or by its own id a conversation with somebody unknown. */
+  const at = contact ?? named;
+  const { list, pane, open, back } = useAddress(at, place, kind);
+  // What was being written is still there after the conversation is not.
+  const [last, setLast] = useState<Open | null>(null);
+  if (at && conversation) {
+    const { id, inCharge } = conversation;
+    const given = !inCharge.some((person) => person.userId === me && person.how === "unit");
+    if (id !== last?.id || given !== last.given) setLast({ at, id, given });
+  }
+
+  const here = withTask(inboxHref(contact, named, place), kind);
+  const listBy = (next: TaskKind | null) =>
+    window.history.replaceState(null, "", withTask(inboxHref(contact, named, place), next));
+  const unitTasks = tasksByUnit(tasks);
+  useProblemBanner(problem, inbox !== null || problem === "offline", feed.refresh);
+
+  if (problem === "forbidden") return <PageState kind="forbidden" />;
+  if (problem === "signed-out") return <SignedOut here={here} />;
+  if (!inbox && problem === "error")
+    return <PageState kind="error" onRetry={() => void feed.refresh()} />;
+  // Not connected and nothing was ever said: one sentence takes the whole screen.
+  const nothingYet = inbox?.channel.state === "not-connected" && inbox.conversations.length === 0;
+  const both = inbox !== null && !nothingYet;
+  // One place for the title in every one of these, so that it is the same heading from the first answer on.
+
+  const showUnits = (on: boolean) => {
+    if (window.matchMedia(WIDE).matches) setUnitsOpen(on);
+    else setSheet(on && conversation ? conversation.id : null);
+  };
+  return (
+    <InvitableOwners inbox={inbox}>
+      <FillFrame covers={both && at !== null}>
+        <div className="flex min-h-0 flex-1 bg-background">
+          <div
+            ref={list}
+            className={cn(
+              "flex w-full min-w-0 flex-col",
+              !nothingYet && "md:w-80 md:shrink-0 md:border-e",
+              both && at !== null && "max-md:hidden",
+            )}
+          >
+            <Title />
+            {!inbox ? (
+              <PaneWaiting />
+            ) : nothingYet ? (
+              <PaneState icon={UnplugIcon} title={INBOX_COPY.notConnected}>
+                {notConnectedSentence(inbox.channel)} {INBOX_COPY.willShow}
+              </PaneState>
+            ) : (
+              <ConversationList
+                inbox={inbox}
+                now={now}
+                active={conversation?.id ?? null}
+                place={place}
+                me={me}
+                onOpen={open}
+                lookups={lookups}
+                todo={tasks && { tasks, kind, onKind: listBy }}
+              />
+            )}
+          </div>
+          {both ? (
+            <section
+              ref={pane}
+              tabIndex={-1}
+              aria-label={
+                conversation ? talkWith(personName(conversation)) : LABELS.Conversation.pref
+              }
+              className={cn(
+                "flex min-w-0 flex-1 flex-col outline-none",
+                at === null && "max-md:hidden",
+              )}
+            >
+              {conversation ? (
+                <ConversationPane
+                  key={conversation.id}
+                  view={conversation}
+                  inbox={inbox}
+                  now={now}
+                  actions={feed}
+                  lookups={lookups}
+                  onBack={back}
+                  unitsOpen={unitsOpen}
+                  onUnits={showUnits}
+                />
+              ) : at === null ? (
+                <PaneState icon={MessagesSquareIcon} title={INBOX_COPY.choose} />
+              ) : feed.gone && last?.at === at ? (
+                <NoLongerMine key={last.id} open={last} onBack={back} />
+              ) : feed.missing ? (
+                <PaneState
+                  icon={MessagesSquareIcon}
+                  title={INBOX_COPY.noSuch}
+                  action={<ToList onBack={back} />}
+                >
+                  {mayAssign ? null : INBOX_COPY.noSuchWhy}
+                </PaneState>
+              ) : (
+                <>
+                  <div className="p-3 md:hidden">
+                    <BackButton onBack={back} />
+                  </div>
+                  <PaneWaiting />
+                </>
+              )}
+            </section>
+          ) : null}
+          {both && conversation && !conversation.sender && unitsOpen ? (
+            <aside
+              aria-label={INBOX_COPY.unitsTitle}
+              className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex"
+            >
+              <h2 className="text-sm font-medium">{INBOX_COPY.unitsTitle}</h2>
+              <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
+            </aside>
+          ) : null}
+        </div>
+        {both && conversation ? (
+          <PaneSheet
+            open={sheet === conversation.id}
+            onOpenChange={showUnits}
+            title={INBOX_COPY.unitsTitle}
+            about={personName(conversation)}
+          >
+            <KeptUnits units={conversation.keptUnits} now={now} tasks={unitTasks} />
+          </PaneSheet>
+        ) : null}
+      </FillFrame>
+    </InvitableOwners>
+  );
+}
+
+/** What the server sends while the page is on its way: the screen as it stands before its first answer. */
+export function InboxWaiting() {
+  return (
+    <FillFrame>
+      <div className="flex min-h-0 flex-1 bg-background">
+        <div className="flex w-full flex-col md:w-80 md:shrink-0 md:border-e">
+          <Title />
+          <PaneWaiting />
+        </div>
+      </div>
+    </FillFrame>
+  );
+}
+
+function Title() {
+  return (
+    <div className="p-3">
+      <PageHeader title={LABELS.Inbox.pref} />
+    </div>
+  );
+}
+
+/** Only where the list is not beside this. */
+function ToList({ onBack }: { onBack: () => void }) {
+  return (
+    <span className="md:hidden">
+      <TouchTarget>
+        <Button variant="outline" size="sm" onClick={onBack}>
+          {INBOX_COPY.back}
+        </Button>
+      </TouchTarget>
+    </span>
+  );
+}
+
+/** Nothing of the conversation stays but what this person was writing in it. */
+function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
+  const [message] = useDraft(open.id, "reply");
+  const [note] = useDraft(open.id, "note");
+  const [name] = useDraft(open.id, "sender-name");
+  const [phone] = useDraft(open.id, "sender-phone");
+  const greeting = useLeftDrafts().find(({ key }) => key === `greeting ${open.id}`);
+  return (
+    <div role="status" className="flex flex-1 flex-col justify-center">
+      <PaneState
+        icon={UnplugIcon}
+        title={open.given ? ASSIGN_COPY.noLongerMine : INBOX_COPY.noLongerMine}
+        action={
+          <>
+            <LeftWords name={INBOX_COPY.message} why={INBOX_COPY.leftWords} text={message} />
+            <LeftWords name={LABELS.InternalNote.pref} why={INBOX_COPY.leftNote} text={note} />
+            <LeftWords
+              name={PERSON_COPY.greeting}
+              why={INBOX_COPY.leftWords}
+              text={greeting?.text ?? ""}
+            />
+            <LeftWords name={WRITTEN["sender-name"]} why={WRITTEN["sender-name"]} text={name} />
+            <LeftWords name={WRITTEN["sender-phone"]} why={WRITTEN["sender-phone"]} text={phone} />
+            <ToList onBack={onBack} />
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+const WRITTEN: Record<Written, string> = {
+  ask: INBOX_COPY.message,
+  reply: INBOX_COPY.message,
+  note: LABELS.InternalNote.pref,
+  greeting: PERSON_COPY.greeting,
+  "sender-name": LABELS.ContactFullName.pref,
+  "sender-phone": LABELS.ContactPhones.pref,
+};
+
+/** Nothing that was read stays: a person who was locked out of the company comes here too. Signing in loads the page anew, so
+ * what was being written has to be copied first. */
+function SignedOut({ here }: { here: string }) {
+  const left = useLeftDrafts();
+  return (
+    <div className="m-auto flex w-full max-w-sm flex-col gap-4 py-6">
+      <div role="alert">
+        <PageState kind="session-expired" returnTo={here} />
+      </div>
+      {left.length > 0 ? (
+        <div className="flex flex-col gap-4 px-6">
+          <p>{INBOX_COPY.copyFirst}</p>
+          {left.map(({ key, pane, text, unsure }) => {
+            const name = WRITTEN[pane];
+            const why = unsure ? `${name}. ${INBOX_COPY.unsureSignedOut}` : name;
+            return <LeftWords key={key} name={name} why={why} text={text} />;
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The hours on the screen are of this minute. */
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+/** Opening a conversation and coming back: the address changes without asking the server for the page again. */
+function useAddress(at: string | null, place: Place | null, kind: TaskKind | null) {
+  const list = useRef<HTMLDivElement>(null);
+  const pane = useRef<HTMLElement>(null);
+  const opened = useRef<{ row: string | null; fromList: boolean }>({ row: null, fromList: false });
+  const before = useRef(at);
+  useEffect(() => {
+    const left = before.current;
+    before.current = at;
+    if (left === at) return;
+    if (at === null) {
+      const { row } = opened.current;
+      const links = list.current?.querySelectorAll<HTMLElement>("[data-conversation]") ?? [];
+      const back =
+        [...links].find(({ dataset }) =>
+          row ? dataset.conversation === row : left === (dataset.contact ?? dataset.conversation),
+        ) ??
+        // Opened to invite them: they have no conversation in the list.
+        [...(list.current?.querySelectorAll<HTMLElement>("[data-owner]") ?? [])]
+          .find((owner) => owner.dataset.owner === left)
+          ?.querySelector("button");
+      back?.focus();
+    } else if (list.current?.offsetParent === null) pane.current?.focus();
+  }, [at]);
+  return {
+    list,
+    pane,
+    open: (row: Named) => {
+      opened.current = { row: row.id, fromList: at === null };
+      window.history.pushState(null, "", withTask(withPlace(conversationHref(row), place), kind));
+    },
+    back: () => {
+      if (opened.current.fromList) window.history.back();
+      else window.history.pushState(null, "", withTask(place ? placeHref(place) : HOME, kind));
+      opened.current.fromList = false;
+    },
+  };
+}
+
+/** A problem that leaves the screen readable is told above it, and goes when it is over. */
+function useProblemBanner(problem: Problem | null, told: boolean, retry: () => Promise<void>) {
+  const shown = useRef<ScreenBannerState | null>(null);
+  const bannerOf = useEffectEvent((why: Problem): ScreenBannerState => {
+    const { title, detail } = why === "offline" ? FRAME_COPY.offline : INBOX_COPY.notFresh;
+    return { kind: "other", title, detail, retry: () => void retry() };
+  });
+  useEffect(() => {
+    if (!problem || !told || problem === "forbidden" || problem === "signed-out") return;
+    // Without a network the App Shell says so itself, and takes it back when the network returns.
+    if (problem === "offline" && navigator.onLine === false) return;
+    const mine = bannerOf(problem);
+    shown.current = mine;
+    showScreenBanner(mine);
+    return () => {
+      if (getScreenBanner() === shown.current) clearScreenBanner();
+    };
+  }, [problem, told]);
+}

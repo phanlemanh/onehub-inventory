@@ -18,9 +18,9 @@ Dấu hiệu chỉ bắt được kiểu vi phạm đã biết. Không chạm d�
 - Mức: khó đảo
 - Chủ luật: Manh Phan
 - Giữ bằng: giữ bằng mắt
-- Dấu hiệu: `openapi\.zalo\.me|oa\.zalo\.me|[Zz]alo.*([Ss]end|[Pp]ost)(Message)?\(|(send|post)[A-Za-z]*[Zz]alo`
+- Dấu hiệu: `openapi\.zalo\.me|oa\.zalo\.me|[Zz]alo.*([Ss]end|[Pp]ost)(Message)?\(|(send|post)[A-Za-z]*[Zz]alo|\.(sendMessage|sendFriendRequest|forwardMessage)\(`
 - Phạm vi: `src/**`, `services/zalo/**`
-- Vì sao: Tin ra ngoài luôn do một người bấm gửi. Người dùng được nối tài khoản Zalo của chính mình để nhắn và trả lời ngay trong sản phẩm. Quản trị sàn được nối Zalo của sàn để người của sàn cùng nhắn và trả lời ngay trong sản phẩm. Sản phẩm không tự trả lời và không đăng vào nhóm.
+- Vì sao: Tin ra ngoài luôn do một người bấm gửi. Người dùng được nối tài khoản Zalo của chính mình để nhắn và trả lời ngay trong sản phẩm. Quản trị sàn được nối Zalo của sàn để người của sàn cùng nhắn và trả lời ngay trong sản phẩm. Sản phẩm không tự trả lời và không đăng vào nhóm. Mỗi lần bấm gửi một tin hay một lời mời kết bạn tới đúng một người; sản phẩm không gửi hàng loạt.
 
 ## SP-4 · Phần nội bộ không ra trang khách
 

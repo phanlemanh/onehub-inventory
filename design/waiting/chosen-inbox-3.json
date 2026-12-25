@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inbox-3",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "The task of a conversation is the Badge warning-light that Today uses for the reason of a row",
+      "where": "src/modules/messaging/ui/inbox/next-task.tsx:76",
+      "basis": "the same task has the same look on both screens"
+    },
+    {
+      "kind": "actions",
+      "what": "One filter button beside the search opens a menu of radio items and closes after a choice; while it filters, the three cards of the list are hidden as in a search",
+      "where": "src/modules/messaging/ui/inbox/task-filter.tsx:26",
+      "basis": "_acceptance/nhan-chu-nha-tu-hom-nay/design.md line 48: a row of three buttons costs a line of the list"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed as text the names of the tasks, the empty result of the filter and the sentence in the place of the second sending, against design/language.md: none is false and none is changed; no picture was looked at in this review",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:66",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-25",
+  "filed": "6b776e545de0012c"
+}

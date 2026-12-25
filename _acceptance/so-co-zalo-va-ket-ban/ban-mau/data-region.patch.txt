@@ -1,0 +1,68 @@
+diff --git a/src/components/candidate/data-region.tsx b/src/components/candidate/data-region.tsx
+index 94871ff51..945cc9fad 100644
+--- a/src/components/candidate/data-region.tsx
++++ b/src/components/candidate/data-region.tsx
+@@ -910,6 +910,28 @@ function filtersFrom(state: ColumnFiltersState): ColumnFilters {
+   return filters;
+ }
+
++/**
++ * BẢN MẪU ZL-4. Thứ tự mà «Trước», «Sau» đi theo. Dòng đang mở rời bảng vì chính nó vừa đổi thì giữ chỗ cũ cho tới khi sang
++ * dòng khác; rời vì đổi bộ lọc, cách sắp hay nhóm thì không giữ, nên hai nút tắt như hồ sơ căn đã ký (AC-5).
++ */
++function useWalkIds(
++  ids: readonly string[],
++  openId: string | null,
++  viewKey: unknown,
++): readonly string[] {
++  const [seen, setSeen] = useState({ ids, viewKey });
++  const sameView = seen.viewKey === viewKey;
++  const inside = openId === null || ids.includes(openId);
++  if ((inside || !sameView) && (seen.ids !== ids || !sameView)) setSeen({ ids, viewKey });
++  return useMemo(() => {
++    const at = inside || !sameView || openId === null ? -1 : seen.ids.indexOf(openId);
++    if (at < 0 || openId === null) return ids;
++    const before = seen.ids.slice(0, at).findLast((id) => ids.includes(id));
++    const cut = before === undefined ? 0 : ids.indexOf(before) + 1;
++    return [...ids.slice(0, cut), openId, ...ids.slice(cut)];
++  }, [ids, inside, openId, sameView, seen.ids]);
++}
++
+ /**
+  * The shared grid of every data region: header, typed columns, one continuous run of rows, the region states
+  * (design/states.md), and the sheet habits of row 2a — a selected cell moved by the keyboard, a range copied as
+@@ -1406,6 +1428,16 @@ export function DataRegion({
+         ? DRAFT_OPEN
+         : pageAddress.openId
+       : null;
++  // BẢN MẪU ZL-4: đổi bộ lọc, cách sắp hay nhóm thì khoá này đổi; ẩn hiện cột thì không.
++  const viewKey = useMemo(
++    () => [filters, sortBy?.field, sortBy?.direction, isGrouped] as const,
++    [filters, sortBy?.field, sortBy?.direction, isGrouped],
++  );
++  const walkIds = useWalkIds(
++    readingIds,
++    openRow !== null && rows.some((row) => row.id === openRow) ? openRow : null,
++    viewKey,
++  );
+   const openRowRef = useRef<string | null>(null);
+   const followingRef = useRef<string | null>(null);
+   // A layout effect, so the row is current before any effect of the same render reads a selection (VP11-2); a move of
+@@ -2597,7 +2629,7 @@ export function DataRegion({
+         record.address ? (
+           <PanelFor
+             rows={rows}
+-            ids={readingIds}
++            ids={walkIds}
+             record={record}
+             openId={record.address.openId}
+             navigate={controlledNavigate}
+@@ -2606,7 +2638,7 @@ export function DataRegion({
+         ) : (
+           <AddressedPanel
+             rows={rows}
+-            ids={readingIds}
++            ids={walkIds}
+             record={record}
+             address={pageAddress}
+             onReady={onAddressReady}

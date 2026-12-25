@@ -1,7 +1,9 @@
 // Words of the Today screen (row 14, hom-nay, spec §3.8, AC-9, AC-12). Concept words come from the label table through
 // `w`; the sentences here are the screen's own. The result line's two numbers come from the list's own rule
 // (`todayQueue`: held, due), never from a second count.
-import type { ConceptCode } from "../../../generated/labels";
+import { LABELS, type ConceptCode } from "@/generated/labels";
+import type { AskMark } from "@/modules/messaging";
+import { bodySentence, moment, NEXT_TASK } from "@/modules/messaging/ui";
 
 /** A concept's word from the label table. */
 export type Word = (code: ConceptCode) => string;
@@ -37,7 +39,7 @@ export const TODAY_COPY = {
   /** DT-3: the reminder frame's name (the screen's own words; asked of the owner with its measure, Hỏi-4). */
   waitingList: (w: Word) => `Hỏi lại ${lower(w, "Listing")} chờ`,
   /** The list's name (Hỏi-11). */
-  list: "Gọi chỉnh giá",
+  list: NEXT_TASK.price,
   count: (due: number, w: Word) => `${due} ${lower(w, "Unit")}`,
   empty: (w: Word) => `${w("Today")} không còn việc`,
   emptyWhy: "Mọi căn đang chào đều đã được xác nhận giá gần đây.",
@@ -60,9 +62,36 @@ export const TODAY_COPY = {
   needNetwork: "Cần mạng để mở số",
   /** The reveal was refused or failed: nothing was dialled, the panel still opens. */
   revealFailed: "Chưa mở được số, thử lại sau.",
+  /** Row ZL-5: the button that writes to the owner; it stands beside the row's own. */
+  message: LABELS.MessageOwner.pref,
+  /** A question stayed because the unit went to somebody else (AC-7). */
+  moved: (unitCode: string, w: Word) =>
+    `Tin chưa đi: bạn không còn giữ ${lower(w, "Unit")} ${unitCode}.`,
   /** A card's second line on a phone: «reason · price». */
   phoneSub: (reason: string, price: string) => `${reason} · ${price}`,
 };
+
+/** Whoever sells or lets the unit, in the word both parties share, as the inbox says it. */
+const OWNER = LABELS.Seller.alt[0];
+
+/** Row ZL-5: what became of the question asked about a unit, word for word from the state table; `strong` comes first. */
+export function askLine(mark: AskMark, now: Date): { strong?: string; text: string } {
+  switch (mark.kind) {
+    case "replied": {
+      const { reply, from } = mark;
+      const words = reply.body === "text" ? (reply.text ?? "") : bodySentence(reply.body);
+      return { strong: `${OWNER} đã trả lời`, text: from ? `${from}: ${words}` : words };
+    }
+    case "sending":
+      return { text: "Đang gửi" };
+    case "waiting":
+      return { text: `Đã nhắn ${moment(mark.at, now)} · chờ ${OWNER.toLocaleLowerCase("vi")}` };
+    case "not-sent":
+      return { text: "Chưa đi" };
+    case "unclear":
+      return { text: "Chưa rõ tin đã đi chưa" };
+  }
+}
 
 /** The hour and minute of an instant on the Vietnam clock (UTC+7, no daylight saving): «09:30». */
 export function vnTime(at: string): string {

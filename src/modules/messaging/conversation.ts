@@ -1,0 +1,196 @@
+// The inbox as its screen reads it (row ZL-2), and the two rules it shows: whether an owner waits for an answer, and why a
+// message cannot be sent right now. Safe in the browser.
+import type { KeptUnit } from "@/modules/listings";
+
+import type { LockView } from "./lock";
+import type { InCharge } from "./places";
+import type { RelationView, ZaloOffer } from "./relation";
+
+export type NotSentReason =
+  | "refused"
+  | "offline"
+  | "waited"
+  | "not-allowed"
+  | "wrong-account"
+  | "number-changed"
+  /** It asked about a unit that its sender kept no longer when it was about to go (row ZL-5). */
+  | "unit-moved";
+
+/** The unit a message asks about, and who may send it again: only its keeper of now (row ZL-5). */
+export type AskOf = { unitCode: string } & ({ again: true } | { holder: string | null });
+
+export type EntryView =
+  | {
+      id: string;
+      seq: number;
+      kind: "in";
+      body: "text" | "photo" | "file" | "voice" | "sticker" | "other" | "unreadable";
+      text?: string;
+      cut?: true;
+      wroteAt: string;
+    }
+  | { id: string; seq: number; kind: "note"; text: string; author: string; at: string }
+  /** The conversation was given to somebody, or taken back when `to` is null (row ZL-3). */
+  | {
+      id: string;
+      seq: number;
+      kind: "assign";
+      author: string | null;
+      to: string | null;
+      at: string;
+    }
+  /** Somebody called the owner, who said that it was them who wrote (row ZL-3). */
+  | { id: string; seq: number; kind: "confirm"; author: string; at: string }
+  | {
+      id: string;
+      seq: number;
+      kind: "out";
+      text: string;
+      author: string;
+      at: string;
+      delivery: "sending" | "delivered" | "not-sent" | "unclear";
+      why?: NotSentReason;
+      /** Only of a message sent from a row of Today. */
+      ask?: AskOf;
+    };
+
+/** What was said or noted; the other lines say what was done about the conversation. */
+export type Words = Exclude<EntryView, { kind: "assign" | "confirm" }>;
+
+export type SendBlock =
+  | "lost"
+  | "expired"
+  | "not-connected"
+  | "number-changed"
+  | "old-account"
+  | "never-wrote"
+  /** It is not certain that this person is the owner; `lock` says why (row ZL-3). */
+  | "locked"
+  | null;
+/** Why nothing will be sent in one conversation again, whatever the connection does, until its owner is found in it once more. */
+export type Closed = "number-changed" | "old-account";
+
+/** Somebody who stands at no contact yet (row ZL-3, AC-6 and AC-7): what they say of themselves is a claim until a lookup finds them. */
+export type Sender = {
+  /** Kept as a contact of their own: their messages stay, and the name is the one somebody typed. */
+  saved?: true;
+  /** They gave a number: nobody looked, or nobody is found by it, or it is another person's on the chat app. */
+  claim?: "unchecked" | "someone-else";
+  /** That number can be looked up now, by this person. Of a locked conversation `lock` says it. */
+  find?: true;
+};
+
+export type ConversationRow = {
+  id: string;
+  /** Empty for somebody unknown; `sender` is there then. */
+  contactId: string | null;
+  /** Empty for somebody unknown whom nobody saved: the name they have on the chat app is never kept. */
+  name: string | null;
+  sender?: Sender;
+  units: string[];
+  status: "open" | "done";
+  waiting: boolean;
+  /** The last message; a note is not one. */
+  last: EntryView;
+  lastAt: string;
+  inCharge: InCharge[];
+  /** Who gave it to the person of the session, until they open it. */
+  givenBy?: string;
+};
+
+export type ChannelState = {
+  state: "connected" | "lost" | "expired" | "not-connected";
+  since?: string;
+  /** Who can connect it again, when nobody else can. */
+  admins?: string[];
+};
+
+export type InboxView = {
+  channel: ChannelState;
+  /** The last time the connection was lost for a while, for a day after it. */
+  gap?: { from: string; to: string };
+  /** Messages of someone not recognised yet are being kept. */
+  held: boolean;
+  dayHasRoom: boolean;
+  /** What inviting an owner needs; absent while the brokerage is not connected (row ZL-4). */
+  offer?: ZaloOffer;
+  conversations: ConversationRow[];
+  owners: {
+    contactId: string;
+    name: string;
+    units: string[];
+    phones: number;
+    found: boolean;
+    /** What is known of them on the network, while no conversation of theirs has a message (row ZL-4). */
+    relation?: RelationView;
+  }[];
+};
+
+export type ConversationView = Omit<ConversationRow, "last" | "lastAt" | "givenBy"> & {
+  /** Whom it was given to by hand: that person may keep a unit too, which `inCharge` alone would hide. */
+  assignedTo: string | null;
+  /** The last time it was given or taken back. */
+  assignment: string | null;
+  block: SendBlock;
+  /** With `locked`: why, and what this person can do about it. */
+  lock?: LockView;
+  /** The number they gave of themselves is what counts here, and can be corrected. */
+  correctable?: true;
+  /** Open, by a number that may have come from this person: to be read once, before the next message. */
+  lateNumber?: true;
+  /** Stays when the owner was found again in another conversation, where `block` is `never-wrote`. */
+  closed?: Closed;
+  /** With `closed`: they have written in that other conversation, so nothing more is awaited here. */
+  wroteElsewhere?: true;
+  /**
+   * With a block that a new lookup ends: this person may look the owner up, by one of this many numbers. Absent, somebody else has
+   * to: to see an owner's numbers is another right than to look them up.
+   */
+  find?: { phones: number };
+  /** The oldest first. */
+  entries: EntryView[];
+  more: boolean;
+  keptUnits: KeptUnit[];
+};
+
+/**
+ * The owner waits when the conversation is open and the last words that surely arrived are theirs. A note, and an answer that is
+ * not sent or unclear, move neither place.
+ */
+export function isWaiting(row: {
+  status: string;
+  lastInSeq: number | null;
+  lastDeliveredSeq: number | null;
+}): boolean {
+  return (
+    row.status === "open" && row.lastInSeq !== null && row.lastInSeq > (row.lastDeliveredSeq ?? 0)
+  );
+}
+
+/** The two blocks a new lookup of the owner ends. */
+export const endsWithLookup = (block: SendBlock) =>
+  block === "number-changed" || block === "old-account";
+
+export function closedFor(of: {
+  numberChanged: boolean;
+  /** The conversation belongs to the account that is connected now. */
+  sameAccount: boolean;
+}): Closed | null {
+  if (!of.sameAccount) return "old-account";
+  return of.numberChanged ? "number-changed" : null;
+}
+
+/** Why nothing can be sent in a conversation. The connection comes first: until it is back, no lookup can help either. */
+export function sendBlock(of: {
+  channel: ChannelState["state"];
+  wrote: boolean;
+  numberChanged: boolean;
+  sameAccount: boolean;
+  /** The owner was found on that account, in this conversation or in another. */
+  foundOnAccount: boolean;
+}): SendBlock {
+  if (of.channel !== "connected") return of.channel;
+  const closed = closedFor(of);
+  if (closed) return of.foundOnAccount ? "never-wrote" : closed;
+  return of.wrote ? null : "never-wrote";
+}

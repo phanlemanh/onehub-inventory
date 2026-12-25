@@ -115,11 +115,16 @@ export function useColumnWidth(
  */
 export function openLinkIndex(links: readonly NavLink[], pathname: string, search: string): number {
   const here = new URLSearchParams(search);
+  const pathOf = (link: NavLink) => new URL(link.href, "http://x").pathname;
+  const inside = links.findIndex((l) => isCurrent(pathname, l.href));
+  // A page inside a screen (an open conversation) has no link of its own: it stands in the place of that screen its address carries.
+  const screen =
+    inside < 0 || links.some((l) => pathOf(l) === pathname) ? pathname : pathOf(links[inside]!);
   let best = -1;
   let bestCount = -1;
   links.forEach((link, i) => {
     const url = new URL(link.href, "http://x");
-    if (url.pathname !== pathname) return;
+    if (url.pathname !== screen) return;
     const wanted = [...url.searchParams.entries()];
     if (!wanted.every(([k, v]) => here.getAll(k).includes(v))) return;
     if (wanted.length > bestCount || (wanted.length > 0 && wanted.length === bestCount)) {
@@ -127,7 +132,7 @@ export function openLinkIndex(links: readonly NavLink[], pathname: string, searc
       bestCount = wanted.length;
     }
   });
-  return best >= 0 ? best : links.findIndex((l) => isCurrent(pathname, l.href));
+  return best >= 0 ? best : inside;
 }
 
 /**

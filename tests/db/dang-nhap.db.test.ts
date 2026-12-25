@@ -160,11 +160,28 @@ async function checkApiCannotTouchIdentity(w: World): Promise<{ tables: number; 
 /**
  * The only functions with raised rights that another role than the identity role may own. Row ZL-1 (migration 064, the
  * plan the owner approved at Gate 1.5, _acceptance/noi-zalo-cua-san/decisions.jsonl d-20261222T034708Z-34): the two
- * functions of the Zalo service. What their role reads and changes is held by tests/db/zalo-cua-san.db.test.ts.
+ * functions of the Zalo service. What their role reads and changes is held by tests/db/zalo-cua-san.db.test.ts. Row ZL-2
+ * (migration 072, the plan the owner approved at Gate 1.5, _acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl
+ * d-20261224T044759Z-29): the four functions of the inbox and the trigger that follows a contact, held by
+ * tests/db/hop-thu.db.test.ts.
  */
 const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
+  messaging_follow_contact: "quy_hang_messaging",
+  messaging_link_found: "quy_hang_messaging",
+  messaging_place_task: "quy_hang_messaging",
+  messaging_read_task: "quy_hang_messaging",
   messaging_service_report: "quy_hang_messaging",
   messaging_service_work: "quy_hang_messaging",
+  messaging_state: "quy_hang_messaging",
+  // Row ZL-3 (migration 075).
+  messaging_assign: "quy_hang_messaging",
+  messaging_here: "quy_hang_messaging",
+  write_assignment_ended: "quy_hang_messaging",
+  // Row ZL-3 (migration 076).
+  conversation_lock: "quy_hang_messaging",
+  messaging_call_card: "quy_hang_messaging",
+  messaging_claim: "quy_hang_messaging",
+  messaging_confirm: "quy_hang_messaging",
 };
 
 async function checkIdentityRoleNarrow(w: World): Promise<number> {
@@ -210,11 +227,14 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
   // Row 18a (migration 038, the plan the owner approved at Gate 1.5, khoa-nguoi-ban-giao d-20261213T220250Z-25): it
   // reads, adds and changes the handover rows, through the handover functions; what it reads and changes of listings
   // and contacts are column grants only (migration 039 took back the whole-table read 038 gave), not listed here.
-  // Nothing else, and no DELETE anywhere.
+  // Row ZL-3 (migration 074, the plan the owner approved at Gate 1.5, hop-thu-giao-va-quyen d-20261224T142617Z-108): it writes
+  // where each number of a contact comes from, and deletes those rows when a contact is erased.
+  // Nothing else, and no other DELETE.
   const allowedByTable: Record<string, string[]> = {
     admin_events: ["INSERT", "SELECT"],
     companies: ["SELECT"],
     company_members: ["INSERT", "SELECT", "UPDATE"],
+    contact_numbers: ["DELETE", "INSERT", "SELECT", "UPDATE"],
     member_handover_items: ["INSERT", "SELECT", "UPDATE"],
     member_handovers: ["INSERT", "SELECT", "UPDATE"],
   };
@@ -615,10 +635,26 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2, and row 18d's claim of a unit nobody keeps and change of
     // who keeps a unit (migration 054: app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid); in the plan the
     // owner approved at Gate 1.5, _acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl d-20261218T133740Z-22): 30 + 2,
+    // and row ZL-2's contact of a number, right asked again when a message leaves, and names of the company's admins
+    // (migration 072: app.messaging_contact_for_phone, app.messaging_still_allowed, app.company_admin_names; in the plan
+    // the owner approved at Gate 1.5, _acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl d-20261224T044759Z-29), and its
+    // check of the name a message or a note carries (app.messaging_author_name, run by trigger only, execute revoked from
+    // public; same ledger d-20261225T084053Z-72): 32 + 3 + 1;
+    // and row ZL-4's names of who looked or invited, and whether a contact was removed from the brokerage (migration 073:
+    // app.messaging_member_names, app.messaging_contact_removed; the owner said yes to the second on 25/12, decision 0102): 38;
+    // and row ZL-3's six (migration 074: who is in charge, the person's own conversations, which have somebody at all, the
+    // side of a number, and the triggers that keep where a number and a unit come from; hop-thu-giao-va-quyen
+    // d-20261224T142617Z-108): 38 + 6; the five of migration 075 (messaging_people, readable_conversations,
+    // conversation_assignees, conversation_people, conversation_units): 44 + 5; and three added to 074 on 2026-12-25, after
+    // that approval (messaging_right_holds, messaging_only_buys, messaging_task_still_stands): 49 + 3; and the
+    // conversations of removed contacts, which the row rules close to everybody (conversations_of_removed_contacts): 52 + 1; and the
+    // trigger of 075 that ends an assignment when a conversation moves (end_assignment_on_move; the one that writes its line
+    // is the messaging role's): 53 + 1; and the six of migration 076 (contact_number_ids, messaging_kept, messaging_sides,
+    // messaging_numbers, messaging_pointed, messaging_number_withheld): 54 + 6.
     // and row ZL-7's photos of a source, asked for and erased (migration 080: app.photos_by_source, and
     // app.erase_photos_by_source, which no role may call; the owner's word at Gate 1.5,
-    // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 32 + 2.
-    expect(await checkIdentityRoleNarrow(w)).toBe(34);
+    // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 60 + 2.
+    expect(await checkIdentityRoleNarrow(w)).toBe(62);
   });
 });
 

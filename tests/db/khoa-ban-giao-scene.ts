@@ -59,6 +59,10 @@ export interface Scene {
   unitKey: string;
   photo: string;
   run: string;
+  /** The conversation with contacts[0], the owner of listings[0], who wrote in it. */
+  talk: string;
+  /** The conversation of somebody nobody knows, given to LA by the team lead (row ZL-3). */
+  unknown: string;
 }
 
 /**
@@ -163,7 +167,46 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
       [w.A, L, w.id.LA],
     )
   ).rows[0]!.id;
-  return { w, listings, contacts, unitKey, photo, run };
+  // Row ZL-2 (migration 072): the brokerage's Zalo is connected, and the owner of the first unit wrote to it.
+  const channel = (
+    await o.query<{ id: string }>(
+      `insert into messaging_channels (company_id, state, connected_by, connected_at, service_seen_at, generation,
+                                       account, account_generation, account_since, can)
+       values ($1, 'connected', $2, now(), now(), 1, 'tk-a', 1, now(), '{send-text,find-user,ask-friend}') returning id`,
+      [w.A, w.id.CA],
+    )
+  ).rows[0]!.id;
+  const talk = (
+    await o.query<{ id: string }>(
+      `insert into conversations (company_id, channel_id, account, zalo_user, contact_id)
+       values ($1, $2, 'tk-a', 'u-khoa', $3) returning id`,
+      [w.A, channel, contacts[0]],
+    )
+  ).rows[0]!.id;
+  await o.query(
+    `with written as (
+       insert into conversation_entries (company_id, conversation_id, kind, text, message_ref)
+       values ($1, $2, 'in', 'Căn còn không em', 'm-khoa') returning seq)
+     update conversations set last_in_seq = (select seq from written), last_entry_at = now() where id = $2`,
+    [w.A, talk],
+  );
+  // Row ZL-3 (migration 076): a lookup of the owner's number showed that very person, or nobody could answer them.
+  await o.query(
+    `insert into number_lookups (company_id, number_id, account, conversation_id)
+     select v.company_id, n.id, v.account, v.id
+       from conversations v join contact_numbers n on n.contact_id = v.contact_id and n.gone_at is null where v.id = $1`,
+    [talk],
+  );
+  const unknown = (
+    await o.query<{ id: string }>(
+      `insert into conversations (company_id, channel_id, account, zalo_user, last_in_seq, last_entry_at,
+                                  assigned_to, assigned_by, assigned_at, assignment)
+       select company_id, channel_id, account, 'khoa-nguoi-la', 1, now(), $2, $3, now(), gen_random_uuid()
+         from conversations where id = $1 returning id`,
+      [talk, w.id.LA, w.id.TL],
+    )
+  ).rows[0]!.id;
+  return { w, listings, contacts, unitKey, photo, run, talk, unknown };
 }
 
 /** Units kept by and contacts in charge of `user` in A, read as the owner. */
@@ -417,6 +460,44 @@ export const DOORS: Record<string, Door> = {
   removeContact: {
     sql: "update contacts set version = version + 1, removed_at = now(), removed_by = $2 where id = $1",
     params: (s) => [s.contacts[1], s.w.id.LA],
+    seeded: true,
+  },
+  // Row ZL-2 (migration 072). A message and a lookup have one door, which answers a refusal as «why»: only a task is a row.
+  viewConversations: { sql: "select id from conversations", params: () => [], seeded: true },
+  changeConversationStatus: {
+    sql: "update conversations set status = 'done' where id = $1",
+    params: (s) => [s.talk],
+    seeded: true,
+  },
+  addInternalNote: {
+    sql: `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
+          values ($1, $2, 'note', $3, '[Tên] LA', 'Gọi lại chiều mai', gen_random_uuid())`,
+    params: (s) => [s.w.A, s.talk, s.w.id.LA],
+    seeded: true,
+  },
+  sendMessage: {
+    sql: `select 1 from app.messaging_place_task(jsonb_build_object('kind', 'send-text', 'conversationId', $1::uuid,
+            'text', 'Dạ còn ạ', 'author', '[Tên] LA', 'requestId', gen_random_uuid())) a where a ? 'taskId'`,
+    params: (s) => [s.talk],
+    seeded: true,
+  },
+  findOwnerOnZalo: {
+    sql: `select 1 from app.messaging_place_task(jsonb_build_object('kind', 'find-user', 'contactId', $1::uuid,
+            'phone', '0900000011', 'requestId', gen_random_uuid())) a where a ? 'taskId'`,
+    params: (s) => [s.contacts[0]],
+    seeded: true,
+  },
+  // Row ZL-4 (migration 073): the same door, asking the owner of that conversation to be friends.
+  sendFriendInvitation: {
+    sql: `select 1 from app.messaging_place_task(jsonb_build_object('kind', 'ask-friend', 'conversationId', $1::uuid,
+            'greeting', 'Chào anh/chị', 'requestId', gen_random_uuid())) a where a ? 'taskId'`,
+    params: (s) => [s.talk],
+    seeded: true,
+  },
+  // Row ZL-3 (migration 076): what somebody unknown says of themselves is written by whoever has the conversation.
+  saveSenderAsContact: {
+    sql: "select 1 where app.messaging_claim($1, '0900000019') = 'saved'",
+    params: (s) => [s.unknown],
     seeded: true,
   },
 };
