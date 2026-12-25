@@ -213,6 +213,9 @@ export const notConnectedSentence = (channel: ChannelState) => askAdmin(channel,
 export const expired = (channel: ChannelState) =>
   `${OURS} đã hết phiên. ${askAdmin(channel, "quét lại mã")}`;
 
+export const lost = (channel: ChannelState, now: Date) =>
+  `${OURS} mất kết nối${channel.since ? ` từ ${moment(channel.since, now)}` : ""}, đang tự nối lại.`;
+
 const ASK_AGAIN = `${LABELS.TeamLead.pref} tìm lại.`;
 const CLOSED: Record<Closed, string> = {
   "number-changed": NUMBER_CHANGED,
@@ -237,7 +240,7 @@ export function blockSentence(
     case null:
       return null;
     case "lost":
-      return `${OURS} mất kết nối${channel.since ? ` từ ${moment(channel.since, now)}` : ""}, đang tự nối lại. Chữ bạn viết còn nguyên, nối xong thì gửi được.`;
+      return `${lost(channel, now)} Chữ bạn viết còn nguyên, nối xong thì gửi được.`;
     case "expired":
       return expired(channel);
     case "not-connected":

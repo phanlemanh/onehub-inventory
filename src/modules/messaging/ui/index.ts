@@ -8,6 +8,7 @@ export { ZaloPeople } from "./person/people";
 export { ZaloPerson } from "./person/person";
 export { inboxPlaces } from "./inbox/places";
 // Row ZL-5: what Today asks with, and the words of a message as the inbox says them.
+export { AskPanel } from "./ask/ask-panel";
 export { useAskDoor } from "./ask/door";
 export type { Ask as AskDoor } from "./inbox/press";
 export { bodySentence } from "./inbox/copy";

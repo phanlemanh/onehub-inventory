@@ -6,7 +6,7 @@ import "server-only";
 // keep» are the sample's own (sampleKeeperOf). Real data and the sample never stand side by side.
 import type { Role } from "@/generated/ontology";
 import type { SampleOwnerSeed } from "@/modules/contacts/ui";
-import { databaseConfigured } from "@/modules/identity/server";
+import { currentSession, databaseConfigured } from "@/modules/identity/server";
 import {
   TODAY_ROLE,
   hasToday,
@@ -76,6 +76,8 @@ export interface TodayRead {
   owners: TodayOwners | null;
   /** Row ZL-5: absent on the sample company, which has no messages; null when it could not be read. */
   asks?: AsksView | null;
+  /** The brokerage as its own members read it, for the question to an owner. */
+  company?: string;
 }
 
 function sampleOwners(data: InventoryData): TodayOwners {
@@ -104,8 +106,9 @@ export async function todaySource(query: Query): Promise<TodayRead> {
   if (kind === "none") return { source: { kind: "unreadable" }, standIn: null, owners: null };
   if (kind === "database") {
     const source = await myToday();
-    const asks = source.kind === "ready" ? { asks: await myAsks() } : {};
-    return { source, standIn: null, owners: { live: true }, ...asks };
+    if (source.kind !== "ready") return { source, standIn: null, owners: { live: true } };
+    const company = (await currentSession())?.company?.name ?? "";
+    return { source, standIn: null, owners: { live: true }, asks: await myAsks(), company };
   }
   const inventory = await inventorySource();
   if (inventory.kind !== "ready")
