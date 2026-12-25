@@ -5,13 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   ServiceAnswer,
   ServiceRequest,
+  TaskWork,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import { readServiceRequest } from "../../../src/modules/messaging/service-request.ts";
-import type { CloseCause, CodeEvents, Connection, ZaloAdapter } from "../src/adapter.ts";
+import type { CloseCause, CodeEvents, Connection, Incoming, ZaloAdapter } from "../src/adapter.ts";
 import { writeKey } from "../src/key-file.ts";
 import { log } from "../src/log.ts";
 import { DoorRefused, ProductFault } from "../src/product-client.ts";
 import { runService } from "../src/service-loop.ts";
+import { accountOf } from "../src/task-table.ts";
 import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 vi.mock("../src/log.ts", () => ({ log: vi.fn() }));
@@ -59,11 +61,13 @@ let answer: () => Promise<ServiceAnswer>;
 let live: number;
 let opened: number;
 let drop: (cause: CloseCause) => void;
-let message: (at: Date) => void;
+let message: (message: Incoming) => void;
 let code: CodeEvents;
 let exit: ReturnType<typeof vi.fn<(code: number) => void>>;
 let service: { stop(): Promise<void> };
 let begin: number;
+let caughtUp: number;
+let sent: [string, string][];
 
 const adapter: ZaloAdapter = {
   async open() {
@@ -75,7 +79,15 @@ const adapter: ZaloAdapter = {
       tell(cause, 1006);
     };
     return {
+      ownId: "own-1",
       onMessage: (callback) => void (message = callback),
+      catchUp: () => void caughtUp++,
+      sendText: async (to, text) => {
+        sent.push([to, text]);
+        return { ref: "sent-1" };
+      },
+      findUser: async () => ({ found: false }),
+      readProfile: async () => ({}),
       onUnreadable: () => undefined,
       onClose: (callback) => void (tell = callback),
       close: () => void live--,
@@ -94,7 +106,8 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date", "performance"] });
   vi.mocked(log).mockClear();
   calls = [];
-  live = opened = 0;
+  live = opened = caughtUp = 0;
+  sent = [];
   answer = async () => OPEN;
   exit = vi.fn();
   begin = performance.now();
@@ -167,7 +180,12 @@ describe("asking the product", () => {
     await seconds(1);
     vi.setSystemTime(Date.now() + 20_000);
     await seconds(1);
-    message(new Date(Date.now() - 3_000));
+    message({
+      ref: "m1",
+      from: "u1",
+      at: new Date(Date.now() - 3_000),
+      body: { kind: "text", text: "marker" },
+    });
     const before = calls.length;
     await seconds(5);
     const ages = calls.slice(before).flatMap((call) => call.request.channels);
@@ -357,5 +375,171 @@ describe("stopping", () => {
     await seconds(20);
     expect(calls).toHaveLength(count);
     expect(opened).toBe(1);
+  });
+});
+
+describe("messages and tasks", () => {
+  const ACCOUNT = accountOf(COMPANY, "own-1");
+  const NEW: ServiceAnswer = { ...OPEN, accepts: "tasks-1" };
+  const TASK: TaskWork = {
+    ...{ taskId: ATTEMPT, channelId: CHANNEL, generation: 1, account: ACCOUNT },
+    ...{ kind: "send-text", to: "u1", text: "marker" },
+  };
+  const write = (ref: string) =>
+    message({ ref, from: "u1", at: new Date(), body: { kind: "text", text: "marker" } });
+  const since = (from: number) => calls.slice(from).map((call) => call.request);
+  /** A product that stores all it is told, and grants what is asked for. */
+  const product =
+    (more: Partial<ServiceAnswer> = {}) =>
+    async (): Promise<ServiceAnswer> => {
+      const { messages, claims, results } = calls.at(-1)!.request;
+      return {
+        ...NEW,
+        ...(messages && { received: messages.map((m) => m.messageRef) }),
+        ...(claims && { granted: claims.map((taskId) => ({ taskId, forMs: 20_000 })) }),
+        ...(results && { settled: results.map((r) => r.taskId) }),
+        ...more,
+      };
+    };
+
+  it("says nothing new to a product that does not know it, and keeps no message for it", async () => {
+    await connected();
+    write("m1");
+    await seconds(10);
+    for (const request of since(0))
+      expect(Object.keys(request).sort()).toEqual(["attempts", "channels", "holds", "instance"]);
+    expect(caughtUp).toBe(1);
+    answer = product();
+    await seconds(10);
+    expect(caughtUp).toBe(2); // what was let go is asked for again
+    expect(since(0).some((r) => r.messages)).toBe(false);
+  });
+
+  it("stops saying it when the product was put back to an older one", async () => {
+    answer = product();
+    await connected();
+    await seconds(5);
+    expect(calls.at(-1)!.request.can).toBeDefined();
+    answer = async () => {
+      if (calls.at(-1)!.request.can) throw new ProductFault(400);
+      return OPEN;
+    };
+    await seconds(10);
+    expect(calls.at(-1)!.request.can).toBeUndefined();
+    expect(caughtUp).toBe(1);
+  });
+
+  it("tells the account with the first report after opening, before any message", async () => {
+    answer = product();
+    start();
+    await settle();
+    await seconds(1);
+    write("m1");
+    await settle();
+    await seconds(1);
+    const told = since(0);
+    const account = told.findIndex((r) => r.accounts?.length);
+    const first = told.findIndex((r) => r.messages);
+    expect(told[account]!.accounts).toEqual([
+      { channelId: CHANNEL, generation: 1, account: ACCOUNT },
+    ]);
+    expect(told[account]!.can).toEqual(["send-text", "find-user", "read-profile"]);
+    expect(account).toBeGreaterThan(-1);
+    expect(first).toBeGreaterThan(account);
+  });
+
+  it("brings a message at once, in a call of its own, until the product has it", async () => {
+    answer = product();
+    await connected();
+    await seconds(1);
+    const before = calls.length;
+    write("m1");
+    write("m2");
+    await settle();
+    expect(since(before)).toEqual([
+      {
+        ...{ instance: "instance-1", run: expect.any(String), channels: [], attempts: [] },
+        holds: [{ companyId: COMPANY, generation: 1 }],
+        messages: ["m1", "m2"].map((messageRef) => ({
+          ...{ channelId: CHANNEL, generation: 1, account: ACCOUNT, messageRef, from: "u1" },
+          ...{ agoMs: 0, body: { kind: "text", text: "marker" } },
+        })),
+      },
+    ]);
+    await seconds(10);
+    expect(since(before).filter((r) => r.messages)).toHaveLength(1);
+    expect(log).toHaveBeenCalledWith("message-handed-over", { channelId: CHANNEL });
+  });
+
+  it("brings many messages in calls right after each other", async () => {
+    answer = product();
+    await connected();
+    await seconds(1);
+    const before = calls.length;
+    for (let n = 0; n < 45; n++) write(`m${n}`);
+    await settle();
+    await settle();
+    expect(since(before).flatMap((r) => r.messages?.length ?? [])).toEqual([20, 20, 5]);
+  });
+
+  it("tries a message again at the next question, not in a tight loop, when it is not stored", async () => {
+    answer = product({ received: [] });
+    await connected();
+    await seconds(1);
+    write("m1");
+    const before = calls.length;
+    await seconds(20);
+    const tries = since(before).filter((r) => r.messages).length;
+    expect(tries).toBeGreaterThanOrEqual(3);
+    expect(tries).toBeLessThanOrEqual(6);
+    answer = unreachable;
+    const from = calls.length;
+    await seconds(20);
+    expect(calls.length - from).toBeLessThanOrEqual(5);
+    answer = product();
+    await seconds(10);
+    expect(since(from).at(-1)!.messages).toBeUndefined();
+  });
+
+  it("claims, does and reports a task without waiting for the next question", async () => {
+    answer = product({ offers: [TASK] });
+    await connected();
+    await seconds(5);
+    await settle();
+    expect(sent).toEqual([["u1", "marker"]]);
+    const told = since(0);
+    expect(told.filter((r) => r.claims?.length).map((r) => r.claims)).toEqual([[ATTEMPT]]);
+    expect(told.flatMap((r) => r.results ?? [])).toEqual([
+      { taskId: ATTEMPT, outcome: "done", kind: "send-text", messageRef: "sent-1" },
+    ]);
+    await seconds(20);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("asks a second after an answer that says someone waits", async () => {
+    answer = product({ busy: true });
+    await connected();
+    await seconds(1);
+    const before = calls.length;
+    await seconds(5);
+    expect(calls.length - before).toBe(5);
+  });
+
+  it("has a new name for each run, and claims nothing it has not seen offered", async () => {
+    answer = product();
+    await connected();
+    await seconds(5);
+    const first = calls.at(-1)!.request.run;
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    await service.stop();
+    const before = calls.length;
+    answer = product({ granted: [{ taskId: ATTEMPT, forMs: 20_000 }] });
+    start();
+    await settle();
+    await seconds(10);
+    expect(calls.at(-1)!.request.run).toMatch(/^[0-9a-f-]{36}$/);
+    expect(calls.at(-1)!.request.run).not.toBe(first);
+    expect(since(before).some((r) => r.claims?.length)).toBe(false);
+    expect(sent).toEqual([]);
   });
 });
