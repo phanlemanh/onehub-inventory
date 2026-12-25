@@ -18,7 +18,17 @@ const LOGIN = "src/app/login/login-form.tsx";
 const GRID_CELL = "a cell edited on the grid: a press outside saves it, Esc drops it (03/12)";
 const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is out of scope";
 
-export const REASONS: readonly { check: CheckName; file: string; what: string; why: string }[] = [
+const INBOX = "src/modules/messaging/ui/inbox";
+const OTHER_CONVERSATION = "the address names a conversation, not a record; its draft is kept";
+
+/** `proof`: the tests that hold a reason which says something is kept: the file, and the name of the case. */
+export const REASONS: readonly {
+  check: CheckName;
+  file: string;
+  what: string;
+  why: string;
+  proof?: readonly (readonly [file: string, name: string])[];
+}[] = [
   { check: "typed", file: LOGIN, what: "code", why: "sign-in: a one-time code" },
   { check: "typed", file: LOGIN, what: "email", why: "sign-in: nothing to close" },
   {
@@ -106,10 +116,36 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     why: "a trial number of the calculator, saved nowhere",
   },
   {
+    check: "typed",
+    file: `${INBOX}/conversation-list.tsx`,
+    what: "query",
+    why: "a search field: it saves nothing",
+  },
+  {
+    check: "typed",
+    file: `${INBOX}/write-box.tsx`,
+    what: "draft",
+    why: "kept for its conversation through another screen and another conversation; when the session ends it is shown to be copied, and the screen says to copy it before signing in; lost when the page is loaded again, because it is never written to the device",
+    proof: [
+      ["tests/e2e-db/hop-thu-canh.ts", "chữ viết dở"],
+      [`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"],
+      [`${INBOX}/drafts.test.tsx`, "is still there after another screen"],
+      [`${INBOX}/drafts.test.tsx`, "leaves nothing in the browser or the address"],
+      [`${INBOX}/inbox-screen.test.tsx`, "what was begun before is there to copy"],
+      [`${INBOX}/inbox-screen.test.tsx`, "comes back by itself, with what was being written"],
+    ],
+  },
+  {
     check: "openers",
     file: "src/modules/contacts/ui/contacts-grid.tsx",
     what: 'window.history.replaceState(null, "", `?record=${row.id}`)',
     why: "the contact was just saved: its draft turns into its record, nothing is left to lose",
+  },
+  {
+    check: "openers",
+    file: "src/app/(app)/inventory/page.tsx",
+    what: "next.set(QUERY_WORD.record, opening.recordId)",
+    why: "the search of the top bar found one unit and the page loads with it open: going elsewhere does not ask yet, left out of this row's scope",
   },
   {
     check: "openers",
@@ -146,6 +182,20 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     file: "src/modules/sharing/ui/inventory-send.tsx",
     what: "closePickAddress",
     why: "the address opened the send panel with no unit ticked: it closes before anything could be typed",
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.pushState(null, "", conversationHref(row))',
+    why: OTHER_CONVERSATION,
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
+  },
+  {
+    check: "openers",
+    file: `${INBOX}/inbox-screen.tsx`,
+    what: 'window.history.pushState(null, "", HOME)',
+    why: OTHER_CONVERSATION,
+    proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
   {
     check: "locked",
@@ -362,6 +412,7 @@ export const OPENERS: OpenerNames = {
   asksAll: ["leaveOpenRecord"],
   mustAsk: ["enterCallMode"],
   params: ["record", "them", "gui"],
+  hrefs: ["draftHref", "sendHref", "seededDraftHref", "recordHref", "useRecordHref"],
   leaveHooks: TYPED.leaveHooks,
   askHooks: TYPED.askHooks,
   ask: TYPED.ask,

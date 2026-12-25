@@ -1,9 +1,12 @@
 // Row NQ-B, AC-5: every field that takes text reaches the question asked before typed words are lost, and nothing opens
 // over a record without that question. Each check is seen going red on a broken copy of the source.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { brokenCopy, ROOT, swap } from "./copy-of-src";
-import { OPENERS, SKIP, TYPED } from "./declared";
+import { OPENERS, REASONS, SKIP, TYPED } from "./declared";
 import {
   checkOpeners,
   checkTyped,
@@ -22,12 +25,7 @@ const NEW = "src/modules/contacts/ui/new-sheet.tsx";
 
 const tree = readTree(ROOT, SKIP);
 
-/**
- * What the tree still owes to Task 1 of the plan, which waits for row 3i: the frame's openers do not ask yet, and the
- * call mode does not count its closing price and date. Written out so the check says what is true today; the change that
- * repays a line has to take it out here.
- */
-
+/** What was read and every line that excuses a place, printed for the evidence page. */
 const say = (r: Report) =>
   console.info([JSON.stringify(r.counts), ...r.listed.map((l) => `  ${l}`)].join("\n"));
 
@@ -61,6 +59,15 @@ describe("typed fields", () => {
     expect(dialog! + wired! + held! + exempt!).toBe(fields);
     for (const r of TYPED.reasons)
       expect(typedNow.listed.join("\n")).toContain(`${r.file} ${r.what}: ${r.why}`);
+  });
+
+  it("a reason that says the words are kept names tests that are there", () => {
+    const proofs = REASONS.flatMap((r) => r.proof ?? []);
+    expect(proofs.length).toBeGreaterThan(0);
+    for (const [file, name] of proofs)
+      expect(readFileSync(join(ROOT, file), "utf8"), `${file} no longer has «${name}»`).toContain(
+        name,
+      );
   });
 
   it("a new sheet with a field is red", () => {
@@ -304,6 +311,16 @@ export const go = () => panel.openSavedRecordAddress("1");
       'router.push("/inventory?them=1")',
     ],
     [
+      "sent through the router by a variable",
+      `const to = "/inventory?them=1";
+export const go = (router: { push(to: string): void }) => {
+  router.push(to);
+};
+`,
+      3,
+      "router.push(to)",
+    ],
+    [
       "set as a parameter",
       `import { RECORD_PARAM } from "@/components/candidate/record-panel";
 export const go = (next: URLSearchParams) => next.set(RECORD_PARAM, "1");
@@ -323,6 +340,57 @@ export const go = () => call("1");
     expect(openersAfter({ [file]: () => text })).toEqual([
       `record replaced without the leave question: ${file}:${line} (${name})`,
     ]);
+  });
+
+  const screen = "src/modules/listings/ui/new-link.tsx";
+  const link = (href: string, onClick = "", before = "") => `import Link from "next/link";
+import { openRecordAddress, RECORD_PARAM, recordHref, useRecordHref } from "@/components/candidate/record-panel";
+export function Go({ id }: { id: string }) {
+  ${before}
+  return <Link href={${href}}${onClick}>x</Link>;
+}
+`;
+  it.each([
+    ["written in the link", "`?record=${id}`", ""],
+    ["written with the name of the parameter", "`?${RECORD_PARAM}=${id}`", ""],
+    ["held by a variable", "to", "const to = `/inventory?record=${id}`;"],
+    ["made by the panel's own function", 'recordHref("/inventory", "", id)', ""],
+    ["made by the panel's own hook", "href(id)", "const href = useRecordHref();"],
+  ])("a link to a record, its address %s, is red", (_how, href, before) => {
+    expect(openersAfter({ [screen]: () => link(href, "", before) })).toEqual([
+      `record replaced without the leave question: ${screen}:5 (href={${href}})`,
+    ]);
+  });
+
+  it("a link to a record whose handler leaves the browser to follow it is red", () => {
+    const text = link("`?record=${id}`", " onClick={() => openRecordAddress(id)}");
+    expect(openersAfter({ [screen]: () => text })).toHaveLength(1);
+  });
+
+  it("control: a link that opens in place through the panel is green; so is one to another screen", () => {
+    const inPlace = " onClick={(e) => { e.preventDefault(); openRecordAddress(id); }}";
+    const byName = "const go = (e: Event) => { e.preventDefault(); openRecordAddress(id); };";
+    expect(openersAfter({ [screen]: () => link("`?record=${id}`", inPlace) })).toEqual([]);
+    expect(
+      openersAfter({ [screen]: () => link("`?record=${id}`", " onClick={go}", byName) }),
+    ).toEqual([]);
+    const made = byName.replace("(e: Event) =>", "(id: string) => (e: Event) =>");
+    expect(
+      openersAfter({ [screen]: () => link("`?record=${id}`", " onClick={go(id)}", made) }),
+    ).toEqual([]);
+    expect(openersAfter({ [screen]: () => link('"/inventory?view=1"') })).toEqual([]);
+  });
+
+  it("the link to the contact who has the number, back as it was, is red", () => {
+    const red = openersAfter({
+      "src/modules/contacts/ui/contacts-grid.tsx": (t) =>
+        swap(
+          "event.preventDefault();\n                      openRecordAddress(takenHere.id);",
+          "",
+        )(t),
+    });
+    expect(red).toHaveLength(1);
+    expect(red[0]).toContain("(href={`?record=${takenHere.id}`})");
   });
 
   it("control: the call mode entered from inside the question is green", () => {

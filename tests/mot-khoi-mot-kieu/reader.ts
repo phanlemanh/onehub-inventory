@@ -55,6 +55,8 @@ export interface OpenerNames extends QuestionNames {
   mustAsk: readonly string[];
   /** The address parameters of the record. */
   params: readonly string[];
+  /** Functions of `home` that give an address with a record, a draft or the send panel in it, or a hook that gives one. */
+  hrefs: readonly string[];
   reasons: readonly Reason[];
 }
 
@@ -873,7 +875,7 @@ const asksItsStore = (asked: readonly Path[], stores: readonly string[]): boolea
 export function checkOpeners(tree: Tree, d: OpenerNames): Report {
   const problems: string[] = [];
   const listed: string[] = [];
-  const counts = { files: tree.files.size, straight: 0, mustAsk: 0, address: 0 };
+  const counts = { files: tree.files.size, straight: 0, mustAsk: 0, address: 0, links: 0 };
   const unused = [...d.reasons];
   const found = new Set<string>();
   const judge = (node: ts.Node, what: string) => {
@@ -905,19 +907,79 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
         return true;
     return false;
   };
-  const namesParam = (e: ts.Expression): boolean => {
-    let named = false;
-    walk(e, (n) => {
-      if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n))
-        named ||= d.params.some((p) => new RegExp(`[?&]${p}=`).test(n.text));
-    });
-    return named;
+  /** What a `const` holds; nothing for a function, whose words are not an address. */
+  const heldBy = (e: ts.Expression): ts.Expression | undefined => {
+    const at = symbolOf(tree, e)?.valueDeclaration;
+    const constant =
+      at && ts.isVariableDeclaration(at) && ts.getCombinedNodeFlags(at) & ts.NodeFlags.Const;
+    const init = constant && at.initializer ? bare(at.initializer) : undefined;
+    return isFunction(init) ? undefined : init;
   };
   const isParam = (e: ts.Expression | undefined): boolean => {
     if (!e) return false;
     if (ts.isStringLiteralLike(e)) return d.params.includes(e.text);
-    const at = symbolOf(tree, e)?.valueDeclaration;
-    return Boolean(at && ts.isVariableDeclaration(at) && isParam(at.initializer));
+    if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression)) {
+      const held = heldBy(e.expression);
+      return Boolean(
+        held &&
+        ts.isObjectLiteralExpression(held) &&
+        held.properties.some(
+          (p) =>
+            ts.isPropertyAssignment(p) &&
+            p.name.getText() === e.name.text &&
+            isParam(p.initializer),
+        ),
+      );
+    }
+    return isParam(heldBy(e));
+  };
+  /** A function of `home` that gives such an address, or what its hook gave: `const href = useRecordHref()`. */
+  const givesAddress = (callee: ts.Expression): boolean => {
+    const symbol = symbolOf(tree, callee);
+    if (symbol && d.hrefs.includes(symbol.name) && declaredIn(symbol) === own) return true;
+    const held = ts.isIdentifier(callee) ? heldBy(callee) : undefined;
+    return Boolean(held && ts.isCallExpression(held) && givesAddress(bare(held.expression)));
+  };
+  /** Whether an address opens something over the record, followed through the constants it is made of. */
+  const namesParam = (e: ts.Expression, deep = 0): boolean => {
+    let named = false;
+    walk(e, (n) => {
+      if (named) return;
+      if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n))
+        named = d.params.some((p) => new RegExp(`[?&]${p}=`).test(n.text));
+      else if (ts.isTemplateExpression(n))
+        named = n.templateSpans.some((span, i) => {
+          const before = i === 0 ? n.head.text : n.templateSpans[i - 1]!.literal.text;
+          return (
+            /[?&]$/.test(before) && span.literal.text.startsWith("=") && isParam(span.expression)
+          );
+        });
+      else if (ts.isCallExpression(n)) named = givesAddress(bare(n.expression));
+      else if (ts.isIdentifier(n) && !ts.isPropertyAccessExpression(n.parent) && deep < 5) {
+        const held = heldBy(n);
+        named = held !== undefined && namesParam(held, deep + 1);
+      }
+    });
+    return named;
+  };
+  /** The link's own handler stops the browser from following it: where it goes then is a call, judged as every other. */
+  const opensInPlace = (tag: Tag): boolean => {
+    const given = attr(tag, "onClick");
+    if (!given || given === true) return false;
+    const e = bare(given);
+    // `onClick={open(id)}`: the function that makes the handler holds the handler's words too.
+    const handler = isFunction(e)
+      ? e
+      : functionOf(tree, ts.isCallExpression(e) ? bare(e.expression) : e);
+    let stops = false;
+    if (handler)
+      walk(handler.body, (n) => {
+        stops ||=
+          ts.isCallExpression(n) &&
+          ts.isPropertyAccessExpression(n.expression) &&
+          n.expression.name.text === "preventDefault";
+      });
+    return stops;
   };
 
   for (const [file, source] of tree.files)
@@ -945,7 +1007,15 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
         }
         return;
       }
-      if (file === d.home || !ts.isCallExpression(n)) return;
+      if (file === d.home) return;
+      if (isTag(n)) {
+        const href = attr(n, "href");
+        if (!href || href === true || !namesParam(href)) return;
+        counts.links += 1;
+        if (!opensInPlace(n)) judge(href, `href=${textOf(href.parent)}`);
+        return;
+      }
+      if (!ts.isCallExpression(n)) return;
       const callee = bare(n.expression);
       if (!ts.isPropertyAccessExpression(callee)) return;
       const [name, on] = [callee.name.text, textOf(callee.expression)];
@@ -957,10 +1027,10 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
       counts.address += 1;
       judge(n, textOf(n));
     });
-  for (const name of d.asksAll)
+  for (const name of [...d.asksAll, ...d.hrefs])
     if (own?.statements.some((s) => ts.isFunctionDeclaration(s) && s.name?.text === name))
       found.add(name);
-  for (const name of [...d.straight, ...d.mustAsk, ...d.asksAll])
+  for (const name of [...d.straight, ...d.mustAsk, ...d.asksAll, ...d.hrefs])
     if (!found.has(name)) problems.push(`declared name is not there: ${name}`);
   for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
   return { counts, listed, problems };

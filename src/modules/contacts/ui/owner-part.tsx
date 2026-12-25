@@ -575,6 +575,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (await wasErased(edit.owner, got.why)) return;
+    // Left while the owners were read again: the box open now is another one.
+    if (!still()) return tellRefused(got.why);
     if (got.why === "forbidden") setBarred((b) => ({ ...b, edit: true }));
     setEditProblem(got.why === "number-taken" ? C.numberTaken : C.refused(got.why, words.unit));
   };
