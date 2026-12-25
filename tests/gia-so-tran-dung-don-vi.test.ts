@@ -11,7 +11,9 @@ import { factsAt, markTable, NO_CHOICES, type PriceUnit } from "@/modules/import
 import {
   BASE,
   column,
+  columnsOfBothPrices,
   columnsToRead,
+  type ColumnToRead,
   HEADER_UNIT,
   mark,
   markFile,
@@ -217,6 +219,47 @@ describe("a header that counts in thousands (AC-2)", () => {
       "×4.65ty ×4.7ty ×4.8ty ×4.9ty ×5ty xa",
     );
   });
+});
+
+describe("a number with a part after the decimal mark, in both price columns", () => {
+  const TARGETS = ["Listing.listPrice", "Listing.closePrice"] as const;
+
+  it.each(TARGETS)("thousands of đồng keep their hundreds, %s (AC-2)", (target) => {
+    for (const [cell, value] of [
+      ["4567890,5", 4_567_890_500],
+      ["4567890.5", 4_567_890_500],
+      ["1234567,4", 1_234_567_400],
+      ["99999999,6", 99_999_999_600],
+      ["4.650.000", 4_650_000_000],
+      // One part over the end of the range: it would make more than 100 billion.
+      ["100000000,4", null],
+      ["999999999,6", null],
+    ] as const) {
+      const read = mark("Giá (nghìn đồng)", [cell], { target }).cells[0]![1]!;
+      const now = read.mark === "ask" ? null : Number(read.value);
+      expect.soft(now, `thousands rounded before they are multiplied: ${cell}`).toBe(value);
+    }
+  });
+
+  it.each(TARGETS)(
+    "a far price is told by the numbers as typed, not rounded, %s (AC-2)",
+    (target) => {
+      // The middle price is 1.000.000.500, five times it is 5.000.002.500.
+      const cells = ["1000000", "1000000,5", "1000000,5", "5000004", "1100000"];
+      const far = mark("Giá (nghìn đồng)", cells, { target });
+      expect(shown(far, 3), "far price told by rounded numbers").toBe("xa");
+      // One part more in the middle price is enough: five times 1.000.000.400 is 5.000.002.000.
+      const same = ["1000000", "1000000", "1000000,4", "5000001", "1100000"];
+      const near = mark("Giá (nghìn đồng)", same, { target });
+      expect(near.cells[3]![1]!.value, "near price asked by rounded numbers").toBe(5_000_001_000);
+    },
+  );
+
+  it.each(TARGETS)("one number past 100 million stops the whole column, %s (AC-2)", (target) =>
+    expect(column("Giá (nghìn đồng)", ["4650000", "5200000", "100000000,4"], { target })).toBe(
+      "hỏi hỏi hỏi",
+    ),
+  );
 });
 
 describe("a price per square metre is never the whole price (AC-3)", () => {
@@ -711,11 +754,36 @@ const snapshotNow = (): Record<string, string[]> =>
 
 // ---- E2, whole columns: what a cell reads as can hang on the other cells ----------------------------------------------
 
-const COLUMN_SNAPSHOT = join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json");
+/** Two sets of columns, each with what the base commit read them as and how many cells each criterion changes. */
+const COLUMN_SETS = [
+  {
+    name: "asking prices",
+    columns: columnsToRead,
+    snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json"),
+    changes: { "AC-1": 1555, "AC-2": 511, "AC-3": 133, "AC-4": 179, "AC-5": 830 },
+  },
+  {
+    name: "asking and closing prices",
+    columns: columnsOfBothPrices,
+    snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot-hai-gia.json"),
+    changes: { "AC-1": 1303, "AC-2": 781, "AC-3": 794, "AC-4": 223, "AC-5": 1261 },
+  },
+];
 /** The mark and the reading of each cell of each column. */
-const columnsNow = (columns = columnsToRead()) =>
-  columns.map(({ header, run, cells }) => {
-    const t = mark(header, cells, run);
+const columnsNow = (columns: readonly ColumnToRead[]) =>
+  columns.map(({ header, run, cells, beside }) => {
+    const target = run.target ?? "Listing.listPrice";
+    const other = target === "Listing.listPrice" ? "Listing.closePrice" : "Listing.listPrice";
+    const t = beside
+      ? markFile(
+          [
+            [header, target],
+            [beside.header, other],
+          ],
+          cells.map((c, i) => [c, beside.cells[i]!]),
+          run,
+        )
+      : mark(header, cells, run);
     return cells.map((_, i) => `${t.cells[i]![1]!.mark}:${shown(t, i)}`).join(" ");
   });
 
@@ -760,43 +828,108 @@ describe("the matrix before this row (E2)", () => {
       expect.soft(column(header, cells), `far price written in silence: ${header}`).toBe(now);
   });
 
+  it("a closing price is compared, and read by the unit an earlier import left, as before", () => {
+    const small = ["4,65", "4,7", "4,8"];
+    for (const [header, cells, past, now] of [
+      ["Giá (tỷ)", [...small, "46,5", "4.650.000"], undefined, "4.65ty 4.7ty 4.8ty xa hỏi"],
+      // The column is read in đồng, or per m², whatever most of its numbers look like.
+      ["Giá chốt", [...small, "4.650.000"], "Dong", "hỏi hỏi hỏi 4.65tr"],
+      ["Giá chốt", [...small, "4.650.000"], "MillionPerSqm", "m² m² m² m²"],
+    ] as const)
+      expect
+        .soft(
+          column(header, cells, { target: "Listing.closePrice", ...(past ? { past } : {}) }),
+          `closing price read otherwise: ${header} ${past ?? ""}`,
+        )
+        .toBe(now);
+  });
+
+  it("beside an asking price that says no unit, a closing price keeps the unit an earlier import left", () => {
+    const asking = ["650.000", "liên hệ", "4,65", "4.650.000"];
+    const closing = ["4,65", "4,7", "4,8", "4.650.000"];
+    for (const [past, now] of [
+      ["Dong", "hỏi hỏi hỏi 4.65tr"],
+      ["MillionPerSqm", "m² m² m² m²"],
+    ] as const) {
+      const file = markFile(
+        [
+          ["Giá", "Listing.listPrice"],
+          ["Giá chốt", "Listing.closePrice"],
+        ],
+        closing.map((c, i) => [asking[i]!, c]),
+        { past },
+      );
+      expect
+        .soft(
+          closing.map((_, i) => shown(file, i, 2)).join(" "),
+          `closing price read otherwise beside a price: ${past}`,
+        )
+        .toBe(now);
+    }
+  });
+
+  it("in a file with two prices a far price is still asked in both, whatever an earlier import left", () => {
+    const cells = ["4,65", "4,7", "4,8", "46,5", "4.650.000"];
+    for (const asking of ["Giá (tỷ)", "Giá"])
+      for (const past of [undefined, "Dong", "MillionPerSqm"] as const) {
+        const file = markFile(
+          [
+            [asking, "Listing.listPrice"],
+            ["Giá chốt", "Listing.closePrice"],
+          ],
+          cells.map((c) => [c, c]),
+          past ? { past } : {},
+        );
+        for (const col of [1, 2])
+          expect
+            .soft(
+              cells.map((_, i) => shown(file, i, col)).join(" "),
+              `two prices read otherwise: ${asking} ${past ?? ""} column ${col}`,
+            )
+            .toBe("4.65ty 4.7ty 4.8ty xa hỏi");
+      }
+  });
+
   it.runIf(process.env["GHI_ANH_CHUP"] === "1")(
     "writes the snapshot of whole columns, on the base commit only",
-    () => writeFileSync(COLUMN_SNAPSHOT, `${JSON.stringify(columnsNow(), null, 1)}\n`),
+    () => {
+      for (const { columns, snapshot } of COLUMN_SETS)
+        writeFileSync(snapshot, `${JSON.stringify(columnsNow(columns()), null, 1)}\n`);
+    },
   );
 
-  it("every cell of a whole column outside the promise is the same", () => {
-    expect(existsSync(COLUMN_SNAPSHOT), "no snapshot of the base commit").toBe(true);
-    const before = JSON.parse(readFileSync(COLUMN_SNAPSHOT, "utf8")) as string[];
-    const [columns, now] = [columnsToRead(), columnsNow()];
-    expect(before.length).toBe(columns.length);
-    expect(new Set(columns.map((c) => JSON.stringify(c))).size).toBeGreaterThan(2900);
-    const changed: Record<string, number> = {};
-    before.forEach((line, k) =>
-      line.split(" ").forEach((was, i) => {
-        const [column, is] = [columns[k]!, now[k]!.split(" ")[i]!];
-        if (is === was) return;
-        const promise = mayChangeInColumn(column, column.cells[i]!, [was, is]);
-        expect
-          .soft(
-            promise,
-            `cell changed in its column: ${JSON.stringify(column.run)} ${column.header} [${column.cells.join(" ; ")}] ${column.cells[i]}: ${was} → ${is}`,
-          )
-          .not.toBeNull();
-        if (promise) changed[promise] = (changed[promise] ?? 0) + 1;
-      }),
-    );
-    process.stdout.write(
-      `changed cells of whole columns by criterion: ${JSON.stringify(changed)}\n`,
-    );
-    expect(changed, "cell changed in its column: how many for each criterion").toEqual({
-      "AC-1": 1555,
-      "AC-2": 511,
-      "AC-3": 133,
-      "AC-4": 179,
-      "AC-5": 830,
-    });
-  });
+  it.each(COLUMN_SETS)(
+    "every cell of a whole column outside the promise is the same: $name",
+    (set) => {
+      expect(existsSync(set.snapshot), "no snapshot of the base commit").toBe(true);
+      const before = JSON.parse(readFileSync(set.snapshot, "utf8")) as string[];
+      const columns = set.columns();
+      const now = columnsNow(columns);
+      expect(before.length).toBe(columns.length);
+      expect(new Set(columns.map((c) => JSON.stringify(c))).size).toBeGreaterThan(2900);
+      const changed: Record<string, number> = {};
+      before.forEach((line, k) =>
+        line.split(" ").forEach((was, i) => {
+          const [column, is] = [columns[k]!, now[k]!.split(" ")[i]!];
+          if (is === was) return;
+          const promise = mayChangeInColumn(column, column.cells[i]!, [was, is]);
+          expect
+            .soft(
+              promise,
+              `cell changed in its column: ${JSON.stringify(column.run)} ${column.header} [${column.cells.join(" ; ")}]${column.beside ? ` beside ${column.beside.header} [${column.beside.cells.join(" ; ")}]` : ""} ${column.cells[i]}: ${was} → ${is}`,
+            )
+            .not.toBeNull();
+          if (promise) changed[promise] = (changed[promise] ?? 0) + 1;
+        }),
+      );
+      process.stdout.write(
+        `changed cells of whole columns by criterion: ${JSON.stringify(changed)}\n`,
+      );
+      expect(changed, "cell changed in its column: how many for each criterion").toEqual(
+        set.changes,
+      );
+    },
+  );
 
   it("a whole column with «ĐVT: tỷ» in its header reads as one with «tỷ» alone (AC-5)", () => {
     const said = columnsToRead().filter((c) => c.header === "Giá (ĐVT: tỷ)");

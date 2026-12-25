@@ -63,7 +63,7 @@ trên cả ba cây (nhánh chính 520, đã chấm 491, bản sửa 485).
 
 Bộ quét có thấy lỗi không: gỡ lần lượt tám phần của bản sửa, chạy lại cùng chuỗi cảnh. Phần nào gỡ ra cũng làm mất thêm dòng: hoàn tác 3
 cảnh, ghi lô 4, đặt chỗ 28, mã mới 12, tra mã 51, chừa nhà 35, căn bị rút 20, gán tay 2. Cửa «hoàn tác trả căn về dự án cũ» không có trong
-bộ quét, chỉ có ca riêng giữ.
+bộ quét, chỉ có ca riêng giữ. Người gán dự án trong bộ quét luôn là Đầu chủ: hạn chế Quản trị sàn không nằm trong 485 cảnh này. Bộ quét chạy trước `1e8fc0b68` và chưa chạy lại ở bản được chấm.
 
 ## Ca của hợp đồng và bài cũ, trên bản sửa
 
@@ -117,4 +117,8 @@ Bước kiểm bản đồ sản phẩm của lượt thử thoát 1 trên Mini 
 
 Cùng lượt ở `94a99ae1b`: 57 phép phá đều đỏ đúng câu và cây lành xanh lại, E1–E8 thoát 0 (E3 65 ca), 91 tệp `tests/db` xanh cả 91.
 Trình duyệt, cũng ở `94a99ae1b`, không ca nào đỏ: `make e2e` 2.615 xanh, 2.929 bỏ qua; ba tệp `tests/e2e` của vùng nạp tệp 16 xanh, 24 bỏ
-qua; 12 trên 84 tệp `tests/e2e-db` 93 xanh, 147 bỏ qua. 72 tệp `tests/e2e-db` còn lại chưa chạy, chờ CI khi đẩy nhánh.
+qua; 12 trên 84 tệp `tests/e2e-db` 93 xanh, 147 bỏ qua. 72 tệp `tests/e2e-db` còn lại chạy sau vòng 5, xem cuối trang.
+
+Sau vòng 5, ở đúng `b68677103`, trên Mini M6-01 từ 01:53 tới 02:41 ngày 25/12: trọn 84 tệp `tests/e2e-db` ở bốn khổ màn và phần không phiên,
+chia chín phần như CI, không bật chạy lại. Chín phần đều thoát 0: 2.674 ca xanh, 0 đỏ, 0 chập chờn, 1.586 bỏ qua; bước đếm giao nhận 416 trên
+416. Hai phần `tests/db` của CI không chạy lại, vì đã xanh đủ 91 tệp ở `94a99ae1b`.

@@ -121,9 +121,38 @@ const COLUMN_RUNS: readonly Run[] = [
   { past: "Billion" },
 ];
 
+/** One price column of a file, and in some files the other price column that stands beside it. */
+export interface ColumnToRead {
+  header: string;
+  run: Run;
+  cells: string[];
+  beside?: { header: string; cells: string[] };
+}
+
 /** 3000 columns of 4 to 9 cells, the same ones each time (mulberry32). */
-export function columnsToRead(): { header: string; run: Run; cells: string[] }[] {
-  let seed = 20261224;
+export const columnsToRead = () => drawColumns(20261224, COLUMN_RUNS, []);
+
+/** 3000 more: asking and closing prices, every unit an earlier import can leave, alone or beside the other price. */
+export const columnsOfBothPrices = () =>
+  drawColumns(
+    20261225,
+    (["Listing.listPrice", "Listing.closePrice"] as const).flatMap((target) => [
+      { target },
+      ...(["Dong", "Million", "Billion", "MillionPerSqm"] as const).map((past) => ({
+        target,
+        past,
+      })),
+      { target, person: "Million" as const },
+    ]),
+    [null, "Giá", "Giá (tỷ)", "Giá (triệu)", "Giá lạ"],
+  );
+
+function drawColumns(
+  start: number,
+  runs: readonly Run[],
+  neighbours: readonly (string | null)[],
+): ColumnToRead[] {
+  let seed = start;
   const next = () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -132,12 +161,16 @@ export function columnsToRead(): { header: string; run: Run; cells: string[] }[]
   };
   const pick = <T>(from: readonly T[]): T => from[Math.floor(next() * from.length)]!;
   return Array.from({ length: 3000 }, () => {
-    const [header, run] = [pick(COLUMN_HEADERS), pick(COLUMN_RUNS)];
+    const [header, run] = [pick(COLUMN_HEADERS), pick(runs)];
     const pool = Array.from({ length: 2 + Math.floor(next() * 3) }, () => pick(COLUMN_CELLS));
+    const cells = Array.from({ length: 4 + Math.floor(next() * 6) }, () => pick(pool));
+    const neighbour = neighbours.length > 0 ? pick(neighbours) : null;
+    if (neighbour === null) return { header, run, cells };
     return {
       header,
       run,
-      cells: Array.from({ length: 4 + Math.floor(next() * 6) }, () => pick(pool)),
+      cells,
+      beside: { header: neighbour, cells: cells.map(() => pick(pool)) },
     };
   });
 }
@@ -171,7 +204,7 @@ export function mayChange(
 
 /** Whether the contract lets this cell of a whole column change: AC-1 to AC-5 alone, never the code. */
 export function mayChangeInColumn(
-  { header, run, cells }: { header: string; run: Run; cells: readonly string[] },
+  { header, run, cells, beside }: ColumnToRead,
   cell: string,
   [was, is]: readonly [string, string],
 ): string | null {
@@ -181,7 +214,16 @@ export function mayChangeInColumn(
   const saysBillions = (c: string) => /^\d{1,2}(?:,\d+)?(?: tỷ)?$/.test(c);
   const isInBillions = cells.filter(saysBillions).length * 2 > cells.length;
   const isFull = /^[\d.,]+$/.test(cell) && Number(cell.replace(/[.,]/g, "")) >= 1e6;
-  const isReadOtherwise = run.past !== undefined || isInBillions;
+  // Alone in its file and under a plain header, a closing price is read by the unit an earlier import left, not by its
+  // own numbers. An asking price beside it can say the unit of this file, and then nothing is left of the earlier one.
+  const isPlain =
+    /^(?:Giá|Giá bán|Giá đã gồm VAT)$/.test(header) ||
+    (header === "Giá (đồng)" && run.past === "Dong");
+  const isPastRead = run.target === "Listing.closePrice" && isPlain && !beside;
+  const isReadOtherwise =
+    run.past === "Million" ||
+    run.past === "Billion" ||
+    (isInBillions && !(run.past !== undefined && isPastRead));
   if (isFull && !run.person && !/thuê/.test(header) && isReadOtherwise)
     return is.startsWith("ask:") ? "AC-1" : null;
   // Beside a multiplied price, or one whose header now says its unit, a cell is compared with what those now are.

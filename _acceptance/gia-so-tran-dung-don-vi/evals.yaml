@@ -55,6 +55,7 @@ evals:
   - id: E3
     criterion: AC-7
     executor: script
+    ref: config:executors.script.check
     cmd: make check
     paths: ["src/**", "tests/**", "ontology/**", "design/**"]
     expected: "exit 0. Chiều đỏ có sẵn trong bộ kiểm của kho."

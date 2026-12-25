@@ -95,5 +95,6 @@
       "i": 4,
       "p": "Danh sách cuối màn nạp chỉ được đo trên tệp ngắn. Đã sửa: đo cả tệp 450 dòng."
     }
-  ]
+  ],
+  "analyst_plain": "Bản nền chưa có bài đo của hàng này nên không so được với mã cũ. Chiều đỏ dựa vào 57 phép cố ý làm hỏng mã, đều bị bắt."
 }

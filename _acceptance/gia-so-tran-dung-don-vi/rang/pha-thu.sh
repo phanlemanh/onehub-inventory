@@ -207,6 +207,23 @@ else
     'far price written in silence: Số tiền thuế đã gồm phí' "$U -t 'matrix before'"
   red "E2 · whole columns not held" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
     'const { value } = readPriceUnder(c, reading);' 'cell changed in its column: ' "$U -t 'matrix before'"
+  red "E2 · a closing price compared by another rule" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
+    'const isClose = column.target && "standard" in column.target && column.target.standard === "Listing.closePrice"; const { value } = readPriceUnder(c, isClose ? reading : undoubted);' \
+    'closing price read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
+  red "E2 · a closing price never compared" "$FACT" 'const median = around.length >= ENOUGH_PRICES ?' \
+    'const isClose = column.target && "standard" in column.target && column.target.standard === "Listing.closePrice"; const median = !isClose && around.length >= ENOUGH_PRICES ?' \
+    'closing price read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
+  red "E2 · a file with two prices compared by another rule" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
+    'const { value } = readPriceUnder(c, isOnlyPrice ? undoubted : reading);' 'two prices read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
+  red "E2 · the numbers of a column over the unit it is read by" "$FACT" \
+    'readsOtherUnit: said ? said.unit === "Billion" || said.unit === "Million" : inBillions,' \
+    'readsOtherUnit: inBillions || said?.unit === "Billion" || said?.unit === "Million",' \
+    'closing price read otherwise: Giá chốt Dong' "$U -t 'matrix before'"
+  red "E1b · thousands rounded before they are multiplied" "$READ" \
+    'return /^\d{7,}[.,]\d+$/.test(text) ? Number(text.replace(",", ".")) : full.value;' 'return full.value;' \
+    'thousands rounded before they are multiplied: 4567890,5' "$U"
+  red "E1b · a far price told by rounded numbers" "$FACT" 'const typed = bareInFull(c) ?? value;' 'const typed = value;' \
+    'far price told by rounded numbers' "$U"
   red "E5b · the first fifty rows counted" "$WIZARD" 'const prices = marked.cells.flatMap(' \
     'const prices = marked.cells.slice(0, 50).flatMap(' 'multiplied cells counted on the drawn rows only' "$V"
   red "E5b · the range of the first rows" "$WIZARD" 'const [low, high] = prices.reduce(' \

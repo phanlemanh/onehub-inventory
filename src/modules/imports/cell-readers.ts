@@ -216,10 +216,15 @@ const PER_SQM_TO = 500 * MILLION;
 /** A cell of digits and separators alone, in any spelling readPrice takes: it writes no unit. */
 export const isBareNumber = (raw: string): boolean => /^\d+(?:[.,]\d+)*$/.test(raw.trim());
 
-/** The đồng a bare number is when it is written in full; null for a smaller number and for a cell with its own unit. */
+/**
+ * The đồng a bare number is when it is written in full; null for a smaller number and for a cell with its own unit. The
+ * part after the decimal mark is kept, where readPrice rounds it off: in thousands of đồng it is hundreds of đồng.
+ */
 export function bareInFull(raw: string): number | null {
   const full = isBareNumber(raw) ? readPrice(raw) : null;
-  return full?.ok ? full.value : null;
+  if (!full?.ok) return null;
+  const text = raw.trim();
+  return /^\d{7,}[.,]\d+$/.test(text) ? Number(text.replace(",", ".")) : full.value;
 }
 
 /** Whether a bare price is past what a column in thousands holds: it is then written in full. */
@@ -235,7 +240,8 @@ function readDoubted(raw: string, doubt: PriceDoubt): PriceCell | null {
   const isDoubted = full !== null && full <= DOUBTED_TO;
   // «4.650,000» is 4650 to one person and 4650000 to another: nothing is multiplied by a guess.
   const isOneWay = !(raw.includes(".") && raw.includes(","));
-  if (doubt.thousand && isDoubted && isOneWay) return { value: full * 1000, why: "price-thousand" };
+  if (doubt.thousand && isDoubted && isOneWay)
+    return { value: Math.round(full * 1000), why: "price-thousand" };
   if (doubt.bare === "all" || (doubt.bare === "in-full" && full !== null))
     return { value: null, why: doubt.perSqm ? "price-per-sqm" : "price-unread" };
   const isAsked =

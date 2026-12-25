@@ -262,7 +262,8 @@ function priceFacts(
     cells.filter(saysBillions).length * 2 > cells.length;
   const doubt = priceDoubtOf(column.header, {
     hasFullPrice: cells.some((c) => isPastThousands(bareInFull(c) ?? 0)),
-    readsOtherUnit: inBillions || said?.unit === "Billion" || said?.unit === "Million",
+    // The unit said for the file, a remembered one too, stands over the column's own numbers (readPriceUnder).
+    readsOtherUnit: said ? said.unit === "Billion" || said.unit === "Million" : inBillions,
     isUnsettled: file === undefined && isOnlyPrice,
     person: said?.guessed === false ? said.unit : undefined,
   });
@@ -285,7 +286,9 @@ function priceFacts(
   const around = cells.flatMap((c) => {
     const { value } = readPriceUnder(c, undoubted);
     if (value === null) return [];
-    return doubt?.thousand && isBareNumber(c) && !isPastThousands(value) ? value * 1000 : value;
+    if (!doubt?.thousand || !isBareNumber(c)) return value;
+    const typed = bareInFull(c) ?? value;
+    return isPastThousands(typed) ? value : Math.round(typed * 1000);
   });
   const median = around.length >= ENOUGH_PRICES ? medianOf(around) : undefined;
   return {

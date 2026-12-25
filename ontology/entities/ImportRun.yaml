@@ -164,8 +164,10 @@ rules:
       or its header holds a word the machine does not know. Until a person says the unit of the file, every bare number
       asks under a header that names the amount of a tax or a fee, or a price per square metre. Under a price per square
       metre a cell with its own unit asks too, up to 500 million, whatever the person said: the price of one metre is
-      never the price of the home. A person who says «Đồng» for the file is obeyed on every bare number. A rent stays đồng
-      unless its header counts in thousands, in another currency or by the metre.
+      never the price of the home. A person who says the file is by the square metre makes every price column one: its bare
+      numbers ask, and so do its cells with their own unit up to 500 million. A person who says «Đồng» is obeyed on every
+      bare number from one million. Otherwise a rent stays đồng unless its header counts in thousands, in another currency
+      or by the metre.
     implemented_in: src/modules/imports/price-header.ts
   - id: price-counted-in-thousands
     description: >-
@@ -180,7 +182,8 @@ rules:
       A value the machine can read in more than one way is never written before a person answers: a price more than five
       times over or under the middle price of its column, a cell Excel turned into a date, and a number with one group of
       three digits after a dot. The cell says which of these it is. A cell asked for its unit still counts when the others
-      are compared. The one price written on a likely reading is that of `price-counted-in-thousands`.
+      are compared. A price is still written on a likely reading, without a question, by `price-unit-from-column`, by
+      `price-counted-in-thousands`, and by the unit remembered from an earlier import.
     implemented_in: src/modules/imports/mark.ts
   - id: repeated-code-one-listing
     description: >-
