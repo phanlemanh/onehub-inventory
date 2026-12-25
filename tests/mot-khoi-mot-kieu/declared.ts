@@ -191,7 +191,7 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", conversationHref(row))',
+    what: 'window.history.pushState(null, "", withPlace(conversationHref(row), place))',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
@@ -205,7 +205,7 @@ export const REASONS: readonly {
   {
     check: "openers",
     file: `${INBOX}/inbox-screen.tsx`,
-    what: 'window.history.pushState(null, "", HOME)',
+    what: 'window.history.pushState(null, "", place ? placeHref(place) : HOME)',
     why: OTHER_CONVERSATION,
     proof: [[`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"]],
   },
@@ -274,6 +274,24 @@ export const REASONS: readonly {
     file: "src/modules/sharing/ui/send-strip.tsx",
     what: "!pick.canSend",
     why: "over the limit, or no ticked unit can be sent; the strip says which",
+  },
+  {
+    check: "locked",
+    file: `${INBOX}/invite.tsx`,
+    what: "writing: mine && silent",
+    why: "locks nothing: it says that the greeting box stands where the write box does",
+  },
+  {
+    check: "locked",
+    file: "src/modules/messaging/ui/person/greeting-box.tsx",
+    what: "sending",
+    why: "busy under another name: the invitation is being sent; «Send»",
+  },
+  {
+    check: "locked",
+    file: "src/modules/messaging/ui/person/greeting-box.tsx",
+    what: "sending",
+    why: "the same, for «Cancel»",
   },
   {
     check: "locked",

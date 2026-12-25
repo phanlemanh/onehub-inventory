@@ -9,8 +9,9 @@ import { ListFace, type FramedListRow } from "@/components/candidate/framed-list
 import { Badge } from "@/components/reui/badge";
 import type { Listing } from "@/generated/ontology";
 import { formatMoney } from "@/lib/format";
+import type { AskMark } from "@/modules/messaging";
 
-import { TODAY_COPY as C, vnTime, type Word } from "./today-copy";
+import { TODAY_COPY as C, askLine, vnTime, type Word } from "./today-copy";
 
 /** «building · unit number» of a listing. */
 export function unitNameOf(l: Listing): string {
@@ -27,11 +28,36 @@ function priceLine(l: Listing, w: Word): string {
   return fee ? `${formatMoney(l.listPrice)} · ${fee}` : formatMoney(l.listPrice);
 }
 
+/** Row ZL-5: what became of the question, on one line; the whole of it is in the title. */
+function AskLine({ mark }: { mark: AskMark }) {
+  const { strong, text } = askLine(mark, new Date());
+  const failed = mark.kind === "not-sent" || mark.kind === "unclear";
+  return (
+    <span
+      data-part="ask"
+      data-ask={mark.kind}
+      title={strong ? `${strong} · ${text}` : text}
+      className={`min-w-0 basis-full truncate text-xs ${
+        strong ? "text-foreground" : failed ? "text-destructive" : "text-muted-foreground"
+      }`}
+    >
+      {strong ? (
+        <>
+          <span className="font-medium text-success-foreground">{strong}</span>
+          {" · "}
+        </>
+      ) : null}
+      {text}
+    </span>
+  );
+}
+
 export function todayRow({
   listing: l,
   why,
   tone,
   revealedAt,
+  ask,
   phone,
   control,
   w,
@@ -41,6 +67,7 @@ export function todayRow({
   why: string;
   tone: "secondary" | "warning-light";
   revealedAt: string | null;
+  ask: AskMark | undefined;
   phone: boolean;
   control: ReactNode;
   w: Word;
@@ -51,6 +78,7 @@ export function todayRow({
       {C.revealed(vnTime(revealedAt))}
     </span>
   ) : undefined;
+  const asked = ask ? <AskLine mark={ask} /> : undefined;
   const face = (
     <ListFace
       name={unitNameOf(l)}
@@ -63,16 +91,22 @@ export function todayRow({
     data: { "data-listing": l.id },
     // AC-11: the list's secondary part shows only from 56rem, so on a phone the card carries the mark under its face.
     main:
-      phone && mark ? (
+      phone && (mark || asked) ? (
         <span className="flex min-w-0 flex-col gap-1">
           {face}
           {mark}
+          {asked}
         </span>
       ) : (
         face
       ),
     secondary: phone ? undefined : mark,
-    tags: phone ? undefined : <Badge variant={tone}>{why}</Badge>,
+    tags: phone ? undefined : (
+      <>
+        <Badge variant={tone}>{why}</Badge>
+        {asked}
+      </>
+    ),
     control,
   };
 }

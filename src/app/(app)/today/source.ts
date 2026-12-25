@@ -16,6 +16,8 @@ import {
   type InventoryData,
   type TodayData,
 } from "@/modules/listings";
+import type { AsksView } from "@/modules/messaging";
+import { myAsks } from "@/modules/messaging/server";
 import { myToday, type MyToday } from "@/modules/listings/server";
 
 import { inventorySource, sourceKind, standInRole } from "../inventory-source";
@@ -72,6 +74,8 @@ export interface TodayRead {
   source: TodaySource;
   standIn: readonly Role[] | null;
   owners: TodayOwners | null;
+  /** Row ZL-5: absent on the sample company, which has no messages; null when it could not be read. */
+  asks?: AsksView | null;
 }
 
 function sampleOwners(data: InventoryData): TodayOwners {
@@ -98,8 +102,11 @@ export async function todaySource(query: Query): Promise<TodayRead> {
     production: process.env.NODE_ENV === "production",
   });
   if (kind === "none") return { source: { kind: "unreadable" }, standIn: null, owners: null };
-  if (kind === "database")
-    return { source: await myToday(), standIn: null, owners: { live: true } };
+  if (kind === "database") {
+    const source = await myToday();
+    const asks = source.kind === "ready" ? { asks: await myAsks() } : {};
+    return { source, standIn: null, owners: { live: true }, ...asks };
+  }
   const inventory = await inventorySource();
   if (inventory.kind !== "ready")
     return { source: { kind: "unreadable" }, standIn: null, owners: null };

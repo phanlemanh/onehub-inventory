@@ -4,7 +4,9 @@ import "server-only";
 // the door of the messaging service; the inbox of a list agent and the tasks it places (row ZL-2, decision 0101).
 import { actionDoor, serverPool, sessionDoor, withCompany } from "@/modules/identity/server";
 
+import type { AsksView } from "./ask";
 import { createAskHandlers, type AskHandlers } from "./ask-http";
+import { readAsks } from "./ask-store";
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
@@ -53,6 +55,19 @@ let asks: AskHandlers | undefined;
 export function askHandlers(): AskHandlers {
   asks ??= createAskHandlers({ door: actionDoor, withCompany });
   return asks;
+}
+
+/** What came of the questions of this person, for the page of Today; null when it could not be read: the page asks again. */
+export async function myAsks(): Promise<AsksView | null> {
+  try {
+    const door = await sessionDoor("viewConversations");
+    if (typeof door === "string") return null;
+    const asks = await withCompany(door.pool, door.ctx, readAsks);
+    return typeof asks === "string" ? null : asks;
+  } catch (err) {
+    console.error("[messaging] reading the questions of Today failed:", errorCode(err));
+    return null;
+  }
 }
 
 let people: PeopleHandlers | undefined;

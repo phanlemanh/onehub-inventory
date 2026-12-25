@@ -61,6 +61,12 @@ export type AskView = {
   last?: { text: string; delivery: "not-sent" | "unclear"; why?: NotSentReason };
 };
 
+/**
+ * A question as it was stored. The task is how its sender hears that it never went once the unit is another's: they may not
+ * read the conversation any more then.
+ */
+export type AskSent = { entry: EntryView; taskId: string };
+
 /** The tasks of Today, by owner, in the order of Today. */
 export type NextTasks = Record<
   string,

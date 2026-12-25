@@ -19,13 +19,14 @@ import {
   type Ask,
   type AskMark,
   type AsksView,
+  type AskSent,
   type AskView,
   type NextTasks,
   type Reply,
   type Talk,
 } from "./ask";
-import type { EntryView, SendBlock } from "./conversation";
-import { readConversation, sendMessage, type Written } from "./conversation-store";
+import type { SendBlock } from "./conversation";
+import { placeMessage, readConversation, type Written } from "./conversation-store";
 import { readInboxState, type PlaceRefusal } from "./tasks";
 
 /** The last messages the drawer shows above its box. */
@@ -223,13 +224,13 @@ export async function sendAsk(
   client: DbClient,
   listingId: string,
   { contactId, ...written }: Written & { contactId: string },
-): Promise<EntryView | "forbidden" | "not-found" | "conflict" | { refused: PlaceRefusal }> {
+): Promise<AskSent | "forbidden" | "not-found" | "conflict" | { refused: PlaceRefusal }> {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const talk = await readConversation(client, contactId, {});
   if (talk === "forbidden") return talk;
   if (talk === "not-found")
     return { refused: (await keepsListing(client, listingId)) ? "never-wrote" : "unit-moved" };
-  return sendMessage(client, talk.id, { ...written, listingId });
+  return placeMessage(client, talk.id, { ...written, listingId });
 }
 
 /** The tasks of Today by owner; none for whoever has no Today. Today's own rule says them: there is no second one. */

@@ -195,7 +195,7 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
-      today: ["Listing", "ListingOwner", "OwnerCall"],
+      today: ["ConversationEntry", "Listing", "ListingOwner", "OwnerCall"],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
       inventory: [
@@ -1078,9 +1078,9 @@ describe("bang-da-duyet", () => {
     // Row ZL-4: the owner's answer of 25/12 holds the relation no one writes by hand (three cells), the two roles who do not
     // see it, and the buyer agent who does not see the conversation beside it.
     expect(refs.filter((r) => r === "so-co-zalo-va-ket-ban#d-20261225T063116Z-141")).toHaveLength(
-      6,
+      7,
     );
-    expect(refs).toHaveLength(32);
+    expect(refs).toHaveLength(33);
   });
 });
 
