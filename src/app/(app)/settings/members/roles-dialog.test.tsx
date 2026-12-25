@@ -176,6 +176,41 @@ describe("hộp đổi vai — a save that did not go through", () => {
     expect(banner()).toBe("Việc khác.");
   });
 
+  it("the dialog of another member leaves the banner of this one; the next save of this one ends without it", async () => {
+    const { answers, onSaved } = await closedWhileSaving();
+    answers[0]!.ok(Response.json({ error: "conflict", roles: ["TeamLead"] }, { status: 409 }));
+    await waitFor(() => expect(banner()).toContain(MEMBER.name));
+    const other = { ...MEMBER, userId: "00000000-0000-4000-8000-0000000000b2", name: "[Tên] B" };
+    render(<RolesDialog member={other} labels={LABELS} onRoles={vi.fn()} onSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: `${LABELS.changeRoles} · ${other.name}` }));
+    expect(banner(), "hộp của người khác tắt mất dải báo").toContain(MEMBER.name);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    reopen();
+    const again = within(screen.getByRole("dialog"));
+    fireEvent.click(again.getByRole("checkbox", { name: LABELS.roles.BuyerAgent }));
+    fireEvent.click(again.getByRole("button", { name: MEMBERS_COPY.save }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    answers[1]!.ok(Response.json({ ok: true }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(banner(), "đã lưu xong mà còn dải báo chưa đổi được").toBeNull();
+  });
+
+  it("opened again while the first save is on its way: a second one is not sent until the answer comes", async () => {
+    const { answers } = await closedWhileSaving();
+    reopen();
+    const again = within(screen.getByRole("dialog"));
+    fireEvent.click(again.getByRole("checkbox", { name: LABELS.roles.TeamLead }));
+    const button = again.getByRole<HTMLButtonElement>("button", { name: MEMBERS_COPY.saving });
+    expect(button.disabled).toBe(true);
+    fireEvent.submit(button.form!);
+    expect(answers).toHaveLength(1);
+    answers[0]!.ok(Response.json({ error: "conflict", roles: ["TeamLead"] }, { status: 409 }));
+    await waitFor(() => expect(again.getByText(MEMBERS_COPY.rolesStale)).toBeTruthy());
+    expect(banner(), "hộp đang mở mà lại nói ở dải báo").toBeNull();
+  });
+
   it("an answer that cannot be read is a server error, not a lost network", async () => {
     const { answers } = await closedWhileSaving();
     answers[0]!.ok(new Response("<html>", { status: 409 }));
