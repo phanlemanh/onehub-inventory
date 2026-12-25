@@ -17,7 +17,8 @@ import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import type { InCharge } from "../../places";
 import { ASSIGN_COPY, changedSentence } from "./assign-copy";
-import { ask, type Answer } from "./inbox-api";
+import type { Answer } from "./inbox-api";
+import type { Ask } from "./press";
 
 const NOBODY = "nobody";
 const REPEATS = 2;
@@ -49,7 +50,12 @@ export const givenTo = (by: string) => `${by} giao cho bạn`;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** One press: asked again with the same id while the answer gets lost, so it can never count twice. */
-async function give(id: string, to: string | null, seen: string | null): Promise<Answer<Given>> {
+async function give(
+  ask: Ask,
+  id: string,
+  to: string | null,
+  seen: string | null,
+): Promise<Answer<Given>> {
   const body = { requestId: crypto.randomUUID(), to, seen };
   const press = () => ask<Given>(`/conversations/${id}/assignment`, "POST", body);
   let answer = await press();
@@ -84,9 +90,11 @@ function notGiven(answer: Exclude<Answer<Given>, { ok: true }>, to: Person | nul
 
 export function InChargeBox({
   talk,
+  ask,
   onChanged,
 }: {
   talk: Assignable;
+  ask: Ask;
   /** Reads the conversation and the list again; the box stays locked until that is done. */
   onChanged: () => Promise<void>;
 }) {
@@ -97,12 +105,20 @@ export function InChargeBox({
     );
   return (
     <PermittedAction action="assignConversation">
-      <Chooser key={talk.id} talk={talk} onChanged={onChanged} />
+      <Chooser key={talk.id} talk={talk} ask={ask} onChanged={onChanged} />
     </PermittedAction>
   );
 }
 
-function Chooser({ talk, onChanged }: { talk: Assignable; onChanged: () => Promise<void> }) {
+function Chooser({
+  talk,
+  ask,
+  onChanged,
+}: {
+  talk: Assignable;
+  ask: Ask;
+  onChanged: () => Promise<void>;
+}) {
   const [people, setPeople] = useState<readonly Person[] | "unread">([]);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -134,7 +150,7 @@ function Chooser({ talk, onChanged }: { talk: Assignable; onChanged: () => Promi
     back: Person | null | undefined,
   ) => {
     setBusy(true);
-    const answer = await give(talk.id, to?.userId ?? null, seen);
+    const answer = await give(ask, talk.id, to?.userId ?? null, seen);
     if (answer.ok) {
       const { assignment } = answer.body;
       notifyResult({

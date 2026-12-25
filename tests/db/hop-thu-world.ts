@@ -251,6 +251,16 @@ export async function message(
 /** The service brings messages, in a call of their own. */
 export const bring = (w: World, ...messages: InboundMessage[]) => call(w, { run: RUN, messages });
 
+/** What this person is called in this company. */
+export const nameOf = async (w: World, who: Person, company: Company = "A") =>
+  (
+    await one<{ name: string }>(
+      w,
+      "select name from company_members where company_id = $1 and user_id = $2",
+      [w[company], w.id[who]],
+    )
+  ).name;
+
 /** Runs as a person of a company, committed. */
 export const as = <T>(
   w: World,
@@ -260,30 +270,34 @@ export const as = <T>(
 ): Promise<T> => withCompany(w.pool, { userId: w.id[who], companyId: w[company] }, fn);
 
 type Placed = { taskId: string; entryId?: string; why?: string };
-export const place = (
+export const place = async (
   w: World,
   who: Person,
   task: Record<string, unknown>,
   company: Company = "A",
-): Promise<Placed> =>
-  as(
+): Promise<Placed> => {
+  const author = await nameOf(w, who, company);
+  return as(
     w,
     who,
     async (c) =>
       (
         (
-          await c.query(
-            // Signed with their own name, as the product does (tasks.ts).
-            `select app.messaging_place_task($1::jsonb || jsonb_build_object('author', coalesce($1::jsonb ->> 'author',
-               (select name from company_members where user_id = $2), '[Tên]'))) as r`,
-            [JSON.stringify({ requestId: randomUUID(), ...task }), w.id[who]],
-          )
+          await c.query("select app.messaging_place_task($1::jsonb) as r", [
+            JSON.stringify({ requestId: randomUUID(), author, ...task }),
+          ])
         ).rows[0] as { r: Placed }
       ).r,
     company,
   );
-export const lookUp = (w: World, who: Person, phone: string, more: object = {}) =>
-  place(w, who, { kind: "find-user", phone, ...more });
+};
+export const lookUp = (
+  w: World,
+  who: Person,
+  phone: string,
+  more: object = {},
+  company: Company = "A",
+) => place(w, who, { kind: "find-user", phone, ...more }, company);
 export const send = (w: World, who: Person, conversationId: string, text: string, more = {}) =>
   place(w, who, { kind: "send-text", conversationId, text, ...more });
 
@@ -385,8 +399,13 @@ export async function outcome(run: Promise<{ rowCount: number | null }>): Promis
 // Row ZL-4 (migration 073): what is known of an owner on Zalo, and who invited them.
 export const ABLE = { can: [...CAN, "ask-friend" as const] };
 export const GREETING = "Chào anh/chị, em bên [Sàn A].";
-export const invite = (w: World, who: Person, conversationId: string, more: object = {}) =>
-  place(w, who, { kind: "ask-friend", conversationId, greeting: GREETING, ...more });
+export const invite = (
+  w: World,
+  who: Person,
+  conversationId: string,
+  more: object = {},
+  company: Company = "A",
+) => place(w, who, { kind: "ask-friend", conversationId, greeting: GREETING, ...more }, company);
 
 /** The service does a task, and still knows how to invite afterwards. */
 export async function settle(
@@ -443,7 +462,13 @@ export const removeContact = (w: World, id: string) =>
       [id, w.id.TL],
     ),
   );
-export const linkFound = (w: World, who: Person, taskId: string, contactId: string) =>
+export const linkFound = (
+  w: World,
+  who: Person,
+  taskId: string,
+  contactId: string,
+  company: Company = "A",
+) =>
   as(
     w,
     who,
@@ -452,6 +477,7 @@ export const linkFound = (w: World, who: Person, taskId: string, contactId: stri
         (await c.query("select app.messaging_link_found($1, $2) as r", [taskId, contactId]))
           .rows[0] as { r: string }
       ).r,
+    company,
   );
 export const DAY = 86_400;
 

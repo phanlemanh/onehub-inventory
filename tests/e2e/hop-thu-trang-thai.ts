@@ -231,10 +231,26 @@ export const STATES: Record<string, State> = {
     hides: [FIND],
   },
   "found-silent": {
-    change: (all) => void (all.lookup = { state: "done" }),
+    change: (all) => {
+      all.lookup = { state: "done" };
+      all.inbox.held = false;
+    },
     then: find,
     says: [FOUND, "[Tên] Vân"],
     hides: [FIND],
+  },
+  // Someone unknown wrote: it may be this owner, from the other number.
+  "found-silent-other-number": {
+    row: "found-silent",
+    change: (all) => void (all.lookup = { state: "done" }),
+    then: find,
+    says: [FOUND, "Có 2 số, sẽ tìm bằng số thứ 2.", FIND],
+  },
+  "other-numbers": {
+    row: "held",
+    change: (all) => void (all.inbox.owners[0]!.phones = 2),
+    then: (page) => search(page, "an"),
+    says: ["Chủ nhà còn số khác để tìm", "Có 2 số, sẽ tìm bằng số thứ 1.", FIND],
   },
   "find-failed": failed("refused", "Chưa tìm được: Zalo từ chối lần tìm này."),
   "find-failed-offline": failed("offline", "Chưa tìm được: Zalo của sàn đang mất kết nối.", {

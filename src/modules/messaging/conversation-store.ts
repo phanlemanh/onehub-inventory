@@ -17,6 +17,7 @@ import {
 } from "./conversation";
 import { lockView, type LockFacts, type LockView, type OpenFacts } from "./lock";
 import type { InCharge } from "./places";
+import { zaloPeopleOf } from "./relation-store";
 import { placeTask, readInboxState, type PlaceRefusal } from "./tasks";
 
 const PAGE = 50;
@@ -147,11 +148,16 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
   const found = new Set(
     talks.filter((t) => t.account === state.account && !t.numberChanged).map((t) => t.contactId),
   );
+  // Who has written, or was written to, is answered in their conversation: an invitation is for the others.
+  const spokenWith = new Set(talks.filter((t) => t.lastAt).map((t) => t.contactId));
+  const silent = owners.map((owner) => owner.id).filter((id) => !spokenWith.has(id));
+  const zalo = await zaloPeopleOf(client, state, silent);
   return {
     channel: state.channel,
     ...(state.gap && { gap: state.gap }),
     held: state.held,
     dayHasRoom: state.room["find-user"],
+    ...(zalo && { offer: zalo.offer }),
     conversations: talks
       .flatMap((talk) => {
         const entry = last.get(talk.id);
@@ -179,6 +185,7 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
         units: units.get(id) ?? [],
         phones,
         found: found.has(id),
+        ...(zalo?.relations?.[id] && { relation: zalo.relations[id] }),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "vi") || a.contactId.localeCompare(b.contactId)),
   };
@@ -187,9 +194,11 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
 const NEWEST = `select ${CONVERSATION} from conversations v where v.contact_id = $1 order by v.last_entry_at desc nulls last, v.id`;
 
 /**
- * One conversation: the newest of the contact, or the one that is named. A named one is found by its own id under whatever
- * contact it stands now, so that it stays open through a merge, and with somebody unknown it stands under none; `address` does not
- * have to be that contact. Who may read it is the row rule's to say, not the address's: unknown and unreadable are answered alike.
+ * One conversation: the newest of the contact, or the one that is named; of an owner no message was exchanged with, the one
+ * of the person their relation speaks of, so that the sentence and the receiver are the same person (row ZL-4). A named one
+ * is found by its own id under whatever contact it stands now, so that it stays open through a merge, and with somebody
+ * unknown it stands under none; `address` does not have to be that contact. Who may read it is the row rule's to say, not the
+ * address's: unknown and unreadable are answered alike.
  */
 export async function readConversation(
   client: DbClient,
@@ -198,15 +207,26 @@ export async function readConversation(
 ): Promise<ConversationView | "forbidden" | "not-found"> {
   const state = await readInboxState(client);
   if (!state) return "forbidden";
-  const { rows: found } = await (of.conversation
-    ? client.query(`select ${CONVERSATION} from conversations v where v.id = $1`, [of.conversation])
-    : client.query(NEWEST, [address]));
-  const [talk] = found as ConversationState[];
+  const under = async (contact: string) =>
+    (await client.query(NEWEST, [contact])).rows as ConversationState[];
+  const found = of.conversation
+    ? ((
+        await client.query(`select ${CONVERSATION} from conversations v where v.id = $1`, [
+          of.conversation,
+        ])
+      ).rows as ConversationState[])
+    : address
+      ? await under(address)
+      : [];
+  const silent = !of.conversation && found.length > 0 && !found.some((t) => t.lastAt);
+  const relation =
+    silent && address
+      ? (await zaloPeopleOf(client, state, [address]))?.relations?.[address]
+      : undefined;
+  const talk = found.find((t) => t.id === relation?.conversationId) ?? found[0];
   if (!talk) return "not-found";
   const { contactId } = talk;
-  const talks = contactId
-    ? ((await client.query(NEWEST, [contactId])).rows as ConversationState[])
-    : [talk];
+  const talks = of.conversation && contactId ? await under(contactId) : found;
   const [who] = (await client.query(`${PEOPLE} where conversation_id = $1`, [talk.id]))
     .rows as People[];
   if (!who || isGone(talk, who)) return "not-found";
@@ -403,13 +423,17 @@ export async function findOwner(
   { requestId, contactId, phone }: { requestId: string; contactId: string; phone: number },
 ): Promise<{ taskId: string } | { found: true } | { refused: PlaceRefusal } | "forbidden"> {
   const state = await readInboxState(client);
-  const number = (await readContactPhones(client, contactId))[phone];
+  const numbers = await readContactPhones(client, contactId);
+  const number = numbers[phone];
   if (!state || !number) return "forbidden";
-  const { rows } = await client.query(
-    "select 1 from conversations where contact_id = $1 and account = $2 and phone_changed_at is null limit 1",
-    [contactId, state.account],
-  );
-  if (rows.length) return { found: true };
+  // Which number a conversation came from is not kept, so it answers only for an owner with a single one.
+  if (numbers.length === 1) {
+    const { rows } = await client.query(
+      "select 1 from conversations where contact_id = $1 and account = $2 and phone_changed_at is null limit 1",
+      [contactId, state.account],
+    );
+    if (rows.length) return { found: true };
+  }
   const placed = await placeTask(client, {
     kind: "find-user",
     phone: number,

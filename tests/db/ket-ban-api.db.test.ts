@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import type { ContactList } from "@/modules/contacts";
+import { createContactsHandlers } from "@/modules/contacts/contacts-http";
 import { withCompany } from "@/modules/identity/with-company";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { standing, type RelationView, type ZaloPeople } from "@/modules/messaging/relation";
@@ -27,6 +29,7 @@ import {
   inbox,
   invite,
   look,
+  mergeContacts,
   message,
   nobody,
   one,
@@ -81,8 +84,8 @@ const ago = async (w: World, conversation: string, days: number) => {
   );
   await sql("messaging_relations", ["invited_at", "found_at", "looked_at"], "conversation_id = $1");
 };
-const door = (w: World, who: Person) => {
-  const h = createPeopleHandlers({
+const handlers = (w: World, who: Person) =>
+  createPeopleHandlers({
     door: async () => ({
       pool: w.pool,
       ctx: { userId: w.id[who], companyId: w.A },
@@ -90,6 +93,8 @@ const door = (w: World, who: Person) => {
     }),
     withCompany,
   });
+const door = (w: World, who: Person) => {
+  const h = handlers(w, who);
   return async (contactId: string) => {
     const res = await h.relation(new Request("http://127.0.0.1/x"), contactId);
     return { status: res.status, body: (await res.json()) as unknown };
@@ -203,10 +208,37 @@ describe("dau cua tung chu nha", () => {
     await recognise(w, "LA", id, number(1), "u1");
     await poll(w, ABLE);
     const quiet = await viewOf(w, id);
-    expect(quiet).toMatchObject({ known: "person", relation: "unknown", talked: false });
+    expect(quiet, "seen but no way on").toMatchObject({
+      known: "person",
+      relation: "unknown",
+      talked: false,
+    });
     await bring(w, await message(w, "u1", "Căn này còn không?"));
     expect(await viewOf(w, id)).toMatchObject({ talked: true });
     await agree(w, quiet);
+  });
+});
+
+describe("gop dung nhu man khuyen", () => {
+  // «Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.»: whichever of the two is kept.
+  it.each(["the one that reads it", "the other one"])("kept: %s", async (kept) => {
+    const w = await make(kept === "the other one" ? "gop_giu_kia" : "gop_giu_nay");
+    const holds = await owner(w, 1);
+    await look(w, "LA", holds, number(1), saw("u1", "none"));
+    const reads = await owner(w, 2);
+    await look(w, "LA", reads, number(2), saw("u1", "asked-us"));
+    expect(say(await viewOf(w, reads))).toBe("attached");
+    const [from, into] = kept === "the other one" ? [reads, holds] : [holds, reads];
+    await mergeContacts(w, from, into);
+    const { id: conversation } = await conversationOf(w, "u1");
+    const view = await viewOf(w, into);
+    expect(view, "still asks to merge").toMatchObject({
+      known: "person",
+      conversationId: conversation,
+    });
+    // What Zalo said of the person who moved, not of whom the contact was looked up for.
+    expect(say(view), "still asks to merge").toBe("none!");
+    await agree(w, view);
   });
 });
 
@@ -340,6 +372,26 @@ describe("ai doc duoc gi", () => {
       expect(await ask(id)).toEqual({ status: 403, body: { error: "forbidden" } });
   });
 
+  it.each([
+    [
+      "of an account that is not connected now",
+      "update conversations set account = 'tai-khoan-cu'",
+    ],
+    ["of a number the owner no longer has", "update conversations set phone_changed_at = now()"],
+  ])("a lookup never names a conversation %s", async (_, change) => {
+    const w = await make("tim_ra_cuoc");
+    const id = await owner(w, 1);
+    const task = await look(w, "LA", id, number(1), saw("u1", "none"));
+    const found = async () => {
+      const res = await handlers(w, "LA").result(new Request("http://127.0.0.1/x"), task);
+      return (await res.json()) as { state: string; conversationId?: string };
+    };
+    const { id: conversation } = await conversationOf(w, "u1");
+    expect(await found()).toMatchObject({ state: "found", conversationId: conversation });
+    await w.db.owner.query(change);
+    expect((await found()).conversationId, "named a conversation of before").toBeUndefined();
+  });
+
   it("disconnected: nothing to read; another account of the brokerage: nobody was looked up on it", async () => {
     const w = await make("doi_tai_khoan");
     const id = await owner(w, 1);
@@ -348,8 +400,14 @@ describe("ai doc duoc gi", () => {
     await look(w, "LA", missing, number(2), nobody);
     await disconnect(w);
     expect(await read(w, [id])).toEqual({});
-    expect(await as(w, "LA", (c) => readZaloPeople(c))).toBeNull();
-    expect(await door(w, "LA")(id)).toMatchObject({ status: 200, body: { offer: null } });
+    expect(
+      await as(w, "LA", (c) => readZaloPeople(c)),
+      "zalo shown while not connected",
+    ).toBeNull();
+    expect(await door(w, "LA")(id)).toMatchObject({
+      status: 200,
+      body: { offer: null, relation: { known: "never", relation: "unknown" } },
+    });
     await connect(w, HASH_2);
     await poll(w, { accounts: [await accountOf(w, HASH_2)] });
     const now = await read(w);
@@ -375,7 +433,10 @@ describe("doc hong", () => {
       const { relations } = (await readZaloPeople(c))!;
       expect(Object.keys(relations!)).toHaveLength(60);
       const reads = asked.mock.calls.map(([sql]) => String(sql));
-      expect(reads.filter((sql) => sql.includes("messaging_relations"))).toHaveLength(1);
+      expect(
+        reads.filter((sql) => sql.includes("messaging_relations")),
+        "one read per row",
+      ).toHaveLength(1);
       // The connection, the name of the brokerage, the owners; the rest opens and closes the two savepoints.
       expect(reads.filter((sql) => !sql.includes("savepoint")).length).toBeLessThanOrEqual(3);
     });
@@ -392,12 +453,37 @@ describe("doc hong", () => {
         const people = await readZaloPeople(c);
         const { rows: after } = await c.query("select 1 from listings");
         return [people, after.length];
-      });
+      }).catch((err: unknown) => `contacts closed by a zalo failure: ${String(err)}`);
     await rewrite(w, "app.messaging_read_task", broken);
     expect(await page()).toMatchObject([{ offer: { state: "connected" }, relations: null }, 1]);
     await rewrite(w, "app.messaging_state", broken);
     expect(await page()).toEqual([null, 1]);
     // A code, and nothing of whom it was about.
     expect(said.mock.calls.map((call) => call.at(-1))).toEqual(["XX001", "XX001"]);
+  });
+});
+
+describe("beside the contacts", () => {
+  /** GET /contacts as its route calls it, for a person with this scope. */
+  const list = async (w: World, who: Person, scope: "own" | "company") => {
+    const door = { pool: w.pool, ctx: { userId: w.id[who], companyId: w.A }, scope };
+    const answer = await createContactsHandlers({
+      withCompany,
+      door: () => Promise.resolve(door as never),
+    }).list(new Request("http://x/api/v1/contacts"), readZaloPeople);
+    return (await answer.json()) as ContactList & { beside: ZaloPeople | null };
+  };
+
+  it("the list carries one's own owners and nobody else's; a team lead gets the list and nothing beside it", async () => {
+    const w = await make("canh_danh_sach");
+    const mine = await owner(w, 11);
+    const theirs = await owner(w, 12, "X");
+    const got = await list(w, "LA", "own");
+    expect(got.contacts.map((c) => c.id)).toEqual(expect.arrayContaining([mine]));
+    expect(Object.keys(got.beside!.relations!)).toEqual([mine]);
+    expect(Object.keys((await list(w, "X", "own")).beside!.relations!)).toEqual([theirs]);
+    const lead = await list(w, "TL", "company");
+    expect(lead.contacts).toHaveLength(2);
+    expect(lead.beside).toBeNull();
   });
 });

@@ -57,7 +57,8 @@ async function fill(w: World) {
   await as(w, "LA", (c) =>
     c.query(
       `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
-       values ($1, $2, 'note', $3, '[Tên]', 'gọi lại', gen_random_uuid())`,
+       select $1, $2, 'note', m.user_id, m.name, 'gọi lại', gen_random_uuid()
+         from company_members m where m.company_id = $1 and m.user_id = $3`,
       [w.A, conversation, w.id.LA],
     ),
   );
@@ -114,14 +115,19 @@ const WAYS = {
 const again = async (w: World, e: string, phone: string) =>
   (await readTask(w, "X", await look(w, "X", e, phone, saw("u1", "none"))))!["why"] ?? "linked";
 
+/** What the red side of E5 asks for (rang/pha.mjs). */
+const PULLED = "conversation pulled from its holder";
+const LOST = "invitation lost in the move";
+const STUCK = "stuck behind a removed contact";
+
 describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) => {
   const tag = name.split(" ")[0]!;
 
   it("a contact that never had the number: the person stays with D", async () => {
     const { w, d } = await make(`${tag}_chua_tung`);
     const { e, end } = await way(w, TWO);
-    expect(end, "conversation moved to another person").toBe("attached");
-    expect(await held(w), "conversation moved to another person").toEqual([2, 0, d, false]);
+    expect(end, PULLED).toBe("attached");
+    expect(await held(w)).toEqual([2, 0, d, false]);
     expect(await relationOf(w, e)).toMatchObject({ result: "attached", relation: "none" });
   });
 
@@ -129,7 +135,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { w, d } = await make(`${tag}_mot_hai_ba`);
     await phones(w, d, [TWO]);
     const { end } = await way(w, THREE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     expect(await held(w)).toEqual([2, 0, d, true]);
   });
 
@@ -142,7 +148,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     expect(before["phone_changed_at"]).not.toBeNull();
     await poll(w, ABLE);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("linked");
+    expect(end, STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
     expect((await conversationOf(w, "u1"))["started_at"]).toEqual(before["started_at"]);
   });
@@ -151,11 +157,11 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { w, d } = await make(`${tag}_con_la_chu`);
     await removeContact(w, d);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     expect((await conversationOf(w, "u1")).contact_id).toBe(d);
     expect(await entriesOf(w, "X")).toBe(0);
     await disown(w, d);
-    expect(await again(w, e, ONE)).toBe("linked");
+    expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
   });
 
@@ -165,9 +171,9 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     await removeUnit(w, listing);
     await removeContact(w, d);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     await removeUnit(w, second);
-    expect(await again(w, e, ONE)).toBe("linked");
+    expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
   });
 
@@ -175,14 +181,14 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { w, d } = await make(`${tag}_bo_dung_so`);
     await phones(w, d, [TWO]);
     const { e, end } = await way(w, ONE);
-    expect(end).toBe("attached");
+    expect(end, PULLED).toBe("attached");
     expect(await held(w)).toEqual([2, 0, d, true]);
     const { id } = await conversationOf(w, "u1");
     expect(await invite(w, "X", id)).toEqual({ why: "not-allowed" });
     expect(await relationOf(w, id)).toBeUndefined();
     await disown(w, d);
     await removeContact(w, d);
-    expect(await again(w, e, ONE)).toBe("linked");
+    expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
   });
 });
@@ -199,8 +205,8 @@ describe("chuyen roi", () => {
     expect(await readTask(w, "X", taskId)).toBeNull();
     const { e, end } = await WAYS["saved first"](w, ONE);
     expect(end).toBe("linked");
-    expect(await invite(w, "X", conversation)).toEqual({ why: "asked" });
-    expect(await readTask(w, "X", taskId)).toMatchObject({ state: "done", now: "asked" });
+    expect(await invite(w, "X", conversation), LOST).toEqual({ why: "asked" });
+    expect(await readTask(w, "X", taskId), LOST).toMatchObject({ state: "done", now: "asked" });
     expect(await one(w, "select contact_id from messaging_tasks where id = $1", [taskId])).toEqual({
       contact_id: e,
     });
@@ -345,7 +351,7 @@ describe("xoa du lieu ca nhan cua lien he cu", () => {
     const { w, d } = await make("xoa_ba_lien_he");
     const e = await movesOn(w, d, TWO);
     const f = await movesOn(w, e, THREE);
-    expect(await eraseAsked(w, d)).toEqual([f]);
+    expect(await eraseAsked(w, d), "named somebody else than who holds the talk").toEqual([f]);
     expect(await eraseAsked(w, e)).toEqual([f]);
     expect(await waiting(w)).toEqual([f]);
     expect(await eraseAsked(w, f)).toEqual([]);
@@ -457,6 +463,25 @@ describe("xoa du lieu ca nhan cua lien he cu", () => {
         .rows,
     ).toEqual([]);
     await expect(as(w, "X", asked)).rejects.toMatchObject({ code: "42501" });
+    // Nothing writes a contact of B into a conversation of A; were it there, B's erasure would still name nobody of A.
+    const theirs = await contact(w, [THREE], "B");
+    const earlier = (change: string) =>
+      w.db.owner.query(
+        `update conversations set earlier_contact_ids = ${change}(earlier_contact_ids, $1::uuid)`,
+        [theirs],
+      );
+    await earlier("array_append");
+    const named = await as(
+      w,
+      "TL",
+      (c) =>
+        c.query("select * from app.mark_same_number_for_erase($1, null, current_date - 1)", [
+          theirs,
+        ]),
+      "B",
+    );
+    expect(named.rows, "erasure names a contact of another company").toEqual([]);
+    await earlier("array_remove");
     expect(await waiting(w)).toEqual([]);
     // Control: the same question by A's team lead names E, and they read that conversation (row ZL-3, Hỏi-4).
     expect((await as(w, "TL", asked)).rows).toEqual([{ mark_same_number_for_erase: e }]);

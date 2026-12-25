@@ -77,6 +77,8 @@ describe("doc-giao-dien-mo-dun", () => {
       "createListing",
       "createShareLink",
       "editView",
+      // Row ZL-4: the owner part looks an owner up on Zalo and invites them.
+      "findOwnerOnZalo",
       "importListings",
       "readCatalog",
       "removeListingOwner",
@@ -84,6 +86,7 @@ describe("doc-giao-dien-mo-dun", () => {
       // Row IA-3: the saved views' «…» (rename, remove) moved from the frame's second column to the «Góc nhìn» button.
       "removeView",
       "saveView",
+      "sendFriendInvitation",
       "undoImport",
       // Row 18b (Hỏi-6): the owner part draws the Edit item of the owner's contact.
       "updateContact",

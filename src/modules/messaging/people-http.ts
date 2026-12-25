@@ -10,7 +10,7 @@ import { keepsListing } from "@/modules/listings/server";
 import { lookupScope } from "./conversation-store";
 import { greetingProblem } from "./greeting";
 import { Id, json, nothing, Nothing, personDoor, storable, type InboxDeps } from "./inbox-http";
-import type { LookupView } from "./relation";
+import { NAME_MS, type LookupView } from "./relation";
 import { readRelation } from "./relation-store";
 import {
   linkFound,
@@ -69,10 +69,14 @@ async function readLookup(client: DbClient, taskId: string): Promise<LookupView>
   const task = await readTask(client, taskId);
   if (!task) return { state: "missing" };
   if (task.state === "going") return { state: "going" };
-  if (task.state !== "done") return { state: "ended", why: task.why ?? "unclear" };
+  // An answer that came and could not be kept is no reason of the service, and not a silence of the chat app either.
+  if (task.state === "unclear") return { state: "ended", ...(!task.why && { why: "unclear" }) };
+  if (task.state !== "done") return { state: "ended", ...(task.why && { why: task.why }) };
   if (task.result?.kind !== "find-user") return { state: "missing" };
   if (!task.result.found) return { state: "ended", why: "not-found" };
   const { user, relation, name, avatarUrl } = task.result;
+  // Somebody nobody knows yet: what the chat app says of them is nobody's to read (row ZL-3).
+  if (task.why === "held") return { state: "ended", why: "held" };
   const attached = task.why === "attached";
   const conversationId = attached ? undefined : await conversationOf(client, user);
   return {
@@ -80,6 +84,8 @@ async function readLookup(client: DbClient, taskId: string): Promise<LookupView>
     relation,
     ...(name && { name }),
     ...(avatarUrl && { avatarUrl }),
+    ...((name || avatarUrl) &&
+      task.at && { leftMs: Math.max(0, Date.parse(task.at) + NAME_MS - Date.now()) }),
     ...(conversationId && { conversationId }),
     ...(attached && { attached }),
   };

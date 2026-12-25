@@ -4,7 +4,11 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Drafts } from "./drafts";
+import { askFor } from "./press";
 import { AlsoHere } from "./viewers";
+
+const ASK = askFor(new Drafts("g A"), () => {});
 
 const calls: { path: string; body: unknown; keepalive?: boolean | undefined }[] = [];
 let answer: () => Promise<Response>;
@@ -42,7 +46,7 @@ const said = () => screen.queryByRole("status")?.textContent ?? null;
 
 describe("the line", () => {
   it("names the one, or the ones, who also have it open", async () => {
-    render(<AlsoHere conversationId="x" />);
+    render(<AlsoHere ask={ASK} conversationId="x" />);
     expect(said()).toBeNull();
     await settle();
     expect(said()).toBe("[Tên] D cũng đang mở cuộc trò chuyện này.");
@@ -55,7 +59,7 @@ describe("the line", () => {
   });
 
   it.each([401, 403, 404])("goes when nobody can say any more who is there: %i", async (status) => {
-    render(<AlsoHere conversationId="x" />);
+    render(<AlsoHere ask={ASK} conversationId="x" />);
     await settle();
     answer = async () => Response.json({ error: "x" }, { status });
     await settle(10_000);
@@ -69,13 +73,13 @@ describe("the line", () => {
   });
 
   it("does not carry a name over to the next conversation", async () => {
-    const { rerender } = render(<AlsoHere conversationId="x" />);
+    const { rerender } = render(<AlsoHere ask={ASK} conversationId="x" />);
     await settle();
     let late!: (response: Response) => void;
     answer = () => new Promise((done) => (late = done));
     await settle(10_000);
     const ofX = late;
-    rerender(<AlsoHere conversationId="y" />);
+    rerender(<AlsoHere ask={ASK} conversationId="y" />);
     expect(said()).toBeNull();
     await act(async () => ofX(Response.json({ others: ["[Tên] D"] })));
     expect(said()).toBeNull();
@@ -87,7 +91,7 @@ describe("being there", () => {
   const leaves = () => calls.filter((call) => "leaving" in (call.body as object));
 
   it("is told at once and every ten seconds, one at a time", async () => {
-    render(<AlsoHere conversationId="x" />);
+    render(<AlsoHere ask={ASK} conversationId="x" />);
     await settle();
     expect(calls).toEqual([
       { path: "/api/v1/messaging/conversations/x/here", body: {}, keepalive: undefined },
@@ -102,7 +106,7 @@ describe("being there", () => {
   });
 
   it("is taken back when the conversation is left, by a call that outlives the page", async () => {
-    const { unmount } = render(<AlsoHere conversationId="x" />);
+    const { unmount } = render(<AlsoHere ask={ASK} conversationId="x" />);
     await settle();
     unmount();
     expect(leaves()).toEqual([
@@ -117,7 +121,7 @@ describe("being there", () => {
   });
 
   it("is taken back while the tab is hidden, and told again when it is seen", async () => {
-    render(<AlsoHere conversationId="x" />);
+    render(<AlsoHere ask={ASK} conversationId="x" />);
     await settle();
     await see("hidden");
     expect(leaves()).toHaveLength(1);
@@ -132,7 +136,7 @@ describe("being there", () => {
   it("an answer that comes after the tab was hidden brings nothing back", async () => {
     let late!: (response: Response) => void;
     answer = () => new Promise((done) => (late = done));
-    render(<AlsoHere conversationId="x" />);
+    render(<AlsoHere ask={ASK} conversationId="x" />);
     const first = late;
     await see("hidden");
     await act(async () => first(Response.json({ others: ["[Tên] D"] })));
@@ -142,7 +146,7 @@ describe("being there", () => {
   });
 
   it("is taken back when the page goes, though the tab was never hidden", async () => {
-    render(<AlsoHere conversationId="x" />);
+    render(<AlsoHere ask={ASK} conversationId="x" />);
     await settle();
     window.dispatchEvent(new Event("pagehide"));
     expect(leaves()).toHaveLength(1);
@@ -151,7 +155,7 @@ describe("being there", () => {
   it("ends as told when React mounts twice", async () => {
     render(
       <StrictMode>
-        <AlsoHere conversationId="x" />
+        <AlsoHere ask={ASK} conversationId="x" />
       </StrictMode>,
     );
     await settle();

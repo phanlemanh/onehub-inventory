@@ -85,6 +85,8 @@ const PARTS = [
   "_acceptance/noi-zalo-cua-san/decisions.jsonl",
   // Row ZL-2: the owner's answer of 24/12 holds the conversation and its entries that no one adds, edits or removes by hand.
   "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
+  // Row ZL-4: the owner's answer of 25/12 holds what is known of an owner on the chat app, seen only by who keeps the unit.
+  "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -198,10 +200,13 @@ describe("may-thay-man-hien", () => {
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
       inventory: [
         "Contact",
+        // Row ZL-4: an owner is looked up and invited on Zalo from their row.
+        "Conversation",
         "ImportRun",
         "Listing",
         "ListingOwner",
         "ListingPhoto",
+        "MessagingRelation",
         // Row DT-6 (them-can-theo-vi-tri): a unit made from its place waits for the catalog, and the screen says so.
         "PendingUnit",
         "SavedView",
@@ -210,7 +215,8 @@ describe("may-thay-man-hien", () => {
       ],
       sent: ["ShareLink"],
       // Row 13a: the «Chủ nhà căn» column and the reveal for the agent who holds the unit (viewOwnerPhone).
-      contacts: ["Contact", "ListingOwner"],
+      // Row ZL-4: the lookup and the invitation of an owner on Zalo.
+      contacts: ["Contact", "Conversation", "ListingOwner", "MessagingRelation"],
       "company-layer": [
         "CompanyLabel",
         "CompanyValueAlias",
@@ -937,6 +943,15 @@ describe("bang-da-duyet", () => {
       go: "khong",
       ghi_chu: "addInternalNote",
     },
+    // Row ZL-4 (the owner's answer of 25/12): it comes from a lookup or an invitation, and nobody writes it by hand.
+    MessagingRelation: {
+      them: "khong",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+      tim_tren_zalo: "findOwnerOnZalo",
+      moi_ket_ban: "sendFriendInvitation",
+    },
   };
   type Cell = {
     co?: string;
@@ -980,7 +995,8 @@ describe("bang-da-duyet", () => {
     // Row DT-3 adds the four of OwnerCall: 83 + 4.
     // Row DT-11 adds the four of PendingSubdivision and its link and take-back, row ZL-1 the four of MessagingChannel:
     // 87 + 6 + 4. Row ZL-2 adds the five of Conversation and the five of ConversationEntry: 97 + 10.
-    expect(cells).toBe(107);
+    // Row ZL-4 adds the six of MessagingRelation: 107 + 6.
+    expect(cells).toBe(113);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -1058,7 +1074,12 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31")).toHaveLength(
       4,
     );
-    expect(refs).toHaveLength(26);
+    // Row ZL-4: the owner's answer of 25/12 holds the relation no one writes by hand (three cells), the two roles who do not
+    // see it, and the buyer agent who does not see the conversation beside it.
+    expect(refs.filter((r) => r === "so-co-zalo-va-ket-ban#d-20261225T063116Z-141")).toHaveLength(
+      6,
+    );
+    expect(refs).toHaveLength(32);
   });
 });
 

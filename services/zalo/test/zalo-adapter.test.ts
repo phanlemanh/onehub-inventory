@@ -498,7 +498,7 @@ describe("what the task table may ask", () => {
         const { connection } = await opened();
         api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
         const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
-        expect(failure).not.toBeInstanceOf(ZaloRefused);
+        expect(failure, "unknown code reported as refused").not.toBeInstanceOf(ZaloRefused);
         expect(failure).toMatchObject({ fault: "zalo", code });
         expect(String(failure)).not.toContain("marker");
       },
@@ -557,6 +557,12 @@ describe("what the task table may ask", () => {
     [{ is_friend: 0, is_requested: 0, is_requesting: 1 }, "asked"],
     [{ is_friend: 0, is_requested: 1, is_requesting: 0 }, "asked-us"],
     [{ is_friend: 0, is_requested: 0, is_requesting: 0 }, "none"],
+    // Zalo leaves one out: nobody can say that they are strangers.
+    [{}, "unknown"],
+    [{ is_friend: 0 }, "unknown"],
+    [{ is_friend: 0, is_requested: 0 }, "unknown"],
+    [{ is_requested: 0, is_requesting: 0 }, "unknown"],
+    [{ is_friend: 0, is_requesting: 1 }, "asked"],
     [null, "unknown"],
     [new ZaloApiError("marker", 1), "unknown"],
   ])("gives the card with the friendship %j as %s", async (status, relation) => {

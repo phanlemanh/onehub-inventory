@@ -12,9 +12,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { readPhone } from "@/modules/contacts";
+import { usePermitted } from "@/modules/identity/ui";
 
 import { standing } from "../../relation";
-import { useDrafts } from "../inbox/drafts";
+import { noFindSentence } from "../inbox/copy";
 import { PERSON_COPY as C, relationSentence } from "./copy";
 import { GreetingBox } from "./greeting-box";
 import { Locked } from "./locked";
@@ -83,13 +84,19 @@ export function LookButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** An owner of the unit in view whom the viewer may look up: of a unit they keep, or of any (a team lead, row ZL-3). */
+export const isTheirs = (kept: boolean | undefined, everyOwner: boolean) =>
+  kept === true || (kept === false && everyOwner);
+
 export function ZaloPerson({
   contactId,
   name,
   photo = true,
   hasPhone = true,
-  kept = false,
+  kept,
   later = false,
+  live = false,
+  onInvite,
 }: {
   contactId: string;
   /** The owner's name in the contacts. */
@@ -97,23 +104,30 @@ export function ZaloPerson({
   /** False where the place shows its own face of the owner. */
   photo?: boolean;
   hasPhone?: boolean;
-  /** The viewer keeps the unit in view and this is its owner. */
+  /** This is an owner of the unit in view: whether the viewer keeps it. Absent where no unit is in view. */
   kept?: boolean;
   /** Not the first person of the record: what is so for all of them is said at the first. */
   later?: boolean;
+  /** The place asks by itself, all the time, how the connection and the owner stand: the inbox. */
+  live?: boolean;
+  /** The greeting is written in another place, which this opens for the conversation it names. */
+  onInvite?: (conversationId: string) => void;
 }) {
   const here = usePeople();
-  const drafts = useDrafts();
+  const permitted = usePermitted();
+  const everyOwner = permitted("findOwnerOnZalo", false);
+  const theirs = isTheirs(kept, everyOwner);
   const block = useRef<HTMLDivElement>(null);
   const invite = useRef<HTMLButtonElement>(null);
   const [people, state] = here ?? [];
   const view = state?.relations?.[contactId];
   const spot = state?.spots[contactId];
-  const box = state?.boxes[contactId];
+  const writing = state?.boxes[contactId];
+  const box = onInvite ? undefined : writing;
   const now = view && standing(view);
   const known = Boolean(state?.offer && state.relations);
-  const unread = known && kept && !view;
-  const going = now?.says === "going" && !box;
+  const unread = known && theirs && !view && !box;
+  const going = now?.says === "going" && !box && !live;
   const looking = Boolean(spot?.looking);
 
   useEffect(() => people?.watch(contactId), [people, contactId]);
@@ -128,7 +142,8 @@ export function ZaloPerson({
     let over = false;
     let timer: ReturnType<typeof setTimeout>;
     const again = () => {
-      if (!over) timer = setTimeout(() => void people.read(contactId).then(again), GOING_MS);
+      if (!over && !people.out)
+        timer = setTimeout(() => void people.read(contactId).then(again), GOING_MS);
     };
     again();
     return () => {
@@ -141,42 +156,63 @@ export function ZaloPerson({
     if (looking && document.activeElement === document.body) block.current?.focus();
   }, [looking]);
 
+  const seen = useRef(spot);
+  useEffect(() => {
+    // What a press brought may start below the foot of the record: it is brought into view, and nothing is on opening it.
+    if (seen.current === spot) return;
+    seen.current = spot;
+    if (spot) block.current?.scrollIntoView?.({ block: "nearest" });
+  }, [spot]);
+
   if (!people || !state?.offer || !state.relations) return null;
   const { offer } = state;
   const expired = offer.state === "expired";
+  // In a record nobody knows that the connection is lost until a press comes to nothing.
+  const off = expired || (live && offer.state === "lost");
   const focus = (what: { current: HTMLElement | null }) =>
     requestAnimationFrame(() => (what.current ?? block.current)?.focus());
 
   let body: ReactNode = null;
   let under: ReactNode = null;
+  const spoken = box?.view ?? view;
   if (looking)
     body = (
       <Shown>
         <Working>{C.looking}</Working>
       </Shown>
     );
-  else if (!view) {
-    if (!kept) body = <Locked>{C.notOwner}</Locked>;
+  else if (!spoken) {
+    // Whoever has every owner of the brokerage and not this one looks at somebody who only buys.
+    if (!theirs && !live) body = everyOwner ? null : <Locked>{C.notOwner}</Locked>;
+    // Nothing is known of them, not even that they are still this person's: why the press came to nothing is.
+    else if (spot?.said) body = <Shown>{spot.said}</Shown>;
   } else {
-    const spoken = box?.view ?? view;
     const { says, offers } = standing(spoken);
     const found = photo ? spot?.card : undefined;
     const same = found?.attached
       ? spoken.known === "attached"
-      : found?.conversationId === spoken.conversationId;
+      : spoken.known === "person" && found?.conversationId === spoken.conversationId;
     // Somebody else of the same owner was invited: the card stays, and the sentence says that it is not about them.
     const elsewhere = Boolean(found?.conversationId) && !same && says === "asked";
     const card = same || elsewhere ? found : undefined;
-    const sentence = says && relationSentence(says, spoken, new Date(), elsewhere);
-    const canLook = hasPhone && offer.lookRoom && !expired;
-    const button = box ? null : offers === "invite" && offer.inviteRoom && !expired ? (
+    const sentence =
+      says &&
+      relationSentence(says, spoken, new Date(), {
+        elsewhere,
+        mayMerge: permitted("mergeContacts"),
+      });
+    const canLook = hasPhone && offer.lookRoom && !off;
+    const button = writing ? null : offers === "invite" && offer.inviteRoom && !off ? (
       <TouchTarget phoneOnly>
         <Button
           ref={invite}
           variant="outline"
           size="sm"
           data-action="sendFriendInvitation"
-          onClick={() => people.open(contactId, drafts)}
+          onClick={() => {
+            people.open(contactId);
+            onInvite?.(spoken.conversationId!);
+          }}
         >
           <UserPlusIcon aria-hidden />
           {C.invite}
@@ -187,8 +223,10 @@ export function ZaloPerson({
     ) : null;
     let next: ReactNode = null;
     if (box) {
-      const locked = expired
-        ? C.expired(offer.admins)
+      const locked = off
+        ? live
+          ? C.noInvite(offer)
+          : C.expired(offer.admins)
         : offer.inviteRoom
           ? undefined
           : C.inviteFull;
@@ -200,8 +238,9 @@ export function ZaloPerson({
           sending={Boolean(box.sending)}
           problem={box.problem}
           locked={locked}
+          main={live}
           onSend={(greeting) =>
-            void people.invite(contactId, name, greeting, drafts).then((over) => {
+            void people.invite(contactId, name, greeting).then((over) => {
               if (over && document.activeElement === document.body) focus(block);
             })
           }
@@ -212,12 +251,19 @@ export function ZaloPerson({
         />
       );
     } else {
-      const lines = expired
-        ? [!later && C.expired(offer.admins)]
-        : [
-            offers === "invite" && !offer.inviteRoom && C.inviteFull,
-            hasPhone && !offer.lookRoom && !later && C.lookFull,
-          ];
+      const lines = live
+        ? [
+            offers === "invite" &&
+              !writing &&
+              (off ? C.noInvite(offer) : !offer.inviteRoom && C.inviteFull),
+            offers === "look" && !later && noFindSentence(offer, offer.lookRoom),
+          ]
+        : expired
+          ? [!later && C.expired(offer.admins)]
+          : [
+              offers === "invite" && !offer.inviteRoom && C.inviteFull,
+              hasPhone && !offer.lookRoom && !later && C.lookFull,
+            ];
       const said = lines.filter((line) => typeof line === "string");
       if (said.length > 0) next = said.map((line) => <Locked key={line}>{line}</Locked>);
     }
@@ -266,6 +312,7 @@ export function TypedNumber({
   onIncomplete: () => void;
 }) {
   const here = usePeople();
+  const mayMerge = usePermitted()("mergeContacts");
   const people = here?.[0];
   const read = readPhone(phone);
   const digits = read.ok ? read.digits : "";
@@ -296,7 +343,7 @@ export function TypedNumber({
         ) : null}
         {found && now?.says ? (
           <Shown card={found} more={next}>
-            {relationSentence(now.says, viewOf(found), new Date())}
+            {relationSentence(now.says, viewOf(found), new Date(), { mayMerge })}
           </Shown>
         ) : null}
         {said ? <Shown>{said}</Shown> : null}

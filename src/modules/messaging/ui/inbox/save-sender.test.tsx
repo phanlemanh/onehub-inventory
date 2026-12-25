@@ -11,7 +11,8 @@ import { CONTACTS_COPY } from "@/modules/contacts/ui";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { INBOX_COPY } from "./copy";
-import { InboxDrafts } from "./drafts";
+import { Drafts, InboxDrafts } from "./drafts";
+import { askFor } from "./press";
 import { CorrectNumber, SaveSender } from "./save-sender";
 
 const notifyResult = vi.fn<(said: { message: string }) => void>();
@@ -19,6 +20,7 @@ vi.mock("@/components/templates/notify", () => ({
   notifyResult: (said: { message: string }) => notifyResult(said),
 }));
 
+const ASK = askFor(new Drafts("g A"), () => {});
 const SAVE = LABELS.SaveSenderAsContact.pref;
 const CORRECT = `${LABELS.Edit.pref} số tự khai`;
 const NAME = LABELS.ContactFullName.pref;
@@ -52,7 +54,7 @@ const show = (Dialog: typeof SaveSender, role: Role = "TeamLead") =>
   render(
     <SessionRoles roles={[role]}>
       <InboxDrafts owner="g">
-        <Dialog conversationId="x" onSaved={onSaved} />
+        <Dialog conversationId="x" ask={ASK} onSaved={onSaved} />
       </InboxDrafts>
     </SessionRoles>,
   );
@@ -225,7 +227,7 @@ it("saves with the number they gave already, without asking for it again", async
   render(
     <SessionRoles roles={["TeamLead"]}>
       <InboxDrafts owner="g">
-        <SaveSender conversationId="x" onSaved={onSaved} hasNumber />
+        <SaveSender conversationId="x" ask={ASK} onSaved={onSaved} hasNumber />
       </InboxDrafts>
     </SessionRoles>,
   );
@@ -247,7 +249,7 @@ it("a colleague writes their number down while the dialog is open: the one typed
   const at = (hasNumber: boolean) => (
     <SessionRoles roles={["TeamLead"]}>
       <InboxDrafts owner="g">
-        <SaveSender conversationId="x" onSaved={onSaved} hasNumber={hasNumber} />
+        <SaveSender conversationId="x" ask={ASK} onSaved={onSaved} hasNumber={hasNumber} />
       </InboxDrafts>
     </SessionRoles>
   );

@@ -36,6 +36,16 @@ vi.mock("next/navigation", () => {
   };
 });
 
+/** What stands by for the news of another tab. */
+const heard = new Set<() => void>();
+vi.mock("@/modules/identity", async (whole) => ({
+  ...(await whole<typeof import("@/modules/identity")>()),
+  onSessionChanged: (hear: () => void) => {
+    heard.add(hear);
+    return () => void heard.delete(hear);
+  },
+}));
+
 vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
 
 const NOW = new Date("2026-12-24T05:00:00.000Z");
@@ -173,6 +183,12 @@ const open = async (path = "/inbox") => {
   );
   await pass();
 };
+const shell = (owner: string) => (
+  <InboxDrafts owner={owner}>
+    <ScreenBanner />
+    <InboxScreen me="la" />
+  </InboxDrafts>
+);
 const text = () => document.body.textContent ?? "";
 const press = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -507,7 +523,47 @@ describe("every state of the approved table", () => {
   });
 });
 
+describe("another person, or another company, in the same tab", () => {
+  it("nothing of the one before stays, though the network does not answer", async () => {
+    address.path = "/inbox/a";
+    const { rerender } = render(shell("u san-a"));
+    await pass();
+    write("viết dở");
+    expect(text()).toContain("[Tên] b");
+    answers["GET /inbox"] = answers["GET /inbox/a"] = new Promise<object>(() => {});
+    rerender(shell("u san-b"));
+    nothingRead();
+    expect(leftBoxes()).toEqual([]);
+    await pass();
+    nothingRead();
+  });
+
+  it("the next person keeps no unit of this owner: none of the words left are shown to them", async () => {
+    address.path = "/inbox/a";
+    const { rerender } = render(shell("u1 san-a"));
+    await pass();
+    write("viết dở");
+    answers["GET /inbox"] = list({ conversations: [], owners: [] });
+    answers["GET /inbox/a"] = 404;
+    rerender(shell("u2 san-a"));
+    await pass();
+    nothingRead();
+    expect(text()).not.toContain("viết dở");
+    expect(leftBoxes()).toEqual([]);
+  });
+});
+
 describe("one conversation, then another", () => {
+  it("the units opened over one conversation do not open by themselves over the next", async () => {
+    const units = () => screen.queryByRole("dialog", { name: INBOX_COPY.unitsTitle });
+    await open("/inbox/a");
+    await press(/^SA5 12\.08/);
+    expect(units()).toBeTruthy();
+    act(() => goTo("/inbox/b"));
+    await pass(1_000);
+    expect(units()).toBeNull();
+  });
+
   it("the address names the owner, and the box of each keeps its own words", async () => {
     await open();
     fireEvent.click(screen.getAllByRole("link")[0]!);
@@ -717,6 +773,50 @@ describe("what a person hears and is told", () => {
     await pass(15_000);
     nothingRead();
     expect(leftBoxes()).toEqual([["viết dở cho a", true]]);
+  });
+
+  it("the list is there again and the conversation not yet: signed out is all that is told", async () => {
+    await open("/inbox/a");
+    answers["GET /inbox/a"] = 401;
+    await pass(12_000);
+    answers["GET /inbox/a"] = new Promise<object>(() => {});
+    await pass(3_000);
+    expect(text()).toContain(FRAME_COPY.sessionExpired.title);
+    expect(text()).not.toContain(INBOX_COPY.notFresh.title);
+  });
+
+  it("no list agent any more, then the doors fail: nothing that was read comes back", async () => {
+    await open("/inbox/a");
+    write("viết dở");
+    answers["GET /inbox/a"] = 403;
+    await pass(3_000);
+    expect(text()).toContain(FRAME_COPY.forbidden.title);
+    for (const door of Object.keys(answers)) answers[door] = 500;
+    await pass(15_000);
+    nothingRead();
+    expect(screen.queryAllByRole("textbox")).toHaveLength(0);
+  });
+
+  it("signed out in another tab: the words begun here are gone, and nothing that was read is shown", async () => {
+    await open("/inbox/a");
+    write("viết dở");
+    for (const door of Object.keys(answers)) answers[door] = 401;
+    act(() => heard.forEach((hear) => hear()));
+    nothingRead();
+    await pass();
+    expect(text()).toContain(FRAME_COPY.sessionExpired.title);
+    expect(leftBoxes()).toEqual([]);
+  });
+
+  it("the title is one heading from the wait on", async () => {
+    let come!: (list: object) => void;
+    answers["GET /inbox"] = new Promise<object>((done) => (come = done));
+    await open();
+    const title = screen.getByRole("heading", { level: 1 });
+    come(list());
+    await pass();
+    expect(document.querySelector("[data-slot=pane-waiting]")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toBe(title);
   });
 
   it("the session ended with nothing begun: only the way to sign in", async () => {

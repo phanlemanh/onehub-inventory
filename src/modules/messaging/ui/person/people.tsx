@@ -5,24 +5,34 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { PersonSlotsProvider, type PersonSlots, type SlotPerson } from "@/modules/contacts/ui";
+import { usePermitted } from "@/modules/identity/ui";
 
 import { standing, type ZaloPeople as Read } from "../../relation";
+import { useDrafts } from "../inbox/drafts";
 import { columnValue, zaloColumn } from "./column";
 import { PERSON_COPY } from "./copy";
-import { LookButton, TypedNumber, ZaloPerson } from "./person";
+import { isTheirs, LookButton, TypedNumber, ZaloPerson } from "./person";
 import { People, PeopleContext } from "./use-people";
 
 type State = ReturnType<People["snapshot"]>;
 
-function slotsOf(people: People, state: State): PersonSlots {
+/** `everyOwner`: the viewer may look up the owners of every unit, not only of those they keep. */
+function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots {
   const { offer, relations, spots, boxes } = state;
-  /** Whether a press may look this person up now. */
-  const mayLook = ({ contactId, hasPhone, kept }: SlotPerson) =>
-    Boolean(offer?.lookRoom) &&
-    offer?.state !== "expired" &&
+  /** Why nobody of the brokerage can look anybody up now. */
+  const locked = !offer
+    ? undefined
+    : offer.state === "expired"
+      ? PERSON_COPY.expired(offer.admins)
+      : offer.lookRoom
+        ? undefined
+        : PERSON_COPY.lookFull;
+  /** Theirs to look up, and not being looked up or written to already. */
+  const theirs = ({ contactId, hasPhone, kept }: SlotPerson) =>
+    offer !== null &&
     relations !== null &&
     hasPhone &&
-    (contactId in relations || kept === true) &&
+    (contactId in relations || isTheirs(kept, everyOwner)) &&
     !spots[contactId]?.looking &&
     !boxes[contactId];
   return {
@@ -31,13 +41,14 @@ function slotsOf(people: People, state: State): PersonSlots {
       valueOf: (contactId) => columnValue(relations, contactId),
     },
     actionsOf: (person) =>
-      mayLook(person)
+      theirs(person)
         ? [
             {
               action: "findOwnerOnZalo",
               label: PERSON_COPY.look,
-              // Who is in charge of the contact does not matter here: only who keeps a unit of theirs.
+              // Who is in charge of the contact does not matter here: only whose owner they are.
               mine: true,
+              ...(locked && { locked }),
               onSelect: () => void people.look(person.contactId),
             },
           ]
@@ -46,22 +57,37 @@ function slotsOf(people: People, state: State): PersonSlots {
       const view = relations?.[person.contactId];
       // The block under the number has its own button to look again.
       const inBlock = view && (standing(view).offers === "look" || spots[person.contactId]?.failed);
-      if (!mayLook(person) || inBlock) return null;
+      if (locked || !theirs(person) || inBlock) return null;
       return <LookButton onClick={() => void people.look(person.contactId)} />;
     },
     under: (person) => <ZaloPerson key={person.contactId} {...person} />,
     underDraft: (draft) => <TypedNumber {...draft} />,
     onSaved: people.saved,
     onList: (beside) => people.list((beside ?? null) as Read | null),
+    onEdited: people.edited,
   };
 }
 
-/** `people` null: this person's page has nothing of the network, and is drawn as if this were not here. */
-export function ZaloPeople({ people, children }: { people: Read | null; children: ReactNode }) {
-  const [held] = useState(() => new People(people));
+type Props = { people: Read | null; children: ReactNode };
+
+/**
+ * `people` null: this person's page has nothing of the network, and is drawn as if this were not here. For another person or
+ * another company the page starts anew, as the drafts do: nothing of the one before stays, and its late answers are nobody's.
+ */
+export function ZaloPeople(props: Props) {
+  return <Page key={useDrafts().id} {...props} />;
+}
+
+function Page({ people, children }: Props) {
+  const drafts = useDrafts();
+  const [held] = useState(() => new People(people, drafts));
   useEffect(() => held.list(people), [held, people]);
   const state = useSyncExternalStore(held.subscribe, held.snapshot, held.snapshot);
-  const slots = useMemo(() => (state.offer ? slotsOf(held, state) : null), [held, state]);
+  const everyOwner = usePermitted()("findOwnerOnZalo", false);
+  const slots = useMemo(
+    () => (state.offer ? slotsOf(held, state, everyOwner) : null),
+    [held, state, everyOwner],
+  );
   return (
     <PeopleContext value={held}>
       <PersonSlotsProvider slots={slots}>{children}</PersonSlotsProvider>

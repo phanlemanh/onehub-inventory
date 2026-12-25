@@ -38,7 +38,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 import { CONTACTS_COPY } from "./contacts-copy";
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
 import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
-import { usePersonSlots } from "./person-slots";
+import { tellEdited, usePersonSlots } from "./person-slots";
 
 type Read = "loading" | "failed" | OwnersRead;
 type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
@@ -392,6 +392,12 @@ const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
   onLeave,
 });
 
+const drawnOf = (o: OwnerRow) => ({
+  id: o.contactId,
+  version: o.contactVersion,
+  number: o.phoneTail ?? "",
+});
+
 const fieldErrors = (draft: Draft, w: OwnerWords) => {
   const out: { fullName?: string; phone?: string } = {};
   for (const p of ownerInputProblems(draft)) {
@@ -427,6 +433,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // The version saved meanwhile waits here: the edit takes it only when «Giữ bản của tôi» is chosen (S4-r8 t1).
   const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
   const [editProblem, setEditProblem] = useState<string | null>(null);
+  /** The owners as they were last read, to see which were edited since. */
+  const drawn = useRef<ReturnType<typeof drawnOf>[]>([]);
   const addButton = useRef<HTMLButtonElement>(null);
   const base = useId();
   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
@@ -481,10 +489,15 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const load = useCallback(
     async (d: OwnerDoor) => {
       const got = await d.list(listingId);
+      if (got && got !== "forbidden") {
+        const now = got.owners.map(drawnOf);
+        tellEdited(slots, drawn.current, now);
+        drawn.current = now;
+      }
       setRead(got === null ? "failed" : got);
       return got;
     },
-    [listingId],
+    [listingId, slots],
   );
 
   useEffect(() => {
@@ -492,7 +505,9 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     if (!door || !mayAsk) return;
     let gone = false;
     void door.list(listingId).then((got) => {
-      if (!gone) setRead(got === null ? "failed" : got);
+      if (gone) return;
+      if (got && got !== "forbidden") drawn.current = got.owners.map(drawnOf);
+      setRead(got === null ? "failed" : got);
     });
     return () => {
       gone = true;

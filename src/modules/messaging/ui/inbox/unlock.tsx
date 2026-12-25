@@ -11,9 +11,9 @@ import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { PermittedAction } from "@/modules/identity/ui";
 
-import { ask, type Answer } from "./inbox-api";
+import type { Answer } from "./inbox-api";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
-import { settle } from "./press";
+import { settle, type Ask } from "./press";
 
 type Card = { name: string; units: string[]; tail: string; number: string; wroteAt: string };
 type Step =
@@ -48,6 +48,7 @@ const cardStep = (answer: Answer<Card>): Step =>
 
 type Props = {
   conversationId: string;
+  ask: Ask;
   now: Date;
   /** Reads the conversation again. */
   onChanged: () => void;
@@ -61,7 +62,7 @@ export const Unlock = (props: Props) => (
   </PermittedAction>
 );
 
-function UnlockDialog({ conversationId, now, onChanged }: Props) {
+function UnlockDialog({ conversationId, ask, now, onChanged }: Props) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>({ is: "reading" });
   const [busy, setBusy] = useState(false);

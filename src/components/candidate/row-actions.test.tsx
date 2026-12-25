@@ -179,6 +179,93 @@ describe("menu-rong-khong-hien", () => {
   });
 });
 
+// Row ZL-4, AC-2 and AC-6; «Chuẩn nút dùng chung» 2 of design/behaviors.md: an action the state of things holds back gives its
+// place to a line that says why, never to a dimmed button and never to nothing.
+describe("dong-khoa", () => {
+  const WHY = "Đã hết lượt.";
+  const held = (onSelect = vi.fn()): RecordAction => ({
+    action: "mergeContacts",
+    label: "Gộp",
+    onSelect,
+    locked: WHY,
+  });
+
+  it("the line stands in the action's own place and does nothing when pressed", async () => {
+    const onSelect = vi.fn();
+    show(everything, [actions()[1]!, held(onSelect), actions()[0]!]);
+    await openMenu();
+    expect(orderBreaks(screen.getByRole("menu"))).toEqual([]);
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((el) => el.textContent)).toEqual(["Đổi giá", WHY, "Bỏ dòng"]);
+    const line = items[1]!;
+    expect(line.getAttribute("aria-disabled")).toBe("true");
+    expect(line.querySelector("svg"), "no lock").not.toBeNull();
+    // The supplier's item dims whatever carries this mark.
+    expect(line.hasAttribute("data-disabled"), "a dimmed line").toBe(false);
+    await act(async () => {
+      fireEvent.click(line);
+      fireEvent.keyDown(line, { key: "Enter" });
+    });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu")).toBeTruthy();
+  });
+
+  it("the arrow keys come to the line, so a keyboard and a screen reader meet the reason", async () => {
+    show(everything, [actions()[1]!, held()]);
+    await openMenu();
+    const menu = screen.getByRole("menu");
+    for (let i = 0; i < 3 && document.activeElement?.textContent !== WHY; i += 1)
+      await act(async () => {
+        fireEvent.keyDown(
+          document.activeElement === document.body ? menu : document.activeElement!,
+          {
+            key: "ArrowDown",
+          },
+        );
+      });
+    expect(document.activeElement?.textContent).toBe(WHY);
+  });
+
+  it("nothing but the line: the «…» is still there", async () => {
+    show(everything, [held()]);
+    await openMenu();
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual([WHY]);
+  });
+
+  it("permission comes first: who may not do it reads no reason", async () => {
+    show(ownOnly, [held()], false);
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+    show((action) => action !== "mergeContacts", [actions()[1]!, held()]);
+    await openMenu();
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Đổi giá"]);
+  });
+
+  it("a place that shows its actions as buttons says the reason in place of the button", () => {
+    render(
+      <ActionPermissionProvider permitted={everything}>
+        <RowActions actions={[held(), actions()[1]!]} mine title="S1.01-1201" direct />
+      </ActionPermissionProvider>,
+    );
+    expect(screen.getAllByRole("button").map((el) => el.textContent)).toEqual(["Đổi giá"]);
+    expect(screen.getByText(WHY)).toBeTruthy();
+    // Enter on the cell of a grid presses the first button there is.
+    expect(document.querySelector('[data-slot="row-actions"]')!.textContent).toBe("Đổi giá");
+  });
+
+  it("a menu without one is drawn as before", async () => {
+    show(everything, actions());
+    await openMenu();
+    const menu = screen.getByRole("menu");
+    expect(menu.className).not.toContain("w-64");
+    for (const item of screen.getAllByRole("menuitem")) {
+      expect(item.getAttribute("aria-disabled")).toBeNull();
+      expect(item.getAttribute("data-locked")).toBeNull();
+      expect(item.querySelector("svg")).toBeNull();
+    }
+  });
+});
+
 describe("hop-go", () => {
   async function openRemove(apply = vi.fn(async () => {})) {
     show(everything, actions(apply));

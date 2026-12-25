@@ -23,8 +23,9 @@ số điện thoại hay mã người dùng Zalo. Riêng của ta; RESO không c
 
 ## Rules
 
-- Mỗi lần tìm và mỗi lời mời sinh ra từ một lần bấm của một Đầu chủ, cho đúng một người (SP-3).
-- Chỉ Đầu chủ đang giữ một căn của chủ nhà ấy đọc, tìm và mời được. Người phụ trách liên hệ mà không giữ căn thì không.
+- Mỗi lần tìm và mỗi lời mời sinh ra từ một lần bấm của một Đầu chủ hay Trưởng nhóm, cho đúng một người (SP-3).
+- Đầu chủ đang giữ một căn của chủ nhà ấy đọc, tìm và mời được; Trưởng nhóm làm được với mọi liên hệ của sàn không chỉ là
+  khách mua. Người phụ trách liên hệ mà không giữ căn, người được giao cuộc và Quản trị sàn thì không.
 - Đã mời thì 30 ngày không mời lại, tính theo chủ nhà, ai bấm và mời ở số nào cũng vậy. Từ ngày 31 phải tìm lại trước.
 - Lời mời chưa rõ đã đi hay chưa thì phải tìm lại trước khi mời tiếp. Tìm lại mà Zalo báo sàn đã mời thì thành «Đã mời».
 - Mỗi ngày cả sàn gửi nhiều nhất 20 lời mời, theo ngày Việt Nam.
@@ -37,9 +38,11 @@ số điện thoại hay mã người dùng Zalo. Riêng của ta; RESO không c
 
 - Câu, nút và chữ của cột «Zalo» ra từ một hàm: `src/modules/messaging/relation.ts`; lời chào có sẵn:
   `src/modules/messaging/greeting.ts`.
-- Bảng `messaging_relations`, luật theo dòng và các hàm: `db/migrations/073_quan_he_zalo.sql`.
+- Bảng `messaging_relations`, luật theo dòng và các hàm: `db/migrations/073_quan_he_zalo.sql`; phần của Trưởng nhóm:
+  `db/migrations/077_noi_hop_thu_voi_quan_he.sql`.
 
 ## History
 
 - 2026-12-24: khai ở hàng ZL-4 (`so-co-zalo-va-ket-ban`), quyết định 0102.
 - 2026-12-25: chủ kho cho dịch vụ Zalo đọc và ghi bảng này, và chốt không ai sửa hay xoá bằng tay («Duyệt cả ba»).
+- 2026-12-25: hàng ZL-3 (`hop-thu-giao-va-quyen`) mở việc đọc, tìm và mời cho Trưởng nhóm, chủ kho đã duyệt.

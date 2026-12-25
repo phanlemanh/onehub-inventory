@@ -1090,6 +1090,24 @@ create constraint trigger messaging_follow_contact after update of erased_at, me
         or new.phones is distinct from old.phones)
   execute function app.messaging_follow_contact();
 
+--     Tin đi và ghi chú mang đúng tên người viết ở sàn ấy lúc viết (AC-4), dù hàm nào ghi. Chỉ hai loại này: tên của chúng đến từ
+--     lời gọi. Các loại dòng khác hàng sau thêm vào có thể chép lại một tên cũ, nên không hỏi ở đây. Hàm thuộc vai danh tính, vai
+--     đọc được thành viên từ 002, vì tin đi do vai của dịch vụ ghi mà vai ấy không đọc được tên ai. Không ai gọi được nó, chỉ
+--     trigger chạy. Hỏi sau khi ghi, nên luật theo dòng và các ràng buộc của bảng từ chối trước.
+create function app.messaging_author_name() returns trigger language plpgsql security definer
+  set search_path = pg_catalog, pg_temp
+as $f$
+begin
+  if not exists (select from public.company_members m
+                  where m.company_id = new.company_id and m.user_id = new.author_user_id and m.name = new.author_name) then
+    raise exception 'conversation_entries: not the name of the person who writes'
+      using errcode = '23514', constraint = 'conversation_entries_author_name', table = 'conversation_entries';
+  end if;
+  return null;
+end $f$;
+create trigger conversation_entries_author_name after insert on conversation_entries
+  for each row when (new.kind in ('out', 'note')) execute function app.messaging_author_name();
+
 -- 13. Chủ và quyền gọi. Đổi chủ cần quyền CREATE trên schema, chỉ trong lúc đổi (như 032). Vai API gọi được đúng bốn hàm của mục 11
 --     và hàm của luật theo dòng; hai hàm của dịch vụ giữ quyền của 064.
 grant create on schema app to quy_hang_messaging, quy_hang_identity;
@@ -1105,6 +1123,8 @@ begin
     execute format('revoke all on function %s from public', f);
     execute format('grant execute on function %s to quy_hang_messaging', f);
   end loop;
+  alter function app.messaging_author_name() owner to quy_hang_identity;
+  revoke all on function app.messaging_author_name() from public;
   foreach f in array array[
     'app.messaging_day_limit(text)', 'app.messaging_task_action(text)', 'app.messaging_day_has_room(uuid, text)',
     'app.messaging_ready(public.messaging_channels)', 'app.messaging_count_held(uuid)',

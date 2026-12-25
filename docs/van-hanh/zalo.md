@@ -214,8 +214,15 @@ chọn nhánh an toàn cho từng điều:
 
 ## Lần thử thật của lời mời kết bạn
 
-Chủ kho làm một lần, khoảng 5 phút, trước lượt chấm đầu tiên của hàng ZL-4, vì kết quả có thể làm dịch vụ phải sửa. Bài thử và lệnh
-chạy nó **chưa có**: chúng tới cùng phần cuối của hàng ấy. Máy không tự tra số thật nào.
+Chủ kho làm một lần, khoảng 5 phút, trước lượt chấm đầu tiên của hàng ZL-4, vì kết quả có thể làm dịch vụ phải sửa. Máy không tự
+tra số thật nào. Trình duyệt mở một thẻ hướng dẫn, nói từng việc và nút phải bấm.
+
+Máy chuẩn bị: cài thư viện (`npm ci --prefix services/zalo`), bật cơ sở dữ liệu thử (`make db-up`), commit mọi tệp, rồi diễn lại bằng
+Zalo giả: `bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh dien-lai`. Lệnh của lần thử thật, chỉ chạy khi chủ kho ngồi trước máy:
+
+```bash
+DB_LANE=zl4 DB_PORT=5599 node _acceptance/so-co-zalo-va-ket-ban/rang/thu-that.mjs
+```
 
 **Cần có:**
 

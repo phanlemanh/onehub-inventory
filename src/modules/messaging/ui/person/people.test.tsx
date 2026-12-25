@@ -13,6 +13,7 @@ import {
   sampleContactRows,
   type ContactType,
   type LeadSource,
+  type OwnerEdit,
   type OwnerRow,
 } from "@/modules/contacts";
 import {
@@ -25,6 +26,7 @@ import {
   type OwnerDoor,
   type OwnerWords,
 } from "@/modules/contacts/ui";
+import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { tallGridViewport } from "../../../../../tests/virtual-viewport";
@@ -59,11 +61,15 @@ beforeAll(() => {
 });
 
 const label = (code: ConceptCode) => LABELS[code].pref;
+const ELSEWHERE = "Người này đang gắn với một liên hệ khác của sàn.";
+const MERGE_ASK = `${ELSEWHERE} Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`;
+const MERGE_SELF = `${ELSEWHERE} Gọi hỏi lại; đúng là một người thì gộp hai liên hệ.`;
 const { look: LOOK, invite: INVITE, send: SEND, cancel: CANCEL } = PERSON_COPY;
 let answers: Answers;
 let door: ReturnType<typeof doors>;
 const pass = (ms = 20) => act(() => vi.advanceTimersByTimeAsync(ms));
 beforeEach(() => {
+  role = "ListAgent";
   vi.useFakeTimers({ now: new Date(NOW) });
   window.history.replaceState(null, "", "/contacts");
   answers = {
@@ -85,9 +91,11 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+/** Who looks at the page: a team lead has every owner of the brokerage (row ZL-3). */
+let role: Role;
 const page = (people: Read | null, inside: ReactNode) =>
   render(
-    <SessionRoles roles={["ListAgent"]}>
+    <SessionRoles roles={[role]}>
       <InboxDrafts owner="me">
         <ZaloPeople people={people}>{inside}</ZaloPeople>
       </InboxDrafts>
@@ -182,7 +190,8 @@ describe("the contacts", () => {
   it("the column: a word for whom one may look up, a dash for anybody else", async () => {
     await show({ [a.id]: invited(), [b.id]: NEVER });
     expect([cell(a.id), cell(b.id), cell(stranger.id)]).toEqual(["Đã mời", "Chưa tìm", "—"]);
-    expect(door.calls).toEqual([]);
+    await open(b.id);
+    expect(door.calls, "looked up without a press").toEqual([]);
   });
 
   it("the relations could not be read: blank cells, and no word of it in a record", async () => {
@@ -220,11 +229,76 @@ describe("the contacts", () => {
     expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
   });
 
+  // Row ZL-3 (AC-7): a team lead merges contacts themselves, and keeps no unit.
+  it.each<[Role, string, string]>([
+    ["ListAgent", MERGE_ASK, MERGE_SELF],
+    ["TeamLead", MERGE_SELF, MERGE_ASK],
+  ])(
+    "the person belongs to another contact: a %s reads what they can do",
+    async (who, says, not) => {
+      role = who;
+      await show({ [a.id]: { ...NEVER, known: "attached" } });
+      await open(a.id);
+      expect(record().textContent).toContain(says);
+      expect(record().textContent).not.toContain(not);
+    },
+  );
+
+  it("a team lead looks up an owner of a colleague's unit; of somebody who only buys, no word", async () => {
+    role = "TeamLead";
+    await show({ [stranger.id]: NEVER });
+    expect(await menuOf(row(stranger.id))).toContain(LOOK);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await open(stranger.id);
+    await press(LOOK, record());
+    await pass(1_500);
+    expect(door.to("POST /lookups/contact")).toHaveLength(1);
+    expect(within(record()).getByRole("button", { name: INVITE })).toBeTruthy();
+    cleanup();
+    await show({ [stranger.id]: NEVER });
+    await open(b.id);
+    expect(record().textContent).not.toContain(PERSON_COPY.notOwner);
+    expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
+  });
+
   it("the session is over: one locked line, the column still reads", async () => {
     await show({ [a.id]: view() }, { state: "expired" });
     expect(cell(a.id)).toBe("Chưa kết bạn");
     await open(a.id);
     expect(record().textContent!.split(PERSON_COPY.expired(undefined))).toHaveLength(2);
+  });
+
+  it("the day's lookups are spent: the row's «…» says so in place of the look, and in the record the block does", async () => {
+    await show({ [a.id]: NEVER }, { lookRoom: false });
+    const items = await menuOf(row(a.id));
+    expect(items.slice(0, 2), "no reason in the row's «…»").toEqual([
+      WORDS.edit,
+      PERSON_COPY.lookFull,
+    ]);
+    expect(items).not.toContain(LOOK);
+    fireEvent.click(screen.getByRole("menuitem", { name: PERSON_COPY.lookFull }));
+    await pass(500);
+    expect(record(), "the line opened something").toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    // Who may not look them up is not told that there are none left.
+    expect(await menuOf(row(stranger.id))).not.toContain(PERSON_COPY.lookFull);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await open(a.id);
+    expect(record().textContent!.split(PERSON_COPY.lookFull)).toHaveLength(2);
+    expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
+    expect(door.calls).toEqual([]);
+  });
+
+  it("the session is over: the row's «…» names who can scan the code, in place of the look", async () => {
+    await show({ [a.id]: NEVER }, { state: "expired", admins: ["[Tên] Q"], lookRoom: false });
+    expect((await menuOf(row(a.id))).slice(0, 2)).toEqual([
+      WORDS.edit,
+      PERSON_COPY.expired(["[Tên] Q"]),
+    ]);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await open(a.id);
+    expect(within(record()).queryByRole("button", { name: LOOK })).toBeNull();
+    expect(door.calls).toEqual([]);
   });
 
   it("from the row's «…»: looks, opens the record, and the column follows", async () => {
@@ -236,6 +310,92 @@ describe("the contacts", () => {
     expect(record().textContent).toContain("[Tên] Z");
     expect(cell(a.id)).toBe("Chưa kết bạn");
     expect(door.to("POST /lookups/contact").map((c) => c.body?.contactId)).toEqual([a.id]);
+  });
+
+  it("filtered to «Chưa tìm», each looked up and invited: the record stays though its row leaves, and «Sau» skips nobody", async () => {
+    const three = [a, b, stranger];
+    for (const [index, who] of three.entries()) {
+      const conversationId = `talk-${index}`;
+      const sent = () =>
+        door.to("POST /invitations").some((c) => c.body?.conversationId === conversationId);
+      answers[`GET /relations/${who.id}`] = () => ({
+        offer: OFFER,
+        relation: sent() ? invited({}, { conversationId }) : view({ conversationId }),
+      });
+    }
+    answers["GET /lookups/t1"] = () => {
+      const last = door.to("POST /lookups/contact").at(-1)!.body!.contactId;
+      const conversationId = `talk-${three.findIndex((who) => who.id === last)}`;
+      return { state: "found", relation: "none", name: "[Tên] Z", conversationId };
+    };
+    await show(Object.fromEntries(three.map((who) => [who.id, NEVER])));
+    const head = [...document.querySelectorAll<HTMLElement>("th, [role=columnheader]")].find((h) =>
+      h.textContent?.includes(label("LeadSourceSocialZalo")),
+    )!;
+    fireEvent.click(head.querySelector('[data-slot="popover-trigger"]')!);
+    await pass(500);
+    const list = document.querySelector<HTMLElement>('[data-slot="popover-content"]')!;
+    // A value of the grid's filter is a button that stays pressed: what the browser tests press too.
+    const value = within(list).getByRole("button", { name: /^Chưa tìm( ?\d+)?$/ });
+    fireEvent.click(value);
+    await pass();
+    expect(value.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(value, { key: "Escape" });
+    await pass(500);
+    const listed = () =>
+      three
+        .filter((who) => openLink(who.id))
+        .sort((x, y) =>
+          openLink(x.id).compareDocumentPosition(openLink(y.id)) & Node.DOCUMENT_POSITION_FOLLOWING
+            ? -1
+            : 1,
+        );
+    const order = listed();
+    expect(order).toHaveLength(3);
+    expect(document.querySelectorAll("[data-record-open]")).toHaveLength(3);
+
+    await open(order[0]!.id);
+    for (const [index, who] of order.entries()) {
+      expect(record().textContent).toContain(who.fullName);
+      await press(LOOK, record());
+      await pass(500);
+      expect(listed(), "the row left as soon as somebody was found").toEqual(
+        order.slice(index + 1),
+      );
+      await press(INVITE, record());
+      await press(SEND, record());
+      await pass(500);
+      expect(record().textContent, "the record closed with its row").toContain(who.fullName);
+      if (index < 2) fireEvent.click(document.querySelector('[aria-label="Sau"]')!);
+      await pass(500);
+    }
+    expect(door.to("POST /lookups/contact").map((c) => c.body?.contactId)).toEqual(
+      order.map((who) => who.id),
+    );
+    expect(door.to("POST /invitations").map((c) => c.body?.conversationId)).toEqual(
+      order.map((who) => `talk-${three.indexOf(who)}`),
+    );
+  });
+
+  it("another number written in the record: who the old one belonged to goes with it, and nobody is looked up", async () => {
+    answers[`GET /relations/${a.id}`] = { offer: OFFER, relation: view() };
+    await show({ [a.id]: NEVER });
+    await open(a.id);
+    await press(LOOK, record());
+    await pass(500);
+    expect(record().textContent).toContain("[Tên] Z");
+    answers[`GET /relations/${a.id}`] = { offer: OFFER, relation: NEVER };
+    door.calls.length = 0;
+    await press(WORDS.edit, record());
+    await pass(500);
+    const field = record().querySelector<HTMLInputElement>('[data-field="Contact.phones"] input')!;
+    fireEvent.change(field, { target: { value: "0900 000 099" } });
+    await press(WORDS.save);
+    await pass(500);
+    expect(record().textContent, "the old number's person").not.toContain("[Tên] Z");
+    expect(within(record()).queryByRole("button", { name: INVITE })).toBeNull();
+    expect(cell(a.id)).toBe("Chưa tìm");
+    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual([`GET /relations/${a.id}`]);
   });
 
   it("the greeting in the record: Escape is the box's, and going to another contact asks nothing", async () => {
@@ -300,17 +460,31 @@ describe("the owner part", () => {
       </section>
     );
   }
-  const show = async (relations: Record<string, RelationView>, owners: OwnerRow[]) => {
+  /** The viewer keeps the unit. */
+  let mine = true;
+  beforeEach(() => void (mine = true));
+  const show = async (
+    relations: Record<string, RelationView>,
+    owners: OwnerRow[],
+    offer: object = {},
+  ) => {
     const lines = [...owners];
     const of = {
-      list: async () => ({ mine: true, owners: [...lines] }),
+      list: async () => ({ mine, owners: [...lines] }),
       add: async () => {
         lines.push(owner("new"));
         return { kind: "saved", owner: owner("new"), linkedExisting: false };
       },
+      contactPhones: async () => ({ kind: "shown", phones: ["0900000001"] }),
+      edit: async (contactId: string, version: number, edit: OwnerEdit) => {
+        const at = lines.findIndex((o) => o.contactId === contactId);
+        const phoneTail = edit.phones[0]!.slice(-3);
+        lines[at] = { ...lines[at]!, contactVersion: version + 1, phoneTail };
+        return { kind: "saved", fullName: edit.fullName, version: version + 1 };
+      },
     } as unknown as OwnerDoor;
     page(
-      { offer: OFFER, relations },
+      { offer: { ...OFFER, ...offer }, relations },
       <OwnerDoorProvider live={false} door={of} words={WORDS}>
         <Part />
       </OwnerDoorProvider>,
@@ -328,11 +502,43 @@ describe("the owner part", () => {
   };
   const line = () => screen.getAllByRole("listitem").at(-1)!;
 
+  it("a team lead has the owners of a colleague's unit, one written since the page was read too", async () => {
+    role = "TeamLead";
+    mine = false;
+    answers["GET /relations/n"] = { offer: OFFER, relation: view() };
+    await show({}, [owner("n")]);
+    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/n"]);
+    expect(within(line()).getByRole("button", { name: INVITE })).toBeTruthy();
+  });
+
+  it.each<[Role, string]>([
+    ["ListAgent", MERGE_ASK],
+    ["TeamLead", MERGE_SELF],
+  ])(
+    "the number being typed is somebody's of another contact: a %s reads what they can do",
+    async (who, says) => {
+      role = who;
+      answers["GET /lookups/t1"] = {
+        state: "found",
+        relation: "none",
+        name: "[Tên] Z",
+        attached: true,
+      };
+      await show({}, []);
+      await type("0900 000 001");
+      await press(LOOK);
+      await pass(1_500);
+      expect(document.body.textContent).toContain(says);
+    },
+  );
+
   it("found while typing, saved, then invited: one lookup, and the box stays open for nobody else", async () => {
     answers["POST /lookups/t1"] = { linked: "linked" };
     answers["GET /relations/new"] = { offer: OFFER, relation: view() };
     await show({}, []);
     await type("0900 000 001");
+    await pass(5_000);
+    expect(door.calls, "looked up without a press").toEqual([]);
     await press(LOOK);
     expect(screen.getByText(PERSON_COPY.saveFirst)).toBeDefined();
     await press(OWNER_COPY.save);
@@ -343,6 +549,20 @@ describe("the owner part", () => {
     await press(INVITE, line());
     await press(SEND, line());
     expect(door.to("POST /invitations").map((c) => c.body?.conversationId)).toEqual(["talk-x"]);
+  });
+
+  it("found while typing, and once saved it is somebody unknown who wrote before: to call, no card", async () => {
+    answers["POST /lookups/t1"] = { linked: "attached" };
+    answers["GET /relations/new"] = { offer: OFFER, relation: view() };
+    await show({}, []);
+    await type("0900 000 001");
+    await press(LOOK);
+    await pass(1_500);
+    answers["GET /lookups/t1"] = { state: "ended", why: "held" };
+    await press(OWNER_COPY.save);
+    await pass(1_500);
+    expect(line().textContent).toContain("Gọi để kiểm.");
+    expect(line().textContent).not.toContain("[Tên] Z");
   });
 
   it("saved while looking: the owner's line goes on looking", async () => {
@@ -376,8 +596,69 @@ describe("the owner part", () => {
     expect(line().textContent).toContain(INVITE);
   });
 
+  it("another number written for an owner: who the old one belonged to goes with it, and nobody is looked up", async () => {
+    const x = { ...owner("x"), contactVersion: 1, inCharge: true };
+    answers["GET /relations/x"] = { offer: OFFER, relation: view() };
+    await show({ x: NEVER }, [x]);
+    await menuOf(line());
+    fireEvent.click(screen.getByRole("menuitem", { name: LOOK }));
+    await pass(500);
+    expect(line().textContent).toContain("[Tên] Z");
+    answers["GET /relations/x"] = { offer: OFFER, relation: NEVER };
+    door.calls.length = 0;
+    expect(await menuOf(line())).toContain(WORDS.edit);
+    fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit }));
+    await pass(500);
+    fireEvent.change(screen.getByDisplayValue("0900 000 001"), {
+      target: { value: "0900 000 099" },
+    });
+    await press(OWNER_COPY.save);
+    await pass(500);
+    expect(line().textContent, "the old number's person").not.toContain("[Tên] Z");
+    expect(within(line()).queryByRole("button", { name: INVITE })).toBeNull();
+    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/x"]);
+  });
+
   it("nothing known of an owner: no room is taken under the line", async () => {
     await show({ x: NEVER }, [owner("x")]);
     expect(line().querySelector('[data-slot="zalo-result"]')!.className).toBe("hidden");
+  });
+
+  // AC-2 and AC-6: the same line in place of the look, at each of the places it stands on a unit. The table and the
+  // record of the contacts have their own cases above.
+  describe.each([
+    ["the day's lookups are spent", { lookRoom: false }, PERSON_COPY.lookFull],
+    [
+      "the session is over",
+      { state: "expired", admins: ["[Tên] Q"] },
+      PERSON_COPY.expired(["[Tên] Q"]),
+    ],
+  ])("%s", (_, offer, why) => {
+    it("the «…» of every owner says so, the second one too, and the unit says it once under the lines", async () => {
+      await show({ x: NEVER, y: NEVER }, [owner("x"), owner("y")], offer);
+      const part = screen.getAllByRole("listitem")[0]!.closest("section")!;
+      expect(part.textContent!.split(why)).toHaveLength(2);
+      for (const one of screen.getAllByRole("listitem")) {
+        const items = await menuOf(one);
+        expect(items).toContain(why);
+        expect(items).not.toContain(LOOK);
+        fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+        await pass(500);
+      }
+      expect(door.calls).toEqual([]);
+    });
+
+    it("under the number being typed: the line, no button, and the owner can still be saved", async () => {
+      await show({}, [], offer);
+      await type("0900000001");
+      const typed = document.querySelector<HTMLElement>('[data-slot="zalo-typed"]')!;
+      expect(typed.textContent).toBe(why);
+      expect(typed.querySelector("svg"), "no lock").not.toBeNull();
+      expect(within(typed).queryByRole("button")).toBeNull();
+      expect(door.calls).toEqual([]);
+      await press(OWNER_COPY.save);
+      await pass(500);
+      expect(line().textContent).toContain("[Tên] new");
+    });
   });
 });

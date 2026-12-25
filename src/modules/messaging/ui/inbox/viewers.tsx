@@ -6,13 +6,13 @@ import { UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { alsoHereSentence } from "./assign-copy";
-import { ask } from "./inbox-api";
 import { Notice } from "./notice";
+import type { Ask } from "./press";
 
 const BEAT_MS = 10_000;
 
 /** Tells it now and every ten seconds, until the function it returns is called. */
-function beHere(conversationId: string, onOthers: (names: string[]) => void): () => void {
+function beHere(ask: Ask, conversationId: string, onOthers: (names: string[]) => void): () => void {
   const path = `/conversations/${conversationId}/here`;
   let here = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -30,7 +30,7 @@ function beHere(conversationId: string, onOthers: (names: string[]) => void): ()
   };
 }
 
-function useOthersHere(conversationId: string): string[] {
+function useOthersHere(conversationId: string, ask: Ask): string[] {
   const [others, setOthers] = useState<string[]>([]);
   useEffect(() => {
     let leave: (() => void) | null = null;
@@ -41,7 +41,7 @@ function useOthersHere(conversationId: string): string[] {
     };
     const seen = () => {
       if (document.visibilityState === "hidden") gone();
-      else leave ??= beHere(conversationId, setOthers);
+      else leave ??= beHere(ask, conversationId, setOthers);
     };
     document.addEventListener("visibilitychange", seen);
     window.addEventListener("pagehide", gone);
@@ -54,15 +54,16 @@ function useOthersHere(conversationId: string): string[] {
       window.removeEventListener("pageshow", seen);
       leave?.();
     };
-  }, [conversationId]);
+  }, [conversationId, ask]);
   return others;
 }
 
-export function AlsoHere({ conversationId }: { conversationId: string }) {
-  return <Line key={conversationId} conversationId={conversationId} />;
+type Props = { conversationId: string; ask: Ask };
+export function AlsoHere(props: Props) {
+  return <Line key={props.conversationId} {...props} />;
 }
 
-function Line({ conversationId }: { conversationId: string }) {
-  const others = useOthersHere(conversationId);
+function Line({ conversationId, ask }: Props) {
+  const others = useOthersHere(conversationId, ask);
   return others.length === 0 ? null : <Notice icon={UsersIcon}>{alsoHereSentence(others)}</Notice>;
 }

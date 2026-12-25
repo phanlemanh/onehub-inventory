@@ -30,6 +30,7 @@ import {
 } from "./copy";
 import { Face } from "./face";
 import { givenTo, inChargeNames } from "./in-charge";
+import { InviteRow, useIsPerson, useKnownSentence } from "./invite";
 import { FindButton, FindStatus, type Lookups, type Search } from "./lookup";
 import { Notice } from "./notice";
 import { emptyPlace, inPlace, withPlace } from "./places";
@@ -43,23 +44,33 @@ const ON_CARD: Record<Card, (row: ConversationRow) => boolean> = {
   done: (row) => row.status === "done",
 };
 
-/** Who a search finds, by name or unit code, on every card; an owner is listed only while they have no conversation. */
+/** Someone wrote whom nobody recognised yet, and this owner has more numbers than the one they were found by. */
+const mayBeHeld = (inbox: InboxView, owner: Owner) => inbox.held && owner.phones > 1;
+
+/**
+ * Who a search finds, by name or unit code, on every card. An owner is listed while they have no conversation; one who has is
+ * listed apart, while a message that is held may have come from another of their numbers.
+ */
 export function matching(
-  { conversations, owners }: InboxView,
+  inbox: InboxView,
   query: string,
-): { conversations: ConversationRow[]; owners: Owner[] } {
+): { conversations: ConversationRow[]; owners: Owner[]; talking: Owner[] } {
+  const { conversations, owners } = inbox;
   const asked = foldCode(query);
   const fits = (of: { name: string | null; units: string[] }) =>
     [personName(of), ...of.units].some((text) => foldCode(text).includes(asked));
-  const talking = new Set(conversations.map((row) => row.contactId));
+  const talks = new Set(conversations.map((row) => row.contactId));
+  const asWell = (owner: Owner) => talks.has(owner.contactId);
   return {
     conversations: conversations.filter(fits),
-    owners: owners.filter((owner) => !talking.has(owner.contactId) && fits(owner)),
+    owners: owners.filter((owner) => !asWell(owner) && fits(owner)),
+    talking: owners.filter((owner) => asWell(owner) && fits(owner) && mayBeHeld(inbox, owner)),
   };
 }
 
 /** Always names the conversation: a contact can have several, and which one is the newest changes. */
-export const conversationHref = ({ contactId, id }: ConversationRow) =>
+export type Named = Pick<ConversationRow, "id" | "contactId">;
+export const conversationHref = ({ contactId, id }: Named) =>
   `/inbox${contactId ? `/${encodeURIComponent(contactId)}` : ""}?conversation=${id}`;
 
 export function ConversationList({
@@ -78,7 +89,7 @@ export function ConversationList({
   /** Which place of the inbox this is, for whoever gives conversations; everybody else has one list, their own. */
   place: Place | null;
   me: string;
-  onOpen: (row: ConversationRow) => void;
+  onOpen: (row: Named) => void;
   lookups: Lookups;
 }) {
   const [card, setCard] = useState<Card>("open");
@@ -89,7 +100,10 @@ export function ConversationList({
   // A search goes over every place too: whom one looks for may stand in another.
   const found = searching ? matching(inbox, query) : null;
   const rows = found?.conversations ?? conversations.filter(ON_CARD[card]);
-  const owners = found?.owners ?? [];
+  const groups = [
+    { title: INBOX_COPY.others, owners: found?.owners ?? [], talking: false },
+    { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
+  ].filter((group) => group.owners.length > 0);
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
   const canLookUp = inbox.owners.length > 0;
 
@@ -147,13 +161,13 @@ export function ConversationList({
               />
             ))}
           </ul>
-        ) : owners.length === 0 ? (
+        ) : groups.length === 0 ? (
           <Nobody searching={searching} atAll={conversations.length === 0} place={place} />
         ) : null}
-        {owners.length > 0 ? (
-          <section className="flex flex-col gap-1">
-            <h2 className="px-3 text-xs font-medium text-muted-foreground">{INBOX_COPY.others}</h2>
-            {noFind ? (
+        {groups.map(({ title, owners, talking }, n) => (
+          <section key={title} className="flex flex-col gap-1">
+            <h2 className="px-3 text-xs font-medium text-muted-foreground">{title}</h2>
+            {noFind && n === 0 ? (
               <div className="px-3">
                 <Notice icon={LockIcon}>{noFind}</Notice>
               </div>
@@ -165,12 +179,15 @@ export function ConversationList({
                   owner={owner}
                   search={lookups.of(owner.contactId)}
                   canFind={!noFind}
+                  talking={talking}
+                  more={mayBeHeld(inbox, owner)}
                   onFind={() => void lookups.lookUp(owner.contactId, owner.phones)}
+                  onInvite={(id) => onOpen({ contactId: owner.contactId, id })}
                 />
               ))}
             </ul>
           </section>
-        ) : null}
+        ))}
       </div>
     </div>
   );
@@ -306,22 +323,38 @@ function OwnerRow({
   owner,
   search,
   canFind,
+  talking,
+  more,
   onFind,
+  onInvite,
 }: {
   owner: Owner;
   search: Search;
   canFind: boolean;
+  /** They have a conversation already. */
+  talking: boolean;
+  /** Another number is worth a lookup though they were found. */
+  more: boolean;
   onFind: () => void;
+  /** To the conversation where their invitation is written. */
+  onInvite: (conversationId: string) => void;
 }) {
+  const known = useKnownSentence(owner.contactId);
+  const invitable = useIsPerson(owner.contactId) && !talking;
   const found = owner.found || search.end === "found";
-  const offered = canFind && !found && owner.phones > 0;
-  const instead = found
-    ? INBOX_COPY.foundSilent
-    : owner.phones === 0
-      ? INBOX_COPY.noPhone
-      : undefined;
+  const offered = canFind && (!found || more) && owner.phones > 0;
+  const instead =
+    found && !talking
+      ? invitable
+        ? undefined
+        : INBOX_COPY.foundSilent
+      : owner.phones === 0
+        ? INBOX_COPY.noPhone
+        : search.end
+          ? undefined
+          : known;
   return (
-    <li className="flex flex-col gap-1 px-3 py-2 text-sm">
+    <li data-owner={owner.contactId} className="flex flex-col gap-1 px-3 py-2 text-sm">
       <div className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium" title={owner.name}>
@@ -333,6 +366,7 @@ function OwnerRow({
         </span>
         {offered ? <FindButton search={search} onFind={onFind} /> : null}
       </div>
+      {invitable ? <InviteRow owner={owner} onInvite={onInvite} /> : null}
       <FindStatus search={search} phones={owner.phones} offered={offered} instead={instead} />
     </li>
   );

@@ -9,6 +9,7 @@ import { SENDER_COPY } from "./assign-copy";
 import { noFindSentence } from "./copy";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
+import type { Ask } from "./press";
 import { CorrectNumber, SaveSender } from "./save-sender";
 
 export function SenderStrip({
@@ -19,12 +20,16 @@ export function SenderStrip({
 }: {
   view: ConversationView;
   inbox: InboxView | null;
-  actions: { refresh: () => Promise<void> };
+  actions: { ask: Ask; refresh: () => Promise<void> };
   lookups: Lookups;
 }) {
   const { sender, lock } = view;
   if (!sender) return null;
-  const changed = { conversationId: view.id, onSaved: () => void actions.refresh() };
+  const changed = {
+    conversationId: view.id,
+    ask: actions.ask,
+    onSaved: () => void actions.refresh(),
+  };
   const channel = inbox?.channel ?? { state: "connected" as const };
   const noFind = sender.find ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
   const offered = sender.find === true && !noFind;

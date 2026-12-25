@@ -25,7 +25,8 @@ import { PermittedAction } from "@/modules/identity/ui";
 import { knownSentence, SENDER_COPY, type Known } from "./assign-copy";
 import { INBOX_COPY } from "./copy";
 import { useDraft } from "./drafts";
-import { ask, type Answer } from "./inbox-api";
+import type { Answer } from "./inbox-api";
+import type { Ask } from "./press";
 
 const FIELD = { fullName: "sender-name", phones: "sender-phone", contactTypes: "sender-kind" };
 type Asked = keyof typeof FIELD;
@@ -35,6 +36,7 @@ type Typed = { fullName: string; phone: string; kind: string | null };
 type Saved = { saved: true } | Known;
 type Props = {
   conversationId: string;
+  ask: Ask;
   /** Reads the conversation again: it was saved, or nobody is signed in any more. */
   onSaved: () => void;
 };
@@ -92,7 +94,7 @@ export const SaveSender = ({
         why={SENDER_COPY.saveWhy}
         asks={hasNumber ? ["fullName", "contactTypes"] : ["fullName", "phones", "contactTypes"]}
         send={(path, requestId, { fullName, phone, kind }, asked) =>
-          ask<Saved>(path, "POST", {
+          props.ask<Saved>(path, "POST", {
             requestId,
             name: fullName.trim(),
             ...(asked.includes("phones") && { phone }),
@@ -113,7 +115,7 @@ export const CorrectNumber = (props: Props) => (
         title={SENDER_COPY.correct}
         why={SENDER_COPY.correctWhy}
         asks={["phones"]}
-        send={(path, _, { phone }) => ask<Saved>(path, "PATCH", { phone })}
+        send={(path, _, { phone }) => props.ask<Saved>(path, "PATCH", { phone })}
         done={() => SENDER_COPY.corrected}
       />
     </TouchTarget>
@@ -128,7 +130,7 @@ function SenderDialog({
   asks: asksNow,
   send,
   done,
-}: Props & {
+}: Omit<Props, "ask"> & {
   title: string;
   why: string;
   asks: readonly Asked[];

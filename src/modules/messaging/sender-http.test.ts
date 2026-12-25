@@ -5,11 +5,14 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { createSenderHandlers, type SenderHandlers } from "./sender-http";
+import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
 
 const ID = "22222222-2222-4222-8222-222222222222";
-const request = (method: "POST" | "PATCH", body: unknown) =>
+type Headers = Record<string, string>;
+const request = (method: "POST" | "PATCH", body: unknown, headers: Headers = {}) =>
   new Request("http://localhost/api/v1/messaging/conversations", {
     method,
+    headers,
     body: JSON.stringify(body),
   });
 const TYPED = { requestId: ID, name: "[Tên]", phone: "0900 000 041", contactType: "Seller" };
@@ -24,18 +27,32 @@ function harness(door: unknown = OPEN) {
   });
   return { h, asked, query };
 }
-const save = (h: SenderHandlers, body: unknown) => h.save(request("POST", body), ID);
-const correct = (h: SenderHandlers, body: unknown) => h.correct(request("PATCH", body), ID);
+const save = (h: SenderHandlers, body: unknown, by?: Headers) =>
+  h.save(request("POST", body, by), ID);
+const correct = (h: SenderHandlers, body: unknown, by?: Headers) =>
+  h.correct(request("PATCH", body, by), ID);
 
 describe.each([
-  ["save", (h: SenderHandlers) => save(h, TYPED)],
-  ["correct", (h: SenderHandlers) => correct(h, { phone: "0900000041" })],
+  ["save", (h: SenderHandlers, by?: Headers) => save(h, TYPED, by)],
+  ["correct", (h: SenderHandlers, by?: Headers) => correct(h, { phone: "0900000041" }, by)],
 ])("%s", (_name, call) => {
   it("asks for the right to save a sender, and without it asks nothing else", async () => {
     const { h, asked, query } = harness("forbidden");
     expect((await call(h)).status).toBe(403);
     expect(asked).toHaveBeenCalledExactlyOnceWith(expect.any(Request), "saveSenderAsContact");
     expect(query).not.toHaveBeenCalled();
+  });
+  it("a tab drawn for another person, or for another company of theirs: refused, and no query", async () => {
+    for (const drawn of [tabOwner("somebody", "c"), tabOwner("u", "another")]) {
+      const { h, query } = harness();
+      const res = await call(h, { [TAB_OWNER]: drawn });
+      expect([res.status, await res.json()]).toEqual([
+        409,
+        { error: "conflict", why: ANOTHER_OWNER },
+      ]);
+      expect(query).not.toHaveBeenCalled();
+    }
+    expect((await call(harness().h, { [TAB_OWNER]: tabOwner("u", "c") })).status).toBe(404);
   });
   it("a conversation this person cannot read is not there", async () => {
     expect((await call(harness().h)).status).toBe(404);

@@ -121,7 +121,12 @@ type Case = {
   left?: string[];
   previous: string | null;
   next: string | null;
+  /** What the red side of E12 asks for (rang/pha.mjs). */
+  says: string;
 };
+const LEFT = "next is off after the row left";
+const FILTERED = "steps on after a filter change";
+const ORDERED = "steps on after a new order";
 
 const only = () => {
   filter("Dấu", "chua");
@@ -135,6 +140,7 @@ const CASES: Case[] = [
     left: ["a", "c", "d", "e"],
     previous: "a",
     next: "c",
+    says: LEFT,
   },
   {
     what: "it leaves together with the row before it",
@@ -144,6 +150,7 @@ const CASES: Case[] = [
     left: ["a", "d", "e"],
     previous: "a",
     next: "d",
+    says: LEFT,
   },
   {
     what: "it leaves together with the row after it",
@@ -153,6 +160,7 @@ const CASES: Case[] = [
     left: ["a", "b", "e"],
     previous: "b",
     next: "e",
+    says: LEFT,
   },
   {
     what: "it leaves, and another row leaves later",
@@ -165,6 +173,7 @@ const CASES: Case[] = [
     left: ["a", "b", "e"],
     previous: "b",
     next: "e",
+    says: LEFT,
   },
   {
     what: "sorted by the column that changed: on from its new place",
@@ -174,6 +183,7 @@ const CASES: Case[] = [
     left: ["a", "c", "d", "e", "b"],
     previous: "e",
     next: null,
+    says: LEFT,
   },
   {
     what: "it leaves and comes back: from its own place",
@@ -186,6 +196,7 @@ const CASES: Case[] = [
     left: ["a", "b", "c", "d", "e"],
     previous: "a",
     next: "c",
+    says: LEFT,
   },
   {
     what: "a new filter hides only the open row",
@@ -195,6 +206,7 @@ const CASES: Case[] = [
     left: ["a", "c", "d", "e"],
     previous: null,
     next: null,
+    says: FILTERED,
   },
   {
     what: "a new filter hides several rows",
@@ -204,6 +216,7 @@ const CASES: Case[] = [
     left: ["a", "e"],
     previous: null,
     next: null,
+    says: FILTERED,
   },
   {
     what: "a word typed into another column's filter hides it",
@@ -213,6 +226,7 @@ const CASES: Case[] = [
     left: ["c"],
     previous: null,
     next: null,
+    says: FILTERED,
   },
   {
     what: "it left by itself, then the filters change",
@@ -226,6 +240,7 @@ const CASES: Case[] = [
     left: ["a", "c", "d", "e"],
     previous: null,
     next: null,
+    says: FILTERED,
   },
   {
     what: "it left by itself, then the order changes",
@@ -239,6 +254,7 @@ const CASES: Case[] = [
     left: ["a", "c", "d", "e"],
     previous: null,
     next: null,
+    says: ORDERED,
   },
   {
     what: "it left by itself, then the grouping changes",
@@ -252,6 +268,7 @@ const CASES: Case[] = [
     left: ["a", "c", "d", "e"],
     previous: null,
     next: null,
+    says: ORDERED,
   },
   {
     what: "in a grouped table it goes to another group: on from its new place",
@@ -262,11 +279,12 @@ const CASES: Case[] = [
     left: ["a", "c", "e", "b", "d"],
     previous: "e",
     next: "d",
+    says: LEFT,
   },
 ];
 
 describe("«Trước», «Sau» when the open row is no longer where it was", () => {
-  it.each(CASES)("$what", async ({ marks, open: id, before, then, left, previous, next }) => {
+  it.each(CASES)("$what", async ({ marks, open: id, before, then, left, previous, next, says }) => {
     show(marks);
     await before?.();
     await open(id);
@@ -274,7 +292,7 @@ describe("«Trước», «Sau» when the open row is no longer where it was", ()
     expect(shown()).toEqual(left);
     expect(opened(), "the record stays open").toBe(id);
     const off = { previous: button("Trước").disabled, next: button("Sau").disabled };
-    expect(off).toEqual({ previous: previous === null, next: next === null });
+    expect(off, says).toEqual({ previous: previous === null, next: next === null });
     if (next !== null) {
       fireEvent.click(button("Sau"));
       expect(calls.at(-1)).toBe(next);

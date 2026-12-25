@@ -4,7 +4,7 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { Lock, LockView } from "../../lock";
-import { dayName, lookupSentence, TODAY } from "./copy";
+import { dayName, lookupSentence, OTHER_PERSON, TODAY } from "./copy";
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const LEAD = LABELS.TeamLead.pref;
@@ -13,7 +13,6 @@ const UNIT = LABELS.Unit.pref.toLocaleLowerCase("vi");
 const TALK = "cuộc trò chuyện này";
 
 const MERGED = `${LABELS.Contact.pref} này đã được gộp.`;
-const OTHER_PERSON = `Số này đã gắn với một người ${ZALO} khác. Gọi để kiểm.`;
 export const STILL_THEM = `Số này vẫn ra đúng người trong ${TALK}, nên chưa chắc là ${OWNER}. Gọi ${OWNER} bằng số không lấy từ ${TALK}.`;
 
 const WHY: Record<Exclude<Lock, "claimed-owner" | "merged" | "merged-no-number">, string> = {

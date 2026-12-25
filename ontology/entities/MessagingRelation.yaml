@@ -56,12 +56,15 @@ properties:
 rules:
   - id: a-person-presses
     description: >-
-      Each lookup and each invitation comes from one press of one list agent, for one person. Nothing looks up or invites
-      by itself, from a list or on a schedule (SP-3).
+      Each lookup and each invitation comes from one press of one list agent or team lead, for one person.
+      Nothing looks up or invites by itself, from a list or on a schedule (SP-3).
     implemented_in: db/migrations/073_quan_he_zalo.sql
   - id: who-keeps-a-unit
-    description: A list agent reads, looks up and invites only an owner of a unit they keep; nobody else does any of it.
-    implemented_in: db/migrations/073_quan_he_zalo.sql
+    description: >-
+      A list agent reads, looks up and invites only an owner of a unit they keep. A team lead does all of it for everybody
+      of the brokerage who does not only buy (row ZL-3). Nobody else does any of it: not whoever was given the conversation,
+      nor a company admin.
+    implemented_in: db/migrations/077_noi_hop_thu_voi_quan_he.sql
   - id: thirty-days
     description: >-
       After an invitation that went, the same owner is not invited again through day 30, whoever presses and whichever
@@ -110,6 +113,37 @@ not_set:
       inviteTask,
       confirmedAt,
     ]
+
+# The owner's answer of 25/12: in row ZL-4 only the agent who keeps the unit sees any of it.
+vong_doi:
+  them:
+    {
+      khong: "Dấu kết bạn chỉ có khi Đầu chủ tìm một chủ nhà trên Zalo hoặc gửi lời mời; không ai ghi tay.",
+      duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141",
+    }
+  xem:
+    co: viewConversations
+    chan:
+      BuyerAgent:
+        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
+        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
+      TeamLead: { hang: ZL-3, ly_do: "Trưởng nhóm tìm và mời chủ nhà trên Zalo ở hàng ZL-3." }
+      CompanyAdmin:
+        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
+        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
+  sua:
+    {
+      khong: "Dấu đổi theo lần tìm hay lời mời sau, không ai sửa tay.",
+      duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141",
+    }
+  go:
+    {
+      khong: "Dấu chỉ mất theo chủ nhà: khi liên hệ bị gộp, bị xoá, bỏ số, hay xoá dữ liệu cá nhân.",
+      duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141",
+    }
+  rieng:
+    tim_tren_zalo: { co: findOwnerOnZalo }
+    moi_ket_ban: { co: sendFriendInvitation }
 
 code:
   model: src/modules/messaging/

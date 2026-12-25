@@ -9,15 +9,19 @@ import type { DbClient } from "@/modules/identity/server";
 
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import { LIMITS } from "./service-protocol";
+import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
 
 const ID = "22222222-2222-4222-8222-222222222222";
 const OTHER = "33333333-3333-4333-8333-333333333333";
 const TASK = "44444444-4444-4444-8444-444444444444";
 const NUMBER = "0900000012";
 const GREETING = "  Chào anh chị\nem xin kết bạn 🙂 ";
+/** Whom the tab that asks was drawn for; none of its own unless a test says so. */
+let drawnFor: string | undefined;
 const request = (method: string, body?: unknown) =>
   new Request("http://localhost/api/v1/messaging/lookups", {
     method,
+    ...(drawnFor === undefined ? {} : { headers: { [TAB_OWNER]: drawnFor } }),
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
@@ -69,7 +73,10 @@ function harness(answers: Answers = FINE, door: unknown = OPEN) {
   return { h, asked, withCompany, queries, placed };
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  drawnFor = undefined;
+  vi.restoreAllMocks();
+});
 
 describe.each(DOORS)("%s", (_name, action, call) => {
   it.each([
@@ -83,6 +90,21 @@ describe.each(DOORS)("%s", (_name, action, call) => {
     expect(await res.json()).toEqual({ error: refusal });
     expect(asked).toHaveBeenCalledExactlyOnceWith(expect.any(Request), action);
     expect(withCompany).not.toHaveBeenCalled();
+  });
+
+  it("a page drawn for another person or another company: refused, and no query", async () => {
+    for (const theirs of [tabOwner("v", "c"), tabOwner("u", "d"), ""]) {
+      drawnFor = theirs;
+      const { h, withCompany } = harness();
+      const res = await call(h);
+      expect(res.status, `answered a page of «${theirs}»`).toBe(409);
+      expect(await res.json()).toEqual({ error: "conflict", why: ANOTHER_OWNER });
+      expect(withCompany).not.toHaveBeenCalled();
+    }
+    drawnFor = tabOwner("u", "c");
+    const { h, withCompany } = harness();
+    await call(h);
+    expect(withCompany).toHaveBeenCalledOnce();
   });
 
   it("a failure answers 500, and the log has its code and nothing else", async () => {
@@ -152,7 +174,7 @@ describe("a body that is not one press for one person: 400, and nothing is asked
 
 describe("one press places one task", () => {
   it("a contact: its first number, with a card, also when the person was found before", async () => {
-    const { h, placed } = harness({ ...FINE, conversations: [{ id: ID }] });
+    const { h, placed, queries } = harness({ ...FINE, conversations: [{ id: ID }] });
     const res = await h.lookContact(request("POST", CONTACT));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ taskId: TASK });
@@ -160,6 +182,10 @@ describe("one press places one task", () => {
     expect(placed()).toEqual([
       { kind: "find-user", phone: NUMBER, contactId: OTHER, card: true, requestId: ID },
     ]);
+    expect(
+      queries.filter(([sql]) => sql.includes("phone_reveals")),
+      "reveal mark written",
+    ).toEqual([]);
   });
 
   it("a typed number of a unit one keeps: as the contact would keep it, and tied to nobody", async () => {
@@ -185,7 +211,7 @@ describe("one press places one task", () => {
     expect(await (await h.invite(request("POST", INVITE))).json()).toEqual({ taskId: TASK });
     const longest = "a".repeat(LIMITS.greetingChars);
     expect((await h.invite(request("POST", { ...INVITE, greeting: longest }))).status).toBe(200);
-    expect(placed()).toEqual([
+    expect(placed(), "greeting changed").toEqual([
       { kind: "ask-friend", conversationId: OTHER, greeting: GREETING, requestId: ID },
       { kind: "ask-friend", conversationId: OTHER, greeting: longest, requestId: ID },
     ]);
@@ -284,6 +310,12 @@ describe("how a lookup ended", () => {
     ],
     ["asked and never answered", { state: "unclear" }, { state: "ended", why: "unclear" }],
     [
+      "answered, and the answer could not be kept",
+      { state: "unclear", why: "unsupported" },
+      { state: "ended" },
+    ],
+    ["not done, and nobody says why", { state: "not-done" }, { state: "ended" }],
+    [
       "nobody has the number",
       {
         state: "done",
@@ -310,6 +342,7 @@ describe("how a lookup ended", () => {
         relation: "none",
         name: "[Tên]",
         avatarUrl: "https://s120.example.test/a.jpg",
+        leftMs: 0,
       },
     ],
     [
@@ -321,9 +354,28 @@ describe("how a lookup ended", () => {
     const { h } = harness({ ...FINE, messaging_read_task: task });
     const res = await h.result(request("GET"), TASK);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(answer);
+    expect(await res.json(), "an answer called a silence").toEqual(answer);
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
+
+  it.each([
+    ["a minute ago", 60_000, 60_000],
+    ["more than two minutes ago, and still in the answer", 130_000, 0],
+  ])(
+    "a name and a picture come with what is left of their two minutes: ended %s",
+    async (...of) => {
+      const [, ago, leftMs] = of;
+      vi.useFakeTimers({ now: new Date("2026-12-24T07:00:00Z"), toFake: ["Date"] });
+      try {
+        const at = new Date(Date.now() - ago).toISOString();
+        const task = { ...found({ name: "[Tên]" }), at };
+        const { h } = harness({ ...FINE, messaging_read_task: task });
+        expect(await (await h.result(request("GET"), TASK)).json()).toMatchObject({ leftMs });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it("found and tied: the conversation to invite in, and never the id of the person", async () => {
     const { h, queries } = harness({
@@ -335,6 +387,24 @@ describe("how a lookup ended", () => {
     expect(JSON.parse(text)).toEqual({ state: "found", relation: "none", conversationId: OTHER });
     expect(text).not.toContain("u-1");
     expect(queries.at(-1)![1]).toEqual(["u-1", "acc"]);
+  });
+});
+
+// Row ZL-3 (AC-7, AC-6): somebody nobody knows wrote before, and the owner has a person already. Nothing the chat app says of them.
+it("found, but somebody unknown who wrote before: that a call is needed, and not who they are", async () => {
+  const { h } = harness({
+    ...FINE,
+    messaging_read_task: {
+      ...{ state: "done", why: "held", at: "2026-12-25T01:00:00.000Z" },
+      result: {
+        ...{ taskId: TASK, outcome: "done", kind: "find-user", found: true, user: "u-1" },
+        ...{ relation: "friend", name: "[Tên]", avatarUrl: "https://s120.example.test/a.jpg" },
+      },
+    },
+    conversations: [{ id: OTHER }],
+  });
+  expect(await (await h.result(request("GET"), TASK)).json()).toEqual({
+    ...{ state: "ended", why: "held" },
   });
 });
 

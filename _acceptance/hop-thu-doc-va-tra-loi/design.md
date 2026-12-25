@@ -187,7 +187,8 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 - Địa chỉ của Hộp thư mang mã liên hệ của cuộc đang mở, không mang số hay tên. Liên hệ có nhiều cuộc thì mở cuộc mới nhất.
 - Chỗ «Tìm trên Zalo» dùng khối «người Zalo» của ZL-4 khi khối ấy có, ở dáng không ảnh: chữ đầu tên và tên trong danh bạ. Chữ chung hai hàng theo bảng của ZL-4.
 - Ô tìm lọc danh sách theo tên hay mã căn, chỉ dò trên căn mình giữ, và cho thấy chủ nhà của căn mình giữ mà chưa có cuộc.
-- Trần 2.000 ký tự; tin trống không gửi được. Bấm hai lần liền chỉ ra một tin.
+  Khi sàn đang giữ tin của người chưa nhận ra, chủ nhà có từ hai số trở lên vẫn tìm được bằng số còn lại dù đã có cuộc: họ đứng ở nhóm «Chủ nhà còn số khác để tìm».
+- Trần 2.000 ký tự; tin trống không gửi được. Bấm hai lần liền chỉ ra một tin. Chưa biết lần trước đã gửi được chưa thì bấm lại cùng chữ vẫn là tin ấy, cả khi vừa gõ thêm rồi xoá; xoá hết ô rồi viết lại là một tin mới.
 - Màn tự hỏi tin mới mỗi 3 giây khi một cuộc đang mở, mỗi 15 giây khi chỉ có danh sách, dừng khi thẻ trình duyệt bị che.
 - Phần đang viết giữ riêng cho từng cuộc và từng ngăn, trong bộ nhớ của App Shell, nên mở hồ sơ căn rồi quay lại vẫn còn. Không ghi xuống máy: tải lại, đăng xuất, đổi sàn thì mất.
 - Ở 360: danh sách, rồi cuộc trò chuyện chiếm trọn vùng dưới thanh trên và che thanh đáy, để ô viết có chỗ; nút quay lại trả về đúng dòng.

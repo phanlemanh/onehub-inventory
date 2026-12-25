@@ -5,11 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
+import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
 
 const ID = "22222222-2222-4222-8222-222222222222";
-const request = (method: string, body?: unknown) =>
+type Headers = Record<string, string>;
+const request = (method: string, body?: unknown, headers: Headers = {}) =>
   new Request("http://localhost/api/v1/messaging/conversations", {
     method,
+    headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 const GIVEN = { requestId: ID, to: ID, seen: null };
@@ -28,10 +31,15 @@ function harness(answer: unknown, door: unknown = OPEN) {
   });
   return { h, asked, query };
 }
-const DOORS: [string, string, unknown, (h: AssignHandlers) => Promise<Response>][] = [
-  ["assign", "assignConversation", { assignment: ID }, (h) => h.assign(request("POST", GIVEN), ID)],
-  ["assignees", "assignConversation", [], (h) => h.assignees(request("GET"))],
-  ["here", "viewConversations", [], (h) => h.here(request("POST", {}), ID)],
+const DOORS: [string, string, unknown, (h: AssignHandlers, by?: Headers) => Promise<Response>][] = [
+  [
+    "assign",
+    "assignConversation",
+    { assignment: ID },
+    (h, by) => h.assign(request("POST", GIVEN, by), ID),
+  ],
+  ["assignees", "assignConversation", [], (h, by) => h.assignees(request("GET", undefined, by))],
+  ["here", "viewConversations", [], (h, by) => h.here(request("POST", {}, by), ID)],
 ];
 afterEach(() => vi.restoreAllMocks());
 
@@ -45,6 +53,18 @@ describe.each(DOORS)("%s", (_name, action, answer, call) => {
     expect([res.status, await res.json()]).toEqual([status, { error: refusal }]);
     expect(asked).toHaveBeenCalledExactlyOnceWith(expect.any(Request), action);
     expect(query).not.toHaveBeenCalled();
+  });
+  it("a tab drawn for another person, or for another company of theirs: refused, and no query", async () => {
+    for (const drawn of [tabOwner("somebody", "c"), tabOwner("u", "another")]) {
+      const { h, query } = harness(answer);
+      const res = await call(h, { [TAB_OWNER]: drawn });
+      expect([res.status, await res.json()]).toEqual([
+        409,
+        { error: "conflict", why: ANOTHER_OWNER },
+      ]);
+      expect(query).not.toHaveBeenCalled();
+    }
+    expect((await call(harness(answer).h, { [TAB_OWNER]: tabOwner("u", "c") })).status).toBe(200);
   });
   it("answers 200 and is never cached", async () => {
     const res = await call(harness(answer).h);

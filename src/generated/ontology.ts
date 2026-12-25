@@ -1,4 +1,4 @@
-// Generated from ontology/ by tools/ontology_codegen.py. Do not edit: run `make gen`. sha256:d6d6790589ce727e5bf9ce04ba4442a5884580f7c1dbc842ab5b0bb3dacd5f70
+// Generated from ontology/ by tools/ontology_codegen.py. Do not edit: run `make gen`.
 
 export type AdminEventKind = "member-invited" | "member-roles" | "config" | "phone-reveal";
 

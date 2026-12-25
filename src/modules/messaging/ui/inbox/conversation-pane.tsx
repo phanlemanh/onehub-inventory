@@ -29,9 +29,15 @@ import {
 } from "@/components/ui/message-scroller";
 import { formatMoney, formatTime, statusLabel } from "@/lib/format";
 
-import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import {
+  endsWithLookup,
+  type ConversationView,
+  type EntryView,
+  type InboxView,
+} from "../../conversation";
 import { hasKeeper } from "../../places";
 import { ASSIGN_COPY, assignedLine, claimLine, personName } from "./assign-copy";
+import { PERSON_COPY } from "../person/copy";
 import {
   blockSentence,
   dayName,
@@ -47,9 +53,11 @@ import { Entry } from "./entry";
 import { Face } from "./face";
 import { InChargeBox } from "./in-charge";
 import { confirmedLine, lockSentence, STILL_THEM } from "./lock-copy";
+import { InviteFoot, useInviting } from "./invite";
+import { LeftWords } from "./left-words";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
-import { nobodyKnows } from "./press";
+import { nobodyKnows, type Ask } from "./press";
 import type { Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
 import { Unlock } from "./unlock";
@@ -57,6 +65,8 @@ import { AlsoHere } from "./viewers";
 import { WriteBox } from "./write-box";
 
 export type TalkActions = {
+  /** For the calls that a block of the conversation makes itself. */
+  ask: Ask;
   send: (text: string) => Promise<Done>;
   resend: (entryId: string, text: string) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
@@ -112,7 +122,7 @@ export function ConversationPane({
         </div>
         {/* A line of its own on a phone, where the name and two buttons leave no room beside them. */}
         <span className="order-last flex w-full min-w-0 md:order-none md:w-auto md:max-w-1/2">
-          <InChargeBox talk={view} onChanged={actions.refresh} />
+          <InChargeBox talk={view} ask={actions.ask} onChanged={actions.refresh} />
         </span>
         <MarkButton view={view} actions={actions} />
         {view.sender ? null : (
@@ -212,6 +222,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
         : INBOX_COPY.notResent,
     });
   };
+  const { here } = useInviting(view);
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
@@ -252,6 +263,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
               </Fragment>
             ))}
             <div className="pb-3">
+              {here ? <Centred>{INBOX_COPY.willWrite}</Centred> : null}
               {view.waiting ? <Centred>{INBOX_COPY.answeredElsewhere}</Centred> : null}
             </div>
           </MessageScrollerContent>
@@ -304,10 +316,17 @@ function Foot({
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
   const { lock } = view;
-  const stop = lock ? lockSentence(lock) : blockSentence(view.block, channel, now, view);
+  const { here, writing, left } = useInviting(view);
+  // The block of the owner says itself why nobody can be invited; a lookup opens the other two again.
+  const stop = lock
+    ? lockSentence(lock)
+    : here && !endsWithLookup(view.block)
+      ? null
+      : blockSentence(view.block, channel, now, view);
   // There when a new lookup opens the conversation again and this person may make it; whoever may not reads whom to ask instead.
   const findable = lock ? lock.find === "mine" : view.find !== undefined;
   const phones = lock ? 1 : (view.find?.phones ?? 0);
+  const numbers = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
   const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
   const search = lookups.of(lock ? view.id : (view.contactId ?? view.id));
   const offered = findable && !noFind && phones > 0;
@@ -328,7 +347,12 @@ function Foot({
             offered ? (
               <FindButton search={search} onFind={() => void find()} />
             ) : lock?.call === "mine" ? (
-              <Unlock conversationId={view.id} now={now} onChanged={() => void actions.refresh()} />
+              <Unlock
+                conversationId={view.id}
+                ask={actions.ask}
+                now={now}
+                onChanged={() => void actions.refresh()}
+              />
             ) : null
           }
         >
@@ -350,15 +374,19 @@ function Foot({
         />
       ) : null}
       {view.lateNumber ? <Notice icon={PhoneIcon}>{STILL_THEM}</Notice> : null}
-      <AlsoHere conversationId={view.id} />
-      <WriteBox
-        conversationId={view.id}
-        name={personName(view)}
-        who={whoWrites(view)}
-        blocked={view.block !== null}
-        onSend={thenShow(actions.send)}
-        onNote={thenShow(actions.saveNote)}
-      />
+      <AlsoHere conversationId={view.id} ask={actions.ask} />
+      {here ? <InviteFoot view={view} phones={numbers} /> : null}
+      <LeftWords name={PERSON_COPY.greeting} why={INBOX_COPY.leftWords} text={left} />
+      {writing ? null : (
+        <WriteBox
+          conversationId={view.id}
+          name={personName(view)}
+          who={whoWrites(view)}
+          blocked={view.block !== null}
+          onSend={thenShow(actions.send)}
+          onNote={thenShow(actions.saveNote)}
+        />
+      )}
     </div>
   );
 }

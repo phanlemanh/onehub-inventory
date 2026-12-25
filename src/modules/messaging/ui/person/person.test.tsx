@@ -5,11 +5,19 @@ import { useLayoutEffect, type ComponentProps, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Input } from "@/components/ui/input";
 import { LABELS } from "@/generated/labels";
 import { PersonSlotsProvider, usePersonSlots, type SlotPerson } from "@/modules/contacts/ui";
 
+import {
+  THINGS,
+  WHO_MAY,
+  type Page,
+  type Thing,
+} from "../../../../../tests/support/ket-ban-ai-lam-gi";
 import type { RelationView, ZaloOffer } from "../../relation";
 import { InboxDrafts } from "../inbox/drafts";
+import type { LookupReason } from "../inbox/use-inbox";
 import {
   doors,
   GREETING,
@@ -19,6 +27,7 @@ import {
   OFFER,
   refusal,
   view,
+  type Answer,
   type Answers,
 } from "./fixture";
 import { ZaloPeople } from "./people";
@@ -33,8 +42,10 @@ const LOOK = `Tìm trên ${Z}`;
 const INVITE = LABELS.SendFriendInvitation.pref;
 const SEND = LABELS.SendInvite.pref;
 const CANCEL = "Thôi";
+const TODAY = LABELS.Today.pref;
 const FROM = `Gửi từ ${OURS}, chủ nhà không thấy tên bạn.`;
 const EXPIRED = `${OURS} đã hết phiên. Nhờ ${LABELS.CompanyAdmin.pref} [Tên] Q quét lại mã ở ${LABELS.Settings.pref} › ${OURS}.`;
+const HELD = `Số này đã gắn với một người ${Z} khác. Gọi để kiểm.`;
 const NOT_OWNER = "Chỉ kết bạn được với chủ nhà của căn bạn giữ.";
 
 let answers: Answers;
@@ -110,6 +121,47 @@ const press = async (name: string) => {
 const box = () => screen.queryByRole<HTMLTextAreaElement>("textbox", { name: "Lời chào" });
 const write = (words: string) => fireEvent.change(box()!, { target: { value: words } });
 const question = () => screen.queryByRole("alertdialog") ?? screen.queryByRole("dialog");
+
+describe("what the screen gives each of the eight", () => {
+  /** What the page of each is given, as tests/db/ket-ban-ai-lam-gi.db.test.ts reads it from the database. */
+  const PAGE: Record<Page, ComponentProps<typeof ZaloPeople>["people"]> = {
+    theirs: { offer: OFFER, relations: { a: view(), b: view() } },
+    "not theirs": { offer: OFFER, relations: { b: view() } },
+    nothing: null,
+  };
+  const has = (name: string) => screen.queryByRole("button", { name }) !== null;
+  const text = () => document.body.textContent;
+  it.each(Object.entries(WHO_MAY))("%s: six things", async (_, { page, screen: cells }) => {
+    let slots: ReturnType<typeof usePersonSlots> = null;
+    render(
+      <InboxDrafts owner="me">
+        <ZaloPeople people={PAGE[page]}>
+          <Slots person={A} />
+          <Lend to={(lent) => void (slots = lent)} />
+        </ZaloPeople>
+      </InboxDrafts>,
+    );
+    const column = slots && usable(slots);
+    const may: Record<Thing, boolean> = {
+      look: has(LOOK),
+      invite: has(INVITE),
+      mark: text().includes(`Chưa kết bạn với ${OURS}.`),
+      column: column !== null,
+      // Somebody of the brokerage found them already: how it stands is known, who it was is not said.
+      "a colleague's result": text().includes("[Tên] Z"),
+      "own result": false,
+    };
+    if (may.look) await press(LOOK);
+    may["own result"] = text().includes("[Tên] Z");
+    expect(THINGS.map((thing) => (may[thing] ? "y" : "-")).join("")).toBe(cells);
+  });
+  const usable = (slots: NonNullable<ReturnType<typeof usePersonSlots>>) =>
+    slots.column?.valueOf("a") ?? null;
+  it("the table is whole: eight people, six things, three layers", () => {
+    const cells = Object.values(WHO_MAY).flatMap((who) => [who.screen, who.door, who.table]);
+    expect(cells.join("")).toHaveLength(144);
+  });
+});
 
 describe("how things stand", () => {
   it.each<[string, RelationView, string, string[]]>([
@@ -225,6 +277,22 @@ describe("how things stand", () => {
     show(view(), { state: "expired" }, <Slots person={{ ...A, later: true }} />);
     expect(block()!.textContent).toBe(`Chưa kết bạn với ${OURS}.`);
   });
+  it("the session is over: no button to look or to invite, whatever is known", () => {
+    show(NEVER, { state: "expired", admins: ["[Tên] Q"] });
+    expect(buttons()).toEqual([]);
+    expect(block()!.textContent).toBe(EXPIRED);
+    cleanup();
+    show(invited({ state: "unclear" }), { state: "expired" });
+    expect(buttons()).toEqual([]);
+  });
+  it("no number any more: no button under what was known of the old one", () => {
+    show(invited({ state: "unclear" }), {}, <Slots person={{ ...A, hasPhone: false }} />);
+    expect(buttons()).toEqual([]);
+  });
+  it("no number and the day is full: no word of a lookup nobody could ask for", () => {
+    show(view(), { lookRoom: false }, <Slots person={{ ...A, hasPhone: false }} />);
+    expect(block()!.textContent).toBe(`Chưa kết bạn với ${OURS}.${INVITE}`);
+  });
   it("the day is full: a locked line in place of each button", () => {
     show(view(), { lookRoom: false, inviteRoom: false });
     expect(buttons()).toEqual([]);
@@ -260,6 +328,13 @@ describe("an invitation on its way", () => {
     expect(block()!.textContent).toBe(DONE);
     await pass(30_000);
     expect(reads()).toBe(1);
+  });
+
+  it("signed out: nothing is read any more", async () => {
+    answers["GET /relations/a"] = 401;
+    show(invited({ state: "going" }));
+    await pass(30_000);
+    expect(reads(), "asked on after 401").toBe(1);
   });
 
   it("left while an answer is awaited: nothing is read after it", async () => {
@@ -318,6 +393,14 @@ describe("looking up", () => {
     );
   });
 
+  // Row ZL-3 (AC-7): never «gộp hai liên hệ» of somebody nobody knows, and looking again would say the same.
+  it("somebody unknown who wrote before: to call, and the old line and its button stay", async () => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why: "held" };
+    await press(LOOK);
+    expect(block()!.textContent).toBe(`${HELD}Chưa kết bạn với ${OURS}.${INVITE}`);
+  });
+
   it("failed: the button to look again stands beside the reason, and nowhere else", async () => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why: "offline" };
@@ -372,7 +455,7 @@ describe("looking up", () => {
   });
 });
 
-const WHY: [string, string, string][] = [
+const WHY: [LookupReason, string, string][] = [
   ["refused", `${Z} từ chối lần tìm này.`, `${Z} từ chối lời mời này.`],
   ["offline", `${OURS} đang mất kết nối.`, `${OURS} đang mất kết nối.`],
   ["waited", "Các việc trước chưa xong.", "Các việc trước chưa xong."],
@@ -388,15 +471,124 @@ const WHY: [string, string, string][] = [
   ],
   ["unsupported", `${OURS} chưa làm được việc này.`, `${OURS} chưa làm được việc này.`],
 ];
+describe("who the card is about", () => {
+  const PERSON = { state: "found", relation: "none", name: "[Tên] Z" };
+  it.each<[string, object, RelationView, boolean]>([
+    ["the one the sentence speaks of", { conversationId: "talk-x" }, view(), true],
+    ["somebody else, and nobody was invited", { conversationId: "talk-y" }, view(), false],
+    [
+      "somebody else, while another of the same owner was invited",
+      { conversationId: "talk-y" },
+      invited(),
+      true,
+    ],
+    [
+      "one tied to another contact, as the sentence says",
+      { attached: true },
+      { ...NEVER, known: "attached" },
+      true,
+    ],
+    [
+      "one tied to another contact, under another sentence",
+      { attached: true },
+      { ...NEVER, known: "number-changed" },
+      false,
+    ],
+    [
+      "nobody a conversation is known of, under a sentence about the number",
+      {},
+      { ...NEVER, known: "number-changed" },
+      false,
+    ],
+  ])("%s", async (_, found, then, drawn) => {
+    answers["GET /lookups/t1"] = { ...PERSON, ...found };
+    answers["GET /relations/a"] = { offer: OFFER, relation: then };
+    show(NEVER);
+    await press(LOOK);
+    expect(block()!.textContent!.includes("[Tên] Z")).toBe(drawn);
+  });
+  it.each([
+    ["our own server does not answer either", 500],
+    ["the owner is not theirs any more", 403],
+  ])("the lookup came to nothing and %s: why is still said", async (_, then) => {
+    answers["GET /lookups/t1"] = { state: "ended", why: "refused" };
+    answers["GET /relations/a"] = then;
+    show(undefined, {}, <Slots person={{ ...A, kept: true }} />);
+    await press(LOOK);
+    expect(block()!.textContent, "silent").toContain("từ chối");
+  });
+  it("not found: said once", async () => {
+    answers["GET /lookups/t1"] = { state: "ended", why: "not-found" };
+    answers["GET /relations/a"] = { offer: OFFER, relation: { ...NEVER, known: "not-found" } };
+    show(NEVER);
+    await press(LOOK);
+    expect(block()!.textContent!.split("hoặc người ấy chặn")).toHaveLength(2);
+  });
+  it("what the last lookup said gives way to the greeting", async () => {
+    answers["GET /lookups/t1"] = { state: "ended", why: "refused" };
+    show(view());
+    await press(LOOK);
+    const said = block()!.textContent;
+    expect(said).toContain("từ chối");
+    await press(INVITE);
+    expect(block()!.textContent).not.toContain("từ chối");
+  });
+});
+
+describe("where the keyboard goes", () => {
+  it("looked up: from the button that is gone to what took its place", async () => {
+    answers["GET /lookups/t1"] = { state: "going" };
+    show({ ...NEVER, known: "not-found" });
+    screen.getByRole("button", { name: LOOK }).focus();
+    await press(LOOK);
+    expect(document.activeElement).toBe(block());
+  });
+  it("sent: from the greeting that is gone to what is known now", async () => {
+    show(view());
+    await press(INVITE);
+    screen.getByRole("button", { name: SEND }).focus();
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited() };
+    await press(SEND);
+    expect(box()).toBeNull();
+    expect(document.activeElement).toBe(block());
+  });
+});
+
 describe("why it did not go", () => {
-  it("no reason, and the owner is no longer theirs: the box closes and the block goes", async () => {
+  it("no reason, and the owner is no longer theirs: the box closes, and only that is said", async () => {
     show(view());
     answers["GET /tasks/t2"] = { state: "not-done" };
     await press(INVITE);
-    answers["GET /relations/a"] = [403, { error: "forbidden" }];
+    answers["GET /relations/a"] = 403;
     await press(SEND);
-    expect(block()).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(box()).toBeNull();
+    expect(block()!.textContent).toBe(NOT_OWNER);
+    expect(buttons()).toEqual([]);
+  });
+  it("refused at the press: the words and the reason stay until the box is left, then only that is said", async () => {
+    show(view());
+    await press(LOOK);
+    expect(block()!.textContent).toContain("[Tên] Z");
+    answers["POST /invitations"] = 403;
+    await press(INVITE);
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Chưa đi: Bạn không còn giữ căn của chủ nhà này.",
+    );
+    expect(box()!.value).toBe(GREETING);
+    expect(block()!.textContent, "a name stays after 403").not.toContain("[Tên] Z");
+    await press(CANCEL);
+    expect(block()!.textContent).toBe(NOT_OWNER);
+  });
+  it("refused at the press, in the record of the unit: the reason is not read away", async () => {
+    show(view(), {}, <Slots person={{ ...A, kept: true }} />);
+    await press(INVITE);
+    answers["POST /invitations"] = 403;
+    answers["GET /relations/a"] = 403;
+    await press(SEND);
+    await pass(1_000);
+    expect(screen.getByRole("alert").textContent).toContain("không còn giữ căn");
+    expect(box()!.value).toBe(GREETING);
   });
   it.each(WHY)("%s", async (why, look, invite) => {
     show(view());
@@ -409,6 +601,45 @@ describe("why it did not go", () => {
     expect(screen.getByRole("alert").textContent).toBe(`Chưa đi: ${invite}`);
     expect(box()!.value).toBe(GREETING);
     expect(box()!.getAttribute("aria-invalid")).toBe("true");
+  });
+  // A reason added to the type and not here does not compile. Only a lookup the chat app left without an answer says so.
+  const SILENT = `Chưa tìm được: ${Z} không trả lời.`;
+  const AGAIN = "Chưa tìm được. Bạn thử lại.";
+  const REASONS: Record<LookupReason, true> = {
+    refused: true,
+    offline: true,
+    waited: true,
+    "not-allowed": true,
+    "wrong-account": true,
+    unsupported: true,
+    "not-found": true,
+    attached: true,
+    held: true,
+    "number-changed": true,
+  };
+  it.each(Object.keys(REASONS))("a lookup that ended with %s was answered", async (why) => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why };
+    await press(LOOK);
+    expect(block()!.textContent).toMatch(
+      /Chưa tìm được|Số này không có|Người này đang gắn|Gọi để kiểm/,
+    );
+    expect(block()!.textContent, "a known reason called a silence").not.toContain(SILENT);
+  });
+  it.each<[string, Answer, string]>([
+    ["no reason: the answer could not be kept", { state: "ended" }, AGAIN],
+    ["a reason of a later version", { state: "ended", why: "tired" }, AGAIN],
+    ["a lookup nobody finds any more", { state: "missing" }, AGAIN],
+    ["our own server fails", 500, AGAIN],
+    ["the person's own connection falls", "broken", AGAIN],
+    ["the chat app never answers", { state: "going" }, SILENT],
+  ])("%s", async (_what, answer, said) => {
+    show(view());
+    answers["GET /lookups/t1"] = answer;
+    await press(LOOK);
+    await pass(100_000);
+    expect(block()!.textContent).toContain(said);
+    expect(screen.getByRole("button", { name: LOOK })).toBeTruthy();
   });
   it("nobody answered: a lookup failed, an invitation is unclear", async () => {
     show(view());
@@ -451,7 +682,7 @@ describe("the greeting", () => {
     expect(buttons()).toEqual([CANCEL, SEND]);
     // Enter breaks the line.
     expect(fireEvent.keyDown(box()!, { key: "Enter" })).toBe(true);
-    expect(sent()).toHaveLength(0);
+    expect(sent(), "sent by Enter").toHaveLength(0);
   });
 
   it("goes with one press, says so and leaves the mark", async () => {
@@ -515,6 +746,27 @@ describe("the greeting", () => {
     expect(box()!.value).toBe("Chào chị");
   });
 
+  it("the session with the chat app ends meanwhile: a line in place of the button, the words stay", async () => {
+    show(view(), { admins: ["[Tên] Q"] });
+    await press(INVITE);
+    write("Chào chị");
+    answers["POST /invitations"] = refusal("expired");
+    await press(SEND);
+    expect(block()!.textContent).toContain(EXPIRED);
+    expect(buttons()).not.toContain(SEND);
+    expect(box()!.value).toBe("Chào chị");
+  });
+  it("did not go: the reason goes with the first letter, and stands again for the next press", async () => {
+    answers["GET /tasks/t2"] = { state: "not-done", why: "refused" };
+    show(view());
+    await press(INVITE);
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toContain("Chưa đi:");
+    write("Chào chị");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toContain("Chưa đi:");
+  });
   it("another person is read behind the same owner: the sentence and the words wait for the box", async () => {
     let slots: ReturnType<typeof usePersonSlots>;
     show(
@@ -529,8 +781,10 @@ describe("the greeting", () => {
     write("Lời cho X");
     const other = view({ conversationId: "talk-y", relation: "asked-us" });
     act(() => slots!.onList({ offer: OFFER, relations: { a: other } }));
-    expect(block()!.textContent).toContain(`Chưa kết bạn với ${OURS}.`);
-    expect(box()!.value).toBe("Lời cho X");
+    expect(block()!.textContent, "receiver changed while writing").toContain(
+      `Chưa kết bạn với ${OURS}.`,
+    );
+    expect(box()!.value, "receiver changed while writing").toBe("Lời cho X");
     await press(CANCEL);
     fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.discard.discard }));
     await pass(500);
@@ -629,6 +883,41 @@ describe("leaving the greeting", () => {
   });
 });
 
+describe("what a press brought is on the screen", () => {
+  // A browser may answer this with a promise; jsdom has none of it.
+  const scrolled = vi.fn(function (this: Element, _to?: unknown) {
+    return Promise.resolve();
+  });
+  const at = () => scrolled.mock.contexts.map((el) => (el as HTMLElement).dataset["slot"]);
+  beforeEach(() => {
+    scrolled.mockClear();
+    Object.assign(Element.prototype, { scrollIntoView: scrolled });
+  });
+  afterEach(() => {
+    cleanup();
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
+  it("the lookup and its answer; nothing moves when a record only opens", async () => {
+    show(NEVER);
+    await pass();
+    expect(at()).toEqual([]);
+    await press(LOOK);
+    expect(new Set(at())).toEqual(new Set(["zalo-result"]));
+    expect(scrolled).toHaveBeenCalledWith({ block: "nearest" });
+  });
+
+  it("the greeting, then why it did not go", async () => {
+    show(view());
+    await press(INVITE);
+    expect(at()).toEqual(["zalo-greeting"]);
+    answers["GET /tasks/t2"] = { state: "not-done", why: "refused" };
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toContain("Chưa đi:");
+    expect(at()).toEqual(["zalo-greeting", "zalo-greeting"]);
+  });
+});
+
 describe("under the number of a new owner", () => {
   const incomplete = vi.fn();
   function Draft({ phone }: { phone: string }) {
@@ -657,12 +946,76 @@ describe("under the number of a new owner", () => {
     ]);
   });
 
+  it("found, but the day has no invitation left: that is said, not to save first", async () => {
+    show(NEVER, { inviteRoom: false }, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    expect(typed()).toContain(`${LABELS.Today.pref} sàn đã hết lượt mời kết bạn.`);
+    expect(typed()).not.toContain("Lưu chủ nhà rồi");
+  });
+  it("not found: no button to look the same number up again", async () => {
+    answers["GET /lookups/t1"] = { state: "ended", why: "not-found" };
+    show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    expect(typed()).toContain("hoặc người ấy chặn");
+    expect(buttons()).toEqual([]);
+  });
+
   it("the same number written another way keeps its answer", async () => {
     const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
     await press(LOOK);
     page.now(<Draft phone="0900000001" />);
     await pass();
     expect(typed()).toContain("[Tên] Z");
+  });
+});
+
+describe("another person, or another company, on the same page", () => {
+  const as = (owner: string, greeting: string, relations: Record<string, RelationView>) => (
+    <InboxDrafts owner={owner}>
+      <ZaloPeople people={{ offer: { ...OFFER, greeting }, relations }}>
+        <Slots person={A} />
+        <Input aria-label="x" defaultValue="" />
+      </ZaloPeople>
+    </InboxDrafts>
+  );
+  it("nothing of the page before stays: the card, the greeting, or what the page itself held", async () => {
+    const { rerender } = render(as("me a", GREETING, { a: view() }));
+    await press(LOOK);
+    await press(INVITE);
+    write("viết dở");
+    fireEvent.change(screen.getByLabelText("x"), { target: { value: "sàn trước" } });
+    rerender(as("me b", "Lời của sàn B", { a: view() }));
+    await frame();
+    expect(box(), "the greeting of the company before").toBeNull();
+    expect(block()!.textContent, "the card of the company before").not.toContain("[Tên] Z");
+    expect(screen.getByLabelText<HTMLInputElement>("x").value).toBe("");
+    await press(INVITE);
+    expect(box()!.value).toBe("Lời của sàn B");
+  });
+  it("an answer of the company before, come late, changes nothing here", async () => {
+    let answer = (_: object) => {};
+    answers["GET /relations/a"] = () => new Promise<object>((done) => (answer = done));
+    const { rerender } = render(as("me a", GREETING, { a: invited({ state: "going" }) }));
+    await pass(3_000);
+    rerender(as("me b", "Lời của sàn B", { a: view() }));
+    answer({ offer: { ...OFFER, greeting: GREETING }, relation: invited() });
+    await frame();
+    expect(block()!.textContent).toContain("Chưa kết bạn");
+    await press(INVITE);
+    expect(box()!.value, "the greeting names the company before").toBe("Lời của sàn B");
+  });
+  it("read again for the same person: what is being written stays", async () => {
+    const { rerender } = render(as("me a", GREETING, { a: view() }));
+    await press(INVITE);
+    write("viết dở");
+    rerender(as("me a", GREETING, { a: view({ relation: "friend" }) }));
+    await frame();
+    expect(box()!.value).toBe("viết dở");
+    fireEvent.click(screen.getByRole("button", { name: CANCEL }));
+    await frame();
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.discard.discard }));
+    await pass(500);
+    expect(block()!.textContent, "what the page read now").toContain("Đã là bạn");
   });
 });
 
@@ -704,5 +1057,97 @@ describe("the places a page lends", () => {
       </PersonSlotsProvider>,
     );
     expect(slots).toBeNull();
+  });
+});
+
+describe("in the inbox, which asks by itself how the connection stands", () => {
+  const LOST = `Chưa mời được: ${OURS} đang mất kết nối.`;
+  const at = (more: Partial<ComponentProps<typeof ZaloPerson>> = {}) => (
+    <ZaloPerson contactId="a" name="[Tên] A" photo={false} live {...more} />
+  );
+  const text = () => block()?.textContent;
+
+  it.each<[string, Partial<ZaloOffer>, string]>([
+    ["lost", { state: "lost" }, LOST],
+    ["over", { state: "expired", admins: ["[Tên] Q"] }, `Chưa mời được: ${EXPIRED}`],
+    ["full for today", { inviteRoom: false }, `${TODAY} sàn đã hết lượt mời kết bạn.`],
+  ])("the connection is %s: that stands in place of the button", (_, offer, line) => {
+    show(view(), offer, at());
+    expect(text()).toBe(`Chưa kết bạn với ${OURS}.${line}`);
+    expect(buttons()).toEqual([]);
+  });
+
+  it("nothing of an invitation where none is offered: a friend, one invited already", () => {
+    show(view({ relation: "friend" }), { state: "lost" }, at());
+    expect(text()).toBe(`Đã là bạn với ${OURS}.`);
+    cleanup();
+    show(invited(), { state: "lost", inviteRoom: false, lookRoom: false }, at());
+    expect(text()).toBe("Đã mời kết bạn 24/12 · [Tên] B");
+  });
+
+  it("to look again first: its own reason when nobody can, and none where the list has said it", () => {
+    const unclear = invited({ state: "unclear" });
+    const said = `Chưa rõ lời mời đã đi chưa. ${LOOK} để biết trước khi mời lại.`;
+    show(unclear, {}, at());
+    expect([text(), buttons()]).toEqual([said + LOOK, [LOOK]]);
+    cleanup();
+    show(unclear, { state: "lost" }, at());
+    expect(text()).toBe(`${said}Chưa tìm được: ${OURS} đang mất kết nối.`);
+    cleanup();
+    show(unclear, { lookRoom: false }, at());
+    expect(text()).toBe(`${said}${TODAY} sàn đã hết lượt tìm trên ${Z}.`);
+    cleanup();
+    show(unclear, { state: "lost" }, at({ later: true }));
+    expect(text()).toBe(said);
+  });
+
+  it("the connection is lost while the greeting is written: the words stay, and the button comes back", async () => {
+    const people = (state: ZaloOffer["state"]) => ({
+      offer: { ...OFFER, state },
+      relations: { a: view() },
+    });
+    const tree = (state: ZaloOffer["state"]) => (
+      <InboxDrafts owner="me">
+        <ZaloPeople people={people(state)}>{at()}</ZaloPeople>
+      </InboxDrafts>
+    );
+    const { rerender } = render(tree("connected"));
+    await press(INVITE);
+    write("Chào chị");
+    rerender(tree("lost"));
+    expect(box()!.value).toBe("Chào chị");
+    expect(text()).toContain(LOST);
+    expect(buttons()).toEqual([CANCEL]);
+    rerender(tree("connected"));
+    expect(buttons()).toEqual([CANCEL, SEND]);
+    expect(box()!.value).toBe("Chào chị");
+  });
+
+  it("in the list, the press opens the greeting elsewhere: nothing to write here", async () => {
+    const onInvite = vi.fn();
+    show(view(), {}, at({ onInvite }));
+    await press(INVITE);
+    expect(onInvite).toHaveBeenCalledExactlyOnceWith("talk-x");
+    expect([box(), buttons(), text()]).toEqual([null, [], `Chưa kết bạn với ${OURS}.`]);
+  });
+
+  it("an owner nothing is known of: the words are the list's own; it asks nothing by itself", async () => {
+    show(undefined, {}, at());
+    expect(text()).toBe("");
+    cleanup();
+    show(invited({ state: "going" }), {}, at());
+    expect(text()).toBe("[Tên] B đang gửi lời mời…");
+    await pass(30_000);
+    expect(door.calls).toEqual([]);
+  });
+
+  it("the send is the main button of the conversation; in a record it is not", async () => {
+    show(view(), {}, at());
+    await press(INVITE);
+    const main = screen.getByRole("button", { name: SEND }).className;
+    cleanup();
+    show(view(), {}, <ZaloPerson contactId="a" name="[Tên] A" photo={false} />);
+    await press(INVITE);
+    expect(screen.getByRole("button", { name: SEND }).className).not.toBe(main);
   });
 });

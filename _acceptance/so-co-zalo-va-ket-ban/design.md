@@ -165,7 +165,7 @@ Ghép với các nguồn khác:
 | Số điện thoại của chủ nhà | Có, khi người bấm «Tìm trên Zalo» | Có, như hôm nay, trong liên hệ. Tìm một số chưa có trong sàn mà không lưu thì số và mã người dùng ở bản tạm hết hạn sau 15 phút |
 | Lời chào | Có, khi người bấm «Gửi lời mời» | Không; bản tạm hết hạn 2 phút sau khi việc xong |
 | Tên sàn | Có, trong câu chào có sẵn; người gửi xoá được | Có, như hôm nay |
-| Tên và ảnh trên Zalo | Zalo đưa về | Không; bản tạm hết hạn 2 phút sau khi việc xong, chỉ người bấm đọc được. Ảnh do trình duyệt tải thẳng từ Zalo, nên bộ nhớ đệm của trình duyệt có thể còn giữ một lúc |
+| Tên và ảnh trên Zalo | Zalo đưa về | Không; bản tạm hết hạn 2 phút sau khi việc xong, chỉ người bấm đọc được. Trên màn cũng mất đúng lúc ấy dù hồ sơ còn mở, khối còn lại một dòng quan hệ. Ảnh do trình duyệt tải thẳng từ Zalo, nên bộ nhớ đệm của trình duyệt có thể còn giữ một lúc |
 | Mã người dùng Zalo của chủ nhà | Có, khi mời | Có, gắn với cuộc trò chuyện của ZL-2, để biết mời ai và để Hộp thư nhận ra người này |
 | Có Zalo không, đã là bạn chưa, ai tìm, lúc nào | Không | Có: điều biết gần nhất, không kèm tên hay ảnh Zalo |
 | Ai mời, lúc nào, kết quả | Không | Có |
@@ -290,13 +290,14 @@ thêm câu «Số này không có Zalo, …».
 - Suôn sẻ ở Liên hệ: lọc cột «Zalo» theo «Chưa tìm» → «…» › «Tìm trên Zalo» → hồ sơ mở, thấy tên, ảnh để đối chiếu → «Kết bạn» → lời chào → «Gửi lời mời» → «Đã mời kết bạn
   24/12 · [Tên]» → «Sau».
 - Suôn sẻ ở Bảng hàng: hồ sơ căn › Chủ nhà › «Ghi chủ nhà» → gõ tên, số → «Tìm trên Zalo» → đối chiếu → «Lưu» → «Kết bạn» trên dòng chủ nhà → như trên.
-- Biên: người đã tìm hôm trước thì «Kết bạn» ngay, không tìm lại; sửa số đang gõ thì kết quả cũ mất; lưu lúc còn «Đang tìm…» thì kết quả xuống dòng chủ nhà; người này nhiều số thì tìm số đầu; không phải chủ nhà của căn mình giữ thì không tìm, không mời.
+- Biên: người đã tìm hôm trước thì «Kết bạn» ngay, không tìm lại; sửa số đang gõ thì kết quả cũ mất; sửa số của chủ nhà đã ghi thì người của số cũ mất ngay, máy chủ của sàn nói điều biết về số mới, và không hỏi Zalo; lưu lúc còn «Đang tìm…» thì kết quả xuống dòng chủ nhà; người này nhiều số thì tìm số đầu; không phải chủ nhà của căn mình giữ thì không tìm, không mời.
 - Lỗi & quay lại: tìm không xong → «Chưa tìm được:» kèm lý do và «Tìm trên Zalo»; lời mời không đi → «Chưa đi:» kèm lý do, lời chào còn nguyên.
 
 ### 2. Kiểm kê màn
 
 | Màn | MỘT việc của màn | Vào từ / ra tới |
 |---|---|---|
+| inbox | Chủ nhà chưa nhắn tới: biết đã kết bạn với Zalo của sàn chưa, và mời ngay trong cuộc | Tìm tên chủ nhà / về danh sách |
 | contacts | Biết chủ nhà nào chưa kết bạn với Zalo của sàn, và mời từng người | Dải biểu tượng / hồ sơ liên hệ, «Sau» |
 | inventory | Phần «Chủ nhà» của hồ sơ căn: đối chiếu số với Zalo và mời kết bạn | Bấm một căn / đóng hồ sơ |
 
@@ -344,6 +345,22 @@ thêm câu «Số này không có Zalo, …».
 | ST-contacts-zalo-invited | contacts | Dấu dưới số, cột thành «Đã mời» | «Sau» |
 | ST-contacts-zalo-expired | contacts | Cột vẫn đọc được; chỗ nút là dòng có ổ khoá hết phiên | Nhờ Quản trị sàn |
 | ST-contacts-zalo-not-owner | contacts | Dòng có ổ khoá «Chỉ kết bạn được với chủ nhà của căn bạn giữ.»; cột «—», «…» không có «Tìm trên Zalo» | Ghi người ấy làm chủ nhà ở căn mình giữ |
+| ST-inbox-zalo-found-before | inbox | «Chưa kết bạn với Zalo của sàn.» thay «Đã thấy trên Zalo.», ở dòng danh sách và ở đáy cuộc; giữa khung «Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» | «Kết bạn» |
+| ST-inbox-zalo-friend | inbox | «Đã là bạn với Zalo của sàn.» | Không cần làm gì |
+| ST-inbox-zalo-asked-us | inbox | «Người này đã mời kết bạn với Zalo của sàn.» | «Kết bạn» |
+| ST-inbox-zalo-other-contact | inbox | Đã tìm ở màn khác: «Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.» hiện sẵn | «Tìm trên Zalo» |
+| ST-inbox-zalo-not-found | inbox | Đã tìm ở màn khác: «Số này không có Zalo, hoặc người ấy chặn tìm bằng số.» hiện sẵn | «Tìm trên Zalo» |
+| ST-inbox-zalo-greeting | inbox | Ô viết của cuộc là ô lời chào, có sẵn câu; không còn dòng «Enter để gửi, Shift+Enter xuống dòng» | «Gửi lời mời» hoặc «Thôi» |
+| ST-inbox-zalo-greeting-wrong | inbox | Như ở hồ sơ | Sửa rồi gửi |
+| ST-inbox-zalo-inviting | inbox | «Đang gửi…» trên nút; đồng nghiệp thấy «[Tên] đang gửi lời mời…» | Chờ |
+| ST-inbox-zalo-invited | inbox | «Đã mời kết bạn 24/12 · [Tên]» | Không mời lại được trong 30 ngày |
+| ST-inbox-zalo-invited-long-ago | inbox | «Đã mời kết bạn 20/11 · [Tên]» và nút tìm | «Tìm trên Zalo» |
+| ST-inbox-zalo-not-gone | inbox | «Chưa đi:» kèm lý do; lời chào còn nguyên | Bấm lần nữa, hoặc «Thôi» |
+| ST-inbox-zalo-invite-full | inbox | Dòng có ổ khoá «Hôm nay sàn đã hết lượt mời kết bạn.» thay nút | Để hôm sau |
+| ST-inbox-zalo-unclear | inbox | «Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.» | «Tìm trên Zalo» |
+| ST-inbox-zalo-still-unclear | inbox | «Zalo không cho biết lời mời trước đã đi chưa.» | «Kết bạn» |
+| ST-inbox-zalo-lost | inbox | «Chưa mời được: Zalo của sàn đang mất kết nối.» thay nút, nói sẵn; chữ đang soạn còn nguyên | Chờ tự nối lại |
+| ST-inbox-zalo-expired | inbox | «Chưa mời được: Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.» thay nút | Nhờ Quản trị sàn |
 <!-- UX-STATE-TABLE>>> -->
 
 Các trạng thái còn lại của khối (đang tìm, không thấy, lỗi, hết lượt, chưa đi, chưa rõ, quan hệ khác) ở Liên hệ dùng đúng khối và đúng câu của Bảng hàng.

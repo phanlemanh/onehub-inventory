@@ -7,12 +7,15 @@ import { useCallback, useState } from "react";
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Button } from "@/components/ui/button";
+import { usePermitted } from "@/modules/identity/ui";
 
 import { INBOX_COPY, lookupSentence, phoneTurn } from "./copy";
 import type { Lookup } from "./use-inbox";
 
 /** Where the lookups of one owner have come to: which of their numbers is next, and how the last one ended. */
 export type Search = { phone: number; busy: boolean; end?: Lookup };
+/** The number answered, and not with somebody to write to. */
+const isSpoken = (end: Lookup) => end === "not-found" || end === "attached" || end === "held";
 const NOT_ASKED: Search = { phone: 0, busy: false };
 /** The owner may have fewer numbers than when the place was remembered. */
 const placeOf = (phone: number, phones: number) => (phone < phones ? phone : 0);
@@ -31,9 +34,9 @@ export function useLookups(
     const put = (search: Search) => setSearches((all) => ({ ...all, [contactId]: search }));
     put({ phone, busy: true });
     const end = await find(contactId, phone);
-    // This number leads nowhere: the next press tries the next one.
-    const nowhere = end === "not-found" || end === "attached";
-    put({ phone: nowhere ? (phone + 1) % phones : phone, busy: false, end });
+    // This number has nothing more to say: the next press tries the next one.
+    const told = end === "found" || isSpoken(end);
+    put({ phone: told ? (phone + 1) % phones : phone, busy: false, end });
   };
   const lookUpHere = async (conversationId: string) => {
     if (of(conversationId).busy) return;
@@ -46,7 +49,7 @@ export function useLookups(
     (key: string) =>
       setSearches((all) => {
         const { end, ...search } = all[key] ?? NOT_ASKED;
-        return end === "not-found" || end === "attached" ? { ...all, [key]: search } : all;
+        return end && isSpoken(end) ? { ...all, [key]: search } : all;
       }),
     [],
   );
@@ -78,13 +81,14 @@ export function FindStatus({
   /** What to say whatever the last lookup came to. */
   instead?: string | undefined;
 }) {
+  const mayMerge = usePermitted()("mergeContacts");
   return (
     <>
       <p role="status" className="text-xs text-muted-foreground empty:hidden">
         {search.busy ? (
           <Working>{INBOX_COPY.finding}</Working>
         ) : (
-          (instead ?? (search.end && lookupSentence(search.end)))
+          (instead ?? (search.end && lookupSentence(search.end, mayMerge)))
         )}
       </p>
       {offered && !search.busy && phones > 1 ? (

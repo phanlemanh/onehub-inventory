@@ -32,7 +32,7 @@ case "${1:-}" in
   E1) $V $S/message-queue.test.ts $S/zalo-adapter.test.ts $S/channel-runner.test.ts $S/product-client.test.ts \
       $M/service-request.test.ts $M/service-http.test.ts \
       && loc "tin toi|mat ket noi" tests/db/hop-thu-viec.db.test.ts && canh E1 tin-toi ;;
-  E2) $V $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/copy.test.ts \
+  E2) $V $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/copy.test.ts $M/ui/inbox/conversation-list.test.tsx \
       && loc "tin toi|ngay va han|tim chu nha" tests/db/hop-thu-viec.db.test.ts tests/db/hop-thu-api.db.test.ts \
       && canh E2 tim ;;
   E3) $V $M/ui/inbox/use-inbox.test.tsx $M/inbox-http.test.ts src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts \
@@ -40,7 +40,8 @@ case "${1:-}" in
       tests/db/bang-quyen-api.db.test.ts \
       && loc "a locked person|a removed person|what would refuse the press" tests/db/hop-thu-viec.db.test.ts \
       && bash db/scripts/cach-ly.sh && canh E3 quyen ;;
-  E4) $V $M/ui/inbox/write-box.test.tsx $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/inbox-screen.test.tsx && canh E4 gui ;;
+  E4) $V $M/ui/inbox/write-box.test.tsx $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/drafts.test.tsx $M/ui/inbox/inbox-screen.test.tsx \
+      && loc "ten nguoi viet" tests/db/hop-thu.db.test.ts && canh E4 gui ;;
   E5) $V $S/task-table.test.ts $S/service-loop.test.ts $S/zalo-adapter.test.ts $M/service-request.test.ts \
       && loc "nhieu nhat mot lan|cung luc" tests/db/hop-thu-viec.db.test.ts && canh E5 khong-di ;;
   E6) $V $M/ui/inbox/use-inbox.test.tsx && loc "Xong" tests/db/hop-thu-viec.db.test.ts && canh E6 xong-ghi-chu ;;
@@ -50,13 +51,15 @@ case "${1:-}" in
   E9) $V tests/zalo-khong-gui.test.ts $S/log.test.ts $S/fault.test.ts \
       && loc "theo lien he|vai cua dich vu|ngay va han" tests/db/hop-thu.db.test.ts tests/db/hop-thu-viec.db.test.ts \
       && $VDB tests/db/xoa-du-lieu-khong-sot.db.test.ts && canh E9 du-lieu ;;
-  E10) $V $M/ui $M/conversation.test.ts src/components/templates/fill-frame.test.tsx tests/hop-thu-trang.test.tsx tests/permission-page.test.tsx \
+  E10) $V $M/ui $M/conversation.test.ts src/components/templates/fill-frame.test.tsx tests/hop-thu-trang.test.tsx \
       tests/ap-0312/thanh-duoi-vai.test.ts tests/mot-cho-cai-dat.test.ts tests/cot-trai-mot-kieu.test.tsx \
       && loc "no number of an owner is in what goes to the screen" tests/db/hop-thu-api.db.test.ts \
       && npx playwright test tests/e2e/hop-thu.spec.ts \
       && python3 tools/proof_gate/check.py --root . && make ontology && node "$R/pha.mjs" E10 ;;
   E11) $V tests/hop-thu-thu-that.test.ts && node "$R/doc-thu-that.mjs" ;;
-  E12) $V src/modules/listings/kept-units.test.ts && canh E12 can ;;
+  E12) $V src/modules/listings/kept-units.test.ts $M/ui/inbox/drafts.test.tsx $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/inbox-screen.test.tsx $M/inbox-http.test.ts \
+      tests/bao-doi-phien.test.tsx tests/hop-thu-chu-the.test.tsx \
+      && canh E12 can ;;
   # The frames E10U judges.
   anh) HOP_THU_ANH="$PWD/.acceptance-runs/hop-thu-doc-va-tra-loi/e10u" ZALO_RANG=anh.pw.ts \
       npx playwright test -c "$R/playwright.config.ts" ;;

@@ -151,7 +151,9 @@ export async function readRelation(
 ): Promise<{ offer: ZaloOffer | null; relation: RelationView } | null> {
   const inbox = await readInboxState(client);
   if (!inbox) return null;
-  const relation = (await relationsOn(client, inbox.account, [contactId]))[contactId];
+  // The state still names the account of before after a disconnection: nothing of it is anybody's to read then.
+  const account = inbox.channel.state === "not-connected" ? null : inbox.account;
+  const relation = (await relationsOn(client, account, [contactId]))[contactId];
   return relation ? { offer: await offerOf(client, inbox), relation } : null;
 }
 
@@ -171,12 +173,21 @@ async function apart<T>(client: DbClient, read: () => Promise<T>): Promise<T | "
 
 /** What a page of contacts reads beside its list, in the page's own transaction: a failure here never closes the page. */
 export async function readZaloPeople(client: DbClient): Promise<ZaloPeople | null> {
+  const inbox = await apart(client, () => readInboxState(client));
+  return inbox === "failed" ? null : zaloPeopleOf(client, inbox);
+}
+
+/** The same, for whoever has read the state of the inbox already; of the owners named, when a list is given. */
+export async function zaloPeopleOf(
+  client: DbClient,
+  inbox: InboxState | null,
+  contactIds?: readonly string[],
+): Promise<ZaloPeople | null> {
   const known = await apart(client, async () => {
-    const inbox = await readInboxState(client);
     const offer = await offerOf(client, inbox);
     return offer && { offer, account: inbox!.account };
   });
   if (!known || known === "failed") return null;
-  const relations = await apart(client, () => relationsOn(client, known.account));
+  const relations = await apart(client, () => relationsOn(client, known.account, contactIds));
   return { offer: known.offer, relations: relations === "failed" ? null : relations };
 }

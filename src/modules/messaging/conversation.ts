@@ -4,6 +4,7 @@ import type { KeptUnit } from "@/modules/listings";
 
 import type { LockView } from "./lock";
 import type { InCharge } from "./places";
+import type { RelationView, ZaloOffer } from "./relation";
 
 export type NotSentReason =
   "refused" | "offline" | "waited" | "not-allowed" | "wrong-account" | "number-changed";
@@ -99,8 +100,18 @@ export type InboxView = {
   /** Messages of someone not recognised yet are being kept. */
   held: boolean;
   dayHasRoom: boolean;
+  /** What inviting an owner needs; absent while the brokerage is not connected (row ZL-4). */
+  offer?: ZaloOffer;
   conversations: ConversationRow[];
-  owners: { contactId: string; name: string; units: string[]; phones: number; found: boolean }[];
+  owners: {
+    contactId: string;
+    name: string;
+    units: string[];
+    phones: number;
+    found: boolean;
+    /** What is known of them on the network, while no conversation of theirs has a message (row ZL-4). */
+    relation?: RelationView;
+  }[];
 };
 
 export type ConversationView = Omit<ConversationRow, "last" | "lastAt" | "givenBy"> & {

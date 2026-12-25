@@ -22,6 +22,7 @@ const UNITS = "src/modules/listings/kept-units.ts";
 const BOX = "src/modules/messaging/ui/inbox/write-box.tsx";
 const DRAFTS = "src/modules/messaging/ui/inbox/drafts.tsx";
 const FEED = "src/modules/messaging/ui/inbox/use-inbox.ts";
+const SCREEN = "src/modules/messaging/ui/inbox/inbox-screen.tsx";
 const LINKS = "src/modules/sharing/list-share-links.ts";
 const WORK = "messaging_service_work";
 const PLACE = "messaging_place_task";
@@ -130,7 +131,15 @@ const BREAKS: Record<string, Break> = {
   "E3 người bị khoá còn thấy chữ đang mở": {
     scene: "chuyển căn",
     want: ["a locked person still reads what was open"],
-    files: [[FEED, 'if (why === "signed-out") return this.signedOut(of);', ""]],
+    // Both guards: what was read is dropped, and the screen draws none of it.
+    files: [
+      [
+        FEED,
+        'if (why === "signed-out" || why === "forbidden") return this.shutOut(of, why);',
+        "",
+      ],
+      [SCREEN, 'if (problem === "signed-out") return', 'if (!inbox && problem === "signed-out") return'],
+    ],
   },
   "E4 bỏ mã yêu cầu duy nhất": {
     scene: "một lần bấm",
@@ -329,6 +338,33 @@ const BREAKS: Record<string, Break> = {
         DRAFTS,
         "if (text) this.texts.set(key, text);",
         "localStorage.setItem(key, text);\n    if (text) this.texts.set(key, text);",
+      ],
+    ],
+  },
+  "E12 cửa không so chủ của thẻ": {
+    scene: "người khác đăng nhập ở thẻ khác",
+    want: ["sent as another person"],
+    files: [
+      [
+        "src/modules/messaging/inbox-http.ts",
+        "if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))",
+        'if (drawnFor === "nobody")',
+      ],
+    ],
+  },
+  "E12 đăng xuất mà không báo thẻ khác": {
+    scene: "người khác đăng nhập ở thẻ khác",
+    want: ["words of the person before"],
+    files: [["src/app/login/sign-out.ts", "      tellSessionChanged();\n", ""]],
+  },
+  "E12 chủ của thẻ không mang sàn": {
+    scene: "đổi sàn ngay trên Hộp thư",
+    want: ["the inbox of the other company never came"],
+    files: [
+      [
+        "src/app/(app)/layout.tsx",
+        "tabOwner(session.userId, session.company.id)",
+        'tabOwner(session.userId, "")',
       ],
     ],
   },

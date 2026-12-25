@@ -2,7 +2,7 @@
 
 // The greeting of one invitation (row ZL-4): it opens with a sentence, the person reads or changes it, and one press sends it to
 // the one owner it was opened for (SP-3). Only leaving through its own button or Escape drops words, and it asks first.
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useRecordAsk } from "@/components/candidate/data-region";
 import { TouchTarget } from "@/components/candidate/touch-target";
@@ -26,6 +26,7 @@ export function GreetingBox({
   sending,
   problem,
   locked,
+  main = false,
   onSend,
   onCancel,
 }: {
@@ -37,6 +38,8 @@ export function GreetingBox({
   problem?: string | undefined;
   /** Nobody can be invited now: said in place of the button, the words stay. */
   locked?: string | undefined;
+  /** Its send is the main button of the place; a record has another one. */
+  main?: boolean;
   onSend: (greeting: string) => void;
   /** The box closes and nothing is sent. */
   onCancel: () => void;
@@ -48,10 +51,15 @@ export function GreetingBox({
   const [pressed, setPressed] = useState(false);
   const [edited, setEdited] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const whole = useRef<HTMLDivElement>(null);
   const { ask, dialog } = useRecordAsk();
 
   const wrong = greetingProblem(words);
   const said = pressed && wrong ? PERSON_COPY[wrong] : edited ? undefined : problem;
+  // Its button and what went wrong are read without scrolling, also where the box opens at the foot of the record.
+  useEffect(() => {
+    whole.current?.scrollIntoView?.({ block: "nearest" });
+  }, [said, locked]);
   const dirty = words !== opened && !sending;
   const leave = {
     dirty,
@@ -80,7 +88,12 @@ export function GreetingBox({
 
   return (
     <>
-      <div data-slot="zalo-greeting" className="flex flex-col gap-2" onKeyDown={onKeyDown}>
+      <div
+        ref={whole}
+        data-slot="zalo-greeting"
+        className="flex flex-col gap-2"
+        onKeyDown={onKeyDown}
+      >
         <InputGroup>
           <InputGroupTextarea
             // Opened by a press on the button that gives it its place: the words are what the person came for.
@@ -118,7 +131,7 @@ export function GreetingBox({
                 <TouchTarget phoneOnly>
                   <InputGroupButton
                     size="sm"
-                    variant="secondary"
+                    variant={main ? "default" : "secondary"}
                     disabled={sending}
                     focusableWhenDisabled
                     onClick={send}

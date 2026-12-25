@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Row ZL-3 (AC-1, AC-4, AC-5, AC-8): the inbox screen for whoever gives conversations, for the one they are given to, and for the
 // keeper of a unit. The parts have tests of their own; here they stand in the screen.
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -104,6 +104,10 @@ let answers: Record<string, object | number>;
 let refusals: Record<string, object>;
 /** The doors that have not answered yet. */
 let silent: Set<string>;
+/** The doors the network does not reach. */
+let down: Set<string>;
+/** For whom the calls said that their tab was drawn, and who it was drawn for. */
+let drawnFor: { said: Set<string | null>; is: Set<string> };
 const API = "/api/v1/messaging";
 const goTo = (path: string) => {
   address.path = path;
@@ -115,6 +119,8 @@ beforeEach(() => {
   calls = [];
   refusals = {};
   silent = new Set();
+  down = new Set();
+  drawnFor = { said: new Set(), is: new Set() };
   answers = { "GET /inbox": list(ROWS) };
   for (const { id, inCharge } of ROWS)
     answers[`GET /inbox/${id.slice(2)}`] = talk(id.slice(2), inCharge);
@@ -124,7 +130,9 @@ beforeEach(() => {
     const call = { method: init.method ?? "GET", path: path.slice(API.length) };
     calls.push({ ...call, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
     const door = `${call.method} ${call.path}`.replace(/\?conversation=[^&]*$/, "");
+    drawnFor.said.add(new Headers(init.headers).get("x-tab-owner"));
     if (silent.has(door)) return new Promise<Response>(() => {});
+    if (down.has(door)) throw new TypeError("Failed to fetch");
     if (refusals[door]) return Response.json(refusals[door], { status: 409 });
     const answer = door.endsWith("/here") ? (answers[door] ?? { others: [] }) : answers[door];
     return typeof answer === "object"
@@ -134,23 +142,36 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  // Of every case here: no call goes out without saying it.
+  expect(drawnFor.said).toEqual(drawnFor.is);
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
 const pass = (ms = 0) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
-async function open(path: string, role: Role | readonly Role[], me: string) {
-  address.path = path;
-  render(
+const shell = (role: Role | readonly Role[], me: string, beside?: ReactNode) => {
+  drawnFor.is.add(me);
+  return (
     <SessionRoles roles={typeof role === "string" ? [role] : [...role]}>
       <InboxDrafts owner={me}>
+        {beside}
         <InboxScreen me={me} />
       </InboxDrafts>
-    </SessionRoles>,
+    </SessionRoles>
   );
+};
+let page: ReturnType<typeof render>;
+async function open(path: string, role: Role | readonly Role[], me: string) {
+  address.path = path;
+  page = render(shell(role, me));
   await pass();
 }
+/** The page is drawn anew for somebody else, in the same place. */
+const again = async (me: string, role: Role) => {
+  page.rerender(shell(role, me));
+  await pass();
+};
 const listed = () =>
   screen
     .queryAllByRole("link")
@@ -165,6 +186,10 @@ const press = (name: string) =>
 const pick = async (name: string) => {
   const kind = screen.getByRole("combobox", { name: LABELS.ContactTypes.pref });
   await act(async () => void fireEvent.click(kind));
+  await choose(name);
+};
+/** In a box that is open. */
+const choose = async (name: string) => {
   await pass();
   const option = screen.getByRole("option", { name });
   await act(async () => {
@@ -398,6 +423,71 @@ it("the list is read again at once when the open conversation is no longer there
   nothingRead();
 });
 
+it("the conversation went to somebody else and the network fails: its row is gone too, not only its messages", async () => {
+  answers["GET /inbox"] = list([row("a", [F]), row("c", [F])]);
+  await open("/inbox/a?conversation=t-a", "ListAgent", "f");
+  answers["GET /inbox/a"] = 404;
+  down.add("GET /inbox");
+  await pass(3_000);
+  down.add("GET /inbox/a");
+  await pass(15_000);
+  expect(listed()).toEqual(["c"]);
+  expect(screen.queryByRole("log")).toBeNull();
+});
+
+it("a team lead who lost every role, and then the network fails: nothing comes back", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox"] = 403;
+  answers["GET /inbox/a"] = 403;
+  await pass(15_000);
+  for (const door of ["GET /inbox", "GET /inbox/a"]) down.add(door);
+  await pass(15_000);
+  nothingRead();
+  expect(listed()).toEqual([]);
+});
+
+it("another person signs in on the same page: the card of the call, the typed words and the list of the one before are gone", async () => {
+  await leadAtTheCard();
+  for (const door of ["GET /inbox", "GET /inbox/a"]) silent.add(door);
+  await again("h", "TeamLead");
+  nothingRead();
+  expect(listed()).toEqual([]);
+  expect(document.body.innerHTML).not.toContain("viết dở");
+});
+
+const ELSE = { error: "conflict", why: "another-owner" };
+it.each([
+  ["the card of the call", "GET /conversations/t-a/unlock"],
+  ["who else has it open", "POST /conversations/t-a/here"],
+  ["whom it can be given to", "GET /conversations/assignees"],
+  ["the press that gives it", "POST /conversations/t-a/assignment"],
+  ["the press that says somebody was called", "POST /conversations/t-a/unlock"],
+])(
+  "%s is asked with another person's session: everything goes, and the page is loaded anew",
+  async (_what, door) => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    answers["GET /conversations/assignees"] = { people: [{ userId: "f", name: "[Tên] F" }] };
+    await leadAtTheCard();
+    await press(UNLOCK_COPY.unsure);
+    refusals[door] = ELSE;
+    if (door.endsWith("/here")) await pass(10_000);
+    if (door.endsWith("/unlock")) await press(UNLOCK_COPY.open);
+    if (door === "POST /conversations/t-a/unlock") await press(UNLOCK_COPY.yes);
+    if (door.includes("assign")) await act(async () => void fireEvent.click(giveBox()!));
+    if (door.endsWith("/assignment")) await choose("[Tên] F");
+    await pass();
+    expect(calls.some((c) => `${c.method} ${c.path}` === door)).toBe(true);
+    nothingRead();
+    expect(listed()).toEqual([]);
+    expect(document.body.innerHTML).not.toContain("viết dở");
+    expect(reload).toHaveBeenCalledOnce();
+    const asked = calls.length;
+    await pass(30_000);
+    expect(calls, "a tab of somebody else goes on asking").toHaveLength(asked);
+  },
+);
+
 it("locked out of the brokerage meanwhile: nothing that was read stays, the words do", async () => {
   await leadAtTheCard();
   answers["GET /inbox"] = 401;
@@ -469,14 +559,7 @@ it("signed out with an invitation being written: its words are called a greeting
     return <Button onClick={() => write("Em chào chị")}>greet</Button>;
   }
   answers["GET /inbox"] = 401;
-  render(
-    <SessionRoles roles={["TeamLead"]}>
-      <InboxDrafts owner="g">
-        <Greet />
-        <InboxScreen me="g" />
-      </InboxDrafts>
-    </SessionRoles>,
-  );
+  render(shell("TeamLead", "g", <Greet />));
   await press("greet");
   await pass();
   expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("Em chào chị");
@@ -507,6 +590,24 @@ it("a team lead who keeps no unit of the owner looks them up again from the conv
     { contactId: "a", phone: 0 },
   ]);
 });
+
+it.each([
+  ["TeamLead", "Gọi hỏi lại; đúng là một người thì gộp hai liên hệ."],
+  ["ListAgent", `Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`],
+] as const)(
+  "the person found belongs to another contact: a %s reads what they can do",
+  async (role, says) => {
+    const owner = { contactId: "v", name: "[Tên] V", units: [], phones: 1, found: false };
+    answers["GET /inbox"] = list(ROWS, { owners: [owner] });
+    answers["POST /find"] = { taskId: "t1" };
+    answers["GET /tasks/t1"] = { state: "done", why: "attached" };
+    await open("/inbox", role, "g");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "[Tên] V" } });
+    await press(FINDS);
+    await pass(2_000);
+    expect(text()).toContain(`Người này đang gắn với một liên hệ khác của sàn. ${says}`);
+  },
+);
 
 it("a lookup needs a number: a team lead is told when the owner has none", async () => {
   answers["GET /inbox/a"] = talk("a", [D], { ...LOCKED, find: { phones: 0 } });
@@ -740,6 +841,21 @@ it.each([
     expect(button(FINDS)).toBeTruthy();
   },
 );
+
+it("another person signs in while a lookup is on its way: what it came to is not theirs to read", async () => {
+  answers["POST /find"] = { taskId: "t1" };
+  answers["GET /tasks/t1"] = { state: "going" };
+  const asked = {
+    name: "[Tên] X",
+    sender: { saved: true, claim: "unchecked", find: true },
+  } as const;
+  await openUnknown({ ...asked, correctable: true });
+  await press(FINDS);
+  await again("h", "TeamLead");
+  answers["GET /tasks/t1"] = { state: "done", why: "not-found" };
+  await pass(3_000);
+  expect(text()).not.toContain(lookupSentence("not-found")!);
+});
 
 it("no lookups left today stands where the button would be", async () => {
   answers["GET /inbox"] = list([unknownRow()], { dayHasRoom: false });

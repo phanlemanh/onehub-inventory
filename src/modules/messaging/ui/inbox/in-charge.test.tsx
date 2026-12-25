@@ -8,7 +8,9 @@ import { LABELS } from "@/generated/labels";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import type { InCharge } from "../../places";
+import { Drafts } from "./drafts";
 import { givenTo, InChargeBox, inChargeNames } from "./in-charge";
+import { askFor } from "./press";
 
 const notifyResult = vi.fn<(said: { message: string; undo?: () => void }) => void>();
 vi.mock("@/components/templates/notify", () => ({
@@ -23,9 +25,14 @@ const PEOPLE = [
   { userId: "d", name: "[Tên] D" },
 ];
 const NOBODY = "Không giao cho ai";
+const ASK = askFor(new Drafts("g A"), () => {});
 const UNASSIGNED = LABELS.UnassignedConversations.pref;
 
-type Call = { path: string; body: { requestId: string; to: string | null; seen: string | null } };
+type Call = {
+  by: string | null;
+  path: string;
+  body: { requestId: string; to: string | null; seen: string | null };
+};
 let given: Call[] = [];
 let lists = 0;
 let list: () => Promise<Response>;
@@ -50,7 +57,11 @@ beforeEach(() => {
       lists += 1;
       return list();
     }
-    given.push({ path, body: JSON.parse(String(init.body)) });
+    given.push({
+      by: new Headers(init.headers).get("x-tab-owner"),
+      path,
+      body: JSON.parse(String(init.body)),
+    });
     return (answers.length > 1 ? answers.shift()! : answers[0]!)();
   });
 });
@@ -68,9 +79,9 @@ const talk = (more: Partial<Talk> = {}): Talk => ({
   assignment: null,
   ...more,
 });
-const ui = (of: Talk, role: Role = "TeamLead") => (
+const ui = (of: Talk, role: Role = "TeamLead", ask = ASK) => (
   <SessionRoles roles={[role]}>
-    <InChargeBox talk={of} onChanged={onChanged} />
+    <InChargeBox talk={of} ask={ask} onChanged={onChanged} />
   </SessionRoles>
 );
 const box = () => screen.getByRole("combobox", { name: LABELS.ContactOwnerMember.pref });
@@ -167,6 +178,29 @@ describe("choosing", () => {
     expect(told().at(-1)).toBe("Đã giao cuộc này cho [Tên] F.");
     expect(notifyResult.mock.calls.at(-1)![0].undo).toBeUndefined();
     expect(onChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it("«Hoàn tác» pressed after somebody else signed in still says who gave it: the door refuses it", async () => {
+    const of = talk({ assignedTo: "f", assignment: "a0", inCharge: [D, F] });
+    const { rerender } = render(
+      ui(
+        of,
+        "TeamLead",
+        askFor(new Drafts("g A"), () => {}),
+      ),
+    );
+    await choose("[Tên] E");
+    rerender(
+      ui(
+        talk(),
+        "TeamLead",
+        askFor(new Drafts("h A"), () => {}),
+      ),
+    );
+    answers = [refused("another-owner")];
+    vi.stubGlobal("location", { reload: vi.fn() });
+    await act(async () => notifyResult.mock.calls[0]![0].undo!());
+    expect(given.map((call) => call.by)).toEqual(["g A", "g A"]);
   });
 
   it("an undo that came too late changes nothing and names who has it now", async () => {

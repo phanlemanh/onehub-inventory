@@ -8,7 +8,9 @@ import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
+import { Drafts } from "./drafts";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
+import { askFor } from "./press";
 import { Unlock } from "./unlock";
 
 const notifyResult = vi.fn<(said: { message: string }) => void>();
@@ -16,6 +18,7 @@ vi.mock("@/components/templates/notify", () => ({
   notifyResult: (said: { message: string }) => notifyResult(said),
 }));
 
+const ASK = askFor(new Drafts("g A"), () => {});
 const NOW = new Date("2026-12-25T05:00:00.000Z");
 const CARD = {
   name: "[Tên] A",
@@ -62,7 +65,7 @@ afterEach(() => {
 const show = (role: Role = "TeamLead") =>
   render(
     <SessionRoles roles={[role]}>
-      <Unlock conversationId="t" now={NOW} onChanged={onChanged} />
+      <Unlock conversationId="t" ask={ASK} now={NOW} onChanged={onChanged} />
     </SessionRoles>,
   );
 const pass = (ms = 0) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));

@@ -7,6 +7,7 @@ import {
   type Relation,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import {
+  endOfInvitation,
   SessionEnded,
   SessionRefused,
   ZaloRefused,
@@ -32,10 +33,6 @@ const REFUSED_STATUS = [401, 403];
 const LIBRARY_ERROR = "ZcaApiError";
 /** Zalo's number for «nobody with this phone number». */
 const NOBODY = 216;
-/** Its numbers for an invitation, from the library's note on sendFriendRequest: friends already, or they had asked us. */
-const FRIENDS_NOW = [225, 222];
-/** From the same note: this person blocks us. */
-const BLOCKED = 215;
 /** Where Zalo keeps pictures. A picture from anywhere else is left out. */
 const PICTURE_HOSTS = [".zadn.vn", ".zdn.vn"];
 const KINDS = new Map<unknown, "photo" | "file" | "voice" | "sticker">([
@@ -135,7 +132,9 @@ function requests(
       log("friendship", { isFriend, isRequested, isRequesting });
       if (isFriend === 1) return "friend";
       if (isRequesting === 1) return "asked";
-      return isRequested === 1 ? "asked-us" : "none";
+      if (isRequested === 1) return "asked-us";
+      // Strangers only when Zalo says all three: one it left out may be the one that matters.
+      return isFriend === 0 && isRequested === 0 && isRequesting === 0 ? "none" : "unknown";
     } catch {
       return "unknown"; // the person was found; only the friendship is not known
     }
@@ -162,9 +161,7 @@ function requests(
       } catch (error) {
         const code = numberOf(error);
         if (code === null) throw error;
-        if (FRIENDS_NOW.includes(code)) return { now: "friend" };
-        // As for a message: a number nobody explains does not say that the invitation stayed behind.
-        throw code === BLOCKED ? new ZaloRefused(code) : new ZaloFault("zalo", code);
+        return endOfInvitation(code);
       }
     },
     async findUser(phone, card) {

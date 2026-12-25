@@ -15,11 +15,14 @@ vi.mock("@/modules/listings/server", () => ({
 }));
 
 import { createUnlockHandlers, type UnlockHandlers } from "./unlock-http";
+import { ANOTHER_OWNER, TAB_OWNER, tabOwner } from "./tab-owner";
 
 const ID = "22222222-2222-4222-8222-222222222222";
-const request = (body?: unknown) =>
+type Headers = Record<string, string>;
+const request = (body?: unknown, headers: Headers = {}) =>
   new Request("http://localhost/api/v1/messaging/conversations", {
     method: body === undefined ? "GET" : "POST",
+    headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 const CALLED = { requestId: ID, number: ID };
@@ -44,9 +47,9 @@ function harness(answer: unknown, door: unknown = OPEN) {
   });
   return { h, asked, query };
 }
-const DOORS: [string, (h: UnlockHandlers) => Promise<Response>][] = [
-  ["card", (h) => h.card(request(), ID)],
-  ["confirm", (h) => h.confirm(request(CALLED), ID)],
+const DOORS: [string, (h: UnlockHandlers, by?: Headers) => Promise<Response>][] = [
+  ["card", (h, by) => h.card(request(undefined, by), ID)],
+  ["confirm", (h, by) => h.confirm(request(CALLED, by), ID)],
 ];
 
 describe.each(DOORS)("%s", (_name, call) => {
@@ -55,6 +58,19 @@ describe.each(DOORS)("%s", (_name, call) => {
     expect((await call(h)).status).toBe(403);
     expect(asked).toHaveBeenCalledExactlyOnceWith(expect.any(Request), "unlockConversation");
     expect(query).not.toHaveBeenCalled();
+  });
+  it("a tab drawn for another person, or for another company of theirs: refused, and no query", async () => {
+    for (const drawn of [tabOwner("somebody", "c"), tabOwner("u", "another")]) {
+      const { h, query } = harness({ why: "changed" });
+      const res = await call(h, { [TAB_OWNER]: drawn });
+      expect([res.status, await res.json()]).toEqual([
+        409,
+        { error: "conflict", why: ANOTHER_OWNER },
+      ]);
+      expect(query).not.toHaveBeenCalled();
+    }
+    const own = await call(harness({ why: "changed" }).h, { [TAB_OWNER]: tabOwner("u", "c") });
+    expect(await own.json()).toEqual({ error: "conflict", why: "changed" });
   });
   it.each(["no-sure-number", "another-person", "look-first", "changed"])(
     "says that it is refused as «%s»",

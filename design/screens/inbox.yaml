@@ -13,13 +13,15 @@ nut:
     addInternalNote,
     changeConversationStatus,
     findOwnerOnZalo,
+    sendFriendInvitation,
     assignConversation,
     saveSenderAsContact,
     unlockConversation,
   ]
 nut_chung: []
 # The state of the brokerage's Zalo comes through a narrow door of this row (AC-8), not as a MessagingChannel.
-hien: [Conversation, ConversationEntry, Listing, Contact]
+# MessagingRelation: how the Zalo of the brokerage stands with an owner nobody spoke with yet (row ZL-4).
+hien: [Conversation, ConversationEntry, Listing, Contact, MessagingRelation]
 # The state tables of _acceptance/hop-thu-doc-va-tra-loi/design.md and, from none-unassigned on, hop-thu-giao-va-quyen/design.md.
 states:
   - loading
@@ -74,3 +76,21 @@ states:
   - call-card
   - call-without-number
   - late-number
+  # An owner without a message and the invitation to be friends (row ZL-4, the state table of
+  # _acceptance/so-co-zalo-va-ket-ban/design.md).
+  - zalo-found-before
+  - zalo-friend
+  - zalo-asked-us
+  - zalo-other-contact
+  - zalo-not-found
+  - zalo-greeting
+  - zalo-greeting-wrong
+  - zalo-inviting
+  - zalo-invited
+  - zalo-invited-long-ago
+  - zalo-not-gone
+  - zalo-invite-full
+  - zalo-unclear
+  - zalo-still-unclear
+  - zalo-lost
+  - zalo-expired

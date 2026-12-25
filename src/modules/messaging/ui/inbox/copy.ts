@@ -28,7 +28,8 @@ const SOMEBODY = "Người này";
 export const whoWrites = (of: { sender?: Sender }) => (of.sender ? SOMEBODY : OWNER);
 const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
 const FIND = `Tìm trên ${ZALO}`;
-const FOUND_SILENT = `Đã thấy trên ${ZALO}. ${OWNER} nhắn tới ${OURS} thì tin hiện ở đây.`;
+const WILL_WRITE = `${OWNER} nhắn tới ${OURS} thì tin hiện ở đây.`;
+const FOUND_SILENT = `Đã thấy trên ${ZALO}. ${WILL_WRITE}`;
 const NOT_CONNECTED = `${LABELS.Company.pref} chưa nối ${ZALO}`;
 const NO_LONGER_MINE = `Bạn không còn giữ ${NOUN} của chủ nhà này.`;
 const DAY_FULL = `${TODAY} sàn đã hết lượt tìm trên ${ZALO}.`;
@@ -64,9 +65,12 @@ export const INBOX_COPY = {
   held: `Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «${FIND}».`,
 
   others: `${OWNER} chưa có cuộc trò chuyện`,
+  /** They have one already, and a message from someone unknown may be theirs too. */
+  otherNumbers: `${OWNER} còn số khác để tìm`,
   find: FIND,
   finding: "Đang tìm…",
   foundSilent: FOUND_SILENT,
+  willWrite: WILL_WRITE,
   dayFull: DAY_FULL,
   dayFullTomorrow: "Mai tìm lại rồi nhắn.",
   noPhone: `${LABELS.Contact.pref} này chưa có số điện thoại để tìm.`,
@@ -266,22 +270,30 @@ export function noFindSentence(channel: ChannelState, dayHasRoom: boolean): stri
   }
 }
 
+/** The owner has another person on the chat app already: nobody is told to merge, a call comes first (row ZL-3). */
+export const OTHER_PERSON = `Số này đã gắn với một người ${ZALO} khác. Gọi để kiểm.`;
+const ELSEWHERE = "Người này đang gắn với một liên hệ khác của sàn.";
+/** The lookup came to somebody of another contact. Whoever may merge contacts is not sent to a colleague (row ZL-3). */
+export const attachedSentence = (mayMerge: boolean) =>
+  mayMerge
+    ? `${ELSEWHERE} Gọi hỏi lại; đúng là một người thì gộp hai liên hệ.`
+    : `${ELSEWHERE} Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`;
+
 const LOOKUP: Record<Exclude<Lookup, "found">, string> = {
   refused: `Chưa tìm được: ${ZALO} từ chối lần tìm này.`,
   offline: `Chưa tìm được: ${NOT_DONE.offline}`,
   waited: `Chưa tìm được: ${NOT_DONE.waited}`,
-  "not-allowed": `Chưa tìm được: ${NOT_DONE["not-allowed"]}`,
-  "wrong-account": `Chưa tìm được: ${NOT_DONE["wrong-account"]}`,
-  unsupported: `Chưa tìm được: ${NOT_DONE.unsupported}`,
   unclear: `Chưa tìm được: ${ZALO} không trả lời.`,
   "not-found": `Số này không có ${ZALO}, hoặc người ấy chặn tìm bằng số.`,
-  attached: `Người này đang gắn với một liên hệ khác của sàn. Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`,
+  attached: attachedSentence(false),
+  held: OTHER_PERSON,
   "day-full": DAY_FULL,
   forbidden: NO_LONGER_MINE,
   "signed-out": `${FRAME_COPY.sessionExpired.title}. Bạn đăng nhập lại rồi tìm.`,
   error: "Chưa tìm được. Bạn thử lại.",
 };
-export const lookupSentence = (end: Lookup) => (end === "found" ? null : LOOKUP[end]);
+export const lookupSentence = (end: Lookup, mayMerge = false) =>
+  end === "found" ? null : end === "attached" ? attachedSentence(mayMerge) : LOOKUP[end];
 
 export const gapSentence = ({ from, to }: NonNullable<InboxView["gap"]>, now: Date) =>
   `${OURS} mất kết nối từ ${moment(from, now)} tới ${moment(to, now)}, có thể thiếu tin.`;

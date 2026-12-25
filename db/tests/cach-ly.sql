@@ -864,12 +864,13 @@ insert into ham_cho_phep values
   -- 072_hop_thu_zalo.sql (hàng ZL-2): a person of the session places one task for one person, reads how it ended, links what
   -- was found to a contact, and reads how the connection is; the conversations follow a contact that is merged or erased.
   -- Company and person from the session (the owner approved the plan that names them at Gate 1.5, 2026-12-24). The case
-  -- hop-thu-theo-san holds them.
+  -- hop-thu-theo-san holds them. The last one runs by trigger only: a message or a note carries the name of its writer.
   ('app.messaging_place_task', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
   ('app.messaging_read_task', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
   ('app.messaging_state', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
   ('app.messaging_link_found', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
   ('app.messaging_follow_contact', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
+  ('app.messaging_author_name', 'quy_hang_identity', 'hop-thu-doc-va-tra-loi#d-20261225T084053Z-72'),
   -- 073_quan_he_zalo.sql (hàng ZL-4): the names of who looked an owner up or invited them, of the session's company, for a
   -- person who may look one up; the owner approved the plan that names it at Gate 1.5 (2026-12-24). The case
   -- quan-he-zalo-theo-san holds it.
@@ -915,8 +916,9 @@ begin
       and (has_function_privilege('quy_hang_app', p.oid, 'EXECUTE')
            or exists (select from pg_trigger t
                       where t.tgfoid = p.oid and not t.tgisinternal
-                        and (has_table_privilege('quy_hang_app', t.tgrelid, 'INSERT')
-                             or has_table_privilege('quy_hang_app', t.tgrelid, 'UPDATE')
+                        -- A right on one column is enough to run the trigger.
+                        and (has_any_column_privilege('quy_hang_app', t.tgrelid, 'INSERT')
+                             or has_any_column_privilege('quy_hang_app', t.tgrelid, 'UPDATE')
                              or has_table_privilege('quy_hang_app', t.tgrelid, 'DELETE'))))
     order by 1
   loop
