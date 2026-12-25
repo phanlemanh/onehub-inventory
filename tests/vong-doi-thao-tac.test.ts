@@ -87,6 +87,10 @@ const PARTS = [
   "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
   // Row ZL-4: the owner's answer of 25/12 holds what is known of an owner on the chat app, seen only by who keeps the unit.
   "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
+  // Row ZL-3 names the owner's answer of row ZL-5: who sees no entry of a conversation.
+  "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl",
+  // Row ZL-6: what a machine read of a reply, what was recorded from it, and the switch of the brokerage.
+  "_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -244,10 +248,20 @@ describe("may-thay-man-hien", () => {
       // Row 18a: the handover screen shows the handovers of the locked people.
       handover: ["MemberHandover"],
       // Row ZL-1: the brokerage's own channel, its connection and the scan of its code.
-      "company-zalo": ["MessagingChannel"],
+      // Row ZL-6: the switch that lets a machine read what owners reply.
+      "company-zalo": ["MessagingChannel", "OwnerReplyReading"],
       // Row ZL-2. Row ZL-3: somebody unknown is saved as a contact from here, in the fields of one. Row ZL-4: the invitation of an
-      // owner nobody spoke with.
-      inbox: ["Contact", "Conversation", "ConversationEntry", "MessagingRelation"],
+      // owner nobody spoke with. Row ZL-6: what a machine understood of a reply, what is recorded from it, and the unit nobody
+      // keeps, to be taken from here.
+      inbox: [
+        "Contact",
+        "Conversation",
+        "ConversationEntry",
+        "Listing",
+        "MessagingRelation",
+        "OwnerReplyRecord",
+        "OwnerReplySuggestion",
+      ],
     };
     const screens = table(ROOT).screens;
     expect(Object.keys(screens).length).toBe(18);
