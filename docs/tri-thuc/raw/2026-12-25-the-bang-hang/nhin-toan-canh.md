@@ -2,7 +2,8 @@
 
 Phiên thảo luận viết ngày 25/12/2026 theo lời chủ kho lúc 10:14 (`loi-chu-kho.md`). Đây là phân tích và đề xuất của phiên,
 **chưa điều nào được chủ kho chốt**. Đo trên mã của `98c51066e`, dữ liệu mẫu, khổ 1440 × 900 và 360 × 780.
-Bản bấm thử và ảnh chụp nằm ở ghi chú của phiên (`bhh2-thao-luan/ban-bam/`, `bhh2-thao-luan/toan-canh/`), không nằm trong kho.
+Số đo: `do.json`. Ảnh hôm nay: `anh/dien-thoai-hom-nay.jpg`, `anh/may-tinh-hom-nay.jpg`. Bản bấm thử và đủ 24 ảnh gốc nằm ở ghi chú
+của phiên (`bhh2-thao-luan/ban-bam/`, `bhh2-thao-luan/toan-canh/`), không nằm trong kho.
 
 ## Tên gọi
 
@@ -80,17 +81,27 @@ ba dòng chữ.
 1. Cùng việc thì cùng dáng: danh sách dài, so nhiều cột thì dùng bảng; danh sách ngắn, làm từng dòng thì dùng danh sách.
 2. Dòng công cụ: trái là tìm và lọc, phải là cách xem, như hôm nay. Bảng nào không có gì để đặt bên trái thì xem lại màn ấy có
    cần là bảng không.
-3. Mỗi thứ một chỗ tìm: căn ở ⌘K, người ở ô tìm của Liên hệ. Ô tìm thay hai ô lọc dưới cột Tên và Số, để không có hai chỗ gõ.
+3. Mỗi thứ một chỗ tìm: căn ở ⌘K, người ở ô tìm của Liên hệ. Ô tìm thay hai ô lọc dưới cột Tên và Số, để không có hai chỗ gõ,
+   và giữ đủ ba cách tìm của hàng 13a: tên không dấu, ba số cuối, số đủ (tra bằng lệnh riêng, số không vào địa chỉ).
 4. Bảng nào người ta dùng ngoài đường thì trên điện thoại là thẻ, không phải bảng thu nhỏ.
 
 ## Cái giá
 
 - Cài đặt đổi sang danh sách thì mất: bấm đúp sửa trên ô (VP11-2), kéo và ẩn cột, lọc từng cột, toàn màn hình. Sửa đi qua «Sửa».
-- Lời ký phải đổi: BH-7 AC-1 («bảng khác: trống»), 2e (bỏ ô tìm ở mọi bảng), khuôn `design/patterns/luoi.md`, và hồ sơ của các
-  màn đổi dáng (7e, VP11-2, 13a, 16, DT-11) phải đo lại phần giao diện.
+
+## Lời cũ mà đề xuất đổi
+
+| Lời cũ của chủ kho | Đề xuất đổi gì | Hàng đã ký bị chạm |
+|---|---|---|
+| 13/11, hàng 2e: «box search hiện nay chỉ gây confuse cho người dùng là khi nào dùng box search và khi nào gõ trên cột?», chốt bỏ ô tìm ở mọi màn họ Lưới | Riêng Liên hệ có lại ô tìm. Lý do cũ vẫn giữ: ô tìm thay hai ô lọc dưới Tên và Số nên chỉ một chỗ gõ. Bảng hàng không đổi | 2e `bo-o-tim-cua-vung` (lưới chung không nhận ô tìm); 13a `lien-he-tren-luoi` AC-1 («vùng không có ô tìm riêng») và AC-11 (gõ số đủ ở ô lọc dưới Số) |
+| 19/12, hàng BH-7: «Thống nhất hết về một nguyên tắc và nằm bên phải.» | «Hiển thị» vẫn nằm bên phải ở mọi bảng. Đổi hai điều: bên trái của Liên hệ và Đã gửi không còn trống; năm màn Cài đặt không còn là bảng | BH-7 `luoi-mot-kieu-dong-cong-cu` AC-1 («bảng khác: trống»); `da-gui-tren-luoi` |
+| 13/11, hàng 7e, lối A của Hỏi-3: mỗi phần của lớp riêng là một vùng Lưới | Các phần ấy thành danh sách, riêng Căn chờ khớp giữ bảng. Chủ kho đã nhờ xem lại đúng chỗ này lúc 10:14 ngày 25/12, chưa chốt | 7e `lop-rieng-cua-san`; VP11-2 `chuan-hoa-he-design-2` AC-8 (sửa trong ô); DT-11 `danh-muc-du-an-vnre` (màn Dự án chờ khớp); họ của màn `company-layer` trong `design/screens.yaml` |
+
+Hồ sơ nào bị chạm thì phần giao diện của nó phải đo lại, và chỉ đổi khi chủ kho nói rõ.
 
 ## Cách chia hàng (đề xuất)
 
 1. **BHH2**, mốc 31/12 chủ kho đã xếp: thẻ loại nhà trên Bảng hàng, cả điện thoại.
 2. Hàng mới, sau 31/12: Liên hệ và Đã gửi (ô tìm, thẻ lọc, thẻ điện thoại). Khe `toolbarFilter` và `phoneList` của khung bảng đã có.
-3. Hàng mới, sau 31/12: năm màn Cài đặt từ bảng sang danh sách.
+3. Hàng mới, sau 31/12: năm màn Cài đặt từ bảng sang danh sách. Sổ màn đang khai sáu phần chung một màn `company-layer`, một họ
+   `grid`; Căn chờ khớp giữ bảng thì phải tách thành màn riêng trong sổ.

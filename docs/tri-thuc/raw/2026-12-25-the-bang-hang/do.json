@@ -1,0 +1,588 @@
+{
+ "lien-he-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Tên liên hệ",
+    "Loại liên hệ",
+    "Số liên hệ",
+    "Chủ nhà căn",
+    "Người phụ trách",
+    "Nguồn liên hệ",
+    "Ngày tạo",
+    "Việc"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 9,
+   "firstRowTop": 238,
+   "rowsOnScreen": 19,
+   "rowH": 34,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "lien-he-360": {
+  "vw": 360,
+  "vh": 780,
+  "bar": {
+   "h": 28,
+   "w": 302,
+   "names": [
+    "Hiển thị"
+   ],
+   "emptyLeft": 215
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Tên liên hệ",
+    "Loại liên hệ",
+    "Số liên hệ",
+    "Chủ nhà căn",
+    "Người phụ trách",
+    "Nguồn liên hệ",
+    "Ngày tạo",
+    "Việc"
+   ],
+   "tableW": 1175,
+   "frameW": 326,
+   "wholeCols": 3,
+   "firstRowTop": 242,
+   "rowsOnScreen": 15,
+   "rowH": 34,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "bang-hang-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1045,
+   "names": [
+    "Trạng thái",
+    "Góc nhìn",
+    "Thêm góc nhìn",
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 0
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Căn",
+    "Toà",
+    "Dự án",
+    "Phân khu",
+    "Trạng thái",
+    "Giá chào",
+    "Về tay",
+    "Đầu chủ",
+    "Diện tích",
+    "Phòng ngủ",
+    "Loại hình",
+    "Tầng",
+    "Hướng",
+    "Nội thất",
+    "Pháp lý",
+    "Tài chính",
+    "Hiện trạng",
+    "Xác nhận lúc"
+   ],
+   "tableW": 2545,
+   "frameW": 1069,
+   "wholeCols": 9,
+   "firstRowTop": 238,
+   "rowsOnScreen": 19,
+   "rowH": 34,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "bang-hang-360": {
+  "vw": 360,
+  "vh": 780,
+  "list": {
+   "n": 60,
+   "top": 205,
+   "h": 82,
+   "onScreen": 6
+  },
+  "pageScrollX": false
+ },
+ "da-gui-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Người nhận",
+    "Lượt mở",
+    "Quan tâm",
+    "Mở gần nhất",
+    "Gửi lúc",
+    "Số căn"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 7,
+   "firstRowTop": 238,
+   "rowsOnScreen": 13,
+   "rowH": 48,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "da-gui-360": {
+  "vw": 360,
+  "vh": 780,
+  "bar": {
+   "h": 28,
+   "w": 302,
+   "names": [
+    "Hiển thị"
+   ],
+   "emptyLeft": 215
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Người nhận",
+    "Lượt mở",
+    "Quan tâm",
+    "Mở gần nhất",
+    "Gửi lúc",
+    "Số căn"
+   ],
+   "tableW": 863,
+   "frameW": 326,
+   "wholeCols": 2,
+   "firstRowTop": 242,
+   "rowsOnScreen": 14,
+   "rowH": 34,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "nhan-rieng-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Khái niệm chuẩn",
+    "Chữ của sàn",
+    "Việc"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 4,
+   "firstRowTop": 274,
+   "rowsOnScreen": 4,
+   "rowH": 48,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "nhan-rieng-360": {
+  "vw": 360,
+  "vh": 780,
+  "bar": {
+   "h": 28,
+   "w": 302,
+   "names": [
+    "Hiển thị"
+   ],
+   "emptyLeft": 215
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Khái niệm chuẩn",
+    "Chữ của sàn",
+    "Việc"
+   ],
+   "tableW": 458,
+   "frameW": 326,
+   "wholeCols": 3,
+   "firstRowTop": 278,
+   "rowsOnScreen": 4,
+   "rowH": 33,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "truong-rieng-360": {
+  "vw": 360,
+  "vh": 780,
+  "bar": {
+   "h": 28,
+   "w": 302,
+   "names": [
+    "Hiển thị"
+   ],
+   "emptyLeft": 215
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Tên trường",
+    "Kiểu",
+    "Lựa chọn",
+    "Việc"
+   ],
+   "tableW": 550,
+   "frameW": 326,
+   "wholeCols": 3,
+   "firstRowTop": 298,
+   "rowsOnScreen": 4,
+   "rowH": 33,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "truong-rieng-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Tên trường",
+    "Kiểu",
+    "Lựa chọn",
+    "Việc"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 5,
+   "firstRowTop": 274,
+   "rowsOnScreen": 4,
+   "rowH": 48,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "tu-dien-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Trường",
+    "Chữ sàn viết",
+    "Giá trị chuẩn",
+    "Việc"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 5,
+   "firstRowTop": 274,
+   "rowsOnScreen": 12,
+   "rowH": 48,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "tu-dien-360": {
+  "vw": 360,
+  "vh": 780,
+  "bar": {
+   "h": 28,
+   "w": 302,
+   "names": [
+    "Hiển thị"
+   ],
+   "emptyLeft": 215
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Trường",
+    "Chữ sàn viết",
+    "Giá trị chuẩn",
+    "Việc"
+   ],
+   "tableW": 533,
+   "frameW": 326,
+   "wholeCols": 4,
+   "firstRowTop": 278,
+   "rowsOnScreen": 12,
+   "rowH": 33,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "can-cho-khop-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Mã sàn gõ",
+    "Dự án",
+    "Tình trạng",
+    "Việc"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 5,
+   "firstRowTop": 274,
+   "rowsOnScreen": 13,
+   "rowH": 48,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "can-cho-khop-360": {
+  "vw": 360,
+  "vh": 780,
+  "bar": {
+   "h": 28,
+   "w": 302,
+   "names": [
+    "Hiển thị"
+   ],
+   "emptyLeft": 215
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Mã sàn gõ",
+    "Dự án",
+    "Tình trạng",
+    "Việc"
+   ],
+   "tableW": 521,
+   "frameW": 326,
+   "wholeCols": 3,
+   "firstRowTop": 278,
+   "rowsOnScreen": 14,
+   "rowH": 33,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "mau-nhap-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Tên mẫu",
+    "Số cột",
+    "Việc"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 4,
+   "firstRowTop": 274,
+   "rowsOnScreen": 2,
+   "rowH": 48,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "mau-nhap-360": {
+  "vw": 360,
+  "vh": 780,
+  "bar": {
+   "h": 28,
+   "w": 302,
+   "names": [
+    "Hiển thị"
+   ],
+   "emptyLeft": 215
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Tên mẫu",
+    "Số cột",
+    "Việc"
+   ],
+   "tableW": 326,
+   "frameW": 326,
+   "wholeCols": 4,
+   "firstRowTop": 266,
+   "rowsOnScreen": 2,
+   "rowH": 33,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "du-an-cho-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "bar": {
+   "h": 28,
+   "w": 1270,
+   "names": [
+    "Hiển thị",
+    "Toàn màn hình"
+   ],
+   "emptyLeft": 1147
+  },
+  "table": {
+   "cols": [
+    "#",
+    "Tên sàn đặt",
+    "Số căn",
+    "Dự án trong danh mục",
+    "Việc"
+   ],
+   "tableW": 1294,
+   "frameW": 1294,
+   "wholeCols": 5,
+   "firstRowTop": 274,
+   "rowsOnScreen": 3,
+   "rowH": 48,
+   "filterRow": false
+  },
+  "pageScrollX": false
+ },
+ "du-an-cho-360": {
+  "vw": 360,
+  "vh": 780,
+  "list": {
+   "n": 3,
+   "top": 213,
+   "h": 64,
+   "onScreen": 3
+  },
+  "pageScrollX": false
+ },
+ "vai-quyen-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "list": {
+   "n": 63,
+   "top": 193,
+   "h": 42,
+   "onScreen": 12
+  },
+  "pageScrollX": false
+ },
+ "vai-quyen-360": {
+  "vw": 360,
+  "vh": 780,
+  "list": {
+   "n": 63,
+   "top": 257,
+   "h": 91,
+   "onScreen": 6
+  },
+  "pageScrollX": false
+ },
+ "nhat-ky-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "list": {
+   "n": 10,
+   "top": 237,
+   "h": 66,
+   "onScreen": 8
+  },
+  "pageScrollX": false
+ },
+ "nhat-ky-360": {
+  "vw": 360,
+  "vh": 780,
+  "list": {
+   "n": 10,
+   "top": 301,
+   "h": 66,
+   "onScreen": 6
+  },
+  "pageScrollX": false
+ },
+ "hom-nay-1440": {
+  "vw": 1440,
+  "vh": 900,
+  "list": {
+   "n": 8,
+   "top": 237,
+   "h": 63,
+   "onScreen": 8
+  },
+  "pageScrollX": false
+ },
+ "hom-nay-360": {
+  "vw": 360,
+  "vh": 780,
+  "list": {
+   "n": 8,
+   "top": 249,
+   "h": 103,
+   "onScreen": 4
+  },
+  "pageScrollX": false
+ }
+}
