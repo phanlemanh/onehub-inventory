@@ -7,6 +7,7 @@ vi.mock("server-only", () => ({}));
 const deep = vi.hoisted(() => ({
   readKeptUnits: vi.fn(),
   keepsListing: vi.fn(),
+  readOwnerIds: vi.fn(),
   readRoundStarts: vi.fn(),
   readContactBriefs: vi.fn(),
   readConversation: vi.fn(),
@@ -14,8 +15,9 @@ const deep = vi.hoisted(() => ({
   readInboxState: vi.fn(),
 }));
 vi.mock("@/modules/listings/server", () => ({
-  keepsListing: deep.keepsListing,
   readKeptUnits: deep.readKeptUnits,
+  keepsListing: deep.keepsListing,
+  readOwnerIds: deep.readOwnerIds,
   readRoundStarts: deep.readRoundStarts,
 }));
 vi.mock("@/modules/contacts/server", () => ({ readContactBriefs: deep.readContactBriefs }));
@@ -66,6 +68,8 @@ beforeEach(() => {
   deep.readKeptUnits.mockResolvedValue([
     { listingId: "l-1", unitCode: "S1.01-0901", ownerContactIds: ["c-a"] },
   ]);
+  deep.keepsListing.mockResolvedValue(true);
+  deep.readOwnerIds.mockResolvedValue(["c-a"]);
   deep.readContactBriefs.mockImplementation(async (_client: DbClient, ids: string[]) =>
     [A, FORMER].filter(({ id }) => ids.includes(id)),
   );
@@ -76,7 +80,7 @@ beforeEach(() => {
 describe("why nothing goes now", () => {
   const block = async () => {
     const view = await readAsk(client, "l-1", {});
-    return typeof view === "string" ? view : view.talk.block;
+    return typeof view === "string" ? view : "talk" in view ? view.talk.block : view.refused;
   };
 
   it.each([
@@ -109,7 +113,7 @@ describe("a press about a conversation that cannot be read any more", () => {
   beforeEach(() => void deep.readConversation.mockResolvedValue("not-found"));
 
   it("was stored before: its task, and never a word that it did not go", async () => {
-    deep.keepsListing.mockResolvedValue(false);
+    deep.readKeptUnits.mockResolvedValue([]);
     deep.placeMessage.mockResolvedValue({ entry: null, taskId: "t-1" });
     expect(await sendAsk(client, "l-1", PRESS)).toEqual({ entry: null, taskId: "t-1" });
     expect(deep.placeMessage).toHaveBeenCalledExactlyOnceWith(client, null, {
@@ -120,12 +124,69 @@ describe("a press about a conversation that cannot be read any more", () => {
   });
 
   it.each([
-    [true, "never-wrote"],
-    [false, "unit-moved"],
-  ])("was not stored, the unit kept: %s, is refused as %s", async (kept, refused) => {
-    deep.keepsListing.mockResolvedValue(kept);
+    ["the unit and its owner are as they were", ["c-a"], "never-wrote"],
+    ["the unit has another owner", ["c-b"], "not-owner"],
+    ["the unit has no owner left", [], "not-owner"],
+    ["the unit went to somebody else", null, "unit-moved"],
+  ])("was not stored, and %s: refused as such", async (_name, owners, refused) => {
+    deep.keepsListing.mockResolvedValue(owners !== null);
+    deep.readOwnerIds.mockResolvedValue(owners ?? []);
     deep.placeMessage.mockResolvedValue({ refused: "unit-moved" });
     expect(await sendAsk(client, "l-1", PRESS)).toEqual({ refused });
+  });
+});
+
+describe("the owner the drawer is with is one no longer", () => {
+  beforeEach(
+    () =>
+      void deep.readKeptUnits.mockResolvedValue([
+        { listingId: "l-1", unitCode: "S1.01-0901", ownerContactIds: ["c-a"] },
+      ]),
+  );
+
+  it("the drawer hears it with who is, and nothing of the former one is read", async () => {
+    expect(await readAsk(client, "l-1", { owner: "c-f" })).toEqual({
+      refused: "not-owner",
+      owners: [{ contactId: "c-a", name: "[Tên] A" }],
+    });
+    expect(deep.readConversation).not.toHaveBeenCalled();
+  });
+
+  it("the last owner left, and a unit without one is still its keeper's", async () => {
+    // Without an owner the unit is not among those a person may ask about.
+    deep.readKeptUnits.mockResolvedValue([]);
+    expect(await readAsk(client, "l-1", { owner: "c-f" })).toEqual({
+      refused: "not-owner",
+      owners: [],
+    });
+  });
+
+  it("a unit this person does not keep says nothing of its owners", async () => {
+    deep.readKeptUnits.mockResolvedValue([]);
+    deep.keepsListing.mockResolvedValue(false);
+    expect(await readAsk(client, "l-1", { owner: "c-f" })).toBe("not-found");
+  });
+
+  it("a press for them says so too, though their conversation can still be read", async () => {
+    deep.placeMessage.mockResolvedValue({ refused: "unit-moved" });
+    expect(
+      await sendAsk(client, "l-1", {
+        requestId: "r-1",
+        contactId: "c-f",
+        text: "Còn bán không ạ?",
+      }),
+    ).toEqual({ refused: "not-owner" });
+  });
+
+  it("another refusal is passed on as it is", async () => {
+    deep.placeMessage.mockResolvedValue({ refused: "number-changed" });
+    expect(
+      await sendAsk(client, "l-1", {
+        requestId: "r-1",
+        contactId: "c-a",
+        text: "Còn bán không ạ?",
+      }),
+    ).toEqual({ refused: "number-changed" });
   });
 });
 

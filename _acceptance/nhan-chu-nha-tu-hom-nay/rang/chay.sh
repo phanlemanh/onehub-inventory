@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Grading commands of nhan-chu-nha-tu-hom-nay (row ZL-5), one case for each eval that is a script. Each case runs its test
+# files whole (never by the name of a case), then its red side: pha.mjs breaks the product in a copy of the tree and asks
+# for the pinned message. `danh-sach` says whether every test of the row is in a list below and every listed file is there;
+# every case checks the files it runs itself first, so a test that is not written yet is red and never skipped.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+export NO_COLOR=1 DB_LANE="${DB_LANE:-zl5}" DB_PORT="${DB_PORT:-5594}"
+R=_acceptance/nhan-chu-nha-tu-hom-nay/rang
+M=src/modules/messaging
+W=src/modules/workspace
+SAMPLE=tests/e2e/nhan-chu-nha.spec.ts
+
+# What each eval runs: <unit files> | <database files> | <browser files with the service, tests/e2e-db/nhan-chu-nha-*>
+tep() {
+  case "$1" in
+    E1) echo "tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|nut" ;;
+    E2) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua|ngan" ;;
+    E3) echo "tests/nhan-chu-nha-cau-san.test.ts tests/nhan-chu-nha-ngan.test.tsx||" ;;
+    E4) echo "$M/ask-http.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/zalo-khong-gui.test.ts|nhan-chu-nha nhan-chu-nha-cua|gui" ;;
+    E5) echo "$M/ask.test.ts $W/ask-order.test.ts tests/nhan-chu-nha-moc.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|dau" ;;
+    E6) echo "$M/ask.test.ts $M/ask-store.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|tra-loi" ;;
+    E7) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua|khong-di" ;;
+    E8) echo "|nhan-chu-nha nhan-chu-nha-cua bang-quyen bang-quyen-api|dung-nguoi" ;;
+    E9) echo "|nhan-chu-nha-cua|noi-bo" ;;
+    E10) echo "$M/ui/inbox/next-task.test.tsx|nhan-chu-nha-cua|viec-ke" ;;
+    E12) echo "tests/nhan-chu-nha-thu-that.test.ts||" ;;
+  esac
+}
+
+# The files of one eval, one on a line.
+cua() {
+  local units dbs specs f
+  IFS='|' read -r units dbs specs <<<"$(tep "$1")"
+  for f in $units; do echo "$f"; done
+  for f in $dbs; do echo "tests/db/$f.db.test.ts"; done
+  for f in $specs; do echo "tests/e2e-db/nhan-chu-nha-$f.spec.ts"; done
+}
+co_du() {
+  local f bad=0
+  for f in "$@"; do [ -f "$f" ] || { echo "$f is in a list and does not exist" >&2; bad=1; }; done
+  return "$bad"
+}
+
+chay() {
+  local f
+  local -a all=() units=() dbs=() pw=()
+  while IFS= read -r f; do all+=("$f"); done < <(cua "$1")
+  co_du "${all[@]}"
+  for f in "${all[@]}"; do
+    case "$f" in
+      tests/db/*) dbs+=("$f") ;;
+      tests/e2e-db/*) pw+=("$f") ;;
+      *) units+=("$f") ;;
+    esac
+  done
+  [ "${#units[@]}" = 0 ] || npx vitest run --coverage.enabled=false "${units[@]}"
+  [ "${#dbs[@]}" = 0 ] || npx vitest run -c vitest.db.config.ts "${dbs[@]}"
+  [ "${#pw[@]}" = 0 ] || npx playwright test -c playwright.db.config.ts --project=360 --project=1440 "${pw[@]}"
+}
+
+danh_sach() {
+  local id f all=" $SAMPLE " bad=0
+  for id in E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E12; do
+    while IFS= read -r f; do all+="$f "; done < <(cua "$id")
+  done
+  # shellcheck disable=SC2086
+  co_du $all || bad=1
+  while IFS= read -r f; do
+    [[ "$all" == *" $f "* ]] || { echo "$f is in no list" >&2; bad=1; }
+  done < <(find tests -name 'nhan-chu-nha*' \( -name '*.test.ts' -o -name '*.test.tsx' -o -name '*.spec.ts' \) | sort)
+  return "$bad"
+}
+pha() { node "$R/pha.mjs" "$1"; }
+
+case "${1:-}" in
+  E1|E2|E3|E4|E5|E6|E7|E9|E10) chay "$1" && pha "$1" ;;
+  E8) chay E8 && bash db/scripts/cach-ly.sh && pha E8 ;;
+  E11) co_du "$SAMPLE" && npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E11 ;;
+  # The log of the owner's trial with the real Zalo, at the commit being graded.
+  E12) chay E12 && node "$R/doc-thu-that.mjs" ;;
+  danh-sach) danh_sach ;;
+  # The frames E11U judges.
+  anh) NHAN_ANH="$PWD/.acceptance-runs/nhan-chu-nha-tu-hom-nay/e11u" npx playwright test -c "$R/playwright.config.ts" ;;
+  *) echo "usage: chay.sh E1..E12 | danh-sach | anh (E11U is a ui-check, E13 the pattern check of the repository)" >&2; exit 2 ;;
+esac

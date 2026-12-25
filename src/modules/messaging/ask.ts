@@ -61,6 +61,9 @@ export type AskView = {
   last?: { text: string; delivery: "not-sent" | "unclear"; why?: NotSentReason };
 };
 
+/** The unit is still kept, and the owner asked for is not one of its owners any more; `owners` are who can be written to now. */
+export type NotOwner = { refused: "not-owner"; owners: AskView["owners"] };
+
 /**
  * A question as it was stored. The task is how its sender hears that it never went once the unit is another's: they may not
  * read the conversation any more then, and `entry` is null when the same press is asked about that late.

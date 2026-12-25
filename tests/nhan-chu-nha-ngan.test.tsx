@@ -374,10 +374,61 @@ describe("the unit went to somebody else", () => {
     await open();
     await press("Gửi");
     answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
     answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
     await pass(60_000);
     expect(notifyResult.mock.calls).toEqual([[{ message: MOVED }]]);
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("its owner left while the unit stayed: said as that, never that the unit went", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    // The mark of somebody who is no owner any more is not on the row; the unit is still on Today.
+    answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([
+      [{ message: "Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà." }],
+    ]);
+  });
+
+  it("the only owner left, so no owner is there to write to: the same words", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "conflict", why: "not-owner", owners: [] }, 409);
+    answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([
+      [{ message: "Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà." }],
+    ]);
+  });
+
+  it.each([
+    [{ state: "not-done", why: "refused" }, "Tin hỏi về căn S1.01-0901 chưa đi."],
+    [
+      { state: "unclear" },
+      "Chưa rõ tin hỏi về căn S1.01-0901 đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.",
+    ],
+  ])("no mark is left to say it: %o is said once", async (end, message) => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /tasks/t-1"] = says(end);
+    await pass(60_000);
+    expect(notifyResult.mock.calls).toEqual([[{ message }]]);
+  });
+
+  it("it went, and the unit stayed: nothing to say, and Today is not read again", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /tasks/t-1"] = says({ state: "done" });
+    await pass(60_000);
+    expect(notifyResult).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("after the message left: Today is read anew and nobody is told that it did not go", async () => {
@@ -385,6 +436,7 @@ describe("the unit went to somebody else", () => {
     await open();
     await press("Gửi");
     answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
     answers["GET /tasks/t-1"] = says({ state: "done" });
     await pass(60_000);
     expect(notifyResult).not.toHaveBeenCalled();
@@ -479,6 +531,80 @@ describe("while it is open", () => {
     expect(posts()[0]!.body).toMatchObject({ contactId: "c-a", text: "Đang gõ dở" });
   });
 
+  describe("the owner it is with is one no longer", () => {
+    const left = (owners: { contactId: string; name: string }[]) =>
+      says({ error: "conflict", why: "not-owner", owners }, 409);
+    const LEFT = "[Tên] A không còn là chủ của căn này.";
+
+    it("said, nothing can be sent, what was typed can be copied, and a person chooses who is next", async () => {
+      answers["GET /asks/l-001"] = says(view({}, { entries: [into()] }));
+      show();
+      await open();
+      write("Đang gõ dở");
+      answers["GET /asks/l-001?owner=c-a"] = left([B]);
+      answers["GET /asks/l-001?owner=c-b"] = says(view({ owners: [B], contactId: "c-b" }));
+      answers["GET /asks/l-001"] = answers["GET /asks/l-001?owner=c-b"];
+      // Read again and again: whoever is first in the list now is still not chosen for the person.
+      await pass(10_000);
+      expect(drawer()?.textContent).toContain(`${LEFT} Chọn người khác để nhắn.`);
+      expect(drawer()?.textContent, "the drawer went to another owner by itself").toContain(
+        "S1.01-0901 · [Tên] A",
+      );
+      expect(drawer()?.textContent, "words of somebody who is no owner").not.toContain(
+        "Vẫn giá cũ",
+      );
+      expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
+      expect(box().readOnly).toBe(true);
+      expect(box().value).toBe("Đang gõ dở");
+      const next = screen.getByRole("tab", { name: "[Tên] B" });
+      expect(next.getAttribute("aria-selected")).toBe("false");
+      fireEvent.click(next);
+      await pass(50);
+      const [writing, kept] = screen.getAllByRole<HTMLTextAreaElement>("textbox");
+      expect(kept!.value, "typed words were lost").toBe("Đang gõ dở");
+      expect(writing!.value, "draft crossed owners").toBe(PRICE);
+      await press("Gửi");
+      expect(posts().map(({ body }) => body!.contactId)).toEqual(["c-b"]);
+    });
+
+    it("nobody else to write to: said, with no box and no choice", async () => {
+      show();
+      await open();
+      answers["GET /asks/l-001?owner=c-a"] = left([]);
+      await pass(3_100);
+      expect(drawer()?.textContent).toContain(LEFT);
+      expect(drawer()?.textContent).not.toContain("Chọn người khác");
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("tab")).toBeNull();
+    });
+
+    it("found out by the press: nobody is told that the unit went", async () => {
+      show();
+      await open();
+      write("Đang gõ dở");
+      answers["POST /asks/l-001"] = says({ error: "conflict", why: "not-owner" }, 409);
+      answers["GET /asks/l-001?owner=c-a"] = left([B]);
+      await press("Gửi");
+      expect(drawer()?.textContent).toContain(LEFT);
+      expect(box().value).toBe("Đang gõ dở");
+      expect(notifyResult).not.toHaveBeenCalled();
+      expect(markOn("l-001")).toBeNull();
+    });
+
+    it("an owner again: the box and the words are back", async () => {
+      show();
+      await open();
+      write("Đang gõ dở");
+      answers["GET /asks/l-001?owner=c-a"] = left([B]);
+      await pass(3_100);
+      answers["GET /asks/l-001?owner=c-a"] = says(view());
+      await pass(3_100);
+      expect(drawer()?.textContent).not.toContain(LEFT);
+      expect(box().readOnly).toBe(false);
+      expect(box().value).toBe("Đang gõ dở");
+    });
+  });
+
   it("an answer that was lost is looked for until it is known, though the drawer was closed", async () => {
     answers["POST /asks/l-001"] = says({}, 500);
     show();
@@ -531,6 +657,7 @@ describe("what the row says of a press", () => {
     expect(drawer()).toBeNull();
     expect(markOn("l-001")).toBe("Đang gửi");
     answers["GET /asks"] = says({ ...ASKS, reach: ["l-002", "l-003"] });
+    answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
     answers["GET /tasks/t-1"] = says({ state: "done" });
     await pass(60_000);
     expect(notifyResult, "told that a message which went did not").not.toHaveBeenCalled();
@@ -570,5 +697,136 @@ describe("nothing can be sent now", () => {
     await open();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(drawer()?.textContent).toContain("Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.");
+  });
+});
+
+// Every end a door has, against what the person sees: a screen that says something else than what happened is what the first
+// reading of this row found five times. The same table stands in the record: bang-ket-cuc.md.
+describe("what a door answers, and what the drawer says of it", () => {
+  const problem = (error: string, status: number, more: object = {}) =>
+    says({ error, ...more }, status);
+  const EXPIRED = "Phiên đăng nhập đã hết hạn.";
+  const NOT_MINE = "Bạn không còn giữ căn của chủ nhà này.";
+  const NO_RIGHT = "Bạn không còn quyền nhắn chủ nhà này.";
+  const COPY_FIRST = `${EXPIRED} Chữ bạn viết còn ở đây: chép lại trước khi đăng nhập lại.`;
+  const NOT_READ = "Chưa lấy được tin mới";
+  type End = [name: string, answer: () => Response, says: string, box: boolean, send: boolean];
+
+  const seen = ([, , sentence, hasBox, send]: End) => {
+    expect(drawer()?.textContent).toContain(sentence);
+    expect(screen.queryAllByRole("textbox"), "the box").toHaveLength(hasBox ? 1 : 0);
+    expect(screen.queryAllByRole("button", { name: "Gửi" }), "the button").toHaveLength(
+      send ? 1 : 0,
+    );
+  };
+
+  const OPENING: End[] = [
+    ["signed out", problem("unauthenticated", 401), `${EXPIRED} Bạn đăng nhập lại`, false, false],
+    ["no right", problem("forbidden", 403), NO_RIGHT, false, false],
+    ["another keeper", problem("not-found", 404), NOT_MINE, false, false],
+    [
+      "no owner to write to",
+      problem("conflict", 409, { why: "not-owner", owners: [] }),
+      "Căn này chưa có chủ nhà nào để nhắn.",
+      false,
+      false,
+    ],
+    ["the server failed", problem("server-error", 500), NOT_READ, false, false],
+    ["no network", lostNet, NOT_READ, false, false],
+  ];
+  it.each(OPENING)("opening it: %s", async (...end) => {
+    answers["GET /asks/l-001"] = end[1];
+    show();
+    await open();
+    seen(end);
+  });
+
+  const WHILE_OPEN: End[] = [
+    ["signed out", problem("unauthenticated", 401), COPY_FIRST, true, false],
+    ["no right", problem("forbidden", 403), NO_RIGHT, true, false],
+    ["another keeper", problem("not-found", 404), NOT_MINE, true, false],
+    // Nothing is claimed about now: a press asks the server.
+    ["the server failed", problem("server-error", 500), "S1.01-0901 · [Tên] A", true, true],
+    ["no network", lostNet, "S1.01-0901 · [Tên] A", true, true],
+  ];
+  it.each(WHILE_OPEN)("while it is open: %s, and the words stay", async (...end) => {
+    show();
+    await open();
+    write("Đang gõ dở");
+    answers["GET /asks/l-001?owner=c-a"] = end[1];
+    await pass(3_100);
+    seen(end);
+    expect(box().value).toBe("Đang gõ dở");
+  });
+
+  // What stops this owner from being written to is read again after the press, and stands where the box was.
+  const blocked = (block: AskView["talk"]["block"], talk: Partial<AskView["talk"]> = {}) =>
+    says(view({}, { block, ...talk }));
+  const rule = (why: string) => problem("conflict", 409, { why });
+  const PRESSED: [...End, after: (() => Response) | null][] = [
+    ["signed out", problem("unauthenticated", 401), COPY_FIRST, true, true, null],
+    [
+      "signed out, and the next reading says so too",
+      problem("unauthenticated", 401),
+      COPY_FIRST,
+      true,
+      false,
+      problem("unauthenticated", 401),
+    ],
+    ["no right", problem("forbidden", 403), NO_RIGHT, true, false, problem("forbidden", 403)],
+    [
+      "the number changed",
+      rule("number-changed"),
+      "Số của chủ nhà đã đổi.",
+      true,
+      false,
+      blocked("number-changed", { find: "phone" as never }),
+    ],
+    [
+      "the brokerage changed its number",
+      rule("old-account"),
+      "Cuộc này thuộc số Zalo trước của sàn.",
+      true,
+      false,
+      blocked("old-account"),
+    ],
+    [
+      "not sure who it is",
+      rule("locked"),
+      "Chưa gửi được lúc này.",
+      true,
+      false,
+      blocked("locked"),
+    ],
+    [
+      "they never wrote",
+      rule("never-wrote"),
+      "Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.",
+      true,
+      false,
+      blocked("never-wrote", { conversationId: null }),
+    ],
+    [
+      "a rule refused it, and the reading after it was lost",
+      rule("number-changed"),
+      "Chưa gửi được lúc này. Chữ bạn viết còn nguyên.",
+      true,
+      true,
+      lostNet,
+    ],
+    ["the server failed", problem("server-error", 500), "Chưa rõ đã lưu chưa.", true, true, null],
+  ];
+  it.each(PRESSED)("a press: %s; what was typed is still there", async (...end) => {
+    const after = end[5];
+    show();
+    await open();
+    write("Đang gõ dở");
+    answers["POST /asks/l-001"] = end[1];
+    if (after) answers["GET /asks/l-001?owner=c-a"] = after;
+    await press("Gửi");
+    seen(end.slice(0, 5) as End);
+    expect(box().value, "typed words were lost").toBe("Đang gõ dở");
+    expect(drawer()?.textContent, "told to try again").not.toContain("bạn thử lại");
+    expect(notifyResult).not.toHaveBeenCalled();
   });
 });

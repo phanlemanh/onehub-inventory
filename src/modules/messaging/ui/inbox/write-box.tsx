@@ -47,9 +47,10 @@ export function WriteBox({
   onNote?: (text: string) => Promise<Done>;
   /**
    * A question asked from Today (row ZL-5): its words were written by the machine, so Enter only makes a new line, and they go
-   * with a press of the button. `instead`: why nothing can be sent now, in the place of the button.
+   * with a press of the button. `instead`: why nothing can be sent now, in the place of the button; `refused`: why a press was
+   * not stored.
    */
-  ask?: { instead: string | null; blank: string };
+  ask?: { instead: string | null; blank: string; refused: (why: string) => string };
 }) {
   const [pane, setPane] = useState<Pane>("reply");
   const [draft, setDraft] = useDraft(conversationId, ask ? "ask" : pane);
@@ -86,7 +87,9 @@ export function WriteBox({
     if (done.ok) setDraft(without(draft));
     else
       setProblem(
-        nobodyKnows(done) ? unsureSentence(done.why, INBOX_COPY.unsure) : INBOX_COPY.notStored,
+        nobodyKnows(done)
+          ? unsureSentence(done.why, INBOX_COPY.unsure)
+          : (ask?.refused(done.why) ?? INBOX_COPY.notStored),
       );
   };
 

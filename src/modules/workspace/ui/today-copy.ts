@@ -8,6 +8,7 @@ import { bodySentence, moment, NEXT_TASK } from "@/modules/messaging/ui";
 /** A concept's word from the label table. */
 export type Word = (code: ConceptCode) => string;
 
+const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const lower = (w: Word, code: ConceptCode) => w(code).toLocaleLowerCase("vi");
 
 /**
@@ -67,6 +68,13 @@ export const TODAY_COPY = {
   /** A question stayed because the unit went to somebody else (AC-7). */
   moved: (unitCode: string, w: Word) =>
     `Tin chưa đi: bạn không còn giữ ${lower(w, "Unit")} ${unitCode}.`,
+  /** The unit is still theirs; its owner is somebody else now. */
+  ownerChanged: (unitCode: string, w: Word) =>
+    `Tin chưa đi: ${lower(w, "Unit")} ${unitCode} đã đổi chủ nhà.`,
+  /** What became of a question whose mark is on no row any more. */
+  notSent: (unitCode: string, w: Word) => `Tin hỏi về ${lower(w, "Unit")} ${unitCode} chưa đi.`,
+  unclear: (unitCode: string, w: Word) =>
+    `Chưa rõ tin hỏi về ${lower(w, "Unit")} ${unitCode} đã đi chưa. Xem ${ZALO} của sàn trên điện thoại trước khi gửi lại.`,
   /** A card's second line on a phone: «reason · price». */
   phoneSub: (reason: string, price: string) => `${reason} · ${price}`,
 };

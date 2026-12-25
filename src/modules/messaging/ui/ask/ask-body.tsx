@@ -25,7 +25,7 @@ import { lockSentence, STILL_THEM } from "../inbox/lock-copy";
 import { Notice } from "../inbox/notice";
 import type { Done } from "../inbox/use-inbox";
 import { WriteBox } from "../inbox/write-box";
-import { ASK_COPY } from "./copy";
+import { ASK_COPY, ownerLeft, refusedSentence } from "./copy";
 import { askBox, type Asked } from "./use-ask";
 
 const isWords = (entry: EntryView): entry is Words =>
@@ -38,6 +38,19 @@ function insteadOf({ channel, talk }: AskView, now: Date): string | null {
   return talk.block === "expired" ? expired(channel) : null;
 }
 
+/** The person may not write from here any more, whatever was read before. */
+function endedBy(problem: Asked["problem"]): string | null {
+  if (problem === "signed-out") return ASK_COPY.signedOut;
+  if (problem === "forbidden") return ASK_COPY.forbidden;
+  return problem === "not-found" ? INBOX_COPY.noLongerMine : null;
+}
+
+/** Whether the box for this owner is on the screen, with its button or with a line in its place. */
+export function hasBox({ view, problem, others }: Asked, now: Date): boolean {
+  if (view === null || others !== null) return false;
+  return view.talk.block === null || (endedBy(problem) ?? insteadOf(view, now)) !== null;
+}
+
 /** Why this owner cannot be written to at all from here. */
 function whyNot({ channel, talk }: AskView, now: Date): string {
   if (talk.block === "unit-moved") return INBOX_COPY.noLongerMine;
@@ -48,22 +61,22 @@ function whyNot({ channel, talk }: AskView, now: Date): string {
 
 export function AskBody({
   listingId,
-  view,
-  problem,
+  asked,
   now,
   onSend,
   onRetry,
 }: {
   listingId: string;
-  view: AskView | null;
-  problem: Asked["problem"];
+  asked: Asked;
   now: Date;
   onSend: (contactId: string, text: string) => Promise<Done>;
   onRetry: () => void;
 }) {
-  const gone = problem === "not-found" || problem === "forbidden";
+  const { view, problem, others } = asked;
+  const over = endedBy(problem);
   if (view === null) {
-    if (gone) return <Aside>{INBOX_COPY.noLongerMine}</Aside>;
+    if (others) return <Aside>{ASK_COPY.nobody}</Aside>;
+    if (over) return <Aside>{problem === "signed-out" ? ASK_COPY.signIn : over}</Aside>;
     if (problem === null) return <PaneWaiting rows={2} />;
     return (
       <PaneState
@@ -81,22 +94,23 @@ export function AskBody({
   }
   const { talk, contactId } = view;
   const name = view.owners.find((owner) => owner.contactId === contactId)?.name ?? "";
-  const instead = gone ? INBOX_COPY.noLongerMine : insteadOf(view, now);
-  const writable = talk.block === null || instead !== null;
+  // What they wrote is no longer this person's to read here.
+  if (others) return <Aside>{ownerLeft(name, others.length > 0)}</Aside>;
+  const instead = over ?? insteadOf(view, now);
   return (
     <>
       <LastWords entries={talk.entries.filter(isWords)} name={name} now={now} />
       <div className="flex flex-col gap-2 px-4">
         {view.shared ? <p className="text-xs text-muted-foreground">{ASK_COPY.shared}</p> : null}
         {talk.lateNumber ? <Notice icon={PhoneIcon}>{STILL_THEM}</Notice> : null}
-        {writable ? (
+        {hasBox(asked, now) ? (
           <WriteBox
             key={contactId}
             conversationId={askBox(listingId, contactId)}
             name={name}
             blocked={instead !== null}
             onSend={(text) => onSend(contactId, text)}
-            ask={{ instead, blank: ASK_COPY.blank }}
+            ask={{ instead, blank: ASK_COPY.blank, refused: refusedSentence }}
           />
         ) : (
           <Notice icon={UnplugIcon}>{whyNot(view, now)}</Notice>

@@ -15,11 +15,23 @@ const SOON_MS = 3_000;
 export type Pressed = { listingId: string; unitCode: string; taskId: string };
 type Outcome = { state: "going" | "done" | "not-done" | "unclear"; why?: string };
 
-/** Reasons that mean the message stayed because the unit went to somebody else. */
+/** The database says one word for a unit that went and for an owner who left it. */
 const MOVED = new Set(["unit-moved", "not-allowed"]);
+/** How a question ended whose mark is on no row: `went`, with a unit that is this person's no longer. */
+export type AskEnd = "went" | "moved" | "ownerChanged" | "notSent" | "unclear";
 /** Only of a question that did not go is there nothing more to hear. */
 const awaited = (view: AsksView | null) =>
   Object.values(view?.marks ?? {}).some(({ kind }) => kind !== "not-sent");
+
+const isLost = (answer: { ok: true } | { ok: false; why: string }) =>
+  !answer.ok && (answer.why === "offline" || answer.why === "error");
+/** Null: the row is there, and nothing about it needs saying. */
+function endOf(task: Outcome | null, kept: boolean): AskEnd | null {
+  if (task?.state === "unclear") return "unclear";
+  if (task?.state !== "not-done") return kept ? null : "went";
+  if (!MOVED.has(task.why ?? "")) return "notSent";
+  return kept ? "ownerChanged" : "moved";
+}
 
 class AsksFeed {
   private view: AsksView | null;
@@ -31,8 +43,8 @@ class AsksFeed {
   private timer: ReturnType<typeof setTimeout> | undefined;
   constructor(
     private from: AsksView | null | undefined,
-    /** A unit this tab asked about is no longer this person's; `unsent`: and the question never went. */
-    private gone: (unitCode: string, unsent: boolean) => void = () => {},
+    /** Nothing on the page says how a question of this tab ended. */
+    private over: (unitCode: string, end: AskEnd) => void = () => {},
   ) {
     this.view = from ?? null;
   }
@@ -57,9 +69,9 @@ class AsksFeed {
     this.plan();
   }
 
-  start(door: AskDoor, gone: (unitCode: string, unsent: boolean) => void) {
+  start(door: AskDoor, over: (unitCode: string, end: AskEnd) => void) {
     this.door = door;
-    this.gone = gone;
+    this.over = over;
     const seen = () => {
       const live = document.visibilityState !== "hidden";
       if (live === this.live) return;
@@ -104,25 +116,26 @@ class AsksFeed {
     this.plan();
   };
 
-  /** Of what was pressed here: what is read back needs no following, and a unit that is gone says how its question ended. */
+  /** Of what was pressed here: a mark on its row says how it ended, and without one its task is asked. */
   private follow(door: AskDoor, view: AsksView) {
     for (const [taskId, press] of this.pressed) {
       const kind = view.marks[press.listingId]?.kind;
       if (kind === "sending") continue;
-      if (kind || view.reach.includes(press.listingId)) this.pressed.delete(taskId);
-      else void this.ending(door, press);
+      if (kind) this.pressed.delete(taskId);
+      else void this.ending(door, press, view.reach.includes(press.listingId));
     }
   }
-  private async ending(door: AskDoor, { taskId, unitCode }: Pressed) {
+  private async ending(door: AskDoor, { taskId, unitCode, listingId }: Pressed, listed: boolean) {
     const answer = await door<Outcome>(`/tasks/${taskId}`);
     // Somebody who may not be told is asked for no longer; a lost answer, and a task that goes on, come with the next turn.
-    const lost = !answer.ok && (answer.why === "offline" || answer.why === "error");
-    if (lost || (answer.ok && answer.body.state === "going")) return;
+    if (isLost(answer) || (answer.ok && answer.body.state === "going")) return;
+    // A unit whose last owner left is on no list either, and is this person's all the same.
+    const unit = listed ? null : await door<object>(`/asks/${listingId}`);
+    if (unit && isLost(unit)) return;
+    const kept = unit === null || unit.ok || unit.why === "conflict";
     if (!this.pressed.delete(taskId)) return;
-    this.gone(
-      unitCode,
-      answer.ok && answer.body.state === "not-done" && MOVED.has(answer.body.why ?? ""),
-    );
+    const end = endOf(answer.ok ? answer.body : null, kept);
+    if (end) this.over(unitCode, end);
   }
 
   /** A press just now, shown before it is read back. An answer still on its way was asked for before it. */
@@ -138,16 +151,16 @@ class AsksFeed {
 /** `first`: what the page was read with; null when that failed, and undefined on the sample company, which has no messages. */
 export function useAsks(
   first: AsksView | null | undefined,
-  onGone: (unitCode: string, unsent: boolean) => void,
+  onOver: (unitCode: string, end: AskEnd) => void,
 ) {
   const door = useAskDoor();
   const [feed] = useState(() => new AsksFeed(first));
   const view = useSyncExternalStore(feed.subscribe, feed.snapshot, feed.snapshot);
-  const gone = useEffectEvent(onGone);
+  const over = useEffectEvent(onOver);
   const on = first !== undefined;
   useEffect(() => feed.given(first), [feed, first]);
   useEffect(
-    () => (door && on ? feed.start(door, (unit, unsent) => gone(unit, unsent)) : undefined),
+    () => (door && on ? feed.start(door, (unit, end) => over(unit, end)) : undefined),
     [feed, door, on],
   );
   return { view: on ? view : null, again: feed.again, sent: feed.sent };

@@ -72,6 +72,7 @@ describe("the sentences of the state table, word for word", () => {
 
   // A reason added to the type and not here does not compile.
   const NOT_SENT: Record<NotSentReason, true> = {
+    unsupported: true,
     refused: true,
     offline: true,
     waited: true,
@@ -86,9 +87,16 @@ describe("the sentences of the state table, word for word", () => {
       return expect(notSentSentence(why)).toBe(
         "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
       );
-    // Row ZL-5: a question about a unit, whose sender kept it no longer when it was about to go.
+    // Row ZL-5: a question about a unit that had another keeper or another owner when it was about to go.
     if (why === "unit-moved")
-      return expect(notSentSentence(why)).toBe("Chưa đi: Người gửi không còn giữ căn này.");
+      return expect(notSentSentence(why)).toBe(
+        `Chưa đi: ${LABELS.Unit.pref} này đã đổi người giữ hoặc đổi chủ nhà.`,
+      );
+    // Row ZL-5: connected, but the service that runs does not know how to send yet.
+    if (why === "unsupported")
+      return expect(notSentSentence(why)).toBe(
+        `Chưa đi: ${LABELS.LeadSourceSocialZalo.pref} của sàn chưa làm được việc này.`,
+      );
     const [head, reason] = notSentSentence(why).split(": ");
     inTable(`«${head}:»`);
     inTable(`«${reason}»`);

@@ -36,7 +36,8 @@ const NOT_SENT: Record<NotSentReason, string> = {
   "not-allowed": "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
   "wrong-account": "Chưa đi: Sàn đã đổi số Zalo.",
   "number-changed": "Chưa đi: Số của chủ nhà đã đổi.",
-  "unit-moved": "Chưa đi: Người gửi không còn giữ căn này.",
+  unsupported: "Chưa đi: Zalo của sàn chưa làm được việc này.",
+  "unit-moved": "Chưa đi: Căn này đã đổi người giữ hoặc đổi chủ nhà.",
 };
 const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
