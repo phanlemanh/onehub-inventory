@@ -59,6 +59,8 @@ const went = (seq: number, delivery: Out["delivery"], more: Partial<Out> = {}): 
   delivery,
   ...more,
 });
+/** The person of these tests keeps the unit (row ZL-3 says who looks after a conversation). */
+const ME: ConversationRow["inCharge"] = [{ userId: "la", name: "[Tên] LA", how: "unit" }];
 const talk = (contact: string, more: Partial<ConversationView> = {}): ConversationView => ({
   id: `t-${contact}`,
   contactId: contact,
@@ -78,6 +80,9 @@ const talk = (contact: string, more: Partial<ConversationView> = {}): Conversati
       lastConfirmedAt: AT,
     },
   ],
+  inCharge: ME,
+  assignedTo: null,
+  assignment: null,
   ...more,
 });
 const row = (contact: string, more: Partial<ConversationRow> = {}): ConversationRow => ({
@@ -89,6 +94,7 @@ const row = (contact: string, more: Partial<ConversationRow> = {}): Conversation
   waiting: true,
   last: came(1),
   lastAt: AT,
+  inCharge: ME,
   ...more,
 });
 const owner = (contact: string, more: Partial<InboxView["owners"][number]> = {}) => ({
@@ -162,7 +168,7 @@ const open = async (path = "/inbox") => {
   render(
     <InboxDrafts owner="a">
       <ScreenBanner />
-      <InboxScreen />
+      <InboxScreen me="la" />
     </InboxDrafts>,
   );
   await pass();
@@ -301,11 +307,13 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     return [INBOX_COPY.held];
   },
   "old-account": async () => {
-    answers["GET /inbox"] = list({ owners: [owner("a")] });
-    answers["GET /inbox/a"] = talk("a", { block: "old-account" });
+    answers["GET /inbox/a"] = talk("a", { block: "old-account", find: { phones: 1 } });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
-    return [blockSentence("old-account", { state: "connected" }, NOW), "tin 1"];
+    return [
+      blockSentence("old-account", { state: "connected" }, NOW, { find: { phones: 1 } }),
+      "tin 1",
+    ];
   },
   "old-account-found": () => foundElsewhere("old-account"),
   finding: async () => {
@@ -338,17 +346,19 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     expect(text()).toContain(INBOX_COPY.dayFull);
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     cleanup();
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed" });
+    answers["GET /inbox/a"] = talk("a", { block: "number-changed", find: { phones: 1 } });
     await open("/inbox/a");
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     return [INBOX_COPY.dayFull, INBOX_COPY.dayFullTomorrow];
   },
   "number-changed": async () => {
-    answers["GET /inbox"] = list({ owners: [owner("a")] });
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed" });
+    answers["GET /inbox/a"] = talk("a", { block: "number-changed", find: { phones: 1 } });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
-    return [blockSentence("number-changed", { state: "connected" }, NOW), "tin 1"];
+    return [
+      blockSentence("number-changed", { state: "connected" }, NOW, { find: { phones: 1 } }),
+      "tin 1",
+    ];
   },
   "number-changed-found": () => foundElsewhere("number-changed"),
   "no-longer-mine": async () => {
@@ -444,12 +454,21 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
 };
 
 describe("every state of the approved table", () => {
-  const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
-    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
-    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
-  const rows = new Map(
-    [...table.matchAll(/^\| ST-inbox-(\S+) (.*)$/gm)].map(([, id, words]) => [id!, words!]),
-  );
+  const rowsOf = (row: string) => {
+    const table = readFileSync(`_acceptance/${row}/design.md`, "utf8")
+      .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+      .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+    return new Map(
+      [...table.matchAll(/^\| ST-inbox-(\S+) (.*)$/gm)].map(([, id, words]) => [id!, words!]),
+    );
+  };
+  const rows = rowsOf("hop-thu-doc-va-tra-loi");
+  // Row ZL-3 lets more people read and look up, and its own approved table says these two anew.
+  const anew = rowsOf("hop-thu-giao-va-quyen");
+  const ANEW: Record<string, string> = {
+    "number-changed": "so-vua-doi",
+    "old-account": "san-doi-so",
+  };
   it("each row has its case here", () => {
     expect(Object.keys(STATES).sort()).toEqual([...rows.keys()].sort());
   });
@@ -457,7 +476,7 @@ describe("every state of the approved table", () => {
     for (const sentence of await STATES[id]!()) {
       expect(text()).toContain(sentence);
       const own = sentence && !/^(\[|tin \d)/.test(sentence) && sentence !== LABELS.Inbox.pref;
-      if (own) expect(rows.get(id)).toContain(sentence);
+      if (own) expect(ANEW[id] ? anew.get(ANEW[id]) : rows.get(id)).toContain(sentence);
     }
     expect(document.querySelectorAll("button:disabled, [aria-disabled=true]")).toHaveLength(0);
   });
@@ -563,7 +582,7 @@ describe("one conversation, then another", () => {
       const post = "POST /conversations/t-a/messages";
       answers[post] = "broken";
       const app = (on: boolean) => (
-        <InboxDrafts owner="a">{on ? <InboxScreen /> : <p>màn khác</p>}</InboxDrafts>
+        <InboxDrafts owner="a">{on ? <InboxScreen me="la" /> : <p>màn khác</p>}</InboxDrafts>
       );
       address.path = "/inbox/a";
       const { rerender } = render(app(true));

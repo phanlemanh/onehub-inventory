@@ -53,12 +53,15 @@ const steps = {
     const after = isLive(s, c) ? takenOff(s, c, value) : null;
     return after && (standingAt(after, c).some((n) => n.value === next) ? after : typed(after, c, next));
   },
-  /** Somebody saves a stranger, once: a new contact when the number is nobody's, only their word when it is somebody's. */
+  /**
+   * Somebody saves a stranger, once: a new contact when the number is nobody's, only their word when it is somebody's. By a number
+   * that is written as their word already, only where it makes a contact: it was corrected into one that is new to the book.
+   */
   save: (s, person, c, value) => {
     const v = convOf(s, person);
-    if (!v || v.startedAt === null || v.contact !== null || v.saved !== null || v.claim !== null) return null;
+    if (!v || v.startedAt === null || v.contact !== null || v.saved !== null || (v.claim !== null && v.claim !== value)) return null;
     const known = s.numbers.some((n) => n.value === value && n.goneAt === null && isLive(s, root(s, n.typedFor)));
-    if (known) return put(s, { ...v, claim: value });
+    if (known) return v.claim === null ? put(s, { ...v, claim: value }) : null;
     return s.contacts.includes(c) ? null : put(typed(s, c, value), { ...v, saved: c, claim: value });
   },
   /** The number somebody gave is corrected in their conversation, as long as it is what locks it. */

@@ -1794,12 +1794,37 @@ concepts:
     own: true
     pref: Tra số chủ nhà
     en: Look up an owner on Zalo
-  # Row ZL-3 (hop-thu-giao-va-quyen): the words of its screen parts that stand without the new tables.
+  # Row ZL-3 (hop-thu-giao-va-quyen): who looks after a conversation, and what a number proves.
+  ContactNumber:
+    kind: entity
+    own: true
+    pref: Số của liên hệ
+    en: Contact number
+  NumberLookup:
+    kind: entity
+    own: true
+    pref: Lần tìm theo số
+    en: Number lookup
+  ConversationViewer:
+    kind: entity
+    own: true
+    pref: Người đang mở
+    en: Conversation viewer
+  AssignConversation:
+    kind: action
+    own: true
+    pref: Giao cuộc
+    en: Give a conversation to a person
   SaveSenderAsContact:
     kind: action
     own: true
     pref: Lưu thành liên hệ
     en: Save a sender as a contact
+  UnlockConversation:
+    kind: action
+    own: true
+    pref: Mở khoá gửi
+    en: Unlock sending after a call
   UnassignedConversations:
     kind: value
     own: true

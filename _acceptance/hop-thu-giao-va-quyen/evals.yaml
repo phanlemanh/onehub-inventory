@@ -8,7 +8,7 @@ evals:
     executor: script
     cmd: bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E1
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "src/app/(app)/nav.ts", "src/modules/identity/**", "src/modules/listings/**"]
+    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "src/app/(app)/nav.ts", "src/modules/identity/**", "src/modules/listings/**", "src/components/templates/**"]
     expected: "exit 0; năm cuộc mẫu (chủ nhà còn căn, chủ nhà hết căn, căn đứng tên người bị khoá, căn đứng tên người nay là Trưởng nhóm, người chưa nhận ra) × bốn vai và một người hai vai, trên Postgres thật và trình duyệt: tập cuộc ở từng chỗ bằng đúng tập viết trước, 0 số đếm, mỗi chỗ một địa chỉ mở thẳng được, chỗ mở đầu là «Chưa giao»; K: 0 mục «Hộp thư», mở thẳng ra «Không đủ quyền», cửa trả 403. Chiều đỏ: tính «Chưa giao» bằng cột người được giao còn trống thì đỏ kèm cuộc của D lọt vào; quên cuộc của chủ nhà hết căn, hay coi căn đứng tên người bị khoá là có người lo, thì đỏ «conversation in no place»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -26,7 +26,7 @@ evals:
     executor: script
     cmd: bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E3
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "db/tests/**", "tests/db/**"]
+    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "db/tests/**", "tests/db/**", "src/modules/listings/**"]
     expected: "exit 0; phép đo riêng của SP-1: Trưởng nhóm và Quản trị sàn của sàn khác × từng cửa × từng bảng mới, với mã thật của S: từ chối, đọc 0 dòng, 0 dòng đổi; giao cho người ngoài sàn: từ chối ở cửa và ở cơ sở dữ liệu; người hai sàn đổi sàn: 0 cuộc, 0 tên đang mở của sàn kia; bộ kiểm cách ly của kho có ca cho mỗi bảng, mỗi cột mới và xanh. Chiều đỏ: bỏ điều kiện cùng sàn của người nhận ở bản chép migration thì đỏ «assignee of another company»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -53,7 +53,7 @@ evals:
     executor: script
     cmd: bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E6
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "services/zalo/**"]
+    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "services/zalo/**", "src/modules/listings/**"]
     expected: "exit 0; X nhắn qua Zalo giả ở chế độ giấu số: hiện ≤30 giây, chữ «Người chưa nhận ra», 0 lần thấy tên hay ảnh Zalo ở màn, cửa, cơ sở dữ liệu; đối chứng: chính Zalo giả có gửi tên ấy; trả lời: đúng một lời gọi tới đúng mã người của X; F thấy, Đầu chủ khác đọc ra 0 dòng; dòng báo của ZL-2 ở Hộp thư của Đầu chủ khác: X chưa giao thì hiện, giao X thì tắt mà tin của X còn nguyên, bỏ giao thì hiện lại, lưu X thành liên hệ rồi bỏ giao thì vẫn tắt, lúc ấy thêm người lạ Y chưa giao thì hiện; tin sau vào cùng cuộc; X nhắn ngày 1 và ngày 20, G trả lời và ghi chú ngày 2 (đồng hồ giả): ngày 29 đọc đủ; ngày 31 mất tin ngày 1, còn câu trả lời, ghi chú và tin ngày 20; ngày 33 chỉ còn tin ngày 20; ngày 51 không còn dòng nào; chuỗi đánh dấu ở tin, câu trả lời, ghi chú và mã Zalo của X: 0 lần trong bản đổ cơ sở dữ liệu sau lần dịch vụ gọi kế tiếp, đối chứng có mặt trước hạn; cuộc đã lưu thành liên hệ thì còn đủ; khách mua có trong Liên hệ nhắn tới: vào «Chưa giao», trả lời được; ba ca khoá gửi (chưa từng nhắn, số vừa đổi, sàn đổi số): đúng ba câu, 0 nút gửi, cửa từ chối, 0 lời gọi; người lạ chưa nhắn mà đặt thẳng một tin: bị từ chối. Chiều đỏ: mở khoá gửi mà không xét họ đã nhắn thì đỏ «first message to a stranger accepted»; lưu tên Zalo thì đỏ kèm tên cột; giao tay kéo dài hạn 30 ngày thì đỏ; dòng báo còn đếm cuộc đã giao hay đã lưu thì đỏ «banner stays on for a handled stranger»; giao X mà tắt luôn dòng khi Y còn chờ thì đỏ «banner off while a stranger waits»; chỉ ẩn mà không xoá thì đỏ «expired text still in the dump»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -71,7 +71,7 @@ evals:
     executor: script
     cmd: bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E8
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**"]
+    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "src/modules/listings/**"]
     expected: "exit 0; hai trình duyệt, đồng hồ thật: lời báo ≤15 giây ở cả hai; D gửi: tin hiện ở màn G, chữ G đang viết bằng từng chữ như trước; đóng thẻ, mất mạng: lời báo mất ≤60 giây; mất quyền: tên D không còn ở lần hỏi kế; Đầu chủ không xem được cuộc: 0 tên; bảng người đang mở có tối đa một dòng cho mỗi người mỗi cuộc sau 10 lần mở. Chiều đỏ: không xoá dấu khi hết hạn thì đỏ «ghost viewer»; trả tên cho người không có quyền thì đỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -80,7 +80,7 @@ evals:
     executor: script
     cmd: bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E9
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "services/zalo/**"]
+    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "services/zalo/**", "src/modules/listings/**"]
     expected: "exit 0; phép đo riêng của SP-3, đếm lời gọi ở Zalo giả: chín việc không phải gửi, mỗi việc 0 lời gọi gửi, tra, mời; đối chứng dương: cùng bộ đếm ra 1 khi bấm «Gửi»; «Tìm trên Zalo» để gắn: đúng 1 lời gọi tra, 0 gửi; hai người bấm cùng lúc: 2 lời gọi, sổ có hai tên đúng người, thân lời gọi 0 lần thấy tên; danh sách cuộc: từ chối, 0 lời gọi; màn «Tất cả»: 0 ô chọn dòng. Chiều đỏ: báo người được giao qua Zalo thì đỏ «message sent by an assignment»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -89,15 +89,15 @@ evals:
     executor: script
     cmd: bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E10
     layer: backend-effect
-    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "src/modules/contacts/**", "src/modules/sharing/**", "services/zalo/**"]
-    expected: "exit 0; phép đo riêng của SP-4: tìm bốn chuỗi đánh dấu trong dữ liệu và thân trang khách, thân mọi lời gọi ở Zalo giả, nhật ký, cả nhánh lỗi: 0 lần; đối chứng dương: trang khách mở được và có tên căn, nhật ký có dòng của lần giao; câu trả lời của mọi cửa: 0 số đầy đủ; xoá dữ liệu cá nhân: 0 tin, ghi chú, dòng giao, dấu đang mở của A; gộp: đủ mọi mã tin, lần giao mới hơn còn hiệu lực. Chiều đỏ: thêm tên người phụ trách vào dữ liệu trang khách thì đỏ; bỏ dòng giao khỏi lần xoá thì đỏ «assignment row left»"
+    paths: ["src/modules/messaging/**", "src/app/(app)/inbox/**", "src/app/api/v1/messaging/**", "db/migrations/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "src/modules/contacts/**", "src/modules/sharing/**", "services/zalo/**", "src/modules/listings/**"]
+    expected: "exit 0; phép đo riêng của SP-4: chuỗi đánh dấu của ghi chú, tên người phụ trách và tin của người lạ: 0 lần thấy ở mọi thứ của căn ấy ra tới khách hôm nay (đường dẫn vừa tạo được 201, danh sách lần gửi có căn ấy, chữ chép cho khách có giá của căn), ở nhật ký, cả nhánh lỗi; ghi chú và tên người phụ trách: 0 lần ở mọi lời gọi ở Zalo giả và mọi câu trả lời cho dịch vụ; trang khách là hàng 17, chưa có, địa chỉ của nó trả 404 và phép đo đỏ ngày nó trả lời; đối chứng dương: mỗi chuỗi có trong cơ sở dữ liệu, dòng của lần giao có trong cuộc; câu trả lời của mọi cửa: 0 số đầy đủ; xoá dữ liệu cá nhân: 0 tin, ghi chú, dòng giao, dấu đang mở của A; gộp: đủ mọi mã tin, lần giao mới hơn còn hiệu lực; cuộc đã rời liên hệ M sang A bằng cả bốn lối (gọi xác nhận, lưu thành M rồi tìm ra A, lưu thành M rồi M gộp vào A rồi tìm ra A, gộp): người của M xin xoá dữ liệu thì Trưởng nhóm được nhắc xoá cả A; hộp gọi xác nhận không trả mã liên hệ. Chiều đỏ: cho tên người phụ trách vào danh sách lần gửi thì đỏ «went to a customer»; bỏ dòng giao khỏi lần xoá thì đỏ «assignment row left»; cuộc quên liên hệ nó đã rời thì đỏ «the owner holds their messages, and nobody is told»; mã liên hệ ra khỏi máy chủ thì đỏ «the contact's id went out»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11
     criterion: AC-11
     executor: script
     cmd: bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh E11
-    paths: ["src/modules/messaging/ui/**", "src/app/(app)/inbox/**", "design/**", "ontology/**", "_acceptance/hop-thu-giao-va-quyen/rang/**"]
+    paths: ["src/modules/messaging/ui/**", "src/app/(app)/inbox/**", "design/**", "ontology/**", "_acceptance/hop-thu-giao-va-quyen/rang/**", "src/components/templates/**"]
     expected: "exit 0; mọi dòng của bảng trạng thái × (360, 414, 1024, 1440) × (sáng, tối): đúng câu viết trước, 0 cuộn ngang, 0 vi phạm axe; điện thoại: ba chỗ trong ngăn ☰, tên chỗ đang đứng ở đầu danh sách; đổi chỗ, giao, lưu liên hệ chỉ bằng bàn phím; màn của D so với bản ZL-2 đã ký: chỉ khác dòng tên người phụ trách; `make ontology` xanh. Chiều đỏ: thêm số đếm vào một chỗ thì đỏ; hiện cột chỗ cho Đầu chủ thì đỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -105,7 +105,7 @@ evals:
     criterion: AC-11
     executor: ui-check
     layer: ui-observed
-    paths: ["src/modules/messaging/ui/**", "src/app/(app)/inbox/**"]
+    paths: ["src/modules/messaging/ui/**", "src/app/(app)/inbox/**", "src/components/templates/**"]
     steps:
       - "Run bash _acceptance/hop-thu-giao-va-quyen/rang/chay.sh anh: the inbox of a made-up brokerage with the fake Zalo service, signed in as team lead, company admin and listing agent; it saves unassigned, all, unknown-sender, assigned-to-me, both-open and save-contact frames at 360 and 1440, light and dark, in .acceptance-runs/hop-thu-giao-va-quyen/e11u/."
       - "Open each frame beside docs/zalo-inbox/anh/chung-truong-nhom-1440-sang.png and chung-360-sang-toi.png and answer every point with yes or no, naming the frame."

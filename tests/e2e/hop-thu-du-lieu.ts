@@ -10,6 +10,8 @@ import type {
 
 export const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 export const LONG = "Chị bận mấy hôm nay, em cứ cho khách xem nhà rồi báo chị. ".repeat(12).trim();
+/** The sample company of a development machine has no session, so the person at this screen has no id: the units are theirs. */
+const NOBODY_SIGNED_IN = "";
 const LINK = `https://example.com/${"a".repeat(180)}`;
 const NAMES = [
   ...["An", "Bình", "Chi", "Dũng", "Em", "Giang", "Hà", "Khánh", "Lan"].map((n) => `[Tên] ${n}`),
@@ -36,6 +38,10 @@ export const went = (seq: number, text: string, min: number, more: Partial<Out>)
   ...more,
 });
 
+/** The doors a person pressed; that they are here is told by the screen itself, again and again (viewers.test.tsx). */
+export const pressed = <T extends { path: string }>(got: readonly T[]): T[] =>
+  got.filter(({ path }) => !path.endsWith("/here"));
+
 /** What a door does instead of answering well: refuse with a status, never answer, or be out of reach. */
 type Fault = number | "never" | "cut";
 export type Said = {
@@ -45,6 +51,10 @@ export type Said = {
   faults: Record<string, Fault>;
   /** How a lookup stands. */
   lookup: { state: "going" | "done" | "not-done"; why?: string };
+  /** Who else has the conversation open. */
+  others?: string[];
+  /** Whom to call before sending again; without one, no number is surely the owner's. */
+  card?: { name: string; units: string[]; tail: string; number: string; wroteAt: string };
 };
 
 /** Ten conversations, the first with one entry of every kind and three units, and one owner nobody looked up yet. */
@@ -56,6 +66,7 @@ export function said(change: (all: Said) => void = () => {}): Said {
     units: i ? ["SA5 12.08"] : ["SA5 12.08", "S2 03.11", "S1 21.05"],
     status: i === 8 ? ("done" as const) : ("open" as const),
     waiting: i % 2 === 0 && i !== 8,
+    inCharge: [{ userId: NOBODY_SIGNED_IN, name: "[Tên] D", how: "unit" as const }],
     last: came(9, LONG, i * 200 + 3),
     lastAt: ago(i * 200 + 3),
   }));
@@ -64,6 +75,8 @@ export function said(change: (all: Said) => void = () => {}): Said {
       row.contactId,
       {
         ...row,
+        assignedTo: null,
+        assignment: null,
         block: null,
         more: true,
         keptUnits: row.units.map((unitCode, n) => ({
@@ -119,8 +132,15 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
     if (fault === "cut") return route.abort("connectionrefused");
     if (fault) return route.fulfill({ status: fault, json: { error: "x" } });
     if (path === "/inbox") return route.fulfill({ json: all.inbox });
+    if (path.endsWith("/here")) return route.fulfill({ json: { others: all.others ?? [] } });
     if (path === "/find") return route.fulfill({ json: { taskId: "k" } });
     if (path === "/tasks/k") return route.fulfill({ json: all.lookup });
+    if (path.endsWith("/unlock"))
+      return all.card
+        ? route.fulfill({ json: all.card })
+        : route.fulfill({ status: 409, json: { error: "no-sure-number" } });
+    const stranger = Object.values(all.talks).find((t) => path === `/conversations/${t.id}`);
+    if (stranger && request.method() === "GET") return route.fulfill({ json: stranger });
     const talk = all.talks[path.replace("/inbox/", "")];
     if (talk) return route.fulfill({ json: talk });
     const to = /^\/conversations\/(t\d+)\/messages$/.exec(path)?.[1];

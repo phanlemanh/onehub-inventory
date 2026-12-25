@@ -8,8 +8,24 @@ const START: Place = "unassigned";
 
 export const placeHref = (place: Place) => (place === START ? "/inbox" : `/inbox?place=${place}`);
 
+/** The place an address carries on: a conversation opened from «all» leads back to «all». */
+export const withPlace = (href: string, place: Place | null) =>
+  place === null || place === START ? href : `${href}&place=${place}`;
+
+/** Where one stands in the inbox, whole: the way back after signing in again. */
+export function inboxHref(
+  contact: string | null,
+  conversation: string | null,
+  place: Place | null,
+) {
+  const said = new URLSearchParams();
+  if (conversation) said.set("conversation", conversation);
+  if (place !== null && place !== START) said.set("place", place);
+  return `/inbox${contact ? `/${contact}` : ""}${said.size > 0 ? `?${said}` : ""}`;
+}
+
 const link = (place: Place) => ({ title: ASSIGN_COPY.places[place], href: placeHref(place) });
-export const inboxPlaces = () => ORDER.map(link);
+export const inboxPlaces = () => ORDER.map((place) => ({ place, ...link(place) }));
 
 /** The place of the address `?place=`. */
 export function placeOf(said: string | null, mayAssign: boolean): Place {

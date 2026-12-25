@@ -7,6 +7,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 
 import {
   addNote,
+  findForConversation,
   findOwner,
   markConversation,
   readConversation,
@@ -26,10 +27,12 @@ export interface InboxDeps {
   ): Promise<T>;
 }
 
-type OfOne = (req: Request, id: string) => Promise<Response>;
+export type OfOne = (req: Request, id: string) => Promise<Response>;
 export type InboxHandlers = {
   list(req: Request): Promise<Response>;
   open: OfOne;
+  /** By its own id: the only address of a conversation with somebody unknown. */
+  read: OfOne;
   send: OfOne;
   note: OfOne;
   mark: OfOne;
@@ -61,7 +64,10 @@ const Written = z.strictObject({
     .transform(storable),
 });
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
-const Find = z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) });
+const Find = z.union([
+  z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) }),
+  z.strictObject({ requestId: Id, conversationId: Id }),
+]);
 const Page = z.object({
   conversation: z.string().optional(),
   before: z.coerce.number().pipe(Seq).optional(),
@@ -98,8 +104,10 @@ export function personDoor(deps: InboxDeps, what: string) {
         );
         if (typeof result === "string") return error(result);
         // Refused by a rule of the conversation or of the day: the screen says which one.
-        if ("refused" in result)
-          return Response.json({ error: "conflict", why: result.refused }, { status: 409 });
+        if ("refused" in result) {
+          const { refused: why, ...more } = result;
+          return Response.json({ error: "conflict", why, ...more }, { status: 409 });
+        }
         return Response.json(result, { headers: { "cache-control": "no-store" } });
       } catch (err) {
         console.error(`[messaging] ${what} call failed:`, errorCode(err));
@@ -113,7 +121,7 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
   const handler = personDoor(deps, "inbox");
   const list = handler("viewConversations", nothing, Nothing, (client) => readInbox(client));
   const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
-    findOwner(client, body),
+    "conversationId" in body ? findForConversation(client, body) : findOwner(client, body),
   );
   const open = handler("viewConversations", query, Page, readConversation);
   return {
@@ -123,6 +131,9 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
       const named = new URL(req.url).searchParams.get("conversation");
       return open(req, named === null || Id.safeParse(named).success ? id : named);
     },
+    read: handler("viewConversations", query, Page.omit({ conversation: true }), (client, id, of) =>
+      readConversation(client, null, { ...of, conversation: id }),
+    ),
     send: handler("sendMessage", json, Written, sendMessage),
     note: handler("addInternalNote", json, Written, (client, id, body, who) =>
       addNote(client, who, id, body),

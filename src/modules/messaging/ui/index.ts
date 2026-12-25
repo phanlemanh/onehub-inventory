@@ -6,3 +6,4 @@ export { InboxScreen, InboxWaiting } from "./inbox/inbox-screen";
 // Row ZL-4: the owners of a page on the network, and the block of one of them.
 export { ZaloPeople } from "./person/people";
 export { ZaloPerson } from "./person/person";
+export { inboxPlaces } from "./inbox/places";

@@ -22,6 +22,8 @@ type Spot = {
   card?: Card;
   /** A sentence only the one who pressed reads. */
   said?: string;
+  /** The lookup came to nothing: looking again is the next step. */
+  failed?: true;
 };
 /** An open greeting keeps the person it was opened for, whatever is read again meanwhile. */
 export type Box = {
@@ -159,7 +161,7 @@ export class People {
     const seen = this.blocks.get(contactId) !== 0;
     this.spot(contactId, {
       ...(seen && end.found && { card: cardOf(end.found) }),
-      ...(seen && end.said && { said: end.said }),
+      ...(seen && end.said && { said: end.said, ...(!end.missed && { failed: true }) }),
     });
   }
 
@@ -312,7 +314,9 @@ export class People {
       notifyResult({ message: PERSON_COPY.sent(name) });
       return true;
     }
-    if (end?.state === "not-done" && end.why !== "number-changed") return stay(end.why ?? "");
+    // No reason given: what is known now says it, or the owner is no longer this person's and their block goes.
+    if (end?.state === "not-done" && !end.why) return over(box.view);
+    if (end?.state === "not-done" && end.why !== "number-changed") return stay(end.why);
     if (end?.why === "number-changed") return over({ ...NEVER, known: "number-changed" });
     return over(asked("unclear"));
   };

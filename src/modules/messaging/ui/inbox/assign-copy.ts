@@ -3,7 +3,10 @@
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 
+import type { ConversationRow, Sender } from "../../conversation";
+
 const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
+const NOT_MINE = "Cuộc này không còn là của bạn.";
 const GIVEN = (to: string) => `Đã giao cuộc này cho ${to}.`;
 
 export const ASSIGN_COPY = {
@@ -26,8 +29,17 @@ export const ASSIGN_COPY = {
   signedOut: "Phiên đăng nhập đã hết, nên chưa giao được.",
   /** The answer was lost: it may be done. */
   unsure: `Chưa rõ đã giao chưa. Xem ${LABELS.ContactOwnerMember.pref.toLocaleLowerCase("vi")} ở đầu cuộc rồi hãy chọn lại.`,
+  /** No unit of the owner is kept by anybody. */
+  noKeeper: `${LABELS.Seller.alt[0]} này không còn ${NOUN} nào có người giữ.`,
+  noLongerMine: NOT_MINE,
   notAMember: (to: string) => `${to} không còn nhận cuộc được. Chọn người khác.`,
 } as const;
+
+/** The line in the conversation each time it is given or taken back; without who did it, the assignment to `to` ended by itself. */
+export function assignedLine(by: string | null, to: string | null): string {
+  if (by === null) return `Cuộc này sang liên hệ khác nên không còn giao cho ${to}`;
+  return to === null ? `${by} bỏ giao cuộc này` : `${by} giao cuộc này cho ${to}`;
+}
 
 /** Somebody was faster. A person whose name is gone is not named. */
 export function changedSentence(by: string | null, to: string | null): string {
@@ -43,8 +55,20 @@ export function alsoHereSentence([first = "", ...more]: readonly string[]): stri
   return `${who} cũng đang mở cuộc trò chuyện này.`;
 }
 
+const UNKNOWN = "Người chưa nhận ra";
+/** Somebody unknown has no name here, not even the one they have on the chat app. */
+export const personName = ({ name }: Pick<ConversationRow, "name">) => name ?? UNKNOWN;
+const CLAIM: Record<NonNullable<Sender["claim"]>, string> = {
+  unchecked: "số tự khai, chưa kiểm",
+  "someone-else": "số tự khai không đúng",
+};
+/** What is said of the number beside the name, while no lookup found them by it. */
+export const claimLine = (sender: Sender | undefined) => sender?.claim && CLAIM[sender.claim];
+
 /** Keeping somebody unknown as a contact, and correcting the number they gave of themselves. */
 export const SENDER_COPY = {
+  expires: "Tin này bị xoá sau 30 ngày nếu chưa lưu thành liên hệ.",
+  someoneElse: `Số này trên ${LABELS.LeadSourceSocialZalo.pref} là của người khác, nên chưa gắn.`,
   save: LABELS.SaveSenderAsContact.pref,
   saveWhy: `${LABELS.Conversation.pref} mang tên người này. Số họ cho là số tự khai, chưa kiểm.`,
   correct: `${LABELS.Edit.pref} số tự khai`,
@@ -52,7 +76,7 @@ export const SENDER_COPY = {
   saving: "Đang lưu…",
   saved: (name: string) => `Đã lưu ${name} vào ${LABELS.Contact.pref}.`,
   corrected: "Đã sửa số tự khai.",
-  gone: "Cuộc này không còn là của bạn.",
+  gone: NOT_MINE,
 } as const;
 
 export type Known = { known: "owner" | "buyer" | "two"; name?: string };

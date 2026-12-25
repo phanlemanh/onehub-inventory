@@ -42,6 +42,8 @@ export type ContactErased =
        * request or an earlier one): not done while there is one (S4-r7 t7).
        */
       left?: ContactRow[];
+      /** Row ZL-4: those of `left` this erase did not mark: they wait from another request, for somebody else. */
+      others?: string[];
       /** The server named as many as one answer holds; others with the number stay. */
       more?: boolean;
       /** The answer could not be read: whatever it left is read again from the server (row 18e). */
@@ -492,6 +494,7 @@ export function httpContactsDoor(
           ...(Array.isArray(r.body.left)
             ? { left: (r.body.left as ContactListItem[]).map(rowOf) }
             : {}),
+          ...(Array.isArray(r.body.others) ? { others: r.body.others as string[] } : {}),
           ...(r.body.more === true ? { more: true } : {}),
         };
       }

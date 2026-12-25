@@ -521,3 +521,110 @@ describe("the product asks for a task on a press alone", () => {
     expect(unpressed(planted(FILE, () => rows))).toEqual([]);
   });
 });
+
+/** The doors of row ZL-3 that only record: what each file may take from its own module, and what it may ask the database. */
+const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[] }> = {
+  "assign-http": {
+    takes: { "./assign-store": ["assignConversation", "beHere", "readAssignees"] },
+    calls: [],
+  },
+  "assign-store": {
+    takes: {},
+    calls: ["messaging_assign", "conversation_assignees", "messaging_here"],
+  },
+  "sender-http": { takes: { "./sender-store": ["correctNumber", "saveSender"] }, calls: [] },
+  "sender-store": { takes: {}, calls: ["messaging_claim", "conversation_lock", "allowed"] },
+  "unlock-http": { takes: { "./unlock-store": ["confirmCall", "readCallCard"] }, calls: [] },
+  "unlock-store": { takes: {}, calls: ["messaging_call_card", "messaging_confirm"] },
+};
+/** The parts of a door that every door of the inbox shares: who is asking, and how an answer is written. */
+const SHARED = ["Id", "json", "nothing", "Nothing", "personDoor", "storable", "InboxDeps", "OfOne"];
+const recorder = (name: string) => `src/modules/messaging/${name}.ts`;
+
+/** Everything a door that only records takes or asks beyond its list, as `file what`. */
+function reachesOut(files: Map<string, string>): string[] {
+  return Object.entries(RECORDS).flatMap(([name, { takes, calls }]) => {
+    const file = recorder(name);
+    const text = files.get(file);
+    if (text === undefined) return [`${file} is not there`];
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const found: string[] = [];
+    const visit = (node: ts.Node): void => {
+      if (ts.isExportDeclaration(node) && node.moduleSpecifier)
+        found.push(`${file} passes on ${node.moduleSpecifier.getText()}`);
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword)
+        found.push(`${file} loads a file later`);
+      if (ts.isImportDeclaration(node)) {
+        const from = (node.moduleSpecifier as ts.StringLiteral).text;
+        if (from.startsWith(".") || from.startsWith("@/modules/messaging")) {
+          const may = from === "./inbox-http" ? SHARED : (takes[from] ?? []);
+          const names = node.importClause?.namedBindings;
+          if (!names || !ts.isNamedImports(names) || node.importClause?.name)
+            found.push(`${file} takes all of ${from}`);
+          else
+            for (const { propertyName, name: as } of names.elements)
+              if (!may.includes((propertyName ?? as).text))
+                found.push(`${file} takes ${(propertyName ?? as).text} from ${from}`);
+        }
+      }
+      const said = written(node);
+      if (said !== null && !ts.isImportDeclaration(node.parent))
+        for (const [, asked] of said.matchAll(/\bapp\.(\w+)/g))
+          if (!calls.includes(asked!)) found.push(`${file} asks app.${asked}`);
+      if (said === null) ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+  });
+}
+
+describe("giving, saving, correcting, unlocking and being there only record", () => {
+  it("holds for the doors as they are, and each asks for all that its list says", () => {
+    expect(reachesOut(files)).toEqual([]);
+    for (const [name, { calls }] of Object.entries(RECORDS))
+      for (const call of calls) expect(files.get(recorder(name)), name).toContain(`app.${call}(`);
+  });
+
+  it.each([
+    [
+      "a lookup after the number is corrected",
+      "sender-http",
+      'import { findForConversation } from "./conversation-store";',
+      "takes findForConversation from ./conversation-store",
+    ],
+    [
+      "a message after the call",
+      "unlock-store",
+      'import { placeTask as go } from "./tasks";',
+      "takes placeTask from ./tasks",
+    ],
+    [
+      "a task placed in the database itself",
+      "assign-store",
+      'client.query("select app.messaging_place_task($1)");',
+      "asks app.messaging_place_task",
+    ],
+    [
+      "a task whose function is put together",
+      "unlock-store",
+      'client.query("select app.messaging_" + "place_task($1)");',
+      "asks app.messaging_place_task",
+    ],
+    [
+      "the module's own way in",
+      "sender-store",
+      'import { placeTask } from "@/modules/messaging/server";',
+      "takes placeTask from @/modules/messaging/server",
+    ],
+    [
+      "everything of a file at once",
+      "unlock-http",
+      'import * as tasks from "./tasks";',
+      "takes all of ./tasks",
+    ],
+    ["a file loaded later", "assign-http", 'await import("./tasks");', "loads a file later"],
+  ])("goes red on %s", (_what, name, code, want) => {
+    const file = recorder(name);
+    expect(reachesOut(planted(file, (text) => `${text}${code}\n`))).toEqual([`${file} ${want}`]);
+  });
+});

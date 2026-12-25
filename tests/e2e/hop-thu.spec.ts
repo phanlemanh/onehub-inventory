@@ -10,10 +10,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { INBOX_COPY } from "../../src/modules/messaging/ui/inbox/copy";
 
 import { dungYen } from "./dung-yen";
-import { doors, said } from "./hop-thu-du-lieu";
-import { STATES, type State } from "./hop-thu-trang-thai";
+import { doors, pressed, said } from "./hop-thu-du-lieu";
+import { MORE_STATES } from "./hop-thu-nhieu-nguoi";
+import { STATES as ZL2_STATES, type State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
+/** Rows ZL-2 and ZL-3. */
+const STATES: Record<string, State> = { ...ZL2_STATES, ...MORE_STATES };
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const width = (page: Page) => page.viewportSize()?.width ?? 0;
 const phone = (page: Page) => width(page) < 768;
@@ -24,9 +27,9 @@ const aside = (page: Page) => page.getByRole("complementary", { name: INBOX_COPY
 const strip = (page: Page) => page.getByRole("button", { name: /^SA5 12\.08/ });
 const bar = (page: Page) => page.locator('[data-slot="app-shell-bottom-bar"]');
 
-async function open(page: Page, path: string, all = said(), bare = false) {
+async function open(page: Page, path: string, all = said(), { bare, role }: Partial<State> = {}) {
   const got = await doors(page, all);
-  await page.goto(`${path}?role=ListAgent`);
+  await page.goto(`${path}${path.includes("?") ? "&" : "?"}role=${role ?? "ListAgent"}`);
   await pageReady(page);
   if (bare) return got;
   await expect(page.locator('[data-slot="fill-frame"]')).toBeVisible();
@@ -38,7 +41,7 @@ async function open(page: Page, path: string, all = said(), bare = false) {
 async function reach(page: Page, name: string, state: State) {
   await page.unrouteAll({ behavior: "ignoreErrors" });
   const all = said(state.change);
-  await open(page, state.path ?? "/inbox", all, state.bare);
+  await open(page, state.path ?? "/inbox", all, state);
   await state.then?.(page, all);
   const words = () => page.evaluate(() => document.body.innerText);
   for (const said of state.says)
@@ -163,7 +166,7 @@ test("the keyboard alone: find an owner, open, write, send, «Xong»", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("log").getByText(/^Dạ em\nchào chị$/)).toBeInViewport();
   await expect(box(page)).toHaveValue("");
-  expect(got).toEqual([
+  expect(pressed(got)).toEqual([
     {
       path: "/conversations/t0/messages",
       body: { requestId: expect.stringMatching(/^[0-9a-f-]{36}$/), text: "Dạ em\nchào chị" },
@@ -175,7 +178,10 @@ test("the keyboard alone: find an owner, open, write, send, «Xong»", async ({ 
   await expect(done).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Mở lại" })).toBeVisible();
-  expect(got.at(-1)).toEqual({ path: "/conversations/t0", body: { status: "done", seenSeq: 11 } });
+  expect(pressed(got).at(-1)).toEqual({
+    path: "/conversations/t0",
+    body: { status: "done", seenSeq: 11 },
+  });
 });
 
 const axe = async (page: Page) => {

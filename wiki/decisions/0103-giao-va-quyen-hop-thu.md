@@ -26,8 +26,8 @@ sources:
 ## Status
 
 Accepted, 2026-12-24. Chủ kho duyệt Cổng Phạm vi và kế hoạch của hàng ZL-3 (`hop-thu-giao-va-quyen`) cùng ngày.
-Ngày 25/12/2026 chủ kho cho thêm quyền của phần nối Zalo ở 074 và 075, và nhận giới hạn 60 giây. **Phần của 076 chưa có lời chủ kho:** xem
-gạch cuối của Decision.
+Ngày 25/12/2026 chủ kho cho thêm quyền của phần nối Zalo ở 074 và 075, và nhận giới hạn 60 giây. **Mười một quyền còn chưa có lời chủ kho:** xem
+mục Decision.
 
 ## Context
 
@@ -60,8 +60,8 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
 - **Không giữ dấu của số đã bỏ.** Chữ số bị xoá, chỉ còn lúc bỏ.
 - **Ở 074, vai `quy_hang_identity` đọc thêm sáu cột của `conversations`:** mã, sàn, liên hệ, người được giao, lúc giao, liên hệ mà người lạ được lưu thành. Không mã Zalo, không số tự
   khai. Của một việc đang chờ, vai ấy đọc bảy cột: mã, sàn, loại việc, người bấm, liên hệ, tin, trạng thái; của một dòng tin chỉ mã dòng
-  và mã cuộc, không chữ nào. Của liên hệ, vai ấy đọc thêm loại liên hệ và tên.
-- **Vai `quy_hang_messaging` của dịch vụ chạm thêm ba bảng,** chủ kho cho phép ngày 25/12/2026, vì quyết định [0101](0101-hop-thu-zalo.md) đòi như
+  và mã cuộc, không chữ nào. Của liên hệ, vai ấy đọc thêm loại liên hệ, và tên (075): bài đã ký của hàng 18a, ca `vai-danh-tinh-chi-doc-cot-can`, đang cấm cột ấy.
+- **Vai `quy_hang_messaging` của dịch vụ chạm thêm ba bảng,** chủ kho cho phép ngày 25/12/2026 («A cho cả hai»), vì quyết định [0101](0101-hop-thu-zalo.md) đòi như
   vậy và thẻ Cổng Kế hoạch của hàng này không nói ra. Đủ bốn quyền ở `number_lookups` và `conversation_viewers`; ở `contact_numbers` chỉ đọc mã dòng,
   để dọn, không số, không liên hệ. Sổ thứ hai ghi nhân viên nào đang mở cuộc nào, quá 45 giây thì thôi hiện, và bị xoá ở lượt mở hay lượt dọn kế tiếp.
 - **Hai câu hỏi mới về người và về cuộc, cùng vế khách mua của câu cũ, chỉ có câu trả lời trong phiên của một người,** như
@@ -73,7 +73,7 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
   Hàm chỉ nhận việc đang chờ, lấy sàn từ dòng của việc, và mọi câu «không» như nhau: người bấm nghỉ, thôi giữ căn, hay người kia đã thành
   khách mua. Nhờ vậy lần tìm một người vừa đổi thành khách mua thì dừng. Dịch vụ không được cho biết vì sao; so các việc của cùng một người
   bấm thì có lúc suy ra được, và điều đó đi cùng luật «trừ khách mua», mã không bịt được. Luật nằm ở một hàm trong mà dịch vụ không gọi được.
-- **Ba hàm vai của dịch vụ được gọi thêm,** chủ kho cho phép cùng câu với ba bảng ở trên, vì 0101 kể đủ các hàm rồi ghi «ngoài ra
+- **Ba hàm vai của dịch vụ được gọi thêm,** chủ kho cho phép cùng câu với ba bảng ở trên («A cho cả hai», 07:34:15 ngày 25/12/2026), vì 0101 kể đủ các hàm rồi ghi «ngoài ra
   không hàm nào»: `app.messaging_people`, `app.conversations_in_charge`, và `app.messaging_task_still_stands`. Hai hàm đầu chỉ trả lời trong
   phiên của một người; hàm thứ ba trả lời cả khi không có phiên, và chỉ được cấp ở 076, cùng tệp đóng `app.messaging_still_allowed` ngoài
   phiên: có cả hai câu trả lời cạnh nhau thì chỗ lệch nói ra «khách mua». Tên người ở sàn được lấy để hiện danh sách giao cuộc.
@@ -81,9 +81,19 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
   (tối đa 60 giây), thì lượt tìm vẫn đi. Hết khi ZL-8a vào, vì hàng ấy cho Trưởng nhóm tìm cả khách mua.
   Bịt thì `quy_hang_identity`, vai vốn đã đọc được số của liên hệ, đọc thêm cột số của việc (`messaging_tasks.phone`), và
   `app.messaging_task_still_stands` thêm một điều kiện; không vai nào mới được thấy số điện thoại. Bài «a typed number saved as a buyer while it waits» ghi đúng hành vi này.
-- **076 xin thêm, CHƯA CÓ LỜI CHỦ KHO:** sáu hàm mới cho vai của dịch vụ (`app.messaging_kept`, `app.messaging_sides`,
-  `app.messaging_numbers`, `app.contact_number_ids`, `app.messaging_pointed`, `app.messaging_call_facts`), và vai `quy_hang_identity` đọc thêm một cột
-  là số: số người lạ tự khai. Không hàm nào trả số hay tên khi không có phiên của một người. Chưa có lời thì 076 không được gộp.
+- **Mười một quyền CHƯA CÓ LỜI CHỦ KHO,** hỏi một lần. Chưa có lời thì hàng này không được gộp.
+  - Vai `quy_hang_identity` đọc thêm bốn cột: loại liên hệ (`contacts.contact_types`, 074), liên hệ mà người lạ được lưu thành
+    (`conversations.saved_contact`, 074), tên liên hệ (`contacts.full_name`, 075), số người lạ tự khai (`conversations.claimed_phone`, 076).
+  - Vai của dịch vụ gọi thêm năm hàm của 076: `app.messaging_kept`, `app.messaging_sides`, `app.messaging_numbers`,
+    `app.contact_number_ids`, `app.messaging_pointed`. Chỉ trả mã, giờ, có hay không; trả lời cả khi không có phiên, vì khoá được xét lại lúc cho
+    tin đi.
+  - Vai API gọi thêm hai hàm: `app.conversations_of_removed_contacts` (074), chỉ trả mã cuộc của chính sàn mình; và `app.conversation_lock` (076),
+    trả vì sao một cuộc đang khoá, chỉ cho người đọc được cuộc ấy.
+- **Tên chủ nhà và các căn trên thẻ gọi do máy chủ đọc bằng quyền của chính Trưởng nhóm.** `app.messaging_call_card` chỉ trả mã liên hệ, ba số
+  cuối và giờ; mã liên hệ không ra tới trình duyệt. Vai của dịch vụ không được trả tên một liên hệ nào.
+- **Cuộc nhớ mọi liên hệ nó đã rời đi** (`earlier_contact_ids` của 073), để lúc một người ấy xin xoá dữ liệu thì Trưởng nhóm được nhắc xoá cả liên hệ đang
+  giữ cuộc. Luật đứng ở chính dòng cuộc (`app.remember_earlier_contact`), nên tìm, gộp hay gọi xác nhận đều qua. Người lạ mới được lưu, chưa đứng
+  ở ai, thì lời nhắc chỉ có từ lúc họ đứng ở một liên hệ.
 - **Chỗ nào ZL-4 còn sửa thì chưa viết.** 074 đi sau 073 và chép thân hàm từ bản cuối cùng, để không hàng nào lấy mất phần của hàng kia.
 
 ## Consequences

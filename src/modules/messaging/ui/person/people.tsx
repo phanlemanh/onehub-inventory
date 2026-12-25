@@ -45,7 +45,8 @@ function slotsOf(people: People, state: State): PersonSlots {
     beside: (person) => {
       const view = relations?.[person.contactId];
       // The block under the number has its own button to look again.
-      if (!mayLook(person) || (view && standing(view).offers === "look")) return null;
+      const inBlock = view && (standing(view).offers === "look" || spots[person.contactId]?.failed);
+      if (!mayLook(person) || inBlock) return null;
       return <LookButton onClick={() => void people.look(person.contactId)} />;
     },
     under: (person) => <ZaloPerson key={person.contactId} {...person} />,

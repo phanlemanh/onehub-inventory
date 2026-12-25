@@ -14,17 +14,18 @@ it("whoever may assign starts at what nobody looks after; an address says anothe
 });
 
 it("whoever may not assign has their own list only, whatever the address says", () => {
-  for (const said of [null, "all", "unassigned", "mine"]) expect(placeOf(said, false)).toBe("mine");
+  for (const said of [null, "all", "unassigned", "mine"])
+    expect(placeOf(said, false), "places shown to a list agent").toBe("mine");
 });
 
 it("three places, in the owner's order, none with a number, each address leading back to its place", () => {
   const places = inboxPlaces();
+  expect(places.map((place) => place.title).join(""), "a place with a number").not.toMatch(/\d/);
   expect(places.map((place) => place.title)).toEqual([
     LABELS.ScopeOwn.pref,
     LABELS.UnassignedConversations.pref,
     "Tất cả",
   ]);
-  expect(places.map((place) => place.title).join("")).not.toMatch(/\d/);
   expect(places.map((place) => place.href)).toEqual([
     "/inbox?place=mine",
     "/inbox",

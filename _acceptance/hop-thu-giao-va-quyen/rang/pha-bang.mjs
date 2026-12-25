@@ -1,0 +1,708 @@
+// Every way of getting this row wrong that evals.yaml names under «Chiều đỏ», as a change to the product, the test that has to turn red
+// and the message it has to say. A break of a function changes the last migration that defines it.
+const M4 = "db/migrations/074_giao_va_quyen_hop_thu.sql";
+const M5 = "db/migrations/075_giao_cuoc.sql";
+const M6 = "db/migrations/076_khoa_va_xac_nhan.sql";
+const M7 = "db/migrations/077_noi_hop_thu_voi_quan_he.sql";
+const db = (name) => `tests/db/${name}.db.test.ts`;
+const UI = "src/modules/messaging/ui/inbox";
+
+const WHO = db("giao-ai-thay");
+const GIVE = db("giao-cho-ai");
+const SEND = db("giao-khoa");
+const FIND = db("giao-quyen-tim-moi");
+const NUMBERS = db("giao-nguon-so");
+const LIFE = db("giao-chuyen-that");
+const DOORS = db("giao-cua");
+const CALL = db("giao-xac-nhan");
+const LEFT = db("giao-nho-lien-he");
+const UNTOLD = "the owner holds their messages, and nobody is told";
+
+const RIGHT_OF_TASK = "app.messaging_task_action(t.kind), e.conversation_id)";
+const IN_CHARGE_OF_TALK = "exists (select from app.messaging_in_charge(p_company, p_user, p_conversation))";
+const WORKING = "       and m.locked_at is null and m.removed_at is null\n       and exists (select from app.permissions p where p.action = 'sendMessage'";
+const MAY_SEND = "p.action = 'sendMessage' and p.role = any (m.roles) and p.role <> 'BuyerAgent'";
+const DAY_30 =
+  "v.contact_id is null and v.saved_contact is null and e.arrived_at <= now() - interval '30 days'";
+const COVERS = "(cardinality(n.covers) = 1\n            or not (wrote.before or w.at > v_changed or app.messaging_came_with_another(p_talk, v_here, n.id, x.side)))";
+const OLDER = "n.stands and n.entered_at < app.messaging_start_of(v.id)";
+const UNLOCKERS = "  ('unlockConversation', 'TeamLead', 'company');";
+/** The assignment is dropped when the unit gets another keeper: the first thing one would write, and wrong. */
+const endOnKeeper = (when) => `
+create function app.pha_het_giao() returns trigger language plpgsql security definer set search_path = pg_catalog, pg_temp as $f$
+begin
+  update public.conversations v set assigned_to = null where v.contact_id in (select o.contact_id from public.listing_owners o where o.listing_id = new.id);
+  return null;
+end $f$;
+create trigger pha_het_giao after update of list_agent_user_id on listings for each row when (${when}) execute function app.pha_het_giao();`;
+
+/** @type {{ of: string, name: string, want: string, edits: [string, string | null, string][], check: [string, string] }[]} */
+export const BREAKS = [
+  {
+    of: "E1",
+    name: "a unit in the name of somebody locked counts as looked after",
+    want: "conversation in no place",
+    edits: [[M4, WORKING, WORKING.replace("m.locked_at is null and ", "")]],
+    check: [WHO, "the keeper is locked, handed over"],
+  },
+  {
+    of: "E1",
+    name: "«Chưa giao» asks for an empty assignment",
+    want: "a conversation with its keeper stands in unassigned",
+    edits: [
+      [
+        "src/modules/messaging/places.ts",
+        "row.inCharge.length === 0",
+        'row.inCharge.every((person) => person.how === "unit")',
+      ],
+    ],
+    check: ["src/modules/messaging/places.test.ts", "the three places of a team lead"],
+  },
+  {
+    of: "E2",
+    name: "the shared rule no longer asks for the assignment",
+    want: "shared rule too wide",
+    edits: [[M4, IN_CHARGE_OF_TALK, "true"]],
+    check: [WHO, "still allowed: the whole company"],
+  },
+  {
+    of: "E2",
+    name: "the shared rule no longer asks for the role",
+    want: "shared rule too wide",
+    edits: [[M4, "when s.widest is null then false", "when s.widest is null then true"]],
+    check: [WHO, "still allowed: the whole company"],
+  },
+  {
+    of: "E2",
+    name: "a row of rights without the check of a send",
+    want: "lead refused by the still-allowed check",
+    edits: [[M4, "when s.widest = 'company' then true", "when s.widest = 'nowhere' then true"]],
+    check: [SEND, "the one it was given to, the team lead and the admin send"],
+  },
+  {
+    of: "E2",
+    name: "whoever it was given to may invite",
+    want: "assignee can invite",
+    edits: [[M7, "case p_kind when 'send-text' then v_talk.id end) end)", "v_talk.id) end)"]],
+    check: [FIND, "whoever it was given to, and the admin"],
+  },
+  {
+    of: "E2",
+    name: "what is known on Zalo is read by whoever reads the conversation",
+    want: "relation table open to assignee or admin",
+    edits: [
+      [
+        M7,
+        "using ((select app.allowed('findOwnerOnZalo')) = 'company'",
+        "using (conversation_id in (select c.id from conversations c) or (select app.allowed('findOwnerOnZalo')) = 'company'",
+      ],
+    ],
+    check: [FIND, "whoever it was given to, and the admin"],
+  },
+  {
+    of: "E2",
+    name: "the reason a send is refused tells the relation",
+    want: "relation detail in the send reason",
+    edits: [
+      [
+        M6,
+        "    if app.messaging_reminder(p_conversation) then",
+        `    if exists (select from public.messaging_relations m where m.conversation_id = p_conversation and m.relation = 'asked') then
+      return '{"reminder": "asked"}';
+    end if;
+    if app.messaging_reminder(p_conversation) then`,
+      ],
+    ],
+    check: [FIND, "whoever it was given to, and the admin"],
+  },
+  {
+    of: "E2",
+    name: "a colleague who does not look after it may save who wrote",
+    want: "saved by somebody who may not",
+    edits: [
+      [
+        M6,
+        "  ('saveSenderAsContact', 'ListAgent', 'own'),",
+        "  ('saveSenderAsContact', 'ListAgent', 'company'),\n  ('saveSenderAsContact', 'CompanyAdmin', 'company'),",
+      ],
+    ],
+    check: [DOORS, "is not for the admin, nor for a colleague who does not look after it"],
+  },
+  {
+    of: "E2",
+    name: "the rule is new at the press and old at the grant",
+    want: "accepted message never left",
+    edits: [[M4, RIGHT_OF_TASK, RIGHT_OF_TASK.replace("e.conversation_id", "null")]],
+    check: [WHO, "a message goes while its sender is in charge"],
+  },
+  {
+    of: "E2",
+    name: "the lines are read by whoever looks after the conversation only",
+    want: "outcome lost after reload",
+    edits: [
+      [
+        M4,
+        "using (conversation_id in (select c.id from conversations c)\n",
+        "using (conversation_id in (select app.my_conversations())\n",
+      ],
+    ],
+    check: [WHO, "each role reads what the table says"],
+  },
+  {
+    of: "E3",
+    name: "somebody of another brokerage can be given it",
+    want: "assignee of another company",
+    edits: [[M5, "where m.company_id = p_company and m.locked_at is null", "where m.locked_at is null"]],
+    check: [GIVE, "to somebody who works here"],
+  },
+  {
+    of: "E4",
+    name: "giving takes it from the keeper",
+    want: "keeper lost the conversation",
+    edits: [
+      [
+        M4,
+        "           where p_conversation is null or v.id = p_conversation\n          union all",
+        "           where (p_conversation is null or v.id = p_conversation) and v.assigned_to is null\n          union all",
+      ],
+    ],
+    check: [GIVE, "given, opened, given on, taken back"],
+  },
+  {
+    of: "E4",
+    name: "the version the giver looked at is not asked",
+    want: "second assignment overwrote the first",
+    edits: [[M5, "if v_talk.assignment is distinct from p_seen then", "if false then"]],
+    check: [GIVE, "two people give one conversation at once"],
+  },
+  {
+    of: "E4",
+    name: "a claimed unit ends the assignment",
+    want: "assignment ended by a claim",
+    edits: [[M7, null, endOnKeeper("old.list_agent_user_id is null")]],
+    check: [WHO, "giving, giving again, taking back"],
+  },
+  {
+    of: "E5",
+    name: "a unit that changes hands ends the assignment",
+    want: "assignment ended by a transfer",
+    edits: [[M7, null, endOnKeeper("old.list_agent_user_id is not null")]],
+    check: [WHO, "giving, giving again, taking back"],
+  },
+  {
+    of: "E5",
+    name: "a keeper who lost the role counts as looking after it",
+    want: "conversation in no place",
+    edits: [[M4, MAY_SEND, "p.role = any (m.roles)"]],
+    check: [WHO, "the keeper becomes a team lead"],
+  },
+  {
+    of: "E6",
+    name: "somebody who never wrote can be written to",
+    want: "first message to a stranger accepted",
+    edits: [[M7, "elsif p_kind = 'send-text' and v_talk.last_in_seq is null then", "elsif false then"]],
+    check: [SEND, "nobody writes first to a stranger"],
+  },
+  {
+    of: "E6",
+    name: "an assignment keeps the words past 30 days",
+    want: "expired text still in the dump",
+    edits: [[M4, DAY_30, `v.assigned_to is null and ${DAY_30}`]],
+    check: [WHO, "a stranger's line goes by its own day"],
+  },
+  {
+    of: "E6",
+    name: "expired words are hidden and not deleted",
+    want: "expired text still in the dump",
+    edits: [[M4, DAY_30, "false"]],
+    check: [WHO, "a stranger's line goes by its own day"],
+  },
+  {
+    of: "E6",
+    name: "the banner counts a stranger somebody looks after",
+    want: "banner stays on for a handled stranger",
+    edits: [[M4, "          and v.id not in (select g.id from app.conversations_in_charge() g (id))),", "),"]],
+    check: [WHO, "says there is somebody unknown"],
+  },
+  {
+    of: "E6",
+    name: "one handled stranger turns the banner off for the others",
+    want: "banner off while a stranger waits",
+    edits: [
+      [
+        M4,
+        "'held', v_state = 'connected' and exists (",
+        "'held', v_state = 'connected' and not exists (select from public.conversations x where x.company_id = v_company and x.contact_id is null and x.saved_contact is not null) and exists (",
+      ],
+    ],
+    check: [WHO, "says there is somebody unknown"],
+  },
+  ...[
+    [
+      "a merge leaves no mark on whoever is found after it",
+      "found after the merge without its mark",
+      "saved, not proven, merged, found",
+      [M6, "on c.merged_into = tree.id where c.removed_at <= p_at", "on c.merged_into = tree.id where false"],
+    ],
+    [
+      "somebody else stood there before, and it is not asked",
+      "the database and the rule disagree",
+      "the owner's own number goes to the stranger after the merge: locked, A kept",
+      [M6, "and not (wrote.before and exists (", "and not (false and exists ("],
+    ],
+    [
+      "found elsewhere, the number they gave counts for nothing",
+      "being found took back the claim",
+      "gave an owner's number, found at a contact without a unit",
+      [M6, "or (cardinality(v_owners) > 0 and cardinality(app.messaging_asked_sides(v_here)) = 0);", "or false;"],
+    ],
+    [
+      "a number typed after they wrote proves nothing, merged or not",
+      "plain number change got the merge lock",
+      "the same person behind a new number",
+      [M6, "       and ((p_talk).left_merge_at is null or", "       and n.entered_at < (p_talk).started_at and ((p_talk).left_merge_at is null or"],
+    ],
+    [
+      "whoever stood there on the former account counts today",
+      "old account attachment locked the owner",
+      "the other person stands on the former account only",
+      [M6, "j.contact_id = v_here and j.account = (p_talk).account and j.id", "j.contact_id = v_here and j.id"],
+    ],
+    [
+      "a conversation keeps the lock of the number of the old contact",
+      "moved conversation stayed locked",
+      "the contact is taken out, a new one finds them",
+      [M6, "do update set contact_id = p_contact, phone_changed_at = null,\n", "do update set contact_id = p_contact,\n"],
+    ],
+    [
+      "a merge is forgotten with the contact",
+      "moving the conversation lifted the merge lock",
+      "the same after a merge that locked them",
+      [M6, "and ((p_talk).left_merge_at is null or n.entered_at < (p_talk).left_merge_at)", ""],
+    ],
+    [
+      "the change of account is not looked at for the reminder",
+      "account change hid the reminder",
+      "never merged, a number typed a year after the change",
+      [M6, "then coalesce(c.first_connected_at, '-infinity')", "then v.started_at"],
+    ],
+    [
+      "after a change of account only numbers from before it open",
+      "account change locked the ordinary way",
+      "never merged, a number typed a year after the change",
+      [M6, "       and ((p_talk).left_merge_at is null or", "       and n.entered_at < app.messaging_start_of((p_talk).id) and ((p_talk).left_merge_at is null or"],
+    ],
+    [
+      "somebody who writes on the new account is taken for new",
+      "account change lifted the merge lock",
+      "the same, found before they write",
+      [M6, "wrote.before or w.at > v_changed or app.messaging_came_with_another(p_talk, v_here, n.id, x.side)", "wrote.before"],
+    ],
+    [
+      "one side that is proven is enough",
+      "carried number unlocked sending",
+      "the number carried over shows them again",
+      [M6, "case when cardinality(a.sides) > 0 then a.sides <@ p.sides else cardinality(p.sides) > 0 end", "cardinality(p.sides) > 0"],
+    ],
+    [
+      "only the contact that is kept has to be proven",
+      "kept stranger can receive",
+      "the same, and every number was looked up, B kept",
+      [M6, "'{}')\n    from app.messaging_sides(p_contact) s;", "'{}')\n    from app.messaging_sides(p_contact) s where s.side = p_contact;"],
+    ],
+    [
+      "a number typed after the merge opens",
+      "late number unlocked the stranger",
+      "a number added after the merge shows them",
+      [M6, COVERS, "true"],
+    ],
+    [
+      "nobody is told of a number that came late",
+      "late number opened without a reminder",
+      "the same person behind a new number",
+      [M6, "  select coalesce((\n    select app.messaging_ground(v.id) = 'lookup'", "  select coalesce((\n    select false and app.messaging_ground(v.id) = 'lookup'"],
+    ],
+    [
+      "a merge attaches whoever was only saved",
+      "merge verified a stranger",
+      "the contact they were saved as goes into the owner",
+      [M6, "update public.conversations v set saved_contact = new.merged_into\n", "update public.conversations v set saved_contact = new.merged_into, contact_id = new.merged_into\n"],
+    ],
+  ].map(([name, want, story, edit]) => ({ of: "E7", name, want, edits: [edit], check: [LIFE, story] })),
+  {
+    of: "E7",
+    name: "a lookup lifts the merge lock",
+    want: "lookup lifted the merge lock",
+    edits: [[M6, "case when cardinality(a.sides) > 0 then a.sides <@ p.sides else cardinality(p.sides) > 0 end", "exists (select from public.number_lookups f where f.conversation_id = (p_talk).id)"]],
+    check: [LIFE, "proven at their own contact, then merged"],
+  },
+  {
+    of: "E7",
+    name: "a number typed after the merge is the kept contact's",
+    want: "late number chose the side of a unit",
+    edits: [
+      [
+        M4,
+        "bool_and(n.side is not null and not exists (\n                             select from public.contacts m where m.merged_into = n.side and m.removed_at <= n.entered_at))",
+        "bool_and(n.side is not null)",
+      ],
+    ],
+    check: [NUMBERS, "typed with a number: the side that number was typed for"],
+  },
+  {
+    of: "E7",
+    name: "whoever was attached before 074 is not remembered there",
+    want: "existing person not seen at a merged owner",
+    edits: [[M4, "set stood_before = v.contact_id where v.contact_id is not null;", "set stood_before = null where v.contact_id is not null;"]],
+    check: [NUMBERS, "merged once and untouched since"],
+  },
+  {
+    of: "E7",
+    name: "an edited number keeps the hour of the one it replaced",
+    want: "edited number kept its origin",
+    edits: [
+      [
+        M4,
+        "insert into public.contact_numbers (company_id, contact_id, phone, side)\n    select distinct new.company_id, new.id, p, new.id\n",
+        "insert into public.contact_numbers (company_id, contact_id, phone, side, entered_at)\n    select distinct new.company_id, new.id, p, new.id, (select coalesce(min(n.entered_at), now()) from public.contact_numbers n where n.contact_id = new.id)\n",
+      ],
+    ],
+    check: [NUMBERS, "added, one replaced, one taken off and typed again"],
+  },
+  {
+    of: "E7",
+    name: "the list is written anew at every save",
+    want: "untouched number lost its origin",
+    edits: [[M4, "where n.contact_id = new.id and n.phone <> all (string_to_array(new.phones, ', '));", "where n.contact_id = new.id and n.phone is not null;"]],
+    check: [NUMBERS, "added, one replaced, one taken off and typed again"],
+  },
+  {
+    of: "E7",
+    name: "the door that reads gives another reason",
+    want: "read door hides the merge lock",
+    edits: [[M6, "return jsonb_build_object('why', v_lock -> 'why', 'find'", "return jsonb_build_object('why', 'claimed-owner', 'find'"]],
+    check: [CALL, "merged into the owner, whose own number is on no Zalo"],
+  },
+  {
+    of: "E7",
+    name: "somebody else answers and the messages go",
+    want: "lookup deleted messages",
+    edits: [
+      [
+        M6,
+        "   where v.channel_id = p_channel and v.account = p_account and v.claimed_phone = p_phone;\n",
+        "   where v.channel_id = p_channel and v.account = p_account and v.claimed_phone = p_phone;\n  delete from public.conversation_entries e using public.conversations v where v.id = e.conversation_id and v.claimed_result = 'someone-else';\n",
+      ],
+    ],
+    check: [DOORS, "somebody else answers to the number"],
+  },
+  {
+    of: "E7",
+    name: "a claimed number is taken for a proven one",
+    want: "message sent to an unverified owner",
+    edits: [[M7, "if app.messaging_ground(v_talk.id) is null then", "if false then"]],
+    check: [SEND, "a stranger is answered by whoever has them"],
+  },
+  {
+    of: "E7",
+    name: "the service takes the lines of a conversation before it holds it",
+    want: "saving and tidying stopped each other",
+    edits: [[M6, "interval '30 days'))\n       for update skip locked);", "interval '30 days')));"]],
+    check: [DOORS, "every line is past its 30 days"],
+  },
+  {
+    of: "E7",
+    name: "nobody asks whether the number is there already",
+    want: "second contact for one number",
+    edits: [
+      ["src/modules/messaging/sender-store.ts", "phones: [phone] });", 'phones: [`${phone.slice(0, 8)}99`] });'],
+      ["src/modules/messaging/sender-store.ts", "claim(client, conversationId, phone, made.id)", "claim(client, conversationId, phone)"],
+    ],
+    check: [DOORS, "the number of an owner makes no second contact"],
+  },
+  {
+    of: "E7",
+    name: "attached over the contact they stand at",
+    want: "conversation moved to another person",
+    edits: [
+      [
+        M6,
+        "    where v.contact_id is null or v.contact_id = p_contact\n       or (p_moves and app.messaging_contact_removed(v.company_id, v.contact_id))",
+        "    where true",
+      ],
+    ],
+    check: [db("ket-ban-chuyen-cuoc"), "a contact that never had the number"],
+  },
+  {
+    of: "E7",
+    name: "saving attaches",
+    want: "attached without a lookup",
+    edits: [[M6, "then v.claimed_result end, saved_contact = p_saved\n", "then v.claimed_result end, saved_contact = p_saved, contact_id = p_saved\n"]],
+    check: [DOORS, "makes one contact with the number as digits"],
+  },
+  {
+    of: "E8",
+    name: "a mark never runs out",
+    want: "ghost viewer",
+    edits: [
+      [M5, "s.seen_at <= now() - interval '45 seconds' for update", "s.seen_at <= now() - interval '1 day' for update"],
+      [M5, " and w.seen_at > now() - interval '45 seconds');", ");"],
+    ],
+    check: [GIVE, "names the others and never oneself"],
+  },
+  {
+    of: "E8",
+    name: "whoever may not read it is told who has it open",
+    want: "a name given to X",
+    edits: [[M5, "     or not app.messaging_still_allowed(v_company, v_user, null, 'viewConversations', p_conversation)\n", ""]],
+    check: [GIVE, "somebody who may not read the conversation"],
+  },
+  {
+    of: "E9",
+    name: "giving it is told over Zalo",
+    want: "message sent by an assignment",
+    edits: [
+      [
+        M5,
+        "  update public.conversations v\n     set assigned_to = p_to,",
+        "  insert into public.messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id)\n    values (v_company, v_talk.channel_id, v_talk.account, 'find-user', v_user, gen_random_uuid());\n  update public.conversations v\n     set assigned_to = p_to,",
+      ],
+    ],
+    check: [GIVE, "given, opened, given on, taken back"],
+  },
+  {
+    of: "E10",
+    name: "an erased owner leaves the conversation behind",
+    want: "assignment row left",
+    edits: [
+      [
+        M6,
+        "    delete from public.conversations v where v.company_id = new.company_id and v.contact_id = new.id;\n",
+        "    update public.conversations v set contact_id = null where v.company_id = new.company_id and v.contact_id = new.id;\n",
+      ],
+    ],
+    check: [SEND, "erased while somebody was given the conversation"],
+  },
+  {
+    of: "E11",
+    name: "a place says how many",
+    want: "a place with a number",
+    edits: [[`${UI}/places.ts`, "ORDER.map((place) => ({ place, ...link(place) }))", "ORDER.map((place, n) => ({ place, ...link(place), title: `${link(place).title} ${n}` }))"]],
+    check: [`${UI}/places.test.ts`, "three places, in the owner's order"],
+  },
+  {
+    of: "E11",
+    name: "a list agent has places",
+    want: "places shown to a list agent",
+    edits: [[`${UI}/places.ts`, 'if (!mayAssign) return "mine";', ""]],
+    check: [`${UI}/places.test.ts`, "whoever may not assign has their own list only"],
+  },
+  {
+    of: "E10",
+    name: "a conversation forgets whom it left by a call",
+    want: UNTOLD,
+    edits: [[M6, "    if v_id <> v_to and not", "    if false and not"]],
+    check: [LEFT, "a call says they are the owner"],
+  },
+  {
+    of: "E10",
+    name: "somebody saved, who stands nowhere yet, is forgotten at a merge",
+    want: UNTOLD,
+    edits: [[M6, "v_to uuid := coalesce(new.contact_id, new.saved_contact);", "v_to uuid := new.contact_id;"]],
+    check: [LEFT, "saved as a contact that is merged into the owner, then found"],
+  },
+  {
+    of: "E10",
+    name: "the card says which contact it is about",
+    want: "the contact's id went out",
+    edits: [
+      ["src/modules/messaging/unlock-store.ts", "    name: owner.name,\n", "    name: owner.name,\n    ...{ contact: card.contact },\n"],
+    ],
+    check: [CALL, "gave the number of an owner nobody is found by: a call opens it"],
+  },
+  {
+    of: "E13",
+    name: "a call that is over sets nobody aside",
+    want: "lost call reopened the impostor",
+    edits: [[M6, "  select coalesce((\n    select k.conversation_id <> (p_talk).id from", "  select false and coalesce((\n    select k.conversation_id <> (p_talk).id from"]],
+    check: [LIFE, "and the one set aside stays set aside"],
+  },
+  {
+    of: "E13",
+    name: "whoever keeps the unit may unlock",
+    want: "unit holder unlocked the conversation",
+    edits: [[M6, UNLOCKERS, UNLOCKERS.replace(";", ",\n  ('unlockConversation', 'ListAgent', 'own');")]],
+    check: [CALL, "only a team lead"],
+  },
+  {
+    of: "E13",
+    name: "a company admin may unlock",
+    want: "company admin unlocked the conversation",
+    edits: [[M6, UNLOCKERS, UNLOCKERS.replace(";", ",\n  ('unlockConversation', 'CompanyAdmin', 'company');")]],
+    check: [CALL, "only a team lead"],
+  },
+  {
+    of: "E13",
+    name: "the call is not written down",
+    want: "unlock left no trace",
+    edits: [
+      [
+        M6,
+        "    return '{\"why\": \"changed\"}';\n  end if;\n  -- Như",
+        "    return '{\"why\": \"changed\"}';\n  end if;\n  if true then return '{\"confirmed\": true}'; end if;\n  -- Như",
+      ],
+    ],
+    check: [CALL, "gave the number of an owner nobody is found by"],
+  },
+  {
+    of: "E13",
+    name: "the dialog does not ask about the account",
+    want: "dialog does not ask about this Zalo account",
+    edits: [[`${UI}/lock-copy.ts`, ", và có nhắn cho sàn qua ${ZALO} lúc ${when} không?", "?"]],
+    check: [`${UI}/unlock.test.tsx`, "says whom to call on which number"],
+  },
+  {
+    of: "E13",
+    name: "the dialog does not ask who is on the phone",
+    want: "dialog does not ask who is on the phone",
+    edits: [[`${UI}/lock-copy.ts`, "Hỏi: có phải ${OWNER} ${UNIT}${which} không, và có", "Hỏi: có"]],
+    check: [`${UI}/unlock.test.tsx`, "says whom to call on which number"],
+  },
+  {
+    of: "E13",
+    name: "a number written after they wrote can be called",
+    want: "dialog offers the stranger number",
+    edits: [[M6, OLDER, "n.stands"]],
+    check: [CALL, "whoever was set aside is not called back by a number written after they wrote"],
+  },
+  {
+    of: "E13",
+    name: "the hour of a number of any side counts",
+    want: "merged contact lent its number time",
+    edits: [[M6, "where s.holds_unit and s.side = any (n.covers)", "where s.holds_unit"]],
+    check: [LIFE, "they write only after the merge"],
+  },
+  {
+    of: "E13",
+    name: "the hour of the oldest line that is left",
+    want: "first message time lost with the expired text",
+    edits: [[M6, "              else v.started_at end\n", "              else (select min(e.wrote_at) from public.conversation_entries e where e.conversation_id = v.id) end\n"]],
+    check: [CALL, "their first words are deleted after 30 days"],
+  },
+  {
+    of: "E13",
+    name: "a call without a number that is sure",
+    want: "unlocked without an old number",
+    edits: [[M6, OLDER, "n.stands"]],
+    check: [CALL, "a number written after they first wrote is not sure"],
+  },
+  {
+    of: "E13",
+    name: "a new account starts everybody anew",
+    want: "number given before the account change passed as old",
+    edits: [[M6, "when v.started_at > coalesce(c.account_changed_at, '-infinity') then", "when false then"]],
+    check: [LIFE, "the number given on the former account is not sure"],
+  },
+  {
+    of: "E13",
+    name: "a channel connected twice before 074 is taken for one that never changed",
+    want: "unknown history read as never changed",
+    edits: [[M4, "case when c.generation = 1 then 'infinity' else f.at end", "'infinity'"]],
+    check: [NUMBERS, "channels: never connected, connected once, connected again"],
+  },
+  {
+    of: "E13",
+    name: "the press does not look again",
+    want: "sure number decided before the late message",
+    edits: [
+      [
+        M6,
+        "  select * into v_call from app.messaging_callable(p_conversation);\n  if v_call.number_id is null then\n    return jsonb_build_object('why', v_call.why);\n  elsif",
+        "  select j.about as contact_id, p_number as number_id, null::text as why into v_call from app.messaging_judge(p_conversation) j;\n  if v_call.number_id is null then\n    return jsonb_build_object('why', v_call.why);\n  elsif",
+      ],
+    ],
+    check: [CALL, "a message of long ago comes in"],
+  },
+  {
+    of: "E13",
+    name: "a late message does not undo the call",
+    want: "late message left the unlock standing",
+    edits: [[M6, "       and n.entered_at < app.messaging_start_of(v.id) and (n.stands or p_leaving)", "       and (n.stands or p_leaving)"]],
+    check: [CALL, "a message of long ago comes in"],
+  },
+  {
+    of: "E13",
+    name: "erasing who they were saved as takes the conversation of the owner",
+    want: "erasing another contact took the call with it",
+    edits: [
+      [
+        M6,
+        "     where v.company_id = new.company_id and v.contact_id is null and v.saved_contact = new.id;\n    update",
+        "     where v.company_id = new.company_id and v.saved_contact = new.id;\n    update",
+      ],
+    ],
+    check: [LIFE, "the contact they were saved as is erased after the call: their conversation stays"],
+  },
+  {
+    of: "E13",
+    name: "the dialog says only that it cannot",
+    want: "locked dialog without a next step",
+    edits: [[`${UI}/unlock.tsx`, "over(UNLOCK_COPY.noSureNumber, UNLOCK_COPY.noSureNumberNext)", "over(UNLOCK_COPY.noSureNumber)"]],
+    check: [`${UI}/unlock.test.tsx`, "without a sure number"],
+  },
+  {
+    of: "E13",
+    name: "a stranger is kept past 30 days",
+    want: "a trace of the stranger outlived 30 days",
+    edits: [[M4, DAY_30, "false"]],
+    check: [CALL, "day 31 after the call"],
+  },
+  {
+    of: "E13",
+    name: "a number from before 074 has no known hour",
+    want: "existing owner locked out",
+    edits: [[M4, "then k.merged_at - interval '1 microsecond' else k.last_at end", "then k.merged_at - interval '1 microsecond' else now() end"]],
+    check: [NUMBERS, "never merged: the last change is the hour"],
+  },
+  {
+    of: "E13",
+    name: "a call leaves the conversation a stranger's",
+    want: "confirmed messages expired",
+    edits: [[M6, "set contact_id = v_call.contact_id, claimed_phone = null, claimed_result = null where", "set claimed_phone = null, claimed_result = null where"]],
+    check: [CALL, "day 31 after the call"],
+  },
+  {
+    of: "E13",
+    name: "a call brings back what was past its 30 days",
+    want: "a line past its 30 days came back",
+    edits: [[M6, "where e.conversation_id = v_talk.id and e.arrived_at <= now() - interval '30 days';\n  end if;\n  insert", "where false;\n  end if;\n  insert"]],
+    check: [CALL, "called on day 31, before anything was tidied"],
+  },
+  {
+    of: "E13",
+    name: "being found brings back what was past its 30 days",
+    want: "a line past its 30 days came back",
+    edits: [[M6, "where e.conversation_id = v_stranger and", "where false and"]],
+    check: [CALL, "found on day 31, before anything was tidied"],
+  },
+  {
+    of: "E13",
+    name: "a call before the number was looked up",
+    want: "call confirmed before the lookup",
+    edits: [[M6, "  if exists (select from app.messaging_numbers_to_find(v_talk, v_judge.about)) then", "  if false then"]],
+    check: [CALL, "a number not looked up yet"],
+  },
+  {
+    of: "E13",
+    name: "one more merge leaves the call standing",
+    want: "old confirmation survived a new merge",
+    edits: [
+      [
+        M6,
+        "       and (select count(*) from app.messaging_sides(v.contact_id)) = (select count(*) from app.messaging_sides(v.contact_id, k.called_at))\n",
+        "",
+      ],
+    ],
+    check: [CALL, "the number is changed, or the owner is merged with one more"],
+  },
+];

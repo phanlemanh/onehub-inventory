@@ -10,6 +10,10 @@ export type InCharge = {
 
 export type Place = "unassigned" | "mine" | "all";
 
+/** Somebody who works here keeps a unit of the owner. */
+export const hasKeeper = (row: { inCharge: readonly InCharge[] }) =>
+  row.inCharge.some((person) => person.how === "unit");
+
 /**
  * «Unassigned» asks for people in charge, not for an empty assignment: a unit in the name of a locked person has nobody, and a
  * conversation nobody was given may well have its keeper. Every conversation stands in «all», so none can stand nowhere.

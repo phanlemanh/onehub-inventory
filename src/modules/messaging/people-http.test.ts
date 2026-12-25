@@ -30,6 +30,7 @@ const DOORS: [string, string, (h: PeopleHandlers) => Promise<Response>][] = [
   ["result", "findOwnerOnZalo", (h) => h.result(request("GET"), TASK)],
   ["tie", "findOwnerOnZalo", (h) => h.tie(request("POST", { contactId: OTHER }), TASK)],
   ["invite", "sendFriendInvitation", (h) => h.invite(request("POST", INVITE))],
+  ["relation", "findOwnerOnZalo", (h) => h.relation(request("GET"), OTHER)],
 ];
 
 const OPEN = { pool: {}, ctx: { userId: "u", companyId: "c" }, scope: "own" };
@@ -53,7 +54,7 @@ function harness(answers: Answers = FINE, door: unknown = OPEN) {
       const answer = answers[word];
       if (answer instanceof Error) throw answer;
       if (Array.isArray(answer) && word === "conversations") return { rows: answer };
-      return { rows: answer === undefined ? [] : [{ answer, phones: answer }] };
+      return { rows: answer === undefined ? [] : [{ answer, phones: answer, scope: answer }] };
     },
   } as unknown as DbClient;
   const asked = vi.fn(async () => door as never);
@@ -167,6 +168,16 @@ describe("one press places one task", () => {
     expect(await res.json()).toEqual({ taskId: TASK });
     expect(placed()).toEqual([{ kind: "find-user", phone: NUMBER, card: true, requestId: ID }]);
     expect(queries.find(([sql]) => sql.includes("list_agent_user_id"))![1]).toEqual([OTHER]);
+  });
+
+  it("whoever looks up for the whole brokerage does it from a colleague's unit too (row ZL-3)", async () => {
+    const { h, placed } = harness({
+      ...FINE,
+      list_agent_user_id: undefined,
+      "app.allowed": "company",
+    });
+    expect(await (await h.lookNumber(request("POST", TYPED))).json()).toEqual({ taskId: TASK });
+    expect(placed()).toEqual([{ kind: "find-user", phone: NUMBER, card: true, requestId: ID }]);
   });
 
   it("an invitation: the greeting as it was written, up to 150 characters", async () => {

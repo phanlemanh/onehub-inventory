@@ -56,14 +56,20 @@ describe("the inbox's address", () => {
     state.session = { userId: "u", company: null, roles: [] };
     await expect(open(undefined)).rejects.toThrow("redirect /login?next=%2Finbox");
   });
-  it("the list agent reads it; the three other roles do not", async () => {
-    as("ListAgent");
-    expect(await open(undefined)).toBe("inbox");
-    for (const role of ["BuyerAgent", "TeamLead", "CompanyAdmin"] as const) {
-      cleanup();
+  it("the list agent, the team lead and the company admin read it (row ZL-3); the buyer's agent does not", async () => {
+    for (const role of ["ListAgent", "TeamLead", "CompanyAdmin"] as const) {
       as(role);
-      expect(await open(["a"])).toContain(FRAME_COPY.forbidden.title);
+      expect(await open(undefined), role).toBe("inbox");
+      cleanup();
     }
+    as("BuyerAgent");
+    expect(await open(["a"])).toContain(FRAME_COPY.forbidden.title);
+  });
+  it("signing in leads back to the same conversation in the same place (row ZL-3)", async () => {
+    state.session = null;
+    await expect(open(["a"], { conversation: "t", place: "all" })).rejects.toThrow(
+      "redirect /login?next=%2Finbox%2Fa%3Fconversation%3Dt%26place%3Dall",
+    );
   });
   it("two contacts in one address are no address", async () => {
     as("ListAgent");
@@ -74,7 +80,7 @@ describe("the inbox's address", () => {
     state.live = false;
     expect(await open(undefined, { role: "ListAgent" })).toBe("inbox");
     cleanup();
-    expect(await open(undefined, { role: "TeamLead" })).toContain(FRAME_COPY.forbidden.title);
+    expect(await open(undefined, { role: "BuyerAgent" })).toContain(FRAME_COPY.forbidden.title);
     await expect(open(undefined)).rejects.toThrow("redirect");
   });
 });

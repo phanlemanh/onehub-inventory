@@ -235,6 +235,45 @@ describe("how things stand", () => {
   });
 });
 
+describe("an invitation on its way", () => {
+  const reads = () => door.to("GET /relations/a").length;
+  const DONE = "Đã mời kết bạn 24/12 · [Tên] B";
+
+  it.each<[string, () => unknown]>([
+    ["the network is away for a moment", () => "broken"],
+    ["the server fails once", () => 500],
+  ])("%s: the page goes on reading, and says how it ended", async (_what, broken) => {
+    let n = 0;
+    answers["GET /relations/a"] = () =>
+      ++n === 1 ? broken() : { offer: OFFER, relation: invited() };
+    show(invited({ state: "going" }));
+    await pass(3_000);
+    expect(block()!.textContent).toBe("[Tên] B đang gửi lời mời…");
+    await pass(3_000);
+    expect(block()!.textContent).toBe(DONE);
+  });
+
+  it("ended, or left: nothing is read any more", async () => {
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited() };
+    show(invited({ state: "going" }));
+    await pass(3_000);
+    expect(block()!.textContent).toBe(DONE);
+    await pass(30_000);
+    expect(reads()).toBe(1);
+  });
+
+  it("left while an answer is awaited: nothing is read after it", async () => {
+    let answer = (_: object) => {};
+    answers["GET /relations/a"] = () => new Promise<object>((done) => (answer = done));
+    const { unmount } = show(invited({ state: "going" }));
+    await pass(3_000);
+    unmount();
+    answer({ offer: OFFER, relation: invited({ state: "going" }) });
+    await pass(30_000);
+    expect(reads()).toBe(1);
+  });
+});
+
 describe("looking up", () => {
   it("shows the picture and the name to the one who pressed, then forgets them", async () => {
     const page = show(NEVER);
@@ -279,6 +318,46 @@ describe("looking up", () => {
     );
   });
 
+  it("failed: the button to look again stands beside the reason, and nowhere else", async () => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why: "offline" };
+    await press(LOOK);
+    expect(screen.getByTestId("beside").textContent).toBe("");
+    expect(block()!.textContent).toBe(
+      `Chưa tìm được: ${OURS} đang mất kết nối.${LOOK}Chưa kết bạn với ${OURS}.${INVITE}`,
+    );
+    await press(LOOK);
+    expect(door.to("POST /lookups/contact")).toHaveLength(2);
+  });
+  it("failed where looking again is the next step already: still one button", async () => {
+    show(invited({ state: "unclear" }));
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited({ state: "unclear" }) };
+    answers["GET /lookups/t1"] = { state: "ended", why: "offline" };
+    await press(LOOK);
+    expect(block()!.textContent).toContain("Chưa tìm được:");
+    expect(buttons()).toEqual([LOOK]);
+  });
+  it("failed on the last lookup of the day: the locked line, no button", async () => {
+    show(view());
+    answers["GET /relations/a"] = { offer: { ...OFFER, lookRoom: false }, relation: view() };
+    answers["GET /lookups/t1"] = { state: "ended", why: "refused" };
+    await press(LOOK);
+    expect(block()!.textContent).toContain("Chưa tìm được:");
+    expect(buttons()).toEqual([INVITE]);
+  });
+
+  it("the greeting opens inside the card of who was just found, and is not read out letter by letter", async () => {
+    show(view());
+    await press(LOOK);
+    await press(INVITE);
+    const card = document.querySelector('[data-slot="zalo-person"]')!;
+    expect(card.contains(box())).toBe(true);
+    expect(box()!.closest("[aria-live]")!.getAttribute("aria-live")).toBe("off");
+    write("Chào anh chị");
+    expect(card.contains(box())).toBe(true);
+    expect(box()!.value).toBe("Chào anh chị");
+  });
+
   it("where the place has its own face, there is no second one", async () => {
     show(
       view(),
@@ -310,6 +389,15 @@ const WHY: [string, string, string][] = [
   ["unsupported", `${OURS} chưa làm được việc này.`, `${OURS} chưa làm được việc này.`],
 ];
 describe("why it did not go", () => {
+  it("no reason, and the owner is no longer theirs: the box closes and the block goes", async () => {
+    show(view());
+    answers["GET /tasks/t2"] = { state: "not-done" };
+    await press(INVITE);
+    answers["GET /relations/a"] = [403, { error: "forbidden" }];
+    await press(SEND);
+    expect(block()).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
   it.each(WHY)("%s", async (why, look, invite) => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why };

@@ -33,6 +33,9 @@ const talk = (contactId: string, entries: EntryView[], more = false): Conversati
   entries,
   more,
   keptUnits: [],
+  inCharge: [],
+  assignedTo: null,
+  assignment: null,
 });
 
 type Call = { method: string; path: string; body: Record<string, unknown> | undefined };

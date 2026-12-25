@@ -22,10 +22,14 @@ import {
 } from "./copy";
 import type { Lookup } from "./use-inbox";
 
-const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
-  .split("<!-- <<<UX-STATE-TABLE -->")[1]!
-  .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+const tableOf = (row: string) =>
+  readFileSync(`_acceptance/${row}/design.md`, "utf8")
+    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+const table = tableOf("hop-thu-doc-va-tra-loi");
 const inTable = (sentence: string) => expect(table).toContain(sentence);
+/** Row ZL-3 lets more people read and look up, so it says the locked states anew, each for whoever may look up and may not. */
+const LOCKED = tableOf("hop-thu-giao-va-quyen");
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const NOW = new Date("2026-12-24T05:00:00.000Z"); // 12:00 in Vietnam
@@ -76,6 +80,11 @@ describe("the sentences of the state table, word for word", () => {
     "number-changed": true,
   };
   it.each(Object.keys(NOT_SENT) as NotSentReason[])("not sent: %s", (why) => {
+    // Row ZL-3: whoever reads this may be somebody else than the sender, whose right may never have come from a unit.
+    if (why === "not-allowed")
+      return expect(notSentSentence(why)).toBe(
+        "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
+      );
     const [head, reason] = notSentSentence(why).split(": ");
     inTable(`«${head}:»`);
     inTable(`«${reason}»`);
@@ -85,13 +94,22 @@ describe("the sentences of the state table, word for word", () => {
   });
 
   it.each([
-    ["number-changed", { state: "connected" }],
-    ["expired", EXPIRED],
-    ["not-connected", NONE],
-  ] as const)("cannot send: %s", (block, channel) => {
-    const sentence = blockSentence(block, channel, NOW)!;
-    expect(sentence).not.toBe("");
-    if (block === "number-changed") inTable(sentence);
+    ["number-changed", `Số của chủ nhà đã đổi. Tìm lại trên ${ZALO} trước khi gửi.`, true],
+    ["number-changed", `Số của chủ nhà đã đổi. Nhờ ${LABELS.TeamLead.pref} tìm lại.`, false],
+    [
+      "old-account",
+      `Cuộc này thuộc số ${ZALO} trước của sàn. Gọi chủ nhà, hoặc tìm lại trên ${ZALO}.`,
+      true,
+    ],
+    [
+      "old-account",
+      `Cuộc này thuộc số ${ZALO} trước của sàn. Gọi chủ nhà, hoặc nhờ ${LABELS.TeamLead.pref} tìm lại.`,
+      false,
+    ],
+  ] as const)("cannot send: %s, «%s»", (block, says, mayFind) => {
+    const who = mayFind ? { find: { phones: 1 } } : {};
+    expect(blockSentence(block, { state: "connected" }, NOW, who)).toBe(says);
+    expect(LOCKED).toContain(`«${says}»`);
   });
   it("cannot send: the words around a name and an hour", () => {
     expect(blockSentence("lost", LOST, NOW)).toBe(
@@ -102,9 +120,6 @@ describe("the sentences of the state table, word for word", () => {
     );
     expect(blockSentence("not-connected", NONE, NOW)).toBe(
       `${LABELS.Company.pref} chưa nối ${ZALO}. ${notConnectedSentence(NONE)}`,
-    );
-    expect(blockSentence("old-account", { state: "connected" }, NOW)).toBe(
-      `Cuộc này thuộc số ${ZALO} trước của sàn.`,
     );
     expect(blockSentence("never-wrote", { state: "connected" }, NOW)).toBe(INBOX_COPY.foundSilent);
     expect(blockSentence(null, { state: "connected" }, NOW)).toBeNull();
@@ -227,7 +242,7 @@ it("the units of a row: the first code, then how many more", () => {
 });
 
 it("no block goes without a sentence", () => {
-  const all: Record<Exclude<SendBlock, null>, true> = {
+  const all: Record<Exclude<SendBlock, null | "locked">, true> = {
     lost: true,
     expired: true,
     "not-connected": true,
@@ -235,6 +250,6 @@ it("no block goes without a sentence", () => {
     "old-account": true,
     "never-wrote": true,
   };
-  for (const block of Object.keys(all) as Exclude<SendBlock, null>[])
+  for (const block of Object.keys(all) as Exclude<SendBlock, null | "locked">[])
     expect(blockSentence(block, LOST, NOW)).toBeTruthy();
 });

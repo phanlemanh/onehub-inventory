@@ -8,9 +8,11 @@ import type { TaskResult } from "./service-protocol";
 export type PlaceTask =
   | { kind: "send-text"; conversationId: string; text: string; requestId: string }
   | { kind: "find-user"; phone: string; contactId?: string; card: boolean; requestId: string }
+  /** The number that a conversation still has to be checked by: the database picks it (row ZL-3). */
+  | { kind: "find-user"; conversationId: string; card: false; requestId: string }
   | { kind: "ask-friend"; conversationId: string; greeting: string; requestId: string };
 
-/** The last three are of an invitation: one still holds, look the person up first, friends already. */
+/** `asked`, `look-first`, `friend` are of an invitation: one still holds, look the person up first, friends already. */
 export type PlaceRefusal =
   | "day-full"
   | "not-allowed"
@@ -19,7 +21,10 @@ export type PlaceRefusal =
   | "old-account"
   | "asked"
   | "look-first"
-  | "friend";
+  | "friend"
+  /** It is not certain that this person is the owner (row ZL-3). */
+  | "locked"
+  | "nothing-to-look-up";
 
 export type OutcomeView = {
   state: "going" | "done" | "not-done" | "unclear";

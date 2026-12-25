@@ -8,7 +8,7 @@ người, và người lạ nhắn tới không còn bị bỏ quên.
 - **Một luật cho câu «ai thấy cuộc này»**, ở một hàm của cơ sở dữ liệu mà mọi cửa cùng dùng: giữ một căn của chủ nhà ấy, HOẶC đang được giao tay, HOẶC có quyền toàn sàn.
   Phạm vi «của mình» trong bảng quyền nghĩa là hai vế đầu.
 - **Giao tay là thêm người, không phải thay người (Hỏi-1, Hỏi-2).** Người giữ căn vẫn thấy cuộc vì còn làm việc với chủ nhà ấy; rút họ ra thì «Nhắn» và câu trả lời ở Hôm nay (ZL-5) hỏng.
-- **Chỉ Trưởng nhóm hay Quản trị sàn huỷ được một lần giao.** Lần giao có hiệu lực tới khi họ đổi hay bỏ, hay khi người được giao không còn làm được. Căn đổi người giữ không đụng tới nó: người nhận căn
+- **Chỉ Trưởng nhóm hay Quản trị sàn huỷ được một lần giao.** Lần giao có hiệu lực tới khi họ đổi hay bỏ, hay khi người được giao không còn làm được. **Ngoại lệ thêm ngày 25/12/2026, chưa có trong bản chủ kho duyệt, đưa lên thẻ Cổng Bằng chứng:** cuộc sang một liên hệ khác thì lần giao hết, không ai phải bấm; gộp hai liên hệ thì không tính là sang liên hệ khác. Căn đổi người giữ không đụng tới nó: người nhận căn
   thấy cuộc nhờ giữ căn. Không so giờ, nên gắn, gộp, nhận căn trống đều không làm mất lần giao; các đường đổi người giữ căn đang có không phải sửa. Gộp hai liên hệ có hai lần giao thì lần mới hơn ở lại.
 - **Số người lạ tự cho là lời khai, không bao giờ là bằng chứng.** Cuộc trò chuyện giữ hai điều tách nhau: liên hệ tự khai (để có tên và giữ tin) và liên hệ đã kiểm (một lần «Tìm trên Zalo» ra đúng người ấy). Mọi luật về căn, về ai thấy cuộc, về gửi tin cho chủ nhà chỉ đọc điều thứ hai. Kho dùng lại liên hệ theo số
   (`src/modules/contacts/owners-http.ts`), nên nếu gộp hai điều làm một thì kẻ mạo danh thành chủ nhà trên máy và nhận được giá.

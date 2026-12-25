@@ -90,14 +90,15 @@ describe("ai doc duoc", () => {
     "tasks delete": () => ["delete from messaging_tasks", []],
   };
   const NO = "42501";
+  // Row ZL-3 (migration 074): the team lead and the company admin have every conversation of the company.
   // [the agent who keeps the unit, another agent, buyer agent, team lead, company admin, company B's admin]
   const WANT: Record<string, unknown[]> = {
-    "conversations select": [1, 0, 0, 0, 0, 0],
+    "conversations select": [1, 0, 0, 1, 1, 0],
     "conversations insert": [NO, NO, NO, NO, NO, NO],
-    "conversations update": [1, 0, 0, 0, 0, 0],
+    "conversations update": [1, 0, 0, 1, 1, 0],
     "conversations delete": [NO, NO, NO, NO, NO, NO],
-    "entries select": [1, 0, 0, 0, 0, 0],
-    "entries insert": [1, NO, NO, NO, NO, NO],
+    "entries select": [1, 0, 0, 1, 1, 0],
+    "entries insert": [1, NO, NO, 1, 1, NO],
     "entries update": [NO, NO, NO, NO, NO, NO],
     "entries delete": [NO, NO, NO, NO, NO, NO],
     // How a task ended is read through app.messaging_read_task only.
@@ -151,11 +152,12 @@ describe("ai doc duoc", () => {
     expect(await seen(w, "X")).toEqual(["in"]);
   });
 
-  it("an owner of no unit is read by nobody, and by the keeper again once they own one", async () => {
+  it("an owner of no unit is read by no list agent, and by the keeper again once they own one", async () => {
     const w = await make("go_chu");
     const { owner, listing } = await talk(w);
     await disown(w, owner);
-    for (const who of ["LA", "X", "TL", "CA"] as const) expect(await seen(w, who)).toEqual([]);
+    for (const who of ["LA", "X"] as const) expect(await seen(w, who)).toEqual([]);
+    for (const who of ["TL", "CA"] as const) expect(await seen(w, who)).toEqual(["in"]);
     expect(await rows(w, "select 1 from conversation_entries")).toHaveLength(1);
     await own(w, owner, listing);
     expect(await seen(w, "LA")).toEqual(["in"]);
@@ -446,7 +448,7 @@ describe("theo lien he", () => {
 });
 
 describe("vai cua dich vu", () => {
-  it("reaches the six messaging tables and the functions listed here, nothing else", async () => {
+  it("reaches the messaging tables, the ids of the numbers and the functions listed here, nothing else", async () => {
     const w = await make("vai");
     const tables = await rows<{ t: string }>(
       w,
@@ -459,13 +461,17 @@ describe("vai cua dich vu", () => {
         group by c.relname order by 1`,
     );
     expect(tables.map((r) => r.t)).toEqual([
+      // Row ZL-3 (migration 074): of a number its id alone; what Zalo answered about it, and who has a conversation open.
+      "contact_numbers SELECT",
       "conversation_entries DELETE,INSERT,SELECT,UPDATE",
+      "conversation_viewers DELETE,INSERT,SELECT,UPDATE",
       "conversations DELETE,INSERT,SELECT,UPDATE",
       "messaging_channel_codes SELECT,UPDATE",
       "messaging_channels SELECT,UPDATE",
       // Row ZL-4 (migration 073).
       "messaging_relations DELETE,INSERT,SELECT,UPDATE",
       "messaging_tasks DELETE,INSERT,SELECT,UPDATE",
+      "number_lookups DELETE,INSERT,SELECT,UPDATE",
     ]);
     const foreign = await rows<{ f: string }>(
       w,
@@ -478,14 +484,25 @@ describe("vai cua dich vu", () => {
     );
     expect(foreign.map((r) => r.f)).toEqual([
       "app.company_admin_names()",
+      // Row ZL-3 (migration 076): five narrow questions the lock asks; ids, hours and yes or no, never a number, a name or a kind.
+      "app.contact_number_ids(uuid,text)",
       "app.contact_phones(uuid)",
+      // Row ZL-3: this one and app.messaging_people answer in a person's session only (giao-ai-thay.db.test.ts).
+      "app.conversations_in_charge()",
       "app.current_company_id()",
       // Of migration 064: it touches the codes of the service's own table.
       "app.messaging_clean_codes()",
       "app.messaging_contact_for_phone(uuid,text,uuid)",
-      // Row ZL-4 (migration 073): waits for the owner's word (decision 0102).
+      // Row ZL-4 (migration 073): the owner said yes on 25/12 (decision 0102).
       "app.messaging_contact_removed(uuid,uuid)",
-      "app.messaging_still_allowed(uuid,uuid,uuid,text)",
+      "app.messaging_kept(uuid,timestamp with time zone)",
+      "app.messaging_numbers(uuid)",
+      "app.messaging_people(uuid)",
+      "app.messaging_pointed(uuid,uuid[])",
+      "app.messaging_sides(uuid,timestamp with time zone)",
+      // From 076 on it answers in the session of the person asked about only; at the grant the question is about the task.
+      "app.messaging_still_allowed(uuid,uuid,uuid,text,uuid,text)",
+      "app.messaging_task_still_stands(uuid)",
       "identity.session_user_id()",
     ]);
   });

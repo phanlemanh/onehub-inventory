@@ -1,0 +1,237 @@
+// @vitest-environment jsdom
+// Row ZL-3 (AC-7): keeping somebody unknown as a contact, and correcting the number they gave. What the number turns out to be is
+// the door's to say; the dialog never says more than the door did.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import type { Role } from "@/generated/ontology";
+import { LABELS } from "@/generated/labels";
+import { CONTACTS_COPY } from "@/modules/contacts/ui";
+import { SessionRoles } from "@/modules/identity/ui";
+
+import { INBOX_COPY } from "./copy";
+import { CorrectNumber, SaveSender } from "./save-sender";
+
+const notifyResult = vi.fn<(said: { message: string }) => void>();
+vi.mock("@/components/templates/notify", () => ({
+  notifyResult: (said: { message: string }) => notifyResult(said),
+}));
+
+const SAVE = LABELS.SaveSenderAsContact.pref;
+const CORRECT = `${LABELS.Edit.pref} số tự khai`;
+const NAME = LABELS.ContactFullName.pref;
+const PHONE = LABELS.ContactPhones.pref;
+const KIND = LABELS.ContactTypes.pref;
+
+let calls: { path: string; method: string; body: Record<string, unknown> }[] = [];
+let answer: () => Promise<Response>;
+const onSaved = vi.fn();
+const says =
+  (body: object, status = 200) =>
+  async () =>
+    Response.json(body, { status });
+
+beforeEach(() => {
+  calls = [];
+  answer = says({ saved: true });
+  onSaved.mockReset();
+  notifyResult.mockReset();
+  vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
+    calls.push({ path, method: init.method!, body: JSON.parse(String(init.body)) });
+    return answer();
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const show = (Dialog: typeof SaveSender, role: Role = "TeamLead") =>
+  render(
+    <SessionRoles roles={[role]}>
+      <Dialog conversationId="x" onSaved={onSaved} />
+    </SessionRoles>,
+  );
+const press = (name: string) =>
+  act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const write = (label: string, value: string) =>
+  fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value } });
+const pick = async (name: string) => {
+  await act(async () => void fireEvent.click(screen.getByRole("combobox", { name: KIND })));
+  const option = await screen.findByRole("option", { name });
+  await act(async () => {
+    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.mouseDown(option);
+    fireEvent.pointerUp(option, { pointerType: "mouse" });
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+  });
+};
+const submit = () =>
+  act(async () => void fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+const fill = async () => {
+  await press(SAVE);
+  write(NAME, " [Tên] X ");
+  write(PHONE, "0900 000 009");
+  await pick(LABELS.Seller.pref);
+};
+const alerts = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
+const told = () => notifyResult.mock.calls.map(([said]) => said.message);
+
+describe("saving", () => {
+  it("only for a role the permission table gives it", () => {
+    show(SaveSender, "CompanyAdmin");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("asks for three things and fills in none of them", async () => {
+    show(SaveSender);
+    await press(SAVE);
+    for (const label of [NAME, PHONE])
+      expect(screen.getByRole<HTMLInputElement>("textbox", { name: label }).value).toBe("");
+    await submit();
+    expect(alerts()).toEqual([
+      CONTACTS_COPY.nameMissing,
+      CONTACTS_COPY.phonesMissing,
+      CONTACTS_COPY.typesMissing,
+    ]);
+    expect(calls).toEqual([]);
+  });
+
+  it("a number of another shape: what is wrong with it, and nothing is sent", async () => {
+    show(SaveSender);
+    await fill();
+    write(PHONE, "09000 abc");
+    await submit();
+    expect(alerts()).toEqual([CONTACTS_COPY.phoneInvalid]);
+    expect(calls).toEqual([]);
+  });
+
+  it("a new number: sent once, told, closed, and the conversation read again", async () => {
+    show(SaveSender);
+    await fill();
+    await submit();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      path: "/api/v1/messaging/conversations/x/contact",
+      method: "POST",
+      body: { name: "[Tên] X", phone: "0900 000 009", contactType: "Seller" },
+    });
+    expect(told()).toEqual([`Đã lưu [Tên] X vào ${LABELS.Contact.pref}.`]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [{ known: "owner", name: "[Tên] A" }, "Số này đã có trong sàn, là của [Tên] A."],
+    [{ known: "owner" }, `Số này đã có trong sàn. Nhờ ${LABELS.TeamLead.pref} gắn.`],
+    [
+      { known: "buyer", name: "[Tên] K" },
+      "Số này là của một khách mua trong sàn. Bản này chưa gắn được cuộc trò chuyện với khách mua.",
+    ],
+    [{ known: "two" }, "Số này nằm ở hai liên hệ. Gọi để kiểm."],
+  ])("a number the brokerage has: %j", async (known, sentence) => {
+    answer = says(known);
+    show(SaveSender);
+    await fill();
+    await submit();
+    expect(told()).toEqual([sentence]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("when it did not work", () => {
+  it("an answer that got lost: everything typed stays, and the same press again is the same save", async () => {
+    answer = () => Promise.reject(new TypeError("offline"));
+    show(SaveSender);
+    await fill();
+    await submit();
+    expect(alerts()).toEqual([INBOX_COPY.unsure]);
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: NAME }).value).toBe(" [Tên] X ");
+    await submit();
+    expect(calls[1]!.body).toEqual(calls[0]!.body);
+    write(NAME, "[Tên] Y");
+    await submit();
+    expect(calls[2]!.body.requestId).not.toBe(calls[0]!.body.requestId);
+  });
+
+  it("refused by a rule: not stored, said so", async () => {
+    answer = says({ error: "bad-request", why: "phone" }, 422);
+    show(SaveSender);
+    await fill();
+    await submit();
+    expect(alerts()).toEqual([INBOX_COPY.notStored]);
+  });
+
+  it.each([403, 404])(
+    "%i: nothing to press again, and the words are still there to copy",
+    async (status) => {
+      answer = says({ error: "x" }, status);
+      show(SaveSender);
+      await fill();
+      await submit();
+      expect(alerts()).toEqual(["Cuộc này không còn là của bạn."]);
+      expect(screen.queryByRole("button", { name: SAVE })).toBeNull();
+      expect(screen.getByRole<HTMLInputElement>("textbox", { name: PHONE }).value).not.toBe("");
+    },
+  );
+
+  it("signed out: copy first", async () => {
+    answer = says({ error: "x" }, 401);
+    show(SaveSender);
+    await fill();
+    await submit();
+    expect(alerts()).toEqual([INBOX_COPY.copyFirst]);
+  });
+
+  it("closing with something typed asks first", async () => {
+    show(SaveSender);
+    await fill();
+    await press(FRAME_COPY.confirm.cancel);
+    expect(screen.getByText(FRAME_COPY.discard.title)).toBeTruthy();
+  });
+});
+
+describe("correcting the number they gave", () => {
+  it("asks for the number only, and changes it in this conversation", async () => {
+    answer = says({ saved: true });
+    show(CorrectNumber);
+    await press(CORRECT);
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    await submit();
+    expect(alerts()).toEqual([CONTACTS_COPY.phonesMissing]);
+    write(PHONE, "0900 000 010");
+    await submit();
+    expect(calls).toEqual([
+      {
+        path: "/api/v1/messaging/conversations/x/contact",
+        method: "PATCH",
+        body: { phone: "0900 000 010" },
+      },
+    ]);
+    expect(told()).toEqual(["Đã sửa số tự khai."]);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("saves with the number they gave already, without asking for it again", async () => {
+  render(
+    <SessionRoles roles={["TeamLead"]}>
+      <SaveSender conversationId="x" onSaved={onSaved} hasNumber />
+    </SessionRoles>,
+  );
+  await press(SAVE);
+  expect(screen.queryByRole("textbox", { name: PHONE })).toBeNull();
+  write(NAME, "[Tên] X");
+  await pick(LABELS.Seller.pref);
+  await submit();
+  expect(calls[0]!.body).toEqual({
+    requestId: expect.any(String),
+    name: "[Tên] X",
+    contactType: "Seller",
+  });
+  expect(onSaved).toHaveBeenCalledOnce();
+});

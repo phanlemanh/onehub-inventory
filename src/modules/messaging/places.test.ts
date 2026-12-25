@@ -32,7 +32,10 @@ describe("placesOf", () => {
       CONVERSATIONS.filter(([, row]) => placesOf(row, me).some((p) => p === place)).map(
         ([name]) => name,
       );
-    expect(at(PEOPLE.G, "unassigned")).toEqual([
+    expect(
+      at(PEOPLE.G, "unassigned"),
+      "a conversation with its keeper stands in unassigned",
+    ).toEqual([
       "owner without a unit any more",
       "unit in the name of a locked person",
       "someone not recognised yet",

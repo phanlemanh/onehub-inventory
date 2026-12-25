@@ -203,7 +203,10 @@ end $f$;
 --    vì lý do nào khác, kể cả khi cuộc đang khoá hay liên hệ kia đã bỏ đúng số này. started_at giữ nguyên: tin cũ bao nhiêu vẫn cũ bấy
 --    nhiêu. Chỉ gỡ ĐÚNG khoá vì đổi số (phone_changed_at). Hàng ZL-3 thêm khoá sau khi gộp thì khoá ấy phải đi theo cuộc, không gỡ ở
 --    đây: gỡ thì gộp, xoá liên hệ, tạo lại rồi tìm là tránh được nó.
+--    earlier_contact_ids: mọi liên hệ mà cuộc đã rời đi, chỉ có mã. Khi người ấy xin xoá dữ liệu ở liên hệ cũ thì Trưởng nhóm được
+--    nhắc xoá cả liên hệ đang giữ cuộc (mục 11b). Mã mất cùng cuộc trò chuyện.
 drop function app.messaging_attach(uuid, text, text, uuid);
+alter table conversations add column earlier_contact_ids uuid[] not null default '{}';
 create function app.messaging_attach(p_channel uuid, p_account text, p_user text, p_contact uuid,
                                      p_moves boolean default false) returns boolean
   language plpgsql
@@ -212,7 +215,9 @@ as $f$
 begin
   insert into public.conversations as v (company_id, channel_id, account, zalo_user, contact_id)
     select c.company_id, c.id, p_account, p_user, p_contact from public.messaging_channels c where c.id = p_channel
-  on conflict (channel_id, account, zalo_user) do update set contact_id = p_contact, phone_changed_at = null
+  on conflict (channel_id, account, zalo_user) do update set contact_id = p_contact, phone_changed_at = null,
+      earlier_contact_ids = case when v.contact_id is null or v.contact_id = p_contact then v.earlier_contact_ids
+                                 else array_append(array_remove(v.earlier_contact_ids, v.contact_id), v.contact_id) end
     where v.contact_id is null or v.contact_id = p_contact
        or (p_moves and app.messaging_contact_removed(v.company_id, v.contact_id))
   ;
@@ -370,13 +375,19 @@ declare
   v_user    uuid := identity.session_user_id();
   v_task    public.messaging_tasks;
   v_view    jsonb;
+  v_mine    boolean;
+  v_keeps   boolean;
 begin
   if v_company is null or v_user is null then
     return null;
   end if;
   select * into v_task from public.messaging_tasks t where t.id = p_task and t.company_id = v_company;
-  if not found or (v_task.requested_by is distinct from v_user
-                   and (v_task.contact_id is null or cardinality(app.contact_phones(v_task.contact_id)) = 0)) then
+  v_mine := found and v_task.requested_by is not distinct from v_user;
+  -- Người bấm còn vai thì biết việc đã kết thúc ra sao. Người khác thì phải đang giữ một căn của chủ nhà ấy (SP-1, AC-7): xem được số
+  -- là chưa đủ, vì Trưởng nhóm và người phụ trách một chủ nhà cũ cũng xem được số.
+  if not found or not app.messaging_still_allowed(v_company, v_user, case when not v_mine then v_task.contact_id end,
+                                                  app.messaging_task_action(v_task.kind))
+     or (not v_mine and v_task.contact_id is null) then
     return null;
   end if;
   if v_task.state in ('waiting', 'granted')
@@ -385,7 +396,7 @@ begin
     perform app.messaging_tidy(v_company);
     select * into v_task from public.messaging_tasks t where t.id = p_task;
   end if;
-  if v_task.kind = 'find-user' and v_task.state = 'done' and v_task.requested_by = v_user then
+  if v_task.kind = 'find-user' and v_task.state = 'done' and v_mine then
     perform app.messaging_note_lookup(p_task);
     -- Lúc chờ kênh, liên hệ có thể vừa bị xoá hay gộp: đọc lại.
     select * into v_task from public.messaging_tasks t where t.id = p_task;
@@ -393,12 +404,16 @@ begin
       return null;
     end if;
   end if;
+  -- Người bấm đã giao căn cho người khác: chỉ biết việc đã xong hay chưa. Lý do cũng không, vì «không tìm thấy» và «bị từ chối»
+  -- là điều Zalo nói về chủ nhà ấy.
+  v_keeps := v_task.contact_id is null
+             or app.messaging_still_allowed(v_company, v_user, v_task.contact_id, app.messaging_task_action(v_task.kind));
   v_view := jsonb_strip_nulls(jsonb_build_object(
     'state', case when v_task.state in ('waiting', 'granted') then 'going' else v_task.state end,
     -- Số vừa gõ chưa lưu cho ai: không nói người ấy đã gắn với một liên hệ khác.
-    'why', case when v_task.why = 'attached' and v_task.contact_id is null then null else v_task.why end,
-    'at', v_task.ended_at, 'now', v_task.now_state));
-  if v_task.requested_by is distinct from v_user or v_task.state <> 'done' then
+    'why', case when not v_keeps or (v_task.why = 'attached' and v_task.contact_id is null) then null else v_task.why end,
+    'at', v_task.ended_at, 'now', case when v_keeps then v_task.now_state end));
+  if not v_mine or not v_keeps or v_task.state <> 'done' then
     return v_view;
   end if;
   return v_view || jsonb_build_object('result', jsonb_strip_nulls(
@@ -716,7 +731,9 @@ begin
     -- Tin cũ bù về sau giờ này không tạo lại cuộc của người vừa xoá.
     update public.messaging_channels c set erased_at = clock_timestamp() where c.id = v_channel;
   elsif new.merged_into is distinct from old.merged_into then
-    update public.conversations v set contact_id = new.merged_into
+    -- Nhớ mọi liên hệ đã gộp đi, có dấu chờ xoá hay chưa: dấu ấy có thể tới ngay sau lần gộp, khi hai việc chạy cùng lúc.
+    update public.conversations v set contact_id = new.merged_into,
+           earlier_contact_ids = array_append(array_remove(v.earlier_contact_ids, new.id), new.id)
      where v.company_id = new.company_id and v.contact_id = new.id;
     update public.messaging_tasks t set contact_id = new.merged_into
      where t.company_id = new.company_id and t.contact_id = new.id;
@@ -737,6 +754,76 @@ create constraint trigger messaging_follow_contact after update of erased_at, me
   when (new.erased_at is distinct from old.erased_at or new.merged_into is distinct from old.merged_into
         or new.phones is distinct from old.phones or new.removed_at is distinct from old.removed_at)
   execute function app.messaging_follow_contact();
+
+-- 11b. Dấu «đến hạn xoá» của 049, thêm một nhánh: xoá dữ liệu của một liên hệ thì đánh dấu cả liên hệ đang giữ cuộc trò chuyện từng
+--      thuộc nó, kể cả khi liên hệ ấy đang dùng và mang số khác. Vẫn chỉ trả mã, chỉ cho Trưởng nhóm, chỉ trong sàn của phiên, và
+--      không nói vì sao người ấy được đánh dấu. Ngày sớm hơn vẫn thắng. Phần còn lại chép nguyên từ 049.
+create or replace function app.mark_same_number_for_erase(contact uuid, phone text, requested_on date)
+  returns setof uuid
+  language plpgsql volatile security definer
+  set search_path = pg_catalog, pg_temp
+as $$
+declare
+  v_company uuid := app.current_company_id();
+  v_numbers text[];
+  v_chain   uuid[];
+  v_marked  uuid[];
+begin
+  if v_company is null or app.allowed('eraseContactPersonalData') is distinct from 'company' then
+    raise exception 'mark_same_number_for_erase: eraseContactPersonalData does not allow this' using errcode = '42501';
+  end if;
+  if requested_on is null or requested_on > (now() at time zone 'Asia/Ho_Chi_Minh')::date then
+    return;
+  end if;
+  -- Liên hệ sắp xoá và mọi dòng đã gộp vào nó (mọi tầng), cùng sàn.
+  with recursive chain (id) as (
+    select c.id from public.contacts c where c.id = contact and c.company_id = v_company
+    union
+    select m.id
+      from public.contacts m
+      join chain on m.merged_into = chain.id
+     where m.company_id = v_company
+  )
+  select array_agg(chain.id) into v_chain from chain;
+  v_chain := coalesce(v_chain, '{}');
+  select coalesce(array_agg(distinct n), '{}') into v_numbers
+    from (
+      select unnest(string_to_array(c.phones, ', ')) as n
+        from public.contacts c
+       where c.id = any (v_chain) and c.company_id = v_company and c.phones is not null
+      union all
+      select phone where phone ~ '^[0-9]{10}$'
+    ) s
+   where n ~ '^[0-9]{10}$';
+  -- Người đã gỡ khớp số: chính nó hay một dòng trong chuỗi gộp vào nó mang một số trong tập.
+  with recursive chain (head, id) as (
+    select c.id, c.id
+      from public.contacts c
+     where c.company_id = v_company and c.removed_at is not null and c.erased_at is null and c.merged_into is null
+       and not (c.id = any (v_chain))
+    union
+    select chain.head, m.id
+      from public.contacts m
+      join chain on m.merged_into = chain.id
+     where m.company_id = v_company
+  )
+  select coalesce(array_agg(distinct chain.head), '{}') into v_marked
+    from chain
+    join public.contacts c on c.id = chain.id and c.company_id = v_company
+   where c.phones is not null and string_to_array(c.phones, ', ') && v_numbers;
+  -- Người đang giữ một cuộc trò chuyện từng thuộc liên hệ sắp xoá: đang dùng hay đã gỡ, cùng số hay không.
+  select v_marked || coalesce(array_agg(distinct c.id), '{}') into v_marked
+    from public.conversations v
+    join public.contacts c on c.id = v.contact_id and c.company_id = v.company_id
+   where v.company_id = v_company and v.earlier_contact_ids && v_chain
+     and c.erased_at is null and not (c.id = any (v_chain)) and not (c.id = any (v_marked));
+  update public.contacts x
+     set erase_due_on = least(coalesce(x.erase_due_on, requested_on), requested_on)
+   where x.id = any (v_marked) and x.company_id = v_company
+     and x.erase_due_on is distinct from least(coalesce(x.erase_due_on, requested_on), requested_on);
+  return query select unnest(v_marked);
+end $$;
+grant select (company_id, contact_id, earlier_contact_ids) on conversations to quy_hang_identity;
 
 -- 12. Chủ và quyền gọi, như mục 13 của 072. Hàm chép lại bằng «create or replace» giữ nguyên chủ và quyền cũ.
 grant create on schema app to quy_hang_messaging, quy_hang_identity;

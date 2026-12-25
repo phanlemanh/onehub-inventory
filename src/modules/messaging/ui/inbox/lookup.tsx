@@ -17,7 +17,11 @@ const NOT_ASKED: Search = { phone: 0, busy: false };
 /** The owner may have fewer numbers than when the place was remembered. */
 const placeOf = (phone: number, phones: number) => (phone < phones ? phone : 0);
 
-export function useLookups(find: (contactId: string, phone: number) => Promise<Lookup>) {
+export function useLookups(
+  find: (contactId: string, phone: number) => Promise<Lookup>,
+  /** The one number a locked conversation still has to be checked by (row ZL-3); its place is under the conversation's id. */
+  findHere: (conversationId: string) => Promise<Lookup>,
+) {
   const [searches, setSearches] = useState<Record<string, Search>>({});
   const of = (contactId: string) => searches[contactId] ?? NOT_ASKED;
   const lookUp = async (contactId: string, phones: number) => {
@@ -31,7 +35,13 @@ export function useLookups(find: (contactId: string, phone: number) => Promise<L
     const nowhere = end === "not-found" || end === "attached";
     put({ phone: nowhere ? (phone + 1) % phones : phone, busy: false, end });
   };
-  return { of, lookUp };
+  const lookUpHere = async (conversationId: string) => {
+    if (of(conversationId).busy) return;
+    const put = (search: Search) => setSearches((all) => ({ ...all, [conversationId]: search }));
+    put({ phone: 0, busy: true });
+    put({ phone: 0, busy: false, end: await findHere(conversationId) });
+  };
+  return { of, lookUp, lookUpHere };
 }
 export type Lookups = ReturnType<typeof useLookups>;
 

@@ -7,6 +7,10 @@ links:
     ontology/entities/ConversationEntry.yaml,
     ontology/entities/MessagingTask.yaml,
     wiki/decisions/0101-hop-thu-zalo.md,
+    wiki/decisions/0103-giao-va-quyen-hop-thu.md,
+    wiki/entities/contact-number.md,
+    wiki/entities/number-lookup.md,
+    wiki/entities/conversation-viewer.md,
     wiki/entities/messaging-channel.md,
   ]
 sources:
@@ -14,6 +18,7 @@ sources:
     "_acceptance/hop-thu-doc-va-tra-loi/contract.md",
     "_acceptance/hop-thu-doc-va-tra-loi/design.md",
     "_acceptance/hop-thu-doc-va-tra-loi/giao-thuc-dich-vu.md",
+    "_acceptance/hop-thu-giao-va-quyen/contract.md",
   ]
 summary: tin chủ nhà nhắn tới Zalo của sàn, câu trả lời người của sàn bấm gửi, ghi chú nội bộ, và việc nhờ dịch vụ Zalo làm
 ---
@@ -33,12 +38,16 @@ và không giữ tin.
 
 ## Rules
 
-- Đầu chủ thấy cuộc của chủ nhà khi đang giữ ít nhất một căn của người ấy. Bàn giao căn thì cuộc đi theo, cả lịch sử và ghi chú.
+- Đầu chủ thấy cuộc của chủ nhà khi đang giữ ít nhất một căn của người ấy, hay khi được giao cuộc. Bàn giao căn thì cuộc đi theo,
+  cả lịch sử và ghi chú. Trưởng nhóm và Quản trị sàn thấy mọi cuộc của sàn. Đầu khách không thấy cuộc nào.
+- Giao cuộc cho một người thì người giữ căn vẫn còn cuộc. Người được giao bị khoá, bị gỡ hay hết vai thì không còn; được mời lại
+  cũng không tự có lại. Một hàm trả lời ai phụ trách: `app.messaging_in_charge`.
 - Mỗi tin đi là một lần bấm của một người, tới một người (SP-3). Bấm một lần mà gọi hai lần vẫn là một tin.
 - Ghi chú không có đường ra ngoài: việc gửi trỏ tới ghi chú thì cơ sở dữ liệu từ chối.
 - «Đã chuyển» là Zalo đã nhận. «Chưa đi» là chắc chắn chưa đi. Còn lại là «Chưa rõ». Không tin nào tự gửi lại.
 - «Chờ trả lời» là cuộc đang mở mà lời cuối đã tới nơi là của chủ nhà. Tin mới tự mở lại cuộc đã xong.
-- Người chưa nhận ra: không ai đọc được tin, Hộp thư chỉ nói là có; quá 30 ngày thì xoá.
+- Người chưa nhận ra: Trưởng nhóm, Quản trị sàn và người được giao đọc được; quá 30 ngày thì không ai đọc được và bị xoá, trừ khi
+  đã lưu thành liên hệ. Số họ tự khai không chứng minh họ là ai.
 - Gộp liên hệ thì cuộc theo liên hệ được giữ. Xoá dữ liệu cá nhân thì cuộc, tin, ghi chú và việc đang chờ mất cùng lúc.
 - Số điện thoại của một lần tra không ai đọc được sau 15 phút.
 - Tên và ảnh Zalo của người được tìm chỉ có khi lần tra ấy xin (Hộp thư thì không xin), chỉ người bấm đọc được, trong 2 phút,
@@ -46,7 +55,8 @@ và không giữ tin.
 
 ## Where in the code
 
-- Ba bảng, luật theo dòng và các hàm: `db/migrations/072_hop_thu_zalo.sql`.
+- Ba bảng và các hàm: `db/migrations/072_hop_thu_zalo.sql`. Ai phụ trách, luật theo dòng, nguồn của từng số:
+  `db/migrations/074_giao_va_quyen_hop_thu.sql`.
 - Giao thức với dịch vụ: `src/modules/messaging/service-protocol.ts`; phía dịch vụ: `services/zalo/src/task-table.ts`,
   `services/zalo/src/message-queue.ts`.
 - Đọc, gửi, ghi chú, «Xong», tìm trên Zalo: `src/modules/messaging/conversation-store.ts`; đặt một việc cho hàng khác dùng:
@@ -58,3 +68,4 @@ và không giữ tin.
 ## History
 
 - 2026-12-24: khai ở hàng ZL-2 (`hop-thu-doc-va-tra-loi`), quyết định 0101.
+- 2026-12-24: hàng ZL-3 (`hop-thu-giao-va-quyen`), quyết định 0103: giao cuộc, và quyền của Trưởng nhóm, Quản trị sàn.

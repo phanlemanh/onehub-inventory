@@ -19,6 +19,7 @@ const row = (id: string, more: Partial<ConversationRow> = {}): ConversationRow =
   waiting: false,
   last: { id: "e", seq: 1, kind: "in", body: "text", text: "chào em", wroteAt: NOW.toISOString() },
   lastAt: NOW.toISOString(),
+  inCharge: [{ userId: "la", name: "[Tên] LA", how: "unit" }],
   ...more,
 });
 const owner = (id: string, more: Partial<InboxView["owners"][number]> = {}) => ({
@@ -46,9 +47,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 function Listed({ view }: { view: InboxView }) {
-  const lookups = useLookups(find);
+  const lookups = useLookups(find, vi.fn());
   return (
-    <ConversationList inbox={view} now={NOW} active={null} onOpen={onOpen} lookups={lookups} />
+    <ConversationList
+      inbox={view}
+      now={NOW}
+      active={null}
+      place={null}
+      me="la"
+      onOpen={onOpen}
+      lookups={lookups}
+    />
   );
 }
 const show = (view = inbox()) => render(<Listed view={view} />);
@@ -202,6 +211,10 @@ describe("«Tìm trên …»", () => {
 describe("above the list", () => {
   it("messages from someone not recognised, also when the list is empty", () => {
     show(inbox({ held: true, conversations: [] }));
+    expect(text()).toContain(INBOX_COPY.held);
+  });
+  it("messages from someone not recognised, also for a list agent who keeps no unit", () => {
+    show(inbox({ held: true, conversations: [], owners: [] }));
     expect(text()).toContain(INBOX_COPY.held);
   });
   it("not while nobody can be looked up", () => {

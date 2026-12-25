@@ -1,5 +1,5 @@
 // The way a contact comes to be, for a door that already holds a transaction (row ZL-3): the inbox saves a stranger
-// with it, and the door of Contacts changes over to it. It writes what that door writes, no more.
+// with it, and the door of Contacts adds one the same way.
 import { randomUUID } from "node:crypto";
 
 import type { DbClient, OpenedDoor } from "@/modules/identity/server";
@@ -11,15 +11,18 @@ const isType = (t: string): t is ContactType => (CONTACT_TYPES as readonly strin
 
 const blankToNull = (s: string | null | undefined) => s?.trim() || null;
 
+/** What a new contact is made of: whose it is follows from who adds it. */
+export type NewContact = Omit<ContactInput, "ownerMember">;
+
 /**
  * Adds a contact in the caller's transaction, with the caller in charge of it. The caller has asked
- * `contactInputProblems` first; `ownerMember` is not read. `taken`: another contact has one of the numbers, nothing is
+ * `contactInputProblems` first. `taken`: another contact has one of the numbers, nothing is
  * written, and the transaction goes on.
  */
 export async function createContact(
   client: DbClient,
   who: OpenedDoor["ctx"],
-  input: ContactInput,
+  input: NewContact,
 ): Promise<{ id: string } | { taken: true }> {
   const digits = phoneDigits(input.phones);
   for (const number of digits) {
