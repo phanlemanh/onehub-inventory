@@ -125,11 +125,13 @@ function Chooser({
 }) {
   const [people, setPeople] = useState<readonly Person[] | "not-yet" | "unread">("not-yet");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
   /**
-   * The names as last read. A list that is on the screen never changes under the keyboard: the kit remembers a place by its number,
-   * and a name that comes in above would move the one Enter takes to somebody else. They are shown at the next opening.
+   * The conversation as it was when the list opened. A list on the screen never changes under the keyboard: the kit remembers a place by
+   * its number, so one name more or less above moves the row Enter takes to somebody else. What is read meanwhile, of the conversation or
+   * of the names, comes into the list as it closes: the kit counts the place of the one chosen before it opens, not as it does.
    */
+  const [shot, setShot] = useState<Assignable | null>(null);
+  const isOpen = useRef(false);
   const latest = useRef<readonly Person[] | null>(null);
   const mounted = useRef(true);
   useEffect(() => {
@@ -142,11 +144,11 @@ function Chooser({
     if (!mounted.current) return;
     if (answer.ok) latest.current = answer.body.people;
     const read = answer.ok ? answer.body.people : "unread";
-    setPeople((now) => (typeof now === "string" ? read : now));
+    setPeople((now) => (now === "not-yet" || !isOpen.current ? read : now));
   };
 
-  const { inCharge } = talk;
-  const before = inCharge.find((person) => person.userId === talk.assignedTo) ?? null;
+  const { inCharge, assignedTo, assignment } = shot ?? talk;
+  const before = inCharge.find((person) => person.userId === assignedTo) ?? null;
   const keepers = new Set(inCharge.filter((p) => p.how === "unit").map((p) => p.userId));
   const known = typeof people === "string" ? [] : people;
   // The one it is given to stands in the list also when that person may not be chosen any more, or when nobody could be read.
@@ -164,11 +166,11 @@ function Chooser({
     setBusy(true);
     const answer = await give(ask, talk.id, to?.userId ?? null, seen);
     if (answer.ok) {
-      const { assignment } = answer.body;
+      const { assignment: given } = answer.body;
       notifyResult({
         message: ASSIGN_COPY.given(to?.name ?? null),
         // An undo is one more assignment, over this one only; it carries no undo of its own.
-        ...(back !== undefined && { undo: () => void assign(back, assignment, undefined) }),
+        ...(back !== undefined && { undo: () => void assign(back, given, undefined) }),
       });
     } else {
       notifyResult({ message: notGiven(answer, to) });
@@ -195,18 +197,22 @@ function Chooser({
       autoHighlight
       // Not `disabled`: the keyboard would lose its place each time a conversation is given.
       readOnly={busy}
-      open={open}
+      open={shot !== null}
       onOpenChange={(next) => {
         if (next && busy) return;
-        setOpen(next);
-        if (!next) return;
-        setPeople((now) => (now === "unread" ? "not-yet" : (latest.current ?? now)));
+        isOpen.current = next;
+        setShot(next ? talk : null);
+        if (!next) return setPeople((now) => latest.current ?? now);
+        setPeople((now) => (now === "unread" ? "not-yet" : now));
         void read();
       }}
-      onValueChange={(next) => {
+      // Choosing is giving, so only a row somebody took counts. The kit also chooses by a letter typed on the closed box, by what the
+      // browser fills in, and by an Escape that empties it.
+      onValueChange={(next, { reason }) => {
         const to = items.find((person) => person.userId === next) ?? null;
-        if (to?.userId === before?.userId) return;
-        void assign(to, talk.assignment, before);
+        if (reason !== "item-press" || (!to && next !== NOBODY) || to?.userId === before?.userId)
+          return;
+        void assign(to, assignment, before);
       }}
     >
       {/* One width whoever is in charge: the list is as wide as the box, and a name with «đang giữ căn» has to fit. */}
@@ -218,14 +224,10 @@ function Chooser({
           aria-busy={busy || undefined}
           // Before it opens, so that whoever types a name at once finds the names there.
           onFocus={() => void (people === "not-yet" && read())}
-          // The kit chooses by a letter typed on a closed box, as a plain select does. Here choosing is giving: only an open list may.
-          onKeyDown={(event) => {
-            if (!open && event.key.length === 1 && event.key !== " ") event.preventBaseUIHandler();
-          }}
         >
           <UserPlusIcon aria-hidden />
           <span data-slot="combobox-value" className="min-w-0 flex-1 truncate text-left">
-            {inChargeNames(inCharge)}
+            {inChargeNames(talk.inCharge)}
           </span>
         </ComboboxTrigger>
       </div>
@@ -241,7 +243,12 @@ function Chooser({
         )}
         <ComboboxList>
           {(id: string) => (
-            <ComboboxItem key={id} value={id}>
+            <ComboboxItem
+              key={id}
+              value={id}
+              // The mouse let go here after it was pressed elsewhere, as when letters are marked: the kit would take the row.
+              onMouseUp={(event) => event.preventBaseUIHandler()}
+            >
               {id === NOBODY
                 ? ASSIGN_COPY.nobody
                 : keepers.has(id)
