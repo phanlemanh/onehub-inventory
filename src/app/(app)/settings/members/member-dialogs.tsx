@@ -308,7 +308,7 @@ export function RolesDialog({
       } else if (res.status === 401) {
         const { title, next } = FRAME_COPY.sessionExpired;
         refuse({ form: COPY.failed }, { message: title, detail: next });
-      } else refuse({ form: COPY.failed }, { message: COPY.failed });
+      } else refuse({ form: COPY.failed }, { message: COPY.rolesServerFailed });
     } catch {
       // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
       refuse({ form: COPY.failed }, { message: FRAME_COPY.offline.title });
