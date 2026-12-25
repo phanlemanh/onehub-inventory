@@ -260,6 +260,7 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
 }
 
 const WRITTEN: Record<Written, string> = {
+  ask: INBOX_COPY.message,
   reply: INBOX_COPY.message,
   note: LABELS.InternalNote.pref,
   greeting: PERSON_COPY.greeting,

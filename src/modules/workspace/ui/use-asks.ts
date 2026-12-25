@@ -125,7 +125,7 @@ class AsksFeed {
   }
 
   /** A press just now, shown before it is read back. An answer still on its way was asked for before it. */
-  sent = (listingId: string, mark: AskMark, press?: Pressed) => {
+  sent = (listingId: string, mark: AskMark, press?: Pressed | "") => {
     this.asked += 1;
     if (press) this.pressed.set(press.taskId, press);
     const view = this.view ?? { zalo: null, reach: [], marks: {} };

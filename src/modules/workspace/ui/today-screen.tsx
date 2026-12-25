@@ -34,8 +34,10 @@ import {
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
 
 import type { AsksView } from "@/modules/messaging";
+import { AskPanel } from "@/modules/messaging/ui";
 
 import { byAsk } from "../ask-order";
+import { askSentenceFor } from "../ask-sentences";
 import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
 import { TODAY_COPY as C, resultLine, waitingLine, waitingReason, type Word } from "./today-copy";
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
@@ -83,6 +85,8 @@ export interface TodayScreenProps {
    * read it; absent on the sample company, which has no messages.
    */
   asks?: AsksView | null | undefined;
+  /** The brokerage's name, for the question already written. */
+  company?: string | undefined;
 }
 
 function reasonOf(item: TodayItem): string {
@@ -108,6 +112,7 @@ export function TodayScreen({
   door,
   dial = dialInBrowser,
   asks: first,
+  company = "",
 }: TodayScreenProps) {
   const router = useRouter();
   const w: Word = useMemo(() => (code: ConceptCode) => label(code, { overrides }), [overrides]);
@@ -128,11 +133,13 @@ export function TodayScreen({
   const [firstChoice, setFirstChoice] = useState<CallChoice | null>(null);
   // Row ZL-5: what became of the questions, and the unit whose owner is being written to.
   const messageButtons = useRef(new Map<string, HTMLButtonElement>());
-  const [, setMessaging] = useState<Listing | null>(null);
-  const asks = useAsks(first, (unitCode, unsent) => {
+  const [messaging, setMessaging] = useState<string | null>(null);
+  /** The unit went to somebody else; `unsent`: before the question did. */
+  const moved = (unitCode: string, unsent: boolean) => {
     if (unsent) notifyResult({ message: C.moved(unitCode, w) });
     router.refresh();
-  });
+  };
+  const asks = useAsks(first, moved);
   const asked = useRef(new Set<string>());
   const revealed = useRef<{ id: string; at: string } | null>(null);
 
@@ -334,7 +341,7 @@ export function TodayScreen({
             if (el) messageButtons.current.set(l.id, el);
             else messageButtons.current.delete(l.id);
           }}
-          onClick={() => setMessaging(l)}
+          onClick={() => setMessaging(l.id)}
         >
           {C.message}
         </Button>
@@ -389,6 +396,11 @@ export function TodayScreen({
       w,
     }),
   );
+  const messaged = [...queue.items, ...(queue.reminders?.items ?? [])].find(
+    (item) => item.listing.id === messaging,
+  );
+  const codeOf = (l: Listing) => l.unitNumber ?? unitNameOf(l);
+
   const waiting = queue.reminders
     ? waitingLine(queue.reminders.kept, queue.reminders.asked, w)
     : null;
@@ -459,6 +471,29 @@ export function TodayScreen({
             onDone={done}
           />
         </PermittedAction>
+      ) : null}
+      {messaged ? (
+        <AskPanel
+          key={messaged.listing.id}
+          listing={{
+            id: messaged.listing.id,
+            name: codeOf(messaged.listing),
+            why:
+              "status" in messaged
+                ? waitingReason(messaged.status, messaged.days, w)
+                : reasonOf(messaged),
+          }}
+          // No stored listing says yet that it is let: every unit is asked about as one for sale (decision 0104).
+          sentence={askSentenceFor(messaged, company, "sale")}
+          side={phone === true ? "bottom" : "right"}
+          onClose={() => setMessaging(null)}
+          onSent={(mark, taskId) => {
+            const { listing: l } = messaged;
+            asks.sent(l.id, mark, taskId && { listingId: l.id, unitCode: codeOf(l), taskId });
+          }}
+          onMoved={() => moved(codeOf(messaged.listing), true)}
+          returnFocus={() => messageButtons.current.get(messaged.listing.id) ?? null}
+        />
       ) : null}
     </div>
   );

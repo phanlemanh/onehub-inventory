@@ -31,7 +31,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 /** Today (row 14, hom-nay): the list agent's «Gọi chỉnh giá» list under the fresh-stock line. */
 export default async function Page({ searchParams }: Props) {
   const query = await searchParams;
-  const { source, standIn, owners, asks } = await todaySource(query);
+  const { source, standIn, owners, asks, company } = await todaySource(query);
   // Signed out, «/» stays in the app frame with its title only, as before row 14: signing in sits in the account menu
   // at the foot of the rail (app-shell-khuon-dau-trang, tests/e2e-db/login.spec.ts «dang-xuat»). No list is read.
   if (source.kind === "signed-out") return <PageHeader title={label("Today")} />;
@@ -45,7 +45,12 @@ export default async function Page({ searchParams }: Props) {
   const layer = await myCompanyLayer();
   const state: TodayState = source;
   const today = (
-    <TodayScreen state={state} asks={asks} overrides={labelOverrides(layer?.labels ?? [])} />
+    <TodayScreen
+      state={state}
+      asks={asks}
+      company={company}
+      overrides={labelOverrides(layer?.labels ?? [])}
+    />
   );
   const screen = owners ? (
     <OwnerDoorProvider

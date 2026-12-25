@@ -18,9 +18,9 @@ import { onSessionChanged } from "@/modules/identity";
 export type Pane = "reply" | "note";
 /**
  * What a person may be writing: the greeting of an invitation stands beside the panes (row ZL-4), and so do the name and the
- * number of somebody they keep as a contact (row ZL-3).
+ * number of somebody they keep as a contact (row ZL-3), and a question asked from Today (row ZL-5).
  */
-export type Place = Pane | "greeting" | "sender-name" | "sender-phone";
+export type Place = "ask" | Pane | "greeting" | "sender-name" | "sender-phone";
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
@@ -81,7 +81,7 @@ export class Drafts {
         key,
         pane: key.split(" ")[0] as Place,
         text,
-        unsure: [text, text.trim()].some((sent) => this.presses.get(key)?.has(sent)),
+        unsure: this.unsure(key),
       }))
       .filter(({ key, text, unsure }) => unsure || this.opened.get(key) !== text);
 
@@ -91,6 +91,31 @@ export class Drafts {
     if (this.texts.has(key)) return;
     this.opened.set(key, text);
     this.write(key, text);
+  }
+  /**
+   * The words a box opens with became others: a box nobody wrote in follows them, also one that was emptied for good.
+   * What a person wrote stays, and so does what went out while nobody knows whether it is stored.
+   */
+  renew(conversationId: string, pane: Place, text: string) {
+    const key = boxOf(conversationId, pane);
+    if (!this.opened.has(key)) return this.begin(conversationId, pane, text);
+    if (this.touched(conversationId, pane) || this.unsure(key)) return;
+    this.opened.set(key, text);
+    this.write(key, text);
+  }
+  private unsure = (key: string) =>
+    [this.read(key), this.read(key).trim()].some((sent) => this.presses.get(key)?.has(sent));
+  /** A person wrote here, and would lose it: words that went out while nobody knows are kept. */
+  touched(conversationId: string, pane: Place) {
+    const key = boxOf(conversationId, pane);
+    return this.opened.has(key) && this.opened.get(key) !== this.read(key) && !this.unsure(key);
+  }
+  /** The box is put away: only words that went out while nobody knows stay for the next time. */
+  close(conversationId: string, pane: Place) {
+    const key = boxOf(conversationId, pane);
+    if (this.unsure(key)) return;
+    this.write(key, "");
+    this.opened.delete(key);
   }
   /** The words went, or were dropped. */
   drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
