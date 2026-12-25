@@ -6,8 +6,9 @@
 // one the team lead typed in the grid's filter. While the request is not done (erase-steps.ts), it does not say so
 // (S4-r7 t7): the grid hears `onMore` and opens the next. Row 18f: an answer that was lost (no connection, a server
 // error) is not «not sent»: the dialog asks the server whether the erase went through, and however it closes it hands
-// the grid one fate (erase-steps.ts, `closeOutcome`), never a guess.
-import { useId, useRef, useState } from "react";
+// the grid one fate (erase-steps.ts, `closeOutcome`), never a guess. Row ZL-7: where the page lends the photos the person
+// sent, nothing is erased before the list of them is read, nor on a list that is another one by the time of the press.
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { FieldMissing, FormDialog } from "@/components/candidate/form-dialog";
 import { RecordField } from "@/components/candidate/record-field";
@@ -15,7 +16,7 @@ import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Input } from "@/components/ui/input";
 
-import type { ContactRow } from "../contacts";
+import type { ContactRow, SentPhotos } from "../contacts";
 import { maskedPhone } from "../phone";
 import { vnToday } from "../vn-day";
 
@@ -29,6 +30,7 @@ import {
   type EraseStep,
   type Fate,
 } from "./erase-steps";
+import { ErasePhotos, NO_PHOTOS, saidOf, useReadSentPhotos } from "./erase-photos";
 
 /** One send and, when its answer was lost, what the server said when asked (row 18f). */
 interface Sent {
@@ -103,6 +105,45 @@ export function EraseDialog({
   const fate = useRef<Fate>({ kind: "none" });
   const sending = useRef<Promise<Sent> | null>(null);
   const closed = useRef(false);
+  /** A press is being carried out, from the first question to the last answer. */
+  const pressed = useRef(false);
+
+  const readSent = useReadSentPhotos();
+  const [photos, setPhotos] = useState<SentPhotos | null | "reading">(
+    readSent ? "reading" : NO_PHOTOS,
+  );
+  const [changed, setChanged] = useState(false);
+  const photosPart = useRef<HTMLDivElement>(null);
+  const asked = useRef(0);
+  const contactId = row.id;
+  /** Reads the photos and shows them, unless they were asked for again meanwhile. */
+  const readPhotos = useCallback(async (): Promise<SentPhotos | null> => {
+    if (!readSent) return NO_PHOTOS;
+    const turn = ++asked.current;
+    const list = await readSent(contactId);
+    if (turn === asked.current) setPhotos(list);
+    return list;
+  }, [readSent, contactId]);
+  useEffect(() => {
+    if (!readSent) return;
+    void readPhotos();
+    // Back from the unit where a photo may have been taken down.
+    const onBack = () => {
+      if (document.visibilityState === "visible" && !pressed.current) void readPhotos();
+    };
+    document.addEventListener("visibilitychange", onBack);
+    return () => document.removeEventListener("visibilitychange", onBack);
+  }, [readSent, readPhotos]);
+
+  /** Whether the photos are still those that were looked at; when not, what there is now is shown and has the focus. */
+  const samePhotos = async (): Promise<boolean> => {
+    const list = await readPhotos();
+    if (closed.current) return false;
+    if (list && photos && photos !== "reading" && saidOf(list) === saidOf(photos)) return true;
+    setChanged(list !== null);
+    requestAnimationFrame(() => photosPart.current?.focus());
+    return false;
+  };
 
   const missing = () =>
     day === ""
@@ -113,10 +154,18 @@ export function EraseDialog({
 
   const submit = async () => {
     // One send however fast the button is pressed: FormDialog sends nothing while `busy`.
-    if (busy || !door.erase) return;
+    if (busy || pressed.current || !door.erase) return;
+    const erase = door.erase;
+    pressed.current = true;
     setBusy(true);
     setError(undefined);
-    const erase = door.erase;
+    setChanged(false);
+    // Without photos to read the send leaves at the press itself, as it always did.
+    if (readSent && !(await samePhotos())) {
+      pressed.current = false;
+      setBusy(false);
+      return;
+    }
     const send = (async (): Promise<Sent> => {
       const result =
         step.typed === undefined
@@ -129,6 +178,7 @@ export function EraseDialog({
     sending.current = send;
     const sent = await send;
     sending.current = null;
+    pressed.current = false;
     if (closed.current) return;
     fate.current = fateOf(sent, fate.current, true);
     setBusy(false);
@@ -207,7 +257,18 @@ export function EraseDialog({
       slot="contact-erase"
       focusCancel
       missing={missing}
+      hideSubmit={photos === null || photos === "reading"}
     >
+      <ErasePhotos
+        ref={photosPart}
+        photos={photos}
+        changed={changed}
+        onRetry={() => {
+          photosPart.current?.focus();
+          setPhotos("reading");
+          void readPhotos();
+        }}
+      />
       <p data-slot="contact-erase-notes" className="text-sm text-muted-foreground">
         {C.erase.notesReminder}
       </p>
