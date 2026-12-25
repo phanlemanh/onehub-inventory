@@ -77,15 +77,21 @@ const RECEIVER =
   "|cua|cho|vao|qua|sang|den|ve|nhan|gui|chuyen|so|day|nay)(?!\\p{L})";
 /** The shortest number such a word may name, however it is grouped. */
 const LONG_NUMBER = new RegExp(`[0-9](?:${NUMBER_GAP}*[0-9]){5,}`, "gu");
-/** A number read whole, and how a landline of seven digits is grouped: «380 0012», not «1203 3.95». */
+/** A number read whole. */
 const RUN = new RegExp(`[0-9](?:${NUMBER_GAP}*[0-9])*`, "gu");
-const SEVEN = new RegExp(
-  "^[2-9](?:\\d{6}|\\d{2}_\\d{4}|\\d{3}_\\d{3}|\\d{2}_\\d{2}_\\d{2}|_\\d{3}_\\d{3})$".replaceAll(
-    "_",
-    `${NUMBER_GAP}+`,
-  ),
+// A unit by its floor and its place on it, then a price: «1203 3.95», «305: 4,150». As many digits as a landline has,
+// told from one by the space between the two and the point in the second, which no landline is typed with.
+const UNIT = "^(?:[1-9]|[0-5]\\d)(?!00)[0-3]\\d";
+const SHORT_PRICE = "(?:[1-9][.,](?:\\d|\\d[1-9]|\\d{3})|[1-9]\\d[.,]\\d)$";
+const UNIT_AND_PRICE = new RegExp(`${UNIT}[,:;]? +${SHORT_PRICE}`, "u");
+/** With its unit of money behind it a price may also stand after a dash, in the next message, or be «850 triệu». */
+const UNIT_AND_MONEY = new RegExp(
+  `${UNIT}[,:;]?\\s+(?:[\\p{Pd}=]\\s+)?(?:${SHORT_PRICE}|[1-9]\\d{2}$)`,
   "u",
 );
+const MONEY = /^ ?(?:tỷ|tỉ|ty|tỏi|t|triệu|trieu|tr|củ)(?![\p{L}\p{N}])/iu;
+const isUnitAndPrice = (run: string, behind: string): boolean =>
+  UNIT_AND_PRICE.test(run) || (UNIT_AND_MONEY.test(run) && MONEY.test(behind));
 /** A mail typed with a space before its sign. */
 const LOOSE_MAIL = /[^\s@]+\s+@\s*[^\s@]+\.[^\s@]+|[^\s@]+@\s+[^\s@]+\.[^\s@]+/gu;
 /** A unit code: its digits are no part of the number that follows, «S1.01-0905 4,1 tỷ». */
@@ -143,11 +149,20 @@ function namesAccount(lines: readonly string[]): boolean {
 }
 
 /**
- * A number right behind letters and a hyphen. From seven digits on it is a landline, not a unit code: a code with a
- * digit before its hyphen («S1.01-0905») is none of these.
+ * A number right behind letters and a hyphen. From seven digits on it is a landline, not a unit code, unless it reads as
+ * a unit and its price: a code with a digit before its hyphen («S1.01-0905») is none of these.
  */
 const BEHIND_LETTERS = /(?<=(?<![\p{L}\p{N}])\p{L}+\p{Pd}\n?)\p{N}(?:[^\p{L}\p{N}]*\p{N})*/gu;
-const isLandline = (run: string): boolean => digitsOf(run.normalize("NFKC")).length >= 7;
+/** The letters of a block: one, or a few no word is made of. Those that stand for a telephone name no block. */
+const BLOCK =
+  /(?<!\p{L})(?!(?:dt|sdt|sd|dd|nr|cq|lh|hl|tl|zl|fx)\p{Pd})(?:[a-z]|[b-df-hj-np-tv-z]{2,3})\p{Pd}\n?$/iu;
+
+/** Whether the number that begins at `at`, behind letters and a hyphen, is a landline. */
+function isLandline(text: string, at: number, typed: string): boolean {
+  const run = typed.normalize("NFKC");
+  if (digitsOf(run).length < 7) return false;
+  return !BLOCK.test(text.slice(0, at)) || !isUnitAndPrice(run, text.slice(at + typed.length));
+}
 
 /** Whether such a number begins in one of the lines and is whole only with the ones after it. */
 const landlineInPieces = (lines: readonly string[]): boolean =>
@@ -158,8 +173,8 @@ const landlineInPieces = (lines: readonly string[]): boolean =>
       (m) =>
         m.index <= text.length + 1 &&
         m.index + m[0].length > text.length &&
-        isLandline(m[0]) &&
-        !isLandline(text.slice(m.index)),
+        isLandline(all, m.index, m[0]) &&
+        !isLandline(text, m.index, text.slice(m.index)),
     );
   });
 
@@ -181,11 +196,17 @@ function heldCodes(
   });
 }
 
-/** Landlines typed without their area code: every number of eight digits, and one of seven grouped as they are. */
+/**
+ * Landlines typed without their area code: eight digits or more, or seven that begin as one does, however grouped. With
+ * no block before it, «2503 850 triệu» is still taken for one.
+ */
 const maskLandlines = (text: string): string =>
-  text.replace(RUN, (run) => {
+  text.replace(RUN, (run: string, at: number) => {
     const { length } = digitsOf(run);
-    return length >= 8 || SEVEN.test(run) ? REDACT_MARKS.phone : run;
+    const priced = /[.,]\d+$/.test(run) && isUnitAndPrice(run, text.slice(at + run.length));
+    return length >= 8 || (length === 7 && /^[2-9]/.test(run) && !priced)
+      ? REDACT_MARKS.phone
+      : run;
   });
 
 /** The prices in full digits, which are the only ones a mask would take. */
@@ -208,7 +229,9 @@ function maskLine(raw: string, after: string, account: boolean): { shown: string
     .replaceAll(HELD, " ")
     .replace(LOOSE_MAIL, REDACT_MARKS.email)
     .replace(LINK, LINK_MARK)
-    .replace(BEHIND_LETTERS, (run) => (isLandline(run) ? REDACT_MARKS.phone : run));
+    .replace(BEHIND_LETTERS, (run: string, at: number, whole: string) =>
+      isLandline(whole, at, run) ? REDACT_MARKS.phone : run,
+    );
   if (account) {
     const probe = redactText(text);
     return { shown: probe.replace(LONG_NUMBER, REDACT_MARKS.account), probe };

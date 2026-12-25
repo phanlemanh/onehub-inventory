@@ -1,0 +1,145 @@
+[
+ {
+  "id": "t-001",
+  "asked": "Anh ơi căn P-1203 mình còn giá 4,3 tỷ không ạ?",
+  "reply": [
+   "P-1203 4,15 tỷ nhé em"
+  ],
+  "unit": {
+   "unitCode": "P-1203",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4300000000
+  },
+  "expect": {
+   "outcome": "PriceLowered",
+   "price": 4150000000
+  },
+  "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-002",
+  "asked": "Dạ căn P-1203 mình vẫn bán giá 4,1 tỷ ạ?",
+  "reply": [
+   "P-1203 3.95"
+  ],
+  "unit": {
+   "unitCode": "P-1203",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4100000000
+  },
+  "expect": {
+   "outcome": "PriceLowered",
+   "price": 3950000000
+  },
+  "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-003",
+  "asked": null,
+  "reply": [
+   "P-1203",
+   "giờ bán 4,15 tỷ nhé em"
+  ],
+  "unit": {
+   "unitCode": "P-1203",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4000000000
+  },
+  "expect": {
+   "outcome": "PriceRaised",
+   "price": 4150000000
+  },
+  "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-004",
+  "asked": "Chị ơi căn A-1205 còn bán không ạ?",
+  "reply": [
+   "A-1205 850 triệu nhé, bán nhanh"
+  ],
+  "unit": {
+   "unitCode": "A-1205",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 900000000
+  },
+  "expect": {
+   "outcome": "PriceLowered",
+   "price": 850000000
+  },
+  "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-005",
+  "asked": "Căn CT-2503 mình giữ giá 12,5 tỷ chứ ạ?",
+  "reply": [
+   "CT-2503 12,5 tỷ vẫn vậy em"
+  ],
+  "unit": {
+   "unitCode": "CT-2503",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 12500000000
+  },
+  "expect": {
+   "outcome": "PriceKept"
+  },
+  "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-006",
+  "asked": "Căn 2503 mình giá 4,3 tỷ còn bán không ạ?",
+  "reply": [
+   "căn 2503 4,15 tỷ, bán luôn"
+  ],
+  "unit": {
+   "unitCode": "CT-2503",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4300000000
+  },
+  "expect": {
+   "outcome": "PriceLowered",
+   "price": 4150000000
+  },
+  "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-007",
+  "asked": "Căn S1.01-0905 giá 4,1 tỷ mình còn bán không ạ?",
+  "reply": [
+   "S1.01-0905 3.950 nhé"
+  ],
+  "unit": {
+   "unitCode": "S1.01-0905",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 4100000000
+  },
+  "expect": {
+   "outcome": "PriceLowered",
+   "price": 3950000000
+  },
+  "group": "ma-can-kem-gia"
+ },
+ {
+  "id": "t-008",
+  "asked": "Căn 2503 mình vẫn 3,95 tỷ ạ?",
+  "reply": [
+   "căn 2503 3.95 không đổi nhé"
+  ],
+  "unit": {
+   "unitCode": "CT-2503",
+   "status": "Active",
+   "transaction": "sale",
+   "listPrice": 3950000000
+  },
+  "expect": {
+   "outcome": "PriceKept"
+  },
+  "group": "ma-can-kem-gia"
+ }
+]

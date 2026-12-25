@@ -468,6 +468,93 @@ describe("what leaves with an owner's reply", () => {
     );
   });
 
+  // How owners write: the unit, then its price. Together the digits are as many as a landline has.
+  describe("a unit code beside a price", () => {
+    it.each(
+      [
+        ["P-1203 4,15 tỷ"],
+        ["P-1203 4.15 tỷ nhé em"],
+        ["A-1205 12,5 tỷ"],
+        ["P-1203 850 triệu"],
+        ["ct-2503 950tr"],
+        ["P-1203 3.95"],
+        ["P-1203: 3.95 nhé"],
+        ["P-1203 - 3,95 tỷ"],
+        ["CT-2503 3.950"],
+        ["b-305 3.950 nhé"],
+        ["P-1203", "4,15 tỷ"],
+        ["P-1203", "850 triệu"],
+        ["căn 2503 4,15 tỷ"],
+        ["2503 3.95"],
+        ["2503", "4,15 tỷ nhé"],
+      ].map((said) => ({ said })),
+    )("is no landline: $said", ({ said }) => {
+      expect(leave(said)?.said).toEqual(said);
+    });
+
+    it.each(
+      [
+        // a word that says it is a phone
+        ["dt-1203 3.95"],
+        ["sdt-2503 4,15 tỷ"],
+        ["nr-2503 3.950"],
+        ["bàn-2503 3.95"],
+        ["dt-2503", "3.95"],
+        // no unit is numbered so
+        ["a-3800 112 tr"],
+        ["a-6203 3.95"],
+        ["a-2550 3.95"],
+        // no price is written so
+        ["a-2503 0.12"],
+        ["a-2503 395"],
+        ["a-2503 395 nhé"],
+        ["a-2503.3.95"],
+        ["a-2503 3 95"],
+        ["a-305 12.50"],
+        ["a-2503 3.90"],
+        ["a-2503", "395 nhé"],
+        // a price with no unit of money, sent after the code: it may be the rest of a landline
+        ["a-2503", "3.95 nhé"],
+        ["2503", "3.95 nhé"],
+        // more digits behind
+        ["a-2503 3.95", "12 nhé"],
+        ["2503 395"],
+        ["2503 395 tr"],
+        ["2503.3.95"],
+        ["305 12.50"],
+      ].map((said) => ({ said })),
+    )("hides no landline: $said", ({ said }) => {
+      const out = (leave(said)?.said ?? []).join("").replace(/\D/g, "");
+      expect(out.length, "personal data left the company: phone").toBeLessThan(7);
+    });
+  });
+
+  it("keeps the unit and the price of every sample added for them", () => {
+    const added = JSON.parse(
+      readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/evidence/mau-tin-them.json", "utf8"),
+    ) as { id: string; asked: string | null; reply: string[] }[];
+    expect(added).toHaveLength(8);
+    for (const { id, asked, reply } of added)
+      expect(leave(reply, NAMES, asked), id).toEqual({ asked, said: reply });
+  });
+
+  it("knows a landline of seven digits by their number, whatever way they are grouped", () => {
+    const left: string[] = [];
+    for (const phone of ["3800012", "6200012", "2000012"])
+      for (let cuts = 0; cuts < 64; cuts += 1)
+        for (const gap of [" ", ".", "-", " - ", "/", ", ", ". "]) {
+          const shown = [...phone]
+            .map((d, i) => (i > 0 && (cuts >> (i - 1)) & 1 ? gap + d : d))
+            .join("");
+          const ways = [[shown], [`số nhà ${shown} nhé`], [`${shown}, tối gọi`]];
+          for (let n = 1; n < shown.length; n += 1) ways.push([shown.slice(0, n), shown.slice(n)]);
+          for (const way of ways)
+            if ((leave(way)?.said ?? []).join("").replace(/\D/g, "").includes(phone))
+              left.push(way.join(" / "));
+        }
+    expect(left.length, `personal data left the company: phone: ${left.slice(0, 3)}`).toBe(0);
+  });
+
   it("lets no phone out in any mix of what stands around it, in one message or two", () => {
     const before = [
       "",

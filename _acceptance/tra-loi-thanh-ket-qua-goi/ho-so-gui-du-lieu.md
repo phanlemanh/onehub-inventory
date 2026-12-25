@@ -20,7 +20,7 @@ Số bàn viết không kèm mã vùng cũng bị che.
   - số viết bằng chữ, cả số hay một phần;
   - số bị chữ chen giữa, trong một tin hay qua nhiều tin;
   - số tài khoản, số giấy tờ dưới tám chữ số, hoặc viết giống giá, khi quanh đó không có chữ nào máy nhận ra là nói về tài khoản hay giấy tờ. Máy nhìn 20 dòng phía trên câu trả lời, theo một danh sách chữ đóng. Ba chữ viết tắt vừa chỉ tài khoản vừa là chữ của nghề (thiết kế, chiết khấu, mặt bằng) được bỏ qua khi câu đọc theo nghĩa nghề, nên số viết giống giá ở đó cũng có thể còn sót;
-  - số bàn bảy chữ số không kèm mã vùng, khi ngắt nhóm khác cách viết số điện thoại thường gặp và không đứng ngay sau chữ với gạch nối.
+  - số bàn không kèm mã vùng, chỉ khi viết giống hệt một mã căn rồi tới giá của nó.
 
 Chưa biết ngoài đời sót bao nhiêu: tin mẫu chỉ có vài tên giả nên không đoán được.
 
