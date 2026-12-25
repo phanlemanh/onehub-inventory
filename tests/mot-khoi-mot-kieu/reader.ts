@@ -35,6 +35,8 @@ export interface TypedNames extends QuestionNames {
   valueRoots: readonly string[];
   /** Dialogs that ask by themselves, and the property that turns it off. */
   dialogs: readonly { tag: string; off: string }[];
+  /** Panels that are not the record: a question told to the record from inside one is heard by nobody. */
+  overlays: readonly string[];
   /** The property of the question that says something was typed. */
   dirty: string;
   /** Fields whose text lives in `holder`, as `text` there; `body`: the holder hears every key typed inside it. */
@@ -51,8 +53,12 @@ export interface OpenerNames extends QuestionNames {
   asksAll: readonly string[];
   /** Functions that swap what the record shows: every use stands inside the question. */
   mustAsk: readonly string[];
+  /** The hook that gives the router. */
+  router: string;
   /** The address parameters of the record. */
   params: readonly string[];
+  /** Functions of `home` that give an address with a record, a draft or the send panel in it, or a hook that gives one. */
+  hrefs: readonly string[];
   reasons: readonly Reason[];
 }
 
@@ -162,10 +168,28 @@ function nameOf(tree: Tree, id: ts.Node): string {
 
 type Tag = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 const isTag = (n: ts.Node): n is Tag => ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n);
-const tagName = (tree: Tree, tag: Tag) =>
-  ts.isIdentifier(tag.tagName) && /^[a-z]/.test(tag.tagName.text)
-    ? tag.tagName.text
-    : nameOf(tree, tag.tagName);
+/** The name of a tag, also through `const Field = Input`. */
+function tagName(tree: Tree, tag: Tag): string {
+  if (ts.isIdentifier(tag.tagName) && /^[a-z]/.test(tag.tagName.text)) return tag.tagName.text;
+  let name: ts.Node = tag.tagName;
+  for (let i = 0; i < 5; i += 1) {
+    const init = constantOf(tree, name);
+    if (!init || !ts.isIdentifier(init)) break;
+    name = init;
+  }
+  return nameOf(tree, name);
+}
+
+/** What a `const` was given. */
+function constantOf(tree: Tree, id: ts.Node): ts.Expression | undefined {
+  const at = symbolOf(tree, id)?.valueDeclaration;
+  return at &&
+    ts.isVariableDeclaration(at) &&
+    at.initializer &&
+    ts.getCombinedNodeFlags(at) & ts.NodeFlags.Const
+    ? bare(at.initializer)
+    : undefined;
+}
 
 /** The expression of a tag's property; `true` for one written bare; undefined when it is not there. */
 function attr(tag: Tag, name: string): ts.Expression | true | undefined {
@@ -703,11 +727,38 @@ function inAskingDialog(
   );
 }
 
+/** Whether an answer is `false`, also through a constant or what a property is when nobody gives it. */
+function saysNo(tree: Tree, from: ts.Expression, deep = 0): boolean {
+  const e = bare(from);
+  if (e.kind === ts.SyntaxKind.FalseKeyword) return true;
+  if (deep > 5 || !ts.isIdentifier(e)) return false;
+  const at = symbolOf(tree, e)?.valueDeclaration;
+  const given = at && ts.isBindingElement(at) ? at.initializer : constantOf(tree, e);
+  return given !== undefined && saysNo(tree, given, deep + 1);
+}
+
+/** Whether an object spread onto a dialog turns its question off; one that cannot be read may, so it counts. */
+function turnsOff(tree: Tree, from: ts.Expression, off: string): boolean {
+  const e = bare(from);
+  if (ts.isConditionalExpression(e))
+    return turnsOff(tree, e.whenTrue, off) || turnsOff(tree, e.whenFalse, off);
+  const literal = ts.isObjectLiteralExpression(e) ? e : constantOf(tree, e);
+  if (!literal || !ts.isObjectLiteralExpression(literal)) return true;
+  return literal.properties.some((p) => {
+    if (ts.isSpreadAssignment(p)) return turnsOff(tree, p.expression, off);
+    if (ts.isPropertyAssignment(p)) return p.name.getText() === off && saysNo(tree, p.initializer);
+    return ts.isShorthandPropertyAssignment(p) && p.name.text === off && saysNo(tree, p.name);
+  });
+}
+
 function asks(tree: Tree, tag: Tag, d: TypedNames, deep = 0): boolean {
   const dialog = d.dialogs.find((x) => x.tag === tagName(tree, tag));
   if (dialog) {
-    const off = attr(tag, dialog.off);
-    return !(off && off !== true && off.kind === ts.SyntaxKind.FalseKeyword);
+    const own = attr(tag, dialog.off);
+    if (own) return own === true || !saysNo(tree, own);
+    return !tag.attributes.properties.some(
+      (p) => ts.isJsxSpreadAttribute(p) && turnsOff(tree, p.expression, dialog.off),
+    );
   }
   const shell = functionOf(tree, tag.tagName);
   if (!shell || deep > 5) return false;
@@ -723,6 +774,41 @@ function asks(tree: Tree, tag: Tag, d: TypedNames, deep = 0): boolean {
       if (ts.isJsxElement(up) && asks(tree, up.openingElement, d, deep + 1)) found = true;
   });
   return found;
+}
+
+/** Whether what a node belongs to is drawn, or called by something drawn, inside a panel that is not the record. */
+function inOverlay(
+  tree: Tree,
+  sites: Map<ts.Symbol, Tag[]>,
+  node: ts.Node,
+  d: TypedNames,
+  seen = new Set<ts.Node>(),
+): boolean {
+  for (let n: ts.Node = node.parent; n; n = n.parent)
+    if (ts.isJsxElement(n) && d.overlays.includes(tagName(tree, n.openingElement))) return true;
+  const top = topOf(node);
+  if (seen.has(top)) return false;
+  seen.add(top);
+  const owner = ownerOf(tree, top);
+  if (!owner) return false;
+  const drawn: ts.Node[] = [...(sites.get(owner) ?? [])];
+  if (/^use[A-Z]/.test(owner.name))
+    for (const file of tree.files.values())
+      if (file.text.includes(owner.name))
+        walk(file, (n) => {
+          if (ts.isCallExpression(n) && symbolOf(tree, bare(n.expression)) === owner) drawn.push(n);
+        });
+  return drawn.some((n) => inOverlay(tree, sites, n, d, seen));
+}
+
+/** The function or the constant a statement of a file declares. */
+function ownerOf(tree: Tree, top: ts.Node): ts.Symbol | undefined {
+  const at = ts.isFunctionDeclaration(top)
+    ? top.name
+    : ts.isVariableStatement(top)
+      ? top.declarationList.declarations[0]?.name
+      : undefined;
+  return at && ts.isIdentifier(at) ? symbolOf(tree, at) : undefined;
 }
 
 /** The value a field shows: its own, or that of the tag around it which holds it. */
@@ -804,7 +890,19 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
     if (!file.endsWith(".tsx")) continue;
     counts.files += 1;
     walk(source, (n) => {
-      if (!isTag(n) || !d.fields.includes(tagName(tree, n))) return;
+      if (
+        ts.isCallExpression(n) &&
+        ts.isIdentifier(n.expression) &&
+        d.leaveHooks.includes(nameOf(tree, n.expression)) &&
+        inOverlay(tree, sites, n, d)
+      )
+        problems.push(
+          `question asked outside the record: ${file} ${ownerOf(tree, topOf(n))?.name ?? "?"}`,
+        );
+      if (!isTag(n)) return;
+      const inPlace = attr(n, "contentEditable");
+      const edited = inPlace === true || (inPlace !== undefined && !saysNo(tree, inPlace));
+      if (!edited && !d.fields.includes(tagName(tree, n))) return;
       const type = attr(n, "type");
       const readOnly = attr(n, "readOnly");
       if (type && type !== true && ts.isStringLiteral(type) && type.text === "file") return;
@@ -896,7 +994,7 @@ function hearsItsBody(tree: Tree, file: ts.SourceFile, states: Set<ts.Symbol>): 
 export function checkOpeners(tree: Tree, d: OpenerNames): Report {
   const problems: string[] = [];
   const listed: string[] = [];
-  const counts = { files: tree.files.size, straight: 0, mustAsk: 0, address: 0 };
+  const counts = { files: tree.files.size, straight: 0, mustAsk: 0, address: 0, links: 0 };
   const unused = [...d.reasons];
   const found = new Set<string>();
   const judge = (node: ts.Node, what: string) => {
@@ -918,6 +1016,26 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
     const symbol = symbolOf(tree, bare(call.expression));
     return symbol !== undefined && d.asksAll.includes(symbol.name) && declaredIn(symbol) === own;
   };
+  /** What stands for the browser's history or the router, under any name. */
+  const moves = (from: ts.Expression): boolean => {
+    const e = bare(from);
+    if (/(^|\.)(history|router)$/.test(textOf(e))) return true;
+    if (ts.isCallExpression(e)) return nameOf(tree, bare(e.expression)) === d.router;
+    const held = constantOf(tree, e);
+    return held !== undefined && moves(held);
+  };
+  /** The method called, and what it is called on; `const { push } = useRouter()` reads as a method too. */
+  const methodOf = (call: ts.CallExpression): { name: string; on: ts.Expression } | undefined => {
+    const callee = bare(call.expression);
+    if (ts.isPropertyAccessExpression(callee))
+      return { name: callee.name.text, on: callee.expression };
+    const at = ts.isIdentifier(callee) ? symbolOf(tree, callee)?.valueDeclaration : undefined;
+    if (!at || !ts.isBindingElement(at) || !ts.isObjectBindingPattern(at.parent)) return undefined;
+    const owner = at.parent.parent;
+    return ts.isVariableDeclaration(owner) && owner.initializer && moves(owner.initializer)
+      ? { name: (at.propertyName ?? at.name).getText(), on: owner.initializer }
+      : undefined;
+  };
   const inQuestion = (node: ts.Node) => {
     for (let n = node; n.parent; n = n.parent)
       if (
@@ -928,19 +1046,79 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
         return true;
     return false;
   };
-  const namesParam = (e: ts.Expression): boolean => {
-    let named = false;
-    walk(e, (n) => {
-      if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n))
-        named ||= d.params.some((p) => new RegExp(`[?&]${p}=`).test(n.text));
-    });
-    return named;
+  /** What a `const` holds; nothing for a function, whose words are not an address. */
+  const heldBy = (e: ts.Expression): ts.Expression | undefined => {
+    const at = symbolOf(tree, e)?.valueDeclaration;
+    const constant =
+      at && ts.isVariableDeclaration(at) && ts.getCombinedNodeFlags(at) & ts.NodeFlags.Const;
+    const init = constant && at.initializer ? bare(at.initializer) : undefined;
+    return isFunction(init) ? undefined : init;
   };
   const isParam = (e: ts.Expression | undefined): boolean => {
     if (!e) return false;
     if (ts.isStringLiteralLike(e)) return d.params.includes(e.text);
-    const at = symbolOf(tree, e)?.valueDeclaration;
-    return Boolean(at && ts.isVariableDeclaration(at) && isParam(at.initializer));
+    if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression)) {
+      const held = heldBy(e.expression);
+      return Boolean(
+        held &&
+        ts.isObjectLiteralExpression(held) &&
+        held.properties.some(
+          (p) =>
+            ts.isPropertyAssignment(p) &&
+            p.name.getText() === e.name.text &&
+            isParam(p.initializer),
+        ),
+      );
+    }
+    return isParam(heldBy(e));
+  };
+  /** A function of `home` that gives such an address, or what its hook gave: `const href = useRecordHref()`. */
+  const givesAddress = (callee: ts.Expression): boolean => {
+    const symbol = symbolOf(tree, callee);
+    if (symbol && d.hrefs.includes(symbol.name) && declaredIn(symbol) === own) return true;
+    const held = ts.isIdentifier(callee) ? heldBy(callee) : undefined;
+    return Boolean(held && ts.isCallExpression(held) && givesAddress(bare(held.expression)));
+  };
+  /** Whether an address opens something over the record, followed through the constants it is made of. */
+  const namesParam = (e: ts.Expression, deep = 0): boolean => {
+    let named = false;
+    walk(e, (n) => {
+      if (named) return;
+      if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n))
+        named = d.params.some((p) => new RegExp(`[?&]${p}=`).test(n.text));
+      else if (ts.isTemplateExpression(n))
+        named = n.templateSpans.some((span, i) => {
+          const before = i === 0 ? n.head.text : n.templateSpans[i - 1]!.literal.text;
+          return (
+            /[?&]$/.test(before) && span.literal.text.startsWith("=") && isParam(span.expression)
+          );
+        });
+      else if (ts.isCallExpression(n)) named = givesAddress(bare(n.expression));
+      else if (ts.isIdentifier(n) && !ts.isPropertyAccessExpression(n.parent) && deep < 5) {
+        const held = heldBy(n);
+        named = held !== undefined && namesParam(held, deep + 1);
+      }
+    });
+    return named;
+  };
+  /** The link's own handler stops the browser from following it: where it goes then is a call, judged as every other. */
+  const opensInPlace = (tag: Tag): boolean => {
+    const given = attr(tag, "onClick");
+    if (!given || given === true) return false;
+    const e = bare(given);
+    // `onClick={open(id)}`: the function that makes the handler holds the handler's words too.
+    const handler = isFunction(e)
+      ? e
+      : functionOf(tree, ts.isCallExpression(e) ? bare(e.expression) : e);
+    let stops = false;
+    if (handler)
+      walk(handler.body, (n) => {
+        stops ||=
+          ts.isCallExpression(n) &&
+          ts.isPropertyAccessExpression(n.expression) &&
+          n.expression.name.text === "preventDefault";
+      });
+    return stops;
   };
 
   for (const [file, source] of tree.files)
@@ -968,22 +1146,30 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
         }
         return;
       }
-      if (file === d.home || !ts.isCallExpression(n)) return;
-      const callee = bare(n.expression);
-      if (!ts.isPropertyAccessExpression(callee)) return;
-      const [name, on] = [callee.name.text, textOf(callee.expression)];
+      if (file === d.home) return;
+      if (isTag(n)) {
+        const href = attr(n, "href");
+        if (!href || href === true || !namesParam(href)) return;
+        counts.links += 1;
+        if (!opensInPlace(n)) judge(href, `href=${textOf(href.parent)}`);
+        return;
+      }
+      if (!ts.isCallExpression(n)) return;
+      const method = methodOf(n);
+      if (!method) return;
+      const { name, on } = method;
       const writes =
-        (/^(push|replace)State$/.test(name) && /(^|\.)history$/.test(on)) ||
+        (/^((push|replace)State|back|forward|go)$/.test(name) && moves(on)) ||
         (/^(push|replace)$/.test(name) && n.arguments[0] && namesParam(n.arguments[0])) ||
         (/^(set|append|delete)$/.test(name) && isParam(n.arguments[0]));
       if (!writes) return;
       counts.address += 1;
       judge(n, textOf(n));
     });
-  for (const name of d.asksAll)
+  for (const name of [...d.asksAll, ...d.hrefs])
     if (own?.statements.some((s) => ts.isFunctionDeclaration(s) && s.name?.text === name))
       found.add(name);
-  for (const name of [...d.straight, ...d.mustAsk, ...d.asksAll])
+  for (const name of [...d.straight, ...d.mustAsk, ...d.asksAll, ...d.hrefs])
     if (!found.has(name)) problems.push(`declared name is not there: ${name}`);
   for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
   return { counts, listed, problems };
@@ -1000,6 +1186,8 @@ function topOf(node: ts.Node): ts.Node {
 export interface LockedNames {
   /** Tags that draw a button. */
   buttons: readonly string[];
+  /** Properties that lock one: `disabled` and its like. */
+  locks: readonly string[];
   /** Names that say something is being sent. */
   busy: readonly string[];
   reasons: readonly Reason[];
@@ -1054,6 +1242,44 @@ export function checkLocked(tree: Tree, d: LockedNames): Report {
     [K.TrueKeyword, K.FalseKeyword, K.NullKeyword].includes(e.kind) ||
     (ts.isIdentifier(e) && e.text === "undefined");
 
+  /** What `Boolean(…)` and `useMemo(() => …)` answer with. */
+  const answersOf = (e: ts.Expression): readonly ts.Expression[] | undefined => {
+    if (!ts.isCallExpression(e)) return undefined;
+    const name = nameOf(tree, bare(e.expression));
+    if (name === "Boolean") return e.arguments;
+    const fn = name === "useMemo" && e.arguments[0] ? bare(e.arguments[0]) : undefined;
+    return isFunction(fn) ? returnsOf(fn) : undefined;
+  };
+  /** An answer worked out from others, as told from a text or a value handed on. */
+  const worksOut = (from: ts.Expression, deep = 0): boolean => {
+    const e = bare(from);
+    if (ts.isBinaryExpression(e) || ts.isPrefixUnaryExpression(e) || ts.isConditionalExpression(e))
+      return true;
+    if (answersOf(e)) return true;
+    const held = ts.isIdentifier(e) && deep < 10 ? constantOf(tree, e) : undefined;
+    return held !== undefined && worksOut(held, deep + 1);
+  };
+  /** The locks an object spread onto a button carries, through constants and choices. */
+  const spreadLocks = (from: ts.Expression, deep = 0): ts.Expression[] => {
+    const e = bare(from);
+    if (deep > 5) return [];
+    if (ts.isConditionalExpression(e))
+      return [...spreadLocks(e.whenTrue, deep + 1), ...spreadLocks(e.whenFalse, deep + 1)];
+    if (ts.isBinaryExpression(e)) return spreadLocks(e.right, deep + 1);
+    if (ts.isIdentifier(e)) {
+      const held = constantOf(tree, e);
+      return held ? spreadLocks(held, deep + 1) : [];
+    }
+    if (!ts.isObjectLiteralExpression(e)) return [];
+    const locks = (name: string) => d.locks.includes(name) || d.busy.includes(name);
+    return e.properties.flatMap((p) => {
+      if (ts.isSpreadAssignment(p)) return spreadLocks(p.expression, deep + 1);
+      if (ts.isPropertyAssignment(p))
+        return locks(p.name.getText().replace(/["']/g, "")) ? [p.initializer] : [];
+      return ts.isShorthandPropertyAssignment(p) && locks(p.name.text) ? [p.name] : [];
+    });
+  };
+
   /** Whether an expression says only that something is being sent, down to where its names are declared. */
   const onlyBusy = (from: ts.Expression, deep = 0): boolean => {
     const e = bare(from);
@@ -1063,15 +1289,14 @@ export function checkLocked(tree: Tree, d: LockedNames): Report {
       return [e.condition, e.whenTrue, e.whenFalse].every((x) => onlyBusy(x, deep + 1));
     if (ts.isBinaryExpression(e)) return onlyBusy(e.left, deep + 1) && onlyBusy(e.right, deep + 1);
     if (ts.isPropertyAccessExpression(e)) return d.busy.includes(e.name.text);
+    const inside = answersOf(e);
+    if (inside) return inside.every((x) => onlyBusy(x, deep + 1));
     if (!ts.isIdentifier(e)) return false;
     const at = symbolOf(tree, e)?.valueDeclaration;
-    if (
-      at &&
-      ts.isVariableDeclaration(at) &&
-      at.initializer &&
-      !ts.isCallExpression(bare(at.initializer))
-    )
-      return onlyBusy(at.initializer, deep + 1);
+    if (at && ts.isVariableDeclaration(at) && at.initializer) {
+      const init = bare(at.initializer);
+      if (!ts.isCallExpression(init) || answersOf(init)) return onlyBusy(init, deep + 1);
+    }
     const name =
       at && ts.isBindingElement(at) && at.propertyName ? at.propertyName.getText() : e.text;
     return d.busy.includes(name);
@@ -1088,9 +1313,19 @@ export function checkLocked(tree: Tree, d: LockedNames): Report {
       if (isTag(n)) {
         const button = d.buttons.includes(tagName(tree, n));
         for (const a of n.attributes.properties) {
-          if (!ts.isJsxAttribute(a)) continue;
+          if (ts.isJsxSpreadAttribute(a)) {
+            for (const lock of button ? spreadLocks(a.expression) : []) {
+              counts.buttons += 1;
+              if (lock.kind !== K.TrueKeyword && onlyBusy(lock)) counts.busy += 1;
+              else {
+                const kind = judge(file, `...${textOf(a.expression)}: ${textOf(lock)}`);
+                if (kind) counts[kind] += 1;
+              }
+            }
+            continue;
+          }
           const name = a.name.getText();
-          const locks = button && (name === "disabled" || d.busy.includes(name));
+          const locks = button && (d.locks.includes(name) || d.busy.includes(name));
           if (!locks && (button || !d.busy.includes(name) || /^[a-z]/.test(tagName(tree, n))))
             continue;
           const value = attr(n, name);
@@ -1112,16 +1347,17 @@ export function checkLocked(tree: Tree, d: LockedNames): Report {
         }
         return;
       }
-      // `{ busy: a || b }`: what a hook tells the button that reads it. A lone name or a text (copy) is left alone.
-      const told =
-        ts.isPropertyAssignment(n) && d.busy.includes(n.name.getText())
-          ? bare(n.initializer)
-          : null;
+      // `{ busy: a || b }`, `{ busy }`: what a hook tells the button that reads it. A text (copy) is left alone.
+      const told = ts.isPropertyAssignment(n)
+        ? n.initializer
+        : ts.isShorthandPropertyAssignment(n)
+          ? n.name
+          : undefined;
       if (
         told &&
-        (ts.isBinaryExpression(told) ||
-          ts.isPrefixUnaryExpression(told) ||
-          ts.isConditionalExpression(told)) &&
+        ts.isObjectLiteralExpression(n.parent) &&
+        d.busy.includes((n as ts.ObjectLiteralElement).name!.getText()) &&
+        worksOut(told) &&
         !onlyBusy(told)
       ) {
         if (judge(file, textOf(n))) counts.handedReasons += 1;
@@ -1137,6 +1373,8 @@ export function checkLocked(tree: Tree, d: LockedNames): Report {
 export interface DateNames {
   /** The folder of the shared function: dates are written there. */
   home: string;
+  /** Packages that write dates. */
+  libraries: readonly string[];
   reasons: readonly Reason[];
   debts: readonly { file: string; what: string; row: string }[];
 }
@@ -1205,7 +1443,6 @@ export function checkDates(tree: Tree, d: DateNames): Report {
     if (ts.isTemplateExpression(n))
       return n.templateSpans.some(
         (s, i) =>
-          JOINS.has(s.literal.text) &&
           isPiece(s.expression) &&
           n.templateSpans[i + 1] !== undefined &&
           isPiece(n.templateSpans[i + 1]!.expression),
@@ -1236,15 +1473,32 @@ export function checkDates(tree: Tree, d: DateNames): Report {
       (ts.isArrayLiteralExpression(list) && list.elements.filter((x) => isPiece(x)).length > 1)
     );
   };
+  /** A number, as far as the tree says: `n: number`, a sum, `Math.abs(…)`. */
+  const isNumber = (from: ts.Expression): boolean => {
+    const e = bare(from);
+    return (
+      Boolean(tree.checker.getTypeAtLocation(e).flags & ts.TypeFlags.NumberLike) ||
+      (ts.isCallExpression(e) && /^Math\./.test(textOf(e.expression)))
+    );
+  };
   const formats = (n: ts.Node): boolean => {
+    if (ts.isImportDeclaration(n))
+      return (
+        ts.isStringLiteral(n.moduleSpecifier) &&
+        d.libraries.includes(n.moduleSpecifier.text.split("/")[0]!)
+      );
+    // iso.replace(/…/, "$3/$2/$1")
+    const swapped = ts.isCallExpression(n) ? method(n) : undefined;
+    const by = swapped?.args[1];
+    if (swapped && /^replace(All)?$/.test(swapped.name) && by && ts.isStringLiteralLike(by))
+      return /\$\d\D{1,3}\$\d/.test(by.text);
     if (!ts.isPropertyAccessExpression(n)) return false;
     if (n.name.text === "toLocaleDateString") return true;
     if (n.name.text === "DateTimeFormat") return n.expression.getText() === "Intl";
     if (n.name.text !== "toLocaleString" || !ts.isCallExpression(n.parent)) return false;
-    const on = bare(n.expression);
     const options = n.parent.arguments[1];
     return (
-      (ts.isNewExpression(on) && on.expression.getText() === "Date") ||
+      !isNumber(n.expression) ||
       Boolean(
         options &&
         ts.isObjectLiteralExpression(options) &&

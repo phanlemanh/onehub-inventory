@@ -7,9 +7,11 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
+import { useOpenings } from "@/components/candidate/late-answer";
 import type { FieldKey } from "@/components/candidate/column-kind";
 import type { CellEditSession, GridRow, RegionCellEdit } from "@/components/candidate/data-region";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
+import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -115,26 +117,39 @@ function LayerCellEditor({
   done: (message: string) => void;
 }) {
   const previous = currentOf(part, session.row, layer);
-  const [text, setText] = useState(session.initialText ?? previous);
+  // Null while nothing is typed: the cell then shows the value it has now, and leaving it writes nothing. A save sent from
+  // an earlier opening may bring a new value in under this one.
+  const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
+  const text = typed ?? previous;
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { sent } = useOpenings();
 
   const save = async (value: string) => {
     const request = layerCellRequest(part, session.row, value, layer);
     // Nothing to write: an empty value, or the value the cell already holds.
     if (!request || value.trim() === previous) return session.close();
     setBusy(true);
+    const still = sent();
     const r = await send(request.path, "PATCH", request.body);
     setBusy(false);
     if (!r.ok) {
-      setRefusal(Object.values(r.errors)[0] ?? C.failed);
+      const why = Object.values(r.errors)[0] ?? C.failed;
+      if (still()) setRefusal(why);
+      // The cell was left meanwhile: said by its own name, never in the cell open now.
+      else
+        notifyResult({
+          message: `${savedName(part, session.row, previous, layer)}: ${why === C.failed ? C.failedLater : why}`,
+        });
       return;
     }
     session.close();
     done(C.saved(savedName(part, session.row, value, layer)));
   };
   const submit = () => {
-    if (!busy) void save(text);
+    if (busy) return;
+    if (typed === null) session.close();
+    else void save(typed);
   };
   // Clicking away saves like Enter (VP11). A list of values has nothing typed: clicking away closes it, as on the grid.
   useSaveOnAway(() => {
@@ -189,7 +204,7 @@ function LayerCellEditor({
           aria-label={name}
           aria-invalid={refusal ? true : undefined}
           onChange={(event) => {
-            setText(event.target.value);
+            setTyped(event.target.value);
             setRefusal(null);
           }}
           onKeyDown={onKeyDown}

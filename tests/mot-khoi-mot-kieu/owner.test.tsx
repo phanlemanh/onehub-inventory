@@ -167,10 +167,19 @@ const type = async (el: HTMLElement, text: string) => {
     fireEvent.change(el, { target: { value: text } });
   });
 };
+/**
+ * «…» of one owner, then an item of the menu that very button opened. A menu that has closed stays on the page until the
+ * next animation frame, so on a fast machine the menu of the owner before is still there, with the same words in it.
+ */
 async function more(name: string, item: string) {
   const line = screen.getByText(name).closest("li")!;
-  await press(within(line).getByRole("button", { name: C.moreOn(name) }));
-  await press(screen.getAllByRole("menuitem").find((el) => el.textContent === item));
+  const button = within(line).getByRole("button", { name: C.moreOn(name) });
+  await press(button);
+  const menu = screen
+    .getAllByRole("menu")
+    .find((el) => el.getAttribute("aria-labelledby") === button.id);
+  expect(menu, `the menu of ${name}`).toBeTruthy();
+  await press(within(menu!).getByRole("menuitem", { name: item }));
 }
 
 /** The two jobs of the part, told apart by the box they type in. */
@@ -346,6 +355,44 @@ describe("owner · every way out of the part", () => {
       });
 });
 
+describe("owner · a number is typed words too", () => {
+  for (const job of JOB_NAMES)
+    for (const way of ["Thôi", "×"] as const)
+      it(`${job} · ${way}: only the number typed asks, «Ở lại» keeps it`, async () => {
+        await open(fakeDoor().door);
+        await JOBS[job].start();
+        await type(phoneOf(job), "0900 000 015");
+        await WAYS[way]!.go(job);
+        expect(asks(), "a typed number was lost without asking").not.toBeNull();
+        await stay();
+        expect(phoneOf(job).value).toBe("0900 000 015");
+      });
+});
+
+describe("owner · a refusal by rights holds until the next save", () => {
+  for (const job of JOB_NAMES)
+    it(`${job}: refused, typed on, the next save fails for another reason: × asks`, async () => {
+      const answers = (["forbidden", "fault"] as const).map((why) => ({
+        kind: "refused" as const,
+        why,
+      }));
+      const next = async () => answers.shift()!;
+      await open(fakeDoor({ add: next, edit: next }).door);
+      await JOBS[job].start();
+      await type(nameOf(job), "[Tên] lần một");
+      await type(phoneOf(job), "0900 000 014");
+      await press(JOBS[job].save());
+      await screen.findByText(C.refused("forbidden", WORDS.unit));
+      await type(nameOf(job), TYPED);
+      await press(JOBS[job].save());
+      await screen.findByText(C.refused("fault", WORDS.unit));
+      await WAYS["×"]!.go(job);
+      expect(asks(), "typed owner lost: an earlier refusal still stood").not.toBeNull();
+      await stay();
+      expect(nameOf(job).value).toBe(TYPED);
+    });
+});
+
 describe("owner · the two jobs side by side", () => {
   it("«Ghi chủ nhà» during an edit asks nothing: both boxes stay; «Thôi» of one never drops the other", async () => {
     await open(fakeDoor().door);
@@ -360,6 +407,21 @@ describe("owner · the two jobs side by side", () => {
     expect(box("owner-form")).toBeNull();
     expect(nameOf("sửa").value, "the edit keeps its words").toBe("[Tên] đang sửa");
     await WAYS["×"]!.go("sửa");
+    expect(asks(), "typed owner lost on × without asking").not.toBeNull();
+  });
+
+  it("«Thôi» of the edit, the other way round, keeps the owner being added with every word", async () => {
+    await open(fakeDoor().door);
+    await JOBS["sửa"].start();
+    await type(nameOf("sửa"), "[Tên] đang sửa");
+    await JOBS["ghi mới"].start();
+    await type(nameOf("ghi mới"), TYPED);
+    await WAYS.Thôi!.go("sửa");
+    await drop();
+    expect(box("owner-edit")).toBeNull();
+    expect(box("owner-form"), "typed owner lost on «Thôi» of the edit beside it").not.toBeNull();
+    expect(nameOf("ghi mới").value, "the owner being added keeps its words").toBe(TYPED);
+    await WAYS["×"]!.go("ghi mới");
     expect(asks(), "typed owner lost on × without asking").not.toBeNull();
   });
 
@@ -440,6 +502,24 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await untouched("sửa", "typed owner lost when an earlier save was answered");
     });
 
+  it("an edit refused by rights, left while the owners are read again, leaves the next edit alone", async () => {
+    const owners = { owners: [FIRST, SECOND], mine: true };
+    const again = held<typeof owners>();
+    let reads = 0;
+    const list = async () => (reads++ === 0 ? owners : again.ask());
+    await open(fakeDoor({ list, edit: async () => ANSWERS.refused.edit }).door);
+    await JOBS["sửa"].start();
+    await send("sửa");
+    await more(SECOND.fullName, WORDS.edit!);
+    await drop();
+    await type(nameOf("sửa"), TYPED);
+    vi.mocked(toast).mockClear();
+    await again.answer(0, owners);
+    expect(box("owner-edit")?.getAttribute("data-owner")).toBe(SECOND.id);
+    await untouched("sửa", "typed owner lost when an earlier refusal was read again");
+    expect(vi.mocked(toast), "the answer is still told").toHaveBeenCalled();
+  });
+
   for (const how of ["saved", "refused"] as const)
     it(`an owner added, answered «${how}» after a new one was begun, leaves the new one alone`, async () => {
       const add = held<Of<"add">>();
@@ -492,7 +572,6 @@ describe("owner · an answer that comes late touches only the box that sent it",
     };
     await open(fakeDoor({ contactPhones }).door);
     await more(FIRST.fullName, WORDS.edit!);
-    await frame();
     await more(SECOND.fullName, WORDS.edit!);
     expect(asked).toEqual([FIRST.contactId, SECOND.contactId]);
     await phones.answer(1, NUMBERS);

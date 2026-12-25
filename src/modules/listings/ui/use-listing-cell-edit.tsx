@@ -852,7 +852,8 @@ export function useListingCellEdit({
       <StatusNeedsDialog
         labels={labels}
         ask={ask}
-        onClose={() => setAsk(null)}
+        // Only its own: a move answered late leaves the dialog asked for since, and the words typed in it (row NQ-B).
+        onClose={() => setAsk((now) => (now === ask ? null : now))}
         onSave={(row, edit) => save(row, edit, ask?.seen)}
       />
       <PastePreview

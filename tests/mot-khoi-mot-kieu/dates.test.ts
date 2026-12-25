@@ -70,6 +70,31 @@ describe("dates outside the shared function", () => {
       TSX,
       `export function Day({ iso }: { iso: string }) { const day = iso.slice(0, 10);\n  return <span>{iso ? day : null}</span>;\n}\n`,
     ],
+    [
+      "toLocaleString of a date",
+      TS,
+      `export const day = (d: Date) =>\n  d.toLocaleString("vi-VN");\n`,
+    ],
+    [
+      "toLocaleString of something nobody can read",
+      TS,
+      `export const day = (row: { at: unknown }) =>\n  (row.at as Date).toLocaleString("vi-VN");\n`,
+    ],
+    [
+      "a date library",
+      TS,
+      `export const a = 1;\nimport { format } from "date-fns"; export const day = (d: Date) => format(d, "dd/MM");\n`,
+    ],
+    [
+      "the pieces swapped by replace",
+      TS,
+      `export const day = (iso: string) =>\n  iso.replace(/(\\d+)-(\\d+)-(\\d+)/, "$3/$2/$1");\n`,
+    ],
+    [
+      "the day and the month in words",
+      TS,
+      `export const day = (d: Date) =>\n  \`ngày \${d.getDate()} tháng \${d.getMonth() + 1}\`;\n`,
+    ],
   ])("%s is red", (_way, file, text) => {
     expect(after(file, text)).toEqual([`date written outside the shared function: ${file}:2`]);
   });
@@ -81,6 +106,16 @@ export const Day = ({ iso, today }: { iso: string; today: string }) => (
 );
 `;
     expect(after(TSX, text)).toEqual([]);
+  });
+
+  it("control: toLocaleString of a number is green", () => {
+    const text = `const LIMIT = 5000;
+export const say = (n: number, s: { rows: number }) =>
+  [n, LIMIT].map((x) => x.toLocaleString("vi")).join() + n.toLocaleString("vi") + LIMIT.toLocaleString("vi") + s.rows.toLocaleString("vi") + Math.abs(n).toLocaleString("vi");
+`;
+    expect(
+      after(TS, text.replace('[n, LIMIT].map((x) => x.toLocaleString("vi")).join() + ', "")),
+    ).toEqual([]);
   });
 
   it("a debt repaid, or moved, has to leave the list", () => {

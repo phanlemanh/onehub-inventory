@@ -2,7 +2,8 @@
 // Record canh-mot-khoi-mot-kieu (row NQ-B), E1: the phone's price sheet asks «Bỏ thay đổi?» before it drops a typed
 // price, on all three ways out, and closes at once when there is nothing to lose.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import type { WriteOutcome } from "@/components/candidate/use-change";
@@ -88,10 +89,15 @@ function Record({ p }: { p: RecordPartProps }): ReactNode {
     </div>
   );
 }
-const tree = (api: DetailsEditApi, status?: ListingStandardStatus) => (
+const tree = (
+  api: DetailsEditApi,
+  status?: ListingStandardStatus,
+  id = "l-1",
+  listPrice = 3_200_000_000,
+) => (
   <SessionRoles roles={["ListAgent"]}>
     <DetailsEditProvider api={api}>
-      <Record p={props(status)} />
+      <Record p={{ ...props(status), listing: { ...props(status).listing, id, listPrice } }} />
     </DetailsEditProvider>
   </SessionRoles>
 );
@@ -261,6 +267,36 @@ describe("price · what closes the sheet by itself", () => {
     expect(writes).toHaveLength(1);
   });
 
+  for (const way of WAY_NAMES)
+    it(`${way} · refused by rights, typed on, the next save fails for another reason: asks`, async () => {
+      const { api } = door();
+      vi.mocked(api.write).mockResolvedValueOnce("refused").mockResolvedValueOnce("fault");
+      render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      expect(slot("quick-edit-error")?.textContent).toBe(FRAME_COPY.refusedAction);
+      await type("3,4 tỷ");
+      await save();
+      expect(slot("quick-edit-error")?.textContent).not.toBe(FRAME_COPY.refusedAction);
+      await WAYS[way]();
+      expect(asks(), "typed price lost: an earlier refusal still stood").not.toBeNull();
+      await stay();
+      expect(input().value).toBe("3,4 tỷ");
+    });
+
+  it("another listing comes under the sheet while it asks: the question goes with the price it was about", async () => {
+    const { api } = door();
+    const view = render(tree(api));
+    await openSheet();
+    await type("3,3 tỷ");
+    await WAYS.Thôi();
+    expect(asks()).not.toBeNull();
+    await act(async () => view.rerender(tree(api, "Active", "l-2")));
+    await frame();
+    expect(asks(), "a question about another listing's price").toBeNull();
+  });
+
   it("a save answered after the sheet was left closes nothing opened since", async () => {
     const { api, writes, answer } = door("saved", true);
     render(tree(api));
@@ -275,6 +311,45 @@ describe("price · what closes the sheet by itself", () => {
     expect(sheetOpen(), "a late answer closed the sheet typed in since").toBe(true);
     expect(input().value).toBe("3,4 tỷ");
     expect(writes).toHaveLength(1);
+  });
+
+  /** The price saved from a sheet that was left, and the sheet opened again before the answer: the old price in it. */
+  const again = async (typed?: string[]) => {
+    const { api, writes, answer } = door("saved", true);
+    const view = render(tree(api));
+    await openSheet();
+    await type("3,3 tỷ");
+    await save();
+    await WAYS.Thôi();
+    await openSheet();
+    expect(input().value).toBe("3.200.000.000");
+    for (const text of typed ?? []) await type(text);
+    await answer("saved");
+    // The record is read again and brings the new price in under the open sheet.
+    await act(async () => view.rerender(tree(api, "Active", "l-1", 3_300_000_000)));
+    return writes;
+  };
+  for (const [how, leave] of [
+    ["Lưu", save],
+    ["Enter", () => press("Enter")],
+    ["Thôi", WAYS.Thôi],
+  ] as const)
+    it(`opened again before the answer, nothing typed, then ${how}: the new price stays`, async () => {
+      const writes = await again();
+      expect.soft(input().value, "the sheet shows the price it has now").toBe("3.300.000.000");
+      await leave();
+      expect(writes, "the old price was written back over the new one").toHaveLength(1);
+      expect(asks(), "asked about words nobody typed").toBeNull();
+      expect(sheetOpen()).toBe(false);
+    });
+  it("opened again before the answer, and the old price typed on purpose: asked about, then written", async () => {
+    const writes = await again(["3,4 tỷ", "3.200.000.000"]);
+    expect(input().value).toBe("3.200.000.000");
+    await WAYS.Thôi();
+    expect(asks(), "a price typed on purpose was lost").not.toBeNull();
+    await stay();
+    await save();
+    expect(writes[1]).toEqual({ field: "listPrice", listPrice: 3_200_000_000 });
   });
 
   it("a move answered after its dialog was left closes no dialog opened since", async () => {
@@ -321,5 +396,79 @@ describe("price · what closes the sheet by itself", () => {
     await drop();
     expect(sheetOpen()).toBe(false);
     expect(writes, "one write in all").toHaveLength(1);
+  });
+});
+
+describe("price · a save that fails after its sheet was left", () => {
+  const told = () =>
+    [vi.mocked(toast), vi.mocked(toast.error)].flatMap((t) =>
+      t.mock.calls.map(([message]) => String(message)),
+    );
+  beforeEach(() => {
+    vi.mocked(toast).mockClear();
+    vi.mocked(toast.error).mockClear();
+  });
+  for (const why of ["offline", "expired", "conflict", "refused", "fault"] as const) {
+    const says = () => {
+      expect(told(), `left while saving, ${why}: nobody was told`).toHaveLength(1);
+      expect(told()[0]).toMatch(why === "refused" ? FRAME_COPY.refusedAction : /3,3 tỷ/);
+      expect(told()[0]).not.toMatch(/còn nguyên|vẫn còn/);
+    };
+    for (const way of WAY_NAMES)
+      it(`${why} · left by ${way}: says the price was not saved`, async () => {
+        const { api, answer } = door("saved", true);
+        render(tree(api));
+        await openSheet();
+        await type("3,3 tỷ");
+        await save();
+        await WAYS[way]();
+        expect(sheetOpen()).toBe(false);
+        await answer(why);
+        says();
+        expect(sheetOpen()).toBe(false);
+      });
+    it(`${why} · the sheet open again for another price: says it, and leaves that sheet alone`, async () => {
+      const { api, answer } = door("saved", true);
+      render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      await WAYS.Thôi();
+      await openSheet();
+      await type("3,4 tỷ");
+      await answer(why);
+      says();
+      expect(slot("quick-edit-error"), "the error of an earlier price").toBeNull();
+      expect(input().value).toBe("3,4 tỷ");
+    });
+    it(`${why} · the whole record left: says it`, async () => {
+      const { api, answer } = door("saved", true);
+      const view = render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      view.unmount();
+      await answer(why);
+      says();
+    });
+    it(`${why} · still open: the sheet says it, and nothing else does`, async () => {
+      const { api } = door(why);
+      render(tree(api));
+      await openSheet();
+      await type("3,3 tỷ");
+      await save();
+      expect(slot("quick-edit-error")).not.toBeNull();
+      expect(told()).toEqual([]);
+    });
+  }
+  it("a status picked, its sheet left, then refused: says so", async () => {
+    const { api, writes, answer } = door("saved", true);
+    render(tree(api));
+    await click(slot("quick-edit-status-tap"));
+    await click(document.querySelector('[data-status-option="Pending"]'));
+    expect(writes).toHaveLength(1);
+    await press("Escape");
+    await answer("refused");
+    expect(told()).toEqual([FRAME_COPY.refusedAction]);
   });
 });

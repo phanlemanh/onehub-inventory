@@ -18,6 +18,7 @@ import { useOpenings } from "@/components/candidate/late-answer";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,7 +94,11 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const priceTap = useRef<HTMLButtonElement>(null);
   const statusTap = useRef<HTMLButtonElement>(null);
   // A typed price is asked about before it is dropped (row NQ-B); `nested`: the question stands above this sheet.
-  const { ask: askLeave, noteField, dialog: leaveDialog } = useLeaveAsk(true);
+  const {
+    ask: askLeave,
+    noteField,
+    dialog: leaveDialog,
+  } = useLeaveAsk(open === null ? null : listing.id, true);
   const priceLeave = useRef<RecordLeave | null>(null);
   const openings = useOpenings();
   const labels = api?.editLabels;
@@ -106,7 +111,10 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   const unit = data.unit.unitNumber;
   const what = (concept: "ListPrice" | "StandardStatus", shown: string) =>
     `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
-  const close = () => setOpen(null);
+  const close = () => {
+    openings.turn();
+    setOpen(null);
+  };
   /** «Thôi», Esc and a tap on the backdrop: the open sheet says what leaving would drop. */
   const leave = () => askLeave(close, priceLeave.current);
 
@@ -162,11 +170,13 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       price === null ? "" : formatMoney(price),
       "ListPrice",
     );
-    if (why)
-      return {
-        text: failedSentence(why, formatMoney(value), "ListPrice"),
-        refused: why === "refused",
-      };
+    if (why) {
+      const text = failedSentence(why, formatMoney(value), "ListPrice");
+      if (still()) return { text, refused: why === "refused" };
+      // The sheet that would say it was left: the person must not take the price for saved.
+      notifyResult({ message: text });
+      return null;
+    }
     if (still()) close();
     return null;
   };
@@ -194,7 +204,12 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       "StandardStatus",
       edit !== undefined,
     );
-    if (why) return failedSentence(why, statusLabel(to, tx), "StandardStatus");
+    if (why) {
+      const text = failedSentence(why, statusLabel(to, tx), "StandardStatus");
+      // Row 4's dialog had the door say it already; a sheet left meanwhile has nobody to say it.
+      if (edit === undefined && !still()) notifyResult({ message: text });
+      return text;
+    }
     if (still()) close();
     return null;
   };
@@ -383,8 +398,11 @@ function PriceSheet({
   /** Tells the sheet's owner what leaving now would drop; null once the sheet is gone. */
   report: (leave: RecordLeave | null) => void;
 }) {
-  const [opened] = useState(price === null ? "" : exactNumber(price));
-  const [text, setText] = useState(opened);
+  // Null while nothing is typed: the sheet then shows the price the listing has now, and leaving it writes nothing. A save
+  // sent from an earlier opening may bring a new price in under this one (row NQ-B).
+  const [typed, setTyped] = useState<string | null>(null);
+  const stored = price === null ? "" : exactNumber(price);
+  const text = typed ?? stored;
   const [asking, setAsking] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -399,6 +417,8 @@ function PriceSheet({
     inFlight.current = true;
     setAsking(null);
     setBusy(true);
+    // A refusal is about the save it answered: the next one is judged afresh.
+    setRefused(false);
     try {
       const failure = await onSave(value);
       setError(failure?.text ?? null);
@@ -411,7 +431,7 @@ function PriceSheet({
   const locked = priceLocked(status);
   useEffect(() => {
     report({
-      dirty: text.trim() !== opened && !busy && !refused && !locked,
+      dirty: text.trim() !== stored && !busy && !refused && !locked,
       question: FRAME_COPY.discard.title,
       why: FRAME_COPY.discard.why,
       confirm: FRAME_COPY.discard.discard,
@@ -421,6 +441,7 @@ function PriceSheet({
   });
   const submit = () => {
     if (inFlight.current) return;
+    if (typed === null && price !== null) return onDone();
     setTried(true);
     if (!read.ok) return;
     if (priceUnchanged(price, read.value)) return onDone();
@@ -454,7 +475,7 @@ function PriceSheet({
           aria-invalid={wrong || (tried && text.trim() === "") || undefined}
           aria-describedby="quick-edit-price-read"
           onChange={(event) => {
-            setText(event.target.value);
+            setTyped(event.target.value);
             setTried(false);
             setError(null);
           }}
