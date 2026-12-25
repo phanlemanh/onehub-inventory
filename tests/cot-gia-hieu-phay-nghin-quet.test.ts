@@ -309,6 +309,20 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
     });
     process.stdout.write(`changed cells by criterion: ${JSON.stringify(changes)}\n`);
     process.stdout.write(`cells outside the promise: ${JSON.stringify(outside)}\n`);
+    // A limit moved leaves cells as they were, which the checks above cannot see, so the counts are held too.
+    expect(changes, "how many cells each criterion changes").toEqual({
+      "AC-2 written→asked": 546,
+      "AC-2 asked→asked": 290,
+      "AC-3 written→asked": 534,
+      "AC-3 asked→asked": 178,
+      "AC-3 asked→written": 468,
+      "AC-4 asked→written": 6,
+      "AC-8 written→asked": 96,
+      "AC-8 asked→asked": 484,
+      "AC-8 asked→written": 124,
+      "far written→asked": 88,
+      "reason asked→asked": 42,
+    });
     // Each group of AC-5 has columns to be wrong in.
     for (const header of [...IN_DOUBT, ...SAYS_UNIT, ...OTHERS, ...PLAIN])
       expect

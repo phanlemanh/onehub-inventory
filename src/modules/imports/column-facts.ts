@@ -8,8 +8,10 @@ import { groupKey } from "@/modules/company-config";
 import {
   bareInFull,
   isBareNumber,
+  isFarPrice,
   isPastThousands,
   isShortDate,
+  medianOf,
   readDate,
   readPriceUnder,
   saysBillions,
@@ -20,6 +22,7 @@ import type { PriceUnit } from "./file-context";
 import { deniesNext, readYesNoPart } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import { priceDoubtOf, readPriceHeader } from "./price-header";
+import { asksInBillions, fileUnitFor, pastDoubt, rememberedOn } from "./price-past";
 import {
   hasDeposit,
   oncePerText,
@@ -58,6 +61,13 @@ export interface ColumnFacts {
   priceDoubt?: PriceDoubt;
   /** The middle price of the column, in đồng: a price more than FAR times away from it is asked. */
   priceMedian?: number;
+  /**
+   * Beside asking prices in full: the middle of this column with its small numbers in, and the middle asking price. A
+   * price far from both is asked, though the ones left in the column stand around it.
+   */
+  priceFarBoth?: readonly [number, number];
+  /** The unit remembered from an earlier import that makes cells of this column ask, for the preview to name. */
+  pricePast?: PriceUnit;
   /** The day the import was opened (YYYY-MM-DD): a day written without its year takes the year of it. */
   readOn?: string;
   /**
@@ -211,19 +221,8 @@ function spellingsOf(cells: readonly string[]): Record<string, string> {
   return out;
 }
 
-/** How many times the middle price a price may be, or how small a part of it, before a person is asked. */
-const FAR = 5;
 /** A column with fewer prices than this has no middle price to speak of. */
 const ENOUGH_PRICES = 5;
-export const isFarPrice = (value: number, median: number): boolean =>
-  value > FAR * median || value * FAR < median;
-
-/** The middle value; between the two middle ones when there is an even number of them. */
-function medianOf(values: readonly number[]): number {
-  const sorted = values.toSorted((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
-}
 
 /**
  * The price unit of the file. `guessed`: no person said it, so it reads only a likely price, and only where it holds:
@@ -233,6 +232,10 @@ function medianOf(values: readonly number[]): number {
 export interface FilePriceUnit {
   unit: PriceUnit;
   guessed: false | "from-column" | "from-past";
+  /** The unit of the last import, when the numbers of the asking column speak against it. */
+  before?: PriceUnit;
+  /** With before: the middle of the asking prices written in full. */
+  middle?: number;
 }
 
 function unitFor(column: ColumnMatch, file: FilePriceUnit | undefined): FilePriceUnit | undefined {
@@ -245,6 +248,9 @@ function unitFor(column: ColumnMatch, file: FilePriceUnit | undefined): FilePric
   const { sure, unit } = readPriceHeader(column.header);
   return sure && (unit === null || unit === file.unit) ? file : undefined;
 }
+
+const isCountedUnit = (unit: PriceUnit | undefined): boolean =>
+  unit === "Billion" || unit === "Million";
 
 function priceFacts(
   column: ColumnMatch,
@@ -260,13 +266,20 @@ function priceFacts(
     sure &&
     (unit === null || unit === "Billion" || unit === "Dong") &&
     cells.filter(saysBillions).length * 2 > cells.length;
-  const doubt = priceDoubtOf(column.header, {
+  const before = rememberedOn(column.header, file, said);
+  const byHeader = priceDoubtOf(column.header, {
     hasFullPrice: cells.some((c) => isPastThousands(bareInFull(c) ?? 0)),
     // The unit said for the file, a remembered one too, stands over the column's own numbers (readPriceUnder).
-    readsOtherUnit: said ? said.unit === "Billion" || said.unit === "Million" : inBillions,
+    readsOtherUnit: isCountedUnit(before) || (said ? isCountedUnit(said.unit) : inBillions),
     isUnsettled: file === undefined && isOnlyPrice,
     person: said?.guessed === false ? said.unit : undefined,
   });
+  const isBesideFull =
+    before !== undefined &&
+    said === undefined &&
+    file?.guessed === "from-column" &&
+    file.unit === "Dong";
+  const doubt = pastDoubt({ before, byHeader, isBesideFull, inBillions, file });
   const undoubted: PriceReading = {
     inBillions,
     said: said?.unit,
@@ -283,14 +296,23 @@ function priceFacts(
   const isInBillions = cells.some((c) => readPriceUnder(c, reading).why === "price-billion");
   // A doubt that only asks leaves every other cell compared as before it, or asking about one cell would let a far one
   // pass. In a column that counts in thousands a bare number stands among the others as its thousandfold, asked or not.
+  // A small number asked for a remembered unit was never one of the prices the column is compared by, so it leaves.
+  const isWithoutSmall =
+    doubt?.beside !== undefined || (before === "MillionPerSqm" && said?.unit === before);
   const around = cells.flatMap((c) => {
-    const { value } = readPriceUnder(c, undoubted);
+    const { value } = readPriceUnder(c, isWithoutSmall ? reading : undoubted);
     if (value === null) return [];
     if (!doubt?.thousand || !isBareNumber(c)) return value;
     const typed = bareInFull(c) ?? value;
     return isPastThousands(typed) ? value : Math.round(typed * 1000);
   });
-  const median = around.length >= ENOUGH_PRICES ? medianOf(around) : undefined;
+  const whole = cells.flatMap((c) => readPriceUnder(c, undoubted).value ?? []);
+  const isCompared = whole.length >= ENOUGH_PRICES;
+  // With too few prices left, a column that had enough is held against the asking prices instead.
+  const median =
+    around.length >= ENOUGH_PRICES
+      ? medianOf(around)
+      : (isCompared && doubt?.beside?.middle) || undefined;
   return {
     ...(said
       ? { priceAs: said.unit, ...(said.guessed ? { priceGuessed: true as const } : {}) }
@@ -301,6 +323,10 @@ function priceFacts(
     ...(median !== undefined && around.some((value) => isFarPrice(value, median))
       ? { priceMedian: median }
       : {}),
+    ...(isBesideFull && isCompared && file.middle !== undefined
+      ? { priceFarBoth: [medianOf(whole), file.middle] as const }
+      : {}),
+    ...(isNeeded && before !== undefined && !asksInBillions(file) ? { pricePast: before } : {}),
   };
 }
 
@@ -372,6 +398,7 @@ export function withFacts(
   const isPrice = (c: ColumnMatch) =>
     c.target && c.mark !== "block" && holds(c.target, ctx.layer) === "price";
   const isOnlyPrice = columns.filter(isPrice).length < 2;
+  const unitOf = fileUnitFor(columns, rows, ctx.priceAs, isError);
   return columns.map((c) => {
     if (!c.target || c.mark === "block") return c;
     const all = rows.map((r) => {
@@ -385,7 +412,7 @@ export function withFacts(
     const answers = Object.entries(ctx.values)
       .filter(([key]) => key.startsWith(`${c.index}|`))
       .map(([, v]) => v.value ?? "");
-    if (kind === "price") facts = priceFacts(c, cells, answers, ctx.priceAs, isOnlyPrice);
+    if (kind === "price") facts = priceFacts(c, cells, answers, unitOf(c), isOnlyPrice);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
       const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };

@@ -14,9 +14,10 @@ import {
   type WorkArea,
 } from "@/modules/company-config";
 
-import { isFormulaError, readNumber, saysBillions } from "./cell-readers";
+import { bareInFull, isFormulaError, readNumber, saysBillions } from "./cell-readers";
 import { readPriceHeader } from "./column-facts";
 import type { ColumnMatch, Mark } from "./mark";
+import { FULL_PRICE } from "./price-past";
 import { VALUE_CONCEPTS, VALUE_DICTIONARY } from "./targets";
 
 export type { ContextNames };
@@ -58,6 +59,8 @@ export interface ImportContext {
   complexName?: string;
   propertySubType?: ListingPropertySubType;
   priceUnit?: PriceUnit;
+  /** The unit of the last import, which the numbers of this file speak against: it still puts small ones in doubt. */
+  priceBefore?: PriceUnit;
   source: ContextSource;
 }
 
@@ -635,29 +638,39 @@ function kindLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
 const columnOf = (columns: readonly ColumnMatch[], target: string) =>
   columns.find((c) => c.target && "standard" in c.target && c.target.standard === target);
 
-const FULL_PRICE = 1_000_000;
-
-/** What the price column says of its own unit, by its header and then by its numbers; null when it says nothing. */
-function priceOfColumn(column: ColumnMatch, rows: GuessInput["rows"]): AboutLine | null {
+/**
+ * What the price column says of its own unit, by its header and then by its numbers; null when it says nothing. `past` is
+ * the unit of an earlier import. Against another unit than đồng, a number is seen to be in full in every spelling, and the
+ * line that speaks against it keeps it as `priceBefore`; without one the column is read as it always was.
+ */
+function priceOfColumn(
+  column: ColumnMatch,
+  rows: GuessInput["rows"],
+  past: PriceUnit | undefined,
+): AboutLine | null {
+  const before = past === "Dong" ? undefined : past;
+  const numberOf = (t: string) => (before ? bareInFull(t) : null) ?? readNumber(t);
   const cells = rows.map((r) => wordsAt(r, column.index)).filter((t) => t !== "");
-  const bare = cells.filter((t) => readNumber(t) !== null);
+  const bare = cells.filter((t) => numberOf(t) !== null);
   // The rule the price column is read by (column-facts.ts): a header with a word it does not know leaves it to the person.
   const { sure, unit: said } = readPriceHeader(column.header);
   if (!sure) return blank("priceUnit");
   // So is this evidence. It stands over «đồng» in the header, which many files write above prices in billions.
   const inBillions = cells.filter(saysBillions).length * 2 > cells.length;
+  const kept = before && said === null ? { priceBefore: before } : {};
   if (inBillions && (said === null || said === "Dong"))
-    return fileLine("priceUnit", { priceUnit: "Billion" }, "values", examples(bare));
+    return fileLine("priceUnit", { priceUnit: "Billion", ...kept }, "values", examples(bare));
   if (said)
     return fileLine("priceUnit", { priceUnit: said }, "column", examples(bare), column.header);
-  if (bare.filter((t) => readNumber(t)! >= FULL_PRICE).length * 2 > cells.length)
-    return fileLine("priceUnit", { priceUnit: "Dong" }, "values", examples(bare));
+  if (bare.filter((t) => numberOf(t)! >= FULL_PRICE).length * 2 > cells.length)
+    return fileLine("priceUnit", { priceUnit: "Dong", ...kept }, "values", examples(bare));
   return null;
 }
 
 function priceLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
   const column = columnOf(i.columns, "Listing.listPrice");
-  return (column && priceOfColumn(column, i.rows)) ?? pastPrice(areas);
+  const past = pastPrice(areas);
+  return (column && priceOfColumn(column, i.rows, past.contexts[0]?.priceUnit)) ?? past;
 }
 
 /**
@@ -674,8 +687,14 @@ export function pricedByColumn(
   if (!column) return [...settled];
   return settled.flatMap((c) => {
     if (c.priceUnit === undefined || c.source === "person") return [c];
-    const own = priceOfColumn(column, rows);
-    return own ? own.contexts : c.source === "work-area" ? [c] : [];
+    // Read again, a context that already gave way still knows what it gave way from.
+    const past = c.source === "work-area" ? c.priceUnit : c.priceBefore;
+    const own = priceOfColumn(column, rows, past);
+    if (own) return own.contexts;
+    if (c.source === "work-area") return [c];
+    return c.priceBefore
+      ? [{ scope: "file", priceUnit: c.priceBefore, source: "work-area" as const }]
+      : [];
   });
 }
 

@@ -415,6 +415,7 @@ function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): C
       readsPart: (target, part) => readsAsValue(target, part, ctx),
       priceAs: price?.priceUnit && {
         unit: price.priceUnit,
+        ...(price.priceBefore ? { before: price.priceBefore } : {}),
         guessed:
           price.source === "person"
             ? false

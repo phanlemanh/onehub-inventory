@@ -8,19 +8,13 @@ import type { ListingStandardStatus } from "@/generated/ontology";
 import {
   isBareNumber,
   isExcelDate,
+  isFarPrice,
   readDate,
   readFloor,
   readNumberText,
   readPriceUnder,
 } from "./cell-readers";
-import {
-  holds,
-  isAskedReason,
-  isFarPrice,
-  ownFieldOf,
-  yesNoReaderOf,
-  type ColumnFacts,
-} from "./column-facts";
+import { holds, isAskedReason, ownFieldOf, yesNoReaderOf, type ColumnFacts } from "./column-facts";
 import { readYesNoWhole } from "./guess";
 import type { LayerView, Mark, ValueChoice } from "./mark";
 import {
@@ -374,10 +368,13 @@ function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
   const kind = holds(target, ctx.layer);
   if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
   const out = readFitting(target, raw, ctx);
-  const median = ctx.facts?.priceMedian;
-  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
-    ? ask("price-far")
-    : out;
+  if (kind !== "price" || out.mark === "ask" || out.value === null) return out;
+  const value = Number(out.value);
+  const { priceMedian, priceFarBoth } = ctx.facts ?? {};
+  const isFar =
+    (priceMedian !== undefined && isFarPrice(value, priceMedian)) ||
+    priceFarBoth?.every((middle) => isFarPrice(value, middle));
+  return isFar ? ask("price-far") : out;
 }
 
 /**

@@ -9,7 +9,9 @@ import {
   markTable,
   matchColumns,
   NO_CHOICES,
+  pricedByColumn,
   type Choices,
+  type ImportContext,
   type MarkedTable,
   type PriceUnit,
 } from "@/modules/imports";
@@ -367,6 +369,39 @@ describe("a small closing price is held against the asking prices in full (AC-8)
 });
 
 describe("the same file read twice, and in batches", () => {
+  it("reading the columns again keeps the remembered unit, also after another column became the asking price", () => {
+    const headers = [HEADER_UNIT, "Giá bán", "Giá"];
+    const rows = ["4,650,000,000", "4,700,000,000", "4,650,000"].map((c, i) => [
+      `A1-0${i}`,
+      c,
+      "46500",
+    ]);
+    const askingAt = (index: number) =>
+      matchColumns(
+        headers,
+        LAYER,
+        {
+          ...NO_CHOICES,
+          columns: {
+            1: { target: { skip: true } },
+            2: { target: { skip: true } },
+            [index]: { target: { standard: LIST } },
+          },
+        },
+        rows,
+      );
+    for (const past of PAST) {
+      const remembered: ImportContext = { scope: "file", priceUnit: past, source: "work-area" };
+      const first = pricedByColumn([remembered], askingAt(1), rows);
+      expect(first).toMatchObject([{ priceUnit: "Dong", priceBefore: past, source: "values" }]);
+      expect(pricedByColumn(first, askingAt(1), rows)).toEqual(first);
+      // The other column says nothing of its unit, so what past imports said stands again.
+      expect(pricedByColumn(first, askingAt(2), rows), `${past} is forgotten`).toEqual([
+        remembered,
+      ]);
+    }
+  });
+
   it("a later batch reads its rows by the facts of the whole file", () => {
     const cells = [...ASKING.map((n) => spell(n, ",")), "4,650,000", "350,000,000", "75"];
     for (const past of PAST) {
