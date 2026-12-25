@@ -1,0 +1,114 @@
+// Whose Today it is (row ZL-5, E8, SP-1): who may do what at each door, by the permission table and the shared rule of the inbox. The
+// matrix is written by hand from the criterion; what the database lets each role read and write is in tests/db/nhan-chu-nha*.db.test.ts.
+import { expect, type Page } from "@playwright/test";
+
+import { give, into, listOf, pagesOf, type Scenes, talkOf, written } from "./giao-san";
+import { another, door } from "./hop-thu-san";
+import {
+  arrived,
+  askDoor,
+  askFor,
+  ASKS,
+  oneAsk,
+  openToday,
+  ownerOf,
+  QUESTION,
+  writeOn,
+  wroteBefore,
+} from "./nhan-chu-nha-san";
+
+export const SCENES: Scenes = {};
+const scene = into(SCENES);
+
+scene("E8 · bốn vai, Đầu chủ khác, sàn khác × từng cửa", 600_000, async (page, w, browser) => {
+  const { D, E, F, G, Q, K } = w;
+  const a = await ownerOf(w, "A", 1, "SA5 12.08");
+  const near = await w.neighbour();
+  w.startService();
+  await w.connect();
+  await wroteBefore(w, a);
+  const id = await talkOf(w, a.user);
+  const pages = await pagesOf(browser, page, { D, E, F, G, Q, K });
+  const next = await another(browser, page, near.agent.email);
+  await give(pages.G, w, id, F.id);
+  await openToday(page);
+  await askFor(page, a);
+  await arrived(page, a);
+
+  /** Reads the question in the inbox · its marks on Today · opens the drawer · sends from Today. */
+  const TABLE: [string, Page, reads: boolean, marks: boolean, drawer: boolean, sends: boolean][] = [
+    ["whoever keeps the unit", page, true, true, true, true],
+    ["another list agent", pages.E, false, false, false, false],
+    ["whoever was given the conversation", pages.F, true, false, false, false],
+    ["the team lead", pages.G, true, false, false, false],
+    ["the admin", pages.Q, true, false, false, false],
+    ["a buyer's agent", pages.K, false, false, false, false],
+    ["a list agent of another brokerage", next, false, false, false, false],
+  ];
+  const calls = w.zalo.calls.length;
+  for (const [who, one, reads, marks, opens, sends] of TABLE) {
+    const talk = await door(one, "GET", `/conversations/${id}`);
+    expect(talk.status === 200 && talk.text.includes(QUESTION), `${who}: reads the question`).toBe(
+      reads,
+    );
+    const all = await one.request.get(ASKS);
+    expect(all.ok() && (await all.text()).includes(a.listing), `${who}: marks on Today`).toBe(
+      marks,
+    );
+    const view = await one.request.get(`${ASKS}/${a.listing}`);
+    expect(view.ok(), `${who}: opens the drawer`).toBe(opens);
+    expect((await view.text()).includes(QUESTION), `${who}: reads it there`).toBe(opens);
+    if (sends) continue;
+    const before = await written(w);
+    const refused = await askDoor(one, a.listing, oneAsk(a.contactId, `của ${who}`));
+    expect(refused.status, `reader can send from today: ${who}`).not.toBe(200);
+    expect(await written(w), `${who}: a refusal wrote something`).toEqual(before);
+  }
+  await w.asked(2);
+  expect(w.zalo.calls, "a refused question went out").toHaveLength(calls);
+  expect(await listOf(next), "another brokerage").toEqual([]);
+  expect((await askDoor(page, a.listing, oneAsk(a.contactId, "của người giữ"))).status).toBe(200);
+
+  // The screen says the same: a button for whoever keeps the unit, and for nobody else.
+  for (const [who, one, , marks] of TABLE) {
+    await one.goto("/");
+    await expect(one.locator("html[data-hydrated]")).toBeAttached();
+    await expect(writeOn(one, a), `${who}: the button`).toHaveCount(marks ? 1 : 0);
+  }
+});
+
+scene("E8 · mã của sàn khác: từ chối, không dòng nào đổi", 420_000, async (page, w, browser) => {
+  const a = await ownerOf(w, "A", 1, "SA5 12.08");
+  const near = await w.neighbour();
+  const owner = await w.contact("Bên cạnh", ["0900000099"], near.companyId);
+  const theirs = await w.unit(near.agent, "S9 09.09", [owner], { companyId: near.companyId });
+  w.startService();
+  await w.connect();
+  await wroteBefore(w, a);
+  const id = await talkOf(w, a.user);
+  const pages = await pagesOf(browser, page, { D: w.D });
+  const next = await another(browser, page, near.agent.email);
+  const before = await written(w);
+  const calls = w.zalo.calls.length;
+  for (const [one, listing, contact] of [
+    [pages.D, theirs, owner],
+    [pages.D, theirs, a.contactId],
+    [pages.D, a.listing, owner],
+    [next, a.listing, a.contactId],
+    [next, theirs, a.contactId],
+  ] as const) {
+    expect(
+      (await askDoor(one, listing, oneAsk(contact))).status,
+      "unit of another company",
+    ).not.toBe(200);
+    expect(
+      (await one.request.get(`${ASKS}/${listing}?owner=${contact}`)).ok(),
+      "unit of another company",
+    ).toBe(false);
+  }
+  const talks = await next.request.get(`/api/v1/messaging/talks?contact=${a.contactId}`);
+  expect(await talks.text(), "conversation of another company").not.toContain(id);
+  await w.asked(2);
+  expect(await written(w)).toEqual(before);
+  expect(w.zalo.calls).toHaveLength(calls);
+});

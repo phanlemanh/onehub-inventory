@@ -45,9 +45,14 @@ export function WriteBox({
   /**
    * A question asked from Today (row ZL-5): its words were written by the machine, so Enter only makes a new line, and they go
    * with a press of the button. `instead`: why nothing can be sent now, in the place of the button; `refused`: why a press was
-   * not stored.
+   * not stored; `before`: what did not go, which the same words send again.
    */
-  ask?: { instead: string | null; blank: string; refused: (why: string) => string };
+  ask?: {
+    instead: string | null;
+    blank: string;
+    refused: (why: string) => string;
+    before?: string | undefined;
+  };
 }) {
   const [pane, setPane] = useState<Pane>("reply");
   const [draft, setDraft] = useDraft(conversationId, ask ? "ask" : pane);
@@ -156,7 +161,11 @@ export function WriteBox({
                 onClick={() => void press()}
               >
                 {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
-                {note ? INBOX_COPY.saveNote : INBOX_COPY.send}
+                {note
+                  ? INBOX_COPY.saveNote
+                  : draft.trim() && draft.trim() === ask?.before
+                    ? INBOX_COPY.resend
+                    : INBOX_COPY.send}
               </InputGroupButton>
             </TouchTarget>
           )}
