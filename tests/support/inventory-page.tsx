@@ -6,7 +6,7 @@ import { expect, vi } from "vitest";
 
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing, Role } from "@/generated/ontology";
-import { label } from "@/modules/company-config";
+import { label, type ProjectOption } from "@/modules/company-config";
 import type { OwnerRow } from "@/modules/contacts/owners";
 import { SessionRoles } from "@/modules/identity/ui";
 import { applyChange, type ListingChange } from "@/modules/listings/save-door";
@@ -59,11 +59,14 @@ export const calls = { writes: [] as string[], reveals: [] as string[] };
 export const doors: {
   add: () => Promise<Response>;
   units: FoundUnit[];
+  /** The projects a person may choose from. */
+  projects: ProjectOption[];
   /** The answer of a change or a removal of a listing; without it the server fails. */
   change?: (id: string, method: string, body: unknown) => Promise<Response>;
 } = {
   add: async () => Response.json({ id: AFTER, code: "ZZ-9" }, { status: 201 }),
   units: [],
+  projects: [],
 };
 
 /**
@@ -155,6 +158,16 @@ function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
       more: false,
       keepers: {},
     });
+  if (at.pathname === "/api/v1/catalog/projects") {
+    const name = at.searchParams.get("name") ?? "";
+    return json({
+      found: doors.projects.filter((p) => p.name.includes(name)),
+      near: [],
+      exact: doors.projects.filter((p) => p.name === name),
+      canCreate: name !== "" && doors.projects.every((p) => p.name !== name),
+      more: false,
+    });
+  }
   if (/\/photos$/.test(at.pathname)) return json({ photos: [] });
   return json({}, 404);
 }
@@ -190,6 +203,7 @@ export function pageBrowser() {
   calls.reveals = [];
   doors.add = async () => Response.json({ id: AFTER, code: "ZZ-9" }, { status: 201 });
   doors.units = [];
+  doors.projects = [];
   delete doors.change;
   room = 1100;
   vi.stubGlobal("fetch", vi.fn(answer));
@@ -227,6 +241,23 @@ export async function openPage(
   const region = slot("data-region")!;
   region.getBoundingClientRect = () => ({ width: room, left: 0, right: room }) as DOMRect;
   return view;
+}
+
+/** A phone, where the record offers its quick edit. */
+export function phone() {
+  const wide = window.matchMedia;
+  window.matchMedia = (query) => ({ ...wide(query), matches: /max-width/.test(query) });
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
+}
+
+/** The page reads its data again, as after router.refresh(): the same screen, with what DATA holds now. */
+export async function readAgain(
+  view: ReturnType<typeof render>,
+  Page: (props: { searchParams: Promise<Record<string, string>> }) => Promise<React.ReactElement>,
+) {
+  const tree = await Page({ searchParams: Promise.resolve({}) });
+  await act(async () => view.rerender(<SessionRoles roles={ROLES}>{tree}</SessionRoles>));
+  await settle();
 }
 
 export const word = (code: ConceptCode) => label(code);

@@ -45,6 +45,8 @@ import { planPaste, type PastePlan } from "./listing-paste";
 import { pasteWords } from "./listing-paste-copy";
 import { word } from "./cell-edit-copy";
 import { attributeCells, attributeChange } from "./attribute-cells";
+import type { DetailsEditApi, ProjectHeld } from "./listing-details-edit";
+import { SentLog, type Logged } from "./record-parts/last-calls";
 import { stillStands, undoOf, withWaiting, type WaitingEdit } from "./row-edits";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {
@@ -186,12 +188,7 @@ export function useListingCellEdit({
   cellEdit: RegionCellEdit | undefined;
   dialogs: ReactNode;
   /** One write of a listing through the same door and versions (row 3g: the record's details). */
-  writeListing: (
-    id: string,
-    change: ListingChange,
-    at: string,
-    via?: "record-ready",
-  ) => Promise<WriteOutcome>;
+  writeListing: DetailsEditApi["write"];
   /** The listing as the door last saved it, when it did (row 3g: the record shows it). */
   savedListing: (id: string) => Listing | undefined;
   /** The listing as its row shows it, the edits on their way included; undefined while the grid has not touched it. */
@@ -201,8 +198,12 @@ export function useListingCellEdit({
    * way (row NQ-B). A box opened again meanwhile starts from this, not from the value that is being replaced.
    */
   listingOnWay: (id: string) => Listing | undefined;
-  /** What a listing held when the turn of the record's last write came: what undoing that write goes back to. */
+  /** What the record's last saved write of a listing went over: what undoing that write goes back to. */
   heldBefore: (id: string) => Listing | undefined;
+  /** The project given to a waiting unit from its record, until the page has read it (row NQ-B). */
+  projectOf: (id: string) => ProjectHeld | undefined;
+  /** The project that write went over. */
+  projectBefore: (id: string) => ProjectHeld | undefined;
   /** Why the door refused the last write of a listing as breaking a rule; null after any other answer (VP10-4). */
   refusalOf: (id: string) => Invalid | null;
   /** Whether the last write of a listing saved and matched its unit to the catalog (row DT-5). */
@@ -307,7 +308,13 @@ export function useListingCellEdit({
   const waiting = useRef(new Map<string, WaitingEdit[]>());
   /** The record's edits and calls not answered yet: its boxes start from them, the rows wait for the answer (row NQ-B). */
   const lent = useRef(new Map<string, WaitingEdit[]>());
-  const before = useRef(new Map<string, Listing | undefined>());
+  /**
+   * What the last saved of them went over. Taken when its turn comes and told with its answer: the turn of the one
+   * behind it comes before anyone has read this.
+   */
+  const before = useRef(new Map<string, { listing: Listing | undefined; project?: ProjectHeld }>());
+  /** The projects given to a waiting unit from its record, each saved at a version of the listing (row NQ-B). */
+  const [projects] = useState(() => new SentLog<ProjectHeld, number>());
   /** The door's last answer: the record's dialog tells «the server would not take it» from «not allowed» (row 3g). */
   const lastKind = useRef<string>("");
   /** The rule each listing's last write broke, by listing (VP10-4: the record's edit names the part it was in). */
@@ -880,26 +887,50 @@ export function useListingCellEdit({
       />
     </>
   ) : null;
+  /** Whether the page read a listing again since a project was saved with it. */
+  const projectRead = useCallback(
+    (id: string, { saved: at }: Logged<ProjectHeld, number>) =>
+      at !== undefined && at <= (read.get(id)?.version ?? versionOf?.(id) ?? 0),
+    [read, versionOf],
+  );
   // The record's details (row 3g) are no column of the grid; their save moves the row's confirmed time like any edit.
   const writeListing = useCallback(
-    async (id: string, change: ListingChange, at: string, via?: "record-ready") => {
+    async (
+      id: string,
+      change: ListingChange,
+      at: string,
+      via?: "record-ready",
+      project?: { gives: ProjectHeld; read: ProjectHeld },
+    ) => {
       const edit: WaitingEdit = { change, at };
       lent.current.set(id, [...(lent.current.get(id) ?? []), edit]);
+      // A project saved before the page last read the unit: what it read stands, someone may have changed it since.
+      const [oldest] = projects.of(id);
+      const behind = oldest && projectRead(id, oldest) ? oldest : undefined;
+      const given = project && projects.add(id, project.gives);
+      let over: { listing: Listing | undefined; project?: ProjectHeld } | undefined;
       const ready = () => {
-        before.current.set(id, heldOf(id));
+        const [last] = projects.of(id);
+        const kept = last?.saved !== undefined && last !== behind ? last.value : project?.read;
+        over = { listing: heldOf(id), ...(kept ? { project: kept } : {}) };
         return undefined;
       };
-      const written = await write(id, change, at, { ready, ...(via ? { via } : {}) }).finally(
-        () => {
-          const left = (lent.current.get(id) ?? []).filter((e) => e !== edit);
-          if (left.length > 0) lent.current.set(id, left);
-          else lent.current.delete(id);
-        },
-      );
+      let written: WriteOutcome | undefined;
+      try {
+        written = await write(id, change, at, { ready, ...(via ? { via } : {}) });
+      } finally {
+        const left = (lent.current.get(id) ?? []).filter((e) => e !== edit);
+        if (left.length > 0) lent.current.set(id, left);
+        else lent.current.delete(id);
+        if (written === "saved") {
+          given?.saved(saved.get(id)?.version ?? 0);
+          if (over) before.current.set(id, over);
+        } else given?.failed();
+      }
       // The cell keeps row 4's reading of a 400; the record's dialog says the server would not take it, not «not allowed».
       return written === "refused" && lastKind.current === "invalid" ? "fault" : written;
     },
-    [write, heldOf],
+    [write, heldOf, saved, projects, projectRead],
   );
   const listingOnWay = useCallback(
     (id: string) => {
@@ -909,7 +940,15 @@ export function useListingCellEdit({
     },
     [heldOf],
   );
-  const heldBefore = useCallback((id: string) => before.current.get(id), []);
+  const heldBefore = useCallback((id: string) => before.current.get(id)?.listing, []);
+  const projectOf = useCallback(
+    (id: string) => {
+      const last = projects.of(id).at(-1);
+      return last && !projectRead(id, last) ? last.value : undefined;
+    },
+    [projects, projectRead],
+  );
+  const projectBefore = useCallback((id: string) => before.current.get(id)?.project, []);
   const refusalOf = useCallback((id: string) => refusals.current.get(id) ?? null, []);
   const matchedBy = useCallback((id: string) => matches.current.has(id), []);
   return {
@@ -921,6 +960,8 @@ export function useListingCellEdit({
     shownListing: shownOf,
     listingOnWay,
     heldBefore,
+    projectOf,
+    projectBefore,
     refusalOf,
     matchedBy,
     revertAttribute,

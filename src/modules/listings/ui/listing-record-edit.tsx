@@ -101,6 +101,7 @@ import {
   detailsDraftOf,
   type DetailKey,
   type ListingDetails,
+  type ProjectHeld,
 } from "./listing-details-edit";
 import type { RecordLabels } from "./listing-record-full";
 import { RECORD_COPY } from "./record-copy";
@@ -304,6 +305,12 @@ export function useRecordEdit({
   // An edit begun again while an earlier one is on its way starts from what was sent, and compares with it (row NQ-B).
   const onWay = api?.onWay?.(drawn.id);
   const target = onWay ? withListing(drawn, onWay) : drawn;
+  // The project is the unit's, not the listing's: the one last sent or saved, until the page has read it (row NQ-B).
+  const projectRead: ProjectHeld = {
+    draft: projectDraftOf(drawn),
+    unit: unitBefore(drawn.waiting),
+  };
+  const projectNow = api?.project?.(drawn.id)?.draft ?? projectRead.draft;
   const permitted = usePermitted();
   const words = labels.attributes;
   const may = Boolean(api && labels.edit && permitted("updateListing"));
@@ -312,7 +319,7 @@ export function useRecordEdit({
   const [start, setStart] = useState<EditDraft>(() => draftOf(target));
   const [draft, setDraft] = useState<EditDraft>(start);
   const [fromOnWay, setFromOnWay] = useState(false);
-  const [projectStart, setProjectStart] = useState<ProjectDraft>(() => projectDraftOf(target));
+  const [projectStart, setProjectStart] = useState<ProjectDraft>(projectNow);
   const [project, setProject] = useState<ProjectDraft>(projectStart);
   const [tried, setTried] = useState(false);
   const [refused, setRefused] = useState<{ key: InputKey; text: string } | null>(null);
@@ -373,6 +380,8 @@ export function useRecordEdit({
     setFromOnWay(false);
     setStart(kept);
     setDraft(untouchedTo(draft, start, kept));
+    setProjectStart(projectNow);
+    if (!projectChanged(project, projectStart)) setProject(projectNow);
   }
 
   const effective = effectiveAttributes(target.own, target.catalog);
@@ -453,9 +462,8 @@ export function useRecordEdit({
     setStart(fresh);
     setDraft(fresh);
     setFromOnWay(onWay !== undefined);
-    const own = projectDraftOf(target);
-    setProjectStart(own);
-    setProject(own);
+    setProjectStart(projectNow);
+    setProject(projectNow);
     setTried(false);
     setRefused(null);
     setFailed(null);
@@ -497,7 +505,15 @@ export function useRecordEdit({
     } as Listing;
     setBusy(true);
     const still = openings.sent();
-    const outcome = await api.write(target.id, change, new Date().toISOString());
+    const outcome = await api.write(
+      target.id,
+      change,
+      new Date().toISOString(),
+      undefined,
+      change.project === undefined
+        ? undefined
+        : { gives: { draft: project, unit: { project: change.project } }, read: projectRead },
+    );
     if (still()) setBusy(false);
     api.changed();
     if (outcome === "saved") {
@@ -505,10 +521,11 @@ export function useRecordEdit({
       if (onWay) before = api.before?.(target.id) ?? before;
       if (still()) end();
       // Row DT-5: a save that matched the unit leaves its project to the catalog, so the undo leaves it alone too.
+      const projectWas = api.projectBefore?.(target.id) ?? projectRead;
       const back = undoRecord(
         before,
         change,
-        api.matched?.(target.id) ? undefined : unitBefore(target.waiting),
+        api.matched?.(target.id) ? undefined : projectWas.unit,
       );
       const undoable =
         (back.project !== undefined || CHANGE_PARTS.some((p) => back[p] !== undefined)) &&
@@ -521,7 +538,13 @@ export function useRecordEdit({
         write: () => Promise.resolve("saved"),
         undo: undoable
           ? async () => {
-              const result = await api.write(target.id, back, new Date().toISOString());
+              const result = await api.write(
+                target.id,
+                back,
+                new Date().toISOString(),
+                undefined,
+                back.project === undefined ? undefined : { gives: projectWas, read: projectRead },
+              );
               if (result === "saved") api.changed();
               return result;
             }

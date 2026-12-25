@@ -1060,6 +1060,61 @@ describe("record · an answer that comes late touches only what sent it", () => 
       expect(server.listing(P.HERE)).toMatchObject({ livingArea: 77, listPrice: 4_400_000_000 });
     });
 
+  for (const [way, go] of Object.entries(again).slice(0, 2))
+    it(`a unit's edit ${way}, twice, three saves one behind the other: «Hoàn tác» of each puts back what it went over`, async () => {
+      const { server, was } = await editingAgain(go);
+      for (const next of ["88", "99"]) {
+        await P.typeIn(area(), next);
+        await saveEdit();
+        if (next === "99") break;
+        await go();
+        await P.press(P.slot("record-edit"));
+      }
+      for (let one = 0; one < 3; one++) await server.answer();
+      expect(server.listing(P.HERE)).toMatchObject({ livingArea: 99 });
+      const undos = vi
+        .mocked(toast)
+        .mock.calls.map(
+          (call) => (call[1] as unknown as { action: { onClick: () => void } }).action.onClick,
+        );
+      expect(undos).toHaveLength(3);
+      const back: unknown[] = [];
+      for (const undo of undos) {
+        await act(async () => undo());
+        await server.answer();
+        back.push(server.listing(P.HERE).livingArea);
+      }
+      const first = was === "" ? undefined : Number(was.replace(",", "."));
+      expect(back, "an undo wrote back the value of the save it undoes").toEqual([first, 77, 88]);
+    });
+
+  it("the price of a phone, three saves one behind the other: «Hoàn tác» of the second puts back the first", async () => {
+    P.phone();
+    const server = P.keepServer();
+    await open();
+    const prices = [0.98, 0.97, 0.96].map((share) =>
+      near(P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!, share),
+    );
+    for (const price of prices) {
+      await P.press(P.slot("quick-edit-price-tap"));
+      await P.typeIn(P.slot("quick-edit-price-input"), String(price));
+      await P.press(P.slot("quick-edit-save"));
+      await P.press(P.slot("quick-edit-cancel"));
+      if (P.questions().length > 0) await P.drop();
+      await P.frame();
+    }
+    for (let one = 0; one < 3; one++) await server.answer();
+    const second = vi.mocked(toast).mock.calls[1]![1] as unknown as {
+      action: { onClick: () => void };
+    };
+    await act(async () => second.action.onClick());
+    await server.answer();
+    expect(
+      server.listing(P.HERE).listPrice,
+      "an undo wrote back the price of the save it undoes",
+    ).toBe(prices[0]);
+  });
+
   /** A lower price sent by the call, its mode left, and the call of the same unit opened again before the answer. */
   async function callingAgain(share = 0.98) {
     const server = P.keepServer();
@@ -1297,6 +1352,118 @@ describe("record · an answer that comes late touches only what sent it", () => 
       );
     });
 
+  /** The call sheet of a narrow page: opened, its lower price typed, saved, left. */
+  const narrowCall = () => {
+    P.narrow();
+    const sheet = () => P.slot("call-result")!.closest<HTMLElement>('[role="dialog"]')!;
+    const button = (says: string) =>
+      P.press(
+        [...sheet().querySelectorAll("button")].find((b) => b.textContent === says),
+        `«${says}» of the sheet`,
+      );
+    return {
+      sheet,
+      type: async (price: number) => {
+        await P.press(P.slot("record-call-open"));
+        await P.press(sheet().querySelector('[data-call-choice="lower"]'));
+        await P.typeIn(sheet().querySelector('input[inputmode="decimal"]'), String(price));
+      },
+      keep: async () => {
+        await P.press(P.slot("record-call-open"));
+        await P.press(sheet().querySelector('[data-call-choice="keep"]'));
+      },
+      save: () => button(CALL_COPY.save),
+      leave: async () => {
+        await button(CALL_COPY.cancel);
+        await P.frame();
+        expect(P.slot("call-result")).toBeNull();
+      },
+    };
+  };
+  const listed = () => P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!;
+  for (const status of [0, 403, 500]) {
+    it(`a call on a narrow page, its lower price typed again before the first save ended in ${status}: it is sent`, async () => {
+      const server = P.keepServer();
+      const lower = near(listed(), 0.98);
+      const call = narrowCall();
+      await open();
+      await call.type(lower);
+      await call.save();
+      await call.leave();
+      await call.type(lower);
+      await server.answer(status);
+      await call.save();
+      expect(server.sent, "called unchanged beside a price that was never saved").toHaveLength(2);
+      await server.answer();
+      expect(server.listing(P.HERE).listPrice).toBe(lower);
+    });
+    for (const [what, share, asksAgain] of [
+      ["near the price that was not saved, far from the one kept", 0.7, true],
+      ["far from the price that was not saved, near the one kept", 1.1, false],
+    ] as const)
+      it(`a call on a narrow page, a price ${what}, typed before the first save ended in ${status}: ${asksAgain ? "asked about" : "not asked about"}`, async () => {
+        const server = P.keepServer();
+        const was = listed();
+        const next = near(was, share);
+        const call = narrowCall();
+        await open();
+        await call.type(near(was, 0.85));
+        await call.save();
+        await call.leave();
+        await call.type(next);
+        const said = () => P.slot("price-read", call.sheet())!.textContent;
+        expect(said()).toBe(CALL_COPY.readAs(next, near(was, 0.85)));
+        await server.answer(status);
+        expect(said(), "compared on screen with a price that was never saved").toBe(
+          CALL_COPY.readAs(next, was),
+        );
+        await call.save();
+        expect(document.body.textContent!.includes(CALL_COPY.askAgain(was, next))).toBe(asksAgain);
+        expect(server.sent, "judged against a price that was never saved").toHaveLength(
+          asksAgain ? 1 : 2,
+        );
+      });
+  }
+  it("a call on a narrow page after one saved and one that failed: over the version and the price of the saved one", async () => {
+    const server = P.keepServer();
+    const lower = near(listed(), 0.98);
+    const call = narrowCall();
+    await open();
+    await call.type(lower);
+    await call.save();
+    await server.answer();
+    await call.type(near(listed(), 0.96));
+    await call.save();
+    await server.answer(500);
+    await call.type(lower);
+    await call.save();
+    expect(server.sent, "the price that is kept was sent again").toHaveLength(2);
+    await P.press(call.sheet().querySelector('[data-call-choice="keep"]'));
+    await call.save();
+    await server.answer();
+    expect(P.slot("call-result"), "refused as someone else's change").toBeNull();
+    expect(server.listing(P.HERE).listPrice).toBe(lower);
+  });
+  it("a call on a narrow page behind a price kept, behind a lower price that failed: the lower price is no price of the unit", async () => {
+    const server = P.keepServer();
+    const lower = near(listed(), 0.98);
+    const call = narrowCall();
+    await open();
+    await call.type(lower);
+    await call.save();
+    await call.leave();
+    await call.keep();
+    await call.save();
+    await call.leave();
+    await call.type(lower);
+    await server.answer(500);
+    await call.save();
+    await server.answer();
+    expect(server.sent, "called unchanged beside a price that was never saved").toHaveLength(3);
+    await server.answer();
+    expect(server.listing(P.HERE).listPrice).toBe(lower);
+  });
+
   it("a unit's edit: what is typed while it saves is not taken, so the answer loses nothing", async () => {
     const answer = await editing();
     await P.typeIn(area(), "78");
@@ -1355,5 +1522,216 @@ describe("record · an answer that comes late touches only what sent it", () => 
     expect(area().value).toBe("77");
     expect(P.slot("record-edit-error")).not.toBeNull();
     expect(told()).toEqual([]);
+  });
+});
+
+describe("record · the project of a waiting unit, its edit begun again while a save is on its way", () => {
+  const [A, B, C] = ["A", "B", "C"].map((n, i) => ({
+    source: "company" as const,
+    pendingSubdivisionId: `00000000-0000-4000-8000-00000000000${i + 1}`,
+    name: `Dự án ${n}`,
+  })) as [Own, Own, Own];
+  type Own = { source: "company"; pendingSubdivisionId: string; name: string };
+  const idOf = ({ pendingSubdivisionId }: Own) => ({ pendingSubdivisionId });
+  const unit = P.DATA.units.find(
+    (u) => u.upi === P.DATA.listingUnits.find((x) => x.listingId === P.HERE)!.upi,
+  )!;
+  const drawnAs = unit.subdivisionName;
+  const listing = P.DATA.current.findIndex((l) => l.id === P.HERE);
+  const drawn = P.DATA.current[listing]!;
+  /** What the page reads of the unit: a project of the company's, said by its file. */
+  const reads = (project: Own | null) => {
+    P.DATA.waiting = {
+      [unit.upi]: project ? { project: idOf(project), projectSource: "File" } : {},
+    };
+    if (project) unit.subdivisionName = project.name;
+    else delete unit.subdivisionName;
+  };
+  beforeEach(() => {
+    vi.mocked(toast).mockClear();
+    P.doors.projects = [A, B, C];
+    reads(A);
+  });
+  afterEach(() => {
+    delete P.DATA.waiting;
+    P.DATA.current = P.DATA.current.with(listing, drawn);
+    if (drawnAs) unit.subdivisionName = drawnAs;
+    else delete unit.subdivisionName;
+  });
+
+  const project = () => document.getElementById("record-edit-project") as HTMLInputElement;
+  const area = () => document.getElementById("record-edit-livingArea") as HTMLInputElement;
+  const edit = () => P.press(P.slot("record-edit"));
+  const save = () => P.press(P.slot("record-edit-save"));
+  /** Types a project's name and chooses it in the list; null clears the box. */
+  const choose = async (name: string | null) => {
+    await P.typeIn(project(), name ?? "");
+    if (name === null) return;
+    await P.searched();
+    await P.press(
+      screen.getAllByRole("option").find((el) => el.textContent!.includes(name)),
+      `«${name}» in the list`,
+    );
+    expect(project().value).toBe(name);
+  };
+  const again: Record<string, () => Promise<void>> = {
+    "«Thôi», then edited again": async () => {
+      await P.press(P.slot("record-edit-cancel"));
+      if (P.questions().length > 0) await P.drop();
+    },
+    "closed, then opened and edited again": async () => {
+      await P.closeRecord();
+      if (P.questions().length > 0) await P.drop();
+      await P.press(document.querySelector(`[data-record-open="${P.HERE}"]`));
+    },
+  };
+  const undo = (n: number) =>
+    act(async () =>
+      (
+        vi.mocked(toast).mock.calls.at(n)![1] as unknown as { action: { onClick: () => void } }
+      ).action.onClick(),
+    );
+  /** The unit moved from A to `next`, its edit left by `go` and begun again before the answer. */
+  async function movedTo(next: string | null, go: () => Promise<void>) {
+    const server = P.keepServer();
+    const view = await open();
+    await edit();
+    expect(project().value).toBe(A.name);
+    await choose(next);
+    await save();
+    expect(server.sent).toHaveLength(1);
+    await go();
+    await edit();
+    expect
+      .soft(project().value, "the edit shows a project that is being replaced")
+      .toBe(next ?? "");
+    return { server, view };
+  }
+  const change = (server: ReturnType<typeof P.keepServer>, n: number) =>
+    server.sent[n]!.change as { project?: unknown; projectSaid?: unknown };
+
+  for (const [way, go] of Object.entries(again)) {
+    for (const when of ["before", "after"] as const)
+      it(`${way}, the old project chosen on purpose, saved ${when} the answer: it is sent`, async () => {
+        const { server } = await movedTo(B.name, go);
+        if (when === "after") await server.answer();
+        expect(project().value).toBe(B.name);
+        await choose(A.name);
+        await save();
+        if (when === "before") await server.answer();
+        expect(server.sent, "the person's choice was dropped, and nothing said so").toHaveLength(2);
+        expect(change(server, 1).project).toEqual(idOf(A));
+        await server.answer();
+        expect(project(), "refused as someone else's change").toBeNull();
+      });
+    it(`${way}, begun once more after the answer, the page not read again: still the project that was saved`, async () => {
+      const { server } = await movedTo(B.name, go);
+      await server.answer();
+      await go();
+      await edit();
+      expect(project().value).toBe(B.name);
+      await choose(A.name);
+      await save();
+      expect(change(server, 1)?.project).toEqual(idOf(A));
+    });
+    it(`${way}, another box typed in: no project goes with it`, async () => {
+      const { server } = await movedTo(B.name, go);
+      await P.typeIn(area(), "77");
+      await server.answer();
+      await save();
+      expect(Object.keys(change(server, 1)), "a project nobody chose was sent").not.toContain(
+        "project",
+      );
+    });
+    it(`${way}, after the project was cleared: the box is empty, and the old one can be chosen`, async () => {
+      const { server } = await movedTo(null, go);
+      expect(change(server, 0).project).toBeNull();
+      await server.answer();
+      await choose(A.name);
+      await save();
+      expect(change(server, 1).project).toEqual(idOf(A));
+    });
+    for (const status of [0, 403, 500]) {
+      it(`${way}, then ${status}: a project left alone goes back to the one that is kept`, async () => {
+        const { server } = await movedTo(B.name, go);
+        await P.typeIn(area(), "77");
+        await server.answer(status);
+        expect(project().value, "a project that was never saved stands in the edit").toBe(A.name);
+        expect(area().value, "typing lost when an earlier save failed").toBe("77");
+        await choose(B.name);
+        await save();
+        expect(change(server, 1).project).toEqual(idOf(B));
+      });
+      it(`${way}, another project chosen, then ${status}: that one stays`, async () => {
+        const { server } = await movedTo(B.name, go);
+        await choose(C.name);
+        await server.answer(status);
+        expect(project().value).toBe(C.name);
+        await save();
+        expect(change(server, 1).project).toEqual(idOf(C));
+      });
+    }
+    for (const status of [200, 500])
+      it(`${way}, another project saved after ${status}: «Hoàn tác» puts back the project the unit had then`, async () => {
+        const { server } = await movedTo(B.name, go);
+        await choose(C.name);
+        await save();
+        await server.answer(status);
+        await server.answer();
+        await undo(-1);
+        const back = change(server, 2);
+        expect(back.project, "the undo went more than one step back").toEqual(
+          idOf(status === 200 ? B : A),
+        );
+        // Who said it: the person, for the one just sent; the file, for the one the page read.
+        expect(back.projectSaid).toEqual(status === 200 ? undefined : { source: "File" });
+      });
+  }
+
+  it("a project made by its name, then another: «Hoàn tác» goes back to the one just made", async () => {
+    const { server } = await movedTo("Dự án D", again["«Thôi», then edited again"]!);
+    expect(change(server, 0).project).toEqual({ newSubdivisionName: "Dự án D" });
+    await choose(C.name);
+    await save();
+    await server.answer();
+    await server.answer();
+    await undo(-1);
+    expect(change(server, 2).project).toEqual({ newSubdivisionName: "Dự án D" });
+  });
+
+  it("edited after «Hoàn tác» is saved, the page not read again: starts from the project that came back", async () => {
+    const { server } = await movedTo(B.name, again["«Thôi», then edited again"]!);
+    await again["«Thôi», then edited again"]!();
+    await server.answer();
+    await undo(-1);
+    await server.answer();
+    await edit();
+    expect(project().value).toBe(A.name);
+    await choose(B.name);
+    await save();
+    expect(change(server, 2).project).toEqual(idOf(B));
+  });
+
+  it("the page read again after the save: what someone else chose since stands", async () => {
+    const { server, view } = await movedTo(B.name, again["«Thôi», then edited again"]!);
+    await again["«Thôi», then edited again"]!();
+    await server.answer();
+    for (const [read, version, shown] of [
+      [A, 0, B],
+      [C, 2, C],
+    ] as const) {
+      reads(read);
+      P.DATA.current = P.DATA.current.with(listing, {
+        ...drawn,
+        version: drawn.version + version,
+      });
+      await P.readAgain(view, Page as never);
+      await edit();
+      expect(
+        project().value,
+        version === 0 ? "a read that began before the save came in" : "someone else's project",
+      ).toBe(shown.name);
+      await again["«Thôi», then edited again"]!();
+    }
   });
 });

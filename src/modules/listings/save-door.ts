@@ -26,7 +26,7 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
-import type { UnitProject, WaitingUnitRead } from "./inventory-data";
+import type { WaitingUnitRead } from "./inventory-data";
 import { NEEDS_READY, OUTCOME_TARGET, outcomeFits, RECORD_ONLY_OUTCOMES } from "./owner-call";
 import {
   LAND_ROAD_FIELDS,
@@ -482,7 +482,8 @@ function applyCall(
  * (row DT-11); a link taken back meanwhile leads it to the company's project, where the unit would be by now.
  */
 export interface UnitBefore {
-  project: UnitProject | null;
+  /** By its name when a save just made it: the same name leads back to it. */
+  project: ProjectChoice | null;
   said?: PlaceSaid;
 }
 export function unitBefore(waiting: WaitingUnitRead | undefined): UnitBefore {
