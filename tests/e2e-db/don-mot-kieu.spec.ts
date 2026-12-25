@@ -279,7 +279,9 @@ async function shootStatusButton(browser: Browser, width: number, path?: string)
   const page = await openAs(browser, "ListAgent", width, "/inventory");
   await regionReady(page);
   await themKieu(page, {
-    content: "nextjs-portal { display: none !important; } * { transition: none !important; }",
+    // The type tabs of a later row (BHH2) stand before this button and move it by part of a pixel; not in this tree yet.
+    content:
+      "[data-slot=type-scope], nextjs-portal { display: none !important; } * { transition: none !important; }",
   });
   const button = page.locator('[data-slot="status-menu"]:visible').first();
   await expect(button).toBeVisible();
