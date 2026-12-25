@@ -2,7 +2,7 @@
 
 // Asking an owner from a row of Today (row ZL-5, decision 0104): the frame of the call result panel with the inbox's own box inside. The
 // question stands written; a person reads it, changes it and presses once. What was typed is asked about before it is dropped.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
@@ -53,11 +53,8 @@ export function AskPanel({
   const drafts = useDrafts();
   const [owners, setOwners] = useState<string[]>([]);
   /** The conversations a greeting was begun for in this drawer. */
-  const [greetings, setGreetings] = useState<readonly string[]>([]);
-  const onGreeting = useCallback(
-    (id: string) => setGreetings((all) => (all.includes(id) ? all : [...all, id])),
-    [],
-  );
+  const greetings = useRef(new Set<string>());
+  const onGreeting = useCallback((id: string) => void greetings.current.add(id), []);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), MINUTE_MS);
@@ -68,16 +65,23 @@ export function AskPanel({
   /** Every box of this unit is put away; what nobody knows to be stored stays for the next time. */
   const putAway = () => {
     for (const owner of owners) drafts.close(askBox(listing.id, owner), "ask");
-    for (const id of greetings) drafts.close(id, "greeting");
+    for (const id of greetings.current) drafts.close(id, "greeting");
   };
   const leave = () => {
     putAway();
     onClose();
   };
+  const greets = () => [...greetings.current].some((id) => drafts.touched(id, "greeting"));
+  /** Other words are being typed about this unit, to anybody, here or in a drawer opened since: they stay, and so does it. */
+  const typing = () =>
+    greets() ||
+    drafts
+      .left()
+      .some(({ key, unsure }) => key.startsWith(`ask ${askBox(listing.id, "")}`) && !unsure);
   const { asked, send, seek, choose, again } = useAsk(listing.id, {
     onSent: (mark, taskId) => {
       onSent(mark, taskId);
-      if (taskId) leave();
+      if (taskId && !typing()) leave();
     },
     onMoved: () => {
       onMoved();
@@ -96,9 +100,7 @@ export function AskPanel({
 
   const close = () =>
     ask(leave, {
-      dirty:
-        owners.some((owner) => drafts.touched(askBox(listing.id, owner), "ask")) ||
-        greetings.some((id) => drafts.touched(id, "greeting")),
+      dirty: owners.some((owner) => drafts.touched(askBox(listing.id, owner), "ask")) || greets(),
       question: FRAME_COPY.discard.title,
       why: FRAME_COPY.discard.why,
       confirm: FRAME_COPY.discard.discard,

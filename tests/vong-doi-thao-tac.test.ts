@@ -87,6 +87,8 @@ const PARTS = [
   "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
   // Row ZL-4: the owner's answer of 25/12 holds what is known of an owner on the chat app, seen only by who keeps the unit.
   "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
+  // Row ZL-5: its approved scope holds the buyer agent, who has no Today and so nobody to ask from there.
+  "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -1078,7 +1080,11 @@ describe("bang-da-duyet", () => {
     // Row ZL-4: the owner's answer of 25/12 holds the relation no one writes by hand (three cells), the two roles who do not
     // see it, and the buyer agent who does not see the conversation beside it.
     expect(refs.filter((r) => r === "so-co-zalo-va-ket-ban#d-20261225T063116Z-141")).toHaveLength(
-      7,
+      6,
+    );
+    // Row ZL-5: the approved scope of 24/12 holds the buyer agent who does not see a single message.
+    expect(refs.filter((r) => r === "nhan-chu-nha-tu-hom-nay#d-20261224T103715Z-40")).toHaveLength(
+      1,
     );
     expect(refs).toHaveLength(33);
   });

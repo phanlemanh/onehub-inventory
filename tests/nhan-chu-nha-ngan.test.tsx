@@ -282,11 +282,15 @@ describe("one press, one message", () => {
     expect(document.activeElement, "focus lost").toBe(messageOf("l-001"));
   });
 
-  it("what went is not in the box the next time", async () => {
+  it.each([
+    ["as it was sent", "Căn mình còn bán không ạ?"],
+    ["with room around it", " \n Căn mình còn bán không ạ? \n"],
+  ])("what went, %s, is not in the box the next time", async (_name, words) => {
     show();
     await open();
-    write("Căn mình còn bán không ạ?");
+    write(words);
     await press("Gửi");
+    expect(drawer()).toBeNull();
     await open();
     expect(box().value).toBe(PRICE);
   });
@@ -752,6 +756,98 @@ describe("while it is open", () => {
     expect(notifyResult.mock.calls).toEqual([[{ message: "Tin hỏi về căn S1.01-0901 chưa đi." }]]);
     expect(box().value).toBe(PRICE);
     expect(drawer()?.textContent).toContain("S1.01-0901 · [Tên] B");
+  });
+
+  it("refused after another owner was looked at and the first one is back: their new box says nothing, so it is said once", async () => {
+    let done: (answer: Response) => void = () => {};
+    answers["GET /asks/l-001"] = says(view({ owners: [A, B] }));
+    answers["GET /asks/l-001?owner=c-a"] = says(view({ owners: [A, B] }));
+    answers["GET /asks/l-001?owner=c-b"] = says(view({ owners: [A, B], contactId: "c-b" }));
+    answers["POST /asks/l-001"] = () => new Promise<Response>((answer) => (done = answer));
+    show();
+    await open();
+    await press("Gửi");
+    for (const name of ["[Tên] B", "[Tên] A"]) {
+      fireEvent.click(screen.getByRole("tab", { name }));
+      await pass(50);
+    }
+    done(Response.json({ error: "conflict", why: "conflict" }, { status: 409 }));
+    await pass(400);
+    expect(notifyResult.mock.calls).toEqual([[{ message: "Tin hỏi về căn S1.01-0901 chưa đi." }]]);
+  });
+
+  describe("stored while other words were being typed: they stay, and so does their drawer", () => {
+    let done: (answer: Response) => void;
+    const stored = async () => {
+      done(Response.json({ entry: out({ delivery: "sending" }), taskId: "t-1" }));
+      await pass(400);
+    };
+    beforeEach(() => {
+      answers["POST /asks/l-001"] = () => new Promise<Response>((answer) => (done = answer));
+      answers["GET /asks/l-001"] = says(view({ owners: [A, B] }));
+      answers["GET /asks/l-001?owner=c-a"] = says(view({ owners: [A, B] }));
+      answers["GET /asks/l-001?owner=c-b"] = says(view({ owners: [A, B], contactId: "c-b" }));
+    });
+    const kept = async (words: string) => {
+      expect(box().value, "words lost").toBe(words);
+      expect(markOn("l-001")).toBe("Đang gửi");
+      await press("Đóng");
+      expect(question(), "closed without a question").not.toBeNull();
+    };
+
+    it("in the same drawer", async () => {
+      show();
+      await open();
+      await press("Gửi");
+      write("Câu khác hẳn");
+      await stored();
+      await kept("Câu khác hẳn");
+    });
+
+    it("after what went: only what went leaves the box", async () => {
+      show();
+      await open();
+      write("Còn bán không ạ?");
+      await press("Gửi");
+      write("Còn bán không ạ? Giá có đổi không?");
+      await stored();
+      await kept("Giá có đổi không?");
+    });
+
+    it("in the drawer opened anew", async () => {
+      show();
+      await open();
+      await press("Gửi");
+      await press("Đóng");
+      await open();
+      write("Câu khác hẳn");
+      await stored();
+      await kept("Câu khác hẳn");
+    });
+
+    it("for the other owner", async () => {
+      show();
+      await open();
+      await press("Gửi");
+      fireEvent.click(screen.getByRole("tab", { name: "[Tên] B" }));
+      await pass(50);
+      write("Chữ cho B");
+      await stored();
+      await kept("Chữ cho B");
+    });
+
+    it("nothing else was typed: the drawer opened anew closes, and what went is not in it the next time", async () => {
+      show();
+      await open();
+      write("Còn bán không ạ?");
+      await press("Gửi");
+      await press("Đóng");
+      await open();
+      await stored();
+      expect(drawer()).toBeNull();
+      await open();
+      expect(box().value).toBe(PRICE);
+    });
   });
 
   it("the answer to a press about one unit leaves the drawer of another alone", async () => {

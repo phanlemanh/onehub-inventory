@@ -18,13 +18,9 @@ import { LABELS } from "@/generated/labels";
 
 import { LIMITS } from "../../service-protocol";
 import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
-import { useDraft, useDrafts, type Pane } from "./drafts";
+import { useDraft, useDrafts, withoutSent, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
 import type { Done } from "./use-inbox";
-
-/** What went out leaves the box; words added while it was being stored stay. */
-const without = (sent: string) => (now: string) =>
-  now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
 
 /** Mounted once per conversation: its `key` is the conversation. */
 export function WriteBox({
@@ -99,7 +95,7 @@ export function WriteBox({
     const done = await (note && onNote ? onNote : onSend)(text);
     busy.current = false;
     setSaving(false);
-    if (done.ok) return setDraft(without(draft));
+    if (done.ok) return setDraft(withoutSent(draft));
     const said = nobodyKnows(done)
       ? unsureSentence(done.why, INBOX_COPY.unsure)
       : (ask?.refused(done.why) ?? INBOX_COPY.notStored);
