@@ -818,6 +818,54 @@ describe("BHH2 AC-5 · the button's list picks as the tabs do", () => {
   });
 });
 
+describe("BHH2 AC-7 · the pick that takes the control's own room", () => {
+  it("moves the keyboard to the type's chip, though the chip is drawn after the control went", async () => {
+    // jsdom has no layout: the room, what is seen and the moment the observer speaks are played here.
+    let room = 300;
+    const speak: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly told: () => void) {}
+        observe(el: Element) {
+          if (el.matches('[data-slot="toolbar-lead"]')) speak.push(() => this.told());
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const proto = Element.prototype as { checkVisibility?: () => boolean };
+    const before = proto.checkVisibility;
+    proto.checkVisibility = function (this: Element) {
+      return !(room < 240 && this.closest('[data-slot="type-scope"]'));
+    };
+    try {
+      open();
+      const lead = one('[data-slot="toolbar-lead"]');
+      lead.getClientRects = () => [{}] as unknown as DOMRectList;
+      lead.getBoundingClientRect = () => ({ width: room }) as DOMRect;
+
+      const menu = one('[data-slot="type-menu"]');
+      menu.focus();
+      await click(menu);
+      const line = await vi.waitFor(() => one(`[role="menuitemradio"][data-type="${TOWNHOUSE}"]`));
+      room = 200; // what the pick brings to the line takes the room, before anyone is told
+      await click(line);
+      await act(async () => void (await new Promise((done) => setTimeout(done, 60))));
+      expect(chip(TYPE)).toBeNull();
+      expect(document.activeElement).toBe(one('[data-slot="status-menu"]'));
+
+      await act(async () => speak.forEach((say) => say()));
+      expect(chip(TYPE)).not.toBeNull();
+      expect(chip(TYPE)!.contains(document.activeElement)).toBe(true);
+    } finally {
+      if (before) proto.checkVisibility = before;
+      else delete proto.checkVisibility;
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("BHH2 AC-9 · the filter of a column the tab hides", () => {
   it("its chip removed, the keyboard goes to a filter box, never to nothing", async () => {
     open({ filters: { [FLOOR_FIELD]: "10-20" } });

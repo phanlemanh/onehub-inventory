@@ -41,6 +41,18 @@ const LEAST_ROOM = 240;
 /** A test DOM without layout has no checkVisibility: there everything counts as seen. */
 const isSeen = (el: Element) => typeof el.checkVisibility !== "function" || el.checkVisibility();
 
+/**
+ * The status button while it holds the keyboard for the type control: a pick whose own change takes the room («Lưu thay
+ * đổi» comes to the line) asks for the control when it is gone and its chip is not drawn yet.
+ */
+let standIn: Element | null = null;
+function standInStatus(): void {
+  focusStatusMenu();
+  standIn = document.activeElement;
+  // The person went elsewhere: nothing follows them.
+  standIn?.addEventListener("blur", () => (standIn = null), { once: true });
+}
+
 /** Puts the keyboard on the type control in the form it has now; when it gave way, on the type's chip, else the status. */
 export function focusTypeScope(): void {
   const scopes = [...document.querySelectorAll<HTMLElement>(SCOPE)];
@@ -52,7 +64,7 @@ export function focusTypeScope(): void {
     ),
   ].find(isSeen);
   if (control) control.focus();
-  else focusStatusMenu();
+  else standInStatus();
 }
 
 /** A type in the words of the column that holds it, so a tab and a cell never name one type two ways. */
@@ -113,10 +125,11 @@ export function TypeScope({
   // Given way: the chip that now says the type is drawn in this same change; back again, it is gone in the same change.
   useEffect(() => {
     const follows = fits ? returnsFocus : holdsFocus;
-    if (!follows.current) return;
+    const isHeldForIt = standIn !== null && standIn === document.activeElement;
+    if (!follows.current && !isHeldForIt) return;
     follows.current = false;
     // Several types keep their chip, and the keyboard on it.
-    if (fits && document.activeElement !== document.body) return;
+    if (fits && !isHeldForIt && document.activeElement !== document.body) return;
     focusTypeScope();
   }, [fits]);
   const onFocus = useCallback(() => {
