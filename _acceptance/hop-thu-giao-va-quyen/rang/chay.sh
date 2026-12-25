@@ -46,7 +46,7 @@ case "${1:-}" in
   E2) don_vi $M/people-http.test.ts $M/inbox-http.test.ts $M/assign-http.test.ts $M/relation-store.test.ts \
       src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts \
       && db giao-ai-thay giao-khoa giao-quyen-tim-moi bang-quyen bang-quyen-api && man quyen && pha E2 && pha trinh-duyet E2 ;;
-  E3) db giao-ai-thay giao-cho-ai && bash db/scripts/cach-ly.sh && man san-khac && pha E3 && pha trinh-duyet E3 ;;
+  E3) db giao-ai-thay giao-cho-ai giao-guong && bash db/scripts/cach-ly.sh && man san-khac && pha E3 && pha trinh-duyet E3 ;;
   E4) don_vi $M/assign-http.test.ts $I/assign-screen.test.tsx \
       && db giao-cho-ai && man giao && pha E4 && pha trinh-duyet E4 ;;
   E5) db giao-ai-thay khoa-ban-giao go-thanh-vien nhan-can-doi-nguoi-giu && man doi-tay && pha E5 && pha trinh-duyet E5 ;;

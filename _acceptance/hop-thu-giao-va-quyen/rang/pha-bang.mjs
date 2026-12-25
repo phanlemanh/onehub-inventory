@@ -16,6 +16,7 @@ const LIFE = db("giao-chuyen-that");
 const DOORS = db("giao-cua");
 const CALL = db("giao-xac-nhan");
 const LEFT = db("giao-nho-lien-he");
+const MIRROR = db("giao-guong");
 const UNTOLD = "the owner holds their messages, and nobody is told";
 
 const RIGHT_OF_TASK = "app.messaging_task_action(t.kind), e.conversation_id)";
@@ -154,6 +155,13 @@ export const BREAKS = [
     want: "assignee of another company",
     edits: [[M5, "where m.company_id = p_company and m.locked_at is null", "where m.locked_at is null"]],
     check: [GIVE, "to somebody who works here"],
+  },
+  {
+    of: "E3",
+    name: "a lookup of another brokerage can be tied to a contact here",
+    want: "one brokerage reads or changes something of the other",
+    edits: [[M6, "where t.id = p_task and t.company_id = v_company and t.requested_by", "where t.id = p_task and t.requested_by"]],
+    check: [MIRROR, "nothing of it is told to A"],
   },
   {
     of: "E4",
