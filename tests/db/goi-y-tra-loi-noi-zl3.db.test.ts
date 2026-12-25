@@ -68,14 +68,14 @@ describe("joined with ZL-3", () => {
     expect(await linesFor(w, "X", a.id), "read by who neither keeps nor was given").toBeUndefined();
     await give(w, a.talk, "X");
     expect(await linesFor(w, "X", a.id), "assignee cannot see the record").toEqual([a.unit.id]);
-    const asked = await by(w, "X").open(a.talk);
-    expect(asked.body.suggestion ?? null, "suggested to a non-keeper").toBeNull();
+    expect((await by(w, "X").open(a.talk)).status, "suggested to a non-keeper").toBe(403);
     // To read is all it gives: the same words offered by hand are refused, and end with the assignment.
     // The machine must point at the price of these words, or the reading is dropped and nothing is left to refuse.
     answers(fake, "PriceLowered", "3,9 tỷ");
     await a.says("Thôi chị bớt còn 3,9 tỷ");
     const { suggestion } = (await by(w, "LA").open(a.talk)).body;
     expect(suggestion, "nothing for the assignee to be refused").not.toBeNull();
+    expect((await by(w, "X").open(a.talk)).status, "suggested to a non-keeper").toBe(403);
     expect(
       (await by(w, "X").record(a.talk, pressOf(suggestion))).body,
       "a non-keeper is told another reason",

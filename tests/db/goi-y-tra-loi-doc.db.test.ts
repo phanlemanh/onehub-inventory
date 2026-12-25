@@ -1,6 +1,8 @@
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-1, AC-3, AC-6, AC-7, AC-8): the reading door, with a stand-in for Claude that
 // keeps every request. One reply is read once, by a keeper of a unit of that owner, only while the switch and the server's
 // marks stand, and never past the readings of the day; everything else is silence.
+import { randomUUID } from "node:crypto";
+
 import Anthropic from "@anthropic-ai/sdk";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +21,7 @@ import {
   coded,
   doors,
   LATER_MS,
+  neighbour,
   OF_A_REPLY,
   OPEN,
   offersIn,
@@ -91,6 +94,7 @@ describe("the reading", () => {
       "select max(seq) as seq from conversation_entries",
     );
     expect(mine!.under).toBe(Number(last!.seq));
+    expect(JSON.stringify(mine), "other keeper's listing leaked").not.toContain(x.code);
     // X keeps another unit of the same owner and the words name none: a choice, never one button.
     expect(mine!.offers).toEqual({
       kind: "pick",
@@ -108,7 +112,6 @@ describe("the reading", () => {
     });
     const theirs = offersIn((await by(w, "X").open(a.talk)).body.suggestion);
     expect(theirs.map((o) => [o.listingId, o.from])).toEqual([[x.id, 4_500_000_000]]);
-    expect(JSON.stringify(mine), "other keeper's listing leaked").not.toContain(x.code);
     expect([asked(), await callsToday(w)]).toEqual([1, 1]);
   });
 
@@ -307,20 +310,71 @@ describe("who has it read", () => {
     await a.says(LOWER);
     for (const who of ["TL", "CA", "BA"] as const)
       expect((await by(w, who).open(a.talk)).status, who).toBe(403);
-    // A list agent of this brokerage who keeps none of A's units, and one of another brokerage, find no such conversation.
+    // A list agent who keeps none of this owner's units finds no such conversation.
     expect((await by(w, "X").open(a.talk)).status).toBe(404);
-    expect((await doors(w, "Y", fake, { company: "B" }).open(a.talk)).status).toBe(403);
-    expect([asked(), await callsToday(w)]).toEqual([0, 0]);
-    // A team lead who is a list agent too and keeps one is a keeper like any other.
+    // One who leads a team too may read it, and keeps none of the units: the role does not stand in the way, the unit does.
     await w.db.owner.query(
       "update company_members set roles = '{TeamLead,ListAgent}' where user_id = $1",
       [w.id.TL],
     );
+    expect((await by(w, "TL").open(a.talk)).status, "suggested to a non-keeper").toBe(403);
+    expect([asked(), await callsToday(w)]).toEqual([0, 0]);
+    // A team lead who is a list agent too and keeps one is a keeper like any other.
     await coded(w, "TL", a.id);
     expect(
       offersIn((await by(w, "TL").open(a.talk)).body.suggestion),
       "keeper refused by role",
     ).toHaveLength(1);
+  });
+
+  it("somebody of the brokerage beside, who has all it takes there, finds, sets aside and records nothing here", async () => {
+    const w = await make("san_ben");
+    const a = await owner(w);
+    await a.says(LOWER);
+    const b = await neighbour(w, LOWER);
+    const y = doors(w, "Y", fake, { company: "B" });
+    expect((await y.open(a.talk)).status, "read across companies").toBe(404);
+    expect(asked(), "asked across companies").toBe(0);
+    const { suggestion } = (await by(w, "LA").open(a.talk)).body;
+    const press = pressOf(suggestion);
+    for (const [what, said] of [
+      ["opened", await y.open(a.talk)],
+      ["set aside", await y.dismiss(a.talk, suggestion!.id)],
+      ["set aside from their own", await y.dismiss(b.talk, suggestion!.id)],
+      [
+        "recorded with a unit they keep",
+        await y.record(a.talk, { ...press, listingId: b.unit.id }),
+      ],
+      ["read", await y.thread(a.id)],
+    ] as const) {
+      expect(said.status, `across companies: ${what}`).toBe(404);
+      expect(JSON.stringify(said.body), `across companies: ${what}`).not.toContain(a.unit.id);
+    }
+    // On a unit that is not theirs the answer is the same whether the unit is of this brokerage or of none at all.
+    const nowhere = { ...press, listingId: randomUUID() };
+    for (const talk of [a.talk, b.talk]) {
+      const said = await y.record(talk, press);
+      expect(said, "recorded across companies").toEqual({
+        status: 200,
+        body: { notRecorded: "not-keeper" },
+      });
+      expect(await y.record(talk, nowhere), "told which units there are").toEqual(said);
+    }
+    expect(await rows(w, "select 1 from owner_reply_records"), "recorded across companies").toEqual(
+      [],
+    );
+    // The same person, the same doors, one conversation of their own: everything is there for them, and none of it here.
+    const own = (await y.open(b.talk)).body.suggestion;
+    expect(
+      offersIn(own).map((o) => o.listingId),
+      "nothing for them at home either",
+    ).toEqual([b.unit.id]);
+    expect((await y.record(b.talk, pressOf(own))).body).toHaveProperty("recorded");
+    expect((await y.thread(b.id)).body.recorded.map((r) => r.listingId)).toEqual([b.unit.id]);
+    expect((await by(w, "LA").open(b.talk)).status, "read across companies").toBe(404);
+    expect((await by(w, "LA").record(a.talk, press)).body, "touched from B").toHaveProperty(
+      "recorded",
+    );
   });
 
   it("nothing in a conversation that may not be the owner's: a stranger, a number that changed", async () => {
@@ -337,7 +391,23 @@ describe("who has it read", () => {
       "select id from conversations where zalo_user = 'nguoi-la'",
     );
     expect((await by(w, "LA").open(stranger!.id)).status).toBe(404);
+    // Nor is it read for one who sees the stranger's conversation and may have a reply read.
+    await w.db.owner.query(
+      "update company_members set roles = '{TeamLead,ListAgent}' where user_id = $1",
+      [w.id.LA],
+    );
+    const seen = await as(w, "LA", (c) =>
+      c.query("select 1 from conversations where id = $1", [stranger!.id]),
+    );
+    expect(seen.rows, "the scene has nobody who sees the stranger").toHaveLength(1);
+    expect((await by(w, "LA").open(stranger!.id)).status, "suggested for a stranger").toBe(404);
     expect(asked()).toBe(0);
+    // The same words of the same owner, no longer in doubt.
+    await rows(w, "update conversations set phone_changed_at = null where id = $1", [a.talk]);
+    expect(
+      (await by(w, "LA").open(a.talk)).body.suggestion,
+      "nothing once it is open",
+    ).not.toBeNull();
   });
 
   it("set aside by one, it stays for the other, and does not come back", async () => {
@@ -371,6 +441,12 @@ describe("the switch", () => {
     expect(await la.open(a.talk), "reading on for a new company").toEqual(NOTHING);
     expect((await la.thread(a.id)).body).toMatchObject({ recorded: [], unkept: [] });
     expect([asked(), await rows(w, "select 1 from owner_reply_suggestions")]).toEqual([0, []]);
+    // Only the switch stood in the way of both.
+    await turn(w, true);
+    expect((await la.open(a.talk)).body.suggestion, "nothing once it is on").not.toBeNull();
+    await turn(w, false);
+    expect(await la.open(a.talk), "still suggested with reading off").toEqual(NOTHING);
+    await w.db.owner.query("delete from owner_reply_switches");
     expect((await by(w, "CA").reading()).body).toEqual({
       on: false,
       shut: null,
@@ -412,6 +488,8 @@ describe("the switch", () => {
     // The marks are back, the brokerage is off: nothing is read until its admin turns it on again.
     expect(await by(w, "LA").open(a.talk)).toEqual(NOTHING);
     expect(asked()).toBe(0);
+    await by(w, "CA").turn(true);
+    expect((await by(w, "LA").open(a.talk)).body.suggestion, "nothing once open").not.toBeNull();
   });
 
   it("the admin is told when the readings of the day are used up", async () => {
@@ -487,8 +565,12 @@ describe("what leaves", () => {
     const w = await make("da_go");
     const a = await owner(w);
     await a.says(LOWER);
+    const seen = async () =>
+      (await as(w, "LA", (c) => c.query("select 1 from conversations where id = $1", [a.talk])))
+        .rows.length;
+    expect(await seen(), "never LA's to read").toBe(1);
     await removeContact(w, a.id);
-    expect((await by(w, "LA").open(a.talk)).status).toBe(404);
+    expect([await seen(), (await by(w, "LA").open(a.talk)).status]).toEqual([0, 404]);
     expect([asked(), await callsToday(w)]).toEqual([0, 0]);
   });
 

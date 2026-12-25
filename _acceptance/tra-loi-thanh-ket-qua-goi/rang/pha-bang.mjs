@@ -6,7 +6,7 @@
 //   sql    a statement added after the last migration, for what cannot be broken in place
 //   check  [test file, a piece of the test's name]
 //   want   the words the failed assertion must say, on an answer the product gave: a break that makes it fall over is not seen
-//          (sap.ts of hop-thu-giao-va-quyen); or `stays: true`: ANOTHER LAYER still refuses, so the test stays green
+//          (sap.ts); or `stays: true`: ANOTHER LAYER still refuses, so the test stays green
 // Where two layers guard one thing there are three lines: each layer broken alone stays green, both broken turn red. A single
 // break that stays green would otherwise read as a test that measures nothing.
 const M = "src/modules/messaging";
@@ -23,7 +23,7 @@ const layers = ({ of, thing, one, two, also = {}, check, want }) => {
     { of, name: `${thing}: ${two.what} alone`, ...two, check, stays: true },
     {
       ...{ of, name: `${thing}: both layers`, check, want },
-      ...{ edits: both("edits"), rules: both("rules") },
+      ...{ edits: both("edits"), rules: both("rules"), sql: both("sql").join("\n") || undefined },
     },
   ];
 };
@@ -53,6 +53,11 @@ const KEEPER_HELD = [
 /** The two rules that keep the claim of a reading to who keeps a unit of the owner, without that part. */
 const CLAIMED_BY_ANYBODY = `drop policy owner_reply_suggestions_read_by_permission on owner_reply_suggestions;
 drop policy owner_reply_suggestions_insert_by_permission on owner_reply_suggestions;`;
+
+/** The rule that keeps a table to the company of the session, for everybody. */
+const ANY_COMPANY = (table, right) => `drop policy ${table}_${right} on ${table};
+create policy ${table}_${right} on ${table} for ${right === "insert" ? "insert with check" : "select using"} (true);`;
+const BESIDE = [db("bang"), "somebody of the brokerage beside reads no row"];
 
 export const BREAKS = [
   // ---- E1 -------------------------------------------------------------------------------------------------------------
@@ -221,6 +226,13 @@ export const BREAKS = [
     edits: [[`${REPLY}/record.ts`, '    { source: "ZaloMessage" },\n', ""]],
     check: [db("ghi"), "nothing pressed, nothing written"],
     want: "source lost",
+  },
+  {
+    of: "E4",
+    name: "setting a suggestion aside is lost with the page",
+    edits: [[`${UI}/reply-feed.ts`, '"POST", about, true)', '"POST", about)']],
+    check: [unit("khoi.test.tsx"), "sets the suggestion aside for good"],
+    want: "lost with the page",
   },
   // ---- E5 -------------------------------------------------------------------------------------------------------------
   {
@@ -423,6 +435,55 @@ export const BREAKS = [
     check: [db("bang"), "every person × five tables"],
     want: "row level security missing",
   },
+  // Between two brokerages. A list agent beside who leads a team there reads every conversation there is but for the company, and
+  // what was recorded from it: one rule each. The messages stand behind the conversation too, the readings behind the unit kept.
+  {
+    of: "E8",
+    name: "a conversation is read from the brokerage beside",
+    sql: ANY_COMPANY("conversations", "read"),
+    check: BESIDE,
+    want: "read across companies: conversations",
+  },
+  {
+    of: "E8",
+    name: "the messages are read from the brokerage beside: the company alone",
+    sql: ANY_COMPANY("conversation_entries", "read"),
+    check: BESIDE,
+    stays: true,
+  },
+  {
+    of: "E8",
+    name: "the messages are read from the brokerage beside: the conversation too",
+    sql: `${ANY_COMPANY("conversation_entries", "read")}\n${ANY_COMPANY("conversations", "read")}`,
+    check: BESIDE,
+    want: "read across companies: conversations: conversation_entries",
+  },
+  {
+    of: "E8",
+    name: "what was recorded is read from the brokerage beside",
+    sql: ANY_COMPANY("owner_reply_records", "read"),
+    check: BESIDE,
+    want: "read across companies: owner_reply_records",
+  },
+  ...layers({
+    of: "E8",
+    thing: "a reading is read from the brokerage beside",
+    one: { what: "the company", sql: ANY_COMPANY("owner_reply_suggestions", "read") },
+    two: {
+      what: "the unit kept",
+      sql: "drop policy owner_reply_suggestions_read_by_permission on owner_reply_suggestions;",
+    },
+    check: BESIDE,
+    want: "read across companies: owner_reply_suggestions",
+  }),
+  ...layers({
+    of: "E8",
+    thing: "a call result is recorded from the brokerage beside",
+    one: { what: "the company", sql: ANY_COMPANY("owner_reply_records", "insert") },
+    two: { what: "the unit kept", rules: [KEEPER_HELD] },
+    check: BESIDE,
+    want: "written across companies",
+  }),
   // With both gone the unit is still not among the person's own when the offers are worked out: nothing is written. What can be seen,
   // and what is pinned, is that the person is told another reason; a record that is really written is the next break.
   ...layers({

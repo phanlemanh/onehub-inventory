@@ -147,6 +147,8 @@ export default defineConfig({
       NEXT_TSCONFIG: join(TSCONFIG_DIR, "tsconfig.json"),
       AUTH_SECRET: "e2e-only-secret",
       MESSAGING_SERVICE_KEY: SERVICE_KEY,
+      // As in playwright.config.ts: at the bottom right it lies over the save button of a panel and takes the click.
+      E2E_DEV_INDICATOR: "off",
       LOGIN_CODE_OUTBOX: OUTBOX,
       CLAUDE_MODEL: MODEL,
       ANTHROPIC_API_KEY: "made-up",

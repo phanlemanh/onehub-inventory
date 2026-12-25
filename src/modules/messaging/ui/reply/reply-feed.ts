@@ -282,9 +282,9 @@ export class ReplyFeed {
     if (!suggestion || press) return;
     this.aside.add(suggestion.id);
     this.show({ suggestion: null, refused: null, before: null });
-    const answer = await this.of.ask(`${this.path}/dismiss`, "POST", {
-      suggestionId: suggestion.id,
-    });
+    // It is gone from the screen at once, so a person may well leave before the answer: the request goes on without the page.
+    const about = { suggestionId: suggestion.id };
+    const answer = await this.of.ask(`${this.path}/dismiss`, "POST", about, true);
     if (answer.ok || !this.live) return;
     this.aside.delete(suggestion.id);
     this.of.onNotDismissed();

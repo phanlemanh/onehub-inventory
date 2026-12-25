@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 import { give, hidden, letGo, openTalk, pagesOf, type Scenes, writes } from "./giao-san";
-import { another, door, enter, entryOf, openInbox, PHONE } from "./hop-thu-san";
+import { door, enter, entryOf, openInbox, PHONE } from "./hop-thu-san";
 import {
   askDoor,
   callsOf,
@@ -22,6 +22,7 @@ import {
   said,
   says,
   seller,
+  turn,
   turnedAway,
   ty,
 } from "./goi-y-tra-loi-san";
@@ -35,6 +36,7 @@ const lowers = (w: Desk) => w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ
 /** The door records nothing for them, in whatever way it says so. */
 async function refused(page: Page, talk: string, body: object, who: string) {
   const said = await recordDoor(page, talk, { ...body, requestId: randomUUID() });
+  expect(said.status, `the door fell over for ${who}: ${said.text}`).toBeLessThan(500);
   const no = turnedAway(said.status) || said.body["notRecorded"] === "not-keeper";
   expect(no, `recorded on another listing by ${who}: ${said.status} ${said.text}`).toBe(true);
 }
@@ -44,8 +46,17 @@ scene("E8 · sáu loại người không giữ căn", 600_000, async (page, w, b
   const a = await seller(w, 1, "S1.01-0905");
   lowers(w);
   const id = await said(w, a, "Căn để 4 tỷ 1 nhé em");
-  const { agent: N } = await w.neighbour();
+  const { agent: N, companyId: beside } = await w.neighbour();
   const pages = await pagesOf(browser, page, { G, D, E, F, Q, K, N });
+  // The other brokerage reads replies too: with reading off its door says «nothing» to everything, and proves nothing.
+  const off = await askDoor(pages.N, id);
+  expect(off.text, "the other brokerage learned something").toBe('{"suggestion":null}');
+  await turn({ ...w, companyId: beside }, true);
+  // Leading a team there as well, N reads every conversation there is: only the company stands between N and this one.
+  await w.owner.query(
+    "update company_members set roles = '{ListAgent,TeamLead}' where company_id = $1 and user_id = $2",
+    [beside, N.id],
+  );
   await give(page, w, id, F.id);
   // They look first, so that a call to the machine could only be theirs.
   const others = ["E", "F", "G", "Q", "K", "N"] as const;
@@ -54,9 +65,12 @@ scene("E8 · sáu loại người không giữ căn", 600_000, async (page, w, b
     await expect(entryOf(pages[who], "để 4 tỷ 1"), who).toBeVisible({ timeout: LOOKED_MS });
     await nothingOffered(pages[who], w, `suggested to a non-keeper: ${who}`);
   }
+  // Who may read the conversation is told that it is not theirs to record. A list agent who may not, here or in the other
+  // brokerage, finds no such conversation: N answered 403 would mean that the row of this company was seen.
+  const answer = { E: 404, F: 403, G: 403, Q: 403, K: 403, N: 404 } as const;
   for (const who of others) {
     const { status, text } = await askDoor(pages[who], id);
-    expect([403, 404], `suggested to a non-keeper: ${who} ${text}`).toContain(status);
+    expect(status, `suggested to a non-keeper: ${who} ${text}`).toBe(answer[who]);
   }
   expect(w.machine.requests, "read for somebody who keeps no unit").toEqual([]);
 
@@ -66,6 +80,11 @@ scene("E8 · sáu loại người không giữ căn", 600_000, async (page, w, b
     return pressBody(pages.D, id);
   });
   for (const who of others) await refused(pages[who], id, body, who);
+  // Now that there is something to be shown, nobody of them is shown it either.
+  for (const who of others)
+    expect((await askDoor(pages[who], id)).status, `suggested to a non-keeper: ${who}`).toBe(
+      answer[who],
+    );
   expect(await callsOf(w, a.listing)).toEqual([]);
   expect(w.machine.requests).toHaveLength(1);
 
@@ -174,7 +193,7 @@ scene("E8 · dòng «Đã ghi» không mang ghi chú hay giá đáy", 600_000, a
 scene("E8 · căn chưa ai giữ", 600_000, async (page, w, browser) => {
   const { D, F, G, Q } = w;
   const a = await seller(w, 1, "S1.01-0905");
-  await w.unit(D, "S1.01-1203", [a.contactId], { price: ty(9) });
+  await w.unit(D, "S1.01-1203", [a.contactId], { price: ty(5) });
   await letGo(w, a.listing);
   lowers(w);
   const id = await said(w, a, "Căn để 4 tỷ 1 nhé em");
@@ -196,17 +215,13 @@ scene("E8 · căn chưa ai giữ", 600_000, async (page, w, browser) => {
     );
     await expect(log.locator("button:disabled, [aria-disabled=true]"), who).toHaveCount(0);
     await expect(offer(theirs), who).toHaveCount(0);
-    const press = {
-      ...{ suggestionId: randomUUID(), listingId: a.listing, version: 1 },
-      ...{ as: "offered", outcome: "PriceLowered", price: ty(4.1) },
-    };
-    const { status, body, text } = await recordDoor(theirs, id, {
-      ...press,
-      requestId: randomUUID(),
-    });
-    expect(turnedAway(status) || "notRecorded" in body, `${who}: ${text}`).toBe(true);
   }
   expect(w.machine.requests, "read for a unit nobody keeps").toEqual([]);
+  // D has it read for the unit they keep: with a suggestion that is there, the unit nobody keeps is still nobody's to record.
+  const ofD = await pressBody(pages.D, id);
+  for (const who of ["D", "F", "G", "Q"] as const)
+    await refused(pages[who], id, { ...ofD, listingId: a.listing, price: ty(4.1) }, who);
+  expect(await callsOf(w, a.listing), "recorded on a unit nobody keeps").toEqual([]);
   // D keeps another unit of the owner and was not given the conversation.
   const told = await door(pages.D, "GET", `/conversations/${id}`);
   expect(told.status, told.text).toBe(200);
@@ -221,8 +236,8 @@ scene("E8 · căn chưa ai giữ", 600_000, async (page, w, browser) => {
   expect(await callsOf(w, a.listing)).toHaveLength(1);
 });
 
-scene("E8 · người lạ và cuộc đang khoá gửi", 600_000, async (page, w, browser) => {
-  const { D, G } = w;
+scene("E8 · người lạ và cuộc đang khoá gửi", 600_000, async (page, w) => {
+  const { D } = w;
   const a = await seller(w, 1, "S1.01-0905");
   lowers(w);
   const stranger = hidden(w, "zalo-la", PHONE(9));
@@ -237,12 +252,13 @@ scene("E8 · người lạ và cuộc đang khoá gửi", 600_000, async (page, 
   await enter(page, D.email, a);
   await expect(entryOf(page, "để 4 tỷ 1")).toBeVisible();
   await nothingOffered(page, w, "suggested in a locked conversation");
-  const lead = await another(browser, page, G.email);
-  await openTalk(lead, unknown);
-  await expect(entryOf(lead, "để 4 tỷ 1")).toBeVisible();
-  await nothingOffered(lead, w, "suggested for a stranger");
-  const asked = await askDoor(lead, unknown);
-  expect(turnedAway(asked.status), `${asked.status} ${asked.text}`).toBe(true);
+  // Leading a team too, D reads the stranger's conversation, and is still one for whom a reply is read.
+  await w.leads(D, true);
+  await openTalk(page, unknown);
+  await expect(entryOf(page, "để 4 tỷ 1")).toBeVisible();
+  await nothingOffered(page, w, "suggested for a stranger");
+  const asked = await askDoor(page, unknown);
+  expect(asked.status, `suggested for a stranger: ${asked.text}`).toBe(404);
   expect(w.machine.requests, "suggested in a locked conversation").toEqual([]);
 
   await lock(false);

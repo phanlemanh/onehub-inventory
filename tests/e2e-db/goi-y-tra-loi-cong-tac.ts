@@ -154,48 +154,76 @@ if (MARKED) {
   scene("E7 · đúng những chữ rời khỏi sàn", 420_000, async (page, w) => {
     const P = await w.person("ListAgent", "Quyên");
     const a = await seller(w, 1, "S1.01-0905", { keeper: P, name: "Hằng" });
+    const b = await seller(w, 2, "S1.01-0906", { keeper: P, name: "Hạnh" });
     await w.owner.query(
       `insert into owner_calls (company_id, listing_id, outcome, note, caller_user_id, caller_roles, called_at)
        values ($1, $2, 'Talked', 'chuoi-ghi-chu-noi-bo', $3, '{ListAgent}', now() - interval '3 days')`,
       [w.companyId, a.listing, P.id],
     );
     w.reads({ "4.100.000.000": ["PriceLowered", "4.100.000.000"] });
-    await said(w, a, "chuoi-tin-hom-truoc");
-    await enter(page, P.email, a);
-    await until(() => w.machine.requests.length === 1, "never read", LOOKED_MS);
-    await send(page, "Chị Hằng ơi, chị để giá bao nhiêu ạ?");
-    await until(
-      async () =>
-        (await w.entries(a.contactId)).some((e) => e.kind === "out" && e.delivery === "delivered"),
-      "the question was not sent",
-      LOOKED_MS,
-    );
-    const HIDDEN = [
-      ...["0900000001", "0900.000.001", "0900 000 001", "+84 900 000 001"],
-      ...["1234567890123", "ten@example.test", "example.test/a?b=1", "Hằng", "Quyên"],
-    ];
-    const lines = [
-      "Chị Hằng đây em Quyên, số chị 0900000001 hay 0900.000.001, 0900 000 001, +84 900 000 001",
-      "stk 1234567890123, thư ten@example.test, xem https://example.test/a?b=1",
-      "Đăng giá 4.100.000.000 nhé",
-    ];
-    for (const hidden of HIDDEN)
-      expect(lines.join("\n"), `${hidden} was never written`).toContain(hidden);
-    await said(w, a, ...lines);
-    await openInbox(page, a);
-    await expect(offer(page)).toContainText("Hạ giá: 4,2 tỷ còn 4,1 tỷ", { timeout: LOOKED_MS });
+    const PRICE = "Đăng giá 4.100.000.000 nhé";
+    // No letter and number side by side in the link: that reads as the name of a tower, and a reply about another unit is silent.
+    const OTHERS = ["ten@example.test", "example.test/xem-nha", "Quyên"];
+    const NEVER = ["chuoi-tin-hom-truoc", "chuoi-ghi-chu-noi-bo", "S1.01-090", a.user, b.user];
 
-    expect(w.machine.requests).toHaveLength(2);
-    const last = w.machine.requests[1]!;
-    const sent = wordsIn(last);
-    expect(sent.asked, "the question before it is missing").toContain("giá bao nhiêu");
-    expect(sent.said.join("\n"), "the price did not get through").toContain("4.100.000.000");
-    for (const hidden of [
-      ...HIDDEN,
-      ...["chuoi-tin-hom-truoc", "chuoi-ghi-chu-noi-bo", "S1.01-0905", a.user],
-    ])
-      expect(last.raw, `personal data left the company: ${hidden}`).not.toContain(hidden);
-    expect(JSON.stringify(sent).length).toBeLessThanOrEqual(2_000);
+    /** Asks the owner of `who`, has them answer with these lines, and gives what left the company for it. */
+    const answered = async (who: typeof a, hidden: string[], lines: string[]) => {
+      const before = w.machine.requests.length;
+      await said(w, who, "chuoi-tin-hom-truoc");
+      await openInbox(page, who);
+      await until(() => w.machine.requests.length === before + 1, "never read", LOOKED_MS);
+      await send(page, "Chị ơi, chị để giá bao nhiêu ạ?");
+      await until(
+        async () =>
+          (await w.entries(who.contactId)).some(
+            (e) => e.kind === "out" && e.delivery === "delivered",
+          ),
+        "the question was not sent",
+        LOOKED_MS,
+      );
+      for (const words of hidden)
+        expect(lines.join("\n"), `${words} was never written`).toContain(words);
+      await said(w, who, ...lines);
+      await openInbox(page, who);
+      await until(() => w.machine.requests.length === before + 2, "never read again", LOOKED_MS);
+      const last = w.machine.requests.at(-1)!;
+      const sent = wordsIn(last);
+      expect(sent.asked, "the question before it is missing").toContain("giá bao nhiêu");
+      for (const words of [...hidden, ...NEVER])
+        expect(last.raw, `personal data left the company: ${words}`).not.toContain(words);
+      expect(JSON.stringify(sent).length).toBeLessThanOrEqual(2_000);
+      return sent.said.join("\n");
+    };
+
+    await enter(page, P.email);
+    // A word that names an account: no long number leaves at all, the price as little as the account and the phones.
+    const PHONES = ["0900000001", "0900.000.001", "0900 000 001", "+84 900 000 001"];
+    const shut = await answered(
+      a,
+      [...PHONES, ...OTHERS, "1234567890123", "Hằng"],
+      [
+        "Chị Hằng đây em Quyên, số chị 0900000001 hay 0900.000.001, 0900 000 001, +84 900 000 001",
+        "stk 1234567890123, thư ten@example.test, xem https://example.test/xem-nha",
+        PRICE,
+      ],
+    );
+    expect(shut, "a long number left beside an account").not.toMatch(/\d(?:[ .-]?\d){5}/);
+    expect(shut, "the words around it did not get through").toContain("Đăng giá");
+    await nothingOffered(page, w, "a price nobody read was offered");
+
+    // Another owner, whose lines name no account: the price is read whole, and everything else stays here all the same.
+    const open = await answered(
+      b,
+      [...OTHERS, "0900000002", "Hạnh"],
+      [
+        "Chị Hạnh đây em Quyên, số chị 0900000002",
+        "thư ten@example.test, xem https://example.test/xem-nha",
+        PRICE,
+      ],
+    );
+    expect(open, "the price did not get through").toContain("4.100.000.000");
+    await expect(offer(page)).toContainText("Hạ giá: 4,2 tỷ còn 4,1 tỷ", { timeout: LOOKED_MS });
+    expect(w.machine.requests, "sent more often than read").toHaveLength(4);
   });
 } else {
   const SHUT = MEASURED

@@ -1,7 +1,7 @@
 // The machine may refuse, fail, say nothing or be used up: the messages stand there as if it were not (row ZL-6, E6), through the
 // screen. A server with no key is measured in tests/goi-y-tra-loi-goi-may.test.ts and tests/db/goi-y-tra-loi-doc.db.test.ts, for
 // the dev server of this run has one.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
 
 import type { Scenes } from "./giao-san";
 import { another, enter, entryOf, openInbox, rowOf, send } from "./hop-thu-san";
@@ -21,6 +21,7 @@ import {
   spend,
   turn,
   ty,
+  wordsIn,
 } from "./goi-y-tra-loi-san";
 import { until } from "./zalo-san";
 
@@ -140,26 +141,55 @@ scene(
     await rowOf(page, owners[0]!).click();
     await expect(entryOf(page, words(0))).toBeVisible();
     const times: Record<string, number[]> = {};
-    let asked = 0;
+    /** Of which conversations the machine was asked, in turn. */
+    const read = () => [
+      ...new Set(w.machine.requests.map((one) => /lần \d+/.exec(wordsIn(one).said.join(" "))?.[0])),
+    ];
+    const asked: string[] = [];
+    // What the page itself asks of the suggestion, and has no answer to yet.
+    const open: Request[] = [];
+    let ended = 0;
+    const done = (one: Request) => {
+      const at = open.indexOf(one);
+      if (at < 0) return;
+      open.splice(at, 1);
+      ended += 1;
+    };
+    page.on("request", (one) => {
+      if (one.method() === "POST" && /\/conversations\/[^/]+\/reply$/.test(one.url()))
+        open.push(one);
+    });
+    page.on("requestfinished", done);
+    page.on("requestfailed", done);
     for (const [i, way] of turns.entries()) {
       const n = i + 1;
       await spend(w, WAYS[way] === "spent" ? 200 : 1);
       await turn(w, way !== "off");
+      const before = ended;
       const from = performance.now();
       await rowOf(page, owners[n]!).click();
       await expect(entryOf(page, words(n))).toBeVisible({ timeout: LOOKED_MS });
       (times[way] ??= []).push(performance.now() - from);
       if (way !== "off" && way !== "used up") {
-        asked += 1;
-        await until(
-          () => w.machine.requests.length === asked,
-          `the machine was not asked: ${way}`,
-          LOOKED_MS,
-        );
+        asked.push(`lần ${n}`);
+        await expect
+          .poll(read, { message: `not asked, or asked for another: ${way}`, timeout: LOOKED_MS })
+          .toEqual(asked);
       }
+      // What the page asks while there is nothing to spend is answered before the readings of the day are given back.
+      else
+        await expect
+          .poll(() => [open.length, ended > before], {
+            message: `the page still waits for an answer: ${way}`,
+            timeout: LOOKED_MS,
+            intervals: [500],
+          })
+          .toEqual([0, true]);
       await quiet(page, `${way}, opened ${n}`);
     }
-    expect(w.machine.requests, "asked while off or used up").toHaveLength(asked);
+    expect(read(), "asked while off or used up").toEqual(asked);
+    // The dev server mounts a page twice, and the second one asks again where the first reading failed. Never a third time.
+    expect(w.machine.requests.length, "asked too often").toBeLessThanOrEqual(2 * asked.length);
     const middle = (of: number[]) => [...of].sort((x, y) => x - y)[Math.floor(of.length / 2)]!;
     const said = Object.entries(times).map(([way, of]) => [way, Math.round(middle(of))] as const);
     console.log(`E6: ${said.map(([way, ms]) => `${way} ${ms} ms`).join(", ")}`);
@@ -211,11 +241,15 @@ scene("E6 · hai mươi cuộc mở cùng lúc khi còn một lượt", 600_000,
   }
   const talks = () =>
     w.rows<{ id: string }>(
-      `select v.id from conversations v where v.company_id = $1
+      `select v.id from conversations v where v.company_id = $1 and v.contact_id is not null
           and exists (select 1 from conversation_entries e where e.conversation_id = v.id and e.kind = 'in')`,
       [w.companyId],
     );
-  await until(async () => (await talks()).length === MANY, "message lost", LOOKED_MS);
+  await until(
+    async () => (await talks()).length === MANY,
+    "an owner was not recognised",
+    LOOKED_MS,
+  );
   await w.pass(25);
   await enter(page, w.D.email);
   await spend(w, 199);
@@ -242,13 +276,17 @@ scene("E6 · hai người mở cùng một câu trả lời", 300_000, async (pa
 
 scene("E6 · một loạt tin có hai lần ngừng thì đọc hai lần", 420_000, async (page, w) => {
   const a = await seller(w, 1, "S1.01-0905");
-  w.reads({ "chưa quyết": ["none"], "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  // The second reading has the whole reply, the first words with it: what they came to in the end is looked for first.
+  w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"], "chưa quyết": ["none"] });
   const id = await said(w, a, "Chào em", "Chị còn chưa quyết");
   await enter(page, w.D.email, a);
   await ended(w, id, "none", "never read");
   await said(w, a, "Chị nghĩ rồi", "căn này", "để 4 tỷ 1 nhé");
   await openInbox(page, a);
   await expect(offer(page)).toContainText("Hạ giá: 4,2 tỷ còn 4,1 tỷ", { timeout: LOOKED_MS });
-  expect(w.machine.requests).toHaveLength(2);
+  expect(w.machine.requests.map((one) => wordsIn(one).said)).toEqual([
+    ["Chào em", "Chị còn chưa quyết"],
+    ["Chào em", "Chị còn chưa quyết", "Chị nghĩ rồi", "căn này", "để 4 tỷ 1 nhé"],
+  ]);
   expect(await counted(w), "over the daily cap").toBe(2);
 });

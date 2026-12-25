@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The red side of the measures of tra-loi-thanh-ket-qua-goi. Each line of pha-bang.mjs changes the product in a copy of the tree and
 // runs the one test that guards against it: a break is seen when the run is red, the failed assertion says the pinned words and the
-// product answered instead of falling over (sap.ts of ZL-3); a break of one layer of two when the run is green and did run. The copy lives in the system's temporary folder and is removed at the end;
+// product answered instead of falling over (sap.ts); a break of one layer of two when the run is green and did run. The copy lives in the system's temporary folder and is removed at the end;
 // neither the working tree nor a migration of the repository is touched.
 //   node pha.mjs E5 [E7…]          every break of these evals; DB_LANE and DB_PORT name the lane of Postgres
 //   node pha.mjs nhe E5 [E7…]      only those whose test needs no database
@@ -22,8 +22,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
-import { assertionsWith, fellOver, misread } from "../../hop-thu-giao-va-quyen/rang/sap.ts";
+import { assertionsWith, fellOver, misread } from "./sap.ts";
 import { BREAKS } from "./pha-bang.mjs";
 import { broken, lastOf } from "./pha-di-tru.mjs";
 
@@ -94,11 +95,13 @@ async function fit() {
   const { BROWSER_BREAKS } = await import("./pha-bang-trinh-duyet.mjs");
   for (const one of BROWSER_BREAKS)
     look(`(trinh-duyet) ${one.of} ${one.name}`, () => {
-      changed(ROOT, one);
+      // A rule of the database is broken where the scene runs: Postgres itself says there when it does not hold it.
+      if (one.edits.length > 0) changed(ROOT, one);
+      else if (!one.sql) throw new Error("breaks nothing");
       const [file, start] = one.scene;
       const text = namesIn(`tests/e2e-db/goi-y-tra-loi-${file}.ts`);
       if (text.split(`"${start}`).length !== 2) throw new Error(`${file}: no one scene starts with «${start}»`);
-      if (!text.includes(one.want)) throw new Error(`${file} never says «${one.want}»`);
+      if (!one.want.split(": ").every((part) => text.includes(part))) throw new Error(`${file} never says «${one.want}»`);
     });
   // What evals.yaml says a measure turns red with, one break of that very eval has to be seen by. E10 pins its own in chay.sh.
   const evals = readFileSync(join(ROOT, RANG, "../evals.yaml"), "utf8").split(/^ {2}- id: /m).slice(1);
@@ -150,6 +153,13 @@ function breakIn(dir, one) {
   return whole;
 }
 
+/** The part of a run's output that tells its failures: the list of failed tests. */
+function failures(out) {
+  const plain = stripVTControlCharacters(out);
+  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) /m);
+  return start < 0 ? "" : plain.slice(start);
+}
+
 /** What the failed assertions say, for whoever reads the log: their first line, and what they got that they should not have. */
 const saidRed = (out) =>
   out
@@ -166,9 +176,15 @@ function seen({ want, stays, name, check: [file, only] }, dir, env) {
     console.log(`${name}: still refused, by the other layer`);
     return true;
   }
-  const pinned = want && r.status !== 0 ? assertionsWith(r.out, want) : [];
-  if (pinned.some((said) => !fellOver(said))) {
-    console.log(`${name}: red with «${want}»`);
+  if (r.out.includes("migrate.sh ")) {
+    console.error(`${name}: THE DATABASE DOES NOT TAKE THE BREAK\n${r.out.match(/^.*(?:ERROR|lỗi).*$/gm)?.slice(0, 4).join("\n") ?? ""}`);
+    return false;
+  }
+  const pinned = want && r.status !== 0 ? assertionsWith(failures(r.out), want) : [];
+  const real = pinned.find((said) => !fellOver(said));
+  if (real !== undefined) {
+    // In its own words, so that whoever reads the log can judge again whether the product answered or fell over.
+    console.log(`${name}: red with «${want}»\n${real.replace(/^/gm, "    | ")}`);
     return true;
   }
   if (pinned.length > 0) {

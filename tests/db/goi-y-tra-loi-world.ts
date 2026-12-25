@@ -19,7 +19,9 @@ import type { Person, World } from "./bang-quyen-world";
 import {
   as,
   bring,
+  connect,
   contact,
+  HASH_2,
   inbox,
   message,
   one,
@@ -37,14 +39,20 @@ export async function replyWorld(suffix: string): Promise<World> {
   await turn(w, true);
   return w;
 }
-export const turn = (w: World, on: boolean) =>
-  as(w, "CA", (c) =>
-    c.query(
-      `insert into owner_reply_switches (company_id, reading, changed_by, changed_name) values ($1, $2, $3, '[Tên]')
-       on conflict (company_id) do update set reading = excluded.reading, changed_by = excluded.changed_by`,
-      [w.A, on, w.id.CA],
-    ),
+export const turn = (w: World, on: boolean, company: Company = "A") => {
+  const admin = company === "A" ? "CA" : "Y";
+  return as(
+    w,
+    admin,
+    (c) =>
+      c.query(
+        `insert into owner_reply_switches (company_id, reading, changed_by, changed_name) values ($1, $2, $3, '[Tên]')
+         on conflict (company_id) do update set reading = excluded.reading, changed_by = excluded.changed_by`,
+        [w[company], on, w.id[admin]],
+      ),
+    company,
   );
+};
 
 let codes = 1000;
 interface Unit {
@@ -112,6 +120,28 @@ export async function owner(w: World, keeps: Unit = {}) {
     says: async (text: string, more: Parameters<typeof message>[3] = {}) =>
       bring(w, await message(w, user, text, more)),
   };
+}
+
+/**
+ * The brokerage beside has all that this one has: its own Zalo account, reading on, and Y, who keeps a unit of an owner who
+ * wrote `text` and leads a team, so that Y reads every conversation there is. Whatever Y does not find in A is kept from them by the
+ * company alone, not by a role, a unit or a switch.
+ */
+export async function neighbour(w: World, text: string) {
+  await connect(w, HASH_2, "B");
+  await turn(w, true, "B");
+  await w.db.owner.query(
+    "update company_members set roles = '{ListAgent,TeamLead}' where company_id = $1 and user_id = $2",
+    [w.B, w.id.Y],
+  );
+  numbers += 1;
+  const phone = `09000${String(numbers).padStart(5, "0")}`;
+  const user = `chu-${numbers}`;
+  const id = await contact(w, [phone], "B");
+  const unit = await coded(w, "Y", id, { company: "B" });
+  const talk = await recognise(w, "Y", id, phone, user, "B");
+  await bring(w, await message(w, user, text, { account: HASH_2 }, "B"));
+  return { id, unit, talk };
 }
 
 /** What the machine will answer from now on. */

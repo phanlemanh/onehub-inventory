@@ -20,13 +20,21 @@ xanh() { "$@" || { echo "RED: $*" >&2; fail=1; }; }
 # do_ CMD…: the red side. With a red test above it would prove nothing, and it takes the longest.
 do_() { if [ "$fail" -ne 0 ]; then echo "not run, a test above is red: $*" >&2; else xanh "$@"; fi; }
 
+# co FILE…: every one is there. vitest passes over a path that is not, runs the others and ends with 0.
+co() {
+  local file missing=0
+  for file in "$@"; do [ -f "$file" ] || { echo "NO SUCH TEST FILE: $file" >&2; missing=1; }; done
+  return "$missing"
+}
+
 # don_vi FILE…: unit tests, with no database to reach. db NAME…: tests/db/goi-y-tra-loi-NAME.db.test.ts. man NAME:
 # tests/e2e-db/goi-y-tra-loi-NAME.spec.ts at 1440. Each one is a single command, whose status is the function's.
-don_vi() { DATABASE_URL= npx vitest run --coverage.enabled=false "$@"; }
-db() { npx vitest run -c vitest.db.config.ts $(printf 'tests/db/goi-y-tra-loi-%s.db.test.ts ' "$@"); }
+don_vi() { co "$@" && DATABASE_URL= npx vitest run --coverage.enabled=false "$@"; }
+csdl() { co "$@" && npx vitest run -c vitest.db.config.ts "$@"; }
+db() { csdl $(printf 'tests/db/goi-y-tra-loi-%s.db.test.ts ' "$@"); }
 man() { npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/goi-y-tra-loi-$1.spec.ts"; }
 # The files of other rows that name every door, action or table one by one, with those of this row now among them.
-db_chung() { npx vitest run -c vitest.db.config.ts $(printf 'tests/db/%s.db.test.ts ' "$@"); }
+db_chung() { csdl $(printf 'tests/db/%s.db.test.ts ' "$@"); }
 man_chung() { npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/$1.spec.ts"; }
 # The same with the marks the repository holds, and not those of the tests: what is handed over.
 man_khong_dau() { E2E_OWNER_REPLY_MARKS= npx playwright test -c playwright.db.config.ts --project=1440 "tests/e2e-db/goi-y-tra-loi-$1.spec.ts"; }
@@ -144,6 +152,8 @@ case "${1:-}" in
   # The sample pages open without a sign-in only when no database is named.
   E11)
     xanh don_vi $T-chu.test.ts $T-khoi.test.tsx src/modules/messaging/ui/reading-switch.test.tsx tests/link-types.test.ts tests/ghi-cuoc-goi-mo-hinh.test.ts
+    # The App Shell loads the doors of the inbox, and with them those of this row.
+    xanh don_vi tests/mot-lan-doc.test.tsx tests/bang-hang-khong-du-quyen.test.tsx tests/bang-hang-khong-du-quyen-doi-chung.test.tsx
     xanh trang_mau tests/e2e/goi-y-tra-loi.spec.ts
     xanh man cong-tac
     xanh man_khong_dau cong-tac

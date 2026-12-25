@@ -414,6 +414,10 @@ describe("the right unit, by the right person", () => {
         ).toEqual([]);
       expect(body, `another reason is told: ${what}`).toEqual(answer);
     }
+    // The press they were all made from, by the same person on the right unit.
+    expect((await la.record(a.talk, of)).body, "the right press is refused").toHaveProperty(
+      "recorded",
+    );
   });
 
   it("each keeper records their own unit from one reply; who keeps none is refused, whatever their role", async () => {
@@ -427,9 +431,7 @@ describe("the right unit, by the right person", () => {
     expect([press.LA!.listingId, press.X!.listingId]).toEqual([a.unit.id, theirs.id]);
     for (const who of ["TL", "CA", "BA"] as const)
       expect((await doors(w, who, fake).record(a.talk, press.LA!)).status, who).toBe(403);
-    expect((await doors(w, "Y", fake, { company: "B" }).record(a.talk, press.LA!)).status).toBe(
-      403,
-    );
+    // Somebody of the brokerage beside, who may record there: tests/db/goi-y-tra-loi-doc.db.test.ts, «somebody of the brokerage beside».
     for (const who of ["X", "LA"] as const)
       expect((await doors(w, who, fake).record(a.talk, press[who]!)).body).toHaveProperty(
         "recorded",

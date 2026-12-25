@@ -115,9 +115,9 @@ scene("E1 · một lần đọc cho mọi người và mọi màn", 420_000, asy
   await openInbox(theirPage, a);
   await expect(entryOf(theirPage, "để 4 tỷ 1")).toBeVisible();
   await nothingOffered(theirPage, w, "other keeper's listing leaked");
-  expect((await askDoor(theirPage, id)).text, "other keeper's listing leaked").not.toContain(
-    a.listing,
-  );
+  const toE = await askDoor(theirPage, id);
+  expect(toE.status, toE.text).toBe(200);
+  expect(toE.text, "other keeper's listing leaked").not.toContain(a.listing);
   expect(theirs).toBeTruthy();
   await page.reload();
   await expect(offer(page)).toBeVisible({ timeout: LOOKED_MS });

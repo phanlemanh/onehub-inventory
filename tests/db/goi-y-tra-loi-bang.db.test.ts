@@ -8,7 +8,7 @@ import { ownerHasUnitElsewhere, readReplyUnits } from "@/modules/listings/server
 import { takeReading } from "@/modules/messaging/reply/switch";
 
 import { dropWorld, PEOPLE, type Person, type World } from "./bang-quyen-world";
-import { coded, give, owner, replyWorld } from "./goi-y-tra-loi-world";
+import { coded, give, neighbour, owner, replyWorld, turn } from "./goi-y-tra-loi-world";
 import {
   as,
   code,
@@ -40,14 +40,19 @@ const TABLES = [
   "owner_reply_switches",
 ];
 
-const claim = (w: World, who: Person, talk: string, seq = 1) =>
+/** Claims a reading of company A, asked from `company`. */
+const claim = (w: World, who: Person, talk: string, seq = 1, company: "A" | "B" = "A") =>
   outcome(
-    as(w, who, (c) =>
-      c.query(
-        `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq) values ($1, $2, $3, $3)
+    as(
+      w,
+      who,
+      (c) =>
+        c.query(
+          `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq) values ($1, $2, $3, $3)
          on conflict (conversation_id, to_seq) do nothing`,
-        [w.A, talk, seq],
-      ),
+          [w.A, talk, seq],
+        ),
+      company,
     ) as Promise<{ rowCount: number | null }>,
   );
 const read = async (w: World, talk: string, seq = 1) =>
@@ -59,20 +64,27 @@ const read = async (w: World, talk: string, seq = 1) =>
       [w.A, talk, seq],
     )
   ).id;
+/** Records in company `of`, asked from `company`. */
 const record = (
   w: World,
   who: Person,
-  of: { talk: string; suggestion: string; unit: string },
+  what: { talk: string; suggestion: string; unit: string },
   by = who,
+  company: "A" | "B" = "A",
+  of: "A" | "B" = "A",
 ) =>
   outcome(
-    as(w, who, (c) =>
-      c.query(
-        `insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome,
+    as(
+      w,
+      who,
+      (c) =>
+        c.query(
+          `insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome,
                                           edited, recorded_by, recorded_name)
          values ($1, $2, $3, $4, 1, gen_random_uuid(), 'PriceKept', false, $5, '[Tên]')`,
-        [w.A, of.talk, of.suggestion, of.unit, w.id[by]],
-      ),
+          [w[of], what.talk, what.suggestion, what.unit, w.id[by]],
+        ),
+      company,
     ) as Promise<{ rowCount: number | null }>,
   );
 
@@ -221,6 +233,85 @@ describe("who reads what", () => {
       ).toBe(1);
   });
 
+  // Asked of the database itself, as the API asks it: what a door answers says that something is refused, not that nothing was read.
+  // Y has all it takes beside (`neighbour`), so that nothing but the company keeps Y from a conversation, or from what was recorded.
+  it("somebody of the brokerage beside reads no row of this one and writes none", async () => {
+    const w = await make("san_ben");
+    const a = await owner(w);
+    await a.says("Vẫn vậy em");
+    const b = await neighbour(w, "Vẫn vậy em");
+    await turn(w, true);
+    const suggestion = await read(w, a.talk);
+    const next = await read(w, a.talk, 2);
+    const dismiss = (who: Person, company: "A" | "B") =>
+      outcome(
+        as(
+          w,
+          who,
+          (c) =>
+            c.query(
+              `insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id)
+               values ($1, $2, $3, $4)`,
+              [w.A, a.talk, suggestion, w.id[who]],
+            ),
+          company,
+        ) as Promise<{ rowCount: number | null }>,
+      );
+    expect(await record(w, "LA", { talk: a.talk, suggestion, unit: a.unit.id })).toBe(1);
+    expect(await dismiss("LA", "A")).toBe(1);
+    await as(w, "LA", (c) => takeReading(c, 9, new Date()));
+
+    const seen = (who: Person, company: "A" | "B", table: string, of: "A" | "B") =>
+      as(
+        w,
+        who,
+        async (c) =>
+          (await c.query(`select 1 from ${table} where company_id = $1`, [w[of]])).rows.length,
+        company,
+      );
+    const leaked: string[] = [];
+    for (const table of ["conversations", "conversation_entries", ...TABLES]) {
+      if ((await seen("Y", "B", table, "A")) > 0) leaked.push(table);
+      expect(await seen("LA", "A", table, "A"), `${table}: nothing to be seen`).toBeGreaterThan(0);
+    }
+    expect(leaked, `read across companies: ${leaked.join(": ")}`).toEqual([]);
+    for (const table of ["conversations", "conversation_entries", "owner_reply_switches"])
+      expect(await seen("Y", "B", table, "B"), `${table}: not their own`).toBeGreaterThan(0);
+
+    const calls = () => rows(w, "select company_id, calls from owner_reply_call_days");
+    const before = await calls();
+    const written = {
+      record: await record(w, "Y", { talk: a.talk, suggestion: next, unit: a.unit.id }, "Y", "B"),
+      reading: await claim(w, "Y", a.talk, 3, "B"),
+      dismissal: await dismiss("Y", "B"),
+      count: await outcome(
+        as(w, "Y", (c) => c.query("update owner_reply_call_days set calls = 99"), "B") as Promise<{
+          rowCount: number | null;
+        }>,
+      ),
+    };
+    expect(written, "written across companies").toEqual({
+      record: "42501",
+      reading: "42501",
+      dismissal: "42501",
+      count: 0,
+    });
+    expect(await calls(), "counted across companies").toEqual(before);
+    // The same press by the same person beside, on what is theirs.
+    const own = (
+      await one<{ id: string }>(
+        w,
+        `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, state, outcome)
+         values ($1, $2, 1, 1, 'suggested', 'PriceKept') returning id`,
+        [w.B, b.talk],
+      )
+    ).id;
+    expect(
+      await record(w, "Y", { talk: b.talk, suggestion: own, unit: b.unit.id }, "Y", "B", "B"),
+      "nothing for them at home either",
+    ).toBe(1);
+  });
+
   const roles = (w: World, who: Person, to: string[]) =>
     w.db.owner.query(
       "update company_members set roles = $3 where company_id = $1 and user_id = $2",
@@ -334,7 +425,10 @@ describe("has this owner a unit elsewhere", () => {
     expect([await ask(w, "LA", a.id), await ask(w, "X", a.id)]).toEqual([true, true]);
     for (const who of ["BA", "TL", "CA"] as const)
       expect(await ask(w, who, a.id), who).toBe("42501");
-    expect(await ask(w, "Y", a.id, "B")).toBe("42501");
+    // A list agent of the brokerage beside is answered about their own owner, and not about this one.
+    const b = await neighbour(w, "Vẫn vậy em");
+    expect(await ask(w, "Y", b.id, "B")).toBe(false);
+    expect(await ask(w, "Y", a.id, "B"), "answered across companies").toBe("42501");
     const stranger = await contact(w, ["0900000099"]);
     await coded(w, "X", stranger);
     expect(await ask(w, "LA", stranger)).toBe("42501");

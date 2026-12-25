@@ -154,7 +154,9 @@ test("the keyboard alone: set aside, and choose the fourth unit", async ({ page 
   await tabTo(page, button(page, "Bỏ qua"), "«Bỏ qua»");
   await page.keyboard.press("Enter");
   await expect(card(page)).toHaveCount(0);
-  await expect(log(page), "the keyboard lost its place").toBeFocused();
+  // The conversation as a whole: the frame that scrolls is what takes the keyboard, and the log stands in it.
+  const around = page.locator('[data-slot="message-scroller-viewport"]').filter({ has: log(page) });
+  await expect(around, "the keyboard lost its place").toBeFocused();
   expect(pressed(got).map(({ path }) => path)).toEqual(["/conversations/t0/reply/dismiss"]);
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
@@ -195,20 +197,38 @@ test("somebody writes while it comes: their words and the focus stay", async ({ 
 test("somebody reads further up while it comes: the place stays", async ({ page }) => {
   // The tenth conversation is a whole page of messages, the last of the owner at 49.
   const machine = await comesLater(page, "/inbox/c9", 49);
-  const place = () =>
-    log(page).evaluate((el) => {
-      let of: Element | null = el;
-      while (of && of.scrollHeight <= of.clientHeight + 1) of = of.parentElement;
-      return of?.scrollTop ?? -1;
-    });
-  await expect.poll(place, "there is nothing to scroll").toBeGreaterThan(600);
+  const frame = page.locator('[data-slot="message-scroller-viewport"]').filter({ has: log(page) });
+  const scrolled = () => frame.evaluate((el) => Math.round(el.scrollTop));
+  await expect.poll(scrolled, "there is nothing to scroll").toBeGreaterThan(600);
+  await dungYen(page);
+  const end = await scrolled();
   await log(page).hover();
   await page.mouse.wheel(0, -500);
-  await expect.poll(place).toBeGreaterThan(0);
-  await dungYen(page);
+  // The wheel works a moment after it was turned: measured before that, the reader's own move would look like ours.
+  await expect.poll(scrolled, "the wheel did nothing").toBeLessThan(end - 100);
+  const stopped = async () => {
+    let last = -1;
+    await expect
+      .poll(async () => last === (last = await scrolled()), {
+        message: "it never stops moving",
+        intervals: [300],
+      })
+      .toBe(true);
+  };
+  await stopped();
+  // Where on the screen the message being read stands. How far the frame is scrolled is no measure of it: messages out of
+  // sight get their real height only as they come near.
+  const reading = await frame.evaluateHandle((el) => {
+    const box = el.getBoundingClientRect();
+    return [...el.querySelectorAll('[data-slot="message-scroller-item"]')].find(
+      (item) => item.getBoundingClientRect().bottom > box.y + box.height / 2,
+    )!;
+  });
+  const place = () => reading.evaluate((el) => Math.round(el.getBoundingClientRect().top));
   const before = await place();
   machine.ready();
   await expect(card(page)).toBeAttached();
   await dungYen(page);
+  await stopped();
   expect(await place(), "the reader was moved").toBe(before);
 });

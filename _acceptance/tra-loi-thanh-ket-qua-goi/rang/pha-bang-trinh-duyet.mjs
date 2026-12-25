@@ -1,6 +1,7 @@
 // The breaks a person would see on the screen, read by pha.pw.ts: the same changes as in pha-bang.mjs where there is one, against a
-// scene of tests/e2e-db instead of a test of one part. Each branch of chay.sh that runs a scene has at least one. Only files of the
-// product are changed here; a rule of the database is broken in the Postgres tests, by pha-bang.mjs.
+// scene of tests/e2e-db instead of a test of one part. Each branch of chay.sh that runs a scene has at least one. A rule of
+// the database is broken in the Postgres tests, by pha-bang.mjs; the one below is broken in the database of the run, and put back.
+//   sql    [what breaks the rule, what puts it back]
 //   scene  [file: tests/e2e-db/goi-y-tra-loi-<file>.ts, how the name of the scene starts]
 //   want   the words the failed scene must say
 import { BREAKS } from "./pha-bang.mjs";
@@ -86,5 +87,20 @@ export const BROWSER_BREAKS = [
     ...same("E9", "a failure is logged with what was sent"),
     scene: ["dau-vet", "E9 · chữ của tin"],
     want: "message text in log",
+  },
+  {
+    // One row of the reading is left behind: the scene that erases a person has to find it.
+    of: "E9",
+    name: "the reading stays when the owner is erased",
+    edits: [],
+    sql: [
+      "alter table owner_reply_suggestions drop constraint owner_reply_suggestions_conversation",
+      `delete from owner_reply_suggestions s
+        where not exists (select 1 from conversations v where v.company_id = s.company_id and v.id = s.conversation_id);
+       alter table owner_reply_suggestions add constraint owner_reply_suggestions_conversation
+         foreign key (company_id, conversation_id) references conversations (company_id, id) on delete cascade`,
+    ],
+    scene: ["dau-vet", "E9 · xoá dữ liệu"],
+    want: "still linked to a person: owner_reply_suggestions",
   },
 ];

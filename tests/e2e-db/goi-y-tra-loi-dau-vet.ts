@@ -1,4 +1,5 @@
 // What an owner wrote stays in the conversation, is gone with them, and never reaches a customer (row ZL-6, E9).
+import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -27,7 +28,14 @@ import { button, seenIn, until } from "./zalo-san";
 
 export const SCENES: Scenes = {};
 const scene = desk(SCENES);
-const MARK = "chuoi-tin-cua-chu";
+/**
+ * Words of this one scene: what another one left behind, one that broke off halfway, is never taken for its own. Letters only: a
+ * number nobody knows would silence the reading.
+ */
+const marked = () =>
+  `chuoi-tin-cua-chu-${randomUUID()
+    .replace(/[^a-f]/g, "")
+    .slice(0, 8)}`;
 
 /** What the dev server of this run wrote on its console. */
 const serverLog = () =>
@@ -53,6 +61,7 @@ const OWN_TABLES = [
 const BOOKS = ["owner_calls", "listing_events", "listings"];
 
 scene("E9 · chữ của tin chỉ ở bảng tin", 900_000, async (page, w) => {
+  const MARK = marked();
   const fault = `loi kem ${MARK}`;
   const ENDS: [what: string, reads: Reads[string], state: string][] = [
     ["ghi", ["PriceLowered", "4 tỷ 1"], "suggested"],
@@ -102,6 +111,7 @@ scene("E9 · chữ của tin chỉ ở bảng tin", 900_000, async (page, w) => 
 });
 
 scene("E9 · xoá dữ liệu của chủ nhà", 420_000, async (page, w, browser) => {
+  const MARK = marked();
   const a = await seller(w, 1, "S1.01-0905");
   w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
   const id = await said(w, a, `Để 4 tỷ 1 nhé ${MARK}`);
@@ -135,6 +145,7 @@ scene("E9 · xoá dữ liệu của chủ nhà", 420_000, async (page, w, browse
 });
 
 scene("E9 · không gì của lần đọc tới khách", 420_000, async (page, w) => {
+  const MARK = marked();
   const a = await seller(w, 1, "S1.01-0905");
   w.reads({ "4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
   await said(w, a, `Để 4 tỷ 1 nhé ${MARK}`);

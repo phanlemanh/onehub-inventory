@@ -85,13 +85,24 @@ scene("E5 · mất mạng sau khi đã ghi rồi «Ghi lại»", 600_000, async 
     await meanwhile(a);
     const calls = (await callsOf(w, a.listing)).length;
     await line.back();
-    await press(page, "Ghi lại").click();
+    // What this very press is answered: the line «Đã ghi» may stand there before it, read with the conversation.
+    const [answer] = await Promise.all([
+      page.waitForResponse(RECORDS, { timeout: LOOKED_MS }),
+      press(page, "Ghi lại").click(),
+    ]);
+    expect(await answer.json(), `said not recorded after recording: ${what}`).toHaveProperty(
+      "recorded",
+    );
+    await expect(press(page, "Ghi lại"), what).toHaveCount(0);
     await says(
       page,
       new RegExp(`Đã ghi cho ${code.replace(".", "\\.")}: Hạ giá còn 4,1 tỷ`),
       `said not recorded after recording: ${what}`,
     );
-    await expect(page.getByRole("log").getByText("Chưa ghi:"), what).toHaveCount(0);
+    await expect(
+      page.getByRole("log").getByText("Chưa ghi:"),
+      `said not recorded after recording: ${what}`,
+    ).toHaveCount(0);
     expect(await callsOf(w, a.listing), `recorded twice: ${what}`).toHaveLength(calls);
   }
 });

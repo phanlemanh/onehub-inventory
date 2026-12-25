@@ -85,7 +85,12 @@ const line = (more: Partial<RecordedLine> = {}): RecordedLine => ({
 });
 
 type Said<T> = T | "unheard" | "offline" | "error" | "forbidden" | Promise<T>;
-type Call = { talk: string; door: "open" | "record" | "dismiss"; body: Record<string, unknown> };
+type Call = {
+  talk: string;
+  door: "open" | "record" | "dismiss";
+  body: Record<string, unknown>;
+  outlives: boolean;
+};
 let calls: Call[];
 /** What each door says now. */
 let opens: Said<ReplyAnswer>;
@@ -93,9 +98,14 @@ let records: Said<Pressed>;
 let dismisses: Said<object>;
 const changed = vi.fn();
 
-const ask: Ask = async <T,>(path: string, _method?: string, body?: object): Promise<Answer<T>> => {
+const ask: Ask = async <T,>(
+  path: string,
+  _method?: string,
+  body?: object,
+  outlives = false,
+): Promise<Answer<T>> => {
   const [, , id, , door = "open"] = path.split("/");
-  calls.push({ talk: id!, door: door as Call["door"], body: body as Call["body"] });
+  calls.push({ talk: id!, door: door as Call["door"], body: body as Call["body"], outlives });
   const said = await (door === "open" ? opens : door === "record" ? records : dismisses);
   if (said === "unheard") return { ok: false, why: "error", unheard: true };
   if (said === "offline" || said === "error" || said === "forbidden")
@@ -506,6 +516,7 @@ describe("a press", () => {
     await open();
     await press("Bỏ qua");
     expect(to("dismiss").map((call) => call.body)).toEqual([{ suggestionId: "s1" }]);
+    expect(to("dismiss")[0]!.outlives, "lost with the page").toBe(true);
     expect(text()).toBe("");
     // An answer that was asked for before it still has the suggestion.
     act(() => void document.dispatchEvent(new Event("visibilitychange")));

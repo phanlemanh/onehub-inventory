@@ -968,11 +968,17 @@ async function replyDoor(w: World, who: Person, door: string): Promise<Seen> {
         const { rowCount } = await c.query(shared.sql, shared.values?.(w, me) ?? []);
         if (rowCount === 0) return null;
         if (rowCount !== 1) return `?${rowCount}` as Seen;
+        // Who reads conversations reads the switch too, and never the count of the day.
+        const more = door === "table owner_reply_switches select" ? ["viewConversations"] : [];
         const { rows } = await c.query(
-          `select coalesce(app.allowed('setReplyReading'), app.allowed('viewMessagingChannel'),
-                           app.allowed('readOwnerReply')) as scope`,
+          "select app.allowed(a) as scope from unnest($1::text[]) with ordinality as t (a, n) order by n",
+          [["setReplyReading", "viewMessagingChannel", "readOwnerReply", ...more]],
         );
-        return (rows[0] as { scope: Seen }).scope;
+        // The door let them in and no action does: that is never the same as a door that is shut.
+        return (
+          (rows as { scope: Seen }[]).find(({ scope }) => scope)?.scope ??
+          ("? let in by no action" as Seen)
+        );
       } catch (err) {
         if (code(err) === "42501") return null;
         throw err;
@@ -2402,6 +2408,28 @@ function checkPrivileges(
     if (!real.has(door)) failures.push(`quyen-csdl-ngoai-bang: khai mà không có: ${door}`);
   return failures;
 }
+
+// Row ZL-6: the switch is one row for each brokerage. Counted here by itself, for in the table above a row read by somebody whom
+// no action lets read it, and no row at all, could look alike.
+describe("cong-tac-doc-tin", () => {
+  it("whoever reads conversations or the channel reads the switch of their own brokerage and no other; the count of the day is not the lead's", async () => {
+    const w = await make("cong_tac");
+    await replyFixture(w);
+    const seen = async (who: Person, table: string) =>
+      asPerson(w, who, w.A, async (c) =>
+        (await c.query(`select company_id from ${table}`)).rows.map(
+          (row) => (row as { company_id: string }).company_id,
+        ),
+      );
+    for (const who of ["LA", "TL", "CA"] as const)
+      expect(await seen(who, "owner_reply_switches"), who).toEqual([w.A]);
+    expect(await seen("BA", "owner_reply_switches"), "BA").toEqual([]);
+    for (const who of ["LA", "CA"] as const)
+      expect(await seen(who, "owner_reply_call_days"), who).toEqual([w.A]);
+    for (const who of ["TL", "BA"] as const)
+      expect(await seen(who, "owner_reply_call_days"), who).toEqual([]);
+  });
+});
 
 describe("quyen-csdl-ngoai-bang", () => {
   it("every function and table privilege of the API role is in the table or exempt, and every declared door is real", async () => {

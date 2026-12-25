@@ -21,7 +21,7 @@ import {
   ty,
   unitOf,
 } from "./goi-y-tra-loi-san";
-import { button } from "./zalo-san";
+import { button, until } from "./zalo-san";
 
 export const SCENES: Scenes = {};
 const scene = desk(SCENES);
@@ -129,6 +129,19 @@ scene("E4 · bỏ qua là của riêng người bỏ", 420_000, async (page, w, 
   const before = await book(w);
   await press(page, "Bỏ qua").click();
   await expect(offer(page)).toHaveCount(0);
+  // Left at once: what was pressed gets to the server without the page, and only then is it asked what it still offers.
+  await openInbox(page, a);
+  await until(
+    async () =>
+      (
+        await w.rows(
+          "select 1 from owner_reply_dismissals where company_id = $1 and user_id = $2",
+          [w.companyId, w.D.id],
+        )
+      ).length === 1,
+    "setting it aside was lost with the page",
+    LOOKED_MS,
+  );
   await openInbox(page, a);
   await expect(entryOf(page, "Vẫn giữ giá")).toBeVisible();
   await nothingOffered(page, w, "what was set aside came back");

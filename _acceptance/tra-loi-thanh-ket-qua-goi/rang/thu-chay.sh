@@ -66,4 +66,25 @@ for id in $(sed -n 's/^  \(E[0-9]*\|anh\))$/\1/p; s/^  \(E[0-9]*\))$/\1/p; s/^  
   done
   echo "$id: $calls calls, each of them red once"
 done
+
+# A test file that is not there: named, and red. The script runs in a tree of links, with one more name in one of its commands.
+rang=$(dirname "$CHAY")
+mkdir -p "$tmp/tree/$rang"
+for one in *; do [ "$one" = _acceptance ] || ln -s "$PWD/$one" "$tmp/tree/$one"; done
+gone() { # <branch> <the command> <the path it has to name> <what is written in the command>
+  awk -v id="  $1)" -v call="    xanh $2 " '$0 == id { on = 1 } on && !done && index($0, call) == 1 { $0 = $0 " " gone; done = 1 } { print }' \
+    gone="$4" "$CHAY" >"$tmp/tree/$rang/chay.sh"
+  if cmp -s "$CHAY" "$tmp/tree/$rang/chay.sh"; then
+    echo "$1: calls no $2: a missing file was not tried" >&2
+    hidden=1
+  elif CHAY="$tmp/tree/$rang/chay.sh" run "$1" 0 || ! grep -qF "NO SUCH TEST FILE: $3" "$tmp/said"; then
+    echo "$1: $2 ran without $3 and nobody said so" >&2
+    hidden=1
+  else
+    echo "$1: $2 says that $3 is not there"
+  fi
+}
+gone E8 don_vi tests/khong-co.test.ts tests/khong-co.test.ts
+gone E8 db tests/db/goi-y-tra-loi-khong-co.db.test.ts khong-co
+gone E8 db_chung tests/db/khong-co.db.test.ts khong-co
 exit "$hidden"

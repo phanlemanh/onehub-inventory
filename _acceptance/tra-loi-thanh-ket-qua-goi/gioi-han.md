@@ -30,3 +30,13 @@
 **Gợi ý của máy (chủ kho có thể đổi ý):**
 
 - Không ai sửa được chính gợi ý, và không ai gỡ được nó cho cả sàn: «Sửa» là sửa kết quả sắp ghi, «Bỏ qua» chỉ ẩn với người bấm. Đây là AC-4 của hợp đồng đã duyệt; trang Cổng Phạm vi không có câu riêng về điều này.
+- Bấm «Bỏ qua» rồi tải lại trang ngay: lựa chọn vẫn tới máy chủ, nhưng nếu trang mới hỏi trước khi máy chủ ghi xong thì gợi ý có thể hiện thêm một lần. Mất mạng đúng lúc bấm thì gợi ý hiện lại, vì chưa có gì được ghi.
+- Câu trả lời có đường dẫn mà trong đó chữ dính liền số, đọc giống tên một toà nhà: tin ấy không có gợi ý, vì máy coi như chủ nhà nói về căn khác. Môi giới tự ghi kết quả như trước.
+
+**Giữa hai sàn (thông tin, không phải lỗi):**
+
+- Với Trưởng nhóm, người đọc mọi cuộc của sàn mình, cuộc trò chuyện và kết quả đã ghi chỉ có một lớp ngăn với sàn khác: luật theo dòng của cơ sở dữ liệu. Đó là thiết kế chung của kho. Tin nhắn, gợi ý và lần ghi có hai lớp. Bỏ từng lớp rồi đo: `rang/pha-bang.mjs`, E8.
+
+**Lượt đo trên trình duyệt:**
+
+- Lượt chạy có cơ sở dữ liệu tắt nút của công cụ Next.js ở góc màn (`playwright.db.config.ts`). Nút ấy chỉ có ở máy chạy thử và nằm đè lên «Lưu»; người dùng không bao giờ thấy.

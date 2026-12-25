@@ -49,6 +49,14 @@ export const desk =
   ): void =>
     into(all)(name, ms, async (page, w, browser) => {
       const known: Reads = {};
+      // A press that never lands is said after a minute, with what stood in its way, and not when the whole scene runs out.
+      const newContext = browser.newContext.bind(browser);
+      page.context().setDefaultTimeout(LOOKED_MS);
+      browser.newContext = async (options) => {
+        const context = await newContext(options);
+        context.setDefaultTimeout(LOOKED_MS);
+        return context;
+      };
       const machine = await startFakeClaude((request) => {
         const said = wordsIn(request).said.join("\n");
         const found = Object.keys(known).find((words) => said.includes(words));
@@ -64,6 +72,7 @@ export const desk =
           browser,
         );
       } finally {
+        browser.newContext = newContext;
         await machine.stop();
       }
     });
