@@ -15,6 +15,8 @@ const SOURCE = db("nguon");
 const MESSAGE = db("tin");
 const LINE = db("anh");
 const DOORS = db("cua");
+const ERASE_BOX = "src/modules/contacts/ui/erase-dialog.tsx";
+const ERASE_LIST = "src/modules/contacts/ui/erase-photos.test.tsx";
 const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
 
 /** A harm that several layers hold: each alone has to be enough, and with all of them gone it has to be seen. */
@@ -593,6 +595,54 @@ export const BREAKS = [
       ],
     ],
     check: ["src/modules/contacts/ui/erase-photos.test.tsx", "the list is another one by then"],
+  },
+  // After a lost answer the list is another one because the erase went through.
+  {
+    of: "E8",
+    name: "a lost answer is not asked about before the list is judged",
+    want: "says nothing was erased, and nobody knows",
+    edits: [
+      [ERASE_BOX, "if (lost.current !== null) {", "if (false) {"],
+      [
+        ERASE_BOX,
+        "setChanged(list !== null && lost.current === null)",
+        "setChanged(list !== null)",
+      ],
+    ],
+    check: [ERASE_LIST, "it went through: said to be erased"],
+  },
+  {
+    of: "E8",
+    name: "a session that ended counts as an answer to the lost one",
+    want: "says nothing was erased, and nobody knows",
+    edits: [
+      [
+        ERASE_BOX,
+        'else if (sent.check === "not-erased" || why === "conflict" || why === "not-erased")',
+        "else",
+      ],
+    ],
+    check: [ERASE_LIST, "a session that ended in between"],
+  },
+  {
+    of: "E8",
+    name: "the list cannot be read, and what is not known is not said any more",
+    want: "what is not known is not said any more",
+    edits: [
+      [
+        ERASE_BOX,
+        "} else setError(C.erase.unknown);\n    }\n    setChanged",
+        "}\n    }\n    setChanged",
+      ],
+    ],
+    check: [ERASE_LIST, "nor can the list be read"],
+  },
+  {
+    of: "E8",
+    name: "erased on the day of the last press",
+    want: "the day of the press that did it",
+    edits: [[ERASE_BOX, "already(lost.current);", "already(day);"]],
+    check: [ERASE_LIST, "it went through: said to be erased"],
   },
   {
     of: "E8",

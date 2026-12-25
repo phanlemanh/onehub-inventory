@@ -97,6 +97,7 @@ describe("the box waits for the list", () => {
     ownerOf: [],
   } as unknown as ContactRow;
   const erase = vi.fn<NonNullable<ContactsDoor["erase"]>>();
+  const checkErased = vi.fn<NonNullable<ContactsDoor["checkErased"]>>();
   const read = vi.fn<ReadSentPhotos>();
   const props = { onClose: vi.fn(), onErased: vi.fn(), onAlready: vi.fn() };
   beforeEach(() => {
@@ -110,7 +111,7 @@ describe("the box waits for the list", () => {
       <EraseDialog
         words={WORDS}
         row={row}
-        door={{ erase } as unknown as ContactsDoor}
+        door={{ erase, checkErased } as unknown as ContactsDoor}
         today="2026-12-26"
         {...props}
       />
@@ -291,7 +292,125 @@ describe("the box waits for the list", () => {
     read.mockResolvedValue(NONE);
     erase.mockResolvedValue({ kind: "refused", why: "erased" } as ContactErased);
     await press();
+    expect(erase).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe(C.erase.photos.changed);
+    expect(
+      checkErased,
+      "nothing was sent from here, so there is nothing to ask",
+    ).not.toHaveBeenCalled();
     await press();
     expect(props.onAlready).toHaveBeenCalledExactlyOnceWith("2026-12-26");
+  });
+
+  describe("the answer of the first press was lost, and the list is another one at the second", () => {
+    const LOST = { kind: "refused", why: "fault" } as ContactErased;
+    const said = () => screen.getByRole("dialog").textContent;
+    /** The button says «Thử lại» once something went wrong, and so does the one of the list. */
+    const again = () => enter();
+    /** The first press, on the 20th: the server is silent, and silent again when asked. */
+    async function lost() {
+      show();
+      await ready();
+      fireEvent.change(screen.getByLabelText(WORDS.requestedOn), {
+        target: { value: "2026-12-20" },
+      });
+      erase.mockResolvedValue(LOST);
+      checkErased.mockResolvedValue("unknown");
+      await press();
+      expect(erase).toHaveBeenCalledExactlyOnceWith("c-1", 3, "2026-12-20");
+      expect(said()).toContain(C.erase.unknown);
+      checkErased.mockClear();
+      read.mockResolvedValue(NONE);
+    }
+
+    it("it went through: said to be erased, with the day of the first press, whatever the day says now", async () => {
+      await lost();
+      checkErased.mockResolvedValue("erased");
+      fireEvent.change(screen.getByLabelText(WORDS.requestedOn), {
+        target: { value: "2026-12-22" },
+      });
+      await again();
+      expect(said(), "says nothing was erased, and nobody knows").not.toContain(
+        C.erase.photos.changed,
+      );
+      expect(checkErased).toHaveBeenCalledExactlyOnceWith("c-1");
+      expect(props.onAlready.mock.calls, "the day of the press that did it").toEqual([
+        ["2026-12-20"],
+      ]);
+      expect(erase, "sent again without a need").toHaveBeenCalledOnce();
+    });
+
+    it("it did not: now that the list is another one is said, and the next press goes", async () => {
+      await lost();
+      checkErased.mockResolvedValue("not-erased");
+      await again();
+      expect(said()).toContain(C.erase.photos.changed);
+      expect(said()).not.toContain(C.erase.unknown);
+      expect(erase).toHaveBeenCalledOnce();
+      erase.mockResolvedValue({ kind: "erased" } as ContactErased);
+      await again();
+      expect(erase).toHaveBeenCalledTimes(2);
+      expect(props.onErased).toHaveBeenCalledOnce();
+    });
+
+    it("still nobody knows: only that is said; the next press sends, and hears it was erased on the first day", async () => {
+      await lost();
+      await again();
+      expect(said(), "says nothing was erased, and nobody knows").not.toContain(
+        C.erase.photos.changed,
+      );
+      expect(said()).toContain(C.erase.unknown);
+      expect(props.onAlready).not.toHaveBeenCalled();
+      expect(erase).toHaveBeenCalledOnce();
+      fireEvent.change(screen.getByLabelText(WORDS.requestedOn), {
+        target: { value: "2026-12-22" },
+      });
+      erase.mockResolvedValue({ kind: "refused", why: "erased" } as ContactErased);
+      await again();
+      expect(props.onAlready).toHaveBeenCalledExactlyOnceWith("2026-12-20");
+    });
+
+    it("nor can the list be read: that nobody knows stays on the screen", async () => {
+      await lost();
+      read.mockResolvedValue(null);
+      await again();
+      expect(said()).toContain(C.erase.photos.failed);
+      expect(said(), "what is not known is not said any more").toContain(C.erase.unknown);
+      expect(button()).toBeNull();
+      expect(erase).toHaveBeenCalledOnce();
+    });
+
+    it("the list cannot be read, but the erase is known to have gone through", async () => {
+      await lost();
+      read.mockResolvedValue(null);
+      checkErased.mockResolvedValue("erased");
+      await again();
+      expect(props.onAlready).toHaveBeenCalledExactlyOnceWith("2026-12-20");
+    });
+
+    it("a session that ended in between does not make it known", async () => {
+      await lost();
+      read.mockResolvedValue(SOME);
+      erase.mockResolvedValue({ kind: "refused", why: "expired" } as ContactErased);
+      await again();
+      expect(said()).toContain(C.erase.expired);
+      read.mockResolvedValue(NONE);
+      await again();
+      expect(said(), "says nothing was erased, and nobody knows").not.toContain(
+        C.erase.photos.changed,
+      );
+      expect(said()).toContain(C.erase.unknown);
+    });
+
+    it("closed while the server is asked: the box says no more", async () => {
+      await lost();
+      let answer: (check: "erased") => void = () => {};
+      checkErased.mockImplementationOnce(() => new Promise((done) => (answer = done)));
+      await again();
+      fireEvent.click(screen.getByRole("button", { name: "Thôi" }));
+      await act(async () => answer("erased"));
+      expect(props.onClose).toHaveBeenCalledExactlyOnceWith({ kind: "unknown" });
+      expect(props.onAlready).not.toHaveBeenCalled();
+    });
   });
 });

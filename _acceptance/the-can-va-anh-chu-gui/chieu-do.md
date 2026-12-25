@@ -80,6 +80,10 @@ tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần n
 | E8 | một lớp | an erased photo comes back: without the constraint of the table still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E8 | thêm | the erase does not wait for the list of the photos | «erase before the list is read» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the erase does not ask for the list again | «erased on a list nobody saw» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a lost answer is not asked about before the list is judged | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a session that ended counts as an answer to the lost one | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the list cannot be read, and what is not known is not said any more | «what is not known is not said any more» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | erased on the day of the last press | «the day of the press that did it» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the list says a photo of a removed unit stays | «a photo of a removed unit is said to stay» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E8 | thêm | whoever reads the inbox reads the list | «read by who may not erase» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E8 | thêm | a removed contact is said to have sent none | «said to have none» | `tests/db/the-can-anh-cua.db.test.ts` |

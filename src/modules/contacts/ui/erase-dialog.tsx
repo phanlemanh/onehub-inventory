@@ -105,6 +105,11 @@ export function EraseDialog({
   const fate = useRef<Fate>({ kind: "none" });
   const sending = useRef<Promise<Sent> | null>(null);
   const closed = useRef(false);
+  /**
+   * The day the first send went out whose outcome nobody knows yet: only the server saying what became of it ends that,
+   * not a later send that never got as far (an ended session, no connection).
+   */
+  const lost = useRef<string | null>(null);
   /** A press is being carried out, from the first question to the last answer. */
   const pressed = useRef(false);
 
@@ -135,12 +140,38 @@ export function EraseDialog({
     return () => document.removeEventListener("visibilitychange", onBack);
   }, [readSent, readPhotos]);
 
-  /** Whether the photos are still those that were looked at; when not, what there is now is shown and has the focus. */
+  /** Asks the server, read-only, whether the erase went through (row 18f, design D1). */
+  const askErased = async (): Promise<ErasedCheck> =>
+    door.checkErased ? await door.checkErased(row.id) : "unknown";
+  /** `sentOn`: the day of the send that may have done it. */
+  const already = (sentOn: string) => {
+    if (onAlready) onAlready(sentOn);
+    else setError(C.erase.already(w.erase));
+  };
+
+  /**
+   * Whether the photos are still those that were looked at; when not, what there is now is shown and has the focus. After a
+   * send whose answer was lost it may be another list because the erase went through, so the server is asked first: «nothing
+   * was erased» is said only when it says so.
+   */
   const samePhotos = async (): Promise<boolean> => {
     const list = await readPhotos();
     if (closed.current) return false;
     if (list && photos && photos !== "reading" && saidOf(list) === saidOf(photos)) return true;
-    setChanged(list !== null);
+    if (lost.current !== null) {
+      const check = await askErased();
+      if (closed.current) return false;
+      if (check === "erased") {
+        fate.current = { kind: "already" };
+        already(lost.current);
+        return false;
+      }
+      if (check === "not-erased") {
+        lost.current = null;
+        fate.current = { kind: "refused", shown: true };
+      } else setError(C.erase.unknown);
+    }
+    setChanged(list !== null && lost.current === null);
     requestAnimationFrame(() => photosPart.current?.focus());
     return false;
   };
@@ -172,8 +203,7 @@ export function EraseDialog({
           ? await erase(row.id, seen.version, day)
           : await erase(row.id, seen.version, day, step.typed);
       if (result.kind !== "refused" || result.why !== "fault") return { result };
-      // The answer was lost: ask the server, read-only, whether the erase went through (row 18f, design D1).
-      return { result, check: door.checkErased ? await door.checkErased(row.id) : "unknown" };
+      return { result, check: await askErased() };
     })();
     sending.current = send;
     const sent = await send;
@@ -181,6 +211,10 @@ export function EraseDialog({
     pressed.current = false;
     if (closed.current) return;
     fate.current = fateOf(sent, fate.current, true);
+    const why = sent.result.kind === "refused" ? sent.result.why : null;
+    if (sent.check === "unknown") lost.current ??= day;
+    else if (sent.check === "not-erased" || why === "conflict" || why === "not-erased")
+      lost.current = null;
     setBusy(false);
     // The server, asked, said the erase went through: as an erase whose answer could not be read (row 18e).
     const result: ContactErased =
@@ -196,8 +230,8 @@ export function EraseDialog({
       notifyResult({ message: C.erase.done(w.erase) });
       return;
     }
-    if (result.why === "erased" && onAlready) {
-      onAlready(day);
+    if (result.why === "erased") {
+      already(lost.current ?? day);
       return;
     }
     if (result.why === "conflict" && "by" in result) {
@@ -215,7 +249,6 @@ export function EraseDialog({
     } else if (result.why === "not-erased") setError(C.erase.notErased(w.erase));
     else if (result.why === "offline") setError(C.erase.offline);
     else if (result.why === "expired") setError(C.erase.expired);
-    else if (result.why === "erased") setError(C.erase.already(w.erase));
     else if (result.why === "forbidden") {
       setRefused(true);
       setError(FRAME_COPY.refusedAction);
