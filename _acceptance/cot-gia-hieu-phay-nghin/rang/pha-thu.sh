@@ -127,7 +127,10 @@ else
   red "E1e · the unit of a project nobody confirmed" "$CONTEXT" '? withoutPast(l.contexts) : l.contexts' \
     '? l.contexts : l.contexts' 'the unit of a project nobody confirmed still speaks' "$A"
   red "E2b · the header brings back the unit taken back" "$CONTEXT" 'return c.priceUnit || !isRememberedUnder(column.header)' \
-    'return c.priceUnit' 'the unit a person took back is read from the header again: ' "$A"
+    'return c.priceUnit' 'the unit a person took back is read again: ' "$A"
+  red "E2b · the numbers of the file win over the unit a person names" "$CONTEXT" \
+    'return c.priceUnit || !isRememberedUnder(column.header)' 'return !isRememberedUnder(column.header)' \
+    'is not obeyed: ' "$A"
   red "E1e · the door knows two of the three remembered units" "$HTTP" \
     'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"])' 'priceBefore: z.enum(["Billion", "Million", "Dong"])' \
     'the import refused its own context: MillionPerSqm' "$U"
