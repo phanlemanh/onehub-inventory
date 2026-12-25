@@ -255,14 +255,16 @@ const ANYWHERE = /dien ?thoai|chu ?so ?huu|phone|mobile|zalo/;
  * Ordinary words with the letters of a phone inside, whole: «Phones», «Smartphone», «Vinaphone» and «Zalopay» may head
  * numbers and are not among them. «USDT» is a currency, with exactly these marks: «USĐT» is a phone.
  */
+export const ORDINARY_PHONE: ReadonlySet<string> = new Set([
+  ..."interphone videophone microphone headphone earphone megaphone saxophone gramophone xylophone vibraphone"
+    .concat(" dictaphone francophone homophone phonetic")
+    .split(" ")
+    .flatMap((word) => [word, `${word}s`]),
+  "persephone",
+  "usdt",
+]);
 const ORDINARY_WORD = new RegExp(
-  `(?<!\\p{L})(?:${[
-    "interphones? videophones? microphones? headphones? earphones? megaphones?",
-    "saxophones? gramophones? xylophones? vibraphones? dictaphones? francophones?",
-    "homophones? phonetics? persephone usdt",
-  ]
-    .join(" ")
-    .replaceAll(" ", "|")})(?!\\p{L})`,
+  `(?<!\\p{L})(?:${[...ORDINARY_PHONE].join("|")})(?!\\p{L})`,
   "giu",
 );
 const LONGEST_WORD = 12;
@@ -347,7 +349,7 @@ const TELE = /^e(?:gram|sale|vis|com|mark|port|work)/iu;
  * of English sheets. A closed list: any other letters around «tel» may be a word cut short,
  * and «Tell» is how «Tel» is often mistyped.
  */
-const ORDINARY_TEL = new Set(
+export const ORDINARY_TEL: ReadonlySet<string> = new Set(
   [
     "hotel hotels hôtel hotelier hoteliers hotelroom hotelrooms motel motels hostel hostels condotel condotels officetel",
     "officetels aparthotel aparthotels apartotel apartotels apartel apartels floatel floatels resortel resortels",
@@ -391,40 +393,41 @@ const OWNER_WORD = new RegExp(`(?<!\\p{L})(?<!ghi ?)(?:${OWNER})(?!\\p{L})`, "gi
 const namesOwner = (text: string) =>
   [...text.matchAll(OWNER_WORD)].some(({ index }) => !namesNobody(text.slice(index)));
 /**
- * An ordinary word opens nothing where the header names an owner, however far off («Chính chủ Hometel»), or has another
- * person next to the word. A name over a column about guests changes nothing: «Stella · Khách» goes the way of «Khách».
+ * An ordinary word opens nothing where the header names an owner, however far off («Chính chủ Hometel»): the callers ask
+ * that once, of the whole header. Nor does it beside another person, however wide the gap of dashes between them. A name over a column about guests changes nothing: «Stella · Khách» goes the way of «Khách».
  * A word that ends in «tel» is no such name, for beside a person it reads as a phone.
  */
-const isBesidePerson = (word: string, before: string, after: string) => {
-  if (PERSON_BEFORE.test(before)) return true;
-  if (namesOwner(before) || namesOwner(after)) return true;
+function isBesidePerson(text: string, word: string, start: number): boolean {
+  const isLetter = (at: number) => /\p{L}/u.test(text[at]!);
+  const end = start + word.length;
+  let [left, right] = [start, end];
+  while (left > 0 && !isLetter(left - 1)) left -= 1;
+  while (right < text.length && !isLetter(right)) right += 1;
+  const after = text.slice(end, right + NEAR);
+  if (PERSON_BEFORE.test(text.slice(Math.max(0, left - NEAR), start))) return true;
   const between = PERSON_AFTER.exec(after)?.[0];
   if (between === undefined) return false;
   if (namesNobody(after.slice(between.length))) return false;
   return !between.includes("·") || /tels?$/i.test(word);
-};
+}
 /** The text with each of those words taken out; undefined when one stands beside a word for a person. */
 function withoutOrdinary(text: string): string | undefined {
-  const isOwners = [...text.matchAll(ORDINARY_WORD)].some(({ 0: word, index }) =>
-    isBesidePerson(
-      word,
-      text.slice(Math.max(0, index - NEAR), index),
-      text.slice(index + word.length, index + word.length + NEAR),
-    ),
-  );
+  const found = [...text.matchAll(ORDINARY_WORD)];
+  const isOwners =
+    found.length > 0 &&
+    (namesOwner(text) || found.some(({ 0: word, index }) => isBesidePerson(text, word, index)));
   return isOwners ? undefined : text.replace(ORDINARY_WORD, "x");
 }
-const MOST_TELS = 20;
 function holdsTel(clean: string): boolean {
-  return [...clean.matchAll(TEL)].slice(0, MOST_TELS).some(({ index }) => {
+  const tels = [...clean.matchAll(TEL)];
+  const hasOwner = tels.length > 0 && namesOwner(clean);
+  return tels.some(({ index }) => {
     const [before] = /\p{L}*$/u.exec(clean.slice(Math.max(0, index - NEAR), index))!;
     const rest = clean.slice(index + "tel".length, index + NEAR);
     const [after] = /^\p{L}*/u.exec(rest)!;
     if (TELE.test(rest)) return false;
     const word = `${before}${clean.slice(index, index + "tel".length)}${after}`;
-    const start = index - before.length;
-    const left = clean.slice(Math.max(0, start - NEAR), start);
-    return !isOrdinaryTel(word) || isBesidePerson(word, left, rest.slice(after.length));
+    return !isOrdinaryTel(word) || hasOwner || isBesidePerson(clean, word, index - before.length);
   });
 }
 
@@ -545,8 +548,9 @@ function isUnderOwnerHeading(header: string): boolean {
 function isOwnerUnderName(clean: string): boolean {
   const at = clean.lastIndexOf(" · ");
   if (at < 0) return false;
-  const over = clean.slice(Math.max(0, at - NEAR), at);
-  const isNamed = (over.match(/\p{L}+/gu) ?? []).some(isOrdinaryTel);
+  const over = clean.slice(0, at);
+  const isNamed =
+    over.search(ORDINARY_WORD) >= 0 || (over.match(/\p{L}+/gu) ?? []).some(isOrdinaryTel);
   return isNamed && isOwnerHeader(clean.slice(at + " · ".length));
 }
 

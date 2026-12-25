@@ -16,7 +16,10 @@ const MEASURES = {
   E4: {
     file: RULE,
     cases: 12,
-    also: { "src/modules/imports/reread.test.ts": 9 },
+    also: {
+      "src/modules/imports/reread.test.ts": 9,
+      "tests/nap-tep-giu-kin-chu-nha-dai.test.ts": 6,
+    },
     old: { "tests/nhap-excel-ghep-cot.test.ts": 10, "tests/nhap-tep-ghep-cot-dap-an.test.ts": 3 },
   },
   E5: { file: RULE, cases: 4 },

@@ -213,9 +213,10 @@ rules:
       field is refused. Its name alone stays in the record of the import and in the import template, so that the next
       file with the same columns is recognised. The name is read as a person reads it, however its words are typed, and
       under a merged heading that names the owner. A name that can be read both ways is the owner's, because a column
-      left out is named on the screen and a stored cell is hard to take back; the exception is a closed list of ordinary
-      phrases typed without marks and with their spaces («Ten chuong trinh», «So chua ban», «Ghi chu nhap lieu»), which
-      go in. The owner's name and phone are written on the unit's record instead.
+      left out is named on the screen and a stored cell is hard to take back; two closed lists are the
+      exception and go in: ordinary phrases typed without marks and with their spaces («Ten chuong trinh», «So chua
+      ban», «Ghi chu nhap lieu»), and ordinary words that hold the letters of a phone («Officetel», «Stella», «USDT»,
+      «HSĐT»), unless the name also says the owner anywhere, or another person beside the word. The owner's name and phone are written on the unit's record instead.
     implemented_in: src/modules/imports/targets.ts
     functions:
       - src/modules/imports/targets.ts#isOwnerHeader
