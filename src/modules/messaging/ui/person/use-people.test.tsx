@@ -208,6 +208,40 @@ describe("looking an owner up", () => {
     },
   );
 
+  it.each([
+    ["one that went", invited()],
+    ["one on its way", invited({ state: "going" })],
+  ])(
+    "another person found after %s, and the server does not say: the one who was invited is kept whole",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, conversationId: "talk-y" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known(), "the invitation of one person is told of another").toEqual(before);
+      expect(spot().card).toMatchObject({ name: "[Tên] Z", conversationId: "talk-y" });
+    },
+  );
+
+  it.each([
+    ["one past day 30", invited({ held: false })],
+    ["one nobody knows of", invited({ state: "unclear" })],
+    ["none", view()],
+  ])(
+    "another person found after %s, and the server does not say: the new one, without an invitation",
+    async (_, before) => {
+      people = new People({ offer: OFFER, relations: { a: before } }, drafts);
+      people.watch("a");
+      answers["GET /lookups/t1"] = { ...FOUND, conversationId: "talk-y" };
+      answers["GET /relations/a"] = 500;
+      void people.look("a");
+      await pass(0);
+      expect(known()).toEqual(view({ conversationId: "talk-y" }));
+    },
+  );
+
   it("the name and the picture go when nobody looks at the owner any more", async () => {
     people = new People({ offer: OFFER, relations: { a: NEVER } }, drafts);
     const leave = people.watch("a");

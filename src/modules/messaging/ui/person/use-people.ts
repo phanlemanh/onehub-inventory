@@ -257,11 +257,20 @@ export class People {
     if (!end.out && !(await this.read(contactId))) {
       if (end.barred) this.bar(contactId);
       else if (end.found) {
-        // What the page knew of an invitation holds until our own server says otherwise.
         const { invitation } = before ?? {};
-        const mark = invitation && { invitation: { ...invitation, lookedSince: true } };
-        if (!end.found.attached) this.guess(contactId, { ...viewOf(end.found), ...mark });
-        else if (before?.known !== "person") this.guess(contactId, viewOf(end.found));
+        const same = end.found.conversationId === before?.conversationId;
+        if (end.found.attached) {
+          if (before?.known !== "person") this.guess(contactId, viewOf(end.found));
+        } else if (!invitation) this.guess(contactId, viewOf(end.found));
+        // What the page knew of an invitation holds until our own server says otherwise.
+        else if (same)
+          this.guess(contactId, {
+            ...viewOf(end.found),
+            invitation: { ...invitation, lookedSince: true },
+          });
+        // It is another person of this owner: the invitation was not theirs. One that still holds is kept with whom it went to.
+        else if (invitation.state !== "going" && !(invitation.state === "asked" && invitation.held))
+          this.guess(contactId, viewOf(end.found));
       } else if (end.missed && (!before || before.known === "never"))
         this.guess(contactId, { ...NEVER, known: "not-found" });
     }

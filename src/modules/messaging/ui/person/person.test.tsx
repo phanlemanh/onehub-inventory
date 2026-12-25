@@ -384,6 +384,22 @@ describe("looking up", () => {
     expect(buttons()).not.toContain(INVITE);
   });
 
+  it("another person of the same owner was invited, and the server does not say: the same words", async () => {
+    show(invited());
+    answers["GET /lookups/t1"] = {
+      state: "found",
+      relation: "none",
+      name: "[Tên] Y",
+      conversationId: "talk-y",
+    };
+    answers["GET /relations/a"] = 500;
+    await press(LOOK);
+    expect(block()!.textContent).toContain(
+      "Đã mời kết bạn 24/12 · [Tên] B, ở số khác của chủ nhà này.",
+    );
+    expect(buttons()).not.toContain(INVITE);
+  });
+
   it("found before, not now: the old line and its button stay under the answer", async () => {
     show(view());
     answers["GET /lookups/t1"] = { state: "ended", why: "not-found" };
