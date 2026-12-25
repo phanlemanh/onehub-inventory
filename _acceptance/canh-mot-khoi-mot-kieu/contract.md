@@ -163,6 +163,16 @@ màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là l�
 - Máy tự phán câu hỏi hiện đúng lúc hay không ở nơi mới: máy chỉ biết đã nối hay chưa, còn đúng lúc thì bài bấm thật của màn ấy giữ.
 - So thiết lập của khối chung giữa các màn: chờ lát 2 của đặc tả 0038 ở design assembly, nhận về ở NQ-D. Tới lúc ấy một màn dùng khối chung theo kiểu riêng vẫn lọt. Đặc tả ấy chỉ soi khối mà trang loại màn nêu tên, hẹp hơn 19 khối hàng này từng định soi.
 
+## Known limits
+
+Thêm ngày 25/12/2026, sau khi duyệt phạm vi, theo lượt soát ở máy thứ hai. Tiêu chí giữ nguyên chữ.
+
+- AC-5, phép quét lối mở đè: máy chỉ nhận ra một địa chỉ hồ sơ khi địa chỉ được viết ngay trong lời gọi. Hai cách viết lọt qua, đã
+  thử trên bản chép: địa chỉ đi qua một biến rồi mới vào `router.push`, và `Link` trỏ thẳng `?record=`. Màn mới viết theo hai cách
+  ấy mà quên hỏi thì bộ kiểm vẫn xanh.
+- Một chỗ đang chạy thuộc kiểu thứ hai: ở Liên hệ, khi số vừa gõ đã là của người khác, bấm «Mở [người ấy]» thì sang hồ sơ kia ngay,
+  không hỏi, chữ đang gõ mất. Có từ trước hàng này, tìm ra ngày 25/12; chưa sửa, chờ quyết định sửa ở đây hay ở hàng khác.
+
 ## Vai × Màn
 
 Không đổi quyền hay đường vào của vai nào.
