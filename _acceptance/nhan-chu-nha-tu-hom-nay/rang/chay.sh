@@ -14,16 +14,16 @@ SAMPLE=tests/e2e/nhan-chu-nha.spec.ts
 # What each eval runs: <unit files> | <database files> | <browser files with the service, tests/e2e-db/nhan-chu-nha-*>
 tep() {
   case "$1" in
-    E1) echo "tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|nut" ;;
-    E2) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua|ngan" ;;
+    E1) echo "tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa|nut" ;;
+    E2) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/nhan-chu-nha-chua-nhan.test.tsx|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien nhan-chu-nha-khoa|ngan" ;;
     E3) echo "tests/nhan-chu-nha-cau-san.test.ts tests/nhan-chu-nha-ngan.test.tsx||" ;;
-    E4) echo "$M/ask-http.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/zalo-khong-gui.test.ts|nhan-chu-nha nhan-chu-nha-cua|gui" ;;
+    E4) echo "$M/ask-http.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/zalo-khong-gui.test.ts|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien|gui" ;;
     E5) echo "$M/ask.test.ts $W/ask-order.test.ts tests/nhan-chu-nha-moc.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|dau" ;;
     E6) echo "$M/ask.test.ts $M/ask-store.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|tra-loi" ;;
     E7) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua|khong-di" ;;
-    E8) echo "|nhan-chu-nha nhan-chu-nha-cua bang-quyen bang-quyen-api|dung-nguoi" ;;
-    E9) echo "|nhan-chu-nha-cua|noi-bo" ;;
-    E10) echo "$M/ui/inbox/next-task.test.tsx|nhan-chu-nha-cua|viec-ke" ;;
+    E8) echo "|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-khoa bang-quyen bang-quyen-api|dung-nguoi" ;;
+    E9) echo "tests/nhan-chu-nha-nhat-ky.test.ts|nhan-chu-nha-cua nhan-chu-nha-khoa|noi-bo" ;;
+    E10) echo "$M/ui/inbox/next-task.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa|viec-ke" ;;
     E12) echo "tests/nhan-chu-nha-thu-that.test.ts||" ;;
   esac
 }
@@ -71,11 +71,13 @@ danh_sach() {
   done < <(find tests -name 'nhan-chu-nha*' \( -name '*.test.ts' -o -name '*.test.tsx' -o -name '*.spec.ts' \) | sort)
   return "$bad"
 }
-pha() { node "$R/pha.mjs" "$1"; }
+# With `trinh-duyet` first: the breaks that only a browser with the service sees (pha.pw.ts).
+pha() { node "$R/pha.mjs" "$@"; }
 
 case "${1:-}" in
-  E1|E2|E3|E4|E5|E6|E7|E9|E10) chay "$1" && pha "$1" ;;
-  E8) chay E8 && bash db/scripts/cach-ly.sh && pha E8 ;;
+  E3) chay E3 && pha E3 ;;
+  E1|E2|E4|E5|E6|E7|E9|E10) chay "$1" && pha "$1" && pha trinh-duyet "$1" ;;
+  E8) chay E8 && bash db/scripts/cach-ly.sh && pha E8 && pha trinh-duyet E8 ;;
   E11) co_du "$SAMPLE" && npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E11 ;;
   # The log of the owner's trial with the real Zalo, at the commit being graded.
   E12) chay E12 && node "$R/doc-thu-that.mjs" ;;

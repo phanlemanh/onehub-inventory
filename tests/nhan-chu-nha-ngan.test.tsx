@@ -257,8 +257,8 @@ describe("one press, one message", () => {
     const event = createEvent.keyDown(box(), { key: "Enter" });
     fireEvent(box(), event);
     await pass(1_000);
-    expect(event.defaultPrevented).toBe(false);
     expect(posts(), "sent by Enter").toEqual([]);
+    expect(event.defaultPrevented).toBe(false);
     expect(drawer()?.textContent).not.toContain("Enter để gửi");
   });
 
@@ -270,7 +270,7 @@ describe("one press, one message", () => {
     fireEvent.click(send);
     fireEvent.click(send);
     await pass(50);
-    expect(posts()).toHaveLength(1);
+    expect(posts(), "one press, one message").toHaveLength(1);
     expect(posts()[0]!.body).toEqual({
       requestId: expect.any(String),
       contactId: "c-a",
@@ -320,7 +320,8 @@ describe("one press, one message", () => {
     expect(markOn("l-001")).toBe("Chưa rõ tin đã đi chưa");
     answers["POST /asks/l-001"] = says({ entry: out(), taskId: "t-1" });
     await press("Gửi");
-    expect(new Set(posts().map(({ body }) => body!.requestId)).size).toBe(1);
+    const presses = new Set(posts().map(({ body }) => body!.requestId));
+    expect(presses.size, "second send for one press").toBe(1);
     expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
     expect(drawer()).toBeNull();
   });
@@ -355,7 +356,7 @@ describe("one press, one message", () => {
     expect(box().value).toBe(PRICE);
     expect(drawer()?.textContent).toContain("Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.");
     expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
-    expect(markOn("l-001")).toBeNull();
+    expect(markOn("l-001"), "marked as sent before the outcome").toBeNull();
   });
 });
 

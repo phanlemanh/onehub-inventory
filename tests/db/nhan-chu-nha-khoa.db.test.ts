@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import type { AsksView } from "@/modules/messaging/ask";
 import type { ConversationView, EntryView } from "@/modules/messaging/conversation";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
@@ -15,6 +16,8 @@ import {
   bring,
   carryOut,
   contact,
+  disconnect,
+  eraseContact,
   inbox,
   look,
   lookUp,
@@ -164,5 +167,51 @@ describe("ai chi doc", () => {
         `reader can send from today: ${who}`,
       ).not.toBe(200);
     }
+  });
+});
+
+describe("cai gi khong ra khoi cua", () => {
+  it("no door of Today gives a whole number, and each says something", async () => {
+    const w = await make("so_day_du");
+    const { owner: A, listing } = await talk(w);
+    const said = [
+      await knock(w, "LA", "list"),
+      await knock(w, "LA", "open", { id: listing }),
+      await press(w, "LA", listing, A),
+      await knock(w, "LA", "tasks"),
+      await knock(w, "LA", "talks", { query: `?contact=${A}` }),
+    ];
+    expect(said.map(({ status }) => status)).toEqual([200, 200, 200, 200, 200]);
+    // About three random ids in a hundred have nine digits in a row, as a phone number has.
+    const text = JSON.stringify(said).replaceAll(/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/g, "");
+    expect(text).toContain("[Tên] Chủ");
+    expect(text, "full phone in the page").not.toMatch(/\d{9}/);
+  });
+
+  it("no channel, or no owner with a number: no row has the button", async () => {
+    const w = await make("nut");
+    const { listing } = await talk(w);
+    const gone = await contact(w, [P]);
+    const theirs = await unit(w, "LA", gone);
+    const list = async () => (await knock(w, "LA", "list")).body as AsksView;
+    expect((await list()).reach.sort()).toEqual([listing, theirs].sort());
+    await eraseContact(w, gone);
+    expect((await list()).reach, "message button without a number").toEqual([listing]);
+    await disconnect(w);
+    expect(await list(), "message button without a channel").toMatchObject({
+      zalo: null,
+      reach: [],
+    });
+  });
+
+  it("a record opens the conversation of its own owner, whoever else has the same name", async () => {
+    const w = await make("trung_ten");
+    const { owner: A, conversation } = await talk(w);
+    const namesake = await contact(w, [P]);
+    await unit(w, "LA", namesake);
+    const talks = async (of: string) =>
+      (await knock(w, "LA", "talks", { query: `?contact=${of}` })).body;
+    expect(await talks(A)).toEqual({ talks: [{ contactId: A, conversationId: conversation }] });
+    expect(await talks(namesake), "the conversation of a namesake").toEqual({ talks: [] });
   });
 });

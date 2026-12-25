@@ -80,7 +80,8 @@ const TABLE: readonly (readonly [Reason, "sale" | "lease", "priced" | "no price"
 describe("the question already written for a row of Today", () => {
   test.each(TABLE)("%s, %s, %s", (reason, transaction, priced, sentence) => {
     const price = priced === "priced" ? PRICE[transaction] : undefined;
-    expect(askSentenceFor(row(reason, price), COMPANY, transaction)).toBe(sentence);
+    const said = askSentenceFor(row(reason, price), COMPANY, transaction);
+    expect(said, `${reason}, ${transaction}, ${priced}`).toBe(sentence);
   });
 
   test("nothing of the unit but its code and list price is in any sentence", () => {

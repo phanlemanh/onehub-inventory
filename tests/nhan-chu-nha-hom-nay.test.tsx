@@ -228,7 +228,7 @@ describe("what became of the question", () => {
     );
     expect(idsOf("Gọi chỉnh giá")).toEqual(["l-003", "l-002", "l-001"]);
     expect(idsOf("Hỏi lại hàng chờ")).toEqual(["l-005", "l-004"]);
-    expect(head()).toEqual(before);
+    expect(head(), "a message counted as a call").toEqual(before);
   });
 });
 
@@ -247,7 +247,7 @@ describe("asking again", () => {
     await pass(14_000);
     expect(asked()).toBe(0);
     await pass(1_000);
-    expect(asked()).toBe(1);
+    expect(asked(), "not asked after 15 seconds").toBe(1);
     await pass(45_000);
     expect(asked()).toBe(4);
     answers["GET /asks"] = says(asks({ marks: { "l-002": replied("Còn em nhé.") } }));
