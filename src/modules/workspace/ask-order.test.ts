@@ -14,7 +14,7 @@ const day = (n: number): string => new Date(Date.UTC(2026, 11, 28 - n, 5)).toISO
 const unit = (id: string, over: Partial<Listing>): Listing => ({
   id,
   companyId: "co-a",
-  buildingName: "[Toà]",
+  buildingName: "[Tên]",
   unitNumber: id,
   standardStatus: "Active",
   listAgentKey: "d",

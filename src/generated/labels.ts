@@ -343,6 +343,8 @@ export const LABELS = {
   AddInternalNote: {"pref": "Viết ghi chú"},
   ChangeConversationStatus: {"pref": "Xong hay mở lại"},
   FindOwnerOnZalo: {"pref": "Tra số chủ nhà"},
+  MessageOwner: {"pref": "Nhắn"},
+  NextTask: {"pref": "Việc kế"},
   ContactNumber: {"pref": "Số của liên hệ"},
   NumberLookup: {"pref": "Lần tìm theo số"},
   ConversationViewer: {"pref": "Người đang mở"},

@@ -133,7 +133,7 @@ export const INBOX_COPY = {
 
 /** «Dạ còn ạ» of the box: a note's placeholder never reads as a message's. */
 export const placeholder = (pane: "reply" | "note", name: string) =>
-  pane === "note" ? "Ghi cho người trong sàn…" : `Nhắn cho ${name}…`;
+  pane === "note" ? "Ghi cho người trong sàn…" : `${LABELS.MessageOwner.pref} cho ${name}…`;
 /** Nobody knows whether it is stored. After signing in the page is a new one: pressing again there is another message. */
 export const unsureSentence = (why: string, here: string) =>
   why === "signed-out-unsure" ? INBOX_COPY.unsureSignedOut : here;
