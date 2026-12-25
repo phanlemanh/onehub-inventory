@@ -184,6 +184,18 @@ const escape = () =>
   act(
     async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }),
   );
+/** Picks in the button's list: a type, or null for the first line, «Mọi loại hình». */
+async function pickInList(type: Type | null) {
+  await act(async () => {
+    const trigger = one('[data-slot="type-menu"]');
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.mouseDown(trigger, { button: 0 });
+    fireEvent.click(trigger);
+  });
+  const line = `[role="menuitemradio"][data-type="${type ?? "all"}"]`;
+  await vi.waitFor(() => one(line));
+  await click(one(line));
+}
 /** Turns a column on or off in «Hiển thị». */
 async function toggle(field: string) {
   await act(async () => {
@@ -270,6 +282,23 @@ function stateProblems(state: State): string[] {
       ? TYPES[state].filter((t) => !words.includes(TYPE_WORD[t])).map((t) => `the chip misses ${t}`)
       : []),
   ];
+}
+
+/** What the type column's own filter holds, read in its list; a column the tab hides is turned on first. */
+async function filterProblems(state: State): Promise<string[]> {
+  if (phone) await click(one('[data-slot="phone-filter-button"]'));
+  else if (!header(TYPE)) await toggle(TYPE);
+  await tick(phone ? one(`[data-slot="phone-filters"] [data-field="${TYPE}"]`) : header(TYPE)!, []);
+  const held = choices()
+    .filter((el) => el.getAttribute("aria-pressed") === "true")
+    .map((el) =>
+      (Object.keys(TYPE_WORD) as Type[]).find((t) => el.textContent?.includes(TYPE_WORD[t])),
+    )
+    .sort();
+  const want = [...TYPES[state]].sort();
+  return held.join() === want.join()
+    ? []
+    : [`one filter state: the column's filter holds ${held.join()}, wanted ${want.join()}`];
 }
 
 // ---- AC-1 ------------------------------------------------------------------------------------------------------------
@@ -413,6 +442,7 @@ describe("BHH2 AC-2 · one filter state, whichever door changed it", () => {
       it(`${door.name} × ${state}`, async () => {
         await door.go(state);
         expect(stateProblems(state)).toEqual([]);
+        expect(await filterProblems(state)).toEqual([]);
         seen.push(`${door.name} × ${state}: measured`);
       });
     }
@@ -432,6 +462,9 @@ describe("BHH2 AC-2 · one filter state, whichever door changed it", () => {
     expect(stateProblems("none")).toContain(
       "one filter state: the chip left but the townhouse tab is still lit",
     );
+    expect(await filterProblems("house")).toEqual([
+      `one filter state: the column's filter holds , wanted ${TOWNHOUSE}`,
+    ]);
   });
 });
 
@@ -534,6 +567,62 @@ describe("BHH2 AC-2 · an open cell on the table", () => {
       );
       cleanup();
     }
+  });
+
+  it.each(["saved", "refused"] as const)(
+    "a good price still on its way: the press is taken at once, and the answer (%s) lands after it",
+    async (answer) => {
+      const kept = keepingDoor(CASES, answer === "refused" ? ["fault"] : []);
+      let release = () => {};
+      const held = new Promise<void>((done) => (release = done));
+      open({
+        door: {
+          save: async (change) => {
+            await held;
+            return kept.door.save(change);
+          },
+        },
+      });
+      await openCell(document.body, "A1", PRICE);
+      await act(async () => void fireEvent.change(input(), { target: { value: "3,1 tỷ" } }));
+      await act(async () => void fireEvent.keyDown(input(), { key: "Enter" }));
+      await pressTab(TOWNHOUSE);
+      await wait();
+      expect(litTabs()).toEqual([TOWNHOUSE]);
+      expect(editorOpen()).toBe(false);
+      expect(rowsShown().sort()).toEqual(["N1", "N2"]);
+      await act(async () => release());
+      await wait();
+      expect(litTabs()).toEqual([TOWNHOUSE]);
+      expect(rowsShown().sort()).toEqual(["N1", "N2"]);
+      expect(kept.sent).toHaveLength(1);
+      await pressTab(null);
+      expect(cellOf(document.body, "A1", PRICE).textContent).toContain(
+        answer === "saved" ? "3,1" : "3",
+      );
+      if (answer === "refused")
+        expect(cellOf(document.body, "A1", PRICE).textContent).not.toContain("3,1");
+    },
+  );
+
+  it("a cell whose unit the screen has taken away holds the tabs no longer", async () => {
+    // Only a company's real rows are read again while the page stands.
+    const real = { live: true, door: keepingDoor(CASES).door, geoTree: TREE };
+    const drawn = open(real);
+    await openCell(document.body, "A1", PRICE);
+    expect(editorOpen()).toBe(true);
+    drawn.rerender(
+      page(
+        gridOf(
+          CASES.filter((c) => c.code !== "A1"),
+          real,
+        ),
+      ),
+    );
+    expect(editorOpen()).toBe(false);
+    await pressTab(TOWNHOUSE);
+    await wait();
+    expect(litTabs()).toEqual([TOWNHOUSE]);
   });
 
   it("no cell open: the press is taken at once", async () => {
@@ -698,12 +787,48 @@ describe("BHH2 AC-5 · columns the person turns on and off", () => {
     await toggle(LEGAL);
     await click(one('[data-slot="clear-all"]'));
     expect([has(LEGAL), has(FLOOR_FIELD), has(TYPE)]).toEqual([false, true, true]);
-    // Land is no tab: picked in the button's list it brings the columns of «Tất cả», and its chip gives nothing up.
+    // Land is no tab: an address with it opens on the columns of «Tất cả», and its chip gives nothing up.
     cleanup();
     open({ addressFilters: address([LAND]) });
     expect([has(FLOOR_FIELD), has(TYPE)]).toEqual([true, true]);
     await dropChip(TYPE);
     expect([has(FLOOR_FIELD), has(TYPE)]).toEqual([true, true]);
+  });
+});
+
+describe("BHH2 AC-5 · the button's list picks as the tabs do", () => {
+  it("land from a tab brings the columns of «Tất cả»; the lit line puts a column back; the first line clears", async () => {
+    open();
+    await pickInList(TOWNHOUSE);
+    expect(litTabs()).toEqual([TOWNHOUSE]);
+    expect([has(FLOOR_FIELD), has(TYPE)]).toEqual([false, false]);
+    await pickInList(LAND);
+    expect(stateProblems("land")).toEqual([]);
+    expect([has(FLOOR_FIELD), has(TYPE)]).toEqual([true, true]);
+    await pickInList(null);
+    expect(stateProblems("none")).toEqual([]);
+
+    // Ticked in the column's list no column moves; the line already lit, pressed, brings its tab's columns.
+    await tick(header(TYPE)!, [TOWNHOUSE]);
+    await escape();
+    expect(has(FLOOR_FIELD)).toBe(true);
+    await pickInList(TOWNHOUSE);
+    expect(litTabs()).toEqual([TOWNHOUSE]);
+    expect([has(FLOOR_FIELD), has(TYPE)]).toEqual([false, false]);
+  });
+});
+
+describe("BHH2 AC-9 · the filter of a column the tab hides", () => {
+  it("its chip removed, the keyboard goes to a filter box, never to nothing", async () => {
+    open({ filters: { [FLOOR_FIELD]: "10-20" } });
+    await pressTab(TOWNHOUSE);
+    expect(has(FLOOR_FIELD)).toBe(false);
+    expect(chip(FLOOR_FIELD)).not.toBeNull();
+    expect(rowsShown()).toEqual([]);
+    await dropChip(FLOOR_FIELD);
+    await act(async () => void (await new Promise((done) => setTimeout(done, 40))));
+    expect(rowsShown().sort()).toEqual(["N1", "N2"]);
+    expect(document.activeElement?.closest('[data-slot="column-filter"]')).not.toBeNull();
   });
 });
 

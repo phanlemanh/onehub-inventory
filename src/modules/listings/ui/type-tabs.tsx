@@ -32,6 +32,8 @@ import { EVERY_TYPE, TYPE_FIELD, TYPE_TABS, tabOfType, type LitType } from "./ty
 const ALL = "all";
 
 const SCOPE = '[data-slot="type-scope"]';
+/** The type's chip in the strip: what says the type when the control gave way. */
+const CHIP = `[data-chip-field="${TYPE_FIELD}"]`;
 
 /** The room under which the control gives way, in px: the least that holds it beside the status button (design.md §3). */
 const LEAST_ROOM = 240;
@@ -46,7 +48,7 @@ export function focusTypeScope(): void {
     return;
   const control = [
     ...document.querySelectorAll<HTMLElement>(
-      `${SCOPE} [role="tab"][aria-selected="true"], ${SCOPE} [data-slot="type-menu"], [data-chip-field="${TYPE_FIELD}"] button`,
+      `${SCOPE} [role="tab"][aria-selected="true"], ${SCOPE} [data-slot="type-menu"], ${CHIP} button`,
     ),
   ].find(isSeen);
   if (control) control.focus();
@@ -87,6 +89,8 @@ export function TypeScope({
   const boxRef = useRef<HTMLDivElement>(null);
   /** The keyboard is in the control, or was when the form it stood on went out of sight. */
   const holdsFocus = useRef(false);
+  /** The type's chip held the keyboard when the room came back. */
+  const returnsFocus = useRef(false);
   const tellFits = useRef(onFits);
   useEffect(() => {
     tellFits.current = onFits;
@@ -97,16 +101,22 @@ export function TypeScope({
     const observer = new ResizeObserver(() => {
       // Not drawn at all (the phone's layout stands): nothing to say.
       if (lead.getClientRects().length === 0) return;
-      tellFits.current(lead.getBoundingClientRect().width >= LEAST_ROOM);
+      const hasRoom = lead.getBoundingClientRect().width >= LEAST_ROOM;
+      // Room again: the chip that held the keyboard leaves in the change this tells, and the control takes it back.
+      returnsFocus.current = hasRoom && document.activeElement?.closest(CHIP) != null;
+      tellFits.current(hasRoom);
       if (holdsFocus.current) focusTypeScope();
     });
     observer.observe(lead);
     return () => observer.disconnect();
   }, []);
-  // Given way: the chip that now says the type is drawn in this same change.
+  // Given way: the chip that now says the type is drawn in this same change; back again, it is gone in the same change.
   useEffect(() => {
-    if (fits || !holdsFocus.current) return;
-    holdsFocus.current = false;
+    const follows = fits ? returnsFocus : holdsFocus;
+    if (!follows.current) return;
+    follows.current = false;
+    // Several types keep their chip, and the keyboard on it.
+    if (fits && document.activeElement !== document.body) return;
     focusTypeScope();
   }, [fits]);
   const onFocus = useCallback(() => {

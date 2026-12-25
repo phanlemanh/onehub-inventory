@@ -1243,7 +1243,12 @@ export function DataRegion({
     (): RegionDoor => ({
       narrow: ({ field, value, hidden, onDone }) => {
         const change = () => {
-          if (editingNow.current !== null) return;
+          const open = editingNow.current;
+          if (open !== null) {
+            // An editor that still asks holds the table; one whose row the screen has taken away is not drawn, and holds nothing.
+            if (rows.some((row) => row.id === open.rowId)) return;
+            editCell(null);
+          }
           setColumnFilters((state) => [
             ...state.filter((entry) => entry.id !== field),
             ...(value === undefined || filterIsEmpty(value) ? [] : [{ id: field, value }]),
@@ -1257,7 +1262,7 @@ export function DataRegion({
       },
       hide: (hidden) => setColumnVisibility(hiddenState(hidden)),
     }),
-    [],
+    [rows, editCell],
   );
   // Screens build `cellEdit` anew on each of their renders (its editor closes over their state), so the rule below keeps
   // the one it was made from until what it decides changes — the action and the fields. Changing with every new object

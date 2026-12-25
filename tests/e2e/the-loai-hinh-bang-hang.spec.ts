@@ -310,6 +310,31 @@ test("AC-8 · the keyboard: Tab to the tabs, arrows between them, Enter and Spac
   expect(await stays("all")).toEqual(["focus left the type tabs"]);
 });
 
+test("AC-8 · room again: the focus on the type's chip goes back to the tabs, any other stays", async ({
+  page,
+}) => {
+  only(["1440"]);
+  await setColumn(page, "open");
+  const path = pathOf({ types: [HOUSE], statuses: [] }, { record: RECORD_ID });
+  const chipButton = page.locator(`[data-chip-field="${TYPE_FIELD}"] button`).first();
+  const back = async () =>
+    (await focusedOn(page)) === `tab ${HOUSE}` ? [] : ["focus was lost when the room came back"];
+  await openAt(page, path, 1024);
+  await expect(typeScope(page)).toHaveCount(0);
+  await chipButton.focus();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(typeTab(page, HOUSE)).toBeVisible();
+  await expect.poll(back).toEqual([]);
+  // The keyboard elsewhere is left where it is.
+  await openAt(page, path, 1024);
+  await page.locator('[data-slot="status-menu"]').filter({ visible: true }).focus();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(typeTab(page, HOUSE)).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await focusedOn(page)).toBe("status-menu");
+  expect(await back()).toEqual(["focus was lost when the room came back"]);
+});
+
 test("AC-8 · a screen reader hears the group, the picked tab and the counts", async ({ page }) => {
   only(["1440"]);
   await setColumn(page, "folded");
@@ -368,6 +393,8 @@ for (const width of [360, 1440] as const)
 // ─── AC-3 · the address ──────────────────────────────────────────────────────────────────────────────────────────────
 
 interface FirstPaint {
+  /** The table's header is in the page at all: without it no column could be missed. */
+  header: boolean;
   lit: string | null;
   floor: boolean;
   type: boolean;
@@ -386,6 +413,7 @@ async function firstPaint(page: Page, url: string): Promise<FirstPaint> {
     const still = await context.newPage();
     await still.goto(url);
     return {
+      header: (await still.locator(`th[data-col-id="${CODE_FIELD}"]`).count()) > 0,
       lit: await litTab(still),
       floor: (await still.locator(`th[data-col-id="${FLOOR_FIELD}"]`).count()) > 0,
       type: (await still.locator(`th[data-col-id="${TYPE_FIELD}"]`).count()) > 0,
@@ -400,6 +428,7 @@ async function firstPaint(page: Page, url: string): Promise<FirstPaint> {
   }
 }
 const paintProblems = (paint: FirstPaint, codes: readonly string[]) => [
+  ...(paint.header ? [] : ["the first paint has no table header"]),
   ...(paint.lit === HOUSE ? [] : [`the first paint lights ${paint.lit}`]),
   ...(paint.floor ? ["the first paint still shows the floor column"] : []),
   ...(paint.type ? ["the first paint still shows the type column"] : []),
