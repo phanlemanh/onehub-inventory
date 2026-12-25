@@ -345,6 +345,12 @@ export interface ConversationEntry {
   listingId?: string;
   /** On a line of a call, whether somebody else stood at that owner then. */
   toldApart?: boolean;
+  /** Where Zalo keeps the small size of a photo an owner sent. Never leaves the server. */
+  pictureSmall?: string;
+  /** Where Zalo keeps the full size of that photo. Never leaves the server. */
+  pictureLarge?: string;
+  /** Ties a photo of a unit to the line it came from. It says nothing of who sent it, and never leaves the server. */
+  photoKey?: string;
   /** The words an owner sent with a photo. */
   caption?: string;
   photoSet?: string;
@@ -3600,7 +3606,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   Contact: ["fullName", "phones", "email", "notes"],
   ContactNumber: ["phone"],
   Conversation: ["zaloUser", "claimedPhone"],
-  ConversationEntry: ["authorName", "text", "aboutName", "caption"],
+  ConversationEntry: ["authorName", "text", "aboutName", "pictureSmall", "pictureLarge", "caption"],
   FeeItem: ["changedByName"],
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],

@@ -57,8 +57,21 @@ properties:
     type: boolean
     display: none
     description: On a line of a call, whether somebody else stood at that owner then.
-  # Row ZL-7: what a photo message carries. The two addresses (columns picture_small and picture_large) and the key that ties a
-  # photo of a unit to its line (photo_key) are for the server alone: no door gives them out, so they are no property here.
+  # Row ZL-7: what a photo message carries. The two addresses and the key are for the server alone: no door gives them out.
+  pictureSmall:
+    type: string
+    pii: true
+    display: none
+    description: Where Zalo keeps the small size of a photo an owner sent. Never leaves the server.
+  pictureLarge:
+    type: string
+    pii: true
+    display: none
+    description: Where Zalo keeps the full size of that photo. Never leaves the server.
+  photoKey:
+    type: uuid
+    display: none
+    description: Ties a photo of a unit to the line it came from. It says nothing of who sent it, and never leaves the server.
   caption:
     type: text
     pii: true
