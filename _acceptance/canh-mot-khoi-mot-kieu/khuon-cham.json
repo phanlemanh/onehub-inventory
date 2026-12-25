@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "den": "a78baeddc4f0b6be2c2d4c462ec2d618d83b7f88",
+  "base": "9796466ff4d15a91659b57c9bf2a41ba2c12492e",
+  "ghim": {
+    "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "8272047232919d058e564a5f21dca104314dd61e",
+    "luoi": "3b7ca55fe5399c7b87db02527506cefd12118c74",
+    "luong-nhieu-buoc": "d574e28bd43cf9d2d3f20dd4cbb396048bb34833",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
+    "trang-chu": "5c48f89124ce4c254ee247e5d6a885b8fa40cee6"
+  },
+  "theo_khuon": [
+    "src/modules/contacts/ui/contacts-grid.tsx",
+    "src/modules/listings/ui/record-parts/draft-open-unit.tsx"
+  ],
+  "lech_moi": [],
+  "no_cu": [
+    {
+      "tep": "src/modules/listings/ui/record-parts/call-footer.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/call-result.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/draft-save.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/more.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/quick-edit.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    }
+  ],
+  "khong_do": [
+    "src/modules/listings/ui/record-parts/call-mode.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 18,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "hop-thu",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}
