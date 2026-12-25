@@ -4,7 +4,7 @@
 // that says no unit of its own; every other column reads as if nothing had been remembered of it here.
 import { bareInFull, isPastThousands, medianOf, readNumber, type PriceDoubt } from "./cell-readers";
 import type { FilePriceUnit } from "./column-facts";
-import type { PriceUnit } from "./file-context";
+import type { ImportContext, PriceUnit } from "./file-context";
 import type { ColumnMatch } from "./mark";
 import { priceDoubtOf, readPriceHeader } from "./price-header";
 
@@ -68,6 +68,39 @@ export function pastDoubt({
 export const asksInBillions = (file: FilePriceUnit | undefined): boolean =>
   file?.guessed === "from-column" && file.unit === "Billion";
 
+const askingOf = (columns: readonly ColumnMatch[]): ColumnMatch | undefined =>
+  columns.find(
+    (c) => c.target && "standard" in c.target && c.target.standard === "Listing.listPrice",
+  );
+const cellsOf = (
+  { index }: ColumnMatch,
+  rows: readonly (readonly string[])[],
+  isError: (raw: string) => boolean,
+): string[] =>
+  rows.map((r) => (r[index] ?? "").trim()).filter((raw) => raw !== "" && !isError(raw));
+/** Whether prices known to be in full are seen to be only by their commas, as they are since this row. */
+const isInFullByCommas = (cells: readonly string[]): boolean =>
+  cells.filter((raw) => (readNumber(raw) ?? 0) >= FULL_PRICE).length * 2 <= cells.length;
+
+/**
+ * The unit this file leaves for the next one. Commas that show its prices to be in full say how to read this file, but
+ * never take the place of the remembered unit: the next file with commas would be written without a question.
+ */
+export function unitToRemember(
+  price: ImportContext | undefined,
+  columns: readonly ColumnMatch[],
+  rows: readonly (readonly string[])[],
+  isError: (raw: string) => boolean,
+): PriceUnit | undefined {
+  const asking = askingOf(columns);
+  const isReplaced =
+    price?.priceBefore === undefined ||
+    price.priceUnit !== "Dong" ||
+    !asking ||
+    !isInFullByCommas(cellsOf(asking, rows, isError));
+  return isReplaced ? price?.priceUnit : price.priceBefore;
+}
+
 /**
  * The price unit of the file as each of its columns takes it, with the middle asking price where the asking prices are
  * written in full. That they are is seen by their commas only since this row: a column whose own header settles how it is
@@ -80,22 +113,16 @@ export function fileUnitFor(
   isError: (raw: string) => boolean,
 ): (column: ColumnMatch) => FilePriceUnit | undefined {
   const before = file?.before;
-  const asking = columns.find(
-    (c) => c.target && "standard" in c.target && c.target.standard === "Listing.listPrice",
-  );
+  const asking = askingOf(columns);
   if (!file || before === undefined || !asking) return () => file;
 
-  const cells = rows
-    .map((r) => (r[asking.index] ?? "").trim())
-    .filter((raw) => raw !== "" && !isError(raw));
+  const cells = cellsOf(asking, rows, isError);
   const inFull = cells.map((raw) => bareInFull(raw) ?? 0).filter((price) => isPastThousands(price));
   const withMiddle: FilePriceUnit = {
     ...file,
     ...(inFull.length > 0 ? { middle: medianOf(inFull) } : {}),
   };
-  const isByCommas =
-    file.unit === "Dong" &&
-    cells.filter((raw) => (readNumber(raw) ?? 0) >= FULL_PRICE).length * 2 <= cells.length;
+  const isByCommas = file.unit === "Dong" && isInFullByCommas(cells);
   return ({ header, index }) => {
     const isSettledByHeader =
       asksAllByHeader(header) ||

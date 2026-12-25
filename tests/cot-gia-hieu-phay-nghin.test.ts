@@ -543,6 +543,48 @@ describe("other number columns read as before this row (AC-9)", () => {
   });
 });
 
+describe("the unit an import leaves for the next one", () => {
+  const FILES = [ASKING, ASKING.map((n) => n / 1000)];
+  const left = (cells: readonly string[], run: Run) => mark("Giá bán", cells, run).rows[0]!.context;
+
+  it("a file typed with commas leaves the remembered unit as it was, as before this row", () => {
+    for (const past of PAST)
+      for (const file of FILES)
+        expect
+          .soft(
+            left(
+              file.map((n) => spell(n, ",")),
+              { past },
+            )?.priceUnit,
+            `${past} is forgotten after a file with commas`,
+          )
+          .toBe(past);
+  });
+
+  it("the next file with commas is then asked, not written a thousand times too low", () => {
+    for (const past of ["Million", "Billion"] as const) {
+      const cells = ASKING.map((n) => spell(n, ","));
+      const next = left(cells, { past })!.priceUnit!;
+      expect(column("Giá bán", ["4,650,000", "5,300,000"], { past: next })).toBe("hỏi hỏi");
+    }
+  });
+
+  it("a person's unit, a header's, and numbers with dots or without are remembered as before", () => {
+    const commas = ASKING.map((n) => spell(n, ","));
+    expect(left(commas, { person: "Dong" })?.priceUnit).toBe("Dong");
+    for (const past of PAST) {
+      for (const s of ["", "."])
+        expect(
+          left(
+            ASKING.map((n) => spell(n, s)),
+            { past },
+          )?.priceUnit,
+        ).toBe("Dong");
+      expect(mark("Giá (đồng)", commas, { past }).rows[0]!.context?.priceUnit).toBe("Dong");
+    }
+  });
+});
+
 describe("the door takes the contexts the preview gave (AC-7)", () => {
   const headers = [HEADER_UNIT, "Giá"];
   const rows = ["4,650,000,000", "4,700,000,000", "4,650,000"].map((c, i) => [`A1-0${i}`, c]);
