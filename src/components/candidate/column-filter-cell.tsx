@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import type { TypedColumn } from "./column-kind";
 import { GRID_COPY } from "./grid-copy";
-import { filterIsInvalid, filterModeFor, type ColumnFilter } from "./grid-view";
+import { filterIsInvalid, filterModeOf, type ColumnFilter } from "./grid-view";
 
 /** One value a value column can be filtered to: what is stored and the words the cell shows. */
 export interface FilterOption {
@@ -18,7 +18,7 @@ export interface FilterOption {
 }
 
 /**
- * The filter box under one column header, chosen by the column's kind: words contain (text), one or more values
+ * The filter box under one column header, chosen by the column's kind or by the way it declares (filterModeOf): words contain (text), one or more values
  * (status, select, yes/no — ReUI's faceted filter), or a number rule (money in tỷ, area, count). A rule that cannot
  * be read is marked and filters nothing.
  */
@@ -32,7 +32,7 @@ export function ColumnFilterCell<TData extends object>({
   options: readonly FilterOption[];
 }) {
   const value = column.getFilterValue() as ColumnFilter | undefined;
-  const mode = filterModeFor(spec.kind);
+  const mode = filterModeOf(spec);
   if (mode === "values") {
     return (
       // The «Chọn» button stands the same 28 px as the text and number boxes beside it, whatever it holds (row VP11-3,
@@ -41,10 +41,11 @@ export function ColumnFilterCell<TData extends object>({
         data-slot="column-filter"
         data-filter-mode={mode}
         // A column of people is as wide as its names, which leaves no room for a name beside «Chọn» (row BH-6, AC-8): it
-        // keeps the block's own compact form, how many are picked, at every width. The «Đang lọc» strip says which.
+        // keeps the block's own compact form, how many are picked, at every width. The «Đang lọc» strip says which. So does
+        // a column that keeps room for a mark (row 3i): it is as narrow as its words.
         className={cn(
           "min-w-0 overflow-hidden pt-1 [&_button]:h-7",
-          spec.valueLabels &&
+          (spec.valueLabels !== undefined || spec.markRoomCh !== undefined) &&
             "[&_button>[data-slot=badge]]:inline-flex [&_button>[data-slot=separator]]:mx-0 [&_button>div:last-child]:hidden",
         )}
       >

@@ -1,0 +1,247 @@
+{
+  "nguon": "Các dòng kỳ vọng cũ được đổi vì Bảng hàng có thêm ba cột Loại hình, Tầng, Hướng. Mỗi mục là đúng túi dòng mã bỏ đi và thêm vào của một ca. Để trống tới khi dựng: tên các tệp được phép đổi đã ghi ở Notes của hợp đồng, mỗi dòng ghi vào đây khi sửa bài. tests/support/luoi-khac-quan-sat.ts không có ở Notes: giám sát cho sửa một chỗ (G-1912-569), dòng sổ d-…-39. Vòng 2 (24/12): bước soát xem cả bài nằm cạnh mã trong src/. Hai bài ở đó đổi theo lời đồng ý của giám sát: cửa giả hookWith trả đúng giá trị vừa ghi, và danh sách tên cột chuẩn từ tám thành mười một, kiểm cả tên (sổ, dòng 59 và 60). Bản chụp truoc-hang-nay.json thêm đúng hai dòng tên gợi ý và một câu ở $note (sổ, dòng 62).",
+  "dung_tren": [],
+  "cung_dong": [],
+  "muc": [
+    {
+      "file": "tests/loc-loi-thuong.test.ts",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, undefined, KEEPER);",
+        "const WITH_FLOOR = inventoryColumns(HEADERS, [], FEES, DETAILS, MORE);",
+        "  columns: \"kept\",",
+        "    writes: () => written({ \"Unit.floor\": \"5\" }, WITH_FLOOR) !== \"\",",
+        "    reads: () => readOne(\"Unit.floor:5\", FULL_COLUMNS, \"Unit.floor\"),"
+      ],
+      "them": [
+        "const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, MORE, KEEPER);",
+        "const WITHOUT_FLOOR = inventoryColumns(HEADERS, [], FEES, DETAILS);",
+        "  \"Unit.propertySubType\": \"ghi\",",
+        "  \"Unit.floor\": \"ghi\",",
+        "  \"Unit.directionFaces\": \"ghi\",",
+        "    writes: () => written({ \"Unit.floor\": \"5\" }, FULL_COLUMNS) !== \"\",",
+        "    reads: () => readOne(\"Unit.floor:5\", WITHOUT_FLOOR, \"Unit.floor\"),"
+      ]
+    },
+    {
+      "file": "tests/e2e-db/lop-rieng.spec.ts",
+      "ca": "(ngoài ca)",
+      "bo": [],
+      "them": [
+        "  \"PropertySubType\",",
+        "  \"UnitFloorLocation\",",
+        "  \"DirectionFaces\","
+      ]
+    },
+    {
+      "file": "tests/e2e/bang-hang-keo-gian-cot.spec.ts",
+      "ca": "(ngoài ca)",
+      "bo": [],
+      "them": [
+        "  [\"Loại hình\", false],",
+        "  [\"Tầng\", true],",
+        "  [\"Hướng\", false],"
+      ]
+    },
+    {
+      "file": "tests/e2e/ho-so-du-thong-tin.spec.ts",
+      "ca": "E8 · the record only reads › no field to type in, only reading buttons, no write request, the grid unchanged",
+      "bo": [],
+      "them": [
+        "      \"Loại hình\",",
+        "      \"Tầng\",",
+        "      \"Hướng\","
+      ]
+    },
+    {
+      "file": "tests/e2e/loc-loi-thuong.spec.ts",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "  if (floor === undefined) throw new Error(\"no floor value on the grid of columns=five\");"
+      ],
+      "them": [
+        "const NOT_MINE = \"custom.cot_cua_san_khac\";",
+        "  if (floor === undefined) throw new Error(\"no floor value on the grid\");"
+      ]
+    },
+    {
+      "file": "tests/e2e/loc-loi-thuong.spec.ts",
+      "ca": "AC-8 · a filter that cannot apply › AC-8 · a filter that cannot apply: a column this viewer does not have",
+      "bo": [
+        "    await openAt(page, \"?columns=five\");",
+        "    const asked = `filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`;",
+        "    await openAt(page, `?columns=five&${asked}`);",
+        "    await openAt(page, `?${asked}`);"
+      ],
+      "them": [
+        "    await openAt(page, \"\");",
+        "    const asked = (field: string) => `?filter=${encodeURIComponent(`${field}:${floor}`)}`;",
+        "    await openAt(page, asked(FLOOR));",
+        "    await openAt(page, asked(NOT_MINE));"
+      ]
+    },
+    {
+      "file": "tests/e2e/loc-loi-thuong.spec.ts",
+      "ca": "AC-8 · a filter that cannot apply › AC-8 · red: the reader takes the product's columns",
+      "bo": [
+        "    await openAt(page, \"?columns=five\");",
+        "    await openAt(page, `?columns=five&filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`);"
+      ],
+      "them": [
+        "    await openAt(page, \"\");",
+        "    await openAt(page, `?filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`);"
+      ]
+    },
+    {
+      "file": "tests/e2e/screens/inventory-width.spec.ts",
+      "ca": "inventory width › at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "ca_moi": "inventory width › at 1440, second column folded: eighteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "bo": [
+        "  test(\"at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(15);"
+      ],
+      "them": [
+        "  test(\"at 1440, second column folded: eighteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(18);"
+      ]
+    },
+    {
+      "file": "tests/e2e/screens/inventory-width.spec.ts",
+      "ca": "inventory width › at 1440, second column open: fifteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "ca_moi": "inventory width › at 1440, second column open: eighteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "bo": [
+        "  test(\"at 1440, second column open: fifteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(15);"
+      ],
+      "them": [
+        "  test(\"at 1440, second column open: eighteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(18);"
+      ]
+    },
+    {
+      "file": "tests/e2e/sheet.spec.ts",
+      "ca": "no match keeps filters › (thân)",
+      "bo": [
+        "    const ok = (await boxes.count()) === (phone ? 16 : 15) && (await boxes.first().isVisible());"
+      ],
+      "them": [
+        "    const ok = (await boxes.count()) === (phone ? 19 : 18) && (await boxes.first().isVisible());"
+      ]
+    },
+    {
+      "file": "tests/support/luoi-khac-quan-sat.ts",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "      columns.map((column) => [`${grid}|${column.field}`, observe(as(column))]),"
+      ],
+      "them": [
+        "const OWN_FILTER: readonly string[] = [\"Unit.propertySubType\", \"Unit.floor\", \"Unit.directionFaces\"];",
+        "function withoutOwnFilter(column: TypedColumn): TypedColumn {",
+        "  if (!OWN_FILTER.includes(column.field)) return column;",
+        "  const { filterBy: _own, ...plain } = column;",
+        "  return plain;",
+        "}",
+        "      columns.map((column) => [`${grid}|${column.field}`, observe(as(withoutOwnFilter(column)))]),"
+      ]
+    },
+    {
+      "file": "tests/e2e-db/lop-rieng.spec.ts",
+      "ca": "lop rieng tren bang hang › company words on inventory",
+      "bo": [
+        "    expect(wantA).toHaveLength(17);"
+      ],
+      "them": [
+        "    expect(wantA).toHaveLength(20);"
+      ]
+    },
+    {
+      "file": "tests/e2e/sheet.spec.ts",
+      "ca": "sheet tab stops › (thân)",
+      "bo": [
+        "    const presses = 60 + (await columnEdges(page)).length;"
+      ],
+      "them": [
+        "    const presses = 32 + 3 * (await columnEdges(page)).length;"
+      ]
+    },
+    {
+      "file": "tests/e2e/sheet.spec.ts",
+      "ca": "unit code shows whole › every unit code cell shows the whole code, fourteen columns",
+      "ca_moi": "unit code shows whole › every unit code cell shows the whole code, seventeen columns",
+      "bo": [
+        "  test(\"every unit code cell shows the whole code, fourteen columns\", async ({ page }) => {",
+        "    ).toHaveCount(14);"
+      ],
+      "them": [
+        "  test(\"every unit code cell shows the whole code, seventeen columns\", async ({ page }) => {",
+        "    ).toHaveCount(17);"
+      ]
+    },
+    {
+      "file": "src/modules/company-config/company-layer-http.test.ts",
+      "ca": "than-yeu-cau › adds go to the store of their part and answer 201 with the id",
+      "bo": [
+        "    expect(store.addField.mock.calls[0]![2]).toHaveLength(8);"
+      ],
+      "them": [
+        "    expect(store.addField.mock.calls[0]![2]).toHaveLength(11);",
+        "    expect(store.addField.mock.calls[0]![2]).toEqual(",
+        "      expect.arrayContaining([",
+        "        label(\"PropertySubType\"),",
+        "        label(\"UnitFloorLocation\"),",
+        "        label(\"DirectionFaces\"),",
+        "      ]),",
+        "    );"
+      ]
+    },
+    {
+      "file": "src/modules/company-config/company-layer-http.test.ts",
+      "ca": "(ngoài ca)",
+      "bo": [],
+      "them": [
+        "import { label } from \"./index\";"
+      ]
+    },
+    {
+      "file": "src/modules/listings/ui/listing-cell-edit.test.tsx",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "import type { ListingSaveDoor, SaveOutcome } from \"../save-door\";",
+        "  const save = vi.fn(async (): Promise<SaveOutcome> => {",
+        "      ? { kind, listing: { ...LISTING, version: 2 } }"
+      ],
+      "them": [
+        "import {",
+        "  applyChange,",
+        "  type ListingSaveDoor,",
+        "  type SaveOutcome,",
+        "  type SaveRequest,",
+        "} from \"../save-door\";",
+        "  let kept = LISTING;",
+        "  const save = vi.fn(async (request: SaveRequest): Promise<SaveOutcome> => {",
+        "    if (kind === \"saved\") {",
+        "      const next = applyChange(kept, request.change, request.at);",
+        "      if (!next.ok) return { kind: \"invalid\", why: next.why };",
+        "      kept = next.listing;",
+        "    }",
+        "      ? { kind, listing: kept }"
+      ]
+    },
+    {
+      "file": "tests/fixtures/nhap-excel/boi-canh/truoc-hang-nay.json",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "  \"$note\": \"Kết quả markTable của mã trước hàng NT-D (commit 6d751a4f5) cho bốn tệp không nói bối cảnh, ghi lại một lần ngày 2026-12-22. Tiêu đề bắt đầu bằng @ là mã khái niệm. Không sửa tay.\",",
+        "            \"learnLabel\": null",
+        "            \"learnLabel\": null"
+      ],
+      "them": [
+        "  \"$note\": \"Kết quả markTable của mã trước hàng NT-D (commit 6d751a4f5) cho bốn tệp không nói bối cảnh, ghi lại một lần ngày 2026-12-22. Tiêu đề bắt đầu bằng @ là mã khái niệm. Không sửa tay. Ngày 2026-12-24, hàng 3i (bang-hang-du-cot) thêm đúng hai dòng freeName «Loại hình (tệp)», ở gia-ty-loai-hinh và dong-chu-va-ghi-chu: Loại hình, Tầng, Hướng nay là cột chuẩn của Bảng hàng nên trường riêng không đặt trùng tên, tên gợi ý khi giữ cột làm trường riêng vì thế có thêm «(tệp)».\",",
+        "            \"learnLabel\": null,",
+        "            \"freeName\": \"Loại hình (tệp)\"",
+        "            \"learnLabel\": null,",
+        "            \"freeName\": \"Loại hình (tệp)\""
+      ]
+    }
+  ]
+}

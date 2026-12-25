@@ -353,9 +353,9 @@ const MORE = { floor: "Tầng", directionFaces: "Hướng", propertySubType: "Lo
 /** Every column the inventory can show: the eight, the two fee columns and the four details. */
 // Row BH-6: the inventory screen also shows the keeper column after the net to seller, so the full columns carry it.
 const KEEPER = { header: "Đầu chủ", valueLabels: { x: "[Tên] X", [NOBODY_KEY]: "Chưa ai giữ" } };
-const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, undefined, KEEPER);
+const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, MORE, KEEPER);
 const WITH_VIP = inventoryColumns(HEADERS, [VIP], FEES, DETAILS);
-const WITH_FLOOR = inventoryColumns(HEADERS, [], FEES, DETAILS, MORE);
+const WITHOUT_FLOOR = inventoryColumns(HEADERS, [], FEES, DETAILS);
 
 /** What the grid's filters become after a trip through the address: filter= by the reader, status= by the page. */
 function readBack(address: URLSearchParams, columns: readonly TypedColumn[]) {
@@ -446,7 +446,6 @@ const KEEP_OR_LEAVE: Readonly<Record<keyof typeof QUERY_WORD, KeepOrLeave>> = {
   role: "kept",
   sample: "kept",
   permission: "kept",
-  columns: "kept",
   mark: "kept",
   filter: "rewritten",
   status: "rewritten",
@@ -463,6 +462,9 @@ const FIELD_PIN: Readonly<Record<string, "ghi" | "không ghi">> = {
   "custom.netToSeller": "ghi",
   "Unit.livingArea": "ghi",
   "Unit.bedroomsTotal": "ghi",
+  "Unit.propertySubType": "ghi",
+  "Unit.floor": "ghi",
+  "Unit.directionFaces": "ghi",
   "Listing.furnished": "ghi",
   "Listing.legalStatus": "ghi",
   "Listing.financing": "ghi",
@@ -703,8 +705,8 @@ const ADDRESS_CLASSES: readonly AddressClass[] = [
   },
   {
     name: "a column of the sender's grid that the reader's grid does not have",
-    writes: () => written({ "Unit.floor": "5" }, WITH_FLOOR) !== "",
-    reads: () => readOne("Unit.floor:5", FULL_COLUMNS, "Unit.floor"),
+    writes: () => written({ "Unit.floor": "5" }, FULL_COLUMNS) !== "",
+    reads: () => readOne("Unit.floor:5", WITHOUT_FLOOR, "Unit.floor"),
     want: { writes: true, applies: false, counted: true },
   },
   {
