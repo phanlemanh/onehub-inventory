@@ -371,6 +371,7 @@ function refusalOf(status: number, body: { error?: string }): ContactRefusal {
   if (status === 409 && body.error === "conflict") return "conflict";
   if (status === 409 && body.error === "still-owner") return "still-owner";
   if (status === 409 && body.error === "erased") return "erased";
+  if (status === 409 && body.error === "not-erased") return "not-erased";
   return "fault";
 }
 
@@ -498,8 +499,6 @@ export function httpContactsDoor(
           ...(r.body.more === true ? { more: true } : {}),
         };
       }
-      // Row ZL-4 (migration 073): nobody saved anything, the erasure went back by itself. No newer version to read.
-      if (r.why === "conflict" && !("latest" in r.body)) return { kind: "refused", why: r.why };
       if (r.why === "conflict") {
         // A save meanwhile. The erase answer names only the version (it carries no name or number, AC-5), so the
         // whole record is read again through the list the screen reads, and the cached row is replaced by it — fields

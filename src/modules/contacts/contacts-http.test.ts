@@ -292,7 +292,8 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function world(rules: Rule[], scope: "own" | "company" = "own") {
+/** `ends`: the end of a transaction, once everything in it was asked; what it throws is thrown by the database there. */
+function world(rules: Rule[], scope: "own" | "company" = "own", ends: () => void = () => {}) {
   const seen: { text: string; params: unknown[] }[] = [];
   const db: DbClient = {
     query: async (text: string, params: unknown[] = []) => {
@@ -327,7 +328,11 @@ function world(rules: Rule[], scope: "own" | "company" = "own") {
   const h = createContactsHandlers({
     door: async () =>
       ({ pool: {}, ctx: { userId: P, companyId: A }, scope }) as unknown as OpenedDoor,
-    withCompany: async (_pool, _ctx, fn) => fn(db),
+    withCompany: async (_pool, _ctx, fn) => {
+      const result = await fn(db);
+      ends();
+      return result;
+    },
   });
   return { h, seen, writes: () => seen.filter((s) => /^(insert|update|delete)/.test(s.text)) };
 }
@@ -752,6 +757,51 @@ describe("contacts over HTTP, the due rows of an erase", () => {
         .due,
       "no due row, no due field",
     ).toBeUndefined();
+  });
+
+  /** An erase whose transaction ends with `code`, `times` times, and then goes through. */
+  async function sentBack(times: number, code: string) {
+    let ended = 0;
+    const w = world(
+      [
+        [/app\.allowed\('eraseContactPersonalData'\)/, () => ({ rows: [{ erase: "company" }] })],
+        [/app\.mark_same_number_for_erase/, () => ({ rows: [{ id: R4 }] })],
+        [/app\.erase_contact/, () => ({ rows: [{ code: "ok", version: 4 }] })],
+      ],
+      "company",
+      () => {
+        if (++ended <= times) throw Object.assign(new Error("x"), { code });
+      },
+    );
+    const res = await w.h.erase(eraseReq({ version: 3, requestedOn: "2026-12-13" }), L);
+    const asked = (what: RegExp) => w.seen.filter((q) => what.test(q.text)).length;
+    return {
+      status: res.status,
+      body: await res.json(),
+      ended,
+      turns: asked(/pg_advisory_xact_lock/),
+      marks: asked(/app\.mark_same_number_for_erase/),
+      erases: asked(/app\.erase_contact/),
+    };
+  }
+  it("row ZL-4: sent back whole when it ends, the erase is tried again from the start, marks and all", async () => {
+    for (const times of [1, 2])
+      expect(await sentBack(times, "40001"), "one press, one erase").toEqual({
+        status: 200,
+        body: { version: 4 },
+        ...{ ended: times + 1, turns: times + 1, marks: times + 1, erases: times + 1 },
+      });
+  });
+  it("row ZL-4: sent back three times, it says not erased, never that somebody saved the contact", async () => {
+    expect(await sentBack(9, "40001")).toMatchObject({
+      status: 409,
+      body: { error: "not-erased" },
+      ended: 3,
+    });
+  });
+  it("row ZL-4: any other end is not tried again", async () => {
+    expect(await sentBack(9, "40P01")).toMatchObject({ status: 500, ended: 1 });
+    expect(await sentBack(9, "42501")).toMatchObject({ status: 403, ended: 1 });
   });
 
   it("row ZL-4: a due contact in use says so; a removed one does not; the list itself never carries its day", async () => {

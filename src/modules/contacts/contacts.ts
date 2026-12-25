@@ -183,6 +183,8 @@ export type ContactRefusal =
   | "not-found"
   /** Row 18b: someone else erased this person's name and numbers meanwhile. */
   | "erased"
+  /** Row ZL-4: the erasure went back by itself: nothing is erased, and nobody saved the contact meanwhile. */
+  | "not-erased"
   | "offline"
   | "expired"
   | "fault";

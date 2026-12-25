@@ -34,6 +34,8 @@ const INSUFFICIENT_PRIVILEGE = "42501";
 const FOREIGN_KEY_VIOLATION = "23503";
 const CHECK_VIOLATION = "23514";
 const SERIALIZATION_FAILURE = "40001";
+/** Row ZL-4: how many times one press of the erase is tried when the database sends it back whole. */
+const ERASE_TRIES = 3;
 /** The unique key of one number, one active contact per company (migration 028). */
 const ONE_NUMBER_ONE_CONTACT = "contacts_one_number_one_contact";
 /** How numbers are kept in one text column (migration 022). */
@@ -48,6 +50,7 @@ export type ContactsErrorCode =
   | "conflict"
   | "still-owner"
   | "erased"
+  | "not-erased"
   | "rate-limited";
 
 const STATUS: Record<ContactsErrorCode, number> = {
@@ -61,6 +64,8 @@ const STATUS: Record<ContactsErrorCode, number> = {
   "still-owner": 409,
   // Row 18b: the contact's name and number were erased at that person's request; nothing more is done on it.
   erased: 409,
+  // Row ZL-4 (migration 073): the erase went back whole each time it was tried, and nobody had saved the contact.
+  "not-erased": 409,
   "rate-limited": 429,
   "server-error": 500,
 };
@@ -460,6 +465,21 @@ const blankToNull = (s: string | undefined | null) => {
   return t === "" ? null : t;
 };
 
+/**
+ * Row ZL-4 (migration 073): the person's conversation moved to another contact while the erase was being saved, which only
+ * the end of the transaction can tell. So the whole of it is tried again, marks and all, and nothing inside `once` can
+ * stand in for that. Null when it went back every time: nothing is erased, and nobody is marked.
+ */
+async function triedAgain<T>(once: () => Promise<T>): Promise<T | null> {
+  for (let n = 0; n < ERASE_TRIES; n += 1)
+    try {
+      return await once();
+    } catch (err) {
+      if ((err as { code?: string }).code !== SERIALIZATION_FAILURE) throw err;
+    }
+  return null;
+}
+
 export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
   const underLimit = createLookupLimit(30, deps.now ?? Date.now);
   const validId = (id: string) => z.uuid().safeParse(id).success;
@@ -788,7 +808,7 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
         if (requestedOn > vnToday(new Date((deps.now ?? Date.now)()))) return error("invalid");
         const typed = input.phone === undefined ? null : readPhone(input.phone);
         if (typed && !typed.ok) return error("bad-request");
-        const result = await run(async (client) => {
+        const once = async (client: DbClient) => {
           await eraseInTurn(client);
           // Row 18e: in the same transaction, before the name and numbers are emptied, the database marks every removed
           // contact that keeps one of its full numbers, a merged row's or the typed one, with the request day (migration
@@ -821,7 +841,9 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
           const gone = now?.merged ? "merged" : now?.removed ? "removed" : undefined;
           const latest = { version: gone === "merged" ? null : (now?.version ?? null) };
           return { done, extra: { by, latest, ...(gone ? { gone } : {}) } };
-        });
+        };
+        const result = await triedAgain(() => run(once));
+        if (!result) return error("not-erased");
         if (!result.done.ok) return error(result.done.code, result.extra);
         const { left = [], others = [], more = false } = result;
         return Response.json({

@@ -247,7 +247,7 @@ describe("erase dialog (row 18b, AC-1)", () => {
   // Nobody saved anything, so nobody is named, and the same press sent again finds who has to be told.
   it("the erasure went back by itself: it says not erased, names nobody, and pressing again sends the same version", async () => {
     const { versions } = await pressTwice(
-      { kind: "refused", why: "conflict" },
+      { kind: "refused", why: "not-erased" },
       C.erase.notErased(WORDS.erase),
     );
     expect(versions).toEqual([ROW.version, ROW.version]);
