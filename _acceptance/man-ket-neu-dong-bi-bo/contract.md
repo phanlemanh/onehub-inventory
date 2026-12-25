@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep, inventory]
 design_doc: docs/superpowers/specs/2026-12-24-man-ket-neu-dong-bi-bo-design.md
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 ---
