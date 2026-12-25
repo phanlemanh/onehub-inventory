@@ -122,7 +122,10 @@ Mười hai chỗ dễ sai:
   nó trong một lần. Đo 25/12 bằng một nút dựng tay đi đúng đường của thẻ: giá dùng được thì đã lưu, khung đóng, bảng đổi; chữ chưa hiểu được, hay giá
   lệch phải hỏi lại, thì khung trôi lên góc trái trên của màn, câu «đổi chứ?» không nói căn nào mà «Đổi giá» vẫn lưu. Khung sửa lưu sau khi nhả chuột
   một nhịp (`cell-editor.tsx`), nên cửa đổi tại chỗ nhường nhịp ấy, rồi xem còn ô nào mở không (`editingNow` của `data-region.tsx`, có từ `348bd75e4`);
-  còn thì không đổi gì. Thử luật ấy trên bản đang chạy, ba cảnh đều đúng: khung nằm đúng ô, chữ còn nguyên, trả lời xong bấm lại là đổi.
+  còn thì không đổi gì. Thử luật ấy trên bản đang chạy, ba cảnh đều đúng: khung nằm đúng ô, chữ còn nguyên, trả lời xong bấm lại là đổi. Mọi số này lấy
+  trên `348bd75e4`; bản r5 của NQ-B đổi cách ô giữ chữ khi rời ô, nên đo lại trên r5 trước khi viết. Nếu r5 không còn `editingNow` thì cửa ấy cần một cách
+  khác để biết ô còn mở. Thêm một cảnh chưa đo: giá dùng được, dòng đã rời bảng theo thẻ, rồi máy chủ mới từ chối; chữ vừa gõ phải còn chỗ để người dùng
+  thấy.
 - **Góc nhìn cũ.** Áp thêm bộ cột của thẻ lên góc nhìn đang mở thì nó báo «đã đổi» ngay khi mở.
 - **Tiêu điểm.** Bấm thẻ khi đang mở góc nhìn thì hai nút lưu hiện ra, dạng có thể đổi ngay lúc ấy: bốn thẻ gọn thành nút thì trả tiêu điểm về nút;
   phần loại hình nhường chỗ thì trả về chip của nó ở dải.
@@ -143,7 +146,7 @@ Mười hai chỗ dễ sai:
 
 ## 6. Chữ mới đề nghị cho `design/behaviors.md`
 
-Viết trong cùng thay đổi với mã, trên bản ghép mới của NQ-B (`348bd75e4`), vì NQ-B đang giữ tệp này:
+Viết trong cùng thay đổi với mã, trên bản r5 của NQ-B, vì NQ-B đang giữ tệp này:
 
 - «Lọc nhanh trên dòng công cụ», thêm: «Riêng loại hình của Bảng hàng: đủ chỗ thì nút ấy bày thành bốn thẻ, đứng trước nút trạng thái; hẹp thì
   về đúng nút trên; hẹp nữa thì nhường chỗ cho nút trạng thái, loại đang chọn hiện thành chip. Lọc từ hai loại ở chỗ hẹp thì chữ «Nhiều loại
@@ -160,11 +163,11 @@ Viết trong cùng thay đổi với mã, trên bản ghép mới của NQ-B (`3
 
 ## 7. Tệp chung với hàng khác
 
-- #438 (NQ-B) sửa `data-region.tsx`, `behaviors.md`, `decisions.yaml`, `release-notes.md`; hàng này viết chồng lên bản mới của nó. Phần nào viết lúc nào:
+- #438 (NQ-B) sửa `data-region.tsx`, `behaviors.md`, `decisions.yaml`, `release-notes.md`; hàng này viết chồng lên bản r5 của nó. Phần nào viết lúc nào:
   bảng ở Notes của `contract.md`.
 - Khe `toolbarFilter` trong `data-region.tsx`, theo dòng của `348bd75e4`: khai báo ở 1032 và 1081, dải chip ở 2354 tới 2359, hàng công cụ trên điện thoại
   ở 2447 tới 2449, dòng công cụ trên máy tính ở 2649. NQ-B sửa phần mở và đóng ô ở 1177 tới 1183, 2101 tới 2119, 2571 tới 2582, 2617 tới 2627: không
-  chạm dòng nào vừa kể, và cho sẵn `editingNow` mà cửa đổi tại chỗ cần đọc.
+  chạm dòng nào vừa kể, và cho sẵn `editingNow` mà cửa đổi tại chỗ cần đọc. Nhận r5 thì soi lại từng số.
 - NQ-B đổi khung hồ sơ (`record-panel.tsx`), mà các số đo ở đây lấy trên `main` trước đó. Chiều 25/12 đã đo lại trên cả hai bản ghép của NQ-B
   (14:29 `54044361d`, 16:24 `348bd75e4`): 32 ca có hồ sơ ở bảng §3 ra đúng từng số cũ; bỏ chip, tích ở ô lọc cột, «Xoá tất cả» vẫn giữ chữ đang gõ, nút
   trạng thái vẫn làm mất. NQ-B còn đổi khung ấy lần nữa thì đo lại hai thứ này. Nếu đổi lọc tại chỗ cũng làm mất chữ thì AC-2 cần một lối khác, và phải

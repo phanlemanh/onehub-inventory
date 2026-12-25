@@ -166,17 +166,18 @@ từng dòng cũ và dòng mới ở `rang/cau-doi.json`. Mọi câu đòi khác
 **Vùng tệp và thứ tự.** Tệp mới: `src/modules/listings/ui/type-scope.ts`, `type-tabs.tsx`. Tệp sửa: `inventory-grid.tsx`, `inventory-rows.ts` (dòng mẫu
 chỉ có ở bản phát triển), `src/components/candidate/data-region.tsx`, `design/behaviors.md`, `design/decisions.yaml`, `design/release-notes.md`,
 `design/screens/inventory.yaml`, và các bài ở bảng trên. #438 (NQ-B) đang giữ bốn tệp trong số đó. Theo giám sát, chủ kho đã cho viết chồng lên nhánh
-của hàng trước từ 24/12 («Chốt 31/12»), nên có lời duyệt phạm vi là **viết mã ngay trên bản ghép mới của NQ-B** (`348bd75e4`, 16:24 ngày 25/12), gồm cả
-`data-region.tsx`, và ghép lại nếu NQ-B còn đổi. **Chấm và đẩy thì chỉ sau khi #438 vào `main`.** #438 không chạm bài cũ nào ở bảng trên. Hàng này
-không chạm tệp nào của NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
+của hàng trước từ 24/12 («Chốt 31/12»), nên có lời duyệt phạm vi là **viết mã ngay trên bản r5 của NQ-B** (giám sát báo có
+khoảng 17:10 ngày 25/12; điền sha khi nhận), kể cả `data-region.tsx`. **Chấm và đẩy thì chỉ sau khi #438 vào `main`.** #438 không chạm bài cũ nào ở bảng
+trên. Hàng này không chạm tệp nào của NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
 
-Tới 16:24 phần chạm `data-region.tsx` còn phải chờ, vì NQ-B đang sửa phần sửa ô của tệp ấy, sát ngay trên dòng công cụ. Bản mới đã gồm phần ấy và cả tám
-tệp NQ-B báo sẽ sửa thêm (hồ sơ căn, Liên hệ, khung hộp). Nó không chạm dòng nào của hàng này, và các số đo có hồ sơ ra y như cũ (`design.md` §7), nên
-không còn phần nào phải chờ. Việc chia làm hai đợt:
+Số đo mới nhất của hồ sơ này lấy trên bản r4 (`348bd75e4`, 16:24). Bản ấy đã gồm cả tám tệp NQ-B báo sẽ sửa thêm (hồ sơ căn, Liên hệ, khung hộp), không
+chạm dòng nào của hàng này, và các số đo có hồ sơ ra y như cũ (`design.md` §7). Không dựng mã trên r4: r5 là một lịch sử khác hẳn, đổi cách mọi trình sửa
+ô giữ chữ khi rời ô, và nhánh r4 sẽ bị gỡ. Khi nhận r5 thì xem phần khác r4, sửa số dòng, và đo lại câu của AC-2 về ô đang sửa; kết quả khác câu ấy thì
+sửa câu và báo chủ kho. Việc chia làm hai đợt:
 
 | Lúc nào | Phần |
 | --- | --- |
-| ngay sau lời duyệt, trên `348bd75e4` | mọi tệp mã ở trên, kể cả `data-region.tsx`; ba tệp chữ trong `design/`; bài đơn vị; các dòng bài cũ của `rang/cau-doi.json`; mọi ca của E1 tới E4b |
+| ngay sau lời duyệt, trên bản r5 | mọi tệp mã ở trên, kể cả `data-region.tsx`; ba tệp chữ trong `design/`; bài đơn vị; các dòng bài cũ của `rang/cau-doi.json`; mọi ca của E1 tới E4b |
 | sau khi #438 vào `main` | đo nền; **chạy khô `s4-args`** bằng lượt của dãy U, bắt buộc trước vòng 1 (chưa chạy lần nào: chiều 25/12 dãy khác giữ khoá chấm); vòng chấm; đẩy |
 
 **Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ tính từ
@@ -196,7 +197,8 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
 - Hỏng sẵn từ trước, không sửa ở đây: đang lọc cả trạng thái lẫn một cột khác mà bấm «Tất cả hàng» thì lọc kia bỏ đi còn trạng thái ở lại (3 trên 3
   lần thử 25/12). Có thẻ thì cặp lọc ấy sẽ hay gặp hơn. Giám sát ghi vào danh sách việc sau mốc.
 - Hỏng sẵn từ trước, không sửa ở đây: đang sửa ô giá trên bảng mà giá trị chưa hiểu được hay còn phải hỏi lại, rồi lọc ở **ô lọc đầu cột** cho dòng ấy
-  rời bảng, thì khung sửa trôi lên góc trái trên của màn; câu «đổi chứ?» ở đó không nói căn nào, mà bấm «Đổi giá» vẫn lưu. Đo 25/12: khung trôi trên cả
-  `main` lẫn `348bd75e4`, nút lưu thử trên `348bd75e4`. Bấm thẻ loại hình không đi vào cảnh này: AC-2. Đã báo giám sát.
+  rời bảng, thì khung sửa trôi lên góc trái trên của màn; câu «đổi chứ?» ở đó không nói căn nào, mà bấm «Đổi giá» vẫn lưu. Đo 25/12 trên
+  `main` (`2493d1062`, 3 trên 3 lượt) và trên `348bd75e4`. Bấm thẻ loại hình không đi vào cảnh này: AC-2. Giám sát xếp lỗi ấy vào hàng sửa phím trên lưới
+  của dãy K, sau NQ-B.
 - Hỏng sẵn từ trước, không sửa ở đây: ở 1024, cột trái mở, hồ sơ mở và góc nhìn đã đổi thì dòng công cụ đè nhau (thiếu khoảng 70 px). Đo bằng
   hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Giám sát ghi vào danh sách việc sau mốc.
