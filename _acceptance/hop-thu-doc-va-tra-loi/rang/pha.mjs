@@ -165,8 +165,8 @@ const FILES = [
     ["404 asks for the list at once"],
     [
       "src/modules/messaging/ui/inbox/use-inbox.ts",
-      "if (!this.shown.missing) void this.readList();",
-      "",
+      "this.tickets.list.shown = this.tickets.list.asked;\n          void this.readList();",
+      "this.tickets.list.shown = this.tickets.list.asked;",
     ],
     unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
   ],

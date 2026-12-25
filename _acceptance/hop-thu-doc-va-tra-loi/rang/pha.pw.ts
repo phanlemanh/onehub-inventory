@@ -357,6 +357,11 @@ const BREAKS: Record<string, Break> = {
     want: ["words of the person before"],
     files: [["src/app/login/sign-out.ts", "      tellSessionChanged();\n", ""]],
   },
+  "E12 đổi sàn mà không báo thẻ khác": {
+    scene: "đổi sàn ở thẻ khác",
+    want: ["words of the company before"],
+    files: [["src/app/(app)/company-switch.tsx", "        tellSessionChanged();\n", ""]],
+  },
   "E12 chủ của thẻ không mang sàn": {
     scene: "đổi sàn ngay trên Hộp thư",
     want: ["the inbox of the other company never came"],

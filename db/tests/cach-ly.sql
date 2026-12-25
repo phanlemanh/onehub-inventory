@@ -3609,6 +3609,13 @@ insert into messaging_tasks (id, company_id, channel_id, account, kind, requeste
                              state, ended_at, found) values
   ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'find-user', '00000000-0000-4000-8000-0000000000a2', gen_random_uuid(), '00000000-0000-4000-8000-0000000000d1', '0900000001', 'u',
    'done', now(), true);
+-- One person who works in both companies (a2): in B they keep another unit of B's owner, so only the company keeps A's task away.
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-00000000000b', 'Incomplete', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c3', 'Seller', '00000000-0000-4000-8000-0000000000a2');
 -- The keys between the tables carry the company: even the owner of the tables cannot cross them.
 do $$
 begin
@@ -3648,6 +3655,16 @@ begin
   if app.messaging_link_found('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000d2') <> 'not-found' then
     raise exception 'HỎNG hop-thu-theo-san: sàn B gắn việc của A';
   end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  if app.contact_phones('00000000-0000-4000-8000-0000000000d2') <> array['0900000001'] then
+    raise exception 'HỎNG hop-thu-theo-san: đối chứng — người hai sàn không đọc được số ở sàn B';
+  end if;
+  if app.messaging_read_task('00000000-0000-4000-8000-0000000000e3') is not null then
+    raise exception 'HỎNG hop-thu-theo-san: người hai sàn đọc việc của A từ sàn B';
+  end if;
+  lien := app.messaging_link_found('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000d2');
+  if lien <> 'not-found' then raise exception 'HỎNG hop-thu-theo-san: người hai sàn gắn việc của A từ sàn B — %', lien; end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
   perform set_config('app.company_id', '', true);
   select (select count(*) from conversations) + (select count(*) from conversation_entries) into dong;
   if dong <> 0 then raise exception 'HỎNG hop-thu-theo-san: phiên chưa chọn sàn thấy % dòng', dong; end if;
