@@ -201,8 +201,11 @@ test("doi-vai-bi-tu-choi: the later save is told, shows the new roles, and saves
   page.on("framenavigated", () => loads++);
   await box(d, "BuyerAgent").check();
   await save(d).click();
-  await expect(d.getByText(MEMBERS_COPY.rolesStale), "câu báo sai lý do").toBeVisible();
-  await expect(d.getByText(MEMBERS_COPY.lastAdmin(LABEL.CompanyAdmin))).toHaveCount(0);
+  const stale = d.getByText(MEMBERS_COPY.rolesStale);
+  const lastAdmin = d.getByText(MEMBERS_COPY.lastAdmin(LABEL.CompanyAdmin));
+  await expect(stale.or(lastAdmin), "hộp không nói lý do nào").toBeVisible();
+  await expect(lastAdmin, "câu báo sai lý do").toHaveCount(0);
+  await expect(stale).toBeVisible();
   expect(await stored(t)).toEqual(["ListAgent"]);
   await boxesAre(d, await stored(t), "ô chọn sau khi bị từ chối");
   await pictures(page, info, await stored(t));

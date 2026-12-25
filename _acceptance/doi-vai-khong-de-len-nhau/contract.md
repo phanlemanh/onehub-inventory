@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [members]
-status: verified
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 ---
@@ -43,7 +43,10 @@ Source input: `doi-san-pham-vi-nhap.md`, phần «Đổi vai», trong ghi chép 
   không nói về quản trị cuối cùng, và các ô chọn hiện đúng bộ vai mới; Q chọn lại rồi bấm «Lưu» thì lưu được, không phải
   tải lại trang. Bị từ chối rồi bấm «Lưu» ngay, khi các ô chọn còn bằng đúng bộ vai mới, thì hộp vẫn mở và câu báo còn đó;
   không yêu cầu nào được gửi và màn không nói «Đã đổi vai». Đóng hộp mà không lưu thì dòng của người ấy và hộp mở lại cũng hiện bộ vai mới. Bộ vai đã thấy là bộ vai lúc hộp
-  hiện ra, không phải lúc bấm «Lưu».
+  hiện ra, không phải lúc bấm «Lưu». Đóng hộp hay rời màn trước khi có câu trả lời mà lần đổi vai bị từ chối, thì người bấm vẫn được báo:
+  ở dải báo đầu màn khi còn ở màn Thành viên và dải còn trống; ở thông báo nhỏ khi đã rời màn, hay khi dải đang giữ lời báo của việc khác. Lời
+  nhắc «Chưa lưu được» của việc khác không bị thay, không bị gỡ, nút «Thử lại» của nó vẫn chạy; dải báo của lần đổi vai không đứng lại ở màn
+  khác. «Mở khoá» bị từ chối thì báo theo cùng luật này.
 - AC-3: Given hai yêu cầu đổi vai cùng một người, cùng mang bộ vai cũ và muốn hai bộ vai khác nhau, When hai yêu cầu tới cùng lúc, Then đúng một yêu cầu
   được nhận, yêu cầu kia bị từ chối vì vai đã đổi, và bộ vai cuối là của yêu cầu được nhận. (cross-layer)
 - AC-4: Given một yêu cầu không mang bộ vai đã thấy, hoặc mang bộ vai sai dạng, When máy chủ nhận, Then từ chối và không
@@ -85,7 +88,8 @@ Kê tay: người bấm đã thấy gì × lúc nào bấm × ai bấm.
 - OOS-3 — Nói ai vừa đổi vai: câu báo chỉ nói «người khác»; tên người có ở Nhật ký quản trị.
 - OOS-4 — Người gọi thẳng hàm cơ sở dữ liệu, không qua mã sản phẩm: luật mới không có ở đó. AC-7 giữ cho mã sản phẩm không có chỗ
   gọi như vậy.
-- OOS-5 — Khoá, mở khoá, gỡ, mời thành viên: không đổi. Còn một khe rất hẹp: người đã gỡ được mời lại đúng giữa lúc so và lúc ghi thì
+- OOS-5 — Khoá, mở khoá, gỡ, mời thành viên: không đổi, trừ chỗ hiện lời từ chối của «Mở khoá» và hai câu báo của nó (AC-2). Hộp thư Zalo cũng có thể
+  đè lời nhắc «Chưa lưu được»; sửa ở hàng riêng. Còn một khe rất hẹp: người đã gỡ được mời lại đúng giữa lúc so và lúc ghi thì
   vai mới mời có thể bị đè, vì cửa mời không giữ khoá thành viên. Chữa phải sửa hàm cơ sở dữ liệu.
 - OOS-6 — Mở hộp, không chọn gì khác rồi bấm «Lưu» khi chưa bị từ chối lần nào: màn vẫn nói «Đã đổi vai» như hôm nay, dù không
   có gì đổi.

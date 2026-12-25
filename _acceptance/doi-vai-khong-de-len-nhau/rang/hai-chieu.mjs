@@ -53,7 +53,7 @@ const BREAKS = {
   "moi-409-la-quan-tri-cuoi": [
     "E2",
     "câu báo sai lý do",
-    [[DIALOG, 'answer.error === "conflict" && answer.roles', 'answer.error === "khong" && answer.roles']],
+    [[DIALOG, "refuse({ roles: COPY.rolesStale }", "refuse({ roles: COPY.lastAdmin(labels.companyAdmin) }"]],
   ],
   "gui-du-chua-chon-lai": [
     "E2",
@@ -69,6 +69,28 @@ const BREAKS = {
     "E2",
     "hộp mở lại trước khi danh sách đọc xong",
     [[SCREEN, "onRoles={(roles) => setLoad((now) => withRoles(now, m.userId, roles))}", "onRoles={() => {}}"]],
+  ],
+  "nhan-nham-dai-cua-viec-khac": [
+    "dai",
+    "gỡ mất lời nhắc chưa lưu",
+    [[DIALOG, "if (now !== before) said.current = now;", "said.current = now;"]],
+  ],
+  "de-loi-nhac-chua-luu": ["dai", "đè mất lời nhắc chưa lưu", [[DIALOG, '["save-failed", "other"]', '["other"]']]],
+  "de-loi-cua-nguoi-khac": ["dai", "lời từ chối mất hẳn", [[DIALOG, '["save-failed", "other"]', '["save-failed"]']]],
+  "dai-theo-sang-man-khac": [
+    "dai",
+    "dải báo đứng lại ở màn khác",
+    [[DIALOG, "if (!onScreen.current || taken)", "if (taken)"]],
+  ],
+  "roi-man-khi-hop-con-mo": [
+    "dai",
+    "lời từ chối mất hẳn",
+    [[DIALOG, "if (openNow.current && onScreen.current) setErrors(inside);", "if (openNow.current) setErrors(inside);"]],
+  ],
+  "mo-khoa-mat-mang-noi-may-chu-loi": [
+    "dai",
+    "mất mạng mà nói máy chủ lỗi",
+    [[DIALOG, "tell(COPY.unlockUnknown(member.name, labels.title))", "tell(asNotice(COPY.unlockFailed(member.name)))"]],
   ],
 };
 

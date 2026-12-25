@@ -10,6 +10,8 @@ const RULE = "tests/db/doi-vai-khong-de.db.test.ts";
 const HTTP = "src/modules/identity/members-http.test.ts";
 const SPEC = "tests/e2e-db/doi-vai-khong-de.spec.ts";
 const DB = "vitest.db.config.ts";
+/** The banner has one place: what a refusal told after the dialog closed may and may not do to it. */
+const BANNER = { file: "tests/hop-doi-vai.test.tsx", least: 33 };
 const NOT_MEASURED = "KHÔNG ĐO ĐƯỢC";
 const RECORD = "_acceptance/doi-vai-khong-de-len-nhau";
 const OUT = ".acceptance-runs/doi-vai-khong-de-len-nhau";
@@ -21,7 +23,7 @@ const OUT = ".acceptance-runs/doi-vai-khong-de-len-nhau";
  */
 const MEASURES = {
   E1: [{ file: RULE, config: DB, names: ["doi-vai-cu:"] }],
-  E2: [{ file: SPEC, sizes: ["360", "414", "1024", "1440"], cases: 12 }],
+  E2: [BANNER, { file: SPEC, sizes: ["360", "414", "1024", "1440"], cases: 12 }],
   E3: [{ file: RULE, config: DB, names: ["doi-vai-cung-luc:"] }],
   E4: [
     { file: RULE, config: DB, names: ["doi-vai-thieu-bo-cu:"] },
@@ -43,6 +45,8 @@ const MEASURES = {
     { file: "tests/db/nhat-ky-quan-tri.db.test.ts", config: DB, least: 22 },
   ],
   E7: [{ file: "tests/doi-vai-mot-cho-goi.test.ts", least: 3 }],
+  // The first part of E2 alone: no Postgres, no browser. The breaks of the banner run this one.
+  dai: [BANNER],
   // The pictures E8 looks at: the dialog right after the refused save, light and dark.
   anh: [
     { file: SPEC, sizes: ["360", "1440"], cases: 2, grep: "doi-vai-bi-tu-choi", pictures: true },

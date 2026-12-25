@@ -34,7 +34,20 @@ export const MEMBERS_COPY = {
     message: `Chưa đổi được vai của ${name}`,
     detail: `Mở lại «${changeRoles}» để xem vai đang có rồi chọn lại.`,
   }),
-  rolesServerFailed: "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút.",
+  rolesServerFailed: (name: string) =>
+    `Chưa đổi được vai của ${name} — máy chủ báo lỗi. Thử lại sau ít phút.`,
+  // The answer was lost, and the banner is another work's or the person is on another screen.
+  rolesUnknown: (name: string, changeRoles: string) => ({
+    message: `Mất kết nối mạng, không rõ vai của ${name} đã đổi hay chưa`,
+    detail: `Mở lại «${changeRoles}» để xem vai đang có.`,
+  }),
+  // No dialog to open again: the list says who is still locked.
+  unlockUnknown: (name: string, members: string) => ({
+    message: `Mất kết nối mạng, không rõ ${name} đã được mở khoá hay chưa`,
+    detail: `Xem lại danh sách ${members} rồi hãy thử lại.`,
+  }),
+  unlockFailed: (name: string) =>
+    `Chưa mở lại được ${name} — máy chủ báo lỗi. Thử lại sau ít phút.`,
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
   invited: (name: string) => `Đã mời ${name}`,

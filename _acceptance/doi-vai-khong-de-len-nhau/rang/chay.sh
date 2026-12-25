@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Measures of the record doi-vai-khong-de-len-nhau (evals.yaml E1 to E7), run from anywhere:
-#   bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh <E1|…|E7|anh>
-# All but E7 need this lane's Postgres (DB_LANE, DB_PORT). `anh` takes the pictures E8 looks at, into evidence/. The
+#   bash _acceptance/doi-vai-khong-de-len-nhau/rang/chay.sh <E1|…|E7|dai|anh>
+# All but E7 and `dai` need this lane's Postgres (DB_LANE, DB_PORT). `anh` takes the pictures E8 looks at, into evidence/. The
 # count of cases is in dem.mjs.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."

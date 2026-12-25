@@ -148,9 +148,11 @@ export function beyondRow19a(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
   const left = [...ROW_19A_IDENTITY_GRANTS, ...ROW_18A_IDENTITY_GRANTS];
   const rest = [...lines];
+  let from = 0;
   const whole = ROLES_SEEN_SWAP.every((l) => {
-    const at = rest.indexOf(l);
+    const at = rest.indexOf(l, from);
     if (at >= 0) rest.splice(at, 1);
+    from = at;
     return at >= 0;
   });
   const bad: string[] = [];
@@ -262,6 +264,12 @@ describe("row 9 tests keep their words (row 9c)", () => {
     expect(beyondRow19a(ROLES_SEEN_SWAP.join("\n"))).toEqual([]);
     for (let i = 0; i < ROLES_SEEN_SWAP.length; i++)
       expect(beyondRow19a(ROLES_SEEN_SWAP.filter((_, at) => at !== i).join("\n"))).toHaveLength(20);
+    // Two neighbours the other way round: the same lines, another program.
+    for (let i = 1; i < ROLES_SEEN_SWAP.length; i++) {
+      const turned = [...ROLES_SEEN_SWAP];
+      turned.splice(i - 1, 2, ROLES_SEEN_SWAP[i]!, ROLES_SEEN_SWAP[i - 1]!);
+      expect(beyondRow19a(turned.join("\n")), `line ${i}`).toHaveLength(21);
+    }
     expect(beyondRow19a([...ROLES_SEEN_SWAP, "-  expect(held).toEqual(1);"].join("\n"))).toEqual([
       "  expect(held).toEqual(1);",
     ]);

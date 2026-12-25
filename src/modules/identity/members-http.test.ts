@@ -279,18 +279,23 @@ describe("members over HTTP", () => {
       ["ListAgent", "CompanyAdmin"],
       ["ListAgent", "BuyerAgent", "TeamLead"],
     ])
-      for (const seen of orders(set))
+      for (const [seen, held] of orders(set).flatMap((a) =>
+        orders(set).map((b) => [a, b] as const),
+      ))
         for (const wanted of orders(set.slice(1))) {
           const sent: unknown[] = [];
           const { h } = world({
-            ...HELD(set),
+            ...HELD(held),
             "select app.member_set_roles": (params) => {
               sent.push(params);
               return [{ status: "ok" }];
             },
           });
           const res = await h.setRoles(req("PUT", { seen, roles: wanted }, `/${R}/roles`), R);
-          expect(res.status, `cùng bộ vai khác thứ tự bị từ chối: ${seen.join()}`).toBe(200);
+          expect(
+            res.status,
+            `cùng bộ vai khác thứ tự bị từ chối: ${seen.join()} · ${held.join()}`,
+          ).toBe(200);
           expect(sent).toEqual([[R, set.slice(1)]]);
         }
   });

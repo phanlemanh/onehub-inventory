@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { Badge } from "@/components/reui/badge";
@@ -27,6 +27,46 @@ import type { LockLabels, Member, MembersLabels, RemoveLabels } from "./members-
 function asNotice(sentences: string): Notice {
   const [first = "", ...rest] = sentences.split(". ");
   return { message: first.replace(/\.$/, ""), detail: rest.join(". ") };
+}
+
+/**
+ * Says a refusal that no dialog can show, in the banner. The banner has one place: another work's «not saved» keeps its
+ * only «Thử lại» there, and another member's refusal is told nowhere else, so neither is replaced; and once the person
+ * left the screen nothing here could take a banner down again. In these cases a toast says the same words.
+ * What this put up goes when `until` changes or the person leaves the screen, and only then: a banner of someone else is
+ * never taken down here.
+ */
+function useTell(until: unknown) {
+  const onScreen = useRef(true);
+  const said = useRef<ScreenBannerState | null>(null);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+  useEffect(
+    () => () => {
+      if (said.current && getScreenBanner() === said.current) clearScreenBanner();
+      said.current = null;
+    },
+    [until],
+  );
+  /** `lost`: the answer did not come. The frame's «no network» then says enough, and leaves when the network is back. */
+  function tell(notice: Notice, lost = false) {
+    const before = getScreenBanner();
+    const taken =
+      before && before !== said.current && ["save-failed", "other"].includes(before.kind ?? "");
+    const { message, detail } = notice;
+    if (!onScreen.current || taken)
+      notify("result", { message: detail ? `${message}. ${detail}` : message });
+    else if (!lost) notify("screen", notice);
+    else if (before?.kind !== "offline")
+      showScreenBanner({ kind: "offline", title: FRAME_COPY.offline.title, detail: "" });
+    const now = getScreenBanner();
+    if (now !== before) said.current = now;
+  }
+  return { tell, onScreen };
 }
 
 /** The body of a refused change of roles; `roles` are the ones held now. */
@@ -272,25 +312,13 @@ export function RolesDialog({
   const refusal = useRefusal();
   // The dialog can be closed while the save is on its way: its refusal is then said in the screen banner, never lost.
   const openNow = useRef(open);
+  const { tell, onScreen } = useTell(open);
   useEffect(() => {
     openNow.current = open;
   }, [open]);
-  // The banner this dialog put up. It goes when the person opens the dialog again or leaves the screen, and only then:
-  // a banner of someone else is never taken down here.
-  const said = useRef<ScreenBannerState | null>(null);
-  useEffect(
-    () => () => {
-      if (said.current && getScreenBanner() === said.current) clearScreenBanner();
-      said.current = null;
-    },
-    [open],
-  );
-  function refuse(inside: { roles?: string; form?: string }, say: () => void) {
-    if (openNow.current) return setErrors(inside);
-    const before = getScreenBanner();
-    say();
-    const now = getScreenBanner();
-    if (now !== before) said.current = now;
+  function refuse(inside: { roles?: string; form?: string }, notice: Notice, lost = false) {
+    if (openNow.current && onScreen.current) setErrors(inside);
+    else tell(notice, lost);
   }
 
   async function submit() {
@@ -322,31 +350,21 @@ export function RolesDialog({
         setSeen(answer.roles);
         setRoles(answer.roles);
         setStale(true);
-        refuse({ roles: COPY.rolesStale }, () =>
-          notify("screen", COPY.rolesNotSaved(member.name, labels.changeRoles)),
-        );
+        refuse({ roles: COPY.rolesStale }, COPY.rolesNotSaved(member.name, labels.changeRoles));
         onRoles(answer.roles);
       } else if (answer.error === "last-admin") {
         const why = COPY.lastAdmin(labels.companyAdmin);
-        refuse({ roles: why }, () => notify("screen", asNotice(why)));
+        refuse({ roles: why }, asNotice(why));
       } else if (res.status === 403) {
-        if (openNow.current) refusal.refused();
-        refuse({ form: FRAME_COPY.refusedAction }, () =>
-          notify("screen", asNotice(FRAME_COPY.refusedAction)),
-        );
+        if (openNow.current && onScreen.current) refusal.refused();
+        refuse({ form: FRAME_COPY.refusedAction }, asNotice(FRAME_COPY.refusedAction));
       } else if (res.status === 401) {
         const { title, next } = FRAME_COPY.sessionExpired;
-        refuse({ form: COPY.failed }, () => notify("screen", { message: title, detail: next }));
-      } else
-        refuse({ form: COPY.failed }, () => notify("screen", asNotice(COPY.rolesServerFailed)));
+        refuse({ form: COPY.failed }, { message: title, detail: next });
+      } else refuse({ form: COPY.failed }, asNotice(COPY.rolesServerFailed(member.name)));
     } catch {
       // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
-      // The frame may be saying so already, or that some other work is not saved yet: both say more than this would.
-      refuse({ form: COPY.failed }, () => {
-        const kind = getScreenBanner()?.kind;
-        if (kind !== "offline" && kind !== "save-failed")
-          showScreenBanner({ kind: "offline", title: FRAME_COPY.offline.title, detail: "" });
-      });
+      refuse({ form: COPY.failed }, COPY.rolesUnknown(member.name, labels.changeRoles), true);
     } finally {
       setBusy(false);
     }
@@ -514,6 +532,11 @@ export function UnlockAction({
   const ran = useRef(request);
   // A second unlock request while the first is on its way sends nothing, as the remove dialog's submit.
   const sending = useRef(false);
+  const { tell } = useTell(request);
+  const refuse = useEffectEvent((why: string) =>
+    tell(asNotice(why === COPY.failed ? COPY.unlockFailed(member.name) : why)),
+  );
+  const lost = useEffectEvent(() => tell(COPY.unlockUnknown(member.name, labels.title)));
 
   useEffect(() => {
     if (request === ran.current) return;
@@ -529,12 +552,11 @@ export function UnlockAction({
           notifyResult({ message: COPY.unlockedDone(member.name) });
           onUnlocked();
         } else if (res.status === 403) {
-          notify("screen", { message: FRAME_COPY.refusedAction });
+          refuse(FRAME_COPY.refusedAction);
           router.refresh();
-        } else
-          notify("screen", { message: lockRefusal(await errorCode(res), labels.companyAdmin) });
+        } else refuse(lockRefusal(await errorCode(res), labels.companyAdmin));
       } catch {
-        notify("screen", { message: COPY.failed });
+        lost();
       } finally {
         sending.current = false;
       }
