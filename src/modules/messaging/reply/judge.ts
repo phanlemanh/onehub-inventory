@@ -69,9 +69,9 @@ const plain = (text: string): string =>
     .toLowerCase()
     .replace(/\s+/g, " ");
 
-/** A price beside one of these is a floor, a condition or a guess, never the new asking price. A closed list. */
+/** A price beside one of these is a floor, a condition, a guess or another sum, never the new price. A closed list. */
 const GUARD =
-  /(?<![\p{L}\d])(?:duoi|it nhat|toi thieu|thap nhat|neu|hoac|khoang|tro len|tro xuong|gi do|do lai|(?:tam|chung|hon|gan|co|tren|quanh)(?= \d))(?![\p{L}\d])/u;
+  /(?<![\p{L}\d])(?:duoi|it nh[au]t|toi thieu|thap nh[au]t|toi da(?= (?:la |thi |chi |duoc |khoang )?\d)|(?:coc|phi|vay|no|hoa hong|phi moi gioi)(?= (?:la |truoc |them )?\d)|neu|hoac|khoang|tro len|tro xuong|gi do|do lai|(?:tam|chung|hon|gan|co|tren|quanh)(?= \d))(?![\p{L}\d])/u;
 
 const isNewPrice = (outcome: Reading["outcome"]): boolean =>
   outcome === "PriceLowered" || outcome === "PriceRaised" || outcome === "PriceChanged";
@@ -88,6 +88,7 @@ export function readingOf(raw: RawReply, burst: BurstWords): Reading | null {
   const said = pricesIn(words);
   if (hasUnreadPrice(words)) return null;
   const guarded = GUARD.test(plain(words));
+  if (outcome === "PriceKept" && KEEPS_NO_MORE.test(plain(words))) return null;
   if (outcome === "PriceKept") return guarded && said.length > 0 ? null : { outcome, price: null };
 
   if (guarded) return null;
@@ -102,7 +103,10 @@ export function readingOf(raw: RawReply, burst: BurstWords): Reading | null {
 const KEEPS = /(?<!\p{L})(?:(?:giu|van)(?: nguyen)? gia|gia cu|nhu cu|giu nguyen)(?!\p{L})/u;
 /** «ừ giữ giá đó», «vẫn giá này»: the price just offered is the one kept. */
 const AGREES =
-  /^ ?(?:ok|oke|okay|u|um|uh|dc|duoc|dong y|vang|da)(?!\p{L})|(?<!\p{L})gia (?:do|day|nay|ay|vay|tren|moi)(?!\p{L})/u;
+  /^ ?da(?!\p{L})|(?<!\p{L}|(?<!\p{L})(?:khong|ko|k|hong|chua) )(?:ok|oke|okay|okie|u|um|uh|dc|duoc|dong y|nhat tri|vang)(?!\p{L})|(?<!\p{L})gia (?:do|day|nay|ay|vay|tren|moi)(?!\p{L})/u;
+/** «ko giữ giá nữa», «bỏ giá cũ đi»: the words of keeping, turned round. Not «không giảm, giữ giá». */
+const KEEPS_NO_MORE =
+  /(?<!\p{L})(?:khong|ko|k|hong|chua|het|dung(?= giu)|khoi|bo)(?: (?!(?:van|em|anh|chi|co|chu|a|c|giam|bot|ha|dau|nha|nhe)(?!\p{L}))\p{L}+)? (?:giu|nguyen gia|gia cu|nhu cu)(?!\p{L})/u;
 const keepsInWords = (words: string): boolean => {
   const text = plain(words);
   return KEEPS.test(text) && !AGREES.test(text);
@@ -180,9 +184,9 @@ const SOME_CODE = new RegExp(
   "gu",
 );
 
-/** A tower or a block: «S1.02», «B2», «tòa 5». Not «t7», a day, «q7», a district, nor «m2». */
+/** A tower or a block: «S1.02», «B2», «tòa 5», «tòa B». «t7» is a day and «q7» a district, unless called a tower. */
 const SOME_BLOCK =
-  /(?<![\p{L}\d])(?:(?!t[2-7](?!\d)|[qp]\d|m[23](?!\d))[a-z]{1,3}\d{1,2}(?:[. ]\d{2})?|(?<=(?:toa|block|thap) )\d{1,2})(?![\p{L}\d]|[.,]\d)/gu;
+  /(?<![\p{L}\d])(?:(?!t[2-7](?!\d)|[qp]\d|m[23](?!\d))[a-z]{1,3}\d{1,2}(?:[. ]\d{2})?|(?<=(?:toa|block|thap)(?: nha)?(?: so)? )(?:[a-z]{0,3}\d{1,2}|[a-z]))(?![\p{L}\d]|[.,]\d)/gu;
 
 const escape = (s: string): string => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const bounded = (body: string): RegExp =>
@@ -211,6 +215,10 @@ function lastPart(code: string): RegExp | null {
   return bounded(last.length >= 3 ? escape(last) : `(?<=${CALLED_UNIT})${escape(last)}`);
 }
 
+/** What stands right before a last part as its tower: the «T5» of «T5 0905», the «A» of «A-0905». */
+const TOWER_BEFORE =
+  /(?<![\p{L}\d])([a-z]{1,3}\d{1,2}(?:\.\d{1,2})?(?=[ -])|[a-z](?=-))[ -]{1,3}$/u;
+
 type Named =
   | { by: "nothing" }
   | { by: "whole" | "part"; units: UnitFacts[] }
@@ -233,6 +241,11 @@ function unitsNamed(lines: readonly string[], units: readonly UnitFacts[]): Name
     const part = lastPart(u.unitCode);
     return part !== null && !whole.includes(u) && rest.search(part) !== -1;
   });
+  for (const u of byPart)
+    for (const m of rest.matchAll(lastPart(u.unitCode)!)) {
+      const tower = TOWER_BEFORE.exec(rest.slice(0, m.index))?.[1];
+      if (tower !== undefined && !blockOf(u.unitCode)?.test(tower)) return { by: "other" };
+    }
   for (const u of byPart) take(lastPart(u.unitCode)!);
   for (const p of pricesIn(text)
     .filter((x) => !x.bare)

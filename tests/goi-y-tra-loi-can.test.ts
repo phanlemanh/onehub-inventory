@@ -138,6 +138,21 @@ describe("one press only when nothing else could be meant", () => {
     expect(seen(KEPT, burst("tòa S1.01 giữ giá nhé"), [first])).toBe("one: S1.01-0905");
     expect(seen(KEPT, burst("căn 1205 giữ giá"), [unit("a", "A1205")])).toBe("one: A1205");
     expect(seen(KEPT, burst("B1205 giữ giá"), [unit("a", "A1205")])).toBeNull();
+    for (const [mine, said] of [
+      ["T1-0905", "căn 0905 tòa T5 giữ giá"],
+      ["P1-0905", "căn 0905 tòa P5 giữ giá"],
+      ["T1-0905", "T5 0905 giữ giá"],
+      ["A-0905", "tòa B căn 0905 giữ giá"],
+      ["B-0905", "căn A-0905 giữ giá"],
+      ["S1.01-0905", "căn 0905 toà số 5 giữ giá"],
+    ] as const)
+      expect(seen(KEPT, burst(said), [unit("a", mine)]), said).toBeNull();
+    for (const [mine, said] of [
+      ["T1-0905", "căn 0905 tòa T1 giữ giá"],
+      ["A-0905", "tòa A căn 0905 giữ giá"],
+      ["A-0905", "căn A-0905 giữ giá"],
+    ] as const)
+      expect(seen(KEPT, burst(said), [unit("a", mine)]), said).toBe(`one: ${mine}`);
     expect(seen(KEPT, burst("t7 em qua, giữ giá"), [first])).toBe("one: S1.01-0905");
   });
 

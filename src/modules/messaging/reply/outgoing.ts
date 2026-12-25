@@ -42,7 +42,7 @@ const FULL_PRICE = /^[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3}){2,}$/;
 /** Words that name an account or an identity number, and up to a few words between them and the number. */
 const LABEL =
   "(?:stk|tk|tài khoản|tai khoan|cccd|cmnd|cmt|căn cước|can cuoc|hộ chiếu|ho chieu|passport|ngân hàng|ngan hang" +
-  "|[a-z]*bank|vcb|tcb|acb|bidv|vib|mbb)";
+  "|[a-z]*bank|vcb|tcb|acb|bidv|vib|mbb|mb)";
 const LABELLED = new RegExp(
   `((?<![\\p{L}])${LABEL}(?!\\p{L})[^\\p{N}\\n]{0,25})\\p{N}(?:${NUMBER_GAP}*\\p{N}){5,}`,
   "giu",
@@ -51,22 +51,28 @@ const LABEL_BEFORE = new RegExp(`(?<![\\p{L}])${LABEL}(?!\\p{L})[^\\p{N}\\n]{0,2
 /** A mail typed with a space before its sign. */
 const LOOSE_MAIL = /[^\s@]+\s+@\s*[^\s@]+\.[^\s@]+|[^\s@]+@\s+[^\s@]+\.[^\s@]+/gu;
 /** A unit code: its digits are no part of the number that follows, «S1.01-0905 4,1 tỷ». */
-const UNIT_CODE = /(?<![\p{L}\p{N}])[a-z]{1,3}\d{0,2}(?:\.\d{1,2})?-(\d{2,5})(?![\p{L}\p{N}])/giu;
+const UNIT_CODE = /(?<![\p{L}\p{N}])[a-z]{1,3}\d{0,2}(?:\.\d{1,2})?-\d{2,5}(?![\p{L}\p{N}])/giu;
 /** Stands for a price while the rest is masked: a letter without case, so no number and no name runs across it. */
 const HELD = "ǂ";
 
 /** Whether the words end in one that names an account. */
 const namesAccount = (before: string): boolean => LABEL_BEFORE.test(before.slice(-60));
 
-/** Unit codes, unless the digits from the last of a code on may be a phone. */
-function heldCodes(text: string): { at: number; end: number }[] {
+/**
+ * Unit codes, unless more digits follow than a short price has: together they may be a phone or an account.
+ * @param after the lines that come after this one: a phone may go on there
+ */
+function heldCodes(
+  text: string,
+  after: string,
+  prices: readonly { at: number }[],
+): { at: number; end: number }[] {
   return [...text.matchAll(UNIT_CODE)].flatMap((m) => {
     const end = m.index + m[0].length;
-    const run = new RegExp(`^(?:${NUMBER_GAP}*\\p{N})*`, "u").exec(text.slice(end))![0];
-    const digits = digitsOf(m[1]! + run.normalize("NFKC"));
-    return digits.startsWith("0") && digits.length >= 9 && digits.length <= 11
-      ? []
-      : [{ at: m.index, end }];
+    const price = prices.find((p) => p.at >= end)?.at;
+    const rest = price === undefined ? `${text.slice(end)}\n${after}` : text.slice(end, price);
+    const run = new RegExp(`^(?:(?:${NUMBER_GAP}|\\s)*\\p{N})*`, "u").exec(rest)![0];
+    return digitsOf(run.normalize("NFKC")).length > 4 ? [] : [{ at: m.index, end }];
   });
 }
 
@@ -86,14 +92,15 @@ function heldPrices(text: string): { at: number; end: number }[] {
 }
 
 /** Mask one line; the price in full stays as typed. `probe` is the same line with that price held out of sight. */
-function maskLine(raw: string): { shown: string; probe: string } {
+function maskLine(raw: string, after: string): { shown: string; probe: string } {
   const text = raw
     .normalize("NFC")
     .replaceAll(HELD, " ")
     .replace(LOOSE_MAIL, REDACT_MARKS.email)
     .replace(LINK, LINK_MARK)
     .replace(LABELLED, `$1${REDACT_MARKS.account}`);
-  const held = [...heldPrices(text), ...heldCodes(text)].sort((a, b) => a.at - b.at);
+  const prices = heldPrices(text);
+  const held = [...prices, ...heldCodes(text, after, prices)].sort((a, b) => a.at - b.at);
   let rest = "";
   let from = 0;
   for (const { at, end } of held) {
@@ -126,7 +133,7 @@ const TRADE = (
 // Without marks these read as words of an answer: «van giu gia», «thu 6», «nam sau», «hai ty».
 const ORDINARY = new Set(
   (
-    "an ba ban bao bay binh bon bot can cao cha chi chin cho chu co coc con cuoi da dan dang dao dat de den di dinh " +
+    "an ba ban bao bay binh bon bot can cao cha chi chin cho chu co coc con cong cuoi da dan dang dao dat de den di dinh " +
     "do doi don dong du dung duoc duong em gia giu goi ha hai han hang hanh hien hiep hoa hoan hoi hom hon hong " +
     "hung huy huong khach khanh khoa khong kia kim ky la lam lan len lien loan loi long luc ly mai man mau may minh " +
     "mo moi mot mua muoi my nam nay nga ngay nghi ngoc ngung nha nhan nhat nhu ninh no o oanh on phat phong phu phuc " +
@@ -146,6 +153,12 @@ const UNIT_AFTER = /^ (?:tỷ|tỉ|ty|ti|tỏi|toi|triệu|trieu|tr|củ|cu)(?!\
 /** Names that are also verbs of an answer, where they stand as one: «hạ giá còn 4 tỷ», «cọc không thành rồi». */
 const MEANT_BEFORE = /(?<!\p{L})(?:không|ko|k|chưa|hoàn) $/iu;
 const MEANT_AFTER = /^ (?:giá|xuống|còn|thêm|bớt|tiếp)(?!\p{L})/iu;
+
+/** «công ty», «văn phòng»: words of the trade, where the name «Công» or «Văn» is meant everywhere else. */
+const TRADE_AFTER: Readonly<Record<string, RegExp>> = {
+  công: /^ (?:ty|chứng|trình|việc|viên|nhân|nhận|tác|an|sức|khai|cộng|bằng)(?!\p{L})/iu,
+  văn: /^ (?:phòng|bản|hoá|hóa)(?!\p{L})/iu,
+};
 
 const lower = (s: string): string => s.toLocaleLowerCase("vi");
 const hasMarks = (s: string): boolean => plain(s) !== s.normalize("NFC");
@@ -217,7 +230,8 @@ function wordsOfNames(names: Names): NameWords {
       for (const last of new Set([words.at(-1), all.at(-1)])) {
         if (last === undefined || last.length < 2) continue;
         const bare = plain(last);
-        if (known.has(last) || (!marked && [...known].some((k) => plain(k) === last)))
+        if (last in TRADE_AFTER) put(of.anywhere, [last]);
+        else if (known.has(last) || (!marked && [...known].some((k) => plain(k) === last)))
           of.addressed.add(last);
         else if (last !== bare) put(of.anywhere, [last]);
         if (last === bare && !known.has(last))
@@ -242,12 +256,16 @@ function maskNames(text: string, { anywhere, addressed, unmarked }: NameWords): 
   const everywhere = hasMarks(text.replace(new RegExp(MARK, "gu"), ""))
     ? new Set([...anywhere, ...unmarked])
     : anywhere;
+  // Whole names first: «Ngọc [Tên]» would leave half of one.
+  const wholes = oneOf([...anywhere].filter((w) => w.includes(" ")));
   const spoken = oneOf(new Set([...addressed, ...unmarked]));
   return text
     .split(MARK)
     .map((piece, i) => {
       if (i % 2 === 1) return piece;
       let out = piece;
+      if (wholes)
+        out = out.replace(new RegExp(`${START}(?:${wholes})${END}`, "giu"), REDACT_MARKS.name);
       if (spoken)
         out = out
           .replace(
@@ -270,7 +288,8 @@ function maskNames(text: string, { anywhere, addressed, unmarked }: NameWords): 
               NUMBER_WORD.test(found) && (UNIT_BEFORE.test(before) || UNIT_AFTER.test(after));
             const verb =
               (lower(found) === "thành" && MEANT_BEFORE.test(before)) ||
-              (lower(found) === "hạ" && MEANT_AFTER.test(after));
+              (lower(found) === "hạ" && MEANT_AFTER.test(after)) ||
+              TRADE_AFTER[lower(found)]?.test(after);
             return number || verb ? found : REDACT_MARKS.name;
           },
         );
@@ -292,7 +311,9 @@ const digitsOf = (s: string): string => s.replace(/\D/g, "");
 
 /** The request as it leaves, or null when the answer is too long to be read whole, or a number stays in doubt. */
 export function outgoing(burst: BurstWords, names: Names): Outgoing | null {
-  const lines = [burst.asked ?? "", ...burst.said].map(maskLine);
+  const lines = [burst.asked ?? "", ...burst.said].map((line, i, all) =>
+    maskLine(line, all.slice(i + 1).join("\n")),
+  );
   // Last look, over all lines as one text: a phone sent in two messages, an account under its label.
   const together = lines.map((l) => l.probe).join("\n");
   if (digitsOf(redactText(together)) !== digitsOf(together)) return null;

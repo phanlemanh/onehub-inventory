@@ -79,12 +79,13 @@ export function isCourtesy(line: Line): boolean {
   );
 }
 
+// A number, a question mark, a request, or a line that ends in «… không ạ»: «Dạ được ạ», «Dạ không sao ạ» ask nothing.
+const ASKS =
+  /[?\p{N}]|(?<!\p{L})(?:giúp|giup|bớt|giảm|giam|hạ|đồng ý)(?!\p{L})|(?<!\p{L})(?:không|khong|ko|chưa|chua|nhỉ|hả)(?: (?:ạ|a|anh|chị|chi|cô|chú|bác|em|vậy|c))*[\s.!)]*$/imu;
+
 /** A line of the company that asks or offers something: the owner's next «ok em» answers it, and is no courtesy. */
 const asks = (line: Line): boolean =>
-  line.kind === "out" &&
-  (line.text === null ||
-    /[?\p{N}]|(?<!\p{L})(?:không|khong|ko|chưa|chua|được|đồng ý)(?!\p{L})/iu.test(line.text) ||
-    hasUnreadPrice(line.text));
+  line.kind === "out" && (line.text === null || ASKS.test(line.text) || hasUnreadPrice(line.text));
 
 /**
  * The answer to read now, or why there is none.

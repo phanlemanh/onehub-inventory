@@ -101,6 +101,13 @@ describe("one answer of the owner", () => {
       expect(said([...before, firm(ask), owner("ok em")]), ask).toEqual(["ok em"]);
   });
 
+  it.each(["Dạ được ạ, em cảm ơn chị", "Dạ không sao ạ", "Dạ em ghi nhận ạ"])(
+    "keeps the answer above a line that asks nothing: «%s»",
+    (reply) => {
+      expect(said([owner("giữ giá nhé"), firm(reply), owner("ok em")])).toEqual(["giữ giá nhé"]);
+    },
+  );
+
   it("takes a photo of the company for a question", () => {
     const lines = [owner("giữ giá nhé"), line("out", null, 60, { body: "photo" }), owner("ok em")];
     expect(said(lines)).toEqual(["ok em"]);

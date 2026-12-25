@@ -37,6 +37,7 @@ const PERSONAL: [kind: string, raw: string, secret: string][] = [
   ["account", "stk 123456 tr", "123456"],
   ["account", "stk: 1.234.500.000", "1.234"],
   ["account", "chuyển vào 1.234.567.000 nhé", "1.234"],
+  ["account", "MB 12345678", "12345678"],
   ["account", "stk vcb 12345678", "12345678"],
   ["account", "vcb 12345678 nhé", "12345678"],
   ["account", "số tk ACB: 1.234.500.000", "1.234"],
@@ -117,6 +118,13 @@ describe("what leaves with an owner's reply", () => {
     ["mau phong", "anh phong day", "anh [Tên] day"],
     ["Mẫu Công", "công đây em", "[Tên] đây em"],
     ["Mẫu Văn", "văn đây em", "[Tên] đây em"],
+    ["Mẫu Công", "Công nhé em", "[Tên] nhé em"],
+    ["Mẫu Công", "công ty anh giữ giá", "công ty anh giữ giá"],
+    ["Mẫu Văn", "Văn chốt giá cũ", "[Tên] chốt giá cũ"],
+    ["Mẫu Văn", "qua văn phòng ký nhé", "qua văn phòng ký nhé"],
+    ["Mẫu Ngọc Hoa", "Ngọc Hoa đây", "[Tên] đây"],
+    ["Mẫu Thành Công", "Thành Công đây", "[Tên] đây"],
+    ["Mau Thi Hoa", "mau thi hoa day", "[Tên] day"],
     ["Mẫu Tuấn Anh", "tuấn anh đây", "[Tên] đây"],
     ["Mẫu Tuấn Anh", "anh giữ giá", "anh giữ giá"],
     ["Mẫu Hòa", "hoà đây", "[Tên] đây"],
@@ -137,7 +145,7 @@ describe("what leaves with an owner's reply", () => {
     ["Chị Hoa vợ anh Tuấn", "chị hoa giữ giá", "chị [Tên] giữ giá"],
     ["Hoa chủ nhà", "nhà này giữ giá", "nhà này giữ giá"],
     ["Chị Hoa khách hàng", "hoa giữ giá", "[Tên] giữ giá"],
-    ["Bà Ba", "bà ba đây, ba tỷ", "bà [Tên] đây, ba tỷ"],
+    ["Bà Ba", "bà ba đây, ba tỷ", "[Tên] đây, ba tỷ"],
   ])("for «%s» lets «%s» leave as «%s»", (name, raw, out) => {
     for (const names of [
       { owner: [name], company: [] },
@@ -156,9 +164,56 @@ describe("what leaves with an owner's reply", () => {
     expect(out?.asked).toBe(asked);
   });
 
-  it("does not let a phone hide behind a unit code", () => {
-    expect(text("a1-0900 000012 nhé")).not.toContain("000012");
-    expect(text("S1.01-0905 0900 000 012")).toBe("S1.01-0905 [SĐT]");
+  it.each([
+    "a1-0900 000012 nhé",
+    "S1.01-0905 0900 000 012",
+    "sdt-0900 000 012 10h gọi nhé",
+    "zl-0900 000 012, 15 phút nữa gọi",
+    "dt-84900 000 012",
+    "sđt-0900 000 012",
+    "a-0900 000 012 10h gọi",
+  ])("does not let a phone hide behind a unit code: «%s»", (raw) => {
+    expect(text(raw) ?? "", "personal data left the company: phone").not.toMatch(/000 ?012/);
+  });
+
+  it("lets no phone out in any mix of what stands around it, in one message or two", () => {
+    const before = [
+      "",
+      "sdt ",
+      "a1-",
+      "S1.01-0905 ",
+      "S1.01-0905-",
+      "4 tỷ, ",
+      "căn 0905 ",
+      "zalo",
+      "ph3-",
+      "b2.",
+    ];
+    const phones = ["0900000012", "0900 000 012", "0900.000.012", "+84900000012", "09 00 00 00 12"];
+    const after = ["", " 10h gọi", ", 15 phút nữa", " 4,1 tỷ nhé", "-4 tỷ", " 3.950.000.000"];
+    const digits = (lines: string[] | undefined) => (lines ?? []).join("").replace(/\D/g, "");
+    const left: string[] = [];
+    for (const a of before)
+      for (const phone of phones)
+        for (const b of after) {
+          const ways = [
+            [a + phone + b],
+            ...[3, 5, 8].map((n) => [a + phone.slice(0, n), phone.slice(n) + b]),
+          ];
+          for (const way of ways)
+            if (digits(leave(way)?.said).includes("900000012")) left.push(way.join(" / "));
+        }
+    expect(left, "personal data left the company: phone").toEqual([]);
+  });
+
+  it("does not let an account or a phone in two messages hide there either", () => {
+    expect(text("vp-12345 6789012") ?? "").not.toContain("6789012");
+    for (const two of [
+      ["sdt-0900", "000 012 nhé"],
+      ["a1-0900", "000 012 nhé"],
+      ["a1-0900 000", "012 nhé"],
+    ])
+      expect(leave(two), two.join(" / ")).toBeNull();
   });
 
   it("leaves nothing of an answer too long to be read whole", () => {

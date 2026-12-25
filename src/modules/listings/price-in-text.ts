@@ -38,6 +38,17 @@ const SPELLED = new Set(
 const stripped = (s: string): string =>
   s.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").toLowerCase();
 const PLAIN = new Set([...SPELLED].map(stripped));
+// Of the words that go on a price, the other words of the language spelled with the same letters. Any other spelling
+// («rươi», «môt», «tứ») is that number word, typed wrong: a price it stands behind is not whole.
+const GOING_ON = new Set(
+  "mot hai ba bon tu nam lam sau bay tam chin muoi chuc tram ruoi nua phay cham trieu".split(" "),
+);
+const OTHER_WORDS = new Set(
+  (
+    "từ tự tử nám làm lắm lâm bày bà bá hại hài tạm tấm tắm tâm muối muỗi chúc trạm trầm bọn bón nữa chậm chăm chạm " +
+    "ruồi triều"
+  ).split(" "),
+);
 
 /** What stands for a word in the plain text: itself, or letters that say nothing when it is another word. */
 function plainWord(typed: string): string {
@@ -45,7 +56,8 @@ function plainWord(typed: string): string {
   const word = typed.normalize("NFC").toLocaleLowerCase("vi");
   if (word === "tỉ") return "ty";
   if (word === "tối") return "dem";
-  return word === flat || !PLAIN.has(flat) || SPELLED.has(word) ? flat : "x".repeat(flat.length);
+  if (word === flat || !PLAIN.has(flat) || SPELLED.has(word)) return flat;
+  return GOING_ON.has(flat) && !OTHER_WORDS.has(word) ? flat : "x".repeat(flat.length);
 }
 
 /** The text without marks or capitals, any run of spaces as one, and where each character stood. */
@@ -86,7 +98,7 @@ const END = "(?![\\p{L}\\d])";
 const FORMS = new RegExp(
   [
     // 1 number, 2 unit, 3 tail digits, 4 the tail's own unit, 5 «rưỡi»
-    `${START}(${NUMBER}) ?(${BILLION_WORD}|${MILLION_WORD})(?: ?(?:(\\d{1,3})(?![\\d/]|[.,-]\\d)(?: ?(${MILLION_WORD}|nghin|ngan|k)${END})?|(ruoi)${END}))?(?!\\p{L})`,
+    `${START}(${NUMBER}) ?(${BILLION_WORD}|${MILLION_WORD})(?: ?(?:(\\d{1,3})(?![\\d/%]|[.,-]\\d| ?%)(?: ?(${MILLION_WORD}|nghin|ngan|k)${END})?|(ruoi)${END}))?(?!\\p{L})`,
     // 6, 7: «4t1», «4t15», «4t»
     `${START}(\\d+(?:[.,]\\d+)?)t(\\d{1,3})?(?![\\p{L}\\d/])`,
     // 8 a price in full đồng
@@ -98,7 +110,13 @@ const FORMS = new RegExp(
 );
 
 const COUNTED =
-  "(?:pn|wc|m2|met|phong|can|tang|lau|toa|thang|nam|ngay|tuan|gio|phut|lan|nguoi|khach|cai|ngu)";
+  "(?:pn|wc|m2|met|phong|can|tang|lau|toa|thang|nam|ngay|tuan|gio|phut|lan|nguoi|khach|cai|ngu|phan tram)";
+// «4 ngày mai» counts no days and «4 căn 0905» no units: the number stands alone, and may be a price.
+const NO_COUNT =
+  "(?! (?:ngay (?:mai|kia|nay)|(?:thang|tuan|nam) nay|(?:can|phong|tang|lau|toa) \\d))";
+// Right behind a price a number may be its tail: «4 tỷ 1 sáng mai đăng».
+const TAIL_OF = `\\d ?${UNIT}`;
+const CODE_LETTERS = "[bcdfghjklmnpqrstvwxyz]{1,3}";
 // Numbers that are no price, taken out before any price is looked for. Whatever number is left at the end, neither one
 // of these nor a price read whole, makes the text one with an unread price: what is not known is never passed over.
 const NO_PRICE = new RegExp(
@@ -107,17 +125,19 @@ const NO_PRICE = new RegExp(
     "(?<!\\d)(?:0|\\+ ?84)(?:[ .-]?\\d){9}(?!\\d)",
     "(?<!\\p{L})(?:stk|tk|tai khoan)[^\\d\\n]{0,12}\\d(?:[ .-]?\\d){5,}",
     // a unit code or a block: «S1.01-0905», «A1205», «S1.02», «B2»
-    "(?<![\\p{L}\\d]|\\d )[a-z]{1,4}\\d*(?:\\.[a-z\\d]+)?-\\d{1,5}(?:[a-z]\\d*)?(?![\\p{L}\\d]|[.,]\\d)",
-    `(?<![\\p{L}\\d])[a-z]{1,3}\\d{1,5}(?:\\.\\d{1,2})?(?:[ -]{1,3}\\d{3,5}(?! ?${UNIT}(?!\\p{L})))?(?![\\p{L}\\d]|[.,]\\d)`,
+    // of letters no word is made of, or long enough: «còn3.9» and «giá4.1» are words with a price stuck to them
+    `(?<![\\p{L}\\d]|\\d )(?:${CODE_LETTERS}\\d*|[a-z]{1,4}\\d+)(?:\\.[a-z\\d]+)?-\\d{1,5}(?:[a-z]\\d*)?(?![\\p{L}\\d]|[.,]\\d)`,
+    "(?<![\\p{L}\\d]|\\d )(?!(?:gia|con|de|la|ban|ha|lay|chot)-)[a-z]{1,4}-\\d{3,5}(?:[a-z]\\d*)?(?![\\p{L}\\d]|[.,]\\d)",
+    `(?<![\\p{L}\\d])(?:${CODE_LETTERS}\\d{1,5}(?:\\.\\d{2})?|[aeiou](?:\\d{3,5}|\\d{1,2}\\.\\d{2}|\\d{1,2}(?=[ -]\\d{3,5})))(?:[ -]{1,3}\\d{3,5}(?! ?${UNIT}(?!\\p{L})))?(?![\\p{L}\\d]|[.,]\\d)`,
     // a number told by the word before it: «căn 0905», «tầng 16», «ngày 20», «năm 2026»
     "(?<=(?<!\\p{L})(?:tang|lau|can|phong|so|toa|block|thap|ngay|thang|thu|mung|mong|quan|q|duong|hem|ngo|tuoi|nam|luc|ma)[ .:]{0,2})" +
       `\\d{1,5}(?:[a-z]\\d{1,2})?(?![\\p{L}\\d]|[.,/-]\\d| ?${UNIT}(?!\\p{L}))`,
     // a date, a time
     `(?<![\\d.,/-])\\d{1,2}/(?:1[0-2]|0?[1-9])(?:/\\d{2,4})?(?![\\p{L}\\d/]|[.,-]\\d| ?${UNIT}(?!\\p{L}))`,
-    "(?<![\\p{L}\\d.,/-])\\d{1,2} ?(?:h|g|gio)(?: ?\\d{2})?(?![\\p{L}\\d])",
-    "(?<![\\p{L}\\d.,/-]|\\d )\\d{1,2} (?:sang|trua|chieu|dem)(?!\\p{L})",
+    `(?<![\\p{L}\\d.,/-]|${TAIL_OF} )\\d{1,2} ?(?:h|g|gio)(?: ?\\d{2})?(?![\\p{L}\\d])`,
+    `(?<![\\p{L}\\d.,/-]|\\d |${TAIL_OF}[ .,-]{1,3})\\d{1,2} (?:sang|trua|chieu|dem)(?!\\p{L})`,
     // a count, unless it may be the tail of a price: «4 tỷ 2 căn»
-    `(?<![\\p{L}\\d.,/-]|\\d |${UNIT} )\\d+(?:[.,]\\d+)? ?(?:${COUNTED}(?!\\p{L})|%)`,
+    `(?<![\\p{L}\\d.,/-]|\\d |${UNIT} )\\d+(?:${NO_COUNT} ?(?:${COUNTED}(?!\\p{L})|%)|[.,]\\d+ ?(?:(?:m2|met)(?!\\p{L})|%))`,
   ].join("|"),
   "gu",
 );
@@ -131,8 +151,21 @@ const GOES_ON = new RegExp(
 );
 /** A digit right behind a price is a part of it this reader does not know: «4 tỷ-1», «4 tỷ 1oo», «4tr5em». */
 const DIGIT_BEHIND = /^[ .,-]?\d/;
+const DIGIT_WORD = "(?:mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|muoi)";
+const TIME_AFTER =
+  "(?! ?(?:nua|xxx|truoc|nay|sau|toi|hom|ngay|thang|tuan|nam|gio|lan|nguoi|can|phong))";
 const PRICE_IN_WORDS = new RegExp(
-  `(?<!\\p{L})(?:${WORD_NUMBER} (?:${BILLION_WORD}|${MILLION_WORD})|(?<!cong )(?:ty|trieu))(?!\\p{L})`,
+  "(?<!\\p{L})(?:" +
+    [
+      `${WORD_NUMBER} (?:${BILLION_WORD}|${MILLION_WORD})`,
+      "(?<!cong )(?:ty|trieu)",
+      // «xxx» stands for «nữa»
+      // «ba chín», «bốn rưỡi», «bốn phẩy hai»; not «năm sau», «ba năm nữa»
+      `(?!nam sau)${DIGIT_WORD} (?:mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|ruoi|phay|cham)(?!\\p{L})${TIME_AFTER}`,
+      // «để bốn nhé»
+      `(?:de|xuong|ha|chot|gia|giam|bot|con|lay) ${DIGIT_WORD}(?= ?(?:$|[\\n.,!]|(?:nhe|nha|em|thoi|di|a)(?!\\p{L})))`,
+    ].join("|") +
+    ")(?!\\p{L})",
   "u",
 );
 
