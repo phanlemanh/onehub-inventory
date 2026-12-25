@@ -30,6 +30,8 @@ export function messagesIn(text) {
 
 const FELL = [
   /\bexpected 500 to\b/,
+  // A whole answer or a list of answers compared at once: vitest writes it on one line.
+  /\bexpected [[{].*\b500\b.* to (?:deeply|strictly|match|include|contain)/,
   /\bto (?:include|contain) 500\b/,
   /^\+\s+"?status"?: 500\b/m,
   /\b(?:Received|Expected value):\s+500\b/,
@@ -60,6 +62,10 @@ const KNOWN = [
   ["absent", `AssertionError: another check: expected 1 to be 2\n    at x.ts:1:2\n   9| expect(a, "${SAYS}")`],
   ["absent", `    Test timeout of 60000ms exceeded.\n\n      10 |   expect(a, "${SAYS}")`],
   ["fell", `AssertionError: ${SAYS}: expected 500 to be 409 // Object.is equality\n    at x.ts:1:2`],
+  ["fell", `AssertionError: ${SAYS}: expected { status: 500, …(1) } to deeply equal { status: 200, body: { ok: true } }\n    at x.ts:1:2`],
+  ["fell", `AssertionError: ${SAYS}: expected [ 200, 500 ] to deeply equal [ 200, 409 ]\n    at x.ts:1:2`],
+  ["red", `AssertionError: ${SAYS}: expected { status: 409, …(1) } to deeply equal { status: 404, body: { a: 1 } }\n    at x.ts:1:2`],
+  ["red", `AssertionError: ${SAYS}: expected [ 200, 200 ] to deeply equal [ 200, 409 ]\n    at x.ts:1:2`],
   ["fell", `AssertionError: ${SAYS}: expected { status: 500 } to match\n- "status": 409\n+   "status": 500,\n    at x.ts:1:2`],
 ];
 export const misread = () =>
