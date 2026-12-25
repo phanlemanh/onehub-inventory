@@ -211,6 +211,23 @@ describe("hộp đổi vai — a save that did not go through", () => {
     expect(banner(), "hộp đang mở mà lại nói ở dải báo").toBeNull();
   });
 
+  it.each([
+    ["the frame says the network is lost", { kind: "offline", ...FRAME_COPY.offline }],
+    ["other work is not saved yet", { kind: "save-failed", ...FRAME_COPY.saveFailedOffline }],
+  ] as const)(
+    "network lost while %s: that banner stays, also when the dialog is opened again",
+    async (_, theirs) => {
+      const { answers } = await closedWhileSaving();
+      act(() => showScreenBanner(theirs));
+      const words = `${theirs.title}. ${theirs.detail}`;
+      await act(async () => answers[0]!.lost(new TypeError("offline")));
+      expect(banner()).toBe(words);
+      reopen();
+      expect(screen.getByRole("button", { name: MEMBERS_COPY.save })).toBeTruthy();
+      expect(banner()).toBe(words);
+    },
+  );
+
   it("an answer that cannot be read is a server error, not a lost network", async () => {
     const { answers } = await closedWhileSaving();
     answers[0]!.ok(new Response("<html>", { status: 409 }));

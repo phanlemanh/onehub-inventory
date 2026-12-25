@@ -284,8 +284,10 @@ export function RolesDialog({
   );
   function refuse(inside: { roles?: string; form?: string }, say: () => void) {
     if (openNow.current) return setErrors(inside);
+    const before = getScreenBanner();
     say();
-    said.current = getScreenBanner();
+    const now = getScreenBanner();
+    if (now !== before) said.current = now;
   }
 
   async function submit() {
@@ -336,9 +338,10 @@ export function RolesDialog({
         refuse({ form: COPY.failed }, () => notify("screen", asNotice(COPY.rolesServerFailed)));
     } catch {
       // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
-      // The frame may be saying so already; its banner, like this one, leaves when the network returns.
+      // The frame may be saying so already, or that some other work is not saved yet: both say more than this would.
       refuse({ form: COPY.failed }, () => {
-        if (getScreenBanner()?.kind !== "offline")
+        const kind = getScreenBanner()?.kind;
+        if (kind !== "offline" && kind !== "save-failed")
           showScreenBanner({ kind: "offline", title: FRAME_COPY.offline.title, detail: "" });
       });
     } finally {
