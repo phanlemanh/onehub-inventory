@@ -69,7 +69,13 @@ function fit() {
       misfits.push(`${name}: ${error instanceof Error ? error.message : error}`);
     }
   };
-  for (const { of, name, edits } of BREAKS) look(`${of} ${name}`, () => broken(ROOT, edits));
+  for (const { of, name, edits, check } of BREAKS)
+    look(`${of} ${name}`, () => {
+      broken(ROOT, edits);
+      // A name is looked for letter by letter: one that was meant as a pattern would run no test at all.
+      if (typeof check[1] === "string" && /\||\.\*/.test(check[1]))
+        throw new Error(`«${check[1]}» is a pattern: write it as /…/`);
+    });
   for (const [name, { files = [], functions = [] }] of Object.entries(BROWSER_BREAKS))
     look(`(trinh-duyet) ${name}`, () => {
       broken(ROOT, files);
@@ -102,7 +108,8 @@ function red({ name, want, check: [file, only] }, dir, env) {
   const config = file.startsWith("tests/db/")
     ? ["-c", "vitest.db.config.ts"]
     : ["--coverage.enabled=false"];
-  const pattern = only.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern =
+    only instanceof RegExp ? only.source : only.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const r = sh("npx", ["vitest", "run", ...config, "--maxWorkers=1", file, "-t", pattern], {
     cwd: dir,
     env,
@@ -111,7 +118,9 @@ function red({ name, want, check: [file, only] }, dir, env) {
     console.log(`${name}: red with «${want}»`);
     return true;
   }
-  console.error(`${name}: ${r.status === 0 ? "STAYED GREEN" : `red without «${want}»`}`);
+  const ran = /Tests\s+.*\b\d+ (passed|failed)/.test(r.out);
+  const said = r.status === 0 ? "STAYED GREEN" : `red without «${want}»`;
+  console.error(`${name}: ${ran ? said : `NO TEST RAN for «${only}»`}`);
   console.error(saidRed(r.out).split("\n").slice(0, 12).join("\n") || r.out.slice(-1500));
   return false;
 }
