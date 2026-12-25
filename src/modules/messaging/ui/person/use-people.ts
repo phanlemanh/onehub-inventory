@@ -254,10 +254,14 @@ export class People {
     // Nobody looks at this owner any more: the name and the picture are for the one visit.
     const seen = this.blocks.get(contactId) !== 0;
     const { found, until = 0 } = end;
+    // The number is somebody else's contact while the block speaks of the owner's other person: that has to be said too.
+    const known = this.state.relations?.[contactId]?.known;
+    const said =
+      end.said ?? (found?.attached && known === "person" ? lookupSentence("attached")! : undefined);
     const card = seen && found && !this.out && !this.barred.has(contactId) && cardOf(found);
     this.spot(contactId, {
       ...(card && { card }),
-      ...(seen && end.said && { said: end.said, ...(!end.missed && { failed: true }) }),
+      ...(seen && said && { said, ...(end.said && !end.missed && { failed: true }) }),
     });
     if (card)
       at(until, () => {

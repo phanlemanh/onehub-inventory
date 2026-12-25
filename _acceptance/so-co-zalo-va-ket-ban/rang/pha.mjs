@@ -167,7 +167,7 @@ const BREAKS = [
     "E3",
     "the friendship is waited for as long after a slow lookup as after a quick one",
     ["a person who was found is lost because Zalo was slow about the friendship"],
-    ["services/zalo/src/zalo-adapter.ts", "Math.min(FRIENDSHIP_MS, end - Date.now())", "FRIENDSHIP_MS"],
+    ["services/zalo/src/zalo-adapter.ts", "left < FRIENDSHIP_MS ? left : FRIENDSHIP_MS", "FRIENDSHIP_MS"],
     unit("services/zalo/test/zalo-adapter.test.ts", "leaves only the rest"),
   ],
   [
@@ -258,6 +258,20 @@ const BREAKS = [
     ["the sentence of another person of the same owner is never beside this one"],
     [`${M}/ui/inbox/invite.tsx`, "    here: about && silent,\n", "    here: silent,\n"],
     unit(`${M}/ui/inbox/invite.test.tsx`, "never beside this one"),
+  ],
+  [
+    "E3",
+    "in the inbox what was known before hides what the last lookup came to",
+    ["the last lookup is hidden"],
+    [`${M}/ui/inbox/conversation-list.tsx`, "found && !talking && !told", "found && !talking"],
+    unit(`${M}/ui/inbox/invite.test.tsx`, "the other number, it could not be read"),
+  ],
+  [
+    "E3",
+    "under a number, somebody tied to another contact is not spoken of",
+    ["the last lookup is hidden"],
+    [STORE, 'found?.attached && known === "person"', 'found?.attached && known === "never"'],
+    unit(`${P}/person.test.tsx`, "one tied to another contact, while"),
   ],
   [
     "E3",

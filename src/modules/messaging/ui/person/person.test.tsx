@@ -499,6 +499,36 @@ describe("who the card is about", () => {
     await press(LOOK);
     expect(block()!.textContent!.includes("[Tên] Z")).toBe(drawn);
   });
+  it.each<[string, RelationView, string]>([
+    ["not a friend", view(), `Chưa kết bạn với ${OURS}.`],
+    ["a friend", view({ relation: "friend" }), `Đã là bạn với ${OURS}.`],
+    ["invited", invited(), "Đã mời kết bạn 24/12"],
+    ["invited, past day 30", invited({ held: false }), "Đã mời kết bạn 24/12"],
+    ["nobody knows whether it went", invited({ state: "unclear" }), "Chưa rõ lời mời đã đi chưa."],
+  ])(
+    "one tied to another contact, while the owner's other person is %s: both are said",
+    async (_, then, sentence) => {
+      answers["GET /lookups/t1"] = { ...PERSON, attached: true };
+      answers["GET /relations/a"] = { offer: OFFER, relation: then };
+      show(then);
+      await press(LOOK);
+      expect(block()!.textContent, "the last lookup is hidden").toContain(
+        "Người này đang gắn với một liên hệ khác của sàn.",
+      );
+      expect(block()!.textContent).toContain(sentence);
+      expect(block()!.textContent, "a name under the sentence of somebody else").not.toContain(
+        "[Tên] Z",
+      );
+      expect(buttons().filter((name) => name === LOOK).length).toBeLessThan(2);
+    },
+  );
+  it("one tied to another contact, as our own server says too: said once", async () => {
+    answers["GET /lookups/t1"] = { ...PERSON, attached: true };
+    answers["GET /relations/a"] = { offer: OFFER, relation: { ...NEVER, known: "attached" } };
+    show(NEVER);
+    await press(LOOK);
+    expect(block()!.textContent!.split("đang gắn với một liên hệ khác")).toHaveLength(2);
+  });
   it.each([
     ["our own server does not answer either", 500],
     ["the owner is not theirs any more", 403],

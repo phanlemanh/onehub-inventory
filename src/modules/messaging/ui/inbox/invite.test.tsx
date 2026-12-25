@@ -11,8 +11,19 @@ import { LABELS } from "@/generated/labels";
 
 import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
 import type { RelationView } from "../../relation";
-import { doors, GREETING, invited, NEVER, NOW, OFFER, view, type Answers } from "../person/fixture";
-import { INBOX_COPY } from "./copy";
+import {
+  doors,
+  GREETING,
+  invited,
+  NEVER,
+  NOW,
+  OFFER,
+  refusal,
+  view,
+  type Answer,
+  type Answers,
+} from "../person/fixture";
+import { INBOX_COPY, lookupSentence } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
 
@@ -198,6 +209,42 @@ describe("in the row of the list", () => {
     expect(rowText()).toContain(sentence);
     expect(buttons(within(screen.getByText("[Tên] A").closest("li")!))).toEqual([LOOK]);
     expect(door.calls.every((c) => c.method === "GET")).toBe(true);
+  });
+
+  // Found by the first number and never spoken with, while someone nobody recognised wrote: the other number is looked up.
+  const PLACED = { taskId: "t1" };
+  const ENDS: [string, Answer, Answer, string][] = [
+    ["not on the network", PLACED, { state: "done", why: "not-found" }, "Số này không có"],
+    [
+      "tied to another contact",
+      PLACED,
+      { state: "done", why: "attached" },
+      `Người này đang gắn với một liên hệ khác của sàn. Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`,
+    ],
+    ["refused", PLACED, { state: "not-done", why: "refused" }, `${Z} từ chối lần tìm này.`],
+    ["offline", PLACED, { state: "not-done", why: "offline" }, lookupSentence("offline")!],
+    ["waited too long", PLACED, { state: "not-done", why: "waited" }, lookupSentence("waited")!],
+    ["no answer", PLACED, { state: "unclear" }, `Chưa tìm được: ${Z} không trả lời.`],
+    ["our server fails", 500, 500, "Chưa tìm được. Bạn thử lại."],
+    ["the day is full", refusal("day-full"), 500, INBOX_COPY.dayFull],
+  ];
+  describe.each<[string, RelationView | undefined]>([
+    ["what is known of them was read", view()],
+    ["it could not be read", undefined],
+  ])("the other number, %s", (_what, relation) => {
+    it.each(ENDS)("%s: said", async (_end, placed, task, sentence) => {
+      answers["GET /inbox"] = list(relation, { held: true }, { phones: 2, found: true });
+      answers["POST /find"] = placed;
+      answers["GET /tasks/t1"] = task;
+      await open();
+      await search();
+      await press(LOOK);
+      await pass(3_000);
+      expect(door.to("POST /find")).toHaveLength(1);
+      expect(rowText(), "the last lookup is hidden").toContain(sentence);
+      expect(rowText()).not.toContain(INBOX_COPY.foundSilent);
+      if (relation) expect(rowText(), "how they stand is still said").toContain(NONE);
+    });
   });
 
   it("unclear: looking again asks the door of this row, for the owner's first number", async () => {

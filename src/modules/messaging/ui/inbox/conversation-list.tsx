@@ -289,8 +289,10 @@ function OwnerRow({
   const looksAgain = useLooksAgain(owner.contactId) && invitable;
   const found = owner.found || search.end === "found";
   const offered = canFind && (!found || more) && owner.phones > 0 && !looksAgain;
+  // What a press came to is said before what was known already: it may be about another of their numbers.
+  const told = search.end !== undefined && search.end !== "found";
   const instead =
-    found && !talking
+    found && !talking && !told
       ? invitable
         ? undefined
         : INBOX_COPY.foundSilent

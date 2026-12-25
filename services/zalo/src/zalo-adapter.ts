@@ -129,7 +129,8 @@ function requests(
    * neither read nor logged, for the log would give it to the next lookup.
    */
   async function relationTo(user: string, end: number): Promise<Relation> {
-    const wait = Math.min(FRIENDSHIP_MS, end - Date.now());
+    const left = end - Date.now();
+    const wait = left < FRIENDSHIP_MS ? left : FRIENDSHIP_MS;
     const late = deferred<"late">();
     const clock = setTimeout(() => late.resolve("late"), wait);
     try {
