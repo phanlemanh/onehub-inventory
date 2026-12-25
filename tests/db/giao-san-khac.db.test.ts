@@ -7,12 +7,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 
-import { dropWorld, joinB, type Person, type World } from "./bang-quyen-world";
+import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import { openDoors, photoForm, type Said } from "./giao-cua-world";
-import { assign, saveAs, stranger } from "./giao-world";
+import { assign, invite, saveAs, stranger } from "./giao-world";
 import { accountOf, as, connect, contact, HASH_2, one, poll, rows, unit } from "./hop-thu-world";
 import { doors, HOST, kept, photo } from "./the-can-anh-cua-world";
-import { cardTalk } from "./the-can-anh-world";
+import { cardTalk, mayGo } from "./the-can-anh-world";
 
 vi.mock("server-only", () => ({}));
 
@@ -31,10 +31,14 @@ const OPEN_FUNCTIONS = [
 ].flatMap(([, list]) => [...list!.matchAll(/app\.(\w+)\(/g)].map(([, name]) => name!));
 
 let w: World;
+/** Works at both: here they keep a unit of the same owner, so only the company they have open keeps the conversation from them. */
+const BOTH = "W" as Person;
+const NAME_AT_B = "[Tên] W ở sàn bên cạnh";
 let ids: Record<
   | "conversation"
   | "owner"
   | "listing"
+  | "secondListing"
   | "unknown"
   | "number"
   | "line"
@@ -46,7 +50,9 @@ let ids: Record<
   | "theirPhoto",
   string
 >;
-/** Everything of this brokerage that must not come out. */
+/** The mark each card has now, by «conversation listing»: a wrong one would be refused for that alone. */
+let marks: Record<"here" | "second" | "there", string>;
+/** Everything of this brokerage that must not come out. The keeper LA works here only, so who has the conversation is one of them. */
 let secrets: string[];
 
 beforeAll(async () => {
@@ -106,9 +112,15 @@ beforeAll(async () => {
   });
   // The real door puts it into the unit: the control for every refusal of a photo or a card below.
   expect((await doors(w, "LA").add(line, listing)).status, "the control: into the unit").toBe(200);
-  expect((await doors(w, "LA").card(conversation, listing)).status, "the control: the card").toBe(
-    200,
-  );
+  await invite(w, BOTH, "ListAgent");
+  const secondListing = await unit(w, BOTH, owner);
+  await mayGo(w, secondListing, "CĂN 05");
+  /** Looks at the card through the door, as whoever may: the control for every refusal of it. */
+  const markOf = async (who: Person, talk: string, id: string, company: "A" | "B" = "A") => {
+    const { status, body } = await doors(w, who, { company }).card(talk, id);
+    expect(status, `the control: the card, ${JSON.stringify(body)}`).toBe(200);
+    return body.digest;
+  };
   // Another one is not there any more: «gone» would be said of it, and 410 is not what a stranger may hear either.
   const faded = await photo(w);
   await o.query("update conversation_entries set picture_gone_at = now() where id = $1", [faded]);
@@ -122,10 +134,14 @@ beforeAll(async () => {
      values ($1, $2, 'Private', 'image/jpeg', 1, 1, 1, 1, 1, 1, $3, now(), $3, now(), true)`,
     [w.A, listing, w.id.LA],
   );
-  // LA works at B as well, as a list agent and a team lead: a unit of their own there, its owner, and a conversation with a photo.
-  await joinB(w, "LA");
+  // Over there as a list agent and a team lead: a unit of their own, its owner, and a conversation with a photo.
+  await o.query(
+    "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{ListAgent,TeamLead}')",
+    [w.B, w.id[BOTH], NAME_AT_B],
+  );
   const theirOwner = await contact(w, ["0900000007"], "B");
-  const theirListing = await unit(w, "LA", theirOwner, "B");
+  const theirListing = await unit(w, BOTH, theirOwner, "B");
+  await mayGo(w, theirListing, "CĂN 07");
   const { id: theirTalk } = await one<{ id: string }>(
     w,
     `insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq)
@@ -145,14 +161,21 @@ beforeAll(async () => {
   await o.query("alter table listing_owners disable trigger user");
   await o.query("update listing_owners set side = contact_id where company_id = $1", [w.A]);
   await o.query("alter table listing_owners enable trigger user");
-  await o.query(
-    "insert into conversation_viewers (company_id, conversation_id, user_id) values ($1, $2, $3)",
-    [w.A, conversation, w.id.LA],
-  );
+  for (const viewer of ["LA", BOTH] as const)
+    await o.query(
+      "insert into conversation_viewers (company_id, conversation_id, user_id) values ($1, $2, $3)",
+      [w.A, conversation, w.id[viewer]],
+    );
+  marks = {
+    here: await markOf("LA", conversation, listing),
+    second: await markOf(BOTH, conversation, secondListing),
+    there: await markOf(BOTH, theirTalk, theirListing, "B"),
+  };
   ids = {
     conversation,
     owner,
     listing,
+    secondListing,
     unknown,
     number,
     line: given,
@@ -167,6 +190,7 @@ beforeAll(async () => {
     conversation,
     owner,
     listing,
+    secondListing,
     "chuoi-hoi-ve-can",
     unknown,
     number,
@@ -192,8 +216,8 @@ afterAll(() => dropWorld(w));
 const OTHERS: [Person, string][] = [
   ["Y", "a team lead"],
   ["X", "an admin"],
-  // Row ZL-7: the card and the photos are a list agent's. This one keeps the unit here and one there.
-  ["LA", "the keeper, at the other"],
+  // Row ZL-7: the card and the photos are a list agent's. This one keeps a unit of that owner here and one of another there.
+  [BOTH, "one who works at both"],
 ];
 /** Who they are themselves is nothing they must not be told. */
 const secretsFor = (who: Person) => secrets.filter((secret) => secret !== w.id[who]);
@@ -287,7 +311,7 @@ describe("tung cua, san ben canh da noi Zalo", () => {
     );
     const press = () => ({ requestId: randomUUID() });
     const talk = ids.conversation;
-    const card = (listingId: string) => ({ listingId, digest: "0".repeat(64) });
+    const card = (listingId: string, digest: string) => ({ listingId, digest });
     type Ask = [id?: string, body?: () => object, query?: string, ...more: unknown[]];
     const asks: Record<string, Ask[]> = {
       "inbox.list": [[], [undefined, undefined, "?owners=all"]],
@@ -301,18 +325,32 @@ describe("tung cua, san ben canh da noi Zalo", () => {
           () => ({
             ...press(),
             text: "",
-            card: card(to === talk ? ids.theirListing : ids.listing),
+            card:
+              to === talk
+                ? card(ids.theirListing, marks.there)
+                : card(ids.secondListing, marks.second),
           }),
           "",
           PUBLIC_UNIT_WORDS,
         ]),
-        [talk, () => ({ ...press(), text: "", card: card(ids.listing) }), "", PUBLIC_UNIT_WORDS],
+        ...(
+          [
+            [ids.listing, marks.here],
+            [ids.secondListing, marks.second],
+          ] as const
+        ).map(([id, mark]): Ask => [
+          talk,
+          () => ({ ...press(), text: "", card: card(id, mark) }),
+          "",
+          PUBLIC_UNIT_WORDS,
+        ]),
       ],
       "inbox.card": (
         [
           [talk, ids.listing],
+          [talk, ids.secondListing],
           [talk, ids.theirListing],
-          [ids.theirTalk, ids.listing],
+          [ids.theirTalk, ids.secondListing],
         ] as const
       ).map(([to, listing]): Ask => [to, undefined, "", listing, PUBLIC_UNIT_WORDS]),
       "photos.picture": [ids.photo, ids.faded].flatMap((id) =>
@@ -321,8 +359,9 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       "photos.add": (
         [
           [ids.photo, ids.listing],
+          [ids.photo, ids.secondListing],
           [ids.photo, ids.theirListing],
-          [ids.theirPhoto, ids.listing],
+          [ids.theirPhoto, ids.secondListing],
         ] as const
       ).map(([from, listing]): Ask => [from, () => photoForm(listing)]),
       "photos.ofContact": [[ids.owner]],
@@ -388,7 +427,7 @@ describe("tung cua, san ben canh da noi Zalo", () => {
       expect(await digest(), "another company wrote something").toEqual(before);
 
       // Theirs is open to them, so none of the refusals above is only a door that is shut to everybody.
-      if (who === "LA") {
+      if (who === BOTH) {
         await call("photos.picture", ids.theirPhoto, undefined, "", "small");
         expect(said.at(-1)![1], "their own photo").toBe(200);
       }
@@ -526,6 +565,42 @@ describe("tung ham", () => {
       }
     },
   );
+
+  it("one who works at both is told of at the other with the conversations of there, and no other", async () => {
+    type Row = { conversation_id: string; in_charge: { userId: string; name: string }[] };
+    const asked = async <T>(who: Person, company: "A" | "B", of: string) =>
+      (await as(w, who, (c) => c.query(`select * from app.${of}()`), company)).rows as T[];
+    // Here they are in charge of the owner of a unit they keep, beside the one who works here only: there is something to leak.
+    const [here] = (await asked<Row>("TL", "A", "conversation_people")).filter(
+      (row) => row.conversation_id === ids.conversation,
+    );
+    expect(here!.in_charge.map(({ userId }) => userId).sort()).toEqual(
+      [w.id.LA, w.id[BOTH]].sort(),
+    );
+    for (const who of ["Y", BOTH] as Person[]) {
+      const said = await asked<Row>(who, "B", "conversation_people");
+      expect(
+        said.map((row) => row.conversation_id),
+        "a conversation of the other company is told of",
+      ).toEqual([ids.theirTalk]);
+      expect(
+        said[0]!.in_charge.map(({ name }) => name),
+        "called as they are at the other company",
+      ).toEqual([NAME_AT_B]);
+    }
+    // Who may be given a conversation: asked of the function, and through the door.
+    const heard: Said[] = [];
+    await openDoors(w, "Y", heard, { company: "B" }).call("assign.assignees");
+    expect(heard[0]![1]).toBe(200);
+    for (const said of [
+      JSON.stringify(await asked("Y", "B", "conversation_assignees")),
+      heard[0]![2],
+    ]) {
+      expect(said).toContain(w.id[BOTH]);
+      for (const id of [w.id.LA, w.id.TL])
+        expect(said, "somebody of the other company is offered").not.toContain(id);
+    }
+  });
 
   it("given to somebody outside: refused by the database, also when they work at both", async () => {
     const give = (to: string) =>

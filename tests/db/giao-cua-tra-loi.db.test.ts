@@ -21,12 +21,15 @@ import {
   one,
   poll,
   rows,
+  talk as talkOf,
 } from "./hop-thu-world";
+import { mayGo } from "./the-can-anh-world";
 import { photo } from "./the-can-anh-cua-world";
 
 vi.mock("server-only", () => ({}));
 
 const [OWN, SECOND, THEIRS, TYPED] = ["0900000061", "0900000062", "0900000063", "0900000064"];
+const KEPT = "0900000065";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -41,6 +44,7 @@ async function make(suffix: string): Promise<World> {
 describe("cua tra loi", () => {
   it("no door gives a whole number, to a team lead or to whoever has the conversation", async () => {
     const w = await make("so");
+    const kept = await talkOf(w, "z", KEPT);
     const F = await invite(w, "F", "ListAgent");
     const { A, listing } = await owner(w, OWN!, SECOND!);
     const talk = await stranger(w, "x");
@@ -48,7 +52,41 @@ describe("cua tra loi", () => {
     await assign(w, talk, F);
     await assign(w, other, F);
     const line = await photo(w, "x");
-    const secrets = [OWN, SECOND, THEIRS, TYPED].map((n) => n!.slice(1));
+    const secrets = [OWN, SECOND, THEIRS, TYPED, KEPT].map((n) => n!.slice(1));
+    const givesNone = (who: Person, said: Said[]) => {
+      for (const [door, , text] of said) {
+        const bare = text.replace(/[\s.\u00a0]/g, "");
+        for (const secret of secrets)
+          expect(bare, `${door} gave ${who} a whole number`).not.toContain(secret);
+      }
+    };
+    // Row ZL-7: who keeps a unit of the one they write with. For them the card and the photo are not refused: a real card is read.
+    await mayGo(w, kept.listing, "CĂN 05");
+    const ownLine = await photo(w, "z");
+    const heard: Said[] = [];
+    const keeper = openDoors(w, "LA", heard, { tableAsks: true });
+    await keeper.call(
+      "inbox.card",
+      kept.conversation,
+      undefined,
+      "",
+      kept.listing,
+      PUBLIC_UNIT_WORDS,
+    );
+    await keeper.call("photos.picture", ownLine, undefined, "", "small");
+    await keeper.call("photos.add", ownLine, photoForm(kept.listing));
+    await keeper.call("inbox.read", kept.conversation);
+    await keeper.call("inbox.open", kept.owner);
+    expect(
+      heard.map(([door, status]) => [door, status]),
+      JSON.stringify(heard),
+    ).toEqual(
+      ["inbox.card", "photos.picture", "photos.add", "inbox.read", "inbox.open"].map((door) => [
+        door,
+        200,
+      ]),
+    );
+    givesNone("LA", heard);
     for (const who of ["TL", F] as Person[]) {
       const said: Said[] = [];
       const { names, call } = openDoors(w, who, said, { tableAsks: true });
@@ -135,11 +173,7 @@ describe("cua tra loi", () => {
           "photos.ofContact",
         ])
           expect(answered, `${door} said nothing: ${JSON.stringify(said)}`).toContain(door);
-      for (const [door, , text] of said) {
-        const bare = text.replace(/[\s.\u00a0]/g, "");
-        for (const secret of secrets)
-          expect(bare, `${door} gave ${who} a whole number`).not.toContain(secret);
-      }
+      givesNone(who, said);
     }
   });
 });
