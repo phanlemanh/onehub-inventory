@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { pageReady } from "../e2e/sua-trang";
+import { signInWithCode } from "./dang-nhap-vai";
 import {
   buyer as onlyBuys,
   into,
@@ -15,7 +16,7 @@ import {
   SEEN_MS,
   written,
 } from "./giao-san";
-import { door, openInbox, PHONE, search } from "./hop-thu-san";
+import { another, door, openInbox, PHONE, search } from "./hop-thu-san";
 import { button } from "./zalo-san";
 
 export const SCENES: Scenes = {};
@@ -212,7 +213,13 @@ scene(
     const a = await person(w, "ChuNha", 1);
     const listing = await w.unit(w.D, "SA5 12.08", [a.contactId]);
     const paths = ["/contacts", `/contacts?record=${a.contactId}`, `/inventory?record=${listing}`];
-    const pages = await pagesOf(browser, page, { K: w.K, Q: w.Q, G: w.G });
+    // Not through the inbox: a buyers' agent may not open it.
+    await signInWithCode(page, w.K.email);
+    const pages = {
+      K: page,
+      Q: await another(browser, page, w.Q.email),
+      G: await another(browser, page, w.G.email),
+    };
     const treesOf = async (of: Page) => {
       const trees: string[] = [];
       for (const path of paths) {

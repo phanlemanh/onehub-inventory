@@ -89,7 +89,7 @@ function fit() {
 const saidRed = (out) =>
   out
     .split("\n")
-    .filter((line) => /^\s*(→ )?\w*Error: |^\+ /.test(line))
+    .filter((line) => /^\s*(→ )?(\w*Error|error): |^\+ /.test(line))
     .join("\n");
 
 function red({ name, want, check: [file, only] }, dir, env) {

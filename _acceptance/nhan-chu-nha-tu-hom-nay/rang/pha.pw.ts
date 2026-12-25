@@ -177,14 +177,25 @@ const BREAKS: Record<string, Break> = {
 const PROBE = "src/app/api/pha-do/route.ts";
 let probes = 0;
 
-/** Every answer of 500 and up that a page of this scene gets, in any window it opens; and what stops the listening. */
+/**
+ * Every answer of 500 and up that a page of this scene gets, in any window it opens, or that the scene gets when it asks a door
+ * itself, which the browser says nothing of; and what stops the listening.
+ */
 function fallen(browser: Browser, first: BrowserContext): { said: string[]; stop: () => void } {
   const said: string[] = [];
-  const listen = (context: BrowserContext) =>
+  const listen = (context: BrowserContext) => {
     context.on("response", (answer) => {
       if (answer.status() >= 500)
         said.push(`${answer.status()} ${new URL(answer.url()).pathname}`);
     });
+    const fetch = context.request.fetch.bind(context.request);
+    context.request.fetch = async (...asked) => {
+      const answer = await fetch(...asked);
+      if (answer.status() >= 500)
+        said.push(`${answer.status()} asked by the scene: ${new URL(answer.url()).pathname}`);
+      return answer;
+    };
+  };
   listen(first);
   const open = browser.newContext.bind(browser);
   browser.newContext = async (options) => {
