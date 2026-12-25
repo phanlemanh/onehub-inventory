@@ -103,7 +103,7 @@ export function WriteBox({
     attach.current?.focus();
   };
 
-  const press = async () => {
+  const sendDraft = async () => {
     if (busy.current || locked) return;
     const text = draft.trim();
     const tooLong = (card ? withCard(text, card.text) : text).length > LIMITS.sendChars;
@@ -147,7 +147,7 @@ export function WriteBox({
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     if (window.matchMedia("(pointer: coarse)").matches) return;
     event.preventDefault();
-    if (!event.repeat) void press();
+    if (!event.repeat) void sendDraft();
   };
 
   return (
@@ -203,7 +203,7 @@ export function WriteBox({
                 variant={note || (!draft.trim() && !card) ? "secondary" : "default"}
                 disabled={saving}
                 focusableWhenDisabled
-                onClick={() => void press()}
+                onClick={() => void sendDraft()}
               >
                 {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
                 {note ? INBOX_COPY.saveNote : INBOX_COPY.send}
