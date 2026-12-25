@@ -1,0 +1,136 @@
+// Row nap-tep-giu-kin-chu-nha, eval E4: a merged heading over a standard column. A price, a code or an area holds
+// nobody's name, so the heading over it is read by the rule of before the row and by nothing more: a project «Montela»
+// or a sheet title «BẢNG HÀNG HOMETEL» once took every column under it, the unit code among them, out of the import.
+// The project names are public ones, typed without marks; no name here is a person's.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { fold, label } from "@/modules/company-config";
+import {
+  headerRowOf,
+  headersAt,
+  isOwnerHeader,
+  matchColumns,
+  NO_CHOICES,
+  type LayerView,
+} from "@/modules/imports";
+import { isPersonHeader } from "@/modules/imports/redact";
+import { STANDARD_COLUMN_NAMES } from "@/modules/imports/standard-columns";
+import { HEADER_DICTIONARY, STANDARD_TARGETS, TARGET_CONCEPT } from "@/modules/imports/targets";
+
+import { oldPersonRule, oldRule } from "./fixtures/giu-kin-chu-nha/phep-cu";
+
+const FIXTURES = join(import.meta.dirname, "fixtures", "giu-kin-chu-nha");
+const read = <T>(name: string) => JSON.parse(readFileSync(join(FIXTURES, name), "utf8")) as T;
+const LISTS = read<
+  Record<"cotChuan" | "donVi" | "khongDau" | "tenNguoi" | "duAn" | "tieuDeBang", string[][]> & {
+    cotNguoi: string[];
+  }
+>("o-gop.json");
+const HEADERS = read<string[]>("tieu-de.json");
+const WRITTEN =
+  read<Record<"phienSoat" | "la" | "tangTrenChu" | "nguoiKhac", string[]>>("cach-viet.json");
+
+/** The closed list as sheets write it: with its marks, in capitals, with a unit, and without marks where that is nobody. */
+const STANDARD = [
+  ...LISTS.cotChuan.flat().flatMap((c) => [c, c.toUpperCase()]),
+  ...LISTS.donVi.flat(),
+  ...LISTS.khongDau.flat(),
+];
+/** Names of people, and short names of two meanings, that read as a standard column once their marks are gone. */
+const PEOPLES_NAMES = LISTS.tenNguoi.flat();
+const PROJECTS = LISTS.duAn.flat();
+const TITLES = LISTS.tieuDeBang.flat();
+/** Headings that name the owner or another person, with their spaces, without, beside an ordinary word and in capitals. */
+const PERSONS = [
+  ...[...HEADERS, ...WRITTEN.phienSoat, ...WRITTEN.la],
+  ...[...WRITTEN.tangTrenChu, ...WRITTEN.nguoiKhac],
+].flatMap((h) => [h, h.replaceAll(" ", ""), `Hotel ${h}`, h.toUpperCase()]);
+
+const EMPTY: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+const under = (heading: string, column: string) => `${heading} · ${column}`;
+const pairs = (headings: readonly string[], columns: readonly string[]) =>
+  headings.flatMap((h) => columns.map((c) => under(h, c)));
+
+describe("nap-tep-giu-kin-chu-nha · a merged heading over a standard column", () => {
+  it("E4 · the closed list is written here word by word and leaves out no name the import knows but «DT» and «TT»", () => {
+    expect([...STANDARD_COLUMN_NAMES].toSorted()).toEqual(
+      LISTS.cotChuan
+        .flat()
+        .map((c) => c.toLowerCase())
+        .toSorted(),
+    );
+    const known = new Set([...STANDARD_COLUMN_NAMES].map(fold));
+    const own = [
+      ...Object.keys(HEADER_DICTIONARY),
+      ...STANDARD_TARGETS.map((target) => fold(label(TARGET_CONCEPT[target]))),
+    ];
+    expect(own.filter((name) => !known.has(name))).toEqual(["dt", "dt (m2)", "tt"]);
+  });
+
+  it("E4 · no standard column is lost under a project's name or a sheet's title", () => {
+    const all = pairs([...PROJECTS, ...TITLES], STANDARD);
+    expect(all.length).toBeGreaterThan(1_000);
+    expect(all.filter((h) => isOwnerHeader(h) !== oldRule(h))).toEqual([]);
+    expect(pairs([...PROJECTS, "Montela"], STANDARD).filter(isOwnerHeader)).toEqual([]);
+  });
+
+  it("E4 · under a heading about a person a standard column goes the way it went before the row", () => {
+    const all = pairs(PERSONS, STANDARD);
+    expect(all.length).toBeGreaterThan(100_000);
+    expect(all.filter((h) => isOwnerHeader(h) !== oldRule(h)).slice(0, 20)).toEqual([]);
+    // What sent no value to Claude before still sends none.
+    expect(all.filter((h) => oldPersonRule(h) && !isPersonHeader(h)).slice(0, 20)).toEqual([]);
+  }, 60_000);
+
+  it("E4 · a person's name that reads as a standard column without its marks is held, and sends no value", () => {
+    const over = ["SĐTchủnhà", "Tênchủnhà", "SốTel", "Telbán", "Sốđiệnthoại", "Hotel anh Nam"];
+    const all = pairs(over, PEOPLES_NAMES);
+    expect(all.filter((h) => !isOwnerHeader(h))).toEqual([]);
+    expect(all.filter((h) => !isPersonHeader(h))).toEqual([]);
+  });
+
+  it("E4 · any other column under a heading glued to the owner's words is held", () => {
+    const over = ["SĐTchủnhà", "Tênchủnhà", "SốTel", "Zalochủ", "Liên hệchủ"];
+    expect(pairs(over, LISTS.cotNguoi).filter((h) => !isOwnerHeader(h))).toEqual([]);
+  });
+
+  it("E4 · a table under one merged title can be imported: its unit code and price wait for a person", () => {
+    const names = ["Mã căn", "Toà", "Tầng", "Diện tích", "Giá bán", "Hướng", "SĐT chủ nhà"];
+    const sheet = {
+      rows: [
+        ["BẢNG HÀNG DỰ ÁN MONTELA"],
+        names,
+        ["A1-0801", "A1", "8", "70", "5", "Đông", "0900 000 001"],
+      ],
+      merges: [{ r0: 0, c0: 0, r1: 0, c1: names.length - 1 }],
+    };
+    const headers = headersAt(sheet, headerRowOf(sheet.rows, sheet.merges));
+    expect(headers[0]).toBe("BẢNG HÀNG DỰ ÁN MONTELA · Mã căn");
+    const why = matchColumns(headers, EMPTY, NO_CHOICES).map((c) => c.why === "owner-column");
+    expect(why).toEqual([false, false, false, false, false, false, true]);
+    const chosen = matchColumns(headers, EMPTY, {
+      ...NO_CHOICES,
+      columns: {
+        0: { target: { standard: "unitCode" } },
+        4: { target: { standard: "Listing.listPrice" } },
+      },
+    });
+    expect([chosen[0]!.mark, chosen[4]!.mark]).toEqual(["fixed", "fixed"]);
+  });
+
+  it("E4 · red: read by the heading alone, a strange name and a sheet's title take the price with them", () => {
+    // The rule without the exception: the heading decides for every column under it.
+    const byHeading = (h: string) => isOwnerHeader(h.slice(0, h.lastIndexOf(" · ")));
+    expect(pairs(TITLES, ["Giá bán"]).filter(byHeading).length).toBeGreaterThan(5);
+    expect(pairs(PROJECTS, ["Giá bán"]).filter(byHeading)).toEqual([
+      "Stelia Beach Resort · Giá bán",
+      "The 9 Stellars Thu Duc · Giá bán",
+      "Viettel Complex · Giá bán",
+    ]);
+  });
+});

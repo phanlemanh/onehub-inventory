@@ -5,6 +5,8 @@ import { LABELABLE_CONCEPTS, fold, type FieldKind } from "@/modules/company-conf
 import type { ConceptCode } from "@/generated/labels";
 import type { UnitAttributeField } from "@/modules/listings";
 
+import { isStandardColumnName } from "./standard-columns";
+
 export const STANDARD_TARGETS = [
   "unitCode",
   "Unit.buildingName",
@@ -657,6 +659,9 @@ const evenCase = (clean: string) =>
 export function isOwnerHeader(header: string): boolean {
   if (isOwnerFolded(fold(header))) return true;
   const clean = cleanHeader(header);
+  // A price or a code holds nobody's name, whatever stands in the merged heading over it: a project «Montela», a title.
+  const at = clean.lastIndexOf(" · ");
+  if (at >= 0 && isStandardColumnName(clean.slice(at + " · ".length))) return false;
   return [...new Set([clean, evenCase(clean)])].some(readsAsOwner);
 }
 function readsAsOwner(clean: string): boolean {

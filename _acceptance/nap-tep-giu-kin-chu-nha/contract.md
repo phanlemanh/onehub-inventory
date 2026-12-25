@@ -36,6 +36,9 @@ hồ sơ chủ nhà», không thành câu hỏi và không chặn Áp.
   không dấu trùng từng chữ với tên một chủ nhà viết dính («Ten chuong trinh», «So chua co», «Ghi chu nhap lieu», «DT chua VAT»…), liệt kê đủ ở bảng
   «Tên trùng chữ» ngay dưới các tiêu chí, vẫn vào sàn như cột thường. Tên cột thường của AC-4 thì theo AC-4. «Viết đúng» là đúng dấu và đủ khoảng
   trắng: tên gõ sai dấu mà lại dính chữ thì theo dòng «Gõ sai dấu» của `gioi-han.md`.
+  Dưới một ô gộp, cột mang một trong 52 tên cột thường viết đúng dấu (giá, mã căn, diện tích, tầng, hướng…), có hay không kèm đơn vị đo, chỉ xét
+  bằng phép cũ, dù ô gộp viết thế nào; câu này thắng các lời hứa khác. Tên từ hai chữ trở lên viết hoàn toàn không dấu cũng được tính, trừ
+  «Hien trang», «Tinh trang», «Trang thai». Cột «DT», «ĐT», «TT» đứng trơn vẫn xét như trước.
 - **AC-2** — Given một cụm chỉ chủ nhà viết đúng, When chèn một ký tự không nhìn thấy vào bất kỳ chỗ nào của nó, Then cột vẫn bị bỏ. Phép đo
   thử mọi vị trí của 14 cụm với 17 ký tự như vậy, và chữ toàn khổ, ký tự Excel ghi thành mã như `_x000D_`, `_x200B_`.
 - **AC-3** — Given mọi tiêu đề mà phép cũ đang giữ, When dùng phép mới, Then vẫn giữ, không sót cái nào, kể cả cột giá có chữ «chủ nhà».
@@ -104,13 +107,26 @@ Không phải ngoại lệ, ghi để người đọc biết: các tên dưới 
   «chu kỳ», «chu vi», «chu trình», «khách sạn», «phòng khách», «nhà khách», «ghi chú», và địa danh Chu Lai, Chu Văn An, Chu Mạnh Trinh, Chu Huy Mân, Bà Nà, Bà Rịa, Bà Triệu, Bà
   Huyện, Bà Điểm, Bà Chiểu, Ông Ích, Ông Đốc, Ông Lãnh. «chủ Triều», «chủ Trung», «khách Sanh» là tên người nên bị bỏ.
   Chữ chỉ người viết dính vào chữ khác cũng bị bỏ như khi viết rời. Lời hứa này và lời hứa AC-1 (bỏ khoảng trắng nào cũng vẫn chặn) trừ các cách viết kê trong danh sách giới hạn.
-  Danh sách giới hạn là `gioi-han.md`, khoá từ lúc chủ kho chọn vòng 4, sha256 `487a5da706b89f8930839424c2ce0a612f9619533e043fc5c495b6e186ed6552`; thêm hay sửa một dòng thì hỏi lại chủ kho. Đây là ngoại lệ thứ hai của AC-1, bên cạnh bảng «Tên trùng chữ». Sau vòng 4 chủ kho thêm năm dòng vào danh sách.
+  Danh sách giới hạn là `gioi-han.md`, khoá từ lúc chủ kho chọn vòng 4, sha256 `60a18c69314037c0e9fd1c41e39cdc59284934d79750427c5bbfd6735bfc995e`; thêm hay sửa một dòng thì hỏi lại chủ kho. Đây là ngoại lệ thứ hai của AC-1, bên cạnh bảng «Tên trùng chữ». Sau vòng 4 chủ kho thêm năm dòng vào danh sách; khi chọn vòng 5 chủ kho sửa dòng về tên riêng có «tel».
   Lời hứa bỏ cột khi từ thường đi cùng chữ chỉ người, và lời hứa AC-2 về ký tự không nhìn thấy, cũng trừ các cách viết kê trong danh sách giới hạn.
 - Khi hai lời hứa của hợp đồng trái nhau về một tên cột thì bỏ cột ấy, trừ các cách viết kê trong danh sách giới hạn.
 - Tên dự án ở ô gộp không làm đổi kết quả của cột về khách: «Stella · Khách» đi đúng như «Khách» đứng một mình. Cột có chữ chỉ chủ
   («Stella · Chủ») thì vẫn bị bỏ, và cột nào đứng một mình bị bỏ thì ở dưới tên dự án cũng bị bỏ.
 - Từ bắt đầu bằng «Telegram», «Telesale», «Televis», «Telecom», «Telemark», «Teleport», «Telework».
 - «chủng» sau «Tên», «Số», «ĐT»; «chung» sau «Ten», «So», «DT»; «DT CNQSD», «DT CNQSDĐ».
+
+### 52 tên cột thường (câu cuối của AC-1)
+
+Danh sách đóng, viết đủ dấu, không phân biệt hoa thường; bài E4 so từng tên với danh sách trong mã.
+
+  mã, mã căn, mã căn hộ, căn, căn số, block, toà, tòa, toà nhà, tòa nhà, tầng, hướng, phân khu, loại căn, loại hình, pn, số pn, phòng ngủ,
+  số phòng ngủ, diện tích, diện tích đất, diện tích tim tường, dt tim tường, diện tích thông thuỷ, diện tích thông thủy, dt thông thuỷ, dt
+  thông thủy, giá, giá bán, giá chào, giá chốt, giá thuê, tổng giá, đơn giá, giá/m2, giá kbp, giá bp, phí, điều kiện phí, tình trạng,
+  trạng thái, hiện trạng, nội thất, pháp lý, tài chính, lý do ngừng, ngày bán, ngày check, cập nhật, ngày cập nhật, ngày xác nhận, xác
+  nhận lúc.
+
+Đơn vị đo: tỷ, triệu, nghìn, đồng, đô, VNĐ, USD, USDT, %, m2; chia theo m2, căn, tháng, năm. Trong ngoặc thì đọc sau mọi tên ở trên; không có ngoặc
+(«Giá bán/m2», «Giá bán: tỷ») thì chỉ đọc sau giá, phí, diện tích và phải đúng dấu. «DT (m2)», «DT m2», «DT/m2» là diện tích.
 
 ## Coverage
 

@@ -1,13 +1,13 @@
 {
- "feature_plain": "Khi nạp tệp, cột tên hay số điện thoại chủ nhà bị bỏ kể cả khi tên cột viết dính hay lẫn ký tự không nhìn thấy, nên người khác trong sàn không đọc được.",
+ "feature_plain": "Khi nạp tệp, cột tên hay số điện thoại chủ nhà bị bỏ kể cả khi tên cột viết dính hay lẫn ký tự không nhìn thấy, nên người khác trong sàn không đọc được. Một số cách viết còn lọt, kê trong danh sách giới hạn bạn đã nhận.",
  "will_do": [
   {
    "id": "AC-1",
-   "p": "Sẽ bỏ cột chủ nhà khi tên cột thiếu khoảng trắng ở bất kỳ chỗ nào, như «Tên chủnhà», «Sốđiện thoại», «SĐTchủnhà». Chỗ duy nhất còn sót là một kiểu cột giá có tháng viết dính."
+   "p": "Sẽ bỏ cột chủ nhà khi tên cột thiếu khoảng trắng ở bất kỳ chỗ nào, như «Tên chủnhà», «Sốđiện thoại», «SĐTchủnhà». Trừ hai nhóm: tên không dấu trùng chữ với cột thường («Ten chuong trinh») và các cách viết trong danh sách giới hạn, như «Hotel chủ đề nghị»."
   },
   {
    "id": "AC-2",
-   "p": "Sẽ bỏ cột ấy cả khi tên cột lẫn một ký tự không nhìn thấy, ở bất kỳ vị trí nào."
+   "p": "Sẽ bỏ cột ấy cả khi tên cột lẫn một ký tự không nhìn thấy, ở bất kỳ vị trí nào. Trừ tên có dấu lưu tách rời đứng cạnh một từ thường, kê trong danh sách giới hạn."
   },
   {
    "id": "AC-3",
@@ -15,7 +15,7 @@
   },
   {
    "id": "AC-4",
-   "p": "Sẽ không bỏ oan cột thường: đã thử 84 tên cột có toà hay số lô và hơn 1.400 tên khác. Chỉ thêm vài tên bị bỏ, như «ContactPhones», «Tên 1». Tên cột dài tới 200 ký tự vẫn xét xong tức thì."
+   "p": "Sẽ không bỏ oan cột thường: đã thử 84 tên cột có toà hay số lô và hơn 1.400 tên khác. Vẫn có tên thường bị bỏ thêm, như «Tên 1», «Số ĐTM», «Tele», «Viettel»; màn không có nút đưa lại, phải đổi tên cột rồi nạp lại."
   },
   {
    "id": "AC-5",
@@ -23,7 +23,7 @@
   },
   {
    "id": "AC-7",
-   "p": "Sẽ để sàn đã lỡ có cột này nạp tệp và dán dòng bình thường: nạp tệp thì bấm bỏ cột một lần; dán thì cột tự bị bỏ, các ô khác vẫn ghi đủ."
+   "p": "Sẽ để sàn đã lỡ có cột này nạp tệp và dán thêm dòng mới bình thường: nạp tệp thì bấm bỏ cột một lần; dán thêm dòng mới thì cột tự bị bỏ, các ô khác vẫn ghi đủ. Dán đè lên dòng đã có thì số vẫn ghi vào trường cũ."
   }
  ],
  "wont_do": [
@@ -133,7 +133,7 @@
   },
   {
    "i": 11,
-   "p": "Phiên soát: «S ĐT», cột chỉ ghi «ĐT» và tên trường đặt lúc nạp vẫn lọt. Ghi thành giới hạn để anh biết."
+   "p": "Phiên soát: «S ĐT», cột chỉ ghi «ĐT» và tên trường đặt lúc nạp vẫn lọt. Ghi thành giới hạn để bạn biết."
   },
   {
    "i": 12,
@@ -153,7 +153,7 @@
   },
   {
    "i": 16,
-   "p": "Phiên soát: «Ghi chú nhà», «Số chủ quyền» hôm nay đã bị bỏ oan. Hàng này giữ nguyên và nói ra để anh biết."
+   "p": "Phiên soát: «Ghi chú nhà», «Số chủ quyền» hôm nay đã bị bỏ oan. Hàng này giữ nguyên và nói ra để bạn biết."
   }
  ]
 }
