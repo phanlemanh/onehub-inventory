@@ -7,9 +7,11 @@ vi.mock("server-only", () => ({}));
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
 
 const ID = "22222222-2222-4222-8222-222222222222";
+let headers: Record<string, string> = {};
 const request = (method: string, body?: unknown) =>
   new Request("http://localhost/api/v1/messaging/inbox", {
     method,
+    headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 const MESSAGE = { requestId: ID, text: "Chào anh" };
@@ -50,6 +52,24 @@ describe.each(DOORS)("%s", (_name, action, call) => {
     expect(await res.json()).toEqual({ error: refusal });
     expect(asked).toHaveBeenCalledExactlyOnceWith(expect.any(Request), action);
     expect(withCompany).not.toHaveBeenCalled();
+  });
+
+  it("a tab that was drawn for another person or another company: refused, and no query", async () => {
+    for (const [owner, status] of [
+      ["u c", 200],
+      ["v c", 409],
+      ["u d", 409],
+      ["", 409],
+    ] as const) {
+      const { h, withCompany } = harness(OPEN, vi.fn().mockResolvedValue({ ok: true }));
+      headers = { "x-tab-owner": owner };
+      const res = await call(h);
+      headers = {};
+      expect([owner, res.status]).toEqual([owner, status]);
+      if (status === 200) continue;
+      expect(await res.json()).toEqual({ error: "conflict", why: "another-owner" });
+      expect(withCompany).not.toHaveBeenCalled();
+    }
   });
 
   it("a failure answers 500 and logs its code alone; the answer is never cached", async () => {

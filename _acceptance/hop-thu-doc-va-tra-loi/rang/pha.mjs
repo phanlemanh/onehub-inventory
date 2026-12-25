@@ -171,6 +171,17 @@ const FILES = [
     unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
   ],
   [
+    "E3",
+    "a person who is no list agent any more keeps what was read",
+    ["403, and then forbidden 500: nothing that was read comes back"],
+    [
+      "src/modules/messaging/ui/inbox/use-inbox.ts",
+      'if (why === "signed-out" || why === "forbidden") return',
+      'if (why === "signed-out") return',
+    ],
+    unit("src/modules/messaging/ui/inbox/use-inbox.test.tsx"),
+  ],
+  [
     "E5",
     "a person no row can hold reaches the database",
     ["messaging_tasks_zalo_user_check"],

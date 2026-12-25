@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 // Row ZL-2: what a person has begun to write stays with its conversation and its pane, in the memory of the App Shell and nowhere else.
+import { useEffect } from "react";
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { InboxDrafts, useDraft } from "./drafts";
+import { Drafts, InboxDrafts, useDraft, useDrafts, useLeftDrafts } from "./drafts";
 
 afterEach(() => {
   cleanup();
@@ -94,4 +96,47 @@ it("leaves nothing in the browser or the address", () => {
   for (const used of [set, push, replace, open]) expect(used).not.toHaveBeenCalled();
   expect(document.cookie).toBe("");
   vi.unstubAllGlobals();
+});
+
+it("what is left in the boxes is told as it changes, and whether anybody knows it is stored", () => {
+  const held: { drafts?: Drafts } = {};
+  function Left() {
+    const own = useDrafts();
+    useEffect(() => void (held.drafts = own), [own]);
+    return <p>{useLeftDrafts().map(({ pane, text, unsure }) => `${pane} ${text} ${unsure}`)}</p>;
+  }
+  const { container } = render(
+    <InboxDrafts owner="a">
+      <Left />
+    </InboxDrafts>,
+  );
+  const told = () => container.textContent;
+  const drafts = held.drafts!;
+  act(() => drafts.write("reply x", "dạ còn ạ"));
+  expect(told()).toBe("reply dạ còn ạ false");
+  const press = drafts.press("x", "reply", "dạ còn ạ");
+  act(() => drafts.write("note y", "gọi lại"));
+  expect(told()).toBe("reply dạ còn ạ truenote gọi lại false");
+  act(() => press.over());
+  expect(told()).toBe("reply dạ còn ạ falsenote gọi lại false");
+  act(() => drafts.write("reply x", ""));
+  expect(told()).toBe("note gọi lại false");
+});
+
+it("an answer to the press before says nothing about the press after it", () => {
+  const drafts = new Drafts("a");
+  const before = drafts.press("x", "reply", "một");
+  const after = drafts.press("x", "reply", "hai");
+  before.over();
+  expect(drafts.press("x", "reply", "hai")).toMatchObject({ id: after.id, again: true });
+});
+
+it("another tab ended the session: the drafts here are gone", async () => {
+  render(shell("a", [["x", "reply"]]));
+  type("x reply", "viết dở");
+  // Another object of the same name is what another tab holds.
+  const tab = new BroadcastChannel("session-changed");
+  tab.postMessage(null);
+  await vi.waitFor(() => expect(box("x reply").value).toBe(""));
+  tab.close();
 });

@@ -3,14 +3,30 @@
 // What a person has begun to write in the inbox (row ZL-2): kept in the memory of the App Shell while they look at other
 // screens, and nowhere else. It goes with the person and the company it was written for, and so does the id of a press whose
 // answer was lost: the same words sent again must stay the same message.
-import { createContext, use, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+import { onSessionChanged } from "@/modules/identity";
 
 export type Pane = "reply" | "note";
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Pane) => `${pane} ${conversationId}`;
 
+let made = 0;
 export class Drafts {
+  /** Another one whenever the drafts start empty again. */
+  readonly id = ++made;
+  constructor(
+    /** The person and the company they are written for. */
+    readonly owner: string,
+  ) {}
   private readonly texts = new Map<string, string>();
   /** The last press of each box, and of each «Gửi lại», while nobody knows whether it was stored. */
   private readonly presses = new Map<string, { text: string; id: string }>();
@@ -33,6 +49,12 @@ export class Drafts {
   private changed() {
     this.changes += 1;
     for (const listener of this.listeners) listener();
+  }
+  /** Someone else is signed in. */
+  clear() {
+    this.texts.clear();
+    this.presses.clear();
+    this.changed();
   }
   /** Another number whenever `left` may say something else. */
   version = () => this.changes;
@@ -68,11 +90,15 @@ export class Drafts {
 
 const DraftsContext = createContext<Drafts | null>(null);
 
-/** Stands around the App Shell's screens. `owner` names the person and the company; with another one it starts empty. */
+/**
+ * Stands around the App Shell's screens. `owner` names the person and the company; with another one it starts empty, and so it
+ * does when the person signs out or moves to another company in another tab.
+ */
 export function InboxDrafts({ owner, children }: { owner: string; children: ReactNode }) {
-  const [held, setHeld] = useState(() => ({ owner, drafts: new Drafts() }));
-  if (held.owner !== owner) setHeld({ owner, drafts: new Drafts() });
-  return <DraftsContext value={held.drafts}>{children}</DraftsContext>;
+  const [held, setHeld] = useState(() => new Drafts(owner));
+  if (held.owner !== owner) setHeld(new Drafts(owner));
+  useEffect(() => onSessionChanged(() => setHeld((now) => new Drafts(now.owner))), []);
+  return <DraftsContext value={held}>{children}</DraftsContext>;
 }
 
 export function useDrafts(): Drafts {

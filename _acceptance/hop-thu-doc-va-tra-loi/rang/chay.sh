@@ -56,7 +56,8 @@ case "${1:-}" in
       && npx playwright test tests/e2e/hop-thu.spec.ts \
       && python3 tools/proof_gate/check.py --root . && make ontology && node "$R/pha.mjs" E10 ;;
   E11) $V tests/hop-thu-thu-that.test.ts && node "$R/doc-thu-that.mjs" ;;
-  E12) $V src/modules/listings/kept-units.test.ts && canh E12 can ;;
+  E12) $V src/modules/listings/kept-units.test.ts $M/ui/inbox/drafts.test.tsx $M/ui/inbox/use-inbox.test.tsx $M/inbox-http.test.ts tests/bao-doi-phien.test.tsx \
+      && canh E12 can ;;
   # The frames E10U judges.
   anh) HOP_THU_ANH="$PWD/.acceptance-runs/hop-thu-doc-va-tra-loi/e10u" ZALO_RANG=anh.pw.ts \
       npx playwright test -c "$R/playwright.config.ts" ;;

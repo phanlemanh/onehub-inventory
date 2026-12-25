@@ -7,6 +7,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
 import type { NotDone } from "../../service-protocol";
 import { useDrafts, type Drafts, type Pane } from "./drafts";
+import { ANOTHER_OWNER } from "../../tab-owner";
 import { ask, type Answer, type Problem } from "./inbox-api";
 
 const TALK_MS = 3_000;
@@ -86,6 +87,9 @@ function joined(before: ConversationView | null, page: ConversationView): Conver
 }
 
 class InboxFeed {
+  constructor(private readonly drafts: Drafts) {}
+  /** The session is another person's now, or another company's: this tab asks nothing more. */
+  private left = false;
   private shown = NOTHING;
   private listeners = new Set<() => void>();
   private contact: string | null = null;
@@ -130,6 +134,21 @@ class InboxFeed {
       this.stopTimers();
     };
   }
+  private async ask<T>(path: string, method?: string, body?: object): Promise<Answer<T>> {
+    const answer = await ask<T>(this.drafts.owner, path, method, body);
+    if (!answer.ok && answer.rule === ANOTHER_OWNER && !this.left) {
+      this.left = true;
+      this.live = false;
+      this.stopTimers();
+      this.tooLate();
+      this.read.clear();
+      this.drafts.clear();
+      this.show({ ...NOTHING, contact: this.contact });
+      // Everything on this page was drawn for the person before.
+      location.reload();
+    }
+    return answer;
+  }
   private stopTimers() {
     clearTimeout(this.timers.list);
     clearTimeout(this.timers.talk);
@@ -169,10 +188,11 @@ class InboxFeed {
 
   /** Asks and, when the answer is still the newest, shows it; then waits for its next turn. */
   private async turn<T>(of: Asked, ms: number, path: string, show: (answer: Answer<T>) => void) {
+    if (this.left) return;
     const tickets = this.tickets[of];
     const ticket = (tickets.asked += 1);
     clearTimeout(this.timers[of]);
-    const answer = await ask<T>(path);
+    const answer = await this.ask<T>(path);
     if (ticket > tickets.shown) {
       tickets.shown = ticket;
       show(answer);
@@ -223,12 +243,16 @@ class InboxFeed {
     problems: { ...this.shown.problems, [of]: problem },
   });
   private fail(of: Asked, why: Problem | "not-found" | "conflict") {
-    if (why === "signed-out") return this.signedOut(of);
+    if (this.left) return;
+    if (why === "signed-out" || why === "forbidden") return this.shutOut(of, why);
     this.show(this.told(of, why === "not-found" || why === "conflict" ? "error" : why));
   }
 
-  /** Signed out, or locked out of the company: the doors say both the same way, and nothing that was read stays. */
-  private signedOut(of: Asked) {
+  /**
+   * Signed out or locked out of the company, which the doors say the same way, or no list agent any more: nothing that was
+   * read stays, whatever the next answers are.
+   */
+  private shutOut(of: Asked, why: "signed-out" | "forbidden") {
     this.tooLate();
     this.read.clear();
     const { problems } = this.shown;
@@ -237,7 +261,7 @@ class InboxFeed {
       conversation: null,
       missing: false,
       gone: false,
-      problems: { ...problems, list: "signed-out", [of]: "signed-out" },
+      problems: { ...problems, list: why, [of]: why },
     });
   }
 
@@ -245,7 +269,7 @@ class InboxFeed {
     const { conversation, key } = { conversation: this.shown.conversation, key: this.key };
     const first = conversation?.entries[0];
     if (!conversation || !first) return;
-    const answer = await ask<ConversationView>(
+    const answer = await this.ask<ConversationView>(
       `/inbox/${conversation.contactId}?conversation=${conversation.id}&before=${first.seq}`,
     );
     if (!answer.ok) return this.fail("talk", answer.why);
@@ -263,18 +287,18 @@ class InboxFeed {
   }
 
   /** With `instead`, a new message with the words of that one; only a press for that same one can repeat it. */
-  async write(drafts: Drafts, pane: Pane, text: string, instead?: string): Promise<Done> {
-    const { key } = this;
+  async write(pane: Pane, text: string, instead?: string): Promise<Done> {
+    const { key, drafts } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
     const press = drafts.press(talk.id, pane, text, instead);
     const requestId = press.id;
     const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
-    let answer = await ask<EntryView>(path, "POST", { requestId, text });
+    let answer = await this.ask<EntryView>(path, "POST", { requestId, text });
     const lost = press.again || nobodyKnows(answer);
     for (let n = 1; n <= REPEATS && !answer.ok && answer.why === "offline"; n += 1) {
       await wait(1_000);
-      answer = await ask<EntryView>(path, "POST", { requestId, text });
+      answer = await this.ask<EntryView>(path, "POST", { requestId, text });
     }
     if (!answer.ok) {
       void this.refresh();
@@ -309,7 +333,7 @@ class InboxFeed {
   private async mark(status: "open" | "done"): Promise<Done> {
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
-    const answer = await ask(`/conversations/${talk.id}`, "PATCH", {
+    const answer = await this.ask(`/conversations/${talk.id}`, "PATCH", {
       status,
       seenSeq: this.seen.get(talk.id) ?? 0,
     });
@@ -323,7 +347,7 @@ class InboxFeed {
   /** Looks one number up, by its place among the owner's numbers, and waits for how it ends. */
   find = async (contactId: string, phone: number): Promise<Lookup> => {
     const body = { requestId: crypto.randomUUID(), contactId, phone };
-    const placed = await ask<{ taskId?: string; found?: true }>("/find", "POST", body);
+    const placed = await this.ask<{ taskId?: string; found?: true }>("/find", "POST", body);
     if (!placed.ok) {
       if (placed.rule === "day-full") void this.readList();
       if (placed.rule === "day-full") return "day-full";
@@ -337,7 +361,7 @@ class InboxFeed {
   private async ended(taskId: string): Promise<Lookup> {
     let heard = false;
     for (let n = 0; n < TASK_TRIES; n += 1) {
-      const answer = await ask<{ state: string; why?: string }>(`/tasks/${taskId}`);
+      const answer = await this.ask<{ state: string; why?: string }>(`/tasks/${taskId}`);
       heard = answer.ok;
       if (answer.ok && answer.body.state !== "going") {
         const { state, why } = answer.body;
@@ -354,8 +378,8 @@ class InboxFeed {
 
 /** The list and one conversation of a contact: the newest at the moment it is opened, unless one is named. */
 export function useInbox(contactId: string | null, conversationId: string | null) {
-  const [feed] = useState(() => new InboxFeed());
   const drafts = useDrafts();
+  const [feed] = useState(() => new InboxFeed(drafts));
   const shown = useSyncExternalStore(feed.subscribe, feed.snapshot, () => NOTHING);
   useEffect(() => feed.open(contactId, conversationId), [feed, contactId, conversationId]);
   useEffect(() => feed.start(), [feed]);
@@ -370,9 +394,9 @@ export function useInbox(contactId: string | null, conversationId: string | null
     conversation: stale ? null : shown.conversation,
     refresh: feed.refresh,
     older: feed.older,
-    send: (text: string) => feed.write(drafts, "reply", text),
-    resend: (entryId: string, text: string) => feed.write(drafts, "reply", text, entryId),
-    saveNote: (text: string) => feed.write(drafts, "note", text),
+    send: (text: string) => feed.write("reply", text),
+    resend: (entryId: string, text: string) => feed.write("reply", text, entryId),
+    saveNote: (text: string) => feed.write("note", text),
     finish: feed.finish,
     reopen: feed.reopen,
     find: feed.find,

@@ -1478,6 +1478,53 @@ export const SCENES = {
       await expect(box(page), "draft of the person before").toHaveValue("");
     },
   },
+
+  "người khác đăng nhập ở thẻ khác": {
+    eval: "E12",
+    ms: 200_000,
+    async run(page, w) {
+      const a = await w.known("A", 1, "SA5 12.08");
+      await w.unit(w.E, "T1 01.01", [a.contactId]);
+      await talking(page, w, a);
+      await box(page).fill("chữ của D");
+      const second = await page.context().newPage();
+      await openInbox(second);
+      await openAccountMenu(second);
+      await second.getByRole("menuitem", { name: "Đăng xuất" }).click();
+      await second.waitForURL(/\/login/);
+      // D signed out in the second tab: the first one keeps nothing, not even what D was writing.
+      await expect(page.getByText("Phiên đăng nhập đã hết hạn")).toBeVisible();
+      await expect(page.getByRole("textbox"), "words of the person before").toHaveCount(0);
+      await signInWithCode(second, w.E.email);
+      // By itself, the first tab becomes one of E.
+      await expect(unitsOf(page), "the tab of the person before").toContainText("T1 01.01", {
+        timeout: SEEN_MS,
+      });
+      await expect(unitsOf(page)).not.toContainText("SA5 12.08");
+      await expect(box(page), "words of the person before").toHaveValue("");
+
+      // The session becomes D's without a word to the first tab, and E presses «Gửi» before that tab asked anything.
+      await box(page).fill("chữ của E");
+      const held = new Set<string>();
+      let hold = true;
+      await page.route(`**${API}/inbox**`, async (route) => {
+        if (!hold) return route.fallback();
+        held.add(new URL(route.request().url()).pathname);
+      });
+      await until(() => held.size === 2, "the first tab never asked", SEEN_MS);
+      await page.context().clearCookies();
+      await signInWithCode(second, w.D.email);
+      hold = false;
+      await button(page, "Gửi").click();
+      await expect(unitsOf(page), "sent as another person").toContainText("SA5 12.08", {
+        timeout: SEEN_MS,
+      });
+      await expect(box(page), "words of the person before").toHaveValue("");
+      expect(await texts(w, a), "sent as another person").not.toContain("chữ của E");
+      expect(w.calls("send-text"), "sent as another person").toHaveLength(0);
+      await second.close();
+    },
+  },
 } satisfies Record<string, Scene>;
 
 type HiddenOwner = { code: string; user: string; phone: string; text: string; contactId: string };

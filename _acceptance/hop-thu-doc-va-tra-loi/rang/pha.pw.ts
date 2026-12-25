@@ -133,7 +133,11 @@ const BREAKS: Record<string, Break> = {
     want: ["a locked person still reads what was open"],
     // Both guards: what was read is dropped, and the screen draws none of it.
     files: [
-      [FEED, 'if (why === "signed-out") return this.signedOut(of);', ""],
+      [
+        FEED,
+        'if (why === "signed-out" || why === "forbidden") return this.shutOut(of, why);',
+        "",
+      ],
       [SCREEN, 'if (problem === "signed-out") return', 'if (!inbox && problem === "signed-out") return'],
     ],
   },
@@ -336,6 +340,22 @@ const BREAKS: Record<string, Break> = {
         "localStorage.setItem(key, text);\n    if (text) this.texts.set(key, text);",
       ],
     ],
+  },
+  "E12 cửa không so chủ của thẻ": {
+    scene: "người khác đăng nhập ở thẻ khác",
+    want: ["sent as another person"],
+    files: [
+      [
+        "src/modules/messaging/inbox-http.ts",
+        "if (drawnFor !== null && drawnFor !== tabOwner(door.ctx.userId, door.ctx.companyId))",
+        'if (drawnFor === "nobody")',
+      ],
+    ],
+  },
+  "E12 đăng xuất mà không báo thẻ khác": {
+    scene: "người khác đăng nhập ở thẻ khác",
+    want: ["words of the person before"],
+    files: [["src/app/login/sign-out.ts", "      tellSessionChanged();\n", ""]],
   },
   "E12 bỏ phép lọc theo người giữ": {
     scene: "căn của chủ nhà",

@@ -10,3 +10,4 @@ export type {
   SendBlock,
 } from "./conversation";
 export { isWaiting } from "./conversation";
+export { tabOwner } from "./tab-owner";
