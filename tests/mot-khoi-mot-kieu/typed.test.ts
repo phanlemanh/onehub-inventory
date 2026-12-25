@@ -22,12 +22,7 @@ const NEW = "src/modules/contacts/ui/new-sheet.tsx";
 
 const tree = readTree(ROOT, SKIP);
 
-/**
- * What the tree still owes to Task 1 of the plan, which waits for row 3i: the frame's openers do not ask yet, and the
- * call mode does not count its closing price and date. Written out so the check says what is true today; the change that
- * repays a line has to take it out here.
- */
-
+/** What was read and every line that excuses a place, printed for the evidence page. */
 const say = (r: Report) =>
   console.info([JSON.stringify(r.counts), ...r.listed.map((l) => `  ${l}`)].join("\n"));
 

@@ -372,6 +372,21 @@ describe("owner · the two jobs side by side", () => {
     expect(asks(), "typed owner lost on × without asking").not.toBeNull();
   });
 
+  it("«Thôi» of the edit, the other way round, keeps the owner being added with every word", async () => {
+    await open(fakeDoor().door);
+    await JOBS["sửa"].start();
+    await type(nameOf("sửa"), "[Tên] đang sửa");
+    await JOBS["ghi mới"].start();
+    await type(nameOf("ghi mới"), TYPED);
+    await WAYS.Thôi!.go("sửa");
+    await drop();
+    expect(box("owner-edit")).toBeNull();
+    expect(box("owner-form"), "typed owner lost on «Thôi» of the edit beside it").not.toBeNull();
+    expect(nameOf("ghi mới").value, "the owner being added keeps its words").toBe(TYPED);
+    await WAYS["×"]!.go("ghi mới");
+    expect(asks(), "typed owner lost on × without asking").not.toBeNull();
+  });
+
   it("a save drops the question: the part closes its box and × goes at once", async () => {
     for (const job of JOB_NAMES) {
       const { door, writes } = fakeDoor();
