@@ -12,7 +12,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type { AskMark } from "../../ask";
 import { useDrafts } from "../inbox/drafts";
-import { AskBody } from "./ask-body";
+import { INBOX_COPY } from "../inbox/copy";
+import { LeftWords } from "../inbox/left-words";
+import { AskBody, hasBox } from "./ask-body";
 import { ASK_COPY } from "./copy";
 import { askBox, useAsk } from "./use-ask";
 
@@ -61,7 +63,7 @@ export function AskPanel({
     putAway();
     onClose();
   };
-  const { view, problem, send, choose, again } = useAsk(listing.id, {
+  const { asked, send, choose, again } = useAsk(listing.id, {
     onSent: (mark, taskId) => {
       onSent(mark, taskId);
       if (taskId) leave();
@@ -72,6 +74,7 @@ export function AskPanel({
     },
   });
 
+  const { view, others } = asked;
   const contactId = view?.contactId ?? null;
   if (contactId && !owners.includes(contactId)) setOwners([...owners, contactId]);
   const words = view?.last?.text ?? sentence;
@@ -88,6 +91,19 @@ export function AskPanel({
       stay: FRAME_COPY.discard.stay,
     });
 
+  // Typed for somebody whose box is not on the screen and cannot be opened: theirs, to copy.
+  const reachable = new Set((others ?? view?.owners ?? []).map((owner) => owner.contactId));
+  if (contactId) reachable.delete(contactId);
+  const left = owners.filter(
+    (owner) =>
+      view !== null &&
+      !reachable.has(owner) &&
+      !(owner === contactId && hasBox(asked, now)) &&
+      drafts.touched(askBox(listing.id, owner), "ask"),
+  );
+  /** Whom one can choose; one owner alone is chosen already, unless the drawer was with somebody else. */
+  const choices = others ?? (view && view.owners.length > 1 ? view.owners : []);
+
   const name = view?.owners.find((owner) => owner.contactId === contactId)?.name;
   return (
     <BottomSheet
@@ -103,11 +119,14 @@ export function AskPanel({
         onFocusCapture={(event) => noteField(event.target)}
       >
         <p className="px-4 text-xs text-muted-foreground">{listing.why}</p>
-        {view && view.owners.length > 1 ? (
+        {choices.length > 0 ? (
           <div className="overflow-x-auto px-4">
-            <Tabs value={view.contactId} onValueChange={(value) => choose(String(value))}>
+            <Tabs
+              value={others ? null : contactId}
+              onValueChange={(value) => choose(String(value))}
+            >
               <TabsList variant="line">
-                {view.owners.map((owner) => (
+                {choices.map((owner) => (
                   <TabsTrigger key={owner.contactId} value={owner.contactId}>
                     {owner.name}
                   </TabsTrigger>
@@ -118,12 +137,23 @@ export function AskPanel({
         ) : null}
         <AskBody
           listingId={listing.id}
-          view={view}
-          problem={problem}
+          asked={asked}
           now={now}
           onSend={send}
           onRetry={() => void again()}
         />
+        {left.length > 0 ? (
+          <div className="flex flex-col gap-3 px-4 text-sm">
+            {left.map((owner) => (
+              <LeftWords
+                key={owner}
+                name={INBOX_COPY.message}
+                why={INBOX_COPY.leftWords}
+                text={drafts.read(`ask ${askBox(listing.id, owner)}`)}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
       <BottomSheetFoot>
         <Button type="button" variant="outline" onClick={close}>

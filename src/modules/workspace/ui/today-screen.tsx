@@ -43,7 +43,7 @@ import { TODAY_COPY as C, resultLine, waitingLine, waitingReason, type Word } fr
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
 import { todayRow, unitNameOf } from "./today-row";
 import { afterReminderCall, afterReveal, afterSave } from "./today-state";
-import { useAsks } from "./use-asks";
+import { useAsks, type AskEnd } from "./use-asks";
 
 /** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
 export type TodayState =
@@ -134,12 +134,12 @@ export function TodayScreen({
   // Row ZL-5: what became of the questions, and the unit whose owner is being written to.
   const messageButtons = useRef(new Map<string, HTMLButtonElement>());
   const [messaging, setMessaging] = useState<string | null>(null);
-  /** The unit went to somebody else; `unsent`: before the question did. */
-  const moved = (unitCode: string, unsent: boolean) => {
-    if (unsent) notifyResult({ message: C.moved(unitCode, w) });
+  /** No row says how the question about this unit ended. */
+  const ended = (unitCode: string, end: AskEnd) => {
+    if (end !== "went") notifyResult({ message: C[end](unitCode, w) });
     router.refresh();
   };
-  const asks = useAsks(first, moved);
+  const asks = useAsks(first, ended);
   const asked = useRef(new Set<string>());
   const revealed = useRef<{ id: string; at: string } | null>(null);
 
@@ -492,7 +492,7 @@ export function TodayScreen({
             const { listing: l } = messaged;
             asks.sent(l.id, mark, taskId && { listingId: l.id, unitCode: codeOf(l), taskId });
           }}
-          onMoved={() => moved(codeOf(messaged.listing), true)}
+          onMoved={() => ended(codeOf(messaged.listing), "moved")}
           returnFocus={() => messageButtons.current.get(messaged.listing.id) ?? null}
         />
       ) : null}

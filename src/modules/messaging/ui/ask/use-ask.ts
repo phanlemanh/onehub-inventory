@@ -3,7 +3,7 @@
 // What the drawer of one unit opens on, kept up to date while it is open (row ZL-5), and the one press that sends from it.
 import { useEffect, useRef, useState } from "react";
 
-import type { AskMark, AskSent, AskView } from "../../ask";
+import type { AskMark, AskSent, AskView, NotOwner } from "../../ask";
 import type { EntryView } from "../../conversation";
 import { useDrafts } from "../inbox/drafts";
 import type { Problem } from "../inbox/inbox-api";
@@ -32,7 +32,11 @@ export type Asked = {
   /** Null until the first answer. */
   view: AskView | null;
   problem: Problem | "not-found" | "conflict" | null;
+  /** The owner it is with owns the unit no longer: who does, for the person to choose from. Null while they do. */
+  others: AskView["owners"] | null;
 };
+const NOTHING: Asked = { view: null, problem: null, others: null };
+const NOT_OWNER: NotOwner["refused"] = "not-owner";
 
 export function useAsk(
   listingId: string,
@@ -49,7 +53,7 @@ export function useAsk(
   const door = useAskDoor();
   const drafts = useDrafts();
   const [owner, setOwner] = useState<string | null>(null);
-  const [asked, setAsked] = useState<Asked>({ view: null, problem: null });
+  const [asked, setAsked] = useState<Asked>(NOTHING);
   const again = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
@@ -65,9 +69,12 @@ export function useAsk(
       const answer = await door<AskView>(`/asks/${listingId}${who ? `?owner=${who}` : ""}`);
       if (!on || mine !== ticket) return;
       if (answer.ok) who = answer.body.contactId;
-      setAsked((now) =>
-        answer.ok ? { view: answer.body, problem: null } : { view: now.view, problem: answer.why },
-      );
+      setAsked((now) => {
+        if (answer.ok) return { ...NOTHING, view: answer.body };
+        if (answer.rule === NOT_OWNER)
+          return { ...now, problem: null, others: (answer.said as NotOwner).owners };
+        return { ...now, problem: answer.why };
+      });
       if (document.visibilityState !== "hidden") timer = setTimeout(() => void read(), EVERY_MS);
     };
     const seen = () => {
@@ -101,8 +108,8 @@ export function useAsk(
   };
   /** What was read of another owner is not shown under this one's name. */
   const choose = (contactId: string) => {
-    setAsked({ view: null, problem: null });
+    setAsked(NOTHING);
     setOwner(contactId);
   };
-  return { ...asked, send, choose, again: () => again.current() };
+  return { asked, send, choose, again: () => again.current() };
 }

@@ -22,6 +22,7 @@ import {
   type AskSent,
   type AskView,
   type NextTasks,
+  type NotOwner,
   type Reply,
   type Talk,
 } from "./ask";
@@ -166,24 +167,27 @@ async function maySend(
   return state === "connected" ? "lost" : state;
 }
 
-/** One unit and one of its owners. A unit this person does not keep, and somebody who is not its owner, are answered alike. */
+/** One unit and one of its owners, for its keeper alone: a unit somebody else keeps is no unit here. */
 export async function readAsk(
   client: DbClient,
   listingId: string,
   { owner }: { owner?: string },
-): Promise<AskView | "forbidden" | "not-found"> {
+): Promise<AskView | NotOwner | "forbidden" | "not-found"> {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const state = await readInboxState(client);
   if (!state) return "forbidden";
   const units = await readKeptUnits(client);
   const unit = units.find((of) => of.listingId === listingId);
-  if (!unit) return "not-found";
+  if (!unit)
+    return (await keepsListing(client, listingId))
+      ? { refused: "not-owner", owners: [] }
+      : "not-found";
   const owners = (await readContactBriefs(client, unit.ownerContactIds))
     .filter(({ phones }) => phones > 0)
     .map(({ id, name }) => ({ contactId: id, name }))
     .sort((a, b) => a.name.localeCompare(b.name, "vi") || a.contactId.localeCompare(b.contactId));
   const chosen = owner ? owners.find((of) => of.contactId === owner) : owners[0];
-  if (!chosen) return "not-found";
+  if (!chosen) return { refused: "not-owner", owners };
   const { contactId } = chosen;
 
   const found = await readConversation(client, contactId, {});
@@ -245,14 +249,21 @@ export async function sendAsk(
   client: DbClient,
   listingId: string,
   { contactId, ...written }: Written & { contactId: string },
-): Promise<AskSent | "forbidden" | "not-found" | "conflict" | { refused: PlaceRefusal }> {
+): Promise<
+  AskSent | "forbidden" | "not-found" | "conflict" | { refused: PlaceRefusal | "not-owner" }
+> {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const talk = await readConversation(client, contactId, {});
   if (talk === "forbidden") return talk;
   const readable = talk !== "not-found";
   const placed = await placeMessage(client, readable ? talk.id : null, { ...written, listingId });
-  if (readable || (typeof placed === "object" && "taskId" in placed)) return placed;
-  return { refused: (await keepsListing(client, listingId)) ? "never-wrote" : "unit-moved" };
+  const refused = typeof placed === "object" && "refused" in placed ? placed.refused : null;
+  if (typeof placed === "object" && refused === null) return placed;
+  if (readable && refused !== "unit-moved") return placed;
+  // The database says one word for a unit that went and for an owner who left it.
+  if (!(await keepsListing(client, listingId))) return { refused: "unit-moved" };
+  if (!(await readOwnerIds(client, listingId)).includes(contactId)) return { refused: "not-owner" };
+  return readable ? placed : { refused: "never-wrote" };
 }
 
 /** The tasks of Today by owner; none for whoever has no Today. Today's own rule says them: there is no second one. */

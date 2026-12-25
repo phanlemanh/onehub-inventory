@@ -51,6 +51,7 @@ afterEach(async () => {
 });
 
 const QUESTION = "Căn này mình còn bán không ạ?";
+const UUID = /[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/g;
 type Said<T> = { status: number; body: T & { why?: string } };
 
 /** The doors as `who`. Every answer is kept, to search it for what must not leave; every question to the database is counted. */
@@ -90,6 +91,8 @@ function doors(w: World, who: Person, company: Company = "A") {
     });
   return {
     said: () => said.join("\n"),
+    /** Without the ids: about three random ids in a hundred have nine digits in a row, as a phone number has. */
+    saidOfPeople: () => said.join("\n").replaceAll(UUID, "<id>"),
     asked: () => asked,
     list: () => read<AsksView>(h.list(request("GET"))),
     open: (listing: string, owner?: string) =>
@@ -214,15 +217,16 @@ describe("sending", () => {
     const ofAbroad = await unit(w, "Y", abroad, "B");
     const before = await counts(w);
     const d = doors(w, "LA");
-    for (const [what, at] of [
-      ["unit of another owner accepted", ofOther],
-      ["unit of a colleague accepted", ofColleague],
-      ["unit of another company", ofAbroad],
+    for (const [what, at, why] of [
+      ["unit of another owner accepted", ofOther, "not-owner"],
+      ["unit of a colleague accepted", ofColleague, "unit-moved"],
+      ["unit of another company", ofAbroad, "unit-moved"],
     ] as const) {
       const { status, body } = await d.send(at, owner);
-      expect([status, body.why], what).toEqual([409, "unit-moved"]);
+      expect([status, body.why], what).toEqual([409, why]);
     }
-    expect((await d.send(listing, abroad)).status).toBe(409);
+    const sentAbroad = await d.send(listing, abroad);
+    expect([sentAbroad.status, sentAbroad.body.why]).toEqual([409, "not-owner"]);
     expect(await counts(w)).toEqual(before);
   });
 
@@ -335,6 +339,34 @@ describe("the marks", () => {
       [owner, listing, w.id.TL],
     );
     expect(await kinds(w, "LA")).toEqual({});
+    // The unit is kept all the same, and so is the right to read that conversation: the drawer is told about the owner alone.
+    const d = doors(w, "LA");
+    const opened = await d.open(listing, owner);
+    expect([opened.status, opened.body.why]).toEqual([409, "not-owner"]);
+    expect(opened.body.owners).toHaveLength(1);
+    expect(opened.body.owners[0]!.contactId, "somebody who is no owner is offered").not.toBe(owner);
+    expect(opened.body.talk, "words of somebody who is no owner").toBeUndefined();
+    const before = await counts(w);
+    const pressed = await d.send(listing, owner);
+    expect([pressed.status, pressed.body.why], "told that the unit went").toEqual([
+      409,
+      "not-owner",
+    ]);
+    expect(await counts(w)).toEqual(before);
+  });
+
+  it("the owner leaves the unit before the message goes: not sent, and the unit is still its keeper's", async () => {
+    const w = await make("chu_thoi");
+    const { owner, listing } = await scene(w);
+    await unit(w, "LA", owner);
+    const { body } = await doors(w, "LA").send(listing, owner);
+    await disown(w, owner);
+    const { granted } = await poll(w, { claims: [await taskOf(w, body.id)] });
+    expect(granted ?? []).toEqual([]);
+    expect(await task(w, await taskOf(w, body.id))).toMatchObject({ why: "unit-moved" });
+    expect(await kinds(w, "LA")).toEqual({});
+    const left = await doors(w, "LA").open(listing);
+    expect([left.status, left.body.why, left.body.owners]).toEqual([409, "not-owner", []]);
   });
 
   it("words the owner wrote before the question are no answer", async () => {
@@ -382,7 +414,10 @@ describe("the marks", () => {
     await disown(w, removed);
     await eraseContact(w, erased);
     expect((await doors(w, "LA").list()).body.reach).toEqual([listing]);
-    for (const one of quiet) expect((await doors(w, "LA").open(one)).status).toBe(404);
+    for (const one of quiet) {
+      const { status, body } = await doors(w, "LA").open(one);
+      expect([status, body.why, body.owners]).toEqual([409, "not-owner", []]);
+    }
   });
 });
 
@@ -405,8 +440,9 @@ describe("the drawer of one unit", () => {
       contactId: second,
       talk: { conversationId: null, entries: [], block: "never-wrote" },
     });
-    expect((await d.open(listing, randomUUID())).status).toBe(404);
-    expect(d.said()).not.toMatch(/\d{9}/);
+    const stranger = (await d.open(listing, randomUUID())).body;
+    expect([stranger.why, stranger.owners.length]).toEqual(["not-owner", 2]);
+    expect(d.saidOfPeople()).not.toMatch(/\d{9}/);
   });
 
   it("the connection is gone: said in a word the drawer has, and what was said stays", async () => {

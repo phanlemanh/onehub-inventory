@@ -13,7 +13,9 @@ export type NotSentReason =
   | "not-allowed"
   | "wrong-account"
   | "number-changed"
-  /** It asked about a unit that its sender kept no longer when it was about to go (row ZL-5). */
+  /** The service that runs cannot send yet, though it is connected. */
+  | "unsupported"
+  /** It asked about a unit that had another keeper, or another owner, when it was about to go (row ZL-5). */
   | "unit-moved";
 
 /** The unit a message asks about, and who may send it again: only its keeper of now (row ZL-5). */
