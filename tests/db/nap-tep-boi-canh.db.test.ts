@@ -2355,7 +2355,7 @@ describe("AC-6 · the price that is written", () => {
     const [past] = await o.sql<{ price_unit: string }>(
       "select price_unit from company_work_areas order by last_used_at desc limit 1",
     );
-    expect(past!.price_unit, "the unit that gave way is remembered").toBe("Billion");
+    expect(past!.price_unit, "a guessed unit replaced the remembered one").toBe("Million");
   });
 
   it("a price per square metre is written nowhere", async () => {

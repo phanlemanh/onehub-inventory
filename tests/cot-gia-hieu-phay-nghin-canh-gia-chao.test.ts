@@ -1,0 +1,218 @@
+// Row cot-gia-hieu-phay-nghin, a closing price under a plain header beside asking prices whose own header says their unit,
+// names a rent, or has a strange word. While a unit is remembered, a number the closing price would be asked for beside a
+// plain asking price (AC-2, AC-3) is asked only when it stands more than 5 times away from the middle asking price of its
+// file. With fewer than five asking prices to read, it reads as today. Answers are written by hand; every file is made up.
+import { describe, expect, it } from "vitest";
+
+import {
+  answered,
+  matchColumns,
+  NO_CHOICES,
+  pricedByColumn,
+  settledOf,
+  type AboutLine,
+  type ImportContext,
+  type PriceUnit,
+} from "@/modules/imports";
+
+import { HEADER_UNIT, LAYER, markFile, shown, type Run } from "./support/doc-gia";
+
+const LIST = "Listing.listPrice";
+const CLOSE = "Listing.closePrice";
+const PAST = ["Million", "Billion", "MillionPerSqm"] as const satisfies PriceUnit[];
+const WRITTEN = "a closing price far from the asking prices written";
+const ASKED = "a closing price near the asking prices asked";
+const spell = (n: number, mark: string) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, mark);
+const times = (n: number, cell: string) => Array.from({ length: n }, () => cell);
+
+/** The first closing price as the import reads it, each asking price beside the same closing price. */
+function closing(header: string, asking: readonly string[], cell: string, run: Run): string {
+  const file = markFile(
+    [
+      [header, LIST],
+      ["Giá chốt", CLOSE],
+    ],
+    asking.map((a) => [a, cell]),
+    run,
+  );
+  return shown(file, 0, 2);
+}
+
+/** Homes of 4.65 to 5.4 billion, as each header has them typed. */
+const HOMES: Record<string, readonly string[]> = {
+  "Giá (tỷ)": ["4,65", "4,7", "4,8", "5", "5,2", "5,4"],
+  "Giá (triệu)": ["4650", "4700", "4800", "5000", "5200", "5400"],
+  "Giá (đồng)": [
+    "4.650.000.000",
+    "4.700.000.000",
+    "4.800.000.000",
+    "5.000.000.000",
+    "5.400.000.000",
+  ],
+  "Giá (nghìn đồng)": [
+    "4.650.000",
+    "4.700.000",
+    "4.800.000",
+    "5.000.000",
+    "5.200.000",
+    "5.400.000",
+  ],
+  "Giá lạ": ["4,65 tỷ", "4,7 tỷ", "4,8 tỷ", "5 tỷ", "5,2 tỷ", "5,4 tỷ"],
+};
+/** Homes let for 14 to 18 million a month. */
+const RENTS: Record<string, readonly string[]> = {
+  "Giá thuê": ["15.000.000", "15.500.000", "16.000.000", "14.000.000", "18.000.000"],
+  "Giá thuê (đồng)": ["15.000.000", "15.500.000", "16.000.000", "14.000.000", "18.000.000"],
+  "Giá thuê (triệu)": ["15", "15,5", "16", "14", "18"],
+};
+
+describe("a closing price is held against asking prices whose header says how to read them", () => {
+  it("a price a thousand times too low is asked in every spelling, the right one written", () => {
+    for (const [header, asking] of Object.entries(HOMES))
+      for (const past of PAST)
+        for (const mark of ["", ".", ","]) {
+          const where = `${header} ${past}`;
+          expect
+            .soft(closing(header, asking, spell(4_600_000, mark), { past }), `${WRITTEN}: ${where}`)
+            .toBe("xa");
+          expect
+            .soft(
+              closing(header, asking, spell(4_600_000_000, mark), { past }),
+              `${ASKED}: ${where}`,
+            )
+            .toBe("4.6ty");
+        }
+  });
+
+  it("a rent beside rents is never asked", () => {
+    for (const [header, asking] of Object.entries(RENTS))
+      for (const past of PAST)
+        expect
+          .soft(closing(header, asking, "14.500.000", { past }), `${ASKED}: ${header} ${past}`)
+          .toBe("14.5tr");
+  });
+
+  it("a rent more than 5 times the middle one is asked: a known limit", () => {
+    expect(closing("Giá thuê", RENTS["Giá thuê"]!, "77.500.000", { past: "Billion" })).toBe(
+      "77.5tr",
+    );
+    expect(closing("Giá thuê", RENTS["Giá thuê"]!, "78.000.000", { past: "Billion" })).toBe("xa");
+  });
+
+  it("with four asking prices to read it reads as today, with five it is held against them", () => {
+    for (const past of PAST) {
+      const four = [...times(4, "4,8"), "liên hệ", "#N/A", ""];
+      expect
+        .soft(closing("Giá (tỷ)", four, "4.600.000", { past }), `four prices ${past}`)
+        .toBe("4.6tr");
+      const five = [...times(5, "4,8"), "liên hệ", "#N/A", ""];
+      expect.soft(closing("Giá (tỷ)", five, "4.600.000", { past }), `${WRITTEN}: five`).toBe("xa");
+    }
+  });
+
+  it("an asking price that is itself asked is not one of them", () => {
+    // Under «Giá/m2» every bare number is asked, so nothing is left to hold a closing price against.
+    expect(closing("Giá/m2", times(6, "75.000.000"), "4.600.000", { past: "Billion" })).toBe(
+      "4.6tr",
+    );
+    const oneFar = [...times(4, "4,8"), "48"];
+    expect(closing("Giá (tỷ)", oneFar, "4.600.000", { past: "Billion" })).toBe("4.6tr");
+  });
+
+  it("up to 5 times away it is written, and only the numbers of AC-2 and AC-3 are held", () => {
+    const at = (asking: string, cell: string, past: PriceUnit) =>
+      closing("Giá (tỷ)", times(6, asking), cell, { past });
+    expect(at("500 triệu", "100.000.000", "Billion")).toBe("100tr");
+    expect(at("510 triệu", "100.000.000", "Billion"), WRITTEN).toBe("xa");
+    expect(at("510 triệu", "100.000.001", "Billion"), ASKED).toBe("100.000001tr");
+    expect(at("2,5 tỷ", "500.000.000", "MillionPerSqm")).toBe("500tr");
+    expect(at("2,6 tỷ", "500.000.000", "MillionPerSqm"), WRITTEN).toBe("xa");
+    expect(at("2,6 tỷ", "500.000.001", "MillionPerSqm"), ASKED).toBe("500.000001tr");
+    // Its own unit says what it is.
+    expect(at("4,8", "75 triệu", "Billion"), ASKED).toBe("75tr");
+  });
+
+  it("a closing price whose own header says its unit is not held", () => {
+    const file = markFile(
+      [
+        ["Giá (tỷ)", LIST],
+        ["Giá chốt (đồng)", CLOSE],
+      ],
+      times(6, "4,8").map((price) => [price, "4.600.000"]),
+      { past: "Billion" },
+    );
+    expect(shown(file, 0, 2)).toBe("4.6tr");
+  });
+
+  it("nothing remembered, đồng remembered or a unit the person said: as today", () => {
+    const runs: readonly Run[] = [{}, { past: "Dong" }, { person: "Dong" }];
+    for (const [header, asking] of Object.entries(HOMES))
+      for (const run of runs)
+        expect
+          .soft(closing(header, asking, "4.600.000", run), `${header} ${JSON.stringify(run)}`)
+          .toBe("4.6tr");
+  });
+});
+
+describe("the remembered unit stays known beside a header that says how to read the price", () => {
+  const headers = [HEADER_UNIT, "Giá lạ", "Giá"];
+  const rows = times(6, "4,8 tỷ").map((c, i) => [`A1-0${i}`, c, "46500"]);
+  const askingAt = (index: number) =>
+    matchColumns(
+      headers,
+      LAYER,
+      {
+        ...NO_CHOICES,
+        columns: {
+          1: { target: { skip: true } },
+          2: { target: { skip: true } },
+          [index]: { target: { standard: LIST } },
+        },
+      },
+      rows,
+    );
+
+  it("and speaks again when the person maps a plain column in its place", () => {
+    const past: ImportContext = { scope: "file", priceUnit: "Million", source: "work-area" };
+    const beside = pricedByColumn([past], askingAt(1), rows);
+    expect(
+      beside.some((c) => c.priceUnit !== undefined),
+      "a unit nobody can read",
+    ).toBe(false);
+    expect(pricedByColumn(beside, askingAt(1), rows)).toEqual(beside);
+    expect(pricedByColumn(beside, askingAt(2), rows), "Million is forgotten").toEqual([past]);
+  });
+
+  it("but goes with the project it was remembered of", () => {
+    const line: AboutLine = {
+      id: "priceUnit",
+      field: "priceUnit",
+      contexts: [{ scope: "file", priceBefore: "Million", source: "work-area" }],
+      example: "",
+      mark: "keep",
+      why: "none",
+    };
+    const project: AboutLine = {
+      id: "project",
+      field: "project",
+      contexts: [
+        {
+          scope: "file",
+          project: { choice: { subdivisionKey: "a" }, name: "A" },
+          source: "file-name",
+        },
+      ],
+      example: "",
+      mark: "fixed",
+      source: "file-name",
+      why: "sure",
+    };
+    const other = { project: { choice: { subdivisionKey: "b" }, name: "B" } };
+    expect(settledOf([project, line])).toContainEqual(line.contexts[0]);
+    const now = settledOf(answered([project, line], { project: other }));
+    expect(
+      now.some((c) => c.priceBefore),
+      "the unit of another project",
+    ).toBe(false);
+  });
+});

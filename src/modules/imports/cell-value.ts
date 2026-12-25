@@ -8,6 +8,8 @@ import type { ListingStandardStatus } from "@/generated/ontology";
 import {
   isBareNumber,
   isExcelDate,
+  isFarBeside,
+  isFarPrice,
   readDate,
   readFloor,
   readNumberText,
@@ -16,8 +18,8 @@ import {
 import {
   holds,
   isAskedReason,
-  isFarPrice,
   ownFieldOf,
+  readingOf,
   yesNoReaderOf,
   type ColumnFacts,
 } from "./column-facts";
@@ -374,10 +376,14 @@ function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
   const kind = holds(target, ctx.layer);
   if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
   const out = readFitting(target, raw, ctx);
-  const median = ctx.facts?.priceMedian;
-  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
-    ? ask("price-far")
-    : out;
+  if (kind !== "price" || out.mark === "ask" || out.value === null) return out;
+  const value = Number(out.value);
+  const { priceMedian, priceFarBoth, priceBeside } = ctx.facts ?? {};
+  const isFar =
+    (priceMedian !== undefined && isFarPrice(value, priceMedian)) ||
+    priceFarBoth?.every((middle) => isFarPrice(value, middle)) ||
+    (priceBeside !== undefined && isFarBeside(raw, priceBeside));
+  return isFar ? ask("price-far") : out;
 }
 
 /**
@@ -428,12 +434,7 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
     }
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const p = readPriceUnder(raw, {
-        inBillions: ctx.facts?.priceUnit === "billion",
-        said: ctx.facts?.priceAs,
-        guessed: ctx.facts?.priceGuessed,
-        doubt: ctx.facts?.priceDoubt,
-      });
+      const p = readPriceUnder(raw, readingOf(ctx.facts));
       if (p.value === null) return ask(p.why);
       return {
         mark: String(p.value) === raw.trim() ? "keep" : "fixed",

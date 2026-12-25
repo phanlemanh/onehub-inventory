@@ -170,6 +170,7 @@ const ContextSchema = z
       .refine((v): v is ListingPropertySubType => KIND_VALUES.includes(v))
       .optional(),
     priceUnit: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"]).optional(),
+    priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"]).optional(),
     source: z.enum([
       "unit-codes",
       "file-name",

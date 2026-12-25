@@ -4,7 +4,7 @@ import { ROW_LIMIT, type ReadProblem, type Refused } from "../read-file";
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
-import type { AboutField, AboutLine, ContextSource } from "../file-context";
+import type { AboutField, AboutLine, ContextSource, PriceUnit } from "../file-context";
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
 import type { LongSheet } from "../shape";
@@ -174,6 +174,9 @@ export const IMPORT_COPY = {
         : `từ ${formatMoneyPrecise(low)} tới ${formatMoneyPrecise(high)}`;
     return `Máy đã nhân 1.000 cho ${n.toLocaleString("vi")} ô giá, ${range}. Sai thì quay lại «${STEP_WORDS[0]}», đổi ${label("PriceUnit")} thành «${label("PriceUnitDong")}».`;
   },
+  /** How many cells the unit of an earlier import asks about, and the way out for a column of whole prices in full. */
+  askedByPast: (n: number, unit: PriceUnit) =>
+    `Máy đang nhớ giá theo «${label(`PriceUnit${unit}`)}» từ một lần nạp trước, nên hỏi ${n.toLocaleString("vi")} ô giá. Nếu cột này là giá cả căn, ghi đủ số đồng, quay lại «${STEP_WORDS[0]}», mở ${label("PriceUnit")} và chọn lại «${label("PriceUnitDong")}».`,
   /** Row NT-C3: the cells the machine cut into parts, one group for each column and each way of cutting. */
   splitTitle: "Chữ của ô đi vào đâu",
   splitHow:

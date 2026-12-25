@@ -43,6 +43,7 @@ import {
   type UnitFound,
   type WithdrawnReason,
 } from "./mark";
+import { isTakenBack, unitToRemember } from "./price-past";
 import { holdsPersonalData, type SaleSignal } from "./split-cell";
 import {
   NOTE_PARTS,
@@ -398,11 +399,15 @@ export function withoutDealtOnSale(layer: LayerView): LayerView {
 
 const NO_TEXT_ROWS: TextRowsRead = { count: 0, example: "" };
 
+/** The context that says the price unit of the file, or the remembered one alone. */
+const priceContext = (about: TableContext["about"]) =>
+  about?.contexts.find((c) => c.scope === "file" && (c.priceUnit ?? c.priceBefore));
+
 /** The columns of a whole file with their facts. A row of words alone says nothing of the columns it stands in. */
 function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): ColumnMatch[] {
   const textRows = ctx.about?.textRows ?? [];
   const words = new Set(textRows);
-  const price = ctx.about?.contexts.find((c) => c.scope === "file" && c.priceUnit);
+  const price = priceContext(ctx.about);
   const rows =
     words.size > 0 ? input.rows.map((r, i) => (words.has(i) ? r.map(() => "") : r)) : input.rows;
   const columns = withFacts(
@@ -413,10 +418,13 @@ function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): C
       today: ctx.today,
       values: choices.values,
       readsPart: (target, part) => readsAsValue(target, part, ctx),
+      pricePast: price?.priceBefore,
       priceAs: price?.priceUnit && {
         unit: price.priceUnit,
+        ...(price.priceBefore ? { before: price.priceBefore } : {}),
+        ...(isTakenBack(price) ? { isTakenBack: true as const } : {}),
         guessed:
-          price.source === "person"
+          price.source === "person" && !isTakenBack(price)
             ? false
             : price.source === "work-area"
               ? "from-past"
@@ -469,6 +477,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
   // Row NT-D: the rows of words make no unit. A batch reads them from the facts pinned when the import opened.
   const words = new Set(matched[unitAt]?.facts?.textRows);
   const contextOf = (r: number) => contextAt(about?.contexts ?? [], r, input.rows[r]!);
+  const leftUnit = unitToRemember(priceContext(about));
   const units = table.rows.map((raw, r): UnitRead | null => {
     const column = matched[unitAt];
     const code = raw[unitAt] ?? "";
@@ -670,7 +679,9 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
         !!unit && !("unitKey" in unit),
       );
       if (own.kind) row[suppliedAt.kind] = keepingParts(row[suppliedAt.kind]!, own.kind);
-      supplied = { context, settled: own.settled };
+      // The unit on a row is the one its import leaves for the next (workAreasOf), not the one its price was read in.
+      const left = context.priceUnit && leftUnit ? { ...context, priceUnit: leftUnit } : context;
+      supplied = { context: left, settled: own.settled };
     }
     cells.push(row);
     rows.push({ fate, unit, ...said, ...taken, ...supplied });

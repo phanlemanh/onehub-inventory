@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# The red directions of cot-gia-hieu-phay-nghin: each one breaks ONE thing in a copy of the code and must turn its measure
+# red with the message evals.yaml pins. The repository itself is never changed.
+# Usage: bash _acceptance/cot-gia-hieu-phay-nghin/rang/pha-thu.sh [nhanh|db]
+#   nhanh (default): E1 to E1e, E2, E2b, E3, E5, no database · db: E4 and E4b, after make db-up DB_LANE=a DB_PORT=5583
+set -uo pipefail
+cd "$(dirname "$0")/../../.."
+REPO=$PWD
+RECORD=_acceptance/cot-gia-hieu-phay-nghin
+export NO_COLOR=1 DATABASE_URL= ANTHROPIC_API_KEY= DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}"
+COPY=$(mktemp -d)
+trap 'rm -r "$COPY"' EXIT
+git ls-files -z --cached --others --exclude-standard -- src tests ontology design tools db "$RECORD" \
+  package.json tsconfig.json 'vitest*' 'next*' |
+  while IFS= read -r -d '' f; do [ -f "$f" ] && printf '%s\0' "$f"; done |
+  rsync -a -0 --files-from=- ./ "$COPY/"
+ln -s "$(cd node_modules && pwd -P)" "$COPY/node_modules"
+
+READ=src/modules/imports/cell-readers.ts
+VALUE=src/modules/imports/cell-value.ts
+FACT=src/modules/imports/column-facts.ts
+PAST=src/modules/imports/price-past.ts
+TABLE=src/modules/imports/table.ts
+CONTEXT=src/modules/imports/file-context.ts
+HTTP=src/modules/imports/imports-http.ts
+STORE=src/modules/imports/store.ts
+WIZARD=src/modules/imports/ui/import-wizard.tsx
+PICK=src/modules/imports/ui/file-context.tsx
+COPYTEXT=src/modules/imports/ui/copy.ts
+bad=0
+n=0
+
+BREAK='
+import sys
+path, old, new = sys.argv[1:]
+text = open(path, encoding="utf-8").read()
+if text.count(old) != 1:
+    sys.exit(1)
+open(path, "w", encoding="utf-8").write(text.replace(old, new))
+'
+
+# red <name> <file> <text to find, exactly once> <text to put there> <pinned message> <command run in the copy>
+red() {
+  local name=$1 file=$2 out rc
+  n=$((n + 1))
+  if ! python3 -c "$BREAK" "$COPY/$file" "$3" "$4"; then
+    echo "HONG · $name: the text to break is not there exactly once"
+    bad=$((bad + 1))
+    return
+  fi
+  out=$(cd "$COPY" && bash -c "$6" 2>&1)
+  rc=$?
+  cp "$REPO/$file" "$COPY/$file"
+  if [ "$rc" -ne 0 ] && [[ "$out" == *"$5"* ]]; then
+    echo "DO DUNG · $name · «$5»"
+  else
+    echo "HONG · $name: exit $rc, message «$5» not seen"
+    printf '%s\n' "$out" | tail -5
+    bad=$((bad + 1))
+  fi
+}
+
+vt() { echo "npx vitest run $* --coverage.enabled=false --maxWorkers=1"; }
+U=$(vt tests/cot-gia-hieu-phay-nghin.test.ts)
+C=$(vt tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts)
+A=$(vt tests/cot-gia-hieu-phay-nghin-doi-y.test.ts)
+W=$(vt tests/cot-gia-hieu-phay-nghin-quet.test.ts)
+V=$(vt tests/cot-gia-hieu-phay-nghin-man.test.tsx)
+D="npx vitest run -c vitest.db.config.ts tests/db/cot-gia-hieu-phay-nghin.db.test.ts"
+# The signed case of nap-tep-boi-canh-va-bo-sung whose answer AC-10 changed.
+B="npx vitest run -c vitest.db.config.ts tests/db/nap-tep-boi-canh.db.test.ts -t 'a unit of past imports gives way'"
+
+green() {
+  if ! (cd "$COPY" && bash -c "$1") >"$COPY/.xanh" 2>&1; then
+    echo "HONG · the copy is not green before any break: $1"
+    tail -5 "$COPY/.xanh"
+    exit 1
+  fi
+}
+
+if [ "${1:-nhanh}" = db ]; then
+  green "$D"
+  green "$B"
+  echo "ban sao xanh truoc khi pha"
+  red "E4 · a batch loses the doubt pinned on its column" "$STORE" \
+    'const columns = factsAt(run.columns, input.rowOffset, input.rows.length);' \
+    'const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) => ({ ...x, facts: { ...x.facts, priceDoubt: undefined } })) as never as typeof run.columns;' \
+    'a later batch read another price' "$D"
+  red "E4 · the door does not know the earlier unit" "$HTTP" \
+    'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"]).optional(),' '' \
+    'the import refused its own context' "$D"
+  red "E4b · the guessed unit stored" "$PAST" \
+    '(price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;' 'price?.priceUnit;' \
+    'the remembered unit was replaced by a guess' "$D"
+  red "E4b · the guessed unit stored, in the signed case" "$PAST" \
+    '(price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;' 'price?.priceUnit;' \
+    'a guessed unit replaced the remembered one' "$B"
+else
+  for t in "$U" "$C" "$A" "$W" "$V"; do green "$t"; done
+  echo "ban sao xanh truoc khi pha"
+  red "E1 · numbers in full counted by the reader of other columns" "$CONTEXT" \
+    'inFull(t) ?? readNumber(t);' 'readNumber(t);' 'two spellings read apart: ' "$U"
+  red "E1 · a number past the ceiling seen in two spellings only" "$CONTEXT" \
+    '(bareInFull(t) ?? longNumber(t))' 'bareInFull(t)' 'two spellings read apart: ' "$U"
+  red "E1b · the remembered unit dropped when the column reads as đồng" "$PAST" ': file?.before;' ': undefined;' \
+    'a price against the remembered unit written: ' "$U"
+  red "E1b · a closing price not held against asking prices that say their unit" "$READ" \
+    'price <= upTo && isFarPrice(price, middle)' 'price <= upTo && false' \
+    'a closing price far from the asking prices written' "$C"
+  red "E1b · every such closing price asked" "$READ" 'price <= upTo && isFarPrice(price, middle)' 'price <= upTo' \
+    'a closing price near the asking prices asked' "$C"
+  red "E1c · no limit to a price per square metre" "$READ" 'return full <= PER_SQM_TO ? asked' \
+    'return full <= Infinity ? asked' 'a whole price asked as a price per square metre: ' "$U"
+  red "E1c · a whole price written with a part of a đồng" "$READ" '{ value: Math.round(full), why: "price-read" }' \
+    '{ value: full, why: "price-read" }' 'a price with a part of a đồng is written: ' "$U"
+  red "E1d · a small closing price not held against the asking prices" "$READ" \
+    'prices.find((price) => !isFarPrice(price.value, middle)) ?? asked' 'prices[0] ?? asked' \
+    'a small closing price written far from the asking prices: ' "$U"
+  red "E1d · every small closing price asked" "$READ" 'if (middle === null) return asked;' 'return asked;' \
+    'a right closing price asked: ' "$U"
+  red "E1e · the guessed unit left for the next import" "$PAST" \
+    '(price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;' 'price?.priceUnit;' \
+    'is forgotten after a file' "$U"
+  red "E1e · the header not heard" "$PAST" '(price?.source === "column" ? undefined : price?.priceBefore)' \
+    'price?.priceBefore' 'the header was not heard' "$U"
+  red "E1e · the unit taken back takes the remembered one along" "$CONTEXT" 'if (before) return {' \
+    'if (before && l.id === "") return {' 'the remembered unit fell silent' "$U"
+  red "E1e · the unit of one project kept for another" "$CONTEXT" ': withoutPast(l.contexts);' \
+    ': l.contexts;' 'the unit of one project asks about the file of another' "$U"
+  red "E1e · the unit kept when only the project changes" "$CONTEXT" ': withoutPast(l.contexts);' ': l.contexts;' \
+    'the unit of one project asks about the file of another: ' "$A"
+  red "E1e · the unit of a project nobody confirmed" "$CONTEXT" '? withoutPast(l.contexts) : l.contexts' \
+    '? l.contexts : l.contexts' 'the unit of a project nobody confirmed still speaks' "$A"
+  red "E2b · the header brings back the unit taken back" "$CONTEXT" 'isRememberedUnder(column.header) && priceOfColumn(' \
+    'priceOfColumn(' 'the unit a person took back is read again: ' "$A"
+  red "E2b · the numbers of the file win over the unit a person names" "$CONTEXT" \
+    'if (!c.priceBefore) return [c];' 'if (!c.priceBefore) return priceOfColumn(column, rows, undefined)?.contexts ?? [c];' \
+    'is not obeyed: ' "$A"
+  red "E2b · a closing price read in the unit taken back" "$PAST" '&& !file?.isTakenBack ?' '?' \
+    'an empty answer writes a closing price: «Giá chốt»' "$A"
+  red "E2b · the same under a closing header that says that unit" "$PAST" 'return file.isTakenBack ? undefined : {' 'return {' \
+    'an empty answer writes a closing price: «Giá chốt (triệu)»' "$A"
+  red "E2b · every closing price asked once the unit is taken back" "$PAST" \
+    '  if (!isBesideFull || before === "Billion") return own;' \
+    '  if (isBesideFull && file?.isTakenBack) return { bare: "all" }; if (!isBesideFull || before === "Billion") return own;' \
+    'an empty answer asks about a sure closing price: ' "$A"
+  red "E1e · the unit read off the numbers stands on the rows" "$TABLE" \
+    'const left = context.priceUnit && leftUnit ? { ...context, priceUnit: leftUnit } : context;' 'const left = context;' \
+    'a guess replaced the remembered unit: ' "$A"
+  red "E1e · the door knows two of the three remembered units" "$HTTP" \
+    'priceBefore: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"])' 'priceBefore: z.enum(["Billion", "Million", "Dong"])' \
+    'the import refused its own context: MillionPerSqm' "$U"
+  red "E2 · far from both middles no longer asked" "$VALUE" \
+    'priceFarBoth?.every((middle) => isFarPrice(value, middle))' 'false' \
+    'a price far from the asking prices is now written: ' "$W"
+  red "E2b · the old reading not kept under a header that settles" "$PAST" 'if (!isByCommas || !isSettledByHeader) return withMiddle;' \
+    'return withMiddle;' 'a column that says its unit changed: ' "$W"
+  red "E2b · any header remembers a unit" "$PAST" 'if (!isRememberedUnder(header)) return undefined;' '' \
+    'a column outside the promise changed: ' "$W"
+  red "E2 · the remembered unit reads the column again" "$FACT" 'const said = unitFor(column, file);' \
+    'const said = unitFor(column, file?.before ? { unit: file.before, guessed: "from-past" } : file);' \
+    'an asked cell is now written: 46500' "$W"
+  red "E3 · a comma between thousands read in every number column" "$READ" \
+    'if (ONE_GROUP.test(t)) return { kind: "two-ways", decimal: Number(t) };' \
+    'if (/^\d{1,3}(?:,\d{3})+$/.test(t)) return { kind: "value", value: Number(t.replaceAll(",", "")) }; if (ONE_GROUP.test(t)) return { kind: "two-ways", decimal: Number(t) };' \
+    'a number column changed: ' "$U"
+  red "E5 · a line beside asking prices in billions" "$FACT" 'before !== undefined && !asksInBillions(file) ?' \
+    'before !== undefined ?' 'the line advises a unit the asking prices do not use' "$V"
+  red "E5 · choosing the word already shown is no choice" "$PICK" '        onAnswer(v === COLUMN ? null' \
+    '        if (v !== (value ?? NONE)) onAnswer(v === COLUMN ? null' 'the choice for the file did not settle the cells' "$V"
+  red "E5 · the line for any column" "$COPYTEXT" 'Nếu cột này là giá cả căn, ghi đủ số đồng, quay lại' \
+    'Nếu cột này ghi đủ số đồng, quay lại' 'the line sends a price per square metre to dong' "$V"
+  red "E5 · rows left out counted" "$WIZARD" 'marked.rows[r]?.fate !== "create"' 'marked.rows[r] === undefined' \
+    'a row left out is counted' "$V"
+  red "E5 · small numbers counted" "$PAST" 'isAsked && (bareInFull(raw) ?? 0) >= FULL_PRICE ?' 'isAsked ?' \
+    'a cell that is no number in full is counted' "$V"
+fi
+
+if [ "$n" -eq 0 ] || [ "$bad" -gt 0 ]; then
+  echo "HONG · $bad of $n red directions"
+  exit 1
+fi
+echo "PASS · $n red directions"

@@ -760,15 +760,57 @@ const COLUMN_SETS = [
     name: "asking prices",
     columns: columnsToRead,
     snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json"),
-    changes: { "AC-1": 1555, "AC-2": 511, "AC-3": 133, "AC-4": 179, "AC-5": 830 },
+    // AC-1 was 1555 before row cot-gia-hieu-phay-nghin, and the group of that row was not there.
+    changes: {
+      "AC-1": 1672,
+      "AC-2": 511,
+      "AC-3": 133,
+      "AC-4": 179,
+      "AC-5": 830,
+      "phay-nghin AC-4": 3,
+    },
   },
   {
     name: "asking and closing prices",
     columns: columnsOfBothPrices,
     snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot-hai-gia.json"),
-    changes: { "AC-1": 1303, "AC-2": 781, "AC-3": 794, "AC-4": 223, "AC-5": 1261 },
+    // AC-1 was 1303 before row cot-gia-hieu-phay-nghin, and the three groups of that row were not there.
+    changes: {
+      "AC-1": 1361,
+      "AC-2": 781,
+      "AC-3": 794,
+      "AC-4": 223,
+      "AC-5": 1261,
+      "phay-nghin AC-3": 52,
+      "phay-nghin AC-4": 5,
+      "phay-nghin AC-8": 4,
+    },
   },
 ];
+/**
+ * What row cot-gia-hieu-phay-nghin changed after this one, opened by the owner at its scope gate (Hỏi-4, 2026-12-25): under
+ * a plain header, with a unit remembered from an earlier import and none said by a person. Written from its AC-3, AC-4 and
+ * AC-8 alone; its AC-2 is AC-1 of this row said again, and is counted there.
+ */
+function changedByCommaRow(
+  { header, run, beside }: ColumnToRead,
+  cell: string,
+  [was, is]: readonly [string, string],
+): string | null {
+  const isPlain = /^(?:Giá|Giá bán|Giá đã gồm VAT)$/.test(header);
+  if (!isPlain || (run.past !== "Million" && run.past !== "MillionPerSqm")) return null;
+  const isBare = /^[\d.,]+$/.test(cell);
+  const price = isBare ? Number(cell.replace(/[.,]/g, "")) : 0;
+  const isPerSqm = run.past === "MillionPerSqm";
+  if (isPerSqm && price >= 1e6 && price <= 5e8) return is === "ask:m²" ? "phay-nghin AC-3" : null;
+  // The one way from asked to written: a whole price of more than 500 million.
+  if (isPerSqm && price > 5e8 && was.startsWith("ask:"))
+    return is === "ask:xa" || !is.startsWith("ask:") ? "phay-nghin AC-3" : null;
+  const isBesidePlain = run.target === "Listing.closePrice" && beside?.header === "Giá";
+  if (isPerSqm && isBare && isBesidePlain) return is === "ask:m²" ? "phay-nghin AC-8" : null;
+  // With the small numbers out of the column, a price stands far from the others, or is asked for another reason.
+  return is === "ask:xa" || (was === "ask:xa" && is === "ask:hỏi") ? "phay-nghin AC-4" : null;
+}
 /** The mark and the reading of each cell of each column. */
 const columnsNow = (columns: readonly ColumnToRead[]) =>
   columns.map(({ header, run, cells, beside }) => {
@@ -912,7 +954,10 @@ describe("the matrix before this row (E2)", () => {
         line.split(" ").forEach((was, i) => {
           const [column, is] = [columns[k]!, now[k]!.split(" ")[i]!];
           if (is === was) return;
-          const promise = mayChangeInColumn(column, column.cells[i]!, [was, is]);
+          const cell = column.cells[i]!;
+          const promise =
+            mayChangeInColumn(column, cell, [was, is]) ??
+            changedByCommaRow(column, cell, [was, is]);
           expect
             .soft(
               promise,

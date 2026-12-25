@@ -191,3 +191,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   đề, nhân 1.000 dưới «nghìn đồng», hoặc hỏi; Xem trước hiện giá đã đọc và dòng tổng của ô đã nhân.
 - 2026-12-24 — Hàng NT-J (`_acceptance/nap-tep-ai-gia-tri/`): bảng từ chung cho nội thất, loại hình và hướng, cùng danh sách
   từ để ngoài bảng.
+- 2026-12-25 — Hàng `cot-gia-hieu-phay-nghin` (`_acceptance/cot-gia-hieu-phay-nghin/`): khi dự án đang nhớ một đơn vị giá, số
+  viết phẩy, viết chấm hay viết liền đọc ra như nhau; đơn vị máy đoán từ các số không thay đơn vị đang nhớ; Xem trước có một
+  dòng nói vì sao hỏi và cách bỏ cả loạt.

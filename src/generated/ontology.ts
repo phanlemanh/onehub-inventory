@@ -155,7 +155,7 @@ export interface CompanyWorkArea {
   subdivisionName: string;
   complexName?: string;
   propertySubType?: CompanyWorkAreaPropertySubType;
-  /** How the company's people write a bare price in this project, as the last import settled it: billions, millions or whole đồng of the price, or millions of đồng per square metre. */
+  /** How the company's people write a bare price in this project: billions, millions or whole đồng of the price, or millions of đồng per square metre. The last import where a person or the header of the asking price said the unit settles it. A unit guessed from the numbers is kept only where nothing, or whole đồng, was remembered. */
   priceUnit?: CompanyWorkAreaPriceUnit;
   /** ISO datetime */
   createdAt: string;
