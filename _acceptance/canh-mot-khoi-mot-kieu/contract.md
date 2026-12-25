@@ -200,16 +200,17 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
 - Bấm «Ghi cuộc gọi» ở khổ hẹp khi đang ghi chủ nhà, và việc khoá ô lúc đang lưu: giữ bằng bài trên trang dựng trong máy (E2), chưa
   có bài trên trình duyệt thật.
 
-Ba điều dưới đây có thể làm mất chữ, nên **không phải giới hạn đã nhận: chờ chủ kho quyết ở Cổng Bằng chứng**. Hai điều đầu có từ trước
-hàng này, do đọc mã mà thấy, chưa bấm thử. Điều thứ ba do hàng này mà có, đã dựng lại trên trang dựng trong máy.
+Hai điều dưới đây có thể làm mất chữ, nên **không phải giới hạn đã nhận: chờ chủ kho quyết ở Cổng Bằng chứng**. Cả hai có từ trước hàng
+này, do đọc mã mà thấy, chưa bấm thử.
 
 - Mười lăm ô vẫn nhận chữ lúc đang lưu, lưu xong thì phần gõ thêm mất. Cả lớp 58 ô đã quét, bảng ở `o-go-dang-luu.md`.
 - Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn chỗ: mời
   thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Mỗi hộp tự giữ chữ
   của mình nên không chặn được ở một chỗ chung.
-- Ô tên ở Liên hệ: mở lại khi tên mới còn đang lưu, gõ một chữ rồi xoá đúng chữ ấy, rồi Enter thì tên cũ ghi đè lên tên vừa lưu.
-  Ô ghi đúng chữ đang hiện, và máy không phân biệt được với người cố ý gõ lại tên cũ; mở lại mà không gõ gì thì không ghi. Trước hàng
-  này, câu trả lời về thì đóng ô đang mở, nên không ghi đè nhưng mất chữ đang gõ.
+  Hộp nào mở lại cũng hiện chữ cũ, nên bấm «Lưu» lúc ấy là gửi lại chữ cũ. Phần Chủ nhà cũng vậy khi đóng hẳn hồ sơ căn rồi mở lại
+  lúc đang lưu: lần lưu sau bị báo «người khác vừa sửa», chữ còn.
+
+Các ô mở lại được mà do hàng này đổi cách mở thì đã sửa: ô hiện giá trị vừa gửi, không hiện giá trị cũ. Bảng ở `o-go-dang-luu.md`.
 
 ## Vai × Màn
 

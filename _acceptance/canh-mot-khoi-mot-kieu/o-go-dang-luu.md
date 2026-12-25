@@ -84,3 +84,32 @@ chưa bấm thử.
 | Bản nháp căn, `draft-unit.tsx`, `draft-place-fields.tsx` | đã an toàn: `disabled` |
 | Nạp tệp, `file-context.tsx` | không có lúc đang lưu |
 | Nối dự án, `link-project.tsx`; gán dự án, `assign-project.tsx` | **có sẵn trên `main`, chờ chủ kho quyết** |
+
+## Mở lại lúc đang lưu: ô bắt đầu từ đâu
+
+Thêm ngày 26/12/2026. Dáng lỗi thứ hai của cùng lúc ấy: bấm lưu, rời ô, mở lại khi máy chủ chưa trả lời. Ô hiện giá trị cũ và so với giá
+trị cũ, nên gõ một chữ rồi xoá đúng chữ ấy là ghi giá trị cũ đè lên giá trị vừa lưu; ô nào gửi kèm số bản ghi thì còn bị báo «người khác
+vừa sửa» dù chính người ấy vừa sửa.
+
+Cách chung sau khi sửa: ô mở lại hiện giá trị vừa gửi và so với nó. Lưu hỏng mà chưa gõ thì ô về giá trị thật trong sổ, kèm lời báo; đã gõ
+thì chữ còn nguyên. Cố ý gõ lại giá trị cũ vẫn lưu được. Lần lưu thứ hai chờ lần đầu trả lời rồi mới gửi, với số bản ghi mới nhất.
+
+| Nơi | Trước khi sửa, mở lại lúc đang lưu | Nguồn | Nay |
+| --- | --- | --- | --- |
+| Ô tên ở Liên hệ | mốc cũ; tên cũ đè tên mới; tự xung đột | hàng này | đã sửa |
+| Ô lớp riêng của sàn | mốc cũ; chữ cũ đè chữ mới | hàng này | đã sửa |
+| Tấm giá trên điện thoại | mốc cũ; giá cũ đè giá mới | hàng này | đã sửa |
+| Ghi cuộc gọi, màn rộng: ô giá | điền sẵn giá cũ; ở căn chưa đủ thông tin thì gửi lại giá cũ dù không ai gõ ô giá | hàng này | đã sửa |
+| Ghi cuộc gọi, màn hẹp | ô giá bắt đầu trống; lần gửi thứ hai tự xung đột | hàng này | đã sửa |
+| Sửa căn | mốc cũ; cố ý gõ lại giá trị cũ thì không được ghi; «Hoàn tác» lùi quá một bước | hàng này | đã sửa |
+| Sửa liên hệ trong hồ sơ | mốc cũ; tự xung đột, giữ bản của mình thì ghi cả tên cũ | hàng này | đã sửa |
+| Sửa chủ nhà, hồ sơ căn còn mở | mốc cũ; tự xung đột | hàng này | đã sửa |
+| Sửa chủ nhà, đã đóng hẳn hồ sơ rồi mở lại | mốc cũ; tự xung đột, chữ còn | **có sẵn trên `main`** | chờ chủ kho quyết |
+| Đổi tên góc nhìn; các hộp đổi tên, sửa trong Tuỳ chỉnh sàn | hiện chữ cũ; bấm «Lưu» trước khi câu trả lời về thì chữ cũ được gửi | **có sẵn trên `main`** | chờ chủ kho quyết, cùng bốn loại hộp ở hợp đồng |
+| Ô giá và ô trường riêng trên Bảng hàng | hàng hiện ngay giá trị vừa gửi; các lần ghi của một căn đi nối nhau | có sẵn | an toàn |
+| Hộp «Đổi trạng thái» | cùng một căn thì không mở lại được lúc đang lưu | có sẵn | an toàn |
+| Thuế phí | sửa ngay trên trang, không có hộp để mở lại | có sẵn | không có dáng này |
+| Thêm liên hệ, ghi chủ nhà, thêm căn, bản nháp căn, mời thành viên, nối và gán dự án, giá sàn, ghi chú cuộc gọi | bắt đầu trống, không có mốc | có sẵn | không có dáng này |
+
+Tám dòng «đã sửa» có ca giữ ở `tests/mot-khoi-mot-kieu/` (E1, E2). Ô tên đã dựng lại trên `main` và trên bản cũ của hàng; ô giá của cuộc gọi
+và các nơi còn lại có ca đỏ trên bản cũ của hàng. Hai dòng chờ quyết: đọc mã mà thấy, chưa bấm thử.
