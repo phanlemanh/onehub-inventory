@@ -13,9 +13,15 @@ import { LABELS, type ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
 import { defaultFeeSchedule } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
-import type { ListingSaveDoor, SaveRequest } from "@/modules/listings/save-door";
+import type { CallChange, ListingSaveDoor, SaveRequest } from "@/modules/listings/save-door";
+import { HISTORY_COPY } from "@/modules/listings/ui/history-copy";
 import { httpSaveDoor } from "@/modules/listings/ui/http-save-door";
-import { CALL_COPY as C } from "@/modules/listings/ui/record-parts/call-copy";
+import type { InventoryField } from "@/modules/listings/ui/inventory-rows";
+import {
+  DetailsEditProvider,
+  type DetailsEditApi,
+} from "@/modules/listings/ui/listing-details-edit";
+import { CALL_COPY as C, callFailed } from "@/modules/listings/ui/record-parts/call-copy";
 import type { CallModeListing } from "@/modules/listings/ui/record-parts/call-mode";
 import { CALL_MODE_COPY as M } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import {
@@ -25,7 +31,10 @@ import {
 } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
 import { COMPARE_COPY } from "@/modules/listings/ui/record-parts/compare-copy";
+import { RecordHistory, type CallView } from "@/modules/listings/ui/record-parts/history";
 import { RECORD_CALL_MODE } from "@/modules/listings/ui/record-parts/order";
+import type { RecordPartProps } from "@/modules/listings/ui/record-parts/types";
+import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
@@ -121,6 +130,133 @@ function Screen() {
     </SessionRoles>
   );
 }
+
+// ── The same unit with the write the grid lends its records, over HTTP, and the record's own history ──
+
+const HELD = [{ ...LISTING, standardStatus: "Active" } as Listing];
+const NO_ROWS: never[] = [];
+const NO_HEADERS = {} as Record<InventoryField, string>;
+const HISTORY = {
+  view: { id: HERE, unitNumber: "A-01" },
+  data: { listings: [{ id: HERE }] },
+  listing: { id: HERE, standardStatus: "Active" },
+  isNewest: true,
+  open: true,
+  keeper: null,
+  words: Object.fromEntries(
+    Object.keys(LABELS).map((code) => [code, w(code as ConceptCode)]),
+  ) as RecordPartProps["words"],
+} as unknown as RecordPartProps;
+
+/** The record's body as inventory-grid.tsx wires it: the call mode, or the reading record with its history. */
+function LentBody({ sheet: opens }: { sheet: boolean }) {
+  const [sheet, setSheet] = useState(opens);
+  const [tick, setTick] = useState(0);
+  const [httpDoor] = useState(() => httpSaveDoor());
+  const edit = useListingCellEdit({
+    rows: NO_ROWS,
+    listings: HELD,
+    headers: NO_HEADERS,
+    labels: undefined,
+    door: httpDoor,
+  });
+  const api: DetailsEditApi = {
+    write: edit.writeListing,
+    saved: edit.savedListing,
+    refusal: edit.refusalOf,
+    changed: () => setTick((n) => n + 1),
+    tick,
+  };
+  const calling = useCallModeOf(HERE);
+  const { Component } = RECORD_CALL_MODE;
+  return (
+    <DetailsEditProvider api={api}>
+      {calling ? (
+        <Component listing={HELD[0]!} unitName="[Toà] · A-01" w={w} many={false} />
+      ) : (
+        <RecordHistory {...HISTORY} />
+      )}
+      {sheet ? (
+        <CallResultPanel
+          listing={HELD[0]!}
+          unitName="[Toà] · A-01"
+          words={w}
+          writes="call"
+          open
+          onClose={() => setSheet(false)}
+          onDone={() => {}}
+        />
+      ) : null}
+    </DetailsEditProvider>
+  );
+}
+
+const lent = (sheet = false) =>
+  act(
+    async () =>
+      void render(
+        <SessionRoles roles={["ListAgent"]}>
+          <RecordPanel
+            ids={[HERE]}
+            openId={HERE}
+            onNavigate={() => {}}
+            render={(id) => ({ title: id, body: <LentBody sheet={sheet} /> })}
+          />
+        </SessionRoles>,
+      ),
+  );
+
+/** A server that keeps the call when `reply` is called, and answers it with `answer`. */
+function keepingServer(answer: () => Response) {
+  const kept: CallView[] = [];
+  const server = { patches: 0, reads: 0, reply: () => {} };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (init?.method === "PATCH") {
+        server.patches += 1;
+        return new Promise<Response>((done, fail) => {
+          server.reply = () => {
+            kept.push({
+              outcome: (JSON.parse(String(init.body)) as { change: CallChange }).change.outcome,
+              note: null,
+              actorRoles: ["ListAgent"],
+              isMe: true,
+              calledAt: "2026-12-25T03:00:00.000Z",
+              listingNumber: 1,
+            });
+            try {
+              done(answer());
+            } catch (lost) {
+              fail(lost as Error);
+            }
+          };
+        });
+      }
+      if (url.includes("/events")) {
+        server.reads += 1;
+        return Promise.resolve(
+          Response.json({ events: [], calls: [...kept], startedOn: null, truncated: false }),
+        );
+      }
+      if (url.includes("fee-schedule"))
+        return Promise.resolve(Response.json({ items: defaultFeeSchedule() }));
+      return Promise.resolve(Response.json({ items: [] }));
+    }),
+  );
+  return server;
+}
+
+/** The history on screen, the record's own or the call mode's tab, shows the call the server kept. */
+async function historyShowsTheCall(word: ConceptCode, place = '[data-slot="listing-history"]') {
+  try {
+    await waitFor(() => expect(q(place).textContent).toContain(HISTORY_COPY.call(w(word))));
+  } catch {
+    throw new Error("the history on screen was not read again: the call kept is not there");
+  }
+}
+const historyRead = () => waitFor(() => expect(q('[data-history="empty"]')).not.toBeNull());
 
 const q = <T extends Element = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
@@ -413,6 +549,128 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
       const { message } = told.mock.calls[0]![0] as { message: string };
       expect(message).toBe(FAILED[why]!.says);
       expect(message).not.toContain("Chưa lưu");
+    },
+  );
+
+  it.each(Object.entries(UNSURE))(
+    "%s, through the grid's own write: the history already on screen is read again",
+    async (_, { answer: lost, why }) => {
+      const server = keepingServer(lost);
+      told.mockClear();
+      enterCallMode(HERE);
+      await lent();
+      await click(choice("keep"));
+      await click(q("[data-slot=call-save]"));
+      expect(server.patches).toBe(1);
+      await click(q("[data-slot=call-cancel]"));
+      await historyRead();
+      await act(async () => server.reply());
+      await historyShowsTheCall("OwnerCallPriceKept");
+      expect(told.mock.calls).toEqual([[{ message: FAILED[why]!.says }]]);
+    },
+  );
+
+  const look = (why: "fault" | "offline") => FAILED[why]!.says.replace(` của ${UNIT}`, "");
+
+  it.each(Object.entries(UNSURE))(
+    "%s, a call only noted, the call mode still open: says look first, and its history tab shows the call beside the note",
+    async (_, { answer: lost, why }) => {
+      const server = keepingServer(lost);
+      enterCallMode(HERE);
+      await lent();
+      await click(choice("no-answer"));
+      await type(field("note"), "[Ghi chú]");
+      await click(q("[data-slot=call-save]"));
+      await act(async () => server.reply());
+      await waitFor(() => expect(q("[data-slot=call-failed]")).not.toBeNull());
+      expect(q("[data-slot=call-failed]").textContent).toBe(look(why));
+      await tab(w("ListingHistory"));
+      await historyShowsTheCall("OwnerCallNoAnswer", '[role="tabpanel"]:not([hidden])');
+      expect(field("note").value, "looking at the history dropped the note").toBe("[Ghi chú]");
+      expect(choice("no-answer").getAttribute("aria-pressed")).toBe("true");
+      expect(asking()).toBeNull();
+    },
+  );
+
+  it.each(Object.entries(UNSURE))(
+    "%s, a call only noted, in the result sheet: says look first, and leaving shows the call at once",
+    async (_, { answer: lost, why }) => {
+      const server = keepingServer(lost);
+      await lent(true);
+      await historyRead();
+      await click(choice("no-answer"));
+      await click(screen.getByRole("button", { name: C.save }));
+      expect(server.patches).toBe(1);
+      await act(async () => server.reply());
+      expect(await screen.findByText(look(why))).toBeTruthy();
+      await click(screen.getByRole("button", { name: C.cancel }));
+      await waitFor(() => expect(screen.queryByRole("button", { name: C.save })).toBeNull());
+      await historyShowsTheCall("OwnerCallNoAnswer");
+    },
+  );
+
+  it.each(
+    Object.entries(UNSURE).flatMap(([name, u]) =>
+      [false, true].map((sheet) => ({ name, sheet, ...u })),
+    ),
+  )(
+    "$name, a result that changes the listing (sheet: $sheet): saving again is right, and the history is read again",
+    async ({ answer: lost, why, sheet }) => {
+      const server = keepingServer(lost);
+      if (!sheet) enterCallMode(HERE);
+      await lent(sheet);
+      await click(choice("keep"));
+      await click(
+        sheet ? screen.getByRole("button", { name: C.save }) : q("[data-slot=call-save]"),
+      );
+      const before = server.reads;
+      await act(async () => server.reply());
+      expect(await screen.findByText(C.failed(why, w))).toBeTruthy();
+      await waitFor(() => expect(server.reads).toBe(before + 1));
+      // The second press carries the version of the first: the server refuses it when it kept the first.
+      await click(
+        sheet ? screen.getByRole("button", { name: C.save }) : q("[data-slot=call-save]"),
+      );
+      expect(server.patches).toBe(2);
+      const again = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PATCH")[1]!;
+      expect((JSON.parse(String(again[1]!.body)) as { version: number }).version).toBe(
+        LISTING.version,
+      );
+    },
+  );
+
+  it("saved from the result sheet: the record's history under it shows the call", async () => {
+    const server = keepingServer(() => Response.json({ listing: HELD[0] }));
+    await lent(true);
+    await historyRead();
+    await click(choice("keep"));
+    await click(screen.getByRole("button", { name: C.save }));
+    await act(async () => server.reply());
+    await historyShowsTheCall("OwnerCallPriceKept");
+  });
+
+  it.each([
+    ["call mode", false],
+    ["result sheet", true],
+  ])(
+    "%s, no network at the press: nothing is sent, and saving again is right",
+    async (_, sheet) => {
+      const server = keepingServer(() => new Response("", { status: 504 }));
+      if (!sheet) enterCallMode(HERE);
+      await lent(sheet);
+      // A result only noted: once sent it says look first, so nothing but the missing network keeps «save again» here.
+      await click(choice("no-answer"));
+      const network = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      try {
+        await click(
+          sheet ? screen.getByRole("button", { name: C.save }) : q("[data-slot=call-save]"),
+        );
+        expect(await screen.findByText(callFailed("offline", w, false))).toBeTruthy();
+        expect(screen.queryByText(look("offline"))).toBeNull();
+        expect(server.patches).toBe(0);
+      } finally {
+        network.mockRestore();
+      }
     },
   );
 

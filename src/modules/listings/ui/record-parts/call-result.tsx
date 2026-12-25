@@ -8,7 +8,7 @@
 // from 768 a side sheet.
 // Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
 // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
 import { ChoiceButton } from "@/components/candidate/choice-button";
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
@@ -21,11 +21,20 @@ import { Input } from "@/components/ui/input";
 import type { Listing, ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
 
 import { priceAsksAgain, priceUnchanged, readPrice } from "../../edit-rules";
+import { RECORD_ONLY_OUTCOMES } from "../../owner-call";
 import type { ListingSaveDoor } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { httpSaveDoor } from "../http-save-door";
+import { DetailsEditContext } from "../listing-details-edit";
 
-import { CALL_COPY as C, callNotSaved, type CallFailure, type Word } from "./call-copy";
+import {
+  CALL_COPY as C,
+  callFailed,
+  callNotSaved,
+  mayBeSaved,
+  type CallFailure,
+  type Word,
+} from "./call-copy";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
   callOptions,
@@ -115,6 +124,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [refused, setRefused] = useState(false);
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
   const openings = useOpenings();
+  /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
+  const record = useContext(DetailsEditContext);
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
   const { ask, noteField, dialog, asking } = useLeaveAsk(listing.id, true);
@@ -212,6 +223,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setRefused(false);
     setProblem(null);
     const still = openings.sent();
+    const twice =
+      navigator.onLine && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome);
     const out = await door.save({
       id: listing.id,
       version: listing.version,
@@ -219,6 +232,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       at: new Date().toISOString(),
     });
     setBusy(false);
+    if (out.kind === "saved" || mayBeSaved(out.kind)) record?.changed();
     if (out.kind !== "saved") {
       const why: CallFailure = out.kind;
       const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
@@ -229,7 +243,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
       if (missing) return setProblem({ kind: "message", text: C.notReady(missing, tx) });
       setRefused(why === "refused");
-      return setProblem({ kind: "message", text: C.failed(why, words) });
+      return setProblem({ kind: "message", text: callFailed(why, words, twice) });
     }
     if (change.field === "call") {
       notifyResult({ message: M.saved(unitName) });

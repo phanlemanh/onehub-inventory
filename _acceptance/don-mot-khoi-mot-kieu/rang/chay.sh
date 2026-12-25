@@ -21,6 +21,7 @@ case "${1:-}" in
     ;;
   call)
     vt "$T/call.test.tsx"
+    npx vitest run --config vitest.db.config.ts tests/db/don-mot-kieu-goi.db.test.ts --reporter=verbose
     web "call · "
     ;;
   draft)

@@ -32,6 +32,16 @@ const REASON = {
   invalid: "lần chào này không còn chuyển được sang trạng thái ấy",
 } satisfies Partial<Record<CallFailure, string>>;
 
+/** No answer was read, so the server may have kept the call: a lost connection, a 5xx, an answer cut short. */
+export const mayBeSaved = (why: CallFailure): why is "offline" | "fault" =>
+  why === "offline" || why === "fault";
+
+/** Look first. The one sentence for both places: with the unit once the call was left, without it while it is open. */
+const notSure = (why: "offline" | "fault", w: Word, unit?: string): string =>
+  `Chưa rõ cuộc gọi${unit ? ` của ${unit}` : ""} đã lưu chưa vì ` +
+  `${why === "offline" ? "mất kết nối mạng" : "máy chủ báo lỗi"}. ` +
+  `Xem «${w("ListingHistory")}» của căn trước khi ghi lại.`;
+
 export const CALL_COPY = {
   /** The button that opens the panel, on Today and at the foot of the record. */
   open: label("RecordOwnerCall"),
@@ -106,9 +116,16 @@ export const CALL_COPY = {
 };
 
 /**
+ * Told under the choices of a panel still open. `twice`: the call was sent and is only noted, which leaves the listing's
+ * version as it is, so saving it again could keep it twice. Every other result moves the version, and the server
+ * refuses the second save: pressing save again is right there, and what was typed stays.
+ */
+export const callFailed = (why: CallFailure, w: Word, twice: boolean): string =>
+  twice && mayBeSaved(why) ? notSure(why, w) : CALL_COPY.failed(why, w);
+
+/**
  * Told once the panel or the mode that sent the call was left: the unit it was for, why, and what to do next. `failed`
- * speaks of choices that are still there. With no answer read (offline, fault) the server may have kept the call, and a
- * call that is only noted leaves the version as it is, so saving it again would keep it twice: look first.
+ * stands under the choices, which are still there.
  */
 export function callNotSaved(
   { why, missing }: { why: CallFailure; missing?: readonly ReadyCondition[] | null },
@@ -116,12 +133,7 @@ export function callNotSaved(
   w: Word,
   transaction?: "sale" | "lease",
 ): string {
-  if (why === "offline" || why === "fault")
-    return (
-      `Chưa rõ cuộc gọi của ${unit} đã lưu chưa vì ` +
-      `${why === "offline" ? "mất kết nối mạng" : "máy chủ báo lỗi"}. ` +
-      `Xem «${w("ListingHistory")}» của căn trước khi ghi lại.`
-    );
+  if (mayBeSaved(why)) return notSure(why, w, unit);
   const head = `Chưa lưu được cuộc gọi của ${unit}`;
   if (missing) return `${head}. ${CALL_COPY.notReady(missing, transaction)}`;
   return (

@@ -27,7 +27,7 @@ import type { Listing, ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 
 import { priceAsksAgain, readPrice } from "../../edit-rules";
-import { OWNER_CALL_NOTE_MAX, outcomeLabelCode } from "../../owner-call";
+import { OWNER_CALL_NOTE_MAX, outcomeLabelCode, RECORD_ONLY_OUTCOMES } from "../../owner-call";
 import type { ReadyCondition } from "../../ready";
 import { MISSING_PART_CONCEPT, type CompletenessUnit } from "../../record";
 import type { Invalid, ListingChange, ListingSaveDoor } from "../../save-door";
@@ -35,7 +35,13 @@ import { vnDay } from "../../today-queue";
 import { DetailsEditContext } from "../listing-details-edit";
 
 import { CallCalc, calcStart, grossAfter, useFeeItems, type CalcState } from "./call-calc";
-import { CALL_COPY as C, callNotSaved, type CallFailure } from "./call-copy";
+import {
+  CALL_COPY as C,
+  callFailed,
+  callNotSaved,
+  mayBeSaved,
+  type CallFailure,
+} from "./call-copy";
 import { CallMissing } from "./call-missing";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
@@ -83,7 +89,13 @@ export type CallModeListing = CallHeadListing &
   };
 
 /** Why the last save did not go through: the failure, and what the listing misses when it was not ready to list. */
-type Failed = { why: CallFailure; missing: readonly ReadyCondition[] | null; misfit: boolean };
+type Failed = {
+  why: CallFailure;
+  missing: readonly ReadyCondition[] | null;
+  misfit: boolean;
+  /** The call left the device and is only noted: a second save could keep it twice. */
+  twice?: boolean;
+};
 
 /** What a refusal says beyond its kind: the not-ready parts (AC-5), or an outcome the status no longer takes. */
 function failedOf(why: CallFailure, refusal: Invalid | null | undefined): Failed {
@@ -295,12 +307,15 @@ export function CallMode({
     setAsking(null);
     setFailed(null);
     const still = openings.sent();
+    const twice = navigator.onLine && RECORD_ONLY_OUTCOMES.has(built.change.outcome);
     const out = await write(listing.id, built.change);
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
+      // The person is sent to the history, so it reads again: the server may have kept the call.
+      if (mayBeSaved(out.why)) api?.changed();
       if (!still()) return notifyResult({ message: callNotSaved(out, unitName, w, tx) });
-      setFailed(out);
+      setFailed({ ...out, twice });
       return;
     }
     api?.changed();
@@ -660,7 +675,9 @@ export function CallMode({
           {failed ? (
             <div role="alert" data-slot="call-failed" className="flex flex-col items-start gap-2">
               <p className="text-sm text-destructive">
-                {failed.missing ? C.notReady(failed.missing, tx) : C.failed(failed.why, w)}
+                {failed.missing
+                  ? C.notReady(failed.missing, tx)
+                  : callFailed(failed.why, w, failed.twice ?? false)}
               </p>
               {failed.why === "conflict" || failed.misfit ? (
                 <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>
