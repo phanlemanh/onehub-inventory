@@ -365,6 +365,66 @@
   "why": "the screen never says the sheets were joined"
  },
  {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/paste-add-dialog.tsx",
+  "edits": [
+   {
+    "from": "(row) => read.verdicts[row]?.kind !== \"blocked\",",
+    "to": "(row) => read.applied.rows[row]?.fate === \"create\","
+   }
+  ],
+  "says": "a unit taken between the two previews of one paste",
+  "why": "the paste asks about the rows of the second preview, not those it shows as added"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/paste-add-dialog.tsx",
+  "edits": [
+   {
+    "from": "(row) => read.verdicts[row]?.kind !== \"blocked\",",
+    "to": "() => true,"
+   }
+  ],
+  "says": "a row the preview said it would not add is not asked about",
+  "why": "the paste asks about every row pasted, the blocked ones too"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/paste-add-dialog.tsx",
+  "edits": [
+   {
+    "from": "unread={applied.leftOutUnread} of=\"paste\"",
+    "to": "unread={false} of=\"paste\""
+   }
+  ],
+  "says": "a list that could not be read for one batch says so",
+  "why": "the dialog drops the sentence of an unread list beside the rows named"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "leftOutUnread: at.leftOutUnread || leftOut === null,",
+    "to": "leftOutUnread: leftOut === null,"
+   }
+  ],
+  "says": "the first batch's list unread",
+  "why": "only the last batch says whether the list was read"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/copy.ts",
+  "edits": [
+   {
+    "from": ": \"Số dòng đếm từ dòng dán đầu tiên.\",",
+    "to": ": \"Số dòng đếm từ dòng ngay dưới tiêu đề, không tính dòng trống.\","
+   }
+  ],
+  "says": "rows count from the first one pasted",
+  "why": "the dialog counts the rows as a file does"
+ },
+ {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "edits": [

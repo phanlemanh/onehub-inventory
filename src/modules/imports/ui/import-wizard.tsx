@@ -882,17 +882,21 @@ export function ImportWizard({
 
 /** A row the preview promised, counted over the whole file from 0, with its code as the file says it. */
 export type PromisedRow = { row: number; code: string };
-/** The rows a preview promised; a code composed of tower, floor and stack is said composed. */
+/**
+ * The rows a preview promised; a code composed of tower, floor and stack is said composed. `isPromised` is for a screen
+ * that says what becomes of each row by its own reading.
+ */
 export function promisedRows(
   marked: MarkedTable,
   rows: readonly (readonly string[])[],
+  isPromised: (row: number) => boolean = (row) => marked.rows[row]?.fate === "create",
 ): PromisedRow[] {
   const unitAt = marked.columns.findIndex(
     (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
   );
   const read = composedRows(marked.columns, rows);
-  return marked.rows.flatMap(({ fate }, row) =>
-    fate === "create" ? [{ row, code: (read[row]?.[unitAt] ?? "").trim() }] : [],
+  return marked.rows.flatMap((_, row) =>
+    isPromised(row) ? [{ row, code: (read[row]?.[unitAt] ?? "").trim() }] : [],
   );
 }
 

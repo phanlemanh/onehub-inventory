@@ -158,6 +158,8 @@ async function office(suffix: string) {
           fileName: t.fileName ?? "bang.xlsx",
           sheetName: "Trang tính1",
           expected: { ...m.counts, createCount: m.createCount },
+          // A team lead adds the units for a list agent of the company.
+          ...(who === "TL" ? { listAgentUserId: w.id.LA } : {}),
         },
         who,
       ),
@@ -396,6 +398,24 @@ describe("(1) somebody else puts the unit of a promised row on offer", () => {
     expect(leftOf(answers)).toEqual([{ row: 2, why: "listed" }]);
     expect(await o.written(run)).toEqual(new Set([0, 1, 3, 4, 5]));
     await o.toldOnce(run, answers);
+  });
+
+  it("a team lead who imports for a list agent is told the same", async () => {
+    const o = await begin("c1b");
+    const codes = fill(4);
+    await o.unit(SONG, [codes[1]!]);
+    const run = await o.start(sheet(codes), "TL");
+    expect(run.promised).toEqual([0, 1, 2, 3]);
+    await o.offer(codes[1]!);
+    const sent = await o.send(run, 0, { who: "TL" });
+    expect(sent.status, sent.text).toBe(200);
+    expect(sent.answer.leftOut).toEqual([{ row: 1, why: "listed" }]);
+    await o.toldOnce(run, [sent]);
+    const agents = await o.sql(
+      "select distinct list_agent_user_id::text as id from listings where import_run_id::text = $1",
+      [run.id],
+    );
+    expect(agents, "the units stand on the list agent's name").toEqual([{ id: o.w.id.LA }]);
   });
 });
 
@@ -767,7 +787,9 @@ describe("(6) what is written does not change", () => {
     const run = await o.start(sheet(["GOC-1", ...fill(BATCH_ROWS - 1), "LK09-01"], IN_SONG));
     const first = await o.sent(run, 0);
     await o.assign("LK09-01", SONG);
-    expect(leftOf([first, await o.sent(run, 1)])).toHaveLength(1);
+    const answers = [first, await o.sent(run, 1)];
+    expect(leftOf(answers)).toHaveLength(1);
+    await o.toldOnce(run, answers);
     // The waiting unit is loose again, its project known: any reading that matched it would leave a mark.
     await o.sql(
       "update company_pending_units set unit_key = null, matched_at = null where raw_code = 'LK09-01'",

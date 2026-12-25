@@ -435,7 +435,13 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
                   fileName: P.fileName,
                 }}
                 choices={read.choices}
-                promised={promisedRows(read.applied, plan.rows)}
+                // As the rows are shown, from the first of the two reads: a unit taken before the second is no longer in its
+                // counts, but the person still reads that its row will be added.
+                promised={promisedRows(
+                  read.applied,
+                  plan.rows,
+                  (row) => read.verdicts[row]?.kind !== "blocked",
+                )}
                 newFieldColumns={[]}
                 open={openImport}
                 onBusy={setWriting}

@@ -28,7 +28,6 @@ vi.mock("@/components/templates/notify", () => ({
   notifyResult: spies.notifyResult,
 }));
 
-import type { Role } from "@/generated/ontology";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { Button } from "@/components/ui/button";
 import { label } from "@/modules/company-config";
@@ -74,6 +73,8 @@ const LISTED = "Căn này đã có tin rao đang mở.";
 const UPDATE = "Muốn cập nhật, bạn mở căn ấy trong Bảng hàng để sửa.";
 const UNREAD =
   "Máy chưa đọc được đủ danh sách dòng chưa thêm. Bạn nạp lại tệp này để thấy dòng nào còn thiếu.";
+const UNREAD_PASTE =
+  "Máy chưa đọc được đủ danh sách dòng chưa thêm. Bạn dán lại khối này để thấy dòng nào còn thiếu.";
 const REASONS: [LeftOutWhy, string][] = [
   [{ why: "same-file", takenBy: 0 }, "Căn này đã lấy ở dòng 1 của tệp."],
   [{ why: "listed" }, LISTED],
@@ -147,8 +148,12 @@ const previewOf = ({ headers, rows: sent, choices }: PreviewSent) => {
   };
 };
 
-/** The server: `reply` answers each batch sent; the calls are kept in order. */
-function server(reply: (b: BatchSent, sentBefore: number) => Reply | Promise<Reply>) {
+type Previewed = ReturnType<typeof previewOf>;
+/** The server: `reply` answers each batch sent, `seen` changes the n-th preview; the calls are kept in order. */
+function server(
+  reply: (b: BatchSent, sentBefore: number) => Reply | Promise<Reply>,
+  seen: (preview: Previewed, n: number) => Previewed = (preview) => preview,
+) {
   const batches: BatchSent[] = [];
   const undone: string[] = [];
   const previews: PreviewSent[] = [];
@@ -159,7 +164,7 @@ function server(reply: (b: BatchSent, sentBefore: number) => Reply | Promise<Rep
       const body: unknown = JSON.parse(String(init.body));
       if (url.endsWith("/preview")) {
         previews.push(body as PreviewSent);
-        return Response.json(previewOf(body as PreviewSent));
+        return Response.json(seen(previewOf(body as PreviewSent), previews.length));
       }
       if (url === "/api/v1/imports") return Response.json({ id: "run-1" }, { status: 201 });
       if (url.endsWith("/undo")) {
@@ -374,10 +379,11 @@ describe("(5) nothing left out, and a list the server could not read", () => {
     expect(block()).toBeNull();
   });
 
-  it("an unread list says so beside the rows the other batch named", async () => {
-    server(({ batchNo }) =>
-      batchNo === 0 ? wrote(199, [{ row: 0, why: "listed" }]) : wrote(9, null),
-    );
+  it.each([
+    ["the last", [wrote(199, [{ row: 0, why: "listed" }]), wrote(9, null)]],
+    ["the first", [wrote(199, null), wrote(9, [{ row: 200, why: "listed" }])]],
+  ])("%s batch's list unread: said beside the row the other batch named", async (_, answers) => {
+    server(({ batchNo }) => answers[batchNo]!);
     await importFile(codes(210));
     await finished(208);
     expect(document.querySelector('[data-state="bi-bo-chua-doc"]')?.textContent).toBe(UNREAD);
@@ -397,7 +403,8 @@ describe("(6) the paste dialog", () => {
     onClose.mockClear();
   });
   /** The grid: a button that opens the paste, and the dialog, which goes once it reports the rows or is closed. */
-  const Grid = () => {
+  const SIX = codes(6).map((c) => [c, "5,2 tỷ"]);
+  const Grid = ({ pasted }: { pasted: string[][] }) => {
     const [isOpen, setOpen] = useState(false);
     return (
       <>
@@ -405,7 +412,7 @@ describe("(6) the paste dialog", () => {
         <PasteAddDialog
           open={isOpen}
           columns={COLUMNS}
-          block={codes(6).map((c) => [c, "5,2 tỷ"])}
+          block={pasted}
           pickAgent={false}
           onApplied={(id, count) => {
             onApplied(id, count);
@@ -419,20 +426,26 @@ describe("(6) the paste dialog", () => {
       </>
     );
   };
-  async function paste(reply: BatchAnswer | Promise<BatchAnswer>, role: Role = "ListAgent") {
-    const s = server(() => reply);
+  /** Pastes this block, waits for the button that says `count` rows and presses it. */
+  async function pasteBlock(s: ReturnType<typeof server>, pasted: string[][], count: number) {
     render(
-      <SessionRoles roles={[role]}>
-        <Grid />
+      <SessionRoles roles={["ListAgent"]}>
+        <Grid pasted={pasted} />
       </SessionRoles>,
     );
     const open = screen.getByRole("button", { name: "dán" });
     open.focus();
     await act(async () => fireEvent.click(open));
-    const apply = await screen.findByRole("button", { name: C.apply(6, 0) });
+    const apply = await screen.findByRole("button", { name: C.apply(count, 0) });
     await act(async () => fireEvent.click(apply));
     return s;
   }
+  const paste = (reply: BatchAnswer | Promise<BatchAnswer>) =>
+    pasteBlock(
+      server(() => reply),
+      SIX,
+      6,
+    );
   const dialog = () => screen.getByRole("dialog");
   /** The button of the form: the × over the corner, outside it, is named «Đóng» as well. */
   const footerClose = () =>
@@ -501,6 +514,44 @@ describe("(6) the paste dialog", () => {
     expect(quiet[0]!.isConnected).toBe(true);
   });
 
+  it("a row the preview said it would not add is not asked about, and rows count from the first one pasted", async () => {
+    const s = await pasteBlock(
+      server(() => wrote(1, [{ row: 2, why: "listed" }])),
+      ["A-1", "CO-9", "A-2"].map((c) => [c, "5,2 tỷ"]),
+      2,
+    );
+    await waitFor(() => expect(lines()).toHaveLength(1));
+    expect(s.batches.map((b) => b.promised)).toEqual([[0, 2]]);
+    says(lines()[0]!, 3, "A-2", LISTED);
+    expect(list().textContent).toContain(
+      `Số dòng đếm từ dòng dán đầu tiên. Các dòng này không đổi tin nào đang có. ${UPDATE}`,
+    );
+  });
+
+  it("a unit taken between the two previews of one paste: the row the dialog says it will add is asked about", async () => {
+    const s = await pasteBlock(
+      server(
+        ({ promised }) => wrote(1, promised?.includes(2) ? [{ row: 2, why: "listed" }] : []),
+        (preview, n) =>
+          n === 1
+            ? preview
+            : {
+                ...preview,
+                rows: preview.rows.map((r, i) => (i === 2 ? { fate: "listed", unit: null } : r)),
+                counts: { ...preview.counts, keep: 1 },
+                createCount: 1,
+              },
+      ),
+      ["A-1", "CO-9", "A-2"].map((c) => [c, "5,2 tỷ"]),
+      1,
+    );
+    expect(s.previews, "the block has a row left out, so it is read twice").toHaveLength(2);
+    await waitFor(() => expect(s.batches).toHaveLength(1));
+    expect(s.batches[0]!.promised, "a row shown as added is dropped in silence").toEqual([0, 2]);
+    await waitFor(() => expect(lines()).toHaveLength(1));
+    says(lines()[0]!, 3, "A-2", LISTED);
+  });
+
   it("made-up permission table, a person who may not undo: closing still reports, with no «Hoàn tác»", async () => {
     spies.isUndoRefused = true;
     await paste(wrote(5, [{ row: 2, why: "listed" }]));
@@ -527,14 +578,20 @@ describe("(6) the paste dialog", () => {
     await waitFor(() => expect(lines()).toHaveLength(6));
     cleanup();
     await paste(wrote(6, null));
-    await waitFor(() =>
-      expect(
-        within(dialog()).getByText(
-          "Máy chưa đọc được đủ danh sách dòng chưa thêm. Bạn dán lại khối này để thấy dòng nào còn thiếu.",
-        ),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(within(dialog()).getByText(UNREAD_PASTE)).toBeTruthy());
     expect(onApplied).not.toHaveBeenCalled();
+  });
+
+  it("a list that could not be read for one batch says so beside the rows the other named", async () => {
+    await pasteBlock(
+      server(({ batchNo }) =>
+        batchNo === 0 ? wrote(200, null) : wrote(4, [{ row: 204, why: "listed" }]),
+      ),
+      codes(205).map((c) => [c, "5,2 tỷ"]),
+      205,
+    );
+    await waitFor(() => expect(lines()).toHaveLength(1));
+    expect(within(dialog()).getByText(UNREAD_PASTE)).toBeTruthy();
   });
 });
 
