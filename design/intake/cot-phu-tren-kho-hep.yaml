@@ -1,0 +1,9 @@
+ten: PaneSheet
+tep: src/components/candidate/pane-sheet.tsx
+nguon: tao-tay
+nhu_cau: cot-phu-tren-kho-hep
+mo_ta: Cột phụ của màn, chỉ đọc, mở trong ngăn bên phải khi cửa sổ không đủ chỗ đặt nó cạnh phần còn lại
+ho_so: hop-thu-doc-va-tra-loi
+duyet: 2026-12-24
+searched: side sheet; sheet details
+nearest: sheet-2

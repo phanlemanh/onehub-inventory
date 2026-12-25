@@ -14,7 +14,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AUTH_BASE_PATH } from "@/modules/identity";
+import { AUTH_BASE_PATH, tellSessionChanged } from "@/modules/identity";
 
 import { LOGIN_COPY as COPY } from "../login/copy";
 
@@ -43,6 +43,7 @@ export function useSwitchCompany(currentId: string | undefined) {
         body: JSON.stringify({ companyId }),
       });
       if (res.ok) {
+        tellSessionChanged();
         router.refresh();
         return "done";
       }

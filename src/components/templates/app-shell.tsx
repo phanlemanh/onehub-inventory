@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cn } from "cn";
 import type { ReactElement, ReactNode } from "react";
 
 import { TouchTarget } from "@/components/candidate/touch-target";
@@ -20,6 +21,7 @@ import { ShellNavProvider } from "./app-shell/place-crumb";
 import { RailProvider } from "./app-shell/rail-provider";
 import { SecondColumn, SecondColumnNav } from "./app-shell/second-column";
 import { NavSheetClose } from "./app-shell/sheet-close";
+import { FILLED } from "./filled";
 import { FRAME_COPY } from "./frame-copy";
 import { NavMenu, type NavItem } from "./nav-menu";
 import { ConnectionWatcher, ScreenBanner } from "./screen-banner";
@@ -110,7 +112,7 @@ export function AppShell({
             </div>
           </Sidebar>
         </HiddenInFocus>
-        <SidebarInset id={MAIN_ID} tabIndex={-1}>
+        <SidebarInset id={MAIN_ID} tabIndex={-1} className={FILLED.inset}>
           <HiddenInFocus>
             <header
               data-slot="app-shell-top-bar"
@@ -138,7 +140,7 @@ export function AppShell({
               ) : null}
             </header>
           </HiddenInFocus>
-          <div className="flex flex-1 flex-col md:flex-row">
+          <div className={cn("flex flex-1 flex-col md:flex-row", FILLED.between)}>
             <HiddenInFocus>
               <SecondColumn
                 items={nav}
@@ -147,7 +149,7 @@ export function AppShell({
                 {...(columnWidth === undefined ? {} : { initialWidth: columnWidth })}
               />
             </HiddenInFocus>
-            <div className="flex min-w-0 flex-1 flex-col">
+            <div className={cn("flex min-w-0 flex-1 flex-col", FILLED.between)}>
               <ConnectionWatcher />
               <ScreenBanner />
               <ShellNavProvider items={nav} roles={roles}>
