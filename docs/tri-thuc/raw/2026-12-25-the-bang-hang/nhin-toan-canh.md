@@ -1,7 +1,8 @@
 # Nhìn toàn cảnh: đầu bảng và dáng của mọi màn có danh sách
 
 Phiên thảo luận viết ngày 25/12/2026 theo lời chủ kho lúc 10:14 (`loi-chu-kho.md`). Đây là phân tích và đề xuất của phiên,
-**chưa điều nào được chủ kho chốt**. Đo trên mã của `98c51066e`, dữ liệu mẫu, khổ 1440 × 900 và 360 × 780.
+chủ kho **chốt hướng lúc 11:24
+cùng ngày**: bốn màn giữ bảng, năm màn Cài đặt chuyển sang danh sách. Phạm vi từng hàng và mốc của phần ngoài thẻ loại nhà thì chưa. Đo trên mã của `98c51066e`, dữ liệu mẫu, khổ 1440 × 900 và 360 × 780.
 Số đo: `do.json`. Ảnh hôm nay: `anh/dien-thoai-hom-nay.jpg`, `anh/may-tinh-hom-nay.jpg`. Bản bấm thử và đủ 24 ảnh gốc nằm ở ghi chú
 của phiên (`bhh2-thao-luan/ban-bam/`, `bhh2-thao-luan/toan-canh/`), không nằm trong kho.
 

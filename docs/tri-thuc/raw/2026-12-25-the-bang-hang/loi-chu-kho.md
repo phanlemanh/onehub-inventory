@@ -31,3 +31,22 @@ Chủ kho không chọn một trong ba mà mở rộng câu hỏi ra mọi bản
 > 4. ...
 >
 > Với những ý định rời rạc -> Framing -> Phân tích -> Đánh giá-> Hoàn thiện -> Đề xuất.
+
+## 25/12 lúc 11:24, ở phiên thảo luận: chốt hướng
+
+Bối cảnh: phiên đã trả lời tên gọi (thanh công cụ của bảng, toolbar), gửi trang bấm thử và đề xuất cho chín màn. Tin ngay trước câu hỏi
+nói rõ hai lời cũ sẽ đổi: Liên hệ có lại ô tìm, thay hai ô lọc dưới Tên và Số (lời 13/11); bên trái của Liên hệ và Đã gửi không còn trống,
+năm màn Cài đặt không còn là bảng (lời 19/12). Tin ấy cũng nói bảy hồ sơ đã ký phải sửa hoặc đo lại phần giao diện, và mốc 31/12 chỉ gồm
+thẻ loại nhà trên Bảng hàng.
+
+Câu hỏi, nguyên văn:
+
+> Chốt hướng: bốn màn giữ bảng (Bảng hàng, Liên hệ, Đã gửi, Căn chờ khớp), năm màn Cài đặt (Từ điển giá trị, Trường riêng, Mẫu nhập,
+> Dự án chờ khớp, Nhãn riêng) chuyển sang danh sách?
+
+Lời chủ kho, nguyên văn:
+
+> Chốt hướng này
+
+Phiên hiểu lời này là chốt hướng, kể cả hai lời cũ được đổi như đã nêu. Lời này không phải lời duyệt phạm vi của hàng nào, chưa chọn mốc
+cho các phần ngoài thẻ loại nhà, và chưa trả lời mỗi thẻ ẩn cột nào.
