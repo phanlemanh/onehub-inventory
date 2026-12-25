@@ -7,6 +7,7 @@ import type { AskMark, AskSent, AskView, NotOwner } from "../../ask";
 import type { EntryView } from "../../conversation";
 import { useDrafts } from "../inbox/drafts";
 import type { Problem } from "../inbox/inbox-api";
+import { placeLookup, type Lookup, type Sought } from "../inbox/look-up";
 import { nobodyKnows, settle } from "../inbox/press";
 import type { Done } from "../inbox/use-inbox";
 import { useAskDoor } from "./door";
@@ -123,10 +124,17 @@ export function useAsk(
     else await again.current();
     return answer;
   };
+  /** One press, one number, for a conversation that was closed; what is read after it says whether it is open again. */
+  const seek = async (what: Sought): Promise<Lookup> => {
+    if (!door) return "error";
+    const { end } = await placeLookup(door, what);
+    if (boxOf.current !== null) void again.current();
+    return end;
+  };
   /** What was read of another owner is not shown under this one's name. */
   const choose = (next: string) => {
     setAsked(NOTHING);
     setOwner(next);
   };
-  return { asked, send, choose, again: () => again.current() };
+  return { asked, send, seek, choose, again: () => again.current() };
 }

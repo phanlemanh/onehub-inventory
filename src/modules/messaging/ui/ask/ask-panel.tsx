@@ -2,7 +2,7 @@
 
 // Asking an owner from a row of Today (row ZL-5, decision 0104): the frame of the call result panel with the inbox's own box inside. The
 // question stands written; a person reads it, changes it and presses once. What was typed is asked about before it is dropped.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
@@ -14,6 +14,7 @@ import type { AskMark } from "../../ask";
 import { useDrafts } from "../inbox/drafts";
 import { INBOX_COPY } from "../inbox/copy";
 import { LeftWords } from "../inbox/left-words";
+import { ZaloPeople } from "../person/people";
 import { AskBody, hasBox } from "./ask-body";
 import { ASK_COPY } from "./copy";
 import { askBox, useAsk } from "./use-ask";
@@ -51,6 +52,12 @@ export function AskPanel({
 }: AskPanelProps) {
   const drafts = useDrafts();
   const [owners, setOwners] = useState<string[]>([]);
+  /** The conversations a greeting was begun for in this drawer. */
+  const [greetings, setGreetings] = useState<readonly string[]>([]);
+  const onGreeting = useCallback(
+    (id: string) => setGreetings((all) => (all.includes(id) ? all : [...all, id])),
+    [],
+  );
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), MINUTE_MS);
@@ -61,12 +68,13 @@ export function AskPanel({
   /** Every box of this unit is put away; what nobody knows to be stored stays for the next time. */
   const putAway = () => {
     for (const owner of owners) drafts.close(askBox(listing.id, owner), "ask");
+    for (const id of greetings) drafts.close(id, "greeting");
   };
   const leave = () => {
     putAway();
     onClose();
   };
-  const { asked, send, choose, again } = useAsk(listing.id, {
+  const { asked, send, seek, choose, again } = useAsk(listing.id, {
     onSent: (mark, taskId) => {
       onSent(mark, taskId);
       if (taskId) leave();
@@ -88,7 +96,9 @@ export function AskPanel({
 
   const close = () =>
     ask(leave, {
-      dirty: owners.some((owner) => drafts.touched(askBox(listing.id, owner), "ask")),
+      dirty:
+        owners.some((owner) => drafts.touched(askBox(listing.id, owner), "ask")) ||
+        greetings.some((id) => drafts.touched(id, "greeting")),
       question: FRAME_COPY.discard.title,
       why: FRAME_COPY.discard.why,
       confirm: FRAME_COPY.discard.discard,
@@ -139,13 +149,17 @@ export function AskPanel({
             </Tabs>
           </div>
         ) : null}
-        <AskBody
-          listingId={listing.id}
-          asked={asked}
-          now={now}
-          onSend={send}
-          onRetry={() => void again()}
-        />
+        <ZaloPeople people={view?.zalo ?? null}>
+          <AskBody
+            listingId={listing.id}
+            asked={asked}
+            now={now}
+            onSend={send}
+            onSeek={seek}
+            onRetry={() => void again()}
+            onGreeting={onGreeting}
+          />
+        </ZaloPeople>
         {left.length > 0 ? (
           <div className="flex flex-col gap-3 px-4 text-sm">
             {left.map((owner) => (

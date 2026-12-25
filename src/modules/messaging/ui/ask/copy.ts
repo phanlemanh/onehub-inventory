@@ -12,6 +12,8 @@ export const ASK_COPY = {
   blank: "Chưa có chữ nào để gửi.",
   /** The same owner was asked about another unit (AC-6). */
   shared: `Bạn còn hỏi người này về ${UNIT} khác. ${ZALO} không cho biết câu trả lời là về ${UNIT} nào.`,
+  /** After an invitation: the chat app does not say when it is accepted. */
+  lookAgain: "Họ đồng ý rồi thì tìm lại để nhắn.",
   /** Nothing was read yet, and nobody can be written to. */
   nobody: `${LABELS.Unit.pref} này chưa có chủ nhà nào để nhắn.`,
   forbidden: "Bạn không còn quyền nhắn chủ nhà này.",

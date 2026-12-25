@@ -2,7 +2,7 @@
 
 // Inside the drawer that asks an owner (row ZL-5): what was said last, and the box to ask in, or why nothing can be written here.
 import { ArrowDownIcon, PhoneIcon, UnplugIcon } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 
 import { PaneState, PaneWaiting } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
@@ -19,21 +19,45 @@ import {
 
 import type { AskView } from "../../ask";
 import type { EntryView, Words } from "../../conversation";
+import { Closed } from "../inbox/closed";
 import { blockSentence, dayName, expired, INBOX_COPY, lost, talkWith } from "../inbox/copy";
+import { useDraft } from "../inbox/drafts";
 import { Entry } from "../inbox/entry";
+import { LeftWords } from "../inbox/left-words";
 import { lockSentence, STILL_THEM } from "../inbox/lock-copy";
+import type { Lookup, Sought } from "../inbox/look-up";
+import { useLookups } from "../inbox/lookup";
 import { Notice } from "../inbox/notice";
 import type { Done } from "../inbox/use-inbox";
 import { WriteBox } from "../inbox/write-box";
+import { PERSON_COPY } from "../person/copy";
+import { usePeople } from "../person/use-people";
 import { ASK_COPY, ownerLeft, refusedSentence } from "./copy";
+import { OwnerBlock } from "./owner-block";
 import { askBox, type Asked } from "./use-ask";
 
 const isWords = (entry: EntryView): entry is Words =>
   entry.kind === "in" || entry.kind === "out" || entry.kind === "note";
 const never = async () => {};
 
+/**
+ * Only the connection is missing: once it is back a message can go, to somebody who wrote or to a friend. Anybody else could not be
+ * written to with it either, so a box would promise what does not come. Where nothing is known of them the box stays.
+ */
+function onlyWaits({ talk, zalo, contactId }: AskView): boolean {
+  if (talk.lock || talk.closed) return false;
+  const relation = zalo?.relations?.[contactId];
+  if (!relation) return true;
+  return (
+    talk.entries.some((entry) => entry.kind === "in") ||
+    (relation.relation === "friend" && relation.conversationId === talk.conversationId)
+  );
+}
+
 /** Why nothing goes now though it could a moment ago: said in the place of the button, under words that stay. */
-function insteadOf({ channel, talk }: AskView, now: Date): string | null {
+function insteadOf(view: AskView, now: Date): string | null {
+  const { channel, talk } = view;
+  if (!onlyWaits(view)) return null;
   if (talk.block === "lost") return lost(channel, now);
   return talk.block === "expired" ? expired(channel) : null;
 }
@@ -64,13 +88,19 @@ export function AskBody({
   asked,
   now,
   onSend,
+  onSeek,
   onRetry,
+  onGreeting,
 }: {
   listingId: string;
   asked: Asked;
   now: Date;
   onSend: (contactId: string, text: string) => Promise<Done>;
+  /** Looks one number up for a conversation that was closed or locked. */
+  onSeek: (what: Sought) => Promise<Lookup>;
   onRetry: () => void;
+  /** A greeting was begun here, for this conversation. */
+  onGreeting: (conversationId: string) => void;
 }) {
   const { view, problem, others, numberless } = asked;
   const left = (name: string | null) =>
@@ -112,12 +142,90 @@ export function AskBody({
             name={name}
             blocked={instead !== null}
             onSend={(text) => onSend(contactId, text)}
-            ask={{ instead, blank: ASK_COPY.blank, refused: refusedSentence }}
+            ask={{
+              ...{ instead, blank: ASK_COPY.blank, refused: refusedSentence },
+              before: view.last?.delivery === "not-sent" ? view.last.text : undefined,
+            }}
           />
-        ) : (
-          <Notice icon={UnplugIcon}>{whyNot(view, now)}</Notice>
-        )}
+        ) : null}
+        <WayOn
+          key={`way ${contactId}`}
+          view={view}
+          name={name}
+          now={now}
+          open={hasBox(asked, now)}
+          onSeek={onSeek}
+          onGreeting={onGreeting}
+        />
       </div>
+    </>
+  );
+}
+
+/**
+ * What there is instead of a box, or beside one the chat app would not take a message from any more: the lookup that opens a closed
+ * conversation again, how the owner stands on the network and what one may do about it, or only why.
+ */
+function WayOn({
+  view,
+  name,
+  now,
+  open,
+  onSeek,
+  onGreeting,
+}: {
+  view: AskView;
+  name: string;
+  now: Date;
+  open: boolean;
+  onSeek: (what: Sought) => Promise<Lookup>;
+  onGreeting: (conversationId: string) => void;
+}) {
+  const { talk, contactId, channel, zalo } = view;
+  const lookups = useLookups(
+    (of, phone) => onSeek({ contactId: of, phone }),
+    (conversationId) => onSeek({ conversationId }),
+  );
+  const people = usePeople()?.[1];
+  const box = people?.boxes[contactId];
+  const greets = box?.conversationId;
+  const [greeting] = useDraft(greets ?? "", "greeting");
+  useEffect(() => {
+    if (greets) onGreeting(greets);
+  }, [greets, onGreeting]);
+
+  const { block, lock, find, entries } = talk;
+  const closed = block === "locked" || block === "number-changed" || block === "old-account";
+  // The chat app would not take a question to a friend any more: another look says how they stand now.
+  const unfriended = view.last?.why === "refused" && entries.every(({ kind }) => kind !== "in");
+  const known = Boolean(people?.offer && people.relations?.[contactId]);
+  const shown = known && (open ? unfriended : !closed && block !== "unit-moved");
+  let why: ReactNode = null;
+  if (!open && closed)
+    why = (
+      <Closed
+        view={{
+          id: talk.conversationId ?? contactId,
+          contactId,
+          ...(lock && { lock }),
+          ...(find && { find }),
+        }}
+        stop={whyNot(view, now)}
+        channel={channel}
+        dayHasRoom={zalo?.offer.lookRoom ?? true}
+        lookups={lookups}
+      />
+    );
+  else if (!open && !shown) why = <Notice icon={UnplugIcon}>{whyNot(view, now)}</Notice>;
+  return (
+    <>
+      {why}
+      {shown ? <OwnerBlock contactId={contactId} name={name} /> : null}
+      <LeftWords
+        name={PERSON_COPY.greeting}
+        why={INBOX_COPY.leftWords}
+        text={box && !box.sending && !shown && greeting !== box.opened ? greeting : ""}
+      />
     </>
   );
 }
