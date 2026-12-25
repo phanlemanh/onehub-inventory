@@ -177,6 +177,12 @@ const open = async (path = "/inbox") => {
   );
   await pass();
 };
+const shell = (owner: string) => (
+  <InboxDrafts owner={owner}>
+    <ScreenBanner />
+    <InboxScreen />
+  </InboxDrafts>
+);
 const text = () => document.body.textContent ?? "";
 const press = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -498,7 +504,47 @@ describe("every state of the approved table", () => {
   });
 });
 
+describe("another person, or another company, in the same tab", () => {
+  it("nothing of the one before stays, though the network does not answer", async () => {
+    address.path = "/inbox/a";
+    const { rerender } = render(shell("u san-a"));
+    await pass();
+    write("viết dở");
+    expect(text()).toContain("[Tên] b");
+    answers["GET /inbox"] = answers["GET /inbox/a"] = new Promise<object>(() => {});
+    rerender(shell("u san-b"));
+    nothingRead();
+    expect(leftBoxes()).toEqual([]);
+    await pass();
+    nothingRead();
+  });
+
+  it("the next person keeps no unit of this owner: none of the words left are shown to them", async () => {
+    address.path = "/inbox/a";
+    const { rerender } = render(shell("u1 san-a"));
+    await pass();
+    write("viết dở");
+    answers["GET /inbox"] = list({ conversations: [], owners: [] });
+    answers["GET /inbox/a"] = 404;
+    rerender(shell("u2 san-a"));
+    await pass();
+    nothingRead();
+    expect(text()).not.toContain("viết dở");
+    expect(leftBoxes()).toEqual([]);
+  });
+});
+
 describe("one conversation, then another", () => {
+  it("the units opened over one conversation do not open by themselves over the next", async () => {
+    const units = () => screen.queryByRole("dialog", { name: INBOX_COPY.unitsTitle });
+    await open("/inbox/a");
+    await press(/^SA5 12\.08/);
+    expect(units()).toBeTruthy();
+    act(() => goTo("/inbox/b"));
+    await pass(1_000);
+    expect(units()).toBeNull();
+  });
+
   it("the address names the owner, and the box of each keeps its own words", async () => {
     await open();
     fireEvent.click(screen.getAllByRole("link")[0]!);

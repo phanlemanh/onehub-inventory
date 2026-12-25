@@ -129,6 +129,19 @@ it("an answer to the press before says nothing about the press after it", () => 
   const after = drafts.press("x", "reply", "hai");
   before.over();
   expect(drafts.press("x", "reply", "hai")).toMatchObject({ id: after.id, again: true });
+  expect(drafts.press("x", "reply", "một")).toMatchObject({ again: false });
+});
+
+it("emptying the box while an answer is waited for forgets nothing, the first time and the next", () => {
+  const drafts = new Drafts("a");
+  const first = drafts.press("x", "reply", "dạ");
+  drafts.write("reply x", "");
+  const next = drafts.press("x", "reply", "dạ");
+  expect(next).toMatchObject({ id: first.id, again: true });
+  next.lost();
+  drafts.press("x", "reply", "dạ");
+  drafts.write("reply x", "");
+  expect(drafts.press("x", "reply", "dạ").id).toBe(first.id);
 });
 
 it("another tab ended the session: the drafts here are gone", async () => {

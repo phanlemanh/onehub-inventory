@@ -38,6 +38,14 @@ Quyết định [0096](0096-loi-luat-zalo-cua-san.md) để ngỏ hai điểm ch
 - **Hai câu hỏi hẹp** đi ra ngoài phần ấy, mỗi câu một hàm: «số này là liên hệ nào của sàn này»
   (`app.messaging_contact_for_phone`, trả mã của đúng một người là hay từng là chủ nhà, hoặc không gì) và «người bấm còn được làm việc
   này với chủ nhà này không» (`app.messaging_still_allowed`, trả có hay không). Không câu nào trả tên hay số.
+- **Tin đi và ghi chú mang đúng tên người viết ở sàn này.** Ứng dụng đưa tên vào, cơ sở dữ liệu đối chiếu rồi mới giữ. Việc ấy do
+  `app.messaging_author_name` làm, một hàm chỉ chạy qua trigger trên `conversation_entries`: không vai nào gọi được. Nó thuộc
+  `quy_hang_identity`, vai đã đọc được thành viên từ migration 002, vì tin đi do vai của dịch vụ ghi mà vai ấy không đọc được tên ai.
+  Không vai nào thêm quyền đọc, và dịch vụ không có thêm câu nào để hỏi. Đây là hàm đặc quyền thứ chín của hàng này; kế hoạch
+  chỉ ghi tám, chủ kho cho thêm ngày 25/12 (d-20261225T084053Z-72).
+- **Phép đối chiếu tên chỉ soát tin đi và ghi chú.** Tin chủ nhà nhắn tới không có người viết trong sàn. Dòng giao cuộc của ZL-3 chép lại
+  tên người giao lúc ấy khi gộp hai liên hệ; soát dòng ấy theo tên hôm nay thì việc gộp hỏng khi người giao đã đổi tên.
+  Trigger chạy sau khi chèn, để luật theo dòng và các ràng buộc từ chối trước nó.
 - **Lúc bấm và lúc cho làm hỏi cùng một câu:** `app.messaging_refusal` giữ mọi lý do không được gửi hay tìm (không còn giữ căn, chưa ai
   nhắn, số của chủ nhà đã đổi, cuộc của số Zalo trước). Tin bấm xong mà số đổi trước lúc cho làm thì không đi.
 - **Vai ấy được gọi** `app.current_company_id`, `identity.session_user_id`, `app.contact_phones`, `app.messaging_contact_for_phone`,

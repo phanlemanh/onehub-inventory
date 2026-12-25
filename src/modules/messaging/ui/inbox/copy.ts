@@ -45,6 +45,8 @@ export const INBOX_COPY = {
   held: `Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «${FIND}».`,
 
   others: `${OWNER} chưa có cuộc trò chuyện`,
+  /** They have one already, and a message from someone unknown may be theirs too. */
+  otherNumbers: `${OWNER} còn số khác để tìm`,
   find: FIND,
   finding: "Đang tìm…",
   foundSilent: FOUND_SILENT,

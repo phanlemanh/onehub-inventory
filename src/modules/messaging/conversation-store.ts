@@ -280,13 +280,17 @@ export async function findOwner(
   { requestId, contactId, phone }: { requestId: string; contactId: string; phone: number },
 ): Promise<{ taskId: string } | { found: true } | { refused: PlaceRefusal } | "forbidden"> {
   const state = await readInboxState(client);
-  const number = (await readContactPhones(client, contactId))[phone];
+  const numbers = await readContactPhones(client, contactId);
+  const number = numbers[phone];
   if (!state || !number) return "forbidden";
-  const { rows } = await client.query(
-    "select 1 from conversations where contact_id = $1 and account = $2 and phone_changed_at is null limit 1",
-    [contactId, state.account],
-  );
-  if (rows.length) return { found: true };
+  // Which number a conversation came from is not kept, so it answers only for an owner with a single one.
+  if (numbers.length === 1) {
+    const { rows } = await client.query(
+      "select 1 from conversations where contact_id = $1 and account = $2 and phone_changed_at is null limit 1",
+      [contactId, state.account],
+    );
+    if (rows.length) return { found: true };
+  }
   const placed = await placeTask(client, {
     kind: "find-user",
     phone: number,

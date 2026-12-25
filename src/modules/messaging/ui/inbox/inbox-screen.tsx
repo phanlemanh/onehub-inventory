@@ -51,7 +51,8 @@ function Inbox() {
   const lookups = useLookups(feed.find);
   const now = useNow();
   const [unitsOpen, setUnitsOpen] = useState(true);
-  const [sheet, setSheet] = useState(false);
+  /** The conversation whose units are open over it. */
+  const [sheet, setSheet] = useState<string | null>(null);
   const { list, pane, open, back } = useAddress(contact);
   // What was being written is still there after the conversation is not.
   const [last, setLast] = useState<{ contact: string; id: string } | null>(null);
@@ -72,7 +73,7 @@ function Inbox() {
 
   const showUnits = (on: boolean) => {
     if (window.matchMedia(WIDE).matches) setUnitsOpen(on);
-    else setSheet(on);
+    else setSheet(on && conversation ? conversation.id : null);
   };
   return (
     <FillFrame covers={both && contact !== null}>
@@ -158,8 +159,8 @@ function Inbox() {
       </div>
       {both && conversation ? (
         <PaneSheet
-          open={sheet}
-          onOpenChange={setSheet}
+          open={sheet === conversation.id}
+          onOpenChange={showUnits}
           title={INBOX_COPY.unitsTitle}
           about={conversation.name}
         >

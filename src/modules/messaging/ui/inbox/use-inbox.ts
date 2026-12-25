@@ -231,11 +231,29 @@ class InboxFeed {
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
         if (before && moved) void this.readList();
       } else if (answer.why === "not-found") {
-        const gone = this.shown.gone || this.shown.conversation !== null;
-        // Its row, with the name and the last words, goes with it.
-        if (!this.shown.missing) void this.readList();
+        const { inbox, conversation } = this.shown;
+        const gone = this.shown.gone || conversation !== null;
+        const id = conversation?.id ?? pinned;
+        // Its row, with the name and the last words, goes with it at once: the list may not be read again for long, and one
+        // that was asked for before this still has the row.
+        if (!this.shown.missing) {
+          this.tickets.list.shown = this.tickets.list.asked;
+          void this.readList();
+        }
         this.read.clear();
-        this.show({ conversation: null, missing: true, gone, ...this.told("talk", null) });
+        this.show({
+          ...(inbox && {
+            inbox: {
+              ...inbox,
+              conversations: inbox.conversations.filter((row) => row.id !== id),
+              owners: inbox.owners.filter((o) => o.contactId !== contact),
+            },
+          }),
+          conversation: null,
+          missing: true,
+          gone,
+          ...this.told("talk", null),
+        });
       } else this.fail("talk", answer.why);
     });
   }
@@ -303,8 +321,9 @@ class InboxFeed {
     if (!answer.ok) {
       void this.refresh();
       // The server looks for the id before it looks for a reason: with a reason, the message is not stored.
-      if (!answer.rule && lost)
+      if (!answer.rule && lost) {
         // Stored or not, nobody can tell: the same text sent again must stay the same message.
+        press.lost();
         return {
           ok: false,
           why:
@@ -314,6 +333,7 @@ class InboxFeed {
                 ? "offline"
                 : "error",
         };
+      }
       press.over();
       return { ok: false, why: answer.rule ?? answer.why };
     }
@@ -351,6 +371,9 @@ class InboxFeed {
     if (!placed.ok) {
       if (placed.rule === "day-full") void this.readList();
       if (placed.rule === "day-full") return "day-full";
+      if (placed.why === "signed-out") this.fail("list", placed.why);
+      // Not one's owner any more, or not one's role: the doors say which.
+      if (placed.why === "forbidden") void this.refresh();
       // «offline» of a lookup is the brokerage's connection; this one is the person's own.
       return placed.why === "signed-out" || placed.why === "forbidden" ? placed.why : "error";
     }
@@ -368,8 +391,11 @@ class InboxFeed {
         if (why) return endOf(why);
         return state === "done" ? "found" : state === "unclear" ? "unclear" : "error";
       }
-      if (!answer.ok && answer.why !== "offline" && answer.why !== "error")
-        return answer.why === "signed-out" ? "signed-out" : "error";
+      if (!answer.ok && answer.why !== "offline" && answer.why !== "error") {
+        if (answer.why !== "signed-out") return "error";
+        this.fail("list", answer.why);
+        return "signed-out";
+      }
       await wait(TASK_MS);
     }
     return heard ? "unclear" : "error";

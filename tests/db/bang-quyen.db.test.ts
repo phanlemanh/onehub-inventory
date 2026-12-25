@@ -2495,6 +2495,9 @@ const REVIEWED_DEFINERS = [
   "app.messaging_contact_for_phone",
   "app.messaging_still_allowed",
   "app.company_admin_names",
+  // The name a message or a note carries is the writer's: run by trigger only
+  // (hop-thu-doc-va-tra-loi#d-20261225T084053Z-72).
+  "app.messaging_author_name",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

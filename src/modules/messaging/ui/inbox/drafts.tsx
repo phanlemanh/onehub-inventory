@@ -19,6 +19,9 @@ type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Pane) => `${pane} ${conversationId}`;
 
+/** `going`: its answer is still waited for. */
+type Press = { id: string; going: boolean };
+
 let made = 0;
 export class Drafts {
   /** Another one whenever the drafts start empty again. */
@@ -28,8 +31,8 @@ export class Drafts {
     readonly owner: string,
   ) {}
   private readonly texts = new Map<string, string>();
-  /** The last press of each box, and of each «Gửi lại», while nobody knows whether it was stored. */
-  private readonly presses = new Map<string, { text: string; id: string }>();
+  /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
+  private readonly presses = new Map<string, Map<string, Press>>();
   private readonly listeners = new Set<() => void>();
   private changes = 0;
 
@@ -42,10 +45,14 @@ export class Drafts {
     const text = typeof change === "string" ? change : change(this.read(key));
     if (text) this.texts.set(key, text);
     else this.texts.delete(key);
-    // What is in the box from now on is another message, even with the same words.
-    this.presses.delete(key);
+    // An emptied box begins another message, even with the same words. Until then the same words are the same message.
+    if (!text) this.forget(key);
     this.changed();
   };
+  private forget(key: string) {
+    const presses = this.presses.get(key);
+    presses?.forEach((press, words) => press.going || presses.delete(words));
+  }
   private changed() {
     this.changes += 1;
     for (const listener of this.listeners) listener();
@@ -64,24 +71,29 @@ export class Drafts {
       key,
       pane: key.split(" ")[0] as Pane,
       text,
-      unsure: this.presses.has(key),
+      unsure: this.presses.get(key)?.has(text.trim()) ?? false,
     }));
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
   press(conversationId: string, pane: Pane, text: string, instead?: string) {
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
-    const before = this.presses.get(key);
-    const again = before?.text === text;
-    const press = again ? before : { text, id: crypto.randomUUID() };
-    this.presses.set(key, press);
+    const presses = this.presses.get(key) ?? new Map<string, Press>();
+    const before = presses.get(text);
+    const press = before ?? { id: crypto.randomUUID(), going: true };
+    press.going = true;
+    this.presses.set(key, presses.set(text, press));
     return {
       id: press.id,
       /** An answer to this very id was lost before: it may be stored already. */
-      again,
+      again: before !== undefined,
       /** It is known what became of it. */
       over: () => {
-        if (this.presses.get(key) !== press) return;
-        this.presses.delete(key);
+        presses.delete(text);
+        this.changed();
+      },
+      /** Nobody can tell what became of it. */
+      lost: () => {
+        press.going = false;
         this.changed();
       },
     };

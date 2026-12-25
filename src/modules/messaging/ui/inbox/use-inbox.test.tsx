@@ -109,7 +109,12 @@ async function open(contact: string | null = "a", conversation: string | null = 
   const hook = renderHook(
     ({ c, v }) => {
       const [draft, write] = useDraft(`talk-${c}`, "reply");
-      return { ...useInbox(c, v), draft, typing: () => write((now) => `${now}.`) };
+      return {
+        ...useInbox(c, v),
+        draft,
+        typing: () => write((now) => `${now}.`),
+        empty: () => write(""),
+      };
     },
     {
       initialProps: { c: contact, v: conversation },
@@ -508,6 +513,45 @@ describe("what goes wrong", () => {
     expect(screen.now.gone).toBe(true);
   });
 
+  it("404 while the list cannot be read: the row and the owner are gone all the same, the others stay", async () => {
+    const owner = (contactId: string) => ({
+      contactId,
+      name: `[Tên] ${contactId}`,
+      units: [],
+      phones: 2,
+      found: true,
+    });
+    answers["GET /inbox"] = { ...LIST, owners: [owner("a"), owner("b")] };
+    const screen = await open("a");
+    answers["GET /inbox"] = "broken";
+    answers["GET /inbox/a"] = 404;
+    await pass(3_000);
+    const { conversations, owners } = screen.now.inbox!;
+    expect(conversations.map((c) => c.contactId)).toEqual(["b"]);
+    expect(owners.map((o) => o.contactId)).toEqual(["b"]);
+  });
+
+  it("404 while a list asked for before it is on its way: that one does not bring the row back", async () => {
+    let late!: (list: object) => void;
+    const screen = await open("a");
+    answers["GET /inbox"] = new Promise<object>((done) => (late = done));
+    await pass(15_000);
+    answers["GET /inbox"] = new Promise<object>(() => {});
+    answers["GET /inbox/a"] = 404;
+    await pass(3_000);
+    await act(async () => late(LIST));
+    expect(screen.now.inbox!.conversations.map((c) => c.contactId)).toEqual(["b"]);
+  });
+
+  it("404 to the first question about a row that was opened: the row goes too", async () => {
+    answers["GET /inbox/a"] = 404;
+    let n = 0;
+    answers["GET /inbox"] = () => ((n += 1) === 1 ? LIST : "broken");
+    const screen = await open("a", "talk-a");
+    await pass(3_000);
+    expect(screen.now.inbox!.conversations.map((c) => c.contactId)).toEqual(["b"]);
+  });
+
   it("404 clears the name, the entries and the units, and says it was there before", async () => {
     const screen = await open("a");
     expect(screen.now.gone).toBe(false);
@@ -654,17 +698,38 @@ describe("sending", () => {
     expect(new Set(ids()).size).toBe(2);
   });
 
-  it("the box changed since: the same words are a new message", async () => {
+  it.each([
+    ["more was typed and taken away again", "typing", true],
+    ["the box was emptied, and they are written anew", "empty", false],
+  ] as const)("nobody knows of the words sent, then %s", async (_, change, same) => {
     answers[`POST ${SEND}`] = "broken";
     const screen = await open("a");
+    act(() => screen.now.typing());
     const first = screen.now.send("Dạ");
+    // Also while the answer is still waited for.
+    act(() => screen.now.typing());
     await pass(5_000);
     expect(await first).toEqual({ ok: false, why: "offline" });
     const before = new Set(ids());
+    expect(before.size).toBe(1);
     answers[`POST ${SEND}`] = OUT;
-    act(() => screen.now.typing());
+    act(() => screen.now[change]());
     await act(async () => void (await screen.now.send("Dạ")));
-    expect(before.has(ids().at(-1))).toBe(false);
+    expect(before.has(ids().at(-1)), "the same message").toBe(same);
+  });
+
+  it("other words sent meanwhile: the first ones are still the same message", async () => {
+    answers[`POST ${SEND}`] = "broken";
+    const screen = await open("a");
+    for (const words of ["một", "hai"]) {
+      const sent = screen.now.send(words);
+      await pass(5_000);
+      await sent;
+    }
+    const [first] = ids();
+    answers[`POST ${SEND}`] = OUT;
+    await act(async () => void (await screen.now.send("một")));
+    expect(ids().at(-1)).toBe(first);
   });
 
   it("«Gửi lại» never takes the id of the message it stands for, and keeps its own while nobody knows", async () => {
@@ -852,9 +917,46 @@ describe("looking an owner up", () => {
     answers["GET /tasks/t1"] = answer;
     expect(await find(await open("a"), 100_000)).toBe(want);
   });
+  /** The two doors say nothing yet. */
+  const UNHEARD = {
+    "GET /inbox": new Promise<object>(() => {}),
+    "GET /inbox/a": new Promise<object>(() => {}),
+  };
+  it.each([
+    ["the press", 401, { "POST /find": 401, ...UNHEARD }],
+    ["the press", 403, { "POST /find": 403, "GET /inbox": 403, "GET /inbox/a": 403 }],
+    ["how it ended", 401, { "POST /find": { taskId: "t1" }, "GET /tasks/t1": 401, ...UNHEARD }],
+  ])("%s is answered %i: what was read is off the screen at once", async (_, __, doors) => {
+    const screen = await open("a");
+    Object.assign(answers, doors);
+    await find(screen, 100);
+    expect([screen.now.inbox, screen.now.conversation]).toEqual([null, null]);
+  });
   it("a task that never ends is given up", async () => {
     answers["POST /find"] = { taskId: "t1" };
     answers["GET /tasks/t1"] = { state: "going" };
     expect(await find(await open("a"), 100_000)).toBe("unclear");
   });
+});
+
+describe("403 to something done", () => {
+  it.each([
+    ["looking an owner up", "POST /find", (now: ReturnType<typeof useInbox>) => now.find("a", 1)],
+    ["sending", "POST /conversations/talk-a/messages", (now) => now.send("Dạ")],
+    ["a note", "POST /conversations/talk-a/notes", (now) => now.saveNote("Dạ")],
+  ] as [string, string, (now: ReturnType<typeof useInbox>) => Promise<unknown>][])(
+    "%s: it was not done, what was read and written stays, and the doors are asked at once",
+    async (_, door, act_) => {
+      const screen = await open("a");
+      act(() => screen.now.typing());
+      answers[door] = 403;
+      const before = [asked("/inbox").length, asked("/inbox/a").length];
+      await act(async () => void (await act_(screen.now)));
+      expect(texts(screen.now.conversation)).toEqual(["tin 1"]);
+      expect(screen.now.inbox!.conversations).toHaveLength(2);
+      expect(screen.now.draft).toBe(".");
+      expect(screen.now.problem).toBeNull();
+      expect([asked("/inbox").length, asked("/inbox/a").length]).toEqual(before.map((n) => n + 1));
+    },
+  );
 });
