@@ -608,13 +608,58 @@ function isOwnerUnderName(clean: string): boolean {
   return isNamed && isOwnerHeader(clean.slice(at + " · ".length));
 }
 
+// «Thuc te», «Kinh te», «Quoc te», «Tien te», «Y te» before a word with an L, and «Site» before «Link», «Update» before «Lại».
+const isTeAndL = (left: string, after: string) =>
+  /(?:thuc|kinh|quoc|tien|(?<!\p{L})y)te$/iu.test(left) ||
+  (/\p{L}te$/u.test(left) && /^L(?![bcdđfghjklmnpqrstvwxz])\p{L}/iu.test(after));
+// «Hotel», «HOTEL», and an abbreviation before a word: «DTchua», not «TElchủ».
+const ONE_CASE = /^(?:[BCDĐGHKLMNPQRSTVX]*\p{Ll}*|\p{Lu}\p{Ll}*|\p{Lu}+)$/u;
+const STARTS_A_WORD = /^[bcdđfghjklmnpqrstvwxz]\p{L}/iu;
+const isOrdinaryWord = (word: string) =>
+  isOrdinaryTel(word) || ORDINARY_PHONE.has(word.toLowerCase());
+const isWholePieces = (word: string) => cutsOf(fold(word)).before(word.length);
+/** Whether a capital after a small letter parts two words («ThucTeLo», «ViewHotel») or stands inside one («kHách»). */
+function partsTwoWords(left: string, before: string, after: string): boolean {
+  if (isOrdinaryWord(before) || isOrdinaryWord(after)) return true;
+  if (/te$/iu.test(left) && /^(?:l|nant)/iu.test(after)) return isTeAndL(left, after);
+  return (
+    [before, after].every((part) => ONE_CASE.test(part) && isWholePieces(part)) &&
+    STARTS_A_WORD.test(after)
+  );
+}
+/**
+ * The header with its oddly capitalised words in small letters: «TeL1», «cHủ», «kHách», «TElchủ». Everywhere above a
+ * capital after a small letter is read as a dropped space, which would cut such a word in two.
+ */
+const evenCase = (clean: string) =>
+  clean.replace(/\p{L}+/gu, (word) => {
+    const parts = word.split(/(?<=\p{Ll})(?=\p{Lu})/u);
+    let isOdd = !parts.every((part) => ONE_CASE.test(part));
+    let at = 0;
+    const even = parts.map((part, i) => {
+      const left = word.slice(Math.max(0, at - LONGEST_WORD), at);
+      at += part.length;
+      // «Hometel» is a kind of property only as it is typed here (see TWO_WAYS).
+      const small = TWO_WAYS.test(part) ? part : part.toLowerCase();
+      if (i === 0) return small;
+      if (partsTwoWords(left, parts[i - 1]!, part)) return ` ${small}`;
+      isOdd = true;
+      return small;
+    });
+    return isOdd ? even.join("") : word;
+  });
+
 /**
  * Whether a header, as typed, names the owner or a way to reach them (AC-7 of nap-tep-ghep-cot-theo-chuan): the rule
- * above on the header as it is, then on the header as a person reads it, however its words are glued or spelled.
+ * above on the header as it is, then on the header as a person reads it, however its words are glued, spelled or
+ * capitalised.
  */
 export function isOwnerHeader(header: string): boolean {
   if (isOwnerFolded(fold(header))) return true;
   const clean = cleanHeader(header);
+  return [...new Set([clean, evenCase(clean)])].some(readsAsOwner);
+}
+function readsAsOwner(clean: string): boolean {
   if (isOwnerUnderName(clean)) return true;
   if (MASTER.test(clean)) return true;
   const parted = breakWords(clean);

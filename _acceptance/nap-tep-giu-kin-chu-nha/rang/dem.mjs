@@ -10,12 +10,12 @@ const STORE = "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts";
 /** `also`: a file of the module that must pass whole, with its least number of cases; this branch may add cases to it. */
 /** `old`: files of earlier rows that must pass whole and that this branch does not edit, each with its least number of cases. */
 const MEASURES = {
-  E1: { file: RULE, cases: 11 },
+  E1: { file: RULE, cases: 12 },
   E2: { file: RULE, cases: 3 },
-  E3: { file: RULE, cases: 2 },
+  E3: { file: RULE, cases: 3 },
   E4: {
     file: RULE,
-    cases: 12,
+    cases: 13,
     also: {
       "src/modules/imports/reread.test.ts": 9,
       "tests/nap-tep-giu-kin-chu-nha-dai.test.ts": 6,

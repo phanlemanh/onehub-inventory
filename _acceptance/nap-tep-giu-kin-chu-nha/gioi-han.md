@@ -16,6 +16,7 @@
   - **Cột về khách dưới một tên có đuôi «tel»** bị bỏ: «Hotel · Khách», «Officetel · Khách»; «Stella · Khách» thì vào.
   - **«chưa», «chuyển», «chức» không dấu, dính với chữ sau và đứng đầu từ, cạnh một từ thường** bị bỏ: «chuathue Hotel», «Stella chuyennhuong», vì trùng chữ với «chủ A Thuê». Máy chọn bỏ nhầm: cột bị bỏ có hiện tên trên màn, tên chủ nhà đã lưu thì không ai thấy. «Giachuathue Hotel» thì vào được.
   - **«Interphone · Tên 1», «USDT · Họ tên»:** cột «Tên», «Họ tên» dưới các tên ấy bị bỏ như khi đứng một mình.
+  - **Chữ hoa đặt lạ** đọc thêm một lần như chữ thường, nên bị bỏ thêm: «SiteLK», «SITElink», «UPDATElai», «Gia thuc teL1». «SiteLink», «ThucTeLo» thì vào được.
   - «USDT» viết dính với chữ khác thì vẫn bị bỏ: «GiáUSDT», «USDTm2», «VNDUSDT»; thêm khoảng trắng thì vào được.
 - **Có thể mang tên chủ nhà thật mà vẫn vào sàn.** Khoảng hở này có sẵn trên bản đang chạy, hàng này không sửa; đề nghị mở một hàng kín riêng:
   - Tên cột hai tầng dưới một tên dự án: «Masteri · Chủ», «Masteri · Tên». Dưới một tên có trong danh sách thì cột «Chủ» bị bỏ, nhưng «Stella · người bán», «Stella · bên A» vẫn vào.
@@ -28,6 +29,8 @@
   - «chi», «ong», «vo» không dấu cạnh một từ thường: «Hotel chi Lan», «Hotel ong Nam». Cụm hai chữ có gạch dài ở giữa: «Hotel người — bán».
   - Tên cột tự gõ ba tầng bằng dấu « · »: chỉ tầng cuối được xét như một cột đứng riêng, nên «Stella · Tên 1 · ghi thêm» vẫn vào.
   - Tên dự án và số thứ tự của tên viết chung một ô, không có chữ nào nói là chủ nhà: «Stella … Tên 1».
+  - «nguoi nha», «ben nha» không dấu dính trước i, o, u, cạnh một từ thường: «Hotel nguoi nhao» (168 mẫu của phiên soát).
+  - Viết hoa ở giữa từ mà cũng đọc được là hai từ: «inteLan», «HoteLan» («Hote Lan»), «anHotel» («an Hotel»). «SốTeLan» thì bị bỏ.
   - «HSĐT khách Nam»: chữ «H SĐT» viết dính trước tên khách, không phải chủ nhà.
 - **Thước E1 rộng hơn vòng 2 ở đúng một cách viết: «USDT».** Đó là một loại tiền, nhưng cũng trùng chữ với «U SDT» viết dính. Quét ngẫu nhiên vì vậy cho qua 114 trên 167.597 cách; vòng 2 là 113.
 - **Vẫn vào sàn, dù trùng chữ với một cách viết dính của cột chủ nhà:**
@@ -35,3 +38,6 @@
   - ngoài AC-4: «Motel», «Hostel», «Condotel», «Officetel», «Stella», «Satellite», «Interphone» và các từ khác của hai danh sách đóng ở hợp đồng; trong đó «Officetel» trùng chữ với «Office tel» viết dính; «USDT»; «Telesale» và vài từ bắt đầu bằng «Tele»; «chung», «chủng»; «DT CNQSDĐ»; «HSĐT chủ đầu tư», «HSĐT chủ trì»;
   - cụm quen viết không dấu, đủ khoảng trắng, là một danh sách đóng: «Ten chuong trinh», «Ten chuc danh», «So chua ban», «Ghi chu nhap lieu»… Chỗ trùng có thật là một nhóm tên, không phải vài tên: mọi tên chủ viết không dấu, dính, mà trùng chữ với một cụm trong danh sách ấy. Ví dụ ông Bộ, ông Của («Ten chuong Cua»), a Cơ, a Thanh Toàn, c Vũ, c Lài («Chu nhac Lai»); «TENCHUYEN VIEN» là chủ Yến Viên.
 - **Gõ sai dấu mà lại dính với chữ đứng sau thì còn lọt:** «Tênchúbán», «Liên hểbán», và «TÊN CHUÁNH» (chữ «chủ» thiếu dấu, tên có dấu). Lẫn hỏi với ngã («Chũ nhàbán») thì vẫn bị bỏ. Sai dấu mà viết rời, đứng một mình, hay dính với chữ đứng trước thì vẫn bị bỏ.
+- **Ký tự lạ ngoài 17 ký tự của AC-2** chèn giữa «SĐT» thì cột vẫn vào: khoảng trắng mảnh (U+200A), ô chữ nổi trống (U+2800).
+- **«24HSĐT», «24hsđt»** viết dính số thì vào: đọc là «HSĐT», hồ sơ điện tử.
+- **Sàn đã tự đặt nhãn cột Giá là «Giáchủnhà»** thì dán cả dòng vào bảng hàng bị chặn hết; bản đang chạy cũng chặn như vậy với nhãn «Giá chủ nhà». Đổi nhãn cột là dán được.

@@ -363,6 +363,52 @@ describe("E1 · an owner header with its spaces dropped", () => {
     expect(placed("Ngân hàng", NAMES)).not.toEqual(DROPPED);
   });
 
+  /** The header with each letter in turn in the other case, over three typings; every way there is up to nine letters. */
+  function casings(header: string): string[] {
+    const letters = [...header];
+    const at = letters.flatMap((c, i) => (/\p{L}/u.test(c) ? [i] : []));
+    const swap = (c: string) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase());
+    if (at.length > 9)
+      return [header, header.toLowerCase(), header.toUpperCase()].flatMap((typed) =>
+        at.map((i) => [...typed].map((c, k) => (k === i ? swap(c) : c)).join("")),
+      );
+    return Array.from({ length: 2 ** at.length }, (_, mask) =>
+      letters
+        .map((c, i) =>
+          (mask >> at.indexOf(i)) & 1 && at.includes(i) ? c.toUpperCase() : c.toLowerCase(),
+        )
+        .join(""),
+    );
+  }
+
+  it("E1 · an owner header typed in any mix of capitals is held", () => {
+    const beside = ["chủ", "khách", "KH", "1", "số", "so", "của chủ"].flatMap((word) =>
+      [...OLD_PHRASES, ...WRITTEN.cumChuNha].flatMap((p) =>
+        [`${p} ${word}`, `${word} ${p}`].flatMap((h) => [h, h.replaceAll(" ", "")]),
+      ),
+    );
+    const persons = [
+      "Hotel khách",
+      "Khách hàng Hotel",
+      "Stella chính chủ",
+      "Hotel tenant",
+      "USDT owner",
+    ];
+    const held = [
+      ...OWNER_HEADERS.flatMap(oneSpaceOrAll),
+      ...WRITTEN.phienSoat,
+      ...WRITTEN.la,
+      ...beside,
+      ...persons,
+    ].filter((h) => [h, h.toLowerCase(), h.toUpperCase()].every(isOwnerHeader));
+    const typed = [...new Set(held.flatMap(casings))];
+    expect(typed.length).toBeGreaterThan(50_000);
+    expect(missedBy(isOwnerHeader, typed)).toEqual([]);
+    const FOUND =
+      "TeL1|TElchủ|tELchủ|SốTeL|SoTeL|TeLKH|TeLanh|SốTeLanh|cHủ nhà|SđT|ĐiệnThoạI|kHách Hotel|Hotel ngườIbán|đạIdiện Hotel|Ten cHuong Long|T.TsĐt";
+    expect(missedBy(isOwnerHeader, FOUND.split("|"))).toEqual([]);
+  });
+
   it("E1 · red: the rule of before holds 3 of the 19, and a search of long phrases misses «Sốđiện thoại»", () => {
     expect(heldBy(oldRule, WRITTEN.phienSoat)).toHaveLength(3);
     expect(heldBy(oldRule, [...WRITTEN.la, ...WRITTEN.phanBien])).toEqual([]);
@@ -413,6 +459,30 @@ describe("E3 · nothing held before is let go", () => {
     const prices = HEADERS.filter((h) => /^(?:gia|tong tien) .*chu nha/.test(fold(h)));
     expect(prices).toHaveLength(8);
     expect(missedBy(isOwnerHeader, prices)).toEqual([]);
+  });
+
+  it("E3 · a phrase of before with any mark on any vowel, in any capitals, is held as it was", () => {
+    const MARKS = ["\u0300", "\u0301", "\u0303", "\u0309", "\u0323", "\u0302", "\u0306", "\u031b"];
+    const marked = OLD_PHRASES.flatMap((p) =>
+      [...p].flatMap((c, i) =>
+        /[aeiou]/.test(c)
+          ? MARKS.map((m) => (p.slice(0, i + 1) + m + p.slice(i + 1)).normalize("NFC"))
+          : [],
+      ),
+    );
+    const typed = marked.flatMap((p) =>
+      [p, `${p} chủ`, `Số ${p}`, `${p} 1`].flatMap((h) => [
+        h,
+        h.toUpperCase(),
+        h.charAt(0).toUpperCase() + h.slice(1),
+        h.slice(0, -1) + h.slice(-1).toUpperCase(),
+        [...h].map((c, i) => (i % 2 ? c.toUpperCase() : c)).join(""),
+      ]),
+    );
+    expect(typed).toContain("Tél chủ");
+    expect(typed).toContain("Số tél");
+    expect(missedBy(oldRule, typed)).toEqual([]);
+    expect(missedBy(isOwnerHeader, typed)).toEqual([]);
   });
 
   it("E3 · red: a rule blind to one phrase names the headers it lets go", () => {
@@ -642,6 +712,12 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
     );
     expect(phoneToo).toEqual([]);
   }, 60_000);
+
+  it("E4 · an ordinary column with a capital for each word, or an abbreviation before it, is left alone", () => {
+    const COLUMNS =
+      "GiaThucTeLo|ThucTeLauDai|KinhTeLon|QuocTeLo|YTeLienKe|TienTeLe|SiteLink|WebsiteLink|UpdateLại|ViewHotel|HotelView|MasteriHotel|ListPriceHometel|DTchuaVAT|DTchuyenNHUONG|ChuDauTu|ChủĐầuTư|KháchSạnHotel|HotelChuLai|SốTầng|iPhúc|mSàn";
+    expect(heldBy(isOwnerHeader, COLUMNS.split("|"))).toEqual([]);
+  });
 
   it("E4 · the 49 ordinary headers of the reader's set are left alone", () => {
     expect(READER.phaiGiu).toHaveLength(49);
