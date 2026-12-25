@@ -346,6 +346,37 @@ describe("a message with a card", () => {
     expect(await stored(w)).toEqual(NOTHING);
   });
 
+  // The scene of AC-3: they keep a second unit of this owner, so the conversation stays open and the unit alone is the reason.
+  it.each<[string, (made: Made) => Promise<unknown>]>([
+    ["unit-not-kept", ({ w, listing }) => handOver(w, listing, "X")],
+    [
+      "unit-not-theirs",
+      ({ w, owner, listing }) =>
+        w.db.owner.query(
+          "update listing_owners set removed_at = now(), removed_by = $3 where contact_id = $1 and listing_id = $2",
+          [owner, listing, w.id.TL],
+        ),
+    ],
+  ])("%s, with another unit of the owner still theirs: the door names it", async (why, happens) => {
+    const made = await start(`con_can_${why.replaceAll("-", "_")}`);
+    const { w, owner, conversation, listing } = made;
+    const { id: second } = await one<{ id: string }>(
+      w,
+      `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+       values (gen_random_uuid(), $1, 'Active', 3000000000, $2, '[Tên]') returning id`,
+      [w.A, w.id.LA],
+    );
+    await own(w, owner, second);
+    const d = doors(w, "LA");
+    const card = await looked(d, conversation, listing);
+    await happens(made);
+    const said = await d.send(conversation, { card });
+    expect(said).toMatchObject({ status: 409, body: { why } });
+    expect(said.body.card).toBeUndefined();
+    expect(await d.card(conversation, listing)).toMatchObject({ status: 409, body: { why } });
+    expect(await stored(w)).toEqual(NOTHING);
+  });
+
   it.each(EVENTS)("stored, the answer lost, then %s: the stored message", async (why, happens) => {
     const made = await start(`sau_${why.replaceAll("-", "_")}`);
     const { w, conversation, listing } = made;
