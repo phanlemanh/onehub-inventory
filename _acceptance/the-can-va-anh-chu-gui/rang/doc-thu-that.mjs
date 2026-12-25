@@ -20,6 +20,18 @@ const PATHS = [
   "services/zalo",
   "src/lib/pictures",
 ];
+/** The files of PATHS that are not what `commit` holds, those git does not know yet among them. */
+export function changedSince(commit) {
+  if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
+  const git = (...args) =>
+    execFileSync("git", ["-C", root, ...args, "--", ...PATHS], { encoding: "utf8" })
+      .split("\n")
+      .filter(Boolean);
+  return [
+    ...git("diff", "--name-only", commit),
+    ...git("ls-files", "--others", "--exclude-standard"),
+  ];
+}
 /** `[step, where it is seen, how many there may be]`. */
 export const STEPS = [
   ["photo-with-words-sent", "person", [1]],
@@ -228,11 +240,7 @@ function main() {
     } catch {
       return ["not an ancestor of what is graded"];
     }
-    return execFileSync("git", ["-C", root, "diff", "--name-only", commit, "--", ...PATHS], {
-      encoding: "utf8",
-    })
-      .split("\n")
-      .filter(Boolean);
+    return changedSince(commit);
   };
   const report = resolve(record, "evidence-report.md");
   const said = existsSync(report) ? readFileSync(report, "utf8") : "";
