@@ -30,7 +30,7 @@ const titles = TITLE.split(" ").map((_, i, all) => all.slice(0, i + 1).join(" ")
 const DASHES = [1, 20, 59, 60, 61, 120, 170].map((n) => "-".repeat(n));
 
 const OWNER_COLUMNS =
-  "Chủ|CHỦ|chu|Căn của chủ|chính chủ|Vợ chủ|chủ mới|Owner|LANDLORD|lessor|seller|vendor|Chủ nhà|Tên chủ|SĐT|SDT|Tel|Zalo".split(
+  "Chủ|CHỦ|chu|Căn của chủ|chính chủ|Vợ chủ|chủ mới|Owner|LANDLORD|lessor|seller|vendor|Owners|của chủ|Tên của chủ|gia chủ|người chủ|chủ hộ|Chủ nhà|Tên chủ|SĐT|SDT|Tel|Zalo".split(
     "|",
   );
 /** Held under a name only, where a merged heading stands over them. */
@@ -48,6 +48,10 @@ const ways = (name: string, title: string, column: string) =>
     `${column} ${title} ${name}`,
     `${column} ${title} · ${name}`,
   ].filter((h) => h.length <= LONGEST_HEADER);
+/** The same words typed with every space dropped: a heading is read that way wherever the rule reads it. */
+const alsoGlued = (columns: readonly string[]) => [
+  ...new Set(columns.flatMap((c) => [c, c.replaceAll(" ", "")])),
+];
 const between = (columns: readonly string[]) =>
   NAMES.flatMap((n) => titles.flatMap((t) => columns.flatMap((c) => ways(n, t, c))));
 
@@ -69,12 +73,12 @@ const NOBODY =
 describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
   it("E4 · a title of any length between a name and a column never changes the answer", () => {
     const held = [
-      ...between(OWNER_COLUMNS),
+      ...between(alsoGlued(OWNER_COLUMNS)),
       ...NAMES.flatMap((n) =>
         titles.flatMap((t) => NAME_COLUMNS.flatMap((c) => ways(n, t, c).slice(0, 1))),
       ),
     ];
-    const free = between(ORDINARY_COLUMNS);
+    const free = between(alsoGlued(ORDINARY_COLUMNS));
     expect(held.length).toBeGreaterThan(10_000);
     expect(free.length).toBeGreaterThan(5_000);
     expect(missedBy(isOwnerHeader, held)).toEqual([]);
@@ -114,7 +118,12 @@ describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
     const typed = (s: string) => [s, s.toUpperCase(), s[0]!.toUpperCase() + s.slice(1)];
     const beside = NAMES.flatMap((n) =>
       [...OWNERS, ...PEOPLE].flatMap((p) =>
-        typed(p).flatMap((t) => [`${n} ${t}`, `${t} ${n}`, `${n}: ${t}`, `${n} ${t} Nam`]),
+        alsoGlued(typed(p)).flatMap((t) => [
+          `${n} ${t}`,
+          `${t} ${n}`,
+          `${n}: ${t}`,
+          `${n} ${t} Nam`,
+        ]),
       ),
     );
     expect(NAMES.filter(isOwnerHeader)).toEqual([]); // each name goes in alone, so the person is what shuts it
@@ -133,8 +142,9 @@ describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
         .replace(asTyped, "x");
     // A phone or an owner shuts the word from anywhere, a guest only from beside it; «x» is where the word stood.
     const contact =
-      /(?<![a-z])(?:sdt|tel|phone|zalo|chu|owner|landlord|lessor|seller|vendor)(?![a-z])/;
-    const guest = /(?<![a-z])(?:x[^a-z]+khach|khach(?: thue)?[^a-z]+x)(?![a-z])/;
+      /(?<![a-z])(?:sdt|tel|phone|zalo)(?![a-z])|chu(?:ho|moi|nha)?(?![a-z])|owner|landlord|lessor|seller|vendor/;
+    const guest =
+      /(?<![a-z])x[^a-z]+(?:khach|(?:nguoi|ben) ?ban)(?![a-z])|(?:khach(?: ?thue)?|(?:nguoi|ben) ?ban)[^a-z]+x(?![a-z])/;
     /** What may never be opened: a phone or a person beside the word, or a column that is held without the word. */
     const isWrong = (h: string) => {
       const rest = plain(h);
@@ -146,12 +156,13 @@ describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
       )
         return true;
       const text = fold(rest).replace(NOBODY, " ");
-      const isGuestsColumn = / · (?:khach|khach thue)$/.test(fold(h));
+      // A column of its own about a guest or a seller goes the way it goes alone: a limit written in gioi-han.md.
+      const isGuestsColumn = / · (?:khach|khach ?thue|(?:nguoi|ben) ?ban)$/.test(fold(h));
       return contact.test(text) || (guest.test(text) && !isGuestsColumn);
     };
     // The filter itself, first: typed with marks or without, near or far, in a column of its own or not.
     const bad =
-      "Stella SDT|SDT Stella|STELLA KHACH|Hotel chu|stella chủ|Stella · Tên 1|Interphone · Họ tên|Montela|Hotel tel|USDT owner".split(
+      "Stella SDT|SDT Stella|STELLA KHACH|Hotel chu|stella chủ|Stella · Tên 1|Interphone · Họ tên|Montela|Hotel tel|USDT owner|Vợchủ Stella|Stella · Têncủachủ|Ngườibán Hotel|chuho Stella".split(
         "|",
       );
     expect(bad.filter((h) => !isWrong(h))).toEqual([]);
@@ -161,7 +172,10 @@ describe("nap-tep-giu-kin-chu-nha · whole classes", () => {
 
     const letters = (s: string) =>
       s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
-    const cols = [...OWNER_COLUMNS, ...NAME_COLUMNS, ...ORDINARY_COLUMNS, "Khách", "Khách thuê"];
+    const cols = alsoGlued([
+      ...[...OWNER_COLUMNS, ...NAME_COLUMNS, ...ORDINARY_COLUMNS],
+      ...["Khách", "Khách thuê", "Người bán", "Bên bán", "Tên người bán"],
+    ]);
     const near = [...ORDINARY.tel, ...ORDINARY.phone, ...ORDINARY.rieng].flatMap((w) =>
       cols.flatMap((c) =>
         ["", " ", "-", " · "].flatMap((by) => [w + by + c, c + by + w, letters(w + by + c)]),

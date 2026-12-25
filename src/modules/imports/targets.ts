@@ -378,18 +378,20 @@ export const ORDINARY_TEL: ReadonlySet<string> = new Set(
 /** «HOMETEL» and «hometel» are «home» and its «tel» typed together; only «Hometel» is the kind of property. */
 const TWO_WAYS = /^(?:Home|Shop|Villa|Studio|Boa)tels?$/;
 const isOrdinaryTel = (word: string) => ORDINARY_TEL.has(word.toLowerCase()) || TWO_WAYS.test(word);
-// Beside a word for a person «Hotel» is «họ» and «tel» again; «Ghi chu Hotel» is a note.
-const OWNER = "chủ|chu|owner|landlord|lessor|seller|vendor";
+// Beside a word for a person «Hotel» is «họ» and «tel» again; «Ghi chu Hotel» is a note. These words too are typed with
+// their spaces dropped («Vợchủ», «Têncủachủ», «Ngườibán»), so only the short ones ask for a word of their own.
+const OWNER =
+  "chủ(?!\\p{L})|chu(?:(?:ho|moi|cu|dat|nha|that)?(?!\\p{L}))|owner|landlord|lessor|seller|vendor";
 const PERSON = `(?:${[
   OWNER,
   "(?<!(?:phòng|phong|nhà|nha) ?)(?:khách|khach)(?: ?(?:hàng|hang|mua|thuê|thue|cọc|coc))?",
-  "buyer|client|customer|guest|tenant|contact|lh|mrs?|ms|anh|chị|ông|bà|vợ|đại diện|dai dien",
-  "(?:người|nguoi|bên|ben) (?:bán|ban|mua|nhà|nha|(?:cho )?thu[eê]|sở hữu|so huu|đại diện|dai dien|đứng tên|dung ten)",
-  "(?:bên|ben) [ab]",
+  "(?:buyer|client|customer|guest|tenant|contact)s?|đại ?diện|dai ?dien",
+  "(?:người|nguoi|bên|ben) ?(?:bán|ban|mua|nhà|nha|(?:cho ?)?thu[eê]|sở ?hữu|so ?huu|đại ?diện|dai ?dien|đứng ?tên|dung ?ten)",
+  "(?<!\\p{L})(?:lh|mrs?|ms|anh|chị|ông|bà|vợ|bên ?[ab]|ben [ab])",
 ].join("|")})`;
-const PERSON_BEFORE = new RegExp(`(?<!\\p{L})(?<!ghi ?)${PERSON}\\P{L}*$`, "iu");
+const PERSON_BEFORE = new RegExp(`(?<!ghi ?)${PERSON}\\P{L}*$`, "iu");
 const PERSON_AFTER = new RegExp(`^\\P{L}*(?=${PERSON}(?!\\p{L}))`, "iu");
-const OWNER_WORD = new RegExp(`(?<!\\p{L})(?<!ghi ?)(?:${OWNER})(?!\\p{L})`, "giu");
+const OWNER_WORD = new RegExp(`(?<!ghi ?)(?:${OWNER})`, "giu");
 const namesOwner = (text: string) =>
   [...text.matchAll(OWNER_WORD)].some(({ index }) => !namesNobody(text.slice(index)));
 /**
