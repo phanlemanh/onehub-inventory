@@ -35,7 +35,7 @@ case "${1:-}" in
   E2) $V $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/copy.test.ts \
       && loc "tin toi|ngay va han|tim chu nha" tests/db/hop-thu-viec.db.test.ts tests/db/hop-thu-api.db.test.ts \
       && canh E2 tim ;;
-  E3) $V $M/inbox-http.test.ts src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts \
+  E3) $V $M/ui/inbox/use-inbox.test.tsx $M/inbox-http.test.ts src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts \
       && $VDB tests/db/hop-thu.db.test.ts tests/db/hop-thu-api.db.test.ts tests/db/bang-quyen.db.test.ts \
       tests/db/bang-quyen-api.db.test.ts \
       && loc "a locked person|a removed person|what would refuse the press" tests/db/hop-thu-viec.db.test.ts \

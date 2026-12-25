@@ -11,6 +11,7 @@ import { CONTACTS_COPY } from "@/modules/contacts/ui";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { INBOX_COPY } from "./copy";
+import { InboxDrafts } from "./drafts";
 import { CorrectNumber, SaveSender } from "./save-sender";
 
 const notifyResult = vi.fn<(said: { message: string }) => void>();
@@ -50,7 +51,9 @@ afterEach(() => {
 const show = (Dialog: typeof SaveSender, role: Role = "TeamLead") =>
   render(
     <SessionRoles roles={[role]}>
-      <Dialog conversationId="x" onSaved={onSaved} />
+      <InboxDrafts owner="g">
+        <Dialog conversationId="x" onSaved={onSaved} />
+      </InboxDrafts>
     </SessionRoles>,
   );
 const press = (name: string) =>
@@ -184,6 +187,7 @@ describe("when it did not work", () => {
     await fill();
     await submit();
     expect(alerts()).toEqual([INBOX_COPY.copyFirst]);
+    expect(onSaved, "the inbox does not learn that the session ended").toHaveBeenCalledOnce();
   });
 
   it("closing with something typed asks first", async () => {
@@ -220,7 +224,9 @@ describe("correcting the number they gave", () => {
 it("saves with the number they gave already, without asking for it again", async () => {
   render(
     <SessionRoles roles={["TeamLead"]}>
-      <SaveSender conversationId="x" onSaved={onSaved} hasNumber />
+      <InboxDrafts owner="g">
+        <SaveSender conversationId="x" onSaved={onSaved} hasNumber />
+      </InboxDrafts>
     </SessionRoles>,
   );
   await press(SAVE);

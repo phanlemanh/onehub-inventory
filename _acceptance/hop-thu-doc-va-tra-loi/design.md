@@ -161,6 +161,7 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-number-changed-found | inbox | «Số của chủ nhà đã đổi. Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» Đọc được, chưa gửi được, không còn nút tìm. Chủ nhà đã nhắn ở cuộc mới thì chỉ còn «Số của chủ nhà đã đổi.» (thêm 24/12/2026, sau Cổng Phạm vi, từ lượt đối chiếu của ZL-4) | Gọi điện, hoặc nhắn từ điện thoại của sàn |
 | ST-inbox-no-longer-mine | inbox | «Bạn không còn giữ căn của chủ nhà này.» Tên, tin, ghi chú và căn mất khỏi màn; chỉ phần đang viết còn để chép | Về danh sách |
 | ST-inbox-not-connected-history | inbox | Như chưa nối, câu báo nằm trên danh sách; cuộc cũ đọc được, không gửi được | Nhờ Quản trị sàn |
+| ST-inbox-signed-out | inbox | «Phiên đăng nhập đã hết hạn» của kho, cũng là màn của người vừa bị khoá khỏi sàn. Tên, tin, ghi chú, căn và danh sách mất khỏi màn; chỉ phần đang viết còn, dưới câu «Chữ bạn viết còn ở đây: chép lại trước khi đăng nhập lại.» (hàng thêm 25/12/2026, sau Cổng Phạm vi, từ lượt rà AC-3; câu của kho và câu đã có, chủ kho chưa xem) | «Đăng nhập lại» |
 | ST-inbox-offline | inbox | Câu của kho khi mất mạng, phần đang viết còn nguyên | «Thử lại» |
 | ST-inbox-error | inbox | Lời báo lỗi của kho | «Thử lại» |
 | ST-inbox-no-find | inbox | Mất kết nối: «Chưa tìm được: Zalo của sàn đang mất kết nối.» Hết phiên: «Chưa tìm được: Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.» Câu này đứng thay nút «Tìm trên Zalo» | Chờ nối lại, hoặc nhờ Quản trị sàn |

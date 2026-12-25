@@ -213,6 +213,14 @@ const foundElsewhere = async (closed: "old-account" | "number-changed", wroteEls
   return [why, "tin 1"];
 };
 
+/** What was read is off the screen: the names, the words, the units. */
+const nothingRead = () => {
+  for (const gone of ["[Tên]", "tin 1", "SA5 12.08", INBOX_COPY.unitsTitle, INBOX_COPY.send])
+    expect(text()).not.toContain(gone);
+};
+const leftBoxes = () =>
+  screen.queryAllByRole<HTMLTextAreaElement>("textbox").map((one) => [one.value, one.readOnly]);
+
 /** One row of the table: how to come to the state, and what must be read there. */
 const STATES: Record<string, () => Promise<(string | null)[]>> = {
   loading: async () => {
@@ -369,7 +377,6 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     answers["GET /inbox/a"] = 404;
     answers["GET /inbox"] = list({ conversations: [row("b", { last: came(9) })], owners: [] });
     await pass(3_000);
-    await pass(15_000);
     for (const gone of ["[Tên] a", "tin 1", INBOX_COPY.unitsTitle])
       expect(text()).not.toContain(gone);
     const left = screen.getByRole<HTMLTextAreaElement>("textbox");
@@ -377,6 +384,22 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     expect(left.readOnly).toBe(true);
     expect(screen.queryByRole("button", { name: INBOX_COPY.send })).toBeNull();
     return [INBOX_COPY.noLongerMine];
+  },
+  "signed-out": async () => {
+    await open("/inbox/a");
+    write("viết dở");
+    pick(LABELS.InternalNote.pref);
+    fireEvent.change(noteBox(), { target: { value: "ghi dở" } });
+    answers["GET /inbox/a"] = 401;
+    await pass(3_000);
+    nothingRead();
+    expect(leftBoxes()).toEqual([
+      ["viết dở", true],
+      ["ghi dở", true],
+    ]);
+    const link = within(screen.getByRole("alert")).getByText(FRAME_COPY.signInAgain);
+    expect(link.closest("a")?.getAttribute("href")).toBe("/login?next=%2Finbox%2Fa");
+    return [FRAME_COPY.sessionExpired.title, INBOX_COPY.copyFirst];
   },
   "not-connected-history": async () => {
     answers["GET /inbox"] = list({ channel: NONE });
@@ -685,27 +708,57 @@ describe("what a person hears and is told", () => {
     );
   });
 
-  it("the session ended overnight: the words stay and the page leads to signing in", async () => {
+  it("the session ended while the list alone is open: no name, and what was begun before is there to copy", async () => {
     await open("/inbox/a");
-    write("viết dở");
+    write("viết dở cho a");
+    act(() => goTo("/inbox"));
+    await pass();
+    answers["GET /inbox"] = 401;
+    await pass(15_000);
+    nothingRead();
+    expect(leftBoxes()).toEqual([["viết dở cho a", true]]);
+  });
+
+  it("the session ended with nothing begun: only the way to sign in", async () => {
+    await open("/inbox/a");
     answers["GET /inbox/a"] = 401;
     await pass(3_000);
-    expect(box().value).toBe("viết dở");
-    const link = within(screen.getByRole("alert")).getByText(FRAME_COPY.signInAgain);
-    expect(link.closest("a")?.getAttribute("href")).toBe("/login?next=%2Finbox%2Fa");
-    expect(text()).toContain("tin 1");
+    nothingRead();
+    expect(leftBoxes()).toEqual([]);
+    expect(text()).not.toContain(INBOX_COPY.copyFirst);
   });
+
+  it.each(["/inbox/a", "/inbox/a?conversation=t-a"])(
+    "signed in again on another tab: %s comes back by itself, with what was being written",
+    async (path) => {
+      await open(path);
+      write("viết dở");
+      const good = { ...answers };
+      for (const door of Object.keys(good)) answers[door] = 401;
+      await pass(3_000);
+      nothingRead();
+      answers = good;
+      await pass(15_000);
+      expect(text()).not.toContain(FRAME_COPY.sessionExpired.title);
+      expect(screen.getByRole("log").textContent).toContain("tin 1");
+      expect(document.querySelectorAll("[data-conversation]")).toHaveLength(2);
+      expect([box().value, box().readOnly]).toEqual(["viết dở", false]);
+    },
+  );
 
   it("an answer was lost and the session ended: no promise that pressing again after signing in is safe", async () => {
     await open("/inbox/a");
     write("Còn anh nhé");
     let n = 0;
     answers["POST /conversations/t-a/messages"] = () => ((n += 1) === 1 ? "broken" : 401);
+    answers["GET /inbox/a"] = 401;
+    answers["GET /inbox"] = 401;
     await press(INBOX_COPY.send);
     await pass(2_000);
+    nothingRead();
     expect(text()).toContain(INBOX_COPY.unsureSignedOut);
     expect(text()).not.toContain(INBOX_COPY.unsure);
-    expect(box().value).toBe("Còn anh nhé");
+    expect(leftBoxes()).toEqual([["Còn anh nhé", true]]);
   });
 
   it("a door that fails leaves what was read, and says it may be old", async () => {

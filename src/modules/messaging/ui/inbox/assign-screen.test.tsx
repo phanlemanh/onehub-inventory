@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Button } from "@/components/ui/button";
 import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -14,8 +15,9 @@ import { SessionRoles } from "@/modules/identity/ui";
 import type { ConversationRow, ConversationView, InboxView, Words } from "../../conversation";
 import type { LockView } from "../../lock";
 import type { InCharge } from "../../places";
+import { PERSON_COPY } from "../person/copy";
 import { INBOX_COPY } from "./copy";
-import { InboxDrafts } from "./drafts";
+import { InboxDrafts, useDraft } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
 import { lockSentence, STILL_THEM, UNLOCK_COPY } from "./lock-copy";
 
@@ -100,6 +102,8 @@ let calls: Call[];
 let answers: Record<string, object | number>;
 /** What a door says when a rule of the conversation refuses. */
 let refusals: Record<string, object>;
+/** The doors that have not answered yet. */
+let silent: Set<string>;
 const API = "/api/v1/messaging";
 const goTo = (path: string) => {
   address.path = path;
@@ -110,6 +114,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   calls = [];
   refusals = {};
+  silent = new Set();
   answers = { "GET /inbox": list(ROWS) };
   for (const { id, inCharge } of ROWS)
     answers[`GET /inbox/${id.slice(2)}`] = talk(id.slice(2), inCharge);
@@ -119,6 +124,7 @@ beforeEach(() => {
     const call = { method: init.method ?? "GET", path: path.slice(API.length) };
     calls.push({ ...call, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
     const door = `${call.method} ${call.path}`.replace(/\?conversation=[^&]*$/, "");
+    if (silent.has(door)) return new Promise<Response>(() => {});
     if (refusals[door]) return Response.json(refusals[door], { status: 409 });
     const answer = door.endsWith("/here") ? (answers[door] ?? { others: [] }) : answers[door];
     return typeof answer === "object"
@@ -155,6 +161,20 @@ const rowOf = (id: string) =>
 const text = () => document.body.textContent ?? "";
 const press = (name: string) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+
+const pick = async (name: string) => {
+  const kind = screen.getByRole("combobox", { name: LABELS.ContactTypes.pref });
+  await act(async () => void fireEvent.click(kind));
+  await pass();
+  const option = screen.getByRole("option", { name });
+  await act(async () => {
+    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.mouseDown(option);
+    fireEvent.pointerUp(option, { pointerType: "mouse" });
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+  });
+};
 
 it("a team lead starts at what nobody looks after; the other places are addresses", async () => {
   await open("/inbox", "TeamLead", "g");
@@ -368,6 +388,110 @@ it("a team lead who loses every role of the inbox meanwhile reads nothing of it 
   await pass(3_000);
   nothingRead();
   expect(text()).toContain(FRAME_COPY.forbidden.title);
+});
+
+it("the list is read again at once when the open conversation is no longer there", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox"] = list([]);
+  answers["GET /inbox/a"] = 404;
+  await pass(3_000);
+  nothingRead();
+});
+
+it("locked out of the brokerage meanwhile: nothing that was read stays, the words do", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox"] = 401;
+  answers["GET /inbox/a"] = 401;
+  await pass(15_000);
+  nothingRead();
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: INBOX_COPY.message }).value).toBe(
+    "viết dở",
+  );
+});
+
+it.each([
+  ["and has it no other way: nothing of it is shown again", [], false],
+  ["and it was given to them too: it is there at once", [row("a", [F])], true],
+])("the keeper opens another one, loses the unit of the first, %s", async (_what, rows, there) => {
+  answers["GET /inbox"] = list([row("a", [D, F]), row("c", [D])]);
+  await open("/inbox/a?conversation=t-a", "ListAgent", "f");
+  act(() => goTo("/inbox/c?conversation=t-c"));
+  await pass();
+  answers["GET /inbox"] = list([...rows, row("c", [D])]);
+  await pass(15_000);
+  silent.add("GET /inbox/a");
+  act(() => goTo("/inbox/a?conversation=t-a"));
+  await pass();
+  expect(screen.queryByRole("log") !== null).toBe(there);
+});
+
+/** Somebody unknown, whom the team lead is keeping as a contact: a name and a number are typed. */
+async function keepingSomebody(number = "0900 000 0xx") {
+  answers["GET /conversations/t-x"] = talk("x", [], { contactId: null, name: null, sender: {} });
+  await open("/inbox?conversation=t-x&place=all", "TeamLead", "g");
+  await press(LABELS.SaveSenderAsContact.pref);
+  for (const [name, value] of [
+    [LABELS.ContactFullName.pref, "[Tên] gõ dở"],
+    [LABELS.ContactPhones.pref, number],
+  ] as const)
+    fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+}
+it.each([401, 404])(
+  "what was typed to keep somebody as a contact is still there to copy after a %i",
+  async (status) => {
+    await keepingSomebody();
+    answers["GET /inbox"] = status === 401 ? 401 : list([]);
+    answers["GET /conversations/t-x"] = status;
+    await pass(3_000);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(text()).not.toContain("Chào em");
+    const left = (name: string) => screen.getByRole<HTMLTextAreaElement>("textbox", { name });
+    expect(left(LABELS.ContactFullName.pref).value).toBe("[Tên] gõ dở");
+    expect(left(LABELS.ContactPhones.pref).value).toBe("0900 000 0xx");
+    expect(left(LABELS.ContactPhones.pref).readOnly).toBe(true);
+  },
+);
+it("signed out at the press that keeps somebody: the screen says so at once, with what was typed", async () => {
+  await keepingSomebody("0900000001");
+  await pick(LABELS.Seller.pref);
+  for (const door of ["GET /inbox", "GET /conversations/t-x", "POST /conversations/t-x/contact"])
+    answers[door] = 401;
+  await act(async () => void fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+  await pass();
+  expect(calls.some((c) => c.path === "/conversations/t-x/contact")).toBe(true);
+  expect(text()).toContain(INBOX_COPY.copyFirst);
+  expect(screen.getByRole("textbox", { name: LABELS.ContactFullName.pref })).toBeDefined();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+it("signed out with an invitation being written: its words are called a greeting, not a message", async () => {
+  function Greet() {
+    const [, write] = useDraft("t-a", "greeting");
+    return <Button onClick={() => write("Em chào chị")}>greet</Button>;
+  }
+  answers["GET /inbox"] = 401;
+  render(
+    <SessionRoles roles={["TeamLead"]}>
+      <InboxDrafts owner="g">
+        <Greet />
+        <InboxScreen me="g" />
+      </InboxDrafts>
+    </SessionRoles>,
+  );
+  await press("greet");
+  await pass();
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("Em chào chị");
+  expect(screen.getByRole("textbox").getAttribute("aria-label")).toBe(PERSON_COPY.greeting);
+});
+it("typing left behind by closing the dialog is nowhere", async () => {
+  await keepingSomebody();
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await pass(500);
+  const discard = screen.queryByRole("button", { name: FRAME_COPY.discard.discard });
+  if (discard) await act(async () => void fireEvent.click(discard));
+  await pass(500);
+  answers["GET /inbox"] = 401;
+  await pass(15_000);
+  expect(screen.queryByRole("textbox")).toBeNull();
 });
 
 const FINDS = INBOX_COPY.find;

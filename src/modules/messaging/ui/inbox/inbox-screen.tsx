@@ -13,7 +13,7 @@ import { TouchTarget } from "@/components/candidate/touch-target";
 import { FillFrame } from "@/components/templates/fill-frame";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { PageHeader } from "@/components/templates/page-header";
-import { loginHref, PageState } from "@/components/templates/page-state";
+import { PageState } from "@/components/templates/page-state";
 import {
   clearScreenBanner,
   getScreenBanner,
@@ -28,11 +28,12 @@ import { usePermitted } from "@/modules/identity/ui";
 
 import type { ConversationRow } from "../../conversation";
 import type { Place } from "../../places";
+import { PERSON_COPY } from "../person/copy";
 import { ASSIGN_COPY, personName } from "./assign-copy";
 import { ConversationList, conversationHref } from "./conversation-list";
 import { BackButton, ConversationPane } from "./conversation-pane";
 import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
-import { useDraft } from "./drafts";
+import { useDraft, useLeftDrafts, type Place as Written } from "./drafts";
 import type { Problem } from "./inbox-api";
 import { useLookups } from "./lookup";
 import { inboxHref, placeHref, placeOf, withPlace } from "./places";
@@ -69,11 +70,10 @@ export function InboxScreen({ me }: { me: string }) {
   }
 
   const here = inboxHref(contact, named, place);
-  useProblemBanner(problem, inbox !== null || problem === "offline", here, feed.refresh);
+  useProblemBanner(problem, inbox !== null || problem === "offline", feed.refresh);
 
   if (problem === "forbidden") return <PageState kind="forbidden" />;
-  if (!inbox && problem === "signed-out")
-    return <PageState kind="session-expired" returnTo={here} />;
+  if (problem === "signed-out") return <SignedOut here={here} />;
   if (!inbox && problem === "error")
     return <PageState kind="error" onRetry={() => void feed.refresh()} />;
   if (!inbox) return <InboxWaiting />;
@@ -217,6 +217,8 @@ function ToList({ onBack }: { onBack: () => void }) {
 function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
   const [message] = useDraft(open.id, "reply");
   const [note] = useDraft(open.id, "note");
+  const [name] = useDraft(open.id, "sender-name");
+  const [phone] = useDraft(open.id, "sender-phone");
   return (
     <div role="status" className="flex flex-1 flex-col justify-center">
       <PaneState
@@ -226,10 +228,43 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
           <>
             <LeftWords name={INBOX_COPY.message} why={INBOX_COPY.leftWords} text={message} />
             <LeftWords name={LABELS.InternalNote.pref} why={INBOX_COPY.leftNote} text={note} />
+            <LeftWords name={WRITTEN["sender-name"]} why={WRITTEN["sender-name"]} text={name} />
+            <LeftWords name={WRITTEN["sender-phone"]} why={WRITTEN["sender-phone"]} text={phone} />
             <ToList onBack={onBack} />
           </>
         }
       />
+    </div>
+  );
+}
+
+const WRITTEN: Record<Written, string> = {
+  reply: INBOX_COPY.message,
+  note: LABELS.InternalNote.pref,
+  greeting: PERSON_COPY.greeting,
+  "sender-name": LABELS.ContactFullName.pref,
+  "sender-phone": LABELS.ContactPhones.pref,
+};
+
+/** Nothing that was read stays: a person who was locked out of the company comes here too. Signing in loads the page anew, so
+ * what was being written has to be copied first. */
+function SignedOut({ here }: { here: string }) {
+  const left = useLeftDrafts();
+  return (
+    <div className="m-auto flex w-full max-w-sm flex-col gap-4 py-6">
+      <div role="alert">
+        <PageState kind="session-expired" returnTo={here} />
+      </div>
+      {left.length > 0 ? (
+        <div className="flex flex-col gap-4 px-6">
+          <p>{INBOX_COPY.copyFirst}</p>
+          {left.map(({ key, pane, text, unsure }) => {
+            const name = WRITTEN[pane];
+            const why = unsure ? `${name}. ${INBOX_COPY.unsureSignedOut}` : name;
+            return <LeftWords key={key} name={name} why={why} text={text} />;
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -292,29 +327,14 @@ function useAddress(at: string | null, place: Place | null) {
 }
 
 /** A problem that leaves the screen readable is told above it, and goes when it is over. */
-function useProblemBanner(
-  problem: Problem | null,
-  told: boolean,
-  here: string,
-  retry: () => Promise<void>,
-) {
+function useProblemBanner(problem: Problem | null, told: boolean, retry: () => Promise<void>) {
   const shown = useRef<ScreenBannerState | null>(null);
   const bannerOf = useEffectEvent((why: Problem): ScreenBannerState => {
-    if (why === "signed-out")
-      return {
-        kind: "other",
-        title: FRAME_COPY.sessionExpired.title,
-        detail: INBOX_COPY.copyFirst,
-        action: {
-          label: FRAME_COPY.signInAgain,
-          href: loginHref(here),
-        },
-      };
     const { title, detail } = why === "offline" ? FRAME_COPY.offline : INBOX_COPY.notFresh;
     return { kind: "other", title, detail, retry: () => void retry() };
   });
   useEffect(() => {
-    if (!problem || !told || problem === "forbidden") return;
+    if (!problem || !told || problem === "forbidden" || problem === "signed-out") return;
     // Without a network the App Shell says so itself, and takes it back when the network returns.
     if (problem === "offline" && navigator.onLine === false) return;
     const mine = bannerOf(problem);

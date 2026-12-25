@@ -24,6 +24,7 @@ import { PermittedAction } from "@/modules/identity/ui";
 
 import { knownSentence, SENDER_COPY, type Known } from "./assign-copy";
 import { INBOX_COPY } from "./copy";
+import { useDraft } from "./drafts";
 import { ask, type Answer } from "./inbox-api";
 
 const FIELD = { fullName: "sender-name", phones: "sender-phone", contactTypes: "sender-kind" };
@@ -31,11 +32,10 @@ type Asked = keyof typeof FIELD;
 const KINDS = CONTACT_TYPES.map((type) => ({ value: type, label: LABELS[type].pref }));
 
 type Typed = { fullName: string; phone: string; kind: string | null };
-const NOTHING: Typed = { fullName: "", phone: "", kind: null };
 type Saved = { saved: true } | Known;
 type Props = {
   conversationId: string;
-  /** Reads the conversation again. */
+  /** Reads the conversation again: it was saved, or nobody is signed in any more. */
   onSaved: () => void;
 };
 
@@ -136,29 +136,42 @@ function SenderDialog({
   done: (typed: Typed) => string;
 }) {
   const [open, setOpen] = useState(false);
-  const [typed, setTyped] = useState(NOTHING);
+  // The words stay when the conversation goes from the screen under the dialog: they are there to copy.
+  const [fullName, setFullName] = useDraft(conversationId, "sender-name");
+  const [phone, setPhone] = useDraft(conversationId, "sender-phone");
+  const [kind, setKind] = useState<Typed["kind"]>(null);
+  const typed: Typed = { fullName, phone, kind };
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<{ message: string; refused: boolean } | null>(null);
   // The same words pressed again after an answer got lost are the same save; other words are another one.
-  const last = useRef<{ typed: Typed; id: string } | null>(null);
+  const last = useRef<{ words: string; id: string } | null>(null);
 
   const change = (next: Partial<Typed>) => {
-    setTyped((before) => ({ ...before, ...next }));
+    if (next.fullName !== undefined) setFullName(next.fullName);
+    if (next.phone !== undefined) setPhone(next.phone);
+    if (next.kind !== undefined) setKind(next.kind);
     setFailed(null);
   };
   const changeOpen = (next: boolean) => {
     setOpen(next);
     if (next) return;
-    setTyped(NOTHING);
+    setFullName("");
+    setPhone("");
+    setKind(null);
     setFailed(null);
     last.current = null;
   };
   const submit = async () => {
-    if (last.current?.typed !== typed) last.current = { typed, id: crypto.randomUUID() };
+    const words = JSON.stringify(typed);
+    if (last.current?.words !== words) last.current = { words, id: crypto.randomUUID() };
     setBusy(true);
     const answer = await send(`/conversations/${conversationId}/contact`, last.current.id, typed);
     setBusy(false);
-    if (!answer.ok) return setFailed(notSaved(answer));
+    if (!answer.ok) {
+      // The inbox itself says that the session ended, and shows what was typed.
+      if (answer.why === "signed-out") onSaved();
+      return setFailed(notSaved(answer));
+    }
     notifyResult({
       message: "known" in answer.body ? knownSentence(answer.body) : done(typed),
     });

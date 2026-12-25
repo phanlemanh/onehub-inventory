@@ -52,7 +52,7 @@ Phạm vi: nêu ở Cổng Bằng chứng.
 | Chữ dài | đạt | tests/e2e/hop-thu.spec.ts (tên, tin và đường dẫn dài ở bốn khổ: không gì vượt cửa sổ, ô viết còn nguyên) |
 | Không đủ quyền | đạt | tests/hop-thu-trang.test.tsx (ba vai kia không mở được màn); src/modules/messaging/ui/inbox/inbox-screen.test.tsx (forbidden) |
 | Xung đột khi lưu | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (bấm «Xong» đúng lúc chủ nhà nhắn thêm: không đổi, nói lý do) |
-| Phiên hết hạn | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (hết phiên giữa chừng: chữ đang viết còn nguyên, lối đăng nhập quay về đúng cuộc) |
+| Phiên hết hạn | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (hết phiên giữa chừng: tên, tin, ghi chú, căn mất khỏi màn; chữ đang viết còn để chép, lối đăng nhập quay về đúng cuộc) |
 | Mất mạng khi lưu | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (offline: băng trên màn, chữ còn nguyên, «Thử lại») |
 | Link hết hạn | không áp | chỉ trang khách có link |
 
