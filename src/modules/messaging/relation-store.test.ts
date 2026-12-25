@@ -57,7 +57,7 @@ it("an empty list, no inbox, or no connection: nothing, and the owners are not e
   }
 });
 
-it("a page without Zalo closes its savepoint and asks for no owner", async () => {
+it("a page without the messaging app closes its savepoint and asks for no owner", async () => {
   const c = client(null);
   const query = vi.spyOn(c, "query");
   expect(await readZaloPeople(c)).toBeNull();
