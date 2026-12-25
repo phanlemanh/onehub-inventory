@@ -28,6 +28,27 @@ màn, phần, ngăn hay hộp thoại.
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng 4, ảnh chép từ `_acceptance/so-chu-nha/evidence/reui/`.
 
+### Ma trận trạng thái
+
+Đo trên thứ hàng ZL-4 thêm vào phần «Chủ nhà» của hồ sơ căn: khối «người Zalo» dưới số, ô lời chào và mục «…». Trạng thái của lưới, của
+ngăn và của chính phần «Chủ nhà» là của các hàng trước, không đổi.
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | tests/e2e/ket-ban.spec.ts («Đang tìm…» và «Đang gửi…» ở mọi chỗ, bốn khổ); src/modules/messaging/ui/person/people.test.tsx (lưu lúc đang tìm: dòng của chủ nhà vẫn «Đang tìm…» tới khi có câu trả lời) |
+| Trống | đạt | src/modules/messaging/ui/person/people.test.tsx (chưa biết gì về chủ nhà: không chiếm chỗ dưới dòng); src/modules/messaging/ui/person/person.test.tsx (không có số: không có gì để tìm; số không có Zalo: một câu nói rõ) |
+| Không có dòng nào khớp | không áp | Khối không có ô lọc hay ô tìm; lọc của lưới giữ như các hàng trước |
+| Lỗi | đạt | src/modules/messaging/ui/person/person.test.tsx (mỗi lý do một câu «Chưa tìm được:» hay «Chưa đi:», nút tìm lại đứng cạnh lý do, lời chào còn nguyên) |
+| Một phần hỏng | đạt | src/modules/messaging/ui/person/person.test.tsx (không đọc được quan hệ: không nói gì về Zalo, không nút nào); src/modules/messaging/ui/person/use-people.test.tsx (đã gửi mà không đọc lại được quan hệ: vẫn nói đã mời) |
+| Chữ dài | đạt | tests/e2e/ket-ban.spec.ts (tên dài trên Zalo ở bốn khổ: không gì vượt ngăn; bỏ cắt chữ thì bài đỏ) |
+| Không đủ quyền | đạt | src/modules/messaging/ui/person/person.test.tsx (tám vai, sáu thứ; không phải chủ nhà của căn mình giữ: một dòng có ổ khoá, không nút); tests/db/ket-ban-ai-lam-gi.db.test.ts (cửa và cơ sở dữ liệu cũng từ chối) |
+| Xung đột khi lưu | đạt | src/modules/messaging/ui/person/person.test.tsx (đồng nghiệp tìm ra người khác giữa lúc soạn: câu và chữ chờ tới khi rời ô; số đổi giữa chừng: không gửi, mời tìm lại) |
+| Phiên hết hạn | đạt | src/modules/messaging/ui/person/use-people.test.tsx (hết phiên: tên và ảnh mất khỏi màn; mất trả lời rồi hết phiên: nói chưa rõ lời mời đã đi chưa, đăng nhập lại gửi cùng một mã) |
+| Mất mạng khi lưu | đạt | tests/e2e-db/ket-ban-mot-lan-bam.spec.ts (câu trả lời của lần bấm bị mất: bấm lại cùng chữ, một lời mời); src/modules/messaging/ui/person/use-people.test.tsx (gọi lại bằng cùng một mã) |
+| Link hết hạn | không áp | Chỉ trang khách có link |
+
+Mỗi trạng thái `zalo-*` của màn trong `design.md` có một cảnh trong `tests/e2e/ket-ban.spec.ts`.
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
@@ -52,6 +73,36 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
 | grid | theo mẫu | màn Liên hệ đã theo mẫu Lưới từ hàng 13a (`design/patterns/luoi.md` ghi `Màn: inventory`); hàng ZL-4 thêm một cột chọn, một mục vào «…» và một khối trong hồ sơ, không đổi bố cục |
+
+### Ảnh cạnh màn mẫu
+
+| Khổ | Màn này | Màn mẫu | Dữ liệu |
+| --- | --- | --- | --- |
+| 360 | evidence/canh-mau/contacts-360.png | evidence/canh-mau/inventory-360.png | một sàn thử của rang/canh-mau.pw.ts: cùng Đầu chủ, bảy chủ nhà và bảy căn của họ |
+| 414 | evidence/canh-mau/contacts-414.png | evidence/canh-mau/inventory-414.png | một sàn thử của rang/canh-mau.pw.ts: cùng Đầu chủ, bảy chủ nhà và bảy căn của họ |
+| 1024 | evidence/canh-mau/contacts-1024.png | evidence/canh-mau/inventory-1024.png | một sàn thử của rang/canh-mau.pw.ts: cùng Đầu chủ, bảy chủ nhà và bảy căn của họ |
+| 1440 | evidence/canh-mau/contacts-1440.png | evidence/canh-mau/inventory-1440.png | một sàn thử của rang/canh-mau.pw.ts: cùng Đầu chủ, bảy chủ nhà và bảy căn của họ |
+
+Hồ sơ mở cạnh bảng ở khổ 1440: evidence/canh-mau/contacts-1440-ho-so.png và evidence/canh-mau/inventory-1440-ho-so.png.
+
+### Mặt so
+
+Hàng ZL-4 chỉ thêm cột «Zalo», mục «Tìm trên Zalo» trong «…» và khối dưới số trong hồ sơ; các mặt khác giữ như các hàng trước đã so.
+
+| Mặt | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Khung và bố cục | giống | ảnh 1440: cột trái, đường dẫn đầu màn, nút việc chính bên phải và khung lưới đứng đúng chỗ như Bảng hàng |
+| Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột chính là tên người, cột trái lọc theo loại liên hệ, không có góc nhìn lưu; cột «Zalo» đứng ngay sau «Số liên hệ» |
+| Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: ô lọc «Zalo» là nút «Chọn» như «Trạng thái» của Bảng hàng, có mũi tên sắp xếp; «Hiển thị» và nút toàn màn hình cùng chỗ |
+| Bảng | giống | ảnh 1440: cột số dòng, chiều cao dòng, đường kẻ, chân đếm «7 dòng»; cột «Zalo» là chữ thường, không màu |
+| Mở chi tiết cạnh bảng | giống | ảnh 1440 lúc mở hồ sơ: ngăn cùng bề rộng, dòng đang mở có vạch và nền, công cụ thu về biểu tượng; dấu «Đã mời kết bạn» nằm dưới số |
+| Trạng thái tải, trống, lỗi | khác — có lý do | `src/modules/messaging/ui/person/people.test.tsx`: tải, trống, lỗi là của vùng lưới chung, không đổi; riêng cột «Zalo» để ô trống khi không đọc được quan hệ, bảng vẫn dùng được |
+| Ghi và báo đã lưu | khác — có lý do | `src/modules/messaging/ui/person/person.test.tsx`: mời không phải lưu ô nên không có «Hoàn tác»; kết quả là dấu có ngày và tên người mời ngay dưới số |
+| Phím tắt | giống | ảnh 1440 lúc mở hồ sơ: ô đang chọn có viền như Bảng hàng; tìm, đọc, sửa lời chào và gửi chỉ bằng bàn phím có bài riêng ở tests/e2e/ket-ban.spec.ts |
+| Điện thoại | khác — có lý do | `design/patterns/luoi.md`: chỉ Bảng hàng đã khai thẻ, Liên hệ giữ bảng; cột «Zalo» nằm sau khi vuốt ngang, còn «…» và hồ sơ có đủ việc |
+| Tốc độ mở màn | khác — có lý do | `tests/e2e-db/ket-ban-lan-luot.spec.ts`: thêm một lần đọc quan hệ cho cả danh sách, từ máy chủ của mình; mở, sắp, lọc sáu mươi người không hỏi Zalo lần nào |
+| Chữ và nhãn | giống | ảnh 1440: tiêu đề cột, ô lọc và sáu chữ của cột cùng cỡ và kiểu với Bảng hàng; chữ lấy từ `ontology/labels.yaml` và bảng chữ chung với Hộp thư |
+| Quyền theo vai | khác — có lý do | `tests/support/ket-ban-ai-lam-gi.ts`: cột và nút chỉ có ở Đầu chủ khi sàn đã nối Zalo; người không phải chủ nhà của căn mình giữ thì ô là «—» |
 
 ### Khối
 
