@@ -15,6 +15,7 @@ export function PhotosBeforeErase({ children }: { children: ReactNode }) {
   const read = useCallback<ReadSentPhotos>(
     async (contactId) => {
       const said = await ask<SentPhotos>(owner, `/contacts/${contactId}/photos`);
+      if (!said.ok && said.why === "signed-out") return "expired";
       const isList =
         said.ok && typeof said.body.internal === "number" && Array.isArray(said.body.kept);
       return isList ? said.body : null;

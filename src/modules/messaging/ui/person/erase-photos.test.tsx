@@ -40,7 +40,6 @@ describe("the photos the box is lent", () => {
   });
 
   it.each<[string, () => Promise<Response>]>([
-    ["signed out", async () => Response.json({}, { status: 401 })],
     ["may not", async () => Response.json({}, { status: 403 })],
     ["no such contact", async () => Response.json({}, { status: 404 })],
     ["the session of somebody else", async () => Response.json({}, { status: 409 })],
@@ -50,5 +49,8 @@ describe("the photos the box is lent", () => {
     ["no connection", () => Promise.reject(new TypeError("offline"))],
   ])("%s: not read, never «none»", async (_why, answer) => {
     expect((await reads(answer)).got).toBeNull();
+  });
+  it("signed out: said as such, so that the box can say what to do", async () => {
+    expect((await reads(async () => Response.json({}, { status: 401 }))).got).toBe("expired");
   });
 });

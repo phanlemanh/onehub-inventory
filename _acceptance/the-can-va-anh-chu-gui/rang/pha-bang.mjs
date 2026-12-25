@@ -770,7 +770,7 @@ export const BREAKS = [
     edits: [
       [
         "src/modules/contacts/ui/erase-dialog.tsx",
-        'hideSubmit={photos === null || photos === "reading"}',
+        'hideSubmit={photos === null || typeof photos === "string"}',
         "hideSubmit={false}",
       ],
     ],
@@ -1188,5 +1188,37 @@ export const BREAKS = [
     want: "signed out, and nothing says that it may have gone",
     edits: [[`${UI}/inbox-screen.tsx`, "{lost ? <p", "{!lost ? <p"]],
     check: [CARD_LOST, "signed out with a card lost"],
+  },
+  {
+    of: "E8",
+    name: "the end of the session reads as photos that cannot be read",
+    want: "nothing says to sign in again",
+    edits: [
+      [
+        "src/modules/contacts/ui/erase-photos.tsx",
+        "photos ? CONTACTS_COPY.erase.expired : C.failed",
+        "C.failed",
+      ],
+    ],
+    check: [
+      "src/modules/contacts/ui/erase-photos.test.tsx",
+      "the session ended, before the press or at it",
+    ],
+  },
+  {
+    of: "E8",
+    name: "after a lost erase the end of the session says that nothing was erased",
+    want: "says that nothing was erased, and nobody knows",
+    edits: [
+      [
+        "src/modules/contacts/ui/erase-dialog.tsx",
+        'list === "expired" && lostOn.current !== null ? null : list',
+        "list",
+      ],
+    ],
+    check: [
+      "src/modules/contacts/ui/erase-photos.test.tsx",
+      "an erase was lost, then the session ended",
+    ],
   },
 ];

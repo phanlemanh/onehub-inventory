@@ -119,7 +119,7 @@ export const BROWSER_BREAKS: Record<string, BrowserBreak> = {
     files: [
       [
         "src/modules/contacts/ui/erase-dialog.tsx",
-        'hideSubmit={photos === null || photos === "reading"}',
+        'hideSubmit={photos === null || typeof photos === "string"}',
         "hideSubmit={false}",
       ],
     ],

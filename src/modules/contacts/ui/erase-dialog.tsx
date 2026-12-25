@@ -30,7 +30,13 @@ import {
   type EraseStep,
   type Fate,
 } from "./erase-steps";
-import { ErasePhotos, NO_PHOTOS, saidOf, useReadSentPhotos } from "./erase-photos";
+import {
+  ErasePhotos,
+  NO_PHOTOS,
+  saidOf,
+  useReadSentPhotos,
+  type ShownPhotos,
+} from "./erase-photos";
 
 /** One send and, when its answer was lost, what the server said when asked (row 18f). */
 interface Sent {
@@ -120,9 +126,7 @@ export function EraseDialog({
   const pressed = useRef(false);
 
   const readSent = useReadSentPhotos();
-  const [photos, setPhotos] = useState<SentPhotos | null | "reading">(
-    readSent ? "reading" : NO_PHOTOS,
-  );
+  const [photos, setPhotos] = useState<ShownPhotos>(readSent ? "reading" : NO_PHOTOS);
   const [changed, setChanged] = useState<string | undefined>();
   const photosPart = useRef<HTMLDivElement>(null);
   const asked = useRef(0);
@@ -132,8 +136,10 @@ export function EraseDialog({
     if (!readSent) return NO_PHOTOS;
     const turn = ++asked.current;
     const list = await readSent(contactId);
-    if (turn === asked.current) setPhotos(list);
-    return list;
+    // «Chưa xoá được» is not said while an erase sent before may have gone through.
+    if (turn === asked.current)
+      setPhotos(list === "expired" && lostOn.current !== null ? null : list);
+    return list === "expired" ? null : list;
   }, [readSent, contactId]);
   useEffect(() => {
     if (!readSent) return;
@@ -163,7 +169,8 @@ export function EraseDialog({
   const samePhotos = async (): Promise<boolean> => {
     const list = await readPhotos();
     if (closed.current) return false;
-    if (list && photos && photos !== "reading" && saidOf(list) === saidOf(photos)) return true;
+    if (list && photos && typeof photos !== "string" && saidOf(list) === saidOf(photos))
+      return true;
     const check = await askErased();
     if (closed.current) return false;
     if (check === "erased") {
@@ -298,7 +305,7 @@ export function EraseDialog({
       slot="contact-erase"
       focusCancel
       missing={missing}
-      hideSubmit={photos === null || photos === "reading"}
+      hideSubmit={photos === null || typeof photos === "string"}
     >
       <ErasePhotos
         ref={photosPart}

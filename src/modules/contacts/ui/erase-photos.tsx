@@ -15,8 +15,10 @@ import { CONTACTS_COPY } from "./contacts-copy";
 
 const C = CONTACTS_COPY.erase.photos;
 
-/** Asks for the photos a contact sent; null when they could not be read, for any reason. */
-export type ReadSentPhotos = (contactId: string) => Promise<SentPhotos | null>;
+/** Asks for the photos a contact sent; «expired» once the session ended, null when they could not be read for any other reason. */
+export type ReadSentPhotos = (contactId: string) => Promise<SentPhotos | "expired" | null>;
+/** What the box knows of them. */
+export type ShownPhotos = SentPhotos | "reading" | "expired" | null;
 
 const ReadContext = createContext<ReadSentPhotos | null>(null);
 export function SentPhotosProvider({
@@ -47,7 +49,7 @@ export function ErasePhotos({
   onRetry,
   ref,
 }: {
-  photos: SentPhotos | null | "reading";
+  photos: ShownPhotos;
   changed?: string | undefined;
   onRetry: () => void;
   ref?: Ref<HTMLDivElement>;
@@ -67,19 +69,19 @@ export function ErasePhotos({
   );
 }
 
-function bodyOf(photos: SentPhotos | null | "reading", onRetry: () => void): ReactNode {
+function bodyOf(photos: ShownPhotos, onRetry: () => void): ReactNode {
   if (photos === "reading")
     return (
       <p role="status">
         <Working>{C.reading}</Working>
       </p>
     );
-  if (photos === null)
+  if (photos === null || photos === "expired")
     return (
       <div className="flex flex-wrap items-center gap-2">
         <p role="alert" className="flex items-center gap-1.5">
           <ImageOffIcon className="size-4 shrink-0 text-destructive" aria-hidden />
-          {C.failed}
+          {photos ? CONTACTS_COPY.erase.expired : C.failed}
         </p>
         <TouchTarget phoneOnly>
           <Button type="button" size="xs" variant="outline" onClick={onRetry}>

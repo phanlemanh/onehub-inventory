@@ -15,7 +15,7 @@ const scene = into(SCENES);
 
 const box = (page: Page) => page.getByRole("dialog");
 const erase = (page: Page) => box(page).getByRole("button", { name: "Xoá tên và số", exact: true });
-async function openBox(page: Page, name: string): Promise<void> {
+export async function openBox(page: Page, name: string): Promise<void> {
   await page.goto("/contacts");
   await page.getByRole("button", { name: `Việc với ${name}`, exact: true }).click();
   await page.getByRole("menuitem", { name: "Xoá tên và số" }).click();
@@ -100,7 +100,10 @@ scene(
         status ? route.fulfill({ status, json: { error: "x" } }) : route.abort(),
       );
       await openBox(lead, "[Tên] A");
-      await expect(box(lead)).toContainText("Chưa đọc được ảnh người này gửi.", SEEN);
+      await expect(box(lead)).toContainText(
+        status === 401 ? "phiên đăng nhập đã hết" : "Chưa đọc được ảnh người này gửi.",
+        SEEN,
+      );
       await expect(erase(lead), "erase before the list is read").toHaveCount(0);
       await box(lead).getByLabel("Ngày nhận yêu cầu").press("Enter");
       expect(await isErased(w, t.contact), "erase before the list is read").toBe(false);

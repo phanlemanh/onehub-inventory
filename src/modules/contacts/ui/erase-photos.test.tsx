@@ -49,6 +49,15 @@ describe("what the part says", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it("the session ended: that is said, and not that the photos cannot be read", () => {
+    const onRetry = vi.fn();
+    render(<ErasePhotos photos="expired" onRetry={onRetry} />);
+    expect(part()?.textContent).toContain(C.erase.expired);
+    expect(part()?.textContent).not.toContain(C.erase.photos.failed);
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
   it("none at all: nothing is drawn", () => {
     show(NONE);
     expect(document.body.textContent).toBe("");
@@ -206,6 +215,36 @@ describe("the box waits for the list", () => {
     expect(button()).toBeNull();
     expect(document.querySelector("img")).toBeNull();
     expect(part()?.textContent).toContain(C.erase.photos.failed);
+  });
+
+  it("the session ended, before the press or at it: said, the day stays, nothing is erased until they are back", async () => {
+    read.mockResolvedValue("expired");
+    checkErased.mockResolvedValue("unknown");
+    show();
+    await waitFor(() => expect(said(), "nothing says to sign in again").toContain(C.erase.expired));
+    expect(button()).toBeNull();
+    read.mockResolvedValue(SOME);
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    await ready();
+    const day = screen.getByLabelText<HTMLInputElement>(WORDS.requestedOn);
+    fireEvent.change(day, { target: { value: "2026-12-20" } });
+    read.mockResolvedValue("expired");
+    await press();
+    expect(said(), "nothing says to sign in again").toContain(C.erase.expired);
+    expect(said()).not.toContain(C.erase.photos.failed);
+    expect([button(), day.value, erase.mock.calls.length]).toEqual([null, "2026-12-20", 0]);
+  });
+
+  it("an erase was lost, then the session ended: it is not said that nothing was erased", async () => {
+    erase.mockResolvedValue({ kind: "refused", why: "fault" } as ContactErased);
+    checkErased.mockResolvedValue("unknown");
+    show();
+    await ready();
+    await press();
+    read.mockResolvedValue("expired");
+    await back();
+    expect(said(), "says that nothing was erased, and nobody knows").not.toContain(C.erase.expired);
+    expect(said()).toContain(C.erase.photos.failed);
   });
 
   it("neither the list nor the server answers: the way to read it again, and no word of a change", async () => {

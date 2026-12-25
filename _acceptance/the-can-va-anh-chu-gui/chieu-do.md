@@ -120,6 +120,8 @@
 | E2 | thêm | a card that stood there before counts as the lost one | «one sent before counts as the lost one» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | a lost message is forgotten once it is read, with its card still on the box | «pressed again it is a second message» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | the screen without a session says nothing of a lost card | «signed out, and nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E8 | thêm | the end of the session reads as photos that cannot be read | «nothing says to sign in again» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | after a lost erase the end of the session says that nothing was erased | «says that nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | xoá mà không hỏi lại danh sách ảnh | «erased on a list nobody saw» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E8 | thêm | có nút xoá khi chưa đọc được danh sách | «erase before the list is read» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |
