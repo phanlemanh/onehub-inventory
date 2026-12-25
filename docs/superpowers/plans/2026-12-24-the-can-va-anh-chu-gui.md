@@ -41,7 +41,7 @@
 - **The mark of the unit is taken before the text is built, and compared in the same transaction and again at the grant.** A price that changes in between makes the marks differ, so no lock on the unit is needed. The mark covers every column of the listing except `version`, `updated_at`, `last_confirmed_at` and `custom_fields`: a new column counts from the day it is added.
 - **The units of a card are rows of their own, `conversation_cards`** (message, position, unit, its text and mark), not columns of the message (coordinator, G-1912-662): ZL-8 sends several units in one message. In this row the database allows exactly one per message; ZL-8 lifts that one constraint.
 - **The person's own session writes the card's row,** in the transaction that places the message. `messaging_place_task` runs as the Zalo service's role, which may not touch the table; so that function stays as it is, and the unit is asked about before it is called.
-- **Asking about the unit once more when the message is let go is not decided.** It is a third narrow question of the service, and 0101 wants the owner's word for each. It is a task of its own (8b), nothing else leans on it, and it has a way without it.
+- **Asking about the unit once more when the message is let go is allowed** since 25/12, as the third narrow question of the service and no more than that question. It is a task of its own (8b).
 - **«Gửi lại» compares the text, not the mark.** Hours later the mark may differ for reasons the owner never sees.
 - **The reason about the unit is asked before ZL-2's `not-allowed`.** A unit handed to a colleague would otherwise say «not allowed», not «Bạn không còn giữ căn này». Every unit the person does not keep gets that same answer, one of another company and one that does not exist included, so the door tells nobody which units exist.
 - **The page loads a picture with `fetch`, not with `<img src>`.** Only then can the screen tell «no longer there» from «could not load», and the same bytes are redrawn when the person adds the photo.
@@ -80,7 +80,7 @@ Five photos, notes folder, `zl7-thu-anh/ket-qua.jsonl`. No sign-in, host `photo-
 
 ## Functions that run above the caller's rights
 
-The isolation suite lists every such function with the owner's approval, and a new one «needs the owner's word first» (`db/tests/cach-ly.sql`, case 19). This plan has three. They are a numbered question of their own, first in the message that presents the plan. «The plan is approved» without an answer to that question does not cover them. The ledger line of the answer is the reference the suite cites. They have nothing to do with the third question of the Zalo service (Task 8b), which the Mac Studio asks. All three belong to `quy_hang_identity`; none answers a name, a number or a price.
+The isolation suite lists every such function with the owner's approval, and a new one «needs the owner's word first» (`db/tests/cach-ly.sql`, case 19). This plan has four; the first three are below. They are a numbered question of their own, first in the message that presents the plan. «The plan is approved» without an answer to that question does not cover them. The ledger line of the answer is the reference the suite cites. They have nothing to do with the third question of the Zalo service (Task 8b), which the Mac Studio asks. All three belong to `quy_hang_identity`; none answers a name, a number or a price.
 
 | Function                     | Why the person's own rights are not enough                                                                    | Who can cause it to run                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -90,7 +90,7 @@ The isolation suite lists every such function with the owner's approval, and a n
 
 **With a no:** `app.photos_by_source` goes, and a photo used in a colleague's unit shows no mark. The two erase functions go together: the owner's Private photos then disappear only from units the person who erases keeps, AC-8 promises more than that, and the contract goes back to the owner before Task 1 writes the migration.
 
-Task 8b, with a yes, adds a fourth. The comparison at the press is **not** one of them: it runs with the person's own rights.
+Task 8b adds a fourth, `app.unit_card_refusal_at_grant`, with the owner's yes of 25/12 (ZL-8, question 5). The comparison at the press is **not** one of them: it runs with the person's own rights.
 
 ## Order
 
@@ -98,7 +98,7 @@ Task 8b, with a yes, adds a fourth. The comparison at the press is **not** one o
 | ---------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Part one**           | 1, 2, 3 → 4    | the owner approved this plan and answered on the three functions; 4 when NQ-B is in `main` (expected 26/12) |
 | **Part two** · Ground  | 5              | ZL-5 is in grading and the coordinator gave the commit                                                      |
-| Concept, service, data | 6, 7 → 8 → 8b  | after 5; 6 and 7 side by side; 8b waits for the owner's word                                                |
+| Concept, service, data | 6, 7 → 8 → 8b  | after 5; 6 and 7 side by side; 8b in the same draft of 081                                                  |
 | Doors                  | 9              | after 8                                                                                                     |
 | Screens                | 5b, 10, 11, 12 | 5b after 4 and 5; 10 after 9, then 11 (same files); 12 after 5b and 9, beside them                          |
 | Proof                  | 13 → 13b → 14  | after 12; 13b when ZL-3 and ZL-5 are in `main`; 14 waits for the owner's trial                              |
@@ -114,6 +114,15 @@ Each from its last body on the final branch of ZL-5, compared with `main` in Tas
 | `app.messaging_store_message(uuid, jsonb)` | ZL-3 (074)                   | keeps the two addresses and the caption of a photo, draws the source key. 074 keeps messages older than 30 days of a conversation saved as a contact: a copy of 072 would lose that silently                                                                                             |
 | constraint `conversation_entries_text`     | ZL-3 (`assign`, `confirm`)   | stays as it is; the new columns get constraints of their own                                                                                                                                                                                                                             |
 | **Not written again**                      |                              | `messaging_place_task`, `messaging_follow_contact`, `messaging_service_report`, `messaging_tidy`, `messaging_attach`                                                                                                                                                                     |
+
+**The helpers of 076 whose first argument is now the company** (draft of ZL-5 at `ccc900b3f`, coordinator 25/12): `messaging_kept(uuid, uuid, timestamptz)`, `messaging_sides(uuid, uuid, timestamptz)`, `messaging_numbers(uuid, uuid)`, `contact_number_ids(uuid, uuid, text)`, `messaging_asked_sides`. **No line of this row calls one of them:** neither 080, the draft of 081, its tests, nor a task below. Four places lean on them through a function of ZL-3 or ZL-5, and Task 5 looks at each:
+
+| Place                                                          | Through                                                                                   | What to look at                                                        |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Task 8b, `messaging_refusal` written again                     | its body in 079, which asks about locks and first messages                                | copy the calls as they stand, company first; compare again in Task 13b |
+| Task 8, `messaging_store_message` written again                | its body in 074; a saved conversation keeps messages older than 30 days                   | the same                                                               |
+| Task 8, the photos of an erased contact                        | the branch «erased» of `messaging_follow_contact`                                         | which conversations it deletes, a merged contact's included            |
+| Tasks 8, 9, test data: a conversation of ZL-3 that can be sent | the lock: an owner merged into another, or a changed number, is locked until it is opened | `hop-thu-world.ts` of that branch makes the conversations, not our SQL |
 
 In TypeScript the same holds for `placeTask`, `sendMessage`, `readConversation`, `ENTRY` and `entryView`, `Written`, `NotSentReason`, `WriteBox`, `Entry`, and the `again` of ZL-5, which «Gửi lại» of a card goes through.
 
@@ -339,11 +348,12 @@ create table conversation_photos (
   added_by uuid not null, added_at timestamptz not null default now(),
   unique (photo_id)                       -- entry: on delete cascade; both foreign keys carry company_id
 );
-app.unit_card_mark(p_company uuid, p_listing uuid) returns text           -- invoker's rights; md5 over the unit
--- The one rule, with the rights of who asks. Execute: quy_hang_app; Task 8b adds quy_hang_identity.
+app.unit_card_mark(p_company uuid, p_listing uuid) returns text           -- invoker's rights; two md5 side by side: the listing's row, then the rest
+-- The one rule of the press, with the rights of who asks. Execute: quy_hang_app alone.
 app.unit_card_refusal(p_company uuid, p_user uuid, p_contact uuid, p_listing uuid, p_mark text) returns text
   -- unit-not-kept: not in p_user's name, or p_user is no working member with the role ListAgent (company_members, asked now)
   -- null, or the first of: unit-not-kept, unit-not-theirs, unit-not-active, unit-not-ready, unit-changed
+  -- calls unit_card_listing_refusal of Task 8b first
 -- «No longer there»: the app role may update this one column, of a photo line it can read, from null only.
 grant update (picture_gone_at) on conversation_entries to quy_hang_app;
 -- After erased_at of a contact is set, at once and not at the commit. Definer, owner quy_hang_identity.
@@ -357,7 +367,7 @@ app.erase_photos_by_source(...)               -- the body of 080, and what stays
 app.listing_photos_go_with_listing() returns trigger -- after removed_at of a listing is set; the rights of who runs it
 ```
 
-The mark covers the listing's row, its pending unit, its catalog unit and the names of its project. One thing the text can show is outside it: the kind of a waiting unit guessed from the catalog units around it. The text and its digest are made anew at the press, so only a catalog load within the minute of Task 8b could slip through; that is written down, not solved. Row rules of `conversation_cards`: read when the line can be read; insert when the line is an outgoing one this person wrote in this same transaction and they keep the unit and hold `ListAgent`; no update, no delete by any role, so a card goes only with its line. Row rules of `conversation_photos`: read when the line can be read; insert when the person has `addPhotoFromConversation`, keeps the photo's unit, is `added_by` themselves, and the photo's `source_key` is the line's `photo_key`; no update, no delete. The columns of an incoming line are written by the service's function alone.
+The mark covers the listing's row, its pending unit, its catalog unit and the names of its project. One thing the text can show is outside it: the kind of a waiting unit guessed from the catalog units around it. The text and its digest are made anew at the press, so only what changes in the catalog within the minute of Task 8b slips through; that is written down, not solved. Row rules of `conversation_cards`: read when the line can be read; insert when the line is an outgoing one this person wrote in this same transaction and they keep the unit and hold `ListAgent`; no update, no delete by any role, so a card goes only with its line. Row rules of `conversation_photos`: read when the line can be read; insert when the person has `addPhotoFromConversation`, keeps the photo's unit, is `added_by` themselves, and the photo's `source_key` is the line's `photo_key`; no update, no delete. The columns of an incoming line are written by the service's function alone.
 
 **The photos go in a trigger of their own on `contacts`,** `app.contact_photos_erased`, not in `messaging_follow_contact`: that function runs as the Zalo service's role, and 0101 lists every function the role may call. The new trigger fires when the erase statement ends; ZL-2's fires at the commit, so ours always comes first. For exactly the conversations ZL-2's and ZL-3's branch «erased» will delete (`contact_id` is the person, or no contact and `saved_contact` is the person): lock their photo lines `for update`, then in a **second** statement read the keys and call `app.erase_photos_by_source(company, keys, app.user_id)`. The lock waits for a colleague's add in flight (its foreign key holds the line) and keeps a new one out until the commit; the second statement then sees that photo (Review Focus 1). A test holds the two lists of conversations equal. **That list is read too early for one case:** a conversation a look-up moves to this person after our trigger ran is deleted by ZL-2's trigger at the commit, and its photos would stay with nothing pointing at them. So the erase of photos must also cover what ZL-2's trigger really deletes. How is settled in Step 4 against the final `messaging_follow_contact`; Step 2 has the case that decides it.
 
@@ -371,15 +381,25 @@ The mark covers the listing's row, its pending unit, its catalog unit and the na
 
 ### Task 8b: Asking about the unit once more when the message is let go
 
-**Waits for the owner's word** (0101; G-1912-663). The question is put to the owner once for this row and ZL-8, by the Mac Studio, on 25/12; the coordinator passes the answer on. No code, SQL or test of this task before that, and no other task leans on it. Serves the second half of E3. Depends on 8. `independent: false`
+**The owner said yes** (25/12, 20:55, with the scope of ZL-8, question 5; passed on by the Mac Studio, #243, and the coordinator). Word for word in `decisions.jsonl`; compared with the record of ZL-8 when that is on GitHub. **What it covers:** the service asks one thing, whether the units in this message are still as they were at the press, and gets yes or no with one reason of a closed list. The service reads no unit, price, owner or catalog. One more function for the service, a column or a right goes back to the owner. Serves the second half of E3. Depends on 8. `independent: false`
 
 What it is for: a message with a card waits at most 60 seconds after the press (`messaging_tidy`). In that minute the price can change, or the unit can go to a colleague.
 
-- **With a yes:** `app.unit_card_refusal_at_grant(p_entry uuid) returns text`, definer, owner `quy_hang_identity`, execute for `quy_hang_messaging` alone; it gets the column rights `unit_card_refusal` needs (listings, owners, pending and catalog units, written out in the migration), reads the card's row, asks `unit_card_refusal`, and answers a reason or nothing, never a value of the unit. `messaging_refusal` asks it first at the grant. The service's role still has no right on `conversation_cards`. Decision 0101 gets the third question, with the owner's words. Tests: the five events after the press, each «Chưa đi» with its reason and 0 offers sent; the answer to the service holds 0 values of the unit; ZL-5's cases unchanged.
-- **With a no:** the unit is asked about at the press alone, and this task is dropped. **What it costs:** a price or a holder that changes within the at most 60 seconds between the press and Zalo no longer stops that message; the owner reads the card exactly as the person saw it when pressing. What ZL-2 asks at the grant stays: someone who no longer keeps any unit of this owner sends nothing. One more thing slips through in that minute: a list agent made team lead right after the press, since a team lead may send. No code of Tasks 8, 9 or 10 changes. But AC-3 and five cells of E3 promise the second check, so the contract then changes, and that needs the owner's approval first.
-- **Not chosen as the way without it:** a trigger on the unit that takes back waiting messages. It asks the service nothing new, but every change of a unit, its building or its project would then reach into the inbox, for the same minute.
+```sql
+-- The half of the rule that stands on the listing, its owners and the members alone; the rights of who asks.
+app.unit_card_listing_refusal(p_company uuid, p_user uuid, p_contact uuid, p_listing uuid, p_mark text) returns text
+-- The one question. Definer, owner quy_hang_identity, execute for quy_hang_messaging alone. Every card of the message, by position.
+app.unit_card_refusal_at_grant(p_company uuid, p_user uuid, p_contact uuid, p_entry uuid) returns text
+  -- null, or one of: unit-not-kept, unit-not-theirs, unit-not-active, unit-not-ready, unit-changed
+grant select (company_id, entry_id, position, listing_id, mark) on conversation_cards to quy_hang_identity; -- not its text
+```
 
-- [ ] **Step 1:** Write the owner's answer, word for word, into `decisions.jsonl` and the decision page. **Step 2:** Yes → failing tests, the function, `messaging_refusal` from its last body; in 081 while that is still a draft, else in a migration of its own with a number from the coordinator. No → tell the coordinator the contract has to change, and change it only after the owner approved. **Step 3: Commit** `feat(db): stop a message whose unit changed after the press`
+- **No role gains a right on the catalog.** The five events of AC-3 stand on `listings`, `listing_owners` and `company_members`, which `quy_hang_identity` reads since 002, 028 and 038. The whole mark also covers the catalog, the waiting unit and the project, and that role does not read those. So a mark is two digests side by side, 64 characters: the listing's row first, the rest second. The grant compares the first, the press both. A code or a project name that changes within the at most 60 seconds no longer stops the message; written down as a limit.
+- **One rule, not two.** `unit_card_refusal` of the press calls `unit_card_listing_refusal`, then adds what needs the other tables: no code → `unit-not-ready`, the second digest → `unit-changed`.
+- **`messaging_refusal` asks it only at the grant:** `p_kind = 'send-text'` and `p_task` is given (073 has that parameter, the press leaves it out), before ZL-2's `not-allowed`. Its last body comes from the branch of ZL-5. The reasons are plain text in the tables, no list in a constraint to widen; `messaging_service_work` passes them through and is not copied. In TypeScript `NotSentReason` and its sentences gain the five.
+- **ZL-8 uses the same function:** it already walks every card of the message.
+
+- [ ] **Step 1:** The owner's answer into the decision page (0106) and, as the third question, into 0101. **Step 2: Failing tests:** the five events after the press, each «Chưa đi» with its reason and 0 offers sent; nothing happened → sent; the card of another company or of another message → `null`, and nothing about it said; the answer to the service holds 0 values of the unit; the service's role: 42501 on `conversation_cards`, `listings`, `listing_owners`, the catalog, and on `unit_card_listing_refusal`; the app role: 42501 on the new question; the list of functions the service may call grows by exactly this one; ZL-5's cases unchanged. Breaks: the question left out of `messaging_refusal`; its company filter; the first digest. **Step 3:** Implement, in 081 while that is a draft. **Step 4: Commit** `feat(db): stop a message whose unit changed after the press`
 
 ### Task 9: The doors
 
