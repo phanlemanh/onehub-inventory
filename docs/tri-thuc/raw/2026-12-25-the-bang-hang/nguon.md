@@ -5,5 +5,5 @@ luc: 2026-12-25
 ai: Phan Le Manh
 ---
 
-- `kiem-ke.md` 2a7dc751a53f64c87a7d114d2a78de3c6dd827da
+- `kiem-ke.md` a6a7f851753ba892225e7412cada9e7f9221af6f
 - `loi-chu-kho.md` fde91f41cd66f9651eb267402ebcc70f5e9659a8
