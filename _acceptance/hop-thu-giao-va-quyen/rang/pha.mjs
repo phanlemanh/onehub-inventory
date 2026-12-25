@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { broken, functionOf, replaceOnce } from "./di-tru.ts";
 import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
 import { BREAKS } from "./pha-bang.mjs";
+import { assertionsWith, fellOver, misread } from "./sap.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const RANG = "_acceptance/hop-thu-giao-va-quyen/rang";
@@ -83,6 +84,7 @@ function fit() {
       for (const [fn, from, to] of functions)
         bodies.set(fn, replaceOnce(bodies.get(fn) ?? functionOf(ROOT, fn), from, to, fn));
     });
+  for (const said of misread()) misfits.push(`sap.ts takes this for the other kind: ${said}`);
   for (const line of misfits) console.error(line);
   const all = BREAKS.length + Object.keys(BROWSER_BREAKS).length;
   console.log(`${all - misfits.length}/${all} breaks fit the code that runs`);
@@ -114,9 +116,15 @@ function red({ name, want, check: [file, only] }, dir, env) {
     cwd: dir,
     env,
   });
-  if (r.status !== 0 && saidRed(r.out).includes(want)) {
+  const pinned = r.status === 0 ? [] : assertionsWith(r.out, want);
+  if (pinned.some((said) => !fellOver(said))) {
     console.log(`${name}: red with «${want}»`);
     return true;
+  }
+  if (pinned.length > 0) {
+    console.error(`${name}: THE PRODUCT FELL OVER, «${fellOver(pinned[0])}»: this break proves nothing`);
+    console.error(pinned[0]);
+    return false;
   }
   const ran = /Tests\s+.*\b\d+ (passed|failed)/.test(r.out);
   const said = r.status === 0 ? "STAYED GREEN" : `red without «${want}»`;
