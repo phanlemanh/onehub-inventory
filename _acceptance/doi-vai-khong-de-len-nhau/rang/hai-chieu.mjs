@@ -1,11 +1,13 @@
 // The red direction of each measure: breaks the rule one way at a time in a COPY of the tree, runs the measure there and
-// asks for its named message. Never run on the tree itself: the copy is named on the command line.
+// asks for its named message among the errors thrown (nem.mjs). Never run on the tree itself: the copy is named on the command line.
 //   node hai-chieu.mjs <folder of the copy> [name of a break …]
 // E7 breaks copies of the text inside its own test, so it is not here.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { misread, reasonOf } from "./nem.mjs";
 
 const RULE = "src/modules/identity/members.ts";
 const DOOR = "src/modules/identity/members-http.ts";
@@ -70,6 +72,11 @@ const BREAKS = {
   ],
 };
 
+const wrongly = misread();
+if (wrongly.length > 0) {
+  console.error(`nem.mjs no longer reads what was thrown:\n${wrongly.join("\n")}`);
+  process.exit(2);
+}
 const [copy, ...only] = process.argv.slice(2);
 const own = realpathSync(fileURLToPath(new URL("../../..", import.meta.url)));
 if (!copy || realpathSync(copy) === own) {
@@ -113,9 +120,11 @@ for (const name of only.length > 0 ? only : Object.keys(BREAKS)) {
   }
   // Nothing measured is not a red direction, whatever the exit code.
   if (/0 passed, \d+ declared/.test(run.stderr)) console.log(run.stderr.slice(-600));
-  const red = run.status === 1 && `${run.stdout}${run.stderr}`.includes(says);
+  const why = reasonOf(run.stdout, says);
+  const red = run.status === 1 && why === "red";
+  if (!red) console.log(run.stdout.split("\n").filter((l) => l.startsWith("THROWN")).join("\n") || "nothing thrown");
   if (!red) wrong += 1;
-  console.log(`${red ? "red as asked" : "NOT RED"} · ${name} · ${measure} exit ${run.status} · «${says}»`);
+  console.log(`${red ? "red as asked" : why === "fell" ? "BROKEN CODE" : "NOT RED"} · ${name} · ${measure} exit ${run.status} · «${says}»`);
 }
 if (only.length === 0) {
   const same = execFileSync("diff", ["-rq", join(own, "src"), join(copy, "src")], { encoding: "utf8" });

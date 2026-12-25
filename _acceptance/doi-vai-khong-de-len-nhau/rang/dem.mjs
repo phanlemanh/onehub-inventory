@@ -4,6 +4,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 
+import { marked, messagesIn } from "./nem.mjs";
+
 const RULE = "tests/db/doi-vai-khong-de.db.test.ts";
 const HTTP = "src/modules/identity/members-http.test.ts";
 const SPEC = "tests/e2e-db/doi-vai-khong-de.spec.ts";
@@ -63,6 +65,7 @@ mkdirSync(OUT, { recursive: true });
 
 const wrong = [];
 let notMeasured = false;
+const tell = (messages) => messages.flatMap(marked).forEach((line) => console.log(line));
 
 function vitest({ file, config, names, least }) {
   const report = `${OUT}/${id}-${process.pid}.json`;
@@ -79,6 +82,7 @@ function vitest({ file, config, names, least }) {
   );
   rmSync(report, { force: true });
   if (cases.some((c) => c.failureMessages.some((m) => m.includes(NOT_MEASURED)))) notMeasured = true;
+  tell(cases.flatMap((c) => c.failureMessages));
   const passed = (list) => list.filter((c) => c.status === "passed").length;
   for (const name of names ?? []) {
     const named = cases.filter((c) => c.title.startsWith(name));
@@ -102,6 +106,7 @@ function browser({ file, sizes, cases, grep, pictures }) {
   // eslint-disable-next-line no-control-regex
   const text = `${stdout}\n${stderr}`.replace(/\u001b\[[0-9;]*m/g, "");
   console.log(text.split("\n").filter((l) => l.trim() && !l.includes("[WebServer]")).join("\n"));
+  tell(messagesIn(text));
   const count = (word) =>
     Number(text.match(new RegExp(`^\\s+(\\d+) ${word}\\b`, "m"))?.[1] ?? 0);
   if (status !== 0) wrong.push(`${file}: Playwright exited ${status}`);

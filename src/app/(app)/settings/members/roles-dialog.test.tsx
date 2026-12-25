@@ -197,11 +197,46 @@ describe("hộp đổi vai — a save that did not go through", () => {
     expect(banner(), "đã lưu xong mà còn dải báo chưa đổi được").toBeNull();
   });
 
+  it("the boxes take no choice while a save is on its way, and take one again after a refusal", async () => {
+    const answers: ((r: Response) => void)[] = [];
+    const { dialog, box, save, sent, onRoles, onSaved } = open(
+      () => new Promise((ok) => answers.push(ok)),
+    );
+    fireEvent.click(box("BuyerAgent"));
+    const space = (role: "ListAgent" | "TeamLead") => {
+      fireEvent.keyDown(box(role), { key: " " });
+      fireEvent.keyUp(box(role), { key: " " });
+    };
+    // The key works before the save, so what follows is the lock and not a key nobody hears.
+    space("TeamLead");
+    expect(box("TeamLead").getAttribute("aria-checked")).toBe("true");
+    space("TeamLead");
+    save();
+    fireEvent.click(box("ListAgent"));
+    expect(box("ListAgent").getAttribute("aria-checked"), "bỏ được vai bằng chuột").toBe("true");
+    space("ListAgent");
+    expect(box("ListAgent").getAttribute("aria-checked"), "bỏ được vai bằng phím").toBe("true");
+    answers[0]!(Response.json({ error: "server-error" }, { status: 500 }));
+    await waitFor(() => expect(within(dialog).getByText(MEMBERS_COPY.failed)).toBeTruthy());
+    expect(box("BuyerAgent").getAttribute("aria-checked"), "lưu hỏng thì mất lựa chọn").toBe(
+      "true",
+    );
+    space("ListAgent");
+    expect(box("ListAgent").getAttribute("aria-checked")).toBe("false");
+    save("Thử lại");
+    answers[1]!(Response.json({ ok: true }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(sent().at(-1)).toEqual({ seen: ["ListAgent"], roles: ["BuyerAgent"] });
+    expect(onRoles).toHaveBeenCalledWith(["BuyerAgent"]);
+  });
+
   it("opened again while the first save is on its way: a second one is not sent until the answer comes", async () => {
     const { answers } = await closedWhileSaving();
     reopen();
     const again = within(screen.getByRole("dialog"));
-    fireEvent.click(again.getByRole("checkbox", { name: LABELS.roles.TeamLead }));
+    const lead = again.getByRole("checkbox", { name: LABELS.roles.TeamLead });
+    fireEvent.click(lead);
+    expect(lead.getAttribute("aria-checked"), "nhận lần bấm sẽ mất khi lưu xong").toBe("false");
     const button = again.getByRole<HTMLButtonElement>("button", { name: MEMBERS_COPY.saving });
     expect(button.disabled).toBe(true);
     fireEvent.submit(button.form!);

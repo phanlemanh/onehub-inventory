@@ -209,9 +209,9 @@ test("doi-vai-bi-tu-choi: the later save is told, shows the new roles, and saves
 
   // Pressed again with nothing chosen: nothing is sent, and the screen does not say the roles changed.
   await save(d).click();
-  await expect(d.getByText(MEMBERS_COPY.rolesStale)).toBeVisible();
   await page.waitForTimeout(500);
   expect(requests, "nói đã đổi vai mà không đổi gì").toHaveLength(1);
+  await expect(d.getByText(MEMBERS_COPY.rolesStale)).toBeVisible();
   await expect(page.getByText(MEMBERS_COPY.rolesChanged(PERSON))).toHaveCount(0);
 
   await box(d, "BuyerAgent").check();
@@ -280,9 +280,8 @@ test("doi-vai-danh-sach-cham: before the list is read again the next dialog hold
 
   await box(d, "TeamLead").check();
   await save(d).click();
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1]?.seen, "bộ vai đã thấy đổi theo danh sách đọc ngầm").toEqual(["ListAgent"]);
   await expect(d.getByText(MEMBERS_COPY.rolesStale)).toBeVisible();
-  expect(requests.at(-1)?.seen, "bộ vai đã thấy đổi theo danh sách đọc ngầm").toEqual([
-    "ListAgent",
-  ]);
   expect(await stored(t)).toEqual(["BuyerAgent"]);
 });

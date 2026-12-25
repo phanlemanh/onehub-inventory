@@ -229,6 +229,14 @@ describe("vai", () => {
     expect((await put(["ListAgent", "TeamLead"])).ok).toBe(true);
     // cùng bộ vai khác thứ tự không ghi dòng
     expect((await put(["TeamLead", "ListAgent"])).ok).toBe(true);
+    // The door answers an unchanged set by itself; the function and the trigger under it add no line either.
+    for (const roles of [
+      ["ListAgent", "TeamLead"],
+      ["TeamLead", "ListAgent"],
+    ])
+      await committed(w, "CA", w.A, (c) =>
+        c.query("select app.member_set_roles($1, $2)", [w.id.LA, roles]),
+      );
     expect(await since(w, after)).toEqual([]);
   });
 

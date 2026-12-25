@@ -53,7 +53,7 @@ evals:
     layer: backend-effect
     chay_rieng: true
     paths: [src/modules/identity/**, src/app/api/v1/members/**, tests/db/moi-nguoi.db.test.ts, tests/db/doi-vai-khong-de.db.test.ts, tests/db/nhat-ky-quan-tri.db.test.ts, tests/db/bang-quyen-api.db.test.ts, _acceptance/doi-vai-khong-de-len-nhau/rang/**, db/migrations/050_go_thanh_vien.sql]
-    expected: "exit 0; quản trị cuối cùng bỏ vai → 409 'last-admin'; cùng việc ấy với bộ vai đã thấy đã cũ → 409 'conflict'; người sàn khác và người đã gỡ → 404 'not-member'; ba vai còn lại → 403; không dòng nào đổi; quản trị bị bỏ quyền ngay trước khi có khoá → 403, không phải 404 hay 409; các ca đổi vai sẵn có của ba tệp bài cũ và của members-http.test.ts xanh, chỉ thêm bộ vai đã thấy vào thân gửi và câu đọc vai vào cơ sở dữ liệu giả. Chiều đỏ: bản trả 'conflict' cho người sàn khác thì ca in 'người ngoài sàn bị lộ là đã đổi vai'"
+    expected: "exit 0; quản trị cuối cùng bỏ vai → 409 'last-admin'; cùng việc ấy với bộ vai đã thấy đã cũ → 409 'conflict'; người sàn khác và người đã gỡ → 404 'not-member'; ba vai còn lại → 403; không dòng nào đổi; quản trị bị bỏ quyền ngay trước khi có khoá → 403, không phải 404 hay 409; các ca đổi vai sẵn có của ba tệp bài cũ và của members-http.test.ts xanh, chỉ thêm bộ vai đã thấy vào thân gửi, câu đọc vai vào cơ sở dữ liệu giả, và phép gọi thẳng app.member_set_roles ở hai tệp bài cũ (người của sàn khác vẫn bị từ chối; cùng bộ vai không thêm dòng nhật ký). Chiều đỏ: bản trả 'conflict' cho người sàn khác thì ca in 'người ngoài sàn bị lộ là đã đổi vai'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-7
