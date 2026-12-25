@@ -252,6 +252,15 @@ export function RolesDialog({
   const [errors, setErrors] = useState<{ roles?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
+  // The dialog can be closed while the save is on its way: its refusal is then said in the screen banner, never lost.
+  const openNow = useRef(open);
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
+  function refuse(why: { roles?: string; form?: string }) {
+    if (openNow.current) setErrors(why);
+    else notify("screen", { message: COPY.rolesNotSaved(member.name) });
+  }
 
   async function submit() {
     if (!roles.length) {
@@ -281,17 +290,17 @@ export function RolesDialog({
           setSeen(answer.roles);
           setRoles(answer.roles);
           setStale(true);
-          setErrors({ roles: COPY.rolesStale });
+          refuse({ roles: COPY.rolesStale });
           onRoles(answer.roles);
         } else if (answer.error === "last-admin")
-          setErrors({ roles: COPY.lastAdmin(labels.companyAdmin) });
-        else setErrors({ form: COPY.failed });
+          refuse({ roles: COPY.lastAdmin(labels.companyAdmin) });
+        else refuse({ form: COPY.failed });
       } else if (res.status === 403) {
         refusal.refused();
-        setErrors({ form: FRAME_COPY.refusedAction });
-      } else setErrors({ form: COPY.failed });
+        refuse({ form: FRAME_COPY.refusedAction });
+      } else refuse({ form: COPY.failed });
     } catch {
-      setErrors({ form: COPY.failed });
+      refuse({ form: COPY.failed });
     } finally {
       setBusy(false);
     }
@@ -332,7 +341,16 @@ export function RolesDialog({
       formError={errors.form}
       refused={refusal.is}
     >
-      <RolePicker value={roles} onChange={setRoles} labels={labels} error={errors.roles} />
+      <RolePicker
+        value={roles}
+        onChange={(next) => {
+          setRoles(next);
+          // The sentence speaks of the boxes as they were: it goes with the first new choice.
+          setErrors(({ form }) => (form ? { form } : {}));
+        }}
+        labels={labels}
+        error={errors.roles}
+      />
     </FormDialog>
   );
 }

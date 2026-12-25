@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { notify } from "@/components/templates/notify";
 import { label } from "@/modules/company-config";
 
 import { MEMBERS_COPY } from "./copy";
@@ -12,6 +13,7 @@ import type { Member, MembersLabels } from "./members-screen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("sonner", () => ({ toast: vi.fn() }));
+vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 
 const ADMIN = label("CompanyAdmin");
 const LABELS: MembersLabels = {
@@ -50,6 +52,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.mocked(notify).mockClear();
 });
 
 function open(answer: () => Promise<Response>) {
@@ -88,6 +91,38 @@ describe("hộp đổi vai — a save that did not go through", () => {
     const request = { seen: ["ListAgent"], roles: ["ListAgent", "BuyerAgent"] };
     expect(sent()).toEqual([request, request]);
     expect(onRoles).toHaveBeenCalledWith(["ListAgent", "BuyerAgent"]);
+  });
+
+  it("refused after the dialog was closed: said outside it, and the row still gets the roles held now", async () => {
+    let answer = (_: Response) => {};
+    const { dialog, box, save, onRoles, onSaved } = open(() => new Promise((r) => (answer = r)));
+    fireEvent.click(box("BuyerAgent"));
+    save();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    answer(Response.json({ error: "conflict", roles: ["TeamLead"] }, { status: 409 }));
+    await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+    expect(notify).toHaveBeenCalledWith("screen", {
+      message: MEMBERS_COPY.rolesNotSaved(MEMBER.name),
+    });
+    expect(onRoles).toHaveBeenCalledWith(["TeamLead"]);
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("changed meanwhile: the sentence goes with the first new choice, and comes back when nothing is chosen", async () => {
+    const { dialog, box, save, sent } = open(async () =>
+      Response.json({ error: "conflict", roles: ["TeamLead"] }, { status: 409 }),
+    );
+    fireEvent.click(box("BuyerAgent"));
+    save();
+    await waitFor(() => expect(within(dialog).getByText(MEMBERS_COPY.rolesStale)).toBeTruthy());
+    expect(notify).not.toHaveBeenCalled();
+    fireEvent.click(box("BuyerAgent"));
+    expect(within(dialog).queryByText(MEMBERS_COPY.rolesStale)).toBeNull();
+    fireEvent.click(box("BuyerAgent"));
+    save();
+    expect(within(dialog).getByText(MEMBERS_COPY.rolesStale)).toBeTruthy();
+    expect(sent()).toHaveLength(1);
   });
 
   it("a refusal it does not know says the save failed, not that an admin is needed", async () => {

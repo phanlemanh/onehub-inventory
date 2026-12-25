@@ -40,7 +40,7 @@ const MEASURES = {
     { file: "tests/db/bang-quyen-api.db.test.ts", config: DB, least: 6 },
     { file: "tests/db/nhat-ky-quan-tri.db.test.ts", config: DB, least: 22 },
   ],
-  E7: [{ file: "tests/doi-vai-mot-cho-goi.test.ts", least: 2 }],
+  E7: [{ file: "tests/doi-vai-mot-cho-goi.test.ts", least: 3 }],
   // The pictures E8 looks at: the dialog right after the refused save, light and dark.
   anh: [
     { file: SPEC, sizes: ["360", "1440"], cases: 2, grep: "doi-vai-bi-tu-choi", pictures: true },

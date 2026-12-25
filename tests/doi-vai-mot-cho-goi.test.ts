@@ -70,6 +70,23 @@ describe("doi-vai-khong-de-len-nhau · one way to change roles", () => {
     expect(problems(product)).toEqual([]);
   });
 
+  it("cung-khoa: the server waits on the very lock of the database function, or a removal could slip in between", () => {
+    const newest = readdirSync("db/migrations")
+      .filter((f) => f.endsWith(".sql"))
+      .sort()
+      .map((f) => readFileSync(join("db/migrations", f), "utf8"))
+      .findLast((t) => /create (or replace )?function app\.member_set_roles\(/i.test(t));
+    const own = newest?.slice(newest.search(/function app\.member_set_roles\(/i));
+    const theirs = own?.match(/pg_advisory_xact_lock\(hashtext\('([^']+)' \|\| (\w+)::text\)\)/);
+    expect(theirs?.[1], "không đọc được khoá của hàm").toBeTruthy();
+    expect(own!.slice(0, own!.indexOf(theirs![0])), "khoá theo sàn khác").toMatch(
+      new RegExp(`${theirs![2]}\\s+uuid\\s*:=\\s*app\\.current_company_id\\(\\)`),
+    );
+    expect(product[RULE], "khoá khác khoá của hàm").toContain(
+      `pg_advisory_xact_lock(hashtext('${theirs![1]}' || app.current_company_id()::text))`,
+    );
+  });
+
   it("chieu-do: a second caller, no caller and a server that reads the roles seen itself are each named", () => {
     const elsewhere = "src/modules/identity/roles.ts";
     expect(

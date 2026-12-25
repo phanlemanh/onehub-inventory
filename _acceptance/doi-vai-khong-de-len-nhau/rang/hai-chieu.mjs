@@ -3,7 +3,7 @@
 //   node hai-chieu.mjs <folder of the copy> [name of a break …]
 // E7 breaks copies of the text inside its own test, so it is not here.
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -76,6 +76,11 @@ if (!copy || realpathSync(copy) === own) {
   console.error("name the folder of a copy of the tree, never the tree itself");
   process.exit(2);
 }
+// The browser setup asks git what changed under _acceptance/: in a bare copy it stops before any case runs.
+if (!existsSync(join(copy, ".git"))) {
+  console.error("the copy is no git tree: make it with git worktree add");
+  process.exit(2);
+}
 const unknown = only.filter((name) => !Object.hasOwn(BREAKS, name));
 if (unknown.length > 0) {
   console.error(`no such break: ${unknown.join(", ")}`);
@@ -106,6 +111,8 @@ for (const name of only.length > 0 ? only : Object.keys(BREAKS)) {
   } finally {
     for (const f of files) writeFileSync(join(copy, f), before[f]);
   }
+  // Nothing measured is not a red direction, whatever the exit code.
+  if (/0 passed, \d+ declared/.test(run.stderr)) console.log(run.stderr.slice(-600));
   const red = run.status === 1 && `${run.stdout}${run.stderr}`.includes(says);
   if (!red) wrong += 1;
   console.log(`${red ? "red as asked" : "NOT RED"} · ${name} · ${measure} exit ${run.status} · «${says}»`);
