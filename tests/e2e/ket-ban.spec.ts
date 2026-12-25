@@ -234,7 +234,6 @@ test("a brokerage that is not connected, and a role that may not look up, see no
 test("the column: six words, a dash for the others, and nobody is asked about", async ({
   page,
 }) => {
-  test.skip(phone(page), "below 768 the list is cards");
   const got = await answer(page);
   await page.goto("/contacts?role=ListAgent&zalo=column");
   await regionReady(page);
@@ -261,9 +260,8 @@ test("the «…» of a contact with no lookup left: the reason in place of the l
     await regionReady(page);
     await pageReady(page);
     const name = nameOf("Seller", "01");
-    const row = phone(page)
-      ? page.locator('[data-slot="phone-card"]').filter({ hasText: name })
-      : page.getByRole("row").filter({ hasText: name });
+    // The contacts are a table at every width: only the units become cards on a phone.
+    const row = page.getByRole("row").filter({ hasText: name });
     await row.locator('[data-slot="row-actions"]').first().click();
     const menu = page.getByRole("menu");
     const line = menu.getByRole("menuitem", { name: why, exact: true });

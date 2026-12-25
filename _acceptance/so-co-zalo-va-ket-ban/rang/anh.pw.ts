@@ -342,7 +342,7 @@ for (const [width, height] of [
         await more.click();
       } else
         await page
-          .locator('[data-slot="phone-card"]')
+          .getByRole("row")
           .filter({ hasText: "[Tên] Chủ 52" })
           .locator('[data-slot="row-actions"]')
           .click();
