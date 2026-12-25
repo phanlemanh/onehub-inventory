@@ -599,27 +599,98 @@ export const BREAKS = [
   // After a lost answer the list is another one because the erase went through.
   {
     of: "E8",
-    name: "a lost answer is not asked about before the list is judged",
+    name: "the list is another one after a lost answer, and nobody asks the server",
     want: "says nothing was erased, and nobody knows",
     edits: [
-      [ERASE_BOX, "if (lost.current !== null) {", "if (false) {"],
       [
         ERASE_BOX,
-        "setChanged(list !== null && lost.current === null)",
-        "setChanged(list !== null)",
+        "const check = await askErased();\n    if (closed.current) return false;",
+        'const check = "not-erased" as ErasedCheck;',
       ],
     ],
     check: [ERASE_LIST, "it went through: said to be erased"],
   },
   {
     of: "E8",
-    name: "a session that ended counts as an answer to the lost one",
+    name: "the server is asked only while an answer is known to be lost",
+    want: "says nothing was erased, and it was",
+    edits: [
+      [
+        ERASE_BOX,
+        "const check = await askErased();\n    if (closed.current) return false;",
+        'const check = fate.current.kind === "unknown" ? await askErased() : "not-erased";\n    if (closed.current) return false;',
+      ],
+    ],
+    check: [ERASE_LIST, "asked while the first erase still ran"],
+  },
+  {
+    of: "E8",
+    name: "a colleague erased them while the box was open, and nobody asks",
+    want: "nobody asked the server",
+    edits: [
+      [
+        ERASE_BOX,
+        "const check = await askErased();\n    if (closed.current) return false;",
+        'const check = fate.current.kind === "unknown" ? await askErased() : "not-erased";\n    if (closed.current) return false;',
+      ],
+    ],
+    check: [ERASE_LIST, "erased by somebody else meanwhile"],
+  },
+  {
+    of: "E8",
+    name: "closed and opened again after a lost answer, and nobody asks",
+    want: "says nothing was erased, and it was",
+    edits: [
+      [
+        ERASE_BOX,
+        "const check = await askErased();\n    if (closed.current) return false;",
+        'const check = fate.current.kind === "unknown" ? await askErased() : "not-erased";\n    if (closed.current) return false;',
+      ],
+    ],
+    check: [ERASE_LIST, "lost, closed, and opened again"],
+  },
+  {
+    of: "E8",
+    name: "the server cannot be asked, and the box says nothing was erased",
     want: "says nothing was erased, and nobody knows",
     edits: [
       [
         ERASE_BOX,
-        'else if (sent.check === "not-erased" || why === "conflict" || why === "not-erased")',
-        "else",
+        'if (check === "not-erased") {\n      if (fate',
+        "if (check !== undefined) {\n      if (fate",
+      ],
+    ],
+    check: [ERASE_LIST, "the list is another one, and the server cannot be asked"],
+  },
+  {
+    of: "E8",
+    name: "a session that ended counts as an answer to the lost one",
+    want: "the list hears it is known",
+    edits: [[ERASE_BOX, 'before.kind === "unknown" && !saysNotErased(result.why)', "false"]],
+    check: [ERASE_LIST, "then an ended session, closed after the answer"],
+  },
+  {
+    of: "E8",
+    name: "a refusal on its way when the box closes counts as an answer to the lost one",
+    want: "the list hears it is known",
+    edits: [
+      [
+        ERASE_BOX,
+        'before.kind === "unknown" && !saysNotErased(result.why)',
+        'shown && before.kind === "unknown"',
+      ],
+    ],
+    check: [ERASE_LIST, "then no right to it, closed before the answer"],
+  },
+  {
+    of: "E8",
+    name: "«Chưa xoá được» is said of a session that ended, after a lost answer",
+    want: "says it was not erased, and nobody knows",
+    edits: [
+      [
+        ERASE_BOX,
+        'else if (fate.current.kind === "unknown") setError(C.erase.unknown);\n    else if (result.why === "offline")',
+        'else if (fate.current.kind === "unknown" && result.why === "fault") setError(C.erase.unknown);\n    else if (result.why === "offline")',
       ],
     ],
     check: [ERASE_LIST, "a session that ended in between"],
@@ -631,8 +702,8 @@ export const BREAKS = [
     edits: [
       [
         ERASE_BOX,
-        "} else setError(C.erase.unknown);\n    }\n    setChanged",
-        "}\n    }\n    setChanged",
+        'else if (list || fate.current.kind === "unknown") setError(C.erase.unknown);\n    requestAnimationFrame',
+        "requestAnimationFrame",
       ],
     ],
     check: [ERASE_LIST, "nor can the list be read"],
@@ -641,7 +712,7 @@ export const BREAKS = [
     of: "E8",
     name: "erased on the day of the last press",
     want: "the day of the press that did it",
-    edits: [[ERASE_BOX, "already(lost.current);", "already(day);"]],
+    edits: [[ERASE_BOX, "lostOn.current ?? day", "day"]],
     check: [ERASE_LIST, "it went through: said to be erased"],
   },
   {

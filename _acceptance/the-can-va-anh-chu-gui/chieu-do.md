@@ -1,11 +1,3 @@
-# Chiều đỏ của từng phép đo
-
-Bảng do `node _acceptance/the-can-va-anh-chu-gui/rang/pha.mjs bang` viết; một bài đơn vị đỏ khi bảng cũ đi. «Lời hứa» là chữ
-`evals.yaml` ghi ở «Chiều đỏ»; «thêm» là phép phá ngoài lời hứa; «một lớp» là bỏ một trong các lớp chặn, tác hại phải vẫn bị chặn.
-
-Một phép phá chỉ tính là đạt khi chính câu đo mang lời ấy đỏ, và đỏ trên một câu trả lời của sản phẩm (`rang/do.ts`). Lời ấy nằm ở
-tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần nhận được thì không tính; mã sập cũng không tính.
-
 | Phép đo | Lời hứa | Phép phá | Câu đỏ phải mang | Bài |
 | --- | --- | --- | --- | --- |
 | E1 | «internal field in card» | the number of the unit in the text of the card | «internal field in card» | `src/modules/sharing/unit-card.test.ts` |
@@ -80,8 +72,14 @@ tên ca, ở dòng mã in quanh chỗ đỏ, ở phần mong đợi hay phần n
 | E8 | một lớp | an erased photo comes back: without the constraint of the table still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E8 | thêm | the erase does not wait for the list of the photos | «erase before the list is read» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the erase does not ask for the list again | «erased on a list nobody saw» | `src/modules/contacts/ui/erase-photos.test.tsx` |
-| E8 | thêm | a lost answer is not asked about before the list is judged | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
-| E8 | thêm | a session that ended counts as an answer to the lost one | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the list is another one after a lost answer, and nobody asks the server | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the server is asked only while an answer is known to be lost | «says nothing was erased, and it was» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a colleague erased them while the box was open, and nobody asks | «nobody asked the server» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | closed and opened again after a lost answer, and nobody asks | «says nothing was erased, and it was» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | the server cannot be asked, and the box says nothing was erased | «says nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a session that ended counts as an answer to the lost one | «the list hears it is known» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | a refusal on its way when the box closes counts as an answer to the lost one | «the list hears it is known» | `src/modules/contacts/ui/erase-photos.test.tsx` |
+| E8 | thêm | «Chưa xoá được» is said of a session that ended, after a lost answer | «says it was not erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the list cannot be read, and what is not known is not said any more | «what is not known is not said any more» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | erased on the day of the last press | «the day of the press that did it» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | the list says a photo of a removed unit stays | «a photo of a removed unit is said to stay» | `tests/db/the-can-anh-cua.db.test.ts` |

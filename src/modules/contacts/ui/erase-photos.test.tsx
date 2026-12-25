@@ -103,6 +103,7 @@ describe("the box waits for the list", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     erase.mockResolvedValue({ kind: "erased" } as ContactErased);
+    checkErased.mockResolvedValue("not-erased");
     read.mockResolvedValue(SOME);
   });
 
@@ -125,6 +126,7 @@ describe("the box waits for the list", () => {
     act(async () => {
       fireEvent.submit(screen.getByLabelText(WORDS.requestedOn).closest("form")!);
     });
+  const said = () => screen.getByRole("dialog").textContent;
   const back = () => act(async () => document.dispatchEvent(new Event("visibilitychange")));
 
   it("nobody lends the photos: the box of before, to the letter", async () => {
@@ -290,21 +292,69 @@ describe("the box waits for the list", () => {
     show();
     await ready();
     read.mockResolvedValue(NONE);
-    erase.mockResolvedValue({ kind: "refused", why: "erased" } as ContactErased);
+    checkErased.mockResolvedValue("erased");
     await press();
     expect(erase).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toBe(C.erase.photos.changed);
-    expect(
-      checkErased,
-      "nothing was sent from here, so there is nothing to ask",
-    ).not.toHaveBeenCalled();
+    expect(checkErased, "nobody asked the server").toHaveBeenCalledExactlyOnceWith("c-1");
+    expect(props.onAlready, "a colleague's erase is said at the press").toHaveBeenCalledWith(
+      "2026-12-26",
+    );
+    expect(said(), "says nothing was erased, and it was").not.toContain(C.erase.photos.changed);
+    expect(props.onAlready).toHaveBeenCalledOnce();
+  });
+
+  it("the list is another one, and the server cannot be asked: that nothing was erased is not said", async () => {
+    show();
+    await ready();
+    read.mockResolvedValue(NONE);
+    checkErased.mockResolvedValue("unknown");
     await press();
-    expect(props.onAlready).toHaveBeenCalledExactlyOnceWith("2026-12-26");
+    expect(said(), "says nothing was erased, and nobody knows").not.toContain(
+      C.erase.photos.changed,
+    );
+    expect(said(), "the press did nothing and nothing says why").toContain(C.erase.unknown);
+    expect(erase).not.toHaveBeenCalled();
+    await enter();
+    expect(erase, "the list shown now is the one agreed to").toHaveBeenCalledOnce();
+  });
+
+  it("asked while the first erase still ran, and it came to an end after: erased, on its day", async () => {
+    show();
+    await ready();
+    fireEvent.change(screen.getByLabelText(WORDS.requestedOn), { target: { value: "2026-12-20" } });
+    erase.mockResolvedValue({ kind: "refused", why: "fault" } as ContactErased);
+    await press();
+    expect(said()).toContain(C.erase.failed);
+    fireEvent.change(screen.getByLabelText(WORDS.requestedOn), { target: { value: "2026-12-22" } });
+    checkErased.mockResolvedValue("erased");
+    read.mockResolvedValue(NONE);
+    await enter();
+    expect(said(), "says nothing was erased, and it was").not.toContain(C.erase.photos.changed);
+    expect(props.onAlready.mock.calls, "the day of the press that did it").toEqual([
+      ["2026-12-20"],
+    ]);
+    expect(erase).toHaveBeenCalledOnce();
+  });
+
+  it("lost, closed, and opened again before the first erase ended: said to be erased", async () => {
+    show();
+    await ready();
+    erase.mockResolvedValue({ kind: "refused", why: "fault" } as ContactErased);
+    checkErased.mockResolvedValue("unknown");
+    await press();
+    cleanup();
+    show();
+    await ready();
+    checkErased.mockResolvedValue("erased");
+    read.mockResolvedValue(NONE);
+    await press();
+    expect(said(), "says nothing was erased, and it was").not.toContain(C.erase.photos.changed);
+    expect(props.onAlready).toHaveBeenCalledOnce();
+    expect(erase).toHaveBeenCalledOnce();
   });
 
   describe("the answer of the first press was lost, and the list is another one at the second", () => {
     const LOST = { kind: "refused", why: "fault" } as ContactErased;
-    const said = () => screen.getByRole("dialog").textContent;
     /** The button says «Thử lại» once something went wrong, and so does the one of the list. */
     const again = () => enter();
     /** The first press, on the 20th: the server is silent, and silent again when asked. */
@@ -393,13 +443,67 @@ describe("the box waits for the list", () => {
       read.mockResolvedValue(SOME);
       erase.mockResolvedValue({ kind: "refused", why: "expired" } as ContactErased);
       await again();
-      expect(said()).toContain(C.erase.expired);
+      expect(said(), "says it was not erased, and nobody knows").not.toContain(C.erase.expired);
+      expect(said()).toContain(C.erase.unknown);
       read.mockResolvedValue(NONE);
       await again();
       expect(said(), "says nothing was erased, and nobody knows").not.toContain(
         C.erase.photos.changed,
       );
       expect(said()).toContain(C.erase.unknown);
+    });
+
+    // The grid says what became of the erase from the fate alone, and reads the list again only for some.
+    type Refusal = "expired" | "forbidden" | "offline";
+    const UNKNOWN = { kind: "unknown" };
+    /** What the list hears when the second press is refused and the box is closed after that answer, or before it. */
+    async function fateOfRefused(why: Refusal, when: "after" | "before") {
+      const refused = { kind: "refused", why } as ContactErased;
+      await lost();
+      read.mockResolvedValue(SOME);
+      let answer: (sent: ContactErased) => void = () => {};
+      erase.mockImplementationOnce(() => new Promise((done) => (answer = done)));
+      await again();
+      expect(erase).toHaveBeenCalledTimes(2);
+      if (when === "after") await act(async () => answer(refused));
+      // The day of before again: a day that was changed asks whether to discard it first.
+      fireEvent.change(screen.getByLabelText(WORDS.requestedOn), {
+        target: { value: "2026-12-26" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Thôi" }));
+      answer(refused);
+      await waitFor(() => expect(props.onClose).toHaveBeenCalledOnce());
+      return await props.onClose.mock.calls[0]![0];
+    }
+    it("then an ended session, closed after the answer: still not known", async () => {
+      expect(await fateOfRefused("expired", "after"), "the list hears it is known").toEqual(
+        UNKNOWN,
+      );
+    });
+    it("then an ended session, closed before the answer: still not known", async () => {
+      expect(await fateOfRefused("expired", "before"), "the list hears it is known").toEqual(
+        UNKNOWN,
+      );
+    });
+    it("then no right to it, closed after the answer: still not known", async () => {
+      expect(await fateOfRefused("forbidden", "after"), "the list hears it is known").toEqual(
+        UNKNOWN,
+      );
+    });
+    it("then no right to it, closed before the answer: still not known", async () => {
+      expect(await fateOfRefused("forbidden", "before"), "the list hears it is known").toEqual(
+        UNKNOWN,
+      );
+    });
+    it("then no connection, closed after the answer: still not known", async () => {
+      expect(await fateOfRefused("offline", "after"), "the list hears it is known").toEqual(
+        UNKNOWN,
+      );
+    });
+    it("then no connection, closed before the answer: still not known", async () => {
+      expect(await fateOfRefused("offline", "before"), "the list hears it is known").toEqual(
+        UNKNOWN,
+      );
     });
 
     it("closed while the server is asked: the box says no more", async () => {
