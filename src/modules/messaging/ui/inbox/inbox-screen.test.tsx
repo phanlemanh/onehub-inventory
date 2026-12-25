@@ -88,6 +88,8 @@ const talk = (contact: string, more: Partial<ConversationView> = {}): Conversati
       lastConfirmedAt: AT,
     },
   ],
+  recorded: [],
+  unkept: [],
   ...more,
 });
 const row = (contact: string, more: Partial<ConversationRow> = {}): ConversationRow => ({

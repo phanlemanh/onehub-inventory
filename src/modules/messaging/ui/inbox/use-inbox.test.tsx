@@ -43,6 +43,8 @@ const talk = (contactId: string, entries: EntryView[], more = false): Conversati
   entries,
   more,
   keptUnits: [],
+  recorded: [],
+  unkept: [],
 });
 
 type Call = {

@@ -81,7 +81,7 @@ function joined(before: ConversationView | null, page: ConversationView): Conver
 class InboxFeed {
   /** The session is another person's now, or another company's: this tab asks nothing more. */
   private left = false;
-  private readonly ask: Ask;
+  readonly ask: Ask;
   constructor(private readonly drafts: Drafts) {
     this.ask = askFor(drafts, () => {
       this.left = true;
@@ -377,6 +377,7 @@ export function useInbox(contactId: string | null, conversationId: string | null
       (conversationId !== null && shown.conversation.id !== conversationId));
   return {
     ...shown,
+    ask: feed.ask,
     problem: worst(shown.problems),
     conversation: stale ? null : shown.conversation,
     refresh: feed.refresh,

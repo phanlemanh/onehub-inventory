@@ -79,6 +79,8 @@ const talk = (id: string, entries: EntryView[] = []): ConversationView => ({
   entries,
   more: false,
   keptUnits: [],
+  recorded: [],
+  unkept: [],
 });
 const CAME: EntryView = {
   id: "e1",

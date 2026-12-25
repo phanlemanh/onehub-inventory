@@ -113,6 +113,8 @@ export function said(change: (all: Said) => void = () => {}): Said {
             listPrice: n === 2 ? null : 3_250_000_000,
             lastConfirmedAt: n === 2 ? null : ago(3 * 1440),
           })),
+          recorded: [],
+          unkept: [],
           entries: [
             ...before.map((n) => came(n, `Tin cũ ${n}`, t + 1800 - n)),
             came(seq + 1, "Chào em, căn này chị vẫn bán", t + 1700),
