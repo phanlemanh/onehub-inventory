@@ -7,6 +7,7 @@ import {
   type Relation,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import {
+  endOfInvitation,
   SessionEnded,
   SessionRefused,
   ZaloRefused,
@@ -19,6 +20,7 @@ import {
 } from "./adapter.ts";
 import { faultOf, ZaloFault, type Why } from "./fault.ts";
 import type { SessionKey } from "./key-file.ts";
+import { log } from "./log.ts";
 
 type Session = Awaited<ReturnType<Zalo["login"]>>;
 
@@ -31,6 +33,10 @@ const REFUSED_STATUS = [401, 403];
 const LIBRARY_ERROR = "ZcaApiError";
 /** Zalo's number for «nobody with this phone number». */
 const NOBODY = 216;
+/** The longest wait for the friendship of somebody who was found already. */
+const FRIENDSHIP_MS = 5_000;
+/** What a lookup leaves of LIMITS.zaloCallMs, so that it ends before it is given up. */
+const SPARE_MS = 1_000;
 /** Where Zalo keeps pictures. A picture from anywhere else is left out. */
 const PICTURE_HOSTS = [".zadn.vn", ".zdn.vn"];
 const KINDS = new Map<unknown, "photo" | "file" | "voice" | "sticker">([
@@ -110,18 +116,45 @@ function pictureAt(address: unknown): string | undefined {
     : undefined;
 }
 
+const numeric = (value: unknown) => (typeof value === "number" ? value : undefined);
+
 /** What the session is asked for one person. */
-function requests(session: Session): Pick<Connection, "sendText" | "findUser" | "readProfile"> {
-  /** The library does not say what its two words mean; row ZL-4 checks them with the real Zalo. */
-  async function relationTo(user: string): Promise<Relation> {
+function requests(
+  session: Session,
+): Pick<Connection, "sendText" | "askFriend" | "findUser" | "readProfile"> {
+  /**
+   * The library does not say what its two words mean: read the wrong way round, an owner would be invited twice. The log keeps
+   * the numbers as they came, and the trial of row ZL-4 with the real Zalo reads them there. Waited for until `end` and no
+   * longer than FRIENDSHIP_MS: the person was found, and a Zalo that never answers must not lose them. What comes later is
+   * neither read nor logged, for the log would give it to the next lookup.
+   */
+  async function relationTo(user: string, end: number): Promise<Relation> {
+    const wait = Math.min(FRIENDSHIP_MS, end - Date.now());
+    const late = deferred<"late">();
+    const clock = setTimeout(() => late.resolve("late"), wait);
     try {
-      const status = await session.getFriendRequestStatus(user);
+      const status =
+        wait > 0
+          ? await Promise.race([session.getFriendRequestStatus(user), late.promise])
+          : ("late" as const);
+      if (status === "late") {
+        log("friendship", { fault: "timeout" });
+        return "unknown";
+      }
       if (!status) return "unknown";
-      if (status.is_friend === 1) return "friend";
-      if (status.is_requesting === 1) return "asked";
-      return status.is_requested === 1 ? "asked-us" : "none";
+      const isFriend = numeric(status.is_friend);
+      const isRequested = numeric(status.is_requested);
+      const isRequesting = numeric(status.is_requesting);
+      log("friendship", { isFriend, isRequested, isRequesting });
+      if (isFriend === 1) return "friend";
+      if (isRequesting === 1) return "asked";
+      if (isRequested === 1) return "asked-us";
+      // Strangers only when Zalo says all three: one it left out may be the one that matters.
+      return isFriend === 0 && isRequested === 0 && isRequesting === 0 ? "none" : "unknown";
     } catch {
       return "unknown"; // the person was found; only the friendship is not known
+    } finally {
+      clearTimeout(clock);
     }
   }
   return {
@@ -139,7 +172,18 @@ function requests(session: Session): Pick<Connection, "sendText" | "findUser" | 
       if (!ref) throw new Error("no id of the message in the answer");
       return { ref: String(ref) };
     },
+    async askFriend(to, greeting) {
+      try {
+        await session.sendFriendRequest(greeting, to);
+        return { now: "asked" };
+      } catch (error) {
+        const code = numberOf(error);
+        if (code === null) throw error;
+        return endOfInvitation(code);
+      }
+    },
     async findUser(phone, card) {
+      const end = Date.now() + LIMITS.zaloCallMs - SPARE_MS;
       let person: Awaited<ReturnType<Session["findUser"]>>;
       try {
         person = await answered(session.findUser(phone));
@@ -149,13 +193,14 @@ function requests(session: Session): Pick<Connection, "sendText" | "findUser" | 
       }
       if (!person?.uid) return { found: false };
       const user = String(person.uid);
-      if (!card) return { found: true, user, relation: "unknown" };
+      const relation = await relationTo(user, end);
+      if (!card) return { found: true, user, relation };
       const { display_name: name, avatar } = person;
       const avatarUrl = pictureAt(avatar);
       return {
         found: true,
         user,
-        relation: await relationTo(user),
+        relation,
         ...(typeof name === "string" && name !== "" && { name }),
         ...(avatarUrl && { avatarUrl }),
       };

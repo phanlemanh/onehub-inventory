@@ -302,7 +302,7 @@ export { listingLoadStatements, type Statement as ListingStatement } from "./loa
 export { checkSendable, type SendCheck } from "./send-check";
 export { listingUnitCodes } from "./unit-codes";
 // Row ZL-2 (hop-thu-doc-va-tra-loi): the units beside a conversation, those the person of the session keeps.
-export { readKeptUnits, type KeptUnit } from "./kept-units";
+export { keepsListing, readKeptUnits, type KeptUnit } from "./kept-units";
 
 // Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.
 export { readToday, noReveals, type RevealsReader, type TodayData } from "./today-read";

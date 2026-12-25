@@ -1,0 +1,795 @@
+#!/usr/bin/env node
+// Break runs of so-co-zalo-va-ket-ban: `node pha.mjs E1` … `E12`, or `node pha.mjs vua` to only say whether every break
+// still fits its one place. Each break changes one place of the product in a copy of the tree (cay.mjs) and runs the test
+// that guards it. Exit 0 only when every break turned its test red with the pinned message. The lightest test that sees the
+// break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { changed, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
+
+const BASE = "db/migrations/072_hop_thu_zalo.sql";
+const SQL = "db/migrations/073_quan_he_zalo.sql";
+const M = "src/modules/messaging";
+const P = `${M}/ui/person`;
+const STORE = `${P}/use-people.ts`;
+const BLOCK = `${P}/person.tsx`;
+const PAGE = `${P}/people.tsx`;
+const READS = `${M}/relation-store.ts`;
+const GRID = "src/components/candidate/data-region.tsx";
+const HTTP = `${M}/people-http.ts`;
+const OWNER = "src/modules/contacts/ui/owner-part.tsx";
+const ADAPTER = "services/zalo/src/adapter.ts";
+
+const unit = (file, name) => ["vitest", "run", "--coverage.enabled=false", file, "-t", name];
+const db = (file, name) => [
+  ...["vitest", "run", "-c", "vitest.db.config.ts", `tests/db/${file}.db.test.ts`, "-t", name],
+];
+const sample = (name) => [
+  ...["playwright", "test", "tests/e2e/ket-ban.spec.ts", "--project=1440", "--grep", name],
+];
+const people = (name) => unit(`${P}/use-people.test.tsx`, name);
+const block = (name) => unit(`${P}/person.test.tsx`, name);
+const reads = (name) => db("ket-ban-api", name);
+const moves = (name) => db("ket-ban-chuyen-cuoc", name);
+const rules = (name) => db("ket-ban", name);
+const walks = unit("tests/truoc-sau.test.tsx", "«Trước», «Sau» when the open row");
+
+const MOVES = "       or (p_moves and app.messaging_contact_removed(v.company_id, v.contact_id))\n";
+const STILL_AN_OWNER = `
+                    and not exists (select from public.listing_owners o
+                                      join public.listings l on l.id = o.listing_id and l.company_id = o.company_id
+                                     where o.contact_id = c.id and o.company_id = c.company_id
+                                       and o.removed_at is null and l.removed_at is null)`;
+const PULLED = ["conversation pulled from its holder"];
+const STUCK = ["stuck behind a removed contact"];
+const WRITING = ["receiver changed while writing"];
+const WRITES = "another person is read behind the same owner";
+
+/** `[eval, name, want, [file, what stands there, what stands there instead], the test]`. */
+const BREAKS = [
+  [
+    "E1",
+    "a lookup goes out as soon as the number is whole",
+    ["looked up without a press"],
+    [
+      BLOCK,
+      "  if (!here) return null;\n  const [, { offer, relations, typed: all }] = here;",
+      "  useEffect(() => {\n    if (digits) void people?.lookNumber(listingId, digits);\n  }, [people, listingId, digits]);\n  if (!here) return null;\n  const [, { offer, relations, typed: all }] = here;",
+    ],
+    unit(`${P}/people.test.tsx`, "found while typing, saved, then invited"),
+  ],
+  [
+    "E1",
+    "a lookup leaves the mark of a number that was shown",
+    ["reveal mark written"],
+    [
+      HTTP,
+      '    if (!phone) return "forbidden";\n',
+      '    if (!phone) return "forbidden";\n    await client.query("insert into contact_phone_reveals (contact_id) values ($1)", [body.contactId]);\n',
+    ],
+    unit(`${M}/people-http.test.ts`, "a contact: its first number"),
+  ],
+  [
+    "E1",
+    "what is being looked up is forgotten when the owner is saved",
+    ["result lost on save"],
+    [STORE, "    else this.savedAs.set(typed, contactId);\n", ""],
+    people("saved while looking"),
+  ],
+  [
+    "E1",
+    "the block stands before the owner's line",
+    ["block not under the number"],
+    [
+      OWNER,
+      '      <div className={row}>{line}</div>\n      <div className="pb-2 empty:hidden has-[>.hidden]:hidden">{slots.under(person)}</div>',
+      '      <div className="pb-2 empty:hidden has-[>.hidden]:hidden">{slots.under(person)}</div>\n      <div className={row}>{line}</div>',
+    ],
+    unit("src/modules/contacts/ui/person-slots.test.tsx", "under each owner's line"),
+  ],
+  [
+    "E2",
+    "an answer lands under whatever number is in the field",
+    ["stale result shown"],
+    [
+      STORE,
+      "    else if (this.state.typed[listingId] === typed) this.type(",
+      "    else this.type(",
+    ],
+    people("an answer for the old number never shows"),
+  ],
+  [
+    "E2",
+    "the day has no end of lookups",
+    ["101st lookup placed"],
+    [SQL, "else 100 end $f$", "else 100000 end $f$"],
+    rules("the 21st of the day is refused"),
+  ],
+  [
+    "E2",
+    "the screen gives up before the task can end",
+    ["screen gave up before the task"],
+    [`${M}/ui/inbox/press.ts`, "const TASK_TRIES = 90;", "const TASK_TRIES = 30;"],
+    people("a task that ends after its full minute"),
+  ],
+  [
+    "E2",
+    "a lookup that is held back only goes from the «…»",
+    ["no reason in the row's «…»"],
+    [
+      `${M}/ui/person/people.tsx`,
+      "      theirs(person)\n        ? [",
+      "      !locked && theirs(person)\n        ? [",
+    ],
+    unit(`${P}/people.test.tsx`, "the day's lookups are spent: the row's"),
+  ],
+  [
+    "E2",
+    "whatever went wrong is told as a silence of the chat app",
+    ["a known reason called a silence"],
+    [
+      `${P}/copy.ts`,
+      '  why === "unclear"\n    ? lookupSentence("unclear")!',
+      '  why !== "not-found"\n    ? lookupSentence("unclear")!',
+    ],
+    block("a lookup that ended with offline was answered"),
+  ],
+  [
+    "E2",
+    "an answer that could not be kept is told as a silence of the chat app",
+    ["an answer called a silence"],
+    [HTTP, '...(!task.why && { why: "unclear" })', 'why: "unclear"'],
+    unit(`${M}/people-http.test.ts`, "answered, and the answer could not be kept"),
+  ],
+  [
+    "E3",
+    "a repeated call of one press has an id of its own",
+    ["two invitations"],
+    [STORE, "        requestId: press.id,\n", "        requestId: crypto.randomUUID(),\n"],
+    people("nobody knows, and the same id again"),
+  ],
+  [
+    "E3",
+    "the inbox looks up without asking about the friendship",
+    ["whether they are friends is not known without a card"],
+    ["services/zalo/src/zalo-adapter.ts", "if (!card) return { found: true, user, relation };", 'if (!card) return { found: true, user, relation: "unknown" };'],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the friendship and no name"),
+  ],
+  [
+    "E3",
+    "a friendship Zalo never tells is waited for without an end",
+    ["a person who was found is lost because Zalo was slow about the friendship"],
+    ["services/zalo/src/zalo-adapter.ts", 'setTimeout(() => late.resolve("late"), wait)', "setTimeout(() => {}, wait)"],
+    unit("services/zalo/test/zalo-adapter.test.ts", "never told: found all the same"),
+  ],
+  [
+    "E3",
+    "the friendship is waited for as long after a slow lookup as after a quick one",
+    ["a person who was found is lost because Zalo was slow about the friendship"],
+    ["services/zalo/src/zalo-adapter.ts", "Math.min(FRIENDSHIP_MS, end - Date.now())", "FRIENDSHIP_MS"],
+    unit("services/zalo/test/zalo-adapter.test.ts", "leaves only the rest"),
+  ],
+  [
+    "E3",
+    "the inbox asks for a name of the chat app",
+    ["asked for a name of the chat app"],
+    [`${M}/conversation-store.ts`, "    card: false,\n", "    card: true,\n"],
+    unit(`${M}/inbox-http.test.ts`, "asks for no name and no picture"),
+  ],
+  [
+    "E3",
+    "the row of the list has no button while a greeting is written",
+    ["no way back to the words being written"],
+    [BLOCK, "box || writing?.sending ? null", "writing ? null"],
+    block("a greeting begun and left"),
+  ],
+  [
+    "E3",
+    "the row of the list begins the greeting anew",
+    ["the words go to another person"],
+    [BLOCK, "onInvite?.((begun || spoken).conversationId!)", "onInvite?.(spoken.conversationId!)"],
+    block("a greeting begun and left"),
+  ],
+  [
+    "E3",
+    "the invitation goes to whoever is known now",
+    ["sent to the other person"],
+    [
+      STORE,
+      "    const { conversationId } = box;\n",
+      "    const conversationId = this.state.relations?.[contactId]?.conversationId ?? box.conversationId;\n",
+    ],
+    people("stays with the person it was opened for"),
+  ],
+  [
+    "E3",
+    "the sentence over an open greeting follows the newest lookup",
+    WRITING,
+    [BLOCK, "const spoken = box?.view ?? view;", "const spoken = view;"],
+    block(WRITES),
+  ],
+  [
+    "E3",
+    "the words of an open greeting follow the newest lookup",
+    WRITING,
+    [
+      BLOCK,
+      "          key={box.conversationId}\n          conversationId={box.conversationId}\n",
+      "          key={view.conversationId}\n          conversationId={view.conversationId!}\n",
+    ],
+    block(WRITES),
+  ],
+  [
+    "E3",
+    "a list read again closes an open greeting",
+    WRITING,
+    [
+      STORE,
+      "relations: people?.relations ?? null });\n  };",
+      "relations: people?.relations ?? null, boxes: {} });\n  };",
+    ],
+    block(WRITES),
+  ],
+  [
+    "E3",
+    "the server trims the greeting",
+    ["greeting changed"],
+    [HTTP, "    .transform(storable),", "    .transform((text) => storable(text.trim())),"],
+    unit(`${M}/people-http.test.ts`, "an invitation: the greeting as it was written"),
+  ],
+  [
+    "E3",
+    "a page asks for whoever is signed in now",
+    ["nothing stays, nothing more is asked, one reload"],
+    [`${M}/ui/inbox/press.ts`, "answer.rule === ANOTHER_OWNER && !left", "answer.rule === ANOTHER_OWNER && left"],
+    unit(`${M}/ui/person/tab-owner.test.tsx`, "answered for another session"),
+  ],
+  [
+    "E3",
+    "the box of the conversation stays beside the greeting's",
+    ["the invitation opens the conversation, and its box is the box of the greeting"],
+    [`${M}/ui/inbox/conversation-pane.tsx`, "{greeting ? null : (", "{greeting && !view ? null : ("],
+    unit(`${M}/ui/inbox/invite.test.tsx`, "its box is the box of the greeting"),
+  ],
+  [
+    "E3",
+    "the sentence of one person of an owner stands in the conversation of another",
+    ["the sentence of another person of the same owner is never beside this one"],
+    [`${M}/ui/inbox/invite.tsx`, "    here: about && silent,\n", "    here: silent,\n"],
+    unit(`${M}/ui/inbox/invite.test.tsx`, "never beside this one"),
+  ],
+  [
+    "E3",
+    "a greeting nobody changed is given back as the person's own words",
+    ["what is left to copy"],
+    [`${M}/ui/inbox/drafts.tsx`, "unsure || this.opened.get(key) !== text", "unsure || text !== \"\""],
+    unit(`${M}/ui/inbox/invite.test.tsx`, "only one's own"),
+  ],
+  [
+    "E3",
+    "Enter sends",
+    ["sent by Enter"],
+    [
+      `${P}/greeting-box.tsx`,
+      '    if (event.key !== "Escape" ||',
+      '    if (event.key === "Enter") return send();\n    if (event.key !== "Escape" ||',
+    ],
+    block("opens with the greeting and the cursor in it"),
+  ],
+  [
+    "E4",
+    "the database no longer holds a second invitation",
+    ["two invitations"],
+    [
+      SQL,
+      "    return 'asked';\n  end if;\n\n  if v_own.invited = 'went' then",
+      "    null;\n  end if;\n\n  if v_own.invited = 'went' then",
+    ],
+    rules("two agents pressing for one owner at once"),
+  ],
+  [
+    "E4",
+    "the person behind the old number stays",
+    ["sent to the old number"],
+    [
+      SQL,
+      "    update public.conversations v set phone_changed_at = now()\n",
+      "    update public.conversations v set phone_changed_at = null\n",
+    ],
+    rules("a conversation whose number changed"),
+  ],
+  [
+    "E4",
+    "a merge leaves the conversation and its mark behind",
+    ["mark lost in merge"],
+    [
+      SQL,
+      "    update public.conversations v set contact_id = new.merged_into,\n",
+      "    update public.conversations v set contact_id = null,\n",
+    ],
+    rules("after a merge the kept contact is held"),
+  ],
+  [
+    "E4",
+    "the row of a contact wins over the person brought by a merge",
+    ["still asks to merge"],
+    [
+      READS,
+      "s.locked, s.conversation_id is null,\n",
+      "s.locked, s.conversation_id is not null,\n",
+    ],
+    reads("gop dung nhu man khuyen"),
+  ],
+  [
+    "E5",
+    "«nobody knows» is said as «it did not go»",
+    ["unclear reported as not sent"],
+    [STORE, '    return over(asked("unclear"));\n', '    return stay("waited");\n'],
+    people("nobody says how it ended"),
+  ],
+  [
+    "E5",
+    "a number nobody explains is a refusal",
+    ["unknown code reported as refused"],
+    [ADAPTER, "  throw code === BLOCKED ? ", "  throw code !== null ? "],
+    unit("services/zalo/test/zalo-adapter.test.ts", "which nobody explains"),
+  ],
+  [
+    "E5",
+    "a removed contact keeps the conversation",
+    STUCK,
+    [SQL, MOVES, ""],
+    moves("D removed from the brokerage"),
+  ],
+  [
+    "E5",
+    "a removed unit still holds the conversation back",
+    STUCK,
+    [
+      SQL,
+      "and o.removed_at is null and l.removed_at is null));\n$f$;",
+      "and o.removed_at is null));\n$f$;",
+    ],
+    moves("D's unit removed, then D"),
+  ],
+  [
+    "E5",
+    "it moves because the other contact does not have the number",
+    PULLED,
+    [
+      SQL,
+      MOVES,
+      "       or (p_moves and not coalesce(app.contact_phones(v.contact_id) && app.contact_phones(p_contact), false))\n",
+    ],
+    moves("a contact that never had the number"),
+  ],
+  [
+    "E5",
+    "it moves because it is locked",
+    PULLED,
+    [SQL, MOVES, "       or (p_moves and v.phone_changed_at is not null)\n"],
+    moves("D went from the first number to the second"),
+  ],
+  [
+    "E5",
+    "it moves though the removed contact still owns a unit",
+    PULLED,
+    [SQL, STILL_AN_OWNER, ""],
+    moves("D removed while a unit still names it"),
+  ],
+  [
+    "E5",
+    "the conversation moves and its invitation does not",
+    ["invitation lost in the move"],
+    [
+      SQL,
+      "     and t.id = r.invite_task and t.contact_id is distinct from p_contact;",
+      "     and t.id = r.invite_task and t.contact_id is distinct from p_contact and false;",
+    ],
+    moves("an invitation three days old goes along"),
+  ],
+  [
+    "E5",
+    "a lookup that finds nobody erases what was known",
+    ["erased by a miss"],
+    [
+      SQL,
+      "        on conflict (conversation_id) do update set looked_at",
+      "        on conflict (conversation_id) do update set relation = null, found_at = null, looked_at",
+    ],
+    rules("finding nobody keeps what was known"),
+  ],
+  [
+    "E5",
+    "a person the inbox found counts as nobody looked",
+    ["seen but no way on"],
+    [READS, "  if (row.locked === null) return", "  if (row.locked === null || !row.relation) return"],
+    reads("found by the inbox, before anybody asked"),
+  ],
+  [
+    "E6",
+    "a brokerage that is not connected still has a column",
+    ["zalo shown while not connected"],
+    [READS, 'if (!inbox || inbox.channel.state === "not-connected") return null;', "if (!inbox) return null;"],
+    reads("disconnected: nothing to read"),
+  ],
+  [
+    "E7",
+    "the one in charge of the contact stands for the one who keeps the unit",
+    ["holder refused"],
+    [
+      BASE,
+      "l.removed_at is null and l.list_agent_user_id = p_user));\n$f$;\n\ncreate function app.company_admin_names",
+      "l.removed_at is null and exists (select from public.contacts c where c.id = p_contact and c.created_by = p_user)));\n$f$;\ngrant select (created_by) on public.contacts to quy_hang_identity;\n\ncreate function app.company_admin_names",
+    ],
+    rules("who keeps the unit, whoever is in charge"),
+  ],
+  [
+    "E7",
+    "any list agent stands for the one who keeps the unit",
+    ["only who keeps a unit of that owner"],
+    [
+      BASE,
+      "l.removed_at is null and l.list_agent_user_id = p_user));\n$f$;\n\ncreate function app.company_admin_names",
+      "l.removed_at is null));\n$f$;\n\ncreate function app.company_admin_names",
+    ],
+    rules("only who keeps a unit of that owner"),
+  ],
+  [
+    "E7",
+    "a team lead reads how an owner stands",
+    ["manager reads zalo"],
+    [
+      SQL,
+      "  using ((select app.allowed('findOwnerOnZalo')) = 'own'\n",
+      "  using ((select app.allowed('eraseContactPersonalData')) = 'company' or (select app.allowed('findOwnerOnZalo')) = 'own'\n",
+    ],
+    rules("the keeper alone reads it"),
+  ],
+  [
+    "E7",
+    "the name on the unit is enough, whatever the role",
+    ["former agent reads zalo"],
+    [
+      SQL,
+      `  using ((select app.allowed('findOwnerOnZalo')) = 'own'
+         and (contact_id in (select app.my_owner_contacts())
+              or conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))));`,
+      `  using (exists (select from listings l where l.list_agent_user_id = nullif(current_setting('app.user_id', true), '')::uuid));`,
+    ],
+    rules("a former list agent still named"),
+  ],
+  [
+    "E7",
+    "a lookup names a conversation of the account of before",
+    ["named a conversation of before"],
+    [HTTP, "zalo_user = $1 and account = $2 and", "zalo_user = $1 and $2::text is not null and"],
+    reads("a lookup never names a conversation"),
+  ],
+  // What a page already holds, once its reader may no longer read it.
+  [
+    "E7",
+    "an owner that was refused comes back when the server breaks",
+    ["came back after 403"],
+    [
+      STORE,
+      "        !this.barred.has(contactId) && { card: cardOf(end.found) }),",
+      "        { card: cardOf(end.found) }),",
+    ],
+    people("a broken server brings none back"),
+  ],
+  [
+    "E7",
+    "what this page works out stands in for a refusal",
+    ["came back after 403"],
+    [STORE, "    if (!this.barred.has(contactId)) this.know(contactId, view);", "    this.know(contactId, view);"],
+    people("a broken server brings none back"),
+  ],
+  [
+    "E7",
+    "a lookup that is refused leaves what was known",
+    ["still there after 403"],
+    [STORE, "      if (end.barred) this.bar(contactId);\n      else if", "      if"],
+    people("a lookup refused at"),
+  ],
+  [
+    "E7",
+    "the page of another company goes on with what it held",
+    ["the greeting of the company before"],
+    [PAGE, "<Page key={useDrafts().id} {...props} />", "<Page key={useDrafts() && 0} {...props} />"],
+    block("nothing of the page before stays"),
+  ],
+  [
+    "E8",
+    "names and pictures stay on the page of nobody",
+    ["a name stays after 401"],
+    [STORE, '    else if (answer.why === "signed-out") this.signedOut();\n', ""],
+    people("signed out: no name and no picture"),
+  ],
+  [
+    "E8",
+    "the page of nobody goes on asking",
+    ["asked on after 401"],
+    [BLOCK, "      if (!over && !people.out)", "      if (!over)"],
+    block("signed out: nothing is read any more"),
+  ],
+  // One company filter gone at a time. Not here, because another filter behind it still refuses: the conversation an
+  // invitation names (messaging_place_task, messaging_refusal and messaging_still_allowed each end at the company).
+  ...[
+    [
+      "a task is read from another company",
+      "task read from another company",
+      "where t.id = p_task and t.company_id = v_company;",
+      "where t.id = p_task;",
+    ],
+    [
+      "a lookup is tied to a contact of another company",
+      "lookup tied to a contact of another company",
+      "where t.id = p_task and t.company_id = v_company and t.requested_by = v_user",
+      "where t.id = p_task and t.requested_by = v_user",
+    ],
+    [
+      "names are read from another company",
+      "names read from another company",
+      "where m.company_id = v_company and m.user_id = any (p_users);",
+      "where m.user_id = any (p_users);",
+    ],
+    [
+      "the id of a press answers in another company",
+      "press of another company answered",
+      "where t.company_id = v_company and t.request_id = v_request;",
+      "where t.request_id = v_request;",
+    ],
+    [
+      "the relations have no company rule",
+      "relation read from another company",
+      "on messaging_relations for select using (company_id = app.current_company_id());",
+      "on messaging_relations for select using (true);",
+    ],
+    [
+      "one company fills the day of another",
+      "one company fills another's day",
+      "where t.company_id = p_company and t.kind = p_kind\n     and t.placed_at",
+      "where t.kind = p_kind\n     and t.placed_at",
+      BASE,
+    ],
+  ].map(([name, want, from, to, file = SQL]) => [
+    "E7",
+    name,
+    [want],
+    [file, from, to],
+    rules("the same agent signed in to another company"),
+  ]),
+  [
+    "E7",
+    "an erasure names a contact of another company",
+    ["erasure names a contact of another company"],
+    [
+      SQL,
+      "where v.company_id = v_company and v.earlier_contact_ids && v_chain",
+      "where v.earlier_contact_ids && v_chain",
+    ],
+    moves("another company sees nothing of it"),
+  ],
+  [
+    "E8",
+    "an erasure no longer names who holds the talk",
+    ["named somebody else than who holds the talk"],
+    [
+      SQL,
+      "v.earlier_contact_ids && v_chain\n",
+      "v.earlier_contact_ids && v_chain and false\n",
+    ],
+    moves("moved twice: erasing the first names the last"),
+  ],
+  [
+    "E8",
+    "only the last contact it left is remembered",
+    ["named somebody else than who holds the talk"],
+    [
+      SQL,
+      "else array_append(array_remove(v.earlier_contact_ids, v.contact_id), v.contact_id) end",
+      "else array[v.contact_id] end",
+    ],
+    moves("moved twice: erasing the first names the last"),
+  ],
+  [
+    "E8",
+    "who waits from another request joins the box that is open",
+    ["one who waits from another request"],
+    [
+      "src/modules/contacts/ui/erase-steps.ts",
+      "!known.has(r.id) && !rest?.others?.includes(r.id)",
+      "!known.has(r.id)",
+    ],
+    unit("src/modules/contacts/ui/erase-item.test.tsx", "one who waits from another request"),
+  ],
+  [
+    "E8",
+    "the tasks are not tidied",
+    ["messaging_tasks still holds the words"],
+    [
+      BASE,
+      "set found_name = null, found_avatar = null, greeting = null\n   where t.ended_at <= now() - interval '2 minutes'",
+      "set found_name = null, found_avatar = null, greeting = null\n   where t.ended_at <= now() - interval '2 days'",
+    ],
+    db("ket-ban-doc-viec", "after that nobody reads them"),
+  ],
+  [
+    "E8",
+    "a name is read for as long as the row holds it",
+    ["expired name readable"],
+    [
+      SQL,
+      "    || case when v_task.ended_at > now() - interval '2 minutes'",
+      "    || case when v_task.ended_at > now() - interval '2 days'",
+    ],
+    db("ket-ban-doc-viec", "after that nobody reads them"),
+  ],
+  [
+    "E10",
+    "the sample page has no such state",
+    ["inventory still-unclear"],
+    [`${M}/sample.ts`, '  "still-unclear": invited(', '  "still-unclear-gone": invited('],
+    sample("every state says the same words .*\\(3/3\\)"),
+  ],
+  [
+    "E10",
+    "a long name is not cut",
+    ["overflow"],
+    [
+      BLOCK,
+      "<ItemTitle>{card.name}</ItemTitle>",
+      '<ItemTitle className="w-max max-w-none text-4xl whitespace-nowrap">{card.name}</ItemTitle>',
+    ],
+    sample("every state says the same words .*\\(1/3\\)"),
+  ],
+  [
+    "E10",
+    "one screen says a sentence its own way",
+    ["screens disagree"],
+    [
+      BLOCK,
+      "            {sentence}\n          </Shown>",
+      "            {kept ? sentence : `${sentence}!`}\n          </Shown>",
+    ],
+    sample("every state says the same words .*\\(1/3\\)"),
+  ],
+  [
+    "E12",
+    "a row that leaves takes both buttons with it",
+    ["next is off after the row left"],
+    [GRID, "    const at = inside || !sameView ? -1 : seen.ids.indexOf(openId);\n", "    const at = -1 as number;\n"],
+    walks,
+  ],
+  [
+    "E12",
+    "the walk goes on under other filters",
+    ["steps on after a filter change"],
+    [GRID, "  const sameView = seen.view === view;\n", "  const sameView = true;\n"],
+    walks,
+  ],
+  [
+    "E12",
+    "only the filters count as another list",
+    ["steps on after a new order"],
+    [
+      GRID,
+      "    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),\n    [filters, sortBy?.field, sortBy?.direction, isGrouped],\n",
+      "    () => ({ filters }),\n    [filters],\n",
+    ],
+    walks,
+  ],
+  [
+    "E12",
+    "the other way round is the same list",
+    ["steps on after a new order"],
+    [
+      GRID,
+      "    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),\n    [filters, sortBy?.field, sortBy?.direction, isGrouped],\n",
+      "    () => ({ filters, field: sortBy?.field, isGrouped }),\n    [filters, sortBy?.field, isGrouped],\n",
+    ],
+    walks,
+  ],
+  [
+    "E12",
+    "the column is read once for each row",
+    ["one read per row"],
+    [
+      READS,
+      "  const { rows } = await client.query(READ, [account, contactIds ?? null]);\n",
+      "  const all = await client.query(READ, [account, contactIds ?? null]);\n  const rows: unknown[] = [];\n  for (const { contact_id } of all.rows as Row[])\n    rows.push(...(await client.query(READ, [account, [contact_id]])).rows);\n",
+    ],
+    reads("sixty owners are one statement"),
+  ],
+  [
+    "E12",
+    "nothing is rolled back around the reading",
+    ["contacts closed by a zalo failure"],
+    [READS, '    await client.query("rollback to savepoint zalo_people");\n', ""],
+    reads("the relations cannot be read"),
+  ],
+];
+
+/** A list that chay.sh reads must name every test of the row, and run every one of them whole. */
+const LISTS = [
+  [
+    "a test of the row in no list",
+    "is in no list",
+    (dir) => writeFileSync(join(dir, "tests/db/ket-ban-planted.db.test.ts"), ""),
+  ],
+  [
+    "a test run by the name of a case",
+    "is not run whole",
+    (dir) =>
+      edit(
+        dir,
+        "_acceptance/so-co-zalo-va-ket-ban/rang/chay.sh",
+        "tests/zalo-khong-gui.test.ts",
+        'tests/zalo-khong-gui.test.ts -t "one case"',
+      ),
+  ],
+];
+
+const id = process.argv[2] ?? "";
+const mine = BREAKS.filter(([of]) => of === id);
+if (id === "vua") {
+  let bad = 0;
+  for (const [of, name, , [file, from, to]] of BREAKS)
+    try {
+      changed(readFileSync(join(ROOT, file), "utf8"), from, to, file);
+    } catch (error) {
+      bad += 1;
+      console.error(`${of} ${name}: ${error.message}`);
+    }
+  console.log(`${BREAKS.length} breaks, ${bad} do not fit`);
+  process.exit(bad ? 1 : 0);
+}
+if (mine.length === 0 && id !== "danh-sach") {
+  console.error("usage: pha.mjs E1..E8 | E10 | E12 | danh-sach | vua");
+  process.exit(2);
+}
+
+/** Runs a check that must fail and say every text of `want`. */
+function red(name, want, cmd, args, opts) {
+  const r = sh(cmd, args, opts);
+  const missing = want.filter((text) => !r.out.includes(text));
+  if (r.status !== 0 && missing.length === 0) {
+    console.log(`${name}: red with ${want.map((t) => `«${t}»`).join(", ")}`);
+    return true;
+  }
+  console.error(
+    `${name}: ${r.status === 0 ? "STAYED GREEN" : `red without «${missing.join("», «")}»`}`,
+  );
+  console.error(r.out.split("\n").slice(-60).join("\n"));
+  return false;
+}
+
+let dir;
+let ok = true;
+try {
+  dir = copyOf();
+  const opts = { cwd: dir, env: { ...process.env, INIT_CWD: dir, PWD: dir, NO_COLOR: "1" } };
+  if (id === "danh-sach")
+    for (const [name, want, plant] of LISTS) {
+      plant(dir);
+      ok = red(name, [want], "bash", ["_acceptance/so-co-zalo-va-ket-ban/rang/chay.sh", "danh-sach"], opts) && ok;
+      const planted = join(dir, "tests/db/ket-ban-planted.db.test.ts");
+      if (existsSync(planted)) drop(planted);
+    }
+  const only = process.env["PHA_CHI"];
+  for (const [of, name, want, [file, from, to], check] of mine) {
+    if (only && !name.includes(only)) continue;
+    const whole = readFileSync(join(dir, file), "utf8");
+    edit(dir, file, from, to);
+    ok = red(`${of} ${name}`, want, "npx", check, opts) && ok;
+    writeFileSync(join(dir, file), whole);
+  }
+} catch (error) {
+  ok = false;
+  console.error(String(error instanceof Error ? error.message : error));
+} finally {
+  if (dir) drop(dir);
+}
+process.exit(ok ? 0 : 1);

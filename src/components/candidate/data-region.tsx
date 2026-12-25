@@ -902,6 +902,31 @@ function useWidthInCh() {
 }
 
 /**
+ * The rows «Trước» and «Sau» walk (row ZL-4): the ones shown, in their order. A row that left the table by its own change
+ * while its record is open (the filter it was found by no longer holds) keeps its place, right after the nearest row
+ * before it that is still shown, until the record moves on. A person who changes the filters, the order or the grouping
+ * (`view` is another object then) asked for another list: nothing is kept, and both buttons are off as in row 3a.
+ */
+function useWalkIds(
+  ids: readonly string[],
+  openId: string | null,
+  view: unknown,
+): readonly string[] {
+  // The last list the open row stood in, and the arrangement it was read under.
+  const [seen, setSeen] = useState({ ids, view });
+  const sameView = seen.view === view;
+  const inside = openId === null || ids.includes(openId);
+  if ((inside || !sameView) && (seen.ids !== ids || !sameView)) setSeen({ ids, view });
+  return useMemo(() => {
+    const at = inside || !sameView ? -1 : seen.ids.indexOf(openId);
+    if (at < 0 || openId === null) return ids;
+    const before = seen.ids.slice(0, at).findLast((id) => ids.includes(id));
+    const place = before === undefined ? 0 : ids.indexOf(before) + 1;
+    return [...ids.slice(0, place), openId, ...ids.slice(place)];
+  }, [ids, inside, openId, sameView, seen.ids]);
+}
+
+/**
  * The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, a column that declares an
  * order in that one with the values outside it last (row 3i), others as they come.
  */
@@ -1510,6 +1535,16 @@ export function DataRegion({
         ? DRAFT_OPEN
         : pageAddress.openId
       : null;
+  // Hiding a column changes no list, so it is not part of the arrangement.
+  const arrangement = useMemo(
+    () => ({ filters, field: sortBy?.field, direction: sortBy?.direction, isGrouped }),
+    [filters, sortBy?.field, sortBy?.direction, isGrouped],
+  );
+  const walkIds = useWalkIds(
+    readingIds,
+    openRow !== null && rows.some((row) => row.id === openRow) ? openRow : null,
+    arrangement,
+  );
   const openRowRef = useRef<string | null>(null);
   const followingRef = useRef<string | null>(null);
   // A layout effect, so the row is current before any effect of the same render reads a selection (VP11-2); a move of
@@ -2715,7 +2750,7 @@ export function DataRegion({
         record.address ? (
           <PanelFor
             rows={rows}
-            ids={readingIds}
+            ids={walkIds}
             record={record}
             openId={record.address.openId}
             navigate={controlledNavigate}
@@ -2724,7 +2759,7 @@ export function DataRegion({
         ) : (
           <AddressedPanel
             rows={rows}
-            ids={readingIds}
+            ids={walkIds}
             record={record}
             address={pageAddress}
             onReady={onAddressReady}
