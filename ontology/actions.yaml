@@ -698,11 +698,12 @@ actions:
           "GET /api/v1/listings/[id]/floor-prices",
         ]
       # Row 14b (can-cu-tra-gia): the owner's floor prices are read through this cell, as the call note is (AC-5).
-      db:
-        [
+      db: [
           "table listing_owners select",
           "table owner_phone_reveals insert",
           "table owner_floor_prices select",
+          # Row ZL-2: who may see an owner's number may read how a lookup of it ended, never what it found (AC-3).
+          "function app.messaging_read_task(uuid)",
         ]
 
   - name: addListingOwner
@@ -941,6 +942,77 @@ actions:
           "function app.messaging_clean_codes()",
         ]
 
+  # The inbox of the brokerage's Zalo (row ZL-2, hop-thu-doc-va-tra-loi, decision 0101): list agents only, for the owners of
+  # the units they keep, as the scope gate of 2026-12-24 says. The team lead and the company admin come with ZL-3.
+  - name: viewConversations
+    description: Read the conversations with the owners of the units one keeps, and those units beside them.
+    entity: Conversation
+    kind: query
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]"]
+      db:
+        [
+          "table conversations select",
+          "table conversation_entries select",
+          "function app.messaging_state()",
+        ]
+
+  - name: sendMessage
+    description: Send one message to one owner from the brokerage's Zalo, by pressing send.
+    entity: ConversationEntry
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["POST /api/v1/messaging/conversations/[id]/messages"]
+      db: ["function app.messaging_place_task(jsonb)"]
+
+  - name: addInternalNote
+    description: Write a note in a conversation that only the brokerage reads.
+    entity: ConversationEntry
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["POST /api/v1/messaging/conversations/[id]/notes"]
+      db:
+        [
+          "table conversation_entries insert (company_id)",
+          "table conversation_entries insert (conversation_id)",
+          "table conversation_entries insert (kind)",
+          "table conversation_entries insert (author_user_id)",
+          "table conversation_entries insert (author_name)",
+          "table conversation_entries insert (text)",
+          "table conversation_entries insert (request_id)",
+        ]
+
+  - name: changeConversationStatus
+    description: Mark a conversation done, or open it again; nothing is sent.
+    entity: Conversation
+    kind: update
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["PATCH /api/v1/messaging/conversations/[id]"]
+      db: ["table conversations update (status)"]
+
+  - name: findOwnerOnZalo
+    description: Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised.
+    entity: Conversation
+    kind: command
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]"]
+      db:
+        [
+          "function app.messaging_place_task(jsonb)",
+          "function app.messaging_read_task(uuid)",
+          "function app.messaging_link_found(uuid, uuid)",
+        ]
+
 # Doors that no role decides. Only three kinds may be here: identity doors that run before a company is chosen (the
 # identity exception of SP-1: one person belongs to several companies), functions that read the session context, and the
 # machine door of the messaging service (decision 0093), which a key opens and no person can.
@@ -958,7 +1030,7 @@ exempt:
   - door: GET /api/v1/health
     reason: Read-only health of the running build (row 22) — commit, environment and whether the connection role passes the query door; reads no company data and needs no session.
   - door: POST /api/v1/messaging/service
-    reason: The messaging service reports its connections and asks for work (decision 0093); it is no person, so a key opens the door before the body is read and it reaches the two messaging tables only.
+    reason: The messaging service reports its connections and asks for work (decision 0093); it is no person, so a key opens the door before the body is read and it reaches the messaging tables only (rows ZL-1 and ZL-2).
   - door: function app.current_company_id()
     reason: Reads the company of the session, set by the one query door.
   - door: function app.allowed(text)
@@ -979,10 +1051,13 @@ exempt:
   - door: function app.listing_kept_by_me(uuid)
     reason: Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.
     reads: ["table listings select"]
+  - door: function app.my_owner_contacts()
+    reason: Reads the contacts who own a unit the person of the session keeps — the one «own» rule of the conversations (row ZL-2), run by their row rules as the caller, so the row rules of listings and owners still apply.
+    reads: ["table listings select", "table listing_owners select"]
   - door: function app.messaging_service_report(text, jsonb)
-    reason: The messaging service, no person and no company, says how the connections it holds are; it touches the two messaging tables only and refuses a signed-in session (row ZL-1, decision 0093).
+    reason: The messaging service, no person and no company, says how the connections it holds are and brings messages and results; it touches the messaging tables only, asks one yes or no about a number, and refuses a signed-in session (rows ZL-1 and ZL-2, decisions 0093 and 0101).
   - door: function app.messaging_service_work(text, jsonb)
-    reason: Gives the messaging service the channels it holds and the scans to run; the same two tables and the same refusal (row ZL-1, decision 0093).
+    reason: Gives the messaging service the channels it holds, the scans to run and the tasks people placed; the same tables and the same refusal (rows ZL-1 and ZL-2, decisions 0093 and 0101).
   - door: function app.catalog_units_on_offer(text[])
     reason: Reads which of these catalog units the company has on offer, so a waiting unit is not matched into a second open listing (row NT-D); runs as the caller, so the row rules of the listings still apply.
     reads: ["table listing_units select", "table listing_pending_units select"]

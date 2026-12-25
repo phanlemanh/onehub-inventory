@@ -160,11 +160,19 @@ async function checkApiCannotTouchIdentity(w: World): Promise<{ tables: number; 
 /**
  * The only functions with raised rights that another role than the identity role may own. Row ZL-1 (migration 064, the
  * plan the owner approved at Gate 1.5, _acceptance/noi-zalo-cua-san/decisions.jsonl d-20261222T034708Z-34): the two
- * functions of the Zalo service. What their role reads and changes is held by tests/db/zalo-cua-san.db.test.ts.
+ * functions of the Zalo service. What their role reads and changes is held by tests/db/zalo-cua-san.db.test.ts. Row ZL-2
+ * (migration 072, the plan the owner approved at Gate 1.5, _acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl
+ * d-20261224T044759Z-29): the four functions of the inbox and the trigger that follows a contact, held by
+ * tests/db/hop-thu.db.test.ts.
  */
 const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
+  messaging_follow_contact: "quy_hang_messaging",
+  messaging_link_found: "quy_hang_messaging",
+  messaging_place_task: "quy_hang_messaging",
+  messaging_read_task: "quy_hang_messaging",
   messaging_service_report: "quy_hang_messaging",
   messaging_service_work: "quy_hang_messaging",
+  messaging_state: "quy_hang_messaging",
 };
 
 async function checkIdentityRoleNarrow(w: World): Promise<number> {
@@ -615,10 +623,15 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2, and row 18d's claim of a unit nobody keeps and change of
     // who keeps a unit (migration 054: app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid); in the plan the
     // owner approved at Gate 1.5, _acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl d-20261218T133740Z-22): 30 + 2,
+    // and row ZL-2's contact of a number, right asked again when a message leaves, and names of the company's admins
+    // (migration 072: app.messaging_contact_for_phone, app.messaging_still_allowed, app.company_admin_names; in the plan
+    // the owner approved at Gate 1.5, _acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl d-20261224T044759Z-29), and its
+    // check of the name a message or a note carries (app.messaging_author_name, run by trigger only, execute revoked from
+    // public; same ledger d-20261225T084053Z-72): 32 + 3 + 1;
     // and row ZL-7's photos of a source, asked for and erased (migration 080: app.photos_by_source, and
     // app.erase_photos_by_source, which no role may call; the owner's word at Gate 1.5,
-    // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 32 + 2.
-    expect(await checkIdentityRoleNarrow(w)).toBe(34);
+    // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 36 + 2.
+    expect(await checkIdentityRoleNarrow(w)).toBe(38);
   });
 });
 
