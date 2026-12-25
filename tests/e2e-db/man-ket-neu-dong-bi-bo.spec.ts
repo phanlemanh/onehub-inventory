@@ -33,7 +33,10 @@ import {
 } from "./them-can-san";
 import { pasteDialog, pasteText, reachAddRow, toast, tsv } from "./them-can-tren-luoi-san";
 
-/** The catalog is every company's: a unit made here must not be one another test picks as a unit of the sample. */
+/**
+ * The catalog is every company's: a unit made here must not be one another test picks as a unit of the sample. Its source
+ * code goes after each test, which is what those picks join on; the unit, its building and its project stay.
+ */
 const madeUnits: string[] = [];
 test.afterEach(async () => {
   await rows("delete from catalog_aliases where object_key = any($1)", [madeUnits.splice(0)]);
