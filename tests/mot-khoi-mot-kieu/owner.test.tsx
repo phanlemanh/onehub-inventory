@@ -711,9 +711,14 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await send(job);
       for (const field of [nameOf(job), phoneOf(job)])
         expect(field.readOnly, "typed after «Lưu», lost when it was answered").toBe(true);
+      const role = () => box(JOBS[job].slot)!.querySelector('[role="combobox"]');
+      expect(role() !== null, "a new owner's role is chosen here").toBe(job === "ghi mới");
+      if (role())
+        expect(role()!.getAttribute("aria-readonly"), "changed after «Lưu», not sent").toBe("true");
       if (job === "sửa") await edit.answer(0, ANSWERS.refused.edit);
       else await add.answer(0, ANSWERS.refused.add);
       expect(nameOf(job).readOnly, "a refused save gives the box back").toBe(false);
+      if (role()) expect(role()!.getAttribute("aria-readonly")).not.toBe("true");
       expect(nameOf(job).value).toBe("[Tên] đã gửi");
     });
 });

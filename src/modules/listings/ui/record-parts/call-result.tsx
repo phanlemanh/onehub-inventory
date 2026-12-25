@@ -167,8 +167,18 @@ export function CallResultPanel(props: CallResultPanelProps) {
     onClose();
   };
 
-  const pick = (next: CallPick) =>
-    next === "no-answer" && writes === "change" ? leave(noAnswer) : setChoice(next);
+  // Nothing of a call changes once it is sent, by a button or by a key heard anywhere on the page: the words on screen
+  // would no longer be the ones saved (row NQ-B).
+  const pick = (next: CallPick) => {
+    if (busy) return;
+    if (next === "no-answer" && writes === "change") leave(noAnswer);
+    else setChoice(next);
+  };
+  const pickDeal = (next: DealPath) => {
+    if (busy) return;
+    setDeal(next);
+    setProblem(null);
+  };
 
   /** Shows a problem and puts the focus on its field; with no field the focus stays on the button. */
   const show = (next: NonNullable<Problem>) => {
@@ -297,8 +307,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       const path = DEAL_KEYS[key];
       if (choice === "deal" && path) {
         e.preventDefault();
-        setDeal(path);
-        setProblem(null);
+        pickDeal(path);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -379,10 +388,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               variant={deal === p ? "default" : "outline"}
               aria-pressed={deal === p}
               aria-keyshortcuts={String(i + 1)}
-              onClick={() => {
-                setDeal(p);
-                setProblem(null);
-              }}
+              onClick={() => pickDeal(p)}
               className="w-full"
             >
               <span className="flex w-full items-center justify-between gap-2">

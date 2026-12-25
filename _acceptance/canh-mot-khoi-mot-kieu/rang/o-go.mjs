@@ -1,6 +1,7 @@
 // Row NQ-B: every text box of the product and what locks it while its save is on its way, read from the source. It finds
 // the class of o-go-dang-luu.md again, and is red when that table misses a box or names one that is gone.
-// Usage: node _acceptance/canh-mot-khoi-mot-kieu/rang/o-go.mjs [--liet-ke]
+// Boxes a person types in only: choice boxes, choice buttons and keys are held by the cases of E2, not counted here.
+// Usage: node _acceptance/canh-mot-khoi-mot-kieu/rang/o-go.mjs [--liet-ke] [--bang <another table>]
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,7 +53,8 @@ if (process.argv.includes("--liet-ke"))
 
 const count = (names) => names.reduce((m, n) => m.set(n, (m.get(n) ?? 0) + 1), new Map());
 const found = count(boxes.map((b) => b.file));
-const table = readFileSync(join(HERE, "../o-go-dang-luu.md"), "utf8");
+const other = process.argv.indexOf("--bang");
+const table = readFileSync(other > 0 ? process.argv[other + 1] : join(HERE, "../o-go-dang-luu.md"), "utf8");
 const told = new Map();
 for (const [, file, n] of table.matchAll(/^\| `(src\/[^`]+)`[^|]*\| (\d+) \|/gm))
   told.set(file, (told.get(file) ?? 0) + Number(n));

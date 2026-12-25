@@ -192,6 +192,7 @@ function OwnerForm({
       <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
         <Select
           value={draft.contactType}
+          readOnly={saving}
           onValueChange={(v) => setDraft({ ...draft, contactType: v as Draft["contactType"] })}
           items={roles}
         >

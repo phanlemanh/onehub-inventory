@@ -325,6 +325,8 @@ export function CallMode({
     }
     if (e.altKey && (e.code === "Digit1" || e.code === "Digit2") && calcNow) {
       e.preventDefault();
+      // As the boxes: once the call is sent, the fees stay those of its price.
+      if (sending.current) return;
       const next: CalcState = {
         ...calcNow,
         inclusion: e.code === "Digit1" ? "Included" : "Excluded",

@@ -664,6 +664,61 @@ describe("call mode · every box is locked while the call saves", () => {
       expect(takes(mode()).sort()).toEqual(all);
       expect(field("note")!.value).toBe("ghi chú 1");
     });
+  /** Every button of `from` that holds a choice, by what it says, and whether it is chosen. */
+  const chosen = (from: ParentNode) =>
+    [...from.querySelectorAll<HTMLElement>("[aria-pressed], [aria-checked]")].map(
+      (el) =>
+        `${el.textContent}: ${el.getAttribute("aria-pressed") ?? el.getAttribute("aria-checked")}`,
+    );
+  const keys: { key: string; code?: string; altKey?: boolean }[] = [
+    { key: "¡", code: "Digit1", altKey: true },
+    { key: "™", code: "Digit2", altKey: true },
+    ...["h", "g", "b", "k", "1", "2", "3", "4", "5"].map((key) => ({ key })),
+  ];
+  for (const [what, { pick }] of Object.entries(CALLS))
+    it(`${what}: no button and no key changes what was sent, and the next save sends the same`, async () => {
+      const { save, answer } = await calling();
+      await pick();
+      await P.typeIn(field("note"), "ghi chú 1");
+      const state = () => [chosen(mode()!), boxes(mode()).map((el) => el.value)];
+      const was = state();
+      await P.press(P.slot("call-save"));
+      const buttons = [...mode()!.querySelectorAll<HTMLElement>("[aria-pressed]")];
+      expect(buttons.length, "the buttons of the call").toBeGreaterThan(4);
+      for (const button of buttons) await P.press(button);
+      const inside = mode()!.querySelector<HTMLElement>("[data-call-choice]")!;
+      for (const init of keys) await act(async () => void fireEvent.keyDown(inside, init));
+      expect(state(), LOST).toEqual(was);
+      await answer({ kind: "fault" });
+      expect(state()).toEqual(was);
+      await P.press(P.slot("call-save"));
+      const [first, second] = save.mock.calls as unknown as [SaveRequest][];
+      expect(second![0].change, "the save sent again is another one").toEqual(first![0].change);
+    });
+  it("the fee condition by its keys: held while the call saves, taken again after it failed", async () => {
+    const { save, answer } = await calling();
+    await P.press(mode()!.querySelector('[data-call-choice="lower"]'));
+    await P.typeIn(field("net"), "4 tỷ");
+    const inclusion = () =>
+      mode()!
+        .querySelector('[data-call-inclusion][aria-pressed="true"]')!
+        .getAttribute("data-call-inclusion");
+    const exclude = () =>
+      act(async () => void fireEvent.keyDown(mode()!, { key: "™", code: "Digit2", altKey: true }));
+    const included = field("price")!.value;
+    await P.press(P.slot("call-save"));
+    await exclude();
+    expect(inclusion(), "the fees change under a price that was sent").toBe("Included");
+    await answer({ kind: "fault" });
+    expect([inclusion(), field("price")!.value]).toEqual(["Included", included]);
+    await exclude();
+    expect(inclusion()).toBe("Excluded");
+    await P.press(P.slot("call-save"));
+    const sent = save.mock.calls as unknown as [SaveRequest][];
+    expect(sent[1]![0].change, "a price of the other fee condition was sent").toMatchObject({
+      listPrice: 4_000_000_000,
+    });
+  });
   it("a new price read under an open call, its own price untouched: completing the details sends no price", async () => {
     const save = vi.fn(async (_request: SaveRequest) => ({ kind: "fault" }) as SaveOutcome);
     enterCallMode(LISTING.id);
@@ -1113,6 +1168,50 @@ describe("record · an answer that comes late touches only what sent it", () => 
     expect(P.slot("call-result"), "refused as someone else's change").toBeNull();
   });
 
+  for (const [what, path] of [
+    ["a price kept", null],
+    ["a deal", "deposit"],
+  ] as const)
+    it(`${what} on a narrow page: no button and no key changes what was sent, and the next save sends the same`, async () => {
+      const server = P.keepServer();
+      P.narrow();
+      await open();
+      await P.press(P.slot("record-call-open"));
+      const sheet = () => P.slot("call-result")!.closest<HTMLElement>('[role="dialog"]')!;
+      const save = () =>
+        P.press(
+          [...sheet().querySelectorAll("button")].find((b) => b.textContent === CALL_COPY.save),
+          "«Lưu» of the sheet",
+        );
+      await P.press(sheet().querySelector(`[data-call-choice="${path ? "deal" : "keep"}"]`));
+      const paths = () => [
+        ...sheet().querySelectorAll<HTMLElement>("fieldset [data-call-outcome][aria-pressed]"),
+      ];
+      if (path) await P.press(paths()[0]);
+      const state = () => [
+        ...[...sheet().querySelectorAll("[aria-pressed]")].map(
+          (el) => `${el.textContent}: ${el.getAttribute("aria-pressed")}`,
+        ),
+        boxes(sheet()).length,
+      ];
+      const was = state();
+      await save();
+      const buttons = [...sheet().querySelectorAll<HTMLElement>("[aria-pressed]")];
+      expect(buttons.length).toBeGreaterThan(3);
+      for (const button of buttons) if (button.isConnected) await P.press(button);
+      for (const key of ["h", "g", "b", "k", "1", "2", "3", "4"])
+        await act(async () => void fireEvent.keyDown(document.body, { key }));
+      expect(state(), "the call sent and the call shown are two").toEqual(was);
+      await server.answer(500);
+      expect(state()).toEqual(was);
+      await save();
+      expect(server.sent[1]!.change, "the save sent again is another one").toEqual(
+        server.sent[0]!.change,
+      );
+      await server.answer(500);
+      await P.press(sheet().querySelector('[data-call-choice="lower"]'));
+      expect(state(), "still locked after the save failed").not.toEqual(was);
+    });
   it("a call on a narrow page after one that was saved, the page not read again: over its version and its price", async () => {
     const server = P.keepServer();
     const listing = P.DATA.current.find((l) => l.id === P.HERE)!;
