@@ -3174,7 +3174,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]", "GET /api/v1/messaging/conversations/[id]", "POST /api/v1/messaging/conversations/[id]/here", "GET /api/v1/messaging/asks", "GET /api/v1/messaging/asks/[listing]", "GET /api/v1/messaging/next-tasks", "GET /api/v1/messaging/talks"],
+      api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]", "GET /api/v1/messaging/conversations/[id]", "POST /api/v1/messaging/conversations/[id]/here", "GET /api/v1/messaging/asks", "GET /api/v1/messaging/asks/[listing]", "GET /api/v1/messaging/next-tasks", "GET /api/v1/messaging/talks", "GET /api/v1/messaging/photos/[entry]/[size]"],
       db: ["table conversations select", "table conversation_entries select", "table conversation_entries update (picture_gone_at)", "table conversation_photos select", "table conversation_cards select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)"],
     },
   },
@@ -3224,7 +3224,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["GET /api/v1/messaging/conversations/[id]/cards/[listing]"],
       db: ["table conversation_cards insert (company_id)", "table conversation_cards insert (entry_id)", "table conversation_cards insert (position)", "table conversation_cards insert (listing_id)", "table conversation_cards insert (text)", "table conversation_cards insert (mark)"],
     },
   },
@@ -3248,7 +3248,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: [],
+      api: ["POST /api/v1/messaging/photos/[entry]/listings"],
       db: ["table conversation_photos insert (company_id)", "table conversation_photos insert (entry_id)", "table conversation_photos insert (photo_id)", "table conversation_photos insert (added_by)"],
     },
   },

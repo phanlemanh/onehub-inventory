@@ -1,4 +1,4 @@
-// The seven doors of a person on the inbox (row ZL-2): what each asks the permission table, and what it refuses before a
+// The doors of a person on the inbox (row ZL-2): what each asks the permission table, and what it refuses before a
 // query. What they do to the rows is measured on a database: tests/db/hop-thu-api.db.test.ts.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +19,7 @@ const DOORS: [string, string, (h: InboxHandlers) => Promise<Response>][] = [
   ["list", "viewConversations", (h) => h.list(request("GET"))],
   ["open", "viewConversations", (h) => h.open(request("GET"), ID)],
   ["send", "sendMessage", (h) => h.send(request("POST", MESSAGE), ID)],
+  ["card", "attachUnitCard", (h) => h.card(request("GET"), ID, ID, {} as never)],
   ["note", "addInternalNote", (h) => h.note(request("POST", MESSAGE), ID)],
   [
     "mark",
@@ -108,6 +109,40 @@ describe.each(["send", "note"] as const)("%s refuses with 400", (door) => {
     const body = { requestId: ID, text: "a".repeat(2_000) };
     expect((await h[door](request("POST", body), ID)).status).toBe(200);
     expect(withCompany).toHaveBeenCalledOnce();
+  });
+});
+
+// Row ZL-7: a card is named by its unit and by what the person saw of it; the text is never the browser's.
+describe("send with the card of a unit", () => {
+  const CARD = { listingId: ID, digest: "a".repeat(64) };
+  const WITH = { requestId: ID, text: "", card: CARD };
+  it.each([
+    ["the text of the card", { ...WITH, card: { ...CARD, text: "Giá 1 tỷ" } }],
+    ["two cards", { ...WITH, card: [CARD, CARD] }],
+    ["a second card", { ...WITH, cards: [CARD] }],
+    ["the tab of a photo", { ...WITH, tab: "Public" }],
+    ["no digest", { ...WITH, card: { listingId: ID } }],
+    ["a digest that is none", { ...WITH, card: { ...CARD, digest: "x" } }],
+    ["a message to repeat too", { ...WITH, again: ID }],
+    ["words that cannot be kept", { ...WITH, text: "a\u0000b" }],
+  ])("refuses %s", async (_what, body) => {
+    const { h, withCompany } = harness(OPEN);
+    expect((await h.send(request("POST", body), ID)).status).toBe(400);
+    expect(withCompany).not.toHaveBeenCalled();
+  });
+  it("needs no words beside it", async () => {
+    const { h, withCompany } = harness(OPEN, vi.fn().mockResolvedValue({}));
+    expect((await h.send(request("POST", WITH), ID)).status).toBe(200);
+    expect(withCompany).toHaveBeenCalledOnce();
+  });
+  it("what refuses it comes with the card of now", async () => {
+    const card = { listingId: ID, code: "S1-01", text: "[Thẻ]", digest: "b" };
+    const said = vi.fn().mockResolvedValue({ refused: "unit-changed", card });
+    const res = await harness(OPEN, said).h.send(request("POST", WITH), ID);
+    expect([res.status, await res.json()]).toEqual([
+      409,
+      { error: "conflict", why: "unit-changed", card },
+    ]);
   });
 });
 

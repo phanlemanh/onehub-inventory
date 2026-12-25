@@ -223,9 +223,10 @@ const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : e
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
   const resend = async (entry: EntryView, text: string) => {
-    const asked = entry.kind === "out" && entry.ask !== undefined;
+    const asked = entry.kind === "out" && Boolean(entry.ask ?? entry.card);
     const end = await actions.resend(entry.id, text, asked);
-    if (end.ok) return;
+    // What the message carried reads otherwise now: said under it (row ZL-7).
+    if (end.ok || end.why === "card-moved") return end.ok ? undefined : "card-moved";
     notifyResult({
       message: nobodyKnows(end)
         ? unsureSentence(end.why, INBOX_COPY.resentUnsure)
