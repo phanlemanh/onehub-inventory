@@ -1,0 +1,171 @@
+// What the browser tests of row ZL-5 share: a unit that stands on Today, its row, the drawer that writes to its owner, and what must
+// not have happened. The world is that of hop-thu-san.ts with the people of giao-san.ts. The words are written by hand from the
+// design's state table, never read from the code. Test data only.
+import { randomUUID } from "node:crypto";
+
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import { pageReady } from "../e2e/sua-trang";
+import { signInWithCode } from "./dang-nhap-vai";
+import { type Inbox, PHONE } from "./hop-thu-san";
+import { button, until } from "./zalo-san";
+
+export const ASKS = "/api/v1/messaging/asks";
+export const QUESTION = "Căn này anh chị còn bán không ạ?";
+export const LOOK = "Tìm trên Zalo";
+/** How long an answer of the fake Zalo may take to reach the screen: Today asks again every 15 seconds. */
+export const SOON = { timeout: 30_000 };
+
+export type Asked = {
+  user: string;
+  phone: string;
+  contactId: string;
+  listing: string;
+  name: string;
+  code: string;
+  /** The person as the fake Zalo holds them: what is written here is what the next lookup answers. */
+  zalo: { relation?: "friend" | "asked" | "asked-us" | "none"; shows?: string };
+};
+type Keeper = { id: string; name: string };
+
+/** The price was set twenty days ago, so Today asks for it; `status` puts the unit in the frame of those that wait. */
+export async function dueToday(
+  w: Inbox,
+  listing: string,
+  status: "Active" | "Hold" | "Pending" = "Active",
+): Promise<void> {
+  await w.owner.query("begin");
+  try {
+    // The database stamps a price with the moment it was set.
+    await w.owner.query("alter table listings disable trigger listings_price_set_at");
+    await w.owner.query(
+      `update listings set standard_status = $2, price_set_at = now() - interval '20 days',
+              original_entry_timestamp = now() - interval '40 days' where id = $1`,
+      [listing, status],
+    );
+    await w.owner.query("alter table listings enable trigger listings_price_set_at");
+    await w.owner.query("commit");
+  } catch (error) {
+    await w.owner.query("rollback");
+    throw error;
+  }
+}
+
+/** An owner with one unit of `keeper` that stands on Today. */
+export async function ownerOf(
+  w: Inbox,
+  name: string,
+  n: number,
+  code: string,
+  more: {
+    keeper?: Keeper;
+    relation?: "friend" | "none";
+    status?: "Active" | "Hold" | "Pending";
+  } = {},
+): Promise<Asked> {
+  const phone = PHONE(n);
+  const user = `zalo-${name.toLowerCase()}`;
+  const contactId = await w.contact(name, [phone]);
+  const listing = await w.unit(more.keeper ?? w.D, code, [contactId]);
+  await dueToday(w, listing, more.status);
+  const zalo = { user, phone, name: `[Tên] Zalo ${name}`, relation: more.relation ?? "none" };
+  w.zalo.addPerson(zalo);
+  return { user, phone, contactId, listing, name: `[Tên] ${name}`, code, zalo };
+}
+
+/** They wrote to the brokerage a while ago, from a profile that shows their number: the conversation knows them. */
+export async function wroteBefore(w: Inbox, a: Asked, text = "Chào sàn"): Promise<void> {
+  a.zalo.shows = a.phone;
+  w.zalo.message({ from: a.user, text });
+  await until(
+    async () => (await w.entries(a.contactId)).length > 0,
+    "the owner's message never came in",
+    30_000,
+  );
+}
+
+// Today
+
+export const rowOn = (page: Page, { listing }: { listing: string }): Locator =>
+  page.locator(`[data-listing="${listing}"]`).filter({ visible: true });
+export const askedOn = (page: Page, of: { listing: string }) =>
+  rowOn(page, of).locator('[data-part="ask"]').filter({ visible: true });
+export const writeOn = (page: Page, of: { listing: string }) =>
+  rowOn(page, of).getByRole("button", { name: /^Nhắn · / });
+export const counts = (page: Page) =>
+  page
+    .locator('[data-slot="today-result"], [data-slot="today-waiting-result"]')
+    .filter({ visible: true })
+    .allTextContents();
+/** The units on the page, in the order they stand in. */
+export const order = (page: Page): Promise<string[]> =>
+  page
+    .locator("[data-listing]")
+    .filter({ visible: true })
+    .evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset["listing"]!));
+
+export async function openToday(page: Page): Promise<void> {
+  await page.goto("/");
+  await pageReady(page);
+  await expect(page.locator('[data-slot="today-list"]').filter({ visible: true })).toBeVisible();
+}
+export async function enterToday(page: Page, email: string): Promise<void> {
+  await signInWithCode(page, email);
+  await openToday(page);
+}
+
+// The drawer
+
+export const drawer = (page: Page) => page.getByRole("dialog").filter({ visible: true });
+export const askBox = (page: Page) =>
+  drawer(page).getByRole("textbox", { name: "Tin nhắn", exact: true });
+export const said = (page: Page) => drawer(page).getByRole("region");
+export async function openAsk(page: Page, of: { listing: string; name: string }): Promise<void> {
+  await writeOn(page, of).click();
+  await expect(drawer(page)).toContainText(of.name);
+  await expect(drawer(page).locator('[data-slot="pane-waiting"]')).toHaveCount(0);
+}
+/** The whole way of one question: open, write, press once. The drawer closes by itself. */
+export async function askFor(
+  page: Page,
+  of: { listing: string; name: string },
+  text = QUESTION,
+): Promise<void> {
+  await openAsk(page, of);
+  await askBox(page).fill(text);
+  await button(page, "Gửi").click();
+  await expect(drawer(page)).toHaveCount(0);
+}
+export const arrived = (page: Page, of: { listing: string }) =>
+  expect(askedOn(page, of)).toContainText(/Đã nhắn \d\d:\d\d · chờ chủ nhà/, SOON);
+
+// The doors, and what was counted
+
+export async function askDoor(
+  page: Page,
+  listing: string,
+  body: unknown,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const answer = await page.request.post(`${ASKS}/${listing}`, { data: body });
+  return { status: answer.status(), body: (await answer.json()) as Record<string, unknown> };
+}
+export const oneAsk = (contactId: string, text = QUESTION) => ({
+  requestId: randomUUID(),
+  contactId,
+  text,
+});
+export const kinds = (w: Inbox, from = 0) => w.zalo.calls.slice(from).map(({ kind }) => kind);
+/** The questions the database holds about a unit, the oldest first. */
+export const questions = (w: Inbox, listing: string) =>
+  w.rows<{
+    id: string;
+    text: string;
+    delivery: string | null;
+    why: string | null;
+    contact: string;
+  }>(
+    `select e.id, e.text, e.delivery, e.why, v.contact_id as contact
+       from conversation_entries e join conversations v on v.id = e.conversation_id
+      where e.listing_id = $1 order by e.seq`,
+    [listing],
+  );

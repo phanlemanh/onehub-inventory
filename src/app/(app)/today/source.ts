@@ -16,7 +16,7 @@ import {
   type InventoryData,
   type TodayData,
 } from "@/modules/listings";
-import type { AsksView } from "@/modules/messaging";
+import { sampleAsks, type AsksView } from "@/modules/messaging";
 import { myAsks } from "@/modules/messaging/server";
 import { myToday, type MyToday } from "@/modules/listings/server";
 
@@ -74,7 +74,7 @@ export interface TodayRead {
   source: TodaySource;
   standIn: readonly Role[] | null;
   owners: TodayOwners | null;
-  /** Row ZL-5: absent on the sample company, which has no messages; null when it could not be read. */
+  /** Row ZL-5: on the sample company with ?zalo= alone, which has no messages of its own; null when it could not be read. */
   asks?: AsksView | null;
   /** The brokerage as its own members read it, for the question to an owner. */
   company?: string;
@@ -90,6 +90,13 @@ function sampleOwners(data: InventoryData): TodayOwners {
     },
   };
 }
+
+/** ?zalo= on the sample (row ZL-5), as on the inventory and the contacts: the questions to the owners of what is on the page. */
+const askingOn = ({ queue }: TodayData, state: string | undefined) =>
+  sampleAsks(
+    state,
+    [...queue.items, ...(queue.reminders?.items ?? [])].map(({ listing }) => listing.id),
+  );
 
 type Query = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -115,9 +122,10 @@ export async function todaySource(query: Query): Promise<TodayRead> {
     return { source: { kind: "unreadable" }, standIn: null, owners: null };
   const role = standInRole(inventory, first(query.role), process.env.NODE_ENV);
   const roles: readonly Role[] = role ? [role] : [TODAY_ROLE];
+  const source = sampleSource(inventory.data, roles, first(query.state));
+  const asks = source.kind === "ready" ? askingOn(source.data, first(query.zalo)) : null;
   return {
-    source: sampleSource(inventory.data, roles, first(query.state)),
-    standIn: roles,
-    owners: sampleOwners(inventory.data),
+    ...{ source, standIn: roles, owners: sampleOwners(inventory.data) },
+    ...(asks && { asks, company: "[Tên sàn]" }),
   };
 }
