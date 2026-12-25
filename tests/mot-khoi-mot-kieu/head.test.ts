@@ -20,7 +20,8 @@ import { filesWithHeadButton, readTree } from "./reader";
 
 /** The two buttons that were 32 px until row NQ-C, as samples of a debt. */
 const DEBTS = REPAID.filter((d) => d.check === "head");
-const filesOf = (root: string) => filesWithHeadButton(readTree(root, SKIP), HEAD);
+const filesOf = (root: Parameters<typeof readTree>[0]) =>
+  filesWithHeadButton(readTree(root, SKIP), HEAD);
 
 describe("the screens with a button at their head", () => {
   it("are the ones the browser test measures, and every place of Tuỳ chỉnh sàn is in one list", () => {
