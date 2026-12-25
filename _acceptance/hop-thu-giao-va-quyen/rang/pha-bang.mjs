@@ -8,6 +8,8 @@ const M4 = "db/migrations/074_giao_va_quyen_hop_thu.sql";
 const M6 = "db/migrations/076_khoa_va_xac_nhan.sql";
 const db = (name) => `tests/db/${name}.db.test.ts`;
 const UI = "src/modules/messaging/ui/inbox";
+const BOX = `${UI}/in-charge.tsx`;
+const BOX_TEST = `${UI}/in-charge.test.tsx`;
 
 const WHO = db("giao-ai-thay");
 const GIVE = db("giao-cho-ai");
@@ -330,6 +332,56 @@ export const BREAKS = [
     want: "second assignment overwrote the first",
     edits: [[fn("messaging_assign"), "if v_talk.assignment is distinct from p_seen then", "if false then"]],
     check: [GIVE, "two people give one conversation at once"],
+  },
+  // The box a person gives with: what it takes for a choice.
+  {
+    of: "E4",
+    name: "the list follows the conversation while it is open",
+    want: "the list moved while it was open",
+    edits: [[BOX, "= shot ?? talk;", "= talk;"]],
+    check: [BOX_TEST, "read again while the list is open, given to somebody else"],
+  },
+  {
+    of: "E4",
+    name: "names that come late move the list that is open",
+    want: "the list moved while it was open",
+    edits: [[BOX, 'now === "not-yet" ? read : now', 'typeof now === "string" ? read : now']],
+    check: [BOX_TEST, "two reads on their way, and the first fails"],
+  },
+  {
+    of: "E4",
+    name: "a press says it has seen what the list did not show",
+    want: "over what nobody saw",
+    edits: [[BOX, "void assign(to, assignment, before)", "void assign(to, talk.assignment, before)"]],
+    check: [BOX_TEST, "read again while the list is open, another keeper"],
+  },
+  {
+    of: "E4",
+    name: "whoever has it, or nobody, is lit as the list opens",
+    want: "a row is lit that nobody went to",
+    edits: [[BOX, "value={null}", "value={before?.userId ?? NOBODY}"]],
+    check: [BOX_TEST, "given to nobody: however it was opened, no row is lit"],
+  },
+  {
+    of: "E4",
+    name: "letters light the first of several",
+    want: "one of several is lit",
+    edits: [[BOX, 'autoHighlight={isAsked && (isOnlyOne || people === "not-yet")}', "autoHighlight"]],
+    check: [BOX_TEST, "letters light a row only while they leave one person"],
+  },
+  {
+    of: "E4",
+    name: "what the browser fills in is a choice",
+    want: "given by the browser",
+    edits: [[BOX, 'reason !== "item-press" || ', ""]],
+    check: [BOX_TEST, "a name the browser fills in by itself gives nothing"],
+  },
+  {
+    of: "E4",
+    name: "letting go of the mouse over a name is a choice",
+    want: "given by letting go of the mouse",
+    edits: [[BOX, "onMouseUp={(event) => event.preventBaseUIHandler()}", ""]],
+    check: [BOX_TEST, "pressed on one name and let go on another"],
   },
   {
     of: "E4",
@@ -794,6 +846,13 @@ export const BREAKS = [
     want: "dialog offers the stranger number",
     edits: [[fn("messaging_sure_numbers"), OLDER, "n.stands"]],
     check: [CALL, "whoever was set aside is not called back by a number written after they wrote"],
+  },
+  {
+    of: "E13",
+    name: "a unit nobody knows the side of makes the stranger an owner",
+    want: "dialog offers the stranger number",
+    edits: [[fn("messaging_sure_numbers"), "and (s.holds_own or (cardinality(came.sides) > 0 and s.side <> all (came.sides)))", ""]],
+    check: [CALL, "a unit nobody knows the side of"],
   },
   {
     of: "E13",

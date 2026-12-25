@@ -54,8 +54,13 @@ export const BROWSER_BREAKS: Record<string, Break> = {
     files: [
       [
         `${SCREEN}/in-charge.tsx`,
-        "(id !== NOBODY && foldText(nameOf(id)).includes(foldText(typed)))",
-        "id === NOBODY || foldText(nameOf(id)).includes(foldText(typed))",
+        "(id !== NOBODY && foldText(nameOf(id)).includes(foldText(by)))",
+        "id === NOBODY || foldText(nameOf(id)).includes(foldText(by))",
+      ],
+      [
+        `${SCREEN}/in-charge.tsx`,
+        'autoHighlight={isAsked && (isOnlyOne || people === "not-yet")}',
+        "autoHighlight",
       ],
     ],
   },

@@ -56,7 +56,9 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
 - **Khoá gửi được tính từ dữ kiện, không lưu.** Dữ kiện là: số ghi cho ai, lúc nào; Zalo trả lời gì cho số ấy; ai đứng ở đó trước; ai đã
   gọi. Mặc định là khoá; danh sách căn cứ để mở là một danh sách đóng, ở một hàm. Không sự kiện nào tự mở một cuộc.
 - **Gọi xác nhận** chỉ mở khoá khi gọi một số chắc là của chủ nhà, tức số của chính bên đứng tên căn và có trong sổ từ trước khi cuộc bắt
-  đầu. Người gọi là Trưởng nhóm; tên và giờ nằm lại trong cuộc.
+  đầu. Người gọi là Trưởng nhóm; tên và giờ nằm lại trong cuộc. Căn ghi bằng số gõ sau khi gộp hai liên hệ thì không rõ của bên nào: chỉ
+  gọi số của bên mà người ấy chưa từng tới, và chỉ khi đã biết họ tới từ bên kia; không biết thì không số nào chắc (077). Để trả lời câu
+  ấy, `app.messaging_sides` trả thêm một cột có hay không; người gọi hàm và quyền đọc bảng giữ nguyên.
 - **Không giữ dấu của số đã bỏ.** Chữ số bị xoá, chỉ còn lúc bỏ.
 - **Ở 074, vai `quy_hang_identity` đọc thêm sáu cột của `conversations`:** mã, sàn, liên hệ, người được giao, lúc giao, liên hệ mà người lạ được lưu thành. Không mã Zalo, không số tự
   khai. Của một việc đang chờ, vai ấy đọc bảy cột: mã, sàn, loại việc, người bấm, liên hệ, tin, trạng thái; của một dòng tin chỉ mã dòng

@@ -138,12 +138,17 @@ for (const keep of ["A", "B"]) {
   CASES.push(
     [`a unit is recorded with a number typed after the merge, ${keep} kept`, world(), after(keep), { answer: "merged" }],
     [`the same, and every number was looked up, ${keep} kept`, world(), [...after(keep), ["look", keep, "n"], ["look", keep, "q"], ["look", keep, "p"]], { answer: "merged-late" }],
+    [`and the call goes to the number of the other side, never to theirs, ${keep} kept`, world(), [...after(keep), ["look", keep, "n"], ["look", keep, "q"], ["look", keep, "p"]], { answer: "merged-late", call: "q" }],
+    [`the same beside a unit the owner had before, ${keep} kept`, world(), [...both, ["look", keep, "n"], ["look", keep, "q"], ["look", keep, "p"]], { answer: "merged-late", call: "q" }],
     [`the owner's first unit is taken off again, ${keep} kept`, world(), [...both, ["unitOff", "A"]], { answer: "merged" }],
     [`the unit is recorded with their own number, ${keep} kept`, world(), [...after(keep).slice(0, -2), ["unit", keep, "p"]], { answer: "lookup" }],
     [`two merges, their number typed between, never saved, ${keep} kept`, world(), [...twice, ["merge", "B", kept], ["look", kept, "p"], ["look", kept, "q"]], { answer: "merged-late" }],
     [`the same, the last merge the other way, ${keep} kept`, world(), [...twice, ["merge", kept, "B"], ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-late" }],
   );
 }
+CASES.push(
+  ["nobody knows whose the unit is, and no number ever showed them: no number is surely the owner's", world(), [["type", "D", "d"], ["unitOff", "A"], ["merge", "D", "A"], ["type", "A", "n"], ["unit", "A", "n"], X, ["save", "X", "S", "q"], ["look", "A", "q"], ["look", "A", "d"], ["look", "A", "n"]], { answer: "claimed-owner", call: null }],
+);
 const someoneNew = [["type", "D", "d"], ["merge", "D", "A"], ["type", "A", "z"], ["look", "A", "z"], ["write", "Z"]];
 CASES.push(
   ["found by a number added after the merge, wrote, the same number looked up again", world(), [...someoneNew, ["look", "A", "z"]], { who: "Z", answer: "lookup" }],

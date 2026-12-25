@@ -50,7 +50,7 @@ case "${1:-}" in
       src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts tests/giao-trang-quyen.test.tsx \
       && db giao-ma-tran giao-ai-thay giao-khoa giao-quyen-tim-moi bang-quyen bang-quyen-api && man quyen && man bon-noi && pha E2 && pha trinh-duyet E2 ;;
   E3) db giao-san-khac giao-ai-thay giao-cho-ai giao-guong giao-bon-ham && bash db/scripts/cach-ly.sh && man san-khac && pha E3 && pha trinh-duyet E3 ;;
-  E4) don_vi $M/assign-http.test.ts $I/assign-screen.test.tsx \
+  E4) don_vi $M/assign-http.test.ts $I/assign-screen.test.tsx $I/in-charge.test.tsx \
       && db giao-cho-ai giao-dong-da-don && man giao && pha E4 && pha trinh-duyet E4 ;;
   E5) don_vi $M/places.test.ts && db giao-ai-thay giao-mat-nguoi khoa-ban-giao go-thanh-vien nhan-can-doi-nguoi-giu && man doi-tay && pha E5 && pha trinh-duyet E5 ;;
   E6) don_vi $I/save-sender.test.tsx $I/conversation-list.test.tsx \

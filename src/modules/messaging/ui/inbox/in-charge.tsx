@@ -2,7 +2,7 @@
 
 // Who looks after a conversation (row ZL-3, AC-4). For whoever may give it, the names are a box: choosing somebody is giving it to
 // them at once. The database decides who is in charge; this shows its answer and never guesses one ahead of it.
-import { UserPlusIcon } from "lucide-react";
+import { CheckIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { foldText } from "@/components/candidate/grid-view";
@@ -126,13 +126,14 @@ function Chooser({
   const [people, setPeople] = useState<readonly Person[] | "not-yet" | "unread">("not-yet");
   const [busy, setBusy] = useState(false);
   /**
-   * The conversation as it was when the list opened. A list on the screen never changes under the keyboard: the kit remembers a place by
-   * its number, so one name more or less above moves the row Enter takes to somebody else. What is read meanwhile, of the conversation or
-   * of the names, comes into the list as it closes: the kit counts the place of the one chosen before it opens, not as it does.
+   * The conversation as it was when the list opened. The kit remembers a row by its number, so a list on the screen never changes: what is
+   * read meanwhile, of the conversation or of the names, is for the next opening.
    */
   const [shot, setShot] = useState<Assignable | null>(null);
-  const isOpen = useRef(false);
   const latest = useRef<readonly Person[] | null>(null);
+  const [typed, setTyped] = useState("");
+  /** Letters were typed, and no row is lit for them yet. */
+  const [isAsked, setAsked] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -144,7 +145,7 @@ function Chooser({
     if (!mounted.current) return;
     if (answer.ok) latest.current = answer.body.people;
     const read = answer.ok ? answer.body.people : "unread";
-    setPeople((now) => (now === "not-yet" || !isOpen.current ? read : now));
+    setPeople((now) => (now === "not-yet" ? read : now));
   };
 
   const { inCharge, assignedTo, assignment } = shot ?? talk;
@@ -184,26 +185,33 @@ function Chooser({
   };
 
   const nameOf = (id: string) => items.find((person) => person.userId === id)?.name ?? "";
+  // Whoever types looks for a person: taking the conversation back is never what a name finds.
+  const isFound = (id: string, by: string) =>
+    by.trim() === "" || (id !== NOBODY && foldText(nameOf(id)).includes(foldText(by)));
+  const isOnlyOne = items.filter((person) => isFound(person.userId, typed)).length === 1;
   return (
     <Combobox
       // Nobody is listed before all are, for the same reason.
       items={people === "not-yet" ? [] : [...items.map((person) => person.userId), NOBODY]}
-      value={before?.userId ?? NOBODY}
+      // Nothing is chosen beforehand: a chosen row is lit as the list opens, and Enter would take it. Who has it now carries a check.
+      value={null}
       itemToStringLabel={nameOf}
-      // Whoever types looks for a person: taking the conversation back is never what a name finds.
-      filter={(id, typed) =>
-        typed.trim() === "" || (id !== NOBODY && foldText(nameOf(id)).includes(foldText(typed)))
-      }
-      autoHighlight
+      filter={isFound}
+      // Letters light a row only when they leave one person. Said once for each letter: the kit then puts the light out at the next.
+      autoHighlight={isAsked && (isOnlyOne || people === "not-yet")}
+      onInputValueChange={(text) => {
+        setTyped(text);
+        setAsked(text.trim() !== "");
+      }}
+      onItemHighlighted={(id) => void (id !== undefined && setAsked(false))}
       // Not `disabled`: the keyboard would lose its place each time a conversation is given.
       readOnly={busy}
       open={shot !== null}
       onOpenChange={(next) => {
         if (next && busy) return;
-        isOpen.current = next;
         setShot(next ? talk : null);
-        if (!next) return setPeople((now) => latest.current ?? now);
-        setPeople((now) => (now === "unread" ? "not-yet" : now));
+        if (!next) return;
+        setPeople(latest.current ?? "not-yet");
         void read();
       }}
       // Choosing is giving, so only a row somebody took counts. The kit also chooses by a letter typed on the closed box, by what the
@@ -246,6 +254,7 @@ function Chooser({
             <ComboboxItem
               key={id}
               value={id}
+              aria-selected={id === before?.userId}
               // The mouse let go here after it was pressed elsewhere, as when letters are marked: the kit would take the row.
               onMouseUp={(event) => event.preventBaseUIHandler()}
             >
@@ -254,6 +263,9 @@ function Chooser({
                 : keepers.has(id)
                   ? `${nameOf(id)} (${ASSIGN_COPY.keeps})`
                   : nameOf(id)}
+              {id === before?.userId ? (
+                <CheckIcon aria-hidden className="absolute right-2" />
+              ) : null}
             </ComboboxItem>
           )}
         </ComboboxList>

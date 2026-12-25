@@ -30,6 +30,7 @@ import {
   age,
   assign,
   DAY,
+  doors,
   erase,
   invite,
   lock as lockMember,
@@ -166,6 +167,45 @@ describe("mo khoa", () => {
     expect(await given(w, talk), "more than one message reached them").toBe(1);
     expect((await conversationOf(w, "x")).contact_id).toBe(A);
   });
+
+  // The number the unit is recorded by came in after the merge, so nobody knows which of the two owns that unit.
+  it.each([
+    ["beside a unit the owner had before", true],
+    ["the only unit there is", false],
+  ])(
+    "a unit nobody knows the side of, %s: the owner is called, never the stranger",
+    async (_, hadOne) => {
+      const w = await make(`can_khong_ro_${hadOne ? "hai" : "mot"}`);
+      const { addOwner, merge } = doors(w);
+      const free = () =>
+        one<{ id: string }>(
+          w,
+          `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name)
+         values (gen_random_uuid(), $1, 'Incomplete', 3000000000, $2, '[Tên]') returning id`,
+          [w.A, w.id.LA],
+        ).then((r) => r.id);
+      const [A, B] = [await contact(w, [Q]), await contact(w, [P])];
+      if (hadOne) await addOwner(await free(), Q);
+      await age(w, DAY);
+      const talk = await stranger(w, "x");
+      await find(w, B, P, "x");
+      await merge(B, A);
+      await phones(w, A, [Q, P, LATER]);
+      await addOwner(await free(), LATER);
+      await find(w, A, Q, null);
+      await find(w, A, LATER, null);
+      expect(await sent(w, "TL", talk)).toBe("locked");
+      expect(await card(w, "TL", talk), "dialog offers the stranger number").toMatchObject({
+        contact: A,
+        tail: Q.slice(-3),
+      });
+      const theirs = await numberId(w, A, P);
+      expect(await confirm(w, "TL", talk, theirs), "unlocked by the stranger number").not.toEqual({
+        confirmed: true,
+      });
+      expect(await sent(w, "TL", talk)).toBe("locked");
+    },
+  );
 
   it("whoever stood at the owner before is read, and not answered any more", async () => {
     const w = await make("nguoi_cu");

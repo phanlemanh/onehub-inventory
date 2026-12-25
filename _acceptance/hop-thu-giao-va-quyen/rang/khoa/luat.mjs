@@ -73,13 +73,24 @@ const cameWithAnother = (s, v, n, side) =>
     return isOfAnother && (shown.includes(v.id) || (m.goneAt !== null && m.goneAt <= n.at && !shown.length));
   });
 
+/**
+ * May a number of this side be called? Nobody knows whose unit it is when its owner was recorded by a number that two sides may
+ * have. Then the side is called only for somebody who came with another one: with nothing known, no number is surely the owner's.
+ */
+const isCalled = (s, v, c, side) => {
+  const cameBy = s.found.filter((f) => f.conv === v.id).map((f) => covers(s, number(s, f.number)))
+    .filter((of) => of.length === 1 && root(s, of[0]) === c).map(([of]) => of);
+  return sidesAt(s, c).length === 1 || s.units.some((u) => u.live && u.side === side && root(s, u.at) === c) ||
+    (cameBy.length > 0 && !cameBy.includes(side));
+};
+
 /** A number that cannot have come from this person: of a side with a live unit, not carried over, older than the start. */
 export const isSure = (s, n, v, c, off = {}) => {
   const start = startOf(s, v);
   return (
     standingAt(s, c).includes(n) && start !== null && (off.sureHour || n.at < start) &&
     askedSides(s, c, true).some(
-      (x) => (off.sureSide || covers(s, n).includes(x)) && (off.sureLate || !isLate(s, n) || !cameWithAnother(s, v, n, x)),
+      (x) => (off.sureUnit || isCalled(s, v, c, x)) && (off.sureSide || covers(s, n).includes(x)) && (off.sureLate || !isLate(s, n) || !cameWithAnother(s, v, n, x)),
     )
   );
 };

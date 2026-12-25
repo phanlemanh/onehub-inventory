@@ -2,7 +2,7 @@
 // fake Zalo. The table is tests/support/giao-bang-quyen.ts. A reply counts as open only when Zalo was called once.
 import { randomUUID } from "node:crypto";
 
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page, type Locator } from "@playwright/test";
 
 import { findPerson, nowhereElse, typeKeys } from "../e2e/ban-phim";
 import {
@@ -81,7 +81,8 @@ const runs = (name: string, ms: number, run: (s: Stage) => Promise<void>) =>
 
 runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
   const { w, owners, pages } = s;
-  const seqOf = async (talk: Talk) => (await w.entries(owners[talk].contactId)).length;
+  // The number of the last line: lines are numbered over the whole database, never from one in each conversation.
+  const seqOf = async (talk: Talk) => Number((await w.entries(owners[talk].contactId)).at(-1)!.seq);
   let ran = 0;
   const texts: string[] = [];
 
@@ -359,6 +360,50 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
       await expect(search, `${at}: the list is still open`).toHaveCount(0);
       expect(pressed, `${at}: given by Enter with nobody in the list`).toEqual([]);
     }
+    // Enter right after it opened, and with several left: nobody was gone to, so nobody is given it.
+    await charge(G).click();
+    await expect(G.getByRole("option", { name: "Không giao cho ai" })).toBeVisible();
+    await G.keyboard.press("Enter");
+    await expect(search, `${width}: the list is still open`).toHaveCount(0);
+    expect(pressed, `${width}: given by Enter right after the list opened`).toEqual([]);
+    await charge(G).click();
+    await typeKeys(G, "[Tên]");
+    await expect(G.getByRole("option", { name: "Không giao cho ai" })).toHaveCount(0);
+    expect(await G.getByRole("option").count(), `${width}: several are left`).toBeGreaterThan(1);
+
+    // The letters are marked with the mouse, which is let go over a name; then pressed on one name and let go on another.
+    const middle = async (of: Locator) => {
+      const { x, y, width: wide, height: tall } = (await of.boundingBox())!;
+      return [x + wide / 2, y + tall / 2] as const;
+    };
+    const rowOf = (name: string) => G.getByRole("option", { name });
+    for (const from of [search, rowOf(w.F.name)]) {
+      await G.mouse.move(...(await middle(from)));
+      await G.mouse.down();
+      await G.mouse.move(...(await middle(rowOf(w.E.name))), { steps: 6 });
+      await expect(rowOf(w.E.name)).toHaveAttribute("data-highlighted", "");
+      await G.mouse.up();
+      expect(pressed, `${width}: given by letting go of the mouse`).toEqual([]);
+      await expect(search, `${width}: letting go closed the list`).toBeVisible();
+    }
+    await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+
+    // What the browser fills into a box nobody sees.
+    await charge(G).focus();
+    const filled = await G.evaluate((name) => {
+      const boxes = [...document.querySelectorAll<HTMLInputElement>('input[aria-hidden="true"]')];
+      const put = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      for (const box of boxes) {
+        put.call(box, name);
+        for (const kind of ["input", "change"])
+          box.dispatchEvent(new Event(kind, { bubbles: true }));
+      }
+      return boxes.length;
+    }, w.E.name);
+    expect(filled, "no box the browser could fill").toBeGreaterThan(0);
+    expect(pressed, `${width}: given by the browser`).toEqual([]);
+
     await charge(G).click();
     await typeKeys(G, "Khoa B");
     await expect(G.getByText("Không có ai tên như vậy."), `${width}`).toBeVisible();

@@ -432,7 +432,7 @@ async function live(s: Told): Promise<string[]> {
 }
 
 it("the stories lived here are all but the eleven of the other files", () => {
-  expect([STORIES.length, LIVED.length]).toEqual([172, 161]);
+  expect([STORIES.length, LIVED.length]).toEqual([177, 166]);
 });
 
 /** What a story would show going wrong, in the words of the record. Every other story says only that the two disagree. */
