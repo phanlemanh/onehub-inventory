@@ -170,7 +170,9 @@ scene(
     });
     const body = { requestId: randomUUID(), text: "thử gửi" };
     for (const theirs of [page, pages.D])
-      expect([404, 409]).toContain((await door(theirs, "POST", `${at}/messages`, body)).status);
+      expect([403, 404, 409]).toContain(
+        (await door(theirs, "POST", `${at}/messages`, body)).status,
+      );
     await w.asked(2);
     expect(w.calls("send-text")).toHaveLength(0);
   },

@@ -67,7 +67,9 @@ scene("E1 · mỗi vai đúng những chỗ của mình", 300_000, async (page, 
     await expect(rowOfTalk(theirs, talks["kept"]!), `${who} starts at «Chưa giao»`).toHaveCount(0);
     for (const [name, address] of Object.entries(PLACES)) {
       // The name of the link and nothing more: a number beside it is another name.
-      const link = theirs.getByRole("link", { name, exact: true });
+      const link = theirs
+        .getByRole("navigation", { name: "Hộp thư" })
+        .getByRole("link", { name, exact: true });
       await expect(link, `${who} ${name}`).toHaveAttribute("href", address);
       await theirs.goto(address);
       await inboxReady(theirs);

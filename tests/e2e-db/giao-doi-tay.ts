@@ -258,7 +258,7 @@ scene(
 
     // D leads a team now: what they keep stands in «Của tôi».
     await roles(D, "TeamLead", "ListAgent");
-    await pages.D.goto("/inbox");
+    await pages.D.goto("/inbox?place=mine");
     await expect(rowOfTalk(pages.D, id)).toHaveCount(1, { timeout: SEEN_MS });
   },
 );

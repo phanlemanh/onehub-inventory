@@ -18,7 +18,7 @@ import {
   writes,
   written,
 } from "./giao-san";
-import { box, entryOf, noteBox, openInbox, send, tab } from "./hop-thu-san";
+import { entryOf, noteBox, openInbox, send, tab } from "./hop-thu-san";
 import { button } from "./zalo-san";
 
 export const SCENES: Scenes = {};
@@ -78,7 +78,10 @@ scene("E4 · giao, giao tiếp, bỏ giao, nhận căn trống", 420_000, async 
   await button(pages.F, "Xong").click();
   await expect(button(pages.F, "Mở lại")).toBeVisible();
   await button(pages.F, "Mở lại").click();
-  await expect(box(page), "keeper lost the conversation").toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: /^(Tin nhắn|Ghi chú)/ }),
+    "keeper lost the conversation",
+  ).toBeVisible();
 
   await giveOnScreen(pages.G, E.name);
   await expect(charge(pages.G)).toContainText(E.name);

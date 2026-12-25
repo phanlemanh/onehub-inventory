@@ -91,22 +91,29 @@ scene(
   async (page, w, browser) => {
     const { G } = w;
     const next = await w.neighbour();
-    await w.owner.query(
-      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{TeamLead}')",
-      [next.companyId, G.id, G.name],
-    );
     const G2 = await w.person("TeamLead", "TruongBenCanh", next.companyId);
     w.startService();
     await w.connect();
     await w.connect("own-2", next.admin);
-    const theirs = await w.contact("B", ["0900000002"], next.companyId);
-    await w.unit(next.agent, "S2 03.11", [theirs], { companyId: next.companyId });
+    const theirs = (await w.rows(
+      `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, lead_source)
+     values ($1, $2, $3, $4, $4, $5, 'Referral') returning id`,
+      [next.companyId, "[Tên] B", ["Seller"], "0900000002", next.admin.id],
+    )) as { id: string }[];
+    const theirId = theirs[0]!.id;
+    await w.unit(next.agent, "S2 03.11", [theirId], { companyId: next.companyId });
     w.zalo.addPerson({ user: "zalo-b", phone: "0900000002", shows: "0900000002" });
     const a = await w.known("A", 1, "SA5 12.08");
-    await writes(w, a.user, "chuoi-san-nay");
+    // Without a receiver the fake Zalo gives a message to every account that is connected, this one's neighbour too.
+    w.zalo.message({ from: a.user, text: "chuoi-san-nay", to: "own-1" });
     w.zalo.message({ from: "zalo-b", text: "chuoi-san-kia", to: "own-2" });
 
     const pages = await pagesOf(browser, page, { G2, G });
+    // After signing in: choosing a brokerage first is not what this scene measures.
+    await w.owner.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{TeamLead}')",
+      [next.companyId, G.id, G.name],
+    );
     await expect(async () => {
       expect((await door(page, "GET", "/inbox")).text).toContain("chuoi-san-kia");
     }).toPass();

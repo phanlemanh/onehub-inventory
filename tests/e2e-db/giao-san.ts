@@ -119,7 +119,23 @@ const linesOf = async (w: Inbox, user: string) =>
 export async function writes(w: Inbox, user: string, text: string): Promise<string> {
   w.zalo.message({ from: user, text });
   await until(async () => (await linesOf(w, user)).includes(text), "message lost", SEEN_MS);
+  // The machine reads the profile of whoever is new by itself, a moment later. Until then nobody has the conversation.
+  const reading = `select 1 from messaging_tasks where company_id = $1 and kind = 'read-profile' and state in ('waiting', 'granted')`;
+  await until(
+    async () => (await w.rows(reading, [w.companyId])).length === 0,
+    "a profile nobody read",
+    SEEN_MS,
+  );
   return talkOf(w, user);
+}
+/** Somebody who only buys, written as such from the start: the kinds of a contact do not change without the person who changes them. */
+export async function buyer(w: Inbox, name: string, phone: string): Promise<string> {
+  const [row] = await w.rows<{ id: string }>(
+    `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, lead_source)
+     values ($1, $2, '{Buyer}', $3, $3, $4, 'Referral') returning id`,
+    [w.companyId, `[Tên] ${name}`, phone, w.people.TeamLead.id],
+  );
+  return row!.id;
 }
 /** Somebody whose profile shows no number. Zalo tells their name to whoever looks them up. */
 export function hidden(w: Inbox, user: string, phone: string) {

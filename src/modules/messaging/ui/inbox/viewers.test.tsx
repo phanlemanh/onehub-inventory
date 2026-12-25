@@ -29,8 +29,10 @@ beforeEach(() => {
     return answer();
   });
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // The last good-bye is over before the next test opens the same conversation.
+  await vi.advanceTimersByTimeAsync(3_000);
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -131,6 +133,33 @@ describe("being there", () => {
     await see("visible");
     expect(beats()).toHaveLength(2);
     expect(said()).not.toBeNull();
+  });
+
+  it("hidden and seen at once: here is told after the good-bye arrived, or the good-bye would take it back", async () => {
+    render(<AlsoHere ask={ASK} conversationId="x" />);
+    await settle();
+    let bye!: (response: Response) => void;
+    answer = () => new Promise((done) => (bye = done));
+    await see("hidden");
+    answer = others("[Tên] D");
+    await see("visible");
+    expect(leaves()).toHaveLength(1);
+    expect(beats(), "here was told while the good-bye was on its way").toHaveLength(1);
+    bye(Response.json({ others: [] }));
+    await settle();
+    expect(beats()).toHaveLength(2);
+    expect(said()).not.toBeNull();
+  });
+
+  it("a good-bye nobody answers keeps nobody out for long", async () => {
+    render(<AlsoHere ask={ASK} conversationId="x" />);
+    await settle();
+    answer = () => new Promise(() => {});
+    await see("hidden");
+    answer = others("[Tên] D");
+    await see("visible");
+    await settle(10_000);
+    expect(beats()).toHaveLength(2);
   });
 
   it("an answer that comes after the tab was hidden brings nothing back", async () => {

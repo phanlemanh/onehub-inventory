@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 
 import {
+  buyer,
   give,
   giveOnScreen,
   hidden,
@@ -115,8 +116,7 @@ scene("E6 · người lạ hiện, được trả lời, được giao", 420_000
 
 scene("E6 · khách mua nhắn tới, và ba ca không gửi được", 420_000, async (page, w, browser) => {
   const { G } = w;
-  const buyer = await w.contact("Mua", [PHONE(6)]);
-  await w.owner.query("update contacts set contact_types = '{Buyer}' where id = $1", [buyer]);
+  await buyer(w, "Mua", PHONE(6));
   w.zalo.addPerson({ user: "zalo-mua", phone: PHONE(6), shows: PHONE(6) });
   const silent = await w.contact("Im", [PHONE(5)]);
   const listing = await w.unit(w.D, "S3 05.05", [silent]);

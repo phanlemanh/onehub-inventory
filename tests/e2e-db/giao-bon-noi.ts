@@ -6,7 +6,15 @@ import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { pageReady } from "../e2e/sua-trang";
-import { into, pagesOf, type Crew, type Scenes, SEEN_MS, written } from "./giao-san";
+import {
+  buyer as onlyBuys,
+  into,
+  pagesOf,
+  type Crew,
+  type Scenes,
+  SEEN_MS,
+  written,
+} from "./giao-san";
 import { door, openInbox, PHONE, search } from "./hop-thu-san";
 import { button } from "./zalo-san";
 
@@ -143,12 +151,14 @@ scene(
 );
 
 scene("E2 · khách mua: không có nút nào, và cửa từ chối", 240_000, async (page, w, browser) => {
-  const buyer = await person(w, "KhachMua", 1);
+  const buyer = {
+    contactId: await onlyBuys(w, "KhachMua", PHONE(1)),
+    phone: PHONE(1),
+    name: "[Tên] KhachMua",
+  };
+  w.zalo.addPerson({ user: "zalo-1", phone: PHONE(1), relation: "none" });
   const seller = await person(w, "ChuNha", 2);
   await w.unit(w.D, "SA5 02.08", [seller.contactId]);
-  await w.owner.query("update contacts set contact_types = '{Buyer}' where id = $1", [
-    buyer.contactId,
-  ]);
   w.startService();
   await w.connect();
   const { G } = await pagesOf(browser, page, { G: w.G });
@@ -197,7 +207,14 @@ scene(
       const trees: string[] = [];
       for (const path of paths) {
         await visit(of, path);
-        trees.push(await of.locator("main").first().ariaSnapshot());
+        // The photos and the history of a record come after the page: what is compared is a page that has come to rest.
+        let tree = "";
+        await expect(async () => {
+          const seen = tree;
+          tree = await of.locator("main").first().ariaSnapshot();
+          expect(tree).toBe(seen);
+        }).toPass({ intervals: [500], timeout: SEEN_MS });
+        trees.push(tree);
       }
       return trees;
     };

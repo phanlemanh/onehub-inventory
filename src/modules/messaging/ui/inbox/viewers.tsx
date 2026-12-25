@@ -10,6 +10,9 @@ import { Notice } from "./notice";
 import type { Ask } from "./press";
 
 const BEAT_MS = 10_000;
+/** Good-byes on their way, by address: one that arrived after the next «here» would take that back until the next beat. */
+const leaving = new Map<string, Promise<unknown>>();
+const LEAVE_MS = 3_000;
 
 /** Tells it now and every ten seconds, until the function it returns is called. */
 function beHere(ask: Ask, conversationId: string, onOthers: (names: string[]) => void): () => void {
@@ -22,11 +25,19 @@ function beHere(ask: Ask, conversationId: string, onOthers: (names: string[]) =>
     onOthers(answer.ok ? answer.body.others : []);
     timer = setTimeout(() => void beat(), BEAT_MS);
   };
-  void beat();
+  const before = leaving.get(path);
+  if (before) void before.then(() => (here ? beat() : undefined));
+  else void beat();
   return () => {
     here = false;
     clearTimeout(timer);
-    void ask(path, "POST", { leaving: true }, true);
+    const told = Promise.race([
+      ask(path, "POST", { leaving: true }, true),
+      new Promise((done) => setTimeout(done, LEAVE_MS)),
+    ]).finally(() => {
+      if (leaving.get(path) === told) leaving.delete(path);
+    });
+    leaving.set(path, told);
   };
 }
 
