@@ -1,54 +1,103 @@
-# Review findings: nap-tep-giu-kin-chu-nha (round 1)
+# Review findings: nap-tep-giu-kin-chu-nha (round 2)
 
 ## Trong hợp đồng
 
-- **Tiêu đề chủ nhà viết dính với chữ mở đầu bằng nguyên âm («SĐTanh/chị», «Tên chủông», «Chủ nhàở») hay với chữ không phải âm tiết Việt («EmailSĐT») vẫn thành trường riêng của sàn** — `src/modules/imports/targets.ts:240` · high · AC: AC-1
-  Trong `hasBoundedPhrase`, phần chữ dính bên phải của cụm phải qua `after(i) = right[i] && !VOWEL.test(word[i])`. Luật «không mở đầu bằng nguyên âm» đặt ra để thả «Số chưa bán», nhưng lại áp cho cả mười cụm, kể cả «sđt», «số đt», «liên hệ», «chủ nhà». Phần dính bên trái (dòng 267) phải tách được thành âm tiết Việt; chỉ «liên hệ», «liên lạc» được miễn, nên «Email» đứng trước «SĐT» cũng làm trượt.  Đã chạy `matchColumns` thật (bundle từ HEAD, không có lựa chọn nào, ô là số 0900 000 00x và [Tên]). Các tiêu đề viết đúng «SĐT anh/chị», «SĐT ông bà», «Tên chủ ông», «Chủ nhà ở», «Liên hệ anh», «SĐT Email», «Email SĐT», «Facebook SĐT», «SĐT uỷ quyền» đều ra owner-column / skip. Bỏ đúng một khoảng trắng thì: - «SĐTanh/chị», «SĐTông bà», «Tên chủông», «Chủ nhàở», «Liên hệanh», «SĐTEmail», «EmailSĐT», «FacebookSĐT», «SĐTuỷ quyền» ra why=new-field, mark=fixed, target={newField, kind text}. Không có câu hỏi nào, nên khi Áp thì tên và số chủ nhà được ghi vào custom_fields và cả sàn đọc được. - «Số ĐTem» ra ask / header-hint, và `isPersonHeader` trả false nên cột không còn thuộc nhóm không gửi giá trị cho Claude.  Đây đúng là lỗi hàng này phải vá. AC-1 nói bỏ bất kỳ khoảng trắng nào của một tiêu đề phép cũ đang giữ thì cột vẫn bị bỏ, và ngoại lệ duy nhất là tháng dính sau «nhà». Các cách viết trên không nằm trong ngoại lệ ấy; mục Notes và gioi-han.md chỉ nêu chữ tắt và lỗi gõ («TênCN», «SĐTNR»). E1 vẫn xanh vì 54 tiêu đề của nó không có cái nào mà cụm đứng cạnh một chữ mở đầu bằng nguyên âm hay một chữ như «Email».  Hướng sửa: chỉ giữ luật nguyên âm cho các cụm kết thúc bằng «chu» («số chủ», «tên chủ», «đt chủ»), nới hai đầu cho các cụm ít lẫn như «sđt», và thêm các tiêu đề trên vào tập E1.
+Không có.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Luật mới «cột nào là cột chủ nhà» chỉ nằm trong mã, không có trong ontology**
-  Người dùng thấy gì: Người nạp tệp không thấy khác gì. Người quản lý sản phẩm không tra được trong sổ nghiệp vụ luật cột nào của chủ nhà bị bỏ, nên lần sửa sau dễ hiểu sai luật giữ dữ liệu cá nhân này.
-  Căn cứ: Không làm mất hay lộ dữ liệu ngay lúc này, việc thiếu đã có từ trước hàng này và bổ sung sau thì rẻ.
+- **Phép mới đọc cả tiêu đề đã bỏ dấu ở lượt đọc lại lần nhập cũ, nên cột thường viết đúng dấu («DT chuẩn») bị coi là cột chủ nhà và giá trị bị bỏ im lặng**
+  Người dùng thấy gì: Khi chạy lượt đọc lại các lần nhập cũ, vài cột thường như «DT chuẩn» hay «Hướng liền hẻm» có thể bị coi là cột chủ nhà. Diện tích hoặc hướng không vào tin, không có báo lỗi, và chạy lại cũng không lấy được.
+  Căn cứ: Không lộ dữ liệu, nhưng là mất giá trị âm thầm do bản sửa này gây ra và người dùng không tự gỡ được, nên đáng một việc riêng, làm trước khi chạy lượt đọc lại.
+  file: `src/modules/imports/mark.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Luật ontology mới khai «tên cột không vào dữ liệu của sàn», nhưng mã vẫn ghi tên cột chủ nhà vào import_runs.signature và mẫu nhập**
+  Người dùng thấy gì: Tên cột chủ nhà vẫn được lưu lại trong lịch sử lần nạp và mẫu nhập của sàn, dù tài liệu quy tắc nói là không. Nếu ai đó đặt tên người hay số điện thoại ngay trong tên cột thì chữ ấy còn nằm lại.
+  Căn cứ: Giá trị trong ô không vào sàn; chỉ trường hợp tên cột tự chứa thông tin cá nhân mới còn dấu vết, nên ghi hạn chế và nhớ chỉnh lời cam kết cho đúng.
+  file: `ontology/entities/ImportRun.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Ontology và wiki khai tuyệt đối «tên đọc được hai nghĩa là của chủ nhà», trái với danh sách ngoại lệ chủ kho đã duyệt và mã đang cho qua**
+  Người dùng thấy gì: Người dùng không thấy gì khác. Tài liệu quy tắc nói tên cột hai nghĩa luôn bị bỏ, trong khi một danh sách ngoại lệ đã duyệt vẫn cho vào sàn.
+  Căn cứ: Không đổi hành vi và không lộ thêm dữ liệu; sửa sau bằng một câu rất rẻ, rủi ro chỉ là người sau hiểu nhầm quy tắc.
+  file: `ontology/entities/ImportRun.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **holdsTel bắt «tel» nằm giữa một từ thường: cột «Stella · Giá bán», «Hometel», «Hotels», «Satellite» viết đúng bị tự bỏ như cột chủ nhà**
+  Người dùng thấy gì: Cột thường có chữ «tel» bên trong, như «Stella · Giá bán» hay «Hotels», bị tự bỏ như cột chủ nhà: tin được tạo mà thiếu giá, không có câu hỏi nào. Có tệp còn không nạp được nếu không tự đổi tên cột.
+  Căn cứ: Không lộ dữ liệu nhưng hậu quả nặng: mất giá âm thầm hoặc kẹt cả tệp với tên dự án hợp lệ, người dùng khó tự nhận ra, nên cần một việc riêng làm sớm.
+  file: `src/modules/imports/targets.ts`
+  severity: high
+  Đề xuất: new-contract
+
+- **«Giá USDT», «USDT/m2» viết đúng bị coi là số điện thoại và tự bỏ cột giá**
+  Người dùng thấy gì: Cột giá ghi theo USDT bị tự bỏ như số điện thoại chủ nhà: tin vào sàn mà không có giá, không có câu hỏi nào và người dùng không ghép lại được trên màn.
+  Căn cứ: Không lộ dữ liệu nhưng mất cột giá âm thầm và chỉ gỡ được bằng cách đổi tên cột trong tệp; có thể gộp chung việc riêng với các tên thường bị bỏ oan khác.
   file: `src/modules/imports/targets.ts`
   severity: medium
+  Đề xuất: new-contract
+
+- **Luật ontology mới nói tên cột chủ nhà không vào dữ liệu của sàn, nhưng import_runs và mẫu nhập vẫn lưu tên cột ấy**
+  Người dùng thấy gì: Tên của cột chủ nhà vẫn nằm trong bản ghi lần nạp và mẫu nhập. Nếu tên cột có kèm tên người hay số điện thoại thì sàn vẫn đang lưu chúng.
+  Căn cứ: Chỉ ảnh hưởng khi tên cột tự chứa thông tin cá nhân, còn giá trị trong ô vẫn được giữ kín; ghi hạn chế và chỉnh lời cam kết, gộp với mục cùng nội dung.
+  file: `ontology/entities/ImportRun.yaml`
+  severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét lớp, đo thiếu lớp): E4 và E9 khai «mọi cách bỏ khoảng trắng» nhưng bài chỉ bỏ 7 khoảng trắng đầu**
-  Người dùng thấy gì: Hiện người dùng không gặp gì khác. Với tên cột rất dài, một phần cách viết dính chưa được kiểm tự động, nên lần sửa sau có thể bỏ oan cột thường mà không ai hay.
-  Căn cứ: Lần kiểm đầy đủ làm ngoài kho chưa thấy ca sai, không có dữ liệu nào bị lộ, và bổ sung phép kiểm sau thì rẻ.
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): danh sách đóng của cụm không dấu chỉ được quét sau «Ten», không quét sau «So» và «DT»**
+  Người dùng thấy gì: Hôm nay người dùng không gặp gì. Nếu sau này ai sửa phép nhận cột, số điện thoại chủ nhà có thể lọt qua ở vài tên cột mà bài kiểm không báo.
+  Căn cứ: Chưa lộ dữ liệu nào và phép nhận đang đúng; đây là chỗ bài kiểm canh chưa kín, bổ sung sau tốn ít.
   file: `tests/nap-tep-giu-kin-chu-nha.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 2 (fixture viết tay theo khuôn bên đọc): E7 tự INSERT trường và mẫu nhập «bản trước để lại», không đi qua bên ghi**
-  Người dùng thấy gì: Chưa thấy người dùng gặp lỗi. Nếu sau này cách lưu mẫu nhập đổi, việc nạp lại tệp cũ có thể hỏng mà phép kiểm vẫn báo đạt.
-  Căn cứ: Đây là độ tin của phép kiểm chứ chưa phải lỗi thấy được, chưa sàn nào nạp tệp thật, và sửa sau thì rẻ.
-  file: `tests/db/nap-tep-giu-kin-chu-nha.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Hình dạng 5 (tuyên quét lớp, chỉ có điểm-case): E9 khai «các cách viết của AC-1 không nằm trong lời hỏi» nhưng chỉ hỏi 42 cách**
-  Người dùng thấy gì: Chưa thấy cột chủ nhà nào bị đem hỏi. Phần lớn các cách viết dính chưa được kiểm ở lối hỏi Claude, nên nếu sau này lối ấy hỏng thì có thể không ai phát hiện.
-  Căn cứ: Chưa có ca lộ nào được nêu, và mở rộng phép kiểm sau thì rẻ vì tập cách viết đã có sẵn.
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): E9 khai cột người khác «lẫn ký tự vô hình» không gửi giá trị, nhưng chỉ thử 2 ký tự ở 2 chỗ**
+  Người dùng thấy gì: Hôm nay người dùng không gặp gì. Nếu sau này ai sửa phần này, giá trị của cột khách hàng có tên lẫn ký tự vô hình có thể bị gửi cho Claude mà bài kiểm không phát hiện.
+  Căn cứ: Chưa thấy lộ dữ liệu; chỉ là bài kiểm thử ít trường hợp, bổ sung sau rẻ.
   file: `tests/nap-tep-giu-kin-chu-nha.test.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 3 (assert một nhãn có mặt thay cho quan hệ giữa ba giá trị): E1 chỉ xét `why`, không phân biệt cột bị bỏ với cột bị chặn**
-  Người dùng thấy gì: Hiện chưa thấy người dùng gặp gì. Nếu sau này cột chủ nhà viết dính đổi sang chặn việc nạp thay vì tự bỏ, phép kiểm có thể không bắt được và người nạp sẽ bị kẹt.
-  Căn cứ: Hậu quả xấu nhất là kẹt lúc nạp chứ không lộ dữ liệu, chưa xảy ra, và siết phép kiểm sau thì rẻ.
-  file: `tests/nap-tep-giu-kin-chu-nha.test.ts`
-  severity: low
-  Đề xuất: known-limits
+## Chi tiết kỹ thuật của các mục trên
 
-- **Hình dạng 4 (âm tính không có đối chứng dương): phép tìm số điện thoại trong E6 và E7 chưa từng được chứng minh là tìm ra một số**
-  Người dùng thấy gì: Chưa thấy số điện thoại nào bị lộ. Kết quả «không có số chủ nhà nào trong sàn» hiện chưa được chứng minh chắc bằng một lần thử cho thấy phép tìm thật sự bắt được số.
-  Căn cứ: Phép tìm ấy đã được chứng minh với tên và ngân hàng, phần thiếu hẹp và bổ sung sau thì rẻ, nhưng người ký nên biết vì đây là số điện thoại cá nhân.
-  file: `tests/db/nap-tep-giu-kin-chu-nha.db.test.ts`
-  severity: low
-  Đề xuất: known-limits
+Theo đúng thứ tự ở mục trên.
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+### 1. src/modules/imports/mark.ts:474 (nguồn: conventions)
+
+`rereadImportValues` (`src/modules/imports/reread.ts:124`, chạy bằng `make tin-rao-doc-lai`) đưa `templateSignature` đã bỏ dấu vào `matchColumns`, không đưa tiêu đề gốc. Phép mới `isOwnerHeader` dựa vào dấu để phân biệt, nên «dt chuan», «dt chuan (m2)», «huong lien hem» ra owner-column / block, trong khi bản đủ dấu được giữ làm cột thường. Ô bị đếm `cellsUnread`, lần nhập vẫn được ghi `file_values_read_at` nên không đọc lại. `reread.test.ts` chỉ dùng tiêu đề như «dt», «pn». Hướng sửa: dùng `kept[].header` còn dấu, hoặc `isOwnerFolded` cho chuỗi đã bỏ dấu, kèm một ca kiểm.
+
+### 2. ontology/entities/ImportRun.yaml:190 (nguồn: conventions)
+
+Luật `owner-column-never-imported` viết «neither its cells nor its name reach the company's data». `src/modules/imports/store.ts:542` ghi mọi tiêu đề vào `import_runs.signature`; `store.ts:1284` và `src/modules/company-config/store.ts:984` lưu chúng vào `company_import_templates.signature`. AC-6 chỉ hứa về giá trị ô và trường riêng; E6 không canh tên cột. Hướng sửa: thu câu về đúng điều mã làm, hoặc không ghi tên cột chủ nhà và thêm bài kiểm.
+
+### 3. ontology/entities/ImportRun.yaml:193 (nguồn: conventions)
+
+Luật viết «A name that can be read both ways is the owner's»; `wiki/entities/import-run.md:124` cùng ý. Mã cố ý cho qua danh sách đóng `ORDINARY_CHU`, `ORDINARY_NHA` (`src/modules/imports/targets.ts:185` trở đi), là ngoại lệ của AC-1 chốt ở `decisions.jsonl` d-20261225T003637Z-33. Hướng sửa: thêm một câu nêu ngoại lệ vào mô tả luật và dòng wiki.
+
+### 4. src/modules/imports/targets.ts:320 (nguồn: bugs)
+
+`holdsTel` coi chuỗi con tel là số điện thoại, trừ một số trường hợp đóng. Đã chạy trên HEAD: «Stella Mega City · Giá bán», «Stella · DT», «Hometel», «Hotels», «Hostels», «Condotels», «Officetels», «Apartel», «Satellite», «Intelligent home», «Castel» bị phép mới giữ, phép cũ không giữ. Ô gộp «Stella Mega City» phía trên làm cả bốn cột Mã căn, Giá bán, DT, Tầng bị bỏ và không Áp được. `paste-add-plan.ts` cũng bỏ trường riêng mang tên như vậy. Hướng sửa: chỉ nhận «tel» ở đầu hoặc cuối từ khi phần còn lại là chữ thật sự dính vào; thêm các từ trên vào tập tuThuong.
+
+### 5. src/modules/imports/targets.ts:289 (nguồn: bugs)
+
+Cụm «sđt» khai `bounded("sđt", never, never)`, chỉ NOT_A_PHONE (dòng 264) được miễn; «USDT» chứa «sdt». «USDT», «Giá USDT», «Giá (USDT)», «Giá thuê USDT», «USDT/m2» đều bị giữ. `gioi-han.md` chỉ nêu «USDtổng» viết dính. Hướng sửa: thêm «usdt» đứng trọn từ vào NOT_A_PHONE.
+
+### 6. ontology/entities/ImportRun.yaml:190 (nguồn: bugs)
+
+Cùng vấn đề với mục 2. Thêm một chỗ lưu: `src/modules/imports/store.ts:556` ghi `JSON.stringify(marked.columns)`, có `header` nguyên chữ, vào `import_runs.columns`. `findInCompany` của E6 chỉ tìm giá trị ô. Hướng sửa: sửa câu luật, hoặc che tên cột chủ nhà trước khi ghi ba chỗ.
+
+### 7. tests/nap-tep-giu-kin-chu-nha.test.ts:332 (nguồn: measurement)
+
+Ca E1 về danh sách đóng chỉ quét sau «Ten », trong khi lớp gồm «Ten», «So», «DT». Đã thử trên bản sao ngoài kho: nới BARE_CHU để «chuyen» lọt sau «So»/«DT» thì tệp bài vẫn xanh 34/34. Mã hiện tại đúng khi chạy cùng phép quét với «So » và «DT ».
+
+### 8. tests/nap-tep-giu-kin-chu-nha.test.ts:596 (nguồn: measurement)
+
+Nửa «ký tự vô hình» của AC-8 chỉ có hai điểm viết tay; tập `kyTuVoHinh` chỉ dùng ở E2 (dòng 369). Đã thử trên bản sao ngoài kho: thay `cleanHeader` trong `isPersonHeader` bằng phép chỉ xoá U+00AD và U+200B thì tệp bài vẫn xanh 34/34. Chưa biết `tests/nap-tep-ai-ro-ri.test.ts` có bắt được không. Mã hiện tại chưa thấy ca lộ nào.
+
+⚠ Cụm ngoài vùng phủ: 3/8 lỗi rơi vào file không bộ đo nào phủ (ontology/entities/ImportRun.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.

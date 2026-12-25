@@ -41,3 +41,42 @@ wall: 2160s
 - **claude-opus-5-6**: 3 agent · 26 calls · out 43,600 · in 52 · cache_read 2,376,991 · cache_create 418,972
 - **claude-haiku-5-5**: 12 agent · 38 calls · out 24,168 · in 76 · cache_read 1,248,413 · cache_create 574,969
 - **claude-sonnet-5-6**: 5 agent · 15 calls · out 24,708 · in 30 · cache_read 516,284 · cache_create 296,383
+### S4 round 2 — wf_9bf7d4e2-fa5 (19 agent, 104,152 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:measurement | claude-opus-5-6 | 12 | 20,810 | 24 | 1,391,780 | 354 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 18 | 16,819 | 36 | 975,527 | 1635 |
+| synthesize:report | claude-sonnet-5-6 | 9 | 16,682 | 18 | 833,654 | 107 |
+| review:bugs | claude-opus-5-6 | 10 | 16,362 | 20 | 1,021,539 | 170 |
+| review:conventions | claude-opus-5-6 | 8 | 11,620 | 16 | 769,581 | 121 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 8,332 | 6 | 105,932 | 53 |
+| triage | claude-sonnet-5-6 | 2 | 4,381 | 4 | 43,863 | 27 |
+| machine:bash _acceptance/nap-tep-giu-kin-chu-nha | claude-haiku-5-5 | 2 | 1,257 | 4 | 40,934 | 17 |
+| machine:DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT: | claude-haiku-5-5 | 2 | 1,218 | 4 | 40,979 | 23 |
+| machine:bash _acceptance/nap-tep-giu-kin-chu-nha | claude-haiku-5-5 | 2 | 1,020 | 4 | 40,934 | 9 |
+| machine:bash _acceptance/nap-tep-giu-kin-chu-nha | claude-haiku-5-5 | 2 | 824 | 4 | 40,934 | 9 |
+| machine:DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT: | claude-haiku-5-5 | 2 | 781 | 4 | 40,979 | 16 |
+| machine:bash _acceptance/nap-tep-giu-kin-chu-nha | claude-haiku-5-5 | 2 | 763 | 4 | 40,934 | 10 |
+| machine:bash _acceptance/nap-tep-giu-kin-chu-nha | claude-haiku-5-5 | 2 | 699 | 4 | 40,934 | 9 |
+| machine:bash _acceptance/nap-tep-giu-kin-chu-nha | claude-haiku-5-5 | 2 | 653 | 4 | 37,398 | 20 |
+| machine:bash _acceptance/nap-tep-giu-kin-chu-nha | claude-haiku-5-5 | 2 | 557 | 4 | 40,934 | 15 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 500 | 4 | 40,881 | 16 |
+| machine:make check | claude-haiku-5-5 | 2 | 492 | 4 | 3,536 | 506 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 382 | 4 | 36,127 | 5 |
+
+
+wall: 2360s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 48,792 | 3,182,900 | 356 | 00:46:46 | 00:52:42 |
+| machine | 12 | 25,583 | 1,384,904 | 2220 | 00:46:46 | 01:23:46 |
+| baseline | 1 | 8,332 | 105,932 | 53 | 00:46:46 | 00:47:39 |
+| triage | 1 | 4,381 | 43,863 | 27 | 01:23:46 | 01:24:13 |
+| capture | 1 | 382 | 36,127 | 6 | 01:24:13 | 01:24:19 |
+| synthesize | 1 | 16,682 | 833,654 | 107 | 01:24:19 | 01:26:06 |
+
+- **claude-opus-5-6**: 3 agent · 30 calls · out 48,792 · in 60 · cache_read 3,182,900 · cache_create 473,069
+- **claude-haiku-5-5**: 12 agent · 40 calls · out 25,583 · in 80 · cache_read 1,384,904 · cache_create 579,842
+- **claude-sonnet-5-6**: 4 agent · 16 calls · out 29,777 · in 32 · cache_read 1,019,576 · cache_create 290,869

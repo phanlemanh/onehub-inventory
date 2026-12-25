@@ -1,12 +1,17 @@
 {
   "schema": 1,
   "slug": "nap-tep-giu-kin-chu-nha",
-  "ghi_luc": "2026-12-24T18:00:26Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-25T01:26:49Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
       "verdict": "REJECT",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
       "tang": []
     }
   ],
@@ -29,18 +34,18 @@
   ],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      1954,
+      108
     ],
     "thuoc": [
-      1,
-      1
+      9,
+      9
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 8.21,
-    "gio_cho": 0,
+    "gio_may": 15.13,
+    "gio_cho": 0.52,
     "phan_tram_tuan": null
   }
 }
