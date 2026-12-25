@@ -96,6 +96,23 @@
       ],
       "doi_gi": "đếm thẻ trong hồ sơ, thay vì trên cả trang",
       "vi_sao": "bài đếm bốn thẻ của hồ sơ cuộc gọi; Bảng hàng bên dưới nay cũng có bốn thẻ loại hình"
+    },
+    {
+      "tep": "tests/bang-hang-du-cot.test.tsx",
+      "dong": 517,
+      "cu": [
+        "    expect(stripText(reopened.container)).toContain(\"Nhà vườn\");"
+      ],
+      "moi": [
+        "    // Row BHH2: one type filtered on is said by its lit tab, not by the strip, and its column is off at that tab.",
+        "    const lit = reopened.container.querySelector('[role=\"tab\"][aria-selected=\"true\"]')!;",
+        "    expect(lit.textContent).toContain(\"Nhà vườn\");",
+        "    await act(async () => void fireEvent.click(lit.parentElement!.firstElementChild!));"
+      ],
+      "doi_gi": "đọc chữ mới của loại hình ở thẻ đang sáng thay cho dải «Đang lọc», rồi bấm «Tất cả» để cột Loại hình hiện lại; câu đòi mọi ô của căn biệt thự giữ nguyên",
+      "vi_sao": "lọc đúng một loại thì thẻ nói thay dải, và thẻ Biệt thự ẩn cột Loại hình (AC-2, AC-4)",
+      "them_sau_cong": true,
+      "ly_do": "Bài của hàng 3i đã ký, máy sót ở bước thiết kế nên không có trong danh sách trình ở Cổng Phạm vi; `make check` ngày 25/12 mới lộ. Giám sát cho đổi lúc 20:20 cùng ngày. Phá thử: thẻ còn ghi «Biệt thự» sau khi sàn đổi tên thì ca đỏ."
     }
   ],
   "chi_them": [

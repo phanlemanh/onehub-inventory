@@ -247,15 +247,23 @@ const wraps = (mids: readonly number[]) => Math.max(...mids) - Math.min(...mids)
 export const crowdedToday = (read: LineRead) =>
   read.overlapsBefore.length > 0 || wraps(read.midsBefore);
 
-/** What is wrong with a line: AC-7, one pinned message each. `types` are the types filtered on. */
-export function lineProblems(read: LineRead, types: readonly ListingPropertySubType[]): string[] {
+/**
+ * What is wrong with a line: AC-7, one pinned message each. `types` are the types filtered on. `isNamedCrowd`: the one
+ * place whose line is broken today by name (contract.md, Notes); there alone a line that wraps without the type control
+ * may wrap with it.
+ */
+export function lineProblems(
+  read: LineRead,
+  types: readonly ListingPropertySubType[],
+  isNamedCrowd = false,
+): string[] {
   const out: string[] = [];
   const way = read.form === "given way";
   const at = read.order.indexOf("type-scope");
   if (!way && at !== 0) out.push(`the type control is at ${at}, wanted first`);
   const status = read.order.indexOf("status-menu");
   if (status !== (way ? 0 : 1)) out.push(`the status button is at ${status}`);
-  if (wraps(read.mids) && !wraps(read.midsBefore))
+  if (wraps(read.mids) && !(isNamedCrowd && wraps(read.midsBefore)))
     out.push(`toolbar wraps: ${read.mids.join(" ")}`);
   for (const name of read.overlaps)
     if (!read.overlapsBefore.includes(name)) out.push(`toolbar overlaps: ${name}`);

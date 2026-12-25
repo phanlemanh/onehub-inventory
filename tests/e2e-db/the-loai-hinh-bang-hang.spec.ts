@@ -409,6 +409,9 @@ const saveProblems = async (page: Page) =>
   (await page.locator('[data-slot="save-view-as-new"]').filter({ visible: true }).count()) === 1
     ? []
     : ["no save buttons: the case did not run"];
+/** The one place whose line is broken today, by name in the contract's Notes: 1024, second column and record open. */
+const isNamedCrowd = (pose: Pose) =>
+  pose.width === 1024 && pose.column === "open" && pose.record !== "closed";
 const drawnProblems = (read: LineRead) =>
   read.form !== "given way" && crowdedToday(read)
     ? ["the type control is drawn where the toolbar already overlaps"]
@@ -463,7 +466,7 @@ for (const width of [1024, 1440] as const)
         await expect(async () => {
           const read = await readLine(page);
           expect(
-            [...lineProblems(read, level.types), ...drawnProblems(read)],
+            [...lineProblems(read, level.types, isNamedCrowd(pose)), ...drawnProblems(read)],
             `${poseName(pose)} ${level.name}`,
           ).toEqual([]);
           console.log(

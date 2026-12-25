@@ -163,6 +163,7 @@ từng dòng cũ và dòng mới ở `rang/cau-doi.json`. Mọi câu đòi khác
 | `tests/e2e/khung-luoi-3.spec.ts` | 389 | như trên |
 | `tests/e2e/can-cu-tra-gia.spec.ts` | 85 | đếm thẻ trong hồ sơ, thay vì trên cả trang |
 | `tests/e2e/ghi-cuoc-goi.spec.ts` | 105 | như trên |
+| `tests/bang-hang-du-cot.test.tsx` | 517 | **thêm sau Cổng Phạm vi**, máy sót ở bước thiết kế: chữ mới của loại hình đọc ở thẻ đang sáng, thay cho dải lọc |
 | `tests/e2e/nut-cho-ban-do.ts`, `tests/may-giu-nut-ban-do.test.ts` | chỉ thêm | một chỗ cho phần loại hình trong danh sách nút |
 
 **Vùng tệp và thứ tự.** Tệp mới: `src/modules/listings/ui/type-scope.ts`, `type-tabs.tsx`. Tệp sửa: `inventory-grid.tsx`, `inventory-rows.ts` (dòng mẫu
@@ -202,4 +203,5 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
   `main` (`2493d1062`), 3 trên 3 lượt. Bấm thẻ loại hình không đi vào cảnh này: AC-2. Giám sát xếp lỗi ấy vào hàng sửa phím trên lưới của dãy K, sau NQ-B.
 - Hỏng sẵn từ trước, không sửa ở đây: ở 1024, cột trái mở, hồ sơ mở và góc nhìn đã đổi thì dòng công cụ đè nhau (thiếu khoảng 70 px). Đo bằng
   hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Giám sát ghi vào danh sách việc sau mốc.
+  Đo lại 25/12 với hai nút lưu thật: dòng còn gãy làm hai, có hay không có phần loại hình cũng vậy. E3d chỉ miễn đúng chỗ đứng này; nơi khác gãy là đỏ.
 - Bài E3b ẩn nút «N» của Next trước khi bấm «Lưu» ở hồ sơ căn. Nút ấy chỉ có ở bản phát triển, đứng góc phải dưới và đè lên «Lưu» khi hồ sơ mở nổi ở 1440; người dùng không bao giờ gặp. Các bài `thue-phi`, `dong-hop-xoa` và `lich-su-muc-thue-phi` cũng làm vậy.
