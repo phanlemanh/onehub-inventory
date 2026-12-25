@@ -200,6 +200,8 @@ const NOT_SENT: Record<NotSentReason, string> = {
   "not-allowed": "Người gửi không còn quyền nhắn ở cuộc này.",
   "wrong-account": NOT_DONE["wrong-account"],
   "number-changed": NUMBER_CHANGED,
+  // Row ZL-5: a question sent from a row of Today.
+  "unit-moved": `Người gửi không còn giữ ${NOUN} này.`,
 };
 export const notSentSentence = (why: NotSentReason | undefined) =>
   why ? `Chưa đi: ${NOT_SENT[why]}` : "Chưa đi.";

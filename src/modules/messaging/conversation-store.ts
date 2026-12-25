@@ -2,7 +2,12 @@
 // owner, whom it was given to, and whoever reads all of them (row ZL-3). A message that goes out is written by placeTask alone; here a person adds notes and marks a conversation done.
 import { mayAddNumber, readContactBriefs, readContactPhones } from "@/modules/contacts/server";
 import { sessionMemberName, type DbClient } from "@/modules/identity/server";
-import { readKeptUnits, readUnitsById, type KeptUnit } from "@/modules/listings/server";
+import {
+  readHolders,
+  readKeptUnits,
+  readUnitsById,
+  type KeptUnit,
+} from "@/modules/listings/server";
 
 import {
   closedFor,
@@ -34,9 +39,10 @@ type EntryRow = {
   at: Date;
   delivery: Extract<EntryView, { kind: "out" }>["delivery"];
   why: NotSentReason | null;
+  listing: string | null;
 };
 const ENTRY = `e.id::text as id, e.seq::text as seq, e.kind, e.body, e.text, e.cut, e.author_name as author, e.about_name as about,
-               e.wrote_at as at, e.delivery, e.why`;
+               e.wrote_at as at, e.delivery, e.why, e.listing_id::text as listing`;
 
 function entryView(row: EntryRow): EntryView {
   const base = { id: row.id, seq: Number(row.seq) };
@@ -56,6 +62,19 @@ function entryView(row: EntryRow): EntryView {
   const written = { ...base, text: row.text!, author: row.author!, at };
   if (row.kind === "note") return { ...written, kind: "note" };
   return { ...written, kind: "out", delivery: row.delivery, ...(row.why && { why: row.why }) };
+}
+
+/** The entries of one conversation, each question with its unit and who may ask it again. */
+async function entryViews(client: DbClient, rows: readonly EntryRow[]): Promise<EntryView[]> {
+  const ids = [...new Set(rows.flatMap((row) => row.listing ?? []))];
+  const units = new Map((await readHolders(client, ids)).map((of) => [of.listingId, of] as const));
+  return rows.map((row) => {
+    const view = entryView(row);
+    const unit = row.listing ? units.get(row.listing) : undefined;
+    if (view.kind !== "out" || !unit) return view;
+    const { unitCode, holder, mine } = unit;
+    return { ...view, ask: mine ? { unitCode, again: true } : { unitCode, holder } };
+  });
 }
 
 type ConversationState = {
@@ -273,7 +292,7 @@ export async function readConversation(
     ...(find && { find }),
     ...(closed && { closed }),
     ...(closed && usable.some((t) => t.lastInSeq !== null) && { wroteElsewhere: true }),
-    entries: entries.slice(0, PAGE).reverse().map(entryView),
+    entries: await entryViews(client, entries.slice(0, PAGE).reverse()),
     more: entries.length > PAGE,
     keptUnits,
   };
@@ -332,7 +351,7 @@ async function readEntry(client: DbClient, where: string, values: unknown[]) {
     `select ${ENTRY} from conversation_entries e where ${where}`,
     values,
   );
-  return rows[0] ? entryView(rows[0] as EntryRow) : null;
+  return (await entryViews(client, rows as EntryRow[]))[0] ?? null;
 }
 
 export type Written = { requestId: string; text: string };
@@ -340,9 +359,15 @@ export type Written = { requestId: string; text: string };
 export async function sendMessage(
   client: DbClient,
   conversationId: string,
-  { requestId, text }: Written,
+  { requestId, text, ...about }: Written & { listingId?: string; again?: string },
 ): Promise<EntryView | "forbidden" | "conflict" | { refused: PlaceRefusal }> {
-  const placed = await placeTask(client, { kind: "send-text", conversationId, text, requestId });
+  const placed = await placeTask(client, {
+    kind: "send-text",
+    conversationId,
+    text,
+    requestId,
+    ...about,
+  });
   if (!placed.placed) return placed.why === "not-allowed" ? "forbidden" : { refused: placed.why };
   // The same request id used for another conversation is a mistake of the caller, not a message of this one.
   return (

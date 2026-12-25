@@ -1,6 +1,12 @@
 // Row ZL-5 (nhan-chu-nha-tu-hom-nay, decision 0104): what became of the questions a list agent sent an owner about one unit.
 // The mark is worked out at reading, from the messages themselves; nothing of it is stored. Pure, safe in the browser.
-import type { EntryView, NotSentReason } from "./conversation";
+import type {
+  ChannelState,
+  ConversationView,
+  EntryView,
+  NotSentReason,
+  SendBlock,
+} from "./conversation";
 
 type Incoming = Extract<EntryView, { kind: "in" }>;
 type Delivery = Extract<EntryView, { kind: "out" }>["delivery"];
@@ -12,8 +18,7 @@ export type Ask = {
   seq: number;
   at: string;
   delivery: Delivery;
-  /** «unit-moved»: refused because the person who pressed kept the unit no longer when it was about to go. */
-  why?: NotSentReason | "unit-moved";
+  why?: NotSentReason;
 };
 
 /** A message of an owner. */
@@ -29,6 +34,40 @@ export type AskMark =
   /** `from` names the owner who answered, when the unit has several. */
   | { kind: "replied"; at: string; reply: Reply; from: string | null }
   | { kind: "sending" | "waiting" | "unclear" | "not-sent"; at: string };
+
+/** What Today shows of the brokerage's channel: by unit, where an owner can be written to, and what came of the questions. */
+export type AsksView = {
+  /** Null: never connected, or disconnected. Then no row can be written from, and the marks stay. */
+  zalo: "connected" | "lost" | "expired" | null;
+  /** The units with an owner who has a number. */
+  reach: string[];
+  marks: Record<string, AskMark>;
+};
+
+/** What the drawer of one unit opens on, for one of its owners. */
+export type AskView = {
+  /** Those with a number. */
+  owners: { contactId: string; name: string }[];
+  contactId: string;
+  channel: ChannelState;
+  /** The last messages, the oldest first; `block` is what a press would be answered now, null when it would go. */
+  talk: { conversationId: string | null; block: SendBlock | "unit-moved" } & Pick<
+    ConversationView,
+    "entries" | "lock" | "lateNumber" | "closed" | "wroteElsewhere" | "find"
+  >;
+  /** The same owner was asked about another unit too: nobody can tell which one an answer is about. */
+  shared: boolean;
+  /** The last question of this round to this owner, when it did not go or nobody knows. */
+  last?: { text: string; delivery: "not-sent" | "unclear"; why?: NotSentReason };
+};
+
+/** The tasks of Today, by owner, in the order of Today. */
+export type NextTasks = Record<
+  string,
+  { listingId: string; unitCode: string; task: "price" | "waiting" }[]
+>;
+
+export type Talk = { contactId: string; conversationId: string };
 
 const ms = (at: string): number => Date.parse(at);
 
@@ -48,6 +87,10 @@ const answers = (reply: Reply, ask: Ask): boolean =>
   reply.seq > ask.seq &&
   ms(reply.wroteAt) > ms(ask.at);
 
+/** The questions of the present round. One refused because the unit had changed hands was never asked, for its keeper of now. */
+export const askedSince = (asks: readonly Ask[], start: string | null): Ask[] =>
+  asks.filter((a) => a.why !== "unit-moved" && (start === null || ms(a.at) >= ms(start)));
+
 /**
  * The mark of a unit whose present round of asking began at `start` (roundStart of listings), with `owners` owners. An answer
  * comes before everything: a later question that failed must not hide it. Then a question on its way, one that arrived, one
@@ -59,9 +102,7 @@ export function markOf(
   start: string | null,
   owners: number,
 ): AskMark | null {
-  const round = asks.filter(
-    (a) => a.why !== "unit-moved" && (start === null || ms(a.at) >= ms(start)),
-  );
+  const round = askedSince(asks, start);
   const last = newest(round, (a) => a.at);
   if (last === null) return null;
 
