@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0d0224defba2c3406d9b815c78ad77dd5b2a12ad
+verified_commit: f798fe1242404192a4ebc038b020b86ec3d1b0f6
 human_signoff: Phan Le Manh 2026-12-24
 ---
 
@@ -139,3 +139,7 @@ Round 1: không eval nào đỏ; bác vì 4 finding trong hợp đồng (AC-3: p
 Round 2, lượt đầu: E1–E4, `make check` và `npm run build` xanh; bị chặn vì `DATABASE_URL= make e2e` chưa xong lúc trình chấm ngừng chờ. 1 finding trong hợp đồng (AC-2, mức thấp).
 
 Round 2, chạy lại trên cùng commit: E1–E4 và ba lệnh suite xanh. Finding trong hợp đồng (AC-2, mức thấp) còn mở.
+
+### Re-pin lần 1 — 2026-12-24, do main ae98d3a71 vào nhánh: hàng 3i đã gộp
+run_id: repin-20261224T223545Z-91580
+sha: f798fe1242404192a4ebc038b020b86ec3d1b0f6 · suites: 3 lệnh exit 0 · evals: 4/4 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
