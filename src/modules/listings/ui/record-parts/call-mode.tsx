@@ -13,6 +13,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "rea
 
 import { ChoiceButton } from "@/components/candidate/choice-button";
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { useRecordWidthHold } from "@/components/candidate/record-pin";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -187,6 +188,9 @@ export function CallMode({
   const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
+  const { turn, sent } = useOpenings();
+  useEffect(() => turn, [turn]);
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -289,16 +293,18 @@ export function CallMode({
     setBusy(true);
     setAsking(null);
     setFailed(null);
+    const still = sent();
     const out = await write(listing.id, built.change);
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
+      if (!still()) return notifyResult({ message: M.lateFailed(unitName) });
       setFailed(out);
       return;
     }
     api?.changed();
     notifyResult({ message: M.saved(unitName) });
-    back();
+    if (still()) back();
     router.refresh();
   };
 

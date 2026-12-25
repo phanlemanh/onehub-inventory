@@ -109,6 +109,7 @@ export const EMPTY_DRAFT: DraftState = {
  * What each part of the draft is to the person (row NQ-C, AC-7): the name of the unit, which «Mở hồ sơ» carries on by
  * itself; what they typed or chose beside it; or what the screen keeps for itself, never theirs to lose. The box «Lấy
  * lại…» is one press to make again, so it is the screen's. A new field does not compile until it has its line here.
+ * The project is the unit's name in the three fields only: under a code it is given to the unit (draftTypedBesidesUnit).
  */
 const DRAFT_PARTS: Record<keyof DraftState, "unit name" | "typed" | "screen"> = {
   code: "unit name",
@@ -168,7 +169,10 @@ export const draftTyped = (now: DraftState, from: DraftState): boolean =>
 
 /** Whether something besides the unit's name would be lost: «Mở hồ sơ» shows that very unit, so its name is not. */
 export const draftTypedBesidesUnit = (now: DraftState, from: DraftState): boolean =>
-  differs(now, from, partsOf("typed"));
+  differs(now, from, [
+    ...partsOf("typed"),
+    ...(!now.manual && takesProject(now) ? (["project"] as const) : []),
+  ]);
 
 const without = (errors: DraftState["errors"], ...fields: DraftField[]): DraftState["errors"] =>
   Object.fromEntries(Object.entries(errors).filter(([f]) => !fields.includes(f as DraftField)));

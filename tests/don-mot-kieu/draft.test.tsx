@@ -10,6 +10,7 @@ import type { FoundUnit } from "@/modules/listings/unit-search-types";
 import {
   choosePlaceUnit,
   openPlace,
+  setProject,
   setText,
   setUnitValue,
 } from "@/modules/listings/ui/record-parts/draft-rules";
@@ -265,6 +266,25 @@ describe("«Mở hồ sơ» from the draft (AC-7)", () => {
       expect(P.recordShown()).toBe(P.AFTER);
       expect(P.calls.writes).toEqual([]);
     });
+
+  it("a project given to a unit that has none yet: asks, and «Ở lại» keeps it", async () => {
+    const PROJECT = "[MAU] Khu Một";
+    P.doors.units = [
+      { kind: "pending", pendingId: "p-1", rawCode: CODE, openListingId: P.AFTER } as FoundUnit,
+    ];
+    await empty();
+    await P.typeIn(code(), CODE);
+    await P.searched();
+    await act(async () => updateDraft((s) => setProject(s, { ...NO_PROJECT, typed: PROJECT })));
+    expect(input("draft-project").value).toBe(PROJECT);
+    await P.press(link());
+    if (P.questions().length === 0) throw new Error("typed project lost when the record opened");
+    await P.stay();
+    expect(input("draft-project").value).toBe(PROJECT);
+    await P.press(link());
+    await P.drop();
+    expect(P.recordShown()).toBe(P.AFTER);
+  });
 
   it("the price typed, then emptied: goes straight", async () => {
     P.doors.units = [LISTED];

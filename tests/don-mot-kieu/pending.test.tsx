@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { valueColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
+import { PlaceChangeProvider, usePlaceChange } from "@/components/templates/app-shell/place-change";
 import type { CompanyLayer, LayerPendingUnit } from "@/modules/company-config/layer-types";
 import { LAYER_COPY as C } from "@/modules/company-config/ui/copy";
 import { CompanyLayerScreen } from "@/modules/company-config/ui/layer-screen";
@@ -174,6 +175,36 @@ describe("the state button of pending units (AC-5)", () => {
     await pick(C.waiting);
     await waitFor(() => filteredTo(3));
     expect(window.history.length).toBe(before);
+  });
+
+  it("the entry pressed again opens the part afresh: address and filter go together", async () => {
+    window.history.replaceState(null, "", `${AT}?match=waiting`);
+    /** The second column's press on the entry that is already open: it follows the link and says so. */
+    function Entry() {
+      const { reopen } = usePlaceChange();
+      const press = () => {
+        reopen();
+        window.history.replaceState(null, "", AT);
+      };
+      return <button data-testid="entry" onClick={press} />;
+    }
+    render(
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <PlaceChangeProvider>
+          <Entry />
+          <CompanyLayerScreen part="pending-units" concepts={["Unit"]} match="waiting" />
+        </PlaceChangeProvider>
+      </SessionRoles>,
+    );
+    await waitFor(() => filteredTo(3));
+    await act(async () => void fireEvent.click(screen.getByTestId("entry")));
+    await waitFor(() => filteredTo(4));
+    expect(window.location.search).toBe("");
+    expect(trigger().textContent).toBe(C.col.state);
+    // And a pick made after it stays.
+    await pick(C.matchedState);
+    await waitFor(() => filteredTo(1));
+    expect(window.location.search).toBe("?match=matched");
   });
 
   it("keeps the filter and counts again once a unit left the list", async () => {

@@ -93,7 +93,7 @@ const pressRetry = async () => {
 };
 const logError = () => document.querySelector('[data-slot="page-state"][data-kind="error"]');
 
-describe("the log that could not be read (AC-9)", () => {
+describe("the log that could not be read (AC-10)", () => {
   it("«Thử lại» reads the log again and shows it", async () => {
     log.reads = [fails, works];
     await openLog();
@@ -166,7 +166,7 @@ function waitingFrame(title: string) {
   return late as HTMLElement;
 }
 
-describe("waiting for the rows (AC-9)", () => {
+describe("waiting for the rows (AC-10)", () => {
   beforeEach(() => vi.stubGlobal("fetch", () => new Promise(() => {})));
 
   it("Members wait in their own frame", () => {
@@ -270,7 +270,7 @@ const pick = async (code: string, name: string) => {
   await act(async () => fireEvent.click(items.find((i) => i.textContent === name)!));
 };
 
-describe("the menu of a fee (AC-9)", () => {
+describe("the menu of a fee (AC-10)", () => {
   it("is the shared «…» and offers each fee what it offered before, removing last in red", async () => {
     await openFees();
     for (const [code, wanted] of Object.entries(OFFERED)) {
@@ -331,7 +331,7 @@ describe("the menu of a fee (AC-9)", () => {
 });
 
 // ── The role dialog ───────────────────────────────────────────────────────────────────────────────────────────────
-describe("the role dialog (AC-9)", () => {
+describe("the role dialog (AC-10)", () => {
   it("says whose roles it changes, as the lock and remove dialogs do", async () => {
     vi.stubGlobal(
       "fetch",

@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { RecordPanel } from "@/components/candidate/record-panel";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
 import { defaultFeeSchedule } from "@/modules/company-config";
@@ -260,5 +261,55 @@ describe("leaving the call state (AC-6)", () => {
     await click(choice("keep"));
     await click(q("[data-slot=call-save]"));
     await waitFor(() => expect(saves).toHaveLength(1));
+  });
+});
+
+describe("leaving while the call is being saved (AC-6, the late answer)", () => {
+  type Answer = Awaited<ReturnType<ListingSaveDoor["save"]>>;
+  const told = vi.mocked(notifyResult);
+  /** «Lưu» on the first unit with a pick alone; the answer waits until the case gives it. */
+  async function saving() {
+    let give: (a: Answer) => void = () => {};
+    vi.spyOn(door, "save").mockImplementationOnce(() => new Promise((done) => (give = done)));
+    told.mockClear();
+    await open();
+    await click(choice("keep"));
+    await click(q("[data-slot=call-save]"));
+    return (a: Answer) => act(async () => give(a));
+  }
+  const SAVED: Answer = { kind: "saved", listing: { id: HERE } as Listing };
+
+  for (const [name, way] of Object.entries(WAYS))
+    it(`${name}: a save that failed is told, with the unit it was for`, async () => {
+      const answer = await saving();
+      await way.go();
+      expect(asking()).toBeNull();
+      expect(way.left()).toBe(true);
+      await answer({ kind: "fault" });
+      if (told.mock.calls.length === 0) throw new Error("the failed call was lost in silence");
+      expect(told.mock.calls).toEqual([[{ message: M.lateFailed("[Toà] · A-01") }]]);
+    });
+
+  it("an answer that comes late leaves the next unit's call, its note and its keyboard alone", async () => {
+    const answer = await saving();
+    await WAYS["căn khác"]!.go();
+    await act(async () => enterCallMode(NEXT));
+    await type(field("note"), "[Ghi chú]");
+    act(() => field("note").focus());
+    await answer(SAVED);
+    await act(async () => void (await new Promise((r) => requestAnimationFrame(r))));
+    if (!field("note")) throw new Error("the late answer closed another unit's call");
+    expect(field("note").value).toBe("[Ghi chú]");
+    expect(document.activeElement).toBe(field("note"));
+    expect(told.mock.calls).toEqual([[{ message: M.saved("[Toà] · A-01") }]]);
+  });
+
+  it("the same unit's call opened again is another call: the late answer leaves it open", async () => {
+    const answer = await saving();
+    await WAYS["«Thôi»"]!.go();
+    await act(async () => enterCallMode(HERE));
+    await type(field("note"), "[Ghi chú]");
+    await answer(SAVED);
+    expect(field("note")?.value).toBe("[Ghi chú]");
   });
 });

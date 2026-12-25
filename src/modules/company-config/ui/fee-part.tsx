@@ -33,7 +33,7 @@ import { FeeVersionsPart } from "./fee-versions-part";
 
 /** Where the part reads and saves the schedule. */
 export const FEE_API = "/api/v1/company/fee-schedule";
-/** Grey rows while the schedule is on its way (row NQ-C, AC-9). */
+/** Grey rows while the schedule is on its way (row NQ-C, AC-10). */
 const WAITING_ROWS = 4;
 const EXAMPLE_PRICE = 3_000_000_000;
 

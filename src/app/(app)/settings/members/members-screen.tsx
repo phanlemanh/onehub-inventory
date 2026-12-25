@@ -77,7 +77,7 @@ export interface LockLabels {
   handOver: string;
 }
 
-/** Grey rows while the list is on its way (row NQ-C, AC-9). */
+/** Grey rows while the list is on its way (row NQ-C, AC-10). */
 const WAITING_ROWS = 4;
 
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; members: Member[] };

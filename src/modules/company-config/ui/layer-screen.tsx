@@ -22,6 +22,7 @@ import {
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
+import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
@@ -235,12 +236,23 @@ export function CompanyLayerScreen({
   // Row NQ-C, AC-5: the state button is the grid's own filter on the state column seen another way, as on the inventory.
   // A pick reopens the grid (its key holds `picked`) on the same arrangement with that one filter changed.
   const byState = part === "pending-units";
-  const [opening] = useState(() => {
+  const [opening, setOpening] = useState(() => {
     const state = byState ? matchStateFrom(match) : null;
     return state ? filtersWithState({}, STATE_FIELD, state) : {};
   });
   const [view, setView] = useState<GridView | null>(null);
   const [picked, setPicked] = useState<{ n: number; view?: GridView }>({ n: 0 });
+  // Pressing the open entry again opens the part afresh, as on the inventory: its address names no state then.
+  const { reopened } = usePlaceChange();
+  const [openedAt, setOpenedAt] = useState(reopened);
+  if (openedAt !== reopened) {
+    setOpenedAt(reopened);
+    if (byState) {
+      setOpening({});
+      setView(null);
+      setPicked((p) => ({ n: p.n + 1 }));
+    }
+  }
   const filters = view?.filters ?? opening;
   const lit = litStateOf(filters, STATE_FIELD, MATCH_STATES);
   useEffect(() => {
