@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commands of the record don-mot-khoi-mot-kieu (row NQ-C), one per eval, run from the repository root.
-# Usage: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh <choice|e2e-look|sent|pending|call|draft|dates|words|waiting|old>
-# e2e-look, pending, call, draft, waiting, dates and old also need a Postgres of this lane: DB_LANE and DB_PORT.
+# Usage: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh <choice|e2e-look|sent|pending|call|draft|dates|words|waiting|old|old-db>
+# e2e-look, pending, call, draft, waiting, dates, old and old-db also need a Postgres of this lane: DB_LANE and DB_PORT.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 T=tests/don-mot-kieu
@@ -37,6 +37,7 @@ case "${1:-}" in
     web "waiting · "
     ;;
   old) node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs ;;
+  old-db) npx playwright test -c playwright.db.config.ts ;;
   *)
     echo "unknown group: ${1:-}" >&2
     exit 2

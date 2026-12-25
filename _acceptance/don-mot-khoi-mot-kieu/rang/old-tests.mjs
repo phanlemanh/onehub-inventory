@@ -1,6 +1,7 @@
-// E10 of the record don-mot-khoi-mot-kieu (row NQ-C): no test that was there before lost a case or an assertion, and all
-// of them are green. From the repository root:
-//   node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs            compare, run the changed files, then every suite
+// E10 of the record don-mot-khoi-mot-kieu (row NQ-C): no test that was there before lost a case or an assertion, and the
+// files this row changed are green. The whole suites are run elsewhere in the same round: make check and make e2e as the
+// shared suites of _acceptance/config.yaml, the browser suite with a database as E17 (chay.sh old-db). From the repository root:
+//   node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs            compare, then run the changed files
 //   node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs --compare  the comparison alone, no test run
 // The base is rang/base.txt. A file counts when this row changed it: it differs from the base and from what main already
 // has. The counts are read from the parsed file, so a call in a comment or a string is none. Every run first shows the
@@ -129,10 +130,6 @@ const DB = "playwright.db.config.ts";
 const of = (test) => files.filter((f) => existsSync(f) && test(f));
 const db = of((f) => f.startsWith("tests/e2e-db/"));
 const web = of((f) => f.startsWith("tests/e2e/"));
-// The unit files first and alone: a broken one is named at once. The whole suites follow.
 run("npx", "vitest", "run", ...of((f) => /\.test\.tsx?$/.test(f)), "--coverage.enabled=false");
-run("make", "test");
 if (db.length > 0) run("npx", "playwright", "test", "-c", DB, ...db);
 if (web.length > 0) run("npx", "playwright", "test", ...web);
-run("npx", "playwright", "test", "-c", DB);
-run("make", "e2e");

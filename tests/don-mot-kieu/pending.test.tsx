@@ -8,10 +8,11 @@ import { valueColumn, typedColumn, type TypedColumn } from "@/components/candida
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
 import { PlaceChangeProvider, usePlaceChange } from "@/components/templates/app-shell/place-change";
 import type { CompanyLayer, LayerPendingUnit } from "@/modules/company-config/layer-types";
-import { LAYER_COPY as C } from "@/modules/company-config/ui/copy";
+import { GRID_PARTS, LAYER_COPY as C } from "@/modules/company-config/ui/copy";
 import { CompanyLayerScreen } from "@/modules/company-config/ui/layer-screen";
 import { SessionRoles } from "@/modules/identity/ui";
 
+import { GRID_LIST } from "../e2e/luoi-mot-kieu-buoc";
 import { tallGridViewport } from "../virtual-viewport";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -135,6 +136,41 @@ const filteredTo = (n: number) => {
 };
 
 const EVERY = "Mọi tình trạng";
+
+/** One row in every part, so each draws its toolbar. */
+const FULL: CompanyLayer = {
+  labels: [{ id: "n1", concept: "BedroomsTotal", label: "[Nhãn]" }],
+  fields: [{ code: "loai_so", name: "[Trường]", kind: "text", options: [], position: 1 }],
+  aliases: [{ id: "a1", field: "Listing.standardStatus", raw: "[chữ]", value: "Active" }],
+  pendingUnits: UNITS,
+  templates: [{ id: "t1", name: "[Mẫu]", signature: ["ma can"], columns: [{ skip: true }] }],
+  pendingProjects: [],
+};
+
+describe("the toolbar the browser tests expect of each settings grid (row BH-7, AC-1)", () => {
+  it.each(GRID_PARTS)("%s: starts with the state filter only where declared", async (part) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(FULL)),
+    );
+    render(
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <CompanyLayerScreen part={part} concepts={["BedroomsTotal"]} />
+      </SessionRoles>,
+    );
+    await waitFor(() => expect(codes()).toBeGreaterThan(0));
+    const bar = document.querySelector('[data-slot="region-toolbar"]')!;
+    const slots = [...bar.querySelectorAll("[data-slot]")]
+      .map((el) => el.getAttribute("data-slot")!)
+      .filter((slot) => slot === "status-menu" || slot === "display-menu");
+    const declared = GRID_LIST.find((g) => g.path === `/settings/${part}`)!;
+    if (slots.includes("status-menu") !== (declared.states === true))
+      throw new Error(
+        `the state filter of ${part} is not what tests/e2e/luoi-mot-kieu-buoc.ts declares`,
+      );
+    expect(slots).toEqual([...(declared.states ? ["status-menu"] : []), "display-menu"]);
+  });
+});
 
 describe("the state button of pending units (AC-5)", () => {
   it("counts each state and the whole", async () => {
