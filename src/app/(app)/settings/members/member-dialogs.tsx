@@ -265,7 +265,7 @@ export function RolesDialog({
     else notify("screen", outside);
   }
 
-  function submit() {
+  async function submit() {
     if (!roles.length) {
       setErrors({ roles: COPY.rolesEmpty });
       return;
@@ -274,23 +274,17 @@ export function RolesDialog({
       setErrors({ roles: COPY.rolesStale });
       return;
     }
-    void send({ seen, roles });
-  }
-
-  /** Sending the same change twice is safe: the server takes it as done when the member already holds the roles. */
-  async function send(change: { seen: Role[]; roles: Role[] }) {
-    const retry = () => void send(change);
     setBusy(true);
     try {
       const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/roles`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(change),
+        body: JSON.stringify({ seen, roles }),
       });
       if (res.ok) {
         setOpen(false);
         setErrors({});
-        onRoles(change.roles);
+        onRoles(roles);
         onSaved();
         return;
       }
@@ -314,10 +308,10 @@ export function RolesDialog({
       } else if (res.status === 401) {
         const { title, next } = FRAME_COPY.sessionExpired;
         refuse({ form: COPY.failed }, { message: title, detail: next });
-      } else refuse({ form: COPY.failed }, { message: COPY.failed, retry });
+      } else refuse({ form: COPY.failed }, { message: COPY.failed });
     } catch {
       // The answer was lost, not the change: outside the dialog nothing says whether it was saved.
-      refuse({ form: COPY.failed }, { message: FRAME_COPY.offline.title, retry });
+      refuse({ form: COPY.failed }, { message: FRAME_COPY.offline.title });
     } finally {
       setBusy(false);
     }
@@ -354,7 +348,7 @@ export function RolesDialog({
       }}
       // Nothing of the person's own is lost while the boxes still hold the roles the server gave.
       askBeforeDiscard={!sameRoles(roles, seen)}
-      onSubmit={submit}
+      onSubmit={() => void submit()}
       formError={errors.form}
       refused={refusal.is}
     >

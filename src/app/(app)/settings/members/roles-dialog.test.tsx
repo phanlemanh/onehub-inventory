@@ -136,28 +136,21 @@ describe("hộp đổi vai — a save that did not go through", () => {
     },
   );
 
-  it.each([
-    ["the server failed", MEMBERS_COPY.failed],
-    ["the network was lost", FRAME_COPY.offline.title],
-  ])(
-    "closed before the answer, %s: said, and «Thử lại» sends the same change",
-    async (why, message) => {
-      const { answers, sent, onSaved } = await closedWhileSaving();
-      if (why === "the server failed")
-        answers[0]!.ok(Response.json({ error: "server-error" }, { status: 500 }));
-      else answers[0]!.lost(new TypeError("offline"));
-      await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
-      const [first] = said();
-      expect(first).toMatchObject({ event: "screen", message });
-      if (why === "the network was lost")
-        expect(message, "says it was not saved, which nobody knows").not.toMatch(/[Cc]hưa/);
-      first!.retry!();
-      await waitFor(() => expect(answers).toHaveLength(2));
-      answers[1]!.ok(Response.json({ ok: true }));
-      await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
-      expect(sent()[1]).toEqual(sent()[0]);
-    },
-  );
+  it("closed before the answer, the server failed or the network was lost: said, and a lost network claims nothing", async () => {
+    const server = await closedWhileSaving();
+    server.answers[0]!.ok(Response.json({ error: "server-error" }, { status: 500 }));
+    await waitFor(() =>
+      expect(said()).toEqual([{ event: "screen", message: MEMBERS_COPY.failed }]),
+    );
+    cleanup();
+    vi.mocked(notify).mockClear();
+    const network = await closedWhileSaving();
+    network.answers[0]!.lost(new TypeError("offline"));
+    const message = FRAME_COPY.offline.title;
+    await waitFor(() => expect(said()).toEqual([{ event: "screen", message }]));
+    expect(message, "says it was not saved, which nobody knows").not.toMatch(/[Cc]hưa/);
+    expect(network.onRoles).not.toHaveBeenCalled();
+  });
 
   it("changed meanwhile: the sentence goes with the first new choice, and comes back when nothing is chosen", async () => {
     const { dialog, box, save, sent } = open(async () =>

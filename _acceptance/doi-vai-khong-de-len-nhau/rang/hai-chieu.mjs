@@ -61,7 +61,7 @@ const BREAKS = {
   "thay-theo-danh-sach": [
     "E2",
     "bộ vai đã thấy đổi theo danh sách đọc ngầm",
-    [[DIALOG, "void send({ seen, roles });", "void send({ seen: member.roles, roles });"]],
+    [[DIALOG, "JSON.stringify({ seen, roles })", "JSON.stringify({ seen: member.roles, roles })"]],
   ],
   "dong-giu-vai-cu": [
     "E2",
