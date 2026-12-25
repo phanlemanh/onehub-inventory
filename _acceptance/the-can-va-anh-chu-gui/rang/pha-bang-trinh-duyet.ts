@@ -1,0 +1,103 @@
+// The breaks of the scenes: one for each, so that a scene that can only be green is found out. Which scene, and the words it has to
+// say. Run by pha.pw.ts in the copy of the tree; `pha.mjs vua` asks whether every one still fits the code, without a browser.
+const M = "src/modules/messaging";
+
+export type BrowserBreak = {
+  /** The scenes of tests/e2e-db/the-can-anh-<of>.ts. */
+  of: string;
+  /** How the name of the scene starts. */
+  scene: string;
+  want: string;
+  files?: [file: string, from: string, to: string][];
+  /** The same, in the last definition of a function or a trigger in the migrations. */
+  objects?: [object: string, from: string, to: string][];
+};
+
+export const BROWSER_BREAKS: Record<string, BrowserBreak> = {
+  "E1 số căn trong chữ của thẻ": {
+    of: "the",
+    scene: "E1 ·",
+    want: "internal field in card",
+    files: [
+      [
+        "src/modules/sharing/unit-card.ts",
+        "const text = copy!.copyText;",
+        'const text = `${copy!.copyText}\\nCăn ${listing.unitNumber ?? ""}`;',
+      ],
+    ],
+  },
+  "E2 thẻ ở lại trên ô ghi chú": {
+    of: "the",
+    scene: "E2 · ghi chú không mang thẻ",
+    want: "card in a note",
+    files: [
+      [`${M}/ui/inbox/write-box.tsx`, "const card = note ? null : chosen;", "const card = chosen;"],
+    ],
+  },
+  "E3 không so chữ đã xem lúc bấm": {
+    of: "doi-can",
+    scene: "E3 · căn đổi trước lúc bấm",
+    want: "sent a card nobody saw",
+    files: [
+      [
+        `${M}/card-store.ts`,
+        "if (card && card.digest !== now.shown.digest)",
+        "if (card && card.digest === null)",
+      ],
+    ],
+  },
+  "E3 dịch vụ nhận việc mà không hỏi căn": {
+    of: "doi-can",
+    scene: "E3 · căn đổi sau lúc bấm",
+    want: "sent a card nobody saw",
+    objects: [
+      [
+        "function app.messaging_refusal",
+        "if v_talk.id is not null and p_kind = 'send-text' and p_task is not null then",
+        "if false then",
+      ],
+    ],
+  },
+  "E4 đi theo chuyển hướng": {
+    of: "xem",
+    scene: "E4 · bốn địa chỉ xấu",
+    want: "left the picture hosts",
+    files: [["src/lib/pictures/read.ts", 'redirect: "manual"', 'redirect: "follow"']],
+  },
+  "E5 ảnh từ tin vào ngăn cho khách": {
+    of: "them",
+    scene: "E5 · cả nhóm vào một căn",
+    want: "public photo from chat",
+    files: [[`${M}/photo-store.ts`, 'listing, "Private", full', 'listing, "Public", full']],
+  },
+  "E6 ảnh từ tin tới khách": {
+    of: "khach",
+    scene: "E6 · ảnh vào Nội bộ",
+    want: "chat photo reached a customer",
+    files: [[`${M}/photo-store.ts`, 'listing, "Private", full', 'listing, "Public", full']],
+  },
+  "E7 nuốt lỗi của một ảnh": {
+    of: "loi",
+    scene: "E7 · bảy cách",
+    want: "said all were added",
+    files: [
+      [
+        `${M}/ui/inbox/use-add-photos.ts`,
+        'if (end === "in") got.add(id);',
+        'if (end !== "full" && end !== "not-mine") got.add(id);',
+      ],
+    ],
+  },
+  "E8 xoá căn mà ảnh ở lại": {
+    of: "xoa",
+    scene: "E8 · xoá chủ nhà",
+    want: "photo of a removed unit survived",
+    objects: [
+      [
+        "trigger listing_photos_go_with_listing on listings",
+        "when (old.removed_at is null and new.removed_at is not null)",
+        "when (false)",
+      ],
+    ],
+  },
+};

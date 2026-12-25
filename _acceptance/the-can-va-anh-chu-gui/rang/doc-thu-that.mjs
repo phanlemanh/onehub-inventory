@@ -1,0 +1,247 @@
+#!/usr/bin/env node
+// E10: reads the owner's trial with the real chat app (evidence/thu-that.jsonl), then turns each rule red on a copy in memory. Every
+// step in its order and from its own source, a photo still there a day later, the card sent once, nothing beyond the seven
+// fields, only the photo hosts the product knows, and no file of the eval's paths changed since the commit of the trial. A photo
+// over 5 MB can only be tried where the product is deployed: either it was, or the report says it was not.
+// tests/the-can-anh-thu-that.test.ts holds the same rules on a made-up trial, so they are measured before there is a real one.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const record = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(record, "../..");
+const file = resolve(record, "evidence/thu-that.jsonl");
+const PATHS = [
+  "src/app/(app)/inbox",
+  "src/modules/messaging",
+  "src/app/api/v1/messaging",
+  ":(glob)db/migrations/*_the_can_va_anh_chu_gui.sql",
+  "services/zalo",
+  "src/lib/pictures",
+];
+/** `[step, where it is seen, how many there may be]`. */
+export const STEPS = [
+  ["photo-with-words-sent", "person", [1]],
+  ["photo-shown", "screen", [1]],
+  ["three-photos-sent", "person", [3]],
+  ["three-photos-shown", "screen", [3]],
+  ["photo-added", "service of record", [1]],
+  ["card-sent", "screen", [1]],
+  ["card-received-once", "person", [1]],
+  ["card-words-match", "person", [1]],
+  ["photo-after-24h", "screen", [1, 0]],
+  // Whether it opens without a session of the chat app: written down for the owner, and no rule of its own.
+  ["photo-without-sign-in", "service of record", [0, 1]],
+];
+/** The photo over 5 MB, on staging: both or neither. */
+export const LARGE = [
+  ["large-photo-shown", "screen"],
+  ["large-photo-added", "service of record"],
+];
+export const NOT_TRIED = "ảnh trên 5 MB trên bản thử: chưa đo";
+export const HOSTS = ["zadn.vn", "zdn.vn"];
+const FIELDS = ["step", "at", "source", "host", "count", "env", "commit"];
+const DAY_MS = 24 * 3_600_000;
+const LARGE_STEPS = LARGE.map(([step]) => step);
+/** The steps where the product itself read a photo. */
+const READ = new Set([
+  "photo-shown",
+  "three-photos-shown",
+  "photo-added",
+  "photo-after-24h",
+  ...LARGE_STEPS,
+]);
+const allowed = (host) =>
+  typeof host === "string" && HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+
+/** What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit. */
+export function problems(lines, changed, report) {
+  const out = [];
+  lines.forEach((line, i) => {
+    const n = `line ${i + 1}`;
+    for (const key of Object.keys(line))
+      if (!FIELDS.includes(key)) out.push(`${n}: unexpected field ${key}`);
+    for (const key of FIELDS) if (!(key in line)) out.push(`${n}: no field ${key}`);
+    if (!Number.isFinite(Date.parse(line.at))) out.push(`${n}: no time`);
+    if (i > 0 && Date.parse(line.at) < Date.parse(lines[i - 1].at)) out.push(`${n}: out of order`);
+    if (line.host === null ? READ.has(line.step) : !allowed(line.host))
+      out.push(`${n}: not a photo host`);
+  });
+  const main = lines.filter(({ step }) => !LARGE_STEPS.includes(step));
+  for (const [step, source, counts] of STEPS) {
+    const found = main.filter((line) => line.step === step);
+    if (found.length === 0) out.push(`missing step ${step}`);
+    if (found.length > 1) out.push(`step twice ${step}`);
+    for (const line of found) {
+      if (line.source !== source) out.push(`${step} does not come from the ${source}`);
+      if (!counts.includes(line.count)) out.push(`${step}: not the right count`);
+    }
+  }
+  const names = STEPS.map(([step]) => step);
+  const known = main.filter(({ step }) => names.includes(step)).map(({ step }) => step);
+  if (known.join() !== names.filter((step) => known.includes(step)).join())
+    out.push("steps in another order");
+  for (const { step } of main)
+    if (!names.includes(step)) out.push(`a step nobody asked for ${step}`);
+
+  const at = (step) => main.find((line) => line.step === step);
+  const later = at("photo-after-24h");
+  if (later) {
+    if (!(Date.parse(later.at) - Date.parse(at("photo-shown")?.at) >= DAY_MS))
+      out.push("looked again before a day had passed");
+    if (later.count === 0) out.push("photo gone within a day");
+  }
+
+  const large = LARGE.map(([step, source]) =>
+    lines.some(
+      (l) => l.step === step && l.source === source && l.env === "staging" && l.count === 1,
+    ),
+  );
+  if (!large.every(Boolean) && !report.includes(NOT_TRIED))
+    out.push("large photo neither tried nor declared");
+
+  for (const commit of new Set(lines.map((line) => line.commit)))
+    for (const path of changed(commit)) out.push(`changed since the trial: ${path}`);
+  return out;
+}
+
+/** Every rule broken once on a copy of a good trial with the large photo: `[name, copy, changed, report, what must be said]`. */
+export function breaks(lines) {
+  const none = () => [];
+  const index = (step) => lines.findIndex((line) => line.step === step);
+  const change = (step, more) =>
+    lines.map((line) => (line.step === step ? { ...line, ...more } : line));
+  const swapped = lines.with(index("card-sent"), lines[index("photo-added")]);
+  swapped[index("photo-added")] = lines[index("card-sent")];
+  const soon = new Date(Date.parse(lines[index("photo-shown")].at) + DAY_MS - 1).toISOString();
+  const { at: _at, ...noTime } = lines[0];
+  return [
+    ...STEPS.map(([step]) => [
+      `without ${step}`,
+      lines.filter((line) => line.step !== step),
+      none,
+      "",
+      `missing step ${step}`,
+    ]),
+    ...STEPS.map(([step]) => [
+      `${step} told by somebody else`,
+      change(step, { source: "log" }),
+      none,
+      "",
+      `${step} does not come from`,
+    ]),
+    ["two steps changed about", swapped, none, "", "steps in another order"],
+    [
+      "the card sent twice",
+      lines.toSpliced(index("card-sent"), 0, lines[index("card-sent")]),
+      none,
+      "",
+      "step twice card-sent",
+    ],
+    ["two calls for one card", change("card-sent", { count: 2 }), none, "", "not the right count"],
+    [
+      "a photo lost on the way",
+      change("three-photos-shown", { count: 2 }),
+      none,
+      "",
+      "not the right count",
+    ],
+    [
+      "a step off the list",
+      change("card-words-match", { step: "x" }),
+      none,
+      "",
+      "nobody asked for",
+    ],
+    ["a field off the list", change("photo-shown", { address: "x" }), none, "", "unexpected field"],
+    ["a field left out", lines.with(0, noTime), none, "", "no field at"],
+    ["no time", change("photo-shown", { at: "x" }), none, "", "no time"],
+    ["another host", change("photo-shown", { host: "example.com" }), none, "", "not a photo host"],
+    [
+      "a host that ends alike",
+      change("photo-shown", { host: "evilzdn.vn" }),
+      none,
+      "",
+      "not a photo host",
+    ],
+    [
+      "no host where one was asked",
+      change("photo-added", { host: null }),
+      none,
+      "",
+      "not a photo host",
+    ],
+    [
+      "looked again too soon",
+      change("photo-after-24h", { at: soon }),
+      none,
+      "",
+      "before a day had passed",
+    ],
+    [
+      "gone a day later",
+      change("photo-after-24h", { count: 0 }),
+      none,
+      "",
+      "photo gone within a day",
+    ],
+    ...LARGE.map(([step]) => [
+      `without ${step}, and nothing said of it`,
+      lines.filter((line) => line.step !== step),
+      none,
+      "",
+      "large photo neither tried nor declared",
+    ]),
+    [
+      "the large photo tried on the machine only",
+      change("large-photo-shown", { env: "local" }),
+      none,
+      "",
+      "large photo neither tried nor declared",
+    ],
+    [
+      "a file changed since",
+      lines,
+      () => ["services/zalo/src/main.ts"],
+      "",
+      "changed since the trial: services/zalo/src/main.ts",
+    ],
+  ];
+}
+
+function main() {
+  if (!existsSync(file)) {
+    console.error(
+      "missing step: no trial yet, evidence/thu-that.jsonl is not there (by the owner)",
+    );
+    process.exit(1);
+  }
+  const lines = readFileSync(file, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const changed = (commit) => {
+    if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
+    try {
+      execFileSync("git", ["-C", root, "merge-base", "--is-ancestor", commit, "HEAD"]);
+    } catch {
+      return ["not an ancestor of what is graded"];
+    }
+    return execFileSync("git", ["-C", root, "diff", "--name-only", commit, "--", ...PATHS], {
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter(Boolean);
+  };
+  const report = resolve(record, "evidence-report.md");
+  const said = existsSync(report) ? readFileSync(report, "utf8") : "";
+  const found = problems(lines, changed, said);
+  if (found.length) {
+    console.error(found.join("\n"));
+    process.exit(1);
+  }
+  console.log(`the trial is whole: ${lines.map(({ step }) => step).join(", ")}`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

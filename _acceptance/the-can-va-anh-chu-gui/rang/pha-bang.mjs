@@ -1,0 +1,580 @@
+// Every way of getting this row wrong that evals.yaml names under «Chiều đỏ», as a change to the product, the test that has to see it
+// and the words it has to say. `want: null` is the other half of a harm that two layers hold: with one of them gone the harm is
+// still blocked, so the test has to stay green, and the line with every layer gone has to turn it red.
+import { SQL } from "./di-tru.ts";
+
+const fn = (name) => `function app.${name}`;
+const db = (name) => `tests/db/the-can-anh-${name}.db.test.ts`;
+const M = "src/modules/messaging";
+const UI = `${M}/ui/inbox`;
+const CARD = `${M}/card-store.ts`;
+const PHOTOS = "src/modules/listings/photos-server.ts";
+const READER = "src/lib/pictures/read.ts";
+const HARM = db("hai-lop");
+const SOURCE = db("nguon");
+const MESSAGE = db("tin");
+const LINE = db("anh");
+const DOORS = db("cua");
+/** Any failed assertion of the one test that is run. */
+const FAILED = "AssertionError: ";
+
+/** A harm that several layers hold: each alone has to be enough, and with all of them gone it has to be seen. */
+const layers = (of, harm, want, check, parts) => [
+  ...Object.entries(parts).map(([name, edits]) => ({
+    of,
+    name: `${harm}: without ${name} still blocked`,
+    want: null,
+    edits,
+    check,
+  })),
+  {
+    of,
+    name: `${harm}: without ${Object.keys(parts).join(" and ")}`,
+    want,
+    edits: Object.values(parts).flat(),
+    check,
+  },
+];
+
+const FROM_CALLER = [
+  [
+    `${M}/photos-http.ts`,
+    "z.strictObject({ listing: Id })",
+    'z.object({ listing: Id, tab: z.enum(["Private", "Public"]).optional() })',
+  ],
+];
+const TO_THE_TAB = [
+  [
+    `${M}/photo-store.ts`,
+    "{ listing, full, thumb }: {",
+    '{ listing, full, thumb, tab = "Private" }: { tab?: "Private" | "Public";',
+  ],
+  [`${M}/photo-store.ts`, 'listing, "Private", full', "listing, tab, full"],
+];
+const PUBLIC_IN_USE = "p.permission = 'Public' and p.removed_at is null and l.removed_at is null";
+const GOES_WITH_UNIT =
+  "where p.listing_id = new.id and (p.source_key is not null or p.sender_erased)";
+const PERSON_FIRST = "the person first, then the unit";
+const REMOVAL_WAITS = "the person is being erased while the unit is removed";
+const AFTER_PRESS = "after the press: it does not go";
+
+/** @type {{ of: string, name: string, want: string | null, edits: [string, string, string][], check: [string, string] }[]} */
+export const BREAKS = [
+  {
+    of: "E1",
+    name: "the number of the unit in the text of the card",
+    want: "internal field in card",
+    edits: [
+      [
+        "src/modules/sharing/unit-card.ts",
+        "const text = copy!.copyText;",
+        'const text = `${listing.unitNumber ?? ""} ${copy!.copyText}`;',
+      ],
+    ],
+    check: ["src/modules/sharing/unit-card.test.ts", "does not move with any internal field"],
+  },
+  {
+    of: "E1",
+    name: "the chat writes the text of a card itself",
+    want: "second redaction rule",
+    edits: [
+      [
+        CARD,
+        "const card = unitCard(read, words);",
+        'const card = { text: `${read.listing.livingArea} m²`, digest: "" };',
+      ],
+    ],
+    check: ["tests/the-can-anh-mot-luat.test.ts", "the chat builds no text of a unit"],
+  },
+  {
+    of: "E2",
+    name: "the card on the box goes into a note",
+    want: "card in a note",
+    edits: [
+      [`${UI}/write-box.tsx`, "const card = note ? null : chosen;", "const card = chosen;"],
+      [
+        `${UI}/write-box.tsx`,
+        "note ? onNote(text)",
+        "note ? onNote(card ? withCard(text, card.text) : text)",
+      ],
+    ],
+    check: [`${UI}/write-box.test.tsx`, "a note never has one"],
+  },
+  ...layers("E2", "one press, two messages", "sent twice", [HARM, "one press is one message"], {
+    "the look for the press": [[CARD, "  if (before) return before;\n", ""]],
+    "the id of the request in the database": [
+      [
+        fn("messaging_place_task"),
+        "if found then\n    if v_task.requested_by",
+        "if false then\n    if v_task.requested_by",
+      ],
+      [SQL, "  constraint conversation_entries_one_request unique (company_id, request_id),\n", ""],
+      [
+        SQL,
+        "create unique index messaging_tasks_one_request",
+        "create index messaging_tasks_one_request",
+      ],
+    ],
+  }),
+  // Two moments, a guard for each: neither stands in for the other.
+  {
+    of: "E3",
+    name: "the text that was looked at is not compared at the press",
+    want: "sent a card nobody saw: changed before the press",
+    edits: [
+      [CARD, "if (card && card.digest !== now.shown.digest)", "if (card && card.digest === null)"],
+    ],
+    check: [HARM, "the card that goes is the card that was looked at"],
+  },
+  {
+    of: "E3",
+    name: "the service takes the message without asking of the unit",
+    want: "sent a card nobody saw: changed after the press",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "if v_talk.id is not null and p_kind = 'send-text' and p_task is not null then",
+        "if false then",
+      ],
+    ],
+    check: [HARM, "the card that goes is the card that was looked at"],
+  },
+  {
+    of: "E3",
+    name: "the unit is not asked for again after its text was built",
+    want: FAILED,
+    edits: [
+      [
+        CARD,
+        "const late = await refusal(client, unit, now.mark);",
+        "const late = null as CardStop | null;",
+      ],
+    ],
+    check: [`${M}/card-store.test.ts`, "changed between the look and the press"],
+  },
+  {
+    of: "E3",
+    name: "the service compares no mark",
+    want: FAILED,
+    edits: [[fn("unit_card_listing_refusal"), "is distinct from left(p_mark, 32)", "is null"]],
+    check: [MESSAGE, AFTER_PRESS],
+  },
+  {
+    of: "E3",
+    name: "the question of the service, without the company",
+    want: FAILED,
+    edits: [
+      [
+        fn("unit_card_refusal_at_grant"),
+        "where c.company_id = p_company and c.entry_id = p_entry",
+        "where c.entry_id = p_entry",
+      ],
+    ],
+    check: [MESSAGE, "is not spoken of"],
+  },
+  {
+    of: "E3",
+    name: "a column of the unit the question may not read",
+    want: FAILED,
+    edits: [[SQL, "grant select (list_price, legal_status,", "grant select (legal_status,"]],
+    check: [MESSAGE, "reads these columns of a unit"],
+  },
+  {
+    of: "E3",
+    name: "the mark of a unit of another company",
+    want: "to be null",
+    edits: [
+      [
+        fn("unit_card_mark"),
+        "where l.id = p_listing and l.company_id = p_company and l.removed_at is null;",
+        "where l.id = p_listing and l.removed_at is null;",
+      ],
+    ],
+    check: [MESSAGE, "the functions themselves"],
+  },
+  {
+    of: "E3",
+    name: "why a unit of another company may not go",
+    want: "expected 'unit-not-theirs' to be 'unit-not-kept'",
+    edits: [
+      [
+        fn("unit_card_listing_refusal"),
+        "and l.company_id = p_company and l.removed_at is null and l.list_agent",
+        "and l.removed_at is null and l.list_agent",
+      ],
+    ],
+    check: [MESSAGE, "the functions themselves"],
+  },
+  {
+    of: "E3",
+    name: "a list agent of another company counts",
+    want: "expected null to be 'unit-not-kept'",
+    edits: [
+      [
+        fn("unit_card_listing_refusal"),
+        "where m.company_id = p_company and m.user_id",
+        "where m.user_id",
+      ],
+    ],
+    check: [MESSAGE, "the functions themselves"],
+  },
+  {
+    of: "E3",
+    name: "the cards of another company are read",
+    want: "expected 1 to be",
+    edits: [
+      [
+        "policy conversation_cards_read on conversation_cards",
+        "using (company_id = app.current_company_id())",
+        "using (true)",
+      ],
+    ],
+    check: [MESSAGE, "the rule of the company alone"],
+  },
+  {
+    of: "E3",
+    name: "a card is written for another company",
+    want: "expected 'written' to be '42501'",
+    edits: [
+      [
+        "policy conversation_cards_insert on conversation_cards",
+        "with check (company_id = app.current_company_id())",
+        "with check (true)",
+      ],
+    ],
+    check: [MESSAGE, "the rule of the company alone"],
+  },
+  {
+    of: "E4",
+    name: "a redirect is followed",
+    want: "left the picture hosts",
+    edits: [[READER, 'redirect: "manual"', 'redirect: "follow"']],
+    check: ["src/lib/pictures/read.test.ts", "the call follows no redirect"],
+  },
+  {
+    of: "E4",
+    name: "any host is called",
+    want: "left the picture hosts",
+    edits: [
+      [READER, "return hosts.some((h) =>", "return [url, ...hosts].some((h) => h === url ||"],
+    ],
+    check: ["src/lib/pictures/read.test.ts", ": no call, failed"],
+  },
+  ...layers(
+    "E4",
+    "a photo for a stranger",
+    "picture read by a stranger",
+    [HARM, "whoever may not read the conversation"],
+    {
+      "the question who may see the person": [
+        [
+          `${M}/photo-store.ts`,
+          "and exists (select from app.conversation_people() p",
+          "and (select count(*) >= 0 from app.conversation_people() p",
+        ],
+      ],
+      "the rules of the rows": [
+        [
+          "policy conversations_read_by_permission on conversations",
+          "using (((select",
+          "using (true or ((select",
+        ],
+        [
+          "policy conversation_entries_read_by_permission on conversation_entries",
+          "using (conversation_id in",
+          "using (true or conversation_id in",
+        ],
+      ],
+    },
+  ),
+  ...layers(
+    "E5",
+    "the same photo twice",
+    "duplicate photo",
+    [HARM, "one photo of a message is once in a unit"],
+    {
+      "the look for the photo": [
+        [PHOTOS, "  if (origin) await refuseAgain(client, listingId, origin.key);\n", ""],
+      ],
+      "the index of the database": [
+        [
+          SQL,
+          "create unique index listing_photos_one_source",
+          "create index listing_photos_one_source",
+        ],
+      ],
+    },
+  ),
+  {
+    of: "E5",
+    name: "the table takes a second one in use",
+    want: FAILED,
+    edits: [
+      [
+        SQL,
+        "create unique index listing_photos_one_source",
+        "create index listing_photos_one_source",
+      ],
+    ],
+    check: [SOURCE, "the table itself refuses a second one in use"],
+  },
+  ...layers(
+    "E5",
+    "the caller names the tab",
+    "public photo from chat",
+    [HARM, "no photo of a message comes into the tab for customers"],
+    {
+      "the closed form": FROM_CALLER,
+      "the tab written in the code": TO_THE_TAB,
+    },
+  ),
+  {
+    of: "E5",
+    name: "where a photo is, asked of every company",
+    want: FAILED,
+    edits: [
+      [
+        fn("photos_by_source"),
+        "where p.company_id = app.current_company_id() and p.source_key",
+        "where p.source_key",
+      ],
+    ],
+    check: [SOURCE, "the keeper reads the listing"],
+  },
+  {
+    of: "E5",
+    name: "who lost the role still learns which unit",
+    want: FAILED,
+    edits: [
+      [
+        fn("photos_by_source"),
+        "\n               and (select app.allowed('addPhotoFromConversation')) = 'own' then",
+        " then",
+      ],
+    ],
+    check: [SOURCE, "no list agent any more"],
+  },
+  {
+    of: "E5",
+    name: "nobody reads where a photo came from",
+    want: FAILED,
+    edits: [
+      [
+        "policy conversation_photos_read on conversation_photos",
+        "using (company_id = app.current_company_id())",
+        "using (false)",
+      ],
+    ],
+    check: [LINE, "is read by who reads the line"],
+  },
+  {
+    of: "E6",
+    name: "a photo of a message goes into the tab for customers",
+    want: FAILED,
+    edits: [[`${M}/photo-store.ts`, 'listing, "Private", full', 'listing, "Public", full']],
+    check: [DOORS, "into the Private photos, once however often it is pressed"],
+  },
+  {
+    of: "E7",
+    name: "the reading has no end",
+    want: "read past the limit",
+    edits: [
+      [READER, "const room = rules.maxBytes + 1 - passed;", "const room = Infinity;"],
+      [READER, "if (passed > rules.maxBytes) {", "if (passed > 40 * rules.maxBytes) {"],
+    ],
+    check: ["src/lib/pictures/read.test.ts", "an endless body ends after exactly"],
+  },
+  {
+    of: "E7",
+    name: "what went wrong with one photo is swallowed",
+    want: "said all were added",
+    edits: [
+      [
+        `${UI}/use-add-photos.ts`,
+        'if (end === "in") got.add(id);',
+        'if (end !== "full" && end !== "not-mine") got.add(id);',
+      ],
+    ],
+    check: [`${UI}/use-add-photos.test.tsx`, "the rest go in, and it says which and why"],
+  },
+  {
+    of: "E7",
+    name: "«no longer there» is written over again",
+    want: FAILED,
+    edits: [
+      [
+        "policy conversation_entries_update_by_permission on conversation_entries",
+        "using (photo_key is not null and picture_gone_at is null and",
+        "using (photo_key is not null and",
+      ],
+    ],
+    check: [LINE, "is written once"],
+  },
+  {
+    of: "E8",
+    name: "an erased photo is read like any other",
+    want: "erased photo still readable",
+    edits: [
+      [
+        PHOTOS,
+        "if (!photo || photo.removed_at) throw notFound();\n  const bytes = await store.get(",
+        "if (!photo) throw notFound();\n  const bytes = await store.get(",
+      ],
+    ],
+    check: [HARM, "a photo erased with the person is read by nobody"],
+  },
+  ...layers(
+    "E8",
+    "an erased photo comes back",
+    "erased photo still readable",
+    [HARM, "a photo erased with the person is read by nobody"],
+    {
+      "the two questions of the undo": [
+        [
+          PHOTOS,
+          "if (!photo || photo.purged_at || photo.erased_at) throw notFound();\n  if (photo.removed_at) {",
+          "if (!photo || photo.purged_at) throw notFound();\n  if (photo.removed_at) {",
+        ],
+        [
+          PHOTOS,
+          "removed_by = null, is_cover = $2\n        where id = $1 and erased_at is null",
+          "removed_by = null, is_cover = $2\n        where id = $1",
+        ],
+      ],
+      "the constraint of the table": [
+        [
+          SQL,
+          "add constraint listing_photos_erased check (erased_at is null or removed_at is not null)",
+          "add constraint listing_photos_erased check (true)",
+        ],
+      ],
+    },
+  ),
+  {
+    of: "E8",
+    name: "a unit that was removed counts as in use",
+    want: "photo of a removed unit survived",
+    edits: [
+      "sender_erased = (",
+      "removed_at = case when ",
+      "removed_by = case when ",
+      "erased_at  = case when ",
+    ].map((column) => [
+      fn("erase_photos_by_source"),
+      `${column}${PUBLIC_IN_USE}`,
+      `${column}${PUBLIC_IN_USE.replace(" and l.removed_at is null", "")}`,
+    ]),
+    check: [SOURCE, "in a unit that was removed nobody uses the photo any more"],
+  },
+  {
+    of: "E8",
+    name: "a photo that stays gets no mark",
+    want: FAILED,
+    edits: [
+      [
+        fn("erase_photos_by_source"),
+        `sender_erased = (${PUBLIC_IN_USE}),`,
+        "sender_erased = false,",
+      ],
+    ],
+    check: [SOURCE, PERSON_FIRST],
+  },
+  {
+    of: "E8",
+    name: "the photos do not go with the unit",
+    want: "photo of a removed unit survived",
+    edits: [
+      [
+        "trigger listing_photos_go_with_listing on listings",
+        "when (old.removed_at is null and new.removed_at is not null)",
+        "when (false)",
+      ],
+    ],
+    check: [SOURCE, PERSON_FIRST],
+  },
+  {
+    of: "E8",
+    name: "every photo goes with the unit",
+    want: FAILED,
+    edits: [
+      [
+        fn("listing_photos_go_with_listing"),
+        "p.company_id = new.company_id and p.sender_erased;",
+        "p.company_id = new.company_id;",
+      ],
+    ],
+    check: [SOURCE, PERSON_FIRST],
+  },
+  {
+    of: "E8",
+    name: "the removal of the unit holds no photo",
+    want: "nobody waited for a lock",
+    edits: [[fn("listing_photos_go_with_listing"), GOES_WITH_UNIT, "where false"]],
+    check: [SOURCE, REMOVAL_WAITS],
+  },
+  {
+    of: "E8",
+    name: "the removal of the unit holds only the photos with a mark",
+    want: "nobody waited for a lock",
+    edits: [
+      [
+        fn("listing_photos_go_with_listing"),
+        GOES_WITH_UNIT,
+        "where p.listing_id = new.id and p.sender_erased",
+      ],
+    ],
+    check: [SOURCE, REMOVAL_WAITS],
+  },
+  {
+    of: "E8",
+    name: "the erase reaches another company",
+    want: FAILED,
+    edits: [
+      [
+        fn("erase_photos_by_source"),
+        "where p.company_id = p_company and p.source_key = any (p_keys)\n     and l.id",
+        "where p.source_key = any (p_keys)\n     and l.id",
+      ],
+    ],
+    check: [SOURCE, "by hand, five photos"],
+  },
+  {
+    of: "E8",
+    name: "the erase holds a photo of another company",
+    want: "55P03",
+    edits: [
+      [
+        fn("erase_photos_by_source"),
+        "where p.company_id = p_company and p.source_key = any (p_keys)\n    order by",
+        "where p.source_key = any (p_keys)\n    order by",
+      ],
+    ],
+    check: [SOURCE, "is not even held"],
+  },
+  {
+    of: "E8",
+    name: "the person is erased and their photos stay",
+    want: FAILED,
+    edits: [
+      [
+        fn("contact_photos_erased"),
+        "perform app.erase_photos_by_source(old.company_id, v_keys",
+        "perform (old.company_id, v_keys",
+      ],
+    ],
+    check: [LINE, "erased: no line, no address"],
+  },
+  {
+    of: "E8",
+    name: "an add in flight is not waited for",
+    want: FAILED,
+    edits: [
+      [
+        fn("contact_photos_erased"),
+        "and e.photo_key is not null\n    order by e.id for update;",
+        "and false;",
+      ],
+    ],
+    check: [LINE, "in flight is waited for"],
+  },
+];
