@@ -125,12 +125,14 @@ export const REASONS: readonly {
     check: "typed",
     file: `${INBOX}/write-box.tsx`,
     what: "draft",
-    why: "kept for its conversation through another screen and another conversation; lost when the page is loaded again, because it is never written to the device",
+    why: "kept for its conversation through another screen and another conversation; when the session ends it is shown to be copied, and the screen says to copy it before signing in; lost when the page is loaded again, because it is never written to the device",
     proof: [
       ["tests/e2e-db/hop-thu-canh.ts", "chữ viết dở"],
       [`${INBOX}/inbox-screen.test.tsx`, "the box of each keeps its own words"],
       [`${INBOX}/drafts.test.tsx`, "is still there after another screen"],
       [`${INBOX}/drafts.test.tsx`, "leaves nothing in the browser or the address"],
+      [`${INBOX}/inbox-screen.test.tsx`, "what was begun before is there to copy"],
+      [`${INBOX}/inbox-screen.test.tsx`, "comes back by itself, with what was being written"],
     ],
   },
   {
