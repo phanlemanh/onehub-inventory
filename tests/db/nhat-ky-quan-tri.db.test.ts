@@ -77,6 +77,15 @@ async function since(w: World, after: number): Promise<Ev[]> {
   return rows;
 }
 
+/** The roles one person of A holds now: what a dialog opened this moment sends as the roles seen. */
+async function rolesNow(w: World, user: string): Promise<string[]> {
+  const { rows } = await w.db.owner.query<{ roles: string[] }>(
+    "select roles from company_members where company_id = $1 and user_id = $2",
+    [w.A, user],
+  );
+  return rows[0]!.roles;
+}
+
 const code = (err: unknown) => (err as { code?: string } | null)?.code ?? null;
 
 /** One world with the route handlers of every command the log watches, all through the shared door. */
@@ -186,11 +195,13 @@ describe("vai", () => {
   it("a role change through PUT …/roles adds one member-roles line; the same set again, in any order, adds none", async () => {
     const { w, api, signIn } = await logWorld("doi_vai");
     const ca = await signIn("CA", w.A);
-    const put = (roles: string[], cookie = ca) =>
-      api.members.setRoles(
-        req(`${ORIGIN}/api/v1/members/${w.id.LA}/roles`, "PUT", { roles }, cookie),
+    const put = async (roles: string[], cookie = ca) => {
+      const seen = await rolesNow(w, w.id.LA);
+      return api.members.setRoles(
+        req(`${ORIGIN}/api/v1/members/${w.id.LA}/roles`, "PUT", { seen, roles }, cookie),
         w.id.LA,
       );
+    };
     const from = await lastId(w);
     expect((await put(["ListAgent", "TeamLead"])).ok).toBe(true);
     const lines = await since(w, from);
@@ -227,12 +238,22 @@ describe("vai", () => {
     const la = await signIn("LA", w.A);
     const from = await lastId(w);
     const bad = await api.members.setRoles(
-      req(`${ORIGIN}/api/v1/members/${w.id.BA}/roles`, "PUT", { roles: ["Owner"] }, ca),
+      req(
+        `${ORIGIN}/api/v1/members/${w.id.BA}/roles`,
+        "PUT",
+        { seen: ["BuyerAgent"], roles: ["Owner"] },
+        ca,
+      ),
       w.id.BA,
     );
     expect(bad.ok).toBe(false);
     const refused = await api.members.setRoles(
-      req(`${ORIGIN}/api/v1/members/${w.id.BA}/roles`, "PUT", { roles: ["TeamLead"] }, la),
+      req(
+        `${ORIGIN}/api/v1/members/${w.id.BA}/roles`,
+        "PUT",
+        { seen: ["BuyerAgent"], roles: ["TeamLead"] },
+        la,
+      ),
       w.id.BA,
     );
     expect(refused.status).toBe(403);
@@ -845,8 +866,9 @@ describe("đọc nhật ký", () => {
       ).toBe(true);
     for (let i = 0; i < 60; i++) {
       const roles = i % 2 === 0 ? ["BuyerAgent", "TeamLead"] : ["BuyerAgent"];
+      const seen = await rolesNow(w, w.id.BA);
       const res = await api.members.setRoles(
-        req(`${ORIGIN}/api/v1/members/${w.id.BA}/roles`, "PUT", { roles }, ca),
+        req(`${ORIGIN}/api/v1/members/${w.id.BA}/roles`, "PUT", { seen, roles }, ca),
         w.id.BA,
       );
       expect(res.ok).toBe(true);

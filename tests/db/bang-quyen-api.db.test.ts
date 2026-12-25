@@ -298,7 +298,12 @@ async function apiWorld(suffix: string) {
         );
       case "PUT /api/v1/members/[id]/roles":
         return members.setRoles(
-          req(`${ORIGIN}/api/v1/members/${w.id.LA}/roles`, "PUT", { roles: ["ListAgent"] }, cookie),
+          req(
+            `${ORIGIN}/api/v1/members/${w.id.LA}/roles`,
+            "PUT",
+            { seen: ["ListAgent"], roles: ["ListAgent"] },
+            cookie,
+          ),
           w.id.LA,
         );
       case "POST /api/v1/members/[id]/lock":
