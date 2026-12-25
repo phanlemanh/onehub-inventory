@@ -268,12 +268,14 @@ export function closeSendAddress(): void {
 }
 
 /**
- * Row 18b: closes the open record in place, once what it showed is gone (a listing removed from its own «…»): the entry
- * becomes the page without the record, so the browser's back does not open a record that no longer exists.
+ * Row 18b: closes the record `id` in place, once what it showed is gone (a listing removed from its own «…»): the entry
+ * becomes the page without the record, so the browser's back does not open a record that no longer exists. Nothing moves
+ * when another record, or none, is open by the time the removal is answered: that one stays, with what is typed in it.
  */
-export function closeRecordAddress(param: string = RECORD_PARAM): void {
+export function closeRecordAddress(id: string): void {
+  if (recordIdIn(window.location.search) !== id) return;
   const next = new URLSearchParams(window.location.search);
-  next.delete(param);
+  next.delete(RECORD_PARAM);
   const query = next.toString();
   window.history.replaceState(
     window.history.state,
@@ -374,13 +376,22 @@ export function useRecordLeave(leave: RecordLeave | null): void {
 /** The fields whose typing a leave keeps: text, and the trigger of a choice or a suggestion input. */
 const FIELD_SELECTOR = "input, textarea, [role=combobox]";
 
-/** The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body). */
-export function useLeaveAsk(nested = false) {
+/**
+ * The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body).
+ * `about` names what is open here now, null when nothing is. A question still waiting goes when that changes some other
+ * way than its answer (the browser's Back): kept, it would come up over the next thing opened and close that one.
+ */
+export function useLeaveAsk(about: string | null, nested = false) {
   const [asking, setAsking] = useState<{
     leave: RecordLeave;
     go: () => void;
     onStay?: () => void;
   } | null>(null);
+  const [askedAbout, setAskedAbout] = useState(about);
+  if (askedAbout !== about) {
+    setAskedAbout(about);
+    setAsking(null);
+  }
   const lastField = useRef<HTMLElement | null>(null);
   /** Leaves through `go`, asking first when `leave` is dirty; `onStay` runs when the person stays. */
   const ask = useCallback((go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {
@@ -468,7 +479,8 @@ export function useRecordAsk(): {
   dialog: ReactNode;
 } {
   const frame = useContext(RecordFrameContext);
-  const local = useLeaveAsk();
+  // Outside the panel the body is drawn for one record alone, and its question leaves the page with it.
+  const local = useLeaveAsk(null);
   return frame ? { ask: frame.ask, dialog: null } : { ask: local.ask, dialog: local.dialog };
 }
 
@@ -726,7 +738,9 @@ export function RecordPanel({
   const parts = useRef(new Map<string, RecordLeave>());
   // Set while an action goes on: what it opens in turn is already agreed to.
   const going = useRef(false);
-  const leaveAsk = useLeaveAsk(isPhone);
+  // The send panel stands where the draft stands, under the draft's key: to the question they are two things.
+  const sendOpen = useSendOpen();
+  const leaveAsk = useLeaveAsk(draftOpen && sendOpen ? SEND_PARAM : shownKey, isPhone);
   const { ask } = leaveAsk;
   const askFor = useCallback(
     (go: () => void, leave?: RecordLeave | null, onStay?: () => void) => {

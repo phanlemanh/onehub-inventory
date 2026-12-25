@@ -5,7 +5,7 @@
 // something else. The answer then finds another box in its place: closing it, or writing its own error there, loses
 // words that were never sent. So a box counts its openings, a send keeps the opening it left from, and the answer asks
 // `still()` before it closes, clears or writes anything in the box. What the answer says to the person is told anyway.
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 export interface Openings {
   /** The box opens, or closes: every answer still on the way belongs to an opening that is over. */
@@ -19,6 +19,8 @@ export function useOpenings(): Openings {
   const turn = useCallback(() => {
     now.current += 1;
   }, []);
+  // A box that leaves the page is closed too: the one drawn next in its place never sent what is still on the way.
+  useEffect(() => turn, [turn]);
   const sent = useCallback(() => {
     const from = now.current;
     return () => from === now.current;

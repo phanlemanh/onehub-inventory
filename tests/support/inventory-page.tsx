@@ -55,10 +55,34 @@ export const [FIRST, SECOND] = ["01", "02"].map((n): OwnerRow => ({
 /** What the page asked /api/v1 to write, and whose numbers it asked for. */
 export const calls = { writes: [] as string[], reveals: [] as string[] };
 /** The answer of the next adds of a listing; a case replaces it to hold an answer back. */
-export const doors: { add: () => Promise<Response>; units: FoundUnit[] } = {
+export const doors: {
+  add: () => Promise<Response>;
+  units: FoundUnit[];
+  /** The answer of a change or a removal of a listing; without it the server fails. */
+  change?: (id: string, method: string) => Promise<Response>;
+} = {
   add: async () => Response.json({ id: AFTER, code: "ZZ-9" }, { status: 201 }),
   units: [],
 };
+
+/** Holds every change and removal of a listing back until the case gives its answer: a status, 200 when it went through. */
+export function holdChanges() {
+  const waiting: ((status: number) => void)[] = [];
+  doors.change = (id) =>
+    new Promise((ok) =>
+      waiting.push((status) => {
+        const l = DATA.current.find((x) => x.id === id) as Listing & { version: number };
+        const body = status === 200 ? { listing: { ...l, version: l.version + 1 } } : {};
+        ok(Response.json(body, { status }));
+      }),
+    );
+  return async (status = 200) => {
+    expect(waiting.length, "a change is on its way").toBeGreaterThan(0);
+    await act(async () => waiting.splice(0).forEach((give) => give(status)));
+    await settle();
+    await frame();
+  };
+}
 
 function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const at = new URL(String(input), "http://x");
@@ -70,7 +94,9 @@ function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
   }
   if (method !== "GET") {
     calls.writes.push(`${method} ${at.pathname}`);
-    return at.pathname === "/api/v1/listings" ? doors.add() : json({}, 500);
+    if (at.pathname === "/api/v1/listings") return doors.add();
+    const one = /^\/api\/v1\/listings\/([^/]+)$/.exec(at.pathname);
+    return one && doors.change ? doors.change(one[1]!, method) : json({}, 500);
   }
   if (/\/owners$/.test(at.pathname)) return json({ owners: [FIRST, SECOND], mine: true });
   if (at.pathname === "/api/v1/catalog/units")
@@ -119,6 +145,7 @@ export function pageBrowser() {
   calls.reveals = [];
   doors.add = async () => Response.json({ id: AFTER, code: "ZZ-9" }, { status: 201 });
   doors.units = [];
+  delete doors.change;
   room = 1100;
   vi.stubGlobal("fetch", vi.fn(answer));
 }
@@ -159,6 +186,14 @@ export async function openPage(
 
 export const word = (code: ConceptCode) => label(code);
 export const address = () => new URLSearchParams(window.location.search);
+/** What the browser's Back does: the address is another one, and the page hears of it. */
+export const backTo = async (to: string) => {
+  await act(async () => {
+    window.history.replaceState(null, "", to);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await settle();
+};
 export const recordShown = () => slot("record-panel")?.dataset.recordId ?? null;
 export const draftShown = () => slot("record-panel")?.dataset.recordMode === "draft";
 export const closeRecord = () => press(slot("record-panel-close"));

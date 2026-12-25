@@ -158,6 +158,8 @@ export function FormDialog({
   const opened = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const [asking, setAsking] = useState(false);
+  // Closed by its screen while the question was up: the next opening does not begin with that question.
+  if (!open && asking) setAsking(false);
   const lastField = useRef<HTMLElement | null>(null);
   const watchForm = useCallback((form: HTMLFormElement | null) => {
     formRef.current = form;

@@ -273,19 +273,112 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [ ] `old-tests.mjs` lists the old tests this row changed from `git diff` with `rang/base.txt` and compares cases and `expect(` one file at
       a time. Red on a copy: `fewer cases than the base`, `fewer assertions than the base`.
 - [ ] `chay.sh old` runs the fourteen files of E12, the four with Postgres in this lane's own database.
-- [ ] Take the pictures of E11 on the running product and look at each. Run the screen review the design rules ask for on `inventory` and
-      `contacts`, and declare what it found. Commit.
+- [ ] The pictures of E11 were taken and looked at on 25/12. In step 3 the mouse reaches «Bỏ chọn» only when the record is pinned; the step
+      now says to pin a unit record first, what is expected did not change.
+- [ ] For the evidence card, there before this row and not repaired here: a floating panel lies over buttons behind it. «Thêm căn» at 1440 is
+      covered by an open unit record, floating or pinned; the person closes the record first, or takes «Thêm căn khác» in its «…». «Bỏ chọn»
+      and «Gửi cho khách» are covered by the floating send panel at 1440 and 1920; the person closes the panel by × or
+      goes there by the keyboard; the panel has no pin of its own, it stands as a column only after a unit record was pinned. Other widths were not measured. No typed word is lost by it: every one of these ways asks first.
+- [x] Both screens were read again in the code on 25/12, only what this row changed. One hole found and repaired in the owner part: an edit
+      refused by rights reads the owners again before it writes its error; an edit of another person opened meanwhile took that error, and
+      was from then on left without a question. Case «an edit refused by rights, left while the owners are read again». Both screens
+      declared what the row chose alone.
+- [x] Both screens were drawn and measured on 25/12 at `be55728e1`. The command draws each as it opens, at four widths, light and dark: no
+      finding of contrast; one of text cut off, the link «Bỏ qua tới nội dung chính», which is hidden until it takes focus. What this row
+      changed is behind presses, so 15 states of it were photographed at 360 and 1440, light and dark (50 pictures, kept out of git under
+      `.acceptance-runs/`): axe found nothing, no word cut, nothing wider than the screen, «Ở lại» has the focus, a new draft opens empty.
+      `ux-copy` looked and left the words as they are. It noted one thing for the card: over the send panel the question says the words are
+      «chưa được lưu», though a message is copied, never saved.
+- [ ] For the card as well: «Thêm liên hệ» at 1440 is covered by an open contact, as «Thêm căn» is on the inventory (seen in the picture; this row moved no box).
+- [ ] Take the pictures of E11 again at the graded commit. Commit.
 
 ### Task 9: Before the push
 
 - [ ] `make log`, then `make check`, `npm run build`, and every group of `chay.sh`, in the turn given. Then set the contract to `implemented`
       and run the light checks again: the proof gate asks for more in that state.
+- [ ] The baseline (`duong-nen`) is measured after `main` with ZL-2 is merged in, before `make check` (G-2512-735, G-2512-736). It belongs to
+      the commit where the branch leaves `main`; that commit moves with the merge, so numbers taken on `ae98d3a71` would have to be taken
+      again. The owner said «Cấp khoá» on 25/12. Ask for the lock as lane H.
 - [ ] Stale-record check over every record the branch carries. Tell the supervisor which ones, and ask for the grading turn.
+- [x] Run the other component tests of `chay.sh` with frames of 0, 100 and 300 ms, as «A test that opens a menu» below says, so that no other
+      case is green only because the machine is slow (G-2512-694). The browser groups draw their own frames and are left out. Done on
+      25/12: 18 files, 467 cases green at each of the three, and the old `owner.test.tsx` red 3 of 3 as the control.
 - [ ] The Evidence gate page prints every reason line and exemption in full, in product words, not only their number.
-- [ ] The same page says two limits (G-1912-653). One: seven more groups of places where a late answer can drop typed words, and a phone
-      price whose failed save is told to nobody once the sheet is closed, were there before this row; they are listed for a new row, not
-      repaired here. Two: the check of typed fields knows whether a field is wired to the leave question, and nothing about answers that
-      come late; only the cases of `owner.test.tsx`, `price.test.tsx` and Task 1 hold that, for the places this row repaired.
+- [ ] The same page says in one line that this row also repairs answers that come late, and on which screens (G-2512-784, which takes
+      back the part of G-1912-653 that left them to a new row): the unit's edit, the call mode, the call sheet, the removal of a unit,
+      the add row, the draft and the edit of a contact, and the phone's price and status sheets, which now also say it when a save
+      fails once they are left. Each was pressed red first (`page.test.tsx`, `contacts.test.tsx`, `price.test.tsx`).
+- [x] The same class on the grids (G-2512-789), pressed red first in `cells.test.tsx`: the dialog of a status that needs more, the name
+      cell of Contacts and the cells of the company's own layer. The two cells also opened with the words typed for the row before, so a
+      person could be given another one's name: the page's line names that too. The region closes an editor only for its own opening.
+- [x] Nothing typed writes nothing (G-2512-813), pressed red first in `cells.test.tsx` and `price.test.tsx`. An editor held the words it
+      opened on and compared them with the value the row has now, so one opened before a save was answered wrote the old value back on
+      Enter or a press away. This row had opened that way for the name cell of Contacts, the company's own layer and the phone's price
+      sheet; `main` closed the editor on the late answer. The three now keep words only once they are typed (`typed: string | null`),
+      show the value of now until then, and compare a value typed on purpose with the value of now. Read and left as they are: the cells
+      of the inventory, where Enter with nothing typed sends a failed edit again (signed with row bang-hang-du-cot, decisions 71 and 72)
+      and the version of the opening keeps someone else's change; measured on the page, a saved price is written once. The lists of
+      choices write only what is pressed; the edits of an owner, a contact and a unit send the version they opened on or only what
+      changed.
+- [x] The scans learn the spellings the second machine slipped past them (G-2512-787), one broken copy each. For the evidence page, one
+      plain line of its own: the scans cannot hold «every button, every field, every date» in the spellings «Known limits» names.
+      Four reasons are new for the owner to read there: two buttons of the import's undo, Cancel of a new contact, a number of rows.
+- [ ] What stays for a new row is listed in «Known limits» of the contract: four kinds of dialog, each holding its own words, so
+      `FormDialog` cannot stop it in one place. The check of typed fields still knows nothing about answers that come late; only the
+      cases above hold that.
+- [x] A third limit for the same page (G-2512-749), in «Known limits» of the contract. The check of what opens over a record now follows
+      an address through constants and the panel's own functions, and judges every link. What still passes it is listed there, each tried
+      on a copy on 25/12.
+- [x] One live `Link` lost words, repaired here on the owner's word («Sửa ở đây», 25/12). On Contacts, when a typed number already belongs
+      to someone, «Mở» of that person (`contacts-grid.tsx`, `openTaken`) now goes through `openRecordAddress`. Both places were pressed
+      red first: the draft and the edit (`contacts.test.tsx`).
+- [x] Two faults of AC-4 found by a second reader on 25/12 (G-2512-783), each pressed red first. One: a question still waiting when Back
+      closed what it was about came up over the next record. `useLeaveAsk` now takes what is open (`about`) and lets the question go with it;
+      `FormDialog` does the same with its own. Two: a refusal by rights stood for every later save of the owner part and of the price sheet;
+      it is cleared when a save begins. The other dialogs told of a refusal have no save button after it, so they had no such fault.
+- [x] Two more limits for the same page, in «Known limits»: changing company while typing (a row of its own, before the
+      release), and closing or reloading the browser tab.
+- [x] `paths` of the evals worked out again (G-2512-749), and `chay_rieng` set on E4, E7 and E12. E11 is a `ui-check`, which the kit does not
+      run alone: its pictures are taken before the round.
+
+### A test that opens a menu
+
+For this row and for the rows that copy its cases (G-2512-693, G-2512-694). Eight runs out of eight on a fast machine were red in
+`owner.test.tsx`, with the product right. A menu that has closed stays on the page until a later animation frame. The test pressed «Sửa» of
+the second owner by taking the first «Sửa» on the page, which was still the one of the first owner's menu.
+
+- Take the item from the menu that the pressed button opened, as `more` in `tests/mot-khoi-mot-kieu/owner.test.tsx` does: the `menu` whose
+  `aria-labelledby` is the id of that button, then the `menuitem` inside it. Never the first item with those words on the page.
+- Do not wait one frame or some milliseconds in its place: how many frames the closing takes is not the test's to know.
+- Run the old, faulty test beside it as a control, on a quiet machine or with 300 ms: at a load of 28 a frame of 100 ms was shorter than
+  the time between two presses, and the faulty test was green once.
+- To see such a fault on any machine, make frames slow: put a `requestAnimationFrame` that answers after 100 or 300 ms on `globalThis` and
+  `window` (with its `cancelAnimationFrame`) before the first case, in a copy of the test. A test that depends on the frame turns red there.
+- `make check` green proves nothing about this: coverage and tests side by side leave the closing menu the time to go.
+
+### When `main` with the Zalo inbox (ZL-2) is taken in
+
+Not now: only once ZL-2 is in `main`. Measured by the batch's supervisor on the ZL-4 branch that holds both rows (G-2512-679), Task 5's
+check is red in four places of `src/modules/messaging/ui/inbox/`. Read on that branch at `0ce0fef33`, not run:
+
+| Place                               | What it is                      | What to do                                                   |
+| ----------------------------------- | ------------------------------- | ------------------------------------------------------------ |
+| `conversation-list.tsx`, `query`    | the search field of the list    | a `typed` reason: a search field, it saves nothing           |
+| `write-box.tsx`, `draft`            | the message or the note         | a `typed` reason, after the case below is green              |
+| `inbox-screen.tsx`, `open` (`:265`) | the address of one conversation | an `openers` reason: no record panel here, the draft is kept |
+| `inbox-screen.tsx`, `back` (`:269`) | the address of the list         | the same                                                     |
+
+Tried on 25/12 on a local draft branch, `draft/nq-b-with-zalo-inbox`, that joins `d6e0f70ea` (G-2512-710). The typed check was red in these
+four places and no other; with the reasons it is green, and the checks of locked buttons, dates, head buttons and debts are green too.
+
+- [ ] Take the reasons from the last commit of that branch (`git cherry-pick draft/nq-b-with-zalo-inbox`). A reason that says words are kept
+      now names its tests (`proof`), and a case fails when one of them is gone. Conflict expected in `design/release-notes.md`: keep both.
+- [ ] No case to write: ZL-2 already holds all of it. Another screen and back, message and note, in the browser: «chữ viết dở» of
+      `tests/e2e-db/hop-thu-canh.ts`. Another conversation and back: «the box of each keeps its own words» of `inbox-screen.test.tsx` (the first
+      reading of that branch missed it). Seen red with the draft held by `WriteBox` itself.
+- [ ] Loading the page again loses the draft: it lives in memory and is never written to the device, which `drafts.test.tsx` and «chữ viết dở»
+      hold on purpose. The reason says so, and so does the evidence card.
+- [ ] `make setup` first: ZL-2 adds `@shadcn/react`, and the inbox does not load without it. Then all of `make check`, before the grading.
 
 ### When `main` with the Zalo inbox (ZL-2) is taken in
 
