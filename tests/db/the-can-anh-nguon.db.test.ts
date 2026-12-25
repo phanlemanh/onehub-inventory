@@ -24,7 +24,7 @@ import {
 
 import { jpeg } from "../fixtures/anh/sinh-anh";
 
-import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { dropWorld, joinB, world, type Person, type World } from "./bang-quyen-world";
 
 vi.mock("server-only", () => ({}));
 
@@ -64,6 +64,19 @@ const as = <T>(w: World, who: Person, fn: (c: DbClient) => Promise<T>, company =
 type Call<T> = (c: DbClient, store: PhotoStore, actor: PhotoActor) => Promise<T>;
 const server = <T>(w: World, who: Person, fn: Call<T>) =>
   as(w, who, (c) => fn(c, postgresPhotoStore(c), actorOf(w, who)));
+
+/** A Private photo of this source in a new listing of company B, written by the owner of the tables. */
+async function photoInB(w: World, keeper: Person, key: string) {
+  const id = crypto.randomUUID();
+  const listing = await listingOf(w, w.B, keeper);
+  await w.db.owner.query(
+    `insert into listing_photos (id, company_id, listing_id, permission, mime_type, width, height, thumb_width,
+                                 thumb_height, full_bytes, thumb_bytes, added_by, source_key)
+     values ($1, $2, $3, 'Private', 'image/jpeg', 1, 1, 1, 1, 1, 1, $4, $5)`,
+    [id, w.B, listing, w.id[keeper], key],
+  );
+  return { id, listing };
+}
 
 const nothing = async () => {};
 const add = (
@@ -283,14 +296,7 @@ describe("the photos of a source erased for good (E8)", () => {
     const removed = (await add(w, "LA", listing, k3, "Public")).id;
     await change.remove(w, removed);
     const byHand = (await add(w, "LA", listing)).id;
-    const elsewhere = crypto.randomUUID();
-    const there = await listingOf(w, w.B, "Y");
-    await w.db.owner.query(
-      `insert into listing_photos (id, company_id, listing_id, permission, mime_type, width, height, thumb_width,
-                                   thumb_height, full_bytes, thumb_bytes, added_by, source_key)
-       values ($1, $2, $3, 'Private', 'image/jpeg', 1, 1, 1, 1, 1, 1, $4, $5)`,
-      [elsewhere, w.B, there, w.id.Y, k1],
-    );
+    const elsewhere = (await photoInB(w, "Y", k1)).id;
     return { w, listing, keys: [k1, k2, k3], secret, shared, removed, byHand, elsewhere };
   }
 
@@ -314,6 +320,25 @@ describe("the photos of a source erased for good (E8)", () => {
     expect(after.get(f.shared)).toEqual({ ...before.get(f.shared)!, source_key: null });
     expect(after.get(f.byHand)).toEqual(before.get(f.byHand));
     expect(after.get(f.elsewhere)).toEqual(before.get(f.elsewhere));
+  });
+
+  it("while it erases in one company, the photo of the same key in another is not even held", async () => {
+    const f = await five("san_khac");
+    await joinB(f.w, "LA");
+    await f.w.db.owner.query("begin");
+    await erase(f.w, f.keys);
+    // A team lead there may change every photo of theirs, so the row is found, and free.
+    const found = await as(
+      f.w,
+      "LA",
+      async (c) => {
+        const sql = "select id from listing_photos where source_key = any($1) for update nowait";
+        return (await c.query(sql, [f.keys])).rows;
+      },
+      f.w.B,
+    ).catch((err: { code?: string }) => err.code);
+    await f.w.db.owner.query("commit");
+    expect(found).toEqual([{ id: f.elsewhere }]);
   });
 
   it("without a person who asks, the photo is removed in the name of the one who added it", async () => {
@@ -597,6 +622,14 @@ describe("who learns where a source's photos are (E7)", () => {
     expect(await where(w, "TL", key)).toEqual(hidden);
     expect(await where(w, "X", key, w.B)).toEqual([]);
     expect(await where(w, "Y", key, w.B)).toEqual([]);
+    // The keeper themself, in another company where they are list agent and team lead: only the company says no.
+    await joinB(w, "LA");
+    expect(await where(w, "LA", key, w.B)).toEqual([]);
+    const there = await photoInB(w, "LA", key);
+    expect(await where(w, "LA", key, w.B)).toEqual([
+      { source_key: key, listing_id: there.listing },
+    ]);
+    expect(await where(w, "LA", key)).toEqual(mine);
     await change.remove(w, id);
     expect(await where(w, "LA", key)).toEqual([]);
   });
@@ -642,6 +675,8 @@ describe("who learns where a source's photos are (E7)", () => {
     expect(await read("TL")).toEqual([line(p1, secret, "Private"), line(p2, shared, "Public")]);
     expect(await read("BA")).toEqual([line(p2, shared, "Public")]);
     expect(await read("Y", w.B)).toEqual([]);
+    await joinB(w, "LA");
+    expect(await read("LA", w.B)).toEqual([]);
     expect(await as(w, "LA", (c) => readPhotosOfSource(c, []))).toEqual([]);
   });
 });

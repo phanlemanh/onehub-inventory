@@ -77,6 +77,18 @@ export async function world(suffix: string, breakFile?: string, upTo?: number): 
   return { db, pool: createPool(db.appUrl) as World["pool"], A, B, id, email, agreementA };
 }
 
+/**
+ * Puts someone of A into company B as well, as list agent and team lead: the widest rights over units, photos and
+ * conversations a person of another company can have. What they still do not see of A, only the company keeps from them
+ * (a company admin is a weaker witness: that role reads no Private photo and no conversation anywhere).
+ */
+export async function joinB(w: World, who: "LA" | "BA" | "TL" | "CA"): Promise<void> {
+  await w.db.owner.query(
+    "insert into company_members (company_id, user_id, name, roles) values ($1, $2, '[Tên]', '{ListAgent,TeamLead}')",
+    [w.B, w.id[who]],
+  );
+}
+
 export async function dropWorld(w: World): Promise<void> {
   await w.pool.end?.();
   await w.db.drop();

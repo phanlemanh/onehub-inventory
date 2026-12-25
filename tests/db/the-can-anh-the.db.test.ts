@@ -10,7 +10,7 @@ import { readInventory } from "@/modules/listings/inventory-read";
 import { customerCopies } from "@/modules/sharing";
 import { unitCard } from "@/modules/sharing/unit-card";
 
-import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { asPerson, dropWorld, joinB, world, type Person, type World } from "./bang-quyen-world";
 import { seedSampleInventory } from "./can-mau";
 
 // Outside Next.js its "server-only" guard has nothing to guard.
@@ -137,5 +137,9 @@ describe("the card of a unit is what the inventory shows", () => {
     expect((await alone([ids.catalog], "X", w.A)).size).toBe(1);
     expect((await alone([ids.catalog], "X", w.B)).size).toBe(0);
     expect((await alone([ids.catalog], "Y", w.B)).size).toBe(0);
+    // Its keeper, in B as list agent and team lead.
+    await joinB(w, "LA");
+    expect((await alone([ids.catalog], "LA", w.A)).size).toBe(1);
+    expect((await alone([ids.catalog], "LA", w.B)).size).toBe(0);
   });
 });
