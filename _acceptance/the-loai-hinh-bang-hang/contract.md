@@ -14,103 +14,171 @@ design_doc: _acceptance/the-loai-hinh-bang-hang/design.md
 
 ## Context
 
-Hàng BHH2 của lộ trình, đợt `bo-cuc-bang-hang`, dãy U, mốc 31/12. Đứng trên hàng 3i, đã vào `main` ở `98c51066e` trở về trước.
+Hàng BHH2 của lộ trình, đợt `bo-cuc-bang-hang`, dãy U, mốc 31/12. Đầu chủ giữ cả căn hộ lẫn nhà phố, biệt thự thì mọi loại nằm lẫn trong
+một bảng, và cột chỉ có nghĩa với một loại (Tầng) để trống ở loại kia.
 
-Hiện trạng trên `main` `98c51066e`:
+Hướng đã chốt: chủ kho 25/12 11:24 «Chốt hướng này», trên đề xuất ghi «giữ bảng; thẻ loại nhà ở đầu dòng công cụ»
+(`docs/tri-thuc/raw/2026-12-25-the-bang-hang/loi-chu-kho.md`, `nhin-toan-canh.md`). Lời ấy chưa phải lời duyệt phạm vi của hàng này.
 
-- Cột Loại hình giữ mã chuẩn trong ô và lọc bằng danh sách (`inventory-rows.ts`, hàng 3i). Địa chỉ và góc nhìn mang mã ấy.
+Hiện trạng trên `main` `7c6e063d9`:
+
+- Cột Loại hình giữ mã chuẩn trong ô và lọc bằng danh sách (hàng 3i, `inventory-rows.ts`). Địa chỉ và góc nhìn mang mã ấy.
 - Liền kề, shophouse đã quy về Nhà phố; song lập, tứ lập, đơn lập đã quy về Biệt thự, ở một chỗ (`src/modules/catalog/low-rise.ts`).
-  Hàng này đọc mã có sẵn, nên không phải chờ quyết định 0098 (PR #386) vào `main`.
-- Bộ trường theo loại hình khai ở `ontology/entities/Unit.yaml`, sinh ra `UNIT_FIELD_SETS`: Tầng chỉ thuộc căn hộ.
-- Nút trạng thái (hàng BH-4) đã là một lối nhìn khác của ô lọc cột Trạng thái. Hàng này làm cùng cách cho Loại hình.
-- Bản thử 16/12 thêm bốn cột thấp tầng (Loại thấp tầng, Số tầng, Vị trí lô, Hoàn thiện). `main` chưa có bốn cột ấy.
+  Hàng này đọc mã có sẵn, nên không phải chờ quyết định 0098 (PR #386).
+- Bộ trường theo loại hình khai ở `ontology/entities/Unit.yaml`, sinh ra `UNIT_FIELD_SETS`. Trong năm cột đọc từ Căn (Diện tích,
+  Phòng ngủ, Loại hình, Tầng, Hướng), nhà thấp tầng chỉ không có Tầng.
+- Nút trạng thái (hàng BH-4) là một lối nhìn khác của ô lọc cột Trạng thái. Hàng này làm cùng cách cho Loại hình.
 
 Không migration, không truy vấn mới, không cửa ghi mới, không đổi `ontology/`. Luật sản phẩm SP-1, SP-3, SP-4 không chạm.
 
-Từ dùng dưới đây: **thẻ** là một trong Tất cả, Căn hộ, Nhà phố, Biệt thự. **Bộ cột của thẻ** là các cột thẻ ấy hiện khi vừa mở.
-Căn A là căn hộ; N nhà phố; B biệt thự; D đất; C chưa rõ loại hình. Các câu «theo Hỏi-n» ghi lối máy khuyên; chủ kho trả khác
-thì đổi câu ấy trước khi dựng.
+Từ dùng dưới đây. **Thẻ**: một trong Tất cả, Căn hộ, Nhà phố, Biệt thự. **Chỗ trống**: bề rộng còn lại ở bên trái dòng công cụ, trước nhóm
+Góc nhìn, Hiển thị, Toàn màn hình. Căn A là căn hộ; N nhà phố, gồm liền kề và shophouse; B biệt thự, gồm song lập, tứ lập, đơn lập; D đất;
+C chưa rõ loại hình. Cách xếp N và B theo luật loại hình nhà chủ kho chốt 23/12 (quyết định 0098, PR #386, chưa vào `main`); duyệt phạm vi
+này là xác nhận cách xếp ấy cho thẻ. Câu «theo Hỏi-n» ghi lối máy khuyên; chủ kho trả khác thì đổi câu ấy trước khi dựng.
 
 ## Criteria
 
-- AC-1: Given Bảng hàng có đủ A, N, B, D, C, When mở trang, Then dòng công cụ có bốn thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự theo thứ tự
-  ấy và Tất cả đang sáng. Bấm Căn hộ chỉ còn A, Nhà phố chỉ còn N, Biệt thự chỉ còn B, Tất cả ra đủ cả D và C. Chữ của ba loại lấy từ
-  cùng bảng chữ với cột Loại hình. Bốn thẻ luôn có mặt, kể cả khi sàn không có căn của một loại.
-- AC-2: Given thẻ và ô lọc cột Loại hình, When đổi ở một bên, Then bên kia đổi theo, vì chỉ có một trạng thái lọc: không lọc thì Tất cả
-  sáng; lọc đúng một trong ba loại thì thẻ ấy sáng và dải «Đang lọc» không lặp lại nó; chỉ lọc Đất, hay lọc từ hai loại, thì không
-  thẻ nào sáng và chip Loại hình vẫn ở dải. Bỏ chip, «Xoá tất cả» hay bấm Tất cả đều về Tất cả. Bấm thẻ giữ nơi đang chọn, các ô lọc
-  khác, cách sắp và cách nhóm.
-- AC-3 (cross-layer): Given đang ở thẻ Nhà phố và một phân khu, When tải lại, mở địa chỉ ở thẻ trình duyệt khác, hay đi qua đăng nhập, Then
-  thẻ, bộ cột và tập căn đúng ngay lần vẽ đầu. Địa chỉ mang mã chuẩn, không mang chữ, và là cùng một chữ lọc với ô lọc cột của hàng 3i;
-  không thêm từ mới vào địa chỉ. Mã lạ thì Tất cả sáng và dải nói «không áp được».
-- AC-4 (theo Hỏi-1): Given bốn thẻ, When mở từng thẻ, Then Tất cả hiện đúng các cột của hôm nay; Căn hộ ẩn Loại hình; Nhà phố và Biệt thự
-  ẩn Loại hình và Tầng. Tầng ẩn vì bộ trường của loại ấy không có Tầng, đọc từ `UNIT_FIELD_SETS`, không viết lại danh sách. Các
-  cột còn lại giữ nguyên thứ tự với nhau; cột riêng của sàn không tự ẩn.
-- AC-5: Given một thẻ đang sáng, When người dùng tích hay bỏ tích cột trong «Hiển thị», Then chỉ bộ cột của thẻ ấy đổi, đi thẻ khác rồi về
-  vẫn còn, tải lại trang thì về bộ cột ban đầu như hôm nay. Cột bị thẻ ẩn vẫn có trong «Hiển thị» và bật lại được. Tích một loại ở ô lọc
-  cột Loại hình thì thẻ sáng theo nhưng cột ấy không biến mất dưới tay người đang tích; nó chỉ ẩn khi bấm thẻ hay mở lại trang.
-- AC-6 (cross-layer): Given góc nhìn lưu trước hàng này và góc nhìn lưu ở thẻ Nhà phố sau hàng này, When mở, Then thẻ sáng theo bộ lọc của góc
-  nhìn, cột hiện đúng như lúc lưu, và không báo «đã đổi» khi chưa ai đổi gì. Bấm thẻ khác khi góc nhìn đang mở thì báo «đã đổi» như
-  đổi một ô lọc. Góc nhìn không thêm trường dữ liệu nào.
-- AC-7: Given khổ 1440, When mở lần lượt bốn thẻ, cột trái mở và gập, chưa kéo cột nào, Then từ Căn tới Về tay nằm trọn trong khung nhìn đầu
-  ở cả tám lượt, với tên dự án dài nhất của bộ mẫu. Trang không cuộn ngang ngoài lưới; cột thứ hai không có số đếm nào.
-- AC-8 (theo Hỏi-2): Given khổ 1024 và 1440, ca ngắn nhất và ca rộng nhất của hàng BH-4 (có và không có hồ sơ mở bên cạnh), When mở trang, Then mọi
-  công cụ vẫn trên đúng một dòng: loại hình, trạng thái, rồi nhóm Góc nhìn, Hiển thị, Toàn màn hình. Đủ chỗ thì bốn thẻ bày ra; không đủ
-  thì gọn thành một nút ghi loại đang chọn, mở ra danh sách bốn dòng. Chữ không đè nhau, không cắt mất tên loại trong danh sách.
-- AC-9: Given điện thoại 360, 414 và bàn phím ở 1440, When chọn loại hình, Then điện thoại có nút loại hình cạnh nút trạng thái trên một hàng,
-  vùng chạm từ 44 px, chọn được cả bốn; ô Loại hình trong ngăn Lọc là cùng trạng thái. Bằng bàn phím tới được, đi được, chọn được, và
-  sau khi chọn tiêu điểm ở lại đúng thẻ vừa chọn. Trình đọc màn hình đọc được loại nào đang chọn. Sáng và tối, axe không có lỗi nặng mới.
-- AC-10 (cross-layer): Given đang ở thẻ Nhà phố, When đổi Loại hình của một căn sang Biệt thự rồi Hoàn tác, hay lọc sẵn Tầng 10 tới 20 rồi vào thẻ,
-  Then căn rời bảng rồi trở lại như khi lọc cột hôm nay; lọc Tầng vẫn áp và dải vẫn nói rõ dù cột đang ẩn, bỏ chip là ra lại căn. Thẻ
-  không có căn nào thì hiện câu «không khớp» của lưới với lối bỏ lọc, không hiện câu của bảng trống.
-- AC-11: Given lưới Liên hệ, lưới Đã gửi, nút trạng thái và các hành vi cũ của Bảng hàng, When hàng này xong, Then y như trước. Bài cũ xanh; mỗi
-  kỳ vọng cũ phải đổi có tên trước ở Notes, ngoài danh sách ấy thì đỏ.
+- AC-1: Given Bảng hàng có đủ A, N, B, D, C, mở ở 1440, When trang vẽ xong, Then đầu dòng công cụ có bốn thẻ theo thứ tự Tất cả, Căn hộ, Nhà phố, Biệt
+  thự, và Tất cả đang sáng. Căn hộ chỉ ra A, Nhà phố chỉ ra N, Biệt thự chỉ ra B, Tất cả ra đủ, có cả D và C. Tên ba loại lấy từ cùng bảng chữ với cột
+  Loại hình. Mỗi thẻ ghi số căn sẽ thấy khi bấm nó (theo Hỏi-3), dưới nơi, trạng thái và các ô lọc khác đang chọn; bấm rồi thì chân bảng ra đúng số
+  ấy. Thẻ không ẩn theo dữ liệu: loại chưa có căn nào vẫn có thẻ, ghi 0 và bấm được.
+- AC-2: Given thẻ và ô lọc cột Loại hình, When đổi loại hình từ bất kỳ cửa nào (thẻ, ô lọc cột, bỏ chip, «Xoá tất cả», «Tất cả hàng», địa chỉ, góc
+  nhìn, ngăn Lọc của điện thoại), Then mọi chỗ khác nói đúng điều ấy, vì chỉ có một trạng thái lọc: không lọc thì Tất cả sáng; lọc đúng một trong ba
+  loại thì thẻ ấy sáng và dải «Đang lọc» không lặp lại, trừ lúc phần loại hình nhường chỗ (AC-7); chỉ Đất, hay từ hai loại, thì không thẻ nào sáng và
+  chip Loại hình ở dải. Bấm thẻ chỉ đổi loại hình: nơi đang chọn, trạng thái, ô lọc khác, cách sắp, cách nhóm và hồ sơ đang mở giữ nguyên; chữ đang gõ
+  dở trong hồ sơ còn nguyên, kể cả khi căn ấy vừa rời bảng.
+- AC-3 (cross-layer): Given đang ở thẻ Nhà phố của một phân khu, When tải lại, mở địa chỉ ấy ở cửa sổ khác, hay phải đăng nhập giữa chừng, Then thẻ,
+  bộ cột và các căn đúng ngay lần vẽ đầu. Địa chỉ dùng lại chữ lọc của cột Loại hình, mang mã chuẩn, không mang chữ hiển thị, không thêm từ mới. Mã lạ
+  thì Tất cả sáng và dải nói bộ lọc ấy không áp được.
+- AC-4 (theo Hỏi-1): Given bốn thẻ, chưa ai đổi cột, When mở từng thẻ, Then Tất cả hiện đúng các cột hôm nay; Căn hộ bớt Loại hình; Nhà phố và Biệt
+  thự bớt Loại hình và Tầng. Tầng ẩn vì bộ trường của loại ấy không có Tầng, đọc từ `UNIT_FIELD_SETS`, không chép danh sách riêng. Cột còn lại giữ
+  nguyên thứ tự; không thẻ nào thêm cột; cột riêng của sàn không tự ẩn.
+- AC-5: Given một thẻ đang sáng, When tích hay bỏ tích cột trong «Hiển thị», Then cột người dùng tắt thì tắt ở mọi thẻ; cột do thẻ ẩn vẫn có trong
+  «Hiển thị», bật lại ở thẻ nào thì hiện ở thẻ ấy. Đi thẻ khác rồi về, các thay đổi ấy còn nguyên; tải lại trang hay bấm «Tất cả hàng» thì về ban đầu,
+  như hôm nay. Tích một loại ở ô lọc cột Loại hình thì thẻ sáng theo nhưng không cột nào biến mất dưới tay: cột chỉ đổi khi bấm thẻ (kể cả thẻ đang
+  sáng), khi mở trang, và khi lọc loại hình về không.
+- AC-6 (cross-layer): Given một góc nhìn lưu trước hàng này (đang lọc Nhà phố, còn cột Tầng) và một góc nhìn lưu ở thẻ Nhà phố sau hàng này, When mở
+  từng góc nhìn, Then thẻ sáng theo bộ lọc của nó, cột hiện đúng như lúc lưu, và không báo «đã đổi» khi chưa ai đổi gì. Bấm thẻ khác thì báo «đã đổi»;
+  bấm về thẻ cũ thì hết báo. Bản ghi góc nhìn không thêm trường nào.
+- AC-7 (theo Hỏi-3, Hỏi-4): Given khổ 1024 và 1440, cột trái mở và gập, hồ sơ đóng, nổi và ghim, góc nhìn nguyên và đã đổi (thêm hai nút lưu), lọc không,
+  một và hai loại hình, When mở trang, Then dòng công cụ vẫn đúng một dòng, loại hình đứng trước trạng thái, không nút nào đè nhau hay cắt chữ nhiều hơn
+  hôm nay. Thẻ đổi dạng theo chỗ trống: từ 576 px là bốn thẻ có số; từ 408 px bốn thẻ không số; từ 240 px một nút; hẹp hơn thì nút trạng thái đứng một
+  mình như hôm nay. Đang lọc loại nào thì trang luôn nói tên loại ấy: ở thẻ, ở nút, hay ở chip của dải; chỉ chữ «Nhiều loại hình» được cắt gọn, khi chỗ
+  trống dưới 276 px. Dạng đổi lúc tiêu điểm đang ở đó thì tiêu điểm theo sang nút, hay sang chip loại hình khi phần ấy nhường chỗ. Ở 1440, cả bốn thẻ,
+  cột trái mở và gập, không có hồ sơ mở: từ Căn tới Về tay nằm trọn trong khung nhìn đầu. Ca hôm nay đã đè nhau sẵn có tên ở Notes, chỉ đòi không tệ
+  hơn.
+- AC-8 (theo Hỏi-4): Given điện thoại 360 và 414, và bàn phím ở 1440, When chọn loại hình, Then điện thoại có một nút «Loại hình» trước nút trạng thái
+  trên cùng một hàng, vùng chạm từ 44 px; danh sách có «Mọi loại hình» rồi từng loại kèm số căn; các hàng công cụ khác và số căn thấy trọn ở màn đầu
+  như hôm nay. Bằng phím: Tab tới được, mũi tên đi giữa các thẻ, Enter hay phím cách chọn, tiêu điểm ở lại thẻ vừa chọn. Trình đọc màn hình đọc được
+  tên nhóm «Loại hình», thẻ nào đang chọn, và số căn khi thẻ có ghi. axe sáng và tối không có lỗi mới.
+- AC-9 (cross-layer): Given đang ở thẻ Nhà phố, When đổi Loại hình của một căn sang Biệt thự, trong hồ sơ của căn hay trong ô khi đã bật lại cột ấy,
+  Then căn rời bảng, số trên hai thẻ đổi theo, tải lại vẫn đúng; sửa trong ô rồi Hoàn tác thì căn trở lại. Given đang lọc Tầng 10 tới 20, When bấm Nhà
+  phố, Then lọc Tầng vẫn áp và chip Tầng vẫn ở dải dù cột đã ẩn; bỏ chip thì ra lại nhà phố. Thẻ không có căn nào thì hiện câu «Không có dòng nào
+  khớp» với lối bỏ lọc, không hiện câu của bảng trống.
+- AC-10: Given Liên hệ, Đã gửi, Căn chờ khớp, các danh sách trong Cài đặt và mọi hành vi cũ của Bảng hàng, When hàng này xong, Then y như trước. Bài
+  cũ xanh, số phép so không giảm; dòng nào của bài cũ phải đổi thì nguyên văn đã ghi trước ở `rang/cau-doi.json` (bảng ở Notes), đổi ngoài danh sách
+  ấy là đỏ.
+
+## Màn cùng khối
+
+Khối đổi: dòng công cụ của khung bảng chung (`data-region.tsx`). Hai khai báo đều tuỳ chọn; bảng không khai thì vẽ như cũ.
+
+| Nơi dùng cùng khối | Đổi theo? | Lý do |
+| --- | --- | --- |
+| Bảng hàng trên máy tính | đổi | nơi duy nhất khai loại hình |
+| Bảng hàng trên điện thoại | đổi | một nút cạnh nút trạng thái; hàng công cụ và thẻ căn giữ nguyên |
+| Liên hệ, Đã gửi | giữ | không khai; bên trái dòng công cụ là việc của hàng sau, chưa có lời duyệt |
+| Căn chờ khớp | giữ | nút lọc theo tình trạng là việc của hàng NQ-C |
+| Từ điển giá trị, Trường riêng, Mẫu nhập, Dự án chờ khớp, Nhãn riêng | giữ | sẽ đổi sang danh sách ở hàng sau |
 
 ## Coverage
 
-Quét theo khuôn entity-feature: loại hình × chỗ đổi lọc × việc người làm. Đối chiếu với bản thử 16/12 (`trial-columns.ts`).
+Quét theo khuôn entity-feature: loại hình × cửa đổi lọc × bộ cột × khổ. Đối chiếu với bản thử 16/12 và 60 ca đo trên bản đang chạy (`design.md` §3).
 
-- Trục loại hình: căn hộ · nhà phố · biệt thự · đất · chưa rõ [thước CE: bốn giá trị `PROPERTY_SUB_TYPES` cộng không có] → AC-1, AC-2.
+- Trục loại hình: căn hộ · nhà phố · biệt thự · đất · chưa rõ [thước CE: bốn mã `PROPERTY_SUB_TYPES` cộng không có] → AC-1, AC-2.
 - Trục trạng thái lọc: không · một trong ba · chỉ Đất · từ hai loại · mã lạ → AC-2, AC-3.
-- Trục cửa đổi lọc: thẻ · ô lọc cột · bỏ chip · «Xoá tất cả» · địa chỉ · góc nhìn · ngăn Lọc điện thoại [thước CE: các chỗ gọi
-  `filtersWithStatus` và `clearAll` hôm nay] → AC-2, AC-3, AC-5, AC-6, AC-9.
-- Trục bộ cột: theo thẻ · người dùng tự đổi · góc nhìn đã lưu · đang tích dở ở ô lọc → AC-4, AC-5, AC-6.
-- Trục khổ: 360 · 414 · 1024 · 1440 × cột trái mở, gập × hồ sơ mở bên cạnh → AC-7, AC-8, AC-9.
-- Trục đổi dữ liệu khi đang ở thẻ: đổi loại hình · hoàn tác · thẻ rỗng · lọc trên cột ẩn → AC-10.
+- Trục cửa đổi lọc: thẻ · ô lọc cột · bỏ chip · «Xoá tất cả» · «Tất cả hàng» · địa chỉ · góc nhìn · ngăn Lọc điện thoại [thước CE: mọi chỗ gọi
+  `filtersWithStatus`, `clearAll`, `withoutPlace` và bộ đọc địa chỉ hôm nay] → AC-2, AC-3, AC-5, AC-6, AC-8.
+- Trục bộ cột: thẻ ẩn · người dùng ẩn · bật lại cột thẻ ẩn · góc nhìn đã lưu · đang tích dở ở ô lọc → AC-4, AC-5, AC-6.
+- Trục khổ: 360 · 414 · 1024 · 1440 × cột trái mở, gập × hồ sơ đóng, nổi, ghim × góc nhìn nguyên, đã đổi × lọc không, một, hai loại → AC-7, AC-8.
+- Trục thứ đang mở khi bấm thẻ: không có gì · hồ sơ đang xem · hồ sơ đang gõ dở · căn đang mở vừa rời bảng → AC-2.
+- Trục dữ liệu đổi khi đang ở thẻ: đổi loại hình · hoàn tác · thẻ rỗng · lọc trên cột đang ẩn → AC-9.
 
-Ngoài vùng quét, có tên: nhiều góc nhìn chồng nhau, và chép ô ra ngoài; cả hai theo lưới như hôm nay.
+Ngoài vùng quét, có tên: chép ô ra ngoài và chọn nhiều dòng (theo lưới như hôm nay); khổ 768 (đo rồi, theo cùng luật chỗ trống, không ghim).
 
 ## Vai × Màn
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| inventory | được — bấm thẻ, xem bộ cột (AC-1…10) | được — như Đầu chủ | được — như Đầu chủ | được — như Đầu chủ |
+| inventory | được — bấm thẻ, đổi cột, lưu góc nhìn (AC-1…9) | được — như Đầu chủ | được — như Đầu chủ | được — như Đầu chủ |
 
 ## Đường đo
 
 - Thước: bấm thẻ ra đúng căn của loại, căn chưa rõ vẫn ở Tất cả · số từ: E1 · bảo đảm bởi: AC-1
-- Thước: thẻ và ô lọc cột là một trạng thái · số từ: E2 · bảo đảm bởi: AC-2
-- Thước: mở lại đúng từ đường dẫn · số từ: E3 · bảo đảm bởi: AC-3
-- Thước: bộ cột đổi theo thẻ, đọc bộ trường đã khai · số từ: E4 · bảo đảm bởi: AC-4, AC-5
-- Thước: góc nhìn đã lưu vẫn mở được · số từ: E5 · bảo đảm bởi: AC-6
-- Thước: ở 1440 Về tay trong khung nhìn đầu ở mọi thẻ · số từ: E6 · bảo đảm bởi: AC-7
-- Thước: điện thoại chọn được loại hình · số từ: E7 · bảo đảm bởi: AC-9
-- Thước: không thêm số đếm ở cột thứ hai · số từ: E6 · bảo đảm bởi: AC-7
+- Thước: thẻ và ô lọc cột là một trạng thái · số từ: E1b · bảo đảm bởi: AC-2
+- Thước: mở lại đúng từ đường dẫn · số từ: E2c, E3c · bảo đảm bởi: AC-3
+- Thước: bộ cột đổi theo thẻ, đọc bộ trường đã khai · số từ: E1c, E1d · bảo đảm bởi: AC-4, AC-5
+- Thước: góc nhìn đã lưu vẫn mở được · số từ: E1e, E3 · bảo đảm bởi: AC-6
+- Thước: ở 1440 Về tay trong khung nhìn đầu ở mọi thẻ, dòng công cụ luôn một dòng · số từ: E2, E3d · bảo đảm bởi: AC-7
+- Thước: điện thoại chọn được loại hình · số từ: E2b · bảo đảm bởi: AC-8
+- Thước: không thêm số đếm ở cột thứ hai · số từ: E2 · bảo đảm bởi: AC-7
 
 ## Out of scope
 
-- Bốn cột thấp tầng của bản thử và các cột đất, mặt tiền (theo Hỏi-1): thành cột là một hàng riêng.
-- Cột Đường: mục chờ BHH1.
-- Thẻ cho Đất, và cách ghi đất: hàng `DTH6`. Căn đất nằm ở Tất cả, lọc riêng được bằng ô lọc cột.
-- Mỗi sàn đổi chữ của loại hình: hàng `DT-14`. Thẻ đọc cùng bảng chữ nên sẽ đổi theo.
+- Cột riêng của nhà đất: Diện tích đất, Mặt tiền, Số tầng, và bốn cột thấp tầng của bản thử 16/12 (theo Hỏi-1).
+- Sàn tự đổi tên bốn loại, và tách nhà liền kề, song lập… thành thẻ riêng (theo Hỏi-2). Cả hai chưa có hàng nào trên lộ trình. Thẻ đọc cùng bảng chữ với
+  cột Loại hình, nên khi sàn đổi được tên thì thẻ đổi theo.
+- Thẻ cho Đất: hàng `DTH3`. Căn đất nằm ở Tất cả, lọc riêng được bằng ô lọc cột và danh sách của nút.
+- Điện thoại: bốn thẻ thay cho một nút, gộp ba nút chỉ có hình, thẻ căn ngắn lại (theo Hỏi-4; hàng sau, chưa có mốc).
+- Cột Đường: chờ hàng BHH1.
 - Tự ẩn cột Dự án, Phân khu theo nơi đang chọn (có trong bản thử, chưa ai chốt).
-- Điền sẵn loại hình khi thêm căn ở cuối bảng trong lúc đang ở một thẻ.
-- Nhớ bộ cột của từng thẻ sau khi tải lại trang.
+- Điền sẵn loại hình khi thêm căn ở cuối bảng trong lúc đang ở một thẻ. Căn mới chưa rõ loại hình thì hiện ở Tất cả.
+- Nhớ cột người dùng đã đổi sau khi tải lại trang: lối giữ lâu là góc nhìn đã lưu, như hôm nay.
 
 ## Notes
 
-- Lời đã ký phải đổi: hàng BH-4 (`bang-hang-mot-dong-cong-cu`, AC-1) nói «nút trạng thái ở đầu dòng». Hàng này đặt loại hình trước
-  trạng thái, như bản thử. Mọi điều khác của AC-1 ấy giữ nguyên, nhất là «đúng một dòng».
-- Kỳ vọng cũ sẽ đổi, đã đọc trong mã, chưa chạy: `tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts` (câu «status button is at …, wanted
-  first» thành «ngay sau loại hình»). Danh sách đủ chốt ở bước lập kế hoạch bằng một lượt quét; thêm tệp nào thì báo giám sát trước.
-- Giới hạn đã biết: bộ cột đầu tiên của thẻ thấp tầng chỉ bớt cột, chưa có cột riêng của nhà đất (Hỏi-1).
+**Lời đã ký và luật chủ kho bị chạm.** Chữ mới đề nghị cho `design/behaviors.md` ở `design.md` §6.
+
+| Lời hôm nay | Ở đâu | Hàng này đổi gì |
+| --- | --- | --- |
+| «nút trạng thái ở đầu dòng» | hàng BH-4 `bang-hang-mot-dong-cong-cu`, AC-1 | loại hình đứng đầu, trạng thái ngay sau. «Đúng một dòng» và «Về tay trong khung nhìn đầu» giữ nguyên |
+| lọc nhanh «dùng cùng một nút ở đầu dòng» | hàng BH-7 `luoi-mot-kieu-dong-cong-cu`, AC-1; `behaviors.md` «Lọc nhanh trên dòng công cụ» | đủ chỗ thì bày thành bốn thẻ; dạng một nút theo đúng luật cũ |
+| «60 dòng» chỉ ở chân bảng trên máy tính | chủ kho 27/11 «Duyệt cả bốn nhóm», D1 | chân bảng giữ nguyên; thẻ ghi thêm số căn của từng loại (Hỏi-3) |
+| hồ sơ mở cạnh lưới thì nút chỉ còn hình, trừ nút trạng thái | `behaviors.md` «Mở hồ sơ cạnh bảng»; chủ kho 19/12 «Đạt» | phần loại hình cũng giữ chữ, cùng lý do; chật quá thì nó nhường, nút trạng thái giữ nguyên lời đã duyệt (Hỏi-4) |
+| «Xoá tất cả» giữ cột ẩn | `behaviors.md` «Lọc từng cột» | cột người dùng ẩn vẫn giữ; cột do thẻ ẩn thì hiện lại, vì đã về Tất cả |
+
+**Bài cũ phải đổi.** Đọc hết 56 tệp bài cũ có mở Bảng hàng rồi đọc nút, thẻ hay dòng công cụ (chưa chạy). Bảy chỗ phải đổi, hai tệp chỉ thêm; nguyên văn
+từng dòng cũ và dòng mới ở `rang/cau-doi.json`. Mọi câu đòi khác giữ nguyên: đúng một dòng, đúng thứ tự, nút lạ là đỏ. Phần loại hình có câu đòi riêng
+ở E2 và E3d.
+
+| Tệp | Dòng | Đổi gì |
+| --- | --- | --- |
+| `tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts` | 83 | gom nút của dòng công cụ, trừ nút của phần loại hình |
+| `tests/e2e/luoi-mot-kieu-buoc.ts` | 136 | như trên |
+| `tests/e2e/khung-luoi-nut.spec.ts` | 460, 494 | như trên |
+| `tests/e2e/khung-luoi-3.spec.ts` | 389 | như trên |
+| `tests/e2e/can-cu-tra-gia.spec.ts` | 85 | đếm thẻ trong hồ sơ, thay vì trên cả trang |
+| `tests/e2e/ghi-cuoc-goi.spec.ts` | 105 | như trên |
+| `tests/e2e/nut-cho-ban-do.ts`, `tests/may-giu-nut-ban-do.test.ts` | chỉ thêm | một chỗ cho phần loại hình trong danh sách nút |
+
+**Vùng tệp và thứ tự.** Tệp mới: `src/modules/listings/ui/type-scope.ts`, `type-tabs.tsx`. Tệp sửa: `inventory-grid.tsx`, `inventory-rows.ts` (dòng mẫu
+chỉ có ở bản phát triển), `src/components/candidate/data-region.tsx`, `design/behaviors.md`, `design/decisions.yaml`, `design/release-notes.md`,
+`design/screens/inventory.yaml`, và các bài ở bảng trên. #438 (NQ-B) đang giữ bốn tệp trong số đó, nên **viết mã sau khi #438 vào `main`**; #438
+không chạm bài cũ nào ở bảng trên. Hàng này không chạm tệp nào của NQ-C: `status-menu.tsx`, `status-strip.tsx` giữ nguyên.
+
+**Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ. Số
+14 tới 23 giờ trong đề xuất sáng 25/12 đếm cả phần soạn hồ sơ; số 5 tới 7 của dãy U chỉ đếm tới lúc xong mã.
+
+**Giới hạn đã biết.**
+
+- Ở 1440, cột Loại hình và Tầng đã nằm ngoài khung nhìn đầu, nên ẩn chúng chỉ thấy khi cuộn ngang (bớt 276 px ở hai thẻ nhà đất, 160 px ở Căn
+  hộ) hay trên màn rộng: ở 1920, Nhà phố thấy thêm được cột Hướng.
+- Góc nhìn cũ đang lọc Nhà phố vẫn hiện cột Tầng trống cho tới khi người dùng lưu lại (AC-6: góc nhìn thắng).
+- Đang mở một góc nhìn mà bấm thẻ thì hai nút lưu hiện ra, chỗ trống hẹp lại: ở 1440, cột trái
+  mở, số trên thẻ ẩn đi; ở 1024 bốn thẻ gọn thành một nút.
+- Đang gõ dở trong hồ sơ mà đổi **nút trạng thái** thì vẫn mất chữ như hôm nay; hồ sơ của #438 đã tách việc ấy thành hàng NQ-E, chưa có trên lộ
+  trình. Bấm thẻ loại hình thì không mất: AC-2.
+- Hỏng sẵn từ trước, không sửa ở đây: đang lọc cả trạng thái lẫn một cột khác mà bấm «Tất cả hàng» thì lọc kia bỏ đi còn trạng thái ở lại (3 trên 3
+  lần thử 25/12). Có thẻ thì cặp lọc ấy sẽ hay gặp hơn. Đã báo giám sát.
+- Hỏng sẵn từ trước, không sửa ở đây: ở 1024, cột trái mở, hồ sơ mở và góc nhìn đã đổi thì dòng công cụ đè nhau (thiếu khoảng 70 px). Đo bằng
+  hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Đã báo giám sát.
