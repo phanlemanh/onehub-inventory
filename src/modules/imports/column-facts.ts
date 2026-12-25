@@ -7,7 +7,10 @@ import { groupKey } from "@/modules/company-config";
 
 import {
   bareInFull,
+  doubtedTo,
   isBareNumber,
+  isExcelDate,
+  isFarBeside,
   isFarPrice,
   isPastThousands,
   isShortDate,
@@ -15,6 +18,7 @@ import {
   readDate,
   readPriceUnder,
   saysBillions,
+  type PriceBeside,
   type PriceDoubt,
   type PriceReading,
 } from "./cell-readers";
@@ -66,6 +70,8 @@ export interface ColumnFacts {
    * price far from both is asked, though the ones left in the column stand around it.
    */
   priceFarBoth?: readonly [number, number];
+  /** On a closing price beside asking prices whose header says how to read them: a number in doubt far from them asks. */
+  priceBeside?: PriceBeside;
   /** The unit remembered from an earlier import that makes cells of this column ask, for the preview to name. */
   pricePast?: PriceUnit;
   /** The day the import was opened (YYYY-MM-DD): a day written without its year takes the year of it. */
@@ -393,6 +399,8 @@ export function withFacts(
     readsPart: ReadsPart;
     /** Row NT-D: the price unit said for the file. */
     priceAs?: FilePriceUnit | undefined;
+    /** The unit of the last import, also where this file says another or none. */
+    pricePast?: PriceUnit | undefined;
   },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
@@ -400,7 +408,7 @@ export function withFacts(
     c.target && c.mark !== "block" && holds(c.target, ctx.layer) === "price";
   const isOnlyPrice = columns.filter(isPrice).length < 2;
   const unitOf = fileUnitFor(columns, rows, ctx.priceAs, isError);
-  return columns.map((c) => {
+  const withOwn = columns.map((c) => {
     if (!c.target || c.mark === "block") return c;
     const all = rows.map((r) => {
       const raw = r[c.index] ?? "";
@@ -425,6 +433,59 @@ export function withFacts(
     facts = { ...facts, ...split.facts };
     return Object.keys(facts).length > 0 ? { ...c, facts } : c;
   });
+  return heldByAsking(withOwn, rows, ctx.pricePast, isError);
+}
+
+/** How a price cell of a column with these facts is read. */
+export const readingOf = (facts: ColumnFacts | undefined): PriceReading => ({
+  inBillions: facts?.priceUnit === "billion",
+  said: facts?.priceAs,
+  guessed: facts?.priceGuessed,
+  doubt: facts?.priceDoubt,
+});
+
+/** The prices a column gives without a question. */
+function pricesOf({ facts }: ColumnMatch, cells: readonly string[]): number[] {
+  return cells.flatMap((raw) => {
+    const { value } = readPriceUnder(raw, readingOf(facts));
+    const isAsked =
+      !value ||
+      isExcelDate(raw) ||
+      (facts?.priceMedian !== undefined && isFarPrice(value, facts.priceMedian));
+    return isAsked ? [] : value;
+  });
+}
+
+/**
+ * While a unit is remembered, a closing price under a plain header is held against the asking prices of its file when
+ * their own header says how they are read: one a thousand times too low is asked, a rent beside rents is not.
+ * Beside asking prices under a plain header the same numbers are asked already.
+ */
+function heldByAsking(
+  columns: ColumnMatch[],
+  rows: readonly (readonly string[])[],
+  past: PriceUnit | undefined,
+  isError: (raw: string) => boolean,
+): ColumnMatch[] {
+  const columnOf = (standard: string) =>
+    columns.find(
+      (c) =>
+        c.mark !== "block" && c.target && "standard" in c.target && c.target.standard === standard,
+    );
+  const cellsOf = ({ index }: ColumnMatch) =>
+    rows.map((r) => r[index] ?? "").filter((raw) => raw.trim() !== "" && !isError(raw));
+  const [asking, closing] = [columnOf("Listing.listPrice"), columnOf("Listing.closePrice")];
+  if (!past || !asking || !closing) return columns;
+  if (
+    rememberedOn(closing.header, { unit: past, guessed: "from-past", before: past }, undefined) ===
+    undefined
+  )
+    return columns;
+  const prices = pricesOf(asking, cellsOf(asking));
+  if (prices.length < ENOUGH_PRICES) return columns;
+  const priceBeside = { middle: medianOf(prices), upTo: doubtedTo(past === "MillionPerSqm") };
+  if (!cellsOf(closing).some((raw) => isFarBeside(raw, priceBeside))) return columns;
+  return columns.map((c) => (c === closing ? { ...c, facts: { ...c.facts, priceBeside } } : c));
 }
 
 /** The columns a batch reads its rows by: the rows left out, counted from the first row of the batch. */

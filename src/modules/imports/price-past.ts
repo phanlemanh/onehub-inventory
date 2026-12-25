@@ -20,14 +20,19 @@ const asksAllByHeader = (header: string): boolean =>
     person: undefined,
   })?.bare === "all";
 
+/** A header that names a price and says nothing of its unit; every other one says itself how its prices are read. */
+const isPlainHeader = (header: string): boolean => {
+  const { sure, unit } = readPriceHeader(header);
+  return sure && unit === null;
+};
+
 /** The unit an earlier import left on this column; none where a person, or the header itself, says how to read it. */
 export function rememberedOn(
   header: string,
   file: FilePriceUnit | undefined,
   said: FilePriceUnit | undefined,
 ): PriceUnit | undefined {
-  const { sure, unit } = readPriceHeader(header);
-  if (!sure || unit !== null || asksAllByHeader(header)) return undefined;
+  if (!isPlainHeader(header) || asksAllByHeader(header)) return undefined;
   return said?.guessed === "from-past" ? said.unit : file?.before;
 }
 
@@ -84,6 +89,11 @@ export function fileUnitFor(
     (c) => c.target && "standard" in c.target && c.target.standard === "Listing.listPrice",
   );
   if (!file || before === undefined || !asking) return () => file;
+  // Its own header says how the asking price is read, so the remembered unit doubts nothing: priceBeside holds instead.
+  if (!isPlainHeader(asking.header)) {
+    const { before: _past, ...own } = file;
+    return () => own;
+  }
 
   const cells = rows
     .map((r) => (r[asking.index] ?? "").trim())

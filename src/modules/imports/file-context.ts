@@ -638,6 +638,13 @@ function kindLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
 const columnOf = (columns: readonly ColumnMatch[], target: string) =>
   columns.find((c) => c.target && "standard" in c.target && c.target.standard === target);
 
+/** No unit for the file, and the one of the last import still known: it holds a closing price against the asking prices. */
+const onlyBefore = (priceBefore: PriceUnit): ImportContext => ({
+  scope: "file",
+  priceBefore,
+  source: "work-area",
+});
+
 /**
  * What the price column says of its own unit, by its header and then by its numbers; null when it says nothing. `past` is
  * the unit of an earlier import. Against another unit than đồng, a number is seen to be in full in every spelling, and the
@@ -654,14 +661,20 @@ function priceOfColumn(
   const bare = cells.filter((t) => numberOf(t) !== null);
   // The rule the price column is read by (column-facts.ts): a header with a word it does not know leaves it to the person.
   const { sure, unit: said } = readPriceHeader(column.header);
-  if (!sure) return blank("priceUnit");
+  if (!sure) return { ...blank("priceUnit"), contexts: before ? [onlyBefore(before)] : [] };
   // So is this evidence. It stands over «đồng» in the header, which many files write above prices in billions.
   const inBillions = cells.filter(saysBillions).length * 2 > cells.length;
-  const kept = before && said === null ? { priceBefore: before } : {};
+  const kept = before ? { priceBefore: before } : {};
   if (inBillions && (said === null || said === "Dong"))
     return fileLine("priceUnit", { priceUnit: "Billion", ...kept }, "values", examples(bare));
   if (said)
-    return fileLine("priceUnit", { priceUnit: said }, "column", examples(bare), column.header);
+    return fileLine(
+      "priceUnit",
+      { priceUnit: said, ...kept },
+      "column",
+      examples(bare),
+      column.header,
+    );
   if (bare.filter((t) => numberOf(t)! >= FULL_PRICE).length * 2 > cells.length)
     return fileLine("priceUnit", { priceUnit: "Dong", ...kept }, "values", examples(bare));
   return null;
@@ -686,15 +699,13 @@ export function pricedByColumn(
   const column = columnOf(columns, "Listing.listPrice");
   if (!column) return [...settled];
   return settled.flatMap((c) => {
-    if (c.priceUnit === undefined || c.source === "person") return [c];
+    if ((c.priceUnit ?? c.priceBefore) === undefined || c.source === "person") return [c];
     // Read again, a context that already gave way still knows what it gave way from.
-    const past = c.source === "work-area" ? c.priceUnit : c.priceBefore;
+    const remembered = c.source === "work-area" ? c.priceUnit : undefined;
+    const past = remembered ?? c.priceBefore;
     const own = priceOfColumn(column, rows, past);
     if (own) return own.contexts;
-    if (c.source === "work-area") return [c];
-    return c.priceBefore
-      ? [{ scope: "file", priceUnit: c.priceBefore, source: "work-area" as const }]
-      : [];
+    return past ? [{ scope: "file", priceUnit: past, source: "work-area" as const }] : [];
   });
 }
 
@@ -730,6 +741,10 @@ function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
     : { ...l, ...said, contexts, mark: value === null ? "keep" : "fixed" };
 }
 
+/** Whether a line says only what past imports of the project said; one without a unit may still hold the last one. */
+const isRemembered = (l: AboutLine) =>
+  l.source === "work-area" || l.contexts[0]?.source === "work-area";
+
 const projectSaid = (l: AboutLine | undefined) => l?.contexts[0]?.project ?? null;
 
 /**
@@ -746,7 +761,7 @@ export function answered(lines: readonly AboutLine[], answers: AboutAnswers): Ab
   if (before === after || (before && after && sameProject(before.choice, after.choice))) return out;
   return out.map((l) => {
     if (l.field === "project" || l.source === "person" || l.contexts.length === 0) return l;
-    const follows = l.source === "work-area" || (l.field === "complex" && l.source !== "column");
+    const follows = isRemembered(l) || (l.field === "complex" && l.source !== "column");
     return follows ? blank(l.field) : l;
   });
 }
@@ -766,7 +781,7 @@ export function settledOf(lines: readonly AboutLine[]): ImportContext[] {
       return l.contexts.flatMap((c) =>
         c.scope === "file" || c.project === undefined ? [] : [{ ...c, project: null }],
       );
-    return open && l.field !== "project" && l.source === "work-area" ? [] : l.contexts;
+    return open && l.field !== "project" && isRemembered(l) ? [] : l.contexts;
   });
 }
 

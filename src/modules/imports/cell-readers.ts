@@ -249,6 +249,19 @@ export function medianOf(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
+/** The asking prices a closing price is held against: their middle, and the largest number in doubt. */
+export interface PriceBeside {
+  middle: number;
+  upTo: number;
+}
+/** How far the numbers in doubt go while a unit is remembered: past it a number is the price of a home. */
+export const doubtedTo = (isPerSqm: boolean): number => (isPerSqm ? PER_SQM_TO : DOUBTED_TO);
+/** A bare number in doubt that is no price near the asking ones. */
+export function isFarBeside(raw: string, { middle, upTo }: PriceBeside): boolean {
+  const price = bareInFull(raw);
+  return price !== null && price <= upTo && isFarPrice(price, middle);
+}
+
 /** A bare number of seven digits or more: in full whatever its size, though past the ceiling it is no price. */
 const isLongNumber = (raw: string): boolean =>
   /^(?:\d{7,}|\d{1,3}(?:([.,])\d{3})(?:\1\d{3})+)$/.test(raw.trim());

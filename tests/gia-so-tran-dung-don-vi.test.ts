@@ -776,13 +776,13 @@ const COLUMN_SETS = [
     snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot-hai-gia.json"),
     // AC-1 was 1303 before row cot-gia-hieu-phay-nghin, and the three groups of that row were not there.
     changes: {
-      "AC-1": 1354,
+      "AC-1": 1361,
       "AC-2": 781,
       "AC-3": 794,
       "AC-4": 223,
       "AC-5": 1261,
       "phay-nghin AC-3": 52,
-      "phay-nghin AC-4": 2,
+      "phay-nghin AC-4": 5,
       "phay-nghin AC-8": 4,
     },
   },

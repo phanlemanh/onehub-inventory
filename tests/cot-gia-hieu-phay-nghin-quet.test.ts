@@ -317,9 +317,9 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
     process.stdout.write(`cells outside the promise: ${JSON.stringify(outside)}\n`);
     // A limit moved leaves cells as they were, which the checks above cannot see, so the counts are held too.
     expect(changes, "how many cells each criterion changes").toEqual({
-      "AC-2 written→asked": 546,
+      "AC-2 written→asked": 644,
       "AC-2 asked→asked": 290,
-      "AC-3 written→asked": 534,
+      "AC-3 written→asked": 560,
       "AC-3 asked→asked": 178,
       "AC-3 asked→written": 468,
       "AC-4 asked→written": 6,

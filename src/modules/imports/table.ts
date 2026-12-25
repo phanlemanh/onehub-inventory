@@ -402,7 +402,9 @@ const NO_TEXT_ROWS: TextRowsRead = { count: 0, example: "" };
 function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): ColumnMatch[] {
   const textRows = ctx.about?.textRows ?? [];
   const words = new Set(textRows);
-  const price = ctx.about?.contexts.find((c) => c.scope === "file" && c.priceUnit);
+  const price = ctx.about?.contexts.find(
+    (c) => c.scope === "file" && (c.priceUnit ?? c.priceBefore),
+  );
   const rows =
     words.size > 0 ? input.rows.map((r, i) => (words.has(i) ? r.map(() => "") : r)) : input.rows;
   const columns = withFacts(
@@ -413,6 +415,7 @@ function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): C
       today: ctx.today,
       values: choices.values,
       readsPart: (target, part) => readsAsValue(target, part, ctx),
+      pricePast: price?.priceBefore,
       priceAs: price?.priceUnit && {
         unit: price.priceUnit,
         ...(price.priceBefore ? { before: price.priceBefore } : {}),
