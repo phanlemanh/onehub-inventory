@@ -448,6 +448,18 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       const near = free.reduce((a, y) => (from(y) < from(a) ? y : a));
       return [...new Set([near, free.at(-1)!])].map((y) => ({ x, y }));
     });
+  /** Whether the place lies within `el` and beside the question now, right before it is pressed. */
+  const stillBeside = (el: Locator, spot: Spot) =>
+    el.evaluate((button, { x, y }) => {
+      const b = button.getBoundingClientRect();
+      const within = x > b.left && x < b.right && y > b.top && y < b.bottom;
+      const asked = document.querySelector('[role="alertdialog"]')!.getBoundingClientRect();
+      const inQuestion = x >= asked.left && x <= asked.right && y >= asked.top && y <= asked.bottom;
+      return within && !inQuestion;
+    }, spot);
+  /** Whether a press at the place is one on `el`, with nothing over it. */
+  const reaches = (el: Locator, spot: Spot) =>
+    el.evaluate((button, { x, y }) => button.contains(document.elementFromPoint(x, y)), spot);
   const isBackdrop = (page: Page, { x, y }: Spot) =>
     page.evaluate(
       ([x, y]) =>
@@ -662,6 +674,14 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
           break;
         }
         const how = `at ${Math.round(spot.x)}, ${Math.round(spot.y)}, ${gap === null ? "one press" : `two, ${gap} ms apart`}`;
+        // Beside the button nothing would be shown either way: this place is not tried, and the log says so.
+        if (!(await stillBeside(erase, spot))) {
+          console.log(
+            `erase box, ${info.project.name}, ${how}: not on the button beside the question; not pressed`,
+          );
+          await begin();
+          continue;
+        }
         if (!(await isBackdrop(page, spot))) wrong.push(`${how}: the button is not covered`);
         if (gap === null) {
           await page.mouse.click(spot.x, spot.y);
@@ -676,6 +696,8 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
           continue;
         }
         await expect(day).toHaveValue("2026-01-02");
+        // With the question gone, the same place is the button itself: it was the question that kept the presses from it.
+        expect(await reaches(erase, spot), `${how}: that place is not the button`).toBe(true);
       }
     expect(wrong, "a press beside the question reached the erase button").toEqual([]);
     expect(pressed, "the question lies over the whole button: nothing was pressed").toBeGreaterThan(
