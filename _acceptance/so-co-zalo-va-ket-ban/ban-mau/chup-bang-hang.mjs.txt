@@ -1,0 +1,57 @@
+// chụp phần «Chủ nhà» của căn ở Bảng hàng: OUT=… node shots2.mjs [ONLY=tên,…]
+import { createRequire } from "node:module"; import { mkdirSync } from "node:fs";
+const { chromium } = createRequire(process.cwd()+"/package.json")("@playwright/test");
+const OUT=process.env.OUT, URL=process.env.URL??"http://localhost:3484"; mkdirSync(OUT,{recursive:true});
+const only=(process.env.ONLY??"").split(",").filter(Boolean); const REC="4d415500-0001-4000-8000-000000000015";
+const b=await chromium.launch(); const errs=[];
+async function run(name,q,steps,width,dark){
+  const ctx=await b.newContext({viewport:{width,height:width<700?800:900},deviceScaleFactor:2,colorScheme:dark?"dark":"light",reducedMotion:"reduce",...(width<700?{hasTouch:true,isMobile:true}:{})});
+  const p=await ctx.newPage(); p.on("pageerror",e=>errs.push(name+width+": "+e.message.slice(0,200)));
+  await p.goto(`${URL}/inventory?role=ListAgent&record=${REC}${q}`); await p.addStyleTag({content:"nextjs-portal{display:none!important}"});
+  const part=p.locator('[data-slot="record-owner"]'); await part.waitFor({timeout:60000}); await p.waitForTimeout(500);
+  const first=part.locator('[data-slot="owner-line"]').first(); let n=0;
+  const snap=async()=>{n++; await part.evaluate(e=>e.scrollIntoView({block:"center"})); await p.waitForTimeout(200);
+    const box=await part.boundingBox(); const pad=12; const vp=p.viewportSize(); const x=Math.max(0,box.x-pad),y=Math.max(0,box.y-pad);
+    await p.screenshot({path:`${OUT}/${name}-${n}-${width}${dark?"-dark":""}.png`,clip:{x,y,width:Math.min(vp.width-x,box.width+2*pad),height:Math.min(vp.height-y,name==="menu"?Math.max(box.height+2*pad,260):box.height+2*pad)}});
+    await p.screenshot({path:`${OUT}/full-${name}-${n}-${width}${dark?"-dark":""}.png`});
+    const over=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(over>0)errs.push(`${name}-${n}-${width} tràn ngang ${over}`);
+    if(width<700){const small=await part.locator("button:visible").evaluateAll(x=>x.map(e=>[e.textContent,Math.round(e.getBoundingClientRect().height)]).filter(([,h])=>h<44)); if(small.length)errs.push(`${name}-${n}-${width} nút dưới 44: ${JSON.stringify(small)}`);}
+    const dis=await part.locator("button:disabled").allInnerTexts(); if(dis.length)errs.push(`${name}-${n}-${width} nút mờ: ${dis}`);};
+  const btn=t=>part.getByRole("button",{name:t,exact:true});
+  const h={p,part,first,snap,btn,wait:ms=>p.waitForTimeout(ms),
+    add:async(phone="0900 000 099",nm="[Tên] Chủ 03")=>{await btn("Ghi chủ nhà").click(); await part.locator("input").nth(0).waitFor(); await p.waitForFunction(()=>document.activeElement?.tagName==="INPUT"); await p.waitForTimeout(150); await part.locator("input").nth(0).fill(nm); await part.locator("input[inputmode=tel]").fill(phone);},
+    menu:async()=>{await first.locator('[data-slot="row-actions"]').click(); await p.getByRole("menuitem",{name:"Tìm trên Zalo"}).waitFor();},
+    lookLine:async()=>{await h.menu(); await p.getByRole("menuitem",{name:"Tìm trên Zalo"}).click();},
+    ready:()=>part.locator('[data-slot="zalo-person"]').waitFor(), see:t=>part.getByText(t).first().waitFor()};
+  try{await steps(h);}catch(e){errs.push(`${name}-${width}: ${e.message.split("\n")[0]}`); await p.screenshot({path:`${OUT}/ERR-${name}-${width}.png`});}
+  await ctx.close();
+}
+const T="Tìm trên Zalo",K="Kết bạn",G="Gửi lời mời";
+const S=[
+["co","&zalo=co",async h=>{await h.add();await h.snap();await h.btn(T).click();await h.ready();await h.snap();await h.btn("Lưu").click();await h.btn(K).waitFor();await h.wait(300);await h.snap();}],
+["moi","&zalo=co",async h=>{await h.lookLine();await h.ready();await h.snap();await h.btn(K).click();await h.wait(200);await h.snap();await h.btn(G).click();await h.see(/Đã mời kết bạn/);await h.wait(300);await h.snap();}],
+["menu","&zalo=co",async h=>{await h.menu();await h.wait(300);await h.snap();}],
+["khong","&zalo=khong",async h=>{await h.lookLine();await h.wait(200);await h.snap();await h.see(/Số này không có Zalo/);await h.snap();}],
+["loi","&zalo=tu-choi",async h=>{await h.lookLine();await h.btn(T).waitFor();await h.snap();}],
+["mat","&zalo=mat",async h=>{await h.lookLine();await h.btn(T).waitFor();await h.snap();}],
+["het-tim","&zalo=het-luot",async h=>{await h.lookLine();await h.see(/hết lượt tìm/);await h.snap();}],
+["het-phien","&zalo=het-phien",async h=>{await h.lookLine();await h.see(/hết phiên/);await h.snap();}],
+["tat","&zalo=tat",async h=>{await h.snap();await h.add();await h.snap();}],
+["da-moi","&zalo=co&dau=da-moi",async h=>{await h.see(/Đã mời kết bạn/);await h.snap();}],
+["qua-han","&zalo=co&dau=qua-han",async h=>{await h.btn(T).waitFor();await h.snap();}],
+["la-ban","&zalo=la-ban",async h=>{await h.lookLine();await h.ready();await h.snap();}],
+["ho-moi","&zalo=ho-moi",async h=>{await h.lookLine();await h.ready();await h.snap();}],
+["khac","&zalo=khac",async h=>{await h.lookLine();await h.ready();await h.snap();}],
+["tu-choi","&zalo=co&moi=tu-choi",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.btn(G).click();await h.part.getByRole("alert").waitFor();await h.snap();}],
+["het-luot","&zalo=co&moi=het-luot",async h=>{await h.lookLine();await h.ready();await h.see(/hết lượt mời/);await h.snap();}],
+["het-luot-gui","&zalo=co&moi=het-luot-gui",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.btn(G).click();await h.see(/hết lượt mời/);await h.snap();}],
+["chua-ro","&zalo=co&moi=chua-ro",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.btn(G).click();await h.see(/Chưa rõ lời mời/);await h.snap();}],
+["tu","&zalo=co&tu=1",async h=>{await h.add();await h.ready();await h.snap();}],
+["trong","&zalo=co&trong=1",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.wait(200);await h.snap();}],
+["co-can","&zalo=co&cocan=1",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.wait(200);await h.snap();}],
+["van-chua-ro","&zalo=co&moi=chua-ro&lai=khong-ro",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.btn(G).click();await h.see(/Chưa rõ lời mời/);await h.btn(T).click();await h.see(/Zalo không cho biết/);await h.btn(K).waitFor();await h.wait(200);await h.snap();}],
+["thieu","&zalo=co",async h=>{await h.add("0900 000");await h.btn(T).click();await h.see(/cần 10 chữ số/);await h.snap();}],
+];
+const jobs=[...S.flatMap(s=>[1440,360].map(w=>[s,w,false])),...S.filter(s=>["co","moi","da-moi","het-luot"].includes(s[0])).flatMap(s=>[1440,360].map(w=>[s,w,true])),...S.filter(s=>["moi","khong"].includes(s[0])).flatMap(s=>[414,1024].map(w=>[s,w,false]))].filter(([s])=>!only.length||only.includes(s[0]));
+await Promise.all([0,1,2,3].map(async()=>{for(let j;j=jobs.shift();) await run(j[0][0],j[0][1],j[0][2],j[1],j[2]);}));
+await b.close(); console.log(errs.length?errs.join("\n"):"không lỗi");
