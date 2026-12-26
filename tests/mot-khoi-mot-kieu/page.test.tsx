@@ -749,6 +749,34 @@ describe("the grid's own filters · the page read again for the address they wro
     expect(shown().sort()).toEqual([P.HERE, "new-one"].sort());
     expect(typed(), "read again, the words went").toBe(true);
   });
+  for (const leaves of [false, true])
+    it(`a status picked, a call logged${leaves ? " that takes the unit out of it" : ""}, the page read again: «Sau» goes to the next of the picked ones`, async () => {
+      const held = (l: Listing): Listing => ({ ...l, standardStatus: "Hold" });
+      const [first, here, last] = P.DATA.current as [Listing, Listing, Listing];
+      const between = { ...held(last), id: "between", unitNumber: "ZZ-1" };
+      P.DATA.current = [first, here, between, last];
+      const answer = P.holdChanges();
+      const page = await open("");
+      const { width } = P.slot("data-region")!.getBoundingClientRect();
+      await pickStatus(2);
+      // The pick drew the list anew; it is as wide as before, so the call opens in the record.
+      P.slot("data-region")!.getBoundingClientRect = () => ({ width }) as DOMRect;
+      expect(shown(), "the one on hold is not picked").toEqual([first.id, P.HERE, last.id]);
+      await P.press(document.querySelector(`[data-record-open="${P.HERE}"]`), "a unit");
+      await P.press(P.slot("record-call-open"));
+      await P.press(P.slot("call-mode")!.querySelector('[data-call-choice="no-answer"]'));
+      await P.press(P.slot("call-save"));
+      if (leaves) P.DATA.current = [first, held(here), between, last];
+      const reads = P.reads();
+      await answer();
+      await P.frame();
+      expect(P.reads(), "the page was not read again").toBeGreaterThan(reads);
+      expect(shown()).toEqual(leaves ? [first.id, last.id] : [first.id, P.HERE, last.id]);
+      expect(P.recordShown()).toBe(P.HERE);
+      await P.press(page.getByRole("button", { name: "Sau" }), "«Sau»");
+      expect(P.recordShown(), "«Sau» left the picked list").toBe(last.id);
+      expect(lit()).toBe("Active");
+    });
   for (const read of [false, true]) {
     const since = read ? ", the page read again since" : "";
     it(`a status picked${since}, then the person goes elsewhere: the grid opens as that address says`, async () => {
