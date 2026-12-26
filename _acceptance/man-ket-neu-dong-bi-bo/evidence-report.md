@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 09c4d3eda7c5dfc174f603a048e6eb9b54dfd144
+verified_commit: 5d0694bb08d511bd35e4ba5e17e322034f5989c3
 human_signoff:
 ---
 
@@ -157,3 +157,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: E1, E7, E2, E3, E4, E6, E5 đều đạt; ba lệnh suite (make check, npm run build, make e2e) xanh.
+
+### Re-pin lần 1 — 2026-12-26, do ghép nhánh chính 26e7b28ff
+run_id: repin-20261226T035527Z-16910
+sha: 5d0694bb08d511bd35e4ba5e17e322034f5989c3 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E4 · diff chạm vật đo ngoài làn máy: E4 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
