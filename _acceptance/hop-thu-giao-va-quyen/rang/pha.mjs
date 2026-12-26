@@ -11,6 +11,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -52,9 +53,12 @@ function workingCopy() {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     cpSync(join(ROOT, rel), join(dir, rel), { verbatimSymlinks: true });
   }
-  const clone = sh("cp", ["-cR", join(ROOT, "node_modules"), join(dir, "node_modules")]);
+  // Not .cache: the browser runs of the measures beside this one make and delete files in it while it would be copied.
+  const packages = readdirSync(join(ROOT, "node_modules")).filter((name) => name !== ".cache");
+  mkdirSync(join(dir, "node_modules"));
+  const from = packages.map((name) => join(ROOT, "node_modules", name));
+  const clone = sh("cp", ["-cR", ...from, join(dir, "node_modules")]);
   if (clone.status !== 0) throw new Error(clone.out);
-  rmSync(join(dir, "node_modules", ".cache"), { recursive: true, force: true });
   // The browser suite asks git which records a run changed (tests/e2e-db/canh-ho-so.ts).
   const init = sh("git", ["init", "-q", dir]);
   if (init.status !== 0) throw new Error(init.out);
