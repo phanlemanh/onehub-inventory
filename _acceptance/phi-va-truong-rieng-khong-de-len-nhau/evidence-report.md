@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4ee85696fafc598994537f31a4298f32ad910976
+verified_commit: 7fc786d8084918edda968b37700f745c18516d3c
 human_signoff:
 ---
 
@@ -209,3 +209,7 @@ none — không eval nào chạy nhiều lần cho kết quả lẫn lộn.
 Round 1: E7 failed — ca trình duyệt «field» ở khổ 1440 hết thời gian 180000ms khi chờ mục «Sửa» trong menu dòng; lượt ấy chưa xác định nguyên nhân gốc. Returned to implementation.
 Round 2: E1, E2, E3 failed và `make check` đỏ — Postgres của làn không nghe ở cổng 5584 (người vận hành đã gỡ mà không dựng lại, 13 ca bị bỏ qua); bài ở fee-part.test.tsx dòng 512 đua với máy lúc máy bận (chi tiết ở evidence/vong-2-chay-lai.md). E7 đạt ở lượt này.
 Round 3: E1, E2, E3, E4 và `make check` đạt trên cùng commit, không sửa mã hay bài thử. Bài ở fee-part.test.tsx dòng 512 vì vậy chưa được sửa trong commit được chấm và có thể đỏ lại khi máy bận.
+
+### Re-pin lần 1 — 2026-12-26, do nen moi: ZL-4, Doi vai, Go chu, NQ-B
+run_id: repin-20261226T134047Z-10613
+sha: 7fc786d8084918edda968b37700f745c18516d3c · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
