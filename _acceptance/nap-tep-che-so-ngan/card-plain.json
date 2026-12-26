@@ -1,0 +1,148 @@
+{
+ "feature_plain": "Khi nạp tệp và hỏi AI cột này là gì, số điện thoại cố định và số tài khoản ngắn trong tệp không được gửi đi. Cột giá vẫn gửi ô mẫu như hôm nay.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ che mọi ô có từ 7 chữ số, trừ sáu dạng rõ ràng: ngày, hai năm liền nhau, giá có đơn vị, số nhỏ có đơn vị, mã căn, và giá tròn nghìn. Số cố định, tổng đài, tài khoản và hộ chiếu đều bị che."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ chỉ gửi ngày hợp lý. Số máy viết giống ngày, như «38.25.0012», bị che."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ che số máy gõ chữ O, I thay số 0, 1. Mã căn như «S1.01-0905» vẫn gửi như hôm nay."
+  },
+  {
+   "id": "AC-5",
+   "p": "Chặn cả cột khi có dấu hiệu lạ: một số máy lẫn trong cột giá, một số tổng đài lặp ở mọi dòng, hay mới có một hai giá."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ che cả con số nằm trong tên cột, như «Sđt 38250012», kể cả số di động gõ chữ O thay số 0."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG gửi thêm thứ gì đang được che hôm nay. Một ví dụ trong bài kiểm bạn đã ký đổi theo: «12345678» từ được gửi thành bị che. Duyệt thẻ này là duyệt cả chỗ đổi ấy."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ giữ gần hết cho Claude: trên 141 tệp mẫu chỉ hai cột giá mất ô mẫu, một cột mất hết và một cột mất hai ô."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-4",
+   "p": "Sẽ KHÔNG gửi giá ghi đủ số không, trừ khi mọi số dài của cột đều tròn nghìn và có từ ba giá khác nhau. Một ô ghi «22.000.000 đ» hay một ô ngày không làm mất các giá còn lại. Bạn chọn ở Hỏi-1."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Sẽ KHÔNG che số từ 6 chữ số trở xuống, như số nội bộ."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Sẽ KHÔNG che ngày sinh: ngày vẫn gửi như bạn đã duyệt ở hàng hỏi AI."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Sẽ KHÔNG gọi AI thật để đo. Ở hai cột có đổi, chưa biết Claude đoán có kém đi không."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Sẽ KHÔNG bật khoá AI. Bạn bật sau, khi hàng này đã phát hành."
+  }
+ ],
+ "scope_plain": "Vẫn còn gửi đi: số máy viết liền tận cùng bằng 000 lẫn trong cột giá tròn nghìn, hay cột có từ ba số như thế; số có đơn vị tiền ngay trước hoặc sau; số trùng đúng dạng ngày; số có chữ dính trước và tách giống hệt mã căn; số viết bằng chữ, dùng chữ khác O, I thay số, hay tách ra hai ô hoặc tách bằng đơn vị.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Con số nằm trong ô hay trong tên cột (AC-1 đến AC-6)."
+  },
+  {
+   "i": 1,
+   "p": "Viết liền, tách nhóm, như ngày, dính chữ, chữ thay số, kèm đơn vị (AC-1 đến AC-4)."
+  },
+  {
+   "i": 2,
+   "p": "Số cố định, tổng đài, tài khoản, hộ chiếu, giá, ngày, mã căn (AC-1 đến AC-4)."
+  },
+  {
+   "i": 3,
+   "p": "Cột toàn giá, lẫn một số máy, một số lặp lại, hay chỉ một hai dòng (AC-4, AC-5)."
+  },
+  {
+   "i": 4,
+   "p": "Cái giá của việc che thêm, đo trên tệp mẫu (AC-7, AC-8)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bài đã ký (b3) đòi «12345678» đi nguyên. Đã sửa: khai ở Context và AC-7, duyệt cùng thẻ."
+  },
+  {
+   "i": 1,
+   "p": "AC-1 che cả ngày và mã căn, trái AC-2, AC-3. Đã sửa: bảng sáu dạng được đi."
+  },
+  {
+   "i": 2,
+   "p": "Chữ O, I trong tên cột không được đếm. Đã sửa: AC-6 đếm như ô."
+  },
+  {
+   "i": 3,
+   "p": "O, I đứng liền nhau không được đếm. Đã sửa: đếm cả chuỗi."
+  },
+  {
+   "i": 4,
+   "p": "Số trùng dạng ngày thật. Đã sửa: kê ở Còn hở 3."
+  },
+  {
+   "i": 5,
+   "p": "Số chia nhóm bốn chữ số được tính là giá. Đã sửa: AC-4 chỉ nhận nhóm ba chữ số."
+  },
+  {
+   "i": 6,
+   "p": "Phép phá của E8 không đỏ được. Đã sửa: đòi bảy; đã thử trên luật nháp."
+  },
+  {
+   "i": 7,
+   "p": "E7 so từng ô lẻ nên không thấy lỗi ở mức cột. Đã sửa: so cả cột."
+  },
+  {
+   "i": 8,
+   "p": "Giá trị có ích bị che mà không nói. Đã sửa: D2 đến D5; phần còn lại kê ở Còn hở."
+  },
+  {
+   "i": 9,
+   "p": "Che số trước hay sau khi cắt 60 ký tự. Đã sửa: AC-6, Notes."
+  },
+  {
+   "i": 10,
+   "p": "«Ngày có thật» hiểu hai cách. Đã sửa: chỉ xét khoảng, ghi ở D1."
+  },
+  {
+   "i": 11,
+   "p": "Mã căn chưa có mẫu; Còn hở thiếu đơn vị đứng trước và chữ giống số khác. Đã sửa: D5, Còn hở 2 và 5."
+  },
+  {
+   "i": 12,
+   "p": "Phiên soát: trần 8 chữ số để lọt số di động gõ chữ O trong tên cột. Đã sửa: từ 7 chữ số trở lên."
+  },
+  {
+   "i": 13,
+   "p": "Phiên soát: luật nháp đã đo khác luật AC-4 viết. Đã sửa: sửa luật nháp, đo lại, thêm các ô ấy vào E5."
+  },
+  {
+   "i": 14,
+   "p": "Phiên soát: một ô «22.000.000 đ» làm mất cả cột giá. Đã sửa: ô thuộc D1 đến D5 không tính vào điều kiện của cột."
+  },
+  {
+   "i": 15,
+   "p": "Phiên soát: e9 đòi câu trái hợp đồng. Đã sửa: kê đủ sáu dạng."
+  },
+  {
+   "i": 16,
+   "p": "Phiên soát: bảy điểm nhẹ của lượt đọc hai: số tách bằng đơn vị, mã có nhóm ba chữ số, số bắt đầu bằng 0, dấu nối và chữ thường trong tên cột, commit để so, paths, phép phá của điều kiện 000. Đã sửa: sửa hoặc kê ở Còn hở."
+  }
+ ]
+}
