@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [backend, ontology]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 ---
@@ -134,3 +134,13 @@ có lẫn một ô ghi chú kiểu «Đợt II 10/2026» thì không gửi giá 
 - Trùng tệp với `nap-tep-giu-kin-chu-nha`: chỉ `ImportRun.yaml`, hai đoạn liền nhau. `send-rule.ts` không trùng. Hàng nào gộp sau thì gộp tay đoạn ấy.
 - Hồ sơ đã ký bị chạm: `nap-tep-ai-siet-bai-canh` (có `send-rule.ts` trong `paths`); và ba hồ sơ có bài `nap-tep-ai-cho-qua.test.ts` trong `paths`: `nap-tep-ai-de-xuat`, `nap-tep-ai-siet-bai-canh`,
   `nap-tep-co-khong-giu-chu` (E7 của nó ghi «không sửa kỳ vọng», nên ngoại lệ một giá trị phải được duyệt ở thẻ này). Chạy `cu-khi-ghep.py` trước khi gộp để biết có phải ghim lại.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-26:
+  - Ngoài-1: danh sách tệp mà E3, E6 và E9 theo dõi còn thiếu tệp mẫu và tệp bài đo, nên bằng chứng cũ có thể được coi là còn đúng khi các tệp ấy đổi.
+  - Ngoài-2: mô tả luật che số trong bộ khái niệm chưa chỉ tới `short-numbers.ts`, nơi luật thật sự nằm.
+  - Ngoài-3: phần đọc tệp mẫu của bài kiểm có hai bản, đổi tệp mẫu phải sửa cả hai.
+  - Ngoài-4: bài đo của tệp thiếu dòng tiêu đề không báo nếu luật ấy bị bỏ; bài đã ký khác vẫn canh.
+  - Ngoài-5: E9 chỉ tìm chữ trong câu mô tả luật, không kiểm được câu ấy nêu đúng ngưỡng.
+  - Ngoài-6: E1 không tự kiểm ví dụ mới của giá tròn nghìn; bốn ví dụ hiện có được đo ở bài khác.
+  - Ngoài-7: phép so «không gửi nhiều hơn luật cũ» bỏ qua các ví dụ được ghép từ nhiều phần.
+  - AC-5: cột giá lẫn một số máy gõ bằng chữ số Ả Rập hay Ba Tư thì cột ấy không bị giữ lại; số tận cùng 000 trong cột vẫn được gửi. Chính ô chữ số lạ vẫn bị che.
+  - CĐ: số cố định gõ dính sau «CĐ» vẫn được gửi. Chủ kho để việc thêm nhãn này lại sau.
