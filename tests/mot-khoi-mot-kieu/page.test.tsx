@@ -1994,6 +1994,53 @@ describe("record · the project of a waiting unit, its edit begun again while a 
         await edit();
         expect(project().value).toBe(B.name);
       });
+    describe("a row for each listing: the record of either edits the unit's newest one", () => {
+      const at = P.DATA.listingUnits.findIndex((x) => x.listingId === P.AFTER);
+      const own = P.DATA.listingUnits[at]!;
+      beforeEach(() => void (P.DATA.listingUnits[at] = { ...own, upi: unit.upi }));
+      afterEach(() => void (P.DATA.listingUnits[at] = own));
+      for (const when of ["before", "after"] as const)
+        it(`given through one, then changed through the other ${when} the first answer: its own step, no colleague's`, async () => {
+          const server = P.keepServer();
+          await open();
+          await edit();
+          await choose(B.name);
+          await save();
+          if (when === "after") await server.answer();
+          await P.closeRecord();
+          if (P.questions().length > 0) await P.drop();
+          await P.press(document.querySelector(`[data-record-open="${P.AFTER}"]`));
+          expect(P.recordShown()).toBe(P.AFTER);
+          await edit();
+          expect(project().value, "the other listing shows a project already replaced").toBe(
+            B.name,
+          );
+          await choose(C.name);
+          await save();
+          if (when === "before") {
+            expect(server.sent, "sent before what it stands on was answered").toHaveLength(1);
+            await server.answer();
+          }
+          expect(server.sent).toHaveLength(2);
+          expect(change(server, 1).project).toEqual(idOf(C));
+          expect(saw(server, 1), "told as a colleague's change").toEqual(idOf(B));
+        });
+      it("the first one not saved: the other goes over the project the unit still has", async () => {
+        const server = P.keepServer();
+        await open();
+        await edit();
+        await choose(B.name);
+        await save();
+        await P.closeRecord();
+        if (P.questions().length > 0) await P.drop();
+        await P.press(document.querySelector(`[data-record-open="${P.AFTER}"]`));
+        await edit();
+        await choose(C.name);
+        await save();
+        await server.answer(500);
+        expect(saw(server, 1)).toEqual(idOf(A));
+      });
+    });
     it("changed by a colleague meanwhile: said in the edit, and the page is read again", async () => {
       const { server, view } = await movedTo(B.name, cancel);
       await server.answer(409);

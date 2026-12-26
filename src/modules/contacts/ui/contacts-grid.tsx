@@ -1258,8 +1258,11 @@ function ContactNameEditor({
           void edits
             .send(saved.id, { fullName: was }, () => door.rename(saved.id, saved.version, was))
             .then((back) => {
-              if (back.kind === "saved") onSaved();
-              else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
+              if (back.kind === "saved") return onSaved();
+              // Someone else's change shows in the row, and the sentence gives the reason, as the save's own does.
+              if (back.why === "conflict") onSaved();
+              if (back.why !== "erased")
+                notifyResult({ message: `${saved.fullName}: ${toldLater(back)}` });
             }),
       });
       return;

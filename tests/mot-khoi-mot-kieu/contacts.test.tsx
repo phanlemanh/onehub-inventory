@@ -502,6 +502,21 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       expect(shown(), "refused as someone else's change").toContain(TWO);
     });
 
+    for (const [why, says] of [
+      ["offline", FRAME_COPY.saveFailedOffline.title],
+      ["conflict", CONTACTS_COPY.conflict.why("[Tên] Đồng nghiệp")],
+      ["forbidden", FRAME_COPY.refusedAction],
+      ["expired", FRAME_COPY.sessionExpired.title],
+    ] as const)
+      it(`«Hoàn tác» of a name not done, ${why}: says whose name and why`, async () => {
+        await open();
+        await rename(ONE, false);
+        await undo();
+        await answer(refused(why));
+        expect(told().at(-1), "another reason was given").toBe(`${ONE}: ${says}`);
+        expect(shown()).toContain(ONE);
+      });
+
     describe("saved from the record begun before its name was changed in its cell", () => {
       const MAIL = "moi@example.com";
       const begun = async () => {
