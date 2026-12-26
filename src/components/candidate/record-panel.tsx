@@ -186,6 +186,22 @@ function subscribeAddress(change: () => void): () => void {
   };
 }
 
+/** The panel's own moves between records; apart from ADDRESS_EVENT, which makes the panel read the address again. */
+const MOVE_EVENT = "record-move";
+
+/**
+ * Calls `change` after each address the panel writes, and returns what stops it. The router does not hear of these: the
+ * panel writes them with the router's own state, so `useSearchParams` still tells the address without the record.
+ */
+export function onRecordAddress(change: () => void): () => void {
+  window.addEventListener(ADDRESS_EVENT, change);
+  window.addEventListener(MOVE_EVENT, change);
+  return () => {
+    window.removeEventListener(ADDRESS_EVENT, change);
+    window.removeEventListener(MOVE_EVENT, change);
+  };
+}
+
 /** The code the draft is open with (DRAFT_SEED_PARAM), trimmed; empty for the plain draft. */
 const readDraftSeed = (): string =>
   (new URLSearchParams(window.location.search).get(DRAFT_SEED_PARAM) ?? "").trim();
@@ -568,6 +584,7 @@ export function useRecordAddress(
     const url = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
     if (replace) window.history.replaceState(window.history.state, "", url);
     else window.history.pushState(window.history.state, "", url);
+    window.dispatchEvent(new Event(MOVE_EVENT));
   }, []);
   /**
    * Opens `id` (null closes). A new history entry, so the browser's back goes to where the person was; with `replace`

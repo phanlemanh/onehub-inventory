@@ -148,13 +148,33 @@ describe("the same grid", () => {
     await page.show("");
     expect(drawn, "a late address of the grid's own drew it anew").toBe(1);
   });
+  // The panel writes the record with the router's own state, so the router never shows it (record-panel.tsx).
+  const openRecord = () =>
+    act(async () => {
+      const search = new URLSearchParams(window.location.search);
+      search.set("record", "1");
+      window.history.pushState(null, "", `/inventory?${search}`);
+      window.dispatchEvent(new Event("record-move"));
+    });
   it("Back that only closes a record, a filter picked beside it", async () => {
     const page = open();
-    await page.go("?record=1");
+    await openRecord();
     await page.write(`${A}&record=1`);
     await page.show();
     await page.back("");
     expect(drawn, "the filter picked beside the record went").toBe(1);
+  });
+  it("Back that closes a record, then Back to the address before a step the grid made", async () => {
+    const page = open();
+    await page.write(A);
+    await page.show();
+    await page.write("", true);
+    await page.show();
+    await openRecord();
+    await page.back("");
+    expect(drawn).toBe(1);
+    await page.back(A);
+    expect(drawn, "Back: not what was left").toBe(2);
   });
   it("from one saved view to another", async () => {
     window.history.replaceState(null, "", "/inventory?view=1");

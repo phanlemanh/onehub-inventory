@@ -20,6 +20,7 @@ import {
 
 import { leaveOpenRecord } from "@/components/candidate/data-region";
 import type { ColumnFilters } from "@/components/candidate/grid-view";
+import { onRecordAddress } from "@/components/candidate/record-panel";
 
 import { QUERY_WORD } from "./query-words";
 
@@ -127,14 +128,15 @@ function useGridVisit(
   if (!asks && now.unread && !readFailed) now = { ...now, unread: false };
   if (now !== state) setState(now);
 
-  // The whole address of this visit, to go back to while the question is open.
+  // The whole address of this visit, to go back to while the question is open. Read from the window: the router does not
+  // know the open record (`onRecordAddress`).
   const search = params.toString();
   const last = useRef(search);
   const left = useRef(false);
   useLayoutEffect(() => {
     left.current = asks;
     if (!asks) {
-      last.current = search;
+      last.current = window.location.search;
       return;
     }
     let gone = false;
@@ -153,15 +155,27 @@ function useGridVisit(
   useEffect(() => {
     const popped = () => {
       const arrived = new URLSearchParams(window.location.search);
-      const beside = otherPart(arrived) !== otherPart(new URLSearchParams(last.current));
-      setState((s) => ({ ...s, popped: { at: openingPart(arrived), beside } }));
+      const from = new URLSearchParams(last.current);
+      const beside = otherPart(arrived) !== otherPart(from);
+      const to = openingPart(arrived);
+      // The router shows no change then, so nothing else notes the address.
+      if (to === openingPart(from)) last.current = window.location.search;
+      setState((s) => ({ ...s, popped: { at: to, beside } }));
     };
+    const moved = () => {
+      last.current = window.location.search;
+    };
+    const stop = onRecordAddress(moved);
     window.addEventListener("popstate", popped);
-    return () => window.removeEventListener("popstate", popped);
+    return () => {
+      stop();
+      window.removeEventListener("popstate", popped);
+    };
   }, []);
 
   const wrote = useCallback<GridAddress["wrote"]>(
     (search, step = false) => {
+      last.current = search;
       const next = openingPart(new URLSearchParams(search));
       setState((s) => ((s.own.at(-1) ?? s.at) === next ? s : { ...s, own: [...s.own, next] }));
       setState((s) => {
