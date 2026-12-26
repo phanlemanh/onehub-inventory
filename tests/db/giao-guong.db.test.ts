@@ -280,6 +280,15 @@ const TOGETHER = [
   // Whoever was removed with one of these numbers, looked for and then read.
   ["mark_same_number_for_erase #4", "mark_same_number_for_erase #6"],
 ];
+/**
+ * Conditions of a function that reads with the rights of whoever calls it: row security has left the other brokerage out of both
+ * tables before they are asked. That is measured below, and with the function run as the owner of the tables they would count.
+ */
+const ROW_SECURITY_FIRST = {
+  function: "my_owner_contacts",
+  tables: ["listing_owners", "listings"],
+  conditions: ["my_owner_contacts #1", "my_owner_contacts #2"],
+};
 /** Policies of tables the API role may not read at all: there is nobody to see them gone. */
 const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups"];
 
@@ -293,6 +302,7 @@ describe("san kia la mot ban y het", () => {
     const known = [
       ...Object.keys(BESIDE_AN_ID),
       ...TOGETHER.flat(),
+      ...ROW_SECURITY_FIRST.conditions,
       ...NOBODY_READS.map((t) => `${t}_read #1`),
     ];
     expect(
@@ -311,6 +321,24 @@ describe("san kia la mot ban y het", () => {
       [NOBODY_READS],
     );
     expect(readable, "a policy nobody measures").toEqual([]);
+
+    expect(
+      await rows(w, "select prosecdef from pg_proc where oid = $1::regproc", [
+        `app.${ROW_SECURITY_FIRST.function}`,
+      ]),
+      "it no longer reads with the rights of whoever calls it",
+    ).toEqual([{ prosecdef: false }]);
+    expect(
+      await rows(
+        w,
+        `select c.relname as t, c.relrowsecurity and c.relforcerowsecurity as forced,
+                exists (select from pg_policies p where p.tablename = c.relname and p.schemaname = 'public'
+                          and p.cmd = 'SELECT' and p.qual = '(company_id = app.current_company_id())') as own
+           from pg_class c where c.oid = any ($1::regclass[]) order by 1`,
+        [ROW_SECURITY_FIRST.tables.map((t) => `public.${t}`)],
+      ),
+      "row security no longer leaves the other brokerage out of its tables",
+    ).toEqual(ROW_SECURITY_FIRST.tables.map((t) => ({ t, forced: true, own: true })));
 
     const cuts = [
       ...all.filter((c) => !known.includes(c.name)).map((c) => ({ name: c.name, sql: without(c) })),

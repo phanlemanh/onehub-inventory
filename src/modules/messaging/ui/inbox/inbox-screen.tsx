@@ -9,6 +9,7 @@ import { cn } from "cn";
 
 import { PaneSheet } from "@/components/candidate/pane-sheet";
 import { PaneState, PaneWaiting } from "@/components/candidate/pane-state";
+import { useSecondPress } from "@/components/candidate/second-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FillFrame } from "@/components/templates/fill-frame";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -38,7 +39,6 @@ import { LeftWords } from "./left-words";
 import { useLookups } from "./lookup";
 import { inboxHref, placeHref, placeOf, withPlace } from "./places";
 import { KeptUnits } from "./units";
-import { useSecondPress } from "./second-press";
 import { useInbox } from "./use-inbox";
 
 const HOME = "/inbox";
@@ -49,7 +49,12 @@ const WIDE = "(min-width: 80rem)";
 
 /** With other drafts there is another person, another company, or nobody: nothing of the screen before stays. */
 export function InboxScreen({ me }: { me: string }) {
-  return <Inbox key={useDrafts().id} me={me} />;
+  // Around all of it, the sheet of units too: put away, it leaves the conversation under the finger.
+  return (
+    <div className="contents" {...useSecondPress()}>
+      <Inbox key={useDrafts().id} me={me} />
+    </div>
+  );
 }
 
 function Inbox({ me }: { me: string }) {
@@ -68,7 +73,6 @@ function Inbox({ me }: { me: string }) {
   /** What the address opens: a contact, or by its own id a conversation with somebody unknown. */
   const at = contact ?? named;
   const { list, pane, open, back } = useAddress(at, place);
-  const secondPress = useSecondPress();
   // What was being written is still there after the conversation is not.
   const [last, setLast] = useState<Open | null>(null);
   if (at && conversation) {
@@ -96,7 +100,7 @@ function Inbox({ me }: { me: string }) {
   return (
     <InvitableOwners inbox={inbox}>
       <FillFrame covers={both && at !== null}>
-        <div className="flex min-h-0 flex-1 bg-background" {...secondPress}>
+        <div className="flex min-h-0 flex-1 bg-background">
           <div
             ref={list}
             className={cn(

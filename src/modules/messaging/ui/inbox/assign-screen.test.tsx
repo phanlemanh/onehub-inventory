@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -21,7 +22,6 @@ import { INBOX_COPY, lookupSentence } from "./copy";
 import { InboxDrafts, useDraft } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
 import { lockSentence, STILL_THEM, UNLOCK_COPY } from "./lock-copy";
-import { OWN_PRESS_MS } from "./own-press";
 
 const { address } = vi.hoisted(() => ({
   address: { path: "/inbox", listeners: new Set<() => void>() },

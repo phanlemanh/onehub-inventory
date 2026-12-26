@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Page } from "@playwright/test";
 
-import { OWN_PRESS_MS } from "../../src/modules/messaging/ui/inbox/own-press";
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import {
   type Crew,
   hidden,
@@ -24,7 +24,7 @@ const YES = "Đúng là họ nhắn";
 /** As somebody who has read the question: a press that began with it, or before it, is no answer. */
 const answerYes = async (page: Page) => {
   await expect(button(page, YES)).toBeVisible();
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await page.waitForTimeout(OWN_PRESS_MS + 50);
   await button(page, YES).click();
 };
 export const SCENES: Scenes = {};

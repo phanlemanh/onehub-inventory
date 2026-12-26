@@ -2,9 +2,10 @@
 
 // The call that opens a locked conversation (row ZL-3, AC-12). The number to call and whether a call may open it are the database's to
 // say, once when the dialog opens and once more at the press; pressing says that somebody was called, and sends nothing.
-import { useRef, useState } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
@@ -13,7 +14,6 @@ import { PermittedAction } from "@/modules/identity/ui";
 
 import type { Answer } from "./inbox-api";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
-import { useOwnPress } from "./own-press";
 import { settle, type Ask } from "./press";
 
 type Card = { name: string; units: string[]; tail: string; number: string; wroteAt: string };
@@ -67,6 +67,13 @@ export const Unlock = (props: Props) => (
   </PermittedAction>
 );
 
+/** The dialog draws the button that answers, and only that one waits: the ways out of the dialog never do. */
+const ofYes =
+  <E extends SyntheticEvent>(held: (event: E) => void) =>
+  (event: E) => {
+    if (event.target instanceof Element && event.target.closest("[type=submit]")) held(event);
+  };
+
 function UnlockDialog({ conversationId, ask, now, offered, onOpen, onChanged }: Props) {
   const [open, setOpen] = useState(false);
   const [read, setStep] = useState<Step>({ is: "reading" });
@@ -107,9 +114,14 @@ function UnlockDialog({ conversationId, ask, now, offered, onOpen, onChanged }: 
   // Of a press of one's own that is on its way, its answer says what became of it.
   const step = offered || busy || read.is === "over" ? read : over(UNLOCK_COPY.changed);
   const card = step.is === "call" ? step.card : null;
-  const press = useOwnPress(card);
+  const { guard } = useOwnPress(card?.number);
   return (
-    <span className="contents" {...press.watch}>
+    <span
+      className="contents"
+      onPointerDownCapture={ofYes(guard.onPointerDownCapture)}
+      onKeyDownCapture={ofYes(guard.onKeyDownCapture)}
+      onClickCapture={ofYes(guard.onClickCapture)}
+    >
       <FormDialog
         trigger={{ render: <Button variant="outline" size="sm" />, label: UNLOCK_COPY.open }}
         title={UNLOCK_COPY.open}
@@ -125,7 +137,7 @@ function UnlockDialog({ conversationId, ask, now, offered, onOpen, onChanged }: 
         busy={busy}
         open={open}
         onOpenChange={(next) => void changeOpen(next)}
-        onSubmit={() => card && press.isAnswer() && void confirm(card.number)}
+        onSubmit={() => card && void confirm(card.number)}
         closeLabel={card ? UNLOCK_COPY.unsure : UNLOCK_COPY.close}
         hideSubmit={card === null}
         focusCancel

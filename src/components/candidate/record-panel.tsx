@@ -36,6 +36,7 @@ import { Dialog } from "@base-ui/react/dialog";
 
 import { GRID_COPY } from "./grid-copy";
 import { InDialog } from "./form-dialog";
+import { useOwnPress } from "./own-press";
 import { RECORD_FOOTER_VAR } from "./record-footer";
 import {
   PIN_DEFAULT_SHARE,
@@ -300,6 +301,8 @@ export interface RecordLeave {
    * chose to drop it. The body ends its state there (the edit state goes back to reading).
    */
   onLeave?: () => void;
+  /** The press that asked never answers: the button that drops is held as the question comes up (own-press.ts). */
+  settle?: boolean;
 }
 
 /** Leaves the open record through `go`, asking first when something is typed; `onStay` runs when the person stays. */
@@ -371,6 +374,8 @@ export function useLeaveAsk(nested = false) {
     now?.leave.onLeave?.();
     now?.go();
   };
+  const own = useOwnPress(asking?.leave.settle);
+  const held = asking?.leave.settle ? own.guard : undefined;
   const dialog = (
     <KitDialog open={asking !== null} onOpenChange={(next) => (next ? undefined : stay())}>
       {nested ? (
@@ -384,7 +389,13 @@ export function useLeaveAsk(nested = false) {
           <DialogDescription>{asking?.leave.why}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="destructive" data-slot="record-leave-drop" onClick={drop}>
+          <Button
+            type="button"
+            variant="destructive"
+            data-slot="record-leave-drop"
+            {...held}
+            onClick={drop}
+          >
             {asking?.leave.confirm}
           </Button>
           <Button type="button" autoFocus data-slot="record-leave-stay" onClick={stay}>

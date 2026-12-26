@@ -15,6 +15,7 @@ import {
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
 
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -57,7 +58,6 @@ import { InviteFoot, useInviting } from "./invite";
 import { LeftWords } from "./left-words";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
-import { useOwnPress } from "./own-press";
 import { nobodyKnows, type Ask } from "./press";
 import type { Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
@@ -215,11 +215,16 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
-  // A line more at the end, and every «Gửi lại» above it moves: one may come under a finger on its way to another.
-  const press = useOwnPress(view.entries.at(-1)?.id);
+  // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
+  const own = useOwnPress(
+    [view.block, ...view.entries.map((e) => `${e.id} ${e.kind === "out" && e.delivery}`)].join(
+      "\n",
+    ),
+  );
   const resend = async (entry: EntryView, text: string) => {
-    if (!press.isAnswer()) return;
+    own.shown();
     const end = await actions.resend(entry.id, text);
+    own.shown();
     if (end.ok) return;
     notifyResult({
       message: nobodyKnows(end)
@@ -232,7 +237,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
-    <div className="min-h-0 flex-1 bg-muted" {...press.watch}>
+    <div className="min-h-0 flex-1 bg-muted">
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">
@@ -260,6 +265,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                         who={whoWrites(view)}
                         locked={view.block !== null}
                         resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
+                        own={own.guard}
                         onResend={(text) => resend(entry, text)}
                       />
                     </div>

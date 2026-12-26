@@ -28,7 +28,7 @@ import {
   panel,
   part,
   result,
-  SEND,
+  sendAsItIs,
 } from "../../../tests/e2e-db/ket-ban-san";
 import { dungYen } from "../../../tests/e2e/dung-yen";
 import { regionReady } from "../../../tests/e2e/phone-list";
@@ -119,7 +119,7 @@ for (const [width, height] of [
     };
     const invite = async (page: Page) => {
       await inResult(page, INVITE).click();
-      await inResult(page, SEND).click();
+      await sendAsItIs(result(page));
     };
     const inPart = (page: Page, name: string) =>
       part(page).getByRole("button", { name, exact: true });
@@ -213,7 +213,7 @@ for (const [width, height] of [
       await expect(greeting(page)).not.toHaveValue("");
       await shot(page, "bh-moi-2", { dark: true });
       await shot(page, "bh-toan-moi-2", { whole: true });
-      await inResult(page, SEND).click();
+      await sendAsItIs(result(page));
       await shows(page, MARK);
       await shot(page, "bh-moi-3", { dark: true });
       await openUnit(page, a.listing);
@@ -275,7 +275,7 @@ for (const [width, height] of [
       await lookAt(page, a, NOT_FRIEND);
       await inResult(page, INVITE).click();
       await spent("ask-friend", 20);
-      await inResult(page, SEND).click();
+      await sendAsItIs(result(page));
       await shows(page, "Hôm nay sàn đã hết lượt mời kết bạn.");
       await shot(page, "bh-het-luot-gui-1");
       await openUnit(page, a.listing);
@@ -319,7 +319,7 @@ for (const [width, height] of [
       await inResult(page, INVITE).click();
       await expect(greeting(page)).not.toHaveValue("");
       await shot(page, "lh-chao", { dark: true });
-      await inResult(page, SEND).click();
+      await sendAsItIs(result(page));
       await shows(page, MARK);
       await shot(page, "lh-moi");
       const old = await person(42);
@@ -377,7 +377,7 @@ for (const [width, height] of [
       const words = page.getByRole("textbox", { name: "Lời chào" });
       await expect(words).not.toHaveValue("");
       await shot(page, "ht-soan", { dark: true });
-      await talk.first().getByRole("button", { name: SEND, exact: true }).click();
+      await sendAsItIs(talk.first());
       await expect(words).toHaveCount(0, { timeout: 30_000 });
       await expect(talk.first()).toContainText(MARK);
       await shot(page, "ht-moi", { dark: true });

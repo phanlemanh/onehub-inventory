@@ -1,10 +1,12 @@
 // Row ZL-4 (so-co-zalo-va-ket-ban, eval E7), signed in, on the lane's Postgres, with the real service in front of the fake Zalo:
 // who may look an owner up and invite. The matrix of roles and doors is measured in tests/db; here are the cases that
 // only a person at a screen meets.
-import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+import { expect, test, type Locator } from "@playwright/test";
 
 import { signInWithCode } from "./dang-nhap-vai";
-import { another } from "./hop-thu-san";
+import { another, door } from "./hop-thu-san";
 import {
   cell,
   greet,
@@ -24,6 +26,7 @@ import {
   peopleWorld,
   result,
   SEND,
+  sendAsItIs,
   SOON,
   ways,
 } from "./ket-ban-san";
@@ -51,26 +54,65 @@ test("the unit goes to B while A writes: nothing is sent, A is told why, B may g
   await openUnit(next, who.listing);
   await expect(result(next)).toContainText(NOT_FRIEND);
   await inResult(next, INVITE).click();
-  await inResult(next, SEND).click();
+  await sendAsItIs(result(next));
   await expect(result(next)).toContainText(MARK, SOON);
   await openContacts(page);
   await expect(page.locator("body")).not.toContainText("Đã mời");
   await next.context().close();
 });
 
-test("somebody else's owner, a former owner and a contact who owns nothing: a dash, one locked line, no button", async ({
+test("somebody else's owner, a former owner, a contact who owns nothing and a buyer: a dash, one locked line, nothing in the «…», and the door says nothing of Zalo", async ({
   page,
 }) => {
-  await at.person(62, at.w.E);
+  const theirs = await at.person(62, at.w.E);
   const former = await at.person(63);
   await at.w.disown(former.listing, former.contact);
-  await at.w.contact("Chủ 64", ["0900000064"]);
+  const nobodys = await at.w.contact("Chủ 64", ["0900000064"]);
+  const [buyer] = await at.w.rows<{ id: string }>(
+    `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, lead_source)
+     values ($1, '[Tên] Khách 69', '{Buyer}', '0900000069', '0900000069', $2, 'Referral') returning id`,
+    [at.w.companyId, at.w.people.CompanyAdmin.id],
+  );
   const mine = await at.person(65);
   await signInWithCode(page, at.w.D.email);
   await openContacts(page);
   // One's own owner is the only one the column says a word of.
   await expect(cell(page, "Chưa tìm")).toHaveCount(1);
-  for (const name of ["[Tên] Chủ 62", "[Tên] Chủ 63", "[Tên] Chủ 64"]) {
+  const place = await page
+    .getByRole("columnheader", { name: /Zalo/ })
+    .evaluate((th) => [...th.parentElement!.children].indexOf(th));
+  const lookupIn = async (row: Locator) => {
+    const more = row.locator('[data-slot="row-actions"]');
+    if ((await more.count()) === 0) return false;
+    await more.first().click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    const offered = await page.getByRole("menuitem", { name: LOOK, exact: true }).count();
+    await page.keyboard.press("Escape");
+    return offered > 0;
+  };
+  expect(
+    await lookupIn(page.getByRole("row").filter({ hasText: mine.name })),
+    "one's own owner has no lookup in the «…»: this test would see nothing",
+  ).toBe(true);
+  for (const [name, contactId] of [
+    [theirs.name, theirs.contact],
+    [former.name, former.contact],
+    ["[Tên] Chủ 64", nobodys],
+    ["[Tên] Khách 69", buyer!.id],
+  ] as const) {
+    await openContacts(page);
+    const row = page.getByRole("row").filter({ hasText: name });
+    await expect(row.getByRole("gridcell").nth(place), `${name}: the column`).toHaveText("—");
+    // A row nobody may do anything with has no «…» at all; where there is one, it does not offer the lookup.
+    expect(await lookupIn(row), `${name}: the «…»`).toBe(false);
+    // The door: refused, with no word of Zalo in the answer.
+    const refused = await door(page, "POST", "/lookups/contact", {
+      ...{ requestId: randomUUID(), contactId },
+    });
+    expect([refused.status, refused.body], `${name}: the door`).toEqual([
+      403,
+      { error: "forbidden" },
+    ]);
     await openContact(page, name);
     await expect(panel(page), name).toContainText(NOT_OWNER);
     await expect(panel(page).getByRole("button", { name: LOOK, exact: true })).toHaveCount(0);
@@ -94,7 +136,7 @@ test("a contact a colleague is in charge of, on a unit A keeps: A looks up and i
   await panel(page).getByRole("button", { name: LOOK, exact: true }).click();
   await expect(result(page), "holder refused").toContainText(who.zalo, SOON);
   await inResult(page, INVITE).click();
-  await inResult(page, SEND).click();
+  await sendAsItIs(result(page));
   await expect(result(page)).toContainText(MARK, SOON);
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual([who.user]);
 });
@@ -133,6 +175,8 @@ test("the name of the brokerage's own Zalo is for the admin alone: no page, no d
   const SELF = "[Tên] Số của sàn";
   const who = await at.person(68);
   const told: string[] = [];
+  /** What the agent's presses were answered, read to the end; one the page left behind is not counted. */
+  const heardOut: string[] = [];
   const answers: Promise<void>[] = [];
   page.on("response", (response) => {
     const { pathname } = new URL(response.url());
@@ -140,8 +184,11 @@ test("the name of the brokerage's own Zalo is for the admin alone: no page, no d
     const said = `${response.request().method()} ${pathname}`;
     answers.push(
       response.text().then(
-        (text) => void (text.includes(SELF) && told.push(`the agent, pressing: ${said}`)),
-        () => undefined, // the page went on before the answer was read; the walk below asks again
+        (text) => {
+          heardOut.push(said);
+          if (text.includes(SELF)) told.push(`the agent, pressing: ${said}`);
+        },
+        () => undefined,
       ),
     );
   });
@@ -151,7 +198,12 @@ test("the name of the brokerage's own Zalo is for the admin alone: no page, no d
   await expect(result(page)).toContainText(MARK, SOON);
   await openContact(page, who.name);
   await Promise.all(answers);
-  expect(answers.length, "no answer was read").toBeGreaterThan(2);
+  // The walk below only reads. These two are the presses themselves, and no other line of this test hears them.
+  for (const press of [
+    "POST /api/v1/messaging/lookups/contact",
+    "POST /api/v1/messaging/invitations",
+  ])
+    expect(heardOut, "the answer to a press was not read").toContain(press);
 
   const [looked] = await at.w.rows<{ id: string; conversation: string }>(
     `select t.id, v.id as conversation from messaging_tasks t join conversations v on v.contact_id = $2

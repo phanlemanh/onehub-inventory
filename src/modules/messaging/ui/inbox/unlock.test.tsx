@@ -4,15 +4,18 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { Drafts } from "./drafts";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
-import { OWN_PRESS_MS } from "./own-press";
 import { askFor } from "./press";
 import { Unlock } from "./unlock";
+import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
+
+pressesKeepTime();
 
 const notifyResult = vi.fn<(said: { message: string }) => void>();
 vi.mock("@/components/templates/notify", () => ({
@@ -100,7 +103,7 @@ const press = async () => {
 const open = async () => {
   const page = show();
   await click(UNLOCK_COPY.open);
-  await pass(OWN_PRESS_MS);
+  await pass(OWN_PRESS_MS + FRAME_MS);
   return page;
 };
 const text = () => screen.getByRole("dialog").textContent ?? "";
@@ -183,7 +186,7 @@ describe("the dialog", () => {
     const thenPressed = async () => {
       expect(posts(), "confirmed by a press meant for another button").toEqual([]);
       expect(text(), "the question went with that press").toContain(callSentence("[Tên] A", "001"));
-      await pass(OWN_PRESS_MS);
+      await pass(OWN_PRESS_MS + FRAME_MS);
       await down(yes());
       await up();
       expect(posts(), "pressed again, and nothing went").toHaveLength(1);
@@ -195,16 +198,16 @@ describe("the dialog", () => {
       await up();
       await thenPressed();
     });
-    it("held down since before it came up, and let go long after", async () => {
-      await down(footer()[0]!);
+    it("held down as it comes up, and let go long after", async () => {
       await arrives();
+      await down(yes());
       await pass(OWN_PRESS_MS * 2);
       await up();
       await thenPressed();
     });
-    it("a key held down since before it came up", async () => {
-      await act(async () => void fireEvent.keyDown(footer()[0]!, { key: " " }));
+    it("Space held down as it comes up, and let go long after", async () => {
       await arrives();
+      await act(async () => void fireEvent.keyDown(yes(), { key: " " }));
       await pass(OWN_PRESS_MS * 2);
       await act(async () => {
         fireEvent.keyDown(yes(), { key: " ", repeat: true });
@@ -213,11 +216,20 @@ describe("the dialog", () => {
       await pass();
       await thenPressed();
     });
-    it("by something that sends neither a finger nor a key", async () => {
+    it("Enter still held from the button that opened it", async () => {
+      await arrives();
+      let goesOn = true;
+      await act(async () => {
+        goesOn = fireEvent.keyDown(yes(), { key: "Enter", repeat: true });
+      });
+      expect(goesOn, "confirmed by a press meant for another button").toBe(false);
+      await thenPressed();
+    });
+    it("a screen reader presses it for the person: that is a press of its own", async () => {
       await arrives();
       await act(async () => void fireEvent.click(yes(), { detail: 0 }));
       await pass();
-      await thenPressed();
+      expect(posts()).toHaveLength(1);
     });
     it("«Chưa chắc» closes it at any moment", async () => {
       await arrives();
@@ -232,7 +244,7 @@ describe("the dialog", () => {
     await click(UNLOCK_COPY.unsure);
     card = says({ ...CARD, tail: "003", number: "n3" });
     await click(UNLOCK_COPY.open);
-    await pass(OWN_PRESS_MS);
+    await pass(OWN_PRESS_MS + FRAME_MS);
     expect(text()).toContain(callSentence("[Tên] A", "003"));
     await press();
     expect(posts()[0]!.body).toMatchObject({ number: "n3" });
