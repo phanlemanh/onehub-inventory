@@ -74,24 +74,29 @@ type ReplyRow = {
   text: string | null;
 };
 /**
- * For each question, the newest words of its owner that came after it. They may stand in another conversation than the question,
- * when the brokerage changed its account since; `seq` counts over all of them. Not everybody under a contact is its owner: where
- * that is not certain the words answer nothing. Whoever was asked was certain at the press, and what came after takes their answer
- * back only when it is about them: not a merge, not a number of the owner that was corrected, not a call that named them.
+ * The conversations whose words answer a question that was put in conversation `v`. They may stand in another conversation than the
+ * question, when the brokerage changed its account since. Not everybody under a contact is its owner: where that is not certain the
+ * words answer nothing. Whoever was asked was certain at the press, and as long as nobody is certain now their answer stays, unless
+ * what came after is about them: a merge is not, nor a number of the owner that was corrected, nor a call that named them. Once
+ * somebody else is certain, by a number that stands or by a call, whoever was asked and is not was the wrong person.
  */
+export const ANSWERERS = `
+  select a.id
+    from (select o.id, k.unsure, bool_or(k.unsure is null) over () as known
+            from conversations o ${UNSURE("o")}
+           where o.contact_id = v.contact_id) a
+   where a.unsure is null or (a.id = v.id and not a.known and (
+           a.unsure like 'merged%'
+           or a.unsure = 'number-changed'
+           or (a.unsure = 'claimed-other-person'
+               and exists (select from conversation_entries c where c.conversation_id = a.id and c.kind = 'confirm'))))`;
+/** For each question, the newest words of its owner that came after it; `seq` counts over all the conversations of the owner. */
 const REPLIES = `
   select v.contact_id::text as "contactId", r.seq::text as seq, r.wrote_at as at, r.body, r.text
     from conversation_entries e join conversations v on v.id = e.conversation_id
    cross join lateral (
      select i.seq, i.wrote_at, i.body, i.text from conversation_entries i
-      where i.conversation_id in (
-              select o.id from conversations o ${UNSURE("o")}
-               where o.contact_id = v.contact_id
-                 and (k.unsure is null or (o.id = v.id and (
-                        k.unsure like 'merged%'
-                        or k.unsure = 'number-changed'
-                        or (k.unsure = 'claimed-other-person'
-                            and exists (select from conversation_entries c where c.conversation_id = o.id and c.kind = 'confirm'))))))
+      where i.conversation_id in (${ANSWERERS})
         and i.kind = 'in' and i.seq > e.seq and i.wrote_at > e.wrote_at
       order by i.wrote_at desc, i.seq desc limit 1) r
    where e.id = any ($1::uuid[])`;

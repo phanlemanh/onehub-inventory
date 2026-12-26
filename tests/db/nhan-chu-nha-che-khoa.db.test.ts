@@ -1,14 +1,18 @@
 // Row ZL-5 (nhan-chu-nha-tu-hom-nay, E2, E6): a lock names one reason, and a change of the owner's number or of the brokerage's
 // account goes before every reason that is about the person. Whoever was in doubt stays in doubt, whatever changes after: each
-// reason × (a number corrected, the account changed, both). The states are the stories of row ZL-3, so a reason that its rule
-// gains is asked here as well. The scenes, through the doors of the product: nhan-chu-nha-gat-ra.db.test.ts.
+// reason × (a number corrected, the account changed, both, and then the right person found). The states are the stories of row ZL-3, so a reason that its rule
+// gains is asked here as well. Whose words answer a question on Today, and which conversation a record opens, are asked with the
+// product's own statements, never with a copy of their rule. The scenes, through the doors: nhan-chu-nha-gat-ra.db.test.ts.
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 // @ts-expect-error -- a plain .mjs file of an acceptance record, no type declarations
 import * as told from "../../_acceptance/hop-thu-giao-va-quyen/rang/khoa/ca.mjs";
 // @ts-expect-error -- a plain .mjs file of an acceptance record, no type declarations
 import * as life from "../../_acceptance/hop-thu-giao-va-quyen/rang/khoa/viec.mjs";
+import { ANSWERERS } from "@/modules/messaging/ask-store";
+import { byCertainty } from "@/modules/messaging/certainty";
 import { LOCKS } from "@/modules/messaging/lock";
+import { newestTalks } from "@/modules/messaging/relation-store";
 
 import { dropWorld, type World } from "./bang-quyen-world";
 import { channel, inbox } from "./hop-thu-world";
@@ -17,6 +21,18 @@ import { luat, rowsOf, type Facts } from "./khoa-chung";
 vi.mock("server-only", () => ({}));
 
 type Event = [string, ...unknown[]];
+/** Every number that stands is corrected, and the new one of the first shows somebody nobody knew, who writes at once. */
+function followed(s: Facts | null, contact: string): Facts | null {
+  const value = s && luat.standingAt(s, contact)[0]?.value;
+  if (!value) return null;
+  return (
+    [
+      ["zalo", value, "moi"],
+      ["look", contact, value],
+      ["write", "moi"],
+    ] as Event[]
+  ).reduce<Facts | null>((now, event) => now && step(now, event), s);
+}
 const { step, story } = life as {
   step: (s: Facts, event: Event) => Facts | null;
   story: (s: Facts, ...events: Event[]) => Facts;
@@ -34,7 +50,8 @@ const corrected = (s: Facts, contact: string, only?: string) =>
       s,
     );
 const moved = (s: Facts | null) => s && step(s, ["changeAccount", 9]);
-const CHANGES = ["a number", "the account", "both"] as const;
+const FOUND = "a number, and the right person is found";
+const CHANGES = ["a number", "the account", "both", FOUND] as const;
 type Change = (typeof CHANGES)[number];
 function changes(s: Facts, contact: string): [Change, Facts][] {
   const values = [...new Set(luat.standingAt(s, contact).map((n) => n.value!))];
@@ -46,6 +63,7 @@ function changes(s: Facts, contact: string): [Change, Facts][] {
     ...numbers.map((n) => ["a number", n] as const),
     ["the account", moved(s)] as const,
     ...numbers.map((n) => ["both", moved(n)] as const),
+    ...[...numbers, ...numbers.map(moved)].map((n) => [FOUND, followed(n, contact)] as const),
   ].flatMap(([change, after]) =>
     after && after !== s ? [[change, after] as [Change, Facts]] : [],
   );
@@ -61,7 +79,29 @@ afterAll(async () => {
   if (w) await dropWorld(w);
 });
 
-type Said = { why: string | null; unsure: string | null };
+/** The statements of the product, asked by the owner of the tables: the rule that is read is the same, without the right to look. */
+const plain = (sql: string) => {
+  const asked = /app\.conversation_lock\((\w+\.id)\) ->> 'unsure'/;
+  expect(sql, "the statement asks the lock in another way").toMatch(asked);
+  return sql.replace(asked, "app.messaging_unsure($1)");
+};
+const ANSWERS = `
+  select v.id, app.messaging_lock(v.id) ->> 'why' as why, app.messaging_unsure(v.id) as unsure,
+         array(${plain(ANSWERERS)}) as answers
+    from conversations v where v.company_id = $1`;
+const mine = "select id from contacts where company_id = $1";
+const OPENED = `
+  select p.id as product, q.id as everywhere from (${plain(newestTalks(mine))}) p
+    full join (select distinct on (v.contact_id) v.contact_id, v.id
+                 from conversations v cross join lateral (select app.messaging_unsure(v.id) as unsure offset 0) l
+                where v.contact_id in (${mine}) and v.last_entry_at is not null
+                order by v.contact_id, ${byCertainty("l.unsure")}, v.last_entry_at desc, v.id) q using (contact_id)
+   where p.id is distinct from q.id`;
+
+/** `answers`: the conversations whose words answer a question that was put in this one. */
+type Said = { why: string | null; unsure: string | null; answers: string[] };
+/** A record that opens another conversation than it would if every lock were asked. */
+const opened: string[] = [];
 /** What the database says of every conversation of a state, by the name it has there. */
 async function said(s: Facts): Promise<Map<string, Said>> {
   const { rows, account, nameOf } = rowsOf(w, channelId, s);
@@ -83,11 +123,25 @@ async function said(s: Facts): Promise<Map<string, Said>> {
         [JSON.stringify(some)],
       );
     }
-    const { rows: got } = await db.query<Said & { id: string }>(
-      "select id, app.messaging_lock(id) ->> 'why' as why, app.messaging_unsure(id) as unsure from conversations where company_id = $1",
-      [w.A],
+    const { rows: got } = await db.query<Said & { id: string }>(ANSWERS, [w.A]);
+    // Whoever wrote last, and then the other way round.
+    for (const order of ["", "the other way round: "]) {
+      if (order)
+        await db.query(
+          "update conversations set last_entry_at = timestamptz '2026-01-01' - (last_entry_at - timestamptz '2026-01-01') where company_id = $1",
+          [w.A],
+        );
+      for (const r of (await db.query<{ product: string; everywhere: string }>(OPENED, [w.A])).rows)
+        opened.push(
+          `${order}${nameOf("conv", r.product)} instead of ${nameOf("conv", r.everywhere)}`,
+        );
+    }
+    return new Map(
+      got.map(({ id, ...answer }) => [
+        nameOf("conv", id)!,
+        { ...answer, answers: answer.answers.map((one) => nameOf("conv", one)!) },
+      ]),
     );
-    return new Map(got.map(({ id, ...answer }) => [nameOf("conv", id)!, answer]));
   } finally {
     await db.query("rollback");
   }
@@ -95,31 +149,42 @@ async function said(s: Facts): Promise<Map<string, Said>> {
 
 /** The reasons that name no person: they go before the others, and hid them. */
 const MASKS = ["never-wrote", "number-changed", "old-account"];
-/** Whose words still answer the question that was put to them, as REPLIES of ask-store.ts has it. */
-const answersOwn = (s: Facts, conv: string, unsure: string | null) =>
-  unsure === null ||
-  unsure === "number-changed" ||
-  unsure.startsWith("merged") ||
-  (unsure === "claimed-other-person" && s.calls.some((k) => k.conv === conv));
-/** What is wrong with the answer after a change, or nothing. */
-function wrong(s: Facts, conv: Facts["convs"][number], was: string | null, now: string | null) {
-  if (was === null) {
+/** Not certain by now, while somebody else at the owner is: whoever was asked was the wrong person. */
+const isMistake = (id: string, now: Said) =>
+  now.why === "number-changed" && now.unsure !== null && now.answers.some((other) => other !== id);
+/** What is wrong with the answers after a change, or nothing. */
+function wrong(
+  s: Facts,
+  conv: Facts["convs"][number],
+  was: Said,
+  now: Said,
+  after: ReadonlyMap<string, Said>,
+) {
+  const certain = (id: string) => after.get(id)!.unsure === null;
+  if (now.answers.some((id) => id !== conv.id && !certain(id)))
+    return "somebody else, in doubt, answers for the owner";
+  const answersOwn = now.answers.includes(conv.id);
+  const mistaken = isMistake(conv.id, now);
+  if (mistaken && answersOwn) return "the wrong person answers beside the owner";
+  if (was.unsure === null) {
     // Certain only by the number that a call on another account named: with that number the call is gone too.
     const byCall =
-      now === "once-set-aside" &&
+      now.unsure === "once-set-aside" &&
       s.calls.some(
         (k) => k.over && s.convs.some((v) => v.id === k.conv && v.account !== conv.account),
       );
-    return answersOwn(s, conv.id, now) || byCall ? undefined : "the owner is in doubt";
+    return answersOwn || byCall || mistaken ? undefined : "the owner is in doubt";
   }
-  if (now === null) return "somebody in doubt told as the owner";
-  if (was === "other-confirmed" && now !== was) return "set aside no more";
-  if (!answersOwn(s, conv.id, was) && answersOwn(s, conv.id, now))
-    return "an answer that was taken back is back";
+  if (now.unsure === null) return "somebody in doubt told as the owner";
+  if (was.unsure === "other-confirmed" && now.unsure !== was.unsure) return "set aside no more";
+  // Hidden only because somebody else was certain, and nobody is any more: then whoever was asked is all that is known.
+  if (was.answers.length === 0 && answersOwn) return "an answer that was taken back is back";
   return undefined;
 }
 const cells = new Map<string, number>();
 const faults: string[] = [];
+/** States with a wrong person beside a certain owner. */
+let mistakes = 0;
 
 it("every state is asked before and after each change", { timeout: 300_000 }, async () => {
   for (const [name, s] of STATES) {
@@ -133,13 +198,15 @@ it("every state is asked before and after each change", { timeout: 300_000 }, as
       if (was.unsure !== was.why)
         faults.push(`${name}: ${v.id}: unsure ${was.unsure}, locked ${was.why}`);
       for (const [change, after] of changes(s, here)) {
-        const now = (await said(after)).get(v.id)!;
+        const all = await said(after);
+        const now = all.get(v.id)!;
+        if (isMistake(v.id, now)) mistakes += 1;
         const cell = `${doubt} × ${change}`;
         cells.set(cell, (cells.get(cell) ?? 0) + 1);
         const where = `${cell}: ${name}: ${v.id}: unsure ${now.unsure}, locked ${now.why}`;
         if (!MASKS.includes(now.why ?? "")) faults.push(`the change hides nothing: ${where}`);
         else {
-          const fault = wrong(s, v, was.unsure, now.unsure);
+          const fault = wrong(s, v, was, now, all);
           if (fault) faults.push(`${fault}: ${where}`);
         }
       }
@@ -152,9 +219,11 @@ it("every state is asked before and after each change", { timeout: 300_000 }, as
         faults.length +
         "\n" +
         faults.join("\n") +
-        "\n",
+        `\n${mistakes} mistakes\n${opened.length} opened\n${[...new Set(opened)].join("\n")}\n`,
     );
   expect(faults.slice(0, 20)).toEqual([]);
+  expect(mistakes, "no state has a wrong person beside a certain owner").toBeGreaterThan(0);
+  expect(opened.slice(0, 20), "a record opens another conversation than its rule says").toEqual([]);
 });
 
 it("no reason and no change is left out", () => {

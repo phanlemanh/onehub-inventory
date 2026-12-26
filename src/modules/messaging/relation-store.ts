@@ -42,18 +42,22 @@ const TOLD_APART = `
  * The newest conversation with a message, by contact, of those the person may read (row ZL-5). One where the owner is not certain
  * comes after the others, and one with somebody a call set aside last of all. That question is dear and a page asks for hundreds of
  * owners: it is put only where the answer may differ between two conversations of an owner, that is where a second person stands at
- * them on the same account, a call once told two apart, or two contacts were merged. The row rules let somebody a conversation was
- * given to read it as well: whom a record may ask about is the caller's to say, in `whose`.
+ * them on the same account, one was tied by the number its writer gave, a number was corrected, a merge was undone, a call once
+ * named an owner, or two contacts were merged. nhan-chu-nha-che-khoa.db.test.ts asks everywhere and compares. The row rules let
+ * somebody a conversation was given to read it as well: whom a record may ask about is the caller's to say, in `whose`.
  */
-const newestTalks = (whose: string) => `
+export const newestTalks = (whose: string) => `
   select distinct on (v.contact_id) v.contact_id, v.id
     from (select contact_id, id, last_entry_at, count(*) over (partition by contact_id) > 1 as several,
-                 count(*) over (partition by contact_id, account) > 1 as crowded
+                 count(*) over (partition by contact_id, account) > 1 as crowded,
+                 bool_or(claimed_phone is not null or phone_changed_at is not null or left_merge_at is not null)
+                   over (partition by contact_id) as turned
             from conversations where contact_id = any (${whose})) v
     left join lateral (
       select app.conversation_lock(v.id) ->> 'unsure' as unsure
-       where v.several and (v.crowded
-          or v.contact_id in (${TOLD_APART})
+       where v.several and (v.crowded or v.turned
+          or exists (select from conversations x join conversation_entries c on c.conversation_id = x.id and c.kind = 'confirm'
+                      where v.contact_id in (x.contact_id, c.owner_contact_id))
           or exists (select from contacts m where m.merged_into = v.contact_id))
       offset 0) l on true
    where v.last_entry_at is not null

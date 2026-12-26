@@ -11,6 +11,7 @@ import { dropWorld, type World } from "./bang-quyen-world";
 import { card, claim, confirm, find, lock, owner, ownSide } from "./giao-goi-world";
 import { age, DAY, stranger } from "./giao-world";
 import {
+  ABLE,
   accountOf,
   as,
   bring,
@@ -22,11 +23,13 @@ import {
   HASH_2,
   inbox,
   invite,
+  look,
   mergeContacts,
   message,
   one,
   phones,
   poll,
+  saw,
   send,
   unit,
 } from "./hop-thu-world";
@@ -261,7 +264,10 @@ describe("nguoi bi gat ra, roi so hay tai khoan doi", () => {
     const { A, listing, real } = await setAside(w);
     expect(await askedIn(w, await ask(w, listing, A))).toBe(real);
     await says(w, "cu", "Bán rồi em ơi");
-    expect(await markOf(w, listing), "the scene: hidden before the change").toMatchObject({
+    expect(
+      await markOf(w, listing),
+      "words of somebody set aside told as the owner's",
+    ).toMatchObject({
       kind: "waiting",
     });
 
@@ -315,7 +321,7 @@ describe("con ngo ma chua ai goi", () => {
   it.each([
     ["a number is taken off", "so", (w: World, A: string) => phones(w, A, ["0900000009"])],
     [
-      "the brokerage changes its account",
+      "then the brokerage has another account",
       "tk",
       async (w: World) => {
         await disconnect(w);
@@ -397,6 +403,115 @@ describe("con ngo ma chua ai goi", () => {
       .toBe(asked);
   });
 
+  it("the number was wrong and the owner is asked again: the words of whoever was asked first answer no more", async () => {
+    const w = await make("nham_hoi_lai");
+    const { A, listing } = await owner(w, Q);
+    await age(w, DAY);
+    await find(w, A, Q, "x");
+    await says(w, "x", "Chào sàn");
+    await poll(w);
+    const first = await askedIn(w, await ask(w, listing, A));
+    await says(w, "x", "Nhầm số rồi em");
+    await phones(w, A, [P]);
+    await find(w, A, P, "u");
+    await says(w, "u", "Chào em");
+    await poll(w);
+    const again = await askedIn(w, await ask(w, listing, A));
+    expect(again, "the scene: the second question went to somebody else").not.toBe(first);
+    expect(await lock(w, "LA", first), "the scene").toMatchObject({ unsure: "number-changed" });
+    expect
+      .soft(await markOf(w, listing), "words of a wrong number told as the owner's")
+      .toMatchObject({ kind: "replied", reply: { text: "Chào em" } });
+    await says(w, "x", "Nhà này bán rồi");
+    expect
+      .soft(await markOf(w, listing), "words of a wrong number told as the owner's")
+      .toMatchObject({ kind: "replied", reply: { text: "Chào em" } });
+    await says(w, "u", "Còn em nhé");
+    await says(w, "x", "Đừng nhắn nữa");
+    expect
+      .soft(await markOf(w, listing), "words of a wrong number told as the owner's")
+      .toMatchObject({ kind: "replied", reply: { text: "Còn em nhé" } });
+  });
+
+  it("the number was wrong and the owner is found: their words come before those of whoever was asked, asked again or not", async () => {
+    const w = await make("nham_tim_ra");
+    const { A, listing } = await owner(w, Q);
+    await age(w, DAY);
+    await find(w, A, Q, "x");
+    await says(w, "x", "Chào sàn");
+    await poll(w);
+    await ask(w, listing, A);
+    await phones(w, A, [P]);
+    await says(w, "x", "Nhầm số rồi em");
+    expect
+      .soft(await markOf(w, listing), "whoever was asked, and nobody else is known: not told")
+      .toMatchObject({ kind: "replied", reply: { text: "Nhầm số rồi em" } });
+    await find(w, A, P, "u");
+    expect
+      .soft(await markOf(w, listing), "words of a wrong number told as the owner's")
+      .toMatchObject({ kind: "waiting" });
+    await says(w, "u", "Còn em nhé");
+    await says(w, "x", "Đừng nhắn nữa");
+    expect
+      .soft(await markOf(w, listing), "words of a wrong number told as the owner's")
+      .toMatchObject({ kind: "replied", reply: { text: "Còn em nhé" } });
+  });
+
+  it("who is certain on the former account, and who is in doubt since a merge was undone: the record opens the first", async () => {
+    const w = await make("tach_ra");
+    const { A } = await owner(w, Q);
+    await age(w, DAY);
+    await find(w, A, Q, "x");
+    await says(w, "x", "Chào sàn");
+    await age(w, DAY);
+    await disconnect(w);
+    await connect(w, HASH_2);
+    await find(w, A, Q, "x2");
+    await says(w, "x2", "Chào em", HASH_2);
+    const [x, x2] = [await conversationOf(w, "x"), await conversationOf(w, "x2")];
+    // As the database writes it when one of two merged contacts is taken away, and the number was typed later.
+    await w.db.owner.query("update conversations set left_merge_at = '2020-01-01' where id = $1", [
+      x2.id,
+    ]);
+    expect(await lock(w, "LA", x2.id as string), "the scene").toMatchObject({ why: "merged-late" });
+    expect(
+      (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+      "the record opened on somebody in doubt",
+    ).toEqual({ talks: [{ contactId: A, conversationId: x.id }] });
+  });
+
+  it("the wrong number on one account and the owner on the other: the record and the page of contacts open the owner", async () => {
+    const w = await make("nham_hai_tk");
+    const A = await contact(w, [Q, P]);
+    const listing = await unit(w, "LA", A);
+    await ownSide(w);
+    await age(w, DAY);
+    await find(w, A, Q, "x");
+    await says(w, "x", "Chào sàn");
+    await disconnect(w);
+    await connect(w, HASH_2);
+    await find(w, A, P, "b");
+    await says(w, "b", "Ai đấy", HASH_2);
+    await phones(w, A, [Q]);
+    await says(w, "b", "Nhà này bán rồi", HASH_2);
+    const [x, b] = [await conversationOf(w, "x"), await conversationOf(w, "b")];
+    expect(await lock(w, "LA", b.id as string), "the scene").toMatchObject({
+      unsure: "number-changed",
+    });
+    await poll(w);
+    expect.soft((await open(w, listing, A)).talk.conversationId, "the drawer").toBe(x.id);
+    expect
+      .soft(
+        (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+        "the record opened on a wrong number",
+      )
+      .toEqual({ talks: [{ contactId: A, conversationId: x.id }] });
+    expect(
+      (await as(w, "LA", (c) => readZaloPeople(c)))!.talks![A],
+      "the page of contacts opened on a wrong number",
+    ).toBe(x.id);
+  });
+
   it("merged after the brokerage changed its account: the record and the drawer stay with the owner", async () => {
     const w = await make("doi_roi_gop");
     const { A, listing } = await owner(w, Q);
@@ -439,13 +554,20 @@ describe("moi ket ban va gui tin", () => {
     const known = people?.relations?.[contactId];
     return known?.known === "person" ? known.conversationId : known?.known;
   };
+  /** As the block of a person looks up: what the network says of whoever it shows is kept. */
+  const shows = async (w: World, contactId: string, phone: string, user: string) => {
+    await poll(w, ABLE);
+    await look(w, "LA", contactId, phone, saw(user, "none"));
+  };
   const SHUT = { send: "locked", invite: "locked" };
 
   it("neither goes to whoever a call set aside, though the owner's number shows them again", async () => {
     const w = await make("tim_lai");
     const { A, real, old } = await setAside(w);
     expect.soft(await doors(w, old), "reached somebody set aside").toEqual(SHUT);
-    await find(w, A, Q, "cu");
+    await shows(w, A, Q, "x");
+    await age(w, DAY);
+    await shows(w, A, Q, "cu");
     expect.soft(await doors(w, old), "reached somebody set aside").toEqual(SHUT);
     expect.soft(await offered(w, A), "offers to invite somebody set aside").toBe(real);
     expect.soft((await doors(w, real)).invite, "the owner cannot be invited").toBe("invited");
