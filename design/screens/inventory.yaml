@@ -34,10 +34,24 @@ nut:
   - removeListingPhoto
   - viewInternalPhotos
   - createShareLink
+  - findOwnerOnZalo
+  - sendFriendInvitation
 mo_san: [saveView]
 nut_chung: [Chép đường dẫn, Lọc, Hiển thị, Toàn màn hình, Ghim, Trước, Sau, Đóng]
 hien:
-  [Listing, Unit, PendingUnit, ListingOwner, SavedView, ImportRun, ListingPhoto, ShareLink, Contact]
+  [
+    Listing,
+    Unit,
+    PendingUnit,
+    ListingOwner,
+    SavedView,
+    ImportRun,
+    ListingPhoto,
+    ShareLink,
+    Contact,
+    Conversation,
+    MessagingRelation,
+  ]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).
 # The unit record's states (VP10 slice 2, design/patterns/ho-so-can.md; the state table of
@@ -113,6 +127,31 @@ states:
   - da-keo
   # The keeper column filtered to the units nobody keeps (row BH-6, _acceptance/bang-hang-loc-nguoi-giu/design.md §4).
   - loc-nguoi-giu
+  # An owner on Zalo and the invitation to be friends (row ZL-4, the state table of
+  # _acceptance/so-co-zalo-va-ket-ban/design.md).
+  - zalo-not-connected
+  - zalo-ready
+  - zalo-short-number
+  - zalo-looking
+  - zalo-found
+  - zalo-found-before
+  - zalo-friend
+  - zalo-asked-us
+  - zalo-other-contact
+  - zalo-not-found
+  - zalo-look-failed
+  - zalo-look-full
+  - zalo-expired
+  - zalo-greeting
+  - zalo-greeting-wrong
+  - zalo-inviting
+  - zalo-invited
+  - zalo-invited-long-ago
+  - zalo-not-gone
+  - zalo-invite-full
+  - zalo-unclear
+  - zalo-still-unclear
+  - zalo-number-changed
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

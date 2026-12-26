@@ -1,0 +1,143 @@
+// Row ZL-4 (so-co-zalo-va-ket-ban, AC-8, eval E8), migration 073: what a number and a lookup leave behind. The tables are
+// found in the catalogue, so one added later is scanned too, and what 073 added is on a list written beforehand.
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { dropWorld, type World } from "./bang-quyen-world";
+import {
+  contact,
+  conversationOf,
+  inbox,
+  look,
+  lookUp,
+  one,
+  phones,
+  poll,
+  pass,
+  readTask,
+  rows,
+  saw,
+  settle,
+  talk,
+  unit,
+} from "./hop-thu-world";
+
+const ONE = "0900000001";
+const TWO = "0900000002";
+const LATER = 16 * 60;
+
+let w: World | undefined;
+afterEach(async () => {
+  if (w) await dropWorld(w);
+  w = undefined;
+});
+
+/** The tables of the connection and of the inbox, as the database lists them. */
+const tablesOf = async (w: World) =>
+  (
+    await rows<{ t: string }>(
+      w,
+      `select table_name::text as t from information_schema.tables
+        where table_schema = 'public' and (table_name like 'messaging%' or table_name like 'conversation%') order by 1`,
+    )
+  ).map((r) => r.t);
+/** The tables where a row holds these words, whatever the column. */
+async function holding(w: World, words: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const table of await tablesOf(w))
+    if ((await rows(w, `select 1 from ${table} t where t::text like '%' || $1 || '%'`, [words]))[0])
+      found.push(table);
+  return found;
+}
+
+describe("con lai gi sau 16 phut", () => {
+  it("a number taken off an owner who has a conversation: nowhere, while the conversation stays", async () => {
+    w = await inbox("bo_so");
+    const e = await contact(w, [ONE, TWO]);
+    await unit(w, "LA", e);
+    await look(w, "LA", e, ONE, saw("u1", "none"));
+    expect(await holding(w, ONE.slice(1)), "nothing held it: the scan proves nothing").toContain(
+      "messaging_tasks",
+    );
+    await phones(w, e, [TWO]);
+    await pass(w, LATER);
+    await poll(w);
+    expect(await holding(w, ONE.slice(1))).toEqual([]);
+    expect((await conversationOf(w, "u1")).contact_id).toBe(e);
+  });
+
+  it("a typed number nobody saved: neither the number nor the person", async () => {
+    w = await inbox("khong_luu");
+    const listing = await unit(w, "LA", await contact(w, [TWO]));
+    const { taskId } = await lookUp(w, "LA", ONE, { listingId: listing, card: true });
+    await settle(w, taskId, saw("nguoi-la", "none"));
+    await readTask(w, "LA", taskId);
+    expect(await holding(w, ONE.slice(1))).toContain("messaging_tasks");
+    expect(await holding(w, "nguoi-la")).not.toEqual([]);
+    await pass(w, LATER);
+    await poll(w);
+    expect(await holding(w, ONE.slice(1))).toEqual([]);
+    expect(await holding(w, "nguoi-la")).toEqual([]);
+  });
+});
+
+describe("cot them boi 073", () => {
+  it("the inbox's tables gain one column, of contact ids only; no column holds a number", async () => {
+    w = await inbox("cot_073");
+    await talk(w);
+    const { type } = await one<{ type: string }>(
+      w,
+      `select format_type(atttypid, atttypmod) as type from pg_attribute
+        where attrelid = 'public.conversations'::regclass and attname = 'earlier_contact_ids'`,
+    );
+    expect(type).toBe("uuid[]");
+    const columns = await rows<{ c: string }>(
+      w,
+      `select table_name || '.' || column_name as c from information_schema.columns
+        where table_schema = 'public' and table_name like 'conversation%' order by 1`,
+    );
+    // Those of 072, read from its two tables, and the one 073 adds.
+    expect(columns.map((r) => r.c)).toEqual([
+      "conversation_entries.arrived_at",
+      "conversation_entries.author_name",
+      "conversation_entries.author_user_id",
+      "conversation_entries.body",
+      "conversation_entries.company_id",
+      "conversation_entries.conversation_id",
+      "conversation_entries.cut",
+      "conversation_entries.delivery",
+      "conversation_entries.id",
+      "conversation_entries.kind",
+      "conversation_entries.message_ref",
+      "conversation_entries.request_id",
+      "conversation_entries.seq",
+      "conversation_entries.text",
+      "conversation_entries.why",
+      "conversation_entries.wrote_at",
+      "conversations.account",
+      "conversations.channel_id",
+      "conversations.company_id",
+      "conversations.contact_id",
+      "conversations.earlier_contact_ids",
+      "conversations.id",
+      "conversations.last_delivered_seq",
+      "conversations.last_entry_at",
+      "conversations.last_in_seq",
+      "conversations.phone_changed_at",
+      "conversations.started_at",
+      "conversations.status",
+      "conversations.zalo_user",
+    ]);
+    const numbers = await rows<{ c: string }>(
+      w,
+      `select table_name || '.' || column_name as c from information_schema.columns
+        where table_schema = 'public' and (table_name like 'messaging%' or table_name like 'conversation%')
+          and column_name like '%phone%' order by 1`,
+    );
+    expect(numbers.map((r) => r.c)).toEqual([
+      "conversations.phone_changed_at",
+      "messaging_tasks.phone",
+    ]);
+  });
+});

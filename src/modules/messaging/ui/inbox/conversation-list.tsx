@@ -24,6 +24,7 @@ import {
   unitsLine,
 } from "./copy";
 import { Face } from "./face";
+import { InviteRow, useIsPerson, useKnownSentence, useLooksAgain } from "./invite";
 import { FindButton, FindStatus, type Lookups, type Search } from "./lookup";
 import { Notice } from "./notice";
 
@@ -61,7 +62,8 @@ export function matching(
 }
 
 /** Always names the conversation: a contact can have several, and which one is the newest changes. */
-export const conversationHref = (row: ConversationRow) =>
+export type Named = Pick<ConversationRow, "id" | "contactId">;
+export const conversationHref = (row: Named) =>
   `/inbox/${encodeURIComponent(row.contactId)}?conversation=${row.id}`;
 
 export function ConversationList({
@@ -75,7 +77,7 @@ export function ConversationList({
   now: Date;
   /** The conversation that is open. */
   active: string | null;
-  onOpen: (row: ConversationRow) => void;
+  onOpen: (row: Named) => void;
   lookups: Lookups;
 }) {
   const [card, setCard] = useState<Card>("open");
@@ -161,6 +163,7 @@ export function ConversationList({
                   talking={talking}
                   more={mayBeHeld(inbox, owner)}
                   onFind={() => void lookups.lookUp(owner.contactId, owner.phones)}
+                  onInvite={(id) => onOpen({ contactId: owner.contactId, id })}
                 />
               ))}
             </ul>
@@ -268,6 +271,7 @@ function OwnerRow({
   talking,
   more,
   onFind,
+  onInvite,
 }: {
   owner: Owner;
   search: Search;
@@ -277,17 +281,28 @@ function OwnerRow({
   /** Another number is worth a lookup though they were found. */
   more: boolean;
   onFind: () => void;
+  /** To the conversation where their invitation is written. */
+  onInvite: (conversationId: string) => void;
 }) {
+  const known = useKnownSentence(owner.contactId);
+  const invitable = useIsPerson(owner.contactId) && !talking;
+  const looksAgain = useLooksAgain(owner.contactId) && invitable;
   const found = owner.found || search.end === "found";
-  const offered = canFind && (!found || more) && owner.phones > 0;
+  const offered = canFind && (!found || more) && owner.phones > 0 && !looksAgain;
+  // What a press came to is said before what was known already: it may be about another of their numbers.
+  const told = search.end !== undefined && search.end !== "found";
   const instead =
-    found && !talking
-      ? INBOX_COPY.foundSilent
+    found && !talking && !told
+      ? invitable
+        ? undefined
+        : INBOX_COPY.foundSilent
       : owner.phones === 0
         ? INBOX_COPY.noPhone
-        : undefined;
+        : search.end
+          ? undefined
+          : known;
   return (
-    <li className="flex flex-col gap-1 px-3 py-2 text-sm">
+    <li data-owner={owner.contactId} className="flex flex-col gap-1 px-3 py-2 text-sm">
       <div className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium" title={owner.name}>
@@ -299,6 +314,7 @@ function OwnerRow({
         </span>
         {offered ? <FindButton search={search} onFind={onFind} /> : null}
       </div>
+      {invitable ? <InviteRow owner={owner} onInvite={onInvite} /> : null}
       <FindStatus search={search} phones={owner.phones} offered={offered} instead={instead} />
     </li>
   );

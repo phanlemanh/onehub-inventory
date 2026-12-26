@@ -187,3 +187,11 @@ export async function sessionMemberName(client: DbClient): Promise<string | null
   const row = rows[0] as { name: string } | undefined;
   return row?.name ?? null;
 }
+
+/** The name of the session's own company, inside a transaction opened with withCompany. */
+export async function sessionCompanyName(client: DbClient): Promise<string | null> {
+  const { rows } = await client.query(
+    "select name from companies where id = app.current_company_id()",
+  );
+  return (rows[0] as { name: string } | undefined)?.name ?? null;
+}

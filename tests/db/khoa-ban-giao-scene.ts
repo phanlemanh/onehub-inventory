@@ -170,7 +170,7 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
     await o.query<{ id: string }>(
       `insert into messaging_channels (company_id, state, connected_by, connected_at, service_seen_at, generation,
                                        account, account_generation, account_since, can)
-       values ($1, 'connected', $2, now(), now(), 1, 'tk-a', 1, now(), '{send-text,find-user}') returning id`,
+       values ($1, 'connected', $2, now(), now(), 1, 'tk-a', 1, now(), '{send-text,find-user,ask-friend}') returning id`,
       [w.A, w.id.CA],
     )
   ).rows[0]!.id;
@@ -467,6 +467,13 @@ export const DOORS: Record<string, Door> = {
     sql: `select 1 from app.messaging_place_task(jsonb_build_object('kind', 'find-user', 'contactId', $1::uuid,
             'phone', '0900000011', 'requestId', gen_random_uuid())) a where a ? 'taskId'`,
     params: (s) => [s.contacts[0]],
+    seeded: true,
+  },
+  // Row ZL-4 (migration 073): the same door, asking the owner of that conversation to be friends.
+  sendFriendInvitation: {
+    sql: `select 1 from app.messaging_place_task(jsonb_build_object('kind', 'ask-friend', 'conversationId', $1::uuid,
+            'greeting', 'Chào anh/chị', 'requestId', gen_random_uuid())) a where a ? 'taskId'`,
+    params: (s) => [s.talk],
     seeded: true,
   },
 };
