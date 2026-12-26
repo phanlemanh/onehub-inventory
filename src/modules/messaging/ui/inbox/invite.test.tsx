@@ -380,8 +380,11 @@ describe("in the conversation", () => {
     answers["GET /inbox/a"] = talk("talk-y");
     await again();
     await again();
-    expect(greeting()!.value).toBe("Chào chị X");
-    expect(foot().getByText(NONE)).toBeTruthy();
+    // Then the other person writes: the talk is about them, the box is not.
+    answers["GET /inbox/a"] = talk("talk-y", [CAME]);
+    await again();
+    expect(greeting()!.value, "receiver changed while writing").toBe("Chào chị X");
+    expect(foot().getByText(NONE), "receiver changed while writing").toBeTruthy();
     await press(SEND);
     expect(door.to("POST /invitations")[0]!.body).toMatchObject({
       conversationId: "talk-x",

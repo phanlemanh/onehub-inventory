@@ -328,15 +328,6 @@ relations:
     lifecycle: { via: ConversationEntry }
 
   - from: ConversationEntry
-    name: asks_about
-    to: Listing
-    cardinality: many-to-one
-    description: >-
-      The unit a message to an owner asks about (row ZL-5), written with the message and never changed. A message of the owner
-      points at none: Zalo does not say what it is about.
-    lifecycle: { via: ConversationEntry }
-
-  - from: ConversationEntry
     name: sent_by
     to: MessagingTask
     cardinality: one-to-one

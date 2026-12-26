@@ -13,6 +13,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { standing, type RelationView, type ZaloPeople } from "@/modules/messaging/relation";
 import { readRelations, readZaloPeople } from "@/modules/messaging/relation-store";
+import { sampleZaloPeople } from "@/modules/messaging/sample";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import {
@@ -25,8 +26,10 @@ import {
   conversationOf,
   DAY,
   disconnect,
+  disown,
   HASH_2,
   inbox,
+  inboxWorld,
   invite,
   look,
   lookUp,
@@ -101,6 +104,22 @@ const door = (w: World, who: Person) => {
     const res = await h.relation(new Request("http://127.0.0.1/x"), contactId);
     return { status: res.status, body: (await res.json()) as unknown };
   };
+};
+/** One press behind the route, as the page sends it: the status, and what is answered. */
+const pressed = async (
+  w: World,
+  who: Person,
+  what: "invite" | "lookContact" | "lookNumber",
+  body: object,
+) => {
+  const res = await handlers(w, who)[what](
+    new Request("http://127.0.0.1/x", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requestId: randomUUID(), ...body }),
+    }),
+  );
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 };
 /** The button of the block and the door of invitations say the same of this owner. */
 const agree = async (w: World, view: RelationView) => {
@@ -218,6 +237,71 @@ describe("dau cua tung chu nha", () => {
     await bring(w, await message(w, "u1", "Căn này còn không?"));
     expect(await viewOf(w, id)).toMatchObject({ talked: true });
     await agree(w, quiet);
+  });
+});
+
+describe("moi loi toi mot tinh trang, mot cau tra loi", () => {
+  // The browser opens one way to each state (tests/e2e/ket-ban-trang-thai.ts), on the sample company. The door answers
+  // every other way with the very same body, and that is the body the sample gives the screens: only the ids and the
+  // times are its own.
+  const answered = async (w: World, id: string, who: Person) => {
+    const { status, body } = await door(w, who)(id);
+    expect(status).toBe(200);
+    const { relation } = body as { relation: RelationView };
+    return { ...relation, ...(relation.conversationId && { conversationId: "a talk" }) };
+  };
+  const onScreen = (state: string, talk?: string) => {
+    const shown = sampleZaloPeople(state, ["x"])!.relations!["x"]!;
+    return { ...shown, ...(talk && { conversationId: talk }) };
+  };
+
+  it("seen, and nobody knows whether they are a friend: found by the inbox, told by Zalo, the page closed", async () => {
+    const w = await make("ba_loi_chua_ro");
+    const byInbox = await owner(w, 1);
+    await recognise(w, "LA", byInbox, number(1), "u1");
+
+    const wrote = await owner(w, 2);
+    await bring(w, await message(w, "u2", "Căn này còn không?"));
+    await rows(
+      w,
+      `insert into messaging_tasks (company_id, channel_id, account, kind, zalo_user)
+       select company_id, channel_id, account, 'read-profile', zalo_user from conversations
+        where zalo_user = 'u2' and not exists (select from messaging_tasks where kind = 'read-profile')`,
+    );
+    const { id: profile } = await one<{ id: string }>(
+      w,
+      "select id from messaging_tasks where kind = 'read-profile'",
+    );
+    await settle(w, profile, { outcome: "done", kind: "read-profile", phone: number(2) });
+
+    const closed = await owner(w, 3);
+    await look(w, "LA", closed, number(3), saw("u3", "none"), { read: false });
+
+    const quiet = onScreen("unknown", "a talk");
+    expect(quiet).toMatchObject({ known: "person", relation: "unknown", talked: false });
+    expect(await answered(w, byInbox, "LA"), "found by the inbox").toEqual(quiet);
+    expect(await answered(w, closed, "LA"), "the page was closed").toEqual(quiet);
+    // They wrote, so there is a talk: the one difference, and the same words on the two records.
+    expect(await answered(w, wrote, "LA"), "told by Zalo").toEqual({ ...quiet, talked: true });
+  });
+
+  it("the person is somebody else's: three ways, one body, and not whose", async () => {
+    const taken = onScreen("other-contact");
+    for (const [n, [way, held, looked]] of (
+      [
+        ["the other contact never had the number", undefined, 2],
+        ["the other contact went to a second number, the person to a third", 2, 3],
+        ["the other contact took off this very number", 2, 1],
+      ] as const
+    ).entries()) {
+      const w = await make(`ba_loi_cua_nguoi_khac_${n}`);
+      const theirs = await owner(w, 1);
+      await look(w, "LA", theirs, number(1), saw("u1", "none"));
+      if (held) await phones(w, theirs, [number(held)]);
+      const mine = await owner(w, looked, "X");
+      await look(w, "X", mine, number(looked), saw("u1", "unknown"));
+      expect(await answered(w, mine, "X"), way).toEqual(taken);
+    }
   });
 });
 
@@ -339,6 +423,127 @@ describe("loi moi", () => {
   });
 });
 
+describe("qua cua that", () => {
+  const greeting = "Chào chị, em xin kết bạn ạ.";
+  const allInvitations = (w: World) =>
+    rows(w, "select 1 from messaging_tasks where kind = 'ask-friend'");
+
+  it.each([29, 30])("day %i after the invitation: refused, looked up again or not", async (day) => {
+    const w = await make(`cua_ngay_${day}`);
+    const { id, conversation } = await build(w, 1, "no mark", "none", "none");
+    const first = await pressed(w, "LA", "invite", { conversationId: conversation, greeting });
+    expect(first.status).toBe(200);
+    await settle(w, String(first.body["taskId"]), {
+      ...{ outcome: "done", kind: "ask-friend", now: "asked" },
+    });
+    await ago(w, conversation, day);
+    const press = () => pressed(w, "LA", "invite", { conversationId: conversation, greeting });
+    const early = await press();
+    expect(early.status, `day ${day}`).toBeGreaterThanOrEqual(400);
+    await look(w, "LA", id, number(1), saw("u1", "none"));
+    expect(await press(), `day ${day}, looked up again`).toEqual(early);
+    expect(await allInvitations(w), "two invitations").toHaveLength(1);
+  });
+
+  it.each<[Said, boolean]>([
+    ["none", true],
+    ["asked", false],
+  ])("day 31: refused until looked up again, and then Zalo says «%s»", async (says, may) => {
+    const w = await make(`cua_ngay_31_${says}`);
+    const { id, conversation } = await build(w, 1, "no mark", "none", "none");
+    const press = () => pressed(w, "LA", "invite", { conversationId: conversation, greeting });
+    await settle(w, String((await press()).body["taskId"]), {
+      ...{ outcome: "done", kind: "ask-friend", now: "asked" },
+    });
+    await ago(w, conversation, 31);
+    expect((await press()).status, "not looked up again").toBeGreaterThanOrEqual(400);
+    await look(w, "LA", id, number(1), saw("u1", says));
+    const { status } = await press();
+    if (may) expect(status).toBe(200);
+    else expect(status).toBeGreaterThanOrEqual(400);
+    expect(await allInvitations(w)).toHaveLength(may ? 2 : 1);
+  });
+
+  it("nothing written, blanks, 151 letters: refused, and nothing is placed", async () => {
+    const w = await make("cua_loi_chao");
+    const { conversation } = await build(w, 1, "no mark", "none", "none");
+    for (const text of ["", "   ", "a".repeat(151)]) {
+      const { status } = await pressed(w, "LA", "invite", {
+        ...{ conversationId: conversation, greeting: text },
+      });
+      expect(status, `«${text.slice(0, 4)}»`).toBe(400);
+    }
+    expect(await allInvitations(w)).toEqual([]);
+  });
+
+  it("the same press twice is one invitation; the 21st of the day is refused", async () => {
+    const w = await make("cua_lan_21");
+    const { conversation } = await build(w, 1, "no mark", "none", "none");
+    const other = await build(w, 2, "no mark", "none", "none");
+    const body = { requestId: randomUUID(), conversationId: conversation, greeting };
+    const [a, b] = await Promise.all([1, 2].map(() => pressed(w, "LA", "invite", body)));
+    expect(b).toEqual(a);
+    expect(a!.status).toBe(200);
+    expect(await allInvitations(w), "two invitations").toHaveLength(1);
+    await w.db.owner.query(
+      `insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, state, ended_at)
+       select $1, c.id, 'x', 'ask-friend', $2, gen_random_uuid(), 'done', now()
+         from messaging_channels c, generate_series(1, 19) where c.company_id = $1`,
+      [w.A, w.id.X],
+    );
+    const over = await pressed(w, "LA", "invite", {
+      ...{ conversationId: other.conversation, greeting },
+    });
+    expect(over.status, "21st invitation placed").toBeGreaterThanOrEqual(400);
+    expect(await allInvitations(w), "21st invitation placed").toHaveLength(20);
+  });
+
+  it("a brokerage that never connected: the three doors refuse, and no task is written", async () => {
+    const w = await inboxWorld("ket_ban_api_chua_tung_noi");
+    worlds.push(w);
+    const id = await contact(w, [number(1)]);
+    const listingId = await unit(w, "LA", id);
+    for (const [what, body] of [
+      ["lookContact", { contactId: id }],
+      ["lookNumber", { listingId, phone: number(2) }],
+      ["invite", { conversationId: randomUUID(), greeting }],
+    ] as const) {
+      const answer = await pressed(w, "LA", what, body);
+      expect(answer.status, what).toBeGreaterThanOrEqual(400);
+      expect(answer.body["taskId"], what).toBeUndefined();
+    }
+    expect(await rows(w, "select 1 from messaging_tasks")).toEqual([]);
+  });
+
+  it("not an owner of a unit one keeps — a buyer, a contact who owns nothing, a former owner, a colleague's: refused, and nothing of Zalo is answered", async () => {
+    const w = await make("cua_bon_loai");
+    const buyer = await contact(w, [number(1)]);
+    const nobodys = await contact(w, [number(2)]);
+    const former = await contact(w, [number(3)]);
+    await unit(w, "LA", former);
+    await look(w, "LA", former, number(3), saw("u3", "none"));
+    const { id: was } = await conversationOf(w, "u3");
+    await disown(w, former);
+    const theirs = await owner(w, 4, "X");
+    await look(w, "X", theirs, number(4), saw("u4", "none"));
+    const { id: talk } = await conversationOf(w, "u4");
+    const before = (await rows(w, "select 1 from messaging_tasks")).length;
+    for (const contactId of [buyer, nobodys, former, theirs]) {
+      expect(await pressed(w, "LA", "lookContact", { contactId })).toEqual({
+        ...{ status: 403, body: { error: "forbidden" } },
+      });
+      expect(await door(w, "LA")(contactId)).toEqual({
+        ...{ status: 403, body: { error: "forbidden" } },
+      });
+    }
+    for (const conversationId of [was, talk])
+      expect(await pressed(w, "LA", "invite", { conversationId, greeting })).toEqual({
+        ...{ status: 403, body: { error: "forbidden" } },
+      });
+    expect(await rows(w, "select 1 from messaging_tasks")).toHaveLength(before);
+  });
+});
+
 describe("ai doc duoc gi", () => {
   it("a list names a colleague's owner, a buyer and another company's: only one's own are answered", async () => {
     const w = await make("chi_cua_minh");
@@ -415,9 +620,26 @@ describe("ai doc duoc gi", () => {
     const now = await read(w);
     expect(Object.values(now).map((v) => v.known)).toEqual(["never", "never"]);
     expect(Object.keys(now).sort()).toEqual([id, missing].sort());
+    // The first account again: what was known on it is back, for the one found and for the one nobody found.
+    await disconnect(w);
+    await connect(w);
+    await poll(w, { ...ABLE, accounts: [await accountOf(w)] });
+    expect(await viewOf(w, id), "not back with the old account").toMatchObject({
+      ...{ known: "person", relation: "friend" },
+    });
+    expect(await viewOf(w, missing), "not back with the old account").toMatchObject({
+      known: "not-found",
+    });
+    // Nobody was found by the number the owner had: with another number, nobody has looked yet.
+    await phones(w, missing, [number(9)]);
+    expect(await viewOf(w, missing)).toMatchObject({ known: "never" });
   });
 });
 
+/**
+ * Both services are played by this test, on Postgres: what is held here is what the product keeps and answers for each of the
+ * two. That the real service keeps two accounts apart is a test of row ZL-1.
+ */
 describe("hai san cung mot so", () => {
   /** What a press in B comes to: its own channel, its own service, the same person on the same network. */
   async function inB(w: World) {

@@ -49,7 +49,12 @@ const WIDE = "(min-width: 80rem)";
 
 /** With other drafts there is another person, another company, or nobody: nothing of the screen before stays. */
 export function InboxScreen({ me }: { me: string }) {
-  return <Inbox key={useDrafts().id} me={me} />;
+  // Around all of it: «Gửi», «Gửi lại», and what is pressed on the way to them (second-press.ts).
+  return (
+    <div className="contents" data-sends-out>
+      <Inbox key={useDrafts().id} me={me} />
+    </div>
+  );
 }
 
 function Inbox({ me }: { me: string }) {

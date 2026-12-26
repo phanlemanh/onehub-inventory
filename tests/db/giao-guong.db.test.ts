@@ -1,4 +1,4 @@
-// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 078 is there for nothing. Company B is a mirror of
+// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 077 is there for nothing. Company B is a mirror of
 // company A (giao-guong-world.ts); A is asked everything before the mirror is there and after, and then once more without each of the
 // conditions, one at a time.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -38,7 +38,6 @@ import {
   poll,
   rows,
   saw,
-  send,
   talk,
   unit,
 } from "./hop-thu-world";
@@ -133,9 +132,6 @@ async function scene() {
   const asked = await askFriend(w, "TL", conversation);
   expect(asked).toEqual({ taskId: expect.any(String) });
   const waits = await lookUp(w, "TL", N1);
-  // LA asked about the unit (row ZL-5).
-  const about = await send(w, "LA", conversation, "x", { listingId: listing });
-  expect(about.entryId).toBeDefined();
   // Two look at it now, one looked long ago; the old stranger's line is past its days.
   for (const who of ["TL", "LA", "X"] as const)
     await ask(w, who, "select app.messaging_here($1)", [conversation]);
@@ -211,7 +207,6 @@ async function scene() {
       own: own.id,
     },
     listings: { listing, free },
-    questions: { about: about.entryId! },
   };
 }
 
@@ -240,7 +235,6 @@ const BESIDE_AN_ID: Record<string, string> = {
   "mark_same_number_for_erase #7": "c.id = coalesce(v.contact_id, v.saved_contact)",
   "mark_same_number_for_erase #8": "v.earlier_contact_ids && v_chain",
   "mark_same_number_for_erase #9": "x.id = any (v_marked)",
-  "messaging_ask_refusal #1": "o.listing_id = l.id",
   "messaging_assign #3": "e.id = v_talk.assignment",
   "messaging_calls #1":
     "e.owner_contact_id in (select s.side from app.messaging_sides(p_company, p_contact) s)",
@@ -261,17 +255,10 @@ const BESIDE_AN_ID: Record<string, string> = {
   "messaging_follow_contact #20": "t.contact_id = new.id",
   "messaging_judge #1": "j.contact_id = about",
   "messaging_number_withheld #1": "o.contact_id = n.contact_id",
-  "messaging_may_go_first #1": "o.contact_id = v.contact_id",
-  "messaging_may_go_first #2": "l.id = o.listing_id",
-  // The message of the task; that it stands in this very conversation is asked a few words further on.
-  "messaging_may_go_first #5": "e.id = t.entry_id",
-  // The conversation only names the contact here, and messaging_ask_refusal and messaging_refusal both ask for the brokerage again.
-  "messaging_may_send #2": "v.id = p_conversation",
   "messaging_one_assignment #1": "v.contact_id = p_contact",
   "messaging_one_assignment #2": "e.id = v_last.assignment",
   "messaging_one_assignment #3": "v.contact_id = p_contact",
   "messaging_pointed #3": "c.id = app.messaging_kept(t.company_id, t.saved_contact)",
-  "messaging_place_task #5": "e.conversation_id = v_talk.id",
   "messaging_proven_sides #1": "j.contact_id = v_here",
   "messaging_refusal #1": "v.id = p_conversation",
   "messaging_right_holds #2": "v.id = p_conversation",
@@ -293,6 +280,34 @@ const TOGETHER = [
   // Whoever was removed with one of these numbers, looked for and then read.
   ["mark_same_number_for_erase #4", "mark_same_number_for_erase #6"],
 ];
+/**
+ * Conditions of a function that reads with the rights of whoever calls it: row security has left the other brokerage out of both
+ * tables before they are asked. `heldBelow` holds that reason; what it comes to is measured in giao-doc-mot-lan.db.test.ts, by
+ * somebody who keeps units in two brokerages.
+ */
+const HELD_BELOW: Record<string, string> = {
+  "my_owner_contacts #1": "o.company_id = app.current_company_id()",
+  "my_owner_contacts #2": "l.company_id = app.current_company_id()",
+};
+/** What is not as that reason says, in words. */
+async function heldBelow(): Promise<string[]> {
+  const [fn] = await rows<{ definer: boolean }>(
+    w,
+    "select prosecdef as definer from pg_proc where oid = 'app.my_owner_contacts'::regproc",
+  );
+  const tables = await rows<{ t: string; forced: boolean; own: boolean }>(
+    w,
+    `select c.relname as t, c.relrowsecurity and c.relforcerowsecurity as forced,
+            exists (select from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.cmd = 'SELECT'
+                       and p.permissive = 'PERMISSIVE' and p.qual = '(company_id = app.current_company_id())') as own
+       from pg_class c where c.oid in ('public.listing_owners'::regclass, 'public.listings'::regclass) order by 1`,
+  );
+  return [
+    ...(fn!.definer ? ["my_owner_contacts reads with the rights of its owner"] : []),
+    ...tables.filter((t) => !t.forced).map(({ t }) => `${t}: row security is not forced`),
+    ...tables.filter((t) => !t.own).map(({ t }) => `${t}: no rule leaves the other brokerage out`),
+  ];
+}
 /** Policies of tables the API role may not read at all: there is nobody to see them gone. */
 const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups"];
 
@@ -300,12 +315,39 @@ const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups
 const OFFSETS = [30, -900];
 
 describe("san kia la mot ban y het", () => {
+  it.each([
+    [
+      "alter function app.my_owner_contacts() security definer",
+      "my_owner_contacts reads with the rights of its owner",
+    ],
+    ["alter table listings no force row level security", "listings: row security is not forced"],
+    [
+      "alter table listing_owners no force row level security",
+      "listing_owners: row security is not forced",
+    ],
+    [
+      "alter policy listings_read on listings using (true)",
+      "listings: no rule leaves the other brokerage out",
+    ],
+    [
+      "alter policy listing_owners_read on listing_owners using (true)",
+      "listing_owners: no rule leaves the other brokerage out",
+    ],
+  ])("what stands under two conditions is seen gone: %s", async (sql, fault) => {
+    await undone(w, async () => {
+      await w.db.owner.query(sql);
+      expect(await heldBelow()).toEqual([fault]);
+    });
+    expect(await heldBelow()).toEqual([]);
+  });
+
   it("nothing of it is told to A or changed by A, and without any one condition something is", async () => {
-    const all = await conditions(w, /^07[4-9]_/);
+    const all = await conditions(w, /^07[4-7]_/);
     const names = all.map((c) => c.name);
     const known = [
       ...Object.keys(BESIDE_AN_ID),
       ...TOGETHER.flat(),
+      ...Object.keys(HELD_BELOW),
       ...NOBODY_READS.map((t) => `${t}_read #1`),
     ];
     expect(
@@ -324,6 +366,12 @@ describe("san kia la mot ban y het", () => {
       [NOBODY_READS],
     );
     expect(readable, "a policy nobody measures").toEqual([]);
+
+    expect(
+      all.filter((c) => c.name in HELD_BELOW).map((c) => [c.name, c.text]),
+      "not the conditions row security stands under",
+    ).toEqual(Object.entries(HELD_BELOW));
+    expect(await heldBelow(), "row security no longer answers before these").toEqual([]);
 
     const cuts = [
       ...all.filter((c) => !known.includes(c.name)).map((c) => ({ name: c.name, sql: without(c) })),

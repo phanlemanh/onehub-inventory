@@ -341,8 +341,6 @@ export interface ConversationEntry {
   numberId?: string;
   /** id of Contact */
   ownerContactId?: string;
-  /** On a message that goes out, the unit it asks about (row ZL-5); empty when it asks about none.; id of Listing */
-  listingId?: string;
   /** On a line of a call, whether somebody else stood at that owner then. */
   toldApart?: boolean;
   /** Where Zalo keeps the small size of a photo an owner sent. Never leaves the server. */

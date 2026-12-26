@@ -12,8 +12,13 @@ import {
   lookUp,
   MARK,
   NOT_FRIEND,
+  openContact,
+  panel,
   peopleWorld,
+  pressOnceRead,
+  result,
   SEND,
+  sendAsItIs,
   SOON,
 } from "./ket-ban-san";
 import { until } from "./zalo-san";
@@ -86,7 +91,7 @@ test("the greeting of the inbox: Enter and «Thôi» send nothing", async ({ pag
   await greeting(page).press("Enter");
   await greeting(page).fill(GREETING);
   await press(here, "Thôi");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }).click();
+  await pressOnceRead(page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }));
   await expect(greeting(page)).toHaveCount(0);
   expect(invitations(), "sent without a press on send").toEqual([]);
 });
@@ -103,6 +108,52 @@ test("the greeting of the inbox: a double press on send sends one invitation wit
     invitations().map((c) => [c["to"], c["greeting"]]),
     "the invitation of the inbox",
   ).toEqual([[who.user, GREETING]]);
+});
+
+test("the three places: one sentence in the box, a double press on «Kết bạn» sends nothing, and the words arrive letter for letter", async ({
+  page,
+}) => {
+  await at.owner.query("update companies set name = 'An Cư Mẫu' where id = $1", [at.w.companyId]);
+  const SENTENCE =
+    "Chào anh chị, em ở sàn An Cư Mẫu. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.";
+  const WORDS = "Chào chị ạ,\nem là đầu chủ 🙂, xin kết bạn để trao đổi về căn hộ. Đặng – ưỡẫ";
+  await signInWithCode(page, at.w.D.email);
+  const people = [await at.person(31), await at.person(32), await at.person(33)];
+  const [unit, contacts, inbox] = people as [Who, Who, Who];
+  const onUnit = async () => {
+    await lookUp(page, unit);
+    return result(page);
+  };
+  const inContacts = async () => {
+    await openContact(page, contacts.name);
+    await press(panel(page), LOOK);
+    await expect(result(page)).toContainText(NOT_FRIEND, SOON);
+    return result(page);
+  };
+  const inInbox = async () => {
+    const row = await find(page, inbox);
+    await press(row, LOOK);
+    await expect(row).toContainText(NOT_FRIEND, SEEN);
+    return row;
+  };
+  for (const [n, arrive] of [onUnit, inContacts, inInbox].entries()) {
+    const who = people[n]!;
+    const here = await arrive();
+    await here.getByRole("button", { name: INVITE, exact: true }).dblclick();
+    await expect(greeting(page), `the sentence of place ${n + 1}`).toHaveValue(SENTENCE);
+    await page.waitForTimeout(1_000);
+    expect(invitations(), "sent by a double press on «Kết bạn»").toHaveLength(n);
+    await greeting(page).fill(WORDS);
+    await page.getByRole("button", { name: SEND, exact: true }).dblclick();
+    const said = n === 2 ? talk(page, who) : result(page);
+    await expect(said).toContainText(MARK, SEEN);
+    expect(invitations(), "two invitations").toHaveLength(n + 1);
+    expect(invitations().at(-1), "greeting changed").toMatchObject({
+      ...{ to: who.user, greeting: WORDS },
+    });
+  }
+  // The words hold no code of a unit: the owner may have several.
+  expect(SENTENCE).not.toContain("MAU-");
 });
 
 test("a greeting begun and left for the list: «Kết bạn» goes back to the same words, and nothing was sent", async ({
@@ -128,7 +179,7 @@ test("invited on a unit: the one who did and a colleague read the same mark in t
   await lookUp(page, who);
   const row = await find(page, who);
   await press(row, INVITE);
-  await press(talk(page, who), SEND);
+  await sendAsItIs(talk(page, who));
   await expect(talk(page, who)).toContainText(MARK, SEEN);
   const colleague = await another(browser, page, at.w.E.email);
   for (const reader of [page, colleague]) {
@@ -155,7 +206,7 @@ test("the other ends: nobody found is said at once, an unclear one is looked up 
   await press(row, INVITE);
   const here = talk(page, who);
   at.w.zalo.answerNext("silence");
-  await press(here, SEND);
+  await sendAsItIs(here);
   await until(() => invitations().length === 1, "the invitation never went out");
   await at.w.pass(61);
   await expect(here, "unclear reported as not sent").toContainText(UNCLEAR, SEEN);

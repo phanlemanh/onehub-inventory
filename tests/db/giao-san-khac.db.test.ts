@@ -29,7 +29,7 @@ vi.mock("server-only", () => ({}));
 
 const DIR = "db/migrations";
 const SQL = readdirSync(DIR)
-  .filter((file) => /^0(7[4-9]|8[01])_.*\.sql$/.test(file))
+  .filter((file) => /^0(7[4-7]|8[01])_.*\.sql$/.test(file))
   .sort()
   .map((file) => readFileSync(`${DIR}/${file}`, "utf8").replace(/--.*$/gm, ""))
   .join("\n");
@@ -102,9 +102,9 @@ beforeAll(async () => {
     [w.A, conversation, w.id.TL, number, owner],
   );
   await o.query(
-    `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id, listing_id)
-     values ($1, $2, 'out', $3, '[Tên]', 'chuoi-hoi-ve-can', 'delivered', gen_random_uuid(), $4)`,
-    [w.A, conversation, w.id.LA, listing],
+    `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id)
+     values ($1, $2, 'out', $3, '[Tên]', 'chuoi-hoi-ve-can', 'delivered', gen_random_uuid())`,
+    [w.A, conversation, w.id.LA],
   );
   const { id: carrier } = await one<{ id: string }>(
     w,
@@ -288,8 +288,8 @@ describe("tung cot, tung bang", () => {
       "conversation_cards",
       "conversation_photos",
     ]);
-    // 19 of row ZL-3 and ZL-5; three on the photos of a unit and seven on a line of ZL-7.
-    expect(NEW_COLUMNS).toHaveLength(29);
+    // 18 of row ZL-3; three on the photos of a unit and seven on a line of ZL-7.
+    expect(NEW_COLUMNS).toHaveLength(28);
   });
 
   it("nothing is read and nothing is written, column by column", async () => {
@@ -519,11 +519,6 @@ describe("tung ham", () => {
       "select app.messaging_confirm($1, $2, $3) as r",
       () => [ids.conversation, ids.number, randomUUID()],
       "refused",
-    ],
-    messaging_may_send: [
-      "select app.messaging_may_send($1, $2) as r",
-      () => [ids.conversation, ids.listing],
-      [{ r: "unit-moved" }],
     ],
     photos_by_source: [
       "select * from app.photos_by_source($1::uuid[])",

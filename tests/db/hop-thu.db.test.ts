@@ -644,16 +644,12 @@ describe("vai cua dich vu", () => {
       // Row ZL-3: this one and app.messaging_people answer in a person's session only (giao-ai-thay.db.test.ts).
       "app.conversations_in_charge()",
       "app.current_company_id()",
-      // Row ZL-5 (migration 078): whether somebody still keeps a unit of this owner; yes or no, never a unit, a name or a number.
-      "app.messaging_ask_refusal(uuid,uuid,uuid,uuid)",
       // Of migration 064: it touches the codes of the service's own table.
       "app.messaging_clean_codes()",
       "app.messaging_contact_for_phone(uuid,text,uuid)",
       // Row ZL-4 (migration 073): the owner said yes on 25/12 (decision 0102).
       "app.messaging_contact_removed(uuid,uuid)",
       "app.messaging_kept(uuid,uuid,timestamp with time zone)",
-      // Row ZL-5 (migration 079): whether the person of the session, or who pressed a message that waits, may write first.
-      "app.messaging_may_go_first(uuid,uuid)",
       "app.messaging_numbers(uuid,uuid)",
       "app.messaging_people(uuid)",
       "app.messaging_pointed(uuid,uuid[])",

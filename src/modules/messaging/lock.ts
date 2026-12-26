@@ -30,11 +30,18 @@ export type LockView = {
   mayAddNumber?: true;
 };
 
+/** Not surely the owner: a call named somebody else, or a merge is still open. Nobody invites them, whether they wrote or not. */
+type Aside = { aside?: true };
+
 /** What app.conversation_lock answers for a locked conversation. */
-export type LockFacts = { why: string; find: boolean; call: "sure" | "no-sure-number" | null };
+export type LockFacts = Aside & {
+  why: string;
+  find: boolean;
+  call: "sure" | "no-sure-number" | null;
+};
 
 /** What it answers for an open one, when there is something to say: a reminder, or a claimed number that this person may look up. */
-export type OpenFacts = { reminder: string } | { why?: never; find: true };
+export type OpenFacts = Aside & { why?: never; reminder?: string; find?: true };
 
 /** What this person can do about it. A call comes only after every number was looked up, and nobody is sent to ask for a call that cannot be made. */
 export function lockView(

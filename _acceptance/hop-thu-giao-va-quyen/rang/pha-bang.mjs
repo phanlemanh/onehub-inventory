@@ -16,6 +16,7 @@ const GIVE = db("giao-cho-ai");
 const CELLS = db("giao-ma-tran");
 const SEND = db("giao-khoa");
 const FIND = db("giao-quyen-tim-moi");
+const ONCE = "tests/db/giao-doc-mot-lan.db.test.ts";
 const NUMBERS = db("giao-nguon-so");
 const LIFE = db("giao-chuyen-that");
 const DOORS = db("giao-cua");
@@ -159,6 +160,60 @@ export const BREAKS = [
   },
   {
     of: "E2",
+    name: "somebody a call set aside is invited all the same",
+    want: "somebody a call set aside was invited",
+    edits: [[fn("messaging_not_surely_owner"), "app.messaging_set_aside(p_talk, (p_talk).contact_id)", "false"]],
+    check: [FIND, "nobody invites them, and the owner is the one shown and invited"],
+  },
+  {
+    of: "E2",
+    name: "an invitation that waited goes to somebody a call set aside",
+    want: "an invitation reached somebody set aside",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "case when app.messaging_not_surely_owner(v_talk) then",
+        "case when p_task is null and app.messaging_not_surely_owner(v_talk) then",
+      ],
+    ],
+    check: [FIND, "an invitation that still waited is refused"],
+  },
+  {
+    of: "E2",
+    name: "a merge left open stops the invitation only of somebody who wrote",
+    want: "an invitation reached a person in doubt",
+    edits: [[fn("messaging_not_surely_owner"), "(select count(*) > 1 from app.messaging_sides(", "(p_talk).last_in_seq is not null and (select count(*) > 1 from app.messaging_sides("]],
+    check: [FIND, "nor one who never wrote"],
+  },
+  {
+    of: "E2",
+    name: "another Zalo account of the brokerage forgets the call",
+    want: "somebody a call set aside was invited",
+    edits: [[fn("messaging_not_surely_owner"), "k.told_apart and k.account <> (p_talk).account", "false"]],
+    check: [FIND, "the brokerage has another Zalo account now"],
+  },
+  {
+    of: "E2",
+    name: "the button is about whoever was found last, set aside or not",
+    want: "the button is about somebody set aside",
+    edits: [["src/modules/messaging/relation-store.ts", "coalesce(l.aside, false), s.locked", "s.locked"]],
+    check: [FIND, "and the owner's number shows them again: still not"],
+  },
+  {
+    of: "E2",
+    name: "refused for somebody set aside, the block goes on speaking of them",
+    want: "the block still speaks of whoever was set aside",
+    edits: [
+      [
+        "src/modules/messaging/ui/person/use-people.ts",
+        'if (why === "locked") return over(box.view, notGoneSentence(why));',
+        "",
+      ],
+    ],
+    check: ["src/modules/messaging/ui/person/use-people.test.tsx", "not surely the owner any more, at the press"],
+  },
+  {
+    of: "E2",
     name: "the page and the door of a lead read only what the keeper of a unit reads",
     want: "the page of a lead",
     edits: [["src/modules/messaging/relation-store.ts", "(select app.allowed('findOwnerOnZalo')) = 'company'", "false"]],
@@ -259,6 +314,77 @@ export const BREAKS = [
       ],
     ],
     check: [WHO, "each role reads what the table says"],
+  },
+  // Migration 077_tinh_mot_lan_luat_doc: the same rows as before, and a list asked for once.
+  {
+    of: "E2",
+    name: "the faster rule forgets the conversations of a removed contact",
+    want: "somebody reads or writes other rows than before",
+    edits: [
+      [
+        "policy conversations_read_by_permission on conversations",
+        "\n         and id <> all (array(select app.conversations_of_removed_contacts()))",
+        "",
+      ],
+    ],
+    check: [ONCE, "one row more or less"],
+  },
+  {
+    of: "E2",
+    name: "whose owners they are is asked again for every conversation",
+    want: "my_owner_contacts asked once more for each owner",
+    edits: [
+      [
+        "policy messaging_relations_read_by_permission on messaging_relations",
+        "conversation_id = any (array(\n                       select c.id from conversations c where c.contact_id = any (array(select app.my_owner_contacts()))))",
+        "conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))",
+      ],
+    ],
+    check: [ONCE, "when they were nearly empty"],
+  },
+  {
+    of: "E2",
+    name: "the owners of my units are joined to the units again",
+    want: "what is known of the owners: every unit asked again for every owner",
+    edits: [
+      [
+        fn("my_owner_contacts"),
+        `    from public.listing_owners o
+   where o.company_id = app.current_company_id() and o.removed_at is null
+     and o.listing_id = any (array(
+           select l.id from public.listings l
+            where l.company_id = app.current_company_id()
+              and l.list_agent_user_id::text = current_setting('app.user_id', true)));`,
+        `    from public.listings l
+    join public.listing_owners o on o.listing_id = l.id and o.company_id = l.company_id and o.removed_at is null
+   where l.company_id = app.current_company_id()
+     and l.list_agent_user_id::text = current_setting('app.user_id', true);`,
+      ],
+    ],
+    check: [ONCE, "when they were nearly empty"],
+  },
+  {
+    of: "E2",
+    name: "the units one keeps are joined to their owners again",
+    want: "every unit asked again for every owner",
+    edits: [
+      [
+        "src/modules/listings/kept-units.ts",
+        `with units as materialized (select \${ROW} from listings l where \${which}),
+          owners as materialized (
+            select o.listing_id::text as id, array_agg(distinct o.contact_id::text) as owners
+              from listing_owners o
+             where o.removed_at is null and o.listing_id = any (array(select u.id::uuid from units u))
+             group by o.listing_id)
+     select u.*, o.owners from units u join owners o on o.id = u.id`,
+        `select \${ROW}, array_agg(distinct o.contact_id::text) as owners
+       from listings l
+       join listing_owners o on o.listing_id = l.id and o.removed_at is null
+      where \${which}
+      group by l.id`,
+      ],
+    ],
+    check: [ONCE, "when they were nearly empty"],
   },
   {
     of: "E3",
@@ -397,8 +523,22 @@ export const BREAKS = [
     of: "E4",
     name: "a press says it has seen what the list did not show",
     want: "over what nobody saw",
-    edits: [[BOX, "void assign(to, assignment, before)", "void assign(to, talk.assignment, before)"]],
+    edits: [[BOX, "void assign(to, assignment, ", "void assign(to, talk.assignment, "]],
     check: [BOX_TEST, "read again while the list is open, another keeper"],
+  },
+  {
+    of: "E4",
+    name: "somebody who is locked keeps it when it is taken back",
+    want: "not taken back from somebody who is locked",
+    edits: [[BOX, "to ? to.userId === before?.userId : assignedTo === null", "to?.userId === before?.userId"]],
+    check: [BOX_TEST, "whoever it was given to may be locked and in charge no more"],
+  },
+  {
+    of: "E4",
+    name: "whoever is back after a removal cannot be given it",
+    want: "not given again to somebody who is back",
+    edits: [[BOX, "to ? to.userId === before?.userId : assignedTo === null", "(to?.userId ?? null) === assignedTo"]],
+    check: [BOX_TEST, "whoever was removed and invited again is given it anew"],
   },
   {
     of: "E4",
@@ -926,8 +1066,8 @@ export const BREAKS = [
     of: "E11",
     name: "a list agent has places",
     want: "places shown to a list agent",
-    edits: [[`${UI}/places.ts`, 'if (!mayAssign) return "mine";', ""]],
-    check: [`${UI}/places.test.ts`, "whoever may not assign has their own list only"],
+    edits: [["src/app/(app)/nav.ts", '          action: "assignConversation" as const,\n', ""]],
+    check: ["tests/nav-roles.test.tsx", "a list agent has the inbox and no column of places"],
   },
   {
     of: "E10",
@@ -985,6 +1125,65 @@ export const BREAKS = [
       ],
     ],
     check: [CALL, "gave the number of an owner nobody is found by"],
+  },
+  {
+    of: "E13",
+    name: "a press meant for another button says that somebody was called",
+    want: "confirmed by a press meant for another button",
+    edits: [["src/components/candidate/own-press.ts", "began - Math.max(words.at.current, button.at.current) < OWN_PRESS_MS", "began < 0"]],
+    check: [`${UI}/unlock.test.tsx`, "pressed as it comes up"],
+  },
+  {
+    of: "E13",
+    name: "a press counts from when it is let go",
+    want: "confirmed by a press meant for another button",
+    edits: [["src/components/candidate/own-press.ts", "const since = down.current ?? (e.detail > 0 ? began(e) : Infinity);", "const since = began(e);"]],
+    check: [`${UI}/unlock.test.tsx`, "held down as it comes up, and let go long after"],
+  },
+  {
+    of: "E11",
+    name: "the second press of a double press sends what was begun",
+    want: "the press that opened the conversation sent what was begun",
+    edits: [
+      ["src/components/candidate/second-press.ts", "last !== null &&", "last !== null && at < 0 &&"],
+      [`${UI}/write-box.tsx`, '<span className="contents" {...own.guard}>', '<span className="contents">'],
+    ],
+    check: [`${UI}/inbox-screen.test.tsx`, "sends nothing the person did not see"],
+  },
+  {
+    of: "E11",
+    name: "the pane of units stands outside the lock of the second press",
+    want: "the press that put the units away sent the message",
+    edits: [["src/components/candidate/second-press.ts", "last !== null &&", "last !== null && at < 0 &&"]],
+    check: [`${UI}/inbox-screen.test.tsx`, "the units put away"],
+  },
+  {
+    of: "E11",
+    name: "a message sent again by a press meant for another one",
+    want: "sent again by a press meant for another message",
+    edits: [[`${UI}/conversation-pane.tsx`, "own={own.guard}", "own={{} as typeof own.guard}"]],
+    check: [`${UI}/inbox-screen.test.tsx`, "moved by a message that comes in"],
+  },
+  {
+    of: "E13",
+    name: "the card of the call goes when a colleague opens the lock",
+    want: "gone without a word",
+    edits: [[`${UI}/conversation-pane.tsx`, "const lock = calling ?? view.lock;", "const lock = view.lock;"]],
+    check: [`${UI}/assign-screen.test.tsx`, "a colleague opens the lock while the card of the call is up"],
+  },
+  {
+    of: "E7",
+    name: "the dialog of a name goes when a colleague was first",
+    want: "gone without a word",
+    edits: [[`${UI}/save-sender.tsx`, "if (!offered && !open) return null;", "if (!offered) return null;"]],
+    check: [`${UI}/assign-screen.test.tsx`, "a colleague saves them first"],
+  },
+  {
+    of: "E7",
+    name: "a button goes while it looks somebody up, and another takes its place",
+    want: "a button left its place to another",
+    edits: [[`${UI}/lookup.tsx`, "  return (\n    // It keeps its place", "  if (search.busy) return null;\n  return (\n    // It keeps its place"]],
+    check: [`${UI}/assign-screen.test.tsx`, "takes the place of another while a lookup runs"],
   },
   {
     of: "E13",

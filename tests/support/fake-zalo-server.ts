@@ -13,15 +13,17 @@ export type FakePerson = {
   phone: string;
   name?: string;
   avatarUrl?: string;
-  relation?: "friend" | "asked" | "asked-us" | "none";
+  /** What Zalo says of the two; `unknown` when it does not say. */
+  relation?: "friend" | "asked" | "asked-us" | "none" | "unknown";
   shows?: string;
 };
 export type FakeCall = {
   kind: "send-text" | "find-user" | "read-profile" | "ask-friend";
   [field: string]: unknown;
 };
-/** How a call ends: as asked, with Zalo's number for no, or in one of the ways nobody can read. */
-export type FakeAnswer = "accept" | { refuse: number } | "broken" | "unreadable" | "silence";
+/** How a call ends: as asked, as asked but late, with Zalo's number for no, or in one of the ways nobody can read. */
+export type FakeAnswer =
+  "accept" | { lateMs: number } | { refuse: number } | "broken" | "unreadable" | "silence";
 
 /** One answer for a picture. Every other one is given at every call; `later` is what the real one does: nothing at first. */
 export type FakePicture =
@@ -175,7 +177,9 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       if (how === "silence") return;
       if (how === "broken") return void response.writeHead(500).end();
       if (how === "unreadable") return void response.end("<html>");
-      if (how !== "accept") return void response.writeHead(409).end(JSON.stringify(how));
+      if (typeof how === "object" && "lateMs" in how)
+        await new Promise((resolve) => setTimeout(resolve, how.lateMs));
+      else if (how !== "accept") return void response.writeHead(409).end(JSON.stringify(how));
       // Copied: whoever asked to be a friend changes afterwards.
       answer.said = structuredClone(answerTo(call));
       return void response.end(JSON.stringify(answer.said));

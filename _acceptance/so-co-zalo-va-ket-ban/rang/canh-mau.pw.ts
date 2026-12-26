@@ -21,7 +21,7 @@ import {
   openUnit,
   panel,
   result,
-  SEND,
+  sendAsItIs,
 } from "../../../tests/e2e-db/ket-ban-san";
 import { dungYen } from "../../../tests/e2e/dung-yen";
 import { regionReady } from "../../../tests/e2e/phone-list";
@@ -78,7 +78,7 @@ test("the contacts beside the inventory, at the four widths of the family", asyn
   const invited = await person(61, "none");
   await lookAt(invited.listing, NOT_FRIEND);
   await inResult(page, INVITE).click();
-  await inResult(page, SEND).click();
+  await sendAsItIs(result(page));
   await shows(MARK);
   await lookAt((await person(62, "friend")).listing, FRIEND);
   await lookAt((await person(63, null)).listing, NOT_FOUND);

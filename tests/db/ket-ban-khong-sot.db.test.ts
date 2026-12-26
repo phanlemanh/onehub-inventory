@@ -127,8 +127,8 @@ describe("cot them boi 073", () => {
       `select table_name || '.' || column_name as c from information_schema.columns
         where table_schema = 'public' and table_name like 'conversation%' order by 1`,
     );
-    // Those of 072, read from its two tables, the one 073 adds, those of row ZL-3 (074 to 077), and the unit of a
-    // question of row ZL-5 (078), and the card and the photos of row ZL-7 (081), listed here so that none comes in unseen.
+    // Those of 072, read from its two tables, the one 073 adds, those of row ZL-3 (074 to 077), and the card and the photos of
+    // row ZL-7 (081), listed here so that none comes in unseen.
     expect(columns.map((r) => r.c)).toEqual([
       "conversation_cards.company_id",
       "conversation_cards.entry_id",
@@ -150,7 +150,6 @@ describe("cot them boi 073", () => {
       "conversation_entries.delivery",
       "conversation_entries.id",
       "conversation_entries.kind",
-      "conversation_entries.listing_id",
       "conversation_entries.message_ref",
       "conversation_entries.number_id",
       "conversation_entries.owner_contact_id",

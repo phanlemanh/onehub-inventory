@@ -85,8 +85,7 @@ type Seen = "company" | "own" | null;
 // 1 door × 4 roles — 4. The inbox gains cells, not doors.
 // Migration 075: whom a conversation is given to, by whom, who has it open, and the names and units beside it,
 // 5 doors × 4 roles — 20.
-// Row ZL-5 (migration 078): what a press of send would be refused for right now, 1 door × 4 roles — 4.
-const DB_CELLS = 880; // row ZL-7: + 4 (app.photos_by_source × 4 roles), + 4 (app.photo_keys_of_removed_contact × 4 roles), + 52 (migration 081: 3 doors of viewConversations, 6 columns of attachUnitCard, 4 of addPhotoFromConversation × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 876; // row ZL-7: + 4 (app.photos_by_source × 4 roles), + 4 (app.photo_keys_of_removed_contact × 4 roles), + 52 (migration 081: 3 doors of viewConversations, 6 columns of attachUnitCard, 4 of addPhotoFromConversation × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -938,9 +937,6 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
       // Open, with a reminder: whoever reads one is told of it.
       case "function app.conversation_lock(uuid)":
         return (await answer(c, "app.conversation_lock($1)", [conversationId])) === null ? 0 : 1;
-      // Row ZL-5: they wrote, so whoever may send is told nothing stands in the way.
-      case "function app.messaging_may_send(uuid, uuid)":
-        return (await answer(c, "app.messaging_may_send($1)", [conversationId])) === null ? 1 : 0;
       // They stand at an owner already, so whoever may save a sender is told that there is nothing to save here.
       case "function app.messaging_claim(uuid, text, uuid)":
         return (await answer(c, "app.messaging_claim($1, '0900000099')", [conversationId])) ===
@@ -2234,7 +2230,6 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "function app.messaging_here(uuid, boolean)":
     case "function app.messaging_assign(uuid, uuid, uuid, uuid)":
     case "function app.conversation_lock(uuid)":
-    case "function app.messaging_may_send(uuid, uuid)":
     case "function app.messaging_claim(uuid, text, uuid)":
     case "function app.messaging_call_card(uuid)":
     case "function app.messaging_confirm(uuid, uuid, uuid)":
@@ -2622,11 +2617,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus its five of migration 075 (messaging_assign, messaging_here, conversation_assignees, conversation_people,
     // conversation_units): fifty-two; plus app.conversations_of_removed_contacts (migration 074, the same row rules): fifty-three;
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven;
-    // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078): fifty-eight;
     // plus row ZL-7's app.photos_by_source (privileged, REVIEWED_DEFINERS; migration 080; its erase function is no role's):
-    // fifty-nine; its four functions of the card of a unit (the caller's rights; migration 081): sixty-three; its app.photo_keys_of_removed_contact
-    // (privileged, REVIEWED_DEFINERS; migration 081): sixty-four.
-    expect(r.scanned).toBe(64);
+    // fifty-eight; its four functions of the card of a unit (the caller's rights; migration 081): sixty-two; its app.photo_keys_of_removed_contact
+    // (privileged, REVIEWED_DEFINERS; migration 081): sixty-three.
+    expect(r.scanned).toBe(63);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2885,14 +2879,6 @@ const REVIEWED_DEFINERS = [
   "app.messaging_numbers",
   "app.messaging_pointed",
   "app.messaging_number_withheld",
-  // Row ZL-5 (migration 078): whether a person still keeps a unit of this owner, asked by the messaging role alone; and what a
-  // press of send would be refused for right now. Both by name in the plan the owner approved at Gate 1.5
-  // (_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl nhan-chu-nha-tu-hom-nay#d-20261224T142617Z-49).
-  "app.messaging_ask_refusal",
-  "app.messaging_may_send",
-  // Row ZL-5 (migration 079): who may write first to an owner who is a friend.
-  // The owner's word of 2026-12-25, 20:47 (nhan-chu-nha-tu-hom-nay#d-20261225T160628Z-58).
-  "app.messaging_may_go_first",
   // Row ZL-7 (migration 080): where the photos of a source are, and erasing them for good (no role may call that one) —
   // each named to the owner and approved at Gate 1.5 (_acceptance/the-can-va-anh-chu-gui/decisions.jsonl
   // the-can-va-anh-chu-gui#d-20261225T001345Z-54).

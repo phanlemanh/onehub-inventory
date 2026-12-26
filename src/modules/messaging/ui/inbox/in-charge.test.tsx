@@ -582,6 +582,42 @@ describe("choosing", () => {
     expect(told()).toEqual(["Đã bỏ giao cuộc này."]);
   });
 
+  it("whoever it was given to may be locked and in charge no more: it is taken back from them too, with no undo", async () => {
+    render(ui(talk({ assignedTo: "f", assignment: "a0" })));
+    await choose(NOBODY);
+    expect(given[0]?.body, "not taken back from somebody who is locked").toMatchObject({
+      to: null,
+      seen: "a0",
+    });
+    expect(told()).toEqual(["Đã bỏ giao cuộc này."]);
+    // It cannot be given back to somebody who may not have it.
+    expect(notifyResult.mock.calls[0]![0].undo).toBeUndefined();
+  });
+
+  it("it goes from somebody who is locked to somebody else, with no undo either", async () => {
+    render(ui(talk({ assignedTo: "f", assignment: "a0" })));
+    await choose("[Tên] E");
+    expect(given[0]!.body).toMatchObject({ to: "e", seen: "a0" });
+    expect(notifyResult.mock.calls[0]![0].undo).toBeUndefined();
+  });
+
+  it("whoever was removed and invited again is given it anew: the turn from before does not count, so it is no change of nothing", async () => {
+    render(ui(talk({ assignedTo: "f", assignment: "a0" })));
+    await choose("[Tên] F");
+    expect(given[0]?.body, "not given again to somebody who is back").toMatchObject({
+      to: "f",
+      seen: "a0",
+    });
+    expect(told()).toEqual(["Đã giao cuộc này cho [Tên] F."]);
+  });
+
+  it("given to nobody: taking it back gives nothing", async () => {
+    render(ui(talk()));
+    await choose(NOBODY);
+    expect(given).toEqual([]);
+    expect(notifyResult).not.toHaveBeenCalled();
+  });
+
   it("«Hoàn tác» gives it back to the one before, and only over this very assignment", async () => {
     render(ui(talk({ assignedTo: "f", assignment: "a0", inCharge: [D, F] })));
     await choose("[Tên] E");

@@ -8,7 +8,7 @@ import type { RelationView, ZaloOffer } from "./relation";
 import type { NotDone } from "./service-protocol";
 
 /** What the service may give, and what the product knows by itself; `locked`: the conversation was locked meanwhile (row ZL-3). */
-export type NotSentReason = NotDone | "number-changed" | "locked" | "unit-moved";
+export type NotSentReason = NotDone | "number-changed" | "locked";
 
 /** Why a message with the card of a unit was stopped after the press: the unit is not what the person looked at (row ZL-7). */
 export type CardStop =

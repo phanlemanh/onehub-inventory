@@ -182,8 +182,6 @@ const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
   messaging_call_card: "quy_hang_messaging",
   messaging_claim: "quy_hang_messaging",
   messaging_confirm: "quy_hang_messaging",
-  // Row ZL-5 (migration 078).
-  messaging_may_send: "quy_hang_messaging",
 };
 
 async function checkIdentityRoleNarrow(w: World): Promise<number> {
@@ -655,16 +653,13 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // trigger of 075 that ends an assignment when a conversation moves (end_assignment_on_move; the one that writes its line
     // is the messaging role's): 54 + 1; and the six of migration 076 (contact_number_ids, messaging_kept, messaging_sides,
     // messaging_numbers, messaging_pointed, messaging_number_withheld): 55 + 6; and who still reads a conversation, for the
-    // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1; and row ZL-5's question whether a person
-    // still keeps a unit of this owner (migration 078: messaging_ask_refusal; nhan-chu-nha-tu-hom-nay d-20261224T142617Z-49): 62 + 1;
-    // and who may write first to an owner who is a friend (migration 079: messaging_may_go_first, granted to the messaging role
-    // alone): 63 + 1;
+    // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1;
     // and row ZL-7's photos of a source, asked for and erased (migration 080: app.photos_by_source, and
     // app.erase_photos_by_source, which no role may call; the owner's word at Gate 1.5,
-    // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 64 + 2; and its two of migration 081
-    // (contact_photos_erased, by trigger, the same approval; unit_card_refusal_at_grant, d-20261225T140224Z-62): 66 + 2; and what a removed contact sent,
-    // asked before their data is erased (081: photo_keys_of_removed_contact, d-20261226T005548Z-77): 68 + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(69);
+    // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 62 + 2; and its two of migration 081
+    // (contact_photos_erased, by trigger, the same approval; unit_card_refusal_at_grant, d-20261225T140224Z-62): 64 + 2; and what a removed contact sent,
+    // asked before their data is erased (081: photo_keys_of_removed_contact, d-20261226T005548Z-77): 66 + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(67);
   });
 });
 

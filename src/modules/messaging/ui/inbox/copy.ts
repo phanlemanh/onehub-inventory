@@ -53,6 +53,8 @@ export const sentFrom = (who: string = OWNER) =>
 export const wroteMeanwhile = (who: string = OWNER) =>
   `${who} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`;
 
+/** What a dialog was opened for is over: a colleague did something meanwhile. */
+export const CHANGED_MEANWHILE = "Cuộc này vừa đổi. Đóng ô này rồi xem lại.";
 export const INBOX_COPY = {
   tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
   search: `Tìm chủ nhà hay mã ${NOUN}`,
@@ -207,8 +209,6 @@ const NOT_SENT: Record<Exclude<NotSentReason, "locked">, string> = {
   "wrong-account": NOT_DONE["wrong-account"],
   unsupported: NOT_DONE.unsupported,
   "number-changed": NUMBER_CHANGED,
-  // Row ZL-5: a question sent from a row of Today. The database says one word for both.
-  "unit-moved": `${LABELS.Unit.pref} này đã đổi người giữ hoặc đổi chủ nhà.`,
 };
 /** A locked conversation says by itself why nothing goes and what to do, so the message says only that it did not go (row ZL-3). */
 export function notSentSentence(why: NotSentReason | CardStop | undefined): string {

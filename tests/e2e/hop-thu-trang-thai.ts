@@ -11,7 +11,7 @@ export type State = {
   row?: string;
   path?: string;
   /** Who looks; an agent when nothing is said. */
-  role?: "TeamLead";
+  role?: "TeamLead" | "CompanyAdmin";
   change?: (all: Said) => void;
   then?: (page: Page, all: Said) => Promise<unknown>;
   says: (string | RegExp)[];
@@ -40,7 +40,6 @@ export const NOT_SENT: Record<NotSentReason, string> = {
   unsupported: "Chưa đi: Zalo của sàn chưa làm được việc này.",
   "number-changed": "Chưa đi: Số của chủ nhà đã đổi.",
   locked: "Chưa đi.",
-  "unit-moved": "Chưa đi: Căn này đã đổi người giữ hoặc đổi chủ nhà.",
 };
 const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
@@ -235,8 +234,7 @@ export const STATES: Record<string, State> = {
   },
   finding: {
     then: find,
-    says: ["Chủ nhà chưa có cuộc trò chuyện", "[Tên] Vân", "Đang tìm…"],
-    hides: [FIND],
+    says: ["Chủ nhà chưa có cuộc trò chuyện", "[Tên] Vân", FIND, "Đang tìm…"],
   },
   "found-silent": {
     change: (all) => {

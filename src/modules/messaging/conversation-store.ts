@@ -368,8 +368,9 @@ async function lockOf(
     unlock: string | null;
   };
   if (!facts) return {};
-  if ("reminder" in facts) return { lateNumber: true };
-  if (facts.why === undefined) return { mayFind: true };
+  if (facts.why === undefined) {
+    return facts.reminder ? { lateNumber: true } : facts.find ? { mayFind: true } : {};
+  }
   const lock = lockView(facts, {
     find: facts.find && (await mayLookUp(client, contactId)),
     unlock: unlock === "company",

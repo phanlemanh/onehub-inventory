@@ -73,6 +73,8 @@ export function WriteBox({
   const attach = useRef<HTMLButtonElement>(null);
   const onBox = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
+  /** The words that are here were left here, as the box opened or by a press that did not go: they are read before they go. */
+  const [left, setLeft] = useState(true);
   const busy = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const note = pane === "note";
@@ -89,7 +91,9 @@ export function WriteBox({
     : !note && gone > 0
       ? `no card ${gone}`
       : null;
-  const own = useOwnPress(saving || coming ? null : unseen);
+  const words = left && draft.trim() !== "" ? pane : null;
+  // Not `!locked`: the button of a note comes by the person's own press on its tab, and never went away.
+  const own = useOwnPress(saving || coming ? null : (unseen ?? words), !blocked);
   // The card came, or is not wanted any more: there is nothing left to wait for.
   const problem = problems[pane] === CARD_WORDS.notYet && !coming ? undefined : problems[pane];
   const lost = useLostPress(conversationId);
@@ -122,6 +126,8 @@ export function WriteBox({
   const dropCard = () => {
     drafts.dropCard(conversationId);
     setGone(0);
+    // Their own press, as typing is: the words that stay are no longer some that were only left here.
+    setLeft(false);
     setProblem();
     attach.current?.focus();
   };
@@ -144,12 +150,14 @@ export function WriteBox({
     }
     busy.current = true;
     setSaving(true);
+    setLeft(true);
     setProblem();
     const done = await (note ? onNote(text) : card ? onSend(text, card) : onSend(text));
     busy.current = false;
     setSaving(false);
     const still = card !== null && drafts.cardOf(conversationId) === card;
     if (done.ok) {
+      setLeft(false);
       setDraft(without(draft));
       if (still) choose(null);
       if (!note) {
@@ -214,6 +222,7 @@ export function WriteBox({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
+              setLeft(false);
               setProblem();
             }}
             onKeyDown={onKeyDown}
