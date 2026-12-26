@@ -5,6 +5,8 @@
 // stays inside its record with a 60-character name; its buttons are 44 px on a phone; axe WCAG 2.2 AA in light and dark; the
 // keyboard alone looks up and invites; nothing is asked without a press (SP-3). The doors themselves are measured with a
 // database and the fake Zalo in tests/e2e-db/ket-ban-*.spec.ts.
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -23,9 +25,12 @@ import {
   LONG_NAME,
   LOOK,
   NOT_FRIEND,
+  NOT_IN_THE_TABLE,
+  ON_THEIR_OWN,
   placesOf,
   press,
   readIn,
+  ROW_ONLY,
   SEND,
   SILENT,
   SILENT_PATH,
@@ -201,6 +206,29 @@ const INBOX_BEGINS = "Chưa mời được: ";
 test("the inbox has words of its own in exactly two states", () => {
   const own = Object.entries(STATES).filter(([, s]) => s.lost || typeof s.inbox === "object");
   expect(own.map(([name]) => name).sort()).toEqual(["expired", "lost"]);
+});
+
+test("every state a screen declares is reached here, and what is reached beside them is named", () => {
+  const all = Object.entries(STATES).map(([name, state]) => ({ row: state.row ?? name, state }));
+  const reached = (place: Place) => [
+    ...all.filter(({ state }) => placesOf(state).includes(place)).map(({ row }) => row),
+    ...(place === "inbox" ? Object.keys(ROW_ONLY) : []),
+    ...ON_THEIR_OWN[place],
+  ];
+  const declared = (place: Place) =>
+    [
+      ...readFileSync(`design/screens/${place}.yaml`, "utf8").matchAll(/^ +- zalo-([a-z-]+)$/gm),
+    ].map(([, name]) => name!);
+  const places: Place[] = ["inventory", "contacts", "inbox"];
+  for (const place of places)
+    expect(
+      declared(place).filter((name) => !reached(place).includes(name)),
+      `${place}: declared and reached by no test`,
+    ).toEqual([]);
+  const known = places.flatMap(declared);
+  expect([...new Set(places.flatMap(reached))].filter((name) => !known.includes(name))).toEqual(
+    NOT_IN_THE_TABLE,
+  );
 });
 
 for (const [part, states] of PARTS.entries())
@@ -557,11 +585,13 @@ test("the row of the inbox: every state says what the conversation says, and «K
   page,
 }) => {
   test.setTimeout(180_000);
-  const { greeting: _greeting, ...states } = STATES;
-  for (const [name, state] of Object.entries(states)) {
-    // What is written is written in the conversation; the row is the way there.
-    if (state.then || !(state.inbox || state.lost)) continue;
+  // What is written is written in the conversation; the row is the way there.
+  const states = Object.entries(STATES).filter(
+    ([, state]) => !state.then && (state.inbox || state.lost),
+  );
+  for (const [name, state] of [...states, ...Object.entries<State>(ROW_ONLY)])
     await test.step(name, async () => {
+      await page.emulateMedia({ colorScheme: "light" });
       const { says, buttons } = readIn(state, "inbox");
       await openInbox(page, "/inbox", inboxIn(state));
       const row = await rowOf(page);
@@ -571,19 +601,22 @@ test("the row of the inbox: every state says what the conversation says, and «K
           .poll(words, `row ${name}: ${String(said)}`)
           [typeof said === "string" ? "toContain" : "toMatch"](said as string & RegExp);
       await expect(row.getByRole("button"), `row ${name}: buttons`).toHaveText(buttons);
-      const here = row.locator('[data-slot="zalo-result"]');
+      const here = name in ROW_ONLY ? row : row.locator('[data-slot="zalo-result"]');
       expect(await overflow(page, here), `row ${name}`).toEqual([]);
       if (phone(page)) expect(await short(here), `row ${name}: under 44 px`).toEqual([]);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(AXE_TAGS)
-        .include('[data-slot="fill-frame"]')
-        .analyze();
-      expect(
-        violations.map((v) => v.id),
-        `row ${name}`,
-      ).toEqual([]);
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await dungYen(page);
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(AXE_TAGS)
+          .include('[data-slot="fill-frame"]')
+          .analyze();
+        expect(
+          violations.map((v) => v.id),
+          `row ${name}, ${colorScheme}`,
+        ).toEqual([]);
+      }
     });
-  }
 });
 
 test("someone unknown wrote and the owner has another number: it can be looked up beside «Kết bạn»", async ({
@@ -602,17 +635,11 @@ test("someone unknown wrote and the owner has another number: it can be looked u
 test("already looked up from another screen: the inbox says it at once, and asks nobody", async ({
   page,
 }) => {
-  for (const [zalo, says] of [
-    ["not-found", "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."],
-    [
-      "other-contact",
-      "Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.",
-    ],
-  ] as const) {
+  for (const { zalo, says, buttons } of Object.values(ROW_ONLY)) {
     const got = await openInbox(page, "/inbox", inboxIn({ zalo }));
     const row = await rowOf(page);
-    await expect(row).toContainText(says);
-    await expect(row.getByRole("button")).toHaveText([LOOK]);
+    await expect(row).toContainText(says[0]!);
+    await expect(row.getByRole("button")).toHaveText(buttons);
     expect(got, `${zalo}: a lookup without a press`).toEqual([]);
   }
 });
