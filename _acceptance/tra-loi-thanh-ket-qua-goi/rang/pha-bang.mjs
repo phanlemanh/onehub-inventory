@@ -550,6 +550,32 @@ export const BREAKS = [
     want: "measured another version: readTurn",
   },
   {
+    of: "E7",
+    name: "the mark of a measure does not cover the masking rule",
+    edits: [
+      [
+        `${REPLY}/reading-hash.ts`,
+        '  { file: "src/modules/imports/redact.ts", name: "redactText" },\n',
+        "",
+      ],
+    ],
+    check: [unit("dau.test.ts"), "changes with every line that masks"],
+    want: "a part of the masking is not hashed",
+  },
+  {
+    of: "E7",
+    name: "the mark covers the function that masks and not what it goes through",
+    edits: [
+      [
+        "evals/tra-loi-thanh-ket-qua-goi/bam.ts",
+        "if (b.in) for (const w of b.words) if (local.has(w)) names.add(w);",
+        "",
+      ],
+    ],
+    check: [unit("dau.test.ts"), "changes with every line that masks"],
+    want: "a part of the masking is not hashed",
+  },
+  {
     of: "E9",
     name: "the library of Claude writes its own log",
     edits: [["src/ai/llm.ts", 'new Anthropic({ logLevel: "off" })', "new Anthropic()"]],

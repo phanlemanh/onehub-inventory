@@ -393,6 +393,24 @@ async function stands(page: Page, dialog: Locator, what: string): Promise<void> 
   }
   await page.emulateMedia({ colorScheme: "light" });
 }
+const insideDrawer = (page: Page) =>
+  drawer(page).evaluate((el) => el.contains(document.activeElement));
+/** The result panel lies over the drawer: all its buttons can be pressed, and none of the drawer behind it. */
+async function overDrawer(page: Page, what: string): Promise<void> {
+  for (const one of await panel(page).getByRole("button").all()) await one.click({ trial: true });
+  // By the DOM: what lies behind a dialog has no role any more.
+  const behind = await page
+    .locator('[role="dialog"]:has([data-slot="ask-panel"]) button')
+    .evaluateAll((all) =>
+      all
+        .filter((el) => {
+          const at = el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2));
+        })
+        .map((el) => el.textContent),
+    );
+  expect(behind, `${what}: buttons of the drawer can be pressed behind the panel`).toEqual([]);
+}
 const SIZES = [
   [360, 800],
   [414, 896],
@@ -427,12 +445,21 @@ scene("E11 · ngăn của Hôm nay ở bốn khổ, sáng và tối", 600_000, a
     ).toEqual(["Ghi kết quả", "Sửa", "Bỏ qua"]);
     await stands(page, drawer(page), `ST-today-suggest at ${width}`);
 
+    await box(page).fill("Dạ em");
     await press(page, "Sửa").click();
     await expect(
       panel(page).getByRole("textbox", { name: "Giá mới" }),
       `state sentence differs: ST-today-prefilled at ${width}`,
     ).toHaveValue(/^4,1( tỷ)?$/);
     await stands(page, panel(page), `ST-today-prefilled at ${width}`);
+    await overDrawer(page, `ST-today-prefilled at ${width}`);
+    // Only the upper one closes, and what was being written stands in the lower one.
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(drawer(page), "the drawer closed with the panel").toBeVisible();
+    await expect(box(page), "typed words lost").toHaveValue("Dạ em");
+    await expect.poll(() => insideDrawer(page), "the keyboard lost its place").toBe(true);
+    await closeAsk(page, { typed: true });
   }
   expect(await callsOf(w, a.listing), "recorded without a press").toEqual([]);
   expect(w.machine.requests, "read twice").toHaveLength(1);
@@ -477,8 +504,7 @@ scene("E11 · chỉ bàn phím, đang gõ và đang đọc phía trên", 600_000
   await page.keyboard.press("Enter");
   await says(page, done(a.code, "Hạ giá còn 4,15 tỷ"));
   await expect(panel(page)).toHaveCount(0);
-  const inside = () => drawer(page).evaluate((el) => el.contains(document.activeElement));
-  await expect.poll(inside, "the keyboard lost its place").toBe(true);
+  await expect.poll(() => insideDrawer(page), "the keyboard lost its place").toBe(true);
   await expect(box(page), "typed words lost").toHaveValue("Dạ em nghe chị");
   await tabTo(page, drawer(page).getByRole("button", { name: "Đóng", exact: true }), "«Đóng»");
   await page.keyboard.press("Enter");

@@ -15,11 +15,12 @@ import {
   READING_FILES,
   READING_HASH,
   READING_PARTS,
+  READING_ROOTS,
 } from "@/modules/messaging/reply/reading-hash";
 import { marksOf, shutBy } from "@/modules/messaging/reply/release";
 import { MEASURED, TRANSFER_REVIEWED } from "@/modules/messaging/reply/release-marks";
 
-import { readingHash } from "../evals/tra-loi-thanh-ket-qua-goi/bam";
+import { connected, readingHash } from "../evals/tra-loi-thanh-ket-qua-goi/bam";
 
 const root = resolve(import.meta.dirname, "..");
 const text = (path: string) => readFileSync(join(root, path), "utf8");
@@ -136,15 +137,85 @@ describe("the hash of the reading", () => {
     }
   });
 
+  // Row ZL-6 shares the masking rule with the import: a change of what a column header says must not cost a new measure,
+  // and a change of anything the masking of a reply goes through must.
+  describe("over the masking rule", () => {
+    const REDACT = "src/modules/imports/redact.ts";
+    const source = text(REDACT);
+    const lines = source.split("\n");
+    const headers = lines.indexOf("const PERSON_WORDS = new Set([");
+    const cached = new Map<string, string>();
+    const read = (p: string) => cached.get(p) ?? cached.set(p, text(p)).get(p)!;
+    const hashOf = (changed: string) => readingHash((p) => (p === REDACT ? changed : read(p))).code;
+    const before = hashOf(source);
+    /** The number of every line of code whose last word or figure, made another one, leaves the hash as it was. */
+    const unseen = lines.flatMap((line, i) => {
+      if (/^\s*(?:\/\/|\/?\*)/.test(line) || !/[\p{L}\p{N}]/u.test(line)) return [];
+      const other = line.replace(/([\p{L}\p{N}])([^\p{L}\p{N}]*)$/u, "$10$2");
+      return hashOf(lines.with(i, other).join("\n")) === before ? [i] : [];
+    });
+
+    it("changes with every line that masks", () => {
+      expect(headers).toBeGreaterThan(100);
+      const missed = unseen
+        .filter((i) => i < headers)
+        .map((i) => lines[i]!)
+        // A name the header rule alone brings in.
+        .filter((line) => !(line.startsWith("import ") && !/\b(?:fold|numeralValue)\b/.test(line)));
+      expect(missed, "a part of the masking is not hashed").toEqual([]);
+    });
+
+    it.each([
+      ...["REDACT_MARKS", "VIET_SURNAMES", "BARE_SURNAMES", "SURNAMES", "HONORIFICS"],
+      ...["SHORT_HONORIFICS", "EMAIL", "NUMBER_GAP", "DIGIT_RUN", "ACCOUNT_DIGITS"],
+      ...["LABELLED_ACCOUNT_DIGITS", "ACCOUNT_LABEL", "NUMERIC", "DECIMAL", "ASCII_DIGIT"],
+      ...["asAsciiDigits", "digitRunMark", "WORD", "JOINER", "MORE_WORDS", "GAP", "NOT_A_MARK"],
+      ...["cased", "inCapitals", "escape", "CAPITAL_HONORIFICS", "HONORIFICS_AS_TYPED"],
+      ...["AFTER_HONORIFIC", "FROM_SURNAME", "redactText"],
+    ])("changes with %s", (name) => {
+      const start = new RegExp(`^((?:export )?(?:const ${name} =|function ${name}\\())`, "m");
+      expect(source, `${name} is gone from the masking`).toMatch(start);
+      expect(hashOf(source.replace(start, "$1 /* other */"))).not.toBe(before);
+    });
+
+    it("stays with another rule for a column header, and not with one that reaches the masking", () => {
+      const header = "export function isPersonHeader(header: string): boolean {\n";
+      expect(source).toContain(header);
+      const other = source
+        .replace("import { numeralValue }", 'import { cleanHeader } from "./targets";\n$&')
+        .replace(
+          header,
+          `const MORE = ["zalo"];\n${header}  if (MORE.includes(cleanHeader(header))) return true;\n`,
+        );
+      expect(hashOf(other)).toBe(before);
+      expect(unseen.filter((i) => i > headers).length).toBeGreaterThan(10);
+      const reaches = other.replace("const MORE = [", "const MORE = [...SURNAMES, ");
+      expect(hashOf(reaches)).not.toBe(before);
+      expect(hashOf(`${source}\nSURNAMES.length = 0;\n`)).not.toBe(before);
+      expect(hashOf(`${source}\nimport "./targets";\n`)).not.toBe(before);
+    });
+  });
+
   it("covers every file a reading runs through", () => {
     const parts = READING_PARTS.map((p) => `${p.file}#${p.name}`);
+    const roots = READING_ROOTS.map((p) => ({ file: p.file, ...connected(text(p.file), p.name) }));
+    for (const { file, names } of roots) for (const n of names) parts.push(`${file}#${n}`);
     const missing = new Set<string>();
-    for (const file of READING_FILES)
-      for (const { name, from } of importsOf(file)) {
-        const home = definedIn(name, from);
-        if (READING_FILES.includes(home) || home in NOT_READING) continue;
-        if (!parts.includes(`${home}#${name}`)) missing.add(`${file} uses ${name} of ${home}`);
-      }
+    const through = [
+      ...READING_FILES.flatMap((file) => importsOf(file).map((i) => ({ file, ...i }))),
+      ...roots.flatMap(({ file, imports }) =>
+        importsOf(file)
+          .filter((i) => imports.has(i.name))
+          .map((i) => ({ file, ...i })),
+      ),
+    ];
+    for (const { file, name, from } of through) {
+      const home = definedIn(name, from);
+      if (READING_FILES.includes(home) || home in NOT_READING) continue;
+      if (!parts.includes(`${home}#${name}`)) missing.add(`${file} uses ${name} of ${home}`);
+    }
+    // Control: the names the masking brings in are walked too.
+    expect(roots.flatMap((r) => [...r.imports]).sort()).toEqual(["fold", "numeralValue"]);
     expect([...missing], "a file of the reading is not hashed").toEqual([]);
     // Control: the walk does find a name behind a public door.
     expect(definedIn("readPrice", "src/modules/listings/index.ts")).toBe(
