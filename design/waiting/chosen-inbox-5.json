@@ -4,24 +4,36 @@
   "item": "chosen:inbox",
   "choices": [
     {
+      "kind": "actions",
+      "what": "Dòng chủ nhà trong danh sách không bao giờ có hai nút «Tìm trên Zalo»: lời mời chưa rõ hay đã quá 30 ngày thì chỉ còn nút tìm lại đúng người ấy.",
+      "where": "src/modules/messaging/ui/inbox/invite.tsx:47",
+      "basis": "Sổ quyết định của ZL-4, dòng 162"
+    },
+    {
+      "kind": "actions",
+      "what": "Đang soạn lời chào mà quay lại danh sách thì «Kết bạn» vẫn ở đó, bấm là mở lại đúng chữ đang soạn; đang gửi thì không có nút.",
+      "where": "src/modules/messaging/ui/inbox/invite.tsx:58",
+      "basis": "Sổ quyết định của ZL-4, dòng 161"
+    },
+    {
       "kind": "words",
-      "what": "Câu mới khi một tin, ghi chú hay lời chào đã bấm gửi mà mất câu trả lời, rồi người ấy không còn vào được cuộc: «Chưa rõ đã lưu chưa. Chữ bạn viết còn ở đây để chép.» Trước đó màn nói «chưa gửi», là điều không ai biết",
-      "where": "src/modules/messaging/ui/inbox/copy.ts:120",
-      "basis": "design/language.md; cùng chữ với hai câu «Chưa rõ đã lưu chưa» đã có của ô viết"
+      "what": "Tin nhắn không đi vì dịch vụ còn bản cũ thì nói «Chưa đi: Zalo của sàn chưa làm được việc này.»; câu này cho tin nhắn thêm sau khi trang phạm vi được duyệt.",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:40",
+      "basis": "Cùng chữ với câu đã duyệt cho lời mời; sổ quyết định của ZL-4, dòng 187"
+    },
+    {
+      "kind": "actions",
+      "what": "Đã sửa chữ trong ô lời chào mà bấm «Thôi» hay Esc thì hỏi «Bỏ thay đổi?» trước; sang người khác hay đóng hồ sơ thì không hỏi, vì chữ vẫn còn khi quay lại.",
+      "where": "src/modules/messaging/ui/person/greeting-box.tsx:63",
+      "basis": "Cách hỏi sẵn có của các ô sửa trong sản phẩm; sổ quyết định của ZL-4, dòng 104"
     },
     {
       "kind": "rules",
-      "what": "Ô «Người phụ trách»: Enter chỉ giao cho tên đang sáng và đang nhìn thấy; lăn bánh xe thì tên dưới chuột sáng theo, chuột nằm yên mà danh sách ngắn lại thì không",
-      "where": "src/modules/messaging/ui/inbox/in-charge.tsx:266",
-      "basis": "Phiên soát thấy giao nhầm tên đã trôi khỏi màn, 26/12; giám sát chốt luật này"
-    },
-    {
-      "kind": "rules",
-      "what": "ux-copy đã soát câu «Chưa rõ đã lưu chưa. Chữ bạn viết còn ở đây để chép.» trên văn bản: nói đúng điều biết và điều không biết, một việc làm được; chưa xem trên ảnh của màn chạy thật",
-      "where": "src/modules/messaging/ui/inbox/copy.ts:120",
+      "what": "ux-copy đã soát mọi câu mới của khối kết bạn dưới dạng chữ, đối chiếu design/language.md, sau khi màn dựng xong; không soát trên ảnh, không chạy lệnh review. Không câu nào sai và không câu nào đổi. Bốn câu chủ kho đã duyệt chưa nói làm gì tiếp: Zalo từ chối lời mời, các việc trước chưa xong, Zalo của sàn chưa làm được việc này, hết lượt mời trong ngày; để nguyên và ghi lên thẻ.",
+      "where": "src/modules/messaging/ui/person/copy.ts:20",
       "basis": "decision:plug-content"
     }
   ],
-  "chosen_on": "2026-12-26",
-  "filed": "e048cba83d87ed6f"
+  "chosen_on": "2026-12-25",
+  "filed": "fdf4fec1c7223491"
 }

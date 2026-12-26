@@ -4,8 +4,8 @@
 // A rehearsal runs the same steps with the fake Zalo in the person's place, whole and with one thing wrong each time.
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import pg from "pg";
@@ -45,6 +45,7 @@ import {
   STEPS,
   WAITING,
 } from "./doc-thu-that.mjs";
+import { inOrder, keeping } from "./thu-that-ghi.mjs";
 
 const REHEARSAL = !!process.env["ZALO_DIEN_LAI"];
 const FILE = resolve("_acceptance/so-co-zalo-va-ket-ban/evidence/thu-that.jsonl");
@@ -465,8 +466,6 @@ async function trial(
   );
 }
 
-const inOrder = (lines: Line[]) => [...lines].sort((a, b) => a.at.localeCompare(b.at));
-
 let db: pg.Client;
 test.beforeAll(async () => {
   db = new pg.Client({ connectionString: DB_URL });
@@ -493,11 +492,13 @@ const REHEARSALS: [string, Wrong | undefined, string][] = [
 
 if (REHEARSAL)
   for (const [name, wrong, want] of REHEARSALS)
-    test(`diễn lại: ${name}`, async ({ page, context, baseURL }) => {
+    test(`diễn lại: ${name}`, async ({ page, context, baseURL }, info) => {
       test.setTimeout(4 * MINUTE);
       const w = await makeInbox(db, baseURL!);
       const lines: Line[] = [];
-      try {
+      // It ends as the real one does, on a file of the run's own folder.
+      const file = info.outputPath("thu-that.jsonl");
+      const rehearse = async () => {
         const end = await trial(page, context, w, baseURL!, lines, wrong).catch((e: Error) => e);
         if (wrong) return expect(end instanceof Error ? end.message : "it passed").toContain(want);
         if (end instanceof Error) throw end;
@@ -507,26 +508,22 @@ if (REHEARSAL)
         expect(found, "a rehearsal is taken for the real Zalo").toHaveLength(got.length);
         expect(STEPS).toHaveLength(got.length);
         expect(breaks(got).length).toBeGreaterThan(got.length);
-      } finally {
-        await w.stop();
-      }
+      };
+      await keeping(file, lines, rehearse, () => w.stop());
+      const kept = existsSync(file) ? readFileSync(file, "utf8").trimEnd().split("\n") : [];
+      expect(kept.map((l) => JSON.parse(l) as Line)).toEqual(
+        lines.some((l) => l.step === WAITING) ? inOrder(lines) : [],
+      );
     });
 else
   test("thử thật", async ({ page, context, baseURL }) => {
     test.setTimeout(90 * MINUTE);
     const w = await makeInbox(db, baseURL!);
     const lines: Line[] = [];
-    try {
-      await trial(page, context, w, baseURL!, lines);
-    } finally {
-      await w.stop();
-      // Once Zalo's three numbers were read they are kept even when the trial stops there: they say what to correct. The
-      // reader refuses such a record, since steps are missing.
-      if (lines.some((l) => l.step === WAITING)) {
-        mkdirSync(dirname(FILE), { recursive: true });
-        const text = inOrder(lines).map((l) => JSON.stringify(l));
-        writeFileSync(`${FILE}.tmp`, `${text.join("\n")}\n`);
-        renameSync(`${FILE}.tmp`, FILE);
-      }
-    }
+    await keeping(
+      FILE,
+      lines,
+      () => trial(page, context, w, baseURL!, lines),
+      () => w.stop(),
+    );
   });

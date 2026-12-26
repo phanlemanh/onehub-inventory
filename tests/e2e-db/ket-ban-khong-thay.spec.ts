@@ -5,7 +5,17 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { label } from "../../src/modules/company-config";
 import { signInWithCode } from "./dang-nhap-vai";
-import { LOOK, openContact, openContacts, openUnit, panel, part, peopleWorld } from "./ket-ban-san";
+import {
+  LOOK,
+  look,
+  openContact,
+  openContacts,
+  openUnit,
+  panel,
+  part,
+  peopleWorld,
+  result,
+} from "./ket-ban-san";
 import { until } from "./zalo-san";
 
 const NOT_FOUND = "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.";
@@ -81,6 +91,48 @@ test("the service goes away before it takes the lookup: «Đang tìm…» until 
   await expect(lookButton(page)).toBeEnabled();
   await kept(page, "0900000033");
   expect(lookups()).toEqual([]);
+});
+
+test("the service goes away once it was let look: save and go on meanwhile, «Zalo không trả lời.» at the end, and found when it is back", async ({
+  page,
+}) => {
+  const phone = "0900000036";
+  at.w.zalo.addPerson({ user: "nguoi-36", phone, name: "[Tên] Zalo 36", relation: "none" });
+  await at.person(37);
+  at.w.zalo.answerNext("silence");
+  await typing(page, phone);
+  await lookButton(page).click();
+  await until(() => lookups().length === 1, "Zalo was never asked");
+  await at.w.kill(at.w.services[0]!);
+  const [task] = await at.w.tasks("find-user");
+  expect(task!.state, "not let go yet: another case").toBe("granted");
+  await expect(typed(page)).toContainText("Đang tìm…");
+
+  // Nothing of the work waits for it: the owner is saved, and the next record opens.
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/owners"),
+  );
+  await panel(page).getByRole("button", { name: "Lưu", exact: true }).click();
+  expect((await saved).status()).toBe(201);
+  await expect(result(page)).toContainText("Đang tìm…");
+  const [on, back] = (await panel(page).locator('[aria-label="Sau"]').first().isEnabled())
+    ? ["Sau", "Trước"]
+    : ["Trước", "Sau"];
+  await panel(page).locator(`[aria-label="${on}"]`).first().click();
+  await expect(panel(page)).toContainText("[Tên] Chủ 37");
+  await panel(page).locator(`[aria-label="${back}"]`).first().click();
+  await expect(part(page)).toContainText(NAME);
+  await expect(result(page), "screen gave up before the task").toContainText("Đang tìm…");
+
+  await at.w.pass(61);
+  await expect(result(page)).toContainText("Chưa tìm được: Zalo không trả lời.", {
+    timeout: 10_000,
+  });
+  at.w.startService();
+  await at.w.ready();
+  await look(page);
+  await expect(result(page)).toContainText("[Tên] Zalo 36", { timeout: 15_000 });
+  expect(lookups().map((c) => c["phone"])).toEqual([phone, phone]);
 });
 
 test("the brokerage looked up a hundred times today: a locked line at all four places, no button, no task", async ({

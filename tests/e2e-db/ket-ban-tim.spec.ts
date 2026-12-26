@@ -31,6 +31,13 @@ const reveals = async () =>
       [at.w.companyId],
     )
   )[0]!.n;
+/** The units Today puts before the agent, in order. */
+async function today(page: Page): Promise<string[]> {
+  await page.goto("/");
+  const cards = page.locator('[data-slot="today-list"] [data-listing]').filter({ visible: true });
+  await expect(cards.first()).toBeVisible();
+  return cards.evaluateAll((all) => all.map((card) => (card as HTMLElement).dataset["listing"]!));
+}
 const press = (where: Locator, name: string) =>
   where.getByRole("button", { name, exact: true }).click();
 /** The words under the number, beside nothing else: name, picture, sentence, all within ten seconds. */
@@ -109,6 +116,17 @@ test("the three ways where the number is already written: one press, one lookup 
     const id = await at.w.contact(name.replace("[Tên] ", ""), [phone]);
     units.push(await at.w.unit(at.w.D, `MAU-${phone.slice(-2)}`, [id]));
   }
+  // Their prices were set weeks ago, each on a day of its own: Today puts all three before the agent, in that order.
+  await at.owner.query("alter table listings disable trigger listings_price_set_at");
+  try {
+    for (const [n, id] of units.entries())
+      await at.w.rows(
+        "update listings set price_set_at = now() - make_interval(days => $2), last_confirmed_at = null where id = $1",
+        [id, 20 + 5 * n],
+      );
+  } finally {
+    await at.owner.query("alter table listings enable trigger listings_price_set_at");
+  }
   await signInWithCode(page, at.w.D.email);
   const [first, second, third] = people as [
     (typeof people)[0],
@@ -116,6 +134,11 @@ test("the three ways where the number is already written: one press, one lookup 
     (typeof people)[0],
   ];
 
+  const before = await today(page);
+  expect(before.length, "nothing on Today to keep in order").toBe(3);
+
+  // Nobody asked for anything for eighty seconds: the first press is answered as soon as any other.
+  await at.later(80);
   await openUnit(page, units[0]!);
   await look(page);
   await foundUnder(page, first.zalo);
@@ -135,4 +158,5 @@ test("the three ways where the number is already written: one press, one lookup 
   expect(at.asked("ask-friend"), "invited without a press").toEqual([]);
   expect(await reveals(), "reveal mark written").toBe("0");
   await expect(page.locator("body")).not.toContainText(/09000000\d\d/);
+  expect(await today(page), "a lookup moved a unit on Today").toEqual(before);
 });

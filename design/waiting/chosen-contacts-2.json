@@ -1,0 +1,27 @@
+{
+  "id": "chosen-contacts-2",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Hộp gộp hỏi thêm hai liên hệ có phải là một người không và dặn chỉ gộp khi chắc chắn",
+      "where": "src/modules/contacts/ui/contacts-copy.ts:150",
+      "basis": "Gộp không hoàn tác được, và gộp nhầm thì cuộc trò chuyện khoá gửi (ZL-3, AC-7)"
+    },
+    {
+      "kind": "words",
+      "what": "Cuộc đang khoá vì gộp thì chỗ mời kết bạn nói liên hệ đã được gộp và hai việc làm tiếp, thay cho câu bảo thử lại",
+      "where": "src/modules/messaging/ui/person/copy.ts:114",
+      "basis": "design/language.md mục 5; bấm lại không bao giờ được"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát chữ ZL-3 thêm ở Liên hệ trên văn bản, so với design/language.md; không chạy gói của lệnh soát thiết kế, và chưa xem trên ảnh của màn chạy thật; ảnh được xem trước vòng chấm. Kết quả: không câu nào sai, giữ nguyên",
+      "where": "src/modules/contacts/ui/contacts-copy.ts:150",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "c80121cc0ffafb47"
+}

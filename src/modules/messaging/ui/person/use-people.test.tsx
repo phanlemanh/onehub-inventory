@@ -538,6 +538,18 @@ describe("the number being typed", () => {
     expect(typed()).toBeUndefined();
   });
 
+  it("away for a moment, then on the screen for longer than two minutes: what was found stays", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    const gone = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    gone();
+    await pass(5_000);
+    people.typing("unit", "0900000001");
+    await pass(NAME_MS + 6_000);
+    expect(typed()?.end?.found, "cleared under the reader's eyes").toBeDefined();
+  });
+
   it("never drawn again: nothing of the number is kept after two minutes", async () => {
     answers["GET /lookups/t1"] = FOUND;
     const gone = people.typing("unit", "0900000001");

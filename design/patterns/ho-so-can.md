@@ -108,6 +108,9 @@ Luật của khe:
   khai ở đây; cách chạm và hộp sửa do hàng 3d quyết ở Cổng Phạm vi của nó.
 - Chủ nhà (hàng 13 `so-chu-nha`): ghi và mở số chủ nhà trong phần 9; «Gỡ chủ nhà ghi nhầm» là việc xoá nên theo luật «…»
   (đứng cuối, chữ đỏ, qua hộp xác nhận).
+- Người Zalo của chủ nhà (hàng ZL-4 `so-co-zalo-va-ket-ban`): một khối ngay dưới dòng số trong phần 9, do trang mượn từ mô-đun
+  Hộp thư. Chỉ hỏi Zalo khi người bấm «Tìm trên Zalo» trong «…» hay dưới ô số đang ghi; «Gửi lời mời» là nút phụ, không phải nút
+  chính của ngăn. Chưa biết gì thì khối không chiếm chỗ.
 - Một phần dựng ngoài khe (thêm thẳng một phần vào tệp khung thay vì tệp khe của mình) là lỗi: bước chấm khuôn đỏ.
 
 ## Sửa

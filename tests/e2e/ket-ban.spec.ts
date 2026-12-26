@@ -317,48 +317,65 @@ test("not an owner of a unit one keeps: one locked line, no button", async ({ pa
   expect(got).toEqual([]);
 });
 
-test("the keyboard alone: look up, read who it is, change the greeting, send once", async ({
-  page,
-}) => {
-  const doors: Doors = {
-    ...STATES["found"]!.doors,
-    "POST /invitations": { taskId: "i" },
-    "GET /tasks/i": { state: "done", at: new Date().toISOString() },
-  };
-  const got = await open(page, "contacts", "ready", doors);
-  const panel = record(page, "contacts");
-  const here = block(page, "contacts");
-  await panel.getByRole("button", { name: LOOK, exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await expect(here).toContainText(NOT_FRIEND);
-  const button = here.getByRole("button", { name: INVITE, exact: true });
+/** Tab until this button has the focus, then Enter. */
+async function tabTo(page: Page, button: Locator) {
   for (let i = 0; i < 10 && !(await button.evaluate((el) => el === document.activeElement)); i++)
     await page.keyboard.press("Tab");
   await expect(button).toBeFocused();
   await page.keyboard.press("Enter");
-  const box = here.getByRole("textbox", { name: "Lời chào" });
-  await expect(box).toBeFocused();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("Em chào chị");
-  const send = here.getByRole("button", { name: SEND, exact: true });
-  for (let i = 0; i < 5 && !(await send.evaluate((el) => el === document.activeElement)); i++)
-    await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await expect(here).toContainText("Đã mời kết bạn");
-  await expect(here.getByRole("button")).toHaveCount(0);
-  const writes = got.filter((c) => c.door.startsWith("POST"));
-  const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown;
-  expect(writes).toEqual([
-    {
-      door: "POST /lookups/contact",
-      body: { requestId, contactId: expect.any(String) as unknown },
-    },
-    {
-      door: "POST /invitations",
-      body: { requestId, conversationId: "talk", greeting: "Em chào chị" },
-    },
-  ]);
-});
+}
+
+for (const place of ["contacts", "inventory"] as const)
+  test(`the keyboard alone, on ${place}: look up, read who it is, change the greeting, send once`, async ({
+    page,
+  }) => {
+    const doors: Doors = {
+      ...STATES["found"]!.doors,
+      "POST /invitations": { taskId: "i" },
+      "GET /tasks/i": { state: "done", at: new Date().toISOString() },
+    };
+    const got = await open(page, place, "ready", doors);
+    const panel = record(page, place);
+    const here = block(page, place);
+    if (place === "contacts") {
+      await panel.getByRole("button", { name: LOOK, exact: true }).focus();
+      await page.keyboard.press("Enter");
+    } else {
+      // On a unit the look is in the «…» of the owner's line: opened, walked and pressed by the keyboard too.
+      await panel
+        .getByRole("button", { name: /^Việc với/ })
+        .first()
+        .focus();
+      await page.keyboard.press("Enter");
+      const item = page.getByRole("menuitem", { name: LOOK, exact: true });
+      await expect(item).toBeVisible();
+      for (let i = 0; i < 6 && !(await item.evaluate((el) => el === document.activeElement)); i++)
+        await page.keyboard.press("ArrowDown");
+      await expect(item).toBeFocused();
+      await page.keyboard.press("Enter");
+    }
+    await expect(here).toContainText(NOT_FRIEND);
+    await tabTo(page, here.getByRole("button", { name: INVITE, exact: true }));
+    const box = here.getByRole("textbox", { name: "Lời chào" });
+    await expect(box).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Em chào chị");
+    await tabTo(page, here.getByRole("button", { name: SEND, exact: true }));
+    await expect(here).toContainText("Đã mời kết bạn");
+    await expect(here.getByRole("button")).toHaveCount(0);
+    const writes = got.filter((c) => c.door.startsWith("POST"));
+    const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown;
+    expect(writes).toEqual([
+      {
+        door: "POST /lookups/contact",
+        body: { requestId, contactId: expect.any(String) as unknown },
+      },
+      {
+        door: "POST /invitations",
+        body: { requestId, conversationId: "talk", greeting: "Em chào chị" },
+      },
+    ]);
+  });
 
 test("a changed greeting is asked about before Escape drops it, and the record stays", async ({
   page,
