@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
 # Commands of the record don-mot-khoi-mot-kieu (row NQ-C), one per eval, run from the repository root.
-# Usage: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh <choice|e2e-look|sent|pending|call|draft|dates|words|waiting|old|old-db>, and old-db-1, -2, -3 for one part of old-db
+# Usage: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh <choice|e2e-look|sent|pending|call|draft|dates|words|waiting|old|old-db>, and old-1, -2 and old-db-1, -2, -3 for one part
 # Every group that needs a database has its Postgres named in postgres_of; start each first, for example
 # `make db-up DB_LANE=nqc DB_PORT=5603`. DB_LANE and DB_PORT given by the caller are one database for all.
 # The browser tests of the sample company (tests/e2e) must not see a database: a .env.local in the checkout turns their
 # pages into the sign-in page, so call and old empty DATABASE_URL for them.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-# A grading round starts look, draft and dates side by side, and two runs of one test file drop each other's scratch database:
-# so each of the three has a Postgres of its own. The other groups measure real time or single pixels and run one after another on
-# the first. Two groups on one Postgres wait for each other: the kernel holds the lock on descriptor 9 while this script or a child
+# A grading round starts look, draft, dates and old side by side, and two runs of one test file drop each other's scratch
+# database: so look, draft, dates and each part of old have a Postgres of their own. The other groups measure real time or single
+# pixels and run one after another on the first. nqce 5728 is taken: E12, the person who looks at the screens, opens them on it
+# while these run. Two groups on one Postgres wait for each other: the kernel holds the lock on descriptor 9 while this script or a child
 # of it lives. The groups without a database take no lock.
 postgres_of() {
   case "$1" in
     e2e-look | old-db-2) echo "nqcb 5725" ;;
     draft | old-db-3) echo "nqcc 5726" ;;
     dates) echo "nqcd 5727" ;;
-    pending | call | waiting | old | old-db-1) echo "nqc 5603" ;;
+    old-1) echo "nqcf 5730" ;;
+    old-2) echo "nqch 5731" ;;
+    pending | call | waiting | old-db-1) echo "nqc 5603" ;;
   esac
 }
 read -r lane port <<<"$(postgres_of "${1:-}")" || true
@@ -67,26 +70,34 @@ old_db_part() {
   done <<<"$OLD_DB_PLAN"
   return "$status"
 }
-# The three parts at once, each a run of this script with a Postgres and a lock of its own. First the lists of the parts are held
-# against the list of the whole suite: a test in no part, or in two, stops here. Then every part is waited for, and one red
-# part makes the whole red.
-old_db() {
-  local logs=.acceptance-runs/don-mot-khoi-mot-kieu/old-db part code pids=() red=()
-  node _acceptance/don-mot-khoi-mot-kieu/rang/old-db-parts.mjs <<<"$OLD_DB_PLAN"
+# Parts 1 to <count> of <group> at once, each a run of this script with a Postgres and a lock of its own. Every part is waited
+# for, also after a red one, and one red part makes the whole red.
+in_parts() {
+  local group="$1" count="$2" logs=".acceptance-runs/don-mot-khoi-mot-kieu/$1" part code pids=() red=()
   mkdir -p "$logs"
-  for part in 1 2 3; do
-    bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh "old-db-$part" >"$logs/part-$part.log" 2>&1 &
+  for ((part = 1; part <= count; part++)); do
+    bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh "$group-$part" >"$logs/part-$part.log" 2>&1 &
     pids+=($!)
   done
-  for part in 1 2 3; do
+  for ((part = 1; part <= count; part++)); do
     code=0
     wait "${pids[part - 1]}" || code=$?
     [ "$code" -eq 0 ] || red+=("$part")
-    echo "old-db: part $part ended with $code; its log:"
+    echo "$group: part $part ended with $code; its log:"
     cat "$logs/part-$part.log"
   done
-  [ "${#red[@]}" -eq 0 ] || { echo "old-db: RED in part ${red[*]}" >&2; return 1; }
-  echo "old-db: all three parts are green"
+  [ "${#red[@]}" -eq 0 ] || { echo "$group: RED in part ${red[*]}" >&2; return 1; }
+  echo "$group: all $count parts are green"
+}
+# First the lists of the parts are held against the list of the whole suite: a test in no part, or in two, stops here.
+old_db() {
+  node _acceptance/don-mot-khoi-mot-kieu/rang/old-db-parts.mjs <<<"$OLD_DB_PLAN"
+  in_parts old-db 3
+}
+# First the comparison with the base, which also stops at a test file no part runs.
+old() {
+  node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs --compare
+  in_parts old 2
 }
 case "${1:-}" in
   choice) vt "$T/choice.test.tsx" "$T/choice-scan.test.ts" ;;
@@ -116,7 +127,8 @@ case "${1:-}" in
     vt "$T/waiting.test.tsx"
     web "waiting · "
     ;;
-  old) node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs ;;
+  old) old ;;
+  old-[12]) node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs --part "${1#old-}" ;;
   old-db) old_db ;;
   old-db-[123]) old_db_part "${1#old-db-}" ;;
   *)

@@ -49,6 +49,10 @@ const POSTGRES: Record<string, string> = {
   waiting: "nqc 5603",
 };
 const GROUPS = Object.keys(POSTGRES);
+/** The database of each of the two parts old runs at once. */
+const OLD_PARTS = ["nqcf 5730", "nqch 5731"];
+/** The database under the screens of E12, open while the groups of TOGETHER run; chay.sh does not start it. */
+const LOOKED_AT = "nqce 5728";
 /** The groups a round starts together: their evals do not ask to run alone. */
 const TOGETHER = readFileSync("_acceptance/don-mot-khoi-mot-kieu/evals.yaml", "utf8")
   .split(/^ {2}- id: /m)
@@ -133,9 +137,20 @@ describe("the commands of the record, each in a fresh shell", () => {
   });
 
   it("the groups a round starts together never share a database", () => {
-    expect(TOGETHER.toSorted()).toEqual(["choice", "dates", "draft", "e2e-look", "sent", "words"]);
-    const theirs = TOGETHER.map((group) => POSTGRES[group]).filter(Boolean);
-    expect(new Set(theirs).size).toBe(theirs.length);
+    expect(TOGETHER.toSorted()).toEqual([
+      "choice",
+      "dates",
+      "draft",
+      "e2e-look",
+      "old",
+      "sent",
+      "words",
+    ]);
+    const theirs = TOGETHER.flatMap((group) =>
+      group === "old" ? OLD_PARTS : [POSTGRES[group]!],
+    ).filter(Boolean);
+    expect(theirs).toHaveLength(5);
+    expect(new Set([...theirs, LOOKED_AT]).size).toBe(theirs.length + 1);
   });
 
   it("two groups on one database wait for each other; the others do not", () => {
@@ -180,43 +195,88 @@ describe("the commands of the record, each in a fresh shell", () => {
     }
   });
 
-  it("old: the changed tests of each kind run, the sample company's without a database", () => {
-    const { root, put, run } = folder();
-    const git = (...args: string[]) =>
-      execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
+  describe("old: the changed tests in two parts at once", () => {
+    const PART_OF: Record<string, number> = {
+      "tests/e2e-db/c.spec.ts": 1,
+      "tests/a.test.ts": 2,
+      "tests/db/d.db.test.ts": 2,
+      "tests/e2e/b.spec.ts": 2,
+    };
+    const FILES = Object.keys(PART_OF);
+    /** A repository where every file changed since the base. `red`: the command that gets this file ends with 1. */
+    const changed = ({ more = [] as string[], red = "never" } = {}) => {
+      const { root, put, run } = folder();
+      const git = (...args: string[]) =>
+        execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
+          cwd: root,
+          encoding: "utf8",
+        }).trim();
+      const files = [...FILES, ...more];
+      const two = `it("one", () => { expect(1).toBe(1); });\nit("two", () => { expect(2).toBe(2); });\n`;
+      put(`${RANG}/old-tests.mjs`, readFileSync(`${RANG}/old-tests.mjs`, "utf8"));
+      symlinkSync(resolve("node_modules"), join(root, "node_modules"));
+      for (const file of files) put(file, two);
+      git("init", "-q");
+      git("add", "tests");
+      git("commit", "-qm", "base", "--no-verify");
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
+      put(`${RANG}/base.txt`, git("rev-parse", "HEAD"));
+      for (const file of files) put(file, `// changed\n${two}`);
+      put(
+        "bin/npx",
+        `#!/bin/sh\necho "$DB_LANE $DB_PORT url=$DATABASE_URL | $@" >> "${join(root, "calls")}"\ncase "$*" in *${red}*) exit 1 ;; esac\n`,
+      );
+      chmodSync(join(root, "bin/npx"), 0o755);
+      return { root, run };
+    };
+
+    it("every file runs once, by the command that knows it, on the database of its part", () => {
+      const { root, run } = changed();
+      const { status, said, calls } = run("old");
+      expect(said).toBe("");
+      expect(status).toBe(0);
+      expect(calls).toHaveLength(FILES.length);
+      for (const [file, part] of Object.entries(PART_OF)) {
+        const own = calls.filter((call) => call.includes(file));
+        expect(own, file).toHaveLength(1);
+        expect(own[0]!.split(" url=")[0], file).toBe(OLD_PARTS[part - 1]);
+      }
+      // The unit configuration leaves tests/db out without a word.
+      const stored = calls.find((call) => call.includes("tests/db/"));
+      expect(stored).toContain("vitest run --config vitest.db.config.ts ");
+      expect(calls.find((call) => call.includes("tests/e2e-db/"))).toContain(
+        " -c playwright.db.config.ts ",
+      );
+      shielded(calls);
+
+      const alone = spawnSync(process.execPath, [`${RANG}/old-tests.mjs`], {
         cwd: root,
         encoding: "utf8",
-      }).trim();
-    const FILES = ["tests/a.test.ts", "tests/e2e/b.spec.ts", "tests/e2e-db/c.spec.ts"];
-    const two = `it("one", () => { expect(1).toBe(1); });\nit("two", () => { expect(2).toBe(2); });\n`;
-    put(`${RANG}/old-tests.mjs`, readFileSync(`${RANG}/old-tests.mjs`, "utf8"));
-    symlinkSync(resolve("node_modules"), join(root, "node_modules"));
-    for (const file of FILES) put(file, two);
-    git("init", "-q");
-    git("add", "tests");
-    git("commit", "-qm", "base", "--no-verify");
-    git("update-ref", "refs/remotes/origin/main", "HEAD");
-    put(`${RANG}/base.txt`, git("rev-parse", "HEAD"));
-    for (const file of FILES) put(file, `// changed\n${two}`);
-
-    const { status, said, calls } = run("old");
-    expect(said).toBe("");
-    expect(status).toBe(0);
-    for (const file of FILES)
-      expect(
-        calls.filter((call) => call.includes(file)),
-        file,
-      ).toHaveLength(1);
-    for (const call of calls) expect(call).toMatch(/^nqc 5603 /);
-    shielded(calls);
-
-    const alone = spawnSync(process.execPath, [`${RANG}/old-tests.mjs`], {
-      cwd: root,
-      encoding: "utf8",
-      env: { PATH: process.env["PATH"] } as unknown as NodeJS.ProcessEnv,
+        env: { PATH: process.env["PATH"] } as unknown as NodeJS.ProcessEnv,
+      });
+      expect(alone.status).toBe(2);
+      expect(alone.stderr).toContain("run this through chay.sh old");
     });
-    expect(alone.status).toBe(2);
-    expect(alone.stderr).toContain("run this through chay.sh old");
+
+    it.each(Object.entries(PART_OF))(
+      "%s red: the others still run, and the whole is red",
+      (red, part) => {
+        const { status, said, calls } = changed({ red }).run("old");
+        expect(calls).toHaveLength(FILES.length);
+        expect(said).toBe(`old: RED in part ${part}\n`);
+        expect(status).toBe(1);
+      },
+    );
+
+    it.each(["tests/db/e.test.ts", "tests/f.spec.ts"])(
+      "%s, which no part runs: red before anything runs",
+      (stray) => {
+        const { status, said, calls } = changed({ more: [stray] }).run("old");
+        expect(calls).toEqual([]);
+        expect(said).toContain(`not run by exactly one part: ${stray}`);
+        expect(status).not.toBe(0);
+      },
+    );
   });
 
   describe("old-db: the whole browser suite in three parts at once", () => {

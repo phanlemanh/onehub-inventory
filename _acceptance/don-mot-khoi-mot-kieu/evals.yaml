@@ -89,10 +89,9 @@ evals:
     covers: [AC-1, AC-4, AC-6, AC-9, AC-10, AC-11]
     executor: test
     cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh old
-    chay_rieng: true
     long_running: 90
     paths: ["tests/**", "src/modules/**/*.test.tsx", "src/app/(app)/settings/**/*.test.tsx"]
-    expected: "exit 0; mọi tệp bài có từ trước mà hàng này sửa (lấy từ git diff với base) xanh, số ca và số câu khẳng định không ít hơn ở base; bài cũ hàng này không sửa mà vỡ thì lộ ra ở ba nơi khác của cùng vòng chấm: trọn bộ đơn vị ở make check và trọn bộ trình duyệt ở make e2e (bộ bài chung của cấu hình), trọn bộ trình duyệt có cơ sở dữ liệu ở E17. Chiều đỏ: bản chép bỏ một ca → «<tệp>: fewer cases than the base»; giữ ca mà bỏ một câu đòi → «<tệp>: fewer assertions than the base»; một tệp bài không thuộc lệnh chạy nào → «no command runs these test files: <tệp>»"
+    expected: "exit 0; mọi tệp bài có từ trước mà hàng này sửa (lấy từ git diff với base) xanh, chạy thành hai phần cạnh nhau, mỗi tệp đúng một lần; số ca và số câu khẳng định không ít hơn ở base; bài cũ hàng này không sửa mà vỡ thì lộ ra ở ba nơi khác của cùng vòng chấm: trọn bộ đơn vị ở make check và trọn bộ trình duyệt ở make e2e (bộ bài chung của cấu hình), trọn bộ trình duyệt có cơ sở dữ liệu ở E17. Chiều đỏ: bản chép bỏ một ca → «<tệp>: fewer cases than the base»; giữ ca mà bỏ một câu đòi → «<tệp>: fewer assertions than the base»; một tệp bài không thuộc đúng một phần → «not run by exactly one part: <tệp>»; một phần đỏ → chờ phần kia xong rồi «old: RED in part <n>»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E17
