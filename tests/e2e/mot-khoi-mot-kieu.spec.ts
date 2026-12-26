@@ -431,6 +431,23 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     );
     return () => page.evaluate(() => (window as unknown as { __pressed?: number }).__pressed ?? 0);
   };
+  /**
+   * Where `el` can be pressed beside the open question, read as it is drawn now: how tall the question is, and so how much of
+   * the button it lies over, differs from one machine to the next. The place nearest the middle and the lowest one, one
+   * place when they are the same, none when the question lies over the whole button.
+   */
+  const besideQuestion = (el: Locator): Promise<Spot[]> =>
+    el.evaluate((button) => {
+      const b = button.getBoundingClientRect();
+      const x = b.x + b.width / 2;
+      const free: number[] = [];
+      for (let y = Math.ceil(b.top) + 2; y <= Math.floor(b.bottom) - 2; y += 1)
+        if (!document.elementFromPoint(x, y)?.closest('[role="alertdialog"]')) free.push(y);
+      if (free.length === 0) return [];
+      const from = (y: number) => Math.abs(y - (b.top + b.height / 2));
+      const near = free.reduce((a, y) => (from(y) < from(a) ? y : a));
+      return [...new Set([near, free.at(-1)!])].map((y) => ({ x, y }));
+    });
   const isBackdrop = (page: Page, { x, y }: Spot) =>
     page.evaluate(
       ([x, y]) =>
@@ -527,6 +544,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     await dungYen(page);
     const { x, y } = await middle(save(page));
     const close = await middle(slot(page, "record-panel-close"));
+    expect(await putsAway(page, { x, y }), "the first press closes nothing").toBe(true);
     await page.mouse.click(x, y);
     await page.waitForTimeout(150);
     await page.mouse.click(close.x, close.y);
@@ -618,41 +636,52 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       await day.fill("2026-01-02");
     };
     await begin();
-    /** The lower edge of the button: at 414 the question itself lies over the rest of it, and only this strip is beside it. */
-    const foot = async (el: Locator): Promise<Spot> => {
-      const at = (await el.boundingBox())!;
-      return { x: at.x + at.width / 2, y: at.y + at.height - 3 };
-    };
-    const ask = async (where: (el: Locator) => Promise<Spot>) => {
+    /** The question over the box, and where the button under it can be pressed beside the question. */
+    const ask = async () => {
       await box.getByRole("button", { name: FRAME_COPY.confirm.cancel }).click();
       await expect(question(page)).toBeVisible();
       await dungYen(page);
-      return where(erase);
+      return besideQuestion(erase);
     };
     // Said at the end, as above: that the button is not covered, and whether the presses there erased somebody.
     const wrong: string[] = [];
-    const EDGES = { middle, foot };
-    for (const edge of info.project.name === "414"
-      ? (["foot"] as const)
-      : (["middle", "foot"] as const))
+    let pressed = 0;
+    for (const nth of [0, 1])
       for (const gap of [null, ...GAPS]) {
-        const spot = await ask(EDGES[edge]);
-        const how = `${edge}, ${gap === null ? "one press" : `two, ${gap} ms apart`}`;
+        const spots = await ask();
+        const spot = spots[nth];
+        if (!spot) {
+          // Under the whole question, or with one place to press: the next round has nothing of its own to try.
+          await question(page).getByRole("button", { name: FRAME_COPY.discard.stay }).click();
+          await expect(question(page)).toHaveCount(0);
+          await page.waitForTimeout(OWN_PRESS_MS);
+          // In the log of the run, so that a place not tried is never passed over in silence.
+          console.log(
+            `erase box, ${info.project.name}: the question leaves ${spots.length} place(s) of the button free; place ${nth + 1} not pressed`,
+          );
+          break;
+        }
+        const how = `at ${Math.round(spot.x)}, ${Math.round(spot.y)}, ${gap === null ? "one press" : `two, ${gap} ms apart`}`;
         if (!(await isBackdrop(page, spot))) wrong.push(`${how}: the button is not covered`);
         if (gap === null) {
           await page.mouse.click(spot.x, spot.y);
           await page.waitForTimeout(OWN_PRESS_MS + 100);
         } else await twice(page, spot, gap);
-        if ((await calls()).length > 0) {
-          wrong.push(`${how}: erased`);
+        pressed += 1;
+        const erased = (await calls()).length > 0;
+        const stays = (await question(page).count()) > 0;
+        if (erased || stays) {
+          wrong.push(`${how}: ${erased ? "erased" : "the question stays"}`);
           await begin();
           continue;
         }
-        await expect(question(page)).toHaveCount(0);
         await expect(day).toHaveValue("2026-01-02");
       }
     expect(wrong, "a press beside the question reached the erase button").toEqual([]);
-    const { x, y } = await foot(erase);
+    expect(pressed, "the question lies over the whole button: nothing was pressed").toBeGreaterThan(
+      0,
+    );
+    const { x, y } = await middle(erase);
     await page.mouse.click(x, y);
     await expect.poll(calls, { message: "a press of its own is lost" }).toHaveLength(1);
   });
