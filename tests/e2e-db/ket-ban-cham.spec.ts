@@ -14,6 +14,7 @@ import {
   lookUp,
   MARK,
   NOT_FRIEND,
+  openContact,
   openUnit,
   panel,
   part,
@@ -57,6 +58,22 @@ test("saved fourteen minutes after the lookup: invited without another one, thou
   await expect(result(page)).toContainText(MARK, SOON);
   expect(at.asked("find-user"), "looked up again by itself").toHaveLength(1);
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual(["nguoi-11"]);
+});
+
+test("found the day before: invited today from the contacts, without another lookup", async ({
+  page,
+}) => {
+  const who = await at.person(13);
+  await signInWithCode(page, at.w.D.email);
+  await lookUp(page, who);
+  await at.later(24 * 3600);
+  await openContact(page, who.name);
+  await expect(result(page)).toContainText(NOT_FRIEND);
+  await expect(page.locator("body"), "a name kept for a day").not.toContainText(who.zalo);
+  await greet(page);
+  await expect(result(page)).toContainText(MARK, SOON);
+  expect(at.asked("find-user"), "looked up again by itself").toHaveLength(1);
+  expect(at.asked("ask-friend").map((c) => c["to"])).toEqual([who.user]);
 });
 
 test("saved sixteen minutes after it: no invitation is offered and nobody is looked up until one presses again", async ({

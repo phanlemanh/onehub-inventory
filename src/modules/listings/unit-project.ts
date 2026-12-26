@@ -5,6 +5,7 @@ import type { DbClient } from "@/modules/identity/server";
 import {
   resolveProject,
   setUnitProject,
+  standingProject,
   type ProjectChoice,
   type ResolvedProject,
 } from "@/modules/company-config/server";
@@ -47,7 +48,8 @@ export async function changeUnitProject(
       },
     };
   // The project seen, by its id and by what it leads to now: a made one may have been linked to the catalog's since.
-  const led = read ? await resolveProject(c, read) : null;
+  // Only read: one that is gone is another project now, and is not made again.
+  const led = read ? await standingProject(c, read) : null;
   const { rows } = await c.query(
     `select subdivision_key, pending_subdivision_id::text, via_pending_subdivision_id::text
        from company_pending_units where id = $1::uuid for update`,
@@ -75,7 +77,7 @@ interface Had {
 function stillHas(
   had: Had,
   read: ProjectChoice | null,
-  led: Awaited<ReturnType<typeof resolveProject>> | null,
+  led: Awaited<ReturnType<typeof standingProject>>,
 ): boolean {
   if (!read) return had.subdivision_key === null && had.pending_subdivision_id === null;
   if ("subdivisionKey" in read && had.subdivision_key === read.subdivisionKey) return true;

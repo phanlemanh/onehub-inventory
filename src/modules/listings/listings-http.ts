@@ -214,8 +214,12 @@ const Change = z.discriminatedUnion("field", [
       details: z.object(DETAILS).strict().optional(),
       // Row DT-5: the project of the pending unit, or null to take it off; absent, it stays.
       project: z.custom<ProjectChoice>(isProjectChoice).nullable().optional(),
-      // Row NQ-B: the project the person saw the unit had; without a project it says nothing.
-      projectRead: z.custom<ProjectChoice>(isProjectChoice).nullable().optional(),
+      // Row NQ-B: the project the person saw the unit had, by its id: saying it never makes one. Without a project it
+      // says nothing.
+      projectRead: z
+        .custom<ProjectChoice>((v) => isProjectChoice(v) && !("newSubdivisionName" in v))
+        .nullable()
+        .optional(),
       // Row NT-D: what an undo gives back with the project; without a project it says nothing.
       projectSaid: PLACE_SAID.optional(),
     })

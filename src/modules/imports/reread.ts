@@ -121,7 +121,11 @@ export async function rereadImportValues(
         throw new KeptShapeUnread(run.id);
       // The company's own labels, spellings and templates, for this company only.
       const layer: LayerView = await readLayer((fn) => fn(c));
-      const columns = matchColumns(found.signature, layer, NO_CHOICES);
+      // The signature lost its marks, and «dt chuan» without them may be «ĐT chủ An»: the header as the file typed it, kept
+      // beside its cells, is the one matched.
+      const typed = new Map((found.kept as Kept[]).map((k) => [fold(k.header), k.header]));
+      const headers = found.signature.map((s) => typed.get(s) ?? s);
+      const columns = matchColumns(headers, layer, NO_CHOICES);
       const byRow = new Map<number, Partial<UnitAttributeValues>>();
       for (const k of found.kept as Kept[]) {
         if (k.why !== "unit-attribute") continue;

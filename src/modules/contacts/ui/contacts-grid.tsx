@@ -40,6 +40,7 @@ import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { untouchedTo, useOpenings, useSends, type Sends } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { RecordField } from "@/components/candidate/record-field";
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -545,6 +546,9 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
   if (why === "invalid" && problems?.[0]) return problemText(problems[0]);
   return OWNER_COPY.refused("fault", "");
 }
+/** A conflict once what was typed is gone from the screen: whose it was, who saved, and that the words were not kept. */
+const conflictLost = (name: string, by: string): string =>
+  `${name}: ${C.conflict.why(by)} ${C.conflict.unsaved}`;
 
 /**
  * Saving a draft or an edit: the browser's check first, then the door; a refusal tied to a field shows under it, any
@@ -552,7 +556,8 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
  * left writes nothing in the form open now: `begin` starts a form afresh, and `onSaved` hears whether it is still open.
  */
 function useContactSave(
-  send: (input: ContactInput) => Promise<ContactWrite>,
+  /** `still`: whether the form that sent is the one open; a later one holds words of its own. */
+  send: (input: ContactInput, still: () => boolean) => Promise<ContactWrite>,
   onSaved: (row: ContactRow, still: boolean) => void,
   team?: readonly ContactMember[],
 ) {
@@ -579,12 +584,18 @@ function useContactSave(
     if (found.length > 0) return;
     setBusy(true);
     const still = sent();
-    const result = await send(input);
+    const result = await send(input, still);
     if (still()) setBusy(false);
     if (result.kind === "saved") return onSaved(result.row, still());
     if (!still()) {
       // Erased meanwhile: the screen said so (hearingErased).
-      if (result.why !== "erased") notifyResult({ message: toldLater(result) });
+      if (result.why !== "erased")
+        notifyResult({
+          message:
+            result.why === "conflict"
+              ? conflictLost(result.latest?.fullName ?? draft.fullName, result.by ?? "")
+              : toldLater(result),
+        });
       return;
     }
     if (result.why === "invalid") setProblems(result.problems ?? []);
@@ -657,12 +668,31 @@ function SaveFoot({
   );
 }
 
-/** What is sent about a contact: the whole draft of its record, or the name alone from its cell. */
-type ContactSends = Sends<Partial<ContactDraft>, ContactWrite>;
+/** What is sent about a contact: what its record changed, or the name alone from its cell. */
+type ContactSends = Sends<Partial<ContactDraft>, ContactWrite> & {
+  /** Whether every version after `from` up to `to` was saved from this screen: nobody else's save is among them. */
+  allOwn: (id: string, from: number, to: number) => boolean;
+};
 const wasSaved = (answer: ContactWrite) => answer.kind === "saved";
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * A form that meets a save made since it began: an untouched field takes what was saved. A field changed on both sides,
+ * to two different things, stays as typed, and the form still knows what it began with, so it is never chosen unasked.
+ */
+function metBy(draft: ContactDraft, start: ContactDraft, saved: ContactDraft) {
+  const clash = (Object.keys(draft) as (keyof ContactDraft)[]).filter(
+    (k) => !same(draft[k], start[k]) && !same(saved[k], start[k]) && !same(draft[k], saved[k]),
+  );
+  return {
+    clash: clash.length > 0,
+    draft: untouchedTo(draft, start, saved),
+    start: { ...saved, ...Object.fromEntries(clash.map((k) => [k, start[k]])) } as ContactDraft,
+  };
+}
+
 function sameDraft(a: ContactDraft, b: ContactDraft): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return same(a, b);
 }
 
 /** The draft of a new contact in the record panel (`?them=1`). */
@@ -686,6 +716,7 @@ function ContactDraftBody({
     why: FRAME_COPY.discard.why,
     confirm: w.discardDraft,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     // The draft ends as it is left, not once its fade is over: opened again at once, it starts empty.
     onLeave: () => {
       s.begin();
@@ -755,14 +786,33 @@ function ContactRecordBody({
   const [draft, setDraft] = useState<ContactDraft>(start);
   const sentAgain = useRef(false);
   const s = useContactSave(
-    (input) => {
+    (_input, still) => {
       sentAgain.current = true;
-      return edits.send(row.id, draft, (ahead) => {
+      // Only what this form changed: a name changed in its cell meanwhile is not taken for the one the form began with.
+      const began = startOf(base, shown);
+      const changed = Object.fromEntries(
+        Object.entries(draft).filter(([k, v]) => !same(v, began[k as keyof ContactDraft])),
+      ) as Partial<ContactDraft>;
+      return edits.send(row.id, changed, async (ahead) => {
         const over =
-          ahead?.kind === "saved" && ahead.row.version > base.version ? ahead.row : undefined;
-        // This one may be refused with the form still open: its next «Lưu» goes over that save too.
-        if (over) setBase((now) => (over.version > now.version ? over : now));
-        return door.update(row.id, (over ?? base).version, input);
+          ahead?.kind === "saved" &&
+          ahead.row.version > base.version &&
+          edits.allOwn(row.id, base.version, ahead.row.version)
+            ? ahead.row
+            : undefined;
+        if (!over) return door.update(row.id, base.version, inputOf(draft, team));
+        // It goes over an earlier save of this person: a field not touched here takes what that one saved, in the form
+        // too, whose next «Lưu» goes over that save as well when this one is refused.
+        const phones = edits.saved(row.id)?.value.phones ?? start.phones;
+        const met = metBy(draft, start, { ...startOf(over, null), phones });
+        if (still()) {
+          setDraft(met.draft);
+          setStart(met.start);
+        }
+        if (met.clash)
+          return { kind: "refused", why: "conflict", latest: over, by: C.conflict.me } as const;
+        if (still()) setBase((now) => (over.version > now.version ? over : now));
+        return door.update(row.id, over.version, inputOf(met.draft, team));
       });
     },
     (saved, still) => {
@@ -780,6 +830,7 @@ function ContactRecordBody({
         why: FRAME_COPY.discard.why,
         confirm: FRAME_COPY.discard.discard,
         stay: FRAME_COPY.discard.stay,
+        settle: true,
         onLeave: () => {
           s.begin();
           setEditing(false);
@@ -788,6 +839,8 @@ function ContactRecordBody({
     : null;
   useRecordLeave(leave);
   const { ask, dialog } = useRecordAsk();
+  // The press that saved is not the answer to what it brought up: the other version would take the typed words away.
+  const own = useOwnPress(s.conflict && `${s.conflict.latest.id}:${s.conflict.latest.version}`);
   const begin = async () => {
     // Pressed again, or left, while the numbers are on their way: only the last press opens the edit.
     s.begin();
@@ -891,19 +944,22 @@ function ContactRecordBody({
                   {C.conflict.keepMine}
                 </Button>
               </TouchTarget>
-              <TouchTarget phoneOnly>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    const latest = s.conflict!.latest;
-                    s.setConflict(null);
-                    setEditing(false);
-                    onSaved(latest);
-                  }}
-                >
-                  {C.conflict.useTheirs}
-                </Button>
-              </TouchTarget>
+              {/* Around the touch target, not in it: a press on its edge is handed to the button as a new one. */}
+              <span className="contents" {...own.guard}>
+                <TouchTarget phoneOnly>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const latest = s.conflict!.latest;
+                      s.setConflict(null);
+                      setEditing(false);
+                      onSaved(latest);
+                    }}
+                  >
+                    {C.conflict.useTheirs}
+                  </Button>
+                </TouchTarget>
+              </span>
             </div>
           </div>
         ) : null}
@@ -1033,19 +1089,26 @@ function MergeDialog({
   others: readonly ContactRow[];
   door: ContactsDoor;
   onClose: () => void;
-  onMerged: (row: ContactRow, goneId: string) => void;
+  /** `still`: whether this box is the one open; another may have been opened since. */
+  onMerged: (still: boolean) => void;
 }) {
   const [picked, setPicked] = useState<ContactRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const openings = useOpenings();
   const submit = async () => {
     if (!picked) return;
     setBusy(true);
+    const still = openings.sent();
     const result = await door.merge(keep.id, picked.id);
     setBusy(false);
     if (result.kind === "saved") {
-      onMerged(result.row, picked.id);
+      onMerged(still());
       notifyResult({ message: C.merge.done(result.row.fullName) });
+    } else if (!still()) {
+      // Erased meanwhile: the screen said so (hearingErased).
+      if (result.why !== "erased")
+        notifyResult({ message: `${keep.fullName}: ${toldLater(result)}` });
     } else setError(result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : C.editFailed);
   };
   return (
@@ -1222,8 +1285,11 @@ function ContactNameEditor({
           void edits
             .send(saved.id, { fullName: was }, () => door.rename(saved.id, saved.version, was))
             .then((back) => {
-              if (back.kind === "saved") onSaved();
-              else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
+              if (back.kind === "saved") return onSaved();
+              // Someone else's change shows in the row, and the sentence gives the reason, as the save's own does.
+              if (back.why === "conflict") onSaved();
+              if (back.why !== "erased")
+                notifyResult({ message: `${saved.fullName}: ${toldLater(back)}` });
             }),
       });
       return;
@@ -1232,7 +1298,12 @@ function ContactNameEditor({
       // The cell was left meanwhile: said by the name of the person it was for, never in the cell open now.
       if (result.why === "conflict") onSaved();
       if (result.why !== "erased")
-        notifyResult({ message: `${row.fullName}: ${toldLater(result)}` });
+        notifyResult({
+          message:
+            result.why === "conflict"
+              ? conflictLost(row.fullName, result.by ?? "")
+              : `${row.fullName}: ${toldLater(result)}`,
+        });
       return;
     }
     if (result.why === "invalid") setWhy(C.nameMissing);
@@ -1448,7 +1519,22 @@ export function ContactsGrid({
       if (answer.kind === "refused" && answer.why === "fault") void reread();
     },
   };
-  const edits: ContactSends = useSends(contacts, sending);
+  const sends = useSends(contacts, sending);
+  /** The versions saved from this screen, by contact. */
+  const own = useRef(new Set<string>());
+  const edits: ContactSends = {
+    ...sends,
+    send: (id, value, run) =>
+      sends.send(id, value, async (ahead) => {
+        const answer = await run(ahead);
+        if (answer.kind === "saved") own.current.add(`${id} ${answer.row.version}`);
+        return answer;
+      }),
+    allOwn: (id, from, to) =>
+      Array.from({ length: to - from }, (_, i) => `${id} ${from + 1 + i}`).every((v) =>
+        own.current.has(v),
+      ),
+  };
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
   useEffect(() => {
@@ -1728,8 +1814,8 @@ export function ContactsGrid({
           others={contacts.filter((o) => o.id !== merging.id)}
           door={door}
           onClose={() => setMerging(null)}
-          onMerged={() => {
-            setMerging(null);
+          onMerged={(still) => {
+            if (still) setMerging(null);
             refresh();
           }}
         />

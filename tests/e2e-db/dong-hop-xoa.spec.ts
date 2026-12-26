@@ -19,7 +19,7 @@ import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { CONTACTS_COPY } from "../../src/modules/contacts/ui/contacts-copy";
-import { dungYen } from "../e2e/dung-yen";
+import { dungYen, pressAnswer } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { seedSampleInventory } from "../db/can-mau";
@@ -262,7 +262,7 @@ async function pressErase(page: Page): Promise<void> {
     .click();
   await page.getByRole("menuitem", { name: W.erase }).click();
   await expect(eraseBox(page)).toContainText(L.name);
-  await eraseBox(page).getByRole("button", { name: W.erase }).click();
+  await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
 }
 
 async function cancel(page: Page): Promise<void> {
@@ -385,7 +385,7 @@ test.describe("dong-hop-xoa (Postgres của dãy)", () => {
     await pressErase(page);
     await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.failed);
     await r.clear();
-    await eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }).click();
+    await pressAnswer(eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }));
     await expect(eraseBox(page)).toHaveCount(0);
     await expect.poll(said).toEqual([SAID.done]);
     expect(await lOnServer(w)).toEqual({ full_name: null, erased: true });

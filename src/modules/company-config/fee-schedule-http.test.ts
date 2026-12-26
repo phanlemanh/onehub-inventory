@@ -52,10 +52,10 @@ describe("fee schedule handlers", () => {
   it("PUT opens setFeeSchedule, passes the person and the items, answers the saved schedule", async () => {
     store.saveFeeSchedule.mockResolvedValue({ ok: true, schedule: { items: [] } });
     const { h, opened } = make();
-    const res = await h.save(req("PUT", { items: ITEMS }));
+    const res = await h.save(req("PUT", { items: ITEMS, seenVersion: 7 }));
     expect(opened).toEqual(["setFeeSchedule"]);
     expect(res.status).toBe(200);
-    expect(store.saveFeeSchedule.mock.calls[0]!.slice(1)).toEqual(["u1", ITEMS]);
+    expect(store.saveFeeSchedule.mock.calls[0]!.slice(1)).toEqual(["u1", ITEMS, 7]);
   });
 
   it("a wrong schedule answers 400 naming each item by its code", async () => {
@@ -63,7 +63,7 @@ describe("fee schedule handlers", () => {
       ok: false,
       problems: [{ problem: "law-item-fixed", index: 0 }, { problem: "nothing-included" }],
     });
-    const res = await make().h.save(req("PUT", { items: ITEMS }));
+    const res = await make().h.save(req("PUT", { items: ITEMS, seenVersion: 7 }));
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({
       error: "invalid-schedule",
@@ -74,13 +74,27 @@ describe("fee schedule handlers", () => {
     });
   });
 
+  it("a schedule changed since it was read answers 409 with the one in force", async () => {
+    store.saveFeeSchedule.mockResolvedValue({ ok: false, changed: { items: [], versions: [] } });
+    const res = await make().h.save(req("PUT", { items: ITEMS, seenVersion: null }));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "changed", schedule: { items: [], versions: [] } });
+    expect(store.saveFeeSchedule.mock.calls[0]!.at(-1)).toBeNull();
+  });
+
   it("a body of the wrong shape is 400 before the store is asked", async () => {
     const { h } = make();
     for (const body of [
       "{",
-      { items: "x" },
-      { items: [{ rateBasisPoints: 1.5, included: true }] },
-      { items: [], extra: 1 },
+      { items: "x", seenVersion: null },
+      { items: [{ rateBasisPoints: 1.5, included: true }], seenVersion: null },
+      { items: [], extra: 1, seenVersion: null },
+      // What the person saw: left out, empty, no number, no whole number, no id.
+      { items: ITEMS },
+      { items: ITEMS, seenVersion: "" },
+      { items: ITEMS, seenVersion: "7" },
+      { items: ITEMS, seenVersion: 1.5 },
+      { items: ITEMS, seenVersion: 0 },
     ]) {
       expect((await h.save(req("PUT", body))).status).toBe(400);
     }
@@ -88,7 +102,9 @@ describe("fee schedule handlers", () => {
   });
 
   it("a door that does not open answers its code; a failing store answers 500", async () => {
-    expect((await make("forbidden").h.save(req("PUT", { items: ITEMS }))).status).toBe(403);
+    expect(
+      (await make("forbidden").h.save(req("PUT", { items: ITEMS, seenVersion: 7 }))).status,
+    ).toBe(403);
     expect((await make("unauthenticated").h.read(req("GET"))).status).toBe(401);
     store.readFeeSchedule.mockRejectedValue(new Error("hỏng"));
     vi.spyOn(console, "error").mockImplementation(() => {});

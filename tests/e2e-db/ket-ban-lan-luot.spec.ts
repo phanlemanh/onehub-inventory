@@ -4,12 +4,13 @@
 import { expect, test } from "@playwright/test";
 
 import { signInWithCode } from "./dang-nhap-vai";
-import { door } from "./hop-thu-san";
+import { another } from "./hop-thu-san";
 import {
   cell,
   filterZalo,
   greet,
   greeting,
+  look,
   lookUp,
   MARK,
   openContacts,
@@ -22,30 +23,29 @@ import {
 
 const at = peopleWorld();
 
-test("five lookups asked at the same moment: each answered once, the last within fifteen seconds", async ({
+test("five agents press at the same moment: each reads their own owner, the last within fifteen seconds", async ({
   page,
+  browser,
 }) => {
-  const people = [];
-  for (const n of [94, 95, 96, 97, 98]) people.push(await at.person(n));
-  await signInWithCode(page, at.w.D.email);
-  await openUnit(page, people[0]!.listing);
+  const { w } = at;
+  const agents = [w.D, w.E];
+  for (const n of [3, 4, 5]) agents.push(await w.person("ListAgent", `DauChu${n}`));
+  const people: Awaited<ReturnType<typeof at.person>>[] = [];
+  for (const [n, agent] of agents.entries()) people.push(await at.person(94 + n, agent));
+  await signInWithCode(page, w.D.email);
+  const screens = [page];
+  for (const { email } of agents.slice(1)) screens.push(await another(browser, page, email));
+  for (const [n, screen] of screens.entries()) await openUnit(screen, people[n]!.listing);
   const from = Date.now();
-  const tasks = await Promise.all(
-    people.map((who) =>
-      door(page, "POST", "/lookups/contact", {
-        requestId: crypto.randomUUID(),
-        contactId: who.contact,
-      }),
-    ),
+  await Promise.all(
+    screens.map(async (screen, n) => {
+      await look(screen);
+      await expect(result(screen), "the last one waited too long").toContainText(people[n]!.zalo, {
+        timeout: 15_000,
+      });
+    }),
   );
-  for (const task of tasks) expect(task.body["taskId"], task.text).toBeTruthy();
-  await expect
-    .poll(
-      async () => (await at.w.tasks("find-user")).filter((task) => task.state === "done").length,
-      { timeout: 15_000, message: "the last one waited too long" },
-    )
-    .toBe(5);
-  expect(Date.now() - from).toBeLessThan(15_000);
+  expect(Date.now() - from, "the last one waited too long").toBeLessThan(15_000);
   expect(
     at
       .asked("find-user")
@@ -53,6 +53,7 @@ test("five lookups asked at the same moment: each answered once, the last within
       .sort(),
     "one press, one lookup",
   ).toEqual(people.map((who) => who.phone));
+  for (const screen of screens.slice(1)) await screen.context().close();
 });
 
 test("one invited: nobody else is looked up or greeted by itself, and the contacts have no way to pick many", async ({
@@ -104,6 +105,7 @@ test("sixty contacts opened, sorted, filtered and walked through ten times: one 
   for (let step = 1; step <= 10; step += 1) {
     await panel(page).locator('[aria-label="Sau"]').first().click();
     await expect.poll(async () => seen.has(await name()), `step ${step}`).toBe(false);
+    await expect(greeting(page), "a greeting box opened for the next person").toHaveCount(0);
     seen.add(await name());
   }
   expect(seen.size).toBe(11);

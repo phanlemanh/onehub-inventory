@@ -20,7 +20,7 @@ import { label } from "../../src/modules/company-config";
 import { SAMPLE_NAME_PREFIX, SAMPLE_NAME_SUFFIX } from "../../src/modules/contacts/sample";
 import { OWNER_COPY } from "../../src/modules/contacts/ui/owner-copy";
 import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer } from "./dung-yen";
 import { regionReady } from "./phone-list";
 import { chupAnh, pageReady, themKieu } from "./sua-trang";
 
@@ -198,7 +198,7 @@ async function closeOpen(page: Page, box: Locator): Promise<void> {
 /** The same for the erase dialog once its day was changed: typed input is asked about before it is dropped. */
 async function closeChanged(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
-  await page.getByRole("alertdialog").getByRole("button", { name: W.discard }).click();
+  await pressAnswer(page.getByRole("alertdialog").getByRole("button", { name: W.discard }));
   await expect(eraseBox(page)).toBeHidden();
 }
 
@@ -387,13 +387,13 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     // Tomorrow: the error under the date field, nothing sent, the dialog stays.
     await openErase(page);
     await dayInput(page).fill(vnDay(1));
-    await box.getByRole("button", { name: W.erase }).click();
+    await pressAnswer(box.getByRole("button", { name: W.erase }));
     await errorUnderDate(page);
     expect(await contactCalls(page)).toEqual([]);
 
     // Yesterday: one POST …/erase, the row leaves the grid, the notice has no undo.
     await dayInput(page).fill(vnDay(-1));
-    await box.getByRole("button", { name: W.erase }).click();
+    await pressAnswer(box.getByRole("button", { name: W.erase }));
     await expect(box).toBeHidden();
     expect(await contactCalls(page)).toEqual([`POST /api/v1/contacts/${ERASABLE.id}/erase`]);
     await expect(row(page, ERASABLE.id)).toHaveCount(0);
@@ -452,7 +452,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     const asked = page.getByRole("alertdialog", { name: "Bỏ thay đổi?" });
     await expect(asked).toBeVisible();
     await expect(nameInput).toHaveValue("[Tên] Bỏ dở");
-    await asked.getByRole("button", { name: "Bỏ thay đổi" }).click();
+    await pressAnswer(asked.getByRole("button", { name: "Bỏ thay đổi" }));
     await expect(ownerEdit(page)).toHaveCount(0);
     expect((await ownerWrites(page)).filter((c) => c.startsWith("PATCH "))).toEqual([]);
     await expect(ownerLines(page).first()).toContainText(name);
@@ -557,7 +557,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       if (phone) await targetsHold(page, '[data-slot="contact-erase"]', "erase-confirm", scheme);
       // ST-contacts-erase-date-error.
       await dayInput(page).fill(vnDay(1));
-      await box.getByRole("button", { name: W.erase }).click();
+      await pressAnswer(box.getByRole("button", { name: W.erase }));
       await errorUnderDate(page);
       expect(
         await spills(page, '[data-slot="contact-erase"]'),
@@ -616,7 +616,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
       await openErase(page);
       expect(serious(await axe(page, '[data-slot="contact-erase"]')), "erase-confirm").toEqual([]);
       await dayInput(page).fill(vnDay(1));
-      await eraseBox(page).getByRole("button", { name: W.erase }).click();
+      await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
       await expect(eraseBox(page).locator('[data-slot="field-missing"]')).toBeVisible();
       expect(serious(await axe(page, '[data-slot="contact-erase"]')), "erase-date-error").toEqual(
         [],
@@ -663,7 +663,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     // S4-r2 E10U point 10: two dark frames that carry red text — the day error under the date field and the record
     // head's «…» with «Xoá căn» — so red on the dark ground is shown, not only the dialog's plain text.
     await dayInput(page).fill(vnDay(1));
-    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+    await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
     await expect(eraseBox(page).locator('[data-slot="field-missing"]')).toBeVisible();
     await save("loi-ngay-toi");
     // Close what is open before the next page, as «bốn khổ» does: going to a page with a dialog still open let a late
@@ -687,7 +687,7 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     await openErase(page);
     await save("hop-xoa-ten-so");
     await dayInput(page).fill(vnDay(1));
-    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+    await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
     await expect(eraseBox(page).locator('[data-slot="field-missing"]')).toBeVisible();
     await save("loi-ngay");
     await closeChanged(page);

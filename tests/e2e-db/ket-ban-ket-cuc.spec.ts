@@ -1,11 +1,13 @@
 // Row ZL-4 (so-co-zalo-va-ket-ban, eval E5), signed in, on the lane's Postgres, with the real service in front of the fake Zalo:
 // how an invitation ends. The sentences are those of the state table, written by hand. An answer nobody can read is
 // never told as «not gone», and never sent again before somebody has looked. Test data only: «[Tên]» and 0900 000 0xx.
+import { randomUUID } from "node:crypto";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import type { FakeAnswer } from "../support/fake-zalo-server";
 import { signInWithCode } from "./dang-nhap-vai";
-import { another } from "./hop-thu-san";
+import { another, door } from "./hop-thu-san";
 import {
   FRIEND,
   greet,
@@ -19,7 +21,7 @@ import {
   openUnit,
   peopleWorld,
   result,
-  SEND,
+  sendAsItIs,
   SOON,
 } from "./ket-ban-san";
 import { until } from "./zalo-san";
@@ -39,6 +41,20 @@ async function invite(
   await lookUp(page, who);
   at.w.zalo.answerNext(how);
   await greet(page, GREETING);
+}
+
+/** The door itself, past the screen: no second invitation before somebody has looked again. */
+async function doorRefuses(page: Page, who: { user: string }): Promise<void> {
+  const before = at.asked("ask-friend").length;
+  const [talk] = await at.w.rows<{ id: string }>(
+    "select id from conversations where company_id = $1 and zalo_user = $2",
+    [at.w.companyId, who.user],
+  );
+  const answer = await door(page, "POST", "/invitations", {
+    ...{ requestId: randomUUID(), conversationId: talk!.id, greeting: GREETING },
+  });
+  expect(answer.status, "invited before anybody looked").toBeGreaterThanOrEqual(400);
+  expect(at.asked("ask-friend")).toHaveLength(before);
 }
 
 test("Zalo's own numbers: 225 and 222 are friends already, 215 is a refusal that keeps the greeting, any other is unclear", async ({
@@ -65,6 +81,8 @@ test("Zalo's own numbers: 225 and 222 are friends already, 215 is a refusal that
     timeout: 15_000,
   });
   await expect(result(page)).not.toContainText("Chưa đi");
+  await doorRefuses(page, strange);
+  expect(at.w.output(), "a code nobody knows is not in the log").toContain("999");
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual([
     "nguoi-41",
     "nguoi-42",
@@ -89,6 +107,7 @@ test("no answer: unclear after a minute for everybody, invited again only after 
     timeout: 20_000,
   });
   await expect(inResult(page, INVITE)).toHaveCount(0);
+  await doorRefuses(page, who);
   // Only the database's clock moved: the service still waits for that answer, and would for its own minute.
   await at.w.kill(at.w.services[0]!);
   at.w.startService();
@@ -103,7 +122,7 @@ test("no answer: unclear after a minute for everybody, invited again only after 
   await expect(result(colleague)).toContainText(NOT_FRIEND, SOON);
   expect(at.asked("ask-friend"), "sent again by itself").toHaveLength(1);
   await inResult(colleague, INVITE).click();
-  await inResult(colleague, SEND).click();
+  await sendAsItIs(result(colleague));
   await expect(result(colleague)).toContainText(MARK, { timeout: 15_000 });
   expect(at.asked("ask-friend")).toHaveLength(2);
 

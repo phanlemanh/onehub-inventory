@@ -10,7 +10,8 @@ vi.mock("server-only", () => ({}));
 
 import { label } from "@/modules/company-config";
 import { defaultFeeSchedule } from "@/modules/company-config/fee-schedule";
-import { saveFeeSchedule } from "@/modules/company-config/fee-store";
+import { readFeeSchedule, saveFeeSchedule } from "@/modules/company-config/fee-store";
+import { feeVersionSeen } from "@/modules/company-config/fee-types";
 import { addField, editLabel, matchPendingUnits, type RunAs } from "@/modules/company-config/store";
 import { recordFloorPrice } from "@/modules/contacts/floor-prices";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
@@ -171,7 +172,7 @@ const ACTIONS: Record<string, (ctx: Ctx) => Promise<unknown>> = {
     as(ctx, "invited", (c) =>
       recordOwnerCall(c, ctx.state["own"]!, { outcome: "NoAnswer", note: null }),
     ),
-  fee: (ctx) =>
+  fee: async (ctx) =>
     saveFeeSchedule(
       runAs(ctx, "companyAdmin"),
       ctx.id.companyAdmin!,
@@ -180,6 +181,7 @@ const ACTIONS: Record<string, (ctx: Ctx) => Promise<unknown>> = {
         rateBasisPoints: d.rateBasisPoints + (i === 0 ? 10 : 0),
         included: d.included,
       })),
+      feeVersionSeen(await readFeeSchedule(runAs(ctx, "companyAdmin"))),
     ),
   floor: (ctx) =>
     as(ctx, "listAgent", async (c) => {

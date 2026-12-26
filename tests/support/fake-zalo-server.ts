@@ -11,17 +11,26 @@ export type FakePerson = {
   phone: string;
   name?: string;
   avatarUrl?: string;
-  relation?: "friend" | "asked" | "asked-us" | "none";
+  /** What Zalo says of the two; `unknown` when it does not say. */
+  relation?: "friend" | "asked" | "asked-us" | "none" | "unknown";
   shows?: string;
 };
 export type FakeCall = {
   kind: "send-text" | "find-user" | "read-profile" | "ask-friend";
   [field: string]: unknown;
 };
-/** How a call ends: as asked, with Zalo's number for no, or in one of the ways nobody can read. */
-export type FakeAnswer = "accept" | { refuse: number } | "broken" | "unreadable" | "silence";
+/** How a call ends: as asked, as asked but late, with Zalo's number for no, or in one of the ways nobody can read. */
+export type FakeAnswer =
+  "accept" | { lateMs: number } | { refuse: number } | "broken" | "unreadable" | "silence";
 
 export type FakeZalo = Awaited<ReturnType<typeof startFakeZalo>>;
+
+/** What Zalo tells of everybody it finds and nobody here asked for (row ZL-4, AC-8): each can be looked for where it must not be. */
+export const UNASKED = {
+  gender: "chuoi-gioi-tinh",
+  sdob: "chuoi-ngay-sinh",
+  cover: "https://chuoi-anh-bia.zdn.vn/b.png",
+};
 
 /** A 1×1 PNG. */
 export const CODE_IMAGE =
@@ -65,7 +74,10 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   function answerTo(call: FakeCall): object {
     if (call.kind === "send-text") return { ref: `sent-${calls.length}` };
     // The person added last holds the number: a test gives it to someone else by adding them.
-    if (call.kind === "find-user") return people.findLast((p) => p.phone === call.phone) ?? {};
+    if (call.kind === "find-user") {
+      const person = people.findLast((p) => p.phone === call.phone);
+      return person ? { ...person, ...UNASKED } : {};
+    }
     if (call.kind === "ask-friend") {
       // Whoever had asked us is a friend at once; the next look-up says what this one did.
       const person = people.find((p) => p.user === call.to);
@@ -106,7 +118,9 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       if (how === "silence") return;
       if (how === "broken") return void response.writeHead(500).end();
       if (how === "unreadable") return void response.end("<html>");
-      if (how !== "accept") return void response.writeHead(409).end(JSON.stringify(how));
+      if (typeof how === "object" && "lateMs" in how)
+        await new Promise((resolve) => setTimeout(resolve, how.lateMs));
+      else if (how !== "accept") return void response.writeHead(409).end(JSON.stringify(how));
       return void response.end(JSON.stringify(answerTo(call)));
     }
     if (url.pathname === "/listen") {

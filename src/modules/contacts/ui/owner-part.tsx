@@ -9,6 +9,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
 import { untouchedTo, useOpenings, useSends } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -282,6 +283,8 @@ function OwnerEditForm({
   onSave: () => void;
 }) {
   const base = useId();
+  // The press that saved is not the answer to what it brought up: the other version would take the typed words away.
+  const own = useOwnPress(conflict);
   return (
     <div data-slot="owner-edit" data-owner={edit.owner.id} className="flex flex-col gap-2">
       {conflict ? (
@@ -291,7 +294,7 @@ function OwnerEditForm({
             <Button variant="outline" size="sm" onClick={onKeepMine}>
               {CONTACTS_COPY.conflict.keepMine}
             </Button>
-            <Button size="sm" onClick={onUseTheirs}>
+            <Button size="sm" onClick={onUseTheirs} {...own.guard}>
               {CONTACTS_COPY.conflict.useTheirs}
             </Button>
           </div>
@@ -417,6 +420,7 @@ const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
   why: FRAME_COPY.discard.why,
   confirm: FRAME_COPY.discard.discard,
   stay: FRAME_COPY.discard.stay,
+  settle: true,
   onLeave,
 });
 
@@ -559,7 +563,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       setRead(got === null ? "failed" : got);
       return got;
     },
-    [listingId, slots],
+    [listingId, slots], // eslint-disable-line react-hooks/exhaustive-deps -- closeDraft and closeEdit only set state, and the words do not change while the page is open
   );
 
   useEffect(() => {
@@ -711,7 +715,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (!still()) {
-      if (got.why === "conflict") notifyResult({ message: CONTACTS_COPY.conflict.why(got.by) });
+      if (got.why === "conflict")
+        notifyResult({
+          message: `${edit.owner.fullName}: ${CONTACTS_COPY.conflict.why(got.by)} ${CONTACTS_COPY.conflict.unsaved}`,
+        });
       else if (!(await wasErased(edit.owner, got.why))) tellRefused(got.why);
       return;
     }
@@ -749,11 +756,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       if (got.why === "forbidden") setBarred((b) => ({ ...b, draft: true }));
       return;
     }
-    // Told before the box closes, which forgets its number; a box opened since is about somebody else.
-    if (still()) {
-      slots?.onSaved(listingId, got.owner.contactId);
-      closeDraft();
-    }
+    // Told before the box closes, which forgets its number; a box opened since is about somebody else. One left for the
+    // edit of another owner has still what was found of its number.
+    if (still() || draftNow.current === null) slots?.onSaved(listingId, got.owner.contactId);
+    if (still()) closeDraft();
     await load(door);
     const name = got.owner.fullName;
     notifyResult({

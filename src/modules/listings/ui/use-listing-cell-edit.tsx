@@ -763,8 +763,13 @@ export function useListingCellEdit({
   const onPaste = useCallback(
     (paste: RegionPaste) => {
       if (!labels) return;
+      // Weighed against what is on its way to each row, as an open cell is: a value pasted over it is a change (row NQ-B).
+      const cells = paste.cells.map((c) => {
+        const onWay = c.group === undefined ? listingOnWay(c.row.id) : undefined;
+        return onWay ? { ...c, row: drawn(c.row, onWay) } : c;
+      });
       const plan = planPaste(
-        paste,
+        { ...paste, cells },
         labels,
         (field) => headerOf?.(field) ?? headers[field as InventoryField] ?? field,
         // Row 19's net-to-seller column is worked out from the price and the fees: a paste never writes it.
@@ -781,7 +786,19 @@ export function useListingCellEdit({
       );
       setPlan({ ...plan, key: Date.now(), seen });
     },
-    [labels, headerOf, headers, customs, changeFor, attributes, attrFields, canAdd, knownVersion],
+    [
+      labels,
+      headerOf,
+      headers,
+      customs,
+      changeFor,
+      attributes,
+      attrFields,
+      canAdd,
+      knownVersion,
+      drawn,
+      listingOnWay,
+    ],
   );
   const applyPaste = useCallback(
     async (ids: readonly string[]) => {
@@ -994,7 +1011,9 @@ export function useListingCellEdit({
             : began
               ? began.project
               : projectReadOf?.(id);
-          if (seen !== undefined) sent.projectRead = seen;
+          // One made by its name has no id here until the page reads the unit again: nothing is said of it.
+          if (seen !== undefined && !(seen && "newSubdivisionName" in seen))
+            sent.projectRead = seen;
         }
         return undefined;
       };

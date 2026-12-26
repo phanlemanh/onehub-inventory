@@ -74,8 +74,8 @@ Source input: `opportunity.md` · hàng NQ-B trong `docs/plan/lo-trinh.json` · 
   xong (hồ sơ đã ký ở Cổng Bằng chứng, không phải mới duyệt phạm vi), hay dòng nợ thêm quá số đã duyệt đều làm bộ kiểm đỏ;
   NQ-C nhận đủ phần nợ ở mục «Nợ giao NQ-C»; lộ trình có một hàng nhận hai phép canh bỏ ra khỏi hàng này (so thiết lập khối chung,
   kê «Màn cùng khối») và một hàng giữ chữ khi hồ sơ bị dựng lại. Dòng của sổ nói rõ hai phép ấy chưa có máy giữ.
-- AC-11: Given mười hai dòng ở mục «Mười hai dòng của câu 2», When làm lại đúng việc mỗi dòng tả, Then màn làm như cột «Nay» của dòng ấy:
-  không chữ nào đang gõ mất mà không báo, không giá trị cũ nào đè giá trị vừa lưu, không «Hoàn tác» nào lùi quá một bước.
+- AC-11: Given mười một dòng ở mục «Mười một dòng của câu 2», When làm lại đúng việc mỗi dòng tả, Then màn làm như cột «Nay» của dòng ấy:
+  không chữ nào đang gõ mất mà không báo, không giá trị cũ nào đè giá trị vừa lưu, và ở dòng 10, 11 «Hoàn tác» về đúng giá trị ngay trước lần ấy.
 
 ## Nợ giao NQ-C
 
@@ -164,6 +164,12 @@ màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là l�
 - Enter là «Lưu», Esc là «Thôi» ở phần Chủ nhà: lệch có từ trước hàng này, ghi vào NQ-C.
 - Máy tự phán câu hỏi hiện đúng lúc hay không ở nơi mới: máy chỉ biết đã nối hay chưa, còn đúng lúc thì bài bấm thật của màn ấy giữ.
 - So thiết lập của khối chung giữa các màn: chờ lát 2 của đặc tả 0038 ở design assembly, nhận về ở NQ-D. Tới lúc ấy một màn dùng khối chung theo kiểu riêng vẫn lọt. Đặc tả ấy chỉ soi khối mà trang loại màn nêu tên, hẹp hơn 19 khối hàng này từng định soi.
+- Danh sách đọc lại hỏng thì hộp đang mở đóng theo, mất chữ đang gõ: có sẵn trên `main`, chuyển hàng riêng
+  `doc-lai-loi-giu-dong-cu`, chủ kho định tuyến.
+- Căn đang gõ dở bị đồng nghiệp gỡ khỏi kho: trang đọc lại thì hồ sơ biến mất, chữ mất, không hỏi và không có lời báo. Có sẵn
+  trên `main` (theo mã), chưa thử ở Liên hệ; cùng hàng `doc-lai-loi-giu-dong-cu`, chủ kho định tuyến.
+- Cú thứ hai của lần bấm đúp ở hộp xác nhận chung và ở hộp chuyển sang Đã bán, Đã cho thuê: có sẵn trên `main`, hàng riêng sau khi các hàng
+  Zalo vào, chủ kho định tuyến.
 
 ## Known limits
 
@@ -201,11 +207,22 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   - Sửa căn rồi ghi kết quả cuộc gọi ở màn hẹp ngay. Có từ trước hàng này, đã chạy.
   - Căn bị đứt mạng lúc lưu mà lần lưu ấy thật ra đã xong, rồi lưu lại. Đọc mã mà thấy.
   - Sửa chủ nhà, đóng hẳn hồ sơ lúc đang lưu, mở lại rồi sửa tiếp. Có từ trước hàng này, đọc mã mà thấy.
+- AC-11, dòng 2: phép canh mới đọc mọi hộp dựng bằng hộp nhập dùng chung; một nơi lưu nằm ngoài hộp ấy thì chỉ các bài bấm thật giữ. Hộp «Đổi
+  vai» của một thành viên vẫn đổi được lựa chọn lúc đang lưu: hàng khác đang sửa hộp ấy, ở đây chỉ có một dòng miễn trừ.
+- AC-11, dòng 7: vừa tạo dự án mới bằng tên cho căn mà trang chưa đọc lại, đổi tiếp sang dự án khác thì chưa có phép so với đồng nghiệp, vì
+  trang chưa biết mã của dự án vừa tạo.
+- «Giữ bản của tôi» ở Liên hệ ghi trọn bản ghi như đang hiện trên màn, nên phần người kia vừa sửa mà mình không chạm cũng về giá trị trên màn.
+  Đó là nghĩa của nút từ hàng 13a; hàng này không đổi.
+- «Đổi giá» khi giá lệch nhiều, trên điện thoại, chưa chặn cú thứ hai của lần chạm đúp: hàng `cham-hai-lan-khong-doi-gia` sửa. Bốn hộp hỏi khác,
+  hộp xoá dữ liệu cá nhân và gỡ thành viên đã chặn, xem `o-go-dang-luu.md`.
+- Trình nạp tệp chưa được bảng quét của hàng này kết luận: lỗi cùng dáng ở đó thuộc một hàng khác.
+- Khối Zalo của chủ nhà: đóng hồ sơ lúc đang lưu rồi mở lại thì bài chỉ đo tới chỗ khối được vẽ lại; việc khối tự hỏi máy chủ do bài của
+  hàng Mời kết bạn Zalo giữ.
 
-## Mười hai dòng của câu 2
+## Mười một dòng của câu 2
 
-Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 lúc 06:54:34: «Sửa luôn». Thẻ đã kê đủ mười hai dòng dưới đây; AC-11 chép
-đúng mười hai dòng ấy, không rộng hơn. Cột «Giữ bởi» là tệp bài trong `tests/mot-khoi-mot-kieu/`.
+Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 lúc 06:54:34: «Sửa luôn». Thẻ kê mười hai dòng; AC-11 giữ
+mười một dòng dưới đây, không rộng hơn. Dòng 12 đứng riêng ở dưới bảng. Cột «Giữ bởi» là tệp bài trong `tests/mot-khoi-mot-kieu/`.
 
 | # | Người dùng gặp gì, trước khi sửa | Ở đâu | Nay | Giữ bởi |
 | --- | --- | --- | --- | --- |
@@ -219,11 +236,36 @@ Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 
 | 8 | Sửa căn: lần lưu đầu hỏng, lần sau lưu được thì ô chưa được gửi mất khi phần sửa đóng | sửa căn | ô hiện gì lúc bấm «Lưu» thì được lưu; cả hai lần hỏng thì chữ còn đủ | `page` |
 | 9 | Bấm «Hoàn tác» rồi bấm «Sửa» trước khi có câu trả lời: ô mở ở giá trị đang bị hoàn tác | sửa căn | mở ở giá trị đang được trả về | `undo` |
 | 10 | «Hoàn tác» lùi quá một bước | nút lấy lại giá trị danh mục, bấm lúc đang lưu | về đúng giá trị ngay trước lần ấy | `undo` |
-| 11 | «Hoàn tác» lùi quá một bước | đổi trạng thái hai lần liền trên điện thoại | về trạng thái của lần đổi thứ nhất | `undo` |
-| 12 | Bấm «Hoàn tác» của lần lưu thứ hai khi lần thứ ba đã lưu: căn về giá trị của lần một, không có lời báo riêng | sửa căn | **chưa sửa, chờ quyết**: `bang-hang-du-cot` AC-10 (chủ kho ký 25/12) ghi «Hoàn tác chỉ về một giá trị đã từng lưu», nên cho phép cách này, và bài của nó đo «Hoàn tác từng lần đã lưu» | — |
+| 11 | Lần đổi thứ hai không có nút «Hoàn tác»: máy xét đường về trạng thái đầu tiên, không phải trạng thái của lần thứ nhất. Ví dụ «Chưa đủ để rao» → «Đang bán» → «Tạm ngừng» | đổi trạng thái hai lần liền trên điện thoại, lần đầu chưa lưu xong | có nút, bấm thì về trạng thái của lần thứ nhất | `undo` |
 
-Nhận thêm ngoài mười hai dòng, không thuộc AC-11: câu báo lỗi trong hộp nhập dùng chung mất đi lúc bấm «Thử lại» thì hộp co lại và «Thôi»
+**Dòng 12, giữ theo lời chủ kho, không thuộc AC-11.** Bấm «Hoàn tác» của một lần lưu cũ khi lần sau đã lưu thì căn về giá trị trước lần
+lưu cũ ấy, không có lời báo riêng; giá trị mới hiện ngay trên màn. Chủ kho trả lời ngày 26/12/2026 lúc 08:34:36: «Giữ như hiện nay».
+`bang-hang-du-cot` AC-10 cũng ghi «Hoàn tác chỉ về một giá trị đã từng lưu». Ba ca có sẵn ở `page` canh cách làm này.
+
+Nhận thêm ngoài bảng, không thuộc AC-11: câu báo lỗi trong hộp nhập dùng chung mất đi lúc bấm «Thử lại» thì hộp co lại và «Thôi»
 chạy vào chỗ ngón tay. Nay hộp giữ chỗ của câu báo tới khi đóng.
+
+Ba chỗ nữa nhận thêm sau lượt soát ngày 26/12, cùng dáng với các dòng trên, ca giữ ở `saving`, `contacts`, `undo`:
+
+- Lựa chọn của một trường riêng: đang có câu báo «Người khác vừa sửa», bấm «Lưu» lần nữa rồi bấm «Dùng bản mới» trước khi có câu trả lời
+  thì chữ cũ của mình hiện lại, và lần lưu sau xoá lựa chọn của người kia. Nay bản mới ở lại.
+- Sửa liên hệ: đổi tên ở ô, sửa hồ sơ rồi bấm «Lưu», «Thôi», mở lại và gõ ngay thì chữ vừa gõ mất khi tới lượt lần lưu trước. Nay chữ ở lại.
+- Bảng hàng: dán lại giá trị cũ khi giá trị mới còn đang lưu thì máy nói «không đổi» và bỏ qua. Nay khung xem trước hiện đó là một thay đổi.
+
+Lượt soát thứ ba, chiều sâu hơn: việc khối cha làm khi hộp con báo đã xong. Lần quét trước không thấy lớp này; bảng đủ ở `o-go-dang-luu.md`.
+
+| Trước đây | Nay | Giữ bởi |
+| --- | --- | --- |
+| Lưu góc nhìn mới, đóng hộp rồi mở một căn và gõ: lưu xong thì trang chuyển đi, chữ mất | trang ở lại, có lời báo đã lưu | `page` |
+| Đang gõ hồ sơ căn mà lưu góc nhìn mới, hay xoá góc nhìn đang mở: trang chuyển đi, chữ mất, không được hỏi | hỏi «Bỏ thay đổi?» trước khi chuyển | `page` |
+| Xoá góc nhìn đang mở: trang đọc lại xong thì câu hỏi biến mất cùng chữ, dù chưa ai bấm gì | câu hỏi và chữ ở nguyên; «Ở lại» rồi trang đọc lại vì việc khác, chữ vẫn còn | `page` |
+| Góc nhìn đã xoá mà lưới còn giữ cách lọc của nó: câu báo nói «Bạn đang xem mọi căn» | câu báo chỉ nói góc nhìn không còn | `page` |
+| Đang lọc Bảng hàng theo trạng thái hay dự án, mở một căn và gõ: trang đọc lại (ghi xong một cuộc gọi, thêm ảnh) thì lưới dựng lại, chữ mất, không được hỏi, danh sách về đầu. Có sẵn trên `main` | chữ, bộ lọc và chỗ đang xem ở nguyên; đi sang địa chỉ khác thì lưới vẫn mở lại như địa chỉ ấy nói | `page`; E4 trên trình duyệt |
+| Hôm nay: lưu một cuộc gọi, đóng phiếu, lưu cuộc khác: căn đã gọi xong hiện lại, con trỏ nhảy chỗ | danh sách giữ đúng việc đã làm; con trỏ ở nguyên chỗ | `today` |
+| Gộp liên hệ, đóng hộp rồi mở hộp gộp khác: hộp sau bị đóng; gộp hỏng thì không ai báo | hộp sau ở lại; hỏng thì báo kèm tên liên hệ | `contacts` |
+| Trường riêng: đã lưu một tên, người khác đổi lại, mình gõ lại đúng tên cũ sau một lần hỏng: màn báo «đã lưu» mà không gửi | được gửi đi | `saving` |
+| Gán dự án cho căn chờ: dấu tích đặt thêm lúc đang gửi mất theo | chỉ bỏ dấu của căn đã gửi | `saving` |
+| «Hoàn tác bàn giao», khoá, gỡ hay đổi vai thành viên, đổi người giữ căn: rời hộp mà hỏng thì không ai báo; ba hộp sau còn đóng luôn hộp mở sau | báo kèm tên; hộp mở sau ở lại | `saving` |
 
 ## Còn mất chữ, đã có lối đi
 

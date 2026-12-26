@@ -60,6 +60,13 @@ const findsInList = (node: ts.PropertyAccessExpression) =>
     !isFunction(node.parent.arguments[0])
   );
 
+/** A name given to a search of words is the pattern looked for, not a question to anybody (`text.matchAll(find)`). */
+const SEARCHES = /\.(matchAll|match|replace|replaceAll|split|search)$/;
+const isPattern = (node: ts.Node) =>
+  ts.isCallExpression(node.parent) &&
+  (node.parent.arguments as readonly ts.Node[]).includes(node) &&
+  SEARCHES.test(node.parent.expression.getText());
+
 /** The name the function around the node goes by, or the place it is handed to; a function without one is part of the next. */
 function holder(node: ts.Node): string | null {
   for (let at = node; at.parent; at = at.parent) {
@@ -142,7 +149,7 @@ function asksInLoop(file: string, text: string, asking: Set<string>): boolean {
       if (node.getText() === "people.open") return true;
       return asking.has(node.name.text) && !findsInList(node);
     }
-    if (!ts.isIdentifier(node)) return false;
+    if (!ts.isIdentifier(node) || isPattern(node)) return false;
     const by = node.parent;
     const used = ts.isCallExpression(by) && (by.expression === node || by.arguments.includes(node));
     return used && (own.has(node.text) || node.text === "placeTask");
@@ -293,6 +300,16 @@ describe("one press, one owner", () => {
       "const a = <A onClick={() => owners.forEach((o) => people.open(o.contactId))} />;",
     ],
     ["the inbox under another name", "for (const id of ids) void talks.find(id);"],
+    [
+      "the lookup of the inbox, taken out",
+      "const { find } = talks; for (const id of ids) void find(id);",
+    ],
+    ["the same, given by name", "const { find } = talks; ids.map(find);"],
+    ["the same, given by name to each", "const { find } = talks; ids.forEach(find);"],
+    [
+      "the same, beside a pattern of that name",
+      "BOUNDED.some(({ find }) => { for (const m of words.matchAll(find)) see(m); }); const { find } = talks; for (const id of ids) void find(id);",
+    ],
     ["a function taken out of its store", "const { look } = held; for (const id of ids) look(id);"],
     [
       "a function taken out under another name",
@@ -346,6 +363,10 @@ describe("one press, one owner", () => {
     ["an item in every menu", "items.map((i) => <A key={i.id} onSelect={() => i.onSelect()} />);"],
     ["the items of every row", "rows.map((c) => <Menu key={c.id} items={slots.actionsOf(c)} />);"],
     ["a search of a list", "for (const id of ids) rows.find((r) => r.id === id);"],
+    [
+      "a pattern kept under the name of a lookup",
+      "const twice = (words) => BOUNDED.some(({ find, most }) => { for (const match of words.matchAll(find)) if (match.length > most) return true; return false; });",
+    ],
   ])("stays green on %s", (_what, code) => {
     expect(breaks(planted(FILE, () => code))).toEqual([]);
   });

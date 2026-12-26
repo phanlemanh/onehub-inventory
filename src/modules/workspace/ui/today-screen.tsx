@@ -31,6 +31,7 @@ import {
   type ListingSaveDoor,
   type TodayData,
   type TodayItem,
+  type TodayQueue,
   type TodayReminder,
 } from "@/modules/listings";
 import { CallResultPanel, useLastCalls, type CallOutcome } from "@/modules/listings/ui";
@@ -149,6 +150,12 @@ export function TodayScreen({
     setQueue(state.kind === "ready" ? state.data.queue : null);
   }
 
+  // The list as it stands when an answer comes, not as it was when its call was sent.
+  const queueNow = useRef(queue);
+  useEffect(() => {
+    queueNow.current = queue;
+  }, [queue]);
+
   // After the panel closes, the focus goes back to the row's button, or to the next row when the unit left the list.
   useEffect(() => {
     if (active !== null || focusTo.current === null) return;
@@ -221,33 +228,29 @@ export function TodayScreen({
 
   const line = resultLine(queue.held, queue.due, w);
 
-  function done(outcome: CallOutcome) {
-    if (queue === null || active === null) return;
-    if (outcome.kind === "called") return doneReminder(outcome);
-    if (outcome.kind !== "saved") return;
-    const next = afterSave(queue, outcome.listing, vnDay(new Date()));
-    const at = queue.items.findIndex((i) => i.listing.id === active.id);
-    const stays = next.items.some((i) => i.listing.id === active.id);
-    const target = stays ? active.id : next.items[Math.min(at, next.items.length - 1)]?.listing.id;
-    setQueue(next);
-    focusTo.current = target ?? null;
-  }
-
   /**
-   * DT-3: a call saved from the reminder frame, one outcome of the unit's status; a call nobody answered leaves the unit
-   * where it is (Hỏi-3).
+   * The list once a call is saved, worked out from the one on the screen when the answer comes: another call may have been
+   * saved since, or the page read again (row NQ-B). The unit is the one the sheet sent, not the one open by now, and the
+   * focus moves only while that sheet is open.
    */
-  function doneReminder(outcome: Extract<CallOutcome, { kind: "called" }>) {
-    if (queue === null || active === null) return;
-    const answered = outcome.outcome !== "NoAnswer";
-    const next = afterReminderCall(queue, outcome.listing, answered, vnDay(new Date()));
-    const before = queue.reminders?.items ?? [];
-    const after = next.reminders?.items ?? [];
-    const at = before.findIndex((i) => i.listing.id === active.id);
-    const stays = after.some((i) => i.listing.id === active.id);
-    const target = stays ? active.id : after[Math.min(at, after.length - 1)]?.listing.id;
-    setQueue(next);
-    focusTo.current = target ?? null;
+  function done(outcome: CallOutcome, still?: boolean) {
+    if (outcome.kind === "no-answer") return;
+    const today = vnDay(new Date());
+    // DT-3: a call saved from the reminder frame has one outcome of the unit's status; a call nobody answered leaves the
+    // unit where it is (Hỏi-3).
+    const reminder = outcome.kind === "called";
+    const after = (q: TodayQueue) =>
+      outcome.kind === "called"
+        ? afterReminderCall(q, outcome.listing, outcome.outcome !== "NoAnswer", today)
+        : afterSave(q, outcome.listing, today);
+    setQueue((q) => q && after(q));
+    if (!still || queueNow.current === null) return;
+    const rows = (q: TodayQueue) => (reminder ? (q.reminders?.items ?? []) : q.items);
+    const { id } = outcome.listing;
+    const at = rows(queueNow.current).findIndex((i) => i.listing.id === id);
+    const next = rows(after(queueNow.current));
+    const stays = next.some((i) => i.listing.id === id);
+    focusTo.current = (stays ? id : next[Math.min(at, next.length - 1)]?.listing.id) ?? null;
   }
 
   async function call(l: Listing, reminder = false) {

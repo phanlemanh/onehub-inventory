@@ -106,7 +106,7 @@ test("the number changes: the mark goes, the old person cannot be invited, and t
     conversationId: old!.id,
     greeting: "Chào chị ạ.",
   });
-  expect(refused.status, "sent to the old number").not.toBe(202);
+  expect(refused.status, "sent to the old number").toBeGreaterThanOrEqual(400);
   expect(at.asked("ask-friend")).toHaveLength(1);
 
   await openContacts(page);
@@ -117,6 +117,60 @@ test("the number changes: the mark goes, the old person cannot be invited, and t
   await greet(page);
   await expect(result(page)).toContainText(MARK, SOON);
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual(["nguoi-53", "nguoi-54"]);
+});
+
+test("the number was mistyped, looked up and invited, then put right and wrong again: the right person is found, and the mark comes back with the old number", async ({
+  page,
+}) => {
+  const who = await at.person(56);
+  await signInWithCode(page, at.w.D.email);
+  await lookUp(page, who);
+  await greet(page);
+  await expect(result(page)).toContainText(MARK, SOON);
+  await at.w.renumber(who.contact, "0900000057");
+  await openUnit(page, who.listing);
+  await expect(result(page)).toContainText(NUMBER_CHANGED);
+  await at.w.renumber(who.contact, who.phone);
+  await openUnit(page, who.listing);
+  await look(page);
+  await expect(result(page), "the mark did not come back").toContainText(MARK, SOON);
+  await expect(inResult(page, INVITE)).toHaveCount(0);
+  await openContacts(page);
+  await expect(cell(page, "Đã mời")).toHaveCount(1);
+  expect(at.asked("ask-friend"), "two invitations").toHaveLength(1);
+});
+
+test("A closes the page before the end is known, and B reads each of the three ends", async ({
+  page,
+  browser,
+}) => {
+  await signInWithCode(page, at.w.D.email);
+  const colleague = await another(browser, page, at.w.E.email);
+  for (const [n, how, says] of [
+    [58, { lateMs: 3_000 }, MARK],
+    [59, { refuse: 215 }, NOT_FRIEND],
+    [60, "silence", "Chưa rõ lời mời đã đi chưa."],
+  ] as const) {
+    const who = await at.person(n);
+    const theirs = await at.w.unit(at.w.E, `MAU-04${n}`, [who.contact]);
+    await lookUp(page, who);
+    at.w.zalo.answerNext(how);
+    const pressed = page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.url().endsWith("/invitations"),
+    );
+    await greet(page);
+    expect((await pressed).status()).toBe(200);
+    await page.goto("about:blank");
+    await expect.poll(() => at.asked("ask-friend").at(-1)?.["to"], SOON).toBe(who.user);
+    if (how === "silence") await at.w.pass(61);
+    await openUnit(colleague, theirs);
+    await expect(result(colleague), `${n}`).toContainText(says, { timeout: 20_000 });
+    const marked = /Đã mời/.test(await result(colleague).innerText());
+    expect(marked, `${n}: the mark`).toBe(n === 58);
+    await expect(inResult(colleague, INVITE)).toHaveCount(n === 59 ? 1 : 0);
+  }
+  expect(at.asked("ask-friend"), "sent again by itself").toHaveLength(3);
+  await colleague.context().close();
 });
 
 test("the brokerage's own number changes: the old mark locks nobody, and connecting the old number brings it back", async ({

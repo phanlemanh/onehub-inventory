@@ -388,6 +388,7 @@ export function useRecordEdit({
     why: FRAME_COPY.discard.why,
     confirm: FRAME_COPY.discard.discard,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     onLeave: stop,
   };
   useRecordLeave(editing ? leaveWords : null);

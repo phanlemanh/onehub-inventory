@@ -24,6 +24,7 @@ import {
   readTask,
   saw,
   settle,
+  state,
   task,
   unit,
 } from "./hop-thu-world";
@@ -160,26 +161,33 @@ describe("ai doc duoc ket cuc", () => {
 });
 
 describe("ten va anh doc duoc hai phut", () => {
-  it("after that nobody reads them, though the row still holds them until somebody asks for work", async () => {
-    const w = await inbox("ket_ban_doc_het_han");
-    worlds.push(w);
-    await poll(w, ABLE);
-    const owner = await contact(w, [PHONE]);
-    await unit(w, "LA", owner);
-    const card = { name: "[Tên] Zalo", avatarUrl: "https://example.test/a.jpg" };
-    const lookup = await look(w, "LA", owner, PHONE, { ...saw("u1", "none"), ...card });
-    const reads = async () => JSON.stringify((await readTask(w, "LA", lookup))!["result"]);
-    expect(await reads()).toContain(card.name);
-    const { taskId } = await invite(w, "LA", (await conversationOf(w, "u1")).id);
-    await settle(w, taskId, { outcome: "done", kind: "ask-friend", now: "asked" });
-    await pass(w, 121);
-    expect(await task(w, lookup)).toMatchObject({ found_name: card.name });
-    const late = await reads();
-    for (const word of Object.values(card))
-      expect(late, "expired name readable").not.toContain(word);
-    await poll(w);
-    const left = JSON.stringify([await task(w, lookup), await task(w, taskId)]);
-    for (const word of [...Object.values(card), GREETING])
-      expect(left, "messaging_tasks still holds the words").not.toContain(word);
-  });
+  // With the service stopped it is a person's page that clears them, by asking how the connection is, whatever it shows.
+  it.each<[string, (w: World) => Promise<unknown>]>([
+    ["the service asks for work", (w) => poll(w)],
+    ["a person's page asks how the connection is", (w) => state(w, "LA")],
+  ])(
+    "after that nobody reads them, though the row still holds them until %s",
+    async (who, next) => {
+      const w = await inbox(`ket_ban_doc_het_han_${who.startsWith("the") ? "dich_vu" : "nguoi"}`);
+      worlds.push(w);
+      await poll(w, ABLE);
+      const owner = await contact(w, [PHONE]);
+      await unit(w, "LA", owner);
+      const card = { name: "[Tên] Zalo", avatarUrl: "https://example.test/a.jpg" };
+      const lookup = await look(w, "LA", owner, PHONE, { ...saw("u1", "none"), ...card });
+      const reads = async () => JSON.stringify((await readTask(w, "LA", lookup))!["result"]);
+      expect(await reads()).toContain(card.name);
+      const { taskId } = await invite(w, "LA", (await conversationOf(w, "u1")).id);
+      await settle(w, taskId, { outcome: "done", kind: "ask-friend", now: "asked" });
+      await pass(w, 121);
+      expect(await task(w, lookup)).toMatchObject({ found_name: card.name });
+      const late = await reads();
+      for (const word of Object.values(card))
+        expect(late, "expired name readable").not.toContain(word);
+      await next(w);
+      const left = JSON.stringify([await task(w, lookup), await task(w, taskId)]);
+      for (const word of [...Object.values(card), GREETING])
+        expect(left, "messaging_tasks still holds the words").not.toContain(word);
+    },
+  );
 });

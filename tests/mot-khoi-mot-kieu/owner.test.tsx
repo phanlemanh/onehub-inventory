@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { typedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import { CONTACTS_COPY } from "@/modules/contacts/ui/contacts-copy";
@@ -18,6 +19,7 @@ import { useOwnerPart } from "@/modules/contacts/ui/owner-part";
 import type { OwnerRow } from "@/modules/contacts/owners";
 import { SessionRoles } from "@/modules/identity/ui";
 
+import { clockAhead, secondPress } from "../support/second-press";
 import { tallGridViewport } from "../virtual-viewport";
 
 vi.mock("next/navigation", () => ({
@@ -499,6 +501,10 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await edit.answer(0, ANSWERS[how].edit);
       expect(box("owner-edit")?.getAttribute("data-owner")).toBe(SECOND.id);
       expect(vi.mocked(toast), "the answer is still told").toHaveBeenCalled();
+      if (how === "conflict")
+        expect(vi.mocked(toast).mock.calls.at(-1)![0]).toBe(
+          `${FIRST.fullName}: ${CONTACTS_COPY.conflict.why("[Tên] Đồng nghiệp")} ${CONTACTS_COPY.conflict.unsaved}`,
+        );
       await untouched("sửa", "typed owner lost when an earlier save was answered");
     });
 
@@ -880,4 +886,31 @@ it("«Dùng bản mới» after a conflict closes the edit without asking", asyn
   await press(screen.getByRole("button", { name: CONTACTS_COPY.conflict.useTheirs }));
   expect(asks()).toBeNull();
   expect(box("owner-edit")).toBeNull();
+});
+
+it("the second press of a double click never takes «Dùng bản mới»", async () => {
+  const pass = clockAhead();
+  try {
+    const { door } = fakeDoor({
+      edit: async () => ({
+        kind: "refused",
+        why: "conflict",
+        by: "[Tên] Đồng nghiệp",
+        version: 5,
+      }),
+    });
+    await open(door);
+    await JOBS["sửa"].start();
+    await type(nameOf("sửa"), TYPED);
+    await press(JOBS["sửa"].save());
+    const button = () => screen.queryByRole("button", { name: CONTACTS_COPY.conflict.useTheirs });
+    await secondPress(button());
+    expect(box("owner-edit"), "typing lost to a double click").not.toBeNull();
+    expect(nameOf("sửa").value).toBe(TYPED);
+    await pass(OWN_PRESS_MS);
+    await secondPress(button());
+    expect(box("owner-edit")).toBeNull();
+  } finally {
+    vi.mocked(performance.now).mockRestore();
+  }
 });

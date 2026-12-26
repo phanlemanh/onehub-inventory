@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -170,8 +171,16 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
+  // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
+  const own = useOwnPress(
+    [view.block, ...view.entries.map((e) => `${e.id} ${e.kind === "out" && e.delivery}`)].join(
+      "\n",
+    ),
+  );
   const resend = async (entry: EntryView, text: string) => {
+    own.shown();
     const end = await actions.resend(entry.id, text);
+    own.shown();
     if (end.ok) return;
     notifyResult({
       message: nobodyKnows(end)
@@ -202,6 +211,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                       entry={entry}
                       locked={view.block !== null}
                       resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
+                      own={own.guard}
                       onResend={(text) => resend(entry, text)}
                     />
                   </div>

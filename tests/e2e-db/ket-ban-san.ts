@@ -1,10 +1,14 @@
 // The world of the tests of an owner on Zalo (row ZL-4): the brokerage of hop-thu-san.ts, connected, with the real service in
 // front of the fake Zalo, and the places on the screen where an owner is looked up and invited. The words are written by
 // hand from the state table the owner of the product approved, never read from the code. Test data only.
-import { expect, test, type Page } from "@playwright/test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady } from "../e2e/sua-trang";
 import { makeInbox, type Inbox } from "./hop-thu-san";
@@ -75,6 +79,32 @@ export function peopleWorld() {
   };
 }
 
+// Every page and every door, read from the source
+
+export type Way = { name: string; method: string; path: string };
+/** Every page and every method of every door below src/app; `fill` gives what stands for a part in brackets. */
+export function ways(fill: (before: string, part: string) => string): Way[] {
+  const app = "src/app";
+  return readdirSync(app, { recursive: true, encoding: "utf8" })
+    .filter((file) => /(^|\/)(page|route)\.tsx?$/.test(file))
+    .sort()
+    .flatMap((file) => {
+      const parts = file.split("/").slice(0, -1);
+      const address = `/${parts
+        .filter((part) => !part.startsWith("("))
+        .map((part, n, all) => (part.startsWith("[") ? fill(all[n - 1] ?? "", part) : part))
+        .join("/")}`;
+      const shown = `/${parts.join("/")}`;
+      if (/page\.tsx?$/.test(file)) return [{ name: shown, method: "GET", path: address }];
+      const text = readFileSync(join(app, file), "utf8");
+      const methods = [
+        ...text.matchAll(/export (?:async )?(?:function|const) (GET|POST|PUT|PATCH|DELETE)\b/g),
+      ].map(([, method]) => method!);
+      expect(methods.length, `${file} answers nothing this test can read`).toBeGreaterThan(0);
+      return methods.map((method) => ({ name: `${method} ${shown}`, method, path: address }));
+    });
+}
+
 // The screen
 
 export const part = (page: Page) => page.locator('[data-slot="record-owner"]');
@@ -136,3 +166,15 @@ export async function greet(page: Page, text = "Chào chị, em xin kết bạn 
   await greeting(page).fill(text);
   await inResult(page, SEND).click();
 }
+/**
+ * Presses a button that came up with something to read, once it could be read: any sooner is still the press before. The time
+ * counts from when it can be pressed, not from the press that brought it up: the inbox reads the conversation first.
+ */
+export async function pressOnceRead(button: Locator): Promise<void> {
+  await expect(button).toBeEnabled(SOON);
+  await button.page().waitForTimeout(OWN_PRESS_MS + 50);
+  await button.click();
+}
+/** Send, with the greeting as the box opened with it. */
+export const sendAsItIs = (where: Locator) =>
+  pressOnceRead(where.getByRole("button", { name: SEND, exact: true }));

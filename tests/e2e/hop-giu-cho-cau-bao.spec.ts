@@ -1,6 +1,7 @@
-// Row NQ-B: the shared form dialog stands in the middle of the screen, so an error sentence that goes when «Thử lại» is
-// pressed used to draw it smaller and bring «Thôi» to where the finger still is. Measured on «Đổi người giữ» of the
-// sample company, at a phone's width and a computer's: from the press to the next answer, no button moves up or down.
+// Row NQ-B: the shared form dialog stands in the middle of the screen, so an error sentence that goes used to draw it
+// smaller and move «Thôi» and the send button under the finger. Measured on «Đổi người giữ» of the sample company, whose
+// error goes once another person is chosen, at a phone's width and a computer's: no button moves up or down from the
+// first error to the next one.
 import { expect, test, type Page } from "@playwright/test";
 
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
@@ -13,6 +14,7 @@ import { pageReady } from "./sua-trang";
 /** The sample unit and the two people of nhan-can-doi-nguoi-giu.spec.ts. */
 const KEPT = "4d415500-0001-4000-8000-000000000002";
 const KEEPER = { userId: "4d415500-0009-4000-8000-000000000003", name: "[Tên] 03" };
+const OTHER = { userId: "4d415500-0009-4000-8000-0000000000a2", name: "[Tên] R" };
 const CHOSEN = { userId: "4d415500-0009-4000-8000-0000000000a1", name: "[Tên] Q" };
 
 const box = (page: Page) => page.locator('[data-slot="keeper-change"]');
@@ -33,7 +35,9 @@ for (const width of [360, 1440])
   }, info) => {
     test.skip(info.project.use.viewport?.width !== width, "one width a project");
     let answer: (() => void) | undefined;
-    await page.route("**/api/v1/imports/list-agents", (r) => r.fulfill({ json: [KEEPER, CHOSEN] }));
+    await page.route("**/api/v1/imports/list-agents", (r) =>
+      r.fulfill({ json: [KEEPER, CHOSEN, OTHER] }),
+    );
     await page.route("**/api/v1/listings/*/list-agent", async (r) => {
       if (r.request().method() === "GET") return r.fulfill({ json: { keeper: KEEPER } });
       await new Promise<void>((go) => (answer = go));
@@ -44,9 +48,12 @@ for (const width of [360, 1440])
     await pageReady(page);
     await page.locator('[data-slot="record-more"]').getByRole("button").first().click();
     await page.getByRole("menuitem", { name: KEEPER_COPY.changeItem(), exact: true }).click();
-    await box(page).locator("#keeper-change-agent").click();
-    await page.getByRole("option", { name: CHOSEN.name, exact: true }).click();
-    await dungYen(page);
+    const choose = async (name: string) => {
+      await box(page).locator("#keeper-change-agent").click();
+      await page.getByRole("option", { name, exact: true }).click();
+      await dungYen(page);
+    };
+    await choose(CHOSEN.name);
 
     const submit = box(page).locator('button[type="submit"]');
     const send = async () => {
@@ -63,9 +70,11 @@ for (const width of [360, 1440])
     const before = await stands(page);
     expect(before).toHaveLength(2);
 
+    await choose(OTHER.name);
+    await expect(error, "the error of the person chosen before").toHaveCount(0);
+    expect(await stands(page), "the buttons moved as the error went").toEqual(before);
     await send();
-    await expect(error, "the old error under a new send").toHaveCount(0);
-    expect(await stands(page), "«Thôi» came to where «Thử lại» was pressed").toEqual(before);
+    expect(await stands(page)).toEqual(before);
     answer!();
     await expect(error).toBeVisible();
     expect(await stands(page)).toEqual(before);

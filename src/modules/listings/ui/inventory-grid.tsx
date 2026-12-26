@@ -62,6 +62,7 @@ import { recordInputFor } from "./sample-record";
 import { listingDraftView, useDraftSaveFilled } from "./listing-record-draft";
 import { SaveViewButtons } from "./save-view-buttons";
 import { ViewsButton } from "./views-button";
+import { useViewHere } from "./missing-view";
 import { gridView, sameAsStored, savedViewHref } from "./saved-view-api";
 import { savedViewCopy, type SavedViewLabels } from "./saved-view-copy";
 import type { CellEditLabels } from "./cell-edit-copy";
@@ -129,6 +130,7 @@ export function InventoryGrid({
   staleLinkNote,
   savedViews,
   openView,
+  askedView = null,
   viewLabels,
   askWords,
   fullRecord,
@@ -176,6 +178,8 @@ export function InventoryGrid({
   savedViews?: readonly SavedView[] | "unreadable" | null;
   /** The saved view the address opens; the grid opens with its arrangement. */
   openView?: SavedView | null;
+  /** The id of the view the address asks for, also when no view of the person has it any more. */
+  askedView?: string | null;
   /** Words of the saved views, from the label table (needed with `savedViews`). */
   viewLabels?: SavedViewLabels;
   /** Words of the AskListAgent and ReportUnitError buttons in the record (row 3e), from the label table. */
@@ -250,6 +254,7 @@ export function InventoryGrid({
   const [photoSource] = useState(() => (live ? null : samplePhotoSource()));
   const place = usePlaceChange();
   const [view, setView] = useState<GridView | null>(null);
+  const viewHere = useViewHere(openView?.id ?? null, askedView);
   const saved = useMemo(() => (openView ? gridView(openView.view) : undefined), [openView]);
   const copy = useMemo(() => (viewLabels ? savedViewCopy(viewLabels) : null), [viewLabels]);
   const changed =
@@ -314,8 +319,8 @@ export function InventoryGrid({
     rows,
     columns,
     view,
-    active: !openView,
-    openId: openView?.id ?? null,
+    active: viewHere === null,
+    openId: viewHere,
   });
   // BH-4 AC-9: a status pick reopens the region (its key holds `geo.picked`), and the button the keyboard was on goes
   // with the old one. The new button takes the keyboard once the new region stands, however late that is.
@@ -396,7 +401,7 @@ export function InventoryGrid({
     place: geo.place,
     // Row BH-6, AC-4: a read that failed gives no keepers, no places and maybe no columns of the company, so the
     // address keeps what it has until a read works, the first or a later one.
-    active: !openView && !readFailed,
+    active: viewHere === null && !readFailed,
     held: geo.held,
   });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
@@ -635,6 +640,7 @@ export function InventoryGrid({
             editLabels,
           }
         : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sendsTick: `onWay` and `before` read a ref, so a save or an undo sent or answered must hand the open record a new value to start from
     [
       listings,
       editLabels,
@@ -648,7 +654,6 @@ export function InventoryGrid({
       refusalOf,
       edit.matchedBy,
       detailsTick,
-      // A save or an undo sent or answered: the open record starts from what is on its way now.
       edit.sendsTick,
     ],
   );
@@ -724,7 +729,7 @@ export function InventoryGrid({
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
+            key={`${viewHere ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn

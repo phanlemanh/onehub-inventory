@@ -8,6 +8,7 @@ import { openListingRefusal } from "../../src/modules/listings/messages";
 
 import { pageReady } from "../e2e/sua-trang";
 import { listingCount, type World } from "./them-can-san";
+import { pressAnswer } from "../e2e/dung-yen";
 
 export const panel = (page: Page): Locator => page.locator('[data-slot="record-panel"]');
 export const draftPanel = (page: Page): Locator =>
@@ -96,7 +97,7 @@ export async function dropDraft(page: Page): Promise<void> {
   await panel(page).locator('[data-slot="record-panel-close"]').click();
   const ask = leaveDialog(page);
   await expect(ask.or(panel(page)).first()).toBeVisible();
-  if (await ask.isVisible()) await ask.locator('[data-slot="record-leave-drop"]').click();
+  if (await ask.isVisible()) await pressAnswer(ask.locator('[data-slot="record-leave-drop"]'));
   await expect(panel(page)).toHaveCount(0);
 }
 

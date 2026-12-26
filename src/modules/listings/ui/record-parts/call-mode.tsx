@@ -189,6 +189,8 @@ export function CallMode({
   const [tab, setTab] = useState("price");
   const [problem, setProblem] = useState<CallProblem | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
+  /** The price that stood when this call was sent: while it saves, its own price is the one that stands. */
+  const [sentOver, setSentOver] = useState<number | undefined>(undefined);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
@@ -236,6 +238,7 @@ export function CallMode({
     why: FRAME_COPY.discard.why,
     confirm: FRAME_COPY.discard.discard,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     onLeave: leaveCallMode,
   };
   useRecordLeave(leaveWords);
@@ -293,6 +296,7 @@ export function CallMode({
       return;
     }
     sending.current = true;
+    setSentOver(listPrice);
     setBusy(true);
     setAsking(null);
     setFailed(null);
@@ -488,7 +492,7 @@ export function CallMode({
               {price.trim() === ""
                 ? C.priceHint
                 : priceRead.ok
-                  ? C.readAs(priceRead.value, listPrice ?? undefined)
+                  ? C.readAs(priceRead.value, (busy ? sentOver : listPrice) ?? undefined)
                   : C.notUnderstood(price)}
             </span>
           </label>
