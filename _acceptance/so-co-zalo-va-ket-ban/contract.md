@@ -164,3 +164,12 @@ chọn. Ở mọi chỗ, máy chủ từ chối lời mời tới người của
 
 Ngoài câu hứa, có từ trước hàng này: đóng rồi mở lại đúng một căn thì trang không đọc lại chủ nhà, nên màn còn số cũ cùng người của số cũ. Đường «số đổi trước lần mở hồ sơ đầu tiên»
 và «số đã đổi» trong Hộp thư mới có bài với máy chủ giả.
+
+### Giới hạn đã biết của AC-5, khai trước vòng chấm hai (26/12)
+
+Câu hứa của AC-5 giữ nguyên chữ và **chưa đạt trọn** ở một chỗ. Chủ nhà có hai số, người Zalo đã biết ở số thứ hai; lời mời tới người ấy đã đi quá 30 ngày, hay chưa rõ đã đi chưa.
+Bấm «Tìm trên Zalo» thì sàn chỉ hỏi số thứ nhất. Số ấy không có ai mà lần tìm vẫn được tính là đã tìm lại người ở số thứ hai, nên «Kết bạn» mở lại dù Zalo chưa được hỏi lại về người
+ấy: chủ nhà có thể nhận hai lời mời.
+
+Vòng chấm một nêu ra; mới đọc mã, chưa dựng lại. Không gửi nhầm người, không sai quyền, không lộ hay mất dữ liệu. Chỗ sửa nằm ở `073_quan_he_zalo.sql`, và sửa thì chủ kho phải thử Zalo
+thật lại, nên hàng này không sửa; đề nghị một hàng sau, trước khi nối Zalo ở bản chạy thật. Thẻ Cổng Bằng chứng trình riêng một dòng cho chủ kho chọn.
