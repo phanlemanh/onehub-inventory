@@ -4,6 +4,7 @@
 import { sessionCompanyName, type DbClient } from "@/modules/identity/server";
 
 import { openingGreeting } from "./greeting";
+import type { Lock } from "./lock";
 import type { RelationView, ZaloOffer, ZaloPeople } from "./relation";
 import { errorCode } from "./service-http";
 import { readInboxState, type InboxState } from "./tasks";
@@ -32,14 +33,24 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
   };
 }
 
+/** Somebody else was said to be the owner. */
+const SET_ASIDE = [
+  "claimed-other-person",
+  "other-confirmed",
+  "once-set-aside",
+] as const satisfies readonly Lock[];
 /**
- * The newest conversation with a message, by contact, of those the person may read (row ZL-5). The row rules let somebody a
- * conversation was given to read it as well: whom a record may ask about is the caller's to say, in `whose`.
+ * The newest conversation with a message, by contact, of those the person may read (row ZL-5); one with somebody set aside only
+ * when there is no other, and only then is its lock asked for. The row rules let somebody a conversation was given to read it as
+ * well: whom a record may ask about is the caller's to say, in `whose`.
  */
 const newestTalks = (whose: string) => `
   select distinct on (contact_id) contact_id, id
-    from conversations where contact_id = any (${whose}) and last_entry_at is not null
-   order by contact_id, last_entry_at desc, id`;
+    from (select contact_id, id, last_entry_at, count(*) over (partition by contact_id) > 1 as several
+            from conversations where contact_id = any (${whose}) and last_entry_at is not null) v
+   order by contact_id,
+            case when several then coalesce(app.conversation_lock(id) ->> 'why' in ('${SET_ASIDE.join("', '")}'), false) end,
+            last_entry_at desc, id`;
 
 /**
  * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes

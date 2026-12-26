@@ -50,7 +50,7 @@ scene("E4 · một lần bấm một tin, tới đúng người", 420_000, async
 
   await button(page, "Gửi").dblclick();
   await expect(drawer(page)).toHaveCount(0);
-  await arrived(page, a);
+  await arrived(w, page, a);
   await w.asked(2);
   expect(sent(), "one press, one message").toHaveLength(1);
   expect(sent()[0]).toMatchObject({ kind: "send-text", to: a.user, text: "Dòng một\ndòng hai" });
@@ -206,8 +206,8 @@ scene("E4 · hai lần hỏi hai căn là hai tin", 300_000, async (page, w) => 
   await enterToday(page, w.D.email);
   await askFor(page, a, "câu cho A");
   await askFor(page, b, "câu cho B");
-  await arrived(page, a);
-  await arrived(page, b);
+  await arrived(w, page, a);
+  await arrived(w, page, b);
   expect(w.zalo.calls.slice(quiet).map((call) => [call["to"], call["text"]])).toEqual([
     [a.user, "câu cho A"],
     [b.user, "câu cho B"],

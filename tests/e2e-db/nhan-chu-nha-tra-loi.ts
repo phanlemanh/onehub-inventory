@@ -48,7 +48,7 @@ scene(
     await enterToday(page, w.D.email);
     await expect(askedOn(page, a), "old message counted as reply").toHaveCount(0);
     await askFor(page, a);
-    await arrived(page, a);
+    await arrived(w, page, a);
     await expect(askedOn(page, a), "old message counted as reply").toContainText("chờ chủ nhà");
     await page.evaluate(() => void Object.assign(window, { sameLoad: true }));
     const before = await unit();
@@ -107,7 +107,7 @@ scene(
       await drawer(page).getByRole("textbox", { name: "Tin nhắn", exact: true }).fill(text);
       await page.getByRole("button", { name: "Gửi", exact: true }).click();
       await expect(drawer(page)).toHaveCount(0);
-      await arrived(page, a);
+      await arrived(w, page, a);
     };
     await ask(a.name, "hỏi A");
     await ask(b.name, "hỏi B");
@@ -142,8 +142,8 @@ scene(
     await openToday(page);
     await askFor(page, c, "hỏi căn thứ nhất");
     await askFor(page, { listing: second, name: c.name }, "hỏi căn thứ hai");
-    await arrived(page, c);
-    await arrived(page, { listing: second });
+    await arrived(w, page, c);
+    await arrived(w, page, { listing: second });
     w.zalo.message({ from: c.user, kind: "photo" });
     for (const listing of [c.listing, second])
       await expect(askedOn(page, { listing })).toHaveText(

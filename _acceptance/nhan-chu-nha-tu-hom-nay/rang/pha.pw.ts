@@ -140,6 +140,30 @@ const BREAKS: Record<string, Break> = {
       ],
     ],
   },
+  "E9 chữ của tin vào nhật ký của máy chủ sản phẩm": {
+    of: INSIDE,
+    scene: "E9 · tin với chủ nhà",
+    want: "chuoi-cau-hoi-chu-nha in next-development.log",
+    files: [
+      [
+        `${MESSAGING}/inbox-http.ts`,
+        'if (!parsed.success) return error("bad-request");',
+        'if (!parsed.success) return error("bad-request");\n        console.error("[messaging]", JSON.stringify(parsed.data));',
+      ],
+    ],
+  },
+  "E9 giá sàn theo link ra ngoài": {
+    of: INSIDE,
+    scene: "E9 · tin với chủ nhà",
+    want: "message on the customer page",
+    files: [
+      [
+        "src/modules/sharing/list-share-links.ts",
+        "select l.id, l.company_id, l.sender_id, l.code, l.recipient_name,",
+        "select l.id, l.company_id, l.sender_id, l.code, (select max(f.net_amount)::text from owner_floor_prices f) as recipient_name,",
+      ],
+    ],
+  },
   "E9 câu hỏi chủ nhà theo link ra ngoài": {
     of: INSIDE,
     scene: "E9 · tin với chủ nhà",

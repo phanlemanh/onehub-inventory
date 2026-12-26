@@ -7,7 +7,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 
+import { useRecordAsk } from "@/components/candidate/data-region";
 import { TouchTarget } from "@/components/candidate/touch-target";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { buttonVariants } from "@/components/ui/button";
 import { LABELS } from "@/generated/labels";
 
@@ -15,14 +17,28 @@ import { conversationHref, type Named } from "./inbox/places";
 
 const OPEN_INBOX = `Mở ${LABELS.Inbox.pref}`;
 
-export function OpenInbox({ talk, name }: { talk: Named; name: string }) {
+/** The app's own question before typed words are dropped. */
+const { title, why, discard, stay } = FRAME_COPY.discard;
+const TYPED = { dirty: true, question: title, why, confirm: discard, stay };
+
+export function OpenInbox({
+  talk,
+  name,
+  typed = false,
+}: {
+  talk: Named;
+  name: string;
+  /** Something is typed in the owner part, which the record around it is not told of. */
+  typed?: boolean | undefined;
+}) {
   const router = useRouter();
+  const { ask, dialog } = useRecordAsk();
   const href = conversationHref(talk);
   const open = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    // For the trial only: the question of what is typed in the record comes with row NQ-B, and this row waits for it.
-    router.push(href);
+    // One question for the page: whatever part of the record holds the words, leaving drops them all.
+    ask(() => router.push(href), typed ? TYPED : undefined);
   };
   return (
     <span className="flex">
@@ -39,6 +55,7 @@ export function OpenInbox({ talk, name }: { talk: Named; name: string }) {
           {OPEN_INBOX}
         </Link>
       </TouchTarget>
+      {dialog}
     </span>
   );
 }

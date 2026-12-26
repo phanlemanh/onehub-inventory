@@ -15,21 +15,26 @@ import {
   ABLE,
   bring,
   carryOut,
+  connect,
   contact,
   disconnect,
   disown,
   eraseContact,
+  HASH_2,
   inbox,
+  invite,
   look,
   lookUp,
   mergeContacts,
   message,
   nameOf,
+  own,
   phones,
   poll,
   recognise,
   rows,
   saw,
+  settle,
   talk,
   unit,
 } from "./hop-thu-world";
@@ -65,22 +70,33 @@ async function twoOfOne(w: World) {
 }
 
 describe("vua gop thi khoa", () => {
-  it("a friend merged into the owner: locked in both places with one reason, and nothing goes", async () => {
-    const w = await make("gop");
-    const { A, B, listing, conversation } = await twoOfOne(w);
-    await mergeContacts(w, B, A);
-    await poll(w, ABLE);
-    const { talk: shown } = await open(w, listing);
-    expect(shown, "merged friend mark opened the composer").toMatchObject({
-      ...{ conversationId: conversation, block: "locked" },
-      lock: { why: "merged", find: "mine" },
-    });
-    const there = await inTheInbox(w, conversation);
-    expect([there.block, there.lock]).toEqual([shown.block, shown.lock]);
-    const before = await written(w);
-    expect((await press(w, "LA", listing, A)).body).toMatchObject({ why: "locked" });
-    expect(await written(w)).toEqual(before);
-  });
+  it.each([
+    ["a friend merged into the owner", "gop", false],
+    ["the owner merged into a friend", "gop_nguoc", true],
+  ])(
+    "%s: locked in both places with one reason, and nothing goes",
+    async (_, name, keepsFriend) => {
+      const w = await make(name);
+      const { A, B, listing, theirs, conversation } = await twoOfOne(w);
+      const [kept, gone] = keepsFriend ? [B, A] : [A, B];
+      // As the product merges (contacts-http.ts): one leaves, the kept one takes the numbers, then the units.
+      await mergeContacts(w, gone, kept);
+      await phones(w, kept, keepsFriend ? [P, Q] : [Q, P]);
+      await disown(w, gone);
+      await own(w, kept, keepsFriend ? listing : theirs);
+      await poll(w, ABLE);
+      const { talk: shown } = await open(w, listing);
+      expect(shown, "merged friend mark opened the composer").toMatchObject({
+        ...{ conversationId: conversation, block: "locked" },
+        lock: { why: "merged", find: "mine" },
+      });
+      const there = await inTheInbox(w, conversation);
+      expect([there.block, there.lock]).toEqual([shown.block, shown.lock]);
+      const before = await written(w);
+      expect((await press(w, "LA", listing, kept)).body).toMatchObject({ why: "locked" });
+      expect(await written(w)).toEqual(before);
+    },
+  );
 
   it("no number of the owner's own is left: the reason says so, nothing to look up and nobody to call", async () => {
     const w = await make("gop_het_so");
@@ -132,6 +148,89 @@ describe("vua gop thi khoa", () => {
     expect((await open(w, listing)).talk.block).toBeNull();
     expect((await inTheInbox(w, conversation)).block).toBeNull();
     expect((await press(w, "LA", listing, A)).status).toBe(200);
+  });
+});
+
+describe("ly do tren man la ly do cua cua", () => {
+  it("in every state of an owner, before and after the brokerage changes its account", async () => {
+    const w = await make("ly_do");
+    const wrote = await talk(w);
+    await poll(w, ABLE);
+    /** An owner of their own number and person, whom the network says this of. */
+    const known = async (n: number, says: "friend" | "none" | "unknown") => {
+      const [phone, user] = [`090000001${n}`, `v${n}`];
+      const contactId = await contact(w, [phone]);
+      const listing = await unit(w, "LA", contactId);
+      const conversation = await recognise(w, "LA", contactId, phone, user);
+      await look(w, "LA", contactId, phone, saw(user, says));
+      return { owner: contactId, listing, conversation };
+    };
+    const invitedNow = async (n: number, now: "asked" | "friend") => {
+      const one = await known(n, "none");
+      const { taskId } = await invite(w, "LA", one.conversation);
+      await settle(w, taskId, { outcome: "done", kind: "ask-friend", now });
+      return one;
+    };
+    const renumbered = await known(6, "friend");
+    await phones(w, renumbered.owner, ["0900000019"]);
+    const never = await contact(w, ["0900000020"]);
+    const [into, from] = [await known(7, "none"), await known(8, "friend")];
+    await mergeContacts(w, from.owner, into.owner);
+    await poll(w, ABLE);
+    const states = {
+      "has written": wrote,
+      "a friend": await known(1, "friend"),
+      "no friend": await known(2, "none"),
+      "nobody knows": await known(3, "unknown"),
+      invited: await invitedNow(4, "asked"),
+      "a friend by an invitation alone": await invitedNow(5, "friend"),
+      "never looked up": { owner: never, listing: await unit(w, "LA", never) },
+      "another number since": renumbered,
+      "just merged": into,
+    };
+    const seen = async () => {
+      const said: Record<string, string | null> = {};
+      for (const [what, { owner: to, listing }] of Object.entries(states)) {
+        const { block } = (await open(w, listing, to)).talk;
+        const { status, body } = await press(w, "LA", listing, to);
+        const door = status === 200 ? null : (body as { why: string }).why;
+        expect(door, `drawer and door disagree: ${what}`).toBe(block);
+        said[what] = block;
+      }
+      return said;
+    };
+    const closed = {
+      ...{ "no friend": "never-wrote", "nobody knows": "never-wrote", invited: "never-wrote" },
+      ...{ "a friend by an invitation alone": "never-wrote", "never looked up": "never-wrote" },
+      ...{ "another number since": "number-changed", "just merged": "locked" },
+    };
+    expect(await seen()).toEqual({ "has written": null, "a friend": null, ...closed });
+    await connect(w, HASH_2);
+    await poll(w, ABLE);
+    expect(await seen()).toMatchObject({
+      ...{ "has written": "old-account", "a friend": "old-account" },
+    });
+  });
+
+  it("a friend by the answer to an invitation alone: one look opens the box", async () => {
+    const w = await make("loi_moi_bao_ban");
+    await poll(w, ABLE);
+    const contactId = await contact(w, [Q]);
+    const listing = await unit(w, "LA", contactId);
+    const conversation = await recognise(w, "LA", contactId, Q, "x");
+    await look(w, "LA", contactId, Q, saw("x", "none"));
+    const { taskId } = await invite(w, "LA", conversation);
+    await settle(w, taskId, { outcome: "done", kind: "ask-friend", now: "friend" });
+    const { talk: before, zalo } = await open(w, listing);
+    expect(before.block).toBe("never-wrote");
+    // The drawer draws its button to look by this (tests/nhan-chu-nha-chua-nhan.test.tsx).
+    expect(zalo?.relations?.[contactId]).toMatchObject({
+      ...{ known: "person", relation: "friend" },
+      invitation: { state: "asked", lookedSince: false },
+    });
+    await look(w, "LA", contactId, Q, saw("x", "friend"));
+    expect((await open(w, listing)).talk.block).toBeNull();
+    expect((await press(w, "LA", listing, contactId)).status).toBe(200);
   });
 });
 
@@ -216,10 +315,15 @@ describe("cai gi khong ra khoi cua", () => {
     const { listing } = await talk(w);
     const gone = await contact(w, [P]);
     const theirs = await unit(w, "LA", gone);
+    const codes = new Map([
+      [listing, "SA5 12.08"],
+      [theirs, "S2 03.11"],
+    ]);
     const list = async () => (await knock(w, "LA", "list")).body as AsksView;
-    expect((await list()).reach.sort()).toEqual([listing, theirs].sort());
+    const reached = async () => (await list()).reach.map((id) => codes.get(id) ?? id).sort();
+    expect((await reached()).join()).toBe("S2 03.11,SA5 12.08");
     await eraseContact(w, gone);
-    expect((await list()).reach, "message button without a number").toEqual([listing]);
+    expect((await reached()).join(), "message button without a number").toBe("SA5 12.08");
     await disconnect(w);
     expect(await list(), "message button without a channel").toMatchObject({
       zalo: null,

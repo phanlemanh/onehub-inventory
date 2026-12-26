@@ -51,6 +51,12 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   w.zalo.answerNext("silence");
   await askFor(page, b, "câu không rõ");
   await expect(askedOn(page, b)).toHaveText("Chưa rõ tin đã đi chưa", { timeout: 60_000 });
+  await openAsk(page, b);
+  await expect(drawer(page), "the drawer does not say that nobody knows").toContainText(
+    "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.",
+  );
+  await expect(drawer(page), "the words are gone").toContainText("câu không rõ");
+  await button(page, "Đóng").click();
 
   // The connection falls with a question half written: it waits in its box, and nothing leaves when the line is back.
   await openAsk(page, a);
@@ -82,16 +88,34 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await openAsk(page, a);
   await expect(askBox(page)).toHaveValue("bấm lúc mất nối");
   await button(page, "Gửi lại").click();
-  await arrived(page, a);
+  await arrived(w, page, a);
   expect(sent("bấm lúc mất nối")).toBe(1);
 
+  // The session ends while the box is open and before the page hears of it: a press then goes nowhere.
+  const LATE = "bấm lúc hết phiên";
+  const reads = new RegExp(`${ASKS}/${a.listing}`);
+  await openAsk(page, a);
+  await askBox(page).fill(LATE);
+  const before = await (await page.request.get(`${ASKS}/${a.listing}?owner=${a.contactId}`)).json();
+  await page.route(reads, (route) =>
+    route.request().method() === "GET" ? route.fulfill({ json: before }) : route.continue(),
+  );
   w.zalo.refuse();
   await until(async () => (await w.row())?.state === "expired", "the session never ended", 60_000);
+  await button(page, "Gửi").click();
+  await expect(askedOn(page, a), "marked as sent before the outcome").toHaveText("Chưa đi", SOON);
+  await page.unroute(reads);
   await openToday(page);
+  // The question before it did arrive, and that is what the row says of the round; the drawer says what became of the last one.
+  await arrived(w, page, a);
   await openAsk(page, a);
+  await expect(askBox(page), "the words are gone").toHaveValue(LATE);
+  await expect(button(page, "Gửi")).toHaveCount(0);
   await expect(drawer(page)).toContainText(
     `Zalo của sàn đã hết phiên. Nhờ Quản trị sàn ${w.people.CompanyAdmin.name} quét lại mã ở Cài đặt › Zalo của sàn.`,
   );
+  await w.asked(2);
+  expect(sent(LATE), "sent after the session ended").toBe(0);
 });
 
 scene(
@@ -122,7 +146,7 @@ scene(
     await expect(askBox(page), "the words are gone").toHaveValue("câu lúc mất mạng");
     await page.unroute(door(a.listing));
     await button(page, "Gửi").click();
-    await arrived(page, a);
+    await arrived(w, page, a);
 
     // Reaches it, and the answer is lost on the way back; nothing else comes back either, until the network does.
     await openToday(page);
@@ -148,7 +172,7 @@ scene(
     await page.unroute(`**${ASKS}**`);
     await button(page, "Gửi").click();
     await expect(drawer(page)).toHaveCount(0, SOON);
-    await arrived(page, b);
+    await arrived(w, page, b);
     await w.asked(2);
     expect(
       w.zalo.calls.slice(quiet).map((call) => call["text"]),

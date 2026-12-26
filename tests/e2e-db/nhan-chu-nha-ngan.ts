@@ -71,7 +71,7 @@ scene("E2 · mời, họ nhận lời, tìm lại rồi mới nhắn được", 
   await expect(drawer(page).getByRole("button", { name: LOOK, exact: true })).toHaveCount(0);
   await askBox(page).fill("tin đầu tiên");
   await button(page, "Gửi").click();
-  await arrived(page, a);
+  await arrived(w, page, a);
   expect(kinds(w, quiet)).toEqual(["find-user", "ask-friend", "find-user", "send-text"]);
   expect(w.calls("send-text").at(-1)).toMatchObject({ to: a.user, text: "tin đầu tiên" });
   expect(await talks(w, a.contactId), "one owner, one conversation").toHaveLength(1);
@@ -149,7 +149,7 @@ scene(
     await expect(askBox(page)).toBeVisible(SOON);
     await askBox(page).fill("tin sau khi gộp");
     await button(page, "Gửi").click();
-    await arrived(page, a);
+    await arrived(w, page, a);
     expect(w.calls("send-text").map((call) => call["to"])).toEqual([b.user]);
   },
 );
@@ -181,7 +181,7 @@ scene(
 
     await askBox(page).fill("câu đầu của sàn");
     await button(page, "Gửi").click();
-    await arrived(page, a);
+    await arrived(w, page, a);
     await openAsk(page, a);
     await expect(drawer(page)).not.toContainText(REMINDER);
     await expect(pages.G.getByText(REMINDER)).toHaveCount(0, SOON);
@@ -202,6 +202,8 @@ scene("E2 · hai chủ nhà: chữ và tin đổi theo người đang chọn", 3
   const of = (name: string) => drawer(page).getByRole("tab", { name, exact: true });
   await of(a.name).click();
   await expect(drawer(page)).toContainText("chữ của A");
+  // The number was in the book before the first message: nothing to be reminded of.
+  await expect(drawer(page), "a reminder about a number of old").not.toContainText(REMINDER);
   await askBox(page).fill("viết cho A");
   await of(b.name).click();
   await expect(drawer(page)).toContainText("chữ của B");
@@ -209,7 +211,7 @@ scene("E2 · hai chủ nhà: chữ và tin đổi theo người đang chọn", 3
   await expect(askBox(page), "draft crossed owners").not.toHaveValue("viết cho A");
   await askBox(page).fill("viết cho B");
   await button(page, "Gửi").click();
-  await arrived(page, a);
+  await arrived(w, page, a);
   expect(w.zalo.calls.slice(quiet).map((call) => [call["to"], call["text"]])).toEqual([
     [b.user, "viết cho B"],
   ]);
@@ -238,7 +240,7 @@ scene(
     await w.asked(2);
     expect(kinds(w, quiet), "lookup without a press").toEqual([]);
     await askFor(page, all[2]!);
-    await arrived(page, all[2]!);
+    await arrived(w, page, all[2]!);
     expect(kinds(w, quiet)).toEqual(["send-text"]);
     // The day is counted in lookups: none was taken by opening or by sending.
     expect((await w.tasks("find-user")).length).toBe(0);

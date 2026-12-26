@@ -29,6 +29,7 @@ import {
 } from "./ask";
 import type { ChannelState, SendBlock } from "./conversation";
 import { placeMessage, readConversation, type Written } from "./conversation-store";
+import { LOCKS } from "./lock";
 import { readTalksOf, zaloPeopleOf } from "./relation-store";
 import { readInboxState, type InboxState, type PlaceRefusal } from "./tasks";
 
@@ -57,6 +58,9 @@ const ASKS = `
    where e.kind = 'out' and e.listing_id = any ($1::uuid[]) and v.contact_id is not null
    order by e.seq`;
 
+/** Why nobody can be sure that whoever writes in this conversation is the owner; LOCKS names the reasons that are a lock. */
+const LOCK_OF = (talk: string) => `app.conversation_lock(${talk}.id) ->> 'why'`;
+
 type ReplyRow = {
   contactId: string;
   seq: string;
@@ -66,14 +70,19 @@ type ReplyRow = {
 };
 /**
  * For each question, the newest words of its owner that came after it. They may stand in another conversation than the question,
- * when the brokerage changed its account since; `seq` counts over all of them.
+ * when the brokerage changed its account since; `seq` counts over all of them. Not everybody under a contact is its owner: the
+ * words of a locked conversation answer nothing, for it is not certain who writes there. A merge alone does not take back the
+ * answer of the one person who was asked.
  */
 const REPLIES = `
   select v.contact_id::text as "contactId", r.seq::text as seq, r.wrote_at as at, r.body, r.text
     from conversation_entries e join conversations v on v.id = e.conversation_id
    cross join lateral (
      select i.seq, i.wrote_at, i.body, i.text from conversation_entries i
-      where i.conversation_id in (select o.id from conversations o where o.contact_id = v.contact_id)
+      where i.conversation_id in (
+              select o.id from conversations o cross join lateral (select ${LOCK_OF("o")} as why) l
+               where o.contact_id = v.contact_id
+                 and (l.why is null or l.why <> all ($2::text[]) or (o.id = v.id and l.why like 'merged%')))
         and i.kind = 'in' and i.seq > e.seq and i.wrote_at > e.wrote_at
       order by i.wrote_at desc, i.seq desc limit 1) r
    where e.id = any ($1::uuid[])`;
@@ -124,7 +133,7 @@ export async function readAsks(client: DbClient): Promise<AsksView | "forbidden"
   const units = await readKeptUnits(client);
   const rounds = await readRounds(client, units);
   const asked = [...rounds.values()].flatMap(({ asks }) => asks.map((ask) => ask.id));
-  const replies = ((await client.query(REPLIES, [asked])).rows as ReplyRow[]).map(
+  const replies = ((await client.query(REPLIES, [asked, LOCKS])).rows as ReplyRow[]).map(
     ({ contactId, seq, at, body, text }): Reply => ({
       contactId,
       seq: Number(seq),
@@ -162,14 +171,17 @@ const FRIEND = `exists (select from messaging_relations r
 
 /**
  * The conversation a question to this owner goes into. An owner with two numbers may be two people on the network: the one on the
- * account connected now who wrote comes first, then a friend. The drawer and the press choose alike.
+ * account connected now who can be written to comes first: whoever was set aside may have written last. Then the one who wrote,
+ * then a friend. The drawer and the press choose alike.
  */
 async function talkWith(client: DbClient, contactId: string, { account }: InboxState) {
   const { rows } = await client.query(
     `select v.id::text as chosen from conversations v where v.contact_id = $1
-      order by (v.account is not distinct from $2 and v.phone_changed_at is null) desc, v.last_in_seq is null,
+      order by (v.account is not distinct from $2 and v.phone_changed_at is null) desc,
+               ((v.last_in_seq is not null or ${FRIEND}) and coalesce(${LOCK_OF("v")} <> all ($3::text[]), true)) desc,
+               v.last_in_seq is null,
                ${FRIEND} desc, v.last_entry_at desc nulls last, v.id limit 1`,
-    [contactId, account],
+    [contactId, account, LOCKS],
   );
   const chosen = (rows as { chosen: string }[])[0]?.chosen;
   return chosen ? readConversation(client, contactId, { conversation: chosen }) : "not-found";

@@ -371,6 +371,15 @@ describe("the box", () => {
     expect(drawer().textContent).toContain("Chưa đi: Zalo từ chối tin này.");
     expect(buttons()).toEqual(["Gửi lại", LOOK]);
   });
+
+  it("Zalo refused a message to an owner who has written before: one may look again as well", async () => {
+    const last = { text: "Còn không ạ?", delivery: "not-sent", why: "refused" } as const;
+    const wrote = { id: "e1", seq: 1, kind: "in", body: "text", text: "Còn em nhé", wroteAt: NOW };
+    const entries = [wrote] as AskView["talk"]["entries"];
+    await open(view(person("friend"), { last, talk: { block: null, entries } }));
+    expect(box()!.value).toBe(last.text);
+    expect(buttons(), "friend without a way on").toContain(LOOK);
+  });
 });
 
 describe("what a press brings", () => {
@@ -402,6 +411,17 @@ describe("what a press brings", () => {
       "POST /lookups/contact",
     ]);
     expect(asked("POST /lookups/contact")[0]!.body).toMatchObject({ contactId: "o-1" });
+  });
+
+  it("a friend by the answer to an invitation alone: the button to look again, and one look opens the box", async () => {
+    const friend = person("friend");
+    looksAnd(friend, view(friend, OPEN));
+    await open(view(person("friend", invited("asked"))));
+    expect(box(), "a box before anybody looked").toBeNull();
+    expect(buttons(), "friend without a way on").toEqual([LOOK]);
+    await click(LOOK);
+    await pass(3_000);
+    expect(box(), "one look does not open the composer").not.toBeNull();
   });
 
   it("somebody who is no friend yet: how they stand, and the button to invite them", async () => {

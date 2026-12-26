@@ -63,8 +63,8 @@ function slotsOf(people: People, state: State, everyOwner: boolean): PersonSlots
     },
     under: (person) => {
       const id = state.talks[person.contactId];
-      const { contactId, name } = person;
-      const foot = id ? <OpenInbox talk={{ id, contactId }} name={name} /> : null;
+      const { contactId, name, typed } = person;
+      const foot = id ? <OpenInbox talk={{ id, contactId }} name={name} typed={typed} /> : null;
       return <ZaloPerson key={contactId} {...person} foot={foot} />;
     },
     underDraft: (draft) => <TypedNumber {...draft} />,

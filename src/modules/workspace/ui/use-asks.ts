@@ -150,8 +150,10 @@ class AsksFeed {
     mark: AskMark["kind"] | undefined,
   ) {
     const answer = await door<Outcome>(`/tasks/${taskId}`);
-    // Somebody who may not be told is asked for no longer; a lost answer, and a task that goes on, come with the next turn.
-    if (isLost(answer) || (answer.ok && answer.body.state === "going")) return;
+    // Somebody who may not be told is asked for no longer; a lost answer, a session that ended, and a task that goes on come with a
+    // later turn.
+    if (isLost(answer) || (!answer.ok && answer.why === "signed-out")) return;
+    if (answer.ok && answer.body.state === "going") return;
     // A unit whose last owner left is on no list either, and is this person's all the same.
     const isSaid = !answer.ok || answer.body.state !== "not-done" || Boolean(answer.body.why);
     const unit =

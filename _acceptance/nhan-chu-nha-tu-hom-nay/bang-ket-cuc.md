@@ -69,7 +69,8 @@ gì về căn hay chủ; phiên đã hết thì dặn thêm: «Tin hỏi về c�
 
 Căn có hai chủ và dòng đang mang dấu của câu hỏi cho người kia thì dấu ấy ở nguyên, và lời báo vẫn ra đúng một lần theo bảng trên. Trừ
 khi dòng đã nói đúng điều ấy: dấu «Chưa đi» với tin bị từ chối, dấu «Chưa rõ» với tin chưa rõ. Cửa việc trả 403 hay 404 thì không báo gì:
-căn còn thì im, căn mất thì Hôm nay đọc lại (không có ca).
+căn còn thì im, căn mất thì Hôm nay đọc lại (không có ca). Cửa việc trả 401 thì chưa báo gì và giữ mã việc: đăng nhập lại rồi thì lời
+báo ra đúng một lần theo bảng trên.
 
 ## Còn lại
 

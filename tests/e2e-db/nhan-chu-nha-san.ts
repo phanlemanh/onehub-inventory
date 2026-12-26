@@ -144,8 +144,26 @@ export async function askFor(
   await button(page, "Gửi").click();
   await expect(drawer(page)).toHaveCount(0);
 }
-export const arrived = (page: Page, of: { listing: string }) =>
-  expect(askedOn(page, of)).toContainText(/Đã nhắn \d\d:\d\d · chờ chủ nhà/, SOON);
+const CLOCK = new Intl.DateTimeFormat("en-GB", {
+  ...{ hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" },
+});
+/** The row says that the question went, and the hour it was asked at, as the database holds it. */
+export async function arrived(
+  w: Inbox,
+  page: Page,
+  { listing }: { listing: string },
+): Promise<void> {
+  await expect(askedOn(page, { listing })).toContainText(/Đã nhắn \d\d:\d\d · chờ chủ nhà/, SOON);
+  const [last] = await w.rows<{ at: Date }>(
+    `select wrote_at as at from conversation_entries
+      where listing_id = $1 and delivery = 'delivered' order by seq desc limit 1`,
+    [listing],
+  );
+  await expect(
+    askedOn(page, { listing }),
+    "another hour than the question was asked at",
+  ).toContainText(`Đã nhắn ${CLOCK.format(last!.at)} · chờ chủ nhà`);
+}
 
 // The doors, and what was counted
 

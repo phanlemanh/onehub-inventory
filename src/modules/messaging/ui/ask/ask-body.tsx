@@ -180,12 +180,12 @@ function WayOn({
     if (greets) onGreeting(greets, contactId);
   }, [greets, contactId, onGreeting]);
 
-  const { block, lock, find, entries } = talk;
+  const { block, lock, find } = talk;
   const closed = block === "locked" || block === "number-changed" || block === "old-account";
-  // The chat app would not take a question to a friend any more: another look says how they stand now.
-  const unfriended = view.last?.why === "refused" && entries.every(({ kind }) => kind !== "in");
+  // The chat app would not take the question, whoever wrote first: another look says how they stand now.
+  const refused = view.last?.why === "refused";
   const known = Boolean(people?.offer && people.relations?.[contactId]);
-  const shown = known && (open ? unfriended : !closed && block !== "unit-moved");
+  const shown = known && (open ? refused : !closed && block !== "unit-moved");
   let why: ReactNode = null;
   if (!open && closed)
     why = (

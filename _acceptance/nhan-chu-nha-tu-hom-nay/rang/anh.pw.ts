@@ -84,10 +84,10 @@ test("ảnh mọi trạng thái", async ({ page, browser, baseURL }) => {
 
         await today();
         await askFor(first, a, "Căn S A5 12.08 mình còn bán giá cũ không ạ?");
-        await arrived(first, a);
+        await arrived(w, first, a);
         await shot(first, "waiting", today);
         await askFor(first, c, "Căn mình giờ muốn bán lại chưa ạ?");
-        await arrived(first, c);
+        await arrived(w, first, c);
         w.zalo.message({ from: c.user, text: "Tháng sau chị bán lại, vẫn giá cũ em nhé." });
         await expect(askedOn(first, c)).toContainText("đã trả lời", SOON);
         w.zalo.answerNext({ refuse: 221 });

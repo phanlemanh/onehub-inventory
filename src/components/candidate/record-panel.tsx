@@ -415,7 +415,8 @@ export function RecordFoot({ children }: { children: ReactNode }) {
 
 /** Asks before a body's own way out (the edit state's «Thôi»): the panel's question, or the body's own outside it. */
 export function useRecordAsk(): {
-  ask: (go: () => void, leave: RecordLeave | null) => void;
+  /** Without `leave`, every part of the record is asked about. */
+  ask: (go: () => void, leave?: RecordLeave | null) => void;
   dialog: ReactNode;
 } {
   const frame = useContext(RecordFrameContext);

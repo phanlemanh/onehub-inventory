@@ -18,6 +18,7 @@ sources:
     "_acceptance/nhan-chu-nha-tu-hom-nay/decisions.jsonl (Hỏi-1 tới Hỏi-6, duyệt ở Cổng Phạm vi ngày 2026-12-24)",
     "docs/superpowers/plans/2026-12-24-nhan-chu-nha-tu-hom-nay.md",
     "user, 2026-12-25 20:47 («Cho cả ba»: hàm messaging_may_go_first, kể cả với khách mua)",
+    "user, 2026-12-26 07:26 («ZL-5: cho»: hàm messaging_ask_refusal cho phần nối Zalo)",
   ]
 ---
 
@@ -50,6 +51,9 @@ mình đã hỏi căn nào và ai đã trả lời. Mô-đun `workspace` khi ấ
   hết việc thì vẫn có.
 - **Có được nhắn trước hay không là một câu hỏi của cơ sở dữ liệu,** `app.messaging_may_go_first` (079). Hàm chỉ trả có hay không. Phần nối Zalo cũng
   hỏi nó, nên khi Trưởng nhóm nhắn một khách mua thì phần ấy suy ra được người nhận là khách mua. Chủ kho cho phép ngày 25/12/2026, lúc 20:47:15 («Cho cả ba»).
+- **Người bấm còn giữ căn được hỏi hay không cũng là một câu hỏi của cơ sở dữ liệu,** `app.messaging_ask_refusal` (078). Nó chạy với quyền đọc
+  căn và chủ nhà, cấp riêng cho phần nối Zalo (`quy_hang_messaging`), và chỉ trả «đã sang người khác» hay không gì cả: không trả tên, số hay
+  mã nào. Nhờ nó, tin hỏi về một căn vừa mất thì không đi. Chủ kho cho phép ngày 26/12/2026, lúc 07:26:46 («ZL-5: cho»), đúng hàm này.
 
 ## Consequences
 

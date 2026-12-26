@@ -1,16 +1,21 @@
 // What is said with an owner stays inside (row ZL-5, E9, SP-4). The customer's own page is row 17 and is not there yet: what leaves for
 // a customer today is the link, the list of links and the text to copy, as in giao-du-lieu.ts.
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { expect } from "@playwright/test";
 
 import { into, pagesOf, type Scenes } from "./giao-san";
+import type { Inbox } from "./hop-thu-san";
 import {
   arrived,
+  askDoor,
   askedOn,
   askFor,
   ASKS,
   enterToday,
+  oneAsk,
   openToday,
   ownerOf,
   questions,
@@ -24,19 +29,58 @@ const scene = into(SCENES);
 const ASK = "chuoi-cau-hoi-chu-nha";
 const FAILED = "chuoi-cau-khong-di";
 const REPLY = "chuoi-tra-loi-cua-A";
+/** What the unit went for and the least its owner takes, as the database holds them and as a person reads them. */
+const CLOSED = { amount: 8_910_000_000, said: "8,91" };
+const FLOOR = { amount: 7_130_000_000, said: "7,13" };
+
+async function pricesOf(w: Inbox, listing: string): Promise<void> {
+  await w.owner.query("update listings set close_price = $2 where id = $1", [
+    listing,
+    CLOSED.amount,
+  ]);
+  await w.owner.query(
+    `with c as (insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles, called_at)
+                select company_id, id, 'PriceKept', list_agent_user_id, '{ListAgent}', now() - interval '30 days'
+                  from listings where id = $1 returning id, company_id, listing_id, caller_user_id)
+     insert into owner_floor_prices (company_id, listing_id, owner_call_id, net_amount, stated_on, recorded_by)
+     select company_id, listing_id, id, $2, current_date - 30, caller_user_id from c`,
+    [listing, FLOOR.amount],
+  );
+}
+
+const PRODUCT_LOG = "next-development.log";
+/** What the product's own server and the page have written since it started: the development server keeps one file for each run. */
+const productLog = (): string =>
+  readFileSync(
+    join(
+      "node_modules/.cache/onehub-e2e-db",
+      process.env["E2E_DB_RUN"]!,
+      "next/dev/logs",
+      PRODUCT_LOG,
+    ),
+    "utf8",
+  );
+/** The texts to copy of a page, whole: they stand in it inside a string, where a quote is \" and a new line \\n. */
+const copiedIn = (page: string): string[] =>
+  [...page.matchAll(/copyText\\":\\"((?:\\\\.|\\\\\\"|[^\\])*)\\"/g)].map(([, text]) =>
+    text!.replaceAll("\\\\n", "\n"),
+  );
 
 scene(
   "E9 · tin với chủ nhà không ra khách, không ra nhật ký; số không ra màn",
   420_000,
   async (page, w) => {
+    const earlier = productLog().length;
+    const logged = () => productLog().slice(earlier);
     const a = await ownerOf(w, "A", 1, "SA5 12.08");
     a.zalo.shows = a.phone;
+    await pricesOf(w, a.listing);
     w.startService();
     await w.connect();
     await wroteBefore(w, a);
     await enterToday(page, w.D.email);
     await askFor(page, a, ASK);
-    await arrived(page, a);
+    await arrived(w, page, a);
     w.zalo.message({ from: a.user, text: REPLY });
     await expect(askedOn(page, a)).toContainText(REPLY, { timeout: 60_000 });
     // The branches where something goes wrong write to a log too.
@@ -51,11 +95,32 @@ scene(
       );
     }
     await w.asked(2);
+    // And the product's own server: the database refuses the row while it is being written.
+    const refuses = "refuses_the_row_of_e9";
+    await w.owner.query(
+      `alter table conversation_entries add constraint ${refuses} check (text <> '${FAILED} ở máy chủ') not valid`,
+    );
+    try {
+      const { status } = await askDoor(page, a.listing, oneAsk(a.contactId, `${FAILED} ở máy chủ`));
+      expect(status, "the server did not fail").toBe(500);
+    } finally {
+      await w.owner.query(`alter table conversation_entries drop constraint ${refuses}`);
+    }
 
-    const markers = [ASK, FAILED, REPLY, a.name];
-    for (const marker of markers)
+    const words = [ASK, FAILED, REPLY, a.name];
+    const amounts = [CLOSED, FLOOR].map(({ amount }) => String(amount));
+    const markers = [...words, ...amounts, CLOSED.said, FLOOR.said];
+    for (const marker of [...words, ...amounts])
       expect(await seenIn(w, marker), `${marker} was never here`).toContain("database");
-    for (const marker of markers) expect(w.output(), `${marker} in the log`).not.toContain(marker);
+    await expect
+      .poll(logged, { message: "the product's log has no line of the failure", ...SOON })
+      .toMatch(/\[messaging\] \S+ call failed: \W*23514/);
+    for (const [log, file] of [
+      [w.output(), "the service's log"],
+      [logged(), PRODUCT_LOG],
+    ] as const)
+      for (const marker of [...words, ...amounts])
+        expect(log, `${marker} in ${file}`).not.toContain(marker);
     expect(w.output(), "the log has no line of a message that went").toMatch(
       /"event":"task-ended"[^\n]*"kind":"send-text"/,
     );
@@ -67,9 +132,11 @@ scene(
     expect(link.status(), await link.text()).toBe(201);
     const links = await request.get("/api/v1/share-links");
     expect(await links.text(), "the link is not in the list").toContain(a.listing);
-    const units = await (await request.get("/inventory")).text();
-    const copied = /copyText\W+([^"\\]*)/.exec(units)?.[1] ?? "";
+    const units = copiedIn(await (await request.get("/inventory")).text());
+    const copied = units.join("\n");
     expect(copied, "no text for a customer").toContain("3,25 tỷ");
+    // The code of the unit stands in no text of a customer; the last line of one is its price.
+    for (const text of units) expect(text.split("\n").at(-1), "not the whole text").toMatch(/tỷ/);
     for (const text of [await link.text(), await links.text(), copied])
       for (const marker of markers)
         expect(text, "message on the customer page").not.toContain(marker);
@@ -98,7 +165,7 @@ scene(
     const pages = await pagesOf(browser, page, { D, G });
     await openToday(page);
     await askFor(page, a, ASK);
-    await arrived(page, a);
+    await arrived(w, page, a);
     w.zalo.message({ from: a.user, text: REPLY });
     await expect(askedOn(page, a)).toContainText(REPLY, SOON);
     const [{ version }] = (await w.rows<{ version: number }>(

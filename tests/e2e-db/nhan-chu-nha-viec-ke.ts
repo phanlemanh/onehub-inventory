@@ -1,6 +1,6 @@
 // The next task beside the conversation, the filter by it, and the way from a record to the conversation (row ZL-5, E10). The tasks are
 // those of Today, one by one; whoever reads a conversation without keeping its unit is told of none.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { regionReady } from "../e2e/phone-list";
 import { pageReady } from "../e2e/sua-trang";
@@ -10,6 +10,7 @@ import { panel } from "./ket-ban-san";
 import {
   call,
   inTime,
+  enterToday,
   openToday,
   order,
   ownerOf,
@@ -191,3 +192,40 @@ scene(
     await expect(way(page), "a way to an inbox the brokerage has not connected").toHaveCount(0);
   },
 );
+
+/** What is typed in a record is never dropped without asking: beside the button in the owners' part, and in the unit's own part. */
+scene("E10 · đang gõ dở trong hồ sơ: hỏi trước khi sang Hộp thư", 420_000, async (page, w) => {
+  const a = await ownerOf(w, "A", 1, "SA5 12.08");
+  w.startService();
+  await w.connect();
+  await wroteBefore(w, a, "chữ của A");
+  await enterToday(page, w.D.email);
+  const asks = page.getByRole("alertdialog", { name: "Bỏ thay đổi?" });
+  const ways: Record<string, () => Promise<Locator>> = {
+    "a new owner": async () => {
+      await panel(page).getByRole("button", { name: "Ghi chủ nhà", exact: true }).click();
+      return panel(page).locator('[data-slot="owner-form"]').getByRole("textbox").first();
+    },
+    "the unit": async () => {
+      await panel(page).locator('[data-slot="record-edit"]').click();
+      return page.locator("#record-edit-legalStatus");
+    },
+  };
+  for (const [what, begin] of Object.entries(ways)) {
+    await openUnit(page, a.listing);
+    await expect(way(page)).toBeVisible(SOON);
+    const at = page.url();
+    const field = await begin();
+    await field.fill("chữ gõ dở");
+    await way(page).click();
+    await expect(asks, `${what}: left the record unasked`).toBeVisible();
+    await asks.getByRole("button", { name: "Ở lại", exact: true }).click();
+    await expect(asks).toHaveCount(0);
+    await expect(field, `${what}: the words are gone`).toHaveValue("chữ gõ dở");
+    expect(page.url()).toBe(at);
+    await way(page).click();
+    await asks.getByRole("button", { name: "Bỏ thay đổi", exact: true }).click();
+    await inboxReady(page);
+    await expect(entryOf(page, "chữ của A")).toBeVisible(SOON);
+  }
+});

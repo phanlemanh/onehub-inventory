@@ -519,6 +519,20 @@ describe("the unit went to somebody else", () => {
     ]);
   });
 
+  it("the session ended just as the question's end was asked for: said once, after signing in again", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /tasks/t-1"] = says({ error: "unauthenticated" }, 401);
+    await pass(60_000);
+    expect(notifyResult).not.toHaveBeenCalled();
+    answers["GET /tasks/t-1"] = says({ state: "not-done", why: "refused" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls, "how the question ended was forgotten").toEqual([
+      [{ message: "Tin hỏi về căn S1.01-0901 chưa đi." }],
+    ]);
+  });
+
   it("its owner left while the unit stayed: said as that, never that the unit went", async () => {
     show();
     await open();

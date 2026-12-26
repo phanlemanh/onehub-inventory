@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 // Row ZL-5 (nhan-chu-nha-tu-hom-nay), Task 7: the way to the inbox at an owner of a unit and in the record of a contact, over the real
-// owner part. It stands only where there is a conversation, and opens that very one.
+// owner part. It stands only where there is a conversation, opens that very one, and asks before it drops what is typed around it.
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useState, type ReactNode } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useRecordLeave } from "@/components/candidate/data-region";
+import { RecordPanel } from "@/components/candidate/record-panel";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Input } from "@/components/ui/input";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import type { OwnerRow } from "@/modules/contacts";
 import {
@@ -42,6 +47,20 @@ const owner = (contactId: string, more: Partial<OwnerRow> = {}): OwnerRow => ({
   phoneTail: "001",
   ...more,
 });
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  window.matchMedia ??= ((q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  })) as unknown as typeof window.matchMedia;
+});
 let answers: Answers;
 beforeEach(() => {
   push.mockReset();
@@ -55,16 +74,26 @@ afterEach(() => {
 });
 
 function Part() {
-  return useOwnerPart({ listingId: "unit" })?.body ?? null;
+  const part = useOwnerPart({ listingId: "unit" });
+  return part ? (
+    <>
+      {part.head}
+      {part.body}
+    </>
+  ) : null;
 }
-function pageOf(session: string, people: Read | null, owners: OwnerRow[]) {
-  const door = { list: async () => ({ mine: true, owners }) } as unknown as OwnerDoor;
+function pageOf(session: string, people: Read | null, owners: OwnerRow[], inside?: ReactNode) {
+  const door = {
+    list: async () => ({ mine: true, owners }),
+    contactPhones: async () => ({ kind: "shown", phones: ["0900000001"] }),
+    edit: async () => ({ kind: "refused", why: "forbidden" }),
+  } as unknown as OwnerDoor;
   return (
     <SessionRoles roles={["ListAgent"]}>
       <InboxDrafts owner={session}>
         <ZaloPeople people={people}>
           <OwnerDoorProvider live={false} door={door} words={WORDS}>
-            <Part />
+            {inside ?? <Part />}
           </OwnerDoorProvider>
         </ZaloPeople>
       </InboxDrafts>
@@ -134,4 +163,107 @@ it("an erased owner, and a page without the network: no button", async () => {
   cleanup();
   await show(null, [owner("a")]);
   expect(buttons()).toHaveLength(0);
+});
+
+describe("something is typed around the button", () => {
+  const { discard } = FRAME_COPY;
+  const press = async (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await act(async () => {});
+  };
+  const way = async () => {
+    fireEvent.click(buttons()[0]!);
+    await act(async () => {});
+  };
+  const field = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
+  const type = (name: string, value: string) =>
+    fireEvent.change(field(name), { target: { value } });
+  /** Asked, stays with every letter, asked again, and gone once they say so. */
+  async function asked(name: string, value: string) {
+    await way();
+    expect(push, "left the record unasked").not.toHaveBeenCalled();
+    expect(screen.getByText(discard.title)).toBeTruthy();
+    await press(discard.stay);
+    expect(push, "left the record unasked").not.toHaveBeenCalled();
+    expect(field(name).value, "the words are gone").toBe(value);
+    await way();
+    await press(discard.discard);
+    expect(push.mock.calls).toEqual([["/inbox/a?conversation=t-1"]]);
+  }
+  const unasked = async () => {
+    await way();
+    expect(screen.queryByText(discard.title), "asked about nothing").toBeNull();
+    expect(push.mock.calls).toEqual([["/inbox/a?conversation=t-1"]]);
+  };
+
+  it("a new owner being written", async () => {
+    await show(known({ a: "t-1" }, "a"), [owner("a")]);
+    await press(WORDS.add);
+    type(WORDS.name, "[Tên] B");
+    await asked(WORDS.name, "[Tên] B");
+  });
+
+  it("the box of a new owner, still empty: nothing is asked", async () => {
+    await show(known({ a: "t-1" }, "a"), [owner("a")]);
+    await press(WORDS.add);
+    await unasked();
+  });
+
+  const edited = async () => {
+    await show(known({ a: "t-1" }, "a"), [owner("a", { contactVersion: 1, inCharge: true })]);
+    fireEvent.click(document.querySelector('[data-slot="owner-line"] [aria-haspopup="menu"]')!);
+    fireEvent.click(await screen.findByRole("menuitem", { name: WORDS.edit! }));
+    await act(async () => {});
+  };
+  it("an owner being edited", async () => {
+    await edited();
+    type(WORDS.name, "[Tên] A mới");
+    await asked(WORDS.name, "[Tên] A mới");
+  });
+
+  it("an edit that changed nothing: nothing is asked", async () => {
+    await edited();
+    await unasked();
+  });
+
+  // What the rest of the record keeps: the edit of the unit, the words of a call. They tell the frame around them.
+  function Rest() {
+    const [words, setWords] = useState("");
+    useRecordLeave({
+      dirty: words !== "",
+      question: discard.title,
+      why: discard.why,
+      confirm: discard.discard,
+      stay: discard.stay,
+    });
+    return <Input aria-label="note" value={words} onChange={(e) => setWords(e.target.value)} />;
+  }
+  const inFrame = async () => {
+    const body = (
+      <>
+        <Rest />
+        <Part />
+      </>
+    );
+    const frame = (
+      <RecordPanel
+        ids={["unit"]}
+        openId="unit"
+        onNavigate={() => {}}
+        render={() => ({ title: "A", body })}
+      />
+    );
+    render(pageOf("me", known({ a: "t-1" }, "a"), [owner("a")], frame));
+    await act(async () => {});
+  };
+  it("another part of the same record", async () => {
+    await inFrame();
+    type("note", "chưa lưu");
+    await asked("note", "chưa lưu");
+  });
+
+  it("nothing typed anywhere in the record: nothing is asked", async () => {
+    await inFrame();
+    await unasked();
+  });
 });

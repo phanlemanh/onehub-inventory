@@ -184,3 +184,8 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
 - Đường nền hạ tầng chưa chạy: phiên soạn phạm vi không có khe máy. Chạy trước khi viết mã, trên nhánh đã có ZL-2 và ZL-4.
 - Việc của chủ kho trước Cổng Bằng chứng: một lần thử thật khoảng 5 phút (AC-12), với số Zalo thử của sàn và **một số
   chưa từng nhắn với số ấy**; số chủ nhà đã dùng ở lần thử của ZL-2 không dùng lại được.
+- **Giới hạn đã biết**, đưa lên thẻ Cổng Bằng chứng:
+  - Bấm «Gửi» mà câu trả lời bị mất, rồi tải lại trang: mã của lần bấm mất theo trang, nên bấm lại là một tin mới. Màn dặn xem cuộc trò
+    chuyện trước khi gửi. Hàng ZL-7 sửa.
+  - Lượt thử Zalo thật không thành cũ khi migration từ 080 trở đi, hay ba tệp dùng chung (`playwright.db.config.ts`, `hop-thu-san.ts`,
+    `zalo-san.ts`) đổi: hàng nào đổi đường gửi thì hàng ấy có lượt thử thật riêng.

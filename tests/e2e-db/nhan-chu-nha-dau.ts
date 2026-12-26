@@ -33,9 +33,9 @@ scene("E5 · nhắn không phải là đã hỏi; ghi cuộc gọi mới xong vi
   const before = await counts(page);
   expect(before).toHaveLength(2);
   await askFor(page, a);
-  await arrived(page, a);
+  await arrived(w, page, a);
   await askFor(page, c);
-  await arrived(page, c);
+  await arrived(w, page, c);
   expect(await counts(page), "a question was counted as a call").toEqual(before);
   await openToday(page);
   expect(await counts(page), "a question was counted as a call").toEqual(before);
@@ -79,7 +79,7 @@ scene("E5 · căn đổi người giữ: dấu đi theo căn", 420_000, async (p
   const pages = await pagesOf(browser, page, { D, E });
   await openToday(page);
   await askFor(page, a);
-  await arrived(page, a);
+  await arrived(w, page, a);
   const mark = await askedOn(page, a).textContent();
   await openToday(pages.E);
   await expect(rowOn(pages.E, a)).toHaveCount(0);

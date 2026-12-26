@@ -10,10 +10,12 @@ const COLUMN = db("nhan-chu-nha");
 const DOORS = db("nhan-chu-nha-cua");
 const FIRST = db("nhan-chu-nha-dau-tien");
 const LOCK = db("nhan-chu-nha-khoa");
+const ASIDE = db("nhan-chu-nha-gat-ra");
 const ROW = "tests/nhan-chu-nha-hom-nay.test.tsx";
 const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
 const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
 const NEXT = "src/modules/messaging/ui/inbox/next-task.test.tsx";
+const OPEN_INBOX = "src/modules/messaging/ui/person/open-inbox.test.tsx";
 const SENTENCE = "tests/nhan-chu-nha-cau-san.test.ts";
 /** The browser suite on the sample company; a break of it also names the size it is seen at. */
 const SAMPLE = "tests/e2e/nhan-chu-nha.spec.ts";
@@ -53,28 +55,28 @@ export const BREAKS = [
   {
     of: "E1",
     name: "a unit has the button without anybody to reach",
-    want: "message button without a number",
+    want: "message button without a number: expected 'S2 03.11,SA5 12.08'",
     edits: [[STORE, ".filter((unit) => unit.ownerContactIds.some((id) => numbered.has(id)))", ""]],
     check: [LOCK, NO_BUTTON],
   },
   {
     of: "E2",
     name: "a friend of long ago is still one after a lookup that found nobody",
-    want: "first message after a lookup that found nobody",
+    want: "first message after a lookup that found nobody: expected 'placed'",
     edits: [[fn("messaging_is_friend"), " and r.found_at >= r.looked_at);", ");"]],
     check: [FIRST, "whom a lookup on day 10 did not find"],
   },
   {
     of: "E2",
     name: "whoever was found can be written to",
-    want: "first message to a non-friend accepted",
+    want: "first message to a non-friend accepted: expected 'placed'",
     edits: [[fn("messaging_is_friend"), "r.relation = 'friend' and ", ""]],
     check: [FIRST, "not a friend"],
   },
   {
     of: "E2",
     name: "an empty conversation counts as one they wrote in",
-    want: "first message to a non-friend accepted",
+    want: "first message to a non-friend accepted: expected 'placed'",
     edits: [
       [
         fn("messaging_refusal"),
@@ -87,8 +89,12 @@ export const BREAKS = [
   {
     of: "E2",
     name: "the brokerage's account is not compared",
-    want: "friend of an old channel accepted",
-    edits: [[fn("messaging_refusal"), "elsif v_talk.account <> p_channel.account then", "elsif false then"]],
+    want: "friend of an old channel accepted: expected 'placed'",
+    // Two functions ask it: with one of them left the message is still refused, for another reason.
+    edits: [
+      [fn("messaging_refusal"), "elsif v_talk.account <> p_channel.account then", "elsif false then"],
+      [fn("messaging_judge"), "if v_talk.account is distinct from v_account then\n    ground := null;", "if false then\n    ground := null;"],
+    ],
     check: [FIRST, "a friend of the account the brokerage had before"],
   },
   {
@@ -97,6 +103,19 @@ export const BREAKS = [
     want: "friend without a way on",
     edits: [[`${ASK}/owner-block.tsx`, "<LookButton onClick={() => void people.look(contactId)} />", ""]],
     check: [NOT_YET, "Zalo did not say"],
+  },
+  {
+    of: "E2",
+    name: "an owner who has written before has no way on once Zalo refuses",
+    want: "friend without a way on",
+    edits: [
+      [
+        `${ASK}/ask-body.tsx`,
+        'const refused = view.last?.why === "refused";',
+        'const refused = view.last?.why === "refused" && talk.entries.every(({ kind }) => kind !== "in");',
+      ],
+    ],
+    check: [NOT_YET, "to an owner who has written before"],
   },
   {
     of: "E2",
@@ -294,6 +313,39 @@ export const BREAKS = [
     check: [`${MESSAGING}/ask.test.ts`, "words from before the question are no answer"],
   },
   {
+    of: "E2",
+    name: "the conversation of a question is chosen without asking for its lock",
+    want: "the drawer opened on somebody set aside",
+    edits: [
+      [
+        STORE,
+        '((v.last_in_seq is not null or ${FRIEND}) and coalesce(${LOCK_OF("v")} <> all ($3::text[]), true)) desc,',
+        "($3::text[] is null),",
+      ],
+    ],
+    check: [ASIDE, "the drawer opens on the owner"],
+  },
+  {
+    of: "E6",
+    name: "the words of whoever was set aside answer for the owner",
+    want: "words of somebody set aside told as the owner's",
+    edits: [
+      [
+        STORE,
+        "(l.why is null or l.why <> all ($2::text[]) or (o.id = v.id and l.why like 'merged%'))",
+        "($2::text[] is not null)",
+      ],
+    ],
+    check: [ASIDE, "their words after the question"],
+  },
+  {
+    of: "E6",
+    name: "a merge takes back the answer of whoever was asked",
+    want: "an answer hidden by a merge",
+    edits: [[STORE, " or (o.id = v.id and l.why like 'merged%')", ""]],
+    check: [ASIDE, "both sides own a unit"],
+  },
+  {
     of: "E6",
     name: "somebody who owns the unit no more still answers for it",
     want: "a former owner leaves a mark",
@@ -334,6 +386,13 @@ export const BREAKS = [
     want: "not told to sign in again",
     edits: [["src/modules/workspace/ui/use-asks.ts", '? "signed-out"', '? "unknown"']],
     check: [DRAWER, "told to sign in again"],
+  },
+  {
+    of: "E7",
+    name: "a session that ended while the task was asked for forgets the question",
+    want: "how the question ended was forgotten",
+    edits: [["src/modules/workspace/ui/use-asks.ts", '    if (isLost(answer) || (!answer.ok && answer.why === "signed-out")) return;', "    if (isLost(answer)) return;"]],
+    check: [DRAWER, "said once, after signing in again"],
   },
   {
     of: "E7",
@@ -528,10 +587,38 @@ export const BREAKS = [
   },
   {
     of: "E11",
+    name: "the room for a finger takes its place in the row",
+    want: "Today: a finger's room makes a row taller",
+    edits: [[TODAY, "      <TouchTarget spill>\n        <Button\n          variant=\"outline\"\n          size=\"sm\"\n          aria-label={`${text} · ${name}`}", "      <TouchTarget phoneOnly>\n        <Button\n          variant=\"outline\"\n          size=\"sm\"\n          aria-label={`${text} · ${name}`}"]],
+    check: [SAMPLE, "Today and its drawer, light", "360"],
+  },
+  {
+    of: "E11",
     name: "a finger has 36 px around a row's button",
     want: "Today: under 44 px",
     edits: [["src/components/candidate/touch-target.tsx", "before:h-11", "before:h-9"]],
     check: [SAMPLE, "Today and its drawer, light", "360"],
+  },
+  {
+    of: "E10",
+    name: "a record opens whoever wrote last, set aside or not",
+    want: "the record opened on somebody set aside",
+    edits: [[`${MESSAGING}/relation-store.ts`, "count(*) over (partition by contact_id) > 1 as several", "false as several"]],
+    check: [ASIDE, "a record opens the conversation of the owner"],
+  },
+  {
+    of: "E10",
+    name: "the way to the inbox drops what is typed around it",
+    want: "left the record unasked",
+    edits: [[`${MESSAGING}/ui/open-inbox.tsx`, "ask(() => router.push(href), typed ? TYPED : undefined);", "router.push(href);"]],
+    check: [OPEN_INBOX, "another part of the same record"],
+  },
+  {
+    of: "E10",
+    name: "the record is not told of an owner being written",
+    want: "left the record unasked",
+    edits: [["src/modules/contacts/ui/owner-part.tsx", "    ...(typed && { typed }),\n", ""]],
+    check: [OPEN_INBOX, "a new owner being written"],
   },
   {
     of: "E11",

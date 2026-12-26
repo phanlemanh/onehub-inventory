@@ -15,15 +15,15 @@ SAMPLE=tests/e2e/nhan-chu-nha.spec.ts
 tep() {
   case "$1" in
     E1) echo "tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa|nut" ;;
-    E2) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/nhan-chu-nha-chua-nhan.test.tsx|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien nhan-chu-nha-khoa|ngan" ;;
+    E2) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/nhan-chu-nha-chua-nhan.test.tsx|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien nhan-chu-nha-khoa nhan-chu-nha-gat-ra|ngan" ;;
     E3) echo "tests/nhan-chu-nha-cau-san.test.ts tests/nhan-chu-nha-ngan.test.tsx||" ;;
     E4) echo "$M/ask-http.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/zalo-khong-gui.test.ts|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien|gui" ;;
     E5) echo "$M/ask.test.ts $W/ask-order.test.ts tests/nhan-chu-nha-moc.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|dau" ;;
-    E6) echo "$M/ask.test.ts $M/ask-store.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|tra-loi" ;;
+    E6) echo "$M/ask.test.ts $M/ask-store.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua nhan-chu-nha-gat-ra|tra-loi" ;;
     E7) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua|khong-di" ;;
     E8) echo "|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-khoa giao-guong bang-quyen bang-quyen-api|dung-nguoi" ;;
     E9) echo "tests/nhan-chu-nha-nhat-ky.test.ts|nhan-chu-nha-cua nhan-chu-nha-khoa|noi-bo" ;;
-    E10) echo "$M/ui/inbox/next-task.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa ket-ban-api|viec-ke" ;;
+    E10) echo "$M/ui/inbox/next-task.test.tsx $M/ui/person/open-inbox.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa nhan-chu-nha-gat-ra ket-ban-api|viec-ke" ;;
     E11) echo "tests/nhan-chu-nha-bang.test.ts||" ;;
     E12) echo "tests/nhan-chu-nha-thu-that.test.ts||" ;;
   esac

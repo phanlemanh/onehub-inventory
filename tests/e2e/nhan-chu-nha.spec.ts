@@ -158,8 +158,9 @@ const overflow = (page: Page) =>
  * Buttons too small for a finger, by what takes the press. A target that spills past its button has no size of its own, so
  * a press at its upper and at its lower edge is tried. The scroller's button at the last words is not shown and takes none.
  */
-const small = (where: Locator) =>
-  where.getByRole("button").evaluateAll((els) =>
+const small = (where: Locator) => tooSmall(where.getByRole("button"));
+const tooSmall = (buttons: Locator) =>
+  buttons.evaluateAll((els) =>
     els
       .filter(
         (el) =>
@@ -254,6 +255,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       if (phone(page)) {
         expect(await small(page.getByRole("main")), "Today: under 44 px").toEqual([]);
         expect(await crossed(page.getByRole("main")), "Today: one press, two buttons").toEqual([]);
+        const rowButtons = page.locator(
+          'main [data-slot="touch-target"]:has(> button[aria-label*=" · "])',
+        );
+        const taller = await rowButtons.evaluateAll((els) =>
+          els
+            .map((el) => el.clientHeight - el.querySelector("button")!.offsetHeight)
+            .filter((more) => Math.abs(more) > 1),
+        );
+        expect(await rowButtons.count(), "no button on a row to measure").toBeGreaterThan(1);
+        expect(taller, "Today: a finger's room makes a row taller").toEqual([]);
       }
       expect(await axe(page, "main")).toEqual([]);
     });
@@ -279,6 +290,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       await test.step(name, async () => {
         await reachInbox(page, name, state);
         expect(await overflow(page), name).toEqual([]);
+        if (phone(page) && state.says.some((one) => /^(Lọc|Bỏ lọc)/.test(String(one)))) {
+          const filters = page.getByRole("button", { name: /^(Lọc|Bỏ lọc)/ });
+          expect(await filters.count(), `${name}: no filter to measure`).toBeGreaterThan(0);
+          expect(await tooSmall(filters), `${name}: under 44 px`).toEqual([]);
+        }
         expect(await axe(page), name).toEqual([]);
         await shot(page, `inbox-${name}`, colorScheme);
       });
@@ -289,7 +305,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         expect(await overflow(page), row).toEqual([]);
         if (phone(page)) {
           const target = way.locator('xpath=ancestor-or-self::*[@data-slot="touch-target"][1]');
-          expect((await target.boundingBox())!.height, row).toBeGreaterThanOrEqual(43.5);
+          const { width: w, height: h } = (await target.boundingBox())!;
+          expect(Math.min(w, h), `${row}: under 44 px`).toBeGreaterThanOrEqual(43.5);
         }
         await expect(way, `${screen}: a button without its edge`).not.toHaveCSS(
           "border-top-color",
@@ -299,66 +316,74 @@ for (const colorScheme of ["light", "dark"] as const) {
         await shot(page, `record-${screen}`, colorScheme);
       });
   });
-}
 
-test("a record that is not open has no way to the inbox", async ({ page }) => {
-  test.setTimeout(120_000);
-  // The address names a record that has the way when the page has it: without that, no state could show one.
-  const records: Record<string, string> = {};
-  for (const { screen } of RECORDS) {
-    await reachRecord(page, screen);
-    records[screen] = new URL(page.url()).searchParams.get("record") ?? "";
-    expect(records[screen], `${screen}: the address does not name the record`).not.toBe("");
-  }
-  for (const { screen, state, row } of CLOSED_RECORDS) {
-    // A filter that finds nothing leaves no line to open, but does not shut a record its address names: that one has its way.
-    const how =
-      state === "no-results" ? "q=khong-co-ai-ten-nay" : `record=${records[screen]}&state=${state}`;
-    await page.goto(`/${screen}?role=ListAgent&zalo=talked&${how}`);
-    await pageReady(page);
-    await expect(page.getByRole("main")).toBeVisible();
+  test(`a record that is not open has no way to the inbox, ${colorScheme}`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.emulateMedia({ colorScheme });
+    // The address names a record that has the way when the page has it: without that, no state could show one.
+    const records: Record<string, string> = {};
+    for (const { screen } of RECORDS) {
+      await reachRecord(page, screen);
+      records[screen] = new URL(page.url()).searchParams.get("record") ?? "";
+      expect(records[screen], `${screen}: the address does not name the record`).not.toBe("");
+    }
+    for (const { screen, state, row } of CLOSED_RECORDS) {
+      // A filter that finds nothing leaves no line to open, but does not shut a record its address names: that one has its way.
+      const how =
+        state === "no-results"
+          ? "q=khong-co-ai-ten-nay"
+          : `record=${records[screen]}&state=${state}`;
+      await page.goto(`/${screen}?role=ListAgent&zalo=talked&${how}`);
+      await pageReady(page);
+      await expect(page.getByRole("main")).toBeVisible();
+      await dungYen(page);
+      await expect(page.getByRole("link", { name: WAY }), row).toHaveCount(0);
+      expect(await overflow(page), row).toEqual([]);
+      expect(await axe(page, "main"), row).toEqual([]);
+    }
+    for (const { screen } of RECORDS) {
+      await page.goto(
+        `/${screen}?role=ListAgent&zalo=talked&record=${records[screen]}&q=khong-co-ai-ten-nay`,
+      );
+      await regionReady(page);
+      const named = page.locator('[data-slot="record-panel"]').getByRole("link", { name: WAY });
+      await expect(named.first(), `${screen}: the record its address names has no way`).toBeVisible(
+        SOON,
+      );
+    }
+  });
+
+  test(`held back because the unit had gone to somebody else: whoever pressed is told, ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    test.info().annotations.push({ type: "row", description: HELD_BACK });
+    let sent = false;
+    const taskId = "00000000-0000-4000-8000-0000000000aa";
+    await openToday(page, "ready", {
+      // The unit is somebody else's from the press on: its own door is shut to this person.
+      "GET /asks/*": () => (sent ? 404 : askView()),
+      "POST /asks/*": () => {
+        sent = true;
+        return { ...went(2, "x", 0, { delivery: "sending" }), taskId };
+      },
+      "GET /asks": () => ({ zalo: "connected", reach: [], marks: {} }),
+      [`GET /tasks/${taskId}`]: { state: "not-done", at: ago(0) },
+    });
+    await writers(page).first().click();
+    await button(drawer(page), SEND).click();
+    await expect(drawer(page)).toHaveCount(0);
+    expect(sent).toBe(true);
+    // The page reads what became of it every fifteen seconds.
+    const told = page.getByText(/^Tin chưa đi: bạn không còn giữ căn .+\.$/);
+    await expect(told, "whoever pressed is not told that the unit went").toBeVisible({
+      timeout: 25_000,
+    });
+    expect(await overflow(page)).toEqual([]);
     await dungYen(page);
-    await expect(page.getByRole("link", { name: WAY }), row).toHaveCount(0);
-  }
-  for (const { screen } of RECORDS) {
-    await page.goto(
-      `/${screen}?role=ListAgent&zalo=talked&record=${records[screen]}&q=khong-co-ai-ten-nay`,
-    );
-    await regionReady(page);
-    const named = page.locator('[data-slot="record-panel"]').getByRole("link", { name: WAY });
-    await expect(named.first(), `${screen}: the record its address names has no way`).toBeVisible(
-      SOON,
-    );
-  }
-});
-
-test("held back because the unit had gone to somebody else: whoever pressed is told", async ({
-  page,
-}) => {
-  test.info().annotations.push({ type: "row", description: HELD_BACK });
-  let sent = false;
-  const taskId = "00000000-0000-4000-8000-0000000000aa";
-  await openToday(page, "ready", {
-    // The unit is somebody else's from the press on: its own door is shut to this person.
-    "GET /asks/*": () => (sent ? 404 : askView()),
-    "POST /asks/*": () => {
-      sent = true;
-      return { ...went(2, "x", 0, { delivery: "sending" }), taskId };
-    },
-    "GET /asks": () => ({ zalo: "connected", reach: [], marks: {} }),
-    [`GET /tasks/${taskId}`]: { state: "not-done", at: ago(0) },
+    expect(await axe(page), HELD_BACK).toEqual([]);
   });
-  await writers(page).first().click();
-  await button(drawer(page), SEND).click();
-  await expect(drawer(page)).toHaveCount(0);
-  expect(sent).toBe(true);
-  // The page reads what became of it every fifteen seconds.
-  const told = page.getByText(/^Tin chưa đi: bạn không còn giữ căn .+\.$/);
-  await expect(told, "whoever pressed is not told that the unit went").toBeVisible({
-    timeout: 25_000,
-  });
-  expect(await overflow(page)).toEqual([]);
-});
+}
 
 // design/states.md, «Chữ dài»: nothing leaves the screen, and what is cut on a row can be read whole.
 test("long names, long messages and an address without a space: all of it stays on the screen", async ({

@@ -33,7 +33,7 @@ scene("E8 · bốn vai, Đầu chủ khác, sàn khác × từng cửa", 600_000
   await give(pages.G, w, id, F.id);
   await openToday(page);
   await askFor(page, a);
-  await arrived(page, a);
+  await arrived(w, page, a);
 
   /** Reads the question in the inbox · its marks on Today · opens the drawer · sends from Today. */
   const TABLE: [string, Page, reads: boolean, marks: boolean, drawer: boolean, sends: boolean][] = [

@@ -25,14 +25,14 @@ type Row = TodayItem | TodayReminder;
 
 /** What must never reach the owner: each value of the sample unit that is not one of the four things is a marker. */
 const MARKERS = {
-  closePrice: 7_777_000_000,
+  closePrice: 7_770_000_000,
   legalStatus: "MARK-LEGAL",
   financing: "MARK-FINANCING",
   listAgentFullName: "MARK-KEEPER",
   customFields: { note: "MARK-NOTE", owner: "MARK-OWNER", floorPrice: "MARK-FLOOR" },
 } as const;
 const HELD_DAYS = 4321;
-const MARKED = /MARK-|7,77|7\.777|4321|4\.321|agent-a|l-001/u;
+const MARKED = /MARK-|7,77|7\.77|4321|4\.321|agent-a|l-001/u;
 
 function listing(price: number | undefined, over: Partial<Listing> = {}): Listing {
   return {
