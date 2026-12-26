@@ -14,6 +14,7 @@ import { asPerson, dropWorld, joinB, type Person, type World } from "./bang-quye
 import {
   as,
   code,
+  contact,
   disown,
   entry,
   handOver,
@@ -652,6 +653,41 @@ describe("asked once more when the service takes the message", () => {
     expect(await ask(w.A, plain.entryId!)).toBeNull();
     expect(await ask(w.B, entryId), "a card of another company is spoken of").toBeNull();
     expect(await ask(w.A, crypto.randomUUID())).toBeNull();
+  });
+
+  it("only a message to the owner of the unit learns how the unit stands; of any other it says one thing, always", async () => {
+    const { w, owner, listing, conversation, entryId } = await pressed("chi_chu_nha");
+    const buyer = await contact(w, ["0900000019"]);
+    const ask = async (person: string, message = entryId) =>
+      (
+        await one<{ why: string | null }>(
+          w,
+          "select app.unit_card_refusal_at_grant($1, $2, $3, $4) as why",
+          [w.A, w.id.LA, person, message],
+        )
+      ).why;
+    const states = [
+      ["bedrooms_total = coalesce(bedrooms_total, 0) + 1", "unit-changed"],
+      ["list_price = null", "unit-not-ready"],
+      ["standard_status = 'Hold'", "unit-not-active"],
+    ] as const;
+    expect(await ask(owner), "the control: the unit as it was at the press").toBeNull();
+    expect(await ask(buyer)).toBe("unit-not-theirs");
+    for (const [set, why] of states) {
+      await change(w, set, listing);
+      expect(await ask(owner), "the control: the owner of the unit").toBe(why);
+      expect(await ask(buyer), "how a unit stands is told of somebody else's message").toBe(
+        "unit-not-theirs",
+      );
+    }
+    // Every other kind of line of the conversation has no card, and nothing is said of it: a photo that came in, a note.
+    const lines = await rows<{ id: string }>(
+      w,
+      `insert into conversation_entries (company_id, conversation_id, kind, body, message_ref)
+       values ($1, $2, 'in', 'other', 'chi-chu-nha') returning id`,
+      [w.A, conversation],
+    );
+    for (const { id } of lines) expect(await ask(owner, id)).toBeNull();
   });
 
   it("the service may ask that question and read nothing under it; the app may not ask it", async () => {

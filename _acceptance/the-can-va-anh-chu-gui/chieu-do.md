@@ -38,6 +38,7 @@
 | E3 | thêm | the unit is not asked for again after its text was built | «changed after its text was built» | `src/modules/messaging/card-store.test.ts` |
 | E3 | thêm | the service compares no mark | «granted although the unit may not go» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | the question of the service, without the company | «a card of another company is spoken of» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | the question of the service answers for a message to anybody | «how a unit stands is told of somebody else's message» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | a column of the unit the question may not read | «other columns of a unit are read» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | the mark of a unit of another company | «a unit of another company has a mark» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | why a unit of another company may not go | «a unit of another company is looked at» | `tests/db/the-can-anh-tin.db.test.ts` |

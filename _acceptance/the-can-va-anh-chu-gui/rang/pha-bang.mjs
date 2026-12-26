@@ -182,6 +182,19 @@ export const BREAKS = [
   },
   {
     of: "E3",
+    name: "the question of the service answers for a message to anybody",
+    want: "how a unit stands is told of somebody else's message",
+    edits: [
+      [
+        fn("unit_card_listing_refusal"),
+        "o.listing_id = p_listing and o.contact_id = p_contact",
+        "o.listing_id = p_listing",
+      ],
+    ],
+    check: [MESSAGE, "only a message to the owner of the unit"],
+  },
+  {
+    of: "E3",
     name: "a column of the unit the question may not read",
     want: "other columns of a unit are read",
     edits: [

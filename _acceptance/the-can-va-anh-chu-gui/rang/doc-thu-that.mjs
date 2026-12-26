@@ -3,7 +3,7 @@
 // step in its order and from its own source, the card sent once, nothing beyond the seven fields, only the photo hosts the product
 // knows, and no file the trial went through changed since its commit. A photo over 5 MB can only be tried where the product is
 // deployed: either it was, or the report says it was not. That a photo still opens a day later is another record, of the five
-// photos of 25/12 (the owner's word of 26/12, decisions.jsonl d-20261226T005548Z-78): measured once, outside the inbox.
+// photos of 25/12 (the owner's word of 26/12, decisions.jsonl d-20261226T010840Z-79): measured once, outside the inbox.
 // tests/the-can-anh-thu-that.test.ts holds the same rules on a made-up trial, so they are measured before there is a real one.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

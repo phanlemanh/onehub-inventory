@@ -87,8 +87,9 @@ describe("the photos of a removed contact", () => {
   });
 
   it("nobody else reads them: who may not erase, who leads a team at another company, nobody signed in", async () => {
-    const { w, owner } = await start("ai");
+    const { w, owner, keys } = await start("ai");
     await removeContact(w, owner);
+    expect(await ask(w, "TL", owner), "the control: who may erase").toEqual(keys);
     for (const who of ["LA", "BA", "CA"] as const)
       expect(await ask(w, who, owner), "photos of a removed contact, by who may not erase").toEqual(
         [],
