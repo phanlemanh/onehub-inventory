@@ -234,8 +234,7 @@ export const STATES: Record<string, State> = {
   },
   finding: {
     then: find,
-    says: ["Chủ nhà chưa có cuộc trò chuyện", "[Tên] Vân", "Đang tìm…"],
-    hides: [FIND],
+    says: ["Chủ nhà chưa có cuộc trò chuyện", "[Tên] Vân", FIND, "Đang tìm…"],
   },
   "found-silent": {
     change: (all) => {

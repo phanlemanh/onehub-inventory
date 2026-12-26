@@ -222,6 +222,27 @@ Các chỗ dưới đây không phải lỗi sản phẩm đã thấy, mà là c
 - **E9:** «Hoàn tác» một lần giao và «Mở lại» không nằm trong chín việc được đếm lời gọi.
 - **E8:** «đóng thẻ» được làm bằng cách sang một trang trống.
 
+## Nút hiện ra, biến mất hay dời chỗ (quét cả lớp, 26/12)
+
+Màn tự đọc lại vài giây một lần, nên nút có thể đổi chỗ đúng lúc ngón tay hạ xuống. Hai luật: hộp đang mở thì ở lại tới khi người dùng đóng, việc không còn làm được thì hộp nói một câu; lần bấm bắt đầu trước khi câu hỏi hiện ra, hay trong 600 ms đầu, không bao giờ là câu trả lời (cùng con số với hàng NQ-C).
+
+| Chỗ | Đổi khi nào | Cách xử |
+|---|---|---|
+| «Đúng là họ nhắn» trong hộp «Mở khoá gửi» | số về thì hiện đúng chỗ «Đóng» | sửa: luật 600 ms, tính từ lúc nhấn xuống |
+| Hộp «Mở khoá gửi» | đồng nghiệp mở khoá trước | sửa: hộp ở lại, nói «Cuộc này vừa đổi. Đóng ô này rồi xem lại.» |
+| Hộp «Lưu thành liên hệ», hộp sửa số tự khai | đồng nghiệp lưu trước; số làm cuộc bị khoá; người ấy thành liên hệ; cuộc giao cho người khác | sửa: hộp ở lại, chữ đã gõ còn đó, nói câu trên; mất quyền thì nói «Cuộc này không còn là của bạn.» |
+| «Tìm trên Zalo», ở thanh trên cuộc, ở chỗ khoá và ở danh sách | đang tìm | sửa: nút đứng yên và tắt đi, bàn phím không mất chỗ |
+| «Tìm trên Zalo» ở thanh trên cuộc | tìm xong | sửa: nút nằm cuối hàng, mất đi thì không nút nào vào chỗ nó |
+| Hàng nút của thanh trên cuộc | một câu báo hiện ra phía trên | sửa: các câu báo nằm dưới hàng nút |
+| Danh sách trong ô người phụ trách | tên về, tên lọc bớt, chuột nằm yên | đã xử từ trước: chỉ giao cho dòng đang thấy và đang sáng |
+| «Tìm trên Zalo» ở thanh trên cuộc | đồng nghiệp lưu người ấy đúng lúc đó, «Lưu thành liên hệ» mất đi nên hai nút sau dồn sang trái | để vậy: hiếm; chạm nhầm thì mất một lượt tìm trong ngày, không gửi gì |
+| Chỗ nút ở câu báo khoá: «Tìm trên Zalo» đổi với «Mở khoá gửi» | tìm xong, hoặc số vừa sửa | để vậy: bấm nhầm thì mở hộp có hỏi lại, hoặc mất một lượt tìm |
+| Nút mở cột căn ở đầu cuộc | người lạ thành liên hệ | để vậy: chỉ đóng mở một cột |
+| «Xong» và «Mở lại» | đồng nghiệp đánh dấu trước | để vậy: nút của ZL-2, bấm lại là về như cũ |
+| Dòng trong danh sách, và «Tìm trên Zalo» của từng chủ nhà | tin mới đẩy dòng xuống | để vậy: thứ tự danh sách là của ZL-2; bấm nhầm thì mở cuộc khác, hoặc mất một lượt tìm |
+| «Gửi» | câu «cũng đang mở cuộc trò chuyện này» hiện phía trên | không dời: ô viết neo ở đáy, đã đo ở bốn khổ |
+| Ô viết khi khoá vừa mở | đồng nghiệp mở khoá | để vậy: trước đó không có nút nào ở chỗ «Gửi», và chữ gửi đi là chữ người ấy gõ |
+
 ## Rủi ro
 
 - Người giữ căn và người được giao cùng trả lời một chủ nhà. Giảm bằng lời báo cùng mở và dòng giao trong cuộc.

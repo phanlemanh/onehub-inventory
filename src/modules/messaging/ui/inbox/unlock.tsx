@@ -13,6 +13,7 @@ import { PermittedAction } from "@/modules/identity/ui";
 
 import type { Answer } from "./inbox-api";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
+import { useOwnPress } from "./own-press";
 import { settle, type Ask } from "./press";
 
 type Card = { name: string; units: string[]; tail: string; number: string; wroteAt: string };
@@ -50,6 +51,10 @@ type Props = {
   conversationId: string;
   ask: Ask;
   now: Date;
+  /** A call would still open it: a colleague may have done so while the dialog is up. */
+  offered: boolean;
+  /** Whoever shows this keeps showing it until the dialog is closed. */
+  onOpen: (open: boolean) => void;
   /** Reads the conversation again. */
   onChanged: () => void;
 };
@@ -62,9 +67,9 @@ export const Unlock = (props: Props) => (
   </PermittedAction>
 );
 
-function UnlockDialog({ conversationId, ask, now, onChanged }: Props) {
+function UnlockDialog({ conversationId, ask, now, offered, onOpen, onChanged }: Props) {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<Step>({ is: "reading" });
+  const [read, setStep] = useState<Step>({ is: "reading" });
   const [busy, setBusy] = useState(false);
   // An answer about an opening of the dialog that is over is of no use to the next one.
   const opening = useRef(0);
@@ -74,6 +79,7 @@ function UnlockDialog({ conversationId, ask, now, onChanged }: Props) {
   const changeOpen = async (next: boolean) => {
     const mine = (opening.current += 1);
     setOpen(next);
+    onOpen(next);
     if (!next) {
       setBusy(false);
       if (pressed.current) onChanged();
@@ -98,36 +104,41 @@ function UnlockDialog({ conversationId, ask, now, onChanged }: Props) {
     setStep(stopped(end.why, UNLOCK_COPY.unsureStored));
   };
 
+  // Of a press of one's own that is on its way, its answer says what became of it.
+  const step = offered || busy || read.is === "over" ? read : over(UNLOCK_COPY.changed);
   const card = step.is === "call" ? step.card : null;
+  const press = useOwnPress(card);
   return (
-    <FormDialog
-      trigger={{ render: <Button variant="outline" size="sm" />, label: UNLOCK_COPY.open }}
-      title={UNLOCK_COPY.open}
-      description={
-        card
-          ? callSentence(card.name, card.tail)
-          : step.is === "over"
-            ? step.says
-            : UNLOCK_COPY.reading
-      }
-      submitLabel={UNLOCK_COPY.yes}
-      busyLabel={UNLOCK_COPY.saving}
-      busy={busy}
-      open={open}
-      onOpenChange={(next) => void changeOpen(next)}
-      onSubmit={() => card && void confirm(card.number)}
-      closeLabel={card ? UNLOCK_COPY.unsure : UNLOCK_COPY.close}
-      hideSubmit={card === null}
-      focusCancel
-      askBeforeDiscard={false}
-      slot="unlock"
-    >
-      {/* What changes in an open dialog is read aloud. */}
-      <div role="status" className="text-sm empty:hidden">
-        {card ? askSentence(card.units, card.wroteAt, now) : null}
-        {step.is === "over" ? step.next : null}
-        {step.is === "reading" ? <Working>{UNLOCK_COPY.reading}</Working> : null}
-      </div>
-    </FormDialog>
+    <span className="contents" {...press.watch}>
+      <FormDialog
+        trigger={{ render: <Button variant="outline" size="sm" />, label: UNLOCK_COPY.open }}
+        title={UNLOCK_COPY.open}
+        description={
+          card
+            ? callSentence(card.name, card.tail)
+            : step.is === "over"
+              ? step.says
+              : UNLOCK_COPY.reading
+        }
+        submitLabel={UNLOCK_COPY.yes}
+        busyLabel={UNLOCK_COPY.saving}
+        busy={busy}
+        open={open}
+        onOpenChange={(next) => void changeOpen(next)}
+        onSubmit={() => card && press.isAnswer() && void confirm(card.number)}
+        closeLabel={card ? UNLOCK_COPY.unsure : UNLOCK_COPY.close}
+        hideSubmit={card === null}
+        focusCancel
+        askBeforeDiscard={false}
+        slot="unlock"
+      >
+        {/* What changes in an open dialog is read aloud. */}
+        <div role="status" className="text-sm empty:hidden">
+          {card ? askSentence(card.units, card.wroteAt, now) : null}
+          {step.is === "over" ? step.next : null}
+          {step.is === "reading" ? <Working>{UNLOCK_COPY.reading}</Working> : null}
+        </div>
+      </FormDialog>
+    </span>
   );
 }

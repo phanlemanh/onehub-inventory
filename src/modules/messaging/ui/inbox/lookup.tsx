@@ -2,6 +2,7 @@
 
 // Looking an owner up on the chat app (row ZL-2): one press, one number, and a sentence for how it ended. The list offers it for
 // an owner without a conversation, and a conversation offers it when the owner's number changed.
+import { cn } from "cn";
 import { useCallback, useState } from "react";
 
 import { Working } from "@/components/candidate/pane-state";
@@ -58,13 +59,21 @@ export function useLookups(
 export type Lookups = ReturnType<typeof useLookups>;
 
 export function FindButton({ search, onFind }: { search: Search; onFind: () => void }) {
-  if (search.busy) return null;
   return (
-    <TouchTarget phoneOnly>
-      <Button size="sm" variant="outline" onClick={onFind}>
-        {INBOX_COPY.find}
-      </Button>
-    </TouchTarget>
+    // It keeps its place while it looks: another button would come under the finger, and the keyboard would lose its own.
+    <span className={cn("inline-flex", search.busy && "opacity-50")}>
+      <TouchTarget phoneOnly>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={search.busy}
+          focusableWhenDisabled
+          onClick={onFind}
+        >
+          {INBOX_COPY.find}
+        </Button>
+      </TouchTarget>
+    </span>
   );
 }
 

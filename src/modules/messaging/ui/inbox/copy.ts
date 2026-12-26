@@ -51,6 +51,8 @@ export const sentFrom = (who: string = OWNER) =>
 export const wroteMeanwhile = (who: string = OWNER) =>
   `${who} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`;
 
+/** What a dialog was opened for is over: a colleague did something meanwhile. */
+export const CHANGED_MEANWHILE = "Cuộc này vừa đổi. Đóng ô này rồi xem lại.";
 export const INBOX_COPY = {
   tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
   search: `Tìm chủ nhà hay mã ${NOUN}`,

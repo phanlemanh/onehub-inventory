@@ -10,6 +10,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 
 import { Drafts } from "./drafts";
 import { askSentence, callSentence, UNLOCK_COPY } from "./lock-copy";
+import { OWN_PRESS_MS } from "./own-press";
 import { askFor } from "./press";
 import { Unlock } from "./unlock";
 
@@ -62,12 +63,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = (role: Role = "TeamLead") =>
-  render(
-    <SessionRoles roles={[role]}>
-      <Unlock conversationId="t" ask={ASK} now={NOW} onChanged={onChanged} />
-    </SessionRoles>,
-  );
+const onOpen = vi.fn();
+const drawn = (role: Role = "TeamLead", offered = true) => (
+  <SessionRoles roles={[role]}>
+    <Unlock
+      conversationId="t"
+      ask={ASK}
+      now={NOW}
+      offered={offered}
+      onOpen={onOpen}
+      onChanged={onChanged}
+    />
+  </SessionRoles>
+);
+const show = (role?: Role) => render(drawn(role));
 const pass = (ms = 0) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const footer = () => [...document.querySelectorAll("[data-slot=dialog-footer] button")];
 const click = async (name: string) => {
@@ -78,13 +87,21 @@ const click = async (name: string) => {
   await act(async () => void fireEvent.click(inWords));
   await pass();
 };
+/** Submits it also where no button does. */
 const press = async () => {
-  await act(async () => void fireEvent.submit(screen.getByRole("dialog").querySelector("form")!));
+  const yes = footer().find((button) => button.textContent === UNLOCK_COPY.yes);
+  await act(async () => {
+    if (yes) fireEvent.click(yes);
+    else fireEvent.submit(screen.getByRole("dialog").querySelector("form")!);
+  });
   await pass();
 };
+/** Whoever reads the question has let the press that opened the dialog go. */
 const open = async () => {
-  show();
+  const page = show();
   await click(UNLOCK_COPY.open);
+  await pass(OWN_PRESS_MS);
+  return page;
 };
 const text = () => screen.getByRole("dialog").textContent ?? "";
 const buttons = () => footer().map((button) => button.textContent);
@@ -143,11 +160,79 @@ describe("the dialog", () => {
     expect(buttons()).toEqual([UNLOCK_COPY.unsure, UNLOCK_COPY.yes]);
   });
 
+  // «Đúng là họ nhắn» comes up where «Đóng» stood, over the finger that was on its way there.
+  describe("a press begun before the number was there to read is no answer", () => {
+    let come: (card: Response) => void;
+    const arrives = async () => {
+      await act(async () => come(Response.json(CARD)));
+      await pass();
+    };
+    const yes = () => footer().find((button) => button.textContent === UNLOCK_COPY.yes)!;
+    const down = (on: Element) => act(async () => void fireEvent.pointerDown(on));
+    const up = async () => {
+      await act(async () => {
+        fireEvent.pointerUp(yes());
+        fireEvent.click(yes(), { detail: 1 });
+      });
+      await pass();
+    };
+    beforeEach(async () => {
+      card = () => new Promise((done) => (come = done));
+      await open();
+    });
+    const thenPressed = async () => {
+      expect(posts(), "confirmed by a press meant for another button").toEqual([]);
+      expect(text(), "the question went with that press").toContain(callSentence("[Tên] A", "001"));
+      await pass(OWN_PRESS_MS);
+      await down(yes());
+      await up();
+      expect(posts(), "pressed again, and nothing went").toHaveLength(1);
+    };
+
+    it("pressed as it comes up", async () => {
+      await arrives();
+      await down(yes());
+      await up();
+      await thenPressed();
+    });
+    it("held down since before it came up, and let go long after", async () => {
+      await down(footer()[0]!);
+      await arrives();
+      await pass(OWN_PRESS_MS * 2);
+      await up();
+      await thenPressed();
+    });
+    it("a key held down since before it came up", async () => {
+      await act(async () => void fireEvent.keyDown(footer()[0]!, { key: " " }));
+      await arrives();
+      await pass(OWN_PRESS_MS * 2);
+      await act(async () => {
+        fireEvent.keyDown(yes(), { key: " ", repeat: true });
+        fireEvent.click(yes(), { detail: 0 });
+      });
+      await pass();
+      await thenPressed();
+    });
+    it("by something that sends neither a finger nor a key", async () => {
+      await arrives();
+      await act(async () => void fireEvent.click(yes(), { detail: 0 }));
+      await pass();
+      await thenPressed();
+    });
+    it("«Chưa chắc» closes it at any moment", async () => {
+      await arrives();
+      await click(UNLOCK_COPY.unsure);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(posts()).toEqual([]);
+    });
+  });
+
   it("reads its card anew each time it opens", async () => {
     await open();
     await click(UNLOCK_COPY.unsure);
     card = says({ ...CARD, tail: "003", number: "n3" });
     await click(UNLOCK_COPY.open);
+    await pass(OWN_PRESS_MS);
     expect(text()).toContain(callSentence("[Tên] A", "003"));
     await press();
     expect(posts()[0]!.body).toMatchObject({ number: "n3" });
@@ -203,6 +288,33 @@ describe("no call settles it", () => {
     await open();
     expect(text()).toContain(sentence);
     expect(buttons()).toEqual([UNLOCK_COPY.close]);
+  });
+});
+
+describe("a colleague opens the conversation while the dialog is up", () => {
+  it("it stays, says so, and confirms nothing", async () => {
+    const page = await open();
+    expect(onOpen).toHaveBeenLastCalledWith(true);
+    page.rerender(drawn("TeamLead", false));
+    expect(screen.queryByRole("dialog"), "gone without a word").not.toBeNull();
+    expect(text()).toContain(UNLOCK_COPY.changed);
+    expect(buttons()).toEqual([UNLOCK_COPY.close]);
+    await press();
+    expect(posts()).toEqual([]);
+    await click(UNLOCK_COPY.close);
+    expect(onOpen).toHaveBeenLastCalledWith(false);
+  });
+  it("said of no press of one's own that is on its way", async () => {
+    const page = await open();
+    let come = (_: Response) => {};
+    confirm = () => new Promise((done) => (come = done));
+    await press();
+    page.rerender(drawn("TeamLead", false));
+    expect(text(), "own press said to be a colleague's").not.toContain(UNLOCK_COPY.changed);
+    await act(async () => come(Response.json({ confirmed: true })));
+    await pass();
+    expect(notifyResult).toHaveBeenCalledWith({ message: UNLOCK_COPY.unlocked });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

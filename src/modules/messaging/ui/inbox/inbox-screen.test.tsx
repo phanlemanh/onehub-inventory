@@ -345,7 +345,8 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
   "old-account-found": () => foundElsewhere("old-account"),
   finding: async () => {
     await find({ state: "going" });
-    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    const button = screen.getByRole("button", { name: INBOX_COPY.find });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     return [INBOX_COPY.others, INBOX_COPY.finding];
   },
   "found-silent": async () => {
@@ -520,7 +521,11 @@ describe("every state of the approved table", () => {
       const own = sentence && !/^(\[|tin \d)/.test(sentence) && sentence !== LABELS.Inbox.pref;
       if (own) expect(ANEW[id] ? anew.get(ANEW[id]) : rows.get(id)).toContain(sentence);
     }
-    expect(document.querySelectorAll("button:disabled, [aria-disabled=true]")).toHaveLength(0);
+    // Off only while it does what it was pressed for (row ZL-3): it keeps its place then.
+    const off = [...document.querySelectorAll("button:disabled, [aria-disabled=true]")];
+    expect(off.map((button) => button.textContent)).toEqual(
+      id === "finding" ? [INBOX_COPY.find] : [],
+    );
   });
 });
 

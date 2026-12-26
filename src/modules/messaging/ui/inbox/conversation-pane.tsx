@@ -144,9 +144,8 @@ export function ConversationPane({
       <div className={unitsOpen ? "xl:hidden" : undefined}>
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
-      {view.sender ? (
-        <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
-      ) : kept ? null : (
+      <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
+      {view.sender || kept ? null : (
         <div className="border-b px-3 py-2">
           <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
         </div>
@@ -317,7 +316,9 @@ function Foot({
 }) {
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
-  const { lock } = view;
+  // The lock a dialog was opened for stands until that dialog is closed, whatever a colleague did meanwhile.
+  const [calling, setCalling] = useState<typeof view.lock>();
+  const lock = calling ?? view.lock;
   const { here, greeting, left, unsure } = useInviting(view);
   // The block of the owner says itself why nobody can be invited; a lookup opens the other two again.
   const stop = lock
@@ -358,6 +359,8 @@ function Foot({
                 conversationId={view.id}
                 ask={actions.ask}
                 now={now}
+                offered={view.lock?.call === "mine"}
+                onOpen={(open) => setCalling(open ? view.lock : undefined)}
                 onChanged={() => void actions.refresh()}
               />
             ) : null
