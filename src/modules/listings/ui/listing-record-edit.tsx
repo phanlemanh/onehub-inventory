@@ -527,7 +527,8 @@ export function useRecordEdit({
       under !== null && projectOpen && !projectDirty && projectChanged(project, under.project);
     /** The change with the counted inputs the listing does not hold after all: the save that filled them failed. */
     const remade = (held: Listing): RecordChange => {
-      const now = withListing(target, held);
+      // Its price as it is, none included: the one shown while the earlier save was on its way was not kept.
+      const now = { ...withListing(target, held), listPrice: held.listPrice };
       const holds = draftOf(now);
       const against = { ...draft };
       for (const k of counted ?? []) if (k !== "project") against[k] = holds[k];

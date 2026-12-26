@@ -189,7 +189,7 @@ const words = () =>
     (el) => el.value || el.textContent,
   );
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const field = (end: string) => box()!.querySelector<HTMLInputElement>(`[id$="-${end}"]`);
+const field = (end: string) => box()?.querySelector<HTMLInputElement>(`[id$="-${end}"]`) ?? null;
 /** Chooses in a select of the box, as a person does. */
 async function choose(end: string, option: string) {
   await P.press(field(end), `the select ${end}`);

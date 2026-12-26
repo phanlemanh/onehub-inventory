@@ -74,10 +74,10 @@ const editRecord = () => P.press(P.slot("record-edit"));
 const saveRecord = () => P.press(P.slot("record-edit-save"));
 /** Presses the «Hoàn tác» of the n-th result said, the last one by default; its answer is still to come. */
 const undo = async (n = -1) => {
-  const call = vi.mocked(toast).mock.calls.at(n)![1] as unknown as {
-    action: { onClick: () => void };
-  };
-  await act(async () => call.action.onClick());
+  const call = vi.mocked(toast).mock.calls.at(n)![1] as unknown as
+    { action?: { onClick: () => void } } | undefined;
+  expect(call?.action, "«Hoàn tác» is not offered").toBeDefined();
+  await act(async () => call!.action!.onClick());
 };
 const was = P.DATA.current.find((l) => l.id === P.HERE)!;
 const near = (share: number) => Math.round((was.listPrice! * share) / 1e6) * 1e6;

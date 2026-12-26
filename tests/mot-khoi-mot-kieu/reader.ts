@@ -209,20 +209,18 @@ function symbolOf(tree: Tree, id: ts.Node): ts.Symbol | undefined {
  * Every word that can stand for one of `declared` in the tree: the names themselves, and each name an import or an
  * export gives to a thing it had under another one. A word that is not here need not be resolved.
  */
+const givesNameIn = picked(
+  (
+    n,
+  ): n is ts.ImportEqualsDeclaration | ts.ImportClause | ts.ImportSpecifier | ts.ExportSpecifier =>
+    ts.isImportEqualsDeclaration(n) ||
+    (ts.isImportClause(n) && n.name !== undefined) ||
+    ((ts.isImportSpecifier(n) || ts.isExportSpecifier(n)) && n.propertyName !== undefined),
+);
 function namesFor(tree: Tree, declared: readonly string[]): Set<string> {
   const out = new Set([...declared, "default"]);
   for (const source of tree.files.values())
-    for (const s of source.statements) {
-      if (ts.isImportEqualsDeclaration(s)) out.add(s.name.text);
-      if (ts.isImportDeclaration(s) && s.importClause) {
-        const { name, namedBindings: many } = s.importClause;
-        if (name) out.add(name.text);
-        if (many && ts.isNamedImports(many))
-          for (const e of many.elements) if (e.propertyName) out.add(e.name.text);
-      }
-      if (ts.isExportDeclaration(s) && s.exportClause && ts.isNamedExports(s.exportClause))
-        for (const e of s.exportClause.elements) if (e.propertyName) out.add(e.name.text);
-    }
+    for (const n of givesNameIn(source)) if (n.name) out.add(n.name.text);
   return out;
 }
 

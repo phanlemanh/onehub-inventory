@@ -757,13 +757,13 @@ function ContactRecordBody({
   const s = useContactSave(
     (input) => {
       sentAgain.current = true;
-      return edits.send(row.id, draft, (ahead) =>
-        door.update(
-          row.id,
-          Math.max(base.version, ahead?.kind === "saved" ? ahead.row.version : 0),
-          input,
-        ),
-      );
+      return edits.send(row.id, draft, (ahead) => {
+        const over =
+          ahead?.kind === "saved" && ahead.row.version > base.version ? ahead.row : undefined;
+        // This one may be refused with the form still open: its next «Lưu» goes over that save too.
+        if (over) setBase((now) => (over.version > now.version ? over : now));
+        return door.update(row.id, (over ?? base).version, input);
+      });
     },
     (saved, still) => {
       if (still) setEditing(false);

@@ -690,13 +690,17 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       fullName: edit.fullName,
       phones: edit.phones.filter((p, i) => i === 0 || p.trim() !== ""),
     };
-    const got = await edits.send(edit.owner.contactId, typed, (ahead) =>
-      door.edit!(
-        edit.owner.contactId,
-        Math.max(edit.version, ahead?.kind === "saved" ? ahead.version : 0),
-        typed,
-      ),
-    );
+    const { contactId } = edit.owner;
+    const got = await edits.send(contactId, typed, (ahead) => {
+      const version = Math.max(edit.version, ahead?.kind === "saved" ? ahead.version : 0);
+      // This one may be refused with the box still open: its next «Lưu» goes over that save too.
+      setEdit((now) =>
+        now && now.owner.contactId === contactId && now.version < version
+          ? { ...now, version }
+          : now,
+      );
+      return door.edit!(contactId, version, typed);
+    });
     if (still()) setSaving(null);
     if (got.kind === "saved") {
       if (still()) closeEdit();

@@ -611,6 +611,18 @@ describe("owner · an answer that comes late touches only the box that sent it",
     await press(JOBS["sửa"].save());
     expect(versions, "refused as someone else's change").toEqual([3, 4, 4]);
   });
+  it("the same owner's edit begun again and sent, the first saved and this one refused: «Lưu» again is no one else's change", async () => {
+    const at = listing({ fullName: "[Tên] đã gửi", contactVersion: 4 });
+    const { edit, versions } = await again({ list: at.list });
+    await type(phoneOf("sửa"), "0900 000 015");
+    await press(JOBS["sửa"].save());
+    at.bring();
+    await edit.answer(0, ANSWERS.saved.edit);
+    await edit.answer(1, { kind: "refused", why: "number-taken" } as Of<"edit">);
+    await type(phoneOf("sửa"), "0900 000 016");
+    await press(JOBS["sửa"].save());
+    expect(versions, "refused as someone else's change").toEqual([3, 4, 4]);
+  });
   it("the same owner's edit begun again and sent, and both saves are refused: every word sent stays", async () => {
     const { edit } = await again();
     await type(phoneOf("sửa"), "0900 000 015");

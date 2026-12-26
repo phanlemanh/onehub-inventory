@@ -605,6 +605,21 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       await P.closeRecord();
       expect(P.questions()).toHaveLength(1);
     });
+    it(`an edit ${way}, begun again and sent, the first saved and this one not: «Lưu» again is no one else's change`, async () => {
+      await editing();
+      await go();
+      await P.typeIn(emailField(), "moi@example.com");
+      slow = true;
+      await P.press(saveButton());
+      await answer();
+      await answer(refused("fault"));
+      slow = false;
+      expect(emailField().value).toBe("moi@example.com");
+      await P.press(saveButton());
+      expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
+      expect(body()!.dataset.recordMode).toBe("read");
+      expect(body()!.textContent).toContain("moi@example.com");
+    });
     for (const why of ["forbidden", "offline", "fault", "conflict"] as const)
       it(`an edit ${way} and begun again, then ${why}: what is untouched goes back to what is kept, the rest stays`, async () => {
         await open();

@@ -68,6 +68,10 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
+/** The listings as they were read: a case that draws others leaves these to the next one. */
+const AS_READ = P.DATA.current;
+afterEach(() => void (P.DATA.current = AS_READ));
+
 const TYPED = "[Tên] vừa gõ";
 const open = (query?: string) => P.openPage(Page as never, query);
 const DISCARD = FRAME_COPY.discard.title;
@@ -1136,6 +1140,28 @@ describe("record · an answer that comes late touches only what sent it", () => 
     });
   }
 
+  for (const [way, go] of Object.entries(again).slice(0, 2))
+    it(`a unit's edit ${way}, another box saved, then the first price of the unit failed: both are saved`, async () => {
+      P.DATA.current = P.DATA.current.map((l) =>
+        l.id === P.HERE ? { ...l, listPrice: undefined } : l,
+      );
+      const server = P.keepServer();
+      await open();
+      await P.press(P.slot("record-edit"));
+      await P.typeIn(priceBox(), "4,4 tỷ");
+      await saveEdit();
+      await go();
+      if (!area()) await P.press(P.slot("record-edit"));
+      expect(priceBox().value).toBe("4,4 tỷ");
+      await P.typeIn(area(), "77");
+      await saveEdit();
+      await server.answer(500);
+      await server.answer();
+      expect(
+        server.listing(P.HERE),
+        "the first price, shown when «Lưu» was pressed, was never saved",
+      ).toMatchObject({ livingArea: 77, listPrice: 4_400_000_000 });
+    });
   for (const [way, go] of Object.entries(again).slice(0, 2))
     it(`a unit's edit ${way}, twice, three saves one behind the other: «Hoàn tác» of each puts back what it went over`, async () => {
       const { server, was } = await editingAgain(go);

@@ -585,7 +585,7 @@ export function InventoryGrid({
             refusal: refusalOf,
             matched: edit.matchedBy,
             changed: () => setDetailsTick((n) => n + 1),
-            tick: detailsTick + edit.sendsTick,
+            tick: detailsTick,
             editLabels,
           }
         : null,
@@ -602,6 +602,7 @@ export function InventoryGrid({
       refusalOf,
       edit.matchedBy,
       detailsTick,
+      // A save or an undo sent or answered: the open record starts from what is on its way now.
       edit.sendsTick,
     ],
   );
