@@ -3458,7 +3458,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/messaging/conversations/[id]/reply", "POST /api/v1/messaging/conversations/[id]/reply/dismiss"],
-      db: ["table owner_reply_suggestions select", "table owner_reply_suggestions insert", "table owner_reply_suggestions update (state)", "table owner_reply_suggestions update (reads)", "table owner_reply_suggestions update (started_at)", "table owner_reply_suggestions update (outcome)", "table owner_reply_suggestions update (price)", "table owner_reply_suggestions update (price_bare)", "table owner_reply_suggestions update (recorded_to_seq)", "table owner_reply_dismissals select", "table owner_reply_dismissals insert", "table owner_reply_call_days select", "table owner_reply_call_days insert", "table owner_reply_call_days update (calls)", "table owner_reply_switches select", "function app.owner_has_unit_elsewhere(uuid)"],
+      db: ["table owner_reply_suggestions select", "table owner_reply_suggestions insert", "table owner_reply_suggestions update (state)", "table owner_reply_suggestions update (reads)", "table owner_reply_suggestions update (started_at)", "table owner_reply_suggestions update (outcome)", "table owner_reply_suggestions update (price)", "table owner_reply_suggestions update (price_bare)", "table owner_reply_suggestions update (recorded_to_seq)", "table owner_reply_dismissals select", "table owner_reply_dismissals insert", "table owner_reply_call_days select", "table owner_reply_call_days insert", "table owner_reply_call_days update (calls)", "table owner_reply_switches select", "function app.owner_has_unit_elsewhere(uuid)", "function app.reply_names_to_hide(uuid)"],
     },
   },
   {

@@ -429,6 +429,27 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "who left the brokerage is not among the names to hide",
+    rules: [
+      [
+        "ham",
+        "app.reply_names_to_hide",
+        "where m.company_id = v_company;",
+        "where m.company_id = v_company and m.locked_at is null;",
+      ],
+    ],
+    check: [db("doc"), "a name of who left and never touched a unit"],
+    want: "a name left the company",
+  },
+  {
+    of: "E8",
+    name: "who keeps no unit of the owner reads the names of the people of the brokerage",
+    rules: [["ham", "app.reply_names_to_hide", "    return;\n", "    null;\n"]],
+    check: [db("bang"), "everybody who ever was of the brokerage"],
+    want: "reads the names",
+  },
+  {
+    of: "E7",
     name: "the mark of a measure does not cover what is put into the request",
     edits: [
       [

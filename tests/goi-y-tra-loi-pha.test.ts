@@ -123,6 +123,7 @@ describe("a break of a rule of the database", () => {
     cpSync("db/migrations", join(dir, "db/migrations"), { recursive: true });
     for (const rule of [
       ["ham", "app.owner_has_unit_elsewhere"],
+      ["ham", "app.reply_names_to_hide"],
       ["ham", "app.conversation_units"],
       ["luat", "owner_reply_records_read_by_permission"],
       ["quyen", "update owner_reply_records"],

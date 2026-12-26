@@ -316,7 +316,6 @@ export {
 export {
   ownerHasUnitElsewhere,
   readReplyUnits,
-  readUnitPeople,
   readUnkeptUnits,
   REPLY_TRANSACTION,
   type UnkeptUnit,

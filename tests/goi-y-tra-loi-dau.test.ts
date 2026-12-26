@@ -112,7 +112,7 @@ describe("the hash of the reading", () => {
     expect(withChange(fold!.file, (s) => s.replace('.replace(/[đĐ]/g, "d")', ""))).not.toBe(before);
     // The one place that says whose names are hidden: a name left out there would leave unseen.
     expect(
-      withChange("src/modules/messaging/reply/store.ts", (s) => s.replace("...worked, ", "")),
+      withChange("src/modules/messaging/reply/store.ts", (s) => s.replace("...members, ", "")),
       "names hidden no more, and still measured",
     ).not.toBe(before);
     // What is put into the request, and when: more words than were measured would leave under the same mark.

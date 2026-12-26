@@ -773,8 +773,8 @@ describe("what leaves", () => {
     expect(fake.requests[0]!.raw, "a name left the company").not.toMatch(/thử mẫu/i);
   });
 
-  // The same known gap: a unit that was removed says to nobody who kept it, and removing one leaves no other mark.
-  it.skip("known gap: a name of who left is hidden though the unit they kept was removed and nothing was ever done on it", async () => {
+  // A unit that was removed says to nobody who kept it, and removing one leaves no other mark.
+  it("a name of who left is hidden though the unit they kept was removed and nothing was ever done on it", async () => {
     const w = await make("can_da_xoa_trong");
     const a = await owner(w);
     const gone = await coded(w, "X", (await owner(w)).id);
@@ -795,9 +795,7 @@ describe("what leaves", () => {
     expect(fake.requests[0]!.raw, "a name left the company").not.toMatch(/thử mẫu/i);
   });
 
-  // A known gap, not a fault of the code: gioi-han.md of tra-loi-thanh-ket-qua-goi. Closing it takes a right to read the name
-  // of every former member, which this row does not add. Whoever adds it takes `.skip` away.
-  it.skip("known gap: a name of who left and never touched a unit, typed small, is hidden too", async () => {
+  it("a name of who left and never touched a unit, typed small, is hidden too", async () => {
     const w = await make("da_nghi_chua_dung_can");
     const a = await owner(w);
     await w.db.owner.query(

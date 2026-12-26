@@ -53,22 +53,6 @@ export async function readReplyUnits(client: Queryable, contactId: string): Prom
   });
 }
 
-/**
- * Everybody who keeps, kept or ever worked on a unit of the brokerage, for a rule that hides their names: who left it is
- * spoken of still. Who was a member and never touched a unit is not found here.
- */
-export async function readUnitPeople(client: Queryable): Promise<string[]> {
-  const { rows } = await client.query(
-    `select actor_user_id::text as id from listing_events
-     union select caller_user_id::text from owner_calls
-     union select list_agent_user_id::text from listings where list_agent_user_id is not null
-     union select side.id from listing_events e
-             cross join lateral (values (e.change->>'from'), (e.change->>'to')) as side (id)
-            where e.kind = 'KeeperChanged' and side.id is not null`,
-  );
-  return (rows as { id: string }[]).map((row) => row.id);
-}
-
 export interface UnkeptUnit {
   listingId: string;
   unitCode: string;

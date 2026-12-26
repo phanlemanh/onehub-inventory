@@ -961,7 +961,10 @@ insert into ham_cho_phep values
   ('app.conversation_lock', 'quy_hang_messaging', 'hop-thu-giao-va-quyen#d-20261225T090354Z-208'),
   -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): has an owner of a unit the caller keeps another unit the caller does not
   -- keep, yes or no; the owner said yes to it at Gate 1.5 (2026-12-25). The case goi-y-tra-loi-theo-san holds it.
-  ('app.owner_has_unit_elsewhere', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42');
+  ('app.owner_has_unit_elsewhere', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42'),
+  -- 085_xin_ten_nguoi_cu_de_che.sql: the names of everybody who ever was of the brokerage, for hiding them before an owner's
+  -- reply is sent; only for who keeps a unit of that owner. The owner said yes on 2026-12-26. The same case holds it.
+  ('app.reply_names_to_hide', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261226T034200Z-108');
 do $$
 declare r record; k int := 0;
 begin
@@ -4104,6 +4107,8 @@ begin
       || quote_literal('00000000-0000-4000-8000-0000000000' || nguoi) || ', ''[Tên]'')', 'row-level security');
     perform pg_temp.phai_loi('goi-y-tra-loi-theo-san',
       'select app.owner_has_unit_elsewhere(''00000000-0000-4000-8000-0000000000d1'')', 'only for an owner of a unit you keep');
+    select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000d1');
+    if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % đọc % tên người của sàn A', nguoi, dong; end if;
     update owner_reply_switches set reading = false, changed_by = ('00000000-0000-4000-8000-0000000000' || nguoi)::uuid;
     get diagnostics dong = row_count;
     if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: % đổi công tắc của sàn A', nguoi; end if;
@@ -4118,12 +4123,16 @@ begin
   end loop;
   if app.owner_has_unit_elsewhere('00000000-0000-4000-8000-0000000000d1') then
     raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — chủ nhà chỉ có một căn mà nói còn căn khác'; end if;
+  select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000d1');
+  if dong = 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ giữ căn không đọc được tên nào để che'; end if;
   update owner_reply_records set call_id = gen_random_uuid();
   get diagnostics dong = row_count;
   if dong <> 1 then raise exception 'HỎNG goi-y-tra-loi-theo-san: đối chứng — Đầu chủ sàn A điền % dòng đã ghi', dong; end if;
   perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a4', true);
   select count(*) into dong from owner_reply_records;
   if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: Đầu chủ không giữ căn, không được giao thấy % dòng đã ghi', dong; end if;
+  select count(*) into dong from app.reply_names_to_hide('00000000-0000-4000-8000-0000000000d1');
+  if dong <> 0 then raise exception 'HỎNG goi-y-tra-loi-theo-san: Đầu chủ không giữ căn của chủ nhà đọc % tên', dong; end if;
 end $$;
 reset role;
 update owner_reply_records set call_id = null;

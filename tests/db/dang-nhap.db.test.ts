@@ -655,8 +655,10 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // messaging_numbers, messaging_pointed, messaging_number_withheld): 55 + 6; and who still reads a conversation, for the
     // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1;
     // and row ZL-6's «has this owner a unit you do not keep» (migration 085: app.owner_has_unit_elsewhere; the owner's yes at
-    // Gate 1.5, _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42): 62 + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(63);
+    // Gate 1.5, _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42): 62 + 1,
+    // and its names of everybody who ever was of the brokerage, to hide them (app.reply_names_to_hide; the owner's yes on
+    // 2026-12-26, same ledger d-20261226T034200Z-108): 63 + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(64);
   });
 });
 

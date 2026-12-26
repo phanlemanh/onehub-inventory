@@ -11,7 +11,7 @@ const having = (contacts: string[], members: string[]): DbClient => ({
   query: async (text) => {
     const rows = text.includes("from contacts")
       ? contacts.map((name) => ({ id: "c", name, phones: 1 }))
-      : text.includes("contact_members")
+      : text.includes("reply_names_to_hide")
         ? members.map((name) => ({ name }))
         : [];
     return { rows, rowCount: rows.length };

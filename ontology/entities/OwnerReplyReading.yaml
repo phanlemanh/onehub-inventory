@@ -33,14 +33,14 @@ vong_doi:
   them:
     {
       khong: "Mỗi sàn có sẵn một công tắc, mặc định tắt; không ai thêm công tắc.",
-      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261226T034200Z-107",
     }
   xem: { co: viewMessagingChannel }
   sua: { co: setReplyReading }
   go:
     {
       khong: "Công tắc không gỡ được, chỉ tắt; tắt thì không tin nào được gửi đi.",
-      duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-44",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261226T034200Z-107",
     }
 
 code:

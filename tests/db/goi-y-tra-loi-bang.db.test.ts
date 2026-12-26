@@ -512,6 +512,44 @@ describe("has this owner a unit elsewhere", () => {
   });
 });
 
+describe("the names to hide", () => {
+  const ask = (w: World, who: Person, id: string, company: "A" | "B" = "A") =>
+    as(
+      w,
+      who,
+      async (c) =>
+        (await c.query("select name from app.reply_names_to_hide($1) order by name", [id])).rows,
+      company,
+    );
+
+  it("everybody who ever was of the brokerage, for who keeps a unit of the owner; nothing for anyone else", async () => {
+    const w = await make("ten_de_che");
+    const a = await owner(w);
+    await w.db.owner.query(
+      `update company_members set name = 'Nguyễn Thử Mẫu', locked_at = now(), locked_by = $2,
+              removed_at = now(), removed_by = $2 where user_id = $1`,
+      [w.id.BA, w.id.CA],
+    );
+    const { rows: all } = await w.db.owner.query(
+      "select distinct name from company_members where company_id = $1 order by name",
+      [w.A],
+    );
+    expect(await ask(w, "LA", a.id)).toEqual(all);
+    expect(all, "who was removed is among them").toContainEqual({ name: "Nguyễn Thử Mẫu" });
+    for (const who of ["X", "TL", "CA"] as const)
+      expect(await ask(w, who, a.id), `${who} reads the names`).toEqual([]);
+    expect(await ask(w, "Y", a.id, "B"), "answered across companies").toEqual([]);
+    const b = await neighbour(w, "Vẫn vậy em");
+    expect(await ask(w, "Y", b.id, "B"), "names of the brokerage beside").not.toContainEqual({
+      name: "Nguyễn Thử Mẫu",
+    });
+    await disown(w, a.id);
+    expect(await ask(w, "LA", a.id), "still answered once the owner is no longer theirs").toEqual(
+      [],
+    );
+  });
+});
+
 describe("the units a reply is judged against", () => {
   it("one's own of this owner, with a code, and when price, status or confirmation last moved", async () => {
     const w = await make("can_cua_minh");

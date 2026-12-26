@@ -3,14 +3,13 @@ import "server-only";
 // Reading a reply when somebody who keeps a unit of the owner opens the conversation (row ZL-6, AC-1, AC-3, AC-6, AC-8). A
 // reply is read once whoever opens it, on however many screens: a row is claimed first, in a short transaction, and the
 // machine is asked outside of any. What it is offered for is worked out at every opening, from the units as they are then.
-import { readContactBriefs, readMemberNames } from "@/modules/contacts/server";
+import { readContactBriefs } from "@/modules/contacts/server";
 import type { DbClient } from "@/modules/identity/server";
 import type { UnitFacts } from "@/modules/listings";
 import {
   listingUnitCodes,
   ownerHasUnitElsewhere,
   readReplyUnits,
-  readUnitPeople,
   readUnkeptUnits,
   REPLY_TRANSACTION,
   type UnitBeside,
@@ -122,17 +121,16 @@ export async function namesFor(
   lines: readonly Said[],
 ): Promise<Names | null> {
   const [owner] = await readContactBriefs(client, [talk.contactId]);
-  const members = await readMemberNames(client);
-  if (!owner?.name.trim() || members.length === 0) return null;
-  // app.contact_members leaves out who is locked or was removed; 073 names them too, by who they are.
-  const { rows } = await client.query("select name from app.messaging_member_names($1::uuid[])", [
-    await readUnitPeople(client),
+  // Everybody who ever was of the brokerage, for hiding them alone: nothing of this answer goes to a screen.
+  const { rows } = await client.query("select name from app.reply_names_to_hide($1)", [
+    talk.contactId,
   ]);
-  const worked = (rows as { name: string }[]).map((row) => row.name);
+  const members = (rows as { name: string }[]).map((row) => row.name);
+  if (!owner?.name.trim() || members.length === 0) return null;
   const wrote = lines.flatMap((line) => line.author ?? []);
   return {
     owner: [owner.name],
-    company: [...new Set([...members, ...worked, ...wrote])],
+    company: [...new Set([...members, ...wrote])],
   };
 }
 

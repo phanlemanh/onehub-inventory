@@ -6,7 +6,7 @@
 
 **Gửi khi nào:** khi người giữ căn mở cuộc trò chuyện, ở sàn đã bật.
 
-**Che trước khi gửi:** số điện thoại, số tài khoản, số giấy tờ, email, đường dẫn, tên chủ nhà và tên người của sàn.
+**Che trước khi gửi:** số điện thoại, số tài khoản, số giấy tờ, email, đường dẫn, tên chủ nhà và tên người của sàn, kể cả người đã rời sàn.
 
 Khi quanh câu trả lời có chữ chỉ tài khoản hay giấy tờ, kể cả trong câu hỏi của sàn hay ở các tin ngay phía trên, mọi số từ sáu chữ số đều bị che, dù viết giống giá. Không đọc được tên chủ nhà hay tên người của sàn thì không gửi.
 
@@ -17,7 +17,6 @@ Khi quanh câu trả lời có chữ nói tới mã cửa, mã cổng hay mật 
 **Chỗ còn sót:**
 
 - Đã duyệt ở Cổng Phạm vi: tên người khác mà chủ nhà nhắc tới (viết chữ thường; hoặc viết hoa mà trước đó không có tiếng xưng hô và không mở đầu bằng một họ), tên viết không dấu, biệt danh khác tên trong sổ, địa chỉ nhà viết bằng chữ.
-- Thấy khi dựng, chủ kho chưa xem: người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn, hoặc chỉ từng đứng tên một căn nay đã xoá mà chưa ai làm hay gọi gì trên căn ấy: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót.
 - Thấy khi soát mã ngày 25/12/2026. Chủ kho đã duyệt câu dưới công tắc có nêu các dạng này (25/12/2026), chưa xem phần chi tiết dưới đây. Các dạng này áp cho cả số điện thoại, số tài khoản và số giấy tờ:
   - số viết bằng chữ, cả số hay một phần;
   - số bị chữ chen giữa, trong một tin hay qua nhiều tin;

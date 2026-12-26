@@ -22,12 +22,6 @@ export async function readContactBriefs(
   return rows as ContactBrief[];
 }
 
-/** The names of the people of the brokerage, for a rule that hides them (row ZL-6); none for a role that sees no contacts. */
-export async function readMemberNames(client: DbClient): Promise<string[]> {
-  const { rows } = await client.query("select name from app.contact_members()");
-  return (rows as { name: string }[]).map((row) => row.name);
-}
-
 /**
  * The contact in use that has this number, for whoever may see contacts; one of them when two have it. `buys`: neither a seller nor a
  * landlord by its kinds.

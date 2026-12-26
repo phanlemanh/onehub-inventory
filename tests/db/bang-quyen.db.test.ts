@@ -996,6 +996,9 @@ async function replyDoor(w: World, who: Person, door: string): Promise<Seen> {
       await c.query("select app.owner_has_unit_elsewhere($1)", [contact[target]]);
       return 1;
     }
+    if (door === "function app.reply_names_to_hide(uuid)")
+      return (await c.query("select name from app.reply_names_to_hide($1)", [contact[target]])).rows
+        .length;
     const [, table, write] = /^table (\w+) (insert|update)/.exec(door)!;
     if (table === "owner_reply_suggestions")
       return (
@@ -2224,7 +2227,11 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
       });
     default:
       // Row ZL-6 (migration 085): what is read from an owner's reply.
-      if (/^table owner_reply_|^function app\.owner_has_unit_elsewhere\(/.test(door))
+      if (
+        /^table owner_reply_|^function app\.(owner_has_unit_elsewhere|reply_names_to_hide)\(/.test(
+          door,
+        )
+      )
         return replyDoor(w, who, door);
       throw new Error(`csdl-theo-bang: không biết đo cửa ${door}`);
   }
@@ -2615,8 +2622,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus its five of migration 075 (messaging_assign, messaging_here, conversation_assignees, conversation_people,
     // conversation_units): fifty-two; plus app.conversations_of_removed_contacts (migration 074, the same row rules): fifty-three;
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven;
-    // plus row ZL-6's app.owner_has_unit_elsewhere (privileged, REVIEWED_DEFINERS; migration 085): fifty-eight.
-    expect(r.scanned).toBe(58);
+    // plus row ZL-6's app.owner_has_unit_elsewhere (privileged, REVIEWED_DEFINERS; migration 085): fifty-eight; plus its
+    // app.reply_names_to_hide (privileged, REVIEWED_DEFINERS; a later file 085): fifty-nine.
+    expect(r.scanned).toBe(59);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2878,6 +2886,9 @@ const REVIEWED_DEFINERS = [
   // Row ZL-6 (migration 085): has this owner a unit the caller does not keep, yes or no — the owner said yes to it at
   // Gate 1.5 (_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42).
   "app.owner_has_unit_elsewhere",
+  // And the names of everybody who ever was of the brokerage, to hide them in what leaves; the owner said yes to it on
+  // 2026-12-26 (tra-loi-thanh-ket-qua-goi#d-20261226T034200Z-108).
+  "app.reply_names_to_hide",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

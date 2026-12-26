@@ -27,8 +27,6 @@ export const READING_PARTS: readonly { file: string; name: string }[] = [
   // What of them is put into the request, and that nothing else is.
   { file: "src/modules/messaging/reply/store.ts", name: "readTurn" },
   { file: "src/modules/messaging/reply/store.ts", name: "openReply" },
-  { file: "src/modules/contacts/briefs.ts", name: "readMemberNames" },
-  { file: "src/modules/listings/reply-units.ts", name: "readUnitPeople" },
 ];
 
 /** Files the reading passes through that decide nothing of it, each with why. */
@@ -38,5 +36,5 @@ export const NOT_READING: Readonly<Record<string, string>> = {
 
 export const READING_HASH = {
   words: "bb5d0437b0732fde7c9df58e47d05f7bc1e705d07957e5143e54b5f1ef2a59c2",
-  code: "bfae0665ac4d6314764540ce145edc8b9cf0a7b8da6abb80c7d8f3ed0fc58b3d",
+  code: "461459b1134636af47390ad407cd7badb6308ffb1643d96cbc379beefc74ce3d",
 } as const;
