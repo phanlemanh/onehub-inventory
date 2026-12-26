@@ -22,6 +22,7 @@ const CLOSE = "Listing.closePrice";
 const PAST = ["Million", "Billion", "MillionPerSqm"] as const satisfies PriceUnit[];
 const WRITTEN = "a closing price far from the asking prices written";
 const ASKED = "a closing price near the asking prices asked";
+const TWO_WAY = ["4.650,000", "4,650.000", "465.000,500", "465,000.500"];
 const spell = (n: number, mark: string) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, mark);
 const times = (n: number, cell: string) => Array.from({ length: n }, () => cell);
 
@@ -223,5 +224,31 @@ describe("the remembered unit stays known beside a header that says how to read 
       now.some((c) => c.priceBefore),
       "the unit of another project",
     ).toBe(false);
+  });
+});
+
+describe("asking prices typed with both marks (AC-4)", () => {
+  const NEAR = ["4.600.000.000", "5.100.000.000", "4.900.000.000"];
+  const SMALL = { Billion: ["4,6", "4,8"], Million: ["4600", "4800"] } as const;
+
+  it("say nothing of the unit of the file, and never let a closing price far from the others be written", () => {
+    for (const past of ["Billion", "Million"] as const)
+      for (const asking of TWO_WAY)
+        for (const mark of ["", ".", ","])
+          for (const far of [450_000_000, 46_000_000_000]) {
+            const list = [asking, asking, "4.800.000.000", "5.200.000.000", "46500", "46500"];
+            const cells = [...NEAR, ...SMALL[past], spell(far, mark)];
+            const file = markFile(
+              [
+                ["Giá bán", LIST],
+                ["Giá chốt", CLOSE],
+              ],
+              cells.map((c, i) => [list[i]!, c]),
+              { past },
+            );
+            const at = `${past} ${asking} ${spell(far, mark)}`;
+            expect.soft(shown(file, 5, 2), `${WRITTEN}: ${at}`).toBe("xa");
+            expect.soft(shown(file, 1, 2), `${ASKED}: ${at}`).toBe("5.1ty");
+          }
   });
 });

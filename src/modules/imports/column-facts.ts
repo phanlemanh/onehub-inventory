@@ -316,6 +316,12 @@ function priceFacts(
   });
   const whole = cells.flatMap((c) => readPriceUnder(c, undoubted).value ?? []);
   const isCompared = whole.length >= ENOUGH_PRICES;
+  // Small numbers are no prices once the file is in đồng. A column short of prices for that alone is compared as the
+  // remembered unit read it, unless a person took that unit back, or a far price it asked about would be written.
+  const comparedPrices =
+    isBesideFull && !isCompared && !file.isTakenBack
+      ? cells.flatMap((c) => readPriceUnder(c, { ...undoubted, said: before }).value ?? [])
+      : whole;
   // With too few prices left, a column that had enough is held against the asking prices instead.
   const median =
     around.length >= ENOUGH_PRICES
@@ -332,8 +338,13 @@ function priceFacts(
       ? { priceMedian: median }
       : {}),
     // With no asking price to read, the middle of the whole column stands alone.
-    ...(isBesideFull && isCompared
-      ? { priceFarBoth: [medianOf(whole), file.middle ?? medianOf(whole)] as const }
+    ...(isBesideFull && comparedPrices.length >= ENOUGH_PRICES
+      ? {
+          priceFarBoth: [
+            medianOf(comparedPrices),
+            file.middle ?? medianOf(comparedPrices),
+          ] as const,
+        }
       : {}),
     ...(isNeeded && before !== undefined && !asksInBillions(file) ? { pricePast: before } : {}),
   };

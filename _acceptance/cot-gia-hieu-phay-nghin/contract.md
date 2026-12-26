@@ -5,7 +5,7 @@ slug: cot-gia-hieu-phay-nghin
 risk_tier: T2
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: verified
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 design_doc: _acceptance/cot-gia-hieu-phay-nghin/design.md
@@ -129,3 +129,7 @@ Hàng này không đổi vai nào vào màn nào.
   nhớ Tỷ. Câu mới: máy vẫn nhớ Triệu. Ba mong đợi về giá 4,65 tỷ giữ nguyên. Tờ hỏi chủ kho lúc 15:38 không nhắc ca này; thẻ Cổng Bằng chứng nêu nó thành một dòng riêng.
 - **Giới hạn của lối so giá chốt ấy,** vẫn ghi như hôm nay: tệp dưới 5 giá chào đọc được; chưa nhớ gì hoặc đang nhớ Đồng; tệp có cột «Dự án» theo từng dòng; ô ngoài khoảng của AC-2 và
   AC-3, như `250.000.000` khi nhớ Tỷ hay `75` cạnh giá chào 4,65 tỷ. Căn thuê có giá chốt hơn 5 lần mức giữa thì bị hỏi thừa.
+- **Sau vòng ba, chủ kho chọn sửa rồi chấm vòng bốn, vượt mức ba vòng (27/12 06:00, «Đồng ý theo khuyên»).** Chỉ sửa một chỗ, đúng câu AC-4 đã ký: giá chào gõ lẫn hai dấu như `4.650,000`, cột giá chốt
+  lẫn số nhỏ, thì ô giá chốt xa quá 5 lần lại được hỏi. Không tiêu chí nào đổi chữ. Máy hỏi thêm ở vài tệp hôm nay ghi mà không hỏi; ô nào thêm cũng xa giá chào quá 5 lần (tệp dựng).
+- **Còn sau lần sửa ấy, câu hỏi 27/12 đã nêu:** hoàn tác lần nạp chọn nhầm đơn vị mà đã nạp thêm tệp khác thì máy vẫn nhớ đơn vị nhầm, sửa ở hàng riêng sau 31/12; giá chốt `46.000.000.000` cạnh giá chào khoảng
+  5 tỷ, khi nhớ Triệu mỗi m², vẫn ghi 46 tỷ theo Hỏi-2 (a). Đo 120.000 tệp dựng còn một ô như vậy khi nhớ Tỷ.

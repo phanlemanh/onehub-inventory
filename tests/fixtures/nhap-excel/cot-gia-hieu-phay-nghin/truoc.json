@@ -3015,5 +3015,9 @@
   "4.65ty 4.6ty ; 4.7ty 4.65ty ; 4.8ty 4.75ty ; 5ty hỏi ; 5.4ty hỏi ; 5.2ty 4.6ty",
   "4.65ty 4.6ty ; 4.7ty 4.65ty ; 4.8ty 4.75ty ; 5ty hỏi ; 0tr 4.95ty ; 0tr 4.6ty ; 0tr 5.15ty ; 0tr hỏi",
   "4.65tr hỏi ; 4.65tr hỏi ; 4.65tr hỏi ; 4.65tr hỏi ; 4.65tr hỏi ; 4.65tr hỏi",
-  "m² ; m² ; m² ; m² ; m² ; 4.65ty | m² ; m² ; m² ; m² ; m² ; 4.65ty | m² ; m² ; m² ; m² ; m² ; xa"
+  "m² ; m² ; m² ; m² ; m² ; 4.65ty | m² ; m² ; m² ; m² ; m² ; 4.65ty | m² ; m² ; m² ; m² ; m² ; xa",
+  "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; hỏi 4.8ty ; hỏi xa",
+  "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; xa 4.8ty ; xa xa",
+  "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; hỏi 4.8ty ; hỏi xa",
+  "hỏi 4.6ty ; hỏi 5.1ty ; 4.8ty 4.9ty ; 5.2ty 4.6ty ; xa 4.8ty ; xa xa"
 ]

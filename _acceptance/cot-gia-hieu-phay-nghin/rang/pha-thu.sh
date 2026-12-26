@@ -227,6 +227,12 @@ else
     'a column outside the promise changed: ' "$W"
   red "E2b · the remembered unit wins over the doubt of the header" "$PAST" 'if (!isRememberedUnder(header)) return undefined;' '' \
     'a header in doubt is now written: ' "$W"
+  red "E1 · small closing prices no longer count beside asking prices with two readings" "$FACT" \
+    'isBesideFull && !isCompared && !file.isTakenBack' 'false as boolean' \
+    'a closing price far from the asking prices written' "$C"
+  red "E1 · they count though the person took the unit back" "$FACT" \
+    'isBesideFull && !isCompared && !file.isTakenBack' 'isBesideFull && !isCompared' \
+    'an empty answer asks about a sure closing price' "$CLOSING"
   red "E2 · the remembered unit reads the column again" "$FACT" 'const said = unitFor(column, file);' \
     'const said = unitFor(column, file?.before ? { unit: file.before, guessed: "from-past" } : file);' \
     'an asked cell is now written: 46500' "$W"

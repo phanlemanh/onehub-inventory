@@ -145,6 +145,21 @@ const SLIPPED: readonly FileOfPrices[] = PAST.flatMap((past) => [
 ]).concat([
   beside(["Giá", times(6, "4.650,000")], ["Giá chốt", times(6, "4,7")], "Dong"),
   alone("Đơn giá", [...times(5, 46_500 * M), "4,65 tỷ"], "Dong"),
+  // Asking prices with two readings beside small closing prices, and one closing price a zero short.
+  ...(["4.650,000", "4,650.000"] as const).flatMap((typed) =>
+    (
+      [
+        ["Billion", "4,6", "4,8"],
+        ["Million", "4600", "4800"],
+      ] as const
+    ).map(([past, a, b]) =>
+      beside(
+        ["Giá bán", [typed, typed, 4_800 * M, 5_200 * M, "46500", "46500"]],
+        ["Giá chốt", [4_600 * M, 5_100 * M, 4_900 * M, a, b, 450 * M]],
+        past,
+      ),
+    ),
+  ),
 ]);
 const files = () => [...drawFiles(), ...SLIPPED];
 
@@ -217,7 +232,11 @@ function changeOf(
   const isBesideFull =
     prices[c]![1] === CLOSE &&
     askingAt >= 0 &&
-    rows.filter((row) => typeof row[askingAt] === "number").length * 2 > rows.length;
+    rows.filter(
+      ({ [askingAt]: asking }) => typeof asking === "number" || BOTH_MARKS.includes(asking!),
+    ).length *
+      2 >
+      rows.length;
   const upTo = run.past === "MillionPerSqm" ? 500 * M : 100 * M;
   if (isAsked(was) && !isAsked(is)) {
     if (typeof cell === "number" && cell > 500 * M && run.past === "MillionPerSqm") return "AC-3";
@@ -323,11 +342,11 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
       "AC-3 asked→asked": 222,
       "AC-3 asked→written": 560,
       "AC-4 asked→written": 10,
-      "AC-8 written→asked": 96,
+      "AC-8 written→asked": 104,
       "AC-8 asked→asked": 488,
       "AC-8 asked→written": 132,
       "far written→asked": 114,
-      "reason asked→asked": 66,
+      "reason asked→asked": 74,
     });
     // Each group of AC-5 has columns to be wrong in.
     for (const header of [...IN_DOUBT, ...SAYS_UNIT, ...OTHERS, ...PLAIN])
