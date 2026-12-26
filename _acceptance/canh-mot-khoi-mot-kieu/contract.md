@@ -201,6 +201,10 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   - Sửa căn rồi ghi kết quả cuộc gọi ở màn hẹp ngay. Có từ trước hàng này, đã chạy.
   - Căn bị đứt mạng lúc lưu mà lần lưu ấy thật ra đã xong, rồi lưu lại. Đọc mã mà thấy.
   - Sửa chủ nhà, đóng hẳn hồ sơ lúc đang lưu, mở lại rồi sửa tiếp. Có từ trước hàng này, đọc mã mà thấy.
+- AC-11, dòng 2: phép canh mới đọc mọi hộp dựng bằng hộp nhập dùng chung; một nơi lưu nằm ngoài hộp ấy thì chỉ các bài bấm thật giữ. Hộp «Đổi
+  vai» của một thành viên vẫn đổi được lựa chọn lúc đang lưu: hàng khác đang sửa hộp ấy, ở đây chỉ có một dòng miễn trừ.
+- AC-11, dòng 7: vừa tạo dự án mới bằng tên cho căn mà trang chưa đọc lại, đổi tiếp sang dự án khác thì chưa có phép so với đồng nghiệp, vì
+  trang chưa biết mã của dự án vừa tạo.
 
 ## Mười hai dòng của câu 2
 
