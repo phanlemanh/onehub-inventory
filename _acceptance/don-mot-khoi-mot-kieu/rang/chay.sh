@@ -19,7 +19,7 @@ need() {
 vt() { need "$@"; npx vitest run "$@" --coverage.enabled=false --reporter=verbose --silent=false; }
 vtdb() { need "$@"; npx vitest run --config vitest.db.config.ts "$@" --reporter=verbose; }
 # The cases of one group in the browser: one server for the whole group. NQC_PICTURES compares with the pictures of
-# base.txt, which were taken on this kind of machine only.
+# base.txt; on another kind of machine than status-button-machine.json names, the case stops and says so.
 web() {
   need tests/e2e-db/don-mot-kieu.spec.ts
   NQC_PICTURES=1 npx playwright test -c playwright.db.config.ts --project=1440 tests/e2e-db/don-mot-kieu.spec.ts --grep "$1"
@@ -29,11 +29,11 @@ case "${1:-}" in
   e2e-look) web "look · " ;;
   sent) vt "$T/sent.test.tsx" tests/sent-page.test.tsx tests/sent.test.tsx ;;
   pending)
-    vt "$T/pending.test.tsx" "$T/pending-address.test.ts"
+    vt "$T/pending.test.tsx" "$T/pending-address.test.ts" "$T/pictures.test.ts"
     web "pending · "
     ;;
   call)
-    vt "$T/call.test.tsx" "$T/call-today.test.tsx"
+    vt "$T/call.test.tsx" "$T/call-today.test.tsx" "$T/call-memory.test.tsx" "$T/call-press.test.tsx"
     vtdb tests/db/don-mot-kieu-goi.db.test.ts
     web "call · "
     need tests/e2e/nut-luu-dung-cho.spec.ts

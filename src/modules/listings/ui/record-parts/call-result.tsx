@@ -22,15 +22,23 @@ import type { Listing, ListingStandardStatus, OwnerCallOutcome } from "@/generat
 
 import { priceAsksAgain, priceUnchanged, readPrice } from "../../edit-rules";
 import { RECORD_ONLY_OUTCOMES } from "../../owner-call";
-import type { ListingSaveDoor } from "../../save-door";
+import type { ListingSaveDoor, SaveOutcome } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { httpSaveDoor } from "../http-save-door";
 import { DetailsEditContext } from "../listing-details-edit";
 
-import { CALL_COPY as C, callFailed, callNotSaved, mayBeSaved, type Word } from "./call-copy";
+import {
+  CALL_COPY as C,
+  callFailed,
+  callNotSaved,
+  mayBeSaved,
+  type CallFailure,
+  type Word,
+} from "./call-copy";
 import { useLostCall } from "./call-lost";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import { useLastCalls, type LastCall, type LastCalls } from "./last-calls";
+import { useOwnPress } from "./own-press";
 import {
   callOptions,
   isCallChoice,
@@ -91,8 +99,8 @@ export interface CallResultPanelProps {
 }
 
 /**
- * One width for the place of the button that saves a call, whatever it says (the longest is «Đúng, lưu giá này»): it
- * stands at the end of the row, so a narrower word would bring «Thôi» under the finger that has just pressed it.
+ * One width for the place of the button that saves a call, whatever it says («Lưu», «Đang lưu…»): it stands at the end of
+ * the row, so a narrower word would bring «Thôi» under the finger that has just pressed it.
  */
 export const SAVE_PLACE = "min-w-36";
 
@@ -140,6 +148,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
   const openings = useOpenings();
   const lost = useLostCall();
+  const press = useOwnPress();
   /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
   const record = useContext(DetailsEditContext);
   const own = useLastCalls();
@@ -195,6 +204,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
 
   /** Shows a problem and puts the focus on its field; with no field the focus stays on the button. */
   const show = (next: NonNullable<Problem>) => {
+    press.shown();
     setProblem(next);
     if (next.kind === "message" && next.field) document.getElementById(next.field)?.focus();
   };
@@ -241,11 +251,12 @@ export function CallResultPanel(props: CallResultPanelProps) {
       });
     const input = inputOf(confirmed);
     if ("kind" in input && input.kind !== "ask") return show(input);
-    const unsure = lost.moved(listing.id, standing.version);
-    if (unsure) {
+    const lookFirst = (why: CallFailure) => {
       record?.changed();
-      return show({ kind: "message", text: callFailed(unsure, words, true) });
-    }
+      show({ kind: "message", text: callFailed(why, words, true) });
+    };
+    const unsure = lost.moved(listing.id, standing.version);
+    if (unsure) return lookFirst(unsure);
     if ("kind" in input) return show(input);
     const change =
       writes === "call"
@@ -260,11 +271,17 @@ export function CallResultPanel(props: CallResultPanelProps) {
     const still = openings.sent();
     const ahead = calls.get(listing.id);
     let sent: number | null = null;
-    const send = async () => {
-      // The one ahead first: its answer says which version this one goes over.
+    /** Kept here as its turn came: the answer of the call before it was lost meanwhile. */
+    let kept: CallFailure | null = null;
+    const going = lost.going(listing.id);
+    const send = async (): Promise<SaveOutcome> => {
+      // The one ahead first: its answer says which version this one goes over. It may be of a page that is gone.
       if (ahead) await ahead.answer.catch(() => null);
+      if (going.ahead) await going.ahead;
       // Asked as it leaves, not at the press: it may have waited for the one ahead.
       const version = Math.max(listing.version, ahead?.saved?.version ?? 0);
+      kept = lost.moved(listing.id, version);
+      if (kept !== null) return { kind: "fault" };
       sent = navigator.onLine ? version : null;
       return door.save({
         id: listing.id,
@@ -279,39 +296,49 @@ export function CallResultPanel(props: CallResultPanelProps) {
       return got;
     });
     calls.set(listing.id, mine);
-    const out = await mine.answer.finally(() => {
-      if (mine.saved || calls.get(listing.id) !== mine) return;
-      if (ahead?.saved) calls.set(listing.id, ahead);
-      else calls.delete(listing.id);
-    });
-    setBusy(false);
-    if (out.kind !== "saved") {
-      const { why, before } = lost.failed(listing.id, out.kind, sent);
-      const twice =
-        before ||
-        (sent !== null && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome));
-      if (mayBeSaved(why)) record?.changed();
-      const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
-      if (!still())
-        return notifyResult({
-          message: callNotSaved({ why, missing: missing || null }, unitName, words, tx),
-        });
-      // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
-      if (missing) return setProblem({ kind: "message", text: C.notReady(missing, tx) });
-      setRefused(why === "refused");
-      return setProblem({ kind: "message", text: callFailed(why, words, twice) });
+    // Over only once what became of it is told: the next call of this unit asks right after.
+    try {
+      const out = await mine.answer.finally(() => {
+        if (mine.saved || calls.get(listing.id) !== mine) return;
+        if (ahead?.saved) calls.set(listing.id, ahead);
+        else calls.delete(listing.id);
+      });
+      setBusy(false);
+      if (kept !== null) {
+        if (still()) return lookFirst(kept);
+        record?.changed();
+        return notifyResult({ message: callNotSaved({ why: kept }, unitName, words, tx) });
+      }
+      if (out.kind !== "saved") {
+        const { why, before } = lost.failed(listing.id, out.kind, sent);
+        const twice =
+          before ||
+          (sent !== null && change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome));
+        if (mayBeSaved(why)) record?.changed();
+        const missing = out.kind === "invalid" && out.why.rule === "not-ready" && out.why.missing;
+        if (!still())
+          return notifyResult({
+            message: callNotSaved({ why, missing: missing || null }, unitName, words, tx),
+          });
+        // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
+        if (missing) return show({ kind: "message", text: C.notReady(missing, tx) });
+        setRefused(why === "refused");
+        return show({ kind: "message", text: callFailed(why, words, twice) });
+      }
+      lost.saved(listing.id);
+      record?.changed();
+      if (change.field === "call") {
+        notifyResult({ message: M.saved(unitName) });
+        onDone({ kind: "called", outcome: change.outcome, listing: out.listing });
+      } else if (isCallChoice(choice)) {
+        notifyResult({ message: C.saved(choice, unitName) });
+        onChoice?.(null);
+        onDone({ kind: "saved", choice, listing: out.listing });
+      }
+      if (still()) onClose();
+    } finally {
+      going.over();
     }
-    lost.saved(listing.id);
-    record?.changed();
-    if (change.field === "call") {
-      notifyResult({ message: M.saved(unitName) });
-      onDone({ kind: "called", outcome: change.outcome, listing: out.listing });
-    } else if (isCallChoice(choice)) {
-      notifyResult({ message: C.saved(choice, unitName) });
-      onChoice?.(null);
-      onDone({ kind: "saved", choice, listing: out.listing });
-    }
-    if (still()) onClose();
   };
 
   useEffect(() => {
@@ -398,7 +425,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               setProblem(null);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void save();
+              if (e.key === "Enter" && !press.key(e)) void save();
             }}
           />
           <PriceRead text={priceText} previous={standing.listPrice} />
@@ -466,6 +493,14 @@ export function CallResultPanel(props: CallResultPanelProps) {
           {problem.text}
         </p>
       ) : null}
+      {/* A button of its own under the question, as the call mode has it: never where «Lưu» was pressed. */}
+      {problem?.kind === "ask" ? (
+        <div data-slot="call-ask" className="[&>button]:min-h-11">
+          <Button type="button" variant="outline" disabled={busy} onClick={() => void save(true)}>
+            {busy ? C.busy : C.confirmPrice}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 
@@ -474,16 +509,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
       <Button type="button" variant="outline" onClick={close}>
         {C.cancel}
       </Button>
-      <div className={`${SAVE_PLACE} [&>button]:min-h-11`}>
-        {problem?.kind === "ask" ? (
-          <Button className="w-full" type="button" disabled={busy} onClick={() => void save(true)}>
-            {busy ? C.busy : C.confirmPrice}
-          </Button>
-        ) : (
-          <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
-            {busy ? C.busy : C.save}
-          </Button>
-        )}
+      <div {...press.guard} className={`${SAVE_PLACE} [&>button]:min-h-11`}>
+        <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
+          {busy ? C.busy : C.save}
+        </Button>
       </div>
     </>
   );

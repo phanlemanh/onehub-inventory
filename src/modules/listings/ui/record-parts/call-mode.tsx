@@ -32,7 +32,7 @@ import type { ReadyCondition } from "../../ready";
 import { MISSING_PART_CONCEPT, type CompletenessUnit } from "../../record";
 import type { Invalid, ListingChange, ListingSaveDoor } from "../../save-door";
 import { vnDay } from "../../today-queue";
-import { DetailsEditContext } from "../listing-details-edit";
+import { DetailsEditContext, type WriteTurn } from "../listing-details-edit";
 
 import { CallCalc, calcStart, grossAfter, useFeeItems, type CalcState } from "./call-calc";
 import { CALL_COPY as C, callFailed, callNotSaved, type CallFailure } from "./call-copy";
@@ -65,6 +65,7 @@ import { useComparables, useFloorPrices, type CompareReads } from "./compare-loa
 import { CompareTab } from "./compare-tab";
 import { OutcomeRow, SAVE_PLACE } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
+import { useOwnPress } from "./own-press";
 import { HistoryContent, useHistory, type Load } from "./history";
 
 /** The tab's history where nothing is read: the same lines as Xem, none. */
@@ -203,6 +204,7 @@ export function CallMode({
   // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
   const openings = useOpenings();
   const lost = useLostCall();
+  const press = useOwnPress();
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -265,29 +267,22 @@ export function CallMode({
       ...(next === "deal" ? {} : { deal: null }),
     });
 
-  /** `leaves` is told as the call is sent: it may first wait for another save of the same listing. */
   const write = async (
     id: string,
     c: ListingChange,
-    leaves: () => void,
+    turn: WriteTurn,
   ): Promise<"saved" | Failed> => {
     const at = new Date().toISOString();
-    if (door) {
-      leaves();
-      const out = await door.save({ id, version: listing.version, change: c, at });
-      return out.kind === "saved"
-        ? "saved"
-        : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
-    }
-    if (api) {
-      const out = await api.write(id, c, at, undefined, leaves);
+    if (!door && api) {
+      const out = await api.write(id, c, at, undefined, turn);
       if (out === "saved") return out;
       const refusal = api.refusal?.(id);
       return failedOf(out === "fault" && refusal ? "invalid" : out, refusal);
     }
-    const { httpSaveDoor } = await import("../http-save-door");
-    leaves();
-    const out = await httpSaveDoor().save({ id, version: listing.version, change: c, at });
+    const to = door ?? (await import("../http-save-door")).httpSaveDoor();
+    if (turn.ahead) await turn.ahead;
+    if (!turn.leaves(listing.version)) return failedOf("fault", null);
+    const out = await to.save({ id, version: listing.version, change: c, at });
     return out.kind === "saved"
       ? "saved"
       : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
@@ -300,14 +295,16 @@ export function CallMode({
       setProblem(built.problem);
       return;
     }
-    // The newest version this page knows: the one the grid sends over.
-    const version = () => Math.max(listing.version, api?.saved(listing.id)?.version ?? 0);
-    const unsure = lost.moved(listing.id, version());
-    if (unsure) {
+    const lookFirst = (why: CallFailure) => {
       setAsking(null);
       api?.changed();
-      return setFailed({ ...failedOf(unsure, null), twice: true });
-    }
+      press.shown();
+      setFailed({ ...failedOf(why, null), twice: true });
+    };
+    // The newest version this page knows: the one the grid sends over.
+    const version = Math.max(listing.version, api?.saved(listing.id)?.version ?? 0);
+    const unsure = lost.moved(listing.id, version);
+    if (unsure) return lookFirst(unsure);
     if (
       !confirmed &&
       built.price !== undefined &&
@@ -324,34 +321,53 @@ export function CallMode({
     const still = openings.sent();
     // The version it was sent over, asked as the call leaves, as the result sheet does; null while nothing left.
     let sent: number | null = null;
-    const out = await write(listing.id, built.change, () => {
-      sent = navigator.onLine ? version() : null;
-    });
-    sending.current = false;
-    setBusy(false);
-    if (out !== "saved") {
-      const { why, before } = lost.failed(listing.id, out.why, sent);
-      const twice = before || (sent !== null && RECORD_ONLY_OUTCOMES.has(built.change.outcome));
-      // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
-      // sent to reads again: the server may have kept the call.
+    /** Kept here as its turn came: the answer of the call before it was lost meanwhile. */
+    let kept: CallFailure | null = null;
+    const { ahead, over } = lost.going(listing.id);
+    // Over only once what became of it is told: the next call of this unit asks right after.
+    try {
+      const out = await write(listing.id, built.change, {
+        ahead,
+        leaves: (at) => {
+          kept = lost.moved(listing.id, at);
+          sent = kept === null && navigator.onLine ? at : null;
+          return kept === null;
+        },
+      });
+      sending.current = false;
+      setBusy(false);
+      if (kept !== null) {
+        if (still()) return lookFirst(kept);
+        api?.changed();
+        return notifyResult({ message: callNotSaved({ why: kept }, unitName, w, tx) });
+      }
+      if (out !== "saved") {
+        const { why, before } = lost.failed(listing.id, out.why, sent);
+        const twice = before || (sent !== null && RECORD_ONLY_OUTCOMES.has(built.change.outcome));
+        // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
+        // sent to reads again: the server may have kept the call.
+        api?.changed();
+        if (!still())
+          return notifyResult({ message: callNotSaved({ ...out, why }, unitName, w, tx) });
+        press.shown();
+        setFailed({ ...out, why, twice });
+        return;
+      }
+      lost.saved(listing.id);
       api?.changed();
-      if (!still())
-        return notifyResult({ message: callNotSaved({ ...out, why }, unitName, w, tx) });
-      setFailed({ ...out, why, twice });
-      return;
+      notifyResult({ message: M.saved(unitName) });
+      // Left before the answer came: the mode open now, if any, is of another call.
+      if (still()) back();
+      router.refresh();
+    } finally {
+      over();
     }
-    lost.saved(listing.id);
-    api?.changed();
-    notifyResult({ message: M.saved(unitName) });
-    // Left before the answer came: the mode open now, if any, is of another call.
-    if (still()) back();
-    router.refresh();
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
       e.preventDefault();
-      void save();
+      if (!press.key(e)) void save();
       return;
     }
     if (e.altKey && (e.code === "Digit1" || e.code === "Digit2") && calcNow) {
@@ -722,7 +738,7 @@ export function CallMode({
             >
               {C.cancel}
             </Button>
-            <div className={`max-md:flex-1 ${SAVE_PLACE}`}>
+            <div {...press.guard} className={`max-md:flex-1 ${SAVE_PLACE}`}>
               <Button
                 type="button"
                 data-slot="call-save"

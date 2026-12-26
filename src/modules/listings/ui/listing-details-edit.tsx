@@ -14,7 +14,6 @@ import type { LastCalls } from "./record-parts/last-calls";
 import { confirmationAge } from "../record";
 import { detailText } from "../edit-rules";
 import type { DetailsChange, Invalid, ListingChange } from "../save-door";
-import { LostCallMemory } from "./record-parts/call-lost";
 
 /** The four details as the record holds them. */
 export interface ListingDetails {
@@ -26,18 +25,23 @@ export interface ListingDetails {
   occupantType?: ListingOccupantType | undefined;
 }
 
+/** What a write asks when its turn comes; the writes of one listing wait for each other, so that may be long after the press. */
+export interface WriteTurn {
+  /** What else must be answered before it: a write of the same listing the grid does not know of. */
+  ahead?: Promise<void> | undefined;
+  /** Told the version it leaves over. False keeps it here: nothing is sent, and the write answers «fault». */
+  leaves: (version: number) => boolean;
+}
+
 /** What the grid lends the record to edit it: its one write, and the listing as last saved. */
 export interface DetailsEditApi {
-  /**
-   * `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. `leaves` is told
-   * as the change is sent, which may be long after the press: the writes of one listing wait for each other.
-   */
+  /** `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. */
   write: (
     id: string,
     change: ListingChange,
     at: string,
     via?: "record-ready",
-    leaves?: () => void,
+    turn?: WriteTurn,
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**
@@ -78,11 +82,7 @@ export function DetailsEditProvider({
   api: DetailsEditApi | null;
   children: ReactNode;
 }) {
-  return (
-    <DetailsEditContext.Provider value={api}>
-      <LostCallMemory>{children}</LostCallMemory>
-    </DetailsEditContext.Provider>
-  );
+  return <DetailsEditContext.Provider value={api}>{children}</DetailsEditContext.Provider>;
 }
 
 /** The record's details of one listing: the saved ones when the grid saved it since the page was read. */

@@ -1,7 +1,7 @@
 // Row NQ-C (don-mot-khoi-mot-kieu) in the browser, on this lane's Postgres:
 //   DB_LANE=<lane> DB_PORT=<port> npx playwright test -c playwright.db.config.ts --project=1440 tests/e2e-db/don-mot-kieu.spec.ts
 // One project is enough: every case opens its pages at the widths it needs. With NQC_BASE=1 the case «base» writes what
-// these screens showed before the change (rang/base.json and two pictures); it ran once, on the code of row NQ-B.
+// these screens showed before the change (rang/base.json, two pictures and the machine they were taken on); it ran once, on the code of row NQ-B.
 import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -18,10 +18,14 @@ import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { notSendableWhy } from "../../src/modules/sharing";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import {
+  machineOfPictures,
   readBase,
+  sameMachine,
   WRITES_BASE,
   statusPicture,
+  thisMachine,
   writeBase,
+  writeMachine,
   type Area,
   type FocusRead,
 } from "../don-mot-kieu/base-read";
@@ -302,6 +306,7 @@ test("base · what these screens showed before the change", async ({ browser }) 
     // The same button twice: a picture that is not the same as itself could prove nothing later.
     expect(first.equals(await shootStatusButton(browser, width)), `steady at ${width}`).toBe(true);
   }
+  writeMachine(thisMachine(browser.version()));
   const touch = await readTouch(browser);
   const menus = await readFeeMenus(browser);
   console.log(JSON.stringify({ touch, ...menus }, null, 2));
@@ -684,6 +689,7 @@ test("pending · the inventory's status button is the one it was, to the pixel",
   browser,
 }) => {
   test.skip(process.env["NQC_PICTURES"] !== "1", "the pictures were taken on one kind of machine");
+  sameMachine(machineOfPictures(), thisMachine(browser.version()));
   for (const width of [1440, 360]) {
     const now = await shootStatusButton(browser, width);
     expect(now.equals(readFileSync(statusPicture(width))), `status button changed: ${width}`).toBe(

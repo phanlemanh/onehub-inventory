@@ -45,6 +45,7 @@ import { planPaste, type PastePlan } from "./listing-paste";
 import { pasteWords } from "./listing-paste-copy";
 import { word } from "./cell-edit-copy";
 import { attributeCells, attributeChange } from "./attribute-cells";
+import type { WriteTurn } from "./listing-details-edit";
 import { stillStands, undoOf, withWaiting, type WaitingEdit } from "./row-edits";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {
@@ -468,7 +469,7 @@ export function useListingCellEdit({
    * person from writing over a change they had not seen (AC-10): `pressedAt` is the version they had when they pressed,
    * or when they opened the editor, the preview or the dialog the press is made in; by default now. And a write whose turn comes after someone else's change was seen is a conflict and is not sent.
    * `ready` runs when the write's turn comes and may stop it with an outcome; `edit` is the waiting edit this write
-   * carries, which waits no more once it is answered.
+   * carries, which waits no more once it is answered; `also` is an answer from outside this grid it waits for too.
    */
   const write = useCallback(
     (
@@ -479,11 +480,13 @@ export function useListingCellEdit({
         via,
         ready,
         edit,
+        also,
         pressedAt = knownVersion(id),
       }: {
         via?: "record-ready";
         ready?: () => WriteOutcome | undefined;
         edit?: WaitingEdit;
+        also?: Promise<void> | undefined;
         pressedAt?: number;
       } = {},
     ): Promise<WriteOutcome> => {
@@ -492,6 +495,7 @@ export function useListingCellEdit({
         try {
           // With nothing ahead the write goes at once, in the same step as the press.
           if (ahead) await ahead.catch(() => "fault" as const);
+          if (also) await also;
           if (changedByOthers(id, pressedAt)) return "conflict";
           return ready?.() ?? (await send(id, change, at, via));
         } finally {
@@ -887,26 +891,27 @@ export function useListingCellEdit({
       change: ListingChange,
       at: string,
       via?: "record-ready",
-      leaves?: () => void,
+      turn?: WriteTurn,
     ) => {
       const edit: WaitingEdit = { change, at };
       lent.current.set(id, [...(lent.current.get(id) ?? []), edit]);
       const ready = () => {
         before.current.set(id, heldOf(id));
-        leaves?.();
-        return undefined;
+        return turn?.leaves(knownVersion(id)) === false ? "fault" : undefined;
       };
-      const written = await write(id, change, at, { ready, ...(via ? { via } : {}) }).finally(
-        () => {
-          const left = (lent.current.get(id) ?? []).filter((e) => e !== edit);
-          if (left.length > 0) lent.current.set(id, left);
-          else lent.current.delete(id);
-        },
-      );
+      const written = await write(id, change, at, {
+        ready,
+        also: turn?.ahead,
+        ...(via ? { via } : {}),
+      }).finally(() => {
+        const left = (lent.current.get(id) ?? []).filter((e) => e !== edit);
+        if (left.length > 0) lent.current.set(id, left);
+        else lent.current.delete(id);
+      });
       // The cell keeps row 4's reading of a 400; the record's dialog says the server would not take it, not «not allowed».
       return written === "refused" && lastKind.current === "invalid" ? "fault" : written;
     },
-    [write, heldOf],
+    [write, heldOf, knownVersion],
   );
   const listingOnWay = useCallback(
     (id: string) => {

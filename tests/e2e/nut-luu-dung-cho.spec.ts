@@ -1,6 +1,6 @@
 // Record don-mot-khoi-mot-kieu (row NQ-C), AC-6, in a real browser on the sample company: the button that saves a call
-// keeps its place while its words change («Lưu», «Đúng, lưu giá này», «Đang lưu…») and while the reason of a failed save
-// shows. Told to look at the history and save again, a person presses the same spot twice: «Thôi», which drops what was
+// keeps its place while its words change («Lưu», «Đang lưu…») and while a question or the reason of a failed save shows. The
+// button that confirms a price far off is another one: it never comes to stand where «Lưu» has just been pressed. Told to look at the history and save again, a person presses the same spot twice: «Thôi», which drops what was
 // typed, may never come to stand there. The sheet from Today at 360 and 414, the sheet from the record at 360, 414 and
 // 1024, the call mode at 1440. jsdom lays nothing out and cannot see this.
 import { expect, test, type Page } from "@playwright/test";
@@ -71,14 +71,14 @@ const boxesOf = (page: Page, foot: string): Promise<Box[]> =>
       return { text: el.textContent!, x: r.x, y: r.y, right: r.right, bottom: r.bottom };
     }),
   );
-/** «Thôi» stands on none of the spots where a save was pressed. */
-function clear(when: string, leave: Box, pressed: readonly Box[]) {
+/** A button that does something else stands on none of the spots where a save was pressed. */
+function clear(when: string, other: Box, pressed: readonly Box[]) {
   const under = pressed
     .filter(
-      (b) => b.x < leave.right && leave.x < b.right && b.y < leave.bottom && leave.y < b.bottom,
+      (b) => b.x < other.right && other.x < b.right && b.y < other.bottom && other.y < b.bottom,
     )
     .map((b) => b.text);
-  expect(under, `${when}: «Thôi» stands where a save was pressed`).toEqual([]);
+  expect(under, `${when}: «${other.text}» stands where a save was pressed`).toEqual([]);
 }
 
 test.describe("nut-luu-dung-cho", () => {
@@ -123,8 +123,13 @@ test.describe("nut-luu-dung-cho", () => {
       ] as const) {
         lost = isLost;
         await press();
-        expect(await look("asked about the price")).toBe(CALL_COPY.confirmPrice);
-        await press();
+        expect(await look("asked about the price")).toBe(CALL_COPY.save);
+        const confirm = page.getByRole("button", { name: CALL_COPY.confirmPrice });
+        const [asked] = await boxesOf(page, '[data-slot="call-result"] [data-slot="call-ask"]');
+        clear("asked about the price", asked!, pressed);
+        expect(asked!.bottom - asked!.y, "lower than a finger needs").toBeGreaterThanOrEqual(44);
+        await expect(confirm, "the focus went to the button that confirms").not.toBeFocused();
+        await confirm.click();
         expect(await look("being saved")).toBe(CALL_COPY.busy);
         answer();
         await expect(page.locator("[data-slot=call-problem]")).toBeVisible();
@@ -151,5 +156,15 @@ test.describe("nut-luu-dung-cho", () => {
     const [leave, waiting] = await boxesOf(page, foot);
     expect(waiting!.text).toBe(CALL_COPY.busy);
     clear("being saved", leave!, [save!]);
+
+    await page.locator('[data-call-choice="lower"]').click();
+    await page.locator('[data-call-field="price"]').fill(FAR_OFF);
+    await dungYen(page);
+    const [, before] = await boxesOf(page, foot);
+    await page.locator(`${foot} [data-slot="call-save"]`).click();
+    await dungYen(page);
+    const [asked] = await boxesOf(page, '[data-slot="call-ask"]');
+    expect(asked!.text).toBe(CALL_COPY.confirmPrice);
+    clear("asked about the price", asked!, [before!]);
   });
 });

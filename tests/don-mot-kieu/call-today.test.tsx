@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Row NQ-C, AC-6, on the Today screen itself: the mark of a lost answer lives above the sheet, so closing the sheet and
-// opening it again on the same unit still says «look first». `call.test.tsx` mounts the memory by hand and would stay
-// green if Today held it in the wrong place. Both ways in: «Ghi cuộc gọi» on a wide screen, «Gọi» on a phone, which
+// Row NQ-C, AC-6, on the Today screen itself: the mark of a lost answer lives above the sheet, in the frame of the
+// signed-in pages (call-memory.test.tsx holds the frame to it), so closing the sheet and opening it again on the same unit
+// still says «look first». Both ways in: «Ghi cuộc gọi» on a wide screen, «Gọi» on a phone, which
 // reveals the number, keeps the call for the tab and moves the card when the sheet closes.
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,6 +12,7 @@ import { OwnerDoorProvider, type OwnerDoor, type OwnerWords } from "@/modules/co
 import type { ListingSaveDoor, SaveOutcome, TodayQueue } from "@/modules/listings";
 import { SessionRoles } from "@/modules/identity/ui";
 import { CALL_COPY as C } from "@/modules/listings/ui/record-parts/call-copy";
+import { LostCallMemory } from "@/modules/listings/ui/record-parts/call-lost";
 import { TodayScreen } from "@/modules/workspace/ui/today-screen";
 
 import { setWidth } from "../hom-nay-kho";
@@ -95,11 +96,13 @@ function show() {
   render(
     <SessionRoles roles={["ListAgent"]}>
       <OwnerDoorProvider live={false} door={owners} words={WORDS}>
-        <TodayScreen
-          state={{ kind: "ready", data: { queue: QUEUE } }}
-          door={{ save }}
-          dial={dial}
-        />
+        <LostCallMemory>
+          <TodayScreen
+            state={{ kind: "ready", data: { queue: QUEUE } }}
+            door={{ save }}
+            dial={dial}
+          />
+        </LostCallMemory>
       </OwnerDoorProvider>
     </SessionRoles>,
   );

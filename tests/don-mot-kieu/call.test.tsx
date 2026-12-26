@@ -173,24 +173,26 @@ function LentBody({ sheet: opens }: { sheet: boolean }) {
   const calling = useCallModeOf(HERE);
   const { Component } = RECORD_CALL_MODE;
   return (
-    <DetailsEditProvider api={api}>
-      {calling ? (
-        <Component listing={HELD[0]!} unitName="[Toà] · A-01" w={w} many={false} />
-      ) : (
-        <RecordHistory {...HISTORY} />
-      )}
-      {sheet ? (
-        <CallResultPanel
-          listing={HELD[0]!}
-          unitName="[Toà] · A-01"
-          words={w}
-          writes="call"
-          open
-          onClose={() => setSheet(false)}
-          onDone={() => {}}
-        />
-      ) : null}
-    </DetailsEditProvider>
+    <LostCallMemory>
+      <DetailsEditProvider api={api}>
+        {calling ? (
+          <Component listing={HELD[0]!} unitName="[Toà] · A-01" w={w} many={false} />
+        ) : (
+          <RecordHistory {...HISTORY} />
+        )}
+        {sheet ? (
+          <CallResultPanel
+            listing={HELD[0]!}
+            unitName="[Toà] · A-01"
+            words={w}
+            writes="call"
+            open
+            onClose={() => setSheet(false)}
+            onDone={() => {}}
+          />
+        ) : null}
+      </DetailsEditProvider>
+    </LostCallMemory>
   );
 }
 
@@ -1171,23 +1173,25 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
         const listing = listings.find((l) => l.id === id);
         const { Component } = RECORD_CALL_MODE;
         return (
-          <DetailsEditProvider api={api}>
-            {listing && calling ? (
-              <Component key={id} listing={listing} unitName={UNIT} w={w} many={false} />
-            ) : null}
-            {listing && sheet ? (
-              <CallResultPanel
-                key={id}
-                listing={listing}
-                unitName={UNIT}
-                words={w}
-                writes="call"
-                open
-                onClose={() => setId(null)}
-                onDone={() => page.refresh()}
-              />
-            ) : null}
-          </DetailsEditProvider>
+          <LostCallMemory>
+            <DetailsEditProvider api={api}>
+              {listing && calling ? (
+                <Component key={id} listing={listing} unitName={UNIT} w={w} many={false} />
+              ) : null}
+              {listing && sheet ? (
+                <CallResultPanel
+                  key={id}
+                  listing={listing}
+                  unitName={UNIT}
+                  words={w}
+                  writes="call"
+                  open
+                  onClose={() => setId(null)}
+                  onDone={() => page.refresh()}
+                />
+              ) : null}
+            </DetailsEditProvider>
+          </LostCallMemory>
         );
       }
       await act(
