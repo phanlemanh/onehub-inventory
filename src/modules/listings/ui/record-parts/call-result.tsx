@@ -493,14 +493,6 @@ export function CallResultPanel(props: CallResultPanelProps) {
           {problem.text}
         </p>
       ) : null}
-      {/* A button of its own under the question, as the call mode has it: never where «Lưu» was pressed. */}
-      {problem?.kind === "ask" ? (
-        <div data-slot="call-ask" className="[&>button]:min-h-11">
-          <Button type="button" variant="outline" disabled={busy} onClick={() => void save(true)}>
-            {busy ? C.busy : C.confirmPrice}
-          </Button>
-        </div>
-      ) : null}
     </div>
   );
 
@@ -510,9 +502,15 @@ export function CallResultPanel(props: CallResultPanelProps) {
         {C.cancel}
       </Button>
       <div {...press.guard} className={`${SAVE_PLACE} [&>button]:min-h-11`}>
-        <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
-          {busy ? C.busy : C.save}
-        </Button>
+        {problem?.kind === "ask" ? (
+          <Button className="w-full" type="button" disabled={busy} onClick={() => void save(true)}>
+            {busy ? C.busy : C.confirmPrice}
+          </Button>
+        ) : (
+          <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
+            {busy ? C.busy : C.save}
+          </Button>
+        )}
       </div>
     </>
   );

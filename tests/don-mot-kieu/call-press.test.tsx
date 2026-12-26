@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Row NQ-C, AC-6: the press that brings a sentence or a question up does not answer it. A double click, a double tap or
-// Enter held down on «Lưu» ran through «look at the history first» and kept a second call; the button that confirms a
-// price far from the one before stood where «Lưu» had just been pressed, with the focus on it.
+// Enter held down on «Lưu» ran through «look at the history first» and kept a second call, or confirmed a price far from
+// the one before: the button that confirms comes up where «Lưu» was pressed.
 // jsdom presses no button from a key and counts no clicks: `hold` and `twice` send what a browser sends.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -189,31 +189,25 @@ describe("a price far from the one before", () => {
     );
     await act(async () => void fireEvent.click(q('[data-call-choice="lower"]')));
     await act(async () => void fireEvent.change(priceBox(), { target: { value: "1 tỷ" } }));
-    const pressed = screen.getByRole("button", { name: C.save });
-    pressed.focus();
-    await act(async () => void fireEvent.click(pressed, { detail: 1 }));
-    return { save, pressed, confirm: screen.getByRole("button", { name: C.confirmPrice }) };
+    await act(async () => void fireEvent.click(button("the result sheet"), { detail: 1 }));
+    return { save, confirm: screen.getByRole("button", { name: C.confirmPrice }) };
   }
 
-  it("the button that confirms is another one: «Lưu» stays where it was pressed, and keeps the focus", async () => {
-    const { pressed, confirm } = await asked();
-    expect(confirm, "the pressed button turned into the one that confirms").not.toBe(pressed);
-    expect(pressed.isConnected).toBe(true);
-    expect(pressed.textContent).toBe(C.save);
-    expect(q('[data-slot="sheet-footer"]').contains(confirm), "it stands in the row of «Lưu»").toBe(
-      false,
-    );
-    expect(document.activeElement).toBe(pressed);
+  it("the second click of a double click, on the same spot, does not confirm", async () => {
+    const { save, confirm } = await asked();
+    await act(async () => void fireEvent.click(confirm, { detail: 2 }));
+    expect(save, "the click that asked about the price confirmed it").not.toHaveBeenCalled();
   });
 
-  it("the second click of a double click, on the same spot, does not confirm", async () => {
-    const { save, pressed } = await asked();
-    await act(async () => void fireEvent.click(pressed, { detail: 2 }));
+  it("Enter held down on that spot does not confirm", async () => {
+    const { save, confirm } = await asked();
+    await hold(() => confirm, {});
     expect(save).not.toHaveBeenCalled();
   });
 
-  it("control: the button that confirms sends", async () => {
+  it("control: pressed after reading the question, it sends", async () => {
     const { save, confirm } = await asked();
+    await wait(OWN_PRESS_MS + 50);
     await act(async () => void fireEvent.click(confirm, { detail: 1 }));
     expect(save).toHaveBeenCalledTimes(1);
   });
