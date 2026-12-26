@@ -17,7 +17,7 @@ const ROW = "tests/nhan-chu-nha-hom-nay.test.tsx";
 const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
 const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
 const NEXT = "src/modules/messaging/ui/inbox/next-task.test.tsx";
-const OPEN_INBOX = "src/modules/messaging/ui/person/open-inbox.test.tsx";
+const OPEN_INBOX = "tests/nhan-chu-nha-mo-hop-thu.test.tsx";
 const SENTENCE = "tests/nhan-chu-nha-cau-san.test.ts";
 /** The browser suite on the sample company; a break of it also names the size it is seen at. */
 const SAMPLE = "tests/e2e/nhan-chu-nha.spec.ts";
