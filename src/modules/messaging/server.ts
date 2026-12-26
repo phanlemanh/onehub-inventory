@@ -15,7 +15,7 @@ import { createAskHandlers, type AskHandlers } from "./ask-http";
 import { readAsks } from "./ask-store";
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
-import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
+import { createInboxHandlers, type ConversationDeps, type InboxHandlers } from "./inbox-http";
 import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import type { ZaloPeople } from "./relation";
 import { readZaloPeople } from "./relation-store";
@@ -55,15 +55,18 @@ export function channelHandlers(): ChannelHandlers {
   return channel;
 }
 
+/** For every door that opens a conversation: one that forgets it would never tell of a unit nobody keeps (row ZL-6). */
+const conversationDeps: ConversationDeps = {
+  door: actionDoor,
+  withCompany,
+  replies: () => ({ limits: readingLimits(), now: () => new Date() }),
+};
+
 let inbox: InboxHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/inbox, conversations, find and tasks. */
 export function inboxHandlers(): InboxHandlers {
-  inbox ??= createInboxHandlers({
-    door: actionDoor,
-    withCompany,
-    replies: () => ({ limits: readingLimits(), now: () => new Date() }),
-  });
+  inbox ??= createInboxHandlers(conversationDeps);
   return inbox;
 }
 
@@ -71,7 +74,7 @@ let asks: AskHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/asks, next-tasks and talks (row ZL-5). */
 export function askHandlers(): AskHandlers {
-  asks ??= createAskHandlers({ door: actionDoor, withCompany });
+  asks ??= createAskHandlers(conversationDeps);
   return asks;
 }
 

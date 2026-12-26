@@ -151,9 +151,11 @@ export function personDoorApart(deps: InboxDeps, what: string) {
 }
 
 /** With `replies`, what row ZL-6 shows beside a conversation; without it nothing is read of the switch. */
-export function createInboxHandlers(
-  deps: InboxDeps & { replies?: () => Pick<OpenDeps, "limits" | "now"> },
-): InboxHandlers {
+export type ConversationDeps = InboxDeps & {
+  replies?: () => Pick<OpenDeps, "limits" | "now">;
+};
+
+export function createInboxHandlers(deps: ConversationDeps): InboxHandlers {
   const handler = personDoor(deps, "inbox");
   const list = handler("viewConversations", query, Listed, (client, _id, of) =>
     readInbox(client, of),

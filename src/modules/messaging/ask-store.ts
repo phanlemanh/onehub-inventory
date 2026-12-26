@@ -198,7 +198,12 @@ const FRIEND = `exists (select from messaging_relations r
  * certainly the owner, as a record chooses too, for whoever is not may have written last; then the account connected now, the one
  * who can be written to, the one who wrote and a friend. The drawer and the press choose alike.
  */
-async function talkWith(client: DbClient, contactId: string, { account }: InboxState) {
+async function talkWith(
+  client: DbClient,
+  contactId: string,
+  { account }: InboxState,
+  replies?: Parameters<typeof readConversation>[3],
+) {
   const { rows } = await client.query(
     `select v.id::text as chosen from conversations v ${UNSURE("v")} where v.contact_id = $1
       order by ${byCertainty("k.unsure")}, (v.account is not distinct from $2 and v.phone_changed_at is null) desc,
@@ -208,7 +213,9 @@ async function talkWith(client: DbClient, contactId: string, { account }: InboxS
     [contactId, account],
   );
   const chosen = (rows as { chosen: string }[])[0]?.chosen;
-  return chosen ? readConversation(client, contactId, { conversation: chosen }) : "not-found";
+  return chosen
+    ? readConversation(client, contactId, { conversation: chosen }, replies)
+    : "not-found";
 }
 
 /** What a press would be answered now. The database knows only that the channel is not ready; its state says what to call that. */
@@ -233,6 +240,8 @@ export async function readAsk(
   client: DbClient,
   listingId: string,
   { owner, press }: { owner?: string | undefined } & Lost,
+  /** Whether owners' replies are read (row ZL-6), as `readConversation` asks. */
+  replies?: Parameters<typeof readConversation>[3],
 ): Promise<AskView | NotOwner | "forbidden" | "not-found"> {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const state = await readInboxState(client);
@@ -255,7 +264,7 @@ export async function readAsk(
     };
   const { contactId } = chosen;
 
-  const found = await talkWith(client, contactId, state);
+  const found = await talkWith(client, contactId, state, replies);
   if (found === "forbidden") return found;
   const { channel } = state;
   const { block, opens } =

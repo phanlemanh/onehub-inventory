@@ -247,6 +247,14 @@ describe("what stands beside an owner's replies", () => {
     expect(await replies()).toMatchObject({ conversationId: "v-a", replies: beside });
   });
 
+  it("whether replies are read is asked with the limits of the door", async () => {
+    const limits = { limits: { shut: null, perDay: 200 }, now: () => AT };
+    await readAsk(client, "l-1", {}, limits);
+    expect(deep.readConversation).toHaveBeenCalledExactlyOnceWith(
+      ...[client, "c-a", { conversation: "v-a" }, limits],
+    );
+  });
+
   it("there is none before the first message", async () => {
     deep.readConversation.mockResolvedValue("not-found");
     expect(await replies()).toEqual({ conversationId: null, entries: [], block: "never-wrote" });
