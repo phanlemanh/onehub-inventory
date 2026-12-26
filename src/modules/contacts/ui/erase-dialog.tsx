@@ -206,6 +206,7 @@ export function EraseDialog({
       refused={refused}
       slot="contact-erase"
       focusCancel
+      irreversible={`${seen.id}:${seen.version}`}
       missing={missing}
     >
       <p data-slot="contact-erase-notes" className="text-sm text-muted-foreground">

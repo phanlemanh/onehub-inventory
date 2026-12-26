@@ -7,6 +7,7 @@ import type { ComponentProps } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import {
@@ -27,6 +28,7 @@ import { ContactsGrid, type ContactsWords } from "@/modules/contacts/ui/contacts
 import { SessionRoles } from "@/modules/identity/ui";
 
 import * as P from "../support/inventory-page";
+import { clockAhead, secondPress } from "../support/second-press";
 
 vi.mock("server-only", () => ({}));
 vi.mock("sonner", () => ({
@@ -713,6 +715,24 @@ describe("contacts · an answer that comes late touches only what sent it", () =
         expect(writes).toEqual(["rename"]);
         expect(shown()).toContain(ONE);
         expect(body()!.dataset.recordMode).toBe("read");
+      });
+      it("the name changed in both: the second press of a double click never takes the other one", async () => {
+        const pass = clockAhead();
+        try {
+          await both();
+          const button = () => P.slot("contact-conflict")?.querySelectorAll("button")[1];
+          await secondPress(button());
+          expect(nameField()?.value, "typing lost to a double click").toBe(TWO);
+          // On a phone the 44 px around the button hands its press on: the same press, the same answer.
+          await secondPress(button()!.closest('[data-slot="touch-target"]'), "the edge");
+          expect(nameField()?.value, "typing lost to a double click on the edge").toBe(TWO);
+          await pass(OWN_PRESS_MS);
+          await secondPress(button()!.closest('[data-slot="touch-target"]'), "the edge");
+          expect(body()!.dataset.recordMode).toBe("read");
+          expect(shown()).toContain(ONE);
+        } finally {
+          vi.mocked(performance.now).mockRestore();
+        }
       });
       it("the same name typed in both: nothing is asked", async () => {
         await begun();

@@ -164,6 +164,12 @@ màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là l�
 - Enter là «Lưu», Esc là «Thôi» ở phần Chủ nhà: lệch có từ trước hàng này, ghi vào NQ-C.
 - Máy tự phán câu hỏi hiện đúng lúc hay không ở nơi mới: máy chỉ biết đã nối hay chưa, còn đúng lúc thì bài bấm thật của màn ấy giữ.
 - So thiết lập của khối chung giữa các màn: chờ lát 2 của đặc tả 0038 ở design assembly, nhận về ở NQ-D. Tới lúc ấy một màn dùng khối chung theo kiểu riêng vẫn lọt. Đặc tả ấy chỉ soi khối mà trang loại màn nêu tên, hẹp hơn 19 khối hàng này từng định soi.
+- Danh sách đọc lại hỏng thì hộp đang mở đóng theo, mất chữ đang gõ: có sẵn trên `main`, chuyển hàng riêng
+  `doc-lai-loi-giu-dong-cu`, chủ kho định tuyến.
+- Căn đang gõ dở bị đồng nghiệp gỡ khỏi kho: trang đọc lại thì hồ sơ biến mất, chữ mất, không hỏi và không có lời báo. Có sẵn
+  trên `main` (theo mã), chưa thử ở Liên hệ; cùng hàng `doc-lai-loi-giu-dong-cu`, chủ kho định tuyến.
+- Cú thứ hai của lần bấm đúp ở hộp xác nhận chung và ở hộp chuyển sang Đã bán, Đã cho thuê: có sẵn trên `main`, hàng riêng sau khi các hàng
+  Zalo vào, chủ kho định tuyến.
 
 ## Known limits
 
@@ -207,11 +213,9 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   trang chưa biết mã của dự án vừa tạo.
 - «Giữ bản của tôi» ở Liên hệ ghi trọn bản ghi như đang hiện trên màn, nên phần người kia vừa sửa mà mình không chạm cũng về giá trị trên màn.
   Đó là nghĩa của nút từ hàng 13a; hàng này không đổi.
-- Hộp hỏi «Bỏ thay đổi?» chưa chặn cú thứ hai của lần bấm đúp. Cách chặn chung do hàng NQ-C làm; ghép xong thì nối vào, xem
-  `o-go-dang-luu.md`.
+- «Đổi giá» khi giá lệch nhiều, trên điện thoại, chưa chặn cú thứ hai của lần chạm đúp: hàng `cham-hai-lan-khong-doi-gia` sửa. Bốn hộp hỏi khác,
+  hộp xoá dữ liệu cá nhân và gỡ thành viên đã chặn, xem `o-go-dang-luu.md`.
 - Trình nạp tệp chưa được bảng quét của hàng này kết luận: lỗi cùng dáng ở đó thuộc một hàng khác.
-- Ở Tuỳ chỉnh sàn, Thành viên, Bàn giao và Nối dự án: lưu xong mà lần đọc lại danh sách mất mạng thì màn đổi sang câu báo lỗi, và hộp mở từ một
-  dòng trong lúc đó đóng theo.
 - Khối Zalo của chủ nhà: đóng hồ sơ lúc đang lưu rồi mở lại thì bài chỉ đo tới chỗ khối được vẽ lại; việc khối tự hỏi máy chủ do bài của
   hàng Mời kết bạn Zalo giữ.
 
@@ -254,6 +258,9 @@ Lượt soát thứ ba, chiều sâu hơn: việc khối cha làm khi hộp con 
 | --- | --- | --- |
 | Lưu góc nhìn mới, đóng hộp rồi mở một căn và gõ: lưu xong thì trang chuyển đi, chữ mất | trang ở lại, có lời báo đã lưu | `page` |
 | Đang gõ hồ sơ căn mà lưu góc nhìn mới, hay xoá góc nhìn đang mở: trang chuyển đi, chữ mất, không được hỏi | hỏi «Bỏ thay đổi?» trước khi chuyển | `page` |
+| Xoá góc nhìn đang mở: trang đọc lại xong thì câu hỏi biến mất cùng chữ, dù chưa ai bấm gì | câu hỏi và chữ ở nguyên; «Ở lại» rồi trang đọc lại vì việc khác, chữ vẫn còn | `page` |
+| Góc nhìn đã xoá mà lưới còn giữ cách lọc của nó: câu báo nói «Bạn đang xem mọi căn» | câu báo chỉ nói góc nhìn không còn | `page` |
+| Đang lọc Bảng hàng theo trạng thái hay dự án, mở một căn và gõ: trang đọc lại (ghi xong một cuộc gọi, thêm ảnh) thì lưới dựng lại, chữ mất, không được hỏi, danh sách về đầu. Có sẵn trên `main` | chữ, bộ lọc và chỗ đang xem ở nguyên; đi sang địa chỉ khác thì lưới vẫn mở lại như địa chỉ ấy nói | `page`; E4 trên trình duyệt |
 | Hôm nay: lưu một cuộc gọi, đóng phiếu, lưu cuộc khác: căn đã gọi xong hiện lại, con trỏ nhảy chỗ | danh sách giữ đúng việc đã làm; con trỏ ở nguyên chỗ | `today` |
 | Gộp liên hệ, đóng hộp rồi mở hộp gộp khác: hộp sau bị đóng; gộp hỏng thì không ai báo | hộp sau ở lại; hỏng thì báo kèm tên liên hệ | `contacts` |
 | Trường riêng: đã lưu một tên, người khác đổi lại, mình gõ lại đúng tên cũ sau một lần hỏng: màn báo «đã lưu» mà không gửi | được gửi đi | `saving` |

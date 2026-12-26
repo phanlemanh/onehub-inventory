@@ -3,7 +3,13 @@
 with its own sentence. Run at the root of a clean copy that nobody else works in: it edits a file, runs one test file for
 the cases named, and puts the file back.
 
-    python3 -I _acceptance/canh-mot-khoi-mot-kieu/rang/faults.py [part of a name]
+    python3 -I _acceptance/canh-mot-khoi-mot-kieu/rang/faults.py [--fit] [part of a name]
+
+Every fault asked for is first checked against the code: one that no longer fits, or names a test file that is not there,
+stops the run before any test (exit 2). --fit stops after that check.
+
+The faults named «mouse · …» run a browser test and need this lane's Postgres, started first; DB_LANE and DB_PORT as in
+chay.sh. Without DB_PORT they are said to be skipped, and the run ends red when one of them was asked for by name.
 """
 import os
 import re
@@ -26,11 +32,17 @@ MODE = M + "listings/ui/record-parts/call-mode.tsx"
 UNIT = M + "listings/ui/unit-attributes-edit.tsx"
 CELL = M + "listings/ui/listing-cell-edit.tsx"
 LAYER = M + "company-config/ui/layer-dialogs.tsx"
+LAYER_CELL = M + "company-config/ui/layer-cell-edit.tsx"
 VIEWS = M + "listings/ui/save-view-buttons.tsx"
+VISIT = M + "listings/ui/grid-visit.tsx"
 VIEW_MENU = M + "listings/ui/saved-view-menu.tsx"
 TODAY = M + "workspace/ui/today-screen.tsx"
 ASSIGN = M + "company-config/ui/assign-project.tsx"
 KEEPER = M + "listings/ui/record-parts/keeper-change.tsx"
+PANEL = "src/components/candidate/record-panel.tsx"
+ERASE = M + "contacts/ui/erase-dialog.tsx"
+PRESS = "src/components/candidate/own-press.ts"
+MOUSE = "tests/e2e-db/xoa-bam-dup.spec.ts"
 
 # name (the row of the owner's table first), file, old text, new text, test file, cases (-t), a piece of the red sentence
 FAULTS = [
@@ -85,8 +97,7 @@ FAULTS = [
     ("6 someone else's change between is taken for one's own", CONTACTS, "edits.allOwn(row.id, base.version, ahead.row.version)", "true",
      T + "contacts.test.tsx", "saved from the record begun", ""),
     ("6 a price nobody typed is sent", CELL,
-     "    if (!typed && read.ok) return session.close(move);\n    setTried(true);\n    if (!read.ok) return;\n",
-     "    setTried(true);\n    if (!read.ok) return;\n", T + "undo.test.tsx", "nothing is sent", ""),
+     "    if (priceUnchanged(previous, read.value)) return session.close(move);\n", "", T + "undo.test.tsx", "", ""),
     ("- the box of a status that ends the listing opens empty", CELL, "if (ending && why !== undefined)", "if (ending && why === null)",
      T + "undo.test.tsx", "a box opened while", ""),
     ("- the status list of a phone changes under the finger", QUICK, "const status = pressedAt ?? now;", "const status = now;\n  void pressedAt;",
@@ -99,7 +110,7 @@ FAULTS = [
      T + "saving.test.tsx", "the options of a field", ""),
     ("1 the options take words while they are saved", LAYER, "readOnly={f.busy}", "readOnly={false}", T + "saving.test.tsx", "", ""),
     ("- a late refusal puts the refused words over theirs", LAYER,
-     "setTypedOptions((was) => was ?? { shown: shown.options, kept: kept.options, text: options });", "setOptions(options);",
+     "setTypedOptions(\n        (was) => was ?? { shown: shown.options, kept: kept.options, past, text: options },\n      );", "setOptions(options);",
      T + "saving.test.tsx", "answered while", "the late answer put the old words back"),
     ("- the turn of a save left behind writes in the edit open now", CONTACTS, "if (still()) {\n          setDraft",
      "if (still() || (true as boolean)) {\n          setDraft", T + "contacts.test.tsx", "left while it waits", "typing lost"),
@@ -110,6 +121,18 @@ FAULTS = [
      T + "page.test.tsx", "a new view", "asked to leave a unit"),
     ("- a view saved beside a unit that is typed in leaves it unasked", VIEWS, "leaveOpenRecord(() => router.push(savedViewHref(saved.id)))",
      "router.push(savedViewHref(saved.id))", T + "page.test.tsx", "saved beside a unit", "the words with it"),
+    ("- the page read again without the open view draws the grid anew, the question and the words with it", M + "listings/ui/inventory-grid.tsx",
+     "key={`${viewHere ?? \"\"}:", "key={`${openView?.id ?? \"\"}:", T + "page.test.tsx", "the open view removed", "the question went by itself"),
+    ("- the note of a removed view says every unit is shown while the grid keeps the view's filters", M + "listings/ui/missing-view.tsx",
+     "{here === null ? ", "{here === null || (true as boolean) ? ", T + "page.test.tsx", "the open view removed", "not every unit"),
+    ("- the page read again for a filter the grid wrote draws the grid anew, the words with it", VISIT, "      at === now.at && !(now.unread && !readFailed)\n",
+     "      (false as boolean)\n", T + "page.test.tsx", "the grid's own filters", "read again, the words went"),
+    ("- a person who goes to another address keeps the grid of before", VISIT, "      at === now.at && !(now.unread && !readFailed)\n",
+     "      (true as boolean)\n", T + "page.test.tsx", "the grid's own filters", "still the list of before"),
+    ("- an answer for a filter since written over draws the grid anew", VISIT, "    setState((s) => ((s.own.at(-1) ?? s.at) === next ? s : { ...s, own: [...s.own, next] }));",
+     "    void next;", T + "page.test.tsx", "come late", "read again, the words went"),
+    ("- a page opened on a failed read never shows its place", VISIT, " && !(now.unread && !readFailed)", "", T + "page.test.tsx",
+     "a read that failed", ""),
     ("- the open view removed beside a unit that is typed in leaves it unasked", VIEW_MENU, "leaveOpenRecord(() => router.push(\"/inventory\"))",
      "router.push(\"/inventory\")", T + "page.test.tsx", "the open view removed", "the words with it"),
     ("- Today puts back the list of the press", TODAY, "setQueue((q) => q && after(q));", "setQueue(queue && after(queue));",
@@ -136,28 +159,72 @@ FAULTS = [
      "the keeper of a unit", ""),
     ("- a keeper not changed says nothing once its box was left", KEEPER, "if (!still()) {", "if (!still() && (false as boolean)) {",
      T + "saving.test.tsx", "the keeper of a unit", ""),
+    ("- Enter in a cell nobody typed in sends nothing", CELL, "    if (priceUnchanged(previous, read.value)) return session.close(move);",
+     "    if (!typed || priceUnchanged(previous, read.value)) return session.close(move);", T + "undo.test.tsx", "", ""),
+    ("- leaving a cell nobody typed in writes over", CELL, "useSaveOnAway(() => (typed ? submit() : session.close()));",
+     "useSaveOnAway(() => submit());", T + "undo.test.tsx", "", ""),
+    ("- a spelling not saved is told to nobody", LAYER_CELL, "        notifyResult({\n          message: refusedLater(savedName(part, session.row, kept, layer), r.errors),\n        });",
+     "        void [notifyResult, refusedLater];", T + "cells.test.tsx", "a spelling's value", "nobody hears"),
+    ("press · «Bỏ thay đổi» of a record takes the second press", PANEL, "{...held}", "", T + "press.test.tsx", "of a record", "double click"),
+    ("press · «Bỏ thay đổi» of a form takes the second press", DIALOG, "onClick={discard} {...leaving.guard}", "onClick={discard}",
+     T + "press.test.tsx", "of a form", "double click"),
+    ("press · an erase takes the second press", ERASE, "      irreversible={`${seen.id}:${seen.version}`}\n", "", T + "press.test.tsx",
+     "erasing a person", "double click"),
+    ("press · a person edited meanwhile has no pause of their own", ERASE, "irreversible={`${seen.id}:${seen.version}`}", 'irreversible="erase"',
+     T + "press.test.tsx", "edited meanwhile", "nobody has read"),
+    ("press · a member goes with the second press", MEMBERS, "      irreversible={member.userId}\n", "", T + "press.test.tsx",
+     "taking a member out", "double click"),
+    ("press · «Dùng bản mới» of a contact takes the second press", CONTACTS, "{...own.guard}", "", T + "contacts.test.tsx", "double click",
+     "double click"),
+    ("press · «Dùng bản mới» of an owner takes the second press", OWNER, "{...own.guard}", "", T + "owner.test.tsx", "double click",
+     "double click"),
+    ("press · a submit button is sent by the browser all the same", PRESS, "          e.preventDefault();\n        },\n      },", "        },\n      },",
+     T + "press.test.tsx", "taking a member out", "double click"),
+    ("mouse · an erase takes the second press", ERASE, "      irreversible={`${seen.id}:${seen.version}`}\n", "", MOUSE, "", "nobody had read about"),
+    ("mouse · the next person has no pause of their own", ERASE, "irreversible={`${seen.id}:${seen.version}`}", 'irreversible="erase"',
+     MOUSE, "", "erased the next person too"),
 ]
 
 
 def run(test: str, cases: str) -> str:
     assert os.path.isfile(test), test
+    if test == MOUSE:
+        args = ["npx", "playwright", "test", "-c", "playwright.db.config.ts", "--project=360", "--project=1440", "--reporter=list", test]
+        done = subprocess.run(args, capture_output=True, text=True, env=dict(os.environ, NO_COLOR="1"))
+        return done.stdout + done.stderr
     args = ["npx", "vitest", "run", "--maxWorkers=1", "--coverage.enabled=false", test] + (["-t", cases] if cases else [])
     done = subprocess.run(args, capture_output=True, text=True, env=dict(os.environ, DATABASE_URL="", NO_COLOR="1"))
     return done.stdout + done.stderr
 
 
+def unfit(faults: list) -> list[str]:
+    """What keeps a fault from being put back: the words it replaces are not in the code, or its test file is not there."""
+    found = []
+    for name, file, old, new, test, _cases, _said in faults:
+        with open(file, encoding="utf-8") as f:
+            if old not in f.read():
+                found.append(f"NOFIT | {name} | {file}")
+        if old == new or not os.path.isfile(test):
+            found.append(f"NOFIT | {name} | {test}")
+    return found
+
+
 def main() -> int:
-    wanted = sys.argv[1] if len(sys.argv) > 1 else ""
+    args = [a for a in sys.argv[1:] if a != "--fit"]
+    wanted = args[0] if args else ""
+    faults = [f for f in FAULTS if wanted in f[0]]
+    wrong = unfit(faults) or ([] if faults else [f"NOFIT | no fault is named «{wanted}»"])
+    print("\n".join(wrong) if wrong else f"FIT  | {len(faults)} faults fit the code", flush=True)
+    if wrong or "--fit" in sys.argv:
+        return 2 if wrong else 0
     missed = 0
-    for name, file, old, new, test, cases, said in FAULTS:
-        if wanted not in name:
+    for name, file, old, new, test, cases, said in faults:
+        if test == MOUSE and not os.environ.get("DB_PORT"):
+            print(f"SKIP | {name} | needs this lane's Postgres: set DB_LANE and DB_PORT", flush=True)
+            missed += bool(wanted)
             continue
         with open(file, encoding="utf-8") as f:
             text = f.read()
-        if old not in text:
-            print(f"NOFIT | {name}", flush=True)
-            missed += 1
-            continue
         try:
             with open(file, "w", encoding="utf-8") as f:
                 f.write(text.replace(old, new))
@@ -166,10 +233,10 @@ def main() -> int:
             with open(file, "w", encoding="utf-8") as f:
                 f.write(text)
         red = re.findall(r"^\s*(?:Assertion|Type|Reference|Syntax)?Error: .*$", out, re.M)
-        pinned = [r.strip() for r in red if "AssertionError" in r and said in r]
-        count = re.search(r"Tests .*", out)
+        pinned = [r.strip() for r in red if (test == MOUSE or "AssertionError" in r) and said in r]
+        count = re.search(r"^\s*(?:Tests .*|\d+ failed)", out, re.M)
         missed += not pinned
-        print(f"{'RED ' if pinned else 'MISS'} | {name} | {count.group(0) if count else '-'} | {(pinned or red or ['-'])[0][:170]}", flush=True)
+        print(f"{'RED ' if pinned else 'MISS'} | {name} | {count.group(0).strip() if count else '-'} | {(pinned or red or ['-'])[0][:170]}", flush=True)
     return 1 if missed else 0
 
 

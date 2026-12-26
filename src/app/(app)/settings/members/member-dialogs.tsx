@@ -577,6 +577,7 @@ export function RemoveDialog({
       formError={error}
       refused={refusal.is || held}
       focusCancel
+      irreversible={member.userId}
     >
       <ul className="flex list-disc flex-col gap-2 ps-5 text-sm" data-slot="remove-points">
         {COPY.removePoints(member.name, labels.title, remove.adminLog, remove.unit).map((p) => (

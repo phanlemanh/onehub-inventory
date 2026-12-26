@@ -20,6 +20,7 @@ import {
   SOON,
 } from "./ket-ban-san";
 import { until } from "./zalo-san";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const GREETING = "Chào chị, em xin kết bạn ạ.";
 const COMES_HERE = "Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
@@ -89,7 +90,7 @@ test("the greeting of the inbox: Enter and «Thôi» send nothing", async ({ pag
   await greeting(page).press("Enter");
   await greeting(page).fill(GREETING);
   await press(here, "Thôi");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }).click();
+  await pressAnswer(page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }));
   await expect(greeting(page)).toHaveCount(0);
   expect(invitations(), "sent without a press on send").toEqual([]);
 });

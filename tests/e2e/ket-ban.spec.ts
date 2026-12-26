@@ -10,7 +10,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { label } from "../../src/modules/company-config";
 
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer } from "./dung-yen";
 import { doors as inboxDoors, type Said } from "./hop-thu-du-lieu";
 import {
   COLUMN,
@@ -407,7 +407,7 @@ test("a changed greeting is asked about before Escape drops it, and the record s
     // The keyboard comes back to the words one frame after the question is gone.
     await expect(box).toBeFocused();
     await page.keyboard.press("Escape");
-    await asked.getByRole("button", { name: "Bỏ thay đổi" }).click();
+    await pressAnswer(asked.getByRole("button", { name: "Bỏ thay đổi" }));
     await expect(box).toHaveCount(0);
     await expect(record(page, place)).toBeVisible();
     expect(got, place).toEqual([]);

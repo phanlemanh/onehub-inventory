@@ -255,7 +255,7 @@ component có sẵn của thư viện. Lệnh lấy mọi hàm nhận qua tham s
 | Nơi | Số lời gọi | Khối cha làm gì | Rời hộp rồi làm việc khác thì sao | Nhớ lần lưu cuối | Kết quả |
 | --- | --- | --- | --- | --- | --- |
 | Góc nhìn: lưu mới, đổi tên | 4 | đóng hộp, chuyển trang sang góc nhìn mới, đọc lại | trang vẫn chuyển, hồ sơ mở sau mất chữ | không cần: gửi trọn tên | **sai**, đã sửa: rời hộp thì trang ở lại; hộp còn mở mà hồ sơ có chữ thì hỏi trước; `page` |
-| Góc nhìn: xoá góc đang mở | 2 | chuyển trang về Bảng hàng | hồ sơ đang gõ mất chữ, không được hỏi | không | **sai**, đã sửa: hỏi trước; `page` |
+| Góc nhìn: xoá góc đang mở | 2 | chuyển trang về Bảng hàng | hồ sơ đang gõ mất chữ, không được hỏi | không | **sai**, đã sửa: hỏi trước, và trang đọc lại không còn góc ấy thì lưới giữ nguyên; `page` |
 | Danh sách Hôm nay, qua phiếu gọi | 5 | tính lại danh sách, dời con trỏ, đóng phiếu | danh sách quay về lúc bấm, căn vừa gọi xong hiện lại; con trỏ nhảy | có, theo số bản của căn | **sai**, đã sửa: tính trên danh sách đang có; con trỏ chỉ dời khi phiếu còn mở; `today` |
 | Liên hệ: gộp hai hồ sơ | 2 | đóng hộp, đọc lại | đóng luôn hộp gộp mở sau; hỏng thì không ai báo | không cần: máy chủ so số bản | **sai**, đã sửa cả hai; `contacts` |
 | Liên hệ: hồ sơ, ô tên, ghi chú | 13 | đọc lại; ô và phần sửa tự đóng đúng lần mở của mình | không đổi gì trên màn | có, theo số bản | đúng |
@@ -277,22 +277,64 @@ component có sẵn của thư viện. Lệnh lấy mọi hàm nhận qua tham s
 Đọc thêm ngoài lệnh: hẹn việc ở Hôm nay chỉ lưu qua phiếu gọi; Đã gửi chỉ đọc; hộp sao chép và chia sẻ (`copy-panel.tsx`) nhớ đúng lời nhắn
 của lúc chép, nên sửa lời nhắn thêm thì đóng vẫn hỏi. Hộp thư (ô viết, bộ đọc hội thoại) và hộp dán thêm căn do máy thứ hai đọc.
 
-Còn một đường chưa sửa: ở Tuỳ chỉnh sàn, Thành viên, Bàn giao và Nối dự án, lưu xong màn đọc lại danh sách; đúng lần đọc ấy mất mạng thì
-màn đổi sang câu báo lỗi, và hộp mở từ một dòng trong lúc đó đóng theo.
+Danh sách đọc lại hỏng thì hộp đang mở đóng theo, mất chữ đang gõ: có sẵn trên `main`, không sửa ở hàng này, chuyển hàng riêng
+`doc-lai-loi-giu-dong-cu`, chủ kho định tuyến.
 
 ### Cú thứ hai của lần bấm đúp trúng nút trong hộp hỏi
 
-Thêm ngày 26/12/2026, đọc mã ở `aff74fe73`; chưa đo trên trình duyệt. Dáng lỗi: cú bấm đầu làm hiện câu hỏi, cú thứ hai rơi vào nút của câu
-hỏi trước khi người dùng kịp đọc.
+Thêm ngày 26/12/2026. Dáng lỗi: cú bấm đầu làm hiện câu hỏi, cú thứ hai rơi vào nút của câu hỏi trước khi người dùng kịp đọc. Cách chặn là khoá
+chung `src/components/candidate/own-press.ts`: trong 0,6 giây từ lúc câu hỏi hiện ra, nút làm mất chữ không nhận cú bấm hay phím nào. Nút giữ chữ
+lại («Ở lại», «Thôi», «Giữ bản của tôi») nhận ngay.
 
 | Chỗ hiện câu hỏi | Nút làm mất chữ hay ghi ngay | Chặn cú thứ hai |
 | --- | --- | --- |
-| `src/components/candidate/record-panel.tsx`, `useLeaveAsk`: mọi phần sửa trong hồ sơ, ngăn gửi, tấm trên điện thoại | «Bỏ thay đổi» | chưa |
-| `src/components/candidate/form-dialog.tsx`, `discard-changes`: mọi hộp nhập dùng chung | «Bỏ thay đổi» | chưa |
-| `src/modules/listings/ui/record-parts/quick-edit.tsx`, `quick-edit-ask`: giá lệch nhiều, trên điện thoại | «Đổi giá», hiện đúng chỗ của «Lưu» vừa bấm | chưa; có sẵn trên `main` |
-| `src/modules/contacts/ui/contacts-grid.tsx`, `contact-conflict` | «Dùng bản mới», «Giữ bản của tôi» | chưa; có sẵn trên `main` |
-| `src/modules/contacts/ui/owner-part.tsx`, `owner-conflict` | hai nút như trên | chưa; có sẵn trên `main` |
-| `src/modules/listings/ui/listing-cell-edit.tsx`, `price-ask`: ô giá trên lưới | «Đổi giá» | không cần với phím: con trỏ đứng ở «Huỷ» |
-| `src/modules/company-config/ui/conflict-note.tsx` | hai nút như trên | có, 600 ms |
+| `record-panel.tsx`, `useLeaveAsk`: mọi phần sửa trong hồ sơ, ngăn gửi, tấm trên điện thoại | «Bỏ thay đổi» | có, sửa ở hàng này |
+| `form-dialog.tsx`, `discard-changes`: mọi hộp nhập dùng chung | «Bỏ thay đổi» | có, sửa ở hàng này |
+| `contacts-grid.tsx`, `contact-conflict` | «Dùng bản mới» | có, sửa ở hàng này; chặn cả ở mép nút trên điện thoại |
+| `owner-part.tsx`, `owner-conflict` | «Dùng bản mới» | có, sửa ở hàng này |
+| `quick-edit.tsx`, `quick-edit-ask`: giá lệch nhiều, trên điện thoại | «Đổi giá», hiện đúng chỗ của «Lưu» vừa bấm | chưa; hàng `cham-hai-lan-khong-doi-gia` sửa |
+| `listing-cell-edit.tsx`, `price-ask`: ô giá trên lưới | «Đổi giá» | không cần với phím: con trỏ đứng ở «Huỷ» |
+| `conflict-note.tsx` | hai nút của sửa chồng | có sẵn, 600 ms riêng; giữ nguyên vì bài đã ký của Thuế phí đo đúng cách chặn ấy |
 
-Cách chặn chung là `src/components/candidate/own-press.ts` (NQ-C AC-6), chưa vào nhánh này. Khi ghép thì nối vào năm chỗ đầu, không dựng cách thứ hai.
+Hộp có nút chính không lấy lại được và chạy ngay khi mở, nên cú thứ hai của lần bấm mở hộp là đủ để làm luôn việc ấy:
+
+| Hộp | Việc | Chặn cú thứ hai |
+| --- | --- | --- |
+| `erase-dialog.tsx`, «Xoá dữ liệu cá nhân» | xoá tên và số của một người | có; tính giờ lại khi hộp chuyển sang người kế hoặc khi tên trong hộp vừa đổi |
+| `member-dialogs.tsx`, gỡ thành viên | muốn lại thì phải mời lại | có |
+| Gộp liên hệ, bàn giao, chuyển nháp sang căn khác | phải chọn người hay căn trước | không cần: chưa chọn thì nút không làm gì |
+| Báo sai thông tin căn | phải gõ trước | không cần |
+| Khoá thành viên, đổi vai, đổi người giữ, hoàn tác bàn giao, dán ô, dán thêm căn, đặt tên góc nhìn, hộp Tuỳ chỉnh sàn | lấy lại được | không cần |
+| `use-change.tsx`, hộp xác nhận chung; `listing-cell-edit.tsx`, chuyển sang Đã bán, Đã cho thuê | xem bảng dưới | chưa; hàng riêng sau khi các hàng Zalo vào, chủ kho định tuyến |
+
+Hai hộp để lại cho hàng riêng, việc nào làm rồi lấy lại được (đọc mã, chưa bấm thử):
+
+| Việc | Làm rồi thì |
+| --- | --- |
+| Gỡ căn khỏi kho | không có đường lấy lại trên màn |
+| Xoá liên hệ | không có đường lấy lại; chỉ thêm mới được |
+| Xoá góc nhìn | không có đường lấy lại; phải lưu góc nhìn mới |
+| Ngừng dùng một mục ở Tuỳ chỉnh sàn | không có đường mở lại trên màn; giá trị đã có trên căn vẫn giữ |
+| Đã bán, Đã cho thuê | không có «Hoàn tác»; trạng thái này không lùi được |
+| Gỡ chủ nhà khỏi căn | ghi lại chủ nhà được, liên hệ vẫn còn |
+| Ngắt Zalo của sàn | nối lại được bằng quét mã |
+
+Đo trên `main` (`26e7b28ff`, bài đơn vị, ngày 26/12/2026): bấm ngay khi hộp «Xoá dữ liệu cá nhân» vừa mở thì yêu cầu xoá đi luôn; hộp vừa chuyển sang
+người kế thì cú bấm ấy xoá người kế. Hai lỗi có thật. Mép nút: nút của hộp này không nằm trong vùng chạm 44 px nối thêm nên không có đường ấy;
+chỗ duy nhất có là «Dùng bản mới» ở Liên hệ, và ca của nó bấm cả vào mép. Ca chuột thật ở 360 và 1440: `tests/e2e-db/xoa-bam-dup.spec.ts`.
+
+### Ô sửa và những hồ sơ đã ký nói về nó
+
+Đối chiếu ngày 26/12/2026, sau khi hai ca ở `tests/bang-hang-du-cot-nguoi-khac.test.tsx` đỏ trên bản ghép: một lần sửa của hàng này làm Enter ở ô
+chưa gõ thôi gửi, trái câu đã ký.
+
+| Ô | Hồ sơ đã ký nói gì | Hàng này |
+| --- | --- | --- |
+| Ô giá, ô cột riêng ở Bảng hàng, chưa gõ | `bang-hang-du-cot` Ngoài-1, `design/behaviors.md`: bấm ra ngoài thì đóng và không ghi, Enter và Tab giữ như cũ | trái, đã sửa: Enter và Tab gửi lại giá của mình khi lần trước lưu hỏng; giá mới hơn của người khác không bị ghi đè |
+| Ô ở Bảng hàng, đã gõ | `chuan-hoa-he-design` AC-7: bấm ra ngoài ghi như Enter, mỗi lần sửa ghi đúng một lần, Esc huỷ | khớp |
+| «Hoàn tác» ở Bảng hàng | `bang-hang-du-cot` AC-10: chỉ về một giá trị đã từng lưu | khớp; hàng này sửa thêm lúc hai lần lưu chồng nhau |
+| Ô và nút trạng thái | `khung-luoi-va-ngan-chi-tiet-3` AC-5; `design/behaviors.md`: ô tạm khoá thì nói lý do | khớp |
+| Ô tên ở Liên hệ | `lien-he-tren-luoi` AC-4: một yêu cầu mang phiên bản, «Hoàn tác» trả giá trị cũ | khớp; lưu hỏng thì ô về tên thật nên Enter không có gì để gửi lại |
+| Ô ở Tuỳ chỉnh sàn | `chuan-hoa-he-design-2` AC-8: Enter hoặc bấm ra ngoài ghi, Esc huỷ, bị từ chối thì khung ở lại với câu lỗi | khớp; đã rời ô rồi mới bị từ chối thì báo bằng tên ô |
+| Dán vào ô | `dan-tu-excel` AC-6 | khớp |
+| Phím trong danh sách của ô | `go-chu-khong-chon-nham` | khớp; ghép giữ cả hai phía |

@@ -4,18 +4,20 @@
 // the message of a send at 360 and 1440; at 1440 an owner being added while «Thêm căn» (by the keyboard) or «Ghi cuộc
 // gọi» is pressed. Each case: type, leave, each button of the question can be pressed, «Ở lại» keeps the words, leave
 // again, «Bỏ thay đổi» goes where the press was going, and nothing was written. A tenth test shows that the three write
-// counters count.
+// counters count. An eleventh, at 360 and 1440: the page read again for a filter the grid itself wrote keeps what is typed.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
+import { statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 import { OWNER_COPY } from "../../src/modules/contacts/ui/owner-copy";
+import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 import { COPY_COPY } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer } from "./dung-yen";
 import { panelOf, stripOf, tickShown } from "./gui-link-chon";
 import { isPhone, regionReady } from "./phone-list";
 import { pageReady } from "./sua-trang";
@@ -30,6 +32,7 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NAME = "[Tên] vừa gõ";
 // A little over the sample price (3,83 tỷ): a change past 20 % is asked about again before it is saved.
 const PRICE = "3,9 tỷ";
+const READ_AGAIN = "[Tên] trang đã đọc lại";
 const MESSAGE = "[Tên] gửi anh chị hai căn vừa xem";
 
 const slot = (page: Page, name: string) => page.locator(`[data-slot="${name}"]`);
@@ -263,7 +266,7 @@ test.describe("typed words are asked about before they are dropped (NQ-B)", () =
       await dungYen(page);
       await leave(page);
       await pressable(page);
-      await question(page).getByRole("button", { name: FRAME_COPY.discard.discard }).click();
+      await pressAnswer(question(page).getByRole("button", { name: FRAME_COPY.discard.discard }));
       await expect(question(page)).toHaveCount(0);
       await gone(page);
       expect(await written(), "a dropped edit was written").toEqual([]);
@@ -293,5 +296,71 @@ test.describe("typed words are asked about before they are dropped (NQ-B)", () =
     await page.route("**/api/v1/control", (route) => route.fulfill({ json: {} }));
     await page.evaluate(() => fetch("/api/v1/control", { method: "POST" }));
     expect(await written()).toEqual(["POST /api/v1/control"]);
+  });
+});
+
+test.describe("the page read again for the filter the grid wrote (NQ-B)", () => {
+  test("a status picked, a call logged, words typed while the page is read: the words and the list stay", async ({
+    page,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    await openRecord(page, ON_OFFER);
+    await closeRecord(page);
+    await expect(record(page)).toHaveCount(0);
+    await slot(page, "status-menu").filter({ visible: true }).first().click();
+    await page
+      .getByRole("menuitemradio", { name: new RegExp(`^${statusLabel("Active")}`) })
+      .click();
+    await expect(page).toHaveURL(/[?&]status=Active/);
+    await regionReady(page);
+    // The list is marked, so a list drawn anew is told from this one.
+    const region = page.locator('[data-slot="data-region"]').filter({ visible: true });
+    await region.evaluate((el) => void el.setAttribute("data-same-list", ""));
+
+    // The phone's sheet saves at the real door, which has no database here: it is answered as saved.
+    await page.route(`**/api/v1/listings/${ON_OFFER}`, (route) =>
+      route.fulfill({ json: { listing: { id: ON_OFFER, version: 2 } } }),
+    );
+    // The answer of the page read again waits until the words are typed: on a slow line it comes that late. It carries
+    // another title, so the case sees when the page has taken it.
+    let asked = 0;
+    let release = () => {};
+    const typed = new Promise<void>((ok) => (release = ok));
+    await page.route(/\/inventory\?.*_rsc=/, async (route) => {
+      if (route.request().headers()["next-router-prefetch"]) return route.continue();
+      asked++;
+      await typed;
+      const response = await route.fetch();
+      const body = (await response.text()).replaceAll(`"${label("Inventory")}"`, `"${READ_AGAIN}"`);
+      await route.fulfill({ response, body });
+    });
+    await page
+      .locator(`[data-record-open="${ON_OFFER}"]`)
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(record(page)).toHaveAttribute("data-record-id", ON_OFFER);
+    await dungYen(page);
+    await slot(page, "record-call-open").click();
+    await page.locator('[data-call-choice="keep"]').click();
+    if (isPhone(page))
+      await page.getByRole("dialog").last().getByRole("button", { name: CALL_COPY.save }).click();
+    else await slot(page, "call-save").click();
+    await expect.poll(() => asked, { message: "the page was not read again" }).toBeGreaterThan(0);
+
+    await slot(page, "record-owner")
+      .getByRole("button", { name: label("AddListingOwner") })
+      .click();
+    const name = slot(page, "owner-form").getByLabel(label("OwnerName"), { exact: true });
+    await name.fill(NAME);
+    release();
+    await expect(slot(page, "page-header").locator("h1")).toHaveText(READ_AGAIN);
+    await expect(name, "read again, the words went").toHaveValue(NAME, { timeout: 1000 });
+    await expect(region, "the list was drawn anew").toHaveAttribute("data-same-list", "");
+    await expect(page).toHaveURL(/[?&]status=Active/);
+    await expect(slot(page, "status-menu").filter({ visible: true }).first()).toHaveAttribute(
+      "data-lit",
+      "Active",
+    );
   });
 });

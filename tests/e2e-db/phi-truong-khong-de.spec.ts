@@ -38,6 +38,7 @@ import type { CompanyLayer } from "../../src/modules/company-config/layer-types"
 import { CONFLICT_COPY, LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { chupAnh, pageReady, suaTrang } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -374,7 +375,7 @@ test("field", async ({ browser }, info) => {
   await q.keyboard.press("Escape");
   const discard = q.locator('[data-slot="discard-changes"]');
   await expect(discard).toBeVisible();
-  await discard.getByRole("button", { name: FRAME_COPY.discard.discard }).click();
+  await pressAnswer(discard.getByRole("button", { name: FRAME_COPY.discard.discard }));
   await expect(dialog(q)).toHaveCount(0);
   await editField(q, id);
   await expect(options(q)).toHaveValue("Hồ\nPhố\nĐồi");

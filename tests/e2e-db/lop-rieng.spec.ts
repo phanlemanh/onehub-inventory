@@ -359,6 +359,10 @@ test.describe("lop rieng tren bang hang", () => {
         await api.patch("/api/v1/company-layer/fields/huong_view", { data: { kind: "text" } })
       ).status(),
     ).toBe(400);
+    // The list read again after the save closes an open «…»: wait for its new name first.
+    await expect(page.locator('tr:has([data-row-actions-for="huong_view"])')).toContainText(
+      "Hướng nhìn",
+    );
     await edit();
     await field.getByLabel("Tên trường").fill("Hướng view");
     await field.getByRole("button", { name: label("SaveCustomField"), exact: true }).click();

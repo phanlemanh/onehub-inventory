@@ -40,6 +40,7 @@ import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { untouchedTo, useOpenings, useSends, type Sends } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { RecordField } from "@/components/candidate/record-field";
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -715,6 +716,7 @@ function ContactDraftBody({
     why: FRAME_COPY.discard.why,
     confirm: w.discardDraft,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     // The draft ends as it is left, not once its fade is over: opened again at once, it starts empty.
     onLeave: () => {
       s.begin();
@@ -828,6 +830,7 @@ function ContactRecordBody({
         why: FRAME_COPY.discard.why,
         confirm: FRAME_COPY.discard.discard,
         stay: FRAME_COPY.discard.stay,
+        settle: true,
         onLeave: () => {
           s.begin();
           setEditing(false);
@@ -836,6 +839,8 @@ function ContactRecordBody({
     : null;
   useRecordLeave(leave);
   const { ask, dialog } = useRecordAsk();
+  // The press that saved is not the answer to what it brought up: the other version would take the typed words away.
+  const own = useOwnPress(s.conflict && `${s.conflict.latest.id}:${s.conflict.latest.version}`);
   const begin = async () => {
     // Pressed again, or left, while the numbers are on their way: only the last press opens the edit.
     s.begin();
@@ -939,19 +944,22 @@ function ContactRecordBody({
                   {C.conflict.keepMine}
                 </Button>
               </TouchTarget>
-              <TouchTarget phoneOnly>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    const latest = s.conflict!.latest;
-                    s.setConflict(null);
-                    setEditing(false);
-                    onSaved(latest);
-                  }}
-                >
-                  {C.conflict.useTheirs}
-                </Button>
-              </TouchTarget>
+              {/* Around the touch target, not in it: a press on its edge is handed to the button as a new one. */}
+              <span className="contents" {...own.guard}>
+                <TouchTarget phoneOnly>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const latest = s.conflict!.latest;
+                      s.setConflict(null);
+                      setEditing(false);
+                      onSaved(latest);
+                    }}
+                  >
+                    {C.conflict.useTheirs}
+                  </Button>
+                </TouchTarget>
+              </span>
             </div>
           </div>
         ) : null}

@@ -33,12 +33,14 @@ case "${1:-}" in
   dates) vt "$T/dates.test.ts" ;;
   debt) vt "$T/debt.test.ts" ;;
   repaired)
-    # AC-11: the eleven rows of the owner's table, on the drawn pages; row 7 also on Postgres.
-    have tests/db/du-an-cho-khop.db.test.ts
+    # AC-11: the eleven rows of the owner's table, on the drawn pages; row 7 also on Postgres. Then the second press of a
+    # double click: on the drawn boxes, and with a real mouse on the erase of a person.
+    have tests/db/du-an-cho-khop.db.test.ts tests/e2e-db/xoa-bam-dup.spec.ts
     vt "$T/saving.test.tsx" "$T/owner.test.tsx" "$T/undo.test.tsx" "$T/contacts.test.tsx" "$T/cells.test.tsx" "$T/page.test.tsx" \
-      "$T/free.test.ts" src/modules/contacts/ui/person-slots.test.tsx \
+      "$T/free.test.ts" "$T/press.test.tsx" src/modules/contacts/ui/person-slots.test.tsx \
       src/components/candidate/late-answer.test.tsx tests/form-dialog.test.tsx
     npx vitest run -c vitest.db.config.ts tests/db/du-an-cho-khop.db.test.ts -t "AC-5|NQ-B" --coverage.enabled=false --reporter=verbose
+    npx playwright test -c playwright.db.config.ts --project=360 --project=1440 --reporter=list tests/e2e-db/xoa-bam-dup.spec.ts
     ;;
   old)
     # The fourteen signed files of E12, then the count of what this row changed in the tests that were there before it.

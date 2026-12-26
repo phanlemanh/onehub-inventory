@@ -157,6 +157,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
         why: FRAME_COPY.discard.why,
         confirm: FRAME_COPY.discard.discard,
         stay: FRAME_COPY.discard.stay,
+        settle: true,
       },
     );
   const close = () => leave(onClose);

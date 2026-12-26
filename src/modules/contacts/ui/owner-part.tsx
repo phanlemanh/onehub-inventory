@@ -9,6 +9,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
 import { untouchedTo, useOpenings, useSends } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -282,6 +283,8 @@ function OwnerEditForm({
   onSave: () => void;
 }) {
   const base = useId();
+  // The press that saved is not the answer to what it brought up: the other version would take the typed words away.
+  const own = useOwnPress(conflict);
   return (
     <div data-slot="owner-edit" data-owner={edit.owner.id} className="flex flex-col gap-2">
       {conflict ? (
@@ -291,7 +294,7 @@ function OwnerEditForm({
             <Button variant="outline" size="sm" onClick={onKeepMine}>
               {CONTACTS_COPY.conflict.keepMine}
             </Button>
-            <Button size="sm" onClick={onUseTheirs}>
+            <Button size="sm" onClick={onUseTheirs} {...own.guard}>
               {CONTACTS_COPY.conflict.useTheirs}
             </Button>
           </div>
@@ -417,6 +420,7 @@ const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
   why: FRAME_COPY.discard.why,
   confirm: FRAME_COPY.discard.discard,
   stay: FRAME_COPY.discard.stay,
+  settle: true,
   onLeave,
 });
 
