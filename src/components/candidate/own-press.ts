@@ -16,6 +16,8 @@ import {
 
 /** Longer than a double click or a double tap takes, shorter than anyone needs to read a sentence. */
 export const OWN_PRESS_MS = 600;
+/** By the clock of the press itself: a page that was busy hears of it late. */
+export const pressTime = (press: Event) => press.timeStamp;
 
 export interface OwnPress {
   /** Told as something to read comes up that `asked` does not say: a button that stays, and now means something else. */
@@ -30,28 +32,49 @@ export interface OwnPress {
   };
 }
 
-/**
- * `asked`: what there is to read now, by any name that changes when it does. Each new one starts the time again, from when
- * it is drawn; the same one drawn again does not. Nothing, because the person typed or picked: the next press is a new one.
- * What is being typed is no part of the name, or every letter would start the time again.
- */
-export function useOwnPress(asked: string | boolean | null | undefined): OwnPress {
+/** When something was drawn. Not drawn yet, it was not read yet, however long the page takes to draw it. */
+function useDrawn() {
   const at = useRef(-Infinity);
   const frame = useRef(0);
-  /** When the press that is still down began: a finger's, a mouse's or Space's. */
-  const down = useRef<number | null>(null);
-  const press = useMemo<OwnPress>(() => {
-    const early = (began: number) => began - at.current < OWN_PRESS_MS;
-    // By the clock of the press itself: a page that was busy hears of it late.
-    const began = (e: { nativeEvent: Event }) => e.nativeEvent.timeStamp;
-    const key = (e: KeyboardEvent) => e.key === "Enter" && (e.repeat || early(began(e)));
-    return {
-      shown: () => {
-        // Not drawn yet, so not read yet, however long the page takes to draw it.
+  const drawn = useMemo(
+    () => ({
+      at,
+      forget: () => {
+        cancelAnimationFrame(frame.current);
+        at.current = -Infinity;
+      },
+      comes: () => {
         at.current = Infinity;
         cancelAnimationFrame(frame.current);
         frame.current = requestAnimationFrame(() => void (at.current = performance.now()));
       },
+    }),
+    [],
+  );
+  useLayoutEffect(() => () => cancelAnimationFrame(frame.current), []);
+  return drawn;
+}
+
+/**
+ * `asked`: what there is to read now, by any name that changes when it does. Each new one starts the time again, from when
+ * it is drawn; the same one drawn again does not. Nothing, because the person typed or picked: the next press is a new one.
+ * What is being typed is no part of the name, or every letter would start the time again.
+ * `here`: the button stands there. Away for a while, as nothing can be sent, it comes back where something else stood, by itself:
+ * the time starts then, whatever is asked, and typing neither ends it nor starts it again.
+ */
+export function useOwnPress(asked: string | boolean | null | undefined, here = true): OwnPress {
+  const words = useDrawn();
+  const button = useDrawn();
+  const away = useRef(false);
+  /** When the press that is still down began: a finger's, a mouse's or Space's. */
+  const down = useRef<number | null>(null);
+  const press = useMemo<OwnPress>(() => {
+    const early = (began: number) =>
+      began - Math.max(words.at.current, button.at.current) < OWN_PRESS_MS;
+    const began = (e: { nativeEvent: Event }) => pressTime(e.nativeEvent);
+    const key = (e: KeyboardEvent) => e.key === "Enter" && (e.repeat || early(began(e)));
+    return {
+      shown: words.comes,
       key,
       guard: {
         onPointerDownCapture: (e) => {
@@ -76,12 +99,11 @@ export function useOwnPress(asked: string | boolean | null | undefined): OwnPres
         },
       },
     };
-  }, []);
+  }, [words, button]);
+  useLayoutEffect(() => (asked ? words.comes() : words.forget()), [asked, words]);
   useLayoutEffect(() => {
-    if (asked) return press.shown();
-    cancelAnimationFrame(frame.current);
-    at.current = -Infinity;
-  }, [asked, press]);
-  useLayoutEffect(() => () => cancelAnimationFrame(frame.current), []);
+    if (here && away.current) button.comes();
+    away.current = !here;
+  }, [here, button]);
   return press;
 }

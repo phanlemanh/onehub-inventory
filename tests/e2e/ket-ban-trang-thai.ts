@@ -295,6 +295,31 @@ export const STATES: Record<string, State> = {
   },
 };
 
+/**
+ * What the inbox alone says of somebody looked up on another screen: there is no conversation with them, so it stands in
+ * their row, with the look of the inbox (ZL-2) beside it.
+ */
+export const ROW_ONLY: Record<string, Pick<State, "zalo" | "says" | "buttons">> = {
+  "not-found": {
+    zalo: "not-found",
+    says: ["Số này không có Zalo, hoặc người ấy chặn tìm bằng số."],
+    buttons: [LOOK],
+  },
+  "other-contact": {
+    zalo: "other-contact",
+    says: ["Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ."],
+    buttons: [LOOK],
+  },
+};
+/** Declared by a screen and measured by a test of its own, which is not a row of the table above. */
+export const ON_THEIR_OWN: Record<Place, string[]> = {
+  inventory: ["not-connected", "short-number"],
+  contacts: ["not-connected", "column", "not-owner"],
+  inbox: [],
+};
+/** Zalo may say these of anybody; the approved table has no row for them, and they are measured all the same. */
+export const NOT_IN_THE_TABLE = ["pending", "unknown"];
+
 /** The six words of the column, and the dash of somebody the person may not look up. */
 export const COLUMN = [
   "Chưa tìm",

@@ -169,3 +169,37 @@ it("Space pressed again at once, and held, is stopped as it comes up", async () 
   });
   expect(sent).not.toHaveBeenCalled();
 });
+it("a button that was away comes back: read again before it is pressed, also with words of one's own beside it", async () => {
+  function Comes({ here }: { here: boolean }) {
+    const [typed, setTyped] = useState("");
+    const press = useOwnPress(typed ? null : "A", here);
+    return (
+      <>
+        <Input aria-label="words" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <span {...press.guard}>
+          {here ? <Button onClick={() => sent(typed)}>send</Button> : null}
+        </span>
+      </>
+    );
+  }
+  const type = (value: string) =>
+    act(async () => void fireEvent.change(screen.getByLabelText("words"), { target: { value } }));
+  const { rerender } = render(<Comes here />);
+  await type("a");
+  await point();
+  expect(sent, "a button that never went away waits").toHaveBeenCalledOnce();
+  sent.mockReset();
+  rerender(<Comes here={false} />);
+  await pass(5_000);
+  rerender(<Comes here />);
+  await pass(100);
+  await point();
+  expect(sent, "sent by the press that was for what stood there").not.toHaveBeenCalled();
+  await type("ab");
+  await point();
+  expect(sent, "a letter typed gives the press away").not.toHaveBeenCalled();
+  await pass(OWN_PRESS_MS + FRAME_MS - 100);
+  await type("abc");
+  await point();
+  expect(sent, "a letter typed starts the time again").toHaveBeenCalledExactlyOnceWith("abc");
+});

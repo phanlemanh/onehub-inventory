@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 // Row ZL-4: the block of an owner where people meet it, in the real table, record and owner part, over a stand-in server.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Button } from "@/components/ui/button";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import {
   buildSampleContacts,
@@ -22,6 +23,7 @@ import {
   OwnerDoorProvider,
   sampleContactsDoor,
   useOwnerPart,
+  type ContactsDoor,
   type ContactsWords,
   type OwnerDoor,
   type OwnerWords,
@@ -61,6 +63,7 @@ beforeAll(() => {
 
 const label = (code: ConceptCode) => LABELS[code].pref;
 const { look: LOOK, invite: INVITE, send: SEND, cancel: CANCEL } = PERSON_COPY;
+const NOT_FRIEND = "Chưa kết bạn";
 let answers: Answers;
 let door: ReturnType<typeof doors>;
 const pass = (ms = 20) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -392,6 +395,58 @@ describe("the contacts", () => {
     ]);
     expect(cell(a.id)).toBe("Đã mời");
   });
+
+  it("the list is read again after an erase somebody else had done, and a number in it had changed: its person goes too", async () => {
+    const seed = structuredClone(sample);
+    const stand = sampleContactsDoor(seed, () => "new");
+    const door_: ContactsDoor = {
+      ...stand,
+      rows: () =>
+        stand
+          .rows()
+          .map((r) =>
+            changed && r.id === a.id ? { ...r, version: r.version + 1, phoneTail: "099" } : r,
+          ),
+      erase: async () => ({ kind: "refused", why: "erased" }),
+      refresh: async () => {
+        changed = true;
+        return { ok: true, due: null, beside: { offer: OFFER, relations: { [a.id]: view() } } };
+      },
+    };
+    let changed = false;
+    answers[`GET /relations/${a.id}`] = { offer: OFFER, relation: view() };
+    const ERASE = label("EraseContactPersonalData");
+    render(
+      <SessionRoles roles={["ListAgent", "TeamLead"]}>
+        <InboxDrafts owner="me">
+          <ZaloPeople people={{ offer: OFFER, relations: { [a.id]: NEVER } }}>
+            <ContactsGrid
+              door={door_}
+              words={{ ...WORDS, erase: ERASE, requestedOn: label("EraseRequestedOn") }}
+              state="ready"
+              title={WORDS.contact}
+              pageTitle={WORDS.contact}
+            />
+          </ZaloPeople>
+        </InboxDrafts>
+      </SessionRoles>,
+    );
+    await pass();
+    await open(a.id);
+    await press(LOOK, record());
+    await pass(500);
+    expect(record().textContent).toContain("[Tên] Z");
+    door.calls.length = 0;
+    await menuOf(row(b.id));
+    fireEvent.click(screen.getByRole("menuitem", { name: ERASE }));
+    await pass(500);
+    fireEvent.click(screen.getAllByRole("button", { name: ERASE }).at(-1)!);
+    await pass(1_000);
+    expect(changed, "the list was read again").toBe(true);
+    expect(record().textContent).toContain("099");
+    expect(record().textContent, "the old number's person").not.toContain("[Tên] Z");
+    expect(door.calls, "asked one by one").toEqual([]);
+  });
 });
 
 describe("the owner part", () => {
@@ -513,27 +568,147 @@ describe("the owner part", () => {
     expect(line().textContent).toContain(INVITE);
   });
 
-  it("another number written for an owner: who the old one belonged to goes with it, and nobody is looked up", async () => {
-    const x = { ...owner("x"), contactVersion: 1, inCharge: true };
-    answers["GET /relations/x"] = { offer: OFFER, relation: view() };
-    await show({ x: NEVER }, [x]);
-    await menuOf(line());
-    fireEvent.click(screen.getByRole("menuitem", { name: LOOK }));
-    await pass(500);
-    expect(line().textContent).toContain("[Tên] Z");
-    answers["GET /relations/x"] = { offer: OFFER, relation: NEVER };
-    door.calls.length = 0;
-    expect(await menuOf(line())).toContain(WORDS.edit);
-    fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit }));
-    await pass(500);
-    fireEvent.change(screen.getByDisplayValue("0900 000 001"), {
-      target: { value: "0900 000 099" },
+  it.each([
+    ["another number", "0900 000 099"],
+    // The page holds the last three digits alone: here it cannot see for itself that the number is another.
+    ["another number that ends in the same three", "0000 000 001"],
+  ])(
+    "%s written for an owner: who the old one belonged to goes with it, and nobody is looked up",
+    async (_what, number) => {
+      const x = { ...owner("x"), contactVersion: 1, inCharge: true };
+      answers["GET /relations/x"] = { offer: OFFER, relation: view() };
+      await show({ x: NEVER }, [x]);
+      await menuOf(line());
+      fireEvent.click(screen.getByRole("menuitem", { name: LOOK }));
+      await pass(500);
+      expect(line().textContent).toContain("[Tên] Z");
+      await press(INVITE, line());
+      write("Lời cho người cũ");
+      answers["GET /relations/x"] = { offer: OFFER, relation: NEVER };
+      door.calls.length = 0;
+      expect(await menuOf(line())).toContain(WORDS.edit);
+      fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit }));
+      await pass(500);
+      fireEvent.change(screen.getByDisplayValue("0900 000 001"), { target: { value: number } });
+      await press(OWNER_COPY.save);
+      await pass(500);
+      expect(line().textContent, "the old number's person").not.toContain("[Tên] Z");
+      expect(box(), "a greeting to the old number").toBeNull();
+      expect(within(line()).queryByRole("button", { name: INVITE })).toBeNull();
+      expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/x"]);
+    },
+  );
+
+  // AC-2: what is known of the old number's person never stands under the new number, however the change came to be seen.
+  describe("the number was changed while the record was closed", () => {
+    const X = { ...owner("x"), contactVersion: 1, inCharge: true };
+    const renumbered = { ...X, contactVersion: 2, phoneTail: "099" };
+    let now: OwnerRow;
+    let edited: () => object;
+    function Record() {
+      const [open, setOpen] = useState(true);
+      return (
+        <>
+          <Button onClick={() => setOpen(!open)}>record</Button>
+          {open ? <Part /> : null}
+        </>
+      );
+    }
+    const open = async (first: OwnerRow) => {
+      now = first;
+      // Our own server, as it is: what it knows of the old number is not of the new one.
+      answers["GET /relations/x"] = () => ({
+        offer: OFFER,
+        relation: now === renumbered ? NEVER : view(),
+      });
+      const of = {
+        list: async () => ({ mine: true, owners: [now] }),
+        contactPhones: async () => ({ kind: "shown", phones: ["0900000001"] }),
+        edit: async () => edited(),
+      } as unknown as OwnerDoor;
+      page(
+        { offer: OFFER, relations: { x: view() } },
+        <OwnerDoorProvider live={false} door={of} words={WORDS}>
+          <Record />
+        </OwnerDoorProvider>,
+      );
+      await pass();
+    };
+    const nobody = () => {
+      expect(line().textContent).toContain("099");
+      expect(line().textContent, "the old number's person").not.toContain(NOT_FRIEND);
+      expect(within(line()).queryByRole("button", { name: INVITE }), "invites them").toBeNull();
+      expect(door.to("POST /lookups/contact"), "looked up without a press").toHaveLength(0);
+    };
+
+    it("by this person, and the answer of the save was lost", async () => {
+      edited = () => {
+        now = renumbered;
+        return { kind: "refused", why: "offline" };
+      };
+      await open(X);
+      await menuOf(line());
+      fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit }));
+      await pass(500);
+      fireEvent.change(screen.getByDisplayValue("0900 000 001"), {
+        target: { value: "0900 000 099" },
+      });
+      await press(OWNER_COPY.save);
+      await press("record");
+      await press("record");
+      await pass(500);
+      nobody();
     });
-    await press(OWNER_COPY.save);
-    await pass(500);
-    expect(line().textContent, "the old number's person").not.toContain("[Tên] Z");
-    expect(within(line()).queryByRole("button", { name: INVITE })).toBeNull();
-    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/x"]);
+
+    it("by somebody else", async () => {
+      await open(X);
+      expect(line().textContent).toContain(NOT_FRIEND);
+      await press("record");
+      now = renumbered;
+      await press("record");
+      await pass(500);
+      nobody();
+    });
+
+    it("by somebody else, before the record was ever opened on this page", async () => {
+      await open(renumbered);
+      await pass(500);
+      nobody();
+    });
+
+    it("not said for a moment either, while our own server is asked", async () => {
+      let answer = (_: object) => {};
+      now = renumbered;
+      const held = open(renumbered);
+      answers["GET /relations/x"] = () => new Promise<object>((done) => (answer = done));
+      await held;
+      nobody();
+      // The lines below stay where they are while it is asked; nothing is said there, to anybody.
+      const room = line().querySelector('[data-slot="zalo-result"] > [aria-hidden]');
+      expect(room?.className).toContain("h-11");
+      expect(room?.textContent).toBe("");
+      answer({ offer: OFFER, relation: NEVER });
+      await pass(500);
+      nobody();
+    });
+
+    it("and nobody answers: the line says nothing of anybody", async () => {
+      const held = open(renumbered);
+      answers["GET /relations/x"] = 500;
+      await held;
+      await pass(500);
+      nobody();
+      expect(line().querySelector('[data-slot="zalo-result"]')!.className).toBe("hidden");
+      expect(await menuOf(line()), "they can still be looked up").toContain(LOOK);
+    });
+
+    it("the same number: what is known stands again, after one word of our own server", async () => {
+      await open(X);
+      await press("record");
+      await press("record");
+      expect(line().textContent).toContain(NOT_FRIEND);
+      expect(door.to("GET /relations/x")).toHaveLength(1);
+    });
   });
 
   it("nothing known of an owner: no room is taken under the line", async () => {

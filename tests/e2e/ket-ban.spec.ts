@@ -5,11 +5,16 @@
 // stays inside its record with a 60-character name; its buttons are 44 px on a phone; axe WCAG 2.2 AA in light and dark; the
 // keyboard alone looks up and invites; nothing is asked without a press (SP-3). The doors themselves are measured with a
 // database and the fake Zalo in tests/e2e-db/ket-ban-*.spec.ts.
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { label } from "../../src/modules/company-config";
+import { sampleZaloPeople } from "../../src/modules/messaging/sample";
+
+import { SHEET } from "../../tools/e2e_templates/settle";
 
 import { dungYen } from "./dung-yen";
 import { doors as inboxDoors, said, went, type Said } from "./hop-thu-du-lieu";
@@ -20,9 +25,12 @@ import {
   LONG_NAME,
   LOOK,
   NOT_FRIEND,
+  NOT_IN_THE_TABLE,
+  ON_THEIR_OWN,
   placesOf,
   press,
   readIn,
+  ROW_ONLY,
   SEND,
   SILENT,
   SILENT_PATH,
@@ -59,8 +67,9 @@ async function addOwner(part: Locator) {
 
 type Call = { door: string; body: unknown };
 /** The doors answer from the table; what was asked is kept, reads and writes alike. */
-async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call[]> {
+async function answer(page: Page, doors: Doors = {}, inbox?: Said, zalo = ""): Promise<Call[]> {
   const got: Call[] = [];
+  const met = new Set<string>();
   // The list and the conversation are read by themselves, all the time: the inbox's own doors, never the network.
   if (inbox) await inboxDoors(page, inbox);
   await page.route("**/api/v1/messaging/**", (route) => {
@@ -74,6 +83,15 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call
       return route.fallback();
     if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
     const door = `${request.method()} ${path}`;
+    // An owner the page has something to say of is asked about once as they are first drawn: our own server says the same.
+    const owner = /^GET \/relations\/(.+)$/.exec(door)?.[1];
+    if (owner && !met.has(owner)) {
+      met.add(owner);
+      const read = sampleZaloPeople(zalo, [owner]);
+      const relation = read?.relations?.[owner];
+      if (relation && relation.known !== "never")
+        return route.fulfill({ json: { offer: read!.offer, relation } });
+    }
     got.push({ door, body: request.method() === "GET" ? undefined : request.postDataJSON() });
     const said = doors[door] ?? doors[door.replace(/\/relations\/.*/, "/relations/*")] ?? 503;
     if (said === "never") return;
@@ -96,7 +114,8 @@ async function openInbox(page: Page, path: string, inbox: Said, doors?: Doors): 
 async function open(page: Page, place: Place, zalo: string, doors?: Doors): Promise<Call[]> {
   if (place === "inbox") return openInbox(page, SILENT_PATH, inboxIn({ zalo }), doors);
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  const got = await answer(page, doors);
+  // The table of the contacts is read with what is known of its people: nobody is asked about there.
+  const got = await answer(page, doors, undefined, place === "inventory" ? zalo : "");
   const state = zalo ? `&zalo=${zalo}` : "";
   await page.goto(
     place === "inventory"
@@ -187,6 +206,29 @@ const INBOX_BEGINS = "Chưa mời được: ";
 test("the inbox has words of its own in exactly two states", () => {
   const own = Object.entries(STATES).filter(([, s]) => s.lost || typeof s.inbox === "object");
   expect(own.map(([name]) => name).sort()).toEqual(["expired", "lost"]);
+});
+
+test("every state a screen declares is reached here, and what is reached beside them is named", () => {
+  const all = Object.entries(STATES).map(([name, state]) => ({ row: state.row ?? name, state }));
+  const reached = (place: Place) => [
+    ...all.filter(({ state }) => placesOf(state).includes(place)).map(({ row }) => row),
+    ...(place === "inbox" ? Object.keys(ROW_ONLY) : []),
+    ...ON_THEIR_OWN[place],
+  ];
+  const declared = (place: Place) =>
+    [
+      ...readFileSync(`design/screens/${place}.yaml`, "utf8").matchAll(/^ +- zalo-([a-z-]+)$/gm),
+    ].map(([, name]) => name!);
+  const places: Place[] = ["inventory", "contacts", "inbox"];
+  for (const place of places)
+    expect(
+      declared(place).filter((name) => !reached(place).includes(name)),
+      `${place}: declared and reached by no test`,
+    ).toEqual([]);
+  const known = places.flatMap(declared);
+  expect([...new Set(places.flatMap(reached))].filter((name) => !known.includes(name))).toEqual(
+    NOT_IN_THE_TABLE,
+  );
 });
 
 for (const [part, states] of PARTS.entries())
@@ -543,11 +585,13 @@ test("the row of the inbox: every state says what the conversation says, and «K
   page,
 }) => {
   test.setTimeout(180_000);
-  const { greeting: _greeting, ...states } = STATES;
-  for (const [name, state] of Object.entries(states)) {
-    // What is written is written in the conversation; the row is the way there.
-    if (state.then || !(state.inbox || state.lost)) continue;
+  // What is written is written in the conversation; the row is the way there.
+  const states = Object.entries(STATES).filter(
+    ([, state]) => !state.then && (state.inbox || state.lost),
+  );
+  for (const [name, state] of [...states, ...Object.entries<State>(ROW_ONLY)])
     await test.step(name, async () => {
+      await page.emulateMedia({ colorScheme: "light" });
       const { says, buttons } = readIn(state, "inbox");
       await openInbox(page, "/inbox", inboxIn(state));
       const row = await rowOf(page);
@@ -557,19 +601,22 @@ test("the row of the inbox: every state says what the conversation says, and «K
           .poll(words, `row ${name}: ${String(said)}`)
           [typeof said === "string" ? "toContain" : "toMatch"](said as string & RegExp);
       await expect(row.getByRole("button"), `row ${name}: buttons`).toHaveText(buttons);
-      const here = row.locator('[data-slot="zalo-result"]');
+      const here = name in ROW_ONLY ? row : row.locator('[data-slot="zalo-result"]');
       expect(await overflow(page, here), `row ${name}`).toEqual([]);
       if (phone(page)) expect(await short(here), `row ${name}: under 44 px`).toEqual([]);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(AXE_TAGS)
-        .include('[data-slot="fill-frame"]')
-        .analyze();
-      expect(
-        violations.map((v) => v.id),
-        `row ${name}`,
-      ).toEqual([]);
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await dungYen(page);
+        const { violations } = await new AxeBuilder({ page })
+          .withTags(AXE_TAGS)
+          .include('[data-slot="fill-frame"]')
+          .analyze();
+        expect(
+          violations.map((v) => v.id),
+          `row ${name}, ${colorScheme}`,
+        ).toEqual([]);
+      }
     });
-  }
 });
 
 test("someone unknown wrote and the owner has another number: it can be looked up beside «Kết bạn»", async ({
@@ -588,17 +635,11 @@ test("someone unknown wrote and the owner has another number: it can be looked u
 test("already looked up from another screen: the inbox says it at once, and asks nobody", async ({
   page,
 }) => {
-  for (const [zalo, says] of [
-    ["not-found", "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."],
-    [
-      "other-contact",
-      "Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.",
-    ],
-  ] as const) {
+  for (const { zalo, says, buttons } of Object.values(ROW_ONLY)) {
     const got = await openInbox(page, "/inbox", inboxIn({ zalo }));
     const row = await rowOf(page);
-    await expect(row).toContainText(says);
-    await expect(row.getByRole("button")).toHaveText([LOOK]);
+    await expect(row).toContainText(says[0]!);
+    await expect(row.getByRole("button")).toHaveText(buttons);
     expect(got, `${zalo}: a lookup without a press`).toEqual([]);
   }
 });
@@ -688,10 +729,12 @@ const FROM: Record<string, (page: Page) => Promise<[Call[], Locator]>> = {
     await open(page, "contacts", "found-before", INVITED),
     block(page, "contacts"),
   ],
-  "a conversation": async (page) => [
-    await open(page, "inbox", "found-before", INVITED),
-    block(page, "inbox"),
-  ],
+  "a conversation": async (page) => {
+    const all = inboxIn({ zalo: "found-before" });
+    // On a phone the units of the owner open over the conversation.
+    all.talks[SILENT.contactId]!.keptUnits = all.talks["c1"]!.keptUnits;
+    return [await openInbox(page, SILENT_PATH, all, INVITED), block(page, "inbox")];
+  },
   "the list of the inbox": async (page) => [
     await openInbox(page, "/inbox", inboxIn({ zalo: "found-before" }), INVITED),
     await rowOf(page),
@@ -882,6 +925,182 @@ test("the units of a conversation put away by a double press beside them: «Gử
   await expect.poll(() => posts, "a press of its own").toEqual([LEFT]);
 });
 
+// Whatever can stand over a button that sends, times each of the three buttons. It is put away by a press beside it, and the
+// second press of a double one lands on the button that was behind it. Everything here is outside the inbox and the greeting:
+// what they themselves put away is above. No place is left out by accident: the reasons stand beside `onlyOnPhones` and `NOT`.
+const SENDS = {
+  "«Gửi lời mời» of a unit": (page: Page) => begunGreeting(page, "a unit"),
+  "«Gửi lời mời» of a contact": (page: Page) => begunGreeting(page, "a contact"),
+  "«Gửi lời mời» of a conversation": (page: Page) => begunGreeting(page, "a conversation"),
+  "«Gửi»": async (page: Page): Promise<Ready> => {
+    const posts = await leftWords(page);
+    await rowIn(page, "t1").click();
+    // Words just written: nothing in the box itself waits.
+    await boxOf(page).fill(`${LEFT} ạ`);
+    return [() => posts, page.getByRole("button", { name: "Gửi", exact: true })];
+  },
+  "«Gửi lại»": async (page: Page): Promise<Ready> => {
+    const posts = await leftWords(
+      page,
+      said(({ talks }) => (talks["c1"]!.entries = [went(1, "Dạ còn ạ", 5, failed)])),
+    );
+    await rowIn(page, "t1").click();
+    return [() => posts, page.getByRole("button", { name: "Gửi lại", exact: true })];
+  },
+};
+/** What went out so far, and the button that sends. */
+type Ready = [() => unknown[], Locator];
+/** A greeting in words of one's own: nothing in its box waits. */
+async function begunGreeting(page: Page, from: string): Promise<Ready> {
+  const [got, here] = await FROM[from]!(page);
+  await press(here, INVITE);
+  await greetingOf(page).fill("Em chào chị");
+  return [() => sent(got), page.getByRole("button", { name: SEND, exact: true })];
+}
+/** Opens it, and says what it is and where a press beside it closes it. */
+const OVER: Record<string, (page: Page) => Promise<[Locator, Point]>> = {
+  "the search": async (page) => {
+    await expect(page.locator('[data-slot="unit-jump"][data-ready]')).toHaveCount(1);
+    await page.keyboard.press("Control+k");
+    return [page.locator('[data-slot="unit-jump-palette"]'), { x: 6, y: height(page) - 6 }];
+  },
+  "the question about a greeting": async (page) => {
+    await page.getByRole("button", { name: "Thôi", exact: true }).click();
+    return [page.locator('[data-slot="record-leave-drop"]'), { x: 6, y: height(page) - 6 }];
+  },
+  "the navigation of a phone": async (page) => {
+    // By its key: the button and the wait of `openSheet` are for the tests of the sheet itself.
+    await page.keyboard.press("Control+b");
+    return [page.locator(SHEET), { x: width(page) - 6, y: height(page) / 2 }];
+  },
+  "the units of the owner": async (page) => {
+    await page.locator('[data-slot="unit-strip"] button').first().click();
+    return [page.locator('[data-slot="sheet-content"]'), { x: 6, y: height(page) / 2 }];
+  },
+  "a menu": async (page) => {
+    await page.locator('button[aria-haspopup="menu"]:visible').first().click();
+    return [page.getByRole("menu"), { x: width(page) / 2, y: height(page) - 6 }];
+  },
+};
+const height = (page: Page) => page.viewportSize()?.height ?? 0;
+const onlyOnPhones = ["the navigation of a phone", "the units of the owner"];
+/** What cannot stand over what: a record covers the frame of a phone, and the question is asked by the greeting alone. */
+const NOT = (over: string, button: string) =>
+  (over === "the question about a greeting" && !button.includes("lời mời")) ||
+  (onlyOnPhones.includes(over) && /unit|contact/.test(button));
+for (const over of Object.keys(OVER))
+  for (const [button, ready] of Object.entries(SENDS))
+    if (!NOT(over, button))
+      test(`${over} put away by a double press beside it, over ${button}: nothing goes`, async ({
+        page,
+      }) => {
+        test.skip(onlyOnPhones.includes(over) && !phone(page), "it stands beside, not over");
+        test.skip(over === "a menu" && phone(page), "the menus of the frame are in its navigation");
+        const [went, send] = await ready(page);
+        await expect(send).toBeVisible();
+        const words = await send.innerText();
+        await dungYen(page);
+        const own = await pointOf(send);
+        const [top, beside] = await OVER[over]!(page);
+        await expect(top).toBeVisible();
+        await dungYen(page);
+        await page.waitForTimeout(OWN_PRESS_MS);
+        // Where the button really is, unless that place is covered for good, or not covered at all: a press on a button in
+        // plain sight is meant for it.
+        const behind = await top.evaluate((el, { x, y }) => {
+          const popup = el.closest('[role="dialog"], [role="alertdialog"], [role="menu"]') ?? el;
+          const there = document.elementFromPoint(x, y);
+          return !popup.contains(there) && !there?.closest('[data-slot="touch-target"], button');
+        }, own);
+        const point = behind ? own : beside;
+        await holdClock(page);
+        await page.mouse.click(point.x, point.y);
+        await page.clock.runFor(200);
+        await expect(top, "the scene: the first press puts it away").toHaveCount(0);
+        if (!behind)
+          expect(await layUnder(send, point), "the second press would land elsewhere").toBe(words);
+        await secondClick(page);
+        await page.clock.runFor(200);
+        expect(went(), "sent by the press that put away what stood over it").toEqual([]);
+        await page.waitForTimeout(200);
+        expect(went(), "sent by the press that put away what stood over it").toEqual([]);
+        await page.clock.runFor(OWN_PRESS_MS);
+        await page.mouse.click(point.x, point.y);
+        await expect.poll(() => went().length, "a press of its own").toBe(1);
+      });
+
+test("a notice with a button stands outside the frame: «Hoàn tác» pressed twice over «Gửi lời mời» sends nothing", async ({
+  page,
+}) => {
+  test.skip(
+    width(page) !== 1440,
+    "a name is changed in its cell on the desktop; the press is the same",
+  );
+  const got = await open(page, "contacts", "found-before", INVITED);
+  await press(block(page, "contacts"), INVITE);
+  await greetingOf(page).fill("Em chào chị");
+  await holdClock(page);
+  // The notices of the product are drawn by the root of the page; this one is put there as it draws them.
+  const undo = page.locator("[data-sonner-toast] button");
+  await suaTrang(page, () => {
+    const li = document.createElement("li");
+    li.dataset.sonnerToast = "";
+    li.style.cssText = "position:fixed;left:40%;bottom:24px;z-index:9999";
+    li.innerHTML = "<button>Hoàn tác</button>";
+    li.firstElementChild!.addEventListener("click", () => li.remove());
+    document.body.append(li);
+  });
+  const point = await pointOf(undo);
+  await page.mouse.click(point.x, point.y);
+  await expect(undo).toHaveCount(0);
+  const send = page.getByRole("button", { name: SEND, exact: true });
+  expect(await layUnder(send, point), "the second press would land elsewhere").toBe(SEND);
+  await page.clock.runFor(80);
+  await secondClick(page);
+  await page.clock.runFor(200);
+  await nothingGoes(page, () => sent(got), "sent by the press that undid something else");
+  await page.clock.runFor(OWN_PRESS_MS);
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(() => sent(got).length, "a press of its own").toBe(1);
+});
+
+test("the connection comes back as «Thôi» is pressed: «Gửi lời mời» is there now, and one press sends nothing", async ({
+  page,
+}) => {
+  const all = inboxIn({ zalo: "found-before" });
+  const got = await openInbox(page, SILENT_PATH, all, INVITED);
+  const here = block(page, "inbox");
+  await press(here, INVITE);
+  await greetingOf(page).fill("Em chào chị");
+  await dungYen(page);
+  await holdClock(page);
+  const send = here.getByRole("button", { name: SEND, exact: true });
+  const offered = async (there: boolean) =>
+    expect(async () => {
+      await page.clock.runFor(250);
+      await expect(send).toHaveCount(there ? 1 : 0, { timeout: 1 });
+    }).toPass({ intervals: [20] });
+  const back = structuredClone(all);
+  Object.assign(all, inboxIn({ zalo: "found-before", lost: true }));
+  await offered(false);
+  const point = await pointOf(here.getByRole("button", { name: "Thôi", exact: true }));
+  Object.assign(all, back);
+  await offered(true);
+  const there = await suaTrang(
+    page,
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.textContent,
+    point,
+  );
+  expect(there, "the scene: it comes back where «Thôi» was").toBe(SEND);
+  await page.clock.runFor(100);
+  await page.mouse.click(point.x, point.y);
+  await page.clock.runFor(200);
+  await nothingGoes(page, () => sent(got), "sent by the press that was for «Thôi»");
+  await page.clock.runFor(OWN_PRESS_MS);
+  await page.mouse.click(point.x, point.y);
+  await expect.poll(() => sent(got).length, "a press of its own").toBe(1);
+});
+
 test("«Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own", async ({
   page,
 }) => {
@@ -932,6 +1151,8 @@ test("«Thôi» pressed twice with words of one's own: they are not dropped", as
   await secondClick(page);
   await page.clock.runFor(OWN_PRESS_MS - 100);
   await expect(drop, "answered by the press that asked").toBeVisible();
+  // The question may still be on its way out: the words themselves have to be there.
+  await expect(greetingOf(page), "answered by the press that asked").toHaveValue("Em chào chị");
   await page.clock.runFor(100);
   await page.mouse.click(point.x, point.y);
   await page.clock.runFor(500);

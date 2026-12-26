@@ -40,7 +40,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 import { CONTACTS_COPY } from "./contacts-copy";
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
 import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
-import { tellEdited, usePersonSlots } from "./person-slots";
+import { usePersonSlots, useTellDrawn } from "./person-slots";
 
 type Read = "loading" | "failed" | OwnersRead;
 type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
@@ -424,6 +424,10 @@ const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
   onLeave,
 });
 
+/** The numbers of an owner as they were revealed, and which owner that was: another version may have other numbers. */
+type Revealed = { of: string; phones: readonly string[] };
+const versionOf = (o: OwnerRow) => `${o.contactVersion ?? ""} ${o.phoneTail ?? ""}`;
+
 const drawnOf = (o: OwnerRow) => ({
   id: o.contactId,
   version: o.contactVersion,
@@ -451,7 +455,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // A role with no scope at all never asks; a role with own scope asks, and the server says whether it keeps the unit.
   const mayAsk = permitted("viewOwnerPhone", true);
   const [read, setRead] = useState<Read | "forbidden">("loading");
-  const [shown, setShown] = useState<Record<string, readonly string[]>>({});
+  const [shown, setShown] = useState<Record<string, Revealed>>({});
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<{ fullName?: string; phone?: string }>({});
   const [problem, setProblem] = useState<string | null>(null);
@@ -466,8 +470,6 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // The version saved meanwhile waits here: the edit takes it only when «Giữ bản của tôi» is chosen (S4-r8 t1).
   const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
   const [editProblem, setEditProblem] = useState<string | null>(null);
-  /** The owners as they were last read, to see which were edited since. */
-  const drawn = useRef<ReturnType<typeof drawnOf>[]>([]);
   const addButton = useRef<HTMLButtonElement>(null);
   const base = useId();
   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
@@ -535,16 +537,14 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   useRecordLeave(draft || edit ? bothLeave : null);
   const { ask, dialog } = useRecordAsk();
 
+  // The page read what it knows of them before the owners were read here: somebody may have been edited in between.
+  useTellDrawn(typeof read === "object" ? read.owners : null, drawnOf, false);
+
   // A reload (after a save, a removal or «Thử lại») keeps what is drawn until the answer comes: going back to "loading"
   // would unmount the whole part for a role with own scope, losing focus and the confirm dialog of a removal.
   const load = useCallback(
     async (d: OwnerDoor) => {
       const got = await d.list(listingId);
-      if (got && got !== "forbidden") {
-        const now = got.owners.map(drawnOf);
-        tellEdited(slots, drawn.current, now);
-        drawn.current = now;
-      }
       if (got === "forbidden") {
         // What the server showed leaves the screen; what the person typed stays to be read, though it cannot be saved.
         const [typedDraft, typedEdit] = [draftNow.current, editNow.current];
@@ -563,7 +563,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       setRead(got === null ? "failed" : got);
       return got;
     },
-    [listingId, slots], // eslint-disable-line react-hooks/exhaustive-deps -- closeDraft and closeEdit only set state, and the words do not change while the page is open
+    [listingId], // eslint-disable-line react-hooks/exhaustive-deps -- closeDraft and closeEdit only set state, and the words do not change while the page is open
   );
 
   useEffect(() => {
@@ -571,9 +571,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     if (!door || !mayAsk) return;
     let gone = false;
     void door.list(listingId).then((got) => {
-      if (gone) return;
-      if (got && got !== "forbidden") drawn.current = got.owners.map(drawnOf);
-      setRead(got === null ? "failed" : got);
+      if (!gone) setRead(got === null ? "failed" : got);
     });
     return () => {
       gone = true;
@@ -609,7 +607,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
 
   const reveal = async (owner: OwnerRow) => {
     const got = await door.reveal(listingId, owner.id);
-    if (got.kind === "shown") setShown((s) => ({ ...s, [owner.id]: got.phones }));
+    if (got.kind === "shown")
+      setShown((s) => ({ ...s, [owner.id]: { of: versionOf(owner), phones: got.phones } }));
     else if (!(await wasErased(owner, got.why)))
       notifyResult({ message: C.refused(got.why, words.unit) });
   };
@@ -849,7 +848,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
                 words={words}
                 mine={mine}
                 later={i > 0}
-                shown={shown[o.id]}
+                // Masked again once the owner is read at another version: the number revealed may be the one replaced.
+                shown={shown[o.id]?.of === versionOf(o) ? shown[o.id]!.phones : undefined}
                 onReveal={() => void reveal(o)}
                 // Asked before the numbers are revealed; it takes the place of whatever is typed in either box.
                 onEdit={mayEdit(o) ? () => ask(() => void beginEdit(o), bothLeave) : null}

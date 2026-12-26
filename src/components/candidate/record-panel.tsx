@@ -961,7 +961,8 @@ export function RecordPanel({
               previous={previous}
               next={next}
               onNavigate={(id) => id !== null && walk(id)}
-              actions={view?.actions}
+              // What the head's «…» opens is nested in this one too (row NQ-B).
+              actions={<InDialog value>{view?.actions}</InDialog>}
               close={
                 <Button
                   variant="ghost"

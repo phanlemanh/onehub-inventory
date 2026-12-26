@@ -9,7 +9,6 @@ import { cn } from "cn";
 
 import { PaneSheet } from "@/components/candidate/pane-sheet";
 import { PaneState, PaneWaiting } from "@/components/candidate/pane-state";
-import { useSecondPress } from "@/components/candidate/second-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FillFrame } from "@/components/templates/fill-frame";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -42,9 +41,9 @@ const WIDE = "(min-width: 80rem)";
 
 /** With other drafts there is another person, another company, or nobody: nothing of the screen before stays. */
 export function InboxScreen() {
-  // Around all of it, the sheet of units too: put away, it leaves the conversation under the finger.
+  // Around all of it: «Gửi», «Gửi lại», and what is pressed on the way to them (second-press.ts).
   return (
-    <div className="contents" {...useSecondPress()}>
+    <div className="contents" data-sends-out>
       <Inbox key={useDrafts().id} />
     </div>
   );
@@ -55,7 +54,7 @@ function Inbox() {
   const named = useSearchParams().get("conversation");
   const feed = useInbox(contact, named);
   const { inbox, conversation, problem } = feed;
-  const lookups = useLookups(feed.find);
+  const lookups = useLookups(feed.find, inbox?.owners);
   const now = useNow();
   const [unitsOpen, setUnitsOpen] = useState(true);
   /** The conversation whose units are open over it. */

@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
 import { LABELS } from "@/generated/labels";
@@ -174,6 +175,7 @@ const open = async (path = "/inbox") => {
   address.path = path;
   render(
     <InboxDrafts owner="a">
+      <SecondPress />
       <ScreenBanner />
       <InboxScreen />
     </InboxDrafts>,

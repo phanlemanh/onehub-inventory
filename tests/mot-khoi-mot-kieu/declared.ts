@@ -39,12 +39,6 @@ export const REASONS: readonly {
     what,
     why: SHARED,
   })),
-  {
-    check: "free",
-    file: "src/app/(app)/settings/members/member-dialogs.tsx",
-    what: "RolePicker roles",
-    why: "a member's roles can still be ticked while they are saved: another row changes this dialog and holds it there",
-  },
   { check: "typed", file: LOGIN, what: "code", why: "sign-in: a one-time code" },
   { check: "typed", file: LOGIN, what: "email", why: "sign-in: nothing to close" },
   {

@@ -1,0 +1,100 @@
+
+ RUN  v5.1.0 /private/tmp/claude-501/s/206621007630/scratchpad/ghep3
+
+
+ Test Files  2 passed (2)
+      Tests  109 passed (109)
+   Start at  21:35:27
+   Duration  596.55s (tests 100%)
+
+
+Running 19 tests using 1 worker
+
+  ✓   1 [1440] › tests/e2e-db/ket-ban-cung-luc.spec.ts:30:3 › both send at the same moment, times 1 to 4 of twenty: one invitation each time, and both screens read the same mark (1.0m)
+  ✓   2 [1440] › tests/e2e-db/ket-ban-cung-luc.spec.ts:30:3 › both send at the same moment, times 5 to 8 of twenty: one invitation each time, and both screens read the same mark (1.0m)
+  ✓   3 [1440] › tests/e2e-db/ket-ban-cung-luc.spec.ts:30:3 › both send at the same moment, times 9 to 12 of twenty: one invitation each time, and both screens read the same mark (1.0m)
+  ✓   4 [1440] › tests/e2e-db/ket-ban-cung-luc.spec.ts:30:3 › both send at the same moment, times 13 to 16 of twenty: one invitation each time, and both screens read the same mark (1.0m)
+  ✓   5 [1440] › tests/e2e-db/ket-ban-cung-luc.spec.ts:30:3 › both send at the same moment, times 17 to 20 of twenty: one invitation each time, and both screens read the same mark (1.0m)
+  ✓   6 [1440] › tests/e2e-db/ket-ban-da-moi.spec.ts:30:1 › A invited: A and B read the same mark with the day and A's name, on both screens, and nobody looks up again (12.9s)
+  ✓   7 [1440] › tests/e2e-db/ket-ban-da-moi.spec.ts:60:1 › A and B send at the same moment, one on each screen: one invitation, and both read who sent it (11.6s)
+  ✓   8 [1440] › tests/e2e-db/ket-ban-da-moi.spec.ts:81:1 › the number changes: the mark goes, the old person cannot be invited, and the new number leads to the new person (15.2s)
+  ✓   9 [1440] › tests/e2e-db/ket-ban-da-moi.spec.ts:124:1 › the number was mistyped, looked up and invited, then put right and wrong again: the right person is found, and the mark comes back with the old number (12.7s)
+  ✓  10 [1440] › tests/e2e-db/ket-ban-da-moi.spec.ts:145:1 › A closes the page before the end is known, and B reads each of the three ends (23.3s)
+  ✓  11 [1440] › tests/e2e-db/ket-ban-da-moi.spec.ts:178:1 › the brokerage's own number changes: the old mark locks nobody, and connecting the old number brings it back (1.0m)
+  ✓  12 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:60:1 › looked up from the inbox: whether they are friends is said, a friend is not invited, no name of Zalo is shown (10.5s)
+  ✓  13 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:84:1 › the greeting of the inbox: Enter and «Thôi» send nothing (7.5s)
+  ✓  14 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:99:1 › the greeting of the inbox: a double press on send sends one invitation with those words (9.1s)
+  ✓  15 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:113:1 › the three places: one sentence in the box, a double press on «Kết bạn» sends nothing, and the words arrive letter for letter (18.9s)
+  ✓  16 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:159:1 › a greeting begun and left for the list: «Kết bạn» goes back to the same words, and nothing was sent (6.8s)
+  ✓  17 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:172:1 › invited on a unit: the one who did and a colleague read the same mark in the inbox, and nobody looks up again (12.7s)
+  ✓  18 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:199:1 › the other ends: nobody found is said at once, an unclear one is looked up before it is sent again, a lost connection takes the button (37.5s)
+  ✓  19 [1440] › tests/e2e-db/ket-ban-hop-thu.spec.ts:236:1 › the owner writes while the greeting is written: the conversation is theirs, the words are there to copy, nothing was sent (10.5s)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+
+  Slow test file: [1440] › tests/e2e-db/ket-ban-cung-luc.spec.ts (5.1m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  19 passed (9.5m)
+gac-hydration: 0 canh bao
+E4 a friend is forgotten when Zalo does not say: red with «a friend is forgotten when Zalo does not say»
+    AssertionError: a friend is forgotten when Zalo does not say: expected { …(14) } to deeply equal { …(14) }
+    - Expected
+    + Received
+    -   "relation": "friend",
+    +   "relation": "unknown",
+E4 what an invitation said of a friend is forgotten: red with «a friend is forgotten when Zalo does not say»
+    AssertionError: a friend is forgotten when Zalo does not say: expected { …(14) } to match object { relation: 'friend' }
+    - Expected
+    + Received
+    -   "relation": "friend",
+    +   "relation": "unknown",
+E4 whatever was known stays when Zalo does not say: red with «holds an owner for ever»
+    AssertionError: holds an owner for ever: expected { …(14) } to match object { relation: 'unknown' }
+    - Expected
+    + Received
+    -   "relation": "unknown",
+    +   "relation": "none",
+E4 the database no longer holds a second invitation: red with «two invitations»
+    AssertionError: two invitations: expected [ 'placed', 'placed' ] to deeply equal [ 'asked', 'placed' ]
+    - Expected
+    + Received
+    -   "asked",
+    +   "placed",
+E4 the database no longer holds a second invitation, seen from two screens: red with «two invitations»
+    Error: two invitations
+    - Expected  - 0
+    + Received  + 1
+    +   "nguoi-12",
+E4 the person behind the old number stays: red with «sent to the old number»
+    AssertionError: sent to the old number: expected { Object (taskId) } to deeply equal { why: 'number-changed' }
+    - Expected
+    + Received
+    -   "why": "number-changed",
+    +   "taskId": "81aeae7a-d69a-478d-838f-71697725bedf",
+E4 a merge leaves the conversation and its mark behind: red with «mark lost in merge»
+    AssertionError: mark lost in merge: expected { Object (taskId) } to deeply equal { why: 'asked' }
+    - Expected
+    + Received
+    -   "why": "asked",
+    +   "taskId": "f05050b5-9a80-4503-ac93-5ceec17e140b",
+E4 the row of a contact wins over the person brought by a merge: red with «still asks to merge»
+    AssertionError: still asks to merge: expected { relation: 'asked-us', …(3) } to match object { known: 'person', …(1) }
+    - Expected
+    + Received
+    -   "conversationId": "1afe88f3-c015-4d08-952e-ddd4c56d0aca",
+    -   "known": "person",
+    +   "known": "attached",
+E4 the door says something else than that the number changed: red with «sent to the old number»
+    Error: sent to the old number
+    - Expected  - 1
+    + Received  + 1
+    -     "why": "number-changed",
+    +     "why": "look-first",
+
+__EXIT=0
