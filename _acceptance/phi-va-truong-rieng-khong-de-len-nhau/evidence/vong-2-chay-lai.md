@@ -16,7 +16,7 @@ Vòng 2 chấm commit 4ee85696f trên Mini M6-01, phán quyết TRẢ LẠI vì 
 - Dựng lại được: giữ bộ lịch của React chậm 300 ms từ lúc câu báo hiện thì bài đỏ đúng dòng 512, đúng câu ấy (5 ca đỏ). Không giữ thì xanh 29/29.
 - Lúc máy yên, tệp ấy như ở commit được chấm chạy 30 lần, xanh 30.
 - Trong lần đỏ (13:43 đến 13:48), M6-01 còn chạy bài đo hoàn tác của hàng giá do chính người vận hành mở, và hai việc nhẹ của dãy khác. Đỏ vì chạy việc phụ cùng lúc.
-- Bài thử CHƯA sửa và không sửa ở lần ghép `main`: giám sát dặn tránh thư mục màn của Tuỳ chỉnh sàn. Khi máy bận, bài này còn có thể đỏ oan. Bản sửa nháp (cú bấm «Lưu» chạy trong `act`) xanh 29/29, cả khi giữ chậm 300 ms, để dành cho hàng sau.
+- Bài thử CHƯA sửa ở commit được chấm. Nó được sửa sau chữ ký, ở lần ghép `main`, rồi chạy lại cùng các phép máy: cú bấm «Lưu» trong bài chạy trong `act`. Chỉ thêm phần chờ; mức 600 ms và mọi câu đòi giữ nguyên. Bản nháp xanh 29/29, cả khi giữ chậm 300 ms, còn bản chưa sửa thì đỏ khi giữ chậm.
 
 Căn cứ: luật 48 mục 3 của đợt, lời chủ kho 21/12 12:08Z «Luật 48 mục 3 áp cho đỏ do hạ tầng».
 
