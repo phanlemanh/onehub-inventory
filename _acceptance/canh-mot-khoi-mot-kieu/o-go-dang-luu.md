@@ -202,13 +202,14 @@ Nay ô chưa đụng lấy theo lần trước, cả trong phần đang sửa; �
 
 | Nơi lưu | Gửi gì | Lấy phiên bản từ | Kết quả |
 | --- | --- | --- | --- |
-| Liên hệ, sửa hồ sơ | trọn bản ghi | lần trước | đã sửa, `contacts` |
+| Liên hệ, sửa hồ sơ | trọn bản ghi | lần trước, chỉ khi mọi lần ở giữa là của mình; có đồng nghiệp xen vào thì hỏi | đã sửa, `contacts` |
 | Liên hệ, ô tên | chỉ tên vừa gõ | lần trước | đúng |
 | Sửa căn | chỉ ô đã đổi, dựng lại khi tới lượt | lần trước | đúng |
 | Ô trên Bảng hàng, dán, «Hoàn tác», giá và trạng thái trên điện thoại, cuộc gọi | một giá trị | lần trước | đúng |
 | Sửa chủ nhà | tên và số; ô mở ở thứ đã gửi | lần trước | đúng |
 | Vai thành viên, tên góc nhìn, một phần của Tuỳ chỉnh sàn | một giá trị | lần trước | đúng |
-| Danh sách lựa chọn của Trường riêng, Thuế phí | trọn danh sách | bản người sửa đã thấy; khác thì máy chủ trả 409 | đã sửa cùng phần Thuế phí |
+| Thuế phí | trọn danh sách | bản người sửa đã thấy; khác thì máy chủ trả 409 | đã sửa ở hàng Thuế phí |
+| Trường riêng | tên, và danh sách lựa chọn khi có đổi | danh sách người sửa đã thấy; mở lại lúc lần trước còn đang lưu thì là danh sách lần ấy đã lưu | đã sửa ở hàng Thuế phí, phần mở lại ở `saving` |
 
 Tìm lại: `grep -rnE "\(ahead\)|ready: \(\)|remade" src --include="*.tsx" --include="*.ts"`. Máy thứ hai đọc trọn bảng; ở đây đọc lại bốn nơi: hồ sơ Liên
 hệ, ô tên, sửa chủ nhà, sửa căn. Đổi dự án ở căn có hai dòng trên lưới: mở từ dòng nào cũng sửa tin mới nhất của căn, nên không báo nhầm;

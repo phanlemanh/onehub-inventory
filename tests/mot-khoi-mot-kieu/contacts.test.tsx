@@ -107,6 +107,8 @@ let writes: string[];
 let ids: string[];
 /** The first number of the second contact: nobody else may take it. */
 let takenPhone: string;
+/** The server itself: what a colleague saves through it, this screen does not hear of. */
+let server: ContactsDoor;
 
 type Refusal = Extract<ContactWrite, { kind: "refused" }>["why"];
 /** While on, a save (or a reveal of the numbers) waits: the case gives its answer with `answer`. */
@@ -145,6 +147,7 @@ async function open() {
   });
   ids = s.rows.map((r) => r.id);
   const inner = sampleContactsDoor(s, () => "new-1");
+  server = inner;
   const door: ContactsDoor = {
     ...inner,
     add: (...a) => (writes.push("add"), slow ? later(() => inner.add(...a)) : inner.add(...a)),
@@ -600,6 +603,33 @@ describe("contacts · an answer that comes late touches only what sent it", () =
           email: MAIL,
         });
         expect(shown()).toContain(ONE);
+      });
+      it("a colleague's save came between: nothing goes over it, and the record says who", async () => {
+        await begun();
+        const numbers = ["0900000099"];
+        const row = server.rows().find((r) => r.id === ids[0])!;
+        const theirs = await server.update(ids[0]!, row.version, {
+          fullName: row.fullName,
+          contactTypes: [...row.contactTypes],
+          phones: numbers,
+          email: row.email,
+          leadSource: row.leadSource,
+          notes: row.notes,
+        } as never);
+        expect(theirs).toMatchObject({ kind: "saved" });
+        // Refused once for it, the name is typed again over the row as it was read since, and goes through.
+        await rename(ONE, true);
+        await answer();
+        await rename(ONE, true);
+        await press();
+        await allAnswered();
+        const now = await server.reveal(ids[0]!);
+        expect(now, "a colleague's number was written over").toMatchObject({ phones: numbers });
+        expect(P.slot("contact-conflict")).not.toBeNull();
+        expect(P.slot("contact-conflict")!.textContent).not.toContain(
+          CONTACTS_COPY.conflict.why("Bạn"),
+        );
+        expect(emailField().value).toBe(MAIL);
       });
       const both = async () => {
         await begun();
