@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
-import { dungYen } from "../e2e/dung-yen";
+import { answerable, dungYen } from "../e2e/dung-yen";
 import { type Scenes, talkOf, writes } from "./giao-san";
 import { box, enter, entryOf, openInbox } from "./hop-thu-san";
 import { CELLS } from "./goi-y-tra-loi-hop-thu";
@@ -162,6 +162,7 @@ scene("E4 · hỏi, đọc trả lời và ghi ngay trong ngăn", 420_000, async
   // The question stands written; two presses in a row are one message, and it is the only one of this scene.
   await expect(box(page)).toHaveValue(/S1\.01-0905/);
   // Any sooner is still the press that opened the box, and is dropped (`own-press.ts`).
+  await expect(button(page, "Gửi")).toBeEnabled();
   await page.waitForTimeout(OWN_PRESS_MS + 50);
   await button(page, "Gửi").dblclick();
   await expect(drawer(page)).toHaveCount(0);
@@ -512,7 +513,9 @@ scene("E11 · chỉ bàn phím, đang gõ và đang đọc phía trên", 600_000
   await tabTo(page, drawer(page).getByRole("button", { name: "Đóng", exact: true }), "«Đóng»");
   await page.keyboard.press("Enter");
   await tabTo(page, page.getByRole("alertdialog").getByRole("button").last(), "the answer");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }).press("Enter");
+  const drop = page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" });
+  await answerable(drop);
+  await drop.press("Enter");
   await expect(drawer(page)).toHaveCount(0);
   await expect(workOf(page, a), "the row stays on Today after it was recorded").toHaveCount(0, {
     timeout: LOOKED_MS,

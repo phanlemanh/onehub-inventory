@@ -11,6 +11,7 @@ import {
   type FakeClaude,
   type SeenRequest,
 } from "../support/fake-claude-server";
+import { pressAnswer } from "../e2e/dung-yen";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { type Crew, into, type Scenes, talkOf, writes } from "./giao-san";
 import { door, entryOf, openInbox, PHONE } from "./hop-thu-san";
@@ -283,7 +284,7 @@ export async function openAsk(page: Page, of: { listing: string }): Promise<void
 export async function closeAsk(page: Page, { typed = false } = {}): Promise<void> {
   await drawer(page).getByRole("button", { name: "Đóng", exact: true }).click();
   if (typed)
-    await page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }).click();
+    await pressAnswer(page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }));
   await expect(drawer(page)).toHaveCount(0);
 }
 /** Opens the drawer of this unit and waits until these words stand in the suggestion. */
