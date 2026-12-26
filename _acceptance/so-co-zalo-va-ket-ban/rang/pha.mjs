@@ -979,6 +979,16 @@ const BREAKS = [
   ],
   [
     "E12",
+    "and so on each of the three real screens",
+    ["steps on after a filter change"],
+    [GRID, "  const sameView = seen.view === view;\n", "  const sameView = true;\n"],
+    [
+      ...["playwright", "test", "tests/e2e/ket-ban-truoc-sau.spec.ts", "--project=1440"],
+      ...["--grep", "until the open row is gone and others stay"],
+    ],
+  ],
+  [
+    "E12",
     "only the filters count as another list",
     ["steps on after a new order"],
     [
@@ -1016,6 +1026,13 @@ const BREAKS = [
     ["contacts closed by a zalo failure"],
     [READS, '    await client.query("rollback to savepoint zalo_people");\n', ""],
     reads("the relations cannot be read"),
+  ],
+  [
+    "E12",
+    "what failed is thrown at the page of contacts",
+    ["contacts closed by a zalo failure"],
+    [READS, '    return "failed";\n', "    throw err;\n"],
+    signedIn("noi-tiep", "sixty contacts"),
   ],
 ];
 

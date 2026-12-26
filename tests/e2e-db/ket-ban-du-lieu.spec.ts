@@ -140,7 +140,11 @@ test("a number looked up and never saved: a quarter of an hour later neither it 
   await part(page)
     .getByRole("button", { name: label("AddListingOwner"), exact: true })
     .click();
-  await part(page).getByLabel(label("OwnerPhone"), { exact: true }).fill(phone);
+  // The page moves the cursor to the name a frame later: a number typed before that would land in the name.
+  await expect(part(page).getByLabel(label("OwnerName"), { exact: true })).toBeFocused();
+  const number = part(page).getByLabel(label("OwnerPhone"), { exact: true });
+  await number.fill(phone);
+  await expect(number).toHaveValue(phone);
   await part(page).getByRole("button", { name: LOOK, exact: true }).click();
   await expect(part(page)).toContainText(NAME, SOON);
   const rowsWith = async (marker: string) =>

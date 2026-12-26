@@ -50,6 +50,12 @@ const record = (page: Page, place: Place) => page.locator(RECORD[place]);
 const block = (page: Page, place: Place) =>
   record(page, place).locator('[data-slot="zalo-result"]').first();
 
+/** Opens the boxes of a new owner. The page moves the cursor to the name a frame later, and takes along what is typed before. */
+async function addOwner(part: Locator) {
+  await part.getByRole("button", { name: label("AddListingOwner"), exact: true }).click();
+  await expect(part.getByLabel(label("OwnerName"), { exact: true })).toBeFocused();
+}
+
 type Call = { door: string; body: unknown };
 /** The doors answer from the table; what was asked is kept, reads and writes alike. */
 async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call[]> {
@@ -463,8 +469,11 @@ for (const colorScheme of ["light", "dark"] as const)
 
     await open(page, "inventory", "ready");
     const part = record(page, "inventory");
-    await part.getByRole("button", { name: label("AddListingOwner"), exact: true }).click();
-    await part.getByLabel(label("OwnerPhone"), { exact: true }).fill("09000");
+    await addOwner(part);
+    const half = part.getByLabel(label("OwnerPhone"), { exact: true });
+    await half.fill("09000");
+    // An empty number is answered with the same sentence.
+    await expect(half).toHaveValue("09000");
     await press(part.locator('[data-slot="zalo-typed"]'), LOOK);
     await expect(part).toContainText("Số chủ nhà cần 10 chữ số");
     expect(await axe(page, "inventory"), "half a number").toEqual([]);
@@ -483,36 +492,6 @@ for (const colorScheme of ["light", "dark"] as const)
     ).toEqual([]);
   });
 
-// The nine cases of the next button are typed out in tests/truoc-sau.test.tsx, on the table every screen stands in. Here is
-// one of them on each real screen, so that none of the three was given a table of its own.
-test("typed into the filter of a column until the open row is gone: the record stays, «Trước» and «Sau» are off, on each of the three tables", async ({
-  page,
-}) => {
-  test.skip(width(page) !== 1440, "a table with filters in its head is the wide screen's");
-  for (const path of ["/inventory", "/contacts", "/sent"]) {
-    await page.goto(`${path}?role=ListAgent`);
-    await regionReady(page);
-    await pageReady(page);
-    await page.locator("[data-record-open]").nth(1).click();
-    const open = page.locator('[data-slot="record-panel"]');
-    const steps = ["Trước", "Sau"].map((name) =>
-      open.getByRole("button", { name, exact: true }).first(),
-    );
-    for (const step of steps) await expect(step, path).toBeEnabled();
-    const title = await open.locator('[data-slot="record-panel-header"]').innerText();
-    await page
-      .getByLabel(/^Lọc cột/)
-      .first()
-      .fill("khong-dong-nao");
-    await expect(page.locator("[data-record-open]"), path).toHaveCount(0);
-    for (const step of steps)
-      await expect(step, `${path}: steps on after a filter change`).toBeDisabled();
-    await expect(open.locator('[data-slot="record-panel-header"]')).toHaveText(title, {
-      useInnerText: true,
-    });
-  }
-});
-
 test("the number being typed for a new owner: incomplete, looking, found and to save first", async ({
   page,
 }) => {
@@ -524,10 +503,11 @@ test("the number being typed for a new owner: incomplete, looking, found and to 
     }),
   );
   const part = record(page, "inventory");
-  await part.getByRole("button", { name: label("AddListingOwner"), exact: true }).click();
+  await addOwner(part);
   const number = part.getByLabel(label("OwnerPhone"), { exact: true });
   const typed = part.locator('[data-slot="zalo-typed"]');
   await number.fill("09000");
+  await expect(number).toHaveValue("09000");
   await press(typed, LOOK);
   await expect(part).toContainText("Số chủ nhà cần 10 chữ số, bắt đầu bằng 0 hoặc +84.");
   await expect(number).toBeFocused();

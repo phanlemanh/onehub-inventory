@@ -28,6 +28,8 @@ tep() {
   esac
 }
 SAMPLE=tests/e2e/ket-ban.spec.ts
+# One case of «Trước» and «Sau» on each real screen with a table, on the sample company as well.
+WALK=tests/e2e/ket-ban-truoc-sau.spec.ts
 # The screens an eval promises to measure on: one of its own browser files has to open each of them.
 man() {
   case "$1" in
@@ -60,7 +62,7 @@ chay() {
 }
 
 danh_sach() {
-  local all="$SAMPLE $HELPERS" id f units dbs specs bad=0
+  local all="$SAMPLE $WALK $HELPERS" id f units dbs specs bad=0
   for id in E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12; do
     IFS='|' read -r units dbs specs <<<"$(tep "$id")"
     all+=" $units"
@@ -92,7 +94,7 @@ pha() { node "$R/pha.mjs" "$1"; }
 
 case "${1:-}" in E[0-9]*) danh_sach ;; esac
 case "${1:-}" in
-  E1|E2|E3|E4|E8|E12) chay "$1" && pha "$1" ;;
+  E1|E2|E3|E4|E8) chay "$1" && pha "$1" ;;
   # hop-thu-ban-chinh.mjs: the three tests of the inbox, against main.
   E5) node "$R/hop-thu-ban-chinh.mjs" && chay E5 && pha E5 ;;
   # hinh.mjs: the owner's part and the contacts, dot for dot what they were before this row.
@@ -103,6 +105,7 @@ case "${1:-}" in
   E9) chay E9 && pha E9 && pha danh-sach && node "$R/tu-thu.mjs" ;;
   # No database named, as in `make e2e`: with the address of a .env.local the sample company would open the sign-in.
   E10) chay E10 && DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
+  E12) chay E12 && DATABASE_URL= npx playwright test "$WALK" --project=1440 && pha E12 ;;
   E11) chay E11 && node "$R/doc-thu-that.mjs" ;;
   danh-sach) danh_sach ;;
   # The frames E10U judges.

@@ -2,6 +2,8 @@
 // Zalo: owners looked up and invited one after another from a filtered list, and what the column says of sixty contacts.
 import { expect, test, type Page } from "@playwright/test";
 
+import { regionReady } from "../e2e/phone-list";
+import { pageReady } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
   cell,
@@ -11,7 +13,9 @@ import {
   lookUp,
   MARK,
   openContacts,
+  openUnit,
   panel,
+  part,
   peopleWorld,
   result,
   SOON,
@@ -36,15 +40,10 @@ test("«Chưa tìm» filtered, then five owners in a row with «Sau»: the recor
   await expect(cell(page, "Chưa tìm")).toHaveCount(5);
   await expect(cell(page, "Đã mời")).toHaveCount(0);
 
-  // The order is the grid's own; each of the five must come up once.
-  const names = people.map((who) => who.name);
-  const order = (
-    await page
-      .getByRole("row")
-      .filter({ hasText: /\[Tên\] Chủ 7[12356]/ })
-      .allInnerTexts()
-  ).map((row) => names.find((name) => row.includes(name))!);
-  expect([...order].sort()).toEqual(names);
+  // Written by hand: the contacts come newest first, and 74, invited beforehand, is not among them.
+  const order = ["[Tên] Chủ 76", "[Tên] Chủ 75", "[Tên] Chủ 73", "[Tên] Chủ 72", "[Tên] Chủ 71"];
+  const shown = page.getByRole("row").filter({ hasText: /\[Tên\] Chủ 7\d/ });
+  await expect(shown).toHaveText(order.map((name) => new RegExp(name.replace(/[[\]]/g, "\\$&"))));
   await page.getByText(order[0]!, { exact: true }).first().click();
   for (const [index, name] of order.entries()) {
     await expect(panel(page)).toContainText(name);
@@ -95,12 +94,17 @@ const SIXTY: Record<string, readonly number[]> = {
 };
 
 /**
- * What stands under «Zalo» beside each name, the table gone through once from top to bottom. A machine that draws slowly may
- * miss rows in one go, so whoever asks compares with `expect.poll`; what it asked the server for is counted outside of that.
+ * What each row says under a column, by what `name` finds in the row, the table gone through once from top to bottom. A
+ * machine that draws slowly may miss rows in one go, so whoever asks compares with `expect.poll`; what it asked the server
+ * for is counted outside of that.
  */
-async function column(page: Page): Promise<Record<string, string>> {
-  const header = page.getByRole("columnheader", { name: /Zalo/ });
-  return header.evaluate(async (th) => {
+async function column(
+  page: Page,
+  under = /Zalo/,
+  name = "\\[Tên\\] Hàng (\\d\\d)",
+): Promise<Record<string, string>> {
+  const header = page.getByRole("columnheader", { name: under }).first();
+  return header.evaluate(async (th, name) => {
     const place = [...th.parentElement!.children].indexOf(th);
     let box: Element | null = th.closest("table");
     while (
@@ -117,15 +121,30 @@ async function column(page: Page): Promise<Record<string, string>> {
       at = box.scrollTop;
       await drawn();
       for (const row of th.closest("table")!.querySelectorAll("tbody tr")) {
-        const name = /\[Tên\] Hàng (\d\d)/.exec(row.textContent!)?.[1];
-        if (name) said[name] = row.children[place]!.textContent!.trim();
+        const found = new RegExp(name).exec(row.textContent!)?.[1];
+        if (found) said[found] = row.children[place]!.textContent!.trim();
       }
     }
     return said;
-  });
+  }, name);
 }
 
-test("sixty contacts: each says the word written down for it, twelve a dash, with one reading of the list and none for a row", async ({
+/** From now on this function of the database fails for the brokerage of the test; the answer puts it back. */
+async function failing(name: string): Promise<() => Promise<unknown>> {
+  const [was] = await at.w.rows<{ d: string }>("select pg_get_functiondef($1::regproc) as d", [
+    name,
+  ]);
+  const begins = was!.d.search(/\bbegin\b/i);
+  await at.owner.query(
+    `${was!.d.slice(0, begins)}begin
+       if app.current_company_id() = '${at.w.companyId}' then
+         raise exception 'broken' using errcode = 'XX001';
+       end if;${was!.d.slice(begins + 5)}`,
+  );
+  return () => at.owner.query(was!.d);
+}
+
+test("sixty contacts: each says the word written down for it, twelve a dash, with one reading of the list and none for a row; what cannot be read of Zalo closes no table", async ({
   page,
 }) => {
   const { w } = at;
@@ -173,17 +192,21 @@ test("sixty contacts: each says the word written down for it, twelve a dash, wit
       )
     )[0]!.id;
   const want: Record<string, string> = {};
+  const units: Record<string, string> = {};
+  let owner11 = "";
   for (const [word, numbers] of Object.entries(SIXTY))
     for (const n of numbers) {
       const name = String(n).padStart(2, "0");
       want[name] = word;
       const buys = n > 60 && n <= 63;
       const contact = await (buys ? buyer : w.contact)(`Hàng ${name}`, [`09000001${name}`]);
+      if (n === 11) owner11 = contact;
       if (word !== "—") {
-        await w.unit(w.D, `MAU-04${name}`, [contact]);
+        units[name] = await w.unit(w.D, `MAU-04${name}`, [contact]);
         if (word !== "Chưa tìm") await known(word, contact, n);
       } else if (n > 66) {
         const listing = await w.unit(n > 69 ? w.E : w.D, `MAU-04${name}`, [contact]);
+        units[name] = listing;
         if (n <= 69) await w.disown(listing, contact);
       }
     }
@@ -206,4 +229,54 @@ test("sixty contacts: each says the word written down for it, twelve a dash, wit
   await expect
     .poll(async () => Object.keys(await column(page)).sort(), { timeout: 20_000 })
     .toEqual(SIXTY["Chưa tìm"]!.map((n) => String(n).padStart(2, "0")));
+
+  // The relations cannot be read, then not even the connection: every table opens with all its rows, and Zalo is left out.
+  const everyUnit = Object.keys(units).sort();
+  const listed = async () => Object.keys(await column(page, /Căn/, "MAU-04(\\d\\d)")).sort();
+  const nothingOfZalo = async (where: string) => {
+    await expect(panel(page).locator('[data-slot="zalo-result"]'), where).toHaveCount(0);
+    await expect(panel(page), where).not.toContainText("Zalo");
+  };
+  for (const [broken, columns] of [
+    ["app.messaging_read_task", 1],
+    ["app.messaging_state", 0],
+  ] as const) {
+    const mend = await failing(broken);
+    try {
+      await page.goto("/contacts");
+      await expect(
+        page.locator("table [data-record-open]").first(),
+        "contacts closed by a zalo failure",
+      ).toBeVisible();
+      await openContacts(page);
+      await expect(page.getByRole("columnheader", { name: /Zalo/ }), broken).toHaveCount(columns);
+      const names = columns ? /Zalo/ : /Tên/;
+      await expect
+        .poll(async () => Object.keys(await column(page, names)).sort(), { timeout: 20_000 })
+        .toEqual(Object.keys(want).sort());
+      if (columns) expect([...new Set(Object.values(await column(page)))], broken).toEqual([""]);
+      await page.goto(`/contacts?record=${owner11}`);
+      await regionReady(page);
+      await pageReady(page);
+      await expect(panel(page)).toContainText("[Tên] Hàng 11");
+      await nothingOfZalo(`${broken}, the contact`);
+
+      await openUnit(page, "");
+      await expect.poll(listed, { timeout: 20_000 }).toEqual(everyUnit);
+      await openUnit(page, units["11"]!);
+      await expect(part(page)).toContainText("[Tên] Hàng 11");
+      await nothingOfZalo(`${broken}, the unit`);
+      await part(page)
+        .getByRole("button", { name: /^Việc với/ })
+        .click();
+      await expect(page.getByRole("menuitem").first()).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: LOOK }), broken).toHaveCount(0);
+      await page.keyboard.press("Escape");
+    } finally {
+      await mend();
+    }
+  }
+  // Mended, the same unit says again what is known: what was missing above was the reading, not the unit.
+  await openUnit(page, units["11"]!);
+  await expect(result(page)).toContainText("Chưa kết bạn");
 });

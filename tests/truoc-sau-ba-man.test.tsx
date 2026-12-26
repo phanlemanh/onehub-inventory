@@ -47,6 +47,8 @@ type Table = {
   all: string;
   onlyC: string;
   groupedBy?: string;
+  /** A column filtered by picking a value in a list, and the value of «chua» there. Sent has none: words, numbers, days. */
+  pick?: { column: string; value: string };
   idOf: (id: Id) => string;
   /** Draws the table; the answer is how the list is read again with other marks. */
   draw: (marks: Marks) => (next: Marks) => Promise<void>;
@@ -56,7 +58,11 @@ const inventory = (marks: Marks) =>
   gridOf(
     IDS.map((id, n) => ({
       code: id,
-      own: { unitNumber: nameOf(id, marks), listPrice: (n + 1) * 1_000_000_000 },
+      own: {
+        unitNumber: nameOf(id, marks),
+        listPrice: (n + 1) * 1_000_000_000,
+        standardStatus: marks[id] === "da" ? "Pending" : "Active",
+      },
     })),
     // As in a real company: the page read again brings the rows. Nothing is saved here, so the door answers nothing.
     { live: true, door: (() => new Promise(() => {})) as unknown as GridProps["door"] },
@@ -115,10 +121,12 @@ const WORDS: ContactsWords = {
     string
   >,
 };
+const OTHER_SOURCE = LEAD_SOURCES.find((s) => s !== "Referral")!;
 const contactRow = (id: Id, n: number, marks: Marks): ContactRow => ({
   ...{ id, fullName: nameOf(id, marks), contactTypes: ["Seller"], phoneTail: "001", phoneCount: 1 },
   ...{ ownerOf: [`S1.${id}`], createdBy: "[Tên] A", ownerMember: "[Tên] A", mine: true },
-  ...{ createdAt: dayOf(n), leadSource: "Referral", version: 1, canEdit: true, canReveal: true },
+  ...{ createdAt: dayOf(n), version: 1, canEdit: true, canReveal: true },
+  leadSource: marks[id] === "da" ? OTHER_SOURCE : "Referral",
   ...{ ownerMemberId: "m", email: "", notes: "" },
 });
 
@@ -170,12 +178,14 @@ function contacts(first: Marks) {
 const TABLES: Record<string, Table> = {
   Contacts: {
     ...{ name: WORDS.fullName, other: WORDS.ownerOf, all: "S1", onlyC: "S1.c" },
+    pick: { column: WORDS.leadSource, value: WORDS.leadSources.Referral },
     idOf: (id) => id,
     draw: contacts,
   },
   Inventory: {
     ...{ name: label("Unit"), other: label("ListPrice"), all: ">0", onlyC: "3" },
     groupedBy: label("Building"),
+    pick: { column: label("StandardStatus"), value: label("StatusActive") },
     idOf: (id) => `id-${id}`,
     draw: fromPage(inventory),
   },
@@ -217,6 +227,21 @@ async function sort(header: string, way = /Tăng dần/) {
   );
 }
 
+/** Another filter, by one press on a value of a list where the table has one, as the column «Zalo» is filtered. */
+async function pickChua({ t }: At) {
+  if (!t.pick) return filter(t.name, "chua");
+  const head = [...document.querySelectorAll("thead th")].find((th) =>
+    [...th.querySelectorAll("button")].some((b) => b.textContent?.trim() === t.pick!.column),
+  )!;
+  openMenu(head.querySelector('[data-filter-mode="values"] button')!);
+  const value = (await screen.findAllByRole("button")).find(
+    (b) =>
+      b.closest('[data-slot="popover-content"]') &&
+      b.textContent!.replace(/\d+$/, "").trim() === t.pick!.value,
+  );
+  fireEvent.click(value!);
+}
+
 type At = { t: Table; reload: (next: Marks) => Promise<void> };
 type Case = {
   what: string;
@@ -254,12 +279,12 @@ const CASES: Case[] = [
   },
   {
     what: "a new filter hides only the open row",
-    ...{ marks: { b: "da" }, open: "b", then: only },
+    ...{ marks: { b: "da" }, open: "b", then: pickChua },
     ...{ left: ["a", "c", "d", "e"], ...OFF, says: FILTERED },
   },
   {
     what: "a new filter hides several rows",
-    ...{ marks: { b: "da", c: "da", d: "da" }, open: "b", then: only },
+    ...{ marks: { b: "da", c: "da", d: "da" }, open: "b", then: pickChua },
     ...{ left: ["a", "e"], ...OFF, says: FILTERED },
   },
   {
