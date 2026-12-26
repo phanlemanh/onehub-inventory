@@ -211,6 +211,17 @@ Ghi sau khi chủ kho duyệt phạm vi, 24/12. Không đổi tiêu chí nào.
 - **Kế hoạch dựng:** `docs/superpowers/plans/2026-12-24-hop-thu-giao-va-quyen.md`.
 - **Màn Hộp thư chưa có trong sổ màn.** Khi ZL-2 vào nhánh chính thì thêm `inbox` vào `screens:` của hợp đồng và một mục `## Màn inbox` vào `chung-minh-man.md`, trước khi viết mã. Tới lúc ấy `make coverage-matrix` đỏ một dòng ở hồ sơ này: bảng Vai × Màn đã có dòng `inbox`.
 
+## Phép đo hẹp hơn lời hứa (chấm mù 26/12)
+
+Các chỗ dưới đây không phải lỗi sản phẩm đã thấy, mà là chỗ phép đo chưa chạm tới. Lời hứa giữ nguyên; mỗi chỗ có trên thẻ Cổng Bằng chứng.
+
+- **E10, nhật ký:** cảnh trình duyệt tìm chuỗi đánh dấu trong nhật ký của dịch vụ Zalo. Nhật ký của máy chủ sản phẩm chỉ được đọc ở bài Postgres, cho bốn cửa lúc hỏng: ghi chú, gửi tin, giao, lưu liên hệ.
+- **E11, bảng trạng thái:** mười dòng của Bảng hàng và Liên hệ cùng hai trạng thái thoáng qua («đang giao», «giao trùng») đo bằng bài đơn vị, không mở ở bốn khổ, sáng và tối.
+- **E11, axe và nền tối:** cảnh đi bằng bàn phím có đăng nhập chỉ chạy nền sáng, không đo axe.
+- **E11, màn của Đầu chủ so với bản ZL-2:** chưa có phép so. Bài của ZL-2 vẫn chạy với vai Đầu chủ, nhưng chỉ đòi có đủ câu cũ, không đòi không có gì thêm.
+- **E9:** «Hoàn tác» một lần giao và «Mở lại» không nằm trong chín việc được đếm lời gọi.
+- **E8:** «đóng thẻ» được làm bằng cách sang một trang trống.
+
 ## Rủi ro
 
 - Người giữ căn và người được giao cùng trả lời một chủ nhà. Giảm bằng lời báo cùng mở và dòng giao trong cuộc.

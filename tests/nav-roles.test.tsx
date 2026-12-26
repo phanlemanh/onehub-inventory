@@ -3,10 +3,13 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { NAV } from "../src/app/(app)/nav";
 import { AppShell } from "../src/components/templates/app-shell";
+import { currentEntry } from "../src/components/templates/nav-items";
 import { NavMenu, visibleNav, type NavItem } from "../src/components/templates/nav-menu";
 import { SidebarProvider } from "../src/components/ui/sidebar";
 import type { Role } from "../src/generated/ontology";
+import { actionVisibility } from "../src/modules/identity/permissions";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -183,5 +186,27 @@ describe("roles of an entry come from the role list of ontology/roles.yaml", () 
 
   it("an entry's role type is the generated Role type", () => {
     expectTypeOf<NonNullable<NavItem["roles"]>[number]>().toEqualTypeOf<Role>();
+  });
+});
+
+// Row ZL-3 (AC-1, AC-11): the second column of the product's own menu, for the rights of each role.
+describe("the places of the inbox in the menu", () => {
+  const places = (...roles: Role[]) =>
+    currentEntry(
+      NAV,
+      roles,
+      "/inbox",
+      (action, mine) => actionVisibility(roles, action, mine) === "show",
+    )?.sections?.flatMap((section) => section.items.map((link) => link.title));
+
+  it("a list agent has the inbox and no column of places", () => {
+    expect(places("ListAgent"), "places shown to a list agent").toEqual([]);
+    expect(places("BuyerAgent"), "no inbox at all").toBeUndefined();
+  });
+
+  it("whoever gives conversations has the three, also beside another role", () => {
+    const three = ["Của tôi", "Chưa giao", "Tất cả"];
+    for (const roles of [["TeamLead"], ["CompanyAdmin"], ["ListAgent", "TeamLead"]] as Role[][])
+      expect(places(...roles), roles.join()).toEqual(three);
   });
 });

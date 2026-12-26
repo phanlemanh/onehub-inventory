@@ -18,7 +18,7 @@ import {
   writes,
   written,
 } from "./giao-san";
-import { entryOf, noteBox, openInbox, send, tab } from "./hop-thu-san";
+import { door, entryOf, noteBox, openInbox, send, tab } from "./hop-thu-san";
 import { button } from "./zalo-san";
 
 export const SCENES: Scenes = {};
@@ -39,6 +39,7 @@ scene("E4 · giao, giao tiếp, bỏ giao, nhận căn trống", 420_000, async 
   w.startService();
   await w.connect();
   const id = await writes(w, a.user, "tin-truoc-luc-giao");
+  for (const text of ["tin-thu-hai", "tin-thu-ba"]) await writes(w, a.user, text);
   const pages = await pagesOf(browser, page, { D, E, F, N, G });
   const agents = { D: pages.D, E: pages.E, F: pages.F, N: pages.N };
 
@@ -51,11 +52,20 @@ scene("E4 · giao, giao tiếp, bỏ giao, nhận căn trống", 420_000, async 
   await openTalk(pages.G, id);
   await expect(charge(pages.G)).toContainText(D.name);
 
+  /** The clock of the database, before and after each time it is given. */
+  const at: number[] = [];
+  const clock = async () =>
+    void at.push(
+      (await w.rows<{ ms: number }>("select extract(epoch from now())::float8 * 1000 as ms"))[0]!
+        .ms,
+    );
   // F waits at the list, and it comes without the page being loaded again.
   await openInbox(pages.F);
   await pages.F.evaluate(() => void Object.assign(window, { sameLoad: true }));
+  await clock();
   await giveOnScreen(pages.G, F.name);
   await expect(pages.G.getByText(`Đã giao cuộc này cho ${F.name}.`).first()).toBeVisible();
+  await clock();
   await expect(rowOfTalk(pages.F, id), "not seen within 30 seconds").toBeVisible({
     timeout: SEEN_MS,
   });
@@ -72,6 +82,14 @@ scene("E4 · giao, giao tiếp, bỏ giao, nhận căn trống", 420_000, async 
     `${G.name} giao cuộc này cho ${F.name}`,
   ])
     await expect(pages.F.getByRole("log"), "history is missing").toContainText(text);
+  // Every message by its id, as the keeper reads them: the newest alone would look the same in the list.
+  const read = async (whose: Page) =>
+    ((await door(whose, "GET", `/conversations/${id}`)).body["entries"] as { id: string }[]).map(
+      (entry) => entry.id,
+    );
+  const all = await read(page);
+  expect(all.length, "three messages, a note and the assignment").toBeGreaterThanOrEqual(5);
+  expect(await read(pages.F), "history is missing").toEqual(all);
   await expect(rowOfTalk(pages.F, id)).not.toContainText("giao cho bạn", { timeout: SEEN_MS });
   await send(pages.F, "tra-loi-cua-F");
   await expect(entryOf(pages.F, "tra-loi-cua-F")).toContainText("Đã chuyển", { timeout: SEEN_MS });
@@ -83,8 +101,10 @@ scene("E4 · giao, giao tiếp, bỏ giao, nhận căn trống", 420_000, async 
     "keeper lost the conversation",
   ).toBeVisible();
 
+  await clock();
   await giveOnScreen(pages.G, E.name);
   await expect(charge(pages.G)).toContainText(E.name);
+  await clock();
   expect(await sees(agents, id), "given on: F has it no more").toEqual(["D", "E"]);
   await expect(pages.F.getByText("Cuộc này không còn là của bạn.").first()).toBeVisible({
     timeout: SEEN_MS,
@@ -95,18 +115,23 @@ scene("E4 · giao, giao tiếp, bỏ giao, nhận căn trống", 420_000, async 
   expect(claimed.status(), await claimed.text()).toBe(200);
   expect(await sees(agents, id), "assignment ended by a claim").toEqual(["D", "E", "N"]);
 
+  await clock();
   await giveOnScreen(pages.G, "Không giao cho ai");
   await expect(pages.G.getByText("Đã bỏ giao cuộc này.").first()).toBeVisible();
+  await clock();
   expect(await sees(agents, id)).toEqual(["D", "N"]);
 
-  const lines = await w.rows<{ by: string; to: string | null; soon: boolean }>(
-    `select author_name as by, about_name as to, arrived_at > now() - interval '10 minutes' as soon
+  const lines = await w.rows<{ by: string; to: string | null; ms: number }>(
+    `select author_name as by, about_name as to, extract(epoch from arrived_at)::float8 * 1000 as ms
        from conversation_entries where conversation_id = $1 and kind = 'assign' order by seq`,
     [id],
   );
-  expect(lines, "one line for each time").toEqual(
-    [F.name, E.name, null].map((to) => ({ by: G.name, to, soon: true })),
-  );
+  expect(
+    lines.map(({ by, to }) => ({ by, to })),
+    "one line for each time",
+  ).toEqual([F.name, E.name, null].map((to) => ({ by: G.name, to })));
+  for (const [n, { ms }] of lines.entries())
+    expect(ms >= at[2 * n]! && ms <= at[2 * n + 1]!, `line ${n + 1} at another hour`).toBe(true);
 });
 
 scene("E4 · hai người giao cùng lúc, và hoàn tác muộn", 300_000, async (page, w, browser) => {

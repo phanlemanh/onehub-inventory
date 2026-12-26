@@ -67,7 +67,8 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call
       return route.fallback();
     if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
     // An open conversation tells by itself, again and again, that it is open (row ZL-3, AC-8; viewers.test.tsx): no press of anybody.
-    if (/^\/conversations\/[^/]+\/here$/.test(path)) return route.fulfill({ json: { others: [] } });
+    if (request.method() === "POST" && /^\/conversations\/[^/]+\/here$/.test(path))
+      return route.fulfill({ json: { others: [] } });
     const door = `${request.method()} ${path}`;
     got.push({ door, body: request.method() === "GET" ? undefined : request.postDataJSON() });
     const said = doors[door] ?? doors[door.replace(/\/relations\/.*/, "/relations/*")] ?? 503;
@@ -214,6 +215,19 @@ test("break: a name that is not cut is caught as an overflow", async ({ page }) 
     el.style.fontSize = "40px";
   });
   expect((await overflow(page, here)).join()).toContain("overflow");
+});
+
+test("break: a request nobody pressed for is counted; saying that a conversation is open is not one", async ({
+  page,
+}) => {
+  const got = await openInbox(page, SILENT_PATH, inboxIn({ zalo: "found-before" }));
+  await page.evaluate(async () => {
+    for (const door of ["here", "messages"])
+      await fetch(`/api/v1/messaging/conversations/k/${door}`, { method: "POST", body: "{}" });
+  });
+  expect(got.filter((call) => call.door.startsWith("POST"))).toEqual([
+    { door: "POST /conversations/k/messages", body: {} },
+  ]);
 });
 
 test("a brokerage that is not connected, and a role that may not look up, see nothing of it", async ({

@@ -397,8 +397,15 @@ export const BREAKS = [
     of: "E4",
     name: "a press says it has seen what the list did not show",
     want: "over what nobody saw",
-    edits: [[BOX, "void assign(to, assignment, before)", "void assign(to, talk.assignment, before)"]],
+    edits: [[BOX, "void assign(to, assignment, ", "void assign(to, talk.assignment, "]],
     check: [BOX_TEST, "read again while the list is open, another keeper"],
+  },
+  {
+    of: "E4",
+    name: "somebody who is locked keeps it when it is taken back",
+    want: "not taken back from somebody who is locked",
+    edits: [[BOX, "(to?.userId ?? null) === assignedTo", "to?.userId === before?.userId"]],
+    check: [BOX_TEST, "whoever it was given to may be locked and in charge no more"],
   },
   {
     of: "E4",
@@ -926,8 +933,8 @@ export const BREAKS = [
     of: "E11",
     name: "a list agent has places",
     want: "places shown to a list agent",
-    edits: [[`${UI}/places.ts`, 'if (!mayAssign) return "mine";', ""]],
-    check: [`${UI}/places.test.ts`, "whoever may not assign has their own list only"],
+    edits: [["src/app/(app)/nav.ts", '          action: "assignConversation" as const,\n', ""]],
+    check: ["tests/nav-roles.test.tsx", "a list agent has the inbox and no column of places"],
   },
   {
     of: "E10",

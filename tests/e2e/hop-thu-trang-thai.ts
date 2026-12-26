@@ -11,7 +11,7 @@ export type State = {
   row?: string;
   path?: string;
   /** Who looks; an agent when nothing is said. */
-  role?: "TeamLead";
+  role?: "TeamLead" | "CompanyAdmin";
   change?: (all: Said) => void;
   then?: (page: Page, all: Said) => Promise<unknown>;
   says: (string | RegExp)[];
