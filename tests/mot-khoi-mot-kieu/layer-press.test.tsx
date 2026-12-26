@@ -344,6 +344,40 @@ describe("the second press on what the first one uncovered", () => {
     });
   }
 
+  // An input method may put its word in while the first press is still down, and any word may come between the two: what sends
+  // out of the company waits all the same. Words only say that nothing was uncovered.
+  it.each(["before the first press is let go", "between the two presses"])(
+    "words that come %s: the second press sends nothing out",
+    async (when) => {
+      render(
+        <>
+          <SecondPress />
+          <input aria-label="Tìm" />
+          <button>Mục</button>
+          <span data-sends-out="">
+            <button onClick={saved}>Gửi</button>
+          </span>
+        </>,
+      );
+      const field = screen.getByLabelText("Tìm");
+      const word = () => void fireEvent.input(field, { target: { value: "a" } });
+      const first = screen.getByText("Mục");
+      const at = { clientX: 100, clientY: 100, button: 0, detail: 1 };
+      await act(async () => {
+        fireEvent(first, createEvent.pointerDown(first, { ...at, pointerType: "mouse" }));
+        if (when.startsWith("before")) word();
+        fireEvent.click(first, at);
+        if (when.startsWith("between")) word();
+      });
+      await pass(150);
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "the second press sent it out").not.toHaveBeenCalled();
+      await pass(OWN_PRESS_MS);
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "a press of its own is lost").toHaveBeenCalledOnce();
+    },
+  );
+
   it("the question of a form, by its backdrop: does not send the form it stood over", async () => {
     page(<Form />);
     await P.press(screen.getByText("Mở"));

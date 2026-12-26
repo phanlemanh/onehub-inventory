@@ -215,6 +215,8 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   Đó là nghĩa của nút từ hàng 13a; hàng này không đổi.
 - «Đổi giá» khi giá lệch nhiều, trên điện thoại, chưa chặn cú thứ hai của lần chạm đúp: hàng `cham-hai-lan-khong-doi-gia` sửa. Bốn hộp hỏi khác,
   hộp xoá dữ liệu cá nhân và gỡ thành viên đã chặn, xem `o-go-dang-luu.md`.
+- Cú bấm nhanh ngay sau khi chọn một mục danh sách, hay sau khi gõ chữ, trong nháp căn và ô dự án: bốn bài `du-an-cho-khop`, `danh-muc-du-an-vnre`,
+  `dat-va-duong-thap-tang`, `them-can-theo-vi-tri` (`tests/e2e-db/`) do CI giữ; không lệnh nào của hồ sơ này chạy chúng.
 - Trình nạp tệp chưa được bảng quét của hàng này kết luận: lỗi cùng dáng ở đó thuộc một hàng khác.
 - Khối Zalo của chủ nhà: đóng hồ sơ lúc đang lưu rồi mở lại thì bài chỉ đo tới chỗ khối được vẽ lại; việc khối tự hỏi máy chủ do bài của
   hàng Mời kết bạn Zalo giữ.

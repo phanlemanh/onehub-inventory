@@ -345,7 +345,7 @@ Thêm chiều ngày 26/12/2026. Dáng lỗi ngược với mục trên: cú bấ
 «Lưu». Cách chặn là một luật chung ở `src/components/candidate/second-press.ts`, nghe một lần cho mọi màn trong ứng dụng: cú đầu bấm trong một lớp
 phủ và lớp ấy đã đóng hay đang đóng thì cú thứ hai cùng chỗ trong 0,6 giây không làm gì, dù rơi vào đâu. Lớp còn mở thì mọi cú bấm vẫn ăn.
 Chỉ tính lớp che trang: câu hỏi, hộp, menu. Chọn một mục trong danh sách, hay bấm trong ô bật ra cạnh nút của nó, thì cú sau ăn như ở `main`; có gõ
-chữ xen giữa thì cú sau luôn là cú mới. Hai điều này sửa sau khi CI của `5ca2f137b` đỏ bốn bài ở khổ điện thoại: người điền nhanh bấm mà không ăn.
+chữ xen giữa thì cú sau cũng ăn, trừ nút gửi ra ngoài sàn vẫn chờ. Hai điều này sửa sau khi CI của `5ca2f137b` đỏ bốn bài ở khổ điện thoại: người điền nhanh bấm mà không ăn.
 
 | Lớp phủ | Nơi dùng | Bên dưới có nút lưu, xoá | Luật chung nhận ra | Lớp nền khi nằm trong hộp khác |
 | --- | --- | --- | --- | --- |
@@ -356,7 +356,7 @@ chữ xen giữa thì cú sau luôn là cú mới. Hai điều này sửa sau kh
 | Hồ sơ căn trên điện thoại | cả màn | thẻ căn trên danh sách | có: là một hộp của thư viện | không nằm trong hộp nào |
 | Hồ sơ căn trên màn rộng | cạnh lưới | lưới, không có nút lưu | không, và không cần: hồ sơ đứng cạnh, không che | không áp |
 | Hộp xác nhận chung `use-change.tsx` | gỡ căn, gỡ chủ nhà, gỡ ảnh, đổi giá lệch nhiều, tắt kênh | «Lưu», «…» của hồ sơ | có | **thiếu** khi mở trong hồ sơ trên điện thoại, đã thêm ở hàng này; khoá bấm đúp cho nút xác nhận vẫn ở hàng riêng |
-| Hộp mã `code-dialog.tsx`, tấm lọc `phone-list.tsx`, ngăn `pane-sheet.tsx`, ô tìm ⌘K | kênh Zalo, lưới, Hộp thư, khung | tuỳ màn | có | không nằm trong hộp nào |
+| Hộp mã `code-dialog.tsx`, tấm lọc `phone-list.tsx`, ngăn `pane-sheet.tsx`, ô tìm ⌘K | kênh Zalo, lưới, Hộp thư, khung | tuỳ màn | có khi đóng bằng nền hay nút đóng; ở ô tìm ⌘K, chọn một kết quả là chọn mục danh sách nên cú sau ăn | không nằm trong hộp nào |
 | Menu | «…» của dòng và của hồ sơ, trạng thái, hiển thị, ảnh, tài khoản, đổi sàn, phí | tuỳ màn | có khi chọn một mục; bấm cạnh menu thì không, cú sau vẫn ăn | có sẵn của thư viện |
 | Danh sách chọn | mọi ô chọn trong hộp nhập, hồ sơ, trình nạp tệp; nút chọn mang vai `option` ở ô sửa trên lưới | ô và nút cạnh nó | **không**: cú sau luôn ăn; riêng nút gửi ra ngoài sàn vẫn chờ | có sẵn của thư viện |
 | Ô sửa bật ra trên lưới, tấm góc nhìn | `cell-editor.tsx`, `views-button.tsx`, dấu lệch thuộc tính | lưới | **không**: không che trang, thứ bên dưới vẫn thấy từ đầu | không cần |

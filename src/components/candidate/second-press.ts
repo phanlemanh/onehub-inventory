@@ -97,10 +97,11 @@ function listen(): () => void {
     event.preventDefault();
     event.stopImmediatePropagation();
   });
-  // Words came in between, by a key, an input method or a paste: nobody types in the middle of a double click, so the next
-  // press is a new one. A box that is ticked says `input` too, by the press itself, and is no typing.
+  // Words came in between, by a key, an input method or a paste: nobody types in the middle of a double click, so what the first
+  // press uncovered is known by now. What sends out of the company still waits: an input method may put its word in while the
+  // first press is down. A box that is ticked says `input` too, by the press itself, and is no typing.
   const typed = (event: Event) => {
-    if (event instanceof InputEvent) last = null;
+    if (event instanceof InputEvent && last) last = { ...last, layer: null };
   };
   on("beforeinput", typed);
   on("input", typed);
