@@ -545,6 +545,9 @@ describe("a new view · its save answers", () => {
     await typeInUnit();
     await view.answer();
     expect(typed(), "the page went to the new view, and the words with it").toBe(true);
+    expect(P.questions(), "asked to leave a unit for a view saved from a box long gone").toEqual(
+      [],
+    );
     expect(view.pushed).toEqual([]);
     expect(String(vi.mocked(toast).mock.calls[0]?.[0])).toContain("Góc mới");
     expect(refresh, "the list of views does not have it").toHaveBeenCalled();
