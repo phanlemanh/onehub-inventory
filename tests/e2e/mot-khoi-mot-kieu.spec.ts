@@ -493,7 +493,7 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     await expect(question(page), "a press of its own is lost").toBeVisible();
   });
 
-  test("after a menu closes: at once at another place counts, at the same place only after a moment", async ({
+  test("after a press beside a menu closes it, the next one at once counts, at another place and at the same", async ({
     page,
   }, info) => {
     test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
@@ -525,11 +525,9 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
 
     const same = await closeMenuAt(call);
     await page.waitForTimeout(90);
+    // The button was in sight all along: the first press only closed the menu, the second is meant for it.
     await page.mouse.click(same.x, same.y);
-    await page.waitForTimeout(OWN_PRESS_MS + 100);
-    await expect(started, "the second press of a double click went through").toHaveCount(0);
-    await page.mouse.click(same.x, same.y);
-    await expect(started, "a press at the same place after a moment is lost").toBeVisible();
+    await expect(started, "a press on a button in sight is lost").toBeVisible();
   });
 
   test("two quick presses in a menu that stays open both count", async ({ page }, info) => {

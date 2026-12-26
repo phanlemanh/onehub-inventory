@@ -355,8 +355,8 @@ phủ và lớp ấy đã đóng hay đang đóng thì cú thứ hai cùng chỗ
 | Hồ sơ căn trên màn rộng | cạnh lưới | lưới, không có nút lưu | không, và không cần: hồ sơ đứng cạnh, không che | không áp |
 | Hộp xác nhận chung `use-change.tsx` | gỡ căn, gỡ chủ nhà, gỡ ảnh, đổi giá lệch nhiều, tắt kênh | «Lưu», «…» của hồ sơ | có | **thiếu** khi mở trong hồ sơ trên điện thoại, đã thêm ở hàng này; khoá bấm đúp cho nút xác nhận vẫn ở hàng riêng |
 | Hộp mã `code-dialog.tsx`, tấm lọc `phone-list.tsx`, ngăn `pane-sheet.tsx`, ô tìm ⌘K | kênh Zalo, lưới, Hộp thư, khung | tuỳ màn | có | không nằm trong hộp nào |
-| Menu | «…» của dòng và của hồ sơ, trạng thái, hiển thị, ảnh, tài khoản, đổi sàn, phí | tuỳ màn | có; bài đơn vị, đóng bằng mục và bằng nền | có sẵn của thư viện |
-| Danh sách chọn | mọi ô chọn trong hộp nhập, hồ sơ, trình nạp tệp | ô và nút cạnh nó | có; bài đơn vị | có sẵn của thư viện |
+| Menu | «…» của dòng và của hồ sơ, trạng thái, hiển thị, ảnh, tài khoản, đổi sàn, phí | tuỳ màn | có khi chọn một mục; bấm cạnh menu thì không, cú sau vẫn ăn | có sẵn của thư viện |
+| Danh sách chọn | mọi ô chọn trong hộp nhập, hồ sơ, trình nạp tệp | ô và nút cạnh nó | có khi chọn một mục; bấm cạnh danh sách thì không, cú sau vẫn ăn | có sẵn của thư viện |
 | Ô sửa bật ra trên lưới, tấm góc nhìn | `cell-editor.tsx`, `views-button.tsx`, dấu lệch thuộc tính | lưới | có khi bấm trong ô; bấm ra ngoài là bấm lên lưới, vẫn tính như mọi cú bấm | không cần |
 | Lời báo nổi | «Hoàn tác» | tuỳ màn | **không**: không phải lớp phủ của thư viện; nút gửi ra ngoài sàn có dấu riêng của hàng Zalo | không áp |
 
@@ -365,9 +365,11 @@ Ba điều luật chọn, có ca giữ:
 - **Chọn một mục của menu hay danh sách cũng là đóng lớp ấy.** Chỗ có hậu quả: ở điện thoại, đang ở góc nhìn đã lưu, chạm đúp một trạng thái thì
   «Lưu thay đổi» hiện ra ngay dưới thanh công cụ, đúng vùng menu vừa mở; cú sau mà ăn thì góc nhìn bị ghi đè không hỏi. Ca trên Postgres
   `tests/e2e-db/cham-dup-muc-loc.spec.ts`, ở 360 và 414: đo trước hai chỗ có chồng nhau không; không chồng thì ca ghi toạ độ rồi bỏ qua, không ép.
-- **Menu đang mở, cú đầu trên một thẻ căn chỉ đóng menu, bấm lại đúng thẻ ấy trong 0,6 giây: cú ấy bị bỏ.** Mất một cú bấm nhẹ hơn ghi nhầm.
-  Ca đơn vị «a menu, by what is under it» của `layer-press.test.tsx`.
-- **Bấm ở chỗ khác, hoặc cùng chỗ sau 0,6 giây, luôn ăn.** Ca đơn vị cho cả bảy kiểu đóng; ca chuột ở menu «…» của hồ sơ.
+- **Menu hay danh sách đang mở, bấm vào một nút cạnh nó: cú đầu chỉ đóng menu, cú sau ngay tại đó ăn.** Lớp nền của menu trong suốt, nút ấy người
+  dùng vẫn nhìn thấy từ đầu, nên không có gì vừa lộ ra. Bản trước (`f0db79cc4`) bỏ cả cú sau: người dùng bấm lại đúng nút mà màn không báo gì, trong
+  khi nhánh chính nhận. Nút gửi ra ngoài sàn vẫn chờ 0,6 giây. Hộp không vẽ nền mờ vẫn là hộp. Ca đơn vị «by a press beside it» và «no backdrop drawn»
+  của `layer-press.test.tsx`; ca chuột ở menu «…» của hồ sơ.
+- **Bấm ở chỗ khác, hoặc cùng chỗ sau 0,6 giây, luôn ăn.** Ca đơn vị cho từng kiểu đóng; ca chuột ở menu «…» của hồ sơ.
 
 Cột cuối đo bằng `tests/mot-khoi-mot-kieu/nested.test.tsx`: hai loại hộp, mở từ đầu và từ thân hồ sơ, trên điện thoại và máy tính, mỗi lần đúng một lớp
 nền và bấm vào nền thì chỉ hộp ấy đóng. Hộp thư: ngăn căn của chủ nhà chỉ có danh sách căn, không mở hộp nào trong nó.

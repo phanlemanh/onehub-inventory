@@ -22,6 +22,8 @@ const BACKDROP = "[data-slot$=overlay], [data-slot$=backdrop], [data-base-ui-ine
 const SENDS_OUT = "[data-sends-out]";
 /** The library draws each box, menu and list, with its backdrop, in a portal of its own. */
 const PORTAL = "[data-base-ui-portal]";
+const SEE_THROUGH = "[data-base-ui-inert]";
+const BOX = "[role=dialog], [role=alertdialog]";
 
 type Press = { at: number; x: number; y: number; on: Element; layer: Element | null };
 
@@ -34,8 +36,16 @@ function pressedBy(target: Element): Element | null {
 /** The first of the two pressed something: a control, what closes a dialog, or anything that is no longer there. */
 const pressedSomething = (on: Element) => on.matches(`${CONTROL}, ${BACKDROP}`) || !on.isConnected;
 
-/** What stands over the page and holds what is pressed, itself or its backdrop. Read as the press goes down: it is gone after. */
-const layerOf = (target: Element) => target.closest(PORTAL)?.querySelector("[data-open]") ?? null;
+/**
+ * What stands over the page and holds what is pressed, itself or its backdrop. Read as the press goes down: it is gone after.
+ * A press beside a menu or a list lands on the library's see-through layer: what stands there was in sight, so nothing is
+ * uncovered and the next press is meant for it. A box is a box even where no backdrop is drawn.
+ */
+function layerOf(target: Element): Element | null {
+  const portal = target.closest(PORTAL);
+  if (target.matches(SEE_THROUGH) && !portal?.querySelector(BOX)) return null;
+  return portal?.querySelector("[data-open]") ?? null;
+}
 /** Closed, or on its way out. */
 const isGone = (layer: Element) => !layer.isConnected || layer.hasAttribute("data-closed");
 

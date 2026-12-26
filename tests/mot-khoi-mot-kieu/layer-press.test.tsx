@@ -2,6 +2,7 @@
 // Record canh-mot-khoi-mot-kieu (row NQ-B), AC-1, AC-2: a press that closes what stands over the page — a question by its
 // backdrop or «Ở lại», a form, a menu, a list — has nothing to say to what it uncovers. The second press of a double click
 // lands there, on «Lưu» as often as not (src/components/candidate/second-press.ts). The library's own boxes, closing its way.
+import { Dialog } from "@base-ui/react/dialog";
 import { cleanup, createEvent, fireEvent, render, screen, act } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,6 +122,9 @@ const save = () => screen.getByText("Lưu");
 const inBox = (slot: string, says: string) =>
   [...(P.slot(slot)?.querySelectorAll("button") ?? [])].find((b) => b.textContent === says);
 
+/** What the library lays under an open menu, list or box, for a press beside it to land on. Nothing is drawn there. */
+const seeThrough = () => document.querySelector("[role=presentation][data-base-ui-inert]");
+
 /** Each way of closing what is over the page, and what is gone once it is. */
 const CLOSES: Record<
   string,
@@ -151,10 +155,18 @@ const CLOSES: Record<
     by: () => screen.getByText("Mục"),
     box: "dropdown-menu-content",
   },
-  "a menu, by what is under it": {
-    over: () => <Menu />,
-    by: () => document.querySelector("[role=presentation][data-base-ui-inert]"),
-    box: "dropdown-menu-content",
+  // The library's own see-through layer: a box that draws no backdrop of its own is closed on it, and is a box all the same.
+  "a box with no backdrop drawn, by what is beside it": {
+    over: () => (
+      <Dialog.Root>
+        <Dialog.Trigger>Mở</Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Popup data-slot="bare">Hộp</Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+    ),
+    by: seeThrough,
+    box: "bare",
   },
   "a list, by an option": {
     over: () => <List />,
@@ -191,6 +203,45 @@ describe("the second press on what the first one uncovered", () => {
       await closed();
       await pass(150);
       await pressAt(save(), 200);
+      expect(saved, "a press of its own is lost").toHaveBeenCalledOnce();
+    });
+  }
+
+  // What stands beside an open menu or list is seen as it is, not dimmed: the first press at a button there only closed the
+  // menu, and the next one is meant for the button.
+  for (const [over, box] of [
+    [<Menu key="menu" />, "dropdown-menu-content"],
+    [<List key="list" />, "select-content"],
+  ] as const) {
+    const closed = async () => {
+      await P.press(screen.getAllByText("Mở")[0]);
+      expect(P.slot(box), "nothing came up over the page").not.toBeNull();
+      await pass(2 * OWN_PRESS_MS);
+      await pressAt(seeThrough());
+      const el = P.slot(box);
+      expect(!el || el.hasAttribute("data-closed"), "it did not close").toBe(true);
+      await pass(150);
+    };
+    it(`${box}, by a press beside it: the next one at once, at the same place, counts`, async () => {
+      page(over);
+      await closed();
+      await pressAt(save());
+      expect(saved, "a press on a button in sight is lost").toHaveBeenCalledOnce();
+    });
+    it(`${box}, by a press beside it: what sends out of the company still waits`, async () => {
+      page(
+        <>
+          {over}
+          <span data-sends-out="">
+            <button onClick={saved}>Gửi</button>
+          </span>
+        </>,
+      );
+      await closed();
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "the second press sent it out").not.toHaveBeenCalled();
+      await pass(OWN_PRESS_MS);
+      await pressAt(screen.getByText("Gửi"));
       expect(saved, "a press of its own is lost").toHaveBeenCalledOnce();
     });
   }
