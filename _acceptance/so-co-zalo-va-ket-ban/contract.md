@@ -75,7 +75,7 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
   nối thì Hộp thư nói sẵn thay nút, hai màn kia nói sau khi bấm; hết phiên thì Hộp thư mở đầu câu bằng «Chưa mời được:», hai màn kia không. `MessagingRelation`, một thao tác mới, sổ màn, nhãn và trang wiki khai đủ; `make ontology` xanh.
 - **AC-11 — Zalo thật.** (cross-layer) Given Zalo thử của sàn đã nối và một số Zalo thứ hai của chủ kho, chưa là bạn · When chủ kho gõ số ấy ở Bảng hàng, tìm, lưu; mở người ấy ở Liên hệ, mời; bấm đồng ý
   trên điện thoại; tìm lại; rồi tìm một số chủ kho biết là không có Zalo · Then lần lượt: đúng tên và ảnh; điện thoại nhận đúng một lời mời với đúng lời chào; «Đã là bạn»; câu không có Zalo. Lần thử còn
-  hiệu lực khi các tệp của luồng Zalo chưa đổi từ bản đã thử. Phải thử lại thì chủ kho huỷ kết bạn trên điện thoại, máy dựng sàn thử mới. Nhật ký thử chỉ có tên bước, giờ, kết quả và commit, không
+  hiệu lực khi phần máy chủ nói chuyện với Zalo chưa đổi từ bản đã thử; phần màn, cách đọc danh sách và công cụ thử đổi sau đó thì bản đang chấm phải diễn lại đạt đủ 11/11 với Zalo giả. Phải thử lại thì chủ kho huỷ kết bạn trên điện thoại, máy dựng sàn thử mới. Nhật ký thử chỉ có tên bước, giờ, kết quả và commit, không
   có số hay tên.
 - **AC-12 — Bảng Liên hệ cho biết ai chưa mời, và đi lần lượt được.** (cross-layer) Given 60 liên hệ phủ đủ sáu chữ của cột «Zalo», có khách mua, người chưa là chủ căn nào và chủ nhà của căn người khác giữ · When A
   mở bảng; lọc «Chưa tìm»; tìm và mời năm người liền bằng «Sau»; danh sách tải lại làm hai dòng cùng rời; khi hồ sơ còn mở thì đổi bộ lọc, kể cả bộ lọc mới chỉ ẩn đúng người đang mở · Then cột ghi đúng chữ, «—» cho
@@ -138,7 +138,7 @@ Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng 
 ## Notes
 
 - Việc của chủ kho trước Cổng Bằng chứng: một lần thử khoảng 5 phút với hai số Zalo của mình (AC-11), gộp được với lần thử của ZL-2; có thể
-  phải thử lại nếu luồng Zalo bị sửa sau đó.
+  phải thử lại nếu phần máy chủ nói chuyện với Zalo bị sửa sau đó.
 - Tiêu chí viết theo lối khuyên. Hỏi-1 chọn khác thì đổi AC-1, AC-2, E1, E2; Hỏi-2 đổi con số ở AC-4, E4; Hỏi-3 đổi chữ có sẵn ở AC-3, E3;
   Hỏi-4 đổi con số ở AC-3, E3.
 - Màn Hộp thư: khi ZL-2 vào bản chính thì thêm màn ấy vào `screens:` cùng phần chứng minh của nó, và chép bảng «Trong Hộp thư» của thiết kế vào bảng trạng thái, trước khi viết mã. Không tiêu chí nào đổi vì việc

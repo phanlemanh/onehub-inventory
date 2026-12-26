@@ -211,7 +211,7 @@ test("fees", async ({ browser }, info) => {
   await refusedThenPressedAgain(q, q.locator('[data-slot="fee-save"]'), () => saveFees(q));
   await expect(note(q)).toContainText(
     new RegExp(
-      `^${first.replace(/[[\]]/g, "\\$&")} vừa sửa ${label("FeeSchedule")} lúc \\d{2}:\\d{2}\\. Nếu giữ bản`,
+      `^${first.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} vừa sửa ${label("FeeSchedule")} lúc \\d{2}:\\d{2}\\. Nếu giữ bản`,
     ),
   );
   await expect(rate(q, "brokerage")).toHaveValue("1,5");
