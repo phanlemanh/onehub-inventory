@@ -326,6 +326,8 @@ async function heldBelow(): Promise<string[]> {
     ...tables.filter((t) => !t.own).map(({ t }) => `${t}: no rule leaves the other brokerage out`),
   ];
 }
+/** The scene has nobody these decide about. Each is seen gone in a case of its own: "casts no doubt on whoever stands here". */
+const SEEN_APART = ["messaging_unsure #1"];
 /** Policies of tables the API role may not read at all: there is nobody to see them gone. */
 const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups"];
 
@@ -366,6 +368,7 @@ describe("san kia la mot ban y het", () => {
       ...Object.keys(BESIDE_AN_ID),
       ...TOGETHER.flat(),
       ...Object.keys(HELD_BELOW),
+      ...SEEN_APART,
       ...NOBODY_READS.map((t) => `${t}_read #1`),
     ];
     expect(
@@ -422,6 +425,36 @@ describe("san kia la mot ban y het", () => {
       ).toEqual([]);
     });
   }, 600_000);
+
+  // No key ties the contact of a conversation to its brokerage: one of B that names a contact of A is what the condition is for.
+  it("somebody at this very owner in the other brokerage casts no doubt on whoever stands here", async () => {
+    await undone(w, async () => {
+      await fillMirror(w, OFFSETS[0]!, moved);
+      const { id: contact } = await one<{ id: string }>(
+        w,
+        "insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by) values ($1, '[Tên] Một mình', '{Seller}', '0900000098', '0900000098', $2) returning id",
+        [w.A, w.id.LA],
+      );
+      /** In the channel of that conversation, on the account of A. */
+      const stands = (beside: string, user: string) =>
+        one<{ id: string }>(
+          w,
+          `insert into conversations (company_id, channel_id, account, zalo_user, contact_id)
+           select b.company_id, b.channel_id, a.account, $3, $4 from conversations b, conversations a
+            where b.id = $1 and a.id = $2 returning id`,
+          [beside, owned, user, contact],
+        );
+      const { id } = await stands(owned, "mot-minh");
+      const why = async () =>
+        (await one<{ why: string }>(w, "select app.messaging_unsure($1) as why", [id])).why;
+      expect(await why(), "nobody else stands at this owner").toBe("claimed-owner");
+      await stands(twin(owned), "san-kia");
+      expect(await why(), "somebody of B casts doubt here").toBe("claimed-owner");
+      const all = await conditions(w, /^079_/);
+      await w.db.owner.query(without(all.find((c) => c.name === "messaging_unsure #1")!));
+      expect(await why(), "nobody misses the brokerage").toBe("claimed-other-person");
+    });
+  });
 
   it("whoever pressed in the other brokerage is judged by what they are there, and by nothing they are here", async () => {
     await undone(w, async () => {

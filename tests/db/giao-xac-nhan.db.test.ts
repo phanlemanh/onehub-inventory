@@ -433,6 +433,7 @@ describe("khong mo duoc", () => {
     await claim(w, "TL", talk, Q);
     expect(await lock(w, "TL", talk), "call confirmed before the lookup").toEqual({
       why: "claimed-owner",
+      unsure: "claimed-owner",
       find: true,
       call: null,
     });
@@ -456,6 +457,7 @@ describe("khong mo duoc", () => {
     await claim(w, "TL", talk, Q);
     expect(await lock(w, "TL", talk)).toEqual({
       why: "claimed-other-person",
+      unsure: "claimed-other-person",
       find: false,
       call: null,
     });

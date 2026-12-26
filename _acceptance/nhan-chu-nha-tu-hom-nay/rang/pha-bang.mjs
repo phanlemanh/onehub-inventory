@@ -517,6 +517,20 @@ export const BREAKS = [
   },
   {
     of: "E8",
+    name: "somebody of the other brokerage counts among those who stand at an owner",
+    want: "somebody of B casts doubt here",
+    edits: [[fn("messaging_unsure"), "j.company_id = v_talk.company_id and j.contact_id = v_here", "j.contact_id = v_here"]],
+    check: [db("giao-guong"), "casts no doubt on whoever stands here"],
+  },
+  {
+    of: "E8",
+    name: "whoever stands at any owner counts among those who stand at this one",
+    want: "nobody else stands at this owner",
+    edits: [[fn("messaging_unsure"), "j.company_id = v_talk.company_id and j.contact_id = v_here", "j.company_id = v_talk.company_id"]],
+    check: [db("giao-guong"), "casts no doubt on whoever stands here"],
+  },
+  {
+    of: "E8",
     name: "whoever reads the conversation asks about its unit",
     want: "reader can send from today: TL",
     edits: [
