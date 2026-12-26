@@ -6,6 +6,7 @@
 // A person whose roles may not send to a customer gets the grid alone: no tick, no strip (the permission table, createShareLink).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { leaveOpenRecord } from "@/components/candidate/data-region";
 import {
   RowPickProvider,
   closePickAddress,
@@ -126,13 +127,20 @@ function SendSession({ units, notSendable, unitWord: u, live, children }: Invent
     wasOpen.current = open;
   }, [open, pick.picked]);
 
+  // Both take an edited message with them, so the record panel asks before either runs (row NQ-B). The units ticked are
+  // let go only after the answer: staying leaves the panel as it was.
   function startSend() {
-    setOpening((n) => n + 1);
-    openPickAddress();
+    leaveOpenRecord(() => {
+      setOpening((n) => n + 1);
+      openPickAddress();
+    });
   }
   function clear() {
-    setOrder([]);
-    if (open) closePickAddress();
+    if (!open) return setOrder([]);
+    leaveOpenRecord(() => {
+      setOrder([]);
+      closePickAddress();
+    });
   }
 
   const value: RowPick = {

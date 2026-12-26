@@ -1,0 +1,46 @@
+sha 4477a819dede741de9898bd1f06b3c45cae5c3f1 | node v24.16.0 | bat dau 26/12/2026 03:08:10
+status truoc: []
+== o-go
+58 text boxes in 30 files; the table is right
+o-go exit 0
+== chua pha
+price exit 0       Tests  84 passed (84)
+frame exit 0       Tests  35 passed (35)
+owner exit 0       Tests  58 passed (58)
+page exit 0       Tests  131 passed (131)
+message exit 0       Tests  54 passed (54)
+contacts exit 0       Tests  75 passed (75)
+cells exit 0       Tests  80 passed (80)
+today exit 0       Tests  1 passed (1)
+== pha-nqb.py
+E1 Thoi thang vao close | price.test.tsx | rc=1 | do 6 | dung cau 2 | vd AssertionError: typed price lost on Thôi without asking: expected null not to be null
+    cau khac: ['AssertionError: a price typed on purpose was lost: expected null not to be null', 'AssertionError: expected null not to be null', 'AssertionError: typed price lost: an earlier refusal still stood: expected null not to be null']
+E1 luon coi la da go | price.test.tsx | rc=1 | do 12 | dung cau 6 | vd AssertionError: asked though nothing was typed: expected <div data-open data-nested …(9)>…(2)</div> to be null
+    cau khac: ['AssertionError: asked about words nobody typed: expected <div data-open data-nested …(9)>…(2)</div> to be null', 'AssertionError: expected <div data-open data-nested …(10)>…(2)</div> to be null', 'AssertionError: expected <div data-open data-nested …(9)>…(2)</div> to be null']
+E1 bo moc moi | price.test.tsx | rc=1 | do 7 | dung cau 5 | vd AssertionError: the sheet shows a price that is being replaced: expected '3.200.000.000' to be '3.300.000.000' // Object.is equality
+    cau khac: ['AssertionError: asks from a price being replaced: the given combination of arguments (undefined and string) is invalid f', 'AssertionError: expected <div …(3)>…(3)</div> to be null']
+E2 mot cho nho | frame.test.tsx | rc=1 | do 5 | dung cau 1 | vd AssertionError: the owner's typing was forgotten by the record panel: expected [] to have a length of 1 but got +0
+    cau khac: ["AssertionError: expected [ 'chân' ] to deeply equal [ 'chân', 'chủ nhà', 'căn' ]", 'AssertionError: expected [] to have a length of 1 but got +0', 'AssertionError: the element to press: expected null not to be null']
+E2 Sua goi thang | owner.test.tsx | rc=1 | do 13 | dung cau 1 | vd AssertionError: typed owner lost when another edit began: expected null not to be null
+    cau khac: ['AssertionError: expected [ 3 ] to deeply equal [ 3, 4 ]', 'AssertionError: expected [ 3 ] to deeply equal [ 3, 5 ]', "AssertionError: expected [] to deeply equal [ 'Phiên đăng nhập đã hết hạn' ]"]
+E2 lay so truoc khi hoi | owner.test.tsx | rc=1 | do 4 | dung cau 2 | vd AssertionError: numbers revealed before the leave question: expected 1 to be +0 // Object.is equality
+    cau khac: ["AssertionError: expected [ 'contact-01', 'contact-01', …(2) ] to deeply equal [ 'contact-01', 'contact-02' ]", "AssertionError: expected undefined to be 'owner-01' // Object.is equality"]
+E2 nhap ghi thang | page.test.tsx | rc=1 | do 3 | dung cau 3 | vd AssertionError: typing lost when Thêm căn opened over the record: expected [] to have a length of 1 but got +0
+E2 gui ghi thang | page.test.tsx | rc=0 | do 0 | dung cau 0 | vd -
+E3 chep mot can la da giu | message.test.tsx | rc=1 | do 1 | dung cau 1 | vd AssertionError: the message was dropped though only a unit was copied: expected null not to be null
+E3 giu lai loi nhan | message.test.tsx | rc=1 | do 1 | dung cau 1 | vd AssertionError: asked again about a dropped message: expected <div data-open …(10)>…(2)</div> to be null
+== pha-nqb2.py
+E2 gui ghi thang owner | owner.test.tsx | rc=0 | do 0 | dung cau 0 | vd -
+E2 gui ghi thang frame | frame.test.tsx | rc=1 | do 1 | dung cau 1 | vd AssertionError: typing lost when openSendAddress opened over the record: expected [] to have a length of 1 but got +0
+E2 gui ghi thang contacts | contacts.test.tsx | rc=0 | do 0 | dung cau 0 | vd -
+E2 gui ghi thang cells | cells.test.tsx | rc=0 | do 0 | dung cau 0 | vd -
+E2 startSend thang | page.test.tsx | rc=0 | do 0 | dung cau 0 | vd -
+E2 startSend thang | owner.test.tsx | rc=0 | do 0 | dung cau 0 | vd -
+E3 startSend thang | message.test.tsx | rc=1 | do 1 | dung cau 0 | vd TypeError: Cannot read properties of null (reading 'value')
+    cau khac: ["TypeError: Cannot read properties of null (reading 'value')"]
+E2 bo khoa ten | page.test.tsx | rc=0 | do 0 | dung cau 0 | vd -
+E2 bo khoa ten owner | owner.test.tsx | rc=1 | do 1 | dung cau 0 | vd AssertionError: typed after «Lưu», lost when it was answered: expected false to be true // Object.is equality
+    cau khac: ['AssertionError: typed after «Lưu», lost when it was answered: expected false to be true // Object.is equality']
+E2 bo moc sua chu nha | owner.test.tsx | rc=1 | do 5 | dung cau 1 | vd AssertionError: the old name was written back over the new one: expected { fullName: '[Tên] Chủ 01', …(1) } to deeply equal { fullName: '[Tên] đã gửi', …(1) }
+    cau khac: ["AssertionError: a word lost when the save it was in failed: expected '[Tên] Chủ 01' to be '[Tên] đã gửi' // Object.is eq", "AssertionError: an older read brought the old name back: expected '[Tên] Chủ 01' to be '[Tên] đã gửi' // Object.is equal", 'AssertionError: expected <div data-open …(10)>…(2)</div> to be null']
+status sau: [] | xong 26/12/2026 03:21:35

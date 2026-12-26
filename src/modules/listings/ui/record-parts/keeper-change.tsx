@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { FormDialog, useFieldMissing } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
@@ -268,6 +269,8 @@ function ChangeBody({
   // A unit removed meanwhile leaves the record once the page reads again, and the box with it: the page reads again only
   // when the box closes, so the sentence stays in the box until the person has read it (E6, «hộp vẫn mở»).
   const readOnClose = useRef(false);
+  // Closing takes this body away; one opened since is another, with the person chosen in it (row NQ-B).
+  const openings = useOpenings();
   const close = () => {
     if (readOnClose.current) readAgain();
     onClose();
@@ -297,16 +300,25 @@ function ChangeBody({
   const submit = async () => {
     if (!ready) return;
     setBusy(true);
+    const still = openings.sent();
     const outcome = await change(at.listingId, from, to);
     setBusy(false);
+    const said = changeWords(outcome, at.unitNumber, person);
     if (outcome.kind === "ok") {
-      notifyResult({ message: changeWords(outcome, at.unitNumber, person) });
+      notifyResult({ message: said });
       readAgain();
-      onClose();
+      if (still()) onClose();
+      return;
+    }
+    if (!still()) {
+      // The box was left: said by its unit, never in the box open now.
+      const { unitNumber } = at;
+      notifyResult({ message: said.includes(unitNumber) ? said : `${unitNumber}: ${said}` });
+      if (["gone", "changed", "closed"].includes(outcome.kind)) readAgain();
       return;
     }
     setFormError({
-      message: changeWords(outcome, at.unitNumber, person),
+      message: said,
       // A unit removed meanwhile can never take a keeper again: like a refusal, only «Thôi» stays and closing does not ask
       // about the choice.
       refused: outcome.kind === "refused" || outcome.kind === "gone",

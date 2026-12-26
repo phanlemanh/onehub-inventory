@@ -223,6 +223,42 @@ describe("the owner part", () => {
     await waitFor(() => expect(calls).toEqual([["saved", "unit", "c7", true]]));
     await waitFor(() => expect(screen.queryByTestId("draft")).toBeNull());
   });
+  for (const then of ["nothing else", "another owner typed"] as const)
+    it(`the box left while it saves, then ${then}: ${then === "nothing else" ? "still told, so what was found of the number is not lost" : "not told, the number typed now is somebody else's"}`, async () => {
+      let answer = () => {};
+      const waits = new Promise<void>((ok) => (answer = ok));
+      const saved = { kind: "saved", owner: owner(7), linkedExisting: false } as const;
+      await show(door([owner(1)], async () => (await waits, saved)));
+      save();
+      // The way out a box has while it saves: the edit of another owner.
+      await menu(lines()[0]!);
+      await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit! })));
+      expect(screen.queryByTestId("draft")).toBeNull();
+      if (then === "another owner typed") {
+        fireEvent.click(screen.getByRole("button", { name: WORDS.add }));
+        fireEvent.change(screen.getByRole("textbox", { name: WORDS.phone }), {
+          target: { value: "0900000013" },
+        });
+      }
+      await act(async () => answer());
+      expect(calls).toEqual(then === "nothing else" ? [["saved", "unit", "c7", false]] : []);
+      expect(screen.queryByTestId("draft")?.textContent).toBe(
+        then === "nothing else" ? undefined : "unit 0900000013",
+      );
+    });
+  it("the record closed while it saves: told nothing, and the record opened again draws the block of that owner", async () => {
+    let answer = () => {};
+    const waits = new Promise<void>((ok) => (answer = ok));
+    const saved = { kind: "saved", owner: owner(7), linkedExisting: false } as const;
+    await show(door([], async () => (await waits, saved)));
+    save();
+    cleanup();
+    await act(async () => answer());
+    expect(calls, "the number typed in the record opened since is somebody else's").toEqual([]);
+    // The block asks our own server how things stand as it is drawn (use-people.ts).
+    await show(door([owner(7)]));
+    expect(screen.getByTestId("under").textContent).toBe("c7");
+  });
   it("told nothing when the save is refused", async () => {
     await show(door([owner(7)], async () => ({ kind: "refused", why: "fault" })));
     save();

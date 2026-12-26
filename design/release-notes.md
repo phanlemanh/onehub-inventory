@@ -2,6 +2,16 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-24: rule written: `decision:one-block-one-look`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:one-block-one-look` written: a shared block looks and behaves the same on every screen; a screen that needs it otherwise is declared with its reason, or is a debt with the row that repays it; five tests read the whole product instead of a list of screens kept by hand
+- why: row NQ-B (canh-mot-khoi-mot-kieu), after the consistency report of 2026-12-19; the checks read a hand-written list of buttons, so a new screen that differed left them green
+- answered by: Manh Phan approved the scope at the scope gate of NQ-B on 2026-12-24; the wording of the row is a machine's and no person has confirmed it
+- screens to bring over: members, fee schedule, admin log, contacts, import and the unit record of the inventory, by row NQ-C
+- files: design/decisions.yaml, design/behaviors.md
+
 ## 2026-12-24: rule written: `structure:MessagingRelation/sendFriendInvitation`
 
 <!-- design-assembly: rule -->

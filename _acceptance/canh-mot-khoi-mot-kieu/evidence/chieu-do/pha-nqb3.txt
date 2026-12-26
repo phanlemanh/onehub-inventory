@@ -1,0 +1,22 @@
+contacts caughtUp off | cells | Tests  2 failed | 78 passed (80) | AssertionError: an older list brought the old name back into the cell: expected '[Tên] Chủ bán 01 · MAU' to be '[Tên] Một mới' // Object.is equality
+contacts caughtUp off | contacts | Tests  75 passed (75) |
+owner caughtUp off | owner | Tests  1 failed | 57 passed (58) | AssertionError: an older read brought the old name back: expected '[Tên] Chủ 01' to be '[Tên] đã gửi' // Object.is equality
+contacts no reread | cells | Tests  2 failed | 78 passed (80) | AssertionError: nobody asked what was kept: expected +0 to be 1 // Object.is equality
+contacts no reread | contacts | Tests  75 passed (75) |
+owner no reread | owner | Tests  1 failed | 57 passed (58) | AssertionError: nobody asked what was kept: expected 1 to be 2 // Object.is equality
+sheet price from listing | page | Tests  3 failed | 128 passed (131) | AssertionError: the price that is kept was sent again: expected [ …(2) ] to have a length of 1 but got 2
+sheet price from listing | today | Tests  1 passed (1) |
+sheet pick unlocked | page | Tests  2 failed | 129 passed (131) | AssertionError: the call sent and the call shown are two: expected [ 'Hạ giáH: false', …(7) ] to deeply equal [ 'Hạ giáH: false', …(7) ]
+sheet deal unlocked | page | Tests  1 failed | 130 passed (131) | AssertionError: the call sent and the call shown are two: expected [ 'Hạ giáH: false', …(10) ] to deeply equal [ 'Hạ giáH: false', …(10) ]
+today forgets calls | today | Tests  1 failed (1) | AssertionError: two saves of one listing at once: expected [ …(2) ] to have a length of 1 but got 2
+footer forgets calls | page | Tests  4 failed | 127 passed (131) | AssertionError: two saves of one listing at once: expected [ …(2) ] to have a length of 1 but got 2
+sheet version not kept | page | Tests  2 failed | 129 passed (131) | AssertionError: expected [ 1, 1 ] to deeply equal [ 1, 2 ]
+sheet version not kept | today | Tests  1 failed (1) | AssertionError: expected [ 1, 1 ] to deeply equal [ 1, 2 ]
+failed call not put back | page | Tests  131 passed (131) |
+failed call not put back | today | Tests  1 passed (1) |
+failed call kept | page | Tests  2 failed | 129 passed (131) | AssertionError: expected [ Array(1) ] to have a length of 2 but got 1
+failed call kept | today | Tests  1 passed (1) |
+alt keys unlocked | page | Tests  3 failed | 128 passed (131) | AssertionError: takes keys while it saves: what is typed there now is lost when it is answered: expected [ [ 'Hạ giáH: true', …(19) ], …(1) ] to deeply equal [ [ 'Hạ giáH
+quiet read not kept | cells | Tests  1 failed | 79 passed (80) | TypeError: Cannot read properties of null (reading 'value')
+layer no reread | cells | Tests  no tests | Error: Transform failed with 1 error:
+role unlocked | owner | Tests  1 failed | 57 passed (58) | AssertionError: changed after «Lưu», not sent: expected null to be 'true' // Object.is equality

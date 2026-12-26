@@ -25,11 +25,12 @@ import { savedViewLabels } from "../saved-view-labels";
 import { samplePeople } from "../zalo-people";
 import {
   ENTRY_COPY,
+  GridVisits,
   InventoryGrid,
   InventoryHeadAction,
+  MissingViewNote,
   cellEditLabels,
   SAVED_VIEW_PARAM,
-  savedViewCopy,
   GEO_PARAM,
   QUERY_WORD,
   englishQuery,
@@ -226,7 +227,6 @@ export default async function Page({ searchParams }: Props) {
   // says they could not be read (row IA-3).
   const savedViews = listed;
   const viewLabels = savedViewLabels();
-  const viewCopy = savedViewCopy(viewLabels);
   const listings = data?.current ?? [];
   // Development only, on the sample company: `?sample=edge` adds edge rows (row 2b) so the phone cards can be measured with
   // long codes and prices. Net to seller under the company's fee schedule (row 19); no readable schedule leaves it empty.
@@ -298,86 +298,78 @@ export default async function Page({ searchParams }: Props) {
   const page = (
     <>
       <PageHeader title={openView ? openView.name : label("Inventory")} action={headAction} />
-      {/* Always present, so the sentence about a view that is gone is read out when it appears. */}
-      <p
-        role="status"
-        data-slot="saved-view-missing"
-        className="rounded-md border px-3 py-2 text-sm empty:hidden"
-      >
-        {missing ? (
-          <>
-            <span className="font-medium">{viewCopy.missing}.</span>{" "}
-            <span className="text-muted-foreground">{viewCopy.missingWhy}</span>
-          </>
-        ) : null}
-      </p>
-      <InventoryGrid
-        key={JSON.stringify(filters ?? null)}
-        headAction={headAction}
-        savedViews={savedViews}
-        openView={openView}
-        viewLabels={viewLabels}
-        askWords={ASK_WORDS}
-        title={label("Listing")}
-        headers={headers}
-        customColumns={customColumns}
-        detailWords={{
-          furnished: RECORD_LABELS.parts.furnished,
-          legalStatus: RECORD_LABELS.parts.legalStatus,
-          financing: RECORD_LABELS.parts.financing,
-          occupantType: RECORD_LABELS.parts.occupantType,
-          furnishedValues: RECORD_LABELS.furnishedValues,
-          occupantValues: RECORD_LABELS.occupantValues,
-        }}
-        feeHeaders={FEE_HEADERS}
-        keeperColumn={{
-          header: label("ListAgent", { overrides }),
-          valueLabels: keeperLabels(listings, label("NoListAgent", { overrides })),
-        }}
-        rows={rows}
-        listings={listings}
-        editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}
-        state={
-          source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
-        }
-        live={live}
-        // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
-        addRow={live}
-        readFailed={source.kind === "unreadable"}
-        noActivate={noActivate}
-        emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
-        reloadLabel="Tải lại"
-        emptyLink={{
-          lead: "Có sẵn bảng trong Excel hay Google Sheet?",
-          word: label("ImportScreen"),
-          href: IMPORT_HREF,
-        }}
-        filters={filters}
-        addressFilters={
-          openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
-        }
-        geoTree={tree}
-        staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
-        unitAttributes={{
-          words: ATTRIBUTE_WORDS,
-          headers: attributeHeaders(overrides),
-          catalog: data ? catalogAttributesOf(data) : {},
-          look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
-        }}
-        fullRecord={{
-          records: data ? recordsOf(data, new Date()) : {},
-          labels: RECORD_LABELS,
-          // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
-          ...(data ? { words: recordWords(overrides) } : {}),
-          keepers: data?.keepers,
-          // Row 18b: removing a unit is not offered once it was sent in a link; the page joins sharing and listings. The
-          // earlier listings are asked about too: a record turns to them (AC-9).
-          ...(data
-            ? { sent: await sentListingIds([...listings, ...data.earlier].map((l) => l.id)) }
-            : {}),
-          ...(adds ? { draft: DRAFT_WORDS } : {}),
-        }}
-      />
+      <MissingViewNote openId={openView?.id ?? null} askedId={viewId ?? null} labels={viewLabels} />
+      <GridVisits filters={filters} readFailed={source.kind === "unreadable"}>
+        <InventoryGrid
+          headAction={headAction}
+          savedViews={savedViews}
+          openView={openView}
+          askedView={viewId ?? null}
+          viewLabels={viewLabels}
+          askWords={ASK_WORDS}
+          title={label("Listing")}
+          headers={headers}
+          customColumns={customColumns}
+          detailWords={{
+            furnished: RECORD_LABELS.parts.furnished,
+            legalStatus: RECORD_LABELS.parts.legalStatus,
+            financing: RECORD_LABELS.parts.financing,
+            occupantType: RECORD_LABELS.parts.occupantType,
+            furnishedValues: RECORD_LABELS.furnishedValues,
+            occupantValues: RECORD_LABELS.occupantValues,
+          }}
+          feeHeaders={FEE_HEADERS}
+          keeperColumn={{
+            header: label("ListAgent", { overrides }),
+            valueLabels: keeperLabels(listings, label("NoListAgent", { overrides })),
+          }}
+          rows={rows}
+          listings={listings}
+          editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}
+          state={
+            source.kind === "unreadable" ? "error" : inventoryStateFrom(state, process.env.NODE_ENV)
+          }
+          live={live}
+          // Row 12b: the add row under the grid adds the company's real listings only, never the sample's.
+          addRow={live}
+          readFailed={source.kind === "unreadable"}
+          noActivate={noActivate}
+          emptyWhy={`${label("Company")} chưa có ${label("Unit").toLocaleLowerCase("vi")} nào đang chào trên ${label("Inventory")}.`}
+          reloadLabel="Tải lại"
+          emptyLink={{
+            lead: "Có sẵn bảng trong Excel hay Google Sheet?",
+            word: label("ImportScreen"),
+            href: IMPORT_HREF,
+          }}
+          filters={filters}
+          addressFilters={
+            openView || missing ? [] : ([] as string[]).concat(query[QUERY_WORD.filter] ?? [])
+          }
+          geoTree={tree}
+          staleLinkNote={
+            stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined
+          }
+          unitAttributes={{
+            words: ATTRIBUTE_WORDS,
+            headers: attributeHeaders(overrides),
+            catalog: data ? catalogAttributesOf(data) : {},
+            look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
+          }}
+          fullRecord={{
+            records: data ? recordsOf(data, new Date()) : {},
+            labels: RECORD_LABELS,
+            // The slots' words, the company's own kept (G-3011-27); none on the sample screen.
+            ...(data ? { words: recordWords(overrides) } : {}),
+            keepers: data?.keepers,
+            // Row 18b: removing a unit is not offered once it was sent in a link; the page joins sharing and listings. The
+            // earlier listings are asked about too: a record turns to them (AC-9).
+            ...(data
+              ? { sent: await sentListingIds([...listings, ...data.earlier].map((l) => l.id)) }
+              : {}),
+            ...(adds ? { draft: DRAFT_WORDS } : {}),
+          }}
+        />
+      </GridVisits>
     </>
   );
   // The record's owner part (row 13): the real door over /api/v1 when the page reads the database; on the sample company

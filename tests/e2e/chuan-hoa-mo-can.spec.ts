@@ -9,6 +9,7 @@ import { checkLink, type Code } from "./support/mo-can";
 import { oCua } from "./support/mo-sua-o";
 import { suaTrang } from "./sua-trang";
 import { pickStatus, toggleGrouping } from "./bang-hang-mot-dong-cong-cu-buoc";
+import { pressAnswer } from "./dung-yen";
 
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
 const openedId = async (page: Page) =>
@@ -592,7 +593,7 @@ test.describe("AC-5 · unsaved typing asks before following", () => {
         await expect(typed).toHaveValue(text);
         await (await oCua(page, { dong: "1202", cot: "Toà" })).click({ position: { x: 3, y: 3 } });
         await expect(leaveBox(page)).toBeVisible();
-        await page.locator('[data-slot="record-leave-drop"]').click();
+        await pressAnswer(page.locator('[data-slot="record-leave-drop"]'));
         await expect(panel(page)).toHaveAttribute("data-record-id", want);
         expect(await saves(), "dropping saved something").toBe(saved);
       });

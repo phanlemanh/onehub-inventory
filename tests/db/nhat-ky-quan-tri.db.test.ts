@@ -21,6 +21,7 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import { listingUnitCodes } from "@/modules/listings/unit-codes";
 
+import { savingFromNow } from "./fee-seen";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { migrate } from "./helpers";
 
@@ -100,7 +101,7 @@ async function logWorld(suffix: string, upTo?: number) {
   const api = {
     members: createMembersHandlers(() => deps),
     layer: createCompanyLayerHandlers(door),
-    fees: createFeeScheduleHandlers(door),
+    fees: savingFromNow(createFeeScheduleHandlers(door)),
     owners: createOwnersHandlers(door),
     contacts: createContactsHandlers(door),
     adminLog: createAdminLogHandlers({ ...door, unitCodes: listingUnitCodes }),

@@ -94,6 +94,7 @@ export {
   readOwnProjects,
   readCompanyProjectNames,
   resolveProject,
+  standingProject,
   searchProjects,
   type ProjectChoice,
   type ProjectOption,

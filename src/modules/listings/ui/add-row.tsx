@@ -215,7 +215,9 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
   }
 
   const openDraft = (seed: string, start: DraftStart | null) => {
-    seedPlace(seed, start);
+    // What was picked goes to the draft only as it opens: the person may choose to stay with what they typed instead.
+    if (start) return openSeededDraftAddress(seed, () => seedPlace(seed, start));
+    seedPlace(seed, null);
     openSeededDraftAddress(seed);
   };
 
@@ -253,7 +255,8 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
       return say({ ...answer, keeper: answer.keeper === undefined ? heldBy : answer.keeper });
     if (answer.kind !== "created") return say(answer);
     // Added: the row empties for the next code and keeps the focus (AC-3), unless the person went elsewhere meanwhile.
-    setTyped("");
+    // The next code may have been typed while this one was on its way: only what was sent goes.
+    setTyped((now) => (now === typed ? "" : now));
     say({ kind: "added", code: answer.code });
     if (cursorIsFree()) input.current?.focus();
     const kept = memory.read();

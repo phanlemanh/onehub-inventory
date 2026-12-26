@@ -27,7 +27,7 @@ import { OWNER_COPY } from "../../src/modules/contacts/ui/owner-copy";
 import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
 import { carriesNumber as carries } from "../carries-number";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
-import { dungYen } from "../e2e/dung-yen";
+import { dungYen, pressAnswer } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { PICK_PREFIX, tickOf, tickShown } from "../e2e/gui-link-chon";
@@ -486,10 +486,11 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await page.getByRole("menuitem", { name: W.erase }).click();
     await expect(box).toBeVisible();
     await dayInput(page).fill(vnDay(1));
-    await box.getByRole("button", { name: W.erase }).click();
+    await pressAnswer(box.getByRole("button", { name: W.erase }));
     await expect(box.locator('[data-slot="field-missing"]')).toHaveText(SAID.dateAfterToday);
     expect(traffic.sent, "ngày mai: không yêu cầu nào tới /api/v1/contacts").toEqual([]);
 
+    // Same person, same version: the button was read before the day error, so it takes this press at once (row NQ-B).
     await dayInput(page).fill(vnDay(-1));
     await box.getByRole("button", { name: W.erase }).click();
     await expect(box).toBeHidden();
@@ -552,7 +553,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
       .first()
       .click();
     await lead.getByRole("menuitem", { name: W.erase }).click();
-    await eraseBox(lead).getByRole("button", { name: W.erase }).click();
+    await pressAnswer(eraseBox(lead).getByRole("button", { name: W.erase }));
     await expect(notice(lead, SAID.alreadyErased)).toBeVisible();
     await expect(eraseBox(lead)).toHaveCount(0);
     await nameFilter(lead).fill("");
@@ -616,7 +617,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await page.getByRole("menuitem", { name: W.erase }).click();
     await expect(eraseBox(page)).toContainText(L2.name);
     await dayInput(page).fill(vnDay(-1));
-    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+    await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
     await expect(eraseBox(page)).toBeHidden();
     await expect(row(page, w.l2)).toHaveCount(0);
     expect(traffic.sent.slice(1)).toEqual([
@@ -649,7 +650,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     const line = eraseBox(page).getByText(/Còn \d+ liên hệ đã gỡ mang cùng số/);
     if (left === 0) await expect(line).toHaveCount(0);
     else await expect(line).toContainText(`Còn ${left} liên hệ đã gỡ mang cùng số`);
-    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+    await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
   };
 
   test("xoá tên và số: still others with the same number — from a contact in use, two removed ones open in turn, «done» is said once at the end and the table keeps no name or number", async ({
@@ -769,9 +770,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         id,
       );
       expect(removed).toBe(204);
-      await eraseBox(page).getByRole("button", { name: W.erase }).click();
+      await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
       await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.gone.removed(PEOPLE.P.name));
-      await eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }).click();
+      await pressAnswer(eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }));
       await expect(eraseBox(page)).toBeHidden();
       // Row 18e (was: «its number was not looked up», never done): the server compares a removed contact's own number,
       // nobody else keeps it, so the screen says done, and the scan agrees.
@@ -998,7 +999,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         .click();
       await page.getByRole("menuitem", { name: W.erase }).click();
       await dayInput(page).fill(vnDay(-1));
-      await eraseBox(page).getByRole("button", { name: W.erase }).click();
+      await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
       await expect(notice(page, SAID.erased)).toBeVisible();
       expect(answers.sent.map((s) => s.what)).toContain(`POST /api/v1/contacts/${w.l}/erase`);
 
@@ -1010,7 +1011,7 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
         .getByRole("button", { name: `Việc với ${L2.name}` })
         .click();
       await page.getByRole("menuitem", { name: W.erase }).click();
-      await eraseBox(page).getByRole("button", { name: W.erase }).click();
+      await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
       await expect(eraseBox(page)).toBeHidden();
       expect(answers.sent.at(-1)).toMatchObject({
         what: `POST /api/v1/contacts/${w.l2}/erase`,
