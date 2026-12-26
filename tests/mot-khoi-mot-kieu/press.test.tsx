@@ -3,7 +3,7 @@
 // one brought up. The buttons are those that lose what was typed, or do at once what cannot be taken back; «Ở lại» and
 // «Thôi» lose nothing and take a press at once. The conflict of a contact and of an owner is in contacts.test.tsx and
 // owner.test.tsx.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -210,6 +210,20 @@ describe("press · the second press of a double click", () => {
       expect(did).toHaveBeenCalledTimes(wasDid);
     });
   }
+
+  it("the question of a form covers it: a press beside the question lands on its backdrop and stays", async () => {
+    render(<Form />);
+    await typed(() => P.press(named("form-dialog", FRAME_COPY.confirm.cancel)()));
+    const backdrop = P.slot("form-leave-backdrop");
+    expect(backdrop, "the form under the question takes the press").not.toBeNull();
+    await P.press(backdrop);
+    // The library takes it away a frame or two after it closed.
+    await waitFor(() =>
+      expect(P.slot("discard-changes"), "a press beside the question is «Ở lại»").toBeNull(),
+    );
+    expect((screen.getByLabelText("Ô") as HTMLInputElement).value).toBe("chữ vừa gõ");
+    expect(did, "the form closed").not.toHaveBeenCalled();
+  });
 
   it("erasing goes on to the next person with the same number: the pause begins again with their name", async () => {
     const view = render(erasing(1));

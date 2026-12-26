@@ -180,6 +180,9 @@ FAULTS = [
      "double click"),
     ("press · a submit button is sent by the browser all the same", PRESS, "          e.preventDefault();\n        },\n      },", "        },\n      },",
      T + "press.test.tsx", "taking a member out", "double click"),
+    ("press · the question of a form leaves the form open to a press", DIALOG,
+     '          <DialogPortal>\n            <DialogOverlay forceRender data-slot="form-leave-backdrop" />\n          </DialogPortal>\n', "",
+     T + "press.test.tsx", "covers it", "takes the press"),
     ("mouse · an erase takes the second press", ERASE, "      irreversible={`${seen.id}:${seen.version}`}\n", "", MOUSE, "", "nobody had read about"),
     # Two things hold this one: each person has a box of their own (key), and the pause names the person. So the fault keeps
     # one box that goes on to the next person, and drops the name. Taking the key alone leaves the old person in the box.

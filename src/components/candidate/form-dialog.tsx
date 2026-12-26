@@ -296,6 +296,11 @@ export function FormDialog({
         </form>
         <CornerClose of="dialog" />
         <Dialog open={asking} onOpenChange={(next) => (next ? undefined : stay())}>
+          {/* Nested in the form's own dialog, so it draws its backdrop itself, as above: without one a press beside the
+              question lands on the form under it, on a button that sends (row NQ-B). */}
+          <DialogPortal>
+            <DialogOverlay forceRender data-slot="form-leave-backdrop" />
+          </DialogPortal>
           <DialogContent showCloseButton={false} role="alertdialog" data-slot="discard-changes">
             <DialogHeader>
               <DialogTitle>{FRAME_COPY.discard.title}</DialogTitle>
