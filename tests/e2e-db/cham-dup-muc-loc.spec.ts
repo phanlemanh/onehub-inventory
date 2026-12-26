@@ -7,8 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
-import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
-import { dungYen } from "../e2e/dung-yen";
+import { dungYen, readFirst } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { seedSampleInventory } from "../db/can-mau";
@@ -124,7 +123,8 @@ test("a double tap on a status never overwrites the open view", async ({ page },
     await page.waitForTimeout(gap);
     await page.mouse.click(x, y);
     await expect(save, "the first tap did not pick a status").toBeVisible();
-    await page.waitForTimeout(OWN_PRESS_MS + 100);
+    // The next press is one of its own, and an overwrite that left has been seen by then.
+    await readFirst(page);
     expect(overwrites, `the second tap overwrote the view, ${gap} ms apart`).toEqual([]);
   }
   await page.mouse.click(x, y);
