@@ -2,12 +2,18 @@
 // as it opens and a new record's body slides in 8 px as the panel walks (AC-7 of row VP11-2); a coordinate read in
 // those 150–200 ms is a frame the page never rests at. The wait is the browser's own signal that each animation has
 // finished, not a number of milliseconds.
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+const OWN_PRESS_MS = 600; // trial only: the constant is not in this code yet
+
+/** The boxes that ask before typed input is dropped: their answer takes no press as they come up (row NQ-B). */
+const ASKED = '[data-slot="record-leave"]:visible, [data-slot="discard-changes"]:visible';
 
 /**
  * Resolves when every animation running on the page has finished. Endless ones (a spinner, a loading shimmer) never
  * finish and move nothing a test measures, so they are left out. So is one that follows a scroll bar and not the clock (the
- * faded edge of a list): with nothing to scroll it never finishes.
+ * faded edge of a list): with nothing to scroll it never finishes. A question about typed input that is open by then has
+ * also been up long enough to be answered.
  */
 export async function dungYen(page: Page): Promise<void> {
   await page.evaluate(() =>
@@ -19,4 +25,21 @@ export async function dungYen(page: Page): Promise<void> {
         .map((a) => a.finished.catch(() => undefined)),
     ),
   );
+  if ((await page.locator(ASKED).count()) > 0) await page.waitForTimeout(OWN_PRESS_MS);
+}
+
+/**
+ * Waits until `button` takes a press. One that loses typed words, or does at once what cannot be taken back, takes none
+ * while its box is only just up (row NQ-B, src/components/candidate/own-press.ts): once it shows, it is given the time a
+ * person needs to see what it asks. The guard itself is measured in tests/mot-khoi-mot-kieu/press.test.tsx.
+ */
+export async function answerable(button: Locator): Promise<void> {
+  await button.waitFor();
+  await button.page().waitForTimeout(OWN_PRESS_MS);
+}
+
+/** Presses such a button, once it takes a press. */
+export async function pressAnswer(button: Locator): Promise<void> {
+  await answerable(button);
+  await button.click();
 }
