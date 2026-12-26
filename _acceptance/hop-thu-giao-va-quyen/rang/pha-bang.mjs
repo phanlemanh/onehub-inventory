@@ -161,7 +161,7 @@ export const BREAKS = [
     of: "E2",
     name: "somebody a call set aside is invited all the same",
     want: "somebody a call set aside was invited",
-    edits: [[fn("messaging_refusal"), "if app.messaging_set_aside(v_talk, v_talk.contact_id) then", "if false then"]],
+    edits: [[fn("messaging_not_surely_owner"), "app.messaging_set_aside(p_talk, (p_talk).contact_id)", "false"]],
     check: [FIND, "nobody invites them, and the owner is the one shown and invited"],
   },
   {
@@ -171,11 +171,25 @@ export const BREAKS = [
     edits: [
       [
         fn("messaging_refusal"),
-        "if app.messaging_set_aside(v_talk, v_talk.contact_id) then",
-        "if p_task is null and app.messaging_set_aside(v_talk, v_talk.contact_id) then",
+        "case when app.messaging_not_surely_owner(v_talk) then",
+        "case when p_task is null and app.messaging_not_surely_owner(v_talk) then",
       ],
     ],
     check: [FIND, "an invitation that still waited is refused"],
+  },
+  {
+    of: "E2",
+    name: "a merge left open stops the invitation only of somebody who wrote",
+    want: "an invitation reached a person in doubt",
+    edits: [[fn("messaging_not_surely_owner"), "(select count(*) > 1 from app.messaging_sides(", "(p_talk).last_in_seq is not null and (select count(*) > 1 from app.messaging_sides("]],
+    check: [FIND, "nor one who never wrote"],
+  },
+  {
+    of: "E2",
+    name: "another Zalo account of the brokerage forgets the call",
+    want: "somebody a call set aside was invited",
+    edits: [[fn("messaging_not_surely_owner"), "k.told_apart and k.account <> (p_talk).account", "false"]],
+    check: [FIND, "the brokerage has another Zalo account now"],
   },
   {
     of: "E2",

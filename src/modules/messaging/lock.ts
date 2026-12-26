@@ -30,7 +30,7 @@ export type LockView = {
   mayAddNumber?: true;
 };
 
-/** A call to the owner told somebody else apart from this person; said of an open conversation too. */
+/** Not surely the owner: a call named somebody else, or a merge is still open. Nobody invites them, whether they wrote or not. */
 type Aside = { aside?: true };
 
 /** What app.conversation_lock answers for a locked conversation. */

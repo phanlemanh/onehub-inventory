@@ -105,6 +105,17 @@ const CHANGED: Record<string, readonly string[]> = {
     `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb end;`,
     "when v_call.why = 'no-sure-number' then 'no-sure-number' end);",
   ],
+  // Both questions moved into app.messaging_not_surely_owner, which asks them of somebody who never wrote as well.
+  "077_xet_moi_nguoi_chua_chac app.messaging_refusal": [
+    "if app.messaging_lock(v_talk.id) ->> 'why' like 'merged%' then",
+    "if app.messaging_set_aside(v_talk, v_talk.contact_id) then",
+    "return 'locked';",
+    "end if;",
+    "return app.messaging_invite_refusal(v_talk, p_task);",
+  ],
+  "077_xet_moi_nguoi_chua_chac app.conversation_lock": [
+    `select case when app.messaging_set_aside(v, v.contact_id) then '{"aside": true}'::jsonb else '{}'::jsonb end into v_aside`,
+  ],
 };
 
 type Migration = { name: string; sql: string };
@@ -122,14 +133,25 @@ const linesOf = (body: string) =>
     .map((line) => line.trim())
     .filter((line) => line !== "" && !line.startsWith("--"));
 
-/** The lines of `before` that `after` does not have, reading both from top to bottom. */
+/** The lines of `before` that `after` does not have in the same order: what is left of it beside the longest run they share. */
 function lost(before: readonly string[], after: readonly string[]): string[] {
-  let from = 0;
-  return before.filter((line) => {
-    const at = after.indexOf(line, from);
-    if (at >= 0) from = at + 1;
-    return at < 0;
-  });
+  // shared[i][j]: how many lines before[i..] and after[j..] share.
+  const shared = Array.from({ length: before.length + 1 }, () =>
+    new Array<number>(after.length + 1).fill(0),
+  );
+  for (let i = before.length - 1; i >= 0; i--)
+    for (let j = after.length - 1; j >= 0; j--)
+      shared[i]![j] =
+        before[i] === after[j]
+          ? shared[i + 1]![j + 1]! + 1
+          : Math.max(shared[i + 1]![j]!, shared[i]![j + 1]!);
+  const gone: string[] = [];
+  for (let i = 0, j = 0; i < before.length;) {
+    if (before[i] === after[j]) [i, j] = [i + 1, j + 1];
+    else if (j < after.length && shared[i]![j + 1]! >= shared[i + 1]![j]!) j += 1;
+    else gone.push(before[i++]!);
+  }
+  return gone;
 }
 
 function faults(all: readonly Migration[], changed = CHANGED): string[] {
@@ -185,7 +207,7 @@ it("a line left out by a migration of a later row is seen", () => {
   const [whole = "", , , body = ""] = all
     .flatMap(({ sql }) => [...sql.matchAll(FUNCTION)])
     .findLast(([, name]) => name === fn)!;
-  const line = linesOf(body).find((l) => l.includes("app.messaging_set_aside("))!;
+  const line = linesOf(body).find((l) => l.includes("app.messaging_not_surely_owner("))!;
   const later = (sql: string) => faults([...all, { name: "999_later_row.sql", sql }]);
   expect(later(whole), "the same body again").toEqual([]);
   expect(later(whole.replace(line, ""))).toEqual([

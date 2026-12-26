@@ -35,7 +35,7 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
 /**
  * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes
  * first, else the one looked at last; then what a lookup that tied nobody left; then a conversation locked since a number
- * changed; and last of all somebody a call set aside, whom the door lets nobody invite (row ZL-3). The rules of what counts are
+ * changed; and last of all somebody who is not surely the owner, whom the door lets nobody invite (row ZL-3). The rules of what counts are
  * those of app.messaging_invite_refusal, which decides again at the press. The lock is dear and a page asks for hundreds of
  * owners: it is asked only where an owner has more than one row.
  * Whoever looks up for the whole brokerage (row ZL-3) has everybody but those who only buy, as app.messaging_only_buys says it.

@@ -5,8 +5,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import { openDoors, type Said } from "./giao-cua-world";
-import { card, confirm, lock, owner as ownerOf } from "./giao-goi-world";
-import { age, assign, DAY, invite as join, removeContact, setRoles, stranger } from "./giao-world";
+import { card, confirm, lock, owner as ownerOf, ownSide } from "./giao-goi-world";
+import {
+  age,
+  assign,
+  DAY,
+  doors,
+  invite as join,
+  removeContact,
+  setRoles,
+  stranger,
+} from "./giao-world";
 import {
   ABLE,
   as,
@@ -14,6 +23,7 @@ import {
   connect,
   contact,
   conversationOf,
+  disconnect,
   disown,
   HASH_2,
   inbox,
@@ -25,6 +35,7 @@ import {
   message,
   one,
   own,
+  phones,
   poll,
   readTask,
   rewrite,
@@ -338,6 +349,28 @@ describe("gop", () => {
     await look(w, "TL", owner, PHONE, saw("u2", "none"));
     expect(await invite(w, "X", talk)).toHaveProperty("taskId");
   });
+
+  // Most of whom the button is for never wrote a word, and the lock says that before it says anything of a merge.
+  it("nor one who never wrote, asked at the press and when Zalo comes for it; a lookup of both sides opens it", async () => {
+    const { w, owner } = await make("gop_chua_nhan");
+    const B = await contact(w, [OTHER]);
+    await unit(w, "LA", B);
+    await ownSide(w);
+    await look(w, "TL", B, OTHER, saw("u2", "none"));
+    const talk = (await conversationOf(w, "u2")).id;
+    const { taskId } = await invite(w, "LA", talk);
+    expect(taskId, "the scene: nothing waited").toBeDefined();
+    await doors(w).merge(B, owner);
+    const { granted } = await poll(w, { ...ABLE, claims: [taskId!] });
+    expect(granted ?? [], "an invitation reached a person in doubt").toEqual([]);
+    expect(await readTask(w, "LA", taskId!)).toMatchObject({ state: "not-done", why: "locked" });
+    for (const who of ["TL", "X", "LA"] as const)
+      expect(await invite(w, who, talk), "invited a person in doubt").toEqual({ why: "locked" });
+    await look(w, "TL", owner, PHONE, saw("u2", "none"));
+    expect(await invite(w, "X", talk), "still refused once both numbers show them").toHaveProperty(
+      "taskId",
+    );
+  });
 });
 
 describe("da bi gat ra", () => {
@@ -430,6 +463,27 @@ describe("da bi gat ra", () => {
     expect(await readTask(w, "LA", taskId!)).toMatchObject({ state: "not-done", why: "locked" });
     expect(await shown(w, "LA", A)).toMatchObject({ conversationId: real });
     expect(await invite(w, "LA", real)).toHaveProperty("taskId");
+  });
+
+  it("the brokerage has another Zalo account now: only the number that was called still tells who the owner is", async () => {
+    const { w, A } = await setAside("doi_so", false);
+    await phones(w, A, [PHONE, OTHER]);
+    await disconnect(w);
+    await connect(w, HASH_2);
+    const now = (user: string) =>
+      one<{ id: string }>(w, "select id from conversations where zalo_user = $1 and account = $2", [
+        user,
+        HASH_2,
+      ]);
+    await find(w, A, PHONE, "x");
+    await find(w, A, OTHER, "cu");
+    const real = (await now("x")).id;
+    await refused(w, (await now("cu")).id);
+    // Found first and all the same the one spoken of: whoever was found last may not be invited.
+    expect(await shown(w, "LA", A), "the button is about somebody set aside").toMatchObject({
+      conversationId: real,
+    });
+    expect(await invite(w, "LA", real), "the owner cannot be invited").toHaveProperty("taskId");
   });
 
   it("one that had gone before the call counts for the owner, as the door counts it", async () => {

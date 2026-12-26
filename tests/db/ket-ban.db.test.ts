@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
+import { ownSide } from "./giao-goi-world";
+import { doors } from "./giao-world";
 import {
   ABLE,
   as,
@@ -321,9 +323,11 @@ describe("hoi lai luc cho di", () => {
   it("merged while it waits: it goes, on the kept contact", async () => {
     const { w, owner, conversation } = await make("gop");
     const { taskId } = await invite(w, "LA", conversation);
+    // The contact kept never owned a unit, so the number that showed the person still says who the owner is. Where both own one, row
+    // ZL-3 stops it: tests/db/giao-quyen-tim-moi.db.test.ts, «nor one who never wrote».
+    await ownSide(w);
     const kept = await contact(w, [OTHER_PHONE]);
-    await unit(w, "LA", kept);
-    await mergeContacts(w, owner, kept);
+    await doors(w).merge(owner, kept);
     await carryOut(w, taskId, { outcome: "done", kind: "ask-friend", now: "asked" });
     expect(await task(w, taskId)).toMatchObject({ contact_id: kept, state: "done" });
   });
