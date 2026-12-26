@@ -8,6 +8,7 @@ import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Button } from "@/components/ui/button";
 
+import type { InboxView } from "../../conversation";
 import { INBOX_COPY, lookupSentence, phoneTurn } from "./copy";
 import type { Lookup } from "./use-inbox";
 
@@ -17,8 +18,28 @@ const NOT_ASKED: Search = { phone: 0, busy: false };
 /** The owner may have fewer numbers than when the place was remembered. */
 const placeOf = (phone: number, phones: number) => (phone < phones ? phone : 0);
 
-export function useLookups(find: (contactId: string, phone: number) => Promise<Lookup>) {
+export function useLookups(
+  find: (contactId: string, phone: number) => Promise<Lookup>,
+  owners?: InboxView["owners"],
+) {
   const [searches, setSearches] = useState<Record<string, Search>>({});
+  // What a lookup came to is of the number it asked about. Our own server knew an answer and knows none now: that number is
+  // gone, and its sentence with it (row ZL-4, AC-2).
+  const [read, setRead] = useState(owners);
+  if (owners && owners !== read) {
+    setRead(owners);
+    const was = new Map(read?.map((o) => [o.contactId, o.relation?.known]));
+    const gone = owners.filter(({ contactId, relation }) => {
+      const before = was.get(contactId);
+      return (
+        before && before !== "never" && relation?.known === "never" && !searches[contactId]?.busy
+      );
+    });
+    if (gone.some((o) => searches[o.contactId])) {
+      const ids = new Set(gone.map((o) => o.contactId));
+      setSearches(Object.fromEntries(Object.entries(searches).filter(([id]) => !ids.has(id))));
+    }
+  }
   const of = (contactId: string) => searches[contactId] ?? NOT_ASKED;
   const lookUp = async (contactId: string, phones: number) => {
     const { phone: next, busy } = of(contactId);

@@ -27,6 +27,7 @@ export const contactsTypeHref = (type: string) => `/contacts?loai=${encodeURICom
 export {
   PersonSlotsProvider,
   usePersonSlots,
+  type DrawnPerson,
   type PersonSlots,
   type SlotPerson,
 } from "./person-slots";
