@@ -749,11 +749,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       if (got.why === "forbidden") setBarred((b) => ({ ...b, draft: true }));
       return;
     }
-    // Told before the box closes, which forgets its number; a box opened since is about somebody else.
-    if (still()) {
-      slots?.onSaved(listingId, got.owner.contactId);
-      closeDraft();
-    }
+    // Told before the box closes, which forgets its number; a box opened since is about somebody else. One left for the
+    // edit of another owner has still what was found of its number.
+    if (still() || draftNow.current === null) slots?.onSaved(listingId, got.owner.contactId);
+    if (still()) closeDraft();
     await load(door);
     const name = got.owner.fullName;
     notifyResult({
