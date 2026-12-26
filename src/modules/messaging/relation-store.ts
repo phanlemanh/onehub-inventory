@@ -33,10 +33,12 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
   };
 }
 
-/** The contacts at which a call once said which of two people is the owner. */
-const TOLD_APART = `
+/** The contacts a call once was about: asked once for a page, whatever the number of its owners. */
+const CALLED = `
   select unnest(array[x.contact_id, c.owner_contact_id]) from conversation_entries c join conversations x on x.id = c.conversation_id
-   where c.kind = 'confirm' and c.told_apart`;
+   where c.kind = 'confirm'`;
+/** Of those, the contacts at which it said which of two people is the owner. */
+const TOLD_APART = `${CALLED} and c.told_apart`;
 
 /**
  * The newest conversation with a message, by contact, of those the person may read (row ZL-5). One where the owner is not certain
@@ -55,9 +57,7 @@ export const newestTalks = (whose: string) => `
             from conversations where contact_id = any (${whose})) v
     left join lateral (
       select app.conversation_lock(v.id) ->> 'unsure' as unsure
-       where v.several and (v.crowded or v.turned
-          or exists (select from conversations x join conversation_entries c on c.conversation_id = x.id and c.kind = 'confirm'
-                      where v.contact_id in (x.contact_id, c.owner_contact_id))
+       where v.several and (v.crowded or v.turned or v.contact_id in (${CALLED})
           or exists (select from contacts m where m.merged_into = v.contact_id))
       offset 0) l on true
    where v.last_entry_at is not null

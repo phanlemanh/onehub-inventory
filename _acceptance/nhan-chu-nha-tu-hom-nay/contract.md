@@ -189,3 +189,8 @@ không có việc kế. Đây là lối chặt nhất khớp lời đã duyệt:
     chuyện trước khi gửi. Hàng ZL-7 sửa.
   - Lượt thử Zalo thật không thành cũ khi migration từ 080 trở đi, hay ba tệp dùng chung (`playwright.db.config.ts`, `hop-thu-san.ts`,
     `zalo-san.ts`) đổi: hàng nào đổi đường gửi thì hàng ấy có lượt thử thật riêng.
+  - Chủ nhà đổi hẳn số và sàn đã tìm ra họ ở số mới: câu họ trả lời ở số cũ thôi hiện ở Hôm nay, dòng ghi «chờ trả lời». Máy không phân
+    biệt được số cũ với số ghi nhầm, nên nghiêng về phía không nhận nhầm lời người lạ. Tin vẫn còn trong Hộp thư.
+  - Sửa số của một chủ nhà tới lần thứ hai, khi người từng bị hỏi nhầm còn đứng cùng: chủ nhà thật có thể bị coi là chưa chắc cho tới khi
+    tìm lại. Màn khoá gửi và có nút tìm.
+  - Hai người cùng chắc là của một chủ nhà ở một số Zalo của sàn: ngăn hỏi mở người là bạn, hồ sơ mở người nhắn sau cùng.
