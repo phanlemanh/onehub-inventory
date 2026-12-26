@@ -1,7 +1,8 @@
 // The frames E11U judges: the real inbox and the real settings page of a made-up brokerage, with the real service, the stand-in for
 // Zalo and the one for Claude, brought to each state the way a person would come to it. Every state is saved at 360 and 1440, light
-// and dark. What the states say, at four sizes, is measured by tests/e2e/goi-y-tra-loi.spec.ts. The two states of Today wait for row
-// ZL-5. «Unavailable» is what the repository holds, so it is taken in a run of its own, with E2E_OWNER_REPLY_MARKS=''.
+// and dark. What the states say, at four sizes, is measured by tests/e2e/goi-y-tra-loi.spec.ts and, for the drawer of Today,
+// by tests/e2e-db/goi-y-tra-loi-hom-nay.ts. «Unavailable» is what the repository holds, so it is taken in a run of its own, with
+// E2E_OWNER_REPLY_MARKS=''.
 import { mkdirSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
@@ -13,10 +14,13 @@ import {
   cutPresses,
   desk,
   type Desk,
+  due,
   ended,
   LOOKED_MS,
   offer,
+  offeredToday,
   onPress,
+  openToday,
   panel,
   press,
   RECORD,
@@ -81,6 +85,20 @@ async function beside(page: Page) {
       await chupAnh(page, { path: `${DIR}/${name}-${width}.png`, style: NO_BADGE });
     }
   }
+}
+
+/** The drawer of Today over the list, with the suggestion in it, and then the result panel over the drawer, filled in. */
+async function today(page: Page, w: Desk) {
+  const a = await seller(w, 90, "S1.01-0905");
+  await due(w);
+  w.reads({ "để 4 tỷ 1": ["PriceLowered", "4 tỷ 1"] });
+  await said(w, a, `Căn ${a.code} để 4 tỷ 1 nhé em`);
+  await openToday(page);
+  await offeredToday(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing was suggested");
+  await shot(page, "today-suggest");
+  await press(page, "Sửa").click();
+  await expect(panel(page).getByRole("textbox", { name: "Giá mới" })).toHaveValue(/^4,1( tỷ)?$/);
+  await shot(page, "today-prefilled", "[data-call-choice=lower]");
 }
 
 async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", Page>) {
@@ -243,6 +261,7 @@ desk(all)(
     await turn(w, true);
     await reading(pages.Q, "on");
     await beside(pages.Q);
+    await today(pages.D, w);
     await inbox(pages.D, w, pages);
     await spend(w, 200);
     await reading(pages.Q, "spent");

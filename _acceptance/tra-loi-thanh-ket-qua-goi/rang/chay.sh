@@ -2,7 +2,7 @@
 # The grading commands of tra-loi-thanh-ket-qua-goi (row ZL-6), one branch for each eval that is a script. A branch runs its test
 # files whole; when all of them are green it runs the red side: pha.mjs breaks the product in a copy of the tree and asks for the
 # pinned words.
-#   bash …/rang/chay.sh E1..E11 | anh          DB_LANE and DB_PORT name the lane of Postgres
+#   bash …/rang/chay.sh E1..E11 | anh          each has its lane of Postgres (postgres_of); DB_LANE and DB_PORT name another
 # No command here reaches the real Claude API: the key is empty for all of them.
 # Exit: 0 when the branch gave what its eval expects, 1 otherwise, 2 for a call that measures nothing.
 #
@@ -11,7 +11,21 @@
 # thu-chay.sh makes each of them fail once and asks this script to say so.
 set -uo pipefail
 cd "$(dirname "$0")/../../.." || exit 2
-export ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-zl6}" DB_PORT="${DB_PORT:-5606}"
+# A grading round starts the measures side by side, and two runs of one test file drop each other's scratch database: so there are
+# five Postgres, and the measures of one of them wait for each other (the lock below). A database given in the environment is one for
+# all: then they all wait. The dev server and the stand-in for Claude need nothing: every run claims ports of its own.
+postgres_of() {
+  case "$1" in
+    E2 | E5 | E7) echo "zl6b 5771" ;;
+    E1 | E4) echo "zl6c 5772" ;;
+    E3 | E9 | E11 | E6) echo "zl6d 5773" ;; # E6 runs after every other one
+    # The frames of E11U: whoever looks at them does so while the measures run, and may not wait for one of them.
+    anh) echo "zl6e 5774" ;;
+    *) echo "zl6 5606" ;; # E8, the longest
+  esac
+}
+read -r lane port <<<"$(postgres_of "${1:-}")"
+export ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-$lane}" DB_PORT="${DB_PORT:-$port}"
 RANG=_acceptance/tra-loi-thanh-ket-qua-goi/rang
 fail=0
 
@@ -74,6 +88,15 @@ fi
 # A break that no longer fits the code that runs measures nothing: said here, before the hour the tests take.
 case "${1:-}" in E10 | anh) ;; E[1-9] | E11) pha vua || exit 1 ;; esac
 
+# The kernel holds the lock on descriptor 9 while this script or a child of it lives. E10 reads a report and needs no database.
+case "${1:-}" in
+  E[1-9] | E11 | anh)
+    mkdir -p .acceptance-runs/tra-loi-thanh-ket-qua-goi || exit 1
+    exec 9>".acceptance-runs/tra-loi-thanh-ket-qua-goi/csdl-$DB_PORT.lock" || exit 1
+    DATABASE_URL= python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)' || { echo "no lock on Postgres $DB_PORT" >&2; exit 1; }
+    ;;
+esac
+
 case "${1:-}" in
   # du-cho.mjs stands last: what still waits for another row does not keep the breaks from running.
   E1)
@@ -115,6 +138,7 @@ case "${1:-}" in
     do_ pha trinh-duyet E5
     xanh node "$RANG/du-cho.mjs" E5
     ;;
+  # It compares times of a real clock, two tenths of a second apart: run it with nothing beside it.
   E6)
     xanh don_vi $T-goi-may.test.ts tests/chay-lai-ci.test.ts
     xanh db bang doc
