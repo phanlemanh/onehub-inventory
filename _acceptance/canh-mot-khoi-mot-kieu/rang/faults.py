@@ -24,6 +24,8 @@ QUICK = M + "listings/ui/record-parts/quick-edit.tsx"
 CALL = M + "listings/ui/record-parts/call-result.tsx"
 MODE = M + "listings/ui/record-parts/call-mode.tsx"
 UNIT = M + "listings/ui/unit-attributes-edit.tsx"
+CELL = M + "listings/ui/listing-cell-edit.tsx"
+LAYER = M + "company-config/ui/layer-dialogs.tsx"
 
 # name (the row of the owner's table first), file, old text, new text, test file, cases (-t), a piece of the red sentence
 FAULTS = [
@@ -43,7 +45,7 @@ FAULTS = [
      "const previous = row.fullName;", T + "contacts.test.tsx", "the name of a contact", ""),
     ("6 a save that went through is forgotten", LATE, "return !(rules.caughtUp ? rules.caughtUp(key, saved.answer) : saved.over !== shown);",
      "return false;", "src/components/candidate/late-answer.test.tsx", "", "forgotten"),
-    ("7 the project seen is not sent", CELLS, "if (seen !== undefined) sent.projectRead = seen;", "void seen;", T + "page.test.tsx",
+    ("7 the project seen is not sent", CELLS, "sent.projectRead = seen;", "void seen;", T + "page.test.tsx",
      "a unit of two listings", "the server cannot tell"),
     ("7 the project read since stands for the one seen", CELLS, ": began\n              ? began.project\n              : projectReadOf?.(id);",
      ": projectReadOf?.(id);", T + "page.test.tsx", "a unit of two listings", "written over a project the person never saw"),
@@ -59,7 +61,7 @@ FAULTS = [
     ("11 the status on a phone: undo past the move ahead", QUICK, 'if (outcome === "saved") back = backTo(api.before?.(listing.id) ?? listing);',
      "void outcome;", T + "undo.test.tsx", "two moves of the status", ""),
     ("6 a contact's second save refused: its form keeps the version before the first", CONTACTS,
-     "if (over) setBase((now) => (over.version > now.version ? over : now));", "void setBase;",
+     "setBase((now) => (over.version > now.version ? over : now));", "void setBase;",
      T + "contacts.test.tsx", "«Lưu» again is no one else's", ""),
     ("6 an owner's second save refused: its box keeps the version before the first", OWNER, "now.version < version", "now.version > version",
      T + "owner.test.tsx", "«Lưu» again is no one else's", ""),
@@ -71,6 +73,26 @@ FAULTS = [
      T + "page.test.tsx", "a call's lower price is read", "compared with itself"),
     ("- the room of the error goes with it", DIALOG, ") : errorRoom > 0 ? (", ") : errorRoom < 0 ? (", "tests/form-dialog.test.tsx", "keeps the room",
      "the dialog shrinks"),
+    ("6 a contact's record takes the version of a save in the cell, and its own old name with it", CONTACTS,
+     "setDraft(met.draft);", "met.draft = draft;", T + "contacts.test.tsx", "both changes are kept", ""),
+    ("6 the name changed in both goes through unasked", CONTACTS, "if (met.clash)", "if (met.clash && (false as boolean))",
+     T + "contacts.test.tsx", "neither is written over the other unasked", ""),
+    ("6 someone else's change between is taken for one's own", CONTACTS, "edits.allOwn(row.id, base.version, ahead.row.version)", "true",
+     T + "contacts.test.tsx", "saved from the record begun", ""),
+    ("6 a price nobody typed is sent", CELL,
+     "    if (!typed && read.ok) return session.close(move);\n    setTried(true);\n    if (!read.ok) return;\n",
+     "    setTried(true);\n    if (!read.ok) return;\n", T + "undo.test.tsx", "nothing is sent", ""),
+    ("- the box of a status that ends the listing opens empty", CELL, "if (ending && why !== undefined)", "if (ending && why === null)",
+     T + "undo.test.tsx", "a box opened while", ""),
+    ("- the status list of a phone changes under the finger", QUICK, "const status = pressedAt ?? now;", "const status = now;\n  void pressedAt;",
+     T + "undo.test.tsx", "stays as pressed", ""),
+    ("- an undo of a name that fails does not say why", CONTACTS, "message: `${saved.fullName}: ${toldLater(back)}`",
+     "message: saved.fullName", T + "contacts.test.tsx", "Hoàn tác", ""),
+    ("4 the options made from a save on its way are met as someone else's", LAYER, "wentOptions && sameLines(wentOptions, optionsFrom.shown)",
+     "wentOptions && sameLines(wentOptions, [])", T + "saving.test.tsx", "the options of a field", ""),
+    ("4 the options made from a save that failed say they were kept", LAYER, ": optionsFrom.kept,", ": optionsFrom.shown,",
+     T + "saving.test.tsx", "the options of a field", ""),
+    ("1 the options take words while they are saved", LAYER, "readOnly={f.busy}", "readOnly={false}", T + "saving.test.tsx", "", ""),
 ]
 
 
