@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 import { pressedAt, pressesKeepTime } from "../../../tests/event-clock";
 import { OWN_PRESS_MS } from "./own-press";
-import { useSecondPress } from "./second-press";
+import { SecondPress } from "./second-press";
 import { TouchTarget } from "./touch-target";
 
 pressesKeepTime();
@@ -28,29 +28,35 @@ const down = (on: Element, x = 100, y = 100) =>
 const up = (on: Element) => act(async () => void fireEvent.click(on, { detail: 1 }));
 const press = async (on: Element, x?: number, y?: number) => (await down(on, x, y), up(on));
 
-/** One place on the screen: what is pressed goes, and «send» stands there. */
-function Screen() {
+/** One place on the screen: what is pressed goes, and «send» stands there. `marked`: it sends to somebody. */
+function Screen({ marked = true }: { marked?: boolean }) {
   const [open, setOpen] = useState(false);
   const goes = () => setOpen(true);
   return (
-    <div {...useSecondPress()}>
+    <>
+      <SecondPress />
       {open ? (
-        <TouchTarget key="another button, not the same one drawn again">
-          <Button data-testid="send" onClick={sent}>
-            send
-          </Button>
-        </TouchTarget>
+        <div data-sends-out={marked || undefined}>
+          <TouchTarget>
+            <Button data-testid="send" onClick={sent}>
+              send
+            </Button>
+          </TouchTarget>
+        </div>
       ) : (
         <>
           <TouchTarget>
             <Button data-testid="row" onClick={goes} />
           </TouchTarget>
           <div role="menuitem" data-testid="item" onClick={goes} />
-          <div data-slot="dialog-overlay" data-testid="backdrop" onClick={goes} />
-          <p data-testid="words" onClick={goes} />
+          <p data-testid="words that go" onClick={goes} />
         </>
       )}
-    </div>
+      {/* These two are still on their way out as the second press comes. */}
+      <div data-slot="dialog-overlay" data-testid="backdrop" onClick={goes} />
+      <div role="presentation" data-base-ui-inert="" data-testid="under a menu" onClick={goes} />
+      <p data-testid="words that stay" />
+    </>
   );
 }
 const edge = (name: string) => by(name).parentElement!;
@@ -62,6 +68,8 @@ it.each([
   ["edge, then edge", () => edge("row"), () => edge("send")],
   ["an item of a menu, then button", () => by("item"), () => by("send")],
   ["what is behind a dialog, then button", () => by("backdrop"), () => by("send")],
+  ["what is under a menu, then button", () => by("under a menu"), () => by("send")],
+  ["a notice that goes, then button", () => by("words that go"), () => by("send")],
 ])("%s: the second press presses nothing", async (_, first, second) => {
   render(<Screen />);
   await press(first());
@@ -96,15 +104,55 @@ it("the page was busy and heard of the second one late", async () => {
   });
   expect(sent, "made at once, heard late, taken for a new one").not.toHaveBeenCalled();
 });
-it.each([
-  ["somewhere else", () => by("row"), 200],
-  ["after a tap beside every button", () => by("words"), 100],
-])("%s, it is a press of its own", async (_, first, x) => {
+it("somewhere else, it is a press of its own", async () => {
   render(<Screen />);
-  await press(first());
+  await press(by("row"));
   await pass(150);
-  await press(by("send"), x);
+  await press(by("send"), 200);
   expect(sent, "a press of its own is lost").toHaveBeenCalledOnce();
+});
+it("after a tap beside every button, on what stays, it is a press of its own", async () => {
+  render(<Screen />);
+  await press(by("row"), 100, 300);
+  await press(by("words that stay"));
+  await pass(150);
+  await press(by("send"));
+  expect(sent, "a press of its own is lost").toHaveBeenCalledOnce();
+});
+it("where nothing is sent to anybody, every press counts: two items put away at once at one place", async () => {
+  function Items() {
+    const [items, setItems] = useState(["a", "b", "c"]);
+    return (
+      <>
+        <SecondPress />
+        <Button key={items[0]} data-testid="first" onClick={() => setItems(items.slice(1))}>
+          {items[0]}
+        </Button>
+      </>
+    );
+  }
+  render(<Items />);
+  await press(by("first"));
+  await pass(100);
+  await press(by("first"));
+  expect(by("first").textContent, "a press where nothing is sent is lost").toBe("c");
+  cleanup();
+  render(<Screen marked={false} />);
+  await press(by("backdrop"));
+  await pass(150);
+  await press(by("send"));
+  expect(sent, "a press where nothing is sent is lost").toHaveBeenCalledOnce();
+});
+it("nothing on the way hears a press that is dropped, not even what listens to the whole page first", async () => {
+  const heard = vi.fn();
+  document.addEventListener("click", heard, true);
+  render(<Screen />);
+  await press(by("backdrop"));
+  heard.mockReset();
+  await pass(150);
+  await press(by("send"));
+  document.removeEventListener("click", heard, true);
+  expect(heard, "the page heard it before the lock").not.toHaveBeenCalled();
 });
 it("a finger that went on to scroll pressed nothing", async () => {
   render(<Screen />);
@@ -115,13 +163,14 @@ it("a finger that went on to scroll pressed nothing", async () => {
   await press(by("send"));
   expect(sent, "a press after scrolling is lost").toHaveBeenCalledOnce();
 });
-it("a finger that went on to scroll from one button leaves the next one free", async () => {
+it("a finger that went on to scroll from something else leaves the button free", async () => {
   render(<Screen />);
-  await down(by("row"));
-  await act(async () => void fireEvent.pointerCancel(by("row")));
+  await press(by("row"), 100, 300);
+  await down(by("backdrop"));
+  await act(async () => void fireEvent.pointerCancel(by("backdrop")));
   await pass(150);
-  await press(by("item"));
-  expect(screen.queryByTestId("send"), "a press after scrolling is lost").not.toBeNull();
+  await press(by("send"));
+  expect(sent, "a press after scrolling is lost").toHaveBeenCalledOnce();
 });
 it("the keyboard is never held back", async () => {
   render(<Screen />);
@@ -137,7 +186,8 @@ it("the same button pressed twice is pressed twice, drawn again in between or no
   function Counts() {
     const [n, setN] = useState(0);
     return (
-      <div {...useSecondPress()}>
+      <div data-sends-out>
+        <SecondPress />
         <Button data-testid="same" onClick={() => setN(n + 1)}>
           {n}
         </Button>
