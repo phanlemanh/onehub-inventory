@@ -115,6 +115,14 @@ it("a finger that went on to scroll pressed nothing", async () => {
   await press(by("send"));
   expect(sent, "a press after scrolling is lost").toHaveBeenCalledOnce();
 });
+it("a finger that went on to scroll from one button leaves the next one free", async () => {
+  render(<Screen />);
+  await down(by("row"));
+  await act(async () => void fireEvent.pointerCancel(by("row")));
+  await pass(150);
+  await press(by("item"));
+  expect(screen.queryByTestId("send"), "a press after scrolling is lost").not.toBeNull();
+});
 it("the keyboard is never held back", async () => {
   render(<Screen />);
   await press(by("row"));
