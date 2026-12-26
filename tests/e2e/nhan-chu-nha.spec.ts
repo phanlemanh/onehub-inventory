@@ -373,6 +373,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       [`GET /tasks/${taskId}`]: { state: "not-done", at: ago(0) },
     });
     await writers(page).first().click();
+    // The words were there as the box opened: they are read before they go.
+    await expect(button(drawer(page), SEND)).toBeEnabled();
+    await page.waitForTimeout(OWN_PRESS_MS + 50);
     await button(drawer(page), SEND).click();
     await expect(drawer(page)).toHaveCount(0);
     expect(sent).toBe(true);

@@ -4,6 +4,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { give, into, pagesOf, type Scenes, talkOf } from "./giao-san";
 import { door, entryOf, inboxReady } from "./hop-thu-san";
+import { pressOnceRead } from "./ket-ban-san";
 import {
   arrived,
   askBox,
@@ -87,7 +88,7 @@ scene("E7 · Zalo từ chối, không rõ, mất kết nối, hết phiên", 600
   await openToday(page);
   await openAsk(page, a);
   await expect(askBox(page)).toHaveValue("bấm lúc mất nối");
-  await button(page, "Gửi lại").click();
+  await pressOnceRead(button(page, "Gửi lại"));
   await arrived(w, page, a);
   expect(sent("bấm lúc mất nối")).toBe(1);
 
@@ -145,7 +146,7 @@ scene(
     expect(await questions(w, a.listing), "stored without reaching the server").toEqual([]);
     await expect(askBox(page), "the words are gone").toHaveValue("câu lúc mất mạng");
     await page.unroute(door(a.listing));
-    await button(page, "Gửi").click();
+    await pressOnceRead(button(page, "Gửi"));
     await arrived(w, page, a);
 
     // Reaches it, and the answer is lost on the way back; nothing else comes back either, until the network does.
@@ -162,7 +163,7 @@ scene(
     });
     for (const time of ["first", "again"]) {
       const before = presses.length;
-      await button(page, "Gửi").click();
+      await pressOnceRead(button(page, "Gửi"));
       await expect.poll(() => presses.length, SOON).toBeGreaterThan(before);
       await expect(drawer(page), `${time}: nobody knows`).toContainText(UNSURE, SOON);
       await expect(askBox(page), "the words are gone").toHaveValue("câu tới mà không có lời đáp");
@@ -170,7 +171,7 @@ scene(
     }
     expect(new Set(presses).size, "second send for one press").toBe(1);
     await page.unroute(`**${ASKS}**`);
-    await button(page, "Gửi").click();
+    await pressOnceRead(button(page, "Gửi"));
     await expect(drawer(page)).toHaveCount(0, SOON);
     await arrived(w, page, b);
     await w.asked(2);
@@ -266,7 +267,7 @@ scene("E7 · gửi lại ở Hộp thư: chỉ người đang giữ căn", 600_0
 
   await w.handOver(a.listing, E);
   await openTalk(pages.E);
-  await resend(pages.E).click();
+  await pressOnceRead(resend(pages.E));
   await until(
     async () => (await questions(w, a.listing)).at(-1)?.delivery === "delivered",
     "the unit was lost on the way",
