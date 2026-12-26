@@ -24,13 +24,18 @@ const product: Files = Object.fromEntries(
 /** The code without its comments: a sentence about a function is not a call of it. */
 const code = (text: string) =>
   text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
-/** Every place that calls `call`, the declaration of the function aside, as «file» once per call. */
-const callers = (files: Files, call: RegExp) =>
+const IMPORT = /import\s*(?:type\s*)?\{[^}]*\}\s*from\s*["'][^"']+["']/g;
+/**
+ * Every place that names `name`, its declaration and its imports aside, as «file» once per place. A name handed on
+ * («run(setMemberRoles)») or put together from parts is a way to call it as much as a call is.
+ */
+const callers = (files: Files, name: RegExp) =>
   Object.entries(files).flatMap(([path, text]) =>
     [
       ...code(text)
+        .replace(IMPORT, "")
         .replace(/function\s+setMemberRoles\s*\(/g, "")
-        .matchAll(call),
+        .matchAll(name),
     ].map(() => path),
   );
 
@@ -39,8 +44,8 @@ function problems(files: Files): string[] {
   if (Object.keys(files).length < 100) return ["không đọc được mã sản phẩm"];
   const out: string[] = [];
   const steps = [
-    ["app.member_set_roles", /app\s*\.\s*member_set_roles/g, RULE],
-    ["setMemberRoles", /\bsetMemberRoles\s*\(/g, DOOR],
+    ["app.member_set_roles", /\bmember_set_roles\b/g, RULE],
+    ["setMemberRoles", /\bsetMemberRoles\b/g, DOOR],
   ] as const;
   for (const [name, call, home] of steps) {
     const found = callers(files, call);
@@ -50,7 +55,7 @@ function problems(files: Files): string[] {
   }
   // Another name for the function would hide a second caller from the count above.
   for (const [path, text] of Object.entries(files))
-    if (/\bsetMemberRoles\s+as\b|=\s*setMemberRoles\b/.test(code(text)))
+    if (/\bsetMemberRoles\s+as\b/.test(code(text)))
       out.push(`setMemberRoles: mang tên khác ở ${path}`);
   const body = code(files[DOOR] ?? "");
   const read = /const input = await body\(req, RolesBody\)/.test(body);
@@ -97,6 +102,15 @@ describe("doi-vai-khong-de-len-nhau · one way to change roles", () => {
         but(elsewhere, (t) => `${t}\nexport const f = () => setMemberRoles(d, c, u, change);`),
       ),
     ).toEqual([`setMemberRoles: hai chỗ gọi (${DOOR}, ${elsewhere})`]);
+    // Without a bracket after the name, or without the schema before it, it is still a second way.
+    expect(
+      problems(but(elsewhere, (t) => `${t}\nexport const g = () => run(setMemberRoles);`)),
+    ).toEqual([`setMemberRoles: hai chỗ gọi (${DOOR}, ${elsewhere})`]);
+    expect(
+      problems(
+        but(elsewhere, (t) => `${t}\nexport const s = ["app", "member_set_roles"].join(".");`),
+      ),
+    ).toEqual([`app.member_set_roles: hai chỗ gọi (${RULE}, ${elsewhere})`]);
     expect(problems(but(RULE, (t) => t.replaceAll("app.member_set_roles", "app.khac")))).toEqual([
       "app.member_set_roles: không còn chỗ gọi",
     ]);

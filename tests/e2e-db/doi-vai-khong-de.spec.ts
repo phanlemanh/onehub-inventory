@@ -1,7 +1,7 @@
 // Two company admins in two browsers change the roles of one person (_acceptance/doi-vai-khong-de-len-nhau, E2): the
 // one who saves later, from a dialog opened before, is told and shown the roles held now. Set DOI_VAI_ANH to a folder
 // to keep the pictures of the refused save, light and dark.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -155,8 +155,12 @@ async function savedByP(p: Page, t: Team, roles: Role[]) {
 
 async function pictures(page: Page, info: TestInfo, now: readonly Role[]) {
   const folder = process.env["DOI_VAI_ANH"];
-  // The person who looks at the pictures compares the boxes with this line.
-  if (folder) console.log(`vai mới (${info.project.name}): ${now.map((r) => LABEL[r]).join(", ")}`);
+  // The person who looks at the pictures compares the boxes with this line, kept beside them.
+  if (folder)
+    writeFileSync(
+      join(folder, `doi-vai-${info.project.name}-vai-moi.txt`),
+      `${now.map((r) => LABEL[r]).join(", ")}\n`,
+    );
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.waitForTimeout(250);
@@ -274,17 +278,28 @@ test("doi-vai-danh-sach-cham: before the list is read again the next dialog hold
   await expect(first).toBeHidden();
   await expect.poll(() => waiting).toBe(1);
 
+  // The dialog opened before the list is read again saves as well as any other.
+  const second = await openRoles(page, t);
+  await boxesAre(second, ["ListAgent"], "hộp mở lại trước khi danh sách đọc xong");
+  await box(second, "BuyerAgent").check();
+  await save(second).click();
+  await expect(second, "hộp mở lại không lưu tiếp được").toBeHidden();
+  expect(await stored(t)).toEqual(["ListAgent", "BuyerAgent"]);
+
   const d = await openRoles(page, t);
-  await boxesAre(d, ["ListAgent"], "hộp mở lại trước khi danh sách đọc xong");
+  await boxesAre(d, ["ListAgent", "BuyerAgent"], "hộp mở lại trước khi danh sách đọc xong");
   await savedByP(p, t, ["BuyerAgent"]);
   await p.context().close();
   letGo();
-  await expect(row(page, t).getByText(LABEL.BuyerAgent, { exact: true })).toHaveCount(1);
+  await rowShows(page, t, ["BuyerAgent"]);
 
   await box(d, "TeamLead").check();
   await save(d).click();
-  await expect.poll(() => requests.length).toBe(2);
-  expect(requests[1]?.seen, "bộ vai đã thấy đổi theo danh sách đọc ngầm").toEqual(["ListAgent"]);
+  await expect.poll(() => requests.length).toBe(3);
+  expect(requests[2]?.seen, "bộ vai đã thấy đổi theo danh sách đọc ngầm").toEqual([
+    "ListAgent",
+    "BuyerAgent",
+  ]);
   await expect(d.getByText(MEMBERS_COPY.rolesStale)).toBeVisible();
   expect(await stored(t)).toEqual(["BuyerAgent"]);
 });

@@ -11,7 +11,7 @@ const HTTP = "src/modules/identity/members-http.test.ts";
 const SPEC = "tests/e2e-db/doi-vai-khong-de.spec.ts";
 const DB = "vitest.db.config.ts";
 /** The banner has one place: what a refusal told after the dialog closed may and may not do to it. */
-const BANNER = { file: "tests/hop-doi-vai.test.tsx", least: 33 };
+const BANNER = { file: "tests/hop-doi-vai.test.tsx", least: 38 };
 const NOT_MEASURED = "KHÔNG ĐO ĐƯỢC";
 const RECORD = "_acceptance/doi-vai-khong-de-len-nhau";
 const OUT = ".acceptance-runs/doi-vai-khong-de-len-nhau";

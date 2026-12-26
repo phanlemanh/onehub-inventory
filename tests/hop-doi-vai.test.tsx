@@ -11,6 +11,7 @@ import {
   ConnectionWatcher,
   saveWithBanner,
   ScreenBanner,
+  setStandingBanner,
   showScreenBanner,
 } from "@/components/templates/screen-banner";
 import { label } from "@/modules/company-config";
@@ -63,6 +64,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.mocked(toast).mockClear();
   act(clearScreenBanner);
+  act(() => setStandingBanner(null));
 });
 
 function open(answer: () => Promise<Response>) {
@@ -266,6 +268,27 @@ describe("hộp đổi vai — a save that did not go through", () => {
     expect(banner(), "gỡ mất lời nhắc chưa lưu").toContain(FRAME_COPY.saveFailedOffline.title);
   });
 
+  it.each([
+    [
+      "the page's own standing notice",
+      () => setStandingBanner({ title: "Việc của trang", detail: "Chi tiết." }),
+    ],
+    [
+      "the frame's «no network»",
+      () => showScreenBanner({ kind: "offline", ...FRAME_COPY.offline }),
+    ],
+  ])(
+    "closed before the answer, %s gives way: told in the banner, not in a toast",
+    async (_, up) => {
+      const { answers } = await closedWhileSaving();
+      act(up);
+      await act(async () => answers[0]!.ok(CONFLICT()));
+      await said(NOT_CHANGED);
+      expect(banner(), "lời từ chối không lên dải").toContain(NOT_CHANGED);
+      expect(told()).toEqual([]);
+    },
+  );
+
   it("two people refused one after the other: both are told", async () => {
     const { answers } = await closedWhileSaving();
     const other = { ...MEMBER, userId: "00000000-0000-4000-8000-0000000000b2", name: "[Tên] B" };
@@ -409,6 +432,32 @@ describe("hộp đổi vai — a save that did not go through", () => {
     await waitFor(() => expect(banner()).toBe(MEMBERS_COPY.rolesServerFailed(MEMBER.name)));
   });
 
+  it.each([
+    ["the last admin", 409, "last-admin", MEMBERS_COPY.lastAdmin(ADMIN)],
+    ["no right any more", 403, "forbidden", FRAME_COPY.refusedAction],
+  ])(
+    "still open, %s: the dialog says its own reason and no other",
+    async (_, status, error, why) => {
+      const { dialog, box, save, onRoles } = open(async () => Response.json({ error }, { status }));
+      fireEvent.click(box("BuyerAgent"));
+      save();
+      const reasons = [
+        MEMBERS_COPY.lastAdmin(ADMIN),
+        FRAME_COPY.refusedAction,
+        MEMBERS_COPY.rolesStale,
+        MEMBERS_COPY.failed,
+      ];
+      await waitFor(() =>
+        expect(
+          reasons.filter((r) => dialog.textContent?.includes(r)),
+          "hộp nói sai lý do bị từ chối",
+        ).toEqual([why]),
+      );
+      expect(banner()).toBeNull();
+      expect(onRoles).not.toHaveBeenCalled();
+    },
+  );
+
   it("changed meanwhile: the sentence goes with the first new choice, and comes back when nothing is chosen", async () => {
     const { dialog, box, save, sent } = open(async () =>
       Response.json({ error: "conflict", roles: ["TeamLead"] }, { status: 409 }),
@@ -503,6 +552,14 @@ describe("mở khoá — a refusal shares the banner's one place too", () => {
     expect(banner(), "mất mạng mà nói máy chủ lỗi").toBe(
       "Mất kết nối mạng, không rõ [Tên] A đã được mở khoá hay chưa. Xem lại danh sách Thành viên rồi hãy thử lại.",
     );
+  });
+
+  it("no right any more: says so, not that the server failed", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ error: "forbidden" }, { status: 403 }));
+    const { rerender } = render(line(0));
+    rerender(line(1));
+    await waitFor(() => expect(banner()).not.toBeNull());
+    expect(banner(), "mất quyền mà nói máy chủ lỗi").toBe(FRAME_COPY.refusedAction);
   });
 
   it("the last admin: ends with one full stop", async () => {

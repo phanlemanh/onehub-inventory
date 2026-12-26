@@ -44,7 +44,8 @@ Source input: `doi-san-pham-vi-nhap.md`, phần «Đổi vai», trong ghi chép 
   tải lại trang. Bị từ chối rồi bấm «Lưu» ngay, khi các ô chọn còn bằng đúng bộ vai mới, thì hộp vẫn mở và câu báo còn đó;
   không yêu cầu nào được gửi và màn không nói «Đã đổi vai». Đóng hộp mà không lưu thì dòng của người ấy và hộp mở lại cũng hiện bộ vai mới. Bộ vai đã thấy là bộ vai lúc hộp
   hiện ra, không phải lúc bấm «Lưu». Đóng hộp hay rời màn trước khi có câu trả lời mà lần đổi vai bị từ chối, thì người bấm vẫn được báo:
-  ở dải báo đầu màn khi còn ở màn Thành viên và dải còn trống; ở thông báo nhỏ khi đã rời màn, hay khi dải đang giữ lời báo của việc khác. Lời
+  ở dải báo đầu màn khi còn ở màn Thành viên; ở thông báo nhỏ khi đã rời màn, hay khi dải đang giữ lời nhắc «Chưa lưu được» hoặc lời từ chối của
+  người khác. Lời «Mất kết nối mạng» và lời nhắc đứng của trang thì nhường chỗ. Lời
   nhắc «Chưa lưu được» của việc khác không bị thay, không bị gỡ, nút «Thử lại» của nó vẫn chạy; dải báo của lần đổi vai không đứng lại ở màn
   khác. «Mở khoá» bị từ chối thì báo theo cùng luật này.
 - AC-3: Given hai yêu cầu đổi vai cùng một người, cùng mang bộ vai cũ và muốn hai bộ vai khác nhau, When hai yêu cầu tới cùng lúc, Then đúng một yêu cầu
@@ -100,4 +101,11 @@ Kê tay: người bấm đã thấy gì × lúc nào bấm × ai bấm.
 - Bản phác thay cho bản bấm thử, giám sát chọn ngày 2026-12-25: `phac-nguoi-khac-vua-sua/vai-*.png`, ở 360 và 1440, sáng và tối.
 - Sau khi có khoá, hỏi lại quyền trước khi so bộ vai: quản trị vừa mất quyền nhận đúng câu không đủ quyền.
 - `on-dinh-bai-chap-chon` đã ký đo cả thư mục mã sản phẩm nên có thể phải ghim lại; ba lần ghim gần nhất mất 36, 46 và 48 phút máy.
+- Known limits — ghi trước vòng 2, ngày 2026-12-26:
+  - Lời từ chối đang ở dải báo mà mạng rớt ngay sau đó thì dải «Mất kết nối mạng» thay nó, và có mạng lại thì nó không trở về. Nguồn là dải báo dùng
+    chung, có từ trước; danh sách Thành viên vẫn cho thấy vai đang có.
+  - Lần lưu đầu đã vào nhưng mất câu trả lời, người bấm chọn thêm vai khác rồi mới «Thử lại» thì bị báo «vừa được người khác đổi», dù chính họ vừa
+    đổi. AC-5 chỉ hứa cho lần gửi y nguyên. Hộp khi ấy hiện đúng vai đang có, nên chọn lại là lưu được.
+  - «Mở khoá» bị từ chối vì mất quyền thì trang tải lại thành «không đủ quyền», và lời ở dải báo có thể biến mất cùng lúc.
+  - Hai câu từ chối của «Mở khoá» có từ trước không nêu tên người, và một câu bảo «Đóng hộp» dù «Mở khoá» không có hộp.
 - Câu đọc sau khi có khoá thấy bản mới nhất chỉ đúng khi máy chủ giữ mức cô lập mặc định; AC-3 đo điều ấy trên Postgres thật.

@@ -77,6 +77,27 @@ const BREAKS = {
   ],
   "de-loi-nhac-chua-luu": ["dai", "đè mất lời nhắc chưa lưu", [[DIALOG, '["save-failed", "other"]', '["other"]']]],
   "de-loi-cua-nguoi-khac": ["dai", "lời từ chối mất hẳn", [[DIALOG, '["save-failed", "other"]', '["save-failed"]']]],
+  "quan-tri-cuoi-noi-vai-cu": ["dai", "hộp nói sai lý do bị từ chối", [[DIALOG, "refuse({ roles: why }", "refuse({ roles: COPY.rolesStale }"]]],
+  "mat-quyen-noi-luu-hong": [
+    "dai",
+    "hộp nói sai lý do bị từ chối",
+    [[DIALOG, "refuse({ form: FRAME_COPY.refusedAction }", "refuse({ form: COPY.failed }"]],
+  ],
+  "mo-khoa-mat-quyen-noi-may-chu-loi": [
+    "dai",
+    "mất quyền mà nói máy chủ lỗi",
+    [[DIALOG, "          refuse(FRAME_COPY.refusedAction);", "          refuse(COPY.failed);"]],
+  ],
+  "ne-ca-loi-nhac-dung": [
+    "dai",
+    "lời từ chối không lên dải",
+    [[DIALOG, 'before.kind ?? ""', 'before.kind ?? "other"']],
+  ],
+  "ne-ca-dai-mat-mang": [
+    "dai",
+    "lời từ chối không lên dải",
+    [[DIALOG, '["save-failed", "other"]', '["save-failed", "other", "offline"]']],
+  ],
   "dai-theo-sang-man-khac": [
     "dai",
     "dải báo đứng lại ở màn khác",
