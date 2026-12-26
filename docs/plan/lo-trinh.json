@@ -179,6 +179,7 @@
       "loai": "phat-hanh",
       "hang": [
         "3i",
+        "BHH2",
         "NQ-B",
         "NQ-C",
         "DT-10",
@@ -2924,6 +2925,28 @@
       "ghi_chu": "Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
     },
     {
+      "ma": "ZL-9",
+      "cau_giao": "Quản trị sàn xem được ai đã gắn cuộc trò chuyện Zalo nào với liên hệ nào, và lúc nào",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 5,
+      "vi_sao": "Chủ kho ngày 2026-12-25 lúc 21:29, ở thẻ ký của ZL-2: «Dữ liệu cá nhân: mở hàng mới cho dòng nhật ký, làm trước khi phát hành, phần chặn ghi giới hạn»",
+      "hang": "T3",
+      "dung_tren": [
+        "ZL-3"
+      ],
+      "slug": "nhat-ky-gan-cuoc-zalo",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: mỗi lần một cuộc trò chuyện Zalo được gắn với một liên hệ thì có một dòng nhật ký ghi ai gắn, cuộc nào, liên hệ nào, lúc nào; Quản trị sàn đọc được, vai khác thì không; dòng nhật ký không chép tên, số hay nội dung tin",
+      "nhom": "zalo",
+      "dot": "zalo-1",
+      "vung": [
+        "src/modules/messaging/**",
+        "src/modules/identity/**",
+        "db/**",
+        "ontology/**"
+      ],
+      "ghi_chu": "Làm sau ZL-3 và trước khi phát hành phần Zalo. Chưa gắn mốc nào. Phạm vi chưa soạn, chưa duyệt. Dùng migration 088. Hạng và số tiêu chí là dự kiến"
+    },
+    {
       "ma": "NT-A",
       "cau_giao": "Đầu chủ nạp một bảng tính nhiều trang và thấy máy đã chọn sẵn trang nhiều căn nhất, đã tìm đúng dòng tiêu đề, đã coi ô lỗi công thức là ô trống có dấu, và chỉ hỏi một lần nghĩa của mỗi màu tô",
       "vai": "Đầu chủ",
@@ -3859,6 +3882,26 @@
       "ghi_chu": "Có cho nạp thẳng thành «Đang giao dịch» hay «Đã bán» không: hỏi chủ kho ở Cổng Phạm vi của hàng. Trùng tệp src/modules/imports/table.ts với NT-D, nên hai hàng không sửa tệp ấy cùng lúc"
     },
     {
+      "ma": "NT-V",
+      "cau_giao": "Đầu chủ nạp tệp viết giá đủ số thì `4.650.000` và `4,650,000` ra cùng một kết quả, dù máy đang nhớ đơn vị giá nào từ lần nạp trước",
+      "vai": "Đầu chủ",
+      "tieu_chi": 6,
+      "vi_sao": "Hai cách viết cùng một số đang ra hai kết quả, và có chỗ giá thấp hơn thật được ghi mà không hỏi. Hồ sơ gia-so-tran-dung-don-vi nêu hai ca, cùng một gốc. Ca một: cột «Giá bán» không ghi đơn vị, máy nhớ «Triệu» hay «Tỷ» từ lần trước, thì `4.650.000` được ghi 4,65 triệu còn `4,650,000` bị hỏi. Ca hai: máy nhớ «Triệu đồng mỗi m²», thì cột giá chào ghi 4,65 triệu ở cả hai cách viết; ở cột giá chốt, `4.650.000` bị hỏi còn `4,650,000` được ghi. Chủ kho ngày 2026-12-25, ở thẻ ký của hồ sơ ấy: «Ngoài-7: mở hợp đồng mới»",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-D"
+      ],
+      "slug": "cot-gia-hieu-phay-nghin",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: `4650000`, `4.650.000` và `4,650,000` ra cùng kết quả ở mọi đơn vị máy đang nhớ (Tỷ, Triệu, Đồng, Triệu đồng mỗi m²) và khi máy chưa nhớ gì, ở cả cột giá chào lẫn cột giá chốt; máy nhớ «Triệu đồng mỗi m²» thì không ô giá đủ số nào được ghi thành vài triệu đồng mà không hỏi; các bài đã ký của gia-so-tran-dung-don-vi vẫn xanh",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/file-context.ts",
+        "tests/cot-gia-hieu-phay-nghin.test.ts"
+      ],
+      "ghi_chu": "Mở sau khi hàng gia-so-tran-dung-don-vi đã vào nhánh chính; hàng ấy chỉ có tên trong sổ đợt, không có mã ở lộ trình này. Hỏi ở Cổng Phạm vi: hai cách viết cùng được ghi hay cùng bị hỏi. Sáu tiêu chí là dự kiến. Dự kiến cho dãy A của Studio. Chưa gắn mốc nào: không vào mốc 31/12 trừ khi chủ kho nói"
+    },
+    {
       "ma": "3i",
       "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
       "vai": "Đầu chủ",
@@ -3881,6 +3924,33 @@
         "tests/**"
       ],
       "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "BHH2",
+      "cau_giao": "Đầu chủ chia Bảng hàng theo thẻ loại hình (Tất cả, Căn hộ, Nhà phố, Biệt thự) và mỗi thẻ hiện bộ cột hợp với loại ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho nêu từ 15:24 ngày 16/12 và đã thấy ở bản thử. Ngày 22/12, khi được hỏi có mở hàng này ngay sau hàng 3i không, chủ kho trả lời: «Mở, sau 3i». Ngày 25/12, khi được hỏi xếp vào mốc nào, chủ kho trả lời: «Vào mốc 31/12». Không gộp vào 3i vì 3i đã đủ cỡ một hàng, và thẻ cần loại hình thật của từng căn mà NT-D và 3i mang tới",
+      "hang": "T2",
+      "dung_tren": [
+        "3i",
+        "NQ-B"
+      ],
+      "slug": "the-loai-hinh-bang-hang",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Bảng hàng có thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự, dùng tên loại hình và bộ trường theo loại đã khai ở DT-4, không khai lại; bấm một thẻ thì chỉ còn căn của loại ấy và bộ cột đổi theo; thẻ và ô lọc cột Loại hình của 3i là một trạng thái lọc, mở lại đúng từ đường dẫn; căn chưa rõ loại hình vẫn thấy ở Tất cả; góc nhìn đã lưu vẫn mở được; ở 1440 cột Về tay vẫn nằm trong khung nhìn đầu ở mọi thẻ; điện thoại chọn được loại hình; không thêm số đếm ở cột thứ hai",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "phu": [
+        "LH1",
+        "LH2"
+      ],
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/components/candidate/**",
+        "src/app/(app)/inventory/**",
+        "design/patterns/luoi.md"
+      ],
+      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1: cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Giao dãy U trên Studio. Mốc 31/12. Loại nào vào thẻ nào thì theo luật loại hình chủ kho chốt ngày 23/12 (quyết định 0098, nằm ở PR #386, chưa vào nhánh chính), Cổng Phạm vi chỉ xác nhận: liền kề và shophouse vào thẻ Nhà phố; song lập, tứ lập và đơn lập vào thẻ Biệt thự"
     },
     {
       "ma": "CM-1",
@@ -4118,6 +4188,129 @@
         "src/app/(app)/**"
       ],
       "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại"
+    },
+    {
+      "ma": "BH-9",
+      "cau_giao": "Đầu chủ mở Bảng hàng trên điện thoại và thấy nút nào cũng có chữ, vì nhóm theo Toà, góc nhìn và lưu góc nhìn đã gom vào «Hiển thị»",
+      "vai": "Đầu chủ",
+      "tieu_chi": 8,
+      "vi_sao": "Ngày 25/12, sau khi xem đề xuất cho chín màn, chủ kho được hỏi «Chốt hướng: bốn màn giữ bảng (Bảng hàng, Liên hệ, Đã gửi, Căn chờ khớp), năm màn Cài đặt (Từ điển giá trị, Trường riêng, Mẫu nhập, Dự án chờ khớp, Nhãn riêng) chuyển sang danh sách?» và trả lời lúc 11:24: «Chốt hướng này». Hôm nay trên điện thoại Bảng hàng có hai dòng nút, trong đó ba nút chỉ có hình",
+      "hang": "T2",
+      "dung_tren": [
+        "BHH2",
+        "NQ-B"
+      ],
+      "slug": "bang-hang-dien-thoai-gon-nut",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ở khổ điện thoại không còn nút nào chỉ có hình trên dòng công cụ của Bảng hàng; nhóm theo Toà, mở góc nhìn và lưu góc nhìn làm được từ «Hiển thị»; góc nhìn đã lưu vẫn mở được; máy tính không đổi",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/components/candidate/**",
+        "design/patterns/luoi.md"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào. Lời 11:24 chỉ chốt hướng: chưa có lời Cổng Đáng, chưa duyệt phạm vi. Giờ máy ước 14 tới 23. Nguồn: docs/tri-thuc/raw/2026-12-25-the-bang-hang, ở nhánh của hàng BHH2, chưa vào nhánh chính. Hạng và số tiêu chí là dự kiến. Hai việc BHH2 để lại cho hàng này, hỏi ở Cổng Phạm vi: thẻ căn trên điện thoại còn ba dòng chữ thay vì bốn; bày bốn thẻ loại hình trên điện thoại thay cho một nút «Loại hình»"
+    },
+    {
+      "ma": "BH-10",
+      "cau_giao": "Đầu chủ tìm người theo tên hoặc số ngay trên Liên hệ, và đọc trọn danh sách người trên điện thoại",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Ngày 25/12 lúc 11:24 chủ kho chốt hướng chung cho chín màn: «Chốt hướng này». Lúc 21:31 cùng ngày chủ kho duyệt phạm vi và quyết làm: «/acceptance-gate:approve lien-he-da-gui-tim-va-the duyệt; Cổng Đáng: làm, sau 31/12». Hôm nay muốn tìm một người phải gõ vào ô lọc nhỏ dưới cột, và trên điện thoại số, căn và người phụ trách nằm ngoài khung",
+      "hang": "T2",
+      "dung_tren": [
+        "BHH2",
+        "ZL-4",
+        "ZL-8a",
+        "NQ-C"
+      ],
+      "slug": "lien-he-da-gui-tim-va-the",
+      "bat_khi": "Theo hợp đồng đã duyệt, mười tiêu chí. Chính: Liên hệ có một ô tìm thay hai ô lọc dưới Tên và Số, giữ đủ ba cách tìm: tên không dấu, ba số cuối, số đủ; không khớp thì nói đúng vì sao; số điện thoại không vào địa chỉ trang; trên điện thoại Liên hệ là danh sách thẻ, không phải kéo ngang; Bảng hàng và các bảng khác không có thêm ô tìm",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/modules/contacts/ui/**",
+        "src/components/candidate/**",
+        "tools/e2e_templates/**",
+        "design/patterns/luoi.md",
+        "design/behaviors.md"
+      ],
+      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào: chủ kho chưa nêu ngày. Viết mã khi bốn hàng ở «dựng trên» và hàng sửa phím trên lưới của dãy K đã vào nhánh chính; hàng của dãy K chưa có mã trên lộ trình. ZL-4 không vào nhánh chính thì bỏ phần cột Zalo của AC-7 và báo chủ kho. Phần Đã gửi rời hàng này: ba thẻ lọc thành hàng BH-12, dạng thẻ điện thoại đã nằm trong ZL-8. Slug giữ nguyên dù còn chữ da-gui. Đổi lời đã ký ở bo-o-tim-cua-vung, lien-he-tren-luoi (AC-1, AC-11), luoi-mot-kieu-dong-cong-cu (AC-1, AC-3): phần giao diện của các hồ sơ ấy phải đo lại. Giờ máy ước 14 tới 28. Hồ sơ đã duyệt còn ở nhánh của hàng BHH2, chưa vào nhánh chính"
+    },
+    {
+      "ma": "BH-11",
+      "cau_giao": "Quản trị sàn đọc và sửa Nhãn riêng, Trường riêng, Từ điển giá trị, Mẫu nhập và Dự án chờ khớp trong danh sách gọn, đọc trọn cả trên điện thoại",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 10,
+      "vi_sao": "Ngày 25/12, sau khi xem đề xuất cho chín màn, chủ kho được hỏi «Chốt hướng: bốn màn giữ bảng (Bảng hàng, Liên hệ, Đã gửi, Căn chờ khớp), năm màn Cài đặt (Từ điển giá trị, Trường riêng, Mẫu nhập, Dự án chờ khớp, Nhãn riêng) chuyển sang danh sách?» và trả lời lúc 11:24: «Chốt hướng này». Năm màn này ngắn và làm từng dòng một, nên dạng bảng không hợp",
+      "hang": "T2",
+      "dung_tren": [
+        "NQ-C"
+      ],
+      "slug": "cai-dat-la-danh-sach",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: năm màn hiện thành danh sách, đọc trọn ở khổ điện thoại mà không kéo ngang; mọi việc sửa hôm nay vẫn làm được qua «Sửa»; quyền xem và sửa không đổi; Căn chờ khớp giữ bảng và tách khỏi màn chung company-layer trong sổ màn",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/modules/company-config/ui/**",
+        "src/app/(app)/settings/**",
+        "design/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào. Lời 11:24 chỉ chốt hướng: chưa có lời Cổng Đáng, chưa duyệt phạm vi. Đổi lời đã ký ở lop-rieng-cua-san (Hỏi-3), chuan-hoa-he-design-2 (AC-8), danh-muc-du-an-vnre: phần giao diện phải đo lại. Cái giá: năm màn mất sửa ngay trên ô, kéo và ẩn cột, lọc từng cột, toàn màn hình. Giờ máy ước 24 tới 48. Nguồn: docs/tri-thuc/raw/2026-12-25-the-bang-hang, ở nhánh của hàng BHH2, chưa vào nhánh chính. Hạng và số tiêu chí là dự kiến"
+    },
+    {
+      "ma": "BH-12",
+      "cau_giao": "Đầu khách lọc nhanh Đã gửi theo khách đã trả lời hay chưa, bằng ba thẻ ở đầu dòng công cụ",
+      "vai": "Đầu khách",
+      "tieu_chi": 4,
+      "vi_sao": "Tách từ BH-10. Khi duyệt phạm vi BH-10 lúc 21:31 ngày 25/12, chủ kho nhận lối khuyên: phần thẻ lọc của Đã gửi thành một hàng nhỏ riêng, làm sau ZL-8 và sau 31/12. ZL-8 thay các cột của màn này, nên làm trước thì phải làm lại; lượt mở link đã bỏ theo quyết định 0078, nên thẻ dựa trên việc khách trả lời",
+      "hang": "T2",
+      "dung_tren": [
+        "ZL-8"
+      ],
+      "slug": "da-gui-the-khach-tra-loi",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: đầu dòng công cụ của Đã gửi có ba thẻ Tất cả, Đã trả lời, Chưa trả lời, cùng một trạng thái với ô lọc cột Khách trả lời",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/modules/sharing/ui/**",
+        "src/components/candidate/**",
+        "design/patterns/luoi.md"
+      ],
+      "ghi_chu": "Làm sau mốc 31/12, chưa gắn mốc nào. Phạm vi chưa soạn, chưa duyệt, chưa có lời Cổng Đáng. Chưa ước giờ máy. Hạng và số tiêu chí là dự kiến"
+    },
+    {
+      "ma": "LU-1",
+      "cau_giao": "Quản trị sàn đổi vai của một thành viên trên bộ vai mới nhất",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 7,
+      "vi_sao": "Chủ kho đồng ý mở hàng lúc 17:44 ngày 2026-12-25, giám sát đợt Studio chuyển lời",
+      "hang": "T3",
+      "slug": "doi-vai-khong-de-len-nhau",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định",
+      "nhom": "quan-tri",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/identity/**",
+        "src/app/(app)/settings/members/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào. Chưa duyệt phạm vi. Hạng và số tiêu chí là dự kiến"
+    },
+    {
+      "ma": "LU-2",
+      "cau_giao": "Quản trị sàn lưu Thuế phí và Trường riêng trên bản mới nhất",
+      "vai": "Quản trị sàn",
+      "tieu_chi": 8,
+      "vi_sao": "Chủ kho đồng ý mở hàng lúc 17:44 ngày 2026-12-25, giám sát đợt Studio chuyển lời",
+      "hang": "T2",
+      "slug": "phi-va-truong-rieng-khong-de-len-nhau",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định",
+      "nhom": "quan-tri",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/company-config/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào. Chưa duyệt phạm vi. Hạng và số tiêu chí là dự kiến"
     }
   ],
   "chan_troi": [
@@ -4340,17 +4533,6 @@
         "TD2"
       ],
       "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho trả lời Hỏi 1 (tên đường lấy từ danh mục dùng chung hay từ sàn, ghi theo căn hay theo dãy, ai đưa bảng tên đường của dự án đầu tiên) và Hỏi 2 (chưa có tên đường nào thì cột Đường có hiện không); hai câu ở mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
-    },
-    {
-      "ma": "BHH2",
-      "dot": "bo-cuc-bang-hang",
-      "cau_giao": "Đầu chủ chia Bảng hàng theo thẻ loại hình (Tất cả, Căn hộ, Nhà phố, Biệt thự), mỗi thẻ có bộ cột hợp với loại ấy",
-      "ly_do": "Chủ kho nêu từ 15:24 ngày 16/12 và đã thấy ở bản thử, nhưng chưa chốt. Giáp với hàng 3i «Bảng hàng đủ cột» (Loại hình, Tầng, Hướng): 3i thêm cột, mục này chia thẻ; mở cùng hoặc ngay sau 3i. Bộ trường theo loại hình khai ở hàng DT-4 (mã MH5 của đợt dung-thu-1512), bộ cột ở đây đọc từ đó, không khai lại. Cột loại hình phải đứng sau Về tay thì lời hứa của hàng Thuế phí ở 1440 mới giữ được (Hỏi 3 và mục 3a của đầu bài)",
-      "phu": [
-        "LH1",
-        "LH2"
-      ],
-      "mo_lai_khi": "Chủ kho trả lời Hỏi 4 (có làm thẻ loại hình và bộ cột theo loại không), mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
     },
     {
       "ma": "DTH1",
