@@ -435,5 +435,44 @@
   ],
   "says": "src/modules/imports/store.ts changed since",
   "why": "one word of store.ts is changed"
+ },
+ {
+  "eval": "E1",
+  "case": "(2)",
+  "file": "src/modules/imports/left-out.ts",
+  "edits": [
+   {
+    "from": "return { why: \"same-file\", takenBy: first };",
+    "to": "return { why: \"same-file\", takenBy: 0 };"
+   }
+  ],
+  "says": "its own number is said",
+  "why": "the row that took the unit is always said to be the first of the file"
+ },
+ {
+  "eval": "E2",
+  "case": "(1)",
+  "file": "src/modules/imports/ui/copy.ts",
+  "edits": [
+   {
+    "from": "${left.takenBy + 1}",
+    "to": "1"
+   }
+  ],
+  "says": "not always the first",
+  "why": "the sentence always says row 1"
+ },
+ {
+  "eval": "E2",
+  "case": "(3)",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "setProgress({ ...at, next: b })",
+    "to": "setProgress({ ...at, next: b, leftOutUnread: false })"
+   }
+  ],
+  "says": "still told of after a later batch is sent again",
+  "why": "sending a batch again forgets that an earlier list was not read"
  }
 ]

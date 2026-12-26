@@ -448,6 +448,26 @@ describe("(2) two rows of the file become one unit", () => {
     },
   );
 
+  // Every case above has the unit taken by row 0, which a constant would answer as well.
+  it.each([
+    ["in the middle of one batch", 3, 7, "c2i"],
+    ["in the second batch, found from the third", BATCH_ROWS + 2, 2 * BATCH_ROWS + 1, "c2j"],
+  ])(
+    "the row that took the unit is not the first of the file, %s: its own number is said",
+    async (_, took, left, suffix) => {
+      const o = await begin(suffix);
+      const codes = fill(left - 1);
+      const run = await o.start(
+        sheet([...codes.slice(0, took), ONE_UNIT[0], ...codes.slice(took), ONE_UNIT[1]]),
+      );
+      expect(run.promised).toHaveLength(left + 1);
+      await o.unit(SONG, ONE_UNIT);
+      const answers = await o.rest(run);
+      expect(leftOf(answers)).toEqual([{ row: left, why: "same-file", takenBy: took }]);
+      await o.toldOnce(run, answers);
+    },
+  );
+
   it("the unit taken still waits: the row is named all the same", async () => {
     const o = await begin("c2c");
     const run = await o.start(sheet(["CHO-1", ...fill(BATCH_ROWS - 1), "CHO-2"]));

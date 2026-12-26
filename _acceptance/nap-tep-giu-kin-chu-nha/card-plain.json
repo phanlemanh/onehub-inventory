@@ -1,0 +1,159 @@
+{
+ "feature_plain": "Khi nạp tệp, cột tên hay số điện thoại chủ nhà bị bỏ kể cả khi tên cột viết dính hay lẫn ký tự không nhìn thấy, nên người khác trong sàn không đọc được. Một số cách viết còn lọt, kê trong danh sách giới hạn bạn đã nhận.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ bỏ cột chủ nhà khi tên cột thiếu khoảng trắng ở bất kỳ chỗ nào, như «Tên chủnhà», «Sốđiện thoại», «SĐTchủnhà». Trừ hai nhóm: tên không dấu trùng chữ với cột thường («Ten chuong trinh») và các cách viết trong danh sách giới hạn, như «Hotel chủ đề nghị»."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ bỏ cột ấy cả khi tên cột lẫn một ký tự không nhìn thấy, ở bất kỳ vị trí nào. Trừ tên có dấu lưu tách rời đứng cạnh một từ thường, kê trong danh sách giới hạn."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ nguyên mọi cột đang bị bỏ hôm nay, không thả cột nào."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ không bỏ oan cột thường: đã thử 84 tên cột có toà hay số lô và hơn 1.400 tên khác. Vẫn có tên thường bị bỏ thêm, như «Tên 1», «Số ĐTM», «Tele», «Viettel»; màn không có nút đưa lại, phải đổi tên cột rồi nạp lại."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ bỏ cột «Họ tên», «Tên», «Số», «ĐT», «Di động» khi ô gộp phía trên ghi đúng «Chủ», «Chủ hộ» hay «Thông tin chủ». «Ghi chú», «Chủ quyền» ở trên thì không sao."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ để sàn đã lỡ có cột này nạp tệp và dán thêm dòng mới bình thường: nạp tệp thì bấm bỏ cột một lần; dán thêm dòng mới thì cột tự bị bỏ, các ô khác vẫn ghi đủ. Dán đè lên dòng đã có thì số vẫn ghi vào trường cũ."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG để tên hay số của cột ấy nằm ở bất kỳ bảng dữ liệu nào của sàn, kể cả khi có người gửi lệnh ép vào."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ KHÔNG gửi giá trị của cột nói về người cho Claude khi tên cột viết dính, như «Tênkhách», «Sốtàikhoản»."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không bỏ cột có tên không nêu chủ nhà, như «Hotline», «Người bán», «Email». Cột ấy vẫn thành trường riêng như hôm nay (Hỏi-1)."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không nhìn vào ô để đoán cột. Còn hở: cột không có tên, khối dán nhầm sang cột khác, và số điện thoại nằm trong «Ghi chú»."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không cho nạp cột giá có chữ «chủ nhà» (Hỏi-2). Vài cột thường hôm nay đã bị bỏ oan, như «Ghi chú nhà», «Số chủ quyền», cũng giữ nguyên."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không dọn tên và số đã lỡ vào từ trước. Giám sát đếm trên bản thử trong việc riêng."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không kiểm tên trường riêng do người đặt hay do Claude gợi ý."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không chặn lần nạp đã mở dở đúng lúc đưa bản sửa lên. Khoảng ấy ngắn."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Không quét bằng công cụ; bốn mặt dưới đây được kê tay."
+  },
+  {
+   "i": 1,
+   "p": "Mỗi dòng: mặt nào · gồm những trường hợp nào · tiêu chí nào giữ."
+  },
+  {
+   "i": 2,
+   "p": "Tên cột viết kiểu gì thì lọt: thiếu khoảng trắng, dính số, chữ rời có chấm, chữ của bảng mã khác, ký tự không nhìn thấy, tiêu đề hai tầng (AC-1, AC-2, AC-5)."
+  },
+  {
+   "i": 3,
+   "p": "Cột phải còn nguyên: cột đang bị bỏ vẫn bỏ (AC-3), cột thường vẫn được nạp (AC-4)."
+  },
+  {
+   "i": 4,
+   "p": "Đường vào sàn: máy tự ghép, lệnh ép, dòng không nạp được (AC-1, AC-6); sàn đã dính lỗi nạp lại hay dán dòng (AC-7)."
+  },
+  {
+   "i": 5,
+   "p": "Đường ra khỏi máy: lúc hỏi Claude nghĩa của cột (AC-8)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Cách nhận tên cột bản nháp vẫn để lọt khi chỉ thiếu một khoảng trắng. Đã đổi cách nhận và thử hơn 3.000 kiểu thiếu."
+  },
+  {
+   "i": 1,
+   "p": "Phép thử ký tự không nhìn thấy đòi một điều sai với hai ký tự. Đã sửa lời."
+  },
+  {
+   "i": 2,
+   "p": "Bản vá sẽ chặn mọi dòng dán ở sàn đã dính lỗi. Đã đưa vào phạm vi."
+  },
+  {
+   "i": 3,
+   "p": "Tiêu đề hai tầng làm lọt cột «Họ tên». Đã đưa vào phạm vi."
+  },
+  {
+   "i": 4,
+   "p": "Phép đo có thể báo đạt mà không chạy bài nào. Mọi lệnh đo nay phải đếm đủ số bài."
+  },
+  {
+   "i": 5,
+   "p": "Chưa nói rằng cột giá viết dính «Giáchủnhà» từ nay cũng bị bỏ. Đã ghi rõ."
+  },
+  {
+   "i": 6,
+   "p": "Câu hỏi 1 gộp hai lối có giá khác nhau. Đã tách thành ba lối."
+  },
+  {
+   "i": 7,
+   "p": "Danh sách từ dùng để che dữ liệu trước khi hỏi Claude chưa được viết ra. Đã viết và thử."
+  },
+  {
+   "i": 8,
+   "p": "Phiên soát: cách nhận bản nháp bỏ oan 44 trên 84 cột diện tích và giá có tên toà. Đã sửa, còn 0."
+  },
+  {
+   "i": 9,
+   "p": "Phiên soát: ba đường chỉ nhận ra được khi nhìn vào ô. Hàng này không che; nêu ở phần không làm."
+  },
+  {
+   "i": 10,
+   "p": "Phiên soát: Excel ghi ký tự lạ thành mã trong tên cột, và mới xử một mã. Đã xử mọi mã."
+  },
+  {
+   "i": 11,
+   "p": "Phiên soát: «S ĐT», cột chỉ ghi «ĐT» và tên trường đặt lúc nạp vẫn lọt. Ghi thành giới hạn để bạn biết."
+  },
+  {
+   "i": 12,
+   "p": "Phiên soát: một tên cột dính liền 119 ký tự làm máy đứng 95 giây. Đã đổi cách tính, nay dưới 3 phần nghìn giây, và có phép đo giữ hạn."
+  },
+  {
+   "i": 13,
+   "p": "Phiên soát: ô gộp «Ghi chú», «Chủ quyền» làm cột bên dưới bị bỏ oan. Đã sửa, còn 0 trên 16."
+  },
+  {
+   "i": 14,
+   "p": "Phiên soát: cột «ĐT», «Di động» dưới ô gộp «Chủ» vẫn lọt. Đã đưa vào."
+  },
+  {
+   "i": 15,
+   "p": "Phiên soát: cột «Liền hẻm» bị bỏ oan. Đã sửa."
+  },
+  {
+   "i": 16,
+   "p": "Phiên soát: «Ghi chú nhà», «Số chủ quyền» hôm nay đã bị bỏ oan. Hàng này giữ nguyên và nói ra để bạn biết."
+  }
+ ]
+}

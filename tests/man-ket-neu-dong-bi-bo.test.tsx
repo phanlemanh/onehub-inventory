@@ -295,6 +295,14 @@ describe("(1) the finish screen says each row, its code and its reason", () => {
     rerender(<LeftOutRows rows={rows} unread={false} of="paste" />);
     says(lines()[0]!, 9, "LK09-01", "Căn này đã lấy ở dòng 1 của khối dán.");
   });
+
+  it("the row that took the unit is said by its own number, not always the first", () => {
+    const rows: LeftOutShown[] = [{ row: 401, code: "LK09-01", why: "same-file", takenBy: 202 }];
+    const { rerender } = render(<LeftOutRows rows={rows} unread={false} of="file" />);
+    says(lines()[0]!, 402, "LK09-01", "Căn này đã lấy ở dòng 203 của tệp.");
+    rerender(<LeftOutRows rows={rows} unread={false} of="paste" />);
+    says(lines()[0]!, 402, "LK09-01", "Căn này đã lấy ở dòng 203 của khối dán.");
+  });
 });
 
 describe("(2) and (3) the batches of one import", () => {
@@ -326,6 +334,18 @@ describe("(2) and (3) the batches of one import", () => {
     await act(async () => fireEvent.click(retry));
     await finished(207);
     expect(lines().map((l) => /Dòng (\d+)/.exec(l.textContent)?.[1])).toEqual(["2", "201", "205"]);
+  });
+
+  it("a batch whose list could not be read is still told of after a later batch is sent again", async () => {
+    server(({ batchNo }, before) =>
+      batchNo === 0 ? wrote(199, null) : before === 0 ? "lost" : wrote(8, LEFT[1]),
+    );
+    await importFile(codes(210));
+    const retry = await screen.findByRole("button", { name: C.retry });
+    await act(async () => fireEvent.click(retry));
+    await finished(207);
+    expect(lines()).toHaveLength(2);
+    expect(screen.getByText(UNREAD)).toBeTruthy();
   });
 });
 
