@@ -678,7 +678,7 @@ describe("cells · the company's own layer, on its page", () => {
       pendingProjects: [],
     });
     const sent: string[] = [];
-    const [saves, reads] = [holding<"ok" | "cut">(), holding<Response>()];
+    const [saves, reads] = [holding<"ok" | "cut" | "no">(), holding<Response>()];
     const s = { kept, layer, sent, saves, reads, holdReads: false, readings: 0 };
     vi.stubGlobal(
       "fetch",
@@ -691,6 +691,7 @@ describe("cells · the company's own layer, on its page", () => {
         const id = url.split("/").at(-1)!;
         sent.push(`${id}: ${name}`);
         const how = await saves.ask();
+        if (how === "no") return Response.json({}, { status: 403 });
         kept[id] = name;
         if (how === "cut") throw new TypeError("Failed to fetch");
         return Response.json({ id });
@@ -734,6 +735,21 @@ describe("cells · the company's own layer, on its page", () => {
         "huong: Hướng mới",
       ]);
     });
+  it("two saves in a row, the first saved and the next refused, the page not read again: the first stands", async () => {
+    const { s, sent, saves, write } = await page();
+    await write("huong", "Hướng một");
+    await press("Escape");
+    await write("huong", "Hướng hai");
+    s.holdReads = true;
+    await saves.give("ok");
+    await press("Escape");
+    await saves.give("no");
+    await openCell("huong", FIELD);
+    expect(box().value, "a name that was saved is shown as if it was not").toBe("Hướng một");
+    await P.typeIn(box(), "Hướng nhìn");
+    await press("Enter");
+    expect(sent, "the name of before, typed on purpose, was not sent").toHaveLength(3);
+  });
   it("a page read before the save comes in after it: the cell never goes back to the old words", async () => {
     const { s, layer, sent, saves, reads, write } = await page();
     await write("ghi_chu", "Ghi chú mới");

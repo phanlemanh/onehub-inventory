@@ -18,6 +18,7 @@ import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { PASTE_COPY } from "@/components/candidate/paste-copy";
 import { PastePreview } from "@/components/candidate/paste-preview";
 import { notifyResult } from "@/components/templates/notify";
+import { SentLog, type Logged } from "@/components/candidate/late-answer";
 import { runDoorBatch, runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
 import type { Listing, ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, statusLabel } from "@/lib/format";
@@ -46,7 +47,6 @@ import { pasteWords } from "./listing-paste-copy";
 import { word } from "./cell-edit-copy";
 import { attributeCells, attributeChange } from "./attribute-cells";
 import type { DetailsEditApi, ProjectHeld } from "./listing-details-edit";
-import { SentLog, type Logged } from "./record-parts/last-calls";
 import { stillStands, undoOf, withWaiting, type WaitingEdit } from "./row-edits";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {

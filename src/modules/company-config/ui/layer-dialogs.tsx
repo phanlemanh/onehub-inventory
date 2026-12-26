@@ -63,6 +63,8 @@ export const layerKey = (part: string, id: string) => `${part}:${id}`;
 export function useLayerSends(layer: CompanyLayer | null, reread?: () => void): LayerSends {
   return useSends<Record<string, unknown>, Sent>(layer, {
     saved: (answer) => answer.ok,
+    // A cell sends one field of what its dialog sends whole.
+    merge: (under, over) => ({ ...under, ...over }),
     failed: (answer) => {
       // No plain answer came (the line was cut, or the server fell over): the write may have landed.
       if (!answer.ok && answer.errors["form"] === C.failed) reread?.();

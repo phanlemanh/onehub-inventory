@@ -591,6 +591,26 @@ describe("owner · an answer that comes late touches only the box that sent it",
     await edit.answer(1, { ...ANSWERS.saved.edit, version: 5 } as Of<"edit">);
     expect(box("owner-edit")).toBeNull();
   });
+  it("two edits of one owner, the first saved and the next refused: the third starts from the first", async () => {
+    const { edit, versions } = await again();
+    await type(phoneOf("sửa"), "0900 000 015");
+    await press(JOBS["sửa"].save());
+    await press(JOBS["sửa"].cancel());
+    if (asks()) await WAYS["×"]!.go("sửa");
+    await JOBS["sửa"].start();
+    expect(phoneOf("sửa").value).toBe("0900 000 015");
+    await edit.answer(0, ANSWERS.saved.edit);
+    await edit.answer(1, ANSWERS.refused.edit);
+    expect(nameOf("sửa").value, "a name that was saved is shown as if it was not").toBe(
+      "[Tên] đã gửi",
+    );
+    expect(phoneOf("sửa").value, "a number that was never saved stands in the edit").toBe(
+      "0900 000 014",
+    );
+    await type(phoneOf("sửa"), "0900 000 016");
+    await press(JOBS["sửa"].save());
+    expect(versions, "refused as someone else's change").toEqual([3, 4, 4]);
+  });
   it("the same owner's edit begun again and sent, and both saves are refused: every word sent stays", async () => {
     const { edit } = await again();
     await type(phoneOf("sửa"), "0900 000 015");

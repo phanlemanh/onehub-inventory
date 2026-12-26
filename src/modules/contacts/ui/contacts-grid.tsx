@@ -657,6 +657,8 @@ function SaveFoot({
   );
 }
 
+/** What is sent about a contact: the whole draft of its record, or the name alone from its cell. */
+type ContactSends = Sends<Partial<ContactDraft>, ContactWrite>;
 const wasSaved = (answer: ContactWrite) => answer.kind === "saved";
 
 function sameDraft(a: ContactDraft, b: ContactDraft): boolean {
@@ -730,8 +732,8 @@ function ContactRecordBody({
   door: ContactsDoor;
   editAtOpen: boolean;
   onSaved: (row: ContactRow) => void;
-  /** The edits sent and not on the screen yet. */
-  edits: Sends<ContactDraft, ContactWrite>;
+  /** The edits sent and not on the screen yet, a name sent from its cell too. */
+  edits: ContactSends;
   team?: readonly ContactMember[];
 }) {
   const slots = usePersonSlots();
@@ -811,7 +813,7 @@ function ContactRecordBody({
     }
     const kept = startOf(row, numbers);
     const sentBefore = edits.of(row.id);
-    const next = sentBefore ?? kept;
+    const next = { ...kept, ...sentBefore };
     sentAgain.current = false;
     setBase(row);
     setStart(next);
@@ -821,9 +823,18 @@ function ContactRecordBody({
     const answer = sentBefore && (await edits.ahead(row.id));
     // Sent once more meanwhile: that save went with what this form shows, and says itself how it ended.
     if (!answer || !still() || sentAgain.current) return;
-    if (answer.kind === "saved") return setBase(answer.row);
-    setStart(kept);
-    setDraft((now) => untouchedTo(now, next, kept));
+    // The last one that was saved, this one or the one before it, is what the contact is kept as.
+    const saved = edits.saved(row.id);
+    const newer =
+      saved?.answer.kind === "saved" && saved.answer.row.version > row.version
+        ? saved.answer.row
+        : undefined;
+    const stands = newer
+      ? { ...startOf(newer, numbers), ...(saved?.value.phones && { phones: saved.value.phones }) }
+      : kept;
+    setBase(newer ?? row);
+    setStart(stands);
+    setDraft((now) => untouchedTo(now, next, stands));
   };
   // The edit item in a row's «…» opens the record straight into its edit state.
   const opened = useRef(false);
@@ -1157,7 +1168,7 @@ function ContactNameEditor({
   door,
   onSaved,
   label,
-  names,
+  edits,
 }: {
   session: CellEditSession;
   /** The name of the input: the column's header. */
@@ -1165,13 +1176,13 @@ function ContactNameEditor({
   row: ContactRow;
   door: ContactsDoor;
   onSaved: () => void;
-  /** The names sent and not on the screen yet. */
-  names: Sends<string, ContactWrite>;
+  /** The edits sent and not on the screen yet, from the record too. */
+  edits: ContactSends;
 }) {
   // Null while nothing is typed: the cell then shows the name the row has now, or the one on its way to it, and leaving it
   // writes nothing. Should that one not be saved, the cell shows the name that is kept again.
   const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
-  const previous = names.of(row.id) ?? row.fullName;
+  const previous = edits.of(row.id)?.fullName ?? row.fullName;
   const text = typed ?? previous;
   const [why, setWhy] = useState<string | null>(null);
   const busy = useRef(false);
@@ -1194,7 +1205,7 @@ function ContactNameEditor({
     const still = sent();
     // What the contact is kept as when this save's turn comes: as an earlier save of its name left it.
     let kept = row;
-    const result = await names.send(row.id, name, (ahead) => {
+    const result = await edits.send(row.id, { fullName: name }, (ahead) => {
       if (ahead?.kind === "saved" && ahead.row.version > row.version) kept = ahead.row;
       return door.rename(row.id, kept.version, name);
     });
@@ -1208,10 +1219,12 @@ function ContactNameEditor({
       notifyResult({
         message: C.saved(saved.fullName),
         undo: () =>
-          void door.rename(saved.id, saved.version, was).then((back) => {
-            if (back.kind === "saved") onSaved();
-            else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
-          }),
+          void edits
+            .send(saved.id, { fullName: was }, () => door.rename(saved.id, saved.version, was))
+            .then((back) => {
+              if (back.kind === "saved") onSaved();
+              else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
+            }),
       });
       return;
     }
@@ -1427,6 +1440,7 @@ export function ContactsGrid({
   // the save landed may still come in after it: the version says which one it is.
   const sending = {
     saved: wasSaved,
+    merge: (under: Partial<ContactDraft>, over: Partial<ContactDraft>) => ({ ...under, ...over }),
     caughtUp: (id: string, answer: ContactWrite) =>
       answer.kind !== "saved" || (byId.get(id)?.version ?? Infinity) >= answer.row.version,
     failed: (answer: ContactWrite) => {
@@ -1434,8 +1448,7 @@ export function ContactsGrid({
       if (answer.kind === "refused" && answer.why === "fault") void reread();
     },
   };
-  const names = useSends<string, ContactWrite>(contacts, sending);
-  const edits = useSends<ContactDraft, ContactWrite>(contacts, sending);
+  const edits: ContactSends = useSends(contacts, sending);
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
   useEffect(() => {
@@ -1600,7 +1613,7 @@ export function ContactsGrid({
           row={c}
           door={door}
           onSaved={refresh}
-          names={names}
+          edits={edits}
         />
       ) : null;
     },

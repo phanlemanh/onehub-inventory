@@ -152,6 +152,11 @@ async function open() {
       bodies.push(a[2]),
       slow ? later(() => inner.update(...a)) : inner.update(...a)
     ),
+    rename: (...a) => (
+      writes.push("rename"),
+      bodies.push(a[2]),
+      slow ? later(() => inner.rename(...a)) : inner.rename(...a)
+    ),
     reveal: (...a) => (slowNumbers ? later(() => inner.reveal(...a)) : inner.reveal(...a)),
   };
   const theirs = await inner.reveal(ids[1]!);
@@ -411,6 +416,110 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       await edit(0);
     },
   };
+  describe("the name of a contact, from its cell and from its record", () => {
+    const ONE = "[Tên] Sửa một";
+    const TWO = "[Tên] Sửa hai";
+    const cell = () =>
+      document.querySelector(`tr[data-row-id="${ids[0]}"] td[data-col-id="Contact.fullName"]`)!;
+    const box = () => document.querySelector<HTMLInputElement>('[data-slot="cell-editor"] input')!;
+    const openCell = async () => {
+      await act(async () => {
+        for (const on of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const)
+          fireEvent[on](cell());
+        await new Promise((ok) => setTimeout(ok, 5));
+      });
+      await act(async () => void fireEvent.doubleClick(cell()));
+      expect(box(), "the cell's editor").not.toBeNull();
+    };
+    const key = async (name: string) => {
+      await act(async () => void fireEvent.keyDown(box(), { key: name }));
+      await P.settle();
+    };
+    /** The name sent from its cell, which is then left; the answer is still to come when `wait`. */
+    const rename = async (name: string, wait: boolean) => {
+      await openCell();
+      await P.typeIn(box(), name);
+      slow = wait;
+      await key("Enter");
+      slow = false;
+      if (wait) await key("Escape");
+      await P.frame();
+    };
+    const undo = async () => {
+      const call = vi.mocked(toast).mock.calls.at(-1)![1] as unknown as {
+        action: { onClick: () => void };
+      };
+      slow = true;
+      await act(async () => call.action.onClick());
+      slow = false;
+    };
+    const shown = () => cell().textContent;
+
+    it("sent from the cell, then the record edited: it starts from that name, and does not write the old one back", async () => {
+      await open();
+      await rename(ONE, true);
+      await edit(0);
+      expect(nameField().value, "the record shows a name that is being replaced").toBe(ONE);
+      await P.typeIn(emailField(), "moi@example.com");
+      await P.press(saveButton());
+      expect(writes, "two saves of one contact at once").toEqual(["rename"]);
+      await answer();
+      expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
+      expect(bodies[1]).toMatchObject({ fullName: ONE, email: "moi@example.com" });
+      expect(shown()).toContain(ONE);
+    });
+
+    it("sent from the cell, then the record edited, then not saved: the record shows the name that is kept", async () => {
+      await open();
+      const was = shown();
+      await rename(ONE, true);
+      await edit(0);
+      await P.typeIn(emailField(), "moi@example.com");
+      await answer(refused("fault"));
+      expect(was).toContain(nameField().value);
+      expect(emailField().value, "typing lost when an earlier save failed").toBe("moi@example.com");
+    });
+
+    it("sent from the record, then its cell opened: it starts from that name, and leaving it writes nothing", async () => {
+      await editing();
+      await leave();
+      await openCell();
+      expect(box().value, "the cell shows a name that is being replaced").toBe(ONE);
+      await answer();
+      await key("Enter");
+      expect(writes).toEqual(["update"]);
+      expect(shown()).toContain(ONE);
+    });
+
+    it("sent from the record, then another from its cell: the later one stays", async () => {
+      await editing();
+      await leave();
+      await rename(TWO, false);
+      expect(writes, "two saves of one contact at once").toEqual(["update"]);
+      await answer();
+      expect(writes).toEqual(["update", "rename"]);
+      expect(shown(), "refused as someone else's change").toContain(TWO);
+    });
+
+    it("«Hoàn tác» pressed, then the cell or the record opened: both start from the name that comes back", async () => {
+      await open();
+      const was = shown();
+      await rename(ONE, false);
+      expect(shown()).toContain(ONE);
+      await undo();
+      await openCell();
+      expect(was, "the cell starts from the name being taken back").toContain(box().value);
+      await key("Escape");
+      await edit(0);
+      expect(was, "the record starts from the name being taken back").toContain(nameField().value);
+      await answer();
+      expect(shown()).toBe(was);
+      await P.typeIn(emailField(), "moi@example.com");
+      await P.press(saveButton());
+      expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
+      expect(shown()).toBe(was);
+    });
+  });
   const emailField = () => body()!.querySelector<HTMLInputElement>('input[type="email"]')!;
   const nameShown = () => document.querySelector(`tr[data-row-id="${ids[0]}"]`)!.textContent;
   for (const [way, go] of Object.entries(BACK)) {
@@ -446,6 +555,31 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
       expect(body()!.dataset.recordMode).toBe("read");
       expect(body()!.textContent).toContain("moi@example.com");
+    });
+    it(`two edits ${way}, the first saved and the next not: the third starts from the first`, async () => {
+      await editing();
+      await go();
+      await P.typeIn(emailField(), "moi@example.com");
+      await P.press(saveButton());
+      await go();
+      expect(emailField().value).toBe("moi@example.com");
+      slow = true;
+      await answer();
+      slow = false;
+      expect(writes).toEqual(["update", "update"]);
+      await answer(refused("fault"));
+      expect(emailField().value, "an address that was never saved stands in the edit").not.toBe(
+        "moi@example.com",
+      );
+      expect(nameField().value, "a name that was saved is shown as if it was not").toBe(
+        "[Tên] Sửa một",
+      );
+      await P.typeIn(emailField(), "ba@example.com");
+      await P.press(saveButton());
+      expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
+      expect(nameShown(), "the old name was written back over the new one").toContain(
+        "[Tên] Sửa một",
+      );
     });
     it(`an edit ${way}, begun again, one letter typed and taken back: nothing asks, nothing is sent`, async () => {
       await editing();

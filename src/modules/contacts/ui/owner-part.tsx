@@ -602,14 +602,20 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     const answer = sentBefore && (await edits.ahead(owner.contactId));
     // Sent once more meanwhile: that save went with what this box shows, and says itself how it ended.
     if (!answer || !still() || sentAgain.current) return;
-    if (answer.kind === "saved")
-      return setEdit((now) => now && { ...now, version: answer.version });
+    // The last one that was saved, this one or the one before it, is what the owner is kept as.
+    const saved = edits.saved(owner.contactId);
+    const newer =
+      saved?.answer.kind === "saved" && saved.answer.version > owner.contactVersion!
+        ? { ...saved.value, version: saved.answer.version }
+        : undefined;
+    const { version, ...stands } = newer ?? { ...kept, version: owner.contactVersion! };
     setEdit(
       (now) =>
         now && {
           ...now,
-          ...untouchedTo({ fullName: now.fullName, phones: now.phones }, opened, kept),
-          opened: kept,
+          ...untouchedTo({ fullName: now.fullName, phones: now.phones }, opened, stands),
+          opened: stands,
+          version,
         },
     );
   };
