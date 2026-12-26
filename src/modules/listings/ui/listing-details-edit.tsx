@@ -8,12 +8,13 @@ import { createContext, useContext, type ReactNode } from "react";
 
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import type { Listing, ListingFurnished, ListingOccupantType } from "@/generated/ontology";
+import type { ProjectDraft } from "@/modules/company-config/ui";
 
 import type { CellEditLabels } from "./cell-edit-copy";
 import type { LastCalls } from "./record-parts/last-calls";
 import { confirmationAge } from "../record";
 import { detailText } from "../edit-rules";
-import type { DetailsChange, Invalid, ListingChange } from "../save-door";
+import type { DetailsChange, Invalid, ListingChange, UnitBefore } from "../save-door";
 
 /** The four details as the record holds them. */
 export interface ListingDetails {
@@ -33,14 +34,35 @@ export interface WriteTurn {
   leaves: (version: number) => boolean;
 }
 
+/** The project of a waiting unit: as its field shows it, and as an undo gives it back (row DT-5). */
+export interface ProjectHeld {
+  draft: ProjectDraft;
+  unit: UnitBefore;
+}
+
+/** A change of the project as it is sent: see `write` of DetailsEditApi. */
+export interface ProjectSent {
+  gives: ProjectHeld;
+  read: ProjectHeld;
+  began?: { project: UnitBefore["project"]; own: boolean };
+}
+
 /** What the grid lends the record to edit it: its one write, and the listing as last saved. */
 export interface DetailsEditApi {
-  /** `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. */
+  /**
+   * `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. `project` comes
+   * with a change of the project, which is no part of the listing: the one it gives, and the one the page read. `began`
+   * is the project the page had read when the edit began, and whether the edit began from one sent from here instead;
+   * absent for a press that is no edit, an undo. `remade` gives the change again when its turn comes, from what the
+   * listing holds then: an earlier save it counted on may have failed. `turn` is asked then too (row NQ-C).
+   */
   write: (
     id: string,
     change: ListingChange,
     at: string,
     via?: "record-ready",
+    project?: ProjectSent,
+    remade?: (held: Listing) => ListingChange,
     turn?: WriteTurn,
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
@@ -49,8 +71,15 @@ export interface DetailsEditApi {
    * from it. Absent on a door that answers at once.
    */
   onWay?: (id: string) => Listing | undefined;
-  /** What the listing held when the turn of its last write came: what undoing that write goes back to. */
+  /** What the last saved write went over, read as soon as it is answered: what undoing that write goes back to. */
   before?: (id: string) => Listing | undefined;
+  /**
+   * The project of a waiting unit as last sent or saved, undefined once it failed or the page read the unit again since:
+   * the answer of a save carries no project, so what the page read is behind until then (row NQ-B).
+   */
+  project?: (id: string) => ProjectHeld | undefined;
+  /** The project the unit had when the turn of that same write came. */
+  projectBefore?: (id: string) => ProjectHeld | undefined;
   /**
    * Why the server would not take the last write of a listing, when it answered that the change breaks a rule (VP10-4:
    * the record's edit puts the error under the part's input). Null after any other answer.

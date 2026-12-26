@@ -17,6 +17,7 @@ import { chupAnh, themKieu } from "./sua-trang";
 
 import { sampleInventory } from "../../src/app/(app)/inventory-sample-data";
 import { label } from "../../src/modules/company-config";
+import { pressAnswer } from "./dung-yen";
 
 const PHONE = new Set(["360", "414"]);
 const WIDE = new Set(["1024", "1440"]);
@@ -232,7 +233,7 @@ test.describe("sua-nhanh-tren-dien-thoai", () => {
       // Row NQ-B: a typed price is asked about first, then dropped (decision:leave-unsaved-asks).
       const asked = page.getByRole("alertdialog", { name: "Bỏ thay đổi?" });
       await expect(asked, `AC-1: ${way} bỏ giá đã gõ mà không hỏi`).toBeVisible();
-      await asked.getByRole("button", { name: "Bỏ thay đổi" }).click();
+      await pressAnswer(asked.getByRole("button", { name: "Bỏ thay đổi" }));
       await expect(sheet(page), `AC-1: ${way} để ngăn mở`).toHaveCount(0);
     }
     expect(await saves(page), "AC-1: đóng ngăn mà ghi").toEqual([]);

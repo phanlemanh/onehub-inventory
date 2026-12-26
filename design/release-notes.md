@@ -12,6 +12,14 @@ What changed in this repository's design system, newest first.
 - screens to bring over: members, fee schedule, admin log, contacts, import and the unit record of the inventory, by row NQ-C
 - files: design/decisions.yaml, design/behaviors.md
 
+## 2026-12-24: rule written: `structure:MessagingRelation/sendFriendInvitation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingRelation/sendFriendInvitation` written: surface panel, mode draft
+- why: «Kiểm lại chúng ta có 2 nơi có thể thực hiện invite đó là trên bảng liên hệ và Liên hệ ở bảng hàng hoặc nơi có liên hệ.»; «Duyệt bốn lối khuyên» — Cổng Phạm vi hàng ZL-4, thiết kế ghi ô lời chào mở ngay tại chỗ trong hồ sơ, không thêm màn, ngăn hay hộp thoại
+- screens to bring over: contacts
+
 ## 2026-12-24: rule written: `structure:Conversation/findOwnerOnZalo`
 
 <!-- design-assembly: rule -->

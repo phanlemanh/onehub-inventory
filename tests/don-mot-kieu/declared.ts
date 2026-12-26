@@ -8,6 +8,8 @@ const RANK = "says which of two presses comes first; a press acts at once and no
 const CELL =
   "a value of a cell's editor: a press saves at once and closes it, so nothing stays chosen";
 const PLACE = "a lighter look where the button stands; nothing is chosen";
+const HELD =
+  "takes no press that comes too soon after a question came up (own-press.ts); nothing is chosen";
 
 export const CHOICES: ChoiceNames = {
   block: { tag: "ChoiceButton", home: "src/components/candidate/choice-button.tsx" },
@@ -52,8 +54,28 @@ export const CHOICES: ChoiceNames = {
     },
     {
       file: "src/components/candidate/row-actions.tsx",
-      what: "i === 0",
+      what: "a === plain.find((b) => !b.locked)",
       why: "names the first button of a row's actions; it looks like the others",
+    },
+    {
+      file: "src/components/candidate/form-dialog.tsx",
+      what: "irreversible === undefined",
+      why: HELD,
+    },
+    {
+      file: "src/components/candidate/form-dialog.tsx",
+      what: "...leaving.guard",
+      why: HELD,
+    },
+    {
+      file: "src/components/candidate/record-panel.tsx",
+      what: "asking?.leave.settle",
+      why: HELD,
+    },
+    {
+      file: "src/modules/contacts/ui/owner-part.tsx",
+      what: "...own.guard",
+      why: HELD,
     },
     { file: "src/modules/imports/ui/column-mapping.tsx", what: "i === 0", why: RANK },
     { file: "src/modules/imports/ui/column-mapping.tsx", what: "keepable", why: RANK },

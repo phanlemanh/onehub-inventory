@@ -52,6 +52,9 @@ export const CONTACTS_COPY = {
      */
     sameNumber: (n: number, more = false) =>
       `Còn ${more ? "hơn " : ""}${n} ${contact} đã gỡ mang cùng số. Kiểm tên rồi xoá tiếp nếu cũng là người này.`,
+    /** Row ZL-4: the same person is behind a contact in use, whatever its number: named, because it is no removed row. */
+    stillAt: (name: string) =>
+      `Người này còn ở ${contact} ${name}. Xoá cả ${contact} ấy thì mới hết.`,
     /** One's own erase went through, and `unfinished` follows: never «done» (S4-r7 t7). */
     thisOne: `Đã xoá ${contact} này.`,
     /**
@@ -59,7 +62,14 @@ export const CONTACTS_COPY = {
      * server says are still due, drawn above the grid's list, and the earliest day of the requests they carry. Said once
      * after «Thôi», Esc, an answer that could not be read, and when the page opens with someone due.
      */
-    unfinished: ({ left, more, since }: Unfinished) => {
+    unfinished: ({ left, inUse = [], more, since }: Unfinished): string => {
+      if (inUse.length > 0)
+        return [
+          ...inUse.map((name) => CONTACTS_COPY.erase.stillAt(name)),
+          ...(left > 0 || more
+            ? [CONTACTS_COPY.erase.unfinished({ left, more, ...(since ? { since } : {}) })]
+            : []),
+        ].join(" ");
       const day = since ? ` với yêu cầu xoá ngày ${formatDate(since)}` : "";
       if (left === 0) return more ? `Vẫn còn ${contact} đã gỡ mang cùng số${day}, chưa xoá.` : "";
       return [
@@ -132,6 +142,10 @@ export const CONTACTS_COPY = {
   },
   conflict: {
     why: (who: string) => `${who} vừa sửa ${contact} này.`,
+    /** The person reading saved it, somewhere else on the same screen; the word of the history. */
+    me: "Bạn",
+    /** After the sentence above, once the form or the cell was left: nothing on the screen shows that it was not kept. */
+    unsaved: "Chữ bạn vừa gõ chưa được lưu.",
     keepMine: "Giữ bản của tôi",
     useTheirs: "Dùng bản mới",
   },

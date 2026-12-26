@@ -10,7 +10,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
-import { OWN_PRESS_MS } from "../../src/modules/listings/ui/record-parts/own-press";
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { seedSampleInventory } from "../db/can-mau";
 import { signInWithCode } from "./dang-nhap-vai";
 
@@ -423,7 +423,7 @@ async function refused(page: Page, id: string, before: Row, why: RegExp, cell: s
   ]);
   // A press right after the sentence came up is not one made after reading it (row NQ-C), and nothing on screen says
   // when that pause ends.
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await page.waitForTimeout(OWN_PRESS_MS + 50);
 }
 
 /** P keeps at least `n` units on offer, all due: units kept by the sample's other people are handed to P. */

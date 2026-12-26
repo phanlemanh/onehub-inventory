@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { SentLog } from "@/components/candidate/late-answer";
 import { RecordPanel } from "@/components/candidate/record-panel";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
@@ -1012,7 +1013,7 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
     async function behind(first: Answer, second: Answer, back = false) {
       let give: (a: Answer) => void = () => {};
       const out = [new Promise<Answer>((done) => (give = done)), second, REFUSED];
-      const calls: LastCalls = new Map();
+      const calls: LastCalls = new SentLog();
       const asked = vi.fn<ListingSaveDoor["save"]>(async () => out.shift()!);
       const at = (opening: number | null) => (
         <LostCallMemory>

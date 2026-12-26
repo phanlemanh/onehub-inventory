@@ -15,7 +15,7 @@ import { label, searchProjectNames, type ProjectOption } from "../index";
 import { ASSIGN_AT_ONCE, STANDARD_VALUE_SETS } from "../rules";
 import type { CompanyLayer } from "../store";
 
-import { LAYER_COPY as C, PROBLEM_COPY, PROJECT_COPY, type GridPart } from "./copy";
+import { CONFLICT_COPY, LAYER_COPY as C, PROBLEM_COPY, PROJECT_COPY, type GridPart } from "./copy";
 import { AliasDialog, FieldDialog, LabelDialog, RenameDialog, send } from "./layer-dialogs";
 import { CompanyLayerScreen, fieldName, valueText } from "./layer-screen";
 
@@ -256,7 +256,7 @@ describe("gui-va-tu-choi", () => {
     expect(await send("labels", "POST", {})).toEqual({ ok: false, errors: { form: C.failed } });
   });
 
-  it("editing a field sends name and options, never the kind, and shows a clash under the name", async () => {
+  it("editing a field sends only what changed, never the kind, and shows a clash under the name", async () => {
     serve({ status: 400, body: { error: "name-taken" } });
     const done = vi.fn();
     render(
@@ -270,10 +270,10 @@ describe("gui-va-tu-choi", () => {
     const dialog = document.querySelector('[data-slot="field-dialog"]')!;
     fireEvent.change(screen.getByLabelText(C.nameLabel), { target: { value: "Ghi chú" } });
     await act(async () => fireEvent.submit(dialog.querySelector("form")!));
-    expect(calls.at(-1)).toEqual({
+    expect(calls.at(-1), "the dialog sent a stale options list").toEqual({
       url: "/api/v1/company-layer/fields/huong_view",
       method: "PATCH",
-      body: { name: "Ghi chú", options: ["Hồ"] },
+      body: { name: "Ghi chú" },
     });
     await waitFor(() =>
       expect(
@@ -282,6 +282,87 @@ describe("gui-va-tu-choi", () => {
     );
     expect(screen.getByLabelText(C.nameLabel)).toHaveProperty("value", "Ghi chú");
     expect(done).not.toHaveBeenCalled();
+    // The list changed and the name back as it was: the new list and the one it was made from, nothing else.
+    fireEvent.change(screen.getByLabelText(C.nameLabel), { target: { value: "View" } });
+    fireEvent.change(screen.getByLabelText(C.optionsLabel), { target: { value: "Hồ\n Phố \n" } });
+    await act(async () => fireEvent.submit(dialog.querySelector("form")!));
+    expect(calls.at(-1)!.body).toEqual({ options: ["Hồ", "Phố"], seenOptions: ["Hồ"] });
+  });
+
+  describe("someone else changed the options first", () => {
+    const THEIRS = { name: "Tầm nhìn", options: ["Hồ", "Biển"] };
+    const note = () => document.querySelector('[data-slot="conflict-note"]');
+    const send = async () =>
+      act(async () => fireEvent.submit(document.querySelector('[data-slot="field-dialog"] form')!));
+    /** Presses one of the two as a person does who has read the note: a moment after it opened. */
+    const choose = (name: string) => {
+      const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000);
+      fireEvent.click(screen.getByRole("button", { name }));
+      clock.mockRestore();
+    };
+    /** The edit of a field, refused once because the options changed meanwhile. */
+    async function refused() {
+      serve({ status: 409, body: { error: "options-changed", field: THEIRS } });
+      const seen = { onStale: vi.fn(), onDone: vi.fn(), setOpen: vi.fn() };
+      render(
+        <FieldDialog
+          editing={{ code: "huong_view", name: "View", kind: "single_select", options: ["Hồ"] }}
+          open
+          {...seen}
+        />,
+      );
+      fireEvent.change(screen.getByLabelText(C.optionsLabel), { target: { value: "Hồ\nPhố" } });
+      await send();
+      return seen;
+    }
+
+    it("says so, keeps what is typed, and the next save without a choice says the old list again", async () => {
+      const { onDone, setOpen } = await refused();
+      expect(note()?.textContent).toContain(CONFLICT_COPY.options(THEIRS.name));
+      expect(screen.getByLabelText(C.optionsLabel)).toHaveProperty("value", "Hồ\nPhố");
+      expect(document.querySelector('[data-slot="form-error"]')).toBeNull();
+      await send();
+      expect(calls.at(-1)!.body).toEqual({ options: ["Hồ", "Phố"], seenOptions: ["Hồ"] });
+      expect(onDone).not.toHaveBeenCalled();
+      expect(setOpen).not.toHaveBeenCalled();
+    });
+
+    it("«Giữ bản của tôi» sends mine over theirs, and not the name I never touched", async () => {
+      await refused();
+      choose(CONFLICT_COPY.keepMine);
+      expect(note()).toBeNull();
+      await send();
+      expect(calls.at(-1)!.body).toEqual({ options: ["Hồ", "Phố"], seenOptions: THEIRS.options });
+    });
+
+    it("«Dùng bản mới» shows theirs; an edit from there goes with their list", async () => {
+      await refused();
+      choose(CONFLICT_COPY.useTheirs);
+      expect(note()).toBeNull();
+      expect(screen.getByLabelText(C.nameLabel)).toHaveProperty("value", THEIRS.name);
+      expect(screen.getByLabelText(C.optionsLabel)).toHaveProperty("value", "Hồ\nBiển");
+      fireEvent.change(screen.getByLabelText(C.optionsLabel), {
+        target: { value: "Hồ\nBiển\nPhố" },
+      });
+      await send();
+      expect(calls.at(-1)!.body).toEqual({
+        options: ["Hồ", "Biển", "Phố"],
+        seenOptions: THEIRS.options,
+      });
+    });
+
+    it.each([CONFLICT_COPY.keepMine, CONFLICT_COPY.useTheirs])(
+      "«%s» leaves the focus on the save button of the form",
+      async (name) => {
+        await refused();
+        screen.getByRole("button", { name }).focus();
+        choose(name);
+        expect(note()).toBeNull();
+        expect(document.activeElement).toBe(
+          document.querySelector('[data-slot="field-dialog"] button[type="submit"]'),
+        );
+      },
+    );
   });
 
   it("a saved edit closes the form and reports the change", async () => {

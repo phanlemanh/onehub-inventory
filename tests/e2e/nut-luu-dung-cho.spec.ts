@@ -5,11 +5,11 @@
 // 1024, the call mode at 1440. jsdom lays nothing out and cannot see this.
 // The sheet also takes the real mouse and the real keys: pressed twice at once, or a second time and held, a save that
 // asks about a price far from the one before is not answered by that press (tests/don-mot-kieu/call-press.test.tsx).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
-import { OWN_PRESS_MS } from "../../src/modules/listings/ui/record-parts/own-press";
 
 import { dungYen } from "./dung-yen";
 import { pageReady, suaTrang } from "./sua-trang";
@@ -127,7 +127,7 @@ test.describe("nut-luu-dung-cho", () => {
       };
       // A press right after something to read came up is not taken: this one is made after reading it.
       const press = async () => {
-        await page.waitForTimeout(OWN_PRESS_MS);
+        await page.waitForTimeout(OWN_PRESS_MS + 50);
         await page.locator(`${SHEET} button`).last().click();
       };
 
@@ -149,10 +149,63 @@ test.describe("nut-luu-dung-cho", () => {
   }
 
   // The sheet alone: there the button that confirms comes up where «Lưu» was pressed. The call mode asks beside it.
-  test("ngăn kết quả từ hồ sơ: bấm liền hai lần không tự trả lời câu hỏi giá", async ({
-    page,
-  }, info) => {
-    test.skip(info.project.name !== "360", "pressed at 360");
+  type Ways = (page: Page, save: Locator) => Record<string, () => Promise<void>>;
+  const LONG = OWN_PRESS_MS + 200;
+  const keyed = async (page: Page, name: string, held = 0) => {
+    await page.keyboard.down(name);
+    if (held > 0) await page.waitForTimeout(held);
+    await page.keyboard.up(name);
+  };
+  const byHand: Ways = (page, save) => ({
+    "Space twice": async () => {
+      await keyed(page, "Space");
+      await keyed(page, "Space");
+    },
+    "Space again, held": async () => {
+      await keyed(page, "Space");
+      await keyed(page, "Space", LONG);
+    },
+    "Enter twice": async () => {
+      await keyed(page, "Enter");
+      await keyed(page, "Enter");
+    },
+    // A key held down goes down again and again, past the pause of a second press.
+    "Enter, held": async () => {
+      for (let left = LONG; left > 0; left -= 50) {
+        await page.keyboard.down("Enter");
+        await page.waitForTimeout(50);
+      }
+      await page.keyboard.up("Enter");
+    },
+    "a double click": () => save.dblclick(),
+    "a click again, held": async () => {
+      await save.click();
+      await save.click({ delay: LONG });
+    },
+  });
+  /** The middle of the button, where a finger comes down. */
+  const middle = async (save: Locator) => {
+    const box = (await save.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const byFinger: Ways = (page, save) => ({
+    "a double tap": async () => {
+      const { x, y } = await middle(save);
+      await page.touchscreen.tap(x, y);
+      await page.touchscreen.tap(x, y);
+    },
+    "a tap again, held": async () => {
+      const at = await middle(save);
+      await page.touchscreen.tap(at.x, at.y);
+      const finger = await page.context().newCDPSession(page);
+      await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+      await page.waitForTimeout(LONG);
+      await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await finger.detach();
+    },
+  });
+
+  async function asksOnce(page: Page, ways: Ways) {
     let saves = 0;
     await page.route(/\/api\/v1\/listings\/[^/?]+$/, async (route) => {
       if (route.request().method() === "PATCH") saves += 1;
@@ -163,33 +216,8 @@ test.describe("nut-luu-dung-cho", () => {
     await page.getByRole("button", { name: /^Hạ giá/ }).click();
     const price = page.getByRole("textbox", { name: "Giá mới" });
     const asked = page.getByRole("button", { name: CALL_COPY.confirmPrice });
-    const key = async (name: string, held = 0) => {
-      await page.keyboard.down(name);
-      if (held > 0) await page.waitForTimeout(held);
-      await page.keyboard.up(name);
-    };
-    const LONG = OWN_PRESS_MS + 200;
-    const ways: Record<string, () => Promise<void>> = {
-      "Space twice": async () => {
-        await key("Space");
-        await key("Space");
-      },
-      "Space again, held": async () => {
-        await key("Space");
-        await key("Space", LONG);
-      },
-      "Enter twice": async () => {
-        await key("Enter");
-        await key("Enter");
-      },
-      "a double click": () => save.dblclick(),
-      "a click again, held": async () => {
-        await save.click();
-        await save.click({ delay: LONG });
-      },
-    };
     let far = 1;
-    for (const [way, go] of Object.entries(ways)) {
+    for (const [way, go] of Object.entries(ways(page, save))) {
       // Another price takes the question of the one before away, and its pause with it: the next press is a new one.
       await price.fill(`1,${far++} tỷ`);
       await expect(asked).toHaveCount(0);
@@ -199,10 +227,25 @@ test.describe("nut-luu-dung-cho", () => {
       await expect(asked, `${way}: nothing was asked`).toBeVisible();
     }
     // Control: a press of its own, made after reading, is taken.
-    await page.waitForTimeout(OWN_PRESS_MS);
+    await page.waitForTimeout(OWN_PRESS_MS + 50);
     await save.focus();
-    await key("Space");
+    await keyed(page, "Space");
     await expect.poll(() => saves, { message: "a press of its own was held back" }).toBe(1);
+  }
+  test("ngăn kết quả từ hồ sơ: bấm liền hai lần không tự trả lời câu hỏi giá", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "360", "pressed at 360");
+    await asksOnce(page, byHand);
+  });
+  test.describe("bằng ngón tay", () => {
+    test.use({ hasTouch: true });
+    test("ngăn kết quả từ hồ sơ: chạm liền hai lần không tự trả lời câu hỏi giá", async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== "360", "tapped at 360");
+      await asksOnce(page, byFinger);
+    });
   });
 
   // The sample company saves at once, so the call mode never waits here: its button is given the words of the wait.

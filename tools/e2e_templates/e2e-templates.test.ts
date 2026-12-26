@@ -1023,7 +1023,7 @@ test("a new banner wait", async ({ page }) => {
 
 /** The hand-written animation waits of the browser tests (AC-7 of cho-ngan-mo-xong-that, table in evidence/quet-lop.md): file, line, the statement before. */
 const HAND_WAITS: readonly (readonly [string, number, string])[] = [
-  ["tests/e2e-db/ap-0312.spec.ts", 526, "await page.mouse.move(0, 0);"],
+  ["tests/e2e-db/ap-0312.spec.ts", 527, "await page.mouse.move(0, 0);"],
   ["tests/e2e-db/bang-hang-cot-trai-gap.spec.ts", 288, "await page.mouse.move(900, 600);"],
   ["tests/e2e-db/bang-hang-cot-trai-gap.spec.ts", 299, "await page.waitForTimeout(400);"],
   [
@@ -1144,15 +1144,15 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     908,
     "async function still(page: Page): Promise<void> {",
   ],
-  ["tests/e2e/chuan-hoa-mo-can.spec.ts", 810, "const begun = performance.now();"],
-  ["tests/e2e/chuan-hoa-mo-can.spec.ts", 835, "});"],
+  ["tests/e2e/chuan-hoa-mo-can.spec.ts", 811, "const begun = performance.now();"],
+  ["tests/e2e/chuan-hoa-mo-can.spec.ts", 836, "});"],
   [
     "tests/e2e/chuan-hoa-mo-can.spec.ts",
-    841,
+    842,
     "const el = document.querySelector<HTMLElement>(sel);",
   ],
-  ["tests/e2e/dung-yen.ts", 16, "export async function dungYen(page: Page): Promise<void> {"],
-  ["tests/e2e/dung-yen.ts", 19, "export async function dungYen(page: Page): Promise<void> {"],
+  ["tests/e2e/dung-yen.ts", 22, "export async function dungYen(page: Page): Promise<void> {"],
+  ["tests/e2e/dung-yen.ts", 25, "export async function dungYen(page: Page): Promise<void> {"],
   [
     "tests/e2e/ghim-ngan.spec.ts",
     576,
@@ -1185,7 +1185,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ["tests/e2e/settle.spec.ts", 31, "await page.waitForFunction("],
   ["tests/e2e/settle.spec.ts", 52, ".poll("],
   ["tests/e2e/settle.spec.ts", 84, "const el = document.querySelector(sheetAt);"],
-  ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 472, "await openPriceSheet(page);"],
+  ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 473, "await openPriceSheet(page);"],
   ["tests/e2e/sua-thong-tin-can.spec.ts", 106, "await page.emulateMedia({ colorScheme });"],
 ];
 

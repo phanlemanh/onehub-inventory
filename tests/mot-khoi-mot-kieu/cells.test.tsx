@@ -62,6 +62,8 @@ vi.mock("../../src/app/(app)/inventory-source", async () => {
 });
 vi.mock("../../src/modules/identity/server", () => ({
   currentSession: async () => ({ roles: ["ListAgent", "BuyerAgent"] }),
+  // Nobody to look up on the network: the page opens without that part (row ZL-4).
+  sessionDoor: async () => "forbidden",
 }));
 vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
@@ -656,6 +658,66 @@ describe("cells · the company's own layer", () => {
   });
 });
 
+describe("cells · a spelling's value, picked from a list", () => {
+  const FIELD = "CompanyValueAlias.value";
+  const LAYER: CompanyLayer = {
+    labels: [],
+    fields: [],
+    aliases: [
+      { id: "a1", field: "Listing.standardStatus", raw: "tam dung", value: "Hold" },
+      { id: "a2", field: "Listing.standardStatus", raw: "dang ban", value: "Active" },
+    ],
+    pendingUnits: [],
+    templates: [],
+    pendingProjects: [],
+  };
+  const COLUMNS = [typedColumn({ field: FIELD, header: "Giá trị" })];
+  const option = (value: string) =>
+    editor()?.querySelector<HTMLElement>(`[data-alias-option="${value}"]`) ?? null;
+  function Layer() {
+    const cellEdit = useLayerCellEdit("aliases", LAYER, () => {});
+    return (
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <DataRegion
+          title="Vùng"
+          columns={COLUMNS}
+          rows={LAYER.aliases.map((a) => ({ id: a.id, [FIELD]: a.value }))}
+          status="ready"
+          {...(cellEdit ? { cellEdit } : {})}
+        />
+      </SessionRoles>
+    );
+  }
+  for (const [how, answer] of [
+    ["refused", () => Response.json({}, { status: 403 })],
+    ["failed", () => Response.json({}, { status: 500 })],
+    ["offline", () => null as unknown as Response],
+  ] as [string, () => Response][])
+    for (const next of [false, true])
+      it(`picked, then left by a press ${next ? "that opens the next one" : "away"}, ${how}: it says so by the spelling`, async () => {
+        const held = holding<Response>();
+        const asked = vi.fn(() => held.ask());
+        vi.stubGlobal("fetch", asked);
+        render(<Layer />);
+        await P.settle();
+        await openCell("a1", FIELD);
+        await P.press(option("Active"), "the value Active");
+        if (next) await openCell("a2", FIELD);
+        else {
+          await pressAway();
+          expect(editor(), "a press away leaves the list open").toBeNull();
+        }
+        expect(asked, "a press away chose a value").toHaveBeenCalledTimes(1);
+        await held.give(answer());
+        expect(told(), "nobody hears that the value was not saved").toHaveLength(1);
+        expect(told()[0]).toContain("tam dung");
+        if (next) {
+          expect(option("Hold"), "the list open now was closed").not.toBeNull();
+          expect(P.slot("cell-edit-line"), "the refusal of another spelling").toBeNull();
+        }
+      });
+});
+
 describe("cells · the company's own layer, on its page", () => {
   const FIELD = "CustomField.name";
   /** The page over a server that keeps the names: `cut` lets a save land and loses its answer; reads wait when held. */
@@ -676,7 +738,7 @@ describe("cells · the company's own layer, on its page", () => {
       pendingProjects: [],
     });
     const sent: string[] = [];
-    const [saves, reads] = [holding<"ok" | "cut">(), holding<Response>()];
+    const [saves, reads] = [holding<"ok" | "cut" | "no">(), holding<Response>()];
     const s = { kept, layer, sent, saves, reads, holdReads: false, readings: 0 };
     vi.stubGlobal(
       "fetch",
@@ -689,6 +751,7 @@ describe("cells · the company's own layer, on its page", () => {
         const id = url.split("/").at(-1)!;
         sent.push(`${id}: ${name}`);
         const how = await saves.ask();
+        if (how === "no") return Response.json({}, { status: 403 });
         kept[id] = name;
         if (how === "cut") throw new TypeError("Failed to fetch");
         return Response.json({ id });
@@ -732,6 +795,21 @@ describe("cells · the company's own layer, on its page", () => {
         "huong: Hướng mới",
       ]);
     });
+  it("two saves in a row, the first saved and the next refused, the page not read again: the first stands", async () => {
+    const { s, sent, saves, write } = await page();
+    await write("huong", "Hướng một");
+    await press("Escape");
+    await write("huong", "Hướng hai");
+    s.holdReads = true;
+    await saves.give("ok");
+    await press("Escape");
+    await saves.give("no");
+    await openCell("huong", FIELD);
+    expect(box().value, "a name that was saved is shown as if it was not").toBe("Hướng một");
+    await P.typeIn(box(), "Hướng nhìn");
+    await press("Enter");
+    expect(sent, "the name of before, typed on purpose, was not sent").toHaveLength(3);
+  });
   it("a page read before the save comes in after it: the cell never goes back to the old words", async () => {
     const { s, layer, sent, saves, reads, write } = await page();
     await write("ghi_chu", "Ghi chú mới");

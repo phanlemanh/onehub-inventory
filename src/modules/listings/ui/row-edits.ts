@@ -17,6 +17,8 @@ import { attributeUndo, floorFits } from "./attribute-cells";
 export interface WaitingEdit {
   change: ListingChange;
   at: string;
+  /** Sent from the record or by «Hoàn tác»: its row shows it once it is answered. */
+  unseen?: true;
 }
 
 /** The listing a row shows: what it holds, then every waiting edit over it, oldest first. */

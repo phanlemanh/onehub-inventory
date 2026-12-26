@@ -77,6 +77,8 @@ export {
 } from "./query-words";
 export { SAVED_VIEW_PARAM, gridView, savedViewHref, storedView } from "./saved-view-api";
 export { savedViewCopy, type SavedViewCopy, type SavedViewLabels } from "./saved-view-copy";
+export { GridVisits } from "./grid-visit";
+export { MissingViewNote } from "./missing-view";
 export { VIEW_NAME_ON_BUTTON_MAX, ViewsButton, viewsButtonLabel } from "./views-button";
 export {
   CELL_EDIT_CONCEPTS,

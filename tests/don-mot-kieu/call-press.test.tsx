@@ -7,6 +7,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import { defaultFeeSchedule } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -15,8 +16,10 @@ import { CALL_COPY as C, callFailed } from "@/modules/listings/ui/record-parts/c
 import { LostCallMemory } from "@/modules/listings/ui/record-parts/call-lost";
 import { CallMode } from "@/modules/listings/ui/record-parts/call-mode";
 import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
-import { OWN_PRESS_MS } from "@/modules/listings/ui/record-parts/own-press";
 
+import { pressesKeepTime } from "../event-clock";
+
+pressesKeepTime();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 

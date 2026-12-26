@@ -103,12 +103,7 @@ describe("typed fields", () => {
 
   it.each([
     ["the price sheet", PRICE, swap("text.trim() !== stored && ", ""), ["text"]],
-    [
-      "a new owner",
-      OWNER,
-      swap(`(draft.fullName.trim() !== "" || draft.phone.trim() !== "") &&`, ""),
-      ["draft.fullName", "draft.phone"],
-    ],
+    ["a new owner", OWNER, swap("draftTyped(draft) && ", ""), ["draft.fullName", "draft.phone"]],
     ["an owner's edit", OWNER, swap("editTyped(edit) && ", ""), ["edit.fullName", "phone"]],
     [
       "one word of an owner's edit",

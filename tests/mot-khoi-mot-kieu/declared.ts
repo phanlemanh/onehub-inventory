@@ -4,9 +4,9 @@
 // Two kinds of exception, kept apart: a REASON stays, a DEBT is repaid by the row it names. The number of debts is
 // pinned: a new one shows in the change that adds it. Every line was written by the machine; the owner reads them all at
 // the evidence gate.
-import type { DateNames, LockedNames, OpenerNames, TypedNames } from "./reader";
+import type { DateNames, FreeNames, LockedNames, OpenerNames, TypedNames } from "./reader";
 
-export type CheckName = "typed" | "openers" | "locked" | "dates" | "head";
+export type CheckName = "typed" | "free" | "openers" | "locked" | "dates" | "head";
 
 /** What no check reads: the sample screens and the supplier's components. Tests are never read. */
 export const SKIP: readonly RegExp[] = [
@@ -23,6 +23,8 @@ const FRAME_TEST = "tests/mot-khoi-mot-kieu/frame.test.tsx";
 const INBOX = "src/modules/messaging/ui/inbox";
 const OTHER_CONVERSATION = "the address names a conversation, not a record; its draft is kept";
 
+const SHARED = "it only shares a text: once shared, the dialog stays open with every word in it";
+
 /** `proof`: the tests that hold a reason which says something is kept: the file, and the name of the case. */
 export const REASONS: readonly {
   check: CheckName;
@@ -31,6 +33,18 @@ export const REASONS: readonly {
   why: string;
   proof?: readonly (readonly [file: string, name: string])[];
 }[] = [
+  ...["Select field", "Input right", "Textarea basis"].map((what) => ({
+    check: "free" as const,
+    file: "src/modules/listings/ui/report-unit-error.tsx",
+    what,
+    why: SHARED,
+  })),
+  {
+    check: "free",
+    file: "src/app/(app)/settings/members/member-dialogs.tsx",
+    what: "RolePicker roles",
+    why: "a member's roles can still be ticked while they are saved: another row changes this dialog and holds it there",
+  },
   { check: "typed", file: LOGIN, what: "code", why: "sign-in: a one-time code" },
   { check: "typed", file: LOGIN, what: "email", why: "sign-in: nothing to close" },
   {
@@ -256,8 +270,8 @@ export const REASONS: readonly {
   {
     check: "locked",
     file: "src/modules/company-config/ui/fee-part.tsx",
-    what: 'load.kind !== "ready"',
-    why: "the fees are still loading, or did not load; the part says so",
+    what: 'load.kind !== "ready" || saving',
+    why: "the fees are still loading, or did not load, and the part says so; or they are being saved",
   },
   {
     check: "locked",
@@ -288,6 +302,18 @@ export const REASONS: readonly {
     file: "src/modules/listings/ui/save-view-buttons.tsx",
     what: "busy || !view",
     why: "drawn only once the open view was changed; without a view there is nothing to save",
+  },
+  {
+    check: "locked",
+    file: "src/modules/messaging/ui/person/greeting-box.tsx",
+    what: "sending",
+    why: "busy under another name: the invitation is being sent; the button beside this one says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/messaging/ui/person/greeting-box.tsx",
+    what: "sending",
+    why: "busy under another name: the invitation is being sent; the button says so",
   },
   {
     check: "locked",
@@ -409,6 +435,13 @@ const CALL = `${RECORD_PARTS}/call-mode.tsx`;
 const DRAFT = "src/modules/listings/ui/listing-record-draft.tsx";
 const EDIT = "src/modules/listings/ui/listing-record-edit.tsx";
 const PROJECT = "src/modules/company-config/ui/project-field.tsx";
+
+export const FREE: FreeNames = {
+  dialogs: [{ tag: "FormDialog", off: "askBeforeDiscard" }],
+  changes: ["onChange", "onValueChange", "onCheckedChange"],
+  locks: ["readOnly", "disabled"],
+  reasons: reasonsOf("free"),
+};
 
 export const TYPED: TypedNames = {
   fields: [

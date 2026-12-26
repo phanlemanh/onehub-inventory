@@ -165,3 +165,54 @@ it("a message a rule of the conversation refuses: 409, and which rule", async ()
   expect(res.status).toBe(409);
   expect(await res.json()).toEqual({ error: "conflict", why: "number-changed" });
 });
+
+describe("a lookup from the inbox", () => {
+  /** The database answers each query by a word of it. */
+  const answering = (answers: Record<string, unknown>) => {
+    const queries: [string, unknown[]][] = [];
+    const client = {
+      async query(sql: string, values: unknown[] = []) {
+        queries.push([sql, values]);
+        const word = Object.keys(answers).find((w) => sql.includes(w));
+        return { rows: word ? [{ answer: answers[word], phones: answers[word] }] : [] };
+      },
+    };
+    const run = vi.fn((_pool: unknown, _who: unknown, fn: (c: never) => unknown) =>
+      Promise.resolve(fn(client as never)),
+    );
+    return { queries, ...harness(OPEN, run as never) };
+  };
+
+  it("asks for no name and no picture", async () => {
+    const { h, queries } = answering({
+      messaging_state: { state: "connected", account: "acc", held: false, room: {} },
+      contact_phones: ["0900000012", "0900000013"],
+      messaging_place_task: { taskId: ID },
+    });
+    const res = await h.find(request("POST", { requestId: ID, contactId: ID, phone: 1 }));
+    expect(await res.json()).toEqual({ taskId: ID });
+    const placed = queries.filter(([sql]) => sql.includes("messaging_place_task"));
+    expect(
+      placed.map(([, [task]]) => JSON.parse(task as string) as unknown),
+      "asked for a name of the chat app",
+    ).toEqual([
+      { kind: "find-user", phone: "0900000013", contactId: ID, card: false, requestId: ID },
+    ]);
+  });
+
+  it("tells how it ended, and neither a name nor a picture", async () => {
+    const { h } = answering({
+      messaging_read_task: {
+        ...{ state: "done", kind: "find-user", found: true, relation: "none" },
+        ...{
+          name: "[Tên] X",
+          avatarUrl: "https://pictures.test/x.jpg",
+          at: "2026-12-25T01:00:00Z",
+        },
+      },
+    });
+    const body = await (await h.task(request("GET"), ID)).text();
+    expect(JSON.parse(body)).toMatchObject({ state: "done" });
+    expect(body, "a name or a picture in the inbox").not.toMatch(/\[Tên\]|pictures|avatar|name/);
+  });
+});

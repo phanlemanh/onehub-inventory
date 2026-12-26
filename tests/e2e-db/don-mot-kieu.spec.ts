@@ -14,6 +14,7 @@ import { sampleInventoryData } from "../../src/app/(app)/inventory-sample-data";
 import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import type { Role } from "../../src/generated/ontology";
 import { label } from "../../src/modules/company-config";
+import { feeVersionSeen, type FeeScheduleView } from "../../src/modules/company-config/fee-types";
 import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { notSendableWhy } from "../../src/modules/sharing";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
@@ -212,8 +213,11 @@ async function readFeeMenus(browser: Browser) {
   const items: Record<string, string[]> = {};
   const focus: Record<string, FocusRead> = {};
   const page = await openFees(browser, 1440);
-  const put = await page.request.put("/api/v1/company/fee-schedule", {
+  const FEES = "/api/v1/company/fee-schedule";
+  const now = (await (await page.request.get(FEES)).json()) as FeeScheduleView;
+  const put = await page.request.put(FEES, {
     data: {
+      seenVersion: feeVersionSeen(now),
       items: [
         { code: "pit", rateBasisPoints: 200, included: true },
         { code: "brokerage", rateBasisPoints: 200, included: true, name: "Phí môi giới thử" },

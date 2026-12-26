@@ -9,6 +9,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
 import { untouchedTo, useOpenings, useSends } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -39,6 +40,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 import { CONTACTS_COPY } from "./contacts-copy";
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
 import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
+import { tellEdited, usePersonSlots } from "./person-slots";
 
 type Read = "loading" | "failed" | OwnersRead;
 type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
@@ -52,6 +54,8 @@ type Edit = {
   phones: string[];
   /** What the fields held when the edit opened: leaving asks only when something differs (row NQ-B). */
   opened: { fullName: string; phones: readonly string[] };
+  /** What the server showed when the edit began: it leaves the screen with the right to see it (row NQ-B). */
+  theirs: { fullName: string; phones: readonly string[] };
 };
 type EditErrors = { fullName?: string; phones: Record<number, string> };
 
@@ -68,6 +72,7 @@ function OwnerLine({
   owner,
   words: w,
   mine,
+  later,
   shown,
   onReveal,
   onEdit,
@@ -76,15 +81,26 @@ function OwnerLine({
   owner: OwnerRow;
   words: OwnerWords;
   mine: boolean;
+  /** Not the first owner of the unit. */
+  later: boolean;
   shown: readonly string[] | undefined;
   onReveal: () => void;
   /** Row 18b: present only when this person may edit this owner's contact (updateContact, Hỏi-6). */
   onEdit: (() => void) | null;
   onRemove: () => Promise<void>;
 }) {
+  const slots = usePersonSlots();
+  const person = {
+    contactId: owner.contactId,
+    name: owner.fullName,
+    hasPhone: owner.phoneTail !== null,
+    kept: mine,
+    later,
+  };
   const actions: RecordAction[] = [];
   if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
   if (onEdit && w.edit) actions.push({ action: "updateContact", label: w.edit, onSelect: onEdit });
+  if (slots) actions.push(...slots.actionsOf(person));
   actions.push({
     action: "removeListingOwner",
     label: w.remove,
@@ -95,12 +111,8 @@ function OwnerLine({
       apply: onRemove,
     },
   });
-  return (
-    <li
-      data-slot="owner-line"
-      data-owner={owner.id}
-      className="flex min-h-11 items-center gap-2 md:min-h-9"
-    >
+  const line = (
+    <>
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
         <span className="truncate font-medium">{owner.erased ? w.erased : owner.fullName}</span>
         <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
@@ -132,6 +144,19 @@ function OwnerLine({
           name={C.moreOn(owner.fullName)}
         />
       )}
+    </>
+  );
+  const row = "flex min-h-11 items-center gap-2 md:min-h-9";
+  if (!slots || owner.erased)
+    return (
+      <li data-slot="owner-line" data-owner={owner.id} className={row}>
+        {line}
+      </li>
+    );
+  return (
+    <li data-slot="owner-line" data-owner={owner.id}>
+      <div className={row}>{line}</div>
+      <div className="pb-2 empty:hidden has-[>.hidden]:hidden">{slots.under(person)}</div>
     </li>
   );
 }
@@ -142,7 +167,9 @@ function OwnerForm({
   setDraft,
   errors,
   saving,
+  lost,
   ids,
+  underPhone,
 }: {
   words: OwnerWords;
   draft: Draft;
@@ -150,7 +177,11 @@ function OwnerForm({
   errors: { fullName?: string; phone?: string };
   /** Being saved: read only, so no word is typed that the answer would drop with the box. */
   saving: boolean;
+  /** The right to see the owners is gone: what the person typed stays to be read, and nothing can be saved. */
+  lost: boolean;
   ids: { name: string; phone: string; role: string };
+  /** What another module places under the number (row ZL-4). */
+  underPhone: ReactNode;
 }) {
   const roles = OWNER_CONTACT_TYPES.map((t) => ({ value: t, label: roleWord(w, t) }));
   return (
@@ -165,7 +196,7 @@ function OwnerForm({
         <Input
           id={ids.name}
           value={draft.fullName}
-          readOnly={saving}
+          readOnly={saving || lost}
           maxLength={NAME_MAX + 20}
           autoComplete="off"
           aria-invalid={errors.fullName ? true : undefined}
@@ -182,17 +213,19 @@ function OwnerForm({
         <Input
           id={ids.phone}
           value={draft.phone}
-          readOnly={saving}
+          readOnly={saving || lost}
           inputMode="tel"
           autoComplete="off"
           aria-invalid={errors.phone ? true : undefined}
           onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
         />
       </RecordField>
+      {/* On a phone as wide as the record; from 768 px in line with the value: the label's 112 px and the gap of 16. */}
+      {underPhone ? <div className="empty:hidden md:pl-32">{underPhone}</div> : null}
       <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
         <Select
           value={draft.contactType}
-          readOnly={saving}
+          readOnly={saving || lost}
           onValueChange={(v) => setDraft({ ...draft, contactType: v as Draft["contactType"] })}
           items={roles}
         >
@@ -225,6 +258,7 @@ function OwnerEditForm({
   problem,
   busy,
   saving,
+  lost,
   nameId,
   onKeepMine,
   onUseTheirs,
@@ -240,6 +274,8 @@ function OwnerEditForm({
   busy: boolean;
   /** This very edit is being saved: read only, as the box that adds an owner. */
   saving: boolean;
+  /** The right to see the owner is gone: what the person typed stays to be read, and nothing can be saved. */
+  lost: boolean;
   nameId: string;
   onKeepMine: () => void;
   onUseTheirs: () => void;
@@ -247,6 +283,8 @@ function OwnerEditForm({
   onSave: () => void;
 }) {
   const base = useId();
+  // The press that saved is not the answer to what it brought up: the other version would take the typed words away.
+  const own = useOwnPress(conflict);
   return (
     <div data-slot="owner-edit" data-owner={edit.owner.id} className="flex flex-col gap-2">
       {conflict ? (
@@ -256,7 +294,7 @@ function OwnerEditForm({
             <Button variant="outline" size="sm" onClick={onKeepMine}>
               {CONTACTS_COPY.conflict.keepMine}
             </Button>
-            <Button size="sm" onClick={onUseTheirs}>
+            <Button size="sm" onClick={onUseTheirs} {...own.guard}>
               {CONTACTS_COPY.conflict.useTheirs}
             </Button>
           </div>
@@ -272,7 +310,7 @@ function OwnerEditForm({
         <Input
           id={nameId}
           value={edit.fullName}
-          readOnly={saving}
+          readOnly={saving || lost}
           maxLength={NAME_MAX + 20}
           autoComplete="off"
           aria-invalid={errors.fullName ? true : undefined}
@@ -291,7 +329,7 @@ function OwnerEditForm({
           <Input
             id={`${base}-phone-${index}`}
             value={phone}
-            readOnly={saving}
+            readOnly={saving || lost}
             inputMode="tel"
             autoComplete="off"
             placeholder={CONTACTS_COPY.phonePlaceholder}
@@ -307,26 +345,30 @@ function OwnerEditForm({
         </RecordField>
       ))}
       <div className={TOUCH_ROW}>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={() => setEdit({ ...edit, phones: [...edit.phones, ""] })}
-        >
-          {CONTACTS_COPY.addPhone}
-        </Button>
+        {lost ? null : (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => setEdit({ ...edit, phones: [...edit.phones, ""] })}
+          >
+            {CONTACTS_COPY.addPhone}
+          </Button>
+        )}
         <Button variant="outline" size="sm" disabled={busy} onClick={onCancel}>
           {C.cancel}
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          data-action="updateContact"
-          disabled={busy}
-          onClick={onSave}
-        >
-          {busy ? C.saving : C.save}
-        </Button>
+        {lost ? null : (
+          <Button
+            variant="outline"
+            size="sm"
+            data-action="updateContact"
+            disabled={busy}
+            onClick={onSave}
+          >
+            {busy ? C.saving : C.save}
+          </Button>
+        )}
       </div>
       {problem ? (
         <p data-slot="owner-edit-problem" role="alert" className="text-sm text-destructive">
@@ -354,6 +396,20 @@ const editTyped = ({ fullName, phones, opened }: Edit): boolean =>
   fullName.trim() !== opened.fullName.trim() ||
   phones.some((p, i) => p.trim() !== (opened.phones[i] ?? "").trim());
 
+const digits = (phone: string) => phone.replace(/\D/g, "");
+/** Only what the person typed in the edit, without what the server showed them; null when they typed nothing. */
+function ownWords(edit: Edit): Edit | null {
+  const { theirs } = edit;
+  const known = new Set(theirs.phones.map(digits));
+  const fullName = edit.fullName.trim() === theirs.fullName.trim() ? "" : edit.fullName;
+  const phones = edit.phones.filter((p) => p.trim() !== "" && !known.has(digits(p)));
+  if (fullName.trim() === "" && phones.length === 0) return null;
+  const nothing = { fullName: "", phones: [] };
+  return { ...edit, fullName, phones, opened: nothing, theirs: nothing };
+}
+
+const draftTyped = (draft: Draft) => draft.fullName.trim() !== "" || draft.phone.trim() !== "";
+
 /** Whether the person is typing somewhere: an answer that comes late never takes the focus out of a field. */
 const typing = () => document.activeElement?.matches("input, textarea") ?? false;
 
@@ -364,7 +420,14 @@ const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
   why: FRAME_COPY.discard.why,
   confirm: FRAME_COPY.discard.discard,
   stay: FRAME_COPY.discard.stay,
+  settle: true,
   onLeave,
+});
+
+const drawnOf = (o: OwnerRow) => ({
+  id: o.contactId,
+  version: o.contactVersion,
+  number: o.phoneTail ?? "",
 });
 
 const fieldErrors = (draft: Draft, w: OwnerWords) => {
@@ -384,6 +447,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const door = useOwnerDoor();
   const words = useOwnerWords();
   const permitted = useActionPermission();
+  const slots = usePersonSlots();
   // A role with no scope at all never asks; a role with own scope asks, and the server says whether it keeps the unit.
   const mayAsk = permitted("viewOwnerPhone", true);
   const [read, setRead] = useState<Read | "forbidden">("loading");
@@ -402,14 +466,18 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // The version saved meanwhile waits here: the edit takes it only when «Giữ bản của tôi» is chosen (S4-r8 t1).
   const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
   const [editProblem, setEditProblem] = useState<string | null>(null);
+  /** The owners as they were last read, to see which were edited since. */
+  const drawn = useRef<ReturnType<typeof drawnOf>[]>([]);
   const addButton = useRef<HTMLButtonElement>(null);
   const base = useId();
   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
   const editNameId = `${base}-edit-name`;
   // The edit open now, for an answer that comes after the person opened another one.
   const editNow = useRef<Edit | null>(null);
+  const draftNow = useRef<Draft | null>(null);
   useEffect(() => {
     editNow.current = edit;
+    draftNow.current = draft;
   });
 
   // An answer that comes late touches only the box that sent it: each box counts its openings.
@@ -453,10 +521,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   };
   // One question for each job, so «Thôi» of one never drops the other; the record is told of both as one.
   const draftLeave = leaveWords(
-    draft !== null &&
-      (draft.fullName.trim() !== "" || draft.phone.trim() !== "") &&
-      saving !== "draft" &&
-      !barred.draft,
+    draft !== null && draftTyped(draft) && saving !== "draft" && !barred.draft,
     closeDraft,
   );
   const editLeave = leaveWords(
@@ -475,10 +540,30 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const load = useCallback(
     async (d: OwnerDoor) => {
       const got = await d.list(listingId);
+      if (got && got !== "forbidden") {
+        const now = got.owners.map(drawnOf);
+        tellEdited(slots, drawn.current, now);
+        drawn.current = now;
+      }
+      if (got === "forbidden") {
+        // What the server showed leaves the screen; what the person typed stays to be read, though it cannot be saved.
+        const [typedDraft, typedEdit] = [draftNow.current, editNow.current];
+        const own = typedEdit && ownWords(typedEdit);
+        setShown({});
+        setConflict(null);
+        if (own) setEdit(own);
+        else if (typedEdit) closeEdit();
+        if (typedDraft && !draftTyped(typedDraft)) closeDraft();
+        setBarred({ draft: true, edit: true });
+        if (words) {
+          setProblem(C.refused("forbidden", words.unit));
+          setEditProblem(C.refused("forbidden", words.unit));
+        }
+      }
       setRead(got === null ? "failed" : got);
       return got;
     },
-    [listingId],
+    [listingId, slots], // eslint-disable-line react-hooks/exhaustive-deps -- closeDraft and closeEdit only set state, and the words do not change while the page is open
   );
 
   useEffect(() => {
@@ -486,14 +571,18 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     if (!door || !mayAsk) return;
     let gone = false;
     void door.list(listingId).then((got) => {
-      if (!gone) setRead(got === null ? "failed" : got);
+      if (gone) return;
+      if (got && got !== "forbidden") drawn.current = got.owners.map(drawnOf);
+      setRead(got === null ? "failed" : got);
     });
     return () => {
       gone = true;
     };
   }, [door, mayAsk, listingId]);
 
-  if (!door || !words || !mayAsk || read === "forbidden") return null;
+  if (!door || !words || !mayAsk) return null;
+  const lost = read === "forbidden";
+  if (lost && !draft && !edit) return null;
   const mine = typeof read === "object" ? read.mine : false;
   // Until the read answers, only a role that sees every listing's owners draws the part's frame.
   if (read === "loading" && !permitted("viewOwnerPhone", false)) return null;
@@ -551,7 +640,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     const sentBefore = edits.of(owner.contactId);
     const opened = sentBefore ?? kept;
     sentAgain.current = false;
-    setEdit({ owner, version: owner.contactVersion!, ...opened, opened });
+    setEdit({ owner, version: owner.contactVersion!, ...opened, opened, theirs: kept });
     requestAnimationFrame(() => {
       if (!typing()) document.getElementById(editNameId)?.focus();
     });
@@ -559,14 +648,20 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     const answer = sentBefore && (await edits.ahead(owner.contactId));
     // Sent once more meanwhile: that save went with what this box shows, and says itself how it ended.
     if (!answer || !still() || sentAgain.current) return;
-    if (answer.kind === "saved")
-      return setEdit((now) => now && { ...now, version: answer.version });
+    // The last one that was saved, this one or the one before it, is what the owner is kept as.
+    const saved = edits.saved(owner.contactId);
+    const newer =
+      saved?.answer.kind === "saved" && saved.answer.version > owner.contactVersion!
+        ? { ...saved.value, version: saved.answer.version }
+        : undefined;
+    const { version, ...stands } = newer ?? { ...kept, version: owner.contactVersion! };
     setEdit(
       (now) =>
         now && {
           ...now,
-          ...untouchedTo({ fullName: now.fullName, phones: now.phones }, opened, kept),
-          opened: kept,
+          ...untouchedTo({ fullName: now.fullName, phones: now.phones }, opened, stands),
+          opened: stands,
+          version,
         },
     );
   };
@@ -599,13 +694,17 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       fullName: edit.fullName,
       phones: edit.phones.filter((p, i) => i === 0 || p.trim() !== ""),
     };
-    const got = await edits.send(edit.owner.contactId, typed, (ahead) =>
-      door.edit!(
-        edit.owner.contactId,
-        Math.max(edit.version, ahead?.kind === "saved" ? ahead.version : 0),
-        typed,
-      ),
-    );
+    const { contactId } = edit.owner;
+    const got = await edits.send(contactId, typed, (ahead) => {
+      const version = Math.max(edit.version, ahead?.kind === "saved" ? ahead.version : 0);
+      // This one may be refused with the box still open: its next «Lưu» goes over that save too.
+      setEdit((now) =>
+        now && now.owner.contactId === contactId && now.version < version
+          ? { ...now, version }
+          : now,
+      );
+      return door.edit!(contactId, version, typed);
+    });
     if (still()) setSaving(null);
     if (got.kind === "saved") {
       if (still()) closeEdit();
@@ -616,7 +715,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (!still()) {
-      if (got.why === "conflict") notifyResult({ message: CONTACTS_COPY.conflict.why(got.by) });
+      if (got.why === "conflict")
+        notifyResult({
+          message: `${edit.owner.fullName}: ${CONTACTS_COPY.conflict.why(got.by)} ${CONTACTS_COPY.conflict.unsaved}`,
+        });
       else if (!(await wasErased(edit.owner, got.why))) tellRefused(got.why);
       return;
     }
@@ -654,6 +756,9 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       if (got.why === "forbidden") setBarred((b) => ({ ...b, draft: true }));
       return;
     }
+    // Told before the box closes, which forgets its number; a box opened since is about somebody else. One left for the
+    // edit of another owner has still what was found of its number.
+    if (still() || draftNow.current === null) slots?.onSaved(listingId, got.owner.contactId);
     if (still()) closeDraft();
     await load(door);
     const name = got.owner.fullName;
@@ -668,46 +773,49 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     });
   };
 
-  const head = !canAdd ? null : draft ? (
-    <>
+  const head =
+    !canAdd && !(lost && draft) ? null : draft ? (
+      <>
+        <Button
+          variant="outline"
+          size="sm"
+          data-action="cancelListingOwner"
+          disabled={busy}
+          onClick={() =>
+            ask(() => {
+              requestAnimationFrame(() => addButton.current?.focus());
+            }, draftLeave)
+          }
+        >
+          {C.cancel}
+        </Button>
+        {lost ? null : (
+          <Button
+            variant="outline"
+            size="sm"
+            data-action="addListingOwner"
+            disabled={busy}
+            onClick={() => void save()}
+          >
+            {busy ? C.saving : C.save}
+          </Button>
+        )}
+      </>
+    ) : (
       <Button
-        variant="outline"
-        size="sm"
-        data-action="cancelListingOwner"
-        disabled={busy}
-        onClick={() =>
-          ask(() => {
-            requestAnimationFrame(() => addButton.current?.focus());
-          }, draftLeave)
-        }
-      >
-        {C.cancel}
-      </Button>
-      <Button
+        ref={addButton}
         variant="outline"
         size="sm"
         data-action="addListingOwner"
-        disabled={busy}
-        onClick={() => void save()}
+        onClick={() => {
+          draftOpenings.turn();
+          setDraft(EMPTY_DRAFT);
+          requestAnimationFrame(() => document.getElementById(ids.name)?.focus());
+        }}
       >
-        {busy ? C.saving : C.save}
+        {words.add}
       </Button>
-    </>
-  ) : (
-    <Button
-      ref={addButton}
-      variant="outline"
-      size="sm"
-      data-action="addListingOwner"
-      onClick={() => {
-        draftOpenings.turn();
-        setDraft(EMPTY_DRAFT);
-        requestAnimationFrame(() => document.getElementById(ids.name)?.focus());
-      }}
-    >
-      {words.add}
-    </Button>
-  );
+    );
 
   let body: ReactNode;
   if (read === "loading")
@@ -728,18 +836,19 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   else
     body = (
       <>
-        {read.owners.length === 0 && !draft ? (
+        {lost ? null : read.owners.length === 0 && !draft ? (
           <p data-slot="owner-none" className="text-sm text-muted-foreground">
             {C.none}
           </p>
         ) : (
           <ul data-slot="owner-lines" className="flex flex-col">
-            {read.owners.map((o) => (
+            {read.owners.map((o, i) => (
               <OwnerLine
                 key={o.id}
                 owner={o}
                 words={words}
                 mine={mine}
+                later={i > 0}
                 shown={shown[o.id]}
                 onReveal={() => void reveal(o)}
                 // Asked before the numbers are revealed; it takes the place of whatever is typed in either box.
@@ -756,7 +865,20 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             setDraft={setDraft}
             errors={errors}
             saving={saving === "draft"}
+            lost={lost}
             ids={ids}
+            underPhone={
+              lost
+                ? null
+                : slots?.underDraft({
+                    listingId,
+                    phone: draft.phone,
+                    onIncomplete: () => {
+                      setErrors((e) => ({ ...e, phone: C.phoneInvalid(words.phone) }));
+                      document.getElementById(ids.phone)?.focus();
+                    },
+                  })
+            }
           />
         ) : null}
         {edit ? (
@@ -769,6 +891,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             problem={editProblem}
             busy={busy}
             saving={saving === "edit"}
+            lost={lost}
             nameId={editNameId}
             // «Giữ bản của tôi»: the next «Lưu» starts from the version saved meanwhile, as on the Contacts screen.
             onKeepMine={() => {
@@ -784,7 +907,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             onSave={() => void saveEdit()}
           />
         ) : null}
-        {problem ? (
+        {problem && !(lost && !draft) ? (
           <p data-slot="owner-problem" role="alert" className="text-sm text-destructive">
             {problem}
           </p>

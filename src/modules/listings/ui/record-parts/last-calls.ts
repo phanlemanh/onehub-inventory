@@ -1,25 +1,26 @@
 "use client";
-// Row NQ-B: the calls a page sent from its call sheet. The sheet is gone once left, so the page holds them.
+// Row NQ-B: what a page sent from the parts of a record that are gone once left: the calls of its call sheet, and the
+// projects of its waiting units (use-listing-cell-edit.tsx).
 import { useState } from "react";
 
+import { SentLog } from "@/components/candidate/late-answer";
 import type { Listing } from "@/generated/ontology";
 import type { SaveOutcome } from "../../save-door";
 
-/** One call of a listing: the price it leaves, its answer, and the listing it was saved as. */
-export interface LastCall {
+/** One call sent: the price it lowers to, when it does, and its answer. */
+export interface SentCall {
   listPrice: number | undefined;
-  answer: Promise<SaveOutcome>;
-  saved?: Listing;
+  answer?: Promise<SaveOutcome>;
 }
 
 /**
- * The last call sent for each listing, by id, until the listing is read again after it. A sheet opened again on the same
- * listing sends after that call, over the version it leaves, instead of meeting it as someone else's change, and compares
- * prices with the one it sent.
+ * The calls sent for each listing, by id, and the listing the last saved one left. A sheet opened again on the same
+ * listing sends after them, over the version they leave, instead of meeting them as someone else's change, and compares
+ * prices with the one that stands: the last one sent, or once that failed the one before it.
  */
-export type LastCalls = Map<string, LastCall>;
+export type LastCalls = SentLog<SentCall, Listing>;
 
 export function useLastCalls(): LastCalls {
-  const [calls] = useState<LastCalls>(() => new Map());
+  const [calls] = useState<LastCalls>(() => new SentLog());
   return calls;
 }

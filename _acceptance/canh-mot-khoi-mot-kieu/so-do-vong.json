@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "canh-mot-khoi-mot-kieu",
-  "ghi_luc": "2026-12-25T17:18:48Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-25T21:28:57Z",
+  "vong_cham": 3,
   "luot": [
     {
       "vong": 1,
@@ -14,6 +14,11 @@
     {
       "vong": 2,
       "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 3,
+      "verdict": "PASS",
       "tang": []
     }
   ],
@@ -37,6 +42,20 @@
     "truy-cap": 0
   },
   "chua_phan": [],
-  "thuoc_vat": null,
-  "gio_may": null
+  "thuoc_vat": {
+    "vat": [
+      2364,
+      119
+    ],
+    "thuoc": [
+      80,
+      12
+    ],
+    "nhat": 5
+  },
+  "gio_may": {
+    "gio_may": 46.87,
+    "gio_cho": 45.1,
+    "phan_tram_tuan": 582.23
+  }
 }

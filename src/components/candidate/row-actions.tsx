@@ -1,6 +1,6 @@
 "use client";
 
-import { EllipsisIcon } from "lucide-react";
+import { EllipsisIcon, LockIcon } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,16 @@ export type RecordAction = {
   id?: string;
   /** Verb plus noun from the labels, e.g. label("RemoveListing"). */
   label: string;
+  /**
+   * Whether the record is the viewer's own for this action, when that is not what the row says (row ZL-4): inviting an
+   * owner asks who keeps the unit, editing the contact asks who is in charge of it. Absent, the row's `mine` decides.
+   */
+  mine?: boolean;
+  /**
+   * Why the state of things holds the action back (row ZL-4; «Chuẩn nút dùng chung» 2 of design/behaviors.md): this line
+   * with a lock stands in its place and cannot be pressed, for whoever has the permission. Absent, nothing changes.
+   */
+  locked?: string;
 } & (
   | {
       onSelect: () => void;
@@ -47,14 +57,14 @@ export type RecordAction = {
 
 /**
  * The actions the session may run on this record, in the menu's order: ordinary ones first, removing ones last.
- * `mine` says the record is the viewer's own (own scope); an action without permission is dropped, never disabled.
+ * `mine` says the record is the viewer's own (own scope), unless the action says so itself; an action without permission is dropped, never disabled.
  */
 export function useRecordActions(
   actions: readonly RecordAction[],
   mine: boolean,
 ): { plain: RecordAction[]; removing: RecordAction[] } {
   const permitted = useActionPermission();
-  const allowed = actions.filter((a) => permitted(a.action, mine));
+  const allowed = actions.filter((a) => permitted(a.action, a.mine ?? mine));
   return {
     plain: allowed.filter((a) => a.remove === undefined && !a.danger),
     removing: allowed.filter((a) => a.remove !== undefined || a.danger === true),
@@ -74,6 +84,7 @@ export function RowActions({
   inGrid = false,
   direct = false,
   touch = false,
+  busy = false,
   name,
   focusCell,
 }: {
@@ -96,6 +107,8 @@ export function RowActions({
   direct?: boolean;
   /** Below 768 px the «…» stands in a 44 px touch target (row NQ-C); for a list that does not size it itself. */
   touch?: boolean;
+  /** What the record belongs to is being sent: the «…» stays in its place and opens nothing (row NQ-B). */
+  busy?: boolean;
   /** The grid's way to select a cell, so focus after a remove lands on the next row's cell the grid way. */
   focusCell?: (rowId: string, columnId: string) => void;
 }) {
@@ -106,21 +119,32 @@ export function RowActions({
   if (direct)
     return (
       <span className="flex gap-1">
-        {plain.map((a, i) => (
-          <Button
-            key={a.id ?? a.action}
-            variant="outline"
-            size="sm"
-            data-slot={i === 0 ? "row-actions" : undefined}
-            data-action={a.action}
-            data-cell-interactive={inGrid ? "" : undefined}
-            tabIndex={inGrid ? -1 : undefined}
-            aria-label={`${a.label} ${title}`}
-            onClick={a.onSelect}
-          >
-            {a.label}
-          </Button>
-        ))}
+        {plain.map((a) =>
+          a.locked ? (
+            <span
+              key={a.id ?? a.action}
+              data-locked={a.action}
+              className="flex items-center gap-1.5 text-sm text-muted-foreground"
+            >
+              <LockIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              {a.locked}
+            </span>
+          ) : (
+            <Button
+              key={a.id ?? a.action}
+              variant="outline"
+              size="sm"
+              data-slot={a === plain.find((b) => !b.locked) ? "row-actions" : undefined}
+              data-action={a.action}
+              data-cell-interactive={inGrid ? "" : undefined}
+              tabIndex={inGrid ? -1 : undefined}
+              aria-label={`${a.label} ${title}`}
+              onClick={a.onSelect}
+            >
+              {a.label}
+            </Button>
+          ),
+        )}
       </span>
     );
   const start = run ?? own.run;
@@ -154,6 +178,22 @@ export function RowActions({
       {a.label}
     </DropdownMenuItem>
   );
+  // Not the supplier's `disabled`, which dims: pressed, it does nothing and the menu stays. The arrow keys come to it, and
+  // that is how a screen reader meets the reason.
+  const held = (a: RecordAction) => (
+    <DropdownMenuItem
+      key={a.id ?? a.action}
+      aria-disabled="true"
+      closeOnClick={false}
+      data-locked={a.action}
+    >
+      <span className="flex items-start gap-1.5 text-muted-foreground">
+        <LockIcon aria-hidden="true" className="mt-0.5 size-3.5" />
+        <span>{a.locked}</span>
+      </span>
+    </DropdownMenuItem>
+  );
+  const entry = (a: RecordAction, danger: boolean) => (a.locked ? held(a) : item(a, danger));
   const more = (
     <DropdownMenuTrigger
       render={
@@ -161,6 +201,7 @@ export function RowActions({
           ref={trigger}
           variant="ghost"
           size="icon-sm"
+          disabled={busy}
           data-slot="row-actions"
           data-cell-interactive={inGrid ? "" : undefined}
           tabIndex={inGrid ? -1 : undefined}
@@ -176,13 +217,17 @@ export function RowActions({
     <>
       <DropdownMenu>
         {touch ? <TouchTarget phoneOnly>{more}</TouchTarget> : more}
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent
+          align="end"
+          // A sentence needs more room than the names of actions.
+          className={[...plain, ...removing].some((a) => a.locked) ? "w-64" : undefined}
+        >
           {plain.length > 0 ? (
-            <DropdownMenuGroup>{plain.map((a) => item(a, false))}</DropdownMenuGroup>
+            <DropdownMenuGroup>{plain.map((a) => entry(a, false))}</DropdownMenuGroup>
           ) : null}
           {plain.length > 0 && removing.length > 0 ? <DropdownMenuSeparator /> : null}
           {removing.length > 0 ? (
-            <DropdownMenuGroup>{removing.map((a) => item(a, true))}</DropdownMenuGroup>
+            <DropdownMenuGroup>{removing.map((a) => entry(a, true))}</DropdownMenuGroup>
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>

@@ -79,6 +79,7 @@ export function ListingRecordDraft({ labels, words }: { labels: RecordLabels; wo
     why: FRAME_COPY.discard.why,
     confirm: words.discard,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     // The draft ends as it is left, not once its fade is over: a save still on the way no longer finds it, and one
     // opened again at once starts empty.
     onLeave: resetDraft,

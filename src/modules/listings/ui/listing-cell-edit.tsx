@@ -7,7 +7,7 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { ChoiceButton } from "@/components/candidate/choice-button";
-import { useSaveOnAway } from "@/components/candidate/cell-editor";
+import { useChoiceKeys, useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { FormDialog } from "@/components/candidate/form-dialog";
@@ -123,8 +123,8 @@ function PriceEditor({
     if (priceAsksAgain(previous, read.value)) return setAsking(read.value);
     save(read.value, move);
   };
-  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
-  // Nothing typed: the words are the value of when the editor opened, not a wish to write it over a newer one.
+  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so. With nothing typed
+  // it only closes; Enter and Tab write then too (row 3i, Ngoài-1), so an own save that failed meanwhile goes once more.
   useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -219,6 +219,7 @@ function StatusEditor({
   return (
     <div
       role="listbox"
+      {...useChoiceKeys(session)}
       aria-label={COPY.editLabel(
         labels,
         word(labels, "StandardStatus"),
@@ -271,6 +272,7 @@ function FeeEditor({
   return (
     <div
       role="listbox"
+      {...useChoiceKeys(session)}
       aria-label={COPY.editLabel(
         labels,
         word(labels, "FeeInclusion", tx),
@@ -385,8 +387,8 @@ function CustomTextEditor({
     if (own && read.value === null && !attribute?.hasOwn) return;
     if (!sameCustomValue(read.value, stored)) save(read.value);
   };
-  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
-  // Nothing typed: the words are the value of when the editor opened, not a wish to write it over a newer one.
+  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so. With nothing typed
+  // it only closes; Enter and Tab write then too (row 3i, Ngoài-1), so an own save that failed meanwhile goes once more.
   useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -503,6 +505,7 @@ function CustomChoiceEditor({
   return (
     <div
       role="listbox"
+      {...useChoiceKeys(session)}
       data-custom-kind={field.kind}
       aria-label={COPY.editLabel(
         labels,
@@ -560,6 +563,11 @@ export function ListingCellEdit({
       }
     | undefined;
 }) {
+  // The row still draws what it holds, so the cell opens; what is on its way ends the listing, and the cell will take
+  // nothing. It says why, as the locked cell does, unless words were being typed here when that came in (row NQ-B).
+  const why = session.row.locked?.[session.field];
+  const [ending] = useState(why !== undefined);
+  if (ending && why !== undefined) return <LockedMeanwhile text={why} />;
   if (custom)
     return custom.field.kind === "single_select" || custom.field.kind === "boolean" ? (
       <CustomChoiceEditor
@@ -590,6 +598,23 @@ export function ListingCellEdit({
       onAsk={onAsk}
       canActivate={canActivate}
     />
+  );
+}
+
+/** The keyboard goes to the sentence, so Esc closes it as it closes an editor. */
+const takeFocus = (el: HTMLElement | null) => el?.focus();
+
+function LockedMeanwhile({ text }: { text: string }) {
+  return (
+    <div
+      ref={takeFocus}
+      tabIndex={-1}
+      role="status"
+      data-slot="cell-edit-locked"
+      className="absolute top-0 w-max max-w-80 min-w-(--anchor-width) rounded-md border bg-popover px-2 py-1.5 text-xs text-popover-foreground shadow-md ring-2 ring-primary outline-none group-data-[edge=end]/cell-editor:right-0 group-data-[edge=start]/cell-editor:left-0"
+    >
+      {text}
+    </div>
   );
 }
 
@@ -703,6 +728,7 @@ function NeedsDialog({
             {word(labels, "ClosePrice", tx)}
             <Input
               value={closePriceText}
+              readOnly={busy}
               aria-invalid={(tried && !closePrice.ok) || undefined}
               onChange={(e) => setClosePriceText(e.target.value)}
             />
@@ -716,7 +742,12 @@ function NeedsDialog({
           </label>
           <label className="flex flex-col gap-1">
             {word(labels, "CloseDate", tx)}
-            <Input type="date" value={closeDate} onChange={(e) => setCloseDate(e.target.value)} />
+            <Input
+              type="date"
+              value={closeDate}
+              readOnly={busy}
+              onChange={(e) => setCloseDate(e.target.value)}
+            />
           </label>
         </div>
       ) : (
@@ -735,7 +766,10 @@ function NeedsDialog({
                 chosen={reason === r}
                 role="radio"
                 aria-checked={reason === r}
-                onClick={() => setReason(r)}
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (!busy) setReason(r);
+                }}
               >
                 {COPY.reason(labels, r, tx)}
               </ChoiceButton>

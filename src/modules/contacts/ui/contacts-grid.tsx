@@ -40,6 +40,7 @@ import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import { ChangeRefused } from "@/components/candidate/use-change";
 import { FormDialog } from "@/components/candidate/form-dialog";
 import { untouchedTo, useOpenings, useSends, type Sends } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { RecordField } from "@/components/candidate/record-field";
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
@@ -102,6 +103,7 @@ import {
   heardAlready,
   nextStep,
   unfinishedAfter,
+  unfinishedOf,
   withDue,
   type EraseRest,
   type EraseStep,
@@ -119,6 +121,7 @@ import {
   type ContactsDoor,
 } from "./contacts-door";
 import { OWNER_COPY } from "./owner-copy";
+import { tellEdited, usePersonSlots, type PersonSlots, type SlotPerson } from "./person-slots";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -159,6 +162,12 @@ export type ContactsState = "ready" | "loading" | "error" | "partial" | "forbidd
 
 const PARTIAL_ROWS = 12;
 
+const personOf = (c: ContactRow): SlotPerson => ({
+  contactId: c.id,
+  name: c.fullName,
+  hasPhone: c.phoneCount > 0,
+});
+
 /** The columns of the contacts grid, in order. Exported for the check that a change of the shared grid leaves them as they are. */
 export function columnsOf(w: ContactsWords): TypedColumn[] {
   return [
@@ -172,11 +181,24 @@ export function columnsOf(w: ContactsWords): TypedColumn[] {
   ];
 }
 
+/** The same columns with the one a page lends, right after the number (row ZL-4). */
+function withLent(columns: TypedColumn[], lent: PersonSlots["column"]): TypedColumn[] {
+  if (!lent) return columns;
+  const at = columns.findIndex((c) => c.field === PHONE_FIELD) + 1;
+  return [...columns.slice(0, at), lent.column, ...columns.slice(at)];
+}
+
 const typesText = (w: ContactsWords, types: readonly ContactType[]) =>
   types.map((t) => w.types[t]).join(", ");
 
 /** The field of the number column, whose filter also finds a contact by a whole number. */
 const PHONE_FIELD = "custom.phone" as const;
+/** As much of a contact's numbers as the list holds. */
+const drawnOf = (c: ContactRow) => ({
+  id: c.id,
+  version: c.version,
+  number: `${c.phoneTail} ${c.phoneCount}`,
+});
 const TYPES_FIELD = "custom.contactTypes" as const;
 
 /**
@@ -524,6 +546,9 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
   if (why === "invalid" && problems?.[0]) return problemText(problems[0]);
   return OWNER_COPY.refused("fault", "");
 }
+/** A conflict once what was typed is gone from the screen: whose it was, who saved, and that the words were not kept. */
+const conflictLost = (name: string, by: string): string =>
+  `${name}: ${C.conflict.why(by)} ${C.conflict.unsaved}`;
 
 /**
  * Saving a draft or an edit: the browser's check first, then the door; a refusal tied to a field shows under it, any
@@ -531,7 +556,8 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
  * left writes nothing in the form open now: `begin` starts a form afresh, and `onSaved` hears whether it is still open.
  */
 function useContactSave(
-  send: (input: ContactInput) => Promise<ContactWrite>,
+  /** `still`: whether the form that sent is the one open; a later one holds words of its own. */
+  send: (input: ContactInput, still: () => boolean) => Promise<ContactWrite>,
   onSaved: (row: ContactRow, still: boolean) => void,
   team?: readonly ContactMember[],
 ) {
@@ -558,12 +584,18 @@ function useContactSave(
     if (found.length > 0) return;
     setBusy(true);
     const still = sent();
-    const result = await send(input);
+    const result = await send(input, still);
     if (still()) setBusy(false);
     if (result.kind === "saved") return onSaved(result.row, still());
     if (!still()) {
       // Erased meanwhile: the screen said so (hearingErased).
-      if (result.why !== "erased") notifyResult({ message: toldLater(result) });
+      if (result.why !== "erased")
+        notifyResult({
+          message:
+            result.why === "conflict"
+              ? conflictLost(result.latest?.fullName ?? draft.fullName, result.by ?? "")
+              : toldLater(result),
+        });
       return;
     }
     if (result.why === "invalid") setProblems(result.problems ?? []);
@@ -636,10 +668,31 @@ function SaveFoot({
   );
 }
 
+/** What is sent about a contact: what its record changed, or the name alone from its cell. */
+type ContactSends = Sends<Partial<ContactDraft>, ContactWrite> & {
+  /** Whether every version after `from` up to `to` was saved from this screen: nobody else's save is among them. */
+  allOwn: (id: string, from: number, to: number) => boolean;
+};
 const wasSaved = (answer: ContactWrite) => answer.kind === "saved";
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * A form that meets a save made since it began: an untouched field takes what was saved. A field changed on both sides,
+ * to two different things, stays as typed, and the form still knows what it began with, so it is never chosen unasked.
+ */
+function metBy(draft: ContactDraft, start: ContactDraft, saved: ContactDraft) {
+  const clash = (Object.keys(draft) as (keyof ContactDraft)[]).filter(
+    (k) => !same(draft[k], start[k]) && !same(saved[k], start[k]) && !same(draft[k], saved[k]),
+  );
+  return {
+    clash: clash.length > 0,
+    draft: untouchedTo(draft, start, saved),
+    start: { ...saved, ...Object.fromEntries(clash.map((k) => [k, start[k]])) } as ContactDraft,
+  };
+}
+
 function sameDraft(a: ContactDraft, b: ContactDraft): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return same(a, b);
 }
 
 /** The draft of a new contact in the record panel (`?them=1`). */
@@ -663,6 +716,7 @@ function ContactDraftBody({
     why: FRAME_COPY.discard.why,
     confirm: w.discardDraft,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     // The draft ends as it is left, not once its fade is over: opened again at once, it starts empty.
     onLeave: () => {
       s.begin();
@@ -709,10 +763,11 @@ function ContactRecordBody({
   door: ContactsDoor;
   editAtOpen: boolean;
   onSaved: (row: ContactRow) => void;
-  /** The edits sent and not on the screen yet. */
-  edits: Sends<ContactDraft, ContactWrite>;
+  /** The edits sent and not on the screen yet, a name sent from its cell too. */
+  edits: ContactSends;
   team?: readonly ContactMember[];
 }) {
+  const slots = usePersonSlots();
   const [shown, setShown] = useState<string[] | null>(null);
   const [revealing, setRevealing] = useState(false);
   const startOf = (r: ContactRow, numbers: readonly string[] | null): ContactDraft => ({
@@ -731,15 +786,34 @@ function ContactRecordBody({
   const [draft, setDraft] = useState<ContactDraft>(start);
   const sentAgain = useRef(false);
   const s = useContactSave(
-    (input) => {
+    (_input, still) => {
       sentAgain.current = true;
-      return edits.send(row.id, draft, (ahead) =>
-        door.update(
-          row.id,
-          Math.max(base.version, ahead?.kind === "saved" ? ahead.row.version : 0),
-          input,
-        ),
-      );
+      // Only what this form changed: a name changed in its cell meanwhile is not taken for the one the form began with.
+      const began = startOf(base, shown);
+      const changed = Object.fromEntries(
+        Object.entries(draft).filter(([k, v]) => !same(v, began[k as keyof ContactDraft])),
+      ) as Partial<ContactDraft>;
+      return edits.send(row.id, changed, async (ahead) => {
+        const over =
+          ahead?.kind === "saved" &&
+          ahead.row.version > base.version &&
+          edits.allOwn(row.id, base.version, ahead.row.version)
+            ? ahead.row
+            : undefined;
+        if (!over) return door.update(row.id, base.version, inputOf(draft, team));
+        // It goes over an earlier save of this person: a field not touched here takes what that one saved, in the form
+        // too, whose next «Lưu» goes over that save as well when this one is refused.
+        const phones = edits.saved(row.id)?.value.phones ?? start.phones;
+        const met = metBy(draft, start, { ...startOf(over, null), phones });
+        if (still()) {
+          setDraft(met.draft);
+          setStart(met.start);
+        }
+        if (met.clash)
+          return { kind: "refused", why: "conflict", latest: over, by: C.conflict.me } as const;
+        if (still()) setBase((now) => (over.version > now.version ? over : now));
+        return door.update(row.id, over.version, inputOf(met.draft, team));
+      });
     },
     (saved, still) => {
       if (still) setEditing(false);
@@ -756,6 +830,7 @@ function ContactRecordBody({
         why: FRAME_COPY.discard.why,
         confirm: FRAME_COPY.discard.discard,
         stay: FRAME_COPY.discard.stay,
+        settle: true,
         onLeave: () => {
           s.begin();
           setEditing(false);
@@ -764,6 +839,8 @@ function ContactRecordBody({
     : null;
   useRecordLeave(leave);
   const { ask, dialog } = useRecordAsk();
+  // The press that saved is not the answer to what it brought up: the other version would take the typed words away.
+  const own = useOwnPress(s.conflict && `${s.conflict.latest.id}:${s.conflict.latest.version}`);
   const begin = async () => {
     // Pressed again, or left, while the numbers are on their way: only the last press opens the edit.
     s.begin();
@@ -789,7 +866,7 @@ function ContactRecordBody({
     }
     const kept = startOf(row, numbers);
     const sentBefore = edits.of(row.id);
-    const next = sentBefore ?? kept;
+    const next = { ...kept, ...sentBefore };
     sentAgain.current = false;
     setBase(row);
     setStart(next);
@@ -799,9 +876,18 @@ function ContactRecordBody({
     const answer = sentBefore && (await edits.ahead(row.id));
     // Sent once more meanwhile: that save went with what this form shows, and says itself how it ended.
     if (!answer || !still() || sentAgain.current) return;
-    if (answer.kind === "saved") return setBase(answer.row);
-    setStart(kept);
-    setDraft((now) => untouchedTo(now, next, kept));
+    // The last one that was saved, this one or the one before it, is what the contact is kept as.
+    const saved = edits.saved(row.id);
+    const newer =
+      saved?.answer.kind === "saved" && saved.answer.row.version > row.version
+        ? saved.answer.row
+        : undefined;
+    const stands = newer
+      ? { ...startOf(newer, numbers), ...(saved?.value.phones && { phones: saved.value.phones }) }
+      : kept;
+    setBase(newer ?? row);
+    setStart(stands);
+    setDraft((now) => untouchedTo(now, next, stands));
   };
   // The edit item in a row's «…» opens the record straight into its edit state.
   const opened = useRef(false);
@@ -821,6 +907,19 @@ function ContactRecordBody({
           result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
       });
   };
+  const revealButton = shown ? null : row.canReveal ? (
+    <Button
+      size="sm"
+      variant="outline"
+      data-slot="contact-reveal"
+      disabled={revealing}
+      onClick={() => void reveal()}
+    >
+      {w.reveal}
+    </Button>
+  ) : (
+    <span className="text-xs text-muted-foreground">{C.phoneHidden}</span>
+  );
   if (editing)
     return (
       <div data-slot="contact-record" data-record-mode="edit" className="flex flex-col gap-4">
@@ -845,19 +944,22 @@ function ContactRecordBody({
                   {C.conflict.keepMine}
                 </Button>
               </TouchTarget>
-              <TouchTarget phoneOnly>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    const latest = s.conflict!.latest;
-                    s.setConflict(null);
-                    setEditing(false);
-                    onSaved(latest);
-                  }}
-                >
-                  {C.conflict.useTheirs}
-                </Button>
-              </TouchTarget>
+              {/* Around the touch target, not in it: a press on its edge is handed to the button as a new one. */}
+              <span className="contents" {...own.guard}>
+                <TouchTarget phoneOnly>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      const latest = s.conflict!.latest;
+                      s.setConflict(null);
+                      setEditing(false);
+                      onSaved(latest);
+                    }}
+                  >
+                    {C.conflict.useTheirs}
+                  </Button>
+                </TouchTarget>
+              </span>
             </div>
           </div>
         ) : null}
@@ -931,21 +1033,22 @@ function ContactRecordBody({
                 {row.phoneCount > 1 ? ` ${C.morePhones(row.phoneCount - 1)}` : ""}
               </span>
             )}
-            {shown ? null : row.canReveal ? (
-              <Button
-                size="sm"
-                variant="outline"
-                data-slot="contact-reveal"
-                disabled={revealing}
-                onClick={() => void reveal()}
-              >
-                {w.reveal}
-              </Button>
+            {slots ? (
+              <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                {revealButton}
+                {slots.beside(personOf(row))}
+              </div>
             ) : (
-              <span className="text-xs text-muted-foreground">{C.phoneHidden}</span>
+              revealButton
             )}
           </div>
         </RecordField>
+        {/* On a phone as wide as the record; from 768 px in line with the value: the label's 112 px and the gap of 16. */}
+        {slots ? (
+          <div className="empty:hidden has-[>.hidden]:hidden md:pl-32">
+            {slots.under(personOf(row))}
+          </div>
+        ) : null}
         <RecordField label={w.email} mode="read" field="Contact.email">
           {row.email === "" ? C.none : row.email}
         </RecordField>
@@ -986,19 +1089,26 @@ function MergeDialog({
   others: readonly ContactRow[];
   door: ContactsDoor;
   onClose: () => void;
-  onMerged: (row: ContactRow, goneId: string) => void;
+  /** `still`: whether this box is the one open; another may have been opened since. */
+  onMerged: (still: boolean) => void;
 }) {
   const [picked, setPicked] = useState<ContactRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const openings = useOpenings();
   const submit = async () => {
     if (!picked) return;
     setBusy(true);
+    const still = openings.sent();
     const result = await door.merge(keep.id, picked.id);
     setBusy(false);
     if (result.kind === "saved") {
-      onMerged(result.row, picked.id);
+      onMerged(still());
       notifyResult({ message: C.merge.done(result.row.fullName) });
+    } else if (!still()) {
+      // Erased meanwhile: the screen said so (hearingErased).
+      if (result.why !== "erased")
+        notifyResult({ message: `${keep.fullName}: ${toldLater(result)}` });
     } else setError(result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : C.editFailed);
   };
   return (
@@ -1121,7 +1231,7 @@ function ContactNameEditor({
   door,
   onSaved,
   label,
-  names,
+  edits,
 }: {
   session: CellEditSession;
   /** The name of the input: the column's header. */
@@ -1129,13 +1239,13 @@ function ContactNameEditor({
   row: ContactRow;
   door: ContactsDoor;
   onSaved: () => void;
-  /** The names sent and not on the screen yet. */
-  names: Sends<string, ContactWrite>;
+  /** The edits sent and not on the screen yet, from the record too. */
+  edits: ContactSends;
 }) {
   // Null while nothing is typed: the cell then shows the name the row has now, or the one on its way to it, and leaving it
   // writes nothing. Should that one not be saved, the cell shows the name that is kept again.
   const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
-  const previous = names.of(row.id) ?? row.fullName;
+  const previous = edits.of(row.id)?.fullName ?? row.fullName;
   const text = typed ?? previous;
   const [why, setWhy] = useState<string | null>(null);
   const busy = useRef(false);
@@ -1158,7 +1268,7 @@ function ContactNameEditor({
     const still = sent();
     // What the contact is kept as when this save's turn comes: as an earlier save of its name left it.
     let kept = row;
-    const result = await names.send(row.id, name, (ahead) => {
+    const result = await edits.send(row.id, { fullName: name }, (ahead) => {
       if (ahead?.kind === "saved" && ahead.row.version > row.version) kept = ahead.row;
       return door.rename(row.id, kept.version, name);
     });
@@ -1172,10 +1282,15 @@ function ContactNameEditor({
       notifyResult({
         message: C.saved(saved.fullName),
         undo: () =>
-          void door.rename(saved.id, saved.version, was).then((back) => {
-            if (back.kind === "saved") onSaved();
-            else if (back.why !== "erased") notifyResult({ message: FRAME_COPY.refusedAction });
-          }),
+          void edits
+            .send(saved.id, { fullName: was }, () => door.rename(saved.id, saved.version, was))
+            .then((back) => {
+              if (back.kind === "saved") return onSaved();
+              // Someone else's change shows in the row, and the sentence gives the reason, as the save's own does.
+              if (back.why === "conflict") onSaved();
+              if (back.why !== "erased")
+                notifyResult({ message: `${saved.fullName}: ${toldLater(back)}` });
+            }),
       });
       return;
     }
@@ -1183,7 +1298,12 @@ function ContactNameEditor({
       // The cell was left meanwhile: said by the name of the person it was for, never in the cell open now.
       if (result.why === "conflict") onSaved();
       if (result.why !== "erased")
-        notifyResult({ message: `${row.fullName}: ${toldLater(result)}` });
+        notifyResult({
+          message:
+            result.why === "conflict"
+              ? conflictLost(row.fullName, result.by ?? "")
+              : `${row.fullName}: ${toldLater(result)}`,
+        });
       return;
     }
     if (result.why === "invalid") setWhy(C.nameMissing);
@@ -1266,6 +1386,7 @@ export function ContactsGrid({
   const [erasing, setErasing] = useState<EraseStep | null>(null);
   // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
   const permitted = useActionPermission();
+  const slots = usePersonSlots();
   const mayErase = Boolean(
     lent.erase && w.erase && w.requestedOn && permitted("eraseContactPersonalData", false),
   );
@@ -1291,7 +1412,11 @@ export function ContactsGrid({
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
-  const refresh = () => setContacts(door.rows());
+  const refresh = () => {
+    const now = door.rows();
+    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));
+    setContacts(now);
+  };
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);
@@ -1341,7 +1466,7 @@ export function ContactsGrid({
   };
   /** A request ended with something left: the line to say, after what was just said. */
   const endUnfinished = (said: string, unfinished: Unfinished | null): string =>
-    unfinished ? `${said} ${C.erase.unfinished(unfinished)}` : said;
+    [said, unfinished ? C.erase.unfinished(unfinished) : ""].filter(Boolean).join(" ");
   /**
    * After an erase whose marks the screen could not hear, what the read of who is due gave: drawn and said, or — the read
    * failed — the number in the filter looked up again and the line says how to see them (row 18e).
@@ -1355,32 +1480,38 @@ export function ContactsGrid({
     askAgain();
     return `${endUnfinished(said, waiting)} ${C.erase.rereadFailed}`;
   };
-  /** What the server said is due, as the line says it; null when nobody is. */
-  const dueLine = (d: { rows: readonly ContactRow[]; more: boolean; since?: string } | null) =>
-    d && d.rows.length > 0
-      ? {
-          left: d.rows.length,
-          more: d.more,
-          ...(d.since ? { since: d.since } : {}),
-        }
-      : null;
+  /**
+   * What the server said is due, as the line says it; null when nobody is. After an erase (`step`), a contact in use is
+   * named only when that request was known to reach it: «người này» is the person just erased, nobody else (row ZL-4).
+   */
+  const dueLine = (
+    d: { rows: readonly ContactRow[]; more: boolean; since?: string } | null,
+    step?: EraseStep,
+  ): Unfinished | null => {
+    if (!d || d.rows.length === 0) return null;
+    const ours = step && new Set([step.row, ...step.waiting].map((r) => r.id));
+    const rows = ours ? d.rows.filter((r) => !r.inUse || ours.has(r.id)) : d.rows;
+    return unfinishedOf(rows, d.more, d.since || undefined) ?? { left: 0, more: false };
+  };
   /**
    * Row 18e: reads the list and who is due from the server again — after an answer that could not be read, an erase heard
    * as done before, or a dialog closed — and draws what it says. Null when the read failed: what is drawn stays.
    */
-  const reread = async (): Promise<Unfinished | null | "failed"> => {
+  const reread = async (step?: EraseStep): Promise<Unfinished | null | "failed"> => {
     if (!door.refresh) return "failed";
     const got = await door.refresh();
     if (!got.ok) return "failed";
     setContacts(door.rows());
+    if ("beside" in got) slots?.onList(got.beside);
     const shown = mayErase ? got.due : null;
     setRemoved((r) => withDue(r, shown));
-    return dueLine(shown);
+    return dueLine(shown, step);
   };
   // Held here: a cell or a record opened again while its save is on its way starts from what was sent. A list read before
   // the save landed may still come in after it: the version says which one it is.
   const sending = {
     saved: wasSaved,
+    merge: (under: Partial<ContactDraft>, over: Partial<ContactDraft>) => ({ ...under, ...over }),
     caughtUp: (id: string, answer: ContactWrite) =>
       answer.kind !== "saved" || (byId.get(id)?.version ?? Infinity) >= answer.row.version,
     failed: (answer: ContactWrite) => {
@@ -1388,8 +1519,22 @@ export function ContactsGrid({
       if (answer.kind === "refused" && answer.why === "fault") void reread();
     },
   };
-  const names = useSends<string, ContactWrite>(contacts, sending);
-  const edits = useSends<ContactDraft, ContactWrite>(contacts, sending);
+  const sends = useSends(contacts, sending);
+  /** The versions saved from this screen, by contact. */
+  const own = useRef(new Set<string>());
+  const edits: ContactSends = {
+    ...sends,
+    send: (id, value, run) =>
+      sends.send(id, value, async (ahead) => {
+        const answer = await run(ahead);
+        if (answer.kind === "saved") own.current.add(`${id} ${answer.row.version}`);
+        return answer;
+      }),
+    allOwn: (id, from, to) =>
+      Array.from({ length: to - from }, (_, i) => `${id} ${from + 1 + i}`).every((v) =>
+        own.current.has(v),
+      ),
+  };
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
   useEffect(() => {
@@ -1412,12 +1557,21 @@ export function ContactsGrid({
     setRemoved((r) => apartFound(r, null));
     if (read.ok) ask(text, read.digits);
   };
+  const lentColumn = slots?.column;
   const rows = useMemo(
     () => [
-      ...contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
-      ...removed.flatMap((g) => g.rows.map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true }))),
+      ...contacts.map((c) => ({
+        ...gridRowOf(w, c, match?.id === c.id ? match.typed : undefined),
+        ...(lentColumn && { [lentColumn.column.field]: lentColumn.valueOf(c.id) }),
+      })),
+      // Row ZL-4: a due contact in use keeps its own row above, with everything it can do.
+      ...removed.flatMap((g) =>
+        g.rows
+          .filter((c) => !byId.has(c.id))
+          .map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true })),
+      ),
     ],
-    [contacts, w, match, removed],
+    [contacts, byId, w, match, removed, lentColumn],
   );
   const initialFilters = useMemo<ColumnFilters | undefined>(
     () => (contactType ? { [TYPES_FIELD]: w.types[contactType] } : undefined),
@@ -1445,6 +1599,9 @@ export function ContactsGrid({
           },
         ]
       : [];
+  /** Opens the record of a row through the row's own link (data-record-open of the shared grid). */
+  const openRecord = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-record-open="${CSS.escape(id)}"]`)?.click();
   const actionsOf = (c: ContactRow): RecordAction[] => [
     ...(c.canReveal
       ? ([
@@ -1453,10 +1610,8 @@ export function ContactsGrid({
             label: w.edit,
             onSelect: () => {
               editNext.current = c.id;
-              // The row's own open link (data-record-open of the shared grid): the record opens, then its edit state.
-              document
-                .querySelector<HTMLElement>(`[data-record-open="${CSS.escape(c.id)}"]`)
-                ?.click();
+              // The record opens, then its edit state.
+              openRecord(c.id);
             },
           },
         ] satisfies RecordAction[])
@@ -1507,6 +1662,25 @@ export function ContactsGrid({
       : []),
   ];
 
+  /** The row's «…»: what a page lends stands after the edit item, and is answered in the record, which opens for it. */
+  const rowActionsOf = (c: ContactRow): RecordAction[] => {
+    const own = actionsOf(c);
+    const at = own.findIndex((a) => a.action === "updateContact") + 1;
+    const lent = (slots?.actionsOf(personOf(c)) ?? []).map((a) =>
+      a.onSelect
+        ? {
+            ...a,
+            onSelect: () => {
+              a.onSelect();
+              const open = new URLSearchParams(window.location.search).get("record");
+              if (open !== c.id) openRecord(c.id);
+            },
+          }
+        : a,
+    );
+    return [...own.slice(0, at), ...lent, ...own.slice(at)];
+  };
+
   const cellEdit: RegionCellEdit = {
     action: "updateContact",
     fields: [NAME_FIELD],
@@ -1525,7 +1699,7 @@ export function ContactsGrid({
           row={c}
           door={door}
           onSaved={refresh}
-          names={names}
+          edits={edits}
         />
       ) : null;
     },
@@ -1615,7 +1789,7 @@ export function ContactsGrid({
       <DataRegion
         title={title}
         resizeName="contacts"
-        columns={columnsOf(w)}
+        columns={withLent(columnsOf(w), lentColumn)}
         rows={shown}
         status={status}
         onRetry={() => setCurrent("ready")}
@@ -1623,10 +1797,10 @@ export function ContactsGrid({
         emptyAction={<CreateContactButton w={w} variant="outline" />}
         headAction={current === "forbidden" ? undefined : <CreateContactButton w={w} />}
         rowActions={(gridRow) => {
-          const removed = removedOf(gridRow.id);
-          if (removed) return { actions: removedActions(removed), mine: false };
           const c = byId.get(gridRow.id);
-          return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
+          const removed = c ? undefined : removedOf(gridRow.id);
+          if (removed) return { actions: removedActions(removed), mine: false };
+          return { actions: c ? rowActionsOf(c) : [], mine: c?.mine ?? false };
         }}
         record={record}
         cellEdit={cellEdit}
@@ -1640,8 +1814,8 @@ export function ContactsGrid({
           others={contacts.filter((o) => o.id !== merging.id)}
           door={door}
           onClose={() => setMerging(null)}
-          onMerged={() => {
-            setMerging(null);
+          onMerged={(still) => {
+            if (still) setMerging(null);
             refresh();
           }}
         />
@@ -1667,7 +1841,7 @@ export function ContactsGrid({
               return;
             }
             // Erased before: maybe one's own erase whose answer was lost, so who it marked is read from the server.
-            void reread().then((line) =>
+            void reread(erasing).then((line) =>
               notifyResult({ message: afterReread(already, line, leftOf(heard)) }),
             );
           }}
@@ -1678,7 +1852,7 @@ export function ContactsGrid({
               setRemoved((r) => apartAfter(r, erasing, null));
               refresh();
               // The erase went through and its answer was lost: who is due is read again, and «done» only when nobody is.
-              void reread().then((line) =>
+              void reread(erasing).then((line) =>
                 notifyResult({
                   message:
                     line === null
@@ -1707,7 +1881,8 @@ export function ContactsGrid({
             // What the screen holds (`"held"`: nothing read, or the read failed) or what the server said, said once.
             const said = (line: Unfinished | null | "held") => {
               const left = line === "held" ? (step.follows ? leftAt(step) : null) : line;
-              if (left) notifyResult({ message: C.erase.unfinished(left) });
+              const words = left ? C.erase.unfinished(left) : "";
+              if (words) notifyResult({ message: words });
               if (line === "held" || !left) {
                 // A colleague took the contact off the list while the box was open: the number in the filter finds it
                 // again, or the line asks for it.
@@ -1723,14 +1898,14 @@ export function ContactsGrid({
                 // Row 18b: nothing sent, or every answer said why nothing was done, and the screen knows everyone
                 // due: closing sends nothing. Row 18e: the screen may not know everyone due: who is due is read again.
                 if (!again) said("held");
-                else void reread().then((line) => said(line === "failed" ? "held" : line));
+                else void reread(step).then((line) => said(line === "failed" ? "held" : line));
                 return;
               }
               if (say === "done-or-left" || say === "already") {
                 setRemoved((r) => apartAfter(r, step, null));
                 refresh();
               }
-              void reread().then((line) => {
+              void reread(step).then((line) => {
                 if (say === "done-or-left" && line === null) {
                   notifyResult({ message: C.erase.done(eraseWords.erase) });
                   return;

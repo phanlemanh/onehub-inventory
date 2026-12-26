@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { typedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 import { CONTACTS_COPY } from "@/modules/contacts/ui/contacts-copy";
@@ -18,6 +19,7 @@ import { useOwnerPart } from "@/modules/contacts/ui/owner-part";
 import type { OwnerRow } from "@/modules/contacts/owners";
 import { SessionRoles } from "@/modules/identity/ui";
 
+import { clockAhead, secondPress } from "../support/second-press";
 import { tallGridViewport } from "../virtual-viewport";
 
 vi.mock("next/navigation", () => ({
@@ -499,6 +501,10 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await edit.answer(0, ANSWERS[how].edit);
       expect(box("owner-edit")?.getAttribute("data-owner")).toBe(SECOND.id);
       expect(vi.mocked(toast), "the answer is still told").toHaveBeenCalled();
+      if (how === "conflict")
+        expect(vi.mocked(toast).mock.calls.at(-1)![0]).toBe(
+          `${FIRST.fullName}: ${CONTACTS_COPY.conflict.why("[Tên] Đồng nghiệp")} ${CONTACTS_COPY.conflict.unsaved}`,
+        );
       await untouched("sửa", "typed owner lost when an earlier save was answered");
     });
 
@@ -590,6 +596,38 @@ describe("owner · an answer that comes late touches only the box that sent it",
     });
     await edit.answer(1, { ...ANSWERS.saved.edit, version: 5 } as Of<"edit">);
     expect(box("owner-edit")).toBeNull();
+  });
+  it("two edits of one owner, the first saved and the next refused: the third starts from the first", async () => {
+    const { edit, versions } = await again();
+    await type(phoneOf("sửa"), "0900 000 015");
+    await press(JOBS["sửa"].save());
+    await press(JOBS["sửa"].cancel());
+    if (asks()) await WAYS["×"]!.go("sửa");
+    await JOBS["sửa"].start();
+    expect(phoneOf("sửa").value).toBe("0900 000 015");
+    await edit.answer(0, ANSWERS.saved.edit);
+    await edit.answer(1, ANSWERS.refused.edit);
+    expect(nameOf("sửa").value, "a name that was saved is shown as if it was not").toBe(
+      "[Tên] đã gửi",
+    );
+    expect(phoneOf("sửa").value, "a number that was never saved stands in the edit").toBe(
+      "0900 000 014",
+    );
+    await type(phoneOf("sửa"), "0900 000 016");
+    await press(JOBS["sửa"].save());
+    expect(versions, "refused as someone else's change").toEqual([3, 4, 4]);
+  });
+  it("the same owner's edit begun again and sent, the first saved and this one refused: «Lưu» again is no one else's change", async () => {
+    const at = listing({ fullName: "[Tên] đã gửi", contactVersion: 4 });
+    const { edit, versions } = await again({ list: at.list });
+    await type(phoneOf("sửa"), "0900 000 015");
+    await press(JOBS["sửa"].save());
+    at.bring();
+    await edit.answer(0, ANSWERS.saved.edit);
+    await edit.answer(1, { kind: "refused", why: "number-taken" } as Of<"edit">);
+    await type(phoneOf("sửa"), "0900 000 016");
+    await press(JOBS["sửa"].save());
+    expect(versions, "refused as someone else's change").toEqual([3, 4, 4]);
   });
   it("the same owner's edit begun again and sent, and both saves are refused: every word sent stays", async () => {
     const { edit } = await again();
@@ -761,6 +799,82 @@ async function refusedReveal() {
   return { kind: "refused" as const, why: "forbidden" as const };
 }
 
+describe("owner · the right to see the owners is lost while words are typed", () => {
+  const RIGHTS = C.refused("forbidden", WORDS.unit);
+  /** The part once every read of the owners is refused too; `took` is what the server still showed before. */
+  async function lost(over: Partial<OwnerDoor> = {}) {
+    let allowed = true;
+    const list = async () =>
+      allowed ? { owners: [FIRST, SECOND], mine: true } : ("forbidden" as const);
+    await open(fakeDoor({ list, edit: refusedReveal, reveal: refusedReveal, ...over }).door);
+    return () => (allowed = false);
+  }
+  /** Every word the part draws, those standing in its boxes too. */
+  const drawn = () => {
+    const part = screen.queryByTestId("part");
+    const boxes = [...(part?.querySelectorAll("input") ?? [])].map((i) => i.value);
+    return [part?.textContent ?? "", ...boxes].join(" | ");
+  };
+
+  it("sửa, the name typed: the name stays to be read, what the server showed leaves the screen", async () => {
+    const lose = await lost();
+    await JOBS["sửa"].start();
+    const number = phoneOf("sửa").value;
+    expect(number).not.toBe("");
+    await type(nameOf("sửa"), TYPED);
+    lose();
+    await press(JOBS["sửa"].save());
+    expect(box("owner-edit"), "typed owner lost with the right to see it").not.toBeNull();
+    expect(nameOf("sửa").value).toBe(TYPED);
+    expect(nameOf("sửa").readOnly, "what is typed now can never be saved").toBe(true);
+    expect(drawn(), "nothing says why").toContain(RIGHTS);
+    for (const theirs of [FIRST.fullName, SECOND.fullName, number])
+      expect(drawn(), "read from the server, and the right is gone").not.toContain(theirs);
+    expect(JOBS["sửa"].save(), "a save that is always refused").toBeNull();
+    await press(JOBS["sửa"].cancel());
+    expect(asks()).toBeNull();
+    expect(shows("b")).toBe(false);
+  });
+
+  it("sửa, a number typed: the number stays, the name leaves the screen", async () => {
+    const lose = await lost();
+    await JOBS["sửa"].start();
+    await type(phoneOf("sửa"), "0900 000 019");
+    lose();
+    await press(JOBS["sửa"].save());
+    expect(drawn()).toContain("0900 000 019");
+    expect(drawn()).not.toContain(FIRST.fullName);
+  });
+
+  it("sửa, nothing typed: the box closes with the part, and the refusal is told", async () => {
+    const lose = await lost();
+    await JOBS["sửa"].start();
+    lose();
+    vi.mocked(toast).mockClear();
+    await press(JOBS["sửa"].save());
+    expect(shows("b")).toBe(false);
+    expect(vi.mocked(toast).mock.calls.map((c) => c[0])).toEqual([RIGHTS]);
+  });
+
+  it("ghi mới, the right found lost by another command: the words stay to be read", async () => {
+    const lose = await lost();
+    await JOBS["ghi mới"].start();
+    await type(nameOf("ghi mới"), TYPED);
+    await type(phoneOf("ghi mới"), "0900 000 019");
+    lose();
+    await more(FIRST.fullName, WORDS.reveal);
+    expect(box("owner-form"), "typed owner lost with the right to see the others").not.toBeNull();
+    expect(nameOf("ghi mới").value).toBe(TYPED);
+    expect(phoneOf("ghi mới").value).toBe("0900 000 019");
+    expect(nameOf("ghi mới").readOnly).toBe(true);
+    expect(drawn()).toContain(RIGHTS);
+    expect(drawn()).not.toContain(FIRST.fullName);
+    expect(JOBS["ghi mới"].save()).toBeNull();
+    await press(JOBS["ghi mới"].cancel());
+    expect(shows("b")).toBe(false);
+  });
+});
+
 it("«Dùng bản mới» after a conflict closes the edit without asking", async () => {
   const { door } = fakeDoor({
     edit: async () => ({ kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp", version: 5 }),
@@ -772,4 +886,31 @@ it("«Dùng bản mới» after a conflict closes the edit without asking", asyn
   await press(screen.getByRole("button", { name: CONTACTS_COPY.conflict.useTheirs }));
   expect(asks()).toBeNull();
   expect(box("owner-edit")).toBeNull();
+});
+
+it("the second press of a double click never takes «Dùng bản mới»", async () => {
+  const pass = clockAhead();
+  try {
+    const { door } = fakeDoor({
+      edit: async () => ({
+        kind: "refused",
+        why: "conflict",
+        by: "[Tên] Đồng nghiệp",
+        version: 5,
+      }),
+    });
+    await open(door);
+    await JOBS["sửa"].start();
+    await type(nameOf("sửa"), TYPED);
+    await press(JOBS["sửa"].save());
+    const button = () => screen.queryByRole("button", { name: CONTACTS_COPY.conflict.useTheirs });
+    await secondPress(button());
+    expect(box("owner-edit"), "typing lost to a double click").not.toBeNull();
+    expect(nameOf("sửa").value).toBe(TYPED);
+    await pass(OWN_PRESS_MS);
+    await secondPress(button());
+    expect(box("owner-edit")).toBeNull();
+  } finally {
+    vi.mocked(performance.now).mockRestore();
+  }
 });

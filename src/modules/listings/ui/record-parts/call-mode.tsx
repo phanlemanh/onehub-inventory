@@ -14,6 +14,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "rea
 import { ChoiceButton } from "@/components/candidate/choice-button";
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
 import { useOpenings } from "@/components/candidate/late-answer";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { useRecordWidthHold } from "@/components/candidate/record-pin";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -65,7 +66,6 @@ import { useComparables, useFloorPrices, type CompareReads } from "./compare-loa
 import { CompareTab } from "./compare-tab";
 import { OutcomeRow, SAVE_PLACE } from "./call-result";
 import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
-import { useOwnPress } from "./own-press";
 import { HistoryContent, useHistory, type Load } from "./history";
 
 /** The tab's history where nothing is read: the same lines as Xem, none. */
@@ -198,13 +198,15 @@ export function CallMode({
   const [tab, setTab] = useState("price");
   const [problem, setProblem] = useState<CallProblem | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
+  /** The price that stood when this call was sent: while it saves, its own price is the one that stands. */
+  const [sentOver, setSentOver] = useState<number | undefined>(undefined);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
   const openings = useOpenings();
   const lost = useLostCall();
-  const press = useOwnPress((problem ?? asking ?? failed) !== null);
+  const press = useOwnPress(problem ?? asking ?? failed?.why);
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -248,6 +250,7 @@ export function CallMode({
     why: FRAME_COPY.discard.why,
     confirm: FRAME_COPY.discard.discard,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     onLeave: leaveCallMode,
   };
   useRecordLeave(leaveWords);
@@ -274,7 +277,7 @@ export function CallMode({
   ): Promise<"saved" | Failed> => {
     const at = new Date().toISOString();
     if (!door && api) {
-      const out = await api.write(id, c, at, undefined, turn);
+      const out = await api.write(id, c, at, undefined, undefined, undefined, turn);
       if (out === "saved") return out;
       const refusal = api.refusal?.(id);
       return failedOf(out === "fault" && refusal ? "invalid" : out, refusal);
@@ -315,6 +318,7 @@ export function CallMode({
       return;
     }
     sending.current = true;
+    setSentOver(listPrice);
     setBusy(true);
     setAsking(null);
     setFailed(null);
@@ -534,7 +538,7 @@ export function CallMode({
               {price.trim() === ""
                 ? C.priceHint
                 : priceRead.ok
-                  ? C.readAs(priceRead.value, listPrice ?? undefined)
+                  ? C.readAs(priceRead.value, (busy ? sentOver : listPrice) ?? undefined)
                   : C.notUnderstood(price)}
             </span>
           </label>

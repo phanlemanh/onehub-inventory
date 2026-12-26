@@ -1,0 +1,2 @@
+layer no reread | cells | Tests  3 failed | 77 passed (80) | AssertionError: nobody asked what was kept: expected 1 to be 2 // Object.is equality
+older layer read not dropped | cells | Tests  1 failed | 79 passed (80) | AssertionError: an older read brought the old words back: expected 'Hướng nhìn' to be 'Hướng mới' // Object.is equality
