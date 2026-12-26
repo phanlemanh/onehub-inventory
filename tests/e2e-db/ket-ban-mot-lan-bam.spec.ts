@@ -118,7 +118,9 @@ test("the other person of the owner was invited today: the one found now has the
   const refused = await door(page, "POST", "/invitations", {
     ...{ requestId: randomUUID(), conversationId: found!.id, greeting: WORDS },
   });
-  expect(refused.status, "invited beside the other person").toBeGreaterThanOrEqual(400);
+  expect(refused, "invited beside the other person").toMatchObject({
+    ...{ status: 409, body: { why: "asked" } },
+  });
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual(["nguoi-89"]);
 });
 
