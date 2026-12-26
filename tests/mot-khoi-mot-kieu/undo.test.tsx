@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatMoneyPrecise } from "@/lib/format";
+import { formatMoneyPrecise, statusLabel } from "@/lib/format";
 
 import Page from "../../src/app/(app)/inventory/page";
 import * as P from "../support/inventory-page";
@@ -258,5 +258,113 @@ describe("«Hoàn tác» goes back one step", () => {
     await undo();
     await server.answer();
     expect(server.listing(P.HERE).standardStatus, "two steps back").toBe("Pending");
+  });
+});
+
+describe("a box opened while a save of the same listing is on its way", () => {
+  /** A press of Tab, the other key that saves a cell. */
+  const tab = async () => {
+    await act(async () => void fireEvent.keyDown(box(), { key: "Tab" }));
+    await P.settle();
+  };
+  for (const [key, leave] of [
+    ["Enter", enter],
+    ["Tab", tab],
+  ] as const) {
+    it(`the price sent from the record fails, its cell untouched, then ${key}: nothing is sent`, async () => {
+      const server = P.keepServer();
+      await P.openPage(Page as never);
+      await editRecord();
+      await P.typeIn(field("listPrice"), String(ONE));
+      await saveRecord();
+      await P.closeRecord();
+      if (P.questions().length > 0) await P.drop();
+      await openCell(PRICE);
+      await server.answer(500);
+      const cellOpen = document.querySelector('[data-slot="cell-editor"]');
+      await leave();
+      expect(cellOpen?.isConnected, "the cell of the price stays open").toBe(false);
+      expect(server.sent, "a price nobody typed was sent again").toHaveLength(1);
+      expect(server.listing(P.HERE).listPrice).toBe(was.listPrice);
+    });
+    it(`«Hoàn tác» of a price fails, its cell untouched, then ${key}: nothing is sent`, async () => {
+      const server = P.keepServer();
+      await P.openPage(Page as never, "");
+      await openCell(PRICE);
+      await P.typeIn(box(), String(ONE));
+      await enter();
+      await server.answer();
+      await undo();
+      await openCell(PRICE);
+      expect(box().value).toBe(inCell(was.listPrice!));
+      await server.answer(500);
+      await leave();
+      expect(server.sent, "a price nobody typed was sent again").toHaveLength(2);
+      expect(server.listing(P.HERE).listPrice).toBe(ONE);
+    });
+  }
+
+  it("the status sheet of a phone: its list stays as pressed until the answer", async () => {
+    P.phone();
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    const list = () =>
+      [...P.slot("quick-edit-status")!.querySelectorAll<HTMLElement>("[data-status-option]")].map(
+        (o) => o.dataset.statusOption,
+      );
+    const pending = () =>
+      P.slot("quick-edit-status")!.querySelector<HTMLElement>('[data-status-option="Pending"]');
+    await P.press(P.slot("quick-edit-status-tap"));
+    const before = list();
+    await P.press(pending(), "the move to Pending");
+    expect(list(), "the list changed under the finger").toEqual(before);
+    expect(pending()!.getAttribute("aria-pressed")).toBe("true");
+    await server.answer(500);
+    expect(P.slot("quick-edit-error"), "why it was not saved").not.toBeNull();
+    expect(list()).toEqual(before);
+    await P.press(pending(), "the move to Pending, again");
+    await server.answer();
+    expect(server.listing(P.HERE).standardStatus).toBe("Pending");
+    expect(P.slot("quick-edit-status")).toBeNull();
+  });
+
+  describe("the owner changed their mind, told in a call", () => {
+    const STATUS = "Listing.standardStatus";
+    const editor = () => document.querySelector<HTMLElement>('[data-slot="cell-editor"]');
+    const options = () => editor()?.querySelectorAll("[data-status-option]").length ?? 0;
+    const openStatus = async () => {
+      await act(async () => {
+        for (const on of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const)
+          fireEvent[on](cell(STATUS));
+        await new Promise((ok) => setTimeout(ok, 5));
+      });
+      await act(async () => void fireEvent.doubleClick(cell(STATUS)));
+    };
+    const called = async () => {
+      const server = P.keepServer();
+      await P.openPage(Page as never);
+      await P.press(P.slot("record-call-open"));
+      const mode = P.slot("call-mode")!;
+      await P.press(mode.querySelector('[data-call-outcome="OwnerChangedMind"]'));
+      await P.press(P.slot("call-save"));
+      expect(server.sent).toHaveLength(1);
+      return server;
+    };
+    it("the status cell opened meanwhile says why it takes nothing, and never stands empty", async () => {
+      const server = await called();
+      await openStatus();
+      expect(editor()!.textContent, "an empty box").toContain(statusLabel("Withdrawn", "sale"));
+      expect(options()).toBe(0);
+      expect(editor()!.contains(document.activeElement), "Esc has nowhere to go").toBe(true);
+      await server.answer();
+      expect(server.listing(P.HERE).standardStatus).toBe("Withdrawn");
+      expect(server.sent).toHaveLength(1);
+    });
+    it("the call is not saved: the cell takes a status again", async () => {
+      const server = await called();
+      await openStatus();
+      await server.answer(500);
+      expect(options()).toBeGreaterThan(0);
+    });
   });
 });

@@ -564,7 +564,7 @@ function PriceSheet({
 }
 
 function StatusSheet({
-  status,
+  status: now,
   tx,
   canActivate,
   onPick,
@@ -577,6 +577,9 @@ function StatusSheet({
   onCancel: () => void;
 }) {
   const [picked, setPicked] = useState<ListingStandardStatus | null>(null);
+  // While a move is on its way the sheet offers what it offered at the press: the list never changes under the finger.
+  const [pressedAt, setPressedAt] = useState<ListingStandardStatus | null>(null);
+  const status = pressedAt ?? now;
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   if (statusLocked(status))
@@ -588,11 +591,13 @@ function StatusSheet({
     if (inFlight.current) return;
     inFlight.current = true;
     setPicked(to);
+    setPressedAt(status);
     setError(null);
     try {
       setError(await onPick(to));
     } finally {
       inFlight.current = false;
+      setPressedAt(null);
     }
   };
   return (
