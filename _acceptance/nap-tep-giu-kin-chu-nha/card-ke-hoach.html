@@ -1,0 +1,24 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cổng Kế hoạch: nạp tệp giữ kín cột chủ nhà</title>
+<body style="margin:0;padding:24px;overflow-wrap:anywhere;background:#fff">
+<main style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:0 auto;color:#1f1f1d;line-height:1.55">
+<p style="font-size:14px;color:#5c5b55;margin:0">Cổng Kế hoạch · duyệt trước khi viết mã · nap-tep-giu-kin-chu-nha</p>
+<h1 style="font-size:22px;margin:6px 0 12px;text-wrap:balance">Kế hoạch: nạp tệp giữ kín cột chủ nhà</h1>
+<p>Phạm vi anh vừa duyệt: sửa cách đọc tên cột ở hàng này, nhận cột bằng số điện thoại trong ô làm hàng kế tiếp, cột giá có chữ «chủ nhà» giữ như hôm nay. Kế hoạch có sáu việc, sửa bốn tệp mã. Cơ sở dữ liệu, chữ và nút trên màn không đổi.</p>
+<h2 style="font-size:17px;margin:20px 0 0">Sáu việc</h2>
+<ul style="margin:0;padding:0"><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">1. Một cách đọc tên cột cho cả máy</p><p style="margin:4px 0 0">Bỏ ký tự lạ, tách chữ dính thành âm tiết, rồi mới so. Cách đọc hôm nay vẫn chạy trước, nguyên vẹn.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Thử hơn 3.000 cách viết thiếu khoảng trắng, 1.700 lượt ký tự không nhìn thấy, và hơn 1.500 tên cột thường. Tên cột 200 ký tự phải xong dưới 0,1 giây.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">2. Cột nằm dưới ô gộp «Chủ», «Thông tin chủ»</p><p style="margin:4px 0 0">Thêm cả «Chủ đất», «Chủ cũ», «TT chủ»… Phải khớp trọn ô gộp, nên «Chủ đầu tư» không bị tính.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: 15 cách ghi ô gộp phải bị bỏ; 28 ô gộp thường phải còn nguyên.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">3. Không gửi dữ liệu người cho Claude</p><p style="margin:4px 0 0">Cột như «Tênkhách», «Sốtàikhoản» chỉ gửi tên cột, không gửi giá trị.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Đọc đúng gói tin sắp gửi. Bài kiểm rò rỉ cũ không sửa chữ nào.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">4. Dán dòng ở sàn đã lỡ có cột ấy</p><p style="margin:4px 0 0">Cột ấy tự bị bỏ, và hộp dán nêu tên nó. Các ô khác vẫn ghi.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Vẽ màn thử: không dòng nào bị chặn oan.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">5. Chạy qua cửa thật với cơ sở dữ liệu thật</p><p style="margin:4px 0 0">Nạp tệp, ép cột vào trường, nạp lại ở sàn đã dính lỗi, dán dòng.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Tìm tên và số trong mọi bảng của sàn: không được thấy ở đâu.</p></li><li style="border-bottom:1px solid #e4e2da;padding:10px 0;list-style:none"><p style="margin:0;font-weight:600">6. Lệnh đo và lượt thử trọn bộ</p><p style="margin:4px 0 0">Mỗi lệnh đo phải đếm đủ số bài đã chạy, để không báo đạt khi chẳng chạy gì.</p><p style="margin:4px 0 0;color:#5c5b55;font-size:14px">Cách kiểm: Toàn bộ bài kiểm của kho chạy trên đúng một bản mã trước khi xin chấm.</p></li></ul>
+<h2 style="font-size:17px;margin:22px 0 6px">Hai điều mới so với thẻ phạm vi</h2>
+<ul style="padding-left:20px;margin:0">
+<li>Bịt thêm chỗ hở ở ô gộp «Chủ đất», «TT chủ» (việc 2). Đây chỉ là siết thêm, giám sát đã xác nhận.</li>
+<li>Khi soạn kế hoạch, tôi thấy bản nháp vẫn chậm nếu một ô tiêu đề dài hàng nghìn chữ. Đã có cách tính mới: ô dài kịch trần của Excel xét xong trong 0,01 giây, và cho cùng kết quả với cách cũ trên 62.634 chuỗi thử.</li>
+</ul>
+<h2 style="font-size:17px;margin:22px 0 6px">Điều cần biết trước khi duyệt</h2>
+<ul style="padding-left:20px;margin:0">
+<li><strong>Mã chỉ nằm ở máy</strong> tới khi giám sát hẹn được giờ đưa bản sửa lên bản chính thức. Đẩy sớm là để lộ cách lỗi xảy ra trong lúc nó còn mở.</li>
+<li><strong>Các số trên là của bản nháp.</strong> Mã thật sẽ được đo lại toàn bộ.</li>
+<li><strong>Tới lúc bản sửa lên bản chính thức, chưa nên cho sàn nào nạp tệp thật.</strong> Anh đã nói chưa mời ai; điều đó cần giữ.</li>
+</ul>
+<h2 style="font-size:17px;margin:22px 0 6px">Câu trả lời</h2>
+<p style="margin:0 0 6px">Tôi khuyên duyệt. Chưa có gì được quyết cho tới khi anh gửi.</p>
+<pre style="background:#f3f2ee;padding:12px;border-radius:6px;white-space:pre-wrap;margin:0">Cổng Kế hoạch nap-tep-giu-kin-chu-nha: duyệt hay sửa: ___</pre>
+</main></body></html>
