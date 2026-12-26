@@ -389,6 +389,17 @@ describe("the press that asks about a price far from the one before does not con
     expect(sent).toBe(1);
   });
 
+  // The second layer: whatever the pause, «Lưu» in the call mode and Enter in the price of the sheet only ask again. With
+  // the guard of own-press.ts gone these ways still confirm nothing, and the cells above stay green; with both gone, red.
+  it("the result sheet: Enter in the price after the pause asks again, only the button confirms", async () => {
+    await typed("the result sheet");
+    await enterTwice(priceBox);
+    await wait(OWN_PRESS_MS + 50);
+    await enter(priceBox);
+    expect(sent, "Enter in the price confirmed what was asked").toBe(0);
+    expect(confirm()).toBeTruthy();
+  });
+
   it("the call mode: «Lưu» pressed again after the pause asks again, the button that confirms is another one", async () => {
     await typed("the call mode");
     await act(async () => void fireEvent.click(button("the call mode"), { detail: 1 }));

@@ -218,7 +218,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setProblem(null);
   };
 
-  /** Shows a problem and puts the focus on its field; with no field the focus stays on the button. */
+  /** Shows a problem and puts the focus on its field. With no field nothing moves it; a save has disabled the button by then. */
   const show = (next: NonNullable<Problem>) => {
     press.shown();
     setProblem(next);

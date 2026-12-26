@@ -3,8 +3,13 @@
 // shows. Told to look at the history and save again, a person presses the same spot twice: «Thôi», which drops what was
 // typed, may never come to stand there. The sheet from Today at 360 and 414, the sheet from the record at 360, 414 and
 // 1024, the call mode at 1440. jsdom lays nothing out and cannot see this.
-// The sheet also takes the real mouse and the real keys: pressed twice at once, or a second time and held, a save that
-// asks about a price far from the one before is not answered by that press (tests/don-mot-kieu/call-press.test.tsx).
+// The same places also take the real mouse, finger and keys: pressed twice at once, or held, a save that asks about a price
+// far from the one before is not answered by that press, and one that fails at once is not sent again by it.
+// What turns these red (tests/don-mot-kieu/call-press.test.tsx says the same in jsdom):
+// - the price, on the sheet's button: the guard of own-press.ts taken away;
+// - the price, with Enter in its box and everywhere in the call mode: a second layer stands there, only the button that
+//   confirms ever confirms. Red once the guard is gone AND «Lưu» or Enter confirms what is being asked;
+// - Enter held as a save fails: a button that saves is disabled and loses the focus. Red once the guard AND that are gone.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
@@ -33,6 +38,17 @@ const openRecord = async (page: Page) => {
   await page.locator('[data-slot="record-call-open"]').click();
 };
 const SHEET = '[data-slot="sheet-content"] [data-slot="sheet-footer"]';
+/** Where a call is saved from the record: the call mode at 1440, the sheet at the other widths. */
+const atRecord = (page: Page, width: string) => {
+  const mode = width === "1440";
+  return {
+    mode,
+    place: page.locator(mode ? '[data-slot="call-mode"]' : '[data-slot="sheet-content"]'),
+    save: mode
+      ? page.locator('[data-slot="call-foot"] [data-slot="call-save"]')
+      : page.locator(`${SHEET} button`).last(),
+  };
+};
 
 const PLACES: Record<string, Place> = {
   "ngăn kết quả từ Hôm nay": {
@@ -148,15 +164,23 @@ test.describe("nut-luu-dung-cho", () => {
     });
   }
 
-  // The sheet alone: there the button that confirms comes up where «Lưu» was pressed. The call mode asks beside it.
-  type Ways = (page: Page, save: Locator) => Record<string, () => Promise<void>>;
+  type Ways = (page: Page, at: ReturnType<typeof atRecord>) => Record<string, () => Promise<void>>;
   const LONG = OWN_PRESS_MS + 200;
   const keyed = async (page: Page, name: string, held = 0) => {
     await page.keyboard.down(name);
     if (held > 0) await page.waitForTimeout(held);
     await page.keyboard.up(name);
   };
-  const byHand: Ways = (page, save) => ({
+  /** A key held down goes down again and again, past the pause of a second press. */
+  const holdEnter = async (page: Page, ms = LONG) => {
+    for (let left = ms; left > 0; left -= 50) {
+      await page.keyboard.down("Enter");
+      await page.waitForTimeout(50);
+    }
+    await page.keyboard.up("Enter");
+  };
+  const priceBox = (page: Page) => page.getByRole("textbox", { name: "Giá mới" });
+  const byHand: Ways = (page, { save, mode }) => ({
     "Space twice": async () => {
       await keyed(page, "Space");
       await keyed(page, "Space");
@@ -169,13 +193,13 @@ test.describe("nut-luu-dung-cho", () => {
       await keyed(page, "Enter");
       await keyed(page, "Enter");
     },
-    // A key held down goes down again and again, past the pause of a second press.
-    "Enter, held": async () => {
-      for (let left = LONG; left > 0; left -= 50) {
-        await page.keyboard.down("Enter");
-        await page.waitForTimeout(50);
-      }
-      await page.keyboard.up("Enter");
+    "Enter, held": () => holdEnter(page),
+    // In a box of the call mode Enter alone does nothing: Ctrl and Enter save.
+    "Enter in the price, held": async () => {
+      await priceBox(page).focus();
+      if (mode) await page.keyboard.down("Control");
+      await holdEnter(page);
+      if (mode) await page.keyboard.up("Control");
     },
     "a double click": () => save.dblclick(),
     "a click again, held": async () => {
@@ -184,18 +208,19 @@ test.describe("nut-luu-dung-cho", () => {
     },
   });
   /** The middle of the button, where a finger comes down. */
-  const middle = async (save: Locator) => {
+  const middle = async (page: Page, save: Locator) => {
+    await dungYen(page);
     const box = (await save.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
-  const byFinger: Ways = (page, save) => ({
+  const byFinger: Ways = (page, { save }) => ({
     "a double tap": async () => {
-      const { x, y } = await middle(save);
+      const { x, y } = await middle(page, save);
       await page.touchscreen.tap(x, y);
       await page.touchscreen.tap(x, y);
     },
     "a tap again, held": async () => {
-      const at = await middle(save);
+      const at = await middle(page, save);
       await page.touchscreen.tap(at.x, at.y);
       const finger = await page.context().newCDPSession(page);
       await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
@@ -205,46 +230,82 @@ test.describe("nut-luu-dung-cho", () => {
     },
   });
 
-  async function asksOnce(page: Page, ways: Ways) {
+  /** Counts the saves that leave the page; `broken`, each is answered at once with a fault. */
+  async function counted(page: Page, broken = false) {
     let saves = 0;
     await page.route(/\/api\/v1\/listings\/[^/?]+$/, async (route) => {
-      if (route.request().method() === "PATCH") saves += 1;
-      return route.fallback();
+      if (route.request().method() !== "PATCH") return route.fallback();
+      saves += 1;
+      return broken ? route.fulfill({ status: 500, json: { error: "fault" } }) : route.fallback();
     });
     await openRecord(page);
-    const save = page.locator(`${SHEET} button`).last();
+    return () => saves;
+  }
+
+  async function asksOnce(page: Page, width: string, ways: Ways) {
+    const saves = await counted(page);
+    const at = atRecord(page, width);
     await page.getByRole("button", { name: /^Hạ giá/ }).click();
-    const price = page.getByRole("textbox", { name: "Giá mới" });
     const asked = page.getByRole("button", { name: CALL_COPY.confirmPrice });
     let far = 1;
-    for (const [way, go] of Object.entries(ways(page, save))) {
+    for (const [way, go] of Object.entries(ways(page, at))) {
       // Another price takes the question of the one before away, and its pause with it: the next press is a new one.
-      await price.fill(`1,${far++} tỷ`);
+      await priceBox(page).fill(`1,${far++} tỷ`);
       await expect(asked).toHaveCount(0);
-      await save.focus();
+      await at.save.focus();
       await go();
-      expect(saves, `${way}: one press asked and answered`).toBe(0);
+      // Time for a save to leave. The call mode of the sample company saves in the page: its place would be gone.
+      await page.waitForTimeout(300);
+      expect(saves(), `${way}: one press asked and answered`).toBe(0);
+      await expect(at.place, `${way}: one press asked and answered`).toBeVisible();
       await expect(asked, `${way}: nothing was asked`).toBeVisible();
     }
     // Control: a press of its own, made after reading, is taken.
     await page.waitForTimeout(OWN_PRESS_MS + 50);
-    await save.focus();
+    await asked.focus();
     await keyed(page, "Space");
-    await expect.poll(() => saves, { message: "a press of its own was held back" }).toBe(1);
+    const held = "a press of its own was held back";
+    if (at.mode) await expect(at.place, held).toHaveCount(0);
+    else await expect.poll(saves, { message: held }).toBe(1);
   }
-  test("ngăn kết quả từ hồ sơ: bấm liền hai lần không tự trả lời câu hỏi giá", async ({
+
+  const problem = (page: Page) => page.locator("[data-slot=call-problem]");
+  const SAVES_IN_PAGE = "the call mode of the sample company saves in the page: nothing fails";
+
+  test("từ hồ sơ: bấm liền hai lần hay giữ phím không tự trả lời câu hỏi giá", async ({
     page,
   }, info) => {
-    test.skip(info.project.name !== "360", "pressed at 360");
-    await asksOnce(page, byHand);
+    await asksOnce(page, info.project.name, byHand);
+  });
+  test("từ hồ sơ: giữ Enter thì lần lưu hỏng ngay không được gửi lại", async ({ page }, info) => {
+    test.skip(info.project.name === "1440", SAVES_IN_PAGE);
+    const saves = await counted(page, true);
+    await page.locator('[data-call-choice="keep"]').click();
+    await atRecord(page, info.project.name).save.focus();
+    await holdEnter(page, 2 * LONG);
+    await expect(problem(page)).toBeVisible();
+    expect(saves(), "the key held down sent the call again").toBe(1);
   });
   test.describe("bằng ngón tay", () => {
     test.use({ hasTouch: true });
-    test("ngăn kết quả từ hồ sơ: chạm liền hai lần không tự trả lời câu hỏi giá", async ({
-      page,
-    }, info) => {
-      test.skip(info.project.name !== "360", "tapped at 360");
-      await asksOnce(page, byFinger);
+    test("từ hồ sơ: chạm liền hai lần không tự trả lời câu hỏi giá", async ({ page }, info) => {
+      await asksOnce(page, info.project.name, byFinger);
+    });
+    test("từ hồ sơ: chạm lần nữa ngay khi lưu hỏng thì không gửi lại", async ({ page }, info) => {
+      test.skip(info.project.name === "1440", SAVES_IN_PAGE);
+      const saves = await counted(page, true);
+      const { save } = atRecord(page, info.project.name);
+      await page.locator('[data-call-choice="keep"]').click();
+      const { x, y } = await middle(page, save);
+      await page.touchscreen.tap(x, y);
+      // Heard as it is drawn: an `expect` looks again after a while, and the pause could be over by then.
+      await problem(page).waitFor();
+      await page.touchscreen.tap(x, y);
+      await page.waitForTimeout(300);
+      expect(saves(), "a second tap sent the call again").toBe(1);
+      await page.waitForTimeout(OWN_PRESS_MS + 50);
+      await save.tap();
+      await expect.poll(saves, { message: "a tap of its own was held back" }).toBe(2);
     });
   });
 

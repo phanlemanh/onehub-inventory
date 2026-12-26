@@ -5,7 +5,7 @@ khác lệch 23 trên 2.856 điểm dù mã không đổi. Mức so giữ nguyê
 
 | Điều | Giá trị |
 | --- | --- |
-| Mã đã chụp | `74c25d465af8dea751f732fcd43fbade1c303cd9` (`base.txt`), chỉ thêm bài và bộ đọc của hàng |
+| Mã đã chụp | `74c25d465af8dea751f732fcd43fbade1c303cd9` (`base.txt` lúc chụp), chỉ thêm bài và bộ đọc của hàng |
 | Máy | Mac Studio, Apple M4 Max |
 | macOS | 26.3 (25D125) |
 | Playwright | 1.65.0 |
