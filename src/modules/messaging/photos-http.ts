@@ -43,7 +43,7 @@ const Fields = z.strictObject({ listing: Id });
 type Form = NonNullable<Awaited<ReturnType<typeof readPhotoForm<z.infer<typeof Fields>>>>>;
 
 export function createPhotosHandlers(
-  deps: InboxDeps & { store: (client: DbClient) => PhotoStore; send?: typeof fetch },
+  deps: InboxDeps & { store: (client: DbClient) => PhotoStore; load?: typeof fetch },
 ): PhotosHandlers {
   return {
     async picture(req, entryId, size) {
@@ -58,7 +58,7 @@ export function createPhotosHandlers(
         if (kept === null) return none("not-found");
         if (kept === "gone") return none(kept);
         // The transaction has ended: no connection waits for the other side.
-        const read = await readOwnerPicture(kept, deps.send);
+        const read = await readOwnerPicture(kept, deps.load);
         if (read.kind === "gone")
           await deps.withCompany(who.pool, who.ctx, (client) => markGone(client, entryId));
         if (read.kind !== "picture") return none(read.kind);

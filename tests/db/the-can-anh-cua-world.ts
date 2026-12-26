@@ -65,7 +65,7 @@ export function doors(
   const photos = createPhotosHandlers({
     ...deps,
     store,
-    send: async (url) => {
+    load: async (url) => {
       calls.push(String(url));
       return answer();
     },

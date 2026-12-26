@@ -285,7 +285,7 @@ async function apiWorld(suffix: string) {
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
     store: postgresPhotoStore,
-    send: async () => {
+    load: async () => {
       throw new Error("no photo is fetched here");
     },
   });

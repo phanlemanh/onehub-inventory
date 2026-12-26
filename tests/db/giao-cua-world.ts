@@ -37,7 +37,7 @@ const HANDLERS = {
     createPhotosHandlers({
       ...deps,
       store: postgresPhotoStore,
-      send: async () => new Response(PICTURE as BodyInit),
+      load: async () => new Response(PICTURE as BodyInit),
     }),
 };
 /** All the doors of the inbox for one person; each answer is kept with the name of its door. */

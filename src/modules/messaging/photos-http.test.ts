@@ -33,7 +33,12 @@ function harness(door: unknown = OPEN, send: typeof fetch = vi.fn(async () => ne
     }
   });
   const store = vi.fn();
-  const h = createPhotosHandlers({ door: asked, withCompany: withCompany as never, store, send });
+  const h = createPhotosHandlers({
+    door: asked,
+    withCompany: withCompany as never,
+    store,
+    load: send,
+  });
   return { h, asked, withCompany, send };
 }
 const get = (headers: Record<string, string> = {}) =>
