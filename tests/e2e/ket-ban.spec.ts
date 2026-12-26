@@ -10,6 +10,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { label } from "../../src/modules/company-config";
+import { sampleZaloPeople } from "../../src/modules/messaging/sample";
 
 import { SHEET } from "../../tools/e2e_templates/settle";
 
@@ -61,8 +62,9 @@ async function addOwner(part: Locator) {
 
 type Call = { door: string; body: unknown };
 /** The doors answer from the table; what was asked is kept, reads and writes alike. */
-async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call[]> {
+async function answer(page: Page, doors: Doors = {}, inbox?: Said, zalo = ""): Promise<Call[]> {
   const got: Call[] = [];
+  const met = new Set<string>();
   // The list and the conversation are read by themselves, all the time: the inbox's own doors, never the network.
   if (inbox) await inboxDoors(page, inbox);
   await page.route("**/api/v1/messaging/**", (route) => {
@@ -76,6 +78,15 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call
       return route.fallback();
     if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
     const door = `${request.method()} ${path}`;
+    // An owner the page has something to say of is asked about once as they are first drawn: our own server says the same.
+    const owner = /^GET \/relations\/(.+)$/.exec(door)?.[1];
+    if (owner && !met.has(owner)) {
+      met.add(owner);
+      const read = sampleZaloPeople(zalo, [owner]);
+      const relation = read?.relations?.[owner];
+      if (relation && relation.known !== "never")
+        return route.fulfill({ json: { offer: read!.offer, relation } });
+    }
     got.push({ door, body: request.method() === "GET" ? undefined : request.postDataJSON() });
     const said = doors[door] ?? doors[door.replace(/\/relations\/.*/, "/relations/*")] ?? 503;
     if (said === "never") return;
@@ -98,7 +109,8 @@ async function openInbox(page: Page, path: string, inbox: Said, doors?: Doors): 
 async function open(page: Page, place: Place, zalo: string, doors?: Doors): Promise<Call[]> {
   if (place === "inbox") return openInbox(page, SILENT_PATH, inboxIn({ zalo }), doors);
   await page.unrouteAll({ behavior: "ignoreErrors" });
-  const got = await answer(page, doors);
+  // The table of the contacts is read with what is known of its people: nobody is asked about there.
+  const got = await answer(page, doors, undefined, place === "inventory" ? zalo : "");
   const state = zalo ? `&zalo=${zalo}` : "";
   await page.goto(
     place === "inventory"

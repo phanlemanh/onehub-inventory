@@ -7,6 +7,7 @@
 import { createContext, use, useSyncExternalStore } from "react";
 
 import { notifyResult } from "@/components/templates/notify";
+import type { DrawnPerson } from "@/modules/contacts/ui";
 
 import {
   NAME_MS,
@@ -62,9 +63,16 @@ type State = {
   spots: Record<string, Spot>;
   typed: Record<string, Typed>;
   boxes: Record<string, Box>;
+  /** Not said while our own server is asked whether it still holds: only the room it took is kept. */
+  held: Record<string, RelationView>;
 };
 
 const SIGNED_OUT: End = { said: lookupSentence("signed-out")!, out: true };
+/** Nobody is known behind the number there is now. */
+const LOST = new Set<RelationView["known"]>(["never", "number-changed"]);
+/** Somebody or something was known, and nothing is now: the number it was known of is gone. */
+export const isGone = (was: RelationView | undefined, is: RelationView | undefined): boolean =>
+  was !== undefined && is !== undefined && !LOST.has(was.known) && LOST.has(is.known);
 const NEVER: RelationView = { known: "never", relation: "unknown", missed: false, talked: false };
 const without = <T>(all: Record<string, T>, key: string) =>
   Object.fromEntries(Object.entries(all).filter(([k]) => k !== key));
@@ -110,6 +118,13 @@ export class People {
   private barred = new Set<string>();
   /** How many times each owner was edited: what was asked before an edit speaks of the number before it. */
   private edits = new Map<string, number>();
+  /** How each contact was drawn last, by any place of the page: a record that is closed forgets, this does not. */
+  private drawnAs = new Map<
+    string,
+    DrawnPerson & { withPage: boolean; given: ZaloPeople | null }
+  >();
+  /** The owners our own server is being asked about now, and how many times. */
+  private asking = new Map<string, number>();
   /** Nobody is signed in any more, as far as the last answer goes. */
   out = false;
 
@@ -122,7 +137,7 @@ export class People {
     private readonly drafts: Drafts,
   ) {
     this.ask = askFor(drafts, () => {
-      this.put({ offer: null, relations: null, spots: {}, typed: {}, boxes: {} });
+      this.put({ offer: null, relations: null, spots: {}, typed: {}, boxes: {}, held: {} });
       this.left = true;
     });
     this.state = {
@@ -131,6 +146,7 @@ export class People {
       spots: {},
       typed: {},
       boxes: {},
+      held: {},
     };
   }
   subscribe = (listener: () => void) => {
@@ -186,7 +202,19 @@ export class People {
     if (people === this.given) return;
     this.given = people;
     this.barred.clear();
-    this.put({ offer: people?.offer ?? null, relations: people?.relations ?? null });
+    const relations = people?.relations && { ...people.relations };
+    // The list may have been read before an edit that was drawn meanwhile: of these our own server is asked again.
+    // Not of those a list itself draws: they came with it.
+    const edited = [...this.edits.keys()].filter(
+      (id) => relations && id in relations && !this.drawnAs.get(id)?.withPage,
+    );
+    for (const id of edited) relations![id] = this.state.relations?.[id] ?? NEVER;
+    const { relations: before, spots, boxes } = this.state;
+    this.put({ offer: people?.offer ?? null, relations: relations ?? null });
+    // A name, a word of a lookup and a greeting are of the person they were said of.
+    for (const id of new Set([...Object.keys(spots), ...Object.keys(boxes)]))
+      if (isGone(before?.[id], relations?.[id])) this.leave(id);
+    for (const id of edited) void this.read(id);
   };
 
   /** A block of this contact is on the screen, until the function it gives is called. */
@@ -204,22 +232,62 @@ export class People {
   };
 
   /**
+   * A place of the page draws these contacts, before the browser shows them. Another version than was drawn last, there or
+   * anywhere: edited. Drawn for the first time, by a place that read them after the page was read: the person that came with
+   * the page may be of a number they no longer have, so nobody is named until our own server answers.
+   */
+  drawn = (contacts: readonly DrawnPerson[], withPage: boolean) => {
+    for (const now of contacts) {
+      const old = this.drawnAs.get(now.id);
+      this.drawnAs.set(now.id, { ...now, withPage, given: this.given });
+      const renumbered = old?.number !== now.number;
+      // A list read again brings what is known of everybody in it: hundreds may have changed, and nobody is asked about.
+      const told = withPage && old?.given !== this.given;
+      if (old && old.version !== now.version) {
+        if (!told) this.edited(now.id, renumbered);
+        else if (renumbered) {
+          this.edits.set(now.id, (this.edits.get(now.id) ?? 0) + 1);
+          this.leave(now.id);
+        }
+      }
+      const view = this.state.relations?.[now.id];
+      const ofPage = view && view === this.given?.relations?.[now.id] && view.known !== "never";
+      if (!old && !withPage && ofPage) void this.recall(now.id, view);
+    }
+  };
+  private recall = async (contactId: string, view: RelationView) => {
+    this.know(contactId, NEVER);
+    this.put({ held: { ...this.state.held, [contactId]: view } });
+    await this.read(contactId);
+    this.put({ held: without(this.state.held, contactId) });
+  };
+
+  /**
    * The contact was edited. The person behind the old number is not the new one's: seen to be another number, they go at once;
    * otherwise our own server says whether it is still them, and nothing stays when it does not say. The network is not asked.
    */
   edited = (contactId: string, renumbered: boolean) => {
-    if (!this.state.relations?.[contactId]) return;
+    // Nothing is known of them, and no answer is on its way that would speak of the number before.
+    if (!this.state.relations?.[contactId] && !this.asking.get(contactId)) return;
     this.edits.set(contactId, (this.edits.get(contactId) ?? 0) + 1);
+    const was = this.state.relations?.[contactId];
     if (renumbered) this.forget(contactId);
     void this.read(contactId).then((said) => {
       if (!said) this.forget(contactId);
+      // The page sees the last three digits alone: another number may end in the same, and only our own server knows.
+      else if (isGone(was, this.state.relations?.[contactId])) this.leave(contactId);
     });
   };
   private forget(contactId: string) {
-    const { relations, spots, boxes } = this.state;
-    if (!relations?.[contactId]) return;
+    if (!this.state.relations?.[contactId]) return;
+    this.know(contactId, NEVER);
+    this.leave(contactId);
+  }
+  /** What this person's own presses brought was about the number before. */
+  private leave(contactId: string) {
+    const { spots, boxes } = this.state;
+    if (!spots[contactId] && !boxes[contactId]) return;
     this.put({
-      relations: { ...relations, [contactId]: NEVER },
       spots: { ...spots, [contactId]: spots[contactId]?.looking ? { looking: true } : {} },
       // An invitation on its way is not called back by closing its box: the box says what became of it.
       ...(!boxes[contactId]?.sending && { boxes: without(boxes, contactId) }),
@@ -229,9 +297,11 @@ export class People {
   /** Our own server's word on one owner; the network is not asked. False when it did not answer. */
   read = async (contactId: string): Promise<boolean> => {
     const edits = this.edits.get(contactId);
+    this.asking.set(contactId, (this.asking.get(contactId) ?? 0) + 1);
     const answer = await this.ask<Omit<ZaloPeople, "relations"> & { relation: RelationView }>(
       `/relations/${contactId}`,
     );
+    this.asking.set(contactId, this.asking.get(contactId)! - 1);
     // Asked before an edit: the read that the edit started speaks for the contact as it is now.
     if (edits !== this.edits.get(contactId)) return true;
     if (answer.ok) {

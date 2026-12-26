@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// Record canh-mot-khoi-mot-kieu (row NQ-B): an edit never sends what was read before with a version read after. The numbers of
-// a person are shown and edited as of one version, and a name typed in its cell goes over the name the typing began on.
+// Record canh-mot-khoi-mot-kieu (row NQ-B), with AC-2 of row ZL-4: the answer of a save was lost, so the list is read again, and
+// the number in it is another one. The person the network named belongs to the number before it: their name leaves the screen
+// with it. The block of the network is the real one; our own server is slow to say who the new number is.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -76,6 +77,8 @@ function onZalo(id: string, children: ReactNode) {
     },
   };
 }
+const nameGone = () =>
+  expect(shown(), "the person of the old number stands under the new one").not.toContain(NAMED);
 
 /** «Thôi» of the edit, and «Bỏ thay đổi» once it takes a press. */
 async function leave() {
@@ -88,7 +91,7 @@ async function leave() {
 
 describe("the answer of a save was lost and the number is another one", () => {
   for (const landed of [true, false])
-    it(`the owner of a unit: ${landed ? "the number that was replaced is masked again" : "nothing was saved, so the number shown stays"}`, async () => {
+    it(`the owner of a unit: ${landed ? "the name of the old number goes at once" : "nothing was saved, so the name stays"}`, async () => {
       const WORDS: OwnerWords = {
         title: word("OwnersOfListing"),
         add: word("AddListingOwner"),
@@ -162,6 +165,7 @@ describe("the answer of a save was lost and the number is another one", () => {
         .soft(lines(), "the number that was replaced is on screen as theirs")
         .not.toContain(OLD);
       expect(lines(), "the list was not read again").toContain("014");
+      nameGone();
     });
 });
 
@@ -278,6 +282,17 @@ describe("a contact whose number is another one by now", () => {
     };
   }
 
+  it("changed by a colleague, and the list read again after a lost answer: the name of the old number goes at once", async () => {
+    const c = await open(() => ({ rename: async () => ({ kind: "refused", why: "fault" }) }));
+    await c.look();
+    await c.renumber();
+    await c.typeInCell("[Tên] sửa");
+    await enter();
+    expect(shown(), "the list was not read again").toContain("099");
+    expect(c.body(), "the record was closed").not.toBeNull();
+    nameGone();
+  });
+
   it("saved here without an answer: the record no longer shows the old number, and the next edit does not write it back", async () => {
     let lost = true;
     const c = await open((server) => ({
@@ -314,6 +329,34 @@ describe("a contact whose number is another one by now", () => {
     await c.save();
     expect(P.slot("contact-conflict"), "saved over the colleague's change").not.toBeNull();
     expect(c.row().phoneTail).toBe("099");
+  });
+
+  it("a list read before a save comes in after it: nobody of the old number is named again", async () => {
+    let bring = () => {};
+    let kept: ReturnType<ContactsDoor["rows"]> | null = null;
+    const c = await open((server) => ({
+      rename: async () => ({ kind: "refused", why: "fault" }),
+      // As the page's own door: a list that comes in takes the place of the rows, whatever was saved since it was read.
+      refresh: async () => {
+        const read = server.rows().map((r) => ({ ...r }));
+        await new Promise<void>((ok) => (bring = ok));
+        kept = read;
+        return { ok: true, due: null, beside: { offer: OFFER, relations: { [c.id]: view() } } };
+      },
+      rows: () => kept ?? server.rows(),
+    }));
+    await c.look();
+    await c.typeInCell("[Tên] sửa");
+    await enter();
+    await act(async () => void fireEvent.keyDown(cellBox()!, { key: "Escape" }));
+    await c.edit();
+    await P.typeIn(c.field("phone-0"), NEW);
+    await c.save();
+    expect(c.body().textContent, "the save is not on screen").toContain("099");
+    nameGone();
+    await act(async () => bring());
+    await P.settle();
+    nameGone();
   });
 
   it("changed by a colleague, their version taken: the next edit does not write the old number back", async () => {

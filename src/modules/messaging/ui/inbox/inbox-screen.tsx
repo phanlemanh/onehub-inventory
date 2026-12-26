@@ -54,7 +54,7 @@ function Inbox() {
   const named = useSearchParams().get("conversation");
   const feed = useInbox(contact, named);
   const { inbox, conversation, problem } = feed;
-  const lookups = useLookups(feed.find);
+  const lookups = useLookups(feed.find, inbox?.owners);
   const now = useNow();
   const [unitsOpen, setUnitsOpen] = useState(true);
   /** The conversation whose units are open over it. */
