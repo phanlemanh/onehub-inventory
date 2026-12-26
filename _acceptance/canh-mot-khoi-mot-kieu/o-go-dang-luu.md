@@ -344,6 +344,8 @@ chưa gõ thôi gửi, trái câu đã ký.
 Thêm chiều ngày 26/12/2026. Dáng lỗi ngược với mục trên: cú bấm đầu ĐÓNG câu hỏi, hộp hay menu, cú thứ hai rơi vào nút nằm bên dưới, thường là
 «Lưu». Cách chặn là một luật chung ở `src/components/candidate/second-press.ts`, nghe một lần cho mọi màn trong ứng dụng: cú đầu bấm trong một lớp
 phủ và lớp ấy đã đóng hay đang đóng thì cú thứ hai cùng chỗ trong 0,6 giây không làm gì, dù rơi vào đâu. Lớp còn mở thì mọi cú bấm vẫn ăn.
+Chỉ tính lớp che trang: câu hỏi, hộp, menu. Chọn một mục trong danh sách, hay bấm trong ô bật ra cạnh nút của nó, thì cú sau ăn như ở `main`; có gõ
+chữ xen giữa thì cú sau cũng ăn, trừ nút gửi ra ngoài sàn vẫn chờ. Hai điều này sửa sau khi CI của `5ca2f137b` đỏ bốn bài ở khổ điện thoại: người điền nhanh bấm mà không ăn.
 
 | Lớp phủ | Nơi dùng | Bên dưới có nút lưu, xoá | Luật chung nhận ra | Lớp nền khi nằm trong hộp khác |
 | --- | --- | --- | --- | --- |
@@ -354,24 +356,36 @@ phủ và lớp ấy đã đóng hay đang đóng thì cú thứ hai cùng chỗ
 | Hồ sơ căn trên điện thoại | cả màn | thẻ căn trên danh sách | có: là một hộp của thư viện | không nằm trong hộp nào |
 | Hồ sơ căn trên màn rộng | cạnh lưới | lưới, không có nút lưu | không, và không cần: hồ sơ đứng cạnh, không che | không áp |
 | Hộp xác nhận chung `use-change.tsx` | gỡ căn, gỡ chủ nhà, gỡ ảnh, đổi giá lệch nhiều, tắt kênh | «Lưu», «…» của hồ sơ | có | **thiếu** khi mở trong hồ sơ trên điện thoại, đã thêm ở hàng này; khoá bấm đúp cho nút xác nhận vẫn ở hàng riêng |
-| Hộp mã `code-dialog.tsx`, tấm lọc `phone-list.tsx`, ngăn `pane-sheet.tsx`, ô tìm ⌘K | kênh Zalo, lưới, Hộp thư, khung | tuỳ màn | có | không nằm trong hộp nào |
+| Hộp mã `code-dialog.tsx`, tấm lọc `phone-list.tsx`, ngăn `pane-sheet.tsx`, ô tìm ⌘K | kênh Zalo, lưới, Hộp thư, khung | tuỳ màn | có khi đóng bằng nền hay nút đóng; ở ô tìm ⌘K, chọn một kết quả là chọn mục danh sách nên cú sau ăn | không nằm trong hộp nào |
 | Menu | «…» của dòng và của hồ sơ, trạng thái, hiển thị, ảnh, tài khoản, đổi sàn, phí | tuỳ màn | có khi chọn một mục; bấm cạnh menu thì không, cú sau vẫn ăn | có sẵn của thư viện |
-| Danh sách chọn | mọi ô chọn trong hộp nhập, hồ sơ, trình nạp tệp | ô và nút cạnh nó | có khi chọn một mục; bấm cạnh danh sách thì không, cú sau vẫn ăn | có sẵn của thư viện |
-| Ô sửa bật ra trên lưới, tấm góc nhìn | `cell-editor.tsx`, `views-button.tsx`, dấu lệch thuộc tính | lưới | có khi bấm trong ô; bấm ra ngoài là bấm lên lưới, vẫn tính như mọi cú bấm | không cần |
+| Danh sách chọn | mọi ô chọn trong hộp nhập, hồ sơ, trình nạp tệp; nút chọn mang vai `option` ở ô sửa trên lưới | ô và nút cạnh nó | **không**: cú sau luôn ăn; riêng nút gửi ra ngoài sàn vẫn chờ | có sẵn của thư viện |
+| Ô sửa bật ra trên lưới, tấm góc nhìn | `cell-editor.tsx`, `views-button.tsx`, dấu lệch thuộc tính | lưới | **không**: không che trang, thứ bên dưới vẫn thấy từ đầu | không cần |
 | Lời báo nổi | «Hoàn tác» | tuỳ màn | **không**: không phải lớp phủ của thư viện; nút gửi ra ngoài sàn có dấu riêng của hàng Zalo | không áp |
 
 Ba điều luật chọn, có ca giữ:
 
-- **Chọn một mục của menu hay danh sách cũng là đóng lớp ấy.** Chỗ có hậu quả: ở điện thoại, đang ở góc nhìn đã lưu, chạm đúp một trạng thái thì
+- **Chọn một mục của menu cũng là đóng lớp ấy.** Chỗ có hậu quả: ở điện thoại, đang ở góc nhìn đã lưu, chạm đúp một trạng thái thì
   «Lưu thay đổi» hiện ra ngay dưới thanh công cụ, đúng vùng menu vừa mở; cú sau mà ăn thì góc nhìn bị ghi đè không hỏi. Ca trên Postgres
   `tests/e2e-db/cham-dup-muc-loc.spec.ts`, ở 360 và 414: đo trước hai chỗ có chồng nhau không; không chồng thì ca ghi toạ độ rồi bỏ qua, không ép.
-- **Menu hay danh sách đang mở, bấm vào một nút cạnh nó: cú đầu chỉ đóng menu, cú sau ngay tại đó ăn.** Lớp nền của menu trong suốt, nút ấy người
+- **Menu hay danh sách đang mở, bấm cạnh nó: menu đóng, cú sau ngay tại đó ăn.** Rơi vào một nút thì chính cú đầu cũng bấm nút ấy, trên bản này và
+  trên `main` như nhau (máy thứ hai chạy ở 360 và 1440 ngày 26/12). Lớp nền của menu trong suốt, nút ấy người
   dùng vẫn nhìn thấy từ đầu, nên không có gì vừa lộ ra. Bản trước (`f0db79cc4`) bỏ cả cú sau: người dùng bấm lại đúng nút mà màn không báo gì, trong
   khi nhánh chính nhận. Nút gửi ra ngoài sàn vẫn chờ 0,6 giây. Hộp không vẽ nền mờ vẫn là hộp. Ca đơn vị «by a press beside it» và «no backdrop drawn»
   của `layer-press.test.tsx`; ca chuột ở menu «…» của hồ sơ.
 - **Bấm ở chỗ khác, hoặc cùng chỗ sau 0,6 giây, luôn ăn.** Ca đơn vị cho từng kiểu đóng; ca chuột ở menu «…» của hồ sơ.
 
-Cột cuối đo bằng `tests/mot-khoi-mot-kieu/nested.test.tsx`: hai loại hộp, mở từ đầu và từ thân hồ sơ, trên điện thoại và máy tính, mỗi lần đúng một lớp
+**Người làm nhanh có mất cú bấm thật không** (cùng chỗ, trong 0,6 giây; chỗ khác thì không bao giờ mất, có ca cho từng kiểu đóng):
+
+| Vừa làm xong | Cú kế ở đúng chỗ ấy | Vì sao giữ, hay bỏ |
+| --- | --- | --- |
+| Trả lời câu hỏi «Bỏ thay đổi?» | mất, phải bấm lại | giữ: lời hứa của hợp đồng; nút lộ ra thường là «Lưu» |
+| Đóng một hộp nhập, một tấm, hộp xác nhận | mất, phải bấm lại | giữ: nút lộ ra có thể ghi hay xoá, và người dùng chưa thấy nó trước đó |
+| Chọn một mục trong menu | mất, phải bấm lại | giữ: chạm đúp mục lọc ghi đè góc nhìn đã lưu |
+| Đóng hồ sơ căn trên điện thoại rồi bấm một thẻ ở đúng chỗ × | mất, phải bấm lại | giữ như hiện nay; dưới nút × có thẻ nào ở 360 không thì chưa đo |
+| Chọn một mục trong danh sách; bấm trong ô bật ra trên lưới | ăn | bỏ khỏi luật |
+| Gõ chữ xen giữa, sau bất kỳ kiểu đóng nào | ăn | bỏ khỏi luật |
+
+Cột cuối của bảng trên đo bằng `tests/mot-khoi-mot-kieu/nested.test.tsx`: hai loại hộp, mở từ đầu và từ thân hồ sơ, trên điện thoại và máy tính, mỗi lần đúng một lớp
 nền và bấm vào nền thì chỉ hộp ấy đóng. Hộp thư: ngăn căn của chủ nhà chỉ có danh sách căn, không mở hộp nào trong nó.
 
 Màn ngoài ứng dụng (`login`, `members`, `company-layer`) không có lớp phủ nào. Màn mẫu dưới `/proto` không xét.
@@ -382,3 +396,30 @@ Quét lại, chạy ở gốc kho. Lệnh đầu kê mọi lớp phủ; lệnh h
 grep -rnE "<(Dialog|Sheet|Popover|DropdownMenu|Select)Content\b|<(BottomSheet|FormDialog|CommandDialog)\b|<(Dialog|PopoverPrimitive)\.Popup\b" src --include=*.tsx | grep -vE "src/components/(ui|reui)/|/proto/|\.test\."
 grep -rnE "createPortal\(|<Toaster|role=.*\"dialog\"" src --include=*.tsx | grep -vE "src/components/(ui|reui)/|/proto/|\.test\."
 ```
+
+## Một lần sửa bắt đầu từ đâu, và gửi với phiên bản nào (26/12)
+
+Câu hỏi của bảng: giá trị đọc từ trước có thể được gửi kèm một phiên bản mới hơn nó không. Có thì máy chủ không thấy ai vừa
+sửa, và giá trị cũ thay giá trị mới. «Đọc mã» là chưa có ca riêng.
+
+| Nơi sửa | Bắt đầu từ | Phiên bản gửi đi | Lệch được không | Bài giữ | Phép phá |
+| --- | --- | --- | --- | --- | --- |
+| Hồ sơ Liên hệ | dòng và các số đã mở | của dòng lúc mở biểu mẫu | không, từ lần sửa này: số đi kèm phiên bản lúc mở, sang bản khác thì che lại và hỏi lại máy chủ | `renumbered.test.tsx` | «version · the contact's numbers…» |
+| Ô tên ở bảng Liên hệ | tên ở dòng lúc bắt đầu gõ | của dòng lúc bắt đầu gõ; đi tiếp qua các lần lưu của chính người ấy | không, từ lần sửa này: xen một lần lưu của người khác thì máy chủ báo người khác vừa sửa | `renumbered.test.tsx`, `contacts.test.tsx` | «version · the name typed…» và hai phép sau nó |
+| Phần Chủ nhà | tên ở dòng; số hỏi máy chủ mỗi lần sửa | của dòng lúc bấm sửa | không: số chỉ có thể mới hơn, khi ấy máy chủ báo người khác vừa sửa | `owner.test.tsx`; số đang hiện: `renumbered.test.tsx` | «version · the owner's number…» |
+| Xoá tên và số | tên và số hiện trong hộp | cùng bản với thứ đang hiện | không | `press.test.tsx` | đọc mã |
+| Chế độ gọi, ngăn kết quả, tấm đổi giá | ô trống hoặc giá hiện hành; chỉ gửi thứ vừa gõ | mới nhất lúc bấm | không có giá trị cũ để gửi | `price.test.tsx`, `undo.test.tsx`, `page.test.tsx` | đọc mã |
+| Sửa cả hồ sơ căn | mọi ô như lúc mở; chỉ gửi ô người ấy đổi | mới nhất lúc bấm | không với ô không chạm; ô đã chạm thì giá trị vừa gõ được lưu, theo VP10-4 | `page.test.tsx` | đọc mã |
+| Dự án của căn chờ khớp | dự án lúc mở, gửi kèm | gửi kèm dự án đã thấy | không: máy chủ so với dự án đã thấy | `page.test.tsx`, `du-an-cho-khop.db.test.ts` | «7 the project seen is not sent» |
+| Ô của Bảng hàng, dán nhiều ô, hộp đổi trạng thái | dòng lúc mở | nhớ phiên bản lúc mở; người khác đổi từ đó thì không gửi | không | `bang-hang-du-cot-nguoi-khac.test.tsx` | đọc mã |
+| Thuế phí | lịch phí lúc đọc | phiên bản của lịch ấy | không | `fee-part.test.tsx` | đọc mã |
+| Lựa chọn của trường riêng | danh sách lúc bắt đầu gõ, gửi kèm | gửi kèm danh sách đã thấy | không | `layer-screen.test.tsx` | đọc mã |
+| Tên góc nhìn, tên nhãn và mục ở Tuỳ chỉnh sàn, vai thành viên | giá trị hiện hành hoặc thứ vừa gõ | không có phiên bản | máy chủ nhận lần lưu cuối, như trước hàng này | đọc mã | không |
+
+Danh sách lấy từ mọi dòng có chữ `version` ở các màn, rồi đọc từng nơi gửi:
+
+```
+grep -rnE "[vV]ersion" src/modules/{listings,contacts,company-config,workspace,sharing}/ui "src/app/(app)/settings" src/components/candidate --include=*.ts --include=*.tsx | grep -v "\.test\."
+```
+
+Lệnh ấy không thấy nơi lưu nào không gửi phiên bản; dòng cuối của bảng kê các nơi như vậy mà lượt đọc gặp, chưa chắc đủ.

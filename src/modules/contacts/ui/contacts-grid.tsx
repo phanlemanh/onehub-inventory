@@ -121,7 +121,7 @@ import {
   type ContactsDoor,
 } from "./contacts-door";
 import { OWNER_COPY } from "./owner-copy";
-import { tellEdited, usePersonSlots, type PersonSlots, type SlotPerson } from "./person-slots";
+import { usePersonSlots, useTellDrawn, type PersonSlots, type SlotPerson } from "./person-slots";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -768,7 +768,10 @@ function ContactRecordBody({
   team?: readonly ContactMember[];
 }) {
   const slots = usePersonSlots();
-  const [shown, setShown] = useState<string[] | null>(null);
+  // The numbers as they were at one version of the contact. By another version they may be others: they are masked again, and
+  // the next edit asks the server for them, or it would send the old ones over what was saved since.
+  const [revealed, setRevealed] = useState<{ version: number; phones: string[] } | null>(null);
+  const shown = revealed?.version === row.version ? revealed.phones : null;
   const [revealing, setRevealing] = useState(false);
   const startOf = (r: ContactRow, numbers: readonly string[] | null): ContactDraft => ({
     fullName: r.fullName,
@@ -782,6 +785,8 @@ function ContactRecordBody({
   });
   const [editing, setEditing] = useState(false);
   const [base, setBase] = useState(row);
+  /** The numbers the open form began with, whatever the record shows by now. */
+  const [beganWith, setBeganWith] = useState<readonly string[] | null>(null);
   const [start, setStart] = useState<ContactDraft>(() => startOf(row, null));
   const [draft, setDraft] = useState<ContactDraft>(start);
   const sentAgain = useRef(false);
@@ -789,7 +794,7 @@ function ContactRecordBody({
     (_input, still) => {
       sentAgain.current = true;
       // Only what this form changed: a name changed in its cell meanwhile is not taken for the one the form began with.
-      const began = startOf(base, shown);
+      const began = startOf(base, beganWith);
       const changed = Object.fromEntries(
         Object.entries(draft).filter(([k, v]) => !same(v, began[k as keyof ContactDraft])),
       ) as Partial<ContactDraft>;
@@ -817,7 +822,7 @@ function ContactRecordBody({
     },
     (saved, still) => {
       if (still) setEditing(false);
-      setShown(null);
+      setRevealed(null);
       onSaved(saved);
       notifyResult({ message: C.saved(saved.fullName) });
     },
@@ -846,7 +851,7 @@ function ContactRecordBody({
     s.begin();
     const still = s.sent();
     // The numbers are edited as they are: entering the edit state reveals them, with its mark, as the reveal does.
-    let numbers = shown;
+    let numbers: readonly string[] | null = shown;
     if (!numbers && row.phoneCount > 0) {
       const result = await door.reveal(row.id);
       if (result.kind !== "shown") {
@@ -862,8 +867,9 @@ function ContactRecordBody({
       }
       if (!still()) return;
       numbers = result.phones;
-      setShown(numbers);
+      setRevealed({ version: row.version, phones: result.phones });
     }
+    setBeganWith(numbers);
     const kept = startOf(row, numbers);
     const sentBefore = edits.of(row.id);
     const next = { ...kept, ...sentBefore };
@@ -900,7 +906,7 @@ function ContactRecordBody({
     setRevealing(true);
     const result = await door.reveal(row.id);
     setRevealing(false);
-    if (result.kind === "shown") setShown(result.phones);
+    if (result.kind === "shown") setRevealed({ version: row.version, phones: result.phones });
     else if (result.why !== "erased")
       notifyResult({
         message:
@@ -1245,6 +1251,8 @@ function ContactNameEditor({
   // Null while nothing is typed: the cell then shows the name the row has now, or the one on its way to it, and leaving it
   // writes nothing. Should that one not be saved, the cell shows the name that is kept again.
   const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
+  /** The contact as it was when the typing began. */
+  const [seen, setSeen] = useState(row);
   const previous = edits.of(row.id)?.fullName ?? row.fullName;
   const text = typed ?? previous;
   const [why, setWhy] = useState<string | null>(null);
@@ -1266,10 +1274,15 @@ function ContactNameEditor({
     busy.current = true;
     setSaving(true);
     const still = sent();
-    // What the contact is kept as when this save's turn comes: as an earlier save of its name left it.
-    let kept = row;
+    // What the contact is kept as when this save's turn comes. It goes over what the person saw as they began to type and
+    // over their own saves since, never over someone else's: the server is told the version before, and says whose it was.
+    let kept = seen;
+    const over = (now: ContactRow) => {
+      if (now.version > kept.version && edits.allOwn(row.id, kept.version, now.version)) kept = now;
+    };
+    over(row);
     const result = await edits.send(row.id, { fullName: name }, (ahead) => {
-      if (ahead?.kind === "saved" && ahead.row.version > row.version) kept = ahead.row;
+      if (ahead?.kind === "saved") over(ahead.row);
       return door.rename(row.id, kept.version, name);
     });
     busy.current = false;
@@ -1330,6 +1343,7 @@ function ContactNameEditor({
         onChange={(e) => {
           // Nothing is taken once the name is sent: its answer closes the cell, and words typed since would go with it.
           if (busy.current) return;
+          if (typed === null) setSeen(row);
           setTyped(e.target.value);
           setWhy(null);
         }}
@@ -1412,11 +1426,8 @@ export function ContactsGrid({
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
-  const refresh = () => {
-    const now = door.rows();
-    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));
-    setContacts(now);
-  };
+  const refresh = () => setContacts(door.rows());
+  useTellDrawn(contacts, drawnOf, true);
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);

@@ -3,6 +3,7 @@
 // backdrop or «Ở lại», a form, a menu, a list — has nothing to say to what it uncovers. The second press of a double click
 // lands there, on «Lưu» as often as not (src/components/candidate/second-press.ts). The library's own boxes, closing its way.
 import { Dialog } from "@base-ui/react/dialog";
+import { Popover } from "@base-ui/react/popover";
 import { cleanup, createEvent, fireEvent, render, screen, act } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,11 +31,14 @@ import * as P from "../support/inventory-page";
 import { clockAhead } from "../support/second-press";
 
 const saved = vi.fn();
+/** A cell of a grid, picked as the press goes down (the grid's own habit). */
+const picked = vi.fn();
 let pass: ReturnType<typeof clockAhead>;
 beforeEach(() => {
   P.pageBrowser();
   pass = clockAhead();
   saved.mockReset();
+  picked.mockReset();
 });
 afterEach(() => {
   cleanup();
@@ -109,6 +113,19 @@ const List = () => (
     </SelectContent>
   </Select>
 );
+/** A box that hangs beside its button and dims nothing, as the editor of a grid's cell does; `option`: one of its choices. */
+const Hanging = ({ option = false }: { option?: boolean }) => (
+  <Popover.Root>
+    <Popover.Trigger>Mở</Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Positioner>
+        <Popover.Popup data-slot="hanging">
+          <Popover.Close role={option ? "option" : undefined}>Mục</Popover.Close>
+        </Popover.Popup>
+      </Popover.Positioner>
+    </Popover.Portal>
+  </Popover.Root>
+);
 /** What is over the page, and «Lưu» of the page under it. */
 const page = (over: React.ReactNode) =>
   render(
@@ -116,8 +133,13 @@ const page = (over: React.ReactNode) =>
       <SecondPress />
       {over}
       <button onClick={saved}>Lưu</button>
+      <p onMouseDown={picked}>Ô lưới</p>
+      <input aria-label="Tìm" />
     </>,
   );
+const cell = () => screen.getByText("Ô lưới");
+const typing = (type: string) =>
+  new InputEvent(type, { bubbles: true, cancelable: true, inputType: "insertText", data: "a" });
 const save = () => screen.getByText("Lưu");
 const inBox = (slot: string, says: string) =>
   [...(P.slot(slot)?.querySelectorAll("button") ?? [])].find((b) => b.textContent === says);
@@ -168,11 +190,6 @@ const CLOSES: Record<
     by: seeThrough,
     box: "bare",
   },
-  "a list, by an option": {
-    over: () => <List />,
-    by: () => screen.getByRole("option"),
-    box: "select-content",
-  },
 };
 
 describe("the second press on what the first one uncovered", () => {
@@ -199,6 +216,33 @@ describe("the second press on what the first one uncovered", () => {
       await pressAt(save());
       expect(saved, "a press of its own is lost").toHaveBeenCalledOnce();
     });
+    it(`${how}: picks no cell on the way down either; at another place at once it does, and so does a press of its own`, async () => {
+      await closed();
+      await pass(150);
+      await pressAt(cell(), 110, 95);
+      expect(picked, "the second press picked the cell under it").not.toHaveBeenCalled();
+      await pass(50);
+      await pressAt(cell(), 200);
+      expect(picked, "a press at another place is lost").toHaveBeenCalledOnce();
+      await pass(OWN_PRESS_MS);
+      await pressAt(cell());
+      expect(picked, "a press of its own is lost").toHaveBeenCalledTimes(2);
+    });
+    // The keyboard of a phone, an input method and a paste say what they put in, not always which key: either word is enough.
+    it.each([
+      ["input", (field: Element) => fireEvent.input(field, { target: { value: "a" } })],
+      ["beforeinput", (field: Element) => fireEvent(field, typing("beforeinput"))],
+    ])(
+      `${how}: words typed since (%s) make the next press one of its own, at the same place too`,
+      async (_, type) => {
+        await closed();
+        await pass(100);
+        await act(async () => void type(screen.getByLabelText("Tìm")));
+        await pass(100);
+        await pressAt(save());
+        expect(saved, "a press after typing is lost").toHaveBeenCalledOnce();
+      },
+    );
     it(`${how}: a press at once at another place is one of its own`, async () => {
       await closed();
       await pass(150);
@@ -246,6 +290,94 @@ describe("the second press on what the first one uncovered", () => {
     });
   }
 
+  // Who fills a form fast picks in a list and presses the button under it at once; what hangs beside a cell dims nothing, and
+  // what is under it was in sight. Both are as on the page itself: the next press counts, wherever it lands.
+  for (const [how, over, by, box] of [
+    [
+      "an option of a list",
+      <List key="list" />,
+      () => screen.getByRole("option"),
+      "select-content",
+    ],
+    [
+      "an option of a cell's list",
+      <Hanging key="option" option />,
+      () => screen.getByText("Mục"),
+      "hanging",
+    ],
+    [
+      "a button of what hangs beside a cell",
+      <Hanging key="hanging" />,
+      () => screen.getByText("Mục"),
+      "hanging",
+    ],
+  ] as const) {
+    const picked = async () => {
+      await P.press(screen.getAllByText("Mở")[0]);
+      await pass(2 * OWN_PRESS_MS);
+      await pressAt(by());
+      const el = P.slot(box);
+      expect(!el || el.hasAttribute("data-closed"), "it did not close").toBe(true);
+      await pass(100);
+    };
+    it.each([
+      ["at the same place", 100],
+      ["at another place", 300],
+    ])(`${how}: the next press at once counts, %s`, async (_, x) => {
+      page(over);
+      await picked();
+      await pressAt(save(), x);
+      expect(saved, "a press after picking is lost").toHaveBeenCalledOnce();
+    });
+    it(`${how}: what sends out of the company still waits`, async () => {
+      page(
+        <>
+          {over}
+          <span data-sends-out="">
+            <button onClick={saved}>Gửi</button>
+          </span>
+        </>,
+      );
+      await picked();
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "the second press sent it out").not.toHaveBeenCalled();
+    });
+  }
+
+  // An input method may put its word in while the first press is still down, and any word may come between the two: what sends
+  // out of the company waits all the same. Words only say that nothing was uncovered.
+  it.each(["before the first press is let go", "between the two presses"])(
+    "words that come %s: the second press sends nothing out",
+    async (when) => {
+      render(
+        <>
+          <SecondPress />
+          <input aria-label="Tìm" />
+          <button>Mục</button>
+          <span data-sends-out="">
+            <button onClick={saved}>Gửi</button>
+          </span>
+        </>,
+      );
+      const field = screen.getByLabelText("Tìm");
+      const word = () => void fireEvent.input(field, { target: { value: "a" } });
+      const first = screen.getByText("Mục");
+      const at = { clientX: 100, clientY: 100, button: 0, detail: 1 };
+      await act(async () => {
+        fireEvent(first, createEvent.pointerDown(first, { ...at, pointerType: "mouse" }));
+        if (when.startsWith("before")) word();
+        fireEvent.click(first, at);
+        if (when.startsWith("between")) word();
+      });
+      await pass(150);
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "the second press sent it out").not.toHaveBeenCalled();
+      await pass(OWN_PRESS_MS);
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "a press of its own is lost").toHaveBeenCalledOnce();
+    },
+  );
+
   it("the question of a form, by its backdrop: does not send the form it stood over", async () => {
     page(<Form />);
     await P.press(screen.getByText("Mở"));
@@ -284,13 +416,13 @@ describe("the second press on what the first one uncovered", () => {
 
   // The picked item fades out for some 100 ms: still in the page, it takes no press, and the next one goes through it. Drawn by
   // hand, outside the library's menu, so that only what the first press landed on can tell (the rule of what sends out, ZL-4).
-  it.each(["menuitemradio", "menuitemcheckbox"])(
+  it.each(["menuitemradio", "menuitemcheckbox", "option"])(
     "a %s still in the page was pressed: the next press at once sends nothing out",
     async (role) => {
       render(
         <>
           <SecondPress />
-          <div role={role} aria-checked="false">
+          <div role={role} aria-checked="false" aria-selected="false">
             Mục
           </div>
           <span data-sends-out="">

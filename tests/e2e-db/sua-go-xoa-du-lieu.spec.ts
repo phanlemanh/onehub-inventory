@@ -490,8 +490,9 @@ test.describe("sua-go-xoa-du-lieu (Postgres của dãy)", () => {
     await expect(box.locator('[data-slot="field-missing"]')).toHaveText(SAID.dateAfterToday);
     expect(traffic.sent, "ngày mai: không yêu cầu nào tới /api/v1/contacts").toEqual([]);
 
+    // Same person, same version: the button was read before the day error, so it takes this press at once (row NQ-B).
     await dayInput(page).fill(vnDay(-1));
-    await pressAnswer(box.getByRole("button", { name: W.erase }));
+    await box.getByRole("button", { name: W.erase }).click();
     await expect(box).toBeHidden();
     await expect(notice(page, SAID.erased)).toBeVisible();
     expect(traffic.sent).toEqual([

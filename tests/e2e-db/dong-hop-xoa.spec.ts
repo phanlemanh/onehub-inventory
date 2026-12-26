@@ -385,7 +385,8 @@ test.describe("dong-hop-xoa (Postgres của dãy)", () => {
     await pressErase(page);
     await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.failed);
     await r.clear();
-    await pressAnswer(eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }));
+    // The server only said that nothing was erased: same person, same version, so «Thử lại» takes a press at once (row NQ-B).
+    await eraseBox(page).getByRole("button", { name: FRAME_COPY.retry }).click();
     await expect(eraseBox(page)).toHaveCount(0);
     await expect.poll(said).toEqual([SAID.done]);
     expect(await lOnServer(w)).toEqual({ full_name: null, erased: true });
