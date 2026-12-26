@@ -235,6 +235,7 @@ describe("something is typed around the button", () => {
       why: discard.why,
       confirm: discard.discard,
       stay: discard.stay,
+      settle: true,
     });
     return <Input aria-label="note" value={words} onChange={(e) => setWords(e.target.value)} />;
   }

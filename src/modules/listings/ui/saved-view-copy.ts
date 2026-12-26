@@ -34,7 +34,8 @@ export function savedViewCopy(l: SavedViewLabels) {
     /** The mark of an open view whose arrangement moved since it was opened. */
     changed: "đã đổi",
     missing: `${l.view} này không còn`,
-    missingWhy: `${l.view} đã bị xoá hoặc không phải của bạn. Bạn đang xem mọi ${l.unit.toLocaleLowerCase("vi")}.`,
+    missingWhy: `${l.view} đã bị xoá hoặc không phải của bạn.`,
+    everyUnit: `Bạn đang xem mọi ${l.unit.toLocaleLowerCase("vi")}.`,
     nameLabel: "Tên",
     saveDescription: `Đặt tên cho cách xem này: lọc, sắp xếp, nhóm và cột đang hiện. Chỉ bạn thấy ${view} này.`,
     saveAsNewDescription: `Cách xem đang có thành một ${view} mới; ${view} đang mở giữ nguyên.`,
@@ -47,6 +48,8 @@ export function savedViewCopy(l: SavedViewLabels) {
       "name-taken": `Bạn đã có một ${view} tên này.`,
     } satisfies Record<SavedViewNameError, string>,
     failed: "Chưa lưu được. Bạn kiểm tra mạng rồi bấm «Thử lại».",
+    /** The same, once the dialog was left; the words of the company layer (LAYER_COPY). */
+    failedLater: "Máy chủ chưa làm được. Thử lại sau.",
     saved: (name: string) => `Đã lưu ${view} «${name}».`,
     changesSaved: (name: string) => `Đã lưu thay đổi của «${name}».`,
     removeWhat: (name: string) =>

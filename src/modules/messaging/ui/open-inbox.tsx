@@ -19,7 +19,7 @@ const OPEN_INBOX = `Mở ${LABELS.Inbox.pref}`;
 
 /** The app's own question before typed words are dropped. */
 const { title, why, discard, stay } = FRAME_COPY.discard;
-const TYPED = { dirty: true, question: title, why, confirm: discard, stay };
+const TYPED = { dirty: true, question: title, why, confirm: discard, stay, settle: true };
 
 export function OpenInbox({
   talk,

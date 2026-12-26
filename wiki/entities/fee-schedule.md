@@ -43,6 +43,9 @@ có Lúc đặt giá (`Listing.priceSetAt`): lúc Giá chào hay Điều kiện 
 - Lưu làm đổi mức (kể cả đổi tên khoản riêng) thêm một mức mới, lúc bắt đầu lấy giờ của cơ sở dữ liệu sau khoá của sàn;
   Lưu không đổi gì hay bị từ chối thì không thêm. Mức đã áp không sửa, không xoá; một mức hết áp khi mức kế bắt đầu. Mức
   đầu của mỗi sàn là «từ trước», bằng mức đang áp lúc hàng 19b vào; sàn chưa có mức nào thì theo mức mặc định của lõi.
+- Lưu phải nói đã thấy mức nào (mã mức mới nhất lúc mở màn, hoặc «chưa có mức nào»). Mức đang áp đã khác thì lần lưu bị
+  từ chối, không ghi gì, và màn cho chọn «Dùng bản mới» hay «Giữ bản của tôi»; không nói đã thấy mức nào cũng bị từ chối.
+  Thứ muốn lưu đã đúng bằng mức đang áp thì coi như đã lưu. Máy không tự gộp hai bản.
 - Bảng chỉ giữ khoản sàn đã đổi hay thêm; khoản không có dòng là mặc định. Không xoá: trả về mặc định hay bỏ khoản là ghi
   người và lúc ngừng dùng; mã khoản không dùng lại.
 
@@ -55,6 +58,9 @@ nhập để tính cột Về tay. Tên người sửa lấy qua cửa công kha
 `src/modules/identity/server.ts`), không đọc bảng thành viên; `tests/thue-phi-ranh-gioi.test.ts` giữ điều này.
 
 ## History
+
+Hàng phi-va-truong-rieng-khong-de-len-nhau, 25/12/2026: hai Quản trị sàn cùng sửa thì người lưu sau không còn lặng lẽ bỏ
+khoản người trước vừa thêm; chủ kho duyệt phạm vi cùng ngày.
 
 Hàng 19b (lich-su-muc-thue-phi), 29/11/2026: thêm mức thuế phí đã áp và lúc đặt giá; Về tay tính theo mức lúc đặt
 giá. Chủ kho ký phạm vi và kế hoạch cùng ngày.

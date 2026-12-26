@@ -35,6 +35,7 @@ import { suaTrang } from "../e2e/sua-trang";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { sampleCodeOf } from "./ma-can-mau";
 import { toggleGrouping } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
@@ -148,7 +149,7 @@ test("bo thay doi: the add label dialog asks before it loses typed words", async
 
   await page.mouse.click(4, 4);
   await expect(ask, "a press outside asks again").toBeVisible();
-  await ask.getByRole("button", { name: label("DiscardChanges") }).click();
+  await pressAnswer(ask.getByRole("button", { name: label("DiscardChanges") }));
   await expect(ask).toBeHidden();
   await expect(form).toBeHidden();
   expect(await liveLabels(company), "nothing written").toBe(before);

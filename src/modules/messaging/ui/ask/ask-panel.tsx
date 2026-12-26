@@ -66,7 +66,7 @@ export function AskPanel({
     const timer = setInterval(() => setNow(new Date()), MINUTE_MS);
     return () => clearInterval(timer);
   }, []);
-  const { ask, noteField, dialog } = useLeaveAsk(true);
+  const { ask, noteField, dialog } = useLeaveAsk(listing.id, true);
 
   /** Every box of this unit is put away; what nobody knows to be stored stays for the next time. */
   const putAway = () => {
@@ -118,6 +118,7 @@ export function AskPanel({
   const close = () =>
     ask(leave, {
       dirty: owners.some((owner) => drafts.loses(askBox(listing.id, owner), "ask")) || greets(),
+      settle: true,
       question: FRAME_COPY.discard.title,
       why: FRAME_COPY.discard.why,
       confirm: FRAME_COPY.discard.discard,

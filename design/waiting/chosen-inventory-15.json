@@ -1,0 +1,33 @@
+{
+  "id": "chosen-inventory-15",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "states",
+      "what": "Trang đọc lại cho bộ lọc mà lưới tự ghi vào địa chỉ thì lưới ở nguyên: chữ đang gõ, bộ lọc và chỗ đang xem không đổi; chỉ đi sang địa chỉ khác lưới mới mở lại.",
+      "where": "src/modules/listings/ui/grid-visit.tsx:37",
+      "basis": "AC-2 của NQ-B; sổ quyết định của NQ-B, dòng 108"
+    },
+    {
+      "kind": "states",
+      "what": "Góc nhìn đang mở bị xoá mà hồ sơ có chữ đang gõ: câu báo chỉ nói góc nhìn không còn, lưới ở nguyên tới khi rời góc nhìn ấy.",
+      "where": "src/modules/listings/ui/missing-view.tsx:26",
+      "basis": "AC-2 của NQ-B; sổ quyết định của NQ-B, dòng 107"
+    },
+    {
+      "kind": "actions",
+      "what": "«Bỏ thay đổi» không nhận cú bấm nào trong 0,6 giây từ lúc câu hỏi hiện ra; «Ở lại» nhận ngay.",
+      "where": "src/components/candidate/record-panel.tsx:347",
+      "basis": "AC-1 của NQ-B; sổ quyết định của NQ-B, dòng 105 và 109"
+    },
+    {
+      "kind": "rules",
+      "what": "Không viết câu chữ mới nào ở lần đổi này: các câu báo và câu hỏi đều là câu có sẵn, chỉ hiện ở thêm một lúc. Vì vậy không dùng ux-copy; chưa ai soi ảnh, máy này không chạy máy chủ thử.",
+      "where": "src/modules/listings/ui/missing-view.tsx:26",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "00122824dae7b959"
+}
