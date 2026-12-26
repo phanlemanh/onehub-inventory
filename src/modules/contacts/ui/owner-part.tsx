@@ -166,6 +166,7 @@ function OwnerForm({
   setDraft,
   errors,
   saving,
+  lost,
   ids,
   underPhone,
 }: {
@@ -175,6 +176,8 @@ function OwnerForm({
   errors: { fullName?: string; phone?: string };
   /** Being saved: read only, so no word is typed that the answer would drop with the box. */
   saving: boolean;
+  /** The right to see the owners is gone: what the person typed stays to be read, and nothing can be saved. */
+  lost: boolean;
   ids: { name: string; phone: string; role: string };
   /** What another module places under the number (row ZL-4). */
   underPhone: ReactNode;
@@ -192,7 +195,7 @@ function OwnerForm({
         <Input
           id={ids.name}
           value={draft.fullName}
-          readOnly={saving}
+          readOnly={saving || lost}
           maxLength={NAME_MAX + 20}
           autoComplete="off"
           aria-invalid={errors.fullName ? true : undefined}
@@ -209,7 +212,7 @@ function OwnerForm({
         <Input
           id={ids.phone}
           value={draft.phone}
-          readOnly={saving}
+          readOnly={saving || lost}
           inputMode="tel"
           autoComplete="off"
           aria-invalid={errors.phone ? true : undefined}
@@ -221,7 +224,7 @@ function OwnerForm({
       <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
         <Select
           value={draft.contactType}
-          readOnly={saving}
+          readOnly={saving || lost}
           onValueChange={(v) => setDraft({ ...draft, contactType: v as Draft["contactType"] })}
           items={roles}
         >
@@ -851,7 +854,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             draft={draft}
             setDraft={setDraft}
             errors={errors}
-            saving={saving === "draft" || lost}
+            saving={saving === "draft"}
+            lost={lost}
             ids={ids}
             underPhone={
               lost
