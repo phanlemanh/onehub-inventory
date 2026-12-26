@@ -31,14 +31,19 @@ export async function dungYen(page: Page): Promise<void> {
 /**
  * Waits out the pause of what has just come up (src/components/candidate/own-press.ts), in full, on a slow machine too. The
  * pause counts from the first frame drawn with it, and a busy page draws that one late: two frames asked for from here come
- * after it. Measured in bam-khi-khung-muon.spec.ts. Not for a page whose clock is held still: no frame comes there.
+ * after it, and the time from there is read on the page's own clock, the one the pause goes by. Measured in
+ * bam-khi-khung-muon.spec.ts. Not for a page whose clock is held still: no frame comes there. It never presses again: a
+ * press that is lost must show.
  */
 export async function readFirst(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await page.evaluate(async (pause) => {
+    const frame = () => new Promise<void>((drawn) => requestAnimationFrame(() => drawn()));
+    await frame();
+    await frame();
+    const drawn = performance.now();
+    while (performance.now() - drawn < pause)
+      await new Promise((wait) => setTimeout(wait, pause - (performance.now() - drawn)));
+  }, OWN_PRESS_MS);
 }
 
 /**
