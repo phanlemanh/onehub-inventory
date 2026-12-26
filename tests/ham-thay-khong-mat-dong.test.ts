@@ -105,6 +105,12 @@ const CHANGED: Record<string, readonly string[]> = {
     `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb end;`,
     "when v_call.why = 'no-sure-number' then 'no-sure-number' end);",
   ],
+  // The units are taken first and their owners looked up by them, so that no unit is asked about once for each owner. The same rows.
+  "077_tinh_mot_lan_luat_doc app.my_owner_contacts": [
+    "from public.listings l",
+    "join public.listing_owners o on o.listing_id = l.id and o.company_id = l.company_id and o.removed_at is null",
+    "and l.list_agent_user_id::text = current_setting('app.user_id', true);",
+  ],
   // Both questions moved into app.messaging_not_surely_owner, which asks them of somebody who never wrote as well.
   "077_xet_moi_nguoi_chua_chac app.messaging_refusal": [
     "if app.messaging_lock(v_talk.id) ->> 'why' like 'merged%' then",

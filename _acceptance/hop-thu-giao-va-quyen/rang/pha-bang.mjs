@@ -16,6 +16,7 @@ const GIVE = db("giao-cho-ai");
 const CELLS = db("giao-ma-tran");
 const SEND = db("giao-khoa");
 const FIND = db("giao-quyen-tim-moi");
+const ONCE = "tests/db/giao-doc-mot-lan.db.test.ts";
 const NUMBERS = db("giao-nguon-so");
 const LIFE = db("giao-chuyen-that");
 const DOORS = db("giao-cua");
@@ -313,6 +314,77 @@ export const BREAKS = [
       ],
     ],
     check: [WHO, "each role reads what the table says"],
+  },
+  // Migration 077_tinh_mot_lan_luat_doc: the same rows as before, and a list asked for once.
+  {
+    of: "E2",
+    name: "the faster rule forgets the conversations of a removed contact",
+    want: "somebody reads or writes other rows than before",
+    edits: [
+      [
+        "policy conversations_read_by_permission on conversations",
+        "\n         and id <> all (array(select app.conversations_of_removed_contacts()))",
+        "",
+      ],
+    ],
+    check: [ONCE, "one row more or less"],
+  },
+  {
+    of: "E2",
+    name: "whose owners they are is asked again for every conversation",
+    want: "my_owner_contacts asked once more for each owner",
+    edits: [
+      [
+        "policy messaging_relations_read_by_permission on messaging_relations",
+        "conversation_id = any (array(\n                       select c.id from conversations c where c.contact_id = any (array(select app.my_owner_contacts()))))",
+        "conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))",
+      ],
+    ],
+    check: [ONCE, "when they were nearly empty"],
+  },
+  {
+    of: "E2",
+    name: "the owners of my units are joined to the units again",
+    want: "what is known of the owners: every unit asked again for every owner",
+    edits: [
+      [
+        fn("my_owner_contacts"),
+        `    from public.listing_owners o
+   where o.company_id = app.current_company_id() and o.removed_at is null
+     and o.listing_id = any (array(
+           select l.id from public.listings l
+            where l.company_id = app.current_company_id()
+              and l.list_agent_user_id::text = current_setting('app.user_id', true)));`,
+        `    from public.listings l
+    join public.listing_owners o on o.listing_id = l.id and o.company_id = l.company_id and o.removed_at is null
+   where l.company_id = app.current_company_id()
+     and l.list_agent_user_id::text = current_setting('app.user_id', true);`,
+      ],
+    ],
+    check: [ONCE, "when they were nearly empty"],
+  },
+  {
+    of: "E2",
+    name: "the units one keeps are joined to their owners again",
+    want: "every unit asked again for every owner",
+    edits: [
+      [
+        "src/modules/listings/kept-units.ts",
+        `with units as materialized (select \${ROW} from listings l where \${which}),
+          owners as materialized (
+            select o.listing_id::text as id, array_agg(distinct o.contact_id::text) as owners
+              from listing_owners o
+             where o.removed_at is null and o.listing_id = any (array(select u.id::uuid from units u))
+             group by o.listing_id)
+     select u.*, o.owners from units u join owners o on o.id = u.id`,
+        `select \${ROW}, array_agg(distinct o.contact_id::text) as owners
+       from listings l
+       join listing_owners o on o.listing_id = l.id and o.removed_at is null
+      where \${which}
+      group by l.id`,
+      ],
+    ],
+    check: [ONCE, "when they were nearly empty"],
   },
   {
     of: "E3",

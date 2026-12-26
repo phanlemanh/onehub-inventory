@@ -303,27 +303,28 @@ insert into luat_thu_hep values
    '((( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''disconnectMessagingChannel''::text) AS allowed) = ''company''::text))'),
   -- 074_giao_va_quyen_hop_thu.sql (hàng ZL-3, over 072 of ZL-2): a conversation is read, and marked done, by a role that has the
   -- whole company, or by who is in charge of it; its entries are read with it, a stranger's nobody saved for 30 days only; the
-  -- API role adds a note only, in the own name. A task is read by who placed it (072).
+  -- API role adds a note only, in the own name. A task is read by who placed it (072). 077_tinh_mot_lan_luat_doc.sql says the same
+  -- of these, and of messaging_relations below, with each list asked for once.
   ('conversations', 'conversations_read_by_permission',
-   '(((( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''own''::text) AND (id IN ( SELECT app.my_conversations() AS my_conversations)))) AND (NOT (id IN ( SELECT app.conversations_of_removed_contacts() AS conversations_of_removed_contacts))))'),
+   '(((( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''own''::text) AND (id = ANY (ARRAY( SELECT app.my_conversations() AS my_conversations))))) AND (id <> ALL (ARRAY( SELECT app.conversations_of_removed_contacts() AS conversations_of_removed_contacts))))'),
   ('conversations', 'conversations_update_by_permission',
-   '(((( SELECT app.allowed(''changeConversationStatus''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''changeConversationStatus''::text) AS allowed) = ''own''::text) AND (id IN ( SELECT app.my_conversations() AS my_conversations)))) AND (NOT (id IN ( SELECT app.conversations_of_removed_contacts() AS conversations_of_removed_contacts))))'),
+   '(((( SELECT app.allowed(''changeConversationStatus''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''changeConversationStatus''::text) AS allowed) = ''own''::text) AND (id = ANY (ARRAY( SELECT app.my_conversations() AS my_conversations))))) AND (id <> ALL (ARRAY( SELECT app.conversations_of_removed_contacts() AS conversations_of_removed_contacts))))'),
   ('conversation_entries', 'conversation_entries_read_by_permission',
    '((conversation_id IN ( SELECT c.id
    FROM conversations c)) AND ((arrived_at > (now() - ''30 days''::interval)) OR (conversation_id IN ( SELECT c.id
    FROM conversations c
   WHERE ((c.contact_id IS NOT NULL) OR (c.saved_contact IS NOT NULL))))))'),
   ('conversation_entries', 'conversation_entries_insert_by_permission',
-   '(((( SELECT app.allowed(''addInternalNote''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''addInternalNote''::text) AS allowed) = ''own''::text) AND (conversation_id IN ( SELECT app.my_conversations() AS my_conversations)))) AND (kind = ''note''::text) AND ((author_user_id)::text = current_setting(''app.user_id''::text, true)) AND (conversation_id IN ( SELECT c.id
+   '(((( SELECT app.allowed(''addInternalNote''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''addInternalNote''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT app.my_conversations() AS my_conversations))))) AND (kind = ''note''::text) AND ((author_user_id)::text = current_setting(''app.user_id''::text, true)) AND (conversation_id IN ( SELECT c.id
    FROM conversations c)))'),
   ('messaging_tasks', 'messaging_tasks_read_own',
    '((requested_by)::text = current_setting(''app.user_id''::text, true))'),
   -- 077_noi_hop_thu_voi_quan_he.sql (hàng ZL-3, over 073 of ZL-4): what is known of an owner on Zalo is read by who looks owners up
   -- for the whole company, or by who keeps a unit of that owner. It asks the owners itself, never «may read the conversation».
   ('messaging_relations', 'messaging_relations_read_by_permission',
-   '((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''own''::text) AND ((contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)) OR (conversation_id IN ( SELECT c.id
+   '((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''own''::text) AND ((contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts))) OR (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
-  WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))');
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
