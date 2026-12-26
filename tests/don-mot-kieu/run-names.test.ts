@@ -3,7 +3,8 @@
 // was given. Three things a grading round would get wrong without a word:
 // - vitest leaves out a test file that is not there and still exits 0 while another one matches, so a renamed file would
 //   drop its cases: rang/chay.sh looks for every file first;
-// - a round runs each command in a fresh shell: the lane and the port of the database are named by the script itself;
+// - a round runs each command in a fresh shell: the lane and the port of the database are named by the script itself, and
+//   commands it runs side by side never share one, for two runs of a test file drop each other's scratch database;
 // - a browser test of the sample company that sees a DATABASE_URL opens the sign-in page: it is emptied for those.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -35,18 +36,25 @@ const NAMED = [
     ].map(([path]) => path),
   ),
 ].filter((path) => path !== "tests/don-mot-kieu");
-const GROUPS = [
-  "choice",
-  "e2e-look",
-  "sent",
-  "pending",
-  "call",
-  "draft",
-  "dates",
-  "words",
-  "waiting",
-  "old-db",
-];
+/** The lane and the port of each group's database; "" for a group that needs none. */
+const POSTGRES: Record<string, string> = {
+  choice: "",
+  "e2e-look": "nqcb 5725",
+  sent: "",
+  pending: "nqc 5603",
+  call: "nqc 5603",
+  draft: "nqcc 5726",
+  dates: "nqcd 5727",
+  words: "",
+  waiting: "nqc 5603",
+  "old-db": "nqc 5603",
+};
+const GROUPS = Object.keys(POSTGRES);
+/** The groups a round starts together: their evals do not ask to run alone. */
+const TOGETHER = readFileSync("_acceptance/don-mot-khoi-mot-kieu/evals.yaml", "utf8")
+  .split(/^ {2}- id: /m)
+  .filter((one) => !/^ {4}chay_rieng: true$/m.test(one))
+  .flatMap((one) => one.match(/^ {4}cmd: bash \S+\/chay\.sh (\S+)$/m)?.[1] ?? []);
 /** What a machine with a .env.local would hand to a command. */
 const REAL = "postgres://localhost/a-real-one";
 
@@ -118,9 +126,43 @@ describe("the commands of the record, each in a fresh shell", () => {
     expect(said).toBe("");
     expect(status).toBe(0);
     expect(calls.length).toBeGreaterThan(0);
-    for (const call of calls) expect(call, "no lane or port of its own").toMatch(/^nqc 5603 /);
+    for (const call of calls)
+      expect(call.split(" url=")[0]!.trim(), "not the database of this group").toBe(
+        POSTGRES[group],
+      );
     shielded(calls);
   });
+
+  it("the groups a round starts together never share a database", () => {
+    expect(TOGETHER.toSorted()).toEqual(["choice", "dates", "draft", "e2e-look", "sent", "words"]);
+    const theirs = TOGETHER.map((group) => POSTGRES[group]).filter(Boolean);
+    expect(new Set(theirs).size).toBe(theirs.length);
+  });
+
+  it("two groups on one database wait for each other; the others do not", () => {
+    const { root, put } = named();
+    // Each call leaves a mark while it runs and says how many others it met.
+    put(
+      "bin/npx",
+      `#!/bin/sh\nmkdir -p "${root}/on"; touch "${root}/on/$$"; sleep 1\nls "${root}/on" | wc -l | tr -d ' ' >> "${root}/met"; sleep 2; rm "${root}/on/$$"\n`,
+    );
+    chmodSync(join(root, "bin/npx"), 0o755);
+    const most = (...groups: string[]) => {
+      rmSync(join(root, "met"), { force: true });
+      const both = groups.map((group) => `bash "${join(root, RUN)}" ${group} &`).join("\n");
+      const out = spawnSync("bash", ["-c", `${both}\nwait`], {
+        encoding: "utf8",
+        env: {
+          HOME: root,
+          PATH: `${join(root, "bin")}${delimiter}${process.env["PATH"]}`,
+        } as unknown as NodeJS.ProcessEnv,
+      });
+      expect(out.stderr).toBe("");
+      return Math.max(...readFileSync(join(root, "met"), "utf8").trim().split("\n").map(Number));
+    };
+    expect(most("old-db", "waiting"), "ran at once on one database").toBe(1);
+    expect(most("e2e-look", "old-db"), "waited for a database of another").toBe(2);
+  }, 60_000);
 
   it("a lane and a port set by the caller win", () => {
     const { calls } = whole.run("dates", { DB_LANE: "other", DB_PORT: "5999" });
