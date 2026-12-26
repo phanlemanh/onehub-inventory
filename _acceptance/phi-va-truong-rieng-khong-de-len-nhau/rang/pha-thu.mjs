@@ -24,6 +24,7 @@ const LAYER = `${M}/store.ts`;
 const CELL = `${M}/ui/layer-cell-edit.tsx`;
 const DIALOG = `${M}/ui/layer-dialogs.tsx`;
 const PART = `${M}/ui/fee-part.tsx`;
+const NOTE = `${M}/ui/conflict-note.tsx`;
 const START = "db/migrations/024_lich_su_muc_thue_phi.sql";
 
 const db = (name) => ["npx", "vitest", "run", "-c", "vitest.db.config.ts", "tests/db/phi-truong-khong-de.db.test.ts", "-t", name];
@@ -80,6 +81,7 @@ const REDS = {
       "chạm lại đúng chỗ cũ đã chọn thay người",
     ],
     ["E7 a long list grows without a limit", [[DIALOG, 'w-full [&>textarea]:max-h-32', "w-full"]], man("long list", 360), "danh sách dài đẩy «Lưu» ra khỏi màn 360×640"],
+    ["E7 the note stays under the bar of a phone", [[NOTE, 'note.current?.scrollIntoView?.({ block: "nearest" })', "undefined"]], man("many fees", 360), "câu báo khuất dưới thanh dưới"],
   ],
 };
 const all = Object.values(REDS).flat();

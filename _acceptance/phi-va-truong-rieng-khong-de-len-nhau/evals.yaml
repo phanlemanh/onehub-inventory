@@ -9,6 +9,7 @@ evals:
     cmd: bash _acceptance/phi-va-truong-rieng-khong-de-len-nhau/rang/chay.sh E1
     layer: backend-effect
     chay_rieng: true
+    long_running: 10
     paths: [src/modules/company-config/**, src/app/api/v1/company/fee-schedule/**, tests/db/phi-truong-khong-de.db.test.ts]
     expected: "exit 0; ca 'phi-ban-cu' trên sàn đã có mức và trên sàn chưa có mức nào: người một thêm «Phí hồ sơ» 0,3% → 200; người hai gửi mức cũ với môi giới 1% thành 1,5% → 409; khoản mới còn trong mức đang áp, môi giới vẫn 1%, lần của người một thêm một bản mức ở sàn đã có mức và hai bản ở sàn chưa có mức (mức trước đó rồi mức mới, như hôm nay), lần bị từ chối không thêm bản nào; người một bỏ khoản mà người hai còn giữ → 409, không phải 400; ca 'phi-doc-mot-ban': một lần lưu chen vào ngay sau câu đọc đầu tiên của máy chủ thì mức và dấu bản trả về vẫn cùng một lần lưu, đo bằng cách lưu lại từ bản vừa đọc và thấy bị từ chối hoặc không mất khoản nào; lần chen không chạy hoặc không được nhận thì exit 2. Chiều đỏ: bản bỏ phép so thì ca in 'phi-ban-cu: khoản người trước thêm đã mất'; bản đọc mức và dấu bằng hai câu thì ca in 'phi-doc-mot-ban: dấu bản không cùng lần lưu với mức'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -18,6 +19,7 @@ evals:
     cmd: bash _acceptance/phi-va-truong-rieng-khong-de-len-nhau/rang/chay.sh E2
     layer: backend-effect
     chay_rieng: true
+    long_running: 10
     paths: [src/modules/company-config/**, src/app/api/v1/company/fee-schedule/**, tests/db/phi-truong-khong-de.db.test.ts]
     expected: "exit 0; ca 'phi-thieu-dau': thiếu trường, chuỗi rỗng, mã sai dạng, mã bản của sàn khác → từ chối cả bốn, mức và lịch sử không đổi: ba ca đầu 400, mã đúng dạng mà không phải bản đang áp thì 409, kể cả mã của sàn khác, và câu trả lời của ca ấy giống hệt ca mã không có thật; «chưa có bản nào» trên sàn đã có mức cũng 409. Chiều đỏ: bản coi thiếu là cho qua thì ca in 'phi-thieu-dau: vẫn ghi'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -27,6 +29,7 @@ evals:
     cmd: bash _acceptance/phi-va-truong-rieng-khong-de-len-nhau/rang/chay.sh E3
     layer: backend-effect
     chay_rieng: true
+    long_running: 10
     paths: [src/modules/company-config/**, src/app/api/v1/company-layer/**, tests/db/phi-truong-khong-de.db.test.ts]
     expected: "exit 0; ca 'doi-ten-giu-lua-chon': gói gửi lấy từ chính hàm dựng gói của ô trên bảng và hàm dựng gói của hộp «Sửa» (hôm nay viết thẳng trong hộp, tách ra ở hàng này, hộp phải gọi nó), không gõ tay; trường có «Hồ», «Phố», người khác thêm «Biển», rồi đổi tên từ bản đọc trước đó → 200, tên mới, đủ ba lựa chọn đúng thứ tự. Chiều đỏ: gói kèm danh sách cũ thì ca in 'doi-ten-giu-lua-chon: mất lựa chọn'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -43,6 +46,7 @@ evals:
     cmd: bash _acceptance/phi-va-truong-rieng-khong-de-len-nhau/rang/chay.sh E5
     layer: backend-effect
     chay_rieng: true
+    long_running: 10
     paths: [src/modules/company-config/**, src/app/api/v1/company-layer/**, tests/db/phi-truong-khong-de.db.test.ts]
     expected: "exit 0; ca 'lua-chon-ban-cu': đổi tên kèm danh sách mới dựa trên danh sách cũ → 409, tên và danh sách không đổi; gửi danh sách mà không kèm danh sách đã thấy → từ chối, không đổi; danh sách đã thấy đúng → 200. Chiều đỏ: bản bỏ phép so thì ca in 'lua-chon-ban-cu: mất lựa chọn người trước thêm'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -52,6 +56,7 @@ evals:
     cmd: bash _acceptance/phi-va-truong-rieng-khong-de-len-nhau/rang/chay.sh E6
     layer: backend-effect
     chay_rieng: true
+    long_running: 10
     paths: [src/modules/company-config/**, tests/db/phi-truong-khong-de.db.test.ts]
     expected: "exit 0; ca 'cung-luc' với hai kết nối, kết nối sau được thấy đang chờ khoá trong pg_locks: hai lần lưu Thuế phí với hai mức khác nhau → một 200, một 409; hai lần đổi danh sách khác nhau → một 200, một 409; một đổi tên và một đổi danh sách → cả hai 200 và cả hai phần còn. Không thấy kết nối chờ thì exit 2. Chiều đỏ: bản đọc trường không khoá dòng thì ca in 'cung-luc: mất một phần'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -60,14 +65,16 @@ evals:
     executor: script
     cmd: bash _acceptance/phi-va-truong-rieng-khong-de-len-nhau/rang/chay.sh E7
     chay_rieng: true
+    long_running: 30
     paths: [src/modules/company-config/**, tests/e2e-db/phi-truong-khong-de.spec.ts]
-    expected: "exit 0; bốn khổ 360, 414, 1024, 1440, hai người ở hai trình duyệt, ở phần Thuế phí và ở hộp «Sửa»: có câu báo người khác vừa sửa, Thuế phí nêu tên và lúc lưu; chữ đang gõ còn nguyên; chưa bấm nút nào mà «Lưu» lại → vẫn 409, Postgres không đổi; bấm lần nữa đúng chỗ vừa bấm «Lưu» thì không chọn thay người nút nào trong hai nút; «Dùng bản mới» → thấy phần người kia thêm, sửa tiếp và lưu được, Postgres có đủ hai phần; «Giữ bản của tôi» → lần lưu tới được nhận và thay phần người kia, ở cả ba ca: người kia thêm một khoản, người kia bỏ một khoản thêm mà mình còn giữ, người kia bỏ «Phí môi giới»; hai ca sau khoản ấy còn trong Postgres với tên và tỷ lệ của mình; còn nếu có người lưu chen thêm lần nữa thì lại 409; axe sáng và tối không lỗi; trường có 30 lựa chọn, ở bốn khổ và ở màn cao 640: câu báo, hai nút và «Lưu» đều nằm trọn trong màn, đo bằng vị trí thật. Chiều đỏ: màn chỉ hiện câu lỗi chung thì ca in 'không nói người khác vừa sửa'; màn tự lấy dấu bản mới khi bị từ chối thì ca in 'lưu lại lần hai đã đè'; màn gửi lại mã khoản đã bị bỏ thì ca in 'giữ bản của tôi mà không lưu được'; câu báo đứng ở chân hộp «Sửa» thì ở khổ 360 ca in 'chạm lại đúng chỗ cũ đã chọn thay người'; ô lựa chọn không có trần chiều cao thì ca in 'danh sách dài đẩy «Lưu» ra khỏi màn 360×640'"
+    expected: "exit 0; bốn khổ 360, 414, 1024, 1440, hai người ở hai trình duyệt, ở phần Thuế phí và ở hộp «Sửa»: có câu báo người khác vừa sửa, Thuế phí nêu tên và lúc lưu; chữ đang gõ còn nguyên; chưa bấm nút nào mà «Lưu» lại → vẫn 409, Postgres không đổi; bấm lần nữa đúng chỗ vừa bấm «Lưu» thì không chọn thay người nút nào trong hai nút; «Dùng bản mới» → thấy phần người kia thêm, sửa tiếp và lưu được, Postgres có đủ hai phần; «Giữ bản của tôi» → lần lưu tới được nhận và thay phần người kia, ở cả ba ca: người kia thêm một khoản, người kia bỏ một khoản thêm mà mình còn giữ, người kia bỏ «Phí môi giới»; hai ca sau khoản ấy còn trong Postgres với tên và tỷ lệ của mình; còn nếu có người lưu chen thêm lần nữa thì lại 409; axe sáng và tối không lỗi; trường có 30 lựa chọn, ở bốn khổ và ở màn cao 640: câu báo, hai nút và «Lưu» đều nằm trọn trong màn, đo bằng vị trí thật; Thuế phí có sáu khoản và «Lưu» được bấm ở đáy màn: câu báo, hai nút và «Lưu» đều hiện ra ngay, không thứ nào khuất dưới thanh dưới của điện thoại. Chiều đỏ: màn chỉ hiện câu lỗi chung thì ca in 'không nói người khác vừa sửa'; màn tự lấy dấu bản mới khi bị từ chối thì ca in 'lưu lại lần hai đã đè'; màn gửi lại mã khoản đã bị bỏ thì ca in 'giữ bản của tôi mà không lưu được'; câu báo đứng ở chân hộp «Sửa» thì ở khổ 360 ca in 'chạm lại đúng chỗ cũ đã chọn thay người'; ô lựa chọn không có trần chiều cao thì ca in 'danh sách dài đẩy «Lưu» ra khỏi màn 360×640'; câu báo không tự cuộn vào tầm nhìn thì ở khổ 360 ca in 'câu báo khuất dưới thanh dưới'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-7
     executor: script
     cmd: bash _acceptance/phi-va-truong-rieng-khong-de-len-nhau/rang/chay.sh E8
     chay_rieng: true
+    long_running: 60
     paths: [src/modules/company-config/**, tests/db/phi-truong-khong-de.db.test.ts, tests/db/fee-seen.ts, tests/db/thue-phi.db.test.ts, tests/db/lich-su-muc-thue-phi.db.test.ts, tests/db/lop-rieng.db.test.ts, tests/db/nhat-ky-quan-tri.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/bang-hang-du-cot-ten-cot.db.test.ts, tests/db/du-lieu-thu-buoc.db.test.ts, tests/e2e-db/thue-phi.spec.ts, tests/e2e-db/lop-rieng.spec.ts]
     expected: "exit 0; các bộ bài cũ của Thuế phí, lịch sử mức, Trường riêng, nhật ký quản trị, bảng quyền, tên cột của bảng hàng và dữ liệu thử xanh, đúng số ca như trước hàng; bài cũ chỉ được thêm phần «đã thấy» vào thân gửi, không đổi điều mong đợi nào ngoài ba câu nêu ở Context; chiều đỏ 'luu-song-song: thu-tu' của lich-su-muc-thue-phi vẫn đỏ khi giờ lấy trước khoá; ca 'bam-lai' ở Thuế phí (có một khoản thêm mới) và ở danh sách lựa chọn: gửi đúng một yêu cầu hai lần → cả hai 200, số bản mức và nhật ký như sau lần đầu. Chiều đỏ: bản không nhận ra thứ muốn lưu đã có thì ca in 'bam-lai: bị báo về chính mình'; số ca giảm, hay dòng mong đợi khác bị đổi, thì lệnh in tên ca"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

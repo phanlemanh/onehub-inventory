@@ -457,6 +457,26 @@ describe("someone else saved the fees first", () => {
     expect(puts().at(-1)!.items.at(-1)).toMatchObject({ code: "k2", rateBasisPoints: 40 });
   });
 
+  it("comes into sight by itself, and closes in a browser that answers the scroll with a promise", async () => {
+    // jsdom has no such function, so without this stand-in no case here would run the line.
+    const scrolled = vi.fn(() => Promise.resolve());
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: scrolled,
+    });
+    try {
+      await refused();
+      expect(scrolled.mock.contexts).toContain(note());
+      fireEvent.click(screen.getByRole("button", { name: CONFLICT_COPY.keepMine }));
+      expect(note()).toBeNull();
+      expect(save()).not.toBeNull();
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "scrollIntoView", had);
+      else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it.each([CONFLICT_COPY.keepMine, CONFLICT_COPY.useTheirs])(
     "«%s» leaves the focus on the save button, not at the top of the page",
     async (name) => {

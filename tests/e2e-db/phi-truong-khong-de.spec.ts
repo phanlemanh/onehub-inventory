@@ -7,6 +7,8 @@
 //                       second «Lưu» is refused again, «Dùng bản mới»;
 //                       «Giữ bản của tôi» when P added, when P saved once more, when P took out an item Q still holds,
 //                       and when P took out the broker fee.
+//   many fees         — six items, «Lưu» pressed at the foot of the screen: the note, its two buttons and «Lưu» all stand
+//                       clear of the bottom bar.
 //   field             — the same in the dialog «Sửa» of a custom field.
 //   long list         — thirty options, the most a list may hold: the note, its two buttons and «Lưu» all stay on the
 //                       screen, at 360×640 too.
@@ -364,6 +366,55 @@ test("field", async ({ browser }, info) => {
   await expect(dialog(q)).toHaveCount(0);
   await editField(q, id);
   await expect(options(q)).toHaveValue("Hồ\nPhố\nĐồi");
+});
+
+/** What stands over the middle of each of these, none of them hidden by the bar at the foot of a phone. */
+async function hidden(page: Page, parts: Record<string, Locator>): Promise<string[]> {
+  const under: string[] = [];
+  for (const [name, part] of Object.entries(parts)) {
+    const seen = await part.evaluate((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return [top + 2, bottom - 2].every((y) =>
+        el.contains(document.elementFromPoint((left + right) / 2, y)),
+      );
+    });
+    if (!seen) under.push(name);
+  }
+  return under;
+}
+
+test("many fees", async ({ browser }, info) => {
+  test.setTimeout(120_000);
+  const { p, q } = await two(browser, info, "nhieu");
+  for (const name of ["Phí A", "Phí B", "Phí C"]) await pSaves(p, adds(name));
+  await openFees(q);
+  await rate(q, "brokerage").fill("1,5");
+  await pSaves(p, adds(EXTRA));
+  const save = q.locator('[data-slot="fee-save"]');
+  // No further than a person has to scroll: «Lưu» just above the bar, or at the foot of a wide screen.
+  await save.evaluate((el) => {
+    const bar = document.querySelector('[data-slot="app-shell-bottom-bar"]');
+    const foot = bar?.getBoundingClientRect().top || innerHeight;
+    let box = el.parentElement;
+    while (
+      box &&
+      !(
+        box.scrollHeight > box.clientHeight + 4 &&
+        /auto|scroll/.test(getComputedStyle(box).overflowY)
+      )
+    )
+      box = box.parentElement;
+    (box ?? document.scrollingElement!).scrollTop += el.getBoundingClientRect().bottom - (foot - 6);
+  });
+  await refusedThenPressedAgain(q, save, () => saveFees(q));
+  const under = await hidden(q, {
+    "câu báo": note(q).locator("p"),
+    [`«${CONFLICT_COPY.keepMine}»`]: button(q, CONFLICT_COPY.keepMine),
+    [`«${CONFLICT_COPY.useTheirs}»`]: button(q, CONFLICT_COPY.useTheirs),
+    "«Lưu»": save,
+  });
+  expect(under, "câu báo khuất dưới thanh dưới").toEqual([]);
+  await expect(rate(q, "brokerage")).toHaveValue("1,5");
 });
 
 /** The most options a list may hold (the door's own limit, PROBLEM_COPY["options-count"]). */
