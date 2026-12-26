@@ -4,10 +4,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { regionReady } from "../e2e/phone-list";
 import { pageReady } from "../e2e/sua-trang";
 import { makeInbox, type Inbox } from "./hop-thu-san";
@@ -164,4 +165,14 @@ export async function greet(page: Page, text = "Chào chị, em xin kết bạn 
   await inResult(page, INVITE).click();
   await greeting(page).fill(text);
   await inResult(page, SEND).click();
+}
+/**
+ * Presses send with the greeting as the box opened with it, once it could be read: any sooner is still the press before. The
+ * time counts from when send can be pressed, not from the press that brought it up: the inbox reads the conversation first.
+ */
+export async function sendAsItIs(where: Locator): Promise<void> {
+  const send = where.getByRole("button", { name: SEND, exact: true });
+  await expect(send).toBeEnabled(SOON);
+  await where.page().waitForTimeout(OWN_PRESS_MS);
+  await send.click();
 }

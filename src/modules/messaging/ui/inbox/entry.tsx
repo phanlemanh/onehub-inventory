@@ -13,6 +13,7 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { EntryView } from "../../conversation";
+import { useSendPress } from "../send-press";
 import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
@@ -103,6 +104,7 @@ function Words({ entry }: { entry: EntryView }) {
 function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<unknown> }) {
   const pressed = useRef(false);
   const [busy, setBusy] = useState(false);
+  const own = useSendPress(busy);
   if (locked)
     return (
       <span className="flex items-center gap-1 text-muted-foreground">
@@ -122,17 +124,19 @@ function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<u
     }
   };
   return (
-    <TouchTarget phoneOnly>
-      <Button
-        size="xs"
-        variant="outline"
-        disabled={busy}
-        focusableWhenDisabled
-        onClick={() => void press()}
-      >
-        <RotateCcwIcon aria-hidden />
-        {INBOX_COPY.resend}
-      </Button>
-    </TouchTarget>
+    <span className="contents" {...own.guard}>
+      <TouchTarget phoneOnly>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          focusableWhenDisabled
+          onClick={() => void press()}
+        >
+          <RotateCcwIcon aria-hidden />
+          {INBOX_COPY.resend}
+        </Button>
+      </TouchTarget>
+    </span>
   );
 }

@@ -17,6 +17,7 @@ import {
 import { greetingProblem } from "../../greeting";
 import { LIMITS } from "../../service-protocol";
 import { useDraft } from "../inbox/drafts";
+import { useSendPress } from "../send-press";
 import { PERSON_COPY } from "./copy";
 import { Locked } from "./locked";
 
@@ -53,6 +54,7 @@ export function GreetingBox({
   const box = useRef<HTMLTextAreaElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   const { ask, dialog } = useRecordAsk();
+  const press = useSendPress(sending, edited);
 
   const wrong = greetingProblem(words);
   const said = pressed && wrong ? PERSON_COPY[wrong] : edited ? undefined : problem;
@@ -104,6 +106,11 @@ export function GreetingBox({
             aria-invalid={said ? true : undefined}
             value={words}
             readOnly={sending}
+            // Enter still held from the button that opened the box is no line of the greeting.
+            onKeyDown={(event) => {
+              if (!edited && !event.nativeEvent.isComposing && press.key(event))
+                event.preventDefault();
+            }}
             onChange={(event) => {
               setWords(event.target.value);
               keep(event.target.value);
@@ -128,17 +135,19 @@ export function GreetingBox({
                 </InputGroupButton>
               </TouchTarget>
               {locked ? null : (
-                <TouchTarget phoneOnly>
-                  <InputGroupButton
-                    size="sm"
-                    variant={main ? "default" : "secondary"}
-                    disabled={sending}
-                    focusableWhenDisabled
-                    onClick={send}
-                  >
-                    {sending ? PERSON_COPY.sending : PERSON_COPY.send}
-                  </InputGroupButton>
-                </TouchTarget>
+                <span className="contents" {...press.guard}>
+                  <TouchTarget phoneOnly>
+                    <InputGroupButton
+                      size="sm"
+                      variant={main ? "default" : "secondary"}
+                      disabled={sending}
+                      focusableWhenDisabled
+                      onClick={send}
+                    >
+                      {sending ? PERSON_COPY.sending : PERSON_COPY.send}
+                    </InputGroupButton>
+                  </TouchTarget>
+                </span>
               )}
             </div>
           </InputGroupAddon>

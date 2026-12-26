@@ -17,6 +17,7 @@ import {
   peopleWorld,
   result,
   SEND,
+  sendAsItIs,
   SOON,
 } from "./ket-ban-san";
 import { until } from "./zalo-san";
@@ -177,7 +178,7 @@ test("invited on a unit: the one who did and a colleague read the same mark in t
   await lookUp(page, who);
   const row = await find(page, who);
   await press(row, INVITE);
-  await press(talk(page, who), SEND);
+  await sendAsItIs(talk(page, who));
   await expect(talk(page, who)).toContainText(MARK, SEEN);
   const colleague = await another(browser, page, at.w.E.email);
   for (const reader of [page, colleague]) {
@@ -204,7 +205,7 @@ test("the other ends: nobody found is said at once, an unclear one is looked up 
   await press(row, INVITE);
   const here = talk(page, who);
   at.w.zalo.answerNext("silence");
-  await press(here, SEND);
+  await sendAsItIs(here);
   await until(() => invitations().length === 1, "the invitation never went out");
   await at.w.pass(61);
   await expect(here, "unclear reported as not sent").toContainText(UNCLEAR, SEEN);

@@ -8,10 +8,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { label } from "../../src/modules/company-config";
 
 import { dungYen } from "./dung-yen";
-import { doors as inboxDoors, type Said } from "./hop-thu-du-lieu";
+import { doors as inboxDoors, said, went, type Said } from "./hop-thu-du-lieu";
 import {
   COLUMN,
   inboxIn,
@@ -665,3 +666,150 @@ test("the connection is lost while the greeting is written, and comes back: the 
   await expect(box).toHaveValue("Em chào chị");
   expect(got).toEqual([]);
 });
+
+// AC-3: «Kết bạn» sends nothing, pressed twice either. The record scrolls to show the whole box, so «Gửi lời mời» may come up
+// under the finger that has just pressed; at 1440 and at 360 it did. Here it always does: the test lays it there, and holds the
+// clock of the page, so a slow machine changes nothing.
+const INVITED: Doors = {
+  "POST /invitations": { taskId: "i" },
+  "GET /tasks/i": { state: "going" },
+};
+/** Every place a person invites from; the row of the inbox opens the greeting in its conversation. */
+const FROM: Record<string, (page: Page) => Promise<[Call[], Locator]>> = {
+  "a unit": async (page) => [
+    await open(page, "inventory", "found-before", INVITED),
+    block(page, "inventory"),
+  ],
+  "a contact": async (page) => [
+    await open(page, "contacts", "found-before", INVITED),
+    block(page, "contacts"),
+  ],
+  "a conversation": async (page) => [
+    await open(page, "inbox", "found-before", INVITED),
+    block(page, "inbox"),
+  ],
+  "the list of the inbox": async (page) => [
+    await openInbox(page, "/inbox", inboxIn({ zalo: "found-before" }), INVITED),
+    await rowOf(page),
+  ],
+};
+const sent = (got: Call[]) => got.filter((c) => c.door === "POST /invitations");
+const greetingOf = (page: Page) => page.getByRole("textbox", { name: "Lời chào" });
+/** Moves a button onto this point; says what a press there would press. */
+const layUnder = (button: Locator, point: { x: number; y: number }) =>
+  suaTrang(
+    button,
+    (el, { x, y }) => {
+      // Nothing around it cuts it off where it is laid.
+      for (let up = el.parentElement; up; up = up.parentElement)
+        Object.assign(up.style, {
+          overflow: "visible",
+          contain: "none",
+          contentVisibility: "visible",
+        });
+      const r = el.getBoundingClientRect();
+      el.style.transition = "none";
+      const move = `translate(${x - r.x - r.width / 2}px, ${y - r.y - r.height / 2}px)`;
+      Object.assign(el.style, { position: "relative", zIndex: 999, transform: move });
+      return document.elementFromPoint(x, y)?.closest("button")?.textContent;
+    },
+    point,
+  );
+
+for (const [place, reachIt] of Object.entries(FROM))
+  test(`${place}: the second press of a double one on «Kết bạn» lands on send, and nothing goes`, async ({
+    page,
+  }) => {
+    const [got, here] = await reachIt(page);
+    const button = here.getByRole("button", { name: INVITE, exact: true });
+    await expect(button).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 5_000);
+    const b = (await button.boundingBox())!;
+    const point = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    await page.mouse.click(point.x, point.y);
+    await expect(greetingOf(page)).toBeVisible();
+    const words = await greetingOf(page).inputValue();
+    expect(words).not.toBe("");
+    const send = page.getByRole("button", { name: SEND, exact: true });
+    expect(await layUnder(send, point), "the second press would land elsewhere").toBe(SEND);
+    await page.clock.runFor(80);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.clock.runFor(OWN_PRESS_MS - 100);
+    expect(sent(got), "sent by the press that opened the box").toEqual([]);
+    await expect(greetingOf(page)).toHaveValue(words);
+    await page.clock.runFor(100);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(() => sent(got).length, "a press after reading it").toBe(1);
+    expect(sent(got)[0]!.body).toMatchObject({ greeting: words });
+  });
+
+test("«Kết bạn» by the keyboard, held or pressed twice: nothing goes, and the greeting is as it was", async ({
+  page,
+}) => {
+  for (const key of ["Enter", "Space"])
+    for (const held of [true, false]) {
+      const [got, here] = await FROM["a unit"]!(page);
+      const said = `${key} ${held ? "held" : "pressed twice"}`;
+      await here.getByRole("button", { name: INVITE, exact: true }).focus();
+      await page.keyboard.down(key);
+      if (!held) {
+        await page.keyboard.up(key);
+        await expect(greetingOf(page)).toBeFocused();
+      }
+      for (let i = 0; i < 3; i++) await page.keyboard.down(key);
+      await page.keyboard.up(key);
+      await expect(greetingOf(page)).toBeVisible();
+      // Space pressed again writes a space, as it does in any box; Enter would have moved the greeting a line down.
+      expect((await greetingOf(page).inputValue()).replace(/^ +/, ""), said).toMatch(
+        /^\S[^\n]*\S$/,
+      );
+      expect(sent(got), said).toEqual([]);
+    }
+});
+
+// The inbox itself sends too (row ZL-2). On a phone the conversation opens over the list, and «Gửi» stands where the ninth row
+// was: a double tap on that row sent the words that were left in the box.
+for (const button of ["Gửi", "Gửi lại"])
+  test(`a row of the inbox pressed twice, and the second press lands on «${button}»: nothing goes`, async ({
+    page,
+  }) => {
+    test.skip(
+      !phone(page),
+      "a wider screen keeps the list beside the conversation: nothing opens over the row",
+    );
+    const LEFT = "Dạ để em hỏi lại";
+    const all = said(({ talks }) => {
+      const failed = { delivery: "not-sent", why: "refused" } as const;
+      talks["c1"]!.entries = [went(1, "Dạ còn ạ", 5, failed)];
+    });
+    await openInbox(page, "/inbox", all);
+    const posts: unknown[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && r.url().endsWith("/messages")) posts.push(r.postDataJSON());
+    });
+    const row = (id: string) => page.locator(`[data-conversation="${id}"]`);
+    const box = page.getByRole("textbox", { name: "Tin nhắn" });
+    await row("t1").click();
+    await box.fill(LEFT);
+    await page.getByRole("button", { name: "Về danh sách" }).click();
+    await expect(row("t1")).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 5_000);
+    const b = (await row("t1").boundingBox())!;
+    const point = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    await page.mouse.click(point.x, point.y);
+    await expect(box).toHaveValue(LEFT);
+    const send = page.getByRole("button", { name: button, exact: true });
+    expect(await layUnder(send, point), "the second press would land elsewhere").toBe(button);
+    await page.clock.runFor(80);
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+    await page.clock.runFor(OWN_PRESS_MS - 100);
+    expect(posts, "sent by the press that opened the conversation").toEqual([]);
+    await expect(box).toHaveValue(LEFT);
+    await page.clock.runFor(100);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(() => posts.length, "a press after reading it").toBe(1);
+  });

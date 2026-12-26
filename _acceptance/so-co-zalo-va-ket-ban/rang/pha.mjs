@@ -410,6 +410,49 @@ const BREAKS = [
   ],
   [
     "E3",
+    "the press that opened the greeting sends it",
+    ["sent by the press that opened the box"],
+    [`${M}/ui/send-press.ts`, "if (!ready) press.shown();", "void press;"],
+    block("a double click sends nothing"),
+  ],
+  [
+    "E3",
+    "a second press that is held gets through",
+    ["sent by the press that opened the box"],
+    [
+      "src/components/candidate/own-press.ts",
+      "early(e.detail > 0 ? pointer : space)",
+      "early(performance.now() + 0 * (pointer + space))",
+    ],
+    block("a second press held, then let go sends nothing"),
+  ],
+  [
+    "E3",
+    "Enter still held writes a line into the greeting",
+    ["expected true to be false"],
+    [
+      `${P}/greeting-box.tsx`,
+      "if (!edited && !event.nativeEvent.isComposing && press.key(event))",
+      "if (!edited && event.nativeEvent.isComposing && press.key(event))",
+    ],
+    block("Enter held on the button that opens it writes no line"),
+  ],
+  [
+    "E3",
+    "the press that opened a conversation sends the words left in it",
+    ["sent by the press that opened the conversation"],
+    [`${M}/ui/inbox/write-box.tsx`, '<span className="contents" {...own.guard}>', '<span className="contents">'],
+    unit(`${M}/ui/inbox/write-box.test.tsx`, "does not send the words that were left there"),
+  ],
+  [
+    "E3",
+    "the press that opened a conversation sends an old message again",
+    ["to not be called at all"],
+    [`${M}/ui/inbox/entry.tsx`, '<span className="contents" {...own.guard}>', '<span className="contents">'],
+    unit(`${M}/ui/inbox/entry.test.tsx`, "that comes up under the finger"),
+  ],
+  [
+    "E3",
     "Enter sends",
     ["sent by Enter"],
     [
@@ -922,6 +965,13 @@ const BREAKS = [
     ["inventory still-unclear"],
     [`${M}/sample.ts`, '  "still-unclear": invited(', '  "still-unclear-gone": invited('],
     sample("every state says the same words .*\\(3/3\\)"),
+  ],
+  [
+    "E10",
+    "in the browser too: the second press on the same point sends",
+    ["sent by the press that opened the box"],
+    [`${P}/greeting-box.tsx`, '<span className="contents" {...press.guard}>', '<span className="contents">'],
+    sample("^.* a unit: the second press of a double one"),
   ],
   [
     "E10",

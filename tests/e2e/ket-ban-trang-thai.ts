@@ -3,6 +3,7 @@
 // The words are written by hand from the table, never read from the code.
 import type { Locator, Page } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import type { ZaloOffer } from "../../src/modules/messaging/relation";
 import { sampleZaloPeople } from "../../src/modules/messaging/sample";
 import { said, type Said } from "./hop-thu-du-lieu";
@@ -62,6 +63,9 @@ export async function look(block: Locator, page: Page, place: Place) {
 const invite = (block: Locator) => press(block, INVITE);
 const inviteAndSend = async (block: Locator) => {
   await invite(block);
+  // As the greeting opened, once it could be read: any sooner is still the press that opened it.
+  await block.getByRole("button", { name: SEND, exact: true }).waitFor();
+  await block.page().waitForTimeout(OWN_PRESS_MS);
   await press(block, SEND);
 };
 const found = (more: object = {}, relation: object | number = 503): Doors => ({

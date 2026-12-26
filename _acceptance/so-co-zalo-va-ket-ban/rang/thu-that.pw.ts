@@ -27,7 +27,7 @@ import {
   panel,
   part,
   result,
-  SEND,
+  sendAsItIs,
 } from "../../../tests/e2e-db/ket-ban-san";
 import type { Relation } from "../../../src/modules/messaging/service-protocol";
 import { button, openPage, sleep, until } from "../../../tests/e2e-db/zalo-san";
@@ -313,7 +313,7 @@ async function trial(
     if (wrong === "refused") w.zalo.answerNext({ refuse: 215 });
     await inResult(page, INVITE).click();
     await expect(greeting(page)).not.toHaveValue("");
-    await inResult(page, SEND).click();
+    await sendAsItIs(result(page));
   }
   const when = await pressed;
   if (!when) throw new Error("nobody pressed");
