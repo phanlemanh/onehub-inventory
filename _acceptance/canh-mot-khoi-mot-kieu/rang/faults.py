@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Row NQ-B, AC-11: puts back, one at a time, each fault the owner chose to repair, and shows that a named case turns red
+with its own sentence. Run at the root of a clean copy that nobody else works in: it edits a file, runs one test file for
+the cases named, and puts the file back.
+
+    python3 -I _acceptance/canh-mot-khoi-mot-kieu/rang/faults.py [part of a name]
+"""
+import os
+import re
+import subprocess
+import sys
+
+M = "src/modules/"
+T = "tests/mot-khoi-mot-kieu/"
+MEMBERS = "src/app/(app)/settings/members/member-dialogs.tsx"
+HANDOVER = "src/app/(app)/settings/handover/handover-dialog.tsx"
+LATE = "src/components/candidate/late-answer.ts"
+DIALOG = "src/components/candidate/form-dialog.tsx"
+LAYER = M + "company-config/ui/layer-dialogs.tsx"
+CONTACTS = M + "contacts/ui/contacts-grid.tsx"
+OWNER = M + "contacts/ui/owner-part.tsx"
+CELLS = M + "listings/ui/use-listing-cell-edit.tsx"
+RECORD = M + "listings/ui/listing-record-edit.tsx"
+QUICK = M + "listings/ui/record-parts/quick-edit.tsx"
+CALL = M + "listings/ui/record-parts/call-result.tsx"
+UNIT = M + "listings/ui/unit-attributes-edit.tsx"
+GRID = M + "listings/ui/inventory-grid.tsx"
+
+# name (the row of the owner's table first), file, old text, new text, test file, cases (-t), a piece of the red sentence
+FAULTS = [
+    ("1 a box takes words while it saves", MEMBERS, "readOnly={busy}", "readOnly={false}", T + "saving.test.tsx", "", ""),
+    ("3 a late answer closes the box typed in", MEMBERS, "        if (still()) {\n          setOpen(false);\n          reset();\n        }",
+     "        setOpen(false);\n        reset();", T + "saving.test.tsx", "", ""),
+    ("3 a late refusal is drawn in the next box", HANDOVER, "if (still()) setError(why);", "if (still() || true) setError(why);",
+     T + "saving.test.tsx", "", ""),
+    ("4 a box opened again forgets what was sent", LAYER, "return useSends<Record<string, unknown>, Sent>(layer, {",
+     "return useSends<Record<string, unknown>, Sent>(layer, {\n    caughtUp: () => true,", T + "saving.test.tsx", "", ""),
+    ("5 the edit goes with the right to see the owner", OWNER, "const own = typedEdit && ownWords(typedEdit);",
+     "const own = null as Edit | null;\n        void ownWords;", T + "owner.test.tsx", "stays", ""),
+    ("5 what the server showed stays on the screen", OWNER, "if (own) setEdit(own);", "if (own) setEdit(typedEdit);", T + "owner.test.tsx", "stays", ""),
+    ("6 the grid's cell starts from its row", CELLS, "const session = onWay ? { ...opened, row: drawn(opened.row, onWay) } : opened;",
+     "const session = opened;\n        void onWay;", T + "undo.test.tsx", "cell", ""),
+    ("6 the contact's name starts from its row", CONTACTS, "const previous = edits.of(row.id)?.fullName ?? row.fullName;",
+     "const previous = row.fullName;", T + "contacts.test.tsx", "the name of a contact", ""),
+    ("6 a save that went through is forgotten", LATE, "return !(rules.caughtUp ? rules.caughtUp(key, saved.answer) : saved.over !== shown);",
+     "return false;", "src/components/candidate/late-answer.test.tsx", "", "forgotten"),
+    ("7 the project seen is not sent", CELLS, "if (seen !== undefined) sent.projectRead = seen;", "void seen;", T + "page.test.tsx",
+     "a unit of two listings", "the server cannot tell"),
+    ("7 the project read since stands for the one seen", CELLS, ": began\n              ? began.project\n              : projectReadOf?.(id);",
+     ": projectReadOf?.(id);", T + "page.test.tsx", "a unit of two listings", "written over a project the person never saw"),
+    ("8 only what was typed since is sent", CELLS, "if (remade && held) {", "if (remade && held && (false as boolean)) {", T + "page.test.tsx",
+     "another box saved|left alone", "never saved"),
+    ("8 the boxes counted on go when both fail", RECORD, "      setStart((now) => ({\n        ...now,\n        ...Object.fromEntries(",
+     "      setStart((now) => ({\n        ...now,\n        ...Object.fromEntries([] as [string, string][]),\n      }));\n      void ((now: EditDraft) => ({\n        ...now,\n        ...Object.fromEntries(",
+     T + "page.test.tsx", "both failed", "said to be still there, and gone"),
+    ("9 «Hoàn tác» is not among the edits on their way", CELLS, "if (!pressed) waits(id, edit);", "void pressed;", T + "undo.test.tsx", "from the", ""),
+    ("9 the record does not hear of it", GRID, "tick: detailsTick + edit.sendsTick,", "tick: detailsTick,", T + "undo.test.tsx", "record", ""),
+    ("10 the catalog's value: undo past the edit ahead", UNIT, "if (over) back = attributeUndo(over, [field]);", "void over;", T + "undo.test.tsx",
+     "the catalog's value", ""),
+    ("11 the status on a phone: undo past the move ahead", QUICK, 'if (outcome === "saved") back = backTo(api.before?.(listing.id) ?? listing);',
+     "void outcome;", T + "undo.test.tsx", "two moves of the status", ""),
+    ("- the price read against itself while it saves", CALL, "previous={busy ? sentOver : standing}", "previous={standing}", T + "page.test.tsx",
+     "a lower price is read", ""),
+    ("- the room of the error goes with it", DIALOG, ") : errorRoom > 0 ? (", ") : errorRoom < 0 ? (", "tests/form-dialog.test.tsx", "keeps the room",
+     "the dialog shrinks"),
+]
+
+
+def run(test: str, cases: str) -> str:
+    assert os.path.isfile(test), test
+    args = ["npx", "vitest", "run", "--maxWorkers=1", "--coverage.enabled=false", test] + (["-t", cases] if cases else [])
+    done = subprocess.run(args, capture_output=True, text=True, env=dict(os.environ, DATABASE_URL="", NO_COLOR="1"))
+    return done.stdout + done.stderr
+
+
+def main() -> int:
+    wanted = sys.argv[1] if len(sys.argv) > 1 else ""
+    missed = 0
+    for name, file, old, new, test, cases, said in FAULTS:
+        if wanted not in name:
+            continue
+        with open(file, encoding="utf-8") as f:
+            text = f.read()
+        if old not in text:
+            print(f"NOFIT | {name}", flush=True)
+            missed += 1
+            continue
+        try:
+            with open(file, "w", encoding="utf-8") as f:
+                f.write(text.replace(old, new))
+            out = run(test, cases)
+        finally:
+            with open(file, "w", encoding="utf-8") as f:
+                f.write(text)
+        red = re.findall(r"^\s*(?:Assertion|Type|Reference|Syntax)?Error: .*$", out, re.M)
+        pinned = [r.strip() for r in red if "AssertionError" in r and said in r]
+        count = re.search(r"Tests .*", out)
+        missed += not pinned
+        print(f"{'RED ' if pinned else 'MISS'} | {name} | {count.group(0) if count else '-'} | {(pinned or red or ['-'])[0][:170]}", flush=True)
+    return 1 if missed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
