@@ -1,7 +1,8 @@
 // Row ZL-3 (hop-thu-giao-va-quyen, eval E2): migration 077_tinh_mot_lan_luat_doc.sql changes how often the rules of the inbox ask for
 // a list, never who reads or writes what.
 //   «same rows» — eleven callers read, mark done and annotate the same rows before and after it, on one world: «before» is the real
-//     rule of the migrations that run ahead of it, never one rebuilt from the database it is compared with.
+//     rule of the migrations that run ahead of it, never one rebuilt from the database it is compared with. Somebody who keeps
+//     units in two brokerages has a scene of their own.
 //   «how often» — the product's own statements ask for a list as often with thirty owners as with two, also while the database
 //     last counted its tables when they were nearly empty. Asked once a row, 500 owners took close to a minute. This and the
 //     wording of the rules are read with every migration in: a later one that writes a rule back the slow way turns them red.
@@ -217,6 +218,70 @@ describe("same rows", () => {
       "X in B": "1 0 0 0 1 1",
       "Y in A": "0 0 0 0 0 0",
     });
+  });
+
+  it("somebody who keeps units in two brokerages finds in each only the owners of that one", async () => {
+    const w = await before();
+    await connect(w);
+    await connect(w, HASH_2, "B");
+    await rows(
+      w,
+      "update company_members set roles = '{ListAgent}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.X],
+    );
+    // The same number in both, as an owner with units at two brokerages has, and a colleague's owner beside each.
+    const has = {} as Record<"A" | "B", { owner: string; talk: string }>;
+    for (const c of ["A", "B"] as const) {
+      const owner = await contact(w, ["0900000400"], c);
+      await unit(w, "X", owner, c);
+      await unit(w, c === "A" ? "LA" : "Y", await contact(w, ["0900000401"], c), c);
+      const [talk] = await rows<{ id: string }>(
+        w,
+        `insert into conversations (company_id, channel_id, account, zalo_user, contact_id)
+         select company_id, id, account, 'u-both', $2 from messaging_channels where company_id = $1 returning id`,
+        [w[c], owner],
+      );
+      await rows(
+        w,
+        `insert into messaging_relations (company_id, conversation_id, relation, found_at, looked_at, looked_by)
+         values ($1, $2, 'none', now(), now(), $3)`,
+        [w[c], talk!.id, w.id.X],
+      );
+      has[c] = { owner, talk: talk!.id };
+    }
+    const both = async () => {
+      const talks = [has.A.talk, has.B.talk];
+      return { A: await reach(w, "X", w.A, talks), B: await reach(w, "X", w.B, talks) };
+    };
+    const was = await both();
+    await apply(w, MIGRATION);
+    const now = await both();
+    expect(now, "X reads or writes other rows than before").toEqual(was);
+    for (const c of ["A", "B"] as const) {
+      expect(now[c].owners, `the owners X finds in ${c}`).toEqual([has[c].owner]);
+      expect(now[c].talks, `the conversations X finds in ${c}`).toEqual([has[c].talk]);
+      expect(now[c].known, `what X is told of owners in ${c}`).toHaveLength(1);
+    }
+
+    // Row security of the units and of their owners answers first: without the two conditions of the function X finds the same.
+    const { body } = (
+      await rows<{ body: string }>(
+        w,
+        "select pg_get_functiondef('app.my_owner_contacts'::regproc) as body",
+      )
+    )[0]!;
+    const open = body.replace(/\b[ol]\.company_id = app\.current_company_id\(\)/g, "true");
+    expect(body.length - open.length, "both conditions are taken out").toBe(
+      2 * ("o.company_id = app.current_company_id()".length - "true".length),
+    );
+    await w.db.owner.query(open);
+    expect(await both(), "row security alone does not hold the brokerages apart").toEqual(was);
+    // And this scene would tell: read past row security, the same function finds the owners of both.
+    await w.db.owner.query(`${open.trimEnd()};
+      alter function app.my_owner_contacts() security definer`);
+    expect((await both()).A.owners, "the scene does not tell two brokerages apart").toEqual(
+      [has.A.owner, has.B.owner].sort(),
+    );
   });
 
   it("no rule of the database asks a function for a list with IN, which may ask once a row", async () => {
