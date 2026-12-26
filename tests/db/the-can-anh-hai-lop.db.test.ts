@@ -230,3 +230,58 @@ describe("the harm itself", () => {
     expect(await granted(last.requestId), "nothing goes any more").toHaveLength(1);
   });
 });
+
+// Four functions of earlier rows are written anew by this one, and rows beside it write some of them anew too. Whoever
+// copies the wrong body last drops these lines in silence, so they are asked of the functions the database really has.
+describe("what this row adds to the functions of other rows", () => {
+  it("stands in each of the four once every migration has run", async () => {
+    const { w } = await start("than_ham");
+    const bodyOf = async (name: string) => {
+      const found = await rows<{ prosrc: string }>(
+        w,
+        "select prosrc from pg_proc where pronamespace = 'app'::regnamespace and proname = $1",
+        [name],
+      );
+      expect(found, name).toHaveLength(1);
+      return found[0]!.prosrc.replace(/--.*$/gm, "").replace(/\s+/g, " ");
+    };
+
+    const refusal = await bodyOf("messaging_refusal");
+    const asked = refusal.indexOf(
+      "if v_talk.id is not null and p_kind = 'send-text' and p_task is not null then " +
+        "select app.unit_card_refusal_at_grant(p_channel.company_id, p_user, v_talk.contact_id, t.entry_id) into v_unit " +
+        "from public.messaging_tasks t where t.id = p_task; if v_unit is not null then return v_unit; end if; end if;",
+    );
+    expect(asked, "copied short: the refusal of a unit is not asked").toBeGreaterThan(-1);
+    expect(
+      refusal.indexOf("return 'not-allowed'"),
+      "copied out of order: «not-allowed» comes before the reason of the unit",
+    ).toBeGreaterThan(asked);
+
+    const store = await bodyOf("messaging_store_message");
+    const [, columns = ""] =
+      /insert into public\.conversation_entries \(([^)]*)\)/.exec(store) ?? [];
+    expect(columns.split(", "), "copied short: what a photo carries is not stored").toEqual(
+      expect.arrayContaining([
+        "picture_small",
+        "picture_large",
+        "caption",
+        "photo_set",
+        "photo_index",
+        "photo_key",
+      ]),
+    );
+    expect(store, "copied short: the photo of a message is not read").toContain(
+      "v_picture jsonb := case when p_message -> 'body' ->> 'kind' = 'photo' then",
+    );
+
+    const erase = await bodyOf("erase_photos_by_source");
+    expect(erase, "copied short: a photo that stays forgets that its sender was erased").toContain(
+      "sender_erased = (p.permission = 'Public' and p.removed_at is null and l.removed_at is null)",
+    );
+    const where = await bodyOf("photos_by_source");
+    expect(where, "copied short: the unit is named to who is no list agent any more").toContain(
+      "and (select app.allowed('addPhotoFromConversation')) = 'own' then p.listing_id",
+    );
+  });
+});
