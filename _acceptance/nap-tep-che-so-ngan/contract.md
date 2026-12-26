@@ -48,7 +48,7 @@ Luật chạm: không luật nào đổi. SP-1 và SP-3 giữ nguyên.
 | D2. Hai năm liền nhau | «2025-2026» | «3825-0012», «1500-2000» |
 | D3. Một số kèm đơn vị tiền, có thể đứng sau từ chỉ giá | «22.000.000 đ», «USD 1,250,000», «Giá chào 22.000.000 đ» | «DT 38250012», «38250012 m2» |
 | D4. Nhiều số, số nào cũng có đơn vị và dưới 7 chữ số | «120,5 m2 4,65 tỷ», «100.000 m2» | «3825 0012» |
-| D5. Mã căn: một hay hai chữ cái đầu không phải O, I, và không phải nhãn số máy ĐT, DT, DĐ, LH đứng ngay trước con số, rồi các nhóm tối đa hai chữ số, nhóm cuối tối đa bốn, tách bằng dấu | «S1.01-0905», «SA5-12.08», «SH-S2.05-1208» | «B1234567», «O243825OO12», «1.12.0905», «S101-1205», «S1.010501», «ĐT38.25.0012», «LH38-25-0012» |
+| D5. Mã căn: một hay hai chữ cái đầu không phải O, I, rồi các nhóm tối đa hai chữ số, nhóm cuối tối đa bốn, tách bằng dấu; ba chữ liền trở lên trước con số thì không phải mã, và không chỗ nào trong ô có nhãn số máy ĐT, DT, DĐ, LH đứng ngay trước con số | «S1.01-0905», «SA5-12.08», «SH-S2.05-1208» | «B1234567», «O243825OO12», «1.12.0905», «S101-1205», «S1.010501», «ĐT38.25.0012», «LH38-25-0012», «SĐT38.25.0012», «S-ĐT38.25.0012», «TEL38.25.0012» |
 | D6. Giá tròn nghìn theo AC-4 | «22000000», «25.000.000» | «3825 0000», «0825000» |
 
 Đi theo dạng không có nghĩa là nới: ô nào hôm nay đã bị che thì vẫn bị che (AC-7).

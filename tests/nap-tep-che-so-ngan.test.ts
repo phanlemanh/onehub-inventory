@@ -228,6 +228,18 @@ describe("a cell on its own", () => {
     for (const word of ["ĐT", "DT", "DĐ", "LH"])
       for (const cell of ["", "-", "."].flatMap((sign) => bodies.map((b) => word + sign + b)))
         expect(await aloneOut(cell), `nhan-so-may: ${cell} đi nguyên`).toEqual([]);
+    // The first letters of a longer word are no building either, and the word may stand behind another one.
+    const longer = ["SĐT", "SDT", "TEL", "ĐTDĐ", "S-ĐT", "S.ĐT", "CC-LH"].map(
+      (w) => `${w}38.25.0012`,
+    );
+    for (const cell of longer) {
+      expect(await aloneOut(cell), `nhan-so-may: ${cell} đi nguyên`).toEqual([]);
+      const { values } = await sentFor(["22000000", "25000000", "31000000", cell]);
+      expect(
+        values.filter((v) => !isMark(v)),
+        `nhan-so-may: cột có ${cell} còn đi`,
+      ).toEqual([]);
+    }
     for (const code of ["DA5-12.0812", "LA5-12.0812", "DT2-12.08", "LH1.05-12"])
       expect(await aloneOut(code), `nhan-so-may: ${code} bị che`).toEqual([code]);
   });

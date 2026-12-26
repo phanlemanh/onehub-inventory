@@ -85,12 +85,13 @@ function isSmallMeasures(text: string): boolean {
   return at > 0;
 }
 
-// One or two letters, none an O or an I, then groups of at most two digits, the last of at most four (D5). The four short
-// words a phone is written behind are no building: «ĐT38.25.0012».
+// One or two letters, none an O or an I, then groups of at most two digits, the last of at most four (D5). More letters
+// need a sign between («SH-S2.05-1208»): «SĐT38.25.0012» is a word. The four short words a phone is written behind are no
+// building, wherever they stand: «ĐT38.25.0012», «S-ĐT38.25.0012».
 const PHONE_WORDS = "ĐT|DT|DĐ|LH";
 const GROUP = "[A-ZĐ]{0,2}[0-9]{1,2}[A-ZĐ]{0,2}";
 const UNIT_CODE = new RegExp(
-  `^(?!(?:${PHONE_WORDS})[-.]?[0-9])[A-HJ-NP-ZĐ]{1,2}[-.]?${GROUP}(?:[-./]${GROUP})*[-./][A-ZĐ]{0,2}[0-9]{2,4}[A-ZĐ]{0,2}$`,
+  `^(?!.*(?:${PHONE_WORDS})[-./]?[0-9])[A-HJ-NP-ZĐ]{1,2}(?:[-.]${GROUP}|[0-9]{1,2}[A-ZĐ]{0,2})(?:[-./]${GROUP})*[-./][A-ZĐ]{0,2}[0-9]{2,4}[A-ZĐ]{0,2}$`,
   "u",
 );
 const isUnitCode = (text: string) => UNIT_CODE.test(text) && !/[OI][0-9]|[0-9][OI]/.test(text);

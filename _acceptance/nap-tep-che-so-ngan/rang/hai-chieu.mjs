@@ -77,7 +77,12 @@ export const BREAKS = {
   "dt-la-toa-nha": {
     of: "E3",
     says: "nhan-so-may: ĐT38.25.0012 đi nguyên",
-    edits: [[RULE, "(?!(?:${PHONE_WORDS})[-.]?[0-9])", ""]],
+    edits: [[RULE, "(?!.*(?:${PHONE_WORDS})[-./]?[0-9])", ""]],
+  },
+  "chu-dau-dinh-nhom": {
+    of: "E3",
+    says: "nhan-so-may: cột có TEL38.25.0012 còn đi",
+    edits: [[RULE, "(?:[-.]${GROUP}|[0-9]{1,2}[A-ZĐ]{0,2})", "[-.]?${GROUP}"]],
   },
   "bo-chu-l": {
     of: "E6",
