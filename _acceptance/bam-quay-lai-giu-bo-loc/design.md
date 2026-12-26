@@ -60,7 +60,11 @@ Quét cả kho: mọi chỗ gọi `history.replaceState`, `history.pushState`, `
   nên khối đọc lại địa chỉ với cây dự án đã có (AC-8).
 - Bấm lại mục đang sáng: lưới mở lại theo bộ lọc máy chủ vừa đưa. Khối nhớ bản máy chủ lúc dựng; bản ấy đổi, hoặc có
   tín hiệu bấm lại mục đang sáng, thì khối đưa bản máy chủ (AC-7).
-- Khối nhận lưới làm phần tử con rồi đưa bộ lọc vào, nên cây trang vẫn có `InventoryGrid` như cũ.
+- Khối vẽ `InventoryGrid` với đúng các giá trị trang đưa, chỉ thay bộ lọc. Lúc dựng tôi bỏ cách «nhận lưới làm phần tử con»: trang chạy ở máy
+  chủ, nên trình duyệt không chắc đọc được phần tử con để đưa bộ lọc vào. `tests/inventory-page.test.tsx` vì vậy tìm khối mới thay cho lưới; lời đòi
+  của bài không đổi.
+- Ngăn hồ sơ ghi địa chỉ mà bộ định tuyến không biết, nên nó báo mỗi lần ghi (`onRecordAddress` trong `record-panel.tsx`). Nhờ vậy «ở lại» trả về
+  đủ địa chỉ, có cả hồ sơ đang mở.
 - Người dùng sang một địa chỉ khác của Bảng hàng mà lưới không tự ghi (mục «Bảng hàng», hay nút quay lại) thì `GridVisits` dựng lưới mới, kể cả
   khi bộ lọc máy chủ đưa không đổi. Hôm nay nó chỉ xét bộ lọc máy chủ đưa, nên bỏ sót AC-10. Phép so địa chỉ phải tính cả ô lọc của cột.
   Trang đọc lại ở cùng địa chỉ thì vẫn giữ lưới cũ. Mục lọc tại chỗ ở cột thứ hai báo địa chỉ của nó cho `GridVisits` như một địa chỉ lưới tự
@@ -82,6 +86,7 @@ Hai hướng đã bỏ:
 | `src/app/(app)/inventory/page.tsx` | bọc lưới bằng khối mới |
 | một tệp mới trong `src/modules/listings/ui/`, và `index.tsx` | khối đọc địa chỉ |
 | `src/modules/listings/ui/grid-visit.tsx` | dựng lưới mới khi địa chỉ đổi mà không do lưới ghi |
+| `src/components/candidate/record-panel.tsx`, `src/modules/listings/ui/use-filter-address.ts` | báo địa chỉ hồ sơ; không ghi đè khi lưới sắp thay |
 | `src/modules/listings/ui/use-geo-place.ts` | báo địa chỉ của mục lọc tại chỗ |
 | `src/app/(app)/settings/company-layer/page.tsx` | dùng khối mới |
 | một tệp mới trong `src/modules/company-config/ui/`, và `index.ts` | khối đọc địa chỉ |

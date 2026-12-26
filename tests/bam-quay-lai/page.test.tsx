@@ -20,11 +20,13 @@ const site = vi.hoisted(() => ({
   views: null as null | [],
   view: null as unknown,
   unreadable: false,
+  /** What the router shows when that is not the window's address yet. */
+  shows: null as string | null,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (to: string) => site.push(to), refresh, replace: () => {} }),
   usePathname: () => "/inventory",
-  useSearchParams: () => new URLSearchParams(window.location.search),
+  useSearchParams: () => new URLSearchParams(site.shows ?? window.location.search),
   redirect: () => {},
 }));
 vi.mock("sonner", () => ({
@@ -60,7 +62,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  Object.assign(site, { unreadable: false });
+  Object.assign(site, { unreadable: false, shows: null });
   window.history.replaceState(null, "", "/");
 });
 
@@ -153,6 +155,11 @@ describe("Back · the page of the first read, the address of the last", () => {
       expect(words()).toBe("");
     });
   }
+  it("a page being drawn, the window still at the address left", async () => {
+    site.shows = "status=Hold";
+    await back("", "");
+    expect(shown(), "Back: not what was left").toEqual(ids(TWO));
+  });
   it("the lit entry pressed again opens what the page gave", async () => {
     await back("", "status=Hold");
     expect(lit()).toBe("Hold");
