@@ -348,8 +348,8 @@ const BREAKS = [
     WRITING,
     [
       STORE,
-      "relations: relations ?? null, spots });\n",
-      "relations: relations ?? null, spots, boxes: {} });\n",
+      "relations: relations ?? null });\n    // A name,",
+      "relations: relations ?? null, boxes: {} });\n    // A name,",
     ],
     block(WRITES),
   ],
@@ -1147,9 +1147,16 @@ const BREAKS = [
   ],
   [
     "E2",
+    "another number that ends in the same three keeps the old one's person",
+    ["the old number's person"],
+    [STORE, "      else if (isGone(was, this.state.relations?.[contactId])) this.leave(contactId);\n", ""],
+    unit(`${P}/people.test.tsx`, "ends in the same three written for an owner"),
+  ],
+  [
+    "E2",
     "the list is read again, the name of the old number stays",
     ["the old number's person"],
-    [STORE, "relations: relations ?? null, spots });", "relations: relations ?? null });"],
+    [STORE, "if (isGone(before?.[id], relations?.[id])) this.leave(id);", "if (id === \"\") this.leave(id);"],
     people("nobody is known behind the number any more"),
   ],
   [
