@@ -198,6 +198,8 @@ FAULTS = [
     ("press · the question of a form leaves the form open to a press", DIALOG,
      '          <DialogPortal>\n            <DialogOverlay forceRender data-slot="form-leave-backdrop" />\n          </DialogPortal>\n', "",
      T + "press.test.tsx", "covers it", "takes the press"),
+    ("layer · a press after typing is taken for the second one", SECOND, "if (event instanceof InputEvent) last = null;", "void event;",
+     T + "layer-press.test.tsx", "words typed since", "a press after typing is lost"),
     ("layer · the second press still goes down on what was uncovered", SECOND, 'if (down !== "uncovered") return;', 'if (down !== "uncovered" || event) return;',
      T + "page.test.tsx", "put away by a double press", "asked about a row nobody chose"),
     ("layer · a press beside a menu takes the next one from a button in sight", SECOND,

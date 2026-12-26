@@ -93,6 +93,11 @@ function listen(): () => void {
     event.preventDefault();
     event.stopImmediatePropagation();
   });
+  // Words came in between: nobody types in the middle of a double click, so the next press is a new one. A box that is
+  // ticked says `input` too, by the press itself, and is no typing.
+  on("input", (event) => {
+    if (event instanceof InputEvent) last = null;
+  });
   // The finger went on to scroll: nothing was pressed, and the next one is a new press.
   on("pointercancel", () => void (last = down = null));
   // A press that never became a click says nothing of the next one, which may be the keyboard's.

@@ -120,6 +120,7 @@ const page = (over: React.ReactNode) =>
       {over}
       <button onClick={saved}>Lưu</button>
       <p onMouseDown={picked}>Ô lưới</p>
+      <input aria-label="Tìm" />
     </>,
   );
 const cell = () => screen.getByText("Ô lưới");
@@ -215,6 +216,15 @@ describe("the second press on what the first one uncovered", () => {
       await pass(OWN_PRESS_MS);
       await pressAt(cell());
       expect(picked, "a press of its own is lost").toHaveBeenCalledTimes(2);
+    });
+    it(`${how}: words typed since make the next press one of its own, at the same place too`, async () => {
+      await closed();
+      await pass(100);
+      const field = screen.getByLabelText("Tìm");
+      await act(async () => void fireEvent.input(field, { target: { value: "a" } }));
+      await pass(100);
+      await pressAt(save());
+      expect(saved, "a press after typing is lost").toHaveBeenCalledOnce();
     });
     it(`${how}: a press at once at another place is one of its own`, async () => {
       await closed();
