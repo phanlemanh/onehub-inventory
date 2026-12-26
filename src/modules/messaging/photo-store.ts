@@ -93,8 +93,8 @@ export async function addFromConversation(
 /**
  * What erasing this contact does to the photos they sent that are in units: read before the erase, since nothing says whose a
  * photo was afterwards. The conversations are those the erase takes (migration 076). A photo in a removed unit goes too, and is
- * not named: nobody uses it. The conversation of a removed contact is nobody's to read (migration 074), so of them it is only
- * said that the list is not known.
+ * not named: nobody uses it. The conversation of a removed contact is nobody's to read (migration 074), so of them one narrow
+ * question gives the keys of the photos and nothing else, to whoever may erase them.
  */
 export async function sentPhotosOf(
   client: DbClient,
@@ -102,13 +102,14 @@ export async function sentPhotosOf(
 ): Promise<SentPhotos | "not-found"> {
   const standing = await eraseStanding(client, contactId);
   if (standing === null) return "not-found";
-  if (standing !== "in-use")
-    return { internal: 0, kept: [], ...(standing === "removed" && { unseen: true }) };
+  if (standing === "over") return { internal: 0, kept: [] };
   const { rows } = await client.query(
-    `select e.photo_key::text as key
-       from conversation_entries e join conversations v on v.id = e.conversation_id
-      where e.photo_key is not null
-        and (v.contact_id = $1 or (v.contact_id is null and v.saved_contact = $1))`,
+    standing === "removed"
+      ? "select key::text from app.photo_keys_of_removed_contact($1) as key"
+      : `select e.photo_key::text as key
+           from conversation_entries e join conversations v on v.id = e.conversation_id
+          where e.photo_key is not null
+            and (v.contact_id = $1 or (v.contact_id is null and v.saved_contact = $1))`,
     [contactId],
   );
   const photos = await readPhotosOfSource(

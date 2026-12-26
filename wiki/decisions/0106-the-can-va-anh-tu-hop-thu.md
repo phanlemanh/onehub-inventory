@@ -60,7 +60,12 @@ vào ảnh của căn. Việc đầu chở dữ liệu của căn ra ngoài sàn
   với người giữ căn còn vai Đầu chủ lúc hỏi (081 thay thân của 080; tin đã kèm căn nào cũng theo luật này);
   `app.erase_photos_by_source` xoá ảnh theo khoá, kể cả ở căn người khác giữ; `app.contact_photos_erased` gọi hàm ấy khi cuộc bị xoá.
 - **Câu hỏi hẹp thứ ba của dịch vụ Zalo:** «các căn trong tin này còn như lúc người ta bấm không», chỉ trả có hay không và một lý do trong
-  danh sách đóng. Dịch vụ không đọc được bảng căn, giá, chủ nhà hay danh mục. Thêm hàm, cột hay quyền nào nữa thì phải hỏi chủ kho.
+  danh sách đóng. Dịch vụ không đọc được bảng căn, giá, chủ nhà hay danh mục. Hàm ấy đọc thêm mười cột của căn và năm cột của
+  `conversation_cards`, không đọc chữ của thẻ (chủ kho đồng ý 26/12).
+- **Người đã gỡ khỏi Liên hệ:** `app.photo_keys_of_removed_contact` cho người được xoá dữ liệu của cả sàn biết ảnh nào do người ấy gửi,
+  để hộp xoá nêu ảnh nào ở lại. Chỉ trả mã ảnh, không mở lại chữ, tên hay số của cuộc (chủ kho đồng ý 26/12).
+- **Để xoá ảnh theo cuộc,** vai danh tính đọc sàn và mã ảnh của tin, và đọc, ghi dấu «người gửi đã xin xoá» trên ảnh. Quyền sửa mã ảnh
+  của tin chỉ để giữ dòng ấy không đổi trong lúc xoá (chủ kho đồng ý 26/12). Thêm hàm, cột hay quyền nào nữa thì phải hỏi chủ kho.
 - **Máy chủ được tải ảnh từ hai miền kho ảnh của Zalo:** một tệp duy nhất trong mã, chỉ tải về, không dùng phiên đăng nhập Zalo của sàn.
 - **Ảnh ở căn đã xoá thì xoá hẳn,** gồm ảnh «Gửi được»: «Xoá luôn».
 

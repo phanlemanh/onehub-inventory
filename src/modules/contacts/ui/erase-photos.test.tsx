@@ -85,11 +85,6 @@ describe("what the part says", () => {
     show({ internal: 1, kept: [] });
     expect(part()?.textContent).not.toContain(PUBLIC);
   });
-
-  it("a removed contact: says the list is not known, and never that there is none", () => {
-    show({ ...NONE, unseen: true });
-    expect(part()?.textContent).toContain("chưa xem trước được ảnh họ gửi");
-  });
 });
 
 describe("the box waits for the list", () => {
@@ -329,14 +324,6 @@ describe("the box waits for the list", () => {
     await ready();
     await act(async () => first({ internal: 9, kept: [] }));
     expect(part()?.textContent).toContain(`2 ảnh ${PRIVATE}`);
-  });
-
-  it("a removed contact can still be erased", async () => {
-    read.mockResolvedValue({ ...NONE, unseen: true });
-    show();
-    await ready();
-    await press();
-    expect(erase).toHaveBeenCalledOnce();
   });
 
   it("erased by somebody else meanwhile: the sentence of today", async () => {

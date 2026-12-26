@@ -10,7 +10,18 @@ import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import { openDoors, photoForm, type Said } from "./giao-cua-world";
 import { assign, invite, saveAs, stranger } from "./giao-world";
-import { accountOf, as, connect, contact, HASH_2, one, poll, rows, unit } from "./hop-thu-world";
+import {
+  accountOf,
+  as,
+  connect,
+  contact,
+  HASH_2,
+  one,
+  poll,
+  removeContact,
+  rows,
+  unit,
+} from "./hop-thu-world";
 import { doors, HOST, kept, photo } from "./the-can-anh-cua-world";
 import { cardTalk, mayGo } from "./the-can-anh-world";
 
@@ -45,6 +56,7 @@ let ids: Record<
   | "photo"
   | "faded"
   | "photoKey"
+  | "removed"
   | "theirTalk"
   | "theirListing"
   | "theirPhoto",
@@ -134,6 +146,23 @@ beforeAll(async () => {
      values ($1, $2, 'Private', 'image/jpeg', 1, 1, 1, 1, 1, 1, $3, now(), $3, now(), true)`,
     [w.A, listing, w.id.LA],
   );
+  // A contact who was removed from the book and once sent a photo: whoever may erase them here is told of it.
+  const gone = await contact(w, ["0900000008"]);
+  const { key: goneKey } = await one<{ key: string }>(
+    w,
+    `with talk as (
+       insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq)
+       select company_id, id, account, 'u-da-go', $2, 1 from messaging_channels where company_id = $1 returning id, company_id
+     )
+     insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key)
+     select company_id, id, 'in', 'photo', 'tin-da-go', $3, $4, gen_random_uuid() from talk returning photo_key as key`,
+    [w.A, gone, kept("small-c"), kept("large-c")],
+  );
+  await removeContact(w, gone);
+  const told = await as(w, "TL", (c) =>
+    c.query("select app.photo_keys_of_removed_contact($1) as key", [gone]),
+  );
+  expect(told.rows, "the control: their photos, before the erase").toEqual([{ key: goneKey }]);
   // Over there as a list agent and a team lead: a unit of their own, its owner, and a conversation with a photo.
   await o.query(
     "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{ListAgent,TeamLead}')",
@@ -182,6 +211,7 @@ beforeAll(async () => {
     photo: line,
     faded,
     photoKey: key,
+    removed: gone,
     theirTalk,
     theirListing,
     theirPhoto,
@@ -200,6 +230,8 @@ beforeAll(async () => {
     line,
     faded,
     key,
+    gone,
+    goneKey,
     photoId,
     HOST,
     "chuoi-tin-co-the",
@@ -496,6 +528,11 @@ describe("tung ham", () => {
     photos_by_source: [
       "select * from app.photos_by_source($1::uuid[])",
       () => [[ids.photoKey]],
+      [],
+    ],
+    photo_keys_of_removed_contact: [
+      "select * from app.photo_keys_of_removed_contact($1)",
+      () => [ids.removed],
       [],
     ],
     // Pure: it answers with a mark of what it is given.

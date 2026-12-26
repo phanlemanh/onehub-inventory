@@ -21,6 +21,8 @@ const KEPT = `${UI}/kept-press.test.ts`;
 const RULE = `${UI}/press-rule.test.ts`;
 const ERASE_BOX = "src/modules/contacts/ui/erase-dialog.tsx";
 const ERASE_LIST = "src/modules/contacts/ui/erase-photos.test.tsx";
+const GONE = db("da-go");
+const GONE_KEYS = "photo_keys_of_removed_contact";
 const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
 
 /** A harm that several layers hold: each alone has to be enough, and with all of them gone it has to be seen. */
@@ -1020,8 +1022,52 @@ export const BREAKS = [
     of: "E8",
     name: "a removed contact is said to have sent none",
     want: "said to have none",
-    edits: [[`${M}/photo-store.ts`, '...(standing === "removed" && { unseen: true })', ""]],
-    check: [DOORS, "a removed contact: the list is not known"],
+    edits: [
+      [
+        `${M}/photo-store.ts`,
+        'if (standing === "over") return',
+        'if (standing !== "in-use") return',
+      ],
+    ],
+    check: [DOORS, "a removed contact: the same list"],
+  },
+  ...layers(
+    "E8",
+    "the photos of a removed contact, asked from another company",
+    "photos of a contact of another company",
+    [GONE, "nobody else reads them"],
+    {
+      "the company of the contact": [
+        [
+          fn(GONE_KEYS),
+          "c.id = p_contact and c.company_id = app.current_company_id()",
+          "c.id = p_contact",
+        ],
+      ],
+      "the company of the conversation": [
+        [fn(GONE_KEYS), "v.company_id = app.current_company_id() and coalesce", "coalesce"],
+      ],
+    },
+  ),
+  {
+    of: "E8",
+    name: "whoever is signed in reads the photos of a removed contact",
+    want: "photos of a removed contact, by who may not erase",
+    edits: [
+      [
+        fn(GONE_KEYS),
+        "\n       and (select app.allowed('eraseContactPersonalData')) = 'company'",
+        "",
+      ],
+    ],
+    check: [GONE, "nobody else reads them"],
+  },
+  {
+    of: "E8",
+    name: "the narrow question answers for a contact still in the book",
+    want: "photos of a contact still in the book",
+    edits: [[fn(GONE_KEYS), "c.removed_at is not null and ", ""]],
+    check: [GONE, "only of a contact that is removed"],
   },
   {
     of: "E8",

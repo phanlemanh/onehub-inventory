@@ -86,7 +86,7 @@ type Seen = "company" | "own" | null;
 // Migration 075: whom a conversation is given to, by whom, who has it open, and the names and units beside it,
 // 5 doors × 4 roles — 20.
 // Row ZL-5 (migration 078): what a press of send would be refused for right now, 1 door × 4 roles — 4.
-const DB_CELLS = 876; // row ZL-7: + 4 (app.photos_by_source × 4 roles), + 52 (migration 081: 3 doors of viewConversations, 6 columns of attachUnitCard, 4 of addPhotoFromConversation × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 880; // row ZL-7: + 4 (app.photos_by_source × 4 roles), + 4 (app.photo_keys_of_removed_contact × 4 roles), + 52 (migration 081: 3 doors of viewConversations, 6 columns of attachUnitCard, 4 of addPhotoFromConversation × 4 roles); row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -2094,6 +2094,34 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
           throw new Error("removed_contacts_for_phone: không tìm ra liên hệ đã gỡ");
       });
     }
+    // Row ZL-7 (migration 081): the photos of a contact of A who was removed; the team lead's cell only, and nobody else is told
+    // that there are any.
+    case "function app.photo_keys_of_removed_contact(uuid)": {
+      const gone = "00000000-0000-4000-8000-0000000c0081";
+      await inboxFixture(w);
+      await w.db.owner.query(
+        `with who as (
+           insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
+                                 removed_at, removed_by)
+           values ($3, $1, '[Tên] Chủ 81', '{Seller}', '0900000081', '0900000081', $2, $2, now(), $2)
+           on conflict (id) do nothing returning id, company_id
+         ), talk as (
+           insert into conversations (company_id, channel_id, account, zalo_user, contact_id, last_in_seq)
+           select who.company_id, c.id, 'x', 'u-81', who.id, 1
+             from who join messaging_channels c on c.company_id = who.company_id returning id, company_id
+         )
+         insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key)
+         select company_id, id, 'in', 'photo', 'p-81', 'https://example.zdn.vn/s', 'https://example.zdn.vn/l', gen_random_uuid()
+           from talk`,
+        [w.A, w.id.LA, gone],
+      );
+      return asPerson(w, who, A, async (c) => {
+        const { rows } = await c.query("select app.photo_keys_of_removed_contact($1)", [gone]);
+        return (
+          rows.length === 1 ? "company" : rows.length === 0 ? null : `?${rows.length}`
+        ) as Seen;
+      });
+    }
     // Row 18e (migration 049): before an erase, the removed contacts keeping a number of the contact are marked; the
     // team lead's cell only. The mark is tried inside a savepoint that is rolled back, so the fixture stays unmarked.
     case "function app.mark_same_number_for_erase(uuid, text, date)": {
@@ -2596,8 +2624,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven;
     // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078): fifty-eight;
     // plus row ZL-7's app.photos_by_source (privileged, REVIEWED_DEFINERS; migration 080; its erase function is no role's):
-    // fifty-nine; its four functions of the card of a unit (the caller's rights; migration 081): sixty-three.
-    expect(r.scanned).toBe(63);
+    // fifty-nine; its four functions of the card of a unit (the caller's rights; migration 081): sixty-three; its app.photo_keys_of_removed_contact
+    // (privileged, REVIEWED_DEFINERS; migration 081): sixty-four.
+    expect(r.scanned).toBe(64);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2871,6 +2900,9 @@ const REVIEWED_DEFINERS = [
   // of the chat service, whether the unit of a message is still what it was at the press (d-20261225T140224Z-62).
   "app.contact_photos_erased",
   "app.unit_card_refusal_at_grant",
+  // The photos a removed contact sent, asked before their data is erased (AC-8;
+  // the owner's word of 2026-12-26, d-20261226T005548Z-77).
+  "app.photo_keys_of_removed_contact",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

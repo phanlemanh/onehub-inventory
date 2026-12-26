@@ -661,8 +661,9 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // and row ZL-7's photos of a source, asked for and erased (migration 080: app.photos_by_source, and
     // app.erase_photos_by_source, which no role may call; the owner's word at Gate 1.5,
     // _acceptance/the-can-va-anh-chu-gui/decisions.jsonl d-20261225T001345Z-54): 63 + 2; and its two of migration 081
-    // (contact_photos_erased, by trigger, the same approval; unit_card_refusal_at_grant, d-20261225T140224Z-62): 65 + 2.
-    expect(await checkIdentityRoleNarrow(w)).toBe(67);
+    // (contact_photos_erased, by trigger, the same approval; unit_card_refusal_at_grant, d-20261225T140224Z-62): 65 + 2; and what a removed contact sent,
+    // asked before their data is erased (081: photo_keys_of_removed_contact, d-20261226T005548Z-77): 67 + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(68);
   });
 });
 

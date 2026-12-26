@@ -889,6 +889,9 @@ insert into ham_cho_phep values
   -- app.unit_card_refusal_at_grant, is not here either: only the messaging service may ask it.
   ('app.photos_by_source', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261225T001345Z-54'),
   ('app.contact_photos_erased', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261225T001345Z-54'),
+  -- 081 again: the keys of the photos a removed contact sent, to whoever may erase them, in the session's company only (the
+  -- owner's word of 2026-12-26).
+  ('app.photo_keys_of_removed_contact', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261226T005548Z-77'),
   -- 064_zalo_cua_san.sql (hàng ZL-1): the messaging service, no person and no company, says how its connections are and asks
   -- what to do. They run as quy_hang_messaging, which reads and changes the messaging tables and nothing else; the
   -- company comes from the row; a signed-in session is refused (the owner approved the plan that names them at Gate 1.5,
@@ -3825,6 +3828,16 @@ begin
     'insert into conversation_cards (company_id, entry_id, listing_id, text, mark) values (''00000000-0000-4000-8000-00000000000a'', '
     '''00000000-0000-4000-8000-0000000000e2'', ''00000000-0000-4000-8000-0000000000c2'', ''x'', repeat(''0'', 64))', 'conversation_cards_listing');
 end $$;
+insert into identity.users (id, email, name) values ('00000000-0000-4000-8000-0000000000a9', 'truong-nhom-go@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a9', '[Tên]', '{TeamLead}');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, removed_at, removed_by) values
+  ('00000000-0000-4000-8000-0000000000d9', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000009', '0900000009',
+   '00000000-0000-4000-8000-0000000000a2', now(), '00000000-0000-4000-8000-0000000000a2');
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id, last_in_seq) values
+  ('00000000-0000-4000-8000-0000000000e9', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u9', '00000000-0000-4000-8000-0000000000d9', 1);
+insert into conversation_entries (company_id, conversation_id, kind, body, message_ref, picture_small, picture_large, photo_key) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e9', 'in', 'photo', 'm9', 'https://example.zdn.vn/s', 'https://example.zdn.vn/l', gen_random_uuid());
 set local role quy_hang_app;
 do $$
 declare n int; san text;
@@ -3860,7 +3873,19 @@ begin
     end if;
   end loop;
 
+  -- What a removed contact of A sent (081): A's team lead is told, the same person at B is not, and neither is a session without a company.
+  if exists (select from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9')) then
+    raise exception 'HỎNG the-can-tin-theo-san: sàn B biết ảnh của liên hệ đã gỡ ở sàn A';
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a9', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9');
+  if n <> 1 then raise exception 'HỎNG the-can-tin-theo-san: đối chứng — trưởng nhóm sàn A thấy % ảnh của liên hệ đã gỡ', n; end if;
+
   perform set_config('app.company_id', '', true);
+  if exists (select from app.photo_keys_of_removed_contact('00000000-0000-4000-8000-0000000000d9')) then
+    raise exception 'HỎNG the-can-tin-theo-san: phiên chưa chọn sàn biết ảnh của liên hệ đã gỡ';
+  end if;
   select count(*) into n from conversation_cards;
   if n <> 0 then raise exception 'HỎNG the-can-tin-theo-san: phiên chưa chọn sàn thấy % thẻ', n; end if;
   raise notice 'ok the-can-tin-theo-san — thẻ, dấu và lý do của căn sàn A không tới sàn B, dù cùng một người';

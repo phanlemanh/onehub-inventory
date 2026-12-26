@@ -661,6 +661,9 @@ describe("vai cua dich vu", () => {
       // From 076 on it answers in the session of the person asked about only; at the grant the question is about the task.
       "app.messaging_still_allowed(uuid,uuid,uuid,text,uuid,text)",
       "app.messaging_task_still_stands(uuid)",
+      // Row ZL-7 (migration 081): whether the units of a message are still what they were at the press; nothing, or a reason of a
+      // closed list, never a value (the owner's word of 2026-12-26, the-can-va-anh-chu-gui#d-20261226T005548Z-75).
+      "app.unit_card_refusal_at_grant(uuid,uuid,uuid,uuid)",
       "identity.session_user_id()",
     ]);
   });

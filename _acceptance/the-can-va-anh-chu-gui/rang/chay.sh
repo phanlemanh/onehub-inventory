@@ -115,7 +115,7 @@ case "${1:-}" in
   E8)
     don_vi tests/the-can-anh-don-byte.test.ts $M/photos-http.test.ts $M/ui/person/erase-photos.test.tsx \
       src/modules/contacts/ui/erase-photos.test.tsx src/modules/contacts/ui/erase-dialog.test.tsx tests/anh-can-giao-dien.test.tsx
-    db the-can-anh-nguon the-can-anh-anh the-can-anh-cua the-can-anh-hai-lop
+    db the-can-anh-nguon the-can-anh-anh the-can-anh-cua the-can-anh-hai-lop the-can-anh-da-go
     man xoa
     man hop-xoa
     pha E8

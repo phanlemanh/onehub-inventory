@@ -35,12 +35,8 @@ export const useReadSentPhotos = (): ReadSentPhotos | null => use(ReadContext);
 /** Nobody lends the photos, or the person sent none. */
 export const NO_PHOTOS: SentPhotos = { internal: 0, kept: [] };
 /** What the part says of a list: two lists that say the same are the same to whoever pressed. */
-export const saidOf = ({ internal, kept, unseen }: SentPhotos): string =>
-  JSON.stringify([
-    internal,
-    kept.map(({ photoId, unitCode }) => `${photoId} ${unitCode}`).sort(),
-    !!unseen,
-  ]);
+export const saidOf = ({ internal, kept }: SentPhotos): string =>
+  JSON.stringify([internal, kept.map(({ photoId, unitCode }) => `${photoId} ${unitCode}`).sort()]);
 
 /** `changed`: what is said of a list that is another one than when the erase was pressed. */
 export function ErasePhotos({
@@ -91,12 +87,11 @@ function bodyOf(photos: ShownPhotos, onRetry: () => void): ReactNode {
         </TouchTarget>
       </div>
     );
-  const { internal, kept, unseen } = photos;
-  if (!unseen && internal === 0 && kept.length === 0) return null;
+  const { internal, kept } = photos;
+  if (internal === 0 && kept.length === 0) return null;
   return (
     <>
       <p className="font-medium">{C.title}</p>
-      {unseen ? <p>{C.unseen}</p> : null}
       {internal > 0 ? <p>{C.gone(internal)}</p> : null}
       {kept.length > 0 ? (
         <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">

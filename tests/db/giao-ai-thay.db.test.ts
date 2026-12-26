@@ -829,7 +829,10 @@ describe("dung sau cot", () => {
     const read = (t: string, list: string) => list.split(" ").map((c) => ({ t, c, p: "SELECT" }));
     // The number they gave of themselves is the one 076 adds: `messaging_pointed` reads it here, so that nobody hands it one.
     expect(columns).toEqual([
-      ...read("conversation_entries", "id conversation_id"),
+      // Row ZL-7 (081): the company and the key of a photo, read as its conversation is erased; the right to change the key holds
+      // the row still meanwhile, and nothing changes it (the owner's word of 2026-12-26, the-can-va-anh-chu-gui#d-20261226T005548Z-76).
+      ...read("conversation_entries", "id company_id conversation_id photo_key"),
+      { t: "conversation_entries", c: "photo_key", p: "UPDATE" },
       ...read(
         "conversations",
         "id company_id contact_id earlier_contact_ids assigned_to assigned_at saved_contact claimed_phone",

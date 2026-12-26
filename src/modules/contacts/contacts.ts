@@ -191,11 +191,9 @@ export type ContactRefusal =
 
 /**
  * What erasing a person does to the photos they sent that are in units (row ZL-7): `internal` of them in the Private tab go
- * for good, `kept` in the Public tab stay because their unit is in use. `unseen`: the contact was removed from the book, so
- * what they sent cannot be read, and neither can this list; the erase itself reaches their photos all the same.
+ * for good, `kept` in the Public tab stay because their unit is in use. Of a contact removed from the book just the same.
  */
 export type SentPhotos = {
   internal: number;
   kept: { photoId: string; unitCode: string; href: string; thumb: string }[];
-  unseen?: true;
 };

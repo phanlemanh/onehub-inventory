@@ -878,6 +878,7 @@ actions:
           "function app.erase_contact(uuid, integer, date)",
           "function app.removed_contacts_for_phone(text)",
           "function app.mark_same_number_for_erase(uuid, text, date)",
+          "function app.photo_keys_of_removed_contact(uuid)",
         ]
 
   - name: recordWebVitals

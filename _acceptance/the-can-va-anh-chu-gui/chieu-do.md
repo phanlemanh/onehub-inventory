@@ -109,6 +109,11 @@
 | E8 | thêm | the list says a photo of a removed unit stays | «a photo of a removed unit is said to stay» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E8 | thêm | whoever reads the inbox reads the list | «read by who may not erase» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E8 | thêm | a removed contact is said to have sent none | «said to have none» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E8 | một lớp | the photos of a removed contact, asked from another company: without the company of the contact still blocked | vẫn bị chặn | `tests/db/the-can-anh-da-go.db.test.ts` |
+| E8 | một lớp | the photos of a removed contact, asked from another company: without the company of the conversation still blocked | vẫn bị chặn | `tests/db/the-can-anh-da-go.db.test.ts` |
+| E8 | thêm | the photos of a removed contact, asked from another company: without the company of the contact and the company of the conversation | «photos of a contact of another company» | `tests/db/the-can-anh-da-go.db.test.ts` |
+| E8 | thêm | whoever is signed in reads the photos of a removed contact | «photos of a removed contact, by who may not erase» | `tests/db/the-can-anh-da-go.db.test.ts` |
+| E8 | thêm | the narrow question answers for a contact still in the book | «photos of a contact still in the book» | `tests/db/the-can-anh-da-go.db.test.ts` |
 | E8 | thêm | every photo goes with the unit | «a photo of somebody else goes with the unit» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E8 | thêm | the removal of the unit holds no photo | «the removal of the unit does not wait» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E8 | thêm | the removal of the unit holds only the photos with a mark | «the removal of the unit does not wait» | `tests/db/the-can-anh-nguon.db.test.ts` |

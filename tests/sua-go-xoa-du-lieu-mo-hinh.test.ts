@@ -61,6 +61,8 @@ describe("sua-go-xoa-du-lieu-mo-hinh", () => {
         "function app.erase_contact(uuid, integer, date)",
         "function app.removed_contacts_for_phone(text)",
         "function app.mark_same_number_for_erase(uuid, text, date)",
+        // Row ZL-7: which photos a removed contact sent, asked before the erase (the owner's word of 2026-12-26).
+        "function app.photo_keys_of_removed_contact(uuid)",
       ],
     });
   });

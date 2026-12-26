@@ -36,8 +36,7 @@ và đã có ở: `giao-cua-world`, `giao-san-khac` (Postgres và trình duyệt
 
 ## Đã có sẵn
 
-`bang-quyen` (cửa theo bảng, hàm), `bang-quyen-api`, `dang-nhap` (chủ hàm), `giao-ai-thay` (cột của vai danh tính; ba dòng chờ lời
-chủ kho), `hop-thu.db` (hàm của dịch vụ; một hàm chờ lời chủ kho), `cach-ly.sql`, `permissions.test`, `permission-table.test`,
+`bang-quyen` (cửa theo bảng, hàm), `bang-quyen-api`, `dang-nhap` (chủ hàm), `giao-ai-thay` (cột của vai danh tính; ba dòng chủ kho cho 26/12), `hop-thu.db` (hàm của dịch vụ; một hàm chủ kho cho 26/12), `cach-ly.sql`, `permissions.test`, `permission-table.test`,
 `permitted-action.test`, `vai-man-so-man`.
 
 ## Không thêm, và vì sao

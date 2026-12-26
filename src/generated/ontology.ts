@@ -3058,7 +3058,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase", "GET /api/v1/messaging/contacts/[id]/photos"],
-      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
+      db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)", "function app.photo_keys_of_removed_contact(uuid)"],
     },
   },
   {

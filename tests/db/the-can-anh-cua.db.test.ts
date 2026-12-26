@@ -635,13 +635,10 @@ describe("what an erase takes and leaves, before it is pressed", () => {
     expect((await doors(w, "TL").beforeErase(owner)).body).toEqual(NONE);
   });
 
-  it("a removed contact: the list is not known, and says so; once erased there is none", async () => {
-    const { w, owner } = await four("da_go");
+  it("a removed contact: the same list; once erased there is none", async () => {
+    const { w, owner, said } = await four("da_go");
     await removeContact(w, owner);
-    expect((await doors(w, "TL").beforeErase(owner)).body, "said to have none").toEqual({
-      ...NONE,
-      unseen: true,
-    });
+    expect((await doors(w, "TL").beforeErase(owner)).body, "said to have none").toEqual(said);
     await eraseContact(w, owner);
     expect((await doors(w, "TL").beforeErase(owner)).body).toEqual(NONE);
   });
