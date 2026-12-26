@@ -45,7 +45,8 @@ export interface DetailsEditApi {
    * `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. `project` comes
    * with a change of the project, which is no part of the listing: the one it gives, and the one the page read. `began`
    * is the project the page had read when the edit began, and whether the edit began from one sent from here instead;
-   * absent for a press that is no edit, an undo.
+   * absent for a press that is no edit, an undo. `remade` gives the change again when its turn comes, from what the
+   * listing holds then: an earlier save it counted on may have failed.
    */
   write: (
     id: string,
@@ -53,6 +54,7 @@ export interface DetailsEditApi {
     at: string,
     via?: "record-ready",
     project?: ProjectSent,
+    remade?: (held: Listing) => ListingChange,
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**

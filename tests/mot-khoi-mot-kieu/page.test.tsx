@@ -1085,6 +1085,57 @@ describe("record · an answer that comes late touches only what sent it", () => 
       expect(server.listing(P.HERE)).toMatchObject({ livingArea: 77, listPrice: 4_400_000_000 });
     });
 
+  // The first save is answered once the next one was pressed: what stood in the box at that press is what is saved.
+  for (const [way, go] of Object.entries(again).slice(0, 2)) {
+    for (const status of [0, 500])
+      it(`a unit's edit ${way}, another box saved, then the first ${status}: both boxes are saved`, async () => {
+        const { server, was } = await editingAgain(go);
+        const cost = server.listing(P.HERE).listPrice;
+        await P.typeIn(priceBox(), "4,4 tỷ");
+        await saveEdit();
+        await server.answer(status);
+        await server.answer();
+        expect(area(), "the edit is closed").toBeNull();
+        expect(
+          server.listing(P.HERE),
+          "a box that showed 77 when «Lưu» was pressed was never saved",
+        ).toMatchObject({ livingArea: 77, listPrice: 4_400_000_000 });
+        await act(async () =>
+          (
+            vi.mocked(toast).mock.calls.at(-1)![1] as unknown as { action: { onClick: () => void } }
+          ).action.onClick(),
+        );
+        await server.answer();
+        const kept = server.listing(P.HERE);
+        expect(kept.listPrice).toBe(cost);
+        expect(
+          kept.livingArea === undefined ? "" : String(kept.livingArea).replace(".", ","),
+          "«Hoàn tác» leaves half of what that save changed",
+        ).toBe(was);
+      });
+    it(`a unit's edit ${way}, another box saved, both failed: both stay, and the next «Lưu» sends both`, async () => {
+      const { server } = await editingAgain(go);
+      await P.typeIn(priceBox(), "4,4 tỷ");
+      await saveEdit();
+      await server.answer(500);
+      await server.answer(500);
+      expect(P.slot("record-edit-error")!.textContent).toBe(RECORD_COPY.editFailed("fault"));
+      expect(area().value, "said to be still there, and gone").toBe("77");
+      expect(priceBox().value).toBe("4,4 tỷ");
+      await saveEdit();
+      await server.answer();
+      expect(server.listing(P.HERE)).toMatchObject({ livingArea: 77, listPrice: 4_400_000_000 });
+    });
+    it(`a unit's edit ${way}, another box saved, the first saved: only that box is sent`, async () => {
+      const { server } = await editingAgain(go);
+      await P.typeIn(priceBox(), "4,4 tỷ");
+      await saveEdit();
+      await server.answer();
+      await server.answer();
+      expect(Object.keys(server.sent[1]!.change).sort()).toEqual(["field", "listPrice"]);
+    });
+  }
+
   for (const [way, go] of Object.entries(again).slice(0, 2))
     it(`a unit's edit ${way}, twice, three saves one behind the other: «Hoàn tác» of each puts back what it went over`, async () => {
       const { server, was } = await editingAgain(go);
@@ -1879,6 +1930,22 @@ describe("record · the project of a waiting unit, its edit begun again while a 
         if (read) await readAgain(view, B, 1);
         await undo(-1);
         expect(saw(server, 1)).toEqual(idOf(B));
+      });
+    for (const status of [200, 500])
+      it(`left alone in the next edit, saved with another box, then the first ${status}: the unit has it`, async () => {
+        const { server } = await movedTo(B.name, cancel);
+        await P.typeIn(area(), "77");
+        await save();
+        await server.answer(status);
+        await server.answer();
+        const second = server.sent[1]!.change as { project?: unknown };
+        if (status === 200) expect(Object.keys(second)).not.toContain("project");
+        else {
+          expect(second.project, "the project shown at «Lưu» was never saved").toEqual(idOf(B));
+          expect(saw(server, 1)).toEqual(idOf(A));
+        }
+        await edit();
+        expect(project().value).toBe(B.name);
       });
     it("changed by a colleague meanwhile: said in the edit, and the page is read again", async () => {
       const { server } = await movedTo(B.name, cancel);

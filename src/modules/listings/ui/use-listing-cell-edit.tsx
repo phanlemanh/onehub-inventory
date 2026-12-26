@@ -963,6 +963,7 @@ export function useListingCellEdit({
       at: string,
       via?: "record-ready",
       project?: ProjectSent,
+      remade?: (held: Listing) => ListingChange,
     ) => {
       const sent = { ...change };
       const edit: WaitingEdit = { change, at, unseen: true };
@@ -970,13 +971,21 @@ export function useListingCellEdit({
       // A project saved before the page last read the unit: what it read stands, someone may have changed it since.
       const [oldest] = projects.of(id);
       const behind = oldest && projectRead(id, oldest) ? oldest : undefined;
-      const given = project && projects.add(id, project.gives);
+      const changesProject = () => sent.field === "record" && sent.project !== undefined;
+      let given = project && changesProject() ? projects.add(id, project.gives) : undefined;
       let over: { listing: Listing | undefined; project?: ProjectHeld } | undefined;
       const ready = () => {
         const [last] = projects.of(id);
         const kept = last?.saved !== undefined && last !== behind ? last.value : project?.read;
-        over = { listing: heldOf(id), ...(kept ? { project: kept } : {}) };
-        if (project && sent.field === "record") {
+        const held = heldOf(id);
+        over = { listing: held, ...(kept ? { project: kept } : {}) };
+        if (remade && held) {
+          edit.change = remade(held);
+          Object.assign(sent, edit.change);
+          setSendsTick((n) => n + 1);
+          if (project && !given && changesProject()) given = projects.add(id, project.gives);
+        }
+        if (project && sent.field === "record" && sent.project !== undefined) {
           // What the person saw the unit had: a save of theirs that stands, or what the page read (row NQ-B).
           const { began } = project;
           const theirs = last?.saved !== undefined && (last !== behind || began?.own);

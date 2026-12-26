@@ -245,6 +245,18 @@ function partOf<T extends { field: string }>(change: T): Omit<T, "field"> {
   return rest as Omit<T, "field">;
 }
 
+/** Two changes of one record as one; where both change a value, `over` says it. */
+function joined(under: RecordChange, over: RecordChange): RecordChange {
+  const attributes = { ...under.unitAttributes, ...over.unitAttributes };
+  const details = { ...under.details, ...over.details };
+  return {
+    ...under,
+    ...over,
+    ...(Object.keys(attributes).length > 0 ? { unitAttributes: attributes } : {}),
+    ...(Object.keys(details).length > 0 ? { details } : {}),
+  };
+}
+
 /** A record's edit target as `listing` has it: the values the edit reads from the listing, the unit's own stay. */
 const withListing = (target: RecordEditTarget, listing: Listing): RecordEditTarget => ({
   ...target,
@@ -321,6 +333,8 @@ export function useRecordEdit({
   const [start, setStart] = useState<EditDraft>(() => draftOf(target));
   const [draft, setDraft] = useState<EditDraft>(start);
   const [fromOnWay, setFromOnWay] = useState(false);
+  /** Under an edit begun over saves on their way: what the record held without them, to tell the inputs they fill. */
+  const [under, setUnder] = useState<{ draft: EditDraft; project: ProjectDraft } | null>(null);
   const [projectStart, setProjectStart] = useState<ProjectDraft>(projectNow);
   const [project, setProject] = useState<ProjectDraft>(projectStart);
   /** The project the page had read when this edit began: it may read another one while the edit is open. */
@@ -382,6 +396,7 @@ export function useRecordEdit({
     // Every save this edit started from is answered: a field left as it was shows what is kept, a field typed in stays.
     const kept = draftOf(target);
     setFromOnWay(false);
+    setUnder(null);
     setStart(kept);
     setDraft(untouchedTo(draft, start, kept));
     setProjectStart(projectNow);
@@ -426,7 +441,11 @@ export function useRecordEdit({
    * The one change of the inputs the person changed since the edit state opened; null when none differs. An input
    * left as it was shown is never sent, so a value someone else saved meanwhile is not written back (S4 round 1).
    */
-  const changeOf = (): RecordChange | null => {
+  const changeOf = (
+    target: RecordEditTarget,
+    start: EditDraft,
+    withProject: boolean,
+  ): RecordChange | null => {
     const change: RecordChange = { field: "record" };
     const price = readPrice(draft.listPrice);
     if (draft.listPrice !== start.listPrice && price.ok && price.value !== target.listPrice)
@@ -450,7 +469,7 @@ export function useRecordEdit({
     if (Object.keys(kept).length > 0) change.unitAttributes = kept;
     const details = touchedOnly(detailsChangeOf(target.details, draft), draft, start);
     if (details) change.details = partOf(details);
-    const sent = projectDirty ? projectToSend(project) : null;
+    const sent = withProject ? projectToSend(project) : null;
     if (sent?.ok) change.project = sent.choice ?? null;
     return change.project !== undefined || CHANGE_PARTS.some((p) => change[p] !== undefined)
       ? change
@@ -466,6 +485,7 @@ export function useRecordEdit({
     setStart(fresh);
     setDraft(fresh);
     setFromOnWay(onWay !== undefined);
+    setUnder(onWay ? { draft: draftOf(drawn), project: projectRead.draft } : null);
     setProjectStart(projectNow);
     setProject(projectNow);
     setBegan({ project: projectRead.unit.project, own: fromHere !== undefined });
@@ -493,10 +513,40 @@ export function useRecordEdit({
       document.getElementById(editInputId(wrong))?.focus();
       return;
     }
-    const change = changeOf();
-    if (!change) {
+    const typed = changeOf(target, start, projectDirty);
+    if (!typed) {
       end();
       return;
+    }
+    let change = typed;
+    /** The inputs an earlier save still on its way fills, left as they were: this press takes them for its own. */
+    const counted =
+      under &&
+      ORDER.filter((k) => k !== "project" && draft[k] === start[k] && start[k] !== under.draft[k]);
+    const countsProject =
+      under !== null && projectOpen && !projectDirty && projectChanged(project, under.project);
+    /** The change with the counted inputs the listing does not hold after all: the save that filled them failed. */
+    const remade = (held: Listing): RecordChange => {
+      const now = withListing(target, held);
+      const holds = draftOf(now);
+      const against = { ...draft };
+      for (const k of counted ?? []) if (k !== "project") against[k] = holds[k];
+      const more = changeOf(
+        now,
+        against,
+        countsProject &&
+          projectChanged(project, api.project?.(target.id)?.draft ?? projectRead.draft),
+      );
+      if (more) change = joined(more, typed);
+      return change;
+    };
+    if (under) {
+      // From here on they are changes of this edit: kept typed when it fails, and sent by the next «Lưu».
+      setStart((now) => ({
+        ...now,
+        ...Object.fromEntries((counted ?? []).map((k) => [k, under.draft[k as EditKey]])),
+      }));
+      if (countsProject) setProjectStart(under.project);
     }
     // What the listing held before, for «Hoàn tác»: the record's values, which are the grid's last save when there is one.
     let before = {
@@ -508,6 +558,8 @@ export function useRecordEdit({
       financing: target.details.financing,
       occupantType: target.details.occupantType,
     } as Listing;
+    const said = projectDirty || countsProject ? projectToSend(project) : null;
+    const choice = said?.ok ? (said.choice ?? null) : undefined;
     setBusy(true);
     const still = openings.sent();
     const outcome = await api.write(
@@ -515,13 +567,14 @@ export function useRecordEdit({
       change,
       new Date().toISOString(),
       undefined,
-      change.project === undefined
+      choice === undefined
         ? undefined
         : {
-            gives: { draft: project, unit: { project: change.project } },
+            gives: { draft: project, unit: { project: choice } },
             read: projectRead,
             ...(began ? { began } : {}),
           },
+      under ? remade : undefined,
     );
     if (still()) setBusy(false);
     api.changed();
