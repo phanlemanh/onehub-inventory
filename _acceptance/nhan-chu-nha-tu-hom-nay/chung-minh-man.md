@@ -104,12 +104,12 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |
 | Chờ tải | đạt | tests/e2e/nhan-chu-nha.spec.ts (a record that is not open has no way to the inbox: đang tải thì không có nút) |
-| Trống | đạt | src/modules/messaging/ui/person/open-inbox.test.tsx (one without any has no button: chủ nhà chưa có cuộc trò chuyện thì không có nút) |
+| Trống | đạt | tests/nhan-chu-nha-mo-hop-thu.test.tsx (one without any has no button: chủ nhà chưa có cuộc trò chuyện thì không có nút) |
 | Không có dòng nào khớp | đạt | tests/e2e/nhan-chu-nha.spec.ts (a record that is not open: lọc không ra dòng nào thì không có nút; hồ sơ mà địa chỉ nêu tên vẫn có) |
 | Lỗi | đạt | tests/e2e/nhan-chu-nha.spec.ts (a record that is not open: đọc lỗi thì không có nút) |
-| Một phần hỏng | đạt | src/modules/messaging/ui/person/open-inbox.test.tsx (nothing to say of how they stand: chưa đọc được quan hệ Zalo thì nút vẫn có) |
+| Một phần hỏng | đạt | tests/nhan-chu-nha-mo-hop-thu.test.tsx (nothing to say of how they stand: chưa đọc được quan hệ Zalo thì nút vẫn có) |
 | Chữ dài | không áp | chữ của nút cố định; tên chủ nhà là của phần Chủ nhà, không đổi |
-| Không đủ quyền | đạt | src/modules/messaging/ui/person/open-inbox.test.tsx (another session: không nêu cuộc trò chuyện của người trước); tests/e2e-db/nhan-chu-nha-dung-nguoi.ts (E8: người không đọc được cuộc trò chuyện thì cửa từ chối) |
+| Không đủ quyền | đạt | tests/nhan-chu-nha-mo-hop-thu.test.tsx (another session: không nêu cuộc trò chuyện của người trước); tests/e2e-db/nhan-chu-nha-dung-nguoi.ts (E8: người không đọc được cuộc trò chuyện thì cửa từ chối) |
 | Xung đột khi lưu | không áp | nút chỉ mở trang, không ghi gì |
 | Phiên hết hạn | không áp | nút chỉ mở trang; hết phiên thì khung App Shell đưa tới đăng nhập |
 | Mất mạng khi lưu | không áp | nút chỉ mở trang, không ghi gì; mất mạng lúc mở hồ sơ thì không có nút |

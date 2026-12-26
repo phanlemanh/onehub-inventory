@@ -11,6 +11,10 @@ const root = process.cwd();
 const files = process.env["ZALO_RANG"] ?? "anh.pw.ts";
 // The owner's trial opens a real window: with the browser's own bars it must fit a laptop's screen.
 const height = files === "thu-that.pw.ts" ? 700 : 900;
+// Dot for dot, the same page has to be drawn in the same way. Chrome draws again only what changed and keeps the rest: where
+// the two meet, the corners of a button come out one shade off or not, by chance. `main` was red against itself one time in
+// three (2026-12-26). With the whole drawn at once, 12 of 12 are one picture, on `main` and here.
+const whole = files === "hinh.pw.ts" ? { launchOptions: { args: ["--disable-partial-raster"] } } : {};
 const server = base.webServer as Exclude<typeof base.webServer, unknown[] | undefined>;
 
 export default defineConfig({
@@ -28,7 +32,7 @@ export default defineConfig({
   projects: [
     {
       name: "1440",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height } },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height }, ...whole },
     },
   ],
   webServer: { ...server, cwd: root },

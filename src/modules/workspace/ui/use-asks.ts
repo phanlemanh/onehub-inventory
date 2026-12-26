@@ -4,15 +4,21 @@
 // may write at any time and write again; nothing while the tab is hidden. An answer that fails leaves on the screen what is there.
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
-import type { AskMark, AsksView } from "@/modules/messaging";
-import { useAskDoor, type AskDoor } from "@/modules/messaging/ui";
+import { asking, PRESSES_ASKED, type AskMark, type AsksView } from "@/modules/messaging";
+import { useAskDoor, type AskDoor, type Placed } from "@/modules/messaging/ui";
 
 const EVERY_MS = 15_000;
 /** A message is out of the house in a moment. */
 const SOON_MS = 3_000;
 
-/** A question this tab pressed: its task says how it ended even when the unit is no longer this person's. */
-export type Pressed = { listingId: string; unitCode: string; taskId: string; contactId: string };
+/** After so many readings that do not know a press, a minute of them, it is not on its way any more either. */
+const UNHEARD = 4;
+
+/**
+ * A question this tab pressed: its task says how it ended even when the unit is no longer this person's. When the answer was lost the
+ * task is asked for by the id of the press.
+ */
+export type Pressed = Placed & { listingId: string; unitCode: string };
 type Outcome = { state: "going" | "done" | "not-done" | "unclear"; why?: string };
 
 /** The database says one word for a unit that went and for an owner who left it. */
@@ -47,7 +53,10 @@ class AsksFeed {
   private view: AsksView | null;
   private door: AskDoor | null = null;
   private listeners = new Set<() => void>();
+  /** By the id of the press. */
   private pressed = new Map<string, Pressed>();
+  /** How many readings did not know a press whose answer was lost. */
+  private unheard = new Map<string, number>();
   private live = false;
   private asked = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -121,35 +130,56 @@ class AsksFeed {
     if (!door) return;
     clearTimeout(this.timer);
     const ticket = (this.asked += 1);
-    const answer = await door<AsksView>("/asks");
+    const press = [...this.pressed.values()]
+      .filter(({ taskId }) => taskId === undefined)
+      .map(({ requestId }) => requestId)
+      .slice(-PRESSES_ASKED);
+    const answer = await door<AsksView>(`/asks${asking({ press })}`);
     if (ticket !== this.asked) return;
     if (answer.ok) {
       this.show(answer.body);
-      this.follow(door, answer.body);
+      this.heard(press, answer.body);
+      this.follow(door, answer.body, press);
     }
     this.plan();
   };
 
+  /** What the reading says of the presses it was asked about. One about a unit that is still listed is given up after a while. */
+  private heard(asked: readonly string[], { stored = [], reach }: AsksView) {
+    for (const id of asked) {
+      const press = this.pressed.get(id);
+      const taskId = stored.find(({ requestId }) => requestId === id)?.taskId;
+      if (!press) continue;
+      if (taskId) this.pressed.set(id, { ...press, taskId });
+      else {
+        const times = (this.unheard.get(id) ?? 0) + 1;
+        this.unheard.set(id, times);
+        if (times >= UNHEARD && reach.includes(press.listingId)) this.pressed.delete(id);
+      }
+    }
+  }
+
   /** Of what was pressed here, once nothing is on its way: its task says how it ended, which the mark of another question hides. */
-  private follow(door: AskDoor, view: AsksView) {
+  private follow(door: AskDoor, view: AsksView, asked: readonly string[]) {
     for (const press of this.pressed.values()) {
       const kind = view.marks[press.listingId]?.kind;
-      if (kind === "sending") continue;
-      void this.ending(
-        door,
-        press,
-        kind !== undefined || view.reach.includes(press.listingId),
-        kind,
-      );
+      const listed = kind !== undefined || view.reach.includes(press.listingId);
+      // Nobody knows of it: its unit is there to ask about again, or this reading was not asked about it.
+      const isOpen = press.taskId === undefined && (listed || !asked.includes(press.requestId));
+      if (kind === "sending" || isOpen) continue;
+      void this.ending(door, press, listed, kind);
     }
   }
   private async ending(
     door: AskDoor,
-    { taskId, unitCode, listingId, contactId }: Pressed,
+    { requestId, taskId, unitCode, listingId, contactId }: Pressed,
     listed: boolean,
     mark: AskMark["kind"] | undefined,
   ) {
-    const answer = await door<Outcome>(`/tasks/${taskId}`);
+    // Without a task nothing is stored, and nothing will be once the unit is another's.
+    const answer = taskId
+      ? await door<Outcome>(`/tasks/${taskId}`)
+      : ({ ok: true, body: { state: "not-done" } as Outcome } as const);
     // Somebody who may not be told is asked for no longer; a lost answer, a session that ended, and a task that goes on come with a
     // later turn.
     if (isLost(answer) || (!answer.ok && answer.why === "signed-out")) return;
@@ -172,15 +202,17 @@ class AsksFeed {
               ? "owner-left"
               : "kept";
     // The session is another one by now: how it ended is not theirs to hear.
-    if (this.door !== door || !this.pressed.delete(taskId)) return;
+    if (this.door !== door || (!taskId && stands !== "gone")) return;
+    if (!this.pressed.delete(requestId)) return;
     const end = endOf(answer.ok ? answer.body : null, stands, mark);
     if (end) this.over(unitCode, end);
   }
 
   /** A press just now, shown before it is read back. An answer still on its way was asked for before it. */
-  sent = (listingId: string, mark: AskMark, press?: Pressed | "") => {
+  sent = (listingId: string, mark: AskMark, press: Pressed) => {
     this.asked += 1;
-    if (press) this.pressed.set(press.taskId, press);
+    this.pressed.set(press.requestId, press);
+    this.unheard.delete(press.requestId);
     const view = this.view ?? { zalo: null, reach: [], marks: {} };
     this.show({ ...view, marks: { ...view.marks, [listingId]: mark } });
     this.plan(SOON_MS);

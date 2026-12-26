@@ -122,6 +122,7 @@ const owner = (contact: string, more: Partial<InboxView["owners"][number]> = {})
   name: `[Tên] ${contact}`,
   units: ["S2 03.11"],
   phones: 1,
+  version: 1,
   found: false,
   ...more,
 });
@@ -344,11 +345,13 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     return [INBOX_COPY.held];
   },
   "old-account": async () => {
-    answers["GET /inbox/a"] = talk("a", { block: "old-account", find: { phones: 1 } });
+    answers["GET /inbox/a"] = talk("a", { block: "old-account", find: { phones: 1, version: 1 } });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
     return [
-      blockSentence("old-account", { state: "connected" }, NOW, { find: { phones: 1 } }),
+      blockSentence("old-account", { state: "connected" }, NOW, {
+        find: { phones: 1, version: 1 },
+      }),
       "tin 1",
     ];
   },
@@ -356,7 +359,7 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
   finding: async () => {
     await find({ state: "going" });
     const button = screen.getByRole("button", { name: INBOX_COPY.find });
-    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("aria-disabled"), "can be pressed while it looks").toBe("true");
     return [INBOX_COPY.others, INBOX_COPY.finding];
   },
   "found-silent": async () => {
@@ -384,17 +387,25 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     expect(text()).toContain(INBOX_COPY.dayFull);
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     cleanup();
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed", find: { phones: 1 } });
+    answers["GET /inbox/a"] = talk("a", {
+      block: "number-changed",
+      find: { phones: 1, version: 1 },
+    });
     await open("/inbox/a");
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
     return [INBOX_COPY.dayFull, INBOX_COPY.dayFullTomorrow];
   },
   "number-changed": async () => {
-    answers["GET /inbox/a"] = talk("a", { block: "number-changed", find: { phones: 1 } });
+    answers["GET /inbox/a"] = talk("a", {
+      block: "number-changed",
+      find: { phones: 1, version: 1 },
+    });
     await open("/inbox/a");
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
     return [
-      blockSentence("number-changed", { state: "connected" }, NOW, { find: { phones: 1 } }),
+      blockSentence("number-changed", { state: "connected" }, NOW, {
+        find: { phones: 1, version: 1 },
+      }),
       "tin 1",
     ];
   },
@@ -533,9 +544,10 @@ describe("every state of the approved table", () => {
     }
     // Off only while it does what it was pressed for (row ZL-3): it keeps its place then.
     const off = [...document.querySelectorAll("button:disabled, [aria-disabled=true]")];
-    expect(off.map((button) => button.textContent)).toEqual(
-      id === "finding" ? [INBOX_COPY.find] : [],
-    );
+    expect(
+      off.map((button) => button.textContent),
+      `${id}: a dimmed button`,
+    ).toEqual(id === "finding" ? [INBOX_COPY.find] : []);
   });
 });
 

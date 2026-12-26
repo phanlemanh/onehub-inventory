@@ -184,6 +184,8 @@ const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
   messaging_confirm: "quy_hang_messaging",
   // Row ZL-5 (migration 078).
   messaging_may_send: "quy_hang_messaging",
+  // Row ZL-5 (a file 079 of its own): what became of one's own presses.
+  messaging_stored: "quy_hang_messaging",
 };
 
 async function checkIdentityRoleNarrow(w: World): Promise<number> {

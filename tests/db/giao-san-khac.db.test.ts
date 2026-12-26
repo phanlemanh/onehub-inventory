@@ -38,7 +38,10 @@ const OPEN_FUNCTIONS = [
 ].flatMap(([, list]) => [...list!.matchAll(/app\.(\w+)\(/g)].map(([, name]) => name!));
 
 let w: World;
-let ids: Record<"conversation" | "owner" | "listing" | "unknown" | "number" | "line", string>;
+let ids: Record<
+  "conversation" | "owner" | "listing" | "unknown" | "number" | "line" | "press",
+  string
+>;
 /** Everything of this brokerage that must not come out. */
 let secrets: string[];
 
@@ -91,7 +94,12 @@ beforeAll(async () => {
     "insert into conversation_viewers (company_id, conversation_id, user_id) values ($1, $2, $3)",
     [w.A, conversation, w.id.LA],
   );
-  ids = { conversation, owner, listing, unknown, number, line };
+  const { press } = await one<{ press: string }>(
+    w,
+    "select request_id::text as press from messaging_tasks where company_id = $1 limit 1",
+    [w.A],
+  );
+  ids = { conversation, owner, listing, unknown, number, line, press };
   secrets = [
     conversation,
     owner,
@@ -327,6 +335,8 @@ describe("tung ham", () => {
       () => [ids.conversation, ids.listing],
       [{ r: "unit-moved" }],
     ],
+    // Its presses are asked for one by one in nhan-chu-nha-cua.db.test.ts, by their own ids.
+    messaging_stored: ["select * from app.messaging_stored($1)", () => [[ids.press]], []],
     conversation_lock: [
       "select app.conversation_lock($1) as r",
       () => [ids.conversation],

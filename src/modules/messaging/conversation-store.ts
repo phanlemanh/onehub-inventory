@@ -210,11 +210,12 @@ export async function readInbox(
       .sort((a, b) => b.lastAt.localeCompare(a.lastAt) || a.id.localeCompare(b.id)),
     ...(looksEverybodyUp && { everyOwner: asksEverybody && !every ? "unread" : every !== null }),
     owners: owners
-      .map(({ id, name, phones }) => ({
+      .map(({ id, name, phones, version }) => ({
         contactId: id,
         name,
         units: units.get(id) ?? [],
         phones,
+        ...(state.lookup && { version }),
         found: found.has(id),
         ...(isSilent.has(id) && zalo?.relations?.[id] && { relation: zalo.relations[id] }),
       }))
@@ -368,9 +369,16 @@ async function mayLookUp(client: DbClient, contactId: string | null): Promise<bo
 }
 
 /** How many numbers of the owner the person of the session may look up; null when it is not theirs to do. */
-async function lookupOf(client: DbClient, contactId: string): Promise<{ phones: number } | null> {
+async function lookupOf(
+  client: DbClient,
+  contactId: string,
+): Promise<ConversationView["find"] | null> {
   if (!(await mayLookUp(client, contactId))) return null;
-  return { phones: (await readContactPhones(client, contactId)).length };
+  const [owner] = await readContactBriefs(client, [contactId]);
+  return {
+    phones: (await readContactPhones(client, contactId)).length,
+    version: owner?.version ?? 0,
+  };
 }
 
 async function readEntry(client: DbClient, where: string, values: unknown[]) {
@@ -409,6 +417,31 @@ export async function placeMessage(
     conversationId,
   ]);
   return entry ? { entry, taskId: placed.taskId } : "conflict";
+}
+
+/**
+ * What became of presses of this person whose answers were lost: those that are stored, with their tasks. Only read: nothing is placed.
+ * The message comes with it while this person can read it.
+ */
+export async function readStored(
+  client: DbClient,
+  requestIds: readonly string[],
+): Promise<{ requestId: string; taskId: string; entry: EntryView | null }[]> {
+  const { rows } = await client.query(
+    `select request_id::text as "requestId", task_id::text as "taskId", entry_id::text as "entryId"
+       from app.messaging_stored($1::uuid[])`,
+    [requestIds],
+  );
+  const stored = rows as { requestId: string; taskId: string; entryId: string | null }[];
+  const { rows: written } = await client.query(
+    `select ${ENTRY} from conversation_entries e where e.id = any ($1::uuid[])`,
+    [stored.map(({ entryId }) => entryId)],
+  );
+  const entries = await entryViews(client, written as EntryRow[]);
+  return stored.map(({ entryId, ...press }) => ({
+    ...press,
+    entry: entries.find(({ id }) => id === entryId) ?? null,
+  }));
 }
 
 export async function sendMessage(

@@ -115,7 +115,7 @@ import {
   type ContactWrite,
   type ContactsDoor,
 } from "./contacts-door";
-import { tellEdited, usePersonSlots, type PersonSlots, type SlotPerson } from "./person-slots";
+import { usePersonSlots, useTellDrawn, type PersonSlots, type SlotPerson } from "./person-slots";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -1209,11 +1209,8 @@ export function ContactsGrid({
   const eraseWords =
     w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
   const editNext = useRef<string | null>(null);
-  const refresh = () => {
-    const now = door.rows();
-    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));
-    setContacts(now);
-  };
+  const refresh = () => setContacts(door.rows());
+  useTellDrawn(contacts, drawnOf, true);
   const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
   // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
   const [match, setMatch] = useState<{ typed: string; id: string } | null>(null);

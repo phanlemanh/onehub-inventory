@@ -66,6 +66,34 @@ export const BREAKS = [
   },
   {
     of: "E1",
+    name: "what a lookup came to outlives an edit of the owner",
+    want: "what an old number came to stands under a new one",
+    edits: [[`${UI}/lookup.tsx`, "if (version === undefined || kept.version", "if (true || kept.version"]],
+    check: [`${UI}/conversation-list.test.tsx`, "the second number of somebody found already"],
+  },
+  {
+    of: "E1",
+    name: "what a lookup came to outlives the account it was made on",
+    want: "the answer of another account stands",
+    edits: [[`${UI}/lookup.tsx`, "isGone(was.get(contactId), relation) && ", "false && "]],
+    check: [`${UI}/conversation-list.test.tsx`, "the brokerage connects another account"],
+  },
+  {
+    of: "E1",
+    name: "the list tells an edit to somebody who may not look the owner up",
+    want: "told of an edit without the right to look up",
+    edits: [["src/modules/messaging/conversation-store.ts", "...(state.lookup && { version }),", "version,"]],
+    check: ["tests/db/giao-man.db.test.ts", "gives no lookup: the owner is listed"],
+  },
+  {
+    of: "E1",
+    name: "the conversation tells an edit to somebody who may not look the owner up",
+    want: "learns that the owner was edited",
+    edits: [["src/modules/messaging/conversation-store.ts", "  if (!(await mayLookUp(client, contactId))) return null;\n  const [owner]", "  const [owner]"]],
+    check: ["tests/db/giao-man.db.test.ts", "another version after every edit of the owner"],
+  },
+  {
+    of: "E1",
     name: "«Chưa giao» asks for an empty assignment",
     want: "a conversation with its keeper stands in unassigned",
     edits: [
@@ -588,6 +616,13 @@ export const BREAKS = [
     want: "the light stays on a name that is wheeled away",
     edits: [[BOX, "if (isStill && !rolled.current)", "if (isStill)"]],
     check: [BOX_TEST, "the names are wheeled away under a mouse"],
+  },
+  {
+    of: "E4",
+    name: "a browser that says only which name the mouse came over leaves the light behind",
+    want: "the light stays on a name that is wheeled away",
+    edits: [[BOX, "                if (rolled.current)\n                  currentTarget", "                if (false)\n                  currentTarget"]],
+    check: [BOX_TEST, "the browser says only that the mouse is on another"],
   },
   {
     of: "E4",
@@ -1156,6 +1191,20 @@ export const BREAKS = [
     want: "the press that put the units away sent the message",
     edits: [["src/components/candidate/second-press.ts", "last !== null &&", "last !== null && at < 0 &&"]],
     check: [`${UI}/inbox-screen.test.tsx`, "the units put away"],
+  },
+  {
+    of: "E11",
+    name: "the button stays bright while it looks",
+    want: "can be pressed while it looks",
+    edits: [[`${UI}/lookup.tsx`, "disabled={search.busy}", "disabled={false}"]],
+    check: [`${UI}/inbox-screen.test.tsx`, /approved table.*finding$/],
+  },
+  {
+    of: "E11",
+    name: "the button stays off when the lookup has ended",
+    want: "not-found: a dimmed button",
+    edits: [[`${UI}/lookup.tsx`, "disabled={search.busy}", "disabled={search.busy || search.end !== undefined}"]],
+    check: [`${UI}/inbox-screen.test.tsx`, /approved table.*not-found$/],
   },
   {
     of: "E11",

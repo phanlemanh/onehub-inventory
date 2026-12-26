@@ -29,7 +29,7 @@ import {
   type Talk,
 } from "./ask";
 import type { ChannelState, SendBlock } from "./conversation";
-import { placeMessage, readConversation, type Written } from "./conversation-store";
+import { placeMessage, readConversation, readStored, type Written } from "./conversation-store";
 import { readTalksOf, zaloPeopleOf } from "./relation-store";
 import { readInboxState, type InboxState, type PlaceRefusal } from "./tasks";
 
@@ -140,7 +140,16 @@ async function readRounds(
   return rounds;
 }
 
-export async function readAsks(client: DbClient): Promise<AsksView | "forbidden" | "not-found"> {
+/** Presses whose answers were lost; without one nothing is asked of the database. */
+type Lost = { press?: string[] | undefined };
+async function storedOf(client: DbClient, { press = [] }: Lost) {
+  return press.length > 0 ? { stored: await readStored(client, press) } : {};
+}
+
+export async function readAsks(
+  client: DbClient,
+  lost: Lost = {},
+): Promise<AsksView | "forbidden" | "not-found"> {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const state = await readInboxState(client);
   if (!state) return "forbidden";
@@ -174,6 +183,7 @@ export async function readAsks(client: DbClient): Promise<AsksView | "forbidden"
       .filter((unit) => unit.ownerContactIds.some((id) => numbered.has(id)))
       .map((unit) => unit.listingId),
     marks,
+    ...(await storedOf(client, lost)),
   };
 }
 
@@ -222,7 +232,7 @@ async function maySend(
 export async function readAsk(
   client: DbClient,
   listingId: string,
-  { owner }: { owner?: string },
+  { owner, press }: { owner?: string | undefined } & Lost,
 ): Promise<AskView | NotOwner | "forbidden" | "not-found"> {
   if (!hasToday(await rolesOf(client))) return "not-found";
   const state = await readInboxState(client);
@@ -294,6 +304,7 @@ export async function readAsk(
     ),
     ...(failed && text && { last: { text, ...failed } }),
     zalo: await zaloPeopleOf(client, state, [contactId]),
+    ...(await storedOf(client, { press })),
   };
 }
 

@@ -23,7 +23,7 @@ tep() {
     E7) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua|khong-di" ;;
     E8) echo "|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-khoa giao-guong bang-quyen bang-quyen-api|dung-nguoi" ;;
     E9) echo "tests/nhan-chu-nha-nhat-ky.test.ts|nhan-chu-nha-cua nhan-chu-nha-khoa|noi-bo" ;;
-    E10) echo "$M/ui/inbox/next-task.test.tsx $M/ui/person/open-inbox.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa nhan-chu-nha-gat-ra ket-ban-api|viec-ke" ;;
+    E10) echo "$M/ui/inbox/next-task.test.tsx tests/nhan-chu-nha-mo-hop-thu.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa nhan-chu-nha-gat-ra ket-ban-api|viec-ke" ;;
     E11) echo "tests/nhan-chu-nha-bang.test.ts||" ;;
     E12) echo "tests/nhan-chu-nha-thu-that.test.ts||" ;;
   esac

@@ -195,14 +195,22 @@ const CELLS: Cell[] = [
     "the number changed, nothing was ever said",
     view(
       { ...NEVER, known: "number-changed" },
-      { talk: { block: "number-changed", closed: "number-changed", find: { phones: 1 } } },
+      {
+        talk: {
+          block: "number-changed",
+          closed: "number-changed",
+          find: { phones: 1, version: 1 },
+        },
+      },
     ),
     ["Số của chủ nhà đã đổi."],
     [LOOK],
   ],
   [
     "the brokerage changed its number",
-    view(NEVER, { talk: { block: "old-account", closed: "old-account", find: { phones: 1 } } }),
+    view(NEVER, {
+      talk: { block: "old-account", closed: "old-account", find: { phones: 1, version: 1 } },
+    }),
     ["Cuộc này thuộc số Zalo trước của sàn. Gọi chủ nhà, hoặc tìm lại trên Zalo."],
     [LOOK],
   ],
@@ -591,7 +599,7 @@ describe("a conversation that is closed", () => {
     { ...NEVER, known: "number-changed" },
     {
       talk: {
-        ...{ block: "number-changed", closed: "number-changed", find: { phones: 1 } },
+        ...{ block: "number-changed", closed: "number-changed", find: { phones: 1, version: 1 } },
         entries: [{ id: "e1", seq: 1, kind: "in", body: "text", text: "Còn em nhé", wroteAt: NOW }],
       },
     },
@@ -645,5 +653,54 @@ describe("a conversation that is closed", () => {
     await open(merged("merged-no-number"));
     expect(drawer().textContent).toContain("Thêm số của chủ nhà rồi tìm trên Zalo.");
     expect(buttons()).toEqual([]);
+  });
+
+  describe("looked up and nobody was found, and then a colleague writes another number", () => {
+    const NOBODY = "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.";
+    const lookedAt = async (before: AskView, after: AskView) => {
+      doors.answers["POST /find"] = { taskId: "t-7" };
+      doors.answers["GET /tasks/t-7"] = { state: "done", why: "not-found" };
+      await open(before);
+      await click(LOOK);
+      answer(after);
+      await pass(6_000);
+      expect(drawer().textContent, "what the lookup came to is not said").toContain(NOBODY);
+    };
+    const edited = async (now: AskView) => {
+      answer(now);
+      await pass(3_000);
+      expect(drawer().textContent, "said of the number before").not.toContain(NOBODY);
+      expect(buttons(), "the new number cannot be looked up").toContain(LOOK);
+    };
+
+    it("the conversation closed because the number had changed", async () => {
+      const at = (version: number) => ({
+        ...CHANGED,
+        talk: { ...CHANGED.talk, find: { phones: 1, version } },
+      });
+      await lookedAt(at(1), at(1));
+      await edited(at(2));
+    });
+
+    it("a locked conversation: a number may be looked up again", async () => {
+      const locked = (find?: "mine") =>
+        view(person("friend"), {
+          talk: { block: "locked", lock: { why: "merged", ...(find && { find }) } },
+        });
+      await lookedAt(locked("mine"), locked("mine"));
+      // Every number was looked up: nothing is left to look for, until there is another one.
+      answer(locked());
+      await pass(3_000);
+      await edited(locked("mine"));
+    });
+
+    it("an owner there is no conversation with", async () => {
+      const none = { ...NEVER, known: "not-found" as const };
+      doors.answers["POST /lookups/contact"] = { taskId: "t-9" };
+      doors.answers["GET /lookups/t-9"] = { state: "ended", why: "not-found" };
+      doors.answers["GET /relations/o-1"] = { offer: view(none).zalo!.offer, relation: none };
+      await lookedAt(view(NEVER), view(none));
+      await edited(view(NEVER));
+    });
   });
 });

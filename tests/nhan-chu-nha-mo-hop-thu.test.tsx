@@ -19,10 +19,10 @@ import {
 } from "@/modules/contacts/ui";
 import { SessionRoles } from "@/modules/identity/ui";
 
-import type { ZaloPeople as Read } from "../../relation";
-import { InboxDrafts } from "../inbox/drafts";
-import { doors, NEVER, OFFER, view, type Answers } from "./fixture";
-import { ZaloPeople } from "./people";
+import type { ZaloPeople as Read } from "@/modules/messaging/relation";
+import { InboxDrafts } from "@/modules/messaging/ui/inbox/drafts";
+import { doors, NEVER, OFFER, view, type Answers } from "@/modules/messaging/ui/person/fixture";
+import { ZaloPeople } from "@/modules/messaging/ui/person/people";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: () => {} }) }));

@@ -83,6 +83,23 @@ export class Drafts {
     const presses = this.presses.get(key);
     presses?.forEach((press, words) => press.going || presses.delete(words));
   }
+  /** The presses that nobody knows to be stored, of the boxes whose conversations begin so: the ones pressed last. */
+  lost(pane: Place, start: string, most: number) {
+    const boxes = [...this.presses].filter(([key]) => key.startsWith(boxOf(start, pane)));
+    return boxes
+      .flatMap(([key, presses]) =>
+        [...presses]
+          .filter(([, press]) => !press.going)
+          .map(([text, { id }]) => ({ id, text, conversationId: key.slice(pane.length + 1) })),
+      )
+      .slice(-most);
+  }
+  /** It is known by now what became of a press that was lost: the same words are another message from here on. */
+  learned(id: string) {
+    for (const presses of this.presses.values())
+      for (const [text, press] of presses) if (press.id === id) presses.delete(text);
+    this.changed();
+  }
   private changed() {
     this.changes += 1;
     for (const listener of this.listeners) listener();
@@ -132,6 +149,8 @@ export class Drafts {
     this.opened.set(key, text);
     this.put(key, text);
   }
+  /** These words went out, and nobody knows whether they are stored. */
+  isUnsure = (conversationId: string, pane: Place) => this.unsure(boxOf(conversationId, pane));
   private unsure = (key: string) =>
     this.doubted.get(key) === this.read(key) ||
     [this.read(key), this.read(key).trim()].some((sent) => this.presses.get(key)?.has(sent));
@@ -266,6 +285,13 @@ export function useLeftDrafts() {
   const drafts = useDrafts();
   useSyncExternalStore(drafts.subscribe, drafts.version, drafts.version);
   return drafts.left();
+}
+
+/** Whether what stands in this box went out and nobody knows whether it is stored. */
+export function useUnsure(conversationId: string, pane: Place): boolean {
+  const drafts = useDrafts();
+  const read = () => drafts.isUnsure(conversationId, pane);
+  return useSyncExternalStore(drafts.subscribe, read, read);
 }
 
 export function useDraft(

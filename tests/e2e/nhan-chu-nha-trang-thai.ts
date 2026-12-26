@@ -35,7 +35,7 @@ const silent = (state: string, talk: Change["talk"] = {}): AskView =>
     talk: { entries: [], block: "never-wrote", ...talk },
   });
 const locked = (lock: NonNullable<AskView["talk"]["lock"]>, find = false): AskView =>
-  askView({ talk: { block: "locked", lock, ...(find && { find: { phones: 1 } }) } });
+  askView({ talk: { block: "locked", lock, ...(find && { find: { phones: 1, version: 1 } }) } });
 const LOST = { state: "lost", since: ago(48) } as const;
 const EXPIRED: AskView["channel"] = { state: "expired", admins: ["[Tên]"] };
 const SCAN = "Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.";
@@ -133,7 +133,7 @@ export const DRAWER: Record<string, AskState> = {
   "number-changed": {
     row: "ST-today-nhan-so-vua-doi",
     view: askView({
-      talk: { block: "number-changed", closed: "number-changed", find: { phones: 1 } },
+      talk: { block: "number-changed", closed: "number-changed", find: { phones: 1, version: 1 } },
     }),
     says: [LAST, "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi gửi."],
     buttons: [LOOK],
@@ -141,7 +141,9 @@ export const DRAWER: Record<string, AskState> = {
   },
   "old-account": {
     row: "ST-today-nhan-san-doi-so",
-    view: askView({ talk: { block: "old-account", closed: "old-account", find: { phones: 1 } } }),
+    view: askView({
+      talk: { block: "old-account", closed: "old-account", find: { phones: 1, version: 1 } },
+    }),
     // The inbox's own sentence for the same thing (row ZL-2), which is newer than the table's.
     says: [LAST, "Cuộc này thuộc số Zalo trước của sàn. Gọi chủ nhà, hoặc tìm lại trên Zalo."],
     buttons: [LOOK],

@@ -407,11 +407,6 @@ describe("reading somebody unknown", () => {
     expect(came.map(([, line]) => [line["zalo_user"], line["contact_id"]])).toEqual([
       ["u-khac", contact],
     ]);
-    const isNew = came.map(([key]) => `${key} is new`);
-    expect(changed(before, after), "more changed than the line that says so").toEqual([
-      "conversations.claimed_result",
-      ...isNew,
-    ]);
     expect(
       await rows(
         w,
@@ -420,6 +415,11 @@ describe("reading somebody unknown", () => {
       ),
       "lookup deleted messages",
     ).not.toEqual([]);
+    const isNew = came.map(([key]) => `${key} is new`);
+    expect(changed(before, after), "more changed than the line that says so").toEqual([
+      "conversations.claimed_result",
+      ...isNew,
+    ]);
     expect(await read(w, F, id)).toMatchObject({
       name: "[Tên] Người lạ",
       sender: { saved: true, claim: "someone-else" },

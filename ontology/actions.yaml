@@ -976,6 +976,7 @@ actions:
           "function app.messaging_may_send(uuid, uuid)",
           "table owner_reply_records select",
           "table owner_reply_switches select",
+          "function app.messaging_stored(uuid[])",
         ]
 
   - name: sendMessage

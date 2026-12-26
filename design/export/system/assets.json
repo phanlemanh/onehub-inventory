@@ -1,5 +1,5 @@
 {
-  "$description": "Written from the design ledgers at d2f89cb1b06c. Do not change it here: change a ledger, then write it again with make design-exports.",
+  "$description": "Written from the design ledgers at 1ca9c7bc07d6. Do not change it here: change a ledger, then write it again with make design-exports.",
   "typefaces": [
     {
       "key": "sans",
@@ -14,6 +14,13 @@
       "family": "Inter",
       "loaded_by": "the font loader in src/app/layout.tsx",
       "hosted": "google"
+    },
+    {
+      "key": "mono",
+      "variable": "--font-mono",
+      "family": "ui-monospace",
+      "loaded_by": null,
+      "hosted": null
     }
   ],
   "fonts": []

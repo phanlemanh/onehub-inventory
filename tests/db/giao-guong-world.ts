@@ -367,6 +367,8 @@ export function probesOf(
     requests: Record<string, string>;
     /** Messages that ask about a unit (row ZL-5). */
     questions: Record<string, string>;
+    /** The presses LA made for them. */
+    presses: Record<string, string>;
   },
 ): Probe[] {
   const both = (all: Record<string, string>) =>
@@ -597,6 +599,8 @@ export function probesOf(
       for (const [c, id] of both(has.contacts))
         acts(`ties ${name} to ${c}`, who, "select app.messaging_link_found($1, $2) as r", task, id);
     }
+    for (const [name, press] of both(has.presses))
+      asks(`stored ${name}`, who, "select * from app.messaging_stored($1)", [press]);
     for (const [name, talk] of both(has.talks)) {
       asks(`card ${name}`, who, "select app.messaging_call_card($1) as r", talk);
       for (const kind of ["send-text", "find-user", "ask-friend"])

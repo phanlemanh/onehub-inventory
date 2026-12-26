@@ -17,7 +17,7 @@ const ROW = "tests/nhan-chu-nha-hom-nay.test.tsx";
 const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
 const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
 const NEXT = "src/modules/messaging/ui/inbox/next-task.test.tsx";
-const OPEN_INBOX = "src/modules/messaging/ui/person/open-inbox.test.tsx";
+const OPEN_INBOX = "tests/nhan-chu-nha-mo-hop-thu.test.tsx";
 const SENTENCE = "tests/nhan-chu-nha-cau-san.test.ts";
 /** The browser suite on the sample company; a break of it also names the size it is seen at. */
 const SAMPLE = "tests/e2e/nhan-chu-nha.spec.ts";
@@ -184,6 +184,27 @@ export const BREAKS = [
     want: "a box for a closed conversation",
     edits: [[`${ASK}/ask-body.tsx`, "  if (!talk.waits) return null;\n", ""]],
     check: [NOT_YET, "a conversation that is closed besides has no box"],
+  },
+  {
+    of: "E2",
+    name: "what a lookup came to stays with a number that changed",
+    want: "said of the number before",
+    edits: [[`${INBOX}/closed.tsx`, "lookups.of(view.contactId, view.find?.version)", "lookups.of(view.contactId)"]],
+    check: [NOT_YET, "the conversation closed because the number had changed"],
+  },
+  {
+    of: "E2",
+    name: "what a lookup came to stays with a lock that has another number",
+    want: "said of the number before",
+    edits: [[`${ASK}/ask-body.tsx`, "if (asksAgain) outdated(key);", ""]],
+    check: [NOT_YET, "a locked conversation: a number may be looked up again"],
+  },
+  {
+    of: "E2",
+    name: "what a lookup came to stays with an owner there is no conversation with",
+    want: "said of the number before",
+    edits: [["src/modules/messaging/ui/person/use-people.ts", "if (isGone(before?.[id], relations?.[id])) this.leave(id);", ""]],
+    check: [NOT_YET, "an owner there is no conversation with"],
   },
   {
     of: "E3",
@@ -445,6 +466,62 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "«Gửi lại» still carries the press whose message did not go",
+    want: "it is known by now",
+    edits: [[`${INBOX}/drafts.tsx`, "if (press.id === id) presses.delete(text);", ""]],
+    check: [DRAWER, "«Gửi lại» is another message, and goes"],
+  },
+  {
+    of: "E7",
+    name: "the drawer goes on saying that nobody knows",
+    want: "it is known by now",
+    edits: [[`${INBOX}/write-box.tsx`, "(!ask || unsure || !last.unsure)", "last"]],
+    check: [DRAWER, "«Gửi lại» is another message, and goes"],
+  },
+  {
+    of: "E7",
+    name: "an old message that did not go closes the drawer",
+    want: "closed as though it went",
+    edits: [[`${ASK}/use-ask.ts`, "if (press.again && wentNot(answer.body)) {", "if (false) {"]],
+    check: [DRAWER, "pressed before anybody could tell it was refused"],
+  },
+  {
+    of: "E7",
+    name: "the words of a message that went stay in the box",
+    want: "it would go a second time",
+    edits: [[`${ASK}/use-ask.ts`, "if (!wentNot(heard)) drafts.sent(conversationId, \"ask\", text);", ""]],
+    check: [DRAWER, "the words leave the box, nobody is told that nobody knows"],
+  },
+  {
+    of: "E7",
+    name: "Today does not take in what became of a press whose answer was lost",
+    want: "told that a message that went did not",
+    edits: [["src/modules/workspace/ui/use-asks.ts", "if (taskId) this.pressed.set(id, { ...press, taskId });", "if (taskId) void 0;"]],
+    check: [DRAWER, "stored, and it went: nobody is told that it did not"],
+  },
+  {
+    of: "E7",
+    name: "a press the reading was not asked about is given up with its unit",
+    want: "told of a press nobody had asked about",
+    edits: [["src/modules/workspace/ui/use-asks.ts", "(listed || !asked.includes(press.requestId))", "listed"]],
+    check: [DRAWER, "a reading asks about eight"],
+  },
+  {
+    of: "E7",
+    name: "a press is read by a colleague too",
+    want: "a colleague hears of it",
+    edits: [[fn("messaging_stored"), "     and t.requested_by = identity.session_user_id()\n", ""]],
+    check: [DOORS, "a press whose answer was lost"],
+  },
+  {
+    of: "E7",
+    name: "a press is read from another brokerage",
+    want: "it crosses to another brokerage",
+    edits: [[fn("messaging_stored"), "t.company_id = app.current_company_id()", "true"]],
+    check: [DOORS, "a press whose answer was lost"],
+  },
+  {
+    of: "E7",
     name: "without a reason, the page does not look whether the unit went",
     want: "not told that the unit went",
     edits: [["src/modules/workspace/ui/use-asks.ts", ': stands === "gone" || stands === "owner-left";', ": false;"]],
@@ -514,6 +591,20 @@ export const BREAKS = [
     want: "a loss was called a refusal",
     edits: [[`${INBOX}/press.ts`, "const lost = press.again || nobodyKnows(answer);", "const lost = nobodyKnows(answer);"]],
     check: [DRAWER, "an answer that was lost, then the session ends"],
+  },
+  {
+    of: "E8",
+    name: "somebody of the other brokerage counts among those who stand at an owner",
+    want: "somebody of B casts doubt here",
+    edits: [[fn("messaging_unsure"), "j.company_id = v_talk.company_id and j.contact_id = v_here", "j.contact_id = v_here"]],
+    check: [db("giao-guong"), "casts no doubt on whoever stands here"],
+  },
+  {
+    of: "E8",
+    name: "whoever stands at any owner counts among those who stand at this one",
+    want: "nobody else stands at this owner",
+    edits: [[fn("messaging_unsure"), "j.company_id = v_talk.company_id and j.contact_id = v_here", "j.company_id = v_talk.company_id"]],
+    check: [db("giao-guong"), "casts no doubt on whoever stands here"],
   },
   {
     of: "E8",
