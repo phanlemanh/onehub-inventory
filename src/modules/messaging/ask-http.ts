@@ -2,6 +2,7 @@
 // body; ask-store asks for the role and the unit, and the database asks again at the press. No answer holds a number.
 import { z } from "zod";
 
+import { PRESSES_ASKED } from "./ask";
 import { readAsk, readAsks, readNextTasks, readTalks, sendAsk } from "./ask-store";
 import {
   Id,
@@ -23,14 +24,24 @@ export type AskHandlers = {
   talks(req: Request): Promise<Response>;
 };
 
-const Owner = z.strictObject({ owner: Id.optional() });
+/** Presses of whoever asks whose answers were lost: only what became of them is read. */
+const Lost = z.object({
+  press: z
+    .string()
+    .transform((ids) => ids.split(","))
+    .pipe(z.array(Id).max(PRESSES_ASKED))
+    .optional(),
+});
+const Owner = Lost.extend({ owner: Id.optional() }).strict();
 /** One owner and one text: a second receiver or a second unit is an unknown field. */
 const Asked = Written.extend({ contactId: Id });
 const Beside = z.union([z.strictObject({ listing: Id }), z.strictObject({ contact: Id })]);
 
 export function createAskHandlers(deps: InboxDeps): AskHandlers {
   const handler = personDoor(deps, "ask");
-  const list = handler("viewConversations", nothing, Nothing, (client) => readAsks(client));
+  const list = handler("viewConversations", query, Lost, (client, _id, lost) =>
+    readAsks(client, lost),
+  );
   const tasks = handler("viewConversations", nothing, Nothing, (client, _id, _body, who) =>
     readNextTasks(client, who.userId, new Date()),
   );

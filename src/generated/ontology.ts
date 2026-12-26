@@ -3127,7 +3127,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]", "GET /api/v1/messaging/conversations/[id]", "POST /api/v1/messaging/conversations/[id]/here", "GET /api/v1/messaging/asks", "GET /api/v1/messaging/asks/[listing]", "GET /api/v1/messaging/next-tasks", "GET /api/v1/messaging/talks"],
-      db: ["table conversations select", "table conversation_entries select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)", "function app.messaging_may_send(uuid, uuid)"],
+      db: ["table conversations select", "table conversation_entries select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)", "function app.messaging_may_send(uuid, uuid)", "function app.messaging_stored(uuid[])"],
     },
   },
   {

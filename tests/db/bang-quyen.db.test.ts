@@ -86,7 +86,9 @@ type Seen = "company" | "own" | null;
 // Migration 075: whom a conversation is given to, by whom, who has it open, and the names and units beside it,
 // 5 doors × 4 roles — 20.
 // Row ZL-5 (migration 078): what a press of send would be refused for right now, 1 door × 4 roles — 4.
-const DB_CELLS = 820; // row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row ZL-5 (migration 079): what became of a press of one's own whose answer was lost, function app.messaging_stored(uuid[]) of
+// viewConversations × ListAgent (own), BuyerAgent (none), TeamLead (company), CompanyAdmin (company) — 4.
+const DB_CELLS = 824; // row ZL-3: + 4 + 20, + 16 (the four functions of migration 076 × 4 roles); row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -824,6 +826,12 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
       // Row ZL-5: they wrote, so whoever may send is told nothing stands in the way.
       case "function app.messaging_may_send(uuid, uuid)":
         return (await answer(c, "app.messaging_may_send($1)", [conversationId])) === null ? 1 : 0;
+      // Row ZL-5: a press of one's own is found again. The function asks who pressed; it is the press that a role is refused.
+      case "function app.messaging_stored(uuid[])": {
+        const requestId = crypto.randomUUID();
+        await place(c, { kind: "send-text", conversationId, text: "Chào", requestId });
+        return (await c.query("select * from app.messaging_stored($1)", [[requestId]])).rowCount!;
+      }
       // They stand at an owner already, so whoever may save a sender is told that there is nothing to save here.
       case "function app.messaging_claim(uuid, text, uuid)":
         return (await answer(c, "app.messaging_claim($1, '0900000099')", [conversationId])) ===
@@ -2050,6 +2058,7 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "function app.messaging_assign(uuid, uuid, uuid, uuid)":
     case "function app.conversation_lock(uuid)":
     case "function app.messaging_may_send(uuid, uuid)":
+    case "function app.messaging_stored(uuid[])":
     case "function app.messaging_claim(uuid, text, uuid)":
     case "function app.messaging_call_card(uuid)":
     case "function app.messaging_confirm(uuid, uuid, uuid)":

@@ -43,6 +43,8 @@ export type AsksView = {
   /** The units with an owner who has a number. */
   reach: string[];
   marks: Record<string, AskMark>;
+  /** Of the presses asked about, those that are stored: also for a unit that is this person's no longer. */
+  stored?: StoredPress[];
 };
 
 /** What the drawer of one unit opens on, for one of its owners. */
@@ -67,6 +69,8 @@ export type AskView = {
   last?: { text: string; delivery: "not-sent" | "unclear"; why?: NotSentReason };
   /** How this owner stands on the network, and what one may do about it (row ZL-4); null when there is nothing to do or to read. */
   zalo: ZaloPeople | null;
+  /** Of the presses asked about, those that are stored. */
+  stored?: StoredPress[];
 };
 
 /** The unit is still kept, and the owner asked for is not one of its owners any more; `owners` are who can be written to now. */
@@ -77,6 +81,17 @@ export type NotOwner = { refused: "not-owner" | "no-number"; owners: AskView["ow
  * read the conversation any more then, and `entry` is null when the same press is asked about that late.
  */
 export type AskSent = { entry: EntryView | null; taskId: string };
+
+/** The same answer, read by whoever pressed when theirs was lost. `requestId` is the id of their own press. */
+export type StoredPress = AskSent & { requestId: string };
+/** How many of them one reading may ask about. */
+export const PRESSES_ASKED = 8;
+/** What a reading names. `press`: whose answers were lost; the reading says what became of them. */
+export const asking = ({ owner, press }: { owner?: string | null; press: readonly string[] }) => {
+  const of = [owner && `owner=${owner}`, press.length > 0 && `press=${press.join(",")}`];
+  const said = of.filter(Boolean).join("&");
+  return said && `?${said}`;
+};
 
 /** The tasks of Today, by owner, in the order of Today. */
 export type NextTasks = Record<

@@ -18,7 +18,7 @@ import { PERSON_COPY } from "../person/copy";
 import { ZaloPeople } from "../person/people";
 import { AskBody, hasBox } from "./ask-body";
 import { ASK_COPY } from "./copy";
-import { askBox, useAsk } from "./use-ask";
+import { askBox, useAsk, type Placed } from "./use-ask";
 
 const MINUTE_MS = 60_000;
 
@@ -31,7 +31,7 @@ export interface AskPanelProps {
   side: "right" | "bottom";
   onClose: () => void;
   /** With its task the message is stored and the drawer closes; without one nobody knows, and it stays. */
-  onSent: (mark: AskMark, task?: { taskId: string; contactId: string }) => void;
+  onSent: (mark: AskMark, press: Placed) => void;
   /** The unit is no longer this person's, and nothing was stored. */
   onMoved: () => void;
   /** Nothing was stored, and the drawer does not show it: it was closed, or is with another owner. */
@@ -94,10 +94,12 @@ export function AskPanel({
           !unsure,
       );
   const { asked, send, seek, choose, again } = useAsk(listing.id, {
-    onSent: (mark, task) => {
-      onSent(mark, task);
-      if (task && !typing()) leave();
+    onSent: (mark, press) => {
+      onSent(mark, press);
+      if (press.taskId && !typing()) leave();
     },
+    // The drawer stays: nobody pressed anything, and the message stands in it.
+    onHeard: onSent,
     onMoved: (to) => {
       onMoved();
       if (!typing(to)) leave();

@@ -19,6 +19,7 @@ import type {
   NextTasks,
   Talk,
 } from "@/modules/messaging";
+import { asking } from "@/modules/messaging/ask";
 import { createAskHandlers } from "@/modules/messaging/ask-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { readZaloPeople } from "@/modules/messaging/relation-store";
@@ -108,9 +109,12 @@ function doors(w: World, who: Person, company: Company = "A") {
     /** Without the ids: about three random ids in a hundred have nine digits in a row, as a phone number has. */
     saidOfPeople: () => said.join("\n").replaceAll(UUID, "<id>"),
     asked: () => asked,
-    list: () => read<AsksView>(h.list(request("GET"))),
-    open: (listing: string, owner?: string) =>
-      read<AskView>(h.open(request("GET", undefined, owner ? `?owner=${owner}` : ""), listing)),
+    list: (...press: string[]) =>
+      read<AsksView>(h.list(request("GET", undefined, asking({ press })))),
+    open: (listing: string, owner?: string, ...press: string[]) =>
+      read<AskView>(
+        h.open(request("GET", undefined, asking({ press, ...(owner && { owner }) })), listing),
+      ),
     /** The message as stored; `taskId` alone when it can be read no more. */
     send: async (listing: string, contactId: string, more: object = {}) => {
       const { status, body } = await read<AskSent>(
@@ -274,6 +278,47 @@ describe("sending", () => {
     const other = await d.send(listing, owner);
     expect([other.status, other.body.why], "a new press").toEqual([409, "unit-moved"]);
     expect(await counts(w)).toEqual(before);
+  });
+
+  it("a press whose answer was lost: read again by its id, by whoever pressed and nobody else, and nothing is placed", async () => {
+    const w = await make("doc_lai");
+    const { owner, listing } = await scene(w);
+    const [requestId, never] = [randomUUID(), randomUUID()];
+    const d = doors(w, "LA");
+    const { body } = await d.send(listing, owner, { requestId });
+    const mine = { requestId, taskId: body.taskId };
+    const read = await d.open(listing, owner, requestId, never);
+    expect(read.body.stored).toEqual([
+      { ...mine, entry: expect.objectContaining({ id: body.id }) },
+    ]);
+    expect((await d.open(listing, owner)).body, "said without being asked").not.toHaveProperty(
+      "stored",
+    );
+
+    // The unit goes to X, a member of both brokerages: LA hears of the task and reads no word of the conversation any more.
+    await handOver(w, listing, "X");
+    expect((await d.list(requestId, never)).body.stored).toEqual([{ ...mine, entry: null }]);
+    expect((await d.open(listing, owner, requestId)).status).toBe(404);
+    expect((await doors(w, "X").list(requestId)).body.stored, "a colleague hears of it").toEqual(
+      [],
+    );
+
+    // The same person, at their other brokerage.
+    const theirs = randomUUID();
+    await doors(w, "X").send(listing, owner, { requestId: theirs });
+    expect((await doors(w, "X").list(theirs)).body.stored).toHaveLength(1);
+    await w.db.owner.query(
+      "update company_members set roles = '{ListAgent}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.X],
+    );
+    const elsewhere = await doors(w, "X", "B").list(theirs);
+    expect([elsewhere.status, elsewhere.body.stored], "it crosses to another brokerage").toEqual([
+      200,
+      [],
+    ]);
+    const after = await counts(w);
+    expect((await d.list(never)).body.stored).toEqual([]);
+    expect(await counts(w), "a reading placed something").toEqual(after);
   });
 
   it("sent again: by the keeper of now, about the same unit; everybody else is told who keeps it", async () => {

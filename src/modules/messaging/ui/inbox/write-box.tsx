@@ -19,7 +19,7 @@ import { LABELS } from "@/generated/labels";
 
 import { LIMITS } from "../../service-protocol";
 import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
-import { useDraft, useDrafts, withoutSent, type Pane } from "./drafts";
+import { useDraft, useDrafts, useUnsure, withoutSent, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
 import type { Done } from "./use-inbox";
 
@@ -58,9 +58,15 @@ export function WriteBox({
   const [pane, setPane] = useState<Pane>("reply");
   const [draft, setDraft] = useDraft(conversationId, ask ? "ask" : pane);
   const drafts = useDrafts();
-  const [problems, setProblems] = useState<Partial<Record<Pane, string>>>({});
-  const problem = problems[pane];
-  const setProblem = (said?: string) => setProblems((now) => ({ ...now, [pane]: said }));
+  const [problems, setProblems] = useState<
+    Partial<Record<Pane, { said: string; unsure: boolean }>>
+  >({});
+  const unsure = useUnsure(conversationId, ask ? "ask" : pane);
+  // Of a question the answer that was lost may be read later (use-ask.ts): that nobody knows is said only as long as nobody does.
+  const last = problems[pane];
+  const problem = last && (!ask || unsure || !last.unsure) ? last.said : undefined;
+  const setProblem = (said?: string, isUnsure = false) =>
+    setProblems((now) => ({ ...now, [pane]: said ? { said, unsure: isUnsure } : undefined }));
   /** The pane in front of the person; null once they left the conversation. */
   const seen = useRef<Pane | null>(null);
   useEffect(() => {
@@ -106,10 +112,11 @@ export function WriteBox({
       // What a question said leaves its box where it is stored, also when this one is gone by then (use-ask.ts): not a second time here.
       return ask ? undefined : setDraft(withoutSent(draft));
     }
-    const said = nobodyKnows(done)
+    const isUnsure = nobodyKnows(done);
+    const said = isUnsure
       ? unsureSentence(done.why, INBOX_COPY.unsure)
       : (ask?.refused(done.why) ?? INBOX_COPY.notStored);
-    setProblem(said);
+    setProblem(said, isUnsure);
     // They look at something else by now, where nothing would say that it did not go.
     if (!asked && seen.current !== pane && drafts.held)
       notifyResult({ message: inTalkWith(name, said) });
@@ -175,7 +182,7 @@ export function WriteBox({
                   {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
                   {note
                     ? INBOX_COPY.saveNote
-                    : draft.trim() && draft.trim() === ask?.before
+                    : draft.trim() && draft.trim() === ask?.before && !unsure
                       ? INBOX_COPY.resend
                       : INBOX_COPY.send}
                 </InputGroupButton>

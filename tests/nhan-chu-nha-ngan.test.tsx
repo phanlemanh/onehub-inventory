@@ -108,7 +108,8 @@ const view = (over: Partial<AskView> = {}, talk: Partial<AskView["talk"]> = {}):
 
 type Call = { call: string; body?: { requestId: string; contactId: string; text: string } };
 let calls: Call[];
-let answers: Record<string, () => Response | Promise<Response>>;
+/** `lost`: the presses the reading asks about, whose own answer never came. */
+let answers: Record<string, (lost: string[]) => Response | Promise<Response>>;
 const says =
   (body: unknown, status = 200) =>
   () =>
@@ -180,12 +181,14 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      const call = `${init?.method ?? "GET"} ${url.replace("/api/v1/messaging", "")}`;
+      const lost = new URL(url, "http://localhost").searchParams.get("press")?.split(",") ?? [];
+      const path = url.replace("/api/v1/messaging", "").replace(/[?&]press=[^&]*/, "");
+      const call = `${init?.method ?? "GET"} ${path}`;
       calls.push({ call, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
       // Once it is open the drawer names the owner it opened on.
       const answer = answers[call] ?? answers[call.replace(/\?owner=c-a$/, "")];
       if (!answer) return Response.json({ why: `no answer for ${call}` }, { status: 500 });
-      return answer();
+      return answer(lost);
     }),
   );
   refresh.mockReset();
@@ -403,6 +406,99 @@ describe("one press, one message", () => {
     expect(new Set(posts().map(({ body }) => body!.requestId)).size).toBe(1);
   });
 
+  describe("an answer that was lost, of a message that is stored", () => {
+    const NOBODY_KNOWS = "Chưa rõ đã lưu chưa.";
+    /** What the drawer and Today read from then on: who asks about the press hears what became of it. */
+    const stored = (id: string, how: Partial<Extract<EntryView, { kind: "out" }>>) => {
+      const entry = out({ text: PRICE, ...how });
+      const heard = (lost: string[]) =>
+        lost.includes(id) ? { stored: [{ requestId: id, taskId: "t-1", entry }] } : {};
+      const { delivery, why } = entry as Extract<EntryView, { kind: "out" }>;
+      const last =
+        delivery === "not-sent" ? { last: { text: PRICE, delivery, ...(why && { why }) } } : {};
+      answers["GET /asks/l-001"] = (lost) =>
+        Response.json({ ...view(last, { entries: [entry] }), ...heard(lost) });
+      answers["GET /asks"] = (lost) => Response.json({ ...ASKS, ...heard(lost) });
+    };
+    async function lose() {
+      answers["POST /asks/l-001"] = lostNet;
+      show();
+      await open();
+      await press("Gửi");
+      await pass(2_000);
+      expect(drawer()?.textContent).toContain(NOBODY_KNOWS);
+      return posts()[0]!.body!.requestId;
+    }
+
+    it("the chat app refused it: «Gửi lại» is another message, and goes", async () => {
+      const first = await lose();
+      stored(first, { delivery: "not-sent", why: "refused" });
+      await pass(3_000);
+      expect(drawer()?.textContent, "it is known by now").not.toContain(NOBODY_KNOWS);
+      expect(box().value).toBe(PRICE);
+      answers["POST /asks/l-001"] = says({ entry: out({ delivery: "sending" }), taskId: "t-2" });
+      const before = posts().length;
+      await press("Gửi lại");
+      expect(posts()).toHaveLength(before + 1);
+      expect(posts().at(-1)!.body!.requestId, "the old message was asked for again").not.toBe(
+        first,
+      );
+      expect(drawer()).toBeNull();
+    });
+
+    it("pressed before anybody could tell it was refused: nothing went, the words stay, and the next press is another message", async () => {
+      const first = await lose();
+      answers["POST /asks/l-001"] = says({
+        entry: out({ text: PRICE, delivery: "not-sent", why: "refused" }),
+        taskId: "t-1",
+      });
+      stored(first, { delivery: "not-sent", why: "refused" });
+      await press("Gửi");
+      expect(posts().at(-1)!.body!.requestId).toBe(first);
+      expect(drawer(), "closed as though it went").not.toBeNull();
+      expect(box().value).toBe(PRICE);
+      answers["POST /asks/l-001"] = says({ entry: out({ delivery: "sending" }), taskId: "t-2" });
+      await press("Gửi lại");
+      expect(posts().at(-1)!.body!.requestId).not.toBe(first);
+    });
+
+    it("it went: the words leave the box, nobody is told that nobody knows, and the row says so", async () => {
+      const first = await lose();
+      stored(first, { delivery: "delivered" });
+      await pass(3_000);
+      expect(drawer()?.textContent).not.toContain(NOBODY_KNOWS);
+      expect(box().value, "it would go a second time").toBe("");
+      expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
+      expect(notifyResult).not.toHaveBeenCalled();
+    });
+
+    it("it went while other words were being typed: those stay", async () => {
+      const first = await lose();
+      write("Chiều nay anh chị ở nhà không ạ?");
+      stored(first, { delivery: "delivered" });
+      await pass(3_000);
+      expect(box().value).toBe("Chiều nay anh chị ở nhà không ạ?");
+    });
+
+    it("closed meanwhile: the drawer opened anew knows from its first reading", async () => {
+      const first = await lose();
+      stored(first, { delivery: "not-sent", why: "refused" });
+      await press("Đóng");
+      await open();
+      answers["POST /asks/l-001"] = says({ entry: out({ delivery: "sending" }), taskId: "t-2" });
+      await press("Gửi lại");
+      expect(posts().at(-1)!.body!.requestId).not.toBe(first);
+    });
+
+    it("nobody has heard of it yet: pressing again is still the same message", async () => {
+      const first = await lose();
+      await pass(6_000);
+      expect(drawer()?.textContent).toContain(NOBODY_KNOWS);
+      await press("Gửi");
+      expect(new Set(posts().map(({ body }) => body!.requestId))).toEqual(new Set([first]));
+    });
+  });
+
   it("refused by the channel: the text stays, and the reason stands where the button was", async () => {
     answers["POST /asks/l-001"] = says({ error: "conflict", why: "lost" }, 409);
     show();
@@ -504,6 +600,95 @@ describe("the unit went to somebody else", () => {
     answers["GET /tasks/t-1"] = says({ state: "not-done" });
     await pass(60_000);
     expect(notifyResult.mock.calls, "not told that the unit went").toEqual([[{ message: MOVED }]]);
+  });
+
+  describe("the answer was lost, and the drawer closed", () => {
+    async function leave() {
+      answers["POST /asks/l-001"] = lostNet;
+      show();
+      await open();
+      await press("Gửi");
+      await pass(2_000);
+      await press("Đóng");
+      answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
+      return posts()[0]!.body!.requestId;
+    }
+    const gone = { ...ASKS, reach: ["l-002", "l-003"] };
+
+    it("stored, and it never left: said once, and Today is read anew", async () => {
+      const id = await leave();
+      answers["GET /asks"] = (lost) =>
+        Response.json({
+          ...gone,
+          ...(lost.includes(id) && { stored: [{ requestId: id, taskId: "t-1", entry: null }] }),
+        });
+      answers["GET /tasks/t-1"] = says({ state: "not-done", why: "unit-moved" });
+      await pass(60_000);
+      expect(notifyResult.mock.calls).toEqual([[{ message: MOVED }]]);
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it("stored, and it went: nobody is told that it did not", async () => {
+      const id = await leave();
+      answers["GET /asks"] = (lost) =>
+        Response.json({
+          ...gone,
+          ...(lost.includes(id) && { stored: [{ requestId: id, taskId: "t-1", entry: null }] }),
+        });
+      answers["GET /tasks/t-1"] = says({ state: "done" });
+      await pass(60_000);
+      expect(notifyResult, "told that a message that went did not").not.toHaveBeenCalled();
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it("the ninth: a reading asks about eight, and of the one it left out nothing is said", async () => {
+      const nine = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      const ids = nine.map((n) => `l-00${n}`);
+      const today = queueAt();
+      answers["GET /asks"] = lostNet;
+      for (const id of ids) {
+        answers[`GET /asks/${id}`] = says(view());
+        answers[`POST /asks/${id}`] = lostNet;
+      }
+      const rows = nine.map((n) => ({ ...today.items[0]!, listing: listing(n) }));
+      const queue = { ...today, items: rows, reminders: { ...today.reminders!, items: [] } };
+      setWidth(false);
+      render(pageOf("u co-a", ready(queue), { ...ASKS, reach: ids }));
+      for (const id of ids) {
+        await open(id);
+        await press("Gửi");
+        await pass(2_000);
+        await press("Đóng");
+      }
+      const first = posts()[0]!.body!.requestId;
+      const asked: string[][] = [];
+      answers["GET /asks/l-001"] = says({ error: "not-found" }, 404);
+      answers["GET /asks"] = (lost) => {
+        asked.push(lost);
+        return Response.json({
+          ...ASKS,
+          reach: ids.slice(1),
+          ...(lost.includes(first) && {
+            stored: [{ requestId: first, taskId: "t-1", entry: null }],
+          }),
+        });
+      };
+      answers["GET /tasks/t-1"] = says({ state: "done" });
+      await pass(120_000);
+      expect(asked[0], "the scene").toHaveLength(8);
+      expect(asked[0], "the scene").not.toContain(first);
+      expect(notifyResult, "told of a press nobody had asked about").not.toHaveBeenCalled();
+      expect(asked.flat(), "never asked about").toContain(first);
+      expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it("never stored: said the same way, once", async () => {
+      await leave();
+      answers["GET /asks"] = says(gone);
+      await pass(60_000);
+      expect(notifyResult.mock.calls).toEqual([[{ message: MOVED }]]);
+      expect(refresh).toHaveBeenCalledOnce();
+    });
   });
 
   it("its owner left, and the door gives no reason: the unit stayed, so it is said of the owner", async () => {

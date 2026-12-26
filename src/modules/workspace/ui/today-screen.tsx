@@ -524,9 +524,9 @@ export function TodayScreen({
           side={phone === true ? "bottom" : "right"}
           // An answer may come after the drawer was closed, when another unit has it.
           onClose={() => setOpened((now) => (now?.id === messaged.listing.id ? null : now))}
-          onSent={(mark, task) => {
+          onSent={(mark, press) => {
             const { listing: l } = messaged;
-            asks.sent(l.id, mark, task && { listingId: l.id, unitCode: codeOf(l), ...task });
+            asks.sent(l.id, mark, { listingId: l.id, unitCode: codeOf(l), ...press });
           }}
           onMoved={() => told("moved")}
           onRefused={() => told("notSent")}

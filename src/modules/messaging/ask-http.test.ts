@@ -92,6 +92,16 @@ describe("what a reading names", () => {
       expect(withCompany).not.toHaveBeenCalled();
     },
   );
+  it.each([
+    ["no id", "?press=x"],
+    ["one of them no id", `?press=${ID},x`],
+    ["more than one reading may ask about", `?press=${Array(9).fill(ID).join(",")}`],
+  ])("presses, %s: 400, and no query", async (_what, search) => {
+    const { h, withCompany } = harness(OPEN);
+    expect((await h.open(request("GET", undefined, search), ID)).status).toBe(400);
+    expect((await h.list(request("GET", undefined, search))).status).toBe(400);
+    expect(withCompany).not.toHaveBeenCalled();
+  });
   it("an owner that is no contact id: 400, and no query", async () => {
     const { h, withCompany } = harness(OPEN);
     expect((await h.open(request("GET", undefined, "?owner=x"), ID)).status).toBe(400);

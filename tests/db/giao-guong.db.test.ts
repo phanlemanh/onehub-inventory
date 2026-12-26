@@ -1,4 +1,4 @@
-// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 078 is there for nothing. Company B is a mirror of
+// Row ZL-3 (hop-thu-giao-va-quyen, E3): no brokerage condition of migrations 074 to 079 is there for nothing. Company B is a mirror of
 // company A (giao-guong-world.ts); A is asked everything before the mirror is there and after, and then once more without each of the
 // conditions, one at a time.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -190,6 +190,11 @@ async function scene() {
     "select request_id as request from messaging_tasks where id = $1",
     [waits.taskId],
   );
+  const { press } = await one<{ press: string }>(
+    w,
+    "select request_id as press from messaging_tasks where id = $1",
+    [about.taskId],
+  );
   return {
     requests: { ...Object.fromEntries(requests.map((r) => [r.kind, r.id])), task: request },
     talks: {
@@ -216,6 +221,7 @@ async function scene() {
     },
     listings: { listing, free },
     questions: { about: about.entryId! },
+    presses: { about: press },
   };
 }
 
@@ -451,7 +457,7 @@ describe("san kia la mot ban y het", () => {
       await stands(twin(owned), "san-kia");
       expect(await why(), "somebody of B casts doubt here").toBe("claimed-owner");
       const all = await conditions(w, /^079_/);
-      await w.db.owner.query(without(all.find((c) => c.name === "messaging_unsure #1")!));
+      await w.db.owner.query(without(all.find((c) => c.name === SEEN_APART[0])!));
       expect(await why(), "nobody misses the brokerage").toBe("claimed-other-person");
     });
   });

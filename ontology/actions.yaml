@@ -972,6 +972,7 @@ actions:
           "function app.messaging_here(uuid, boolean)",
           "function app.conversation_lock(uuid)",
           "function app.messaging_may_send(uuid, uuid)",
+          "function app.messaging_stored(uuid[])",
         ]
 
   - name: sendMessage

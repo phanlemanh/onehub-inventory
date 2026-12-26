@@ -402,6 +402,31 @@ export async function placeMessage(
   return entry ? { entry, taskId: placed.taskId } : "conflict";
 }
 
+/**
+ * What became of presses of this person whose answers were lost: those that are stored, with their tasks. Only read: nothing is placed.
+ * The message comes with it while this person can read it.
+ */
+export async function readStored(
+  client: DbClient,
+  requestIds: readonly string[],
+): Promise<{ requestId: string; taskId: string; entry: EntryView | null }[]> {
+  const { rows } = await client.query(
+    `select request_id::text as "requestId", task_id::text as "taskId", entry_id::text as "entryId"
+       from app.messaging_stored($1::uuid[])`,
+    [requestIds],
+  );
+  const stored = rows as { requestId: string; taskId: string; entryId: string | null }[];
+  const { rows: written } = await client.query(
+    `select ${ENTRY} from conversation_entries e where e.id = any ($1::uuid[])`,
+    [stored.map(({ entryId }) => entryId)],
+  );
+  const entries = await entryViews(client, written as EntryRow[]);
+  return stored.map(({ entryId, ...press }) => ({
+    ...press,
+    entry: entries.find(({ id }) => id === entryId) ?? null,
+  }));
+}
+
 export async function sendMessage(
   client: DbClient,
   conversationId: string,

@@ -10,7 +10,7 @@ export type {
   Talk,
   TasksView,
 } from "./ask";
-export { markOf } from "./ask";
+export { asking, markOf, PRESSES_ASKED } from "./ask";
 export type { ChannelView } from "./channel";
 export type {
   AskOf,
