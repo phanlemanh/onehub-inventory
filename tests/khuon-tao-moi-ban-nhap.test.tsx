@@ -236,6 +236,7 @@ describe("AC-4 · closing the draft", () => {
         why: FRAME_COPY.discard.why,
         confirm: WORDS.discard,
         stay: FRAME_COPY.discard.stay,
+        settle: true,
       });
       return <input aria-label="code" />;
     }

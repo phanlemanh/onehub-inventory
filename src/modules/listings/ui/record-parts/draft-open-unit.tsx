@@ -5,7 +5,7 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
-import { openRecordAddress } from "@/components/candidate/data-region";
+import { openRecordAddress, openSavedRecordAddress } from "@/components/candidate/data-region";
 import { notifyResult } from "@/components/templates/notify";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,20 +22,24 @@ import { DRAFT_COPY } from "./draft-copy";
 
 /**
  * A link to the open listing's record: the same panel turns to it; a modified click opens the record on this page in a
- * new tab (the record's own address, like «Chép đường dẫn»).
+ * new tab (the record's own address, like «Chép đường dẫn»). What is typed in the open record is asked about first; only
+ * the unit's own draft passes `inDraft`, which goes straight: it has just said the unit has a record.
  */
 export function OpenRecordLink({
   listingId,
   asButton = false,
+  inDraft = false,
 }: {
   listingId: string;
   asButton?: boolean;
+  inDraft?: boolean;
 }) {
   const href = `?${QUERY_WORD.record}=${encodeURIComponent(listingId)}`;
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    openRecordAddress(listingId);
+    if (inDraft) openSavedRecordAddress(listingId);
+    else openRecordAddress(listingId);
   };
   return (
     <a
@@ -82,7 +86,7 @@ export function OpenUnitNote({ unit, listingId, keeper, ask }: OpenUnitNoteProps
   return (
     <div data-slot="draft-open-unit" className="flex w-full flex-col gap-2 py-1">
       <div className="flex flex-wrap items-center gap-2">
-        <OpenRecordLink listingId={listingId} asButton />
+        <OpenRecordLink listingId={listingId} asButton inDraft />
         {asks ? (
           <Button
             type="button"

@@ -1,0 +1,164 @@
+{
+ "feature_plain": "Bốn chỗ gõ chữ rồi lỡ đóng là mất sẽ hỏi trước; bấm một việc khác mở đè lên hồ sơ đang gõ cũng hỏi. Máy tự báo bốn loại lệch: chỗ gõ không hỏi, nút mờ không lý do, nút đầu màn khác kiểu, ngày viết khác kiểu.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hỏi «Bỏ thay đổi?» khi đang đổi giá trên điện thoại mà bấm «Thôi», Esc hay chạm ra ngoài."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ hỏi khi đang ghi hay sửa chủ nhà mà bấm «Thôi», đóng hồ sơ, sang căn khác, bấm «Sửa» ở chủ nhà khác, hay bấm một việc mở đè lên như «Ghi cuộc gọi», «Thêm căn», «Gửi cho khách». Sửa căn, ghi cuộc gọi, bản nháp căn và sổ Liên hệ cũng thôi mất chữ vì việc mở đè."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ hỏi khi lời nhắn cho khách đã sửa mà chưa bấm «Chép tất cả», kể cả khi bấm «Thêm căn». Chép hay gửi riêng từng căn thì lời nhắn không đi kèm, nên vẫn hỏi (Hỏi-4)."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ đóng ngay, không hỏi, khi chưa gõ gì, đã trả về như cũ, chỉ mới chọn, hay đang lưu. «Ở lại» thì chữ còn nguyên."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ báo khi một ô gõ chữ đóng được mà không hỏi, hay một việc mở đè lên hồ sơ mà không hỏi, gọi đúng tên chỗ. Hôm nay có 56 ô; 15 ô để nguyên không hỏi, mỗi ô ghi một lý do."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ báo khi một nút bị mờ vì lý do khác «đang bận» mà không ai khai lý do. Hôm nay 15 nút như vậy, nút nào cũng có lý do đúng."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ đo nút đầu màn ở sáu màn: cùng chiều cao, chỉ có chữ. Màn mới chưa đo cũng bị báo."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ báo khi ngày được viết không theo cách chung. Hôm nay còn ba chỗ như vậy."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ ghi nguyên tắc «một khối, một kiểu» vào sổ thiết kế, nói rõ phần nào chưa có máy giữ. Mỗi chỗ còn lệch có tên hàng sẽ sửa; sửa xong mà còn ghi nợ thì máy báo. Các việc tách ra có hàng trong lộ trình."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG dọn các màn đang lệch ở hàng này; đó là việc của NQ-C."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG làm phần bắt mỗi hàng kê các màn dùng chung khối; đề nghị để NQ-D nhận từ công cụ chung (Hỏi-3). Lộ trình coi phần này là tối thiểu, hạn 27/12."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG hỏi khi bạn đi sang trang khác, tải lại trang hay bấm Lùi lúc đang gõ dở, kể cả ở trang Thuế phí và Nạp tệp."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG giữ chữ khi đang gõ trong hồ sơ mà đổi trạng thái lọc của Bảng hàng hay xoay ngang điện thoại. Hôm nay chữ mất ở hai lối này; sửa ở hàng riêng NQ-E."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG canh dòng công cụ và bề rộng cột của bảng; hai hàng trước đã làm."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG canh các nút nằm ngoài đầu màn."
+  },
+  {
+   "id": "OOS-7",
+   "p": "KHÔNG hứa máy biết câu hỏi hiện đúng lúc; máy chỉ biết ô đã nối vào câu hỏi hay chưa."
+  },
+  {
+   "id": "OOS-8",
+   "p": "KHÔNG thêm phím Enter để lưu, Esc để thôi ở phần Chủ nhà; thiết kế cũ có mà sản phẩm chưa có, ghi cho NQ-C."
+  },
+  {
+   "id": "OOS-9",
+   "p": "KHÔNG so khối chung được dùng khác nhau thế nào giữa các màn; bạn đã chọn chờ design assembly. Tới lúc ấy loại lệch này vẫn lọt."
+  }
+ ],
+ "scope_plain": "Chỉ sửa bốn chỗ mất chữ, lối mở đè lên hồ sơ, và dựng phép báo; các chỗ lệch khác ghi tên cho NQ-C.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Mọi nơi gõ rồi đóng được: ngăn từ đáy, hồ sơ, hộp thoại, phần trong hồ sơ, ngăn gửi khách."
+  },
+  {
+   "i": 1,
+   "p": "Mọi lối rời: «Thôi», Esc, chạm ngoài, ×, sang căn khác, việc khác mở đè, hồ sơ bị dựng lại."
+  },
+  {
+   "i": 2,
+   "p": "Mọi tình huống nhập: chưa gì, chỉ chọn, đã gõ, trả về như cũ, đang lưu, bị từ chối, đã chép."
+  },
+  {
+   "i": 3,
+   "p": "Năm loại lệch: mất chữ, nút mờ, nút đầu màn, cách viết ngày, và khối chung dùng khác nhau (loại cuối chờ công cụ chung)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Máy định tự quyết việc chép riêng từng căn có coi là xong không. Nay là câu hỏi cho bạn (Hỏi-4)."
+  },
+  {
+   "i": 1,
+   "p": "Máy định coi mọi nút mờ là lỗi. Nay chỉ nút gửi và nút lưu theo luật bạn đã chốt; nút khác chỉ phải khai lý do, và cả 15 nút đều có lý do đúng."
+  },
+  {
+   "i": 2,
+   "p": "Ba bài thử cũ bị sót và chưa ai canh việc nới bài cũ. Đã thêm cả hai."
+  },
+  {
+   "i": 3,
+   "p": "Phép báo mất chữ chỉ xét từng tệp nên có thể sót ô. Nay xét từng ô."
+  },
+  {
+   "i": 4,
+   "p": "Duyệt phạm vi NQ-C có thể làm máy báo nhầm. Nay chỉ báo khi NQ-C đã xong."
+  },
+  {
+   "i": 5,
+   "p": "Bấm thử thì «Thêm căn», «Gửi cho khách», «Ghi cuộc gọi» cũng làm mất chữ đang gõ mà không hỏi. Nay nằm trong hàng này."
+  },
+  {
+   "i": 6,
+   "p": "Câu hỏi 1 chỉ nói giá của một lối. Nay nói đủ hai: lối nào cũng đổi một điều bạn đã duyệt."
+  },
+  {
+   "i": 7,
+   "p": "Ba nút mờ bị ghi nhầm là lỗi. Đã bỏ khỏi danh sách nợ."
+  },
+  {
+   "i": 8,
+   "p": "Đổi trạng thái lọc hay xoay điện thoại cũng làm mất chữ. Cách chữa khác nên tách thành hàng NQ-E."
+  },
+  {
+   "i": 9,
+   "p": "Trang chưa nói hàng này đổi cả điều bạn đã ký về «Ghi cuộc gọi», và chưa nhắc việc bạn quyết ngày 16/12. Nay nói cả hai."
+  },
+  {
+   "i": 10,
+   "p": "Sót một nơi viết ngày kiểu máy: danh sách lần nạp gần đây. Nay nằm trong danh sách nợ."
+  },
+  {
+   "i": 11,
+   "p": "Bấm «Sửa» ở chủ nhà khác thì số điện thoại bị lấy ra trước khi hỏi. Nay hỏi trước rồi mới lấy."
+  },
+  {
+   "i": 12,
+   "p": "Phép báo có thể bị qua mặt khi mã viết vòng. Nay đếm đủ 56 ô và thử từng cách viết vòng."
+  },
+  {
+   "i": 13,
+   "p": "Ba màn phải đăng nhập mới đo được nút đầu màn. Nay đo ở bài có đăng nhập."
+  },
+  {
+   "i": 14,
+   "p": "Đã bỏ lời nhắn rồi mà lần sau vẫn bị hỏi lại. Nay bỏ là bỏ hẳn."
+  },
+  {
+   "i": 15,
+   "p": "Một phép canh trùng với việc bạn đã giao design assembly ngày 20/12, và trang không nói. Bạn đã chọn bỏ khỏi hàng này."
+  }
+ ]
+}

@@ -228,6 +228,7 @@ function SenderDialog({
             label={LABELS.ContactFullName.pref}
             value={typed.fullName}
             maxLength={120}
+            readOnly={busy}
             onChange={(fullName) => change({ fullName })}
           />
         ) : null}
@@ -237,11 +238,12 @@ function SenderDialog({
             label={LABELS.ContactPhones.pref}
             value={typed.phone}
             inputMode="tel"
+            readOnly={busy}
             onChange={(phone) => change({ phone })}
           />
         ) : null}
         {asks.includes("contactTypes") ? (
-          <Kind value={typed.kind} onChange={(kind) => change({ kind })} />
+          <Kind value={typed.kind} readOnly={busy} onChange={(kind) => change({ kind })} />
         ) : null}
       </div>
     </FormDialog>
@@ -256,6 +258,7 @@ function SenderDialog({
 function Words({
   of,
   label,
+  readOnly,
   onChange,
   ...input
 }: {
@@ -264,6 +267,8 @@ function Words({
   value: string;
   maxLength?: number;
   inputMode?: "tel";
+  /** While it is being saved: what is said to be saved is what stands here. */
+  readOnly: boolean;
   onChange: (value: string) => void;
 }) {
   const id = FIELD[of];
@@ -280,6 +285,7 @@ function Words({
         id={id}
         autoComplete="off"
         aria-invalid={missing ? true : undefined}
+        readOnly={readOnly}
         onChange={(event) => onChange(event.target.value)}
         {...input}
       />
@@ -288,7 +294,15 @@ function Words({
 }
 
 /** Nothing chosen beforehand (the owner's answer of 24/12): a wrong kind is worse than one more press. */
-function Kind({ value, onChange }: { value: string | null; onChange: (kind: string) => void }) {
+function Kind({
+  value,
+  readOnly,
+  onChange,
+}: {
+  value: string | null;
+  readOnly: boolean;
+  onChange: (kind: string) => void;
+}) {
   const id = FIELD.contactTypes;
   const missing = useFieldMissing(id);
   return (
@@ -299,7 +313,12 @@ function Kind({ value, onChange }: { value: string | null; onChange: (kind: stri
       htmlFor={id}
       error={missing ?? null}
     >
-      <Select value={value} items={KINDS} onValueChange={(next) => next && onChange(next)}>
+      <Select
+        value={value}
+        items={KINDS}
+        readOnly={readOnly}
+        onValueChange={(next) => next && onChange(next)}
+      >
         <SelectTrigger
           id={id}
           aria-label={LABELS.ContactTypes.pref}
