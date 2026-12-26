@@ -170,6 +170,11 @@ export type RecordChange = {
    * of the unit shows it. Not one of RECORD_PARTS: nothing on the listing changes, the server writes it (unit-project.ts).
    */
   project?: ProjectChoice | null;
+  /**
+   * Row NQ-B: with a project, the one the person saw the unit had (`null`: none). Another listing of the unit may have
+   * changed it since, which this listing's version does not say: the server refuses the change then, as a conflict.
+   */
+  projectRead?: ProjectChoice | null;
   /** Row NT-D: with a project an undo gives back, who had said it and the phân khu that left with it. */
   projectSaid?: PlaceSaid;
 };

@@ -32,18 +32,27 @@ export interface ProjectHeld {
   unit: UnitBefore;
 }
 
+/** A change of the project as it is sent: see `write` of DetailsEditApi. */
+export interface ProjectSent {
+  gives: ProjectHeld;
+  read: ProjectHeld;
+  began?: { project: UnitBefore["project"]; own: boolean };
+}
+
 /** What the grid lends the record to edit it: its one write, and the listing as last saved. */
 export interface DetailsEditApi {
   /**
    * `via` names the record's move-to-Active button (row 15), whose move the door checks with readyToList. `project` comes
-   * with a change of the project, which is no part of the listing: the one it gives, and the one the page read.
+   * with a change of the project, which is no part of the listing: the one it gives, and the one the page read. `began`
+   * is the project the page had read when the edit began, and whether the edit began from one sent from here instead;
+   * absent for a press that is no edit, an undo.
    */
   write: (
     id: string,
     change: ListingChange,
     at: string,
     via?: "record-ready",
-    project?: { gives: ProjectHeld; read: ProjectHeld },
+    project?: ProjectSent,
   ) => Promise<WriteOutcome>;
   saved: (id: string) => Listing | undefined;
   /**

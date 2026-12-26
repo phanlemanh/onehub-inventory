@@ -15,6 +15,7 @@ import { OWNER_COPY } from "@/modules/contacts/ui/owner-copy";
 import type { SaveOutcome, SaveRequest } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
+import { RECORD_COPY } from "@/modules/listings/ui/record-copy";
 import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { enterCallMode, leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
@@ -26,8 +27,9 @@ import Page from "../../src/app/(app)/inventory/page";
 import * as P from "../support/inventory-page";
 
 vi.mock("server-only", () => ({}));
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }),
+  useRouter: () => ({ push: () => {}, refresh, replace: () => {} }),
   usePathname: () => "/inventory",
   useSearchParams: () => new URLSearchParams(window.location.search),
   redirect: () => {},
@@ -1807,6 +1809,88 @@ describe("record · the project of a waiting unit, its edit begun again while a 
       ).toBe(shown.name);
       await again["«Thôi», then edited again"]!();
     }
+  });
+
+  describe("a unit of two listings: the project the person saw goes with the one they choose", () => {
+    const saw = (server: ReturnType<typeof P.keepServer>, n: number) =>
+      (server.sent[n]!.change as { projectRead?: unknown }).projectRead;
+    const OLD = "the server cannot tell that a colleague changed it through the other listing";
+    const cancel = () => again["«Thôi», then edited again"]!();
+    /** The page reads the unit again, with `project` and the listing `on` versions further. */
+    const readAgain = async (view: Awaited<ReturnType<typeof open>>, now: Own, on: number) => {
+      reads(now);
+      P.DATA.current = P.DATA.current.with(listing, { ...drawn, version: drawn.version + on });
+      await P.readAgain(view, Page as never);
+    };
+
+    it("the one the page read; none when the unit had none", async () => {
+      const { server } = await movedTo(B.name, cancel);
+      expect(saw(server, 0), OLD).toEqual(idOf(A));
+      cleanup();
+      reads(null);
+      const other = P.keepServer();
+      await open();
+      await edit();
+      await choose(B.name);
+      await save();
+      expect(saw(other, 0), OLD).toBeNull();
+    });
+    it("nothing about the project when it was left alone", async () => {
+      const server = P.keepServer();
+      await open();
+      await edit();
+      await P.typeIn(area(), "77");
+      await save();
+      expect(Object.keys(server.sent[0]!.change)).not.toContain("projectRead");
+    });
+    for (const [status, then] of [
+      [200, B],
+      [500, A],
+    ] as const)
+      it(`sent behind an earlier one answered ${status}: the one that stands then`, async () => {
+        const { server } = await movedTo(B.name, cancel);
+        await choose(C.name);
+        await save();
+        await server.answer(status);
+        expect(saw(server, 1)).toEqual(idOf(then));
+      });
+    it("the page read again with the person's own save under the open edit: still that one", async () => {
+      const { server, view } = await movedTo(B.name, cancel);
+      await server.answer();
+      await readAgain(view, B, 1);
+      await choose(C.name);
+      await save();
+      expect(saw(server, 1), "the person's own save is met as someone else's").toEqual(idOf(B));
+    });
+    it("the page read again with a colleague's under the open edit: the one the edit began from", async () => {
+      const server = P.keepServer();
+      const view = await open();
+      await edit();
+      await choose(B.name);
+      await readAgain(view, C, 0);
+      await save();
+      expect(saw(server, 0), "written over a project the person never saw").toEqual(idOf(A));
+    });
+    for (const read of [false, true])
+      it(`«Hoàn tác»${read ? ", the page read again since" : ""}: the one it takes back`, async () => {
+        const { server, view } = await movedTo(B.name, cancel);
+        await cancel();
+        await server.answer();
+        if (read) await readAgain(view, B, 1);
+        await undo(-1);
+        expect(saw(server, 1)).toEqual(idOf(B));
+      });
+    it("changed by a colleague meanwhile: said in the edit, and the page is read again", async () => {
+      const { server } = await movedTo(B.name, cancel);
+      await server.answer(409);
+      refresh.mockClear();
+      await choose(C.name);
+      await save();
+      await server.answer(409);
+      expect(P.slot("record-edit-error")!.textContent).toBe(RECORD_COPY.editFailed("conflict"));
+      expect(project().value).toBe(C.name);
+      expect(refresh, "«Thôi» shows the project that was replaced").toHaveBeenCalled();
+    });
   });
 
   it("someone else's project read by the page, then another chosen: «Hoàn tác» goes back to theirs", async () => {

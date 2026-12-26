@@ -25,14 +25,16 @@ export interface ProjectUnit {
  * Gives the unit the project chosen, or takes it off for `null`. Only a pending unit the catalog has not matched takes
  * one. A catalog project with exactly this code matches the unit, as assigning it in Settings does: its listings stay on it
  * and show the catalog unit; refused when that catalog unit already has an open listing. `changed` is false when the unit
- * had that project already. `said` is an undo's: who had said the project, and the phân khu it had (row NT-D). The project is settled before the unit's row is locked, the order the assign door writes in.
+ * had that project already. `read` is the project the person saw it had: another one now is a conflict, unless it is the
+ * one chosen (row NQ-B). `said` is an undo's: who had said the project, and the phân khu it had (row NT-D). The project is settled before the unit's row is locked, the order the assign door writes in.
  */
 export async function changeUnitProject(
   c: DbClient,
   unit: ProjectUnit,
   choice: ProjectChoice | null,
   said?: PlaceSaid,
-): Promise<{ changed: boolean; matched: boolean } | { refused: Invalid }> {
+  read?: ProjectChoice | null,
+): Promise<{ changed: boolean; matched: boolean } | { refused: Invalid } | { conflict: true }> {
   const id = unit.pendingUnitId;
   if (!id || unit.unitKey) return LOCKED;
   const project = choice && (await resolveProject(c, choice));
@@ -44,22 +46,46 @@ export async function changeUnitProject(
         ...(project.options ? { options: project.options } : {}),
       },
     };
+  // The project seen, by its id and by what it leads to now: a made one may have been linked to the catalog's since.
+  const led = read ? await resolveProject(c, read) : null;
   const { rows } = await c.query(
-    "select subdivision_key, pending_subdivision_id::text from company_pending_units where id = $1::uuid for update",
+    `select subdivision_key, pending_subdivision_id::text, via_pending_subdivision_id::text
+       from company_pending_units where id = $1::uuid for update`,
     [id],
   );
-  const had = rows[0] as
-    { subdivision_key: string | null; pending_subdivision_id: string | null } | undefined;
+  const had = rows[0] as Had | undefined;
+  const { key, own } = linksOf(project);
+  const chosen = had?.subdivision_key === key && had.pending_subdivision_id === own;
+  if (had && read !== undefined && !chosen && !stillHas(had, read, led)) return { conflict: true };
   // Read after the lock: somebody may have matched or retired the unit since the listing was read.
   const { changed, matched } = await setUnitProject(c, [id], project, said ?? {});
   if (!had || changed === 0) return LOCKED;
   if (matched > 0 && (await openListingBeside(c, id)))
     return { refused: { rule: "unit-open", unitNumber: unit.code } };
-  const { key, own } = linksOf(project);
-  return {
-    changed: had.subdivision_key !== key || had.pending_subdivision_id !== own,
-    matched: matched > 0,
-  };
+  return { changed: !chosen, matched: matched > 0 };
+}
+
+interface Had {
+  subdivision_key: string | null;
+  pending_subdivision_id: string | null;
+  via_pending_subdivision_id: string | null;
+}
+
+/** Whether the unit still has the project `read`: that very one, the one it leads to, or none as then. */
+function stillHas(
+  had: Had,
+  read: ProjectChoice | null,
+  led: Awaited<ReturnType<typeof resolveProject>> | null,
+): boolean {
+  if (!read) return had.subdivision_key === null && had.pending_subdivision_id === null;
+  if ("subdivisionKey" in read && had.subdivision_key === read.subdivisionKey) return true;
+  if ("pendingSubdivisionId" in read) {
+    const id = read.pendingSubdivisionId.toLowerCase();
+    if (had.pending_subdivision_id === id || had.via_pending_subdivision_id === id) return true;
+  }
+  if (!led || "problem" in led) return false;
+  const { key, own } = linksOf(led);
+  return had.subdivision_key === key && had.pending_subdivision_id === own;
 }
 
 const linksOf = (project: ResolvedProject | null) => ({

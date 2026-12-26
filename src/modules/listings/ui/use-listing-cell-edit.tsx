@@ -29,6 +29,7 @@ import {
   type ListingChange,
   type ListingSaveDoor,
   type SaveRequest,
+  type UnitBefore,
 } from "../save-door";
 
 import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
@@ -46,7 +47,7 @@ import { planPaste, type PastePlan } from "./listing-paste";
 import { pasteWords } from "./listing-paste-copy";
 import { word } from "./cell-edit-copy";
 import { attributeCells, attributeChange } from "./attribute-cells";
-import type { DetailsEditApi, ProjectHeld } from "./listing-details-edit";
+import type { DetailsEditApi, ProjectHeld, ProjectSent } from "./listing-details-edit";
 import { stillStands, undoOf, withWaiting, type WaitingEdit } from "./row-edits";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {
@@ -154,6 +155,7 @@ export function useListingCellEdit({
   feeEditable = false,
   onServerWork,
   versionOf,
+  projectReadOf,
   customFields,
   detailWords,
   onSaved,
@@ -180,6 +182,8 @@ export function useListingCellEdit({
    * listings (row 18b, S4-r6 t7). Without it such a write starts from version 1 and is refused as someone else's edit.
    */
   versionOf?: (id: string) => number | undefined;
+  /** The project the page read of a listing's waiting unit; undefined for a unit it says nothing of (row NQ-B). */
+  projectReadOf?: (id: string) => UnitBefore["project"] | undefined;
   /** The company's own fields whose cells edit by their kind (row 3g). */
   customFields?: readonly CustomCellField[];
   /** Words of the four detail columns (row 3g, «lối C»): with them those cells edit one part at a time. */
@@ -475,6 +479,9 @@ export function useListingCellEdit({
         if (change.field === "record" && change.project !== undefined) onServerWork?.();
         return "saved";
       }
+      // Changed through another listing of the unit: no listing says so, the page does once it reads the unit again.
+      if (outcome.kind === "conflict" && change.field === "record" && change.project !== undefined)
+        onServerWork?.();
       if (outcome.kind === "conflict" && outcome.current) {
         // Someone changed the listing since: the row shows it as the server keeps it now, never the edit over it.
         versions.set(id, outcome.current.version);
@@ -955,8 +962,9 @@ export function useListingCellEdit({
       change: ListingChange,
       at: string,
       via?: "record-ready",
-      project?: { gives: ProjectHeld; read: ProjectHeld },
+      project?: ProjectSent,
     ) => {
+      const sent = { ...change };
       const edit: WaitingEdit = { change, at, unseen: true };
       waits(id, edit);
       // A project saved before the page last read the unit: what it read stands, someone may have changed it since.
@@ -968,11 +976,22 @@ export function useListingCellEdit({
         const [last] = projects.of(id);
         const kept = last?.saved !== undefined && last !== behind ? last.value : project?.read;
         over = { listing: heldOf(id), ...(kept ? { project: kept } : {}) };
+        if (project && sent.field === "record") {
+          // What the person saw the unit had: a save of theirs that stands, or what the page read (row NQ-B).
+          const { began } = project;
+          const theirs = last?.saved !== undefined && (last !== behind || began?.own);
+          const seen = theirs
+            ? last.value.unit.project
+            : began
+              ? began.project
+              : projectReadOf?.(id);
+          if (seen !== undefined) sent.projectRead = seen;
+        }
         return undefined;
       };
       let written: WriteOutcome | undefined;
       try {
-        written = await write(id, change, at, { ready, edit, ...(via ? { via } : {}) });
+        written = await write(id, sent, at, { ready, edit, ...(via ? { via } : {}) });
       } finally {
         if (written === "saved") {
           given?.saved(saved.get(id)?.version ?? 0);
@@ -982,7 +1001,7 @@ export function useListingCellEdit({
       // The cell keeps row 4's reading of a 400; the record's dialog says the server would not take it, not «not allowed».
       return written === "refused" && lastKind.current === "invalid" ? "fault" : written;
     },
-    [waits, write, heldOf, saved, projects, projectRead],
+    [waits, write, heldOf, saved, projects, projectRead, projectReadOf],
   );
   const heldBefore = useCallback((id: string) => before.current.get(id)?.listing, []);
   const projectOf = useCallback(

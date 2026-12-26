@@ -1549,6 +1549,45 @@ describe("AC-5 · the unit changes, once", () => {
     expect(await oneLink(w, id)).toBe(slug);
   });
 
+  it("changed through the unit's other listing since it was read: refused, and theirs stands (row NQ-B)", async () => {
+    const w = await open("doi_tin_kia");
+    const d = doors(w);
+    const n = nonce();
+    const [a, b, c] = [
+      await companyProject(w, w.A, `Khu A ${n}`),
+      await companyProject(w, w.A, `Khu B ${n}`),
+      await companyProject(w, w.A, `Khu C ${n}`),
+    ];
+    const of = (id: string) => ({ pendingSubdivisionId: id });
+    const { id, listingId } = await offered(w, `T1-${n}`);
+    const other = await listingOn(w, id, { status: "Withdrawn", at: "2026-10-01T00:00:00Z" });
+    const put = (listing: string, version: number, project: unknown, projectRead?: unknown) =>
+      d.change("LA", listing, version, record({ project, projectRead, listPrice: 7_700_000_000 }));
+    expect((await put(listingId, 1, of(a), null)).status).toBe(200);
+    // Somebody else, through the other listing, whose version is its own.
+    await w.db.owner.query(
+      "update company_pending_units set pending_subdivision_id = $2::uuid where id = $1",
+      [id, b],
+    );
+    const before = await listingRow(w, listingId);
+    const late = await put(listingId, 2, of(c), of(a));
+    expect(late.status, "written over a colleague's project").toBe(409);
+    expect(await oneLink(w, id), "written over a colleague's project").toBe(b);
+    expect(await listingRow(w, listingId), "part of a refused save was kept").toEqual(before);
+    // None seen, though it has one now; the same one chosen by both; the one it has; a caller that says nothing.
+    expect((await put(listingId, 2, of(c), null)).status).toBe(409);
+    expect((await put(listingId, 2, of(b), of(a))).status).toBe(200);
+    expect((await put(listingId, 3, of(c), of(b))).status).toBe(200);
+    expect((await put(listingId, 4, of(a))).status).toBe(200);
+    expect((await put(listingId, 5, null, of(a))).status).toBe(200);
+    expect((await put(listingId, 6, { newSubdivisionName: `Khu D ${n}` }, null)).status).toBe(200);
+    // Made by its name just now: the page knows it by that name until it reads the unit again.
+    expect((await put(listingId, 7, of(a), { newSubdivisionName: `Khu D ${n}` })).status).toBe(200);
+    expect((await listingRow(w, other)).version).toBe(1);
+    // Without a project it says nothing, and is no change.
+    expect((await d.change("LA", listingId, 8, record({ projectRead: null }))).status).toBe(400);
+  });
+
   it("the history keeps one line per change, that the project changed, and never a name", async () => {
     const w = await open("doi_lich_su");
     const d = doors(w);

@@ -102,6 +102,7 @@ import {
   type DetailKey,
   type ListingDetails,
   type ProjectHeld,
+  type ProjectSent,
 } from "./listing-details-edit";
 import type { RecordLabels } from "./listing-record-full";
 import { RECORD_COPY } from "./record-copy";
@@ -310,7 +311,8 @@ export function useRecordEdit({
     draft: projectDraftOf(drawn),
     unit: unitBefore(drawn.waiting),
   };
-  const projectNow = api?.project?.(drawn.id)?.draft ?? projectRead.draft;
+  const fromHere = api?.project?.(drawn.id);
+  const projectNow = fromHere?.draft ?? projectRead.draft;
   const permitted = usePermitted();
   const words = labels.attributes;
   const may = Boolean(api && labels.edit && permitted("updateListing"));
@@ -321,6 +323,8 @@ export function useRecordEdit({
   const [fromOnWay, setFromOnWay] = useState(false);
   const [projectStart, setProjectStart] = useState<ProjectDraft>(projectNow);
   const [project, setProject] = useState<ProjectDraft>(projectStart);
+  /** The project the page had read when this edit began: it may read another one while the edit is open. */
+  const [began, setBegan] = useState<ProjectSent["began"]>(undefined);
   const [tried, setTried] = useState(false);
   const [refused, setRefused] = useState<{ key: InputKey; text: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -464,6 +468,7 @@ export function useRecordEdit({
     setFromOnWay(onWay !== undefined);
     setProjectStart(projectNow);
     setProject(projectNow);
+    setBegan({ project: projectRead.unit.project, own: fromHere !== undefined });
     setTried(false);
     setRefused(null);
     setFailed(null);
@@ -512,7 +517,11 @@ export function useRecordEdit({
       undefined,
       change.project === undefined
         ? undefined
-        : { gives: { draft: project, unit: { project: change.project } }, read: projectRead },
+        : {
+            gives: { draft: project, unit: { project: change.project } },
+            read: projectRead,
+            ...(began ? { began } : {}),
+          },
     );
     if (still()) setBusy(false);
     api.changed();

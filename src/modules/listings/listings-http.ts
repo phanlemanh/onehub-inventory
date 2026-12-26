@@ -214,11 +214,14 @@ const Change = z.discriminatedUnion("field", [
       details: z.object(DETAILS).strict().optional(),
       // Row DT-5: the project of the pending unit, or null to take it off; absent, it stays.
       project: z.custom<ProjectChoice>(isProjectChoice).nullable().optional(),
+      // Row NQ-B: the project the person saw the unit had; without a project it says nothing.
+      projectRead: z.custom<ProjectChoice>(isProjectChoice).nullable().optional(),
       // Row NT-D: what an undo gives back with the project; without a project it says nothing.
       projectSaid: PLACE_SAID.optional(),
     })
     .strict()
     .refine((c) => c.projectSaid === undefined || Boolean(c.project))
+    .refine((c) => c.projectRead === undefined || c.project !== undefined)
     .refine(({ field: _field, ...parts }) => Object.values(parts).some((p) => p !== undefined)),
 ]);
 const Body = z
@@ -449,7 +452,9 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
                   },
                   project,
                   change.field === "record" ? change.projectSaid : undefined,
+                  change.field === "record" ? change.projectRead : undefined,
                 );
+          if (given && "conflict" in given) return { kind: "conflict", current: listing };
           if (given && "refused" in given) return { kind: "invalid", why: given.refused };
           // A record-only outcome (row 14a «no answer», row DT-2): the call only — the listing, its version and its
           // history stay as they are.

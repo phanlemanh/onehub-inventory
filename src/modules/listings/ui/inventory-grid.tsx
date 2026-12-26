@@ -21,7 +21,7 @@ import type { Listing } from "@/generated/ontology";
 import { allowedScope } from "@/modules/identity";
 import { PermittedAction, usePermitted, useSessionRoles } from "@/modules/identity/ui";
 
-import type { ListingSaveDoor } from "../save-door";
+import { unitBefore, type ListingSaveDoor } from "../save-door";
 import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
 import {
   GRID_ATTRIBUTES,
@@ -413,6 +413,15 @@ export function InventoryGrid({
         .find((l) => l.id === id)?.version,
     [fullRecord],
   );
+  const projectReadOf = useCallback(
+    (id: string) => {
+      const waiting = Object.values(fullRecord?.records ?? {}).find((r) =>
+        r.listings.some((l) => l.id === id),
+      )?.unit.waiting;
+      return waiting && unitBefore(waiting).project;
+    },
+    [fullRecord],
+  );
   const [detailsTick, setDetailsTick] = useState(0);
   const edit = useListingCellEdit({
     rows: shownRows,
@@ -425,6 +434,7 @@ export function InventoryGrid({
     feeEditable: feeHeaders !== undefined && live,
     onServerWork: live ? () => router.refresh() : undefined,
     versionOf,
+    projectReadOf,
     customFields,
     detailWords,
     // Any saved write re-renders an open record, so a detail saved on a cell shows there too (row 3g).
