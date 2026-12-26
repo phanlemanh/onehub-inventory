@@ -168,6 +168,7 @@ function LinkDialog({ project, onClose }: DialogProps) {
           id={`${id}-project`}
           scope="catalog"
           suggestFor={project.name}
+          readOnly={p.form.busy}
           draft={draft}
           onChange={(next) => {
             // An answer of the search changes the draft too; only the person's own change takes the sentence away.

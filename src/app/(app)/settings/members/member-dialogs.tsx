@@ -57,11 +57,13 @@ function RolePicker({
   value,
   onChange,
   labels,
+  readOnly,
   error,
 }: {
   value: Role[];
   onChange: (roles: Role[]) => void;
   labels: MembersLabels;
+  readOnly: boolean;
   error?: string | undefined;
 }) {
   const base = useId();
@@ -76,6 +78,7 @@ function RolePicker({
               name="roles"
               value={r}
               checked={value.includes(r)}
+              readOnly={readOnly}
               aria-invalid={error ? true : undefined}
               onCheckedChange={(on) =>
                 onChange(ROLES.filter((x) => (x === r ? on : value.includes(x))))
@@ -190,6 +193,7 @@ export function InviteDialog({
           type="email"
           autoComplete="off"
           value={email}
+          readOnly={busy}
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? `${id}-email-error` : undefined}
           onChange={(e) => setEmail(e.target.value)}
@@ -203,12 +207,19 @@ export function InviteDialog({
           autoComplete="off"
           maxLength={MEMBER_NAME_MAX}
           value={name}
+          readOnly={busy}
           aria-invalid={errors.name ? true : undefined}
           onChange={(e) => setName(e.target.value)}
         />
         {errors.name ? <FieldError>{errors.name}</FieldError> : null}
       </Field>
-      <RolePicker value={roles} onChange={setRoles} labels={labels} error={errors.roles} />
+      <RolePicker
+        value={roles}
+        onChange={setRoles}
+        labels={labels}
+        readOnly={busy}
+        error={errors.roles}
+      />
     </FormDialog>
   );
 }
@@ -300,7 +311,13 @@ export function RolesDialog({
       formError={errors.form}
       refused={refusal.is}
     >
-      <RolePicker value={roles} onChange={setRoles} labels={labels} error={errors.roles} />
+      <RolePicker
+        value={roles}
+        onChange={setRoles}
+        labels={labels}
+        readOnly={busy}
+        error={errors.roles}
+      />
     </FormDialog>
   );
 }

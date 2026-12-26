@@ -250,8 +250,8 @@ export const REASONS: readonly {
   {
     check: "locked",
     file: "src/modules/company-config/ui/fee-part.tsx",
-    what: 'load.kind !== "ready"',
-    why: "the fees are still loading, or did not load; the part says so",
+    what: 'load.kind !== "ready" || saving',
+    why: "the fees are still loading, or did not load, and the part says so; or they are being saved",
   },
   {
     check: "locked",

@@ -217,6 +217,7 @@ export function EraseDialog({
           type="date"
           value={day}
           max={today}
+          readOnly={busy}
           onChange={(e) => setDay(e.target.value)}
         />
         <FieldMissing field={dayId} />

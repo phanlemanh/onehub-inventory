@@ -271,6 +271,7 @@ function AssignDialog({
         <ProjectField
           id={`${id}-project`}
           draft={draft}
+          readOnly={busy}
           onChange={(next) => {
             // An answer of the search changes the draft too; only the person's own change takes the sentence away.
             if (next.typed !== draft.typed || next.pick !== draft.pick) setErrors({});

@@ -111,6 +111,8 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
   // Errors show once «Lưu» was pressed, never as a new row first shows (ledger row errors-after-input, row VP13).
   const [tried, setTried] = useState(false);
   const [added, setAdded] = useState(0);
+  // While the schedule is sent the part takes nothing: its answer replaces every row (row NQ-B).
+  const [saving, setSaving] = useState(false);
   const permitted = usePermitted();
   const can = permitted("setFeeSchedule");
 
@@ -191,7 +193,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
       title={screenTitle}
       action={
         <PermittedAction action="setFeeSchedule">
-          <Button onClick={addItem} disabled={load.kind !== "ready"} data-slot="fee-add">
+          <Button onClick={addItem} disabled={load.kind !== "ready" || saving} data-slot="fee-add">
             {label("AddFeeItem")}
           </Button>
         </PermittedAction>
@@ -239,6 +241,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
               <Button
                 variant="ghost"
                 size="icon"
+                disabled={saving}
                 aria-label={C.more(name)}
                 title={C.more(name)}
                 data-slot="fee-more"
@@ -291,6 +294,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
             <Input
               inputMode="decimal"
               value={d.rate}
+              readOnly={saving}
               aria-label={C.rateField(name)}
               aria-invalid={problem?.problem.startsWith("rate") ? true : undefined}
               aria-describedby={problem?.problem.startsWith("rate") ? noteId : undefined}
@@ -313,6 +317,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
           <span className="flex min-w-0 flex-col gap-1">
             <Input
               value={d.name}
+              readOnly={saving}
               aria-label={C.nameField}
               aria-invalid={problem?.problem.startsWith("name") ? true : undefined}
               aria-describedby={problem?.problem.startsWith("name") ? noteId : undefined}
@@ -330,6 +335,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
           <Switch
             checked={d.included}
             disabled={!can}
+            readOnly={saving}
             aria-label={C.includeSwitch(name)}
             onCheckedChange={(on) => change(d.key, { included: on })}
             data-slot="fee-include"
@@ -369,6 +375,8 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
             <PermittedAction action="setFeeSchedule">
               <SaveFeeButton
                 items={body}
+                saving={saving}
+                onSaving={setSaving}
                 blocked={!dirty ? C.nothingToSave : problems.length > 0 ? C.fixBeforeSave : null}
                 onTry={() => setTried(true)}
                 onProblems={setSent}
@@ -394,19 +402,22 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
  */
 function SaveFeeButton({
   items,
+  saving,
+  onSaving,
   blocked,
   onTry,
   onProblems,
   onSaved,
 }: {
   items: readonly FeeItemDraft[];
+  saving: boolean;
+  onSaving: (saving: boolean) => void;
   blocked: string | null;
   /** Each press: from now on the schedule's errors show. */
   onTry: () => void;
   onProblems: (problems: FeeProblem[]) => void;
   onSaved: (view: FeeScheduleView) => void;
 }) {
-  const [saving, setSaving] = useState(false);
   const [pressed, setPressed] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const save = async () => {
@@ -420,7 +431,7 @@ function SaveFeeButton({
       return;
     }
     setPressed(false);
-    setSaving(true);
+    onSaving(true);
     try {
       const res = await fetch("/api/v1/company/fee-schedule", {
         method: "PUT",
@@ -439,7 +450,7 @@ function SaveFeeButton({
     } catch {
       notifyResult({ message: C.failed });
     } finally {
-      setSaving(false);
+      onSaving(false);
     }
   };
   return (

@@ -36,6 +36,7 @@ function PersonSelect({
   hint,
   people,
   value,
+  readOnly,
   onChange,
 }: {
   id: string;
@@ -43,6 +44,8 @@ function PersonSelect({
   hint?: string;
   people: readonly Recipient[];
   value: string | null;
+  /** While the handover is sent: whom the screen names is who receives. */
+  readOnly: boolean;
   onChange: (id: string) => void;
 }) {
   return (
@@ -50,6 +53,7 @@ function PersonSelect({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         value={value}
+        readOnly={readOnly}
         onValueChange={(v) => v && onChange(String(v))}
         items={people.map((p) => ({ value: p.userId, label: p.name }))}
       >
@@ -189,6 +193,7 @@ export function HandoverDialog({
             hint={COPY.listingsToHint(labels.listAgent)}
             people={agents}
             value={listingsTo}
+            readOnly={busy}
             onChange={setListingsTo}
           />
         ) : (
@@ -201,6 +206,7 @@ export function HandoverDialog({
           label={labels.contactsTo}
           people={recipients}
           value={contactsTo}
+          readOnly={busy}
           onChange={setContactsTo}
         />
       ) : null}

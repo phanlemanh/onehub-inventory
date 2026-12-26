@@ -702,6 +702,7 @@ function NeedsDialog({
             {word(labels, "ClosePrice", tx)}
             <Input
               value={closePriceText}
+              readOnly={busy}
               aria-invalid={(tried && !closePrice.ok) || undefined}
               onChange={(e) => setClosePriceText(e.target.value)}
             />
@@ -715,7 +716,12 @@ function NeedsDialog({
           </label>
           <label className="flex flex-col gap-1">
             {word(labels, "CloseDate", tx)}
-            <Input type="date" value={closeDate} onChange={(e) => setCloseDate(e.target.value)} />
+            <Input
+              type="date"
+              value={closeDate}
+              readOnly={busy}
+              onChange={(e) => setCloseDate(e.target.value)}
+            />
           </label>
         </div>
       ) : (
@@ -734,7 +740,10 @@ function NeedsDialog({
                 variant={reason === r ? "default" : "outline"}
                 role="radio"
                 aria-checked={reason === r}
-                onClick={() => setReason(r)}
+                aria-disabled={busy || undefined}
+                onClick={() => {
+                  if (!busy) setReason(r);
+                }}
               >
                 {COPY.reason(labels, r, tx)}
               </Button>

@@ -112,6 +112,7 @@ export function ViewNameDialog({
           id={`${id}-name`}
           autoComplete="off"
           value={name}
+          readOnly={busy}
           maxLength={SAVED_VIEW_NAME_MAX + 10}
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? `${id}-error` : undefined}

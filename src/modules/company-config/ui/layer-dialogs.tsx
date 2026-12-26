@@ -58,6 +58,7 @@ export function Choice({
   onChange,
   options,
   disabled,
+  readOnly,
   invalid,
 }: {
   id: string;
@@ -65,6 +66,8 @@ export function Choice({
   onChange: (v: string) => void;
   options: readonly { value: string; text: string }[];
   disabled?: boolean;
+  /** While the form is sent: what is chosen after that was not sent. */
+  readOnly?: boolean;
   invalid?: boolean;
 }) {
   return (
@@ -72,6 +75,7 @@ export function Choice({
       items={options.map((o) => ({ value: o.value, label: o.text }))}
       value={value || null}
       disabled={disabled ?? false}
+      readOnly={readOnly ?? false}
       onValueChange={(v) => onChange(typeof v === "string" ? v : "")}
     >
       <SelectTrigger id={id} aria-invalid={invalid || undefined}>
@@ -268,6 +272,7 @@ export function LabelDialog({
         <Choice
           id={`${id}-concept`}
           value={concept}
+          readOnly={f.busy}
           onChange={setConcept}
           disabled={editing !== undefined}
           invalid={Boolean(f.errors["concept"])}
@@ -278,6 +283,7 @@ export function LabelDialog({
         <Input
           id={`${id}-words`}
           value={words}
+          readOnly={f.busy}
           aria-invalid={f.errors["words"] ? true : undefined}
           onChange={(e) => setWords(e.target.value)}
         />
@@ -349,6 +355,7 @@ export function FieldDialog({
         <Input
           id={`${id}-name`}
           value={name}
+          readOnly={f.busy}
           aria-invalid={f.errors["name"] ? true : undefined}
           onChange={(e) => setName(e.target.value)}
         />
@@ -362,6 +369,7 @@ export function FieldDialog({
         <Choice
           id={`${id}-kind`}
           value={kind}
+          readOnly={f.busy}
           onChange={setKind}
           disabled={editing !== undefined}
           invalid={Boolean(f.errors["kind"])}
@@ -374,6 +382,7 @@ export function FieldDialog({
             id={`${id}-options`}
             rows={4}
             value={options}
+            readOnly={f.busy}
             aria-invalid={f.errors["options"] ? true : undefined}
             onChange={(e) => setOptions(e.target.value)}
           />
@@ -447,6 +456,7 @@ export function AliasDialog({
         <Choice
           id={`${id}-field`}
           value={field}
+          readOnly={f.busy}
           onChange={(v) => {
             setField(v);
             setValue("");
@@ -460,6 +470,7 @@ export function AliasDialog({
         <Input
           id={`${id}-raw`}
           value={raw}
+          readOnly={f.busy}
           disabled={editing !== undefined}
           aria-invalid={f.errors["raw"] ? true : undefined}
           onChange={(e) => setRaw(e.target.value)}
@@ -469,6 +480,7 @@ export function AliasDialog({
         <Choice
           id={`${id}-value`}
           value={value}
+          readOnly={f.busy}
           onChange={setValue}
           invalid={Boolean(f.errors["value"])}
           options={values}
@@ -512,6 +524,7 @@ export function RenameDialog({
         <Input
           id={`${id}-words`}
           value={name}
+          readOnly={f.busy}
           aria-invalid={f.errors["words"] ? true : undefined}
           onChange={(e) => setName(e.target.value)}
         />
