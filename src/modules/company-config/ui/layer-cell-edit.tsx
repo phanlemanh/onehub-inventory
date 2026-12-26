@@ -6,7 +6,7 @@
 // write door (`send`), as the edit dialogs of the row menu do; a field's list of choices still edits there only.
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { useSaveOnAway } from "@/components/candidate/cell-editor";
+import { useChoiceKeys, useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { FieldKey } from "@/components/candidate/column-kind";
 import type { CellEditSession, GridRow, RegionCellEdit } from "@/components/candidate/data-region";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
@@ -109,6 +109,7 @@ function LayerCellEditor({
   const [text, setText] = useState(session.initialText ?? previous);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const keys = useChoiceKeys(session);
 
   const save = async (value: string) => {
     const request = layerCellRequest(part, session.row, value);
@@ -128,9 +129,7 @@ function LayerCellEditor({
     if (!busy) void save(text);
   };
   // Clicking away saves like Enter (VP11). A list of values has nothing typed: clicking away closes it, as on the grid.
-  useSaveOnAway(() => {
-    if (part !== "aliases") submit();
-  });
+  useSaveOnAway(part === "aliases" ? null : submit);
 
   if (part === "aliases") {
     const alias = layer.aliases.find((a) => a.id === session.row.id);
@@ -139,6 +138,7 @@ function LayerCellEditor({
       <>
         <div
           role="listbox"
+          {...keys}
           aria-label={name}
           className="absolute top-0 flex w-max min-w-(--anchor-width) flex-col items-start gap-0.5 rounded-md border bg-popover p-1 shadow-md ring-2 ring-primary group-data-[edge=end]/cell-editor:right-0 group-data-[edge=start]/cell-editor:left-0"
         >
