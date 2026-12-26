@@ -350,7 +350,10 @@ insert into luat_thu_hep values
     u.listing_id
    FROM app.conversation_units() u(conversation_id, listing_id))))) OR (( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''company''::text))'),
   ('owner_reply_records', 'owner_reply_records_insert_by_permission',
-   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND app.listing_kept_by_me(listing_id))'),
+   '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND app.listing_kept_by_me(listing_id) AND (EXISTS ( SELECT
+   FROM (conversations c
+     JOIN listing_owners o ON (((o.contact_id = c.contact_id) AND (o.removed_at IS NULL))))
+  WHERE ((c.id = owner_reply_records.conversation_id) AND (o.listing_id = owner_reply_records.listing_id)))))'),
   ('owner_reply_records', 'owner_reply_records_update_by_permission',
    '((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND ((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (call_id IS NULL))'),
   ('owner_reply_records', 'owner_reply_records_update_by_permission',

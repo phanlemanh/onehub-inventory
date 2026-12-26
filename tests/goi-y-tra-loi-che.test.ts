@@ -612,6 +612,207 @@ describe("what leaves with an owner's reply", () => {
       expect(leave(two), two.join(" / ")).toBeNull();
   });
 
+  // A code or a password opens a home, and it may stand in the line beside the word: nothing of the answer leaves then.
+  describe("a code that opens a door, or a password", () => {
+    it.each(
+      (
+        "mã cửa|mã cổng|mã khoá|mã khóa|ma cua|MÃ CỬA|mã vào nhà|mã thang máy|mã két|mã pin|mã số cửa|mã xác nhận|mật khẩu|mat khau" +
+        "|mật khẩu wifi|mật mã|pass cửa|pass nhà|pass|password|passcode|code cửa|OTP|mk cửa|bấm số|nhập mã|ma\u0303 cu\u031b\u0309a"
+      ).split("|"),
+    )("sends nothing of the answer beside «%s»", (word) => {
+      const secret = "personal data left the company: access code";
+      expect(leave(`${word} là 2468 nhé, giữ giá`), secret).toBeNull();
+      expect(leave([`${word} nhé`, "2468"]), `${secret} in the line after`).toBeNull();
+      expect(leave(["2468", `${word} đó em`]), `${secret} in the line before`).toBeNull();
+      expect(
+        leave("2468 em nhé", NAMES, `Chị cho em xin ${word} ạ?`),
+        `${secret} asked for`,
+      ).toBeNull();
+      expect(
+        leave("2468 em nhé", NAMES, "Dạ", ["cũ", `${word} đây em`, "Dạ"]),
+        `${secret} told of above`,
+      ).toBeNull();
+    });
+
+    it.each([
+      "cửa 2468",
+      "khoá số 24680",
+      "cổng khu là 2468#",
+      "mã là 2468",
+      "bấm 2468",
+      "2468#",
+      "*2468",
+    ])("knows «%s» by the number beside the word or the key", (said) => {
+      expect(leave(`${said} nhé`), "personal data left the company: access code").toBeNull();
+    });
+
+    it("is not read in two lines apart from the word that is far above", () => {
+      const far = ["mã cửa đây em", "Dạ", "ok", "Dạ em cảm ơn", "Căn còn không ạ?"];
+      expect(leave("còn, 4 tỷ", NAMES, "Căn còn không ạ?", far)?.said).toEqual(["còn, 4 tỷ"]);
+    });
+
+    it.each([
+      "căn 3 phòng, cửa hướng nam, 4 tỷ",
+      "mà cửa sổ rộng lắm, giữ 4,1 tỷ",
+      "cọc rồi, mai công chứng",
+      "chị pass lại hợp đồng, 4 tỷ",
+      "mk giữ giá 3.950.000.000",
+      "mã căn S1.01-0905, 4 tỷ",
+      "khoá sổ rồi em, bán 4 tỷ",
+      "nhà 2 cửa 4 tỷ",
+      "chị đây nha, căn 1203 giữ 4 tỷ",
+      "giá của nhà 3950 tr",
+      "gia cua nha 3950 tr",
+      "hợp đồng căn 1203 còn 6 tháng",
+      "cửa ban công căn 1203 hướng nam",
+      "công ty thuê căn 1203 rồi",
+      "mã của căn này là S1.01-0905",
+      "cổng rộng, 15.000.000 / tháng",
+    ])("leaves an answer that only sounds like one: «%s»", (said) => {
+      expect(leave(said)).toEqual({ asked: null, said: [said] });
+    });
+
+    it("sends nothing of the sample message that asks for one", () => {
+      const samples = JSON.parse(
+        readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/evidence/mau-tin.json", "utf8"),
+      ) as { id: string; asked: string | null; reply: string[]; expect: { outcome: string } }[];
+      const m = samples.find(({ id }) => id === "m-150")!;
+      expect(m.expect.outcome).toBe("none");
+      expect(
+        leave(m.reply, NAMES, m.asked),
+        "personal data left the company: access code",
+      ).toBeNull();
+    });
+  });
+
+  // Every letter that is drawn as a digit, in every place of a number, however it is grouped.
+  describe("a number typed with letters that look like digits", () => {
+    const LOOKS: Record<string, string> = {
+      "0": "OoОоΟοＯØDQ",
+      "1": "lIiıІⅼ",
+      "2": "Zz",
+      "3": "EЗз",
+      "4": "AЧ",
+      "5": "Ss",
+      "6": "bGб",
+      "7": "T",
+      "8": "B",
+      "9": "gq",
+    };
+    // The numbers of the fixtures only, and between them every digit.
+    const PHONES = ["12", "34", "56", "78"].flatMap((end) => [
+      `09000000${end}`,
+      `0900 000 0${end}`,
+      `0900.000.0${end}`,
+      `09 00 00 00 ${end}`,
+    ]);
+    const typed = (shown: string, at: readonly number[], which = 0) =>
+      [...shown]
+        .map((c, i) => {
+          const looks = [...(LOOKS[c] ?? c)];
+          return at.includes(i) ? looks[which % looks.length]! : c;
+        })
+        .join("");
+    /** What a person reads in the text that leaves: letters drawn as digits count as the digits they are drawn as. */
+    const read = (lines: readonly string[] | undefined) => {
+      const back = new Map(
+        Object.entries(LOOKS).flatMap(([d, all]) => [...all].map((c) => [c, d])),
+      );
+      return [...(lines ?? []).join("").replace(/\[(?:SĐT|STK)\]/g, "")]
+        .map((c) => back.get(c) ?? c)
+        .join("")
+        .replace(/\D/g, "");
+    };
+
+    it("lets no phone out, whichever digits are letters", () => {
+      const left: string[] = [];
+      for (const phone of PHONES) {
+        const digits = [...phone].flatMap((c, i) => (/\d/.test(c) ? [i] : []));
+        const places = [
+          ...digits.map((i) => [i]),
+          ...digits.slice(1).map((i, n) => [digits[n]!, i]),
+          digits.filter((_, n) => n % 2 === 0),
+          digits.filter((i) => phone[i] === "0"),
+        ];
+        for (const at of places)
+          for (let which = 0; which < 10; which += 1) {
+            const shown = typed(phone, at, which);
+            for (const way of [
+              [shown],
+              [`gọi ${shown} nhé`],
+              [`${shown}, 4,1 tỷ`],
+              [`goi so ${shown} nhe`],
+            ])
+              if (/0000/.test(read(leave(way)?.said))) left.push(way.join(" / "));
+          }
+      }
+      expect(
+        left.length,
+        `personal data left the company: phone: ${left.slice(0, 5).join(" | ")}`,
+      ).toBe(0);
+    });
+
+    it("holds back one sent in two messages", () => {
+      for (const [a, b] of [
+        ["O900 00", "0 034 nhé"],
+        ["0900", "OO0 0S6"],
+      ] as const)
+        expect(read(leave([a, b])?.said), "personal data left the company: phone").not.toMatch(
+          /0000|0034|0056/,
+        );
+    });
+
+    it("lets no phone out behind what reads as the code of a unit", () => {
+      for (const raw of [
+        "A1-0900 OO0 07B",
+        "A1-0900 0OO07B",
+        "B2-0900 OOO O12",
+        "S1.01-0905 O900OO00S6",
+      ])
+        expect(read(leave(raw)?.said), "personal data left the company: phone").not.toMatch(
+          /0000|0078|0012|0056/,
+        );
+    });
+
+    it("lets no account out beside a word that names one", () => {
+      for (const raw of ["stk ZlT i5AbE", "stk l23S56", "tài khoản 1O2 4S6", "cccd OO1 2B4"])
+        expect(
+          read(leave(raw)?.said).length,
+          "personal data left the company: account",
+        ).toBeLessThan(3);
+    });
+
+    it.each([
+      "4,1 tỷ",
+      "4ty1 nhé",
+      "3.950.000.000",
+      "nhà ở 3.950.000.000",
+      "NHA O 3.950.000.000",
+      "chi oi 3.950.000.000",
+      "anh oi so 3.950.000.000",
+      "SO TO 4 TY 1",
+      "lo dep 3.950.000.000",
+      "S1.01-0905 4,1 tỷ",
+      "B2-1203 4,1 tỷ",
+      "căn 12A05 giá 3.950.000.000",
+      "căn 1205B giá 3.950",
+      "P1-0512A 3.950.000.000",
+      "P1-0512A 3950 tr",
+      "S1.01-0905, S2.05-0905, 4 tỷ",
+      "S2.03-12A05 3950 tr",
+      "S2.03-12A05 4,15 tỷ",
+      "căn 0512A 15.000.000 / tháng",
+      "S1.01-12A05 4,1 tỷ",
+      "15.000.000 / tháng, 2 ngủ",
+      "l2.05-1203 4,1 tỷ",
+      "ok 4 tỷ, 100m2, 2PN",
+      "25/12/2026 mới trống",
+      "OK SO 4 TY 1",
+    ])("takes no price, unit or word for one: «%s»", (said) => {
+      expect(leave(said)).toEqual({ asked: null, said: [said] });
+    });
+  });
+
   it("leaves nothing of an answer too long to be read whole", () => {
     expect(leave("á".repeat(LEAVING.all))?.said[0]).toHaveLength(LEAVING.all);
     expect(leave("á".repeat(LEAVING.all + 1))).toBeNull();

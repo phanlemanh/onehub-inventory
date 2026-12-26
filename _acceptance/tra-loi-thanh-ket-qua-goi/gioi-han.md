@@ -1,10 +1,16 @@
 # Giới hạn đã biết, đọc cùng thẻ Cổng Bằng chứng
 
+**Phải có một dòng riêng trên thẻ Cổng Bằng chứng, không chỉ nằm ở tệp này:**
+
+- Tên của một số người đã rời sàn có thể đi kèm câu của chủ nhà khi máy gửi cho Claude đọc. Ai: người chưa từng giữ, làm hay gọi trên căn nào, hoặc chỉ từng đứng tên một căn nay đã xoá. Lúc nào: chủ nhà nhắc tên họ bằng chữ thường, không có «anh», «chị» đứng trước. Muốn che nốt thì phải cho sản phẩm đọc tên mọi người từng ở sàn; hàng này không tự thêm quyền ấy. Chủ kho cũng đọc dòng này trong hồ sơ gửi dữ liệu trước khi cho mở công tắc.
+
 **Che chữ trước khi gửi Claude:**
 
-- Người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót. Muốn che nốt thì cần một quyền mới, đọc tên mọi thành viên cũ của sàn. Hàng này không thêm quyền ấy; chủ kho định tuyến ở Cổng Bằng chứng. Ca giữ chỗ: `tests/db/goi-y-tra-loi-doc.db.test.ts`.
-- Tên người thứ ba mà chủ nhà nhắc tới, viết chữ thường: không che. Tên viết không dấu trùng một chữ thường, biệt danh khác tên trong sổ và địa chỉ viết bằng chữ cũng có thể còn sót.
+- Người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn, hoặc chỉ từng đứng tên một căn nay đã xoá mà chưa ai làm hay gọi gì trên căn ấy: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót. Muốn che nốt thì cần một quyền mới, đọc tên mọi thành viên cũ của sàn. Hàng này không thêm quyền ấy; chủ kho định tuyến ở Cổng Bằng chứng. Hai ca giữ chỗ: `tests/db/goi-y-tra-loi-doc.db.test.ts`.
+- Tên người thứ ba mà chủ nhà nhắc tới: không che khi viết chữ thường. Viết HOA cũng còn sót khi trước tên không có tiếng xưng hô và tên không mở đầu bằng một họ. Tên viết không dấu trùng một chữ thường, biệt danh khác tên trong sổ và địa chỉ viết bằng chữ cũng có thể còn sót.
 - Số viết bằng chữ, hay bị chữ chen giữa, trong một tin hay qua nhiều tin: không che.
+- Số điện thoại, số tài khoản có chữ cái viết thay chữ số vì trông giống: che như số thật. Còn sót hai dạng. Một, số tài khoản hay giấy tờ dùng chữ giống số mà quanh đó không có chữ nào chỉ tài khoản, nhất là khi ngắt thành nhiều nhóm. Hai, số viết trùng khuôn một mã căn có tên toà.
+- Mã cửa, mã cổng, mật khẩu: quanh câu trả lời có chữ nói tới (trong câu hỏi, trong câu trả lời, hay ba tin ngay trên) thì không gửi gì cả, nên không có gợi ý. Còn sót khi mã được gửi mà không có chữ nào trong danh sách ở gần, hay khi mã gọi bằng một chữ ngoài danh sách. Chiều ngược lại: câu viết không dấu có chữ trùng mặt chữ cũng không được gửi; chỉ mất gợi ý.
 - Số tài khoản, số giấy tờ dưới tám chữ số hoặc viết giống giá, khi quanh đó không có chữ nào trong danh sách chữ chỉ tài khoản và giấy tờ: không che. Máy nhìn 20 dòng phía trên câu trả lời.
 - Số bàn không kèm mã vùng: đếm theo số chữ số, ngắt nhóm kiểu nào cũng vậy. Từ tám chữ số thì che, trừ khi viết đúng kiểu giá tròn chục nghìn. Bảy chữ số bắt đầu bằng 2 tới 9 thì che. Đứng ngay sau chữ và gạch nối thì từ bảy chữ số là che.
 - Ngoại lệ là mã căn đứng cạnh giá, vì cộng lại cũng bảy, tám chữ số. Máy giữ lại khi số đầu đọc được là tầng và số căn, và một trong hai điều: giá có phần lẻ, nằm cùng tin với mã căn; hoặc ngay sau giá là đơn vị tiền, khi ấy giá ở tin kế cũng được giữ. Số bàn nào viết giống hệt như vậy thì có thể còn sót.

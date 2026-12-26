@@ -73,6 +73,11 @@ rules:
       One suggestion gives one unit one record at most, however many times, tabs or people press; pressing again answers
       what was recorded.
     implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+  - id: a-unit-of-who-wrote
+    description: >-
+      Only the list agent who keeps the unit records it, and only a unit of the owner who wrote in that conversation. The
+      database asks both again, whatever writes.
+    implemented_in: db/migrations/085_xet_dung_can_cua_chu_nha.sql
   - id: like-any-call
     description: >-
       What is recorded goes through the same rule as a call saved by hand, in one transaction: the price, the status, the

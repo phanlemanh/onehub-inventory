@@ -747,6 +747,54 @@ describe("what leaves", () => {
     expect(fake.requests[0]!.raw).toContain("bớt còn 4 tỷ");
   });
 
+  it("a name of who left is hidden though the unit they kept was removed, where anything was done on it", async () => {
+    const w = await make("can_da_xoa");
+    const a = await owner(w);
+    const gone = await coded(w, "X", (await owner(w)).id);
+    await w.db.owner.query(
+      `insert into listing_events (company_id, listing_id, kind, actor_user_id, actor_roles, occurred_at)
+       values ($1, $2, 'OwnerConfirmed', $3, '{ListAgent}', now() - interval '9 days')`,
+      [w.A, gone.id, w.id.X],
+    );
+    const removed = await as(w, "TL", (c) =>
+      c.query(
+        "select code from app.remove_listing($1, (select version from listings where id = $1))",
+        [gone.id],
+      ),
+    );
+    expect(removed.rows, "the unit was not removed").toEqual([{ code: "ok" }]);
+    await w.db.owner.query(
+      "update company_members set name = 'Nguyễn Thử Mẫu', locked_at = now(), locked_by = $2 where user_id = $1",
+      [w.id.X, w.id.CA],
+    );
+    await a.says(`hồi đó thử mẫu có hỏi rồi, ${LOWER}`);
+    await by(w, "LA").open(a.talk);
+    expect(asked()).toBe(1);
+    expect(fake.requests[0]!.raw, "a name left the company").not.toMatch(/thử mẫu/i);
+  });
+
+  // The same known gap: a unit that was removed says to nobody who kept it, and removing one leaves no other mark.
+  it.skip("known gap: a name of who left is hidden though the unit they kept was removed and nothing was ever done on it", async () => {
+    const w = await make("can_da_xoa_trong");
+    const a = await owner(w);
+    const gone = await coded(w, "X", (await owner(w)).id);
+    const removed = await as(w, "TL", (c) =>
+      c.query(
+        "select code from app.remove_listing($1, (select version from listings where id = $1))",
+        [gone.id],
+      ),
+    );
+    expect(removed.rows, "the unit was not removed").toEqual([{ code: "ok" }]);
+    await w.db.owner.query(
+      "update company_members set name = 'Nguyễn Thử Mẫu', locked_at = now(), locked_by = $2 where user_id = $1",
+      [w.id.X, w.id.CA],
+    );
+    await a.says(`hồi đó thử mẫu có hỏi rồi, ${LOWER}`);
+    await by(w, "LA").open(a.talk);
+    expect(asked()).toBe(1);
+    expect(fake.requests[0]!.raw, "a name left the company").not.toMatch(/thử mẫu/i);
+  });
+
   // A known gap, not a fault of the code: gioi-han.md of tra-loi-thanh-ket-qua-goi. Closing it takes a right to read the name
   // of every former member, which this row does not add. Whoever adds it takes `.skip` away.
   it.skip("known gap: a name of who left and never touched a unit, typed small, is hidden too", async () => {

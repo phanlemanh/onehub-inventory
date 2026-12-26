@@ -4,12 +4,17 @@
 // would take for accounts. What is lost when in doubt is a price, never a phone: once a word that names an account or an
 // identity number stands anywhere in the reply or in the lines above it, no long number leaves, whatever it looks like. It
 // takes names and text and nothing else, so no fact of the book can reach it. A landline typed without its area code is
-// shorter than that rule measures, and is masked here. Declared limits: a third person's name in small letters, a number
-// spelled in words or split by words, and a short one, or one written as a price, that no word on the list speaks of.
+// shorter than that rule measures, and is masked here. Letters drawn as digits count as digits (look-alike.ts), and beside
+// a word for the code of a door or a password nothing leaves (access-code.ts). Declared limits: a third person's name in
+// small letters, or in capitals with no word of address and no family name before it; such a code that no word on the
+// list speaks of; a number spelled in words or split by words, and a short one, or one written as a price, that no word on
+// the list speaks of.
 import { NUMBER_GAP, REDACT_MARKS, redactText } from "@/modules/imports";
 import { pricesIn } from "@/modules/listings";
 
+import { namesAccessCode } from "./access-code";
 import type { BurstWords } from "./burst";
+import { asTypedDigits } from "./look-alike";
 
 export interface Names {
   owner: readonly string[];
@@ -24,6 +29,9 @@ export interface Outgoing {
 
 /** Characters that may leave: in all, and of the company's question. */
 export const LEAVING = { all: 2000, asked: 600 } as const;
+
+/** So many lines right above the question may name the code of a door that the answer gives. */
+const BESIDE = 3;
 
 const LINK_MARK = "[link]";
 const MARK = /(\[(?:SĐT|STK|email|Tên|link)\])/u;
@@ -456,8 +464,10 @@ const digitsOf = (s: string): string => s.replace(/\D/g, "");
 
 /** The request as it leaves, or null when the answer is too long to be read whole, or a number stays in doubt. */
 export function outgoing(burst: BurstWords, names: Names): Outgoing | null {
-  const leaving = [burst.asked ?? "", ...burst.said];
-  const account = namesAccount([...burst.above, ...leaving]);
+  const typed = [burst.asked ?? "", ...burst.said];
+  if (namesAccessCode([...burst.above.slice(-BESIDE), ...burst.before, ...typed])) return null;
+  const account = namesAccount([...burst.above, ...typed]);
+  const leaving = asTypedDigits(typed, account);
   const lines = leaving.map((line, i) => maskLine(line, leaving.slice(i + 1).join("\n"), account));
   // Last look, over all lines as one text: a phone sent in two messages, an account under its label.
   const together = lines.map((l) => l.probe).join("\n");

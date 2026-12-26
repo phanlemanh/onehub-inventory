@@ -131,19 +131,29 @@ describe("the one call", () => {
     expect(defaultReplyDeps({ NODE_ENV: "test" }).timeoutMs).toBe(REPLY_TIMEOUT_MS);
   });
 
-  it("writes no word of a message or of the answer anywhere", async () => {
+  // The client is the one the server makes: with this variable set the library itself writes whole requests to the log.
+  it.each([
+    ["as the server runs", ""],
+    ["when somebody asks the library for its debug log", "debug"],
+  ])("writes no word of a message or of the answer anywhere, %s", async (_, level) => {
+    vi.stubEnv("ANTHROPIC_LOG", level);
+    vi.stubEnv("ANTHROPIC_BASE_URL", fake.url);
+    vi.stubEnv("ANTHROPIC_API_KEY", "made-up");
+    const { client } = defaultReplyDeps();
     const said: string[] = [];
     for (const way of ["log", "info", "warn", "error", "debug"] as const)
       vi.spyOn(console, way).mockImplementation((...args: unknown[]) => {
-        said.push(args.map(String).join(" "));
+        said.push(
+          args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" "),
+        );
       });
     const { log } = defaultReplyDeps({ NODE_ENV: "test" });
     for (const [, answer, timeoutMs] of FAILURES) {
       fake.answer(answer);
-      await askReply(words, depsWith({ log, ...(timeoutMs ? { timeoutMs } : {}) }).deps);
+      await askReply(words, depsWith({ client, log, ...(timeoutMs ? { timeoutMs } : {}) }).deps);
     }
     fake.answer({ as: "json", value: { outcome: "PriceLowered", priceWords: MARKED_ANSWER } });
-    await askReply(words, depsWith({ log }).deps);
+    await askReply(words, depsWith({ client, log }).deps);
     for (const secret of [MARKED, MARKED_ANSWER, "4 tỷ", "SĐT"])
       expect(said.join("\n"), "message text in log").not.toContain(secret);
     expect(said).toHaveLength(FAILURES.length + 1);

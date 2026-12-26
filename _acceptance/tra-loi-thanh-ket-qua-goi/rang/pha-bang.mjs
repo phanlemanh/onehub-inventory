@@ -44,11 +44,16 @@ const KEEPER_ASKED = [
   '  if (!(await keepsListing(client, press.listingId))) throw new Stop("forbidden");\n',
   "",
 ];
-const KEEPER_HELD = [
-  "luat",
-  "owner_reply_records_insert_by_permission",
-  "\n              and app.listing_kept_by_me(listing_id)",
-  "",
+const KEPT = "\n              and app.listing_kept_by_me(listing_id)";
+const OF_THIS_OWNER = `
+              and exists (select from conversations c join listing_owners o on o.contact_id = c.contact_id and o.removed_at is null
+                           where c.id = owner_reply_records.conversation_id and o.listing_id = owner_reply_records.listing_id)`;
+const RECORDED_BY = (part) => ["luat", "owner_reply_records_insert_by_permission", part, ""];
+/** The question that says why, before the database refuses the unit of another owner. */
+const OWNER_ASKED = [
+  `${REPLY}/record.ts`,
+  'if (!theirs.some((unit) => unit.listingId === press.listingId)) throw not("changed");',
+  "void theirs;",
 ];
 
 /** The two rules that keep the claim of a reading to who keeps a unit of the owner, without that part. */
@@ -371,6 +376,32 @@ export const BREAKS = [
     check: [unit("che.test.ts"), "holds no "],
     want: "personal data left the company",
   },
+  {
+    of: "E7",
+    name: "an answer that speaks of the code of a door or a password leaves",
+    edits: [
+      [
+        `${REPLY}/outgoing.ts`,
+        "  if (namesAccessCode([...burst.above.slice(-BESIDE), ...burst.before, ...typed])) return null;\n",
+        "",
+      ],
+    ],
+    check: [unit("che.test.ts"), "a code that opens a door"],
+    want: "personal data left the company: access code",
+  },
+  {
+    of: "E7",
+    name: "a letter drawn as a digit is not a digit",
+    edits: [
+      [
+        `${REPLY}/outgoing.ts`,
+        "const leaving = asTypedDigits(typed, account);",
+        "const leaving = typed;",
+      ],
+    ],
+    check: [unit("che.test.ts"), "letters that look like digits"],
+    want: "personal data left the company: phone",
+  },
   // Two layers: the code asks whose name to hide, and the database lets nobody claim a reading of an owner who is no longer theirs.
   // With the code alone gone the claim is refused by an error, so nothing leaves and the door falls over: red, and no proof, so it
   // has no line here. With the rules alone gone the code refuses; with both gone the words do leave.
@@ -395,6 +426,26 @@ export const BREAKS = [
     ],
     check: [db("doc"), "nothing leaves when the owner's own contact cannot be read"],
     want: "sent without knowing whom to hide",
+  },
+  {
+    of: "E7",
+    name: "the mark of a measure does not cover what is put into the request",
+    edits: [
+      [
+        `${REPLY}/reading-hash.ts`,
+        '  { file: "src/modules/messaging/reply/store.ts", name: "readTurn" },\n',
+        "",
+      ],
+    ],
+    check: [unit("dau.test.ts"), "changes with one letter"],
+    want: "measured another version: readTurn",
+  },
+  {
+    of: "E9",
+    name: "the library of Claude writes its own log",
+    edits: [["src/ai/llm.ts", 'new Anthropic({ logLevel: "off" })', "new Anthropic()"]],
+    check: [unit("goi-may.test.ts"), "asks the library for its debug log"],
+    want: "message text in log",
   },
   {
     of: "E7",
@@ -503,20 +554,40 @@ export const BREAKS = [
     of: "E8",
     thing: "a call result is recorded from the brokerage beside",
     one: { what: "the company", sql: ANY_COMPANY("owner_reply_records", "insert") },
-    two: { what: "the unit kept", rules: [KEEPER_HELD] },
+    two: { what: "the unit kept, and whose it is", rules: [RECORDED_BY(KEPT + OF_THIS_OWNER)] },
     check: BESIDE,
     want: "written across companies",
   }),
-  // With both gone the unit is still not among the person's own when the offers are worked out: nothing is written. What can be seen,
-  // and what is pinned, is that the person is told another reason; a record that is really written is the next break.
-  ...layers({
+  // Nothing is written by either: what can be seen, and what is pinned, is that the person is told another reason. What the
+  // database refuses by itself is asked of it below, and a record that is really written is the break after those.
+  {
     of: "E8",
-    thing: "who does not keep the unit is not told so",
-    one: { what: "the question in code", edits: [KEEPER_ASKED] },
-    two: { what: "the rule of the database", rules: [KEEPER_HELD] },
+    name: "who does not keep the unit is not told so",
+    edits: [KEEPER_ASKED],
     check: [db("ghi"), "a press with another unit"],
     want: "another reason is told: a colleague's unit",
-  }),
+  },
+  {
+    of: "E8",
+    name: "who keeps a unit of another owner is told that they may not, and not that it changed",
+    edits: [OWNER_ASKED],
+    check: [db("ghi"), "a press with another unit"],
+    want: "another reason is told: another owner's unit",
+  },
+  {
+    of: "E8",
+    name: "the database takes a record from who does not keep the unit",
+    rules: [RECORDED_BY(KEPT)],
+    check: [db("bang"), "one unit is recorded once"],
+    want: "recorded on another listing",
+  },
+  {
+    of: "E8",
+    name: "the database takes a record on a unit of another owner",
+    rules: [RECORDED_BY(OF_THIS_OWNER)],
+    check: [db("bang"), "only of a unit of the owner who wrote"],
+    want: "recorded on a unit of another owner",
+  },
   {
     of: "E8",
     name: "who does not keep the unit is answered as if nothing were refused",
@@ -553,6 +624,7 @@ export const BREAKS = [
         ],
       ],
     },
+    also: { edits: [OWNER_ASKED], rules: [RECORDED_BY(OF_THIS_OWNER)] },
     check: [db("ghi"), "a press with another unit"],
     want: "recorded on another listing: another owner's unit",
   }),

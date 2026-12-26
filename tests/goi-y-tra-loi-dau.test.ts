@@ -115,6 +115,25 @@ describe("the hash of the reading", () => {
       withChange("src/modules/messaging/reply/store.ts", (s) => s.replace("...worked, ", "")),
       "names hidden no more, and still measured",
     ).not.toBe(before);
+    // What is put into the request, and when: more words than were measured would leave under the same mark.
+    for (const [name, from, to] of [
+      [
+        "readTurn",
+        "words: wordsOf(burst), names",
+        "words: wordsOf({ ...burst, said: burst.above }), names",
+      ],
+      [
+        "openReply",
+        "readBurst(seen.claim.words, ",
+        "readBurst({ ...seen.claim.words, asked: id }, ",
+      ],
+    ] as const) {
+      const changed = withChange("src/modules/messaging/reply/store.ts", (s) => {
+        expect(s, `${name}: nothing to change`).toContain(from);
+        return s.replace(from, to);
+      });
+      expect(changed, `measured another version: ${name}`).not.toBe(before);
+    }
   });
 
   it("covers every file a reading runs through", () => {

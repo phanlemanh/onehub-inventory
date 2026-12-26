@@ -5,7 +5,12 @@ import "server-only";
 // which an erasure goes down (migration 085), and a second press at the same moment waits for it. Every question after it
 // that is answered with no rolls all of it back.
 import { sessionMemberName, type DbClient } from "@/modules/identity/server";
-import { keepsListing, saveChange, type SaveInput } from "@/modules/listings/server";
+import {
+  keepsListing,
+  readReplyUnits,
+  saveChange,
+  type SaveInput,
+} from "@/modules/listings/server";
 
 import type { Within } from "../inbox-http";
 import type { SuggestedOutcome } from "./judge";
@@ -72,6 +77,12 @@ async function pressIn(
   const before = await already(client, talkId, press);
   if (before) return before;
   if (!(await keepsListing(client, press.listingId))) throw new Stop("forbidden");
+  // A unit that is not, or no longer, of the owner who wrote: the database refuses it (migration 085); here it is said why.
+  const asked = await readTalk(client, talkId);
+  if (asked) {
+    const theirs = await readReplyUnits(client, asked.contactId);
+    if (!theirs.some((unit) => unit.listingId === press.listingId)) throw not("changed");
+  }
 
   const { outcome, price } = saidIn(press);
   const { rowCount } = await client.query(

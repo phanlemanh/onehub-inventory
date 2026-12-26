@@ -16,6 +16,7 @@ import {
   disown,
   eraseContact,
   handOver,
+  mergeContacts,
   one,
   outcome,
   own,
@@ -142,6 +143,80 @@ describe("one row for one reply", () => {
         ) as Promise<{ rowCount: number | null }>,
       );
     expect([await fill("X"), await fill("LA"), await fill("LA")]).toEqual([0, 1, 0]);
+  });
+
+  // The door asks the same first; this is the database alone, as anything else in the API could write to it.
+  it("only of a unit of the owner who wrote: keeping one of another owner writes nothing on this conversation", async () => {
+    const w = await make("chu_khac");
+    const a = await owner(w);
+    const suggestion = await read(w, a.talk);
+    const other = await contact(w, ["0900000099"]);
+    const theirs = await coded(w, "X", other);
+    const mine = await coded(w, "LA", other);
+    const of = { talk: a.talk, suggestion };
+    const wrong = "recorded on a unit of another owner";
+    expect(await record(w, "X", { ...of, unit: theirs.id }), wrong).toBe("42501");
+    // LA reads this conversation, and keeps the other unit too.
+    expect(await record(w, "LA", { ...of, unit: mine.id }), wrong).toBe("42501");
+    const dismissed = await as(w, "X", (c) =>
+      c.query(
+        `insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id)
+         values ($1, $2, $3, $4)`,
+        [w.A, a.talk, suggestion, w.id.X],
+      ),
+    ).then(() => "written", code);
+    expect(dismissed, "set aside by who cannot read it").toBe("42501");
+    expect(await claim(w, "X", a.talk, 9), "claimed by who cannot read it").toBe("42501");
+    // An owner no more, and the unit with them.
+    await disown(w, a.id);
+    expect(await record(w, "LA", { ...of, unit: a.unit.id }), wrong).toBe("42501");
+    await own(w, a.id, a.unit.id);
+    expect(await record(w, "LA", { ...of, unit: a.unit.id }), "the right unit is refused").toBe(1);
+  });
+
+  it("a record and a mark of dismissal name a suggestion of the very conversation they stand on", async () => {
+    const w = await make("dung_cuoc");
+    const a = await owner(w);
+    const b = await owner(w);
+    const other = await read(w, b.talk);
+    const of = { talk: a.talk, unit: a.unit.id };
+    expect(
+      await record(w, "LA", { ...of, suggestion: other }),
+      "recorded from the suggestion of another conversation",
+    ).toBe("23503");
+    const dismiss = (suggestion: string) =>
+      as(w, "LA", (c) =>
+        c.query(
+          `insert into owner_reply_dismissals (company_id, conversation_id, suggestion_id, user_id)
+           values ($1, $2, $3, $4)`,
+          [w.A, a.talk, suggestion, w.id.LA],
+        ),
+      ).then(() => "written", code);
+    expect(await dismiss(other), "set aside on another conversation").toBe("23503");
+    const own = await read(w, a.talk);
+    expect([await record(w, "LA", { ...of, suggestion: own }), await dismiss(own)]).toEqual([
+      1,
+      "written",
+    ]);
+  });
+
+  it("two contacts of one owner merged: who keeps the unit still records it, on the conversation of either", async () => {
+    const w = await make("gop_lien_he");
+    const a = await owner(w);
+    const suggestion = await read(w, a.talk);
+    const kept = await contact(w, ["0900000099"]);
+    const second = await coded(w, "X", kept);
+    // The one who wrote is merged into the other: the conversation goes with them, and the door moves the unit.
+    await mergeContacts(w, a.id, kept);
+    await disown(w, a.id);
+    await own(w, kept, a.unit.id);
+    expect(
+      await rows(w, "select contact_id::text as id from conversations where id = $1", [a.talk]),
+      "the scene moved nothing",
+    ).toEqual([{ id: kept }]);
+    const of = { talk: a.talk, suggestion };
+    expect(await record(w, "LA", { ...of, unit: a.unit.id }), "refused after a merge").toBe(1);
+    expect(await record(w, "X", { ...of, unit: second.id }), "refused after a merge").toBe(1);
   });
 
   it("a reading that says something must say what, with one price where the result has one", async () => {

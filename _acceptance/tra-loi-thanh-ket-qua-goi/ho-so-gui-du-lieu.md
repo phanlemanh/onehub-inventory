@@ -10,17 +10,22 @@
 
 Khi quanh câu trả lời có chữ chỉ tài khoản hay giấy tờ, kể cả trong câu hỏi của sàn hay ở các tin ngay phía trên, mọi số từ sáu chữ số đều bị che, dù viết giống giá. Không đọc được tên chủ nhà hay tên người của sàn thì không gửi.
 
-Số bàn viết không kèm mã vùng cũng bị che.
+Số bàn viết không kèm mã vùng cũng bị che. Chữ cái viết thay chữ số vì trông giống được tính là chữ số.
+
+Khi quanh câu trả lời có chữ nói tới mã cửa, mã cổng hay mật khẩu, kể cả trong câu hỏi của sàn hay ở ba tin ngay phía trên, thì không gửi gì.
 
 **Chỗ còn sót:**
 
-- Đã duyệt ở Cổng Phạm vi: tên người khác mà chủ nhà nhắc tới, tên viết không dấu, biệt danh khác tên trong sổ, địa chỉ nhà viết bằng chữ.
-- Thấy khi dựng, chủ kho chưa xem: người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót.
+- Đã duyệt ở Cổng Phạm vi: tên người khác mà chủ nhà nhắc tới (viết chữ thường; hoặc viết hoa mà trước đó không có tiếng xưng hô và không mở đầu bằng một họ), tên viết không dấu, biệt danh khác tên trong sổ, địa chỉ nhà viết bằng chữ.
+- Thấy khi dựng, chủ kho chưa xem: người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn, hoặc chỉ từng đứng tên một căn nay đã xoá mà chưa ai làm hay gọi gì trên căn ấy: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót.
 - Thấy khi soát mã ngày 25/12/2026. Chủ kho đã duyệt câu dưới công tắc có nêu các dạng này (25/12/2026), chưa xem phần chi tiết dưới đây. Các dạng này áp cho cả số điện thoại, số tài khoản và số giấy tờ:
   - số viết bằng chữ, cả số hay một phần;
   - số bị chữ chen giữa, trong một tin hay qua nhiều tin;
   - số tài khoản, số giấy tờ dưới tám chữ số, hoặc viết giống giá, khi quanh đó không có chữ nào máy nhận ra là nói về tài khoản hay giấy tờ. Máy nhìn 20 dòng phía trên câu trả lời, theo một danh sách chữ đóng. Ba chữ viết tắt vừa chỉ tài khoản vừa là chữ của nghề (thiết kế, chiết khấu, mặt bằng) được bỏ qua khi câu đọc theo nghĩa nghề, nên số viết giống giá ở đó cũng có thể còn sót;
   - số bàn không kèm mã vùng, chỉ khi viết giống hệt một mã căn rồi tới giá của nó.
+- Thấy khi soát mã ngày 26/12/2026, chủ kho chưa xem:
+  - mã cửa, mã cổng, mật khẩu gửi trơ trọi, không có chữ nào ở gần mà máy nhận ra, theo một danh sách chữ đóng;
+  - số tài khoản, số giấy tờ có chữ cái viết thay chữ số, khi quanh đó không có chữ chỉ tài khoản hay giấy tờ; và số viết trùng khuôn một mã căn có tên toà.
 
 Chưa biết ngoài đời sót bao nhiêu: tin mẫu chỉ có vài tên giả nên không đoán được.
 
