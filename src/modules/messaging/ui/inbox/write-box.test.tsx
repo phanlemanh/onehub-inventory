@@ -6,9 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LABELS } from "@/generated/labels";
 
 import { INBOX_COPY } from "./copy";
-import { InboxDrafts } from "./drafts";
+import { InboxDrafts, useDrafts } from "./drafts";
 import type { Done } from "./use-inbox";
 import { WriteBox } from "./write-box";
+
+const told = vi.hoisted(() => vi.fn());
+vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
 
 const NOTE = LABELS.InternalNote.pref;
 const onSend = vi.fn<(text: string) => Promise<Done>>();
@@ -16,6 +19,7 @@ const onNote = vi.fn<(text: string) => Promise<Done>>();
 let touch = false;
 beforeEach(() => {
   touch = false;
+  told.mockReset();
   onSend.mockReset().mockResolvedValue({ ok: true });
   onNote.mockReset().mockResolvedValue({ ok: true });
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: touch && query.includes("coarse") }));
@@ -206,4 +210,105 @@ it("a message stored after the person moved on empties the box it was written in
   expect(box().value).toBe("cho y");
   rerender(shell("x"));
   expect(box().value).toBe("");
+});
+
+/** Every way a press ends badly, and the sentence the box itself says for it. */
+const BAD = [
+  ["offline", INBOX_COPY.unsure],
+  ["error", INBOX_COPY.unsure],
+  ["signed-out-unsure", INBOX_COPY.unsureSignedOut],
+  ["signed-out", INBOX_COPY.notStored],
+  ["conflict", INBOX_COPY.notStored],
+  ["not-found", INBOX_COPY.notStored],
+] as const;
+describe.each([
+  ["message", INBOX_COPY.send, onSend, INBOX_COPY.reply, NOTE],
+  ["note", INBOX_COPY.saveNote, onNote, NOTE, INBOX_COPY.reply],
+])("a %s that did not go while the person looked elsewhere", (_, button, store, mine, other) => {
+  const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+  const said = () => screen.getByRole("status").textContent;
+  const shell = (owner: string, id: string) => (
+    <InboxDrafts owner={owner}>
+      <WriteBox
+        key={id}
+        conversationId={id}
+        name={`[Tên] ${id}`}
+        blocked={false}
+        onSend={onSend}
+        onNote={onNote}
+      />
+    </InboxDrafts>
+  );
+  const going = async () => {
+    let end!: (result: Done) => void;
+    store.mockReturnValue(new Promise((r) => (end = r)));
+    const { rerender, unmount } = render(shell("me", "x"));
+    tab(mine);
+    write("cho x");
+    await press(button);
+    return { rerender, unmount, end: (result: Done) => act(async () => end(result)) };
+  };
+
+  it.each(BAD)("in another conversation (%s): told, with whose it is", async (why, sentence) => {
+    const { rerender, end } = await going();
+    rerender(shell("me", "y"));
+    await end({ ok: false, why });
+    expect(told.mock.calls).toEqual([
+      [{ message: `${LABELS.Conversation.pref} với [Tên] x: ${sentence}` }],
+    ]);
+    expect(said()).toBe("");
+    rerender(shell("me", "x"));
+    tab(mine);
+    expect(box().value).toBe("cho x");
+  });
+  it.each(BAD)("in the other pane (%s): told, and said in its own pane", async (why, sentence) => {
+    const { end } = await going();
+    tab(other);
+    await end({ ok: false, why });
+    expect(told).toHaveBeenCalledOnce();
+    expect(said()).toBe("");
+    tab(mine);
+    expect(said()).toBe(sentence);
+    expect(box().value).toBe("cho x");
+  });
+  it.each(BAD)("still there (%s): said under the box, and nowhere else", async (why, sentence) => {
+    const { end } = await going();
+    await end({ ok: false, why });
+    expect(said()).toBe(sentence);
+    expect(told).not.toHaveBeenCalled();
+  });
+  it("stored: nothing is told, wherever the person is", async () => {
+    const away = await going();
+    away.rerender(shell("me", "y"));
+    await away.end({ ok: true });
+    away.unmount();
+    const beside = await going();
+    tab(other);
+    await beside.end({ ok: true });
+    expect(said()).toBe("");
+    expect(told).not.toHaveBeenCalled();
+  });
+  it("the page is another person's or another company's by then: the owner is not named", async () => {
+    const { rerender, end } = await going();
+    rerender(shell("somebody else", "y"));
+    await end({ ok: false, why: "error" });
+    expect(told).not.toHaveBeenCalled();
+  });
+  it("the server says the session is somebody else's: the owner is not named", async () => {
+    let clear!: () => void;
+    const Held = () => {
+      const drafts = useDrafts();
+      clear = () => drafts.clear();
+      return null;
+    };
+    const { rerender, end } = await going();
+    rerender(
+      <InboxDrafts owner="me">
+        <Held />
+      </InboxDrafts>,
+    );
+    act(() => clear());
+    await end({ ok: false, why: "another-owner" });
+    expect(told).not.toHaveBeenCalled();
+  });
 });
