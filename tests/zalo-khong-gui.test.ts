@@ -719,7 +719,8 @@ const RECORDS: Record<string, { takes: Record<string, string[]>; calls: string[]
   },
   "photo-store": {
     takes: { "./on-line": ["readPhotoMarks", "PhotoMarks"] },
-    calls: ["conversation_people"],
+    // Which photos of a removed contact go with their data: read, by the owner's word of 2026-12-26.
+    calls: ["conversation_people", "photo_keys_of_removed_contact"],
   },
 };
 /** The parts of a door that every door of the inbox shares: who is asking, and how an answer is written. */

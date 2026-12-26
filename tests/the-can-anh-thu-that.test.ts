@@ -1,14 +1,14 @@
 // Row ZL-7, eval E10: the reader of the owner's trial with the real chat app, on a made-up trial. The real one is read by
 // _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E10 with the same rules.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
 // @ts-expect-error a plain .mjs grading script without types
 import * as reader from "../_acceptance/the-can-va-anh-chu-gui/rang/doc-thu-that.mjs";
+import { tempDir } from "./support/temp-dir";
 
 type Line = Record<string, unknown>;
 const {
@@ -187,34 +187,30 @@ describe("the files a trial answers for", () => {
   ];
 
   it("each of them says so when it changes, new or old, and no other file does", () => {
-    const at = mkdtempSync(join(tmpdir(), "the-can-tep-"));
-    try {
-      const git = (...args: string[]) =>
-        execFileSync("git", ["-C", at, "-c", "user.name=x", "-c", "user.email=x@x", ...args], {
-          encoding: "utf8",
-        }).trim();
-      const write = (path: string, text: string) => {
-        mkdirSync(dirname(join(at, path)), { recursive: true });
-        writeFileSync(join(at, path), text);
-      };
-      git("init", "-q");
-      for (const path of [...under, ...others]) write(path, "1");
-      git("add", "-A");
-      git("commit", "-q", "--no-verify", "-m", "tried");
-      const tried = git("rev-parse", "HEAD");
-      expect(changedFiles(tried, at)).toEqual([]);
-      for (const path of others) write(path, "2");
-      expect(changedFiles(tried, at), "a file it does not go through asks for another").toEqual([]);
-      for (const path of under) {
-        write(path, "2");
-        expect(changedFiles(tried, at)).toEqual([path]);
-        write(path, "1");
-      }
-      write("src/app/api/v1/messaging/photos/new.ts", "1");
-      expect(changedFiles(tried, at)).toEqual(["src/app/api/v1/messaging/photos/new.ts"]);
-    } finally {
-      rmSync(at, { recursive: true, force: true });
+    const at = tempDir("the-can-tep-");
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", at, "-c", "user.name=x", "-c", "user.email=x@x", ...args], {
+        encoding: "utf8",
+      }).trim();
+    const write = (path: string, text: string) => {
+      mkdirSync(dirname(join(at, path)), { recursive: true });
+      writeFileSync(join(at, path), text);
+    };
+    git("init", "-q");
+    for (const path of [...under, ...others]) write(path, "1");
+    git("add", "-A");
+    git("commit", "-q", "--no-verify", "-m", "tried");
+    const tried = git("rev-parse", "HEAD");
+    expect(changedFiles(tried, at)).toEqual([]);
+    for (const path of others) write(path, "2");
+    expect(changedFiles(tried, at), "a file it does not go through asks for another").toEqual([]);
+    for (const path of under) {
+      write(path, "2");
+      expect(changedFiles(tried, at)).toEqual([path]);
+      write(path, "1");
     }
+    write("src/app/api/v1/messaging/photos/new.ts", "1");
+    expect(changedFiles(tried, at)).toEqual(["src/app/api/v1/messaging/photos/new.ts"]);
   });
 
   it("every one of them is in this repository, and in the paths of E10", () => {
@@ -233,26 +229,22 @@ describe("the files a trial answers for", () => {
 
 describe("the commit of a trial", () => {
   it("one that is not before what is graded is said, and one that is, is not", () => {
-    const at = mkdtempSync(join(tmpdir(), "the-can-thu-"));
-    try {
-      const git = (...args: string[]) =>
-        execFileSync("git", ["-C", at, "-c", "user.name=x", "-c", "user.email=x@x", ...args], {
-          encoding: "utf8",
-        }).trim();
-      git("init", "-q");
-      const commit = (name: string) => {
-        git("commit", "-q", "--no-verify", "--allow-empty", "-m", name);
-        return git("rev-parse", "HEAD");
-      };
-      commit("first");
-      git("switch", "-q", "-c", "aside");
-      const aside = commit("aside");
-      git("switch", "-q", "-");
-      commit("graded");
-      expect(against(aside, at), "a trial of another line of work is taken").toEqual([NOT_BEFORE]);
-    } finally {
-      rmSync(at, { recursive: true, force: true });
-    }
+    const at = tempDir("the-can-thu-");
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-C", at, "-c", "user.name=x", "-c", "user.email=x@x", ...args], {
+        encoding: "utf8",
+      }).trim();
+    git("init", "-q");
+    const commit = (name: string) => {
+      git("commit", "-q", "--no-verify", "--allow-empty", "-m", name);
+      return git("rev-parse", "HEAD");
+    };
+    commit("first");
+    git("switch", "-q", "-c", "aside");
+    const aside = commit("aside");
+    git("switch", "-q", "-");
+    commit("graded");
+    expect(against(aside, at), "a trial of another line of work is taken").toEqual([NOT_BEFORE]);
     const here = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
     expect(against(here)).not.toContain(NOT_BEFORE);
     expect(against("0".repeat(39))).toEqual(["no commit"]);
