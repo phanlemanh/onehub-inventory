@@ -5,6 +5,7 @@ import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import type { Role } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
 import { SEND_COPY, SentGrid, type SentField } from "@/modules/sharing/ui";
 
@@ -138,6 +139,19 @@ describe("the empty Sent screen (AC-4)", () => {
     expect(linkProblem(area, false)).toBeNull();
     expect(area.textContent).toContain(WHY);
     expect(area.textContent).not.toContain("Gửi cho khách");
+  });
+
+  // Every role of the product, typed by hand: a role let in or shut out by mistake turns its own case red.
+  it.each<[Role, number]>([
+    ["ListAgent", 1],
+    ["BuyerAgent", 1],
+    ["TeamLead", 1],
+    ["CompanyAdmin", 0],
+  ])("%s: %i link", async (role, links) => {
+    const area = await emptyArea(role);
+    expect(linkProblem(area, links > 0)).toBeNull();
+    expect(linksOf(area)).toHaveLength(links);
+    expect(area.querySelectorAll("button")).toHaveLength(0);
   });
 
   it("break: the link drawn for every role is named", async () => {

@@ -422,7 +422,9 @@ async function pressEach(where: string, answers: Locator, leaves = 0): Promise<s
   await dungYen(page);
   const before = await readAnswers(answers);
   expect(before.length, `${where}: a group of answers`).toBeGreaterThan(1);
-  const problems: string[] = [];
+  const problems = before
+    .filter((was) => was.cut)
+    .map((was) => `answer cut: ${where}: «${was.name}», nothing chosen yet`);
   for (let i = 0; i < before.length - leaves; i += 1) {
     await answers.nth(i).click();
     await expect(answers.nth(i).locator("svg"), `${where}: ${before[i]!.name}`).toHaveCount(1);

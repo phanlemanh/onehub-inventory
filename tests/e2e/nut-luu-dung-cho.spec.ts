@@ -57,6 +57,7 @@ const PLACES: Record<string, Place> = {
 };
 
 interface Box {
+  slot: string | null;
   text: string;
   x: number;
   y: number;
@@ -68,7 +69,14 @@ const boxesOf = (page: Page, foot: string): Promise<Box[]> =>
   page.locator(`${foot} button`).evaluateAll((all) =>
     all.map((el) => {
       const r = el.getBoundingClientRect();
-      return { text: el.textContent!, x: r.x, y: r.y, right: r.right, bottom: r.bottom };
+      return {
+        slot: el.getAttribute("data-slot"),
+        text: el.textContent!,
+        x: r.x,
+        y: r.y,
+        right: r.right,
+        bottom: r.bottom,
+      };
     }),
   );
 /** «Thôi» stands on none of the spots where a save was pressed. */
@@ -140,7 +148,29 @@ test.describe("nut-luu-dung-cho", () => {
     const foot = '[data-slot="call-foot"]';
     await expect(page.locator(foot)).toBeVisible();
     await dungYen(page);
-    const [, save] = await boxesOf(page, foot);
+    const boxOf = async (slot: string): Promise<Box> => {
+      await dungYen(page);
+      const box = (await boxesOf(page, foot)).find((b) => b.slot === slot);
+      if (!box) throw new Error(`no ${slot} at the foot`);
+      return box;
+    };
+    const pressed: Box[] = [];
+    /** «Thôi» stands clear of every spot pressed so far, the save button's of now among them. */
+    const look = async (when: string) => {
+      pressed.push(await boxOf("call-save"));
+      clear(when, await boxOf("call-cancel"), pressed);
+    };
+    const press = () => page.locator(`${foot} [data-slot="call-save"]`).click();
+    await look("before the first press");
+    await page.getByRole("button", { name: /^Hạ giá/ }).click();
+    await press();
+    await expect(page.locator('[data-slot="call-problem"]')).toBeVisible();
+    await look("told that the price is missing");
+    await page.getByRole("textbox", { name: "Giá mới" }).fill(FAR_OFF);
+    await press();
+    const ask = page.locator(`${foot} [data-slot="call-ask"]`);
+    await expect(ask).toBeVisible();
+    await look("asked about the price");
     await suaTrang(
       page.locator(`${foot} [data-slot="call-save"]`),
       (el, busy) => {
@@ -148,8 +178,7 @@ test.describe("nut-luu-dung-cho", () => {
       },
       CALL_COPY.busy,
     );
-    const [leave, waiting] = await boxesOf(page, foot);
-    expect(waiting!.text).toBe(CALL_COPY.busy);
-    clear("being saved", leave!, [save!]);
+    expect((await boxOf("call-save")).text).toBe(CALL_COPY.busy);
+    await look("being saved");
   });
 });

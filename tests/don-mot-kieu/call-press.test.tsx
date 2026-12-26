@@ -50,10 +50,11 @@ type Place = "the call mode" | "the result sheet";
 const PLACES: Place[] = ["the call mode", "the result sheet"];
 const q = <T extends Element = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
+/** What stands where «Lưu» was pressed; in the sheet the button that confirms a price comes up there. */
 const button = (place: Place) =>
   place === "the call mode"
     ? q("[data-slot=call-save]")
-    : screen.getByRole("button", { name: C.save });
+    : screen.getByRole("button", { name: (name) => name === C.save || name === C.confirmPrice });
 const priceBox = () =>
   q<HTMLInputElement>('[data-call-field="price"], [data-slot=call-result] input');
 const says = () => q("[data-slot=call-problem], [data-slot=call-failed]")?.textContent ?? "";
@@ -171,44 +172,66 @@ describe("the press that brings «look first» up does not answer it", () => {
   });
 });
 
-describe("a price far from the one before", () => {
-  async function asked() {
-    const save = vi.fn<ListingSaveDoor["save"]>(async () => ({ kind: "conflict" }));
+describe("the press that asks about a price far from the one before does not confirm it", () => {
+  /** A price far from the one before is typed, nothing is pressed yet. */
+  async function typed(place: Place) {
+    const door: ListingSaveDoor = {
+      save: async () => {
+        sent += 1;
+        return { kind: "conflict" };
+      },
+    };
     render(
       <SessionRoles roles={["ListAgent"]}>
-        <CallResultPanel
-          listing={listing(4)}
-          unitName="[Toà] · A-01"
-          words={w}
-          door={{ save }}
-          open
-          onClose={() => {}}
-          onDone={() => {}}
-        />
+        {place === "the call mode" ? (
+          <CallMode
+            listing={listing(4)}
+            unitName="[Toà] · A-01"
+            w={w}
+            many={false}
+            door={door}
+            readsHistory={false}
+          />
+        ) : (
+          <CallResultPanel
+            listing={listing(4)}
+            unitName="[Toà] · A-01"
+            words={w}
+            door={door}
+            open
+            onClose={() => {}}
+            onDone={() => {}}
+          />
+        )}
       </SessionRoles>,
     );
+    await act(async () => {});
     await act(async () => void fireEvent.click(q('[data-call-choice="lower"]')));
     await act(async () => void fireEvent.change(priceBox(), { target: { value: "1 tỷ" } }));
-    await act(async () => void fireEvent.click(button("the result sheet"), { detail: 1 }));
-    return { save, confirm: screen.getByRole("button", { name: C.confirmPrice }) };
   }
+  const confirm = () => screen.getByRole("button", { name: C.confirmPrice });
 
-  it("the second click of a double click, on the same spot, does not confirm", async () => {
-    const { save, confirm } = await asked();
-    await act(async () => void fireEvent.click(confirm, { detail: 2 }));
-    expect(save, "the click that asked about the price confirmed it").not.toHaveBeenCalled();
+  it.each(cells)("$place: $press sends nothing", async ({ place, press }) => {
+    await typed(place);
+    await PRESSES[press]!.go(place);
+    expect(sent, "the press that asked about the price confirmed it").toBe(0);
+    expect(confirm()).toBeTruthy();
   });
 
-  it("Enter held down on that spot does not confirm", async () => {
-    const { save, confirm } = await asked();
-    await hold(() => confirm, {});
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  it("control: pressed after reading the question, it sends", async () => {
-    const { save, confirm } = await asked();
+  it.each(PLACES)("control: %s, the button that confirms sends", async (place) => {
+    await typed(place);
+    await act(async () => void fireEvent.click(button(place), { detail: 1 }));
     await wait(OWN_PRESS_MS + 50);
-    await act(async () => void fireEvent.click(confirm, { detail: 1 }));
-    expect(save).toHaveBeenCalledTimes(1);
+    await act(async () => void fireEvent.click(confirm(), { detail: 1 }));
+    expect(sent).toBe(1);
+  });
+
+  it("the call mode: «Lưu» pressed again after the pause asks again, the button that confirms is another one", async () => {
+    await typed("the call mode");
+    await act(async () => void fireEvent.click(button("the call mode"), { detail: 1 }));
+    await wait(OWN_PRESS_MS + 50);
+    await act(async () => void fireEvent.click(button("the call mode"), { detail: 1 }));
+    expect(sent).toBe(0);
+    expect(button("the call mode")).not.toBe(confirm());
   });
 });
