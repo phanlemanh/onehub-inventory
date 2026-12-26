@@ -6,6 +6,7 @@ import {
   useContext,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type ReactElement,
   type ReactNode,
@@ -151,6 +152,14 @@ export function FormDialog({
   const [asking, setAsking] = useState(false);
   // Closed by its screen while the question was up: the next opening does not begin with that question.
   if (!open && asking) setAsking(false);
+  // The dialog stands in the middle of the screen: an error sentence that goes when «Thử lại» is pressed would draw it
+  // smaller and bring «Thôi» under the finger. Its room stays until the dialog closes (row NQ-B).
+  const [errorRoom, setErrorRoom] = useState(0);
+  if (!open && errorRoom > 0) setErrorRoom(0);
+  const room = { "--error-room": `${errorRoom}px` } as CSSProperties;
+  const measureError = useCallback((el: HTMLElement | null) => {
+    if (el) setErrorRoom((kept) => Math.max(kept, el.offsetHeight));
+  }, []);
   const lastField = useRef<HTMLElement | null>(null);
   const watchForm = useCallback((form: HTMLFormElement | null) => {
     formRef.current = form;
@@ -244,9 +253,23 @@ export function FormDialog({
               </p>
             ))}
           {formError ? (
-            <p role="alert" data-slot="form-error" className="text-sm text-destructive">
+            <p
+              key={formError}
+              ref={measureError}
+              role="alert"
+              data-slot="form-error"
+              className="min-h-(--error-room) text-sm text-destructive"
+              style={room}
+            >
               {formError}
             </p>
+          ) : errorRoom > 0 ? (
+            <div
+              aria-hidden
+              data-slot="form-error-room"
+              className="min-h-(--error-room)"
+              style={room}
+            />
           ) : null}
           <DialogFooter>
             <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
