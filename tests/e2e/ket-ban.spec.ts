@@ -932,6 +932,8 @@ test("«Thôi» pressed twice with words of one's own: they are not dropped", as
   await secondClick(page);
   await page.clock.runFor(OWN_PRESS_MS - 100);
   await expect(drop, "answered by the press that asked").toBeVisible();
+  // The question may still be on its way out: the words themselves have to be there.
+  await expect(greetingOf(page), "answered by the press that asked").toHaveValue("Em chào chị");
   await page.clock.runFor(100);
   await page.mouse.click(point.x, point.y);
   await page.clock.runFor(500);
