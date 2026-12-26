@@ -220,7 +220,7 @@ Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 
 | 9 | Bấm «Hoàn tác» rồi bấm «Sửa» trước khi có câu trả lời: ô mở ở giá trị đang bị hoàn tác | sửa căn | mở ở giá trị đang được trả về | `undo` |
 | 10 | «Hoàn tác» lùi quá một bước | nút lấy lại giá trị danh mục, bấm lúc đang lưu | về đúng giá trị ngay trước lần ấy | `undo` |
 | 11 | «Hoàn tác» lùi quá một bước | đổi trạng thái hai lần liền trên điện thoại | về trạng thái của lần đổi thứ nhất | `undo` |
-| 12 | Bấm «Hoàn tác» của lần lưu thứ hai khi lần thứ ba đã lưu: căn về giá trị của lần một, không có lời báo riêng | sửa căn | **chưa sửa, chờ quyết**: hồ sơ đã ký `bang-hang-du-cot` (23/12) đòi «Hoàn tác» của lần cũ đưa ô về giá trị trước lần ấy | — |
+| 12 | Bấm «Hoàn tác» của lần lưu thứ hai khi lần thứ ba đã lưu: căn về giá trị của lần một, không có lời báo riêng | sửa căn | **chưa sửa, chờ quyết**: `bang-hang-du-cot` AC-10 (chủ kho ký 25/12) ghi «Hoàn tác chỉ về một giá trị đã từng lưu», nên cho phép cách này, và bài của nó đo «Hoàn tác từng lần đã lưu» | — |
 
 Nhận thêm ngoài mười hai dòng, không thuộc AC-11: câu báo lỗi trong hộp nhập dùng chung mất đi lúc bấm «Thử lại» thì hộp co lại và «Thôi»
 chạy vào chỗ ngón tay. Nay hộp giữ chỗ của câu báo tới khi đóng.
