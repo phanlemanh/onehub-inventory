@@ -1,0 +1,3 @@
+s1 status 200 document http://127.0.0.1:3470/inventory?role=ListAgent
+s2 status 200 document http://127.0.0.1:3470/inventory?role=ListAgent
+s3 status 200 document http://127.0.0.1:3470/inventory?role=BuyerAgent

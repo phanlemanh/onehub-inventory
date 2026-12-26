@@ -12,6 +12,7 @@ import { readFeeSchedule, saveFeeSchedule } from "./fee-store";
 vi.mock("server-only", () => ({}));
 import { label } from "./index";
 import type { RunAs } from "./store";
+import { feeVersionSeen } from "./fee-types";
 
 interface Row {
   id: number;
@@ -37,6 +38,15 @@ function table() {
     async query(text: string, params: unknown[] = []) {
       const p = params as never[];
       if (text.includes("pg_advisory_xact_lock")) return { rows: [], rowCount: 0 };
+      // The read: the items in force and the versions in one answer, as the database's JSON.
+      if (text.includes("as live")) {
+        const live = rows
+          .filter((r) => r.retired_at === null)
+          .sort((a, b) => a.position - b.position || a.id - b.id)
+          .map((r) => ({ ...r, id: String(r.id) }));
+        const one = { live, versions: [...versions].reverse() };
+        return { rows: [JSON.parse(JSON.stringify(one))], rowCount: 1 };
+      }
       // Versions (row 19b): newest first, each insert one moment later than the one before.
       if (text.includes("company_fee_schedule_versions")) {
         if (text.trimStart().startsWith("insert")) {
@@ -116,6 +126,9 @@ const LAW = (registration = true) => [
   { code: "pit", rateBasisPoints: 200, included: true },
   { code: "registration", rateBasisPoints: 50, included: registration },
 ];
+/** Saves from what is in force, as a screen that has just been opened does. */
+const saveNow = async (run: RunAs, by: string, items: Parameters<typeof saveFeeSchedule>[2]) =>
+  saveFeeSchedule(run, by, items, feeVersionSeen(await readFeeSchedule(run)));
 const brokerage = (rate: number) => ({ code: "brokerage", rateBasisPoints: rate, included: true });
 
 describe("fee store", () => {
@@ -133,16 +146,16 @@ describe("fee store", () => {
 
   it("writes rows only for changed items, then updates in place and retires on reset", async () => {
     const t = table();
-    const r1 = await saveFeeSchedule(t.run, "u1", [...LAW(false), brokerage(200)]);
+    const r1 = await saveNow(t.run, "u1", [...LAW(false), brokerage(200)]);
     expect(r1.ok).toBe(true);
     expect(t.rows.map((r) => [r.code, r.rate_bp, r.included])).toEqual([
       ["registration", 50, false],
       ["brokerage", 200, true],
     ]);
-    await saveFeeSchedule(t.run, "u1", [...LAW(false), brokerage(250)]);
+    await saveNow(t.run, "u1", [...LAW(false), brokerage(250)]);
     expect(t.rows).toHaveLength(2);
     expect(t.rows[1]!.rate_bp).toBe(250);
-    await saveFeeSchedule(t.run, "u1", [...LAW(true), brokerage(100)]);
+    await saveNow(t.run, "u1", [...LAW(true), brokerage(100)]);
     expect(t.rows.every((r) => r.retired_at !== null)).toBe(true);
     const { items } = await readFeeSchedule(t.run);
     expect(items.map((i) => i.source.kind)).toEqual(["default", "default", "default"]);
@@ -150,7 +163,7 @@ describe("fee store", () => {
 
   it("adds, renames and removes an own item; a removed code is not handed out again", async () => {
     const t = table();
-    const r = await saveFeeSchedule(t.run, "u1", [
+    const r = await saveNow(t.run, "u1", [
       ...LAW(),
       brokerage(100),
       { name: "Phí hồ sơ", rateBasisPoints: 30, included: true },
@@ -162,15 +175,15 @@ describe("fee store", () => {
       name: "Phí hồ sơ",
       source: { kind: "added", by: "[Tên]" },
     });
-    const renamed = await saveFeeSchedule(t.run, "u1", [
+    const renamed = await saveNow(t.run, "u1", [
       ...LAW(),
       brokerage(100),
       { code: added.code, name: "Phí giấy tờ", rateBasisPoints: 30, included: true },
     ]);
     expect(renamed.ok && renamed.schedule.items.at(-1)?.name).toBe("Phí giấy tờ");
-    await saveFeeSchedule(t.run, "u1", [...LAW(), brokerage(100)]);
+    await saveNow(t.run, "u1", [...LAW(), brokerage(100)]);
     expect((await readFeeSchedule(t.run)).items).toHaveLength(3);
-    const again = await saveFeeSchedule(t.run, "u1", [
+    const again = await saveNow(t.run, "u1", [
       ...LAW(),
       brokerage(100),
       { name: "Phí khác", rateBasisPoints: 10, included: true },
@@ -183,7 +196,7 @@ describe("fee store", () => {
 
   it("removes the default brokerage item with a row of its own, and keeps it out of the schedule", async () => {
     const t = table();
-    await saveFeeSchedule(t.run, "u1", LAW());
+    await saveNow(t.run, "u1", LAW());
     expect(t.rows.map((r) => [r.code, r.removed])).toEqual([["brokerage", true]]);
     expect((await readFeeSchedule(t.run)).items.map((i) => i.code)).toEqual([
       "pit",
@@ -193,7 +206,7 @@ describe("fee store", () => {
 
   it("refuses a wrong schedule and writes nothing", async () => {
     const t = table();
-    const r = await saveFeeSchedule(t.run, "u1", [...LAW(), brokerage(600)]);
+    const r = await saveNow(t.run, "u1", [...LAW(), brokerage(600)]);
     expect(r).toEqual({ ok: false, problems: [{ problem: "rate-above-max", index: 2 }] });
     expect(t.rows).toHaveLength(0);
   });
@@ -224,7 +237,7 @@ describe("ten-qua-mot-lan-luu", () => {
   /** The schedule before the save: brokerage (default or renamed), an extra item to take out, maybe an added item. */
   async function begin(start: Start) {
     const t = table();
-    const r = await saveFeeSchedule(t.run, "u1", [
+    const r = await saveNow(t.run, "u1", [
       ...LAW(),
       { ...brokerage(100), ...(start === "ten-tu-dat" ? { name: "Hoa hồng" } : {}) },
       { name: "Phí phụ", rateBasisPoints: 10, included: true },
@@ -291,8 +304,8 @@ describe("ten-qua-mot-lan-luu", () => {
             draft.push({ name: "Phí khác", rateBasisPoints: 10, included: true });
           if (op === "bo-khoan-khac") draft = draft.filter((d) => d.code !== extra);
           if (op === "doi-ten-lan-nua") draft[s] = { ...draft[s]!, name: "Tên mới" };
-          const saved = await saveFeeSchedule(t.run, "u1", draft);
-          if (!saved.ok) throw new Error(`${start} · ${op}: ${JSON.stringify(saved.problems)}`);
+          const saved = await saveNow(t.run, "u1", draft);
+          if (!saved.ok) throw new Error(`${start} · ${op}: ${JSON.stringify(saved)}`);
           expect(saved.schedule.items.find((i) => i.code === subject)?.name, "sau Lưu").toBe(want);
           const reloaded = (await readFeeSchedule(t.run)).items.find((i) => i.code === subject);
           expect(reloaded?.name, "sau tải lại").toBe(want);

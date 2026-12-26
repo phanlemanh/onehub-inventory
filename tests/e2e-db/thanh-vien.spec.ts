@@ -118,7 +118,10 @@ async function openMembers(page: Page) {
 }
 
 async function axeClean(page: Page, where: string) {
-  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  // The frame that waits for the list is busy for as long as the test holds the answer (row NQ-C): it is what is checked.
+  await expect(
+    page.locator('[aria-busy=true]:not([data-state="loading"] [role="list"])'),
+  ).toHaveCount(0);
   await page.waitForTimeout(250);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
@@ -401,7 +404,9 @@ test("chin-trang-thai", async ({ page }, info) => {
     await route.fallback();
   });
   await page.goto("/settings/members");
-  await expect(page.locator('[data-state="loading"] [data-slot="page-skeleton"]')).toBeVisible();
+  await expect(
+    page.locator('[data-state="loading"] [role="list"][aria-busy="true"]'),
+  ).toBeVisible();
   await checkState("ST-members-loading", main, [{ button: INVITE }]);
   await axeClean(page, "ST-members-loading");
   ran.push("ST-members-loading");

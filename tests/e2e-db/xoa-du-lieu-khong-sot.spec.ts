@@ -33,7 +33,7 @@ import { DB_URL, OUTBOX } from "../../playwright.db.config";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { label } from "../../src/modules/company-config";
 import { CONTACTS_COPY } from "../../src/modules/contacts/ui/contacts-copy";
-import { dungYen } from "../e2e/dung-yen";
+import { dungYen, pressAnswer } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { seedSampleInventory } from "../db/can-mau";
@@ -345,14 +345,15 @@ async function eraseLWithAnswerCut(page: Page, w: World, log: Log): Promise<void
   await page.getByRole("menuitem", { name: W.erase }).click();
   await expect(eraseBox(page)).toContainText(L.name);
   await dayInput(page).fill(YESTERDAY);
-  await eraseBox(page).getByRole("button", { name: W.erase }).click();
+  await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
   await expect(eraseBox(page)).toContainText(CONTACTS_COPY.erase.unknown);
   await eraseBox(page).getByRole("button", { name: SAID.cancel }).click();
   // The day was typed: leaving asks before it is dropped (S4-r11 t4).
-  await page
-    .locator('[data-slot="discard-changes"]')
-    .getByRole("button", { name: FRAME_COPY.discard.discard })
-    .click();
+  await pressAnswer(
+    page
+      .locator('[data-slot="discard-changes"]')
+      .getByRole("button", { name: FRAME_COPY.discard.discard }),
+  );
   await expect(eraseBox(page)).toHaveCount(0);
 }
 
@@ -486,7 +487,7 @@ async function eraseEveryDue(page: Page, w: World, log: Log = noLog): Promise<vo
       (r) => eraseUrl(new URL(r.url())) && r.request().method() === "POST",
     );
     const saidBefore = (await said()).length;
-    await eraseBox(page).getByRole("button", { name: W.erase }).click();
+    await pressAnswer(eraseBox(page).getByRole("button", { name: W.erase }));
     const answer = await answered;
     log(`xoá ${name ?? "(?)"}`);
     // An answer that is not 200 leaves the box open on its error: said here, with the status, not as a timeout.

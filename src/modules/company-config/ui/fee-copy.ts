@@ -32,6 +32,11 @@ export const FEE_COPY = {
   saving: "Đang lưu…",
   saved: "Đã lưu thuế phí",
   failed: "Chưa lưu được thuế phí. Thử lại sau ít phút.",
+  /** Whoever saved, when the version carries no name. */
+  someone: "Người khác",
+  /** After a refused save: who saved first and when, and what keeping one's own does. */
+  changed: (who: string, at: string) =>
+    `${who} vừa sửa ${label("FeeSchedule")} lúc ${at}. Nếu giữ bản của bạn, lần lưu tới sẽ thay phần ${who} vừa sửa.`,
   limitReached: "Đã đủ 5 khoản riêng. Bỏ bớt một khoản rồi thêm.",
   /** «Lưu» of the fee schedule pressed with nothing changed (ledger row submit-not-disabled). */
   nothingToSave: "Chưa có gì thay đổi để lưu",

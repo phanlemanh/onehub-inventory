@@ -16,7 +16,7 @@ import { sampleZaloPeople } from "../../src/modules/messaging/sample";
 
 import { SHEET } from "../../tools/e2e_templates/settle";
 
-import { dungYen } from "./dung-yen";
+import { dungYen, pressAnswer, readFirst } from "./dung-yen";
 import { doors as inboxDoors, said, went, type Said } from "./hop-thu-du-lieu";
 import {
   COLUMN,
@@ -451,10 +451,8 @@ test("a changed greeting is asked about before Escape drops it, and the record s
     await expect(box).toBeFocused();
     await page.keyboard.press("Escape");
     const drop = asked.getByRole("button", { name: "Bỏ thay đổi" });
-    await expect(drop).toBeVisible();
     // The question is read first: a press at once belongs to the one that asked.
-    await page.waitForTimeout(OWN_PRESS_MS + 50);
-    await drop.click();
+    await pressAnswer(drop);
     await expect(box).toHaveCount(0);
     await expect(record(page, place)).toBeVisible();
     expect(got, place).toEqual([]);
@@ -908,7 +906,7 @@ test("the units of a conversation put away by a double press beside them: «Gử
   const sheet = page.locator('[data-slot="sheet-content"]');
   await expect(sheet).toBeVisible();
   await dungYen(page);
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await readFirst(page);
   await holdClock(page);
   const point = { x: 24, y: 300 };
   await page.mouse.click(point.x, point.y);
@@ -1004,7 +1002,7 @@ for (const over of Object.keys(OVER))
         const [top, beside] = await OVER[over]!(page);
         await expect(top).toBeVisible();
         await dungYen(page);
-        await page.waitForTimeout(OWN_PRESS_MS);
+        await readFirst(page);
         // Where the button really is, unless that place is covered for good, or not covered at all: a press on a button in
         // plain sight is meant for it.
         const behind = await top.evaluate((el, { x, y }) => {
@@ -1298,7 +1296,7 @@ test("the page is busy as the greeting opens: the second press, heard late, send
   await doubleClick(page, point);
   await expect(greetingOf(page)).toBeVisible();
   await nothingGoes(page, () => sent(got), "a press made at once, heard late, sent it");
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await readFirst(page);
   await page.mouse.click(point.x, point.y);
   await expect.poll(() => sent(got).length, "a press after reading it").toBe(1);
 });
@@ -1311,7 +1309,7 @@ test("the page is busy as a conversation opens: the second press, heard late, se
   await busyWhen(page, "Gửi", point);
   await doubleClick(page, point);
   await expect(boxOf(page)).toHaveValue(LEFT);
-  await page.waitForTimeout(OWN_PRESS_MS);
+  await readFirst(page);
   expect(posts, "a press made at once, heard late, sent it").toEqual([]);
   await page.mouse.click(point.x, point.y);
   await expect.poll(() => posts, "a press after reading it").toEqual([LEFT]);

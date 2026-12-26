@@ -16,7 +16,8 @@ import {
   type FeeScheduleVersion,
 } from "@/modules/company-config";
 import { createFeeScheduleHandlers } from "@/modules/company-config/fee-schedule-http";
-import { readFeeItems, saveFeeSchedule } from "@/modules/company-config/fee-store";
+import { readFeeItems, readFeeSchedule, saveFeeSchedule } from "@/modules/company-config/fee-store";
+import { feeVersionSeen } from "@/modules/company-config/fee-types";
 import type { RunAs } from "@/modules/company-config/store";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
@@ -31,6 +32,7 @@ import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { createListings } from "@/modules/listings/server";
 
+import { savingFromNow } from "./fee-seen";
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { seedSampleInventory } from "./can-mau";
 import { migrate } from "./helpers";
@@ -68,6 +70,9 @@ interface Seeded {
   inclusion: FeeInclusion | null;
 }
 
+/** The version in force: the last one written. */
+const latestId = (versions: readonly FeeScheduleVersion[]) =>
+  Math.max(...versions.map((v) => v.id!));
 async function versionsOf(w: World, company: string): Promise<FeeScheduleVersion[]> {
   const r = await w.db.owner.query<{
     id: string;
@@ -367,7 +372,7 @@ async function apiWorld(suffix: string) {
   const deps: LoginDeps = { pool: w.pool, secret: "test-secret-lsmtp", sender: code.sender };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createFeeScheduleHandlers({ door, withCompany });
+  const h = savingFromNow(createFeeScheduleHandlers({ door, withCompany }));
   const post = (url: string, method: string, body: unknown, c?: string) =>
     new Request(url, {
       method,
@@ -501,17 +506,16 @@ describe("E2, AC-2: Lưu mức giữ mức cũ", () => {
   it("luu-song-song: lúc bắt đầu tăng theo thứ tự ghi, mức mới nhất bằng trọn mức đang áp", async () => {
     const { w, h, cookie } = api;
     const ca = await cookie("CA");
-    const slow: RunAs = (fn) =>
-      withCompany(w.pool, { userId: w.id.CA, companyId: w.A }, async (c) => {
-        await c.query("select pg_sleep(0.5)");
-        return fn(c);
-      });
-    const first = saveFeeSchedule(slow, w.id.CA, draft(240).items);
-    await new Promise((r) => setTimeout(r, 150));
-    const second = h.save(req("PUT", draft(260), ca));
-    const [r1, r2] = await Promise.all([first, second]);
-    expect(r1.ok).toBe(true);
-    expect(r2.status).toBe(200);
+    // This save opens its transaction first and writes last. What it saw is read after the other save is done, still in
+    // that transaction: read in a new one, the start times would no longer be measured.
+    const late = await withCompany(w.pool, { userId: w.id.CA, companyId: w.A }, async (c) => {
+      const within: RunAs = (fn) => fn(c);
+      await c.query("select now()");
+      expect((await h.save(req("PUT", draft(260), ca))).status).toBe(200);
+      const seen = feeVersionSeen(await readFeeSchedule(within));
+      return saveFeeSchedule(within, w.id.CA, draft(240).items, seen);
+    });
+    expect(late.ok).toBe(true);
     const rows = (
       await w.db.owner.query<{ id: string; valid_from: Date; items: FeeItemValue[] }>(
         "select id, valid_from, items from company_fee_schedule_versions where company_id = $1 and valid_from is not null order by id",
@@ -532,6 +536,14 @@ describe("E2, AC-2: Lưu mức giữ mức cũ", () => {
       last.items.map((i) => [i.code, i.rateBasisPoints, i.included]),
       "luu-song-song: muc-moi-nhat",
     ).toEqual(now.items.map((i) => [i.code, i.rateBasisPoints, i.included]));
+    // Two saves made from one version: only one goes in.
+    const before = await versionsOf(w, w.A);
+    const seenVersion = latestId(before);
+    const both = await Promise.all(
+      [270, 280].map((rate) => h.save(req("PUT", { ...draft(rate), seenVersion }, ca))),
+    );
+    expect(both.map((r) => r.status).sort(), "luu-song-song: chi-mot").toEqual([200, 409]);
+    expect((await versionsOf(w, w.A)).length, "luu-song-song: chi-mot").toBe(before.length + 1);
   });
 
   // Declared behaviour (design «Giờ và thứ tự»): a price written while a save is open but has not written its version
@@ -549,7 +561,8 @@ describe("E2, AC-2: Lưu mức giữ mức cũ", () => {
         await c.query("select pg_sleep(0.5)");
         return fn(c);
       });
-    const saving = saveFeeSchedule(slow, w.id.CA, draft(320).items);
+    const seen = latestId(oldVersions);
+    const saving = saveFeeSchedule(slow, w.id.CA, draft(320).items, seen);
     await new Promise((r) => setTimeout(r, 150));
     await w.db.owner.query("update listings set list_price = 3100000000 where id = $1", [id]);
     expect((await saving).ok).toBe(true);

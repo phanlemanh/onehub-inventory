@@ -1,0 +1,33 @@
+{
+  "id": "chosen-inventory-9",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "actions",
+      "what": "Bấm «Thêm căn», «Gửi cho khách», «Ghi cuộc gọi», dòng khác hay lần chào khác khi hồ sơ còn chữ đang gõ thì hỏi một lần, bằng câu của phần đang gõ dở; «Ở lại» đưa con trỏ về ô vừa gõ",
+      "where": "src/components/candidate/record-panel.tsx:208",
+      "basis": "decision:leave-unsaved-asks; hàng NQ-B, Hỏi-2 ở Cổng Phạm vi 24/12/2026"
+    },
+    {
+      "kind": "states",
+      "what": "Ô tên và số của chủ nhà chỉ đọc trong lúc đang lưu, để không ai gõ thêm chữ mà lời đáp sẽ đóng mất",
+      "where": "src/modules/contacts/ui/owner-part.tsx:167",
+      "basis": "hàng NQ-B, AC-2; cùng cách ô giá sửa nhanh đã làm"
+    },
+    {
+      "kind": "states",
+      "what": "Kết quả của một lần lưu về sau khi người dùng đã rời chỗ ấy thì báo ở góc màn, không ghi vào ô đang mở",
+      "where": "src/components/candidate/late-answer.ts:3",
+      "basis": "design/behaviors.md, «Một khối, một kiểu», mục Lời đáp về muộn"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã xem ảnh hai màn ở bốn cỡ và ảnh các hộp hỏi ở 360 và 1440, sáng và tối: không chữ nào mới, không chữ nào bị cắt. Một ghi nhận nhẹ, giữ nguyên: ở ngăn gửi, câu hỏi nói chữ «chưa được lưu» trong khi lời nhắn chỉ được chép chứ không lưu",
+      "where": "src/modules/contacts/ui/owner-part.tsx:359",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-25",
+  "filed": "afa6aa337deeca0a"
+}
