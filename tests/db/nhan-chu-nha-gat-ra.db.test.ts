@@ -11,14 +11,20 @@ import { dropWorld, type World } from "./bang-quyen-world";
 import { card, claim, confirm, find, lock, owner, ownSide } from "./giao-goi-world";
 import { age, DAY, stranger } from "./giao-world";
 import {
+  accountOf,
   as,
   bring,
+  connect,
   contact,
   conversationOf,
+  disconnect,
+  HASH,
+  HASH_2,
   inbox,
   mergeContacts,
   message,
   one,
+  phones,
   poll,
   unit,
 } from "./hop-thu-world";
@@ -36,7 +42,8 @@ async function make(suffix: string): Promise<World> {
 }
 const markOf = async (w: World, listing: string) =>
   ((await knock(w, "LA", "list")).body as AsksView).marks[listing];
-const says = async (w: World, user: string, text: string) => bring(w, await message(w, user, text));
+const says = async (w: World, user: string, text: string, account = HASH) =>
+  bring(w, await message(w, user, text, await accountOf(w, account)));
 /** Where the question about the unit went. */
 const askedIn = async (w: World, entry: string) =>
   (
@@ -179,5 +186,123 @@ describe("vua gop", () => {
       kind: "replied",
       reply: { text: "Còn em nhé" },
     });
+  });
+});
+
+describe("goi phan biet hai nguoi, roi san doi tai khoan", () => {
+  it("whoever is in doubt answers nothing and is opened last, though they wrote last", async () => {
+    const w = await make("ngo");
+    const { A, listing } = await owner(w, Q);
+    const named = await stranger(w, "x");
+    // Whoever is not the owner gave a number that was typed only after they wrote, so no call can be made to it.
+    await stranger(w, "y");
+    await phones(w, A, [Q, P]);
+    await find(w, A, P, "y");
+    await find(w, A, Q, "x");
+    expect(await confirm(w, "TL", named, (await card(w, "TL", named)).number)).toEqual({
+      confirmed: true,
+    });
+    await disconnect(w);
+    await connect(w, HASH_2);
+    await find(w, A, Q, "x2");
+    await says(w, "x2", "Tài khoản mới à em", HASH_2);
+    await find(w, A, P, "y2");
+    await says(w, "y2", "Chào sàn mới", HASH_2);
+    const [known, other] = [
+      (await conversationOf(w, "x2")).id as string,
+      (await conversationOf(w, "y2")).id as string,
+    ];
+    expect((await lock(w, "LA", known))?.why, "the scene: the owner is locked").toBeUndefined();
+    const doubt = await lock(w, "LA", other);
+    expect(doubt).toMatchObject({ why: "once-set-aside" });
+    expect(doubt, "in doubt is not set aside").not.toHaveProperty("aside");
+    await poll(w);
+    expect(await askedIn(w, await ask(w, listing, A)), "the scene: whom was asked").toBe(known);
+    await says(w, "y2", "Bán rồi em ơi", HASH_2);
+    expect
+      .soft(await markOf(w, listing), "words of somebody in doubt told as the owner's")
+      .toMatchObject({ kind: "waiting" });
+    expect
+      .soft(
+        (await open(w, listing, A)).talk.conversationId,
+        "the drawer opened on somebody in doubt",
+      )
+      .toBe(known);
+    expect
+      .soft(
+        (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+        "the record opened on somebody in doubt",
+      )
+      .toEqual({ talks: [{ contactId: A, conversationId: known }] });
+  });
+});
+
+describe("nguoi bi gat ra, roi so hay tai khoan doi", () => {
+  it.each([
+    [
+      "the owner's number is corrected",
+      "so",
+      (w: World, A: string) => phones(w, A, ["0900000009"]),
+    ],
+    [
+      "the brokerage changes its account",
+      "tai_khoan",
+      async (w: World) => {
+        await disconnect(w);
+        await connect(w, HASH_2);
+      },
+    ],
+  ])("%s: whoever was set aside stays set aside", async (_, name, change) => {
+    const w = await make(`doi_${name}`);
+    const { A, listing, real } = await setAside(w);
+    expect(await askedIn(w, await ask(w, listing, A))).toBe(real);
+    await says(w, "cu", "Bán rồi em ơi");
+    expect(await markOf(w, listing), "the scene: hidden before the change").toMatchObject({
+      kind: "waiting",
+    });
+
+    await change(w, A);
+    await poll(w);
+    expect
+      .soft(await markOf(w, listing), "words of somebody set aside told as the owner's")
+      .toMatchObject({ kind: "waiting" });
+    expect
+      .soft(
+        (await open(w, listing, A)).talk.conversationId,
+        "the drawer opened on somebody set aside",
+      )
+      .toBe(real);
+    expect
+      .soft(
+        (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+        "the record opened on somebody set aside",
+      )
+      .toEqual({ talks: [{ contactId: A, conversationId: real }] });
+  });
+});
+
+describe("chu nha that da duoc goi xac nhan, roi gop", () => {
+  it("their answer stays an answer, and the record still opens on them", async () => {
+    const w = await make("that_roi_gop");
+    const { A, listing, real } = await setAside(w);
+    const B = await contact(w, [P]);
+    expect(await askedIn(w, await ask(w, listing, A))).toBe(real);
+    await says(w, "x", "Còn em nhé");
+    await says(w, "cu", "Tôi mới là chủ");
+    expect(await markOf(w, listing), "the scene").toMatchObject({
+      kind: "replied",
+      reply: { text: "Còn em nhé" },
+    });
+
+    await mergeContacts(w, B, A);
+    expect
+      .soft(await markOf(w, listing), "an answer hidden by a merge")
+      .toMatchObject({ kind: "replied", reply: { text: "Còn em nhé" } });
+    expect
+      .soft(
+        (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+        "the record opened on somebody set aside",
+      )
+      .toEqual({ talks: [{ contactId: A, conversationId: real }] });
   });
 });

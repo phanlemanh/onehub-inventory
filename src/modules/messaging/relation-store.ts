@@ -33,24 +33,28 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
   };
 }
 
-/** Somebody else was said to be the owner. */
-const SET_ASIDE = [
-  "claimed-other-person",
-  "other-confirmed",
-  "once-set-aside",
-] as const satisfies readonly Lock[];
+/** It is not certain whether the owner writes there: somebody else stands at them too. */
+const DOUBT = ["claimed-other-person", "once-set-aside"] as const satisfies readonly Lock[];
 /**
- * The newest conversation with a message, by contact, of those the person may read (row ZL-5); one with somebody set aside only
- * when there is no other, and only then is its lock asked for. The row rules let somebody a conversation was given to read it as
- * well: whom a record may ask about is the caller's to say, in `whose`.
+ * The newest conversation with a message, by contact, of those the person may read (row ZL-5). One in doubt comes after the others,
+ * and one with somebody a call set aside last of all. The lock is dear, a page asks for hundreds of owners, and those two are
+ * possible only where a second person stands at the owner on the same account, or a call once told two apart: asked there alone.
+ * The row rules let somebody a conversation was given to read it as well: whom a record may ask about is the caller's to say, in
+ * `whose`.
  */
 const newestTalks = (whose: string) => `
-  select distinct on (contact_id) contact_id, id
-    from (select contact_id, id, last_entry_at, count(*) over (partition by contact_id) > 1 as several
-            from conversations where contact_id = any (${whose}) and last_entry_at is not null) v
-   order by contact_id,
-            case when several then coalesce(app.conversation_lock(id) ->> 'why' in ('${SET_ASIDE.join("', '")}'), false) end,
-            last_entry_at desc, id`;
+  select distinct on (v.contact_id) v.contact_id, v.id
+    from (select contact_id, id, last_entry_at, count(*) over (partition by contact_id, account) > 1 as crowded
+            from conversations where contact_id = any (${whose})) v
+    left join lateral (
+      select app.conversation_lock(v.id) as facts
+       where v.crowded or v.contact_id in (
+               select unnest(array[x.contact_id, c.owner_contact_id]) from conversation_entries c join conversations x on x.id = c.conversation_id
+                where c.kind = 'confirm' and c.told_apart)
+      offset 0) l on true
+   where v.last_entry_at is not null
+   order by v.contact_id, coalesce(l.facts ? 'aside', false),
+            coalesce(l.facts ->> 'why' in ('${DOUBT.join("', '")}'), false), v.last_entry_at desc, v.id`;
 
 /**
  * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes

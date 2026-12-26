@@ -29,6 +29,8 @@ const TODAY = "src/modules/workspace/ui/today-screen.tsx";
 const WORDS = "src/modules/workspace/ask-sentences.ts";
 
 const NO_BUTTON = "no channel, or no owner with a number";
+const IN_DOUBT = "whoever is in doubt";
+const CORRECTED = "the owner's number is corrected";
 const TWO_PRESSES = "two presses are one message";
 const ONE_PRESS = "one press, one message";
 const THE_CALL = "    const answer = await settle(press, () =>\n";
@@ -315,35 +317,57 @@ export const BREAKS = [
   {
     of: "E2",
     name: "the conversation of a question is chosen without asking for its lock",
-    want: "the drawer opened on somebody set aside",
+    want: "the drawer opened on somebody in doubt",
     edits: [
       [
         STORE,
-        '((v.last_in_seq is not null or ${FRIEND}) and coalesce(${LOCK_OF("v")} <> all ($3::text[]), true)) desc,',
+        "((v.last_in_seq is not null or ${FRIEND}) and coalesce(k.why <> all ($3::text[]), true)) desc,",
         "($3::text[] is null),",
       ],
     ],
-    check: [ASIDE, "the drawer opens on the owner"],
+    check: [ASIDE, IN_DOUBT],
+  },
+  {
+    of: "E2",
+    name: "whoever was set aside is asked again after the number is corrected",
+    want: "the drawer opened on somebody set aside",
+    edits: [[STORE, "order by k.aside, ", "order by "]],
+    check: [ASIDE, CORRECTED],
   },
   {
     of: "E6",
-    name: "the words of whoever was set aside answer for the owner",
+    name: "the words of somebody in doubt answer for the owner",
+    want: "words of somebody in doubt told as the owner's",
+    edits: [[STORE, "(k.why is null or k.why <> all ($2::text[]) or (", "($2::text[] is not null or ("]],
+    check: [ASIDE, IN_DOUBT],
+  },
+  {
+    of: "E6",
+    name: "the words of whoever was set aside answer for the owner once the number is corrected",
     want: "words of somebody set aside told as the owner's",
-    edits: [
-      [
-        STORE,
-        "(l.why is null or l.why <> all ($2::text[]) or (o.id = v.id and l.why like 'merged%'))",
-        "($2::text[] is not null)",
-      ],
-    ],
-    check: [ASIDE, "their words after the question"],
+    edits: [[STORE, " and not k.aside", ""]],
+    check: [ASIDE, CORRECTED],
+  },
+  {
+    of: "E6",
+    name: "the database no longer says who was set aside",
+    want: "words of somebody set aside told as the owner's",
+    edits: [[fn("conversation_lock"), `then '{"aside": true}'::jsonb`, "then '{}'::jsonb"]],
+    check: [ASIDE, "the brokerage changes its account"],
   },
   {
     of: "E6",
     name: "a merge takes back the answer of whoever was asked",
     want: "an answer hidden by a merge",
-    edits: [[STORE, " or (o.id = v.id and l.why like 'merged%')", ""]],
+    edits: [[STORE, "k.why like 'merged%' or ", ""]],
     check: [ASIDE, "both sides own a unit"],
+  },
+  {
+    of: "E6",
+    name: "a merge takes back the answer of the owner a call had named",
+    want: "an answer hidden by a merge",
+    edits: [[STORE, "k.why = 'claimed-other-person'", "false"]],
+    check: [ASIDE, "their answer stays an answer"],
   },
   {
     of: "E6",
@@ -509,8 +533,8 @@ export const BREAKS = [
     edits: [
       [
         `${MESSAGING}/relation-store.ts`,
-        "from conversations where contact_id = any (${whose}) and last_entry_at is not null",
-        "from (select a.id as contact_id, v.id, v.last_entry_at from contacts a join contacts b on b.full_name = a.full_name join conversations v on v.contact_id = b.id) v where contact_id = any (${whose}) and last_entry_at is not null",
+        "from conversations where contact_id = any (${whose})) v",
+        "from (select a.id as contact_id, v.id, v.last_entry_at, v.account from contacts a join contacts b on b.full_name = a.full_name join conversations v on v.contact_id = b.id) n where contact_id = any (${whose})) v",
       ],
     ],
     check: [LOCK, "a record opens the conversation of its own owner"],
@@ -603,8 +627,15 @@ export const BREAKS = [
     of: "E10",
     name: "a record opens whoever wrote last, set aside or not",
     want: "the record opened on somebody set aside",
-    edits: [[`${MESSAGING}/relation-store.ts`, "count(*) over (partition by contact_id) > 1 as several", "false as several"]],
-    check: [ASIDE, "a record opens the conversation of the owner"],
+    edits: [[`${MESSAGING}/relation-store.ts`, "coalesce(l.facts ? 'aside', false),", ""]],
+    check: [ASIDE, CORRECTED],
+  },
+  {
+    of: "E10",
+    name: "a record opens whoever wrote last, in doubt or not",
+    want: "the record opened on somebody in doubt",
+    edits: [[`${MESSAGING}/relation-store.ts`, "count(*) over (partition by contact_id, account) > 1 as crowded", "false as crowded"]],
+    check: [ASIDE, IN_DOUBT],
   },
   {
     of: "E10",
