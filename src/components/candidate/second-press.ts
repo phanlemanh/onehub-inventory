@@ -6,6 +6,9 @@
 // The first one is heard anywhere on the page, for it may land on what no screen holds: the search, a menu, a notice. The
 // second is dropped only inside `data-sends-out`, which goes around every button that sends something to somebody outside the
 // company (SP-3). Elsewhere two presses are two presses: several things put away one after the other at one place.
+// One more place: what the first one closed. A question put away by its backdrop or «Ở lại», a form, a menu, a list uncovers
+// what was under it, «Lưu» as often as not, and nobody presses that without seeing it: the second is dropped wherever it lands
+// (row NQ-B). What stays open drops nothing, so quick presses inside a box count as before.
 import { useEffect } from "react";
 
 import { OWN_PRESS_MS, pressTime } from "./own-press";
@@ -17,8 +20,10 @@ const CONTROL =
 /** What a dialog or a menu is closed by pressing: going, it leaves what was behind it under the finger. */
 const BACKDROP = "[data-slot$=overlay], [data-slot$=backdrop], [data-base-ui-inert]";
 const SENDS_OUT = "[data-sends-out]";
+/** The library draws each box, menu and list, with its backdrop, in a portal of its own. */
+const PORTAL = "[data-base-ui-portal]";
 
-type Press = { at: number; x: number; y: number; on: Element };
+type Press = { at: number; x: number; y: number; on: Element; layer: Element | null };
 
 /** What a press here presses. The empty edge of a `TouchTarget` presses the control inside it. */
 function pressedBy(target: Element): Element | null {
@@ -28,6 +33,11 @@ function pressedBy(target: Element): Element | null {
 
 /** The first of the two pressed something: a control, what closes a dialog, or anything that is no longer there. */
 const pressedSomething = (on: Element) => on.matches(`${CONTROL}, ${BACKDROP}`) || !on.isConnected;
+
+/** What stands over the page and holds what is pressed, itself or its backdrop. Read as the press goes down: it is gone after. */
+const layerOf = (target: Element) => target.closest(PORTAL)?.querySelector("[data-open]") ?? null;
+/** Closed, or on its way out. */
+const isGone = (layer: Element) => !layer.isConnected || layer.hasAttribute("data-closed");
 
 function listen(): () => void {
   let last: Press | null = null;
@@ -43,20 +53,24 @@ function listen(): () => void {
     down = "own";
     if (!(target instanceof Element)) return void (last = null);
     const control = pressedBy(target);
-    const stray =
+    const isSecond =
       last !== null &&
       at - last.at < OWN_PRESS_MS &&
       Math.abs(x - last.x) <= SAME_SPOT_PX &&
-      Math.abs(y - last.y) <= SAME_SPOT_PX &&
-      control !== null &&
-      control !== last.on &&
-      control.closest(SENDS_OUT) !== null &&
-      pressedSomething(last.on);
+      Math.abs(y - last.y) <= SAME_SPOT_PX;
+    const uncovered = isSecond && last!.layer !== null && isGone(last!.layer);
+    const stray =
+      uncovered ||
+      (isSecond &&
+        control !== null &&
+        control !== last!.on &&
+        control.closest(SENDS_OUT) !== null &&
+        pressedSomething(last!.on));
     if (stray) down = "stray";
     // A third one still belongs to the first.
     last = stray
       ? { ...last!, at }
-      : { at, x, y, on: control ?? target.closest(BACKDROP) ?? target };
+      : { at, x, y, on: control ?? target.closest(BACKDROP) ?? target, layer: layerOf(target) };
   });
   // The finger went on to scroll: nothing was pressed, and the next one is a new press.
   on("pointercancel", () => void (last = down = null));

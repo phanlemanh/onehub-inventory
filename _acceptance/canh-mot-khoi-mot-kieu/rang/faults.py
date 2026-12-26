@@ -42,6 +42,7 @@ KEEPER = M + "listings/ui/record-parts/keeper-change.tsx"
 PANEL = "src/components/candidate/record-panel.tsx"
 ERASE = M + "contacts/ui/erase-dialog.tsx"
 PRESS = "src/components/candidate/own-press.ts"
+SECOND = "src/components/candidate/second-press.ts"
 CHANGE = "src/components/candidate/use-change.tsx"
 MOUSE = "tests/e2e-db/xoa-bam-dup.spec.ts"
 
@@ -188,6 +189,17 @@ FAULTS = [
      "the short confirmation", "takes the press"),
     ("nested · a box from the head of the record leaves it open to a press", PANEL, "actions={<InDialog value>{view?.actions}</InDialog>}",
      "actions={view?.actions}", T + "nested.test.tsx", "from the head", "takes the press"),
+    # The second press on what the first one uncovered (second-press.ts), one line for each thing the rule asks.
+    ("layer · what a closed box uncovers takes the second press", SECOND, "      uncovered ||\n", "", T + "layer-press.test.tsx",
+     "saves nothing", "the second press saved"),
+    ("layer · a box on its way out still counts as open", SECOND, ' || layer.hasAttribute("data-closed")', "", T + "layer-press.test.tsx",
+     "fading out", "the second press saved"),
+    ("layer · a quick press in a box that stays open is lost", SECOND, "last!.layer !== null && isGone(last!.layer)", "last!.layer !== null",
+     T + "layer-press.test.tsx", "stays open", "a press in an open box is lost"),
+    ("layer · a quick press on the page itself is lost", SECOND, "last!.layer !== null && isGone(last!.layer)",
+     "(last!.layer === null || isGone(last!.layer))", T + "layer-press.test.tsx", "nothing over the page", "a press on the page is lost"),
+    ("layer · a press at another place is lost", SECOND, "SAME_SPOT_PX = 24", "SAME_SPOT_PX = 2400", T + "layer-press.test.tsx",
+     "at another place", "a press of its own is lost"),
     ("mouse · an erase takes the second press", ERASE, "      irreversible={`${seen.id}:${seen.version}`}\n", "", MOUSE, "", "nobody had read about"),
     # Two things hold this one: each person has a box of their own (key), and the pause names the person. So the fault keeps
     # one box that goes on to the next person, and drops the name. Taking the key alone leaves the old person in the box.

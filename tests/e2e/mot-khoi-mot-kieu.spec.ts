@@ -5,22 +5,26 @@
 // gọi» is pressed. Each case: type, leave, each button of the question can be pressed, «Ở lại» keeps the words, leave
 // again, «Bỏ thay đổi» goes where the press was going, and nothing was written. A tenth test shows that the three write
 // counters count. An eleventh, at 360 and 1440: the page read again for a filter the grid itself wrote keeps what is typed.
+// The last group: a double press beside the question, or on «Ở lại», at four paces, presses nothing under it; nor does one
+// press beside the question of the erase box. Its controls: a press of its own, one at another place, two in an open menu.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
+import { SAMPLE_NAME_PREFIX, SAMPLE_NAME_SUFFIX } from "../../src/modules/contacts/sample";
 import { OWNER_COPY } from "../../src/modules/contacts/ui/owner-copy";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 import { COPY_COPY } from "../../src/modules/sharing/ui/copy-text";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
-import { dungYen, pressAnswer } from "./dung-yen";
+import { answerable, dungYen, pressAnswer } from "./dung-yen";
 import { panelOf, stripOf, tickShown } from "./gui-link-chon";
 import { isPhone, regionReady } from "./phone-list";
-import { pageReady, suaTrang } from "./sua-trang";
+import { pageReady, suaTrang, themKieu } from "./sua-trang";
 
 /** A sample listing kept by the stand-in agent, with two sample owners (so-chu-nha.spec.ts). */
 const OWNED = "4d415500-0001-4000-8000-000000000015";
@@ -40,6 +44,9 @@ const record = (page: Page) => slot(page, "record-panel");
 const closeRecord = (page: Page) => slot(page, "record-panel-close").click();
 const question = (page: Page) =>
   page.getByRole("alertdialog", { name: FRAME_COPY.discard.title, exact: true });
+
+/** A sample contact who may be erased: the viewer keeps them and they own no unit. */
+const ERASABLE = `${SAMPLE_NAME_PREFIX} ${label("Buyer")} 02${SAMPLE_NAME_SUFFIX}`;
 
 /**
  * Every write asked for so far: requests to the API, and what the two sample doors were asked, which make no request.
@@ -362,5 +369,268 @@ test.describe("the page read again for the filter the grid wrote (NQ-B)", () => 
       "data-lit",
       "Active",
     );
+  });
+});
+
+// The question about typed words stands over the page: a press on its backdrop, or on «Ở lại», puts it away and uncovers
+// what was under it. The second press of a double click then lands there, on «Lưu» or on «Xoá tên và số»
+// (src/components/candidate/second-press.ts), and nobody asked for that.
+test.describe("a double press on the question presses nothing under it (NQ-B)", () => {
+  /** From a quick double click to a slow double tap. */
+  const GAPS = [90, 157, 250, 400];
+  const SAVED: Record<string, Place & { widths: readonly string[]; save(page: Page): Locator }> = {
+    "sửa giá": {
+      ...PLACES["sửa giá"],
+      widths: ["360"],
+      save: (page) => slot(page, "quick-edit-save"),
+    },
+    "sửa căn": {
+      open: async (page) => {
+        await openRecord(page, ON_OFFER);
+        await slot(page, "record-edit").click();
+      },
+      field: (page) => page.locator("#record-edit-listPrice"),
+      text: PRICE,
+      widths: ["360", "1440"],
+      save: (page) => slot(page, "record-edit-save"),
+    },
+    "sửa chủ nhà": {
+      ...PLACES["sửa chủ nhà"],
+      widths: ["360", "1440"],
+      save: (page) => slot(page, "owner-edit").getByRole("button", { name: OWNER_COPY.save }),
+    },
+    "ghi chủ nhà": {
+      ...PLACES["ghi chủ nhà"],
+      widths: ["360", "1440"],
+      save: (page) => slot(page, "owner-form").getByRole("button", { name: OWNER_COPY.save }),
+    },
+  };
+  type Spot = { x: number; y: number };
+  const middle = async (el: Locator): Promise<Spot> => {
+    const box = (await el.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const twice = async (page: Page, { x, y }: Spot, gap: number) => {
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(gap);
+    await page.mouse.click(x, y);
+    // Long enough for a save that left to be seen, and for the next press to be one of its own.
+    await page.waitForTimeout(OWN_PRESS_MS + 100);
+  };
+  /** How often the button itself was pressed: a form that refuses to save counts too. */
+  const counted = async (page: Page, button: Locator) => {
+    await suaTrang(button, (el) =>
+      el.addEventListener("click", () => {
+        const w = window as unknown as { __pressed?: number };
+        w.__pressed = (w.__pressed ?? 0) + 1;
+      }),
+    );
+    return () => page.evaluate(() => (window as unknown as { __pressed?: number }).__pressed ?? 0);
+  };
+  const isBackdrop = (page: Page, { x, y }: Spot) =>
+    page.evaluate(
+      ([x, y]) =>
+        document.elementFromPoint(x!, y!)?.matches("[data-slot$=overlay], [data-slot$=backdrop]"),
+      [x, y],
+    );
+
+  for (const [at, { open, field, text, widths, save }] of Object.entries(SAVED))
+    test(`${at}: neither beside the question nor on «Ở lại», at any pace`, async ({
+      page,
+    }, info) => {
+      test.skip(!widths.includes(info.project.name), widths.join(" and "));
+      test.setTimeout(60_000);
+      const written = countWrites(page);
+      await open(page);
+      await expect(field(page)).toBeVisible();
+      await field(page).fill(text);
+      const presses = await counted(page, save(page));
+      const stay = question(page).getByRole("button", { name: FRAME_COPY.discard.stay });
+
+      for (const gap of GAPS)
+        for (const on of ["save", "stay"] as const) {
+          await save(page).scrollIntoViewIfNeeded();
+          await field(page).focus();
+          await page.keyboard.press("Escape");
+          await expect(question(page)).toBeVisible();
+          await dungYen(page);
+          const spot = await middle(on === "stay" ? stay : save(page));
+          // The new owner's «Lưu» stands under the question itself on a phone; every other one under its backdrop.
+          if (on === "save" && !(at === "ghi chủ nhà" && isPhone(page)))
+            expect(await isBackdrop(page, spot), "«Lưu» does not stand under the backdrop").toBe(
+              true,
+            );
+          await twice(page, spot, gap);
+          expect(await presses(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);
+          expect(await written(), `saved: on ${on}, ${gap} ms apart`).toEqual([]);
+          // Pressed on the question, away from its buttons, it still stands.
+          if (await question(page).isVisible()) await stay.click();
+          await expect(question(page)).toHaveCount(0);
+          await expect(field(page)).toHaveValue(text);
+          await page.waitForTimeout(OWN_PRESS_MS);
+        }
+
+      const { x, y } = await middle(save(page));
+      await page.mouse.click(x, y);
+      expect(await presses(), "a press of its own on «Lưu» is lost").toBe(1);
+    });
+
+  test("a press at once at another place counts: × asks again", async ({ page }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    const { open, field, text, save } = SAVED["sửa chủ nhà"]!;
+    await open(page);
+    await field(page).fill(text);
+    await save(page).scrollIntoViewIfNeeded();
+    await dungYen(page);
+    await closeRecord(page);
+    await expect(question(page)).toBeVisible();
+    await dungYen(page);
+    const { x, y } = await middle(save(page));
+    const close = await middle(slot(page, "record-panel-close"));
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(150);
+    await page.mouse.click(close.x, close.y);
+    await expect(question(page), "a press of its own is lost").toBeVisible();
+  });
+
+  test("after a menu closes: at once at another place counts, at the same place only after a moment", async ({
+    page,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    const call = slot(page, "record-call-open");
+    const started = page.locator('[data-call-choice="keep"]');
+    /** The record with its «…» open, and one press at `spot` beside the menu, which closes it. */
+    const closeMenuAt = async (under: Locator) => {
+      await openRecord(page, ON_OFFER);
+      const spot = await middle(under);
+      await slot(page, "record-more").getByRole("button").click();
+      const menu = page.getByRole("menu");
+      await expect(menu).toBeVisible();
+      await dungYen(page);
+      const inMenu = await page.evaluate(
+        ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[role="menu"]'),
+        [spot.x, spot.y],
+      );
+      expect(inMenu, "the press would land in the menu").toBe(false);
+      await page.mouse.click(spot.x, spot.y);
+      return spot;
+    };
+
+    const elsewhere = await closeMenuAt(slot(page, "record-panel-close"));
+    const { x, y } = await middle(call);
+    expect(Math.max(Math.abs(x - elsewhere.x), Math.abs(y - elsewhere.y))).toBeGreaterThan(24);
+    await page.waitForTimeout(90);
+    await page.mouse.click(x, y);
+    await expect(started, "a press at once at another place is lost").toBeVisible();
+
+    const same = await closeMenuAt(call);
+    await page.waitForTimeout(90);
+    await page.mouse.click(same.x, same.y);
+    await page.waitForTimeout(OWN_PRESS_MS + 100);
+    await expect(started, "the second press of a double click went through").toHaveCount(0);
+    await page.mouse.click(same.x, same.y);
+    await expect(started, "a press at the same place after a moment is lost").toBeVisible();
+  });
+
+  test("two quick presses in a menu that stays open both count", async ({ page }, info) => {
+    test.skip(info.project.name !== "1440", "1440: a phone has no such menu");
+    await page.goto("/inventory?role=ListAgent");
+    await regionReady(page);
+    await pageReady(page);
+    await slot(page, "display-menu").filter({ visible: true }).click();
+    const item = page.getByRole("menuitemcheckbox").last();
+    await expect(item).toBeVisible();
+    await dungYen(page);
+    const was = await item.getAttribute("aria-checked");
+    const spot = await middle(item);
+    await page.mouse.click(spot.x, spot.y);
+    await expect(item).not.toHaveAttribute("aria-checked", was!);
+    await page.mouse.click(spot.x, spot.y);
+    await expect(item, "the second press in an open menu is lost").toHaveAttribute(
+      "aria-checked",
+      was!,
+    );
+  });
+
+  test("the question of the erase box covers it: one press beside it erases nobody, nor do two", async ({
+    page,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    test.setTimeout(60_000);
+    const calls = () =>
+      page.evaluate(
+        () => (window as unknown as { __sampleContactCalls?: string[] }).__sampleContactCalls ?? [],
+      );
+    await page.goto("/contacts?role=TeamLead");
+    await regionReady(page);
+    await pageReady(page);
+    // The badge of the dev server lies over the foot of a box on a phone.
+    await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+    await page.getByLabel(`Lọc cột ${label("ContactFullName")}`).fill(ERASABLE);
+    await page
+      .getByRole("button", { name: `Việc với ${ERASABLE}` })
+      .first()
+      .click();
+    await page.getByRole("menuitem", { name: label("EraseContactPersonalData") }).click();
+    const box = slot(page, "contact-erase");
+    const erase = box.getByRole("button", { name: label("EraseContactPersonalData") });
+    await answerable(erase);
+    const day = box.getByLabel(label("EraseRequestedOn"), { exact: true });
+    await day.fill("2026-01-02");
+    const ask = async () => {
+      await box.getByRole("button", { name: FRAME_COPY.confirm.cancel }).click();
+      await expect(question(page)).toBeVisible();
+      await dungYen(page);
+      const spot = await middle(erase);
+      expect(await isBackdrop(page, spot), "the erase button is not covered").toBe(true);
+      return spot;
+    };
+    const { x, y } = await ask();
+    await page.mouse.click(x, y);
+    await expect(question(page)).toHaveCount(0);
+    await page.waitForTimeout(OWN_PRESS_MS + 100);
+    expect(await calls(), "one press beside the question erased a person").toEqual([]);
+    for (const gap of GAPS) {
+      await twice(page, await ask(), gap);
+      expect(await calls(), `erased, ${gap} ms apart`).toEqual([]);
+      await expect(question(page)).toHaveCount(0);
+      await expect(day).toHaveValue("2026-01-02");
+    }
+    await page.mouse.click(x, y);
+    await expect.poll(calls, { message: "a press of its own is lost" }).toHaveLength(1);
+  });
+
+  test.describe("with a finger", () => {
+    test.use({ hasTouch: true });
+    test("one tap beside the question does not go through to «Lưu», nor do two", async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== "360", "360");
+      const written = countWrites(page);
+      const { open, field, text, save } = SAVED["sửa giá"]!;
+      await open(page);
+      await field(page).fill(text);
+      const presses = await counted(page, save(page));
+      for (const gap of [null, ...GAPS]) {
+        await field(page).focus();
+        await page.keyboard.press("Escape");
+        await expect(question(page)).toBeVisible();
+        await dungYen(page);
+        const { x, y } = await middle(save(page));
+        await page.touchscreen.tap(x, y);
+        if (gap !== null) {
+          await page.waitForTimeout(gap);
+          await page.touchscreen.tap(x, y);
+        }
+        await page.waitForTimeout(OWN_PRESS_MS + 100);
+        expect(
+          await presses(),
+          `«Lưu» pressed by ${gap === null ? "one tap" : `two, ${gap} ms`}`,
+        ).toBe(0);
+        expect(await written()).toEqual([]);
+        await expect(question(page)).toHaveCount(0);
+        await expect(field(page)).toHaveValue(text);
+      }
+    });
   });
 });
