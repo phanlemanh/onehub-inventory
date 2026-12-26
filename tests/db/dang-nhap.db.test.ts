@@ -182,6 +182,8 @@ const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
   messaging_call_card: "quy_hang_messaging",
   messaging_claim: "quy_hang_messaging",
   messaging_confirm: "quy_hang_messaging",
+  // Row ZL-5 (migration 078).
+  messaging_may_send: "quy_hang_messaging",
 };
 
 async function checkIdentityRoleNarrow(w: World): Promise<number> {
@@ -653,12 +655,15 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // trigger of 075 that ends an assignment when a conversation moves (end_assignment_on_move; the one that writes its line
     // is the messaging role's): 54 + 1; and the six of migration 076 (contact_number_ids, messaging_kept, messaging_sides,
     // messaging_numbers, messaging_pointed, messaging_number_withheld): 55 + 6; and who still reads a conversation, for the
-    // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1;
+    // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1; and row ZL-5's question whether a
+    // person still keeps a unit of this owner (migration 078: messaging_ask_refusal; nhan-chu-nha-tu-hom-nay
+    // d-20261224T142617Z-49): 62 + 1; and who may write first to an owner who is a friend (migration 079:
+    // messaging_may_go_first, granted to the messaging role alone): 63 + 1;
     // and row ZL-6's «has this owner a unit you do not keep» (migration 085: app.owner_has_unit_elsewhere; the owner's yes at
-    // Gate 1.5, _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42): 62 + 1,
+    // Gate 1.5, _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42): 64 + 1,
     // and its names of everybody who ever was of the brokerage, to hide them (app.reply_names_to_hide; the owner's yes on
-    // 2026-12-26, same ledger d-20261226T041414Z-110): 63 + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(64);
+    // 2026-12-26, same ledger d-20261226T041414Z-110): 65 + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(66);
   });
 });
 

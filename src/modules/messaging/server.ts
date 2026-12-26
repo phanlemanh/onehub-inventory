@@ -10,6 +10,9 @@ import {
   type DbClient,
 } from "@/modules/identity/server";
 
+import type { AsksView } from "./ask";
+import { createAskHandlers, type AskHandlers } from "./ask-http";
+import { readAsks } from "./ask-store";
 import { createAssignHandlers, type AssignHandlers } from "./assign-http";
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
@@ -62,6 +65,27 @@ export function inboxHandlers(): InboxHandlers {
     replies: () => ({ limits: readingLimits(), now: () => new Date() }),
   });
   return inbox;
+}
+
+let asks: AskHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/asks, next-tasks and talks (row ZL-5). */
+export function askHandlers(): AskHandlers {
+  asks ??= createAskHandlers({ door: actionDoor, withCompany });
+  return asks;
+}
+
+/** What came of the questions of this person, for the page of Today; null when it could not be read: the page asks again. */
+export async function myAsks(): Promise<AsksView | null> {
+  try {
+    const door = await sessionDoor("viewConversations");
+    if (typeof door === "string") return null;
+    const asks = await withCompany(door.pool, door.ctx, readAsks);
+    return typeof asks === "string" ? null : asks;
+  } catch (err) {
+    console.error("[messaging] reading the questions of Today failed:", errorCode(err));
+    return null;
+  }
 }
 
 let replies: ReplyHandlers | undefined;

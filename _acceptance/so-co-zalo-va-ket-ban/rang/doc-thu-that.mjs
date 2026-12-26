@@ -2,7 +2,8 @@
 // E11: reads the owner's trial with the real Zalo (evidence/thu-that.jsonl), then turns each rule red on a copy in memory.
 // Every step in its order and from its own source, one invitation in the whole trial, Zalo's three numbers read before the
 // phone accepted, the real library on every line, nothing that could be a number or a name, the product and the service of
-// one commit, and no file of the way through Zalo changed since it. tests/ket-ban-thu-that.test.ts holds the same rules on a made-up trial.
+// one commit, and no file of the way to Zalo changed since it. What only shows or reads what Zalo said may have changed:
+// `chay.sh E11` then rehearses the whole trial with the fake Zalo on the tree it grades. tests/ket-ban-thu-that.test.ts holds the same rules on a made-up trial.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -10,21 +11,31 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const file = resolve(root, "_acceptance/so-co-zalo-va-ket-ban/evidence/thu-that.jsonl");
-/** The way of a lookup and an invitation, from where the block stands to the library. Tests carry nothing of it. */
-export const PATHS = [
+const TESTS = [
+  ":(exclude,glob)**/*.test.*",
+  ":(exclude)services/zalo/test",
+  ":(exclude)services/zalo/README.md",
+];
+const WAY = [
   "services/zalo",
   "src/modules/messaging",
   "src/app/api/v1/messaging",
   // Where the block is lent to the two pages, and the save that ties what was found to its owner.
   "src/app/(app)/zalo-people.ts",
+  ":(literal)src/app/api/v1/listings/[id]/owners/route.ts",
+  "db/migrations/072_hop_thu_zalo.sql",
+  "db/migrations/073_quan_he_zalo.sql",
+];
+/** The server's side of a lookup and an invitation, from its doors to the library: a change here asks for a new trial. */
+export const TO_ZALO = [...WAY, ":(exclude)src/modules/messaging/ui", ...TESTS];
+/** The whole of it, from where the block stands. Tests carry nothing of it. */
+export const PATHS = [
+  ...WAY,
   "src/modules/contacts/ui/person-slots.tsx",
   "src/modules/contacts/ui/owner-part.tsx",
-  ":(literal)src/app/api/v1/listings/[id]/owners/route.ts",
-  ":(glob)db/migrations/07[23]_*.sql",
+  "db/migrations/073_tinh_chu_nha_mot_lan.sql",
   ":(glob)_acceptance/so-co-zalo-va-ket-ban/rang/thu-that*",
-  ":(exclude,glob)**/*.test.*",
-  ":(exclude)services/zalo/test",
-  ":(exclude)services/zalo/README.md",
+  ...TESTS,
 ];
 /** `[step, where it is seen, which of the six steps of the owner it belongs to]`. */
 export const STEPS = [
@@ -59,7 +70,7 @@ const FIELDS = ["adapter", "at", "env", "product", "service", "source", "step"];
 const ADAPTER = /^zca-js@\d+\.\d+\.\d+$/;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
 
-/** What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit. */
+/** What is wrong with the trial, or nothing. `changed` gives the files of TO_ZALO that differ from a commit. */
 export function problems(lines, changed) {
   const out = [];
   lines.forEach((l, i) => {
@@ -151,11 +162,11 @@ export function breaks(lines) {
 /** Whether the problems hold this one, of a line or of the whole. */
 export const says = (found, want) => found.some((p) => p === want || p.endsWith(`: ${want}`));
 
-/** The files of PATHS that differ from `commit`, those git does not know yet among them. */
-export function changedSince(commit) {
+/** The files of `paths` that differ from `commit`, those git does not know yet among them. */
+export function changedSince(commit, paths = PATHS) {
   if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
   const git = (...args) =>
-    execFileSync("git", ["-C", root, ...args, "--", ...PATHS], { encoding: "utf8" })
+    execFileSync("git", ["-C", root, ...args, "--", ...paths], { encoding: "utf8" })
       .split("\n")
       .filter(Boolean);
   return [
@@ -173,7 +184,7 @@ function main() {
     .split("\n")
     .filter(Boolean)
     .map((l) => JSON.parse(l));
-  const found = problems(lines, changedSince);
+  const found = problems(lines, (commit) => changedSince(commit, TO_ZALO));
   if (found.length) {
     console.error(found.join("\n"));
     process.exit(1);

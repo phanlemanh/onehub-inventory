@@ -97,6 +97,7 @@ export function ZaloPerson({
   later = false,
   live = false,
   onInvite,
+  foot,
 }: {
   contactId: string;
   /** The owner's name in the contacts. */
@@ -112,6 +113,8 @@ export function ZaloPerson({
   live?: boolean;
   /** The greeting is written in another place, which this opens for the conversation it names. */
   onInvite?: (conversationId: string) => void;
+  /** Last in the block, also when there is nothing else to say (row ZL-5). */
+  foot?: ReactNode;
 }) {
   const here = usePeople();
   const permitted = usePermitted();
@@ -293,12 +296,13 @@ export function ZaloPerson({
       tabIndex={-1}
       data-slot="zalo-result"
       // Out of the layout while there is nothing to say: the place that draws it gives it no room either.
-      className={body || under ? "flex flex-col gap-2 outline-none" : "hidden"}
+      className={body || under || foot ? "flex flex-col gap-2 outline-none" : "hidden"}
     >
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
         {body}
       </div>
       {under}
+      {foot}
     </div>
   );
 }

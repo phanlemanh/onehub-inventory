@@ -153,3 +153,16 @@ it("another tab ended the session: the drafts here are gone", async () => {
   await vi.waitFor(() => expect(box("x reply").value).toBe(""));
   tab.close();
 });
+
+it("the greetings begun beside a question go with the session, and are of one unit alone", () => {
+  const drafts = new Drafts("a");
+  drafts.greeted("unit", "t-1", "c-1");
+  drafts.greeted("unit", "t-2", "c-2");
+  expect([...drafts.greetingsOf("unit")]).toEqual([
+    ["t-1", "c-1"],
+    ["t-2", "c-2"],
+  ]);
+  expect(drafts.greetingsOf("another").size).toBe(0);
+  drafts.clear();
+  expect(drafts.greetingsOf("unit").size, "greetings of the session before").toBe(0);
+});

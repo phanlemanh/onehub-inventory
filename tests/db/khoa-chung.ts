@@ -122,7 +122,7 @@ export function apart(s: Facts, v: Conv, got: Answer, off: Off = {}): string[] {
 
 const START = Date.now() - 2 * 86_400_000;
 /** An hour of a story as an hour of the database: a minute each, two days ago; before everything, before everything. */
-const hour = (t: number | null) =>
+export const hour = (t: number | null) =>
   t === null ? null : t === -Infinity ? "-infinity" : new Date(START + t * 60_000).toISOString();
 
 /** The rows a state is. A contact's conversations, numbers and units stand at the contact that is kept, as the triggers leave them. */

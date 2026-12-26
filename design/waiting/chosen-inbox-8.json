@@ -4,24 +4,36 @@
   "item": "chosen:inbox",
   "choices": [
     {
-      "kind": "words",
-      "what": "Một câu mới dưới chữ còn lại của khung «Sửa» khi chưa biết lần ghi có tới nơi không: «Chưa rõ đã ghi chưa. Mở căn xem kết quả rồi hãy ghi lại.» Câu đã duyệt bảo bấm lại, mà ở đây không có nút ghi lại",
-      "where": "src/modules/messaging/ui/reply/copy.ts:30",
-      "basis": "design/language.md mục 5: câu lỗi nói chuyện gì xảy ra rồi làm gì tiếp"
+      "kind": "shows",
+      "what": "at most three units nobody keeps get a line of their own; the rest are counted in one short line",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:323",
+      "basis": "the design gives three buttons for the units to pick from, and the same number is used here"
+    },
+    {
+      "kind": "states",
+      "what": "while a result is being saved, and when it is unsure or failed, the card stays with one button in the place of the three, and the reason stands under it",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:97",
+      "basis": "the keyboard keeps its place, and pressing again never records twice"
     },
     {
       "kind": "actions",
-      "what": "Chữ đã gõ trong khung mà chưa ghi thì nằm dưới tin mới nhất, tên ô kèm mã căn, có nút «Bỏ thay đổi» để bỏ đi; ghi căn khác không xoá nó",
-      "where": "src/modules/messaging/ui/reply/reply-block.tsx:235",
-      "basis": "Luật 0056 L2 về mất chữ đang gõ; nhãn có sẵn trong ontology/labels.yaml"
+      "what": "after a suggestion is dismissed the focus goes to the conversation around it, not to the box where a message is written",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:265",
+      "basis": "the button leaves with the suggestion, and nobody asked to write"
     },
     {
       "kind": "words",
-      "what": "Chưa dùng ux-copy cho câu mới này; bài kiểm giữ câu, và ảnh của màn chạy thật được xem trước vòng chấm",
-      "where": "src/modules/messaging/ui/reply/copy.ts:30",
+      "what": "one short sentence the design does not list: how many more units nobody keeps",
+      "where": "src/modules/messaging/ui/reply/copy.ts:43",
+      "basis": "design/language.md"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used on the words of the suggestion: the owner approved the sentences of the state table word for word at the scope gate, and a test holds them; the one sentence added since has had no such review",
+      "where": "src/modules/messaging/ui/reply/copy.ts:1",
       "basis": "decision:plug-content"
     }
   ],
   "chosen_on": "2026-12-26",
-  "filed": "fa7bfffe4d42fc5d"
+  "filed": "2203c8dff16f3d4a"
 }

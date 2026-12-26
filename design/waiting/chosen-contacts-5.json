@@ -1,0 +1,21 @@
+{
+  "id": "chosen-contacts-5",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy was not run for this screen: the row adds one text to it, the button «Mở Hộp thư», and the approved contract gives those words",
+      "where": "src/modules/messaging/ui/open-inbox.tsx:24",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "navigation",
+      "what": "The way to the owner's conversation stands under the Zalo part of the record and goes through the question on unsaved changes",
+      "where": "src/modules/messaging/ui/open-inbox.tsx:24",
+      "basis": "_acceptance/nhan-chu-nha-tu-hom-nay/contract.md, AC-10"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "25c75ee5cdadf33d"
+}

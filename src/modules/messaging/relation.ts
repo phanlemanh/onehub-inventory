@@ -111,9 +111,14 @@ export type ZaloOffer = {
 
 /**
  * What a page of contacts reads beside its list. `relations` holds every contact the person may look up and no other;
- * null when they could not be read.
+ * null when they could not be read. `talks` names the conversation a record opens for a contact (row ZL-5): only those who
+ * have one with a message are in it.
  */
-export type ZaloPeople = { offer: ZaloOffer; relations: Record<string, RelationView> | null };
+export type ZaloPeople = {
+  offer: ZaloOffer;
+  relations: Record<string, RelationView> | null;
+  talks?: Record<string, string>;
+};
 
 /** A name and a picture are read for two minutes after the lookup ended, on the server and on the page alike (AC-8). */
 export const NAME_MS = 120_000;

@@ -4,25 +4,23 @@
 // the fresh-stock line above the «Gọi chỉnh giá» frame, one row per unit to call, and the call result panel of the
 // listings module. Saving a result works the list out again with the list's own rule, so the line and the frame's count
 // move together (AC-12).
-import { PhoneOutgoingIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { TouchTarget } from "@/components/candidate/touch-target";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import {
   FramedList,
-  ListFace,
   type FramedListEmpty,
   type FramedListRow,
 } from "@/components/candidate/framed-list";
-import { Badge } from "@/components/reui/badge";
+import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
 import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing } from "@/generated/ontology";
-import { formatMoney } from "@/lib/format";
 import { label } from "@/modules/company-config";
 import { useOwnerDoor } from "@/modules/contacts/ui";
 import { PermittedAction } from "@/modules/identity/ui";
@@ -35,17 +33,17 @@ import {
 } from "@/modules/listings";
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
 
+import type { AsksView } from "@/modules/messaging";
+import { AskPanel, type AskDoor } from "@/modules/messaging/ui";
+
+import { byAsk } from "../ask-order";
+import { askSentenceFor } from "../ask-sentences";
 import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
-import {
-  TODAY_COPY as C,
-  resultLine,
-  vnTime,
-  waitingLine,
-  waitingReason,
-  type Word,
-} from "./today-copy";
+import { TODAY_COPY as C, resultLine, waitingLine, waitingReason, type Word } from "./today-copy";
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
+import { todayRow, unitNameOf } from "./today-row";
 import { afterReminderCall, afterReveal, afterSave } from "./today-state";
+import { useAsks, type AskEnd } from "./use-asks";
 
 /** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
 export type TodayState =
@@ -82,22 +80,23 @@ export interface TodayScreenProps {
   door?: ListingSaveDoor;
   /** Where «Gọi» sends the tel: link; the browser's own unless a test gives another. */
   dial?: (href: string) => void;
+  /**
+   * Row ZL-5: what became of the questions sent from here, and which units can be written about. Null when the page could not
+   * read it; absent on the sample company, which has no messages.
+   */
+  asks?: AsksView | null | undefined;
+  /** The brokerage's name, for the question already written. */
+  company?: string | undefined;
 }
 
-/** «building · unit number» of a listing. */
-export function unitNameOf(l: Listing): string {
-  return [l.buildingName, l.unitNumber].filter(Boolean).join(" · ") || l.id;
-}
-
-function priceLine(l: Listing, w: Word): string {
-  const fee =
-    l.feeInclusion === "Included"
-      ? w("FeeIncluded")
-      : l.feeInclusion === "Excluded"
-        ? w("FeeExcluded")
-        : null;
-  return fee ? `${formatMoney(l.listPrice)} · ${fee}` : formatMoney(l.listPrice);
-}
+/** The unit whose owner is being written to, kept with the session it was opened in. */
+type Messaged = {
+  door: AskDoor | null;
+  id: string;
+  /** As its row said it last, and where that stood: the drawer stays with what is typed in it when the unit leaves the list. */
+  last?: TodayItem | TodayReminder;
+  place?: number;
+};
 
 function reasonOf(item: TodayItem): string {
   return item.reason === "never-confirmed" ? C.neverConfirmed : C.priceHeld(item.heldDays ?? 0);
@@ -121,6 +120,8 @@ export function TodayScreen({
   inventoryHref = "/inventory",
   door,
   dial = dialInBrowser,
+  asks: first,
+  company = "",
 }: TodayScreenProps) {
   const router = useRouter();
   const w: Word = useMemo(() => (code: ConceptCode) => label(code, { overrides }), [overrides]);
@@ -139,6 +140,19 @@ export function TodayScreen({
   const [calling, setCalling] = useState<string | null>(null);
   const [callProblem, setCallProblem] = useState<string | null>(null);
   const [firstChoice, setFirstChoice] = useState<CallChoice | null>(null);
+  // Row ZL-5: what became of the questions, and the unit whose owner is being written to.
+  const messageButtons = useRef(new Map<string, HTMLButtonElement>());
+  const [opened, setOpened] = useState<Messaged | null>(null);
+  /** No row says how the question about this unit ended. */
+  const ended = (unitCode: string, end: AskEnd) => {
+    if (end !== "went") notifyResult({ message: C[end](unitCode, w) });
+    router.refresh();
+  };
+  const asks = useAsks(first, ended);
+  /** The drawer of another person, or of another brokerage, is nobody's here. */
+  const messaging = opened?.door === asks.door ? opened : null;
+  const session = useRef(asks.door);
+  useEffect(() => void (session.current = asks.door), [asks.door]);
   const asked = useRef(new Set<string>());
   const revealed = useRef<{ id: string; at: string } | null>(null);
 
@@ -224,6 +238,7 @@ export function TodayScreen({
     if (queue === null || active === null) return;
     if (outcome.kind === "called") return doneReminder(outcome);
     if (outcome.kind !== "saved") return;
+    void asks.again();
     const next = afterSave(queue, outcome.listing, vnDay(new Date()));
     const at = queue.items.findIndex((i) => i.listing.id === active.id);
     const stays = next.items.some((i) => i.listing.id === active.id);
@@ -238,6 +253,7 @@ export function TodayScreen({
    */
   function doneReminder(outcome: Extract<CallOutcome, { kind: "called" }>) {
     if (queue === null || active === null) return;
+    void asks.again();
     const answered = outcome.outcome !== "NoAnswer";
     const next = afterReminderCall(queue, outcome.listing, answered, vnDay(new Date()));
     const before = queue.reminders?.items ?? [];
@@ -287,21 +303,24 @@ export function TodayScreen({
     const text = !online ? C.needNetwork : none ? C.noPhone(w) : C.call;
     // The row's one button, outline as on the wide screen: a list of solid buttons breaks the one main button of a
     // screen (the rule «hai nut chinh» of tests/e2e/may-giu-nut.spec.ts; the family's slot one-button, trang-chu.md).
+    // A finger's 44 px spill past the button, so the row is no taller for them.
     return (
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label={`${text} · ${name}`}
-        disabled={!online || calling !== null}
-        aria-busy={calling === l.id || undefined}
-        ref={(el) => {
-          if (el) buttons.current.set(l.id, el);
-          else buttons.current.delete(l.id);
-        }}
-        onClick={() => void call(l, reminder)}
-      >
-        {text}
-      </Button>
+      <TouchTarget spill>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`${text} · ${name}`}
+          disabled={!online || calling !== null}
+          aria-busy={calling === l.id || undefined}
+          ref={(el) => {
+            if (el) buttons.current.set(l.id, el);
+            else buttons.current.delete(l.id);
+          }}
+          onClick={() => void call(l, reminder)}
+        >
+          {text}
+        </Button>
+      </TouchTarget>
     );
   };
 
@@ -324,97 +343,100 @@ export function TodayScreen({
     </Button>
   );
 
-  const rows: FramedListRow[] = queue.items.map((item) => {
-    const l = item.listing;
+  const marks = asks.view?.marks ?? {};
+  const reach = asks.view?.zalo ? asks.view.reach : [];
+
+  const messageButton = (l: Listing, name: string) => (
+    <PermittedAction action="sendMessage">
+      <TouchTarget spill>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`${C.message} · ${name}`}
+          ref={(el) => {
+            if (el) messageButtons.current.set(l.id, el);
+            else messageButtons.current.delete(l.id);
+          }}
+          onClick={() => setOpened({ door: asks.door, id: l.id })}
+        >
+          {C.message}
+        </Button>
+      </TouchTarget>
+    </PermittedAction>
+  );
+
+  const rowControl = (l: Listing, reminder = false) => {
     const name = unitNameOf(l);
-    const mark = item.revealedAt ? (
-      <span
-        data-part="revealed"
-        className="flex items-center gap-1.5 text-xs text-muted-foreground"
-      >
-        <PhoneOutgoingIcon aria-hidden className="size-3.5" />
-        {C.revealed(vnTime(item.revealedAt))}
-      </span>
-    ) : undefined;
-    const face = (
-      <ListFace
-        name={name}
-        sub={phone === true ? C.phoneSub(reasonOf(item), priceLine(l, w)) : priceLine(l, w)}
-        avatar={false}
-      />
+    const present = (
+      <PermittedAction action="updateListing">
+        {phone === true ? phoneButton(l, name, reminder) : wideButton(l, name, reminder)}
+      </PermittedAction>
     );
-    return {
-      id: l.id,
-      data: { "data-listing": l.id },
-      // AC-11: the list's secondary part shows only from 56rem, so on a phone the card carries the mark under its face.
-      main:
-        phone === true && mark ? (
-          <span className="flex min-w-0 flex-col gap-1">
-            {face}
-            {mark}
-          </span>
-        ) : (
-          face
-        ),
-      secondary: phone === true ? undefined : mark,
-      tags:
-        phone === true ? undefined : (
-          <Badge variant={item.reason === "never-confirmed" ? "secondary" : "warning-light"}>
-            {reasonOf(item)}
-          </Badge>
-        ),
-      control: (
-        <PermittedAction action="updateListing">
-          {phone === true ? phoneButton(l, name) : wideButton(l, name)}
-        </PermittedAction>
-      ),
-    };
-  });
+    if (reach.length === 0) return present;
+    const message = reach.includes(l.id) ? messageButton(l, name) : null;
+    // As wide on every row, so that the reasons keep one column whether a row has the second button or not.
+    return (
+      <span className="flex items-center gap-2 @2xl:min-w-44 @2xl:justify-end">
+        {phone === true ? present : message}
+        {phone === true ? message : present}
+      </span>
+    );
+  };
+
+  const rows: FramedListRow[] = byAsk(queue.items, marks).map((item) =>
+    todayRow({
+      ask: marks[item.listing.id],
+      listing: item.listing,
+      why: reasonOf(item),
+      tone: item.reason === "never-confirmed" ? "secondary" : "warning-light",
+      revealedAt: item.revealedAt,
+      phone: phone === true,
+      control: rowControl(item.listing),
+      w,
+    }),
+  );
 
   // DT-3: the reminder frame's rows, in the same shape as the list's: the unit, why it is here, one button.
-  const reminderRows: FramedListRow[] = (queue.reminders?.items ?? []).map(
-    (item: TodayReminder) => {
-      const l = item.listing;
-      const name = unitNameOf(l);
-      const why = waitingReason(item.status, item.days, w);
-      const mark = item.revealedAt ? (
-        <span
-          data-part="revealed"
-          className="flex items-center gap-1.5 text-xs text-muted-foreground"
-        >
-          <PhoneOutgoingIcon aria-hidden className="size-3.5" />
-          {C.revealed(vnTime(item.revealedAt))}
-        </span>
-      ) : undefined;
-      const face = (
-        <ListFace
-          name={name}
-          sub={phone === true ? C.phoneSub(why, priceLine(l, w)) : priceLine(l, w)}
-          avatar={false}
-        />
-      );
-      return {
-        id: l.id,
-        data: { "data-listing": l.id },
-        main:
-          phone === true && mark ? (
-            <span className="flex min-w-0 flex-col gap-1">
-              {face}
-              {mark}
-            </span>
-          ) : (
-            face
-          ),
-        secondary: phone === true ? undefined : mark,
-        tags: phone === true ? undefined : <Badge variant="warning-light">{why}</Badge>,
-        control: (
-          <PermittedAction action="updateListing">
-            {phone === true ? phoneButton(l, name, true) : wideButton(l, name, true)}
-          </PermittedAction>
-        ),
-      };
-    },
+  const reminderRows: FramedListRow[] = byAsk<TodayReminder>(
+    queue.reminders?.items ?? [],
+    marks,
+  ).map((item) =>
+    todayRow({
+      ask: marks[item.listing.id],
+      listing: item.listing,
+      why: waitingReason(item.status, item.days, w),
+      tone: "warning-light",
+      revealedAt: item.revealedAt,
+      phone: phone === true,
+      control: rowControl(item.listing, true),
+      w,
+    }),
   );
+  const drawn = [
+    ...byAsk(queue.items, marks),
+    ...byAsk<TodayReminder>(queue.reminders?.items ?? [], marks),
+  ];
+  const place = drawn.findIndex((item) => item.listing.id === messaging?.id);
+  const listed = drawn[place];
+  if (messaging && listed && (listed !== messaging.last || place !== messaging.place))
+    setOpened({ ...messaging, last: listed, place });
+  const messaged = listed ?? messaging?.last ?? null;
+  /** Its own row's button; that of the row that took its place, once the unit left the list; the first thing to press on the page when none is left. */
+  const afterMessage = (id: string) => {
+    const next = drawn[Math.min(messaging?.place ?? 0, drawn.length - 1)]?.listing.id ?? "";
+    return (
+      messageButtons.current.get(id) ??
+      messageButtons.current.get(next) ??
+      buttons.current.get(next) ??
+      document.querySelector("main")
+    );
+  };
+  const codeOf = (l: Listing) => l.unitNumber ?? unitNameOf(l);
+  /** How a press ended whose answer comes to the drawer: also once it is closed, and never in another session. */
+  const told = (end: AskEnd) => {
+    if (messaged && session.current === asks.door) ended(codeOf(messaged.listing), end);
+  };
+
   const waiting = queue.reminders
     ? waitingLine(queue.reminders.kept, queue.reminders.asked, w)
     : null;
@@ -453,6 +475,7 @@ export function TodayScreen({
         title={C.list}
         count={C.count(queue.due, w)}
         rows={rows}
+        controlWidth={reach.length > 0 ? "fit" : "fixed"}
         empty={emptyOf(C.empty(w), C.emptyWhy, inventoryHref, w)}
       />
       {reminderRows.length > 0 ? (
@@ -461,6 +484,7 @@ export function TodayScreen({
           title={C.waitingList(w)}
           count={C.count(reminderRows.length, w)}
           rows={reminderRows}
+          controlWidth={reach.length > 0 ? "fit" : "fixed"}
         />
       ) : null}
       {active ? (
@@ -483,6 +507,31 @@ export function TodayScreen({
             onDone={done}
           />
         </PermittedAction>
+      ) : null}
+      {messaged ? (
+        <AskPanel
+          key={messaged.listing.id}
+          listing={{
+            id: messaged.listing.id,
+            name: codeOf(messaged.listing),
+            why:
+              "status" in messaged
+                ? waitingReason(messaged.status, messaged.days, w)
+                : reasonOf(messaged),
+          }}
+          // No stored listing says yet that it is let: every unit is asked about as one for sale (decision 0104).
+          sentence={askSentenceFor(messaged, company, "sale")}
+          side={phone === true ? "bottom" : "right"}
+          // An answer may come after the drawer was closed, when another unit has it.
+          onClose={() => setOpened((now) => (now?.id === messaged.listing.id ? null : now))}
+          onSent={(mark, task) => {
+            const { listing: l } = messaged;
+            asks.sent(l.id, mark, task && { listingId: l.id, unitCode: codeOf(l), ...task });
+          }}
+          onMoved={() => told("moved")}
+          onRefused={() => told("notSent")}
+          returnFocus={() => afterMessage(messaged.listing.id)}
+        />
       ) : null}
     </div>
   );

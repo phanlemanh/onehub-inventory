@@ -21,15 +21,22 @@ export const RESULT_BOXES = ["result-price", "result-close-price", "result-close
 type ResultBox = (typeof RESULT_BOXES)[number];
 /**
  * What a person may be writing: the greeting of an invitation stands beside the panes (row ZL-4), and so do the name and the
- * number of somebody they keep as a contact (row ZL-3), and what they change in a suggestion before it is recorded.
+ * number of somebody they keep as a contact (row ZL-3), a question asked from Today (row ZL-5), and what they change in a
+ * suggestion before it is recorded (row ZL-6).
  */
-export type Place = Pane | "greeting" | "sender-name" | "sender-phone" | ResultBox;
+export type Place = "ask" | Pane | "greeting" | "sender-name" | "sender-phone" | ResultBox;
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
 
 /** `going`: its answer is still waited for. */
 type Press = { id: string; going: boolean };
+
+/** What went out leaves the box; words added while it was being stored stay. */
+export const withoutSent = (sent: string) => (now: string) => {
+  const [went, words] = [sent.trim(), now.trimStart()];
+  return words.startsWith(went) ? words.slice(went.length).trimStart() : now;
+};
 
 let made = 0;
 export class Drafts {
@@ -44,6 +51,8 @@ export class Drafts {
   private readonly opened = new Map<string, string>();
   /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
   private readonly presses = new Map<string, Map<string, Press>>();
+  /** The greetings begun beside the question about each unit (row ZL-5), each with its owner: a drawer opened anew has them too. */
+  private readonly beside = new Map<string, ReadonlyMap<string, string>>();
   /** The words of a result panel that were sent, by their box, while nobody knows what became of them. */
   private readonly doubted = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
@@ -60,14 +69,16 @@ export class Drafts {
     return () => void this.listeners.delete(listener);
   };
   read = (key: string) => this.texts.get(key) ?? "";
-  write = (key: string, change: Change) => {
+  write = (key: string, change: Change) => this.put(key, change);
+  // Its own name: `write` is what sends in use-inbox.ts, and tests/gui-ra-ngoai-co-dau.test.ts follows names to the doors that send.
+  private put(key: string, change: Change) {
     const text = typeof change === "string" ? change : change(this.read(key));
     if (text) this.texts.set(key, text);
     else this.texts.delete(key);
     // An emptied box begins another message, even with the same words. Until then the same words are the same message.
     if (!text) this.forget(key);
     this.changed();
-  };
+  }
   private forget(key: string) {
     const presses = this.presses.get(key);
     presses?.forEach((press, words) => press.going || presses.delete(words));
@@ -82,8 +93,13 @@ export class Drafts {
     this.texts.clear();
     this.opened.clear();
     this.presses.clear();
+    this.beside.clear();
     this.doubted.clear();
     this.changed();
+  }
+  greetingsOf = (unit: string) => this.beside.get(unit) ?? new Map<string, string>();
+  greeted(unit: string, conversationId: string, contactId: string) {
+    this.beside.set(unit, new Map(this.beside.get(unit)).set(conversationId, contactId));
   }
   /** Another number whenever `left` may say something else. */
   version = () => this.changes;
@@ -94,9 +110,7 @@ export class Drafts {
         key,
         pane: key.split(" ")[0] as Place,
         text,
-        unsure:
-          this.doubted.get(key) === text ||
-          [text, text.trim()].some((sent) => this.presses.get(key)?.has(sent)),
+        unsure: this.unsure(key),
       }))
       .filter(({ key, text, unsure }) => unsure || this.opened.get(key) !== text);
 
@@ -105,8 +119,40 @@ export class Drafts {
     const key = boxOf(conversationId, pane);
     if (this.texts.has(key)) return;
     this.opened.set(key, text);
-    this.write(key, text);
+    this.put(key, text);
   }
+  /**
+   * The words a box opens with became others: a box nobody wrote in follows them, also one that was emptied for good.
+   * What a person wrote stays, and so does what went out while nobody knows whether it is stored.
+   */
+  renew(conversationId: string, pane: Place, text: string) {
+    const key = boxOf(conversationId, pane);
+    if (!this.opened.has(key)) return this.begin(conversationId, pane, text);
+    if (this.touched(conversationId, pane) || this.unsure(key)) return;
+    this.opened.set(key, text);
+    this.put(key, text);
+  }
+  private unsure = (key: string) =>
+    this.doubted.get(key) === this.read(key) ||
+    [this.read(key), this.read(key).trim()].some((sent) => this.presses.get(key)?.has(sent));
+  /** A person wrote here and the words are still there: they would be lost with the box. One that was emptied has nothing to lose. */
+  loses = (conversationId: string, pane: Place) =>
+    this.touched(conversationId, pane) && this.read(boxOf(conversationId, pane)).trim() !== "";
+  /** A person changed what stands here; words that went out while nobody knows are kept, and are no change. */
+  touched(conversationId: string, pane: Place) {
+    const key = boxOf(conversationId, pane);
+    return this.opened.has(key) && this.opened.get(key) !== this.read(key) && !this.unsure(key);
+  }
+  /** The box is put away: only words that went out while nobody knows stay for the next time. */
+  close(conversationId: string, pane: Place) {
+    const key = boxOf(conversationId, pane);
+    if (this.unsure(key)) return;
+    this.put(key, "");
+    this.opened.delete(key);
+  }
+  /** These words are stored: they leave the box, and what was typed after them or instead of them stays. */
+  sent = (conversationId: string, pane: Place, text: string) =>
+    this.put(boxOf(conversationId, pane), withoutSent(text));
   /** These very words are on their way, or were lost there. Other words in the box since are not. */
   doubt(key: string, text: string) {
     this.doubted.set(key, text);
@@ -118,7 +164,7 @@ export class Drafts {
     this.changed();
   }
   /** The words went, or were dropped. */
-  drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
+  drop = (conversationId: string, pane: Place) => this.put(boxOf(conversationId, pane), "");
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
   press(conversationId: string, pane: Place, text: string, instead?: string) {

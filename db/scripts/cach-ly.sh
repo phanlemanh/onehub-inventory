@@ -98,6 +98,7 @@ CA_SQL=(
   hop-thu-theo-san
   quan-he-zalo-theo-san
   giao-cuoc-theo-san
+  tin-hoi-can-theo-san
   goi-y-tra-loi-theo-san
 )
 CA_LENH=(
@@ -153,7 +154,7 @@ pha_thu_tep() {
     luat-doc-mo)
       printf '%s\n' luat-doc-mo luat-doc-mo-hoac-true luat-doc-mo-khac-san ma-rieng-doc-mo \
         chu-nha-khong-cua-minh lien-he-khong-dieu-kien-san lien-he-dau-mo-so-khong-dieu-kien-san \
-        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san luot-goi-ai-doc-mo quan-he-zalo-doc-mo giao-cuoc-khac-san \
+        nhat-ky-khong-dieu-kien-san can-chao-khong-dieu-kien-san luot-goi-ai-doc-mo quan-he-zalo-doc-mo giao-cuoc-khac-san tin-hoi-can-khac-san \
         goi-y-doc-mo ;;
     bang-moi-luat-mo) printf '%s\n' bang-moi-luat-mo ;;
     ghi-bi-chan) printf '%s\n' ghi-bi-chan ;;
@@ -191,6 +192,7 @@ pha_thu_ghim() {
     lan-tim-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: number_lookups" ;;
     dang-mo-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: conversation_viewers" ;;
     giao-cuoc-khac-san) printf '%s\n' "HỎNG giao-cuoc-theo-san: assignee of another company" ;;
+    tin-hoi-can-khac-san) printf '%s\n' "HỎNG tin-hoi-can-theo-san: unit of another company" ;;
     goi-y-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_suggestions" ;;
     goi-y-da-ghi-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_records" ;;
     goi-y-bo-qua-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: owner_reply_dismissals" ;;

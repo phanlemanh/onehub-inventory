@@ -11,9 +11,19 @@ import { LABELS } from "@/generated/labels";
 import { formatMoney, statusLabel, statusTone } from "@/lib/format";
 import { confirmationAge, recordPath, type KeptUnit } from "@/modules/listings";
 
-import { daysAgo, INBOX_COPY, openRecord } from "./copy";
+import { daysAgo, INBOX_COPY, NEXT_TASK, openRecord } from "./copy";
+import type { TaskKind } from "./next-task";
 
-export function KeptUnits({ units, now }: { units: KeptUnit[]; now: Date }) {
+export function KeptUnits({
+  units,
+  now,
+  tasks,
+}: {
+  units: KeptUnit[];
+  now: Date;
+  /** What Today asks for, by unit (row ZL-5). */
+  tasks?: ReadonlyMap<string, TaskKind>;
+}) {
   return (
     <ul className="flex flex-col gap-3">
       {units.map((unit) => (
@@ -40,6 +50,9 @@ export function KeptUnits({ units, now }: { units: KeptUnit[]; now: Date }) {
             <Fact name={LABELS.LastConfirmedAt.pref}>
               {daysAgo(confirmationAge(unit.lastConfirmedAt, now))}
             </Fact>
+            {tasks?.has(unit.listingId) ? (
+              <Fact name={LABELS.NextTask.pref}>{NEXT_TASK[tasks.get(unit.listingId)!]}</Fact>
+            ) : null}
           </dl>
         </li>
       ))}

@@ -1,5 +1,6 @@
 // The owners of the sample company on the network (row ZL-4): made-up answers for the pages without a database, so that every
 // state of the state table can be opened and measured. No name of a real person, no number.
+import type { AskMark, AsksView } from "./ask";
 import { openingGreeting } from "./greeting";
 import type { RelationView, ZaloOffer, ZaloPeople } from "./relation";
 
@@ -55,6 +56,9 @@ const KNOWN = {
   "still-unclear": invited(1, { state: "unclear", lookedSince: true }, { relation: "unknown" }),
 } satisfies Record<string, Known>;
 
+/** A friend there is a conversation with, and so a way to it from their record (row ZL-5). Not one of the states of the column above. */
+const TALKED = person({ relation: "friend", talked: true });
+
 /** What stops everybody of the brokerage. */
 const OFFERS: Record<string, Partial<ZaloOffer>> = {
   "look-full": { lookRoom: false },
@@ -81,16 +85,52 @@ export function sampleZaloPeople(
   } as const;
   const all = Object.values(KNOWN) as Known[];
   const pick = (n: number): Known | undefined =>
-    state === "column"
-      ? all[n % all.length]
-      : isKnown(state)
-        ? KNOWN[state]
-        : Object.hasOwn(OFFERS, state)
-          ? KNOWN["found-before"]
-          : undefined;
+    state === "talked"
+      ? TALKED
+      : state === "column"
+        ? all[n % all.length]
+        : isKnown(state)
+          ? KNOWN[state]
+          : Object.hasOwn(OFFERS, state)
+            ? KNOWN["found-before"]
+            : undefined;
   if (!pick(0)) return state === "unread" ? { offer, relations: null } : null;
   return {
     offer: { ...offer, ...OFFERS[state] },
     relations: Object.fromEntries(contactIds.map((id, n) => [id, pick(n)!(id, now)])),
+    ...(state === "talked" && {
+      talks: Object.fromEntries(contactIds.map((id) => [id, `sample-${id}`])),
+    }),
+  };
+}
+
+/** What can become of a question to an owner, one of each (row ZL-5). */
+const MARKS: ((at: string) => AskMark)[] = [
+  (at) => ({ kind: "waiting", at }),
+  (at) => ({
+    ...{ kind: "replied", at, from: null },
+    reply: { contactId: "", seq: 2, wroteAt: at, body: "text", text: "Vẫn giá cũ em nhé." },
+  }),
+  (at) => ({ kind: "sending", at }),
+  (at) => ({ kind: "not-sent", at }),
+  (at) => ({ kind: "unclear", at }),
+];
+
+/**
+ * Today's questions on the sample company. `asked` gives the units one mark after another; any other state is a brokerage that
+ * can ask and did not yet; none at all is one that is not connected.
+ */
+export function sampleAsks(
+  state: string | undefined,
+  listingIds: readonly string[],
+  now = Date.now(),
+): AsksView | null {
+  if (!state) return null;
+  const at = new Date(now).toISOString();
+  const marked = state === "asked" ? listingIds.slice(0, MARKS.length) : [];
+  return {
+    zalo: state === "expired" ? "expired" : "connected",
+    reach: [...listingIds],
+    marks: Object.fromEntries(marked.map((id, n) => [id, MARKS[n]!(at)])),
   };
 }

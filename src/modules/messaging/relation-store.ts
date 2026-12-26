@@ -3,6 +3,7 @@
 // look up, for a page of them at once. Row ZL-5 reads the same functions through server.ts.
 import { sessionCompanyName, type DbClient } from "@/modules/identity/server";
 
+import { byCertainty } from "./certainty";
 import { openingGreeting } from "./greeting";
 import type { RelationView, ZaloOffer, ZaloPeople } from "./relation";
 import { errorCode } from "./service-http";
@@ -31,6 +32,34 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
     greeting: openingGreeting((await sessionCompanyName(client)) ?? ""),
   };
 }
+
+/** The contacts a call once was about: asked once for a page, whatever the number of its owners. */
+const CALLED = `
+  select unnest(array[x.contact_id, c.owner_contact_id]) from conversation_entries c join conversations x on x.id = c.conversation_id
+   where c.kind = 'confirm'`;
+
+/**
+ * The newest conversation with a message, by contact, of those the person may read (row ZL-5). One where the owner is not certain
+ * comes after the others, and one with somebody a call set aside last of all. That question is dear and a page asks for hundreds of
+ * owners: it is put only where the answer may differ between two conversations of an owner, that is where a second person stands at
+ * them on the same account, one was tied by the number its writer gave, a number was corrected, a merge was undone, a call once
+ * named an owner, or two contacts were merged. nhan-chu-nha-che-khoa.db.test.ts asks everywhere and compares. The row rules let
+ * somebody a conversation was given to read it as well: whom a record may ask about is the caller's to say, in `whose`.
+ */
+export const newestTalks = (whose: string) => `
+  select distinct on (v.contact_id) v.contact_id, v.id
+    from (select contact_id, id, last_entry_at, count(*) over (partition by contact_id) > 1 as several,
+                 count(*) over (partition by contact_id, account) > 1 as crowded,
+                 bool_or(claimed_phone is not null or phone_changed_at is not null or left_merge_at is not null)
+                   over (partition by contact_id) as turned
+            from conversations where contact_id = any (${whose})) v
+    left join lateral (
+      select app.conversation_lock(v.id) ->> 'unsure' as unsure
+       where v.several and (v.crowded or v.turned or v.contact_id in (${CALLED})
+          or exists (select from contacts m where m.merged_into = v.contact_id))
+      offset 0) l on true
+   where v.last_entry_at is not null
+   order by v.contact_id, ${byCertainty("l.unsure")}, v.last_entry_at desc, v.id`;
 
 /**
  * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes
@@ -76,6 +105,7 @@ with owners as (
       offset 0) l on true
    order by s.contact_id, coalesce(l.aside, false), s.locked, s.conversation_id is null, i.in_force desc,
             s.looked_at desc nulls last, s.conversation_id
+), newest as (${newestTalks("select id from owners")}
 )
 select o.id::text as contact_id, s.conversation_id::text, s.locked, s.talked, s.result, s.invited, s.invited_at, s.held,
        case when s.task ->> 'now' is not null and (s.found_at is null or s.ended_at > s.found_at) then s.task ->> 'now'
@@ -83,9 +113,11 @@ select o.id::text as contact_id, s.conversation_id::text, s.locked, s.talked, s.
        coalesce(s.relation = 'asked' and s.found_at >= s.looked_at, false) as asked_now,
        coalesce(case s.invited when 'unclear' then s.looked_at > s.ended_at when 'asked' then s.looked_past end, false) as looked_since,
        coalesce(s.looked_at > coalesce(s.found_at, '-infinity') and s.looked_at > coalesce(s.ended_at, '-infinity'), false) as missed,
-       s.invited_by::text = current_setting('app.user_id', true) as mine, n.name as by
+       s.invited_by::text = current_setting('app.user_id', true) as mine, n.name as by,
+       t.id::text as talk
   from owners o
   left join spoken s on s.contact_id = o.id
+  left join newest t on t.contact_id = o.id
   left join app.messaging_member_names((select array_agg(distinct invited_by) from spoken)) n on n.user_id = s.invited_by`;
 
 type Row = {
@@ -104,6 +136,8 @@ type Row = {
   missed: boolean;
   mine: boolean;
   by: string | null;
+  /** The conversation a record opens, on whatever account it was. */
+  talk: string | null;
 };
 
 function viewOf(row: Row): RelationView {
@@ -133,14 +167,22 @@ function viewOf(row: Row): RelationView {
   };
 }
 
+type Owners = { relations: Record<string, RelationView>; talks: Record<string, string> };
+
 /** `account` null: no account is connected, so nobody was looked up on it. */
-async function relationsOn(
+async function ownersOn(
   client: DbClient,
   account: string | null,
   contactIds?: readonly string[],
-): Promise<Record<string, RelationView>> {
+): Promise<Owners> {
   const { rows } = await client.query(READ, [account, contactIds ?? null]);
-  return Object.fromEntries((rows as Row[]).map((row) => [row.contact_id, viewOf(row)]));
+  const owners = rows as Row[];
+  return {
+    relations: Object.fromEntries(owners.map((row) => [row.contact_id, viewOf(row)])),
+    talks: Object.fromEntries(
+      owners.flatMap(({ contact_id, talk }) => (talk ? [[contact_id, talk]] : [])),
+    ),
+  };
 }
 
 /**
@@ -155,20 +197,35 @@ export async function readRelations(
   if (contactIds?.length === 0) return {};
   const inbox = await readInboxState(client);
   if (!inbox || inbox.channel.state === "not-connected") return {};
-  return relationsOn(client, inbox.account, contactIds);
+  return (await ownersOn(client, inbox.account, contactIds)).relations;
+}
+
+/** The conversation a record opens, for each of these contacts that has one. */
+export async function readTalksOf(
+  client: DbClient,
+  contactIds: readonly string[],
+): Promise<Record<string, string>> {
+  if (contactIds.length === 0) return {};
+  const { rows } = await client.query(newestTalks("$1::uuid[]"), [contactIds]);
+  return Object.fromEntries(
+    (rows as { contact_id: string; id: string }[]).map((row) => [row.contact_id, row.id]),
+  );
 }
 
 /** One owner, with the connection; null for anybody the person may not look up. */
 export async function readRelation(
   client: DbClient,
   contactId: string,
-): Promise<{ offer: ZaloOffer | null; relation: RelationView } | null> {
+): Promise<{ offer: ZaloOffer | null; relation: RelationView; talk?: string } | null> {
   const inbox = await readInboxState(client);
   if (!inbox) return null;
   // The state still names the account of before after a disconnection: nothing of it is anybody's to read then.
   const account = inbox.channel.state === "not-connected" ? null : inbox.account;
-  const relation = (await relationsOn(client, account, [contactId]))[contactId];
-  return relation ? { offer: await offerOf(client, inbox), relation } : null;
+  const owners = await ownersOn(client, account, [contactId]);
+  const relation = owners.relations[contactId];
+  if (!relation) return null;
+  const talk = account === null ? undefined : owners.talks[contactId];
+  return { offer: await offerOf(client, inbox), relation, ...(talk && { talk }) };
 }
 
 /** What failed leaves the transaction as it was, and one code in the log. */
@@ -188,11 +245,20 @@ async function apart<T>(client: DbClient, read: () => Promise<T>): Promise<T | "
 /** What a page of contacts reads beside its list, in the page's own transaction: a failure here never closes the page. */
 export async function readZaloPeople(client: DbClient): Promise<ZaloPeople | null> {
   const inbox = await apart(client, () => readInboxState(client));
-  return inbox === "failed" ? null : zaloPeopleOf(client, inbox);
+  return inbox === "failed" ? null : pageOf(client, inbox);
 }
 
 /** The same, for whoever has read the state of the inbox already; of the owners named, when a list is given. */
 export async function zaloPeopleOf(
+  client: DbClient,
+  inbox: InboxState | null,
+  contactIds?: readonly string[],
+): Promise<Omit<ZaloPeople, "talks"> | null> {
+  const people = await pageOf(client, inbox, contactIds);
+  return people && { offer: people.offer, relations: people.relations };
+}
+
+async function pageOf(
   client: DbClient,
   inbox: InboxState | null,
   contactIds?: readonly string[],
@@ -202,6 +268,6 @@ export async function zaloPeopleOf(
     return offer && { offer, account: inbox!.account };
   });
   if (!known || known === "failed") return null;
-  const relations = await apart(client, () => relationsOn(client, known.account, contactIds));
-  return { offer: known.offer, relations: relations === "failed" ? null : relations };
+  const owners = await apart(client, () => ownersOn(client, known.account, contactIds));
+  return { offer: known.offer, ...(owners === "failed" ? { relations: null } : owners) };
 }

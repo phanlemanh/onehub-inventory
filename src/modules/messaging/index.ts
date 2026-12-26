@@ -1,6 +1,19 @@
 // Public, browser-safe API of the messaging module (rows ZL-1 and ZL-2, decisions 0093 and 0101). Server code goes in ./server.ts.
+export type {
+  Ask,
+  AskMark,
+  AskSent,
+  AsksView,
+  AskView,
+  NextTasks,
+  Reply,
+  Talk,
+  TasksView,
+} from "./ask";
+export { markOf } from "./ask";
 export type { ChannelView } from "./channel";
 export type {
+  AskOf,
   ChannelState,
   ConversationRow,
   ConversationView,
@@ -13,5 +26,8 @@ export { isWaiting } from "./conversation";
 export type { RelationView, ZaloPeople } from "./relation";
 export type { ReadingView, RecordedLine } from "./reply/view";
 // The sample company's owners on the network, for the pages without a database (row ZL-4).
-export { sampleZaloPeople } from "./sample";
+export { sampleAsks, sampleZaloPeople } from "./sample";
 export { tabOwner } from "./tab-owner";
+// Row ZL-5: the words of a message and of its time as the inbox says them, for Today to say the same. Text only, no component.
+export { bodySentence, NEXT_TASK } from "./ui/inbox/copy";
+export { moment } from "./ui/copy";

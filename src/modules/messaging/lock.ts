@@ -33,11 +33,16 @@ export type LockView = {
 /** Not surely the owner: a call named somebody else, or a merge is still open. Nobody invites them, whether they wrote or not. */
 type Aside = { aside?: true };
 
-/** What app.conversation_lock answers for a locked conversation. */
+/**
+ * What app.conversation_lock answers for a locked conversation. `unsure`: why it is not certain that the owner writes there, one of
+ * LOCKS or absent; `why` may name a change of the number or the account, which says nothing of the person. `aside` asks another
+ * question, whether the owner may be invited here: it may be there without `unsure`, and `unsure` without it.
+ */
 export type LockFacts = Aside & {
   why: string;
   find: boolean;
   call: "sure" | "no-sure-number" | null;
+  unsure?: string;
 };
 
 /** What it answers for an open one, when there is something to say: a reminder, or a claimed number that this person may look up. */

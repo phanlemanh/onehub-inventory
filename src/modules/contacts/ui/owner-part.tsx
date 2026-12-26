@@ -41,7 +41,14 @@ type Draft = { fullName: string; phone: string; contactType: OwnerInput["contact
 const EMPTY_DRAFT: Draft = { fullName: "", phone: "", contactType: "Seller" };
 
 /** An owner being edited (row 18b, AC-6): the contact, the version the edit started from, and what is typed. */
-type Edit = { owner: OwnerRow; version: number; fullName: string; phones: string[] };
+type Edit = {
+  owner: OwnerRow;
+  version: number;
+  fullName: string;
+  phones: string[];
+  /** What the fields held when the edit opened: leaving asks only when something differs (row NQ-B). */
+  opened: { fullName: string; phones: readonly string[] };
+};
 type EditErrors = { fullName?: string; phones: Record<number, string> };
 
 /** What the record's slot draws: the part's title, the buttons of its head, and its body. */
@@ -58,6 +65,7 @@ function OwnerLine({
   words: w,
   mine,
   later,
+  typed,
   shown,
   onReveal,
   onEdit,
@@ -68,6 +76,8 @@ function OwnerLine({
   mine: boolean;
   /** Not the first owner of the unit. */
   later: boolean;
+  /** An owner is being written or edited here, with something typed. */
+  typed: boolean;
   shown: readonly string[] | undefined;
   onReveal: () => void;
   /** Row 18b: present only when this person may edit this owner's contact (updateContact, Hỏi-6). */
@@ -81,6 +91,7 @@ function OwnerLine({
     hasPhone: owner.phoneTail !== null,
     kept: mine,
     later,
+    ...(typed && { typed }),
   };
   const actions: RecordAction[] = [];
   if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
@@ -353,6 +364,11 @@ function editErrors(edit: Edit, w: OwnerWords): EditErrors {
   return out;
 }
 
+/** Something typed in the edit: the name or a number differs; a blank row added since is nothing typed. */
+const editTyped = ({ fullName, phones, opened }: Edit): boolean =>
+  fullName.trim() !== opened.fullName.trim() ||
+  phones.some((p, i) => p.trim() !== (opened.phones[i] ?? "").trim());
+
 const drawnOf = (o: OwnerRow) => ({
   id: o.contactId,
   version: o.contactVersion,
@@ -482,12 +498,11 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     }
     setDraft(null);
     closeEdit();
-    setEdit({
-      owner,
-      version: owner.contactVersion!,
+    const opened = {
       fullName: owner.fullName,
       phones: got.phones.length > 0 ? got.phones.map(showPhone) : [""],
-    });
+    };
+    setEdit({ owner, version: owner.contactVersion!, ...opened, opened });
     requestAnimationFrame(() => document.getElementById(editNameId)?.focus());
   };
 
@@ -553,6 +568,9 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     requestAnimationFrame(() => addButton.current?.focus());
   };
 
+  const typed =
+    (draft !== null && (draft.fullName.trim() !== "" || draft.phone.trim() !== "")) ||
+    (edit !== null && editTyped(edit));
   const head = !canAdd ? null : draft ? (
     <>
       <Button
@@ -626,6 +644,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
                 words={words}
                 mine={mine}
                 later={i > 0}
+                typed={typed}
                 shown={shown[o.id]}
                 onReveal={() => void reveal(o)}
                 onEdit={mayEdit(o) ? () => void beginEdit(o) : null}

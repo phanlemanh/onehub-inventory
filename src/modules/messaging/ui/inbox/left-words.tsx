@@ -8,6 +8,7 @@ import { RESULT_BOXES, unitOf, useLeftDrafts, type Place } from "./drafts";
 
 /** What each box is called where its words are left to copy. */
 export const WRITTEN: Record<Place, string> = {
+  ask: INBOX_COPY.message,
   reply: INBOX_COPY.message,
   note: LABELS.InternalNote.pref,
   greeting: PERSON_COPY.greeting,

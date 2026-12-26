@@ -16,8 +16,9 @@ import { cn } from "cn";
 
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { foldCode } from "@/components/candidate/grid-view";
-import { PaneState, Working } from "@/components/candidate/pane-state";
+import { PaneState, PaneWaiting, Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Badge } from "@/components/reui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -33,6 +34,7 @@ import {
   noFindSentence,
   notConnectedSentence,
   rowTime,
+  TASK_FILTER,
   unitsLine,
   whoWrites,
 } from "./copy";
@@ -41,7 +43,9 @@ import { givenTo, inChargeNames } from "./in-charge";
 import { InviteRow, useIsPerson, useKnownSentence, useLooksAgain } from "./invite";
 import { FindButton, FindStatus, type Lookups, type Search } from "./lookup";
 import { Notice } from "./notice";
-import { emptyPlace, inPlace, withPlace } from "./places";
+import { NextTask, taskOf, type Task, type TaskKind, type Tasks } from "./next-task";
+import { conversationHref, emptyPlace, inPlace, withPlace, withTask, type Named } from "./places";
+import { TaskFilter } from "./task-filter";
 
 type Owner = InboxView["owners"][number];
 type Card = keyof typeof INBOX_COPY.tabs;
@@ -76,11 +80,6 @@ export function matching(
   };
 }
 
-/** Always names the conversation: a contact can have several, and which one is the newest changes. */
-export type Named = Pick<ConversationRow, "id" | "contactId">;
-export const conversationHref = ({ contactId, id }: Named) =>
-  `/inbox${contactId ? `/${encodeURIComponent(contactId)}` : ""}?conversation=${id}`;
-
 export function ConversationList({
   inbox,
   now,
@@ -90,6 +89,7 @@ export function ConversationList({
   onOpen,
   lookups,
   onSearch,
+  todo,
   onRetry,
 }: {
   inbox: InboxView;
@@ -103,9 +103,12 @@ export function ConversationList({
   lookups: Lookups;
   /** A search began, or is over. */
   onSearch?: (on: boolean) => void;
+  /** Of whoever has a Today (row ZL-5); with a `kind`, only the conversations with that task are listed. */
+  todo?: { tasks: Tasks; kind: TaskKind | null; onKind: (kind: TaskKind | null) => void } | null;
   /** Reads the list again, now. */
   onRetry?: () => void;
 }) {
+  const { tasks = null, kind = null } = todo ?? {};
   const [card, setCard] = useState<Card>("open");
   const [query, setQuery] = useState("");
   const { channel } = inbox;
@@ -118,14 +121,18 @@ export function ConversationList({
   }, [searching, onSearch]);
   // A search goes over every place too: whom one looks for may stand in another.
   const found = searching ? matching(inbox, query) : null;
-  const rows = found?.conversations ?? conversations.filter(ON_CARD[card]);
+  // So does a filter: a task is not over because its conversation was marked done.
+  const everyCard = searching || kind !== null;
+  const rows = (
+    found?.conversations ?? (kind ? inbox.conversations : conversations.filter(ON_CARD[card]))
+  ).filter((row) => kind === null || taskOf(tasks, row.contactId, kind));
   const groups = [
     { title: INBOX_COPY.others, owners: found?.owners ?? [], talking: false },
     { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
-  ].filter((group) => group.owners.length > 0);
+  ].filter((group) => kind === null && group.owners.length > 0);
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
   // What was found stands, and is not all there may be.
-  const isUnread = searching && inbox.everyOwner === "unread";
+  const isUnread = searching && !kind && inbox.everyOwner === "unread";
   const canLookUp = inbox.owners.length > 0 || inbox.everyOwner !== undefined;
 
   return (
@@ -153,8 +160,12 @@ export function ConversationList({
         {inbox.held && !noFind && (canLookUp || !place) ? (
           <Notice icon={UserSearchIcon}>{INBOX_COPY.held}</Notice>
         ) : null}
-        {/* A search runs over every card, so no card is the chosen one meanwhile. */}
-        {searching ? null : (
+        {/* A search and a filter run over every card, so no card is the chosen one meanwhile. */}
+        {/* Once it is known that they keep a unit; or when that cannot be read, which is no reason to take it away. */}
+        {todo && (todo.tasks.of || todo.tasks.failed) ? (
+          <TaskFilter kind={todo.kind} onChange={todo.onKind} />
+        ) : null}
+        {everyCard ? null : (
           <Tabs value={card} onValueChange={(value) => setCard(value as Card)}>
             <TabsList variant="line">
               {(Object.keys(INBOX_COPY.tabs) as Card[]).map((key) => (
@@ -173,16 +184,21 @@ export function ConversationList({
               <Row
                 key={row.id}
                 row={row}
-                href={withPlace(conversationHref(row), place)}
+                href={withTask(withPlace(conversationHref(row), place), kind)}
                 now={now}
                 active={row.id === active}
-                everyCard={searching}
+                everyCard={everyCard}
                 charge={place !== null}
+                task={taskOf(tasks, row.contactId, kind)}
                 onOpen={() => onOpen(row)}
               />
             ))}
           </ul>
-        ) : groups.length === 0 && searching && inbox.everyOwner === false ? (
+        ) : tasks && kind && !tasks.of ? (
+          <TasksUnread tasks={tasks} />
+        ) : todo && kind && !searching ? (
+          <NoTask onClear={() => todo.onKind(null)} />
+        ) : searching && !kind && groups.length === 0 && inbox.everyOwner === false ? (
           <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
             <Working>{INBOX_COPY.finding}</Working>
           </p>
@@ -216,6 +232,40 @@ export function ConversationList({
         {isUnread ? <Unread onRetry={onRetry} /> : null}
       </div>
     </div>
+  );
+}
+
+/** Not read yet, or not at all: nobody can say that there is none. */
+function TasksUnread({ tasks }: { tasks: Tasks }) {
+  if (!tasks.failed) return <PaneWaiting />;
+  return (
+    <PaneState
+      icon={UnplugIcon}
+      title={INBOX_COPY.notFresh.title}
+      action={
+        <TouchTarget phoneOnly>
+          <Button variant="outline" size="sm" onClick={tasks.again}>
+            {FRAME_COPY.retry}
+          </Button>
+        </TouchTarget>
+      }
+    />
+  );
+}
+
+function NoTask({ onClear }: { onClear: () => void }) {
+  return (
+    <PaneState
+      icon={MessagesSquareIcon}
+      title={TASK_FILTER.none}
+      action={
+        <TouchTarget phoneOnly>
+          <Button variant="outline" size="sm" onClick={onClear}>
+            {TASK_FILTER.clear}
+          </Button>
+        </TouchTarget>
+      }
+    />
   );
 }
 
@@ -279,6 +329,7 @@ function Row({
   active,
   everyCard,
   charge,
+  task,
   onOpen,
 }: {
   row: ConversationRow;
@@ -288,6 +339,8 @@ function Row({
   everyCard: boolean;
   /** Says who looks after it. */
   charge: boolean;
+  /** What is still to be done for this owner. */
+  task: Task | undefined;
   onOpen: () => void;
 }) {
   const name = personName(row);
@@ -340,6 +393,7 @@ function Row({
               </span>
             ) : null}
           </span>
+          {task ? <NextTask task={task} /> : null}
           <span className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
               {row.sender

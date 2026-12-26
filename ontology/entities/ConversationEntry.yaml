@@ -48,6 +48,11 @@ properties:
     display: none
     description: On a line of a call, which number was called.
   ownerContactId: { type: ref, target: Contact, display: none }
+  listingId:
+    type: ref
+    target: Listing
+    display: none
+    description: On a message that goes out, the unit it asks about (row ZL-5); empty when it asks about none.
   toldApart:
     type: boolean
     display: none
@@ -70,9 +75,20 @@ rules:
       unclear. Nothing is sent again by itself.
     implemented_in: db/migrations/072_hop_thu_zalo.sql
 
+  - id: ask-about-ones-own-unit
+    description: >-
+      A message that asks about a unit is written, and leaves, only while the person who pressed keeps that unit and the receiver
+      is an owner of it (row ZL-5, decision 0104). Sent again, it asks about the same unit.
+    implemented_in: db/migrations/078_tin_hoi_ve_can.sql
+
 vong_doi:
   them: { co: sendMessage }
-  xem: { co: viewConversations }
+  xem:
+    co: viewConversations
+    chan:
+      BuyerAgent:
+        khong: "Đầu khách không giữ căn, nên Hôm nay của họ không có việc và không có tin nào (AC-8)."
+        duyet: "nhan-chu-nha-tu-hom-nay#d-20261224T103715Z-40"
   sua:
     {
       khong: "Tin đã nhận hay đã gửi và ghi chú là việc đã xảy ra, không sửa.",

@@ -5,11 +5,9 @@ import {
   ArrowDownIcon,
   ArrowLeftIcon,
   CheckIcon,
-  LockIcon,
   PanelRightIcon,
   PhoneIcon,
   RotateCcwIcon,
-  UnplugIcon,
   UserXIcon,
 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -45,20 +43,20 @@ import {
   blockSentence,
   dayName,
   INBOX_COPY,
-  noFindSentence,
   talkWith,
   unitsLine,
   unsureSentence,
   whoWrites,
   wroteMeanwhile,
 } from "./copy";
+import { Closed } from "./closed";
 import { Entry } from "./entry";
 import { Face } from "./face";
 import { InChargeBox } from "./in-charge";
 import { confirmedLine, lockSentence, STILL_THEM } from "./lock-copy";
 import { InviteFoot, useInviting } from "./invite";
 import { LeftWords } from "./left-words";
-import { FindButton, FindStatus, type Lookups } from "./lookup";
+import type { Lookups } from "./lookup";
 import { Notice } from "./notice";
 import { nobodyKnows, type Ask } from "./press";
 import type { Done } from "./use-inbox";
@@ -71,7 +69,8 @@ export type TalkActions = {
   /** For the calls that a block of the conversation makes itself. */
   ask: Ask;
   send: (text: string) => Promise<Done>;
-  resend: (entryId: string, text: string) => Promise<Done>;
+  /** `asked`: the message asked about a unit from Today (row ZL-5). */
+  resend: (entryId: string, text: string, asked: boolean) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
@@ -223,9 +222,19 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
       "\n",
     ),
   );
+  // So it does as a line comes or goes under the list («… cũng đang mở cuộc trò chuyện này»): the list is lower, and moves up.
+  const box = useRef<HTMLDivElement>(null);
+  const { shown } = own;
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(() => shown());
+    sizes.observe(box.current);
+    return () => sizes.disconnect();
+  }, [shown]);
   const resend = async (entry: EntryView, text: string) => {
+    const asked = entry.kind === "out" && entry.ask !== undefined;
     own.shown();
-    const end = await actions.resend(entry.id, text);
+    const end = await actions.resend(entry.id, text, asked);
     own.shown();
     if (end.ok) return;
     notifyResult({
@@ -240,7 +249,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
-    <div className="min-h-0 flex-1 bg-muted">
+    <div ref={box} className="min-h-0 flex-1 bg-muted">
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">
@@ -343,13 +352,7 @@ function Foot({
     : here && !endsWithLookup(view.block)
       ? null
       : blockSentence(view.block, channel, now, view);
-  // There when a new lookup opens the conversation again and this person may make it; whoever may not reads whom to ask instead.
-  const findable = lock ? lock.find === "mine" : view.find !== undefined;
-  const phones = lock ? 1 : (view.find?.phones ?? 0);
   const numbers = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
-  const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
-  const search = lookups.of(lock ? view.id : (view.contactId ?? view.id));
-  const offered = findable && !noFind && phones > 0;
   /** The person's own words are the last ones: show them. */
   const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
     const end = await act(text);
@@ -358,48 +361,25 @@ function Foot({
   };
   return (
     <div className="flex flex-col gap-2 border-t bg-background p-3">
-      {stop ? (
-        <Notice
-          icon={UnplugIcon}
-          action={
-            offered ? (
-              <FindButton
-                search={search}
-                onFind={() =>
-                  void (lock || !view.contactId
-                    ? lookups.lookUpHere(view.id)
-                    : lookups.lookUp(view.contactId, phones))
-                }
-              />
-            ) : lock?.call === "mine" ? (
-              <Unlock
-                conversationId={view.id}
-                ask={actions.ask}
-                now={now}
-                offered={view.lock?.call === "mine"}
-                onOpen={(open) => setCalling(open ? view.lock : undefined)}
-                onChanged={() => void actions.refresh()}
-              />
-            ) : null
-          }
-        >
-          {stop}
-        </Notice>
-      ) : null}
-      {noFind ? (
-        <Notice icon={LockIcon}>
-          {noFind}
-          {noFind === INBOX_COPY.dayFull ? ` ${INBOX_COPY.dayFullTomorrow}` : null}
-        </Notice>
-      ) : null}
-      {findable && !noFind ? (
-        <FindStatus
-          search={search}
-          phones={phones}
-          offered={offered}
-          instead={phones === 0 ? INBOX_COPY.noPhone : undefined}
-        />
-      ) : null}
+      <Closed
+        view={{ ...view, ...(lock && { lock }) }}
+        stop={stop}
+        channel={channel}
+        dayHasRoom={inbox?.dayHasRoom ?? true}
+        lookups={lookups}
+        instead={
+          lock?.call === "mine" ? (
+            <Unlock
+              conversationId={view.id}
+              ask={actions.ask}
+              now={now}
+              offered={view.lock?.call === "mine"}
+              onOpen={(open) => setCalling(open ? view.lock : undefined)}
+              onChanged={() => void actions.refresh()}
+            />
+          ) : null
+        }
+      />
       {view.lateNumber ? <Notice icon={PhoneIcon}>{STILL_THEM}</Notice> : null}
       <AlsoHere conversationId={view.id} ask={actions.ask} />
       {here ? <InviteFoot view={view} phones={numbers} /> : null}
