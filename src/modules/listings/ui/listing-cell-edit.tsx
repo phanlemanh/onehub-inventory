@@ -6,7 +6,7 @@
 // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
-import { useSaveOnAway } from "@/components/candidate/cell-editor";
+import { useChoiceKeys, useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { FormDialog } from "@/components/candidate/form-dialog";
@@ -218,6 +218,7 @@ function StatusEditor({
   return (
     <div
       role="listbox"
+      {...useChoiceKeys(session)}
       aria-label={COPY.editLabel(
         labels,
         word(labels, "StandardStatus"),
@@ -270,6 +271,7 @@ function FeeEditor({
   return (
     <div
       role="listbox"
+      {...useChoiceKeys(session)}
       aria-label={COPY.editLabel(
         labels,
         word(labels, "FeeInclusion", tx),
@@ -502,6 +504,7 @@ function CustomChoiceEditor({
   return (
     <div
       role="listbox"
+      {...useChoiceKeys(session)}
       data-custom-kind={field.kind}
       aria-label={COPY.editLabel(
         labels,

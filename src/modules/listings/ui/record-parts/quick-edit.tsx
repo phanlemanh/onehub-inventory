@@ -13,6 +13,7 @@ import { PencilIcon } from "lucide-react";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+import { useChoiceKeys } from "@/components/candidate/cell-editor";
 import { useLeaveAsk, type GridRow, type RecordLeave } from "@/components/candidate/data-region";
 import { useOpenings } from "@/components/candidate/late-answer";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
@@ -580,6 +581,7 @@ function StatusSheet({
   // While a move is on its way the sheet offers what it offered at the press: the list never changes under the finger.
   const [pressedAt, setPressedAt] = useState<ListingStandardStatus | null>(null);
   const status = pressedAt ?? now;
+  const keys = useChoiceKeys();
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   if (statusLocked(status))
@@ -602,7 +604,10 @@ function StatusSheet({
   };
   return (
     <div data-slot="quick-edit-status" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start">
+      <div
+        className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start"
+        {...keys}
+      >
         {nextStatuses(status)
           // Active needs activateListing (row 10, AC-5), as on the grid's status cell.
           .filter((to) => canActivate || to !== "Active")

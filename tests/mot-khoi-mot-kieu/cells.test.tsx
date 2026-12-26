@@ -658,6 +658,66 @@ describe("cells · the company's own layer", () => {
   });
 });
 
+describe("cells · a spelling's value, picked from a list", () => {
+  const FIELD = "CompanyValueAlias.value";
+  const LAYER: CompanyLayer = {
+    labels: [],
+    fields: [],
+    aliases: [
+      { id: "a1", field: "Listing.standardStatus", raw: "tam dung", value: "Hold" },
+      { id: "a2", field: "Listing.standardStatus", raw: "dang ban", value: "Active" },
+    ],
+    pendingUnits: [],
+    templates: [],
+    pendingProjects: [],
+  };
+  const COLUMNS = [typedColumn({ field: FIELD, header: "Giá trị" })];
+  const option = (value: string) =>
+    editor()?.querySelector<HTMLElement>(`[data-alias-option="${value}"]`) ?? null;
+  function Layer() {
+    const cellEdit = useLayerCellEdit("aliases", LAYER, () => {});
+    return (
+      <SessionRoles roles={["CompanyAdmin"]}>
+        <DataRegion
+          title="Vùng"
+          columns={COLUMNS}
+          rows={LAYER.aliases.map((a) => ({ id: a.id, [FIELD]: a.value }))}
+          status="ready"
+          {...(cellEdit ? { cellEdit } : {})}
+        />
+      </SessionRoles>
+    );
+  }
+  for (const [how, answer] of [
+    ["refused", () => Response.json({}, { status: 403 })],
+    ["failed", () => Response.json({}, { status: 500 })],
+    ["offline", () => null as unknown as Response],
+  ] as [string, () => Response][])
+    for (const next of [false, true])
+      it(`picked, then left by a press ${next ? "that opens the next one" : "away"}, ${how}: it says so by the spelling`, async () => {
+        const held = holding<Response>();
+        const asked = vi.fn(() => held.ask());
+        vi.stubGlobal("fetch", asked);
+        render(<Layer />);
+        await P.settle();
+        await openCell("a1", FIELD);
+        await P.press(option("Active"), "the value Active");
+        if (next) await openCell("a2", FIELD);
+        else {
+          await pressAway();
+          expect(editor(), "a press away leaves the list open").toBeNull();
+        }
+        expect(asked, "a press away chose a value").toHaveBeenCalledTimes(1);
+        await held.give(answer());
+        expect(told(), "nobody hears that the value was not saved").toHaveLength(1);
+        expect(told()[0]).toContain("tam dung");
+        if (next) {
+          expect(option("Hold"), "the list open now was closed").not.toBeNull();
+          expect(P.slot("cell-edit-line"), "the refusal of another spelling").toBeNull();
+        }
+      });
+});
+
 describe("cells · the company's own layer, on its page", () => {
   const FIELD = "CustomField.name";
   /** The page over a server that keeps the names: `cut` lets a save land and loses its answer; reads wait when held. */
