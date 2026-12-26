@@ -13,6 +13,7 @@ import { PencilIcon } from "lucide-react";
 import { useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+import { useChoiceKeys } from "@/components/candidate/cell-editor";
 import type { GridRow } from "@/components/candidate/data-region";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
@@ -480,6 +481,7 @@ function StatusSheet({
   onCancel: () => void;
 }) {
   const [picked, setPicked] = useState<ListingStandardStatus | null>(null);
+  const keys = useChoiceKeys();
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   if (statusLocked(status))
@@ -500,7 +502,10 @@ function StatusSheet({
   };
   return (
     <div data-slot="quick-edit-status" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start">
+      <div
+        className="flex flex-col gap-1 px-4 [&>button]:min-h-11 [&>button]:justify-start"
+        {...keys}
+      >
         {nextStatuses(status)
           // Active needs activateListing (row 10, AC-5), as on the grid's status cell.
           .filter((to) => canActivate || to !== "Active")
