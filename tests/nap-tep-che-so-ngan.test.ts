@@ -56,6 +56,23 @@ const UNICODE_SIGNS = [
 ].concat([..."\u00b7\u2022\u2024\u2027\uff0e\u3002\u066b\u066c"]);
 const SIGNS = [...ASCII_SIGNS, ...UNICODE_SIGNS];
 
+/** A number typed with O for every 0 and I for every 1, or in one group only, cut every way into one to five groups. */
+function lettersForDigits(digits: string): string[] {
+  const typed = (g: string) => g.replaceAll("0", "O").replaceAll("1", "I");
+  return [1, 2, 3, 4, 5].flatMap((n) =>
+    cuts(digits, n).flatMap((groups) => {
+      const swaps = [
+        groups.map(typed),
+        ...groups.map((_, i) => groups.map((g, j) => (i === j ? typed(g) : g))),
+      ];
+      return swaps
+        .filter((s) => s.join("") !== digits)
+        .flatMap((s) => [" ", ".", "-", "/", ", "].map((sign) => s.join(sign)));
+    }),
+  );
+}
+const LETTERED = ["38250012", "3810012", "8250011", "19001090", "00382512", "0900000012"];
+
 const within = (n: string, low: number, high: number) => +n >= low && +n <= high;
 /** The test's own table of dates and year pairs (D1, D2 of the contract), read off the groups a case was built from. */
 function isDatedShape(groups: readonly string[], sign: string): boolean {
@@ -198,6 +215,14 @@ describe("a cell on its own", () => {
     expect([...out], "chu-thay-so: ô đi nguyên").toEqual([]);
   });
 
+  it("E3 · nhom-toan-chu: a group of nothing but O and I is a group of the number", async () => {
+    for (const cell of ["OO-382512", "OI.38.25.12", "O-382512"])
+      expect(await aloneOut(cell), `nhom-toan-chu: ${cell} đi nguyên`).toEqual([]);
+    const cells = LETTERED.flatMap(lettersForDigits);
+    expect(cells.length).toBeGreaterThan(2000);
+    expect([...(await goingOut(cells))], "nhom-toan-chu: ô đi nguyên").toEqual([]);
+  });
+
   it("E3 · ma-can: a unit code goes out, in the list and in the files", async () => {
     const codes = [
       ...["S1.01-0905", "S1.02.1205", "SH-S2.05-1208", "S12.05-1208", "A1.02.1205", "B2-10.0308"],
@@ -275,6 +300,8 @@ describe("a whole column", () => {
     "kem-chu-di-dong": [...ROUND, "Mẫu 0900 000 012"],
     "kem-chu-dai": [...ROUND, `${"ghi chú ".repeat(200)}38250012`],
     "chu-thay-so": [...ROUND, "O9I2345678"],
+    "nhom-toan-chu": [...ROUND, "38 25 OO 12"],
+    "nhom-toan-chu-kem-chu": [...ROUND, "LH 38 25 OO I2"],
     "nhom-bon-lan": [...ROUND, "3825 0000"],
     "nhom-bon": ["3825 0000", "3826 0000", "3827 0000"],
     "nhom-bon-gach": ["3825-0000", "3826-0000", "3827-0000"],
@@ -321,6 +348,31 @@ describe("a column name", () => {
       expect(await headerOf(`Sđt ${number}`), `ten-cot-dai: ${number} còn nguyên`).toBe(
         "Sđt [STK]",
       );
+  });
+
+  it("E6 · nhom-toan-chu: a group of nothing but O and I does not cut the number in two", async () => {
+    for (const number of [
+      "38 25 OO 12",
+      "O9O OOO OO12",
+      "3825 OO OO",
+      "OO 38 25 12",
+      "38-25-OO-I2",
+    ])
+      expect(await headerOf(`Sđt ${number}`), `nhom-toan-chu: ${number} còn nguyên`).toBe(
+        "Sđt [STK]",
+      );
+    const left = LETTERED.flatMap(lettersForDigits).filter((n) =>
+      /[0-9]/.test(now.headerToSend(`Sđt ${n}`)),
+    );
+    expect(left, "nhom-toan-chu: tên cột còn chữ số").toEqual([]);
+  });
+
+  it("E6 · so-la-ma: a Roman numeral before a number is no digit of it, nor the end of a word", () => {
+    for (const typed of [
+      ...["Quý I, II 2026", "Giai đoạn II 2025-2026", "Đợt I 09/10/2026", "Block I tầng 2"],
+      ...["Loại I 382501", "Khu nội 382501", "Mã lô ô I/II 2026"],
+    ])
+      expect(now.headerToSend(typed), `so-la-ma: ${typed} bị che`).toBe(typed);
   });
 
   it("E6 · ghi-chu: the mark is not read as a name after a word such as «chu»", async () => {
@@ -374,7 +426,20 @@ describe("a column name", () => {
   });
 
   it("E6 · nhanh: a cell or a name of a thousand signs is read in no time", () => {
-    for (const part of ["1", "O", "O1", "1.", "1 ", "A1-", "1m2 ", ".,;", " O", "22.000."]) {
+    for (const part of [
+      "1",
+      "O",
+      "O1",
+      "O ",
+      "1 O ",
+      "1.",
+      "1 ",
+      "A1-",
+      "1m2 ",
+      ".,;",
+      " O",
+      "22.000.",
+    ]) {
       const text = `${part.repeat(1000).slice(0, 999)}x`;
       const started = performance.now();
       for (let i = 0; i < 20; i += 1) {

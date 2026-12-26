@@ -9,6 +9,8 @@ const OUT = "out.add(known ? text.slice(0, EXAMPLE_LENGTH) : TEXT_MARK);";
 const DIFFERENT = "new Set(long.map(digitsOf)).size";
 const CELLS = "[...new Set(cells)].filter(";
 const LONG = "digitsOf(c).length >= LONG_DIGITS && !hasNamedShape(c)";
+const COUNT = "return [...read.matchAll(DIGIT_LIKE_RUN)]";
+const ALONE = " || !(isLetter(read[index - 1]) || isLetter(read[index + run.length]))";
 const MASK = "maskHeaderNumbers(named, EXAMPLE_LENGTH)";
 
 /** name: the measure, the words it must throw, and the edits [file, from, to]; «*» puts another file in its place. */
@@ -49,7 +51,7 @@ export const BREAKS = {
   "khong-dem-o-i": {
     of: "E3",
     says: "chu-thay-so: 3825OO12 đi nguyên",
-    edits: [[RULE, "(read.match(DIGIT_LIKE_RUN) ?? []).map(asDigits).join(\"\")", 'read.replace(/[^0-9]/g, "")']],
+    edits: [[RULE, COUNT, 'return read.replace(/[^0-9]/g, "");\n  ' + COUNT]],
   },
   "chi-dem-o-i-canh-so": {
     of: "E3",
@@ -57,10 +59,30 @@ export const BREAKS = {
     edits: [
       [
         RULE,
-        "(read.match(DIGIT_LIKE_RUN) ?? []).map(asDigits).join(\"\")",
-        'read.replace(/(?<=[0-9])[OoIi]|[OoIi](?=[0-9])/g, "0").replace(/[^0-9]/g, "")',
+        COUNT,
+        'return read.replace(/(?<=[0-9])[OoIi]|[OoIi](?=[0-9])/g, "0").replace(/[^0-9]/g, "");\n  ' + COUNT,
       ],
     ],
+  },
+  "nhom-chu-khong-la-so": {
+    of: "E3",
+    says: "nhom-toan-chu: OO-382512 đi nguyên",
+    edits: [[RULE, ALONE, ""]],
+  },
+  "nhom-chu-khong-khoa-cot": {
+    of: "E5",
+    says: "nhom-toan-chu: cột còn đi",
+    edits: [[RULE, ALONE, ""]],
+  },
+  "nhom-chu-cat-ten-cot": {
+    of: "E6",
+    says: "nhom-toan-chu: 38 25 OO 12 còn nguyên",
+    edits: [[RULE, "(?:${WITH_A_DIGIT}|${LETTERS_ONLY}))*`", "${WITH_A_DIGIT})*`"]],
+  },
+  "so-la-ma-la-so": {
+    of: "E6",
+    says: "so-la-ma: Quý I, II 2026 bị che",
+    edits: [[RULE, "alone(`[${LETTERS_FOR_1}]*[${LETTERS_FOR_0}][${LETTERS}]*`)", "LETTERS_ONLY"]],
   },
   "bo-ma-can": {
     of: "E3",

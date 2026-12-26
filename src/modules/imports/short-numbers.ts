@@ -13,22 +13,31 @@ const ROUND_PRICES = 3;
 /** Nothing with a shape is longer; a longer cell is only counted, never matched. */
 const SHAPE_LENGTH = 60;
 
-// Letters people type for digits, in a run that holds a digit too: «O9I2345678».
+// Letters people type for digits: «O9I2345678», «38 25 OO 12».
 const LETTERS_FOR_0 = "OoＯｏ";
 const LETTERS_FOR_1 = "IiＩｉ";
 const DIGIT_LIKE = `0-9${LETTERS_FOR_0}${LETTERS_FOR_1}`;
 const DIGIT_LIKE_RUN = new RegExp(`[${DIGIT_LIKE}]+`, "gu");
 const asDigits = (run: string) =>
-  /[0-9]/.test(run)
-    ? run
-        .replace(new RegExp(`[${LETTERS_FOR_0}]`, "gu"), "0")
-        .replace(new RegExp(`[${LETTERS_FOR_1}]`, "gu"), "1")
-    : "";
+  run
+    .replace(new RegExp(`[${LETTERS_FOR_0}]`, "gu"), "0")
+    .replace(new RegExp(`[${LETTERS_FOR_1}]`, "gu"), "1");
+const isLetter = (sign: string | undefined) => sign !== undefined && /[\p{L}\p{M}]/u.test(sign);
 
-/** The digits of a text, O and I in a run of digits read as 0 and 1; the 2 of «m2» is not one. */
+/**
+ * The digits of a text. O and I are read as 0 and 1 in a run that holds a digit, and in a run that stands alone between
+ * signs («38 25 OO 12»), never inside a word; the 2 of «m2» is no digit.
+ */
 export function digitsOf(text: string): string {
   const read = text.normalize("NFKC").replace(/m2(?![0-9])/gi, "m");
-  return (read.match(DIGIT_LIKE_RUN) ?? []).map(asDigits).join("");
+  if (!/[0-9]/.test(read)) return "";
+  return [...read.matchAll(DIGIT_LIKE_RUN)]
+    .filter(
+      ({ 0: run, index }) =>
+        /[0-9]/.test(run) || !(isLetter(read[index - 1]) || isLetter(read[index + run.length])),
+    )
+    .map(([run]) => asDigits(run))
+    .join("");
 }
 
 const isYear = (y: string) => /^(?:19|20)[0-9]{2}$/.test(y);
@@ -112,11 +121,17 @@ export function heldCells(cells: readonly string[]): ReadonlySet<string> {
   return new Set(isPriceColumn ? [] : long);
 }
 
-// The groups of one number of a column name, a digit in each: anything but a letter or a digit may stand between them, as
-// in redact.ts. The 2 of «m2» starts none.
-const HEADER_GROUP = `[${LETTERS_FOR_0}${LETTERS_FOR_1}]*[0-9][${DIGIT_LIKE}]*`;
+// The groups of one number of a column name: anything but a letter or a digit may stand between them, as in redact.ts. The
+// 2 of «m2» starts none. A group of nothing but O and I («OO») stands alone between signs; one of I alone does not start
+// a number, for «Quý I, II 2026» counts quarters.
+const LETTERS = `${LETTERS_FOR_0}${LETTERS_FOR_1}`;
+const WITH_A_DIGIT = `[${LETTERS}]*[0-9][${DIGIT_LIKE}]*`;
+const alone = (letters: string) => `(?<![\\p{L}\\p{M}])${letters}(?![\\p{L}\\p{M}])`;
+const LETTERS_ONLY = alone(`[${LETTERS}]+`);
+const WITH_AN_O = alone(`[${LETTERS_FOR_1}]*[${LETTERS_FOR_0}][${LETTERS}]*`);
 const HEADER_NUMBER = new RegExp(
-  `(?<![mM](?=2(?![0-9])))${HEADER_GROUP}(?:[^\\p{L}0-9]+${HEADER_GROUP})*`,
+  `(?:(?<![mM](?=2(?![0-9])))${WITH_A_DIGIT}|${WITH_AN_O})` +
+    `(?:[^\\p{L}0-9]+(?:${WITH_A_DIGIT}|${LETTERS_ONLY}))*`,
   "gu",
 );
 
