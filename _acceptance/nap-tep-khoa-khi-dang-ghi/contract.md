@@ -91,7 +91,8 @@ Không quét bằng skill: không gian kê thẳng được, năm trục.
 - OOS-5: điện thoại. Màn này chỉ vẽ từ 768 px.
 - OOS-6: **mất câu trả lời đúng lúc mở lần nạp.** Màn không biết máy chủ đã mở hay chưa, vẫn nói «Chưa ghi gì» như hôm nay; bấm «Áp» lại thì có thể để lại một lần nạp trống còn mở, giữ các căn đang chờ. Chữa cần đổi máy chủ.
 - OOS-7: mất câu trả lời lúc hoàn tác: bấm «Thử lại» vẫn báo chưa gỡ được dù đã gỡ, như hôm nay.
-- OOS-8: nạp lại tệp ghi dở mà có dòng ở trạng thái đã ngừng: theo mã, dòng ấy có thể thành tin thứ hai, như hôm nay.
+- OOS-8: nạp lại một tệp có căn «Ngừng hẳn»: căn ấy thành hai tin đã ngừng, như hôm nay. Đo ngày 26/12/2026 trên main `26e7b28ff`, tệp 201 căn: ghi trọn rồi nạp lại thì 67/67 căn «Ngừng hẳn» có hai tin;
+  ghi dở sau 200 dòng rồi nạp lại thì 66/66. Căn đang có tin mở, kể cả «Tạm dừng», không có tin thứ hai. Luật đang có chỉ nói về tin mở (`one-open-listing-per-unit`), nên tin đã ngừng cần một phạm vi riêng.
 
 ## Câu hỏi cho chủ kho
 

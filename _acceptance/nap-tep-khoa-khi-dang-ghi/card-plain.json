@@ -69,7 +69,7 @@
   },
   {
    "id": "OOS-8",
-   "p": "Nạp lại tệp ghi dở có căn đã ngừng chào thì căn ấy có thể thành tin thứ hai, như hôm nay."
+   "p": "Nạp lại một tệp có căn «Ngừng hẳn» thì căn ấy thành hai tin, như hôm nay. Đã đo trên bản hiện tại: cả 67 căn «Ngừng hẳn» của tệp thử đều bị; căn đang có tin mở thì không."
   }
  ],
  "scope_plain": "Tám việc hàng này không chữa; ba việc cuối là lỗi có sẵn, tìm ra khi soát.",
