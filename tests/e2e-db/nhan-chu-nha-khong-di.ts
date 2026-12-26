@@ -170,9 +170,14 @@ scene(
       await expect(askedOn(page, b)).toHaveText("Chưa rõ tin đã đi chưa");
     }
     expect(new Set(presses).size, "second send for one press").toBe(1);
-    await page.unroute(`**${ASKS}**`);
+    // The press gets through before any reading does: the open drawer reads by itself every few seconds, and a reading that finds
+    // the message takes the words out of the box, so that there is nothing left to press for.
+    await page.route(`**${ASKS}**`, (route) =>
+      route.request().method() === "POST" ? route.continue() : route.abort(),
+    );
     await pressOnceRead(button(page, "Gửi"));
     await expect(drawer(page)).toHaveCount(0, SOON);
+    await page.unroute(`**${ASKS}**`);
     await arrived(w, page, b);
     await w.asked(2);
     expect(
@@ -267,6 +272,8 @@ scene("E7 · gửi lại ở Hộp thư: chỉ người đang giữ căn", 600_0
 
   await w.handOver(a.listing, E);
   await openTalk(pages.E);
+  // The line of who else is here moves the button as it comes up, and its pause begins again: it is there before the press.
+  await expect(pages.E.getByText(/cũng đang mở cuộc trò chuyện này/)).toBeVisible(SOON);
   await pressOnceRead(resend(pages.E));
   await until(
     async () => (await questions(w, a.listing)).at(-1)?.delivery === "delivered",

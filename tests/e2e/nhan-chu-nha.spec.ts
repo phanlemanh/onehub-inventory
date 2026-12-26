@@ -487,8 +487,8 @@ test("the keyboard alone: open, change, send, close, and the focus is back on it
 });
 
 // SP-3: a person presses send. What one press opens or closes leaves «Gửi» under the finger, and the second press of a double one is
-// not for it. In the first the box knows that nobody has read it yet; in the second the words are one's own, and only the mark of the
-// drawer (`data-sends-out`) holds the press back.
+// not for it. In the first the box knows that nobody has read it yet; in the second the words are one's own, and what holds
+// the press back is the lock of the whole frame (second-press.ts).
 const SECOND: Record<string, (page: Page) => Promise<Locator>> = {
   "«Nhắn» opens the drawer": async (page) => writers(page).first(),
   "staying with the words one typed": async (page) => {
