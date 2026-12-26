@@ -74,6 +74,6 @@ báo ra đúng một lần theo bảng trên.
 
 ## Còn lại
 
-- Câu trả lời của lần bấm bị mất, rồi người nhận thôi là chủ trước khi đọc lại: trang không có mã việc để hỏi, nên dấu «Chưa rõ tin đã đi chưa»
-  mất mà không có lời báo.
+- Lần bấm chưa từng tới máy chủ, rồi người nhận thôi là chủ mà căn còn: không có việc nào để hỏi, nên dấu «Chưa rõ tin đã đi chưa» mất mà
+  không có lời báo. Tin đã lưu thì trang hỏi được và báo theo bảng trên.
 - Tải lại trang giữa lúc tin chưa đi: các mã việc mất theo trang, nên không có lời báo.

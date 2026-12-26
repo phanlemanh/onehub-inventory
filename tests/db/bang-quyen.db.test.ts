@@ -2420,8 +2420,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus its five of migration 075 (messaging_assign, messaging_here, conversation_assignees, conversation_people,
     // conversation_units): fifty-two; plus app.conversations_of_removed_contacts (migration 074, the same row rules): fifty-three;
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven;
-    // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078): fifty-eight.
-    expect(r.scanned).toBe(58);
+    // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078) and app.messaging_stored
+    // (privileged, REVIEWED_DEFINERS; migration 079): fifty-nine.
+    expect(r.scanned).toBe(59);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2688,6 +2689,9 @@ const REVIEWED_DEFINERS = [
   // Row ZL-5 (migration 079): who may write first to an owner who is a friend.
   // The owner's word of 2026-12-25, 20:47 (nhan-chu-nha-tu-hom-nay#d-20261225T160628Z-58).
   "app.messaging_may_go_first",
+  // And whether one's own press of send was stored, asked by its id when the answer was lost: ids only, and it changes nothing.
+  // The owner's word of 2026-12-26, 18:22 (nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150).
+  "app.messaging_stored",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

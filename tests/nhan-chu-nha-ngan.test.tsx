@@ -641,6 +641,21 @@ describe("the unit went to somebody else", () => {
       expect(refresh).toHaveBeenCalledOnce();
     });
 
+    it("stored, and its owner left while the unit stayed: said of the owner, once", async () => {
+      const id = await leave();
+      answers["GET /asks/l-001"] = says({ error: "conflict", why: "not-owner", owners: [B] }, 409);
+      answers["GET /asks"] = (lost) =>
+        Response.json({
+          ...ASKS,
+          ...(lost.includes(id) && { stored: [{ requestId: id, taskId: "t-1", entry: null }] }),
+        });
+      answers["GET /tasks/t-1"] = says({ state: "not-done" });
+      await pass(60_000);
+      expect(notifyResult.mock.calls, "nobody says that it did not go").toEqual([
+        [{ message: "Tin chưa đi: căn S1.01-0901 đã đổi chủ nhà." }],
+      ]);
+    });
+
     it("the ninth: a reading asks about eight, and of the one it left out nothing is said", async () => {
       const nine = [1, 2, 3, 4, 5, 6, 7, 8, 9];
       const ids = nine.map((n) => `l-00${n}`);

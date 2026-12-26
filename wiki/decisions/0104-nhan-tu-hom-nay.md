@@ -19,6 +19,7 @@ sources:
     "docs/superpowers/plans/2026-12-24-nhan-chu-nha-tu-hom-nay.md",
     "user, 2026-12-25 20:47 («Cho cả ba»: hàm messaging_may_go_first, kể cả với khách mua)",
     "user, 2026-12-26 07:26 («ZL-5: cho»: hàm messaging_ask_refusal cho phần nối Zalo)",
+    "user, 2026-12-26 18:22 («đồng ý theo khuyên»: hàm chỉ đọc messaging_stored)",
   ]
 ---
 
@@ -54,6 +55,9 @@ mình đã hỏi căn nào và ai đã trả lời. Mô-đun `workspace` khi ấ
 - **Người bấm còn giữ căn được hỏi hay không cũng là một câu hỏi của cơ sở dữ liệu,** `app.messaging_ask_refusal` (078). Nó chạy với quyền đọc
   căn và chủ nhà, cấp riêng cho phần nối Zalo (`quy_hang_messaging`), và chỉ trả «đã sang người khác» hay không gì cả: không trả tên, số hay
   mã nào. Nhờ nó, tin hỏi về một căn vừa mất thì không đi. Chủ kho cho phép ngày 26/12/2026, lúc 07:26:46 («ZL-5: cho»), đúng hàm này.
+- **Lần bấm gửi đã mất câu trả lời được đọc lại bằng một hàm chỉ đọc,** `app.messaging_stored` (079). Hàm chỉ trả mã lần bấm của chính người đang
+  đăng nhập, ở sàn của họ; không trả chữ nào của tin, không gửi và không đổi gì. Không đi nhờ cửa đặt việc, vì màn đọc lại theo đồng hồ, mà lượt đọc
+  không được chạm lệnh gửi (SP-3). Chủ kho cho phép ngày 26/12/2026, lúc 18:22:57 («đồng ý theo khuyên»), đúng hàm này.
 
 ## Consequences
 
