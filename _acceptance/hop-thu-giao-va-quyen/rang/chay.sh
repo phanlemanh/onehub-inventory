@@ -4,13 +4,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 # A grading round starts the measures side by side, and two runs of one test file drop each other's scratch database: so
-# there are four Postgres, and the measures of one of them wait for each other. The kernel holds the lock on descriptor 9
+# there are five Postgres, and the measures of one of them wait for each other. The kernel holds the lock on descriptor 9
 # while this script or a child of it lives. A database given in the environment is one for all: then they all wait.
 postgres_of() {
   case "$1" in
     E2 | E13 | E9) echo "zl3b 5721" ;;
     E10 | E6 | E4) echo "zl3c 5722" ;;
     E3 | E5 | E11 | E1) echo "zl3d 5723" ;;
+    # The frames of E11U: whoever looks at them does so while the measures run, and may not wait out E7.
+    anh | anh-mau) echo "zl3e 5724" ;;
     *) echo "zl3 5598" ;; # E7, the longest, and E8, which runs after every other one
   esac
 }
