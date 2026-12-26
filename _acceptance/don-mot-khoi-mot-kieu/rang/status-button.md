@@ -8,3 +8,4 @@ Mọi bộ chụp từ cùng một bản mã, `74c25d465af8dea751f732fcd43fbade1
 | Bộ | Máy | macOS | Chromium | Độ ổn định |
 | --- | --- | --- | --- | --- |
 | `status-button/macos-26.3/` | Mac Studio, Apple M4 Max | 26.3 (25D125) | 158.0.8127.18 (headless shell 1254), Playwright 1.65.0 | chụp ngày 2026-12-26; hai lượt riêng, mỗi lượt hai ảnh mỗi khổ: 0 điểm lệch; so với mã của hàng `821350039` trên cùng máy: 0 điểm lệch ở cả hai khổ |
+| `status-button/macos-27.2.1/` | MacBook Pro, Apple M4 Max | 27.2.1 (26B131) | 158.0.8127.18 (headless shell 1254), Playwright 1.65.0 | chụp ngày 2026-12-26; hai lượt riêng, mỗi lượt hai ảnh mỗi khổ: giống nhau từng byte |
