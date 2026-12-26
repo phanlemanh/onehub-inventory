@@ -315,12 +315,12 @@ insert into luat_thu_hep values
    FROM conversations c)))'),
   ('messaging_tasks', 'messaging_tasks_read_own',
    '((requested_by)::text = current_setting(''app.user_id''::text, true))'),
-  -- 073_quan_he_zalo.sql (hàng ZL-4): what is known of an owner on Zalo is read by who keeps a unit of that owner. It asks the
-  -- owners itself, never «may read the conversation».
+  -- 073_quan_he_zalo.sql, written again by 073_tinh_chu_nha_mot_lan.sql (hàng ZL-4): what is known of an owner on Zalo is read
+  -- by who keeps a unit of that owner. It asks the owners itself, never «may read the conversation».
   ('messaging_relations', 'messaging_relations_read_by_permission',
-   '((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''own''::text) AND ((contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)) OR (conversation_id IN ( SELECT c.id
+   '((( SELECT app.allowed(''findOwnerOnZalo''::text) AS allowed) = ''own''::text) AND ((contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts))) OR (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
-  WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts))))))');
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts))))))))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
