@@ -1,7 +1,8 @@
 // AC-9 of noi-zalo-cua-san (row ZL-1) and of hop-thu-doc-va-tra-loi (row ZL-2), SP-3: only the task table sends. This
 // reads the syntax tree of the service and of the product: one file imports the library, that file names nothing outside
-// a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, and
-// nobody calls a Zalo address directly.
+// a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, once, and
+// nobody calls a Zalo address directly. Row ZL-4 adds the invitation to be friends, held the same way, and that the product
+// asks for a lookup, an invitation or a message on a press alone: in no loop, on no timer, not when something opens.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -35,6 +36,11 @@ const READS = [
 ];
 const ALLOWED = new Set([...LIBRARY, ...LANGUAGE, ...READS]);
 const TASK_TABLE = "services/zalo/src/task-table.ts";
+/** What reaches a person: the adapter's method, the one library call that stands once in it, and what a caller does. */
+const REACHES = [
+  { method: "sendText", library: "sendMessage", does: "sends a message" },
+  { method: "askFriend", library: "sendFriendRequest", does: "asks someone to be friends" },
+];
 /** Where Zalo keeps pictures: a constant of the adapter, and what its test compares with. Never an address to call. */
 const PICTURE_HOSTS = new Set([".zadn.vn", ".zdn.vn"]);
 const KNOWS_PICTURES = new Set([ADAPTER, "services/zalo/test/zalo-adapter.test.ts"]);
@@ -123,7 +129,9 @@ function breaks(files: Map<string, string>): string[] {
 
 function breaksOf(file: string, text: string): string[] {
   const found: string[] = [];
-  let sends = 0;
+  const seen = new Set<string>();
+  /** True the first time a name is asked about in this file. */
+  const first = (what: string) => !seen.has(what) && !!seen.add(what);
   const inService = file.startsWith("services/zalo/src/");
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const say = (node: ts.Node, what: string) => {
@@ -142,12 +150,12 @@ function breaksOf(file: string, text: string): string[] {
     return ts.isStringLiteralLike(first) ? first.text : "(built at run time)";
   };
   const visit = (node: ts.Node, told = false): void => {
-    const name = moduleOf(node);
-    if (name !== null) {
-      if (ZALO_LIBRARY.test(name) && !IMPORTERS.has(file)) say(node, "imports the Zalo library");
-      if (inService && name === "(built at run time)")
+    const loaded = moduleOf(node);
+    if (loaded !== null) {
+      if (ZALO_LIBRARY.test(loaded) && !IMPORTERS.has(file)) say(node, "imports the Zalo library");
+      if (inService && loaded === "(built at run time)")
         say(node, "loads a module built at run time");
-      if (inService && NETWORK_MODULE.test(name)) say(node, `opens the network with ${name}`);
+      if (inService && NETWORK_MODULE.test(loaded)) say(node, `opens the network with ${loaded}`);
     }
     const text = written(node) ?? "";
     const isPictureHost = PICTURE_HOSTS.has(text) && KNOWS_PICTURES.has(file);
@@ -158,17 +166,20 @@ function breaksOf(file: string, text: string): string[] {
     // A declaration file only names types; it cannot open anything.
     if (inService && !source.isDeclarationFile && !NETWORK_FILES.has(file) && ts.isIdentifier(node))
       if (NETWORK_NAME.has(node.text)) say(node, `opens the network with ${node.text}`);
-    if (!IS_TEST.test(file) && taken(node) === "sendText" && (file !== TASK_TABLE || sends++ > 0))
-      say(node, "sends a message");
+    const name = taken(node);
+    const caller = REACHES.find(({ method }) => method === name);
+    if (!IS_TEST.test(file) && caller && !(file === TASK_TABLE && first(caller.method)))
+      say(node, caller.does);
     if (file === ADAPTER) {
       if (ts.isElementAccessExpression(node)) say(node, "reaches a name built at run time");
-      const theSend = taken(node) === "sendMessage" && within(node, "sendText") && sends++ === 0;
-      if (ts.isPropertyAccessExpression(node) && !ALLOWED.has(node.name.text) && !theSend)
+      const door = REACHES.find(({ library }) => library === name);
+      const theCall = door && within(node, door.method) && first(door.library);
+      if (ts.isPropertyAccessExpression(node) && !ALLOWED.has(node.name.text) && !theCall)
         say(node, `uses ${node.name.text}`);
       if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        const name = node.propertyName ?? node.name;
-        if (node.dotDotDotToken || !ts.isIdentifier(name) || !ALLOWED.has(name.text))
-          say(node, `takes ${name.getText(source)}`);
+        const from = node.propertyName ?? node.name;
+        if (node.dotDotDotToken || !ts.isIdentifier(from) || !ALLOWED.has(from.text))
+          say(node, `takes ${from.getText(source)}`);
       }
     }
     ts.forEachChild(node, (child) => visit(child, told));
@@ -191,6 +202,8 @@ describe("only the task table sends a Zalo message", () => {
     expect(files.get(ADAPTER)).toContain('from "zca-js"');
     expect(files.get(ADAPTER)!.split(".sendMessage(")).toHaveLength(2);
     expect(files.get(TASK_TABLE)!.split(".sendText(")).toHaveLength(2);
+    expect(files.get(ADAPTER)!.split(".sendFriendRequest(")).toHaveLength(2);
+    expect(files.get(TASK_TABLE)!.split(".askFriend(")).toHaveLength(2);
     expect(breaks(files)).toEqual([]);
     const loadsTheCheck = [...files].filter(([, text]) => /from ["'][^"']*\/surface/.test(text));
     expect(loadsTheCheck).toEqual([]);
@@ -242,6 +255,42 @@ describe("only the task table sends a Zalo message", () => {
       TASK_TABLE,
       'connection.sendText("x", "y");',
       `${TASK_TABLE}:${files.get(TASK_TABLE)?.split("\n").length} sends a message`,
+    ],
+    [
+      "a second ask in a method of the same name",
+      ADAPTER,
+      'const more = { askFriend() { session.sendFriendRequest("x", "y"); } };',
+      `${ADAPTER}:${lines} uses sendFriendRequest`,
+    ],
+    [
+      "an ask in the method that sends",
+      ADAPTER,
+      'const more = { sendText() { session.sendFriendRequest("x", "y"); } };',
+      `${ADAPTER}:${lines} uses sendFriendRequest`,
+    ],
+    [
+      "a look at many people at once",
+      ADAPTER,
+      "session.getMultiUsersByPhones(phones);",
+      `${ADAPTER}:${lines} uses getMultiUsersByPhones`,
+    ],
+    [
+      "another file of the service that asks someone to be friends",
+      "services/zalo/src/planted.ts",
+      'connection.askFriend("x", "y");',
+      "services/zalo/src/planted.ts:1 asks someone to be friends",
+    ],
+    [
+      "an ask of the product, by a name put together",
+      "src/modules/messaging/planted.ts",
+      'connection["ask" + "Friend"]("x", "y");',
+      "src/modules/messaging/planted.ts:1 asks someone to be friends",
+    ],
+    [
+      "a second ask of the task table",
+      TASK_TABLE,
+      'connection.askFriend("x", "y");',
+      `${TASK_TABLE}:${files.get(TASK_TABLE)?.split("\n").length} asks someone to be friends`,
     ],
     [
       "a picture host in another file",
@@ -323,5 +372,233 @@ describe("only the task table sends a Zalo message", () => {
     expect(breaks(planted(product, last("fetch(`https://${host}.chat.zalo.me/api`);")))).toEqual([
       `${product}:${at} names a Zalo address`,
     ]);
+  });
+});
+
+/** What puts one task in the table, by the name the product calls it: the store's function, the doors, the screen's own. */
+const PLACES = new Set(["placeTask", "lookContact", "lookNumber"]);
+const DOOR = /^\/(lookups\/(contact|number)|invitations|find)$/;
+/** These are words of other things too: here when asked of the screen's own holders, and `look` of anything that is called. */
+const PLACES_OF = /\b(people|held|feed|inbox)\??\.(find|invite|look)$/;
+const LOOKS = /^look(Up)?$/;
+const REPEATS = /^(map|forEach|flatMap|filter|reduce|some|every|from|allSettled|all)$/;
+const LATER =
+  /^(setTimeout|setInterval|setImmediate|queueMicrotask|requestAnimationFrame|requestIdleCallback|after|wait)$/;
+const OPENS = /^use(Layout|Insertion)?Effect(Event)?$/;
+/** A person's press, and nothing that a page does by itself, such as opening, showing or taking the focus. */
+const PRESS = /^on(Click|Select|Send|Find)$/;
+/** A door of the server: somebody's request, which the screen makes on a press. */
+const REQUEST = /^(door|handler)$/;
+/** Keeps the function and asks with it in its own `lookUp`, which is watched like the rest. */
+const KEEPS = /^useLookups$/;
+const COMPONENT = /^[A-Z][a-z]/;
+
+const pressed = new Map<string, { text: string; found: string[] }>();
+
+/** Every place of the product that asks for a task without a press of its own, as `file:line what`. */
+function unpressed(files: Map<string, string>): string[] {
+  return [...files].flatMap(([file, text]) => {
+    if (!file.startsWith("src/") || !/\.tsx?$/.test(file) || IS_TEST.test(file)) return [];
+    const before = pressed.get(file);
+    if (before?.text === text) return before.found;
+    const found = unpressedOf(file, text);
+    if (!before) pressed.set(file, { text, found });
+    return found;
+  });
+}
+
+function unpressedOf(file: string, text: string): string[] {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const found: string[] = [];
+  /** The file's own functions that ask for a task: a name, or `this.name`. */
+  const own = new Set<string>();
+  const asks = (node: ts.Node): boolean => {
+    if (ts.isPropertyAccessExpression(node)) {
+      const called = ts.isCallExpression(node.parent) && node.parent.expression === node;
+      return (
+        PLACES.has(node.name.text) ||
+        PLACES_OF.test(node.getText()) ||
+        own.has(node.getText()) ||
+        (called && LOOKS.test(node.name.text))
+      );
+    }
+    if (ts.isIdentifier(node)) {
+      const by = node.parent;
+      const used =
+        ts.isCallExpression(by) && (by.expression === node || by.arguments.includes(node));
+      return used && (PLACES.has(node.text) || own.has(node.text));
+    }
+    return ts.isStringLiteralLike(node) && ts.isCallExpression(node.parent) && DOOR.test(node.text);
+  };
+  /** The name of the function a node stands in, when it stands in one that is called by name. */
+  const named = (node: ts.Node): string | null => {
+    if (ts.isFunctionDeclaration(node)) return node.name?.text ?? null;
+    if (ts.isMethodDeclaration(node)) return `this.${node.name.getText()}`;
+    if (!ts.isArrowFunction(node) && !ts.isFunctionExpression(node)) return null;
+    const by = node.parent;
+    if (ts.isVariableDeclaration(by)) return by.name.getText();
+    return ts.isPropertyDeclaration(by) ? `this.${by.name.getText()}` : null;
+  };
+  /** Up from the asking to the press it hangs on, or to what asks by itself. */
+  const why = (asking: ts.Node): string | null => {
+    let byName = false;
+    for (let at = asking; at.parent; at = at.parent) {
+      const by = at.parent;
+      if ((ts.isJsxAttribute(by) || ts.isPropertyAssignment(by)) && PRESS.test(by.name.getText()))
+        return null;
+      if (ts.isIterationStatement(by, false)) return "asks in a loop";
+      if (ts.isCallExpression(by) && (by.arguments as readonly ts.Node[]).includes(at)) {
+        const name = taken(by.expression) ?? by.expression.getText();
+        if (REPEATS.test(name)) return "asks in a loop";
+        if (LATER.test(name)) return "asks on a timer";
+        if (OPENS.test(name)) return "asks when something opens";
+        if (REQUEST.test(name) || KEEPS.test(name)) return null;
+      }
+      const name = named(at);
+      if (name && COMPONENT.test(name)) return "asks when something opens";
+      if (name) own.add(name);
+      byName ||= name !== null;
+    }
+    if (file.includes("/cron/")) return "asks on a timer";
+    return byName ? null : "asks without a press";
+  };
+  /** Taken out of its holder, or under another name: that name asks from here on. */
+  const renamed = (node: ts.Node): string | null => {
+    if (ts.isBindingElement(node) && /^(look|lookNumber|invite)$/.test(taken(node) ?? ""))
+      return node.name.getText();
+    const by = node.parent;
+    return asks(node) && by && ts.isVariableDeclaration(by) && by.initializer === node
+      ? by.name.getText()
+      : null;
+  };
+  const visit = (node: ts.Node): void => {
+    const other = renamed(node);
+    if (other) own.add(other);
+    const what = !other && asks(node) ? why(node) : null;
+    const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+    if (what) found.push(`${file}:${line + 1} ${what}`);
+    ts.forEachChild(node, visit);
+  };
+  // Again while a function of the file turns out to ask: what calls it asks too.
+  for (let before = -1; before !== own.size;) {
+    before = own.size;
+    found.length = 0;
+    visit(source);
+  }
+  return [...new Set(found)];
+}
+
+describe("the product asks for a task on a press alone", () => {
+  it("holds for the product as it is, and the database keeps no timetable", () => {
+    const all = [...files].map(([, text]) => text).join("\n");
+    for (const name of ["placeTask(", "people.look(", "people.lookNumber(", "people.invite("])
+      expect(all, name).toContain(name);
+    expect(unpressed(files)).toEqual([]);
+    const migrations = readdirSync(join(ROOT, "db/migrations"));
+    expect(migrations.length).toBeGreaterThan(70);
+    expect(
+      migrations.filter((f) =>
+        /cron\.schedule/.test(readFileSync(join(ROOT, "db/migrations", f), "utf8")),
+      ),
+    ).toEqual([]);
+  });
+
+  const FILE = "src/modules/messaging/ui/planted.tsx";
+  it.each([
+    ["a timer", "setTimeout(() => people.look(id), 9);", "asks on a timer"],
+    ["a timer given the function itself", "setTimeout(people.look, 9, id);", "asks on a timer"],
+    [
+      "a timer that comes again",
+      "setInterval(() => void people.invite(id), 9);",
+      "asks on a timer",
+    ],
+    [
+      "a timer that calls the door",
+      'setTimeout(() => ask("/invitations", "POST", b), 9);',
+      "asks on a timer",
+    ],
+    ["a timer of the store", "setTimeout(() => placeTask(client, task), 9);", "asks on a timer"],
+    ["work left for after the answer", "after(() => placeTask(client, task));", "asks on a timer"],
+    [
+      "a function of the file, on a timer",
+      "const go = () => people.look(id); setTimeout(go, 9);",
+      "asks on a timer",
+    ],
+    [
+      "a timer set inside a press",
+      "const a = <A onClick={() => setTimeout(() => people.look(id), 9)} />;",
+      "asks on a timer",
+    ],
+    ["a loop over the rows", "for (const r of rows) people.look(r.id);", "asks in a loop"],
+    ["a map over the rows", "rows.map((r) => people.look(r.id));", "asks in a loop"],
+    [
+      "a record that opens",
+      "useEffect(() => void people.look(id), [id]);",
+      "asks when something opens",
+    ],
+  ])("goes red on %s", (_what, code, want) => {
+    expect(unpressed(planted(FILE, () => code))).toEqual([`${FILE}:1 ${want}`]);
+  });
+
+  // A page does all of these by itself, whatever the one who holds the function is called.
+  const OPENED = "asks when something opens";
+  it.each([
+    ["the store under its other name", "useEffect(() => void held.look(id), [id]);", OPENED],
+    ["a holder of any name", "useEffect(() => void here[0].look(id), [id]);", OPENED],
+    ["a layout effect", "useLayoutEffect(() => void people.look(id), [id]);", OPENED],
+    [
+      "a function taken out of its holder",
+      "const { look } = people; useEffect(() => void look(id), [id]);",
+      OPENED,
+    ],
+    [
+      "a function given another name",
+      "const go = people.look; useEffect(() => void go(id), [id]);",
+      OPENED,
+    ],
+    ["a list being drawn", "function List() { people.look(id); return null; }", OPENED],
+    [
+      "a panel that opens",
+      "const a = <A onOpenChange={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "a field that takes the focus",
+      "const a = <A onFocus={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "a pointer passing by",
+      "const a = <A onMouseEnter={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "a number being typed",
+      "const a = <A onChange={() => people.lookNumber(l, n)} />;",
+      "asks without a press",
+    ],
+    [
+      "a picture that loads",
+      "const a = <A onLoad={() => people.invite(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "an element that appears",
+      "const a = <A ref={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    ["an answer that came", "load({ onSuccess: () => people.look(id) });", "asks without a press"],
+    ["a file that is read", "people.look(id);", "asks without a press"],
+  ])("goes red on %s", (_what, code, want) => {
+    expect(unpressed(planted(FILE, () => code))).toEqual([`${FILE}:1 ${want}`]);
+  });
+
+  it("goes red on a door called by a timetable, and stays green on a button in every row", () => {
+    const cron = "src/app/api/cron/zalo/route.ts";
+    expect(unpressed(planted(cron, () => "placeTask(client, task);"))).toEqual([
+      `${cron}:1 asks on a timer`,
+    ]);
+    const rows = "rows.map((r) => <A key={r.id} onClick={() => people.look(r.id)} />);";
+    expect(unpressed(planted(FILE, () => rows))).toEqual([]);
   });
 });
