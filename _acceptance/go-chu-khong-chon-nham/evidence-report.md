@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 3249272c7fa02b02e7b838ce2377e7fffe36ee48
+verified_commit: 54283187dbcafdab158b658b0cf4c0097405d03b
 human_signoff:
 ---
 
@@ -163,3 +163,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 1: không eval nào trượt; năm finding ngoài hợp đồng chuyển người quyết ở Cổng 2.
+
+### Re-pin lần 1 — 2026-12-26, do Merged with ZL-4 (18fae2ca4), which changes data-region.tsx and luoi.md
+run_id: repin-20261226T123020Z-59225
+sha: 54283187dbcafdab158b658b0cf4c0097405d03b · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 3249272 (paths không giao phần đổi, không chạy lại): E1←minted-go-chu-khong-chon-nham-E1-r1, E5←minted-go-chu-khong-chon-nham-E5-r1 · chạy lại theo phần đổi: E2 (vùng bị chạm: src/components/candidate/data-region.tsx), E3 (vùng bị chạm: src/components/candidate/data-region.tsx), E4 (vùng bị chạm: src/components/candidate/data-region.tsx), E7 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
