@@ -3833,9 +3833,10 @@ insert into company_members (company_id, user_id, name, roles) values
 insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
   ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2'),
   ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000b2');
-insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
-  ('00000000-0000-4000-8000-0000000d5201', '00000000-0000-4000-8000-00000000000a', 'Incomplete', '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
-  ('00000000-0000-4000-8000-0000000d5202', '00000000-0000-4000-8000-00000000000b', 'Incomplete', '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+-- Units nobody keeps: nobody is in charge of a conversation by them.
+insert into listings (id, company_id, standard_status) values
+  ('00000000-0000-4000-8000-0000000d5201', '00000000-0000-4000-8000-00000000000a', 'Incomplete'),
+  ('00000000-0000-4000-8000-0000000d5202', '00000000-0000-4000-8000-00000000000b', 'Incomplete');
 insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by, side) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000d5201', 'Seller', '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000d1');
 insert into messaging_channels (id, company_id, state, connected_by, connected_at, account, account_generation, account_since, can,

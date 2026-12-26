@@ -208,7 +208,15 @@ describe("gop hai lien he", () => {
       expect(["in", "out", "note", "assign"].map(count)).toEqual([6, 2, 2, 2]);
       if (kept === "the first is kept") await doors(w).merge(B, A);
       else await mergeContacts(w, A, B);
-      expect(await refs(), "a merge lost a message").toEqual(before);
+      const after = await refs();
+      const isLine = ({ kind }: { kind: string }) => kind === "assign";
+      expect(
+        after.filter((line) => !isLine(line)),
+        "a merge lost a message",
+      ).toEqual(before.filter((line) => !isLine(line)));
+      // The one whose turn did not win is told in a line of its own, and the lines before it stay.
+      expect(after.filter(isLine)).toEqual(expect.arrayContaining(before.filter(isLine)));
+      expect(after.filter(isLine)).toHaveLength(3);
       const now = await rows(
         w,
         "select contact_id as contact, assigned_to as to from conversations order by zalo_user",

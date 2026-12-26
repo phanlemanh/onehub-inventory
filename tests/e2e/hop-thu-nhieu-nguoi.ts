@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 
 import type { ConversationView } from "../../src/modules/messaging/conversation";
-import { ago, type Said } from "./hop-thu-du-lieu";
+import { ago, NOBODY_SIGNED_IN, type Said } from "./hop-thu-du-lieu";
 import { find, type State } from "./hop-thu-trang-thai";
 
 const TALK = "/inbox/c0";
@@ -32,6 +32,7 @@ const stranger =
       inCharge: [],
       ...("name" in more && { name: more.name! }),
       ...(more.sender && { sender: more.sender }),
+      ...(more.inCharge && { inCharge: more.inCharge }),
     };
     all.inbox.conversations = [{ ...first!, ...who }, ...all.inbox.conversations];
     all.talks["tx"] = { ...all.talks["c0"]!, keptUnits: [], ...who, ...more };
@@ -234,7 +235,9 @@ export const MORE_STATES: Record<string, State> = {
   "number-of-an-owner-given": {
     row: "tu-khai-la-chu-nha",
     path: STRANGER,
+    // A list agent comes to somebody unknown only when given them, and may then correct what they typed.
     change: stranger({
+      inCharge: [{ userId: NOBODY_SIGNED_IN, name: "[Tên] D", how: "assigned" }],
       sender: { claim: "unchecked" },
       correctable: true,
       block: "locked",

@@ -115,13 +115,23 @@ describe("dong giao da bi don", () => {
     ]);
   });
 
-  it("merged while whoever was given it is locked: it is theirs again once they are let in", async () => {
-    const { w, F, A, B, b } = await scene("khoa");
+  it("merged while whoever was given it is locked: whoever works here keeps both, also once the other is let in", async () => {
+    const { w, F, K, A, B, x, b } = await scene("khoa");
     expect(await lock(w, F)).toBe("ok");
     await mergeContacts(w, B, A);
-    expect((await given(w, b)).to, "two people have one owner after the merge").toBe(w.id[F]);
+    for (const talk of [x, b])
+      expect((await given(w, talk)).to, "taken from the one who works here").toBe(w.id[K]);
     expect(await unlockMember(w, F)).toBe("ok");
-    expect((await given(w, b)).to).toBe(w.id[F]);
+    for (const talk of [x, b]) expect((await given(w, talk)).to).toBe(w.id[K]);
+  });
+
+  it("merged while both are locked: the later one has both again once they are let in", async () => {
+    const { w, F, K, A, B, x, b } = await scene("khoa_ca_hai");
+    for (const who of [F, K]) expect(await lock(w, who)).toBe("ok");
+    await mergeContacts(w, B, A);
+    expect(await unlockMember(w, F)).toBe("ok");
+    for (const talk of [x, b])
+      expect((await given(w, talk)).to, "two people have one owner after the merge").toBe(w.id[F]);
   });
 
   it("the conversation goes to another contact: the assignment ends, without a line, the limit on the card", async () => {
