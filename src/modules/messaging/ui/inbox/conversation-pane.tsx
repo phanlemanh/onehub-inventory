@@ -57,6 +57,7 @@ import { InviteFoot, useInviting } from "./invite";
 import { LeftWords } from "./left-words";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
+import { useOwnPress } from "./own-press";
 import { nobodyKnows, type Ask } from "./press";
 import type { Done } from "./use-inbox";
 import { SenderStrip } from "./sender-strip";
@@ -214,7 +215,10 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
+  // A line more at the end, and every «Gửi lại» above it moves: one may come under a finger on its way to another.
+  const press = useOwnPress(view.entries.at(-1)?.id);
   const resend = async (entry: EntryView, text: string) => {
+    if (!press.isAnswer()) return;
     const end = await actions.resend(entry.id, text);
     if (end.ok) return;
     notifyResult({
@@ -228,7 +232,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
-    <div className="min-h-0 flex-1 bg-muted">
+    <div className="min-h-0 flex-1 bg-muted" {...press.watch}>
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">

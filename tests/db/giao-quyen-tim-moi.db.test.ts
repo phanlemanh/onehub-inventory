@@ -1,10 +1,12 @@
 // Row ZL-3 (hop-thu-giao-va-quyen, E2, E3, E7), migration 077: a team lead looks an owner up and invites them as the keeper does; whoever
-// only reads the conversation still does not learn what is known of the owner on Zalo; and nobody invites a person a merge left in doubt.
+// only reads the conversation still does not learn what is known of the owner on Zalo; and nobody invites a person a merge left in doubt,
+// or one a call to the owner set aside.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import { openDoors, type Said } from "./giao-cua-world";
-import { assign, invite as join, removeContact, setRoles } from "./giao-world";
+import { card, confirm, lock, owner as ownerOf } from "./giao-goi-world";
+import { age, assign, DAY, invite as join, removeContact, setRoles, stranger } from "./giao-world";
 import {
   ABLE,
   as,
@@ -335,6 +337,134 @@ describe("gop", () => {
       expect(await invite(w, who, talk), "invited a person in doubt").toEqual({ why: "locked" });
     await look(w, "TL", owner, PHONE, saw("u2", "none"));
     expect(await invite(w, "X", talk)).toHaveProperty("taskId");
+  });
+});
+
+describe("da bi gat ra", () => {
+  /** As the block of a person looks: what is known of them on the chat app is written down too. */
+  const find = async (w: World, contactId: string, phone: string, user: string) => {
+    await poll(w, ABLE);
+    await look(w, "TL", contactId, phone, saw(user, "none"));
+  };
+  const callOpens = async (w: World, talk: string) => {
+    expect(await confirm(w, "TL", talk, (await card(w, "TL", talk)).number)).toEqual({
+      confirmed: true,
+    });
+    // The helpers of a call speak for a service that cannot invite.
+    await poll(w, ABLE);
+  };
+  /** The owner's number showed «cu» first and shows «x» now: two people stand at one owner, and nobody called yet. */
+  const two = async (suffix: string, wrote: boolean) => {
+    const w = await inbox(`gat_ra_${suffix}`);
+    worlds.push(w);
+    const { A, listing } = await ownerOf(w, PHONE);
+    await find(w, A, PHONE, "cu");
+    if (wrote) await bring(w, await message(w, "cu", "Chào sàn"));
+    await age(w, DAY);
+    const real = await stranger(w, "x");
+    await find(w, A, PHONE, "x");
+    return { w, A, listing, real, old: (await conversationOf(w, "cu")).id };
+  };
+  const setAside = async (suffix: string, wrote: boolean) => {
+    const scene = await two(suffix, wrote);
+    await callOpens(scene.w, scene.real);
+    return scene;
+  };
+  const shown = async (w: World, who: Person, id: string) =>
+    (await as(w, who, (c) => readRelation(c, id)))?.relation;
+  const refused = async (w: World, talk: string) => {
+    for (const who of ["TL", "LA"] as const)
+      expect(await invite(w, who, talk), "somebody a call set aside was invited").toEqual({
+        why: "locked",
+      });
+  };
+
+  it.each([
+    ["who wrote", "da_nhan", true],
+    ["who never wrote", "chua_nhan", false],
+  ])(
+    "%s: nobody invites them, and the owner is the one shown and invited",
+    async (_, name, wrote) => {
+      const { w, A, old, real } = await setAside(name, wrote);
+      await refused(w, old);
+      for (const who of ["TL", "LA"] as const)
+        expect(await shown(w, who, A), "the button is about somebody set aside").toMatchObject({
+          conversationId: real,
+        });
+      expect(await invite(w, "LA", real), "the owner cannot be invited").toHaveProperty("taskId");
+    },
+  );
+
+  it.each([
+    ["who wrote", "tim_lai_nhan", true],
+    ["who never wrote", "tim_lai", false],
+  ])("%s, and the owner's number shows them again: still not", async (_, name, wrote) => {
+    const { w, A, old, real } = await setAside(name, wrote);
+    await find(w, A, PHONE, "cu");
+    await refused(w, old);
+    expect(await shown(w, "LA", A), "the button is about somebody set aside").toMatchObject({
+      conversationId: real,
+    });
+  });
+
+  it("the owner's number shows somebody of another contact now: still not", async () => {
+    const { w, A, old, real } = await setAside("so_nguoi_khac", false);
+    const D = await contact(w, [OTHER]);
+    await find(w, D, OTHER, "z");
+    await find(w, A, PHONE, "z");
+    await refused(w, old);
+    expect(await shown(w, "LA", A), "the button is about somebody set aside").toMatchObject({
+      conversationId: real,
+    });
+  });
+
+  it("an invitation that still waited is refused when Zalo comes for it, and the owner can be invited", async () => {
+    const { w, A, old, real } = await two("dang_cho", false);
+    const { taskId } = await invite(w, "LA", old);
+    expect(taskId, "the scene: nothing waited").toBeDefined();
+    expect(await confirm(w, "TL", real, (await card(w, "TL", real)).number)).toEqual({
+      confirmed: true,
+    });
+    const { granted } = await poll(w, { ...ABLE, claims: [taskId!] });
+    expect(granted ?? [], "an invitation reached somebody set aside").toEqual([]);
+    expect(await readTask(w, "LA", taskId!)).toMatchObject({ state: "not-done", why: "locked" });
+    expect(await shown(w, "LA", A)).toMatchObject({ conversationId: real });
+    expect(await invite(w, "LA", real)).toHaveProperty("taskId");
+  });
+
+  it("one that had gone before the call counts for the owner, as the door counts it", async () => {
+    const { w, A, old, real } = await two("da_di", false);
+    const { taskId } = await invite(w, "LA", old);
+    await settle(w, taskId!, { outcome: "done", kind: "ask-friend", now: "asked" });
+    await callOpens(w, real);
+    expect(await invite(w, "LA", real)).toEqual({ why: "asked" });
+    // The block says so, instead of a button the door refuses.
+    expect(await shown(w, "LA", A)).toMatchObject({ invitation: { state: "asked", held: true } });
+  });
+
+  it("two people at the owner and nobody called: the one found last is shown, and invited", async () => {
+    const w = await inbox("gat_ra_chua_goi");
+    worlds.push(w);
+    // One owner, two numbers, two people of the chat app: both stand there, and neither was told apart from the other.
+    const { A } = await ownerOf(w, PHONE, OTHER);
+    for (const [phone, user] of [
+      [PHONE, "cu"],
+      [OTHER, "x"],
+      [PHONE, "cu"],
+    ] as const) {
+      await find(w, A, phone, user);
+      const { id, contact_id } = await conversationOf(w, user);
+      expect(contact_id, `the scene: ${user} does not stand at the owner`).toBe(A);
+      expect(await shown(w, "LA", A)).toMatchObject({ conversationId: id });
+    }
+    const { id } = await conversationOf(w, "cu");
+    expect(await invite(w, "LA", id), "locked though nobody called").toHaveProperty("taskId");
+  });
+
+  it("the lock says they were set aside beside its reason, whatever that is, and nothing of the owner", async () => {
+    const { w, old, real } = await setAside("noi_ra", false);
+    expect(await lock(w, "LA", old)).toMatchObject({ aside: true });
+    expect((await lock(w, "LA", real)) ?? {}).not.toHaveProperty("aside");
   });
 });
 

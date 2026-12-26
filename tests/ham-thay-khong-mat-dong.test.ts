@@ -99,6 +99,13 @@ const CHANGED: Record<string, readonly string[]> = {
     "join app.messaging_people(v_company) p on p.user_id = w.user_id",
     "where w.conversation_id = p_conversation and w.user_id <> v_user and w.seen_at > now() - interval '45 seconds');",
   ],
+  // The same four answers, each with the mark of somebody set aside when they are.
+  "077_thoi_moi_nguoi_da_gat_ra app.conversation_lock": [
+    `return '{"reminder": "late-number"}';`,
+    "return case when v_find.number_id is not null",
+    `and app.messaging_still_allowed(v_company, v_user, v_find.contact_id, 'findOwnerOnZalo') then '{"find": true}'::jsonb end;`,
+    "when v_call.why = 'no-sure-number' then 'no-sure-number' end);",
+  ],
 };
 
 type Migration = { name: string; sql: string };

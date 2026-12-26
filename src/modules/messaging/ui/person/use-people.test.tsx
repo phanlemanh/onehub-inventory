@@ -941,22 +941,25 @@ describe("one press, one invitation", () => {
     },
   );
 
-  // Row ZL-3: two contacts merged since, and only a lookup or a call says whose conversation it is.
+  // Row ZL-3: two contacts merged since, or a call named somebody else; only a lookup or a call says who the owner is.
   it.each([
     ["at the press", () => (answers["POST /invitations"] = refusal("locked"))],
     [
       "while it waited",
       () => (answers["GET /tasks/t2"] = { state: "not-done", why: "locked" } as Answer),
     ],
-  ])("locked by a merge, %s: what to do instead of pressing again", async (_when, lock) => {
-    lock();
-    void send();
-    await pass(0);
-    expect(box()?.problem).toBe(
-      `${LABELS.Contact.pref} này đã được gộp. Tìm lại trên ${LABELS.LeadSourceSocialZalo.pref} hoặc gọi chủ nhà trước khi mời.`,
-    );
-    expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
-  });
+  ])(
+    "not surely the owner any more, %s: what to do instead of pressing again",
+    async (_when, lock) => {
+      lock();
+      void send();
+      await pass(0);
+      expect(box()?.problem).toBe(
+        `Chưa chắc người ${LABELS.LeadSourceSocialZalo.pref} này là chủ nhà. Tìm lại trên ${LABELS.LeadSourceSocialZalo.pref} hoặc gọi chủ nhà trước khi mời.`,
+      );
+      expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
+    },
+  );
   it("every reason the database refuses an invitation for is said in its own words", async () => {
     const { notGoneSentence } = await import("./copy");
     const { readdirSync, readFileSync } = await import("node:fs");

@@ -159,6 +159,33 @@ export const BREAKS = [
   },
   {
     of: "E2",
+    name: "somebody a call set aside is invited all the same",
+    want: "somebody a call set aside was invited",
+    edits: [[fn("messaging_refusal"), "if app.messaging_set_aside(v_talk, v_talk.contact_id) then", "if false then"]],
+    check: [FIND, "nobody invites them, and the owner is the one shown and invited"],
+  },
+  {
+    of: "E2",
+    name: "an invitation that waited goes to somebody a call set aside",
+    want: "an invitation reached somebody set aside",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "if app.messaging_set_aside(v_talk, v_talk.contact_id) then",
+        "if p_task is null and app.messaging_set_aside(v_talk, v_talk.contact_id) then",
+      ],
+    ],
+    check: [FIND, "an invitation that still waited is refused"],
+  },
+  {
+    of: "E2",
+    name: "the button is about whoever was found last, set aside or not",
+    want: "the button is about somebody set aside",
+    edits: [["src/modules/messaging/relation-store.ts", "coalesce(l.aside, false), s.locked", "s.locked"]],
+    check: [FIND, "and the owner's number shows them again: still not"],
+  },
+  {
+    of: "E2",
     name: "the page and the door of a lead read only what the keeper of a unit reads",
     want: "the page of a lead",
     edits: [["src/modules/messaging/relation-store.ts", "(select app.allowed('findOwnerOnZalo')) = 'company'", "false"]],
@@ -1020,6 +1047,13 @@ export const BREAKS = [
     want: "the press that opened the conversation sent what was begun",
     edits: [[`${UI}/second-press.ts`, "stray.current = isSecond && on !== null && on !== before.on;", "stray.current = false && before!.on === on;"]],
     check: [`${UI}/inbox-screen.test.tsx`, "sends nothing the person did not see"],
+  },
+  {
+    of: "E11",
+    name: "a message sent again by a press meant for another one",
+    want: "sent again by a press meant for another message",
+    edits: [[`${UI}/conversation-pane.tsx`, "if (!press.isAnswer()) return;", ""]],
+    check: [`${UI}/inbox-screen.test.tsx`, "moved by a message that comes in"],
   },
   {
     of: "E13",

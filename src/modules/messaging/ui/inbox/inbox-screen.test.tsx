@@ -16,6 +16,7 @@ import type { ConversationRow, ConversationView, EntryView, InboxView } from "..
 import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
+import { OWN_PRESS_MS } from "./own-press";
 
 const { address, told } = vi.hoisted(() => ({
   told: vi.fn(),
@@ -792,6 +793,7 @@ describe("one conversation, then another", () => {
       return went(2, "sending");
     };
     await open("/inbox/a");
+    await pass(OWN_PRESS_MS);
     await press(INBOX_COPY.resend);
     expect(asked("POST", "/conversations/t-a/messages").map((c) => c.body?.text)).toEqual([
       "Dạ còn ạ",
@@ -806,10 +808,33 @@ describe("one conversation, then another", () => {
     expect(screen.getAllByRole("button", { name: INBOX_COPY.resend })).toHaveLength(1);
   });
 
+  it("«Gửi lại» moved by a message that comes in: a press on its way there sends nothing", async () => {
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words } as Partial<Out>);
+    const two = [lost(1, "Tin một"), lost(2, "Tin hai")];
+    answers["GET /inbox/a"] = talk("a", { entries: two });
+    await open("/inbox/a");
+    const lower = () => screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+    const sent = () => calls.filter((c) => c.method === "POST" && c.path.endsWith("/messages"));
+    await pass(1_000);
+    answers["GET /inbox/a"] = talk("a", { entries: [...two, came(3, "Em ơi")] });
+    // Read every three seconds: it came a moment ago.
+    await pass(2_100);
+    expect(text(), "the scene: nothing came in").toContain("Em ơi");
+    fireEvent.click(lower());
+    await pass();
+    expect(sent(), "sent again by a press meant for another message").toEqual([]);
+    await pass(OWN_PRESS_MS);
+    fireEvent.click(lower());
+    await pass();
+    expect(sent()).toHaveLength(1);
+  });
+
   it("«Gửi lại» without an answer: nobody knows, and a press more is the same message", async () => {
     answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
     answers["POST /conversations/t-a/messages"] = 500;
     await open("/inbox/a");
+    await pass(OWN_PRESS_MS);
     await press(INBOX_COPY.resend);
     expect(told).toHaveBeenLastCalledWith({ message: INBOX_COPY.resentUnsure });
     await press(INBOX_COPY.resend);
