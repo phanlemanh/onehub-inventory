@@ -1,32 +1,26 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-giu-kin-chu-nha
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 320f64d97f4a2de04f26c2f22cf4e01316acc9da
+verified_commit: 16e8eaa320f396c4bd1ca11d9c0b8cbfebfd8521
 human_signoff:
 ---
 
 # Evidence Report: nap-tep-giu-kin-chu-nha
 
-còn 3 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+Vòng 5: chín phép đo và ba lệnh suite đều đạt, bước soát không còn mục nào trong hợp đồng. Chờ chủ kho ký ở Cổng Bằng chứng.
 
+Đọc trước khi ký:
 
-Vòng 4: chín phép đo và ba lệnh suite đều đạt. Chưa phải PASS, chờ người quyết.
-
-Bước soát còn ba mục nằm trong hợp đồng:
-
-- AC-1, mức vừa: «chủ đề nghị», «chủ đề xuất» viết có dấu bị đọc thành «chủ đề», nên cột như «Hotel chủ đề nghị» vẫn vào sàn.
-- AC-1, mức vừa: phép loại «ghi chú» khớp cả đuôi của «nghi», nên «Hotel de nghi owner» vẫn vào sàn.
-- AC-2, mức thấp: tiêu đề dạng tách dấu (NFD) có ký tự vô hình nằm trước dấu vẫn lọt.
-
-Ở hai mục AC-1, bước soát còn thấy giá trị trong ô của một số tên như vậy được gửi cho Claude.
-
-Ngoài ra có bốn mục mới ngoài hợp đồng (2 mức vừa, 2 mức thấp). Mười hai mục của các vòng trước được mang sang và không chấm lại. Đọc `review-findings.md` trước khi ký.
+- Có tám mục ngoài hợp đồng (4 mức vừa, 4 mức thấp) trong `review-findings.md`, chưa qua bác bỏ đối kháng.
+- Một mục liên quan thông tin chủ nhà: ontology và wiki mô tả «HSĐT của chủ» là bị bỏ, nhưng bước soát chạy mã thì cột ấy vẫn vào sàn.
+- Sáu mục nói bài đo canh hẹp hơn điều nó khai. Phép đo đạt không có nghĩa là các lớp ấy đã được đo hết.
+- Mục ngoài hợp đồng của bốn vòng trước không tự mang sang; đã đối chiếu lại bằng tay ở cuối `review-findings.md`: 22 mục, 17 đã sửa, 4 lặp lại ở vòng này, 1 còn mở và nằm trong danh sách chờ quyết.
 
 Hai điều về cách đọc bằng chứng:
 
@@ -48,112 +42,115 @@ Hai điều về cách đọc bằng chứng:
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-giu-kin-chu-nha-E1-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-E1-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
-    E1: 12/12 new cases passed
+    E1: 34/34 new cases passed
 
 - eval: E2
-  run_id: minted-nap-tep-giu-kin-chu-nha-E2-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-E2-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
     E2: 3/3 new cases passed
 
 - eval: E3
-  run_id: minted-nap-tep-giu-kin-chu-nha-E3-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-E3-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
-    E3: 3/3 new cases passed
+    E3: 4/4 new cases passed
 
 - eval: E4
-  run_id: minted-nap-tep-giu-kin-chu-nha-E4-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-E4-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
-    Tests  13 passed (13)
+    E4: 3/3 cases passed in tests/nhap-tep-ghep-cot-dap-an.test.ts
 
 - eval: E5
-  run_id: minted-nap-tep-giu-kin-chu-nha-E5-r4
+  run_id: E5-76348
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
     E5: 4/4 new cases passed
 
 - eval: E6
-  run_id: minted-nap-tep-giu-kin-chu-nha-E6-r4
+  run_id: E6-82657
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
     E6: 3/3 new cases passed
 
 - eval: E7
-  run_id: minted-nap-tep-giu-kin-chu-nha-E7-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-E7-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
     E7: 2/2 new cases passed
 
 - eval: E8
-  run_id: minted-nap-tep-giu-kin-chu-nha-E8-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-E8-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
     E8: 5/5 new cases passed
 
 - eval: E9
-  run_id: E9-58437
+  run_id: minted-nap-tep-giu-kin-chu-nha-E9-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
   output: |
     E9: 8/8 cases passed in tests/nap-tep-ai-ro-ri.test.ts
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-giu-kin-chu-nha-SUITE-make_check-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-SUITE-make_check-r5
   exit_code: 0
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
 
 - cmd: npm run build
-  run_id: minted-nap-tep-giu-kin-chu-nha-SUITE-build-r4
+  run_id: minted-nap-tep-giu-kin-chu-nha-SUITE-build-r5
   exit_code: 0
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-giu-kin-chu-nha-SUITE-DATABASE_URL_make_e2e-r4
+  run_id: r5-l12-1-20261226000121
   exit_code: 0
-  verified_at: 2026-12-25T11:45:16Z
+  verified_at: 2026-12-26T00:01:21Z
 
 ## Known limits
 
-Các giới hạn đã khai của hàng nằm ở `_acceptance/nap-tep-giu-kin-chu-nha/gioi-han.md`, khoá bằng mã băm ghi trong hợp đồng; thêm hay sửa một dòng thì phải hỏi lại chủ kho. Theo bước soát, ba mục trong hợp đồng ở trên chưa được kê là giới hạn.
+Các giới hạn đã khai của hàng nằm ở `_acceptance/nap-tep-giu-kin-chu-nha/gioi-han.md`, khoá bằng mã băm ghi trong hợp đồng; thêm hay sửa một dòng thì phải hỏi lại chủ kho. Những điểm người ký cần biết:
 
-Chủ kho đã miễn lời hứa chặn cột chỉ gồm chữ chỉ người dưới tên dự án không có đuôi «tel», như «Stella · Người bán», «Stella · Bên A» (d-20261225T105756Z-44). Cột ấy có thể mang tên chủ nhà và người trong sàn đọc được.
+- Một số cách viết vẫn đưa cột có thể mang tên hay số của chủ nhà vào sàn, người trong sàn đọc được. Ví dụ «Stella · Người bán», «Hotel de nghi chu», «Hotel chủ đề nghị».
+- Một số cột thường vẫn bị bỏ, người nạp phải đổi tên cột rồi nạp lại. Ví dụ «Montela · Ghi chú», «Viettel».
+- AC-8 trừ các cách viết trong danh sách giới hạn (d-20261225T235221Z-58). Cột ấy gửi Claude vài ô mẫu đã qua phép che, và phép che chưa che con số từ 8 chữ số trở xuống. Theo hợp đồng, AI chưa bật cho tới khi hàng sửa việc này xong.
+- Khi nhận vòng 4, chủ kho có điều kiện: chưa sàn nào nạp tệp thật trên bản chính thức cho tới khi hàng cột lạ cũng lên (d-20261225T134808Z-50).
 
 ## Ngoài hợp đồng
 
-Bốn mục mới của vòng 4 và mười hai mục mang sang từ các vòng trước chờ người quyết ở Gate 2, ghi ở `review-findings.md`. Mục mang nhãn vòng cũ là lời của vòng ấy và chưa được chấm lại. Mã đã đổi sau các vòng ấy, nên đừng đọc chúng như hiện trạng.
+Tám mục của vòng 5 và một mục còn mở của vòng 3 chờ người quyết ở Gate 2, ghi ở `review-findings.md`: bảy mục đề xuất ghi thành hạn chế đã biết, hai mục đề xuất không sửa.
 
 ## Analyst
 
@@ -161,15 +158,15 @@ none — không eval nào được ghi nhận xanh trên cả HEAD lẫn baselin
 
 ### Baseline khong do
 
-- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E6: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E7: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E8: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E9: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 2493d1062fa261710a44abfdd6264bdae51e3e0c — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E6: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E7: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E8: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E9: bo qua baseline: tep _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9796466ff4d15a91659b57c9bf2a41ba2c12492e — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -183,4 +180,6 @@ Round 2: chín eval và ba lệnh suite đều đạt, bước soát không còn
 
 Round 3: chín eval và ba lệnh suite đều đạt; bước soát còn một mục trong hợp đồng (AC-1, mức vừa): tên dự án ở ô gộp quá dài làm cột chủ nhà bên dưới vào sàn; PENDING-JUDGMENT. Chủ kho chọn sửa rồi chấm vòng 4, vượt trần ba vòng (d-20261225T105756Z-43).
 
-Round 4: chín eval và ba lệnh suite đều đạt; bước soát còn ba mục trong hợp đồng (hai mục AC-1 mức vừa, một mục AC-2 mức thấp); PENDING-JUDGMENT. Vòng này đã vượt trần, nên muốn chấm thêm phải có lời của chủ kho.
+Round 4: chín eval và ba lệnh suite đều đạt; bước soát còn ba mục trong hợp đồng (hai mục AC-1 mức vừa, một mục AC-2 mức thấp); PENDING-JUDGMENT. Chủ kho lúc đầu nhận, đưa các cách viết còn lọt vào danh sách giới hạn (d-20261225T134808Z-49); sau khi biết thêm ca mất cột dưới ô gộp thì chọn sửa rồi chấm vòng 5 (d-20261225T143155Z-51).
+
+Round 5: chín eval và ba lệnh suite đều đạt, bước soát không còn mục trong hợp đồng; tám mục ngoài hợp đồng; máy chấm PASS. Chờ chủ kho ký.
