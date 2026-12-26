@@ -149,3 +149,18 @@ Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng 
 - Hàng 3i và DT-11 đang sửa vùng bảng, kiểu cột và «…» của dòng: hàng này đứng trên cả hai và không sửa kiểu cột chung.
 - AC-12 sửa vùng bảng dùng chung. Hồ sơ đã ký phải ghim lại sau khi gộp: 174 vì các tệp màn chắc chắn chạm, thêm 4 vì vùng bảng. Gom vào đúng một lượt ghim lúc hàng ở đầu lượt gộp, không ghim giữa chừng.
 - Không dựng trước khi ZL-2 gộp. Một migration mới, số do giám sát cấp (đang giữ 073); đổi số thì đổi `paths` của các phép đo cùng lúc.
+
+### Giới hạn đã biết của AC-2, khai trước vòng chấm một (26/12)
+
+Câu hứa «kết quả của số cũ không bao giờ hiện dưới số mới» giữ nguyên chữ và **chưa đạt trọn**. Sáu chỗ dưới đây đã biết; thẻ Cổng Bằng chứng trình từng chỗ cho chủ kho
+chọn. Ở mọi chỗ, máy chủ từ chối lời mời tới người của số cũ hay của tài khoản cũ.
+
+1. Nhóm «Số khác» của Hộp thư: chủ nhà có hai số, một số vừa đổi. Phải sửa máy chủ, đề nghị ZL-3.
+2. Cuộc đã có tin trong Hộp thư, số đổi thêm lần nữa sau khi đã tìm: máy chủ không gửi dấu hiệu nào khác cho màn. Đề nghị ZL-3.
+3. Số mới trùng ba số cuối với số cũ: người của số cũ còn trên màn trong lúc chờ máy chủ của sàn trả lời, rồi mất.
+4. Số đổi đúng lúc đang tìm, với chủ nhà mới về tay sau khi trang đã mở.
+5. Số đổi hai lần mà lần hỏi ở giữa máy chủ không trả lời.
+6. Sàn đổi tài khoản Zalo khi trang đang mở sẵn: điều đã biết bằng tài khoản cũ còn tới khi tải lại trang hay tìm lại.
+
+Ngoài câu hứa, có từ trước hàng này: đóng rồi mở lại đúng một căn thì trang không đọc lại chủ nhà, nên màn còn số cũ cùng người của số cũ. Đường «số đổi trước lần mở hồ sơ đầu tiên»
+và «số đã đổi» trong Hộp thư mới có bài với máy chủ giả.
