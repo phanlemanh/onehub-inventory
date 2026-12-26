@@ -13,6 +13,7 @@ const INBOX = "src/modules/messaging/ui/inbox/inbox-screen.tsx";
 const GREETING = "src/modules/messaging/ui/person/greeting-box.tsx";
 /** The drawer of Today (row ZL-5) has the box of the inbox, outside the inbox. */
 const ASK = "src/modules/messaging/ui/ask/ask-panel.tsx";
+const ASK_FOLDER = "src/modules/messaging/ui/ask/";
 const LAYOUT = "src/app/(app)/layout.tsx";
 /** The end of the address of a door that sends to somebody. */
 const DOOR = /(^|\/)(invitations|messages)$/;
@@ -166,6 +167,16 @@ describe("what sends to somebody outside is marked", () => {
   });
   it("the lock listens in the frame of every internal screen", () => {
     expect(files.get(LAYOUT)).toContain("<SecondPress />");
+  });
+  // Rows ZL-5 and ZL-6: the drawer of Today draws the box of the inbox a second time, outside the frame of the inbox.
+  it("goes red when the drawer of Today loses the mark", () => {
+    const drawer = [...files].filter(
+      ([file, text]) => file.startsWith(ASK_FOLDER) && text.includes(MARK),
+    );
+    expect(drawer, "nothing in the drawer of Today carries the mark").not.toEqual([]);
+    const without = new Map(files);
+    for (const [file, text] of drawer) without.set(file, text.replaceAll(` ${MARK}`, ""));
+    expect(buttons(without).bare).toContain("src/modules/messaging/ui/inbox/write-box.tsx");
   });
   it.each([
     ["the greeting loses the mark", GREETING, (t: string) => t.replace(` ${MARK}`, ""), [GREETING]],

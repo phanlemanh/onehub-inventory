@@ -11,10 +11,14 @@ import {
   callsOf,
   desk,
   type Desk,
+  due,
   LOOKED_MS,
   nothingOffered,
   offer,
+  offeredToday,
   onPress,
+  openAsk,
+  openToday,
   press,
   pressBody,
   RECORD,
@@ -24,6 +28,7 @@ import {
   seller,
   turn,
   ty,
+  workOf,
 } from "./goi-y-tra-loi-san";
 import { button } from "./zalo-san";
 
@@ -99,6 +104,39 @@ scene("E8 · sáu loại người không giữ căn", 600_000, async (page, w, b
 
   await openInbox(pages.D, a);
   await expect(offer(pages.D)).toContainText("Máy đoán", { timeout: LOOKED_MS });
+  await press(pages.D, RECORD).click();
+  await says(pages.D, /Đã ghi cho S1\.01-0905: /);
+  expect(await callsOf(w, a.listing)).toHaveLength(1);
+});
+
+scene("E8 · ở Hôm nay chỉ người giữ căn thấy gợi ý", 600_000, async (page, w, browser) => {
+  const { D, E, F, G, Q, K } = w;
+  const a = await seller(w, 1, "S1.01-0905");
+  // E keeps another unit of the same owner: the row is theirs, and the words are about a unit of D.
+  const ofE = await w.unit(E, "S2.05-1508", [a.contactId], { price: ty(5) });
+  await due(w);
+  lowers(w);
+  const id = await said(w, a, "Căn S1.01-0905 để 4 tỷ 1 nhé em");
+  const pages = await pagesOf(browser, page, { D, E, F, G, Q, K });
+  await give(pages.G, w, id, F.id);
+  // Read first, so that there is something to be shown to whoever should not see it.
+  await openToday(pages.D);
+  await offeredToday(pages.D, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "keeper is shown nothing on Today");
+
+  for (const who of ["E", "F", "G", "Q", "K"] as const) {
+    const theirs = pages[who];
+    await openToday(theirs);
+    await expect(workOf(theirs, a), `the row of another keeper: ${who}`).toHaveCount(0);
+    if (who === "E") {
+      await openAsk(theirs, { listing: ofE });
+      await expect(entryOf(theirs, "để 4 tỷ 1")).toBeVisible({ timeout: LOOKED_MS });
+    }
+    await nothingOffered(theirs, w, `suggested to a non-keeper: ${who}`);
+    await expect(theirs.locator("body"), who).not.toContainText("Máy đoán");
+    const { text } = await door(theirs, "GET", `/asks/${a.listing}?owner=${a.contactId}`);
+    expect(text, `another keeper's listing leaked to ${who}`).not.toContain(a.code);
+  }
+  expect(await callsOf(w, a.listing), "recorded without a press").toEqual([]);
   await press(pages.D, RECORD).click();
   await says(pages.D, /Đã ghi cho S1\.01-0905: /);
   expect(await callsOf(w, a.listing)).toHaveLength(1);
