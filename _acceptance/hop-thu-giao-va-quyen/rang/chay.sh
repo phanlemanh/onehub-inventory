@@ -8,10 +8,10 @@ cd "$(dirname "$0")/../../.."
 # while this script or a child of it lives. A database given in the environment is one for all: then they all wait.
 postgres_of() {
   case "$1" in
-    E13 | E10 | E9) echo "zl3b 5721" ;;
-    E6 | E3 | E1) echo "zl3c 5722" ;;
-    E5 | E11 | E4) echo "zl3d 5723" ;;
-    *) echo "zl3 5598" ;; # E2, E7 and E8: alone, one after the other
+    E2 | E13 | E9) echo "zl3b 5721" ;;
+    E10 | E6 | E4) echo "zl3c 5722" ;;
+    E3 | E5 | E11 | E1) echo "zl3d 5723" ;;
+    *) echo "zl3 5598" ;; # E7, the longest, and E8, which runs after every other one
   esac
 }
 read -r lane port <<<"$(postgres_of "${1:-}")"
