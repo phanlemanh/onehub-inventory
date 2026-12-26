@@ -97,7 +97,7 @@ màn nào. Người nạp tệp thấy cùng các bước như hôm nay, ở m�
 Che thêm mà có ích cho Claude: khoảng số không đơn vị («1500-2000», cùng hình với «3825-0012»), mã căn không có chữ cái đầu («1.12.0905»)
 hay có nhóm ba chữ số («S101-1205»), và tên cột có số đứng ngay trước tháng («Giá T1 10/2026»). Một cột giá tròn nghìn
 có lẫn một ô ghi chú kiểu «Đợt II 10/2026» thì không gửi giá nào làm ví dụ, vì chữ số La Mã được đếm là số 1; một ô giá lẻ như
-«22000000.5» cũng vậy. Tệp mẫu không có ô hay tên cột nào như vậy: 0 trên 1.307 tên cột đổi.
+«22000000.5» cũng vậy. Ô như «Block I tầng 12 căn 05 08» và tên cột như «Lô O 12.05.08» đếm đủ bảy chữ số nên bị che. Tệp mẫu không có ô hay tên cột nào như vậy: 0 trên 1.307 tên cột đổi.
 
 ## Out of scope
 
