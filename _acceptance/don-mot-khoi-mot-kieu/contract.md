@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 design_doc: _acceptance/don-mot-khoi-mot-kieu/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-24
@@ -131,3 +131,10 @@ Không đổi quyền hay đường vào của vai nào.
 - Hồ sơ đã ký phải đo lại, thứ tự với các hàng khác: mục «Thứ tự và đo lại» của design.md.
 - Hàng mới NQ-F chỉ ghi vào lộ trình sau khi chủ kho duyệt. Bộ canh của NQ-B đòi ghi chú NQ-C nêu đủ 8 chỗ nợ, nên chữ về bàn phím Chủ nhà vẫn ở lại.
 - Đường nền đo sau khi 3i và NQ-B vào nhánh chính, trước khi viết mã (giám sát xếp 24/12).
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-27:
+  - AC-5: Ở Căn chờ khớp, bấm nút quay lại của trình duyệt thì mất bộ lọc «Tình trạng», tải lại trang cũng không lấy lại được; không mất dữ liệu.
+  - Ngoài-1: Trang quy ước cho người dựng màn chưa ghi nút chọn một và nút lọc theo tình trạng là kiểu chung.
+  - Ngoài-2: Phép so bố cục báo đạt mà không đo tệp nào của Nạp tệp; bố cục màn ấy lệch thì phép này không báo.
+  - Ngoài-3: Ca «chế độ gọi» ở khổ 1440 không thể thấy một lần lưu ngoài ý muốn.
+  - Ngoài-4: Tìm căn, chọn toà, lọc trạng thái và mở góc nhìn đã lưu chưa được đo riêng trên trang thật về việc giữ chữ đang nhập.
+  - Ngoài-5: Phép canh «không có gì bị lưu khi rời màn» chưa có ca chứng minh nó thấy được một lần lưu thật.
