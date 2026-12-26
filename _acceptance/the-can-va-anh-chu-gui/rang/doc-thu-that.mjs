@@ -2,7 +2,7 @@
 // E10: reads the owner's trial with the real chat app (evidence/thu-that.jsonl), then turns each rule red on a copy in memory. Every
 // step in its order and from its own source, the card sent once, nothing beyond the seven fields, only the photo hosts the product
 // knows, and no file the trial went through changed since its commit. A photo over 5 MB can only be tried where the product is
-// deployed: either it was, or the report says it was not. That a photo still opens a day later is another record, of the five
+// deployed: either it was, or this prints that it was not, for the card. That a photo still opens a day later is another record, of the five
 // photos of 25/12 (the owner's word of 26/12, decisions.jsonl d-20261226T010840Z-79): measured once, outside the inbox.
 // tests/the-can-anh-thu-that.test.ts holds the same rules on a made-up trial, so they are measured before there is a real one.
 import { execFileSync } from "node:child_process";
@@ -155,6 +155,10 @@ export const LARGE = [
   ["large-photo-added", "service of record"],
 ];
 export const NOT_TRIED = "ảnh trên 5 MB trên bản thử: chưa đo";
+const onStaging = (lines) =>
+  lines.filter((l) => LARGE_STEPS.includes(l.step) && l.env === "staging");
+/** What E10 prints of it while nothing of it was tried on staging. */
+const declared = (lines) => (onStaging(lines ?? []).length === 0 ? [NOT_TRIED] : []);
 export const ENVS = ["local", "staging"];
 export const HOSTS = ["zadn.vn", "zdn.vn"];
 const FIELDS = ["step", "at", "source", "host", "count", "env", "commit"];
@@ -270,8 +274,11 @@ export function dayBreaks(lines) {
   ];
 }
 
-/** What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit. */
-export function problems(lines, changed, report) {
+/**
+ * What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit, `printed` what E10 says
+ * beside it.
+ */
+export function problems(lines, changed, printed) {
   const out = shapes(lines);
   const main = lines.filter(({ step }) => !LARGE_STEPS.includes(step));
   for (const [step, source, counts] of STEPS) {
@@ -301,7 +308,8 @@ export function problems(lines, changed, report) {
       (l) => l.step === step && l.source === source && l.env === "staging" && l.count === 1,
     ),
   );
-  if (!large.every(Boolean) && !report.includes(NOT_TRIED))
+  // Half a try is no declaration's to excuse.
+  if (!large.every(Boolean) && (onStaging(lines).length > 0 || !printed.includes(NOT_TRIED)))
     out.push("large photo neither tried nor declared");
 
   for (const commit of new Set(lines.map((line) => line.commit)))
@@ -309,7 +317,7 @@ export function problems(lines, changed, report) {
   return out;
 }
 
-/** Every rule broken once on a copy of a good trial with the large photo: `[name, copy, changed, report, what must be said]`. */
+/** Every rule broken once on a copy of a good trial with the large photo: `[name, copy, changed, printed, what must be said]`. */
 export function breaks(lines) {
   const none = () => [];
   const index = (step) => lines.findIndex((line) => line.step === step);
@@ -446,29 +454,26 @@ const read = (path) =>
     .filter(Boolean)
     .map((line) => JSON.parse(line));
 
-function main() {
-  const day = existsSync(DAY_FILE) ? read(DAY_FILE) : [];
+/** One run of E10 on the two records: what it prints, what is wrong, how it ends. `declare` is given by the tests alone. */
+export function runOf(day, lines, changed, declare = declared) {
   const gone = dayProblems(day);
-  if (gone.length) {
-    console.error(gone.join("\n"));
-    process.exit(1);
-  }
-  console.log(`${OUTSIDE} (${day.at(-1).commit})`);
-  if (!existsSync(file)) {
-    console.error(
-      "missing step: no trial yet, evidence/thu-that.jsonl is not there (by the owner)",
-    );
-    process.exit(1);
-  }
-  const lines = read(file);
-  const report = resolve(record, "evidence-report.md");
-  const said = existsSync(report) ? readFileSync(report, "utf8") : "";
-  const found = problems(lines, against, said);
-  if (found.length) {
-    console.error(found.join("\n"));
-    process.exit(1);
-  }
-  console.log(`the trial is whole: ${lines.map(({ step }) => step).join(", ")}`);
+  if (gone.length) return { code: 1, printed: [], wrong: gone };
+  const printed = [`${OUTSIDE} (${day.at(-1).commit})`, ...declare(lines)];
+  const wrong = lines
+    ? problems(lines, changed, printed.join("\n"))
+    : ["missing step: no trial yet, evidence/thu-that.jsonl is not there (by the owner)"];
+  if (wrong.length === 0)
+    printed.push(`the trial is whole: ${lines.map(({ step }) => step).join(", ")}`);
+  return { code: wrong.length ? 1 : 0, printed, wrong };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { code, printed, wrong } = runOf(
+    existsSync(DAY_FILE) ? read(DAY_FILE) : [],
+    existsSync(file) ? read(file) : null,
+    against,
+  );
+  if (printed.length) console.log(printed.join("\n"));
+  if (wrong.length) console.error(wrong.join("\n"));
+  process.exit(code);
+}

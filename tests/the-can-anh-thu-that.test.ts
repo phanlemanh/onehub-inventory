@@ -27,6 +27,7 @@ const {
   OUTSIDE,
   PATHS,
   problems,
+  runOf,
   STEPS,
 } = reader as {
   against: (commit: string, at?: string) => string[];
@@ -43,7 +44,13 @@ const {
   HOSTS: string[];
   LARGE: [string, string][];
   NOT_TRIED: string;
-  problems: (lines: Line[], changed: () => string[], report: string) => string[];
+  problems: (lines: Line[], changed: () => string[], printed: string) => string[];
+  runOf: (
+    day: Line[],
+    lines: Line[] | null,
+    changed: () => string[],
+    declare?: (lines: Line[] | null) => string[],
+  ) => { code: number; printed: string[]; wrong: string[] };
   STEPS: [string, string, number[]][];
 };
 const none = () => [];
@@ -67,10 +74,9 @@ const onStaging = (): Line[] => [
 ];
 
 describe("the trial with the real chat app", () => {
-  it("passes whole: with the large photo on staging, and with a report that says it was not tried", () => {
+  it("passes whole: with the large photo on staging, and with the words that it was not tried", () => {
     expect(problems(onStaging(), none, "")).toEqual([]);
-    for (const ofThree of [0, 1])
-      expect(problems(trial(ofThree), none, `Giới hạn: ${NOT_TRIED}.`)).toEqual([]);
+    for (const ofThree of [0, 1]) expect(problems(trial(ofThree), none, NOT_TRIED)).toEqual([]);
   });
 
   it("names the eight steps of the one sitting the owner approved, in their order and from their source", () => {
@@ -125,6 +131,40 @@ describe("the five photos a day later", () => {
 
   it.each(dayBreaks(real))("is refused: %s", (_, copy, want) => {
     expect(dayProblems(copy).join("\n"), want).toContain(want);
+  });
+});
+
+// The owner chose to try a photo over 5 MB after the merge: until then E10 says so by itself, for the card to carry.
+describe("what E10 prints of the photo over 5 MB", () => {
+  const day = readFileSync(DAY_FILE, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((text) => JSON.parse(text) as Line);
+  const half = (step: string) =>
+    onStaging().filter((l) => l["step"] !== step || l["env"] !== "staging");
+  const refused = "large photo neither tried nor declared";
+
+  it("not tried on staging: it says so, and passes; no trial at all: it says so, and does not pass", () => {
+    expect(runOf(day, trial(), none)).toMatchObject({ code: 0, wrong: [] });
+    expect(runOf(day, trial(), none).printed).toContain(NOT_TRIED);
+    expect(runOf(day, null, none).code).toBe(1);
+    expect(runOf(day, null, none).printed).toContain(NOT_TRIED);
+  });
+  it("tried on staging: it does not say it was not", () => {
+    expect(runOf(day, onStaging(), none)).toMatchObject({ code: 0, wrong: [] });
+    expect(runOf(day, onStaging(), none).printed.join()).not.toContain(NOT_TRIED);
+  });
+  it("not tried, and it kept silent: refused", () => {
+    const silent = runOf(day, trial(), none, () => []);
+    expect(silent).toMatchObject({ code: 1, wrong: [refused] });
+  });
+  it.each(LARGE.map(([step]) => step))("half a try, without %s: refused, said or not", (step) => {
+    for (const declare of [undefined, () => [], () => [NOT_TRIED]])
+      expect(runOf(day, half(step), none, declare)).toMatchObject({ code: 1, wrong: [refused] });
+  });
+  it("tried, and it did not come out: refused", () => {
+    const lost = onStaging().map((l) => (l["env"] === "staging" ? { ...l, count: 0 } : l));
+    expect(runOf(day, lost, none)).toMatchObject({ code: 1, wrong: [refused] });
   });
 });
 
