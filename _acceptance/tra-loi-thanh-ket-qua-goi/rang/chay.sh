@@ -78,7 +78,7 @@ case "${1:-}" in
   # du-cho.mjs stands last: what still waits for another row does not keep the breaks from running.
   E1)
     xanh don_vi $T-chan.test.ts $T-loat.test.ts
-    xanh db bang doc
+    xanh db bang doc ngan
     xanh man hop-thu
     xanh man hom-nay
     do_ pha E1
@@ -99,6 +99,7 @@ case "${1:-}" in
     ;;
   E4)
     xanh don_vi tests/zalo-khong-gui.test.ts
+    xanh don_vi $T-ngan.test.tsx
     xanh db ghi
     xanh man ghi
     xanh man hom-nay
