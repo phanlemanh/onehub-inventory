@@ -1,7 +1,7 @@
 "use client";
 // The second press of a double click or a double tap belongs to what the first one landed on (row ZL-3). What the first one
 // opened, closed or put away can leave another button under the finger: a row of the list opens a conversation, and «Gửi»
-// comes up where the row was; the search is closed by pressing beside it, and «Gửi lời mời» was behind it. It sees two
+// comes up where the row was; the search is closed by pressing beside it, and the button of an invitation was behind it. It sees two
 // presses close together in time and place; a button that comes up long after the press is `own-press.ts`.
 // The first one is heard anywhere on the page, for it may land on what no screen holds: the search, a menu, a notice. The
 // second is dropped only inside `data-sends-out`, which goes around every button that sends something to somebody outside the
