@@ -51,11 +51,13 @@ type Place = "the call mode" | "the result sheet";
 const PLACES: Place[] = ["the call mode", "the result sheet"];
 const q = <T extends Element = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
-/** What stands where «Lưu» was pressed; in the sheet the button that confirms a price comes up there. */
+/** What stands where «Lưu» was pressed: in the sheet the button that confirms a price, or the save under way. */
 const button = (place: Place) =>
   place === "the call mode"
     ? q("[data-slot=call-save]")
-    : screen.getByRole("button", { name: (name) => name === C.save || name === C.confirmPrice });
+    : screen.getByRole("button", {
+        name: (name) => [C.save, C.confirmPrice, C.busy].some((words) => words === name),
+      });
 const priceBox = () =>
   q<HTMLInputElement>('[data-call-field="price"], [data-slot=call-result] input');
 const says = () => q("[data-slot=call-problem], [data-slot=call-failed]")?.textContent ?? "";
@@ -251,6 +253,67 @@ describe("once something typed took the sentence away, the next press is a new o
     expect(says()).toBe("");
     await point(place, 1);
     expect(sent, "a press after a new price was held back").toBe(2);
+  });
+});
+
+describe("pressed twice at once, a save is written once", () => {
+  /** A price is typed and nothing has gone wrong yet; `slow`: the answer comes after the second press. */
+  async function ready(place: Place, slow: boolean) {
+    const door: ListingSaveDoor = {
+      save: () => {
+        sent += 1;
+        return slow ? new Promise(() => {}) : Promise.resolve({ kind: "conflict" });
+      },
+    };
+    render(
+      <SessionRoles roles={["ListAgent"]}>
+        {place === "the call mode" ? (
+          <CallMode
+            listing={listing(4)}
+            unitName="[Toà] · A-01"
+            w={w}
+            many={false}
+            door={door}
+            readsHistory={false}
+          />
+        ) : (
+          <CallResultPanel
+            listing={listing(4)}
+            unitName="[Toà] · A-01"
+            words={w}
+            door={door}
+            open
+            onClose={() => {}}
+            onDone={() => {}}
+          />
+        )}
+      </SessionRoles>,
+    );
+    await act(async () => {});
+    await act1(() => void fireEvent.click(q('[data-call-choice="lower"]')));
+    await act1(() => void fireEvent.change(priceBox(), { target: { value: "2,9 tỷ" } }));
+  }
+  const retype = (price: string) =>
+    act1(() => void fireEvent.change(priceBox(), { target: { value: price } }));
+  const ways = PLACES.flatMap((place) =>
+    [true, false].flatMap((slow) => [true, false].map((mouse) => ({ place, slow, mouse }))),
+  );
+
+  it.each(ways)("$place, nothing typed again (slow $slow, mouse $mouse)", async (way) => {
+    await ready(way.place, way.slow);
+    await twice(way.place, way.mouse);
+    expect(sent, "a double press wrote the call twice").toBe(1);
+  });
+
+  it.each(ways)("$place, after another price (slow $slow, mouse $mouse)", async (way) => {
+    await ready(way.place, way.slow);
+    // The question about a far price is up, then a new price takes it away: the pause is over, the double press is not.
+    await retype("1 tỷ");
+    await point(way.place, 1);
+    expect(sent).toBe(0);
+    await retype("2,8 tỷ");
+    await twice(way.place, way.mouse);
+    expect(sent, "a double press after a new price wrote the call twice").toBe(1);
   });
 });
 

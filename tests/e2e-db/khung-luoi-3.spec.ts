@@ -485,7 +485,7 @@ const CASES: readonly BusyCase[] = [
       const confirm = panel.getByRole("button", { name: CALL_COPY.confirmPrice });
       await expect(confirm).toBeVisible();
       // A press right after the question came up is not its answer (row NQ-C): this one is made after reading it.
-      await page.waitForTimeout(OWN_PRESS_MS + 50);
+      await page.waitForTimeout(OWN_PRESS_MS);
       return confirm;
     },
   },

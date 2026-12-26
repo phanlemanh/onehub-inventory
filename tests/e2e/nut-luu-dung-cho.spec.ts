@@ -127,7 +127,7 @@ test.describe("nut-luu-dung-cho", () => {
       };
       // A press right after something to read came up is not taken: this one is made after reading it.
       const press = async () => {
-        await page.waitForTimeout(OWN_PRESS_MS + 50);
+        await page.waitForTimeout(OWN_PRESS_MS);
         await page.locator(`${SHEET} button`).last().click();
       };
 
@@ -190,18 +190,16 @@ test.describe("nut-luu-dung-cho", () => {
     };
     let far = 1;
     for (const [way, go] of Object.entries(ways)) {
-      // Another price takes the question of the one before away.
+      // Another price takes the question of the one before away, and its pause with it: the next press is a new one.
       await price.fill(`1,${far++} tỷ`);
       await expect(asked).toHaveCount(0);
-      // The question of the way before holds presses back for a moment more.
-      await page.waitForTimeout(OWN_PRESS_MS + 100);
       await save.focus();
       await go();
       expect(saves, `${way}: one press asked and answered`).toBe(0);
       await expect(asked, `${way}: nothing was asked`).toBeVisible();
     }
     // Control: a press of its own, made after reading, is taken.
-    await page.waitForTimeout(OWN_PRESS_MS + 100);
+    await page.waitForTimeout(OWN_PRESS_MS);
     await save.focus();
     await key("Space");
     await expect.poll(() => saves, { message: "a press of its own was held back" }).toBe(1);
