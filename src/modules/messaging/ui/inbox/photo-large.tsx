@@ -3,13 +3,11 @@
 // One photo of a group, large (row ZL-7, AC-4 and AC-5): the way to put a single one into a unit, for a group with one that
 // should stay out, like a picture of papers.
 import { ChevronLeftIcon, ChevronRightIcon, CircleAlertIcon } from "lucide-react";
-import type { KeyboardEvent } from "react";
 
-import { CornerClose } from "@/components/candidate/corner-close";
+import { PictureWaiting } from "@/components/candidate/pane-state";
+import { PictureDialog } from "@/components/candidate/picture-dialog";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 
 import { marksOf, type PhotoLine } from "../../photo-groups";
 import { PHOTO_WORDS, problemSentence } from "./photo-copy";
@@ -45,28 +43,16 @@ export function PhotoLarge({
     lines.findIndex((line) => line.id === id),
   );
   const step = (by: number) => onMove(lines[(at + by + lines.length) % lines.length]!.id);
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    // A key pressed in the menu of units comes here too, though the menu does not stand inside.
-    if (!event.currentTarget.contains(event.target as Node)) return;
-    if (event.key === "ArrowLeft") step(-1);
-    if (event.key === "ArrowRight") step(1);
-  };
   return (
-    <Dialog open={open} onOpenChange={(now) => now || onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        // eslint-disable-next-line shadcn/no-restyle -- a picture needs the width the owner approved for it (row ZL-7); the supplier's dialog is as wide as a form
-        className="sm:max-w-2xl"
-        onKeyDown={onKeyDown}
-        finalFocus={focusAfter}
-      >
-        <DialogHeader>
-          <DialogTitle>{PHOTO_WORDS.name(at, lines.length, lines[at]!.wroteAt)}</DialogTitle>
-        </DialogHeader>
-        <One key={lines[at]!.id} {...photo} line={lines[at]!} step={step} />
-        <CornerClose of="dialog" />
-      </DialogContent>
-    </Dialog>
+    <PictureDialog
+      open={open}
+      onClose={onClose}
+      title={PHOTO_WORDS.name(at, lines.length, lines[at]!.wroteAt)}
+      onStep={step}
+      focusAfter={focusAfter}
+    >
+      <One key={lines[at]!.id} {...photo} line={lines[at]!} step={step} />
+    </PictureDialog>
   );
 }
 
@@ -109,9 +95,7 @@ function One({
             className="max-h-full max-w-full object-contain"
           />
         ) : (
-          <span className="grid size-full">
-            <Skeleton />
-          </span>
+          <PictureWaiting />
         )}
       </div>
       <InUnits marks={marksOf([line])} of={1} />

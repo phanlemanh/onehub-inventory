@@ -71,6 +71,15 @@ export function PaneWaiting({ rows = 6 }: { rows?: number }) {
   );
 }
 
+/** A picture on its way: its whole place, in the shape the screen gives that place (row ZL-7). */
+export function PictureWaiting() {
+  return (
+    <span className="grid size-full">
+      <Skeleton />
+    </span>
+  );
+}
+
 /** Something is being done right now, said in words beside the turning mark. */
 export function Working({ children }: { children: ReactNode }) {
   return (

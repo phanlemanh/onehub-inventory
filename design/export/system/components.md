@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 1ca9c7bc07d6. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at f6549f6c34b6. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
@@ -24,11 +24,13 @@ Written from the design ledgers at 1ca9c7bc07d6. Do not change it here: change a
 - **PaneSheet** (organism), `src/components/candidate/pane-sheet.tsx`: open, onOpenChange, title, about
 - **PaneState** (molecule), `src/components/candidate/pane-state.tsx`: icon, title, action
 - **PaneWaiting** (molecule), `src/components/candidate/pane-state.tsx`: rows
+- **PictureWaiting** (molecule), `src/components/candidate/pane-state.tsx`
 - **Working** (molecule), `src/components/candidate/pane-state.tsx`
 - **PastePreviewBody** (organism), `src/components/candidate/paste-preview.tsx`: changes, skipped, wrong, picked, setPicked, busy
 - **PastePreview** (organism), `src/components/candidate/paste-preview.tsx`: open, title, changes, skipped, wrong, same, busy, onApply, onClose
 - **OutsidePhoneToolbar** (organism), `src/components/candidate/phone-list.tsx`
 - **PhoneList** (organism), `src/components/candidate/phone-list.tsx`: list, data, columns, column, options, strip, filterCount, count, group, more, rowAction, sort, onOpen, noMatch
+- **PictureDialog** (organism), `src/components/candidate/picture-dialog.tsx`: open, onClose, title, onStep, focusAfter
 - **RecordField** (organism), `src/components/candidate/record-field.tsx`: label, mode, field, htmlFor, readOnly, optional, missing, error
 - **RecordFooter** (organism), `src/components/candidate/record-panel.tsx`
 - **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`

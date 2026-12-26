@@ -52,11 +52,11 @@ Mỗi trạng thái riêng của hàng này trong bảng của `design.md` có m
 | Bubble | trong-kho | | | | |
 | InputGroup | trong-kho | | | | |
 | DropdownMenu | trong-kho | | | | |
-| Dialog | trong-kho | | | | |
+| PictureDialog | ve-tay | image lightbox; image gallery; carousel; media preview; ảnh căn trong kho (`src/modules/listings/ui/photos/`) | c-popover-8 | Là khung nhỏ nổi cạnh con trỏ; ảnh giấy tờ cần nhìn rõ trước khi lấy, đi được bằng phím và có nút bên dưới. Ghép từ Dialog và CornerClose của kho; hình duyệt ở Cổng Phạm vi (`anh/anh-lon.jpg`) | |
 | Button | trong-kho | | | | |
 | Skeleton | trong-kho | | | | |
 
-Lưới ảnh trong tin và thẻ trên ô viết ghép từ các khối trên. Khi dựng mà tách thành khối riêng trong `src/components` thì phải tra ReUI và thêm dòng.
+Lưới ảnh trong tin và thẻ trên ô viết ghép từ các khối trên. Khi dựng mà tách thành khối riêng trong `src/components` thì phải tra ReUI và thêm dòng; hộp xem ảnh lớn đã tách như thế (`design/intake/xem-anh-lon.yaml`). Ô chờ ảnh là `PictureWaiting`, thêm vào `src/components/candidate/pane-state.tsx`.
 
 ## Màn contacts
 

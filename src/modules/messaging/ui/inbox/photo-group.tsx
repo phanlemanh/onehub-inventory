@@ -5,10 +5,10 @@
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useRef, useState, type Ref } from "react";
 
+import { PictureWaiting } from "@/components/candidate/pane-state";
 import { notifyResult } from "@/components/templates/notify";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent, MessageFooter } from "@/components/ui/message";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/format";
 
@@ -186,7 +186,7 @@ function Place({
             />
           ) : (
             <span className={cn(shape, "grid w-full")}>
-              <Skeleton />
+              <PictureWaiting />
             </span>
           )}
           {more > 0 ? (
