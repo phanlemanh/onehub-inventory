@@ -382,3 +382,30 @@ Quét lại, chạy ở gốc kho. Lệnh đầu kê mọi lớp phủ; lệnh h
 grep -rnE "<(Dialog|Sheet|Popover|DropdownMenu|Select)Content\b|<(BottomSheet|FormDialog|CommandDialog)\b|<(Dialog|PopoverPrimitive)\.Popup\b" src --include=*.tsx | grep -vE "src/components/(ui|reui)/|/proto/|\.test\."
 grep -rnE "createPortal\(|<Toaster|role=.*\"dialog\"" src --include=*.tsx | grep -vE "src/components/(ui|reui)/|/proto/|\.test\."
 ```
+
+## Một lần sửa bắt đầu từ đâu, và gửi với phiên bản nào (26/12)
+
+Câu hỏi của bảng: giá trị đọc từ trước có thể được gửi kèm một phiên bản mới hơn nó không. Có thì máy chủ không thấy ai vừa
+sửa, và giá trị cũ thay giá trị mới. «Đọc mã» là chưa có ca riêng.
+
+| Nơi sửa | Bắt đầu từ | Phiên bản gửi đi | Lệch được không | Bài giữ | Phép phá |
+| --- | --- | --- | --- | --- | --- |
+| Hồ sơ Liên hệ | dòng và các số đã mở | của dòng lúc mở biểu mẫu | không, từ lần sửa này: số đi kèm phiên bản lúc mở, sang bản khác thì che lại và hỏi lại máy chủ | `renumbered.test.tsx` | «version · the contact's numbers…» |
+| Ô tên ở bảng Liên hệ | tên ở dòng lúc bắt đầu gõ | của dòng lúc bắt đầu gõ; đi tiếp qua các lần lưu của chính người ấy | không, từ lần sửa này: xen một lần lưu của người khác thì máy chủ báo người khác vừa sửa | `renumbered.test.tsx`, `contacts.test.tsx` | «version · the name typed…» và hai phép sau nó |
+| Phần Chủ nhà | tên ở dòng; số hỏi máy chủ mỗi lần sửa | của dòng lúc bấm sửa | không: số chỉ có thể mới hơn, khi ấy máy chủ báo người khác vừa sửa | `owner.test.tsx`; số đang hiện: `renumbered.test.tsx` | «version · the owner's number…» |
+| Xoá tên và số | tên và số hiện trong hộp | cùng bản với thứ đang hiện | không | `press.test.tsx` | đọc mã |
+| Chế độ gọi, ngăn kết quả, tấm đổi giá | ô trống hoặc giá hiện hành; chỉ gửi thứ vừa gõ | mới nhất lúc bấm | không có giá trị cũ để gửi | `price.test.tsx`, `undo.test.tsx`, `page.test.tsx` | đọc mã |
+| Sửa cả hồ sơ căn | mọi ô như lúc mở; chỉ gửi ô người ấy đổi | mới nhất lúc bấm | không với ô không chạm; ô đã chạm thì giá trị vừa gõ được lưu, theo VP10-4 | `page.test.tsx` | đọc mã |
+| Dự án của căn chờ khớp | dự án lúc mở, gửi kèm | gửi kèm dự án đã thấy | không: máy chủ so với dự án đã thấy | `page.test.tsx`, `du-an-cho-khop.db.test.ts` | «7 the project seen is not sent» |
+| Ô của Bảng hàng, dán nhiều ô, hộp đổi trạng thái | dòng lúc mở | nhớ phiên bản lúc mở; người khác đổi từ đó thì không gửi | không | `bang-hang-du-cot-nguoi-khac.test.tsx` | đọc mã |
+| Thuế phí | lịch phí lúc đọc | phiên bản của lịch ấy | không | `fee-part.test.tsx` | đọc mã |
+| Lựa chọn của trường riêng | danh sách lúc bắt đầu gõ, gửi kèm | gửi kèm danh sách đã thấy | không | `layer-screen.test.tsx` | đọc mã |
+| Tên góc nhìn, tên nhãn và mục ở Tuỳ chỉnh sàn, vai thành viên | giá trị hiện hành hoặc thứ vừa gõ | không có phiên bản | máy chủ nhận lần lưu cuối, như trước hàng này | đọc mã | không |
+
+Danh sách lấy từ mọi dòng có chữ `version` ở các màn, rồi đọc từng nơi gửi:
+
+```
+grep -rnE "[vV]ersion" src/modules/{listings,contacts,company-config,workspace,sharing}/ui "src/app/(app)/settings" src/components/candidate --include=*.ts --include=*.tsx | grep -v "\.test\."
+```
+
+Lệnh ấy không thấy nơi lưu nào không gửi phiên bản; dòng cuối của bảng kê các nơi như vậy mà lượt đọc gặp, chưa chắc đủ.

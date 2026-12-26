@@ -424,6 +424,10 @@ const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
   onLeave,
 });
 
+/** The numbers of an owner as they were revealed, and which owner that was: another version may have other numbers. */
+type Revealed = { of: string; phones: readonly string[] };
+const versionOf = (o: OwnerRow) => `${o.contactVersion ?? ""} ${o.phoneTail ?? ""}`;
+
 const drawnOf = (o: OwnerRow) => ({
   id: o.contactId,
   version: o.contactVersion,
@@ -451,7 +455,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   // A role with no scope at all never asks; a role with own scope asks, and the server says whether it keeps the unit.
   const mayAsk = permitted("viewOwnerPhone", true);
   const [read, setRead] = useState<Read | "forbidden">("loading");
-  const [shown, setShown] = useState<Record<string, readonly string[]>>({});
+  const [shown, setShown] = useState<Record<string, Revealed>>({});
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<{ fullName?: string; phone?: string }>({});
   const [problem, setProblem] = useState<string | null>(null);
@@ -609,7 +613,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
 
   const reveal = async (owner: OwnerRow) => {
     const got = await door.reveal(listingId, owner.id);
-    if (got.kind === "shown") setShown((s) => ({ ...s, [owner.id]: got.phones }));
+    if (got.kind === "shown")
+      setShown((s) => ({ ...s, [owner.id]: { of: versionOf(owner), phones: got.phones } }));
     else if (!(await wasErased(owner, got.why)))
       notifyResult({ message: C.refused(got.why, words.unit) });
   };
@@ -849,7 +854,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
                 words={words}
                 mine={mine}
                 later={i > 0}
-                shown={shown[o.id]}
+                // Masked again once the owner is read at another version: the number revealed may be the one replaced.
+                shown={shown[o.id]?.of === versionOf(o) ? shown[o.id]!.phones : undefined}
                 onReveal={() => void reveal(o)}
                 // Asked before the numbers are revealed; it takes the place of whatever is typed in either box.
                 onEdit={mayEdit(o) ? () => ask(() => void beginEdit(o), bothLeave) : null}
