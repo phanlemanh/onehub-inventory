@@ -173,6 +173,32 @@ test("the keyboard alone: attach a unit, drop it, attach it again, send", async 
   });
 });
 
+test("a card on its way: the words wait for it, at every size", async ({ page }) => {
+  const got = await open(page, STATES["card-ready"]!);
+  await page.route("**/conversations/t0/cards/**", async (route) => {
+    await new Promise((later) => setTimeout(later, 3_000));
+    await route.fallback();
+  });
+  await box(page).fill("Em gửi chị");
+  await button(page, "Kèm căn").click();
+  await page.getByRole("menuitem").click();
+  const coming = page.locator("[data-slot=card-coming]");
+  await expect(coming).toContainText(`${CODE}Đang lấy thẻ…`);
+  await button(page, "Gửi").click();
+  const why = page.getByText("Chưa lấy xong thẻ nên tin chưa đi. Xem thẻ rồi bấm «Gửi».");
+  await expect(why).toBeVisible();
+  expect(await frame(page)).toEqual(STILL);
+  await expect(cardOnBox(page)).toContainText(CODE);
+  await expect(coming).toHaveCount(0);
+  await expect(why).toHaveCount(0);
+  expect(pressed(got), "the words went without the card").toEqual([]);
+  await expect(box(page)).toHaveValue("Em gửi chị");
+  await button(page, "Gửi").click();
+  await expect(cardOnBox(page)).toHaveCount(0);
+  expect(pressed(got)).toHaveLength(1);
+  expect(pressed(got)[0]!.body).toMatchObject({ card: { digest: "a".repeat(64) } });
+});
+
 test("the keyboard alone: a photo large, the next one, back, then all of them into a unit", async ({
   page,
 }) => {

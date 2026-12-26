@@ -231,11 +231,21 @@ Ca đo ở `src/modules/messaging/ui/inbox/press-rule.test.ts`, mỗi dòng mộ
 | có thẻ | Bỏ thẻ, rồi tin hiện trong cuộc | bỏ | `the card was dropped, and then the message came into the conversation` | mới |
 | có thẻ | Tải lại trang, tin đã hiện trước khi chọn thẻ | bỏ | `the page was loaded again, and the message was in the conversation before the card was chosen` | mới |
 | có thẻ | Tải lại trang, chọn thẻ, tin hiện trong cuộc, bỏ thẻ | bỏ | `the page was loaded again, the card was chosen, the message came, and the card was dropped` | mới |
+| tin chữ | Kèm thêm thẻ bên chữ | tin mới; màn nói tin trước chưa rõ đã lưu chưa | `a card was put beside words that were lost, and that is said` | mới |
 | mọi tin | Máy chủ trả lời là đã gửi | bỏ ngay | `it went` | như ZL-2 |
 | mọi tin | Máy chủ từ chối, có lý do | bỏ ngay | `it was refused, with the reason` | như ZL-2 |
 | mọi tin | Từng mất câu trả lời, nay thẻ trình duyệt đã thuộc người khác | giữ | `the same message: the tab is of another person now` | sửa lỗi: máy chủ từ chối trước khi tìm tin |
 
+Dòng «kèm thêm thẻ» không phải bấm lại đúng tin cũ: chữ kèm thẻ là một tin khác, nên màn nói «Tin vừa bấm chưa rõ đã lưu chưa. Xem cuộc trò chuyện đã có chưa rồi hãy gửi.» cho tới khi tin cũ hiện trong cuộc hoặc một tin khác đã đi.
+
 Hai dòng «khác ZL-2» đổi câu «Không ghi xuống máy» (`hop-thu-doc-va-tra-loi/design.md`, dòng 193) như đoạn trên đã nêu, và lên thẻ ký.
+
+#### Thẻ chưa về
+
+Chọn căn rồi thì thẻ cần một lần hỏi máy chủ. Trong lúc ấy chỗ của thẻ hiện mã căn và «Đang lấy thẻ…», có «Bỏ thẻ». Bấm «Gửi» hay Enter:
+0 tin đi, chữ còn nguyên, màn nói «Chưa lấy xong thẻ nên tin chưa đi. Xem thẻ rồi bấm «Gửi».». Thẻ về thì đứng vào chỗ ấy và người viết bấm
+lại; không tự gửi hộ. Thẻ không lấy được hay bị bỏ thì chữ gửi bình thường. Ngăn ghi chú không bị chặn. Rời cuộc rồi quay lại vẫn chờ đúng thẻ
+ấy; chọn hai căn liền nhau thì căn chọn sau đứng lại. Ca đo: nhóm `while the card is on its way` trong `write-box.test.tsx`.
 
 ### 5. Xuất xứ component
 
@@ -268,4 +278,5 @@ Căn cứ: hàng này thêm hai việc trong cuộc trò chuyện đã có; ch�
 - Địa chỉ ảnh có thể hết hạn ở Zalo trước khi có người bấm. Đổi lại sàn không giữ ảnh giấy tờ mà không ai quyết. Đo ở AC-10.
 - Miền chứa ảnh của tin nhắn đọc từ mã thư viện, chưa đối chứng.
 - Hàng này dựng sau khi ZL-2, ZL-4 và ZL-3 vào bản chính. Cùng một ngày chờ ở AC-10, nhiều khả năng xong sau 27/12; `du-bao.json` dự báo cả mốc 31/12.
+- Vai của ứng dụng sửa được cả bảng `listing_photos` từ hàng làm ra bảng (di trú 026), nên cơ sở dữ liệu không tự chặn việc gỡ dấu `erased_at` của ảnh đã xoá theo người gửi. Mã hôm nay không có chỗ nào gỡ; tệp ảnh thì mất ở lần dọn kế, gỡ dấu cũng không lấy lại được. Chặn ở cơ sở dữ liệu là việc riêng của bảng ấy.
 - Trần 4,5 MB chỉ có ở nền chạy thật, nên Zalo giả tại máy không chứng được ảnh lớn. Chủ kho chọn 25/12: mở và thêm một ảnh trên 5 MB trên bản thử ngay sau khi gộp (AC-10); trước đó thẻ bằng chứng ghi «chưa đo». Hỏng thì ảnh lớn chưa xem được cho tới bản sửa.

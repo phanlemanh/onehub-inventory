@@ -29,8 +29,13 @@ export const CARD_WORDS = {
   stale: `${UNIT} đã khác lúc soạn tin này. Kèm lại ${NOUN} rồi gửi.`,
   tooLong: "Chữ và thẻ dài quá 2.000 ký tự. Rút bớt chữ.",
   notRead: "Chưa lấy được thẻ. Bạn thử lại.",
+  /** A unit was picked, and its card is not here yet: nobody saw what would go. */
+  coming: "Đang lấy thẻ…",
+  notYet: "Chưa lấy xong thẻ nên tin chưa đi. Xem thẻ rồi bấm «Gửi».",
   /** A message with a card was pressed, its answer was lost, and the box holds something else by now. */
   lost: `Thẻ ${NOUN}. Chưa rõ đã lưu chưa. Xem cuộc trò chuyện đã có chưa rồi hãy gửi.`,
+  /** The same of words alone, now that a card stands beside what is written: another message. */
+  lostWords: "Tin vừa bấm chưa rõ đã lưu chưa. Xem cuộc trò chuyện đã có chưa rồi hãy gửi.",
   lostSignedOut: `Thẻ ${NOUN}. Chưa rõ đã lưu chưa. ${FRAME_COPY.signInAgain} xong, xem cuộc trò chuyện đã có chưa rồi hãy gửi.`,
 } as const;
 

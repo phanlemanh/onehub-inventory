@@ -144,6 +144,16 @@ describe("words alone", () => {
   });
 });
 
+it("another message: a card was put beside words that were lost, and that is said", () => {
+  words();
+  const first = tab.press();
+  first.lost();
+  expect(tab.page.lostPress("t")).toBe("same");
+  tab.choose(CARD);
+  expect(tab.page.lostPress("t"), "nothing says that the words may have gone").toBe("words");
+  expect(tab.press().id).not.toBe(first.id);
+});
+
 describe("words with a card", () => {
   it.each<Line>([
     ["nothing happens in between", () => {}],

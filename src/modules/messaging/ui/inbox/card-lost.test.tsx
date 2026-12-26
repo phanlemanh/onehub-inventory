@@ -271,6 +271,22 @@ describe.each(["", "Dạ đây ạ"])("the answer was lost, with the words «%s�
   });
 });
 
+it("words alone were lost, and a card is put beside them: said until they stand in the conversation", async () => {
+  render(shell());
+  await pass();
+  write("Dạ đây ạ");
+  const id = await lose();
+  expect(text()).toContain(INBOX_COPY.unsure);
+  await attach();
+  expect(text(), "nothing says that the words may have gone").toContain(CARD_WORDS.lostWords);
+  expect(text(), "says that pressing again is safe").not.toContain(INBOX_COPY.unsure);
+  write("");
+  expect(text()).toContain(CARD_WORDS.lostWords);
+  answers["GET /inbox/a"] = talk("a", [came, went(2, "Dạ đây ạ", id)]);
+  await pass(3_000);
+  expect(text()).not.toContain(CARD_WORDS.lostWords);
+});
+
 it("a card sent before by somebody is not the one that was lost", async () => {
   answers["GET /inbox/a"] = talk("a", [came, went(2, "[Thẻ 1 d]", "another-press")]);
   render(shell());

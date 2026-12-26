@@ -45,6 +45,8 @@ type Press = {
   there?: boolean;
 };
 
+type Coming = { listingId: string };
+
 let made = 0;
 export class Drafts {
   /** Another one whenever the drafts start empty again. */
@@ -56,6 +58,8 @@ export class Drafts {
   private readonly texts = new Map<string, string>();
   /** The card a person chose beside the words of a box. */
   private readonly cards = new Map<string, ChosenCard>();
+  /** The unit whose card is on its way to a box: until it is there, nobody saw what would go. */
+  private readonly coming = new Map<string, Coming>();
   /** The words a box opened with, which nobody wrote. */
   private readonly opened = new Map<string, string>();
   /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
@@ -92,8 +96,34 @@ export class Drafts {
     this.boxChanged(key);
     this.changed();
   }
+  comingTo = (conversationId: string) =>
+    this.coming.get(boxOf(conversationId, "reply"))?.listingId ?? null;
+  /**
+   * The card of a unit is asked for. `here`: it is known what became of it; false when nobody waits for it any more, since another
+   * was picked, the person dropped it or the session ended, wherever they were meanwhile.
+   */
+  awaitCard(conversationId: string, listingId: string) {
+    const key = boxOf(conversationId, "reply");
+    const mine: Coming = { listingId };
+    this.coming.set(key, mine);
+    this.changed();
+    return {
+      here: () => {
+        if (this.coming.get(key) !== mine) return false;
+        this.coming.delete(key);
+        this.changed();
+        return true;
+      },
+    };
+  }
+  /** The person wants no card beside the words, nor the one on its way. */
+  dropCard(conversationId: string) {
+    this.coming.delete(boxOf(conversationId, "reply"));
+    this.choose(conversationId, null);
+  }
   /** What was read may not stay; the words beside it do. */
   dropCards() {
+    this.coming.clear();
     const keys = [...this.cards.keys()];
     for (const key of keys) if (!this.texts.has(key)) this.forget(key);
     this.cards.clear();
@@ -150,13 +180,15 @@ export class Drafts {
   private holds = (key: string) => saidWith(this.read(key).trim(), this.cards.get(key));
   /**
    * An answer was pressed in this conversation, and nobody knows what became of it. «same»: it is what the box holds, so pressing
-   * again is safe; «other»: the box holds something else, and it carried a card.
+   * again is safe; «other»: the box holds something else, and it carried a card; «words»: it was words alone, and a card stands
+   * beside what the box holds now. Words changed into other words say nothing, as in row ZL-2.
    */
-  lostPress = (conversationId: string): "same" | "other" | null => {
+  lostPress = (conversationId: string): "same" | "other" | "words" | null => {
     const key = boxOf(conversationId, "reply");
     const lost = this.lost(key);
     if (lost.some(([said]) => said === this.holds(key))) return "same";
-    return lost.some(([, press]) => press.card) ? "other" : null;
+    if (lost.some(([, press]) => press.card)) return "other";
+    return lost.length > 0 && this.cards.has(key) ? "words" : null;
   };
   /** The same of any conversation whose words do not say it themselves. */
   anyLostCard = () =>
@@ -203,6 +235,7 @@ export class Drafts {
     this.held = false;
     this.texts.clear();
     this.cards.clear();
+    this.coming.clear();
     this.opened.clear();
     this.presses.clear();
     this.changed();
@@ -332,4 +365,11 @@ export function useCard(
     useSyncExternalStore(drafts.subscribe, read, read),
     (card) => drafts.choose(conversationId, card),
   ];
+}
+
+/** The unit whose card is on its way to this conversation's box. */
+export function useComingCard(conversationId: string): string | null {
+  const drafts = useDrafts();
+  const read = () => drafts.comingTo(conversationId);
+  return useSyncExternalStore(drafts.subscribe, read, read);
 }

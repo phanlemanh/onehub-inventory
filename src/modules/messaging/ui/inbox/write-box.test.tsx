@@ -479,6 +479,148 @@ describe("with the card of a unit", () => {
     await act(async () => answers[0]!({ ok: true, card: card(5) }));
     expect(onBox()).toContain("S1.01-0906");
   });
+  describe("while the card is on its way", () => {
+    /** A unit is picked and its card does not come until it is told to. */
+    const coming = async (n = 5) => {
+      let end!: (read: Awaited<ReturnType<Cards["read"]>>) => void;
+      read.mockReturnValueOnce(new Promise((r) => (end = r)));
+      await attach(n);
+      return (got: Awaited<ReturnType<Cards["read"]>> = { ok: true, card: card(n) }) =>
+        act(async () => end(got));
+    };
+    const waits = () => document.querySelector("[data-slot=card-coming]")?.textContent ?? null;
+    const goes = [
+      ["«Gửi»", () => press(INBOX_COPY.send)],
+      ["Enter", enter],
+    ] as const;
+
+    it.each(goes)("%s sends nothing and says why; what came is seen first", async (_, go) => {
+      vi.useFakeTimers();
+      try {
+        read.mockImplementationOnce(
+          () => new Promise((r) => setTimeout(r, 1_500, { ok: true, card: card(5) })),
+        );
+        open();
+        write("Dạ đây ạ");
+        fireEvent.click(screen.getByRole("button", { name: W.attach }));
+        await act(() => vi.advanceTimersByTimeAsync(100));
+        fireEvent.click(screen.getByRole("menuitem", { name: /0905/ }));
+        await act(() => vi.advanceTimersByTimeAsync(1_000));
+        expect(waits(), "nothing says that the card is on its way").toBe(`S1.01-0905${W.coming}`);
+        await go();
+        expect(onSend, "the words went without the card").not.toHaveBeenCalled();
+        expect(screen.getByText(W.notYet)).toBeTruthy();
+        expect(box().value).toBe("Dạ đây ạ");
+        await act(() => vi.advanceTimersByTimeAsync(1_000));
+        expect([waits(), onBox() !== null]).toEqual([null, true]);
+        expect(screen.queryByText(W.notYet)).toBeNull();
+        expect(onSend, "it went by itself").not.toHaveBeenCalled();
+        await act(() => vi.advanceTimersByTimeAsync(1_000));
+        await go();
+        expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ đây ạ", card(5));
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+    it("it does not come: said, and then the words go alone", async () => {
+      open();
+      write("a");
+      const end = await coming();
+      await press(INBOX_COPY.send);
+      await end({ ok: false, why: "offline" });
+      expect(waits()).toBeNull();
+      expect(screen.getByText(W.notRead)).toBeTruthy();
+      await press(INBOX_COPY.send);
+      expect(onSend).toHaveBeenCalledExactlyOnceWith("a");
+    });
+    it("dropped meanwhile: the words go alone, and the card does not come after all", async () => {
+      open();
+      write("a");
+      const end = await coming();
+      await press(W.drop);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: W.attach }));
+      await press(INBOX_COPY.send);
+      expect(onSend).toHaveBeenCalledExactlyOnceWith("a");
+      await end();
+      expect(onBox(), "a dropped card came").toBeNull();
+    });
+    it("in place of the card that stands there, which does not go either", async () => {
+      open();
+      await attach(5);
+      const end = await coming(6);
+      expect(onBox()).toBeNull();
+      await press(INBOX_COPY.send);
+      expect(onSend).not.toHaveBeenCalled();
+      await end();
+      expect(onBox()).toContain("S1.01-0906");
+    });
+    it("the focus stays on the way to drop it as it comes, and goes to the units when it does not", async () => {
+      open();
+      const drop = () => screen.getByRole("button", { name: W.drop });
+      const end = await coming();
+      drop().focus();
+      await end();
+      expect(document.activeElement).toBe(drop());
+      await press(W.drop);
+      const fail = await coming();
+      drop().focus();
+      await fail({ ok: false, why: "offline" });
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: W.attach }));
+    });
+    it("a note is saved meanwhile, and the card waits in its own pane", async () => {
+      open();
+      const end = await coming();
+      toNote();
+      expect(waits()).toBeNull();
+      write("gọi lại");
+      await press(INBOX_COPY.saveNote);
+      expect(onNote).toHaveBeenCalledExactlyOnceWith("gọi lại");
+      await end();
+      fireEvent.click(screen.getByRole("tab", { name: INBOX_COPY.reply }));
+      expect(onBox()).toContain("[Thẻ]");
+    });
+    it("it does not come while the note is written: told, and said in its own pane", async () => {
+      open();
+      const end = await coming();
+      toNote();
+      await end({ ok: false, why: "offline" });
+      expect(told.mock.calls).toEqual([
+        [{ message: `${LABELS.Conversation.pref} với [Tên]: ${W.notRead}` }],
+      ]);
+      expect(screen.queryByText(W.notRead)).toBeNull();
+      fireEvent.click(screen.getByRole("tab", { name: INBOX_COPY.reply }));
+      expect(screen.getByText(W.notRead)).toBeTruthy();
+    });
+    it("they left and came back: still nothing goes, and of two picked the last one stands there", async () => {
+      const shell = (id: string) => (
+        <InboxDrafts owner="a">
+          <WriteBox
+            key={id}
+            conversationId={id}
+            name="[Tên]"
+            blocked={false}
+            cards={{ units, read }}
+            onSend={onSend}
+            onNote={onNote}
+          />
+        </InboxDrafts>
+      );
+      const { rerender } = render(shell("x"));
+      write("a");
+      const first = await coming(5);
+      rerender(shell("y"));
+      expect(waits(), "in the conversation of somebody else").toBeNull();
+      rerender(shell("x"));
+      expect(waits() ?? "", "forgotten once they left").toContain("S1.01-0905");
+      await press(INBOX_COPY.send);
+      expect(onSend, "the words went without the card").not.toHaveBeenCalled();
+      const second = await coming(6);
+      await second();
+      await first();
+      expect(onBox()).toContain("S1.01-0906");
+      expect(screen.queryByText(W.notYet)).toBeNull();
+    });
+  });
   it("a note never has one: no button, no card, and it stays where it was", async () => {
     open();
     await attach();

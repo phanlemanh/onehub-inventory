@@ -51,7 +51,8 @@ export function PhotoLarge({
       onStep={step}
       focusAfter={focusAfter}
     >
-      <One key={lines[at]!.id} {...photo} line={lines[at]!} step={step} />
+      {/* No `key`: the buttons that walk stay the same ones, so a second Enter finds the one it pressed. */}
+      <One {...photo} line={lines[at]!} step={step} />
     </PictureDialog>
   );
 }

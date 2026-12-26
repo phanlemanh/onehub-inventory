@@ -5,6 +5,7 @@
 import { Building2Icon, LockIcon, PaperclipIcon, XIcon } from "lucide-react";
 import type { Ref } from "react";
 
+import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,19 +77,37 @@ export function AttachUnit({
   );
 }
 
-/** Over the words, inside the box: what goes after them in the same message. */
-export function CardOnBox({ card, onDrop }: { card: ChosenCard; onDrop: () => void }) {
+/**
+ * Over the words, inside the box: what goes after them in the same message. `coming`: the code of a unit whose card is still
+ * asked for, in the same place, so that the way to drop it stays under the finger and keeps the focus.
+ */
+export function CardOnBox({
+  onDrop,
+  row,
+  ...what
+}: ({ card: ChosenCard; coming?: never } | { card?: never; coming: string }) & {
+  onDrop: () => void;
+  row?: Ref<HTMLDivElement>;
+}) {
+  const { card, coming } = what;
   return (
     <div
-      data-slot="card-on-box"
+      ref={row}
+      data-slot={card ? "card-on-box" : "card-coming"}
       className="flex max-h-48 w-full items-start gap-3 overflow-y-auto border-b p-3 text-sm"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">{card.code}</span> ·{" "}
-          {CARD_WORDS.notSentAlong}
+          <span className="font-medium text-foreground tabular-nums">{card?.code ?? coming}</span>
+          {card ? ` · ${CARD_WORDS.notSentAlong}` : null}
         </p>
-        <p className="whitespace-pre-wrap">{card.text}</p>
+        {card ? (
+          <p className="whitespace-pre-wrap">{card.text}</p>
+        ) : (
+          <p role="status">
+            <Working>{CARD_WORDS.coming}</Working>
+          </p>
+        )}
       </div>
       <TouchTarget phoneOnly>
         <Button variant="ghost" size="icon-sm" aria-label={CARD_WORDS.drop} onClick={onDrop}>

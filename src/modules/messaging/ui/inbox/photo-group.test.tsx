@@ -300,6 +300,52 @@ describe("one large", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(button(name(2))));
   });
+  it.each([
+    ["the only one", 1, 1],
+    ["the last of three", 3, 3],
+    ["the first of three", 1, 3],
+  ])("%s did not go in: closed, the focus is where its photo was", async (_, n, of) => {
+    add.mockResolvedValue({ ok: false, why: "failed" });
+    await show(Array.from({ length: of }, (_, at) => line(at + 1)));
+    fireEvent.click(button(name(n, of)));
+    await act(async () => {});
+    await press(W.addThis("S1.01-0905"));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("listitem")[n - 1]!.contains(document.activeElement),
+        "the focus is nowhere",
+      ).toBe(true),
+    );
+  });
+  it("the buttons before and after are the same ones on every photo: Enter twice walks two", async () => {
+    await show();
+    await open();
+    for (const [of, at] of [
+      [W.next, 2],
+      [W.before, 1],
+    ] as const) {
+      const walk = button(of);
+      walk.focus();
+      await press(of);
+      expect(screen.getByRole("dialog", { name: name(at) })).toBeTruthy();
+      expect(document.activeElement, "the button was drawn again").toBe(walk);
+    }
+  });
+  it("the picture of the one before is not shown as the next one", async () => {
+    await show();
+    const large = await open();
+    let end!: (got: Awaited<ReturnType<PhotoDoors["picture"]>>) => void;
+    picture.mockReturnValueOnce(new Promise((r) => (end = r)));
+    await press(W.next);
+    expect(large.querySelector("img"), "the photo before under the name of this one").toBeNull();
+    noButton(ANY_ADD);
+    await act(async () => end({ ok: false, why: "failed" }));
+    expect(text(large)).toContain(problemSentence("failed"));
+    await press(W.next);
+    expect(large.querySelector("img")).toBeTruthy();
+  });
   it("adds that one alone, also when others of the group are in", async () => {
     await show([line(1, { units: [inUnit(ONE)] }), line(2), line(3)]);
     await open(2);

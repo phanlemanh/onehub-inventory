@@ -20,7 +20,7 @@ import { withCard } from "@/modules/sharing";
 import { LIMITS } from "../../service-protocol";
 import { CARD_WORDS, goneSentence, goneWhy, reasonOf } from "./card-copy";
 import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
-import { useCard, useDraft, useDrafts, useLostPress, type Pane } from "./drafts";
+import { useCard, useComingCard, useDraft, useDrafts, useLostPress, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
 import { AttachUnit, CardOnBox, type CardUnit, type ChosenCard } from "./unit-card";
 import type { Done } from "./use-inbox";
@@ -61,7 +61,6 @@ export function WriteBox({
   const [draft, setDraft] = useDraft(conversationId, pane);
   const drafts = useDrafts();
   const [problems, setProblems] = useState<Partial<Record<Pane, string>>>({});
-  const problem = problems[pane];
   const setProblem = (said?: string) => setProblems((now) => ({ ...now, [pane]: said }));
   /** The pane in front of the person; null once they left the conversation. */
   const seen = useRef<Pane | null>(null);
@@ -71,8 +70,7 @@ export function WriteBox({
   }, [pane]);
   const [chosen, choose] = useCard(conversationId);
   const attach = useRef<HTMLButtonElement>(null);
-  /** Of two cards picked in a row, the one picked last counts, whichever is read first. */
-  const picked = useRef(0);
+  const onBox = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -80,30 +78,49 @@ export function WriteBox({
   const locked = blocked && !note;
 
   const card = note ? null : chosen;
+  const awaited = useComingCard(conversationId);
+  const coming = note ? null : awaited;
+  // The card came, or is not wanted any more: there is nothing left to wait for.
+  const problem = problems[pane] === CARD_WORDS.notYet && !coming ? undefined : problems[pane];
   const lost = useLostPress(conversationId);
   /** Said for as long as nobody knows, also when the person comes back to the conversation. */
   const unsure =
-    note || locked || !lost ? undefined : lost === "same" ? INBOX_COPY.unsure : CARD_WORDS.lost;
+    note || locked || !lost
+      ? undefined
+      : { same: INBOX_COPY.unsure, other: CARD_WORDS.lost, words: CARD_WORDS.lostWords }[lost];
   const shown = problem ?? (saving ? undefined : unsure);
 
+  /** They look at something else by now, where nothing would say it. */
+  const tellAway = (said: string) => {
+    if (seen.current !== pane && drafts.held) notifyResult({ message: inTalkWith(name, said) });
+  };
   const pick = async (listingId: string) => {
-    const mine = (picked.current += 1);
+    const mine = drafts.awaitCard(conversationId, listingId);
     setProblem();
     const read = await cards!.read(listingId);
-    if (picked.current !== mine) return;
+    if (!mine.here()) return;
     if (read.ok) return choose(read.card);
+    // What stood over the words goes, and the focus would go with it.
+    if (!drafts.cardOf(conversationId) && onBox.current?.contains(document.activeElement))
+      attach.current?.focus();
     const gone = goneWhy(read.why);
-    setProblem(gone ? `${reasonOf(gone)}.` : CARD_WORDS.notRead);
+    const said = gone ? `${reasonOf(gone)}.` : CARD_WORDS.notRead;
+    setProblem(said);
+    tellAway(said);
   };
   const dropCard = () => {
-    picked.current += 1;
-    choose(null);
+    drafts.dropCard(conversationId);
     setProblem();
     attach.current?.focus();
   };
 
+  const codeOf = (listingId: string) =>
+    cards?.units.find((unit) => unit.listingId === listingId)?.unitCode || INBOX_COPY.noCode;
+
   const sendDraft = async () => {
     if (busy.current || locked) return;
+    // A card was asked for and nobody saw it yet: neither the words alone nor the card go.
+    if (coming) return setProblem(CARD_WORDS.notYet);
     const text = draft.trim();
     const tooLong = (card ? withCard(text, card.text) : text).length > LIMITS.sendChars;
     if (tooLong || (!text && !card)) {
@@ -140,8 +157,7 @@ export function WriteBox({
             ? unsureSentence(done.why, INBOX_COPY.unsure)
             : INBOX_COPY.notStored;
     setProblem(said);
-    // They look at something else by now, where nothing would say that it did not go.
-    if (seen.current !== pane && drafts.held) notifyResult({ message: inTalkWith(name, said) });
+    tellAway(said);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -166,7 +182,11 @@ export function WriteBox({
         </TabsList>
       </Tabs>
       <InputGroup>
-        {card ? <CardOnBox card={card} onDrop={dropCard} /> : null}
+        {coming ? (
+          <CardOnBox row={onBox} coming={codeOf(coming)} onDrop={dropCard} />
+        ) : card ? (
+          <CardOnBox row={onBox} card={card} onDrop={dropCard} />
+        ) : null}
         <div className="max-h-40 w-full overflow-y-auto">
           <InputGroupTextarea
             ref={box}

@@ -13,12 +13,14 @@ export type Picture = {
   unreadable: () => void;
 };
 
-const WAITING = { state: "waiting" as const, url: undefined };
+type Now = Pick<Picture, "state" | "url">;
+const WAITING: Now = { state: "waiting", url: undefined };
 
-/** Mounted once per picture: its `key` is the message. */
+/** What was read is of one message: with another `entryId` it waits again, and never shows the picture before. */
 export function usePicture(entryId: string, size: "small" | "large", wanted = true): Picture {
   const doors = usePhotoDoors();
-  const [now, setNow] = useState<Pick<Picture, "state" | "url">>(WAITING);
+  const [read, setRead] = useState<Now & { of: string }>({ ...WAITING, of: entryId });
+  const now = read.of === entryId ? read : WAITING;
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!wanted) return;
@@ -28,8 +30,8 @@ export function usePicture(entryId: string, size: "small" | "large", wanted = tr
       if (left) return;
       if (end.ok) {
         url = URL.createObjectURL(end.body);
-        setNow({ state: "shown", url });
-      } else if (end.why !== "shut") setNow({ state: end.why, url: undefined });
+        setRead({ state: "shown", url, of: entryId });
+      } else if (end.why !== "shut") setRead({ state: end.why, url: undefined, of: entryId });
     });
     return () => {
       left = true;
@@ -37,11 +39,14 @@ export function usePicture(entryId: string, size: "small" | "large", wanted = tr
     };
   }, [doors, entryId, size, wanted, tries]);
   const retry = useCallback(() => {
-    setNow(WAITING);
+    setRead({ ...WAITING, of: entryId });
     setTries((n) => n + 1);
-  }, []);
-  const unreadable = useCallback(() => setNow({ state: "bad", url: undefined }), []);
-  return { ...now, retry, unreadable };
+  }, [entryId]);
+  const unreadable = useCallback(
+    () => setRead({ state: "bad", url: undefined, of: entryId }),
+    [entryId],
+  );
+  return { state: now.state, url: now.url, retry, unreadable };
 }
 
 /** Whether an element came near the part of the page the person sees; it stays so. */

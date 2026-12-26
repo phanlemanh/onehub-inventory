@@ -11,11 +11,14 @@ const CARD = `${M}/card-store.ts`;
 const PHOTOS = "src/modules/listings/photos-server.ts";
 const READER = "src/lib/pictures/read.ts";
 const HARM = db("hai-lop");
+const THIS_ROW = "stands in each of the four once every migration has run";
 const SOURCE = db("nguon");
 const MESSAGE = db("tin");
 const LINE = db("anh");
 const DOORS = db("cua");
 const LOST = `${UI}/photo-group-lost.test.tsx`;
+const GROUP = `${UI}/photo-group.test.tsx`;
+const WRITE = `${UI}/write-box.test.tsx`;
 const CARD_LOST = `${UI}/card-lost.test.tsx`;
 const KEPT = `${UI}/kept-press.test.ts`;
 const RULE = `${UI}/press-rule.test.ts`;
@@ -147,6 +150,64 @@ export const BREAKS = [
     ],
     check: [HARM, "the card that goes is the card that was looked at"],
   },
+  // The bodies this row shares with others, copied again without its lines.
+  ...[
+    [
+      "E3",
+      "messaging_refusal is copied again without the unit",
+      "copied short: the refusal of a unit is not asked",
+      [[fn("messaging_refusal"), "return v_unit;", "null;"]],
+    ],
+    [
+      "E3",
+      "messaging_refusal asks of the unit after «not-allowed»",
+      "copied out of order",
+      [
+        [
+          fn("messaging_refusal"),
+          "if v_talk.id is not null and p_kind = 'send-text' and p_task is not null then",
+          "if v_talk.id is null then return 'not-allowed'; end if;\n    if v_talk.id is not null and p_kind = 'send-text' and p_task is not null then",
+        ],
+      ],
+    ],
+    [
+      "E4",
+      "messaging_store_message is copied again without the words of a photo",
+      "copied short: what a photo carries is not stored",
+      [
+        [
+          fn("messaging_store_message"),
+          "picture_large, caption, photo_set",
+          "picture_large, photo_set",
+        ],
+        [fn("messaging_store_message"), ", v_picture ->> 'caption',", ","],
+      ],
+    ],
+    [
+      "E8",
+      "erase_photos_by_source is copied again without its mark",
+      "copied short: a photo that stays forgets that its sender was erased",
+      [
+        [
+          fn("erase_photos_by_source"),
+          "sender_erased = (p.permission = 'Public' and p.removed_at is null and l.removed_at is null),",
+          "",
+        ],
+      ],
+    ],
+    [
+      "E7",
+      "photos_by_source is copied again without the right of a list agent",
+      "copied short: the unit is named to who is no list agent any more",
+      [
+        [
+          fn("photos_by_source"),
+          "and (select app.allowed('addPhotoFromConversation')) = 'own' then",
+          "then",
+        ],
+      ],
+    ],
+  ].map(([of, name, want, edits]) => ({ of, name, want, edits, check: [HARM, THIS_ROW] })),
   {
     of: "E3",
     name: "the words of a card go alone, and nobody looks at the unit",
@@ -740,6 +801,27 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "what stands in the place of a photo that did not go in takes no focus",
+    want: "the focus is nowhere",
+    edits: [[`${UI}/photo-group.tsx`, "          ref={place}\n          tabIndex={-1}\n", ""]],
+    check: [GROUP, "did not go in: closed, the focus is where its photo was"],
+  },
+  {
+    of: "E4",
+    name: "the buttons that walk are drawn again with every photo",
+    want: "the button was drawn again",
+    edits: [[`${UI}/photo-large.tsx`, "<One {...photo}", "<One key={id} {...photo}"]],
+    check: [GROUP, "Enter twice walks two"],
+  },
+  {
+    of: "E4",
+    name: "the photo before stands under the name of the next one",
+    want: "the photo before under the name of this one",
+    edits: [[`${UI}/use-picture.ts`, "read.of === entryId ? read : WAITING", "read"]],
+    check: [GROUP, "the picture of the one before"],
+  },
+  {
+    of: "E7",
     name: "the large photo offers the same unit beside «try again»",
     want: "two buttons ask for the same",
     edits: [[`${UI}/photo-large.tsx`, "listingId !== asked && ", ""]],
@@ -1265,15 +1347,75 @@ export const BREAKS = [
   },
   {
     of: "E2",
-    name: "a lost message with a card is not said in the box",
-    want: "nothing says that it may have gone",
+    name: "the words go while the card is on its way",
+    want: "the words went without the card",
+    edits: [[`${UI}/write-box.tsx`, "if (coming) return setProblem(CARD_WORDS.notYet);", ""]],
+    check: [WRITE, "sends nothing and says why; what came is seen first"],
+  },
+  {
+    of: "E2",
+    name: "nothing says that the card is on its way",
+    want: "nothing says that the card is on its way",
     edits: [
       [
         `${UI}/write-box.tsx`,
-        "note || locked || !lost ? undefined",
-        "note || locked || lost ? undefined",
+        "const coming = note ? null : awaited;",
+        "const coming = null as string | null;",
       ],
     ],
+    check: [WRITE, "sends nothing and says why; what came is seen first"],
+  },
+  {
+    of: "E2",
+    name: "the words go by themselves once the card is there",
+    want: "it went by itself",
+    edits: [
+      [
+        `${UI}/write-box.tsx`,
+        "if (read.ok) return choose(read.card);",
+        "if (read.ok) return void onSend(draft, read.card).then(() => choose(read.card));",
+      ],
+    ],
+    check: [WRITE, "sends nothing and says why; what came is seen first"],
+  },
+  {
+    of: "E2",
+    name: "a card that was dropped on its way comes after all",
+    want: "a dropped card came",
+    edits: [[`${UI}/drafts.tsx`, "if (this.coming.get(key) !== mine) return false;", ""]],
+    check: [WRITE, "dropped meanwhile"],
+  },
+  {
+    of: "E2",
+    name: "a card on its way is forgotten when the person leaves the conversation",
+    want: "forgotten once they left",
+    edits: [
+      [
+        `${UI}/write-box.tsx`,
+        "return () => void (seen.current = null);",
+        "return () => { seen.current = null; drafts.dropCard(conversationId); };",
+      ],
+    ],
+    check: [WRITE, "they left and came back"],
+  },
+  {
+    of: "E2",
+    name: "words that were lost are not said once a card stands beside them",
+    want: "nothing says that the words may have gone",
+    edits: [
+      [
+        `${UI}/drafts.tsx`,
+        'return lost.length > 0 && this.cards.has(key) ? "words" : null;',
+        "return null;",
+      ],
+    ],
+    check: [CARD_LOST, "words alone were lost"],
+  },
+  {
+    of: "E2",
+    name: "a lost message with a card is not said in the box",
+    want: "nothing says that it may have gone",
+    edits: [[`${UI}/write-box.tsx`, "note || locked || !lost\n", "note || locked || lost\n"]],
     check: [CARD_LOST, "it is said, and the same again is the same message"],
   },
   {

@@ -3,7 +3,7 @@
 // Photos an owner sent, together as the chat app shows them (row ZL-7, AC-4 and AC-5). Under them, the button that puts all
 // of them into a unit: only while none is in one, since who came before may have left one out on purpose.
 import { CheckIcon, CircleAlertIcon } from "lucide-react";
-import { useRef, useState, type Ref } from "react";
+import { useRef, useState, type RefCallback } from "react";
 
 import { PictureWaiting } from "@/components/candidate/pane-state";
 import { notifyResult } from "@/components/templates/notify";
@@ -72,7 +72,7 @@ export function PhotoGroup({
               alone={of === 1}
               problem={progress ? undefined : end?.problems.get(line.id)}
               onOpen={() => setLarge({ id: line.id, open: true })}
-              button={(element) => {
+              place={(element) => {
                 if (element) places.current.set(line.id, element);
                 else places.current.delete(line.id);
                 if (element && n === shown.length - 1) last.current = element;
@@ -133,7 +133,7 @@ function Place({
   alone,
   problem,
   onOpen,
-  button,
+  place,
 }: {
   line: PhotoLine;
   name: string;
@@ -143,22 +143,25 @@ function Place({
   /** Why it did not go into the unit. */
   problem: AddProblem | undefined;
   onOpen: () => void;
-  button: Ref<HTMLButtonElement>;
+  /** Where the focus comes back to: the small picture, or what says why there is none. */
+  place: RefCallback<HTMLElement>;
 }) {
   const { photo } = line;
-  const place = useRef<HTMLLIElement>(null);
-  const near = useCameNear(place);
+  const item = useRef<HTMLLIElement>(null);
+  const near = useCameNear(item);
   const picture = usePicture(line.id, "small", near && !photo.gone);
   const { state } = picture;
   const why =
     problem ?? (photo.gone ? "gone" : state === "waiting" || state === "shown" ? null : state);
   const shape = alone ? "aspect-4/3" : "aspect-square";
   return (
-    <li ref={place} className="relative min-w-0">
+    <li ref={item} className="relative min-w-0">
       {why ? (
         <div
+          ref={place}
+          tabIndex={-1}
           className={cn(
-            "flex min-h-full w-full flex-col items-center justify-center gap-1 rounded-lg border bg-background p-2 text-center text-xs",
+            "flex min-h-full w-full flex-col items-center justify-center gap-1 rounded-lg border bg-background p-2 text-center text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             // It may grow: a sentence is never cut.
             alone ? "min-h-40" : "min-h-24",
           )}
@@ -170,7 +173,7 @@ function Place({
       ) : (
         // eslint-disable-next-line onehub-ui/no-raw-controls -- the small picture is the control, as in the photos of a record: the store's Button frames words and icons, not a picture
         <button
-          ref={button}
+          ref={place}
           type="button"
           onClick={onOpen}
           aria-label={name + (more > 0 ? PHOTO_WORDS.more(more) : "")}

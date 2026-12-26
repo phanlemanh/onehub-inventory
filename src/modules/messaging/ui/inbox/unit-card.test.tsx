@@ -37,6 +37,13 @@ describe("the sentences, word for word as approved", () => {
     );
     expect(W.lostSignedOut).toBe(`Thẻ căn. ${INBOX_COPY.unsureSignedOut}`);
   });
+  it("a card on its way, and a message of words alone that was lost before one", () => {
+    expect(W.coming).toBe("Đang lấy thẻ…");
+    expect(W.notYet).toBe("Chưa lấy xong thẻ nên tin chưa đi. Xem thẻ rồi bấm «Gửi».");
+    expect(W.lostWords).toBe(
+      "Tin vừa bấm chưa rõ đã lưu chưa. Xem cuộc trò chuyện đã có chưa rồi hãy gửi.",
+    );
+  });
   it("those that never change", () => {
     for (const sentence of [W.attach, W.notSentAlong, W.drop, W.moved, W.stale, W.tooLong])
       inTable(`«${sentence}»`);
