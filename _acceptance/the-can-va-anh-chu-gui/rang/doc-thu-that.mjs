@@ -84,6 +84,19 @@ export function changedSince(commit) {
     ...movedDoors(migrationsAt(commit), migrationsNow()),
   ];
 }
+export const NOT_BEFORE = "not an ancestor of what is graded";
+/** What the trial's commit cannot answer for: that it comes before what is graded, and what changed since. */
+export function against(commit, at = root) {
+  if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
+  try {
+    execFileSync("git", ["-C", at, "merge-base", "--is-ancestor", commit, "HEAD"], {
+      stdio: "ignore",
+    });
+  } catch {
+    return [NOT_BEFORE];
+  }
+  return changedSince(commit);
+}
 /** `[step, where it is seen, how many there may be]`. */
 export const STEPS = [
   ["photo-with-words-sent", "person", [1]],
@@ -98,16 +111,22 @@ export const STEPS = [
   // Whether it opens without a session of the chat app: written down for the owner, and no rule of its own.
   ["photo-without-sign-in", "service of record", [0, 1]],
 ];
-/** The photo over 5 MB, on staging: both or neither. */
+/**
+ * The photo over 5 MB. On staging: both or neither. The trial on this machine writes the first of them too, whichever way it was: 1
+ * when one of the three was over 5 MB and the product gave it whole, else 0.
+ */
 export const LARGE = [
   ["large-photo-shown", "screen"],
   ["large-photo-added", "service of record"],
 ];
 export const NOT_TRIED = "ảnh trên 5 MB trên bản thử: chưa đo";
+export const ENVS = ["local", "staging"];
 export const HOSTS = ["zadn.vn", "zdn.vn"];
 const FIELDS = ["step", "at", "source", "host", "count", "env", "commit"];
 const DAY_MS = 24 * 3_600_000;
 const LARGE_STEPS = LARGE.map(([step]) => step);
+/** What one sitting cannot say. */
+export const LATER = ["photo-after-24h", "photo-without-sign-in"];
 /** The steps where the product itself read a photo. */
 const READ = new Set([
   "photo-shown",
@@ -128,6 +147,7 @@ export function problems(lines, changed, report) {
     for (const key of Object.keys(line))
       if (!FIELDS.includes(key)) out.push(`${n}: unexpected field ${key}`);
     for (const key of FIELDS) if (!(key in line)) out.push(`${n}: no field ${key}`);
+    if (!ENVS.includes(line.env)) out.push(`${n}: not a place it can be tried in`);
     if (!Number.isFinite(Date.parse(line.at))) out.push(`${n}: no time`);
     if (Date.parse(line.at) > now) out.push(`${n}: a time that has not come`);
     if (i > 0 && Date.parse(line.at) < Date.parse(lines[i - 1].at)) out.push(`${n}: out of order`);
@@ -144,6 +164,13 @@ export function problems(lines, changed, report) {
       if (!counts.includes(line.count)) out.push(`${step}: not the right count`);
     }
   }
+  // One sitting is one version of the product; what is seen a day later, or on staging, names its own.
+  const sitting = main.filter(({ step }) => !LATER.includes(step));
+  if (new Set(sitting.map(({ commit }) => commit)).size > 1) out.push("one sitting on two commits");
+  if (main.some(({ env }) => env === "staging")) out.push("a step of the sitting tried elsewhere");
+  const ofThree = lines.filter((l) => l.step === LARGE_STEPS[0] && l.env === "local");
+  if (ofThree.length !== 1 || ![0, 1].includes(ofThree[0].count))
+    out.push("nothing says whether one of the three was over 5 MB");
   const names = STEPS.map(([step]) => step);
   const known = main.filter(({ step }) => names.includes(step)).map(({ step }) => step);
   if (known.join() !== names.filter((step) => known.includes(step)).join())
@@ -274,6 +301,41 @@ export function breaks(lines) {
       "large photo neither tried nor declared",
     ],
     [
+      "nothing said of the size of the three",
+      lines.filter((line) => line.step !== LARGE_STEPS[0] || line.env !== "local"),
+      none,
+      "",
+      "nothing says whether one of the three was over 5 MB",
+    ],
+    [
+      "one sitting, two versions of the product",
+      change("card-sent", { commit: "1".repeat(40) }),
+      none,
+      "",
+      "one sitting on two commits",
+    ],
+    [
+      "tried in a place nobody knows",
+      change("card-sent", { env: "production" }),
+      none,
+      "",
+      "not a place it can be tried in",
+    ],
+    [
+      "the card sent on staging",
+      change("card-sent", { env: "staging" }),
+      none,
+      "",
+      "a step of the sitting tried elsewhere",
+    ],
+    [
+      "a version that is not before the graded one",
+      lines,
+      () => [NOT_BEFORE],
+      "",
+      `changed since the trial: ${NOT_BEFORE}`,
+    ],
+    [
       "a file changed since",
       lines,
       () => ["services/zalo/src/main.ts"],
@@ -294,18 +356,9 @@ function main() {
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line));
-  const changed = (commit) => {
-    if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
-    try {
-      execFileSync("git", ["-C", root, "merge-base", "--is-ancestor", commit, "HEAD"]);
-    } catch {
-      return ["not an ancestor of what is graded"];
-    }
-    return changedSince(commit);
-  };
   const report = resolve(record, "evidence-report.md");
   const said = existsSync(report) ? readFileSync(report, "utf8") : "";
-  const found = problems(lines, changed, said);
+  const found = problems(lines, against, said);
   if (found.length) {
     console.error(found.join("\n"));
     process.exit(1);

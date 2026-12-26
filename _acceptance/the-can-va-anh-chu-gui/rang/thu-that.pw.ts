@@ -23,18 +23,20 @@ import {
   type Inbox,
 } from "../../../tests/e2e-db/hop-thu-san";
 import {
+  bytesAt,
   bytesOf,
   cardOnBox,
   codeOf,
   fillIn,
   groups,
+  heavy,
   inUse,
   largeOne,
   placesOf,
   sendsPhoto,
 } from "../../../tests/e2e-db/the-can-anh-san";
 import { button, openPage, sleep, until } from "../../../tests/e2e-db/zalo-san";
-import { changedSince, problems, STEPS } from "./doc-thu-that.mjs";
+import { changedSince, LATER, problems, STEPS } from "./doc-thu-that.mjs";
 
 const REHEARSAL = !!process.env["ZALO_DIEN_LAI"];
 const FILE = resolve("_acceptance/the-can-va-anh-chu-gui/evidence/thu-that.jsonl");
@@ -44,8 +46,7 @@ const MINUTE = 60_000;
 const PERSON_MS = REHEARSAL ? 30_000 : 10 * MINUTE;
 const NEXT_MS = REHEARSAL ? 30_000 : 100_000;
 const USER = "zalo-chu-nha-thu";
-/** What one sitting cannot say: the photo a day later, and whether it opens without a session. */
-const LATER = ["photo-after-24h", "photo-without-sign-in"];
+const LARGE_BYTES = 5 * 1024 * 1024;
 
 type Line = {
   step: string;
@@ -64,9 +65,21 @@ type Wrong =
   | "photo gone"
   | "one lost"
   | "not one group"
+  | "one large"
   | "not added"
   | "no answer"
-  | "second message";
+  | "second message"
+  | "second message late"
+  | "says another photo"
+  | "says not once"
+  | "says other words";
+/** In a rehearsal, the question the person answers with the last button; every other one with the first. */
+const SAYS_NO: Partial<Record<Wrong, string>> = {
+  "says another photo": "Hộp thư hiện gì?",
+  "says not once": "Điện thoại thứ hai nhận gì?",
+  "says other words": "Chữ có giống không?",
+};
+let refused: string | undefined;
 
 /** The times at which the service logged `event` of one kind of task. */
 const eventsOf = (output: string, event: string, kind?: string): string[] =>
@@ -86,7 +99,12 @@ async function tell(tab: Page, title: string, what: string, ...answers: string[]
      </body></html>`,
   );
   await tab.bringToFront();
-  if (answers.length === 0 || REHEARSAL) return 0;
+  if (answers.length === 0) return 0;
+  if (REHEARSAL)
+    await tab
+      .getByRole("button")
+      .nth(title === refused ? answers.length - 1 : 0)
+      .click();
   await until(
     async () => (await tab.locator("body[data-said]").count()) > 0,
     "nobody answered",
@@ -129,6 +147,7 @@ async function trial(
 ): Promise<Line[]> {
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const lines: Line[] = [];
+  refused = wrong && SAYS_NO[wrong];
   const note = (
     step: string,
     source: Line["source"],
@@ -239,8 +258,8 @@ async function trial(
 
   /** The photos that came so far: where each is kept, by host alone. */
   const photos = () =>
-    w.rows<{ host: string; words: boolean }>(
-      `select substring(e.picture_small from '^https://([^/:?#]+)') as host, coalesce(e.caption, '') <> '' as words
+    w.rows<{ id: string; host: string; words: boolean }>(
+      `select e.id, substring(e.picture_small from '^https://([^/:?#]+)') as host, coalesce(e.caption, '') <> '' as words
          from conversation_entries e join conversations v on v.id = e.conversation_id
         where v.contact_id = $1 and e.body = 'photo' order by e.seq`,
       [contactId],
@@ -279,33 +298,51 @@ async function trial(
   );
   note("three-photos-sent", "person", 3);
   if (REHEARSAL)
-    for (const index of wrong === "one lost" ? [0, 1] : [0, 1, 2])
+    for (const index of wrong === "one lost" ? [0, 1] : [0, 1, 2]) {
       sendsPhoto(w, USER, {
-        small: { bytes: bytesOf() },
-        ...(wrong !== "not one group" && { set: { id: "nhom-thu", index } }),
+        ...{ small: { bytes: bytesOf() }, set: { id: "nhom-thu", index } },
+        ...(wrong === "one large" && index === 1 && { large: { bytes: heavy(6) } }),
       });
+      if (wrong === "not one group" && index === 0)
+        w.zalo.message({ from: USER, text: "Đợi chị chút" });
+    }
   await page.bringToFront();
   await until(async () => (await photos()).length >= 4, "not three photos came in", NEXT_MS);
-  await sleep(1_000);
-  if ((await groups(page).count()) !== 2 || (await placesOf(page).count()) !== 3)
-    await stop("the three are not one group", "Ba ảnh tới nhưng không thành một nhóm.");
-  await shown(3);
+  // Photos less than five minutes apart stand together, so the one of step 1 may stand with them: the last group holds the three, and
+  // no photo is left out. They are stored before the screen reads the conversation again.
+  const all = groups(page).locator("ul > li");
+  const together = async () => (await all.count()) === 4 && (await placesOf(page).count()) >= 3;
+  const seen = await until(together, "not together", 15_000).then(
+    () => true,
+    () => false,
+  );
+  if (!seen) await stop("the three are not one group", "Ba ảnh tới nhưng không đứng cùng nhau.");
+  await shown(await placesOf(page).count());
   const three = (await photos()).slice(1);
   if (three.length !== 3) await stop("not three photos", "Số ảnh tới không phải ba.");
   note("three-photos-shown", "screen", 3, { host: three[0]!.host });
+  // Whether one of them was over 5 MB, by what the product gives of it: the chat app may have made it smaller on the way.
+  let big: (typeof three)[number] | undefined;
+  for (const one of three) {
+    const { status, answer } = await bytesAt(page, one.id);
+    if (status !== 200)
+      await stop("one of the three cannot be opened", "Có ảnh không mở lớn được.");
+    if ((await answer.body()).length > LARGE_BYTES) big = one;
+  }
+  note("large-photo-shown", "screen", big ? 1 : 0, { host: (big ?? three[0]!).host });
 
   // 3. One of them into the unit.
   expect(await inUse(w, listing), "a photo in the unit before anybody pressed").toEqual([]);
   await tell(
     guide,
     "Bước 3 · Đưa một ảnh vào căn",
-    `Bấm nút dưới đây trước. Trong Hộp thư, bấm vào <b>một ảnh</b> của nhóm ba ảnh để mở lớn, rồi bấm <b>«Thêm ảnh này vào căn
+    `Bấm nút dưới đây trước. Trong Hộp thư, bấm vào <b>một trong ba ảnh vừa gửi</b> để mở lớn, rồi bấm <b>«Thêm ảnh này vào căn
      ${code}»</b>, một lần.`,
     "Sang Hộp thư",
   );
   await page.bringToFront();
   if (REHEARSAL && wrong !== "not added") {
-    await placesOf(page).first().getByRole("button").click();
+    await placesOf(page).last().getByRole("button").click();
     await largeOne(page)
       .getByRole("button", { name: `Thêm ảnh này vào căn ${code}` })
       .click();
@@ -343,9 +380,7 @@ async function trial(
   if (REHEARSAL) {
     if (wrong === "no answer") w.zalo.answerNext("broken");
     await button(page, "Kèm căn").click();
-    // One unit goes on the box at once; of several one is chosen.
-    const choice = page.getByRole("menuitem");
-    if ((await choice.count()) > 0) await choice.first().click();
+    await page.getByRole("menuitem").first().click();
     await expect(cardOnBox(page)).toContainText(code);
     await box(page).fill("Em gửi chị căn này ạ");
     await button(page, "Gửi").click();
@@ -378,6 +413,12 @@ async function trial(
   );
   if (once !== 0) await stop("the second phone did not get it once", "Tin tới không đúng một lần.");
   note("card-received-once", "person", 1);
+  if (wrong === "second message late") {
+    await page.bringToFront();
+    await box(page).fill("Thêm một tin");
+    await button(page, "Gửi").click();
+    await until(() => sends().length > 1, "the second message never left", NEXT_MS);
+  }
   const same = await tell(
     guide,
     "Chữ có giống không?",
@@ -387,6 +428,9 @@ async function trial(
     "Khác, thiếu, dính dòng hoặc có chữ lạ",
   );
   if (same !== 0) await stop("the card is not what was sent", "Thẻ tới không đúng chữ.");
+  // Reading the phone takes a while: whatever left since then counts as well.
+  if (sends().length !== 1)
+    await stop("more than one message was sent", "Hộp thư đã gửi hơn một tin.");
   note("card-words-match", "person", 1);
 
   if (!REHEARSAL && changedSince(commit).length > 0)
@@ -417,6 +461,7 @@ test.afterAll(async () => {
 /** `[what goes wrong, the words the trial must stop with; none when it goes through]`. */
 const REHEARSALS: [string, Wrong | undefined, string | null][] = [
   ["đủ bốn bước", undefined, null],
+  ["đủ bốn bước, một ảnh trên 5 MB", "one large", null],
   ["Zalo không cho biết số", "number kept back", null],
   ["không ai gửi ảnh", "nobody writes", "the service never logged task-ended read-profile"],
   ["ảnh tới không có lời", "no words", "the words of the photo are missing"],
@@ -426,6 +471,14 @@ const REHEARSALS: [string, Wrong | undefined, string | null][] = [
   ["không đưa vào căn", "not added", "no photo came into the unit"],
   ["Zalo không trả lời", "no answer", "the screen never said it was delivered"],
   ["gửi thêm một tin", "second message", "more than one message was sent"],
+  [
+    "gửi thêm một tin lúc đang đọc điện thoại",
+    "second message late",
+    "more than one message was sent",
+  ],
+  ["trả lời: không đúng ảnh", "says another photo", "another photo or other words"],
+  ["trả lời: không nhận đúng một tin", "says not once", "the second phone did not get it once"],
+  ["trả lời: chữ khác", "says other words", "the card is not what was sent"],
 ];
 
 if (REHEARSAL)
@@ -440,8 +493,10 @@ if (REHEARSAL)
         if (got instanceof Error) throw got;
         // One sitting leaves out what only another day can say, and nothing else.
         const found = problems(got, () => [], "ảnh trên 5 MB trên bản thử: chưa đo") as string[];
-        expect(found).toEqual(LATER.map((step) => `missing step ${step}`));
-        expect(got).toHaveLength(STEPS.length - LATER.length);
+        expect(found).toEqual((LATER as string[]).map((step) => `missing step ${step}`));
+        expect(got).toHaveLength(STEPS.length - LATER.length + 1);
+        const size = got.filter(({ step }) => step === "large-photo-shown");
+        expect(size.map(({ count }) => count)).toEqual([wrong === "one large" ? 1 : 0]);
       } finally {
         await w.stop();
       }
