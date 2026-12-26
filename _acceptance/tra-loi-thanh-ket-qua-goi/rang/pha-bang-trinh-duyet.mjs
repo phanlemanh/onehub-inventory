@@ -103,4 +103,94 @@ export const BROWSER_BREAKS = [
     scene: ["dau-vet", "E9 · xoá dữ liệu"],
     want: "still linked to a person: owner_reply_suggestions",
   },
+  // The drawer of Today. Everything broken here is code of this row that the drawer shares with the inbox.
+  {
+    ...same("E1", "an outcome is offered whatever the status of the unit"),
+    scene: ["hom-nay", "E1 · cùng gợi ý"],
+    want: "outcome not allowed for status",
+  },
+  {
+    of: "E1",
+    name: "the unit of the row is forgotten",
+    edits: [
+      [
+        "src/modules/messaging/reply/store.ts",
+        "askedLast: unitAsked(words, of.units) ?? of.about,",
+        "askedLast: unitAsked(words, of.units),",
+      ],
+    ],
+    scene: ["hom-nay", "E1 · hai nơi"],
+    want: "the unit of this row does not stand first",
+  },
+  {
+    ...same("E4", "what is shown is recorded at once"),
+    scene: ["hom-nay", "E4 · hỏi, đọc"],
+    want: "recorded without a press",
+  },
+  {
+    of: "E4",
+    name: "the panel opens without the price that was offered",
+    edits: [
+      [
+        "src/modules/messaging/ui/reply/reply-block.tsx",
+        "offered={{ outcome: offer.outcome, price: offer.to }}",
+        "offered={{ outcome: offer.outcome, price: null }}",
+      ],
+    ],
+    scene: ["hom-nay", "E4 · khung điền sẵn"],
+    want: "the price is not filled in",
+  },
+  {
+    ...same("E5", "a newer message is asked about before what was recorded"),
+    scene: ["hom-nay", "E5 · đứt mạng"],
+    want: "said not recorded after recording",
+  },
+  {
+    of: "E5",
+    name: "the answer to a press takes the focus from the next unit",
+    edits: [
+      [
+        "src/modules/messaging/ui/reply/reply-feed.ts",
+        '    if (!this.live) return { kind: "told" };\n',
+        `    if (!this.live) {
+      (document.activeElement as HTMLElement | null)?.blur();
+      return { kind: "told" };
+    }
+`,
+      ],
+    ],
+    scene: ["hom-nay", "E5 · về muộn"],
+    want: "focus stolen: a late press",
+  },
+  {
+    of: "E8",
+    name: "a code of a unit somebody else keeps is passed over",
+    edits: [
+      [
+        "src/modules/messaging/reply/judge.ts",
+        '  if (text.search(SOME_CODE) !== -1 || text.search(SOME_BLOCK) !== -1) return { by: "other" };\n',
+        "",
+      ],
+    ],
+    scene: ["quyen", "E8 · ở Hôm nay"],
+    want: "suggested to a non-keeper",
+  },
+  {
+    of: "E11",
+    name: "the suggestion no longer says that it is a guess",
+    edits: [
+      [
+        "src/modules/messaging/ui/reply/copy.ts",
+        'const GUESS = "Máy đoán từ tin này";',
+        'const GUESS = "Kết quả";',
+      ],
+    ],
+    scene: ["hom-nay", "E11 · ngăn của Hôm nay"],
+    want: "state sentence differs",
+  },
+  {
+    ...same("E11", "a suggestion takes the focus as it comes"),
+    scene: ["hom-nay", "E11 · chỉ bàn phím"],
+    want: "focus stolen",
+  },
 ];

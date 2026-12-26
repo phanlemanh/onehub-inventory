@@ -1,6 +1,6 @@
 // What an owner answers is read once and stands under their message (row ZL-6, E1), through the screen, the real service, the
 // fake Zalo and a stand-in for Claude. All ninety cells of the table are asked of the rule in tests/goi-y-tra-loi-chan.test.ts;
-// here every one that is offered is seen, and for each status one that is not. The same on Today waits for row ZL-5.
+// here every one that is offered is seen, and for each status one that is not. The same on Today is in goi-y-tra-loi-hom-nay.ts.
 import { expect } from "@playwright/test";
 
 import { type Scenes, talkOf } from "./giao-san";
@@ -25,7 +25,7 @@ export const SCENES: Scenes = {};
 const scene = desk(SCENES);
 
 /** Status, what the owner writes, what the machine reads in it, and what stands there; null: nothing does. */
-const CELLS: [
+export const CELLS: [
   status: string,
   words: string,
   reads: [string, string?],

@@ -14,6 +14,7 @@ import { SCENES as SWITCH } from "../../../tests/e2e-db/goi-y-tra-loi-cong-tac";
 import { SCENES as TRACES } from "../../../tests/e2e-db/goi-y-tra-loi-dau-vet";
 import { SCENES as DROPPED } from "../../../tests/e2e-db/goi-y-tra-loi-dut";
 import { SCENES as RECORD } from "../../../tests/e2e-db/goi-y-tra-loi-ghi";
+import { SCENES as TODAY } from "../../../tests/e2e-db/goi-y-tra-loi-hom-nay";
 import { SCENES as INBOX } from "../../../tests/e2e-db/goi-y-tra-loi-hop-thu";
 import { SCENES as MACHINE } from "../../../tests/e2e-db/goi-y-tra-loi-may";
 import { SCENES as RIGHTS } from "../../../tests/e2e-db/goi-y-tra-loi-quyen";
@@ -35,6 +36,7 @@ const SCENES: Record<string, Scenes> = {
   "dau-vet": TRACES,
   "dut": DROPPED,
   "ghi": RECORD,
+  "hom-nay": TODAY,
   "hop-thu": INBOX,
   "may": MACHINE,
   "quyen": RIGHTS,
@@ -73,7 +75,8 @@ for (const { of, name, edits, sql, scene: at, want } of BROWSER_BREAKS as unknow
   const found = Object.entries(SCENES[file] ?? {}).filter(([scene]) => scene.startsWith(start));
   if (found.length !== 1) throw new Error(`${found.length} scenes start with «${start}»`);
   const scene = found[0]![1];
-  test(`${of} ${name}`, async ({ page, browser, baseURL }) => {
+  // One change may be seen by a scene of the inbox and by one of Today.
+  test(`${of} ${name} (${file})`, async ({ page, browser, baseURL }) => {
     test.setTimeout(scene.ms + 240_000);
     const before = new Map(edits.map(([path]) => [path, readFileSync(path, "utf8")]));
     let failure: unknown;

@@ -80,6 +80,7 @@ case "${1:-}" in
     xanh don_vi $T-chan.test.ts $T-loat.test.ts
     xanh db bang doc
     xanh man hop-thu
+    xanh man hom-nay
     do_ pha E1
     do_ pha trinh-duyet E1
     xanh node "$RANG/du-cho.mjs" E1
@@ -100,6 +101,7 @@ case "${1:-}" in
     xanh don_vi tests/zalo-khong-gui.test.ts
     xanh db ghi
     xanh man ghi
+    xanh man hom-nay
     do_ pha E4
     do_ pha trinh-duyet E4
     xanh node "$RANG/du-cho.mjs" E4
@@ -107,6 +109,7 @@ case "${1:-}" in
   E5)
     xanh db bang ghi
     xanh man dut
+    xanh man hom-nay
     do_ pha E5
     do_ pha trinh-duyet E5
     xanh node "$RANG/du-cho.mjs" E5
@@ -167,9 +170,11 @@ case "${1:-}" in
     xanh man cong-tac
     xanh man_khong_dau cong-tac
     xanh man_chua_xem cong-tac
+    xanh man hom-nay
     xanh python3 tools/proof_gate/check.py --root .
     xanh make ontology
     do_ pha E11
+    do_ pha trinh-duyet E11
     xanh node "$RANG/du-cho.mjs" E11
     ;;
   # The frames E11U judges.

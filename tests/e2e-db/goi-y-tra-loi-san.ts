@@ -11,9 +11,10 @@ import {
   type FakeClaude,
   type SeenRequest,
 } from "../support/fake-claude-server";
+import { pageReady, themKieu } from "../e2e/sua-trang";
 import { type Crew, into, type Scenes, talkOf, writes } from "./giao-san";
 import { door, entryOf, openInbox, PHONE } from "./hop-thu-san";
-import { until } from "./zalo-san";
+import { sleep, until } from "./zalo-san";
 
 /** The page looks again by itself every few seconds, and an owner counts as done 20 seconds after their last line. */
 export const LOOKED_MS = 60_000;
@@ -220,6 +221,80 @@ export async function cutPresses(page: Page, heard: boolean): Promise<{ back(): 
   };
   await page.route(RECORDS, cut);
   return { back: () => page.unroute(RECORDS, cut) };
+}
+/** The next answer of this door comes three seconds late; done once the page has it. */
+export const late = (page: Page, doors: RegExp) =>
+  new Promise<void>((arrived, broken) => {
+    void page.route(
+      doors,
+      async (route) => {
+        try {
+          const answer = await route.fetch();
+          await sleep(3_000);
+          await route.fulfill({ response: answer });
+          arrived();
+        } catch (error) {
+          broken(error as Error);
+        }
+      },
+      { times: 1 },
+    );
+  });
+
+// Today, whose rows open the drawer of row ZL-5
+
+/**
+ * The units of this company are work for Today: their price has stood for twenty days, and one that waits has waited for forty.
+ * None of it is a change of the unit, which would be newer than what its owner wrote.
+ */
+export async function due(w: Desk): Promise<void> {
+  await w.owner.query("alter table listings disable trigger listings_price_set_at");
+  try {
+    await w.owner.query(
+      `update listings set price_set_at = now() - interval '20 days', original_entry_timestamp = now() - interval '40 days'
+        where company_id = $1`,
+      [w.companyId],
+    );
+  } finally {
+    await w.owner.query("alter table listings enable trigger listings_price_set_at");
+  }
+}
+export async function openToday(page: Page): Promise<void> {
+  await page.goto("/");
+  await pageReady(page);
+  // The badge of the dev server lies over the foot of a sheet on a phone; a product that is built has none.
+  await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+  await expect(page.getByRole("heading", { name: "Hôm nay", exact: true })).toBeVisible();
+}
+/** The row of a unit, in either frame. */
+export const workOf = (page: Page, { listing }: { listing: string }) =>
+  page.locator(`[data-listing="${listing}"]`).filter({ visible: true });
+/** The button of a row that opens the drawer. */
+export const askOf = (page: Page, of: { listing: string }) =>
+  workOf(page, of).getByRole("button", { name: /^Nhắn · / });
+/** The drawer; the result panel over it is a dialog of its own. */
+export const drawer = (page: Page) =>
+  page.getByRole("dialog").filter({ has: page.locator('[data-slot="ask-panel"]') });
+export async function openAsk(page: Page, of: { listing: string }): Promise<void> {
+  await askOf(page, of).click();
+  await expect(drawer(page)).toBeVisible();
+}
+/** Closes the drawer; with words typed into its box it asks first. */
+export async function closeAsk(page: Page, { typed = false } = {}): Promise<void> {
+  await drawer(page).getByRole("button", { name: "Đóng", exact: true }).click();
+  if (typed)
+    await page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }).click();
+  await expect(drawer(page)).toHaveCount(0);
+}
+/** Opens the drawer of this unit and waits until these words stand in the suggestion. */
+export async function offeredToday(
+  page: Page,
+  of: { listing: string },
+  words: string,
+  message: string,
+): Promise<void> {
+  await openAsk(page, of);
+  await expect(offer(page).getByText(words), message).toBeVisible({ timeout: LOOKED_MS });
 }
 
 // The book

@@ -1,6 +1,6 @@
 // One reply gives one record for each unit, whatever is pressed twice, lost on its way or changed meanwhile (row ZL-6, E5), through
 // the screen. Presses at the very same moment are measured in the database, in tests/db/goi-y-tra-loi-{bang,ghi}.db.test.ts.
-// What comes late to the panel of Today waits for row ZL-5.
+// What comes late to the drawer of Today is in goi-y-tra-loi-hom-nay.ts.
 import { expect, type Page } from "@playwright/test";
 
 import { type Scenes, writes } from "./giao-san";
@@ -11,6 +11,7 @@ import {
   desk,
   type Desk,
   ended,
+  late,
   LOOKED_MS,
   offer,
   offered,
@@ -27,11 +28,10 @@ import {
   unitOf,
   wordsIn,
 } from "./goi-y-tra-loi-san";
-import { button, sleep } from "./zalo-san";
+import { button } from "./zalo-san";
 
 export const SCENES: Scenes = {};
 const scene = desk(SCENES);
-const LATE_MS = 3_000;
 const UNSURE = "Chưa rõ đã ghi chưa vì mất mạng. Bấm lại không ghi thành hai lần.";
 
 /** One owner with one unit, who lowers the price to 4,1 tỷ and names the unit. */
@@ -224,25 +224,6 @@ scene("E5 · đã ghi rồi chủ nhà đổi ý", 420_000, async (page, w) => {
   const talk = JSON.stringify(w.machine.requests[1]!.body.messages);
   expect(talk, "what was recorded is sent again").not.toContain("giữ giá");
 });
-
-/** The next answer of this door comes three seconds late; done once the page has it. */
-const late = (page: Page, doors: RegExp) =>
-  new Promise<void>((arrived, broken) => {
-    void page.route(
-      doors,
-      async (route) => {
-        try {
-          const answer = await route.fetch();
-          await sleep(LATE_MS);
-          await route.fulfill({ response: answer });
-          arrived();
-        } catch (error) {
-          broken(error as Error);
-        }
-      },
-      { times: 1 },
-    );
-  });
 
 scene("E5 · lần ghi về muộn không đụng khung đang mở của căn khác", 420_000, async (page, w) => {
   const [a, b] = [await lowering(w, 1, "S1.01-0905"), await lowering(w, 2, "S1.01-0906")];
