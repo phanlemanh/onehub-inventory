@@ -1,7 +1,7 @@
 // The value of one cell (row 11; rows NT-C, NT-C2, NT-C3): how a column with a target reads a cell, split or whole, the one
 // door the preview, every batch and the cells of the new custom fields read a cell through. Moved out of mark.ts as it
 // was, so mark.ts stays one file a reader can hold; mark.ts re-exports it. Pure and safe in the browser.
-import { attributeFits, canMove } from "@/modules/listings";
+import { attributeFits, canMove, hasMixedMarks } from "@/modules/listings";
 import { checkCustomValue, fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
@@ -349,6 +349,7 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
   // An answer typed for the column's own question says what the cell should have held.
   const answer = read.choice?.value;
   if (written.mark !== "ask" || !answer) return written;
+  if (holds(target, ctx.layer) === "price" && hasMixedMarks(answer)) return written;
   const answered = readFitting(target, answer, { ...read, facts: factsForAnswer(read, answer) });
   return answered.mark === "ask" || answered.value === null
     ? written
@@ -385,7 +386,9 @@ function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
     (priceMedian !== undefined && isFarPrice(value, priceMedian)) ||
     priceFarBoth?.every((middle) => isFarPrice(value, middle)) ||
     (priceBeside !== undefined && isFarBeside(raw, priceBeside));
-  return isFar ? ask("price-far") : out;
+  if (isFar) return ask("price-far");
+  // Read only to be compared: two people read two prices in it, whatever the unit (row gia-chua-ro-don-vi).
+  return hasMixedMarks(raw) ? ask("price-unread") : out;
 }
 
 /**

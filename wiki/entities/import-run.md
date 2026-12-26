@@ -194,3 +194,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-25 — Hàng `cot-gia-hieu-phay-nghin` (`_acceptance/cot-gia-hieu-phay-nghin/`): khi dự án đang nhớ một đơn vị giá, số
   viết phẩy, viết chấm hay viết liền đọc ra như nhau; đơn vị máy đoán từ các số không thay đơn vị đang nhớ; Xem trước có một
   dòng nói vì sao hỏi và cách bỏ cả loạt.
+- 2026-12-26 — Hàng `gia-chua-ro-don-vi` (`_acceptance/gia-chua-ro-don-vi/`): ô có cả dấu chấm lẫn dấu phẩy luôn được hỏi; số
+  viết một nhóm ba chữ số sau dấu phẩy mà chưa ai nói đơn vị thì hỏi như viết chấm; các số nhỏ của một cột giá hỏi một câu
+  chung, trả lời một lần cho cả cột.

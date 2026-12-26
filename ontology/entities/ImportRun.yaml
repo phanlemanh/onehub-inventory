@@ -156,8 +156,24 @@ rules:
     description: >-
       A bare number from 1 to 100 in a price column is read as billions of đồng only when more than half of the column's
       filled cells are written that way, counted on the whole file and kept with its columns. Any other bare number
-      under a million asks a person; the machine never divides a price to make it fit.
+      under a million asks a person; the machine never divides a price to make it fit. While nobody said the unit, a
+      column whose small numbers are all one group of three digits after a comma counts in nothing by itself: they ask,
+      as the same numbers after a dot do.
     implemented_in: src/modules/imports/column-facts.ts
+  - id: price-with-two-readings-asks
+    description: >-
+      A number with both marks between groups of three digits is read as one price by one person and as another by the
+      next, so it is never written from an import, whatever the unit; it still counts when the other cells of its column
+      are compared. Two more prices ask: a lone number of 1 to 100 million among cells that mostly ask for their unit, on a
+      first import; and one group of three digits after a comma where the person said millions for the file. An answer
+      with both marks is no answer.
+    implemented_in: src/modules/imports/cell-value.ts
+  - id: one-answer-for-a-price-column
+    description: >-
+      The small numbers of a price column that ask for their unit are asked once, by the first of them, and one answer
+      settles them all for this file alone. A price answered by itself keeps its own answer. A cell with both marks, one
+      in full and one more than five times from the middle of the group are asked apart.
+    implemented_in: src/modules/imports/price-question.ts
   - id: price-unit-doubted-asks
     description: >-
       A bare number of 1 to 100 million asks a person where its column is read in millions, billions or another currency,

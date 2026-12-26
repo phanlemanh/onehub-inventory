@@ -18,6 +18,7 @@ import {
   mark,
   markFile,
   mayChange,
+  askedByUnit,
   mayChangeInColumn,
   read,
   shown,
@@ -760,23 +761,27 @@ const COLUMN_SETS = [
     name: "asking prices",
     columns: columnsToRead,
     snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json"),
-    // AC-1 was 1555 before row cot-gia-hieu-phay-nghin, and the group of that row was not there.
+    // AC-1 was 1555 before row cot-gia-hieu-phay-nghin, and the group of that row was not there. It was 1672 before row
+    // gia-chua-ro-don-vi, which asks about nine more cells of it, and the two groups of that row were not there.
     changes: {
-      "AC-1": 1672,
+      "AC-1": 1681,
       "AC-2": 511,
       "AC-3": 133,
       "AC-4": 179,
       "AC-5": 830,
       "phay-nghin AC-4": 3,
+      "chua-ro two marks": 164,
+      "chua-ro lone price in full": 13,
     },
   },
   {
     name: "asking and closing prices",
     columns: columnsOfBothPrices,
     snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot-hai-gia.json"),
-    // AC-1 was 1303 before row cot-gia-hieu-phay-nghin, and the three groups of that row were not there.
+    // AC-1 was 1303 before row cot-gia-hieu-phay-nghin, and the three groups of that row were not there. It was 1361 before
+    // row gia-chua-ro-don-vi, and the two groups of that row were not there.
     changes: {
-      "AC-1": 1361,
+      "AC-1": 1383,
       "AC-2": 781,
       "AC-3": 794,
       "AC-4": 223,
@@ -784,6 +789,8 @@ const COLUMN_SETS = [
       "phay-nghin AC-3": 52,
       "phay-nghin AC-4": 5,
       "phay-nghin AC-8": 4,
+      "chua-ro two marks": 119,
+      "chua-ro lone price in full": 7,
     },
   },
 ];
@@ -810,6 +817,24 @@ function changedByCommaRow(
   if (isPerSqm && isBare && isBesidePlain) return is === "ask:m²" ? "phay-nghin AC-8" : null;
   // With the small numbers out of the column, a price stands far from the others, or is asked for another reason.
   return is === "ask:xa" || (was === "ask:xa" && is === "ask:hỏi") ? "phay-nghin AC-4" : null;
+}
+/**
+ * What row gia-chua-ro-don-vi asks about since, opened by the owner at its scope gate (2026-12-26): a cell typed with both
+ * marks, and a lone price in full on a first import, each only from written to asked.
+ */
+function askedSince(
+  column: ColumnToRead,
+  i: number,
+  was: string,
+  now: readonly string[],
+): string | null {
+  if (was.startsWith("ask:") || now[i] !== "ask:hỏi") return null;
+  const kind = askedByUnit(
+    column,
+    i,
+    now.map((x) => x.slice(x.indexOf(":") + 1)),
+  );
+  return kind === "two marks" || kind === "lone price in full" ? `chua-ro ${kind}` : null;
 }
 /** The mark and the reading of each cell of each column. */
 const columnsNow = (columns: readonly ColumnToRead[]) =>
@@ -957,7 +982,8 @@ describe("the matrix before this row (E2)", () => {
           const cell = column.cells[i]!;
           const promise =
             mayChangeInColumn(column, cell, [was, is]) ??
-            changedByCommaRow(column, cell, [was, is]);
+            changedByCommaRow(column, cell, [was, is]) ??
+            askedSince(column, i, was, now[k]!.split(" "));
           expect
             .soft(
               promise,

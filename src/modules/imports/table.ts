@@ -43,7 +43,7 @@ import {
   type UnitFound,
   type WithdrawnReason,
 } from "./mark";
-import { isTakenBack, unitToRemember } from "./price-past";
+import { doubtingUnit, rememberedUnit, isTakenBack, unitToRemember } from "./price-past";
 import { holdsPersonalData, type SaleSignal } from "./split-cell";
 import {
   NOTE_PARTS,
@@ -418,10 +418,11 @@ function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): C
       today: ctx.today,
       values: choices.values,
       readsPart: (target, part) => readsAsValue(target, part, ctx),
-      pricePast: price?.priceBefore,
+      pricePast: doubtingUnit(price),
+      priceRemembered: rememberedUnit(price),
       priceAs: price?.priceUnit && {
         unit: price.priceUnit,
-        ...(price.priceBefore ? { before: price.priceBefore } : {}),
+        ...(doubtingUnit(price) ? { before: doubtingUnit(price) } : {}),
         ...(isTakenBack(price) ? { isTakenBack: true as const } : {}),
         guessed:
           price.source === "person" && !isTakenBack(price)

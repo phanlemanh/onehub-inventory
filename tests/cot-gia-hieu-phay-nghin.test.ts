@@ -318,20 +318,21 @@ describe("a price is written in whole đồng, as the database keeps it", () => 
   });
 
   it("reads as before this row where no unit of an earlier import speaks (AC-5)", () => {
-    // Taken on 9796466ff. The reader of every screen takes «4.650.000,500» for 4650000500: not this row's to change.
+    // Taken on 9796466ff. «4.650.000,500» was read as 4650000500 then; it is asked since row gia-chua-ro-don-vi, opened by
+    // the owner at its scope gate (2026-12-26).
     const runs: readonly Run[] = [{}, { past: "Dong" }, { person: "Dong" }, { person: "Million" }];
     for (const target of TARGETS)
       for (const run of runs) {
         const where = `a cell outside the promise changed: ${target} ${JSON.stringify(run)}`;
-        expect.soft(read("Giá", "4.650.000,500", { ...run, target }), where).toBe("4.6500005ty");
+        expect.soft(read("Giá", "4.650.000,500", { ...run, target }), where).toBe("hỏi");
         expect.soft(read("Giá", "100000000.4", { ...run, target }), where).toBe("100tr");
       }
     for (const past of PAST)
       for (const target of TARGETS)
         for (const [header, cell, answer] of [
           ["Giá (triệu)", "100000000.4", "100tr"],
-          ["Giá (triệu)", "4.650.000,500", "4.6500005ty"],
-          ["Giá thuê", "4.650.000,500", "4.6500005ty"],
+          ["Giá (triệu)", "4.650.000,500", "hỏi"],
+          ["Giá thuê", "4.650.000,500", "hỏi"],
         ] as const)
           expect
             .soft(

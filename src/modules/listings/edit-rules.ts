@@ -49,10 +49,22 @@ export function foldWords(text: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** «đ» or «VND» after a number, as foldWords leaves it. */
+const DONG = / ?(?:d|vnd)$/;
+
+/**
+ * A number with both marks in groups of three, «đ» or «VND» after it or not: «4.650.000,500» is 4650000 and a part of a
+ * đồng to one person and 4650000500 to another, so it is no price until somebody says which (row gia-chua-ro-don-vi).
+ */
+export function hasMixedMarks(raw: string): boolean {
+  const text = foldWords(raw).replace(DONG, "");
+  return text.includes(".") && text.includes(",") && /^\d{1,3}(?:[.,]\d{3})+$/.test(text);
+}
+
 /**
  * A price as brokers type it: «4,65 tỷ», «4.65 tỷ», «4,65t», «4 tỷ 650», «4ty65», «950 triệu», «950tr»,
  * «4650000000», «4.650.000.000». Anything else — empty, words, a bare small number, negative, above the ceiling,
- * two units — is not understood, never guessed.
+ * two units, both marks between groups of three (hasMixedMarks) — is not understood, never guessed.
  */
 export function readPrice(raw: string): PriceRead {
   const text = foldWords(raw);
@@ -65,8 +77,8 @@ export function readPrice(raw: string): PriceRead {
   if (split) value = Number(split[1]) * BILLION + Number(`0.${split[2]}`) * BILLION;
   else if (billions) value = (readNumber(billions[1]!, false) ?? NaN) * BILLION;
   else if (millions) value = (readNumber(millions[1]!, true) ?? NaN) * MILLION;
-  else {
-    const plain = readNumber(text.replace(/ ?(?:d|vnd)$/, ""), true);
+  else if (!hasMixedMarks(text)) {
+    const plain = readNumber(text.replace(DONG, ""), true);
     // A bare number is a price only when written in full đồng: «12» or «4,65» alone is ambiguous.
     if (plain !== null && plain >= MILLION) value = plain;
   }

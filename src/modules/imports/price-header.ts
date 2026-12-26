@@ -424,6 +424,14 @@ function isOnlyRent(said: HeaderWords): boolean {
   });
 }
 
+const OTHER_MONEY_NAME =
+  /(?<![\p{L}\p{N}])(?:usd|eur|euros?|dollars?|đô(?! thị))(?![\p{L}\p{N}])/iu;
+/** Whether the header names money that is not đồng: no count of đồng is an answer to a price under it. */
+export function namesOtherMoney(header: string): boolean {
+  const text = header.normalize("NFKC").replaceAll("₫", "");
+  return OTHER_MONEY.test(text) || OTHER_MONEY_NAME.test(text);
+}
+
 export function readPriceHeader(header: string): PriceHeader {
   const said = wordsOf(header);
   const asked = { sure: false, unit: null };

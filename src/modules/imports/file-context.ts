@@ -14,7 +14,13 @@ import {
   type WorkArea,
 } from "@/modules/company-config";
 
-import { bareInFull, isFormulaError, longNumber, readNumber, saysBillions } from "./cell-readers";
+import {
+  bareInFull,
+  isFormulaError,
+  longNumber,
+  readNumber,
+  countsInBillions,
+} from "./cell-readers";
 import { readPriceHeader } from "./column-facts";
 import type { ColumnMatch, Mark } from "./mark";
 import { FULL_PRICE, isRememberedUnder } from "./price-past";
@@ -671,10 +677,12 @@ function priceOfColumn(
   const bare = cells.filter((t) => numberOf(t) !== null);
   // The rule the price column is read by (column-facts.ts): a header with a word it does not know leaves it to the person.
   const { sure, unit: said } = readPriceHeader(column.header);
-  if (!sure) return { ...blank("priceUnit"), contexts: before ? [onlyBefore(before)] : [] };
+  if (!sure) return { ...blank("priceUnit"), contexts: past ? [onlyBefore(past)] : [] };
   // So is this evidence. It stands over «đồng» in the header, which many files write above prices in billions.
-  const inBillions = cells.filter(saysBillions).length * 2 > cells.length;
-  const kept = before ? { priceBefore: before } : {};
+  const isUnitOpen = before === undefined && isRememberedUnder(column.header);
+  const inBillions = countsInBillions(cells, isUnitOpen);
+  // «Đồng» is kept too, though it doubts nothing: a file that forgot it would pass for a first import.
+  const kept = past ? { priceBefore: past } : {};
   if (inBillions && (said === null || said === "Dong"))
     return fileLine("priceUnit", { priceUnit: "Billion", ...kept }, "values", examples(bare));
   if (said)
@@ -745,7 +753,9 @@ function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
     };
   const [field, value] = a === "other" ? ["project", null] : Object.entries(a)[0]!;
   // Taking back the unit the numbers show says no other: the one of the last import still asks about them.
-  const before = field === "priceUnit" && value === null && l.contexts[0]?.priceBefore;
+  const kept = field === "priceUnit" && value === null ? l.contexts[0]?.priceBefore : undefined;
+  // A remembered «đồng» asks about nothing, so with the unit taken back it has nothing left to say.
+  const before = kept === "Dong" ? undefined : kept;
   if (before) return { ...l, ...said, contexts: [onlyBefore(before, "person")], mark: "keep" };
   // The words of a column that names each phân khu are answered by one name for the whole file.
   const reach: ImportContext[] =

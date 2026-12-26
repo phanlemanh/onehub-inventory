@@ -13,6 +13,7 @@ import {
 import type { ConceptCode } from "@/generated/labels";
 import { formatDate, formatMoney, formatMoneyPrecise } from "@/lib/format";
 
+import { floorUnread } from "./call-mode-copy";
 import { readFloor } from "./call-mode-rules";
 import { COMPARE_COPY as C } from "./compare-copy";
 import type { FloorPricesBody, Load } from "./compare-load";
@@ -87,7 +88,7 @@ export function FloorField({ floors, draft, onDraft, locked, subjectNet, w }: Fl
         </div>
         {read !== null && !read.ok ? (
           <FieldError id={READ_ID}>
-            {read.problem === "floor-range" ? C.field.range : C.field.unreadable}
+            {read.problem === "floor-range" ? C.field.range : floorUnread(draft)}
           </FieldError>
         ) : (
           <FieldDescription id={READ_ID} role="status" data-slot="call-floor-read">

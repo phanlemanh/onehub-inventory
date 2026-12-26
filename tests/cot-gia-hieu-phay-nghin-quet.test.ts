@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PriceUnit } from "@/modules/imports";
 
-import { markFile, shown, type Run } from "./support/doc-gia";
+import { askedByUnit, markFile, shown, type Run } from "./support/doc-gia";
 
 const LIST = "Listing.listPrice";
 const CLOSE = "Listing.closePrice";
@@ -232,6 +232,25 @@ function changeOf(
   return isAsked(was) ? "reason" : is === "xa" ? "far" : null;
 }
 
+/**
+ * The two kinds of cells row gia-chua-ro-don-vi asks about since, opened by the owner at its scope gate (2026-12-26): one
+ * typed with both marks, and a lone price in full on a first import. Such a cell may only go from written to asked.
+ */
+function isAskedSince(
+  { prices, rows, run }: FileOfPrices,
+  [r, c]: readonly [number, number],
+  spelling: Spelling,
+  now: readonly (readonly string[])[],
+): boolean {
+  const cells = rows.map((row) => spell(row[c]!, SPELLINGS[spelling]));
+  const kind = askedByUnit(
+    { header: prices[c]![0], run, cells },
+    r,
+    now.map((row) => row[c]!),
+  );
+  return now[r]![c] === "hỏi" && (kind === "two marks" || kind === "lone price in full");
+}
+
 describe("whole columns before this row and after it (E2, E2b)", () => {
   it.runIf(process.env["GHI_ANH_CHUP"] === "1")("take the snapshot on the base commit", () => {
     mkdirSync(dirname(SNAPSHOT), { recursive: true });
@@ -275,7 +294,8 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
                   : SAYS_UNIT.includes(header)
                     ? "a column that says its unit changed"
                     : "a column outside the promise changed";
-              if (is !== old) expect.soft(is, `${what}: ${header} ${cell}`).toBe(old);
+              const isOpened = isWritten(old) && isAskedSince(file, [r, c], spelling, now);
+              if (is !== old && !isOpened) expect.soft(is, `${what}: ${header} ${cell}`).toBe(old);
               return;
             }
             // A column with commas is held to the one with dots, and that one to what it was.
@@ -344,6 +364,13 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
       const mixed = readFile_(file, (i) => marks[i % 3]!);
       mixed.forEach((row, r) =>
         row.forEach((is, c) => {
+          // One typed with both marks is asked since row gia-chua-ro-don-vi, whatever the one with dots reads as.
+          if (BOTH_MARKS.includes(file.rows[r]![c]!)) {
+            expect
+              .soft(isAsked(is), `a cell with both marks is written: ${JSON.stringify(file)}`)
+              .toBe(true);
+            return;
+          }
           if (isPromised(file, file.prices[c]![0]) && is !== dots[r]![c])
             expect
               .soft(

@@ -23,6 +23,7 @@ import type { Listing } from "../src/generated/ontology";
 import { label } from "../src/modules/company-config";
 import { SessionRoles } from "../src/modules/identity/ui";
 import { applyChange, sampleId, type ListingChange } from "../src/modules/listings";
+import { CELL_EDIT_COPY } from "../src/modules/listings/ui/cell-edit-copy";
 import type { Invalid } from "../src/modules/listings/save-door";
 import {
   DetailsEditProvider,
@@ -205,6 +206,22 @@ const type = (key: string, text: string) =>
 const pressSave = () =>
   act(async () => fireEvent.click(document.querySelector('[data-slot="record-edit-save"]')!));
 
+/**
+ * «Lưu» after a price more than 20 percent away, then «Đổi giá» once: the record asks before it sends any part since row
+ * gia-chua-ro-don-vi (AC-3, approved by the owner 2026-12-26). `sent` counts the requests so far.
+ */
+const pressSaveAsked = async (sent: () => number) => {
+  const before = sent();
+  await pressSave();
+  const ask = document.querySelector('[data-slot="record-price-ask"]');
+  expect(ask, "a big change of price was not asked about").not.toBeNull();
+  expect(sent(), "a part was sent before the answer").toBe(before);
+  const confirm = [...ask!.querySelectorAll("button")].find(
+    (b) => b.textContent === CELL_EDIT_COPY.changePrice,
+  );
+  await act(async () => fireEvent.click(confirm!));
+};
+
 /** The ten inputs of the edit state, in the record's order (T6). */
 // DT-7 (AC-1): the unit's inputs in the model's order for an apartment.
 const TEN = [
@@ -348,7 +365,7 @@ describe("E6 · một Lưu", () => {
     await type("listPrice", "4,65 tỷ");
     await type("livingArea", "70,5");
     await type("legalStatus", "Sổ hồng [MAU]");
-    await pressSave();
+    await pressSaveAsked(() => writes.length);
     expect(oneSaveWrong(writes)).toBeNull();
     expect(writes[0]).toEqual({
       field: "record",
@@ -388,11 +405,11 @@ describe("E6 · một Lưu", () => {
   });
 
   it("offline: one line right above the foot's buttons, every word kept", async () => {
-    const { api } = fakeApi(["offline"]);
+    const { api, writes } = fakeApi(["offline"]);
     render(<Record id={PLAIN} api={api} />);
     await startEdit();
     await type("listPrice", "5 tỷ");
-    await pressSave();
+    await pressSaveAsked(() => writes.length);
     const line = document.querySelector('[data-slot="record-edit-error"]')!;
     expect(line.textContent).toBe(RECORD_COPY.editFailed("offline"));
     expect(line.nextElementSibling?.querySelector('[data-slot="record-edit-save"]')).not.toBeNull();
@@ -407,7 +424,7 @@ describe("E6 · một Lưu", () => {
     await startEdit();
     expect(field("livingArea").value).toBe("1200");
     await type("listPrice", "5 tỷ");
-    await pressSave();
+    await pressSaveAsked(() => writes.length);
     expect(writes.at(-1)).toEqual({ field: "record", listPrice: 5_000_000_000 });
   });
 
@@ -417,7 +434,7 @@ describe("E6 · một Lưu", () => {
     render(<Record id={PLAIN} api={api} />);
     await startEdit();
     await type("listPrice", "5 tỷ");
-    await pressSave();
+    await pressSaveAsked(() => writes.length);
     expect(document.querySelector('[data-slot="record-edit-error"]')?.textContent).toBe(
       RECORD_COPY.editFailed("conflict"),
     );

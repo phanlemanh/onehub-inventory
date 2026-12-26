@@ -83,9 +83,20 @@ export function pastDoubt({
   return { ...own, beside: { middle: file?.middle ?? null, units } };
 }
 
+/**
+ * The remembered unit of a context where it puts prices in doubt. «Đồng» doubts none: a number in full is what it says,
+ * and it is kept only so that its file does not pass for a first import (`rememberedUnit`, row gia-chua-ro-don-vi).
+ */
+export const doubtingUnit = (price: ImportContext | undefined): PriceUnit | undefined =>
+  price?.priceBefore === "Dong" ? undefined : price?.priceBefore;
+
+/** The unit an earlier import left, also where this file says another one or a header hides it (row gia-chua-ro-don-vi). */
+export const rememberedUnit = (price: ImportContext | undefined): PriceUnit | undefined =>
+  price?.priceBefore ?? (price?.source === "work-area" ? price.priceUnit : undefined);
+
 /** Whether the person took the unit of the file back: the remembered one is left beside no unit they named. */
 export const isTakenBack = (price: ImportContext): boolean =>
-  price.source === "person" && price.priceBefore !== undefined;
+  price.source === "person" && doubtingUnit(price) !== undefined;
 
 /** Whether the numbers of the asking column count in billions. */
 export const asksInBillions = (file: FilePriceUnit | undefined): boolean =>
@@ -128,7 +139,7 @@ const isInFullByCommas = (cells: readonly string[]): boolean =>
  * the remembered unit: only the person or the header does.
  */
 export const unitToRemember = (price: ImportContext | undefined): PriceUnit | undefined =>
-  (price?.source === "column" ? undefined : price?.priceBefore) ?? price?.priceUnit;
+  (price?.source === "column" ? undefined : doubtingUnit(price)) ?? price?.priceUnit;
 
 /**
  * The price unit of the file as each of its columns takes it, with the middle asking price where the asking prices are

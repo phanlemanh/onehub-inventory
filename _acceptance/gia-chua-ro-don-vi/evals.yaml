@@ -72,7 +72,7 @@ evals:
     cmd: bash _acceptance/gia-chua-ro-don-vi/rang/chay.sh E3
     chay_rieng: true
     paths: ["src/modules/imports/**", "tests/gia-chua-ro-don-vi.test.ts", "tests/gia-chua-ro-don-vi-man.test.tsx", "_acceptance/gia-chua-ro-don-vi/rang/**"]
-    expected: "exit 0; trên màn Nạp tệp, cột sáu giá khác nhau ở ba cách viết: đúng một câu cho cả cột, nêu ô đầu của tệp, số giá, giá nhỏ nhất và lớn nhất, và hai nút; bấm «8 triệu» thì mọi ô ra N nghìn đồng, bấm «8 tỷ» thì mọi ô ra N triệu đồng, 0 ô của nhóm còn hỏi, bấm nút kia thì đổi lại; ô lẫn dấu, giá xa giá ở giữa quá 5 lần và ô `4.650.000` trong cùng cột không nhận câu trả lời ấy; đúng 5 lần thì nhận; tệp sau vẫn hỏi. Cột lẫn `4,650 ; 8,000 ; 5,200`: bấm «tỷ» cho cả cột rồi trả lời riêng `8,000` là 8 triệu thì chỉ ô ấy ra 8 triệu; bấm «triệu» rồi chọn «Tỷ đồng» cho tệp thì cả cột ra tỷ. Cột chỉ có một chữ thì không có câu gộp. Chiều đỏ: chỉ trả lời ô đầu → 'a cell of the column still asks: <ô>'; đổ cả vào ô lẫn dấu → 'an answer reached a cell outside the group'; nút chung đè câu riêng → 'an answer for one price was lost'; nhớ cho lần sau → 'the next file was not asked'"
+    expected: "exit 0; trên màn Nạp tệp, cột sáu giá khác nhau ở ba cách viết: đúng một câu cho cả cột, nêu ô đầu của tệp, số giá, giá nhỏ nhất và lớn nhất, và hai nút; bấm «8 triệu» thì mọi ô ra N nghìn đồng, bấm «8 tỷ» thì mọi ô ra N triệu đồng, 0 ô của nhóm còn hỏi, bấm nút kia thì đổi lại; ô lẫn dấu, giá xa giá ở giữa quá 5 lần và ô `4.650.000` trong cùng cột không nhận câu trả lời ấy; đúng 5 lần thì nhận; tệp sau vẫn hỏi. Cột lẫn `4,650 ; 8,000 ; 5,200`: bấm «tỷ» cho cả cột rồi trả lời riêng `8,000` là 8 triệu thì chỉ ô ấy ra 8 triệu; bấm «triệu» rồi chọn «Tỷ đồng» cho tệp thì cả cột ra tỷ. Cột chỉ có một chữ, cột giá mỗi m² và cột ghi tiền ngoại tệ thì không có câu gộp. Câu riêng gõ chữ không đọc được thì nút chung trả lời luôn ô ấy. Chiều đỏ: chỉ trả lời ô đầu → 'a cell of the column still asks: <ô>'; đổ cả vào ô lẫn dấu → 'an answer reached a cell outside the group'; nút chung đè câu riêng → 'an answer for one price was lost'; nhớ cho lần sau → 'the next file was not asked'; gộp cả giá mỗi m² → 'a price per square metre was offered as the price of a home'; gộp cả cột đô la → 'dollars were counted in đồng'; câu riêng không đọc được vẫn giữ chỗ → 'a cell of the column still asks'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-9
@@ -107,8 +107,8 @@ evals:
     layer: ui-observed
     paths: ["src/modules/listings/ui/**", "_acceptance/gia-chua-ro-don-vi/rang/**"]
     steps:
-      - "Open the pictures of evidence/ taken by `rang/chay.sh anh` before the round, at 1440 and 390: the record in edit mode with a price typed, with a mixed-mark price refused, and with the question of a big change; and the import step with the one question of a price column."
+      - "Open the pictures of evidence/ taken by `rang/chay.sh anh` before the round, the record at 1440 and 390 in edit mode with a price typed, with a mixed-mark price refused, and with the question of a big change; the import step with the one question of a price column at 1440 and 768, the narrowest width it opens at; and the import screen at 390 with the line it shows on a phone."
       - "Answer from the pictures only. A missing picture, or one whose sha is not the graded commit, is a failed eval."
     question: "Người dùng có đọc được máy hiểu giá là bao nhiêu trước khi bấm «Lưu» không? Câu hỏi khi lệch xa có nêu giá cũ, giá mới và hai nút rõ ràng không? Ở màn Nạp tệp, câu hỏi cho cả cột có cho biết nó áp cho bao nhiêu ô không? Ở khổ 390 có chữ nào bị cắt không?"
-    expected: "Tám ảnh; ba câu đầu trả lời có, câu cuối trả lời không, chỉ được vào ảnh."
+    expected: "Chín ảnh; ba câu đầu trả lời có, câu cuối trả lời không, chỉ được vào ảnh."
     evidence_required: [run_id, verifier, verified_at, screenshot, observed]
