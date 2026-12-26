@@ -5,9 +5,9 @@ slug: nap-tep-khoa-khi-dang-ghi
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-26
 design_doc: _acceptance/nap-tep-khoa-khi-dang-ghi/design.md
 ---
 
@@ -52,7 +52,7 @@ ghi hỏng, phần còn lại chưa ghi; **khoá** là thanh bước, «Bỏ dò
   với lần nạp còn nguyên. Bấm lại có chủ ý sau đó thì chạy như thường. Phím Enter giữ lâu cũng vậy.
 - **AC-9** — Given màn ở «Xong», When người dùng nhìn thanh bước, Then chỉ bước một còn bấm được; bước hai, ba, bốn tắt, nên không quay về một bản xem trước đã ghi rồi để bấm «Áp» lần nữa. *(Hỏi-4)*
 
-### Chữ người dùng thấy (đề nghị, chưa ai duyệt)
+### Chữ người dùng thấy (chủ kho duyệt ngày 26/12/2026, Hỏi-3)
 
 | Lúc | Hôm nay | Đề nghị |
 |---|---|---|
