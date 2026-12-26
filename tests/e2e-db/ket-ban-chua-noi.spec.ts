@@ -26,35 +26,54 @@ import {
 
 const at = peopleWorld();
 
-/** The three doors, called without a screen: each refuses, and no task is written. */
-async function doorsRefuse(page: Page, who: { contact: string; listing: string }, talk: string) {
-  const before = (await at.w.tasks()).length;
-  for (const [path, body] of [
-    ["/lookups/contact", { contactId: who.contact }],
-    ["/lookups/number", { listingId: who.listing, phone: "0900000079" }],
-    ["/invitations", { conversationId: talk, greeting: "Chào chị ạ." }],
-  ] as const) {
+type Found = { contact: string; listing: string; talk: string };
+const DOORS = ["/lookups/contact", "/lookups/number", "/invitations"];
+/** The three doors, called without a screen for somebody who was found and not invited: nothing else stands in the way. */
+async function callDoors(page: Page, { contact, listing, talk }: Found) {
+  const said = [];
+  for (const [n, body] of [
+    { contactId: contact },
+    { listingId: listing, phone: "0900000079" },
+    { conversationId: talk, greeting: "Chào chị ạ." },
+  ].entries()) {
+    const path = DOORS[n]!;
     const answer = await door(page, "POST", path, { requestId: randomUUID(), ...body });
-    expect(answer.status, path).toBeGreaterThanOrEqual(400);
-    expect(answer.body["taskId"], path).toBeUndefined();
+    const { why, taskId } = answer.body;
+    said.push({ path, status: answer.status, why, task: taskId !== undefined });
   }
+  return said;
+}
+/** Each refuses because of the connection, and no task is written. */
+async function doorsRefuse(page: Page, who: Found, why: "expired" | "not-connected") {
+  const before = (await at.w.tasks()).length;
+  expect(await callDoors(page, who), "taken while the account is away").toEqual(
+    DOORS.map((path) => ({ path, status: 409, why, task: false })),
+  );
   expect(await at.w.tasks()).toHaveLength(before);
 }
+/** The same calls, connected: each is taken, so it was the connection that refused them. */
+const doorsTake = async (page: Page, who: Found) =>
+  expect(await callDoors(page, who), "refused while connected").toEqual(
+    DOORS.map((path) => ({ path, status: 200, why: undefined, task: true })),
+  );
 const noButton = async (page: Page) => {
   for (const name of [LOOK, INVITE])
     await expect(page.getByRole("button", { name, exact: true }), name).toHaveCount(0);
 };
-async function invited(page: Page, n: number) {
+/** Signed in: one owner who was invited, and another who was only found. */
+async function invitedAndFound(page: Page, n: number, m: number) {
   const who = await at.person(n);
   await signInWithCode(page, at.w.D.email);
   await lookUp(page, who);
   await greet(page);
   await expect(result(page)).toContainText(MARK, SOON);
+  const found = await at.person(m);
+  await lookUp(page, found);
   const [talk] = await at.w.rows<{ id: string }>(
     "select id from conversations where contact_id = $1",
-    [who.contact],
+    [found.contact],
   );
-  return { who, talk: talk!.id };
+  return { who, found: { ...found, talk: talk!.id } };
 }
 
 test("connected: «Tìm trên Zalo» stands at each of the four ways", async ({ page }) => {
@@ -92,7 +111,7 @@ test("connected: «Tìm trên Zalo» stands at each of the four ways", async ({ 
 test("expired: the mark and the column stay, one locked line names the admin, no button; the same number again and all is back", async ({
   page,
 }) => {
-  const { who, talk } = await invited(page, 71);
+  const { who, found } = await invitedAndFound(page, 71, 76);
   const other = await at.person(72);
   at.w.zalo.refuse();
   await at.w.reaches("expired", "the account never expired", 60_000);
@@ -107,20 +126,21 @@ test("expired: the mark and the column stay, one locked line names the admin, no
   await expect(cell(page, "Đã mời")).toHaveCount(1);
   await expect(panel(page).getByText(locked, { exact: true })).toHaveCount(1);
   await noButton(page);
-  await doorsRefuse(page, who, talk);
+  await doorsRefuse(page, found, "expired");
 
   await at.w.connect();
   await openContact(page, other.name);
   await expect(panel(page).getByRole("button", { name: LOOK, exact: true })).toHaveCount(1);
   await openUnit(page, who.listing);
   await expect(result(page)).toContainText(MARK);
+  await doorsTake(page, found);
 });
 
 test("disconnected: nothing of it on either page, not even the mark of an invitation, and the doors refuse", async ({
   page,
   browser,
 }) => {
-  const { who, talk } = await invited(page, 73);
+  const { who, found } = await invitedAndFound(page, 73, 77);
   const context = await browser.newContext({ baseURL: new URL(page.url()).origin });
   const admin = await context.newPage();
   await signInWithCode(admin, at.w.people.CompanyAdmin.email);
@@ -139,9 +159,10 @@ test("disconnected: nothing of it on either page, not even the mark of an invita
   await openContact(page, who.name);
   await expect(page.locator('[data-slot="zalo-result"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: LOOK, exact: true })).toHaveCount(0);
-  await doorsRefuse(page, who, talk);
+  await doorsRefuse(page, found, "not-connected");
 
   await at.w.connect();
   await openUnit(page, who.listing);
   await expect(result(page), "the mark did not come back").toContainText(MARK);
+  await doorsTake(page, found);
 });
