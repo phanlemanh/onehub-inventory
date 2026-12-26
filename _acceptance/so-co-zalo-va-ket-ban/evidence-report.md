@@ -277,6 +277,7 @@ human_signoff:
 - Sáu chỗ đếm lời mời trên trình duyệt không chờ dịch vụ Zalo làm xong mọi việc, nên có thể không thấy một lời mời thừa đi ra muộn: ket-ban-cung-luc.spec.ts lượt cuối, ket-ban-mot-lan-bam.spec.ts hai ca, ket-ban-da-moi.spec.ts, ket-ban-tim.spec.ts, ket-ban-hop-thu.spec.ts. Tầng dữ liệu có ca đo riêng cho «một lần bấm, một lời mời».
 - Suy từ mã, chưa thấy xảy ra: danh sách đọc lại tới sau một lần tìm thì tên và câu báo vừa hiện có thể biến mất, ô lời chào đang mở đóng lại; chữ đã gõ còn giữ.
 - Ca ket-ban.spec.ts:475. Một lần đỏ ở lượt ghim của hàng khác, khổ 414. Điểm bấm lệch khớp số cuộn của trang nằm sau; vì sao trang cuộn thì chưa rõ, chưa dựng lại được. Menu đứng yên trên màn, không có gì được gửi đi. Lặp riêng 8 lần ở Mini M6: đạt cả 8. Ở máy này trên bản đã chấm: 16 trên 16 lần đạt.
+- Hai ca của ket-ban-da-moi (dòng 60 trên CI của PR 455, dòng 81 ở máy M6-01 lúc quá tải) đỏ cùng một kiểu: bấm «Gửi lời mời» ngay sau khi sửa lời chào thì cú bấm không ăn. Hộp còn mở, chữ còn nguyên, không có câu lỗi, không gửi gì; bấm lại thì được là suy từ mã, chưa đo. Có thể cùng gốc, đang tìm; phải rõ trước khi phát hành. Hai ca này thuộc phép E4.
 - Lượt so ảnh đỏ 15:20 ngày 26/12: chưa rõ gốc.
 - Năm chỗ khác ảnh duyệt chủ kho đã nhận («Nhận như hiện nay», 19:34:53 ngày 26/12) nằm trong decisions.jsonl. Mọi ô chờ chủ kho và các giới hạn khác nằm ở the-cong-bang-chung.md.
 

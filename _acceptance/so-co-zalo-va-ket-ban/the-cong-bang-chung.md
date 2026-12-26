@@ -6,7 +6,7 @@
 
 Không mục nào dưới đây làm mất hay lộ dữ liệu, và không mục nào gửi lời mời tới nhầm người. 
 
-**Cách trả lời:** mỗi ô «Anh chọn» có một mã, từ 1.1 đến 6.12. Anh trả lời được một lần cho mọi ô, chỉ nêu mã ô nào anh muốn khác lời khuyên. Riêng ô Mù-1 cần một câu trả lời riêng trong dòng ký. Nên đọc Mù-1, 1.1 và 1.2 trước.
+**Cách trả lời:** mỗi ô «Anh chọn» có một mã, từ 1.1 đến 6.12. Anh trả lời được một lần cho mọi ô, chỉ nêu mã ô nào anh muốn khác lời khuyên. Riêng Mù-1 và 1.2 cần câu trả lời riêng trong dòng ký. Nên đọc hai ô ấy và 1.1 trước.
 
 ## Trước hết: một phép đo lượt này không đọc được
 
@@ -23,6 +23,8 @@ Lỗi nằm ở bộ chấm, không ở sản phẩm: máy nộp nhầm đoạn 
 
 **Phần nào vẫn có kết quả ở lần chạy lại:** bài của phép hụt ở tầng cơ sở dữ liệu cũng chạy trọn trong một phép khác của chính lần này, và đạt. Trong đó có hai ca giữ «một lần bấm, một lời mời». **Phần nào không:** bài trên trình duyệt cho hai người bấm cùng lúc và cho dấu đã mời ở hai màn thì không phép nào khác chạy thay. Bài ở Hộp thư thì có.
 
+**Nên biết thêm:** hai ca trên trình duyệt của chính phép này từng đỏ ở máy khác, ngoài vòng chấm: bấm «Gửi lời mời» ngay sau khi sửa lời chào thì cú bấm không ăn, không gửi gì. Đang tìm gốc; phải rõ trước khi phát hành. Chi tiết ở «Giới hạn khác nên biết».
+
 - **Mù-1. Phép «đồng nghiệp thấy dấu đã mời»**
   - Lối đi và giá: **Ghi hạn chế:** ký được ngay; hồ sơ giữ dấu là lượt chấm cuối không có kết quả máy cho phép này.**Dựng bàn đo:** chưa ký, chấm lại, thêm khoảng 100 phút. Vẫn có thể vướng lỗi ấy: giám sát đo được khoảng 4% mỗi phép dài.**Trả lại:** chưa ký, vòng dừng ở đây.
   - Lời khuyên: Ghi hạn chế
@@ -35,16 +37,26 @@ Hai nhật ký đều kết bằng mã thoát 0. Bản chép nằm trong hồ s�
 - e4-lan-chay-lai.txt, lần chạy lại, phép «dấu đã mời».
 - Phép chạy thay ở tầng cơ sở dữ liệu là E7: nhật ký ghi 6 tệp, 154 ca, đều đạt. Nhật ký không in tên từng ca; danh sách ca của sáu tệp ấy trên đúng bản này cũng là 154, và có hai ca kể trên.
 
-## 1. Hai chỗ nên đọc trước
+## Một chỗ chưa đạt trọn tiêu chí
+
+Tiêu chí 5 hứa: khi chưa rõ lời mời cũ đã đi chưa, phải tìm lại trên Zalo rồi mới mời được. **Có một tình huống chưa giữ trọn lời hứa ấy.**
+
+- **Khi nào:** chủ nhà có hai số, người trên Zalo gắn với số thứ hai. Lời mời tới người ấy đã quá 30 ngày, hoặc chưa rõ đã đi chưa. Đầu chủ bấm «Tìm trên Zalo», máy chỉ hỏi số thứ nhất và không thấy ai.
+- **Đầu chủ thấy gì:** nút «Kết bạn» với người ở số thứ hai mở lại, dù chưa ai hỏi lại Zalo về người đó.
+- **Xấu nhất:** chủ nhà nhận hai lời mời từ Zalo của sàn. Mỗi lời mời vẫn do một người tự bấm; máy không tự gửi. Không gửi nhầm người, không lộ hay mất dữ liệu.
+
+Giới hạn này đã ghi vào hợp đồng trước vòng hai. Người chấm của lần chạy lại xếp nó là chưa đạt đúng tiêu chí 5, mức vừa. **Nếu không có phép bị hụt ở Mù-1 thì kết luận cũng là «chờ anh quyết», không phải «đạt».** Mới thấy khi đọc mã, chưa dựng lại.
+
+- **1.2. Chủ nhà có hai số**
+  - Lối đi và giá: **Ghi giới hạn:** ký được ngay. Sửa ở một hàng sau, cùng lượt với 4.1 và 4.2, **trước khi nối Zalo thật ở bản phát hành**. Lúc ấy anh thử Zalo thật lại một lần.**Trả lại để sửa ngay:** chưa ký. Phải sửa phần cơ sở dữ liệu, anh thử lại Zalo thật, rồi chấm lại trọn vòng.
+  - Lời khuyên: Ghi giới hạn
+
+## 1. Nên đọc trước trong các ô còn lại
 
 - **1.1 Nút «Tìm trên Zalo» khi số gõ chưa đủ, trên điện thoại**
   - Người dùng gặp gì: Nút trông cao 28, rộng 102 điểm. Phần chừa quanh nút để ngón tay chạm cao 44 điểm, đủ mức sản phẩm đang theo.
   - Đã đo tới đâu: Số trên lấy từ ảnh chụp khổ 360 và từ mã. **Bài kiểm chưa canh nút này.** Hồ sơ từng ghi rằng đã có bài đo vùng chạm 44; câu ấy chưa đúng với nút này. Bốn tình huống khác cũng chưa có bài đo tràn ngang: chưa nối Zalo ở Bảng hàng, chưa nối ở Liên hệ, cột «Zalo», liên hệ không phải chủ nhà của căn mình giữ. Bốn chỗ ấy không có nút nào của Zalo.
   - Lời khuyên: Nhận. Thêm bài canh ở hàng sau.
-- **1.2 Chủ nhà có hai số, ở hai tài khoản Zalo**
-  - Người dùng gặp gì: Lời mời tới người ở số thứ hai đã quá 30 ngày, hoặc chưa rõ đã đi chưa. Bấm «Tìm trên Zalo» thì máy chỉ hỏi số thứ nhất. Số ấy không có Zalo mà nút «Kết bạn» với người ở số thứ hai vẫn mở lại, dù chưa ai hỏi lại Zalo về người đó. Chủ nhà có thể nhận hai lời mời. Lời mời thứ hai chỉ đi khi Đầu chủ tự bấm «Gửi lời mời»; máy không tự gửi.
-  - Đã đo tới đâu: **Người chấm của lần chạy lại xếp mục này là chưa đạt đúng tiêu chí 5, mức vừa.** Nếu không có phép bị hụt ở Mù-1 thì kết luận sẽ là «chờ anh quyết», không phải «đạt». Bên phản biện của vòng một thì nói đây là cách làm có trong kế hoạch anh duyệt 24/12. Đọc mã thấy, chưa dựng lại. Không gửi nhầm người, không lộ hay mất dữ liệu.
-  - Lời khuyên: Nhận, ghi là giới hạn. Sửa ở một hàng sau, trước khi nối Zalo ở bản chạy thật; lúc ấy anh phải thử Zalo thật lại.
 
 ## 2. Năm chỗ khác ảnh duyệt, anh đã nhận
 
@@ -196,7 +208,7 @@ Vòng một còn nêu ba bài kiểm yếu: bài tìm số đủ trên màn, bà
 - **4. Đồng nghiệp thấy dấu, không mời lại trong 30 ngày**
   - Kết quả: Lượt này không có kết quả máy, xem Mù-1; lượt đầu đạt
 - **5. Mọi kết cục khác nói đúng sự thật**
-  - Kết quả: Đạt. Trừ chủ nhà có hai số, nhóm 1
+  - Kết quả: Đạt. Trừ chủ nhà có hai số, ô 1.2
 - **6. Chưa nối Zalo thì không hiện gì thừa**
   - Kết quả: Đạt
 - **7. Đúng người, đúng sàn**
@@ -235,6 +247,7 @@ Vòng một còn nêu ba bài kiểm yếu: bài tìm số đủ trên màn, bà
 - Xoá một liên hệ thì các lần đã tìm và đã mời người ấy hôm nay thôi tính vào hạn mức ngày.
 - Một lần trên máy khác, bấm «Tìm trên Zalo» ở ô thêm chủ nhà mà màn đứng im. Chạy lại đều đạt, **chưa biết nguyên nhân**. Gặp lại thì bấm thêm lần nữa, không gửi gì.
 - Phép so ảnh với bản chính đỏ một lần lúc 15:20 ngày 26/12, phần chủ nhà khi sàn chưa nối Zalo, khổ 360. Lặp lại 21 lần đều đạt, **chưa rõ gốc**.
+- Hai ca của phép «đồng nghiệp thấy dấu đã mời» (ket-ban-da-moi, dòng 60 trên CI của PR 455, dòng 81 ở máy M6-01 lúc quá tải) đỏ cùng một kiểu: bấm «Gửi lời mời» ngay sau khi sửa lời chào thì cú bấm không ăn. Hộp còn mở, chữ còn nguyên, không có câu lỗi, không gửi gì; bấm lại thì được là suy từ mã, chưa đo. Có thể cùng gốc, **đang tìm; phải rõ trước khi phát hành**.
 - Bài kiểm «Tìm trên Zalo» ở Bảng hàng: một lần đỏ ngày 26/12 ở lượt ghim của hàng khác, khổ 414. Điểm bấm lệch khớp số cuộn của trang nằm sau; vì sao trang cuộn thì **chưa rõ, chưa dựng lại được**. Menu đứng yên trên màn, không có gì được gửi đi. Lặp riêng 8 lần ở Mini M6: đạt cả 8. Trên máy này, đúng bản đang chấm: đạt 16/16. Sửa bài sau 31/12.
 - Hôm nay sản phẩm chưa có trang khách, nên điều «trang khách không có tên, ảnh Zalo» đo bằng cách mở mọi trang mà không đăng nhập. Có trang khách thì phải đo lại.
 - Khi đưa lên phải theo thứ tự: dịch vụ Zalo trước, sản phẩm và cơ sở dữ liệu sau. Ngược thứ tự thì có chủ nhà hiện «chưa rõ» tới lần tìm sau.
