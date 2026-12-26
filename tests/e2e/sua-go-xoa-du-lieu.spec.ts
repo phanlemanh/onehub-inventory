@@ -392,8 +392,9 @@ test.describe("sua-go-xoa-du-lieu (sàn mẫu)", () => {
     expect(await contactCalls(page)).toEqual([]);
 
     // Yesterday: one POST …/erase, the row leaves the grid, the notice has no undo.
+    // Same person, same version: the button was read before the day error, so it takes this press at once (row NQ-B).
     await dayInput(page).fill(vnDay(-1));
-    await pressAnswer(box.getByRole("button", { name: W.erase }));
+    await box.getByRole("button", { name: W.erase }).click();
     await expect(box).toBeHidden();
     expect(await contactCalls(page)).toEqual([`POST /api/v1/contacts/${ERASABLE.id}/erase`]);
     await expect(row(page, ERASABLE.id)).toHaveCount(0);

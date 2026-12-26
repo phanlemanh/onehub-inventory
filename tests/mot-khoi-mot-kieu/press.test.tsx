@@ -175,6 +175,9 @@ const BUTTONS: Record<
 };
 
 describe("press · the second press of a double click", () => {
+  // Every other test takes the pause from the product, so a longer one would pass them all: this is the length the card promises.
+  it("the pause is 0.6 seconds", () => expect(OWN_PRESS_MS).toBe(600));
+
   for (const [name, b] of Object.entries(BUTTONS)) {
     it(`${name}: not taken, however often within the pause; taken once after it`, async () => {
       const unanswered = () =>
