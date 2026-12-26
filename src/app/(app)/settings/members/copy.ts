@@ -26,8 +26,32 @@ export const MEMBERS_COPY = {
   alreadyMember: "Email này đã ở trong sàn.",
   lastAdmin: (admin: string) =>
     `Mỗi sàn cần ít nhất một ${admin}. Gán vai này cho người khác trước.`,
+  rolesStale:
+    "Vai của người này vừa được người khác đổi. Các ô trên là vai mới; bạn chọn lại rồi lưu.",
+  // Said in the screen banner: the person closed the dialog before this answer came. The banner puts its own full stop
+  // after `message`, and has no «Thử lại», so no sentence here names that button.
+  rolesNotSaved: (name: string, changeRoles: string) => ({
+    message: `Chưa đổi được vai của ${name}`,
+    detail: `Mở lại «${changeRoles}» để xem vai đang có rồi chọn lại.`,
+  }),
+  rolesServerFailed: (name: string) =>
+    `Chưa đổi được vai của ${name} — máy chủ báo lỗi. Thử lại sau ít phút.`,
+  // The answer was lost, and the banner is another work's or the person is on another screen.
+  rolesUnknown: (name: string, changeRoles: string) => ({
+    message: `Mất kết nối mạng, không rõ vai của ${name} đã đổi hay chưa`,
+    detail: `Mở lại «${changeRoles}» để xem vai đang có.`,
+  }),
+  // No dialog to open again: the list says who is still locked.
+  unlockUnknown: (name: string, members: string) => ({
+    message: `Mất kết nối mạng, không rõ ${name} đã được mở khoá hay chưa`,
+    detail: `Xem lại danh sách ${members} rồi hãy thử lại.`,
+  }),
+  unlockFailed: (name: string) =>
+    `Chưa mở lại được ${name} — máy chủ báo lỗi. Thử lại sau ít phút.`,
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
+  /** The same, once the dialog it was typed in was left; the words of the company layer (LAYER_COPY). */
+  failedLater: "Máy chủ chưa làm được. Thử lại sau.",
   invited: (name: string) => `Đã mời ${name}`,
   rolesChanged: (name: string) => `Đã đổi vai của ${name}`,
   // Row 18a: the lock dialog says three things and no count (decision 0016: a company admin does not see stock by

@@ -6,6 +6,7 @@ import {
   useContext,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type ReactElement,
   type ReactNode,
@@ -15,6 +16,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
 
 import { CornerClose } from "./corner-close";
+import { useOwnPress } from "./own-press";
 import {
   Dialog,
   DialogClose,
@@ -95,6 +97,7 @@ export function FormDialog({
   focusSubmit = false,
   focusCancel = false,
   askBeforeDiscard = true,
+  irreversible,
   closeLabel = FRAME_COPY.confirm.cancel,
   children,
 }: {
@@ -136,6 +139,12 @@ export function FormDialog({
    * refusal it does not ask: what was typed can no longer be sent, so there is nothing to keep (row 9e).
    */
   askBeforeDiscard?: boolean;
+  /**
+   * For a send that cannot be taken back and is ready as the dialog opens: what it is about, as a key. The submit button
+   * takes no press that comes too soon for anyone to have read the dialog, such as the second one of a double click; the
+   * pause begins again when the key changes (row NQ-B). Absent, the button takes every press.
+   */
+  irreversible?: string | undefined;
   /** The words of the button that closes it, where the work is done and «Thôi» would say it was not (a paste's result). */
   closeLabel?: string;
   children: ReactNode;
@@ -152,6 +161,20 @@ export function FormDialog({
   const opened = useRef<string | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const [asking, setAsking] = useState(false);
+  // The press that brought a question up is not its answer.
+  const leaving = useOwnPress(asking);
+  const sending = useOwnPress(open && irreversible);
+  const unread = irreversible === undefined ? undefined : sending.guard;
+  // Closed by its screen while the question was up: the next opening does not begin with that question.
+  if (!open && asking) setAsking(false);
+  // The dialog stands in the middle of the screen: an error sentence that goes when «Thử lại» is pressed would draw it
+  // smaller and bring «Thôi» under the finger. Its room stays until the dialog closes (row NQ-B).
+  const [errorRoom, setErrorRoom] = useState(0);
+  if (!open && errorRoom > 0) setErrorRoom(0);
+  const room = { "--error-room": `${errorRoom}px` } as CSSProperties;
+  const measureError = useCallback((el: HTMLElement | null) => {
+    if (el) setErrorRoom((kept) => Math.max(kept, el.offsetHeight));
+  }, []);
   const lastField = useRef<HTMLElement | null>(null);
   const watchForm = useCallback((form: HTMLFormElement | null) => {
     formRef.current = form;
@@ -245,16 +268,30 @@ export function FormDialog({
               </p>
             ))}
           {formError ? (
-            <p role="alert" data-slot="form-error" className="text-sm text-destructive">
+            <p
+              key={formError}
+              ref={measureError}
+              role="alert"
+              data-slot="form-error"
+              className="min-h-(--error-room) text-sm text-destructive"
+              style={room}
+            >
               {formError}
             </p>
+          ) : errorRoom > 0 ? (
+            <div
+              aria-hidden
+              data-slot="form-error-room"
+              className="min-h-(--error-room)"
+              style={room}
+            />
           ) : null}
           <DialogFooter>
             <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
               {closeLabel}
             </DialogClose>
             {refused ? null : (
-              <Button ref={submitRef} type="submit" disabled={busy}>
+              <Button {...unread} ref={submitRef} type="submit" disabled={busy}>
                 {busy ? busyLabel : formError ? FRAME_COPY.retry : submitLabel}
               </Button>
             )}
@@ -262,13 +299,18 @@ export function FormDialog({
         </form>
         <CornerClose of="dialog" />
         <Dialog open={asking} onOpenChange={(next) => (next ? undefined : stay())}>
+          {/* Nested in the form's own dialog, so it draws its backdrop itself, as above: without one a press beside the
+              question lands on the form under it, on a button that sends (row NQ-B). */}
+          <DialogPortal>
+            <DialogOverlay forceRender data-slot="form-leave-backdrop" />
+          </DialogPortal>
           <DialogContent showCloseButton={false} role="alertdialog" data-slot="discard-changes">
             <DialogHeader>
               <DialogTitle>{FRAME_COPY.discard.title}</DialogTitle>
               <DialogDescription>{FRAME_COPY.discard.why}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button type="button" variant="destructive" onClick={discard}>
+              <Button type="button" variant="destructive" onClick={discard} {...leaving.guard}>
                 {FRAME_COPY.discard.discard}
               </Button>
               <Button type="button" autoFocus onClick={stay}>

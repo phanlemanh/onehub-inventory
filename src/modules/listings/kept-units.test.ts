@@ -2,7 +2,7 @@
 // here, what a row becomes.
 import { expect, it, vi } from "vitest";
 
-import { readKeptUnits } from "./kept-units";
+import { keepsListing, readKeptUnits } from "./kept-units";
 
 it("keeps the order of the codes, a price as a number, and says nothing it does not know", async () => {
   const query = vi
@@ -50,4 +50,13 @@ it("asks for no code when there is no unit", async () => {
   const query = vi.fn().mockResolvedValue({ rows: [] });
   expect(await readKeptUnits({ query })).toEqual([]);
   expect(query).toHaveBeenCalledExactlyOnceWith(expect.any(String), [null]);
+});
+
+it.each([
+  ["a unit one keeps, also without an owner yet", [{ "?column?": 1 }], true],
+  ["a unit somebody else keeps, or none", [], false],
+])("%s", async (_what, rows, keeps) => {
+  const query = vi.fn().mockResolvedValue({ rows });
+  expect(await keepsListing({ query }, "a")).toBe(keeps);
+  expect(query.mock.calls[0]![1]).toEqual(["a"]);
 });

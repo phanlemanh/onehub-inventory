@@ -1,0 +1,78 @@
+{
+  "feature_plain": "Hai quản trị cùng đổi vai của một người thì người lưu sau được báo, thay vì lặng lẽ trả lại quyền mà người trước vừa thu.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ từ chối lần lưu dựa trên bộ vai cũ: vai vừa bị bỏ không quay lại."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ báo ngay trong hộp là vai vừa được người khác đổi, hiện bộ vai mới, và cho chọn lại rồi lưu. Bấm lưu ngay mà chưa chọn lại thì hộp không nói là đã đổi vai. Đóng hộp thì danh sách cũng hiện bộ vai mới."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ chỉ nhận một trong hai lần lưu tới cùng lúc."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ lưu bình thường khi bộ vai chưa ai đổi; bấm lại vì mạng mất câu trả lời thì không bị báo nhầm là người khác vừa đổi."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ giữ nguyên luật cũ: ai được đổi vai, giữ quản trị cuối cùng, và chặn người của sàn khác."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ có bài kiểm giữ cho sản phẩm chỉ có một đường đổi vai, là đường có luật này."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-4",
+      "p": "Chặn yêu cầu không nói người bấm đã thấy bộ vai nào."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Thẻ mở từ trước lúc phát hành bấm lưu sẽ gặp câu «thử lại sau ít phút», nhưng phải tải lại trang mới lưu được. Không gì bị ghi."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Chuyện bấm nhầm sàn sau khi đổi sàn ở thẻ khác thuộc hàng riêng. Hai sàn có bộ vai giống nhau thì hàng này không bắt được."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Câu báo không nêu tên người vừa đổi; tên có ở Nhật ký quản trị."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Luật nằm ở mã sản phẩm, không nằm trong cơ sở dữ liệu."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Khoá, mở khoá, gỡ và mời thành viên giữ như hôm nay. Còn một khe rất hẹp khi người đã gỡ được mời lại đúng lúc có người đang đổi vai của họ."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Mở hộp rồi lưu mà không chọn gì khác thì màn vẫn nói «Đã đổi vai» như hôm nay."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Người bấm đã thấy bộ vai đúng, cũ, hay không nói gì: đủ ba trường hợp (AC-1, AC-4, AC-5)."
+    },
+    {
+      "i": 1,
+      "p": "Bấm sau, bấm cùng lúc, bấm lại sau khi bị từ chối, và bấm lại vì mất câu trả lời (AC-1, AC-2, AC-3, AC-5)."
+    },
+    {
+      "i": 2,
+      "p": "Hai quản trị cùng sàn, quản trị cuối cùng, người sàn khác, người đã gỡ, vai không có quyền (AC-1, AC-6)."
+    },
+    {
+      "i": 3,
+      "p": "Bấm trên màn, gọi thẳng cửa máy chủ, và chỗ gọi khác trong mã (AC-1, AC-4, AC-7)."
+    }
+  ],
+  "scope_plain": "Sáu phần không làm ở hàng này. (1) Thẻ trình duyệt mở từ trước lúc phát hành phải tải lại trang mới đổi vai được. (2) Bấm nhầm sàn sau khi đổi sàn ở thẻ khác thuộc hàng riêng. (3) Câu báo không nêu tên người vừa đổi; tên có ở Nhật ký quản trị. (4) Luật nằm ở mã sản phẩm, không nằm trong cơ sở dữ liệu. (5) Khoá, gỡ và mời thành viên giữ như hôm nay; «Mở khoá» chỉ đổi chỗ báo và hai câu báo. (6) Mở hộp rồi lưu mà không chọn gì khác thì màn vẫn nói «Đã đổi vai»."
+}

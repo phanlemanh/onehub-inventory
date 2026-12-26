@@ -28,6 +28,7 @@ import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import type { InventoryData } from "@/modules/listings/inventory-data";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { changeUnitProject } from "@/modules/listings/unit-project";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -1365,6 +1366,15 @@ const projectLinks = async (w: World, unit: string) =>
 
 const record = (over: Record<string, unknown>) => ({ field: "record", ...over });
 
+/** The names of every project the company made. */
+const projectNames = async (w: World): Promise<string[]> =>
+  (
+    await w.db.owner.query<{ name: string }>(
+      "select name from company_pending_subdivisions where company_id = $1 order by name",
+      [w.A],
+    )
+  ).rows.map((r) => r.name);
+
 describe("AC-4 · read order", () => {
   it("a unit shows its catalog unit's project, else the catalog project it was given, else the company's, else none", async () => {
     const w = await open("doc_thu_tu");
@@ -1547,6 +1557,127 @@ describe("AC-5 · the unit changes, once", () => {
       200,
     );
     expect(await oneLink(w, id)).toBe(slug);
+  });
+
+  it("changed through the unit's other listing since it was read: refused, and theirs stands (row NQ-B)", async () => {
+    const w = await open("doi_tin_kia");
+    const d = doors(w);
+    const n = nonce();
+    const [a, b, c] = [
+      await companyProject(w, w.A, `Khu A ${n}`),
+      await companyProject(w, w.A, `Khu B ${n}`),
+      await companyProject(w, w.A, `Khu C ${n}`),
+    ];
+    const of = (id: string) => ({ pendingSubdivisionId: id });
+    const { id, listingId } = await offered(w, `T1-${n}`);
+    const other = await listingOn(w, id, { status: "Withdrawn", at: "2026-10-01T00:00:00Z" });
+    const put = (listing: string, version: number, project: unknown, projectRead?: unknown) =>
+      d.change("LA", listing, version, record({ project, projectRead, listPrice: 7_700_000_000 }));
+    expect((await put(listingId, 1, of(a), null)).status).toBe(200);
+    // Somebody else, through the other listing, whose version is its own.
+    await w.db.owner.query(
+      "update company_pending_units set pending_subdivision_id = $2::uuid where id = $1",
+      [id, b],
+    );
+    const before = await listingRow(w, listingId);
+    const late = await put(listingId, 2, of(c), of(a));
+    expect(late.status, "written over a colleague's project").toBe(409);
+    expect(await oneLink(w, id), "written over a colleague's project").toBe(b);
+    expect(await listingRow(w, listingId), "part of a refused save was kept").toEqual(before);
+    // None seen, though it has one now; the same one chosen by both; the one it has; a caller that says nothing.
+    expect((await put(listingId, 2, of(c), null)).status).toBe(409);
+    expect((await put(listingId, 2, of(b), of(a))).status).toBe(200);
+    expect((await put(listingId, 3, of(c), of(b))).status).toBe(200);
+    expect((await put(listingId, 4, of(a))).status).toBe(200);
+    expect((await put(listingId, 5, null, of(a))).status).toBe(200);
+    expect((await put(listingId, 6, { newSubdivisionName: `Khu D ${n}` }, null)).status).toBe(200);
+    const made = await oneLink(w, id);
+    // Seen by a name: a project is seen by its id only, and saying what was seen never makes one.
+    const names = await projectNames(w);
+    expect((await put(listingId, 7, of(a), { newSubdivisionName: `Khu E ${n}` })).status).toBe(400);
+    expect(await projectNames(w), "a project made by saying it was seen").toEqual(names);
+    expect((await put(listingId, 7, of(a), of(made!))).status).toBe(200);
+    expect((await listingRow(w, other)).version).toBe(1);
+    // Without a project it says nothing, and is no change.
+    expect((await d.change("LA", listingId, 8, record({ projectRead: null }))).status).toBe(400);
+  });
+
+  it("a project typed by a new name with a save that is refused: the name is not kept (row NQ-B)", async () => {
+    const w = await open("doi_mo_coi");
+    const d = doors(w);
+    const n = nonce();
+    const seen = await companyProject(w, w.A, `Khu A ${n}`);
+    const theirs = await companyProject(w, w.A, `Khu B ${n}`);
+    const { id, listingId } = await offered(w, `M1-${n}`, theirs);
+    const names = await projectNames(w);
+    const late = await d.change(
+      "LA",
+      listingId,
+      1,
+      record({
+        project: { newSubdivisionName: `Khu Mới ${n}` },
+        projectRead: { pendingSubdivisionId: seen },
+      }),
+    );
+    expect(late.status).toBe(409);
+    expect(await projectNames(w), "a project no unit is in was left behind").toEqual(names);
+    expect(await oneLink(w, id)).toBe(theirs);
+    // The other refusal that comes after the project is settled: the catalog unit it matches has an open listing.
+    const slug = await catalogWithUnits(w, `Khu Có Mã ${n}`, ["LK05-01"]);
+    const code = { subdivisionKey: slug };
+    expect((await d.add("TL", { code: "LK05-01", project: code })).status).toBe(201);
+    const busy = await offered(w, "LK05-01");
+    const open1 = await d.change(
+      "LA",
+      busy.listingId,
+      1,
+      record({ project: { newSubdivisionName: `Khu Có Mã ${n}` } }),
+    );
+    expect(open1.body).toMatchObject({ why: { rule: "unit-open" } });
+    expect(await projectNames(w), "a project no unit is in was left behind").toEqual(names);
+  });
+
+  it("the project seen is gone since: a conflict, and asking for it makes nothing (row NQ-B)", async () => {
+    const w = await open("doi_da_mat");
+    const d = doors(w);
+    const n = nonce();
+    const seen = await companyProject(w, w.A, `Khu A ${n}`);
+    const theirs = await companyProject(w, w.A, `Khu B ${n}`);
+    const mine = await companyProject(w, w.A, `Khu C ${n}`);
+    const { id, listingId } = await offered(w, `G1-${n}`, theirs);
+    await w.db.owner.query(
+      "update company_pending_subdivisions set retired_at = now() where id = $1",
+      [seen],
+    );
+    const count = async () =>
+      (await w.db.owner.query("select id from company_pending_subdivisions")).rowCount;
+    const before = await count();
+    const late = await d.change(
+      "LA",
+      listingId,
+      1,
+      record({
+        project: { pendingSubdivisionId: mine },
+        projectRead: { pendingSubdivisionId: seen },
+      }),
+    );
+    expect(late.status).toBe(409);
+    // The same step asked with a name nobody has any more, as an undo may keep one.
+    const run = runAs(w, "LA", w.A);
+    for (const read of [{ newSubdivisionName: `Khu A ${n}` }, { newSubdivisionName: `Khu Z ${n}` }])
+      expect(
+        await run((c) =>
+          changeUnitProject(
+            c,
+            { pendingUnitId: id, code: `G1-${n}`, unitKey: null },
+            { pendingSubdivisionId: mine },
+            undefined,
+            read,
+          ),
+        ),
+      ).toEqual({ conflict: true });
+    expect(await count(), "a project was made by asking whether it still stands").toBe(before);
+    expect(await oneLink(w, id)).toBe(theirs);
   });
 
   it("the history keeps one line per change, that the project changed, and never a name", async () => {

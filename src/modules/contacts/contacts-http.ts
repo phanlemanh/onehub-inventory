@@ -34,6 +34,8 @@ const INSUFFICIENT_PRIVILEGE = "42501";
 const FOREIGN_KEY_VIOLATION = "23503";
 const CHECK_VIOLATION = "23514";
 const SERIALIZATION_FAILURE = "40001";
+/** Row ZL-4: how many times one press of the erase is tried when the database sends it back whole. */
+const ERASE_TRIES = 3;
 /** The unique key of one number, one active contact per company (migration 028). */
 const ONE_NUMBER_ONE_CONTACT = "contacts_one_number_one_contact";
 /** How numbers are kept in one text column (migration 022). */
@@ -48,6 +50,7 @@ export type ContactsErrorCode =
   | "conflict"
   | "still-owner"
   | "erased"
+  | "not-erased"
   | "rate-limited";
 
 const STATUS: Record<ContactsErrorCode, number> = {
@@ -61,6 +64,8 @@ const STATUS: Record<ContactsErrorCode, number> = {
   "still-owner": 409,
   // Row 18b: the contact's name and number were erased at that person's request; nothing more is done on it.
   erased: 409,
+  // Row ZL-4 (migration 073): the erase went back whole each time it was tried, and nobody had saved the contact.
+  "not-erased": 409,
   "rate-limited": 429,
   "server-error": 500,
 };
@@ -97,7 +102,8 @@ const MergeBody = z.object({ from: z.uuid(), version: z.number().int().min(1) })
 export type ContactsDeps = OwnersDeps & { now?: () => number };
 
 export interface ContactsHandlers {
-  list(req: Request): Promise<Response>;
+  /** `beside`: what the page reads with its list, in the same transaction; it travels as `beside` in the answer. */
+  list(req: Request, beside?: Beside<unknown>): Promise<Response>;
   lookup(req: Request): Promise<Response>;
   create(req: Request): Promise<Response>;
   update(req: Request, id: string): Promise<Response>;
@@ -163,6 +169,7 @@ interface Row {
   owner_listings: string[];
   /** Row 18e: the day of the request this removed contact is due to be erased for, YYYY-MM-DD, or null. */
   erase_due_on?: string | null;
+  in_use?: boolean;
 }
 
 /**
@@ -173,6 +180,7 @@ interface Row {
 const ROW_SELECT = `select c.id, c.full_name, c.contact_types, c.phone_tail, c.phone_count, c.created_by, c.created_at,
        c.owner_member, c.email, c.lead_source, c.notes, c.version, c.updated_by,
        to_char(c.erase_due_on, 'YYYY-MM-DD') as erase_due_on,
+       c.removed_at is null as in_use,
        cardinality(app.contact_phones(c.id)) > 0 as can_reveal,
        coalesce((select array_agg(lo.listing_id::text order by lo.created_at, lo.id)
                    from listing_owners lo join listings l on l.id = lo.listing_id
@@ -221,8 +229,21 @@ function itemOf(r: Row, me: string, rights: Rights, names: Map<string, string>):
     canReveal: r.can_reveal,
     canEdit: rights.upd === "company" || (rights.upd === "own" && mine),
     version: r.version,
-    ...(r.erase_due_on ? { eraseDueOn: r.erase_due_on } : {}),
+    // Row ZL-4: a contact in use may be due too, and the agent in charge of it is not told: only dueOf says so.
+    ...(r.erase_due_on && !r.in_use ? { eraseDueOn: r.erase_due_on } : {}),
   };
+}
+
+/** What a page reads beside its contacts, on the same connection. */
+export type Beside<T> = (client: DbClient) => Promise<T>;
+
+export async function contactListWith<T>(
+  client: DbClient,
+  me: string,
+  beside: Beside<T> | undefined,
+): Promise<ContactList & { beside?: T }> {
+  const list = await contactListOf(client, me);
+  return beside ? { ...list, beside: await beside(client) } : list;
 }
 
 /** The company's active contacts as `me` reads them, with what they may do: the list of GET /api/v1/contacts and the page. */
@@ -263,32 +284,63 @@ async function erasesForCompany(client: DbClient): Promise<boolean> {
 const SAME_NUMBER_MAX = 50;
 
 /**
- * Row 18e: every removed contact of the company due to be erased (marked by app.mark_same_number_for_erase, migration
- * 049, not erased yet), earliest day first, at most 50, as the grid draws them; null without the company erase cell or
- * when nobody is due. The erase answer and GET /api/v1/contacts both read it, so the reminder is the same everywhere.
+ * Everyone due to be erased, by the contact that holds them now: a row merged while it waited stands for the contact it was
+ * merged into, which carries its day (row ZL-4). Erasing that contact erases the merged row and its mark.
  */
-export async function dueOf(client: DbClient, me: string): Promise<ContactDue | null> {
+const DUE_SQL = `with recursive up (id, into_id, due) as (
+         select c.id, c.merged_into, c.erase_due_on from contacts c
+          where c.full_name is not null and c.erase_due_on is not null
+         union
+         select k.id, k.merged_into, up.due from up join contacts k on k.id = up.into_id
+          where k.full_name is not null)
+       select up.id, to_char(min(up.due), 'YYYY-MM-DD') as due
+         from up join contacts c on c.id = up.id
+        where up.into_id is null
+        group by up.id, c.removed_at order by min(up.due), c.removed_at desc, up.id`;
+
+/**
+ * Row 18e: every contact of the company due to be erased (marked by app.mark_same_number_for_erase, migration 049, not
+ * erased yet), removed or, since row ZL-4 (migration 073), in use, earliest day first, at most 50, as the grid draws
+ * them; null without the company erase cell or when nobody is due. The erase answer and GET /api/v1/contacts both read it,
+ * so the reminder is the same everywhere. `first`: those the erase being answered marked come before everyone else, so the
+ * limit never leaves them out.
+ */
+export async function dueOf(
+  client: DbClient,
+  me: string,
+  first: readonly string[] = [],
+): Promise<ContactDue | null> {
   if (!(await erasesForCompany(client))) return null;
-  const rows = await rowsOf<Row>(
-    client,
-    `${ROW_SELECT}
- where c.removed_at is not null and c.full_name is not null and c.erase_due_on is not null order by c.erase_due_on, c.removed_at desc, c.id limit ${SAME_NUMBER_MAX}`,
+  const due = await rowsOf<{ id: string; due: string }>(client, DUE_SQL);
+  if (due.length === 0) return null;
+  const mine = new Set(first);
+  const shown = [...due.filter((d) => mine.has(d.id)), ...due.filter((d) => !mine.has(d.id))].slice(
+    0,
+    SAME_NUMBER_MAX,
   );
-  if (rows.length === 0) return null;
-  const all = (
-    await rowsOf<{ n: number; since: string | null }>(
-      client,
-      `select count(*)::int as n, to_char(min(c.erase_due_on), 'YYYY-MM-DD') as since
-         from contacts c
-        where c.removed_at is not null and c.full_name is not null and c.erase_due_on is not null`,
-    )
-  )[0];
+  const read = new Map(
+    (
+      await rowsOf<Row>(client, `${ROW_SELECT}\n where c.id = any ($1::uuid[])`, [
+        shown.map((d) => d.id),
+      ])
+    ).map((r) => [r.id, r]),
+  );
   const names = new Map((await membersOf(client)).map((m) => [m.id, m.name]));
   const rights = await rightsOf(client);
   return {
-    rows: rows.map((r) => itemOf(r, me, rights, names)),
-    more: (all?.n ?? 0) > rows.length,
-    since: all?.since ?? rows[0]!.erase_due_on!,
+    rows: shown.flatMap((d) => {
+      const r = read.get(d.id);
+      if (!r) return [];
+      return [
+        {
+          ...itemOf(r, me, rights, names),
+          eraseDueOn: d.due,
+          ...(r.in_use ? { inUse: true as const } : {}),
+        },
+      ];
+    }),
+    more: due.length > shown.length,
+    since: due[0]!.due,
   };
 }
 
@@ -413,6 +465,21 @@ const blankToNull = (s: string | undefined | null) => {
   return t === "" ? null : t;
 };
 
+/**
+ * Row ZL-4 (migration 073): the person's conversation moved to another contact while the erase was being saved, which only
+ * the end of the transaction can tell. So the whole of it is tried again, marks and all, and nothing inside `once` can
+ * stand in for that. Null when it went back every time: nothing is erased, and nobody is marked.
+ */
+async function triedAgain<T>(once: () => Promise<T>): Promise<T | null> {
+  for (let n = 0; n < ERASE_TRIES; n += 1)
+    try {
+      return await once();
+    } catch (err) {
+      if ((err as { code?: string }).code !== SERIALIZATION_FAILURE) throw err;
+    }
+  return null;
+}
+
 export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
   const underLimit = createLookupLimit(30, deps.now ?? Date.now);
   const validId = (id: string) => z.uuid().safeParse(id).success;
@@ -468,11 +535,10 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
   }
 
   return {
-    list: (req) =>
-      guarded(req, "viewContacts", "-", async (door, run) => {
-        const list = await run((client) => contactListOf(client, door.ctx.userId));
-        return Response.json(list);
-      }),
+    list: (req, beside) =>
+      guarded(req, "viewContacts", "-", async (door, run) =>
+        Response.json(await run((client) => contactListWith(client, door.ctx.userId, beside))),
+      ),
 
     lookup: (req) =>
       guarded(req, "viewContacts", "-", async (door, run) => {
@@ -742,21 +808,26 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
         if (requestedOn > vnToday(new Date((deps.now ?? Date.now)()))) return error("invalid");
         const typed = input.phone === undefined ? null : readPhone(input.phone);
         if (typed && !typed.ok) return error("bad-request");
-        const result = await run(async (client) => {
+        const once = async (client: DbClient) => {
           await eraseInTurn(client);
           // Row 18e: in the same transaction, before the name and numbers are emptied, the database marks every removed
           // contact that keeps one of its full numbers, a merged row's or the typed one, with the request day (migration
           // 049). The server never holds them. A refused erase rolls the marks back: nobody is marked for nothing.
           await client.query("savepoint erase_marks");
-          await client.query("select app.mark_same_number_for_erase($1, $2, $3)", [
-            id,
-            typed?.ok ? typed.digits : null,
-            requestedOn,
-          ]);
+          const marked = (
+            await rowsOf<{ id: string }>(
+              client,
+              "select id from app.mark_same_number_for_erase($1, $2, $3) as id",
+              [id, typed?.ok ? typed.digits : null, requestedOn],
+            )
+          ).map((r) => r.id);
           const done = await eraseContact(client, { id, version, requestedOn });
           if (done.ok) {
-            const due = await dueOf(client, door.ctx.userId);
-            return { done, left: due?.rows ?? [], more: due?.more ?? false };
+            const due = await dueOf(client, door.ctx.userId, marked);
+            const left = due?.rows ?? [];
+            // Row ZL-4: who waits from another request is not the person just erased: the dialog never goes on to them.
+            const others = left.map((r) => r.id).filter((due) => !marked.includes(due));
+            return { done, left, others, more: due?.more ?? false };
           }
           await client.query("rollback to savepoint erase_marks");
           if (done.code !== "conflict") return { done };
@@ -770,12 +841,15 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
           const gone = now?.merged ? "merged" : now?.removed ? "removed" : undefined;
           const latest = { version: gone === "merged" ? null : (now?.version ?? null) };
           return { done, extra: { by, latest, ...(gone ? { gone } : {}) } };
-        });
+        };
+        const result = await triedAgain(() => run(once));
+        if (!result) return error("not-erased");
         if (!result.done.ok) return error(result.done.code, result.extra);
-        const { left = [], more = false } = result;
+        const { left = [], others = [], more = false } = result;
         return Response.json({
           version: result.done.version,
           ...(left.length > 0 ? { left } : {}),
+          ...(others.length > 0 ? { others } : {}),
           ...(more ? { more } : {}),
         });
       }),

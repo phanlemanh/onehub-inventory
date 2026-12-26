@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 
+import { SecondPress } from "@/components/candidate/second-press";
 import { AppShell } from "@/components/templates/app-shell";
 import { PlaceChangeProvider } from "@/components/templates/app-shell/place-change";
 import {
@@ -60,6 +61,7 @@ export default async function FrameLayout({ children }: { children: React.ReactN
   // Every action button and the App Shell's entries read the session's roles from here (PermittedAction, row 9e).
   return (
     <SessionRoles roles={roles}>
+      <SecondPress />
       <PlaceChangeProvider>
         <AppShell
           nav={nav}

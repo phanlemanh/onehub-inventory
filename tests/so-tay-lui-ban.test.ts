@@ -383,12 +383,13 @@ describe("E4 · nội dung thật", () => {
 });
 
 describe("E4 · sổ phải có dòng chặn", () => {
-  it("thước xét đúng bốn sổ nói về lùi bản, không xanh vì xét thiếu sổ", () => {
+  it("thước xét đúng năm sổ nói về lùi bản, không xanh vì xét thiếu sổ", () => {
     expect(needBanner(files)).toEqual([
       "README.md",
       "dua-ban-len.md",
       "lui-ban.md",
       "xoay-khoa.md",
+      "zalo.md",
     ]);
   });
 });

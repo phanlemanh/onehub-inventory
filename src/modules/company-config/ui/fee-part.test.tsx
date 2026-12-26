@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "@/generated/ontology";
@@ -14,6 +14,7 @@ import { SessionRoles } from "@/modules/identity/ui";
 import type { FeeScheduleView } from "../fee-store";
 import { label } from "../index";
 
+import { CONFLICT_COPY } from "./copy";
 import { FEE_COPY as C, FEE_PROBLEM_COPY as P } from "./fee-copy";
 import { FeePart } from "./fee-part";
 
@@ -367,6 +368,153 @@ describe("bo-nut-theo-vai", () => {
     console.log(`bo-nut-theo-vai: ${cells} ô`);
     expect(cells).toBe(20);
   });
+});
+
+describe("someone else saved the fees first", () => {
+  const BY = "[Tên] P";
+  const version = (id: number, validFrom: string) => ({
+    id,
+    validFrom,
+    items: [],
+    changedByName: BY,
+  });
+  const OPENED: FeeScheduleView = { ...VIEW, versions: [version(4, AT)] };
+  /** The other person took out both own items and added one of their own. */
+  const THEIRS: FeeScheduleView = {
+    versions: [version(5, "2026-11-14T09:05:00.000Z"), version(4, AT)],
+    items: [
+      ...VIEW.items.slice(0, 2),
+      { ...VIEW.items[3]!, code: "k2", name: "Phí công chứng", rateBasisPoints: 20 },
+    ],
+  };
+  const note = () => document.querySelector('[data-slot="conflict-note"]');
+  const puts = () =>
+    calls.filter((c) => c.method === "PUT").map((c) => c.body) as {
+      seenVersion: number | null;
+      items: { code?: string; name?: string; rateBasisPoints: number }[];
+    }[];
+  const press = async () => {
+    const sent = puts().length;
+    // Inside act, so what the answer sets off has all run before the case goes on: on a busy machine the note could still
+    // be waiting to start its quiet time, and the next press would be left alone.
+    await act(async () => void fireEvent.click(save()!));
+    await waitFor(() => expect(puts()).toHaveLength(sent + 1));
+    await waitFor(() => expect(save()!.textContent).toBe(C.save));
+  };
+  /** Presses one of the two as a person does who has read the note: a moment after it opened. */
+  const choose = (name: string) => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000);
+    fireEvent.click(screen.getByRole("button", { name }));
+    clock.mockRestore();
+  };
+  async function refused() {
+    await show("CompanyAdmin", OPENED);
+    serve(OPENED, { status: 409, body: { error: "changed", schedule: THEIRS } });
+    fireEvent.change(rate("brokerage")!, { target: { value: "2" } });
+    await press();
+  }
+
+  it("a save says the version it was made from; none yet is said as null", async () => {
+    await show("CompanyAdmin", OPENED);
+    fireEvent.change(rate("brokerage")!, { target: { value: "2" } });
+    await press();
+    expect(puts()[0]!.seenVersion).toBe(4);
+    cleanup();
+    await show("CompanyAdmin", DEFAULT_VIEW);
+    fireEvent.change(rate("brokerage")!, { target: { value: "2" } });
+    await press();
+    expect(puts()[0]!.seenVersion).toBeNull();
+  });
+
+  it("says who and when, keeps what is typed, and the next save without a choice says the old version again", async () => {
+    await refused();
+    expect(note()?.textContent).toContain(C.changed(BY, "16:05 14/11/2026"));
+    expect(rate("brokerage")!.value).toBe("2");
+    await press();
+    expect(puts().map((p) => p.seenVersion)).toEqual([4, 4]);
+    expect(note()).not.toBeNull();
+  });
+
+  it("«Giữ bản của tôi» sends mine over theirs; items they took out go in again by name, the broker fee as itself", async () => {
+    await refused();
+    choose(CONFLICT_COPY.keepMine);
+    expect(note()).toBeNull();
+    expect(rate("brokerage")!.value).toBe("2");
+    await press();
+    expect(puts().at(-1), "the broker fee goes in under another code").toEqual({
+      seenVersion: 5,
+      items: [
+        { code: "pit", rateBasisPoints: 200, included: true },
+        { code: "registration", rateBasisPoints: 50, included: true },
+        { code: "brokerage", name: label("BrokerageFee"), rateBasisPoints: 200, included: true },
+        { name: "Phí dịch vụ hồ sơ", rateBasisPoints: 30, included: true },
+      ],
+    });
+    // Saved by yet another person meanwhile: refused again.
+    expect(note()).not.toBeNull();
+  });
+
+  it("«Dùng bản mới» shows theirs and drops what was typed", async () => {
+    await refused();
+    choose(CONFLICT_COPY.useTheirs);
+    expect(note()).toBeNull();
+    expect(rows().map((r) => r.getAttribute("data-fee"))).toEqual(["pit", "registration", "k2"]);
+    fireEvent.change(rate("k2")!, { target: { value: "0,4" } });
+    await press();
+    expect(puts().at(-1)!.seenVersion).toBe(5);
+    expect(puts().at(-1)!.items.at(-1)).toMatchObject({ code: "k2", rateBasisPoints: 40 });
+  });
+
+  it.each([CONFLICT_COPY.keepMine, CONFLICT_COPY.useTheirs])(
+    "«%s» takes no press that was meant for the save button, and takes one that comes later",
+    async (name) => {
+      const clock = vi.spyOn(performance, "now").mockReturnValue(5000);
+      await refused();
+      const pressAt = (at: number) => {
+        clock.mockReturnValue(at);
+        fireEvent.click(screen.getByRole("button", { name }));
+      };
+      // A hurried hand goes on: each press it did not take starts the wait again.
+      for (const at of [5000, 5590, 6100, 6690]) pressAt(at);
+      expect(note()).not.toBeNull();
+      expect(rate("brokerage")!.value).toBe("2");
+      expect(puts()).toHaveLength(1);
+      pressAt(7300);
+      expect(note()).toBeNull();
+      clock.mockRestore();
+    },
+  );
+
+  it("comes into sight by itself, and closes in a browser that answers the scroll with a promise", async () => {
+    // jsdom has no such function, so without this stand-in no case here would run the line.
+    const scrolled = vi.fn(() => Promise.resolve());
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: scrolled,
+    });
+    try {
+      await refused();
+      expect(scrolled.mock.contexts).toContain(note());
+      choose(CONFLICT_COPY.keepMine);
+      expect(note()).toBeNull();
+      expect(save()).not.toBeNull();
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, "scrollIntoView", had);
+      else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
+  it.each([CONFLICT_COPY.keepMine, CONFLICT_COPY.useTheirs])(
+    "«%s» leaves the focus on the save button, not at the top of the page",
+    async (name) => {
+      await refused();
+      screen.getByRole("button", { name }).focus();
+      choose(name);
+      expect(note()).toBeNull();
+      expect(document.activeElement).toBe(save());
+    },
+  );
 });
 
 describe("khung-tu-khoi-chung", () => {
