@@ -146,6 +146,28 @@ describe("a colleague changes the conversation while a dialog is open", () => {
 });
 
 describe("saving", () => {
+  it("on its way: nothing in it can be changed; refused, all of it can again and stands as it was", async () => {
+    let come = (_: Response) => {};
+    answer = () => new Promise((done) => (come = done));
+    show(SaveSender);
+    await fill();
+    const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
+    const kind = () => screen.getByRole("combobox", { name: KIND });
+    const held = () => [
+      box(NAME).readOnly,
+      box(PHONE).readOnly,
+      kind().getAttribute("aria-readonly") === "true",
+    ];
+    expect(held(), "held before anything was sent").toEqual([false, false, false]);
+    await submit();
+    expect(held(), "a field can be changed while it is saved").toEqual([true, true, true]);
+    await act(async () => come(Response.json({ rule: "x" }, { status: 422 })));
+    expect(alerts()).toHaveLength(1);
+    expect(held(), "held after the answer").toEqual([false, false, false]);
+    expect([box(NAME).value, box(PHONE).value]).toEqual([" [Tên] X ", "0900 000 009"]);
+    expect(kind().textContent).toContain(LABELS.Seller.pref);
+  });
+
   it("only for a role the permission table gives it", () => {
     show(SaveSender, "CompanyAdmin");
     expect(screen.queryByRole("button")).toBeNull();
@@ -251,6 +273,62 @@ describe("when it did not work", () => {
     await submit();
     expect(alerts()).toEqual([INBOX_COPY.copyFirst]);
     expect(onSaved, "the inbox does not learn that the session ended").toHaveBeenCalledOnce();
+  });
+
+  describe.each([
+    ["saving", SaveSender, SAVE, "Chưa lưu được liên hệ. Mở lại và ghi lại giúp."],
+    ["correcting", CorrectNumber, CORRECT, "Chưa sửa được số tự khai. Mở lại và ghi lại giúp."],
+  ])("%s, closed while it is on its way", (_, Dialog, title, notDone) => {
+    const UNSURE = "Chưa rõ đã lưu chưa. Xem lại cuộc này trước khi ghi lại.";
+    /** Sent, closed, and the answer still to come. */
+    const leave = async () => {
+      let come = (_: Response | Error) => {};
+      answer = () =>
+        new Promise((done, lost) => {
+          come = (it) => (it instanceof Error ? lost(it) : done(it));
+        });
+      show(Dialog);
+      if (Dialog === SaveSender) await fill();
+      else {
+        await press(title);
+        write(PHONE, "0900 000 009");
+      }
+      await submit();
+      await press(FRAME_COPY.confirm.cancel);
+      expect(screen.queryByRole("dialog"), "it does not close").toBeNull();
+      return (it: Response | Error) => act(async () => come(it));
+    };
+    const phone = () => screen.getByRole<HTMLInputElement>("textbox", { name: PHONE });
+
+    it.each([
+      ["refused by a rule", () => Response.json({ why: "phone" }, { status: 422 }), notDone, 0],
+      ["signed out", () => Response.json({}, { status: 401 }), notDone, 1],
+      ["lost", () => new TypeError("offline"), UNSURE, 1],
+      ["not theirs any more", () => Response.json({}, { status: 403 }), SENDER_COPY.gone, 0],
+    ])("%s: told once, and the box opened again says nothing of it", async (_, it, said, read) => {
+      const come = await leave();
+      await come(it());
+      expect(told(), "failed without a word").toEqual([said]);
+      expect(onSaved).toHaveBeenCalledTimes(read);
+      await press(title);
+      expect(alerts(), "an old error over empty fields").toEqual([]);
+      expect(phone().value).toBe("");
+    });
+
+    it.each([
+      ["saved", () => Response.json({ saved: true })],
+      ["refused", () => Response.json({ why: "phone" }, { status: 422 })],
+    ])("opened again before it is %s: what is typed there stays", async (_, it) => {
+      const come = await leave();
+      await press(title);
+      write(PHONE, "0900 000 008");
+      expect(phone().readOnly, "held by a save that is not its own").toBe(false);
+      await come(it() as Response);
+      expect(screen.queryByRole("dialog"), "closed by the answer to another").not.toBeNull();
+      expect(phone().value).toBe("0900 000 008");
+      expect(alerts()).toEqual([]);
+      expect(told()).toHaveLength(1);
+    });
   });
 
   it("closing with something typed asks first", async () => {
