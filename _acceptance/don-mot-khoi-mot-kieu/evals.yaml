@@ -103,7 +103,7 @@ evals:
     chay_rieng: true
     long_running: 180
     paths: ["src/**", "db/**", "ontology/**", "tests/e2e-db/**", "tests/e2e/**", "tests/db/can-mau*", "tests/support/**", playwright.db.config.ts]
-    expected: "exit 0; trọn bộ bài trình duyệt có cơ sở dữ liệu của kho xanh ở cả bốn khổ 360, 414, 1024, 1440 (các ca «Gọi» của Hôm nay chỉ chạy ở 360 và 414), kể cả bài cũ hàng này không sửa: bộ bài chung không chạy bộ này. Chiều đỏ: một ca vỡ → lệnh thoát khác 0 và gọi tên ca"
+    expected: "exit 0; trọn bộ bài trình duyệt có cơ sở dữ liệu của kho xanh ở cả bốn khổ 360, 414, 1024, 1440 (các ca «Gọi» của Hôm nay chỉ chạy ở 360 và 414), kể cả bài cũ hàng này không sửa: bộ bài chung không chạy bộ này. Bộ chạy thành ba phần cạnh nhau, mỗi phần một Postgres; trước khi chạy, danh sách ca của ba phần được so với danh sách của cả bộ. Chiều đỏ: một ca vỡ ở bất kỳ phần nào → chờ đủ ba phần rồi lệnh thoát khác 0, gọi tên phần và ca; một ca không nằm ở phần nào, hay nằm ở hai lượt → đỏ trước khi chạy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11

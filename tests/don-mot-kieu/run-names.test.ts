@@ -47,7 +47,6 @@ const POSTGRES: Record<string, string> = {
   dates: "nqcd 5727",
   words: "",
   waiting: "nqc 5603",
-  "old-db": "nqc 5603",
 };
 const GROUPS = Object.keys(POSTGRES);
 /** The groups a round starts together: their evals do not ask to run alone. */
@@ -160,8 +159,8 @@ describe("the commands of the record, each in a fresh shell", () => {
       expect(out.stderr).toBe("");
       return Math.max(...readFileSync(join(root, "met"), "utf8").trim().split("\n").map(Number));
     };
-    expect(most("old-db", "waiting"), "ran at once on one database").toBe(1);
-    expect(most("e2e-look", "old-db"), "waited for a database of another").toBe(2);
+    expect(most("pending", "waiting"), "ran at once on one database").toBe(1);
+    expect(most("e2e-look", "waiting"), "waited for a database of another").toBe(2);
   }, 60_000);
 
   it("a lane and a port set by the caller win", () => {
@@ -218,5 +217,85 @@ describe("the commands of the record, each in a fresh shell", () => {
     });
     expect(alone.status).toBe(2);
     expect(alone.stderr).toContain("run this through chay.sh old");
+  });
+
+  describe("old-db: the whole browser suite in three parts at once", () => {
+    const SIZES = ["360", "414", "1024", "1440"];
+    const SPECS = ["a", "b", "c"].map((name) => `tests/e2e-db/${name}.spec.ts`);
+    /**
+     * A stand-in for Playwright with one test per file and size, and the sign-in every run brings along. It lists the
+     * tests of what it was given, or writes the run down and leaves with 1 when it is the one to be red. `loses`: a file no
+     * run of a part knows, though the whole suite has it.
+     */
+    const suite = ({ red = "never", loses = "none" } = {}) => {
+      const { root, put, run } = named();
+      for (const spec of SPECS) put(spec, "");
+      put("db/scripts/ci-db.sh", readFileSync("db/scripts/ci-db.sh", "utf8"));
+      put(`${RANG}/old-db-parts.mjs`, readFileSync(`${RANG}/old-db-parts.mjs`, "utf8"));
+      put(
+        "bin/npx",
+        `#!/usr/bin/env node
+const { appendFileSync, readdirSync } = require("node:fs");
+const args = process.argv.slice(2);
+const given = args.filter((a) => a.startsWith("tests/"));
+const sizes = args.filter((a) => /^--project=\\d+$/.test(a)).map((a) => a.slice(10));
+if (args.includes("--list")) {
+  const files = given.length ? given.filter((f) => !f.includes("${loses}")) : readdirSync("tests/e2e-db").map((f) => "tests/e2e-db/" + f);
+  console.log("  [phien] \u203a phien.setup.ts:1:1 \u203a signs in");
+  for (const size of sizes.length ? sizes : ${JSON.stringify(SIZES)})
+    for (const f of files) console.log("  [" + size + "] \u203a " + f + ":1:1 \u203a works");
+} else {
+  const line = process.env.DB_LANE + " " + process.env.DB_PORT + " " + sizes + " " + given.join(",");
+  appendFileSync("${root}/calls", line + "\\n");
+  console.log("ran " + line);
+  if (line.includes("${red}")) process.exit(1);
+}
+`,
+      );
+      chmodSync(join(root, "bin/npx"), 0o755);
+      return run("old-db");
+    };
+
+    it("every file runs once at each size, each part on a Postgres of its own", () => {
+      const { status, said, calls } = suite();
+      expect(said).toBe("");
+      expect(status).toBe(0);
+      const ran = calls.flatMap((call) => {
+        const [lane, port, size, files] = call.split(" ");
+        return files!
+          .split(",")
+          .map((file) => ({ on: `${lane} ${port}`, what: `${size} ${file}` }));
+      });
+      const all = [...SPECS, "tests/e2e-db/don-mot-kieu.spec.ts"];
+      expect(ran.map(({ what }) => what).toSorted()).toEqual(
+        SIZES.flatMap((size) => all.map((file) => `${size} ${file}`)).toSorted(),
+      );
+      expect([...new Set(ran.map(({ on }) => on))].toSorted()).toEqual([
+        "nqc 5603",
+        "nqcb 5725",
+        "nqcc 5726",
+      ]);
+    });
+
+    it.each([
+      ["1", "nqc 5603 1440"],
+      ["2", "nqcb 5725 414"],
+      ["3", "nqcc 5726 1024"],
+    ])(
+      "a red run in part %s: the others still run to their end, and the whole is red",
+      (part, red) => {
+        const { status, said, calls } = suite({ red });
+        expect(calls).toHaveLength(8);
+        expect(said).toContain(`old-db: RED in part ${part}\n`);
+        expect(status).toBe(1);
+      },
+    );
+
+    it("a test that is in no part: red before anything runs", () => {
+      const { status, said, calls } = suite({ loses: "b.spec" });
+      expect(calls).toEqual([]);
+      expect(said).toContain("in no part: [360] › tests/e2e-db/b.spec.ts:1:1 › works");
+      expect(status).not.toBe(0);
+    });
   });
 });
