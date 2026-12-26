@@ -17,6 +17,7 @@ import {
   type ContactType,
   type LeadSource,
 } from "@/modules/contacts";
+import { CONTACTS_COPY } from "@/modules/contacts/ui/contacts-copy";
 import {
   sampleContactsDoor,
   type ContactWrite,
@@ -499,6 +500,136 @@ describe("contacts · an answer that comes late touches only what sent it", () =
       await answer();
       expect(writes).toEqual(["update", "rename"]);
       expect(shown(), "refused as someone else's change").toContain(TWO);
+    });
+
+    describe("saved from the record begun before its name was changed in its cell", () => {
+      const MAIL = "moi@example.com";
+      const begun = async () => {
+        await open();
+        await edit(0);
+        await P.typeIn(emailField(), MAIL);
+      };
+      /** «Lưu» of the record, as a finger presses it: a cell still open hears the press first. */
+      const press = async () => {
+        slow = true;
+        await act(async () => {
+          for (const on of ["pointerDown", "mouseDown", "pointerUp", "mouseUp"] as const)
+            fireEvent[on](saveButton());
+        });
+        await P.press(saveButton());
+        slow = false;
+      };
+      const allAnswered = async () => {
+        while (waiting.length > 0) await answer();
+      };
+      const WAYS: Record<string, () => Promise<unknown>> = {
+        "typed in the cell, and «Lưu» pressed straight from it": async () => {
+          await begun();
+          await openCell();
+          await P.typeIn(box(), ONE);
+          await press();
+        },
+        "sent from the cell, «Lưu» pressed before the answer": async () => {
+          await begun();
+          await rename(ONE, true);
+          await press();
+        },
+      };
+      for (const [way, go] of Object.entries(WAYS))
+        it(`${way}: both changes are kept`, async () => {
+          await go();
+          await allAnswered();
+          expect(writes).toEqual(["rename", "update"]);
+          expect(bodies[1], "the old name was written back").toMatchObject({
+            fullName: ONE,
+            email: MAIL,
+          });
+          expect(P.slot("contact-conflict"), "refused as someone else's change").toBeNull();
+          expect(shown()).toContain(ONE);
+        });
+      it("the name was saved before «Lưu» was pressed: asked, as row 13a signed it, and nothing is written over it", async () => {
+        await begun();
+        await rename(ONE, false);
+        await press();
+        await allAnswered();
+        expect(P.slot("contact-conflict")).not.toBeNull();
+        expect(emailField().value).toBe(MAIL);
+        expect(shown()).toContain(ONE);
+      });
+      it("the name taken back by «Hoàn tác», «Lưu» pressed before the answer: the name that came back stays", async () => {
+        await open();
+        const was = shown();
+        await rename(ONE, false);
+        await edit(0);
+        await P.typeIn(emailField(), MAIL);
+        await undo();
+        await press();
+        await allAnswered();
+        expect(writes).toEqual(["rename", "rename", "update"]);
+        expect(bodies[2]).toMatchObject({ email: MAIL });
+        expect(shown(), "the name taken back was written again").toBe(was);
+      });
+      it("the record's save fails after the name was saved: «Lưu» again keeps that name", async () => {
+        await begun();
+        await rename(ONE, true);
+        await press();
+        slow = true;
+        await answer();
+        slow = false;
+        await answer(refused("offline"));
+        expect(emailField().value).toBe(MAIL);
+        expect(nameField().value, "the form still shows the old name").toBe(ONE);
+        await P.press(saveButton());
+        expect(bodies.at(-1), "the old name was written back").toMatchObject({
+          fullName: ONE,
+          email: MAIL,
+        });
+        expect(shown()).toContain(ONE);
+      });
+      const both = async () => {
+        await begun();
+        await P.typeIn(nameField(), TWO);
+        await rename(ONE, true);
+        await press();
+        await allAnswered();
+      };
+      const choose = (n: number) =>
+        P.press(P.slot("contact-conflict")!.querySelectorAll("button")[n]!);
+      it("the name changed in both: neither is written over the other unasked", async () => {
+        await both();
+        expect(writes).toEqual(["rename"]);
+        expect(P.slot("contact-conflict"), "one name was chosen without a word").not.toBeNull();
+        expect(P.slot("contact-conflict")!.textContent).toContain(
+          CONTACTS_COPY.conflict.why("Bạn"),
+        );
+        expect(nameField().value).toBe(TWO);
+        expect(shown()).toContain(ONE);
+        await P.press(saveButton());
+        expect(shown(), "asked once, then written over it unasked").toContain(ONE);
+      });
+      it("the name changed in both, then one's own kept: saved with the rest", async () => {
+        await both();
+        await choose(0);
+        await P.press(saveButton());
+        expect(bodies.at(-1)).toMatchObject({ fullName: TWO, email: MAIL });
+        expect(shown()).toContain(TWO);
+      });
+      it("the name changed in both, then the other one taken: the cell's stays", async () => {
+        await both();
+        await choose(1);
+        expect(writes).toEqual(["rename"]);
+        expect(shown()).toContain(ONE);
+        expect(body()!.dataset.recordMode).toBe("read");
+      });
+      it("the same name typed in both: nothing is asked", async () => {
+        await begun();
+        await P.typeIn(nameField(), ONE);
+        await rename(ONE, true);
+        await press();
+        await allAnswered();
+        expect(P.slot("contact-conflict")).toBeNull();
+        expect(bodies.at(-1)).toMatchObject({ fullName: ONE, email: MAIL });
+      });
     });
 
     it("«Hoàn tác» pressed, then the cell or the record opened: both start from the name that comes back", async () => {

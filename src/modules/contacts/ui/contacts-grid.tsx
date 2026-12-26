@@ -657,12 +657,31 @@ function SaveFoot({
   );
 }
 
-/** What is sent about a contact: the whole draft of its record, or the name alone from its cell. */
-type ContactSends = Sends<Partial<ContactDraft>, ContactWrite>;
+/** What is sent about a contact: what its record changed, or the name alone from its cell. */
+type ContactSends = Sends<Partial<ContactDraft>, ContactWrite> & {
+  /** Whether every version after `from` up to `to` was saved from this screen: nobody else's save is among them. */
+  allOwn: (id: string, from: number, to: number) => boolean;
+};
 const wasSaved = (answer: ContactWrite) => answer.kind === "saved";
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * A form that meets a save made since it began: an untouched field takes what was saved. A field changed on both sides,
+ * to two different things, stays as typed, and the form still knows what it began with, so it is never chosen unasked.
+ */
+function metBy(draft: ContactDraft, start: ContactDraft, saved: ContactDraft) {
+  const clash = (Object.keys(draft) as (keyof ContactDraft)[]).filter(
+    (k) => !same(draft[k], start[k]) && !same(saved[k], start[k]) && !same(draft[k], saved[k]),
+  );
+  return {
+    clash: clash.length > 0,
+    draft: untouchedTo(draft, start, saved),
+    start: { ...saved, ...Object.fromEntries(clash.map((k) => [k, start[k]])) } as ContactDraft,
+  };
+}
+
 function sameDraft(a: ContactDraft, b: ContactDraft): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return same(a, b);
 }
 
 /** The draft of a new contact in the record panel (`?them=1`). */
@@ -755,14 +774,31 @@ function ContactRecordBody({
   const [draft, setDraft] = useState<ContactDraft>(start);
   const sentAgain = useRef(false);
   const s = useContactSave(
-    (input) => {
+    () => {
       sentAgain.current = true;
-      return edits.send(row.id, draft, (ahead) => {
+      // Only what this form changed: a name changed in its cell meanwhile is not taken for the one the form began with.
+      const began = startOf(base, shown);
+      const changed = Object.fromEntries(
+        Object.entries(draft).filter(([k, v]) => !same(v, began[k as keyof ContactDraft])),
+      ) as Partial<ContactDraft>;
+      return edits.send(row.id, changed, async (ahead) => {
         const over =
-          ahead?.kind === "saved" && ahead.row.version > base.version ? ahead.row : undefined;
-        // This one may be refused with the form still open: its next «Lưu» goes over that save too.
-        if (over) setBase((now) => (over.version > now.version ? over : now));
-        return door.update(row.id, (over ?? base).version, input);
+          ahead?.kind === "saved" &&
+          ahead.row.version > base.version &&
+          edits.allOwn(row.id, base.version, ahead.row.version)
+            ? ahead.row
+            : undefined;
+        if (!over) return door.update(row.id, base.version, inputOf(draft, team));
+        // It goes over an earlier save of this person: a field not touched here takes what that one saved, in the form
+        // too, whose next «Lưu» goes over that save as well when this one is refused.
+        const phones = edits.saved(row.id)?.value.phones ?? start.phones;
+        const met = metBy(draft, start, { ...startOf(over, null), phones });
+        setDraft(met.draft);
+        setStart(met.start);
+        if (met.clash)
+          return { kind: "refused", why: "conflict", latest: over, by: C.conflict.me } as const;
+        setBase((now) => (over.version > now.version ? over : now));
+        return door.update(row.id, over.version, inputOf(met.draft, team));
       });
     },
     (saved, still) => {
@@ -1448,7 +1484,22 @@ export function ContactsGrid({
       if (answer.kind === "refused" && answer.why === "fault") void reread();
     },
   };
-  const edits: ContactSends = useSends(contacts, sending);
+  const sends = useSends(contacts, sending);
+  /** The versions saved from this screen, by contact. */
+  const own = useRef(new Set<string>());
+  const edits: ContactSends = {
+    ...sends,
+    send: (id, value, run) =>
+      sends.send(id, value, async (ahead) => {
+        const answer = await run(ahead);
+        if (answer.kind === "saved") own.current.add(`${id} ${answer.row.version}`);
+        return answer;
+      }),
+    allOwn: (id, from, to) =>
+      Array.from({ length: to - from }, (_, i) => `${id} ${from + 1 + i}`).every((v) =>
+        own.current.has(v),
+      ),
+  };
   // Row 18e: the page opened with someone due: said once, as after «Thôi».
   const saidDue = useRef(false);
   useEffect(() => {

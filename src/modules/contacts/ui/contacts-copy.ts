@@ -141,6 +141,8 @@ export const CONTACTS_COPY = {
   },
   conflict: {
     why: (who: string) => `${who} vừa sửa ${contact} này.`,
+    /** The person reading saved it, somewhere else on the same screen; the word of the history. */
+    me: "Bạn",
     keepMine: "Giữ bản của tôi",
     useTheirs: "Dùng bản mới",
   },
