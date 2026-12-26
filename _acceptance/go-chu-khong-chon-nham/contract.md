@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inventory, company-layer]
 design_doc: docs/superpowers/specs/2026-12-26-go-chu-khong-chon-nham-design.md
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 ---
