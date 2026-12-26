@@ -1097,7 +1097,7 @@ const BREAKS = [
     ["the old number's person"],
     [
       OWNER,
-      '  useTellDrawn(typeof read === "object" ? read.owners : null, drawnOf, false);\n',
+      "  useTellDrawn(drawn, drawnOf, door?.oneSample === true);\n",
       "",
     ],
     unit(`${P}/people.test.tsx`, "another number written for an owner"),

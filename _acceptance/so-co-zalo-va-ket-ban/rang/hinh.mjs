@@ -3,7 +3,7 @@
 // main branch, or HINH_GOC), then looks for the same pictures on today's tree, then on today's tree with 8 px added under
 // an owner's line, and with «Lưu» one shade lighter, which must each be red. Four runs of the browser suite, one after the
 // other, in copies of the trees.
-import { readdirSync } from "node:fs";
+import { cpSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { copyOf, drop, edit, must, overlay, ROOT, sh } from "./cay.mjs";
@@ -29,6 +29,13 @@ const run = (dir, pictures, ...more) =>
       NO_COLOR: "1",
     },
   });
+/** A red comparison leaves its pictures behind: the copies of the trees are gone by the time anybody looks. */
+const keep = (dir) => {
+  const from = join(dir, "node_modules/.cache/onehub-ket-qua");
+  const to = join(ROOT, ".acceptance-runs/so-co-zalo-va-ket-ban/e6-do", String(Date.now()));
+  if (existsSync(from)) cpSync(from, to, { recursive: true });
+  console.error(`the pictures of the red comparison: ${to}`);
+};
 const tail = (r) => r.out.split("\n").slice(-80).join("\n");
 try {
   before = copyOf(base);
@@ -40,7 +47,10 @@ try {
   console.log(`${count} pictures of ${base.slice(0, 9)}`);
   today = copyOf();
   const now = run(today, pictures, "--update-snapshots=none");
-  if (now.status !== 0) throw new Error(tail(now));
+  if (now.status !== 0) {
+    keep(today);
+    throw new Error(tail(now));
+  }
   console.log(`today: ${count} pictures, 0 dots apart`);
   // Each break alone: the first is seen by anybody, the second by nobody. Both must be red with the name of the picture.
   const OWNER = "src/modules/contacts/ui/owner-part.tsx";
