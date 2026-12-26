@@ -4,7 +4,7 @@
 // these screens showed before the change (rang/base.json, two pictures and the machine they were taken on); it ran once, on the code of row NQ-B.
 import { mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
@@ -19,10 +19,12 @@ import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { notSendableWhy } from "../../src/modules/sharing";
 import { companyListingId, seedSampleInventory } from "../db/can-mau";
 import {
-  machineOfPictures,
+  pictureFolder,
+  pictureSets,
+  picturesOf,
   readBase,
-  sameMachine,
   WRITES_BASE,
+  WRITES_PICTURES,
   statusPicture,
   thisMachine,
   writeBase,
@@ -301,16 +303,23 @@ async function shootStatusButton(browser: Browser, width: number, path?: string)
   return shot;
 }
 
-test("base · what these screens showed before the change", async ({ browser }) => {
-  test.skip(!WRITES_BASE, "written once, on the code before the change");
-  test.setTimeout(600_000);
+test("base · the pictures of the status button on this kind of machine", async ({ browser }) => {
+  test.skip(!WRITES_PICTURES, "taken once for each kind of machine, on the code before the change");
+  test.setTimeout(300_000);
+  const machine = thisMachine(browser.version());
+  const folder = pictureFolder(machine);
+  mkdirSync(folder, { recursive: true });
   for (const width of [1440, 360]) {
-    mkdirSync(dirname(statusPicture(width)), { recursive: true });
-    const first = await shootStatusButton(browser, width, statusPicture(width));
+    const first = await shootStatusButton(browser, width, statusPicture(folder, width));
     // The same button twice: a picture that is not the same as itself could prove nothing later.
     expect(first.equals(await shootStatusButton(browser, width)), `steady at ${width}`).toBe(true);
   }
-  writeMachine(thisMachine(browser.version()));
+  writeMachine(machine);
+});
+
+test("base · what these screens showed before the change", async ({ browser }) => {
+  test.skip(!WRITES_BASE, "written once, on the code before the change");
+  test.setTimeout(600_000);
   const touch = await readTouch(browser);
   const menus = await readFeeMenus(browser);
   console.log(JSON.stringify({ touch, ...menus }, null, 2));
@@ -694,13 +703,15 @@ test("pending · the quick filter counts, narrows, survives a reload and lets go
 test("pending · the inventory's status button is the one it was, to the pixel", async ({
   browser,
 }) => {
-  test.skip(process.env["NQC_PICTURES"] !== "1", "the pictures were taken on one kind of machine");
-  sameMachine(machineOfPictures(), thisMachine(browser.version()));
+  test.skip(
+    process.env["NQC_PICTURES"] !== "1",
+    "the pictures hold on the kinds of machine they were taken on",
+  );
+  const folder = picturesOf(thisMachine(browser.version()), pictureSets());
   for (const width of [1440, 360]) {
     const now = await shootStatusButton(browser, width);
-    expect(now.equals(readFileSync(statusPicture(width))), `status button changed: ${width}`).toBe(
-      true,
-    );
+    const before = readFileSync(statusPicture(folder, width));
+    expect(now.equals(before), `status button changed: ${width}`).toBe(true);
   }
 });
 

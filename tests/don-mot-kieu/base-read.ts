@@ -2,30 +2,51 @@
 // (Task 0 of the plan). The browser file and the unit tests read the same shapes here, so «as before» is a comparison
 // with something measured, never with a number written by hand.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { arch, platform, release } from "node:os";
 import { join } from "node:path";
 
 // Both runners start at the repository root; Playwright loads this file as a module, where __dirname is not there.
 const RANG = join(process.cwd(), "_acceptance/don-mot-khoi-mot-kieu/rang");
 export const BASE_FILE = join(RANG, "base.json");
-/** The two pictures of the inventory's status button, by width. */
-export const statusPicture = (width: number) => join(RANG, `status-button-${width}.png`);
 
-/** The kind of machine those two pictures were taken on: letters are drawn a few pixels differently on another. */
+/** The kind of machine a set of pictures was taken on: letters are drawn a few pixels differently on another. */
 export interface Machine {
   /** With its version: «macOS 26.3». */
   os: string;
   arch: string;
   chromium: string;
 }
-export const MACHINE_FILE = join(RANG, "status-button-machine.json");
-export const machineOfPictures = (): Machine => {
-  const { os, arch: of, chromium } = JSON.parse(readFileSync(MACHINE_FILE, "utf8")) as Machine;
-  return { os, arch: of, chromium };
-};
+/**
+ * The pictures of the inventory's status button, one folder for each kind of machine that grades, all taken from the code of
+ * rang/base.txt: 1440.png, 360.png and machine.json. rang/status-button.md says when and how each was taken.
+ */
+export const PICTURES = join(RANG, "status-button");
+export interface PictureSet {
+  folder: string;
+  machine: Machine;
+}
+export const pictureSets = (from = PICTURES): PictureSet[] =>
+  readdirSync(from)
+    .toSorted()
+    .map((name) => {
+      const folder = join(from, name);
+      const {
+        os,
+        arch: of,
+        chromium,
+      } = JSON.parse(readFileSync(join(folder, "machine.json"), "utf8")) as Machine;
+      return { folder, machine: { os, arch: of, chromium } };
+    });
+/** Where the pictures of one kind of machine are kept: «macos-26.3». */
+export const pictureFolder = (machine: Machine) =>
+  join(PICTURES, machine.os.toLowerCase().replaceAll(" ", "-"));
+export const statusPicture = (folder: string, width: number) => join(folder, `${width}.png`);
 export const writeMachine = (machine: Machine) =>
-  writeFileSync(MACHINE_FILE, `${JSON.stringify(machine, null, 2)}\n`);
+  writeFileSync(
+    join(pictureFolder(machine), "machine.json"),
+    `${JSON.stringify(machine, null, 2)}\n`,
+  );
 export const thisMachine = (chromium: string): Machine => ({
   os:
     platform() === "darwin"
@@ -35,17 +56,24 @@ export const thisMachine = (chromium: string): Machine => ({
   chromium,
 });
 
-/** Stops where the pictures say nothing: a button that differs there is not a button that changed. */
-export function sameMachine(pictures: Machine, here: Machine): void {
+/**
+ * The set taken on this kind of machine. Without one it stops: a button that differs from the pictures of another machine is
+ * not a button that changed, and a case left out would look like one that passed.
+ */
+export function picturesOf(here: Machine, sets: PictureSet[]): string {
   const name = (m: Machine) => `${m.os}, ${m.arch}, Chromium ${m.chromium}`;
-  if (name(pictures) !== name(here))
+  const own = sets.find(({ machine }) => name(machine) === name(here));
+  if (!own)
     throw new Error(
-      `ảnh gốc chụp ở máy khác loại: ${name(pictures)}; máy này: ${name(here)}. Chụp lại ảnh gốc từ rang/base.txt ở máy này rồi so.`,
+      `chưa có ảnh gốc cho loại máy này: ${name(here)}; đã có: ${sets.map(({ machine }) => name(machine)).join(" · ")}. Chụp ảnh gốc từ rang/base.txt ở máy này rồi so.`,
     );
+  return own.folder;
 }
 
 /** Set only for the one run that writes the base, on the code before the change. */
 export const WRITES_BASE = process.env["NQC_BASE"] === "1";
+/** The pictures alone, for one more kind of machine: also on the code before the change. */
+export const WRITES_PICTURES = WRITES_BASE || process.env["NQC_BASE"] === "pictures";
 
 export interface Area {
   width: number;

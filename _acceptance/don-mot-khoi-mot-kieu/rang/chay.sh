@@ -37,7 +37,7 @@ need() {
 vt() { need "$@"; npx vitest run "$@" --coverage.enabled=false --reporter=verbose --silent=false; }
 vtdb() { need "$@"; npx vitest run --config vitest.db.config.ts "$@" --reporter=verbose; }
 # The cases of one group in the browser: one server for the whole group. NQC_PICTURES compares with the pictures of
-# base.txt; on another kind of machine than status-button-machine.json names, the case stops and says so.
+# base.txt taken on this kind of machine (rang/status-button/); without a set of its own the case is red and says so.
 web() {
   need tests/e2e-db/don-mot-kieu.spec.ts
   NQC_PICTURES=1 npx playwright test -c playwright.db.config.ts --project=1440 tests/e2e-db/don-mot-kieu.spec.ts --grep "$1"
