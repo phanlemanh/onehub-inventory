@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HandoverDialog } from "@/app/(app)/settings/handover/handover-dialog";
 import type { HandoverLabels, Recipient } from "@/app/(app)/settings/handover/handover-screen";
 import { InviteDialog } from "@/app/(app)/settings/members/member-dialogs";
-import type { Member, MembersLabels } from "@/app/(app)/settings/members/members-screen";
+import type { MembersLabels } from "@/app/(app)/settings/members/members-screen";
 import type { GridRow } from "@/components/candidate/data-region";
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";

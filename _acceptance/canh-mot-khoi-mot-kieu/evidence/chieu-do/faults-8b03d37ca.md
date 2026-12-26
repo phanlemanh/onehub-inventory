@@ -55,3 +55,14 @@ chỗ của câu báo thì đỏ cả hai: «the buttons moved as the error went
 ## Trên Postgres
 
 `tests/db/du-an-cho-khop.db.test.ts` ở `fc88a8d5e`: 51 đạt. Với cách tra dự án cũ, ca «the project seen is gone since» đỏ: năm dự án thay vì ba.
+
+## Ba phép thêm, trên 667e930e3
+
+Ngày 26/12/2026, sau lượt soát phần ghép Thuế phí. Cả ba đỏ đúng câu; hai phép cũ của hồ sơ Liên hệ chạy lại trên mã mới cũng đỏ. Tổng
+cộng 36 phép.
+
+| Phép phá | Bài | Câu đỏ |
+| --- | --- | --- |
+| - a late refusal puts the refused words over theirs | 1 failed, 1 passed (46) | the late answer put the old words back |
+| - the turn of a save left behind writes in the edit open now | 1 failed (99) | typing lost when the earlier save's turn came |
+| - a paste is weighed against what is being replaced | 4 failed (21) | the pasted value is counted as no change |
