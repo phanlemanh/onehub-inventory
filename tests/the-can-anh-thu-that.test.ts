@@ -1,9 +1,9 @@
 // Row ZL-7, eval E10: the reader of the owner's trial with the real chat app, on a made-up trial. The real one is read by
 // _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E10 with the same rules.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -11,19 +11,41 @@ import { describe, expect, it } from "vitest";
 import * as reader from "../_acceptance/the-can-va-anh-chu-gui/rang/doc-thu-that.mjs";
 
 type Line = Record<string, unknown>;
-const { against, breaks, DOORS, NOT_BEFORE, HOSTS, LARGE, movedDoors, NOT_TRIED, problems, STEPS } =
-  reader as {
-    against: (commit: string, at?: string) => string[];
-    NOT_BEFORE: string;
-    DOORS: string[];
-    movedDoors: (before: [string, string][], after: [string, string][]) => string[];
-    breaks: (lines: Line[]) => [string, Line[], () => string[], string, string][];
-    HOSTS: string[];
-    LARGE: [string, string][];
-    NOT_TRIED: string;
-    problems: (lines: Line[], changed: () => string[], report: string) => string[];
-    STEPS: [string, string, number[]][];
-  };
+const {
+  against,
+  breaks,
+  changedFiles,
+  DAY_FILE,
+  dayBreaks,
+  dayProblems,
+  DOORS,
+  HOSTS,
+  LARGE,
+  movedDoors,
+  NOT_BEFORE,
+  NOT_TRIED,
+  OUTSIDE,
+  PATHS,
+  problems,
+  STEPS,
+} = reader as {
+  against: (commit: string, at?: string) => string[];
+  changedFiles: (commit: string, at?: string) => string[];
+  DAY_FILE: string;
+  dayBreaks: (lines: Line[]) => [string, Line[], string][];
+  dayProblems: (lines: Line[]) => string[];
+  OUTSIDE: string;
+  PATHS: string[];
+  NOT_BEFORE: string;
+  DOORS: string[];
+  movedDoors: (before: [string, string][], after: [string, string][]) => string[];
+  breaks: (lines: Line[]) => [string, Line[], () => string[], string, string][];
+  HOSTS: string[];
+  LARGE: [string, string][];
+  NOT_TRIED: string;
+  problems: (lines: Line[], changed: () => string[], report: string) => string[];
+  STEPS: [string, string, number[]][];
+};
 const none = () => [];
 const HOUR = 3_600_000;
 const START = Date.UTC(2026, 11, 20, 8);
@@ -33,7 +55,7 @@ const line = (step: string, source: string, at: number, count: number, env = "lo
 });
 const trial = (ofThree = 1): Line[] =>
   STEPS.flatMap(([step, source, counts], i) => {
-    const at = START + i * 60_000 + (i >= 8 ? 24 * HOUR : 0);
+    const at = START + i * 60_000;
     const seen = line(step, source, at, counts[0]!);
     // Beside the three: whether one of them was over 5 MB.
     if (step !== "three-photos-shown") return [seen];
@@ -51,7 +73,7 @@ describe("the trial with the real chat app", () => {
       expect(problems(trial(ofThree), none, `Giới hạn: ${NOT_TRIED}.`)).toEqual([]);
   });
 
-  it("names the ten steps the owner approved, in their order and from their source", () => {
+  it("names the eight steps of the one sitting the owner approved, in their order and from their source", () => {
     expect(STEPS.map(([step, source]) => `${step} (${source})`)).toEqual([
       "photo-with-words-sent (person)",
       "photo-shown (screen)",
@@ -61,8 +83,6 @@ describe("the trial with the real chat app", () => {
       "card-sent (screen)",
       "card-received-once (person)",
       "card-words-match (person)",
-      "photo-after-24h (screen)",
-      "photo-without-sign-in (service of record)",
     ]);
     expect(NOT_TRIED).toBe("ảnh trên 5 MB trên bản thử: chưa đo");
   });
@@ -72,17 +92,102 @@ describe("the trial with the real chat app", () => {
     expect(/hosts: (\[.*\])/.exec(product)?.[1]).toBe(`["${HOSTS.join('", "')}"]`);
   });
 
-  it("either way a photo opens without a session is only written down", () => {
-    const [last] = STEPS.at(-1)!;
-    for (const count of [0, 1]) {
-      const lines = onStaging().map((l) => (l["step"] === last ? { ...l, count } : l));
-      expect(problems(lines, none, "")).toEqual([]);
-    }
-  });
-
   it.each(breaks(onStaging()))("is refused: %s", (_, copy, changed, report, want) => {
     expect(problems(copy, changed, report).join("\n"), want).toContain(want);
     expect(problems(onStaging(), none, "").join("\n")).not.toContain(want);
+  });
+});
+
+// The owner's word of 26/12: that a photo still opens a day later is read from the five photos of the morning of 25/12, once, outside
+// the inbox and on an older version. The real record is what is read here.
+describe("the five photos a day later", () => {
+  const real = readFileSync(DAY_FILE, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((text) => JSON.parse(text) as Line);
+
+  it("the record is whole, and names no address", () => {
+    expect(dayProblems(real)).toEqual([]);
+    expect(readFileSync(DAY_FILE, "utf8")).not.toMatch(/https?:|\.jpe?g|\d{8}/i);
+    expect(OUTSIDE).toBe("ảnh sau một ngày: đo ngoài màn Hộp thư, trên bản mã cũ hơn bản chấm");
+  });
+
+  it("with no record at all, the step is missing", () => {
+    expect(dayProblems([])).toContain("missing step photo-after-24h");
+  });
+
+  it("how many opened without a session is only written down", () => {
+    for (const count of [0, 5]) {
+      const lines = real.map((l) => (l["step"] === "photo-without-sign-in" ? { ...l, count } : l));
+      expect(dayProblems(lines)).toEqual([]);
+    }
+  });
+
+  it.each(dayBreaks(real))("is refused: %s", (_, copy, want) => {
+    expect(dayProblems(copy).join("\n"), want).toContain(want);
+  });
+});
+
+// The owner tries again only when what takes a photo in, puts it into a unit or sends a card changes.
+describe("the files a trial answers for", () => {
+  const plain = PATHS.map((path) => path.replace(/^:\(literal\)/, ""));
+  /** One file under each entry. */
+  const under = plain.map((path) => {
+    if (path.startsWith(":(glob)")) return path.slice(7).replace("*", "081");
+    return /\.\w+$/.test(path) ? path : `${path}/x.ts`;
+  });
+  const others = [
+    ..."conversation-pane.tsx write-box.tsx unit-card.tsx drafts.tsx press.ts use-inbox.ts entry.tsx"
+      .split(" ")
+      .map((name) => `src/modules/messaging/ui/inbox/${name}`),
+    "src/modules/messaging/conversation-store.ts",
+    "src/app/api/v1/messaging/conversations/[id]/notes/x.ts",
+    "tests/the-can-anh-thu-that.test.ts",
+    "_acceptance/the-can-va-anh-chu-gui/rang/chay.sh",
+  ];
+
+  it("each of them says so when it changes, new or old, and no other file does", () => {
+    const at = mkdtempSync(join(tmpdir(), "the-can-tep-"));
+    try {
+      const git = (...args: string[]) =>
+        execFileSync("git", ["-C", at, "-c", "user.name=x", "-c", "user.email=x@x", ...args], {
+          encoding: "utf8",
+        }).trim();
+      const write = (path: string, text: string) => {
+        mkdirSync(dirname(join(at, path)), { recursive: true });
+        writeFileSync(join(at, path), text);
+      };
+      git("init", "-q");
+      for (const path of [...under, ...others]) write(path, "1");
+      git("add", "-A");
+      git("commit", "-q", "--no-verify", "-m", "tried");
+      const tried = git("rev-parse", "HEAD");
+      expect(changedFiles(tried, at)).toEqual([]);
+      for (const path of others) write(path, "2");
+      expect(changedFiles(tried, at), "a file it does not go through asks for another").toEqual([]);
+      for (const path of under) {
+        write(path, "2");
+        expect(changedFiles(tried, at)).toEqual([path]);
+        write(path, "1");
+      }
+      write("src/app/api/v1/messaging/photos/new.ts", "1");
+      expect(changedFiles(tried, at)).toEqual(["src/app/api/v1/messaging/photos/new.ts"]);
+    } finally {
+      rmSync(at, { recursive: true, force: true });
+    }
+  });
+
+  it("every one of them is in this repository, and in the paths of E10", () => {
+    const known = (path: string) =>
+      execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", path], {
+        encoding: "utf8",
+      });
+    for (const path of PATHS) expect(known(path), path).not.toBe("");
+    const evals = readFileSync("_acceptance/the-can-va-anh-chu-gui/evals.yaml", "utf8");
+    const e10 = /- id: E10\n[^]*?paths: (\[.*\])/.exec(evals)![1]!;
+    const listed = (JSON.parse(e10) as string[]).map((glob) => glob.replace("/*/", "/[id]/"));
+    for (const path of plain.map((p) => p.replace(/^:\(glob\)/, "")))
+      expect(listed, path).toContain(/\.\w+$/.test(path) ? path : `${path}/**`);
   });
 });
 

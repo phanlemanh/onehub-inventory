@@ -36,7 +36,7 @@ import {
   sendsPhoto,
 } from "../../../tests/e2e-db/the-can-anh-san";
 import { button, openPage, sleep, until } from "../../../tests/e2e-db/zalo-san";
-import { changedSince, LATER, problems, STEPS } from "./doc-thu-that.mjs";
+import { changedSince, problems, STEPS } from "./doc-thu-that.mjs";
 
 const REHEARSAL = !!process.env["ZALO_DIEN_LAI"];
 const FILE = resolve("_acceptance/the-can-va-anh-chu-gui/evidence/thu-that.jsonl");
@@ -491,10 +491,9 @@ if (REHEARSAL)
         if (want !== null)
           return expect(got instanceof Error ? got.message : "it passed").toContain(want);
         if (got instanceof Error) throw got;
-        // One sitting leaves out what only another day can say, and nothing else.
-        const found = problems(got, () => [], "ảnh trên 5 MB trên bản thử: chưa đo") as string[];
-        expect(found).toEqual((LATER as string[]).map((step) => `missing step ${step}`));
-        expect(got).toHaveLength(STEPS.length - LATER.length + 1);
+        // One sitting is the whole trial.
+        expect(problems(got, () => [], "ảnh trên 5 MB trên bản thử: chưa đo")).toEqual([]);
+        expect(got).toHaveLength(STEPS.length + 1);
         const size = got.filter(({ step }) => step === "large-photo-shown");
         expect(size.map(({ count }) => count)).toEqual([wrong === "one large" ? 1 : 0]);
       } finally {

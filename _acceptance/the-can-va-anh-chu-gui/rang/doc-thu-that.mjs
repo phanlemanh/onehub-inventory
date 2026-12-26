@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // E10: reads the owner's trial with the real chat app (evidence/thu-that.jsonl), then turns each rule red on a copy in memory. Every
-// step in its order and from its own source, a photo still there a day later, the card sent once, nothing beyond the seven
-// fields, only the photo hosts the product knows, and no file of the eval's paths changed since the commit of the trial. A photo
-// over 5 MB can only be tried where the product is deployed: either it was, or the report says it was not.
+// step in its order and from its own source, the card sent once, nothing beyond the seven fields, only the photo hosts the product
+// knows, and no file the trial went through changed since its commit. A photo over 5 MB can only be tried where the product is
+// deployed: either it was, or the report says it was not. That a photo still opens a day later is another record, of the five
+// photos of 25/12 (the owner's word of 26/12, decisions.jsonl d-20261226T005548Z-78): measured once, outside the inbox.
 // tests/the-can-anh-thu-that.test.ts holds the same rules on a made-up trial, so they are measured before there is a real one.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -12,13 +13,45 @@ import { fileURLToPath } from "node:url";
 const record = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(record, "../..");
 const file = resolve(record, "evidence/thu-that.jsonl");
-const PATHS = [
-  "src/app/(app)/inbox",
-  "src/modules/messaging",
-  "src/app/api/v1/messaging",
+export const DAY_FILE = resolve(record, "evidence/anh-sau-mot-ngay.jsonl");
+const ofMessaging = (name) => `src/modules/messaging/${name}.ts`;
+/** The files of the inbox's screen a real photo goes through: opened, shown with its words, opened large, drawn again and added. */
+const SCREEN = [
+  "inbox-api.ts",
+  "photo-doors.ts",
+  "photo-group.tsx",
+  "photo-large.tsx",
+  "use-add-photos.ts",
+  "use-picture.ts",
+];
+/**
+ * The files the trial answers for: what reads what only the real app sends, what makes the words that go out, and what puts that
+ * very photo into a unit. Whatever takes nothing from the real app is left to E1 to E5: conversation-pane.tsx, drafts.tsx, tasks.ts.
+ */
+export const PATHS = [
+  "services/zalo/src",
+  "services/zalo/package.json",
+  "services/zalo/package-lock.json",
+  ...["service-protocol", "service-request", "service-http"].map(ofMessaging),
+  ...["owner-pictures", "photos-http", "photo-store", "photo-groups", "card-store"].map(
+    ofMessaging,
+  ),
+  ...SCREEN.map((name) => `src/modules/messaging/ui/inbox/${name}`),
+  "src/app/api/v1/messaging/service",
+  "src/app/api/v1/messaging/photos",
+  // Literal: `[id]` would be a set of letters.
+  ":(literal)src/app/api/v1/messaging/conversations/[id]/cards",
+  ":(literal)src/app/api/v1/messaging/conversations/[id]/messages",
+  "src/lib/pictures/read.ts",
+  "src/modules/listings/photos.ts",
+  "src/modules/listings/photo-metadata.ts",
+  "src/modules/listings/photos-server.ts",
+  "src/modules/listings/ui/photos/redraw.ts",
+  ...["unit-card", "customer-copy", "public-unit", "pick", "with-card"].map(
+    (name) => `src/modules/sharing/${name}.ts`,
+  ),
+  "src/app/(app)/public-unit-words.ts",
   ":(glob)db/migrations/*_the_can_va_anh_chu_gui.sql",
-  "services/zalo",
-  "src/lib/pictures",
 ];
 /**
  * The functions of the database every message of the trial went through: storing what came in, the two the service calls, what became
@@ -71,18 +104,23 @@ function migrationsAt(commit) {
     .map((line) => [line.slice(line.lastIndexOf("/") + 1), git("show", line)])
     .sort(byName);
 }
-/** The files of PATHS that are not what `commit` holds, those git does not know yet among them, and the DOORS that say other things. */
-export function changedSince(commit) {
-  if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
+/** The files of PATHS that are not what `commit` holds, those git does not know yet among them. */
+export function changedFiles(commit, at = root) {
   const git = (...args) =>
-    execFileSync("git", ["-C", root, ...args, "--", ...PATHS], { encoding: "utf8" })
+    execFileSync("git", ["-C", at, "-c", "core.quotePath=off", ...args, "--", ...PATHS], {
+      encoding: "utf8",
+    })
       .split("\n")
       .filter(Boolean);
   return [
     ...git("diff", "--name-only", commit),
     ...git("ls-files", "--others", "--exclude-standard"),
-    ...movedDoors(migrationsAt(commit), migrationsNow()),
   ];
+}
+/** The same, and the DOORS that say other things. */
+export function changedSince(commit) {
+  if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
+  return [...changedFiles(commit), ...movedDoors(migrationsAt(commit), migrationsNow())];
 }
 export const NOT_BEFORE = "not an ancestor of what is graded";
 /** What the trial's commit cannot answer for: that it comes before what is graded, and what changed since. */
@@ -107,9 +145,6 @@ export const STEPS = [
   ["card-sent", "screen", [1]],
   ["card-received-once", "person", [1]],
   ["card-words-match", "person", [1]],
-  ["photo-after-24h", "screen", [1, 0]],
-  // Whether it opens without a session of the chat app: written down for the owner, and no rule of its own.
-  ["photo-without-sign-in", "service of record", [0, 1]],
 ];
 /**
  * The photo over 5 MB. On staging: both or neither. The trial on this machine writes the first of them too, whichever way it was: 1
@@ -125,21 +160,20 @@ export const HOSTS = ["zadn.vn", "zdn.vn"];
 const FIELDS = ["step", "at", "source", "host", "count", "env", "commit"];
 const DAY_MS = 24 * 3_600_000;
 const LARGE_STEPS = LARGE.map(([step]) => step);
-/** What one sitting cannot say. */
-export const LATER = ["photo-after-24h", "photo-without-sign-in"];
 /** The steps where the product itself read a photo. */
 const READ = new Set([
   "photo-shown",
   "three-photos-shown",
   "photo-added",
+  "photo-arrived",
   "photo-after-24h",
   ...LARGE_STEPS,
 ]);
 const allowed = (host) =>
   typeof host === "string" && HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
 
-/** What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit. */
-export function problems(lines, changed, report) {
+/** What a line of either record may be. */
+function shapes(lines) {
   const out = [];
   const now = Date.now();
   lines.forEach((line, i) => {
@@ -154,6 +188,91 @@ export function problems(lines, changed, report) {
     if (line.host === null ? READ.has(line.step) : !allowed(line.host))
       out.push(`${n}: not a photo host`);
   });
+  return out;
+}
+
+/** What E10 prints of the day-later record, for the report to carry. */
+export const OUTSIDE = "ảnh sau một ngày: đo ngoài màn Hộp thư, trên bản mã cũ hơn bản chấm";
+const PHOTOS = 5;
+const BY_READER = "reader of the product, outside the screen";
+const DAY_STEPS = [
+  ["photo-arrived", "trial outside the product", PHOTOS],
+  ["photo-after-24h", BY_READER, PHOTOS],
+  ["photo-without-sign-in", BY_READER, 1],
+];
+/**
+ * What is wrong with the record of the five photos, or nothing. The nth that arrived is the nth looked at again. The version is
+ * older than what is graded, as the owner knows: it is named, not compared.
+ */
+export function dayProblems(lines) {
+  const out = shapes(lines);
+  const of = (step) => lines.filter((line) => line.step === step);
+  for (const [step, source, many] of DAY_STEPS) {
+    if (of(step).length === 0) out.push(`missing step ${step}`);
+    else if (of(step).length !== many) out.push(`${step}: not ${many}`);
+    if (of(step).some((line) => line.source !== source))
+      out.push(`${step} does not come from the ${source}`);
+  }
+  for (const { step } of lines)
+    if (!DAY_STEPS.some(([name]) => name === step)) out.push(`a step nobody asked for ${step}`);
+  const again = of("photo-after-24h");
+  of("photo-arrived").forEach((first, i) => {
+    if (first.count !== 1) out.push(`photo ${i + 1} never arrived`);
+    if (!again[i]) return;
+    if (again[i].host !== first.host) out.push(`photo ${i + 1} is another photo`);
+    if (!(Date.parse(again[i].at) - Date.parse(first.at) >= DAY_MS))
+      out.push(`photo ${i + 1} looked at again before a day had passed`);
+    if (again[i].count === 0) out.push("photo gone within a day");
+    else if (again[i].count !== 1) out.push("photo-after-24h: not the right count");
+  });
+  for (const { commit } of [...again, ...of("photo-without-sign-in")])
+    if (!/^[0-9a-f]{40}$/.test(String(commit))) out.push("no commit");
+  const [open] = of("photo-without-sign-in");
+  // Either way it is only written down for the owner.
+  if (open && !(Number.isInteger(open.count) && open.count >= 0 && open.count <= PHOTOS))
+    out.push("photo-without-sign-in: not the right count");
+  return out;
+}
+
+/** Every rule of that record broken once: `[name, copy, what must be said]`. */
+export function dayBreaks(lines) {
+  const first = (step) => lines.findIndex((line) => line.step === step);
+  const change = (step, more) => lines.with(first(step), { ...lines[first(step)], ...more });
+  const arrived = Date.parse(lines[first("photo-arrived")].at);
+  return [
+    ...DAY_STEPS.map(([step]) => [
+      `without ${step}`,
+      lines.filter((line) => line.step !== step),
+      `missing step ${step}`,
+    ]),
+    ...DAY_STEPS.map(([step, source]) => [
+      `${step} told by somebody else`,
+      change(step, { source: "person" }),
+      `${step} does not come from the ${source}`,
+    ]),
+    ["four photos", lines.toSpliced(first("photo-after-24h"), 1), "photo-after-24h: not 5"],
+    ["one gone", change("photo-after-24h", { count: 0 }), "photo gone within a day"],
+    [
+      "one looked at again too soon",
+      lines.with(first("photo-after-24h"), {
+        ...lines[first("photo-after-24h")],
+        at: new Date(arrived + DAY_MS - 1).toISOString(),
+      }),
+      "photo 1 looked at again before a day had passed",
+    ],
+    ["another photo", change("photo-after-24h", { host: "x.zdn.vn" }), "photo 1 is another photo"],
+    ["one that never came", change("photo-arrived", { count: 0 }), "photo 1 never arrived"],
+    ["another host", change("photo-arrived", { host: "example.com" }), "not a photo host"],
+    ["an address", change("photo-arrived", { address: "x" }), "unexpected field address"],
+    ["no version", change("photo-after-24h", { commit: null }), "no commit"],
+    ["six of five", change("photo-without-sign-in", { count: 6 }), "not the right count"],
+    ["a step off the list", [...lines, { ...lines.at(-1), step: "x" }], "nobody asked for x"],
+  ];
+}
+
+/** What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit. */
+export function problems(lines, changed, report) {
+  const out = shapes(lines);
   const main = lines.filter(({ step }) => !LARGE_STEPS.includes(step));
   for (const [step, source, counts] of STEPS) {
     const found = main.filter((line) => line.step === step);
@@ -164,9 +283,8 @@ export function problems(lines, changed, report) {
       if (!counts.includes(line.count)) out.push(`${step}: not the right count`);
     }
   }
-  // One sitting is one version of the product; what is seen a day later, or on staging, names its own.
-  const sitting = main.filter(({ step }) => !LATER.includes(step));
-  if (new Set(sitting.map(({ commit }) => commit)).size > 1) out.push("one sitting on two commits");
+  // One sitting is one version of the product; what is seen on staging names its own.
+  if (new Set(main.map(({ commit }) => commit)).size > 1) out.push("one sitting on two commits");
   if (main.some(({ env }) => env === "staging")) out.push("a step of the sitting tried elsewhere");
   const ofThree = lines.filter((l) => l.step === LARGE_STEPS[0] && l.env === "local");
   if (ofThree.length !== 1 || ![0, 1].includes(ofThree[0].count))
@@ -177,14 +295,6 @@ export function problems(lines, changed, report) {
     out.push("steps in another order");
   for (const { step } of main)
     if (!names.includes(step)) out.push(`a step nobody asked for ${step}`);
-
-  const at = (step) => main.find((line) => line.step === step);
-  const later = at("photo-after-24h");
-  if (later) {
-    if (!(Date.parse(later.at) - Date.parse(at("photo-shown")?.at) >= DAY_MS))
-      out.push("looked again before a day had passed");
-    if (later.count === 0) out.push("photo gone within a day");
-  }
 
   const large = LARGE.map(([step, source]) =>
     lines.some(
@@ -207,7 +317,6 @@ export function breaks(lines) {
     lines.map((line) => (line.step === step ? { ...line, ...more } : line));
   const swapped = lines.with(index("card-sent"), lines[index("photo-added")]);
   swapped[index("photo-added")] = lines[index("card-sent")];
-  const soon = new Date(Date.parse(lines[index("photo-shown")].at) + DAY_MS - 1).toISOString();
   const { at: _at, ...noTime } = lines[0];
   return [
     ...STEPS.map(([step]) => [
@@ -250,8 +359,8 @@ export function breaks(lines) {
     ["a field off the list", change("photo-shown", { address: "x" }), none, "", "unexpected field"],
     ["a field left out", lines.with(0, noTime), none, "", "no field at"],
     [
-      "a day later written down before it came",
-      change("photo-without-sign-in", { at: new Date(Date.now() + DAY_MS).toISOString() }),
+      "written down before it came",
+      change("card-words-match", { at: new Date(Date.now() + DAY_MS).toISOString() }),
       none,
       "",
       "a time that has not come",
@@ -271,20 +380,6 @@ export function breaks(lines) {
       none,
       "",
       "not a photo host",
-    ],
-    [
-      "looked again too soon",
-      change("photo-after-24h", { at: soon }),
-      none,
-      "",
-      "before a day had passed",
-    ],
-    [
-      "gone a day later",
-      change("photo-after-24h", { count: 0 }),
-      none,
-      "",
-      "photo gone within a day",
     ],
     ...LARGE.map(([step]) => [
       `without ${step}, and nothing said of it`,
@@ -345,17 +440,27 @@ export function breaks(lines) {
   ];
 }
 
+const read = (path) =>
+  readFileSync(path, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
 function main() {
+  const day = existsSync(DAY_FILE) ? read(DAY_FILE) : [];
+  const gone = dayProblems(day);
+  if (gone.length) {
+    console.error(gone.join("\n"));
+    process.exit(1);
+  }
+  console.log(`${OUTSIDE} (${day.at(-1).commit})`);
   if (!existsSync(file)) {
     console.error(
       "missing step: no trial yet, evidence/thu-that.jsonl is not there (by the owner)",
     );
     process.exit(1);
   }
-  const lines = readFileSync(file, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+  const lines = read(file);
   const report = resolve(record, "evidence-report.md");
   const said = existsSync(report) ? readFileSync(report, "utf8") : "";
   const found = problems(lines, against, said);

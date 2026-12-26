@@ -1,0 +1,11 @@
+{"step": "photo-arrived", "at": "2026-12-25T00:43:58.639Z", "source": "trial outside the product", "host": "photo-stal-6.zdn.vn", "count": 1, "env": "local", "commit": null}
+{"step": "photo-arrived", "at": "2026-12-25T00:44:34.166Z", "source": "trial outside the product", "host": "photo-stal-6.zdn.vn", "count": 1, "env": "local", "commit": null}
+{"step": "photo-arrived", "at": "2026-12-25T00:44:34.594Z", "source": "trial outside the product", "host": "photo-stal-27.zdn.vn", "count": 1, "env": "local", "commit": null}
+{"step": "photo-arrived", "at": "2026-12-25T00:44:34.714Z", "source": "trial outside the product", "host": "photo-stal-18.zdn.vn", "count": 1, "env": "local", "commit": null}
+{"step": "photo-arrived", "at": "2026-12-25T00:45:08.284Z", "source": "trial outside the product", "host": "photo-stal-28.zdn.vn", "count": 1, "env": "local", "commit": null}
+{"step": "photo-after-24h", "at": "2026-12-26T00:52:17.314Z", "source": "reader of the product, outside the screen", "host": "photo-stal-6.zdn.vn", "count": 1, "env": "local", "commit": "130fd85b6a053ff1ec8523c97990dacd2519ddcf"}
+{"step": "photo-after-24h", "at": "2026-12-26T00:52:18.221Z", "source": "reader of the product, outside the screen", "host": "photo-stal-6.zdn.vn", "count": 1, "env": "local", "commit": "130fd85b6a053ff1ec8523c97990dacd2519ddcf"}
+{"step": "photo-after-24h", "at": "2026-12-26T00:52:19.393Z", "source": "reader of the product, outside the screen", "host": "photo-stal-27.zdn.vn", "count": 1, "env": "local", "commit": "130fd85b6a053ff1ec8523c97990dacd2519ddcf"}
+{"step": "photo-after-24h", "at": "2026-12-26T00:52:20.584Z", "source": "reader of the product, outside the screen", "host": "photo-stal-18.zdn.vn", "count": 1, "env": "local", "commit": "130fd85b6a053ff1ec8523c97990dacd2519ddcf"}
+{"step": "photo-after-24h", "at": "2026-12-26T00:52:23.181Z", "source": "reader of the product, outside the screen", "host": "photo-stal-28.zdn.vn", "count": 1, "env": "local", "commit": "130fd85b6a053ff1ec8523c97990dacd2519ddcf"}
+{"step": "photo-without-sign-in", "at": "2026-12-26T00:52:24.382Z", "source": "reader of the product, outside the screen", "host": null, "count": 5, "env": "local", "commit": "130fd85b6a053ff1ec8523c97990dacd2519ddcf"}
