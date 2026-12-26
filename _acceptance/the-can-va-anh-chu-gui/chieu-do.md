@@ -142,6 +142,13 @@
 | E2 | thêm | the words go while the card is on its way | «the words went without the card» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | nothing says that the card is on its way | «nothing says that the card is on its way» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | the words go by themselves once the card is there | «it went by itself» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | «Gửi» is not held while the new card is unread | «the new card went unread» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | Enter is not held while the new card is unread | «the new card went unread» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | a card that was taken away leaves the words to the second press | «the words went without the card» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | a card that did not come leaves the words to the second press | «the words went without the card» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | a card that stays after a press nobody answered goes with the second one | «sent again unread» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | the words being written are part of what has to be seen | «typing starts the wait again» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | a card the person put away is taken for one that went away | «held though nothing changed» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | a card that was dropped on its way comes after all | «a dropped card came» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | a card on its way is forgotten when the person leaves the conversation | «forgotten once they left» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | words that were lost are not said once a card stands beside them | «nothing says that the words may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |

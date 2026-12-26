@@ -10,6 +10,9 @@ import { INBOX_COPY } from "./copy";
 import { InboxDrafts, useDrafts } from "./drafts";
 import type { Done } from "./use-inbox";
 import { WriteBox, type Cards } from "./write-box";
+import { pressesKeepTime } from "../../../../../tests/event-clock";
+
+pressesKeepTime();
 
 const told = vi.hoisted(() => vi.fn());
 vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
@@ -619,6 +622,211 @@ describe("with the card of a unit", () => {
       await first();
       expect(onBox()).toContain("S1.01-0906");
       expect(screen.queryByText(W.notYet)).toBeNull();
+    });
+  });
+  describe("a card nobody read yet does not go with the second press of a double one", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const by = (pointerType: "mouse" | "touch") => () => {
+      const send = screen.getByRole("button", { name: INBOX_COPY.send });
+      fireEvent.pointerDown(send, { pointerType });
+      fireEvent.pointerUp(send, { pointerType });
+      fireEvent.click(send, { detail: 1 });
+    };
+    const HOW = [
+      ["mouse", by("mouse")],
+      ["touch", by("touch")],
+      ["Enter", () => void fireEvent.keyDown(box(), { key: "Enter" })],
+    ] as const;
+    const pick = async () => {
+      fireEvent.click(screen.getByRole("button", { name: W.attach }));
+      await pass(100);
+      fireEvent.click(screen.getByRole("menuitem", { name: /0905/ }));
+      await pass(1_000);
+    };
+    it.each(HOW)("the unit had changed, the server says so after 80 ms: %s", async (how, go) => {
+      touch = how === "touch";
+      onSend.mockImplementationOnce(async () => {
+        await new Promise((later) => setTimeout(later, 80));
+        return { ok: false, why: "unit-changed", card: card(5, "[Thẻ mới]") };
+      });
+      open();
+      write("Dạ đây ạ");
+      await pick();
+      go();
+      await pass(157);
+      expect(onBox()).toContain("[Thẻ mới]");
+      go();
+      await pass(0);
+      expect(onSend, "the new card went unread").toHaveBeenCalledOnce();
+      await pass(700);
+      go();
+      await pass(0);
+      expect(onSend).toHaveBeenCalledTimes(2);
+      expect(onSend).toHaveBeenLastCalledWith("Dạ đây ạ", card(5, "[Thẻ mới]"));
+    });
+    it.each(HOW)("the card comes between the two presses: %s", async (how, go) => {
+      touch = how === "touch";
+      read.mockImplementationOnce(
+        () => new Promise((r) => setTimeout(r, 1_180, { ok: true, card: card(5) })),
+      );
+      open();
+      write("Dạ đây ạ");
+      fireEvent.click(screen.getByRole("button", { name: W.attach }));
+      await pass(100);
+      fireEvent.click(screen.getByRole("menuitem", { name: /0905/ }));
+      await pass(1_100);
+      go();
+      await pass(157);
+      expect(onBox()).toContain("[Thẻ]");
+      go();
+      await pass(0);
+      expect(onSend, "the new card went unread").not.toHaveBeenCalled();
+      await pass(700);
+      go();
+      await pass(0);
+      expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ đây ạ", card(5));
+    });
+    // Two that hold the lock itself: it is about the card, never about the words.
+    it.each(HOW)(
+      "words typed just now beside a card seen long ago go at once: %s",
+      async (how, go) => {
+        touch = how === "touch";
+        open();
+        await pick();
+        write("Dạ đây");
+        await pass(50);
+        write("Dạ đây ạ");
+        go();
+        await pass(0);
+        expect(onSend, "typing starts the wait again").toHaveBeenCalledExactlyOnceWith(
+          "Dạ đây ạ",
+          card(5),
+        );
+      },
+    );
+    it.each(HOW)(
+      "within 600 ms of a new card nothing goes, after it the press does: %s",
+      async (how, go) => {
+        touch = how === "touch";
+        onSend.mockResolvedValueOnce({
+          ok: false,
+          why: "unit-changed",
+          card: card(5, "[Thẻ mới]"),
+        });
+        open();
+        await pick();
+        go();
+        await pass(500);
+        expect(onBox()).toContain("[Thẻ mới]");
+        go();
+        await pass(0);
+        expect(onSend, "the new card went unread").toHaveBeenCalledOnce();
+        await pass(200);
+        go();
+        await pass(0);
+        expect(onSend).toHaveBeenCalledTimes(2);
+      },
+    );
+    // The card goes away between the two: what is left under the finger is another message.
+    it.each(HOW)("the unit was taken away, the server says so after 80 ms: %s", async (how, go) => {
+      touch = how === "touch";
+      onSend.mockImplementationOnce(async () => {
+        await new Promise((later) => setTimeout(later, 80));
+        return { ok: false, why: "unit-not-active" };
+      });
+      open();
+      write("Dạ đây ạ");
+      await pick();
+      go();
+      await pass(157);
+      expect(onBox()).toBeNull();
+      go();
+      await pass(0);
+      expect(onSend, "the words went without the card").toHaveBeenCalledOnce();
+      await pass(700);
+      go();
+      await pass(0);
+      expect(onSend.mock.calls[1]).toEqual(["Dạ đây ạ"]);
+    });
+    it.each(HOW)("the card turns out not to come between the two presses: %s", async (how, go) => {
+      touch = how === "touch";
+      read.mockImplementationOnce(
+        () => new Promise((r) => setTimeout(r, 1_180, { ok: false, why: "offline" })),
+      );
+      open();
+      write("Dạ đây ạ");
+      fireEvent.click(screen.getByRole("button", { name: W.attach }));
+      await pass(100);
+      fireEvent.click(screen.getByRole("menuitem", { name: /0905/ }));
+      await pass(1_100);
+      go();
+      await pass(157);
+      expect(screen.getByText(W.notRead)).toBeTruthy();
+      go();
+      await pass(0);
+      expect(onSend, "the words went without the card").not.toHaveBeenCalled();
+      await pass(700);
+      go();
+      await pass(0);
+      expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ đây ạ");
+    });
+    it.each(HOW)(
+      "nobody knows whether it went: the second press does not send it again: %s",
+      async (how, go) => {
+        touch = how === "touch";
+        onSend.mockResolvedValue({ ok: false, why: "offline" });
+        open();
+        write("Dạ đây ạ");
+        await pick();
+        go();
+        await pass(157);
+        go();
+        await pass(0);
+        expect(onSend, "sent again unread").toHaveBeenCalledOnce();
+        await pass(700);
+        go();
+        await pass(0);
+        expect(onSend).toHaveBeenCalledTimes(2);
+      },
+    );
+    it.each(HOW)("typing does not open it when the card changed meanwhile: %s", async (how, go) => {
+      touch = how === "touch";
+      onSend.mockImplementationOnce(async () => {
+        await new Promise((later) => setTimeout(later, 80));
+        return { ok: false, why: "unit-changed", card: card(5, "[Thẻ mới]") };
+      });
+      open();
+      write("Dạ");
+      await pick();
+      go();
+      await pass(50);
+      write("Dạ đây");
+      await pass(100);
+      expect(onBox()).toContain("[Thẻ mới]");
+      write("Dạ đây ạ");
+      go();
+      await pass(0);
+      expect(onSend, "the new card went unread").toHaveBeenCalledOnce();
+      await pass(700);
+      go();
+      await pass(0);
+      expect(onSend).toHaveBeenLastCalledWith("Dạ đây ạ", card(5, "[Thẻ mới]"));
+    });
+    it("put away by the person, the words go at once, also after a unit that was taken away", async () => {
+      onSend.mockResolvedValueOnce({ ok: false, why: "unit-not-active" });
+      open();
+      write("Dạ đây ạ");
+      await pick();
+      HOW[0][1]();
+      await pass(1_000);
+      await pick();
+      fireEvent.click(screen.getByRole("button", { name: W.drop }));
+      HOW[0][1]();
+      await pass(0);
+      expect(onSend.mock.calls.at(-1), "held though nothing changed").toEqual(["Dạ đây ạ"]);
+      expect(onSend).toHaveBeenCalledTimes(2);
     });
   });
   it("a note never has one: no button, no card, and it stays where it was", async () => {

@@ -247,6 +247,25 @@ Chọn căn rồi thì thẻ cần một lần hỏi máy chủ. Trong lúc ấy
 lại; không tự gửi hộ. Thẻ không lấy được hay bị bỏ thì chữ gửi bình thường. Ngăn ghi chú không bị chặn. Rời cuộc rồi quay lại vẫn chờ đúng thẻ
 ấy; chọn hai căn liền nhau thì căn chọn sau đứng lại. Ca đo: nhóm `while the card is on its way` trong `write-box.test.tsx`.
 
+#### Thẻ vừa thay thì cú bấm thứ hai không gửi
+
+Người viết bấm «Gửi» hai cái liền, hoặc Enter hai lần. Giữa hai lần ấy điều sắp gửi có thể đổi mà họ chưa kịp đọc. Từ lúc điều mới được
+vẽ ra, «Gửi» và Enter bị giữ 600 ms; quá đó thì bấm là đi. Khoá là của hàng ZL-4 (`own-press.ts`), hàng này chỉ nói cho nó điều đang phải đọc.
+
+| Chuyện xảy ra giữa hai lần bấm | Cú thứ hai |
+| --- | --- |
+| Căn đổi, thẻ mới đứng vào chỗ thẻ cũ | bị giữ |
+| Thẻ đang chờ vừa về | bị giữ |
+| Căn không gửi được nữa, thẻ biến mất, còn chữ | bị giữ |
+| Thẻ đang chờ hoá ra không lấy được, còn chữ | bị giữ |
+| Chưa rõ tin đã đi chưa, thẻ và chữ còn nguyên | bị giữ |
+| Thẻ đổi lúc người ấy đang gõ thêm | bị giữ, gõ thêm không mở khoá |
+| Thẻ đứng đó đã lâu, người ấy vừa gõ xong | đi ngay |
+| Người ấy tự bấm «Bỏ thẻ» | đi ngay |
+
+Cú bị giữ không báo gì: màn đã nói vì sao thẻ đổi, và chữ còn nguyên. Ca đo: nhóm `a card nobody read yet does not go with the second
+press of a double one` trong `write-box.test.tsx`, mỗi dòng ba ca (chuột, chạm, Enter), riêng «Bỏ thẻ» một ca.
+
 ### 5. Xuất xứ component
 
 | Component | Nấc (dùng / ghép / mở rộng / tạo) | Vì sao (1 dòng) |

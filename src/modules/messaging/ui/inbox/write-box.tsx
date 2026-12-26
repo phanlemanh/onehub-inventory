@@ -11,6 +11,7 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -80,6 +81,15 @@ export function WriteBox({
   const card = note ? null : chosen;
   const awaited = useComingCard(conversationId);
   const coming = note ? null : awaited;
+  /** How many times a card went away that the person did not put away: what is left is another message. */
+  const [gone, setGone] = useState(0);
+  // What would go now and has to be seen first, also by who is writing. The words being written are no part of it.
+  const unseen = card
+    ? `${card.listingId} ${card.text}`
+    : !note && gone > 0
+      ? `no card ${gone}`
+      : null;
+  const own = useOwnPress(saving || coming ? null : unseen);
   // The card came, or is not wanted any more: there is nothing left to wait for.
   const problem = problems[pane] === CARD_WORDS.notYet && !coming ? undefined : problems[pane];
   const lost = useLostPress(conversationId);
@@ -103,13 +113,15 @@ export function WriteBox({
     // What stood over the words goes, and the focus would go with it.
     if (!drafts.cardOf(conversationId) && onBox.current?.contains(document.activeElement))
       attach.current?.focus();
-    const gone = goneWhy(read.why);
-    const said = gone ? `${reasonOf(gone)}.` : CARD_WORDS.notRead;
+    setGone((n) => n + 1);
+    const why = goneWhy(read.why);
+    const said = why ? `${reasonOf(why)}.` : CARD_WORDS.notRead;
     setProblem(said);
     tellAway(said);
   };
   const dropCard = () => {
     drafts.dropCard(conversationId);
+    setGone(0);
     setProblem();
     attach.current?.focus();
   };
@@ -140,15 +152,22 @@ export function WriteBox({
     if (done.ok) {
       setDraft(without(draft));
       if (still) choose(null);
-      if (!note) drafts.readLost(conversationId);
+      if (!note) {
+        setGone(0);
+        drafts.readLost(conversationId);
+      }
       return;
     }
-    const gone = goneWhy(done.why);
+    const why = goneWhy(done.why);
     const moved = done.why === "unit-changed";
     // The card a person looked at is not what would go now: they see the new one before they press again.
-    if (still && (gone || moved)) choose((moved && done.card) || null);
-    const said = gone
-      ? goneSentence(gone)
+    if (still && (why || moved)) {
+      const next = (moved && done.card) || null;
+      choose(next);
+      if (!next) setGone((n) => n + 1);
+    }
+    const said = why
+      ? goneSentence(why)
       : moved
         ? CARD_WORDS.moved
         : done.why === "has-units"
@@ -167,7 +186,8 @@ export function WriteBox({
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     if (window.matchMedia("(pointer: coarse)").matches) return;
     event.preventDefault();
-    if (!event.repeat) void sendDraft();
+    if (event.repeat || (unseen && own.key(event))) return;
+    void sendDraft();
   };
 
   return (
@@ -212,18 +232,20 @@ export function WriteBox({
             <AttachUnit button={attach} units={cards.units} onPick={(id) => void pick(id)} />
           )}
           {locked ? null : (
-            <TouchTarget phoneOnly>
-              <InputGroupButton
-                size="sm"
-                variant={note || (!draft.trim() && !card) ? "secondary" : "default"}
-                disabled={saving}
-                focusableWhenDisabled
-                onClick={() => void sendDraft()}
-              >
-                {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
-                {note ? INBOX_COPY.saveNote : INBOX_COPY.send}
-              </InputGroupButton>
-            </TouchTarget>
+            <span className="contents" {...own.guard}>
+              <TouchTarget phoneOnly>
+                <InputGroupButton
+                  size="sm"
+                  variant={note || (!draft.trim() && !card) ? "secondary" : "default"}
+                  disabled={saving}
+                  focusableWhenDisabled
+                  onClick={() => void sendDraft()}
+                >
+                  {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
+                  {note ? INBOX_COPY.saveNote : INBOX_COPY.send}
+                </InputGroupButton>
+              </TouchTarget>
+            </span>
           )}
         </InputGroupAddon>
       </InputGroup>

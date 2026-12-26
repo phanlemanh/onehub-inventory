@@ -1419,11 +1419,72 @@ export const BREAKS = [
     edits: [
       [
         `${UI}/write-box.tsx`,
-        "if (read.ok) return choose(read.card);",
-        "if (read.ok) return void onSend(draft, read.card).then(() => choose(read.card));",
+        "return choose(read.card);",
+        "return void onSend(draft, read.card).then(() => choose(read.card));",
       ],
     ],
     check: [WRITE, "sends nothing and says why; what came is seen first"],
+  },
+  {
+    of: "E2",
+    name: "«Gửi» is not held while the new card is unread",
+    want: "the new card went unread",
+    edits: [[`${UI}/write-box.tsx`, "{...own.guard}", ""]],
+    check: [WRITE, "the unit had changed, the server says so after 80 ms"],
+  },
+  {
+    of: "E2",
+    name: "Enter is not held while the new card is unread",
+    want: "the new card went unread",
+    edits: [[`${UI}/write-box.tsx`, "event.repeat || (unseen && own.key(event))", "event.repeat"]],
+    check: [WRITE, "the card comes between the two presses"],
+  },
+  {
+    of: "E2",
+    name: "a card that was taken away leaves the words to the second press",
+    want: "the words went without the card",
+    edits: [[`${UI}/write-box.tsx`, "if (!next) setGone((n) => n + 1);", ""]],
+    check: [WRITE, "the unit was taken away, the server says so after 80 ms"],
+  },
+  {
+    of: "E2",
+    name: "a card that did not come leaves the words to the second press",
+    want: "the words went without the card",
+    edits: [
+      [
+        `${UI}/write-box.tsx`,
+        "setGone((n) => n + 1);\n    const why = goneWhy(read.why);",
+        "const why = goneWhy(read.why);",
+      ],
+    ],
+    check: [WRITE, "the card turns out not to come between the two presses"],
+  },
+  {
+    of: "E2",
+    name: "a card that stays after a press nobody answered goes with the second one",
+    want: "sent again unread",
+    edits: [[`${UI}/write-box.tsx`, "saving || coming ? null : unseen", "coming ? null : unseen"]],
+    check: [WRITE, "nobody knows whether it went: the second press"],
+  },
+  {
+    of: "E2",
+    name: "the words being written are part of what has to be seen",
+    want: "typing starts the wait again",
+    edits: [
+      [
+        `${UI}/write-box.tsx`,
+        "`${card.listingId} ${card.text}`",
+        "`${card.listingId} ${card.text} ${draft}`",
+      ],
+    ],
+    check: [WRITE, "words typed just now beside a card seen long ago"],
+  },
+  {
+    of: "E2",
+    name: "a card the person put away is taken for one that went away",
+    want: "held though nothing changed",
+    edits: [[`${UI}/write-box.tsx`, "setGone(0);\n    setProblem();", "setProblem();"]],
+    check: [WRITE, "put away by the person, the words go at once"],
   },
   {
     of: "E2",
