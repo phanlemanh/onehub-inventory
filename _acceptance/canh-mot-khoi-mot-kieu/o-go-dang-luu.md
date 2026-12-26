@@ -143,7 +143,7 @@ này kê theo khoá của yêu cầu mà mỗi phần sửa mở lại được 
 | Ghi cuộc gọi, màn rộng | `outcome` | các nút theo bản đang vẽ | đổi theo; kết quả không còn hợp thì bỏ chọn và nói phải chọn lại | không có hoàn tác | đúng |
 | Ghi cuộc gọi, màn rộng | 4 khoá trong `details`; `floorPrice`; `note`; `closePrice`; `closeDate` | mở trống; chi tiết đã có thì không hỏi | | không có hoàn tác | không ô nào tự gửi giá trị cũ; đọc mã |
 | Liên hệ, ô tên | trọn bản ghi, 7 khoá | lần đang gửi | đổi theo | tên lúc bấm lưu ô ấy | đúng |
-| Liên hệ, sửa hồ sơ | trọn bản ghi, 7 khoá | lần đang gửi | đổi theo | không có hoàn tác | đúng |
+| Liên hệ, sửa hồ sơ | trọn bản ghi, 7 khoá | lần đang gửi | đổi theo | không có hoàn tác | **sai tới `1c250fd66`**, đã sửa: xem «Lưu đè lên lần trước» |
 | Chủ nhà | `fullName`, `phones` | lần đang gửi | đổi theo | không có hoàn tác cho lần sửa | đúng |
 | Tuỳ chỉnh sàn, ô lớp riêng | một trong `label`, `value`, `name` | lần đang gửi | đổi theo | không có hoàn tác | đúng |
 
@@ -165,7 +165,7 @@ giá trị đang gửi; `grep -rnE "undo:|undoRecord\(|attributeUndo\(|undoOf\("
 
 | Nơi | Lúc mở lại | Xếp loại |
 | --- | --- | --- |
-| Sửa chủ nhà, đã đóng hẳn hồ sơ rồi mở lại | mốc cũ; tự xung đột, chữ còn | **có sẵn trên `main`**, không nằm trong mười hai dòng, ghi ở «Known limits» |
+| Sửa chủ nhà, đã đóng hẳn hồ sơ rồi mở lại | mốc cũ; tự xung đột, chữ còn | **có sẵn trên `main`**, không nằm trong mười một dòng, ghi ở «Known limits» |
 | Đổi tên góc nhìn; các hộp đổi tên, sửa trong Tuỳ chỉnh sàn | trước: hiện chữ cũ, bấm «Lưu» là gửi chữ cũ. Nay: chữ vừa gửi | có sẵn trên `main`, **đã sửa** (dòng 4) |
 | Ô giá trên Bảng hàng, sau khi sửa giá trong hồ sơ căn; ô tên ở Liên hệ, sau khi sửa tên trong hồ sơ | trước: hộp thứ hai hiện giá trị cũ, lưu ở đó có thể đè. Nay: hai hộp chung một sổ thứ đã gửi | có sẵn trên `main`, **đã sửa** (dòng 6) |
 | Ô giá và ô trường riêng trên Bảng hàng, mở lại chính ô ấy | hàng hiện ngay giá trị vừa gửi; các lần ghi của một căn đi nối nhau | an toàn |
@@ -193,3 +193,23 @@ Cả ba có sẵn trên `main`, sửa luôn ở hàng này theo lời giám sát
 - `member-dialogs.tsx`, chỉ hộp «Mời thành viên»: ô đánh dấu vai. Hộp «Đổi vai» **chưa khoá**: một hàng khác đang sửa hộp ấy.
 - `layer-dialogs.tsx`: ô chọn trong các hộp của Tuỳ chỉnh sàn.
 - `listing-cell-edit.tsx`: lý do ngừng hẳn ở hộp «Đổi trạng thái».
+
+### Lưu đè lên lần trước: chữ cũ đi theo phiên bản mới
+
+Thêm ngày 26/12/2026. Một lần lưu đi sau lần khác lấy phiên bản lần trước để lại. Nếu chữ gửi đi vẫn dựng từ lúc phần sửa mở ra thì chữ cũ đè
+chữ vừa lưu, và máy chủ không thấy gì sai. Hồ sơ Liên hệ mắc lỗi này tới `1c250fd66`, do chính hàng này gây ra, chưa vào `main`.
+Nay ô chưa đụng lấy theo lần trước, cả trong phần đang sửa; ô cả hai cùng đổi thì hỏi.
+
+| Nơi lưu | Gửi gì | Lấy phiên bản từ | Kết quả |
+| --- | --- | --- | --- |
+| Liên hệ, sửa hồ sơ | trọn bản ghi | lần trước | đã sửa, `contacts` |
+| Liên hệ, ô tên | chỉ tên vừa gõ | lần trước | đúng |
+| Sửa căn | chỉ ô đã đổi, dựng lại khi tới lượt | lần trước | đúng |
+| Ô trên Bảng hàng, dán, «Hoàn tác», giá và trạng thái trên điện thoại, cuộc gọi | một giá trị | lần trước | đúng |
+| Sửa chủ nhà | tên và số; ô mở ở thứ đã gửi | lần trước | đúng |
+| Vai thành viên, tên góc nhìn, một phần của Tuỳ chỉnh sàn | một giá trị | lần trước | đúng |
+| Danh sách lựa chọn của Trường riêng, Thuế phí | trọn danh sách | bản người sửa đã thấy; khác thì máy chủ trả 409 | đã sửa cùng phần Thuế phí |
+
+Tìm lại: `grep -rnE "\(ahead\)|ready: \(\)|remade" src --include="*.tsx" --include="*.ts"`. Máy thứ hai đọc trọn bảng; ở đây đọc lại bốn nơi: hồ sơ Liên
+hệ, ô tên, sửa chủ nhà, sửa căn. Đổi dự án ở căn có hai dòng trên lưới: mở từ dòng nào cũng sửa tin mới nhất của căn, nên không báo nhầm;
+có ca giữ ở `page`.

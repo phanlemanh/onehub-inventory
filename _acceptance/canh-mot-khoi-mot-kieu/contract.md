@@ -74,8 +74,8 @@ Source input: `opportunity.md` · hàng NQ-B trong `docs/plan/lo-trinh.json` · 
   xong (hồ sơ đã ký ở Cổng Bằng chứng, không phải mới duyệt phạm vi), hay dòng nợ thêm quá số đã duyệt đều làm bộ kiểm đỏ;
   NQ-C nhận đủ phần nợ ở mục «Nợ giao NQ-C»; lộ trình có một hàng nhận hai phép canh bỏ ra khỏi hàng này (so thiết lập khối chung,
   kê «Màn cùng khối») và một hàng giữ chữ khi hồ sơ bị dựng lại. Dòng của sổ nói rõ hai phép ấy chưa có máy giữ.
-- AC-11: Given mười hai dòng ở mục «Mười hai dòng của câu 2», When làm lại đúng việc mỗi dòng tả, Then màn làm như cột «Nay» của dòng ấy:
-  không chữ nào đang gõ mất mà không báo, không giá trị cũ nào đè giá trị vừa lưu, không «Hoàn tác» nào lùi quá một bước.
+- AC-11: Given mười một dòng ở mục «Mười một dòng của câu 2», When làm lại đúng việc mỗi dòng tả, Then màn làm như cột «Nay» của dòng ấy:
+  không chữ nào đang gõ mất mà không báo, không giá trị cũ nào đè giá trị vừa lưu, và ở dòng 10, 11 «Hoàn tác» về đúng giá trị ngay trước lần ấy.
 
 ## Nợ giao NQ-C
 
@@ -205,11 +205,14 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   vai» của một thành viên vẫn đổi được lựa chọn lúc đang lưu: hàng khác đang sửa hộp ấy, ở đây chỉ có một dòng miễn trừ.
 - AC-11, dòng 7: vừa tạo dự án mới bằng tên cho căn mà trang chưa đọc lại, đổi tiếp sang dự án khác thì chưa có phép so với đồng nghiệp, vì
   trang chưa biết mã của dự án vừa tạo.
+- Dán giá cũ vào ô giá trên Bảng hàng khi giá mới còn đang lưu: máy coi là không đổi nên không ghi giá cũ. Có từ trước hàng này, đọc mã mà thấy.
+- Khối Zalo của chủ nhà: đóng hồ sơ lúc đang lưu rồi mở lại thì bài chỉ đo tới chỗ khối được vẽ lại; việc khối tự hỏi máy chủ do bài của
+  hàng Mời kết bạn Zalo giữ.
 
-## Mười hai dòng của câu 2
+## Mười một dòng của câu 2
 
-Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 lúc 06:54:34: «Sửa luôn». Thẻ đã kê đủ mười hai dòng dưới đây; AC-11 chép
-đúng mười hai dòng ấy, không rộng hơn. Cột «Giữ bởi» là tệp bài trong `tests/mot-khoi-mot-kieu/`.
+Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 lúc 06:54:34: «Sửa luôn». Thẻ kê mười hai dòng; AC-11 giữ
+mười một dòng dưới đây, không rộng hơn. Dòng 12 đứng riêng ở dưới bảng. Cột «Giữ bởi» là tệp bài trong `tests/mot-khoi-mot-kieu/`.
 
 | # | Người dùng gặp gì, trước khi sửa | Ở đâu | Nay | Giữ bởi |
 | --- | --- | --- | --- | --- |
@@ -223,10 +226,13 @@ Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 
 | 8 | Sửa căn: lần lưu đầu hỏng, lần sau lưu được thì ô chưa được gửi mất khi phần sửa đóng | sửa căn | ô hiện gì lúc bấm «Lưu» thì được lưu; cả hai lần hỏng thì chữ còn đủ | `page` |
 | 9 | Bấm «Hoàn tác» rồi bấm «Sửa» trước khi có câu trả lời: ô mở ở giá trị đang bị hoàn tác | sửa căn | mở ở giá trị đang được trả về | `undo` |
 | 10 | «Hoàn tác» lùi quá một bước | nút lấy lại giá trị danh mục, bấm lúc đang lưu | về đúng giá trị ngay trước lần ấy | `undo` |
-| 11 | «Hoàn tác» lùi quá một bước | đổi trạng thái hai lần liền trên điện thoại | về trạng thái của lần đổi thứ nhất | `undo` |
-| 12 | Bấm «Hoàn tác» của lần lưu thứ hai khi lần thứ ba đã lưu: căn về giá trị của lần một, không có lời báo riêng | sửa căn | **chưa sửa, chờ quyết**: `bang-hang-du-cot` AC-10 (chủ kho ký 25/12) ghi «Hoàn tác chỉ về một giá trị đã từng lưu», nên cho phép cách này, và bài của nó đo «Hoàn tác từng lần đã lưu». Bài giữ đúng cách làm hiện nay | `page` |
+| 11 | Lần đổi thứ hai không có nút «Hoàn tác»: máy xét đường về trạng thái đầu tiên, không phải trạng thái của lần thứ nhất. Ví dụ «Chưa đủ để rao» → «Đang bán» → «Tạm ngừng» | đổi trạng thái hai lần liền trên điện thoại, lần đầu chưa lưu xong | có nút, bấm thì về trạng thái của lần thứ nhất | `undo` |
 
-Nhận thêm ngoài mười hai dòng, không thuộc AC-11: câu báo lỗi trong hộp nhập dùng chung mất đi lúc bấm «Thử lại» thì hộp co lại và «Thôi»
+**Dòng 12, giữ theo lời chủ kho, không thuộc AC-11.** Bấm «Hoàn tác» của một lần lưu cũ khi lần sau đã lưu thì căn về giá trị trước lần
+lưu cũ ấy, không có lời báo riêng; giá trị mới hiện ngay trên màn. Chủ kho trả lời ngày 26/12/2026 lúc 08:34:36: «Giữ như hiện nay».
+`bang-hang-du-cot` AC-10 cũng ghi «Hoàn tác chỉ về một giá trị đã từng lưu». Ba ca có sẵn ở `page` canh cách làm này.
+
+Nhận thêm ngoài bảng, không thuộc AC-11: câu báo lỗi trong hộp nhập dùng chung mất đi lúc bấm «Thử lại» thì hộp co lại và «Thôi»
 chạy vào chỗ ngón tay. Nay hộp giữ chỗ của câu báo tới khi đóng.
 
 ## Còn mất chữ, đã có lối đi

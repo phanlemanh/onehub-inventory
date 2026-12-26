@@ -259,6 +259,34 @@ describe("«Hoàn tác» goes back one step", () => {
     await server.answer();
     expect(server.listing(P.HERE).standardStatus, "two steps back").toBe("Pending");
   });
+
+  it("two moves in a row from a listing not ready yet: the second one offers «Hoàn tác», back to the first", async () => {
+    const at = P.DATA.current.findIndex((l) => l.id === P.HERE);
+    P.DATA.current = P.DATA.current.with(at, { ...was, standardStatus: "Incomplete" });
+    try {
+      P.phone();
+      const server = P.keepServer();
+      await P.openPage(Page as never);
+      for (const to of ["Active", "Hold"]) {
+        await P.press(P.slot("quick-edit-status-tap"));
+        await P.press(
+          P.slot("quick-edit-status")!.querySelector(`[data-status-option="${to}"]`),
+          `the move to ${to}`,
+        );
+        await P.press(P.slot("quick-edit-cancel"));
+        await P.frame();
+      }
+      await server.answer();
+      await server.answer();
+      expect(server.listing(P.HERE).standardStatus).toBe("Hold");
+      // No way leads back to «not ready»: read against that one, the second move offered nothing.
+      await undo();
+      await server.answer();
+      expect(server.listing(P.HERE).standardStatus).toBe("Active");
+    } finally {
+      P.DATA.current = P.DATA.current.with(at, was);
+    }
+  });
 });
 
 describe("a box opened while a save of the same listing is on its way", () => {
