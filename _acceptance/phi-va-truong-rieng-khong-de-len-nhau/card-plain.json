@@ -1,0 +1,86 @@
+{
+  "feature_plain": "Hai người cùng sửa Thuế phí hoặc một Trường riêng thì người lưu sau không còn lặng lẽ xoá phần người trước vừa thêm.",
+  "scope_plain": "Ba bài kiểm đã có phải đổi. Bài 1 (E11 của hồ sơ đã ký chuan-hoa-he-design-2): câu cũ «đổi tên trường trên bảng thì gửi kèm danh sách lựa chọn»; câu mới «đổi tên trường trên bảng thì chỉ gửi tên». Riêng bài này chỉ chặt hơn khi đi cùng một bài mới đo thẳng cơ sở dữ liệu, bài ấy giữ điều «danh sách không mất». Bài 2 (hộp «Sửa» trường): câu cũ «gửi tên và danh sách lựa chọn»; câu mới «chỉ gửi phần đã đổi», phần báo trùng tên giữ nguyên. Bài 3 (hồ sơ đã ký lich-su-muc-thue-phi): câu cũ «hai lần lưu cùng lúc đều được nhận, giờ tăng theo thứ tự ghi»; câu mới «hai lần lưu cùng dựa trên một mức thì chỉ một lần được nhận, giờ vẫn tăng theo thứ tự ghi». Năm hồ sơ đã ký có thể phải ghim lại: on-dinh-bai-chap-chon (36 đến 48 phút máy), lich-su-muc-thue-phi (45 đến 88), bang-hang-du-cot (67), du-lieu-thu và thuc-don-cot-dong-han (chưa có số). Hai bài của các hồ sơ ấy chỉ thêm phần «đã thấy» khi gửi, không đổi điều mong đợi.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ từ chối lần lưu Thuế phí dựa trên mức cũ: khoản người trước vừa thêm còn nguyên."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ đủ mọi lựa chọn khi chỉ đổi tên một Trường riêng, dù màn mở từ trước."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ từ chối lần đổi danh sách lựa chọn dựa trên danh sách cũ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ chỉ nhận một trong hai lần lưu tới cùng lúc khi chúng đè nhau."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ báo người khác vừa sửa, giữ phần đang gõ, và có hai nút như màn khách: «Dùng bản mới», «Giữ bản của tôi». Bấm giữ bản của mình rồi lưu thì thay phần người kia vừa sửa, và khoản người kia vừa bỏ mà mình còn giữ sẽ được thêm lại; câu báo nói rõ điều đó trước khi lưu."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ giữ mọi thứ như hôm nay khi không ai sửa chen vào; bấm lại vì mạng mất câu trả lời thì không bị báo nhầm là người khác vừa sửa."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ có bài kiểm bắt mọi cửa sửa mới của Tuỳ chỉnh sàn nói rõ nó chống đè bằng cách nào."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Chặn yêu cầu lưu Thuế phí không nói đã thấy mức nào."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Hai người đổi cùng một ô, hoặc cùng chọn dự án cho một căn chờ khớp, thì người sau thắng, không ai được báo."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Với Trường riêng, câu báo chỉ nói «người khác» vì hệ thống chưa ghi ai sửa trường."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Sẽ KHÔNG tự gộp hai bản Thuế phí; người lưu sau xem bản mới rồi sửa lại."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Thẻ mở từ trước lúc phát hành bấm lưu sẽ gặp câu «thử lại sau ít phút», nhưng phải tải lại trang mới lưu được. Không gì bị ghi."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Sẽ KHÔNG khôi phục phần đã bị đè trước đây; lựa chọn đã mất của Trường riêng không còn dấu."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Chuyện lưu nhầm sàn sau khi đổi sàn ở thẻ khác thuộc hàng riêng."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Cả mức Thuế phí, tên trường, danh sách lựa chọn, và các ô chữ đơn (AC-1, AC-3, AC-4, AC-8)."
+    },
+    {
+      "i": 1,
+      "p": "Người lưu đã thấy bản mới, bản cũ, chưa có bản nào, hay không nói gì (AC-1 đến AC-4, AC-7)."
+    },
+    {
+      "i": 2,
+      "p": "Lưu sau, lưu cùng lúc, lưu lại sau khi bị từ chối, và bấm lại vì mất câu trả lời (AC-1, AC-5, AC-6, AC-7)."
+    },
+    {
+      "i": 3,
+      "p": "Người kia thêm, sửa, hay bỏ đúng khoản mình còn giữ (AC-1, AC-6)."
+    },
+    {
+      "i": 4,
+      "p": "Phần Thuế phí, ô trên bảng, hộp «Sửa», và gọi thẳng cửa máy chủ (AC-1 đến AC-4, AC-6)."
+    }
+  ]
+}

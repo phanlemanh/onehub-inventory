@@ -1,4 +1,4 @@
-// The fee schedule as the screens read it (row 19). Types only, so a screen names them without the server code of
+// The fee schedule as the screens read it (row 19). Nothing of the server, so a screen uses it without the code of
 // fee-store.ts.
 import type { FeeItemKind, FeeScheduleVersion } from "./fee-schedule";
 
@@ -27,4 +27,12 @@ export interface FeeScheduleView {
    * fills it; a view built by hand without the history (a screen test) may leave it out, and readers take it as empty.
    */
   versions?: FeeScheduleVersion[];
+}
+
+/**
+ * The version a person saw when they read this schedule: the newest one's id, null for a company that has none yet.
+ * A save sends it back, and the server refuses a save made from a version that is no longer in force.
+ */
+export function feeVersionSeen(view: Pick<FeeScheduleView, "versions">): number | null {
+  return view.versions?.[0]?.id ?? null;
 }

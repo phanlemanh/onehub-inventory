@@ -1,0 +1,127 @@
+{
+  "sent": {
+    "whole": [
+      [
+        "[ShareLink.recipientName]",
+        "[Tên] Khách A"
+      ],
+      [
+        "[ShareLink.openCount]",
+        "12"
+      ],
+      [
+        "[ShareLink.interestCount]",
+        "2"
+      ],
+      [
+        "[ShareLink.lastOpenedAt]",
+        "10:05 24/12/2026"
+      ],
+      [
+        "[ShareLink.sentAt]",
+        "01:30 24/12/2026"
+      ],
+      [
+        "[ShareLink.listingCount]",
+        "3"
+      ]
+    ],
+    "never opened, no name": [
+      [
+        "[ShareLink.recipientName]",
+        "—"
+      ],
+      [
+        "[ShareLink.openCount]",
+        "0"
+      ],
+      [
+        "[ShareLink.interestCount]",
+        "0"
+      ],
+      [
+        "[ShareLink.lastOpenedAt]",
+        "—"
+      ],
+      [
+        "[ShareLink.sentAt]",
+        "01:30 24/12/2026"
+      ],
+      [
+        "[ShareLink.listingCount]",
+        "3"
+      ]
+    ],
+    "name of 80 letters": [
+      [
+        "[ShareLink.recipientName]",
+        "[Tên] Khách ở xa có tên rất dài Khách ở xa có tên rất dài Khách ở xa có tên rấtn"
+      ],
+      [
+        "[ShareLink.openCount]",
+        "12"
+      ],
+      [
+        "[ShareLink.interestCount]",
+        "2"
+      ],
+      [
+        "[ShareLink.lastOpenedAt]",
+        "10:05 24/12/2026"
+      ],
+      [
+        "[ShareLink.sentAt]",
+        "01:30 24/12/2026"
+      ],
+      [
+        "[ShareLink.listingCount]",
+        "3"
+      ]
+    ]
+  },
+  "touch": {
+    "members": {
+      "width": 88.5,
+      "height": 44
+    },
+    "fees": {
+      "width": 105.5,
+      "height": 44
+    },
+    "feeMenu": {
+      "width": 32,
+      "height": 32
+    }
+  },
+  "feeMenuItems": {
+    "pit": [],
+    "registration": [],
+    "brokerage": [
+      "Đổi tên khoản",
+      "Trả về mặc định",
+      "Bỏ khoản"
+    ]
+  },
+  "feeFocus": {
+    "brokerage · Esc": {
+      "row": "brokerage",
+      "control": "menu"
+    },
+    "brokerage · Đổi tên khoản": {
+      "row": "brokerage",
+      "control": "menu"
+    },
+    "brokerage · Trả về mặc định": {
+      "row": "brokerage",
+      "control": "menu"
+    },
+    "brokerage · Bỏ khoản": {
+      "row": "registration",
+      "control": "fee-include"
+    },
+    "brokerage · removed from the end": {
+      "row": "registration",
+      "control": "fee-include"
+    }
+  }
+}

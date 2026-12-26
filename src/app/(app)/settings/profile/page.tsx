@@ -23,7 +23,7 @@ export default async function Page() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={label("Settings")} />
-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
+      <div className="pb-6">
         <SettingsGroup label={label("Profile")}>
           <SettingsRow title={COPY.profileName} row="name">
             <SettingsValue>{session.name}</SettingsValue>

@@ -11,6 +11,7 @@ import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
 import { seedSampleInventory } from "../db/can-mau";
+import { readFirst } from "../e2e/dung-yen";
 import { signInWithCode } from "./dang-nhap-vai";
 
 let owner: pg.Client;
@@ -420,6 +421,9 @@ async function refused(page: Page, id: string, before: Row, why: RegExp, cell: s
     before.list_price,
     before.standard_status,
   ]);
+  // A press right after the sentence came up is not one made after reading it (row NQ-C), and nothing on screen says
+  // when that pause ends.
+  await readFirst(page);
 }
 
 /** P keeps at least `n` units on offer, all due: units kept by the sample's other people are handed to P. */

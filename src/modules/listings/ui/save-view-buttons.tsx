@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
+import { leaveOpenRecord } from "@/components/candidate/data-region";
 import { EMPTY_VIEW, type GridView } from "@/components/candidate/grid-view";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import {
@@ -115,9 +116,11 @@ function SaveViewDialog({
             }),
           )
         }
-        onDone={({ view: saved }) => {
+        onDone={({ view: saved }, still) => {
           notifyResult({ message: copy.saved(saved.name) });
-          router.push(savedViewHref(saved.id));
+          // Going to the new view closes the open record: what is typed there is asked about first, and once the box
+          // was left the person is doing something else, so the page stays (row NQ-B).
+          if (still) leaveOpenRecord(() => router.push(savedViewHref(saved.id)));
           router.refresh();
         }}
       />

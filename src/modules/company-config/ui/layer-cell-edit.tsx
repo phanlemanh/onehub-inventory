@@ -6,10 +6,12 @@
 // write door (`send`), as the edit dialogs of the row menu do; a field's list of choices still edits there only.
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 
-import { useSaveOnAway } from "@/components/candidate/cell-editor";
+import { useChoiceKeys, useSaveOnAway } from "@/components/candidate/cell-editor";
+import { useOpenings } from "@/components/candidate/late-answer";
 import type { FieldKey } from "@/components/candidate/column-kind";
 import type { CellEditSession, GridRow, RegionCellEdit } from "@/components/candidate/data-region";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
+import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -18,7 +20,7 @@ import { valueSetOf } from "../rules";
 import type { CompanyLayer } from "../layer-types";
 
 import { LAYER_COPY as C, type GridPart } from "./copy";
-import { send } from "./layer-dialogs";
+import { layerKey, refusedLater, send, useLayerSends, type LayerSends } from "./layer-dialogs";
 import { valueText } from "./layer-screen";
 
 /** The one field of each part that edits in its cell; pending units edit nowhere. */
@@ -28,6 +30,15 @@ export const LAYER_CELL_FIELD: Record<GridPart, FieldKey | null> = {
   aliases: "CompanyValueAlias.value",
   templates: "ImportTemplate.name",
   "pending-units": null,
+};
+
+/** The part of the request that carries the cell's value. */
+const BODY_KEY: Record<GridPart, string> = {
+  labels: "label",
+  fields: "name",
+  aliases: "value",
+  templates: "name",
+  "pending-units": "",
 };
 
 /** The header of each part's editable column, for the editor's name. */
@@ -40,15 +51,14 @@ const HEADER: Record<GridPart, string> = {
 };
 
 /**
- * What one cell's save sends: the part's path for the row and the body the dialog of that part sends. A single choice
- * field keeps its options (the server reads a missing list as none). Null when there is nothing to send: an empty
- * value, or a part that does not edit in place.
+ * What one cell's save sends: the part's path for the row and the one value the cell edits. A field's new name goes
+ * alone: the server keeps the options it is not sent, and a list sent from this screen could be older than the field's.
+ * Null when there is nothing to send: an empty value, or a part that does not edit in place.
  */
 export function layerCellRequest(
   part: GridPart,
   row: GridRow,
   value: string,
-  layer: CompanyLayer,
 ): { path: string; body: Record<string, unknown> } | null {
   const text = value.trim();
   if (text === "") return null;
@@ -56,16 +66,8 @@ export function layerCellRequest(
   switch (part) {
     case "labels":
       return { path: `labels/${id}`, body: { label: text } };
-    case "fields": {
-      const field = layer.fields.find((f) => f.code === row.id);
-      return {
-        path: `fields/${id}`,
-        body:
-          field?.kind === "single_select"
-            ? { name: text, options: [...field.options] }
-            : { name: text },
-      };
-    }
+    case "fields":
+      return { path: `fields/${id}`, body: { name: text } };
     case "aliases":
       return { path: `aliases/${id}`, body: { value: text } };
     case "templates":
@@ -107,39 +109,55 @@ function LayerCellEditor({
   layer,
   name,
   done,
+  sends,
 }: {
   part: GridPart;
   session: CellEditSession;
   layer: CompanyLayer;
   name: string;
   done: (message: string) => void;
+  /** The values sent and not on the screen yet. */
+  sends: LayerSends;
 }) {
-  const previous = currentOf(part, session.row, layer);
-  const [text, setText] = useState(session.initialText ?? previous);
+  const kept = currentOf(part, session.row, layer);
+  const key = layerKey(part, session.row.id);
+  const previous = String(sends.of(key)?.[BODY_KEY[part]] ?? kept);
+  // Null while nothing is typed: the cell then shows the value it has now, or the one on its way to it, and leaving it
+  // writes nothing. Should that one not be saved, the cell shows the value that is kept again.
+  const [typed, setTyped] = useState<string | null>(session.initialText ?? null);
+  const text = typed ?? previous;
   const [refusal, setRefusal] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { sent } = useOpenings();
+  const keys = useChoiceKeys(session);
 
   const save = async (value: string) => {
-    const request = layerCellRequest(part, session.row, value, layer);
+    const request = layerCellRequest(part, session.row, value);
     // Nothing to write: an empty value, or the value the cell already holds.
     if (!request || value.trim() === previous) return session.close();
     setBusy(true);
-    const r = await send(request.path, "PATCH", request.body);
+    const still = sent();
+    const r = await sends.send(key, request.body, () => send(request.path, "PATCH", request.body));
     setBusy(false);
     if (!r.ok) {
-      setRefusal(Object.values(r.errors)[0] ?? C.failed);
+      if (still()) setRefusal(Object.values(r.errors)[0] ?? C.failed);
+      // The cell was left meanwhile: said by its own name, never in the cell open now.
+      else
+        notifyResult({
+          message: refusedLater(savedName(part, session.row, kept, layer), r.errors),
+        });
       return;
     }
     session.close();
     done(C.saved(savedName(part, session.row, value, layer)));
   };
   const submit = () => {
-    if (!busy) void save(text);
+    if (busy) return;
+    if (typed === null) session.close();
+    else void save(typed);
   };
   // Clicking away saves like Enter (VP11). A list of values has nothing typed: clicking away closes it, as on the grid.
-  useSaveOnAway(() => {
-    if (part !== "aliases") submit();
-  });
+  useSaveOnAway(part === "aliases" ? null : submit);
 
   if (part === "aliases") {
     const alias = layer.aliases.find((a) => a.id === session.row.id);
@@ -148,6 +166,7 @@ function LayerCellEditor({
       <>
         <div
           role="listbox"
+          {...keys}
           aria-label={name}
           className="absolute top-0 flex w-max min-w-(--anchor-width) flex-col items-start gap-0.5 rounded-md border bg-popover p-1 shadow-md ring-2 ring-primary group-data-[edge=end]/cell-editor:right-0 group-data-[edge=start]/cell-editor:left-0"
         >
@@ -189,7 +208,7 @@ function LayerCellEditor({
           aria-label={name}
           aria-invalid={refusal ? true : undefined}
           onChange={(event) => {
-            setText(event.target.value);
+            setTyped(event.target.value);
             setRefusal(null);
           }}
           onKeyDown={onKeyDown}
@@ -203,14 +222,19 @@ function LayerCellEditor({
 /**
  * The in-cell editing of one part of the company layer, for `DataRegion`'s `cellEdit`: one field per part, run under
  * `editCompanyLayer` (a role without it sees no pencil and no editor). Undefined below 768 px, where the row menu's edit dialog edits,
- * for pending units, and until the layer is read. `done` gets the saved notice and reads the layer again.
+ * for pending units, and until the layer is read. `done` gets the saved notice and reads the layer again. `given` is
+ * the record of edits the screen shares with its dialogs (useLayerSends).
  */
 export function useLayerCellEdit(
   part: GridPart,
   layer: CompanyLayer | null,
   done: (message: string) => void,
+  given?: LayerSends,
 ): RegionCellEdit | undefined {
   const wide = usePhoneLayout() === false;
+  // Held here: a cell opened again while its save is on its way starts from what was sent.
+  const own = useLayerSends(layer);
+  const sends = given ?? own;
   const field = LAYER_CELL_FIELD[part];
   if (!wide || !layer || !field) return undefined;
   return {
@@ -224,6 +248,7 @@ export function useLayerCellEdit(
         layer={layer}
         name={`${label("Edit")} ${HEADER[part]}: ${String(session.row[field] ?? "")}`}
         done={done}
+        sends={sends}
       />
     ),
   };

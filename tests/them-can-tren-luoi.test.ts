@@ -91,6 +91,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/components/candidate/data-region", async (actual) => ({
   ...(await actual<object>()),
   openRecordAddress: vi.fn(),
+  openSavedRecordAddress: vi.fn(),
   openSeededDraftAddress: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshed }) }));

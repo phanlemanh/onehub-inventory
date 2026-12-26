@@ -146,7 +146,7 @@ async function shotBoth(page: Page, info: TestInfo, name: string) {
 }
 
 async function axeClean(page: Page, where: string) {
-  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await expect(page.locator('[aria-busy=true]:not([data-state="loading"] *)')).toHaveCount(0);
   await page.waitForTimeout(250);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
@@ -286,7 +286,7 @@ test("loi-va-thu-lai", async ({ page }, info) => {
     await route.fallback();
   });
   await page.goto("/settings/members");
-  await expect(page.locator('[data-state="loading"] [data-slot="page-skeleton"]')).toBeVisible();
+  await expect(page.locator('[data-state="loading"] [data-part="waiting"]').first()).toBeVisible();
   await shot(page, info, "ST-members-loading");
   await axeClean(page, "ST-members-loading");
   release();
