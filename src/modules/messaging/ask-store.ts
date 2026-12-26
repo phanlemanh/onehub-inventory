@@ -13,6 +13,7 @@ import {
 } from "@/modules/listings/server";
 import type { Role } from "@/generated/ontology";
 
+import { byCertainty } from "./certainty";
 import {
   askedSince,
   markOf,
@@ -29,7 +30,6 @@ import {
 } from "./ask";
 import type { ChannelState, SendBlock } from "./conversation";
 import { placeMessage, readConversation, type Written } from "./conversation-store";
-import { LOCKS } from "./lock";
 import { readTalksOf, zaloPeopleOf } from "./relation-store";
 import { readInboxState, type InboxState, type PlaceRefusal } from "./tasks";
 
@@ -59,13 +59,12 @@ const ASKS = `
    order by e.seq`;
 
 /**
- * What the database says of a locked conversation. `why`: nobody can be sure that whoever writes there is the owner, when LOCKS
- * names the reason. `aside`: a call said that somebody else is; it holds after a number or the account of the brokerage changed,
- * when `why` says only that. «offset 0»: asked once a conversation, however often it is read.
+ * Why it is not certain that the owner writes in a conversation, as app.messaging_unsure answers it; null: certain, or open. The
+ * reason a lock names may be a change of the number or the account, which says nothing of the person: ask for `unsure`, never for
+ * `why`. «offset 0»: asked once a conversation, however often it is read.
  */
-const LOCK_OF = (talk: string) => `
-  cross join lateral (select app.conversation_lock(${talk}.id) as facts offset 0) l
-  cross join lateral (select l.facts ->> 'why' as why, coalesce(l.facts ? 'aside', false) as aside) k`;
+const UNSURE = (talk: string) => `
+  cross join lateral (select app.conversation_lock(${talk}.id) ->> 'unsure' as unsure offset 0) k`;
 
 type ReplyRow = {
   contactId: string;
@@ -76,9 +75,9 @@ type ReplyRow = {
 };
 /**
  * For each question, the newest words of its owner that came after it. They may stand in another conversation than the question,
- * when the brokerage changed its account since; `seq` counts over all of them. Not everybody under a contact is its owner: the
- * words of a locked conversation answer nothing, for it is not certain who writes there, and those of somebody set aside never do.
- * A merge alone does not take back the answer of the one person who was asked, nor of one a call had named.
+ * when the brokerage changed its account since; `seq` counts over all of them. Not everybody under a contact is its owner: where
+ * that is not certain the words answer nothing. Whoever was asked was certain at the press, and what came after takes their answer
+ * back only when it is about them: not a merge, not a number of the owner that was corrected, not a call that named them.
  */
 const REPLIES = `
   select v.contact_id::text as "contactId", r.seq::text as seq, r.wrote_at as at, r.body, r.text
@@ -86,11 +85,13 @@ const REPLIES = `
    cross join lateral (
      select i.seq, i.wrote_at, i.body, i.text from conversation_entries i
       where i.conversation_id in (
-              select o.id from conversations o ${LOCK_OF("o")}
-               where o.contact_id = v.contact_id and not k.aside
-                 and (k.why is null or k.why <> all ($2::text[]) or (o.id = v.id and (k.why like 'merged%' or (
-                        k.why = 'claimed-other-person'
-                        and exists (select from conversation_entries c where c.conversation_id = o.id and c.kind = 'confirm'))))))
+              select o.id from conversations o ${UNSURE("o")}
+               where o.contact_id = v.contact_id
+                 and (k.unsure is null or (o.id = v.id and (
+                        k.unsure like 'merged%'
+                        or k.unsure = 'number-changed'
+                        or (k.unsure = 'claimed-other-person'
+                            and exists (select from conversation_entries c where c.conversation_id = o.id and c.kind = 'confirm'))))))
         and i.kind = 'in' and i.seq > e.seq and i.wrote_at > e.wrote_at
       order by i.wrote_at desc, i.seq desc limit 1) r
    where e.id = any ($1::uuid[])`;
@@ -141,7 +142,7 @@ export async function readAsks(client: DbClient): Promise<AsksView | "forbidden"
   const units = await readKeptUnits(client);
   const rounds = await readRounds(client, units);
   const asked = [...rounds.values()].flatMap(({ asks }) => asks.map((ask) => ask.id));
-  const replies = ((await client.query(REPLIES, [asked, LOCKS])).rows as ReplyRow[]).map(
+  const replies = ((await client.query(REPLIES, [asked])).rows as ReplyRow[]).map(
     ({ contactId, seq, at, body, text }): Reply => ({
       contactId,
       seq: Number(seq),
@@ -178,18 +179,18 @@ const FRIEND = `exists (select from messaging_relations r
                          where r.conversation_id = v.id and r.relation = 'friend' and r.found_at >= r.looked_at)`;
 
 /**
- * The conversation a question to this owner goes into. An owner with two numbers may be two people on the network: the one on the
- * account connected now who can be written to comes first: whoever was set aside may have written last. Then the one who wrote,
- * then a friend. The drawer and the press choose alike.
+ * The conversation a question to this owner goes into. An owner with two numbers may be two people on the network: first whoever is
+ * certainly the owner, as a record chooses too, for whoever is not may have written last; then the account connected now, the one
+ * who can be written to, the one who wrote and a friend. The drawer and the press choose alike.
  */
 async function talkWith(client: DbClient, contactId: string, { account }: InboxState) {
   const { rows } = await client.query(
-    `select v.id::text as chosen from conversations v ${LOCK_OF("v")} where v.contact_id = $1
-      order by k.aside, (v.account is not distinct from $2 and v.phone_changed_at is null) desc,
-               ((v.last_in_seq is not null or ${FRIEND}) and coalesce(k.why <> all ($3::text[]), true)) desc,
+    `select v.id::text as chosen from conversations v ${UNSURE("v")} where v.contact_id = $1
+      order by ${byCertainty("k.unsure")}, (v.account is not distinct from $2 and v.phone_changed_at is null) desc,
+               (v.last_in_seq is not null or ${FRIEND}) desc,
                v.last_in_seq is null,
                ${FRIEND} desc, v.last_entry_at desc nulls last, v.id limit 1`,
-    [contactId, account, LOCKS],
+    [contactId, account],
   );
   const chosen = (rows as { chosen: string }[])[0]?.chosen;
   return chosen ? readConversation(client, contactId, { conversation: chosen }) : "not-found";

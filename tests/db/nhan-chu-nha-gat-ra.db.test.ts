@@ -21,11 +21,13 @@ import {
   HASH,
   HASH_2,
   inbox,
+  invite,
   mergeContacts,
   message,
   one,
   phones,
   poll,
+  send,
   unit,
 } from "./hop-thu-world";
 import { ask, knock, open } from "./nhan-chu-nha-world";
@@ -215,8 +217,12 @@ describe("goi phan biet hai nguoi, roi san doi tai khoan", () => {
     expect((await lock(w, "LA", known))?.why, "the scene: the owner is locked").toBeUndefined();
     const doubt = await lock(w, "LA", other);
     expect(doubt).toMatchObject({ why: "once-set-aside" });
-    expect(doubt, "in doubt is not set aside").not.toHaveProperty("aside");
+    expect(doubt).toMatchObject({ unsure: "once-set-aside" });
     await poll(w);
+    expect(
+      (await open(w, listing, A)).talk.conversationId,
+      "the drawer opened on somebody in doubt",
+    ).toBe(known);
     expect(await askedIn(w, await ask(w, listing, A)), "the scene: whom was asked").toBe(known);
     await says(w, "y2", "Bán rồi em ơi", HASH_2);
     expect
@@ -224,16 +230,14 @@ describe("goi phan biet hai nguoi, roi san doi tai khoan", () => {
       .toMatchObject({ kind: "waiting" });
     expect
       .soft(
-        (await open(w, listing, A)).talk.conversationId,
-        "the drawer opened on somebody in doubt",
-      )
-      .toBe(known);
-    expect
-      .soft(
         (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
         "the record opened on somebody in doubt",
       )
       .toEqual({ talks: [{ contactId: A, conversationId: known }] });
+    await phones(w, A, ["0900000009"]);
+    expect
+      .soft(await markOf(w, listing), "words of somebody in doubt told as the owner's")
+      .toMatchObject({ kind: "waiting" });
   });
 });
 
@@ -304,5 +308,160 @@ describe("chu nha that da duoc goi xac nhan, roi gop", () => {
         "the record opened on somebody set aside",
       )
       .toEqual({ talks: [{ contactId: A, conversationId: real }] });
+  });
+});
+
+describe("con ngo ma chua ai goi", () => {
+  it.each([
+    ["a number is taken off", "so", (w: World, A: string) => phones(w, A, ["0900000009"])],
+    [
+      "the brokerage changes its account",
+      "tk",
+      async (w: World) => {
+        await disconnect(w);
+        await connect(w, HASH_2);
+      },
+    ],
+  ])(
+    "%s: the merged side still answers nothing, and whoever was asked still does",
+    async (_, name, change) => {
+      const w = await make(`gop_doi_${name}`);
+      const { A, listing } = await owner(w, Q);
+      const B = await contact(w, [P]);
+      await age(w, DAY);
+      await find(w, A, Q, "x");
+      await says(w, "x", "Chào sàn");
+      await find(w, B, P, "b");
+      await says(w, "b", "Chào em");
+      await poll(w);
+      const asked = await askedIn(w, await ask(w, listing, A));
+      await mergeContacts(w, B, A);
+      await says(w, "b", "Nhà này bán rồi");
+      expect(await markOf(w, listing), "the scene: hidden before the change").toMatchObject({
+        kind: "waiting",
+      });
+
+      await change(w, A);
+      await poll(w);
+      expect
+        .soft(await markOf(w, listing), "words of the merged side told as the owner's")
+        .toMatchObject({ kind: "waiting" });
+      expect
+        .soft(
+          (await open(w, listing, A)).talk.conversationId,
+          "the drawer opened on the merged side",
+        )
+        .toBe(asked);
+      expect
+        .soft(
+          (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+          "the record opened on the merged side",
+        )
+        .toEqual({ talks: [{ contactId: A, conversationId: asked }] });
+      // A message to the former account comes no more.
+      if (name === "tk") return;
+      await says(w, "x", "Còn em nhé");
+      expect
+        .soft(await markOf(w, listing), "an answer hidden by a change of the number")
+        .toMatchObject({ kind: "replied", reply: { text: "Còn em nhé" } });
+    },
+  );
+
+  it("a wrong number is corrected: whoever was behind it answers nothing, and nothing opens on them", async () => {
+    const w = await make("so_nham");
+    const A = await contact(w, [Q, P]);
+    const listing = await unit(w, "LA", A);
+    await ownSide(w);
+    await age(w, DAY);
+    await find(w, A, Q, "x");
+    await says(w, "x", "Chào sàn");
+    await poll(w);
+    const asked = await askedIn(w, await ask(w, listing, A));
+    await find(w, A, P, "b");
+    await says(w, "b", "Ai đấy");
+    await phones(w, A, [Q]);
+    await says(w, "b", "Nhà này bán rồi");
+    const wrong = (await conversationOf(w, "b")).id as string;
+    expect(await lock(w, "LA", wrong), "the scene").toMatchObject({ unsure: "number-changed" });
+    expect
+      .soft(await markOf(w, listing), "words of a wrong number told as the owner's")
+      .toMatchObject({ kind: "waiting" });
+    expect
+      .soft(
+        (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+        "the record opened on a wrong number",
+      )
+      .toEqual({ talks: [{ contactId: A, conversationId: asked }] });
+    expect
+      .soft((await open(w, listing, A)).talk.conversationId, "the drawer opened on a wrong number")
+      .toBe(asked);
+  });
+
+  it("merged after the brokerage changed its account: the record and the drawer stay with the owner", async () => {
+    const w = await make("doi_roi_gop");
+    const { A, listing } = await owner(w, Q);
+    const B = await contact(w, [P]);
+    await age(w, DAY);
+    await find(w, A, Q, "x");
+    await says(w, "x", "Chào sàn");
+    await poll(w);
+    const asked = await askedIn(w, await ask(w, listing, A));
+    await disconnect(w);
+    await connect(w, HASH_2);
+    await find(w, B, P, "b");
+    await says(w, "b", "Chào em", HASH_2);
+    await mergeContacts(w, B, A);
+    await says(w, "b", "Nhà này bán rồi", HASH_2);
+    await poll(w);
+    expect
+      .soft(await markOf(w, listing), "words of the merged side told as the owner's")
+      .toMatchObject({ kind: "waiting" });
+    expect
+      .soft(
+        (await knock(w, "LA", "talks", { query: `?contact=${A}` })).body,
+        "the record opened on the merged side",
+      )
+      .toEqual({ talks: [{ contactId: A, conversationId: asked }] });
+    expect
+      .soft((await open(w, listing, A)).talk.conversationId, "the drawer opened on the merged side")
+      .toBe(asked);
+  });
+});
+
+describe("moi ket ban va gui tin", () => {
+  const doors = async (w: World, id: string) => ({
+    send: (await send(w, "LA", id, "Chào anh")).why ?? "sent",
+    invite: (await invite(w, "LA", id)).why ?? "invited",
+  });
+  /** Whom the block of a person offers to invite. */
+  const offered = async (w: World, contactId: string) => {
+    const people = await as(w, "LA", (c) => readZaloPeople(c));
+    const known = people?.relations?.[contactId];
+    return known?.known === "person" ? known.conversationId : known?.known;
+  };
+  const SHUT = { send: "locked", invite: "locked" };
+
+  it("neither goes to whoever a call set aside, though the owner's number shows them again", async () => {
+    const w = await make("tim_lai");
+    const { A, real, old } = await setAside(w);
+    expect.soft(await doors(w, old), "reached somebody set aside").toEqual(SHUT);
+    await find(w, A, Q, "cu");
+    expect.soft(await doors(w, old), "reached somebody set aside").toEqual(SHUT);
+    expect.soft(await offered(w, A), "offers to invite somebody set aside").toBe(real);
+    expect.soft((await doors(w, real)).invite, "the owner cannot be invited").toBe("invited");
+  });
+
+  it("nor when the number shows somebody who stands at another contact by now", async () => {
+    const w = await make("nguoi_khac");
+    const { A, real, old } = await setAside(w);
+    const other = await contact(w, [P]);
+    await find(w, other, P, "u9");
+    await find(w, A, Q, "u9");
+    expect(
+      (await conversationOf(w, "u9")).contact_id,
+      "the scene: they left their own contact",
+    ).toBe(other);
+    expect.soft(await doors(w, old), "reached somebody set aside").toEqual(SHUT);
+    expect.soft(await offered(w, A), "offers to invite somebody set aside").toBe(real);
   });
 });

@@ -11,6 +11,8 @@ const DOORS = db("nhan-chu-nha-cua");
 const FIRST = db("nhan-chu-nha-dau-tien");
 const LOCK = db("nhan-chu-nha-khoa");
 const ASIDE = db("nhan-chu-nha-gat-ra");
+const HIDDEN = db("nhan-chu-nha-che-khoa");
+const EVERY_CELL = "every state is asked";
 const ROW = "tests/nhan-chu-nha-hom-nay.test.tsx";
 const DRAWER = "tests/nhan-chu-nha-ngan.test.tsx";
 const NOT_YET = "tests/nhan-chu-nha-chua-nhan.test.tsx";
@@ -22,6 +24,7 @@ const SAMPLE = "tests/e2e/nhan-chu-nha.spec.ts";
 
 const MESSAGING = "src/modules/messaging";
 const STORE = `${MESSAGING}/ask-store.ts`;
+const CERTAINTY = `${MESSAGING}/certainty.ts`;
 const RULE = `${MESSAGING}/ask.ts`;
 const ASK = `${MESSAGING}/ui/ask`;
 const INBOX = `${MESSAGING}/ui/inbox`;
@@ -318,56 +321,106 @@ export const BREAKS = [
     of: "E2",
     name: "the conversation of a question is chosen without asking for its lock",
     want: "the drawer opened on somebody in doubt",
-    edits: [
-      [
-        STORE,
-        "((v.last_in_seq is not null or ${FRIEND}) and coalesce(k.why <> all ($3::text[]), true)) desc,",
-        "($3::text[] is null),",
-      ],
-    ],
+    edits: [[CERTAINTY, "then 3 else 2 end", "then 3 else 0 end"]],
     check: [ASIDE, IN_DOUBT],
   },
   {
     of: "E2",
     name: "whoever was set aside is asked again after the number is corrected",
     want: "the drawer opened on somebody set aside",
-    edits: [[STORE, "order by k.aside, ", "order by "]],
+    edits: [[CERTAINTY, "then 3 else 2 end", "then 0 else 2 end"]],
     check: [ASIDE, CORRECTED],
   },
   {
     of: "E6",
     name: "the words of somebody in doubt answer for the owner",
     want: "words of somebody in doubt told as the owner's",
-    edits: [[STORE, "(k.why is null or k.why <> all ($2::text[]) or (", "($2::text[] is not null or ("]],
+    edits: [[STORE, "(k.unsure is null or (", "(k.unsure is null or k.unsure = 'once-set-aside' or ("]],
     check: [ASIDE, IN_DOUBT],
   },
   {
     of: "E6",
     name: "the words of whoever was set aside answer for the owner once the number is corrected",
     want: "words of somebody set aside told as the owner's",
-    edits: [[STORE, " and not k.aside", ""]],
+    edits: [[STORE, "(k.unsure is null or (", "(k.unsure is null or k.unsure = 'other-confirmed' or ("]],
     check: [ASIDE, CORRECTED],
   },
   {
     of: "E6",
     name: "the database no longer says who was set aside",
     want: "words of somebody set aside told as the owner's",
-    edits: [[fn("conversation_lock"), `then '{"aside": true}'::jsonb`, "then '{}'::jsonb"]],
+    edits: [[fn("conversation_lock"), "|| jsonb_strip_nulls(jsonb_build_object('unsure', app.messaging_unsure(p_conversation)))", "|| '{}'::jsonb"]],
     check: [ASIDE, "the brokerage changes its account"],
   },
   {
     of: "E6",
     name: "a merge takes back the answer of whoever was asked",
     want: "an answer hidden by a merge",
-    edits: [[STORE, "k.why like 'merged%' or ", ""]],
+    edits: [[STORE, "k.unsure like 'merged%'", "false"]],
     check: [ASIDE, "both sides own a unit"],
   },
   {
     of: "E6",
     name: "a merge takes back the answer of the owner a call had named",
     want: "an answer hidden by a merge",
-    edits: [[STORE, "k.why = 'claimed-other-person'", "false"]],
+    edits: [[STORE, "k.unsure = 'claimed-other-person'", "false"]],
     check: [ASIDE, "their answer stays an answer"],
+  },
+  {
+    of: "E6",
+    name: "whoever was behind a wrong number answers for the owner",
+    want: "words of a wrong number told as the owner's",
+    edits: [[STORE, "(k.unsure is null or (", "(k.unsure is null or k.unsure = 'number-changed' or ("]],
+    check: [ASIDE, "a wrong number is corrected"],
+  },
+  {
+    of: "E6",
+    name: "a corrected number takes back the answer of whoever was asked",
+    want: "an answer hidden by a change of the number",
+    edits: [[STORE, "k.unsure = 'number-changed'", "false"]],
+    check: [ASIDE, "a number is taken off"],
+  },
+  {
+    of: "E6",
+    name: "a change of the number or the account hides that somebody is in doubt",
+    want: "words of the merged side told as the owner's",
+    edits: [[fn("messaging_unsure"), "  if cardinality(app.messaging_asked_sides(", "  return null;\n  if cardinality(app.messaging_asked_sides("]],
+    check: [ASIDE, "a number is taken off"],
+  },
+  {
+    of: "E6",
+    name: "the same, over every reason and every change",
+    want: "somebody in doubt told as the owner",
+    edits: [[fn("messaging_unsure"), "  if cardinality(app.messaging_asked_sides(", "  return null;\n  if cardinality(app.messaging_asked_sides("]],
+    check: [HIDDEN, EVERY_CELL],
+  },
+  {
+    of: "E6",
+    name: "whoever was set aside is only in doubt once something changed",
+    want: "set aside no more",
+    edits: [[fn("messaging_unsure"), "if v_here is not null and app.messaging_set_aside(v_talk, v_here) then", "if false then"]],
+    check: [HIDDEN, EVERY_CELL],
+  },
+  {
+    of: "E6",
+    name: "a number corrected long ago speaks for whoever it once showed",
+    want: "an answer that was taken back is back",
+    edits: [[fn("messaging_unsure"), "(not v_taken or not exists", "(true or not exists"]],
+    check: [HIDDEN, EVERY_CELL],
+  },
+  {
+    of: "E2",
+    name: "an invitation goes to whoever a call set aside",
+    want: "reached somebody set aside",
+    edits: [[fn("messaging_refusal"), "app.messaging_set_aside(v_talk, v_talk.contact_id) or ", ""]],
+    check: [ASIDE, "neither goes to whoever a call set aside"],
+  },
+  {
+    of: "E2",
+    name: "the block of a person offers whoever was looked at last, set aside or not",
+    want: "offers to invite somebody set aside",
+    edits: [[`${MESSAGING}/relation-store.ts`, "s.aside, s.looked_at desc", "s.looked_at desc"]],
+    check: [ASIDE, "neither goes to whoever a call set aside"],
   },
   {
     of: "E6",
@@ -627,15 +680,22 @@ export const BREAKS = [
     of: "E10",
     name: "a record opens whoever wrote last, set aside or not",
     want: "the record opened on somebody set aside",
-    edits: [[`${MESSAGING}/relation-store.ts`, "coalesce(l.facts ? 'aside', false),", ""]],
+    edits: [[`${MESSAGING}/relation-store.ts`, '${byCertainty("l.unsure")}, ', ""]],
     check: [ASIDE, CORRECTED],
   },
   {
     of: "E10",
-    name: "a record opens whoever wrote last, in doubt or not",
-    want: "the record opened on somebody in doubt",
+    name: "a record opens whoever wrote last, merged in on another account or not",
+    want: "the record opened on the merged side",
+    edits: [[`${MESSAGING}/relation-store.ts`, "exists (select from contacts m where m.merged_into = v.contact_id)", "false"]],
+    check: [ASIDE, "merged after the brokerage changed its account"],
+  },
+  {
+    of: "E10",
+    name: "a record opens whoever wrote last, a wrong number or not",
+    want: "the record opened on a wrong number",
     edits: [[`${MESSAGING}/relation-store.ts`, "count(*) over (partition by contact_id, account) > 1 as crowded", "false as crowded"]],
-    check: [ASIDE, IN_DOUBT],
+    check: [ASIDE, "a wrong number is corrected"],
   },
   {
     of: "E10",

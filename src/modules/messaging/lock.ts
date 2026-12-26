@@ -30,12 +30,15 @@ export type LockView = {
   mayAddNumber?: true;
 };
 
-/** What app.conversation_lock answers for a locked conversation. `aside`: a call said that somebody else is the owner, whatever is the reason now. */
+/**
+ * What app.conversation_lock answers for a locked conversation. `unsure`: why it is not certain that the owner writes there, one of
+ * LOCKS or absent; `why` may name a change of the number or the account, which says nothing of the person.
+ */
 export type LockFacts = {
   why: string;
   find: boolean;
   call: "sure" | "no-sure-number" | null;
-  aside?: true;
+  unsure?: string;
 };
 
 /** What it answers for an open one, when there is something to say: a reminder, or a claimed number that this person may look up. */

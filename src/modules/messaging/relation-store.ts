@@ -3,8 +3,8 @@
 // look up, for a page of them at once. Row ZL-5 reads the same functions through server.ts.
 import { sessionCompanyName, type DbClient } from "@/modules/identity/server";
 
+import { byCertainty } from "./certainty";
 import { openingGreeting } from "./greeting";
-import type { Lock } from "./lock";
 import type { RelationView, ZaloOffer, ZaloPeople } from "./relation";
 import { errorCode } from "./service-http";
 import { readInboxState, type InboxState } from "./tasks";
@@ -33,33 +33,36 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
   };
 }
 
-/** It is not certain whether the owner writes there: somebody else stands at them too. */
-const DOUBT = ["claimed-other-person", "once-set-aside"] as const satisfies readonly Lock[];
+/** The contacts at which a call once said which of two people is the owner. */
+const TOLD_APART = `
+  select unnest(array[x.contact_id, c.owner_contact_id]) from conversation_entries c join conversations x on x.id = c.conversation_id
+   where c.kind = 'confirm' and c.told_apart`;
+
 /**
- * The newest conversation with a message, by contact, of those the person may read (row ZL-5). One in doubt comes after the others,
- * and one with somebody a call set aside last of all. The lock is dear, a page asks for hundreds of owners, and those two are
- * possible only where a second person stands at the owner on the same account, or a call once told two apart: asked there alone.
- * The row rules let somebody a conversation was given to read it as well: whom a record may ask about is the caller's to say, in
- * `whose`.
+ * The newest conversation with a message, by contact, of those the person may read (row ZL-5). One where the owner is not certain
+ * comes after the others, and one with somebody a call set aside last of all. That question is dear and a page asks for hundreds of
+ * owners: it is put only where the answer may differ between two conversations of an owner, that is where a second person stands at
+ * them on the same account, a call once told two apart, or two contacts were merged. The row rules let somebody a conversation was
+ * given to read it as well: whom a record may ask about is the caller's to say, in `whose`.
  */
 const newestTalks = (whose: string) => `
   select distinct on (v.contact_id) v.contact_id, v.id
-    from (select contact_id, id, last_entry_at, count(*) over (partition by contact_id, account) > 1 as crowded
+    from (select contact_id, id, last_entry_at, count(*) over (partition by contact_id) > 1 as several,
+                 count(*) over (partition by contact_id, account) > 1 as crowded
             from conversations where contact_id = any (${whose})) v
     left join lateral (
-      select app.conversation_lock(v.id) as facts
-       where v.crowded or v.contact_id in (
-               select unnest(array[x.contact_id, c.owner_contact_id]) from conversation_entries c join conversations x on x.id = c.conversation_id
-                where c.kind = 'confirm' and c.told_apart)
+      select app.conversation_lock(v.id) ->> 'unsure' as unsure
+       where v.several and (v.crowded
+          or v.contact_id in (${TOLD_APART})
+          or exists (select from contacts m where m.merged_into = v.contact_id))
       offset 0) l on true
    where v.last_entry_at is not null
-   order by v.contact_id, coalesce(l.facts ? 'aside', false),
-            coalesce(l.facts ->> 'why' in ('${DOUBT.join("', '")}'), false), v.last_entry_at desc, v.id`;
+   order by v.contact_id, ${byCertainty("l.unsure")}, v.last_entry_at desc, v.id`;
 
 /**
  * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes
- * first, else the one looked at last; then what a lookup that tied nobody left; then a conversation locked since a number
- * changed. The rules of what counts are those of app.messaging_invite_refusal, which decides again at the press.
+ * first, else the one looked at last, whoever a call set aside after the others; then what a lookup that tied nobody left; then
+ * a conversation locked since a number changed. The rules of what counts are those of app.messaging_invite_refusal, which decides again at the press.
  * Whoever looks up for the whole brokerage (row ZL-3) has everybody but those who only buy, as app.messaging_only_buys says it.
  */
 const READ = `
@@ -85,14 +88,16 @@ with owners as (
               when k.confirmed_at is not null or k.task is null or k.task ->> 'state' = 'done' then 'asked'
               when k.task ->> 'state' = 'unclear' then 'unclear' else 'going' end as invited,
          app.messaging_days_since(k.invited_at) as days,
-         app.messaging_days_since(k.invited_at) - app.messaging_days_since(k.looked_at) > 30 as looked_past
+         app.messaging_days_since(k.invited_at) - app.messaging_days_since(k.looked_at) > 30 as looked_past,
+         (select app.conversation_lock(k.conversation_id) ->> 'unsure' where k.contact_id in (${TOLD_APART}))
+           is not distinct from 'other-confirmed' as aside
     from known k
 ), spoken as (
   select distinct on (s.contact_id) s.*, coalesce(s.invited = 'asked' and s.days <= 30, false) as held
     from said s
    order by s.contact_id, s.locked, s.conversation_id is null,
             coalesce(s.invited = 'going' or (s.invited = 'asked' and s.days <= 30), false) desc,
-            s.looked_at desc nulls last, s.conversation_id
+            s.aside, s.looked_at desc nulls last, s.conversation_id
 ), newest as (${newestTalks("select id from owners")}
 )
 select o.id::text as contact_id, s.conversation_id::text, s.locked, s.talked, s.result, s.invited, s.invited_at, s.held,
