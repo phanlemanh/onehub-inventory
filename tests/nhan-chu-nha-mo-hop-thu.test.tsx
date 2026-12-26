@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRecordLeave } from "@/components/candidate/data-region";
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { RecordPanel } from "@/components/candidate/record-panel";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,8 @@ import type { ZaloPeople as Read } from "@/modules/messaging/relation";
 import { InboxDrafts } from "@/modules/messaging/ui/inbox/drafts";
 import { doors, NEVER, OFFER, view, type Answers } from "@/modules/messaging/ui/person/fixture";
 import { ZaloPeople } from "@/modules/messaging/ui/person/people";
+
+import { clockAhead, secondPress } from "./support/second-press";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: () => {} }) }));
@@ -71,6 +74,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function Part() {
@@ -201,6 +205,22 @@ describe("something is typed around the button", () => {
     await press(WORDS.add);
     type(WORDS.name, "[Tên] B");
     await asked(WORDS.name, "[Tên] B");
+  });
+
+  // The question comes up under the finger, and its answer loses what was typed: the press that brought it up is not that answer.
+  it("a double press on the way there drops nothing: the question takes a press of its own", async () => {
+    const pass = clockAhead();
+    await show(known({ a: "t-1" }, "a"), [owner("a")]);
+    await press(WORDS.add);
+    type(WORDS.name, "[Tên] B");
+    await way();
+    const drop = () => screen.queryByRole("button", { name: discard.discard });
+    await secondPress(drop());
+    expect(push, "a double press dropped the words").not.toHaveBeenCalled();
+    expect(drop(), "the question went away").not.toBeNull();
+    await pass(OWN_PRESS_MS);
+    await secondPress(drop());
+    expect(push.mock.calls, "a press of its own is lost").toEqual([["/inbox/a?conversation=t-1"]]);
   });
 
   it("the box of a new owner, still empty: nothing is asked", async () => {

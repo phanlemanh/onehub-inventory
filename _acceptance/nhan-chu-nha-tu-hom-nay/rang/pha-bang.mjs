@@ -811,6 +811,13 @@ export const BREAKS = [
   },
   {
     of: "E10",
+    name: "the question on the way to the inbox takes the press that brought it up",
+    want: "a double press dropped the words",
+    edits: [[`${MESSAGING}/ui/open-inbox.tsx`, ", settle: true };", " };"]],
+    check: [OPEN_INBOX, "a double press on the way there drops nothing"],
+  },
+  {
+    of: "E10",
     name: "the record is not told of an owner being written",
     want: "left the record unasked",
     edits: [["src/modules/contacts/ui/owner-part.tsx", "    ...(typed && { typed }),\n", ""]],
