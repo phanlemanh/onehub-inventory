@@ -1,10 +1,9 @@
 // decision:wcag-aa
 // decision:no-sideways-scroll
 // Row ZL-6 (tra-loi-thanh-ket-qua-goi): the suggestion under an owner's message in a browser, on made-up answers of its doors, at the
-// four sizes: every row of the state table, the keyboard alone, somebody who writes or reads further up while it comes, and axe
-// WCAG 2.2 AA in light and dark. The doors themselves are measured with a database in tests/e2e-db/goi-y-tra-loi-*.spec.ts.
-import { readFileSync } from "node:fs";
-
+// four sizes: every row of the state table (tests/goi-y-tra-loi-chu.test.ts holds that none is left out), the keyboard alone,
+// somebody who writes or reads further up while it comes, and axe WCAG 2.2 AA in light and dark. The doors themselves are measured
+// with a database in tests/e2e-db/goi-y-tra-loi-*.spec.ts.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -14,12 +13,6 @@ import { doors, pressed, said, type Said } from "./hop-thu-du-lieu";
 import type { State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
-/** The rows of the approved table that stand in the inbox; those of Today wait for row ZL-5, the switch has its own scenes. */
-const ROWS = [
-  ...readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/design.md", "utf8").matchAll(
-    /^\| ST-inbox-suggest-(\S+) \|/gm,
-  ),
-].map(([, id]) => id!);
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const width = (page: Page) => page.viewportSize()?.width ?? 0;
 const box = (page: Page) => page.getByRole("textbox", { name: "Tin nhắn", exact: true });
@@ -77,12 +70,6 @@ const axe = async (page: Page) => {
     .analyze();
   return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target.join(" ")}`));
 };
-
-test("every row of the table is here", () => {
-  const rows = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
-  expect(ROWS).toHaveLength(15);
-  expect([...rows].sort(), "a row of the table is not walked").toEqual([...ROWS].sort());
-});
 
 for (const colorScheme of ["light", "dark"] as const)
   test(`every state says its words and stands still, axe, ${colorScheme}`, async ({ page }) => {

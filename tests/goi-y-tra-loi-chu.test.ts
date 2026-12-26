@@ -1,6 +1,8 @@
 // The sentences of row ZL-6, word for word as the owner approved them (the state table of
 // _acceptance/tra-loi-thanh-ket-qua-goi/design.md). They stand here and not beside the code because src/ holds no label
 // written out (language.test.ts).
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import type { RecordedLine, ShownOffer } from "@/modules/messaging/reply/view";
@@ -14,6 +16,8 @@ import {
   recordedParts,
   REPLY_COPY,
 } from "@/modules/messaging/ui/reply/copy";
+
+import { STATES } from "./e2e/goi-y-tra-loi-trang-thai";
 
 const view = { on: false, shut: null, spent: false, perDay: 200 } as const;
 const on = { ...view, on: true, by: "[Tên] Q", since: "2026-12-24T03:00:00.000Z" } as const;
@@ -198,5 +202,16 @@ describe("what was recorded", () => {
     expect(recordedBefore(line), "state sentence differs").toBe(
       "Đã ghi trước đó: Giữ giá 4,2 tỷ. Bản sửa chưa lưu.",
     );
+  });
+});
+
+describe("the scenes of the inbox", () => {
+  // The rows of Today wait for row ZL-5; the switch has its own scenes.
+  it("walk every row of the approved table", () => {
+    const table = readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/design.md", "utf8");
+    const rows = [...table.matchAll(/^\| ST-inbox-suggest-(\S+) \|/gm)].map(([, id]) => id!);
+    const walked = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
+    expect(rows).toHaveLength(15);
+    expect([...walked].sort(), "a row of the table is not walked").toEqual([...rows].sort());
   });
 });
