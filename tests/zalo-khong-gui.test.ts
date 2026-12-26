@@ -826,8 +826,8 @@ describe("of the doors of row ZL-5 the press of one unit alone sends", () => {
       ASK_DOORS,
       (text: string) =>
         text.replace(
-          'handler("viewConversations", query, Owner, readAsk)',
-          'handler("viewConversations", query, Owner, sendAsk as never)',
+          "readAsk(client, listingId, of, deps.replies?.())",
+          "sendAsk(client, listingId, of as never)",
         ),
       `${ASK_DOORS} sends from another door`,
     ],
