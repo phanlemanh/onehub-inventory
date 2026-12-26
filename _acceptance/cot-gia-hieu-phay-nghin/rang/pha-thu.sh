@@ -178,6 +178,9 @@ else
   red "E1d · a small closing price not held against the asking prices" "$READ" \
     'prices.find((price) => !isFarPrice(price.value, middle)) ?? asked' 'prices[0] ?? asked' \
     'a small closing price written far from the asking prices: ' "$U"
+  red "E1d · a small closing price written outside 1 to 100 billion" "$READ" \
+    'readPriceIn(raw, unit, true) ?? []' 'readPriceIn(raw, unit, false) ?? []' \
+    'a small closing price written outside 1 to 100 billion: ' "$U"
   red "E1d · every small closing price asked" "$READ" 'if (middle === null) return asked;' 'return asked;' \
     'a right closing price asked: ' "$U"
   red "E1e · the guessed unit left for the next import" "$PAST" \
@@ -243,6 +246,9 @@ else
     'a cell that is no number in full is counted' "$V"
   red "E5 · a cell asked for being far counted" "$PAST" 'if (!isAsked || !past)' 'if (cell.mark !== "ask" || !past)' \
     'a cell the remembered unit does not ask about is counted' "$V"
+  red "E5 · a closing price far from the asking prices written" "$READ" \
+    'price <= upTo && isFarPrice(price, middle)' 'price <= upTo && false' \
+    'a closing price far from the asking prices is not asked' "$V"
   red "E5 · a number with two readings counted" "$PAST" \
     'if (hasTwoReadings(raw, doubtedTo(past === "MillionPerSqm"))) return null;' '' \
     'a cell the remembered unit does not ask about is counted' "$V"

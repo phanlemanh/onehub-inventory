@@ -129,11 +129,13 @@ interface Sheet {
   prices: readonly string[];
   closing?: readonly string[];
   codes?: readonly string[];
+  /** The machine does not take the header for the asking price: the person says it is. */
+  isPricePicked?: boolean;
 }
 
-/** Opens a file of the project and goes to the preview, answering the cells given. */
-async function toPreview(sheet: Sheet, answers: Record<string, string> = {}) {
-  const { price = PRICE, prices, closing, codes } = sheet;
+/** Opens a file of the project and goes to the questions about its cells. */
+async function toQuestions(sheet: Sheet) {
+  const { price = PRICE, prices, closing, codes, isPricePicked = false } = sheet;
   const csv = [
     `${UNIT},"${price}",Diện tích,${AREA2}${closing ? `,${CLOSING}` : ""}`,
     ...prices.map(
@@ -155,7 +157,13 @@ async function toPreview(sheet: Sheet, answers: Record<string, string> = {}) {
   await press(next());
   await waitFor(() => expect(firstStep()).toBeNull());
   await pick(boxNamed(label("LivingArea")), AREA2);
+  if (isPricePicked) await pick(boxNamed(label("ListPrice")), price);
   await press(next());
+}
+
+/** The same file taken on to the preview, answering the cells given. */
+async function toPreview(sheet: Sheet, answers: Record<string, string> = {}) {
+  await toQuestions(sheet);
   for (const [cell, answer] of Object.entries(answers)) {
     const box = await waitFor(() => {
       const f = [...document.querySelectorAll("fieldset")].find((x) =>
@@ -279,6 +287,27 @@ describe("the line of a remembered unit at the preview (E5)", () => {
     });
     expect(asked(4)).toEqual({ "4.600.000": "price-unread" });
     expect(line(), "the line advises a unit the asking prices do not use").toBeNull();
+  }, 60_000);
+
+  it("a closing price far from asking prices that say their unit: its question says so, and no line counts it", async () => {
+    await toQuestions({
+      price: "Giá (đồng)",
+      isPricePicked: true,
+      prices: [...IN_FULL, "5.400.000.000"],
+      // All of the closing column is a thousand times too low: only the asking prices show it.
+      closing: ["4.600.000", "4.700.000", "4.800.000", "4.900.000", "5.100.000"],
+    });
+    const question = [...document.querySelectorAll("fieldset")].find((f) =>
+      f.textContent!.includes("4.600.000"),
+    );
+    expect(
+      question?.textContent ?? "",
+      "a closing price far from the asking prices is not asked",
+    ).toContain("Xa các giá khác");
+    await press(next());
+    await waitFor(() => expect(inPreview()).not.toBeNull());
+    expect(Object.values(asked(4))).toEqual(Array(5).fill("price-far"));
+    expect(line(), "a cell the remembered unit does not ask about is counted").toBeNull();
   }, 60_000);
 
   it("a price per square metre: every cell is asked, and the line is for the price of the home", async () => {

@@ -525,6 +525,28 @@ describe("a small closing price is held against the asking prices in full (AC-8)
         .toBe(answer);
   });
 
+  it("only from 1 to 100 billion, both ends in, though the asking prices are near", () => {
+    const outside = "a small closing price written outside 1 to 100 billion";
+    const beside2 = () => "2.000.000.000";
+    const beside60 = () => "60.000.000.000";
+    for (const [cell, answer, asking] of [
+      ["0,9", "hỏi", beside2],
+      ["1", "1ty", beside2],
+      ["900", "hỏi", beside2],
+      ["1000", "1ty", beside2],
+      ["100", "100ty", beside60],
+      ["101", "hỏi", beside60],
+      ["100000", "100ty", beside60],
+      ["100001", "hỏi", beside60],
+    ] as const)
+      expect
+        .soft(
+          closing([cell], { past: "Million" }, asking),
+          answer === "hỏi" ? `${outside}: ${cell}` : `${RIGHT}: ${cell}`,
+        )
+        .toBe(answer);
+  });
+
   it("remembered in billions, a small closing price reads as today", () => {
     for (const s of [".", "", ","]) {
       expect(closing(times(6, "4,65"), { past: "Billion" }, beside(s))).toBe(

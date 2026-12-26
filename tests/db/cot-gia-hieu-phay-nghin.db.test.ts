@@ -230,8 +230,12 @@ describe("every batch reads what the preview read (E4)", () => {
     await applyFile(e, rowsOf("TY", IN_BILLIONS));
     expect(await remembered(e)).toBe("Billion");
     const comma = (s: string) => s.replaceAll(".", ",");
+    // One asking price in four is under 100 million and asked, the other three are over it and written. None is far from
+    // the others: a batch that forgets the earlier unit writes the first one too.
+    const NEAR = ["95.000.000", "110.000.000", "120.000.000", "130.000.000"];
+    const asking = thousands.map((_, r) => comma(NEAR[r % 4]!));
     const closing = thousands.map((_, r) => comma(IN_FULL[r % 4]!));
-    const rows = rowsOf("DAI", thousands.map(comma), closing);
+    const rows = rowsOf("DAI", asking, closing);
     const run = await applyFile(e, rows);
     expect(run.batches).toBe(2);
     expect(
@@ -239,12 +243,15 @@ describe("every batch reads what the preview read (E4)", () => {
       "the import refused its own context: nothing of the earlier unit was sent",
     ).toBe(true);
     const now = await checkWritten(e, rows, run, "a later batch read another price");
-    for (const r of [0, COUNT - 1]) {
-      expect.soft(now.asking.get(rows[r]![0]!), `asked price written, row ${r + 1}`).toBeNull();
-      expect
-        .soft(now.closing.get(r), `closing price, row ${r + 1}`)
-        .toBe(Number(closing[r]!.replaceAll(",", "")));
-    }
+    // The two rows of the last batch are one of each kind: row 201 is asked, row 202 is written.
+    const prices = [null, 110_000_000, 120_000_000, 130_000_000];
+    const closed = [4_650_000_000, 4_700_000_000, 4_800_000_000, 5_300_000_000];
+    const kinds = prices.map((p) => [...now.asking.values()].filter((v) => v === p).length);
+    expect(kinds, "how many rows are asked, and written at each price").toEqual([51, 51, 50, 50]);
+    rows.forEach(([code], r) => {
+      expect.soft(now.asking.get(code!), `asking price, row ${r + 1}`).toBe(prices[r % 4]);
+      expect.soft(now.closing.get(r), `closing price, row ${r + 1}`).toBe(closed[r % 4]);
+    });
   });
 
   it("an import opened before this row keeps the reading its preview showed to its last batch", async () => {
