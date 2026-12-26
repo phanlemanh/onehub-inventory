@@ -667,7 +667,7 @@ describe("asked once more when the service takes the message", () => {
         )
       ).why;
     const states = [
-      ["bedrooms_total = coalesce(bedrooms_total, 0) + 1", "unit-changed"],
+      ["list_price = 3100000000", "unit-changed"],
       ["list_price = null", "unit-not-ready"],
       ["standard_status = 'Hold'", "unit-not-active"],
     ] as const;

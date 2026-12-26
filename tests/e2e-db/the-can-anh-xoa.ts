@@ -60,9 +60,11 @@ export async function sixPhotos(page: Page, w: Crew): Promise<Table & { contact:
   const lines = await photosIn(w, a, 5);
   const [ofB] = await photosIn(w, b, 1);
   expect([await photosOf(w, one), await photosOf(w, two)], "seen, and kept").toEqual([[], []]);
-  expect(await w.rows("select photo_id from photo_bytes"), "bytes nobody asked to keep").toEqual(
-    [],
-  );
+  // Of this brokerage alone: every scene leaves its own in the same database.
+  const bytes = await w.rows("select photo_id from photo_bytes where company_id = $1", [
+    w.companyId,
+  ]);
+  expect(bytes, "bytes nobody asked to keep").toEqual([]);
   const add = async (entry: string, listing: string) => {
     const before = (await photosOf(w, listing)).map((row) => row.id);
     const said = await puts(page, entry, listing);
