@@ -120,6 +120,11 @@ export function keepServer() {
   return {
     sent,
     listing: (id: string) => kept.get(id)!,
+    /** Someone else's change, kept by the server; this page has not read it. */
+    elsewhere: (id: string, change: ListingChange) => {
+      const next = applyChange(kept.get(id)!, change, "2026-12-26T02:00:00Z");
+      if (next.ok) kept.set(id, next.listing);
+    },
     answer: async (status = 200) => {
       const next = waiting.shift();
       expect(next, "a change is on its way").toBeTruthy();

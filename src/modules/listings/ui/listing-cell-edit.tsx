@@ -116,16 +116,14 @@ function PriceEditor({
     session.close(move);
   };
   const submit = (move?: "next") => {
-    // Nothing typed: the words are the value of when the editor opened. Should the save it stood on fail meanwhile, they
-    // are no longer what the listing holds, and no one asked to write them (row NQ-B).
-    if (!typed && read.ok) return session.close(move);
     setTried(true);
     if (!read.ok) return;
     if (priceUnchanged(previous, read.value)) return session.close(move);
     if (priceAsksAgain(previous, read.value)) return setAsking(read.value);
     save(read.value, move);
   };
-  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
+  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so. With nothing typed
+  // it only closes; Enter and Tab write then too (row 3i, Ngoài-1), so an own save that failed meanwhile goes once more.
   useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -379,8 +377,6 @@ function CustomTextEditor({
   const save = (value: string | number | boolean | null) =>
     onSave({ field: cellKeyOf(field), custom: field.code, value });
   const submit = (move?: "next") => {
-    // Nothing typed: nothing to write, as on the price's cell (row NQ-B).
-    if (!typed && read.ok) return session.close(move);
     setTried(true);
     if (!read.ok) return;
     session.close(move);
@@ -388,7 +384,8 @@ function CustomTextEditor({
     if (own && read.value === null && !attribute?.hasOwn) return;
     if (!sameCustomValue(read.value, stored)) save(read.value);
   };
-  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
+  // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so. With nothing typed
+  // it only closes; Enter and Tab write then too (row 3i, Ngoài-1), so an own save that failed meanwhile goes once more.
   useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {

@@ -356,27 +356,34 @@ describe("a box opened while a save of the same listing is on its way", () => {
     await act(async () => void fireEvent.keyDown(box(), { key: "Tab" }));
     await P.settle();
   };
+  /** A new price on its way from the record, which is left; the cell of the price open, showing it. */
+  const sentThenOpened = async () => {
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    await editRecord();
+    await P.typeIn(field("listPrice"), String(ONE));
+    await saveRecord();
+    await P.closeRecord();
+    if (P.questions().length > 0) await P.drop();
+    await openCell(PRICE);
+    return server;
+  };
   for (const [key, leave] of [
     ["Enter", enter],
     ["Tab", tab],
   ] as const) {
-    it(`the price sent from the record fails, its cell untouched, then ${key}: nothing is sent`, async () => {
-      const server = P.keepServer();
-      await P.openPage(Page as never);
-      await editRecord();
-      await P.typeIn(field("listPrice"), String(ONE));
-      await saveRecord();
-      await P.closeRecord();
-      if (P.questions().length > 0) await P.drop();
-      await openCell(PRICE);
+    // bang-hang-du-cot, Ngoài-1, and design/behaviors.md: pressing away writes nothing, Enter and Tab still write.
+    it(`the price sent from the record fails, its cell untouched, then ${key}: it is sent once more`, async () => {
+      const server = await sentThenOpened();
       await server.answer(500);
       const cellOpen = document.querySelector('[data-slot="cell-editor"]');
       await leave();
       expect(cellOpen?.isConnected, "the cell of the price stays open").toBe(false);
-      expect(server.sent, "a price nobody typed was sent again").toHaveLength(1);
-      expect(server.listing(P.HERE).listPrice).toBe(was.listPrice);
+      expect(server.sent, "one's own price, not saved, was dropped").toHaveLength(2);
+      await server.answer();
+      expect(server.listing(P.HERE).listPrice).toBe(ONE);
     });
-    it(`«Hoàn tác» of a price fails, its cell untouched, then ${key}: nothing is sent`, async () => {
+    it(`«Hoàn tác» of a price fails, its cell untouched, then ${key}: it is sent once more`, async () => {
       const server = P.keepServer();
       await P.openPage(Page as never, "");
       await openCell(PRICE);
@@ -388,10 +395,31 @@ describe("a box opened while a save of the same listing is on its way", () => {
       expect(box().value).toBe(inCell(was.listPrice!));
       await server.answer(500);
       await leave();
-      expect(server.sent, "a price nobody typed was sent again").toHaveLength(2);
-      expect(server.listing(P.HERE).listPrice).toBe(ONE);
+      expect(server.sent, "one's own undo, not saved, was dropped").toHaveLength(3);
+      await server.answer();
+      expect(server.listing(P.HERE).listPrice).toBe(was.listPrice);
+    });
+    it(`someone else's price was there first, the cell untouched, then ${key}: theirs is not written over`, async () => {
+      const server = await sentThenOpened();
+      server.elsewhere(P.HERE, { field: "listPrice", listPrice: TWO });
+      await server.answer();
+      await leave();
+      expect(server.sent, "an older price goes over theirs").toHaveLength(1);
+      expect(server.listing(P.HERE).listPrice).toBe(TWO);
     });
   }
+  it("the price sent from the record fails, its cell untouched, then pressed away: nothing is sent", async () => {
+    const server = await sentThenOpened();
+    await server.answer(500);
+    await act(async () => {
+      for (const on of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const)
+        fireEvent[on](document.body);
+      await new Promise((ok) => setTimeout(ok, 5));
+    });
+    await P.settle();
+    expect(box()).toBeNull();
+    expect(server.sent).toHaveLength(1);
+  });
 
   it("the status sheet of a phone: its list stays as pressed until the answer", async () => {
     P.phone();
