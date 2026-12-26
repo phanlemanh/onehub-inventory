@@ -148,7 +148,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
   const openings = useOpenings();
   const lost = useLostCall();
-  const press = useOwnPress();
+  const press = useOwnPress(problem !== null);
   /** The record under the panel, when there is one: told of every call it may hold, so its history reads again. */
   const record = useContext(DetailsEditContext);
   const own = useLastCalls();

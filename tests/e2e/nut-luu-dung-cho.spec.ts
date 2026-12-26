@@ -125,7 +125,11 @@ test.describe("nut-luu-dung-cho", () => {
         clear(when, leave!, pressed);
         return save!.text;
       };
-      const press = () => page.locator(`${SHEET} button`).last().click();
+      // A press right after something to read came up is not taken: this one is made after reading it.
+      const press = async () => {
+        await page.waitForTimeout(OWN_PRESS_MS + 50);
+        await page.locator(`${SHEET} button`).last().click();
+      };
 
       await look("before the first press");
       for (const [kind, isLost] of [

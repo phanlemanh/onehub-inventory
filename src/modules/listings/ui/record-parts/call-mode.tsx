@@ -204,7 +204,7 @@ export function CallMode({
   // A pick alone leaves at once, even while it is being saved: the answer then finds another call open, or none.
   const openings = useOpenings();
   const lost = useLostCall();
-  const press = useOwnPress();
+  const press = useOwnPress((problem ?? asking ?? failed) !== null);
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {

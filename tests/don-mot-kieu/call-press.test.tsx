@@ -242,6 +242,18 @@ describe("the press that brings «look first» up does not answer it", () => {
   });
 });
 
+describe("once something typed took the sentence away, the next press is a new one", () => {
+  it.each(PLACES)("%s: another price, saved at once", async (place) => {
+    await afterLost(place, "lower");
+    await point(place, 1);
+    expect(says()).toContain(LOOK);
+    await act1(() => void fireEvent.change(priceBox(), { target: { value: "2,8 tỷ" } }));
+    expect(says()).toBe("");
+    await point(place, 1);
+    expect(sent, "a press after a new price was held back").toBe(2);
+  });
+});
+
 describe("an ordinary press of Space still saves", () => {
   it.each(PLACES.flatMap((place) => [0, LONG].map((ms) => ({ place, ms }))))(
     "$place, held $ms ms, after reading",

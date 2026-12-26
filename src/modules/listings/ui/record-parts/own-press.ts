@@ -2,7 +2,14 @@
 // Row NQ-C, AC-6: the press that brings a sentence or a question up is not its answer. The second click of a double
 // click, the second tap of a double tap, Space or Enter pressed twice and Enter held down all come after it, on the
 // button still under the finger. A press counts from when it goes down: one that is held is let go long after.
-import { useMemo, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
 
 /** Longer than a double click or a double tap takes, shorter than anyone needs to read a sentence. */
 export const OWN_PRESS_MS = 600;
@@ -20,8 +27,12 @@ export interface OwnPress {
   };
 }
 
-export function useOwnPress(): OwnPress {
+/** `showing`: something to read is on screen. Gone, because the person typed or picked, the next press is a new one. */
+export function useOwnPress(showing: boolean): OwnPress {
   const at = useRef(-Infinity);
+  useEffect(() => {
+    if (!showing) at.current = -Infinity;
+  }, [showing]);
   /** When the press that is still down began: a finger's or a mouse's, and Space's. */
   const down = useRef<{ pointer?: number; space?: number }>({});
   return useMemo(() => {
