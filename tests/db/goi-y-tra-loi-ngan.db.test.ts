@@ -14,6 +14,7 @@ import {
   answers,
   coded,
   doors,
+  give,
   LATER_MS,
   OPEN,
   owner,
@@ -72,14 +73,23 @@ it("the drawer hands out beside the replies what the inbox does, to whoever keep
 
   const keeper = await inDrawer(w, "LA", a.unit.id);
   expect(keeper, "the drawer differs from the inbox: LA").toEqual(await inInbox(w, "LA", a.id));
-  // The scene has something of each, so that equal does not mean empty.
+  // The scene has something in it, so that equal does not mean empty.
   expect(keeper.recorded.map((line) => line.listingId)).toEqual([a.unit.id]);
-  expect(keeper.unkept.map((unit) => unit.listingId)).toEqual([nobodys.id]);
   expect(keeper.keptUnits.find((unit) => unit.listingId === a.unit.id)?.keeper).toBe("me");
 
   // X keeps another unit of the same owner, and reads the conversation from the row of that one.
   const other = await inDrawer(w, "X", ofX.id);
   expect(other, "the drawer differs from the inbox: X").toEqual(await inInbox(w, "X", a.id));
+  // Only whoever the conversation is given to is told of the unit nobody keeps (row ZL-3).
+  expect(other.unkept).toEqual([]);
+  await give(w, a.talk, "X");
+  const given = await inDrawer(w, "X", ofX.id);
+  expect(given, "the drawer differs from the inbox: X, given it").toEqual(
+    await inInbox(w, "X", a.id),
+  );
+  expect(given.unkept, "the drawer is silent about a unit nobody keeps").toEqual([
+    { listingId: nobodys.id, unitCode: nobodys.code, way: "claim" },
+  ]);
 
   // The unit of LA opens no drawer to X, nor does any to whoever has no Today.
   for (const [who, listing] of [
