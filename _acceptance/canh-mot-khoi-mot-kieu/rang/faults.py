@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Row NQ-B, AC-11: puts back, one at a time, each fault the owner chose to repair, and shows that a named case turns red
 with its own sentence. Run at the root of a clean copy that nobody else works in: it edits a file, runs one test file for
-the cases named, and puts the file back.
+the cases named, and puts the file back. A fault two guards hold is put back in several places at once.
 
     python3 -I _acceptance/canh-mot-khoi-mot-kieu/rang/faults.py [--fit] [part of a name]
 
@@ -181,8 +181,14 @@ FAULTS = [
     ("press · a submit button is sent by the browser all the same", PRESS, "          e.preventDefault();\n        },\n      },", "        },\n      },",
      T + "press.test.tsx", "taking a member out", "double click"),
     ("mouse · an erase takes the second press", ERASE, "      irreversible={`${seen.id}:${seen.version}`}\n", "", MOUSE, "", "nobody had read about"),
-    ("mouse · the next person has no pause of their own", ERASE, "irreversible={`${seen.id}:${seen.version}`}", 'irreversible="erase"',
-     MOUSE, "", "erased the next person too"),
+    # Two things hold this one: each person has a box of their own (key), and the pause names the person. So the fault keeps
+    # one box that goes on to the next person, and drops the name. Taking the key alone leaves the old person in the box.
+    ("mouse · the next person has no pause of their own", [
+        (CONTACTS, "          key={erasing.row.id}\n          words={eraseWords}\n", "          words={eraseWords}\n"),
+        (ERASE, "  const [seen, setSeen] = useState(row);\n",
+         "  const [held, setSeen] = useState(row);\n  const seen = held.id === row.id ? held : row;\n"),
+        (ERASE, "irreversible={`${seen.id}:${seen.version}`}", 'irreversible="erase"'),
+    ], None, None, MOUSE, "", "erased the next person too"),
 ]
 
 
@@ -197,16 +203,42 @@ def run(test: str, cases: str) -> str:
     return done.stdout + done.stderr
 
 
+def edits(fault: tuple) -> list:
+    """The (file, old, new) of a fault: one, or a list of them in place of its file when it takes several to put it back."""
+    return fault[1] if isinstance(fault[1], list) else [fault[1:4]]
+
+
+def broken(fault: tuple) -> dict[str, tuple[str, str]]:
+    """Each file of a fault, as it is and with the fault put back. Raises ValueError where the code no longer fits."""
+    texts: dict[str, tuple[str, str]] = {}
+    for file, old, new in edits(fault):
+        if file not in texts:
+            with open(file, encoding="utf-8") as f:
+                texts[file] = (text := f.read(), text)
+        was, now = texts[file]
+        if old not in now or old == new:
+            raise ValueError(file)
+        texts[file] = (was, now.replace(old, new))
+    return texts
+
+
 def unfit(faults: list) -> list[str]:
     """What keeps a fault from being put back: the words it replaces are not in the code, or its test file is not there."""
     found = []
-    for name, file, old, new, test, _cases, _said in faults:
-        with open(file, encoding="utf-8") as f:
-            if old not in f.read():
-                found.append(f"NOFIT | {name} | {file}")
-        if old == new or not os.path.isfile(test):
-            found.append(f"NOFIT | {name} | {test}")
+    for fault in faults:
+        try:
+            broken(fault)
+        except ValueError as e:
+            found.append(f"NOFIT | {fault[0]} | {e}")
+        if not os.path.isfile(fault[4]):
+            found.append(f"NOFIT | {fault[0]} | {fault[4]}")
     return found
+
+
+def write(texts: dict[str, str]) -> None:
+    for file, text in texts.items():
+        with open(file, "w", encoding="utf-8") as f:
+            f.write(text)
 
 
 def main() -> int:
@@ -218,20 +250,18 @@ def main() -> int:
     if wrong or "--fit" in sys.argv:
         return 2 if wrong else 0
     missed = 0
-    for name, file, old, new, test, cases, said in faults:
+    for fault in faults:
+        name, test, cases, said = fault[0], *fault[4:]
         if test == MOUSE and not os.environ.get("DB_PORT"):
             print(f"SKIP | {name} | needs this lane's Postgres: set DB_LANE and DB_PORT", flush=True)
             missed += bool(wanted)
             continue
-        with open(file, encoding="utf-8") as f:
-            text = f.read()
+        texts = broken(fault)
         try:
-            with open(file, "w", encoding="utf-8") as f:
-                f.write(text.replace(old, new))
+            write({file: now for file, (_, now) in texts.items()})
             out = run(test, cases)
         finally:
-            with open(file, "w", encoding="utf-8") as f:
-                f.write(text)
+            write({file: was for file, (was, _) in texts.items()})
         red = re.findall(r"^\s*(?:Assertion|Type|Reference|Syntax)?Error: .*$", out, re.M)
         pinned = [r.strip() for r in red if (test == MOUSE or "AssertionError" in r) and said in r]
         count = re.search(r"^\s*(?:Tests .*|\d+ failed)", out, re.M)
