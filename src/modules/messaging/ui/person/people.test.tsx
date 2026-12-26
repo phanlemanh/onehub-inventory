@@ -568,28 +568,36 @@ describe("the owner part", () => {
     expect(line().textContent).toContain(INVITE);
   });
 
-  it("another number written for an owner: who the old one belonged to goes with it, and nobody is looked up", async () => {
-    const x = { ...owner("x"), contactVersion: 1, inCharge: true };
-    answers["GET /relations/x"] = { offer: OFFER, relation: view() };
-    await show({ x: NEVER }, [x]);
-    await menuOf(line());
-    fireEvent.click(screen.getByRole("menuitem", { name: LOOK }));
-    await pass(500);
-    expect(line().textContent).toContain("[Tên] Z");
-    answers["GET /relations/x"] = { offer: OFFER, relation: NEVER };
-    door.calls.length = 0;
-    expect(await menuOf(line())).toContain(WORDS.edit);
-    fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit }));
-    await pass(500);
-    fireEvent.change(screen.getByDisplayValue("0900 000 001"), {
-      target: { value: "0900 000 099" },
-    });
-    await press(OWNER_COPY.save);
-    await pass(500);
-    expect(line().textContent, "the old number's person").not.toContain("[Tên] Z");
-    expect(within(line()).queryByRole("button", { name: INVITE })).toBeNull();
-    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/x"]);
-  });
+  it.each([
+    ["another number", "0900 000 099"],
+    // The page holds the last three digits alone: here it cannot see for itself that the number is another.
+    ["another number that ends in the same three", "0000 000 001"],
+  ])(
+    "%s written for an owner: who the old one belonged to goes with it, and nobody is looked up",
+    async (_what, number) => {
+      const x = { ...owner("x"), contactVersion: 1, inCharge: true };
+      answers["GET /relations/x"] = { offer: OFFER, relation: view() };
+      await show({ x: NEVER }, [x]);
+      await menuOf(line());
+      fireEvent.click(screen.getByRole("menuitem", { name: LOOK }));
+      await pass(500);
+      expect(line().textContent).toContain("[Tên] Z");
+      await press(INVITE, line());
+      write("Lời cho người cũ");
+      answers["GET /relations/x"] = { offer: OFFER, relation: NEVER };
+      door.calls.length = 0;
+      expect(await menuOf(line())).toContain(WORDS.edit);
+      fireEvent.click(screen.getByRole("menuitem", { name: WORDS.edit }));
+      await pass(500);
+      fireEvent.change(screen.getByDisplayValue("0900 000 001"), { target: { value: number } });
+      await press(OWNER_COPY.save);
+      await pass(500);
+      expect(line().textContent, "the old number's person").not.toContain("[Tên] Z");
+      expect(box(), "a greeting to the old number").toBeNull();
+      expect(within(line()).queryByRole("button", { name: INVITE })).toBeNull();
+      expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/x"]);
+    },
+  );
 
   // AC-2: what is known of the old number's person never stands under the new number, however the change came to be seen.
   describe("the number was changed while the record was closed", () => {

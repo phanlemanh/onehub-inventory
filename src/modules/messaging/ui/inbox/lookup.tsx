@@ -9,6 +9,7 @@ import { TouchTarget } from "@/components/candidate/touch-target";
 import { Button } from "@/components/ui/button";
 
 import type { InboxView } from "../../conversation";
+import { isGone } from "../person/use-people";
 import { INBOX_COPY, lookupSentence, phoneTurn } from "./copy";
 import type { Lookup } from "./use-inbox";
 
@@ -28,13 +29,11 @@ export function useLookups(
   const [read, setRead] = useState(owners);
   if (owners && owners !== read) {
     setRead(owners);
-    const was = new Map(read?.map((o) => [o.contactId, o.relation?.known]));
-    const gone = owners.filter(({ contactId, relation }) => {
-      const before = was.get(contactId);
-      return (
-        before && before !== "never" && relation?.known === "never" && !searches[contactId]?.busy
-      );
-    });
+    const was = new Map(read?.map((o) => [o.contactId, o.relation]));
+    const gone = owners.filter(
+      ({ contactId, relation }) =>
+        isGone(was.get(contactId), relation) && !searches[contactId]?.busy,
+    );
     if (gone.some((o) => searches[o.contactId])) {
       const ids = new Set(gone.map((o) => o.contactId));
       setSearches(Object.fromEntries(Object.entries(searches).filter(([id]) => !ids.has(id))));

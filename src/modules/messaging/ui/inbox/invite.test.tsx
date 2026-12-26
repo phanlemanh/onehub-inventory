@@ -247,12 +247,12 @@ describe("in the row of the list", () => {
     });
   });
 
-  it.each<[string, RelationView]>([
-    ["nobody was found", { ...NEVER, known: "not-found" }],
-    ["somebody was known by their first number", view()],
+  it.each<[string, RelationView, RelationView]>([
+    ["nobody was found", { ...NEVER, known: "not-found" }, NEVER],
+    ["somebody was known by their first number", view(), { ...NEVER, known: "number-changed" }],
   ])(
     "%s, then the number changed: what the lookup came to goes with it",
-    async (_what, relation) => {
+    async (_what, relation, now) => {
       const twice = { phones: 2, found: relation.known === "person" };
       answers["GET /inbox"] = list(relation, { held: true }, twice);
       answers["POST /find"] = PLACED;
@@ -264,7 +264,7 @@ describe("in the row of the list", () => {
       expect(rowText()).toContain("Số này không có");
       await again();
       expect(rowText(), "it stays while the number does").toContain("Số này không có");
-      answers["GET /inbox"] = list(NEVER, { held: true }, { phones: 2 });
+      answers["GET /inbox"] = list(now, { held: true }, { phones: 2 });
       await again();
       expect(rowText(), "the old number's answer").not.toContain("Số này không có");
       expect(buttons(), "the new number can be looked up").toContain(LOOK);

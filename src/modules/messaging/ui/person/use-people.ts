@@ -70,6 +70,9 @@ type State = {
 const SIGNED_OUT: End = { said: lookupSentence("signed-out")!, out: true };
 /** Nobody is known behind the number there is now. */
 const LOST = new Set<RelationView["known"]>(["never", "number-changed"]);
+/** Somebody or something was known, and nothing is now: the number it was known of is gone. */
+export const isGone = (was: RelationView | undefined, is: RelationView | undefined): boolean =>
+  was !== undefined && is !== undefined && !LOST.has(was.known) && LOST.has(is.known);
 const NEVER: RelationView = { known: "never", relation: "unknown", missed: false, talked: false };
 const without = <T>(all: Record<string, T>, key: string) =>
   Object.fromEntries(Object.entries(all).filter(([k]) => k !== key));
@@ -206,14 +209,11 @@ export class People {
       (id) => relations && id in relations && !this.drawnAs.get(id)?.withPage,
     );
     for (const id of edited) relations![id] = this.state.relations?.[id] ?? NEVER;
-    // A name, or a word of a lookup, is of the person it was said of. While one is looked up nothing is said yet.
-    const spots = Object.fromEntries(
-      Object.entries(this.state.spots).filter(([id, spot]) => {
-        const [was, is] = [this.state.relations?.[id], relations?.[id]];
-        return spot.looking || !was || !is || !LOST.has(is.known) || LOST.has(was.known);
-      }),
-    );
-    this.put({ offer: people?.offer ?? null, relations: relations ?? null, spots });
+    const { relations: before, spots, boxes } = this.state;
+    this.put({ offer: people?.offer ?? null, relations: relations ?? null });
+    // A name, a word of a lookup and a greeting are of the person they were said of.
+    for (const id of new Set([...Object.keys(spots), ...Object.keys(boxes)]))
+      if (isGone(before?.[id], relations?.[id])) this.leave(id);
     for (const id of edited) void this.read(id);
   };
 
@@ -270,9 +270,12 @@ export class People {
     // Nothing is known of them, and no answer is on its way that would speak of the number before.
     if (!this.state.relations?.[contactId] && !this.asking.get(contactId)) return;
     this.edits.set(contactId, (this.edits.get(contactId) ?? 0) + 1);
+    const was = this.state.relations?.[contactId];
     if (renumbered) this.forget(contactId);
     void this.read(contactId).then((said) => {
       if (!said) this.forget(contactId);
+      // The page sees the last three digits alone: another number may end in the same, and only our own server knows.
+      else if (isGone(was, this.state.relations?.[contactId])) this.leave(contactId);
     });
   };
   private forget(contactId: string) {
