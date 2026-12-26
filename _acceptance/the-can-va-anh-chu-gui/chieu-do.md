@@ -129,6 +129,9 @@
 | E2 | thêm | a browser that keeps nothing stops the message | «the message was stopped» | `src/modules/messaging/ui/inbox/kept-press.test.ts` |
 | E2 | thêm | the press of somebody else is said | «the press of somebody else is said» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | no press is said to anybody | «a lost press is not found again» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E2 | thêm | a message seen in the conversation is let go only at the next reading | «nothing went, and the box looks as if it had» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | words whose answer was lost are not said again | «nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | the card of somebody else counts as the lost one | «the card of somebody else counts as the lost one» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | the screen without a session says nothing of a lost card | «signed out, and nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E8 | thêm | the end of the session reads as photos that cannot be read | «nothing says to sign in again» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | after a lost erase the end of the session says that nothing was erased | «says that nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |

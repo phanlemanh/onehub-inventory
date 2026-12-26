@@ -35,9 +35,9 @@ const wordsOf = (said: string) => said.split("\0")[0];
 
 /**
  * `going`: its answer is still waited for. `card`: it carried the card of a unit. `read`: the person was told that nobody knows
- * what became of it, or can see for themself.
+ * what became of it. `there`: it stands in the conversation.
  */
-type Press = { id: string; going: boolean; card: boolean; read?: boolean };
+type Press = { id: string; going: boolean; card: boolean; read?: boolean; there?: boolean };
 
 let made = 0;
 export class Drafts {
@@ -74,6 +74,7 @@ export class Drafts {
     else this.texts.delete(key);
     // An emptied box begins another message, even with the same words. Until then the same words are the same message.
     if (!text && !this.cards.has(key)) this.forget(key);
+    this.letGo(key);
     this.changed();
   };
   cardOf = (conversationId: string) => this.cards.get(boxOf(conversationId, "reply")) ?? null;
@@ -82,12 +83,15 @@ export class Drafts {
     if (card) this.cards.set(key, card);
     else this.cards.delete(key);
     if (!card && !this.texts.has(key)) this.forget(key);
+    this.letGo(key);
     this.changed();
   }
   /** What was read may not stay; the words beside it do. */
   dropCards() {
-    for (const key of this.cards.keys()) if (!this.texts.has(key)) this.forget(key);
+    const keys = [...this.cards.keys()];
+    for (const key of keys) if (!this.texts.has(key)) this.forget(key);
     this.cards.clear();
+    keys.forEach((key) => this.letGo(key));
     this.changed();
   }
   /**
@@ -104,35 +108,46 @@ export class Drafts {
     presses.delete(said);
     if (press) forgetPresses(new Set([press.id]));
   }
-  private lostCards = (key: string) =>
-    [...(this.presses.get(key) ?? [])].filter(([, press]) => press.card && !press.going);
+  /** The box changed: what stood in it is in the conversation already, so the same again is another message. */
+  private letGo(key: string) {
+    const presses = this.presses.get(key);
+    presses?.forEach(
+      (press, said) =>
+        press.there && !press.going && said !== this.holds(key) && this.over(presses, said),
+    );
+  }
+  /** What nobody knows of, and the person was not told yet. */
+  private lost = (key: string) =>
+    [...(this.presses.get(key) ?? [])].filter(
+      ([, press]) => !press.going && !press.read && !press.there,
+    );
   /** What the box holds, as a press of it would say it. */
   private holds = (key: string) => saidWith(this.read(key).trim(), this.cards.get(key));
   /**
-   * A message with a card was pressed in this conversation, and nobody knows what became of it. «same»: it is what the box holds, so
-   * pressing again is safe; «other»: the box holds something else.
+   * An answer was pressed in this conversation, and nobody knows what became of it. «same»: it is what the box holds, so pressing
+   * again is safe; «other»: the box holds something else, and it carried a card.
    */
-  lostCard = (conversationId: string): "same" | "other" | null => {
+  lostPress = (conversationId: string): "same" | "other" | null => {
     const key = boxOf(conversationId, "reply");
-    const lost = this.lostCards(key).filter(([, press]) => !press.read);
-    if (lost.length === 0) return null;
-    return lost.some(([said]) => said === this.holds(key)) ? "same" : "other";
+    const lost = this.lost(key);
+    if (lost.some(([said]) => said === this.holds(key))) return "same";
+    return lost.some(([, press]) => press.card) ? "other" : null;
   };
   /** The same of any conversation whose words do not say it themselves. */
   anyLostCard = () =>
     [...this.presses.keys()].some(
       (key) =>
         !(this.texts.has(key) && this.unsure(key)) &&
-        this.lostCards(key).some(([, press]) => !press.read),
+        this.lost(key).some(([, press]) => press.card),
     );
   /** Another message went from this box: the person read what was said of the one before. */
   readLost(conversationId: string) {
-    for (const [, press] of this.lostCards(boxOf(conversationId, "reply"))) press.read = true;
+    for (const [, press] of this.lost(boxOf(conversationId, "reply"))) press.read = true;
     this.changed();
   }
   /**
    * What was read of a conversation: a press that was lost is there after all, and the same again is another message. While its box
-   * still holds it, pressing again must stay the same one.
+   * still holds it, pressing again stays the same one; `letGo` ends that as soon as the box changes.
    */
   seen(entries: readonly EntryView[]) {
     const there = new Set(entries.flatMap((entry) => ("press" in entry && entry.press) || []));
@@ -143,8 +158,8 @@ export class Drafts {
         if (!there.has(press.id)) continue;
         if (press.going || said === this.holds(key)) {
           there.delete(press.id);
-          if (press.going || press.read) continue;
-          press.read = true;
+          if (press.going || press.there) continue;
+          press.there = true;
           changed = true;
         } else {
           presses.delete(said);
@@ -190,8 +205,8 @@ export class Drafts {
   /** With the card or without it: it is the words that may be there already. */
   private unsure = (key: string) => {
     const now = this.read(key);
-    return [...(this.presses.get(key)?.keys() ?? [])].some((said) =>
-      [now, now.trim()].includes(wordsOf(said)!),
+    return [...(this.presses.get(key) ?? [])].some(
+      ([said, press]) => !press.there && [now, now.trim()].includes(wordsOf(said)!),
     );
   };
   /** The words went, or were dropped. */
@@ -258,10 +273,10 @@ export function useLeftDrafts() {
   return drafts.left();
 }
 
-/** Whether a message with a card was lost here, for the box; and in any conversation, for the screen that has none any more. */
-export function useLostCard(conversationId: string) {
+/** Whether an answer was lost here, for the box; and one with a card in any conversation, for the screen that has none any more. */
+export function useLostPress(conversationId: string) {
   const drafts = useDrafts();
-  const read = () => drafts.lostCard(conversationId);
+  const read = () => drafts.lostPress(conversationId);
   return useSyncExternalStore(drafts.subscribe, read, read);
 }
 export function useAnyLostCard() {

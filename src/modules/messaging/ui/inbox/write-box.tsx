@@ -20,7 +20,7 @@ import { withCard } from "@/modules/sharing";
 import { LIMITS } from "../../service-protocol";
 import { CARD_WORDS, goneSentence, goneWhy, reasonOf } from "./card-copy";
 import { inTalkWith, INBOX_COPY, placeholder, sentFrom, unsureSentence } from "./copy";
-import { useCard, useDraft, useDrafts, useLostCard, type Pane } from "./drafts";
+import { useCard, useDraft, useDrafts, useLostPress, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
 import { AttachUnit, CardOnBox, type CardUnit, type ChosenCard } from "./unit-card";
 import type { Done } from "./use-inbox";
@@ -80,7 +80,7 @@ export function WriteBox({
   const locked = blocked && !note;
 
   const card = note ? null : chosen;
-  const lost = useLostCard(conversationId);
+  const lost = useLostPress(conversationId);
   /** Said for as long as nobody knows, also when the person comes back to the conversation. */
   const unsure =
     note || locked || !lost ? undefined : lost === "same" ? INBOX_COPY.unsure : CARD_WORDS.lost;

@@ -1276,6 +1276,41 @@ export const BREAKS = [
   },
   {
     of: "E2",
+    name: "a message seen in the conversation is let go only at the next reading",
+    want: "nothing went, and the box looks as if it had",
+    edits: [
+      [`${UI}/drafts.tsx`, "press.there && !press.going && said !== this.holds(key)", "false"],
+    ],
+    check: [CARD_LOST, "they drop its card and choose it again at once"],
+  },
+  {
+    of: "E2",
+    name: "words whose answer was lost are not said again",
+    want: "nothing says that it may have gone",
+    edits: [
+      [
+        `${UI}/drafts.tsx`,
+        "if (lost.some(([said]) => said === this.holds(key)))",
+        "if (lost.some(([said, press]) => press.card && said === this.holds(key)))",
+      ],
+    ],
+    check: [CARD_LOST, "it is said again"],
+  },
+  {
+    of: "E2",
+    name: "the card of somebody else counts as the lost one",
+    want: "the card of somebody else counts as the lost one",
+    edits: [
+      [
+        `${UI}/drafts.tsx`,
+        "if (!there.has(press.id)) continue;",
+        "if (!there.has(press.id) && !(press.card && entries.some((e) => e.seq > 1))) continue;",
+      ],
+    ],
+    check: [CARD_LOST, "somebody else sends the same card after it"],
+  },
+  {
+    of: "E2",
     name: "the screen without a session says nothing of a lost card",
     want: "signed out, and nothing says that it may have gone",
     edits: [[`${UI}/inbox-screen.tsx`, "{lost ? <p", "{!lost ? <p"]],

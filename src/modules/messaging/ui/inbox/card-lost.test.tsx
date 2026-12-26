@@ -284,6 +284,69 @@ it("a card sent before by somebody is not the one that was lost", async () => {
   expect(await lose()).toBe(id);
 });
 
+it("somebody else sends the same card after it: the lost one is still lost, and still the same message", async () => {
+  render(shell());
+  await pass();
+  await attach();
+  const id = await lose();
+  await press(CARD_WORDS.drop);
+  answers["GET /inbox/a"] = talk("a", [
+    came,
+    { ...went(2, "[Thẻ 1 d]", ""), press: undefined } as unknown as EntryView,
+    went(3, "[Thẻ 1 d]", "a-press-of-mine-before"),
+  ]);
+  await pass(3_000);
+  expect(text(), "the card of somebody else counts as the lost one").toContain(CARD_WORDS.lost);
+  await attach();
+  expect(await lose()).toBe(id);
+});
+
+it("it stands in the conversation, they drop its card and choose it again at once: that is another message", async () => {
+  render(shell());
+  await pass();
+  await attach();
+  const id = await lose();
+  answers["GET /inbox/a"] = talk("a", [came, went(2, "[Thẻ 1 d]", id)]);
+  await pass(3_000);
+  // Nothing is read again between the two: the screen must not wait for that.
+  answers["GET /inbox/a"] = "broken";
+  await press(CARD_WORDS.drop);
+  await attach();
+  expect(await lose(), "nothing went, and the box looks as if it had").not.toBe(id);
+});
+
+describe("words alone, whose answer was lost", () => {
+  const lost = async () => {
+    render(shell());
+    await pass();
+    write("Vâng ạ");
+    return lose();
+  };
+  const back = async () => {
+    await goTo("/inbox/b");
+    expect(text(), "said of somebody else").not.toContain("Chưa rõ");
+    await goTo("/inbox/a");
+  };
+  it("they looked at another conversation and came back: it is said again", async () => {
+    const id = await lost();
+    await back();
+    expect(box().value).toBe("Vâng ạ");
+    expect(text(), "nothing says that it may have gone").toContain(INBOX_COPY.unsure);
+    expect(await lose()).toBe(id);
+  });
+  it("it is said of these words alone, and no more once they are in the conversation", async () => {
+    const id = await lost();
+    write("Vâng ạ, mai nhé");
+    expect(text(), "said of other words").not.toContain("Chưa rõ");
+    write("Vâng ạ");
+    expect(text()).toContain(INBOX_COPY.unsure);
+    await back();
+    answers["GET /inbox/a"] = talk("a", [came, went(2, "Vâng ạ", id)]);
+    await pass(3_000);
+    expect(text(), "it stands in the conversation").not.toContain("Chưa rõ");
+  });
+});
+
 it("another message went after it: it was read by then, and is not said for ever", async () => {
   render(shell());
   await pass();
