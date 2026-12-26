@@ -66,6 +66,27 @@ export const BREAKS = [
   },
   {
     of: "E1",
+    name: "what a lookup came to outlives an edit of the owner",
+    want: "what an old number came to stands under a new one",
+    edits: [[`${UI}/lookup.tsx`, "if (version === undefined || kept.version", "if (true || kept.version"]],
+    check: [`${UI}/conversation-list.test.tsx`, "the second number of somebody found already"],
+  },
+  {
+    of: "E1",
+    name: "the list tells an edit to somebody who may not look the owner up",
+    want: "told of an edit without the right to look up",
+    edits: [["src/modules/messaging/conversation-store.ts", "...(state.lookup && { version }),", "version,"]],
+    check: ["tests/db/giao-man.db.test.ts", "gives no lookup: the owner is listed"],
+  },
+  {
+    of: "E1",
+    name: "the conversation tells an edit to somebody who may not look the owner up",
+    want: "learns that the owner was edited",
+    edits: [["src/modules/messaging/conversation-store.ts", "  if (!(await mayLookUp(client, contactId))) return null;\n  const [owner]", "  const [owner]"]],
+    check: ["tests/db/giao-man.db.test.ts", "another version after every edit of the owner"],
+  },
+  {
+    of: "E1",
     name: "«Chưa giao» asks for an empty assignment",
     want: "a conversation with its keeper stands in unassigned",
     edits: [

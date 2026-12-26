@@ -619,7 +619,7 @@ const FINDS = INBOX_COPY.find;
 const LOCKED = { block: "number-changed", closed: "number-changed" } as const;
 
 it("a team lead who keeps no unit of the owner looks them up again from the conversation", async () => {
-  answers["GET /inbox/a"] = talk("a", [D], { ...LOCKED, find: { phones: 2 } });
+  answers["GET /inbox/a"] = talk("a", [D], { ...LOCKED, find: { phones: 2, version: 1 } });
   answers["POST /find"] = { found: true };
   await open("/inbox/a?conversation=t-a", "TeamLead", "g");
   expect(text()).toContain(`Số của chủ nhà đã đổi. Tìm lại trên ${ZALO} trước khi gửi.`);
@@ -635,7 +635,14 @@ it.each([
 ] as const)(
   "the person found belongs to another contact: a %s reads what they can do",
   async (role, says) => {
-    const owner = { contactId: "v", name: "[Tên] V", units: [], phones: 1, found: false };
+    const owner = {
+      contactId: "v",
+      name: "[Tên] V",
+      units: [],
+      phones: 1,
+      version: 1,
+      found: false,
+    };
     answers["GET /inbox"] = list(ROWS, { owners: [owner] });
     answers["POST /find"] = { taskId: "t1" };
     answers["GET /tasks/t1"] = { state: "done", why: "attached" };
@@ -647,8 +654,24 @@ it.each([
   },
 );
 
+it("the number changes once more after nobody was found: the conversation says nothing of the old one", async () => {
+  const waits = (version: number) => talk("a", [D], { ...LOCKED, find: { phones: 1, version } });
+  answers["GET /inbox/a"] = waits(2);
+  answers["POST /find"] = { taskId: "t1" };
+  answers["GET /tasks/t1"] = { state: "done", why: "not-found" };
+  await open("/inbox/a?conversation=t-a", "TeamLead", "g");
+  await press(FINDS);
+  await pass(2_000);
+  const said = lookupSentence("not-found")!;
+  expect(text()).toContain(said);
+  answers["GET /inbox/a"] = waits(3);
+  await pass(15_000);
+  expect(text(), "what an old number came to stands under a new one").not.toContain(said);
+  expect(screen.getByRole("button", { name: FINDS })).toBeTruthy();
+});
+
 it("a lookup needs a number: a team lead is told when the owner has none", async () => {
-  answers["GET /inbox/a"] = talk("a", [D], { ...LOCKED, find: { phones: 0 } });
+  answers["GET /inbox/a"] = talk("a", [D], { ...LOCKED, find: { phones: 0, version: 1 } });
   await open("/inbox/a?conversation=t-a", "TeamLead", "g");
   expect(screen.queryByRole("button", { name: FINDS })).toBeNull();
   expect(text()).toContain(INBOX_COPY.noPhone);
@@ -844,6 +867,7 @@ it("a lookup that comes to somebody else says so in the words for a number they 
 it.each([
   ["attached", "here", `Số này trên ${ZALO} là của người khác, nên chưa gắn.`, false],
   ["not-found", "here", lookupSentence("not-found")!, true],
+  ["not-found", "here, and the answer was lost", lookupSentence("not-found")!, true],
   ["attached", "by somebody else", `Số này trên ${ZALO} là của người khác, nên chưa gắn.`, true],
 ])(
   "%s, then the number is corrected %s: nothing is said of the number before",
@@ -862,22 +886,26 @@ it.each([
     await press(FINDS);
     await pass(2_000);
     expect(text()).toContain(said);
-    if (by === "here") {
+    const isHere = by !== "by somebody else";
+    if (isHere) {
       await press(CORRECT);
       fireEvent.change(screen.getByRole("textbox", { name: LABELS.ContactPhones.pref }), {
         target: { value: "0900000002" },
       });
       answers["PATCH /conversations/t-x/contact"] = { saved: true };
+      if (by !== "here") down.add("PATCH /conversations/t-x/contact");
     }
     answers["GET /conversations/t-x"] = unknown({ ...asked, correctable: true });
-    if (by === "here")
+    if (isHere)
       await act(
         async () => void fireEvent.submit(screen.getByRole("dialog").querySelector("form")!),
       );
     await pass(3_000);
-    expect(calls.some((c) => c.method === "PATCH")).toBe(by === "here");
+    expect(calls.some((c) => c.method === "PATCH")).toBe(isHere);
     expect(text()).not.toContain(said);
-    expect(button(FINDS)).toBeTruthy();
+    // The dialog of an answer that was lost stays up, over the button.
+    expect(screen.queryByRole("dialog") !== null).toBe(isHere && by !== "here");
+    expect(screen.getByRole("button", { name: FINDS, hidden: true })).toBeTruthy();
   },
 );
 

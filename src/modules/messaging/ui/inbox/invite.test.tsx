@@ -63,6 +63,7 @@ const owner = (relation: RelationView | undefined, more = {}): InboxView["owners
   name: "[Tên] A",
   units: ["S2 03.11"],
   phones: 1,
+  version: 1,
   found: relation?.known === "person",
   ...(relation && { relation }),
   ...more,

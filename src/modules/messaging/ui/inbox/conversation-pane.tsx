@@ -350,7 +350,8 @@ function Foot({
   const phones = lock ? 1 : (view.find?.phones ?? 0);
   const numbers = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
   const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
-  const search = lookups.of(lock ? view.id : (view.contactId ?? view.id));
+  const search =
+    lock || !view.contactId ? lookups.of(view.id) : lookups.of(view.contactId, view.find?.version);
   const offered = findable && !noFind && phones > 0;
   /** The person's own words are the last ones: show them. */
   const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
@@ -368,9 +369,9 @@ function Foot({
               <FindButton
                 search={search}
                 onFind={() =>
-                  void (lock || !view.contactId
+                  void (lock || !view.contactId || !view.find
                     ? lookups.lookUpHere(view.id)
-                    : lookups.lookUp(view.contactId, phones))
+                    : lookups.lookUp(view.contactId, phones, view.find.version))
                 }
               />
             ) : lock?.call === "mine" ? (

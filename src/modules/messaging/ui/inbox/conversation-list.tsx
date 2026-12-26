@@ -202,11 +202,11 @@ export function ConversationList({
                 <OwnerRow
                   key={owner.contactId}
                   owner={owner}
-                  search={lookups.of(owner.contactId)}
+                  search={lookups.of(owner.contactId, owner.version)}
                   canFind={!noFind}
                   talking={talking}
                   more={mayBeHeld(inbox, owner)}
-                  onFind={() => void lookups.lookUp(owner.contactId, owner.phones)}
+                  onFind={() => void lookups.lookUp(owner.contactId, owner.phones, owner.version)}
                   onInvite={(id) => onOpen({ contactId: owner.contactId, id })}
                 />
               ))}

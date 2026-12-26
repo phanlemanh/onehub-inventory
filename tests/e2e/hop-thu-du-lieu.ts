@@ -168,8 +168,15 @@ export function said(change: (all: Said) => void = () => {}): Said {
       dayHasRoom: true,
       conversations,
       owners: [
-        ...conversations.map((c) => ({ ...c, phones: 1, found: true })),
-        { contactId: "v", name: "[Tên] Vân", units: ["S2 07.02"], phones: 2, found: false },
+        ...conversations.map((c) => ({ ...c, phones: 1, version: 1, found: true })),
+        {
+          contactId: "v",
+          name: "[Tên] Vân",
+          units: ["S2 07.02"],
+          phones: 2,
+          version: 1,
+          found: false,
+        },
       ],
     },
     talks,

@@ -114,6 +114,11 @@ export type InboxView = {
     name: string;
     units: string[];
     phones: number;
+    /**
+     * Another one: their numbers may have changed, and what a lookup came to before is not about them (row ZL-3). Only for whoever
+     * may look an owner up.
+     */
+    version?: number;
     found: boolean;
     /** What is known of them on the network, while no conversation of theirs has a message (row ZL-4). */
     relation?: RelationView;
@@ -140,7 +145,7 @@ export type ConversationView = Omit<ConversationRow, "last" | "lastAt" | "givenB
    * With a block that a new lookup ends: this person may look the owner up, by one of this many numbers. Absent, somebody else has
    * to: to see an owner's numbers is another right than to look them up.
    */
-  find?: { phones: number };
+  find?: { phones: number; version: number };
   /** The oldest first. */
   entries: EntryView[];
   more: boolean;

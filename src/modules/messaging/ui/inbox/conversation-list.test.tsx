@@ -30,6 +30,7 @@ const owner = (id: string, more: Partial<InboxView["owners"][number]> = {}) => (
   name: `[Tên] ${id}`,
   units: ["S2 03.11"],
   phones: 1,
+  version: 1,
   found: false,
   ...more,
 });
@@ -298,6 +299,55 @@ it("a search says it when everybody could not be read, beside whom it did find (
   rerender(<Listed view={inbox({ owners: own, everyOwner: "unread" })} />);
   expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
   expect(text(), "part of the answer passes for all of it").toContain(GRID_COPY.error.title);
+});
+
+describe("a colleague edits the numbers of an owner who was looked up", () => {
+  const OLD = "what an old number came to stands under a new one";
+  const notFound = lookupSentence("not-found")!;
+
+  it("the second number of somebody found already: the answer about the old one goes", async () => {
+    find.mockResolvedValue("not-found");
+    const two = (version: number) =>
+      inbox({ held: true, owners: [owner("Vân", { found: true, phones: 2, version })] });
+    const { rerender } = show(two(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(notFound);
+    rerender(<Listed view={two(1)} />);
+    expect(text(), "gone though nobody edited anything").toContain(notFound);
+    rerender(<Listed view={two(2)} />);
+    expect(text(), OLD).not.toContain(notFound);
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+  });
+
+  it("while they were in no list, the search being empty: found by name again, nothing is said of the old number", async () => {
+    find.mockResolvedValue("not-found");
+    const all = (version: number) =>
+      inbox({ conversations: [], owners: [owner("Vân", { version })], everyOwner: true });
+    const { rerender } = show(all(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(notFound);
+    search("");
+    rerender(<Listed view={inbox({ conversations: [], owners: [], everyOwner: false })} />);
+    rerender(<Listed view={all(2)} />);
+    search("vân");
+    expect(text(), OLD).not.toContain(notFound);
+  });
+
+  it("during the lookup: its answer is about a number that is no longer there", async () => {
+    let end = (_: Lookup) => {};
+    find.mockReturnValue(new Promise<Lookup>((done) => (end = done)));
+    const one = (version: number) =>
+      inbox({ conversations: [], owners: [owner("Vân", { version })] });
+    const { rerender } = show(one(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    rerender(<Listed view={one(2)} />);
+    expect(text(), "a lookup under way is not shown").toContain(INBOX_COPY.finding);
+    await act(async () => end("not-found"));
+    expect(text(), OLD).not.toContain(notFound);
+  });
 });
 
 describe("above the list", () => {

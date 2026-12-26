@@ -71,6 +71,9 @@ const open = async (w: World, who: Person, contact: string) => {
   const res = await doors(w, who).open(GET(), contact);
   return { status: res.status, body: (await res.json()) as ConversationView };
 };
+const versionOf = async (w: World, contactId: string) =>
+  (await one<{ version: number }>(w, "select version from contacts where id = $1", [contactId]))
+    .version;
 const give = async (w: World, conversation: string, to: Person | null, seen: string | null) =>
   (
     await ask<{ r: { assignment: string } }>(
@@ -663,7 +666,7 @@ it("whoever may look the owner up again is told by how many numbers, and nobody 
   }
   for (const who of ["LA", "TL"] as const) {
     const { body } = await open(w, who, owner);
-    expect(body.find, who).toEqual({ phones: 2 });
+    expect(body.find, who).toEqual({ phones: 2, version: await versionOf(w, owner) });
     expect(JSON.stringify(body), who).not.toContain("0900000009");
     expect(await press(who), who).toBe(200);
   }
@@ -672,5 +675,63 @@ it("whoever may look the owner up again is told by how many numbers, and nobody 
   expect(await as(w, F, (c) => readContactPhones(c, owner))).toHaveLength(2);
   expect((await open(w, F, owner)).body).not.toHaveProperty("find");
   expect(await press(F)).toBe(403);
-  expect((await open(w, "TL", owner)).body.find).toEqual({ phones: 2 });
+  expect((await open(w, "TL", owner)).body.find).toEqual({
+    phones: 2,
+    version: await versionOf(w, owner),
+  });
+});
+
+it("another version after every edit of the owner, for whoever may look them up and in nobody else's answer", async () => {
+  const w = await make("dau_doi_so");
+  const F = await invite(w, "F", "ListAgent");
+  const { conversation, owner } = await talk(w);
+  await give(w, conversation, F, null);
+  await changeContact(w, owner, "owner_member = $2", w.id[F]);
+  const seen = async (who: Person) => {
+    const listed = await (
+      await doors(w, who).list(new Request("http://127.0.0.1/x?owners=all"))
+    ).text();
+    const opened = await (await doors(w, who).open(GET(), owner)).text();
+    const inList = (JSON.parse(listed) as InboxView).owners.find((o) => o.contactId === owner);
+    return {
+      text: listed + opened,
+      list: inList?.version,
+      talk: (JSON.parse(opened) as ConversationView).find?.version,
+    };
+  };
+  let before = await versionOf(w, owner);
+  for (const number of ["0900000009", "0900000008"]) {
+    await phones(w, owner, [number]);
+    const now = await versionOf(w, owner);
+    expect(now, "an edit without a trace").toBeGreaterThan(before);
+    for (const who of ["LA", "TL"] as const) {
+      const { list, talk: opened } = await seen(who);
+      expect({ list, opened }, `${who} is not told that the number changed`).toEqual({
+        list: now,
+        opened: now,
+      });
+    }
+    for (const who of [F, "CA"] as const) {
+      const { text } = await seen(who);
+      expect(text, `${who} read nothing`).toContain(conversation);
+      expect(text, `${who} learns that the owner was edited`).not.toContain("version");
+    }
+    before = now;
+  }
+});
+
+it("whoever the table shows the owners to and gives no lookup: the owner is listed, and not that they were edited", async () => {
+  const w = await make("dau_khong_quyen_tim");
+  const { owner } = await talk(w);
+  await unit(w, "CA", owner);
+  // No role is like this today: the two rights stand in the same rows of the table.
+  await w.db.owner.query(
+    `insert into app.permissions (action, role, scope) values ('viewOwnerPhone', 'CompanyAdmin', 'company'),
+                                                              ('viewContacts', 'CompanyAdmin', 'company')`,
+  );
+  await phones(w, owner, ["0900000009"]);
+  const text = await (await doors(w, "CA").list(GET())).text();
+  const inList = (JSON.parse(text) as InboxView).owners.map((o) => o.contactId);
+  expect(inList, "nobody was listed, so nothing was measured").toEqual([owner]);
+  expect(text, "told of an edit without the right to look up").not.toContain("version");
 });

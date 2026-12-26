@@ -194,11 +194,12 @@ export async function readInbox(
       .sort((a, b) => b.lastAt.localeCompare(a.lastAt) || a.id.localeCompare(b.id)),
     ...(looksEverybodyUp && { everyOwner: asksEverybody && !every ? "unread" : every !== null }),
     owners: owners
-      .map(({ id, name, phones }) => ({
+      .map(({ id, name, phones, version }) => ({
         contactId: id,
         name,
         units: units.get(id) ?? [],
         phones,
+        ...(state.lookup && { version }),
         found: found.has(id),
         ...(isSilent.has(id) && zalo?.relations?.[id] && { relation: zalo.relations[id] }),
       }))
@@ -332,9 +333,16 @@ async function mayLookUp(client: DbClient, contactId: string | null): Promise<bo
 }
 
 /** How many numbers of the owner the person of the session may look up; null when it is not theirs to do. */
-async function lookupOf(client: DbClient, contactId: string): Promise<{ phones: number } | null> {
+async function lookupOf(
+  client: DbClient,
+  contactId: string,
+): Promise<ConversationView["find"] | null> {
   if (!(await mayLookUp(client, contactId))) return null;
-  return { phones: (await readContactPhones(client, contactId)).length };
+  const [owner] = await readContactBriefs(client, [contactId]);
+  return {
+    phones: (await readContactPhones(client, contactId)).length,
+    version: owner?.version ?? 0,
+  };
 }
 
 async function readEntry(client: DbClient, where: string, values: unknown[]) {

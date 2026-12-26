@@ -14,7 +14,13 @@ import { INBOX_COPY, lookupSentence, phoneTurn } from "./copy";
 import type { Lookup } from "./use-inbox";
 
 /** Where the lookups of one owner have come to: which of their numbers is next, and how the last one ended. */
-export type Search = { phone: number; busy: boolean; end?: Lookup };
+export type Search = {
+  phone: number;
+  busy: boolean;
+  end?: Lookup;
+  /** The version of the owner whose number it was. */
+  version?: number;
+};
 /** The number answered, and not with somebody to write to. */
 const isSpoken = (end: Lookup) => end === "not-found" || end === "attached" || end === "held";
 const NOT_ASKED: Search = { phone: 0, busy: false };
@@ -27,17 +33,22 @@ export function useLookups(
   findHere: (conversationId: string) => Promise<Lookup>,
 ) {
   const [searches, setSearches] = useState<Record<string, Search>>({});
-  const of = (contactId: string) => searches[contactId] ?? NOT_ASKED;
-  const lookUp = async (contactId: string, phones: number) => {
+  /** With the version the owner has now: of an earlier one nothing is said, however it ended. */
+  const of = (key: string, version?: number): Search => {
+    const kept = searches[key] ?? NOT_ASKED;
+    if (version === undefined || kept.version === version || kept.busy) return kept;
+    return { phone: kept.phone, busy: false };
+  };
+  const lookUp = async (contactId: string, phones: number, version: number | undefined) => {
     const { phone: next, busy } = of(contactId);
     if (busy) return;
     const phone = placeOf(next, phones);
     const put = (search: Search) => setSearches((all) => ({ ...all, [contactId]: search }));
-    put({ phone, busy: true });
+    put({ phone, busy: true, version });
     const end = await find(contactId, phone);
     // This number has nothing more to say: the next press tries the next one.
     const told = end === "found" || isSpoken(end);
-    put({ phone: told ? (phone + 1) % phones : phone, busy: false, end });
+    put({ phone: told ? (phone + 1) % phones : phone, busy: false, end, version });
   };
   const lookUpHere = async (conversationId: string) => {
     if (of(conversationId).busy) return;

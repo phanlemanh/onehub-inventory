@@ -59,7 +59,7 @@ const block =
     all.talks["c0"]!.block = why;
     if (why !== "number-changed" && why !== "old-account") return;
     all.talks["c0"]!.closed = why;
-    all.talks["c0"]!.find = { phones: 1 };
+    all.talks["c0"]!.find = { phones: 1, version: 1 };
     all.inbox.owners.find((owner) => owner.contactId === "c0")!.found = false;
   };
 /** The conversation is gone while they write. The screen asks again every three seconds. */
