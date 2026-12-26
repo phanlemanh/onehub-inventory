@@ -25,6 +25,8 @@ import {
   LabelDialog,
   LAYER_API,
   RenameDialog,
+  useLayerSends,
+  type LayerSends,
   send,
   type SpellingField,
 } from "./layer-dialogs";
@@ -235,6 +237,9 @@ export function CompanyLayerScreen({
   const screenTitle = label("Settings");
   const layer = load.kind === "ready" ? load.layer : null;
 
+  // The dialogs and the cells write the same rows: one record of what is on its way.
+  const sends = useLayerSends(layer, reread);
+
   const head = headButton(part, layer, concepts, done);
   const permitted = usePermitted();
   const loaded: RegionStatus =
@@ -309,10 +314,10 @@ export function CompanyLayerScreen({
         emptyWhy={C.empty[part](permitted("addCompanyLayer") ? addName(part) : null, title)}
         headAction={head}
         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
-        cellEdit={useLayerCellEdit(part, layer, done, reread)}
+        cellEdit={useLayerCellEdit(part, layer, done, sends)}
         {...(assignPick ? { rowSelection: assignPick } : {})}
       />
-      {layer && editing ? editDialog(editing, layer, concepts, setEditing, done) : null}
+      {layer && editing ? editDialog(editing, layer, concepts, sends, setEditing, done) : null}
     </div>
   );
 }
@@ -424,6 +429,7 @@ function editDialog(
   editing: NonNullable<Editing>,
   layer: CompanyLayer,
   concepts: readonly string[],
+  sends: LayerSends,
   set: (e: Editing) => void,
   done: (message: string) => void,
 ): ReactNode {
@@ -435,7 +441,15 @@ function editDialog(
     case "labels": {
       const l = layer.labels.find((x) => x.id === editing.id);
       return l ? (
-        <LabelDialog key={key} concepts={concepts} editing={l} open setOpen={close} onDone={done} />
+        <LabelDialog
+          key={key}
+          concepts={concepts}
+          editing={l}
+          sends={sends}
+          open
+          setOpen={close}
+          onDone={done}
+        />
       ) : null;
     }
     case "fields": {
@@ -444,6 +458,7 @@ function editDialog(
         <FieldDialog
           key={key}
           editing={{ code: f.code, name: f.name, kind: f.kind as FieldKind, options: f.options }}
+          sends={sends}
           open
           setOpen={close}
           onDone={done}
@@ -457,6 +472,7 @@ function editDialog(
           key={key}
           fields={spellingFields(layer)}
           editing={a}
+          sends={sends}
           open
           setOpen={close}
           onDone={done}
@@ -465,7 +481,9 @@ function editDialog(
     }
     case "templates": {
       const t = layer.templates.find((x) => x.id === editing.id);
-      return t ? <RenameDialog key={key} editing={t} open setOpen={close} onDone={done} /> : null;
+      return t ? (
+        <RenameDialog key={key} editing={t} sends={sends} open setOpen={close} onDone={done} />
+      ) : null;
     }
     case "pending-units":
       return null;

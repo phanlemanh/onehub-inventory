@@ -8,9 +8,11 @@
 // catalog's, one the company made, or a new name.
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import type { RowPick } from "@/components/candidate/row-pick";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { PermittedAction } from "@/modules/identity/ui";
 
@@ -176,9 +178,17 @@ function AssignDialog({
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
   const [progress, setProgress] = useState(NOTHING_SENT);
-  // Closing while a turn is on its way stops after that turn.
-  const stopped = useRef(false);
+  // Closing while a turn is on its way stops after that turn, and the picker opened since is another one: what the turn
+  // did is told, and touches neither its words nor the ticks it stands on (row NQ-B).
+  const openings = useOpenings();
+  const shown = useRef(false);
+  const show = (next: boolean) => {
+    shown.current = next;
+    setOpen(next);
+  };
   const reset = () => {
+    openings.turn();
+    setBusy(false);
     setErrors({});
     setRefused(false);
     setDraft(NO_PROJECT);
@@ -196,7 +206,7 @@ function AssignDialog({
     setBusy(true);
     // The one write of the picker, inside the dialog that only <PermittedAction> renders (row 9e). Another project
     // starts again from the first unit: a unit still waiting moves to it, a matched one stays.
-    stopped.current = false;
+    const still = openings.sent();
     let at: Progress = progress.project === project ? progress : { ...NOTHING_SENT, project };
     while (at.sent < ids.length) {
       const turn = ids.slice(at.sent, at.sent + ASSIGN_AT_ONCE);
@@ -212,9 +222,9 @@ function AssignDialog({
           matched: at.matched + r.matched,
           waiting: at.waiting + r.waiting,
         };
-      if (stopped.current && at.sent < ids.length) {
-        setBusy(false);
+      if (!still() && at.sent < ids.length) {
         said(at);
+        if (!r.ok) notifyResult({ message: r.error });
         return;
       }
       if (!r.ok) {
@@ -225,10 +235,12 @@ function AssignDialog({
         return;
       }
     }
-    setBusy(false);
-    setOpen(false);
-    reset();
-    onAssigned(at.matched, at.waiting);
+    if (still()) {
+      show(false);
+      reset();
+    }
+    if (shown.current) said(at);
+    else onAssigned(at.matched, at.waiting);
   }
 
   /** Says what the turns that went through did, when not every ticked unit was sent. */
@@ -238,8 +250,7 @@ function AssignDialog({
 
   function closed() {
     reset();
-    if (busy) stopped.current = true;
-    else said(progress);
+    if (!busy) said(progress);
   }
 
   const now = projectToSend(draft);
@@ -249,7 +260,7 @@ function AssignDialog({
       slot="assign-dialog"
       trigger={C.assign}
       open={open}
-      setOpen={setOpen}
+      setOpen={show}
       title={C.assign}
       description={C.assignWhy(ids.length, u, inCatalog)}
       // The opener gives a project, the commit saves: their first words differ (ledger row button-verbs-by-task).

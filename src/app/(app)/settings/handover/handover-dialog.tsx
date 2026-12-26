@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { FieldMissing, FormDialog, type Missing } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,9 @@ export function HandoverDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refused, setRefused] = useState(false);
+  // Left while the rows are handed over: a box opened meanwhile takes nothing until the answer, which is about the very
+  // same rows; what was not done is told, not written in that box (row NQ-B).
+  const openings = useOpenings();
   const agents = recipients.filter((r) => r.listAgent);
   const name = (pid: string | null) => recipients.find((r) => r.userId === pid)?.name ?? "…";
   const listingsField = `${id}-listings`;
@@ -131,6 +135,12 @@ export function HandoverDialog({
 
   async function submit() {
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: string) => {
+      if (still()) setError(why);
+      else
+        notifyResult({ message: `${row.name}: ${why === COPY.failed ? COPY.failedLater : why}` });
+    };
     try {
       const res = await fetch(HANDOVERS_BASE_PATH, {
         method: "POST",
@@ -142,11 +152,11 @@ export function HandoverDialog({
         notifyResult({ message: COPY.done(row.name) });
         onDone();
       } else if (res.status === 403) {
-        setRefused(true);
-        setError(FRAME_COPY.refusedAction);
-      } else setError(handoverRefusal(await errorCode(res), labels));
+        if (still()) setRefused(true);
+        fail(FRAME_COPY.refusedAction);
+      } else fail(handoverRefusal(await errorCode(res), labels));
     } catch {
-      setError(COPY.failed);
+      fail(COPY.failed);
     } finally {
       setBusy(false);
     }
@@ -169,6 +179,7 @@ export function HandoverDialog({
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         setOpen(next);
         setError(undefined);
         if (!next) {

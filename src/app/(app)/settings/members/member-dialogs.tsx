@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
+import { useOpenings, useSends } from "@/components/candidate/late-answer";
 import { Badge } from "@/components/reui/badge";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notify, notifyResult } from "@/components/templates/notify";
@@ -114,8 +115,12 @@ export function InviteDialog({
   }>({});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
+  // Left while the invitation is sent and opened for the next person: the answer is told, and touches that box alone.
+  const openings = useOpenings();
 
   function reset() {
+    openings.turn();
+    setBusy(false);
     setEmail("");
     setName("");
     setRoles([]);
@@ -137,6 +142,15 @@ export function InviteDialog({
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: { email?: string; form?: string }) => {
+      if (still()) setErrors(why);
+      else {
+        const said = why.email ?? why.form;
+        const later = said === COPY.failed ? COPY.failedLater : said;
+        notifyResult({ message: `${cleanName}: ${later}` });
+      }
+    };
     try {
       const res = await fetch(MEMBERS_BASE_PATH, {
         method: "POST",
@@ -144,19 +158,21 @@ export function InviteDialog({
         body: JSON.stringify({ email: cleanEmail, name: cleanName, roles }),
       });
       if (res.ok) {
-        setOpen(false);
-        reset();
+        if (still()) {
+          setOpen(false);
+          reset();
+        }
         onInvited(cleanName);
-      } else if (res.status === 409) setErrors({ email: COPY.alreadyMember });
-      else if (res.status === 400) setErrors({ email: COPY.emailInvalid });
+      } else if (res.status === 409) fail({ email: COPY.alreadyMember });
+      else if (res.status === 400) fail({ email: COPY.emailInvalid });
       else if (res.status === 403) {
-        refusal.refused();
-        setErrors({ form: FRAME_COPY.refusedAction });
-      } else setErrors({ form: COPY.failed });
+        if (still()) refusal.refused();
+        fail({ form: FRAME_COPY.refusedAction });
+      } else fail({ form: COPY.failed });
     } catch {
-      setErrors({ form: COPY.failed });
+      fail({ form: COPY.failed });
     } finally {
-      setBusy(false);
+      if (still()) setBusy(false);
     }
   }
 
@@ -224,6 +240,9 @@ export function InviteDialog({
   );
 }
 
+/** A roles box writes one thing: the member's whole set. */
+const ROLES_KEY = "roles";
+
 /** «Change roles» of one member; the last company admin cannot drop the role. */
 export function RolesDialog({
   member,
@@ -236,16 +255,23 @@ export function RolesDialog({
   onSaved: () => void;
 } & Opened) {
   const [open, setOpen, controlled] = useOpened(given);
-  const [roles, setRoles] = useState<Role[]>(member.roles);
-  // Opened from the row's «…» (row 18c): start from the member's roles as the list shows them now.
-  const [shown, setShown] = useState(open);
-  if (open !== shown) {
-    setShown(open);
-    if (open) setRoles(member.roles);
-  }
+  // The set is sent whole: a box opened again before the last one is saved starts from that one, and is sent after it.
+  const openings = useOpenings();
+  const sends = useSends<Role[], number>(member, { saved: (status) => status === 200 });
+  // Null while nothing is ticked: the box follows the member's roles, or the ones on their way to them.
+  const [picked, setRoles] = useState<Role[] | null>(null);
+  const roles = picked ?? sends.of(ROLES_KEY) ?? member.roles;
   const [errors, setErrors] = useState<{ roles?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
+
+  /** The box is left, or opens: what was ticked in it goes, and an answer on its way is not its own. */
+  function closed() {
+    openings.turn();
+    setBusy(false);
+    setRoles(null);
+    setErrors({});
+  }
 
   async function submit() {
     if (!roles.length) {
@@ -253,26 +279,40 @@ export function RolesDialog({
       return;
     }
     setBusy(true);
-    try {
-      const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/roles`, {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ roles }),
-      });
-      if (res.ok) {
+    const still = openings.sent();
+    const status = await sends.send(ROLES_KEY, roles, async () => {
+      try {
+        const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/roles`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ roles }),
+        });
+        return res.ok ? 200 : res.status;
+      } catch {
+        return 0;
+      }
+    });
+    if (still()) setBusy(false);
+    if (status === 200) {
+      if (still()) {
         setOpen(false);
-        setErrors({});
-        onSaved();
-      } else if (res.status === 409) setErrors({ roles: COPY.lastAdmin(labels.companyAdmin) });
-      else if (res.status === 403) {
-        refusal.refused();
-        setErrors({ form: FRAME_COPY.refusedAction });
-      } else setErrors({ form: COPY.failed });
-    } catch {
-      setErrors({ form: COPY.failed });
-    } finally {
-      setBusy(false);
+        closed();
+      }
+      onSaved();
+      return;
     }
+    const why =
+      status === 409
+        ? COPY.lastAdmin(labels.companyAdmin)
+        : status === 403
+          ? FRAME_COPY.refusedAction
+          : COPY.failed;
+    if (!still()) {
+      notifyResult({ message: `${member.name}: ${why === COPY.failed ? COPY.failedLater : why}` });
+      return;
+    }
+    if (status === 403) refusal.refused();
+    setErrors(status === 409 ? { roles: why } : { form: why });
   }
 
   return (
@@ -300,12 +340,8 @@ export function RolesDialog({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setRoles(member.roles);
-        else {
-          refusal.onClose();
-          setRoles(member.roles);
-        }
-        setErrors({});
+        if (!next) refusal.onClose();
+        closed();
       }}
       onSubmit={() => void submit()}
       formError={errors.form}

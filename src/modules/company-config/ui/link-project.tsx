@@ -8,6 +8,7 @@ import { useEffect, useId, useState } from "react";
 
 import { customColumn, typedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import type { RecordAction } from "@/components/candidate/row-actions";
 import type { RegionPhoneList } from "@/components/candidate/phone-list";
 import { RecordField } from "@/components/candidate/record-field";
@@ -49,7 +50,15 @@ const CATALOG_WRAPS =
 type Answer<T> =
   | { ok: true; result: T }
   /** `refused` leaves only the way out: pressing again cannot help. `stale` says the list on screen is old. */
-  | { ok: false; error: string; at?: "project"; refused?: boolean; stale?: boolean };
+  | {
+      ok: false;
+      error: string;
+      at?: "project";
+      refused?: boolean;
+      stale?: boolean;
+      /** No plain answer: the sentence speaks of the choice still in the dialog. */
+      lost?: true;
+    };
 
 /** Sends one press for this project and turns the answer into what the dialog shows; never throws. */
 async function press<T>(
@@ -71,20 +80,23 @@ async function press<T>(
     const unknown = projectRefusal(body?.error);
     return unknown
       ? { ok: false, error: unknown, at: "project" }
-      : { ok: false, error: copy.failed };
+      : { ok: false, error: copy.failed, lost: true };
   } catch {
-    return { ok: false, error: copy.failed };
+    return { ok: false, error: copy.failed, lost: true };
   }
 }
 
 interface DialogProps {
   project: LayerPendingProject;
-  /** The dialog closed; `message` is the result to tell, `stale` asks for the list again without one. */
-  onClose: (after?: { message: string } | { stale: true }) => void;
+  onClose: () => void;
+  /** What an answer changed, whether or not its dialog is still there: the result to tell, or a list to read again. */
+  onAfter: (after: { message: string; read?: boolean } | { stale: true }) => void;
 }
 
 /** What both dialogs keep: the sentence of the last failure and whether a press is on its way. */
-function usePress(onClose: DialogProps["onClose"]) {
+function usePress({ project, onClose, onAfter }: DialogProps) {
+  // Left while it is sent, with another project's dialog open since: the answer is told, and closes only its own.
+  const openings = useOpenings();
   const [failure, setFailure] = useState<Extract<Answer<never>, { ok: false }> | null>(null);
   const [busy, setBusy] = useState(false);
   return {
@@ -97,14 +109,27 @@ function usePress(onClose: DialogProps["onClose"]) {
       refused: failure?.refused ?? false,
       open: true,
       setOpen: () => {},
-      onClosed: () => onClose(failure?.stale ? { stale: true } : undefined),
+      onClosed: () => {
+        openings.turn();
+        onClose();
+        if (failure?.stale) onAfter({ stale: true });
+      },
     },
     run: async <T,>(send: () => Promise<Answer<T>>, done: (result: T) => string) => {
       setBusy(true);
+      const still = openings.sent();
       const answer = await send();
-      setBusy(false);
-      if (answer.ok) onClose({ message: done(answer.result) });
-      else setFailure(answer);
+      if (still()) {
+        setBusy(false);
+        if (answer.ok) onClose();
+        else setFailure(answer);
+      }
+      if (answer.ok) onAfter({ message: done(answer.result), read: true });
+      else if (!still())
+        onAfter({
+          message: `${project.name}: ${answer.lost ? LAYER_COPY.failedLater : answer.error}`,
+          read: answer.stale ?? false,
+        });
     },
   };
 }
@@ -113,11 +138,12 @@ function usePress(onClose: DialogProps["onClose"]) {
  * Links one project: the units that will move, said first, and the catalog's projects to choose from, those close to the
  * company's name on top. Nothing is chosen for the person; a failed save keeps the choice.
  */
-function LinkDialog({ project, onClose }: DialogProps) {
+function LinkDialog(props: DialogProps) {
+  const { project } = props;
   const id = useId();
   const u = unitWord();
   const [draft, setDraft] = useState(NO_PROJECT);
-  const p = usePress(onClose);
+  const p = usePress(props);
   const problem = p.form.errors["project"];
 
   function submit() {
@@ -183,9 +209,10 @@ function LinkDialog({ project, onClose }: DialogProps) {
 }
 
 /** Takes a link back, asked once more: how many units return, and what stays where it is. */
-function UnlinkDialog({ project, onClose }: DialogProps) {
+function UnlinkDialog(props: DialogProps) {
+  const { project } = props;
   const u = unitWord();
-  const p = usePress(onClose);
+  const p = usePress(props);
   return (
     <LayerForm
       {...p.form}
@@ -243,7 +270,8 @@ export function PendingProjectsPart({
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [forced, setForced] = useState(forcedAtOpen);
   const [tick, setTick] = useState(0);
-  const [open, setOpen] = useState<string | null>(null);
+  // The press asked for stays the one shown: a row linked by an earlier answer does not turn its dialog into the other.
+  const [open, setOpen] = useState<{ id: string; linked: boolean } | null>(null);
 
   useEffect(() => {
     if (forced === "loading") return;
@@ -281,12 +309,12 @@ export function PendingProjectsPart({
       {
         action: linked ? "unlinkPendingSubdivision" : "linkPendingSubdivision",
         label: linked ? C.unlink.open : C.link.open,
-        onSelect: () => setOpen(row.id),
+        onSelect: () => setOpen({ id: row.id, linked }),
       },
     ];
   };
-  const opened = projects.find((p) => p.id === open);
-  const Dialog = opened?.linkedTo ? UnlinkDialog : LinkDialog;
+  const opened = projects.find((p) => p.id === open?.id);
+  const Dialog = open?.linked ? UnlinkDialog : LinkDialog;
 
   return (
     <div
@@ -323,11 +351,10 @@ export function PendingProjectsPart({
         <Dialog
           key={opened.id}
           project={opened}
-          onClose={(after) => {
-            setOpen(null);
-            if (!after) return;
-            if ("message" in after) notifyResult(after);
-            setTick((t) => t + 1);
+          onClose={() => setOpen(null)}
+          onAfter={(after) => {
+            if ("message" in after) notifyResult({ message: after.message });
+            if (!("message" in after) || after.read) setTick((t) => t + 1);
           }}
         />
       ) : null}

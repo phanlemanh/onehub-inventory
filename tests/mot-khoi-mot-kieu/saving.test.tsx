@@ -2,7 +2,8 @@
 // Record canh-mot-khoi-mot-kieu (row NQ-B), E2 in the short boxes of Settings, Inventory and Contacts: once a box is
 // sent it takes nothing more, so nothing is typed that its answer throws away and nothing is chosen that was not sent.
 // A save that fails gives the box back with its words. The owner asked for these on 2026-12-26 («Sửa luôn»).
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HandoverDialog } from "@/app/(app)/settings/handover/handover-dialog";
@@ -11,8 +12,10 @@ import { InviteDialog, RolesDialog } from "@/app/(app)/settings/members/member-d
 import type { Member, MembersLabels } from "@/app/(app)/settings/members/members-screen";
 import type { GridRow } from "@/components/candidate/data-region";
 import type { WriteOutcome } from "@/components/candidate/use-change";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 import { label, searchProjectNames, type ProjectOption } from "@/modules/company-config";
+import type { CompanyLayer } from "@/modules/company-config/layer-types";
 import { LAYER_COPY, LINK_COPY } from "@/modules/company-config/ui/copy";
 import { useAssignPick } from "@/modules/company-config/ui/assign-project";
 import { FeePart } from "@/modules/company-config/ui/fee-part";
@@ -22,6 +25,7 @@ import {
   LabelDialog,
   RenameDialog,
 } from "@/modules/company-config/ui/layer-dialogs";
+import { CompanyLayerScreen } from "@/modules/company-config/ui/layer-screen";
 import { PendingProjectsPart } from "@/modules/company-config/ui/link-project";
 import { EraseDialog } from "@/modules/contacts/ui/erase-dialog";
 import type { ContactRow } from "@/modules/contacts";
@@ -29,6 +33,12 @@ import type { ContactErased } from "@/modules/contacts/ui/contacts-door";
 import { SessionRoles } from "@/modules/identity/ui";
 import { cellEditLabels } from "@/modules/listings/ui/cell-edit-copy";
 import { StatusNeedsDialog } from "@/modules/listings/ui/listing-cell-edit";
+import {
+  DetailsEditProvider,
+  type DetailsEditApi,
+} from "@/modules/listings/ui/listing-details-edit";
+import { MoveToOtherUnitDialog, openMove } from "@/modules/listings/ui/record-parts/draft-move";
+import { SavedViewMenu } from "@/modules/listings/ui/saved-view-menu";
 import { savedViewCopy } from "@/modules/listings/ui/saved-view-copy";
 import type { SaveOutcome } from "@/modules/listings/ui/saved-view-api";
 import { ViewNameDialog } from "@/modules/listings/ui/view-name-dialog";
@@ -36,8 +46,16 @@ import { ViewNameDialog } from "@/modules/listings/ui/view-name-dialog";
 import * as P from "../support/inventory-page";
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
-vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/settings",
+  useSearchParams: () => new URLSearchParams(),
+}));
+const told = vi.hoisted(() => [] as string[]);
+vi.mock("@/components/templates/notify", () => ({
+  notify: vi.fn(),
+  notifyResult: ({ message }: { message: string }) => told.push(message),
+}));
 
 /** The answers still to come, oldest first; what was asked is kept to read. */
 let asked: { url: string; body: string }[];
@@ -88,10 +106,35 @@ const PENDING = [
   { id: "own-2", name: "[MAU] Khu Mới", units: 2, sameNameInCatalog: false },
 ];
 
+const LAYER: CompanyLayer = {
+  labels: [{ id: "l1", concept: "Building", label: "Khối cũ" }],
+  fields: [
+    { code: "huong", name: "Hướng cũ", kind: "single_select", options: ["Hồ"], position: 1 },
+  ],
+  aliases: [],
+  pendingUnits: [],
+  templates: [
+    { id: "t1", name: "Mẫu cũ", signature: ["a"] },
+    { id: "t2", name: "Mẫu hai", signature: ["b"] },
+  ] as never,
+  pendingProjects: [],
+};
+
+const UNIT = {
+  kind: "unit",
+  unitKey: "k-1260",
+  upi: "u-1260",
+  unitNumber: "1260",
+  buildingName: "S1.05",
+  subdivisionName: "[MAU] Sông Xanh",
+  propertySubType: "Condominium",
+};
+
 beforeEach(() => {
   P.pageBrowser();
   asked = [];
   gives = [];
+  told.length = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -100,8 +143,22 @@ beforeEach(() => {
         return Response.json(
           searchProjectNames(new URL(url, "http://x").searchParams.get("name") ?? "", PROJECTS),
         );
+      if (url.includes("/catalog/units")) {
+        const code = new URL(url, "http://x").searchParams.get("code");
+        const units = code === "S1.05-1260" ? [UNIT] : [];
+        return Response.json({
+          code,
+          projects: [],
+          buildings: [],
+          units,
+          near: [],
+          more: false,
+          keepers: {},
+        });
+      }
       if (url.includes("fee-schedule")) return Response.json(FEES);
-      return Response.json({ pendingProjects: PENDING });
+      if (url.includes("/members")) return Response.json([]);
+      return Response.json({ ...LAYER, pendingProjects: PENDING });
     }),
   );
 });
@@ -208,7 +265,7 @@ const MEMBER: Member = {
   locked: false,
 };
 const CELL = cellEditLabels((c) => LABELS[c].pref);
-const VIEW = savedViewCopy({
+const VIEW_LABELS = {
   view: label("SavedView"),
   add: label("AddSavedView"),
   save: label("SaveView"),
@@ -218,7 +275,8 @@ const VIEW = savedViewCopy({
   remove: label("RemoveView"),
   unit: label("Unit"),
   inventory: label("Inventory"),
-});
+};
+const VIEW = savedViewCopy(VIEW_LABELS);
 const CONTACT = {
   id: "c1",
   version: 1,
@@ -228,7 +286,12 @@ const CONTACT = {
 } as ContactRow;
 
 function Assign() {
-  const pick = useAssignPick({ on: true, rowIds: ["p1", "p2"], unitWord: "căn", done: vi.fn() })!;
+  const pick = useAssignPick({
+    on: true,
+    rowIds: ["p1", "p2"],
+    unitWord: "căn",
+    done: (m) => told.push(m),
+  })!;
   return (
     <>
       <button onClick={() => pick.toggle("p1")}>tick</button>
@@ -486,4 +549,350 @@ describe("a box that is being saved takes nothing more", () => {
       if (chosen.length)
         expect(chosen, "the reason that was sent").toEqual(["true", "false", "false"]);
     });
+});
+
+const cancel = async () => {
+  await P.press(within(box()!).getByRole("button", { name: FRAME_COPY.confirm.cancel }));
+  await waitFor(() => expect(box(), "the box left").toBeNull());
+};
+const ok = (body: unknown = { id: "x" }) => Response.json(body);
+/** Opens an item of the «…» of the row or view named. */
+async function more(name: string, item: string) {
+  const at = screen.getAllByRole("button", { name: new RegExp(name) });
+  await P.press(
+    at.find((b) => b.getAttribute("aria-haspopup") === "menu"),
+    `«…» of ${name}`,
+  );
+  await P.press(await screen.findByRole("menuitem", { name: item }));
+}
+const layerScreen = (part: "labels" | "fields" | "templates") => () => {
+  render(
+    <SessionRoles roles={["CompanyAdmin"]}>
+      <CompanyLayerScreen part={part} concepts={["Building"]} />
+    </SessionRoles>,
+  );
+  return P.settle();
+};
+
+/** A box that can be left while it saves and opened again: what is typed the second time, and what each answer says. */
+interface Again {
+  name: string;
+  draw: () => void | Promise<void>;
+  open: () => Promise<void>;
+  field: string;
+  first: () => Promise<void>;
+  second: string;
+  ok?: () => unknown;
+  /** What the person hears once it was saved, and once it was not. */
+  done?: RegExp;
+  failed: RegExp;
+}
+const AGAIN: Again[] = [
+  {
+    name: "invite",
+    draw: () => void render(<InviteDialog labels={MEMBERS} onInvited={(n) => told.push(n)} />),
+    open: () => P.press(button(MEMBERS.invite)),
+    field: "name",
+    first: async () => {
+      await P.typeIn(field("email"), "a@example.test");
+      await P.typeIn(field("name"), "[Tên] Một");
+      await P.press(screen.getByRole("checkbox", { name: MEMBERS.roles.ListAgent }));
+    },
+    second: "[Tên] Hai",
+    done: /Một/,
+    failed: /Một.*Thử lại sau/,
+  },
+  {
+    name: "a label added",
+    draw: layerScreen("labels"),
+    open: () => P.press(button(label("AddCompanyLabel"))),
+    field: "words",
+    first: async () => {
+      await choose("concept", label("Building"));
+      await P.typeIn(field("words"), "Khối một");
+    },
+    second: "Khối hai",
+    done: /Khối một/,
+    failed: /Khối một.*Thử lại sau/,
+  },
+  {
+    name: "a label edited, then another box opened",
+    draw: layerScreen("labels"),
+    open: () =>
+      asked.length
+        ? P.press(button(label("AddCompanyLabel")))
+        : more(label("Building"), label("Edit")),
+    field: "words",
+    first: () => P.typeIn(field("words"), "Khối một"),
+    second: "Khối hai",
+    done: /Khối một/,
+    failed: /Khối một.*Thử lại sau/,
+  },
+  {
+    name: "a template renamed, then another one",
+    draw: layerScreen("templates"),
+    open: () => more(asked.length ? "Mẫu hai" : "Mẫu cũ", label("RenameTemplate")),
+    field: "words",
+    first: () => P.typeIn(field("words"), "Mẫu một"),
+    second: "Mẫu hai mới",
+    done: /Mẫu một/,
+    failed: /Mẫu một.*Thử lại sau/,
+  },
+  {
+    name: "a view saved",
+    draw: () => void render(<NewView />),
+    open: () => P.press(button("mở")),
+    field: "name",
+    first: () => P.typeIn(field("name"), "Góc một"),
+    second: "Góc hai",
+    ok: () => ({ ok: true }),
+    failed: /Góc một.*Thử lại sau/,
+  },
+  {
+    name: "a company project linked, then another one",
+    draw: () => {
+      render(
+        <SessionRoles roles={["ListAgent"]}>
+          <PendingProjectsPart />
+        </SessionRoles>,
+      );
+      return P.settle();
+    },
+    open: () => {
+      const rows = screen.getAllByRole("button", { name: new RegExp(`^${LINK_COPY.link.open}`) });
+      return P.press(rows[asked.length ? 1 : 0]);
+    },
+    field: "project",
+    first: () => project("[MAU] Sông Xanh"),
+    second: "[MAU] Đồi",
+    ok: () => ok({ moved: 5, heldBack: 0 }),
+    done: /Sông Xanh/,
+    failed: /Khu Hoa Nắng.*Thử lại sau/,
+  },
+  {
+    name: "units given a project",
+    draw: () =>
+      void render(
+        <SessionRoles roles={["ListAgent"]}>
+          <Assign />
+        </SessionRoles>,
+      ),
+    open: async () => {
+      if (!asked.length) await P.press(button("tick"));
+      await P.press(button(LAYER_COPY.assign));
+    },
+    field: "project",
+    first: () => project("[MAU] Sông Xanh"),
+    second: "[MAU] Đồi",
+    ok: () => ok({ matched: 1, waiting: 0 }),
+    done: /1/,
+    failed: /Chưa gán được/,
+  },
+  {
+    name: "a listing moved to another unit",
+    draw: () =>
+      void render(
+        <DetailsEditProvider
+          api={
+            {
+              write: () => hold<WriteOutcome>("move"),
+              refusal: () => null,
+              changed: vi.fn(),
+            } as unknown as DetailsEditApi
+          }
+        >
+          <MoveToOtherUnitDialog />
+        </DetailsEditProvider>,
+      ),
+    open: async () => {
+      await act(async () => openMove({ listingId: "L-1", unitNumber: "S1.01-0101" }));
+      await P.settle();
+    },
+    field: "unit-code",
+    first: async () => {
+      await P.typeIn(document.getElementById("move-unit-code"), "S1.05-1260");
+      // The only unit of that code is chosen by itself.
+      await waitFor(
+        () => expect(document.querySelector('[data-slot="draft-place-text"]')).toBeTruthy(),
+        { timeout: 3000 },
+      );
+    },
+    second: "S1.05-13",
+    ok: () => "saved",
+    done: /căn 1260/,
+    failed: /căn 1260/,
+  },
+];
+function NewView() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>mở</button>
+      <ViewNameDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="x"
+        description="x"
+        taken={[]}
+        send={() => hold<SaveOutcome>()}
+        onDone={vi.fn()}
+        copy={VIEW}
+      />
+    </>
+  );
+}
+
+describe("left while it saves and opened again: the answer touches only the box that sent it", () => {
+  for (const at of AGAIN)
+    for (const how of ["saved", "failed"] as const)
+      it(`${at.name}: ${how}`, async () => {
+        await at.draw();
+        await at.open();
+        await at.first();
+        await submit();
+        expect(asked).toHaveLength(1);
+        await cancel();
+        await at.open();
+        const typed = () =>
+          (field(at.field) ?? document.getElementById("move-unit-code")) as HTMLInputElement | null;
+        expect(typed()!.readOnly || typed()!.disabled, "a new box waits for the old answer").toBe(
+          false,
+        );
+        await P.typeIn(typed(), at.second);
+        const unread = at.name.includes("listing") ? "fault" : down();
+        await give(
+          how === "saved"
+            ? (at.ok ?? ok)()
+            : at.name === "a view saved"
+              ? { ok: false, error: "failed" }
+              : unread,
+        );
+        expect(typed()?.value, "typed in the box open now").toBe(at.second);
+        expect(document.querySelector('[role="alert"]'), "the failure of another box").toBeNull();
+        const want = how === "saved" ? at.done : at.failed;
+        if (want) expect(told.join("\n")).toMatch(want);
+        for (const line of told)
+          expect(line).not.toMatch(/phần bạn đã gõ vẫn còn|«Thử lại»|Đóng hộp/);
+      });
+});
+
+describe("a box that renames, opened again while its save is on the way", () => {
+  /** Every one starts from what was sent; its second save waits for the first and sends nothing old. */
+  const NAMES: {
+    name: string;
+    draw: () => void | Promise<void>;
+    open: () => Promise<void>;
+    field: string;
+    ok: () => unknown;
+  }[] = [
+    {
+      name: "a view",
+      draw: () =>
+        void render(
+          <SessionRoles roles={["ListAgent"]}>
+            <SavedViewMenu id="v1" name="Tên cũ" taken={[]} labels={VIEW_LABELS} />
+          </SessionRoles>,
+        ),
+      open: () => more("Tên cũ", label("RenameView")),
+      field: "name",
+      ok: () => ok({ view: { id: "v1", name: "Tên mới" } }),
+    },
+    {
+      name: "a template",
+      draw: layerScreen("templates"),
+      open: () => more("Mẫu cũ", label("RenameTemplate")),
+      field: "words",
+      ok,
+    },
+    {
+      name: "a label",
+      draw: layerScreen("labels"),
+      open: () => more(label("Building"), label("Edit")),
+      field: "words",
+      ok,
+    },
+    {
+      name: "a field",
+      draw: layerScreen("fields"),
+      open: () => more("Hướng cũ", label("Edit")),
+      field: "name",
+      ok,
+    },
+  ];
+  for (const at of NAMES) {
+    const start = async () => {
+      await at.draw();
+      await at.open();
+      const old = field(at.field)!.value;
+      await P.typeIn(field(at.field), "Tên mới");
+      await submit();
+      await cancel();
+      await at.open();
+      return old;
+    };
+    it(`${at.name}: starts from what was sent, and the second save goes after the first`, async () => {
+      await start();
+      expect(field(at.field)!.value, "the old name stood over the one just sent").toBe("Tên mới");
+      await P.typeIn(field(at.field), "Tên mới hơn");
+      await submit();
+      expect(asked, "two saves of one name at once").toHaveLength(1);
+      await give(at.ok());
+      expect(asked).toHaveLength(2);
+      expect(JSON.parse(asked[1]!.body)).toMatchObject(
+        at.name === "a label" ? { label: "Tên mới hơn" } : { name: "Tên mới hơn" },
+      );
+      await give(at.ok());
+      await waitFor(() => expect(box()).toBeNull());
+    });
+    it(`${at.name}: not saved, the box that nobody typed in goes back to the name that is kept`, async () => {
+      const old = await start();
+      await give(down());
+      expect(field(at.field)?.value).toBe(old);
+    });
+  }
+
+  it("a member's roles: the second box starts from the roles just sent", async () => {
+    render(<RolesDialog member={MEMBER} labels={MEMBERS} onSaved={vi.fn()} />);
+    const lead = () => screen.getByRole("checkbox", { name: MEMBERS.roles.TeamLead });
+    await P.press(button(/./));
+    await P.press(lead());
+    await submit();
+    await cancel();
+    await P.press(button(/./));
+    expect(lead().getAttribute("aria-checked"), "the old roles stood over those just sent").toBe(
+      "true",
+    );
+    await P.press(screen.getByRole("checkbox", { name: MEMBERS.roles.BuyerAgent }));
+    await submit();
+    expect(asked).toHaveLength(1);
+    await give(ok({}));
+    expect(JSON.parse(asked[1]!.body)).toEqual({ roles: ["ListAgent", "BuyerAgent", "TeamLead"] });
+    await give(ok({}));
+    expect(box()).toBeNull();
+  });
+});
+
+describe("a handover left while it is sent", () => {
+  const start = async () => {
+    const box = PLACES.find((p) => p.name.startsWith("handover"))!;
+    await box.draw();
+    await box.fill();
+    await submit();
+    await cancel();
+  };
+  it("not done: said by the member's name, and the box opened next is free and clean", async () => {
+    await start();
+    await give(down());
+    expect(told.join("\n")).toMatch(/\[Tên\].*Thử lại sau/);
+    await P.press(button(/./));
+    expect(open()).not.toHaveLength(0);
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+  it("opened again before the answer: nothing can be chosen that the answer would drop", async () => {
+    await start();
+    await P.press(button(/./));
+    expect(open(), "taken while the same rows are being handed over").toEqual([]);
+    await give(down());
+    expect(open()).not.toHaveLength(0);
+  });
 });

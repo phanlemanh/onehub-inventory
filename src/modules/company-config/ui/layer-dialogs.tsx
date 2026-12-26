@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
+import { useOpenings, useSends, type Sends } from "@/components/candidate/late-answer";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -20,7 +22,7 @@ import type { ConceptCode } from "@/generated/labels";
 
 import { label } from "../index";
 import { FIELD_KINDS, type FieldKind } from "../rules";
-import type { LayerProblem } from "../layer-types";
+import type { CompanyLayer, LayerProblem } from "../layer-types";
 
 import { LAYER_COPY as C, PROBLEM_COPY } from "./copy";
 
@@ -50,6 +52,28 @@ export async function send(path: string, method: "POST" | "PATCH", body?: unknow
     return { ok: false, errors: { form: C.failed } };
   }
 }
+
+/**
+ * The edits of the layer's rows sent and not on the screen yet, by `layerKey`: what an edit sent stands for the row until
+ * the layer is read again after it. One record for the dialogs of the row menu and for the cells: both write the same
+ * rows. The rows have no version: the screen drops every read that began before its last save (its effect's `alive`).
+ */
+export type LayerSends = Sends<Record<string, unknown>, Sent>;
+export const layerKey = (part: string, id: string) => `${part}:${id}`;
+export function useLayerSends(layer: CompanyLayer | null, reread?: () => void): LayerSends {
+  return useSends<Record<string, unknown>, Sent>(layer, {
+    saved: (answer) => answer.ok,
+    failed: (answer) => {
+      // No plain answer came (the line was cut, or the server fell over): the write may have landed.
+      if (!answer.ok && answer.errors["form"] === C.failed) reread?.();
+    },
+  });
+}
+/** What was refused after its box was left: said by the row's own name, never in the box open now. */
+export const refusedLater = (name: string, errors: Errors): string => {
+  const why = Object.values(errors)[0] ?? C.failed;
+  return `${name}: ${why === C.failed ? C.failedLater : why}`;
+};
 
 /** The store's select in the form: the five kinds, the concepts, the fields and their values, the projects. */
 export function Choice({
@@ -178,33 +202,63 @@ export function LayerForm({
   );
 }
 
-/** State and send of one form: errors, busy, refused; `submit` closes the dialog on success. */
+/**
+ * State and send of one form: errors, busy, refused; `submit` closes the dialog on success. A dialog left while it saves
+ * and opened again is another opening: the answer is told by `name`, and closes and marks only the one that sent it.
+ */
 function useForm(setOpen: (open: boolean) => void, onDone: (id: string) => void) {
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
+  const openings = useOpenings();
   return {
     errors,
     busy,
     refused,
     setErrors,
     reset: () => {
+      openings.turn();
+      setBusy(false);
       setErrors({});
       setRefused(false);
     },
-    submit: async (go: () => Promise<Sent>) => {
+    submit: async (name: string, go: () => Promise<Sent>) => {
       setBusy(true);
+      const still = openings.sent();
       const r = await go();
-      setBusy(false);
+      if (still()) setBusy(false);
       if (r.ok) {
-        setErrors({});
-        setOpen(false);
+        if (still()) {
+          setErrors({});
+          setOpen(false);
+        }
         onDone(r.id);
+        return;
+      }
+      if (!still()) {
+        notifyResult({ message: refusedLater(name, r.errors) });
         return;
       }
       setErrors(r.errors);
       if (r.refused) setRefused(true);
     },
+  };
+}
+
+/**
+ * The edit of one row of the layer: what was last sent about it, part by part, and a send that waits its turn behind it.
+ * A box starts from that and holds only what is typed in it, so one nobody typed in follows the row.
+ */
+function useEdit(part: string, id: string | undefined, given: LayerSends | undefined) {
+  // Drawn outside the layer's screen (tests), a dialog keeps its own record.
+  const own = useLayerSends(null);
+  const sends = given ?? own;
+  const key = layerKey(part, id ?? "");
+  return {
+    sent: <T,>(name: string) =>
+      id === undefined ? undefined : (sends.of(key)?.[name] as T | undefined),
+    send: (path: string, body: Record<string, unknown>) =>
+      sends.send(key, body, () => send(path, "PATCH", body)),
   };
 }
 
@@ -219,12 +273,14 @@ const optionLines = (text: string) =>
 export function LabelDialog({
   concepts,
   editing,
+  sends,
   open,
   setOpen,
   onDone,
 }: {
   concepts: readonly string[];
   editing?: { id: string; concept: string; label: string };
+  sends?: LayerSends;
   open?: boolean;
   setOpen?: (open: boolean) => void;
   onDone: (message: string) => void;
@@ -234,7 +290,9 @@ export function LabelDialog({
   const isOpen = open ?? own;
   const set = setOpen ?? setOwn;
   const [concept, setConcept] = useState(editing?.concept ?? "");
-  const [words, setWords] = useState(editing?.label ?? "");
+  const edit = useEdit("labels", editing?.id, sends);
+  const [typed, setWords] = useState<string | null>(null);
+  const words = typed ?? edit.sent<string>("label") ?? editing?.label ?? "";
   const f = useForm(set, () => onDone(editing ? C.saved(words.trim()) : C.added(words.trim())));
   const title = editing
     ? `${label("Edit")} ${label("CompanyLabel").toLocaleLowerCase("vi")}`
@@ -261,9 +319,9 @@ export function LabelDialog({
         }
       }}
       onSubmit={() =>
-        void f.submit(() =>
+        void f.submit(words.trim(), () =>
           editing
-            ? send(`labels/${editing.id}`, "PATCH", { label: words })
+            ? edit.send(`labels/${editing.id}`, { label: words })
             : send("labels", "POST", { concept, label: words }),
         )
       }
@@ -295,11 +353,13 @@ export function LabelDialog({
 /** Adding a custom field, and editing one: name, kind (locked when editing), options for «Chọn một». */
 export function FieldDialog({
   editing,
+  sends,
   open,
   setOpen,
   onDone,
 }: {
   editing?: { code: string; name: string; kind: FieldKind; options: readonly string[] };
+  sends?: LayerSends;
   open?: boolean;
   setOpen?: (open: boolean) => void;
   onDone: (message: string) => void;
@@ -308,9 +368,13 @@ export function FieldDialog({
   const [own, setOwn] = useState(false);
   const isOpen = open ?? own;
   const set = setOpen ?? setOwn;
-  const [name, setName] = useState(editing?.name ?? "");
+  const edit = useEdit("fields", editing?.code, sends);
+  const [typedName, setName] = useState<string | null>(null);
+  const name = typedName ?? edit.sent<string>("name") ?? editing?.name ?? "";
   const [kind, setKind] = useState<string>(editing?.kind ?? "");
-  const [options, setOptions] = useState((editing?.options ?? []).join("\n"));
+  const [typedOptions, setOptions] = useState<string | null>(null);
+  const options =
+    typedOptions ?? (edit.sent<readonly string[]>("options") ?? editing?.options ?? []).join("\n");
   const f = useForm(set, () => onDone(editing ? C.saved(name.trim()) : C.added(name.trim())));
   const select = kind === "single_select";
   return (
@@ -344,9 +408,9 @@ export function FieldDialog({
           name,
           ...(select || !editing ? { options: select ? optionLines(options) : [] } : {}),
         };
-        void f.submit(() =>
+        void f.submit(name.trim(), () =>
           editing
-            ? send(`fields/${editing.code}`, "PATCH", body)
+            ? edit.send(`fields/${editing.code}`, body)
             : send("fields", "POST", { ...body, kind }),
         );
       }}
@@ -403,12 +467,14 @@ export interface SpellingField {
 export function AliasDialog({
   fields,
   editing,
+  sends,
   open,
   setOpen,
   onDone,
 }: {
   fields: readonly SpellingField[];
   editing?: { id: string; field: string; raw: string; value: string };
+  sends?: LayerSends;
   open?: boolean;
   setOpen?: (open: boolean) => void;
   onDone: (message: string) => void;
@@ -419,7 +485,9 @@ export function AliasDialog({
   const set = setOpen ?? setOwn;
   const [field, setField] = useState(editing?.field ?? "");
   const [raw, setRaw] = useState(editing?.raw ?? "");
-  const [value, setValue] = useState(editing?.value ?? "");
+  const edit = useEdit("aliases", editing?.id, sends);
+  const [picked, setValue] = useState<string | null>(null);
+  const value = picked ?? edit.sent<string>("value") ?? editing?.value ?? "";
   const f = useForm(set, () => onDone(editing ? C.saved(raw.trim()) : C.added(raw.trim())));
   const values = fields.find((x) => x.field === field)?.values ?? [];
   return (
@@ -445,9 +513,9 @@ export function AliasDialog({
         }
       }}
       onSubmit={() =>
-        void f.submit(() =>
+        void f.submit(raw.trim(), () =>
           editing
-            ? send(`aliases/${editing.id}`, "PATCH", { value })
+            ? edit.send(`aliases/${editing.id}`, { value })
             : send("aliases", "POST", { field, raw, value }),
         )
       }
@@ -493,17 +561,21 @@ export function AliasDialog({
 /** Renaming an import template: the template's name only; its columns change only by importing again. */
 export function RenameDialog({
   editing,
+  sends,
   open,
   setOpen,
   onDone,
 }: {
   editing: { id: string; name: string };
+  sends?: LayerSends;
   open: boolean;
   setOpen: (open: boolean) => void;
   onDone: (message: string) => void;
 }) {
   const id = useId();
-  const [name, setName] = useState(editing.name);
+  const edit = useEdit("templates", editing.id, sends);
+  const [typed, setName] = useState<string | null>(null);
+  const name = typed ?? edit.sent<string>("name") ?? editing.name;
   const f = useForm(setOpen, () => onDone(C.saved(name.trim())));
   return (
     <LayerForm
@@ -518,7 +590,9 @@ export function RenameDialog({
       busy={f.busy}
       refused={f.refused}
       onClosed={f.reset}
-      onSubmit={() => void f.submit(() => send(`templates/${editing.id}`, "PATCH", { name }))}
+      onSubmit={() =>
+        void f.submit(name.trim(), () => edit.send(`templates/${editing.id}`, { name }))
+      }
     >
       <Row id={`${id}-words`} text={C.templateNameLabel} error={f.errors["words"]}>
         <Input

@@ -47,6 +47,8 @@ export function savedViewCopy(l: SavedViewLabels) {
       "name-taken": `Bạn đã có một ${view} tên này.`,
     } satisfies Record<SavedViewNameError, string>,
     failed: "Chưa lưu được. Bạn kiểm tra mạng rồi bấm «Thử lại».",
+    /** The same, once the dialog was left; the words of the company layer (LAYER_COPY). */
+    failedLater: "Máy chủ chưa làm được. Thử lại sau.",
     saved: (name: string) => `Đã lưu ${view} «${name}».`,
     changesSaved: (name: string) => `Đã lưu thay đổi của «${name}».`,
     removeWhat: (name: string) =>
