@@ -304,7 +304,7 @@ export function CompanyLayerScreen({
         cellEdit={useLayerCellEdit(part, layer, done)}
         {...(assignPick ? { rowSelection: assignPick } : {})}
       />
-      {layer && editing ? editDialog(editing, layer, concepts, setEditing, done) : null}
+      {layer && editing ? editDialog(editing, layer, concepts, setEditing, done, reload) : null}
     </div>
   );
 }
@@ -418,6 +418,7 @@ function editDialog(
   concepts: readonly string[],
   set: (e: Editing) => void,
   done: (message: string) => void,
+  reload: () => void,
 ): ReactNode {
   const close = (open: boolean) => {
     if (!open) set(null);
@@ -439,6 +440,7 @@ function editDialog(
           open
           setOpen={close}
           onDone={done}
+          onStale={reload}
         />
       ) : null;
     }

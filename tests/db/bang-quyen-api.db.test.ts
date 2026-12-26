@@ -48,6 +48,7 @@ import { createChannelHandlers } from "@/modules/messaging/channel-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
+import { savingFromNow } from "./fee-seen";
 import {
   doorScope,
   dropWorld,
@@ -136,10 +137,12 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   // Row 19: the fee schedule through the same door.
-  const fees = createFeeScheduleHandlers({
-    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
-    withCompany,
-  });
+  const fees = savingFromNow(
+    createFeeScheduleHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+    }),
+  );
   // Row 10: one listing changed through the same door; a listing that does not exist is answered after the door.
   const listings = createListingsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),

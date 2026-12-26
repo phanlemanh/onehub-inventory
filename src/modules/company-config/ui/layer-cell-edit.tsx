@@ -40,15 +40,14 @@ const HEADER: Record<GridPart, string> = {
 };
 
 /**
- * What one cell's save sends: the part's path for the row and the body the dialog of that part sends. A single choice
- * field keeps its options (the server reads a missing list as none). Null when there is nothing to send: an empty
- * value, or a part that does not edit in place.
+ * What one cell's save sends: the part's path for the row and the one value the cell edits. A field's new name goes
+ * alone: the server keeps the options it is not sent, and a list sent from this screen could be older than the field's.
+ * Null when there is nothing to send: an empty value, or a part that does not edit in place.
  */
 export function layerCellRequest(
   part: GridPart,
   row: GridRow,
   value: string,
-  layer: CompanyLayer,
 ): { path: string; body: Record<string, unknown> } | null {
   const text = value.trim();
   if (text === "") return null;
@@ -56,16 +55,8 @@ export function layerCellRequest(
   switch (part) {
     case "labels":
       return { path: `labels/${id}`, body: { label: text } };
-    case "fields": {
-      const field = layer.fields.find((f) => f.code === row.id);
-      return {
-        path: `fields/${id}`,
-        body:
-          field?.kind === "single_select"
-            ? { name: text, options: [...field.options] }
-            : { name: text },
-      };
-    }
+    case "fields":
+      return { path: `fields/${id}`, body: { name: text } };
     case "aliases":
       return { path: `aliases/${id}`, body: { value: text } };
     case "templates":
@@ -120,7 +111,7 @@ function LayerCellEditor({
   const [busy, setBusy] = useState(false);
 
   const save = async (value: string) => {
-    const request = layerCellRequest(part, session.row, value, layer);
+    const request = layerCellRequest(part, session.row, value);
     // Nothing to write: an empty value, or the value the cell already holds.
     if (!request || value.trim() === previous) return session.close();
     setBusy(true);
