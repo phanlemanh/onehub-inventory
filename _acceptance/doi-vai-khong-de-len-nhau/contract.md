@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api]
 screens: [members]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 ---
@@ -111,4 +111,17 @@ Kê tay: người bấm đã thấy gì × lúc nào bấm × ai bấm.
   - Ghi thêm sau vòng 2, trước chữ ký, 2026-12-26: bấm «Lưu», đóng hộp rồi mở lại ngay trước khi có câu trả lời, mà lần lưu ấy hỏng, thì hộp hiện
     vai cũ với nút «Thử lại»; bấm vào thì màn báo «Đã đổi vai» dù không có gì đổi. Không mất dữ liệu, không sai quyền. Cùng dạng với OOS-6. Sửa sau
     31/12.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-26:
+  - Ngoài-1: bị báo vai vừa được người khác đổi, chọn lại đúng bộ vai lúc mở hộp rồi đóng thì lựa chọn mất mà không được hỏi.
+  - Ngoài-2: bài đo luật dải báo chưa có đủ ca cho phía «Mở khoá» như cho «Đổi vai».
+  - Ngoài-3: vòng 1 thấy câu báo chưa đổi được vai đứng lại ở màn khác; đã sửa trước vòng 2, bản này không còn.
+  - Ngoài-4: người được đổi vai vừa bị gỡ khỏi sàn mà hộp đã đóng thì màn báo máy chủ lỗi và khuyên thử lại; dòng của người ấy còn trong danh sách.
+  - Ngoài-5: vòng 1 thấy câu báo ấy còn đứng sau khi lưu lại thành công; đã sửa trước vòng 2, bản này không còn.
+  - Ngoài-6: cùng việc với Ngoài-1, do vòng 1 ghi.
+  - Ngoài-7: vòng 1 thấy câu báo từ chối đè lời nhắc chưa lưu được của việc khác; đã sửa trước vòng 2, bản này không còn.
+  - Ngoài-8: vòng 1 thấy một phép phá của E2 không tạo đúng lỗi mà nó mang tên; đã sửa trước vòng 2.
+  - Ngoài-9: vòng 1 thấy bài đo thứ tự vai chưa đảo bộ vai đang có; đã sửa trước vòng 2.
+- Known limits — hai mục trong hợp đồng, thẻ đã nêu trước chữ ký ngày 2026-12-26, không sửa ở hàng này:
+  - AC-2: «Mở khoá» gặp phiên đăng nhập hết hạn (401) thì báo máy chủ lỗi, không báo phiên đã hết hạn.
+  - AC-6: đổi vai một người vừa bị gỡ khỏi sàn (404) thì báo máy chủ lỗi, thử lại sau ít phút, và danh sách không đọc lại. Không gì bị ghi.
 - Câu đọc sau khi có khoá thấy bản mới nhất chỉ đúng khi máy chủ giữ mức cô lập mặc định; AC-3 đo điều ấy trên Postgres thật.
