@@ -215,4 +215,5 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
   hai nút lưu dựng tay, vì ca này cần cơ sở dữ liệu. Giám sát ghi vào danh sách việc sau mốc.
   Đo lại 25/12 với hai nút lưu thật: dòng còn gãy làm hai, có hay không có phần loại hình cũng vậy. E2 và E3d chỉ miễn đúng chỗ đứng này;
   nơi khác gãy hay đè nhau là đỏ.
+- Trên máy tính, bấm đúp một thẻ loại hình có thể chọn nhầm loại bên cạnh; bấm lại là đúng. Chủ kho 27/12: sửa sau 31/12.
 - Bài E3b ẩn nút «N» của Next trước khi bấm «Lưu» ở hồ sơ căn. Nút ấy chỉ có ở bản phát triển, đứng góc phải dưới và đè lên «Lưu» khi hồ sơ mở nổi ở 1440; người dùng không bao giờ gặp. Các bài `thue-phi`, `dong-hop-xoa` và `lich-su-muc-thue-phi` cũng làm vậy.
