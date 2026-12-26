@@ -1,0 +1,74 @@
+schema_version: 1
+feature_slug: go-chu-khong-chon-nham
+
+# Lệnh riêng của hồ sơ: bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh <nhóm>.
+# Chiều đỏ của E1, E3, E4: E2, một bản sao tạm của HEAD, phá từng chỗ rồi chạy lại; cây đang chấm không đổi byte nào.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh don-vi
+    paths: ["src/components/candidate/cell-editor.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/company-config/ui/layer-cell-edit.tsx", "src/modules/listings/ui/record-parts/quick-edit.tsx", "tests/go-chu-khong-chon-nham.test.tsx", "_acceptance/go-chu-khong-chon-nham/rang/**", "src/modules/listings/ui/cell-edit-copy.ts", "src/modules/listings/ui/listing-details-edit.tsx"]
+    expected: "exit 0; 76 passed: mười một ca cho từng loại trong sáu loại danh sách, và hai ca nữa cho năm loại nằm trong ô: bấm ra ngoài, bấm Esc — cụm có dấu cách, mở bằng phím hay gõ thẳng lên ô (AC-1, AC-2); phím cách ngay khi mở và Enter sau khi gõ, kể cả mã phím của bộ gõ và một phím ra ba ký tự (AC-2, AC-3); chữ tới không qua phím — dán, thả, nhập, bộ gõ bắt đầu ghép — giữ Enter tới lần đi kế và giữ phím cách tới lần mở sau (AC-2, AC-4); Enter lấy dòng đang đứng, Enter còn giữ thì không (AC-3); mũi tên đi từng dòng, dừng hai đầu, Enter và phím cách lấy đúng dòng như chuột, mũi tên lên ở dòng đầu cũng là đi, chữ đã mở ô giữ phím cách cả sau khi đi (AC-4); gõ sau khi đi thì giữ Enter tới lần đi kế và giữ phím cách tới lần mở sau (AC-4); Tab là đi, chép không là chữ (AC-4); chuột nằm yên hay lăn trên danh sách không kéo bàn phím đi (AC-4); chuột luôn chọn, Esc đóng mà không ghi (AC-5); bấm ra ngoài thì đóng, không ghi (AC-6). Chiều đỏ: E2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-6]
+    executor: test
+    cmd: bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh pha
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/components/candidate/cell-editor.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/company-config/ui/layer-cell-edit.tsx", "src/modules/listings/ui/record-parts/quick-edit.tsx", "tests/go-chu-khong-chon-nham.test.tsx", "tests/e2e/go-chu-khong-chon-nham.spec.ts", "tests/e2e-db/go-chu-khong-chon-nham.spec.ts", "_acceptance/go-chu-khong-chon-nham/rang/**", "src/modules/listings/ui/cell-edit-copy.ts", "src/modules/listings/ui/listing-details-edit.tsx", "playwright.config.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e/support/mo-sua-o.ts", "playwright.db.config.ts", "tests/db/can-mau.ts", "tests/e2e-db/chuan-hoa-san.ts", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts"]
+    expected: "exit 0; dòng cuối 'pha: HEAD xanh, 26 phép phá đỏ đúng chỗ, đúng lời'. Phép 1 trả danh sách về cách cũ (nút đầu nhận bàn phím, mọi phím của trình duyệt): cả sáu loại đỏ với 'typing chose a value', trình duyệt thật đỏ cùng câu, và hai ca Postgres đỏ với 'letters typed in the list were saved as a value'. Phép 2 tới 6 gỡ phím khỏi từng chỗ dựng: chỉ danh sách ấy đỏ. Phép 7 tới 20 bỏ từng điều của hàm phím (phím cách ở dòng chưa đi tới, Enter sau khi gõ, Enter còn giữ, chữ của bộ gõ, chữ đã mở ô, phím cách lúc nhả, mũi tên cuộn trang, mũi tên không đi, Tab không là đi, phím cách sau khi gõ rồi đi, chép là chữ, chuột và Enter sau khi gõ, chữ đã mở ô không giữ phím cách, mũi tên lên ở dòng đầu không là đi): chỉ ca giữ điều ấy đỏ. Phép 21 trả luật về chỉ nghe phím: ca chữ tới không qua phím của cả sáu loại đỏ với 'Enter after text that came by paste chose the first row', và ca dán trên trình duyệt thật đỏ với 'a paste, then Enter, chose the first row'. Phép 22 chỉ nghe phím và dán: ca ấy đỏ ở lối thả. Phép 23 chỉ nhận phím ra đúng một ký tự: ca Enter sau khi gõ đỏ ở phím ra ba ký tự. Phép 24 để chuột kéo bàn phím về dòng dưới con trỏ: ca chuột đỏ với 'the mouse took the keyboard to its row'. Phép 25 để danh sách nuốt phím Esc: chỉ ca Esc đỏ với 'Escape left the list open'. Phép 26 để danh sách cách viết khác mở khi bấm ra ngoài: chỉ ca bấm ra ngoài của nó đỏ với 'a press outside left the list open', và ca Postgres hai dòng đỏ với 'a list left open wrote to the row it was opened on'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: test
+    cmd: bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh trinh-duyet
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/components/candidate/cell-editor.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/listings/ui/record-parts/quick-edit.tsx", "tests/e2e/go-chu-khong-chon-nham.spec.ts", "_acceptance/go-chu-khong-chon-nham/rang/**", "playwright.config.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e/support/mo-sua-o.ts"]
+    expected: "exit 0; 30 passed, không ca nào bị bỏ qua: 15 ca ở mỗi khổ 1024 và 1440 — trạng thái và hướng, mỗi ô bốn lối mở (Enter, F2, bấm đúp, gõ thẳng); dán bằng phím tắt thật rồi Enter; lăn chuột rồi mũi tên và Enter; phím cách ngay khi mở và Enter còn giữ; mũi tên rồi Enter, mũi tên rồi phím cách; ngăn trạng thái ở điện thoại trong khung 360; Enter ngay và chuột sau khi gõ. Mỗi ca gõ chữ xem cả ô, thông báo, hộp hỏi và chỗ cuộn. Chiều đỏ: E2 phép 1 và 21"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-4, AC-6]
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh co-so-du-lieu
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/components/candidate/cell-editor.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/company-config/ui/layer-cell-edit.tsx", "tests/e2e-db/go-chu-khong-chon-nham.spec.ts", "_acceptance/go-chu-khong-chon-nham/rang/**", "playwright.db.config.ts", "tests/db/can-mau.ts", "tests/e2e-db/chuan-hoa-san.ts", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts"]
+    expected: "exit 0; 3 passed: điều kiện phí của một tin và nghĩa của một cách viết khác, đọc thẳng từ cơ sở dữ liệu, giữ nguyên sau khi gõ «Ngung han roi» rồi Enter, cả khi mở bằng Enter lẫn khi gõ thẳng lên ô; đổi đúng một lần khi Enter ở dòng đã chọn; hai cách viết khác: mở danh sách ở dòng một rồi bấm sang ô của dòng hai thì danh sách đóng và cả hai giữ nguyên, mở ở dòng hai rồi chọn thì chỉ dòng hai đổi. Chiều đỏ: E2 phép 1 và 26"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh bai-cu
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/components/candidate/cell-editor.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/company-config/ui/layer-cell-edit.tsx", "src/modules/listings/ui/record-parts/quick-edit.tsx", "src/components/candidate/cell-editor.test.tsx", "src/modules/listings/ui/listing-cell-edit.test.tsx", "src/modules/listings/ui/attribute-cell-edit.test.tsx", "src/modules/company-config/ui/layer-cell-edit.test.tsx", "tests/sua-nhanh-tren-dien-thoai.test.tsx", "tests/e2e/sua-tren-o.spec.ts", "tests/e2e/chuan-hoa-sua-o.spec.ts", "tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", "_acceptance/go-chu-khong-chon-nham/rang/**", "playwright.config.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e/support/mo-sua-o.ts"]
+    expected: "exit 0; năm tệp bài đơn vị và ba tệp bài trình duyệt đã có về sửa trên ô (1024, 1440) và sửa nhanh ở điện thoại (360, 414) xanh; ca bị bỏ qua chỉ là ca tự khai chạy ở khổ khác"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/components/candidate/cell-editor.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/listings/ui/record-parts/quick-edit.tsx", "tests/e2e/go-chu-khong-chon-nham.spec.ts", "_acceptance/go-chu-khong-chon-nham/rang/**", "playwright.config.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e/support/mo-sua-o.ts"]
+    steps:
+      - "Open the four images under _acceptance/go-chu-khong-chon-nham/evidence/: e6-status-da-go.png, e6-status-da-dong.png, e6-direction-da-go.png, e6-direction-da-dong.png. They come from one run of `bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh anh` at the graded commit: «da-go» right after «Tam ngung ban» was typed in the open list of unit 1101, «da-dong» after Enter and then Esc."
+      - "Read the cell of unit 1101, its list and the corner of the page; answer from the images only."
+    question: "Ở hai ảnh «da-go»: danh sách của ô còn mở với đủ các dòng, dòng đầu có viền bàn phím không? Ở hai ảnh «da-dong»: danh sách đã đóng, và ô của căn 1101 còn giá trị cũ không? Có ảnh nào hiện thông báo đã đổi giá trị không?"
+    expected: "Hai câu đầu có: trạng thái vẫn «Đang bán», hướng vẫn «Đông Nam»; câu cuối không; chỉ được vào bốn ảnh."
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/modules/listings/ui/inventory-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
