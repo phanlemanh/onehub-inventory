@@ -132,6 +132,12 @@
       "sau_dong": 115,
       "them_gi": "một dòng của bảng `MA_TRAN`, cùng câu trích ấy",
       "vi_sao": "bài này đòi mỗi câu của lộ trình về nút có một mục ở tệp trên"
+    },
+    {
+      "tep": "tests/don-mot-kieu/declared.ts",
+      "sau_dong": 107,
+      "them_gi": "một mục nói nút gọn «Loại hình» của `type-tabs.tsx` là gì, cùng dáng mục của `state-menu.tsx`",
+      "vi_sao": "thêm sau Cổng Phạm vi, khi ghép lên NQ-C: bài quét của hàng ấy đòi khối chung hoặc một lý do; khối chung viết cứng tên nút `status-menu`"
     }
   ]
 }

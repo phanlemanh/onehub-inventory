@@ -934,13 +934,16 @@ describe("call sheet · an answer that comes late", () => {
     return { view, onDone, answer };
   }
   const WHYS = ["offline", "conflict", "refused", "expired", "fault"] as const;
-  /** What is told once the call is gone: never of choices «vẫn giữ nguyên», which are no longer there. */
+  /** What is told once the call is gone, by the unit's name: never of choices «vẫn giữ nguyên», which are gone too. */
   const NOT_SAVED: Record<(typeof WHYS)[number], string> = {
-    offline: "Chưa lưu được vì mất kết nối mạng",
-    conflict: "Chưa lưu: lần chào này vừa đổi từ chỗ khác. Đóng ngăn, tải lại trang rồi ghi lại.",
-    refused: "Chưa lưu: vai hiện tại không được sửa lần chào này.",
-    expired: `Chưa lưu: phiên đã hết. ${P.word("SignIn")} lại rồi ghi lại.`,
-    fault: "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút.",
+    offline:
+      "Chưa rõ cuộc gọi của [Toà] · A-01 đã lưu chưa vì mất kết nối mạng. Xem «Lịch sử» của căn trước khi ghi lại.",
+    conflict:
+      "Chưa lưu được cuộc gọi của [Toà] · A-01: lần chào này vừa đổi từ chỗ khác. Tải lại trang rồi ghi lại.",
+    refused: "Chưa lưu được cuộc gọi của [Toà] · A-01: vai hiện tại không được sửa lần chào này.",
+    expired: `Chưa lưu được cuộc gọi của [Toà] · A-01: phiên đã hết. ${P.word("SignIn")} lại rồi ghi lại.`,
+    fault:
+      "Chưa rõ cuộc gọi của [Toà] · A-01 đã lưu chưa vì máy chủ báo lỗi. Xem «Lịch sử» của căn trước khi ghi lại.",
   };
   for (const why of WHYS)
     for (const way of ["closed", "its screen gone"] as const)
@@ -1314,8 +1317,16 @@ describe("record · an answer that comes late touches only what sent it", () => 
   ] as const)
     for (const [how, status, said] of [
       ["saved", 200, "Đã lưu cuộc gọi của S1.01 · 1303."],
-      ["refused", 403, "Chưa lưu: vai hiện tại không được sửa lần chào này."],
-      ["failed", 500, "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút."],
+      [
+        "refused",
+        403,
+        "Chưa lưu được cuộc gọi của S1.01 · 1303: vai hiện tại không được sửa lần chào này.",
+      ],
+      [
+        "failed",
+        500,
+        "Chưa rõ cuộc gọi của S1.01 · 1303 đã lưu chưa vì máy chủ báo lỗi. Xem «Lịch sử» của căn trước khi ghi lại.",
+      ],
     ] as const)
       it(`a call ${how} after the call of ${where} was opened: that one stays, with its note`, async () => {
         const answer = await calling();

@@ -51,6 +51,7 @@ export default async function Page({ searchParams }: Props) {
       part={part}
       concepts={LABELABLE_CONCEPTS}
       forced={forcedStateFrom(query.state, process.env.NODE_ENV)}
+      match={Array.isArray(query.match) ? query.match[0] : query.match}
     />
   );
 }

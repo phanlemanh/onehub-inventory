@@ -1,22 +1,15 @@
 "use client";
 
-import { MoreHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { rememberFocus, restoreFocus } from "@/components/candidate/focus-after-remove";
 import { FramedList, ListFace, type FramedListRow } from "@/components/candidate/framed-list";
+import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
-import { PageSkeleton } from "@/components/templates/page-skeleton";
 import { PageState } from "@/components/templates/page-state";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { formatDate, formatDateTime, formatMoneyPrecise, formatTime } from "@/lib/format";
@@ -47,6 +40,8 @@ import { FeeVersionsPart } from "./fee-versions-part";
 
 /** Where the part reads and saves the schedule. */
 export const FEE_API = "/api/v1/company/fee-schedule";
+/** Grey rows while the schedule is on its way (row NQ-C, AC-10). */
+const WAITING_ROWS = 4;
 const EXAMPLE_PRICE = 3_000_000_000;
 
 /** One row of the draft the person is changing; `key` stays the same while its name or code does not exist yet. */
@@ -227,7 +222,12 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
       title={screenTitle}
       action={
         <PermittedAction action="setFeeSchedule">
-          <Button onClick={addItem} disabled={load.kind !== "ready" || saving} data-slot="fee-add">
+          <Button
+            size="sm"
+            onClick={addItem}
+            disabled={load.kind !== "ready" || saving}
+            data-slot="fee-add"
+          >
             {label("AddFeeItem")}
           </Button>
         </PermittedAction>
@@ -235,11 +235,16 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
     />
   );
 
+  const lead = <p className="text-sm text-muted-foreground">{C.why}</p>;
+
   if (load.kind === "loading")
     return (
       <div className="flex flex-col gap-6" data-part="fee-schedule" data-state="loading">
         {header}
-        <PageSkeleton />
+        {lead}
+        <div className="onehub-reveal-after-1s" aria-hidden="true">
+          <FramedList title={label("FeeSchedule")} rows={[]} waiting={WAITING_ROWS} />
+        </div>
       </div>
     );
   if (load.kind === "error")
@@ -267,59 +272,58 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
       (parseRatePercent(d.rate) !== d.defaults.rateBasisPoints ||
         d.included !== d.defaults.included ||
         d.name !== d.defaults.name);
+    const actions: RecordAction[] = [
+      {
+        id: "rename",
+        action: "setFeeSchedule",
+        label: label("RenameFeeItem"),
+        onSelect: () => change(d.key, { naming: true }),
+      },
+      ...(resettable
+        ? [
+            {
+              id: "reset",
+              action: "setFeeSchedule",
+              label: label("ResetFeeItem"),
+              onSelect: () =>
+                change(d.key, {
+                  rate: formatRatePercent(d.defaults!.rateBasisPoints),
+                  included: d.defaults!.included,
+                  name: d.defaults!.name,
+                  naming: false,
+                }),
+            } as const,
+          ]
+        : []),
+      {
+        // No question first: the item only leaves the list here, and «Lưu» writes the schedule.
+        id: "remove",
+        action: "setFeeSchedule",
+        label: label("RemoveFeeItem"),
+        danger: true,
+        onSelect: () => {
+          // Focus goes to the next item, same column, once this one has left the list (focus-after-action).
+          const memo = rememberFocus(
+            document.querySelector(
+              `[data-fee="${CSS.escape(d.code ?? d.key)}"] [data-slot="row-actions"]`,
+            ),
+          );
+          setSent([]);
+          setDraft((list) => list.filter((x) => x.key !== d.key));
+          if (memo) void restoreFocus(memo);
+        },
+      },
+    ];
     const menu =
-      can && d.kind === "Own" ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled={saving}
-                aria-label={C.more(name)}
-                title={C.more(name)}
-                data-slot="fee-more"
-              />
-            }
-          >
-            <MoreHorizontal aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => change(d.key, { naming: true })}>
-              {label("RenameFeeItem")}
-            </DropdownMenuItem>
-            {resettable ? (
-              <DropdownMenuItem
-                onClick={() =>
-                  change(d.key, {
-                    rate: formatRatePercent(d.defaults!.rateBasisPoints),
-                    included: d.defaults!.included,
-                    name: d.defaults!.name,
-                    naming: false,
-                  })
-                }
-              >
-                {label("ResetFeeItem")}
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => {
-                // Focus goes to the next item, same column, once this one has left the list (focus-after-action).
-                const memo = rememberFocus(
-                  document.querySelector(
-                    `[data-fee="${CSS.escape(d.code ?? d.key)}"] [data-slot="fee-more"]`,
-                  ),
-                );
-                setSent([]);
-                setDraft((list) => list.filter((x) => x.key !== d.key));
-                if (memo) void restoreFocus(memo);
-              }}
-            >
-              {label("RemoveFeeItem")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      d.kind === "Own" ? (
+        <RowActions
+          actions={actions}
+          mine={false}
+          title={name}
+          name={C.more(name)}
+          touch
+          busy={saving}
+        />
       ) : null;
     const rate =
       can && d.kind === "Own" ? (
@@ -386,7 +390,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
   return (
     <div className="flex flex-col gap-6" data-part="fee-schedule" data-state="ready">
       {header}
-      <p className="text-sm text-muted-foreground">{C.why}</p>
+      {lead}
       <FramedList
         slot="fee-frame"
         title={label("FeeSchedule")}

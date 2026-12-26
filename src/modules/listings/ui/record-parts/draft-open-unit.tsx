@@ -23,7 +23,7 @@ import { DRAFT_COPY } from "./draft-copy";
 /**
  * A link to the open listing's record: the same panel turns to it; a modified click opens the record on this page in a
  * new tab (the record's own address, like «Chép đường dẫn»). What is typed in the open record is asked about first; only
- * the unit's own draft passes `inDraft`, which goes straight: it has just said the unit has a record.
+ * the unit's own draft passes `inDraft`, which goes straight: it holds nothing but the name of that very unit.
  */
 export function OpenRecordLink({
   listingId,
@@ -65,9 +65,17 @@ export interface OpenUnitNoteProps {
   keeper: UnitKeeper | null | undefined;
   /** Whether this place offers to ask the list agent: the draft only. */
   ask: boolean;
+  /** The draft holds more than the unit's name (row NQ-C, AC-7): «Mở hồ sơ» then asks before it is dropped. */
+  asksFirst: boolean;
 }
 
-export function OpenUnitNote({ unit, listingId, keeper, ask }: OpenUnitNoteProps): ReactNode {
+export function OpenUnitNote({
+  unit,
+  listingId,
+  keeper,
+  ask,
+  asksFirst,
+}: OpenUnitNoteProps): ReactNode {
   const permitted = useActionPermission();
   const [failed, setFailed] = useState<string | null>(null);
   const asks = ask && keeper && !keeper.self && permitted("viewListings", false);
@@ -86,7 +94,7 @@ export function OpenUnitNote({ unit, listingId, keeper, ask }: OpenUnitNoteProps
   return (
     <div data-slot="draft-open-unit" className="flex w-full flex-col gap-2 py-1">
       <div className="flex flex-wrap items-center gap-2">
-        <OpenRecordLink listingId={listingId} asButton inDraft />
+        <OpenRecordLink listingId={listingId} asButton inDraft={!asksFirst} />
         {asks ? (
           <Button
             type="button"

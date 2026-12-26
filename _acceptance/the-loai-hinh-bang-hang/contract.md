@@ -165,6 +165,7 @@ từng dòng cũ và dòng mới ở `rang/cau-doi.json`. Mọi câu đòi khác
 | `tests/e2e/ghi-cuoc-goi.spec.ts` | 105 | như trên |
 | `tests/bang-hang-du-cot.test.tsx` | 517 | **thêm sau Cổng Phạm vi**, máy sót ở bước thiết kế: chữ mới của loại hình đọc ở thẻ đang sáng, thay cho dải lọc |
 | `tests/e2e/nut-cho-ban-do.ts`, `tests/may-giu-nut-ban-do.test.ts` | chỉ thêm | một chỗ cho phần loại hình trong danh sách nút |
+| `tests/don-mot-kieu/declared.ts` | chỉ thêm | **thêm sau Cổng Phạm vi**, khi ghép lên NQ-C: một dòng nói nút gọn «Loại hình» là gì |
 
 **Vùng tệp và thứ tự.** Tệp mới: `src/modules/listings/ui/type-scope.ts`, `type-tabs.tsx`. Tệp sửa: `inventory-grid.tsx`, `inventory-rows.ts` (dòng mẫu
 chỉ có ở bản phát triển), `src/components/candidate/data-region.tsx`, `design/behaviors.md`, `design/decisions.yaml`, `design/release-notes.md`,
@@ -189,12 +190,11 @@ trên r5, đều ra y như cũ (`design.md` §5, §7), nên không còn phần n
 - Góc nhìn bị xoá lúc đang mở thì bảng đứng yên. Ghép nguyên xi thì lựa chọn cột của người dùng mất ở đúng cảnh ấy; đã sửa ở `inventory-grid.tsx`, bài ở E1e.
 - E1 thêm một tệp bài trên cả trang thật, `tests/the-loai-hinh-bang-hang-trang.test.tsx`.
 - NQ-B đã sửa `record-panel.tsx` và `cell-editor.tsx` sau r5, nên phần giữ chữ (E2d) và các ca có hồ sơ (E2, E3d) phải chạy lại trên nền này trước vòng 1.
-- NQ-C vào sau thì `design/decisions.yaml` có một xung đột chữ (giữ cả hai mục), và nút gọn `type-menu` phải khai trong
-  `tests/don-mot-kieu/declared.ts` như nút trạng thái, hoặc đổi sang khối `state-menu.tsx`.
 
-**Nền từ 27/12.** Dựng trên đầu chung của #438, mốc ở `rang/goc.txt`, không có mã của NQ-C. Chấm trước khi #438 vào `main` theo lời chủ kho 26/12
-«Cho chấm và đẩy trước»; thứ tự gộp không đổi: hàng này sau #438. NQ-C vào trước thì hàng này thêm một dòng khai nút gọn `type-menu` ở
-`tests/don-mot-kieu/declared.ts`.
+**Nền từ 27/12.** Dựng trên đầu chung của #438 cộng NQ-C đã ký (`5117c9a17`), mốc ở `rang/goc.txt`. Chấm trước khi hai hàng ấy vào `main` theo lời chủ
+kho 26/12 «Cho chấm và đẩy trước»; thứ tự gộp: #438, NQ-C, rồi hàng này. `design/decisions.yaml` có một xung đột chữ, giữ cả hai mục. Nút gọn
+`type-menu` khai một dòng trong `tests/don-mot-kieu/declared.ts`, như nút trạng thái: khối chung `state-menu.tsx` viết cứng tên nút `status-menu`, sửa
+khối ấy là đụng mã NQ-C đã chấm. Cho khối nhận tên nút rồi bỏ cả hai dòng khai là việc sau 31/12.
 
 **Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ tính từ
 lời duyệt, hay khoảng 5 tới 13 giờ tính từ lúc NQ-B vào `main`; số sau là ước chia ra, không có số đo. Cả hai dừng ở vòng chấm đạt, chưa gồm chờ ký,
