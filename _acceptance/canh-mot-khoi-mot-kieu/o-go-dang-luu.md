@@ -338,3 +338,47 @@ chưa gõ thôi gửi, trái câu đã ký.
 | Ô ở Tuỳ chỉnh sàn | `chuan-hoa-he-design-2` AC-8: Enter hoặc bấm ra ngoài ghi, Esc huỷ, bị từ chối thì khung ở lại với câu lỗi | khớp; đã rời ô rồi mới bị từ chối thì báo bằng tên ô |
 | Dán vào ô | `dan-tu-excel` AC-6 | khớp |
 | Phím trong danh sách của ô | `go-chu-khong-chon-nham` | khớp; ghép giữ cả hai phía |
+
+### Cú thứ hai rơi vào thứ vừa lộ ra khi một lớp phủ đóng
+
+Thêm chiều ngày 26/12/2026. Dáng lỗi ngược với mục trên: cú bấm đầu ĐÓNG câu hỏi, hộp hay menu, cú thứ hai rơi vào nút nằm bên dưới, thường là
+«Lưu». Cách chặn là một luật chung ở `src/components/candidate/second-press.ts`, nghe một lần cho mọi màn trong ứng dụng: cú đầu bấm trong một lớp
+phủ và lớp ấy đã đóng hay đang đóng thì cú thứ hai cùng chỗ trong 0,6 giây không làm gì, dù rơi vào đâu. Lớp còn mở thì mọi cú bấm vẫn ăn.
+
+| Lớp phủ | Nơi dùng | Bên dưới có nút lưu, xoá | Luật chung nhận ra | Lớp nền khi nằm trong hộp khác |
+| --- | --- | --- | --- | --- |
+| Câu hỏi «Bỏ thay đổi?» của hồ sơ | sửa giá, sửa căn, sửa và ghi chủ nhà, tấm Đổi giá, phiếu gọi, ngăn gửi | «Lưu», «Đổi giá» | có; ca chuột ở 360, 1440 | có sẵn |
+| Câu hỏi «Bỏ thay đổi?» của hộp nhập | mọi `FormDialog` ở dòng dưới | nút chính của chính hộp ấy | có; ca chuột ở hộp xoá dữ liệu cá nhân | **thiếu**, đã thêm ở hàng này |
+| Hộp nhập `FormDialog` | thành viên, bàn giao, người giữ, chuyển nháp, báo sai, đặt tên góc nhìn, Tuỳ chỉnh sàn, dán ô, dán thêm căn, đổi trạng thái trên lưới, gộp và xoá liên hệ | lưới, hoặc «Lưu» của hồ sơ khi mở từ hồ sơ | có; bài đơn vị, đóng bằng nền và bằng «Thôi» | có sẵn ở thân và chân hồ sơ; **thiếu** ở hộp mở từ «…» đầu hồ sơ trên điện thoại (chuyển nháp sang căn khác), đã thêm ở hàng này |
+| Tấm trên điện thoại `BottomSheet` | Đổi giá, đổi trạng thái, phiếu gọi | nút của hồ sơ | có: cùng loại hộp với dòng trên | có sẵn |
+| Hồ sơ căn trên điện thoại | cả màn | thẻ căn trên danh sách | có: là một hộp của thư viện | không nằm trong hộp nào |
+| Hồ sơ căn trên màn rộng | cạnh lưới | lưới, không có nút lưu | không, và không cần: hồ sơ đứng cạnh, không che | không áp |
+| Hộp xác nhận chung `use-change.tsx` | gỡ căn, gỡ chủ nhà, gỡ ảnh, đổi giá lệch nhiều, tắt kênh | «Lưu», «…» của hồ sơ | có | **thiếu** khi mở trong hồ sơ trên điện thoại, đã thêm ở hàng này; khoá bấm đúp cho nút xác nhận vẫn ở hàng riêng |
+| Hộp mã `code-dialog.tsx`, tấm lọc `phone-list.tsx`, ngăn `pane-sheet.tsx`, ô tìm ⌘K | kênh Zalo, lưới, Hộp thư, khung | tuỳ màn | có | không nằm trong hộp nào |
+| Menu | «…» của dòng và của hồ sơ, trạng thái, hiển thị, ảnh, tài khoản, đổi sàn, phí | tuỳ màn | có khi chọn một mục; bấm cạnh menu thì không, cú sau vẫn ăn | có sẵn của thư viện |
+| Danh sách chọn | mọi ô chọn trong hộp nhập, hồ sơ, trình nạp tệp | ô và nút cạnh nó | có khi chọn một mục; bấm cạnh danh sách thì không, cú sau vẫn ăn | có sẵn của thư viện |
+| Ô sửa bật ra trên lưới, tấm góc nhìn | `cell-editor.tsx`, `views-button.tsx`, dấu lệch thuộc tính | lưới | có khi bấm trong ô; bấm ra ngoài là bấm lên lưới, vẫn tính như mọi cú bấm | không cần |
+| Lời báo nổi | «Hoàn tác» | tuỳ màn | **không**: không phải lớp phủ của thư viện; nút gửi ra ngoài sàn có dấu riêng của hàng Zalo | không áp |
+
+Ba điều luật chọn, có ca giữ:
+
+- **Chọn một mục của menu hay danh sách cũng là đóng lớp ấy.** Chỗ có hậu quả: ở điện thoại, đang ở góc nhìn đã lưu, chạm đúp một trạng thái thì
+  «Lưu thay đổi» hiện ra ngay dưới thanh công cụ, đúng vùng menu vừa mở; cú sau mà ăn thì góc nhìn bị ghi đè không hỏi. Ca trên Postgres
+  `tests/e2e-db/cham-dup-muc-loc.spec.ts`, ở 360 và 414: đo trước hai chỗ có chồng nhau không; không chồng thì ca ghi toạ độ rồi bỏ qua, không ép.
+- **Menu hay danh sách đang mở, bấm vào một nút cạnh nó: cú đầu chỉ đóng menu, cú sau ngay tại đó ăn.** Lớp nền của menu trong suốt, nút ấy người
+  dùng vẫn nhìn thấy từ đầu, nên không có gì vừa lộ ra. Bản trước (`f0db79cc4`) bỏ cả cú sau: người dùng bấm lại đúng nút mà màn không báo gì, trong
+  khi nhánh chính nhận. Nút gửi ra ngoài sàn vẫn chờ 0,6 giây. Hộp không vẽ nền mờ vẫn là hộp. Ca đơn vị «by a press beside it» và «no backdrop drawn»
+  của `layer-press.test.tsx`; ca chuột ở menu «…» của hồ sơ.
+- **Bấm ở chỗ khác, hoặc cùng chỗ sau 0,6 giây, luôn ăn.** Ca đơn vị cho từng kiểu đóng; ca chuột ở menu «…» của hồ sơ.
+
+Cột cuối đo bằng `tests/mot-khoi-mot-kieu/nested.test.tsx`: hai loại hộp, mở từ đầu và từ thân hồ sơ, trên điện thoại và máy tính, mỗi lần đúng một lớp
+nền và bấm vào nền thì chỉ hộp ấy đóng. Hộp thư: ngăn căn của chủ nhà chỉ có danh sách căn, không mở hộp nào trong nó.
+
+Màn ngoài ứng dụng (`login`, `members`, `company-layer`) không có lớp phủ nào. Màn mẫu dưới `/proto` không xét.
+
+Quét lại, chạy ở gốc kho. Lệnh đầu kê mọi lớp phủ; lệnh hai kê thứ tự vẽ mà thư viện không quản, dòng mới thì phải có trong bảng:
+
+```
+grep -rnE "<(Dialog|Sheet|Popover|DropdownMenu|Select)Content\b|<(BottomSheet|FormDialog|CommandDialog)\b|<(Dialog|PopoverPrimitive)\.Popup\b" src --include=*.tsx | grep -vE "src/components/(ui|reui)/|/proto/|\.test\."
+grep -rnE "createPortal\(|<Toaster|role=.*\"dialog\"" src --include=*.tsx | grep -vE "src/components/(ui|reui)/|/proto/|\.test\."
+```

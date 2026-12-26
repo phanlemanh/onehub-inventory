@@ -15,8 +15,12 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogOverlay,
+  DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+import { useInDialog } from "./form-dialog";
 
 type Work = () => Promise<void> | void;
 
@@ -84,6 +88,7 @@ export function needsConfirmation(change: Pick<Change, "reversible" | "leavesCom
  */
 export function useChange(): { run: (change: Change) => Promise<boolean>; dialog: ReactNode } {
   const [pending, setPending] = useState<Change | null>(null);
+  const nested = useInDialog();
   /** The pending `run` call: it settles when the person confirms (with the save's own outcome) or cancels. */
   const settle = useRef<{
     resolve: (ran: boolean) => void;
@@ -137,6 +142,13 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
         if (!open) close(false);
       }}
     >
+      {/* Inside the record on a phone it is nested, and the library draws no backdrop there: a press beside it would land on
+          the record (row NQ-B). */}
+      {nested ? (
+        <DialogPortal>
+          <DialogOverlay forceRender data-slot="confirm-change-backdrop" />
+        </DialogPortal>
+      ) : null}
       <DialogContent showCloseButton={false} data-slot="confirm-change">
         <DialogHeader>
           <DialogTitle>{pending ? FRAME_COPY.confirm.title(pending.verb) : null}</DialogTitle>

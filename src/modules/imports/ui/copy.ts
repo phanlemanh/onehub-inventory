@@ -6,6 +6,7 @@ import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { AboutField, AboutLine, ContextSource } from "../file-context";
 import type { LearnedItem } from "../learned";
+import type { LeftOutWhy } from "../left-out";
 import type { Mark } from "../mark";
 import type { LongSheet } from "../shape";
 import type { AskedReason } from "../table";
@@ -63,6 +64,15 @@ const UNKNOWN = {
   buttons: UNKNOWN_CHOICE,
   "status-buttons": UNKNOWN_STATUS,
 } as const;
+
+/** Where the rows named as left out were read from. */
+export type LeftOutOf = "file" | "paste";
+const LEFT_OUT_WHY: Record<Exclude<LeftOutWhy["why"], "same-file">, string> = {
+  listed: `${label("Unit")} này đã có tin rao đang mở.`,
+  "many-units": `Mã này nay trỏ nhiều ${word("Unit")}. Bạn gõ đủ mã toà rồi nạp lại dòng này.`,
+  "other-project": `Mã này đang ở một dự án khác nên dòng này chưa thành ${word("Unit")} mới.`,
+  unknown: "Máy chưa rõ vì sao. Bạn nạp lại riêng dòng này để xem lý do.",
+};
 
 /** The row numbers a person reads: the first row under the header is 1. */
 const rowList = (rows: readonly number[]) => rows.map((r) => r + 1);
@@ -213,6 +223,30 @@ export const IMPORT_COPY = {
   /** The status cell of such a row once the proposal is taken. */
   againstCell: "Dòng này cũng ghi đã bán — máy không chọn bên nào.",
   done: (n: number) => `Đã thêm ${n} dòng`,
+  /** Record man-ket-neu-dong-bi-bo: the rows the preview promised that got no listing, on the finish screen and in the paste. */
+  leftOut: (n: number) =>
+    `${n.toLocaleString("vi")} dòng chưa thêm được, dù lúc xem trước máy báo sẽ thêm:`,
+  leftOutRegion: "Các dòng chưa thêm được",
+  leftOutRow: (row: number) => `Dòng ${row + 1}`,
+  leftOutWhy: (left: LeftOutWhy, of: LeftOutOf): string =>
+    left.why === "same-file"
+      ? `${label("Unit")} này đã lấy ở dòng ${left.takenBy + 1} của ${of === "file" ? "tệp" : "khối dán"}.`
+      : LEFT_OUT_WHY[left.why],
+  /** How the rows are counted, and how to change a listing that stands: said only when one does. */
+  leftOutNote: (of: LeftOutOf, { joined, stands }: { joined: boolean; stands: boolean }) =>
+    [
+      of === "file"
+        ? `Số dòng đếm từ dòng ngay dưới tiêu đề${joined ? " qua các trang đã gộp" : ""}, không tính dòng trống.`
+        : "Số dòng đếm từ dòng dán đầu tiên.",
+      "Các dòng này không đổi tin nào đang có.",
+      stands
+        ? `Muốn cập nhật, bạn mở ${word("Unit")} ấy trong ${label("Inventory")} để sửa.`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  leftOutUnread: (of: LeftOutOf) =>
+    `Máy chưa đọc được đủ danh sách dòng chưa thêm. Bạn ${of === "file" ? "nạp lại tệp" : "dán lại khối"} này để thấy dòng nào còn thiếu.`,
   learned: "Vừa học cho lần sau",
   /** One item learned: the word of its concept (label()), a colon, then the name the person gave it. */
   learnedItem: (item: LearnedItem) => `${label(item.concept)}: ${item.name}`,
@@ -309,6 +343,8 @@ export const PASTE_ADD_COPY = {
   /** The name the import of a paste keeps in place of a file name. */
   fileName: `Dán vào ${label("Inventory")}`,
   applied: (n: number) => `Đã thêm ${n} ${word("Unit")}`,
+  /** The dialog stays to name the rows it could not add: the work is done, so its button does not say «Thôi». */
+  close: "Đóng",
   nothingToApply: `Không dòng nào thành ${word("Unit")} mới — sửa trong Sheet rồi dán lại.`,
 };
 

@@ -42,8 +42,10 @@ import {
 } from "@/modules/listings/ui";
 
 import { priceShown } from "../column-facts";
+import { composedRows } from "../compose";
 import type { FileAbout } from "../group-rows";
 import type { LearnedItem } from "../learned";
+import type { BatchAnswer, LeftOutRow } from "../left-out";
 import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
 import { sentAtEnd } from "../split-write";
@@ -52,7 +54,7 @@ import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, isAskedReason, type MarkedTable } from "../table";
 import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
 import { AskedReasons } from "./asked-reasons";
-import { IMPORT_COPY as C, MARK_WORDS, problemWords, STEP_WORDS } from "./copy";
+import { IMPORT_COPY as C, MARK_WORDS, problemWords, STEP_WORDS, type LeftOutOf } from "./copy";
 import { ColumnMapping } from "./column-mapping";
 import { bodyOf, FileContextBlock, openAgain, sayAbout, settle, type About } from "./file-context";
 import { FilePick, type PickedFile } from "./file-pick";
@@ -137,11 +139,7 @@ export function ImportWizard({
   const [about, setAbout] = useState<About | null>(null);
   const [banner, setBanner] = useState<Banner>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{
-    id: string;
-    created: number;
-    learned: LearnedItem[];
-  } | null>(null);
+  const [result, setResult] = useState<Applied | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   // A team lead imports for one list agent of the company, chosen here (Hỏi-7); a list agent imports for itself.
   const forOthers = allowedScope(useSessionRoles(), "importListings") === "company";
@@ -775,7 +773,7 @@ export function ImportWizard({
             ) : null}
             {step === 5 && result ? (
               <div className="flex flex-col gap-2" data-state="xong">
-                <p className="font-medium">{C.done(result.created)}</p>
+                <ImportDone {...result} joined={(about?.origin.sheets.length ?? 0) > 1} />
                 {marked && marked.notCreatedCount > 0 ? (
                   <p className="text-muted-foreground text-sm" data-state="chua-nhap">
                     {C.notCreated(marked.notCreatedCount)}
@@ -848,6 +846,7 @@ export function ImportWizard({
                     words={C.apply(marked.createCount, marked.keptCount)}
                     table={table!}
                     choices={choices}
+                    promised={promisedRows(marked, table?.rows ?? [])}
                     about={settledAbout}
                     newFieldColumns={sentAtEnd(marked.columns)}
                     open={openImport}
@@ -882,6 +881,121 @@ export function ImportWizard({
   );
 }
 
+/** A row the preview promised, counted over the whole file from 0, with its code as the file says it. */
+export type PromisedRow = { row: number; code: string };
+/**
+ * The rows a preview promised; a code composed of tower, floor and stack is said composed. `isPromised` is for a screen
+ * that says what becomes of each row by its own reading.
+ */
+export function promisedRows(
+  marked: MarkedTable,
+  rows: readonly (readonly string[])[],
+  isPromised: (row: number) => boolean = (row) => marked.rows[row]?.fate === "create",
+): PromisedRow[] {
+  const unitAt = marked.columns.findIndex(
+    (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
+  );
+  const read = composedRows(marked.columns, rows);
+  return marked.rows.flatMap((_, row) =>
+    isPromised(row) ? [{ row, code: (read[row]?.[unitAt] ?? "").trim() }] : [],
+  );
+}
+
+/** A promised row that got no listing, as a person reads it. */
+export type LeftOutShown = LeftOutRow & { code: string };
+/** What an import wrote, and what of its promise it did not. */
+export interface Applied {
+  id: string;
+  created: number;
+  learned: LearnedItem[];
+  leftOut: LeftOutShown[];
+  /** The server could not read the list for some batch: the rows named are not all of them. */
+  leftOutUnread: boolean;
+}
+
+/** The sentence over the rows left out, or the one that says they could not be read; null when nothing was left out. */
+export const leftOutSays = (
+  { leftOut, leftOutUnread }: Pick<Applied, "leftOut" | "leftOutUnread">,
+  of: LeftOutOf,
+): string | null =>
+  leftOut.length > 0 ? C.leftOut(leftOut.length) : leftOutUnread ? C.leftOutUnread(of) : null;
+
+/** The first words of the finish screen. Read out with the sentence of the rows left out, never with the rows. */
+function ImportDone({ joined, ...applied }: Applied & { joined: boolean }) {
+  const done = <p className="font-medium">{C.done(applied.created)}</p>;
+  const says = leftOutSays(applied, "file");
+  if (!says) return done;
+  return (
+    <>
+      <div role="status" className="flex flex-col gap-2">
+        {done}
+        <p
+          className="text-sm"
+          data-state={applied.leftOut.length > 0 ? undefined : "bi-bo-chua-doc"}
+        >
+          {says}
+        </p>
+      </div>
+      <LeftOutRows
+        rows={applied.leftOut}
+        unread={applied.leftOutUnread}
+        of="file"
+        joined={joined}
+      />
+    </>
+  );
+}
+
+/**
+ * Each promised row that got no listing: its number, its code and why. All of them, in a region that scrolls by itself:
+ * a list cut short would again leave a row out in silence. The sentence over it is the caller's (leftOutSays).
+ */
+export function LeftOutRows({
+  rows,
+  unread,
+  of,
+  joined = false,
+}: {
+  rows: readonly LeftOutShown[];
+  unread: boolean;
+  of: LeftOutOf;
+  /** The file's sheets were joined: the rows are counted across them. */
+  joined?: boolean;
+}) {
+  if (rows.length === 0) return null;
+  const stands = rows.some((r) => r.why === "same-file" || r.why === "listed");
+  return (
+    <div className="flex min-w-0 flex-col gap-2 text-sm" data-state="bi-bo">
+      {/* Width 0, at least the full row, and a tab stop: as the pasted rows of paste-add-dialog.tsx. */}
+      <div
+        role="region"
+        aria-label={C.leftOutRegion}
+        tabIndex={0}
+        className="focus-visible:ring-ring max-h-80 w-0 min-w-full overflow-auto rounded-xl border outline-none focus-visible:ring-2"
+      >
+        <div role="list">
+          {rows.map((r) => (
+            <p
+              role="listitem"
+              key={r.row}
+              className="border-b px-3 py-2 wrap-break-word last:border-0"
+            >
+              {C.leftOutRow(r.row)} · <span className="font-medium">{r.code}</span> ·{" "}
+              {C.leftOutWhy(r, of)}
+            </p>
+          ))}
+        </div>
+      </div>
+      {unread ? (
+        <p role="status" data-state="bi-bo-chua-doc">
+          {C.leftOutUnread(of)}
+        </p>
+      ) : null}
+      <p className="text-muted-foreground">{C.leftOutNote(of, { joined, stands })}</p>
+    </div>
+  );
+}
+
 /** Writes the batches of an open import, 200 rows each; a batch that fails stops with the rows written so far kept. */
 export function ApplyBatches(props: {
   /** Something is being written: the only thing that disables the button (ledger row submit-not-disabled). */
@@ -892,6 +1006,8 @@ export function ApplyBatches(props: {
   words: string;
   table: Table;
   choices: Choices;
+  /** The rows the preview shown promised: the server is asked which of them got no listing. */
+  promised: PromisedRow[];
   /** Row NT-D: what the file is about, as it was opened; the server refuses a batch that says anything else. */
   about?: FileAbout | undefined;
   /** The columns whose cells the last batch carries for the whole file: new fields', and split ones (row NT-C3). */
@@ -899,16 +1015,13 @@ export function ApplyBatches(props: {
   open: () => Promise<string | null>;
   onBusy: (b: boolean) => void;
   onBanner: (b: null) => void;
-  onDone: (r: { id: string; created: number; learned: LearnedItem[] }) => void;
+  onDone: (r: Applied) => void;
 }) {
   // The import opened and how far it got: a batch that fails keeps both, so «Thử lại» sends that very batch again on
   // the same import instead of opening a new one (AC-7; S4-r2 t1). The server writes a batch whole or not at all.
-  const [progress, setProgress] = useState<{
-    id: string;
-    next: number;
-    created: number;
-    learned: LearnedItem[];
-  } | null>(null);
+  const [progress, setProgress] = useState<
+    (Applied & { next: number; promised: PromisedRow[] }) | null
+  >(null);
   const [failed, setFailed] = useState<"offline" | "server" | "busy" | "reopen" | null>(null);
   // One write loop at a time: a second press while one runs does nothing (S4-r3 t9).
   const running = useRef(false);
@@ -930,8 +1043,12 @@ export function ApplyBatches(props: {
     if (!at) {
       const id = await props.open();
       if (!id) return props.onBusy(false);
-      at = { id, next: 0, created: 0, learned: [] };
+      // The promise is the one on the screen when the button was pressed, whatever is pressed while the rows are written.
+      const { promised } = props;
+      const none = { created: 0, learned: [], leftOut: [], leftOutUnread: false };
+      at = { id, next: 0, promised, ...none };
     }
+    const codeOf = new Map(at.promised.map(({ row, code }) => [row, code]));
     const { table, choices, about } = props;
     for (let b = at.next; b * BATCH < table.rows.length; b += 1) {
       const last = (b + 1) * BATCH >= table.rows.length;
@@ -941,23 +1058,24 @@ export function ApplyBatches(props: {
           props.newFieldColumns.forEach((j) => (allNewFieldCells[`${i}:${j}`] = r[j] ?? "")),
         );
       const id: string = at.id;
-      const res: { status: number; body: { created: number; learned?: LearnedItem[] } | null } =
-        await answer<{ created: number; learned?: LearnedItem[] }>(
-          fetch(`/api/v1/imports/${id}/batches`, {
-            method: "POST",
-            headers: JSON_HEADERS,
-            body: JSON.stringify({
-              headers: table.headers,
-              rows: table.rows.slice(b * BATCH, (b + 1) * BATCH),
-              choices,
-              about,
-              batchNo: b,
-              rowOffset: b * BATCH,
-              last,
-              ...(last ? { allNewFieldCells } : {}),
-            }),
+      const promised = at.promised.map(({ row }) => row);
+      const res: { status: number; body: BatchAnswer | null } = await answer<BatchAnswer>(
+        fetch(`/api/v1/imports/${id}/batches`, {
+          method: "POST",
+          headers: JSON_HEADERS,
+          body: JSON.stringify({
+            headers: table.headers,
+            rows: table.rows.slice(b * BATCH, (b + 1) * BATCH),
+            choices,
+            about,
+            batchNo: b,
+            rowOffset: b * BATCH,
+            last,
+            promised: promised.filter((r) => r >= b * BATCH && r < (b + 1) * BATCH),
+            ...(last ? { allNewFieldCells } : {}),
           }),
-        );
+        }),
+      );
       if (res.status !== 200 || !res.body) {
         setProgress({ ...at, next: b });
         const error = (res.body as { error?: string } | null)?.error;
@@ -972,18 +1090,25 @@ export function ApplyBatches(props: {
         );
         return props.onBusy(false);
       }
+      const { created, learned, leftOut } = res.body;
       at = {
         ...at,
         next: b + 1,
-        created: at.created + res.body.created,
-        learned: res.body.learned ?? at.learned,
+        created: at.created + created,
+        learned: learned ?? at.learned,
+        leftOut: [
+          ...at.leftOut,
+          ...(leftOut ?? []).map((r) => ({ ...r, code: codeOf.get(r.row) ?? "" })),
+        ],
+        leftOutUnread: at.leftOutUnread || leftOut === null,
       };
     }
     setProgress(null);
     setFailed(null);
     props.onBusy(false);
     props.onBanner(null);
-    props.onDone({ id: at.id, created: at.created, learned: at.learned });
+    const { next: _next, promised: _promised, ...applied } = at;
+    props.onDone(applied);
   }
   if (failed === "reopen" && progress)
     return (

@@ -9,10 +9,12 @@
 // - the price, on the sheet's button: the guard of own-press.ts taken away;
 // - the price, with Enter in its box and everywhere in the call mode: a second layer stands there, only the button that
 //   confirms ever confirms. Red once the guard is gone AND «Lưu» or Enter confirms what is being asked;
+// - a double press on «Bỏ thay đổi?», which stands over the button: the rule of second-press.ts on what a closed box uncovers;
 // - Enter held as a save fails: a button that saves is disabled and loses the focus. Red once the guard AND that are gone.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
+import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 
@@ -48,6 +50,16 @@ const atRecord = (page: Page, width: string) => {
       ? page.locator('[data-slot="call-foot"] [data-slot="call-save"]')
       : page.locator(`${SHEET} button`).last(),
   };
+};
+
+/** Today on a computer: the sheet of a call comes from the side. */
+const openToday = async (page: Page) => {
+  await page.goto("/?role=ListAgent");
+  await pageReady(page);
+  await page
+    .getByRole("button", { name: /^Ghi cuộc gọi · / })
+    .first()
+    .click();
 };
 
 const PLACES: Record<string, Place> = {
@@ -308,6 +320,79 @@ test.describe("nut-luu-dung-cho", () => {
       await expect.poll(saves, { message: "a tap of its own was held back" }).toBe(2);
     });
   });
+
+  // The question about typed words stands over the page: its backdrop, or «Ở lại», is pressed twice, and the second press
+  // lands on what the first uncovered. The sheet at 360 from the record and at 1440 from Today; the call mode opens at 1440.
+  const UNDER_THE_QUESTION = {
+    "ngăn kết quả, 360": { width: "360", open: openRecord, mode: false },
+    "ngăn kết quả, 1440": { width: "1440", open: openToday, mode: false },
+    "chế độ gọi, 1440": { width: "1440", open: openRecord, mode: true },
+  } as const;
+  for (const [name, { width, open, mode }] of Object.entries(UNDER_THE_QUESTION))
+    test(`${name}: bấm liền hai lần lên «Bỏ thay đổi?» không bấm «Lưu» ở dưới`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== width, width);
+      test.setTimeout(60_000);
+      let writes = 0;
+      page.on("request", (r) => {
+        const { pathname } = new URL(r.url());
+        if (!["GET", "HEAD"].includes(r.method()) && pathname.startsWith("/api/v1/")) writes += 1;
+      });
+      await open(page);
+      const { place, save } = atRecord(page, mode ? "1440" : "360");
+      await expect(place).toBeVisible();
+      await page.getByRole("button", { name: /^Hạ giá/ }).click();
+      await priceBox(page).fill(FAR_OFF);
+      await suaTrang(save, (el) =>
+        el.addEventListener("click", () => {
+          const w = window as unknown as { __pressed?: number };
+          w.__pressed = (w.__pressed ?? 0) + 1;
+        }),
+      );
+      const pressed = () =>
+        page.evaluate(() => (window as unknown as { __pressed?: number }).__pressed ?? 0);
+      const question = page.getByRole("alertdialog", {
+        name: FRAME_COPY.discard.title,
+        exact: true,
+      });
+      const stay = question.getByRole("button", { name: FRAME_COPY.discard.stay });
+
+      // From a quick double click to a slow double tap.
+      for (const gap of [90, 157, 250, 400])
+        for (const on of ["«Lưu»", "«Ở lại»"] as const) {
+          await priceBox(page).focus();
+          await page.keyboard.press("Escape");
+          await expect(question).toBeVisible();
+          const { x, y } = await middle(page, on === "«Lưu»" ? save : stay);
+          if (on === "«Lưu»")
+            expect(
+              await page.evaluate(
+                ([x, y]) =>
+                  document
+                    .elementFromPoint(x!, y!)
+                    ?.matches("[data-slot$=overlay], [data-slot$=backdrop]"),
+                [x, y],
+              ),
+              "«Lưu» does not stand under the backdrop",
+            ).toBe(true);
+          await page.mouse.click(x, y);
+          await page.waitForTimeout(gap);
+          await page.mouse.click(x, y);
+          // Long enough for a save that left to be seen, and for the next press to be one of its own.
+          await page.waitForTimeout(OWN_PRESS_MS + 100);
+          expect(await pressed(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);
+          expect(writes, `saved: on ${on}, ${gap} ms apart`).toBe(0);
+          await expect(question).toHaveCount(0);
+          await expect(priceBox(page)).toHaveValue(FAR_OFF);
+        }
+
+      const { x, y } = await middle(page, save);
+      await page.mouse.click(x, y);
+      expect(await pressed(), "a press of its own on «Lưu» is lost").toBe(1);
+      await expect(page.getByRole("button", { name: CALL_COPY.confirmPrice })).toBeVisible();
+      expect(writes).toBe(0);
+    });
 
   // The sample company saves at once, so the call mode never waits here: its button is given the words of the wait.
   test("chế độ gọi", async ({ page }, info) => {
