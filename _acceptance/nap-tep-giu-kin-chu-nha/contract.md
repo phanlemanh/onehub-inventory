@@ -5,7 +5,7 @@ slug: nap-tep-giu-kin-chu-nha
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/nap-tep-giu-kin-chu-nha/design.md
@@ -173,3 +173,11 @@ Không quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳn
 - Tập 1.317 tiêu đề gồm nhãn của kho và tên cột phiên soát viết để thử. Không phải tệp thật của sàn nào.
 - T3, nên có thêm Cổng Kế hoạch. Không đường dẫn nào của hàng khớp nguyên chữ `risk_tiers.t3_paths`, nhưng dòng `src/modules/imports/ai/**` ở đó
   có lý do «che số chủ nhà trước khi gửi mô hình», thư mục ấy không tồn tại, và `redact.ts` là tệp làm đúng việc đó.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-26:
+  - Ngoài-1: Tài liệu luật nói cột như «HSĐT của chủ» bị bỏ, nhưng cột ấy vẫn vào sàn và người trong sàn đọc được. Hàng cột lạ sẽ chữa.
+  - Ngoài-2: Tài liệu luật chưa kể rằng tên cột thường viết không dấu dưới ô gộp cũng được vào.
+  - Ngoài-3: Bài kiểm chỉ đo 10 trên 35 tên cột thường viết không dấu; hôm nay cả 35 đều vào đúng.
+  - Ngoài-4: Bài kiểm không báo khi có người thêm đơn vị lạ vào danh sách đơn vị đo; hôm nay danh sách đúng như hợp đồng.
+  - Ngoài-6: Lượt quét chữ chỉ người viết không dấu lấy chính luật làm đáp án, nên không báo khi luật thôi nhận một chữ.
+  - Ngoài-7: Bài kiểm không so nhóm thứ ba của các tên đuôi «tel» được cho qua, nên không báo khi có người thêm tên.
+  - Ngoài-9: Một ca kiểm không nhận ra cách viết không dấu của cột số điện thoại; hôm nay các cột ấy vẫn bị bỏ đúng.
