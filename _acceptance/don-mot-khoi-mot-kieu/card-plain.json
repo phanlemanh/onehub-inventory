@@ -1,0 +1,140 @@
+{
+ "feature_plain": "Dọn các chỗ cùng một việc mà mỗi màn một kiểu: nút chọn, nút đầu màn, bề rộng trang Cài đặt, hồ sơ và màn trống của Đã gửi, lọc ở Căn chờ khớp, lúc nào hỏi trước khi bỏ chữ, cách viết ngày.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Mục đang chọn sẽ có nền nhạt và dấu ✓ ở chín chỗ, không còn giống nút «Lưu». Phím tắt giữ nguyên."
+  },
+  {
+   "id": "AC-2",
+   "p": "Nút đầu màn Thành viên và Thuế phí sẽ thấp bằng các màn khác."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sáu trang Cài đặt sẽ rộng hết màn như các trang bảng."
+  },
+  {
+   "id": "AC-4",
+   "p": "Hồ sơ ở Đã gửi sẽ trình bày như hồ sơ căn; khi chưa gửi link nào thì có lối sang Bảng hàng ngay trong câu."
+  },
+  {
+   "id": "AC-5",
+   "p": "Căn chờ khớp sẽ có nút lọc nhanh «Tình trạng», và tình trạng có nhãn màu (Hỏi-2)."
+  },
+  {
+   "id": "AC-6",
+   "p": "Ghi cuộc gọi trong hồ sơ căn: mới chọn kết quả thì đóng ngay; đã điền gì khác thì vẫn hỏi."
+  },
+  {
+   "id": "AC-7",
+   "p": "Thêm căn mới: gõ rồi xoá hết thì đóng ngay; đã gõ giá mà bấm «Mở hồ sơ» thì hỏi trước."
+  },
+  {
+   "id": "AC-8",
+   "p": "Ngày ở Nhật ký, câu báo yêu cầu xoá và lần nạp gần đây sẽ viết đủ ngày, tháng, năm như mọi chỗ."
+  },
+  {
+   "id": "AC-9",
+   "p": "Ba chỗ chữ sẽ đúng hơn: câu xoá góc nhìn, câu bảo gõ khi chỉ có nút để bấm, và dấu «…» khi đang chờ."
+  },
+  {
+   "id": "AC-10",
+   "p": "Nhật ký tải lỗi sẽ có «Thử lại»; Thành viên và Thuế phí lúc chờ sẽ hiện khung danh sách."
+  },
+  {
+   "id": "AC-11",
+   "p": "Menu «…» ở Thuế phí sẽ giống các danh sách khác; hộp «Đổi vai» sẽ nói đang đổi cho ai."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG sửa bốn chỗ ở Liên hệ và Chủ nhà trong hàng này; đề nghị để hàng NQ-F làm sau phần Zalo (Hỏi-1)."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG đổi cách gọi tên căn trong thông báo; việc ấy có hàng riêng."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG làm lại ba chỗ hàng NQ-A đã sửa."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG đổi tên nút «Gập cột thứ hai»."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG dựng phép máy so khối giữa các màn, và KHÔNG xử việc mất chữ khi hồ sơ bị dựng lại; hai hàng khác nhận."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG đổi quyền, dữ liệu đã lưu hay cách các máy gọi nhau."
+  }
+ ],
+ "scope_plain": "Chỉ đưa các chỗ đang lệch về kiểu đã chọn; không thêm tính năng, trừ nút lọc nhanh ở Căn chờ khớp.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Mọi việc báo cáo soát nêu, cùng các chỗ hàng trước để lại; mỗi việc có đúng một nơi nhận."
+  },
+  {
+   "i": 1,
+   "p": "Mọi màn có các việc ấy: Bảng hàng, Đã gửi, Liên hệ, Nạp tệp, Cài đặt, Đăng nhập."
+  },
+  {
+   "i": 2,
+   "p": "Máy tính lớn, máy tính nhỏ và điện thoại."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Câu ở màn trống Đã gửi nhắc một nút Bảng hàng không có. Đã sửa cho đúng tên nút."
+  },
+  {
+   "i": 1,
+   "p": "Thêm «…» ở Đăng nhập đổi một điều bạn đã duyệt. Đã kê ra."
+  },
+  {
+   "i": 2,
+   "p": "Còn vài nhóm chọn một chưa kê. Đã kê đủ, chỗ nào giữ nguyên thì có lý do."
+  },
+  {
+   "i": 3,
+   "p": "Ba bài thử cũ bị sót. Đã thêm."
+  },
+  {
+   "i": 4,
+   "p": "Giá sàn vừa gõ có thể mất mà không hỏi. Đã đưa vào."
+  },
+  {
+   "i": 5,
+   "p": "Khung chờ hứa quá mức làm được. Đã nói lại cho đúng."
+  },
+  {
+   "i": 6,
+   "p": "Menu Thuế phí cần sửa khối chung trước. Đã ghi."
+  },
+  {
+   "i": 7,
+   "p": "Phép thử ngày dùng dữ liệu khác dữ liệu thật. Đã đổi."
+  },
+  {
+   "i": 8,
+   "p": "Hai điều đã duyệt nữa bị đổi mà chưa kê. Đã kê."
+  },
+  {
+   "i": 9,
+   "p": "Kết quả gọi có ở hai nơi mà chỉ thử một. Nay thử cả hai."
+  },
+  {
+   "i": 10,
+   "p": "Có một vai chỉ tồn tại ở dữ liệu mẫu. Đã bỏ khỏi lời hứa."
+  },
+  {
+   "i": 11,
+   "p": "Tách việc thì hàng này chưa trọn phần «cùng chỗ lưu». Đã nói ở Hỏi-1."
+  }
+ ]
+}

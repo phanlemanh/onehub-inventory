@@ -81,7 +81,7 @@ type Seen = "company" | "own" | null;
 // disconnectMessagingChannel × 4 roles — 68.
 // Row ZL-2 (migration 072): the inbox, 3 doors of viewConversations, 1 of sendMessage, 7 columns of addInternalNote, 1 of
 // changeConversationStatus, 3 of findOwnerOnZalo and 1 more of viewOwnerPhone (how a lookup ended) × 4 roles — 64.
-const DB_CELLS = 768; // row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 776; // row ZL-4: + 12 (messaging_relations, the names, and one more action at the door that places a task, × 4 roles), − 4 (seeing an owner's number no longer reads how a task ended); row ZL-2: + 64; row ZL-1: + 68; row DT-11: + 4, + 32; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -146,6 +146,8 @@ const EXEMPT_DB = [
   // Row ZL-1 (migration 064, decision 0093): the two functions of the messaging service, which is no person and no company.
   "function app.messaging_service_report(text, jsonb)",
   "function app.messaging_service_work(text, jsonb)",
+  // Row ZL-4 (migration 073): the calendar days of Viet Nam since a moment, of no table and no session.
+  "function app.messaging_days_since(timestamp with time zone)",
   // Row NT-D (migration 067): which units are on offer, asked before a match, as the caller (reads the listing links).
   "function app.catalog_units_on_offer(text[])",
   "function app.pending_units_on_offer(uuid[])",
@@ -690,7 +692,7 @@ function inboxFixture(w: World): Promise<InboxRows> {
         (await w.db.owner.query<{ id: string }>(sql, v)).rows[0]!.id;
       await w.db.owner.query(
         `update messaging_channels set account = 'x', account_generation = generation, account_since = now(),
-                can = '{send-text,find-user,read-profile}', service_seen_at = now() where id = $1`,
+                can = '{send-text,find-user,read-profile,ask-friend}', service_seen_at = now() where id = $1`,
         [channel],
       );
       const rows: InboxRows = { contact, conversation: {}, lookup: {} };
@@ -706,6 +708,12 @@ function inboxFixture(w: World): Promise<InboxRows> {
           [w.A, conversation, `m-${who}`],
         );
         rows.conversation[who] = conversation;
+        // Row ZL-4: what a lookup said of them.
+        await w.db.owner.query(
+          `insert into messaging_relations (company_id, conversation_id, relation, found_at, looked_at, looked_by)
+           values ($1, $2, 'none', now(), now(), $3)`,
+          [w.A, conversation, w.id.LA],
+        );
         rows.lookup[who] = await q(
           `insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, contact_id,
                                         phone, zalo_user, state, ended_at, found, relation, run, granted_at)
@@ -737,6 +745,15 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
     return asPerson(w, who, w.A, async (c) =>
       (await answer(c, "app.messaging_state()", [])) === null ? null : ("own" as Seen),
     );
+  if (door === "function app.messaging_member_names(uuid[])")
+    return asPerson(w, who, w.A, async (c) => {
+      const asked = [w.id.LA, w.id.X, w.id.Y];
+      const { rowCount } = await c.query("select name from app.messaging_member_names($1)", [
+        asked,
+      ]);
+      // Y is nobody in A.
+      return (rowCount === 0 ? null : rowCount === 2 ? "own" : `?${rowCount}`) as Seen;
+    });
   const place = async (c: DbClient, task: object) =>
     "taskId" in
     ((await answer(c, "app.messaging_place_task($1::jsonb)", [
@@ -757,6 +774,8 @@ async function inboxDoor(w: World, who: Person, door: string): Promise<Seen> {
         const phone = `090000005${Object.keys(f.contact).indexOf(target) + 1}`;
         const found = await place(c, { kind: "find-user", contactId, phone });
         if (sent !== found) throw new Error(`gửi ${sent} mà tìm ${found}`);
+        const invited = await place(c, { kind: "ask-friend", conversationId, greeting: "Chào" });
+        if (sent !== invited) throw new Error(`gửi ${sent} mà mời ${invited}`);
         return sent;
       }
       case "function app.messaging_read_task(uuid)":
@@ -1930,7 +1949,7 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "table messaging_channel_codes update":
     case "function app.messaging_clean_codes()":
       return channelDoor(w, who, door);
-    // Row ZL-2 (migration 072): the conversations with owners.
+    // Rows ZL-2 and ZL-4 (migrations 072, 073): the conversations with owners, and what is known of an owner on Zalo.
     case "table conversations select":
     case "table conversations update (status)":
     case "table conversation_entries select":
@@ -1945,6 +1964,8 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "function app.messaging_place_task(jsonb)":
     case "function app.messaging_read_task(uuid)":
     case "function app.messaging_link_found(uuid, uuid)":
+    case "table messaging_relations select":
+    case "function app.messaging_member_names(uuid[])":
       return inboxDoor(w, who, door);
     default:
       throw new Error(`csdl-theo-bang: không biết đo cửa ${door}`);
@@ -2292,8 +2313,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // NT-D's app.catalog_units_on_offer and app.pending_units_on_offer (the caller's rights; migration 067): thirty-seven;
     // plus row DT-11's app.pending_units_moved (the caller's rights; migration 070): thirty-eight;
     // plus row ZL-2's app.messaging_place_task, app.messaging_read_task, app.messaging_state and app.messaging_link_found
-    // (privileged, REVIEWED_DEFINERS; migration 072) and app.my_owner_contacts (the caller's rights): forty-three.
-    expect(r.scanned).toBe(43);
+    // (privileged, REVIEWED_DEFINERS; migration 072) and app.my_owner_contacts (the caller's rights): forty-three;
+    // plus row ZL-4's app.messaging_member_names (privileged, REVIEWED_DEFINERS; migration 073) and
+    // app.messaging_days_since (the caller's rights): forty-five.
+    expect(r.scanned).toBe(45);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2498,6 +2521,12 @@ const REVIEWED_DEFINERS = [
   // The name a message or a note carries is the writer's: run by trigger only
   // (hop-thu-doc-va-tra-loi#d-20261225T084053Z-72).
   "app.messaging_author_name",
+  // Row ZL-4 (migration 073): the names of who looked an owner up or invited them, and whether a contact was removed from
+  // the brokerage — the owner said yes to the second on 25/12 (decision 0102).
+  "app.messaging_member_names",
+  "app.messaging_contact_removed",
+  // And the last look of an erasure: a trigger that reads ids and the erase mark, changes nothing, and nobody may call.
+  "app.messaging_nobody_left_behind",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

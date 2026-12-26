@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import {
 import { formatMoney, statusLabel } from "@/lib/format";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import { PERSON_COPY } from "../person/copy";
 import {
   blockSentence,
   dayName,
@@ -38,9 +40,12 @@ import {
 } from "./copy";
 import { Entry } from "./entry";
 import { Face } from "./face";
+import { InviteFoot, useInviting } from "./invite";
+import { LeftWords } from "./left-words";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
-import { nobodyKnows, type Done } from "./use-inbox";
+import { nobodyKnows } from "./press";
+import type { Done } from "./use-inbox";
 import { WriteBox } from "./write-box";
 
 export type TalkActions = {
@@ -166,8 +171,16 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
+  // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
+  const own = useOwnPress(
+    [view.block, ...view.entries.map((e) => `${e.id} ${e.kind === "out" && e.delivery}`)].join(
+      "\n",
+    ),
+  );
   const resend = async (entry: EntryView, text: string) => {
+    own.shown();
     const end = await actions.resend(entry.id, text);
+    own.shown();
     if (end.ok) return;
     notifyResult({
       message: nobodyKnows(end)
@@ -175,6 +188,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
         : INBOX_COPY.notResent,
     });
   };
+  const { here } = useInviting(view);
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
@@ -197,6 +211,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                       entry={entry}
                       locked={view.block !== null}
                       resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
+                      own={own.guard}
                       onResend={(text) => resend(entry, text)}
                     />
                   </div>
@@ -204,6 +219,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
               </Fragment>
             ))}
             <div className="pb-3">
+              {here ? <Centred>{INBOX_COPY.willWrite}</Centred> : null}
               {view.waiting ? <Centred>{INBOX_COPY.answeredElsewhere}</Centred> : null}
             </div>
           </MessageScrollerContent>
@@ -255,9 +271,11 @@ function Foot({
 }) {
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
-  const stop = blockSentence(view.block, channel, now, view);
+  const { here, greeting, left } = useInviting(view);
   // A new lookup is what opens these two again.
   const findable = view.block === "number-changed" || view.block === "old-account";
+  // The block of the owner says itself why nobody can be invited.
+  const stop = here && !findable ? null : blockSentence(view.block, channel, now, view);
   const phones = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
   const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
   const search = lookups.of(view.contactId);
@@ -299,13 +317,17 @@ function Foot({
           instead={phones === 0 ? INBOX_COPY.noPhone : undefined}
         />
       ) : null}
-      <WriteBox
-        conversationId={view.id}
-        name={view.name}
-        blocked={view.block !== null}
-        onSend={thenShow(actions.send)}
-        onNote={thenShow(actions.saveNote)}
-      />
+      {here ? <InviteFoot view={view} phones={phones} /> : null}
+      <LeftWords name={PERSON_COPY.greeting} why={INBOX_COPY.leftWords} text={left} />
+      {greeting ? null : (
+        <WriteBox
+          conversationId={view.id}
+          name={view.name}
+          blocked={view.block !== null}
+          onSend={thenShow(actions.send)}
+          onNote={thenShow(actions.saveNote)}
+        />
+      )}
     </div>
   );
 }

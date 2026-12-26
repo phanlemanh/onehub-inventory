@@ -11,11 +11,14 @@ import { cn } from "@/lib/utils";
 
 import { EMPTY, STATUS_TONE, formatByKind, statusLabel, statusTone } from "@/lib/format";
 
-import { alignFor, type EditMode } from "./column-kind";
+import { alignFor, type EditMode, type ValueTone } from "./column-kind";
 import { GRID_COPY } from "./grid-copy";
 import { TruncatedText } from "./truncated-text";
 
 const TEXT_KINDS: readonly DisplayKind[] = ["text", "person", "select"];
+
+/** The badge of a value that has a colour of its own (row NQ-C): the tones the statuses use. */
+const TONE_BADGE = { waiting: "warning-light", done: "success-light" } as const;
 
 const isEmpty = (value: unknown): boolean => value === null || value === undefined || value === "";
 
@@ -25,16 +28,24 @@ const isStatus = (value: unknown): value is ListingStandardStatus =>
 function CellValue({
   kind,
   value,
+  tone,
   transaction,
   locked,
 }: {
   kind: DisplayKind;
   value: unknown;
+  tone?: ValueTone | undefined;
   transaction?: "sale" | "lease";
   locked: boolean;
 }) {
   const hint = locked ? "never" : "cut";
   if (isEmpty(value)) return <>{EMPTY}</>;
+  if (tone)
+    return (
+      <Badge variant={TONE_BADGE[tone]} data-tone={tone} className="min-w-0 shrink">
+        <TruncatedText text={String(value)} hint={hint} />
+      </Badge>
+    );
   if (kind === "status") {
     if (!isStatus(value)) return <>{String(value)}</>;
     return (
@@ -57,6 +68,7 @@ function CellValue({
 export function TypedCell({
   kind,
   value,
+  tone,
   transaction,
   lockedReason,
   editMode,
@@ -64,6 +76,8 @@ export function TypedCell({
 }: {
   kind: DisplayKind;
   value: unknown;
+  /** The colour of a value shown as a label (row NQ-C); absent, the value is drawn by its kind. */
+  tone?: ValueTone | undefined;
   transaction?: "sale" | "lease";
   lockedReason?: string;
   /** Where this cell is edited, when the region is editable (design/behaviors.md, edit data). */
@@ -101,6 +115,7 @@ export function TypedCell({
       <CellValue
         kind={kind}
         value={value}
+        tone={tone}
         transaction={transaction}
         locked={lockedReason !== undefined}
       />

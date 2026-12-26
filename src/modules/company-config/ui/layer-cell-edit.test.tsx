@@ -106,15 +106,13 @@ function checkCellFields(fields: Record<GridPart, FieldKey | null>): void {
       throw new Error(`${part} edits ${fields[part]}, want ${WANT[part]}`);
 }
 
-/** The verdict on a field's save: a single choice field keeps its options, so the save does not empty them. */
-function checkFieldBody(
-  body: Record<string, unknown>,
-  field: { kind: string; options: readonly string[] },
-): void {
-  if (field.kind !== "single_select") return;
-  const sent = body["options"];
-  if (!Array.isArray(sent) || sent.join("\n") !== field.options.join("\n"))
-    throw new Error("single select field lost its options");
+/**
+ * The verdict on a field's save: a new name goes alone. A list sent with it comes from this screen and could be older
+ * than the field's; that the options stay whole is measured on the database (tests/db/phi-truong-khong-de.db.test.ts).
+ */
+function checkFieldBody(body: Record<string, unknown>): void {
+  if ("options" in body || "seenOptions" in body)
+    throw new Error("rename sent a stale options list");
 }
 
 /** Opens the editor of one part's cell and returns the session's close and the screen's `done`. */
@@ -155,44 +153,39 @@ describe("layer cell edit", () => {
   });
 
   it("a save sends the part's path and body through the layer's write door", () => {
-    expect(layerCellRequest("labels", ROWS.labels, " Block A ", LAYER)).toEqual({
+    expect(layerCellRequest("labels", ROWS.labels, " Block A ")).toEqual({
       path: "labels/l1",
       body: { label: "Block A" },
     });
-    const field = layerCellRequest("fields", ROWS.fields, "View 2", LAYER)!;
+    const field = layerCellRequest("fields", ROWS.fields, "View 2")!;
+    checkFieldBody(field.body);
     expect(field).toEqual({
       path: "fields/huong_view",
-      body: { name: "View 2", options: ["Hồ", "Phố"] },
+      body: { name: "View 2" },
     });
-    checkFieldBody(field.body, LAYER.fields[0]!);
-    expect(layerCellRequest("fields", { id: "ghi_chu" }, "Ghi chú 2", LAYER)).toEqual({
+    expect(layerCellRequest("fields", { id: "ghi_chu" }, "Ghi chú 2")).toEqual({
       path: "fields/ghi_chu",
       body: { name: "Ghi chú 2" },
     });
-    expect(layerCellRequest("aliases", ROWS.aliases, "Hold", LAYER)).toEqual({
+    expect(layerCellRequest("aliases", ROWS.aliases, "Hold")).toEqual({
       path: "aliases/a1",
       body: { value: "Hold" },
     });
-    expect(layerCellRequest("templates", ROWS.templates, "Sheet tháng", LAYER)).toEqual({
+    expect(layerCellRequest("templates", ROWS.templates, "Sheet tháng")).toEqual({
       path: "templates/t1",
       body: { name: "Sheet tháng" },
     });
   });
 
   it("an empty value and pending units send nothing", () => {
-    expect(layerCellRequest("labels", ROWS.labels, "   ", LAYER)).toBeNull();
-    expect(layerCellRequest("pending-units", ROWS["pending-units"], "x", LAYER)).toBeNull();
+    expect(layerCellRequest("labels", ROWS.labels, "   ")).toBeNull();
+    expect(layerCellRequest("pending-units", ROWS["pending-units"], "x")).toBeNull();
   });
 
   it("Enter in a text cell saves with PATCH, closes the editor and says so", async () => {
     for (const [part, text, url, body] of [
       ["labels", "Block A", "/api/v1/company-layer/labels/l1", { label: "Block A" }],
-      [
-        "fields",
-        "View 2",
-        "/api/v1/company-layer/fields/huong_view",
-        { name: "View 2", options: ["Hồ", "Phố"] },
-      ],
+      ["fields", "View 2", "/api/v1/company-layer/fields/huong_view", { name: "View 2" }],
       ["templates", "Sheet tháng", "/api/v1/company-layer/templates/t1", { name: "Sheet tháng" }],
     ] as const) {
       serve();
@@ -258,15 +251,16 @@ describe("layer cell edit", () => {
     expect(result.current).toBeUndefined();
   });
 
-  it("the checks fail on pending units that edit and on a single choice field that loses its options", () => {
+  it("the checks fail on pending units that edit and on a rename that sends a list of options", () => {
     expect(() =>
       checkCellFields({ ...LAYER_CELL_FIELD, "pending-units": "PendingUnit.rawCode" }),
     ).toThrow("pending units are editable");
-    expect(() => checkFieldBody({ name: "View" }, LAYER.fields[0]!)).toThrow(
-      "single select field lost its options",
+    checkFieldBody({ name: "View" });
+    expect(() => checkFieldBody({ name: "View", options: LAYER.fields[0]!.options })).toThrow(
+      "rename sent a stale options list",
     );
-    expect(() => checkFieldBody({ name: "View", options: [] }, LAYER.fields[0]!)).toThrow(
-      "single select field lost its options",
+    expect(() => checkFieldBody({ name: "View", options: [] })).toThrow(
+      "rename sent a stale options list",
     );
   });
 });

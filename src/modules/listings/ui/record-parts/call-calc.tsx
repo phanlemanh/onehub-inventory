@@ -5,7 +5,7 @@
 // this same number («Giá chủ báo» is the draft's one price).
 import { useEffect, useState, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { ChoiceButton } from "@/components/candidate/choice-button";
 import { Input } from "@/components/ui/input";
 import type { ConceptCode } from "@/generated/labels";
 import { formatMoneyPrecise } from "@/lib/format";
@@ -108,6 +108,7 @@ export function CallCalc({
   items,
   lease,
   wide,
+  saving = false,
   w,
 }: {
   /** «Giá chủ báo» as typed: the draft's one price. */
@@ -119,6 +120,8 @@ export function CallCalc({
   lease: boolean;
   /** From 672: the two prices side by side (design-pass Nhóm 2); narrower, one above the other. */
   wide: boolean;
+  /** The call is on its way: a word typed now would go with its answer. */
+  saving?: boolean;
   w: Word;
 }): ReactNode {
   if (lease)
@@ -170,11 +173,10 @@ export function CallCalc({
       <p className="text-xs text-muted-foreground">{M.calc.hint}</p>
       <div role="group" aria-label={w("FeeInclusion")} className="grid grid-cols-2 gap-2">
         {(["Included", "Excluded"] as const).map((v, i) => (
-          <Button
+          <ChoiceButton
             key={v}
-            type="button"
             size="sm"
-            variant={calc.inclusion === v ? "secondary" : "outline"}
+            chosen={calc.inclusion === v}
             aria-pressed={calc.inclusion === v}
             aria-keyshortcuts={`Alt+${i + 1}`}
             data-call-inclusion={v}
@@ -184,7 +186,7 @@ export function CallCalc({
               <span>{w(v === "Included" ? "FeeIncluded" : "FeeExcluded")}</span>
               <span className="text-xs opacity-70">Alt {i + 1}</span>
             </span>
-          </Button>
+          </ChoiceButton>
         ))}
       </div>
       <div className={wide ? "grid grid-cols-2 gap-3" : "flex flex-col gap-3"}>
@@ -195,6 +197,7 @@ export function CallCalc({
             inputMode="decimal"
             autoComplete="off"
             value={price}
+            readOnly={saving}
             onChange={(e) => {
               onCalc({ ...calc, from: "gross" });
               onPrice(e.target.value);
@@ -208,6 +211,7 @@ export function CallCalc({
             inputMode="decimal"
             autoComplete="off"
             value={calc.from === "net" ? calc.net : net === null ? "" : formatMoneyPrecise(net)}
+            readOnly={saving}
             onChange={(e) => onNet(e.target.value)}
           />
           {calc.from === "net" && typedNet.ok && grossValue !== null ? (
@@ -225,6 +229,7 @@ export function CallCalc({
             inputMode="decimal"
             aria-invalid={rated === null}
             value={calc.broker}
+            readOnly={saving}
             onChange={(e) => recalc({ ...calc, broker: e.target.value })}
           />
         </span>

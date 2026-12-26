@@ -72,6 +72,16 @@ const IA1_NAV_NEW =
   '  const line = text.split("\\n").find((l) => l.includes("href: MEMBERS_HREF"));';
 
 /**
+ * Row NQ-C (don-mot-khoi-mot-kieu, AC-10, owner's scope gate 24/12): Members waits in the frame of its own list, four
+ * grey rows, instead of the page skeleton; that frame says it is busy while the test holds the answer, and it is the
+ * very thing the accessibility check looks at then. These two line swaps, word for word, are the only change allowed.
+ */
+export const NQC_LOADING_OLD = `  await expect(page.locator('[data-state="loading"] [data-slot="page-skeleton"]')).toBeVisible();`;
+export const NQC_LOADING_NEW = `  await expect(page.locator('[data-state="loading"] [data-part="waiting"]').first()).toBeVisible();`;
+export const NQC_BUSY_OLD = `  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);`;
+export const NQC_BUSY_NEW = `  await expect(page.locator('[aria-busy=true]:not([data-state="loading"] *)')).toHaveCount(0);`;
+
+/**
  * Row 18c (go-thanh-vien, option B chosen by the owner, supervisor ruling G-1812-39): every action of a member row moved
  * into the row's «…», so «Đổi vai» is found by opening «Việc với <name>» and choosing its menu item. The button lookup
  * swaps word for word, and each swap brings exactly these two added lines, once; nothing else changes.
@@ -154,6 +164,8 @@ export function beyondLocator(diff: string): string[] {
         (r === VP13_EMPTY_OLD && a === VP13_EMPTY_NEW) ||
         (ia1Address(r) !== r && ia1Address(r) === a) ||
         (r === IA1_NAV_OLD && a === IA1_NAV_NEW) ||
+        (r === NQC_LOADING_OLD && a === NQC_LOADING_NEW) ||
+        (r === NQC_BUSY_OLD && a === NQC_BUSY_NEW) ||
         (r.includes(ROW_18C_BUTTON_OLD) &&
           r.replace(ROW_18C_BUTTON_OLD, ROW_18C_BUTTON_NEW) === a));
     if (!allowed) bad.push(r);
@@ -330,6 +342,27 @@ describe("row 9 tests keep their words (row 9c)", () => {
       `+${IA1_NAV_NEW}`,
     ].join("\n");
     expect(() => assertLocatorOnly(diff)).not.toThrow();
+  });
+
+  const waits = (loading: string, busy: string) =>
+    [
+      "--- a/x",
+      "+++ b/x",
+      `-${NQC_BUSY_OLD}`,
+      `+${busy}`,
+      `-${NQC_LOADING_OLD}`,
+      `+${loading}`,
+    ].join("\n");
+
+  it("row NQ-C's two waits are allowed, word for word", () => {
+    expect(() => assertLocatorOnly(waits(NQC_LOADING_NEW, NQC_BUSY_NEW))).not.toThrow();
+  });
+
+  it("pha thu: a wait of row NQ-C made looser is caught", () => {
+    const anyRow = NQC_LOADING_NEW.replace("toBeVisible()", "toBeAttached()");
+    const nothingBusy = "  await page.waitForTimeout(1);";
+    for (const diff of [waits(anyRow, NQC_BUSY_NEW), waits(NQC_LOADING_NEW, nothingBusy)])
+      expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
   });
 
   it("pha thu: the members address swapped for another one is caught", () => {

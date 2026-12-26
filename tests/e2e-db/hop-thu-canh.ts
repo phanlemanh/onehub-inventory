@@ -32,6 +32,7 @@ import {
   type Inbox,
   type Owner,
 } from "./hop-thu-san";
+import { pressOnceRead } from "./ket-ban-san";
 import { button, seenIn, sleep, until } from "./zalo-san";
 
 export type Scene = {
@@ -54,7 +55,9 @@ const hour = (at: Date) =>
     minute: "2-digit",
   }).format(at);
 const HELD = "Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».";
-const FOUND_SILENT = "Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
+// Row ZL-4: the row of a found owner says how they stand with the brokerage, and the conversation where messages will show.
+const FOUND_SILENT = "Chưa kết bạn với Zalo của sàn.";
+const WILL_WRITE = "Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
 const NOT_MINE = "Bạn không còn giữ căn của chủ nhà này.";
 const DAY_FULL = "Hôm nay sàn đã hết lượt tìm trên Zalo.";
 const UNCLEAR = "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.";
@@ -376,6 +379,9 @@ export const SCENES = {
       await openInbox(page);
       await search(page).fill(silent.code);
       await shows(page, FOUND_SILENT, "found is forgotten");
+      await openInbox(page, { contactId: silent.contactId });
+      await shows(page, WILL_WRITE, "where their messages will show is not told");
+      await openInbox(page);
       const again = { requestId: randomUUID(), contactId: silent.contactId, phone: 0 };
       expect((await door(page, "POST", "/find", again)).body).toEqual({ found: true });
       expect(w.calls("find-user"), "found once is enough").toHaveLength(4);
@@ -474,7 +480,10 @@ export const SCENES = {
       await expect(button(page, "Gửi"), "still closed after the lookup").toBeVisible({
         timeout: SEEN_MS,
       });
-      await send(page, "Dạ còn ạ");
+      // It comes back in the place of «Tìm trên Zalo»: a press in that very moment was not meant for it (SP-3).
+      await box(page).fill("Dạ còn ạ");
+      await pressOnceRead(button(page, "Gửi"));
+      await expect(entryOf(page, "Dạ còn ạ")).toBeVisible();
       await settled(w, a, 1);
       expect(w.calls("send-text")).toHaveLength(1);
     },
@@ -782,7 +791,8 @@ export const SCENES = {
         await expect(entryOf(page, text)).toContainText(said, { timeout: SEEN_MS });
       }
       const refused = entryOf(page, "bị từ chối");
-      await refused.getByRole("button", { name: "Gửi lại" }).click();
+      // The message that failed last came up a moment ago: a press this soon belongs to the one before.
+      await pressOnceRead(refused.getByRole("button", { name: "Gửi lại" }));
       await settled(w, a, 5);
       await expect(entryOf(page, "bị từ chối")).toHaveCount(2);
       await expect(entryOf(page, "bị từ chối").last()).toContainText(w.D.name);
@@ -1150,7 +1160,8 @@ export const SCENES = {
       w.zalo.restore();
       await expect(button(page, "Gửi")).toBeVisible({ timeout: 90_000 });
       await expect(box(page), "draft lost").toHaveValue(words);
-      await button(page, "Gửi").click();
+      // It comes back by itself: a press in that very moment was not meant for it (SP-3).
+      await pressOnceRead(button(page, "Gửi"));
       await settled(w, a, 3);
       expect(w.calls("send-text").map((c) => c["text"])).toEqual(["tin bị từ chối", words]);
     },
@@ -1273,6 +1284,8 @@ export const SCENES = {
       const screen = await page.locator('[data-slot="fill-frame"]').innerHTML();
       for (const number of [a.phone, PHONE(2)])
         expect(screen.replace(/[ .]/g, ""), "a number on the screen").not.toContain(number);
+      await openInbox(page, { contactId: silent });
+      await shows(page, WILL_WRITE, "where their messages will show is not told");
     },
   },
 

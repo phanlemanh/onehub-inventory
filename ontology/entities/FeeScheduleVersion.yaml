@@ -28,6 +28,13 @@ rules:
       The version in force at a moment is the latest whose start is at or before it; an empty moment, or one before
       every dated version, falls under the «from before» version; a company with no version uses the default schedule.
     implemented_in: src/modules/company-config/fee-schedule.ts
+  - id: fee-save-from-version-in-force
+    description: >-
+      A save of the fee schedule names the version it was made from, or that there was none yet. When another version is
+      in force by then, the save is refused with the schedule in force and nothing is written, before its items are
+      checked; one that does not name a version is refused too. A save that asks for exactly what is in force is done and
+      writes nothing, whichever version it names. The schedule and its version are read as of one save.
+    implemented_in: src/modules/company-config/fee-store.ts
 
 code:
   model: src/modules/company-config/

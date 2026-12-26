@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { LABELS } from "@/generated/labels";
 
 import type { ChannelState, EntryView, NotSentReason, SendBlock } from "../../conversation";
+import type { NotDone } from "../../service-protocol";
 import {
   blockSentence,
   bodySentence,
@@ -26,6 +27,8 @@ const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8
   .split("<!-- <<<UX-STATE-TABLE -->")[1]!
   .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
 const inTable = (sentence: string) => expect(table).toContain(sentence);
+/** Row ZL-4 has the sentence for a service that is older than the product: the table of ZL-2 has no row for it. */
+const ofPeople = readFileSync("_acceptance/so-co-zalo-va-ket-ban/design.md", "utf8");
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const NOW = new Date("2026-12-24T05:00:00.000Z"); // 12:00 in Vietnam
@@ -66,19 +69,21 @@ describe("the sentences of the state table, word for word", () => {
       inTable(sentence);
   });
 
-  // A reason added to the type and not here does not compile.
-  const NOT_SENT: Record<NotSentReason, true> = {
+  // A reason added to the type and not here does not compile, nor one the service may give (`NotDone`).
+  const NOT_SENT: Record<NotSentReason | NotDone, true> = {
     refused: true,
     offline: true,
     waited: true,
     "not-allowed": true,
     "wrong-account": true,
+    unsupported: true,
     "number-changed": true,
   };
   it.each(Object.keys(NOT_SENT) as NotSentReason[])("not sent: %s", (why) => {
     const [head, reason] = notSentSentence(why).split(": ");
     inTable(`«${head}:»`);
-    inTable(`«${reason}»`);
+    if (why === "unsupported") expect(ofPeople).toContain(`«${reason}»`);
+    else inTable(`«${reason}»`);
   });
   it("not sent, and nobody said why: only that", () => {
     expect(notSentSentence(undefined)).toBe("Chưa đi.");

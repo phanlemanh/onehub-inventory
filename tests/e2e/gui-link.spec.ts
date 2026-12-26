@@ -59,8 +59,8 @@ const SENT_STATES: SentState[] = [
     open: (page) => openAt(page, "/sent?state=empty"),
     shown: (page) => [
       stateBlock(page, "empty").getByText("Bạn chưa gửi link nào cho khách"),
-      // The store's Button drawn as a link keeps the button role (Base UI, nativeButton={false}).
-      stateBlock(page, "empty").getByRole("button", { name: SEND_COPY.title(UNIT) }),
+      stateBlock(page, "empty").getByText(SEND_COPY.startsAt(UNIT)),
+      stateBlock(page, "empty").getByRole("link", { name: label("Inventory"), exact: true }),
     ],
   },
   {

@@ -16,6 +16,8 @@ export interface Grid {
   name: string;
   /** Draws cards below 768 px, so it has no grid toolbar there. */
   cards?: true;
+  /** Its toolbar starts, at the left, with the quick filter over one column of states. */
+  states?: true;
   /** The screen's main button and who sees it, as on main before this row; none where no one adds by hand. */
   head?: { words: string; roles: readonly Role[] };
   /** Roles that read «not allowed» in its place. */
@@ -32,6 +34,7 @@ export const GRID_LIST: readonly Grid[] = [
     path: "/inventory",
     name: "inventory",
     cards: true,
+    states: true,
     head: { words: label("CreateListing"), roles: LISTERS },
   },
   {
@@ -61,9 +64,11 @@ export const GRID_LIST: readonly Grid[] = [
     name: "layer-aliases",
     head: { words: label("AddValueAlias"), roles: LAYER },
   },
+  // Row NQ-C (record don-mot-khoi-mot-kieu, AC-5): the quick filter by state that row BH-7 left to it.
   {
     path: "/settings/pending-units",
     name: "layer-pending-units",
+    states: true,
     head: { words: label("MatchPendingUnits"), roles: LAYER },
   },
   // Row DT-11: the projects the company made; nobody adds one here, so it has no main button.
@@ -163,7 +168,7 @@ export const displayOf = (line: LineRead): ToolRead | undefined =>
 
 /** AC-1 for one grid: one line, the one order, at the right side, the words that must show. */
 export function lineProblems(
-  grid: Pick<Grid, "path" | "name">,
+  grid: Pick<Grid, "path" | "name" | "states">,
   line: LineRead,
   width: number,
   opts: { head?: string; phone?: boolean; beside?: boolean; full?: boolean } = {},
@@ -174,7 +179,7 @@ export function lineProblems(
   const out: string[] = [];
   const inventory = grid.name === "inventory";
   const want = [
-    ...(inventory ? ["status-menu"] : []),
+    ...(grid.states ? ["status-menu"] : []),
     ...(opts.head ? [`«${opts.head}»`] : []),
     ...(inventory ? ["view"] : []),
     "display-menu",

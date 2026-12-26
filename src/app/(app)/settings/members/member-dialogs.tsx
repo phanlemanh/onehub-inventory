@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { Badge } from "@/components/reui/badge";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notify, notifyResult } from "@/components/templates/notify";
@@ -57,11 +58,13 @@ function RolePicker({
   value,
   onChange,
   labels,
+  readOnly,
   error,
 }: {
   value: Role[];
   onChange: (roles: Role[]) => void;
   labels: MembersLabels;
+  readOnly?: boolean | undefined;
   error?: string | undefined;
 }) {
   const base = useId();
@@ -76,6 +79,7 @@ function RolePicker({
               name="roles"
               value={r}
               checked={value.includes(r)}
+              readOnly={readOnly}
               aria-invalid={error ? true : undefined}
               onCheckedChange={(on) =>
                 onChange(ROLES.filter((x) => (x === r ? on : value.includes(x))))
@@ -111,8 +115,12 @@ export function InviteDialog({
   }>({});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
+  // Left while the invitation is sent and opened for the next person: the answer is told, and touches that box alone.
+  const openings = useOpenings();
 
   function reset() {
+    openings.turn();
+    setBusy(false);
     setEmail("");
     setName("");
     setRoles([]);
@@ -134,6 +142,11 @@ export function InviteDialog({
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: { email?: string; form?: string }) => {
+      if (still()) setErrors(why);
+      else tellLeft(cleanName, why.email ?? why.form ?? COPY.failed);
+    };
     try {
       const res = await fetch(MEMBERS_BASE_PATH, {
         method: "POST",
@@ -141,26 +154,28 @@ export function InviteDialog({
         body: JSON.stringify({ email: cleanEmail, name: cleanName, roles }),
       });
       if (res.ok) {
-        setOpen(false);
-        reset();
+        if (still()) {
+          setOpen(false);
+          reset();
+        }
         onInvited(cleanName);
-      } else if (res.status === 409) setErrors({ email: COPY.alreadyMember });
-      else if (res.status === 400) setErrors({ email: COPY.emailInvalid });
+      } else if (res.status === 409) fail({ email: COPY.alreadyMember });
+      else if (res.status === 400) fail({ email: COPY.emailInvalid });
       else if (res.status === 403) {
-        refusal.refused();
-        setErrors({ form: FRAME_COPY.refusedAction });
-      } else setErrors({ form: COPY.failed });
+        if (still()) refusal.refused();
+        fail({ form: FRAME_COPY.refusedAction });
+      } else fail({ form: COPY.failed });
     } catch {
-      setErrors({ form: COPY.failed });
+      fail({ form: COPY.failed });
     } finally {
-      setBusy(false);
+      if (still()) setBusy(false);
     }
   }
 
   return (
     <FormDialog
       slot="invite-dialog"
-      trigger={{ render: <Button />, label: labels.invite }}
+      trigger={{ render: <Button size="sm" />, label: labels.invite }}
       badge={
         <Badge size="sm" variant="warning-light">
           {labels.company}
@@ -190,6 +205,7 @@ export function InviteDialog({
           type="email"
           autoComplete="off"
           value={email}
+          readOnly={busy}
           aria-invalid={errors.email ? true : undefined}
           aria-describedby={errors.email ? `${id}-email-error` : undefined}
           onChange={(e) => setEmail(e.target.value)}
@@ -203,14 +219,26 @@ export function InviteDialog({
           autoComplete="off"
           maxLength={MEMBER_NAME_MAX}
           value={name}
+          readOnly={busy}
           aria-invalid={errors.name ? true : undefined}
           onChange={(e) => setName(e.target.value)}
         />
         {errors.name ? <FieldError>{errors.name}</FieldError> : null}
       </Field>
-      <RolePicker value={roles} onChange={setRoles} labels={labels} error={errors.roles} />
+      <RolePicker
+        value={roles}
+        onChange={setRoles}
+        labels={labels}
+        readOnly={busy}
+        error={errors.roles}
+      />
     </FormDialog>
   );
+}
+
+/** What a dialog left while it was sent did not do, by the name of the person: the dialog open now is another (row NQ-B). */
+function tellLeft(name: string, why: string) {
+  notifyResult({ message: `${name}: ${why === COPY.failed ? COPY.failedLater : why}` });
 }
 
 /** «Change roles» of one member; the last company admin cannot drop the role. */
@@ -235,6 +263,7 @@ export function RolesDialog({
   const [errors, setErrors] = useState<{ roles?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
+  const openings = useOpenings();
 
   async function submit() {
     if (!roles.length) {
@@ -242,6 +271,11 @@ export function RolesDialog({
       return;
     }
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: { roles?: string; form?: string }) => {
+      if (still()) setErrors(why);
+      else tellLeft(member.name, why.roles ?? why.form ?? COPY.failed);
+    };
     try {
       const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/roles`, {
         method: "PUT",
@@ -249,16 +283,18 @@ export function RolesDialog({
         body: JSON.stringify({ roles }),
       });
       if (res.ok) {
-        setOpen(false);
-        setErrors({});
+        if (still()) {
+          setOpen(false);
+          setErrors({});
+        }
         onSaved();
-      } else if (res.status === 409) setErrors({ roles: COPY.lastAdmin(labels.companyAdmin) });
+      } else if (res.status === 409) fail({ roles: COPY.lastAdmin(labels.companyAdmin) });
       else if (res.status === 403) {
-        refusal.refused();
-        setErrors({ form: FRAME_COPY.refusedAction });
-      } else setErrors({ form: COPY.failed });
+        if (still()) refusal.refused();
+        fail({ form: FRAME_COPY.refusedAction });
+      } else fail({ form: COPY.failed });
     } catch {
-      setErrors({ form: COPY.failed });
+      fail({ form: COPY.failed });
     } finally {
       setBusy(false);
     }
@@ -281,13 +317,14 @@ export function RolesDialog({
               label: labels.changeRoles,
             },
           })}
-      title={labels.changeRoles}
+      title={`${labels.changeRoles} · ${member.name}`}
       description={COPY.rolesDescription(member.name)}
       submitLabel={COPY.save}
       busyLabel={COPY.saving}
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         setOpen(next);
         if (next) setRoles(member.roles);
         else {
@@ -333,22 +370,30 @@ export function LockDialog({
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const refusal = useRefusal();
+  const openings = useOpenings();
 
   async function submit() {
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: string) => {
+      if (still()) setError(why);
+      else tellLeft(member.name, why);
+    };
     try {
       const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/lock`, { method: "POST" });
       if (res.ok) {
-        setOpen(false);
-        setError(undefined);
+        if (still()) {
+          setOpen(false);
+          setError(undefined);
+        }
         notifyResult({ message: COPY.lockedDone(lock.locked, member.name) });
         onLocked();
       } else if (res.status === 403) {
-        refusal.refused();
-        setError(FRAME_COPY.refusedAction);
-      } else setError(lockRefusal(await errorCode(res), labels.companyAdmin));
+        if (still()) refusal.refused();
+        fail(FRAME_COPY.refusedAction);
+      } else fail(lockRefusal(await errorCode(res), labels.companyAdmin));
     } catch {
-      setError(COPY.failed);
+      fail(COPY.failed);
     } finally {
       setBusy(false);
     }
@@ -379,6 +424,7 @@ export function LockDialog({
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         setOpen(next);
         if (!next) refusal.onClose();
         setError(undefined);
@@ -471,30 +517,38 @@ export function RemoveDialog({
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
   const refusal = useRefusal();
+  const openings = useOpenings();
 
   async function submit() {
     if (sending.current) return;
     sending.current = true;
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: string) => {
+      if (still()) setError(why);
+      else tellLeft(member.name, why);
+    };
     try {
       const res = await fetch(`${MEMBERS_BASE_PATH}/${member.userId}/remove`, { method: "POST" });
       if (res.ok) {
-        onOpenChange(false);
-        setError(undefined);
+        if (still()) {
+          onOpenChange(false);
+          setError(undefined);
+        }
         notifyResult({ message: COPY.removedDone(member.name, labels.company) });
         onRemoved();
       } else if (res.status === 403) {
-        refusal.refused();
-        setError(FRAME_COPY.refusedAction);
+        if (still()) refusal.refused();
+        fail(FRAME_COPY.refusedAction);
       } else {
         const code = await errorCode(res);
         if (code === "still-holds") {
-          setHeld(true);
-          setError(remove.stillHolds);
-        } else setError(removeRefusal(code));
+          if (still()) setHeld(true);
+          fail(remove.stillHolds);
+        } else fail(removeRefusal(code));
       }
     } catch {
-      setError(COPY.failed);
+      fail(COPY.failed);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -511,6 +565,7 @@ export function RemoveDialog({
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         onOpenChange(next);
         if (!next) {
           refusal.onClose();
@@ -522,6 +577,7 @@ export function RemoveDialog({
       formError={error}
       refused={refusal.is || held}
       focusCancel
+      irreversible={member.userId}
     >
       <ul className="flex list-disc flex-col gap-2 ps-5 text-sm" data-slot="remove-points">
         {COPY.removePoints(member.name, labels.title, remove.adminLog, remove.unit).map((p) => (

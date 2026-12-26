@@ -23,6 +23,7 @@ import { label } from "@/modules/company-config";
 import {
   RECORD_COPY,
   RecordStandInProvider,
+  standInTyped,
   type DraftPartProps,
   type RecordPartProps,
   type RecordStandIns,
@@ -47,7 +48,7 @@ function DraftUnitStandIn({ labels }: DraftPartProps) {
   return (
     <div data-stand-in="draft-unit" className="flex flex-col gap-2">
       <RecordField label={code} mode="draft" field="Listing.unitNumber" htmlFor="draft-unit-code">
-        <Autocomplete items={SUGGESTIONS}>
+        <Autocomplete items={SUGGESTIONS} onValueChange={(value) => standInTyped("code", value)}>
           <AutocompleteInput id="draft-unit-code" placeholder="S1.05-1260" />
           <AutocompleteContent>
             <AutocompleteEmpty>Đứng thay — hàng 12</AutocompleteEmpty>
@@ -88,7 +89,12 @@ function DraftOfferStandIn({ labels }: DraftPartProps) {
         field="Listing.listPrice"
         htmlFor="draft-list-price"
       >
-        <Input id="draft-list-price" inputMode="decimal" placeholder="4,65 tỷ" />
+        <Input
+          id="draft-list-price"
+          inputMode="decimal"
+          placeholder="4,65 tỷ"
+          onChange={(e) => standInTyped("price", e.target.value)}
+        />
       </RecordField>
       <RecordField
         label={labels.parts.legalStatus}

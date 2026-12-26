@@ -12,7 +12,7 @@ export const MEMBERS_COPY = {
   invitedBy: (name: string | null, date: string) => (name ? `${name} · ${date}` : "—"),
   peopleCount: (n: number) => `${n} người trong sàn`,
   save: "Lưu",
-  sending: "Đang gửi",
+  sending: "Đang gửi…",
   saving: "Đang lưu…",
   inviteDescription: "Người được mời nhận một thư, rồi đăng nhập bằng chính email này để vào sàn.",
   rolesDescription: (name: string) => `Chọn các vai của ${name} trong sàn. Cần ít nhất một vai.`,
@@ -28,6 +28,8 @@ export const MEMBERS_COPY = {
     `Mỗi sàn cần ít nhất một ${admin}. Gán vai này cho người khác trước.`,
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
+  /** The same, once the dialog it was typed in was left; the words of the company layer (LAYER_COPY). */
+  failedLater: "Máy chủ chưa làm được. Thử lại sau.",
   invited: (name: string) => `Đã mời ${name}`,
   rolesChanged: (name: string) => `Đã đổi vai của ${name}`,
   // Row 18a: the lock dialog says three things and no count (decision 0016: a company admin does not see stock by

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 
+import { SecondPress } from "@/components/candidate/second-press";
 import { AppShell } from "@/components/templates/app-shell";
 import { PlaceChangeProvider } from "@/components/templates/app-shell/place-change";
 import {
@@ -14,7 +15,7 @@ import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
 import { tabOwner } from "@/modules/messaging";
 import { ChannelNotice, InboxDrafts } from "@/modules/messaging/ui";
-import { UnitJump, geoSections, geoTree } from "@/modules/listings/ui";
+import { LostCallMemory, UnitJump, geoSections, geoTree } from "@/modules/listings/ui";
 
 import { AccountMenu } from "./account-menu";
 import { CompanySwitch } from "./company-switch";
@@ -55,11 +56,13 @@ export default async function FrameLayout({ children }: { children: React.ReactN
       }
     : null;
   const roles = session?.roles ?? [];
+  const owner = session?.company ? tabOwner(session.userId, session.company.id) : "";
   const settingsShortcut = account ? { title: label("Settings"), href: PROFILE_HREF } : undefined;
   const canSearch = searchShownFor(nav, roles);
   // Every action button and the App Shell's entries read the session's roles from here (PermittedAction, row 9e).
   return (
     <SessionRoles roles={roles}>
+      <SecondPress />
       <PlaceChangeProvider>
         <AppShell
           nav={nav}
@@ -104,8 +107,9 @@ export default async function FrameLayout({ children }: { children: React.ReactN
             <ChannelNotice href={ZALO_HREF} />
           ) : null}
           {/* What was written to an owner waits here while the person looks at another screen (row ZL-2). */}
-          <InboxDrafts owner={session?.company ? tabOwner(session.userId, session.company.id) : ""}>
-            {children}
+          <InboxDrafts owner={owner}>
+            {/* And a call to an owner whose answer was lost: the grid is drawn anew at every filter (row NQ-C). */}
+            <LostCallMemory owner={owner}>{children}</LostCallMemory>
           </InboxDrafts>
         </AppShell>
       </PlaceChangeProvider>

@@ -1,0 +1,160 @@
+schema_version: 1
+feature_slug: don-mot-khoi-mot-kieu
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh choice
+    paths: [src/components/candidate/choice-button.tsx, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-missing.tsx, src/modules/listings/ui/record-parts/call-calc.tsx, src/modules/listings/ui/listing-cell-edit.tsx, src/modules/imports/ui/value-questions.tsx, "tests/don-mot-kieu/**", "src/**/*.tsx", "tests/mot-khoi-mot-kieu/**"]
+    expected: "exit 0; chín chỗ (hồ sơ căn 2, ngăn kết quả 3, chi tiết thiếu 1, lý do ngừng 1, bao phí 1, Nạp tệp 1), mỗi chỗ: chưa chọn → 0 dấu ✓; nhóm nào xuống dòng thì chỗ của dấu ✓ có sẵn từ trước khi chọn; chọn từng mục → đúng một mục có ✓, nền nhạt, trạng thái đã chọn đọc được; 0 mục mang kiểu nút lưu; phím tắt và bấm lại để bỏ chọn như trước. Bài đọc mọi nút trong src, và mọi thẻ khác mang vai của nút, in số đếm khác 0. Dấu hiệu «đang chọn» đọc được: kiểu nút, className và style theo điều kiện (cả trong cn và chuỗi ghép), aria-pressed, aria-checked, aria-selected, aria-current, data-state và các tên tương tự, dữ liệu mang một phép so, thuộc tính trải vào nút, dấu ✓ hiện theo điều kiện. Mỗi dấu hiệu ngoài khối phải có dòng lý do riêng; dạng nào không đọc được thì đỏ, không im lặng. Giới hạn: cờ đúng sai đặt dưới một tên dữ liệu riêng (như data-mine) thì không phân biệt được với giá trị thường. Chiều đỏ trên bản chép: trả một nhóm về nền đậm → «chosen answer dressed as the save button: <tệp>»; thêm nhóm tự dựng ở tệp mới, mỗi dạng dấu hiệu một ca → «choose-one group outside the shared block: <tệp>»; className hay thuộc tính trải vào mà lấy từ chỗ không đọc được → «cannot tell whether it is chosen: <tệp> <biểu thức>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3]
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh e2e-look
+    long_running: 60
+    paths: ["src/modules/listings/ui/record-parts/**", "src/app/(app)/settings/**", src/modules/company-config/ui/fee-part.tsx, tests/e2e-db/don-mot-kieu.spec.ts, src/components/candidate/choice-button.tsx, src/components/candidate/touch-target.tsx, src/components/candidate/framed-list.tsx, src/components/templates/page-header.tsx]
+    expected: "exit 0; trình duyệt thật, đã đăng nhập. Kết quả gọi và nhánh cọc ở cả hồ sơ căn lẫn ngăn mở từ Hôm nay, 1440 và 360: chọn lần lượt từng mục, không nút nào đổi vị trí hay bề rộng quá 1 px, không chữ nào bị cắt, cả trước khi chọn. Các câu trả lời của chi tiết còn thiếu ở hồ sơ căn, 1440, cũng đo như vậy. Nút đầu màn Thành viên, Thuế phí ở 1440: cao 28, 0 biểu tượng; ở 360 vùng chạm không nhỏ hơn số đo ở base. Sáu trang Cài đặt ở 1440, 1024, 360: mép trái, phải của nội dung khớp vùng làm việc trong 1 px; không cuộn ngang. Chiều đỏ: trả khung hẹp cho một trang → «settings page narrower than its work area: <trang>»; trả cỡ nút cũ → «page-head button 32 px, not 28: <màn>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh sent
+    paths: [src/modules/sharing/ui/sent-record.tsx, src/modules/sharing/ui/sent-grid.tsx, "src/app/(app)/sent/page.tsx", tests/sent-page.test.tsx, "tests/don-mot-kieu/**", src/modules/sharing/ui/send-copy.ts, src/components/candidate/data-region.tsx, src/components/candidate/record-field.tsx, src/components/templates/page-header.tsx, tests/sent.test.tsx]
+    expected: "exit 0; hồ sơ có đúng sáu dòng của khối hồ sơ, nhãn và giá trị bằng với bản base trên cùng dữ liệu, kể cả giá trị trống và tên 80 chữ; màn trống: đúng câu của AC-4 từng chữ, tên nút trong câu bằng tên nút thật ở Bảng hàng bỏ số đếm, một liên kết, 0 nút; sàn mẫu thử đủ bốn vai: ba vai gửi được có một liên kết, vai không gửi được có 0. Chiều đỏ: bỏ một dòng → «sent record lost the field <nhãn>»; hiện liên kết cho mọi vai → «link shown to a role that cannot send»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh pending
+    chay_rieng: true
+    long_running: 30
+    paths: [src/modules/company-config/ui/layer-screen.tsx, src/modules/listings/ui/status-menu.tsx, src/components/candidate/typed-cell.tsx, src/components/candidate/data-region.tsx, "tests/don-mot-kieu/**", tests/e2e-db/don-mot-kieu.spec.ts, src/modules/company-config/ui/match-address.ts, "src/app/(app)/settings/company-layer/page.tsx", src/components/candidate/state-menu.tsx, src/components/candidate/column-kind.ts, tests/e2e/luoi-mot-kieu-buoc.ts, "_acceptance/don-mot-khoi-mot-kieu/rang/status-button/**"]
+    expected: "exit 0; dữ liệu có 3 căn chờ, 1 đã khớp: nút đếm 3 và 1, chọn «Chờ khớp» còn đúng 3 dòng, tải lại trang vẫn lọc, bỏ lọc về 4; nhãn màu theo mã trạng thái: sàn đổi chữ thì màu không đổi; một căn có mã trùng chữ «Đã khớp» không bị tô ở cột mã. Bảng hàng: ảnh nút «Trạng thái» trước và sau khác 0 điểm ảnh ở 1440 và 360. Chiều đỏ: tô theo chữ → «state colour read from the words»; bộ lọc không áp → «quick filter left <n> rows, not 3». Mỗi loại máy chấm có một bộ ảnh gốc riêng ở rang/status-button/, kèm machine.json (hệ điều hành kèm bản, kiến trúc, bản Chromium); mọi bộ chụp từ cùng một bản mã, ca ảnh tự chọn bộ của máy đang chạy. Máy chưa có bộ nào thì ca ảnh đỏ và nói «chưa có ảnh gốc cho loại máy này: …», không bỏ qua, không nói nút đã đổi. Chiều đỏ: bỏ phép so loại máy → ba ca «another os / arch / chromium» đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh call
+    chay_rieng: true
+    long_running: 30
+    paths: [src/modules/listings/ui/record-parts/call-mode.tsx, "tests/don-mot-kieu/**", tests/e2e-db/don-mot-kieu.spec.ts, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-missing.tsx, src/modules/listings/ui/record-parts/call-calc.tsx, src/modules/listings/ui/record-parts/call-copy.ts, src/modules/listings/ui/record-parts/call-mode-copy.ts, src/modules/listings/ui/record-parts/call-mode-rules.ts, src/modules/listings/ui/record-parts/call-mode-store.ts, src/modules/listings/ui/record-parts/call-rules.ts, src/modules/listings/ui/http-save-door.ts, src/lib/write-failure.ts, src/components/candidate/late-answer.ts, src/components/candidate/record-panel.tsx, src/modules/listings/ui/use-listing-cell-edit.tsx, src/modules/listings/ui/listing-details-edit.tsx, src/modules/listings/ui/record-parts/history.tsx, src/modules/listings/ui/history-copy.ts, src/modules/listings/ui/record-parts/call-lost.ts, src/modules/listings/ui/record-parts/last-calls.ts, src/components/candidate/own-press.ts, src/components/candidate/second-press.ts, "src/app/(app)/layout.tsx", src/modules/workspace/ui/today-screen.tsx, tests/db/don-mot-kieu-goi.db.test.ts, tests/e2e/nut-luu-dung-cho.spec.ts, src/components/candidate/bottom-sheet.tsx, src/modules/listings/save-door.ts, src/modules/listings/owner-call.ts, src/modules/listings/owner-calls.ts, src/modules/listings/listings-http.ts]
+    expected: "exit 0; bốn lối rời («Thôi», Esc, ×, sang căn khác) × tám tình huống (chỉ chọn kết quả; chỉ chọn nhánh cọc; ghi chú; giá; giá chốt; ngày chốt; giá sàn; một chi tiết còn thiếu) = 32 ô: 8 ô đầu đi ngay, 24 ô sau hỏi và «Ở lại» còn nguyên. 0 yêu cầu ghi, có đối chứng một ca lưu đếm đúng 1. Chiều đỏ: tính lựa chọn là đã nhập → «asked about a pick alone»; bỏ từng vế trong sáu vế còn lại → «<vế> dropped without asking». Rời lúc đang lưu rồi mới biết lỗi, ở hồ sơ căn và ở ngăn kết quả: cùng một câu, có tên căn, lý do và việc làm tiếp, cho bảy loại (mất mạng, máy chủ lỗi, căn vừa đổi, không đủ quyền, hết phiên, không chuyển được trạng thái, còn thiếu chi tiết); mất mạng và máy chủ lỗi thì bảo xem «Lịch sử» trước khi ghi lại, vì máy chủ có thể đã ghi; lỗi 502, 504 và câu trả lời bị cắt, đi qua cửa ghi thật, cũng ra câu ấy. Màn còn mở và kết quả chỉ ghi cuộc gọi thì nói cùng ý, bỏ tên căn, và xem được «Lịch sử» mà ghi chú còn nguyên; kết quả làm đổi căn, hay máy mất mạng ngay lúc bấm (0 yêu cầu gửi), thì giữ câu bảo bấm lưu lại. Lần lưu kế tiếp của đúng căn ấy bị từ chối vì căn đã đổi, ngay sau một lần đã gửi mà mất câu trả lời, thì cũng bảo xem «Lịch sử» trước, không mời ghi lại; nút Lưu vẫn bấm được. Mỗi căn giữ dấu riêng: mở, lưu hay mất câu trả lời ở căn khác, hết phiên hay thiếu quyền ở giữa đều không làm mất dấu; căn còn dấu mà bấm lại lúc mất mạng, hay mất câu trả lời lần nữa, vẫn nói «Chưa rõ…». Chính căn ấy không mất câu trả lời nào, chưa gửi gì, hay đã có lần lưu được ở giữa thì giữ câu «vừa đổi từ chỗ khác». Đóng rồi mở lại cùng căn ngay trên màn Hôm nay thì vẫn nhớ, ở máy tính («Ghi cuộc gọi») và ở điện thoại («Gọi»). Chiều đỏ: bỏ dấu ấy → «then refused»; để dấu mất khi đóng ngăn ở Hôm nay → «Today asked to save again»; dùng câu mới cho mọi lần từ chối → «control: a colleague changed the unit»; quên lần đầu khi mất mạng ở lần sau → «the first save was forgotten»; một dấu chung cho mọi căn → «forgotten for another's»; căn khác lưu xong muộn mà gỡ dấu → «took this unit's mark»; hết phiên mà gỡ dấu → «an answer about something else took the mark»; hồ sơ căn đóng cuộc gọi là quên → «the record forgot the lost answer»; lưu được trong hồ sơ căn mà dấu còn → «a saved call left its mark». Mở lại đúng căn ấy khi lần lưu trước còn trên đường (hàng chờ của NQ-B): lần sau đợi lần trước; lần trước mất câu trả lời thì lần sau bị từ chối cũng bảo xem «Lịch sử»; bấm lúc mất mạng mà tới lúc gửi thì có mạng thì tính là đã gửi. Cả ở ngăn kết quả lẫn chế độ gọi; bấm lúc có mạng mà tới lượt thì mất mạng, chưa gửi gì, thì giữ câu bảo bấm lưu lại. Chiều đỏ: hỏi mạng ở lúc bấm → «the network was asked at the press». Bảng không báo lúc cuộc gọi rời máy → cùng câu đỏ ấy. Căn từng mất câu trả lời mà trang đã đọc lại ở phiên bản khác: lần bấm Lưu đầu tiên gửi 0 yêu cầu và bảo xem «Lịch sử», lần sau gửi 1; đo ở số yêu cầu, cả ở chế độ gọi lẫn ngăn kết quả. Căn không mất câu trả lời, hay phiên bản chưa đổi, thì gửi ngay. Chiều đỏ: bỏ phép so phiên bản → «held back though the unit did not move»; không hỏi trước khi gửi → «sent again without a word: the call is kept twice». Dấu ấy nằm ở khung của các trang đã đăng nhập, theo người và sàn: bốn nơi ghi (chế độ gọi, ngăn từ hồ sơ căn, Hôm nay, khung nhắc của Hôm nay) × mọi việc làm màn dựng lại (tìm căn, cây địa lý, lối tắt trạng thái, góc nhìn đã lưu, sang trang khác rồi về, Bảng hàng sang Hôm nay và ngược lại) = 16 ô, mỗi ô thử hai lần: câu trả lời mất trước khi rời và mất sau khi đã bấm cuộc thứ hai; ô nào cũng gửi 0 yêu cầu ở lần bấm đầu và bảo xem «Lịch sử». Cuộc trước lưu được thì cuộc sau đợi rồi đi thẳng. Đổi người, đổi sàn, đăng xuất, thẻ khác đổi phiên: dấu mất, người sau gửi ngay. Chiều đỏ: để dấu trong lưới → «the call was kept twice and nothing said so»; không hỏi lại lúc rời máy → «sent beside a call nobody knows of»; giữ dấu khi đổi người → «held back by another's lost answer». Cú bấm làm hiện lời báo hay câu hỏi không trả lời luôn nó: chuột, chạm và phím cách (bấm hai lần liền; bấm lần hai rồi giữ mới thả), Enter trên nút, Enter trong ô giá, Ctrl và Enter (bấm hai lần liền; giữ), ở chế độ gọi và ngăn kết quả, đều gửi 0 yêu cầu; bấm lại sau khi đọc thì gửi 1, bằng chuột hay phím cách, bấm nhanh hay giữ. Cú bấm tính từ lúc nhấn xuống, không từ lúc thả. Sửa ô nhập hay chọn lại làm lời báo biến mất thì lần bấm sau là việc mới, không phải chờ. Chiều đỏ: vẫn giữ lại → «a press after a new price was held back». Chiều đỏ: bỏ phép chặn → «one press brought the sentence up and went past it». Giá lệch quá 20%: «Đúng, lưu giá này» vẫn hiện ở chỗ «Lưu», như trước hàng này; không cách bấm nào kể trên trả lời nó, cả ở ngăn kết quả lẫn chế độ gọi. Chuột, ngón tay, Enter và phím cách thật đo trên trình duyệt ở 360, 414, 1024 (ngăn kết quả) và 1440 (chế độ gọi): 8 ca câu hỏi giá. Lưu hỏng ngay thì chạm lần nữa hay giữ Enter không gửi lại: 6 ca ở 360, 414, 1024; sàn mẫu ở 1440 lưu ngay trong trang nên không có lần hỏng. Bấm lại chỗ ấy sau hơn 0,6 giây thì ngăn kết quả ghi luôn, vì nút xác nhận nằm đúng chỗ «Lưu»; ở chế độ gọi hai nút khác nhau nên bấm lại «Lưu» chỉ hỏi lại. Chiều đỏ: bỏ phép chặn → «the press that asked about the price confirmed it»; trên trình duyệt → «one press asked and answered». Riêng Enter trong ô giá và mọi cách bấm ở chế độ gọi có hai lớp giữ câu hỏi giá: phép chặn, và chỉ nút xác nhận mới xác nhận; gỡ một lớp thì các ca ấy còn xanh, gỡ cả hai thì đỏ cùng câu; gỡ riêng lớp sau → «Enter in the price confirmed what was asked». Giữ Enter lúc lưu hỏng cũng có hai lớp: phép chặn, và nút lưu bị khoá nên mất tiêu điểm; gỡ cả hai → «the key held down sent the call again». Chạm lần nữa lúc lưu hỏng: gỡ phép chặn → «a second tap sent the call again». Hộp «Bỏ thay đổi?» đang phủ lên «Lưu», bấm đúp lên nền hộp hay «Ở lại», cách nhau 90, 157, 250 và 400 ms: «Lưu» nhận 0 cú bấm, 0 yêu cầu ghi, chữ còn nguyên, rồi một cú bấm riêng thì nhận đúng 1; 3 ca: ngăn kết quả ở 360 và 1440, chế độ gọi ở 1440. Chiều đỏ: bỏ luật về thứ vừa lộ ra ở second-press.ts → ««Lưu» pressed». Nút lưu cuộc gọi đứng yên khi đổi chữ và khi câu báo hiện: «Thôi» không bao giờ tới chỗ vừa bấm lưu, đo trên trình duyệt ở 360, 414, 1024 và 1440 (6 ca). Chế độ gọi đo ở 1440: lúc báo thiếu giá, lúc hỏi giá và lúc đang lưu; sàn mẫu lưu xong ngay nên chữ «Đang lưu…» ở đó do bài đặt vào nút, câu báo lưu hỏng thì đo ở ngăn kết quả. Chiều đỏ: bỏ bề rộng cố định → «Thôi» stands where a save was pressed. Khi chưa rõ đã lưu chưa, «Lịch sử» đang hiện được đọc lại và thấy cuộc gọi máy chủ đã ghi, đi qua đường lưu thật của Bảng hàng; ngăn kết quả lưu xong cũng vậy. Trên cơ sở dữ liệu thật, gửi lại đúng yêu cầu cũ: 16 cặp trạng thái và kết quả làm đổi căn, cùng 5 thay đổi của hàng đợi Hôm nay, đều bị từ chối lần hai (409) và không ghi thêm gì; 15 cặp chỉ ghi cuộc gọi thì máy chủ giữ cả hai. Chiều đỏ: giữ giá không tăng phiên bản → «the first save left the version as it was». Chiều đỏ: không đọc lại → «the history on screen was not read again». Chiều đỏ: bỏ lý do, bỏ tên căn hay đổi câu của một loại → ca của đúng loại ấy đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh draft
+    long_running: 60
+    paths: [src/modules/listings/ui/listing-record-draft.tsx, src/modules/listings/ui/record-parts/draft-open-unit.tsx, src/modules/listings/ui/record-parts/draft-state.ts, "tests/don-mot-kieu/**", tests/e2e-db/don-mot-kieu.spec.ts, src/modules/listings/ui/record-parts/draft-rules.ts, src/modules/listings/ui/record-parts/draft-unit.tsx, tests/support/inventory-page.tsx]
+    expected: "exit 0; gõ rồi xoá hết ở từng loại ô (chữ, số, ngày, chọn) rồi đóng → không hỏi; còn một ô có chữ → hỏi. «Mở hồ sơ»: chỉ mã căn → đi thẳng; mã căn và giá → hỏi, «Ở lại» còn cả hai, «Bỏ thay đổi» mở đúng căn. Chiều đỏ: nhớ là đã từng gõ → «asked about an emptied draft»; «Mở hồ sơ» đi thẳng khi có giá → «typed price lost when the record opened». Ô loại «ngày»: bản nháp hôm nay không có ô ngày nào nên không có gì để thử ở đây; ngày chốt được thử ở E5. Lời hứa giữ nguyên: bản nháp có thêm ô ngày thì ô ấy phải vào ca này"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh dates
+    long_running: 60
+    paths: [src/modules/identity/admin-log.ts, src/modules/contacts/ui/contacts-copy.ts, src/modules/imports/ui/import-wizard.tsx, src/modules/imports/store.ts, src/lib/format/index.ts, "tests/mot-khoi-mot-kieu/**", "tests/don-mot-kieu/**", "src/**/*.ts", "src/**/*.tsx", tests/db/don-mot-kieu.db.test.ts]
+    expected: "exit 0; mỗi chỗ thử bằng đúng dạng chuỗi máy chủ thật trả (đọc từ Postgres, không tự viết); mốc 18:30 ngày 23/12 giờ quốc tế đều ra «24/12/2026», mốc 16:59 ra «23/12/2026»; tệp khai nợ của NQ-B còn 0 dòng nợ và trọn bộ canh của NQ-B xanh. Chiều đỏ: cắt chuỗi ngày → «24/12/2026 expected, 23/12/2026 shown»; trả lại một dòng nợ đã hết lệch → câu đỏ có sẵn của bộ canh NQ-B"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh words
+    paths: [src/modules/listings/ui/saved-view-copy.ts, src/modules/imports/ui/copy.ts, src/modules/imports/ui/value-questions.tsx, src/app/login/copy.ts, "src/app/(app)/settings/members/copy.ts", "tests/don-mot-kieu/**"]
+    expected: "exit 0; câu xoá góc nhìn không có «cột thứ hai»; mỗi loại câu hỏi ở Nạp tệp dựng thật: có nhóm nút thì lời có «Chọn» và không có «gõ», có ô gõ thì có «gõ»; ba nhãn chờ kết bằng «…». Chiều đỏ: trả câu cũ cho câu hỏi chỉ có nút → «told to type where only buttons answer: <cột>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-10
+    covers: [AC-10, AC-11]
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh waiting
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/app/(app)/settings/admin-log/page.tsx", "src/app/(app)/settings/members/members-screen.tsx", "src/app/(app)/settings/members/member-dialogs.tsx", src/modules/company-config/ui/fee-part.tsx, src/components/candidate/framed-list.tsx, src/components/candidate/row-actions.tsx, "tests/don-mot-kieu/**", tests/e2e-db/don-mot-kieu.spec.ts, src/components/templates/page-state.tsx, src/components/templates/page-header.tsx, src/modules/identity/ui/admin-log-error.tsx]
+    expected: "exit 0; Nhật ký lỗi rồi «Thử lại»: lần đọc sau được thì danh sách hiện, vẫn lỗi thì câu lỗi còn; Thành viên, Thuế phí, mỗi màn ở 1440 và 360: chờ 900 ms không thấy khung chờ, 1500 ms thấy khung danh sách, dữ liệu tới thì tên và mép trên của khung không dời quá 1 px. «…» Thuế phí: đủ các mục cũ cho từng loại khoản, vai không được sửa không thấy, đóng bằng Esc và sau khi xoá thì con trỏ về đúng chỗ như base; vùng chạm ở 360 không nhỏ hơn base; hộp Đổi vai có tên người trong tên hộp. Chiều đỏ: «Thử lại» không đọc lại → «retry did not read again»; bỏ một mục menu → «fee menu lost <mục>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-1
+    covers: [AC-1, AC-4, AC-6, AC-9, AC-10, AC-11]
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh old
+    long_running: 90
+    paths: ["tests/**", "src/modules/**/*.test.tsx", "src/app/(app)/settings/**/*.test.tsx"]
+    expected: "exit 0; mọi tệp bài có từ trước mà hàng này sửa (lấy từ git diff với base) xanh, chạy thành hai phần cạnh nhau, mỗi tệp đúng một lần; số ca và số câu khẳng định không ít hơn ở base; bài cũ hàng này không sửa mà vỡ thì lộ ra ở ba nơi khác của cùng vòng chấm: trọn bộ đơn vị ở make check và trọn bộ trình duyệt ở make e2e (bộ bài chung của cấu hình), trọn bộ trình duyệt có cơ sở dữ liệu ở E17. Chiều đỏ: bản chép bỏ một ca → «<tệp>: fewer cases than the base»; giữ ca mà bỏ một câu đòi → «<tệp>: fewer assertions than the base»; một tệp bài không thuộc đúng một phần → «not run by exactly one part: <tệp>»; một phần đỏ → chờ phần kia xong rồi «old: RED in part <n>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-1
+    covers: [AC-1, AC-4, AC-6, AC-9, AC-10, AC-11]
+    executor: test
+    cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh old-db
+    chay_rieng: true
+    long_running: 180
+    paths: ["src/**", "db/**", "ontology/**", "tests/e2e-db/**", "tests/e2e/**", "tests/db/can-mau*", "tests/support/**", playwright.db.config.ts]
+    expected: "exit 0; trọn bộ bài trình duyệt có cơ sở dữ liệu của kho xanh ở cả bốn khổ 360, 414, 1024, 1440 (các ca «Gọi» của Hôm nay chỉ chạy ở 360 và 414), kể cả bài cũ hàng này không sửa: bộ bài chung không chạy bộ này. Bộ chạy thành ba phần cạnh nhau, mỗi phần một Postgres; trước khi chạy, danh sách ca của ba phần được so với danh sách của cả bộ. Chiều đỏ: một ca vỡ ở bất kỳ phần nào → chờ đủ ba phần rồi lệnh thoát khác 0, gọi tên phần và ca; một ca không nằm ở phần nào, hay nằm ở hai lượt → đỏ trước khi chạy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/components/candidate/choice-button.tsx, "src/modules/listings/ui/**", "src/modules/sharing/ui/**", "src/modules/company-config/ui/**", "src/app/(app)/settings/**"]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng riêng cho AC-1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/modules/listings/ui/record-parts/**", "src/modules/sharing/ui/**", "src/modules/company-config/ui/**", "src/app/(app)/settings/**"]
+    steps:
+      - "Chạy bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh shots: đăng nhập đúng vai, mở và chụp mọi màn của ba bước dưới vào .acceptance-runs/don-mot-khoi-mot-kieu/anh-e12 (deal-, call-, members-, profile-, pending-, sent-), rồi mở từng ảnh mà xem"
+      - "Vai Đầu chủ, 1440 sáng rồi 360 tối: mở một căn đang giữ, «Ghi cuộc gọi», chọn «Chốt, cọc», chọn một nhánh; chụp"
+      - "Vai Quản trị sàn, 1440 sáng: Thành viên, Hồ sơ của tôi, Căn chờ khớp; chụp từng màn"
+      - "Vai Đầu khách, 1440 sáng: mở một link ở Đã gửi; mở Đã gửi khi chưa có link; chụp"
+    expected: "mục đang chọn nhạt và có ✓, trong vùng ghi cuộc gọi chỉ nút lưu là đậm; nội dung trang Cài đặt bắt đầu thẳng với tên trang; tình trạng căn có nhãn màu; màn trống Đã gửi có liên kết trong câu, không có nút; không chữ nào bị cắt hay chồng"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E13
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-3
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/trang-cai-dat.md", "src/app/(app)/settings/profile/page.tsx", "src/app/(app)/settings/appearance/appearance-choice.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm trang-cai-dat"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-4
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/modules/sharing/ui/sent-grid.tsx", "src/app/(app)/sent/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

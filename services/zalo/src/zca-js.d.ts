@@ -64,6 +64,8 @@ declare module "zca-js" {
     getUserInfo(
       user: string,
     ): Promise<{ changed_profiles?: Record<string, { phoneNumber?: unknown }> } | null | undefined>;
+    /** The words first, then the person. */
+    sendFriendRequest(greeting: string, to: string): Promise<unknown>;
     getFriendRequestStatus(
       user: string,
     ): Promise<
