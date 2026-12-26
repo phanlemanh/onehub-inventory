@@ -1332,6 +1332,16 @@ describe("in the inbox, which asks by itself how the connection stands", () => {
     rerender(tree("connected"));
     expect(buttons()).toEqual([CANCEL, SEND]);
     expect(box()!.value).toBe("Chào chị");
+    // «Thôi» stood till now where the button that sends comes back.
+    const send = () => screen.getByRole("button", { name: SEND });
+    await pass(80);
+    await point(send, 1);
+    const sent = () => door.to("POST /invitations");
+    expect(sent(), "sent by the press that was for «Thôi»").toEqual([]);
+    write("Chào chị ạ");
+    await pass(FRAME_MS + OWN_PRESS_MS - 80);
+    await point(send, 1);
+    expect(sent(), "a press after it came back is lost").toHaveLength(1);
   });
 
   it("in the list, the press opens the greeting elsewhere: nothing to write here", async () => {

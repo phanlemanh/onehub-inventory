@@ -160,6 +160,19 @@ describe("the second press of the one that opened the conversation", () => {
     await point(1);
     expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
   });
+  it("nothing could be sent for a while: as «Gửi» comes back, a press at once is not for it", async () => {
+    const { rerender } = show();
+    write("Dạ còn ạ");
+    rerender(at(true));
+    expect(screen.queryByRole("button", { name: INBOX_COPY.send })).toBeNull();
+    rerender(at());
+    await pass(80);
+    await point(1);
+    expect(onSend, "sent by the press made before it came back").not.toHaveBeenCalled();
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await point(1);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
+  });
   it("words written now go at once", async () => {
     show();
     write("Dạ còn ạ");

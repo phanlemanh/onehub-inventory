@@ -55,7 +55,8 @@ export function GreetingBox({
   const whole = useRef<HTMLDivElement>(null);
   const { ask, dialog } = useRecordAsk();
   // SP-3: the greeting is there to be read before it is sent, as it opens and as it comes back when it did not go.
-  const press = useOwnPress(sending || edited ? null : conversationId);
+  // Its button comes back with the connection, where «Thôi» stood till then.
+  const press = useOwnPress(sending || edited ? null : conversationId, !locked);
 
   const wrong = greetingProblem(words);
   const said = pressed && wrong ? PERSON_COPY[wrong] : edited ? undefined : problem;
@@ -137,7 +138,7 @@ export function GreetingBox({
                 </InputGroupButton>
               </TouchTarget>
               {locked ? null : (
-                <span className="contents" {...press.guard}>
+                <span className="contents" data-sends-out {...press.guard}>
                   <TouchTarget phoneOnly>
                     <InputGroupButton
                       size="sm"

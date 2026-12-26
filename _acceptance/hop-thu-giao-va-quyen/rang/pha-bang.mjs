@@ -1130,7 +1130,7 @@ export const BREAKS = [
     of: "E13",
     name: "a press meant for another button says that somebody was called",
     want: "confirmed by a press meant for another button",
-    edits: [["src/components/candidate/own-press.ts", "began - at.current < OWN_PRESS_MS", "began < 0"]],
+    edits: [["src/components/candidate/own-press.ts", "began - Math.max(words.at.current, button.at.current) < OWN_PRESS_MS", "began < 0"]],
     check: [`${UI}/unlock.test.tsx`, "pressed as it comes up"],
   },
   {
@@ -1145,7 +1145,7 @@ export const BREAKS = [
     name: "the second press of a double press sends what was begun",
     want: "the press that opened the conversation sent what was begun",
     edits: [
-      ["src/components/candidate/second-press.ts", "const stray = isSecond && control !== null", "const stray = at < 0 && isSecond && control !== null"],
+      ["src/components/candidate/second-press.ts", "last !== null &&", "last !== null && at < 0 &&"],
       [`${UI}/write-box.tsx`, '<span className="contents" {...own.guard}>', '<span className="contents">'],
     ],
     check: [`${UI}/inbox-screen.test.tsx`, "sends nothing the person did not see"],
@@ -1154,7 +1154,7 @@ export const BREAKS = [
     of: "E11",
     name: "the pane of units stands outside the lock of the second press",
     want: "the press that put the units away sent the message",
-    edits: [["src/components/candidate/second-press.ts", "const stray = isSecond && control !== null", "const stray = at < 0 && isSecond && control !== null"]],
+    edits: [["src/components/candidate/second-press.ts", "last !== null &&", "last !== null && at < 0 &&"]],
     check: [`${UI}/inbox-screen.test.tsx`, "the units put away"],
   },
   {

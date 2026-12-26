@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
 import { LABELS } from "@/generated/labels";
@@ -182,6 +183,7 @@ const open = async (path = "/inbox") => {
   address.path = path;
   render(
     <InboxDrafts owner="a">
+      <SecondPress />
       <ScreenBanner />
       <InboxScreen me="la" />
     </InboxDrafts>,
