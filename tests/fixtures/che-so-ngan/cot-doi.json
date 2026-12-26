@@ -1,0 +1,23 @@
+[
+  {
+    "file": "tests/fixtures/nhap-excel/hinh-dang/nhieu-trang.xlsx",
+    "header": "Giá · Đơn giá",
+    "before": [
+      "39235294",
+      "38500000",
+      "37792453",
+      "37111111",
+      "36454545",
+      "35821429",
+      "35210526",
+      "34620690"
+    ],
+    "after": ["[chữ]"]
+  },
+  {
+    "file": "evals/nap-tep-ai/b-11.csv",
+    "header": "Giá thuê/tháng",
+    "before": ["12tr", "9.5 triệu", "15tr", "25,000,000", "22,000,000", "3.2tr", "3tr"],
+    "after": ["12tr", "9.5 triệu", "15tr", "[chữ]", "3.2tr", "3tr"]
+  }
+]

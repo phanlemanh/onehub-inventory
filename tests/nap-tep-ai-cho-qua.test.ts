@@ -279,10 +279,10 @@ describe("what a column name may send", () => {
       ...["A", "K.", "-A"].map((u) => d.replaceAll(" ", u)),
     ]);
     // A sign is no letter, so the digits across it are one run and become their mark.
-    const out = (await goingOut(cells)).filter((v) => !/^\[(SĐT|STK)\]$/.test(v));
+    const out = (await goingOut([...cells, "12345678"])).filter((v) => !/^\[(SĐT|STK)\]$/.test(v));
     expect(out).toEqual([]);
     // Control: two prices or an area beside a price are no phone.
-    const real = ["2,5 tỷ 3 tỷ", "75m2 4,65 tỷ", "12345678"];
+    const real = ["2,5 tỷ 3 tỷ", "75m2 4,65 tỷ"];
     expect((await goingOut(real)).sort()).toEqual([...real].sort());
   });
 
