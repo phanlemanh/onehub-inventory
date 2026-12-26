@@ -1217,6 +1217,23 @@ describe("record · an answer that comes late touches only what sent it", () => 
     ).toBe(prices[0]);
   });
 
+  it("a call's lower price is read against the price it was sent over, while it saves and once it fails", async () => {
+    const server = P.keepServer();
+    const old = P.DATA.current.find((l) => l.id === P.HERE)!.listPrice!;
+    const lower = Math.round((old * 0.98) / 1e6) * 1e6;
+    await open();
+    await P.press(P.slot("record-call-open"));
+    await P.press(P.slot("call-mode")!.querySelector('[data-call-choice="lower"]'));
+    await P.typeIn(callPrice(), String(lower));
+    const read = () => P.slot("price-read")?.textContent;
+    expect(read()).toBe(CALL_COPY.readAs(lower, old));
+    await P.press(P.slot("call-save"));
+    expect(server.sent).toHaveLength(1);
+    expect(read(), "compared with itself").toBe(CALL_COPY.readAs(lower, old));
+    await server.answer(500);
+    expect(read()).toBe(CALL_COPY.readAs(lower, old));
+  });
+
   /** A lower price sent by the call, its mode left, and the call of the same unit opened again before the answer. */
   async function callingAgain(share = 0.98) {
     const server = P.keepServer();

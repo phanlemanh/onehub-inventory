@@ -22,6 +22,7 @@ CELLS = M + "listings/ui/use-listing-cell-edit.tsx"
 RECORD = M + "listings/ui/listing-record-edit.tsx"
 QUICK = M + "listings/ui/record-parts/quick-edit.tsx"
 CALL = M + "listings/ui/record-parts/call-result.tsx"
+MODE = M + "listings/ui/record-parts/call-mode.tsx"
 UNIT = M + "listings/ui/unit-attributes-edit.tsx"
 
 # name (the row of the owner's table first), file, old text, new text, test file, cases (-t), a piece of the red sentence
@@ -66,6 +67,8 @@ FAULTS = [
      "withListing(target, held)", T + "page.test.tsx", "the first price of the unit failed", ""),
     ("- the price read against itself while it saves", CALL, "previous={busy ? sentOver : standing}", "previous={standing}", T + "page.test.tsx",
      "a lower price is read", ""),
+    ("- the call mode's price read against itself while it saves", MODE, "(busy ? sentOver : listPrice)", "listPrice",
+     T + "page.test.tsx", "a call's lower price is read", "compared with itself"),
     ("- the room of the error goes with it", DIALOG, ") : errorRoom > 0 ? (", ") : errorRoom < 0 ? (", "tests/form-dialog.test.tsx", "keeps the room",
      "the dialog shrinks"),
 ]
