@@ -107,7 +107,7 @@ FAULTS = [
      "return onWay ? c : c;", T + "undo.test.tsx", "words pasted", "the pasted value is counted as no change"),
     # What a box was handed and calls after its wait: the parent acts on the screen as it is by then.
     ("- a view saved from a box left meanwhile takes the page along", VIEWS, "if (still) leaveOpenRecord", "if (still || (true as boolean)) leaveOpenRecord",
-     T + "page.test.tsx", "a new view", ""),
+     T + "page.test.tsx", "a new view", "asked to leave a unit"),
     ("- a view saved beside a unit that is typed in leaves it unasked", VIEWS, "leaveOpenRecord(() => router.push(savedViewHref(saved.id)))",
      "router.push(savedViewHref(saved.id))", T + "page.test.tsx", "saved beside a unit", "the words with it"),
     ("- the open view removed beside a unit that is typed in leaves it unasked", VIEW_MENU, "leaveOpenRecord(() => router.push(\"/inventory\"))",
