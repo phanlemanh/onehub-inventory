@@ -20,7 +20,7 @@ import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 import { dungYen, pressAnswer } from "./dung-yen";
 import { panelOf, stripOf, tickShown } from "./gui-link-chon";
 import { isPhone, regionReady } from "./phone-list";
-import { pageReady } from "./sua-trang";
+import { pageReady, suaTrang } from "./sua-trang";
 
 /** A sample listing kept by the stand-in agent, with two sample owners (so-chu-nha.spec.ts). */
 const OWNED = "4d415500-0001-4000-8000-000000000015";
@@ -315,7 +315,7 @@ test.describe("the page read again for the filter the grid wrote (NQ-B)", () => 
     await regionReady(page);
     // The list is marked, so a list drawn anew is told from this one.
     const region = page.locator('[data-slot="data-region"]').filter({ visible: true });
-    await region.evaluate((el) => void el.setAttribute("data-same-list", ""));
+    await suaTrang(region, (el) => el.setAttribute("data-same-list", ""));
 
     // The phone's sheet saves at the real door, which has no database here: it is answered as saved.
     await page.route(`**/api/v1/listings/${ON_OFFER}`, (route) =>
