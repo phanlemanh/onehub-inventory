@@ -1,0 +1,25 @@
+name: OwnerReplyDismissal
+description: >-
+  One person set one suggestion aside: it is hidden from that person only, and another who keeps a unit of the same owner
+  still sees it. Not shown on any screen. Our own (row ZL-6, decision 0107).
+reso: none (our own)
+
+properties:
+  companyId: { type: ref, target: Company, required: true, display: none }
+  conversationId: { type: ref, target: Conversation, required: true, display: none }
+  suggestionId: { type: ref, target: OwnerReplySuggestion, required: true, display: none }
+  userId: { type: ref, target: Member, required: true, display: none }
+  at: { type: datetime, required: true, display: none }
+
+rules:
+  - id: for-oneself-only
+    description: A person sets a suggestion aside for themselves; nobody reads or writes the dismissal of another.
+    implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+
+not_set:
+  system: [companyId, conversationId, suggestionId, userId, at]
+
+code:
+  model: src/modules/messaging/reply/
+  tests: tests/db/goi-y-tra-loi-doc.db.test.ts
+wiki: wiki/entities/owner-reply-suggestion.md

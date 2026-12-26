@@ -47,6 +47,17 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
         ["GET", `${at}/unlock`],
         ["POST", `${at}/unlock`, { ...press(), number: randomUUID() }],
         ["POST", `${at}/here`, {}],
+        // Row ZL-6: what an owner wrote, read, set aside and recorded on a unit.
+        ["POST", `${at}/reply`, { about: a.listing }],
+        ["POST", `${at}/reply/dismiss`, { suggestionId: randomUUID() }],
+        [
+          "POST",
+          `${at}/reply/record`,
+          {
+            ...{ ...press(), suggestionId: randomUUID(), listingId: a.listing, version: 1 },
+            ...{ as: "offered", outcome: "PriceKept", price: null },
+          },
+        ],
         ["POST", "/find", { ...press(), contactId: a.contactId, phone: 0 }],
       ] as const;
       for (const [method, path, data] of doors) {
@@ -68,7 +79,7 @@ scene("E3 · sàn khác không đọc, không đổi được gì", 240_000, asy
     expect(list.text).not.toContain(G.id);
     expect(people.text, "assignee of another company").not.toContain(G.id);
   }
-  expect(ran).toBe(2 * 2 * 12);
+  expect(ran).toBe(2 * 2 * 15);
   expect(await written(w), "another company wrote something").toEqual(before);
 
   const outside = {

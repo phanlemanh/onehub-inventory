@@ -1,0 +1,106 @@
+// The breaks a person would see on the screen, read by pha.pw.ts: the same changes as in pha-bang.mjs where there is one, against a
+// scene of tests/e2e-db instead of a test of one part. Each branch of chay.sh that runs a scene has at least one. A rule of
+// the database is broken in the Postgres tests, by pha-bang.mjs; the one below is broken in the database of the run, and put back.
+//   sql    [what breaks the rule, what puts it back]
+//   scene  [file: tests/e2e-db/goi-y-tra-loi-<file>.ts, how the name of the scene starts]
+//   want   the words the failed scene must say
+import { BREAKS } from "./pha-bang.mjs";
+
+/** What this break of pha-bang.mjs changes in the product. */
+function same(of, name) {
+  const found = BREAKS.filter((one) => one.of === of && one.name === name);
+  if (found.length !== 1) throw new Error(`${found.length} breaks of ${of} are called «${name}»`);
+  const { edits = [], rules = [], sql } = found[0];
+  if (rules.length > 0 || sql) throw new Error(`«${name}» breaks a rule of the database`);
+  return { of, name, edits: edits.filter(([file]) => file.startsWith("src/")) };
+}
+
+export const BROWSER_BREAKS = [
+  {
+    ...same("E1", "an outcome is offered whatever the status of the unit"),
+    scene: ["hop-thu", "E1 · mỗi kết quả"],
+    want: "outcome not allowed for status",
+  },
+  {
+    ...same("E3", "one unit is taken for the one that is meant"),
+    scene: ["can", "E3 · người chọn căn"],
+    want: "listing guessed",
+  },
+  {
+    ...same("E4", "what is shown is recorded at once"),
+    scene: ["ghi", "E4 · mở mà không bấm"],
+    want: "recorded without a press",
+  },
+  {
+    ...same("E5", "a newer message is asked about before what was recorded"),
+    scene: ["dut", "E5 · mất mạng sau khi đã ghi"],
+    want: "said not recorded after recording",
+  },
+  {
+    // In a browser the messages stand there before the reply is asked for, so waiting for a reading that runs is seen by the test
+    // of the store. What a person would notice is a conversation that opens later because reading is on.
+    of: "E6",
+    name: "a conversation opens later where reading is on",
+    edits: [
+      [
+        "src/modules/messaging/reply/store.ts",
+        "export async function readRecorded(client: DbClient, talkId: string): Promise<RecordedLine[]> {\n",
+        `export async function readRecorded(client: DbClient, talkId: string): Promise<RecordedLine[]> {
+  if (await isReadingOn(client)) await client.query("select pg_sleep(1)");
+`,
+      ],
+    ],
+    scene: ["may", "E6 · tin hiện không chờ"],
+    want: "thread waits for the model",
+  },
+  {
+    ...same("E6", "a reading is counted after the machine was asked"),
+    scene: ["may", "E6 · hai mươi cuộc"],
+    want: "over the daily cap",
+  },
+  {
+    ...same("E7", "the words leave as they were typed"),
+    scene: ["cong-tac", "E7 · đúng những chữ"],
+    want: "personal data left the company",
+  },
+  {
+    ...same("E7", "a new company has reading on"),
+    scene: ["cong-tac", "E7 · sàn mới thì tắt"],
+    want: "reading on for a new company",
+  },
+  {
+    ...same("E8", "the note of the call comes with what was recorded"),
+    scene: ["quyen", "E8 · dòng «Đã ghi»"],
+    want: "call note leaked",
+  },
+  {
+    ...same("E8", "a team lead is refused by the name of the role"),
+    scene: ["quyen", "E8 · Trưởng nhóm kiêm"],
+    want: "keeper refused by role",
+  },
+  {
+    ...same("E8", "a locked conversation is read"),
+    scene: ["quyen", "E8 · người lạ"],
+    want: "suggested in a locked conversation",
+  },
+  {
+    ...same("E9", "a failure is logged with what was sent"),
+    scene: ["dau-vet", "E9 · chữ của tin"],
+    want: "message text in log",
+  },
+  {
+    // One row of the reading is left behind: the scene that erases a person has to find it.
+    of: "E9",
+    name: "the reading stays when the owner is erased",
+    edits: [],
+    sql: [
+      "alter table owner_reply_suggestions drop constraint owner_reply_suggestions_conversation",
+      `delete from owner_reply_suggestions s
+        where not exists (select 1 from conversations v where v.company_id = s.company_id and v.id = s.conversation_id);
+       alter table owner_reply_suggestions add constraint owner_reply_suggestions_conversation
+         foreign key (company_id, conversation_id) references conversations (company_id, id) on delete cascade`,
+    ],
+    scene: ["dau-vet", "E9 · xoá dữ liệu"],
+    want: "still linked to a person: owner_reply_suggestions",
+  },
+];

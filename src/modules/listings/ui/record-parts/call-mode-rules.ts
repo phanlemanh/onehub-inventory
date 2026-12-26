@@ -8,6 +8,7 @@ import type {
 } from "../../../../generated/ontology";
 import { floorInRange } from "@/modules/contacts";
 import { priceUnchanged, readPrice } from "../../edit-rules";
+import { formatMoneyPrecise } from "../../../../lib/format";
 import { OUTCOMES_BY_STATUS, OWNER_CALL_NOTE_MAX, RECORD_ONLY_OUTCOMES } from "../../owner-call";
 import {
   completeness,
@@ -202,6 +203,56 @@ export function callOptions(
   });
 }
 
+/** An outcome and price read in an owner's message, which the result sheet opens with (row ZL-6). */
+export interface FromMessage {
+  outcome: OwnerCallOutcome;
+  price: number | null;
+}
+
+/**
+ * The results the sheet offers for a message: those of a call, and on an Active listing «price raised», which only a
+ * message may record (owner-call.ts).
+ */
+export function messageOptions(options: readonly CallOption[], status: ListingStandardStatus) {
+  if (status !== "Active") return options;
+  const next = ACTIVE_ROW_TWO_FIRST_KEY + options.filter((o) => o.row === 2).length;
+  return [...options, { outcome: "PriceRaised", key: String(next), row: 2 } satisfies CallOption];
+}
+
+/** How the sheet picks an outcome on a listing of `status`: by row 14's choices where those stand for it. */
+export function pickOf(
+  outcome: OwnerCallOutcome,
+  status: ListingStandardStatus,
+): { choice: CallPick; deal: DealPath | null } {
+  if (status !== "Active") return { choice: outcome, deal: null };
+  if (outcome === "PriceLowered") return { choice: "lower", deal: null };
+  if (outcome === "PriceKept") return { choice: "keep", deal: null };
+  if (outcome === "NoAnswer") return { choice: "no-answer", deal: null };
+  if (outcome === "Deposited") return { choice: "deal", deal: "deposit" };
+  if (outcome === "SoldHere") return { choice: "deal", deal: "sold-here" };
+  if (outcome === "SoldElsewhere") return { choice: "deal", deal: "sold-elsewhere" };
+  return { choice: outcome, deal: null };
+}
+
+/** A price as a person would type it, which reads back as the very same one; in full đồng when the short form rounds. */
+export function priceTyped(price: number | null): string {
+  if (price === null) return "";
+  const short = formatMoneyPrecise(price);
+  const read = readPrice(short);
+  return read.ok && read.value === price ? short : String(price);
+}
+
+/** Whether a pick asks for a new price. */
+export const asksPrice = (pick: CallPick | null): boolean =>
+  pick === "lower" || pick === "PriceRaised";
+
+/** Lower or higher is told by the price, whichever of the two was picked before the price was edited. */
+export function byPrice(change: CallChange, previous: number | undefined): CallChange {
+  if (change.outcome !== "PriceLowered" && change.outcome !== "PriceRaised") return change;
+  if (change.listPrice === undefined || previous === undefined) return change;
+  return { ...change, outcome: change.listPrice < previous ? "PriceLowered" : "PriceRaised" };
+}
+
 const CHOICES: readonly string[] = ["lower", "keep", "deal", "no-answer"];
 /** Whether a pick is one of row 14's four choices, not an outcome picked by itself. */
 export const isCallChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
@@ -238,12 +289,12 @@ export function recordsOnly(pick: CallPick | null, deal: DealPath | null): boole
 
 /**
  * The call the result sheet of the record writes (row DT-2, Hỏi-3): the outcome of the pick with what it needs — the new
- * price of «price lowered», the close price and date of «sold here» — and nothing else; null while it misses one.
+ * price of «price lowered» and «price raised», the close price and date of «sold here» — and nothing else; null while it misses one.
  */
 export function sheetCall(pick: CallPick, input: CallInput = {}): CallChange | null {
   const outcome = outcomeOf(pick, input.deal ?? null);
   if (!outcome) return null;
-  if (outcome === "PriceLowered")
+  if (outcome === "PriceLowered" || outcome === "PriceRaised")
     return input.price === undefined ? null : { field: "call", outcome, listPrice: input.price };
   if (outcome === "SoldHere")
     return input.closePrice === undefined || input.closeDate === undefined

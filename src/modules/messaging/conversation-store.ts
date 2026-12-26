@@ -6,7 +6,7 @@ import {
   readKeptUnits,
   readOwnedUnits,
   readUnitsById,
-  type KeptUnit,
+  type UnitBeside,
 } from "@/modules/listings/server";
 
 import {
@@ -23,6 +23,7 @@ import {
 import { lockView, type LockFacts, type LockView, type OpenFacts } from "./lock";
 import type { InCharge } from "./places";
 import { lookupScope, zaloPeopleOf } from "./relation-store";
+import { readRecorded, readUnkept, type OpenDeps } from "./reply/store";
 import { placeTask, readInboxState, type PlaceRefusal } from "./tasks";
 
 const PAGE = 50;
@@ -206,6 +207,10 @@ export async function readInbox(
   };
 }
 
+const NO_REPLIES: Pick<OpenDeps, "limits" | "now"> = {
+  limits: { shut: "no-key", perDay: 0 },
+  now: () => new Date(),
+};
 const NEWEST = `select ${CONVERSATION} from conversations v where v.contact_id = $1 order by v.last_entry_at desc nulls last, v.id`;
 
 /**
@@ -213,12 +218,14 @@ const NEWEST = `select ${CONVERSATION} from conversations v where v.contact_id =
  * of the person their relation speaks of, so that the sentence and the receiver are the same person (row ZL-4). A named one
  * is found by its own id under whatever contact it stands now, so that it stays open through a merge, and with somebody
  * unknown it stands under none; `address` does not have to be that contact. Who may read it is the row rule's to say, not the
- * address's: unknown and unreadable are answered alike.
+ * address's: unknown and unreadable are answered alike. `replies`: whether owners' replies are read (row ZL-6), which is off when
+ * nobody says.
  */
 export async function readConversation(
   client: DbClient,
   address: string | null,
   of: { conversation?: string; before?: number },
+  replies: Pick<OpenDeps, "limits" | "now"> = NO_REPLIES,
 ): Promise<ConversationView | "forbidden" | "not-found"> {
   const state = await readInboxState(client);
   if (!state) return "forbidden";
@@ -256,7 +263,7 @@ export async function readConversation(
     unit: string;
   }[];
   const ids = beside.map(({ unit }) => unit);
-  const keptUnits: KeptUnit[] = await readUnitsById(client, ids);
+  const keptUnits: UnitBeside[] = await readUnitsById(client, ids);
   const where = { numberChanged: talk.numberChanged, sameAccount: talk.account === state.account };
   const closed = closedFor(where);
   const usable = talks.filter((t) => t.account === state.account && !t.numberChanged);
@@ -291,6 +298,8 @@ export async function readConversation(
     entries: entries.slice(0, PAGE).reverse().map(entryView),
     more: entries.length > PAGE,
     keptUnits,
+    recorded: await readRecorded(client, talk.id),
+    unkept: await readUnkept(client, { id: talk.id, beside: keptUnits }, replies),
   };
 }
 

@@ -6,8 +6,16 @@ export const INBOX_API = "/api/v1/messaging";
 export type Problem = "offline" | "error" | "signed-out" | "forbidden";
 export type Answer<T> =
   | { ok: true; body: T }
-  /** `rule`: the rule of ours that refused it; `said`: what the door said with it. */
-  | { ok: false; why: Problem | "not-found" | "conflict"; rule?: string; said?: object };
+  | {
+      ok: false;
+      why: Problem | "not-found" | "conflict";
+      /** The rule of ours that refused it. */
+      rule?: string;
+      /** What the door said with it. */
+      said?: object;
+      /** The answer did not come from our server, or came cut: what was asked may have been done. */
+      unheard?: true;
+    };
 
 const WHY: Record<number, "signed-out" | "forbidden" | "not-found" | "conflict"> = {
   401: "signed-out",
@@ -47,6 +55,7 @@ export async function ask<T>(
     };
   } catch {
     // The page of a proxy, or an answer cut on its way.
-    return { ok: false, why: WHY[answer.status] ?? "error" };
+    const why = WHY[answer.status];
+    return why ? { ok: false, why } : { ok: false, why: "error", unheard: true };
   }
 }

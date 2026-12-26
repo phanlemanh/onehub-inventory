@@ -8,9 +8,13 @@
 // from 768 a side sheet.
 // Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
 // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+import {
+  BottomSheet,
+  BottomSheetFoot,
+  type BottomSheetReturn,
+} from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
@@ -19,19 +23,25 @@ import { Input } from "@/components/ui/input";
 import type { Listing, ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
 
 import { priceAsksAgain, priceUnchanged, readPrice } from "../../edit-rules";
-import type { ListingSaveDoor } from "../../save-door";
+import type { SaveOutcome, SaveRequest } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { httpSaveDoor } from "../http-save-door";
 
 import { CALL_COPY as C, type CallFailure, type Word } from "./call-copy";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
+  asksPrice,
+  byPrice,
   callOptions,
   isCallChoice,
+  messageOptions,
   outcomeOf,
+  pickOf,
+  priceTyped,
   sheetCall,
   type CallOption,
   type CallPick,
+  type FromMessage,
 } from "./call-mode-rules";
 import {
   CALL_CHOICES,
@@ -60,6 +70,17 @@ export type CallListing = Pick<Listing, "id" | "version" | "listPrice"> & {
   transaction?: "sale" | "lease";
 };
 
+/**
+ * Where the panel sends a change: a listing save door, or one that shows the end of it in its own place (`told`, row
+ * ZL-6), and then the panel closes without a word.
+ */
+export interface CallDoor {
+  save(request: SaveRequest): Promise<SaveOutcome | { kind: "told" }>;
+}
+
+/** What a person wrote in the boxes of the panel, each as it stands there; empty where they wrote nothing of their own. */
+export type CallTyped = { price: string; closePrice: string; closeDate: string };
+
 export interface CallResultPanelProps {
   listing: CallListing;
   /** «toà · mã căn», as the list shows it. */
@@ -74,7 +95,13 @@ export interface CallResultPanelProps {
   initialChoice?: CallPick | null;
   /** Told whenever the choice changes, so a phone can keep it across a reload. */
   onChoice?: (choice: CallPick | null) => void;
-  door?: ListingSaveDoor;
+  door?: CallDoor;
+  /** Row ZL-6: opened on what an owner wrote, filled in. With it «price raised» is a result too, and `writes` is «call». */
+  offered?: FromMessage;
+  /** Row ZL-6: told what the person wrote, as it changes, by a screen that may have to close under them. */
+  onTyped?: (typed: CallTyped) => void;
+  /** Where the focus goes when the panel closes, when what opened it may be gone. */
+  returnFocus?: BottomSheetReturn;
   /**
    * How a result is saved (row DT-2, decision S2): «change», Today's — row 14's four choices as a change of the listing,
    * «no answer» writing nothing; «call», the record's — the listing status's outcomes, each one call row.
@@ -95,15 +122,21 @@ type Problem =
 
 export function CallResultPanel(props: CallResultPanelProps) {
   const { listing, unitName, words, open, onClose, onDone, side = "right", onChoice } = props;
+  const { offered } = props;
   const writes = props.writes ?? "change";
   const door = useMemo(() => props.door ?? httpSaveDoor(), [props.door]);
   const status = writes === "call" ? (listing.standardStatus ?? "Active") : "Active";
   const tx = listing.transaction;
-  const options = callOptions(status, tx);
+  const calls = callOptions(status, tx);
+  const options = offered ? messageOptions(calls, status) : calls;
   const oneRow = status !== "Active";
-  const [choice, setChoiceState] = useState<CallPick | null>(props.initialChoice ?? null);
-  const [deal, setDeal] = useState<DealPath | null>(null);
-  const [priceText, setPriceText] = useState("");
+  const [start] = useState(() => (offered ? pickOf(offered.outcome, status) : null));
+  const [startPrice] = useState(() => priceTyped(offered?.price ?? null));
+  const [choice, setChoiceState] = useState<CallPick | null>(
+    props.initialChoice ?? start?.choice ?? null,
+  );
+  const [deal, setDeal] = useState<DealPath | null>(start?.deal ?? null);
+  const [priceText, setPriceText] = useState(startPrice);
   const [closePriceText, setClosePriceText] = useState("");
   const [startDate] = useState(() => vnDay(new Date()));
   const [closeDate, setCloseDate] = useState(startDate);
@@ -117,7 +150,17 @@ export function CallResultPanel(props: CallResultPanelProps) {
   // `nested`: the question stands inside this panel, with a backdrop of its own above it.
   const { ask, noteField, dialog, asking } = useLeaveAsk(true);
 
-  const typed = priceText.trim() !== "" || closePriceText.trim() !== "" || closeDate !== startDate;
+  const own: CallTyped = {
+    price: priceText.trim() === startPrice ? "" : priceText.trim(),
+    closePrice: closePriceText.trim(),
+    closeDate: closeDate === startDate ? "" : closeDate,
+  };
+  const typed = priceText.trim() !== startPrice || own.closePrice !== "" || closeDate !== startDate;
+  const tell = useEffectEvent((now: CallTyped) => props.onTyped?.(now));
+  useEffect(
+    () => tell({ price: own.price, closePrice: own.closePrice, closeDate: own.closeDate }),
+    [own.price, own.closePrice, own.closeDate],
+  );
   /** Every way out goes through here: typed input that is neither on its way nor refused is asked about first. */
   const leave = (go: () => void) =>
     ask(
@@ -160,7 +203,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   /** What a pick needs before it is sent, or the problem to show under it (with the field to put the focus on). */
   const inputOf = (confirmed: boolean): CallInput | NonNullable<Problem> => {
     let input: CallInput = {};
-    if (choice === "lower") {
+    if (asksPrice(choice)) {
       const read = readPrice(priceText);
       if (!read.ok)
         return { kind: "message", text: M.problem("price", words, priceText), field: ids.price };
@@ -189,6 +232,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
     return input;
   };
 
+  const callOf = (pick: CallPick, input: CallInput) => {
+    const call = sheetCall(pick, input);
+    return call && offered ? byPrice(call, listing.listPrice) : call;
+  };
+
   const save = async (confirmed = false) => {
     if (busy) return;
     // NQ-A (decision:submit-not-disabled): «Lưu» says what is missing; the one-row keys are 1…n, row 14's H G B K.
@@ -201,7 +249,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
     if ("kind" in input) return show(input);
     const change =
       writes === "call"
-        ? sheetCall(choice, input)
+        ? callOf(choice, input)
         : isCallChoice(choice)
           ? callChange(choice, input)
           : null;
@@ -216,6 +264,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
       at: new Date().toISOString(),
     });
     setBusy(false);
+    if (out.kind === "told") {
+      if (!left.current) onClose();
+      return;
+    }
     if (out.kind !== "saved") {
       const why: CallFailure = out.kind;
       // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
@@ -303,7 +355,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
         />
       ) : null}
 
-      {choice === "lower" ? (
+      {asksPrice(choice) ? (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={ids.price} className="text-sm font-medium">
             {C.newPrice}
@@ -372,6 +424,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
             <Input
               id={ids.closeDate}
               type="date"
+              autoComplete="off"
               value={closeDate}
               onChange={(e) => {
                 setCloseDate(e.target.value);
@@ -409,7 +462,13 @@ export function CallResultPanel(props: CallResultPanelProps) {
 
   const title = C.title(unitName);
   return (
-    <BottomSheet open={open} onClose={close} title={title} side={side}>
+    <BottomSheet
+      open={open}
+      onClose={close}
+      title={title}
+      side={side}
+      returnFocus={props.returnFocus}
+    >
       {body}
       <BottomSheetFoot>{foot}</BottomSheetFoot>
       {dialog}

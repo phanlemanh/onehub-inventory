@@ -104,7 +104,7 @@ export function BehaviorShowcase({ state, denied }: { state?: string; denied: bo
         rows.map((row) => (row.id === first.id ? { ...row, "Listing.listPrice": price } : row)),
       );
     void run({
-      verb: "Tăng giá",
+      verb: label("OwnerCallPriceRaised"),
       what: "Giá căn đầu bảng tăng 100 triệu.",
       done: `Đã tăng giá căn ${String(first["Listing.unitNumber"])}.`,
       reversible: true,
@@ -142,7 +142,7 @@ export function BehaviorShowcase({ state, denied }: { state?: string; denied: bo
           Lưới người
         </Button>
         <Button variant="outline" onClick={changePrice}>
-          Tăng giá căn đầu
+          {label("OwnerCallPriceRaised")} căn đầu
         </Button>
         <Button variant="outline" onClick={removeFirst}>
           Gỡ căn đầu

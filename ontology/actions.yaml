@@ -895,12 +895,14 @@ actions:
     status: live
     scope: { CompanyAdmin: company }
     doors:
-      api: ["GET /api/v1/messaging/channel"]
+      api: ["GET /api/v1/messaging/channel", "GET /api/v1/messaging/reading"]
       db:
         [
           "table messaging_channels select",
           "table messaging_channel_codes select",
           "function app.messaging_clean_codes()",
+          "table owner_reply_switches select",
+          "table owner_reply_call_days select",
         ]
 
   - name: connectMessagingChannel
@@ -967,6 +969,8 @@ actions:
           "function app.conversation_units()",
           "function app.messaging_here(uuid, boolean)",
           "function app.conversation_lock(uuid)",
+          "table owner_reply_records select",
+          "table owner_reply_switches select",
         ]
 
   - name: sendMessage
@@ -1094,6 +1098,78 @@ actions:
         [
           "function app.messaging_call_card(uuid)",
           "function app.messaging_confirm(uuid, uuid, uuid)",
+        ]
+
+  # What an owner wrote, offered as the result of a call (row ZL-6, tra-loi-thanh-ket-qua-goi, decision 0107). Own is the
+  # unit one keeps: a conversation given to somebody gives them none of this.
+  - name: readOwnerReply
+    description: Have the machine read the last reply of the owner of a unit one keeps, see what it offers, and set that aside.
+    entity: OwnerReplySuggestion
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api:
+        [
+          "POST /api/v1/messaging/conversations/[id]/reply",
+          "POST /api/v1/messaging/conversations/[id]/reply/dismiss",
+        ]
+      db:
+        [
+          "table owner_reply_suggestions select",
+          "table owner_reply_suggestions insert",
+          "table owner_reply_suggestions update (state)",
+          "table owner_reply_suggestions update (reads)",
+          "table owner_reply_suggestions update (started_at)",
+          "table owner_reply_suggestions update (outcome)",
+          "table owner_reply_suggestions update (price)",
+          "table owner_reply_suggestions update (price_bare)",
+          "table owner_reply_suggestions update (recorded_to_seq)",
+          "table owner_reply_dismissals select",
+          "table owner_reply_dismissals insert",
+          "table owner_reply_call_days select",
+          "table owner_reply_call_days insert",
+          "table owner_reply_call_days update (calls)",
+          "table owner_reply_switches select",
+          "function app.owner_has_unit_elsewhere(uuid)",
+        ]
+
+  - name: recordOwnerReply
+    description: Record what an owner replied as the result of a call to them, for a unit one keeps, by pressing.
+    entity: OwnerReplyRecord
+    kind: create
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["POST /api/v1/messaging/conversations/[id]/reply/record"]
+      db:
+        [
+          "table owner_reply_records select",
+          "table owner_reply_records insert",
+          "table owner_reply_records update (call_id)",
+          "table owner_reply_records update (price)",
+          "table owner_reply_records update (edited)",
+          "table owner_reply_suggestions select",
+          "table owner_reply_suggestions update (recorded_to_seq)",
+          "function app.owner_has_unit_elsewhere(uuid)",
+        ]
+
+  - name: setReplyReading
+    description: Let the machine read what the brokerage's owners reply on Zalo, or stop it.
+    entity: OwnerReplyReading
+    kind: update
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["PUT /api/v1/messaging/reading"]
+      db:
+        [
+          "table owner_reply_switches select",
+          "table owner_reply_switches insert",
+          "table owner_reply_switches update (reading)",
+          "table owner_reply_switches update (changed_by)",
+          "table owner_reply_switches update (changed_name)",
+          "table owner_reply_switches update (changed_at)",
         ]
 
 # Doors that no role decides. Only three kinds may be here: identity doors that run before a company is chosen (the

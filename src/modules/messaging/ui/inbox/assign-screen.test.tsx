@@ -82,6 +82,8 @@ const talk = (
   entries: [came],
   more: false,
   keptUnits: [],
+  recorded: [],
+  unkept: [],
   inCharge,
   assignedTo: null,
   assignment: null,

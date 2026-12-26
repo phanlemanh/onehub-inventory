@@ -30,9 +30,12 @@ import {
 import { eventsOf } from "./events";
 import {
   NEEDS_READY,
+  OWNER_CALL_DOOR_OUTCOMES,
   OWNER_CALL_NOTE_MAX,
   OWNER_CALL_OUTCOMES,
   RECORD_ONLY_OUTCOMES,
+  sourceTakes,
+  type OwnerCallSource,
 } from "./owner-call";
 import { writeFloorPrice } from "./floor-price-write";
 import { recordOwnerCall } from "./owner-calls";
@@ -158,6 +161,23 @@ const PLACE_SAID = z
       .optional(),
   })
   .strict();
+// Row 14a: one saved call to the owner — its outcome, what the outcome needs, the details answered, a note.
+const CALL = z
+  .object({
+    field: z.literal("call"),
+    outcome: z.enum(OWNER_CALL_DOOR_OUTCOMES),
+    listPrice: LIST_PRICE.optional(),
+    closePrice: z.number().int().optional(),
+    closeDate: z.iso.date().optional(),
+    details: z.object(DETAILS).strict().optional(),
+    note: NOTE.optional(),
+    // Row 14b: the owner's floor, net to seller in whole đồng, saved with the call (AC-6).
+    floorPrice: z.number().int().min(FLOOR_PRICE_MIN).max(FLOOR_PRICE_MAX).optional(),
+  })
+  .strict();
+/** The same call read in a message of the owner (row ZL-6), which may also raise the price. */
+export const ReplyCallBody = CALL.extend({ outcome: z.enum(OWNER_CALL_OUTCOMES) });
+
 const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("listPrice"), listPrice: LIST_PRICE }).strict(),
   z
@@ -191,20 +211,7 @@ const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("unit"), upi: z.string().min(1).max(64) }).strict(),
   // Row 3c, «Đã xác nhận với chủ nhà»: no value, only the confirmation and its event.
   z.object({ field: z.literal("ownerConfirmed") }).strict(),
-  // Row 14a: one saved call to the owner — its outcome, what the outcome needs, the details answered, a note.
-  z
-    .object({
-      field: z.literal("call"),
-      outcome: z.enum(OWNER_CALL_OUTCOMES),
-      listPrice: LIST_PRICE.optional(),
-      closePrice: z.number().int().optional(),
-      closeDate: z.iso.date().optional(),
-      details: z.object(DETAILS).strict().optional(),
-      note: NOTE.optional(),
-      // Row 14b: the owner's floor, net to seller in whole đồng, saved with the call (AC-6).
-      floorPrice: z.number().int().min(FLOOR_PRICE_MIN).max(FLOOR_PRICE_MAX).optional(),
-    })
-    .strict(),
+  CALL,
   // VP10-4: one «Lưu» of the record in edit — the price, the unit attributes and the details together, at least one.
   z
     .object({
@@ -265,7 +272,7 @@ const NO_CUSTOM: CustomCheck = () => ({ ok: false, reason: "field-retired" });
 
 const INSUFFICIENT_PRIVILEGE = "42501";
 
-type Outcome =
+export type SaveOutcome =
   | { kind: "saved"; listing: Listing; matched?: true }
   | { kind: "not-found" }
   | { kind: "conflict"; current: Listing }
@@ -275,7 +282,7 @@ type Outcome =
 
 /** A change refused inside the transaction: thrown so that everything written before it rolls back, then answered. */
 class Refused extends Error {
-  constructor(readonly outcome: Exclude<Outcome, { kind: "saved" }>) {
+  constructor(readonly outcome: Exclude<SaveOutcome, { kind: "saved" }>) {
     super(outcome.kind);
   }
 }
@@ -343,6 +350,200 @@ async function unitNumberOf(c: DbClient, row: ListingRow): Promise<string | unde
   return unit?.unitNumber;
 }
 
+/** Who saves: the person of the session, and how far their permission for this change reaches. */
+export type SaveActor = Pick<OpenedDoor, "scope"> & { ctx: { userId: string } };
+
+export interface SaveInput {
+  id: string;
+  /** The version the person saw. */
+  version: number;
+  change: ListingChange;
+  via?: "record-ready";
+}
+
+export interface SaveOptions {
+  /** The time of the change; the server's clock, not the browser's. */
+  now?: () => Date;
+  custom?: CustomCheck;
+  customKinds?: ChangeOptions["customKinds"];
+  /** Where a call was heard; a phone call unless said (row ZL-6). */
+  source?: OwnerCallSource;
+}
+
+/** What a save answers, with the id of the call it wrote when it wrote one. */
+export type Saved = SaveOutcome & { callId?: string };
+
+/**
+ * Saves one change of a listing in the caller's transaction: the listing, its history, and for a call the call and the
+ * floor said in it. Whoever calls it rolls the whole transaction back on any answer but "saved": some of it may be
+ * written by then.
+ */
+export async function saveChange(
+  c: DbClient,
+  door: SaveActor,
+  input: SaveInput,
+  options: SaveOptions = {},
+): Promise<Saved> {
+  const { id, change } = input;
+  const { custom, source = "Call" } = options;
+  const project = change.field === "record" ? change.project : undefined;
+  // A project may match the unit, and a move puts an open listing on another one: before the listing, the project
+  // and the unit this writes, as every pass that matches many units takes it, so an open listing one makes at this
+  // moment is seen (row NT-D, match-hold.ts). No other change puts a listing on a unit or opens a closed one.
+  if (project !== undefined || change.field === "unit") await holdMatches(c, "press");
+  // Read once the wait is over: the time of the change, not of the press.
+  const at = (options.now?.() ?? new Date()).toISOString();
+  const { rows } = await c.query(
+    `select ${LISTING_COLUMNS} from ${LISTING_FROM}
+      where l.id = $1 for update of l`,
+    [id],
+  );
+  const row = (rows as ListingRow[])[0];
+  if (!row) return { kind: "not-found" };
+  const listing = toListing(row, undefined);
+  if (listing.version !== input.version) return { kind: "conflict", current: listing };
+  // Own scope of activateListing: the unit one keeps, or one nobody keeps yet (the database checks it too).
+  if (
+    actionOf(change) === "activateListing" &&
+    door.scope === "own" &&
+    listing.listAgentKey !== undefined &&
+    listing.listAgentKey !== door.ctx.userId
+  )
+    return { kind: "forbidden" };
+  // Row 14a (AC-10), row DT-2: only a list agent who keeps the listing saves a call on it, whatever its status; the
+  // database checks the keeper and the role again on insert, and the whole save rolls back if it refuses. Which
+  // outcome fits the status is the save door's rule (callParts), refused before anything is written.
+  if (change.field === "call") {
+    const roles = await c.query("select app.member_roles() as roles");
+    const mine = ((roles.rows[0] as { roles: string[] | null }).roles ?? []).includes("ListAgent");
+    if (!mine || listing.listAgentKey !== door.ctx.userId) return { kind: "forbidden" };
+  }
+  // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
+  if (
+    input.via === "record-ready" &&
+    change.field === "standardStatus" &&
+    change.standardStatus === "Active" &&
+    (listing.standardStatus === "Incomplete" || listing.standardStatus === "Hold")
+  ) {
+    const ready = readyToList({ ...listing, unitNumber: await unitNumberOf(c, row) });
+    if (!ready.ready) return { kind: "not-ready", missing: ready.missing };
+  }
+  // Row DT-2: «details completed» and «owner resumed» are judged ready on the unit's number, read on the locked row.
+  const judged =
+    change.field === "call" && NEEDS_READY.has(change.outcome)
+      ? { ...listing, unitNumber: await unitNumberOf(c, row) }
+      : listing;
+  if (change.field === "call" && !sourceTakes(source, change.outcome))
+    return { kind: "invalid", why: { rule: "call" } };
+  const next = applyChange(judged, change, at, custom);
+  // Row DT-2: a call refused for readiness answers as the record's button does («listing-not-ready»).
+  if (!next.ok && next.why.rule === "not-ready")
+    return { kind: "not-ready", missing: next.why.missing };
+  if (!next.ok) return { kind: "invalid", why: next.why };
+  const l = next.listing;
+  if (change.field === "unit") {
+    const moved = await moveUnit(c, id, row.upi, change.upi);
+    if (moved) return { kind: "invalid", why: moved };
+  }
+  const given =
+    project === undefined
+      ? undefined
+      : await changeUnitProject(
+          c,
+          {
+            pendingUnitId: row.upi.startsWith(PENDING_UNIT)
+              ? row.upi.slice(PENDING_UNIT.length)
+              : null,
+            code: row.pending_code ?? "",
+            unitKey: row.pending_unit_key,
+          },
+          project,
+          change.field === "record" ? change.projectSaid : undefined,
+        );
+  if (given && "refused" in given) return { kind: "invalid", why: given.refused };
+  // A record-only outcome (row 14a «no answer», row DT-2): the call only — the listing, its version and its
+  // history stay as they are.
+  if (change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome)) {
+    const call = await recordOwnerCall(c, id, {
+      outcome: change.outcome,
+      note: change.note ?? null,
+      source,
+    });
+    return { kind: "saved", listing: l, callId: call.id };
+  }
+  const r = await c.query(
+    `update listings
+        set list_price = $3, standard_status = $4, close_price = $5, close_date = $6, withdrawn_reason = $7,
+            fee_inclusion = $8, last_confirmed_at = $9, legal_status = $10, furnished = $11,
+            financing = $12, occupant_type = $13, custom_fields = $14::jsonb,
+            living_area = $15, living_area_source = $16, floor = $17, floor_source = $18,
+            bedrooms_total = $19, bedrooms_total_source = $20, direction_faces = $21,
+            direction_faces_source = $22, property_sub_type = $23, property_sub_type_source = $24,
+            ${LAND_SETS}, version = version + 1, updated_at = now()
+      where id = $1 and version = $2
+    returning id`,
+    [
+      id,
+      input.version,
+      l.listPrice ?? null,
+      l.standardStatus,
+      l.closePrice ?? null,
+      l.closeDate ?? null,
+      l.withdrawnReason ?? null,
+      l.feeInclusion ?? null,
+      at,
+      l.legalStatus ?? null,
+      l.furnished ?? null,
+      l.financing ?? null,
+      l.occupantType ?? null,
+      JSON.stringify(l.customFields ?? {}),
+      l.livingArea ?? null,
+      l.livingAreaSource ?? null,
+      l.floor ?? null,
+      l.floorSource ?? null,
+      l.bedroomsTotal ?? null,
+      l.bedroomsTotalSource ?? null,
+      l.directionFaces ?? null,
+      l.directionFacesSource ?? null,
+      l.propertySubType ?? null,
+      l.propertySubTypeSource ?? null,
+      ...LAND_ROAD_FIELDS.flatMap((f) => [l[f] ?? null, l[LAND_SOURCE_OF[f]] ?? null]),
+    ],
+  );
+  // A role whose cell does not let it change listings sees no row to change.
+  if (r.rowCount !== 1) return { kind: "forbidden" };
+  // Row 3c: the history of this change, in the same transaction; a change of no value writes none.
+  const kinds = change.field === "customField" ? await options.customKinds?.() : undefined;
+  await recordListingEvents(
+    c,
+    id,
+    eventsOf(listing, l, change, {
+      ...(kinds ? { customKinds: kinds } : {}),
+      ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
+      ...(given?.changed ? { project: true } : {}),
+    }),
+  );
+  // Row 14a: the call last, in the same transaction as the change and its events; row 14b: the floor said in
+  // it right after, so a failure of either rolls the whole save back.
+  let callId: string | undefined;
+  if (change.field === "call") {
+    const call = await recordOwnerCall(c, id, {
+      outcome: change.outcome,
+      note: change.note ?? null,
+      source,
+    });
+    callId = call.id;
+    if (change.floorPrice !== undefined)
+      await writeFloorPrice(c, { listingId: id, call, netAmount: change.floorPrice });
+  }
+  return {
+    kind: "saved",
+    listing: l,
+    ...(given?.matched ? { matched: true } : {}),
+    ...(callId === undefined ? {} : { callId }),
+  };
+}
+
 export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
   return {
     async change(req, id, options = {}) {
@@ -376,154 +577,18 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           change.field === "customField"
             ? ((await options.customCheck?.()) ?? NO_CUSTOM)
             : undefined;
-        const save = async (c: DbClient): Promise<Outcome> => {
-          // A project may match the unit, and a move puts an open listing on another one: before the listing, the project
-          // and the unit this writes, as every pass that matches many units takes it, so an open listing one makes at this
-          // moment is seen (row NT-D, match-hold.ts). No other change puts a listing on a unit or opens a closed one.
-          if (project !== undefined || change.field === "unit") await holdMatches(c, "press");
-          // Read once the wait is over: the time of the change, not of the press.
-          const at = (deps.now?.() ?? new Date()).toISOString();
-          const { rows } = await c.query(
-            `select ${LISTING_COLUMNS} from ${LISTING_FROM}
-              where l.id = $1 for update of l`,
-            [id],
-          );
-          const row = (rows as ListingRow[])[0];
-          if (!row) return { kind: "not-found" };
-          const listing = toListing(row, undefined);
-          if (listing.version !== input.version) return { kind: "conflict", current: listing };
-          // Own scope of activateListing: the unit one keeps, or one nobody keeps yet (the database checks it too).
-          if (
-            actionOf(change) === "activateListing" &&
-            door.scope === "own" &&
-            listing.listAgentKey !== undefined &&
-            listing.listAgentKey !== door.ctx.userId
-          )
-            return { kind: "forbidden" };
-          // Row 14a (AC-10), row DT-2: only a list agent who keeps the listing saves a call on it, whatever its status; the
-          // database checks the keeper and the role again on insert, and the whole save rolls back if it refuses. Which
-          // outcome fits the status is the save door's rule (callParts), refused before anything is written.
-          if (change.field === "call") {
-            const roles = await c.query("select app.member_roles() as roles");
-            const mine = ((roles.rows[0] as { roles: string[] | null }).roles ?? []).includes(
-              "ListAgent",
-            );
-            if (!mine || listing.listAgentKey !== door.ctx.userId) return { kind: "forbidden" };
-          }
-          // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
-          if (
-            input.via === "record-ready" &&
-            change.field === "standardStatus" &&
-            change.standardStatus === "Active" &&
-            (listing.standardStatus === "Incomplete" || listing.standardStatus === "Hold")
-          ) {
-            const ready = readyToList({ ...listing, unitNumber: await unitNumberOf(c, row) });
-            if (!ready.ready) return { kind: "not-ready", missing: ready.missing };
-          }
-          // Row DT-2: «details completed» and «owner resumed» are judged ready on the unit's number, read on the locked row.
-          const judged =
-            change.field === "call" && NEEDS_READY.has(change.outcome)
-              ? { ...listing, unitNumber: await unitNumberOf(c, row) }
-              : listing;
-          const next = applyChange(judged, change, at, custom);
-          // Row DT-2: a call refused for readiness answers as the record's button does («listing-not-ready»).
-          if (!next.ok && next.why.rule === "not-ready")
-            return { kind: "not-ready", missing: next.why.missing };
-          if (!next.ok) return { kind: "invalid", why: next.why };
-          const l = next.listing;
-          if (change.field === "unit") {
-            const moved = await moveUnit(c, id, row.upi, change.upi);
-            if (moved) return { kind: "invalid", why: moved };
-          }
-          const given =
-            project === undefined
-              ? undefined
-              : await changeUnitProject(
-                  c,
-                  {
-                    pendingUnitId: row.upi.startsWith(PENDING_UNIT)
-                      ? row.upi.slice(PENDING_UNIT.length)
-                      : null,
-                    code: row.pending_code ?? "",
-                    unitKey: row.pending_unit_key,
-                  },
-                  project,
-                  change.field === "record" ? change.projectSaid : undefined,
-                );
-          if (given && "refused" in given) return { kind: "invalid", why: given.refused };
-          // A record-only outcome (row 14a «no answer», row DT-2): the call only — the listing, its version and its
-          // history stay as they are.
-          if (change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome)) {
-            await recordOwnerCall(c, id, { outcome: change.outcome, note: change.note ?? null });
-            return { kind: "saved", listing: l };
-          }
-          const r = await c.query(
-            `update listings
-                set list_price = $3, standard_status = $4, close_price = $5, close_date = $6, withdrawn_reason = $7,
-                    fee_inclusion = $8, last_confirmed_at = $9, legal_status = $10, furnished = $11,
-                    financing = $12, occupant_type = $13, custom_fields = $14::jsonb,
-                    living_area = $15, living_area_source = $16, floor = $17, floor_source = $18,
-                    bedrooms_total = $19, bedrooms_total_source = $20, direction_faces = $21,
-                    direction_faces_source = $22, property_sub_type = $23, property_sub_type_source = $24,
-                    ${LAND_SETS}, version = version + 1, updated_at = now()
-              where id = $1 and version = $2
-            returning id`,
-            [
-              id,
-              input.version,
-              l.listPrice ?? null,
-              l.standardStatus,
-              l.closePrice ?? null,
-              l.closeDate ?? null,
-              l.withdrawnReason ?? null,
-              l.feeInclusion ?? null,
-              at,
-              l.legalStatus ?? null,
-              l.furnished ?? null,
-              l.financing ?? null,
-              l.occupantType ?? null,
-              JSON.stringify(l.customFields ?? {}),
-              l.livingArea ?? null,
-              l.livingAreaSource ?? null,
-              l.floor ?? null,
-              l.floorSource ?? null,
-              l.bedroomsTotal ?? null,
-              l.bedroomsTotalSource ?? null,
-              l.directionFaces ?? null,
-              l.directionFacesSource ?? null,
-              l.propertySubType ?? null,
-              l.propertySubTypeSource ?? null,
-              ...LAND_ROAD_FIELDS.flatMap((f) => [l[f] ?? null, l[LAND_SOURCE_OF[f]] ?? null]),
-            ],
-          );
-          // A role whose cell does not let it change listings sees no row to change.
-          if (r.rowCount !== 1) return { kind: "forbidden" };
-          // Row 3c: the history of this change, in the same transaction; a change of no value writes none.
-          const kinds = change.field === "customField" ? await options.customKinds?.() : undefined;
-          await recordListingEvents(
-            c,
-            id,
-            eventsOf(listing, l, change, {
-              ...(kinds ? { customKinds: kinds } : {}),
-              ...(change.field === "unit" ? { unit: { from: row.upi, to: change.upi } } : {}),
-              ...(given?.changed ? { project: true } : {}),
-            }),
-          );
-          // Row 14a: the call last, in the same transaction as the change and its events; row 14b: the floor said in
-          // it right after, so a failure of either rolls the whole save back.
-          if (change.field === "call") {
-            const call = await recordOwnerCall(c, id, {
-              outcome: change.outcome,
-              note: change.note ?? null,
-            });
-            if (change.floorPrice !== undefined)
-              await writeFloorPrice(c, { listingId: id, call, netAmount: change.floorPrice });
-          }
-          return { kind: "saved", listing: l, ...(given?.matched ? { matched: true } : {}) };
-        };
         // One rule for every refusal: nothing written before it stays.
         const whole = async (c: DbClient) => {
-          const done = await save(c);
+          const done = await saveChange(
+            c,
+            door,
+            { id, version: input.version, change, ...(input.via ? { via: input.via } : {}) },
+            {
+              ...(deps.now ? { now: deps.now } : {}),
+              ...(custom ? { custom } : {}),
+              ...(options.customKinds ? { customKinds: options.customKinds } : {}),
+            },
+          );
           if (done.kind !== "saved") throw new Refused(done);
           return done;
         };

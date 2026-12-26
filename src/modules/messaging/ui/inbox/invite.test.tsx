@@ -92,6 +92,8 @@ const talk = (id: string, entries: EntryView[] = []): ConversationView => ({
   entries,
   more: false,
   keptUnits: [],
+  recorded: [],
+  unkept: [],
   inCharge: [KEEPER],
   assignedTo: null,
   assignment: null,

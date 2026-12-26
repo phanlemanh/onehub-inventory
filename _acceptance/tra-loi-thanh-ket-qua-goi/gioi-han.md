@@ -1,0 +1,54 @@
+# Giới hạn đã biết, đọc cùng thẻ Cổng Bằng chứng
+
+**Che chữ trước khi gửi Claude:**
+
+- Người đã rời sàn mà chưa từng giữ, làm hay gọi trên căn nào của sàn: tên viết chữ thường, không đi sau tiếng xưng hô, có thể còn sót. Muốn che nốt thì cần một quyền mới, đọc tên mọi thành viên cũ của sàn. Hàng này không thêm quyền ấy; chủ kho định tuyến ở Cổng Bằng chứng. Ca giữ chỗ: `tests/db/goi-y-tra-loi-doc.db.test.ts`.
+- Tên người thứ ba mà chủ nhà nhắc tới, viết chữ thường: không che. Tên viết không dấu trùng một chữ thường, biệt danh khác tên trong sổ và địa chỉ viết bằng chữ cũng có thể còn sót.
+- Số viết bằng chữ, hay bị chữ chen giữa, trong một tin hay qua nhiều tin: không che.
+- Số tài khoản, số giấy tờ dưới tám chữ số hoặc viết giống giá, khi quanh đó không có chữ nào trong danh sách chữ chỉ tài khoản và giấy tờ: không che. Máy nhìn 20 dòng phía trên câu trả lời.
+- Số bàn không kèm mã vùng: đếm theo số chữ số, ngắt nhóm kiểu nào cũng vậy. Từ tám chữ số thì che, trừ khi viết đúng kiểu giá tròn chục nghìn. Bảy chữ số bắt đầu bằng 2 tới 9 thì che. Đứng ngay sau chữ và gạch nối thì từ bảy chữ số là che.
+- Ngoại lệ là mã căn đứng cạnh giá, vì cộng lại cũng bảy, tám chữ số. Máy giữ lại khi số đầu đọc được là tầng và số căn, và một trong hai điều: giá có phần lẻ, nằm cùng tin với mã căn; hoặc ngay sau giá là đơn vị tiền, khi ấy giá ở tin kế cũng được giữ. Số bàn nào viết giống hệt như vậy thì có thể còn sót.
+- Có đơn vị tiền ngay sau mà giá vẫn có thể bị che; chỉ mất gợi ý. Vài ví dụ, không phải danh sách đủ: mã căn không kèm tên toà, cộng với giá đủ tám chữ số; mã căn bốn chữ số không kèm tên toà, giá ba chữ số không có phần lẻ; giá từ mười trở lên có hai số lẻ mà số cuối khác 0; giá nối liền mã căn bằng gạch nối, không khoảng trắng. Mã căn ghi cả số toà trước gạch nối thì không dính ví dụ nào ở đây.
+- Không có đơn vị tiền ngay sau thì che thêm: giá có hai số lẻ kết thúc bằng 0; giá gửi ở tin ngay sau mã căn; giá đứng sát ngày hay giờ khi cộng lại đủ bảy chữ số. Giá hay ngày viết liền sau chữ và gạch nối cũng bị che. Chỉ mất gợi ý.
+- «tk», «ck», «mb» cũng là chữ của nghề (thiết kế, chiết khấu, mặt bằng). Máy chỉ bỏ qua khi mọi số dài quanh đó đều viết như giá, không đứng ngay sau, và gần đó không có chữ chỉ người hay nơi nhận tiền. Còn lại coi là nói về tài khoản. Số tài khoản viết giống hệt giá thì vẫn có thể còn sót ở những chỗ được bỏ qua ấy.
+- Chiều ngược lại: quanh câu trả lời có chữ như vậy thì giá viết đủ số cũng bị che, nên không có gợi ý. Giá viết kèm «tỷ», «triệu» vẫn còn. Chỉ mất gợi ý, không lộ gì.
+- Hai số đứng sát nhau mà cộng lại đủ tám chữ số, như số căn rồi tới giá không kèm đơn vị, cũng bị che như số bàn; ở hai tin liền nhau thì cả câu không gửi. Giá thuê viết liền không dấu chấm cũng vậy. Chỉ mất gợi ý.
+
+**Ai đọc lại được kết quả đã ghi (chủ kho có thể đổi ý):**
+
+- Đầu chủ đã ghi kết quả cho một căn, sau đó căn sang tay người khác: người ấy vẫn được đọc lại đúng dòng mình đã ghi, chừng nào còn là Đầu chủ. Lý do: mạng rớt ngay sau khi ghi mà bấm lại thì màn phải nói «Đã ghi», không báo nhầm là chưa. Màn cuộc trò chuyện không hiện dòng ấy cho họ nữa. Muốn cắt hẳn thì được, đổi lại lần bấm lại ấy sẽ báo không ghi được.
+
+**Công tắc của sàn:**
+
+- Quản trị sàn tắt khi gợi ý đã hiện trên màn của người giữ căn: người ấy bấm thì kết quả vẫn được ghi. Lần bấm không gửi chữ nào ra ngoài; gợi ý biến mất ở lần đọc sau.
+- Tắt đúng lúc một lượt đọc vừa bắt đầu: lượt ấy vẫn có thể gửi đi. Khe dài vài mili giây.
+
+**Sàn nối một tài khoản Zalo khác:**
+
+- Cuộc trò chuyện của tài khoản cũ khoá gửi, nên từ lúc ấy tin ở đó không được đọc, không có gợi ý, và gợi ý đang hiện trên màn cũng không ghi được nữa. Chủ nhà nhắn tới tài khoản mới thì đọc và gợi ý như thường. Lúc bấm, màn vẫn nói câu chung của cuộc đang khoá gửi, không nói riêng là do đổi tài khoản.
+
+**Gợi ý của máy (chủ kho có thể đổi ý):**
+
+- Không ai sửa được chính gợi ý, và không ai gỡ được nó cho cả sàn: «Sửa» là sửa kết quả sắp ghi, «Bỏ qua» chỉ ẩn với người bấm. Đây là AC-4 của hợp đồng đã duyệt; trang Cổng Phạm vi không có câu riêng về điều này.
+- Bấm «Bỏ qua» rồi tải lại trang ngay: lựa chọn vẫn tới máy chủ, nhưng nếu trang mới hỏi trước khi máy chủ ghi xong thì gợi ý có thể hiện thêm một lần. Mất mạng đúng lúc bấm thì gợi ý hiện lại, vì chưa có gì được ghi.
+- Câu trả lời có đường dẫn mà trong đó chữ dính liền số, đọc giống tên một toà nhà: tin ấy không có gợi ý, vì máy coi như chủ nhà nói về căn khác. Môi giới tự ghi kết quả như trước.
+
+**Chữ đang gõ trong khung «Sửa» (chủ kho chọn ở thẻ, chưa ai nhận):**
+
+- Hai lúc người dùng mất giá mới, giá chốt và ngày bán đang gõ: bị đổi vai mà vẫn còn đăng nhập, khi Hộp thư thành «Không đủ quyền», lối ra «Về trang đầu»; và tự tải lại hay đóng trang. Không có gì bị ghi. Ô viết tin và ghi chú của Hộp thư đang như vậy. Màn «Không đủ quyền» đã duyệt (`ST-inbox-forbidden`, `_acceptance/hop-thu-doc-va-tra-loi/design.md`), còn việc mất chữ thì chưa. Hết phiên, mất căn, cuộc bị khoá gửi hay gợi ý đổi thì chữ còn để chép, kèm mã căn và nút bỏ. Màn hết phiên và màn mất quyền đọc cuộc thì không nêu mã căn, vì lúc ấy người xem không còn được đọc căn; gõ dở hai căn thì hai ô ở đó trùng tên.
+- Lưu hai lần liền nhau, lần sau gửi đi khi lần trước chưa trả lời, mà có một ô giống hệt nhau (cùng giá chốt, khác ngày): lần trước ghi xong thì ô giống nhau ấy thôi hiện để chép. Giá trị ấy đã được ghi; các ô khác nhau vẫn còn.
+
+**Giữa hai sàn (thông tin, không phải lỗi):**
+
+- Với Trưởng nhóm, người đọc mọi cuộc của sàn mình, cuộc trò chuyện và kết quả đã ghi chỉ có một lớp ngăn với sàn khác: luật theo dòng của cơ sở dữ liệu. Đó là thiết kế chung của kho. Tin nhắn, gợi ý và lần ghi có hai lớp. Bỏ từng lớp rồi đo: `rang/pha-bang.mjs`, E8.
+
+**Lượt đo trên trình duyệt:**
+
+- Lượt chạy có cơ sở dữ liệu tắt nút của công cụ Next.js ở góc màn (`playwright.db.config.ts`). Nút ấy chỉ có ở máy chạy thử và nằm đè lên «Lưu»; người dùng không bao giờ thấy.
+
+**Chờ phần khác của sản phẩm:**
+
+- Căn cho thuê: sổ căn của cả sản phẩm chưa ghi được một căn là để thuê, căn nào cũng là căn bán. Cách đọc giá tháng và ba nhãn riêng của căn thuê («Cho thuê nơi khác», «Chủ cho thuê lại», «Cọc bể, thuê lại») đã có, đã đo ở thẻ gợi ý, khung «Sửa» và dòng «Đã ghi»; nhưng hôm nay chưa ai gặp được trên màn. Khi sổ căn có loại giao dịch thì chỉ đổi một chỗ đọc.
+- Trang khách là hàng 17, chưa có. Bài đo giữ chỗ bằng cách đòi trang ấy trả «không tìm thấy»: ngày trang chạy thì bài đỏ, nhắc phải tìm lại các chữ nội bộ ở đó.
+- Máy chủ chưa có khoá Claude: tin hiện, ghi tay và gửi tin được đo ở cửa của máy chủ và cơ sở dữ liệu. So thời gian trên màn thì đo với năm kiểu hỏng còn lại, vì máy chủ thử của lượt chạy luôn có một khoá giả. Nhật ký lúc bỏ khoá cũng vì vậy chưa soi: khi ấy không lời gọi nào đi.
+- Một câu đo, «ok em», còn tìm thấy trong mã nguồn, ở hai lời chú thích. Lời duyệt gọi đích danh câu ấy nên không thay được. Lời chú thích không chạy và không gửi cho máy. Mọi câu đo khác, và cả 160 tin mẫu, tìm thấy 0 lần.

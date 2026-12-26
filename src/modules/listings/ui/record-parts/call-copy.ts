@@ -24,6 +24,9 @@ const percent = (previous: number, next: number) => {
   return `${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z).toLocaleString("vi-VN")}%`;
 };
 
+/** The box of the new price, wherever it is named. */
+export const NEW_PRICE = "Giá mới";
+
 export const CALL_COPY = {
   /** The button that opens the panel, on Today and at the foot of the record. */
   open: label("RecordOwnerCall"),
@@ -58,7 +61,7 @@ export const CALL_COPY = {
   dealTo: (path: DealPath, w: Word): string =>
     `→ ${w(path === "deposit" ? "StatusPending" : path === "sold-here" ? "StatusClosed" : "StatusWithdrawn")}`,
   dealAsk: "Chọn một trong ba (phím 1–3).",
-  newPrice: "Giá mới",
+  newPrice: NEW_PRICE,
   priceHint: "Gõ như 4,65 tỷ hoặc 950 triệu",
   notUnderstood: (text: string) => `Chưa hiểu «${text.trim()}» — gõ như 4,65 tỷ hoặc 950 triệu.`,
   /** «Hiểu là X · trước Y · −z%» (spec §3.2). */

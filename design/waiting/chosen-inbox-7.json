@@ -1,0 +1,39 @@
+{
+  "id": "chosen-inbox-7",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "shows",
+      "what": "at most three units nobody keeps get a line of their own; the rest are counted in one short line",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:323",
+      "basis": "the design gives three buttons for the units to pick from, and the same number is used here"
+    },
+    {
+      "kind": "states",
+      "what": "while a result is being saved, and when it is unsure or failed, the card stays with one button in the place of the three, and the reason stands under it",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:97",
+      "basis": "the keyboard keeps its place, and pressing again never records twice"
+    },
+    {
+      "kind": "actions",
+      "what": "after a suggestion is dismissed the focus goes to the conversation around it, not to the box where a message is written",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:265",
+      "basis": "the button leaves with the suggestion, and nobody asked to write"
+    },
+    {
+      "kind": "words",
+      "what": "one short sentence the design does not list: how many more units nobody keeps",
+      "where": "src/modules/messaging/ui/reply/copy.ts:43",
+      "basis": "design/language.md"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used on the words of the suggestion: the owner approved the sentences of the state table word for word at the scope gate, and a test holds them; the one sentence added since has had no such review",
+      "where": "src/modules/messaging/ui/reply/copy.ts:1",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "d9c96fc7157961af"
+}

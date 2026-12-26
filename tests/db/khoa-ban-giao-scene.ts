@@ -63,6 +63,8 @@ export interface Scene {
   talk: string;
   /** The conversation of somebody nobody knows, given to LA by the team lead (row ZL-3). */
   unknown: string;
+  /** What was understood of the message in `talk` (row ZL-6), not recorded on any unit yet. */
+  reply: string;
 }
 
 /**
@@ -206,7 +208,15 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
       [talk, w.id.LA, w.id.TL],
     )
   ).rows[0]!.id;
-  return { w, listings, contacts, unitKey, photo, run, talk, unknown };
+  // Row ZL-6 (migration 085): the owner's message was read, and says one thing of their unit.
+  const reply = (
+    await o.query<{ id: string }>(
+      `insert into owner_reply_suggestions (company_id, conversation_id, from_seq, to_seq, state, outcome)
+       select company_id, id, last_in_seq, last_in_seq, 'suggested', 'PriceKept' from conversations where id = $1 returning id`,
+      [talk],
+    )
+  ).rows[0]!.id;
+  return { w, listings, contacts, unitKey, photo, run, talk, unknown, reply };
 }
 
 /** Units kept by and contacts in charge of `user` in A, read as the owner. */
@@ -498,6 +508,15 @@ export const DOORS: Record<string, Door> = {
   saveSenderAsContact: {
     sql: "select 1 where app.messaging_claim($1, '0900000019') = 'saved'",
     params: (s) => [s.unknown],
+    seeded: true,
+  },
+  // Row ZL-6 (migration 085): what an owner wrote, as a suggestion, and recorded on a unit the person keeps.
+  readOwnerReply: { sql: "select id from owner_reply_suggestions", params: () => [], seeded: true },
+  recordOwnerReply: {
+    sql: `insert into owner_reply_records (company_id, conversation_id, suggestion_id, listing_id, to_seq, request_id, outcome,
+                                           edited, recorded_by, recorded_name)
+          values ($1, $2, $3, $4, 1, gen_random_uuid(), 'PriceKept', false, $5, '[Tên] LA')`,
+    params: (s) => [s.w.A, s.talk, s.reply, s.listings[0], s.w.id.LA],
     seeded: true,
   },
 };

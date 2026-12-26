@@ -345,6 +345,45 @@ relations:
       ZL-4, decision 0102). Written by a lookup, and gone with the conversation.
     lifecycle: { via: MessagingRelation }
 
+  - from: Conversation
+    name: has_suggestions
+    to: OwnerReplySuggestion
+    cardinality: one-to-many
+    description: >-
+      What was understood of the replies in a conversation, one for each reply that was read (row ZL-6, decision 0107); gone
+      with the conversation.
+    lifecycle: { via: OwnerReplySuggestion }
+
+  - from: OwnerReplySuggestion
+    name: was_recorded_as
+    to: OwnerReplyRecord
+    cardinality: one-to-many
+    description: The units recorded from a suggestion, one record for each unit at most (row ZL-6).
+    lifecycle: { via: OwnerReplyRecord }
+
+  - from: OwnerReplySuggestion
+    name: was_set_aside_in
+    to: OwnerReplyDismissal
+    cardinality: one-to-many
+    description: Who set a suggestion aside, each for themselves (row ZL-6).
+    lifecycle: { via: OwnerReplyDismissal }
+
+  - from: OwnerCall
+    name: came_from
+    to: OwnerReplyRecord
+    cardinality: one-to-one
+    description: >-
+      The record a call from Zalo was made by (row ZL-6). It is erased with the conversation while the call stays, so the
+      call itself says only that it came from Zalo.
+    lifecycle: { via: OwnerReplyRecord }
+
+  - from: Company
+    name: lets_replies_be_read
+    to: OwnerReplyReading
+    cardinality: one-to-one
+    description: The switch of a company for reading what its owners reply; no row means off (row ZL-6).
+    lifecycle: { via: OwnerReplyReading }
+
   - from: Contact
     name: was_looked_up_in_vain
     to: MessagingRelation

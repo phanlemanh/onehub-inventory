@@ -1,0 +1,139 @@
+name: OwnerReplySuggestion
+description: >-
+  What the machine understood of one reply of an owner on Zalo, offered under that reply as the result of a call: an
+  outcome and, when it names one, a price. One for each reply of a conversation. It holds no word of the message, and
+  nothing is recorded until a person presses. Our own (row ZL-6, decision 0107).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  conversationId: { type: ref, target: Conversation, required: true, display: none }
+  fromSeq:
+    type: integer
+    required: true
+    display: none
+    description: The first message of the reply, by its place in the conversation.
+  toSeq:
+    type: integer
+    required: true
+    display: none
+    description: The last message of the reply; the suggestion stands under it.
+  state:
+    type: enum
+    values: [reading, none, failed, suggested]
+    required: true
+    display: none
+    description: >-
+      Being read, read with nothing to offer, the machine failed, or something is offered. Which units it is offered for
+      is worked out each time somebody reads it, never kept.
+  reads:
+    type: integer
+    required: true
+    display: none
+    description: How many times the machine was asked about this reply, twice at most.
+  startedAt: { type: datetime, required: true, display: none }
+  outcome:
+    type: enum
+    values:
+      [
+        PriceNew,
+        PriceLowered,
+        PriceKept,
+        PriceRaised,
+        Deposited,
+        SoldElsewhere,
+        OwnerPaused,
+        OwnerChangedMind,
+        DepositFell,
+        OwnerResumed,
+        StillPaused,
+      ]
+    display: status
+    description: >-
+      What a call may give, and one more: a new price said without up or down (PriceNew), told by the price of each unit.
+  price:
+    {
+      type: integer,
+      min: 1,
+      display: money,
+      description: "The new price in đồng, when the words say it in full.",
+    }
+  priceBare:
+    type: number
+    display: none
+    description: A price written without its unit, as 4.1; it is worked out again for each unit it is offered for.
+  recordedToSeq:
+    type: integer
+    display: none
+    description: >-
+      The last message there was when a unit was recorded from it: a later message starts a new reply. It does not say
+      which unit.
+
+rules:
+  - id: a-person-records
+    description: >-
+      A suggestion writes nothing by itself. It becomes the result of a call when a person who keeps the unit presses, one
+      unit at a time (SP-3 stays whole: nothing goes out to the owner either).
+    implemented_in: src/modules/messaging/reply/record.ts
+  - id: silent-when-unsure
+    description: >-
+      A price has to be read in full from the owner's own words, the outcome has to fit the status of the unit, and the
+      unit has to be one the person keeps. When any of it cannot be told, nothing is offered and nothing is said.
+    implemented_in: src/modules/messaging/reply/judge.ts
+  - id: read-once
+    description: >-
+      One reply is read once, whoever opens the conversation and on however many screens; a reading that failed is tried
+      once more at a later opening. A company has a number of readings a day, by the day of Viet Nam.
+    implemented_in: src/modules/messaging/reply/store.ts
+  - id: only-the-keeper
+    description: >-
+      Only a list agent who keeps a unit of the owner has a reply read or sees what is offered for that unit. A unit
+      somebody else keeps is never named.
+    implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+  - id: masked-before-it-leaves
+    description: >-
+      What goes to the machine is the reply and the message of the brokerage just before it, with phone numbers, accounts,
+      e-mail addresses, links and names masked; nothing is taken from the listings or the contacts to be sent.
+    implemented_in: src/modules/messaging/reply/outgoing.ts
+  - id: no-words-kept
+    description: No column holds a word of the message, and the suggestion goes when the conversation goes.
+    implemented_in: db/migrations/085_tra_loi_thanh_ket_qua_goi.sql
+
+not_set:
+  # The door that reads a reply writes them; nobody types any of them.
+  system:
+    [
+      id,
+      companyId,
+      conversationId,
+      fromSeq,
+      toSeq,
+      state,
+      reads,
+      startedAt,
+      outcome,
+      price,
+      priceBare,
+      recordedToSeq,
+    ]
+
+# The reasons are those of the design and the plan the owner approved on 25/12 (record tra-loi-thanh-ket-qua-goi).
+vong_doi:
+  them: { co: readOwnerReply }
+  xem: { co: viewConversations }
+  sua:
+    {
+      khong: "Gợi ý không sửa được; «Sửa» là sửa kết quả sắp ghi, không sửa gợi ý.",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-88",
+    }
+  go:
+    {
+      khong: "Bỏ qua thì gợi ý ẩn với riêng người bấm; gợi ý chỉ mất cùng cuộc trò chuyện.",
+      duyet: "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-88",
+    }
+
+code:
+  model: src/modules/messaging/reply/
+  tests: tests/db/goi-y-tra-loi-doc.db.test.ts
+wiki: wiki/entities/owner-reply-suggestion.md

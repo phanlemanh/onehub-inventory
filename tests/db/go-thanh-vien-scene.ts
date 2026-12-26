@@ -85,6 +85,7 @@ const bare = (w: World): Scene => ({
   run: "",
   talk: "",
   unknown: "",
+  reply: "",
 });
 
 let phone = 0;

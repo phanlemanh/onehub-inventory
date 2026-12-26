@@ -16,11 +16,14 @@ import { onSessionChanged } from "@/modules/identity";
 
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
+/** The boxes of the panel that changes a suggestion before it is recorded (row ZL-6). */
+export const RESULT_BOXES = ["result-price", "result-close-price", "result-close-date"] as const;
+type ResultBox = (typeof RESULT_BOXES)[number];
 /**
  * What a person may be writing: the greeting of an invitation stands beside the panes (row ZL-4), and so do the name and the
- * number of somebody they keep as a contact (row ZL-3).
+ * number of somebody they keep as a contact (row ZL-3), and what they change in a suggestion before it is recorded.
  */
-export type Place = Pane | "greeting" | "sender-name" | "sender-phone";
+export type Place = Pane | "greeting" | "sender-name" | "sender-phone" | ResultBox;
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
@@ -41,6 +44,8 @@ export class Drafts {
   private readonly opened = new Map<string, string>();
   /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
   private readonly presses = new Map<string, Map<string, Press>>();
+  /** The words of a result panel that were sent, by their box, while nobody knows what became of them. */
+  private readonly doubted = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
   private changes = 0;
   /** The person they are written for is still the one in front of the page. */
@@ -77,6 +82,7 @@ export class Drafts {
     this.texts.clear();
     this.opened.clear();
     this.presses.clear();
+    this.doubted.clear();
     this.changed();
   }
   /** Another number whenever `left` may say something else. */
@@ -88,7 +94,9 @@ export class Drafts {
         key,
         pane: key.split(" ")[0] as Place,
         text,
-        unsure: [text, text.trim()].some((sent) => this.presses.get(key)?.has(sent)),
+        unsure:
+          this.doubted.get(key) === text ||
+          [text, text.trim()].some((sent) => this.presses.get(key)?.has(sent)),
       }))
       .filter(({ key, text, unsure }) => unsure || this.opened.get(key) !== text);
 
@@ -98,6 +106,16 @@ export class Drafts {
     if (this.texts.has(key)) return;
     this.opened.set(key, text);
     this.write(key, text);
+  }
+  /** These very words are on their way, or were lost there. Other words in the box since are not. */
+  doubt(key: string, text: string) {
+    this.doubted.set(key, text);
+    this.changed();
+  }
+  /** It is known what became of these very words. */
+  known(key: string, text: string) {
+    if (this.doubted.get(key) === text) this.doubted.delete(key);
+    this.changed();
   }
   /** The words went, or were dropped. */
   drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
@@ -125,6 +143,55 @@ export class Drafts {
         this.changed();
       },
     };
+  }
+}
+
+/** The unit a result panel is about. */
+type Unit = { listingId: string; unitCode: string };
+/** The words left of a result: whose they are is told by their box, which names the unit too. */
+export const unitOf = (key: string): Unit => {
+  const [, , listingId = "", ...code] = key.split(" ");
+  return { listingId, unitCode: code.join(" ") };
+};
+
+/** What a person writes in one opening of the result panel of one unit. It answers for no other words than these. */
+export class ResultWords {
+  private readonly wrote = new Map<string, string>();
+  constructor(
+    private readonly drafts: Drafts,
+    private readonly conversationId: string,
+    private readonly unit: Unit,
+  ) {}
+
+  /** Until something is written in a box here, what stands to be copied from before stays. */
+  type(now: Record<ResultBox, string>) {
+    for (const box of RESULT_BOXES) {
+      const key = `${boxOf(this.conversationId, box)} ${this.unit.listingId} ${this.unit.unitCode}`;
+      const text = now[box];
+      if (!text && !this.wrote.has(key)) continue;
+      this.wrote.set(key, text);
+      this.drafts.write(key, text);
+    }
+  }
+  /** They were let go, or are recorded. What was written in the same box since stays. */
+  drop() {
+    for (const [key, text] of this.wrote)
+      if (this.drafts.read(key) === text) this.drafts.write(key, "");
+  }
+  /** As they stand now, for one press to carry: its answer is about these, whatever is written since. */
+  taken() {
+    const words = new ResultWords(this.drafts, this.conversationId, this.unit);
+    for (const [key, text] of this.wrote) if (text) words.wrote.set(key, text);
+    return words;
+  }
+  /** On their way. */
+  sent() {
+    for (const [key, text] of this.wrote) this.drafts.doubt(key, text);
+  }
+  /** The answer came. */
+  over(recorded: boolean) {
+    for (const [key, text] of this.wrote) this.drafts.known(key, text);
+    if (recorded) this.drop();
   }
 }
 

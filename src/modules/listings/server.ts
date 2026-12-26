@@ -309,7 +309,26 @@ export {
   readUnitsById,
   readUnitsOfOwner,
   type KeptUnit,
+  type UnitBeside,
 } from "./kept-units";
+// Row ZL-6 (tra-loi-thanh-ket-qua-goi): the units a reply of an owner is judged against, and one change saved in the
+// transaction of another module, by the rules of the ordinary door.
+export {
+  ownerHasUnitElsewhere,
+  readReplyUnits,
+  readUnitPeople,
+  readUnkeptUnits,
+  REPLY_TRANSACTION,
+  type UnkeptUnit,
+} from "./reply-units";
+export {
+  ReplyCallBody,
+  saveChange,
+  type Saved,
+  type SaveActor,
+  type SaveInput,
+  type SaveOptions,
+} from "./listings-http";
 
 // Today (row 14): the list agent's «Gọi chỉnh giá» list and fresh-stock line, read for the person of the session only.
 export { readToday, noReveals, type RevealsReader, type TodayData } from "./today-read";

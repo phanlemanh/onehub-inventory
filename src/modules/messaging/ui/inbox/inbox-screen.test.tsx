@@ -11,6 +11,7 @@ import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
 import { LABELS } from "@/generated/labels";
+import { recordPath } from "@/modules/listings";
 
 import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
 import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
@@ -89,8 +90,11 @@ const talk = (contact: string, more: Partial<ConversationView> = {}): Conversati
       status: "Active",
       listPrice: 3_250_000_000,
       lastConfirmedAt: AT,
+      keeper: "me",
     },
   ],
+  recorded: [],
+  unkept: [],
   inCharge: ME,
   assignedTo: null,
   assignment: null,
@@ -581,6 +585,152 @@ describe("whoever looks up everybody of the brokerage (row ZL-3)", () => {
     search("S2 03.11");
     await pass(15_000);
     expect(asked("GET", ALL)).toHaveLength(0);
+  });
+});
+
+describe("a price typed in the panel that changes a suggestion (row ZL-6), when the conversation closes under it", () => {
+  const PRICE = "3,15 tỷ";
+  const unit = talk("a").keptUnits[0]!;
+  const offer = {
+    listingId: unit.listingId,
+    unitCode: unit.unitCode,
+    version: 3,
+    outcome: "PriceLowered",
+    from: unit.listPrice,
+    to: 3_100_000_000,
+    press: "save",
+  };
+  const type = async (show: () => void | Promise<void> = () => open("/inbox/a")) => {
+    const listens = { addEventListener: () => {}, removeEventListener: () => {} };
+    vi.stubGlobal("matchMedia", () => ({ matches: false, ...listens }));
+    answers["POST /conversations/t-a/reply"] = {
+      suggestion: { id: "s1", under: 1, offers: { kind: "one", offer } },
+    };
+    await show();
+    await pass();
+    await press(LABELS.Edit.pref);
+    fireEvent.change(screen.getByRole("textbox", { name: "Giá mới" }), {
+      target: { value: PRICE },
+    });
+    await pass();
+  };
+  const copies = () =>
+    screen
+      .queryAllByRole<HTMLTextAreaElement>("textbox")
+      .map((box) => [box.getAttribute("aria-label"), box.value, box.readOnly]);
+  const KEPT = [["Giá mới", PRICE, true]];
+  const signOut = () => {
+    for (const door of Object.keys(answers)) answers[door] = 401;
+  };
+
+  it("the session ends: only the price is left, to copy before signing in", async () => {
+    await type();
+    signOut();
+    await pass(3_000);
+    nothingRead();
+    expect(copies(), "typed words lost").toEqual(KEPT);
+    expect(text()).toContain(INBOX_COPY.copyFirst);
+    expect(text()).not.toMatch(/3,25|3,1 /);
+  });
+
+  it("the session ends while it is saved: nobody claims to know", async () => {
+    await type();
+    signOut();
+    answers["POST /conversations/t-a/reply/record"] = new Promise<object>(() => {});
+    await press("Lưu");
+    await pass(3_000);
+    nothingRead();
+    expect(copies(), "typed words lost").toEqual(KEPT);
+    expect(text(), "claims what nobody knows").toContain(INBOX_COPY.unsureSignedOut);
+    expect(text()).not.toMatch(/Đã ghi|Chưa ghi/);
+  });
+
+  it("the conversation is not theirs any more: the price is left, and nothing else of it", async () => {
+    await type();
+    answers["GET /inbox/a"] = 404;
+    answers["GET /inbox"] = list({ conversations: [row("b", { last: came(9) })], owners: [] });
+    await pass(3_000);
+    expect(text()).toContain(INBOX_COPY.noLongerMine);
+    expect(text()).not.toContain("SA5 12.08 ·");
+    expect(copies(), "typed words lost").toEqual(KEPT);
+  });
+
+  it.each(["signed out", "not theirs any more"])(
+    "%s: the price and the day of a sale are left as well",
+    async (how) => {
+      await type();
+      const panel = within(screen.getByRole("dialog"));
+      fireEvent.click(
+        panel.getByRole("button", { name: new RegExp(`^${LABELS.OwnerCallDeposited.pref} / bán`) }),
+      );
+      fireEvent.click(panel.getByRole("button", { name: /mình bán/ }));
+      fireEvent.change(panel.getByLabelText(LABELS.ClosePrice.pref), {
+        target: { value: "3 tỷ" },
+      });
+      fireEvent.change(panel.getByLabelText(LABELS.CloseDate.pref), {
+        target: { value: "2026-12-20" },
+      });
+      await pass();
+      if (how === "signed out") signOut();
+      else {
+        answers["GET /inbox/a"] = 404;
+        answers["GET /inbox"] = list({ conversations: [row("b", { last: came(9) })], owners: [] });
+      }
+      await pass(3_000);
+      expect(copies(), "typed words lost").toEqual(
+        expect.arrayContaining([
+          [LABELS.ClosePrice.pref, "3 tỷ", true],
+          [LABELS.CloseDate.pref, "20/12/2026", true],
+        ]),
+      );
+    },
+  );
+
+  it("nothing is suggested: a call can still be written down by hand, from the unit beside", async () => {
+    answers["POST /conversations/t-a/reply"] = { suggestion: null };
+    await open("/inbox/a");
+    await pass();
+    expect(screen.queryByRole("group", { name: "Gợi ý từ tin này" })).toBeNull();
+    // Its record is where a call is written down: the way there stands as without the machine, and is not dimmed.
+    const ways = [
+      ...document.querySelectorAll(`a[href="${recordPath(talk("a").keptUnits[0]!.listingId)}"]`),
+    ];
+    expect(ways.length, "no way left to write it down by hand").toBeGreaterThan(0);
+    for (const way of ways) expect(way.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("signed in again on another tab: it stands under the message it was about", async () => {
+    await type();
+    const good = { ...answers };
+    signOut();
+    await pass(3_000);
+    answers = good;
+    await pass(15_000);
+    const log = within(screen.getByRole("log"));
+    expect(
+      log.getByRole<HTMLTextAreaElement>("textbox", { name: "Giá mới · SA5 12.08" }).value,
+    ).toBe(PRICE);
+  });
+
+  it("signed out in another tab: it is gone, as every word begun here", async () => {
+    await type();
+    signOut();
+    act(() => heard.forEach((hear) => hear()));
+    await pass();
+    expect(text()).toContain(FRAME_COPY.sessionExpired.title);
+    expect(copies(), "words of another session").toEqual([]);
+  });
+
+  it("the next person does not see it", async () => {
+    address.path = "/inbox/a";
+    const { rerender } = render(shell("u1 san-a"));
+    await type(() => {});
+    answers["GET /inbox"] = list({ conversations: [], owners: [] });
+    answers["GET /inbox/a"] = 404;
+    rerender(shell("u2 san-a"));
+    await pass();
+    expect(document.body.innerHTML, "words of another person").not.toContain(PRICE);
+    expect(copies(), "words of another person").toEqual([]);
   });
 });
 

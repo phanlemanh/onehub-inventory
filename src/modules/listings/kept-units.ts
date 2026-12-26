@@ -14,6 +14,9 @@ export type KeptUnit = {
   lastConfirmedAt: string | null;
 };
 
+/** A unit beside a conversation, with whose it is: of the person of the session, of somebody else, or nobody's. Never who (row ZL-6). */
+export type UnitBeside = KeptUnit & { keeper: "me" | "other" | "none" };
+
 type Row = {
   id: string;
   status: ListingStandardStatus;
@@ -66,12 +69,21 @@ async function readOwned(client: Queryable, which: string): Promise<OwnedUnit[]>
 export async function readUnitsById(
   client: Queryable,
   ids: readonly string[],
-): Promise<KeptUnit[]> {
+): Promise<UnitBeside[]> {
   const { rows } = await client.query(
-    `select ${ROW} from listings l where l.id = any($1::uuid[])`,
+    `select ${ROW}, case when l.list_agent_user_id is null then 'none'
+                         when l.list_agent_user_id::text = current_setting('app.user_id', true) then 'me'
+                         else 'other' end as keeper
+       from listings l where l.id = any($1::uuid[])`,
     [ids],
   );
-  return named(client, rows as Row[]);
+  const keepers = new Map(
+    (rows as (Row & Pick<UnitBeside, "keeper">)[]).map((row) => [row.id, row.keeper]),
+  );
+  return (await named(client, rows as Row[])).map((unit) => ({
+    ...unit,
+    keeper: keepers.get(unit.listingId)!,
+  }));
 }
 
 /** The units in the name of one owner, as the person of the session may read them, the oldest first. */

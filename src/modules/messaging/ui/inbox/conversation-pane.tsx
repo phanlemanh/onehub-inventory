@@ -38,6 +38,8 @@ import {
 import { hasKeeper } from "../../places";
 import { ASSIGN_COPY, assignedLine, claimLine, personName } from "./assign-copy";
 import { PERSON_COPY } from "../person/copy";
+import { ReplyBlock, ReplyPanel } from "../reply/reply-block";
+import { useReply } from "../reply/use-reply";
 import {
   blockSentence,
   dayName,
@@ -225,6 +227,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
     });
   };
   const { here } = useInviting(view);
+  const reply = useReply({ view, ask: actions.ask, onChanged: () => void actions.refresh() });
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
@@ -259,6 +262,9 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                         resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
                         onResend={(text) => resend(entry, text)}
                       />
+                      {entry.kind === "in" ? (
+                        <ReplyBlock reply={reply} under={entry.seq} now={now} />
+                      ) : null}
                     </div>
                   )}
                 </MessageScrollerItem>
@@ -275,6 +281,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
           <span className="sr-only">{INBOX_COPY.newest}</span>
         </MessageScrollerButton>
       </MessageScroller>
+      <ReplyPanel reply={reply} />
     </div>
   );
 }

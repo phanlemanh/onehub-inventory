@@ -37,9 +37,11 @@ export function chonCong(digest: Buffer, first: number, size: number): number {
   throw new Error(`cong-chay: every port of ${first}-${first + size - 1} is refused by Chrome`);
 }
 
-/** The two ranges the configurations use: plain browser tests, and browser tests on the lane's Postgres. */
+/** The ranges the configurations use: plain browser tests, and browser tests on the lane's Postgres. */
 export const KHOANG_E2E = { first: 3500, size: 400 } as const;
 export const KHOANG_E2E_DB = { first: 4000, size: 900 } as const;
+/** Where the stand-in for Claude of those database runs listens (row ZL-6). */
+export const KHOANG_MAY_GIA = { first: 4900, size: 90 } as const;
 
 /** Where runs claim their ports: one folder per port, shared by every checkout on this machine. */
 export const CONG_GIU = join(tmpdir(), "onehub-cong");

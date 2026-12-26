@@ -70,16 +70,19 @@ export { READY_CONDITIONS, type ReadyCondition, readyToList } from "./ready";
 // Today (row 14): the one rule of the «Gọi chỉnh giá» list and the two counts of the fresh-stock line.
 export * from "./today-queue";
 export type { TodayData } from "./today-data";
-// A call to the owner (row 14a): the six outcomes, the note limit and an outcome's label.
+// A call to the owner (row 14a): the outcomes, the note limit and an outcome's label.
 export {
   NEEDS_READY,
   OUTCOME_TARGET,
   outcomeFits,
   OUTCOMES_BY_STATUS,
   OWNER_CALL_NOTE_MAX,
+  OWNER_CALL_DOOR_OUTCOMES,
   OWNER_CALL_OUTCOMES,
   outcomeLabelCode,
   RECORD_ONLY_OUTCOMES,
+  sourceTakes,
+  type OwnerCallSource,
 } from "./owner-call";
 // Row 14b (can-cu-tra-gia): which of the company's own listings compare with the one called, their band and percents.
 export {
@@ -100,5 +103,8 @@ export {
 } from "./comparables";
 // Field sets by property subtype (row DT-7): which kind a unit is, which fields it shows and counts, the guessed subtype.
 export * from "./field-set";
+// Row ZL-6: the prices in a sentence an owner wrote, and the facts of a unit a reply may be recorded on.
+export * from "./price-in-text";
 // Row ZL-2: a unit beside the conversation with its owner.
-export type { KeptUnit } from "./kept-units";
+export type { KeptUnit, UnitBeside } from "./kept-units";
+export type { UnkeptUnit } from "./reply-units";

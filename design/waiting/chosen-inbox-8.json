@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inbox-8",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "words",
+      "what": "Một câu mới dưới chữ còn lại của khung «Sửa» khi chưa biết lần ghi có tới nơi không: «Chưa rõ đã ghi chưa. Mở căn xem kết quả rồi hãy ghi lại.» Câu đã duyệt bảo bấm lại, mà ở đây không có nút ghi lại",
+      "where": "src/modules/messaging/ui/reply/copy.ts:30",
+      "basis": "design/language.md mục 5: câu lỗi nói chuyện gì xảy ra rồi làm gì tiếp"
+    },
+    {
+      "kind": "actions",
+      "what": "Chữ đã gõ trong khung mà chưa ghi thì nằm dưới tin mới nhất, tên ô kèm mã căn, có nút «Bỏ thay đổi» để bỏ đi; ghi căn khác không xoá nó",
+      "where": "src/modules/messaging/ui/reply/reply-block.tsx:235",
+      "basis": "Luật 0056 L2 về mất chữ đang gõ; nhãn có sẵn trong ontology/labels.yaml"
+    },
+    {
+      "kind": "words",
+      "what": "Chưa dùng ux-copy cho câu mới này; bài kiểm giữ câu, và ảnh của màn chạy thật được xem trước vòng chấm",
+      "where": "src/modules/messaging/ui/reply/copy.ts:30",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "fa7bfffe4d42fc5d"
+}

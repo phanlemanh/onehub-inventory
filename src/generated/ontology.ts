@@ -832,17 +832,21 @@ export interface NumberLookup {
   lastAt: string;
 }
 
-export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
+export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist" | "PriceRaised";
 
-/** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
+export type OwnerCallSource = "Call" | "ZaloMessage";
+
+/** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a), or one reply the owner wrote on Zalo that the list agent recorded as the result of a call (row ZL-6): its outcome, an optional note, where it was heard, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
 export interface OwnerCall {
   id: string;
   /** id of Company */
   companyId: string;
   /** id of Listing */
   listingId: string;
-  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, the owner did not answer, talked with nothing to change, paused the sale, completed what the listing needed, the deposit fell through, resumed the sale, is still paused, changed their mind and stopped, or wants to sell again a unit already sold or stopped (row DT-2). Which outcomes a call may have depends on the listing's status (outcome-by-status). */
+  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, the owner did not answer, talked with nothing to change, paused the sale, completed what the listing needed, the deposit fell through, resumed the sale, is still paused, changed their mind and stopped, wants to sell again a unit already sold or stopped (row DT-2), or the price raised (row ZL-6). Which outcomes a call may have depends on the listing's status (outcome-by-status). */
   outcome: OwnerCallOutcome;
+  /** Where it was heard: on the phone, or in a message the owner wrote on Zalo and a person recorded (row ZL-6). Every call saved before is a phone call. */
+  source: OwnerCallSource;
   /** What the person noted of the call, at most 500 characters, optional. Free text that may name a person or the owner's negotiating position: returned only to those who may see the owner's phone of the listing. */
   note?: string;
   /** id of Member */
@@ -884,6 +888,94 @@ export interface OwnerPhoneReveal {
   userId: string;
   /** ISO datetime */
   revealedAt: string;
+}
+
+/** One person set one suggestion aside: it is hidden from that person only, and another who keeps a unit of the same owner still sees it. Not shown on any screen. Our own (row ZL-6, decision 0107). */
+export interface OwnerReplyDismissal {
+  /** id of Company */
+  companyId: string;
+  /** id of Conversation */
+  conversationId: string;
+  /** id of OwnerReplySuggestion */
+  suggestionId: string;
+  /** id of Member */
+  userId: string;
+  /** ISO datetime */
+  at: string;
+}
+
+/** Whether a company lets the machine read what its owners reply on Zalo: off until a company admin turns it on, with who changed it last and when. Our own (row ZL-6, decision 0107). */
+export interface OwnerReplyReading {
+  /** id of Company */
+  companyId: string;
+  reading: boolean;
+  /** id of Member */
+  changedBy: string;
+  changedName: string;
+  /** ISO datetime */
+  changedAt: string;
+}
+
+export type OwnerReplyRecordOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist" | "PriceRaised";
+
+/** One unit recorded from a suggestion: which call it became, what was recorded, who pressed and when. It keeps one press from being recorded twice, and shows «Đã ghi» under the reply to whoever may see it. Our own (row ZL-6, decision 0107). */
+export interface OwnerReplyRecord {
+  /** id of Company */
+  companyId: string;
+  /** id of Conversation */
+  conversationId: string;
+  /** id of OwnerReplySuggestion */
+  suggestionId: string;
+  /** id of Listing */
+  listingId: string;
+  /** The last message of the reply it was recorded from; the line stands under it. */
+  toSeq: number;
+  /** The press it came from; the same press sent again after a lost connection carries the same one. */
+  requestId: string;
+  /** The call it became, set in the same transaction.; id of OwnerCall */
+  callId?: string;
+  outcome: OwnerReplyRecordOutcome;
+  /** The asking price of the unit once recorded. */
+  price?: number;
+  /** Whether what was recorded differs from what was offered; the server compares, nobody says so. */
+  edited: boolean;
+  /** id of Member */
+  recordedBy: string;
+  /** The name of the person who pressed, as it was then. */
+  recordedName: string;
+  /** ISO datetime */
+  recordedAt: string;
+}
+
+export type OwnerReplySuggestionState = "reading" | "none" | "failed" | "suggested";
+
+export type OwnerReplySuggestionOutcome = "PriceNew" | "PriceLowered" | "PriceKept" | "PriceRaised" | "Deposited" | "SoldElsewhere" | "OwnerPaused" | "OwnerChangedMind" | "DepositFell" | "OwnerResumed" | "StillPaused";
+
+/** What the machine understood of one reply of an owner on Zalo, offered under that reply as the result of a call: an outcome and, when it names one, a price. One for each reply of a conversation. It holds no word of the message, and nothing is recorded until a person presses. Our own (row ZL-6, decision 0107). */
+export interface OwnerReplySuggestion {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** id of Conversation */
+  conversationId: string;
+  /** The first message of the reply, by its place in the conversation. */
+  fromSeq: number;
+  /** The last message of the reply; the suggestion stands under it. */
+  toSeq: number;
+  /** Being read, read with nothing to offer, the machine failed, or something is offered. Which units it is offered for is worked out each time somebody reads it, never kept. */
+  state: OwnerReplySuggestionState;
+  /** How many times the machine was asked about this reply, twice at most. */
+  reads: number;
+  /** ISO datetime */
+  startedAt: string;
+  /** What a call may give, and one more: a new price said without up or down (PriceNew), told by the price of each unit. */
+  outcome?: OwnerReplySuggestionOutcome;
+  /** The new price in đồng, when the words say it in full. */
+  price?: number;
+  /** A price written without its unit, as 4.1; it is worked out again for each unit it is offered for. */
+  priceBare?: number;
+  /** The last message there was when a unit was recorded from it: a later message starts a new reply. It does not say which unit. */
+  recordedToSeq?: number;
 }
 
 /** A project (dự án) a company has typed that the shared catalog does not have yet, kept with the company's own words; matched to the catalog's project (`Subdivision`) when the catalog has it. Belongs to that company only; the catalog never changes. Our own concept; RESO has none. Not `PendingComplex`: in this model `Complex` is a phân khu, and the project level is `Subdivision` (row DT-4). */
@@ -1315,6 +1407,15 @@ export interface SaveSenderAsContactInput {
 export interface UnlockConversationInput {
 }
 
+export interface ReadOwnerReplyInput {
+}
+
+export interface RecordOwnerReplyInput {
+}
+
+export interface SetReplyReadingInput {
+}
+
 /** Implement these in src/actions/ — one function per ontology action. */
 export interface ActionHandlers {
   /** Read the roles one holds in the company of the session. */
@@ -1461,6 +1562,12 @@ export interface ActionHandlers {
   saveSenderAsContact(input: SaveSenderAsContactInput, ctx: ActionContext): Promise<void>;
   /** Record that a call to the owner's own number confirmed that they wrote, so that messages can be sent again. */
   unlockConversation(input: UnlockConversationInput, ctx: ActionContext): Promise<void>;
+  /** Have the machine read the last reply of the owner of a unit one keeps, see what it offers, and set that aside. */
+  readOwnerReply(input: ReadOwnerReplyInput, ctx: ActionContext): Promise<void>;
+  /** Record what an owner replied as the result of a call to them, for a unit one keeps, by pressing. */
+  recordOwnerReply(input: RecordOwnerReplyInput, ctx: ActionContext): Promise<void>;
+  /** Let the machine read what the brokerage's owners reply on Zalo, or stop it. */
+  setReplyReading(input: SetReplyReadingInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -3050,8 +3157,8 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/messaging/channel"],
-      db: ["table messaging_channels select", "table messaging_channel_codes select", "function app.messaging_clean_codes()"],
+      api: ["GET /api/v1/messaging/channel", "GET /api/v1/messaging/reading"],
+      db: ["table messaging_channels select", "table messaging_channel_codes select", "function app.messaging_clean_codes()", "table owner_reply_switches select", "table owner_reply_call_days select"],
     },
   },
   {
@@ -3125,7 +3232,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]", "GET /api/v1/messaging/conversations/[id]", "POST /api/v1/messaging/conversations/[id]/here"],
-      db: ["table conversations select", "table conversation_entries select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)"],
+      db: ["table conversations select", "table conversation_entries select", "function app.messaging_state()", "function app.conversation_people()", "function app.conversation_units()", "function app.messaging_here(uuid, boolean)", "function app.conversation_lock(uuid)", "table owner_reply_records select", "table owner_reply_switches select"],
     },
   },
   {
@@ -3330,6 +3437,78 @@ export const ACTIONS: readonly ActionSpec[] = [
       db: ["function app.messaging_call_card(uuid)", "function app.messaging_confirm(uuid, uuid, uuid)"],
     },
   },
+  {
+    name: "readOwnerReply",
+    description: "Have the machine read the last reply of the owner of a unit one keeps, see what it offers, and set that aside.",
+    entity: "OwnerReplySuggestion",
+    kind: "create",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/conversations/[id]/reply", "POST /api/v1/messaging/conversations/[id]/reply/dismiss"],
+      db: ["table owner_reply_suggestions select", "table owner_reply_suggestions insert", "table owner_reply_suggestions update (state)", "table owner_reply_suggestions update (reads)", "table owner_reply_suggestions update (started_at)", "table owner_reply_suggestions update (outcome)", "table owner_reply_suggestions update (price)", "table owner_reply_suggestions update (price_bare)", "table owner_reply_suggestions update (recorded_to_seq)", "table owner_reply_dismissals select", "table owner_reply_dismissals insert", "table owner_reply_call_days select", "table owner_reply_call_days insert", "table owner_reply_call_days update (calls)", "table owner_reply_switches select", "function app.owner_has_unit_elsewhere(uuid)"],
+    },
+  },
+  {
+    name: "recordOwnerReply",
+    description: "Record what an owner replied as the result of a call to them, for a unit one keeps, by pressing.",
+    entity: "OwnerReplyRecord",
+    kind: "create",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/conversations/[id]/reply/record"],
+      db: ["table owner_reply_records select", "table owner_reply_records insert", "table owner_reply_records update (call_id)", "table owner_reply_records update (price)", "table owner_reply_records update (edited)", "table owner_reply_suggestions select", "table owner_reply_suggestions update (recorded_to_seq)", "function app.owner_has_unit_elsewhere(uuid)"],
+    },
+  },
+  {
+    name: "setReplyReading",
+    description: "Let the machine read what the brokerage's owners reply on Zalo, or stop it.",
+    entity: "OwnerReplyReading",
+    kind: "update",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["PUT /api/v1/messaging/reading"],
+      db: ["table owner_reply_switches select", "table owner_reply_switches insert", "table owner_reply_switches update (reading)", "table owner_reply_switches update (changed_by)", "table owner_reply_switches update (changed_name)", "table owner_reply_switches update (changed_at)"],
+    },
+  },
 ];
 
 export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
@@ -3488,6 +3667,8 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   MessagingChannel: ["accountName"],
   MessagingTask: ["phone", "zaloUser", "greeting", "foundName", "foundAvatar"],
   OwnerCall: ["note"],
+  OwnerReplyReading: ["changedName"],
+  OwnerReplyRecord: ["recordedName"],
   ShareLink: ["recipientName"],
 };
 

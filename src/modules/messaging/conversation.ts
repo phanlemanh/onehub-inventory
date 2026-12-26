@@ -1,10 +1,11 @@
 // The inbox as its screen reads it (row ZL-2), and the two rules it shows: whether an owner waits for an answer, and why a
 // message cannot be sent right now. Safe in the browser.
-import type { KeptUnit } from "@/modules/listings";
+import type { UnitBeside, UnkeptUnit } from "@/modules/listings";
 
 import type { LockView } from "./lock";
 import type { InCharge } from "./places";
 import type { RelationView, ZaloOffer } from "./relation";
+import type { RecordedLine } from "./reply/view";
 import type { NotDone } from "./service-protocol";
 
 /** What the service may give, and what the product knows by itself; `locked`: the conversation was locked meanwhile (row ZL-3). */
@@ -144,7 +145,12 @@ export type ConversationView = Omit<ConversationRow, "last" | "lastAt" | "givenB
   /** The oldest first. */
   entries: EntryView[];
   more: boolean;
-  keptUnits: KeptUnit[];
+  /** The units of the owner that stand beside it: all of them, or those one keeps when it is only for these that one reads it. */
+  keptUnits: UnitBeside[];
+  /** What was recorded from the owner's replies here, for who may see it (row ZL-6). */
+  recorded: RecordedLine[];
+  /** The owner's units nobody keeps, for which a reply of these days cannot be recorded yet (row ZL-6). */
+  unkept: UnkeptUnit[];
 };
 
 /**

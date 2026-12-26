@@ -33,6 +33,7 @@ export {
   mayAddNumber,
   readContactBriefs,
   readContactPhones,
+  readMemberNames,
   readNumberHolder,
   type ContactBrief,
 } from "./briefs";

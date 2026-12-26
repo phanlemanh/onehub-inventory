@@ -854,6 +854,10 @@ describe("mo hinh khop bang", () => {
       ["conversation_entries", "ConversationEntry"],
       ["messaging_tasks", "MessagingTask"],
       ["messaging_relations", "MessagingRelation"],
+      ["owner_reply_suggestions", "OwnerReplySuggestion"],
+      ["owner_reply_records", "OwnerReplyRecord"],
+      ["owner_reply_dismissals", "OwnerReplyDismissal"],
+      ["owner_reply_switches", "OwnerReplyReading"],
     ] as const) {
       const columns = await rows<{ name: string; filled: boolean; check: string | null }>(
         w,
