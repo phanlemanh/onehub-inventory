@@ -1,5 +1,6 @@
 // Row ZL-4, eval E11: the reader of the owner's trial with the real Zalo, on a made-up trial. The real one is read by
 // _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E11 with the same rules.
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -11,7 +12,7 @@ import * as reader from "../_acceptance/so-co-zalo-va-ket-ban/rang/doc-thu-that.
 import { keeping } from "../_acceptance/so-co-zalo-va-ket-ban/rang/thu-that-ghi.mjs";
 import { tempDir } from "./support/temp-dir";
 
-const { breaks, changedSince, problems, says, STEPS, WAITING } = reader;
+const { breaks, changedSince, PATHS, problems, says, STEPS, TO_ZALO, WAITING } = reader;
 type Line = Record<string, string | number>;
 const trial = (): Line[] =>
   (STEPS as [string, string, number][]).map(([step, source], i) => ({
@@ -47,6 +48,41 @@ describe("the trial of an invitation with the real Zalo", () => {
 
   it("a trial of no commit is not taken for one whose files stayed", () => {
     expect(changedSince("")).toEqual(["no commit"]);
+  });
+
+  // The server's side asks for a new trial, all of it; what shows or reads the answer is rehearsed on the graded tree.
+  it("holds every file of the server between the screens and Zalo, and only leaves out what shows and reads", () => {
+    const files = (paths: string[]) =>
+      execFileSync("git", ["ls-files", "--", ...paths], { encoding: "utf8" })
+        .split("\n")
+        .filter(Boolean);
+    const [held, all] = [files(TO_ZALO), files(PATHS)];
+    expect(held).toEqual(
+      expect.arrayContaining([
+        "services/zalo/package-lock.json",
+        "services/zalo/src/zalo-adapter.ts",
+        "src/modules/messaging/greeting.ts",
+        "src/modules/messaging/people-http.ts",
+        "src/modules/messaging/service-protocol.ts",
+        "src/modules/messaging/tasks.ts",
+        "src/app/api/v1/messaging/invitations/route.ts",
+        "src/app/api/v1/messaging/lookups/number/route.ts",
+        "src/app/api/v1/messaging/service/route.ts",
+        "db/migrations/073_quan_he_zalo.sql",
+      ]),
+    );
+    expect(all).toEqual(expect.arrayContaining(held));
+    const shown =
+      /^(src\/modules\/(messaging|contacts)\/ui\/|db\/migrations\/073_tinh_chu_nha_mot_lan\.sql$|_acceptance\/so-co-zalo-va-ket-ban\/rang\/thu-that)/;
+    expect(all.filter((f) => !held.includes(f) && !shown.test(f))).toEqual([]);
+    expect(held.filter((f) => shown.test(f))).toEqual([]);
+  });
+
+  it("is rehearsed whole and with ten things wrong, none of them left out", () => {
+    const text = readFileSync("_acceptance/so-co-zalo-va-ket-ban/rang/thu-that.pw.ts", "utf8");
+    const list = /const REHEARSALS[^=]*= \[\n([^]*?)\n\];/.exec(text)![1]!;
+    expect(list.split("\n").filter((l) => /^ {2}\["/.test(l))).toHaveLength(11);
+    expect(text).not.toMatch(/\.(skip|only|fixme)\b/);
   });
 });
 
