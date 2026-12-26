@@ -42,6 +42,9 @@
 | E7 | thêm | photos_by_source is copied again without the right of a list agent | «copied short: the unit is named to who is no list agent any more» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E3 | thêm | messaging_refusal is copied again without the account of the conversation | «copied short: a reason to refuse is lost» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E3 | thêm | messaging_refusal is copied again without one of two reasons that answer the same | «copied short: a reason to refuse is lost» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | thêm | messaging_refusal is copied again without asking whether this is surely the owner | «copied short: a reason to refuse is lost» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | thêm | somebody a call set aside is invited again | «an invitation reached somebody set aside» | `tests/db/giao-quyen-tim-moi.db.test.ts` |
+| E3 | thêm | somebody who may not be the owner is invited | «invited a person in doubt» | `tests/db/giao-quyen-tim-moi.db.test.ts` |
 | E3 | thêm | the words of a card go alone, and nobody looks at the unit | «the words of a card went alone» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E3 | thêm | a press stored before the rule is refused with it | «a stored press is refused» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E3 | thêm | the screen says nothing of what to do with the words of a card | «nothing says to attach the unit» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
@@ -149,6 +152,7 @@
 | E2 | thêm | a card that stays after a press nobody answered goes with the second one | «sent again unread» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | the words being written are part of what has to be seen | «typing starts the wait again» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | a card the person put away is taken for one that went away | «held though nothing changed» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
+| E2 | thêm | the words under a card the person put away are taken for some that were only left there | «held though nothing changed» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | a card that was dropped on its way comes after all | «a dropped card came» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | a card on its way is forgotten when the person leaves the conversation | «forgotten once they left» | `src/modules/messaging/ui/inbox/write-box.test.tsx` |
 | E2 | thêm | words that were lost are not said once a card stands beside them | «nothing says that the words may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |

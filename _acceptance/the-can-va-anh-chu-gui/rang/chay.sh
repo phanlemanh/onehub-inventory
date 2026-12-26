@@ -73,7 +73,7 @@ case "${1:-}" in
     ;;
   E3)
     don_vi $M/card-store.test.ts src/modules/listings/as-shown.test.ts $I/write-box.test.tsx $I/inbox-screen.test.tsx
-    db the-can-anh-tin the-can-anh-the the-can-anh-cua the-can-anh-hai-lop khoa-ban-giao khoa-ban-giao-pha
+    db the-can-anh-tin the-can-anh-the the-can-anh-cua the-can-anh-hai-lop khoa-ban-giao khoa-ban-giao-pha giao-quyen-tim-moi
     man doi-can
     pha E3
     pha trinh-duyet E3

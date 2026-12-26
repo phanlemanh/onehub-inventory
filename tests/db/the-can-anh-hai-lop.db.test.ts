@@ -247,32 +247,18 @@ describe("what this row adds to the functions of other rows", () => {
 
   it("messaging_refusal still refuses for every reason of the rows before it, in their order", async () => {
     const { w } = await start("ly_do");
-    // Row ZL-3 asks one function whether this may be somebody else than the owner, after «already invited»: asked for from the day
-    // that function is there.
-    const [zl3] = await rows<{ there: boolean }>(
-      w,
-      "select exists (select from pg_proc where pronamespace = 'app'::regnamespace and proname = 'messaging_not_surely_owner') as there",
-    );
-    const invite: [asked: string, answer: string][] = zl3!.there
-      ? [
-          [
-            "p_kind = 'ask-friend' then",
-            "coalesce(app.messaging_invite_refusal(v_talk, p_task), case when app.messaging_not_surely_owner(v_talk) then 'locked' end)",
-          ],
-        ]
-      : [
-          ["app.messaging_lock(v_talk.id) ->> 'why' like 'merged%'", "'locked'"],
-          ["", "app.messaging_invite_refusal(v_talk, p_task)"],
-        ];
     // What is asked, and what is answered then. A reason that is taken away or added on purpose is written here.
     const reasons: [asked: string, answer: string][] = [
-      ["app.messaging_ask_refusal(", "'unit-moved'"],
       ["app.unit_card_refusal_at_grant(", "v_unit"],
       ["app.messaging_task_still_stands(p_task)", "'not-allowed'"],
       ["v_talk.last_in_seq is null", "'never-wrote'"],
       ["v_talk.phone_changed_at is not null", "'number-changed'"],
       ["v_talk.account <> p_channel.account", "'old-account'"],
-      ...invite,
+      // Row ZL-3: nobody set aside by a call is invited again, nor somebody who may not be the owner.
+      [
+        "p_kind = 'ask-friend' then",
+        "coalesce(app.messaging_invite_refusal(v_talk, p_task), case when app.messaging_not_surely_owner(v_talk) then 'locked' end)",
+      ],
       ["app.messaging_ground(v_talk.id) is null", "'locked'"],
       ["app.messaging_task_still_stands(p_task)", "'not-allowed'"],
       [

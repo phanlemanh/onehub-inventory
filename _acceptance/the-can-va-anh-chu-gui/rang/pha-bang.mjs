@@ -11,6 +11,7 @@ const CARD = `${M}/card-store.ts`;
 const PHOTOS = "src/modules/listings/photos-server.ts";
 const READER = "src/lib/pictures/read.ts";
 const HARM = db("hai-lop");
+const INVITE = "tests/db/giao-quyen-tim-moi.db.test.ts";
 const EVERY_REASON = "still refuses for every reason of the rows before it, in their order";
 const THIS_ROW = "stands in each of the four once every migration has run";
 const SOURCE = db("nguon");
@@ -234,6 +235,48 @@ export const BREAKS = [
       ],
     ],
     check: [HARM, EVERY_REASON],
+  },
+  // The two rules of row ZL-3 on who is invited: the question is left out of the copy, or one half of what it asks is.
+  {
+    of: "E3",
+    name: "messaging_refusal is copied again without asking whether this is surely the owner",
+    want: "copied short: a reason to refuse is lost",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "case when app.messaging_not_surely_owner(v_talk) then 'locked' end",
+        "null",
+      ],
+    ],
+    check: [HARM, EVERY_REASON],
+  },
+  {
+    of: "E3",
+    name: "somebody a call set aside is invited again",
+    want: "an invitation reached somebody set aside",
+    edits: [
+      [
+        fn("messaging_not_surely_owner"),
+        "app.messaging_set_aside(p_talk, (p_talk).contact_id)\n      or (",
+        "(",
+      ],
+    ],
+    check: [
+      INVITE,
+      "an invitation that still waited is refused when Zalo comes for it, and the owner can be invited",
+    ],
+  },
+  {
+    of: "E3",
+    name: "somebody who may not be the owner is invited",
+    want: "invited a person in doubt",
+    edits: [
+      [fn("messaging_not_surely_owner"), "app.messaging_ground((p_talk).id) is null", "false"],
+    ],
+    check: [
+      INVITE,
+      "nobody invites the person of a merge that is not settled; the keeper's lookup that settles it opens it",
+    ],
   },
   {
     of: "E3",
@@ -1463,7 +1506,7 @@ export const BREAKS = [
     of: "E2",
     name: "a card that stays after a press nobody answered goes with the second one",
     want: "sent again unread",
-    edits: [[`${UI}/write-box.tsx`, "saving || coming ? null : unseen", "coming ? null : unseen"]],
+    edits: [[`${UI}/write-box.tsx`, "saving || coming ? null : (", "coming ? null : ("]],
     check: [WRITE, "nobody knows whether it went: the second press"],
   },
   {
@@ -1483,7 +1526,22 @@ export const BREAKS = [
     of: "E2",
     name: "a card the person put away is taken for one that went away",
     want: "held though nothing changed",
-    edits: [[`${UI}/write-box.tsx`, "setGone(0);\n    setProblem();", "setProblem();"]],
+    edits: [
+      [`${UI}/write-box.tsx`, "setGone(0);\n    // Their own press, as", "// Their own press, as"],
+    ],
+    check: [WRITE, "put away by the person, the words go at once"],
+  },
+  {
+    of: "E2",
+    name: "the words under a card the person put away are taken for some that were only left there",
+    want: "held though nothing changed",
+    edits: [
+      [
+        `${UI}/write-box.tsx`,
+        "setLeft(false);\n    setProblem();\n    attach",
+        "setProblem();\n    attach",
+      ],
+    ],
     check: [WRITE, "put away by the person, the words go at once"],
   },
   {
