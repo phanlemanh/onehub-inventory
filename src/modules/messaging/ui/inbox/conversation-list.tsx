@@ -2,18 +2,30 @@
 
 // The list of the inbox (row ZL-2): the person's conversations on three cards, a search over all of them, and looking up an
 // owner who has no conversation yet. One press looks up one number.
-import { LockIcon, MessagesSquareIcon, SearchIcon, UnplugIcon, UserSearchIcon } from "lucide-react";
+import {
+  LockIcon,
+  MessagesSquareIcon,
+  SearchIcon,
+  TriangleAlertIcon,
+  UnplugIcon,
+  UserSearchIcon,
+} from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { cn } from "cn";
 
+import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { foldCode } from "@/components/candidate/grid-view";
-import { PaneState } from "@/components/candidate/pane-state";
+import { PaneState, Working } from "@/components/candidate/pane-state";
+import { TouchTarget } from "@/components/candidate/touch-target";
 import { Badge } from "@/components/reui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type { ConversationRow, InboxView } from "../../conversation";
+import { hasKeeper, type Place } from "../../places";
+import { ASSIGN_COPY, claimLine, personName } from "./assign-copy";
 import {
   entryLine,
   gapSentence,
@@ -22,10 +34,14 @@ import {
   notConnectedSentence,
   rowTime,
   unitsLine,
+  whoWrites,
 } from "./copy";
 import { Face } from "./face";
+import { givenTo, inChargeNames } from "./in-charge";
+import { InviteRow, useIsPerson, useKnownSentence, useLooksAgain } from "./invite";
 import { FindButton, FindStatus, type Lookups, type Search } from "./lookup";
 import { Notice } from "./notice";
+import { emptyPlace, inPlace, withPlace } from "./places";
 
 type Owner = InboxView["owners"][number];
 type Card = keyof typeof INBOX_COPY.tabs;
@@ -49,8 +65,8 @@ export function matching(
 ): { conversations: ConversationRow[]; owners: Owner[]; talking: Owner[] } {
   const { conversations, owners } = inbox;
   const asked = foldCode(query);
-  const fits = (of: { name: string; units: string[] }) =>
-    [of.name, ...of.units].some((text) => foldCode(text).includes(asked));
+  const fits = (of: { name: string | null; units: string[] }) =>
+    [personName(of), ...of.units].some((text) => foldCode(text).includes(asked));
   const talks = new Set(conversations.map((row) => row.contactId));
   const asWell = (owner: Owner) => talks.has(owner.contactId);
   return {
@@ -61,27 +77,46 @@ export function matching(
 }
 
 /** Always names the conversation: a contact can have several, and which one is the newest changes. */
-export const conversationHref = (row: ConversationRow) =>
-  `/inbox/${encodeURIComponent(row.contactId)}?conversation=${row.id}`;
+export type Named = Pick<ConversationRow, "id" | "contactId">;
+export const conversationHref = ({ contactId, id }: Named) =>
+  `/inbox${contactId ? `/${encodeURIComponent(contactId)}` : ""}?conversation=${id}`;
 
 export function ConversationList({
   inbox,
   now,
   active,
+  place,
+  me,
   onOpen,
   lookups,
+  onSearch,
+  onRetry,
 }: {
   inbox: InboxView;
   now: Date;
   /** The conversation that is open. */
   active: string | null;
-  onOpen: (row: ConversationRow) => void;
+  /** Which place of the inbox this is, for whoever gives conversations; everybody else has one list, their own. */
+  place: Place | null;
+  me: string;
+  onOpen: (row: Named) => void;
   lookups: Lookups;
+  /** A search began, or is over. */
+  onSearch?: (on: boolean) => void;
+  /** Reads the list again, now. */
+  onRetry?: () => void;
 }) {
   const [card, setCard] = useState<Card>("open");
   const [query, setQuery] = useState("");
-  const { channel, conversations } = inbox;
+  const { channel } = inbox;
+  const conversations = place ? inPlace(inbox.conversations, place, me) : inbox.conversations;
   const searching = query.trim() !== "";
+  useEffect(() => {
+    if (!searching) return;
+    onSearch?.(true);
+    return () => onSearch?.(false);
+  }, [searching, onSearch]);
+  // A search goes over every place too: whom one looks for may stand in another.
   const found = searching ? matching(inbox, query) : null;
   const rows = found?.conversations ?? conversations.filter(ON_CARD[card]);
   const groups = [
@@ -89,6 +124,9 @@ export function ConversationList({
     { title: INBOX_COPY.otherNumbers, owners: found?.talking ?? [], talking: true },
   ].filter((group) => group.owners.length > 0);
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
+  // What was found stands, and is not all there may be.
+  const isUnread = searching && inbox.everyOwner === "unread";
+  const canLookUp = inbox.owners.length > 0 || inbox.everyOwner !== undefined;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -111,7 +149,10 @@ export function ConversationList({
           </Notice>
         ) : null}
         {inbox.gap ? <Notice icon={UnplugIcon}>{gapSentence(inbox.gap, now)}</Notice> : null}
-        {inbox.held && !noFind ? <Notice icon={UserSearchIcon}>{INBOX_COPY.held}</Notice> : null}
+        {/* Every list agent, also one who keeps no unit (ZL-2); of those with places, whoever has an owner to look up. */}
+        {inbox.held && !noFind && (canLookUp || !place) ? (
+          <Notice icon={UserSearchIcon}>{INBOX_COPY.held}</Notice>
+        ) : null}
         {/* A search runs over every card, so no card is the chosen one meanwhile. */}
         {searching ? null : (
           <Tabs value={card} onValueChange={(value) => setCard(value as Card)}>
@@ -132,16 +173,21 @@ export function ConversationList({
               <Row
                 key={row.id}
                 row={row}
-                href={conversationHref(row)}
+                href={withPlace(conversationHref(row), place)}
                 now={now}
                 active={row.id === active}
                 everyCard={searching}
+                charge={place !== null}
                 onOpen={() => onOpen(row)}
               />
             ))}
           </ul>
-        ) : groups.length === 0 ? (
-          <Nobody searching={searching} atAll={conversations.length === 0} />
+        ) : groups.length === 0 && searching && inbox.everyOwner === false ? (
+          <p role="status" className="px-3 py-2 text-xs text-muted-foreground">
+            <Working>{INBOX_COPY.finding}</Working>
+          </p>
+        ) : groups.length === 0 && !isUnread ? (
+          <Nobody searching={searching} atAll={conversations.length === 0} place={place} />
         ) : null}
         {groups.map(({ title, owners, talking }, n) => (
           <section key={title} className="flex flex-col gap-1">
@@ -156,26 +202,68 @@ export function ConversationList({
                 <OwnerRow
                   key={owner.contactId}
                   owner={owner}
-                  search={lookups.of(owner.contactId)}
+                  search={lookups.of(owner.contactId, owner.version)}
                   canFind={!noFind}
                   talking={talking}
                   more={mayBeHeld(inbox, owner)}
-                  onFind={() => void lookups.lookUp(owner.contactId, owner.phones)}
+                  onFind={() => void lookups.lookUp(owner.contactId, owner.phones, owner.version)}
+                  onInvite={(id) => onOpen({ contactId: owner.contactId, id })}
                 />
               ))}
             </ul>
           </section>
         ))}
+        {isUnread ? <Unread onRetry={onRetry} /> : null}
       </div>
     </div>
   );
 }
 
-function Nobody({ searching, atAll }: { searching: boolean; atAll: boolean }) {
+/** Everybody could not be read: said in the words every region has for it, under whoever was found. */
+function Unread({ onRetry }: { onRetry?: () => void }) {
+  const { title, why, next, nextNoRetry } = GRID_COPY.error;
+  return (
+    <PaneState
+      icon={TriangleAlertIcon}
+      title={title}
+      action={onRetry ? <Button onClick={onRetry}>{GRID_COPY.retry}</Button> : null}
+    >
+      {why} {onRetry ? next : nextNoRetry}
+    </PaneState>
+  );
+}
+
+function Nobody({
+  searching,
+  atAll,
+  place,
+}: {
+  searching: boolean;
+  atAll: boolean;
+  place: Place | null;
+}) {
+  const empty = !searching && atAll && place ? emptyPlace(place) : null;
+  if (empty)
+    return (
+      <PaneState
+        icon={MessagesSquareIcon}
+        title={empty.says}
+        action={
+          <TouchTarget phoneOnly>
+            <Link
+              href={empty.next.href}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              {empty.next.title}
+            </Link>
+          </TouchTarget>
+        }
+      />
+    );
   const [title, why] = searching
     ? [INBOX_COPY.noMatch, INBOX_COPY.noMatchWhy]
     : atAll
-      ? [INBOX_COPY.none, INBOX_COPY.noneWhy]
+      ? [INBOX_COPY.none, place ? INBOX_COPY.nothingHereWhy : INBOX_COPY.noneWhy]
       : [INBOX_COPY.nothingHere, INBOX_COPY.nothingHereWhy];
   return (
     <PaneState icon={searching ? SearchIcon : MessagesSquareIcon} title={title}>
@@ -190,6 +278,7 @@ function Row({
   now,
   active,
   everyCard,
+  charge,
   onOpen,
 }: {
   row: ConversationRow;
@@ -197,8 +286,12 @@ function Row({
   now: Date;
   active: boolean;
   everyCard: boolean;
+  /** Says who looks after it. */
+  charge: boolean;
   onOpen: () => void;
 }) {
+  const name = personName(row);
+  const about = row.givenBy ? givenTo(row.givenBy) : charge ? inChargeNames(row.inCharge) : null;
   const open = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -209,7 +302,7 @@ function Row({
       <Link
         href={href}
         prefetch={false}
-        data-contact={row.contactId}
+        data-contact={row.contactId ?? undefined}
         data-conversation={row.id}
         onClick={open}
         aria-current={active || undefined}
@@ -219,13 +312,13 @@ function Row({
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-2">
             <span
-              title={row.name}
+              title={name}
               className={cn(
                 "min-w-0 flex-1 truncate",
                 row.waiting ? "font-semibold" : "font-medium",
               )}
             >
-              {row.name}
+              {name}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
               {rowTime(row.lastAt, now)}
@@ -238,7 +331,7 @@ function Row({
                 row.waiting ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              {entryLine(row.last)}
+              {entryLine(row.last, whoWrites(row))}
             </span>
             {row.waiting ? (
               <span className="flex shrink-0 items-center">
@@ -249,12 +342,17 @@ function Row({
           </span>
           <span className="flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
-              {unitsLine(row.units)}
+              {row.sender
+                ? claimLine(row.sender)
+                : row.units.length === 0 && !hasKeeper(row)
+                  ? ASSIGN_COPY.noKeeper
+                  : unitsLine(row.units)}
             </span>
             {everyCard && row.status === "done" ? (
               <Badge variant="outline">{INBOX_COPY.tabs.done}</Badge>
             ) : null}
           </span>
+          {about ? <span className="truncate text-xs text-muted-foreground">{about}</span> : null}
         </span>
       </Link>
     </li>
@@ -268,6 +366,7 @@ function OwnerRow({
   talking,
   more,
   onFind,
+  onInvite,
 }: {
   owner: Owner;
   search: Search;
@@ -277,17 +376,28 @@ function OwnerRow({
   /** Another number is worth a lookup though they were found. */
   more: boolean;
   onFind: () => void;
+  /** To the conversation where their invitation is written. */
+  onInvite: (conversationId: string) => void;
 }) {
+  const known = useKnownSentence(owner.contactId);
+  const invitable = useIsPerson(owner.contactId) && !talking;
+  const looksAgain = useLooksAgain(owner.contactId) && invitable;
   const found = owner.found || search.end === "found";
-  const offered = canFind && (!found || more) && owner.phones > 0;
+  const offered = canFind && (!found || more) && owner.phones > 0 && !looksAgain;
+  // What a press came to is said before what was known already: it may be about another of their numbers.
+  const told = search.end !== undefined && search.end !== "found";
   const instead =
-    found && !talking
-      ? INBOX_COPY.foundSilent
+    found && !talking && !told
+      ? invitable
+        ? undefined
+        : INBOX_COPY.foundSilent
       : owner.phones === 0
         ? INBOX_COPY.noPhone
-        : undefined;
+        : search.end
+          ? undefined
+          : known;
   return (
-    <li className="flex flex-col gap-1 px-3 py-2 text-sm">
+    <li data-owner={owner.contactId} className="flex flex-col gap-1 px-3 py-2 text-sm">
       <div className="flex items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-medium" title={owner.name}>
@@ -299,6 +409,7 @@ function OwnerRow({
         </span>
         {offered ? <FindButton search={search} onFind={onFind} /> : null}
       </div>
+      {invitable ? <InviteRow owner={owner} onInvite={onInvite} /> : null}
       <FindStatus search={search} phones={owner.phones} offered={offered} instead={instead} />
     </li>
   );

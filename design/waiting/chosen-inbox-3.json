@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inbox-3",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Ô «Người phụ trách» là danh sách có ô tìm riêng (Combobox của kho), thay danh sách chọn không có chỗ gõ: chữ có dấu của bộ gõ có chỗ đứng, gõ không giao cho ai, chỉ Enter hay bấm mới giao",
+      "where": "src/modules/messaging/ui/inbox/in-charge.tsx:186",
+      "basis": "Đo ngày 26/12 trên Hộp thư: chữ bộ gõ rơi sang ô tìm khác hoặc mất, rồi dấu cách tự giao cuộc; giám sát chọn giữ ô có tìm"
+    },
+    {
+      "kind": "words",
+      "what": "Hai câu của ô ấy: «Tìm người» ở ô tìm, «Không có ai tên như vậy.» khi không tên nào khớp",
+      "where": "src/modules/messaging/ui/inbox/assign-copy.ts:23",
+      "basis": "design/language.md; cùng kiểu câu với danh sách không khớp ở Liên hệ và ở ô mã căn"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát hai câu mới của ô «Người phụ trách» trên văn bản: ngắn, đúng nghĩa, câu không khớp nói về người vì danh sách chỉ có người; chưa xem trên ảnh của màn chạy thật",
+      "where": "src/modules/messaging/ui/inbox/assign-copy.ts:24",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "c640a79672f394e9"
+}

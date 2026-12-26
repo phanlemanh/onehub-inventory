@@ -173,6 +173,15 @@ const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
   messaging_service_report: "quy_hang_messaging",
   messaging_service_work: "quy_hang_messaging",
   messaging_state: "quy_hang_messaging",
+  // Row ZL-3 (migration 075).
+  messaging_assign: "quy_hang_messaging",
+  messaging_here: "quy_hang_messaging",
+  write_assignment_ended: "quy_hang_messaging",
+  // Row ZL-3 (migration 076).
+  conversation_lock: "quy_hang_messaging",
+  messaging_call_card: "quy_hang_messaging",
+  messaging_claim: "quy_hang_messaging",
+  messaging_confirm: "quy_hang_messaging",
 };
 
 async function checkIdentityRoleNarrow(w: World): Promise<number> {
@@ -218,11 +227,14 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
   // Row 18a (migration 038, the plan the owner approved at Gate 1.5, khoa-nguoi-ban-giao d-20261213T220250Z-25): it
   // reads, adds and changes the handover rows, through the handover functions; what it reads and changes of listings
   // and contacts are column grants only (migration 039 took back the whole-table read 038 gave), not listed here.
-  // Nothing else, and no DELETE anywhere.
+  // Row ZL-3 (migration 074, the plan the owner approved at Gate 1.5, hop-thu-giao-va-quyen d-20261224T142617Z-108): it writes
+  // where each number of a contact comes from, and deletes those rows when a contact is erased.
+  // Nothing else, and no other DELETE.
   const allowedByTable: Record<string, string[]> = {
     admin_events: ["INSERT", "SELECT"],
     companies: ["SELECT"],
     company_members: ["INSERT", "SELECT", "UPDATE"],
+    contact_numbers: ["DELETE", "INSERT", "SELECT", "UPDATE"],
     member_handover_items: ["INSERT", "SELECT", "UPDATE"],
     member_handovers: ["INSERT", "SELECT", "UPDATE"],
   };
@@ -627,8 +639,22 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // (migration 072: app.messaging_contact_for_phone, app.messaging_still_allowed, app.company_admin_names; in the plan
     // the owner approved at Gate 1.5, _acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl d-20261224T044759Z-29), and its
     // check of the name a message or a note carries (app.messaging_author_name, run by trigger only, execute revoked from
-    // public; same ledger d-20261225T084053Z-72): 32 + 3 + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(36);
+    // public; same ledger d-20261225T084053Z-72): 32 + 3 + 1;
+    // and row ZL-4's names of who looked or invited, and whether a contact was removed from the brokerage (migration 073:
+    // app.messaging_member_names, app.messaging_contact_removed; the owner said yes to the second on 25/12, decision 0102): 36 + 2,
+    // and its look, at the end of an erasure, at who was tied to a conversation meanwhile (073 again:
+    // app.messaging_nobody_left_behind, run by a trigger only, which reads and refuses): 39;
+    // and row ZL-3's six (migration 074: who is in charge, the person's own conversations, which have somebody at all, the
+    // side of a number, and the triggers that keep where a number and a unit come from; hop-thu-giao-va-quyen
+    // d-20261224T142617Z-108): 39 + 6; the five of migration 075 (messaging_people, readable_conversations,
+    // conversation_assignees, conversation_people, conversation_units): 45 + 5; and three added to 074 on 2026-12-25, after
+    // that approval (messaging_right_holds, messaging_only_buys, messaging_task_still_stands): 50 + 3; and the
+    // conversations of removed contacts, which the row rules close to everybody (conversations_of_removed_contacts): 53 + 1; and the
+    // trigger of 075 that ends an assignment when a conversation moves (end_assignment_on_move; the one that writes its line
+    // is the messaging role's): 54 + 1; and the six of migration 076 (contact_number_ids, messaging_kept, messaging_sides,
+    // messaging_numbers, messaging_pointed, messaging_number_withheld): 55 + 6; and who still reads a conversation, for the
+    // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(62);
   });
 });
 

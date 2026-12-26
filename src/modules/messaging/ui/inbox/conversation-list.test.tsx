@@ -3,7 +3,10 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { GRID_COPY } from "@/components/candidate/grid-copy";
+
 import type { ConversationRow, InboxView } from "../../conversation";
+import type { Place } from "../../places";
 import { ConversationList, matching } from "./conversation-list";
 import { INBOX_COPY, lookupSentence, noFindSentence } from "./copy";
 import { useLookups } from "./lookup";
@@ -19,6 +22,7 @@ const row = (id: string, more: Partial<ConversationRow> = {}): ConversationRow =
   waiting: false,
   last: { id: "e", seq: 1, kind: "in", body: "text", text: "chào em", wroteAt: NOW.toISOString() },
   lastAt: NOW.toISOString(),
+  inCharge: [{ userId: "la", name: "[Tên] LA", how: "unit" }],
   ...more,
 });
 const owner = (id: string, more: Partial<InboxView["owners"][number]> = {}) => ({
@@ -26,6 +30,7 @@ const owner = (id: string, more: Partial<InboxView["owners"][number]> = {}) => (
   name: `[Tên] ${id}`,
   units: ["S2 03.11"],
   phones: 1,
+  version: 1,
   found: false,
   ...more,
 });
@@ -38,6 +43,22 @@ const inbox = (more: Partial<InboxView> = {}): InboxView => ({
   ...more,
 });
 
+/** Every way a lookup ends but finding them. One added to the type and not here does not compile. */
+const NOT_FOUND: Record<Exclude<Lookup, "found">, true> = {
+  "not-found": true,
+  attached: true,
+  held: true,
+  refused: true,
+  offline: true,
+  waited: true,
+  unclear: true,
+  error: true,
+  forbidden: true,
+  "day-full": true,
+  "signed-out": true,
+};
+const ENDS = Object.keys(NOT_FOUND) as (keyof typeof NOT_FOUND)[];
+
 const find = vi.fn<(contactId: string, phone: number) => Promise<Lookup>>();
 const onOpen = vi.fn();
 beforeEach(() => {
@@ -45,13 +66,24 @@ beforeEach(() => {
   onOpen.mockReset();
 });
 afterEach(cleanup);
-function Listed({ view }: { view: InboxView }) {
-  const lookups = useLookups(find);
+const onRetry = vi.fn();
+function Listed({ view, place = null }: { view: InboxView; place?: Place | null }) {
+  const lookups = useLookups(find, vi.fn(), view.owners);
   return (
-    <ConversationList inbox={view} now={NOW} active={null} onOpen={onOpen} lookups={lookups} />
+    <ConversationList
+      inbox={view}
+      now={NOW}
+      active={null}
+      place={place}
+      me="la"
+      onOpen={onOpen}
+      lookups={lookups}
+      onRetry={onRetry}
+    />
   );
 }
-const show = (view = inbox()) => render(<Listed view={view} />);
+const show = (view = inbox(), place: Place | null = null) =>
+  render(<Listed view={view} place={place} />);
 const names = () => screen.queryAllByRole("link").map((a) => a.getAttribute("data-contact"));
 const search = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
@@ -131,14 +163,18 @@ describe("nothing in the list", () => {
 
 describe("«Tìm trên …»", () => {
   const phones = (n: number) => inbox({ owners: [owner("Vân", { phones: n })] });
-  it("one press is one lookup, «Đang tìm…» in its place meanwhile", async () => {
+  it("one press is one lookup, «Đang tìm…» meanwhile, and the button keeps its place and the keyboard", async () => {
     let done!: (end: Lookup) => void;
     find.mockReturnValue(new Promise((r) => (done = r)));
     show();
     search("van");
+    screen.getByRole("button", { name: INBOX_COPY.find }).focus();
     await press(INBOX_COPY.find);
     expect(text()).toContain(INBOX_COPY.finding);
-    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    const button = screen.queryByRole("button", { name: INBOX_COPY.find });
+    expect(button?.getAttribute("aria-disabled"), "button left its place to another").toBe("true");
+    expect(document.activeElement).toBe(button);
+    await press(INBOX_COPY.find);
     expect(find).toHaveBeenCalledExactlyOnceWith("Vân", 0);
     await act(async () => done("refused"));
     expect(text()).toContain(lookupSentence("refused"));
@@ -158,8 +194,11 @@ describe("«Tìm trên …»", () => {
     expect(text()).toContain("sẽ tìm bằng số thứ 1.");
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("van");
   });
-  it("a number of someone linked to another contact leaves the turn to the next number", async () => {
-    find.mockResolvedValue("attached");
+  it.each([
+    ["linked to another contact", "attached"],
+    ["who has to be called first", "held"],
+  ] as const)("a number of someone %s leaves the turn to the next number", async (_who, end) => {
+    find.mockResolvedValue(end);
     show(phones(2));
     search("van");
     await press(INBOX_COPY.find);
@@ -192,6 +231,16 @@ describe("«Tìm trên …»", () => {
     show(inbox({ owners: two }));
     search("van");
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+  });
+  // Found by the first number, and what is known of them on the network could not be read: the last lookup still has its say.
+  it.each(ENDS)("found by one number, then the other: %s is said", async (end) => {
+    const two = [owner("Vân", { found: true, phones: 2 })];
+    show(inbox({ held: true, owners: two }));
+    search("van");
+    find.mockResolvedValue(end);
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(lookupSentence(end));
+    expect(text()).not.toContain(INBOX_COPY.foundSilent);
   });
   it("an owner in conversation with two numbers: offered apart, only while someone unknown wrote", async () => {
     const two = [owner("Lan", { found: true, phones: 2 }), owner("Đông", { found: true })];
@@ -227,10 +276,116 @@ describe("«Tìm trên …»", () => {
   });
 });
 
+it("a search does not say nobody fits while everybody is still being asked for (row ZL-3)", () => {
+  const { rerender } = show(inbox({ owners: [], everyOwner: false }));
+  search("van");
+  expect(text()).toContain(INBOX_COPY.finding);
+  expect(text()).not.toContain(INBOX_COPY.noMatch);
+  rerender(<Listed view={inbox({ owners: [], everyOwner: true })} />);
+  expect(text()).toContain(INBOX_COPY.noMatch);
+});
+
+it("a search says it when everybody could not be read, beside whom it did find (row ZL-3)", async () => {
+  onRetry.mockClear();
+  const own = [owner("Vân")];
+  const { rerender } = show(inbox({ owners: [], everyOwner: "unread" }));
+  expect(text(), "said to somebody who looks for nobody").not.toContain(GRID_COPY.error.title);
+  search("van");
+  expect(text(), "searching without an end").not.toContain(INBOX_COPY.finding);
+  expect(text()).not.toContain(INBOX_COPY.noMatch);
+  expect(text()).toContain(GRID_COPY.error.title);
+  await press(GRID_COPY.retry);
+  expect(onRetry).toHaveBeenCalledOnce();
+  rerender(<Listed view={inbox({ owners: own, everyOwner: "unread" })} />);
+  expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+  expect(text(), "part of the answer passes for all of it").toContain(GRID_COPY.error.title);
+});
+
+describe("a colleague edits the numbers of an owner who was looked up", () => {
+  const OLD = "what an old number came to stands under a new one";
+  const notFound = lookupSentence("not-found")!;
+
+  it("the second number of somebody found already: the answer about the old one goes", async () => {
+    find.mockResolvedValue("not-found");
+    const two = (version: number) =>
+      inbox({ held: true, owners: [owner("Vân", { found: true, phones: 2, version })] });
+    const { rerender } = show(two(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(notFound);
+    rerender(<Listed view={two(1)} />);
+    expect(text(), "gone though nobody edited anything").toContain(notFound);
+    rerender(<Listed view={two(2)} />);
+    expect(text(), OLD).not.toContain(notFound);
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+  });
+
+  it("while they were in no list, the search being empty: found by name again, nothing is said of the old number", async () => {
+    find.mockResolvedValue("not-found");
+    const all = (version: number) =>
+      inbox({ conversations: [], owners: [owner("Vân", { version })], everyOwner: true });
+    const { rerender } = show(all(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(notFound);
+    search("");
+    rerender(<Listed view={inbox({ conversations: [], owners: [], everyOwner: false })} />);
+    rerender(<Listed view={all(2)} />);
+    search("vân");
+    expect(text(), OLD).not.toContain(notFound);
+  });
+
+  it("during the lookup: its answer is about a number that is no longer there", async () => {
+    let end = (_: Lookup) => {};
+    find.mockReturnValue(new Promise<Lookup>((done) => (end = done)));
+    const one = (version: number) =>
+      inbox({ conversations: [], owners: [owner("Vân", { version })] });
+    const { rerender } = show(one(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    rerender(<Listed view={one(2)} />);
+    expect(text(), "a lookup under way is not shown").toContain(INBOX_COPY.finding);
+    await act(async () => end("not-found"));
+    expect(text(), OLD).not.toContain(notFound);
+  });
+});
+
+// Nobody edited the owner, so the mark of their numbers stays: our server says that nobody was looked up on this account.
+it("the brokerage connects another account: what a lookup on the one before came to is not said of this one", async () => {
+  find.mockResolvedValue("not-found");
+  const nothing = { relation: "unknown", missed: false, talked: false } as const;
+  const on = (known: "never" | "not-found") =>
+    inbox({ conversations: [], owners: [owner("Vân", { relation: { known, ...nothing } })] });
+  const { rerender } = show(on("never"));
+  search("vân");
+  await press(INBOX_COPY.find);
+  rerender(<Listed view={on("not-found")} />);
+  expect(text(), "gone though the account is the same").toContain(lookupSentence("not-found")!);
+  rerender(<Listed view={on("never")} />);
+  expect(text(), "the answer of another account stands").not.toContain(
+    lookupSentence("not-found")!,
+  );
+  expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+});
+
 describe("above the list", () => {
   it("messages from someone not recognised, also when the list is empty", () => {
     show(inbox({ held: true, conversations: [] }));
     expect(text()).toContain(INBOX_COPY.held);
+  });
+  it("messages from someone not recognised, also for a list agent who keeps no unit", () => {
+    show(inbox({ held: true, conversations: [], owners: [] }));
+    expect(text()).toContain(INBOX_COPY.held);
+  });
+  it("messages from someone not recognised, to whoever looks everybody up and keeps no unit (row ZL-3)", () => {
+    const own = inbox({ held: true, owners: [], everyOwner: false });
+    show(own, "unassigned");
+    expect(text()).toContain(INBOX_COPY.held);
+    cleanup();
+    // A company admin reads every conversation and looks nobody up.
+    const { everyOwner: _, ...admin } = own;
+    show(admin, "unassigned");
+    expect(text()).not.toContain(INBOX_COPY.held);
   });
   it("not while nobody can be looked up", () => {
     show(inbox({ held: true, channel: { state: "lost", since: NOW.toISOString() } }));

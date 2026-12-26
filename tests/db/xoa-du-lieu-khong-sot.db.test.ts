@@ -721,11 +721,15 @@ const SCAN_TABLES: readonly string[] = [
   // Only a company, a project, a phân khu, a kind, a price unit and a time (row NT-D, migration 066): no name, number or
   // text of a person, so the scan reads it and erasing a contact has nothing to remove here.
   "public.company_work_areas",
+  // Row ZL-3 (migration 074): for whom and when a number was typed. Erasing a contact removes its rows by the trigger of 074.
+  "public.contact_numbers",
   "public.contact_phone_reveals",
   "public.contacts",
   // The conversations with owners, what was written in them and the tasks for the messaging service (row ZL-2): erasing a
   // contact removes every row of theirs, by the trigger of migration 072, so the scan must find nothing left here.
   "public.conversation_entries",
+  // Only who of the company has a conversation open and when (row ZL-3); it goes with the conversation.
+  "public.conversation_viewers",
   "public.conversations",
   // Only a company, a day and a count of AI calls: no name, number or text of a person, so the scan reads it and erasing
   // a contact has nothing to remove here (migration 052).
@@ -743,7 +747,12 @@ const SCAN_TABLES: readonly string[] = [
   // message says (row ZL-1, migration 064), so the scan reads them and erasing a contact has nothing to remove here.
   "public.messaging_channel_codes",
   "public.messaging_channels",
+  // What the brokerage last knew of an owner on Zalo (row ZL-4, migration 073): no name, number or Zalo id. Erasing a contact
+  // removes its rows, by the key to the conversation and by the trigger.
+  "public.messaging_relations",
   "public.messaging_tasks",
+  // Only ids, the account and two times: which conversation a number was found to be (row ZL-3); it goes with the conversation.
+  "public.number_lookups",
   "public.owner_calls",
   "public.owner_floor_prices",
   "public.owner_phone_reveals",
@@ -845,7 +854,9 @@ describe("dấu không mang dữ liệu", () => {
   it("before the erase the scan finds the names and the nine-digit tails; after, nowhere", async () => {
     const s = await scene();
     // The positive control, pinned: L and M by name; 011 in L, R1, R4; 012 in L, R2, R5m; 001011 in M, R3.
+    // Whose each number is (row ZL-3) follows the living contacts: this scene writes M and R5m already merged, so they have no row.
     expect(await scanFor()).toEqual({
+      "public.contact_numbers": { "900000011": 3, "900000012": 2, "900001011": 1 },
       "public.contacts": {
         "[Tên] Chủ 01": 1,
         "[Tên] Chủ 02": 1,

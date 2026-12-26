@@ -54,6 +54,24 @@ describe("contacts over HTTP", () => {
     expect(queries).toEqual([]);
   });
 
+  it("the list carries what the page reads beside it, on the same connection, and nothing when it reads none", async () => {
+    const get = () => new Request("http://x/api/v1/contacts");
+    const plain = (await (await handlers().list(get())).json()) as object;
+    expect(plain).not.toHaveProperty("beside");
+    const beside = vi.fn(async (db: DbClient) => (db === client ? { a: 1 } : null));
+    expect(await (await handlers().list(get(), beside)).json()).toEqual({
+      ...plain,
+      beside: { a: 1 },
+    });
+    expect(await (await handlers().list(get(), async () => null)).json()).toEqual({
+      ...plain,
+      beside: null,
+    });
+    const refused = vi.fn();
+    await handlers(true).list(get(), refused);
+    expect(refused).not.toHaveBeenCalled();
+  });
+
   it("thêm: an unknown field or a missing one → 400 bad-request before any query", async () => {
     expect((await handlers().create(post({ fullName: "[Tên]", phones: [] }))).status).toBe(400);
     expect(
@@ -274,7 +292,8 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function world(rules: Rule[], scope: "own" | "company" = "own") {
+/** `ends`: the end of a transaction, once everything in it was asked; what it throws is thrown by the database there. */
+function world(rules: Rule[], scope: "own" | "company" = "own", ends: () => void = () => {}) {
   const seen: { text: string; params: unknown[] }[] = [];
   const db: DbClient = {
     query: async (text: string, params: unknown[] = []) => {
@@ -309,7 +328,11 @@ function world(rules: Rule[], scope: "own" | "company" = "own") {
   const h = createContactsHandlers({
     door: async () =>
       ({ pool: {}, ctx: { userId: P, companyId: A }, scope }) as unknown as OpenedDoor,
-    withCompany: async (_pool, _ctx, fn) => fn(db),
+    withCompany: async (_pool, _ctx, fn) => {
+      const result = await fn(db);
+      ends();
+      return result;
+    },
   });
   return { h, seen, writes: () => seen.filter((s) => /^(insert|update|delete)/.test(s.text)) };
 }
@@ -683,15 +706,21 @@ describe("contacts over HTTP, the due rows of an erase", () => {
     since = "2026-12-10",
     extra: Rule[] = [],
   ) {
+    // Who is due, earliest first, as the database orders them; past `rows`, ids alone make up the count.
+    const names = [...rows.map((r) => r["id"]), ...Array(Math.max(0, count - rows.length))];
+    const everyone = names.map((id, i) => ({
+      id: id ?? `77777777-7777-4777-8777-${String(i).padStart(12, "0")}`,
+      due: i === 0 ? since : (rows[i]?.["erase_due_on"] ?? since),
+    }));
     return world(
       [
         ...extra,
         [/app\.allowed\('eraseContactPersonalData'\)/, () => ({ rows: [{ erase: cell }] })],
         [
-          /c\.erase_due_on is not null order by c\.erase_due_on, c\.removed_at desc, c\.id limit 50/,
-          () => ({ rows }),
+          /c\.erase_due_on is not null[^;]*order by min\(up\.due\), c\.removed_at desc, up\.id$/,
+          () => ({ rows: everyone }),
         ],
-        [/count\(\*\)::int as n/, () => ({ rows: [{ n: count, since: count ? since : null }] })],
+        [/where c\.id = any \(\$1::uuid\[\]\)$/, () => ({ rows })],
       ],
       cell === "company" ? "company" : "own",
     );
@@ -728,6 +757,78 @@ describe("contacts over HTTP, the due rows of an erase", () => {
         .due,
       "no due row, no due field",
     ).toBeUndefined();
+  });
+
+  /** An erase whose transaction ends with `code`, `times` times, and then goes through. */
+  async function sentBack(times: number, code: string) {
+    let ended = 0;
+    const w = world(
+      [
+        [/app\.allowed\('eraseContactPersonalData'\)/, () => ({ rows: [{ erase: "company" }] })],
+        [/app\.mark_same_number_for_erase/, () => ({ rows: [{ id: R4 }] })],
+        [/app\.erase_contact/, () => ({ rows: [{ code: "ok", version: 4 }] })],
+      ],
+      "company",
+      () => {
+        if (++ended <= times) throw Object.assign(new Error("x"), { code });
+      },
+    );
+    const res = await w.h.erase(eraseReq({ version: 3, requestedOn: "2026-12-13" }), L);
+    const asked = (what: RegExp) => w.seen.filter((q) => what.test(q.text)).length;
+    return {
+      status: res.status,
+      body: await res.json(),
+      ended,
+      turns: asked(/pg_advisory_xact_lock/),
+      marks: asked(/app\.mark_same_number_for_erase/),
+      erases: asked(/app\.erase_contact/),
+    };
+  }
+  it("row ZL-4: sent back whole when it ends, the erase is tried again from the start, marks and all", async () => {
+    for (const times of [1, 2])
+      expect(await sentBack(times, "40001"), "one press, one erase").toEqual({
+        status: 200,
+        body: { version: 4 },
+        ...{ ended: times + 1, turns: times + 1, marks: times + 1, erases: times + 1 },
+      });
+  });
+  it("row ZL-4: sent back three times, it says not erased, never that somebody saved the contact", async () => {
+    expect(await sentBack(9, "40001")).toMatchObject({
+      status: 409,
+      body: { error: "not-erased" },
+      ended: 3,
+    });
+  });
+  it("row ZL-4: any other end is not tried again", async () => {
+    expect(await sentBack(9, "40P01")).toMatchObject({ status: 500, ended: 1 });
+    expect(await sentBack(9, "42501")).toMatchObject({ status: 403, ended: 1 });
+  });
+
+  it("row ZL-4: a due contact in use says so; a removed one does not; the list itself never carries its day", async () => {
+    const w = dueWorld("company", [
+      { ...due(R4, "2026-12-10"), in_use: true },
+      { ...due(R1, "2026-12-12"), in_use: false },
+    ]);
+    const list = (await (
+      await w.h.list(new Request("http://x/api/v1/contacts"))
+    ).json()) as ContactList;
+    expect(list.due?.rows.map((r) => [r.id, r.inUse])).toEqual([
+      [R4, true],
+      [R1, undefined],
+    ]);
+    expect(list.due?.rows[0]).toMatchObject({ eraseDueOn: "2026-12-10" });
+    // In the list itself, which the agent in charge reads too, the contact in use carries no day.
+    const agent = world([
+      [
+        /where c\.removed_at is null order by/,
+        () => ({ rows: [row(R4, { erase_due_on: "2026-12-10", in_use: true })] }),
+      ],
+    ]);
+    const own = (await (
+      await agent.h.list(new Request("http://x/api/v1/contacts"))
+    ).json()) as ContactList;
+    expect(own.contacts.map((c) => c.id)).toEqual([R4]);
+    expect(own.contacts[0]).not.toHaveProperty("eraseDueOn");
   });
 
   it("ai thấy dòng đến hạn: without the company erase cell the due query is never asked and no due field", async () => {
@@ -778,6 +879,29 @@ describe("contacts over HTTP, the due rows of an erase", () => {
     expect(
       await (await all.h.erase(eraseReq({ version: 3, requestedOn: "2026-12-13" }), L)).json(),
     ).toMatchObject({ version: 4, left: [{ id: R1 }], more: true });
+  });
+
+  it("row ZL-4: the answer says who waits from another request, and those this erase marked come first", async () => {
+    const early = Array.from({ length: 50 }, (_, i) =>
+      due(`66666666-6666-4666-8666-${String(i).padStart(12, "0")}`, "2026-12-10"),
+    );
+    const w = dueWorld("company", [...early, due(R1, "2026-12-13")], 51, "2026-12-10", [
+      [/app\.mark_same_number_for_erase/, () => ({ rows: [{ id: R1 }] })],
+      answering("ok", 4),
+    ]);
+    const res = await w.h.erase(eraseReq({ version: 3, requestedOn: "2026-12-13" }), L);
+    const body = (await res.json()) as { left: { id: string }[]; others: string[]; more: boolean };
+    expect(body.left[0]!.id).toBe(R1);
+    expect(body.left).toHaveLength(50);
+    expect(body.others).toEqual(early.slice(0, 49).map((r) => r["id"]));
+    expect(body.more).toBe(true);
+    const all = dueWorld("company", [due(R1, "2026-12-13")], 1, "2026-12-13", [
+      [/app\.mark_same_number_for_erase/, () => ({ rows: [{ id: R1 }] })],
+      answering("ok", 4),
+    ]);
+    expect(
+      await (await all.h.erase(eraseReq({ version: 3, requestedOn: "2026-12-13" }), L)).json(),
+    ).not.toHaveProperty("others");
   });
 
   it("trùng ba số cuối: mark_same_number_for_erase runs before app.erase_contact, inside savepoint erase_marks", async () => {

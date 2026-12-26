@@ -7,21 +7,19 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
 import type { NotDone } from "../../service-protocol";
 import { useDrafts, type Drafts, type Pane } from "./drafts";
-import { ANOTHER_OWNER } from "../../tab-owner";
-import { ask, type Answer, type Problem } from "./inbox-api";
+import type { Answer, Problem } from "./inbox-api";
+import { askFor, ended, settle, type Ask } from "./press";
 
 const TALK_MS = 3_000;
 const LIST_MS = 15_000;
-const TASK_MS = 1_000;
-/** A little longer than a task can last. */
-const TASK_TRIES = 90;
-const REPEATS = 2;
 
 export type Done = { ok: true } | { ok: false; why: Problem | "not-found" | "conflict" | string };
 export type Lookup =
   | "found"
   | "not-found"
   | "attached"
+  /** Somebody unknown who wrote before, while the owner has a person already: a call comes first (row ZL-3). */
+  | "held"
   | "refused"
   | "offline"
   | "waited"
@@ -30,11 +28,8 @@ export type Lookup =
   | "signed-out"
   | "forbidden"
   | "error";
-/** The words may be stored though the press did not end well; signing in again loads the page, and the id goes with it. */
-const UNSURE = new Set<string | undefined>(["offline", "error", "signed-out-unsure"]);
-export const nobodyKnows = (end: { ok: boolean; why?: string }) => !end.ok && UNSURE.has(end.why);
 /** Why a lookup found nobody the person can write to, as the task says it. */
-export type LookupReason = NotDone | "not-found" | "attached" | "number-changed";
+export type LookupReason = NotDone | "not-found" | "attached" | "held" | "number-changed";
 /** «unclear» is only for a lookup the chat app left without an answer; what failed otherwise is tried again. */
 const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
   refused: "refused",
@@ -43,6 +38,7 @@ const LOOKUP_ENDS: Record<LookupReason, Lookup> = {
   "not-allowed": "forbidden",
   "not-found": "not-found",
   attached: "attached",
+  held: "held",
   "wrong-account": "error",
   unsupported: "error",
   "number-changed": "error",
@@ -74,7 +70,6 @@ const NOTHING: Shown = {
 const WORST: Problem[] = ["forbidden", "signed-out", "offline", "error"];
 const worst = ({ list, talk }: Shown["problems"]) =>
   WORST.find((problem) => problem === list || problem === talk) ?? null;
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const lastSeq = (view: ConversationView | null) => view?.entries.at(-1)?.seq ?? 0;
 
 /** The newest page over what was read before it; entries only ever grow by their place. */
@@ -86,10 +81,28 @@ function joined(before: ConversationView | null, page: ConversationView): Conver
   return { ...page, entries: [...older, ...page.entries], more: before!.more };
 }
 
+/** Somebody unknown stands at no contact: their conversation has only its own address. */
+function talkPath(contact: string | null, id: string | null, more: Record<string, string> = {}) {
+  const asked = new URLSearchParams({ ...(contact && id && { conversation: id }), ...more });
+  const query = asked.size > 0 ? `?${asked}` : "";
+  return `${contact ? `/inbox/${contact}` : `/conversations/${id}`}${query}`;
+}
+
 class InboxFeed {
-  constructor(private readonly drafts: Drafts) {}
   /** The session is another person's now, or another company's: this tab asks nothing more. */
   private left = false;
+  /** Also what the blocks of the conversation ask with. */
+  readonly ask: Ask;
+  constructor(private readonly drafts: Drafts) {
+    this.ask = askFor(drafts, () => {
+      this.left = true;
+      this.live = false;
+      this.stopTimers();
+      this.tooLate();
+      this.read.clear();
+      this.show({ ...NOTHING, contact: this.contact });
+    });
+  }
   private shown = NOTHING;
   private listeners = new Set<() => void>();
   private contact: string | null = null;
@@ -107,6 +120,7 @@ class InboxFeed {
   private timers: { list?: ReturnType<typeof setTimeout>; talk?: ReturnType<typeof setTimeout> } =
     {};
   private live = false;
+  private searching = false;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -133,21 +147,6 @@ class InboxFeed {
       this.live = false;
       this.stopTimers();
     };
-  }
-  private async ask<T>(path: string, method?: string, body?: object): Promise<Answer<T>> {
-    const answer = await ask<T>(this.drafts.owner, path, method, body);
-    if (!answer.ok && answer.rule === ANOTHER_OWNER && !this.left) {
-      this.left = true;
-      this.live = false;
-      this.stopTimers();
-      this.tooLate();
-      this.read.clear();
-      this.drafts.clear();
-      this.show({ ...NOTHING, contact: this.contact });
-      // Everything on this page was drawn for the person before.
-      location.reload();
-    }
-    return answer;
   }
   private stopTimers() {
     clearTimeout(this.timers.list);
@@ -204,21 +203,35 @@ class InboxFeed {
       );
   }
 
-  private readList = () =>
-    this.turn<InboxView>("list", LIST_MS, "/inbox", (answer) => {
+  /** A search goes over everybody this person may look up, who are too many to be sent every time the list is read (row ZL-3). */
+  search = (on: boolean) => {
+    this.searching = on;
+    const every = this.shown.inbox?.everyOwner;
+    if (on && (every === false || every === "unread")) void this.readList();
+  };
+  /** How the owner of a conversation without a message stands comes with the list too. */
+  private get wantsEverybody() {
+    return this.searching || this.shown.conversation?.entries.length === 0;
+  }
+  private readList = () => {
+    const everybody = this.wantsEverybody && this.shown.inbox?.everyOwner !== undefined;
+    const path = everybody ? "/inbox?owners=all" : "/inbox";
+    return this.turn<InboxView>("list", LIST_MS, path, (answer) => {
       if (!answer.ok) return this.fail("list", answer.why);
       const listed = new Set(answer.body.conversations.map((row) => row.id));
       // A conversation that left the list while another was open is not shown again on the way back to it.
       for (const [key, view] of this.read)
         if (key !== this.key && !listed.has(view.id)) this.read.delete(key);
       this.show({ inbox: answer.body, ...this.told("list", null) });
+      if (!everybody && this.wantsEverybody && answer.body.everyOwner === false)
+        void this.readList();
     });
+  };
 
   private async readTalk() {
     const { contact, pinned, key } = this;
-    if (!contact) return;
-    const path = `/inbox/${contact}${pinned ? `?conversation=${encodeURIComponent(pinned)}` : ""}`;
-    await this.turn<ConversationView>("talk", TALK_MS, path, (answer) => {
+    if (!contact && !pinned) return;
+    await this.turn<ConversationView>("talk", TALK_MS, talkPath(contact, pinned), (answer) => {
       if (answer.ok) {
         // Asked before one was open, answered after: about another conversation than the one on the screen.
         if (this.pinned && answer.body.id !== this.pinned) return;
@@ -229,7 +242,8 @@ class InboxFeed {
         this.read.set(key, next);
         this.show({ conversation: next, missing: false, gone: false, ...this.told("talk", null) });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
-        if (before && moved) void this.readList();
+        const isUnknown = this.wantsEverybody && this.shown.inbox?.everyOwner === false;
+        if (before ? moved : isUnknown) void this.readList();
       } else if (answer.why === "not-found") {
         const { inbox, conversation } = this.shown;
         const gone = this.shown.gone || conversation !== null;
@@ -288,7 +302,7 @@ class InboxFeed {
     const first = conversation?.entries[0];
     if (!conversation || !first) return;
     const answer = await this.ask<ConversationView>(
-      `/inbox/${conversation.contactId}?conversation=${conversation.id}&before=${first.seq}`,
+      talkPath(conversation.contactId, conversation.id, { before: String(first.seq) }),
     );
     if (!answer.ok) return this.fail("talk", answer.why);
     const now = this.read.get(key);
@@ -310,34 +324,14 @@ class InboxFeed {
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
     const press = drafts.press(talk.id, pane, text, instead);
-    const requestId = press.id;
     const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
-    let answer = await this.ask<EntryView>(path, "POST", { requestId, text });
-    const lost = press.again || nobodyKnows(answer);
-    for (let n = 1; n <= REPEATS && !answer.ok && answer.why === "offline"; n += 1) {
-      await wait(1_000);
-      answer = await this.ask<EntryView>(path, "POST", { requestId, text });
-    }
+    const answer = await settle(press, () =>
+      this.ask<EntryView>(path, "POST", { requestId: press.id, text }),
+    );
     if (!answer.ok) {
       void this.refresh();
-      // The server looks for the id before it looks for a reason: with a reason, the message is not stored.
-      if (!answer.rule && lost) {
-        // Stored or not, nobody can tell: the same text sent again must stay the same message.
-        press.lost();
-        return {
-          ok: false,
-          why:
-            answer.why === "signed-out"
-              ? "signed-out-unsure"
-              : answer.why === "offline"
-                ? "offline"
-                : "error",
-        };
-      }
-      press.over();
-      return { ok: false, why: answer.rule ?? answer.why };
+      return answer;
     }
-    press.over();
     this.tooLate();
     const written = answer.body;
     const now = this.read.get(key);
@@ -365,40 +359,44 @@ class InboxFeed {
   reopen = () => this.mark("open");
 
   /** Looks one number up, by its place among the owner's numbers, and waits for how it ends. */
-  find = async (contactId: string, phone: number): Promise<Lookup> => {
-    const body = { requestId: crypto.randomUUID(), contactId, phone };
+  find = (contactId: string, phone: number) => this.lookUp({ contactId, phone });
+  /** The number this conversation still has to be checked by. */
+  findHere = (conversationId: string) => this.lookUp({ conversationId });
+  private async lookUp(
+    what: { contactId: string; phone: number } | { conversationId: string },
+  ): Promise<Lookup> {
+    const body = { requestId: crypto.randomUUID(), ...what };
     const placed = await this.ask<{ taskId?: string; found?: true }>("/find", "POST", body);
     if (!placed.ok) {
       if (placed.rule === "day-full") void this.readList();
       if (placed.rule === "day-full") return "day-full";
+      // Somebody else looked it up meanwhile: the conversation, read again, says what came of it.
+      if (placed.rule === "nothing-to-look-up") {
+        void this.readTalk();
+        return "found";
+      }
       if (placed.why === "signed-out") this.fail("list", placed.why);
       // Not one's owner any more, or not one's role: the doors say which.
       if (placed.why === "forbidden") void this.refresh();
       // «offline» of a lookup is the brokerage's connection; this one is the person's own.
       return placed.why === "signed-out" || placed.why === "forbidden" ? placed.why : "error";
     }
-    const end = placed.body.taskId ? await this.ended(placed.body.taskId) : "found";
+    const { taskId } = placed.body;
+    const end = taskId ? await this.lookupOf(taskId) : "found";
     void this.refresh();
     return end;
-  };
-  private async ended(taskId: string): Promise<Lookup> {
-    let heard = false;
-    for (let n = 0; n < TASK_TRIES; n += 1) {
-      const answer = await this.ask<{ state: string; why?: string }>(`/tasks/${taskId}`);
-      heard = answer.ok;
-      if (answer.ok && answer.body.state !== "going") {
-        const { state, why } = answer.body;
-        if (why) return endOf(why);
-        return state === "done" ? "found" : state === "unclear" ? "unclear" : "error";
-      }
-      if (!answer.ok && answer.why !== "offline" && answer.why !== "error") {
-        if (answer.why !== "signed-out") return "error";
-        this.fail("list", answer.why);
-        return "signed-out";
-      }
-      await wait(TASK_MS);
+  }
+  private async lookupOf(taskId: string): Promise<Lookup> {
+    const end = await ended<{ state: string; why?: string }>(this.ask, `/tasks/${taskId}`);
+    if (end === "signed-out") {
+      this.fail("list", end);
+      return end;
     }
-    return heard ? "unclear" : "error";
+    if (!end) return "error";
+    const { state, why } = end;
+    if (why) return endOf(why);
+    if (state === "done") return "found";
+    return state === "not-done" ? "error" : "unclear";
   }
 }
 
@@ -413,12 +411,15 @@ export function useInbox(contactId: string | null, conversationId: string | null
   const stale =
     shown.conversation !== null &&
     (shown.contact !== contactId ||
+      (contactId === null && conversationId === null) ||
       (conversationId !== null && shown.conversation.id !== conversationId));
   return {
     ...shown,
     problem: worst(shown.problems),
     conversation: stale ? null : shown.conversation,
+    ask: feed.ask,
     refresh: feed.refresh,
+    search: feed.search,
     older: feed.older,
     send: (text: string) => feed.write("reply", text),
     resend: (entryId: string, text: string) => feed.write("reply", text, entryId),
@@ -426,5 +427,6 @@ export function useInbox(contactId: string | null, conversationId: string | null
     finish: feed.finish,
     reopen: feed.reopen,
     find: feed.find,
+    findHere: feed.findHere,
   };
 }

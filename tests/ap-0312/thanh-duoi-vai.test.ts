@@ -2,7 +2,8 @@
 // computed from the App Shell's real entry list and the permission table's real rule. The wanted names are written by
 // hand from Gate 1 Hỏi-1 (Hôm nay, Bảng hàng, Đã gửi when the role opens them; the company's admin screens and the
 // import screen stay in the sheet), never derived from the same function they check. Row 16a (chep-cho-khach Hỏi-3) took
-// «Đã gửi» out of the menu until row ZL-8, so no role has it in the bar any more. Row ZL-2 adds «Hộp thư» for the list agent.
+// «Đã gửi» out of the menu until row ZL-8, so no role has it in the bar any more. Row ZL-2 adds «Hộp thư» for the list agent, row ZL-3
+// for the team lead and the company admin.
 import { describe, expect, it } from "vitest";
 
 import { NAV } from "../../src/app/(app)/nav";
@@ -24,12 +25,12 @@ const ONLY_INVENTORY: NavItem[] = NAV.map((i) =>
 );
 
 const MATRIX: { roles: Role[]; wanted: string[]; items?: NavItem[]; name?: string }[] = [
-  // Row ZL-2 (AC-10): the inbox is the list agent's alone, third in the bar.
+  // Row ZL-2 (AC-10): the inbox is third in the bar, for the list agent; row ZL-3 (AC-1): for the team lead and the company admin too.
   { roles: ["ListAgent"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   { roles: ["BuyerAgent"], wanted: ["Hôm nay", "Bảng hàng"] },
-  { roles: ["TeamLead"], wanted: ["Hôm nay", "Bảng hàng"] },
+  { roles: ["TeamLead"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   // Row 16 d-74: Đã gửi needs listShareLinks; the company admin, and a person with no role, hold none.
-  { roles: ["CompanyAdmin"], wanted: ["Hôm nay", "Bảng hàng"] },
+  { roles: ["CompanyAdmin"], wanted: ["Hôm nay", "Bảng hàng", "Hộp thư"] },
   { roles: [], wanted: ["Hôm nay", "Bảng hàng"] },
   { roles: ["BuyerAgent"], wanted: ["Bảng hàng"], items: ONLY_INVENTORY, name: "Bảng hàng only" },
 ];

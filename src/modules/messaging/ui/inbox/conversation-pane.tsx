@@ -7,11 +7,15 @@ import {
   CheckIcon,
   LockIcon,
   PanelRightIcon,
+  PhoneIcon,
   RotateCcwIcon,
   UnplugIcon,
+  UserXIcon,
 } from "lucide-react";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { cn } from "cn";
 
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -24,9 +28,17 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
 } from "@/components/ui/message-scroller";
-import { formatMoney, statusLabel } from "@/lib/format";
+import { formatMoney, formatTime, statusLabel } from "@/lib/format";
 
-import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import {
+  endsWithLookup,
+  type ConversationView,
+  type EntryView,
+  type InboxView,
+} from "../../conversation";
+import { hasKeeper } from "../../places";
+import { ASSIGN_COPY, assignedLine, claimLine, personName } from "./assign-copy";
+import { PERSON_COPY } from "../person/copy";
 import {
   blockSentence,
   dayName,
@@ -35,25 +47,39 @@ import {
   talkWith,
   unitsLine,
   unsureSentence,
+  whoWrites,
+  wroteMeanwhile,
 } from "./copy";
 import { Entry } from "./entry";
 import { Face } from "./face";
+import { InChargeBox } from "./in-charge";
+import { confirmedLine, lockSentence, STILL_THEM } from "./lock-copy";
+import { InviteFoot, useInviting } from "./invite";
+import { LeftWords } from "./left-words";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
-import { nobodyKnows, type Done } from "./use-inbox";
+import { nobodyKnows, type Ask } from "./press";
+import type { Done } from "./use-inbox";
+import { SenderStrip } from "./sender-strip";
+import { Unlock } from "./unlock";
+import { AlsoHere } from "./viewers";
 import { WriteBox } from "./write-box";
 
 export type TalkActions = {
+  /** For the calls that a block of the conversation makes itself. */
+  ask: Ask;
   send: (text: string) => Promise<Done>;
   resend: (entryId: string, text: string) => Promise<Done>;
   saveNote: (text: string) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
   older: () => Promise<void>;
+  refresh: () => Promise<void>;
 };
 
 /** Mounted once per conversation: its `key` is the conversation. */
 export function ConversationPane({
+  me,
   view,
   inbox,
   now,
@@ -63,6 +89,7 @@ export function ConversationPane({
   unitsOpen,
   onUnits,
 }: {
+  me: string;
   view: ConversationView;
   inbox: InboxView | null;
   now: Date;
@@ -73,35 +100,57 @@ export function ConversationPane({
   unitsOpen: boolean;
   onUnits: (open: boolean) => void;
 }) {
+  const kept = hasKeeper(view) && !view.sender;
+  const name = personName(view);
+  const claim = claimLine(view.sender);
+  // The view stops offering a lookup once a number was looked up; it offers one again when there is another number, whoever wrote it.
+  const { outdated } = lookups;
+  const asksAgain = view.sender?.find === true || view.lock?.find !== undefined;
+  useEffect(() => {
+    if (asksAgain) outdated(view.id);
+  }, [asksAgain, outdated, view.id]);
   return (
     <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-      <header className="flex items-center gap-2 border-b px-3 py-2">
+      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 md:flex-nowrap">
         <BackButton onBack={onBack} />
         <Face name={view.name} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate text-sm font-medium" title={view.name}>
-            {view.name}
+          {/* What is said of the number of somebody unknown is never cut off. */}
+          <h2 className={cn("text-sm font-medium", !claim && "truncate")} title={name}>
+            {[name, claim].filter(Boolean).join(" · ")}
           </h2>
-          <p className="truncate text-xs text-muted-foreground tabular-nums">
-            {unitsLine(view.units)}
+          <p className="truncate text-xs text-muted-foreground tabular-nums empty:hidden">
+            {kept || view.units.length > 0 ? unitsLine(view.units) : null}
           </p>
         </div>
-        <MarkButton view={view} actions={actions} />
-        <span className="hidden xl:block">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={unitsOpen ? INBOX_COPY.closeUnits : INBOX_COPY.openUnits}
-            aria-expanded={unitsOpen}
-            onClick={() => onUnits(!unitsOpen)}
-          >
-            <PanelRightIcon aria-hidden />
-          </Button>
+        {/* A line of its own on a phone, where the name and two buttons leave no room beside them. */}
+        <span className="order-last flex w-full min-w-0 md:order-none md:w-auto md:max-w-1/2">
+          <InChargeBox talk={view} ask={actions.ask} onChanged={actions.refresh} />
         </span>
+        <MarkButton view={view} actions={actions} />
+        {view.sender ? null : (
+          <span className="hidden xl:block">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={unitsOpen ? INBOX_COPY.closeUnits : INBOX_COPY.openUnits}
+              aria-expanded={unitsOpen}
+              onClick={() => onUnits(!unitsOpen)}
+            >
+              <PanelRightIcon aria-hidden />
+            </Button>
+          </span>
+        )}
       </header>
       <div className={unitsOpen ? "xl:hidden" : undefined}>
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
+      <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
+      {view.sender || kept ? null : (
+        <div className="border-b px-3 py-2">
+          <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
+        </div>
+      )}
       <Said view={view} now={now} actions={actions} />
       <Foot view={view} inbox={inbox} now={now} actions={actions} lookups={lookups} />
     </MessageScrollerProvider>
@@ -130,7 +179,7 @@ function MarkButton({ view, actions }: { view: ConversationView; actions: TalkAc
     pressed.current = false;
     if (end.ok) return;
     notifyResult({
-      message: end.why === "conflict" ? INBOX_COPY.wroteMeanwhile : INBOX_COPY.notMarked,
+      message: end.why === "conflict" ? wroteMeanwhile(whoWrites(view)) : INBOX_COPY.notMarked,
     });
   };
   return (
@@ -166,8 +215,25 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
+  // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
+  const own = useOwnPress(
+    [view.block, ...view.entries.map((e) => `${e.id} ${e.kind === "out" && e.delivery}`)].join(
+      "\n",
+    ),
+  );
+  // So it does as a line comes or goes under the list («… cũng đang mở cuộc trò chuyện này»): the list is lower, and moves up.
+  const box = useRef<HTMLDivElement>(null);
+  const { shown } = own;
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(() => shown());
+    sizes.observe(box.current);
+    return () => sizes.disconnect();
+  }, [shown]);
   const resend = async (entry: EntryView, text: string) => {
+    own.shown();
     const end = await actions.resend(entry.id, text);
+    own.shown();
     if (end.ok) return;
     notifyResult({
       message: nobodyKnows(end)
@@ -175,13 +241,14 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
         : INBOX_COPY.notResent,
     });
   };
+  const { here } = useInviting(view);
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
-    <div className="min-h-0 flex-1 bg-muted">
+    <div ref={box} className="min-h-0 flex-1 bg-muted">
       <MessageScroller>
-        <MessageScrollerViewport aria-label={talkWith(view.name)}>
+        <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">
             {view.more ? <Older onPress={actions.older} /> : null}
             {view.entries.map((entry, n) => (
@@ -192,18 +259,31 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                   </MessageScrollerItem>
                 ) : null}
                 <MessageScrollerItem messageId={entry.id}>
-                  <div className="px-3">
-                    <Entry
-                      entry={entry}
-                      locked={view.block !== null}
-                      resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
-                      onResend={(text) => resend(entry, text)}
-                    />
-                  </div>
+                  {entry.kind === "assign" ? (
+                    <Centred>
+                      {assignedLine(entry.author, entry.to)} · {formatTime(entry.at)}
+                    </Centred>
+                  ) : entry.kind === "confirm" ? (
+                    <Centred>
+                      {confirmedLine(entry.author)} · {formatTime(entry.at)}
+                    </Centred>
+                  ) : (
+                    <div className="px-3">
+                      <Entry
+                        entry={entry}
+                        who={whoWrites(view)}
+                        locked={view.block !== null}
+                        resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
+                        own={own.guard}
+                        onResend={(text) => resend(entry, text)}
+                      />
+                    </div>
+                  )}
                 </MessageScrollerItem>
               </Fragment>
             ))}
             <div className="pb-3">
+              {here ? <Centred>{INBOX_COPY.willWrite}</Centred> : null}
               {view.waiting ? <Centred>{INBOX_COPY.answeredElsewhere}</Centred> : null}
             </div>
           </MessageScrollerContent>
@@ -255,12 +335,23 @@ function Foot({
 }) {
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
-  const stop = blockSentence(view.block, channel, now, view);
-  // A new lookup is what opens these two again.
-  const findable = view.block === "number-changed" || view.block === "old-account";
-  const phones = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
+  // The lock a dialog was opened for stands until that dialog is closed, whatever a colleague did meanwhile.
+  const [calling, setCalling] = useState<typeof view.lock>();
+  const lock = calling ?? view.lock;
+  const { here, greeting, left, unsure } = useInviting(view);
+  // The block of the owner says itself why nobody can be invited; a lookup opens the other two again.
+  const stop = lock
+    ? lockSentence(lock)
+    : here && !endsWithLookup(view.block)
+      ? null
+      : blockSentence(view.block, channel, now, view);
+  // There when a new lookup opens the conversation again and this person may make it; whoever may not reads whom to ask instead.
+  const findable = lock ? lock.find === "mine" : view.find !== undefined;
+  const phones = lock ? 1 : (view.find?.phones ?? 0);
+  const numbers = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
   const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
-  const search = lookups.of(view.contactId);
+  const search =
+    lock || !view.contactId ? lookups.of(view.id) : lookups.of(view.contactId, view.find?.version);
   const offered = findable && !noFind && phones > 0;
   /** The person's own words are the last ones: show them. */
   const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
@@ -277,7 +368,20 @@ function Foot({
             offered ? (
               <FindButton
                 search={search}
-                onFind={() => void lookups.lookUp(view.contactId, phones)}
+                onFind={() =>
+                  void (lock || !view.contactId || !view.find
+                    ? lookups.lookUpHere(view.id)
+                    : lookups.lookUp(view.contactId, phones, view.find.version))
+                }
+              />
+            ) : lock?.call === "mine" ? (
+              <Unlock
+                conversationId={view.id}
+                ask={actions.ask}
+                now={now}
+                offered={view.lock?.call === "mine"}
+                onOpen={(open) => setCalling(open ? view.lock : undefined)}
+                onChanged={() => void actions.refresh()}
               />
             ) : null
           }
@@ -299,13 +403,24 @@ function Foot({
           instead={phones === 0 ? INBOX_COPY.noPhone : undefined}
         />
       ) : null}
-      <WriteBox
-        conversationId={view.id}
-        name={view.name}
-        blocked={view.block !== null}
-        onSend={thenShow(actions.send)}
-        onNote={thenShow(actions.saveNote)}
+      {view.lateNumber ? <Notice icon={PhoneIcon}>{STILL_THEM}</Notice> : null}
+      <AlsoHere conversationId={view.id} ask={actions.ask} />
+      {here ? <InviteFoot view={view} phones={numbers} /> : null}
+      <LeftWords
+        name={PERSON_COPY.greeting}
+        why={unsure ? INBOX_COPY.leftUnsure : INBOX_COPY.leftWords}
+        text={left}
       />
+      {greeting ? null : (
+        <WriteBox
+          conversationId={view.id}
+          name={personName(view)}
+          who={whoWrites(view)}
+          blocked={view.block !== null}
+          onSend={thenShow(actions.send)}
+          onNote={thenShow(actions.saveNote)}
+        />
+      )}
     </div>
   );
 }

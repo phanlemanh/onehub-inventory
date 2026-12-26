@@ -45,9 +45,14 @@ import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
 import { createChannelHandlers } from "@/modules/messaging/channel-http";
+import { createAssignHandlers } from "@/modules/messaging/assign-http";
+import { createSenderHandlers } from "@/modules/messaging/sender-http";
+import { createUnlockHandlers } from "@/modules/messaging/unlock-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
+import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
+import { savingFromNow } from "./fee-seen";
 import {
   doorScope,
   dropWorld,
@@ -99,7 +104,11 @@ const ORIGIN = "http://127.0.0.1:3485";
 // disconnectMessagingChannel), 4 doors × 4 roles — 16.
 // Row ZL-2: the inbox (viewConversations and findOwnerOnZalo with two doors each, sendMessage, addInternalNote,
 // changeConversationStatus), 7 doors × 4 roles — 28.
-const API_CELLS = 316;
+// Row ZL-4: looking owners up and asking them to be friends (findOwnerOnZalo with five more doors, sendFriendInvitation),
+// 6 doors × 4 roles — 24.
+// Row ZL-3: assignConversation with two doors, who has a conversation open and one conversation by its own id
+// (viewConversations), saveSenderAsContact and unlockConversation with two doors each, 8 doors × 4 roles — 32.
+const API_CELLS = 372;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -136,10 +145,12 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   // Row 19: the fee schedule through the same door.
-  const fees = createFeeScheduleHandlers({
-    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
-    withCompany,
-  });
+  const fees = savingFromNow(
+    createFeeScheduleHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+    }),
+  );
   // Row 10: one listing changed through the same door; a listing that does not exist is answered after the door.
   const listings = createListingsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -248,6 +259,23 @@ async function apiWorld(suffix: string) {
   // Row ZL-2: the inbox, on a conversation and a task that do not exist. Refused answers 403; allowed answers 200 (the
   // list), 404, or 400 for an empty body after the door, so no message, note or task is written.
   const inbox = createInboxHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const people = createPeopleHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row ZL-3: who looks after a conversation, on one that does not exist, in the same way.
+  const assigning = createAssignHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const saving = createSenderHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  const unlocking = createUnlockHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
@@ -647,12 +675,41 @@ async function apiWorld(suffix: string) {
         return inbox.send(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
       case "POST /api/v1/messaging/conversations/[id]/notes":
         return inbox.note(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/[id]":
+        return inbox.read(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
       case "PATCH /api/v1/messaging/conversations/[id]":
         return inbox.mark(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
       case "POST /api/v1/messaging/find":
         return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
       case "GET /api/v1/messaging/tasks/[id]":
         return inbox.task(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/lookups/contact":
+        return people.lookContact(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "POST /api/v1/messaging/lookups/number":
+        return people.lookNumber(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/lookups/[task]":
+        return people.result(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/lookups/[task]":
+        return people.tie(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/invitations":
+        return people.invite(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "POST /api/v1/messaging/conversations/[id]/assignment":
+        return assigning.assign(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/assignees":
+        return assigning.assignees(req(`${messagingAt}/x`, "GET", undefined, cookie));
+      case "POST /api/v1/messaging/conversations/[id]/here":
+        return assigning.here(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/contact":
+        return saving.save(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "PATCH /api/v1/messaging/conversations/[id]/contact":
+        return saving.correct(req(`${messagingAt}/x`, "PATCH", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/conversations/[id]/unlock":
+        return unlocking.card(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/conversations/[id]/unlock":
+        return unlocking.confirm(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "GET /api/v1/messaging/relations/[contact]":
+        // No id at all: past the role, a contact that is not the caller's own answers 403 too.
+        return people.relation(req(`${messagingAt}/x`, "GET", undefined, cookie), "x");
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

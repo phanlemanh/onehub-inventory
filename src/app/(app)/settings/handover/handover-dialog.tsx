@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
 import { FieldMissing, FormDialog, type Missing } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ function PersonSelect({
   hint,
   people,
   value,
+  readOnly,
   onChange,
 }: {
   id: string;
@@ -43,6 +45,8 @@ function PersonSelect({
   hint?: string;
   people: readonly Recipient[];
   value: string | null;
+  /** While the handover is sent: whom the screen names is who receives. */
+  readOnly: boolean;
   onChange: (id: string) => void;
 }) {
   return (
@@ -50,6 +54,7 @@ function PersonSelect({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         value={value}
+        readOnly={readOnly}
         onValueChange={(v) => v && onChange(String(v))}
         items={people.map((p) => ({ value: p.userId, label: p.name }))}
       >
@@ -107,6 +112,9 @@ export function HandoverDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refused, setRefused] = useState(false);
+  // Left while the rows are handed over: a box opened meanwhile takes nothing until the answer, which is about the very
+  // same rows; what was not done is told, not written in that box (row NQ-B).
+  const openings = useOpenings();
   const agents = recipients.filter((r) => r.listAgent);
   const name = (pid: string | null) => recipients.find((r) => r.userId === pid)?.name ?? "…";
   const listingsField = `${id}-listings`;
@@ -127,6 +135,12 @@ export function HandoverDialog({
 
   async function submit() {
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: string) => {
+      if (still()) setError(why);
+      else
+        notifyResult({ message: `${row.name}: ${why === COPY.failed ? COPY.failedLater : why}` });
+    };
     try {
       const res = await fetch(HANDOVERS_BASE_PATH, {
         method: "POST",
@@ -138,11 +152,11 @@ export function HandoverDialog({
         notifyResult({ message: COPY.done(row.name) });
         onDone();
       } else if (res.status === 403) {
-        setRefused(true);
-        setError(FRAME_COPY.refusedAction);
-      } else setError(handoverRefusal(await errorCode(res), labels));
+        if (still()) setRefused(true);
+        fail(FRAME_COPY.refusedAction);
+      } else fail(handoverRefusal(await errorCode(res), labels));
     } catch {
-      setError(COPY.failed);
+      fail(COPY.failed);
     } finally {
       setBusy(false);
     }
@@ -165,6 +179,7 @@ export function HandoverDialog({
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         setOpen(next);
         setError(undefined);
         if (!next) {
@@ -189,6 +204,7 @@ export function HandoverDialog({
             hint={COPY.listingsToHint(labels.listAgent)}
             people={agents}
             value={listingsTo}
+            readOnly={busy}
             onChange={setListingsTo}
           />
         ) : (
@@ -201,6 +217,7 @@ export function HandoverDialog({
           label={labels.contactsTo}
           people={recipients}
           value={contactsTo}
+          readOnly={busy}
           onChange={setContactsTo}
         />
       ) : null}
@@ -231,11 +248,19 @@ export function UndoHandoverDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [refused, setRefused] = useState(false);
+  // As the handover's own box: left while it is sent, what was not done is told, not written in a box nobody sees.
+  const openings = useOpenings();
   const last = row.last;
   if (!last || last.undone) return null;
 
   async function undo(handoverId: string) {
     setBusy(true);
+    const still = openings.sent();
+    const fail = (why: string) => {
+      if (still()) setError(why);
+      else
+        notifyResult({ message: `${row.name}: ${why === COPY.failed ? COPY.failedLater : why}` });
+    };
     try {
       const res = await fetch(`${HANDOVERS_BASE_PATH}/${handoverId}/undo`, { method: "POST" });
       if (res.ok) {
@@ -244,11 +269,11 @@ export function UndoHandoverDialog({
         notifyResult({ message: body.kept > 0 ? COPY.kept(body.kept) : COPY.undone(row.name) });
         onUndone();
       } else if (res.status === 403) {
-        setRefused(true);
-        setError(FRAME_COPY.refusedAction);
-      } else setError(handoverRefusal(await errorCode(res), labels));
+        if (still()) setRefused(true);
+        fail(FRAME_COPY.refusedAction);
+      } else fail(handoverRefusal(await errorCode(res), labels));
     } catch {
-      setError(COPY.failed);
+      fail(COPY.failed);
     } finally {
       setBusy(false);
     }
@@ -275,6 +300,7 @@ export function UndoHandoverDialog({
       busy={busy}
       open={open}
       onOpenChange={(next) => {
+        openings.turn();
         setOpen(next);
         setError(undefined);
         if (!next && refused) {

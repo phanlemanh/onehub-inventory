@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LABELS } from "@/generated/labels";
 
-import type { EntryView } from "../../conversation";
+import type { Words } from "../../conversation";
 import { bodySentence, INBOX_COPY, notSentSentence } from "./copy";
 import { Entry } from "./entry";
 
 afterEach(cleanup);
 const AT = "2026-12-24T01:12:00.000Z";
-type Of<K> = Extract<EntryView, { kind: K }>;
-const came = (more: Partial<Of<"in">> = {}): EntryView => ({
+type Of<K> = Extract<Words, { kind: K }>;
+const came = (more: Partial<Of<"in">> = {}): Words => ({
   id: "e",
   seq: 1,
   kind: "in",
@@ -21,7 +21,7 @@ const came = (more: Partial<Of<"in">> = {}): EntryView => ({
   wroteAt: AT,
   ...more,
 });
-const went = (more: Partial<Of<"out">> = {}): EntryView => ({
+const went = (more: Partial<Of<"out">> = {}): Words => ({
   id: "o",
   seq: 2,
   kind: "out",
@@ -31,10 +31,12 @@ const went = (more: Partial<Of<"out">> = {}): EntryView => ({
   delivery: "delivered",
   ...more,
 });
-const show = (entry: EntryView, more: { locked?: boolean; resent?: boolean } = {}) => {
+/** The lock of the list: inbox-screen.test.tsx presses twice. */
+const own = { onPointerDownCapture() {}, onKeyDownCapture() {}, onClickCapture() {} };
+const show = (entry: Words, more: { locked?: boolean; resent?: boolean } = {}) => {
   const onResend = vi.fn().mockResolvedValue(undefined);
   const { container } = render(
-    <Entry entry={entry} locked={false} resent={false} onResend={onResend} {...more} />,
+    <Entry entry={entry} locked={false} resent={false} own={own} onResend={onResend} {...more} />,
   );
   return { container, onResend, text: container.textContent ?? "" };
 };

@@ -10,7 +10,7 @@ const modules = readFileSync("architecture/modules.yaml", "utf8");
 
 /** The `owns` list of one module, read as written (the repository has no YAML reader). */
 function ownsOf(name: string): string[] {
-  const block = new RegExp(`- name: ${name}\\n(?: {4}.*\\n)*? {4}owns: \\[([^\\]]*)\\]`).exec(
+  const block = new RegExp(`- name: ${name}\\n(?: {4}.*\\n)*? {4}owns:\\s*\\[([^\\]]*)\\]`).exec(
     modules,
   );
   return (block?.[1] ?? "").split(",").map((v) => v.trim());
