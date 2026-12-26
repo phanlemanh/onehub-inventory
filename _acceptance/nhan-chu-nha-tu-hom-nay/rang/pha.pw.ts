@@ -30,6 +30,8 @@ type Break = {
   of: Scenes;
   /** How the name of the scene starts. */
   scene: string;
+  /** The scene makes this door of the product's own server fail, once, to read what it logs. */
+  fails?: string;
   want: string;
   files?: Edit[];
   /** The same, in the last definition of a function in the migrations. */
@@ -143,6 +145,7 @@ const BREAKS: Record<string, Break> = {
   "E9 chữ của tin vào nhật ký của máy chủ sản phẩm": {
     of: INSIDE,
     scene: "E9 · tin với chủ nhà",
+    fails: "/api/v1/messaging/asks/",
     want: "chuoi-cau-hoi-chu-nha in next-development.log",
     files: [
       [
@@ -155,6 +158,7 @@ const BREAKS: Record<string, Break> = {
   "E9 giá sàn theo link ra ngoài": {
     of: INSIDE,
     scene: "E9 · tin với chủ nhà",
+    fails: "/api/v1/messaging/asks/",
     want: "message on the customer page",
     files: [
       [
@@ -167,6 +171,7 @@ const BREAKS: Record<string, Break> = {
   "E9 câu hỏi chủ nhà theo link ra ngoài": {
     of: INSIDE,
     scene: "E9 · tin với chủ nhà",
+    fails: "/api/v1/messaging/asks/",
     want: "message on the customer page",
     files: [
       [
@@ -266,7 +271,7 @@ test.afterAll(async () => {
   await owner?.end();
 });
 
-for (const [name, { of, scene: start, want, files = [], functions = [], sql }] of Object.entries(
+for (const [name, { of, scene: start, want, fails, files = [], functions = [], sql }] of Object.entries(
   BREAKS,
 )) {
   const found = Object.entries(of).filter(([scene]) => scene.startsWith(start));
@@ -304,6 +309,7 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
     expect(said).toContain(want);
     // A product that fell over is red as well, and says nothing about the measure.
     expect(fellOver(said), "the product fell over under the break").toBeNull();
-    expect(down.said, "the product fell over under the break").toEqual([]);
+    const meant = down.said.findIndex((line) => fails && line.startsWith(`500 asked by the scene: ${fails}`));
+    expect(down.said.filter((_, n) => n !== meant), "the product fell over under the break").toEqual([]);
   });
 }
