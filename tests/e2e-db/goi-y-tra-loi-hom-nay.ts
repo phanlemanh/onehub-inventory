@@ -4,6 +4,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { dungYen } from "../e2e/dung-yen";
 import { type Scenes, talkOf, writes } from "./giao-san";
 import { box, enter, entryOf, openInbox } from "./hop-thu-san";
@@ -160,6 +161,8 @@ scene("E4 · hỏi, đọc trả lời và ghi ngay trong ngăn", 420_000, async
   await openAsk(page, a);
   // The question stands written; two presses in a row are one message, and it is the only one of this scene.
   await expect(box(page)).toHaveValue(/S1\.01-0905/);
+  // Any sooner is still the press that opened the box, and is dropped (`own-press.ts`).
+  await page.waitForTimeout(OWN_PRESS_MS + 50);
   await button(page, "Gửi").dblclick();
   await expect(drawer(page)).toHaveCount(0);
   await until(() => w.calls("send-text").length > 0, "the question was never sent", LOOKED_MS);

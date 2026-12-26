@@ -10,6 +10,8 @@ const db = (name) => `tests/db/${name}.db.test.ts`;
 const UI = "src/modules/messaging/ui/inbox";
 const BOX = `${UI}/in-charge.tsx`;
 const BOX_TEST = `${UI}/in-charge.test.tsx`;
+const SAVE = `${UI}/save-sender.tsx`;
+const SAVE_TEST = `${UI}/save-sender.test.tsx`;
 
 const WHO = db("giao-ai-thay");
 const GIVE = db("giao-cho-ai");
@@ -1233,6 +1235,55 @@ export const BREAKS = [
     want: "gone without a word",
     edits: [[`${UI}/save-sender.tsx`, "if (!offered && !open) return null;", "if (!offered) return null;"]],
     check: [`${UI}/assign-screen.test.tsx`, "a colleague saves them first"],
+  },
+  {
+    of: "E7",
+    name: "the name can be changed while it is saved",
+    want: "a field can be changed while it is saved",
+    edits: [[SAVE, "            maxLength={120}\n            readOnly={busy}\n", "            maxLength={120}\n            readOnly={false}\n"]],
+    check: [SAVE_TEST, "on its way: nothing in it can be changed"],
+  },
+  {
+    of: "E7",
+    name: "the number can be changed while it is saved",
+    want: "a field can be changed while it is saved",
+    edits: [[SAVE, "            inputMode=\"tel\"\n            readOnly={busy}\n", "            inputMode=\"tel\"\n            readOnly={false}\n"]],
+    check: [SAVE_TEST, "on its way: nothing in it can be changed"],
+  },
+  {
+    of: "E7",
+    name: "the kind can be changed while it is saved",
+    want: "a field can be changed while it is saved",
+    edits: [[SAVE, "<Kind value={typed.kind} readOnly={busy}", "<Kind value={typed.kind} readOnly={false}"]],
+    check: [SAVE_TEST, "on its way: nothing in it can be changed"],
+  },
+  {
+    of: "E7",
+    name: "closed while it is saved, and it fails without a word",
+    want: "failed without a word",
+    edits: [[SAVE, "    const here = still();\n", "    const here = true;\n"]],
+    check: [SAVE_TEST, "refused by a rule: told once"],
+  },
+  {
+    of: "E7",
+    name: "the error of a closed dialog waits in the next one",
+    want: "an old error over empty fields",
+    edits: [[SAVE, "      return later ? notifyResult({ message: later }) : setFailed(notSaved(answer));\n", "      if (later) notifyResult({ message: later });\n      return setFailed(notSaved(answer));\n"]],
+    check: [SAVE_TEST, "refused by a rule: told once"],
+  },
+  {
+    of: "E7",
+    name: "an answer closes the dialog that was opened after it",
+    want: "closed by the answer to another",
+    edits: [[SAVE, "    if (here) changeOpen(false);\n", "    changeOpen(false);\n"]],
+    check: [SAVE_TEST, "opened again before it is saved"],
+  },
+  {
+    of: "E7",
+    name: "the dialog opened again is held by the save before it",
+    want: "held by a save that is not its own",
+    edits: [[SAVE, "    openings.turn();\n    setBusy(false);\n", "    openings.turn();\n"]],
+    check: [SAVE_TEST, "opened again before it is saved"],
   },
   {
     of: "E7",

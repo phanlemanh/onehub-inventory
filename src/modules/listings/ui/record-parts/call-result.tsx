@@ -325,6 +325,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
     const out = await answer;
     setBusy(false);
     if (out.kind === "told") {
+      // Nothing of this call stays among `calls`: a screen that shares them with others needs its new version told here.
       if (still()) onClose();
       return;
     }

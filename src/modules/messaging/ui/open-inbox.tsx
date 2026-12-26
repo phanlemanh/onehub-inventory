@@ -28,7 +28,7 @@ export function OpenInbox({
 }: {
   talk: Named;
   name: string;
-  /** Something is typed in the owner part, which the record around it is not told of. */
+  /** Something is typed in the owner part. The record around it is told as well; it is asked about once. */
   typed?: boolean | undefined;
 }) {
   const router = useRouter();

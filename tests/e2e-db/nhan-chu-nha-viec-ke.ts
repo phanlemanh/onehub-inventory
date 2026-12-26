@@ -6,7 +6,7 @@ import { regionReady } from "../e2e/phone-list";
 import { pageReady } from "../e2e/sua-trang";
 import { give, into, openTalk, pagesOf, rowOfTalk, type Scenes, talkOf } from "./giao-san";
 import { entryOf, inboxReady, openInbox, unitsOf } from "./hop-thu-san";
-import { panel } from "./ket-ban-san";
+import { panel, pressOnceRead } from "./ket-ban-san";
 import {
   call,
   inTime,
@@ -224,7 +224,7 @@ scene("E10 · đang gõ dở trong hồ sơ: hỏi trước khi sang Hộp thư"
     await expect(field, `${what}: the words are gone`).toHaveValue("chữ gõ dở");
     expect(page.url()).toBe(at);
     await way(page).click();
-    await asks.getByRole("button", { name: "Bỏ thay đổi", exact: true }).click();
+    await pressOnceRead(asks.getByRole("button", { name: "Bỏ thay đổi", exact: true }));
     await inboxReady(page);
     await expect(entryOf(page, "chữ của A")).toBeVisible(SOON);
   }
