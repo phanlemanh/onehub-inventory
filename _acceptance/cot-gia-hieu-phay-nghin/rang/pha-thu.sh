@@ -93,6 +93,8 @@ red() {
 
 vt() { echo "npx vitest run $* --coverage.enabled=false --maxWorkers=1"; }
 U=$(vt tests/cot-gia-hieu-phay-nghin.test.ts)
+# The cases of a part of a đồng, alone.
+PART="$U -t 'whole đồng, as the database keeps it'"
 C=$(vt tests/cot-gia-hieu-phay-nghin-canh-gia-chao.test.ts)
 A=$(vt tests/cot-gia-hieu-phay-nghin-doi-y.test.ts)
 W=$(vt tests/cot-gia-hieu-phay-nghin-quet.test.ts)
@@ -155,8 +157,24 @@ else
     'a closing price near the asking prices asked' "$C"
   red "E1c · no limit to a price per square metre" "$READ" 'return full <= PER_SQM_TO ? asked' \
     'return full <= Infinity ? asked' 'a whole price asked as a price per square metre: ' "$U"
-  red "E1c · a whole price written with a part of a đồng" "$READ" '{ value: Math.round(full), why: "price-read" }' \
-    '{ value: full, why: "price-read" }' 'a price with a part of a đồng is written: ' "$U"
+  red "E1c · a whole price written with a part of a đồng" "$READ" 'return full === null ? null : Math.round(full);' \
+    'return full;' 'a price with a part of a đồng is written: ' "$U"
+  red "E1 · a part of a đồng compared with the limits" "$READ" 'return full === null ? null : Math.round(full);' \
+    'return full;' 'a part of a đồng is compared before it is rounded: ' "$PART"
+  red "E1 · a number with two readings read as one" "$READ" 'if (doubt.past && hasTwoReadings(' 'if (doubt.past && !raw && hasTwoReadings(' \
+    'a number with two readings is not asked for how it is typed: ' "$PART"
+  red "E1 · one with a single digit of a đồng asked for the remembered unit" "$READ" 'MARKED_WITH_PART.test(raw.trim()) ||' '' \
+    'a number with two readings is not asked for how it is typed: ' "$PART"
+  red "E1 · one past the limit in one reading written" "$READ" '(isTwoWay(raw) && (wholeInFull(raw) ?? 0) > upTo)' 'false' \
+    '465.000,500 is written in one of its two readings' "$PART"
+  red "E1 · one beside asking prices that say their unit written" "$READ" 'if (hasTwoReadings(raw, upTo)) return true;' '' \
+    'a number with two readings is not asked for how it is typed: ' "$PART"
+  red "E1 · the same asked for being far" "$VALUE" 'if (priceBeside && hasTwoReadings(raw, priceBeside.upTo)) return ask("price-unread");' '' \
+    'a number with two readings is not asked for how it is typed: ' "$PART"
+  red "E1 · such a number stands in the middle asking price" "$PAST" '.filter((raw) => !hasTwoReadings(raw, doubtedTo(false)))' '' \
+    'a price held against a number nobody could read' "$PART"
+  red "E1 · a remembered đồng asks as the other units do" "$PAST" 'before === "Dong" ? doubt : { ...doubt' \
+    'before === undefined ? doubt : { ...doubt' 'a cell outside the promise changed: ' "$PART"
   red "E1d · a small closing price not held against the asking prices" "$READ" \
     'prices.find((price) => !isFarPrice(price.value, middle)) ?? asked' 'prices[0] ?? asked' \
     'a small closing price written far from the asking prices: ' "$U"
@@ -221,8 +239,13 @@ else
     'Nếu cột này ghi đủ số đồng, quay lại' 'the line sends a price per square metre to dong' "$V"
   red "E5 · rows left out counted" "$WIZARD" 'marked.rows[r]?.fate !== "create"' 'marked.rows[r] === undefined' \
     'a row left out is counted' "$V"
-  red "E5 · small numbers counted" "$PAST" 'isAsked && (bareInFull(raw) ?? 0) >= FULL_PRICE ?' 'isAsked ?' \
+  red "E5 · small numbers counted" "$PAST" '(wholeInFull(raw) ?? 0) >= FULL_PRICE ? past : null' 'past' \
     'a cell that is no number in full is counted' "$V"
+  red "E5 · a cell asked for being far counted" "$PAST" 'if (!isAsked || !past)' 'if (cell.mark !== "ask" || !past)' \
+    'a cell the remembered unit does not ask about is counted' "$V"
+  red "E5 · a number with two readings counted" "$PAST" \
+    'if (hasTwoReadings(raw, doubtedTo(past === "MillionPerSqm"))) return null;' '' \
+    'a cell the remembered unit does not ask about is counted' "$V"
 fi
 
 collect

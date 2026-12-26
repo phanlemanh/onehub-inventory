@@ -6,6 +6,7 @@ import { checkCustomValue, fold, groupKey, label, valueSetOf } from "@/modules/c
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 import {
+  hasTwoReadings,
   isBareNumber,
   isExcelDate,
   isFarBeside,
@@ -379,6 +380,7 @@ function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
   if (kind !== "price" || out.mark === "ask" || out.value === null) return out;
   const value = Number(out.value);
   const { priceMedian, priceFarBoth, priceBeside } = ctx.facts ?? {};
+  if (priceBeside && hasTwoReadings(raw, priceBeside.upTo)) return ask("price-unread");
   const isFar =
     (priceMedian !== undefined && isFarPrice(value, priceMedian)) ||
     priceFarBoth?.every((middle) => isFarPrice(value, middle)) ||

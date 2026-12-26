@@ -48,6 +48,20 @@ AC-2 hay AC-3, 0 ô từ hỏi thành ghi mà xa giá chào.
 Quét riêng giá chốt có tiêu đề nói đơn vị cạnh giá chào trơn (1.270.080 ô): 0 ô đổi. Trước khi thêm chỗ giữ cách đọc cũ là 1.284 ô, trong đó
 1.028 ô từ ghi sang hỏi.
 
+## Vì sao dòng ở Xem trước không đếm ô `4.650.000,500`
+
+1. AC-1 nói số có dấu nghìn kèm phần lẻ luôn được hỏi, tức hỏi vì cách viết có hai cách đọc, trong phạm vi nhớ Triệu, Tỷ hay Triệu mỗi m². AC-6 chỉ đếm ô được hỏi vì đơn vị đang nhớ.
+2. Dòng khuyên chọn «Đồng». Đếm ô này vào là khuyên người nạp ghi 4,65 tỷ cho ô có thể là 4,65 triệu.
+3. `expected` của E5 nêu đích danh ô này: đếm nó thì đỏ.
+
+Ô `4.650,000` thì khác: đơn vị nhớ đã hỏi nó từ trước hàng này, nên dòng vẫn đếm.
+
+Còn như trước hàng này, ghi vào hạn chế trên thẻ:
+
+- Khi máy nhớ Đồng, hoặc khi người nạp chọn Đồng, ô `4.650.000,500` được ghi 4,65 tỷ mà không hỏi.
+- Giá chốt đứng cạnh giá chào tự nói đơn vị, là giá thuê hoặc có chữ lạ: ô có cả hai dấu mà gần giá chào thì ghi theo một cách đọc, như `465.000,500` ghi 465 triệu khi nhớ Triệu mỗi m²; tệp có dưới năm giá chào đọc được thì `4.650.000,500` cũng vậy.
+- Trong chính cột của nó, ô có hai cách đọc vẫn góp vào giá ở giữa. Phần lớn cột viết kiểu ấy thì giá đúng có thể bị hỏi vì xa.
+
 ## Hướng đã thử và bỏ
 
 **Giữ nguyên đơn vị nhớ thay cho «Đồng»** khi số trong cột nhỏ. Bảng cách viết hết lệch, 82/83 tệp bài cũ xanh, nhưng ở cột trộn nó

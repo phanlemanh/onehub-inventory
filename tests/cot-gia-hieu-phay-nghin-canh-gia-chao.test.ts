@@ -84,6 +84,15 @@ describe("a closing price is held against asking prices whose header says how to
         }
   });
 
+  it("350.000.000 is asked while a price per square metre is remembered, and written for Billion", () => {
+    for (const [header, asking] of Object.entries(HOMES))
+      for (const mark of ["", ".", ","]) {
+        const at = (past: PriceUnit) => closing(header, asking, spell(350_000_000, mark), { past });
+        expect.soft(at("MillionPerSqm"), `${WRITTEN}: ${header} «${mark}»`).toBe("xa");
+        expect.soft(at("Billion"), `${ASKED}: ${header} «${mark}»`).toBe("350tr");
+      }
+  });
+
   it("a rent beside rents is never asked", () => {
     for (const [header, asking] of Object.entries(RENTS))
       for (const past of PAST)

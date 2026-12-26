@@ -234,6 +234,44 @@ describe("the line of a remembered unit at the preview (E5)", () => {
     expect(line(), "a cell that is no number in full is counted").toBe(said("Tỷ đồng", 2));
   }, 60_000);
 
+  it("a price asked for being far from the others is not counted, nor one asked for how it is typed", async () => {
+    await toPreview({
+      prices: [
+        ...IN_FULL,
+        "15.000.000",
+        "4.900.000.000",
+        "46.500.000.000",
+        "4.650.000,500",
+        "4.650,000",
+      ],
+    });
+    expect(asked(1)).toEqual({
+      "15.000.000": "price-unread",
+      "46.500.000.000": "price-far",
+      "4.650.000,500": "price-unread",
+      "4.650,000": "price-unread",
+    });
+    expect(line(), "a cell the remembered unit does not ask about is counted").toBe(
+      said("Tỷ đồng", 2),
+    );
+    expect(C.unreadWhy("price-unread"), "the reason speaks of the remembered unit").toBe(
+      "Chưa đọc ra số tiền — gõ kèm đơn vị, như «4,65 tỷ»",
+    );
+  }, 60_000);
+
+  it("a price per square metre remembered: the cell says how to type it, not that unit", async () => {
+    past = "MillionPerSqm";
+    await toPreview({ prices: [...IN_FULL, "350.000.000", "4.650.000,500", "4.650.000,5"] });
+    expect(asked(1), "a number with two readings is not asked for how it is typed").toEqual({
+      "350.000.000": "price-per-sqm",
+      "4.650.000,500": "price-unread",
+      "4.650.000,5": "price-unread",
+    });
+    expect(line(), "a cell the remembered unit does not ask about is counted").toBe(
+      said("Triệu đồng mỗi m²", 1),
+    );
+  }, 60_000);
+
   it("asking prices in billions: the closing price is asked, and no line sends it to đồng", async () => {
     await toPreview({
       prices: ["4,65", "4,7", "4,8", "5"],

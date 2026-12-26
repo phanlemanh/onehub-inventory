@@ -2,7 +2,15 @@
 // cot-gia-hieu-phay-nghin). It only puts a cell in doubt and never becomes the unit the column is read in: a price typed
 // with dots, with commas or with neither is then one answer, written or asked. It speaks under a plain header alone, one
 // that says no unit of its own; every other column reads as if nothing had been remembered of it here.
-import { bareInFull, isPastThousands, medianOf, readNumber, type PriceDoubt } from "./cell-readers";
+import {
+  doubtedTo,
+  hasTwoReadings,
+  isPastThousands,
+  medianOf,
+  readNumber,
+  wholeInFull,
+  type PriceDoubt,
+} from "./cell-readers";
 import type { FilePriceUnit } from "./column-facts";
 import type { ImportContext, PriceUnit } from "./file-context";
 import type { ColumnMatch } from "./mark";
@@ -60,10 +68,12 @@ export function pastDoubt({
   file: FilePriceUnit | undefined;
 }): PriceDoubt | null {
   if (before === undefined) return byHeader;
-  const own: PriceDoubt | null =
+  const doubt: PriceDoubt | null =
     before === "MillionPerSqm"
       ? { bare: "to-500m", ...(asksInBillions(file) ? { inBillions: true as const } : {}) }
       : byHeader;
+  // A remembered «đồng» asks about nothing: a number in full is what it says.
+  const own = before === "Dong" ? doubt : { ...doubt, past: true as const };
   if (!isBesideFull || before === "Billion") return own;
   // A small number has two units to be in, the one the numbers of its column show and the one remembered.
   const units = [
@@ -92,7 +102,11 @@ export function askedByPast(
 ): PriceUnit | null {
   const isAsked =
     cell.mark === "ask" && (cell.why === "price-unread" || cell.why === "price-per-sqm");
-  return isAsked && (bareInFull(raw) ?? 0) >= FULL_PRICE ? (facts?.pricePast ?? null) : null;
+  const past = facts?.pricePast;
+  if (!isAsked || !past) return null;
+  // One with two readings is asked for how it is typed: «đồng» for the whole file would write it a thousand times too high.
+  if (hasTwoReadings(raw, doubtedTo(past === "MillionPerSqm"))) return null;
+  return (wholeInFull(raw) ?? 0) >= FULL_PRICE ? past : null;
 }
 
 const askingOf = (columns: readonly ColumnMatch[]): ColumnMatch | undefined =>
@@ -137,7 +151,10 @@ export function fileUnitFor(
   }
 
   const cells = cellsOf(asking, rows, isError);
-  const inFull = cells.map((raw) => bareInFull(raw) ?? 0).filter((price) => isPastThousands(price));
+  const inFull = cells
+    .filter((raw) => !hasTwoReadings(raw, doubtedTo(false)))
+    .map((raw) => wholeInFull(raw) ?? 0)
+    .filter(isPastThousands);
   const withMiddle: FilePriceUnit = {
     ...file,
     ...(inFull.length > 0 ? { middle: medianOf(inFull) } : {}),

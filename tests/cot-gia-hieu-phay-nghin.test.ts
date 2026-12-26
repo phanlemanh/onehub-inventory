@@ -223,6 +223,124 @@ describe("a price is written in whole đồng, as the database keeps it", () => 
         }
   });
 
+  it("rounded before the limits are asked, so the ends read as the whole number they round to", () => {
+    for (const past of PAST)
+      for (const target of TARGETS) {
+        const [end, asked] = past === "MillionPerSqm" ? [500_000_000, "m²"] : [100_000_000, "hỏi"];
+        for (const [cell, answer] of [
+          [`${end}.4`, asked],
+          [`${end},4`, asked],
+          [`${end}.5`, `${end / 1e6}.000001tr`],
+        ] as const) {
+          const where = `a part of a đồng is compared before it is rounded: ${past} ${target} ${cell}`;
+          expect.soft(read("Giá", cell, { past, target }), where).toBe(answer);
+        }
+      }
+  });
+
+  it("millions with thousands marks and a part of a đồng are asked, alone and beside five asking prices or more", () => {
+    const full = ASKING.map((n) => spell(n, "."));
+    const billions = ["4,65", "4,7", "4,8", "5", "5,4", "5,2"];
+    const besides: Record<string, readonly string[]> = {
+      "Giá bán in full": full,
+      "Giá bán in billions": billions,
+      "Giá (tỷ)": billions,
+      "Giá lạ": billions.map((c) => `${c} tỷ`),
+      "Giá thuê": ["15.000.000", "15.500.000", "16.000.000", "14.000.000", "18.000.000", ""],
+    };
+    let count = 0;
+    for (const past of PAST)
+      for (const whole of [4_650_000, 65_000_000, 350_000_000, 650_000_000, 4_650_000_000])
+        for (const part of ["5", "25", "500", "000", "0005"])
+          for (const [group, decimal] of [
+            [".", ","],
+            [",", "."],
+          ] as const) {
+            const cell = `${spell(whole, group)}${decimal}${part}`;
+            const says = (place: string, answer: string) => {
+              count += 1;
+              expect
+                .soft(
+                  answer,
+                  `a number with two readings is not asked for how it is typed: ${past} ${place} ${cell}`,
+                )
+                .toBe("hỏi");
+            };
+            for (const target of TARGETS) {
+              const run = { past, target };
+              says(`${target} alone`, read("Giá", cell, run));
+              for (const others of [full, billions])
+                says(
+                  `${target} after ${others[0]!}`,
+                  column("Giá", [...others, cell], run)
+                    .split(" ")
+                    .at(-1)!,
+                );
+            }
+            for (const [name, asking] of Object.entries(besides)) {
+              const t = markFile(
+                [
+                  [name.replace(/ in .*/, ""), LIST],
+                  ["Giá chốt", CLOSE],
+                ],
+                asking.map((a) => [a, cell]),
+                { past },
+              );
+              says(`closing beside «${name}»`, shown(t, 0, 2));
+            }
+          }
+    expect(count, "no number with marks and a part was read").toBe(3 * 5 * 5 * 2 * 11);
+  });
+
+  it("one the remembered unit asks about in both readings keeps the reason it had", () => {
+    for (const cell of ["4.650,000", "4,650.000", "65.000,250"])
+      for (const [past, why] of [
+        ["Million", "hỏi"],
+        ["Billion", "hỏi"],
+        ["MillionPerSqm", "m²"],
+      ] as const)
+        expect(read("Giá", cell, { past }), `${past} ${cell}`).toBe(why);
+    // Past what the unit asks about, one reading alone would be written.
+    expect(
+      read("Giá", "465.000,500", { past: "Billion" }),
+      "465.000,500 is written in one of its two readings",
+    ).toBe("hỏi");
+    expect(read("Giá", "465.000,500", { past: "MillionPerSqm" })).toBe("m²");
+    expect(read("Giá", "650.000,500", { past: "MillionPerSqm" })).toBe("hỏi");
+  });
+
+  it("neither is the middle price the small closing prices are held against", () => {
+    // Typed with marks and a part, every asking price here is asked: 4650000 is no home of 4.65 billion.
+    expect(
+      closing(times(6, "4,65"), { past: "Million" }, () => "4.650.000,500"),
+      "a price held against a number nobody could read",
+    ).toBe(times(6, "hỏi").join(" "));
+  });
+
+  it("reads as before this row where no unit of an earlier import speaks (AC-5)", () => {
+    // Taken on 9796466ff. The reader of every screen takes «4.650.000,500» for 4650000500: not this row's to change.
+    const runs: readonly Run[] = [{}, { past: "Dong" }, { person: "Dong" }, { person: "Million" }];
+    for (const target of TARGETS)
+      for (const run of runs) {
+        const where = `a cell outside the promise changed: ${target} ${JSON.stringify(run)}`;
+        expect.soft(read("Giá", "4.650.000,500", { ...run, target }), where).toBe("4.6500005ty");
+        expect.soft(read("Giá", "100000000.4", { ...run, target }), where).toBe("100tr");
+      }
+    for (const past of PAST)
+      for (const target of TARGETS)
+        for (const [header, cell, answer] of [
+          ["Giá (triệu)", "100000000.4", "100tr"],
+          ["Giá (triệu)", "4.650.000,500", "4.6500005ty"],
+          ["Giá thuê", "4.650.000,500", "4.6500005ty"],
+        ] as const)
+          expect
+            .soft(
+              read(header, cell, { past, target }),
+              `a cell outside the promise changed: ${past} ${target} «${header}» ${cell}`,
+            )
+            .toBe(answer);
+  });
+
   it("beside asking prices in full too", () => {
     for (const past of PAST)
       for (const cell of TAILS)
@@ -408,7 +526,7 @@ describe("a small closing price is held against the asking prices in full (AC-8)
   });
 
   it("remembered in billions, a small closing price reads as today", () => {
-    for (const s of [".", ""]) {
+    for (const s of [".", "", ","]) {
       expect(closing(times(6, "4,65"), { past: "Billion" }, beside(s))).toBe(
         times(6, "4.65ty").join(" "),
       );
