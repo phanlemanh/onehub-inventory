@@ -233,9 +233,10 @@ function Chooser({
       // browser fills in, and by an Escape that empties it.
       onValueChange={(next, { reason }) => {
         const to = items.find((person) => person.userId === next) ?? null;
-        if (reason !== "item-press" || (!to && next !== NOBODY) || to?.userId === before?.userId)
-          return;
-        void assign(to, assignment, before);
+        if (reason !== "item-press" || (!to && next !== NOBODY)) return;
+        // Whoever it was given to may be in charge no more: locked, it can be taken from them; back after a removal, given anew.
+        if (to ? to.userId === before?.userId : assignedTo === null) return;
+        void assign(to, assignment, assignedTo && !before ? undefined : before);
       }}
     >
       {/* One width whoever is in charge: the list is as wide as the box, and a name with «đang giữ căn» has to fit. */}

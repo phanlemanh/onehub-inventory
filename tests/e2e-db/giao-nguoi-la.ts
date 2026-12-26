@@ -44,10 +44,13 @@ scene("E6 · người lạ hiện, được trả lời, được giao", 420_000
     }).toPass({ timeout: SEEN_MS });
   await held(false, "held with nobody");
 
+  const wrote = Date.now();
   const id = await writes(w, x.user, "chuoi-cua-x-mot");
   await expect(rowOfTalk(pages.G, id), "not seen within 30 seconds").toBeVisible({
     timeout: SEEN_MS,
   });
+  // From the message itself, the reading of their profile included.
+  expect(Date.now() - wrote, "not seen within 30 seconds").toBeLessThanOrEqual(SEEN_MS);
   await expect(rowOfTalk(pages.G, id)).toContainText(UNKNOWN);
   await expect(rowOfTalk(pages.G, id)).toContainText("chuoi-cua-x-mot");
   await expect(page.getByText(HELD).first()).toBeVisible({ timeout: SEEN_MS });

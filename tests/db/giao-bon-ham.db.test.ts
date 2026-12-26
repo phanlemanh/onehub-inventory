@@ -157,6 +157,19 @@ it("messaging_sides was made again with one more column: whose it is and who may
   }
 });
 
+it("whether somebody is not surely the owner: a question the doors ask among themselves, and no role may", async () => {
+  expect(
+    await one(
+      w,
+      `select pg_get_userbyid(p.proowner) as owner, p.prosecdef as definer, p.proacl is null as anybody,
+              array(select r.rolname::text from pg_roles r
+                     where not r.rolsuper and r.rolname <> 'quy_hang_messaging' and not pg_has_role(r.oid, 'quy_hang_messaging', 'member')
+                       and has_function_privilege(r.oid, p.oid, 'execute')) as may_ask
+         from pg_proc p where p.oid = 'app.messaging_not_surely_owner(public.conversations)'::regprocedure`,
+    ),
+  ).toEqual({ owner: "quy_hang_messaging", definer: false, anybody: false, may_ask: [] });
+});
+
 it("the service stores a message and is asked about the lock, in nobody's session: it knows whom it knows", async () => {
   const { conversation, owner: here } = await talk(w, "u1", "0900000005");
   const ground = () =>

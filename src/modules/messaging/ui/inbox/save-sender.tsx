@@ -20,7 +20,7 @@ import {
 import { LABELS } from "@/generated/labels";
 import { CONTACT_TYPES, contactInputProblems, type ContactInputProblem } from "@/modules/contacts";
 import { CONTACTS_COPY } from "@/modules/contacts/ui";
-import { PermittedAction } from "@/modules/identity/ui";
+import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { knownSentence, SENDER_COPY, type Known } from "./assign-copy";
 import { INBOX_COPY } from "./copy";
@@ -38,6 +38,10 @@ type Props = {
   conversationId: string;
   /** Whoever presses has the conversation; for the right of a list agent, reading it is not enough. */
   mine: boolean;
+  /** It can still be done. A dialog that is open when it no longer can stays, and says so. */
+  offered: boolean;
+  /** Whoever shows this keeps showing it until the dialog is closed. */
+  onOpen: (open: boolean) => void;
   ask: Ask;
   /** Reads the conversation again: it was saved, or nobody is signed in any more. */
   onSaved: () => void;
@@ -81,58 +85,57 @@ function notSaved(answer: Exclude<Answer<Saved>, { ok: true }>): {
   return { message: answer.rule ? INBOX_COPY.notStored : INBOX_COPY.unsure, refused: false };
 }
 
-export const SaveSender = ({
+export function SaveSender({
   hasNumber = false,
   ...props
 }: Props & {
   /** They gave a number already, and it is the one they are saved with. */
   hasNumber?: boolean;
-}) => (
-  <PermittedAction action="saveSenderAsContact" mine={props.mine}>
-    <TouchTarget phoneOnly>
-      <SenderDialog
-        {...props}
-        title={SENDER_COPY.save}
-        why={SENDER_COPY.saveWhy}
-        asks={hasNumber ? ["fullName", "contactTypes"] : ["fullName", "phones", "contactTypes"]}
-        send={(path, requestId, { fullName, phone, kind }, asked) =>
-          props.ask<Saved>(path, "POST", {
-            requestId,
-            name: fullName.trim(),
-            ...(asked.includes("phones") && { phone }),
-            contactType: kind,
-          })
-        }
-        done={({ fullName }) => SENDER_COPY.saved(fullName.trim())}
-      />
-    </TouchTarget>
-  </PermittedAction>
-);
+}) {
+  return (
+    <SenderDialog
+      {...props}
+      title={SENDER_COPY.save}
+      why={SENDER_COPY.saveWhy}
+      asks={hasNumber ? ["fullName", "contactTypes"] : ["fullName", "phones", "contactTypes"]}
+      send={(path, requestId, { fullName, phone, kind }, asked) =>
+        props.ask<Saved>(path, "POST", {
+          requestId,
+          name: fullName.trim(),
+          ...(asked.includes("phones") && { phone }),
+          contactType: kind,
+        })
+      }
+      done={({ fullName }) => SENDER_COPY.saved(fullName.trim())}
+    />
+  );
+}
 
-export const CorrectNumber = (props: Props) => (
-  <PermittedAction action="saveSenderAsContact" mine={props.mine}>
-    <TouchTarget phoneOnly>
-      <SenderDialog
-        {...props}
-        title={SENDER_COPY.correct}
-        why={SENDER_COPY.correctWhy}
-        asks={["phones"]}
-        send={(path, _, { phone }) => props.ask<Saved>(path, "PATCH", { phone })}
-        done={() => SENDER_COPY.corrected}
-      />
-    </TouchTarget>
-  </PermittedAction>
-);
+export function CorrectNumber(props: Props) {
+  return (
+    <SenderDialog
+      {...props}
+      title={SENDER_COPY.correct}
+      why={SENDER_COPY.correctWhy}
+      asks={["phones"]}
+      send={(path, _, { phone }) => props.ask<Saved>(path, "PATCH", { phone })}
+      done={() => SENDER_COPY.corrected}
+    />
+  );
+}
 
 function SenderDialog({
   conversationId,
+  mine,
+  offered,
+  onOpen,
   onSaved,
   title,
   why,
   asks: asksNow,
   send,
   done,
-}: Omit<Props, "ask" | "mine"> & {
+}: Omit<Props, "ask"> & {
   title: string;
   why: string;
   asks: readonly Asked[];
@@ -145,6 +148,7 @@ function SenderDialog({
   done: (typed: Typed) => string;
 }) {
   const [open, setOpen] = useState(false);
+  const permitted = usePermitted()("saveSenderAsContact", mine);
   // What it asked for when it was opened: a number a colleague writes down meanwhile takes no typed one from the screen.
   const [asked, setAsked] = useState(asksNow);
   const asks = open ? asked : asksNow;
@@ -166,6 +170,7 @@ function SenderDialog({
   };
   const changeOpen = (next: boolean) => {
     setOpen(next);
+    onOpen(next);
     if (next) return setAsked(asksNow);
     setFullName("");
     setPhone("");
@@ -196,7 +201,11 @@ function SenderDialog({
     onSaved();
   };
 
-  return (
+  if (!offered && !open) return null;
+  const over = offered ? (permitted ? undefined : SENDER_COPY.gone) : SENDER_COPY.changed;
+  // Of a save of one's own that is on its way, its answer says what became of it.
+  const wrong = over && !busy ? { message: over, refused: true } : failed;
+  const dialog = (
     <FormDialog
       trigger={{ render: <Button variant="outline" size="sm" />, label: title }}
       title={title}
@@ -207,8 +216,8 @@ function SenderDialog({
       open={open}
       onOpenChange={changeOpen}
       onSubmit={() => void submit()}
-      formError={failed?.message}
-      refused={failed?.refused ?? false}
+      formError={wrong?.message}
+      refused={wrong?.refused ?? false}
       missing={() => problems(typed, asks)}
       slot="save-sender"
     >
@@ -236,6 +245,11 @@ function SenderDialog({
         ) : null}
       </div>
     </FormDialog>
+  );
+  return (
+    <PermittedAction action="saveSenderAsContact" mine={mine || open}>
+      <TouchTarget phoneOnly>{dialog}</TouchTarget>
+    </PermittedAction>
   );
 }
 

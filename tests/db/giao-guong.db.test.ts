@@ -280,6 +280,34 @@ const TOGETHER = [
   // Whoever was removed with one of these numbers, looked for and then read.
   ["mark_same_number_for_erase #4", "mark_same_number_for_erase #6"],
 ];
+/**
+ * Conditions of a function that reads with the rights of whoever calls it: row security has left the other brokerage out of both
+ * tables before they are asked. `heldBelow` holds that reason; what it comes to is measured in giao-doc-mot-lan.db.test.ts, by
+ * somebody who keeps units in two brokerages.
+ */
+const HELD_BELOW: Record<string, string> = {
+  "my_owner_contacts #1": "o.company_id = app.current_company_id()",
+  "my_owner_contacts #2": "l.company_id = app.current_company_id()",
+};
+/** What is not as that reason says, in words. */
+async function heldBelow(): Promise<string[]> {
+  const [fn] = await rows<{ definer: boolean }>(
+    w,
+    "select prosecdef as definer from pg_proc where oid = 'app.my_owner_contacts'::regproc",
+  );
+  const tables = await rows<{ t: string; forced: boolean; own: boolean }>(
+    w,
+    `select c.relname as t, c.relrowsecurity and c.relforcerowsecurity as forced,
+            exists (select from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.cmd = 'SELECT'
+                       and p.permissive = 'PERMISSIVE' and p.qual = '(company_id = app.current_company_id())') as own
+       from pg_class c where c.oid in ('public.listing_owners'::regclass, 'public.listings'::regclass) order by 1`,
+  );
+  return [
+    ...(fn!.definer ? ["my_owner_contacts reads with the rights of its owner"] : []),
+    ...tables.filter((t) => !t.forced).map(({ t }) => `${t}: row security is not forced`),
+    ...tables.filter((t) => !t.own).map(({ t }) => `${t}: no rule leaves the other brokerage out`),
+  ];
+}
 /** Policies of tables the API role may not read at all: there is nobody to see them gone. */
 const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups"];
 
@@ -287,12 +315,39 @@ const NOBODY_READS = ["contact_numbers", "conversation_viewers", "number_lookups
 const OFFSETS = [30, -900];
 
 describe("san kia la mot ban y het", () => {
+  it.each([
+    [
+      "alter function app.my_owner_contacts() security definer",
+      "my_owner_contacts reads with the rights of its owner",
+    ],
+    ["alter table listings no force row level security", "listings: row security is not forced"],
+    [
+      "alter table listing_owners no force row level security",
+      "listing_owners: row security is not forced",
+    ],
+    [
+      "alter policy listings_read on listings using (true)",
+      "listings: no rule leaves the other brokerage out",
+    ],
+    [
+      "alter policy listing_owners_read on listing_owners using (true)",
+      "listing_owners: no rule leaves the other brokerage out",
+    ],
+  ])("what stands under two conditions is seen gone: %s", async (sql, fault) => {
+    await undone(w, async () => {
+      await w.db.owner.query(sql);
+      expect(await heldBelow()).toEqual([fault]);
+    });
+    expect(await heldBelow()).toEqual([]);
+  });
+
   it("nothing of it is told to A or changed by A, and without any one condition something is", async () => {
     const all = await conditions(w, /^07[4-7]_/);
     const names = all.map((c) => c.name);
     const known = [
       ...Object.keys(BESIDE_AN_ID),
       ...TOGETHER.flat(),
+      ...Object.keys(HELD_BELOW),
       ...NOBODY_READS.map((t) => `${t}_read #1`),
     ];
     expect(
@@ -311,6 +366,12 @@ describe("san kia la mot ban y het", () => {
       [NOBODY_READS],
     );
     expect(readable, "a policy nobody measures").toEqual([]);
+
+    expect(
+      all.filter((c) => c.name in HELD_BELOW).map((c) => [c.name, c.text]),
+      "not the conditions row security stands under",
+    ).toEqual(Object.entries(HELD_BELOW));
+    expect(await heldBelow(), "row security no longer answers before these").toEqual([]);
 
     const cuts = [
       ...all.filter((c) => !known.includes(c.name)).map((c) => ({ name: c.name, sql: without(c) })),

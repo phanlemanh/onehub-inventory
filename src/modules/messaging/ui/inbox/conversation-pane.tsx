@@ -15,6 +15,7 @@ import {
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
 
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -146,9 +147,8 @@ export function ConversationPane({
       <div className={unitsOpen ? "xl:hidden" : undefined}>
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
-      {view.sender ? (
-        <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
-      ) : kept ? null : (
+      <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
+      {view.sender || kept ? null : (
         <div className="border-b px-3 py-2">
           <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
         </div>
@@ -217,8 +217,16 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
+  // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
+  const own = useOwnPress(
+    [view.block, ...view.entries.map((e) => `${e.id} ${e.kind === "out" && e.delivery}`)].join(
+      "\n",
+    ),
+  );
   const resend = async (entry: EntryView, text: string) => {
+    own.shown();
     const end = await actions.resend(entry.id, text);
+    own.shown();
     if (end.ok) return;
     notifyResult({
       message: nobodyKnows(end)
@@ -260,6 +268,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
                         who={whoWrites(view)}
                         locked={view.block !== null}
                         resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
+                        own={own.guard}
                         onResend={(text) => resend(entry, text)}
                       />
                       {entry.kind === "in" ? (
@@ -324,7 +333,9 @@ function Foot({
 }) {
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
-  const { lock } = view;
+  // The lock a dialog was opened for stands until that dialog is closed, whatever a colleague did meanwhile.
+  const [calling, setCalling] = useState<typeof view.lock>();
+  const lock = calling ?? view.lock;
   const { here, greeting, left, unsure } = useInviting(view);
   // The block of the owner says itself why nobody can be invited; a lookup opens the other two again.
   const stop = lock
@@ -365,6 +376,8 @@ function Foot({
                 conversationId={view.id}
                 ask={actions.ask}
                 now={now}
+                offered={view.lock?.call === "mine"}
+                onOpen={(open) => setCalling(open ? view.lock : undefined)}
                 onChanged={() => void actions.refresh()}
               />
             ) : null

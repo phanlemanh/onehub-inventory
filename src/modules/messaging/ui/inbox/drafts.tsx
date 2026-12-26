@@ -174,7 +174,7 @@ export class ResultWords {
     }
   }
   /** They were let go, or are recorded. What was written in the same box since stays. */
-  drop() {
+  letGo() {
     for (const [key, text] of this.wrote)
       if (this.drafts.read(key) === text) this.drafts.write(key, "");
   }
@@ -191,7 +191,7 @@ export class ResultWords {
   /** The answer came. */
   over(recorded: boolean) {
     for (const [key, text] of this.wrote) this.drafts.known(key, text);
-    if (recorded) this.drop();
+    if (recorded) this.letGo();
   }
 }
 

@@ -7,7 +7,9 @@ import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
 import { LABELS } from "@/generated/labels";
@@ -17,6 +19,9 @@ import type { ConversationRow, ConversationView, EntryView, InboxView } from "..
 import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
 import { InboxDrafts } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
+import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
+
+pressesKeepTime();
 
 const { address, told } = vi.hoisted(() => ({
   told: vi.fn(),
@@ -182,6 +187,7 @@ const open = async (path = "/inbox") => {
   address.path = path;
   render(
     <InboxDrafts owner="a">
+      <SecondPress />
       <ScreenBanner />
       <InboxScreen me="la" />
     </InboxDrafts>,
@@ -349,7 +355,8 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
   "old-account-found": () => foundElsewhere("old-account"),
   finding: async () => {
     await find({ state: "going" });
-    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    const button = screen.getByRole("button", { name: INBOX_COPY.find });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     return [INBOX_COPY.others, INBOX_COPY.finding];
   },
   "found-silent": async () => {
@@ -524,7 +531,11 @@ describe("every state of the approved table", () => {
       const own = sentence && !/^(\[|tin \d)/.test(sentence) && sentence !== LABELS.Inbox.pref;
       if (own) expect(ANEW[id] ? anew.get(ANEW[id]) : rows.get(id)).toContain(sentence);
     }
-    expect(document.querySelectorAll("button:disabled, [aria-disabled=true]")).toHaveLength(0);
+    // Off only while it does what it was pressed for (row ZL-3): it keeps its place then.
+    const off = [...document.querySelectorAll("button:disabled, [aria-disabled=true]")];
+    expect(off.map((button) => button.textContent)).toEqual(
+      id === "finding" ? [INBOX_COPY.find] : [],
+    );
   });
 });
 
@@ -795,6 +806,77 @@ describe("one conversation, then another", () => {
     expect(noteBox().value).toBe("ghi chú về a");
   });
 
+  // On a phone the conversation takes the place of the list, and «Gửi» may come up under the finger that opened it.
+  describe("the second press of a double press", () => {
+    const press = (what: Element, x: number, y: number) => {
+      fireEvent.pointerDown(what, { clientX: x, clientY: y });
+      fireEvent.click(what, { clientX: x, clientY: y, detail: 1 });
+    };
+    const begun = async () => {
+      await open("/inbox/a");
+      write("Chưa viết xong");
+      fireEvent.click(screen.getByRole("button", { name: INBOX_COPY.back }));
+      await pass(1_000);
+      press(screen.getAllByRole("link")[0]!, 300, 600);
+      await pass(100);
+      expect(box().value, "the scene: what was begun is not there").toBe("Chưa viết xong");
+      return screen.getByRole("button", { name: INBOX_COPY.send });
+    };
+    const sent = () => calls.filter((c) => c.method === "POST" && c.path.endsWith("/messages"));
+
+    it("sends nothing the person did not see", async () => {
+      press(await begun(), 304, 597);
+      await pass(100);
+      expect(sent(), "the press that opened the conversation sent what was begun").toEqual([]);
+    });
+    it("takes a note instead of the message no more than it sends", async () => {
+      await begun();
+      const note = screen.getByRole("tab", { name: LABELS.InternalNote.pref });
+      press(note, 304, 597);
+      await pass(100);
+      expect(note.getAttribute("aria-selected"), "it landed on another button").toBe("false");
+      await pass(1_000);
+      press(note, 304, 597);
+      await pass(100);
+      expect(note.getAttribute("aria-selected"), "a press of its own is lost").toBe("true");
+    });
+    it("two messages written and sent one after the other both go", async () => {
+      await open("/inbox/a");
+      const send = () => screen.getByRole("button", { name: INBOX_COPY.send });
+      answers["POST /conversations/t-a/messages"] = () => went(calls.length, "sending");
+      for (const words of ["một", "hai"]) {
+        write(words);
+        press(send(), 304, 597);
+        await pass(100);
+      }
+      expect(sent().map((c) => c.body?.text)).toEqual(["một", "hai"]);
+    });
+    it("the units put away: the press lands on nothing they covered", async () => {
+      await open("/inbox/a");
+      answers["POST /conversations/t-a/messages"] = () => went(calls.length, "sending");
+      write("Còn anh nhé");
+      fireEvent.click(screen.getByRole("button", { name: /^SA5 12\.08/ }));
+      await pass(1_000);
+      const units = screen.getByRole("dialog", { name: INBOX_COPY.unitsTitle });
+      press(within(units).getByRole("button"), 300, 600);
+      press(screen.getByRole("button", { name: INBOX_COPY.send, hidden: true }), 304, 597);
+      await pass(100);
+      expect(screen.queryByRole("dialog"), "the scene: the units are still up").toBeNull();
+      expect(sent(), "the press that put the units away sent the message").toEqual([]);
+      await pass(1_000);
+      press(screen.getByRole("button", { name: INBOX_COPY.send }), 304, 597);
+      await pass(100);
+      expect(sent()).toHaveLength(1);
+    });
+    it("later, it is a press of its own", async () => {
+      const send = await begun();
+      await pass(700);
+      press(send, 304, 597);
+      await pass(100);
+      expect(sent(), "a press of its own is lost").toHaveLength(1);
+    });
+  });
+
   it("a message sent just before moving on lands in its own conversation", async () => {
     let done!: (entry: object) => void;
     answers["POST /conversations/t-a/messages"] = new Promise<object>((r) => (done = r));
@@ -892,6 +974,7 @@ describe("one conversation, then another", () => {
       return went(2, "sending");
     };
     await open("/inbox/a");
+    await pass(OWN_PRESS_MS + FRAME_MS);
     await press(INBOX_COPY.resend);
     expect(asked("POST", "/conversations/t-a/messages").map((c) => c.body?.text)).toEqual([
       "Dạ còn ạ",
@@ -906,10 +989,120 @@ describe("one conversation, then another", () => {
     expect(screen.getAllByRole("button", { name: INBOX_COPY.resend })).toHaveLength(1);
   });
 
+  it("«Gửi lại» moved by a message that comes in: a press on its way there sends nothing", async () => {
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words } as Partial<Out>);
+    const two = [lost(1, "Tin một"), lost(2, "Tin hai")];
+    answers["GET /inbox/a"] = talk("a", { entries: two });
+    await open("/inbox/a");
+    const lower = () => screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+    const finger = (on: Element) => {
+      fireEvent.pointerDown(on);
+      fireEvent.click(on, { detail: 1 });
+    };
+    const sent = () => calls.filter((c) => c.method === "POST" && c.path.endsWith("/messages"));
+    await pass(1_000);
+    answers["GET /inbox/a"] = talk("a", { entries: [...two, came(3, "Em ơi")] });
+    // Read every three seconds: it came a moment ago.
+    await pass(2_100);
+    expect(text(), "the scene: nothing came in").toContain("Em ơi");
+    finger(lower());
+    await pass();
+    expect(sent(), "sent again by a press meant for another message").toEqual([]);
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    finger(lower());
+    await pass();
+    expect(sent()).toHaveLength(1);
+  });
+
+  // SP-3: what becomes of one message moves the button of the next under the finger; each goes by a press of its own.
+  describe("two messages that did not go", () => {
+    const failed = (seq: number) => went(seq, "not-sent", { why: "refused", text: `tin ${seq}` });
+    const resends = () => screen.getAllByRole("button", { name: INBOX_COPY.resend });
+    /** Each beside the last one where `x` says so: there only the lock of the list holds it. */
+    const point = async (on: Element, detail = 1, x = 0) => {
+      fireEvent.pointerDown(on, { clientX: x });
+      fireEvent.click(on, { detail });
+      await pass();
+    };
+    const POST = "POST /conversations/t-a/messages";
+    const sent = () =>
+      asked("POST", "/conversations/t-a/messages").map((c) => c.body?.text as string);
+    beforeEach(() => {
+      answers["GET /inbox/a"] = talk("a", { entries: [failed(1), failed(2)] });
+    });
+    /** The first goes, and its button with it. */
+    const firstGoes = () => {
+      const gone = went(3, "sending", { text: "tin 1" });
+      answers["GET /inbox/a"] = talk("a", { entries: [failed(1), failed(2), gone] });
+      return gone;
+    };
+
+    it("the press that opened the conversation sends neither", async () => {
+      await open("/inbox/a");
+      await point(resends()[0]!, 2);
+      expect(sent(), "sent by the press that opened it").toEqual([]);
+    });
+    it("the first is pressed twice: the second message waits for a press of its own", async () => {
+      answers[POST] = firstGoes;
+      await open("/inbox/a");
+      await pass(1_000);
+      await point(resends()[0]!);
+      expect(resends(), "the scene: the first is still offered").toHaveLength(1);
+      await point(resends()[0]!, 2);
+      expect(sent(), "the second went by the press on the first").toEqual(["tin 1"]);
+      await pass(1_000);
+      await point(resends()[0]!);
+      expect(sent()).toEqual(["tin 1", "tin 2"]);
+    });
+    it("while the first is on its way, the second is not under the same press", async () => {
+      answers[POST] = new Promise<object>(() => {});
+      await open("/inbox/a");
+      await pass(1_000);
+      await point(resends()[0]!);
+      await point(resends().at(-1)!, 2, 100);
+      expect(sent(), "the second went by the press on the first").toEqual(["tin 1"]);
+    });
+    it("a message fails while a finger is down: its button moved under it, and nothing goes", async () => {
+      answers["GET /inbox/a"] = talk("a", { entries: [went(1, "sending"), failed(2)] });
+      await open("/inbox/a");
+      await pass(1_000);
+      expect(resends(), "the scene: one to send again").toHaveLength(1);
+      fireEvent.pointerDown(resends()[0]!);
+      answers["GET /inbox/a"] = talk("a", { entries: [failed(1), failed(2)] });
+      await pass(3_000);
+      expect(resends(), "the scene: the list was not read again").toHaveLength(2);
+      fireEvent.click(resends()[0]!, { detail: 1 });
+      await pass();
+      expect(sent(), "a message went that was not the one pressed").toEqual([]);
+    });
+    it("the answer comes after two seconds, with a finger already down: nothing goes", async () => {
+      let done!: (entry: object) => void;
+      answers[POST] = new Promise<object>((r) => (done = r));
+      await open("/inbox/a");
+      await pass(1_000);
+      await point(resends()[0]!);
+      await pass(2_000);
+      const below = resends().at(-1)!;
+      fireEvent.pointerDown(below);
+      done(firstGoes());
+      await pass(80);
+      fireEvent.click(resends().at(-1)!, { detail: 1 });
+      await pass();
+      expect(sent(), "the lines moved under a finger that was down").toEqual(["tin 1"]);
+      await point(resends().at(-1)!);
+      expect(sent(), "pressed just as they moved").toEqual(["tin 1"]);
+      await pass(1_000);
+      await point(resends().at(-1)!);
+      expect(sent()).toEqual(["tin 1", "tin 2"]);
+    });
+  });
+
   it("«Gửi lại» without an answer: nobody knows, and a press more is the same message", async () => {
     answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
     answers["POST /conversations/t-a/messages"] = 500;
     await open("/inbox/a");
+    await pass(OWN_PRESS_MS + FRAME_MS);
     await press(INBOX_COPY.resend);
     expect(told).toHaveBeenLastCalledWith({ message: INBOX_COPY.resentUnsure });
     await press(INBOX_COPY.resend);

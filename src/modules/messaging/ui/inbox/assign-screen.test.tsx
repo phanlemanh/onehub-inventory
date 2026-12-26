@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -16,6 +17,7 @@ import type { ConversationRow, ConversationView, InboxView, Words } from "../../
 import type { LockView } from "../../lock";
 import type { InCharge } from "../../places";
 import { PERSON_COPY } from "../person/copy";
+import { SENDER_COPY } from "./assign-copy";
 import { INBOX_COPY, lookupSentence } from "./copy";
 import { InboxDrafts, useDraft } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
@@ -508,7 +510,10 @@ it.each([
     refusals[door] = ELSE;
     if (door.endsWith("/here")) await pass(10_000);
     if (door.endsWith("/unlock")) await press(UNLOCK_COPY.open);
-    if (door === "POST /conversations/t-a/unlock") await press(UNLOCK_COPY.yes);
+    if (door === "POST /conversations/t-a/unlock") {
+      await pass(OWN_PRESS_MS);
+      await press(UNLOCK_COPY.yes);
+    }
     if (door.includes("assign")) await act(async () => void fireEvent.click(giveBox()!));
     if (door.endsWith("/assignment")) await choose("[Tên] F");
     await pass();
@@ -891,6 +896,81 @@ it("another person signs in while a lookup is on its way: what it came to is not
   answers["GET /tasks/t1"] = { state: "done", why: "not-found" };
   await pass(3_000);
   expect(text()).not.toContain(lookupSentence("not-found")!);
+});
+
+// What a colleague does while a dialog is open is said in it: whoever typed a name knows that it was not saved.
+const dialog = () => screen.queryByRole("dialog");
+const nameBox = () =>
+  screen.getByRole<HTMLInputElement>("textbox", { name: LABELS.ContactFullName.pref });
+it.each<[string, Partial<ConversationView>]>([
+  ["a colleague saves them first", { name: "[Tên] Y", sender: { saved: true } }],
+  [
+    "the number they give locks it",
+    {
+      sender: { claim: "unchecked" },
+      correctable: true,
+      block: "locked",
+      lock: { why: "claimed-owner", find: "mine" },
+    },
+  ],
+  ["they turn out to be a contact", { contactId: "x", name: "[Tên] Y", sender: undefined }],
+])(
+  "%s: the open dialog of the name stays, says so, and the words do not come back",
+  async (_, then) => {
+    await openUnknown({});
+    await press(SAVE);
+    fireEvent.change(nameBox(), { target: { value: "[Tên] X" } });
+    answers["GET /conversations/t-x"] = unknown(then);
+    await pass(3_000);
+    expect(dialog(), "gone without a word").not.toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(SENDER_COPY.changed);
+    expect(nameBox().value).toBe("[Tên] X");
+    await press(FRAME_COPY.confirm.cancel);
+    expect(dialog()).toBeNull();
+    expect(button(SAVE)).toBeNull();
+    answers["GET /conversations/t-x"] = 404;
+    await pass(3_000);
+    expect(document.body.innerHTML, "words of a dialog that is over").not.toContain("[Tên] X");
+  },
+);
+
+it("a colleague opens the lock while the card of the call is up: said, then the conversation as it is", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox/a"] = talk("a", [D]);
+  await pass(3_000);
+  expect(dialog(), "gone without a word").not.toBeNull();
+  expect(dialog()!.textContent).toContain(UNLOCK_COPY.changed);
+  await act(
+    async () =>
+      void fireEvent.click(screen.getAllByRole("button", { name: UNLOCK_COPY.close })[0]!),
+  );
+  expect(dialog()).toBeNull();
+  expect(button(UNLOCK_COPY.open), "a lock that is gone").toBeNull();
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("viết dở");
+});
+
+it("no button over somebody unknown takes the place of another while a lookup runs, nor once it has ended", async () => {
+  const names = () =>
+    [...document.querySelectorAll("[data-slot=sender-strip] button")].map((b) => b.textContent);
+  const asked = { sender: { claim: "unchecked", find: true }, correctable: true } as const;
+  await openUnknown(asked);
+  expect(names()).toEqual([SAVE, CORRECT, FINDS]);
+  answers["POST /find"] = { taskId: "t1" };
+  answers["GET /tasks/t1"] = { state: "going" };
+  await press(FINDS);
+  expect(names(), "a button left its place to another").toEqual([SAVE, CORRECT, FINDS]);
+  expect(button(FINDS)!.getAttribute("aria-disabled")).toBe("true");
+  answers["GET /tasks/t1"] = { state: "done", why: "attached" };
+  answers["GET /conversations/t-x"] = unknown({
+    sender: { claim: "someone-else" },
+    correctable: true,
+  });
+  await pass(3_000);
+  expect(names()).toEqual([SAVE, CORRECT]);
+  // Nor does a sentence push the row down.
+  expect(document.querySelector("[data-slot=sender-strip]")!.firstElementChild!.textContent).toBe(
+    SAVE + CORRECT,
+  );
 });
 
 it("no lookups left today stands where the button would be", async () => {

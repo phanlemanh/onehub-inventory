@@ -10,6 +10,7 @@ import { LABELS } from "@/generated/labels";
 import { CONTACTS_COPY } from "@/modules/contacts/ui";
 import { SessionRoles } from "@/modules/identity/ui";
 
+import { SENDER_COPY } from "./assign-copy";
 import { INBOX_COPY } from "./copy";
 import { Drafts, InboxDrafts } from "./drafts";
 import { askFor } from "./press";
@@ -50,14 +51,25 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = (Dialog: typeof SaveSender, role: Role = "TeamLead") =>
-  render(
-    <SessionRoles roles={[role]}>
-      <InboxDrafts owner="g">
-        <Dialog conversationId="x" mine ask={ASK} onSaved={onSaved} />
-      </InboxDrafts>
-    </SessionRoles>,
-  );
+const drawn = (
+  Dialog: typeof SaveSender,
+  role: Role = "TeamLead",
+  { offered = true, mine = true } = {},
+) => (
+  <SessionRoles roles={[role]}>
+    <InboxDrafts owner="g">
+      <Dialog
+        conversationId="x"
+        offered={offered}
+        mine={mine}
+        onOpen={() => {}}
+        ask={ASK}
+        onSaved={onSaved}
+      />
+    </InboxDrafts>
+  </SessionRoles>
+);
+const show = (Dialog: typeof SaveSender, role?: Role) => render(drawn(Dialog, role));
 const press = (name: string) =>
   act(async () => void fireEvent.click(screen.getByRole("button", { name })));
 const write = (label: string, value: string) =>
@@ -83,6 +95,55 @@ const fill = async () => {
 };
 const alerts = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
 const told = () => notifyResult.mock.calls.map(([said]) => said.message);
+
+describe("a colleague changes the conversation while a dialog is open", () => {
+  it.each([
+    ["saving", SaveSender, SAVE],
+    ["correcting", CorrectNumber, CORRECT],
+  ])("%s is over: it stays, says so, and only closes", async (_, Dialog, title) => {
+    const page = show(Dialog);
+    await press(title);
+    write(PHONE, "0900 000 009");
+    page.rerender(drawn(Dialog, "TeamLead", { offered: false }));
+    expect(screen.queryByRole("dialog"), "gone without a word").not.toBeNull();
+    expect(alerts()).toEqual([SENDER_COPY.changed]);
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: PHONE }).value).toBe(
+      "0900 000 009",
+    );
+    await submit();
+    expect(calls).toEqual([]);
+    await press(FRAME_COPY.confirm.cancel);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button"), "offered again after it was over").toBeNull();
+    // What was typed for it does not come back as words nobody sent.
+    page.rerender(drawn(Dialog));
+    await press(title);
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: PHONE }).value).toBe("");
+  });
+
+  it("given to somebody else meanwhile: said before it is pressed", async () => {
+    const page = show(SaveSender, "ListAgent");
+    await press(SAVE);
+    page.rerender(drawn(SaveSender, "ListAgent", { mine: false }));
+    expect(screen.queryByRole("dialog"), "gone without a word").not.toBeNull();
+    expect(alerts()).toEqual([SENDER_COPY.gone]);
+    await press(FRAME_COPY.confirm.cancel);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("said of no save of one's own that is on its way", async () => {
+    let come = (_: Response) => {};
+    answer = () => new Promise((done) => (come = done));
+    const page = show(SaveSender);
+    await fill();
+    await submit();
+    page.rerender(drawn(SaveSender, "TeamLead", { offered: false }));
+    expect(alerts(), "own save said to be a colleague's").toEqual([]);
+    await act(async () => come(Response.json({ saved: true })));
+    expect(told()).toEqual([`Đã lưu [Tên] X vào ${LABELS.Contact.pref}.`]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
 
 describe("saving", () => {
   it("only for a role the permission table gives it", () => {
@@ -227,7 +288,15 @@ it("saves with the number they gave already, without asking for it again", async
   render(
     <SessionRoles roles={["TeamLead"]}>
       <InboxDrafts owner="g">
-        <SaveSender conversationId="x" mine ask={ASK} onSaved={onSaved} hasNumber />
+        <SaveSender
+          conversationId="x"
+          offered
+          onOpen={() => {}}
+          mine
+          ask={ASK}
+          onSaved={onSaved}
+          hasNumber
+        />
       </InboxDrafts>
     </SessionRoles>,
   );
@@ -249,7 +318,15 @@ it("a colleague writes their number down while the dialog is open: the one typed
   const at = (hasNumber: boolean) => (
     <SessionRoles roles={["TeamLead"]}>
       <InboxDrafts owner="g">
-        <SaveSender conversationId="x" mine ask={ASK} onSaved={onSaved} hasNumber={hasNumber} />
+        <SaveSender
+          conversationId="x"
+          offered
+          onOpen={() => {}}
+          mine
+          ask={ASK}
+          onSaved={onSaved}
+          hasNumber={hasNumber}
+        />
       </InboxDrafts>
     </SessionRoles>
   );

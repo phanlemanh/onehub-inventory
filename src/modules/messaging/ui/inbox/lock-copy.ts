@@ -4,7 +4,7 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { Lock, LockView } from "../../lock";
-import { dayName, lookupSentence, OTHER_PERSON, TODAY } from "./copy";
+import { CHANGED_MEANWHILE, dayName, lookupSentence, OTHER_PERSON, TODAY } from "./copy";
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const LEAD = LABELS.TeamLead.pref;
@@ -61,7 +61,7 @@ export const UNLOCK_COPY = {
   noSureNumberNext: `Cần trao đổi với ${OWNER} thì gọi bằng số không lấy từ ${TALK}.`,
   unlocked: "Đã mở khoá gửi.",
   /** Something changed while the dialog was open, and a call no longer settles it. */
-  changed: "Cuộc này vừa đổi. Đóng ô này rồi xem lại.",
+  changed: CHANGED_MEANWHILE,
   notAllowed: "Bạn không còn quyền mở khoá cuộc này.",
   signedOut: "Phiên đăng nhập đã hết, nên chưa mở khoá được.",
   unread: "Chưa đọc được số để gọi. Đóng ô này rồi mở lại.",

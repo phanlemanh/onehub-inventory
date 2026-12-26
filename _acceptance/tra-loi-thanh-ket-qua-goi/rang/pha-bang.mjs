@@ -69,6 +69,15 @@ alter policy owner_reply_suggestions_update_by_permission on owner_reply_suggest
 alter policy owner_reply_dismissals_insert_by_permission on owner_reply_dismissals
   with check (${OF_MY_OWNERS} and user_id::text = current_setting('app.user_id', true));`;
 
+/** The rule that reads a record, asking the same of every line by itself. `offset 0` keeps Postgres from asking once after all. */
+const UNITS_EACH_TIME = `alter policy owner_reply_records_read_by_permission on owner_reply_records
+  using (((select app.allowed('recordOwnerReply')) = 'own'
+          and (app.listing_kept_by_me(listing_id) or recorded_by::text = current_setting('app.user_id', true)
+               or exists (select from app.conversation_units() u (conversation_id, listing_id)
+                           where u.conversation_id = owner_reply_records.conversation_id
+                             and u.listing_id = owner_reply_records.listing_id offset 0)))
+         or (select app.allowed('viewConversations')) = 'company');`;
+
 /** The rule that keeps a table to the company of the session, for everybody. */
 const ANY_COMPANY = (table, right) => `drop policy ${table}_${right} on ${table};
 create policy ${table}_${right} on ${table} for ${right === "insert" ? "insert with check" : "select using"} (true);`;
@@ -512,6 +521,13 @@ export const BREAKS = [
     sql: OWNERS_EACH_TIME,
     check: [db("tinh-mot-lan"), "for thirty as for two"],
     want: "once more for each owner",
+  },
+  {
+    of: "E8",
+    name: "the units beside one's conversations are worked out for each record",
+    sql: UNITS_EACH_TIME,
+    check: [db("tinh-mot-lan"), "for thirty records as for two"],
+    want: "once more for each record",
   },
   {
     of: "E8",
@@ -966,7 +982,7 @@ export const BREAKS = [
     edits: [
       [
         `${M}/ui/inbox/drafts.tsx`,
-        "    if (recorded) this.drop();",
+        "    if (recorded) this.letGo();",
         "    if (recorded) for (const { key } of this.drafts.left()) this.drafts.write(key, '');",
       ],
     ],

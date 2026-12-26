@@ -236,7 +236,7 @@ export class ReplyFeed {
   closePanel = () => {
     const { editing } = this.shown;
     if (!editing) return;
-    if (!this.sent) this.words?.drop();
+    if (!this.sent) this.words?.letGo();
     this.show({ editing: { ...editing, open: false } });
   };
   /** Where the panel saves: here, as an edited press. It keeps what was typed only when the change itself is at fault. */

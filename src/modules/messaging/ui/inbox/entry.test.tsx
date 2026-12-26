@@ -31,10 +31,12 @@ const went = (more: Partial<Of<"out">> = {}): Words => ({
   delivery: "delivered",
   ...more,
 });
+/** The lock of the list: inbox-screen.test.tsx presses twice. */
+const own = { onPointerDownCapture() {}, onKeyDownCapture() {}, onClickCapture() {} };
 const show = (entry: Words, more: { locked?: boolean; resent?: boolean } = {}) => {
   const onResend = vi.fn().mockResolvedValue(undefined);
   const { container } = render(
-    <Entry entry={entry} locked={false} resent={false} onResend={onResend} {...more} />,
+    <Entry entry={entry} locked={false} resent={false} own={own} onResend={onResend} {...more} />,
   );
   return { container, onResend, text: container.textContent ?? "" };
 };

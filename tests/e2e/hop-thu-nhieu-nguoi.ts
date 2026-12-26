@@ -118,6 +118,15 @@ export const MORE_STATES: Record<string, State> = {
     says: [NOBODY, EXPIRES, SAVE, "Người này gửi ảnh.", "người này không thấy tên bạn"],
     hides: [CORRECT, FIND, "Căn của chủ nhà này"],
   },
+  // The company admin answers a stranger and gives them to somebody, and neither saves nor looks up (AC-2, AC-7).
+  "sender-unknown-admin": {
+    row: "nguoi-la",
+    role: "CompanyAdmin",
+    path: STRANGER,
+    change: stranger(),
+    says: [NOBODY, EXPIRES, "Người này gửi ảnh."],
+    hides: [SAVE, CORRECT, FIND],
+  },
   "sender-claim-unchecked": {
     row: "so-tu-khai",
     role: "TeamLead",
