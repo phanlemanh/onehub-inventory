@@ -7,6 +7,7 @@ import { signInWithCode } from "./dang-nhap-vai";
 import { another } from "./hop-thu-san";
 import {
   cell,
+  greet,
   greeting,
   inResult,
   INVITE,
@@ -24,6 +25,7 @@ import {
   result,
   SEND,
   SOON,
+  ways,
 } from "./ket-ban-san";
 
 const NOT_MINE = "Chưa đi: Bạn không còn giữ căn của chủ nhà này.";
@@ -112,4 +114,61 @@ test("a team lead, a buyer's agent and the admin read nothing of it", async ({ p
   await expect(part(page)).toContainText(NOT_FRIEND);
   await look(page);
   await expect(result(page)).toContainText(who.zalo, SOON);
+});
+
+test("the name of the brokerage's own Zalo is for the admin alone: no page, no door and no answer to a press says it to the others", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const SELF = "[Tên] Số của sàn";
+  const who = await at.person(68);
+  const told: string[] = [];
+  const answers: Promise<void>[] = [];
+  page.on("response", (response) => {
+    const { pathname } = new URL(response.url());
+    if (!pathname.startsWith("/api/v1/")) return;
+    const said = `${response.request().method()} ${pathname}`;
+    answers.push(
+      response.text().then(
+        (text) => void (text.includes(SELF) && told.push(`the agent, pressing: ${said}`)),
+        () => undefined, // the page went on before the answer was read; the walk below asks again
+      ),
+    );
+  });
+  await signInWithCode(page, at.w.D.email);
+  await lookUp(page, who);
+  await greet(page);
+  await expect(result(page)).toContainText(MARK, SOON);
+  await openContact(page, who.name);
+  await Promise.all(answers);
+  expect(answers.length, "no answer was read").toBeGreaterThan(2);
+
+  const [looked] = await at.w.rows<{ id: string; conversation: string }>(
+    `select t.id, v.id as conversation from messaging_tasks t join conversations v on v.contact_id = $2
+      where t.company_id = $1 and t.kind = 'find-user'`,
+    [at.w.companyId, who.contact],
+  );
+  const ids: Record<string, string> = {
+    ...{ contacts: who.contact, listings: who.listing, owners: who.contact },
+    ...{ relations: who.contact, inbox: who.contact },
+    ...{ lookups: looked!.id, tasks: looked!.id, conversations: looked!.conversation },
+  };
+  const reads = ways((before) => ids[before] ?? "00000000-0000-4000-8000-000000000000").filter(
+    ({ method }) => method === "GET",
+  );
+  const { ListAgent: other, TeamLead, BuyerAgent, CompanyAdmin } = at.w.people;
+  const heard = async (email: string) => {
+    const theirs = await another(browser, page, email);
+    const where: string[] = [];
+    for (const { name, path } of reads)
+      if ((await (await theirs.request.get(path)).text()).includes(SELF)) where.push(name);
+    await theirs.context().close();
+    return where;
+  };
+  // The admin reads it: the walk can see the name where it is told.
+  expect(await heard(CompanyAdmin.email)).toContain("GET /api/v1/messaging/channel");
+  for (const [role, { email }] of Object.entries({ keeper: at.w.D, other, TeamLead, BuyerAgent }))
+    told.push(...(await heard(email)).map((name) => `${role}: ${name}`));
+  expect(told, "the name of the brokerage's Zalo is told").toEqual([]);
 });

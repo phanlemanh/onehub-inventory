@@ -640,6 +640,17 @@ const BREAKS = [
   ],
   [
     "E8",
+    "the service passes on what nobody asked for",
+    ["more is told of the person than was asked for"],
+    [
+      "services/zalo/src/zalo-adapter.ts",
+      "        ...(avatarUrl && { avatarUrl }),\n",
+      "        ...(avatarUrl && { avatarUrl }),\n        ...{ cover: (person as { cover?: unknown }).cover },\n",
+    ],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
+  ],
+  [
+    "E8",
     "names and pictures stay on the page of nobody",
     ["a name stays after 401"],
     [STORE, '    else if (answer.why === "signed-out") this.signedOut();\n', ""],
@@ -699,6 +710,17 @@ const BREAKS = [
     [file, from, to],
     rules("the same agent signed in to another company"),
   ]),
+  [
+    "E7",
+    "an invitation holds back every brokerage that knows the person",
+    ["the invitation of A holds B back"],
+    [
+      SQL,
+      "        where v.company_id = p_talk.company_id and v.contact_id = p_talk.contact_id and v.account = p_talk.account\n",
+      "        where v.zalo_user = p_talk.zalo_user\n",
+    ],
+    reads("A looked up and invited the owner both brokerages know"),
+  ],
   [
     "E7",
     "an erasure names a contact of another company",

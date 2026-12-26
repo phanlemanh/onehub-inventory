@@ -23,6 +23,13 @@ export type FakeAnswer = "accept" | { refuse: number } | "broken" | "unreadable"
 
 export type FakeZalo = Awaited<ReturnType<typeof startFakeZalo>>;
 
+/** What Zalo tells of everybody it finds and nobody here asked for (row ZL-4, AC-8): each can be looked for where it must not be. */
+export const UNASKED = {
+  gender: "chuoi-gioi-tinh",
+  sdob: "chuoi-ngay-sinh",
+  cover: "https://chuoi-anh-bia.zdn.vn/b.png",
+};
+
 /** A 1×1 PNG. */
 export const CODE_IMAGE =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -65,7 +72,10 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   function answerTo(call: FakeCall): object {
     if (call.kind === "send-text") return { ref: `sent-${calls.length}` };
     // The person added last holds the number: a test gives it to someone else by adding them.
-    if (call.kind === "find-user") return people.findLast((p) => p.phone === call.phone) ?? {};
+    if (call.kind === "find-user") {
+      const person = people.findLast((p) => p.phone === call.phone);
+      return person ? { ...person, ...UNASKED } : {};
+    }
     if (call.kind === "ask-friend") {
       // Whoever had asked us is a friend at once; the next look-up says what this one did.
       const person = people.find((p) => p.user === call.to);

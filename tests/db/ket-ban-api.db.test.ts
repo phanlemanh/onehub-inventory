@@ -29,12 +29,14 @@ import {
   inbox,
   invite,
   look,
+  lookUp,
   mergeContacts,
   message,
   nobody,
   one,
   phones,
   poll,
+  readTask,
   recognise,
   rewrite,
   rows,
@@ -409,6 +411,75 @@ describe("ai doc duoc gi", () => {
     const now = await read(w);
     expect(Object.values(now).map((v) => v.known)).toEqual(["never", "never"]);
     expect(Object.keys(now).sort()).toEqual([id, missing].sort());
+  });
+});
+
+describe("hai san cung mot so", () => {
+  /** What a press in B comes to: its own channel, its own service, the same person on the same network. */
+  async function inB(w: World) {
+    const settleB = async (taskId: string, result: object) => {
+      const can = [...ABLE.can];
+      const { granted } = await poll(w, { can, claims: [taskId] }, "B");
+      expect(granted?.map((g) => g.taskId)).toEqual([taskId]);
+      const results = [{ taskId, ...result } as never];
+      expect((await poll(w, { can, results }, "B")).settled).toContain(taskId);
+    };
+    await poll(w, { can: [...ABLE.can] }, "B");
+    return settleB;
+  }
+
+  it("A looked up and invited the owner both brokerages know: B reads nothing of it, finds and invites the same person", async () => {
+    const w = await make("hai_san");
+    await connect(w, "tai-khoan-b", "B");
+    // Whoever connected it is a list agent from here on.
+    await w.db.owner.query(
+      "update company_members set roles = '{ListAgent}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.Y],
+    );
+    const settleB = await inB(w);
+    const [ours, theirs] = [await owner(w, 1), await contact(w, [number(1)], "B")];
+    await unit(w, "Y", theirs, "B");
+    const talkOf = async (company: Company) =>
+      (
+        await one<{ id: string }>(
+          w,
+          "select id from conversations where company_id = $1 and zalo_user = 'u1'",
+          [w[company]],
+        )
+      ).id;
+
+    await look(w, "LA", ours, number(1), saw("u1", "none"));
+    const first = await invite(w, "LA", await talkOf("A"));
+    await settle(w, first.taskId, { outcome: "done", kind: "ask-friend", now: "asked" });
+    const before = await viewOf(w, ours);
+    expect(before.invitation).toMatchObject({ state: "asked", mine: true, held: true });
+
+    // A page of B before anybody of B pressed: an owner nobody looked up, no mark, no task.
+    expect(await read(w, undefined, "Y", "B"), "B reads what A did").toEqual({
+      [theirs]: { known: "never", relation: "unknown", missed: false, talked: false },
+    });
+    expect(await readTask(w, "Y", first.taskId, "B")).toBeNull();
+
+    const looked = await lookUp(w, "Y", number(1), { contactId: theirs, card: true }, "B");
+    await settleB(looked.taskId, saw("u1", "none"));
+    expect(await readTask(w, "Y", looked.taskId, "B")).toMatchObject({
+      result: { found: true, user: "u1" },
+    });
+    const second = await invite(w, "Y", await talkOf("B"), {}, "B");
+    expect(second, "the invitation of A holds B back").toEqual({ taskId: expect.any(String) });
+    await settleB(second.taskId, { outcome: "done", kind: "ask-friend", now: "asked" });
+
+    const now = (await read(w, [theirs], "Y", "B"))[theirs]!;
+    expect(now.invitation).toMatchObject({ state: "asked", mine: true, held: true });
+    expect(standing(now)).toMatchObject({ says: "asked", column: "asked" });
+    // And A is as it was: its own mark, by its own agent, once.
+    expect(await viewOf(w, ours)).toEqual(before);
+    expect(
+      await rows(w, "select company_id, invited_by from messaging_relations order by invited_at"),
+    ).toEqual([
+      { company_id: w.A, invited_by: w.id.LA },
+      { company_id: w.B, invited_by: w.id.Y },
+    ]);
   });
 });
 
