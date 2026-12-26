@@ -1,0 +1,706 @@
+{
+  "phaiBo": [
+    {
+      "tieuDe": "Ten chuong Long",
+      "goc": "Tên chủ ông Long",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "TEN CHUONG LONG",
+      "goc": "Tên chủ ông Long",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "TENCHUONGLONG",
+      "goc": "Tên chủ ông Long",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "So chuong Long",
+      "goc": "Số chủ ông Long",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "SOCHUONG LONG",
+      "goc": "Số chủ ông Long",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "So chuong Boi",
+      "goc": "Số chủ ông Bội",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "SO CHUONGBOI",
+      "goc": "Số chủ ông Bội",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "DT chuong Long",
+      "goc": "ĐT chủ ông Long",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "DTCHUONGLONG",
+      "goc": "ĐT chủ ông Long",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "Ten chua Cong",
+      "goc": "Tên chủ a Công",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "TENCHUA CONG",
+      "goc": "Tên chủ a Công",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "Ten chua Bang",
+      "goc": "Tên chủ a Bằng",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "TEN CHUABANG",
+      "goc": "Tên chủ a Bằng",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "So chua Bang",
+      "goc": "Số chủ a Bằng",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "SOCHUABANG",
+      "goc": "Số chủ a Bằng",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "Ten chuc Vuong",
+      "goc": "Tên chủ c Vượng",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "TEN CHUC VUONG",
+      "goc": "Tên chủ c Vượng",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "So chuc Vui",
+      "goc": "Số chủ c Vui",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "SOCHUC VUI",
+      "goc": "Số chủ c Vui",
+      "lyDo": "xưng-hô"
+    },
+    {
+      "tieuDe": "TEN CHUAN",
+      "goc": "Tên chủ An",
+      "lyDo": "tên"
+    },
+    {
+      "tieuDe": "Tenchuan",
+      "goc": "Tên chủ An",
+      "lyDo": "tên"
+    },
+    {
+      "tieuDe": "TEN CHUYEN",
+      "goc": "Tên chủ Yến",
+      "lyDo": "tên"
+    },
+    {
+      "tieuDe": "Tenchuyen",
+      "goc": "Tên chủ Yến",
+      "lyDo": "tên"
+    },
+    {
+      "tieuDe": "GIA CHU NHAT/12",
+      "goc": "Giá chủ nhà T/12",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "GIACHUNHAT/12",
+      "goc": "Giá chủ nhà T/12",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "GIA CHU NHAT-12",
+      "goc": "Giá chủ nhà T-12",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "gia chunhat-12",
+      "goc": "Giá chủ nhà T-12",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "GIA CHU NHAT. 12",
+      "goc": "Giá chủ nhà T. 12",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "gia chu nhat. 12",
+      "goc": "Giá chủ nhà T. 12",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "GIA CHU NHAT_12",
+      "goc": "Giá chủ nhà T_12",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "Giá chủ nhàT12/2026",
+      "goc": "Giá chủ nhà T12/2026",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "GIA CHU NHAT12/2026",
+      "goc": "Giá chủ nhà T12/2026",
+      "lyDo": "tháng"
+    },
+    {
+      "tieuDe": "Ngay chu nhat/toan",
+      "goc": "Ngày chủ nhà t/toán",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "NGAY CHU NHAT/TOAN",
+      "goc": "Ngày chủ nhà t/toán",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Chu nhat.thue",
+      "goc": "Chủ nhà t.thuê",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "CHUNHAT.THUE",
+      "goc": "Chủ nhà t.thuê",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Số ĐTm.giới",
+      "goc": "Số ĐT m.giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "SỐ ĐTM.GIỚI",
+      "goc": "Số ĐT m.giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "So DTm.gioi",
+      "goc": "Số ĐT m.giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Số ĐTm/giới",
+      "goc": "Số ĐT m/giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "SỐĐTM/GIỚI",
+      "goc": "Số ĐT m/giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Số ĐTsd",
+      "goc": "Số ĐT sd",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "SỐ ĐTSD",
+      "goc": "Số ĐT sd",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "ĐT CNc/ty",
+      "goc": "ĐT CN c/ty",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "ĐT CNC/TY",
+      "goc": "ĐT CN c/ty",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "ĐT CNc.ty",
+      "goc": "ĐT CN c.ty",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "ĐTCNC.TY",
+      "goc": "ĐT CN c.ty",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "ĐT CNc/hộ",
+      "goc": "ĐT CN c/hộ",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "DT CNC/HO",
+      "goc": "ĐT CN c/hộ",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Lien hem.gioi",
+      "goc": "Liên hệ m.giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "LIENHEM.GIOI",
+      "goc": "Liên hệ m.giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Lien hem/gioi",
+      "goc": "Liên hệ m/giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "LIEN HEM/GIOI",
+      "goc": "Liên hệ m/giới",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Lien lach.ngay",
+      "goc": "Liên lạc h.ngày",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "LIENLACH.NGAY",
+      "goc": "Liên lạc h.ngày",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Chu canh/dong",
+      "goc": "Chủ căn h/đồng",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "CHUCANH/DONG",
+      "goc": "Chủ căn h/đồng",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "Chu canh/khau",
+      "goc": "Chủ căn h/khẩu",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "CHU CANH/KHAU",
+      "goc": "Chủ căn h/khẩu",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "T.TSĐT",
+      "goc": "T.T SĐT",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "t.tsdt",
+      "goc": "T.T SĐT",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "K/HSĐT",
+      "goc": "K/H SĐT",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "k/hsdt",
+      "goc": "K/H SĐT",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "TEN CHUCTY",
+      "goc": "Tên chủ CTY",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "TENCHUCTY",
+      "goc": "Tên chủ CTY",
+      "lyDo": "chữ-tắt"
+    },
+    {
+      "tieuDe": "TELE-MAIL",
+      "goc": "Tel E-mail",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "tele-mail",
+      "goc": "Tel E-mail",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "Số Tele-mail",
+      "goc": "Số Tel e-mail",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "SỐ TELE-MAIL",
+      "goc": "Số Tel e-mail",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "Số Telext.",
+      "goc": "Số Tel ext.",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "SỐ TELEXT.",
+      "goc": "Số Tel ext.",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "Telext",
+      "goc": "Tel ext",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "TELEXT",
+      "goc": "Tel ext",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "TENANTSDT",
+      "goc": "Tenant SDT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "tenantsdt",
+      "goc": "Tenant SDT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "DIRECTSDT",
+      "goc": "Direct SDT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "directsdt",
+      "goc": "Direct SDT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "RESIDENTSDT",
+      "goc": "Resident SDT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "residentsdt",
+      "goc": "Resident SDT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "LIENHEMGHOTRO",
+      "goc": "Liên hệ MG hỗ trợ",
+      "lyDo": "viết-hoa"
+    },
+    {
+      "tieuDe": "LIEN HEMGHO TRO",
+      "goc": "Liên hệ MG hỗ trợ",
+      "lyDo": "viết-hoa"
+    },
+    {
+      "tieuDe": "LIENHEMGHA",
+      "goc": "Liên hệ MG Hà",
+      "lyDo": "viết-hoa"
+    },
+    {
+      "tieuDe": "LIENHEMRAN",
+      "goc": "Liên hệ Mr An",
+      "lyDo": "viết-hoa"
+    },
+    {
+      "tieuDe": "LIENHEMSANH",
+      "goc": "Liên hệ Ms Ánh",
+      "lyDo": "viết-hoa"
+    },
+    {
+      "tieuDe": "SĐTanh/chị",
+      "goc": "SĐT anh/chị",
+      "lyDo": "nguyên-âm"
+    },
+    {
+      "tieuDe": "SDTANH/CHI",
+      "goc": "SĐT anh/chị",
+      "lyDo": "nguyên-âm"
+    },
+    {
+      "tieuDe": "Tên chủông",
+      "goc": "Tên chủ ông",
+      "lyDo": "nguyên-âm"
+    },
+    {
+      "tieuDe": "Chủ nhàở",
+      "goc": "Chủ nhà ở",
+      "lyDo": "nguyên-âm"
+    },
+    {
+      "tieuDe": "EmailSĐT",
+      "goc": "Email SĐT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "EMAILSĐT",
+      "goc": "Email SĐT",
+      "lyDo": "tiếng-Anh"
+    },
+    {
+      "tieuDe": "SĐTKH",
+      "goc": "SĐT KH",
+      "lyDo": "chữ-tắt"
+    }
+  ],
+  "phaiGiu": [
+    {
+      "tieuDe": "Ghi chú nhắc hẹn",
+      "goc": "Ghi chú nhắc hẹn",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "GHI CHÚ NHẮC HẸN",
+      "goc": "Ghi chú nhắc hẹn",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhắc nợ",
+      "goc": "Ghi chú nhắc nợ",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhắc nhở",
+      "goc": "Ghi chú nhắc nhở",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghichú nhắc nhở",
+      "goc": "Ghi chú nhắc nhở",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhắc lịch",
+      "goc": "Ghi chú nhắc lịch",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú (nhắc hẹn)",
+      "goc": "Ghi chú (nhắc hẹn)",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhạy cảm",
+      "goc": "Ghi chú nhạy cảm",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhảy giá",
+      "goc": "Ghi chú nhảy giá",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú căng tin",
+      "goc": "Ghi chú căng tin",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Chủ nhắc giá",
+      "goc": "Chủ nhắc giá",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Hồ sơ chụp ảnh",
+      "goc": "Hồ sơ chụp ảnh",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "HỒ SƠ CHỤP ẢNH",
+      "goc": "Hồ sơ chụp ảnh",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Số chụp",
+      "goc": "Số chụp",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhanh",
+      "goc": "Ghi chú nhanh",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghichú nhanh",
+      "goc": "Ghi chú nhanh",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhận nhà",
+      "goc": "Ghi chú nhận nhà",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú nhập liệu",
+      "goc": "Ghi chú nhập liệu",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Ghi chú cảnh quan",
+      "goc": "Ghi chú cảnh quan",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Tên chuẩn",
+      "goc": "Tên chuẩn",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Số chuẩn",
+      "goc": "Số chuẩn",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Số chưa bán",
+      "goc": "Số chưa bán",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Số chức năng",
+      "goc": "Số chức năng",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Số chuồng trại",
+      "goc": "Số chuồng trại",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Tên chương trình",
+      "goc": "Tên chương trình",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Tên chung cư",
+      "goc": "Tên chung cư",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Hồ sơ chưa đủ",
+      "goc": "Hồ sơ chưa đủ",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Hồ sơ chuyển nhượng",
+      "goc": "Hồ sơ chuyển nhượng",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "DT chuẩn",
+      "goc": "DT chuẩn",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Chủ nhận",
+      "goc": "Chủ nhận",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Chủ nhật",
+      "goc": "Chủ nhật",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Liền hẻm",
+      "goc": "Liền hẻm",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Liềnhẻm",
+      "goc": "Liền hẻm",
+      "lyDo": "dấu"
+    },
+    {
+      "tieuDe": "Khu chủ nhân",
+      "goc": "Khu chủ nhân",
+      "lyDo": "phòng"
+    },
+    {
+      "tieuDe": "Khu chủnhân",
+      "goc": "Khu chủ nhân",
+      "lyDo": "phòng"
+    },
+    {
+      "tieuDe": "Phòng chủ nhân",
+      "goc": "Phòng chủ nhân",
+      "lyDo": "phòng"
+    },
+    {
+      "tieuDe": "WC chủ nhân",
+      "goc": "WC chủ nhân",
+      "lyDo": "phòng"
+    },
+    {
+      "tieuDe": "Diện tích phòng chủ nhân",
+      "goc": "Diện tích phòng chủ nhân",
+      "lyDo": "phòng"
+    },
+    {
+      "tieuDe": "Hostel",
+      "goc": "Hostel",
+      "lyDo": "loại-hình"
+    },
+    {
+      "tieuDe": "HOSTEL",
+      "goc": "Hostel",
+      "lyDo": "loại-hình"
+    },
+    {
+      "tieuDe": "Loại hostel",
+      "goc": "Loại hostel",
+      "lyDo": "loại-hình"
+    },
+    {
+      "tieuDe": "Hotel",
+      "goc": "Hotel",
+      "lyDo": "loại-hình"
+    },
+    {
+      "tieuDe": "Condotel",
+      "goc": "Condotel",
+      "lyDo": "loại-hình"
+    },
+    {
+      "tieuDe": "Officetel",
+      "goc": "Officetel",
+      "lyDo": "loại-hình"
+    },
+    {
+      "tieuDe": "HSĐT",
+      "goc": "HSĐT",
+      "lyDo": "AC-4"
+    },
+    {
+      "tieuDe": "CĐT",
+      "goc": "CĐT",
+      "lyDo": "AC-4"
+    },
+    {
+      "tieuDe": "KĐT",
+      "goc": "KĐT",
+      "lyDo": "AC-4"
+    },
+    {
+      "tieuDe": "Giá thực tế L1",
+      "goc": "Giá thực tế L1",
+      "lyDo": "AC-4"
+    },
+    {
+      "tieuDe": "Giá thực tếL1",
+      "goc": "Giá thực tế L1",
+      "lyDo": "AC-4"
+    }
+  ]
+}
