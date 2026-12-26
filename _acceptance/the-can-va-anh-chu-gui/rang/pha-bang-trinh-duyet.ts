@@ -88,6 +88,18 @@ export const BROWSER_BREAKS: Record<string, BrowserBreak> = {
     want: "chat photo reached a customer",
     files: [[`${M}/photo-store.ts`, 'listing, "Private", full', 'listing, "Public", full']],
   },
+  "E6 hồ sơ không nói sẵn sàng bán hay chưa": {
+    of: "khach",
+    scene: "E6 · tính như ảnh tải tay",
+    want: "the record says nothing of readiness",
+    files: [
+      [
+        "src/modules/listings/ui/record-parts/ready.tsx",
+        "if (!ready) return null;\n  const tx",
+        "if (ready) return null;\n  const tx",
+      ],
+    ],
+  },
   "E7 nuốt lỗi của một ảnh": {
     of: "loi",
     scene: "E7 · bảy cách",

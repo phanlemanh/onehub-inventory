@@ -43,6 +43,7 @@
 | E3 | thêm | why a unit of another company may not go | «a unit of another company is looked at» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | a list agent of another company counts | «a role in another company counts» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | the cards of another company are read | «a card of another company is read» | `tests/db/the-can-anh-tin.db.test.ts` |
+| E3 | thêm | a column comes to the unit and nobody asks whether the card shows it | «a column of the unit was not tried» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | a card is written for another company | «a card is written for another company» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E4 | một lớp | a photo for a stranger: without the question who may see the person still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E4 | một lớp | a photo for a stranger: without the rules of the rows still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
@@ -115,6 +116,7 @@
 | E8 | thêm | the erase holds a photo of another company | «a photo of another company is held» | `tests/db/the-can-anh-nguon.db.test.ts` |
 | E8 | thêm | the person is erased and their photos stay | «the photo stays when its owner is erased» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E8 | thêm | an add in flight is not waited for | «an add in flight is not waited for» | `tests/db/the-can-anh-anh.db.test.ts` |
+| E8 | thêm | a conversation goes and its photos stay | «the photos stay when their conversation is deleted» | `tests/db/the-can-anh-anh.db.test.ts` |
 | E2 | thêm | a lost message is forgotten with its card | «the same card again is a second message» | `src/modules/messaging/ui/inbox/drafts.test.tsx` |
 | E2 | thêm | a lost message with a card is not said in the box | «nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | any message counts as the lost one | «one sent before counts as the lost one» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
@@ -130,12 +132,19 @@
 | E2 | thêm | the press of somebody else is said | «the press of somebody else is said» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | no press is said to anybody | «a lost press is not found again» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E2 | thêm | a message seen in the conversation is let go only at the next reading | «nothing went, and the box looks as if it had» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
+| E2 | thêm | words that were changed are another message once it was seen | «one press made two messages» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
+| E2 | thêm | the words beside a card make it another message once it was seen | «one press made two messages» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
+| E2 | thêm | another unit is the same message | «a message sent on purpose was swallowed» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
+| E2 | thêm | written again after the page was loaded again, it is not the press of this box | «one press made two messages» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
+| E2 | thêm | the box emptied on the next page forgets nothing | «a message sent on purpose was swallowed» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
+| E2 | thêm | the refusal of the tab ends a press nobody knows of | «the refusal of the tab made it another message» | `src/modules/messaging/ui/inbox/press-rule.test.ts` |
 | E2 | thêm | words whose answer was lost are not said again | «nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | the card of somebody else counts as the lost one | «the card of somebody else counts as the lost one» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E2 | thêm | the screen without a session says nothing of a lost card | «signed out, and nothing says that it may have gone» | `src/modules/messaging/ui/inbox/card-lost.test.tsx` |
 | E8 | thêm | the end of the session reads as photos that cannot be read | «nothing says to sign in again» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E8 | thêm | after a lost erase the end of the session says that nothing was erased | «says that nothing was erased, and nobody knows» | `src/modules/contacts/ui/erase-photos.test.tsx` |
 | E2 | thêm | trang mới không nhớ lần bấm của trang cũ | «one press made two messages» | `tests/e2e-db/the-can-anh-the.ts` |
+| E6 | thêm | hồ sơ không nói sẵn sàng bán hay chưa | «the record says nothing of readiness» | `tests/e2e-db/the-can-anh-khach.ts` |
 | E8 | thêm | xoá mà không hỏi lại danh sách ảnh | «erased on a list nobody saw» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E8 | thêm | có nút xoá khi chưa đọc được danh sách | «erase before the list is read» | `tests/e2e-db/the-can-anh-hop-xoa.ts` |
 | E9 | thêm | a photo without a name | «axe button-name» | `tests/e2e/the-can-anh.spec.ts` |

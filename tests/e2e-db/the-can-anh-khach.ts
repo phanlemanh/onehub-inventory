@@ -101,7 +101,11 @@ scene(
 
 scene("E6 · tính như ảnh tải tay: hai căn giống hệt nhau", 300_000, async (page, w) => {
   const { a, one, two } = await told(page, w);
-  await w.owner.query("update listings set legal_status = null where id = any($1)", [[one, two]]);
+  // On hold: the record says whether a unit is ready to list only while it is not on sale.
+  await w.owner.query(
+    "update listings set standard_status = 'Hold', legal_status = null where id = any($1)",
+    [[one, two]],
+  );
   const readiness = async (listing: string) => {
     await openRecord(page, listing);
     return panel(page).locator('[data-slot="record-ready-line"]').innerText();
@@ -116,24 +120,32 @@ scene("E6 · tính như ảnh tải tay: hai căn giống hệt nhau", 300_000, 
   const [entry] = await photosIn(w, a, 1);
   const file = Buffer.from(await jpegOf(page, "#a35d3a"));
   const part = (buffer: Buffer) => ({ name: "p", mimeType: "image/jpeg", buffer });
-  for (const status of [null, "Sổ hồng"]) {
-    await w.owner.query("update listings set legal_status = $2 where id = any($1)", [
-      [one, two],
-      status,
-    ]);
-    if (status) expect(await readiness(one)).toBe(await readiness(two));
-    else {
-      const before = await readiness(one);
-      expect(await readiness(two)).toBe(before);
-      expect((await puts(page, entry!, one, {}, file)).status).toBe(200);
-      const byHand = await page.request.post(`/api/v1/listings/${two}/photos`, {
-        multipart: { tab: "Private", full: part(file), thumb: part(SMALL) },
-      });
-      expect(byHand.status()).toBe(201);
-      expect(await count(one)).toEqual(await count(two));
-      expect(await count(one)).toHaveLength(1);
-      expect(await readiness(one)).toBe(await readiness(two));
-      expect(await readiness(one), "a photo that stays inside counted for the unit").toBe(before);
+  const LEVELS = [
+    [null, "Chưa sẵn sàng bán"],
+    ["Sổ hồng", "Sẵn sàng bán"],
+  ] as const;
+  /** What the record says of both units, short of a legal paper and with one. */
+  const said = async () => {
+    const all: string[] = [];
+    for (const [paper, words] of LEVELS) {
+      await w.owner.query("update listings set legal_status = $2 where id = any($1)", [
+        [one, two],
+        paper,
+      ]);
+      const [first, second] = [await readiness(one), await readiness(two)];
+      expect(first.startsWith(words), "the record says nothing of readiness").toBe(true);
+      expect(second, "two units alike, and one is readier").toBe(first);
+      all.push(first);
     }
-  }
+    return all;
+  };
+  const before = await said();
+  expect((await puts(page, entry!, one, {}, file)).status).toBe(200);
+  const byHand = await page.request.post(`/api/v1/listings/${two}/photos`, {
+    multipart: { tab: "Private", full: part(file), thumb: part(SMALL) },
+  });
+  expect(byHand.status()).toBe(201);
+  expect(await count(one)).toEqual(await count(two));
+  expect(await count(one)).toHaveLength(1);
+  expect(await said(), "a photo that stays inside counted for the unit").toEqual(before);
 });

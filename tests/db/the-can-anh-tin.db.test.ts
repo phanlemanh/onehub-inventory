@@ -240,6 +240,48 @@ const OTHER: Record<string, string> = {
   property_sub_type: "property_sub_type = 'Townhouse', property_sub_type_source = 'Typed'",
   last_confirmed_at: "last_confirmed_at = now()",
   version: "version = version + 1",
+  custom_fields: `custom_fields = '{"x": 1}'`,
+  original_entry_timestamp: "original_entry_timestamp = now() - interval '9 days'",
+  created_at: "created_at = now() - interval '9 days'",
+  updated_at: "updated_at = now() - interval '9 days'",
+  price_set_at: "price_set_at = now() - interval '9 days'",
+  living_area_source: "living_area = coalesce(living_area, 91.5), living_area_source = 'File'",
+  floor_source: "floor = coalesce(floor, '21'), floor_source = 'File'",
+  bedrooms_total_source:
+    "bedrooms_total = coalesce(bedrooms_total, 7), bedrooms_total_source = 'File'",
+  direction_faces_source:
+    "direction_faces = coalesce(direction_faces, 'Đông Nam'), direction_faces_source = 'File'",
+  property_sub_type_source:
+    "property_sub_type = coalesce(property_sub_type, 'Townhouse'), property_sub_type_source = 'File'",
+  lot_size_area: "lot_size_area = 71, lot_size_area_source = 'Typed'",
+  lot_size_area_source: "lot_size_area = 72, lot_size_area_source = 'File'",
+  building_area_total: "building_area_total = 210, building_area_total_source = 'Typed'",
+  building_area_total_source: "building_area_total = 211, building_area_total_source = 'File'",
+  lot_width: "lot_width = 5, lot_width_source = 'Typed'",
+  lot_width_source: "lot_width = 6, lot_width_source = 'File'",
+  lot_depth: "lot_depth = 15, lot_depth_source = 'Typed'",
+  lot_depth_source: "lot_depth = 16, lot_depth_source = 'File'",
+  lot_shape: "lot_shape = 'Regular', lot_shape_source = 'Typed'",
+  lot_shape_source: "lot_shape = 'Irregular', lot_shape_source = 'File'",
+  road_frontage_type: "road_frontage_type = 'Car Alley', road_frontage_type_source = 'Typed'",
+  road_frontage_type_source:
+    "road_frontage_type = 'City Street', road_frontage_type_source = 'File'",
+  road_width: "road_width = 8, road_width_source = 'Typed'",
+  road_width_source: "road_width = 9, road_width_source = 'File'",
+  open_sides: "open_sides = 2, open_sides_source = 'Typed'",
+  open_sides_source: "open_sides = 3, open_sides_source = 'File'",
+  stories: "stories = 4, stories_source = 'Typed'",
+  stories_source: "stories = 5, stories_source = 'File'",
+};
+/** Not changed alone here, each with the reason. Every other column of the table is in OTHER, or the case below is red. */
+const NOT_ALONE: Record<string, string> = {
+  id: "which unit it is: another one is another card",
+  company_id: "whose unit it is: asked in «a unit of another company»",
+  list_agent_user_id: "who keeps it: refused by its own reason, «unit-not-kept»",
+  list_agent_full_name: "goes with who keeps it",
+  import_run_id: "points at a run of an import, which this world has none of",
+  removed_at: "a removed unit has no mark at all: asked in the case below",
+  removed_by: "goes with removed_at",
 };
 
 describe("the mark of a unit", () => {
@@ -259,6 +301,14 @@ describe("the mark of a unit", () => {
       text: await shown(w, listing),
       mark: await markOf(w, listing),
     };
+    const columns = await rows<{ c: string }>(
+      w,
+      "select column_name as c from information_schema.columns where table_schema = 'public' and table_name = 'listings'",
+    );
+    expect(
+      [...Object.keys(OTHER), ...Object.keys(NOT_ALONE)].sort(),
+      "a column of the unit was not tried",
+    ).toEqual(columns.map(({ c }) => c).sort());
     const moved: string[] = [];
     for (const [column, change] of Object.entries(OTHER)) {
       const now = await asOwnerThenBack(
@@ -285,6 +335,12 @@ describe("the mark of a unit", () => {
       "bedrooms_total",
       "direction_faces",
       "property_sub_type",
+      // A source stands with a value, so the value came with it here.
+      "living_area_source",
+      "floor_source",
+      "bedrooms_total_source",
+      "direction_faces_source",
+      "property_sub_type_source",
     ]);
   });
 

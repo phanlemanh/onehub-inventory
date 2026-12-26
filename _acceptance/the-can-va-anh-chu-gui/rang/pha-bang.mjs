@@ -18,6 +18,7 @@ const DOORS = db("cua");
 const LOST = `${UI}/photo-group-lost.test.tsx`;
 const CARD_LOST = `${UI}/card-lost.test.tsx`;
 const KEPT = `${UI}/kept-press.test.ts`;
+const RULE = `${UI}/press-rule.test.ts`;
 const ERASE_BOX = "src/modules/contacts/ui/erase-dialog.tsx";
 const ERASE_LIST = "src/modules/contacts/ui/erase-photos.test.tsx";
 const BESIDE = ["tests/db/giao-san-khac.db.test.ts", "one who works at both is told of"];
@@ -241,6 +242,19 @@ export const BREAKS = [
       ],
     ],
     check: [MESSAGE, "the rule of the company alone"],
+  },
+  {
+    of: "E3",
+    name: "a column comes to the unit and nobody asks whether the card shows it",
+    want: "a column of the unit was not tried",
+    edits: [
+      [
+        fn("unit_card_listing_mark"),
+        "create function",
+        "alter table listings add column balcony text;\ncreate function",
+      ],
+    ],
+    check: [MESSAGE, "wherever the text or the right to send moves"],
   },
   {
     of: "E3",
@@ -1136,6 +1150,19 @@ export const BREAKS = [
     ],
     check: [LINE, "in flight is waited for"],
   },
+  {
+    of: "E8",
+    name: "a conversation goes and its photos stay",
+    want: "the photos stay when their conversation is deleted",
+    edits: [
+      [
+        fn("contact_photos_erased"),
+        "perform app.erase_photos_by_source(old.company_id, v_keys",
+        "perform (old.company_id, v_keys",
+      ],
+    ],
+    check: [LINE, "a conversation of an erased person deleted by itself"],
+  },
   // A message with a card whose answer was lost (card-lost.test.tsx): each way the box is emptied, for a card alone and with words.
   {
     of: "E2",
@@ -1175,7 +1202,7 @@ export const BREAKS = [
     name: "a lost message is forgotten once it is read, with its card still on the box",
     want: "pressed again it is a second message",
     edits: [
-      [`${UI}/drafts.tsx`, "if (press.going || said === this.holds(key)) {", "if (press.going) {"],
+      [`${UI}/drafts.tsx`, "if (press.going || this.stays(key, press)) {", "if (press.going) {"],
     ],
     check: [CARD_LOST, "while the card still is on the box"],
   },
@@ -1279,9 +1306,60 @@ export const BREAKS = [
     name: "a message seen in the conversation is let go only at the next reading",
     want: "nothing went, and the box looks as if it had",
     edits: [
-      [`${UI}/drafts.tsx`, "press.there && !press.going && said !== this.holds(key)", "false"],
+      [`${UI}/drafts.tsx`, "press.there && !press.going && !this.stays(key, press)", "false"],
     ],
     check: [CARD_LOST, "they drop its card and choose it again at once"],
+  },
+  {
+    of: "E2",
+    name: "words that were changed are another message once it was seen",
+    want: "one press made two messages",
+    edits: [[`${UI}/drafts.tsx`, ": this.texts.has(key) || !!card", ": false"]],
+    check: [
+      RULE,
+      "they are changed, the message comes into the conversation, and they are changed back",
+    ],
+  },
+  {
+    of: "E2",
+    name: "the words beside a card make it another message once it was seen",
+    want: "one press made two messages",
+    edits: [[`${UI}/drafts.tsx`, "card?.listingId === press.card", "false"]],
+    check: [RULE, "and the words beside the card are changed and changed back"],
+  },
+  {
+    of: "E2",
+    name: "another unit is the same message",
+    want: "a message sent on purpose was swallowed",
+    edits: [[`${UI}/drafts.tsx`, "card?.listingId === press.card", "!!card"]],
+    check: [RULE, "and another unit was chosen"],
+  },
+  {
+    of: "E2",
+    name: "written again after the page was loaded again, it is not the press of this box",
+    want: "one press made two messages",
+    edits: [[`${UI}/drafts.tsx`, "if (!id) return;", "if (id || !id) return;"]],
+    check: [RULE, "they are written, and then the message comes into the conversation"],
+  },
+  {
+    of: "E2",
+    name: "the box emptied on the next page forgets nothing",
+    want: "a message sent on purpose was swallowed",
+    edits: [[`${UI}/drafts.tsx`, "if (!id) return;", "if (id || !id) return;"]],
+    check: [RULE, "they were written, and the box was emptied"],
+  },
+  {
+    of: "E2",
+    name: "the refusal of the tab ends a press nobody knows of",
+    want: "the refusal of the tab made it another message",
+    edits: [
+      [
+        `${UI}/press.ts`,
+        "answer.rule === ANOTHER_OWNER && lost",
+        "answer.rule === ANOTHER_OWNER && lost && false",
+      ],
+    ],
+    check: [RULE, "the tab is of another person now"],
   },
   {
     of: "E2",

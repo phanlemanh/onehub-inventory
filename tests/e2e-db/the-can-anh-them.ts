@@ -91,7 +91,20 @@ scene(
     expect((await changes(page, first[1]!.id, { action: "remove" })).status).toBe(200);
     await marks(`2/3 ảnh đã vào căn ${ONE}`, `1/3 ảnh đã vào căn ${TWO}`);
     expect((await changes(page, inTwo!.id, { action: "remove" })).status).toBe(200);
-    await expect(groups(page).getByText(TWO)).toHaveCount(0, SEEN);
+    // One photo of the three is in no unit any more: so it says to both, on the page as it stands and on a new one.
+    for (const again of [false, true]) {
+      if (again) for (const theirs of [page, E]) await theirs.reload();
+      await expect(groups(page).getByText(`2/3 ảnh đã vào căn ${ONE}`)).toBeVisible(SEEN);
+      await expect(groups(page).getByText(TWO)).toHaveCount(0, SEEN);
+      await expect(groups(E).getByText("Đã vào ảnh của một căn khác")).toBeVisible(SEEN);
+      for (const [who, theirs] of Object.entries({ D: page, E })) {
+        const { body } = await door(theirs, "GET", `/conversations/${id}`);
+        const places = (body["entries"] as { photo?: { units: string[]; elsewhere?: true } }[])
+          .flatMap(({ photo: of }) => (of ? [of.units.length > 0 || !!of.elsewhere] : []))
+          .sort();
+        expect(places, `what ${who} hears of the one in no unit`).toEqual([false, true, true]);
+      }
+    }
     expect((await puts(page, middle!, two)).status).toBe(200);
     expect(await inUse(w, two)).toHaveLength(1);
   },

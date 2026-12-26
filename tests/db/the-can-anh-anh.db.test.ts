@@ -17,6 +17,7 @@ import {
   one,
   rows,
   talk,
+  unit,
 } from "./hop-thu-world";
 
 vi.mock("server-only", () => ({}));
@@ -199,6 +200,53 @@ describe("the photos go with the person", () => {
     expect(
       await rows(w, "select 1 from conversation_entries where picture_small is not null"),
     ).toHaveLength(1);
+  });
+
+  it("a conversation of an erased person deleted by itself: the same five photos, the same end", async () => {
+    const { w, owner, listing, conversation } = await start("mot_cuoc");
+    const o = w.db.owner;
+    // The database's own way of taking the conversations along is off: what is left is the delete of one conversation.
+    await o.query("alter table contacts disable trigger messaging_follow_contact");
+    const away = await unit(w, "LA", owner);
+    const put = async (into: string, more = "") => {
+      const id = await add(w, "LA", await photo(w), into);
+      if (more) await o.query(`update listing_photos set ${more} where id = $1`, [id]);
+      return id;
+    };
+    const five = {
+      inside: await put(listing),
+      down: await put(listing, `removed_at = now(), removed_by = '${w.id.LA}'`),
+      gone: await put(away, "permission = 'Public'"),
+      shown: await put(listing, "permission = 'Public'"),
+      byHand: await put(listing),
+    };
+    // As if a person had added the fifth from their own machine: no line, no source.
+    await o.query("delete from conversation_photos where photo_id = $1", [five.byHand]);
+    await o.query("update listing_photos set source_key = null where id = $1", [five.byHand]);
+    const removed = await as(w, "LA", (c) =>
+      c.query(
+        "select r.code from listings l, app.remove_listing(l.id, l.version) r where l.id = $1",
+        [away],
+      ),
+    );
+    expect(removed.rows).toEqual([{ code: "ok" }]);
+    const line = await photo(w); // came, and nobody added it
+    await eraseContact(w, owner);
+    const ends = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          Object.entries(five).map(async ([name, id]) => [name, (await erased(w, id)).gone]),
+        ),
+      );
+    const nobody = { inside: false, down: false, gone: false, shown: false, byHand: false };
+    expect(await ends(), "something else erased them").toEqual(nobody);
+    await o.query("delete from conversations where id = $1", [conversation]);
+    expect(await ends(), "the photos stay when their conversation is deleted").toEqual({
+      ...nobody,
+      ...{ inside: true, down: true, gone: true },
+    });
+    expect(await rows(w, "select 1 from conversation_photos")).toEqual([]);
+    expect(await rows(w, `select 1 from conversation_entries where id = '${line.id}'`)).toEqual([]);
   });
 
   it("merged into another contact, and that one erased: the same", async () => {

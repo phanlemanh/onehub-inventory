@@ -135,6 +135,10 @@ scene("E4 · ai xem được, ai chỉ xem, ai bị chặn", 420_000, async (pag
   }
   // E keeps a unit of this owner until it is handed over.
   await w.handOver(three, w.D);
+  const seen = await bytesAt(readers.E, entry!);
+  refused(seen.status, "E reads the photo of an owner of none of their units");
+  expect((await seen.answer.body()).equals(sent!.large), "E still gets the picture").toBe(false);
+  await whole(page, entry!, sent!, "D, who keeps it now");
   refused((await puts(readers.E, entry!, three)).status, "E added a photo");
   refused(
     (await door(readers.E, "GET", `/conversations/${id}/cards/${three}`)).status,
