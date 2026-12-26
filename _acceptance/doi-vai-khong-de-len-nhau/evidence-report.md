@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7fe4110d0ce359324780d3f17e21dc1b9d05ba7a
+verified_commit: 6103d9187b8684b26bf876d57a84990a01561ce7
 human_signoff:
 ---
 
@@ -168,3 +168,7 @@ none — every multi-run eval is uniform
 Round 1: E1–E8 đều đạt; ba lệnh suite (make check, npm run build, make e2e) đều đạt.
 
 Round 2: chấm lại sau khi trộn main vào nhánh; E1–E8 và ba lệnh suite đều đạt. Kết luận chung để người quyết (PENDING-JUDGMENT); các mục soát mã nằm trong review-findings.md.
+
+### Re-pin lần 1 — 2026-12-26, do ghép ZL-4 18fae2ca4 trước khi vào main
+run_id: repin-20261226T110554Z-30979
+sha: 6103d9187b8684b26bf876d57a84990a01561ce7 · suites: 3 lệnh exit 0 · evals: 7/7 eval máy đạt kỳ vọng · ngoài làn máy: E8 · diff chạm vật đo ngoài làn máy: E8 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E2 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E3 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E4 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E5 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E6 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E7 (vùng bị chạm: src/app/(app)/contacts/page.tsx)
