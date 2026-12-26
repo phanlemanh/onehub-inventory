@@ -517,6 +517,20 @@ export const BREAKS = [
   },
   {
     of: "E8",
+    name: "the drawer of Today hands out a phone number as the code of a unit",
+    edits: [[`${M}/ask-store.ts`, "keptUnits: found.keptUnits,", 'keptUnits: found.keptUnits.map((unit) => ({ ...unit, unitCode: "0900000001" })),']],
+    check: ["tests/db/nhan-chu-nha-cua.db.test.ts", "its owners with a number"],
+    want: "a phone number in the drawer",
+  },
+  {
+    of: "E8",
+    name: "the drawer of Today hands out a phone number as the price of a unit",
+    edits: [[`${M}/ask-store.ts`, "keptUnits: found.keptUnits,", 'keptUnits: found.keptUnits.map((unit) => ({ ...unit, listPrice: 900000001 })),']],
+    check: ["tests/db/nhan-chu-nha-cua.db.test.ts", "its owners with a number"],
+    want: "a phone number in the drawer",
+  },
+  {
+    of: "E8",
     name: "whose owners they are is worked out for each of them",
     sql: OWNERS_EACH_TIME,
     check: [db("tinh-mot-lan"), "for thirty as for two"],
