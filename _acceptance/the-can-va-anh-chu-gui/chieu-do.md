@@ -35,6 +35,9 @@
 | E10 | «unexpected field» | nhật ký thiếu hay sai | «unexpected field» | `tests/the-can-anh-thu-that.test.ts` |
 | E2 | một lớp | one press, two messages: without the look for the press still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E2 | một lớp | one press, two messages: without the id of the request in the database still blocked | vẫn bị chặn | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | thêm | the words of a card go alone, and nobody looks at the unit | «the words of a card went alone» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E3 | thêm | a press stored before the rule is refused with it | «a stored press is refused» | `tests/db/the-can-anh-cua.db.test.ts` |
+| E3 | thêm | the screen says nothing of what to do with the words of a card | «nothing says to attach the unit» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
 | E3 | thêm | the unit is not asked for again after its text was built | «changed after its text was built» | `src/modules/messaging/card-store.test.ts` |
 | E3 | thêm | the service compares no mark | «granted although the unit may not go» | `tests/db/the-can-anh-tin.db.test.ts` |
 | E3 | thêm | the question of the service, without the company | «a card of another company is spoken of» | `tests/db/the-can-anh-tin.db.test.ts` |

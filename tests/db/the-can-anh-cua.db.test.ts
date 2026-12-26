@@ -412,6 +412,51 @@ describe("a message with a card", () => {
       expect(await stored(made.w)).toEqual({ sent: 1, tasks: 1, cards: 1, photos: 0 });
     });
 
+    // A tab opened before this row sends the words it reads, and names nothing: no unit would be looked at.
+    it("its words alone, as an older tab sends them: refused, whoever sends them, and nothing goes", async () => {
+      const { w, conversation, d, first } = await failed("tab_cu");
+      const whole = first.text as string;
+      const once = { sent: 1, tasks: 1, cards: 1, photos: 0 };
+      for (const text of [whole, `${whole}\n`]) {
+        const said = await d.send(conversation, { text });
+        expect(said, "the words of a card went alone").toMatchObject({
+          status: 409,
+          body: { error: "conflict", why: "has-units" },
+        });
+      }
+      await assign(w, conversation, "X");
+      expect((await doors(w, "X").send(conversation, { text: whole })).body.why).toBe("has-units");
+      expect(await stored(w)).toEqual(once);
+      // The control: any other words go.
+      expect((await doors(w, "X").send(conversation, { text: "Chào anh" })).status).toBe(200);
+      expect(await stored(w)).toEqual({ ...once, sent: 2, tasks: 2 });
+    });
+
+    it("a press stored before is told of its message, though it says the words of a card", async () => {
+      const { w, conversation, d, first } = await failed("lan_cu");
+      const press = { requestId: randomUUID(), text: "chữ khác" };
+      const before = await d.send(conversation, press);
+      expect(before.status).toBe(200);
+      // As the product stored it before this rule: the words of the card, and no unit beside them.
+      await w.db.owner.query("update conversation_entries set text = $2 where id = $1", [
+        before.body.id,
+        first.text,
+      ]);
+      const again = await d.send(conversation, { ...press, text: first.text });
+      expect([again.status, again.body.id], "a stored press is refused").toEqual([
+        200,
+        before.body.id,
+      ]);
+      expect((await stored(w)).sent).toBe(2);
+    });
+
+    it("the same words in another conversation are words like any other", async () => {
+      const { w, first } = await failed("cuoc_khac");
+      const other = await talk(w, "u-khac", "0900000005");
+      const d = doors(w, "LA");
+      expect((await d.send(other.conversation, { text: first.text })).status).toBe(200);
+    });
+
     it("stored, the answer lost, then the unit changed: the stored message", async () => {
       const { w, conversation, d, first, listing } = await failed("mat_tin");
       const press = { requestId: randomUUID(), text: "x", again: first.id };

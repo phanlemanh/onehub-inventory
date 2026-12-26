@@ -30,6 +30,9 @@ Sau lúc bấm, ở chỗ ZL-2 xét lại quyền trước khi cho tin đi, cơ 
 hai lúc: căn khác thứ đã xem thì không đi. «Gửi lại» một tin có thẻ: căn còn y như thế thì đi đúng tin ấy; đã khác thì không đi, dưới tin ấy hiện câu mời kèm lại căn. Ô viết và thẻ đang
 chọn không bị đụng tới.
 
+Chữ gửi lên mà không kèm căn, lại trùng nguyên chữ một tin có thẻ của cuộc ấy, thì không đi (`409 has-units`): tab mở từ trước bản này gửi lại một tin có thẻ đúng như vậy, và
+không ai xét căn. Lần bấm đã lưu vẫn nhận lại tin của nó. Màn nói câu mời kèm lại căn. Lối này không thêm quyền hay hàm nâng quyền nào.
+
 Mỗi tin một thẻ. Chữ và thẻ cộng lại tối đa 2.000 ký tự. Có thẻ mà không viết gì vẫn gửi được: thẻ là nội dung. Ngăn «Ghi chú nội bộ» không có nút kèm; thẻ đã
 chọn ở ngăn «Trả lời» đứng yên ở đó.
 

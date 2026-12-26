@@ -134,9 +134,11 @@ export function WriteBox({
       ? goneSentence(gone)
       : moved
         ? CARD_WORDS.moved
-        : nobodyKnows(done)
-          ? unsureSentence(done.why, INBOX_COPY.unsure)
-          : INBOX_COPY.notStored;
+        : done.why === "has-units"
+          ? CARD_WORDS.stale
+          : nobodyKnows(done)
+            ? unsureSentence(done.why, INBOX_COPY.unsure)
+            : INBOX_COPY.notStored;
     setProblem(said);
     // They look at something else by now, where nothing would say that it did not go.
     if (seen.current !== pane && drafts.held) notifyResult({ message: inTalkWith(name, said) });

@@ -776,6 +776,19 @@ describe("one conversation, then another", () => {
     expect(box().value).toBe("đang viết dở");
   });
 
+  it("words that are those of a message with a unit: what to do is said, in the box and under a message", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
+    answers["POST /conversations/t-a/messages"] = conflict("has-units");
+    await open("/inbox/a");
+    write("Chào anh");
+    await press(INBOX_COPY.send);
+    expect(screen.queryByText(CARD_WORDS.stale), "nothing says to attach the unit").toBeTruthy();
+    expect(box().value).toBe("Chào anh");
+    await press(INBOX_COPY.resend);
+    expect(screen.getByRole("log").textContent).toContain(CARD_WORDS.stale);
+    expect(told).not.toHaveBeenCalled();
+  });
+
   it("«Gửi lại» without an answer: nobody knows, and a press more is the same message", async () => {
     answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
     answers["POST /conversations/t-a/messages"] = 500;

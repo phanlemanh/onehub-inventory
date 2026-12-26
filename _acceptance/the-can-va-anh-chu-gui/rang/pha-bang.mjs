@@ -149,6 +149,33 @@ export const BREAKS = [
   },
   {
     of: "E3",
+    name: "the words of a card go alone, and nobody looks at the unit",
+    want: "the words of a card went alone",
+    edits: [[CARD, "return rows.length > 0;", "return rows.length < 0;"]],
+    check: [DOORS, "its words alone, as an older tab sends them"],
+  },
+  {
+    of: "E3",
+    name: "a press stored before the rule is refused with it",
+    want: "a stored press is refused",
+    edits: [
+      [
+        CARD,
+        "(await pressedBefore(client, who, conversationId, written.requestId)) ?? {",
+        "(null as EntryView | null) ?? {",
+      ],
+    ],
+    check: [DOORS, "a press stored before is told of its message"],
+  },
+  {
+    of: "E3",
+    name: "the screen says nothing of what to do with the words of a card",
+    want: "nothing says to attach the unit",
+    edits: [[`${UI}/write-box.tsx`, 'done.why === "has-units"', "false"]],
+    check: [`${UI}/inbox-screen.test.tsx`, "words that are those of a message with a unit"],
+  },
+  {
+    of: "E3",
     name: "the unit is not asked for again after its text was built",
     want: "changed after its text was built",
     edits: [

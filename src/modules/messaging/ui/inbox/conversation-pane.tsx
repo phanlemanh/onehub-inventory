@@ -228,7 +228,8 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
     const carried = entry.kind === "out" && entry.card !== undefined;
     const end = await actions.resend(entry.id, text, carried);
     // What the message carried reads otherwise now: said under it (row ZL-7).
-    if (end.ok || end.why === "card-moved") return end.ok ? undefined : "card-moved";
+    if (end.ok) return undefined;
+    if (end.why === "card-moved" || end.why === "has-units") return "card-moved";
     notifyResult({
       message: nobodyKnows(end)
         ? unsureSentence(end.why, INBOX_COPY.resentUnsure)

@@ -36,11 +36,13 @@ const SHOWN = { listingId: "l1", code: "S1-01", ...CARD };
 
 /** What the database answers, and every step in the order it was taken. */
 let steps: string[] = [];
-let answers: { talk: object[]; card: object[]; why: (string | null)[] };
+let answers: { talk: object[]; card: object[]; same: object[]; why: (string | null)[] };
 const client = {
   query: async (sql: string, values: unknown[] = []) => {
     const say = (step: string, rows: object[] = []) => (steps.push(step), { rows, rowCount: 1 });
     if (sql.includes("pg_advisory_xact_lock")) return say(`lock ${values[0]}`);
+    if (sql.includes("e.text = any"))
+      return say(`the words of a card ${JSON.stringify(values[1])}`, answers.same);
     if (sql.includes("from conversation_cards")) return say("the card of a line", answers.card);
     if (sql.includes("unit_card_mark")) return say("mark", [{ mark: "m1" }]);
     if (sql.includes("unit_card_refusal")) return say("rule", [{ why: answers.why.shift() }]);
@@ -56,7 +58,7 @@ const send = (press: Parameters<typeof sendPressed>[3]) =>
 beforeEach(() => {
   vi.resetAllMocks();
   steps = [];
-  answers = { talk: [{ contactId: "o1" }], card: [], why: [null, null] };
+  answers = { talk: [{ contactId: "o1" }], card: [], same: [], why: [null, null] };
   deep.readAsShown.mockResolvedValue(new Map([["l1", { listing: {}, code: "01" }]]));
   deep.readUnitsById.mockResolvedValue([{ listingId: "l1", unitCode: "S1-01" }]);
   deep.unitCard.mockReturnValue(CARD);
@@ -162,7 +164,8 @@ it("a message without a card goes the way it always went", async () => {
     plain,
     { ...plain, again: "e0" },
   ]);
-  expect(steps).toEqual(["the card of a line"]);
+  const looked = `the words of a card ${JSON.stringify(["Chào", "Chào"])}`;
+  expect(steps).toEqual([looked, "the card of a line", looked]);
 });
 
 describe("«Gửi lại»", () => {
@@ -195,6 +198,35 @@ describe("«Gửi lại»", () => {
     answers.why = ["unit-not-active"];
     deep.readEntry.mockResolvedValue(LINE);
     expect(await send(AGAIN)).toBe(LINE);
+  });
+});
+
+describe("words alone", () => {
+  const PLAIN = { requestId: "r3", text: "Chào anh\n\nS1\nGiá 3 tỷ\n" };
+
+  it("go as they did, once no message with a unit says the same", async () => {
+    deep.sendMessage.mockResolvedValue(LINE);
+    expect(await send(PLAIN)).toBe(LINE);
+    expect(deep.sendMessage).toHaveBeenCalledWith(client, "c1", PLAIN);
+    expect(steps).toEqual([
+      `the words of a card ${JSON.stringify([PLAIN.text, PLAIN.text.trim()])}`,
+    ]);
+  });
+
+  it("are refused when they are those of a message with a unit: nobody would look at the unit", async () => {
+    answers.same = [{}];
+    expect(await send(PLAIN)).toEqual({ refused: "has-units" });
+    expect(await send({ ...PLAIN, again: "e9" })).toEqual({ refused: "has-units" });
+    expect(deep.sendMessage).not.toHaveBeenCalled();
+    expect(deep.placeMessage).not.toHaveBeenCalled();
+  });
+
+  it("of a press that is stored are told so, whatever they say", async () => {
+    answers.same = [{}];
+    deep.readEntry.mockResolvedValue(LINE);
+    expect(await send(PLAIN)).toBe(LINE);
+    expect(deep.readEntry.mock.calls[0]![2]).toEqual(["r3", "c1", "d"]);
+    expect(deep.sendMessage).not.toHaveBeenCalled();
   });
 });
 

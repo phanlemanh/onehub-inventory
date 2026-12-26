@@ -15,9 +15,14 @@ type Who = OpenedDoor["ctx"];
 /** `code` is for the person alone; it stands in no message. */
 export type ShownCard = { listingId: string; code: string; text: string; digest: string };
 export type Pressed = Written & { card?: { listingId: string; digest: string }; again?: string };
-/** `card-moved`: a message that is sent again, about a unit that reads otherwise now. */
+/**
+ * `card-moved`: a message that is sent again, about a unit that reads otherwise now. `has-units`: words alone that are those of a
+ * message with a unit, so that nobody would look at the unit.
+ */
 export type CardRefusal =
-  { refused: CardStop; card?: ShownCard } | { refused: "card-moved" } | { refused: PlaceRefusal };
+  | { refused: CardStop; card?: ShownCard }
+  | { refused: "card-moved" | "has-units" }
+  | { refused: PlaceRefusal };
 
 type Unit = { who: Who; contactId: string | null; listingId: string; words: PublicWords };
 
@@ -88,6 +93,38 @@ async function storedCard(client: DbClient, conversationId: string, entryId: str
   return (rows as Stored[])[0] ?? null;
 }
 
+/** Whether these are the words of a message of this conversation that carried a unit. */
+async function saysACard(client: DbClient, conversationId: string, text: string) {
+  const { rows } = await client.query(
+    `select 1 from conversation_cards c join conversation_entries e on e.id = c.entry_id
+      where e.conversation_id = $1 and e.text = any($2::text[]) limit 1`,
+    [conversationId, [text, text.trim()]],
+  );
+  return rows.length > 0;
+}
+
+/** A press that is stored already, by the person who pressed. */
+const pressedBefore = (client: DbClient, who: Who, conversationId: string, requestId: string) =>
+  readEntry(
+    client,
+    "e.request_id = $1 and e.conversation_id = $2 and e.kind = 'out' and e.author_user_id = $3",
+    [requestId, conversationId, who.userId],
+  );
+
+/**
+ * Words with no unit named. A tab opened before this row sends a message with a card again as the words it reads, and nobody would
+ * look at the unit: those are refused, unless the press is stored already.
+ */
+async function sendWords(client: DbClient, who: Who, conversationId: string, written: Pressed) {
+  if (await saysACard(client, conversationId, written.text))
+    return (
+      (await pressedBefore(client, who, conversationId, written.requestId)) ?? {
+        refused: "has-units" as const,
+      }
+    );
+  return sendMessage(client, conversationId, written);
+}
+
 /**
  * One press of «Gửi» or «Gửi lại». The press itself is looked for first, under a lock of its own: the browser repeats a press
  * whose answer was lost and takes any reason to mean that nothing was stored, so a reason given for a stored one would send the
@@ -103,7 +140,7 @@ export async function sendPressed(
   const { requestId, text, again } = written;
   const repeated = !card && again ? await storedCard(client, conversationId, again) : null;
   const listingId = card?.listingId ?? repeated?.listingId;
-  if (!listingId) return sendMessage(client, conversationId, written);
+  if (!listingId) return sendWords(client, who, conversationId, written);
   if (!words) throw new Error("the words of a card are missing");
 
   await client.query(
@@ -111,11 +148,7 @@ export async function sendPressed(
        'messaging_press:' || current_setting('app.company_id', true) || ':' || $1, 0))`,
     [requestId],
   );
-  const before = await readEntry(
-    client,
-    "e.request_id = $1 and e.conversation_id = $2 and e.kind = 'out' and e.author_user_id = $3",
-    [requestId, conversationId, who.userId],
-  );
+  const before = await pressedBefore(client, who, conversationId, requestId);
   if (before) return before;
   const talk = await talkOf(client, conversationId);
   if (!talk) {
