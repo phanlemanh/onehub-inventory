@@ -67,8 +67,11 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 const told = vi.hoisted(() => [] as string[]);
+/** What the roles dialog says in the screen banner: kept apart, so no other dialog may move its words there unseen. */
+const bannered = vi.hoisted(() => [] as string[]);
 vi.mock("@/components/templates/notify", () => ({
-  notify: vi.fn(),
+  notify: (_: string, { message, detail = "" }: { message: string; detail?: string }) =>
+    bannered.push(`${message}. ${detail}`),
   notifyResult: ({ message }: { message: string }) => told.push(message),
 }));
 
@@ -150,6 +153,7 @@ beforeEach(() => {
   asked = [];
   gives = [];
   told.length = 0;
+  bannered.length = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -1129,7 +1133,7 @@ describe("a member's dialog left while it is sent", () => {
     );
   };
   const DIALOGS = {
-    roles: () => <RolesDialog member={X} labels={MEMBERS} onSaved={vi.fn()} />,
+    roles: () => <RolesDialog member={X} labels={MEMBERS} onRoles={vi.fn()} onSaved={vi.fn()} />,
     lock: () => <LockDialog member={X} labels={MEMBERS} lock={words} onLocked={vi.fn()} />,
     remove: () => <Held of={RemoveDialog} />,
   };
@@ -1145,27 +1149,41 @@ describe("a member's dialog left while it is sent", () => {
       await start(draw);
       await cancel();
       await give(down());
-      expect(told.join("\n")).toMatch(/\[Tên\] X.*Thử lại sau/);
+      expect((name === "roles" ? bannered : told).join("\n")).toMatch(/\[Tên\] X.*Thử lại sau/);
       await P.press(button(/./));
       expect(document.querySelector('[role="alert"]')).toBeNull();
     });
     it(`${name}, not done in the open box: said there, and nowhere else`, async () => {
       await start(draw);
       await give(down());
-      expect(told).toEqual([]);
+      expect([...told, ...bannered]).toEqual([]);
       expect(document.querySelector('[role="alert"]')).not.toBeNull();
     });
   }
-  it("roles, done: the box opened since stays, with the role chosen in it", async () => {
-    await start(DIALOGS.roles);
+  it("roles, done: the box opened since stays, holds what was saved, and takes a choice from then on", async () => {
+    render(DIALOGS.roles());
+    await P.press(button(/./));
+    const role = (name: string) => screen.getByRole("checkbox", { name });
+    const [lead, buyer] = [MEMBERS.roles.TeamLead, MEMBERS.roles.BuyerAgent];
+    await P.press(role(lead));
+    await submit();
     await cancel();
     await P.press(button(/./));
-    const role = () => screen.getByRole("checkbox", { name: MEMBERS.roles.TeamLead });
-    await P.press(role());
-    expect(role().getAttribute("aria-checked")).toBe("true");
+    // Held still while the first save is on its way (row of the roles): no choice is taken, so none is lost.
+    await P.press(role(buyer));
+    expect(role(buyer).getAttribute("aria-checked")).toBe("false");
     await give(ok());
     expect(box(), "the answer closed the box opened since").not.toBeNull();
-    expect(role().getAttribute("aria-checked")).toBe("true");
+    expect(role(lead).getAttribute("aria-checked")).toBe("true");
+    await P.press(role(buyer));
+    expect(role(buyer).getAttribute("aria-checked")).toBe("true");
+    await submit();
+    expect(JSON.parse(asked[1]!.body), "the next save reads the first as another person's").toEqual(
+      {
+        seen: ["ListAgent", "TeamLead"],
+        roles: ["ListAgent", "BuyerAgent", "TeamLead"],
+      },
+    );
   });
 });
 

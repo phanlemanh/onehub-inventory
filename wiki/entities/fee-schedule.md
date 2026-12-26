@@ -47,7 +47,9 @@ có Lúc đặt giá (`Listing.priceSetAt`): lúc Giá chào hay Điều kiện 
   từ chối, không ghi gì, và màn cho chọn «Dùng bản mới» hay «Giữ bản của tôi»; không nói đã thấy mức nào cũng bị từ chối.
   Thứ muốn lưu đã đúng bằng mức đang áp thì coi như đã lưu. Máy không tự gộp hai bản.
 - Bảng chỉ giữ khoản sàn đã đổi hay thêm; khoản không có dòng là mặc định. Không xoá: trả về mặc định hay bỏ khoản là ghi
-  người và lúc ngừng dùng; mã khoản không dùng lại.
+  người và lúc ngừng dùng; mã của khoản sàn thêm không dùng lại.
+- Phí môi giới đã bỏ mà được đưa vào lại (như khi chọn «Giữ bản của tôi») thì vẫn là Phí môi giới, giữ mã cũ, nên máy
+  tính lúc gọi đọc đúng mức của nó.
 
 ## Where in the code
 

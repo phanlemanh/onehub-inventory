@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inventory, company-layer]
 design_doc: docs/superpowers/specs/2026-12-26-go-chu-khong-chon-nham-design.md
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 ---
@@ -71,3 +71,6 @@ Hàng này không đổi vai nào vào màn nào hay sửa được ô nào.
 - Danh sách không có ô chữ, nên trình duyệt chỉ báo cho trang khi gõ phím hoặc khi dán. Chữ đọc chính tả hay kéo thả mà trình duyệt không báo thì trang không biết để chặn; bài đơn vị có đo sẵn các lối ấy, phòng khi trình duyệt báo.
 - Mọi số đo dùng phím không dấu và mã phím mô phỏng của bộ gõ; chưa ai thử tay trên máy có bộ gõ tiếng Việt. Danh sách không phải ô chữ nên chữ có dấu tới máy như từng phím rời, nhưng điều này mới suy ra, chưa đo.
 - Mã và bài kiểm đã viết thử để chắc là làm được; chưa có commit nào trước khi thẻ này được duyệt.
+- Ngoài-3 (máy định tuyến 2026-12-26, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì. Nhưng nếu sau này bấm Enter lấy nhầm dòng hoặc lưu hai lần ở vài loại danh sách, bài kiểm có thể không phát hiện. — `tests/go-chu-khong-chon-nham.test.tsx`
+- Ngoài-4 (máy định tuyến 2026-12-26, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì. Nhưng nếu sau này đi mũi tên rồi chọn mà không lưu gì ở phí, ô chọn một hay ô có hay không, bài kiểm này có thể vẫn báo đạt. — `tests/go-chu-khong-chon-nham.test.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-26, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì. Việc bấm Esc để đóng ngăn trạng thái ở điện thoại có bàn phím rời chưa được đo đủ, nên nếu sau này hỏng có thể không ai biết. — `tests/go-chu-khong-chon-nham.test.tsx`

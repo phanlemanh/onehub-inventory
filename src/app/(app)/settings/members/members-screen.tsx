@@ -79,6 +79,15 @@ export interface LockLabels {
 
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; members: Member[] };
 
+/** The list with one person's roles replaced: a dialog opened before the list is read again starts from them. */
+function withRoles(load: Load, userId: string, roles: Role[]): Load {
+  if (load.kind !== "ready") return load;
+  return {
+    kind: "ready",
+    members: load.members.map((m) => (m.userId === userId ? { ...m, roles } : m)),
+  };
+}
+
 /** The people of the company in one framed list (ReUI solution-users-8, row 9c), with the invite button at the head. */
 export function MembersScreen({ labels }: { labels: MembersLabels }) {
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -153,7 +162,14 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
         }
         roleLabels={labels.roles}
         lockedLabel={labels.lock?.locked}
-        action={(m) => <MemberActions member={m} labels={labels} onDone={reload} />}
+        action={(m) => (
+          <MemberActions
+            member={m}
+            labels={labels}
+            onRoles={(roles) => setLoad((now) => withRoles(now, m.userId, roles))}
+            onDone={reload}
+          />
+        )}
         controlBesideName
       />
     </div>
@@ -171,10 +187,12 @@ type Open = "roles" | "lock" | "remove" | null;
 function MemberActions({
   member,
   labels,
+  onRoles,
   onDone,
 }: {
   member: Member;
   labels: MembersLabels;
+  onRoles: (roles: Role[]) => void;
   onDone: () => void;
 }) {
   const [open, setOpen] = useState<Open>(null);
@@ -217,6 +235,7 @@ function MemberActions({
           labels={labels}
           open={open === "roles"}
           onOpenChange={show("roles")}
+          onRoles={onRoles}
           onSaved={() => {
             notifyResult({ message: COPY.rolesChanged(member.name) });
             onDone();

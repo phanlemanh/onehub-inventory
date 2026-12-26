@@ -63,6 +63,19 @@ function world(script: Record<string, Answer>, company: string | null = A) {
   return { pool, invite, h: createMembersHandlers(() => deps) };
 }
 
+/** The two reads a change of roles makes under the lock: the caller's right, then the roles held now. */
+const HELD = (roles: string[]): Record<string, Answer> => ({
+  "select app.allowed('changeMemberRoles')": () => [{ scope: "company" }],
+  "select roles from app.member_list()": () => [{ roles }],
+});
+
+/** Every order of a set. */
+function orders(set: string[]): string[][] {
+  return set.length < 2
+    ? [set]
+    : set.flatMap((x) => orders(set.filter((y) => y !== x)).map((rest) => [x, ...rest]));
+}
+
 const req = (method: string, body?: unknown, path = "") =>
   new Request(`${URL}${path}`, {
     method,
@@ -139,7 +152,10 @@ describe("members over HTTP", () => {
       const answers = [
         await h.list(req("GET")),
         await h.invite(req("POST", { email: "x@example.test", name: "x", roles: ["ListAgent"] })),
-        await h.setRoles(req("PUT", { roles: ["ListAgent"] }, `/${R}/roles`), R),
+        await h.setRoles(
+          req("PUT", { seen: ["TeamLead"], roles: ["ListAgent"] }, `/${R}/roles`),
+          R,
+        ),
         await h.lock(req("POST", undefined, `/${R}/lock`), R),
         await h.unlock(req("POST", undefined, `/${R}/unlock`), R),
         await h.remove(req("POST", undefined, `/${R}/remove`), R),
@@ -236,15 +252,72 @@ describe("members over HTTP", () => {
       ["last-admin", 409],
       ["forbidden", 403],
     ] as const) {
-      const { h } = world({ "select app.member_set_roles": () => [{ status }] });
-      const res = await h.setRoles(req("PUT", { roles: ["BuyerAgent"] }, `/${R}/roles`), R);
+      const { h } = world({
+        ...HELD(["ListAgent"]),
+        "select app.member_set_roles": () => [{ status }],
+      });
+      const res = await h.setRoles(
+        req("PUT", { seen: ["ListAgent"], roles: ["BuyerAgent"] }, `/${R}/roles`),
+        R,
+      );
       expect(res.status, status).toBe(code);
     }
     const { h } = world({});
     expect(
-      (await h.setRoles(req("PUT", { roles: ["BuyerAgent"] }), "khong-phai-uuid")).status,
+      (
+        await h.setRoles(
+          req("PUT", { seen: ["ListAgent"], roles: ["BuyerAgent"] }),
+          "khong-phai-uuid",
+        )
+      ).status,
     ).toBe(404);
-    expect((await h.setRoles(req("PUT", { roles: [] }), R)).status).toBe(400);
+    expect((await h.setRoles(req("PUT", { seen: ["ListAgent"], roles: [] }), R)).status).toBe(400);
+  });
+
+  it("takes the roles seen and held in any order, and sends the new set as before", async () => {
+    for (const set of [
+      ["ListAgent", "CompanyAdmin"],
+      ["ListAgent", "BuyerAgent", "TeamLead"],
+    ])
+      for (const [seen, held] of orders(set).flatMap((a) =>
+        orders(set).map((b) => [a, b] as const),
+      ))
+        for (const wanted of orders(set.slice(1))) {
+          const sent: unknown[] = [];
+          const { h } = world({
+            ...HELD(held),
+            "select app.member_set_roles": (params) => {
+              sent.push(params);
+              return [{ status: "ok" }];
+            },
+          });
+          const res = await h.setRoles(req("PUT", { seen, roles: wanted }, `/${R}/roles`), R);
+          expect(
+            res.status,
+            `cùng bộ vai khác thứ tự bị từ chối: ${seen.join()} · ${held.join()}`,
+          ).toBe(200);
+          expect(sent).toEqual([[R, set.slice(1)]]);
+        }
+  });
+
+  it("answers a change made from old roles with the roles held now, and calls no write", async () => {
+    const { h, pool } = world(HELD(["TeamLead", "ListAgent"]));
+    const res = await h.setRoles(
+      req("PUT", { seen: ["ListAgent"], roles: ["BuyerAgent"] }, `/${R}/roles`),
+      R,
+    );
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "conflict", roles: ["ListAgent", "TeamLead"] });
+    expect(pool.seen.filter((t) => /member_set_roles/.test(t))).toEqual([]);
+  });
+
+  it("refuses a body without the roles seen, or with a wrong set, before the company's lock", async () => {
+    for (const seen of [undefined, [], ["Owner"], ["ListAgent", "ListAgent"], "ListAgent"]) {
+      const { h, pool } = world(HELD(["ListAgent"]));
+      const res = await h.setRoles(req("PUT", { seen, roles: ["BuyerAgent"] }, `/${R}/roles`), R);
+      expect(res.status, JSON.stringify(seen)).toBe(400);
+      expect(pool.seen.filter((t) => /advisory|member_set_roles/.test(t))).toEqual([]);
+    }
   });
 
   it("locks and unlocks, and maps each answer of the database to one code (row 18a)", async () => {

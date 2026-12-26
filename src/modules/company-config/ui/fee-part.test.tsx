@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "@/generated/ontology";
@@ -395,7 +395,9 @@ describe("someone else saved the fees first", () => {
     }[];
   const press = async () => {
     const sent = puts().length;
-    fireEvent.click(save()!);
+    // Inside act, so what the answer sets off has all run before the case goes on: on a busy machine the note could still
+    // be waiting to start its quiet time, and the next press would be left alone.
+    await act(async () => void fireEvent.click(save()!));
     await waitFor(() => expect(puts()).toHaveLength(sent + 1));
     await waitFor(() => expect(save()!.textContent).toBe(C.save));
   };
