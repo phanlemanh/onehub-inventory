@@ -23,6 +23,7 @@ import {
   OwnerDoorProvider,
   sampleContactsDoor,
   useOwnerPart,
+  type ContactsDoor,
   type ContactsWords,
   type OwnerDoor,
   type OwnerWords,
@@ -393,6 +394,58 @@ describe("the contacts", () => {
       { conversationId: "talk-x", greeting: "Lời cho A" },
     ]);
     expect(cell(a.id)).toBe("Đã mời");
+  });
+
+  it("the list is read again after an erase somebody else had done, and a number in it had changed: its person goes too", async () => {
+    const seed = structuredClone(sample);
+    const stand = sampleContactsDoor(seed, () => "new");
+    const door_: ContactsDoor = {
+      ...stand,
+      rows: () =>
+        stand
+          .rows()
+          .map((r) =>
+            changed && r.id === a.id ? { ...r, version: r.version + 1, phoneTail: "099" } : r,
+          ),
+      erase: async () => ({ kind: "refused", why: "erased" }),
+      refresh: async () => {
+        changed = true;
+        return { ok: true, due: null, beside: { offer: OFFER, relations: { [a.id]: view() } } };
+      },
+    };
+    let changed = false;
+    answers[`GET /relations/${a.id}`] = { offer: OFFER, relation: view() };
+    const ERASE = label("EraseContactPersonalData");
+    render(
+      <SessionRoles roles={["ListAgent", "TeamLead"]}>
+        <InboxDrafts owner="me">
+          <ZaloPeople people={{ offer: OFFER, relations: { [a.id]: NEVER } }}>
+            <ContactsGrid
+              door={door_}
+              words={{ ...WORDS, erase: ERASE, requestedOn: label("EraseRequestedOn") }}
+              state="ready"
+              title={WORDS.contact}
+              pageTitle={WORDS.contact}
+            />
+          </ZaloPeople>
+        </InboxDrafts>
+      </SessionRoles>,
+    );
+    await pass();
+    await open(a.id);
+    await press(LOOK, record());
+    await pass(500);
+    expect(record().textContent).toContain("[Tên] Z");
+    door.calls.length = 0;
+    await menuOf(row(b.id));
+    fireEvent.click(screen.getByRole("menuitem", { name: ERASE }));
+    await pass(500);
+    fireEvent.click(screen.getAllByRole("button", { name: ERASE }).at(-1)!);
+    await pass(1_000);
+    expect(changed, "the list was read again").toBe(true);
+    expect(record().textContent).toContain("099");
+    expect(record().textContent, "the old number's person").not.toContain("[Tên] Z");
+    expect(door.calls, "asked one by one").toEqual([]);
   });
 });
 

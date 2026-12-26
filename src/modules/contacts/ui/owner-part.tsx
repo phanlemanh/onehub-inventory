@@ -395,8 +395,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
   const editNameId = `${base}-edit-name`;
   // The page read what it knows of them before the owners were read here: somebody may have been edited in between.
-  const drawn = typeof read === "object" ? read.owners : null;
-  useTellDrawn(drawn, drawnOf, door?.oneSample === true);
+  useTellDrawn(typeof read === "object" ? read.owners : null, drawnOf, false);
 
   // A reload (after a save, a removal or «Thử lại») keeps what is drawn until the answer comes: going back to "loading"
   // would unmount the whole part for a role with own scope, losing focus and the confirm dialog of a removal.

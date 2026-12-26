@@ -466,12 +466,34 @@ describe("the contact was edited", () => {
     expect(spot().card, "the old number's person").toBeUndefined();
   });
 
+  it("a list is read again and three hundred of them changed: it brought what is known, and nobody is asked about", async () => {
+    const ids = ["a", ...Array.from({ length: 299 }, (_, i) => `c${i}`)];
+    const all = (version: number, number: string) => ids.map((id) => ({ id, version, number }));
+    const of = (v: RelationView) => Object.fromEntries(ids.map((id) => [id, v]));
+    people.list({ offer: OFFER, relations: of(view()) });
+    people.drawn(all(1, "001"), true);
+    await found();
+    // The new number belongs to the same person on the network: only what this person's own press brought goes.
+    people.list({ offer: OFFER, relations: of(view()) });
+    people.drawn(all(2, "099"), true);
+    await pass(0);
+    expect(door.calls, "asked one by one").toEqual([]);
+    expect(spot().card, "the old number's person").toBeUndefined();
+    people.list({ offer: OFFER, relations: of(NEVER) });
+    people.drawn(all(2, "099"), true);
+    await pass(0);
+    expect(door.calls, "asked one by one").toEqual([]);
+    // One's own edit brings no list: that one is asked about.
+    people.drawn([{ id: "a", version: 3, number: "098" }], true);
+    expect(door.calls.map((c) => c.path)).toEqual(["/relations/a"]);
+  });
+
   it("a list read before an edit, come after it, brings nobody back", async () => {
     let answer = (_: object) => {};
     people.list({ offer: OFFER, relations: { a: view() } });
-    people.drawn([as(1)], true);
+    people.drawn([as(1)], false);
     answers["GET /relations/a"] = relation(NEVER);
-    people.drawn([as(2, "099")], true);
+    people.drawn([as(2, "099")], false);
     await pass(0);
     answers["GET /relations/a"] = () => new Promise<object>((done) => (answer = done));
     people.list({ offer: OFFER, relations: { a: view() } });

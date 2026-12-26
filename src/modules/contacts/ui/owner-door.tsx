@@ -23,8 +23,6 @@ import { buildSampleContacts, PHONE_SEPARATOR, phoneList } from "../sample";
 import type { OwnerWords } from "./owner-copy";
 
 export interface OwnerDoor {
-  /** The owners and what else the page draws of them are one sample: nobody edits one behind the other. */
-  oneSample?: true;
   /** The owners of a listing; `forbidden` when the person may not see them, null when the read failed. */
   list(listingId: string): Promise<OwnersRead | "forbidden" | null>;
   add(listingId: string, input: OwnerInput): Promise<OwnerAdded>;
@@ -58,7 +56,7 @@ function refusalOf(status: number, body: { error?: string }): OwnerRefusal {
 /** The real door, over /api/v1. Offline, nothing is sent (AGENTS.md: no writes while offline). */
 export function httpOwnerDoor(
   deps: { fetch?: typeof fetch; online?: () => boolean } = {},
-): Required<Omit<OwnerDoor, "oneSample">> {
+): Required<OwnerDoor> {
   const call = deps.fetch ?? ((input, init) => fetch(input, init));
   const online = deps.online ?? (() => typeof navigator === "undefined" || navigator.onLine);
   const send = async <T,>(
@@ -209,7 +207,6 @@ export function sampleOwnerDoor(seed: SampleOwnerSeed): Required<OwnerDoor> {
   const linkOf = (listingId: string, ownerId: string) =>
     links.find((l) => l.id === ownerId && l.listingId === listingId && !l.removed);
   return {
-    oneSample: true,
     async list(listingId) {
       asked("GET", base(listingId));
       return {

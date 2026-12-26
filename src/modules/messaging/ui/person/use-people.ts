@@ -116,7 +116,10 @@ export class People {
   /** How many times each owner was edited: what was asked before an edit speaks of the number before it. */
   private edits = new Map<string, number>();
   /** How each contact was drawn last, by any place of the page: a record that is closed forgets, this does not. */
-  private drawnAs = new Map<string, DrawnPerson>();
+  private drawnAs = new Map<
+    string,
+    DrawnPerson & { withPage: boolean; given: ZaloPeople | null }
+  >();
   /** The owners our own server is being asked about now, and how many times. */
   private asking = new Map<string, number>();
   /** Nobody is signed in any more, as far as the last answer goes. */
@@ -198,7 +201,10 @@ export class People {
     this.barred.clear();
     const relations = people?.relations && { ...people.relations };
     // The list may have been read before an edit that was drawn meanwhile: of these our own server is asked again.
-    const edited = relations ? [...this.edits.keys()].filter((id) => id in relations) : [];
+    // Not of those a list itself draws: they came with it.
+    const edited = [...this.edits.keys()].filter(
+      (id) => relations && id in relations && !this.drawnAs.get(id)?.withPage,
+    );
     for (const id of edited) relations![id] = this.state.relations?.[id] ?? NEVER;
     // A name, or a word of a lookup, is of the person it was said of. While one is looked up nothing is said yet.
     const spots = Object.fromEntries(
@@ -233,8 +239,17 @@ export class People {
   drawn = (contacts: readonly DrawnPerson[], withPage: boolean) => {
     for (const now of contacts) {
       const old = this.drawnAs.get(now.id);
-      this.drawnAs.set(now.id, now);
-      if (old && old.version !== now.version) this.edited(now.id, old.number !== now.number);
+      this.drawnAs.set(now.id, { ...now, withPage, given: this.given });
+      const renumbered = old?.number !== now.number;
+      // A list read again brings what is known of everybody in it: hundreds may have changed, and nobody is asked about.
+      const told = withPage && old?.given !== this.given;
+      if (old && old.version !== now.version) {
+        if (!told) this.edited(now.id, renumbered);
+        else if (renumbered) {
+          this.edits.set(now.id, (this.edits.get(now.id) ?? 0) + 1);
+          this.leave(now.id);
+        }
+      }
       const view = this.state.relations?.[now.id];
       const ofPage = view && view === this.given?.relations?.[now.id] && view.known !== "never";
       if (!old && !withPage && ofPage) void this.recall(now.id, view);
@@ -261,10 +276,15 @@ export class People {
     });
   };
   private forget(contactId: string) {
-    const { relations, spots, boxes } = this.state;
-    if (!relations?.[contactId]) return;
+    if (!this.state.relations?.[contactId]) return;
+    this.know(contactId, NEVER);
+    this.leave(contactId);
+  }
+  /** What this person's own presses brought was about the number before. */
+  private leave(contactId: string) {
+    const { spots, boxes } = this.state;
+    if (!spots[contactId] && !boxes[contactId]) return;
     this.put({
-      relations: { ...relations, [contactId]: NEVER },
       spots: { ...spots, [contactId]: spots[contactId]?.looking ? { looking: true } : {} },
       // An invitation on its way is not called back by closing its box: the box says what became of it.
       ...(!boxes[contactId]?.sending && { boxes: without(boxes, contactId) }),
