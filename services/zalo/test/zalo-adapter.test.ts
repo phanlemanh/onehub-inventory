@@ -62,6 +62,7 @@ const api = {
   findUser: vi.fn(),
   getUserInfo: vi.fn(),
   getFriendRequestStatus: vi.fn(),
+  sendFriendRequest: vi.fn(),
 };
 
 beforeEach(() => {
@@ -466,6 +467,60 @@ describe("what the task table may ask", () => {
     },
   );
 
+  describe("an invitation to be friends (row ZL-4)", () => {
+    it("carries the greeting as it is to one person, once: the words first, as the library wants them", async () => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockResolvedValue("");
+      expect(await connection.askFriend("u1", "Chào anh chị\nêm 🙂")).toEqual({ now: "asked" });
+      expect(api.sendFriendRequest.mock.calls).toEqual([["Chào anh chị\nêm 🙂", "u1"]]);
+    });
+
+    // The note on sendFriendRequest in zca-js 2.4.0: 225 friends already, 222 they had asked us, so this accepts them.
+    it.each([225, 222])("answered with %i: they are friends now", async (code) => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
+      expect(await connection.askFriend("u1", "a")).toEqual({ now: "friend" });
+      expect(api.sendFriendRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it("answered with 215, they block us: refused, with the number", async () => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", 215));
+      const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(ZaloRefused);
+      expect(failure).toMatchObject({ code: 215 });
+      expect(String(failure)).not.toContain("marker");
+    });
+
+    it.each([-201, 0, 216, 221])(
+      "answered with %i, which nobody explains: not a refusal, and the number is kept for the log",
+      async (code) => {
+        const { connection } = await opened();
+        api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
+        const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+        expect(failure, "unknown code reported as refused").not.toBeInstanceOf(ZaloRefused);
+        expect(failure).toMatchObject({ fault: "zalo", code });
+        expect(String(failure)).not.toContain("marker");
+      },
+    );
+
+    it.each([
+      ["status 500", new ZaloApiError("Request failed with status code 500")],
+      ["a call that was cut, whose error has a number too", new DOMException("cut", "AbortError")],
+      ["the network", new TypeError("fetch failed")],
+      [
+        "another error that has the number of a friend",
+        Object.assign(new Error("x"), { code: 225 }),
+      ],
+    ])("does not know what became of it after %s", async (_what, error) => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(error);
+      const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).not.toBeInstanceOf(ZaloRefused);
+    });
+  });
+
   it("finds nobody when Zalo says 216 or nothing", async () => {
     const { connection } = await opened();
     api.findUser.mockRejectedValueOnce(new ZaloApiError("marker", 216));
@@ -486,22 +541,35 @@ describe("what the task table may ask", () => {
   const PICTURES = ".zadn.vn";
   const PERSON = { uid: "u1", display_name: "[Tên]", avatar: `https://s120${PICTURES}/a.jpg` };
 
-  it("gives no name, no picture and asks for no friendship without a card", async () => {
+  it("gives the friendship and no name and no picture without a card", async () => {
     const { connection } = await opened();
     api.findUser.mockResolvedValue(PERSON);
-    expect(await connection.findUser("0900000001", false)).toEqual({
+    api.getFriendRequestStatus.mockResolvedValue({
+      ...{ is_friend: 1, is_requested: 0, is_requesting: 0 },
+    });
+    expect(
+      await connection.findUser("0900000001", false),
+      "whether they are friends is not known without a card",
+    ).toEqual({
       found: true,
       user: "u1",
-      relation: "unknown",
+      relation: "friend",
     });
-    expect(api.getFriendRequestStatus).not.toHaveBeenCalled();
+    expect(api.getFriendRequestStatus).toHaveBeenCalledExactlyOnceWith("u1");
   });
 
   it.each([
     [{ is_friend: 1, is_requested: 0, is_requesting: 0 }, "friend"],
-    [{ is_friend: 0, is_requested: 0, is_requesting: 1 }, "asked"],
-    [{ is_friend: 0, is_requested: 1, is_requesting: 0 }, "asked-us"],
+    // What the real Zalo answered on 25/12/2026, the brokerage having asked and nobody accepted yet (row ZL-4).
+    [{ is_friend: 0, is_requested: 1, is_requesting: 0 }, "asked"],
+    [{ is_friend: 0, is_requested: 0, is_requesting: 1 }, "asked-us"],
     [{ is_friend: 0, is_requested: 0, is_requesting: 0 }, "none"],
+    // Zalo leaves one out: nobody can say that they are strangers.
+    [{}, "unknown"],
+    [{ is_friend: 0 }, "unknown"],
+    [{ is_friend: 0, is_requested: 0 }, "unknown"],
+    [{ is_requested: 0, is_requesting: 0 }, "unknown"],
+    [{ is_friend: 0, is_requested: 1 }, "asked"],
     [null, "unknown"],
     [new ZaloApiError("marker", 1), "unknown"],
   ])("gives the card with the friendship %j as %s", async (status, relation) => {
@@ -516,6 +584,122 @@ describe("what the task table may ask", () => {
       name: "[Tên]",
       avatarUrl: PERSON.avatar,
     });
+  });
+
+  describe("a friendship Zalo is slow to tell (row ZL-4)", () => {
+    const LOST = "a person who was found is lost because Zalo was slow about the friendship";
+    const CALL_MS = LIMITS.zaloCallMs;
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    /** Looks somebody up with a lookup that takes `lookupMs`; `at` tells what came of it by then. */
+    async function looking(lookupMs: number, status: Promise<unknown>, card = false) {
+      vi.useRealTimers();
+      const { connection } = await opened();
+      vi.useFakeTimers();
+      const lines: object[] = [];
+      vi.spyOn(process.stdout, "write").mockImplementation((line) => {
+        lines.push(JSON.parse(String(line)) as object);
+        return true;
+      });
+      api.getFriendRequestStatus.mockReset().mockReturnValue(status);
+      api.findUser.mockImplementation(
+        () => new Promise((found) => setTimeout(() => found(PERSON), lookupMs)),
+      );
+      let answer: unknown;
+      let spent = 0;
+      void connection.findUser("0900000001", card).then((found) => (answer = found));
+      return {
+        lines,
+        async at(ms: number) {
+          await vi.advanceTimersByTimeAsync(ms - spent);
+          spent = ms;
+          return answer;
+        },
+      };
+    }
+    const never = new Promise<never>(() => {});
+    const SAID_LATE = [{ at: expect.any(String), event: "friendship", fault: "timeout" }];
+
+    it.each([false, true])(
+      "never told: found all the same, not known, and the log says it took too long (card: %s)",
+      async (card) => {
+        const { lines, at } = await looking(100, never, card);
+        expect(await at(4_000), "given up at once").toBeUndefined();
+        expect(await at(6_000), LOST).toMatchObject({
+          ...{ found: true, user: "u1", relation: "unknown" },
+          ...(card && { name: "[Tên]" }),
+        });
+        expect(lines, "who it was, or nothing, in the log").toEqual(SAID_LATE);
+      },
+    );
+
+    it.each([15_500, 17_000, 18_900, 19_500])(
+      "a lookup that took %i ms leaves only the rest: found before the whole task is given up",
+      async (lookupMs) => {
+        const { lines, at } = await looking(lookupMs, never);
+        expect(await at(CALL_MS - 100), LOST).toMatchObject({ found: true, relation: "unknown" });
+        expect(lines).toEqual(SAID_LATE);
+      },
+    );
+
+    it.each([
+      ["an answer", (tell: (status: unknown) => void) => tell({ is_friend: 1 })],
+      ["an error", (_: unknown, fail: (error: Error) => void) => fail(new Error("marker"))],
+    ])("%s that comes too late changes nothing and breaks nothing", async (_what, comes) => {
+      const unheard = vi.fn();
+      process.on("unhandledRejection", unheard);
+      let tell!: (status: unknown) => void;
+      let fail!: (error: Error) => void;
+      const status = new Promise<unknown>((yes, no) => ((tell = yes), (fail = no)));
+      const { lines, at } = await looking(100, status);
+      const found = await at(6_000);
+      comes(tell, fail);
+      expect(await at(7_000)).toBe(found);
+      vi.useRealTimers();
+      await new Promise((done) => setTimeout(done, 5));
+      process.off("unhandledRejection", unheard);
+      expect(unheard, "an error nobody caught").not.toHaveBeenCalled();
+      expect(lines, "a second line, taken for the next lookup").toEqual(SAID_LATE);
+    });
+
+    it("told in time: the log has the numbers only, and no clock is left running", async () => {
+      const { lines, at } = await looking(
+        100,
+        Promise.resolve({ is_friend: 0, is_requested: 0, is_requesting: 0 }),
+      );
+      expect(await at(200)).toMatchObject({ relation: "none" });
+      expect(vi.getTimerCount(), "a clock left running").toBe(0);
+      await at(10_000);
+      expect(lines).toEqual([expect.not.objectContaining({ fault: expect.anything() as unknown })]);
+    });
+  });
+
+  it("logs the three numbers of a friendship as Zalo gave them, and nothing of who it is", async () => {
+    const { connection } = await opened();
+    const out = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    api.findUser.mockResolvedValue(PERSON);
+    api.getFriendRequestStatus.mockResolvedValue({
+      is_friend: 0,
+      is_requested: 0,
+      is_requesting: 1,
+      addFriendPrivacy: 7,
+    });
+    await connection.findUser("0900000001", true);
+    const lines = out.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+    out.mockRestore();
+    expect(lines).toEqual([
+      {
+        at: expect.any(String),
+        event: "friendship",
+        isFriend: 0,
+        isRequested: 0,
+        isRequesting: 1,
+      },
+    ]);
   });
 
   it.each([

@@ -52,6 +52,8 @@ vi.mock("../../src/app/(app)/inventory-source", async () => {
 });
 vi.mock("../../src/modules/identity/server", () => ({
   currentSession: async () => ({ roles: ["ListAgent", "BuyerAgent"] }),
+  // Nobody to look up on the network: the page opens without that part (row ZL-4).
+  sessionDoor: async () => "forbidden",
 }));
 vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 

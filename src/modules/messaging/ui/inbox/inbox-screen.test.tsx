@@ -588,6 +588,49 @@ describe("one conversation, then another", () => {
     expect(asked("POST", "/conversations/t-a/messages")).toHaveLength(1);
   });
 
+  describe.each([
+    ["message", "messages", INBOX_COPY.reply, INBOX_COPY.message, INBOX_COPY.send],
+    ["note", "notes", LABELS.InternalNote.pref, LABELS.InternalNote.pref, INBOX_COPY.saveNote],
+  ])("a %s that did not go after the person moved on", (_, door, pane, field, button) => {
+    const POST = `POST /conversations/t-a/${door}`;
+    const wrote = async () => {
+      let end!: (answer: object) => void;
+      const waited = new Promise<object>((r) => (end = r));
+      answers[POST] = waited;
+      await open("/inbox/a");
+      pick(pane);
+      fireEvent.change(screen.getByRole("textbox", { name: field }), {
+        target: { value: "cho a" },
+      });
+      await press(button);
+      return async (answer: number | "broken") => {
+        answers[POST] = answer;
+        end(answer as unknown as object);
+        await pass(5_000);
+      };
+    };
+    it.each([
+      ["the server fails", 500, INBOX_COPY.unsure],
+      ["it is refused", 409, INBOX_COPY.notStored],
+      ["the answer is lost", "broken", INBOX_COPY.unsure],
+    ] as const)("%s: told, with whose conversation it is", async (_why, answer, sentence) => {
+      const end = await wrote();
+      act(() => goTo("/inbox/b"));
+      await pass();
+      await end(answer);
+      expect(told.mock.calls).toEqual([
+        [{ message: `${LABELS.Conversation.pref} với [Tên] a: ${sentence}` }],
+      ]);
+    });
+    it("signed out in another tab by then: the owner is not named", async () => {
+      const end = await wrote();
+      act(() => heard.forEach((hear) => hear()));
+      await pass();
+      await end(500);
+      expect(told).not.toHaveBeenCalled();
+    });
+  });
+
   it("an owner with two conversations after a merge: two rows, each opens its own", async () => {
     answers["GET /inbox"] = list({
       conversations: [row("a"), row("a", { id: "old", waiting: false })],

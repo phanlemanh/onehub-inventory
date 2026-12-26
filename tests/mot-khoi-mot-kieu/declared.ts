@@ -285,6 +285,18 @@ export const REASONS: readonly {
   },
   {
     check: "locked",
+    file: "src/modules/messaging/ui/person/greeting-box.tsx",
+    what: "sending",
+    why: "busy under another name: the invitation is being sent; the button beside this one says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/messaging/ui/person/greeting-box.tsx",
+    what: "sending",
+    why: "busy under another name: the invitation is being sent; the button says so",
+  },
+  {
+    check: "locked",
     file: "src/modules/sharing/ui/copy-panel.tsx",
     what: "units.length === 0 || over > 0",
     why: "no unit left, or over the limit: the panel shows the number and says the limit",
