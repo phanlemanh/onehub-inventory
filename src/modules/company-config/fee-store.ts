@@ -265,7 +265,12 @@ export async function saveFeeSchedule(
         ? { ok: true, schedule }
         : { ok: false, changed: schedule };
     }
-    const known = new Set(current.filter((i) => i.kind === "Own").map((i) => i.code));
+    // The default own item keeps its code after it was taken out: it may come back as itself, and what works out a net
+    // to seller knows it by that code alone.
+    const known = new Set([
+      DEFAULT_OWN_ITEM.code,
+      ...current.filter((i) => i.kind === "Own").map((i) => i.code),
+    ]);
     const names = new Map(current.map((i) => [i.code, i.name]));
     const problems = checkFeeDraft(draft, known, (code) => names.get(code) ?? defaultName(code));
     if (problems.length > 0) return { ok: false, problems };

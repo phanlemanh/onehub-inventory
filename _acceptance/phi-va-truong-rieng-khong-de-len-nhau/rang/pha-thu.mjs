@@ -44,6 +44,7 @@ const REDS = {
       db("phi-doc-mot-ban"),
       "phi-doc-mot-ban: dấu bản không cùng lần lưu với mức",
     ],
+    ["E1 the broker fee taken out is not let in again", [[STORE, "      DEFAULT_OWN_ITEM.code,\n      ...current", "      ...current"]], db("giu-ban"), "giu-ban: phí môi giới không vào lại được"],
     [
       "E2 a missing mark goes through",
       [
@@ -55,6 +56,7 @@ const REDS = {
     ],
     ["E3 a rename with the old list", [OLD_LIST, NO_LIST], db("doi-ten-giu-lua-chon"), "doi-ten-giu-lua-chon: mất lựa chọn"],
     ["E4 a rename with the old list", [OLD_LIST], unit("layer-cell-edit.test.tsx"), "rename sent a stale options list"],
+    ["E4 the broker fee sent under another code", [[PART, "return code === DEFAULT_OWN_ITEM.code", "return code === undefined"]], unit("fee-part.test.tsx"), "the broker fee goes in under another code"],
     [
       "E4 the dialog sends the old list with a new name",
       [[DIALOG, "...(sameLines(draft.options, seen.options)\n      ? {}", "...(sameLines(draft.options, seen.options)\n      ? { options: [...seen.options], seenOptions: [...seen.options] }"]],
@@ -77,6 +79,7 @@ const REDS = {
     ["E7 only the general error", [[PART, "if (res.status === 409) {", "if (res.status === 1) {"]], man("fees"), "không nói người khác vừa sửa"],
     ["E7 takes the new version by itself", [[PART, "onChanged={setChanged}", 'onChanged={(now) => {\n                  setChanged(now);\n                  setLoad({ kind: "ready", view: now });\n                }}']], man("fees"), "lưu lại lần hai đã đè"],
     ["E7 sends the code of an item taken out", [[PART, "      : { ...d, source: null, defaults: null };", "      : { ...d, code, source: null, defaults: null };"]], man("fees"), "giữ bản của tôi mà không lưu được"],
+    ["E7 the broker fee sent under another code", [[PART, "return code === DEFAULT_OWN_ITEM.code", "return code === undefined"]], man("fees"), "phí môi giới vào lại dưới mã khác"],
     [
       "E7 the note at the foot of the dialog, under the finger",
       [

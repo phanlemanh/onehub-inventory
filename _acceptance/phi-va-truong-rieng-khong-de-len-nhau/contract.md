@@ -137,3 +137,9 @@ Kê tay: thứ được sửa × người lưu đã thấy gì × lúc nào lưu
   mong đợi giữ nguyên. Dãy A tìm ra khi đọc trước nháp.
 - Mất câu trả lời của một lần lưu, sửa tiếp rồi mới bấm «Lưu» lại: gói khác bản đã lưu nên bị từ chối, và câu báo nêu tên chính
   người ấy. Không mất gì, «Giữ bản của tôi» thì lưu được. AC-7 chỉ hứa cho lần bấm lại y nguyên. Soát tìm ra ngày 2026-12-26.
+- Từ sau vòng một (2026-12-26), «Phí môi giới» giữ mã của nó khi vào lại, và cửa lưu nhận mã ấy; nó đứng lại chỗ cũ, không
+  xuống cuối. Khoản sàn tự thêm vẫn vào lại dưới mã mới. Trước đó máy tính lúc gọi hiện 1% trong khi mức đang áp là 2%: nó
+  nhận Phí môi giới bằng mã. Gỡ Phí môi giới rồi tự thêm một khoản cùng tên thì vẫn hiện 1%, `main` cũng vậy; việc riêng.
+- Trình đơn «…» của một dòng tự đóng khi danh sách đọc lại xong. Đo ngày 2026-12-26 ở khổ 1440, làm chậm lượt đọc lại 1,5
+  giây: `main` `26e7b28ff` sau một lần lưu cũng vậy. Hàng này thêm một đường tới đó: bị từ chối rồi đóng hộp «Sửa». Bấm lại thì
+  mở được. Chữa ở khối bảng dùng chung là việc riêng.
