@@ -50,6 +50,12 @@ const record = (page: Page, place: Place) => page.locator(RECORD[place]);
 const block = (page: Page, place: Place) =>
   record(page, place).locator('[data-slot="zalo-result"]').first();
 
+/** Opens the boxes of a new owner. The page moves the cursor to the name a frame later, and takes along what is typed before. */
+async function addOwner(part: Locator) {
+  await part.getByRole("button", { name: label("AddListingOwner"), exact: true }).click();
+  await expect(part.getByLabel(label("OwnerName"), { exact: true })).toBeFocused();
+}
+
 type Call = { door: string; body: unknown };
 /** The doors answer from the table; what was asked is kept, reads and writes alike. */
 async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call[]> {
@@ -176,6 +182,12 @@ const short = (here: Locator) =>
       .filter(Boolean),
   );
 
+const INBOX_BEGINS = "Chưa mời được: ";
+test("the inbox has words of its own in exactly two states", () => {
+  const own = Object.entries(STATES).filter(([, s]) => s.lost || typeof s.inbox === "object");
+  expect(own.map(([name]) => name).sort()).toEqual(["expired", "lost"]);
+});
+
 for (const [part, states] of PARTS.entries())
   test(`every state says the same words in every place, inside its record (${part + 1}/3)`, async ({
     page,
@@ -188,11 +200,18 @@ for (const [part, states] of PARTS.entries())
           const here = await reach(page, place, name, state);
           const words = await here.evaluate((el) => (el as HTMLElement).innerText);
           expect(words.replace(/[ .]/g, ""), `${name}: a whole number`).not.toMatch(/\d{10}/);
-          // The one difference that was written down: the inbox knows of the connection before a press.
-          if (place !== "inbox" || state.inbox === true) {
-            read[name] ??= words;
-            expect(words, `screens disagree on ${name}`).toBe(read[name]);
+          // The two differences that were written down (the owner's words of 26/12). Lost: the inbox alone says it before a
+          // press. The session over: the inbox begins with «Chưa mời được:», and says the rest letter for letter.
+          const same =
+            place === "inbox" && name === "expired" ? words.replace(INBOX_BEGINS, "") : words;
+          if (!state.lost) {
+            read[name] ??= same;
+            expect(same, `screens disagree on ${name}`).toBe(read[name]);
           }
+          if (place === "inbox")
+            expect(words.includes(INBOX_BEGINS), `screens disagree on ${name}`).toBe(
+              name === "expired" || name === "lost",
+            );
           expect(await overflow(page, here), `${place} ${name}`).toEqual([]);
           if (state.then)
             expect(await footShown(here), `${place} ${name}: hidden below the fold`).toBe(true);
@@ -311,48 +330,65 @@ test("not an owner of a unit one keeps: one locked line, no button", async ({ pa
   expect(got).toEqual([]);
 });
 
-test("the keyboard alone: look up, read who it is, change the greeting, send once", async ({
-  page,
-}) => {
-  const doors: Doors = {
-    ...STATES["found"]!.doors,
-    "POST /invitations": { taskId: "i" },
-    "GET /tasks/i": { state: "done", at: new Date().toISOString() },
-  };
-  const got = await open(page, "contacts", "ready", doors);
-  const panel = record(page, "contacts");
-  const here = block(page, "contacts");
-  await panel.getByRole("button", { name: LOOK, exact: true }).focus();
-  await page.keyboard.press("Enter");
-  await expect(here).toContainText(NOT_FRIEND);
-  const button = here.getByRole("button", { name: INVITE, exact: true });
+/** Tab until this button has the focus, then Enter. */
+async function tabTo(page: Page, button: Locator) {
   for (let i = 0; i < 10 && !(await button.evaluate((el) => el === document.activeElement)); i++)
     await page.keyboard.press("Tab");
   await expect(button).toBeFocused();
   await page.keyboard.press("Enter");
-  const box = here.getByRole("textbox", { name: "Lời chào" });
-  await expect(box).toBeFocused();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("Em chào chị");
-  const send = here.getByRole("button", { name: SEND, exact: true });
-  for (let i = 0; i < 5 && !(await send.evaluate((el) => el === document.activeElement)); i++)
-    await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await expect(here).toContainText("Đã mời kết bạn");
-  await expect(here.getByRole("button")).toHaveCount(0);
-  const writes = got.filter((c) => c.door.startsWith("POST"));
-  const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown;
-  expect(writes).toEqual([
-    {
-      door: "POST /lookups/contact",
-      body: { requestId, contactId: expect.any(String) as unknown },
-    },
-    {
-      door: "POST /invitations",
-      body: { requestId, conversationId: "talk", greeting: "Em chào chị" },
-    },
-  ]);
-});
+}
+
+for (const place of ["contacts", "inventory"] as const)
+  test(`the keyboard alone, on ${place}: look up, read who it is, change the greeting, send once`, async ({
+    page,
+  }) => {
+    const doors: Doors = {
+      ...STATES["found"]!.doors,
+      "POST /invitations": { taskId: "i" },
+      "GET /tasks/i": { state: "done", at: new Date().toISOString() },
+    };
+    const got = await open(page, place, "ready", doors);
+    const panel = record(page, place);
+    const here = block(page, place);
+    if (place === "contacts") {
+      await panel.getByRole("button", { name: LOOK, exact: true }).focus();
+      await page.keyboard.press("Enter");
+    } else {
+      // On a unit the look is in the «…» of the owner's line: opened, walked and pressed by the keyboard too.
+      await panel
+        .getByRole("button", { name: /^Việc với/ })
+        .first()
+        .focus();
+      await page.keyboard.press("Enter");
+      const item = page.getByRole("menuitem", { name: LOOK, exact: true });
+      await expect(item).toBeVisible();
+      for (let i = 0; i < 6 && !(await item.evaluate((el) => el === document.activeElement)); i++)
+        await page.keyboard.press("ArrowDown");
+      await expect(item).toBeFocused();
+      await page.keyboard.press("Enter");
+    }
+    await expect(here).toContainText(NOT_FRIEND);
+    await tabTo(page, here.getByRole("button", { name: INVITE, exact: true }));
+    const box = here.getByRole("textbox", { name: "Lời chào" });
+    await expect(box).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Em chào chị");
+    await tabTo(page, here.getByRole("button", { name: SEND, exact: true }));
+    await expect(here).toContainText("Đã mời kết bạn");
+    await expect(here.getByRole("button")).toHaveCount(0);
+    const writes = got.filter((c) => c.door.startsWith("POST"));
+    const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown;
+    expect(writes).toEqual([
+      {
+        door: "POST /lookups/contact",
+        body: { requestId, contactId: expect.any(String) as unknown },
+      },
+      {
+        door: "POST /invitations",
+        body: { requestId, conversationId: "talk", greeting: "Em chào chị" },
+      },
+    ]);
+  });
 
 test("a changed greeting is asked about before Escape drops it, and the record stays", async ({
   page,
@@ -405,6 +441,57 @@ for (const colorScheme of ["light", "dark"] as const)
         }
     });
 
+for (const colorScheme of ["light", "dark"] as const)
+  test(`axe, ${colorScheme}: not connected, the column, not one's own owner, half a number, the row of the inbox`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme });
+    for (const place of RECORDS) {
+      await open(page, place, "");
+      expect(await axe(page, place), `${place}, not connected`).toEqual([]);
+    }
+    await page.goto("/contacts?role=ListAgent&zalo=column&loai=Buyer");
+    await regionReady(page);
+    await pageReady(page);
+    await expect(page.getByRole("columnheader", { name: /Zalo/ })).toHaveCount(1);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(AXE_TAGS)
+      .include("main table")
+      .analyze();
+    expect(
+      violations.map((v) => v.id),
+      "the column",
+    ).toEqual([]);
+    await openContact(page, nameOf("Buyer", "02"));
+    await expect(block(page, "contacts")).toContainText("Chỉ kết bạn được với chủ nhà");
+    expect(await axe(page, "contacts"), "not one's own owner").toEqual([]);
+
+    await open(page, "inventory", "ready");
+    const part = record(page, "inventory");
+    await addOwner(part);
+    const half = part.getByLabel(label("OwnerPhone"), { exact: true });
+    await half.fill("09000");
+    // An empty number is answered with the same sentence.
+    await expect(half).toHaveValue("09000");
+    await press(part.locator('[data-slot="zalo-typed"]'), LOOK);
+    await expect(part).toContainText("Số chủ nhà cần 10 chữ số");
+    expect(await axe(page, "inventory"), "half a number").toEqual([]);
+
+    await openInbox(page, "/inbox", inboxIn({ zalo: "found-before" }));
+    const row = await rowOf(page);
+    await expect(row).toContainText(NOT_FRIEND);
+    await dungYen(page);
+    const inRow = await new AxeBuilder({ page })
+      .withTags(AXE_TAGS)
+      .include('[data-slot="fill-frame"]')
+      .analyze();
+    expect(
+      inRow.violations.map((v) => v.id),
+      "the row of the inbox",
+    ).toEqual([]);
+  });
+
 test("the number being typed for a new owner: incomplete, looking, found and to save first", async ({
   page,
 }) => {
@@ -416,10 +503,11 @@ test("the number being typed for a new owner: incomplete, looking, found and to 
     }),
   );
   const part = record(page, "inventory");
-  await part.getByRole("button", { name: label("AddListingOwner"), exact: true }).click();
+  await addOwner(part);
   const number = part.getByLabel(label("OwnerPhone"), { exact: true });
   const typed = part.locator('[data-slot="zalo-typed"]');
   await number.fill("09000");
+  await expect(number).toHaveValue("09000");
   await press(typed, LOOK);
   await expect(part).toContainText("Số chủ nhà cần 10 chữ số, bắt đầu bằng 0 hoặc +84.");
   await expect(number).toBeFocused();

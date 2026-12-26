@@ -5,7 +5,17 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { label } from "../../src/modules/company-config";
 import { signInWithCode } from "./dang-nhap-vai";
-import { LOOK, openContact, openContacts, openUnit, panel, part, peopleWorld } from "./ket-ban-san";
+import {
+  LOOK,
+  look,
+  openContact,
+  openContacts,
+  openUnit,
+  panel,
+  part,
+  peopleWorld,
+  result,
+} from "./ket-ban-san";
 import { until } from "./zalo-san";
 
 const NOT_FOUND = "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.";
@@ -45,6 +55,7 @@ test("half a number asks nobody; nobody found; refused, then found by the button
   await lookButton(page).click();
   await expect(part(page)).toContainText("Số chủ nhà cần 10 chữ số, bắt đầu bằng 0 hoặc +84.");
   expect(await at.w.tasks("find-user"), "a task for half a number").toEqual([]);
+  await kept(page, "0900000");
 
   await number(page).fill("0900000031");
   await lookButton(page).click();
@@ -65,22 +76,104 @@ test("half a number asks nobody; nobody found; refused, then found by the button
   expect(lookups().map((c) => c["phone"])).toEqual(["0900000031", phone, phone]);
 });
 
-test("the service goes away before it takes the lookup: «Đang tìm…» until the task ends, then the reason and the button", async ({
+/** Nothing of the work waits for a lookup: the owner is saved, the next record opens, and coming back it still looks. */
+async function workGoesOn(page: Page): Promise<void> {
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.url().endsWith("/owners"),
+  );
+  await panel(page).getByRole("button", { name: "Lưu", exact: true }).click();
+  expect((await saved).status()).toBe(201);
+  await expect(result(page)).toContainText("Đang tìm…");
+  const [on, back] = (await panel(page).locator('[aria-label="Sau"]').first().isEnabled())
+    ? ["Sau", "Trước"]
+    : ["Trước", "Sau"];
+  await panel(page).locator(`[aria-label="${on}"]`).first().click();
+  await expect(panel(page)).toContainText("[Tên] Chủ 37");
+  await panel(page).locator(`[aria-label="${back}"]`).first().click();
+  await expect(part(page)).toContainText(NAME);
+}
+
+for (const [when, says, times] of [
+  ["before it takes the lookup", OFFLINE, 0],
+  ["once it was let look", "Chưa tìm được: Zalo không trả lời.", 1],
+] as const)
+  test(`the service goes away ${when}: save and go on meanwhile, the reason at the end, and found when it is back`, async ({
+    page,
+  }) => {
+    const phone = "0900000036";
+    at.w.zalo.addPerson({ user: "nguoi-36", phone, name: "[Tên] Zalo 36", relation: "none" });
+    await at.person(37);
+    await typing(page, phone);
+    if (times) at.w.zalo.answerNext("silence");
+    else await at.w.kill(at.w.services[0]!);
+    await lookButton(page).click();
+    await until(async () => (await at.w.tasks("find-user")).length === 1, "no task was placed");
+    if (times) {
+      await until(() => lookups().length === 1, "Zalo was never asked");
+      await at.w.kill(at.w.services[0]!);
+    }
+    const [task] = await at.w.tasks("find-user");
+    expect(task!.state, "another case than the one named").toBe(times ? "granted" : "waiting");
+    await expect(typed(page)).toContainText("Đang tìm…");
+    await kept(page, phone);
+    await workGoesOn(page);
+    // Before the time is up the screen does not give up by itself.
+    await page.waitForTimeout(3_000);
+    await expect(result(page), "screen gave up before the task").toContainText("Đang tìm…");
+
+    await at.w.pass(61);
+    await expect(result(page)).toContainText(says, { timeout: 10_000 });
+    expect(lookups()).toHaveLength(times);
+    at.w.startService();
+    await at.w.ready();
+    await look(page);
+    await expect(result(page)).toContainText("[Tên] Zalo 36", { timeout: 15_000 });
+    expect(lookups().map((c) => c["phone"])).toEqual(Array(times + 1).fill(phone));
+  });
+
+for (const [what, away] of [
+  ["Zalo's own line falls", () => at.w.zalo.drop()],
+  [
+    "the service has been silent for a hundred seconds",
+    async () => {
+      await at.w.kill(at.w.services[0]!);
+      await at.w.pass(100);
+    },
+  ],
+] as const)
+  test(`${what}: said within five seconds of the press, with the button, and nobody is asked`, async ({
+    page,
+  }) => {
+    await typing(page, "0900000038");
+    await away();
+    if (what.startsWith("Zalo")) await at.w.reaches("dropped", "the line never fell", 60_000);
+    await lookButton(page).click();
+    await expect(typed(page)).toContainText(OFFLINE, { timeout: 5_000 });
+    await expect(lookButton(page)).toBeEnabled();
+    await kept(page, "0900000038");
+    expect(lookups()).toEqual([]);
+  });
+
+test("the number is changed while Zalo still looks: the late answer about the old one is never shown", async ({
   page,
 }) => {
-  await typing(page, "0900000033");
-  await at.w.kill(at.w.services[0]!);
+  const old = "0900000039";
+  at.w.zalo.addPerson({ user: "nguoi-39", phone: old, name: "[Tên] Zalo 39", relation: "none" });
+  await typing(page, old);
+  at.w.zalo.answerNext({ lateMs: 4_000 });
   await lookButton(page).click();
-  await until(async () => (await at.w.tasks("find-user")).length === 1, "no task was placed");
   await expect(typed(page)).toContainText("Đang tìm…");
-  // Before the time is up the screen does not give up by itself.
+  await number(page).fill("0900000040");
+  await until(
+    async () => (await at.w.tasks("find-user"))[0]!.state === "done",
+    "the old number was never answered",
+    15_000,
+  );
+  // Long enough for a screen that still asks about it to have heard.
   await page.waitForTimeout(3_000);
-  await expect(typed(page), "screen gave up before the task").toContainText("Đang tìm…");
-  await at.w.pass(61);
-  await expect(typed(page)).toContainText(OFFLINE, { timeout: 10_000 });
+  await expect(page.locator("body"), "stale result shown").not.toContainText("[Tên] Zalo 39");
   await expect(lookButton(page)).toBeEnabled();
-  await kept(page, "0900000033");
-  expect(lookups()).toEqual([]);
+  await kept(page, "0900000040");
 });
 
 test("the brokerage looked up a hundred times today: a locked line at all four places, no button, no task", async ({
@@ -88,10 +181,11 @@ test("the brokerage looked up a hundred times today: a locked line at all four p
 }) => {
   const contact = await at.w.contact("Chủ cũ", ["0900000034"]);
   const listing = await at.w.unit(at.w.D, "MAU-0202", [contact]);
+  // Half of them from the inbox, which asks for no name and no picture.
   await at.owner.query(
-    `insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, state, ended_at)
-     select $1, c.id, 'x', 'find-user', $2, gen_random_uuid(), 'done', now()
-       from messaging_channels c, generate_series(1, 100) where c.company_id = $1`,
+    `insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, card, state, ended_at)
+     select $1, c.id, 'x', 'find-user', $2, gen_random_uuid(), n % 2 = 0, 'done', now()
+       from messaging_channels c, generate_series(1, 100) n where c.company_id = $1`,
     [at.w.companyId, at.w.E.id],
   );
   await typing(page, "0900000035");

@@ -270,7 +270,7 @@ nút «Kết bạn», và chủ nhà có thể bị mời lần hai.
 hồi lời mời đang chờ, trên điện thoại trước, và máy dựng sàn thử mới.
 
 **Kết quả:** đạt cả sáu bước, 06:47–06:50 ngày 26/12/2026, trên bản `88255cf02`. Lần đầu, tối 25/12/2026, dừng ở bước 4 vì dịch vụ hiểu ngược
-hai con số; đã sửa trước lần này. Nhật ký: `_acceptance/so-co-zalo-va-ket-ban/evidence/thu-that.jsonl`.
+hai con số; đã sửa trước lần này. Nhật ký nằm trong hồ sơ của hàng ZL-4.
 
 Nhật ký thử chỉ có tên bước, giờ, nguồn, thư viện, bản mã của sản phẩm, bản mã của dịch vụ, và ba con số ở bước 4. Hai bản mã đọc từ
 chính hai chương trình đang chạy; khác nhau, hoặc đổi giữa chừng, thì bài thử tự dừng. Không có số điện thoại, tên hay lời chào.

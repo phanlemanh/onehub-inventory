@@ -1,6 +1,9 @@
 // The world of the tests of an owner on Zalo (row ZL-4): the brokerage of hop-thu-san.ts, connected, with the real service in
 // front of the fake Zalo, and the places on the screen where an owner is looked up and invited. The words are written by
 // hand from the state table the owner of the product approved, never read from the code. Test data only.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
@@ -73,6 +76,32 @@ export function peopleWorld() {
       return { user, phone, contact, listing, name: `[Tên] Chủ ${n}`, zalo: `[Tên] Zalo ${n}` };
     },
   };
+}
+
+// Every page and every door, read from the source
+
+export type Way = { name: string; method: string; path: string };
+/** Every page and every method of every door below src/app; `fill` gives what stands for a part in brackets. */
+export function ways(fill: (before: string, part: string) => string): Way[] {
+  const app = "src/app";
+  return readdirSync(app, { recursive: true, encoding: "utf8" })
+    .filter((file) => /(^|\/)(page|route)\.tsx?$/.test(file))
+    .sort()
+    .flatMap((file) => {
+      const parts = file.split("/").slice(0, -1);
+      const address = `/${parts
+        .filter((part) => !part.startsWith("("))
+        .map((part, n, all) => (part.startsWith("[") ? fill(all[n - 1] ?? "", part) : part))
+        .join("/")}`;
+      const shown = `/${parts.join("/")}`;
+      if (/page\.tsx?$/.test(file)) return [{ name: shown, method: "GET", path: address }];
+      const text = readFileSync(join(app, file), "utf8");
+      const methods = [
+        ...text.matchAll(/export (?:async )?(?:function|const) (GET|POST|PUT|PATCH|DELETE)\b/g),
+      ].map(([, method]) => method!);
+      expect(methods.length, `${file} answers nothing this test can read`).toBeGreaterThan(0);
+      return methods.map((method) => ({ name: `${method} ${shown}`, method, path: address }));
+    });
 }
 
 // The screen

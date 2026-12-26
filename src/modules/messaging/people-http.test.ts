@@ -149,10 +149,10 @@ describe("a body that is not one press for one person: 400, and nothing is asked
     ["151 characters", "invite", { ...INVITE, greeting: "a".repeat(151) }],
     ["a character the database cannot keep", "invite", { ...INVITE, greeting: "a\u0000b" }],
   ];
-  it.each(cases)("%s (%s)", async (_what, door, body) => {
+  it.each(cases)("%s (%s)", async (what, door, body) => {
     const { h, withCompany } = harness();
     const res = await h[door](request("POST", body));
-    expect(res.status).toBe(400);
+    expect(res.status, `taken by the door: ${what}`).toBe(400);
     expect(await res.json()).toEqual({ error: "bad-request" });
     expect(withCompany).not.toHaveBeenCalled();
   });

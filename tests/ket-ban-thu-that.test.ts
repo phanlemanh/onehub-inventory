@@ -1,15 +1,15 @@
 // Row ZL-4, eval E11: the reader of the owner's trial with the real Zalo, on a made-up trial. The real one is read by
 // _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E11 with the same rules.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // @ts-expect-error a plain .mjs grading script without types
 import * as reader from "../_acceptance/so-co-zalo-va-ket-ban/rang/doc-thu-that.mjs";
 // @ts-expect-error a plain .mjs grading script without types
 import { keeping } from "../_acceptance/so-co-zalo-va-ket-ban/rang/thu-that-ghi.mjs";
+import { tempDir } from "./support/temp-dir";
 
 const { breaks, changedSince, problems, says, STEPS, WAITING } = reader;
 type Line = Record<string, string | number>;
@@ -56,10 +56,9 @@ describe("what is kept of a trial", () => {
   let folder: string;
   let file: string;
   beforeEach(() => {
-    folder = mkdtempSync(join(tmpdir(), "ket-ban-ghi-"));
+    folder = tempDir("ket-ban-ghi-");
     file = join(folder, "evidence/thu-that.jsonl");
   });
-  afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
   const kept = () =>
     readFileSync(file, "utf8")

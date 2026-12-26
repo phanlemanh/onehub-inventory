@@ -32,6 +32,10 @@ const db = (file, name) => [
 const sample = (name) => [
   ...["playwright", "test", "tests/e2e/ket-ban.spec.ts", "--project=1440", "--grep", name],
 ];
+const signedIn = (file, name) => [
+  ...["playwright", "test", "-c", "playwright.db.config.ts", `tests/e2e-db/ket-ban-${file}.spec.ts`],
+  ...["--project=1440", "--grep", name],
+];
 const people = (name) => unit(`${P}/use-people.test.tsx`, name);
 const block = (name) => unit(`${P}/person.test.tsx`, name);
 const inbox = (name) => db("ket-ban-hop-thu", name);
@@ -428,6 +432,17 @@ const BREAKS = [
   ],
   [
     "E4",
+    "the database no longer holds a second invitation, seen from two screens",
+    ["two invitations"],
+    [
+      SQL,
+      "    return 'asked';\n  end if;\n\n  if v_own.invited = 'went' then",
+      "    null;\n  end if;\n\n  if v_own.invited = 'went' then",
+    ],
+    signedIn("cung-luc", "times 1 to 4 of twenty"),
+  ],
+  [
+    "E4",
     "the person behind the old number stays",
     ["sent to the old number"],
     [
@@ -446,7 +461,7 @@ const BREAKS = [
       "    update public.conversations v set contact_id = new.merged_into,\n",
       "    update public.conversations v set contact_id = null,\n",
     ],
-    rules("after a merge the kept contact is held"),
+    rules("after a merge the kept contact holds the later mark"),
   ],
   [
     "E4",
@@ -640,6 +655,17 @@ const BREAKS = [
   ],
   [
     "E8",
+    "the service passes on what nobody asked for",
+    ["more is told of the person than was asked for"],
+    [
+      "services/zalo/src/zalo-adapter.ts",
+      "        ...(avatarUrl && { avatarUrl }),\n",
+      "        ...(avatarUrl && { avatarUrl }),\n        ...{ cover: (person as { cover?: unknown }).cover },\n",
+    ],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
+  ],
+  [
+    "E8",
     "names and pictures stay on the page of nobody",
     ["a name stays after 401"],
     [STORE, '    else if (answer.why === "signed-out") this.signedOut();\n', ""],
@@ -699,6 +725,17 @@ const BREAKS = [
     [file, from, to],
     rules("the same agent signed in to another company"),
   ]),
+  [
+    "E7",
+    "an invitation holds back every brokerage that knows the person",
+    ["the invitation of A holds B back"],
+    [
+      SQL,
+      "        where v.company_id = p_talk.company_id and v.contact_id = p_talk.contact_id and v.account = p_talk.account\n",
+      "        where v.zalo_user = p_talk.zalo_user\n",
+    ],
+    reads("A looked up and invited the owner both brokerages know"),
+  ],
   [
     "E7",
     "an erasure names a contact of another company",
@@ -866,6 +903,20 @@ const BREAKS = [
     unit(`${P}/people.test.tsx`, "another number written for an owner"),
   ],
   [
+    "E9",
+    "the door takes a list of numbers beside the number",
+    ["taken by the door: numbers beside the number"],
+    [HTTP, "const Typed = z.strictObject({", "const Typed = z.object({"],
+    unit(`${M}/people-http.test.ts`, "numbers beside the number"),
+  ],
+  [
+    "E9",
+    "the door takes a time to send",
+    ["taken by the door: a time to send"],
+    [HTTP, "const Invitation = z.strictObject({", "const Invitation = z.object({"],
+    unit(`${M}/people-http.test.ts`, "a time to send"),
+  ],
+  [
     "E10",
     "the sample page has no such state",
     ["inventory still-unclear"],
@@ -895,6 +946,17 @@ const BREAKS = [
     sample("every state says the same words .*\\(1/3\\)"),
   ],
   [
+    "E10",
+    "the inbox ends a session in the words of a record",
+    ["inbox expired: Chưa mời được: "],
+    [
+      `${P}/copy.ts`,
+      "    `Chưa mời được: ${offer.state === \"lost\" ? NOT_DONE.offline : expired(offer)}`,\n",
+      "    offer.state === \"lost\" ? `Chưa mời được: ${NOT_DONE.offline}` : expired(offer),\n",
+    ],
+    sample("every state says the same words in every place"),
+  ],
+  [
     "E12",
     "a row that leaves takes both buttons with it",
     ["next is off after the row left"],
@@ -903,10 +965,27 @@ const BREAKS = [
   ],
   [
     "E12",
+    "and so on each of the three real tables",
+    ["next is off after the row left"],
+    [GRID, "    const at = inside || !sameView ? -1 : seen.ids.indexOf(openId);\n", "    const at = -1 as number;\n"],
+    unit("tests/truoc-sau-ba-man.test.tsx", "the open row leaves by its own change"),
+  ],
+  [
+    "E12",
     "the walk goes on under other filters",
     ["steps on after a filter change"],
     [GRID, "  const sameView = seen.view === view;\n", "  const sameView = true;\n"],
     walks,
+  ],
+  [
+    "E12",
+    "and so on each of the three real screens",
+    ["steps on after a filter change"],
+    [GRID, "  const sameView = seen.view === view;\n", "  const sameView = true;\n"],
+    [
+      ...["playwright", "test", "tests/e2e/ket-ban-truoc-sau.spec.ts", "--project=1440"],
+      ...["--grep", "until the open row is gone and others stay"],
+    ],
   ],
   [
     "E12",
@@ -947,6 +1026,13 @@ const BREAKS = [
     ["contacts closed by a zalo failure"],
     [READS, '    await client.query("rollback to savepoint zalo_people");\n', ""],
     reads("the relations cannot be read"),
+  ],
+  [
+    "E12",
+    "what failed is thrown at the page of contacts",
+    ["contacts closed by a zalo failure"],
+    [READS, '    return "failed";\n', "    throw err;\n"],
+    signedIn("noi-tiep", "sixty contacts"),
   ],
 ];
 
@@ -1002,7 +1088,7 @@ if (id === "vua") {
   process.exit(bad ? 1 : 0);
 }
 if (mine.length === 0 && id !== "danh-sach") {
-  console.error("usage: pha.mjs E1..E8 | E10 | E12 | danh-sach | vua");
+  console.error("usage: pha.mjs E1..E10 | E12 | danh-sach | vua");
   process.exit(2);
 }
 
