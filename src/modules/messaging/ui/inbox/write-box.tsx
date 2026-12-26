@@ -11,13 +11,13 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LABELS } from "@/generated/labels";
 
 import { LIMITS } from "../../service-protocol";
-import { useSendPress } from "../send-press";
 import { inTalkWith, INBOX_COPY, placeholder, unsureSentence } from "./copy";
 import { useDraft, useDrafts, type Pane } from "./drafts";
 import { nobodyKnows } from "./press";
@@ -56,9 +56,9 @@ export function WriteBox({
     return () => void (seen.current = null);
   }, [pane]);
   const [saving, setSaving] = useState(false);
-  /** Something was written since the box opened, or since the last press. */
-  const [written, setWritten] = useState(false);
-  const own = useSendPress(saving, written || !draft.trim());
+  /** The words that are here were left here, as the box opened or by a press that did not go: they are read before they go. */
+  const [left, setLeft] = useState(true);
+  const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null);
   const busy = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const note = pane === "note";
@@ -75,12 +75,15 @@ export function WriteBox({
     }
     busy.current = true;
     setSaving(true);
-    setWritten(false);
+    setLeft(true);
     setProblem();
     const done = await (note ? onNote : onSend)(text);
     busy.current = false;
     setSaving(false);
-    if (done.ok) return setDraft(without(draft));
+    if (done.ok) {
+      setLeft(false);
+      return setDraft(without(draft));
+    }
     const said = nobodyKnows(done)
       ? unsureSentence(done.why, INBOX_COPY.unsure)
       : INBOX_COPY.notStored;
@@ -118,7 +121,7 @@ export function WriteBox({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
-              setWritten(true);
+              setLeft(false);
               setProblem();
             }}
             onKeyDown={onKeyDown}

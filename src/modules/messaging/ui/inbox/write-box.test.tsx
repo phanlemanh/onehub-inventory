@@ -10,6 +10,9 @@ import { INBOX_COPY } from "./copy";
 import { InboxDrafts, useDrafts } from "./drafts";
 import type { Done } from "./use-inbox";
 import { WriteBox } from "./write-box";
+import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
+
+pressesKeepTime();
 
 const told = vi.hoisted(() => vi.fn());
 vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
@@ -137,7 +140,7 @@ describe("the second press of the one that opened the conversation", () => {
     await point(detail);
     expect(onSend, "sent by the press that opened the conversation").not.toHaveBeenCalled();
     expect(box().value).toBe("Dạ còn ạ");
-    await pass(OWN_PRESS_MS);
+    await pass(OWN_PRESS_MS + FRAME_MS);
     await point(1);
     expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
   });
@@ -170,7 +173,7 @@ describe("the second press of the one that opened the conversation", () => {
     await point(1);
     await point(2);
     expect(onSend).toHaveBeenCalledOnce();
-    await pass(OWN_PRESS_MS);
+    await pass(OWN_PRESS_MS + FRAME_MS);
     await point(1);
     expect(onSend).toHaveBeenCalledTimes(2);
   });

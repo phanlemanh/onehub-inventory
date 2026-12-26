@@ -3,7 +3,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { LABELS } from "@/generated/labels";
 
 import type { EntryView } from "../../conversation";
@@ -32,10 +31,12 @@ const went = (more: Partial<Of<"out">> = {}): EntryView => ({
   delivery: "delivered",
   ...more,
 });
+/** The lock of the list: inbox-screen.test.tsx presses twice. */
+const own = { onPointerDownCapture() {}, onKeyDownCapture() {}, onClickCapture() {} };
 const show = (entry: EntryView, more: { locked?: boolean; resent?: boolean } = {}) => {
   const onResend = vi.fn().mockResolvedValue(undefined);
   const { container } = render(
-    <Entry entry={entry} locked={false} resent={false} onResend={onResend} {...more} />,
+    <Entry entry={entry} locked={false} resent={false} own={own} onResend={onResend} {...more} />,
   );
   return { container, onResend, text: container.textContent ?? "" };
 };
@@ -101,22 +102,4 @@ describe("what became of a message", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(text).not.toContain(INBOX_COPY.cannotResend);
   });
-});
-
-it("«Gửi lại» that comes up under the finger: the second press of the one that opened the conversation sends nothing", async () => {
-  vi.useFakeTimers();
-  const { onResend } = show(went({ delivery: "not-sent", why: "refused" }));
-  const point = async (detail: number) => {
-    const button = screen.getByRole("button", { name: INBOX_COPY.resend });
-    fireEvent.pointerDown(button);
-    fireEvent.click(button, { detail });
-    await act(async () => {});
-  };
-  await point(2);
-  expect(onResend).not.toHaveBeenCalled();
-  await act(() => vi.advanceTimersByTimeAsync(OWN_PRESS_MS));
-  await point(1);
-  await point(2);
-  expect(onResend).toHaveBeenCalledOnce();
-  vi.useRealTimers();
 });

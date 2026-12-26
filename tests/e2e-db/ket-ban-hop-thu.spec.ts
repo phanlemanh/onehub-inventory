@@ -15,6 +15,7 @@ import {
   openContact,
   panel,
   peopleWorld,
+  pressOnceRead,
   result,
   SEND,
   sendAsItIs,
@@ -90,7 +91,7 @@ test("the greeting of the inbox: Enter and «Thôi» send nothing", async ({ pag
   await greeting(page).press("Enter");
   await greeting(page).fill(GREETING);
   await press(here, "Thôi");
-  await page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }).click();
+  await pressOnceRead(page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }));
   await expect(greeting(page)).toHaveCount(0);
   expect(invitations(), "sent without a press on send").toEqual([]);
 });

@@ -167,12 +167,14 @@ export async function greet(page: Page, text = "Chào chị, em xin kết bạn 
   await inResult(page, SEND).click();
 }
 /**
- * Presses send with the greeting as the box opened with it, once it could be read: any sooner is still the press before. The
- * time counts from when send can be pressed, not from the press that brought it up: the inbox reads the conversation first.
+ * Presses a button that came up with something to read, once it could be read: any sooner is still the press before. The time
+ * counts from when it can be pressed, not from the press that brought it up: the inbox reads the conversation first.
  */
-export async function sendAsItIs(where: Locator): Promise<void> {
-  const send = where.getByRole("button", { name: SEND, exact: true });
-  await expect(send).toBeEnabled(SOON);
-  await where.page().waitForTimeout(OWN_PRESS_MS);
-  await send.click();
+export async function pressOnceRead(button: Locator): Promise<void> {
+  await expect(button).toBeEnabled(SOON);
+  await button.page().waitForTimeout(OWN_PRESS_MS + 50);
+  await button.click();
 }
+/** Send, with the greeting as the box opened with it. */
+export const sendAsItIs = (where: Locator) =>
+  pressOnceRead(where.getByRole("button", { name: SEND, exact: true }));

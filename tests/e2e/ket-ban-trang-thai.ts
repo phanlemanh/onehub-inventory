@@ -65,7 +65,7 @@ const inviteAndSend = async (block: Locator) => {
   await invite(block);
   // As the greeting opened, once it could be read: any sooner is still the press that opened it.
   await block.getByRole("button", { name: SEND, exact: true }).waitFor();
-  await block.page().waitForTimeout(OWN_PRESS_MS);
+  await block.page().waitForTimeout(OWN_PRESS_MS + 50);
   await press(block, SEND);
 };
 const found = (more: object = {}, relation: object | number = 503): Doors => ({

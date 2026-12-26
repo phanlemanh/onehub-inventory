@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useRecordAsk } from "@/components/candidate/data-region";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import {
@@ -17,7 +18,6 @@ import {
 import { greetingProblem } from "../../greeting";
 import { LIMITS } from "../../service-protocol";
 import { useDraft } from "../inbox/drafts";
-import { useSendPress } from "../send-press";
 import { PERSON_COPY } from "./copy";
 import { Locked } from "./locked";
 
@@ -54,7 +54,8 @@ export function GreetingBox({
   const box = useRef<HTMLTextAreaElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   const { ask, dialog } = useRecordAsk();
-  const press = useSendPress(sending, edited);
+  // SP-3: the greeting is there to be read before it is sent, as it opens and as it comes back when it did not go.
+  const press = useOwnPress(sending || edited ? null : conversationId);
 
   const wrong = greetingProblem(words);
   const said = pressed && wrong ? PERSON_COPY[wrong] : edited ? undefined : problem;
@@ -69,6 +70,7 @@ export function GreetingBox({
     why: FRAME_COPY.discard.why,
     confirm: FRAME_COPY.discard.discard,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     onLeave: () => {
       if (dirty) keep("");
     },

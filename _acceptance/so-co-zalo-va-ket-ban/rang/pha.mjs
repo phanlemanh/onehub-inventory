@@ -13,6 +13,7 @@ import { assertionsWith, fellOver, misread } from "./sap.ts";
 
 const BASE = "db/migrations/072_hop_thu_zalo.sql";
 const SQL = "db/migrations/073_quan_he_zalo.sql";
+const READER = "db/migrations/073_tinh_chu_nha_mot_lan.sql";
 const M = "src/modules/messaging";
 const P = `${M}/ui/person`;
 const STORE = `${P}/use-people.ts`;
@@ -32,12 +33,19 @@ const db = (file, name) => [
 const sample = (name) => [
   ...["playwright", "test", "tests/e2e/ket-ban.spec.ts", "--project=1440", "--grep", name],
 ];
+const onPhone = (name) =>
+  sample(name).map((word) => (word === "--project=1440" ? "--project=360" : word));
 const signedIn = (file, name) => [
   ...["playwright", "test", "-c", "playwright.db.config.ts", `tests/e2e-db/ket-ban-${file}.spec.ts`],
   ...["--project=1440", "--grep", name],
 ];
 const people = (name) => unit(`${P}/use-people.test.tsx`, name);
 const block = (name) => unit(`${P}/person.test.tsx`, name);
+const [OWN, SECOND] = ["own", "second"].map((lock) => `src/components/candidate/${lock}-press.ts`);
+const PANE = `${M}/ui/inbox/conversation-pane.tsx`;
+const own = (name) => unit(OWN.replace(".ts", ".test.tsx"), name);
+const second = (name) => unit(SECOND.replace(".ts", ".test.tsx"), name);
+const screen = (name) => unit(`${M}/ui/inbox/inbox-screen.test.tsx`, name);
 const inbox = (name) => db("ket-ban-hop-thu", name);
 const reads = (name) => db("ket-ban-api", name);
 const moves = (name) => db("ket-ban-chuyen-cuoc", name);
@@ -412,7 +420,11 @@ const BREAKS = [
     "E3",
     "the press that opened the greeting sends it",
     ["sent by the press that opened the box"],
-    [`${M}/ui/send-press.ts`, "if (!ready) press.shown();", "void press;"],
+    [
+      `${P}/greeting-box.tsx`,
+      "sending || edited ? null : conversationId",
+      "sending && edited ? conversationId : null",
+    ],
     block("a double click sends nothing"),
   ],
   [
@@ -420,9 +432,9 @@ const BREAKS = [
     "a second press that is held gets through",
     ["sent by the press that opened the box"],
     [
-      "src/components/candidate/own-press.ts",
-      "early(e.detail > 0 ? pointer : space)",
-      "early(performance.now() + 0 * (pointer + space))",
+      OWN,
+      "if (!early(since)) return;",
+      "if (!early(performance.now() + 0 * since)) return;",
     ],
     block("a second press held, then let go sends nothing"),
   ],
@@ -447,9 +459,93 @@ const BREAKS = [
   [
     "E3",
     "the press that opened a conversation sends an old message again",
+    ["sent by the press that opened it"],
+    [`${M}/ui/inbox/entry.tsx`, '<span className="contents" {...own}>', '<span className="contents">'],
+    screen("the press that opened the conversation sends neither"),
+  ],
+  [
+    "E3",
+    "one message sent again takes the next one along",
+    ["the second went by the press on the first"],
+    [PANE, "    own.shown();\n    const end", "    const end"],
+    screen("while the first is on its way"),
+  ],
+  [
+    "E3",
+    "a message that fails moves the button of another under the finger",
+    ["a message went that was not the one pressed"],
+    [PANE, '`${e.id} ${e.kind === "out" && e.delivery}`', "`${e.id}`"],
+    screen("a message fails while a finger is down"),
+  ],
+  [
+    "E3",
+    "«Thôi» pressed twice drops what was written",
+    ["dropped by the press that asked"],
+    [`${P}/greeting-box.tsx`, "    settle: true,\n", ""],
+    block("pressed twice does not drop what was written"),
+  ],
+  [
+    "E3",
+    "a press heard of late is taken for a new one",
+    ["heard late, was taken for a new one"],
+    [OWN, "=> e.nativeEvent.timeStamp;", "=> performance.now();"],
+    own("the page heard of late"),
+  ],
+  [
+    "E3",
+    "a question not drawn yet counts as read",
+    ["pressed before, or just as, it was drawn"],
+    [OWN, "at.current = Infinity;", "at.current = performance.now();"],
+    own("takes long to be drawn"),
+  ],
+  [
+    "E3",
+    "a new question in the same place counts as read",
+    ["the new question answered by a press on the old one"],
+    [OWN, "}, [asked, press]);", "}, [Boolean(asked), press]);"],
+    own("asks one thing, then another"),
+  ],
+  [
+    "E3",
+    "a button of a form sends though its press is held back",
+    ["the browser sent the form by itself"],
+    [OWN, "          e.preventDefault();\n        },", "        },"],
+    own("a button that sends a form"),
+  ],
+  [
+    "E3",
+    "a space typed before holds back the press after reading",
+    ["a press after reading is lost"],
+    [OWN, 'if (e.key !== " ") down.current = null;\n          else if', "if"],
+    own("with a space, then a screen reader"),
+  ],
+  [
+    "E3",
+    "the second press of a double one presses another button",
+    ["the second press landed on another button"],
+    [SECOND, "const stray = isSecond &&", "const stray = !isSecond &&"],
+    second("button, then button"),
+  ],
+  [
+    "E3",
+    "the empty edge of a button is not the button",
+    ["the second press landed on another button"],
+    [SECOND, '?? edge?.querySelector("a, button") ?? null', "?? (edge && null)"],
+    second("edge, then edge"),
+  ],
+  [
+    "E3",
+    "a first press that was held makes the second one new",
     ["to not be called at all"],
-    [`${M}/ui/inbox/entry.tsx`, '<span className="contents" {...own.guard}>', '<span className="contents">'],
-    unit(`${M}/ui/inbox/entry.test.tsx`, "that comes up under the finger"),
+    [SECOND, 'if (down.current === "own" && last.current)', "if (down.current === null && last.current)"],
+    second("the first was held"),
+  ],
+  [
+    "E3",
+    "a finger that scrolled holds back the next press",
+    ["a press after scrolling is lost"],
+    [SECOND, "last.current = down.current = null;", "down.current = null;"],
+    second("went on to scroll"),
   ],
   [
     "E3",
@@ -637,7 +733,7 @@ const BREAKS = [
     "a team lead reads how an owner stands",
     ["manager reads zalo"],
     [
-      SQL,
+      READER,
       "  using ((select app.allowed('findOwnerOnZalo')) = 'own'\n",
       "  using ((select app.allowed('eraseContactPersonalData')) = 'company' or (select app.allowed('findOwnerOnZalo')) = 'own'\n",
     ],
@@ -648,10 +744,11 @@ const BREAKS = [
     "the name on the unit is enough, whatever the role",
     ["former agent reads zalo"],
     [
-      SQL,
+      READER,
       `  using ((select app.allowed('findOwnerOnZalo')) = 'own'
-         and (contact_id in (select app.my_owner_contacts())
-              or conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))));`,
+         and (contact_id = any (array(select app.my_owner_contacts()))
+              or conversation_id = any (array(
+                   select c.id from conversations c where c.contact_id = any (array(select app.my_owner_contacts()))))));`,
       `  using (exists (select from listings l where l.list_agent_user_id = nullif(current_setting('app.user_id', true), '')::uuid));`,
     ],
     rules("a former list agent still named"),
@@ -975,6 +1072,27 @@ const BREAKS = [
   ],
   [
     "E10",
+    "in the browser too: a page that is busy takes the second press for a new one",
+    ["a press made at once, heard late, sent it"],
+    [OWN, "=> e.nativeEvent.timeStamp;", "=> performance.now();"],
+    sample("busy as the greeting opens"),
+  ],
+  [
+    "E10",
+    "in the browser too: what is put away leaves «Gửi» under the finger",
+    ["sent by the press that put the units away"],
+    [`${M}/ui/inbox/inbox-screen.tsx`, 'className="contents" {...useSecondPress()}', 'className="contents"'],
+    onPhone("the units of a conversation put away"),
+  ],
+  [
+    "E10",
+    "in the browser too: «Thôi» pressed twice drops what was written",
+    ["answered by the press that asked"],
+    [`${P}/greeting-box.tsx`, "    settle: true,\n", ""],
+    sample("pressed twice with words of one"),
+  ],
+  [
+    "E10",
     "a long name is not cut",
     ["overflow: «Nguyễn Thị Tên Rất Dài"],
     [
@@ -1005,6 +1123,20 @@ const BREAKS = [
       "    offer.state === \"lost\" ? `Chưa mời được: ${NOT_DONE.offline}` : expired(offer),\n",
     ],
     sample("every state says the same words in every place"),
+  ],
+  [
+    "E12",
+    "whose owners they are is worked out once more for each owner",
+    ["once more for each owner"],
+    [
+      READER,
+      `         and (contact_id = any (array(select app.my_owner_contacts()))
+              or conversation_id = any (array(
+                   select c.id from conversations c where c.contact_id = any (array(select app.my_owner_contacts()))))));`,
+      `         and (contact_id in (select app.my_owner_contacts())
+              or conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))));`,
+    ],
+    db("ket-ban-doc-mot-lan", "asks whose owners they are as often"),
   ],
   [
     "E12",

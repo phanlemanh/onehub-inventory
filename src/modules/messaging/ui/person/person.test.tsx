@@ -34,6 +34,7 @@ import {
 import { ZaloPeople } from "./people";
 import { ZaloPerson } from "./person";
 import { usePeople } from "./use-people";
+import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
 
 const notifyResult = vi.hoisted(() => vi.fn());
 vi.mock("@/components/templates/notify", () => ({ notifyResult }));
@@ -690,6 +691,7 @@ describe("why it did not go", () => {
   });
 });
 
+pressesKeepTime();
 /** A mouse or a finger on a button: down, held for `ms`, up, and the click a browser makes of it. */
 async function point(on: () => HTMLElement, detail: number, ms = 0) {
   fireEvent.pointerDown(on());
@@ -710,6 +712,7 @@ async function key(on: () => HTMLElement, name: "Enter" | " ", repeat = false) {
 // AC-3: the button that opens the box sends nothing, pressed twice either. The box may open with its send right under the finger, for the record
 // scrolls to show all of it: where the button stands decides nothing here, the press that opened the box does.
 describe("the second press of the one that opened the box", () => {
+  const READ = FRAME_MS + OWN_PRESS_MS;
   const send = () => screen.getByRole("button", { name: SEND });
   const sent = () => door.to("POST /invitations").map((c) => c.body);
   const AS_IT_IS = [expect.objectContaining({ greeting: GREETING })];
@@ -729,14 +732,14 @@ describe("the second press of the one that opened the box", () => {
     expect(sent(), "sent by the press that opened the box").toEqual([]);
     expect(box()?.value).toBe(GREETING);
     expect(screen.queryByRole("alert")).toBeNull();
-    await pass(OWN_PRESS_MS);
+    await pass(READ);
     await point(send, 1);
     expect(sent(), "a press after reading it").toEqual(AS_IT_IS);
   });
   it("just before the time is over it is held back, just after it is not", async () => {
     show(view());
     await point(() => screen.getByRole("button", { name: INVITE }), 1);
-    await pass(OWN_PRESS_MS - 20);
+    await pass(READ - 20);
     await point(send, 2);
     expect(sent()).toEqual([]);
     await pass(20);
@@ -758,12 +761,24 @@ describe("the second press of the one that opened the box", () => {
     await point(() => screen.getByRole("button", { name: CANCEL }), 1);
     expect(box()).toBeNull();
   });
+  it("«Thôi» pressed twice does not drop what was written: the second press is no answer to the question", async () => {
+    show(view());
+    await press(INVITE);
+    write("Chào chị");
+    await point(() => screen.getByRole("button", { name: CANCEL }), 1);
+    const drop = () => screen.getByRole("button", { name: FRAME_COPY.discard.discard });
+    await point(drop, 2);
+    expect(box()?.value, "dropped by the press that asked").toBe("Chào chị");
+    await pass(READ);
+    await point(drop, 1);
+    expect(box(), "an answer after reading").toBeNull();
+  });
   it("Enter held on the button that opens it writes no line into the greeting", async () => {
     show(view());
     await point(() => screen.getByRole("button", { name: INVITE }), 0);
     expect(fireEvent.keyDown(box()!, { key: "Enter", repeat: true })).toBe(false);
     expect(fireEvent.keyDown(box()!, { key: "Enter" }), "pressed twice").toBe(false);
-    await pass(OWN_PRESS_MS);
+    await pass(READ);
     expect(fireEvent.keyDown(box()!, { key: "Enter" }), "a line of one's own").toBe(true);
     write("Chào chị\n");
     expect(fireEvent.keyDown(box()!, { key: "Enter", repeat: true }), "and more of them").toBe(
@@ -774,12 +789,12 @@ describe("the second press of the one that opened the box", () => {
     answers["GET /tasks/t2"] = { state: "not-done", why: "refused" };
     show(view());
     await press(INVITE);
-    await pass(OWN_PRESS_MS);
+    await pass(READ);
     await point(send, 1);
     expect(screen.getByRole("alert").textContent).toContain("Chưa đi:");
     await point(send, 2);
     expect(sent()).toHaveLength(1);
-    await pass(OWN_PRESS_MS);
+    await pass(READ);
     await point(send, 1);
     expect(sent()).toHaveLength(2);
   });
@@ -797,7 +812,7 @@ describe("the greeting", () => {
     expect(block()!.textContent).toContain(FROM);
     expect(buttons()).toEqual([CANCEL, SEND]);
     // Enter breaks the line, once it is not the Enter that opened the box.
-    await pass(OWN_PRESS_MS);
+    await pass(OWN_PRESS_MS + FRAME_MS);
     expect(fireEvent.keyDown(box()!, { key: "Enter" })).toBe(true);
     expect(sent(), "sent by Enter").toHaveLength(0);
   });

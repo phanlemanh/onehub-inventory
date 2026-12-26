@@ -4,6 +4,7 @@
 import { CircleAlertIcon, LockIcon, RotateCcwIcon, StickyNoteIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import type { OwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -13,7 +14,6 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { EntryView } from "../../conversation";
-import { useSendPress } from "../send-press";
 import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
@@ -24,6 +24,7 @@ export function Entry({
   entry,
   locked,
   resent,
+  own,
   onResend,
 }: {
   entry: EntryView;
@@ -31,6 +32,8 @@ export function Entry({
   locked: boolean;
   /** The same words were sent again after this message. */
   resent: boolean;
+  /** Of the whole list: what goes, or comes, moves the buttons of the others. */
+  own: OwnPress["guard"];
   onResend: (text: string) => Promise<unknown>;
 }) {
   const side = entry.kind === "in" ? "start" : "end";
@@ -76,7 +79,9 @@ export function Entry({
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
-            {resent ? null : <Resend locked={locked} onPress={() => onResend(entry.text)} />}
+            {resent ? null : (
+              <Resend locked={locked} own={own} onPress={() => onResend(entry.text)} />
+            )}
           </div>
         ) : null}
       </MessageContent>
@@ -101,10 +106,17 @@ function Words({ entry }: { entry: EntryView }) {
   );
 }
 
-function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<unknown> }) {
+function Resend({
+  locked,
+  own,
+  onPress,
+}: {
+  locked: boolean;
+  own: OwnPress["guard"];
+  onPress: () => Promise<unknown>;
+}) {
   const pressed = useRef(false);
   const [busy, setBusy] = useState(false);
-  const own = useSendPress(busy);
   if (locked)
     return (
       <span className="flex items-center gap-1 text-muted-foreground">
@@ -124,7 +136,7 @@ function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<u
     }
   };
   return (
-    <span className="contents" {...own.guard}>
+    <span className="contents" {...own}>
       <TouchTarget phoneOnly>
         <Button
           size="xs"

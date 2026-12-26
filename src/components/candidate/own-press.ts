@@ -3,8 +3,10 @@
 // second tap of a double tap, Space or Enter pressed twice and Enter held down all come after it, on the button that is
 // under the finger by then. A press counts from when it goes down: one that is held is let go long after.
 // Written for the calls of a unit (row NQ-C, AC-6); the greeting of an invitation is held the same way (row ZL-4, AC-3).
+// `guard` goes on what holds the button that answers, not the one that asks, and OUTSIDE a `TouchTarget`: that one hands a
+// tap on its edge to the button with a click of its own, which nothing inside it can tell from a new press.
 import {
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   type KeyboardEvent,
@@ -16,7 +18,7 @@ import {
 export const OWN_PRESS_MS = 600;
 
 export interface OwnPress {
-  /** Told as something to read comes up. */
+  /** Told as something to read comes up that `asked` does not say: a button that stays, and now means something else. */
   shown: () => void;
   /** This Enter belongs to the press that brought it up: the key is still held down, or pressed again at once. */
   key: (e: KeyboardEvent) => boolean;
@@ -28,39 +30,58 @@ export interface OwnPress {
   };
 }
 
-/** `showing`: something to read is on screen. Gone, because the person typed or picked, the next press is a new one. */
-export function useOwnPress(showing: boolean): OwnPress {
+/**
+ * `asked`: what there is to read now, by any name that changes when it does. Each new one starts the time again, from when
+ * it is drawn; the same one drawn again does not. Nothing, because the person typed or picked: the next press is a new one.
+ * What is being typed is no part of the name, or every letter would start the time again.
+ */
+export function useOwnPress(asked: string | boolean | null | undefined): OwnPress {
   const at = useRef(-Infinity);
-  useEffect(() => {
-    if (!showing) at.current = -Infinity;
-  }, [showing]);
-  /** When the press that is still down began: a finger's or a mouse's, and Space's. */
-  const down = useRef<{ pointer?: number; space?: number }>({});
-  return useMemo(() => {
+  const frame = useRef(0);
+  /** When the press that is still down began: a finger's, a mouse's or Space's. */
+  const down = useRef<number | null>(null);
+  const press = useMemo<OwnPress>(() => {
     const early = (began: number) => began - at.current < OWN_PRESS_MS;
-    const key = (e: KeyboardEvent) => e.key === "Enter" && (e.repeat || early(performance.now()));
+    // By the clock of the press itself: a page that was busy hears of it late.
+    const began = (e: { nativeEvent: Event }) => e.nativeEvent.timeStamp;
+    const key = (e: KeyboardEvent) => e.key === "Enter" && (e.repeat || early(began(e)));
     return {
       shown: () => {
-        at.current = performance.now();
+        // Not drawn yet, so not read yet, however long the page takes to draw it.
+        at.current = Infinity;
+        cancelAnimationFrame(frame.current);
+        frame.current = requestAnimationFrame(() => void (at.current = performance.now()));
       },
       key,
       guard: {
-        onPointerDownCapture: () => {
-          down.current.pointer = performance.now();
+        onPointerDownCapture: (e) => {
+          down.current = began(e);
         },
         onKeyDownCapture: (e) => {
           if (key(e)) e.preventDefault();
-          // A button is pressed as Space comes up, once, however long it was held.
-          if (e.key === " " && !e.repeat) down.current.space = performance.now();
+          // A button is pressed as Space comes up, once, however long it was held. Any other key ends it: a space typed in
+          // a box is no press of the button that comes later.
+          if (e.key !== " ") down.current = null;
+          else if (!e.repeat) down.current = began(e);
         },
-        // A click made by a key counts none (`detail` 0). Enter was let through or stopped above, and a screen reader that
-        // presses the button for the person sends no key: both go on.
+        // Nothing is down: Enter, let through above, or a screen reader that presses the button for the person. Both count no
+        // press (`detail` 0) and go on. How many presses in a row a click counts says nothing: a phone may count each as one.
         onClickCapture: (e) => {
-          const { pointer = performance.now(), space = Infinity } = down.current;
-          down.current = {};
-          if (early(e.detail > 0 ? pointer : space)) e.stopPropagation();
+          const since = down.current ?? (e.detail > 0 ? began(e) : Infinity);
+          down.current = null;
+          if (!early(since)) return;
+          e.stopPropagation();
+          // A button that sends a form does so by itself, whoever hears the click.
+          e.preventDefault();
         },
       },
     };
   }, []);
+  useLayoutEffect(() => {
+    if (asked) return press.shown();
+    cancelAnimationFrame(frame.current);
+    at.current = -Infinity;
+  }, [asked, press]);
+  useLayoutEffect(() => () => cancelAnimationFrame(frame.current), []);
+  return press;
 }
