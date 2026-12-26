@@ -136,10 +136,23 @@ const runWith = (env, ...command) => {
 };
 const run = (...command) => runWith({}, ...command);
 const DB = "playwright.db.config.ts";
-const of = (test) => files.filter((f) => existsSync(f) && test(f));
-const db = of((f) => f.startsWith("tests/e2e-db/"));
-const web = of((f) => f.startsWith("tests/e2e/"));
-run("npx", "vitest", "run", ...of((f) => /\.test\.tsx?$/.test(f)), "--coverage.enabled=false");
+// The unit configuration leaves tests/db out, and vitest says nothing of a file it was given and leaves out: the database
+// tests go by their own configuration. A file that belongs to no kind stops the run instead of going by unrun.
+const kindOf = (f) => {
+  if (f.startsWith("tests/e2e-db/")) return "e2e-db";
+  if (f.startsWith("tests/e2e/")) return "e2e";
+  if (f.startsWith("tests/db/")) return f.endsWith(".db.test.ts") ? "db" : "none";
+  return /\.test\.tsx?$/.test(f) ? "unit" : "none";
+};
+const homeless = files.filter((f) => kindOf(f) === "none");
+if (homeless.length > 0) {
+  console.error(`no command runs these test files: ${homeless.join(", ")}`);
+  process.exit(1);
+}
+const of = (kind) => files.filter((f) => existsSync(f) && kindOf(f) === kind);
+const [unit, stored, db, web] = ["unit", "db", "e2e-db", "e2e"].map(of);
+if (unit.length > 0) run("npx", "vitest", "run", ...unit, "--coverage.enabled=false");
+if (stored.length > 0) run("npx", "vitest", "run", "--config", "vitest.db.config.ts", ...stored);
 if (db.length > 0) run("npx", "playwright", "test", "-c", DB, ...db);
 // The sample company: with a DATABASE_URL (a .env.local in the checkout) its pages would open the sign-in page.
 if (web.length > 0) runWith({ DATABASE_URL: "" }, "npx", "playwright", "test", ...web);
