@@ -79,6 +79,10 @@ export const SENDER_COPY = {
   saving: "Đang lưu…",
   saved: (name: string) => `Đã lưu ${name} vào ${LABELS.Contact.pref}.`,
   corrected: "Đã sửa số tự khai.",
+  // Said in the corner: the dialog was closed while it was being saved, and what was typed in it is gone.
+  notSavedLater: `Chưa lưu được ${LABELS.Contact.pref.toLocaleLowerCase("vi")}. Mở lại và ghi lại giúp.`,
+  notCorrectedLater: "Chưa sửa được số tự khai. Mở lại và ghi lại giúp.",
+  unsureLater: "Chưa rõ đã lưu chưa. Xem lại cuộc này trước khi ghi lại.",
   gone: NOT_MINE,
   changed: CHANGED_MEANWHILE,
 } as const;

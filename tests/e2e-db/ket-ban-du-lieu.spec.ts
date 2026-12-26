@@ -120,12 +120,20 @@ test("an owner looked up and invited: two minutes later no name, picture or gree
   );
   await expect(page.locator("body")).not.toContainText("chuoi-");
 
-  // A quarter of an hour: the number is where the brokerage wrote it, with the contact, and nowhere else.
+  // A quarter of an hour: the number is where the brokerage wrote it, with the contact, and nowhere else. Row ZL-3 keeps
+  // beside each number when it was written down (decision 0103): a second table, and the row is this contact's own.
   await at.w.pass(16 * 60);
   await openContact(page, who.name);
   await expect
     .poll(() => tablesWith(who.phone.slice(1)), { timeout: 20_000 })
-    .toEqual(["contacts"]);
+    .toEqual(["contact_numbers", "contacts"]);
+  expect(
+    await at.w.rows(
+      "select contact_id, phone from contact_numbers where company_id = $1 and phone = $2",
+      [at.w.companyId, who.phone],
+    ),
+    "the number stands with somebody else",
+  ).toEqual([{ contact_id: who.contact, phone: who.phone }]);
   await nowhereBeside(page, who.phone.slice(1));
 });
 
