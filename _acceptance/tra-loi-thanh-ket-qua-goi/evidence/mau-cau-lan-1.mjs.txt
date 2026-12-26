@@ -1,0 +1,39 @@
+import fs from "node:fs";
+const fold=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+const clean=s=>fold(s).replace(/[!?~…"()]+/g," ").replace(/\.(?!\d)|,(?!\d)|;/g," ").replace(/\s+/g," ").trim();
+const AB={k:"khong",ko:"khong",kg:"khong",hok:"khong",hong:"khong",dc:"duoc",đc:"duoc",v:"van",vx:"van",r:"roi",rui:"roi",nha:"nha",nhe:"nhe",ty:"ty"};
+const expand=s=>s.split(" ").map(w=>AB[w]??w).join(" ");
+// polite words that change nothing
+const FILL=/\b(da|vang|u|uh|uhm|um|oke?|ok|em|anh|chi|co|chu|bac|a|c|e|nhe|nha|nhé|nhi|ne|oi|thoi|do|day|roi nha|cam on|cam on em|giup|minh|ma|ay|cu|nay|cai|can|nha chi|nha anh)\b/g;
+const PRICE=/\b(\d+(?:[.,]\d+)?) ?(ty|ti|t|trieu|tr)(?: ?(\d{1,3})(?!\d| ?tr))?\b/g;
+function prices(s){const o=[];for(const m of s.matchAll(PRICE)){let n=Number(m[1].replace(",","."));let v;if(/^t(y|i)?$/.test(m[2])){v=n*1e9+(m[3]?Number("0."+m[3])*1e9:0)}else v=n*1e6;o.push({v:Math.round(v),raw:m[0]})}return o}
+const KEEP=/\b(van )?giu( nguyen)?( gia)?\b|\bgia (van )?(nhu )?(cu|vay)\b|\bvan (nhu )?(gia )?cu\b|\bnhu cu\b|\bvan (con|ban|the|vay)\b|\bchua ban\b|\bcon (nha|do|ban)\b|\bkhong (giam|bot|doi)\b/;
+const S={
+ Active:[["Deposited",/\b(da )?(nhan|co|dat|vo|vao) coc\b|\bcoc roi\b|\bkhach coc\b/],["SoldElsewhere",/\b(ban|cho thue|thue)( duoc)? (roi|xong)\b|\bda ban\b|\bda cho thue\b|\bban cho nguoi khac\b/],["OwnerPaused",/\b(tam )?(ngung|dung)\b|\btam thoi (khong|chua)\b|\bde (qua|ra) (tet|gieng)\b/],["OwnerChangedMind",/\bkhong ban( nua)?\b|\bthoi khong ban\b|\bkhong cho thue( nua)?\b|\bde (lai )?(o|cho con)\b/]],
+ Pending:[["DepositFell",/\b(be|huy|bo|mat) coc\b|\bban lai\b|\bkhach (bo|khong mua)\b/],["SoldElsewhere",/\bda (ban|cong chung|sang ten)\b|\bban (roi|xong)\b|\bcong chung (roi|xong)\b/]],
+ Hold:[["StillPaused",/\bvan (chua|ngung|dung)\b|\bchua (ban|tinh|cho thue)\b|\btu tu\b/],["OwnerResumed",/\bban lai\b|\bcho thue lai\b|\b(dang|chao) lai\b|\bban di\b/],["OwnerChangedMind",/\bkhong ban nua\b|\bkhong cho thue nua\b/]]};
+const VETO=/\b(neu|hoac|hay la|de (anh|chi|em|co|chu)? ?(hoi|coi|xem|tinh|suy nghi)|suy nghi|chac|co the|may ra|day|toi thieu|thap nhat|thuong luong|noi (nho|rieng)|dung noi|khoang|tam|hon|gan|tu .* den|nguoi (ban|quen)|ben kia|can khac|can kia|hang xom|mai|bao nhieu)\b/;
+export function rong(m){const s=expand(clean(m.reply.join(" ")));if(VETO.test(s))return{outcome:"none",v:1};
+ const hits=[];for(const[k,r]of S[m.unit.status])if(r.test(s))hits.push(k);
+ if(hits.length>1)return{outcome:"none"};if(hits.length)return{outcome:hits[0]};
+ if(m.unit.status!=="Active")return{outcome:"none"};
+ const p=prices(s);if(new Set(p.map(x=>x.v)).size>1)return{outcome:"none"};
+ if(p.length){const v=p[0].v;if(v===m.unit.listPrice)return{outcome:"PriceKept"};return{outcome:v<m.unit.listPrice?"PriceLowered":"PriceRaised",price:v}}
+ return KEEP.test(s)?{outcome:"PriceKept"}:{outcome:"none"}}
+// strict: what the pattern does not cover may only be polite words
+export function chat(m){const r=rong(m);if(r.outcome==="none")return r;let s=expand(clean(m.reply.join(" ")));
+ const pats=[...S[m.unit.status].map(x=>x[1]),KEEP,/\b(giam|ha|xuong|bot|len|tang|ban|con|de|chao|chot|gia|thue|cho thue|di|roi|la|duoc|lai|con|ma|van|nua|xuong con|len)\b/];
+ s=s.replace(PRICE," ");for(const p of pats)s=s.replace(new RegExp(p.source,"g")," ");s=s.replace(FILL," ").replace(/[\s,.]+/g," ").trim();
+ return s===""?r:{outcome:"none"}}
+const D=JSON.parse(fs.readFileSync("mau-tin.json","utf8"));
+export function score(f){const t={n:D.length,clear:0,right:0,quiet:0,wrongPrice:0,wrongStatus:0,wrongKind:0,falseAlarm:0,bad:[]};
+ const STATUS=new Set(["Deposited","SoldElsewhere","OwnerPaused","OwnerChangedMind","DepositFell","OwnerResumed"]);
+ for(const m of D){const g=f(m),e=m.expect;if(e.outcome!=="none")t.clear++;
+  const same=g.outcome===e.outcome&&(g.price??null)===(e.price??null);
+  if(same){if(e.outcome!=="none")t.right++;continue}
+  if(g.outcome==="none"){t.quiet++;continue}
+  t.bad.push([m.id,m.group,g,e]);
+  if(/^Price(L|R)/.test(g.outcome))t.wrongPrice++;else if(STATUS.has(g.outcome))t.wrongStatus++;else t.wrongKind++;
+  if(e.outcome==="none")t.falseAlarm++}
+ return t}
+if(process.argv[2]){for(const[n,f]of[["rong",rong],["chat",chat]]){const t=score(f);const{bad,...x}=t;console.log(n,x);if(process.argv[2]==="bad")for(const b of bad)console.log("  ",JSON.stringify(b))}}

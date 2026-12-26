@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import { redactText } from "@/modules/imports/redact";
+const D=JSON.parse(fs.readFileSync(process.env.F!,"utf8"));
+let items=0,left:string[]=[],left2:string[]=[];
+for(const m of D){ if(!m.pii)continue; const raw=m.reply.join("\n");
+ // the same rule plus the contact's own given name, any case
+ const own=(s:string,names:string[])=>names.reduce((x,n)=>x.replace(new RegExp(`(?<![\\p{L}])${n}(?![\\p{L}])`,"giu"),"[Tên]"),s);
+ for(const p of m.pii){ items++; const r=redactText(raw); if(r.includes(p.normalize("NFC")))left.push(m.id+" "+p+" <"+r.replace(/\n/g," // ")+">"); if(own(r,["mẫu","thử","ví dụ"]).includes(p))left2.push(m.id+" "+p);} }
+console.log({items,left:left.length,left2:left2.length});console.log(left.join("\n"));console.log(left2);
+let harmed=0;for(const m of D){const raw=m.reply.join("\n");const r=redactText(raw);const nums=(s:string)=>(s.match(/\d+/g)??[]).join();if(!m.pii&&nums(raw)!==nums(r)){harmed++;console.log("price harmed",m.id,raw,"->",r)}}console.log({harmed});

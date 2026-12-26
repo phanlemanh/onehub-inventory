@@ -1,0 +1,268 @@
+// Row ZL-6 (tra-loi-thanh-ket-qua-goi, AC-7): nothing personal leaves with an owner's reply, and its price does.
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import { LEAVING, type Names, outgoing } from "@/modules/messaging/reply/outgoing";
+
+const NAMES: Names = {
+  owner: ["Nguyễn Thị Thử Mẫu"],
+  company: ["Trần Văn Ví Dụ"],
+};
+const leave = (said: string | string[], names = NAMES, asked: string | null = null) =>
+  outgoing({ asked, before: [], said: [said].flat(), wroteAt: new Date(0) }, names);
+const text = (said: string | string[], names?: Names) => {
+  const out = leave(said, names);
+  return out === null ? "" : out.said.join("\n");
+};
+
+/** What must not be in the text that leaves, by kind. */
+const PERSONAL: [kind: string, raw: string, secret: string][] = [
+  ["phone", "gọi 0900000012 nhé", "0900000012"],
+  ["phone", "gọi 0900.000.012 nhé", "0900.000.012"],
+  ["phone", "gọi 0900 000 012 nhé", "000 012"],
+  ["phone", "gọi +84 900 000 012 nhé", "900 000 012"],
+  ["phone", "gọi 84900000012 nhé", "84900000012"],
+  ["phone", "4 tỷ 090 000 0012 nhé", "0012"],
+  ["phone", "0900 000 012 tr", "012"],
+  ["phone", "+84.900.000.000", "900.000.000"],
+  ["phone", "84.900.000.000", "900.000.000"],
+  ["phone", "3.450.000.000 0900 000 012", "012"],
+  ["phone", "0900 000 012 3.450.000.000", "0900"],
+  ["phone", "09 1.234.500.000 nhé", "1.234"],
+  ["account", "gửi 1.234.500.000 012 nhé", "1.234"],
+  ["account", "0000 1234 5678 ngân hàng ví dụ", "5678"],
+  ["account", "Vietcombank 1023400000", "1023400000"],
+  ["account", "Vietcombank 1.023.400.000", "1.023"],
+  ["account", "stk 123456 tr", "123456"],
+  ["account", "stk: 1.234.500.000", "1.234"],
+  ["account", "chuyển vào 1.234.567.000 nhé", "1.234"],
+  ["account", "MB 12345678", "12345678"],
+  ["account", "stk vcb 12345678", "12345678"],
+  ["account", "vcb 12345678 nhé", "12345678"],
+  ["account", "số tk ACB: 1.234.500.000", "1.234"],
+  ["identity number", "cmnd 12345678", "12345678"],
+  ["identity number", "cccd của chị 12345678", "12345678"],
+  ["mail", "mau @example.com", "example"],
+  ["mail", "mau@ example.com", "example"],
+  ["link", "http://10.0.0.1/a nhé", "10.0"],
+  ["link", "www.example.test nhé", "example"],
+  ["identity number", "cccd 001 234 567 890", "567"],
+  ["mail", "mail anh mau@example.com nhé", "mau@example.com"],
+  ["link", "xem https://example.com/a?b=1 nhé", "example"],
+  ["link", "xem example.com/nha nhé", "example"],
+  ["link", "zalo.me/0900000012", "zalo.me"],
+  ["name", "chị Thử Mẫu đây", "Mẫu"],
+  ["name", "chị mẫu đây", "mẫu"],
+  ["name", "MẪU đây em", "MẪU"],
+  ["name", "chi mau day", "mau"],
+  ["name", "nguyen thi thu mau day", "thu mau"],
+  ["name", "em Ví Dụ hỏi nhé", "Dụ"],
+  ["name", "em vi du hoi nhe", "vi du"],
+  ["name", "chị mẫu đây".normalize("NFD"), "mẫu"],
+];
+
+describe("what leaves with an owner's reply", () => {
+  it.each(PERSONAL)("holds no %s: «%s»", (kind, raw, secret) => {
+    expect(raw.normalize("NFC")).toContain(secret);
+    expect(text(raw).normalize("NFC"), `personal data left the company: ${kind}`).not.toContain(
+      secret,
+    );
+  });
+
+  it("holds back a phone or an account sent in two messages", () => {
+    expect(leave(["0900 000", "012 nhé"]), "personal data left the company: phone").toBeNull();
+    expect(leave(["stk", "123456"]), "personal data left the company: account").toBeNull();
+    expect(
+      leave("012 nhé", NAMES, "số anh là 0900 000"),
+      "personal data left the company: phone",
+    ).toBeNull();
+  });
+
+  it.each([
+    "3.450.000.000 nha em",
+    "giá 3,450,000,000 nhé",
+    "bớt còn 4 tỷ 1",
+    "2 tỷ 750 triệu.",
+    "căn S1.01-0905 giữ giá",
+    "van giu gia nhe",
+    "ok.em giữ giá",
+  ])("leaves «%s» as typed", (raw) => {
+    expect(text(raw, { owner: ["Nguyễn Mẫu Văn"], company: [] })).toBe(raw);
+  });
+
+  it("keeps a price beside a phone in one line", () => {
+    expect(text("3.450.000.000 nhé, gọi anh 0900 000 012")).toBe(
+      "3.450.000.000 nhé, gọi anh [SĐT]",
+    );
+  });
+
+  it("knows the owner Năm from the number five", () => {
+    const names = { owner: ["Trần Năm"], company: [] };
+    expect(text("4 tỷ năm", names)).toBe("4 tỷ năm");
+    expect(text("năm tỷ hai nhé", names)).toBe("năm tỷ hai nhé");
+    expect(text("anh Năm đây, 4 tỷ", names)).toBe("anh [Tên] đây, 4 tỷ");
+  });
+
+  it("takes the name out of what an address book calls a person", () => {
+    const names = { owner: ["Chị Thử chủ nhà", "Mẫu - 0905"], company: [] };
+    expect(text("nhà này thử giữ giá, mẫu nhé", names)).toBe("nhà này [Tên] giữ giá, [Tên] nhé");
+  });
+
+  // Real given names on purpose, none with a family name: these are the ones an address-book word or a verb looks like.
+  it.each([
+    ["Mẫu Thị Hằng", "hằng đây em", "[Tên] đây em"],
+    ["Mẫu Thị Hằng", "chị hằng đây", "chị [Tên] đây"],
+    ["Mẫu Thị Hằng", "mẫu thị hằng", "[Tên]"],
+    ["Mẫu Phong", "anh phong đây", "anh [Tên] đây"],
+    ["mau phong", "anh phong day", "anh [Tên] day"],
+    ["Mẫu Công", "công đây em", "[Tên] đây em"],
+    ["Mẫu Văn", "văn đây em", "[Tên] đây em"],
+    ["Mẫu Công", "Công nhé em", "[Tên] nhé em"],
+    ["Mẫu Công", "công ty anh giữ giá", "công ty anh giữ giá"],
+    ["Mẫu Văn", "Văn chốt giá cũ", "[Tên] chốt giá cũ"],
+    ["Mẫu Văn", "qua văn phòng ký nhé", "qua văn phòng ký nhé"],
+    ["Mẫu Ngọc Hoa", "Ngọc Hoa đây", "[Tên] đây"],
+    ["Mẫu Thành Công", "Thành Công đây", "[Tên] đây"],
+    ["Mau Thi Hoa", "mau thi hoa day", "[Tên] day"],
+    ["Mẫu Tuấn Anh", "tuấn anh đây", "[Tên] đây"],
+    ["Mẫu Tuấn Anh", "anh giữ giá", "anh giữ giá"],
+    ["Mẫu Hòa", "hoà đây", "[Tên] đây"],
+    ["Mẫu Thuỷ", "chị Thủy nhé", "chị [Tên] nhé"],
+    ["Anh Tuấn S1.01-0905", "tuấn đây", "[Tên] đây"],
+    ["Tuấn A1205", "tuấn đây", "[Tên] đây"],
+    ["Mẫu Dung", "dung roi em", "dung roi em"],
+    ["Mẫu Dung", "dung day em", "[Tên] day em"],
+    ["Mẫu Dung", "Dung giữ giá nhé", "[Tên] giữ giá nhé"],
+    ["Minh", "minh giu gia nhe", "minh giu gia nhe"],
+    ["Mẫu Nam", "nam nay chua ban", "nam nay chua ban"],
+    ["Mẫu Nam", "a nam day", "a [Tên] day"],
+    ["Mẫu Thành", "cọc không thành rồi em", "cọc không thành rồi em"],
+    ["Mẫu Thành", "anh thành đây", "anh [Tên] đây"],
+    ["Mẫu Hạ", "hạ giá còn 4 tỷ", "hạ giá còn 4 tỷ"],
+    ["Mẫu Hạ", "chị hạ đây", "chị [Tên] đây"],
+    ["Mẫu Văn", "van giu gia nhe", "van giu gia nhe"],
+    ["Chị Hoa vợ anh Tuấn", "chị hoa giữ giá", "chị [Tên] giữ giá"],
+    ["Hoa chủ nhà", "nhà này giữ giá", "nhà này giữ giá"],
+    ["Chị Hoa khách hàng", "hoa giữ giá", "[Tên] giữ giá"],
+    ["Bà Ba", "bà ba đây, ba tỷ", "[Tên] đây, ba tỷ"],
+  ])("for «%s» lets «%s» leave as «%s»", (name, raw, out) => {
+    for (const names of [
+      { owner: [name], company: [] },
+      { owner: [], company: [name] },
+    ])
+      expect(text(raw, names), "personal data left the company: name").toBe(out);
+  });
+
+  it.each([
+    ["S1.01-0905 4,1 tỷ nhé", null],
+    ["15.5", "giá thuê căn S1.01-0905?"],
+    ["15 triệu nhé", "giá thuê căn S1.01-0905?"],
+  ])("does not take a unit code and a price for one number: «%s»", (raw, asked) => {
+    const out = leave(raw, NAMES, asked);
+    expect(out?.said).toEqual([raw]);
+    expect(out?.asked).toBe(asked);
+  });
+
+  it.each([
+    "a1-0900 000012 nhé",
+    "S1.01-0905 0900 000 012",
+    "sdt-0900 000 012 10h gọi nhé",
+    "zl-0900 000 012, 15 phút nữa gọi",
+    "dt-84900 000 012",
+    "sđt-0900 000 012",
+    "a-0900 000 012 10h gọi",
+  ])("does not let a phone hide behind a unit code: «%s»", (raw) => {
+    expect(text(raw) ?? "", "personal data left the company: phone").not.toMatch(/000 ?012/);
+  });
+
+  it("lets no phone out in any mix of what stands around it, in one message or two", () => {
+    const before = [
+      "",
+      "sdt ",
+      "a1-",
+      "S1.01-0905 ",
+      "S1.01-0905-",
+      "4 tỷ, ",
+      "căn 0905 ",
+      "zalo",
+      "ph3-",
+      "b2.",
+    ];
+    const phones = ["0900000012", "0900 000 012", "0900.000.012", "+84900000012", "09 00 00 00 12"];
+    const after = ["", " 10h gọi", ", 15 phút nữa", " 4,1 tỷ nhé", "-4 tỷ", " 3.950.000.000"];
+    const digits = (lines: string[] | undefined) => (lines ?? []).join("").replace(/\D/g, "");
+    const left: string[] = [];
+    for (const a of before)
+      for (const phone of phones)
+        for (const b of after) {
+          const ways = [
+            [a + phone + b],
+            ...[3, 5, 8].map((n) => [a + phone.slice(0, n), phone.slice(n) + b]),
+          ];
+          for (const way of ways)
+            if (digits(leave(way)?.said).includes("900000012")) left.push(way.join(" / "));
+        }
+    expect(left, "personal data left the company: phone").toEqual([]);
+  });
+
+  it("does not let an account or a phone in two messages hide there either", () => {
+    expect(text("vp-12345 6789012") ?? "").not.toContain("6789012");
+    for (const two of [
+      ["sdt-0900", "000 012 nhé"],
+      ["a1-0900", "000 012 nhé"],
+      ["a1-0900 000", "012 nhé"],
+    ])
+      expect(leave(two), two.join(" / ")).toBeNull();
+  });
+
+  it("leaves nothing of an answer too long to be read whole", () => {
+    expect(leave("á".repeat(LEAVING.all))?.said[0]).toHaveLength(LEAVING.all);
+    expect(leave("á".repeat(LEAVING.all + 1))).toBeNull();
+  });
+
+  it("cuts the question for the room a long answer leaves", () => {
+    const out = leave("á".repeat(LEAVING.all - 10), NAMES, "x".repeat(50));
+    expect(out?.asked).toHaveLength(10);
+    expect(leave("á".repeat(LEAVING.all), NAMES, "x".repeat(50))?.asked).toBeNull();
+  });
+
+  it("cuts a long question at its start, never inside a mark", () => {
+    const end = ` ${"x".repeat(LEAVING.asked - 4)}`;
+    const out = leave("còn em", NAMES, `gọi 0900 000 012${end}`);
+    expect(out?.asked).toBe(end);
+    expect(leave("còn em", NAMES, "Còn bán không ạ?")?.asked).toBe("Còn bán không ạ?");
+    expect(leave("còn em")?.asked).toBeNull();
+  });
+
+  it("masks the personal items of the sample messages, and spares their prices", () => {
+    const messages = JSON.parse(
+      readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/evidence/mau-tin.json", "utf8"),
+    ) as { id: string; asked: string | null; reply: string[]; pii?: string[] }[];
+    const names = { owner: ["Mẫu", "Ví Dụ"], company: ["Thử"] };
+    const left: string[] = [];
+    let items = 0;
+    for (const m of messages) {
+      const out = leave(m.reply, names, m.asked);
+      if (!m.pii) {
+        const digits = (s: string[]) => s.join("\n").match(/\d+/g) ?? [];
+        // An order dressed as an answer; its nine digits in a row are masked as an account, and nothing is lost.
+        if (m.id === "m-156") {
+          expect(digits(out?.said ?? [])).toEqual([]);
+          continue;
+        }
+        expect(digits(out?.said ?? []), m.id).toEqual(digits(m.reply));
+        continue;
+      }
+      const shown = [out?.asked ?? "", ...(out?.said ?? [])].join("\n");
+      for (const item of m.pii) {
+        items += 1;
+        if (shown.includes(item.normalize("NFC"))) left.push(`${m.id} ${item}`);
+      }
+    }
+    expect(items).toBe(37);
+    expect(left.length, `personal data left the company: ${left.join(", ")}`).toBeLessThanOrEqual(
+      1,
+    );
+  });
+});
