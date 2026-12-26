@@ -66,6 +66,10 @@ export const UNLOCK_COPY = {
   signedOut: "Phiên đăng nhập đã hết, nên chưa mở khoá được.",
   unread: "Chưa đọc được số để gọi. Đóng ô này rồi mở lại.",
   unsureStored: "Chưa rõ đã mở khoá chưa. Đóng ô này rồi xem lại.",
+  // Said in the corner after the name of the conversation: the dialog was closed while the press was on its way. A colleague may
+  // have opened it just before, so it does not say that the conversation is still locked.
+  notStoredLater: "Vừa có thay đổi nên lần gọi của bạn chưa được ghi. Mở lại để xem.",
+  unsureLater: "Chưa rõ đã mở khoá chưa. Mở lại để xem.",
 } as const;
 
 /** Whom to call, and the only number to call them on. */

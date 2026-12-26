@@ -24,20 +24,13 @@ export async function readContactBriefs(
   return rows as ContactBrief[];
 }
 
-/**
- * The contact in use that has this number, for whoever may see contacts; one of them when two have it. `buys`: neither a seller nor a
- * landlord by its kinds.
- */
-export async function readNumberHolder(
-  client: DbClient,
-  phone: string,
-): Promise<{ id: string; buys: boolean } | null> {
+/** The contact in use that has this number, for whoever may see contacts; one of them when two have it. */
+export async function readNumberHolder(client: DbClient, phone: string): Promise<string | null> {
   const { rows } = await client.query(
-    `select c.id::text as id, not c.contact_types && array['Seller', 'Landlord'] as buys
-       from contacts c where c.id = app.contact_for_phone($1) and c.removed_at is null`,
+    "select c.id::text as id from contacts c where c.id = app.contact_for_phone($1) and c.removed_at is null",
     [phone],
   );
-  return (rows as { id: string; buys: boolean }[])[0] ?? null;
+  return (rows as { id: string }[])[0]?.id ?? null;
 }
 
 /** Whether the person of the session may write a number into this contact: the rule of its guard (migration 044), as yes or no. */

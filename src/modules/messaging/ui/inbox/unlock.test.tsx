@@ -71,6 +71,7 @@ const drawn = (role: Role = "TeamLead", offered = true) => (
   <SessionRoles roles={[role]}>
     <Unlock
       conversationId="t"
+      name="[Tên] A"
       ask={ASK}
       now={NOW}
       offered={offered}
@@ -327,6 +328,64 @@ describe("a colleague opens the conversation while the dialog is up", () => {
     await pass();
     expect(notifyResult).toHaveBeenCalledWith({ message: UNLOCK_COPY.unlocked });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("closed while the press is on its way", () => {
+  const LATER = "Vừa có thay đổi nên lần gọi của bạn chưa được ghi. Mở lại để xem.";
+  const UNSURE = "Chưa rõ đã mở khoá chưa. Mở lại để xem.";
+  /** They may look at another conversation by now: it says which one it is about. */
+  const about = (said: string) => `${LABELS.Conversation.pref} với [Tên] A: ${said}`;
+  /** Pressed, closed or the whole page left, and the answer still to come. */
+  const leave = async (page = false) => {
+    const { unmount } = await open();
+    let come = () => {};
+    let answer: Said = lost;
+    confirm = () => new Promise((done, no) => (come = () => void answer().then(done, no)));
+    await press();
+    if (page) unmount();
+    else await click(UNLOCK_COPY.unsure);
+    expect(screen.queryByRole("dialog"), "it does not close").toBeNull();
+    onChanged.mockReset();
+    return async (said: Said) => {
+      answer = said;
+      confirm = said;
+      come();
+      await pass(3_000);
+    };
+  };
+  const told = () => notifyResult.mock.calls.map(([said]) => said.message);
+
+  it.each<[string, Said, string]>([
+    ["changed", refuses("changed"), LATER],
+    ["look-first", refuses("look-first"), LATER],
+    ["another-person", refuses("another-person"), LATER],
+    ["no-sure-number", refuses("no-sure-number"), UNLOCK_COPY.noSureNumber],
+    ["403", says({ error: "forbidden" }, 403), UNLOCK_COPY.notAllowed],
+    ["401", says({ error: "signed-out" }, 401), UNLOCK_COPY.signedOut],
+    ["500", says({ error: "server-error" }, 500), UNSURE],
+    ["no line", lost, UNSURE],
+  ])("%s: told once, and the conversation is read again", async (_, said, sentence) => {
+    const come = await leave();
+    await come(said);
+    expect(told(), "failed without a word").toEqual([about(sentence)]);
+    expect(onChanged).toHaveBeenCalledOnce();
+  });
+
+  it("the page is left with the dialog open: told as well", async () => {
+    const come = await leave(true);
+    await come(refuses("changed"));
+    expect(told(), "failed without a word").toEqual([about(LATER)]);
+  });
+
+  it("opened again before it is refused: the question there stays, and can be answered", async () => {
+    const come = await leave();
+    await click(UNLOCK_COPY.open);
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await come(refuses("changed"));
+    expect(told()).toEqual([about(LATER)]);
+    expect(text(), "the answer to another opening").toContain(callSentence("[Tên] A", "001"));
+    expect(buttons()).toContain(UNLOCK_COPY.yes);
   });
 });
 

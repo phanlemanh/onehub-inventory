@@ -90,20 +90,26 @@ async function whose(
   phone: string,
   own: string | null,
 ): Promise<Answer> {
-  const holder = await readNumberHolder(client, phone);
-  if (!holder || holder.id === own) return { saved: true };
+  // The number is written at the conversation by now, and is asked about there. Not by the lock: its reason is about the
+  // conversation, which may be closed over somebody else, or over nobody.
   const { rows } = await client.query(
-    "select app.conversation_lock($1) ->> 'why' as why, app.allowed('saveSenderAsContact') as scope",
+    "select app.messaging_claimed_is($1) as kind, app.allowed('saveSenderAsContact') as scope",
     [conversationId],
   );
-  const { why, scope } = rows[0] as { why: string | null; scope: string | null };
-  if (why === "claimed-two") return { known: "two" };
-  // Open although the number is somebody's: they never owned a unit.
-  if (!why && holder.buys) return { known: "buyer" };
-  // Whoever it was given to only is told to ask a team lead, who can attach them (the state table of the design).
+  const { kind, scope } = rows[0] as {
+    kind: KnownNumber["known"] | null;
+    scope: string | null;
+  };
+  if (kind === "two") return { known: "two" };
+  const holder = await readNumberHolder(client, phone);
+  if (!holder || holder === own) return { saved: true };
+  if (kind === "buyer") return { known: "buyer" };
+  // Whoever it was given to only is told to ask a team lead, who can attach them (the state table of the design). So is
+  // everybody where only a contact that was merged away had this number: nobody is named who is not surely an owner.
   const may =
-    scope === "company" ||
-    (await readKeptUnits(client)).some((unit) => unit.ownerContactIds.includes(holder.id));
-  const [owner] = may ? await readContactBriefs(client, [holder.id]) : [];
+    kind === "owner" &&
+    (scope === "company" ||
+      (await readKeptUnits(client)).some((unit) => unit.ownerContactIds.includes(holder)));
+  const [owner] = may ? await readContactBriefs(client, [holder]) : [];
   return { known: "owner", ...(owner && { name: owner.name }) };
 }

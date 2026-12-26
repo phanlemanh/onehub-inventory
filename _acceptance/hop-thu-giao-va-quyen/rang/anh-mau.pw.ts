@@ -9,7 +9,7 @@ import { DB_URL } from "../../../playwright.db.config";
 import { pagesOf, play } from "../../../tests/e2e-db/giao-san";
 import { PHONE } from "../../../tests/e2e-db/hop-thu-san";
 import { button } from "../../../tests/e2e-db/zalo-san";
-import { dungYen } from "../../../tests/e2e/dung-yen";
+import { dungYen, pressAnswer } from "../../../tests/e2e/dung-yen";
 import { chupAnh, pageReady } from "../../../tests/e2e/sua-trang";
 
 const DIR = process.env["HOP_THU_ANH"]!;
@@ -59,7 +59,8 @@ test("Liên hệ cạnh màn mẫu, vai Trưởng nhóm", async ({ page, browser
           await expect(invite).toBeVisible(SEEN);
           if (i > 0) continue;
           await invite.click();
-          await lead.getByRole("button", { name: "Gửi lời mời", exact: true }).click();
+          // It may come up under the press on «Kết bạn»: any sooner is still that press.
+          await pressAnswer(lead.getByRole("button", { name: "Gửi lời mời", exact: true }));
           await expect(lead.getByText(/^Đã mời kết bạn/).first()).toBeVisible(SEEN);
         }
         for (const screen of ["contacts", "inventory"])

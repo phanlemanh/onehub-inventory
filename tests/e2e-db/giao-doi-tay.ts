@@ -6,6 +6,7 @@ import { expect, type APIResponse, type Page } from "@playwright/test";
 
 import { openAccountMenu, signInWithCode } from "./dang-nhap-vai";
 import {
+  allOver,
   assignmentOf,
   charge,
   type Crew,
@@ -306,7 +307,7 @@ scene(
     await expect(page.getByRole("option"), "the people of the lead's box").toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Tin nhắn" })).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("chữ của Trưởng nhóm");
-    await w.asked(2);
+    await allOver(w);
     expect(w.calls("send-text"), "sent for the person before").toHaveLength(0);
     expect(await assignmentOf(w, id), "given for the person before").toBeNull();
     await second.close();

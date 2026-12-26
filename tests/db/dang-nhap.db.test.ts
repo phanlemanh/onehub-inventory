@@ -653,8 +653,9 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // trigger of 075 that ends an assignment when a conversation moves (end_assignment_on_move; the one that writes its line
     // is the messaging role's): 54 + 1; and the six of migration 076 (contact_number_ids, messaging_kept, messaging_sides,
     // messaging_numbers, messaging_pointed, messaging_number_withheld): 55 + 6; and who still reads a conversation, for the
-    // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1.
-    expect(await checkIdentityRoleNarrow(w)).toBe(62);
+    // names of those who have it open (a second file 077, messaging_who_may_read): 61 + 1; and whose a number is
+    // that a stranger gave (077 again, messaging_claimed_is): 62 + 1.
+    expect(await checkIdentityRoleNarrow(w)).toBe(63);
   });
 });
 
