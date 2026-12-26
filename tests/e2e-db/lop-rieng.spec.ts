@@ -321,7 +321,10 @@ test.describe("lop rieng tren bang hang", () => {
     expect(
       (
         await api.patch("/api/v1/company-layer/fields/huong_view", {
-          data: { options: ["Hồ", "Phố", "Công viên"] },
+          data: {
+            options: ["Hồ", "Phố", "Công viên"],
+            seenOptions: ["Hồ", "Phố", "Công viên", "Biển"],
+          },
         })
       ).status(),
     ).toBe(200);

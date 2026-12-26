@@ -179,6 +179,18 @@ describe("than-yeu-cau", () => {
     }
   });
 
+  it("new options go with the list they were made from; a field changed since answers 409 with the field as it is", async () => {
+    const { handlers } = make();
+    expect((await handlers.edit(req({ options: ["Hồ"] }), "fields", "f1")).status).toBe(400);
+    expect(store.editField).not.toHaveBeenCalled();
+    const field = { name: "View", options: ["Hồ", "Phố"] };
+    store.editField.mockResolvedValue({ ok: false, problem: "options-changed", field });
+    const res = await handlers.edit(req({ options: ["Hồ"], seenOptions: [] }), "fields", "f1");
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "options-changed", field });
+    expect(store.editField.mock.calls[0]![2]).toEqual({ options: ["Hồ"], seenOptions: [] });
+  });
+
   it("retire names the part and the id; nothing is deleted", async () => {
     const { handlers } = make();
     store.retireItem.mockResolvedValue(ok);

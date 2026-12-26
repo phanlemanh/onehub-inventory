@@ -16,7 +16,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 import { label, searchProjectNames, type ProjectOption } from "@/modules/company-config";
 import type { CompanyLayer } from "@/modules/company-config/layer-types";
-import { LAYER_COPY, LINK_COPY } from "@/modules/company-config/ui/copy";
+import { LAYER_COPY, LINK_COPY, optionsTaken } from "@/modules/company-config/ui/copy";
 import { useAssignPick } from "@/modules/company-config/ui/assign-project";
 import { FeePart } from "@/modules/company-config/ui/fee-part";
 import {
@@ -254,15 +254,6 @@ const MEMBERS: MembersLabels = {
     TeamLead: label("TeamLead"),
     CompanyAdmin: label("CompanyAdmin"),
   },
-};
-const MEMBER: Member = {
-  userId: "a1",
-  name: "[Tên] A",
-  email: "a@example.test",
-  roles: ["ListAgent"],
-  invitedByName: null,
-  invitedAt: null,
-  locked: false,
 };
 const CELL = cellEditLabels((c) => LABELS[c].pref);
 const VIEW_LABELS = {
@@ -840,6 +831,72 @@ describe("a box that renames, opened again while its save is on the way", () => 
       expect(field(at.field)?.value).toBe(old);
     });
   }
+});
+
+describe("the options of a field, changed again while their save is on the way", () => {
+  const lines = (...of: string[]) => of.join("\n");
+  const bodyOf = (n: number) => JSON.parse(asked[n]!.body) as unknown;
+  /** «Hồ, Phố» is sent over «Hồ», the dialog left and opened again. */
+  const start = async () => {
+    await layerScreen("fields")();
+    await more("Hướng cũ", label("Edit"));
+    await P.typeIn(field("options"), lines("Hồ", "Phố"));
+    await submit();
+    expect(bodyOf(0)).toEqual({ options: ["Hồ", "Phố"], seenOptions: ["Hồ"] });
+    await cancel();
+    await more("Hướng cũ", label("Edit"));
+    expect(field("options")!.value).toBe(lines("Hồ", "Phố"));
+  };
+  it("the first saved: the second was made from it, and is no one else's change", async () => {
+    await start();
+    await P.typeIn(field("options"), lines("Hồ", "Phố", "Biển"));
+    await submit();
+    await give(ok());
+    expect(bodyOf(1)).toEqual({ options: ["Hồ", "Phố", "Biển"], seenOptions: ["Hồ", "Phố"] });
+  });
+  it("the first not saved: the second goes over the options that are kept", async () => {
+    await start();
+    await P.typeIn(field("options"), lines("Hồ", "Phố", "Biển"));
+    await submit();
+    await give(down());
+    expect(bodyOf(1)).toEqual({ options: ["Hồ", "Phố", "Biển"], seenOptions: ["Hồ"] });
+  });
+  it("only the name typed, the first not saved: the options on the screen go with it", async () => {
+    await start();
+    await P.typeIn(field("name"), "Tên mới");
+    await submit();
+    await give(down());
+    expect(bodyOf(1)).toEqual({
+      name: "Tên mới",
+      options: ["Hồ", "Phố"],
+      seenOptions: ["Hồ"],
+    });
+  });
+  it("only the name typed, the first saved: the options are not sent again", async () => {
+    await start();
+    await P.typeIn(field("name"), "Tên mới");
+    await submit();
+    await give(ok());
+    expect(bodyOf(1)).toEqual({ name: "Tên mới" });
+  });
+  it("left, then refused as someone else's change: told so, and the fields are read again", async () => {
+    await layerScreen("fields")();
+    await more("Hướng cũ", label("Edit"));
+    await P.typeIn(field("options"), lines("Hồ", "Phố"));
+    await submit();
+    await cancel();
+    const reads = () => vi.mocked(fetch).mock.calls.filter(([, init]) => !init?.body).length;
+    const before = reads();
+    told.length = 0;
+    await give(
+      Response.json(
+        { error: "options-changed", field: { name: "Hướng cũ", options: ["Biển"] } },
+        { status: 409 },
+      ),
+    );
+    expect(told).toEqual([optionsTaken("Hướng cũ")]);
+    expect(reads(), "the screen still shows the options that are gone").toBeGreaterThan(before);
+  });
 });
 
 describe("a handover left while it is sent", () => {

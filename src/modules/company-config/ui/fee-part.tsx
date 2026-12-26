@@ -1,7 +1,7 @@
 "use client";
 
 import { MoreHorizontal } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { rememberFocus, restoreFocus } from "@/components/candidate/focus-after-remove";
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { formatDate, formatMoneyPrecise } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoneyPrecise, formatTime } from "@/lib/format";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import {
@@ -32,9 +32,15 @@ import {
   type FeeItemKind,
   type FeeProblem,
 } from "../fee-schedule";
-import type { FeeItemSource, FeeItemView, FeeScheduleView } from "../fee-types";
+import {
+  feeVersionSeen,
+  type FeeItemSource,
+  type FeeItemView,
+  type FeeScheduleView,
+} from "../fee-types";
 import { label } from "../index";
 
+import { ConflictNote } from "./conflict-note";
 import { FEE_COPY as C, FEE_PROBLEM_COPY as P } from "./fee-copy";
 import { FeeVersionsPart } from "./fee-versions-part";
 
@@ -82,6 +88,29 @@ function toBody(draft: readonly DraftItem[]): FeeItemDraft[] {
   });
 }
 
+/**
+ * «Giữ bản của tôi»: the draft goes on, over the schedule saved meanwhile. An item the other person took out has no code
+ * any more: it goes in again as a new one under the name it shows, the broker fee too.
+ */
+function keepMineOver(draft: readonly DraftItem[], view: FeeScheduleView): DraftItem[] {
+  const now = new Map(view.items.map((i) => [i.code, i]));
+  return draft.map(({ code, ...d }) => {
+    if (code === undefined) return d;
+    const item = now.get(code);
+    return item
+      ? { ...d, code, source: item.source, defaults: item.defaults }
+      : { ...d, source: null, defaults: null };
+  });
+}
+
+/** Who saved the schedule in force, and when: the time alone on the same day. */
+function changedLine(view: FeeScheduleView): string {
+  const latest = view.versions?.[0];
+  const at = latest?.validFrom ?? null;
+  const today = formatDate(at) === formatDate(new Date());
+  return C.changed(latest?.changedByName ?? C.someone, today ? formatTime(at) : formatDateTime(at));
+}
+
 function sourceLine(d: DraftItem): string {
   const s = d.source;
   const text =
@@ -113,6 +142,8 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
   const [added, setAdded] = useState(0);
   // While the schedule is sent the part takes nothing: its answer replaces every row (row NQ-B).
   const [saving, setSaving] = useState(false);
+  // The schedule someone else saved first waits here: the next save starts from it only once a button is pressed.
+  const [changed, setChanged] = useState<FeeScheduleView | null>(null);
   const permitted = usePermitted();
   const can = permitted("setFeeSchedule");
 
@@ -377,11 +408,36 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
                 items={body}
                 saving={saving}
                 onSaving={setSaving}
+                seenVersion={feeVersionSeen(load.view)}
+                conflict={
+                  changed ? (
+                    <ConflictNote
+                      why={changedLine(changed)}
+                      // Single quotes inside: tests/ap-0312/nut-gui.test.tsx finds the button by its own attribute.
+                      saveAt="[data-slot='fee-save']"
+                      onKeepMine={() => {
+                        setSent([]);
+                        setLoad({ kind: "ready", view: changed });
+                        setDraft((list) => keepMineOver(list, changed));
+                        setChanged(null);
+                      }}
+                      onUseTheirs={() => {
+                        setSent([]);
+                        setTried(false);
+                        setLoad({ kind: "ready", view: changed });
+                        setDraft(fromView(changed.items));
+                        setChanged(null);
+                      }}
+                    />
+                  ) : null
+                }
+                onChanged={setChanged}
                 blocked={!dirty ? C.nothingToSave : problems.length > 0 ? C.fixBeforeSave : null}
                 onTry={() => setTried(true)}
                 onProblems={setSent}
                 onSaved={(view) => {
                   setTried(false);
+                  setChanged(null);
                   setLoad({ kind: "ready", view });
                   setDraft(fromView(view.items));
                 }}
@@ -404,18 +460,27 @@ function SaveFeeButton({
   items,
   saving,
   onSaving,
+  seenVersion,
+  conflict,
   blocked,
   onTry,
   onProblems,
+  onChanged,
   onSaved,
 }: {
   items: readonly FeeItemDraft[];
   saving: boolean;
   onSaving: (saving: boolean) => void;
+  /** The version the draft was made from. */
+  seenVersion: number | null;
+  /** The note after a refused save, above the button that was pressed. */
+  conflict: ReactNode;
   blocked: string | null;
   /** Each press: from now on the schedule's errors show. */
   onTry: () => void;
   onProblems: (problems: FeeProblem[]) => void;
+  /** Someone else saved first: nothing was written; this is the schedule in force. */
+  onChanged: (now: FeeScheduleView) => void;
   onSaved: (view: FeeScheduleView) => void;
 }) {
   const [pressed, setPressed] = useState(false);
@@ -436,12 +501,18 @@ function SaveFeeButton({
       const res = await fetch("/api/v1/company/fee-schedule", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items, seenVersion }),
       });
       if (res.status === 400) {
         const json = (await res.json()) as { problems?: FeeProblem[] };
         if (!json.problems?.length) throw new Error("400 without problems");
         onProblems(json.problems);
+        return;
+      }
+      if (res.status === 409) {
+        const json = (await res.json()) as { schedule?: FeeScheduleView };
+        if (!json.schedule) throw new Error("409 without the schedule in force");
+        onChanged(json.schedule);
         return;
       }
       if (!res.ok) throw new Error(String(res.status));
@@ -455,6 +526,7 @@ function SaveFeeButton({
   };
   return (
     <span className="flex flex-col items-end gap-1">
+      {conflict}
       <Button ref={ref} onClick={() => void save()} disabled={saving} data-slot="fee-save">
         {saving ? C.saving : C.save}
       </Button>
