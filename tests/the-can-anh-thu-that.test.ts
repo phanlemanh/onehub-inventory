@@ -1,6 +1,6 @@
 // Row ZL-7, eval E10: the reader of the owner's trial with the real chat app, on a made-up trial. The real one is read by
 // _acceptance/the-can-va-anh-chu-gui/rang/chay.sh E10 with the same rules.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
 import * as reader from "../_acceptance/the-can-va-anh-chu-gui/rang/doc-thu-that.mjs";
 
 type Line = Record<string, unknown>;
-const { breaks, HOSTS, LARGE, NOT_TRIED, problems, STEPS } = reader as {
+const { breaks, DOORS, HOSTS, LARGE, movedDoors, NOT_TRIED, problems, STEPS } = reader as {
+  DOORS: string[];
+  movedDoors: (before: [string, string][], after: [string, string][]) => string[];
   breaks: (lines: Line[]) => [string, Line[], () => string[], string, string][];
   HOSTS: string[];
   LARGE: [string, string][];
@@ -18,7 +20,7 @@ const { breaks, HOSTS, LARGE, NOT_TRIED, problems, STEPS } = reader as {
 };
 const none = () => [];
 const HOUR = 3_600_000;
-const START = Date.UTC(2026, 11, 26, 8);
+const START = Date.UTC(2026, 11, 20, 8);
 const line = (step: string, source: string, at: number, count: number, env = "local"): Line => ({
   ...{ step, source, count, env, at: new Date(at).toISOString(), commit: "0".repeat(40) },
   host: /photo/.test(step) ? "photo-1.zdn.vn" : null,
@@ -70,5 +72,60 @@ describe("the trial with the real chat app", () => {
   it.each(breaks(onStaging()))("is refused: %s", (_, copy, changed, report, want) => {
     expect(problems(copy, changed, report).join("\n"), want).toContain(want);
     expect(problems(onStaging(), none, "").join("\n")).not.toContain(want);
+  });
+});
+
+// The functions of the database the messages of the trial went through, on the real migrations. The trial names its commit, so what
+// they said then is read from git; a rule beside them in the same file may change, and nobody has to try again.
+describe("the functions a trial went through", () => {
+  const real = readdirSync("db/migrations")
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .map((name): [string, string] => [name, readFileSync(`db/migrations/${name}`, "utf8")]);
+  const start = (door: string) => new RegExp(`^create (?:or replace )?function ${door}\\(`, "m");
+  const lastOf = (door: string) => real.findLastIndex(([, sql]) => start(door).test(sql));
+  const edited = (index: number, change: (sql: string) => string) =>
+    real.with(index, [real[index]![0], change(real[index]![1])]);
+  /** The same with one statement more at the start of the last body of `door`. */
+  const inside = (door: string) => (sql: string) => {
+    const at = sql.search(start(door));
+    return sql.slice(0, at) + sql.slice(at).replace(/^begin$/m, "begin\n  perform 1;");
+  };
+
+  it("finds each of them, and says nothing while they stay", () => {
+    expect(DOORS).toHaveLength(5);
+    expect(movedDoors(real, real)).toEqual([]);
+  });
+  it.each(DOORS)("%s: another body is said, by its name alone", (door) => {
+    expect(movedDoors(real, edited(lastOf(door), inside(door)))).toEqual([
+      `${door} says other things`,
+    ]);
+  });
+  it.each(DOORS)("%s: a later migration that defines it again is said", (door) => {
+    const [, sql] = real[lastOf(door)]!;
+    const from = sql.slice(sql.search(start(door)));
+    const again = inside(door)(from.slice(0, from.search(/^end \$/m) + "end $f$;".length));
+    expect(movedDoors(real, [...real, ["999_later.sql", again]])).toEqual([
+      `${door} says other things`,
+    ]);
+  });
+  it.each(DOORS)("%s: an older body, replaced since, is not said", (door) => {
+    const old = real.findIndex(([, sql]) => start(door).test(sql));
+    expect(old).toBeLessThan(lastOf(door));
+    expect(movedDoors(real, edited(old, inside(door)))).toEqual([]);
+  });
+  it.each(DOORS)("%s: gone, or never there, is said", (door) => {
+    const without = real.filter(([, sql]) => !start(door).test(sql));
+    const lost = `${door}: no definition found`;
+    expect(movedDoors(real, without)).toContain(lost);
+    expect(movedDoors(without, without)).toContain(lost);
+    const dropped: [string, string] = ["999_later.sql", `drop function ${door}(uuid);\n`];
+    expect(movedDoors(real, [...real, dropped])).toEqual([lost]);
+  });
+  it("another function of the same file may change", () => {
+    const refusal = "app.messaging_refusal";
+    for (const [i, [, sql]] of real.entries())
+      if (start(refusal).test(sql))
+        expect(movedDoors(real, edited(i, inside(refusal)))).toEqual([]);
   });
 });

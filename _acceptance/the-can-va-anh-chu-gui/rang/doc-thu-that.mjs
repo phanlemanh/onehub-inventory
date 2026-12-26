@@ -5,7 +5,7 @@
 // over 5 MB can only be tried where the product is deployed: either it was, or the report says it was not.
 // tests/the-can-anh-thu-that.test.ts holds the same rules on a made-up trial, so they are measured before there is a real one.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -20,7 +20,58 @@ const PATHS = [
   "services/zalo",
   "src/lib/pictures",
 ];
-/** The files of PATHS that are not what `commit` holds, those git does not know yet among them. */
+/**
+ * The functions of the database every message of the trial went through: storing what came in, the two the service calls, what became
+ * of a send, and placing one. They are watched by what they say, not by their files: a rule beside them may change. Not
+ * messaging_read_task, which only reads a task back for the screen, nor messaging_refusal, whether a message may go: E1 to E3.
+ */
+export const DOORS = [
+  "app.messaging_store_message",
+  "app.messaging_service_report",
+  "app.messaging_service_work",
+  "app.messaging_take_result",
+  "app.messaging_place_task",
+];
+/** What `door` says after these migrations, `[name, text]` in their order: its last definition, or null. */
+function lastBody(migrations, door) {
+  const word = new RegExp(
+    String.raw`^(create|drop) (?:or replace )?function (?:if exists )?${door.replace(".", "\\.")}\(`,
+    "gim",
+  );
+  for (const [, sql] of migrations.toReversed()) {
+    const last = [...sql.matchAll(word)].at(-1);
+    if (!last) continue;
+    if (last[1].toLowerCase() === "drop") return null;
+    return /^[^$]*(\$\w*\$)[^]*?\1/.exec(sql.slice(last.index))?.[0] ?? null;
+  }
+  return null;
+}
+/** What became of DOORS from one list of migrations to another. One that is not found is said: nothing was compared then. */
+export function movedDoors(before, after) {
+  return DOORS.flatMap((door) => {
+    const [then, now] = [lastBody(before, door), lastBody(after, door)];
+    if (then === null || now === null) return [`${door}: no definition found`];
+    return then === now ? [] : [`${door} says other things`];
+  });
+}
+const DIR = "db/migrations";
+const byName = ([a], [b]) => (a < b ? -1 : 1);
+const migrationsNow = () =>
+  readdirSync(resolve(root, DIR))
+    .filter((name) => name.endsWith(".sql"))
+    .map((name) => [name, readFileSync(resolve(root, DIR, name), "utf8")])
+    .sort(byName);
+/** Only those that name one of DOORS: git is asked once for each file. */
+function migrationsAt(commit) {
+  const git = (...args) =>
+    execFileSync("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return git("grep", "-lE", DOORS.join("|"), commit, "--", DIR)
+    .split("\n")
+    .filter((line) => line.endsWith(".sql"))
+    .map((line) => [line.slice(line.lastIndexOf("/") + 1), git("show", line)])
+    .sort(byName);
+}
+/** The files of PATHS that are not what `commit` holds, those git does not know yet among them, and the DOORS that say other things. */
 export function changedSince(commit) {
   if (!/^[0-9a-f]{40}$/.test(String(commit))) return ["no commit"];
   const git = (...args) =>
@@ -30,6 +81,7 @@ export function changedSince(commit) {
   return [
     ...git("diff", "--name-only", commit),
     ...git("ls-files", "--others", "--exclude-standard"),
+    ...movedDoors(migrationsAt(commit), migrationsNow()),
   ];
 }
 /** `[step, where it is seen, how many there may be]`. */
@@ -70,12 +122,14 @@ const allowed = (host) =>
 /** What is wrong with the trial, or nothing. `changed` gives the files of PATHS that differ from a commit. */
 export function problems(lines, changed, report) {
   const out = [];
+  const now = Date.now();
   lines.forEach((line, i) => {
     const n = `line ${i + 1}`;
     for (const key of Object.keys(line))
       if (!FIELDS.includes(key)) out.push(`${n}: unexpected field ${key}`);
     for (const key of FIELDS) if (!(key in line)) out.push(`${n}: no field ${key}`);
     if (!Number.isFinite(Date.parse(line.at))) out.push(`${n}: no time`);
+    if (Date.parse(line.at) > now) out.push(`${n}: a time that has not come`);
     if (i > 0 && Date.parse(line.at) < Date.parse(lines[i - 1].at)) out.push(`${n}: out of order`);
     if (line.host === null ? READ.has(line.step) : !allowed(line.host))
       out.push(`${n}: not a photo host`);
@@ -168,6 +222,13 @@ export function breaks(lines) {
     ],
     ["a field off the list", change("photo-shown", { address: "x" }), none, "", "unexpected field"],
     ["a field left out", lines.with(0, noTime), none, "", "no field at"],
+    [
+      "a day later written down before it came",
+      change("photo-without-sign-in", { at: new Date(Date.now() + DAY_MS).toISOString() }),
+      none,
+      "",
+      "a time that has not come",
+    ],
     ["no time", change("photo-shown", { at: "x" }), none, "", "no time"],
     ["another host", change("photo-shown", { host: "example.com" }), none, "", "not a photo host"],
     [
