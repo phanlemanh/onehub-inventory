@@ -304,6 +304,29 @@ describe("a whole column", () => {
       expect((await sentFor(cells)).values, "gia-kem-don-vi: ô bị che").toEqual(cells);
     });
 
+  // «VNĐ» and «đồng» say money as «đ» does, and a rent names its month. The cell itself stays masked, as before.
+  const IN_WORDS = ["VNĐ", "vnđ", "đồng", "đ/tháng", "VNĐ/tháng", "đồng / tháng"].map(
+    (unit) => `28.000.000 ${unit}`,
+  );
+  it("E4 · tien-viet-du: an amount with its currency in full does not hold the prices", async () => {
+    for (const beside of [...IN_WORDS, "28.000.000đồng", "Giá chào 28.000.000 VNĐ"])
+      expect(
+        (await sentFor([...ROUND, beside])).values,
+        `tien-viet-du: «${beside}» giữ cột giá`,
+      ).toEqual([...ROUND, TEXT]);
+  });
+
+  it("E5 · tien-lan-so: such an amount does not let a phone in the column pass for a price", async () => {
+    for (const phone of ["38250012", "LH 38250012", "0900 000 012", "38250012/tháng"])
+      for (const beside of IN_WORDS) {
+        const { values } = await sentFor([...ROUND, beside, phone]);
+        expect(
+          values.filter((v) => !isMark(v)),
+          `tien-lan-so: cột có «${phone}» còn đi`,
+        ).toEqual([]);
+      }
+  });
+
   const phoneAt = (line: number) => {
     const cells = NEUTRAL.slice();
     ROUND.forEach((p, i) => (cells[i + 1] = p));

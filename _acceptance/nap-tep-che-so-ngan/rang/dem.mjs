@@ -8,7 +8,7 @@ import { BREAKS } from "./hai-chieu.mjs";
 const RECORD = "_acceptance/nap-tep-che-so-ngan";
 const TEST = "tests/nap-tep-che-so-ngan.test.ts";
 /** How many cases of the test file each measure has. */
-const CASES = { E1: 8, E2: 2, E3: 4, E4: 7, E5: 22, E6: 10, E7: 3, E8: 1, E9: 1 };
+const CASES = { E1: 8, E2: 2, E3: 4, E4: 8, E5: 23, E6: 10, E7: 3, E8: 1, E9: 1 };
 
 const id = process.argv[2] ?? "";
 if (!Object.hasOwn(CASES, id)) {

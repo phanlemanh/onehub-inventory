@@ -91,12 +91,19 @@ màn nào. Người nạp tệp thấy cùng các bước như hôm nay, ở m�
 1. Cột có từ ba số máy viết liền khác nhau, số nào cũng tận cùng bằng 000, và không có số máy nào khác; hoặc một số như thế lẫn trong cột giá tròn nghìn: vẫn đi nguyên. Ở Hỏi-1.
 2. Số máy hay số tài khoản có đơn vị tiền ngay trước hay ngay sau («38250012 VND», «VND 38250012»).
 3. Số trùng đúng dạng ngày hay hai năm liền nhau («1900-12-12», «20.10.2012», «2025-2026»).
-4. Số có một hai chữ cái dính trước và tách đúng dạng mã căn («T38.25.0012»), trừ ĐT, DT, DĐ, LH.
+4. Số có một hai chữ cái dính trước và tách đúng dạng mã căn («T38.25.0012»), trừ ĐT, DT, DĐ, LH. Gồm hai loại dễ là số máy:
+   - nhãn có dấu ở giữa: «Đ.T38.25.0012», «L.H38.25.0012», «ĐT-A38.25.0012»;
+   - nhãn khác: «CĐ38.25.0012» (cố định), «NR38.25.0012» (nhà riêng), «CQ38.25.0012» (cơ quan), «VP38.25.0012» (văn phòng), «MB38.25.0012». Viết cách ra, như «CĐ 38250012», thì vẫn bị che.
+     Có thêm «CĐ» vào danh sách nhãn hay không là câu hỏi cho chủ kho ở Cổng Bằng chứng, vì chủ kho đã chọn bốn nhãn kia.
 5. Chữ khác O, I, l thay chữ số («3B25S012»), số viết bằng chữ, và một số máy tách ra hai ô hay tách bằng đơn vị («3825k 0012k»).
-6. Ở tên cột, số tài khoản hay giấy tờ đủ cả ba điều: mở đầu bằng 1, các chữ số 1 đầu gõ thành nhóm chữ I (hay l) đứng riêng, và phần sau tối đa sáu chữ số («STK I 382501»). Nhóm ấy không được đếm vì «Quý I, II 2026» là quý. Số điện thoại: không cách viết nào lọt trong 763.596 cách đã thử. Chủ kho nhận ngày 2026-12-26.
+6. Ở tên cột, số tài khoản hay giấy tờ đủ cả ba điều: mở đầu bằng 1, các chữ số 1 đầu gõ thành nhóm chữ I (hay l) đứng riêng, và phần sau tối đa sáu chữ số («STK I 382501»). Nhóm ấy không được đếm vì «Quý I, II 2026» là quý. Chủ kho nhận ngày 2026-12-26.
+   763.596 cách viết số điện thoại đã thử, chỉ dùng chữ số, chữ O, I và dấu ngăn, thì không cách nào lọt.
+7. Ở tên cột, con số bị một chữ khác chen giữa: «SĐT 3825 hoặc 0012», «LH 0900 A 000 B 012» đi nguyên, như luật cũ.
 
-Che thêm mà có ích cho Claude: khoảng số không đơn vị («1500-2000», cùng hình với «3825-0012»), mã căn không có chữ cái đầu («1.12.0905»)
-hay có nhóm ba chữ số («S101-1205»), và tên cột có số đứng ngay trước tháng («Giá T1 10/2026»). Một cột giá tròn nghìn
+Che thêm mà có ích cho Claude: khoảng số không đơn vị («1500-2000», cùng hình với «3825-0012»), khoảng diện tích («75.50-80.25»), mã căn không có chữ cái đầu («1.12.0905»),
+có nhóm ba chữ số («S101-1205»), hay có nhãn số máy ở giữa («S1.DT05-1208»), và tên cột có số đứng ngay trước tháng («Giá T1 10/2026»),
+có khoảng thời gian («Giá 10-12/2026») hay khoảng diện tích («DT 75.5-80.25»): khoảng ấy đi là «[STK]».
+Các ô ấy, cùng ô mã ba chữ như «SHS2.05-1208», ô «DT 75.5-80.25» và ô giá theo tháng thiếu đơn vị tiền «28.000.000/tháng» (ba loại sau vốn đã bị che), nằm trong cột giá thì cả cột giá không gửi giá nào. Một cột giá tròn nghìn
 có lẫn một ô ghi chú kiểu «Đợt II 10/2026» thì không gửi giá nào làm ví dụ, vì chữ số La Mã được đếm là số 1; một ô giá lẻ như
 «22000000.5» cũng vậy. Ô như «Block I tầng 12 căn 05 08» và tên cột như «Lô O 12.05.08» đếm đủ bảy chữ số nên bị che. Tệp mẫu không có ô hay tên cột nào như vậy: 0 trên 1.307 tên cột đổi.
 

@@ -61,14 +61,16 @@ function isDateOrYears(text: string): boolean {
 
 const escaped = (w: string) => w.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const PRICE_WORDS = NUMBER_FIELD_WORDS.filter((w) => /^giá |price$/u.test(w)).map(escaped);
-const MONEY = "tỷ|ty|triệu|trieu|tr|k|đ|d|usd|vnd";
+const MONEY = "tỷ|ty|triệu|trieu|tr|k|đồng|vnđ|đ|d|usd|vnd";
+/** A rent names its month behind the currency, never behind a bare number: «38250012/tháng» has no shape. */
+const A_MONTH = "(?:\\s*/\\s*tháng)?";
 const CURRENCY_FIRST = "usd|vnd";
 const WHOLE = "(?:[0-9]+|[0-9]{1,3}(?:[., ][0-9]{3})+)";
 const AMOUNT = `${WHOLE}(?:[.,][0-9]{1,2})?`;
 /** One amount with its currency, after a price word or not (D3). */
 const PRICED = new RegExp(
   `^(?:(?:${PRICE_WORDS.join("|")})\\s*:?\\s*)?` +
-    `(?:(?:${CURRENCY_FIRST})\\s*${AMOUNT}|${AMOUNT}\\s*(?:${MONEY}))$`,
+    `(?:(?:${CURRENCY_FIRST})\\s*${AMOUNT}|${AMOUNT}\\s*(?:${MONEY})${A_MONTH})$`,
   "u",
 );
 const UNIT = `m2|%|tháng|${MONEY}`;

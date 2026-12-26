@@ -121,6 +121,21 @@ export const BREAKS = {
     says: "dong-200: cột còn đi",
     edits: [[SEND, ASK, "const held = heldCells([...new Set(typedCells(index, rows))].slice(0, EXAMPLE_LIMIT));"]],
   },
+  "bo-tien-viet-du": {
+    of: "E4",
+    says: "tien-viet-du: «28.000.000 VNĐ» giữ cột giá",
+    edits: [[RULE, "|đồng|vnđ|", "|"]],
+  },
+  "bo-duoi-thang": {
+    of: "E4",
+    says: "tien-viet-du: «28.000.000 đ/tháng» giữ cột giá",
+    edits: [[RULE, "(?:${MONEY})${A_MONTH})$`", "(?:${MONEY}))$`"]],
+  },
+  "thang-khong-can-tien": {
+    of: "E5",
+    says: "tien-lan-so: cột có «38250012/tháng» còn đi",
+    edits: [[RULE, "(?:${MONEY})${A_MONTH})$`", "(?:(?:${MONEY})${A_MONTH}|/tháng))$`"]],
+  },
   "dem-o": {
     of: "E5",
     says: "lap: cột còn đi",
