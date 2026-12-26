@@ -26,13 +26,19 @@ Vì sao: Cơ hội Z1, bậc giá trị cao: Đầu chủ hỏi hàng chục ch�
 
 ## Ngưỡng chết / ngưỡng UAT
 
-- Câu hỏi phép đo trả lời: [đề xuất] đã đạt «Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»» chưa?
-- Kết quả nào là SỐNG: [đề xuất] Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»
-- Kết quả nào là CHẾT: [đề xuất] chưa đạt «Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»» khi hết timebox
-- Timebox: [đề xuất] 2026-12-27 (mốc Các hạng mục còn lại: Zalo, cụm máy, bảng hàng và nền, rồi lên bản thử và cập nhật bản chính thức)
+- Câu hỏi phép đo trả lời: đã đạt «Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»» chưa?
+- Kết quả nào là SỐNG: Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»
+- Kết quả nào là CHẾT: chưa đạt «Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»» khi hết timebox
+- Timebox:
 
 ## Lời chủ kho ở Cổng Đáng
 
 2026-12-24, lúc 17:37, tại phiên soạn hồ sơ, trả lời chung cho hai thẻ. Nguyên văn: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào».
 
-Lời ấy quyết có làm hàng ZL-5 và duyệt phạm vi. Nó không nhắc các dòng ngưỡng ở trên, nên các dòng ấy vẫn là đề xuất của máy.
+Lời ấy quyết có làm hàng ZL-5 và duyệt phạm vi. Nó không nhắc các dòng ngưỡng ở trên, nên lúc ấy các dòng này còn là đề xuất của máy.
+
+## Lời chủ kho ở Cổng Kế hoạch
+
+2026-12-24, lúc 21:26, tại phiên soạn hồ sơ, trả lời chung cho hai thẻ. Nguyên văn: «ZL-3 và ZL-5: duyệt kế hoạch, nhận, không đổi câu nào».
+
+Lời ấy duyệt kế hoạch hàng ZL-5 và các dòng ngưỡng ở trên như máy đề xuất. Hạn để trống theo đúng thẻ, tới khi chủ kho chia lại mốc.
