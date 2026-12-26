@@ -2,7 +2,7 @@
 // gets its project. What a person says wins, an empty answer too. A remembered unit speaks only for the project the file is
 // settled on: one nobody confirmed, one the person said no to, and one the person changed remember nothing for it. Every
 // file goes the whole road of the screen: the guess, the answers, the guess again, «Tiếp», the marks. All are made up.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, TestRunner } from "vitest";
 
 import {
   aboutOf,
@@ -179,6 +179,13 @@ const isPlain = (header: string) => header === "Giá" || header === "Giá bán";
 /** «Giá» counts nothing itself; the largest number each remembered unit asks about (AC-2, AC-3). */
 const asksTo = (past: PriceUnit) => (past === "MillionPerSqm" ? 500_000_000 : 100_000_000);
 
+/**
+ * One mistake can make thousands of cells wrong, and printing them all takes longer than a case may run: it would then be
+ * red for its time and no longer say what is wrong. A case that has said it this often stops there; it stays red.
+ */
+const SAID_ENOUGH = 40;
+const saidEnough = () => (TestRunner.getCurrentTest()?.result?.errors?.length ?? 0) >= SAID_ENOUGH;
+
 /** Every header, column, way to a project and pair of remembered units, for one answer about the unit. */
 function each(
   unit: File["unit"],
@@ -215,6 +222,7 @@ function each(
               past: spoken === "Dong" ? undefined : spoken,
               where,
             });
+            if (saidEnough()) return;
           }
   expect(count, "the table lost some of its cells").toBe(HEADERS.length * COLUMNS.length * 44);
 }

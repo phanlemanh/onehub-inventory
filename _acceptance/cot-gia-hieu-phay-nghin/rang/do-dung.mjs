@@ -28,4 +28,5 @@ const said = assertionsWith(failures(readFileSync(0, "utf8")), message);
 const fell = said.map(fellOver).find(Boolean);
 if (said.length === 0) console.log(`no assertion says «${message}»`);
 else if (fell) console.log(`the product fell over: ${fell}`);
-process.exit(said.length > 0 && !fell ? 0 : 1);
+// Not process.exit: on macOS it can end the run before the reason above has left through the pipe.
+process.exitCode = said.length > 0 && !fell ? 0 : 1;
