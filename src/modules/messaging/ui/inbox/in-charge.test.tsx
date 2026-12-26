@@ -601,6 +601,16 @@ describe("choosing", () => {
     expect(notifyResult.mock.calls[0]![0].undo).toBeUndefined();
   });
 
+  it("whoever was removed and invited again is given it anew: the turn from before does not count, so it is no change of nothing", async () => {
+    render(ui(talk({ assignedTo: "f", assignment: "a0" })));
+    await choose("[Tên] F");
+    expect(given[0]?.body, "not given again to somebody who is back").toMatchObject({
+      to: "f",
+      seen: "a0",
+    });
+    expect(told()).toEqual(["Đã giao cuộc này cho [Tên] F."]);
+  });
+
   it("given to nobody: taking it back gives nothing", async () => {
     render(ui(talk()));
     await choose(NOBODY);

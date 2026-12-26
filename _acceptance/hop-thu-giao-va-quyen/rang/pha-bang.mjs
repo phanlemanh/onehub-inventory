@@ -404,8 +404,15 @@ export const BREAKS = [
     of: "E4",
     name: "somebody who is locked keeps it when it is taken back",
     want: "not taken back from somebody who is locked",
-    edits: [[BOX, "(to?.userId ?? null) === assignedTo", "to?.userId === before?.userId"]],
+    edits: [[BOX, "to ? to.userId === before?.userId : assignedTo === null", "to?.userId === before?.userId"]],
     check: [BOX_TEST, "whoever it was given to may be locked and in charge no more"],
+  },
+  {
+    of: "E4",
+    name: "whoever is back after a removal cannot be given it",
+    want: "not given again to somebody who is back",
+    edits: [[BOX, "to ? to.userId === before?.userId : assignedTo === null", "(to?.userId ?? null) === assignedTo"]],
+    check: [BOX_TEST, "whoever was removed and invited again is given it anew"],
   },
   {
     of: "E4",

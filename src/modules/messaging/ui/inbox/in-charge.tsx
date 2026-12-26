@@ -234,8 +234,8 @@ function Chooser({
       onValueChange={(next, { reason }) => {
         const to = items.find((person) => person.userId === next) ?? null;
         if (reason !== "item-press" || (!to && next !== NOBODY)) return;
-        // Whoever it is given to may be locked and in charge no more: it can be taken from them, and not given back.
-        if ((to?.userId ?? null) === assignedTo) return;
+        // Whoever it was given to may be in charge no more: locked, it can be taken from them; back after a removal, given anew.
+        if (to ? to.userId === before?.userId : assignedTo === null) return;
         void assign(to, assignment, assignedTo && !before ? undefined : before);
       }}
     >
