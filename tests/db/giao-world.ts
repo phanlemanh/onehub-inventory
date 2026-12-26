@@ -193,11 +193,11 @@ export const DAY = 86_400;
 export function doors(w: World) {
   const deps = {
     withCompany,
-    door: async (req: Request) => ({
-      pool: w.pool,
-      ctx: { userId: w.id[req.headers.get("x-who") as Person], companyId: w.A },
-      scope: "company" as const,
-    }),
+    door: async (req: Request) => {
+      const who = req.headers.get("x-who") as Person;
+      const scope = who === "TL" ? ("company" as const) : ("own" as const);
+      return { pool: w.pool, ctx: { userId: w.id[who], companyId: w.A }, scope };
+    },
   };
   const contacts = createContactsHandlers(deps);
   const owners = createOwnersHandlers(deps);
@@ -222,13 +222,23 @@ export function doors(w: World) {
       await read(await contacts.merge(request("TL", "POST", { from, version }), into));
     },
     /** Records the owner of a unit by a number. */
-    addOwner: async (listing: string, phone: string) =>
+    addOwner: async (listing: string, phone: string, who: Person = "TL") =>
       read(
         await owners.add(
-          request("TL", "POST", { fullName: "[Tên] Chủ", phone, contactType: "Seller" }),
+          request(who, "POST", { fullName: "[Tên] Chủ", phone, contactType: "Seller" }),
           listing,
         ),
       ),
+    /** Takes off whoever is recorded as the owner of a unit. */
+    removeOwner: async (listing: string, who: Person = "TL") => {
+      const { id } = await one<{ id: string }>(
+        w,
+        "select id from listing_owners where listing_id = $1 and removed_at is null",
+        [listing],
+      );
+      const res = await owners.remove(request(who, "DELETE", undefined), listing, id);
+      if (res.status !== 204) throw new Error(`${res.status} ${await res.text()}`);
+    },
   };
 }
 

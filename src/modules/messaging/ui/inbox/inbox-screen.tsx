@@ -32,13 +32,7 @@ import { ConversationList, conversationHref, type Named } from "./conversation-l
 import { BackButton, ConversationPane } from "./conversation-pane";
 import { CARD_WORDS } from "./card-copy";
 import { INBOX_COPY, notConnectedSentence, talkWith } from "./copy";
-import {
-  useAnyLostCard,
-  useDraft,
-  useDrafts,
-  useLeftDrafts,
-  type Place as Written,
-} from "./drafts";
+import { useAnyLostCard, useDrafts, useLeftDrafts, type Place as Written } from "./drafts";
 import type { Problem } from "./inbox-api";
 import { InvitableOwners } from "./invite";
 import { LeftWords } from "./left-words";
@@ -146,6 +140,7 @@ function Inbox({ me }: { me: string }) {
               {conversation ? (
                 <ConversationPane
                   key={conversation.id}
+                  me={me}
                   view={conversation}
                   inbox={inbox}
                   now={now}
@@ -239,11 +234,17 @@ function ToList({ onBack }: { onBack: () => void }) {
 
 /** Nothing of the conversation stays but what this person was writing in it. */
 function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
-  const [message] = useDraft(open.id, "reply");
-  const [note] = useDraft(open.id, "note");
-  const [name] = useDraft(open.id, "sender-name");
-  const [phone] = useDraft(open.id, "sender-phone");
-  const greeting = useLeftDrafts().find(({ key }) => key === `greeting ${open.id}`);
+  const all = useLeftDrafts();
+  const left = (place: Written, why: string) => {
+    const one = all.find(({ key }) => key === `${place} ${open.id}`);
+    return (
+      <LeftWords
+        name={WRITTEN[place]}
+        why={one?.unsure ? INBOX_COPY.leftUnsure : why}
+        text={one?.text ?? ""}
+      />
+    );
+  };
   return (
     <div role="status" className="flex flex-1 flex-col justify-center">
       <PaneState
@@ -251,15 +252,11 @@ function NoLongerMine({ open, onBack }: { open: Open; onBack: () => void }) {
         title={open.given ? ASSIGN_COPY.noLongerMine : INBOX_COPY.noLongerMine}
         action={
           <>
-            <LeftWords name={INBOX_COPY.message} why={INBOX_COPY.leftWords} text={message} />
-            <LeftWords name={LABELS.InternalNote.pref} why={INBOX_COPY.leftNote} text={note} />
-            <LeftWords
-              name={PERSON_COPY.greeting}
-              why={INBOX_COPY.leftWords}
-              text={greeting?.text ?? ""}
-            />
-            <LeftWords name={WRITTEN["sender-name"]} why={WRITTEN["sender-name"]} text={name} />
-            <LeftWords name={WRITTEN["sender-phone"]} why={WRITTEN["sender-phone"]} text={phone} />
+            {left("reply", INBOX_COPY.leftWords)}
+            {left("note", INBOX_COPY.leftNote)}
+            {left("greeting", INBOX_COPY.leftWords)}
+            {left("sender-name", WRITTEN["sender-name"])}
+            {left("sender-phone", WRITTEN["sender-phone"])}
             <ToList onBack={onBack} />
           </>
         }

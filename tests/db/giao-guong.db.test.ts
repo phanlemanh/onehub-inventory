@@ -280,6 +280,7 @@ const BESIDE_AN_ID: Record<string, string> = {
   "messaging_sides #2": "c.merged_into = tree.id",
   "messaging_sides #3": "o.contact_id = tree.id",
   "messaging_sides #4": "l.id = o.listing_id",
+  "messaging_who_may_read #1": "v.id = p_conversation",
   "messaging_state #2": "v.channel_id = v_channel.id",
   "write_assignment_ended #1": "e.id = old.assignment",
 };

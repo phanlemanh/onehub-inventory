@@ -1,6 +1,7 @@
 // Row ZL-3 (hop-thu-giao-va-quyen, E10): what the doors of the inbox answer. Numbers of every kind stand in the book, and no door gives a
 // whole one, not even to the team lead who may read them in Contacts. A merge loses no message, and the later assignment holds.
 import { randomUUID } from "node:crypto";
+import { format } from "node:util";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -8,7 +9,7 @@ import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import { openDoors, photoForm, type Said } from "./giao-cua-world";
-import { find, owner } from "./giao-goi-world";
+import { find, owner, reaches } from "./giao-goi-world";
 import { age, assign, DAY, doors, invite, stranger } from "./giao-world";
 import {
   bring,
@@ -178,6 +179,46 @@ describe("cua tra loi", () => {
   });
 });
 
+describe("nhat ky cua cua", () => {
+  it("a door that fails writes a code and nothing of what was typed, nor who was given it", async () => {
+    const w = await make("nhat_ky");
+    const F = await invite(w, "F", "ListAgent");
+    const talk = await stranger(w, "x", "chuoi-tin-cua-ho");
+    // Postgres repeats the whole line in what it raises: the worst a door can be handed.
+    await w.db.owner.query(`
+      create function app.do_nhat_ky() returns trigger language plpgsql as $f$
+        begin raise exception 'chuoi-loi %', to_jsonb(new)::text; end $f$;
+      create trigger do_nhat_ky before insert on conversation_entries for each row execute function app.do_nhat_ky();
+      create trigger do_nhat_ky before insert on contacts for each row execute function app.do_nhat_ky();`);
+    await poll(w);
+    const log: string[] = [];
+    const spies = (["log", "info", "warn", "error"] as const).map((how) =>
+      vi.spyOn(console, how).mockImplementation((...args) => void log.push(format(...args))),
+    );
+    const said: Said[] = [];
+    try {
+      const { call } = openDoors(w, "TL", said, { tableAsks: true });
+      const id = () => ({ requestId: randomUUID() });
+      await call("inbox.note", talk, { ...id(), text: "chuoi-ghi-chu" });
+      await call("inbox.send", talk, { ...id(), text: "chuoi-tra-loi" });
+      await call("assign.assign", talk, { ...id(), to: w.id[F], seen: null });
+      const saved = { name: "[Tên] chuoi-ten", phone: TYPED, contactType: "Seller" };
+      await call("sender.save", talk, { ...id(), ...saved });
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    expect(
+      said.map(([door, status]) => [door, status]),
+      "a door did not fail, so its log says nothing",
+    ).toEqual(["inbox.note", "inbox.send", "assign.assign", "sender.save"].map((d) => [d, 500]));
+    expect(log, "a failure nobody is told of").toHaveLength(4);
+    for (const secret of [/chuoi-/, /\[Tên\]/, new RegExp(TYPED!.slice(1)), new RegExp(w.id[F]!)])
+      expect(log.join("\n"), `${secret.source} in the log`).not.toMatch(secret);
+    for (const [door, , text] of said)
+      expect(text, `${door} answers with what failed`).not.toMatch(/chuoi-/);
+  });
+});
+
 describe("gop hai lien he", () => {
   it.each(["the first is kept", "the second is kept"])(
     "%s: every message is still there, and the later assignment holds for both",
@@ -197,17 +238,34 @@ describe("gop hai lien he", () => {
       await assign(w, await talkOf("a"), F);
       await age(w, DAY);
       await assign(w, await talkOf("b"), K);
+      const { call } = openDoors(w, "TL", [], { tableAsks: true });
+      for (const user of ["a", "b"]) {
+        expect(
+          await reaches(w, "TL", await talkOf(user)),
+          "an owner who is found is answered",
+        ).toBe(1);
+        await call("inbox.note", await talkOf(user), { requestId: randomUUID(), text: "ghi chú" });
+      }
       const refs = () =>
-        rows<{ user: string; ref: string }>(
+        rows<{ user: string; kind: string; ref: string | null }>(
           w,
-          `select v.zalo_user as "user", e.message_ref as ref from conversation_entries e join conversations v on v.id = e.conversation_id
-            where e.kind = 'in' order by 1, 2`,
+          `select v.zalo_user as "user", e.kind, e.id, e.message_ref as ref, e.text from conversation_entries e
+             join conversations v on v.id = e.conversation_id order by v.zalo_user, e.seq`,
         );
       const before = await refs();
-      expect(before).toHaveLength(6);
+      const count = (kind: string) => before.filter((line) => line.kind === kind).length;
+      expect(["in", "out", "note", "assign"].map(count)).toEqual([6, 2, 2, 2]);
       if (kept === "the first is kept") await doors(w).merge(B, A);
       else await mergeContacts(w, A, B);
-      expect(await refs(), "a merge lost a message").toEqual(before);
+      const after = await refs();
+      const isLine = ({ kind }: { kind: string }) => kind === "assign";
+      expect(
+        after.filter((line) => !isLine(line)),
+        "a merge lost a message",
+      ).toEqual(before.filter((line) => !isLine(line)));
+      // The one whose turn did not win is told in a line of its own, and the lines before it stay.
+      expect(after.filter(isLine)).toEqual(expect.arrayContaining(before.filter(isLine)));
+      expect(after.filter(isLine)).toHaveLength(3);
       const now = await rows(
         w,
         "select contact_id as contact, assigned_to as to from conversations order by zalo_user",

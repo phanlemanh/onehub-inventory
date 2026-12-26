@@ -118,6 +118,8 @@ export const INBOX_COPY = {
   willShow: "Nối xong, tin chủ nhà nhắn tới sẽ hiện ở đây.",
   leftWords: "Chữ bạn viết dở chưa gửi, còn ở đây để chép.",
   leftNote: "Ghi chú bạn viết dở chưa lưu, còn ở đây để chép.",
+  /** It was pressed, the answer was lost, and the person cannot look any more: never that it did not go. */
+  leftUnsure: "Chưa rõ đã lưu chưa. Chữ bạn viết còn ở đây để chép.",
   /** What is on the screen was read before the door failed. */
   notFresh: {
     title: "Chưa lấy được tin mới",

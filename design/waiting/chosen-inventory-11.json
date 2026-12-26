@@ -4,18 +4,30 @@
   "item": "chosen:inventory",
   "choices": [
     {
+      "kind": "states",
+      "what": "Ở ô thêm chủ nhà, tên và ảnh mất sau hai phút thì nút «Tìm trên Zalo» hiện lại; mỗi lần khối rời màn có hai phút giữ kết quả riêng.",
+      "where": "src/modules/messaging/ui/person/person.tsx:315",
+      "basis": "Tên và ảnh chỉ được giữ hai phút; sổ quyết định của ZL-4, dòng 188 và 189"
+    },
+    {
       "kind": "words",
-      "what": "Người tìm thấy đang gắn với liên hệ khác: Trưởng nhóm được bảo gọi hỏi lại rồi gộp, vai khác được bảo nhờ Trưởng nhóm",
-      "where": "src/modules/messaging/ui/person/copy.ts:75",
-      "basis": "Bảng trạng thái của ZL-3, dòng gắn liên hệ khác; hồ sơ căn dùng cùng câu với Hộp thư"
+      "what": "Tìm hỏng thì câu dưới số nói đúng lý do: mất kết nối, không còn giữ căn, sàn đã đổi số Zalo, Zalo của sàn chưa làm được việc này; «Zalo không trả lời.» chỉ còn khi Zalo thật sự im.",
+      "where": "src/modules/messaging/ui/person/copy.ts:77",
+      "basis": "Bảng chữ đã duyệt; sổ quyết định của ZL-4, dòng 138"
+    },
+    {
+      "kind": "actions",
+      "what": "Đã sửa chữ trong ô lời chào mà bấm «Thôi» hay Esc thì hỏi «Bỏ thay đổi?» trước; sang người khác hay đóng hồ sơ thì không hỏi, vì chữ vẫn còn khi quay lại.",
+      "where": "src/modules/messaging/ui/person/greeting-box.tsx:63",
+      "basis": "Cách hỏi sẵn có của các ô sửa trong sản phẩm; sổ quyết định của ZL-4, dòng 104"
     },
     {
       "kind": "rules",
-      "what": "ux-copy đã soát chữ ZL-3 thêm ở phần Chủ nhà của hồ sơ căn trên văn bản, so với design/language.md; không chạy gói của lệnh soát thiết kế, và chưa xem trên ảnh của màn chạy thật; ảnh được xem trước vòng chấm. Kết quả: không câu nào sai, giữ nguyên",
-      "where": "src/modules/messaging/ui/person/copy.ts:75",
+      "what": "ux-copy đã soát mọi câu mới của khối kết bạn dưới dạng chữ, đối chiếu design/language.md, sau khi màn dựng xong; không soát trên ảnh, không chạy lệnh review. Không câu nào sai và không câu nào đổi. Bốn câu chủ kho đã duyệt chưa nói làm gì tiếp: Zalo từ chối lời mời, các việc trước chưa xong, Zalo của sàn chưa làm được việc này, hết lượt mời trong ngày; để nguyên và ghi lên thẻ.",
+      "where": "src/modules/messaging/ui/person/copy.ts:20",
       "basis": "decision:plug-content"
     }
   ],
-  "chosen_on": "2026-12-26",
-  "filed": "754ee3f464541b0b"
+  "chosen_on": "2026-12-25",
+  "filed": "365a79dd33720d69"
 }

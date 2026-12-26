@@ -40,6 +40,9 @@ hồ sơ của vùng. Lọc nằm ở ngăn Lọc mở từ nút «Lọc (n)» c
 (chủ kho chọn ở Cổng Phạm vi hàng 2b, 2026-11-14). Màn họ Lưới chưa khai thẻ giữ thân vùng là bảng ở mọi khổ, cho tới
 khi màn ấy khai thẻ của nó.
 
+Cột do mô-đun khác mượn chỗ (cột «Zalo» của Liên hệ, hàng ZL-4): là cột chọn như mọi cột chọn, chữ thường không màu, «—» khi người xem
+không có quyền với dòng ấy, ô trống khi không đọc được. Mở, sắp, lọc hay «Trước», «Sau» không bao giờ tự hỏi ra ngoài sản phẩm.
+
 ## Màn mẫu
 
 Màn: inventory

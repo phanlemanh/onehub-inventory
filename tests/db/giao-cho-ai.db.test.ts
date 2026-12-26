@@ -22,6 +22,7 @@ import {
   lock,
   removeContact,
   removeMember,
+  setRoles,
   stranger,
   without,
 } from "./giao-world";
@@ -515,5 +516,46 @@ describe("cung mo", () => {
     expect(await rows(w, "select user_id from conversation_viewers")).toEqual([
       { user_id: w.id.TL },
     ]);
+  });
+
+  it("whoever may no longer read it is not named, from the next time somebody asks", async () => {
+    const w = await make("mat_quyen");
+    const { owner, conversation } = await talk(w);
+    const { id } = await one<{ id: string }>(
+      w,
+      "select listing_id as id from listing_owners where contact_id = $1",
+      [owner],
+    );
+    const given = await invite(w, "given", "ListAgent");
+    const keeper = await invite(w, "keeper", "ListAgent");
+    const admin = await invite(w, "admin", "CompanyAdmin");
+    await changeKeeper(w, id, keeper);
+    const { assignment } = await give(w, "TL", conversation, given, null);
+    for (const who of [given, keeper, admin]) await here(w, who, conversation);
+    const names: string[] = [];
+    for (const who of [admin, given, keeper]) names.push(await nameOf(w, who));
+    expect(new Set(names).size, "two of them have one name").toBe(3);
+    const [ofAdmin, , ofKeeper] = names;
+    expect((await here(w, "TL", conversation))!.sort()).toEqual([...names].sort());
+
+    // Whoever is given it reads it as well without the unit, and the keeper by another unit of the same owner.
+    const second = await unit(w, keeper, owner);
+    await changeKeeper(w, id, "X");
+    expect((await here(w, "TL", conversation))!.sort(), "not named, and still reads it").toEqual(
+      [...names].sort(),
+    );
+
+    // Each loses the right right after they said they were here, and says nothing any more.
+    await give(w, "TL", conversation, null, assignment!);
+    expect(
+      (await here(w, "TL", conversation))!.sort(),
+      "named after the conversation was taken back",
+    ).toEqual([ofAdmin, ofKeeper].sort());
+    await changeKeeper(w, second, "X");
+    expect(await here(w, "TL", conversation), "named after the unit went to somebody else").toEqual(
+      [ofAdmin],
+    );
+    await setRoles(w, admin, "BuyerAgent");
+    expect(await here(w, "TL", conversation), "named without the role").toEqual([]);
   });
 });

@@ -20,6 +20,8 @@ export const ASSIGN_COPY = {
 
   inCharge: LABELS.ContactOwnerMember.pref,
   nobody: "Không giao cho ai",
+  findPerson: "Tìm người",
+  noSuchPerson: "Không có ai tên như vậy.",
   keeps: `${LABELS.KeepingNow.pref.toLocaleLowerCase("vi")} ${NOUN}`,
   noPeople: "Chưa đọc được danh sách người. Đóng ô này rồi mở lại.",
 

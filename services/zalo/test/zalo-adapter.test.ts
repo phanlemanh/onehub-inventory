@@ -635,7 +635,13 @@ describe("what the task table may ask", () => {
   });
 
   const PICTURES = ".zadn.vn";
-  const PERSON = { uid: "u1", display_name: "[Tên]", avatar: `https://s120${PICTURES}/a.jpg` };
+  const PERSON = {
+    ...{ uid: "u1", display_name: "[Tên]", avatar: `https://s120${PICTURES}/a.jpg` },
+    // What the library tells beside it and nobody here asked for (row ZL-4, AC-8).
+    ...{ gender: 1, dob: 1, sdob: "01/01/1970", cover: `https://s120${PICTURES}/b.jpg` },
+    ...{ status: "[Ghi chú]", zalo_name: "[Tên khác]", globalId: "g1" },
+  };
+  const NO_MORE = "more is told of the person than was asked for";
 
   it("gives the friendship and no name and no picture without a card", async () => {
     const { connection } = await opened();
@@ -673,7 +679,7 @@ describe("what the task table may ask", () => {
     api.findUser.mockResolvedValue(PERSON);
     if (status instanceof Error) api.getFriendRequestStatus.mockRejectedValue(status);
     else api.getFriendRequestStatus.mockResolvedValue(status);
-    expect(await connection.findUser("0900000001", true)).toEqual({
+    expect(await connection.findUser("0900000001", true), NO_MORE).toEqual({
       found: true,
       user: "u1",
       relation,

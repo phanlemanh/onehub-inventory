@@ -85,6 +85,7 @@ export type TalkActions = {
 
 /** Mounted once per conversation: its `key` is the conversation. */
 export function ConversationPane({
+  me,
   view,
   inbox,
   now,
@@ -94,6 +95,7 @@ export function ConversationPane({
   unitsOpen,
   onUnits,
 }: {
+  me: string;
   view: ConversationView;
   inbox: InboxView | null;
   now: Date;
@@ -150,7 +152,7 @@ export function ConversationPane({
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
       {view.sender ? (
-        <SenderStrip view={view} inbox={inbox} actions={actions} lookups={lookups} />
+        <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
       ) : kept ? null : (
         <div className="border-b px-3 py-2">
           <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
@@ -336,7 +338,7 @@ function Foot({
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
   const { lock } = view;
-  const { here, greeting, left } = useInviting(view);
+  const { here, greeting, left, unsure } = useInviting(view);
   // The block of the owner says itself why nobody can be invited; a lookup opens the other two again.
   const stop = lock
     ? lockSentence(lock)
@@ -350,8 +352,6 @@ function Foot({
   const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
   const search = lookups.of(lock ? view.id : (view.contactId ?? view.id));
   const offered = findable && !noFind && phones > 0;
-  const find = () =>
-    lock || !view.contactId ? lookups.lookUpHere(view.id) : lookups.lookUp(view.contactId, phones);
   /** The person's own words are the last ones: show them. */
   const thenShow =
     <Said extends unknown[]>(act: (...said: Said) => Promise<Done>) =>
@@ -367,7 +367,14 @@ function Foot({
           icon={UnplugIcon}
           action={
             offered ? (
-              <FindButton search={search} onFind={() => void find()} />
+              <FindButton
+                search={search}
+                onFind={() =>
+                  void (lock || !view.contactId
+                    ? lookups.lookUpHere(view.id)
+                    : lookups.lookUp(view.contactId, phones))
+                }
+              />
             ) : lock?.call === "mine" ? (
               <Unlock
                 conversationId={view.id}
@@ -398,7 +405,11 @@ function Foot({
       {view.lateNumber ? <Notice icon={PhoneIcon}>{STILL_THEM}</Notice> : null}
       <AlsoHere conversationId={view.id} ask={actions.ask} />
       {here ? <InviteFoot view={view} phones={numbers} /> : null}
-      <LeftWords name={PERSON_COPY.greeting} why={INBOX_COPY.leftWords} text={left} />
+      <LeftWords
+        name={PERSON_COPY.greeting}
+        why={unsure ? INBOX_COPY.leftUnsure : INBOX_COPY.leftWords}
+        text={left}
+      />
       {greeting ? null : (
         <WriteBox
           conversationId={view.id}

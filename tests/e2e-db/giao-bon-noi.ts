@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { pageReady } from "../e2e/sua-trang";
+import { signInWithCode } from "./dang-nhap-vai";
 import {
   buyer as onlyBuys,
   into,
@@ -13,9 +14,10 @@ import {
   type Crew,
   type Scenes,
   SEEN_MS,
+  writes,
   written,
 } from "./giao-san";
-import { door, openInbox, PHONE, search } from "./hop-thu-san";
+import { another, door, openInbox, PHONE, search } from "./hop-thu-san";
 import { button } from "./zalo-san";
 
 export const SCENES: Scenes = {};
@@ -191,6 +193,8 @@ scene("E2 · khách mua: không có nút nào, và cửa từ chối", 240_000, 
   await expect(G.getByText("Không có cuộc nào khớp").first()).toBeVisible({ timeout: SEEN_MS });
   await expect(button(G, LOOK), "a buyer can be looked up").toHaveCount(0);
 
+  // The buyer writes: for the inbox they are somebody unknown, whom nobody may invite from there either.
+  const talk = await writes(w, "zalo-1", "chuoi-khach-mua");
   const before = await written(w);
   const { contactId } = buyer;
   for (const [path, body] of [
@@ -200,6 +204,12 @@ scene("E2 · khách mua: không có nút nào, và cửa từ chối", 240_000, 
     const { status } = await door(G, "POST", path, { requestId: randomUUID(), ...body });
     expect([403, 404], `${path} looked a buyer up`).toContain(status);
   }
+  const invited = await door(G, "POST", "/invitations", {
+    requestId: randomUUID(),
+    conversationId: talk,
+    greeting: GREETING,
+  });
+  expect([403, 404, 409], "a buyer was invited").toContain(invited.status);
   expect([403, 404]).toContain((await door(G, "GET", `/relations/${contactId}`)).status);
   expect(await written(w), "a refused lookup wrote something").toEqual(before);
   expect(w.zalo.calls.filter((call) => call.kind !== "read-profile")).toEqual([]);
@@ -212,7 +222,13 @@ scene(
     const a = await person(w, "ChuNha", 1);
     const listing = await w.unit(w.D, "SA5 12.08", [a.contactId]);
     const paths = ["/contacts", `/contacts?record=${a.contactId}`, `/inventory?record=${listing}`];
-    const pages = await pagesOf(browser, page, { K: w.K, Q: w.Q, G: w.G });
+    // Not through the inbox: a buyers' agent may not open it.
+    await signInWithCode(page, w.K.email);
+    const pages = {
+      K: page,
+      Q: await another(browser, page, w.Q.email),
+      G: await another(browser, page, w.G.email),
+    };
     const treesOf = async (of: Page) => {
       const trees: string[] = [];
       for (const path of paths) {

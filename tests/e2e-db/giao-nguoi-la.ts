@@ -32,7 +32,7 @@ scene("E6 · người lạ hiện, được trả lời, được giao", 420_000
   // A unit of D, so that D has an inbox of their own to read the banner in.
   await w.known("A", 1, "SA5 12.08");
   const x = hidden(w, "zalo-x", PHONE(9));
-  const y = hidden(w, "zalo-y", PHONE(8));
+  const y = hidden(w, "zalo-y", PHONE(8), "https://zalo.test/chuoi-anh-zalo-y.jpg");
   w.startService();
   await w.connect();
   const pages = await pagesOf(browser, page, { D, F, G });
@@ -102,14 +102,29 @@ scene("E6 · người lạ hiện, được trả lời, được giao", 420_000
   const look = { requestId: randomUUID(), conversationId: other! };
   const looked = await door(pages.G, "POST", "/find", look);
   expect(looked.status, looked.text).toBe(200);
-  await until(() => w.calls("find-user").length === 1, "nobody was looked up", SEEN_MS);
-  for (const name of [`chuoi-ten-zalo-${x.user}`, `chuoi-ten-zalo-${y.user}`])
+  // Searched only once the answer is stored: before that there is nothing to find.
+  const stored =
+    "select 1 from messaging_tasks where company_id = $1 and kind = 'find-user' and state = 'done'";
+  await until(
+    async () => (await w.rows(stored, [w.companyId])).length === 1,
+    "nobody was looked up",
+    SEEN_MS,
+  );
+  const told = JSON.stringify(w.zalo.answered.map((answer) => answer.said ?? null));
+  for (const mark of [`chuoi-ten-zalo-${y.user}`, "chuoi-anh-zalo-y"])
+    expect(told, "Zalo never said it, so nothing was measured").toContain(mark);
+  for (const name of [`chuoi-ten-zalo-${x.user}`, `chuoi-ten-zalo-${y.user}`, "chuoi-anh-zalo-y"])
     expect(await seenIn(w, name), "a name of Zalo is kept").toEqual([]);
   for (const theirs of [pages.G, pages.F])
     for (const talk of [id, other!]) {
       await openTalk(theirs, talk);
-      await expect(theirs.locator("body"), "a name of Zalo is on the screen").not.toContainText(
-        "chuoi-ten-zalo",
+      await expect(
+        rowOfTalk(theirs, talk),
+        "a page that is not drawn yet says nothing",
+      ).toBeVisible();
+      // The whole page and not its words: a picture is an address nobody reads.
+      expect(await theirs.content(), "a name or a picture of Zalo is on the screen").not.toMatch(
+        /chuoi-(ten|anh)-zalo/,
       );
     }
 });
@@ -167,6 +182,9 @@ scene("E6 · khách mua nhắn tới, và ba ca không gửi được", 420_000,
   await shut(second, "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi gửi.", "number changed");
 
   const third = await writes(w, old.user, "chuoi-tai-khoan-truoc");
+  // Another number is connected only once the session of this one is over: until then nobody is given a code.
+  w.zalo.refuse();
+  await w.reaches("expired", "the session never ended", SEEN_MS);
   await w.connect("own-2");
   await shut(
     third,

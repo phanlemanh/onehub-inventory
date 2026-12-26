@@ -468,13 +468,20 @@ describe("only the task table sends a Zalo message", () => {
 /** What puts one task in the table, by the name the product calls it: the store's function, the doors, the screen's own. */
 const PLACES = new Set(["placeTask", "lookContact", "lookNumber"]);
 const DOOR = /^\/(lookups\/(contact|number)|invitations|find)$/;
-/** These are words of other things too: here only when asked of the screen's own holders. */
-const PLACES_OF = /\b(people|feed|inbox)\??\.(find|invite|look)$/;
+/** These are words of other things too: here when asked of the screen's own holders, and `look` of anything that is called. */
+const PLACES_OF = /\b(people|held|feed|inbox)\??\.(find|invite|look)$/;
+const LOOKS = /^look(Up)?$/;
 const REPEATS = /^(map|forEach|flatMap|filter|reduce|some|every|from|allSettled|all)$/;
 const LATER =
   /^(setTimeout|setInterval|setImmediate|queueMicrotask|requestAnimationFrame|requestIdleCallback|after|wait)$/;
 const OPENS = /^use(Layout|Insertion)?Effect(Event)?$/;
-const HANDLER = /^on[A-Z]/;
+/** A person's press, and nothing that a page does by itself, such as opening, showing or taking the focus. */
+const PRESS = /^on(Click|Select|Send|Find)$/;
+/** A door of the server: somebody's request, which the screen makes on a press. */
+const REQUEST = /^(door|handler)$/;
+/** Keeps the function and asks with it in its own `lookUp`, which is watched like the rest. */
+const KEEPS = /^useLookups$/;
+const COMPONENT = /^[A-Z][a-z]/;
 
 const pressed = new Map<string, { text: string; found: string[] }>();
 
@@ -496,10 +503,15 @@ function unpressedOf(file: string, text: string): string[] {
   /** The file's own functions that ask for a task: a name, or `this.name`. */
   const own = new Set<string>();
   const asks = (node: ts.Node): boolean => {
-    if (ts.isPropertyAccessExpression(node))
+    if (ts.isPropertyAccessExpression(node)) {
+      const called = ts.isCallExpression(node.parent) && node.parent.expression === node;
       return (
-        PLACES.has(node.name.text) || PLACES_OF.test(node.getText()) || own.has(node.getText())
+        PLACES.has(node.name.text) ||
+        PLACES_OF.test(node.getText()) ||
+        own.has(node.getText()) ||
+        (called && LOOKS.test(node.name.text))
       );
+    }
     if (ts.isIdentifier(node)) {
       const by = node.parent;
       const used =
@@ -519,9 +531,10 @@ function unpressedOf(file: string, text: string): string[] {
   };
   /** Up from the asking to the press it hangs on, or to what asks by itself. */
   const why = (asking: ts.Node): string | null => {
+    let byName = false;
     for (let at = asking; at.parent; at = at.parent) {
       const by = at.parent;
-      if ((ts.isJsxAttribute(by) || ts.isPropertyAssignment(by)) && HANDLER.test(by.name.getText()))
+      if ((ts.isJsxAttribute(by) || ts.isPropertyAssignment(by)) && PRESS.test(by.name.getText()))
         return null;
       if (ts.isIterationStatement(by, false)) return "asks in a loop";
       if (ts.isCallExpression(by) && (by.arguments as readonly ts.Node[]).includes(at)) {
@@ -529,14 +542,29 @@ function unpressedOf(file: string, text: string): string[] {
         if (REPEATS.test(name)) return "asks in a loop";
         if (LATER.test(name)) return "asks on a timer";
         if (OPENS.test(name)) return "asks when something opens";
+        if (REQUEST.test(name) || KEEPS.test(name)) return null;
       }
       const name = named(at);
+      if (name && COMPONENT.test(name)) return "asks when something opens";
       if (name) own.add(name);
+      byName ||= name !== null;
     }
-    return file.includes("/cron/") ? "asks on a timer" : null;
+    if (file.includes("/cron/")) return "asks on a timer";
+    return byName ? null : "asks without a press";
+  };
+  /** Taken out of its holder, or under another name: that name asks from here on. */
+  const renamed = (node: ts.Node): string | null => {
+    if (ts.isBindingElement(node) && /^(look|lookNumber|invite)$/.test(taken(node) ?? ""))
+      return node.name.getText();
+    const by = node.parent;
+    return asks(node) && by && ts.isVariableDeclaration(by) && by.initializer === node
+      ? by.name.getText()
+      : null;
   };
   const visit = (node: ts.Node): void => {
-    const what = asks(node) ? why(node) : null;
+    const other = renamed(node);
+    if (other) own.add(other);
+    const what = !other && asks(node) ? why(node) : null;
     const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
     if (what) found.push(`${file}:${line + 1} ${what}`);
     ts.forEachChild(node, visit);
@@ -598,6 +626,59 @@ describe("the product asks for a task on a press alone", () => {
       "useEffect(() => void people.look(id), [id]);",
       "asks when something opens",
     ],
+  ])("goes red on %s", (_what, code, want) => {
+    expect(unpressed(planted(FILE, () => code))).toEqual([`${FILE}:1 ${want}`]);
+  });
+
+  // A page does all of these by itself, whatever the one who holds the function is called.
+  const OPENED = "asks when something opens";
+  it.each([
+    ["the store under its other name", "useEffect(() => void held.look(id), [id]);", OPENED],
+    ["a holder of any name", "useEffect(() => void here[0].look(id), [id]);", OPENED],
+    ["a layout effect", "useLayoutEffect(() => void people.look(id), [id]);", OPENED],
+    [
+      "a function taken out of its holder",
+      "const { look } = people; useEffect(() => void look(id), [id]);",
+      OPENED,
+    ],
+    [
+      "a function given another name",
+      "const go = people.look; useEffect(() => void go(id), [id]);",
+      OPENED,
+    ],
+    ["a list being drawn", "function List() { people.look(id); return null; }", OPENED],
+    [
+      "a panel that opens",
+      "const a = <A onOpenChange={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "a field that takes the focus",
+      "const a = <A onFocus={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "a pointer passing by",
+      "const a = <A onMouseEnter={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "a number being typed",
+      "const a = <A onChange={() => people.lookNumber(l, n)} />;",
+      "asks without a press",
+    ],
+    [
+      "a picture that loads",
+      "const a = <A onLoad={() => people.invite(id)} />;",
+      "asks without a press",
+    ],
+    [
+      "an element that appears",
+      "const a = <A ref={() => people.look(id)} />;",
+      "asks without a press",
+    ],
+    ["an answer that came", "load({ onSuccess: () => people.look(id) });", "asks without a press"],
+    ["a file that is read", "people.look(id);", "asks without a press"],
   ])("goes red on %s", (_what, code, want) => {
     expect(unpressed(planted(FILE, () => code))).toEqual([`${FILE}:1 ${want}`]);
   });

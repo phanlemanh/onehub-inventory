@@ -24,10 +24,11 @@ scene("E8 · hai người cùng mở một cuộc", 600_000, async (page, w, bro
 
   await openInbox(page, a);
   await openTalk(pages.G, id);
-  await expect(line(pages.G, D.name).first(), "G is not told of D").toBeVisible({
-    timeout: TOLD_MS,
-  });
-  await expect(line(page, G.name).first(), "D is not told of G").toBeVisible({ timeout: TOLD_MS });
+  // Both at once: one after the other, the second would have twice the time.
+  await Promise.all([
+    expect(line(pages.G, D.name).first(), "G is not told of D").toBeVisible({ timeout: TOLD_MS }),
+    expect(line(page, G.name).first(), "D is not told of G").toBeVisible({ timeout: TOLD_MS }),
+  ]);
 
   await box(pages.G).fill("chữ G đang viết dở\ndòng hai");
   await send(page, "tin-cua-D");
@@ -60,11 +61,18 @@ scene("E8 · hai người cùng mở một cuộc", 600_000, async (page, w, bro
 
   // The admin opens it ten times: one row for one person, and no history of who looked.
   for (let n = 0; n < 10; n += 1) await openTalk(pages.Q, id);
-  const rows = await w.rows<{ user_id: string; times: number }>(
-    "select user_id, count(*)::int as times from conversation_viewers where conversation_id = $1 group by user_id",
-    [id],
-  );
-  expect(rows.some((row) => row.user_id === Q.id)).toBe(true);
-  for (const { times } of rows) expect(times, "a history of who looked").toBe(1);
+  const here = () =>
+    w.rows<{ user_id: string; times: number }>(
+      "select user_id, count(*)::int as times from conversation_viewers where conversation_id = $1 group by user_id",
+      [id],
+    );
+  // Being here is told once the page stands, and again with the next beat when the good-bye of the opening before came later.
+  await expect
+    .poll(async () => (await here()).some((row) => row.user_id === Q.id), {
+      message: "the admin is not written down",
+      timeout: TOLD_MS,
+    })
+    .toBe(true);
+  for (const { times } of await here()) expect(times, "a history of who looked").toBe(1);
   await expect(button(pages.Q, "Gửi")).toBeVisible();
 });

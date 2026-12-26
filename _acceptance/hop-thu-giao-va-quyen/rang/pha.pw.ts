@@ -24,7 +24,7 @@ import { SCENES as CALL } from "../../../tests/e2e-db/giao-xac-nhan";
 import { sleep } from "../../../tests/e2e-db/zalo-san";
 import { functionOf, replaceOnce } from "./di-tru.ts";
 import { BROWSER_BREAKS } from "./pha-bang-trinh-duyet.ts";
-import { fellOver } from "./sap.ts";
+import { assertionsWith, fellOver } from "./sap.ts";
 
 const SCENES: Record<string, Scenes> = {
   "cho": PLACES,
@@ -83,12 +83,20 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       changed.set(fn, replaceOnce(changed.get(fn) ?? functionOf(process.cwd(), fn), from, to, fn));
     let failure: unknown;
     let end = async (): Promise<void> => {};
-    // A page may only show nothing where a door fell over: what the server answered is asked for as well.
+    // A page may only show nothing where a door fell over: what the server answered is asked for as well, to the page and to a scene
+    // that asks the door itself, which the browser says nothing of.
     const fell: string[] = [];
-    const watch = (context: BrowserContext) =>
+    const watch = (context: BrowserContext) => {
       context.on("response", (answer) => {
         if (answer.status() === 500) fell.push(`${answer.request().method()} ${answer.url()}`);
       });
+      const fetch = context.request.fetch.bind(context.request);
+      context.request.fetch = async (...asked) => {
+        const answer = await fetch(...asked);
+        if (answer.status() === 500) fell.push(`asked by the scene: ${answer.url()}`);
+        return answer;
+      };
+    };
     watch(page.context());
     const newContext = browser.newContext.bind(browser);
     browser.newContext = async (options) => {
@@ -112,12 +120,16 @@ for (const [name, { of, scene: start, want, files = [], functions = [], sql }] o
       if (sql) await owner.query(sql[1]);
       if (files.length > 0) await served(baseURL!); // the next break starts from the whole product
     }
-    const said = failure instanceof Error ? failure.message : String(failure ?? "");
+    // As a runner prints it, so that it is read as the breaks of the unit and database tests are.
+    const said = stripVTControlCharacters(
+      failure instanceof Error ? `${failure.name}: ${failure.message}` : String(failure ?? ""),
+    );
     // For whoever reads the log: why it is red, not only that the pinned words are in it.
-    console.log(`${name}: ${stripVTControlCharacters(said).replace(/\s+/g, " ").slice(0, 400)}`);
+    console.log(`${name}: ${said.replace(/\s+/g, " ").slice(0, 400)}`);
     expect(said, "the break stayed green").not.toBe("");
-    expect(said).toContain(want);
-    expect(fellOver(said), "the product fell over: this break proves nothing").toBeNull();
+    const [carrying] = assertionsWith(said, want);
+    expect(carrying, `red without «${want}»: ${said}`).toBeDefined();
+    expect(fellOver(carrying!), "the product fell over: this break proves nothing").toBeNull();
     expect(fell, "a door fell over: this break proves nothing").toEqual([]);
   });
 }

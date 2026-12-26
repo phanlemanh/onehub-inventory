@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Row ZL-3 (AC-4): who looks after a conversation, and giving it to somebody. Choosing is giving; one press is one assignment.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "@/generated/ontology";
@@ -86,6 +86,41 @@ const ui = (of: Talk, role: Role = "TeamLead", ask = ASK) => (
 );
 const box = () => screen.getByRole("combobox", { name: LABELS.ContactOwnerMember.pref });
 const open = () => act(async () => void fireEvent.click(box()));
+const search = () => screen.getByRole<HTMLInputElement>("combobox", { name: "Tìm người" });
+/** Opens the list and waits until the keyboard stands in its own search box. */
+const openByKeys = async () => {
+  await open();
+  await waitFor(() =>
+    expect(document.activeElement, "the keyboard is not in the list").toBe(search()),
+  );
+};
+/** One letter after another into whatever has the keyboard, as a browser does it: the key, then the text of a box to write in. */
+const type = async (text: string) => {
+  for (const key of text)
+    await act(async () => {
+      const at = document.activeElement!;
+      const goesOn = fireEvent.keyDown(at, { key });
+      if (goesOn && at instanceof HTMLInputElement)
+        fireEvent.input(at, { target: { value: at.value + key }, inputType: "insertText" });
+      fireEvent.keyUp(at, { key });
+    });
+};
+const key = (name: string, more = {}) =>
+  act(async () => void fireEvent.keyDown(document.activeElement!, { key: name, ...more }));
+/** The mouse over a name, gone this far since the last time; 0 when the list went and not the mouse. */
+const mouseOver = (name: string, movementY: number) =>
+  act(async () => {
+    const event = new MouseEvent("mousemove", { bubbles: true, cancelable: true });
+    Object.defineProperties(event, { movementX: { value: 0 }, movementY: { value: movementY } });
+    fireEvent(screen.getByRole("option", { name }), event);
+  });
+/** The row Enter takes. */
+const lit = () =>
+  screen
+    .queryAllByRole("option")
+    .filter((option) => option.hasAttribute("data-highlighted"))
+    .map((option) => option.textContent)
+    .join();
 const names = () => screen.getAllByRole("option").map((option) => option.textContent);
 const choose = async (name: string) => {
   await open();
@@ -118,10 +153,9 @@ describe("who is in charge, in words", () => {
 describe("the people to choose from", () => {
   it("the keeper first and marked, the rest as the door gives them, then nobody", async () => {
     render(ui(talk()));
-    expect(box().querySelector("[data-slot=select-value]")!.textContent).toBe("[Tên] D");
+    expect(box().textContent).toBe("[Tên] D");
     await open();
     expect(names()).toEqual(["[Tên] D (đang giữ căn)", "[Tên] E", "[Tên] F", NOBODY]);
-    expect(screen.getByRole("option", { selected: true }).textContent).toBe(NOBODY);
   });
 
   it("whom it is given to is the chosen one, also when that person keeps a unit too", async () => {
@@ -133,7 +167,387 @@ describe("the people to choose from", () => {
   it("somebody it was given to and who is not in charge any more is not the chosen one", async () => {
     render(ui(talk({ assignedTo: "gone", assignment: "a0" })));
     await open();
-    expect(screen.getByRole("option", { selected: true }).textContent).toBe(NOBODY);
+    expect(screen.queryByRole("option", { selected: true })).toBeNull();
+  });
+
+  it("the names are read as soon as the keyboard comes to the box, so whoever types at once finds them", async () => {
+    render(ui(talk()));
+    await act(async () => box().focus());
+    expect(lists).toBe(1);
+    list = () => new Promise(() => {});
+    await open();
+    expect(names()).toEqual(["[Tên] D (đang giữ căn)", "[Tên] E", "[Tên] F", NOBODY]);
+    await act(async () => box().blur());
+    await act(async () => box().focus());
+    expect(lists, "read again at an opening alone").toBe(2);
+  });
+
+  it.each([
+    ["E", "gives it to somebody", talk()],
+    ["K", "takes it back", talk({ inCharge: [D, F], assignedTo: "f", assignment: "a0" })],
+  ])("a letter on the closed box chooses nobody: «%s» never %s", async (letter, _, of) => {
+    list = async () => Response.json({ people: [{ userId: "e", name: "E [Tên]" }, ...PEOPLE] });
+    render(ui(of));
+    await act(async () => box().focus());
+    await screen.findAllByRole("option", { hidden: true }).catch(() => []);
+    await act(async () => void fireEvent.keyDown(box(), { key: letter }));
+    await waitFor(() => expect(lists).toBe(1));
+    expect(given, "given by a letter on a closed box").toEqual([]);
+  });
+
+  const TAKEN = talk({ inCharge: [D, F], assignedTo: "f", assignment: "a0" });
+
+  it("a name typed before the names are there takes nothing back", async () => {
+    list = () => new Promise(() => {});
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("K");
+    await key("Enter");
+    expect(given, "taken back by a letter").toEqual([]);
+  });
+
+  it("a whole name with its marks and its space stands in the search box, and typing alone gives nothing", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("[Tên] E");
+    expect(search().value).toBe("[Tên] E");
+    expect(given, "given by typing").toEqual([]);
+    expect(names()).toEqual(["[Tên] E"]);
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
+  it("the space inside a name that is not in the list gives nothing, and it is said that nobody has it", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("Khoa B");
+    expect(search().value).toBe("Khoa B");
+    expect(screen.queryByRole("option")).toBeNull();
+    expect(screen.getByText("Không có ai tên như vậy.")).toBeTruthy();
+    await key("Enter");
+    expect(given, "given by the space of a name").toEqual([]);
+  });
+
+  it("the letters an input method puts together: its own Enter gives nothing, the next one gives", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await act(async () => {
+      fireEvent.compositionStart(search());
+      fireEvent.change(search(), { target: { value: "[Tê" } });
+    });
+    await key("Enter", { keyCode: 229, which: 229, isComposing: true });
+    expect(given, "given while a letter is put together").toEqual([]);
+    await act(async () => {
+      fireEvent.change(search(), { target: { value: "[Tên] E" } });
+      fireEvent.compositionEnd(search());
+    });
+    expect(names()).toEqual(["[Tên] E"]);
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
+  it("a name is found without its marks too, and taking back is not a name", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("[ten] d");
+    expect(names()).toEqual(["[Tên] D (đang giữ căn)"]);
+    await act(async () => void fireEvent.change(search(), { target: { value: "không giao" } }));
+    expect(screen.queryByRole("option"), "a search for a person finds taking back").toBeNull();
+  });
+
+  it("the names come in after it opened: Enter stands on whoever has it, never on who came in above", async () => {
+    let come!: () => void;
+    list = () => new Promise((done) => (come = () => done(Response.json({ people: PEOPLE }))));
+    render(ui(TAKEN));
+    await openByKeys();
+    expect(screen.queryByRole("option"), "some are listed before all are read").toBeNull();
+    await act(async () => come());
+    expect(names()).toHaveLength(4);
+    expect(lit(), "a row is lit that nobody went to").toBe("");
+    await key("Enter");
+    expect(given, "given to who came in above").toEqual([]);
+  });
+
+  it("somebody who came in meanwhile waits for the next opening: the list never moves under the keyboard", async () => {
+    render(ui(TAKEN));
+    await act(async () => box().focus());
+    list = async () => Response.json({ people: [{ userId: "a", name: "[Tên] A" }, ...PEOPLE] });
+    await openByKeys();
+    await waitFor(() => expect(lists).toBe(2));
+    expect(names(), "the list moved while it was open").not.toContain("[Tên] A");
+    await key("Enter");
+    expect(given, "given to who stood in that place before").toEqual([]);
+    await openByKeys();
+    expect(names()).toContain("[Tên] A");
+  });
+
+  const A = { userId: "a", name: "[Tên] A" };
+  it.each([
+    ["one more stands above", [A, ...PEOPLE], TAKEN],
+    ["one less stands above", PEOPLE.filter((p) => p.userId !== "e"), TAKEN],
+    ["one more, and it is given to nobody", [A, ...PEOPLE], talk()],
+  ])("%s at the second opening: Enter at once changes nothing", async (_, next, of) => {
+    render(ui(of));
+    await act(async () => box().focus());
+    list = async () => Response.json({ people: next });
+    await openByKeys();
+    await key("Escape");
+    await openByKeys();
+    expect(names()).toHaveLength(next.length + 1);
+    expect(lit(), "a row is lit that nobody went to").toBe("");
+    await key("Enter");
+    expect(given, "given by Enter at the second opening").toEqual([]);
+  });
+
+  // The conversation is read again every few seconds, also while the list is open.
+  it.each([
+    ["given to somebody else", { inCharge: [D, { ...A, how: "assigned" }], assignedTo: "a" }],
+    ["another keeper", { inCharge: [{ ...F, how: "unit" }], assignedTo: null }],
+  ] as [string, Partial<Talk>][])(
+    "read again while the list is open, %s: the row lit stays the same person, on the picture it opened with",
+    async (_, now) => {
+      answers = [refused("changed", { by: "[Tên] H", to: "[Tên] A" })];
+      const { rerender } = render(ui(talk({ assignment: "a0" })));
+      await act(async () => box().focus());
+      await openByKeys();
+      for (let i = 0; i < 3; i += 1) await key("ArrowDown");
+      expect(lit()).toBe("[Tên] F");
+      const before = names();
+      await act(async () => rerender(ui(talk({ ...now, assignment: "a9" }))));
+      expect(box().textContent, "the box does not say who has it now").toBe(
+        inChargeNames(talk(now).inCharge),
+      );
+      expect(names(), "the list moved while it was open").toEqual(before);
+      expect(lit(), "the list moved while it was open").toBe("[Tên] F");
+      await key("Enter");
+      expect(
+        given.map(({ body }) => body),
+        "over what nobody saw",
+      ).toMatchObject([{ to: "f", seen: "a0" }]);
+      expect(told()).toEqual(["[Tên] H vừa giao cuộc này cho [Tên] A."]);
+    },
+  );
+
+  it("two reads on their way, and the first fails: the list does not move when the second comes", async () => {
+    const come: ((answer: Response) => void)[] = [];
+    list = () => new Promise((done) => void come.push(done));
+    render(ui(TAKEN));
+    await act(async () => box().focus());
+    await openByKeys();
+    await act(async () => come[0]!(Response.json({}, { status: 500 })));
+    await key("ArrowDown");
+    const [was, all] = [lit(), names()];
+    await act(async () => come[1]!(Response.json({ people: PEOPLE })));
+    expect([lit(), names()], "the list moved while it was open").toEqual([was, all]);
+    await key("Escape");
+    await openByKeys();
+    expect(names()).toHaveLength(4);
+  });
+
+  it("letters marked with the mouse and let go over a name: only a press on the name itself gives", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("[Tên]");
+    const row = screen.getByRole("option", { name: "[Tên] E" });
+    await act(async () => {
+      fireEvent.pointerDown(search(), { pointerType: "mouse", isPrimary: true });
+      fireEvent.mouseDown(search(), { button: 0 });
+    });
+    await act(async () => {
+      fireEvent.pointerMove(row, { pointerType: "mouse", movementY: 9 });
+      fireEvent.mouseMove(row, { movementY: 9 });
+    });
+    expect(lit()).toBe("[Tên] E");
+    await act(async () => {
+      fireEvent.pointerUp(row, { pointerType: "mouse" });
+      fireEvent.mouseUp(row, { button: 0 });
+    });
+    expect(given, "given by letting go of the mouse").toEqual([]);
+  });
+
+  it("a name the browser fills in by itself gives nothing", async () => {
+    render(ui(TAKEN));
+    await act(async () => box().focus());
+    const hidden = document.querySelector('input[aria-hidden="true"]')!;
+    await act(async () => void fireEvent.change(hidden, { target: { value: "[Tên] E" } }));
+    expect(given, "given by the browser").toEqual([]);
+  });
+
+  it("the arrow keys and Enter still choose without a letter typed", async () => {
+    render(ui(TAKEN));
+    await act(async () => box().focus());
+    await openByKeys();
+    for (let i = 0; i < 2; i += 1) await key("ArrowDown");
+    expect(lit()).toBe("[Tên] E");
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
+  it.each([
+    ["given to somebody", TAKEN],
+    ["given to nobody", talk()],
+  ])(
+    "%s: however it was opened, no row is lit, and Enter gives and takes back nothing",
+    async (_, of) => {
+      render(ui(of));
+      await act(async () => box().focus());
+      for (const how of ["click", "ArrowDown", "ArrowUp"]) {
+        if (how === "click") await open();
+        else await key(how);
+        await waitFor(() => expect(document.activeElement, how).toBe(search()));
+        expect(names()).toHaveLength(4);
+        expect(lit(), `${how}: a row is lit that nobody went to`).toBe("");
+        await key("Enter");
+        expect(given, `${how}: given by Enter right after the list opened`).toEqual([]);
+        await waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+        await act(async () => box().focus());
+      }
+    },
+  );
+
+  it("taking back is not said to be chosen when nobody has it", async () => {
+    render(ui(talk()));
+    await open();
+    expect(screen.queryByRole("option", { selected: true })).toBeNull();
+  });
+
+  it("letters light a row only while they leave one person", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("[Tên]");
+    expect(names()).toHaveLength(3);
+    expect(lit(), "one of several is lit").toBe("");
+    await type(" E");
+    expect(lit()).toBe("[Tên] E");
+    const erase = (value: string) =>
+      act(
+        async () =>
+          void fireEvent.input(search(), { target: { value }, inputType: "deleteContentBackward" }),
+      );
+    await erase("[Tên] ");
+    expect(names()).toHaveLength(3);
+    expect(lit(), "still lit with several left").toBe("");
+    await key("Enter");
+    expect(given, "one of several was given").toEqual([]);
+  });
+
+  it.each([
+    ["one person", "[Tên] E", "[Tên] E"],
+    ["several", "[Tên]", ""],
+  ])("letters typed before the names came, and they leave %s", async (_, text, row) => {
+    let come!: () => void;
+    list = () => new Promise((done) => (come = () => done(Response.json({ people: PEOPLE }))));
+    render(ui(TAKEN));
+    await openByKeys();
+    await type(text);
+    await key("Enter");
+    expect(given, "given before anybody was listed").toEqual([]);
+    if (!screen.queryByRole("combobox", { name: "Tìm người" })) {
+      await openByKeys();
+      await type(text);
+    }
+    await act(async () => come());
+    expect(lit()).toBe(row);
+  });
+
+  it("a row somebody went to is put out by the next letter", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    for (let i = 0; i < 2; i += 1) await key("ArrowDown");
+    expect(lit()).toBe("[Tên] E");
+    await type("[");
+    expect(lit(), "still lit after a letter").toBe("");
+    await key("Enter");
+    expect(given, "one of several was given").toEqual([]);
+  });
+
+  it("the list moves under a mouse that lies still: no row is lit by it", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await type("[Tên]");
+    await mouseOver("[Tên] F", 0);
+    expect(lit(), "lit by a mouse that lies still").toBe("");
+    await key("Enter");
+    expect(given, "given to who came under the mouse").toEqual([]);
+  });
+
+  it("the names are wheeled away under a mouse: whoever it lit first is not given by Enter", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] E", 4);
+    expect(lit()).toBe("[Tên] E");
+    await act(async () => void fireEvent.wheel(screen.getByRole("option", { name: "[Tên] E" })));
+    await mouseOver("[Tên] F", 0);
+    expect(lit(), "the light stays on a name that is wheeled away").toBe("[Tên] F");
+
+    // Opened again, a mouse lying still lights nobody again.
+    await key("Escape");
+    await openByKeys();
+    await mouseOver("[Tên] E", 0);
+    expect(lit(), "lit by a mouse that lies still").toBe("");
+  });
+
+  it("the wheel, then the arrow keys: Enter gives to whom the keys went, not to whoever lies under the mouse", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] F", 4);
+    await act(async () => void fireEvent.wheel(screen.getByRole("option", { name: "[Tên] F" })));
+    await key("ArrowUp");
+    expect(lit()).toBe("[Tên] E");
+    // The names roll for the key, and the browser says that a mouse lying still is on one of them.
+    await mouseOver("[Tên] F", 0);
+    expect(lit(), "the mouse took the light from the keys").toBe("[Tên] E");
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
+  it("a lit name that is out of sight is not given by Enter; back in sight it is", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] E", 4);
+    const row = screen.getByRole("option", { name: "[Tên] E" });
+    const names = row.closest('[role="listbox"]')!;
+    names.getBoundingClientRect = () => new DOMRect(0, 100, 190, 200);
+    row.getBoundingClientRect = () => new DOMRect(0, 60, 190, 28);
+    await key("Enter");
+    expect(given, "given to a name nobody sees").toEqual([]);
+    row.getBoundingClientRect = () => new DOMRect(0, 120, 190, 28);
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
+  it("a mouse that moves over a name lights it, and Enter gives it", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] E", 4);
+    expect(lit()).toBe("[Tên] E");
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
+  it("pressed on one name and let go on another: neither is given", async () => {
+    render(ui(TAKEN));
+    await open();
+    const [from, to] = [
+      screen.getByRole("option", { name: "[Tên] F" }),
+      screen.getByRole("option", { name: "[Tên] E" }),
+    ];
+    await act(async () => {
+      fireEvent.pointerDown(from, { pointerType: "mouse", isPrimary: true });
+      fireEvent.mouseDown(from, { button: 0 });
+    });
+    await act(async () => {
+      fireEvent.pointerMove(to, { pointerType: "mouse", movementY: -9 });
+      fireEvent.mouseMove(to, { movementY: -9 });
+    });
+    expect(lit()).toBe("[Tên] E");
+    await act(async () => {
+      fireEvent.pointerUp(to, { pointerType: "mouse" });
+      fireEvent.mouseUp(to, { button: 0 });
+      // Where both were, the browser says it was clicked: the list they stand in.
+      fireEvent.click(to.parentElement!);
+    });
+    expect(given, "given by letting go of the mouse").toEqual([]);
   });
 
   it("a list that could not be read is said, and asked for again at the next opening", async () => {

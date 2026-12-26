@@ -2,7 +2,8 @@
 // are asked for, and answer nothing about a contact of another one. They ask nobody's session: the Zalo service has none.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { dropWorld, type World } from "./bang-quyen-world";
+import { dropWorld, world, type World } from "./bang-quyen-world";
+import { ownSide } from "./giao-goi-world";
 import { asService, changeContact, without } from "./giao-world";
 import {
   as,
@@ -33,6 +34,7 @@ beforeAll(async () => {
   w = await inbox("bon_ham");
   owner = await contact(w, [HERS], "B");
   await unit(w, "Y", owner, "B");
+  await ownSide(w);
   merged = await contact(w, [FIRST], "B");
   // One person works at both, and may do everything at both.
   await w.db.owner.query(
@@ -117,6 +119,42 @@ describe("a contact of brokerage B", () => {
       }
     },
   );
+});
+
+it("whose unit it surely is: said of the brokerage that was asked for only, to a person of both as to nobody", async () => {
+  const sure =
+    "select side, holds_own from app.messaging_sides($1, $2) order by joined_at nulls first";
+  for (const who of [null, "X"] as const) {
+    expect(await asService(w, who, sure, [w.B, owner])).toEqual([
+      { side: owner, holds_own: true },
+      { side: merged, holds_own: false },
+    ]);
+    expect(
+      await asService(w, who, sure, [w.A, owner]),
+      "a contact of another brokerage was answered",
+    ).toEqual([]);
+  }
+});
+
+it("messaging_sides was made again with one more column: whose it is and who may ask are those of 076", async () => {
+  const before = await world("sides_076", undefined, 76);
+  const facts = `select pg_get_userbyid(p.proowner) as owner, p.prosecdef as definer, p.provolatile as kind, p.proconfig as config,
+                        p.proacl::text as acl, pg_get_function_identity_arguments(p.oid) as args,
+                        (select array_agg(r.rolname::text order by r.rolname) from pg_roles r
+                          where r.rolname = any (array['anon', 'authenticated', 'service_role', 'quy_hang_app', 'quy_hang_login', 'quy_hang_messaging'])
+                            and has_function_privilege(r.oid, p.oid, 'execute')) as may_ask
+                   from pg_proc p where p.oid = to_regprocedure('app.messaging_sides(uuid, uuid, timestamptz)')`;
+  try {
+    const was = await one<{ owner: string; may_ask: string[] }>(before, facts);
+    expect(was).toMatchObject({
+      owner: "quy_hang_identity",
+      definer: true,
+      may_ask: ["quy_hang_messaging"],
+    });
+    expect(await one(w, facts), "the function changed hands").toEqual(was);
+  } finally {
+    await dropWorld(before);
+  }
 });
 
 it("the service stores a message and is asked about the lock, in nobody's session: it knows whom it knows", async () => {

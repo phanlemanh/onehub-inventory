@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect } from "@playwright/test";
 
-import { give, hidden, into, openTalk, pagesOf, type Scenes, writes } from "./giao-san";
+import { bare, give, hidden, into, openTalk, pagesOf, type Scenes, writes } from "./giao-san";
 import { door, PHONE } from "./hop-thu-san";
 import { seenIn, until } from "./zalo-san";
 
@@ -61,8 +61,10 @@ scene("E10 · không gì nội bộ ra khách, ra Zalo, ra nhật ký", 420_000,
   const links = await request.get("/api/v1/share-links");
   expect(await links.text(), "the link is not in the list").toContain(a.listing);
   const units = await request.get("/inventory");
-  const copied = /copyText\W+([^"\\]*)/.exec(await units.text())?.[1] ?? "";
+  const copied = /copyText\\*":\\*"(.*?)\\*",\\*"/.exec(await units.text())?.[1] ?? "";
   expect(copied, "no text for a customer").toContain("3,25 tỷ");
+  // Written as data in the page, its line ends are signs: with none, only the first line was read.
+  expect(copied, "the text was cut at its first line").toMatch(/\\n/);
   for (const text of [await link.text(), await links.text(), copied])
     for (const marker of markers)
       expect(text, `${marker} went to a customer`).not.toContain(marker);
@@ -74,7 +76,7 @@ scene("E10 · không gì nội bộ ra khách, ra Zalo, ra nhật ký", 420_000,
       const { status, text } = await door(theirs, "GET", path);
       expect(status).toBe(200);
       for (const phone of [a.phone, x.phone])
-        expect(text, "a whole number").not.toContain(phone.slice(1));
+        expect(bare(text), "a whole number").not.toContain(phone.slice(1));
     }
 });
 

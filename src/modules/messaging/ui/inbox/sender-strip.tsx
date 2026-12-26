@@ -13,11 +13,13 @@ import type { Ask } from "./press";
 import { CorrectNumber, SaveSender } from "./save-sender";
 
 export function SenderStrip({
+  me,
   view,
   inbox,
   actions,
   lookups,
 }: {
+  me: string;
   view: ConversationView;
   inbox: InboxView | null;
   actions: { ask: Ask; refresh: () => Promise<void> };
@@ -27,6 +29,8 @@ export function SenderStrip({
   if (!sender) return null;
   const changed = {
     conversationId: view.id,
+    // Reading it does not make it theirs: an admin reads all of them, and saves only as the list agent they also are.
+    mine: view.inCharge.some((person) => person.userId === me),
     ask: actions.ask,
     onSaved: () => void actions.refresh(),
   };

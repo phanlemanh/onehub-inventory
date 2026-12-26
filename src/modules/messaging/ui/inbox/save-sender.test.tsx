@@ -54,7 +54,7 @@ const show = (Dialog: typeof SaveSender, role: Role = "TeamLead") =>
   render(
     <SessionRoles roles={[role]}>
       <InboxDrafts owner="g">
-        <Dialog conversationId="x" ask={ASK} onSaved={onSaved} />
+        <Dialog conversationId="x" mine ask={ASK} onSaved={onSaved} />
       </InboxDrafts>
     </SessionRoles>,
   );
@@ -227,7 +227,7 @@ it("saves with the number they gave already, without asking for it again", async
   render(
     <SessionRoles roles={["TeamLead"]}>
       <InboxDrafts owner="g">
-        <SaveSender conversationId="x" ask={ASK} onSaved={onSaved} hasNumber />
+        <SaveSender conversationId="x" mine ask={ASK} onSaved={onSaved} hasNumber />
       </InboxDrafts>
     </SessionRoles>,
   );
@@ -249,7 +249,7 @@ it("a colleague writes their number down while the dialog is open: the one typed
   const at = (hasNumber: boolean) => (
     <SessionRoles roles={["TeamLead"]}>
       <InboxDrafts owner="g">
-        <SaveSender conversationId="x" ask={ASK} onSaved={onSaved} hasNumber={hasNumber} />
+        <SaveSender conversationId="x" mine ask={ASK} onSaved={onSaved} hasNumber={hasNumber} />
       </InboxDrafts>
     </SessionRoles>
   );

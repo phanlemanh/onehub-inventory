@@ -4,6 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { label } from "../../src/modules/company-config";
+import { UNASKED } from "../support/fake-zalo-server";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
   greet,
@@ -60,6 +61,12 @@ test("an owner looked up and invited: two minutes later no name, picture or gree
     expect(await kept(marker), `${marker} in a log or a file`).not.toContain("log");
     expect(await kept(marker), `${marker} in a log or a file`).not.toContain("files");
     expect(await stored(page), `${marker} kept by the browser`).not.toContain(marker);
+  }
+  // What Zalo tells beside them and nobody asked for: nowhere at all, not even in what the service says to the product.
+  for (const marker of Object.values(UNASKED)) {
+    expect(await seenIn(at.w, marker), `${marker} was taken in`).toEqual([]);
+    expect(await stored(page), `${marker} kept by the browser`).not.toContain(marker);
+    expect(await page.content(), `${marker} on the page`).not.toContain(marker);
   }
   // Without this the rest would pass on an empty table.
   expect(await kept(NAME), "the name was never here").toEqual(["database"]);

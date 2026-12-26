@@ -12,7 +12,7 @@ import { relationSentence } from "../person/copy";
 import { ZaloPeople } from "../person/people";
 import { ZaloPerson } from "../person/person";
 import { usePeople } from "../person/use-people";
-import { useDraft } from "./drafts";
+import { useDraft, useLeftDrafts } from "./drafts";
 
 export function InvitableOwners({
   inbox,
@@ -85,10 +85,13 @@ export type Inviting = {
   greeting: boolean;
   /** A message came while the greeting was written: the person's own words, to copy. */
   left: string;
+  /** Those words were sent, and nobody knows whether they went. */
+  unsure: boolean;
 };
 export function useInviting(view: ConversationView): Inviting {
   const [, state] = usePeople() ?? [];
   const [words] = useDraft(view.id, "greeting");
+  const unsure = useLeftDrafts().some((one) => one.key === `greeting ${view.id}` && one.unsure);
   // Somebody unknown (row ZL-3) stands at no contact: there is nobody to invite.
   const contact = view.contactId ?? "";
   const box = state?.boxes[contact];
@@ -98,7 +101,8 @@ export function useInviting(view: ConversationView): Inviting {
   return {
     here: about && silent,
     greeting: mine && silent,
-    left: mine && !silent && !box.sending && words !== box.opened ? words : "",
+    left: mine && !silent && !box.sending && (unsure || words !== box.opened) ? words : "",
+    unsure,
   };
 }
 

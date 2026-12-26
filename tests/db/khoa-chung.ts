@@ -38,7 +38,16 @@ export type Facts = {
   numbers: Num[];
   merges: { from: string; to: string; at: number }[];
   removed: string[];
-  units: { at: string; side: string | null; live: boolean; since: number; listing: number }[];
+  units: {
+    at: string;
+    side: string | null;
+    live: boolean;
+    since: number;
+    listing: number;
+    /** Both contacts of a merge owned it, and the row of the one that went was closed by that merge. */
+    wasBoth?: boolean;
+    closedAt?: number;
+  }[];
   convs: Conv[];
   found: {
     number: string;
@@ -52,7 +61,7 @@ export type Facts = {
 export type Off = Record<string, boolean>;
 
 export const luat = rule as {
-  root: (s: Facts, c: string) => string;
+  root: (s: Facts, c: string, at?: number) => string;
   standingAt: (s: Facts, c: string) => Num[];
   isSure: (s: Facts, n: Num, v: Conv, c: string, off?: Off) => boolean;
   isOwner: (s: Facts, c: string) => boolean;
@@ -163,18 +172,23 @@ export function rowsOf(w: World, channelId: string, s: Facts) {
       standard_status: "Incomplete",
       list_price: 3_000_000_000,
     })),
-    listing_owners: s.units.map((u) => ({
-      id: randomUUID(),
-      company_id,
-      contact_id: kept(u.at),
-      listing_id: id("listing", u.listing),
-      contact_type: "Seller",
-      side: contactOf(u.side),
-      created_by: by,
-      created_at: hour(u.since),
-      removed_at: u.live ? null : hour(s.t),
-      removed_by: u.live ? null : by,
-    })),
+    listing_owners: s.units.map((u) => {
+      // A row that closed stays with whoever it stood at just then: a merge closes it at the contact that goes.
+      const closedAt = u.live ? null : (u.closedAt ?? s.t);
+      const at = luat.root(s, u.at, closedAt === null ? undefined : closedAt - 0.001);
+      return {
+        id: randomUUID(),
+        company_id,
+        contact_id: contactOf(at),
+        listing_id: id("listing", u.listing),
+        contact_type: "Seller",
+        side: contactOf(u.side),
+        created_by: by,
+        created_at: hour(u.since),
+        removed_at: hour(closedAt),
+        removed_by: u.live ? null : by,
+      };
+    }),
     contact_numbers: s.numbers.map((n) => ({
       id: id("number", n.id),
       company_id,

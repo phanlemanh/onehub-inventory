@@ -154,6 +154,31 @@ describe("ba muoi ngay", () => {
   });
 });
 
+it("the number they gave became an owner's: locked 40 days after they were saved, and nothing is lost, whoever it shows", async () => {
+  for (const shows of ["nguoi-khac", null]) {
+    const { w, F, id, day } = await story(`khoa_${shows === null}`, true);
+    const kept = await contact(w, [SAVED]);
+    expect(await claim(w, "TL", id, SAVED, kept)).toBe("saved");
+    await unit(w, "LA", kept);
+    await day(60);
+    const all = () =>
+      rows(
+        w,
+        `select e.id::text as id, e.text, c.full_name, c.phones, v.saved_contact from conversation_entries e
+           join conversations v on v.id = e.conversation_id join contacts c on c.id = v.saved_contact
+          where v.id = $1 order by e.seq`,
+        [id],
+      );
+    const before = await all();
+    expect(before.length, "nothing there to lose").toBeGreaterThanOrEqual(4);
+    await find(w, kept, SAVED, shows);
+    await day(61);
+    expect(await all(), "lookup deleted messages").toEqual(before);
+    for (const who of ["TL", F, "CA"] as Person[])
+      expect(await sent(w, who, id), "message sent to an unverified owner").toBe("locked");
+  }
+});
+
 it("what Zalo calls them, and their picture, are kept in no column", async () => {
   const { w, F, id } = await story("ten", false);
   expect(await claim(w, "TL", id, SAVED, await contact(w, [SAVED]))).toBe("saved");

@@ -20,7 +20,7 @@ tep() {
     E5) echo "$M/relation.test.ts $M/relation-store.test.ts|ket-ban-chuyen-cuoc ket-ban-hop-thu hop-thu hop-thu-viec hop-thu-api|ket-cuc cham hop-thu" ;;
     E6) echo "||chua-noi" ;;
     E7) echo "$M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-ai-lam-gi ket-ban-api ket-ban-doc-viec bang-quyen bang-quyen-api|quyen" ;;
-    E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts src/modules/contacts/contacts-http.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu" ;;
+    E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts src/modules/contacts/contacts-http.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx services/zalo/test/zalo-adapter.test.ts tests/ket-ban-trang-khach.test.ts|ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu trang-khach" ;;
     E9) echo "$M/people-http.test.ts tests/zalo-khong-gui.test.ts tests/ket-ban-khong-hang-loat.test.ts||lan-luot" ;;
     E11) echo "tests/ket-ban-thu-that.test.ts||" ;;
     E12) echo "src/components/candidate/row-actions.test.tsx tests/truoc-sau.test.tsx tests/behavior.test.tsx tests/ho-so-can.test.tsx tests/vong-doi-thao-tac.test.ts||noi-tiep" ;;
@@ -45,7 +45,7 @@ mo() {
 }
 HELPERS="tests/e2e-db/ket-ban-san.ts tests/e2e/ket-ban-trang-thai.ts tests/support/ket-ban-ai-lam-gi.ts"
 
-# The tests of one eval, each run whole.
+# The tests of one eval, each run whole. Called before `&&`, where bash forgets `set -e`: each run stops at its own red.
 chay() {
   local units dbs specs f
   local -a db=() pw=()
@@ -53,8 +53,8 @@ chay() {
   for f in $dbs; do db+=("tests/db/$f.db.test.ts"); done
   for f in $specs; do pw+=("tests/e2e-db/ket-ban-$f.spec.ts"); done
   # shellcheck disable=SC2086
-  [ -z "$units" ] || npx vitest run --coverage.enabled=false $units
-  [ "${#db[@]}" = 0 ] || npx vitest run -c vitest.db.config.ts "${db[@]}"
+  [ -z "$units" ] || npx vitest run --coverage.enabled=false $units || return 1
+  [ "${#db[@]}" = 0 ] || npx vitest run -c vitest.db.config.ts "${db[@]}" || return 1
   [ "${#pw[@]}" = 0 ] || npx playwright test -c playwright.db.config.ts --project=1440 "${pw[@]}"
 }
 
@@ -96,8 +96,10 @@ case "${1:-}" in
   E6) chay E6 && pha E6 && node "$R/hinh.mjs" ;;
   E7) chay E7 && bash db/scripts/cach-ly.sh && pha E7 ;;
   # The breaks of «only one press at a time» are cases of the two static tests themselves.
-  E9) chay E9 && pha danh-sach ;;
-  E10) npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
+  # tu-thu.mjs: this script ends red when any one of the commands it runs is red.
+  E9) chay E9 && pha danh-sach && node "$R/tu-thu.mjs" ;;
+  # No database named, as in `make e2e`: with the address of a .env.local the sample company would open the sign-in.
+  E10) DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
   E11) chay E11 && node "$R/doc-thu-that.mjs" ;;
   danh-sach) danh_sach ;;
   # The frames E10U judges.

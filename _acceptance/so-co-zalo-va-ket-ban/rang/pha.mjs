@@ -2,11 +2,14 @@
 // Break runs of so-co-zalo-va-ket-ban: `node pha.mjs E1` … `E12`, or `node pha.mjs vua` to only say whether every break
 // still fits its one place. Each break changes one place of the product in a copy of the tree (cay.mjs) and runs the test
 // that guards it. Exit 0 only when every break turned its test red with the pinned message. The lightest test that sees the
-// break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT.
+// break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT. A break of a
+// function or a policy of the database is made in the last migration that defines it (cay.mjs, `broken`).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
-import { changed, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
+import { broken, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
+import { assertionsWith, fellOver, misread } from "./sap.ts";
 
 const BASE = "db/migrations/072_hop_thu_zalo.sql";
 const SQL = "db/migrations/073_quan_he_zalo.sql";
@@ -128,6 +131,17 @@ const BREAKS = [
   ],
   [
     "E2",
+    "a block that came back is still counted as away",
+    ["cleared under the reader's eyes"],
+    [
+      STORE,
+      "    this.away.delete(listingId);\n    this.fields",
+      "    this.fields",
+    ],
+    people("away for a moment"),
+  ],
+  [
+    "E2",
     "a name that went leaves no way to see it again",
     ["no way to see the name again"],
     [
@@ -201,7 +215,7 @@ const BREAKS = [
   [
     "E3",
     "the two words of Zalo are read the wrong way round",
-    ["as asked", "as asked-us"],
+    ['+   "relation": "asked",'],
     ["services/zalo/src/adapter.ts", 'if (isRequested === 1) return "asked";', 'if (isRequesting === 1) return "asked";'],
     unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
   ],
@@ -337,21 +351,21 @@ const BREAKS = [
   [
     "E3",
     "a page asks for whoever is signed in now",
-    ["nothing stays, nothing more is asked, one reload"],
+    ["still there for another person"],
     [`${M}/ui/inbox/press.ts`, "answer.rule === ANOTHER_OWNER && !left", "answer.rule === ANOTHER_OWNER && left"],
     unit(`${M}/ui/person/tab-owner.test.tsx`, "answered for another session"),
   ],
   [
     "E3",
     "the box of the conversation stays beside the greeting's",
-    ["the invitation opens the conversation, and its box is the box of the greeting"],
+    ["two boxes to write in"],
     [`${M}/ui/inbox/conversation-pane.tsx`, "{greeting ? null : (", "{greeting && !view ? null : ("],
     unit(`${M}/ui/inbox/invite.test.tsx`, "its box is the box of the greeting"),
   ],
   [
     "E3",
     "the sentence of one person of an owner stands in the conversation of another",
-    ["the sentence of another person of the same owner is never beside this one"],
+    ["invited from another person's conversation"],
     [`${M}/ui/inbox/invite.tsx`, "    here: about && silent,\n", "    here: silent,\n"],
     unit(`${M}/ui/inbox/invite.test.tsx`, "never beside this one"),
   ],
@@ -552,7 +566,7 @@ const BREAKS = [
   [
     "E7",
     "any list agent stands for the one who keeps the unit",
-    ["only who keeps a unit of that owner"],
+    ["X: expected { Object (taskId) } to deeply equal { why: 'not-allowed' }"],
     [
       BASE,
       "l.removed_at is null and l.list_agent_user_id = p_user));\n$f$;\n\ncreate function app.company_admin_names",
@@ -626,6 +640,17 @@ const BREAKS = [
   ],
   [
     "E8",
+    "the service passes on what nobody asked for",
+    ["more is told of the person than was asked for"],
+    [
+      "services/zalo/src/zalo-adapter.ts",
+      "        ...(avatarUrl && { avatarUrl }),\n",
+      "        ...(avatarUrl && { avatarUrl }),\n        ...{ cover: (person as { cover?: unknown }).cover },\n",
+    ],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
+  ],
+  [
+    "E8",
     "names and pictures stay on the page of nobody",
     ["a name stays after 401"],
     [STORE, '    else if (answer.why === "signed-out") this.signedOut();\n', ""],
@@ -687,6 +712,17 @@ const BREAKS = [
   ]),
   [
     "E7",
+    "an invitation holds back every brokerage that knows the person",
+    ["the invitation of A holds B back"],
+    [
+      SQL,
+      "        where v.company_id = p_talk.company_id and v.contact_id = p_talk.contact_id and v.account = p_talk.account\n",
+      "        where v.zalo_user = p_talk.zalo_user\n",
+    ],
+    reads("A looked up and invited the owner both brokerages know"),
+  ],
+  [
+    "E7",
     "an erasure names a contact of another company",
     ["erasure names a contact of another company"],
     [
@@ -721,7 +757,7 @@ const BREAKS = [
   [
     "E8",
     "who waits from another request joins the box that is open",
-    ["one who waits from another request"],
+    ["expected 'Người này còn ở liên hệ"],
     [
       "src/modules/contacts/ui/erase-steps.ts",
       "!known.has(r.id) && !rest?.others?.includes(r.id)",
@@ -836,7 +872,7 @@ const BREAKS = [
   [
     "E3",
     "another number in the contacts, the same person under it",
-    ["the old number's person"],
+    ["the old number's person can still be invited"],
     [
       "src/modules/contacts/ui/contacts-grid.tsx",
       "    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));\n",
@@ -861,7 +897,7 @@ const BREAKS = [
   [
     "E10",
     "a long name is not cut",
-    ["overflow"],
+    ["overflow: «Nguyễn Thị Tên Rất Dài"],
     [
       BLOCK,
       "<ItemTitle>{card.name}</ItemTitle>",
@@ -872,7 +908,7 @@ const BREAKS = [
   [
     "E10",
     "one screen says a sentence its own way",
-    ["screens disagree"],
+    ["screens disagree on found"],
     [
       BLOCK,
       "            {sentence}\n          </Shown>",
@@ -968,14 +1004,23 @@ const id = process.argv[2] ?? "";
 const mine = BREAKS.filter(([of]) => of === id);
 if (id === "vua") {
   let bad = 0;
+  let moved = 0;
   for (const [of, name, , [file, from, to]] of BREAKS)
     try {
-      changed(readFileSync(join(ROOT, file), "utf8"), from, to, file);
+      const { rel } = broken(ROOT, file, from, to);
+      if (rel !== file) {
+        moved += 1;
+        console.log(`${of} ${name}: made in ${rel}, which writes it again`);
+      }
     } catch (error) {
       bad += 1;
       console.error(`${of} ${name}: ${error.message}`);
     }
-  console.log(`${BREAKS.length} breaks, ${bad} do not fit`);
+  for (const said of misread()) {
+    bad += 1;
+    console.error(`sap.ts takes this for the other kind: ${said}`);
+  }
+  console.log(`${BREAKS.length} breaks, ${bad} do not fit, ${moved} made in a later migration`);
   process.exit(bad ? 1 : 0);
 }
 if (mine.length === 0 && id !== "danh-sach") {
@@ -983,17 +1028,41 @@ if (mine.length === 0 && id !== "danh-sach") {
   process.exit(2);
 }
 
-/** Runs a check that must fail and say every text of `want`. */
+/** The part of a run's output that tells its failures: vitest's list of failed tests, or playwright's first failure on. */
+function failures(out) {
+  const plain = stripVTControlCharacters(out);
+  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) |^ +1\) \[/m);
+  // Playwright sets a failure in by four spaces, the signs of a difference with it.
+  return start < 0 ? "" : plain.slice(start).replace(/^ {4}/gm, "");
+}
+
+/**
+ * Why a text of `want` is not what the run is red for, or null. It counts only in what a failed assertion says: the name of
+ * a case and a printed line of code say nothing of why it is red. An assertion that is red because the product fell over
+ * says nothing of the guard. A run without a case has no failed assertion, so it never counts.
+ */
+function unproved(out, text) {
+  const carrying = assertionsWith(failures(out), text);
+  if (carrying.length === 0) return `red without «${text}»`;
+  const fell = carrying.map(fellOver);
+  return fell.includes(null) ? null : `THE PRODUCT FELL OVER (${fell[0]}) where it should have been red with «${text}»`;
+}
+
+/** Runs a check that must fail and say every text of `want`, in the words of a failed assertion when it is a test. */
 function red(name, want, cmd, args, opts) {
   const r = sh(cmd, args, opts);
-  const missing = want.filter((text) => !r.out.includes(text));
-  if (r.status !== 0 && missing.length === 0) {
+  const wrong = want
+    .map((text) => (cmd === "npx" ? unproved(r.out, text) : r.out.includes(text) ? null : `red without «${text}»`))
+    .filter((why) => why !== null);
+  if (r.status !== 0 && wrong.length === 0) {
     console.log(`${name}: red with ${want.map((t) => `«${t}»`).join(", ")}`);
+    // What it is red for, so that a reader need not take the word of this file for it.
+    if (cmd === "npx")
+      for (const said of new Set(want.flatMap((text) => assertionsWith(failures(r.out), text).slice(0, 1))))
+        console.log(said.split("\n").slice(0, 6).map((line) => `    ${line.slice(0, 220)}`).join("\n"));
     return true;
   }
-  console.error(
-    `${name}: ${r.status === 0 ? "STAYED GREEN" : `red without «${missing.join("», «")}»`}`,
-  );
+  console.error(`${name}: ${r.status === 0 ? "STAYED GREEN" : wrong.join("; ")}`);
   console.error(r.out.split("\n").slice(-60).join("\n"));
   return false;
 }
@@ -1014,10 +1083,13 @@ try {
   if (only && !mine.some(([, name]) => name.includes(only))) throw new Error(`no break is called «${only}»`);
   for (const [of, name, want, [file, from, to], check] of mine) {
     if (only && !name.includes(only)) continue;
-    const whole = readFileSync(join(dir, file), "utf8");
-    edit(dir, file, from, to);
-    ok = red(`${of} ${name}`, want, "npx", check, opts) && ok;
-    writeFileSync(join(dir, file), whole);
+    const { rel, text } = broken(dir, file, from, to);
+    const whole = readFileSync(join(dir, rel), "utf8");
+    writeFileSync(join(dir, rel), text);
+    // The sample company is what the pages show with no database named: an address in the shell would open the sign-in.
+    const env = check[0] === "playwright" ? { ...opts.env, DATABASE_URL: "" } : opts.env;
+    ok = red(`${of} ${name}`, want, "npx", check, { ...opts, env }) && ok;
+    writeFileSync(join(dir, rel), whole);
   }
 } catch (error) {
   ok = false;

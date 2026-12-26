@@ -116,7 +116,8 @@ scene("E4 · hai người giao cùng lúc, và hoàn tác muộn", 300_000, asyn
   w.startService();
   await w.connect();
   const id = await writes(w, a.user, "chuoi-cua-A");
-  const pages = await pagesOf(browser, page, { D, G, G2 });
+  const pages = await pagesOf(browser, page, { D, G, G2, E, F });
+  const agents = { D: pages.D, E: pages.E, F: pages.F };
   await openTalk(pages.G, id);
   await openTalk(pages.G2, id);
 
@@ -133,6 +134,7 @@ scene("E4 · hai người giao cùng lúc, và hoàn tác muộn", 300_000, asyn
   ).toBeVisible();
   expect(await assignmentOf(w, id), "second assignment overwrote the first").toBe(first);
   await expect(charge(pages.G2)).toContainText(F.name);
+  expect(await sees(agents, id), "the one who came second gave it too").toEqual(["D", "F"]);
 
   // G gives it to E on the screen, G2 gives it on; the undo that is still there changes nothing and says whose it is.
   await expect(charge(pages.G)).toContainText(F.name, { timeout: SEEN_MS });
@@ -148,4 +150,5 @@ scene("E4 · hai người giao cùng lúc, và hoàn tác muộn", 300_000, asyn
   // Who has the page open is written down all the time; the conversation and its lines are not.
   const after = await written(w);
   expect([after[0], after[1]], "a late undo changed something").toEqual([before[0], before[1]]);
+  expect(await sees(agents, id), "a late undo changed who has it").toEqual(["D", "F"]);
 });
