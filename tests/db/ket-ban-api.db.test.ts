@@ -425,6 +425,8 @@ describe("loi moi", () => {
 
 describe("qua cua that", () => {
   const greeting = "Chào chị, em xin kết bạn ạ.";
+  /** Refused by this rule and no other. */
+  const no = (why: string) => ({ status: 409, body: { error: "conflict", why } });
   const allInvitations = (w: World) =>
     rows(w, "select 1 from messaging_tasks where kind = 'ask-friend'");
 
@@ -439,7 +441,7 @@ describe("qua cua that", () => {
     await ago(w, conversation, day);
     const press = () => pressed(w, "LA", "invite", { conversationId: conversation, greeting });
     const early = await press();
-    expect(early.status, `day ${day}`).toBeGreaterThanOrEqual(400);
+    expect(early, `day ${day}`).toEqual(no("asked"));
     await look(w, "LA", id, number(1), saw("u1", "none"));
     expect(await press(), `day ${day}, looked up again`).toEqual(early);
     expect(await allInvitations(w), "two invitations").toHaveLength(1);
@@ -456,11 +458,11 @@ describe("qua cua that", () => {
       ...{ outcome: "done", kind: "ask-friend", now: "asked" },
     });
     await ago(w, conversation, 31);
-    expect((await press()).status, "not looked up again").toBeGreaterThanOrEqual(400);
+    expect(await press(), "not looked up again").toEqual(no("look-first"));
     await look(w, "LA", id, number(1), saw("u1", says));
-    const { status } = await press();
-    if (may) expect(status).toBe(200);
-    else expect(status).toBeGreaterThanOrEqual(400);
+    const answer = await press();
+    if (may) expect(answer.status).toBe(200);
+    else expect(answer).toEqual(no("asked"));
     expect(await allInvitations(w)).toHaveLength(may ? 2 : 1);
   });
 
@@ -494,7 +496,7 @@ describe("qua cua that", () => {
     const over = await pressed(w, "LA", "invite", {
       ...{ conversationId: other.conversation, greeting },
     });
-    expect(over.status, "21st invitation placed").toBeGreaterThanOrEqual(400);
+    expect(over, "21st invitation placed").toEqual(no("day-full"));
     expect(await allInvitations(w), "21st invitation placed").toHaveLength(20);
   });
 
@@ -509,8 +511,7 @@ describe("qua cua that", () => {
       ["invite", { conversationId: randomUUID(), greeting }],
     ] as const) {
       const answer = await pressed(w, "LA", what, body);
-      expect(answer.status, what).toBeGreaterThanOrEqual(400);
-      expect(answer.body["taskId"], what).toBeUndefined();
+      expect(answer, what).toEqual(no("not-connected"));
     }
     expect(await rows(w, "select 1 from messaging_tasks")).toEqual([]);
   });

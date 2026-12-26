@@ -173,3 +173,27 @@ Bấm «Tìm trên Zalo» thì sàn chỉ hỏi số thứ nhất. Số ấy kh�
 
 Vòng chấm một nêu ra; mới đọc mã, chưa dựng lại. Không gửi nhầm người, không sai quyền, không lộ hay mất dữ liệu. Chỗ sửa nằm ở `073_quan_he_zalo.sql`, và sửa thì chủ kho phải thử Zalo
 thật lại, nên hàng này không sửa; đề nghị một hàng sau, trước khi nối Zalo ở bản chạy thật. Thẻ Cổng Bằng chứng trình riêng một dòng cho chủ kho chọn.
+
+### Khác ảnh duyệt ở phạm vi, khai trước vòng chấm hai (26/12)
+
+Soát 109 khung của `rang/anh.pw.ts` cạnh ảnh duyệt cùng tên, khổ 360 và 1440, sáng và tối: mọi khung đúng trạng thái đã duyệt. Những điều dưới đây khác ảnh duyệt, đã biết, và thẻ Cổng Bằng
+chứng trình cho chủ kho; E10U không tính chúng là lỗi, và vẫn đỏ với mọi khác biệt không có ở đây.
+
+1. Menu «…» của chủ nhà ở Bảng hàng (`bh-menu-1`): ảnh duyệt xếp Hiện số, Tìm trên Zalo, Sửa, Gỡ khỏi căn; sản phẩm xếp «Sửa» trước «Tìm trên Zalo», như ở Liên hệ. Đủ bốn việc.
+2. Khổ 360, các nút «Tìm trên Zalo», «Kết bạn», «Thôi», «Gửi lời mời» của khối Zalo ở Bảng hàng và Liên hệ (`bh-`, `lh-`) trông thấp hơn ảnh duyệt, khoảng 28 đến 30 điểm thay vì 44; vùng chạm vẫn đủ 44 (E10 đo). Khoảng cách từ dòng chủ nhà tới khối Zalo lệch vài điểm (`bh-moi-1`, `bh-da-moi-1`, `ht-thay`).
+3. Khổ 360, «Tìm trên Zalo» dưới ô số đang gõ (`bh-co-1`, `bh-thieu-1`) sát mép trái; ảnh duyệt đặt thẳng cột với ô số. Khổ 1440 thì thẳng cột.
+4. «Đang tìm…» có thêm vòng quay ở đầu dòng (`bh-khong-1`).
+5. Hộp thư, sau khi mời (`ht-moi`): dưới dòng «Đã mời kết bạn» còn ô «Trả lời», «Ghi chú nội bộ»; trong ô
+   có dòng ổ khoá «Chưa gửi được lúc này.», nói về tin nhắn: chưa là bạn thì chưa nhắn được. Ở khổ 360 thông báo vừa hiện che gần hết ô ấy. Đầu cuộc có nút «Xong».
+6. Hộp thư, lúc soạn lời chào (`ht-soan`): có thêm nút «Thôi», và nút «Xong» ở đầu cuộc; câu «Gửi từ Zalo của sàn…» nằm dưới ô thay vì trong ô, số đếm chữ sang bên trái; ở 1440 dòng bên danh sách còn nút «Kết bạn», mở đúng lời chào ấy.
+7. Hộp thư, cuộc chưa có tin (`ht-soan`, `ht-moi`): câu «Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» ở đầu khung thay cho «Chưa có tin nào.» ở cuối khung.
+8. Hộp thư, lúc đang tìm, là mọi khung `ht-` (`ht-thay`, `ht-soan`, `ht-moi`): không có ba thẻ Đang mở, Chờ trả lời, Đã xong; dòng chủ nhà không có «số đuôi»; dòng đang chọn không tô nền; khung «Chọn một cuộc trò chuyện để đọc.» (`ht-thay` khổ 1440) nền
+   trắng (đen ở bản tối), có biểu tượng, chữ đậm hơn. Ở `ht-soan` và `ht-moi`, dòng dưới tên ở đầu cuộc là mã căn thay cho «Chủ bán · số đuôi», nhãn trạng thái của căn là chữ của bản chính, và cỡ nút mở căn, nút mở cột phải, dải
+   căn theo bản chính.
+9. Ảnh đại diện của người Zalo, ở mọi khung có thẻ người ấy, là vòng tròn có chữ: người thử không có ảnh Zalo.
+10. Do dữ liệu thử: tên, số, căn, ngày, tên sàn; mỗi căn một chủ nhà. Vài khung có hay không có thông báo vừa hiện (`bh-co-3`, `bh-moi-3`, `ht-moi`), và viền hay nền xám của ô, nút đang được chọn, đang trỏ.
+    Phần quanh khối Zalo theo bản chính hôm nay: cột trái của Liên hệ, mục Hộp thư và mục Tài khoản ở thanh dưới (360), biểu tượng Hộp thư, Liên hệ và vòng tròn chữ của tài khoản ở thanh trái (1440), tên sàn ở đầu trang Bảng hàng và Liên hệ, bảng Liên hệ vì có cột trái nên hẹp hơn và phải cuộn ngang, ô «Gõ mã căn…» ở đầu Hộp thư (360 là nút kính lúp), «Lịch sử» của căn, câu «Chưa có căn nào trên Bảng hàng.» ở cột trái Bảng hàng vì căn thử không gắn dự án (`bh-toan-` khổ 1440). Chỗ cuộn của trang trong khung có thể khác (`bh-toan-co-2`).
+11. Bảng Liên hệ chỉ có một liên hệ, chữ «Đã mời» (`lh-moi` khổ 1440): cột «Zalo» hẹp hơn nút lọc của nó, nút «Chọn» bị cắt mép phải và vẫn bấm được. Bảng dùng chung tính bề rộng cột theo chữ dài
+    nhất của mọi dòng, không theo bộ lọc; bảng có một liên hệ «Chưa kết bạn» thì nút hiện đủ (`lh-thay`, `lh-lai`, `lh-loc`). Chữ của cột đọc trọn. Khuyên sửa ở bảng dùng chung, hàng sau.
+
+Không chụp 22 ảnh của `anh/`: 16 ảnh khổ 414 và 1024, ngoài hai khổ của E10U; và `bh-tu-1`, `bh-trong-1`, `bh-co-can-1`, mỗi cảnh hai khổ, là ba lối chủ kho không chọn ở Cổng Phạm vi 24/12.

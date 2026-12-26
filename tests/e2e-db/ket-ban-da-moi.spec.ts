@@ -106,7 +106,9 @@ test("the number changes: the mark goes, the old person cannot be invited, and t
     conversationId: old!.id,
     greeting: "Chào chị ạ.",
   });
-  expect(refused.status, "sent to the old number").toBeGreaterThanOrEqual(400);
+  expect(refused, "sent to the old number").toMatchObject({
+    ...{ status: 409, body: { why: "number-changed" } },
+  });
   expect(at.asked("ask-friend")).toHaveLength(1);
 
   await openContacts(page);
