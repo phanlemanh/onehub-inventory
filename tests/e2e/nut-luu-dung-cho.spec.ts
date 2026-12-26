@@ -382,7 +382,9 @@ test.describe("nut-luu-dung-cho", () => {
           // Long enough for a save that left to be seen, and for the next press to be one of its own.
           await page.waitForTimeout(OWN_PRESS_MS + 100);
           expect(await pressed(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);
-          expect(writes, `saved: on ${on}, ${gap} ms apart`).toBe(0);
+          // The call mode of the sample company saves in the page, no request leaves: its place would be gone.
+          await expect(place, `saved: on ${on}, ${gap} ms apart`).toBeVisible();
+          if (!mode) expect(writes, `saved: on ${on}, ${gap} ms apart`).toBe(0);
           await expect(question).toHaveCount(0);
           await expect(priceBox(page)).toHaveValue(FAR_OFF);
         }
@@ -390,8 +392,15 @@ test.describe("nut-luu-dung-cho", () => {
       const { x, y } = await middle(page, save);
       await page.mouse.click(x, y);
       expect(await pressed(), "a press of its own on «Lưu» is lost").toBe(1);
-      await expect(page.getByRole("button", { name: CALL_COPY.confirmPrice })).toBeVisible();
-      expect(writes).toBe(0);
+      const asked = page.getByRole("button", { name: CALL_COPY.confirmPrice });
+      await expect(asked).toBeVisible();
+      if (!mode) expect(writes).toBe(0);
+      // Control: a call that is saved shows on what was watched above.
+      await readFirst(page);
+      await asked.click();
+      const unseen = "a call that is saved is not seen";
+      if (mode) await expect(place, unseen).toHaveCount(0);
+      else await expect.poll(() => writes, { message: unseen }).toBe(1);
     });
 
   // The sample company saves at once, so the call mode never waits here: its button is given the words of the wait.

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Row NQ-C, AC-6: every place that records a call × everything that draws its screen again. The inventory page draws its
-// grid anew for each filter (key={JSON.stringify(filters)}), and Today is another page: a mark kept inside either was lost
-// on the way, the page then read the unit at the version the lost call left, and the server kept a second call without a
+// grid anew when the person goes to another address (GridVisits), and Today is another page: a mark kept inside either was
+// lost on the way, the page then read the unit at the version the lost call left, and the server kept a second call without a
 // word. The memory stands in the frame of the signed-in pages; it goes with the person and the company.
 // The server here judges by version, as /api/v1 does.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -16,7 +16,11 @@ import { defaultFeeSchedule } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import type { TodayQueue } from "@/modules/listings";
 import { httpSaveDoor } from "@/modules/listings/ui/http-save-door";
+import { geoTree } from "@/modules/listings/ui/geo-tree";
+import { GridVisits } from "@/modules/listings/ui/grid-visit";
 import type { InventoryField } from "@/modules/listings/ui/inventory-rows";
+import { inventoryOpening } from "@/modules/listings/ui/opening-filters";
+import { QUERY_WORD } from "@/modules/listings/ui/query-words";
 import {
   DetailsEditProvider,
   type DetailsEditApi,
@@ -45,7 +49,11 @@ vi.mock("@/modules/identity", async (original) => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+const address = vi.hoisted(() => ({ search: "" }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams(address.search),
+}));
 vi.mock("@/components/templates/notify", () => ({ notify: vi.fn(), notifyResult: vi.fn() }));
 vi.mock("@/modules/identity/server", () => ({
   currentSession: async () => ({
@@ -200,29 +208,52 @@ function Today() {
 
 interface At {
   owner?: string;
-  /** What the grid is keyed by. */
-  filters?: string;
+  /** The query of the inventory's address. */
+  search?: string;
   /** Null: a page with no call on it. */
   place: Place | null;
 }
-/** The frame of the signed-in pages, and the page of the moment. */
-const page = ({ owner = "u-1 co-1", filters = "null", place }: At) => (
-  <SessionRoles roles={["ListAgent"]}>
-    <LostCallMemory owner={owner}>
-      {place?.startsWith("Today") ? (
-        <Today />
-      ) : (
-        <RecordPanel
-          key={filters}
-          ids={[HERE]}
-          openId={HERE}
-          onNavigate={() => {}}
-          render={(id) => ({ title: id, body: <Grid place={place} /> })}
-        />
-      )}
-    </LostCallMemory>
-  </SessionRoles>
-);
+const ROWS = [
+  {
+    id: HERE,
+    "Listing.unitNumber": "A-01",
+    "Listing.buildingName": "[Toà]",
+    "Listing.subdivisionName": "[Dự án]",
+  },
+];
+const TREE = geoTree(ROWS, []);
+const BUILDING = TREE[0]!.children[0]!.key;
+/** The filters the inventory page opens its grid with for an address, as the page reads them. */
+function openingOf(search: string) {
+  const at = new URLSearchParams(search);
+  if (at.has(QUERY_WORD.view)) return undefined;
+  return inventoryOpening(at, ROWS, TREE).filters;
+}
+
+/** The frame of the signed-in pages, and the page of the moment at its address. */
+function page({ owner = "u-1 co-1", search = "", place }: At) {
+  address.search = search;
+  return (
+    <SessionRoles roles={["ListAgent"]}>
+      <LostCallMemory owner={owner}>
+        {place === null ? (
+          <p>[Trang khác]</p>
+        ) : place.startsWith("Today") ? (
+          <Today />
+        ) : (
+          <GridVisits filters={openingOf(search)}>
+            <RecordPanel
+              ids={[HERE]}
+              openId={HERE}
+              onNavigate={() => {}}
+              render={(id) => ({ title: id, body: <Grid place={place} /> })}
+            />
+          </GridVisits>
+        )}
+      </LostCallMemory>
+    </SessionRoles>
+  );
+}
 
 const click = (el: Element) => act(async () => void fireEvent.click(el));
 const dialog = () => screen.getByRole("dialog", { name: C.title(UNIT) });
@@ -243,24 +274,28 @@ const save = (place: Place) =>
 const says = () =>
   document.querySelector("[data-slot=call-problem], [data-slot=call-failed]")?.textContent ?? "";
 
-/** What a person does between two calls, and what each does to the page: another key, another page, or both. */
+const query = (word: string, value: string) => String(new URLSearchParams({ [word]: value }));
+/** What a person does between two calls, and where each takes the page: another address, another page, or both. */
 const TURNS: Record<string, { places: Place[]; steps: (from: Place) => At[] }> = {
-  "looks a unit up": { places: GRID, steps: (place) => [{ place, filters: '{"q":"A-01"}' }] },
+  "looks a unit up": {
+    places: GRID,
+    steps: (place) => [{ place, search: query(QUERY_WORD.unit, "A-01") }],
+  },
   "goes to a building of the tree": {
     places: GRID,
-    steps: (place) => [{ place, filters: '{"building":"b-1"}' }],
+    steps: (place) => [{ place, search: query(QUERY_WORD.place, BUILDING) }],
   },
   "presses a status shortcut": {
     places: GRID,
-    steps: (place) => [{ place, filters: '{"status":["Active"]}' }],
+    steps: (place) => [{ place, search: query(QUERY_WORD.status, "Active") }],
   },
   "opens a saved view": {
     places: GRID,
-    steps: (place) => [{ place, filters: '{"view":"v-1"}' }],
+    steps: (place) => [{ place, search: query(QUERY_WORD.view, "v-1") }],
   },
   "goes to another page and comes back": {
     places: PLACES,
-    steps: (place) => [{ place: null, filters: "other" }, { place }],
+    steps: (place) => [{ place: null }, { place }],
   },
   "goes to Today": { places: GRID, steps: () => [{ place: "Today" }] },
   "goes to the inventory": { places: TODAY, steps: () => [{ place: "the call mode" }] },
@@ -278,13 +313,21 @@ async function lose(from: Place) {
   expect(server.kept).toBe(1);
   return view;
 }
+const drawn = () => document.querySelector('[data-slot="record-panel"], [data-listing]')!;
 async function go(view: ReturnType<typeof render>, steps: At[]) {
+  const before = drawn();
   leaveCallMode();
   for (const step of steps) await act(async () => view.rerender(page(step)));
+  // The ground of every case: the screen is a new one. On the same screen the place itself would still know.
+  expect(before.isConnected, "the screen was not drawn again").toBe(false);
   return steps.at(-1)!.place!;
 }
 
 describe("a lost answer is remembered when the screen is drawn again", () => {
+  it("every place and everything a person does there is a case", () => {
+    expect(cells).toHaveLength(16);
+  });
+
   it.each(cells)("$from · the person $turn: look first, nothing sent", async ({ from, turn }) => {
     const view = await lose(from);
     await act(async () => server.answer(true));
@@ -332,16 +375,20 @@ describe("a lost answer is nobody else's", () => {
     (view: ReturnType<typeof render>) => Promise<ReturnType<typeof render>>
   > = {
     "another person signs in": async (view) => {
-      await go(view, [{ owner: "u-2 co-1", place: "the call mode", filters: "n" }]);
+      await go(view, [
+        { owner: "u-2 co-1", place: "the call mode", search: query(QUERY_WORD.status, "Active") },
+      ]);
       return view;
     },
     "the person moves to another company": async (view) => {
-      await go(view, [{ owner: "u-1 co-2", place: "the call mode", filters: "n" }]);
+      await go(view, [
+        { owner: "u-1 co-2", place: "the call mode", search: query(QUERY_WORD.status, "Active") },
+      ]);
       return view;
     },
     "another tab signs out or moves to another company": async (view) => {
       await act(async () => news.hear.forEach((hear) => hear()));
-      await go(view, [{ place: "the call mode", filters: "n" }]);
+      await go(view, [{ place: "the call mode", search: query(QUERY_WORD.status, "Active") }]);
       return view;
     },
     "the person signs out and in again": async (view) => {
@@ -362,7 +409,9 @@ describe("a lost answer is nobody else's", () => {
 
   it("an answer lost after the person changed says nothing to the next one", async () => {
     const view = await lose("the call mode");
-    await go(view, [{ owner: "u-2 co-1", place: "the call mode", filters: "n" }]);
+    await go(view, [
+      { owner: "u-2 co-1", place: "the call mode", search: query(QUERY_WORD.status, "Active") },
+    ]);
     await act(async () => server.answer(true));
     await open("the call mode");
     await save("the call mode");

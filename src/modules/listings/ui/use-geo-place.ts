@@ -14,6 +14,7 @@ import { filterIsEmpty, type ColumnFilters, type GridView } from "@/components/c
 import { usePlaceChange } from "@/components/templates/app-shell/place-change";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
+import { useGridAddress } from "./grid-visit";
 import { GEO_PARAM, geoFiltersFor, placeFor, withoutPlace, type GeoNode } from "./geo-tree";
 import { inventoryFiltersFrom } from "./inventory-rows";
 import { QUERY_WORD } from "./query-words";
@@ -71,6 +72,7 @@ export function useGeoPlace({
   openId?: string | null;
 }): GeoPlace {
   const { setPick, reopened } = usePlaceChange();
+  const page = useGridAddress();
   // `at`: the reopen count the pick was made under. Reopening an entry drops the pick, so a press on the entry that is
   // still lit (the address of a pick reaches the column a beat later) opens the entry afresh, not the picked place.
   const [state, setState] = useState<
@@ -141,6 +143,9 @@ export function useGeoPlace({
           Object.keys(withoutPlace(current.filters)).length !== Object.keys(current.filters).length;
         if (placed || hasStatus(current.filters)) {
           leaving.current = url.pathname + url.search;
+          // «Tất cả hàng» is taken here too, the sort kept: the page hears its address as the grid's own (row BL-1). A
+          // saved view is not: the grid opens anew for it.
+          if (!url.searchParams.has(QUERY_WORD.view)) page?.wrote(url.search, true);
           setState((s) => ({
             picked: s.picked + 1,
             view: { ...current, filters: {} },
@@ -161,7 +166,7 @@ export function useGeoPlace({
       return true;
     });
     return () => setPick(null);
-  }, [tree, active, setPick]);
+  }, [tree, active, setPick, page]);
 
   // The place the two filters amount to. The grid's one address writer (use-filter-address.ts) puts it at `place=`, in
   // the same replace as the other filters: two replaces in one change would race in the router and one would be lost.

@@ -5,7 +5,7 @@ import { loginHref, PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
 import { LABELABLE_CONCEPTS } from "@/modules/company-config/server";
 import {
-  CompanyLayerScreen,
+  AddressedLayerScreen,
   FeePart,
   forcedStateFrom,
   layerPartFrom,
@@ -46,12 +46,11 @@ export default async function Page({ searchParams }: Props) {
   if (part === "pending-projects")
     return <PendingProjectsPart forced={forcedStateFrom(query.state, process.env.NODE_ENV)} />;
   return (
-    <CompanyLayerScreen
+    <AddressedLayerScreen
       key={part}
       part={part}
       concepts={LABELABLE_CONCEPTS}
       forced={forcedStateFrom(query.state, process.env.NODE_ENV)}
-      match={Array.isArray(query.match) ? query.match[0] : query.match}
     />
   );
 }

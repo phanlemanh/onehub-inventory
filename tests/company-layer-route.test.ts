@@ -140,7 +140,7 @@ describe("vai-khong-quyen", () => {
     vi.doMock("@/modules/company-config/server", () => ({ LABELABLE_CONCEPTS: [] }));
     vi.doMock("@/modules/company-config/ui", async (actual) => ({
       ...(await actual<typeof import("@/modules/company-config/ui")>()),
-      CompanyLayerScreen: ({ part }: { part: string }) =>
+      AddressedLayerScreen: ({ part }: { part: string }) =>
         createElement("div", { "data-layer-part": part }),
       FeePart: () => createElement("div", { "data-layer-part": "fee-schedule" }),
     }));
