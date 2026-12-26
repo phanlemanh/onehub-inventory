@@ -132,7 +132,7 @@ case "${1:-}" in
   # The tool that breaks a rule of the database is measured here, where it is used most.
   E8)
     xanh don_vi $T-pha.test.ts tests/giao-trang-quyen.test.tsx src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts src/modules/identity/permitted-action.test.tsx
-    xanh db bang doc ghi noi-zl3
+    xanh db bang doc ghi noi-zl3 tinh-mot-lan
     xanh db_chung khoa-ban-giao go-thanh-vien giao-man dang-nhap hop-thu
     xanh bash db/scripts/cach-ly.sh
     xanh man quyen

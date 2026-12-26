@@ -608,6 +608,42 @@ describe("the names to hide", () => {
     expect(await ask(w, "X", a.talk, "B"), "answered across companies").toEqual([]);
     expect(await ask(w, "X", b.talk), "answered across companies").toEqual([]);
   });
+
+  /** X keeps a unit at both brokerages, each of another owner. */
+  const both = async (suffix: string) => {
+    const w = await named(suffix);
+    await roles(w, "X", "{ListAgent}", "B");
+    const a = await owner(w);
+    await handOver(w, a.unit.id, "X");
+    const b = await neighbour(w, "Vẫn vậy em");
+    await handOver(w, b.unit.id, "X");
+    expect(await ask(w, "X", a.talk), "refused at the right brokerage").toEqual(ALL);
+    return { w, a, b };
+  };
+
+  // No key holds the owner of a conversation to its brokerage (migration 072), so the function has to.
+  it("nothing in a conversation that carries an owner of the brokerage beside, though one keeps their unit there", async () => {
+    const { w, a, b } = await both("ten_chu_nha_san_ben");
+    const carries = (contactId: string) =>
+      w.db.owner.query("update conversations set contact_id = $2 where id = $1", [
+        a.talk,
+        contactId,
+      ]);
+    await carries(b.id);
+    expect(await ask(w, "X", a.talk), "answered for an owner of the brokerage beside").toEqual([]);
+    await carries(a.id);
+    expect(await ask(w, "X", a.talk), "refused at the right brokerage").toEqual(ALL);
+  });
+
+  it("nothing for a unit of the brokerage beside, even were the key gone that keeps it from this owner", async () => {
+    const { w, a, b } = await both("ten_can_san_ben");
+    await handOver(w, a.unit.id, "LA");
+    await w.db.owner.query("alter table listing_owners drop constraint listing_owners_listing");
+    await own(w, a.id, b.unit.id);
+    expect(await ask(w, "X", a.talk), "answered for a unit of the brokerage beside").toEqual([]);
+    await handOver(w, a.unit.id, "X");
+    expect(await ask(w, "X", a.talk), "refused at the right brokerage").toEqual(ALL);
+  });
 });
 
 describe("the units a reply is judged against", () => {

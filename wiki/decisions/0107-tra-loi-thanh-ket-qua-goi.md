@@ -9,6 +9,7 @@ links:
     db/migrations/085_xet_dung_can_cua_chu_nha.sql,
     db/migrations/085_xin_ten_nguoi_cu_de_che.sql,
     db/migrations/085_xin_ten_theo_cuoc.sql,
+    db/migrations/085_xong_dung_san_tinh_mot_lan.sql,
     src/ai/owner-reply.ts,
     src/modules/messaging/reply/reading.ts,
     src/modules/messaging/reply/judge.ts,

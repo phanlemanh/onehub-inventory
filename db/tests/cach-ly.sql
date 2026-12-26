@@ -328,23 +328,23 @@ insert into luat_thu_hep values
   -- unit of that owner; what was recorded by the list agent who keeps that very unit or recorded it, or who reads every conversation; the
   -- count of a day by who has a reply read; the switch is the company admin's, in the own name.
   ('owner_reply_suggestions', 'owner_reply_suggestions_read_by_permission',
-   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id IN ( SELECT c.id
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
-  WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))))'),
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
   ('owner_reply_suggestions', 'owner_reply_suggestions_insert_by_permission',
-   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id IN ( SELECT c.id
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
-  WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))))'),
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
   ('owner_reply_suggestions', 'owner_reply_suggestions_update_by_permission',
-   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id IN ( SELECT c.id
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
-  WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))))'),
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
   ('owner_reply_dismissals', 'owner_reply_dismissals_read_by_permission',
    '((user_id)::text = current_setting(''app.user_id''::text, true))'),
   ('owner_reply_dismissals', 'owner_reply_dismissals_insert_by_permission',
-   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND ((user_id)::text = current_setting(''app.user_id''::text, true)) AND (conversation_id IN ( SELECT c.id
+   '((( SELECT app.allowed(''readOwnerReply''::text) AS allowed) = ''own''::text) AND ((user_id)::text = current_setting(''app.user_id''::text, true)) AND (conversation_id = ANY (ARRAY( SELECT c.id
    FROM conversations c
-  WHERE (c.contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))))'),
+  WHERE (c.contact_id = ANY (ARRAY( SELECT app.my_owner_contacts() AS my_owner_contacts)))))))'),
   ('owner_reply_records', 'owner_reply_records_read_by_permission',
    '(((( SELECT app.allowed(''recordOwnerReply''::text) AS allowed) = ''own''::text) AND (app.listing_kept_by_me(listing_id) OR ((recorded_by)::text = current_setting(''app.user_id''::text, true)) OR ((conversation_id, listing_id) IN ( SELECT u.conversation_id,
     u.listing_id

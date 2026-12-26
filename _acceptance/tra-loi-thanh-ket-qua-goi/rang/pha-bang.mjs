@@ -60,6 +60,15 @@ const OWNER_ASKED = [
 const CLAIMED_BY_ANYBODY = `drop policy owner_reply_suggestions_read_by_permission on owner_reply_suggestions;
 drop policy owner_reply_suggestions_insert_by_permission on owner_reply_suggestions;`;
 
+/** The rules of a suggestion as they stood before 085_xong_dung_san_tinh_mot_lan.sql: the same people, found once an owner. */
+const OF_MY_OWNERS = `(select app.allowed('readOwnerReply')) = 'own'
+  and conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))`;
+const OWNERS_EACH_TIME = `alter policy owner_reply_suggestions_read_by_permission on owner_reply_suggestions using (${OF_MY_OWNERS});
+alter policy owner_reply_suggestions_insert_by_permission on owner_reply_suggestions with check (${OF_MY_OWNERS});
+alter policy owner_reply_suggestions_update_by_permission on owner_reply_suggestions using (${OF_MY_OWNERS}) with check (${OF_MY_OWNERS});
+alter policy owner_reply_dismissals_insert_by_permission on owner_reply_dismissals
+  with check (${OF_MY_OWNERS} and user_id::text = current_setting('app.user_id', true));`;
+
 /** The rule that keeps a table to the company of the session, for everybody. */
 const ANY_COMPANY = (table, right) => `drop policy ${table}_${right} on ${table};
 create policy ${table}_${right} on ${table} for ${right === "insert" ? "insert with check" : "select using"} (true);`;
@@ -482,6 +491,27 @@ export const BREAKS = [
     rules: [["ham", "app.reply_names_to_hide", "c.company_id = v_company", "true"]],
     check: [db("bang"), "two brokerages"],
     want: "answered across companies",
+  },
+  {
+    of: "E8",
+    name: "the names are read by an owner of the brokerage beside",
+    rules: [["ham", "app.reply_names_to_hide", "\n                      and o.company_id = c.company_id", ""]],
+    check: [db("bang"), "carries an owner of the brokerage beside"],
+    want: "answered for an owner of the brokerage beside",
+  },
+  {
+    of: "E8",
+    name: "the names are read by a unit of the brokerage beside",
+    rules: [["ham", "app.reply_names_to_hide", "\n                      and l.company_id = o.company_id", ""]],
+    check: [db("bang"), "for a unit of the brokerage beside"],
+    want: "answered for a unit of the brokerage beside",
+  },
+  {
+    of: "E8",
+    name: "whose owners they are is worked out for each of them",
+    sql: OWNERS_EACH_TIME,
+    check: [db("tinh-mot-lan"), "for thirty as for two"],
+    want: "once more for each owner",
   },
   {
     of: "E8",
