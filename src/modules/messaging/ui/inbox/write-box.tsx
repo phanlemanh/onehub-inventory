@@ -11,6 +11,7 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,6 +56,9 @@ export function WriteBox({
     return () => void (seen.current = null);
   }, [pane]);
   const [saving, setSaving] = useState(false);
+  /** The words that are here were left here, as the box opened or by a press that did not go: they are read before they go. */
+  const [left, setLeft] = useState(true);
+  const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null);
   const busy = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const note = pane === "note";
@@ -71,11 +75,15 @@ export function WriteBox({
     }
     busy.current = true;
     setSaving(true);
+    setLeft(true);
     setProblem();
     const done = await (note ? onNote : onSend)(text);
     busy.current = false;
     setSaving(false);
-    if (done.ok) return setDraft(without(draft));
+    if (done.ok) {
+      setLeft(false);
+      return setDraft(without(draft));
+    }
     const said = nobodyKnows(done)
       ? unsureSentence(done.why, INBOX_COPY.unsure)
       : INBOX_COPY.notStored;
@@ -113,6 +121,7 @@ export function WriteBox({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
+              setLeft(false);
               setProblem();
             }}
             onKeyDown={onKeyDown}
@@ -128,18 +137,20 @@ export function WriteBox({
             {problem ? null : <Hint note={note} locked={locked} />}
           </span>
           {locked ? null : (
-            <TouchTarget phoneOnly>
-              <InputGroupButton
-                size="sm"
-                variant={note || !draft.trim() ? "secondary" : "default"}
-                disabled={saving}
-                focusableWhenDisabled
-                onClick={() => void press()}
-              >
-                {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
-                {note ? INBOX_COPY.saveNote : INBOX_COPY.send}
-              </InputGroupButton>
-            </TouchTarget>
+            <span className="contents" {...own.guard}>
+              <TouchTarget phoneOnly>
+                <InputGroupButton
+                  size="sm"
+                  variant={note || !draft.trim() ? "secondary" : "default"}
+                  disabled={saving}
+                  focusableWhenDisabled
+                  onClick={() => void press()}
+                >
+                  {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
+                  {note ? INBOX_COPY.saveNote : INBOX_COPY.send}
+                </InputGroupButton>
+              </TouchTarget>
+            </span>
           )}
         </InputGroupAddon>
       </InputGroup>

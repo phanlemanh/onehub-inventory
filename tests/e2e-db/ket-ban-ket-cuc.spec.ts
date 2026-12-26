@@ -21,7 +21,7 @@ import {
   openUnit,
   peopleWorld,
   result,
-  SEND,
+  sendAsItIs,
   SOON,
 } from "./ket-ban-san";
 import { until } from "./zalo-san";
@@ -122,7 +122,7 @@ test("no answer: unclear after a minute for everybody, invited again only after 
   await expect(result(colleague)).toContainText(NOT_FRIEND, SOON);
   expect(at.asked("ask-friend"), "sent again by itself").toHaveLength(1);
   await inResult(colleague, INVITE).click();
-  await inResult(colleague, SEND).click();
+  await sendAsItIs(result(colleague));
   await expect(result(colleague)).toContainText(MARK, { timeout: 15_000 });
   expect(at.asked("ask-friend")).toHaveLength(2);
 

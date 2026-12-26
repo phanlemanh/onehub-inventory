@@ -26,6 +26,7 @@ import {
   peopleWorld,
   result,
   SEND,
+  sendAsItIs,
   SOON,
   ways,
 } from "./ket-ban-san";
@@ -53,7 +54,7 @@ test("the unit goes to B while A writes: nothing is sent, A is told why, B may g
   await openUnit(next, who.listing);
   await expect(result(next)).toContainText(NOT_FRIEND);
   await inResult(next, INVITE).click();
-  await inResult(next, SEND).click();
+  await sendAsItIs(result(next));
   await expect(result(next)).toContainText(MARK, SOON);
   await openContacts(page);
   await expect(page.locator("body")).not.toContainText("Đã mời");
@@ -135,7 +136,7 @@ test("a contact a colleague is in charge of, on a unit A keeps: A looks up and i
   await panel(page).getByRole("button", { name: LOOK, exact: true }).click();
   await expect(result(page), "holder refused").toContainText(who.zalo, SOON);
   await inResult(page, INVITE).click();
-  await inResult(page, SEND).click();
+  await sendAsItIs(result(page));
   await expect(result(page)).toContainText(MARK, SOON);
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual([who.user]);
 });

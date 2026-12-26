@@ -24,6 +24,7 @@ import {
   peopleWorld,
   result,
   SEND,
+  sendAsItIs,
   SOON,
 } from "./ket-ban-san";
 
@@ -157,7 +158,7 @@ test("the answer to the press is lost: pressed again with the same words, one in
   await expect(greeting(page)).toHaveValue(WORDS);
   expect(lost).toBeGreaterThan(0);
   await page.unroute("**/api/v1/messaging/invitations");
-  await inResult(page, SEND).click();
+  await sendAsItIs(result(page));
   await expect(result(page)).toContainText(MARK, SOON);
   expect(at.asked("ask-friend"), "two invitations").toHaveLength(1);
   // Another page, and back: the mark is there, and nothing more goes out.

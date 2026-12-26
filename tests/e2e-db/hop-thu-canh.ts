@@ -32,6 +32,7 @@ import {
   type Inbox,
   type Owner,
 } from "./hop-thu-san";
+import { pressOnceRead } from "./ket-ban-san";
 import { button, seenIn, sleep, until } from "./zalo-san";
 
 export type Scene = {
@@ -787,7 +788,8 @@ export const SCENES = {
         await expect(entryOf(page, text)).toContainText(said, { timeout: SEEN_MS });
       }
       const refused = entryOf(page, "bị từ chối");
-      await refused.getByRole("button", { name: "Gửi lại" }).click();
+      // The message that failed last came up a moment ago: a press this soon belongs to the one before.
+      await pressOnceRead(refused.getByRole("button", { name: "Gửi lại" }));
       await settled(w, a, 5);
       await expect(entryOf(page, "bị từ chối")).toHaveCount(2);
       await expect(entryOf(page, "bị từ chối").last()).toContainText(w.D.name);

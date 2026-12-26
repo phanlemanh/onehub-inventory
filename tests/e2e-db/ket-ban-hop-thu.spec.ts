@@ -15,12 +15,13 @@ import {
   openContact,
   panel,
   peopleWorld,
+  pressOnceRead,
   result,
   SEND,
+  sendAsItIs,
   SOON,
 } from "./ket-ban-san";
 import { until } from "./zalo-san";
-import { pressAnswer } from "../e2e/dung-yen";
 
 const GREETING = "Chào chị, em xin kết bạn ạ.";
 const COMES_HERE = "Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
@@ -90,7 +91,7 @@ test("the greeting of the inbox: Enter and «Thôi» send nothing", async ({ pag
   await greeting(page).press("Enter");
   await greeting(page).fill(GREETING);
   await press(here, "Thôi");
-  await pressAnswer(page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }));
+  await pressOnceRead(page.getByRole("alertdialog").getByRole("button", { name: "Bỏ thay đổi" }));
   await expect(greeting(page)).toHaveCount(0);
   expect(invitations(), "sent without a press on send").toEqual([]);
 });
@@ -178,7 +179,7 @@ test("invited on a unit: the one who did and a colleague read the same mark in t
   await lookUp(page, who);
   const row = await find(page, who);
   await press(row, INVITE);
-  await press(talk(page, who), SEND);
+  await sendAsItIs(talk(page, who));
   await expect(talk(page, who)).toContainText(MARK, SEEN);
   const colleague = await another(browser, page, at.w.E.email);
   for (const reader of [page, colleague]) {
@@ -205,7 +206,7 @@ test("the other ends: nobody found is said at once, an unclear one is looked up 
   await press(row, INVITE);
   const here = talk(page, who);
   at.w.zalo.answerNext("silence");
-  await press(here, SEND);
+  await sendAsItIs(here);
   await until(() => invitations().length === 1, "the invitation never went out");
   await at.w.pass(61);
   await expect(here, "unclear reported as not sent").toContainText(UNCLEAR, SEEN);

@@ -43,7 +43,7 @@ test("«Chưa tìm» filtered, then five owners in a row with «Sau»: the recor
   // Written by hand: the contacts come newest first, and 74, invited beforehand, is not among them.
   const order = ["[Tên] Chủ 76", "[Tên] Chủ 75", "[Tên] Chủ 73", "[Tên] Chủ 72", "[Tên] Chủ 71"];
   const shown = page.getByRole("row").filter({ hasText: /\[Tên\] Chủ 7\d/ });
-  await expect(shown).toHaveText(order.map((name) => new RegExp(name.replace(/[[\]]/g, "\\$&"))));
+  await expect(shown).toHaveText(order.map((name) => new RegExp(name.replace(/[[\]\\]/g, "\\$&"))));
   await page.getByText(order[0]!, { exact: true }).first().click();
   for (const [index, name] of order.entries()) {
     await expect(panel(page)).toContainText(name);
