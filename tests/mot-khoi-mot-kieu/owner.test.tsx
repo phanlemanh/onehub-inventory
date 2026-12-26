@@ -781,6 +781,82 @@ async function refusedReveal() {
   return { kind: "refused" as const, why: "forbidden" as const };
 }
 
+describe("owner · the right to see the owners is lost while words are typed", () => {
+  const RIGHTS = C.refused("forbidden", WORDS.unit);
+  /** The part once every read of the owners is refused too; `took` is what the server still showed before. */
+  async function lost(over: Partial<OwnerDoor> = {}) {
+    let allowed = true;
+    const list = async () =>
+      allowed ? { owners: [FIRST, SECOND], mine: true } : ("forbidden" as const);
+    await open(fakeDoor({ list, edit: refusedReveal, reveal: refusedReveal, ...over }).door);
+    return () => (allowed = false);
+  }
+  /** Every word the part draws, those standing in its boxes too. */
+  const drawn = () => {
+    const part = screen.queryByTestId("part");
+    const boxes = [...(part?.querySelectorAll("input") ?? [])].map((i) => i.value);
+    return [part?.textContent ?? "", ...boxes].join(" | ");
+  };
+
+  it("sửa, the name typed: the name stays to be read, what the server showed leaves the screen", async () => {
+    const lose = await lost();
+    await JOBS["sửa"].start();
+    const number = phoneOf("sửa").value;
+    expect(number).not.toBe("");
+    await type(nameOf("sửa"), TYPED);
+    lose();
+    await press(JOBS["sửa"].save());
+    expect(box("owner-edit"), "typed owner lost with the right to see it").not.toBeNull();
+    expect(nameOf("sửa").value).toBe(TYPED);
+    expect(nameOf("sửa").readOnly, "what is typed now can never be saved").toBe(true);
+    expect(drawn(), "nothing says why").toContain(RIGHTS);
+    for (const theirs of [FIRST.fullName, SECOND.fullName, number])
+      expect(drawn(), "read from the server, and the right is gone").not.toContain(theirs);
+    expect(JOBS["sửa"].save(), "a save that is always refused").toBeNull();
+    await press(JOBS["sửa"].cancel());
+    expect(asks()).toBeNull();
+    expect(shows("b")).toBe(false);
+  });
+
+  it("sửa, a number typed: the number stays, the name leaves the screen", async () => {
+    const lose = await lost();
+    await JOBS["sửa"].start();
+    await type(phoneOf("sửa"), "0900 000 019");
+    lose();
+    await press(JOBS["sửa"].save());
+    expect(drawn()).toContain("0900 000 019");
+    expect(drawn()).not.toContain(FIRST.fullName);
+  });
+
+  it("sửa, nothing typed: the box closes with the part, and the refusal is told", async () => {
+    const lose = await lost();
+    await JOBS["sửa"].start();
+    lose();
+    vi.mocked(toast).mockClear();
+    await press(JOBS["sửa"].save());
+    expect(shows("b")).toBe(false);
+    expect(vi.mocked(toast).mock.calls.map((c) => c[0])).toEqual([RIGHTS]);
+  });
+
+  it("ghi mới, the right found lost by another command: the words stay to be read", async () => {
+    const lose = await lost();
+    await JOBS["ghi mới"].start();
+    await type(nameOf("ghi mới"), TYPED);
+    await type(phoneOf("ghi mới"), "0900 000 019");
+    lose();
+    await more(FIRST.fullName, WORDS.reveal);
+    expect(box("owner-form"), "typed owner lost with the right to see the others").not.toBeNull();
+    expect(nameOf("ghi mới").value).toBe(TYPED);
+    expect(phoneOf("ghi mới").value).toBe("0900 000 019");
+    expect(nameOf("ghi mới").readOnly).toBe(true);
+    expect(drawn()).toContain(RIGHTS);
+    expect(drawn()).not.toContain(FIRST.fullName);
+    expect(JOBS["ghi mới"].save()).toBeNull();
+    await press(JOBS["ghi mới"].cancel());
+    expect(shows("b")).toBe(false);
+  });
+});
+
 it("«Dùng bản mới» after a conflict closes the edit without asking", async () => {
   const { door } = fakeDoor({
     edit: async () => ({ kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp", version: 5 }),
