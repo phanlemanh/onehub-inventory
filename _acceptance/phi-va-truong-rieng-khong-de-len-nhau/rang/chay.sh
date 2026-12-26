@@ -24,9 +24,19 @@ need() {
   local f
   for f in "$@"; do [ -f "$f" ] || { echo "missing test file: $f" >&2; return 4; }; done
 }
+# The old suites, by how many cases ran before this row: one switched off leaves the others green and says nothing.
+# Reads what the runner printed from stdin; other rows may add cases, so more is fine.
+counted() {
+  local what=$1 least=$2 ran
+  ran=$(sed -nE 's/^ *(Tests +)?([0-9]+) passed.*/\2/p' | tail -1)
+  [ "${ran:-0}" -ge "$least" ] || { echo "bai-cu: $what: ${ran:-0} cases ran, $least before this row" >&2; return 1; }
+}
 DB=tests/db/phi-truong-khong-de.db.test.ts
 SPEC=tests/e2e-db/phi-truong-khong-de.spec.ts
 UI=src/modules/company-config/ui
+# What ran in the old suites on 2026-12-26; this row added no case to them.
+OLD_CASES=94
+OLD_SCREENS=22
 OLD=(thue-phi lich-su-muc-thue-phi lop-rieng nhat-ky-quan-tri bang-quyen-api bang-hang-du-cot-ten-cot du-lieu-thu-buoc)
 # Every name asked for has to have passed: with several, one that is gone would leave the others green alone.
 db() {
@@ -61,8 +71,17 @@ case "${1:-}" in
     files=()
     for f in "${OLD[@]}"; do files+=("tests/db/$f.db.test.ts"); done
     need "${files[@]}" tests/e2e-db/thue-phi.spec.ts tests/e2e-db/lop-rieng.spec.ts
-    passed npx vitest run -c vitest.db.config.ts "${files[@]}" --reporter=verbose
-    passed npx playwright test -c playwright.db.config.ts tests/e2e-db/thue-phi.spec.ts tests/e2e-db/lop-rieng.spec.ts --reporter=list
+    RAN=$(mktemp)
+    trap 'unlink "$RAN"' EXIT
+    # The counter itself first: one case fewer has to be seen.
+    if printf '      Tests  %s passed | 1 skipped (%s)\n' $((OLD_CASES - 1)) "$OLD_CASES" | counted thu "$OLD_CASES" 2>/dev/null; then
+      echo "DO-HONG: the count does not see a case switched off" >&2
+      exit 2
+    fi
+    passed npx vitest run -c vitest.db.config.ts "${files[@]}" --reporter=verbose | tee "$RAN"
+    counted "tests/db" "$OLD_CASES" <"$RAN"
+    passed npx playwright test -c playwright.db.config.ts tests/e2e-db/thue-phi.spec.ts tests/e2e-db/lop-rieng.spec.ts --reporter=list | tee "$RAN"
+    counted "tests/e2e-db" "$OLD_SCREENS" <"$RAN"
     red E8
     ;;
   E9) need tests/cua-sua-so-ban.test.ts; passed npx vitest run tests/cua-sua-so-ban.test.ts --coverage.enabled=false --reporter=verbose ;;
