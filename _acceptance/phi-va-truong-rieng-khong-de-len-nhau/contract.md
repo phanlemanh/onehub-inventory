@@ -75,7 +75,8 @@ Source input: `ghi-de-pham-vi-nhap.md` và `quet-ghi-de.md` trong ghi chép củ
   nguyên, và có hai nút như màn khách: «Dùng bản mới» bỏ phần đang gõ và hiện bản mới; «Giữ bản của tôi» giữ phần đang gõ, và
   câu báo nói rõ lần lưu tới sẽ thay phần người kia vừa sửa. Chưa bấm nút nào mà lưu lại thì vẫn bị từ chối. Bấm giữ rồi mà có
   người sửa thêm lần nữa thì lại bị từ chối. Khoản người kia vừa bỏ mà mình còn giữ, kể cả «Phí môi giới», thì bấm giữ rồi lưu
-  vẫn được: khoản ấy vào lại như một khoản thêm mới.
+  vẫn được: khoản ấy vào lại như một khoản thêm mới. Riêng «Phí môi giới» vào lại đúng là nó, giữ mã và chỗ đứng, để máy tính
+  lúc gọi đọc đúng mức đang áp.
 - AC-7: Given không ai sửa chen vào, When lưu Thuế phí hoặc Trường riêng, Then mọi thứ như hôm nay: câu báo lỗi, quyền theo
   vai, lịch sử mức và nhật ký quản trị. Bản đang có đã đúng bằng thứ muốn lưu thì trả thành công và không ghi thêm, dù dấu đã thấy
   đã cũ; người bấm lại vì mạng mất câu trả lời không bị báo «người khác vừa sửa» về chính lần lưu của mình.
@@ -122,7 +123,8 @@ Kê tay: thứ được sửa × người lưu đã thấy gì × lúc nào lưu
   này chưa có nó. Hàng này làm và đo.
 - Đã chạy trên Postgres ngày 2026-12-25 (`giu-khoan-bi-bo-ket-qua.txt`): gửi lại khoản vừa bị bỏ kèm mã cũ thì máy chủ trả 400
   «khoản không còn», với khoản thêm và với «Phí môi giới»; gửi không kèm mã, có tên, thì được. Khi giữ, màn phải bỏ mã và gửi
-  tên, kể cả với «Phí môi giới»; hôm nay màn đã gửi tên của mọi khoản riêng, nên chỉ phải bỏ mã.
+  tên, kể cả với «Phí môi giới»; hôm nay màn đã gửi tên của mọi khoản riêng, nên chỉ phải bỏ mã. Từ sau vòng một, «Phí môi giới» không theo câu này nữa: xem ghi
+  chú về mã của nó ở dưới.
 - Chú thích trong mã nói máy chủ đọc danh sách vắng là danh sách rỗng. Đã chạy thử: máy chủ giữ danh sách cũ. Chú thích ấy sửa
   cùng hàng.
 - Bản phác thay cho bản bấm thử, giám sát chọn ngày 2026-12-25: `phac-nguoi-khac-vua-sua/phi-*.png` và `truong-*.png`, ở 360 và
@@ -137,3 +139,9 @@ Kê tay: thứ được sửa × người lưu đã thấy gì × lúc nào lưu
   mong đợi giữ nguyên. Dãy A tìm ra khi đọc trước nháp.
 - Mất câu trả lời của một lần lưu, sửa tiếp rồi mới bấm «Lưu» lại: gói khác bản đã lưu nên bị từ chối, và câu báo nêu tên chính
   người ấy. Không mất gì, «Giữ bản của tôi» thì lưu được. AC-7 chỉ hứa cho lần bấm lại y nguyên. Soát tìm ra ngày 2026-12-26.
+- Từ sau vòng một (2026-12-26), «Phí môi giới» giữ mã của nó khi vào lại, và cửa lưu nhận mã ấy; nó đứng lại chỗ cũ, không
+  xuống cuối. Khoản sàn tự thêm vẫn vào lại dưới mã mới. Trước đó máy tính lúc gọi hiện 1% trong khi mức đang áp là 2%: nó
+  nhận Phí môi giới bằng mã. Gỡ Phí môi giới rồi tự thêm một khoản cùng tên thì vẫn hiện 1%, `main` cũng vậy; việc riêng.
+- Trình đơn «…» của một dòng tự đóng khi danh sách đọc lại xong. Đo ngày 2026-12-26 ở khổ 1440, làm chậm lượt đọc lại 1,5
+  giây: `main` `26e7b28ff` sau một lần lưu cũng vậy. Hàng này thêm một đường tới đó: bị từ chối rồi đóng hộp «Sửa». Bấm lại thì
+  mở được. Chữa ở khối bảng dùng chung là việc riêng.

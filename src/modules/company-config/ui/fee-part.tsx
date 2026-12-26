@@ -23,6 +23,7 @@ import { formatDate, formatDateTime, formatMoneyPrecise, formatTime } from "@/li
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import {
+  DEFAULT_OWN_ITEM,
   OWN_ITEM_LIMIT,
   checkFeeDraft,
   formatRatePercent,
@@ -90,15 +91,17 @@ function toBody(draft: readonly DraftItem[]): FeeItemDraft[] {
 
 /**
  * «Giữ bản của tôi»: the draft goes on, over the schedule saved meanwhile. An item the other person took out has no code
- * any more: it goes in again as a new one under the name it shows, the broker fee too.
+ * any more: it goes in again as a new one under the name it shows. The broker fee alone keeps its code: the call
+ * calculator knows it by that code, and would work with the default rate beside the one in force.
  */
 function keepMineOver(draft: readonly DraftItem[], view: FeeScheduleView): DraftItem[] {
   const now = new Map(view.items.map((i) => [i.code, i]));
   return draft.map(({ code, ...d }) => {
     if (code === undefined) return d;
     const item = now.get(code);
-    return item
-      ? { ...d, code, source: item.source, defaults: item.defaults }
+    if (item) return { ...d, code, source: item.source, defaults: item.defaults };
+    return code === DEFAULT_OWN_ITEM.code
+      ? { ...d, code, source: null }
       : { ...d, source: null, defaults: null };
   });
 }

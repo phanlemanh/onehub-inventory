@@ -433,18 +433,18 @@ describe("someone else saved the fees first", () => {
     expect(note()).not.toBeNull();
   });
 
-  it("«Giữ bản của tôi» sends mine over theirs; items they took out go in again by name, the broker fee too", async () => {
+  it("«Giữ bản của tôi» sends mine over theirs; items they took out go in again by name, the broker fee as itself", async () => {
     await refused();
     choose(CONFLICT_COPY.keepMine);
     expect(note()).toBeNull();
     expect(rate("brokerage")!.value).toBe("2");
     await press();
-    expect(puts().at(-1)).toEqual({
+    expect(puts().at(-1), "the broker fee goes in under another code").toEqual({
       seenVersion: 5,
       items: [
         { code: "pit", rateBasisPoints: 200, included: true },
         { code: "registration", rateBasisPoints: 50, included: true },
-        { name: label("BrokerageFee"), rateBasisPoints: 200, included: true },
+        { code: "brokerage", name: label("BrokerageFee"), rateBasisPoints: 200, included: true },
         { name: "Phí dịch vụ hồ sơ", rateBasisPoints: 30, included: true },
       ],
     });

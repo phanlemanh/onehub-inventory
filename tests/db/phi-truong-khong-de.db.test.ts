@@ -16,6 +16,7 @@ import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany, type DbClient } from "@/modules/identity/with-company";
+import { calcStart } from "@/modules/listings/ui/record-parts/call-calc";
 
 import { dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
@@ -301,7 +302,29 @@ describe("fees", () => {
     expect([await read(first), await audits()]).toEqual(once);
   });
 
-  it("giu-ban: an item the other person took out goes in again as a new one, the broker fee too", async () => {
+  it("giu-ban: an item the other person took out goes in again as a new one, under a code of its own", async () => {
+    const start = await read(first);
+    expect((await save(first, [...draft(start), extra()], start)).status).toBe(200);
+    const opened = await read(second);
+    const isExtra = (i: { name?: string }) => i.name === NAME;
+    expect(
+      (
+        await save(
+          first,
+          draft(opened).filter((i) => !isExtra(i)),
+          opened,
+        )
+      ).status,
+    ).toBe(200);
+    const now = await read(second);
+    const mine = draft(opened).map((i) => (isExtra(i) ? { ...extra(), rateBasisPoints: 40 } : i));
+    expect((await save(second, mine, now)).status).toBe(200);
+    const kept = (await read(first)).items.find(isExtra)!;
+    expect(kept.rateBasisPoints).toBe(40);
+    expect(kept.code).not.toBe(opened.items.find(isExtra)!.code);
+  });
+
+  it("giu-ban: the broker fee goes in again as the broker fee, and the call calculator reads its rate", async () => {
     const start = await read(first);
     expect(
       (
@@ -312,17 +335,23 @@ describe("fees", () => {
         )
       ).status,
     ).toBe(200);
+    // Not even a removed broker fee comes back on its own: a draft made before the removal is refused.
+    expect((await save(second, draft(start, 200), start)).status).toBe(409);
     const now = await read(second);
-    const mine = draft(start, 150).map((i) =>
-      i.code === "brokerage" ? { name: i.name, rateBasisPoints: 150, included: true } : i,
+    expect(
+      (await save(second, draft(start, 200), now)).status,
+      "giu-ban: phí môi giới không vào lại được",
+    ).toBe(200);
+    const { items } = await read(first);
+    expect(items.map((i) => [i.code, i.rateBasisPoints])).toEqual(
+      draft(start, 200).map((i) => [i.code, i.rateBasisPoints]),
     );
-    expect((await save(second, mine, now)).status).toBe(200);
-    expect((await read(first)).items.map((i) => [i.name, i.rateBasisPoints])).toEqual(
-      draft(start, 150).map((i) => [
-        start.items.find((s) => s.code === i.code)!.name,
-        i.rateBasisPoints,
-      ]),
-    );
+    expect(calcStart("Included", items).broker, "máy tính lúc gọi đọc mức khác").toBe("2");
+    // It alone is let in by its code: no other code the company does not hold is.
+    const last = await read(second);
+    const strange = await save(second, [...draft(last), { code: "k9", ...extra() }], last);
+    expect(strange.status).toBe(400);
+    expect(await strange.json()).toMatchObject({ problems: [{ problem: "unknown-item" }] });
   });
 });
 

@@ -255,7 +255,8 @@ test("fees", async ({ browser }, info) => {
     [EXTRA]: 30,
   });
 
-  // Mine, though P took the item out: it goes in again with Q's name and rate. The broker fee too.
+  // Mine, though P took the item out: it goes in again with Q's name and rate. The broker fee too, and as itself: the
+  // call calculator knows it by its code.
   const kept = "giữ bản của tôi mà không lưu được";
   const extra = q.locator('[data-slot="fee-frame"] [role="listitem"]').filter({ hasText: EXTRA });
   await extra.locator('[data-slot="fee-rate"]').fill("0,4");
@@ -274,11 +275,11 @@ test("fees", async ({ browser }, info) => {
   await pSaves(p, drops(label("BrokerageFee")));
   expect(await saveFees(q)).toBe(409);
   await choose(q, CONFLICT_COPY.keepMine);
-  await saveFees(q);
-  expect(await inForce(company), kept).toEqual({
+  expect(await saveFees(q), kept).toBe(200);
+  expect(await inForce(company), "phí môi giới vào lại dưới mã khác").toEqual({
     pit: 200,
     registration: 50,
-    [label("BrokerageFee")]: 250,
+    brokerage: 250,
     [EXTRA]: 40,
   });
 });
@@ -377,6 +378,9 @@ test("field", async ({ browser }, info) => {
   await expect(discard).toBeVisible();
   await pressAnswer(discard.getByRole("button", { name: FRAME_COPY.discard.discard }));
   await expect(dialog(q)).toHaveCount(0);
+  // The list is read again now, and a row menu opened before it comes closes when it does (on main too, after any save):
+  // wait for what P added to stand in the row, then open the menu.
+  await expect(q.locator('[data-part="fields"]')).toContainText("Hồ, Phố, Đồi");
   await editField(q, id);
   await expect(options(q)).toHaveValue("Hồ\nPhố\nĐồi");
 });
