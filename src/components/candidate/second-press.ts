@@ -51,8 +51,11 @@ const isGone = (layer: Element) => !layer.isConnected || layer.hasAttribute("dat
 
 function listen(): () => void {
   let last: Press | null = null;
-  /** A press is down: `own` goes on to what it landed on, `stray` belongs to the one before it. */
-  let down: "own" | "stray" | null = null;
+  /**
+   * A press is down: `own` goes on to what it landed on, `stray` belongs to the one before it, and so does `uncovered`, on what
+   * that one uncovered.
+   */
+  let down: "own" | "stray" | "uncovered" | null = null;
   const heard = new AbortController();
   // On the window: React listens on the document, and would hear a press before what stands there.
   const on = <K extends keyof WindowEventMap>(type: K, hear: (event: WindowEventMap[K]) => void) =>
@@ -76,11 +79,19 @@ function listen(): () => void {
         control !== last!.on &&
         control.closest(SENDS_OUT) !== null &&
         pressedSomething(last!.on));
-    if (stray) down = "stray";
+    if (stray) down = uncovered ? "uncovered" : "stray";
     // A third one still belongs to the first.
     last = stray
       ? { ...last!, at }
       : { at, x, y, on: control ?? target.closest(BACKDROP) ?? target, layer: layerOf(target) };
+    if (uncovered) press.stopImmediatePropagation();
+  });
+  // Some things act as the press goes down and wait for no click: a grid picks the cell, its open record follows, and the
+  // question just put away would come up again. The focus stays where putting the question away left it.
+  on("mousedown", (event) => {
+    if (down !== "uncovered") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   });
   // The finger went on to scroll: nothing was pressed, and the next one is a new press.
   on("pointercancel", () => void (last = down = null));
@@ -89,7 +100,7 @@ function listen(): () => void {
   on("click", (event) => {
     const was = down;
     down = null;
-    if (was === "stray") {
+    if (was === "stray" || was === "uncovered") {
       event.preventDefault();
       event.stopImmediatePropagation();
     }

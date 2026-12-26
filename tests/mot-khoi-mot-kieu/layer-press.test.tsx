@@ -30,11 +30,14 @@ import * as P from "../support/inventory-page";
 import { clockAhead } from "../support/second-press";
 
 const saved = vi.fn();
+/** A cell of a grid, picked as the press goes down (the grid's own habit). */
+const picked = vi.fn();
 let pass: ReturnType<typeof clockAhead>;
 beforeEach(() => {
   P.pageBrowser();
   pass = clockAhead();
   saved.mockReset();
+  picked.mockReset();
 });
 afterEach(() => {
   cleanup();
@@ -116,8 +119,10 @@ const page = (over: React.ReactNode) =>
       <SecondPress />
       {over}
       <button onClick={saved}>Lưu</button>
+      <p onMouseDown={picked}>Ô lưới</p>
     </>,
   );
+const cell = () => screen.getByText("Ô lưới");
 const save = () => screen.getByText("Lưu");
 const inBox = (slot: string, says: string) =>
   [...(P.slot(slot)?.querySelectorAll("button") ?? [])].find((b) => b.textContent === says);
@@ -198,6 +203,18 @@ describe("the second press on what the first one uncovered", () => {
       await pass(OWN_PRESS_MS);
       await pressAt(save());
       expect(saved, "a press of its own is lost").toHaveBeenCalledOnce();
+    });
+    it(`${how}: picks no cell on the way down either; at another place at once it does, and so does a press of its own`, async () => {
+      await closed();
+      await pass(150);
+      await pressAt(cell(), 110, 95);
+      expect(picked, "the second press picked the cell under it").not.toHaveBeenCalled();
+      await pass(50);
+      await pressAt(cell(), 200);
+      expect(picked, "a press at another place is lost").toHaveBeenCalledOnce();
+      await pass(OWN_PRESS_MS);
+      await pressAt(cell());
+      expect(picked, "a press of its own is lost").toHaveBeenCalledTimes(2);
     });
     it(`${how}: a press at once at another place is one of its own`, async () => {
       await closed();

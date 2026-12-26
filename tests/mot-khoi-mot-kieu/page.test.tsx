@@ -3,11 +3,20 @@
 // about what is typed in it — an owner being added or edited, the unit's edit, the call, the draft of a new unit — and
 // a draft whose save answers late moves nothing. The page is drawn by tests/support/inventory-page.tsx; the ways out of
 // the owner part that stay inside the record panel are in owner.test.tsx, the rules of the panel alone in frame.test.tsx.
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { formatMoneyPrecise } from "@/lib/format";
 import type { Listing } from "@/generated/ontology";
@@ -292,6 +301,48 @@ const PLACES: Record<string, { type: () => Promise<void>; over: string; asks: st
     asks: P.word("DiscardDraftQuestion"),
   },
 };
+
+// A cell is picked as the press goes down, and the open record follows the picked row: the double press that put the question
+// away asked again, about a row nobody had chosen.
+describe("the question put away by a double press, over the grid", () => {
+  /** A whole press at one place of the screen, on what stands there now. */
+  const pressAt = async (el: Element | null, x: number) => {
+    expect(el, "what is pressed").not.toBeNull();
+    const at = { clientX: x, clientY: 100, button: 0, detail: 1 };
+    await act(async () => {
+      fireEvent(el!, createEvent.pointerDown(el!, { ...at, pointerType: "mouse" }));
+      fireEvent.mouseDown(el!, at);
+      fireEvent(el!, createEvent.pointerUp(el!, { ...at, pointerType: "mouse" }));
+      fireEvent.mouseUp(el!, at);
+      fireEvent.click(el!, at);
+    });
+    // The question goes, and the grid tells which cell is picked, a frame later.
+    await P.settle();
+    await P.frame();
+    await P.settle();
+    await P.frame();
+  };
+  const otherCell = () =>
+    document.querySelector(`tr[data-row-id="${P.AFTER}"] td[data-col-id="Listing.unitNumber"]`);
+  it.each([
+    ["at the same place: stays away, and the words stay", 100, 0],
+    ["at another place at once: another row is chosen, so it asks", 300, 1],
+  ])("%s", async (_, x, asked) => {
+    render(<SecondPress />);
+    await P.openPage(Page);
+    await P.press(P.slot("record-edit"));
+    await P.typeIn(document.getElementById("record-edit-listPrice"), "7,77");
+    await P.closeRecord();
+    expect(P.questions()).toHaveLength(1);
+    await pressAt(P.slot("record-leave-stay"), 100);
+    expect(P.questions(), "«Ở lại» did not close it").toHaveLength(0);
+    await pressAt(otherCell(), x);
+    expect(P.questions(), "asked about a row nobody chose").toHaveLength(asked);
+    expect((document.getElementById("record-edit-listPrice") as HTMLInputElement).value).toBe(
+      "7,77",
+    );
+  });
+});
 
 describe("places · each that asked before asks for everything now", () => {
   for (const [place, { type, over, asks }] of Object.entries(PLACES)) {
