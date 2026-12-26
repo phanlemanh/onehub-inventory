@@ -672,7 +672,9 @@ describe("asked once more when the service takes the message", () => {
       ["standard_status = 'Hold'", "unit-not-active"],
     ] as const;
     expect(await ask(owner), "the control: the unit as it was at the press").toBeNull();
-    expect(await ask(buyer)).toBe("unit-not-theirs");
+    expect(await ask(buyer), "how a unit stands is told of somebody else's message").toBe(
+      "unit-not-theirs",
+    );
     for (const [set, why] of states) {
       await change(w, set, listing);
       expect(await ask(owner), "the control: the owner of the unit").toBe(why);
