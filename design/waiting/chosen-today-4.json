@@ -1,0 +1,21 @@
+{
+  "id": "chosen-today-4",
+  "kind": "chosen",
+  "item": "chosen:today",
+  "choices": [
+    {
+      "kind": "states",
+      "what": "Lưu một cuộc gọi xong thì danh sách tính lại từ danh sách đang có trên màn; con trỏ chỉ sang căn kế khi phiếu gọi còn mở.",
+      "where": "src/modules/workspace/ui/today-screen.tsx:246",
+      "basis": "AC-11 của NQ-B, dòng 3; sổ quyết định của NQ-B, dòng 101"
+    },
+    {
+      "kind": "rules",
+      "what": "Không viết câu chữ mới nào ở lần đổi này: các câu báo và câu hỏi đều là câu có sẵn, chỉ hiện ở thêm một lúc. Vì vậy không dùng ux-copy; chưa ai soi ảnh, máy này không chạy máy chủ thử.",
+      "where": "src/modules/workspace/ui/today-screen.tsx:246",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "862764ecaa0f122c"
+}

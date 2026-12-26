@@ -5,7 +5,7 @@
 # every case checks the files it runs itself first, so a test that is not written yet is red and never skipped.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export NO_COLOR=1 DB_LANE="${DB_LANE:-zl5}" DB_PORT="${DB_PORT:-5594}"
+export NO_COLOR=1
 R=_acceptance/nhan-chu-nha-tu-hom-nay/rang
 M=src/modules/messaging
 W=src/modules/workspace
@@ -20,7 +20,7 @@ tep() {
     E4) echo "$M/ask-http.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/zalo-khong-gui.test.ts|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien|gui" ;;
     E5) echo "$M/ask.test.ts $W/ask-order.test.ts tests/nhan-chu-nha-moc.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua|dau" ;;
     E6) echo "$M/ask.test.ts $M/ask-store.test.ts tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua nhan-chu-nha-gat-ra nhan-chu-nha-che-khoa|tra-loi" ;;
-    E7) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua|khong-di" ;;
+    E7) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-doc-lai|khong-di" ;;
     E8) echo "|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-khoa giao-guong bang-quyen bang-quyen-api|dung-nguoi" ;;
     E9) echo "tests/nhan-chu-nha-nhat-ky.test.ts|nhan-chu-nha-cua nhan-chu-nha-khoa|noi-bo" ;;
     E10) echo "$M/ui/inbox/next-task.test.tsx tests/nhan-chu-nha-mo-hop-thu.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa nhan-chu-nha-gat-ra ket-ban-api|viec-ke" ;;
@@ -61,6 +61,28 @@ chay() {
   [ "${#pw[@]}" = 0 ] || npx playwright test -c playwright.db.config.ts --project=360 --project=1440 "${pw[@]}" || return 1
 }
 
+# A grading round starts the measures side by side, and two runs of one test file drop each other's scratch database: so there are
+# five Postgres, and the measures of one of them wait for each other. The kernel holds the lock on descriptor 9 while this script or
+# a child of it lives. A database given in the environment is one for all: then they all wait. As in hop-thu-giao-va-quyen (ZL-3).
+postgres_of() {
+  case "$1" in
+    E9 | E10) echo "zl5b 5731" ;;
+    E4 | E8) echo "zl5c 5732" ;;
+    E3 | E5 | E7 | E11) echo "zl5d 5733" ;;
+    # The frames of E11U: whoever looks at them does so while the measures run, and may not wait for one of them.
+    anh | anh-mau) echo "zl5e 5734" ;;
+    *) echo "zl5 5594" ;; # E1 and E2, and E6, which runs after every other one
+  esac
+}
+cho_postgres() {
+  local lane port
+  read -r lane port <<<"$(postgres_of "$1")"
+  export DB_LANE="${DB_LANE:-$lane}" DB_PORT="${DB_PORT:-$port}"
+  mkdir -p .acceptance-runs/nhan-chu-nha-tu-hom-nay
+  exec 9>".acceptance-runs/nhan-chu-nha-tu-hom-nay/csdl-$DB_PORT.lock"
+  python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
+}
+
 danh_sach() {
   local id f all=" $SAMPLE " bad=0
   for id in E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12; do
@@ -76,11 +98,24 @@ danh_sach() {
 # With `trinh-duyet` first: the breaks that only a browser with the service sees (pha.pw.ts).
 pha() { node "$R/pha.mjs" "$@"; }
 
+# Before the hour the tests take: the files are there, the Postgres is free, and every break still fits the code that runs.
+case "${1:-}" in
+  E[1-9] | E1[01])
+    # shellcheck disable=SC2046
+    co_du $(cua "$1")
+    [ "$1" != E11 ] || co_du "$SAMPLE"
+    cho_postgres "$1"
+    pha vua
+    ;;
+  anh | anh-mau) cho_postgres "$1" ;;
+esac
+
 case "${1:-}" in
   E3) chay E3 && pha E3 ;;
+  # The minute of E6 is of a real clock: run it with nothing beside it.
   E1|E2|E4|E5|E6|E7|E9|E10) chay "$1" && pha "$1" && pha trinh-duyet "$1" ;;
   E8) chay E8 && bash db/scripts/cach-ly.sh && pha E8 && pha trinh-duyet E8 ;;
-  E11) co_du "$SAMPLE" && chay E11 && DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E11 ;;
+  E11) chay E11 && DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E11 ;;
   # The log of the owner's trial with the real Zalo, at the commit being graded.
   E12) chay E12 && node "$R/doc-thu-that.mjs" ;;
   danh-sach) danh_sach ;;

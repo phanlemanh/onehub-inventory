@@ -4,13 +4,18 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type ReactElement, type ReactNode } from "react";
 
 import { FormDialog } from "@/components/candidate/form-dialog";
+import { useOpenings, useSends } from "@/components/candidate/late-answer";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { notifyResult } from "@/components/templates/notify";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 import { SAVED_VIEW_NAME_MAX, checkViewName, normalizeViewName } from "../saved-view";
 import type { SaveOutcome } from "./saved-view-api";
 import type { SavedViewCopy } from "./saved-view-copy";
+
+/** What the box writes: the one name of its view. */
+const NAME = "name";
 
 /**
  * The dialog that names a saved view (save, save as new, rename): one field checked by the same rule as the server,
@@ -41,19 +46,27 @@ export function ViewNameDialog({
   /** Names of the person's other views of this screen. */
   taken: readonly string[];
   send: (name: string) => Promise<SaveOutcome>;
-  onDone: (outcome: Extract<SaveOutcome, { ok: true }>) => void;
+  /** `still`: whether the box that sent is the one open; left meanwhile, the person is doing something else by now. */
+  onDone: (outcome: Extract<SaveOutcome, { ok: true }>, still: boolean) => void;
   copy: SavedViewCopy;
 }) {
   const id = useId();
   const router = useRouter();
-  const [name, setName] = useState(initialName);
+  // A rename opened again before the last one is saved starts from that name and is sent after it (row NQ-B); a new view
+  // starts empty, and one new view does not wait for another.
+  const openings = useOpenings();
+  const sends = useSends<string, SaveOutcome>(initialName, { saved: (outcome) => outcome.ok });
+  // Null while nothing is typed: the box follows the name the view has, or the one on its way to it.
+  const [typed, setName] = useState<string | null>(null);
+  const name = typed ?? (initialName === "" ? "" : (sends.of(NAME) ?? initialName));
   const [nameError, setNameError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
 
   function reset() {
-    setName(initialName);
+    openings.turn();
+    setName(null);
     setNameError(undefined);
     setFormError(undefined);
     setBusy(false);
@@ -68,12 +81,30 @@ export function ViewNameDialog({
     setNameError(undefined);
     setFormError(undefined);
     setBusy(true);
-    const outcome = await send(normalizeViewName(name));
-    setBusy(false);
+    const still = openings.sent();
+    const next = normalizeViewName(name);
+    const outcome = await (initialName === ""
+      ? send(next)
+      : sends.send(NAME, next, () => send(next)));
+    if (still()) setBusy(false);
     if (outcome.ok) {
-      onOpenChange(false);
-      reset();
-      onDone(outcome);
+      const here = still();
+      if (here) {
+        onOpenChange(false);
+        reset();
+      }
+      onDone(outcome, here);
+      return;
+    }
+    if (!still()) {
+      // The box was left: said by its name, never in the box open now.
+      const why =
+        outcome.error === "refused"
+          ? FRAME_COPY.refusedAction
+          : outcome.error === "gone" || outcome.error === "failed"
+            ? COPY.failedLater
+            : COPY.nameErrors[outcome.error];
+      notifyResult({ message: `${next}: ${why}` });
       return;
     }
     if (outcome.error === "refused") {
@@ -112,6 +143,7 @@ export function ViewNameDialog({
           id={`${id}-name`}
           autoComplete="off"
           value={name}
+          readOnly={busy}
           maxLength={SAVED_VIEW_NAME_MAX + 10}
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? `${id}-error` : undefined}

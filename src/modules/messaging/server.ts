@@ -56,17 +56,17 @@ export function channelHandlers(): ChannelHandlers {
 }
 
 /** For every door that opens a conversation: one that forgets it would never tell of a unit nobody keeps (row ZL-6). */
-const conversationDeps: ConversationDeps = {
+const conversationDeps = (): ConversationDeps => ({
   door: actionDoor,
   withCompany,
   replies: () => ({ limits: readingLimits(), now: () => new Date() }),
-};
+});
 
 let inbox: InboxHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/inbox, conversations, find and tasks. */
 export function inboxHandlers(): InboxHandlers {
-  inbox ??= createInboxHandlers(conversationDeps);
+  inbox ??= createInboxHandlers(conversationDeps());
   return inbox;
 }
 
@@ -74,7 +74,7 @@ let asks: AskHandlers | undefined;
 
 /** The handlers behind /api/v1/messaging/asks, next-tasks and talks (row ZL-5). */
 export function askHandlers(): AskHandlers {
-  asks ??= createAskHandlers(conversationDeps);
+  asks ??= createAskHandlers(conversationDeps());
   return asks;
 }
 

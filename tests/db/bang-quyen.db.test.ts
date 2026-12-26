@@ -2635,10 +2635,11 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus its five of migration 075 (messaging_assign, messaging_here, conversation_assignees, conversation_people,
     // conversation_units): fifty-two; plus app.conversations_of_removed_contacts (migration 074, the same row rules): fifty-three;
     // plus its four of migration 076 (messaging_claim, messaging_call_card, messaging_confirm, conversation_lock): fifty-seven;
-    // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078): fifty-eight;
-    // plus row ZL-6's app.owner_has_unit_elsewhere (privileged, REVIEWED_DEFINERS; migration 085): fifty-nine; plus its
-    // app.reply_names_to_hide (privileged, REVIEWED_DEFINERS; a later file 085): sixty.
-    expect(r.scanned).toBe(60);
+    // plus row ZL-5's app.messaging_may_send (privileged, REVIEWED_DEFINERS; migration 078) and app.messaging_stored
+    // (privileged, REVIEWED_DEFINERS; migration 079): fifty-nine;
+    // plus row ZL-6's app.owner_has_unit_elsewhere (privileged, REVIEWED_DEFINERS; migration 085): sixty; plus its
+    // app.reply_names_to_hide (privileged, REVIEWED_DEFINERS; a later file 085): sixty-one.
+    expect(r.scanned).toBe(61);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2905,6 +2906,9 @@ const REVIEWED_DEFINERS = [
   // Row ZL-5 (migration 079): who may write first to an owner who is a friend.
   // The owner's word of 2026-12-25, 20:47 (nhan-chu-nha-tu-hom-nay#d-20261225T160628Z-58).
   "app.messaging_may_go_first",
+  // And whether one's own press of send was stored, asked by its id when the answer was lost: ids only, and it changes nothing.
+  // The owner's word of 2026-12-26, 18:22 (nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150).
+  "app.messaging_stored",
   // Row ZL-6 (migration 085): has this owner a unit the caller does not keep, yes or no — the owner said yes to it at
   // Gate 1.5 (_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42).
   "app.owner_has_unit_elsewhere",

@@ -32,7 +32,7 @@ const run = spawnSync(
     env: {
       ...process.env,
       DB_LANE: process.env.DB_LANE ?? "zl5",
-      DB_PORT: process.env.DB_PORT ?? "5602",
+      DB_PORT: process.env.DB_PORT ?? "5594",
       ZALO_RANG: "thu-that.pw.ts",
       // The trial writes into the record on purpose (tests/e2e-db/canh-ho-so.ts); a rehearsal does not.
       ...(rehearsal ? { ZALO_DIEN_LAI: "1" } : { ZALO_THU_CHUP: "1" }),

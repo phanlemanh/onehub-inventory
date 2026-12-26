@@ -10,7 +10,7 @@ import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
 import { label } from "../../src/modules/company-config";
-import { dungYen } from "../e2e/dung-yen";
+import { dungYen, pressAnswer } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -118,7 +118,7 @@ async function openErase(page: Page, name: string): Promise<void> {
 }
 async function confirmErase(page: Page, on: string): Promise<void> {
   await box(page).getByLabel(ASKED_ON, { exact: true }).fill(on);
-  await box(page).getByRole("button", { name: ERASE }).click();
+  await pressAnswer(box(page).getByRole("button", { name: ERASE }));
 }
 async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   await dungYen(page);
@@ -141,7 +141,7 @@ test("D is erased from the list: the next box is E's, named as in use; E erased 
   await expect(box(page)).toContainText(SAID.still(NAME.E));
   await shot(page, info, "dan-sang");
   expect(await marked(w)).toEqual([w.id.E]);
-  await box(page).getByRole("button", { name: ERASE }).click();
+  await pressAnswer(box(page).getByRole("button", { name: ERASE }));
   await expect(notice(page, SAID.done)).toHaveCount(1);
   await expect(box(page)).toHaveCount(0);
   expect(await marked(w)).toEqual([]);

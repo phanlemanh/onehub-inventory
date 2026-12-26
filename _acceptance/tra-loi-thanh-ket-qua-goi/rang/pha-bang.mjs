@@ -1097,10 +1097,16 @@ export const BREAKS = [
   },
   {
     of: "E11",
-    name: "the answer takes what was written while it was saved",
-    edits: [[`${UI}/reply-feed.ts`, "this.words?.taken();", "this.words ?? undefined;"]],
+    name: "a result is changed after it was sent",
+    edits: [
+      [
+        "src/modules/listings/ui/record-parts/call-result.tsx",
+        "              if (busy) return;\n              setPriceText(e.target.value);",
+        "              setPriceText(e.target.value);",
+      ],
+    ],
     check: [unit("khoi.test.tsx"), "written on while it is saved"],
-    want: "a late answer took what was written since",
+    want: "changed after it was sent",
   },
   {
     of: "E11",

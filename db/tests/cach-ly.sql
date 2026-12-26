@@ -963,6 +963,10 @@ insert into ham_cho_phep values
   -- 078_tin_hoi_ve_can.sql (hàng ZL-5): what a press of send would be refused for right now. Company and person from the session.
   -- By name in the plan the owner approved at Gate 1.5; case 52e.
   ('app.messaging_may_send', 'quy_hang_messaging', 'nhan-chu-nha-tu-hom-nay#d-20261224T142617Z-49'),
+  -- 079_lan_bam_mat_cau_tra_loi.sql (hàng ZL-5): whether a press of send whose answer was lost was stored. Only a press of the person of
+  -- the session, in the company of the session; ids only, no word of a message, and it changes nothing. The owner's word of 2026-12-26,
+  -- 18:22. tests/db/nhan-chu-nha-doc-lai.db.test.ts and nhan-chu-nha-cua.db.test.ts hold it.
+  ('app.messaging_stored', 'quy_hang_messaging', 'nhan-chu-nha-tu-hom-nay#d-20261226T112257Z-150'),
   -- 085_tra_loi_thanh_ket_qua_goi.sql (hàng ZL-6): has an owner of a unit the caller keeps another unit the caller does not
   -- keep, yes or no; the owner said yes to it at Gate 1.5 (2026-12-25). The case goi-y-tra-loi-theo-san holds it.
   ('app.owner_has_unit_elsewhere', 'quy_hang_identity', 'tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42'),

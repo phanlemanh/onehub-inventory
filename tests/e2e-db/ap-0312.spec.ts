@@ -35,6 +35,7 @@ import { suaTrang } from "../e2e/sua-trang";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { sampleCodeOf } from "./ma-can-mau";
 import { toggleGrouping } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 const DB_PORT = process.env["DB_PORT"] ?? "5563";
@@ -148,7 +149,7 @@ test("bo thay doi: the add label dialog asks before it loses typed words", async
 
   await page.mouse.click(4, 4);
   await expect(ask, "a press outside asks again").toBeVisible();
-  await ask.getByRole("button", { name: label("DiscardChanges") }).click();
+  await pressAnswer(ask.getByRole("button", { name: label("DiscardChanges") }));
   await expect(ask).toBeHidden();
   await expect(form).toBeHidden();
   expect(await liveLabels(company), "nothing written").toBe(before);
@@ -250,8 +251,7 @@ test("tieu diem sau go: focus after a label is retired and the list reads again"
 /**
  * Hand-written from Gate 1 Hỏi-1 and the permission table (ontology/actions.yaml): every role opens Hôm nay and Bảng
  * hàng, then the account. The company's admin screens and the import screen stay in the sheet. Row 16a (Hỏi-3): Đã gửi
- * left the menu for every role until row ZL-8 brings sends back; its address still opens. Hộp thư: whoever may see
- * conversations, so everybody but the buyer agent since row ZL-3.
+ * left the menu for every role until row ZL-8 brings sends back; its address still opens. Hộp thư: not the buyer agent.
  */
 const BAR_OF: Record<Role, string[]> = {
   ListAgent: ["Hôm nay", "Bảng hàng", "Hộp thư", LOGIN_COPY.account],

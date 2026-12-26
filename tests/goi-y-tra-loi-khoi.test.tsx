@@ -977,16 +977,17 @@ describe("what was written in the panel, when the conversation closes or moves u
     ]);
   });
 
-  it("written on while it is saved: the answer takes only what was sent", async () => {
+  // Since row NQ-B nothing of a call changes once it is sent; what is written in a panel opened anew is the case above.
+  it("written on while it is saved: what was sent stands there, and nothing is left once it is recorded", async () => {
     let come = (_: Pressed) => {};
     records = new Promise<Pressed>((done) => (come = done));
     await write();
     await save();
+    const sent = priceBox().value;
     fireEvent.change(priceBox(), { target: { value: "3,9 tỷ" } });
+    expect(priceBox().value, "changed after it was sent").toBe(sent);
     await act(async () => come({ recorded: line({ outcome: "PriceLowered", price: 4.15 * TY }) }));
-    expect(left(), "a late answer took what was written since").toEqual([
-      ["result-price", "3,9 tỷ", false],
-    ]);
+    expect(left(), "asks to copy what was recorded").toEqual([]);
   });
 
   it("the browser is asked to remember nothing of it", async () => {

@@ -18,7 +18,7 @@ import {
   type FeeProblem,
   type FeeScheduleVersion,
 } from "./fee-schedule";
-import type { FeeItemView, FeeScheduleView } from "./fee-types";
+import { feeVersionSeen, type FeeItemView, type FeeScheduleView } from "./fee-types";
 import type { RunAs } from "./store";
 
 export type { FeeItemSource, FeeItemView, FeeScheduleView } from "./fee-types";
@@ -55,13 +55,11 @@ function defaultName(code: string): string {
   return "";
 }
 
+const LIVE_ROWS = `select id::text, code, kind, name, rate_bp, included, removed, position, changed_by_name, changed_at
+       from company_fee_items where retired_at is null order by position, id`;
+
 async function liveRows(client: DbClient): Promise<Row[]> {
-  const r = await rowsOf<Row>(
-    client,
-    `select id::text, code, kind, name, rate_bp, included, removed, position, changed_by_name, changed_at
-       from company_fee_items where retired_at is null order by position, id`,
-  );
-  return r.rows;
+  return (await rowsOf<Row>(client, LIVE_ROWS)).rows;
 }
 
 /** The schedule from the live rows: law items first, then own items in their order; removed items are left out. */
@@ -140,19 +138,44 @@ interface VersionRow {
   changed_by_name: string | null;
 }
 
+const VERSIONS = `select id::text, valid_from, items, changed_by_name from company_fee_schedule_versions
+      order by valid_from desc nulls last, id desc`;
+
+const versionView = (v: VersionRow): FeeScheduleVersion => ({
+  id: Number(v.id),
+  validFrom: v.valid_from ? v.valid_from.toISOString() : null,
+  items: v.items,
+  changedByName: v.changed_by_name,
+});
+
 /** The company's versions, newest first: dated ones by start, then the «from before» one. */
 async function versionsOf(client: DbClient): Promise<FeeScheduleVersion[]> {
-  const r = await rowsOf<VersionRow>(
+  return (await rowsOf<VersionRow>(client, VERSIONS)).rows.map(versionView);
+}
+
+/** A row that came inside a JSON answer: its moments are text there. */
+type InJson<T> = {
+  [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K];
+};
+
+/**
+ * The items in force and the versions, read by ONE statement. Two statements would each see what is saved at their own
+ * moment: a save between them would hand out the old items with the new version, and the next save from that screen
+ * would pass the check and drop what the save in between added.
+ */
+async function scheduleNow(client: DbClient): Promise<FeeScheduleView> {
+  const { rows } = await rowsOf<{ live: InJson<Row>[]; versions: InJson<VersionRow>[] }>(
     client,
-    `select id::text, valid_from, items, changed_by_name from company_fee_schedule_versions
-      order by valid_from desc nulls last, id desc`,
+    `select coalesce((select json_agg(l) from (${LIVE_ROWS}) l), '[]'::json) as live,
+            coalesce((select json_agg(v) from (${VERSIONS}) v), '[]'::json) as versions`,
   );
-  return r.rows.map((v) => ({
-    id: Number(v.id),
-    validFrom: v.valid_from ? v.valid_from.toISOString() : null,
-    items: v.items,
-    changedByName: v.changed_by_name,
-  }));
+  const now = rows[0]!;
+  return {
+    items: viewOf(now.live.map((r) => ({ ...r, changed_at: new Date(r.changed_at) }))),
+    versions: now.versions.map((v) =>
+      versionView({ ...v, valid_from: v.valid_from === null ? null : new Date(v.valid_from) }),
+    ),
+  };
 }
 
 async function addVersion(
@@ -175,14 +198,35 @@ export async function readFeeItems(run: RunAs): Promise<FeeItemView[]> {
 
 /** The fee schedule of the company of the session: defaults for every item it has not changed, and its versions. */
 export async function readFeeSchedule(run: RunAs): Promise<FeeScheduleView> {
-  return run(async (client) => ({
-    items: viewOf(await liveRows(client)),
-    versions: await versionsOf(client),
-  }));
+  return run(scheduleNow);
 }
 
+/** Saved, refused for what is wrong in it, or refused because the schedule changed since the person read it. */
 export type FeeSaveResult =
-  { ok: true; schedule: FeeScheduleView } | { ok: false; problems: FeeProblem[] };
+  | { ok: true; schedule: FeeScheduleView }
+  | { ok: false; problems: FeeProblem[] }
+  | { ok: false; changed: FeeScheduleView };
+
+/**
+ * Whether a draft asks for exactly the items in force: the same request sent again after its answer was lost. An item
+ * without a code is matched by its name, rate and switch, each item in force at most once.
+ */
+function draftIsCurrent(draft: readonly FeeItemDraft[], current: readonly FeeItemView[]): boolean {
+  if (draft.length !== current.length) return false;
+  const left = new Set(current);
+  return draft.every((d) => {
+    const same = [...left].find(
+      (i) =>
+        (d.code === undefined ? i.kind === "Own" : d.code === i.code) &&
+        (d.name === undefined
+          ? d.code !== undefined
+          : i.kind === "Own" && d.name.trim() === i.name) &&
+        d.rateBasisPoints === i.rateBasisPoints &&
+        d.included === i.included,
+    );
+    return same !== undefined && left.delete(same);
+  });
+}
 
 interface Desired {
   code: string;
@@ -198,11 +242,15 @@ interface Desired {
  * Saves a whole schedule in one transaction as `userId`: only items whose value differs from what is in use get a new
  * row (with who and when); an item back at its default retires its row; an own item left out of the draft is removed.
  * The draft is checked with the same rules as the screen; nothing is written when one item is wrong.
+ * `seenVersion` is the version the draft was made from (feeVersionSeen). When another one is in force the save is refused
+ * with the schedule in force, before the items are checked: an item the other person took out is their change, not a
+ * mistake of this one. A draft that asks for what is already in force is done, whatever version it was made from.
  */
 export async function saveFeeSchedule(
   run: RunAs,
   userId: string,
   draft: readonly FeeItemDraft[],
+  seenVersion: number | null,
 ): Promise<FeeSaveResult> {
   return run(async (client) => {
     await client.query(
@@ -210,7 +258,19 @@ export async function saveFeeSchedule(
     );
     const rows = await liveRows(client);
     const current = viewOf(rows);
-    const known = new Set(current.filter((i) => i.kind === "Own").map((i) => i.code));
+    const versions = await versionsOf(client);
+    if (feeVersionSeen({ versions }) !== seenVersion) {
+      const schedule = { items: current, versions };
+      return draftIsCurrent(draft, current)
+        ? { ok: true, schedule }
+        : { ok: false, changed: schedule };
+    }
+    // The default own item keeps its code after it was taken out: it may come back as itself, and what works out a net
+    // to seller knows it by that code alone.
+    const known = new Set([
+      DEFAULT_OWN_ITEM.code,
+      ...current.filter((i) => i.kind === "Own").map((i) => i.code),
+    ]);
     const names = new Map(current.map((i) => [i.code, i.name]));
     const problems = checkFeeDraft(draft, known, (code) => names.get(code) ?? defaultName(code));
     if (problems.length > 0) return { ok: false, problems };
@@ -340,7 +400,6 @@ export async function saveFeeSchedule(
     // prices set before it keep their net to seller (feeVersionAt reads a moment before every version as the oldest one).
     const after = await liveRows(client);
     const newItems = scheduleOf(after);
-    const versions = await versionsOf(client);
     const latest = versions[0];
     if (latest === undefined) {
       const priorItems = scheduleOf(rows);
