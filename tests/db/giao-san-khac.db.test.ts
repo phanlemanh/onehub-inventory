@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import { openDoors, type Said } from "./giao-cua-world";
-import { assign, saveAs, stranger } from "./giao-world";
+import { assign, saveAs, stranger, without } from "./giao-world";
 import {
   accountOf,
   as,
@@ -303,6 +303,46 @@ describe("tung ham", () => {
       "refused",
     ],
   };
+
+  it("who still reads a conversation: the lead of the other company hears of nobody, not even of their own people", async () => {
+    // Only the messaging role may ask it, so it is asked as that role, in the session of whoever leads the team in B.
+    const heard = async (conversation: string) => {
+      await w.db.owner.query("begin");
+      try {
+        await w.db.owner.query(
+          "select set_config('app.user_id', $1, true), set_config('app.company_id', $2, true)",
+          [w.id.Y, w.B],
+        );
+        await w.db.owner.query("set local role quy_hang_messaging");
+        const { rows: said } = await w.db.owner.query<{ id: string }>(
+          "select id from app.messaging_who_may_read($1, $2) r (id)",
+          [conversation, [w.id.Y, w.id.X, w.id.TL, w.id.LA]],
+        );
+        return said.map(({ id }) => id).sort();
+      } finally {
+        await w.db.owner.query("rollback");
+      }
+    };
+    expect(await heard(ids.conversation)).toEqual([]);
+    const body = async () =>
+      (
+        await one<{ d: string }>(
+          w,
+          "select pg_get_functiondef('app.messaging_who_may_read(uuid, uuid[])'::regprocedure) as d",
+        )
+      ).d;
+    const whole = await body();
+    await without(
+      w,
+      "app.messaging_who_may_read(uuid, uuid[])",
+      " and v.company_id = app.current_company_id()",
+    );
+    try {
+      expect(await heard(ids.conversation), "the measure sees it").toEqual([w.id.Y, w.id.X].sort());
+    } finally {
+      await w.db.owner.query(whole);
+    }
+  });
 
   it("every function the API role may call has a case", () => {
     expect(Object.keys(CALLS).sort()).toEqual([...OPEN_FUNCTIONS].sort());

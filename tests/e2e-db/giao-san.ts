@@ -137,9 +137,9 @@ export async function buyer(w: Inbox, name: string, phone: string): Promise<stri
   );
   return row!.id;
 }
-/** Somebody whose profile shows no number. Zalo tells their name to whoever looks them up. */
-export function hidden(w: Inbox, user: string, phone: string) {
-  w.zalo.addPerson({ user, phone, name: `[Tên] chuoi-ten-zalo-${user}` });
+/** Somebody whose profile shows no number. Zalo tells their name, and the picture they have, to whoever looks them up. */
+export function hidden(w: Inbox, user: string, phone: string, avatarUrl?: string) {
+  w.zalo.addPerson({ user, phone, name: `[Tên] chuoi-ten-zalo-${user}`, avatarUrl });
   return { user, phone };
 }
 
@@ -186,6 +186,9 @@ export async function listOf(page: Page): Promise<string[]> {
   expect(status, text).toBe(200);
   return (body["conversations"] as { id: string }[]).map(({ id }) => id).sort();
 }
+
+/** What was said without the spaces and dots a number may be written with: a number cut in groups is a number all the same. */
+export const bare = (text: string) => text.replace(/[\s.\u00a0-]/g, "");
 
 // The screen
 

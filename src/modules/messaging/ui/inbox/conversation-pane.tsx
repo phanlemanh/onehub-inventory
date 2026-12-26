@@ -78,6 +78,7 @@ export type TalkActions = {
 
 /** Mounted once per conversation: its `key` is the conversation. */
 export function ConversationPane({
+  me,
   view,
   inbox,
   now,
@@ -87,6 +88,7 @@ export function ConversationPane({
   unitsOpen,
   onUnits,
 }: {
+  me: string;
   view: ConversationView;
   inbox: InboxView | null;
   now: Date;
@@ -143,7 +145,7 @@ export function ConversationPane({
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
       {view.sender ? (
-        <SenderStrip view={view} inbox={inbox} actions={actions} lookups={lookups} />
+        <SenderStrip me={me} view={view} inbox={inbox} actions={actions} lookups={lookups} />
       ) : kept ? null : (
         <div className="border-b px-3 py-2">
           <Notice icon={UserXIcon}>{ASSIGN_COPY.noKeeper}</Notice>
@@ -330,8 +332,6 @@ function Foot({
   const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
   const search = lookups.of(lock ? view.id : (view.contactId ?? view.id));
   const offered = findable && !noFind && phones > 0;
-  const find = () =>
-    lock || !view.contactId ? lookups.lookUpHere(view.id) : lookups.lookUp(view.contactId, phones);
   /** The person's own words are the last ones: show them. */
   const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
     const end = await act(text);
@@ -345,7 +345,14 @@ function Foot({
           icon={UnplugIcon}
           action={
             offered ? (
-              <FindButton search={search} onFind={() => void find()} />
+              <FindButton
+                search={search}
+                onFind={() =>
+                  void (lock || !view.contactId
+                    ? lookups.lookUpHere(view.id)
+                    : lookups.lookUp(view.contactId, phones))
+                }
+              />
             ) : lock?.call === "mine" ? (
               <Unlock
                 conversationId={view.id}

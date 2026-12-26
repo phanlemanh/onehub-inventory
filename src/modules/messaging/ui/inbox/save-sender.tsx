@@ -36,6 +36,8 @@ type Typed = { fullName: string; phone: string; kind: string | null };
 type Saved = { saved: true } | Known;
 type Props = {
   conversationId: string;
+  /** Whoever presses has the conversation; for the right of a list agent, reading it is not enough. */
+  mine: boolean;
   ask: Ask;
   /** Reads the conversation again: it was saved, or nobody is signed in any more. */
   onSaved: () => void;
@@ -86,7 +88,7 @@ export const SaveSender = ({
   /** They gave a number already, and it is the one they are saved with. */
   hasNumber?: boolean;
 }) => (
-  <PermittedAction action="saveSenderAsContact">
+  <PermittedAction action="saveSenderAsContact" mine={props.mine}>
     <TouchTarget phoneOnly>
       <SenderDialog
         {...props}
@@ -108,7 +110,7 @@ export const SaveSender = ({
 );
 
 export const CorrectNumber = (props: Props) => (
-  <PermittedAction action="saveSenderAsContact">
+  <PermittedAction action="saveSenderAsContact" mine={props.mine}>
     <TouchTarget phoneOnly>
       <SenderDialog
         {...props}
@@ -130,7 +132,7 @@ function SenderDialog({
   asks: asksNow,
   send,
   done,
-}: Omit<Props, "ask"> & {
+}: Omit<Props, "ask" | "mine"> & {
   title: string;
   why: string;
   asks: readonly Asked[];

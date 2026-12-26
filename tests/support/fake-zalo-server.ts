@@ -31,7 +31,8 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   const sessions = new Map<string, string>();
   const people: FakePerson[] = [];
   const calls: FakeCall[] = [];
-  const answered: { own: string; how: FakeAnswer; at: number }[] = [];
+  /** `said`: what an accepted call was told, whatever the client keeps of it. */
+  const answered: { own: string; how: FakeAnswer; at: number; said?: object }[] = [];
   const answers: FakeAnswer[] = [];
   const recent: { to?: string }[] = [];
   let asked = 0;
@@ -102,12 +103,15 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       const call = JSON.parse(body) as FakeCall;
       calls.push(call);
       const how = answers.shift() ?? "accept";
-      answered.push({ own: ownOf(request) ?? "", how, at: Date.now() });
+      const answer: (typeof answered)[number] = { own: ownOf(request) ?? "", how, at: Date.now() };
+      answered.push(answer);
       if (how === "silence") return;
       if (how === "broken") return void response.writeHead(500).end();
       if (how === "unreadable") return void response.end("<html>");
       if (how !== "accept") return void response.writeHead(409).end(JSON.stringify(how));
-      return void response.end(JSON.stringify(answerTo(call)));
+      // Copied: whoever asked to be a friend changes afterwards.
+      answer.said = structuredClone(answerTo(call));
+      return void response.end(JSON.stringify(answer.said));
     }
     if (url.pathname === "/listen") {
       tried++;

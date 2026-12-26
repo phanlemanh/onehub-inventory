@@ -139,6 +139,7 @@ function Inbox({ me }: { me: string }) {
               {conversation ? (
                 <ConversationPane
                   key={conversation.id}
+                  me={me}
                   view={conversation}
                   inbox={inbox}
                   now={now}

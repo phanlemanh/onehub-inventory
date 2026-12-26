@@ -29,6 +29,10 @@ const RACE = db("giao-xoa-dua");
 const CALLFIRST = db("giao-phai-goi");
 const OLDLINE = db("giao-dong-da-don");
 const STATES = db("giao-su-kien");
+const ANSWERED = db("giao-cua-tra-loi");
+const SURE = db("giao-so-chac");
+const RULE = "tests/giao-luat-khoa.test.ts";
+const KHOA = "_acceptance/hop-thu-giao-va-quyen/rang/khoa";
 const UNTOLD = "the owner holds their messages, and nobody is told";
 
 const RIGHT_OF_TASK = "app.messaging_task_action(t.kind), e.conversation_id)";
@@ -84,6 +88,13 @@ export const BREAKS = [
       ],
     ],
     check: ["src/modules/messaging/places.test.ts", "owner without a unit any more"],
+  },
+  {
+    of: "E2",
+    name: "an admin who is a list agent too saves out of a conversation that is not theirs",
+    want: "keeps them as a contact",
+    edits: [["src/modules/messaging/ui/inbox/sender-strip.tsx", "mine: view.inCharge.some((person) => person.userId === me),", "mine: true,"]],
+    check: ["src/modules/messaging/ui/inbox/assign-screen.test.tsx", "ListAgent,CompanyAdmin, as h: the buttons over somebody unknown"],
   },
   {
     of: "E2",
@@ -191,16 +202,43 @@ export const BREAKS = [
   },
   {
     of: "E2",
-    name: "a colleague who does not look after it may save who wrote",
-    want: "saved by somebody who may not",
+    name: "an admin may save who wrote",
+    want: "saved by somebody who may not: the admin",
     edits: [
       [
         M6,
         "  ('saveSenderAsContact', 'ListAgent', 'own'),",
-        "  ('saveSenderAsContact', 'ListAgent', 'company'),\n  ('saveSenderAsContact', 'CompanyAdmin', 'company'),",
+        "  ('saveSenderAsContact', 'ListAgent', 'own'),\n  ('saveSenderAsContact', 'CompanyAdmin', 'company'),",
       ],
     ],
     check: [DOORS, "is not for the admin, nor for a colleague who does not look after it"],
+  },
+  {
+    of: "E2",
+    name: "a colleague who does not look after it may save who wrote",
+    want: "saved by somebody who may not: a colleague",
+    edits: [[M6, "  ('saveSenderAsContact', 'ListAgent', 'own'),", "  ('saveSenderAsContact', 'ListAgent', 'company'),"]],
+    check: [DOORS, "refused, and not told whose the number is"],
+  },
+  {
+    of: "E2",
+    name: "whoever may not save is told whose the number is",
+    want: "told whose the number is",
+    edits: [
+      [
+        "src/modules/messaging/sender-store.ts",
+        "    const kept = await claim(client, conversationId, phone);\n    return kept",
+        '    const kept = talk.claimed ? "saved" : await claim(client, conversationId, phone);\n    return kept',
+      ],
+    ],
+    check: [DOORS, "refused, and not told whose the number is"],
+  },
+  {
+    of: "E5",
+    name: "a merge asks only which turn came last",
+    want: "the one who works here lost it to one who does not",
+    edits: [[fn("messaging_one_assignment"), "exists (select from app.messaging_who_may_read(v.id, array[v.assigned_to])) desc, ", ""]],
+    check: [db("giao-mat-nguoi"), "gop hai lien he: E works, F was removed"],
   },
   {
     of: "E2",
@@ -270,6 +308,13 @@ export const BREAKS = [
     want: "locked because nobody is signed in",
     edits: [[fn("messaging_numbers"), "where n.contact_id = p_contact and n.company_id = p_company;", "where n.contact_id = p_contact and n.company_id = app.current_company_id();"]],
     check: [FOUR, "the service stores a message"],
+  },
+  {
+    of: "E10",
+    name: "a door that fails writes down all it was handed",
+    want: "chuoi- in the log",
+    edits: [["src/modules/messaging/inbox-http.ts", "call failed:`, errorCode(err));", "call failed:`, err);"]],
+    check: [ANSWERED, "a door that fails writes a code"],
   },
   {
     of: "E10",
@@ -406,6 +451,13 @@ export const BREAKS = [
   },
   {
     of: "E4",
+    name: "a mouse lying still takes the light from the arrow keys once the wheel was turned",
+    want: "the mouse took the light from the keys",
+    edits: [[BOX, "            rolled.current = false;\n            if (event.key", "            if (event.key"]],
+    check: [BOX_TEST, "the wheel, then the arrow keys"],
+  },
+  {
+    of: "E4",
     name: "Enter gives to a name out of sight",
     want: "given to a name nobody sees",
     edits: [[BOX, "return middle >= top && middle <= bottom;", "return true;"]],
@@ -489,6 +541,26 @@ export const BREAKS = [
   },
   {
     of: "E6",
+    name: "the banner counts a stranger who was saved",
+    want: "banner stays on for a handled stranger",
+    edits: [[fn("messaging_state"), "          and v.contact_id is null and v.saved_contact is null\n", "          and v.contact_id is null\n"]],
+    check: [WHO, "says there is somebody unknown"],
+  },
+  {
+    of: "E6",
+    name: "one stranger who was given turns the banner off for the others",
+    want: "banner off while a stranger waits: another one was given",
+    edits: [
+      [
+        fn("messaging_state"),
+        "'held', v_state = 'connected' and exists (",
+        "'held', v_state = 'connected' and not exists (select from public.conversations x where x.company_id = v_company and x.contact_id is null and x.saved_contact is null and x.id in (select g.id from app.conversations_in_charge() g (id))) and exists (",
+      ],
+    ],
+    check: [WHO, "says there is somebody unknown"],
+  },
+  {
+    of: "E6",
     name: "one handled stranger turns the banner off for the others",
     want: "banner off while a stranger waits",
     edits: [
@@ -519,6 +591,15 @@ export const BREAKS = [
       "gave an owner's number, found at a contact without a unit",
       [fn("messaging_judge"), "or (cardinality(v_owners) > 0 and cardinality(app.messaging_asked_sides(v_talk.company_id, v_here)) = 0);", "or false;"],
     ],
+    ...[
+      ["never saved", "never saved, their number in a contact typed by hand"],
+      ["wrote only after the merge", "they write only after the merge"],
+    ].map(([who, story]) => [
+      `a merge leaves no mark on whoever is found after it: ${who}`,
+      "found after the merge without its mark",
+      story,
+      [fn("messaging_sides"), "and c.company_id = p_company\n     where c.removed_at <= p_at", "and c.company_id = p_company\n     where false"],
+    ]),
     [
       "a number typed after they wrote proves nothing, merged or not",
       "plain number change got the merge lock",
@@ -636,6 +717,43 @@ export const BREAKS = [
     ],
     check: [DAYS, "a contact is tied to a lookup only once"],
   },
+  // The rule itself: what the database is measured against has to notice both of these by its own walk.
+  {
+    of: "E7",
+    name: "the rule asks for one side of a merge and not for each",
+    want: "an event opened a locked conversation (claimed-two, merge)",
+    edits: [[`${KHOA}/luat.mjs`, "return asked.length && !off.every", "return false && asked.length && !off.every"]],
+    check: [RULE, "holds after every order of two events, from: X is proven at their own contact"],
+  },
+  {
+    of: "E7",
+    name: "the unit goes with whichever contact was kept",
+    want: "keeping the other contact gives another answer",
+    edits: [[`${KHOA}/viec.mjs`, 's.wrong === "the unit takes the side of the contact that was kept" ? c :', "true ? c :"]],
+    check: [RULE, "holds after every order of two events, from: X is locked after a merge"],
+  },
+  // The same at the screens: the message says at which one, by which number and in which order.
+  {
+    of: "E7",
+    name: "a number typed after they wrote proves nothing, pressed at a record",
+    want: "plain number change got the merge lock: the unit",
+    edits: [[fn("messaging_proven_sides"), "       and ((p_talk).left_merge_at is null or", "       and n.entered_at < (p_talk).started_at and ((p_talk).left_merge_at is null or"]],
+    check: [AFTER, "only the number changed, pressed at the unit"],
+  },
+  {
+    of: "E7",
+    name: "a lookup lifts the merge lock, pressed at a record",
+    want: "lookup lifted the merge lock: the contact",
+    edits: [[fn("messaging_is_proven"), "case when cardinality(a.sides) > 0 then a.sides <@ p.sides else cardinality(p.sides) > 0 end", "exists (select from public.number_lookups f where f.conversation_id = (p_talk).id)"]],
+    check: [AFTER, "merged, by the number that came along, pressed at the contact"],
+  },
+  ...["merged, then a new account", "a new account, then merged"].map((order) => ({
+    of: "E7",
+    name: `a number typed after the merge opens on the new account: ${order}`,
+    want: `account change lifted the merge lock: ${order}, a number added after the merge, the unit`,
+    edits: [[fn("messaging_proven_sides"), COVERS, "true"]],
+    check: [AFTER, `${order}: by a number added after the merge, pressed at the unit`],
+  })),
   {
     of: "E7",
     name: "a lookup lifts the merge lock",
@@ -763,6 +881,13 @@ export const BREAKS = [
     want: "a name given to X",
     edits: [[fn("messaging_here"), "     or not app.messaging_still_allowed(v_company, v_user, null, 'viewConversations', p_conversation)\n", ""]],
     check: [GIVE, "somebody who may not read the conversation"],
+  },
+  {
+    of: "E8",
+    name: "whoever has lost the right is still named",
+    want: "named after the conversation was taken back",
+    edits: [[fn("messaging_here"), "from app.messaging_who_may_read(p_conversation, v_beside) r (id)", "from unnest(v_beside) r (id)"]],
+    check: [GIVE, "whoever may no longer read it is not named"],
   },
   {
     of: "E9",
@@ -985,6 +1110,20 @@ export const BREAKS = [
     want: "late message left the unlock standing",
     edits: [[fn("messaging_call_counts"), "       and n.entered_at < app.messaging_start_of(v.id) and (n.stands or p_leaving)", "       and (n.stands or p_leaving)"]],
     check: [CALL, "a message of long ago comes in"],
+  },
+  {
+    of: "E13",
+    name: "a lookup after the late message opens it again",
+    want: "late message left the unlock standing",
+    edits: [[fn("messaging_judge"), "elsif not v_late and not v_claiming", "elsif not v_claiming"]],
+    check: [LIFE, "and looked up once more after it: still locked"],
+  },
+  {
+    of: "E13",
+    name: "a number typed again counts from nowhere",
+    want: "unlocked without an old number: the owner's old number was taken off",
+    edits: [[fn("messaging_sure_numbers"), OLDER, "n.stands"]],
+    check: [SURE, "the owner's old number was taken off and typed again"],
   },
   {
     of: "E13",

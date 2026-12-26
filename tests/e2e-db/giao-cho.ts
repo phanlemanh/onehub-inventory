@@ -71,6 +71,8 @@ scene("E1 · mỗi vai đúng những chỗ của mình", 300_000, async (page, 
         .getByRole("navigation", { name: "Hộp thư" })
         .getByRole("link", { name, exact: true });
       await expect(link, `${who} ${name}`).toHaveAttribute("href", address);
+      // Nor is there one that only the eye sees.
+      expect((await link.textContent())!.trim(), `${who} ${name}: a count`).toBe(name);
       await theirs.goto(address);
       await inboxReady(theirs);
       const stands = wants[name as keyof typeof wants];

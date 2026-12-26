@@ -657,6 +657,8 @@ describe("vai cua dich vu", () => {
       // From 076 on it answers in the session of the person asked about only; at the grant the question is about the task.
       "app.messaging_still_allowed(uuid,uuid,uuid,text,uuid,text)",
       "app.messaging_task_still_stands(uuid)",
+      // Row ZL-3 (a second file 077): which of these people still read this conversation, asked by somebody who reads it.
+      "app.messaging_who_may_read(uuid,uuid[])",
       "identity.session_user_id()",
     ]);
   });

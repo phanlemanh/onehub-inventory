@@ -2641,6 +2641,8 @@ const REVIEWED_DEFINERS = [
   "app.messaging_assign",
   "app.messaging_here",
   "app.messaging_people",
+  // Added on 2026-12-26 in a second file 077: whoever has just lost the right is not named as having it open.
+  "app.messaging_who_may_read",
   "app.readable_conversations",
   "app.conversation_assignees",
   "app.conversation_people",

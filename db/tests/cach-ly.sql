@@ -3833,6 +3833,11 @@ insert into company_members (company_id, user_id, name, roles) values
 insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
   ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2'),
   ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000b2');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000d5201', '00000000-0000-4000-8000-00000000000a', 'Incomplete', '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000d5202', '00000000-0000-4000-8000-00000000000b', 'Incomplete', '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by, side) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000d5201', 'Seller', '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000d1');
 insert into messaging_channels (id, company_id, state, connected_by, connected_at, account, account_generation, account_since, can,
                                 service_seen_at) values
   ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '00000000-0000-4000-8000-0000000000a1', now(), 'x', 0, now(), '{send-text,find-user}', now());
@@ -3854,6 +3859,8 @@ begin
     'insert into contact_numbers (company_id, contact_id, phone) values (''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000d1'', ''0900000009'')', 'contact_numbers_contact');
   perform pg_temp.phai_loi('giao-cuoc-theo-san',
     'insert into contact_numbers (company_id, contact_id, phone, side) values (''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000d2'', ''0900000009'', ''00000000-0000-4000-8000-0000000000d1'')', 'contact_numbers_side');
+  perform pg_temp.phai_loi('giao-cuoc-theo-san',
+    'insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by, side) values (''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000d2'', ''00000000-0000-4000-8000-0000000d5202'', ''Seller'', ''00000000-0000-4000-8000-0000000000b2'', ''00000000-0000-4000-8000-0000000000d1'')', 'listing_owners_side');
   perform pg_temp.phai_loi('giao-cuoc-theo-san',
     'insert into number_lookups (company_id, number_id, account, conversation_id) values (''00000000-0000-4000-8000-00000000000b'', gen_random_uuid(), ''x'', ''00000000-0000-4000-8000-0000000000e1'')', 'number_lookups_conversation');
   perform pg_temp.phai_loi('giao-cuoc-theo-san',
@@ -3916,10 +3923,11 @@ begin
     perform pg_temp.phai_loi('giao-cuoc-theo-san', format('update conversations set %I = null', cot), 'permission denied');
   end loop;
   -- The other new columns, each by name: company B reads none of A's rows by it and changes none.
-  foreach cot in array array['conversations.assignment_seen_at', 'conversations.claimed_result', 'conversations.assigned_by', 'conversations.assignment',
+  foreach cot in array array['conversations.assigned_to', 'conversations.assigned_at', 'conversations.assignment_seen_at', 'conversations.claimed_result', 'conversations.assigned_by', 'conversations.assignment',
                              'conversation_entries.about_user_id', 'conversation_entries.about_name', 'conversation_entries.owner_contact_id',
                              'conversation_entries.told_apart', 'conversation_entries.number_id',
-                             'messaging_channels.first_connected_at', 'messaging_channels.account_changed_at'] loop
+                             'messaging_channels.first_connected_at', 'messaging_channels.account_changed_at',
+                             'listing_owners.side'] loop
     bang := split_part(cot, '.', 1);
     execute format('select count(*) from (select %I from %I where company_id = ''00000000-0000-4000-8000-00000000000a'') x', split_part(cot, '.', 2), bang) into dong;
     if dong <> 0 then raise exception 'HỎNG giao-cuoc-theo-san: sàn B đọc % dòng của A theo cột %', dong, cot; end if;

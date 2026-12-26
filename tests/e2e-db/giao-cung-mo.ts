@@ -24,10 +24,11 @@ scene("E8 · hai người cùng mở một cuộc", 600_000, async (page, w, bro
 
   await openInbox(page, a);
   await openTalk(pages.G, id);
-  await expect(line(pages.G, D.name).first(), "G is not told of D").toBeVisible({
-    timeout: TOLD_MS,
-  });
-  await expect(line(page, G.name).first(), "D is not told of G").toBeVisible({ timeout: TOLD_MS });
+  // Both at once: one after the other, the second would have twice the time.
+  await Promise.all([
+    expect(line(pages.G, D.name).first(), "G is not told of D").toBeVisible({ timeout: TOLD_MS }),
+    expect(line(page, G.name).first(), "D is not told of G").toBeVisible({ timeout: TOLD_MS }),
+  ]);
 
   await box(pages.G).fill("chữ G đang viết dở\ndòng hai");
   await send(page, "tin-cua-D");

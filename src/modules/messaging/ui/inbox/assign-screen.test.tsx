@@ -747,10 +747,11 @@ const unknown = (more: Partial<ConversationView> = {}) =>
 async function openUnknown(
   more: Partial<ConversationView>,
   role: Role | readonly Role[] = "TeamLead",
+  me = "g",
 ) {
   answers["GET /inbox"] = list([unknownRow()]);
   answers["GET /conversations/t-x"] = unknown(more);
-  await open("/inbox?conversation=t-x", role, "g");
+  await open("/inbox?conversation=t-x", role, me);
 }
 const button = (name: string) => screen.queryByRole("button", { name });
 const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
@@ -920,20 +921,23 @@ it("the brokerage changed its number: whoever is unknown can only write again", 
   expect(button(FINDS)).toBeNull();
 });
 
-// AC-2 as the screen shows it, for the conversation of somebody unknown: whoever has two roles has what either of them gives.
+// AC-2 as the screen shows it, for the conversation of somebody unknown who was given to F: whoever has two roles has what either
+// of them gives, and an admin who is a list agent too reads every conversation but saves only out of their own.
 it.each([
-  [["TeamLead"], { save: true, correct: true, give: true }],
-  [["ListAgent"], { save: true, correct: true, give: false }],
-  [["CompanyAdmin"], { save: false, correct: false, give: true }],
-  [["ListAgent", "CompanyAdmin"], { save: true, correct: true, give: true }],
-  [["TeamLead", "CompanyAdmin"], { save: true, correct: true, give: true }],
-] as const)("%s: the buttons over somebody unknown", async (roles, has) => {
-  await openUnknown({ inCharge: [F], assignedTo: "f" }, roles);
+  [["TeamLead"], "g", { save: true, correct: true, give: true }],
+  [["ListAgent"], "f", { save: true, correct: true, give: false }],
+  [["CompanyAdmin"], "q", { save: false, correct: false, give: true }],
+  [["ListAgent", "CompanyAdmin"], "f", { save: true, correct: true, give: true }],
+  [["ListAgent", "CompanyAdmin"], "h", { save: false, correct: false, give: true }],
+  [["TeamLead", "CompanyAdmin"], "g", { save: true, correct: true, give: true }],
+] as const)("%s, as %s: the buttons over somebody unknown", async (roles, me, has) => {
+  const given = { inCharge: [F], assignedTo: "f" };
+  await openUnknown(given, roles, me);
   expect(button(SAVE) !== null, "keeps them as a contact").toBe(has.save);
   expect(button(INBOX_COPY.send), "whoever reads may answer").toBeTruthy();
   expect(giveBox() !== null, "gives them to somebody").toBe(has.give);
   cleanup();
-  await openUnknown({ sender: { claim: "unchecked" }, correctable: true }, roles);
+  await openUnknown({ ...given, sender: { claim: "unchecked" }, correctable: true }, roles, me);
   expect(button(CORRECT) !== null, "corrects the number they gave").toBe(has.correct);
 });
 

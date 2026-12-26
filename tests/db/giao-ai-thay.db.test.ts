@@ -11,6 +11,8 @@
 //      who is a buyer, who keeps a unit or who works here.
 //   «viec con duoc di» — while a task waits, what is asked is whether that task may still go, never who the contact is.
 //   «nhieu cuoc» — two thousand conversations, forty people.
+import { randomUUID } from "node:crypto";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ACTIONS } from "@/generated/ontology";
@@ -478,6 +480,39 @@ describe("dich vu khong biet khach mua", () => {
     );
     expect((await asService(w, null, people, [w.A])).length).toBeGreaterThan(3);
   });
+
+  it("which of these people read a conversation: only to somebody who reads it, and only of those asked about", async () => {
+    const w = await make("ai_con_doc");
+    const { conversation } = await talk(w);
+    const asked = ["LA", "X", "BA", "TL", "CA"] as const;
+    const read = async (who: Person | null, of = conversation) =>
+      (
+        await asService<{ id: string }>(
+          w,
+          who,
+          "select id from app.messaging_who_may_read($1, $2) r (id)",
+          [of, asked.map((p) => w.id[p])],
+        )
+      )
+        .map(({ id }) => asked.find((p) => w.id[p] === id))
+        .sort();
+    expect(await read("TL")).toEqual(["CA", "LA", "TL"]);
+    expect(await read("LA")).toEqual(["CA", "LA", "TL"]);
+    expect(
+      await asService(w, "TL", "select app.messaging_who_may_read($1, $2)", [conversation, []]),
+    ).toEqual([]);
+    for (const who of [null, "X", "BA"] as const)
+      expect(await read(who), `${who ?? "nobody's session"} is told who reads it`).toEqual([]);
+    // A conversation that is not here: not even who could read any.
+    expect(await read("TL", randomUUID())).toEqual([]);
+    await without(
+      w,
+      "app.messaging_who_may_read(uuid, uuid[])",
+      "app.messaging_right_holds(app.current_company_id(), identity.session_user_id(), null, 'viewConversations', p_conversation)",
+      "true",
+    );
+    expect(await read("X"), "the measure sees it").toEqual(["CA", "LA", "TL"]);
+  });
 });
 
 describe("viec con duoc di", () => {
@@ -803,6 +838,8 @@ describe("dong bao", () => {
     expect(await held(), "banner stays on for a saved stranger").toBe(false);
     await stranger(w, "u-y");
     expect(await held(), "banner off while a stranger waits").toBe(true);
+    await assign(w, await stranger(w, "u-v"), F);
+    expect(await held(), "banner off while a stranger waits: another one was given").toBe(true);
     // Their words are past their day and no tidy has run: there is nobody to speak of any more.
     await age(w, 31 * DAY);
     await w.db.owner.query(

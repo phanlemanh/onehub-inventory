@@ -433,7 +433,7 @@ async function live(s: Told): Promise<string[]> {
 }
 
 it("the stories lived here are all but the ten of the other files", () => {
-  expect([STORIES.length, LIVED.length]).toEqual([182, 172]);
+  expect([STORIES.length, LIVED.length]).toEqual([199, 189]);
 });
 
 /** What a story would show going wrong, in the words of the record. Every other story says only that the two disagree. */
@@ -455,9 +455,16 @@ const SHOWS: Record<string, string> = {
   "never merged, a number typed a year after the change":
     "account change hid the reminder, or account change locked the ordinary way",
   "merged, then a new account, carried number": "account change lifted the merge lock",
+  "the same, their contact kept": "account change lifted the merge lock",
+  "merged, then a new account, number added later": "account change lifted the merge lock",
+  "a new account, then merged, carried number": "account change lifted the merge lock",
+  "the same, found before they write there": "account change lifted the merge lock",
+  "a new account, nobody is found, every number typed after the first connection":
+    "number given before the account change passed as old",
   "a new account, then merged, number added later": "account change lifted the merge lock",
   "the same, found before they write": "account change lifted the merge lock",
   "proven at their own contact, then merged": "lookup lifted the merge lock",
+  "and looked up once more after it: still locked": "late message left the unlock standing",
   "the number carried over shows them again": "carried number unlocked sending",
   "the same, and every number was looked up, B kept": "kept stranger can receive",
   "a number added after the merge shows them": "late number unlocked the stranger",

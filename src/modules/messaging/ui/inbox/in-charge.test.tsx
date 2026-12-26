@@ -487,6 +487,20 @@ describe("the people to choose from", () => {
     expect(lit(), "lit by a mouse that lies still").toBe("");
   });
 
+  it("the wheel, then the arrow keys: Enter gives to whom the keys went, not to whoever lies under the mouse", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] F", 4);
+    await act(async () => void fireEvent.wheel(screen.getByRole("option", { name: "[Tên] F" })));
+    await key("ArrowUp");
+    expect(lit()).toBe("[Tên] E");
+    // The names roll for the key, and the browser says that a mouse lying still is on one of them.
+    await mouseOver("[Tên] F", 0);
+    expect(lit(), "the mouse took the light from the keys").toBe("[Tên] E");
+    await key("Enter");
+    expect(given.map(({ body }) => body.to)).toEqual(["e"]);
+  });
+
   it("a lit name that is out of sight is not given by Enter; back in sight it is", async () => {
     render(ui(TAKEN));
     await openByKeys();

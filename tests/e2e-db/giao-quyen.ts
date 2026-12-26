@@ -16,6 +16,7 @@ import {
 } from "../support/giao-bang-quyen";
 import {
   assignmentOf,
+  bare,
   charge,
   type Crew,
   give as giveTo,
@@ -114,7 +115,9 @@ runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
           );
           expect(list.text, cell).toContain(said);
           for (const seen of [one.text, list.text])
-            expect(seen, `${cell}: a phone number`).not.toContain(owners[talk].phone.slice(1));
+            expect(bare(seen), `${cell}: a phone number`).not.toContain(
+              owners[talk].phone.slice(1),
+            );
         } else {
           refused(one.status);
           for (const seen of [one.text, list.text]) expect(seen, cell).not.toContain(said);
@@ -189,8 +192,10 @@ runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
 });
 
 runs("E2 · mỗi vai trên màn đúng bảng", 420_000, async ({ owners, pages }) => {
+  let ran = 0;
   for (const who of PEOPLE)
     for (const talk of TALK_NAMES) {
+      ran += 1;
       const page = pages[who];
       const cell = `${who} ${talk}`;
       const { contactId, said } = owners[talk];
@@ -225,6 +230,132 @@ runs("E2 · mỗi vai trên màn đúng bảng", 420_000, async ({ owners, pages
       for (const code of besideOf(who, talk))
         await expect(beside.filter({ hasText: code }), `${cell}: ${code}`).toHaveCount(1);
     }
+  expect(ran).toBe(PEOPLE.length * TALK_NAMES.length);
+});
+
+/**
+ * What the four owners above do not show on the screen: H, a list agent and a company admin at once, who keeps the unit of `own`; and two
+ * people nobody knows, the second given to F. Written by hand from the table the owner approved: who has something to press for each work.
+ */
+const SEVEN = ["D", "E", "F", "K", "G", "Q", "H"] as const;
+type Seven = (typeof SEVEN)[number];
+type Seen = "own" | "colleague" | "stranger" | "strangerOfF";
+const SHOWN: Record<string, Record<Seen, readonly Seven[]>> = {
+  "read, write, note, close": {
+    own: ["G", "Q", "H"],
+    colleague: ["D", "G", "Q", "H"],
+    stranger: ["G", "Q", "H"],
+    strangerOfF: ["F", "G", "Q", "H"],
+  },
+  give: {
+    own: ["G", "Q", "H"],
+    colleague: ["G", "Q", "H"],
+    stranger: ["G", "Q", "H"],
+    strangerOfF: ["G", "Q", "H"],
+  },
+  save: { own: [], colleague: [], stranger: ["G"], strangerOfF: ["F", "G"] },
+  // The admin half of H reads every conversation; to look up and to invite they need the unit, as any list agent does.
+  "look up": { own: ["G", "H"], colleague: ["D", "G"], stranger: [], strangerOfF: [] },
+  invite: { own: ["G", "H"], colleague: ["D", "G"], stranger: [], strangerOfF: [] },
+};
+
+scene("E2 · người hai vai và người lạ, trên màn", 600_000, async (page, w, browser) => {
+  const H = await w.person("ListAgent", "H");
+  await w.owner.query(
+    "update company_members set roles = '{ListAgent,CompanyAdmin}' where company_id = $1 and user_id = $2",
+    [w.companyId, H.id],
+  );
+  const own = await w.known("own", 1, "SA5 12.08", H);
+  const colleague = await w.known("colleague", 2, "S2 03.11");
+  const [x, y] = [hidden(w, "zalo-x", PHONE(8)), hidden(w, "zalo-y", PHONE(9))];
+  w.startService();
+  await w.connect();
+  const talks = {
+    own: await writes(w, own.user, "chuoi-cua-own"),
+    colleague: await writes(w, colleague.user, "chuoi-cua-colleague"),
+    stranger: await writes(w, x.user, "chuoi-cua-stranger"),
+    strangerOfF: await writes(w, y.user, "chuoi-cua-strangerOfF"),
+  } satisfies Record<Seen, string>;
+  const { D, E, F, K, G, Q } = w;
+  const pages = await pagesOf(browser, page, { D, E, F, K, G, Q, H });
+  await giveTo(pages.G, w, talks.strangerOfF, F.id);
+
+  let ran = 0;
+  const cell = async (work: string, who: Seven, talk: Seen, thing: Locator) => {
+    ran += 1;
+    const open = SHOWN[work]![talk].includes(who);
+    await expect(
+      thing,
+      `${who} ${work} ${talk}: ${open ? "no way to do it" : "something to press"}`,
+    ).toHaveCount(open ? 1 : 0, { timeout: SEEN_MS });
+  };
+  /** Opens it, and waits for what says that the page is there: the words of the conversation, or why there are none. */
+  const opened = async (who: Seven, talk: Seen) => {
+    const theirs = pages[who];
+    if (who === "K") {
+      await theirs.goto(`/inbox?conversation=${talks[talk]}&place=all`);
+      await expect(theirs.getByText("Không đủ quyền").first()).toBeVisible({ timeout: SEEN_MS });
+      return;
+    }
+    await openTalk(theirs, talks[talk]);
+    await expect(
+      SHOWN["read, write, note, close"]![talk].includes(who)
+        ? entryOf(theirs, `chuoi-cua-${talk}`)
+        : theirs.getByText(NO_SUCH).first(),
+      `${who} ${talk}`,
+    ).toBeVisible({ timeout: SEEN_MS });
+  };
+
+  for (const who of SEVEN)
+    for (const talk of Object.keys(talks) as Seen[]) {
+      await opened(who, talk);
+      const theirs = pages[who];
+      for (const thing of [
+        box(theirs),
+        button(theirs, "Gửi"),
+        tab(theirs, "Ghi chú nội bộ"),
+        button(theirs, "Xong"),
+      ])
+        await cell("read, write, note, close", who, talk, thing);
+      await cell("give", who, talk, charge(theirs));
+      await cell("save", who, talk, button(theirs, "Lưu thành liên hệ"));
+    }
+
+  // The numbers of the two owners change: now each conversation waits for a lookup, and says so to whoever reads it.
+  const looks = "Tìm trên Zalo";
+  for (const [n, of] of [own, colleague].entries()) {
+    await w.renumber(of.contactId, PHONE(41 + n));
+    w.zalo.addPerson({ user: of.user, phone: PHONE(41 + n), relation: "none" });
+  }
+  for (const who of SEVEN)
+    for (const talk of ["own", "colleague"] as const) {
+      await opened(who, talk);
+      if (SHOWN["read, write, note, close"]![talk].includes(who))
+        await expect(
+          pages[who].getByText("Số của chủ nhà đã đổi.").first(),
+          `${who} ${talk}: not told why it is locked`,
+        ).toBeVisible({ timeout: SEEN_MS });
+      await cell("look up", who, talk, button(pages[who], looks));
+    }
+  for (const talk of ["own", "colleague"] as const) {
+    await opened("G", talk);
+    await button(pages.G, looks).click();
+    await expect(button(pages.G, "Gửi")).toBeVisible({ timeout: SEEN_MS });
+  }
+  expect(w.calls("find-user"), "one press, one lookup").toHaveLength(2);
+  for (const who of SEVEN)
+    for (const talk of ["own", "colleague"] as const) {
+      await opened(who, talk);
+      // What is known on Zalo is asked after the page stands; whoever may not know it has nothing to wait for.
+      if (!SHOWN["invite"]![talk].includes(who)) await pages[who].waitForTimeout(1_500);
+      await cell("invite", who, talk, button(pages[who], "Kết bạn"));
+    }
+  expect(ran).toBe(SEVEN.length * (4 * 6 + 2 + 2));
+  expect(
+    w.zalo.calls.filter((call) => call.kind === "ask-friend"),
+    "invited without a press",
+  ).toHaveLength(0);
+  for (const who of SEVEN) if (who !== "D") await pages[who].context().close();
 });
 
 runs("E2 · số đã đổi: ai tìm lại được, ai phải nhờ", 300_000, async ({ w, owners, pages }) => {
@@ -296,9 +427,9 @@ runs("E2 · người gửi thấy kết cục của tin mình", 420_000, async (
       ).toContainText(said);
     for (const seen of [
       (await door(page, "GET", contactId ? `/inbox/${contactId}` : `/conversations/${id}`)).text,
-      await page.locator('[data-slot="fill-frame"]').innerText(),
+      await page.locator("body").innerText(),
     ])
-      expect(seen, `${who}: a phone number`).not.toContain(phone.slice(1));
+      expect(bare(seen), `${who}: a phone number`).not.toContain(phone.slice(1));
   }
 });
 
@@ -316,6 +447,8 @@ runs("E2 · người được giao gửi được, tin tới Zalo", 240_000, asy
 const PHONE_KEYBOARD = 336;
 scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser) => {
   const a = await w.known("A", 1, "SA5 12.08");
+  // More names than a low window shows, whatever the frame of the box measures.
+  for (const name of ["N1", "N2", "N3"]) await w.person("ListAgent", name);
   w.startService();
   await w.connect();
   const id = await writes(w, a.user, "chuoi-cua-A");
@@ -457,6 +590,33 @@ scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser
       `${width}: the light stays on a name that is wheeled away`,
     ).not.toHaveAttribute("data-highlighted", "");
     expect(pressed, `${width}: given by the wheel`).toEqual([]);
+    await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+
+    // The wheel, then the arrow keys: the names roll for the keys, and the light stays where the keys went.
+    await openNames(`${width}, a low window again`);
+    const under = (await G.getByRole("option").nth(1).boundingBox())!;
+    await G.mouse.move(under.x + 20, under.y + under.height / 2, { steps: 3 });
+    await G.mouse.wheel(0, away);
+    await expect.poll(() => names.evaluate((el) => el.scrollTop)).toBeGreaterThan(at.height);
+    const litAt = () =>
+      G.getByRole("option").evaluateAll((all) =>
+        all.findIndex((el) => el.hasAttribute("data-highlighted")),
+      );
+    await expect
+      .poll(litAt, `${width}: the wheel lights a name under the mouse`)
+      .toBeGreaterThan(1);
+    const rolledTo = await names.evaluate((el) => el.scrollTop);
+    for (let wanted = (await litAt()) - 1; wanted >= 0; wanted -= 1) {
+      await G.keyboard.press("ArrowUp");
+      // Long enough for what the browser says of the mouse after the names rolled.
+      await G.waitForTimeout(150);
+      expect(await litAt(), `${width}: the mouse took the light from the keys`).toBe(wanted);
+    }
+    expect(
+      await names.evaluate((el) => el.scrollTop),
+      `${width}: the keys did not roll the names`,
+    ).toBeLessThan(rolledTo);
     await G.keyboard.press("Escape");
     await expect(search).toHaveCount(0);
   }

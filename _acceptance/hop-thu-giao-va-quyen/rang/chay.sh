@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-zl3}" DB_PORT="${DB_PORT:-5598}"
+# How far the walk of the lock goes is written in duyet.mjs, not taken from whoever grades.
+unset DEPTH LOTS SEED
 R=_acceptance/hop-thu-giao-va-quyen/rang
 M=src/modules/messaging
 I=$M/ui/inbox

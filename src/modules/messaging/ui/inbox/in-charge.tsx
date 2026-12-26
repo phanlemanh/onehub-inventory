@@ -263,6 +263,8 @@ function Chooser({
           placeholder={ASSIGN_COPY.findPerson}
           // Enter gives to whoever is lit, so that name has to be one the person sees.
           onKeyDown={(event) => {
+            // From here on the names move for the keys, and a mouse lying still has no say in it.
+            rolled.current = false;
             if (event.key === "Enter" && !isLitInSight(names.current)) event.preventBaseUIHandler();
           }}
         />

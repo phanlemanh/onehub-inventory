@@ -695,18 +695,24 @@ describe("dau goi", () => {
     for (const called of [true, false]) {
       const w = await make(`ngay_31_${called}`);
       const { talk } = await first(w);
-      if (called) await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
+      if (called) {
+        await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
+        expect(await sent(w, "LA", talk)).toBe("sent");
+      }
+      const lines = () =>
+        rows<{ id: string; kind: string }>(
+          w,
+          "select id, kind from conversation_entries where conversation_id = $1 order by seq",
+          [talk],
+        );
+      const before = await lines();
+      expect(before.map(({ kind }) => kind)).toEqual(called ? ["in", "confirm", "out"] : ["in"]);
       await age(w, 31 * DAY);
       await poll(w);
-      const left = await rows(
-        w,
-        "select 1 from conversation_entries where conversation_id = $1 and kind = 'in'",
-        [talk],
-      );
       expect(
-        left,
+        await lines(),
         called ? "confirmed messages expired" : "a trace of the stranger outlived 30 days",
-      ).toHaveLength(called ? 1 : 0);
+      ).toEqual(called ? before : []);
     }
   });
 });

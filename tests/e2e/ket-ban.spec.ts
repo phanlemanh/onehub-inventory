@@ -66,6 +66,8 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said): Promise<Call
     )
       return route.fallback();
     if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
+    // An open conversation tells by itself, again and again, that it is open (row ZL-3, AC-8; viewers.test.tsx): no press of anybody.
+    if (/^\/conversations\/[^/]+\/here$/.test(path)) return route.fulfill({ json: { others: [] } });
     const door = `${request.method()} ${path}`;
     got.push({ door, body: request.method() === "GET" ? undefined : request.postDataJSON() });
     const said = doors[door] ?? doors[door.replace(/\/relations\/.*/, "/relations/*")] ?? 503;
@@ -222,14 +224,18 @@ test("a brokerage that is not connected, and a role that may not look up, see no
     await expect(page.locator('[data-slot^="zalo-"]')).toHaveCount(0);
     await expect(record(page, place)).not.toContainText("Zalo");
   }
-  for (const role of ["TeamLead", "BuyerAgent"]) {
+  // The team lead has it since row ZL-3 (AC-2): the same page, so that the count of none below means something.
+  for (const [role, columns] of [
+    ["TeamLead", 1],
+    ["BuyerAgent", 0],
+  ] as const) {
     await page.goto(`/contacts?role=${role}&zalo=column`);
     await regionReady(page);
     await pageReady(page);
     // «Zalo» may still be the lead source of a contact: a value of another column.
-    await expect(page.getByRole("columnheader", { name: /Zalo/ })).toHaveCount(0);
-    await expect(page.locator('[data-action="findOwnerOnZalo"]')).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: /Zalo/ }), role).toHaveCount(columns);
   }
+  await expect(page.locator('[data-action="findOwnerOnZalo"]')).toHaveCount(0);
 });
 
 test("the column: six words, a dash for the others, and nobody is asked about", async ({

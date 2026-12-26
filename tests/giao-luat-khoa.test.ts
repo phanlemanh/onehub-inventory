@@ -26,7 +26,7 @@ describe("who may be sent a message", () => {
   });
 
   it("answers every story of E7 and E13 as written", () => {
-    expect(told.CASES).toHaveLength(182);
+    expect(told.CASES).toHaveLength(199);
     expect(cases()).toEqual([]);
   });
 
