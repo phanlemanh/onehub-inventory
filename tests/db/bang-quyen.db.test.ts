@@ -997,8 +997,7 @@ async function replyDoor(w: World, who: Person, door: string): Promise<Seen> {
       return 1;
     }
     if (door === "function app.reply_names_to_hide(uuid)")
-      return (await c.query("select name from app.reply_names_to_hide($1)", [contact[target]])).rows
-        .length;
+      return (await c.query("select name from app.reply_names_to_hide($1)", [talk])).rows.length;
     const [, table, write] = /^table (\w+) (insert|update)/.exec(door)!;
     if (table === "owner_reply_suggestions")
       return (
@@ -2887,7 +2886,7 @@ const REVIEWED_DEFINERS = [
   // Gate 1.5 (_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl tra-loi-thanh-ket-qua-goi#d-20261224T230822Z-42).
   "app.owner_has_unit_elsewhere",
   // And the names of everybody who ever was of the brokerage, to hide them in what leaves; the owner said yes to it on
-  // 2026-12-26 (tra-loi-thanh-ket-qua-goi#d-20261226T034200Z-108).
+  // 2026-12-26 (tra-loi-thanh-ket-qua-goi#d-20261226T041414Z-110).
   "app.reply_names_to_hide",
 ];
 

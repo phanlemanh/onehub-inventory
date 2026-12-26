@@ -20,7 +20,14 @@ const IN_DOUBT: Readonly<Record<string, string>> = {
 };
 const table = (of: Readonly<Record<string, string>>) =>
   new Map(Object.entries(of).flatMap(([digit, all]) => [...all].map((c) => [c, digit] as const)));
-const SURE = table(ALWAYS);
+/** What a Vietnamese keyboard makes of two letters typed one after the other: «oo», «os». Each is two digits. */
+const TWO: readonly (readonly [string, string])[] = [
+  ["ô", "00"],
+  ["Ô", "00"],
+  ["ó", "05"],
+  ["Ó", "05"],
+];
+const SURE = new Map([...table(ALWAYS), ...TWO]);
 const ALL = new Map([...SURE, ...table(IN_DOUBT)]);
 
 /** Fewer digits than this name nobody, and a price or a unit is often no longer. */
@@ -42,7 +49,8 @@ const digitOf = (c: string, read: Read): string | undefined => {
   return /^\d$/.test(plain) ? plain : (read.get(plain) ?? (/^\p{N}$/u.test(c) ? "0" : undefined));
 };
 const hasDigit = (s: string): boolean => /\p{N}/u.test(s);
-const isZeros = (s: string): boolean => [...s].every((c) => SURE.get(c.normalize("NFKC")) === "0");
+const isZeros = (s: string): boolean =>
+  [...s].every((c) => /^0+$/.test(SURE.get(c.normalize("NFKC")) ?? ""));
 
 /** «l2», «S1», «1205B», «12A05»: a block, a unit, a floor. A round letter names none. */
 const isPlace = (typed: string): boolean =>
@@ -109,8 +117,9 @@ const CODES = new RegExp(
 
 const written = (text: string, pieces: readonly Piece[]): string => {
   let out = text;
-  for (const { at, typed, digits } of pieces)
-    if (digits.length === typed.length)
+  // From the end: a letter that stands for two digits moves what follows it.
+  for (const { at, typed, digits } of [...pieces].sort((a, b) => b.at - a.at))
+    if (digits.length === typed.length || TWO.some(([c]) => typed.includes(c)))
       out = out.slice(0, at) + digits + out.slice(at + typed.length);
   return out;
 };

@@ -12,7 +12,7 @@ Khi quanh câu trả lời có chữ chỉ tài khoản hay giấy tờ, kể c�
 
 Số bàn viết không kèm mã vùng cũng bị che. Chữ cái viết thay chữ số vì trông giống được tính là chữ số.
 
-Khi quanh câu trả lời có chữ nói tới mã cửa, mã cổng hay mật khẩu, kể cả trong câu hỏi của sàn hay ở ba tin ngay phía trên, thì không gửi gì.
+Khi quanh câu trả lời có chữ nói tới mã cửa, mã cổng hay mật khẩu, kể cả trong câu hỏi của sàn hay ở ba tin ngay phía trên, thì không gửi gì. Vài chữ còn nghĩa khác, như cửa, cổng, khoá, mã: không gửi khi gần đó còn một số không rõ là giá, diện tích, ngày, số căn hay số điện thoại.
 
 **Chỗ còn sót:**
 
@@ -23,7 +23,8 @@ Khi quanh câu trả lời có chữ nói tới mã cửa, mã cổng hay mật 
   - số tài khoản, số giấy tờ dưới tám chữ số, hoặc viết giống giá, khi quanh đó không có chữ nào máy nhận ra là nói về tài khoản hay giấy tờ. Máy nhìn 20 dòng phía trên câu trả lời, theo một danh sách chữ đóng. Ba chữ viết tắt vừa chỉ tài khoản vừa là chữ của nghề (thiết kế, chiết khấu, mặt bằng) được bỏ qua khi câu đọc theo nghĩa nghề, nên số viết giống giá ở đó cũng có thể còn sót;
   - số bàn không kèm mã vùng, chỉ khi viết giống hệt một mã căn rồi tới giá của nó.
 - Thấy khi soát mã ngày 26/12/2026, chủ kho chưa xem:
-  - mã cửa, mã cổng, mật khẩu gửi trơ trọi, không có chữ nào ở gần mà máy nhận ra, theo một danh sách chữ đóng;
+  - tên cũ của một người đã bị gỡ rồi được mời lại bằng tên khác: sản phẩm chỉ giữ tên mới, nên tên cũ chỉ được che khi còn đứng ở một tin trong cuộc trò chuyện;
+  - mã cửa, mã cổng, mật khẩu gửi trơ trọi, không có chữ nào ở gần mà máy nhận ra, theo một danh sách chữ đóng; hoặc chỉ có chữ còn nghĩa khác, mà mã không có dạng một số như câu trên;
   - số tài khoản, số giấy tờ có chữ cái viết thay chữ số, khi quanh đó không có chữ chỉ tài khoản hay giấy tờ; và số viết trùng khuôn một mã căn có tên toà.
 
 Chưa biết ngoài đời sót bao nhiêu: tin mẫu chỉ có vài tên giả nên không đoán được.

@@ -122,9 +122,7 @@ export async function namesFor(
 ): Promise<Names | null> {
   const [owner] = await readContactBriefs(client, [talk.contactId]);
   // Everybody who ever was of the brokerage, for hiding them alone: nothing of this answer goes to a screen.
-  const { rows } = await client.query("select name from app.reply_names_to_hide($1)", [
-    talk.contactId,
-  ]);
+  const { rows } = await client.query("select name from app.reply_names_to_hide($1)", [talk.id]);
   const members = (rows as { name: string }[]).map((row) => row.name);
   if (!owner?.name.trim() || members.length === 0) return null;
   const wrote = lines.flatMap((line) => line.author ?? []);

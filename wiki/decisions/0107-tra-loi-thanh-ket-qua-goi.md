@@ -8,6 +8,7 @@ links:
     db/migrations/085_tra_loi_thanh_ket_qua_goi.sql,
     db/migrations/085_xet_dung_can_cua_chu_nha.sql,
     db/migrations/085_xin_ten_nguoi_cu_de_che.sql,
+    db/migrations/085_xin_ten_theo_cuoc.sql,
     src/ai/owner-reply.ts,
     src/modules/messaging/reply/reading.ts,
     src/modules/messaging/reply/judge.ts,
@@ -50,7 +51,7 @@ không dấu, nhiều cách nói giá, nên luật chữ thuần không đọc n
   của chủ nhà; tên người của sàn; ghi chú nội bộ; giá chào, giá đáy, trạng thái và địa chỉ trong sổ căn; tin cũ hơn; ảnh. Quanh câu trả lời có chữ nói tới mã cửa hay
   mật khẩu thì không gửi gì.
 - Che cả tên người đã rời sàn. Người bấm không đọc được những tên ấy, nên một hàm quyền cao trả tên mọi người từng ở sàn, chỉ cho
-  người đang giữ một căn của chủ nhà ấy và chỉ để che; không màn nào hiện. Chủ kho cho ngày 26/12/2026.
+  người đang giữ một căn của chủ nhà trong chính cuộc trò chuyện ấy và chỉ để che; không màn nào hiện. Chủ kho cho ngày 26/12/2026.
 - Lớp gọi Claude tắt nhật ký riêng của thư viện: ở mức gỡ lỗi nó chép trọn câu gửi đi.
 - Sản phẩm giữ điều máy hiểu, không giữ chữ của tin. Gợi ý cho căn nào thì tính lại lúc có người mở, vì căn, giá và người giữ có
   thể đã đổi từ lúc đọc.

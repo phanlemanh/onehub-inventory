@@ -803,9 +803,19 @@ describe("what leaves", () => {
       [w.id.BA, w.id.CA],
     );
     await a.says(`hồi đó thử mẫu có hỏi rồi, ${LOWER}`);
-    await by(w, "LA").open(a.talk);
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map((way) =>
+      vi.spyOn(console, way).mockImplementation(() => undefined),
+    );
+    const la = by(w, "LA");
+    const seen = [await la.open(a.talk), await la.open(a.talk)];
+    const logged = logs.flatMap((log) => log.mock.calls);
+    logs.forEach((log) => log.mockRestore());
     expect(asked()).toBe(1);
     expect(fake.requests[0]!.raw, "a name left the company").not.toMatch(/thử mẫu/i);
+    // The names are for hiding alone.
+    expect(JSON.stringify(seen), "a name to hide reached the browser").not.toMatch(/thử mẫu/i);
+    expect(seen[1]!.body, "nothing was suggested").toHaveProperty("suggestion");
+    expect(JSON.stringify(logged), "a name to hide in log").not.toMatch(/thử mẫu/i);
   });
 
   it("after LA recorded, X who opens first has only the new words read", async () => {

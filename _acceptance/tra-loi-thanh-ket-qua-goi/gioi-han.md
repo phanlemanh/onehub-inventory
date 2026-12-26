@@ -5,7 +5,9 @@
 - Tên người thứ ba mà chủ nhà nhắc tới: không che khi viết chữ thường. Viết HOA cũng còn sót khi trước tên không có tiếng xưng hô và tên không mở đầu bằng một họ. Tên viết không dấu trùng một chữ thường, biệt danh khác tên trong sổ và địa chỉ viết bằng chữ cũng có thể còn sót.
 - Số viết bằng chữ, hay bị chữ chen giữa, trong một tin hay qua nhiều tin: không che.
 - Số điện thoại, số tài khoản có chữ cái viết thay chữ số vì trông giống: che như số thật. Còn sót hai dạng. Một, số tài khoản hay giấy tờ dùng chữ giống số mà quanh đó không có chữ nào chỉ tài khoản, nhất là khi ngắt thành nhiều nhóm. Hai, số viết trùng khuôn một mã căn có tên toà.
-- Mã cửa, mã cổng, mật khẩu: quanh câu trả lời có chữ nói tới (trong câu hỏi, trong câu trả lời, hay ba tin ngay trên) thì không gửi gì cả, nên không có gợi ý. Còn sót khi mã được gửi mà không có chữ nào trong danh sách ở gần, hay khi mã gọi bằng một chữ ngoài danh sách. Chiều ngược lại: câu viết không dấu có chữ trùng mặt chữ cũng không được gửi; chỉ mất gợi ý.
+- Mã cửa, mã cổng, mật khẩu: quanh câu trả lời có chữ nói tới (trong câu hỏi, trong câu trả lời, hay ba tin ngay trên) thì không gửi gì cả, nên không có gợi ý, dù mã viết kiểu gì và đứng ở đâu. Vài chữ còn nghĩa khác, như cửa, cổng, khoá, mã: máy không gửi khi gần đó còn một số không rõ là giá, diện tích, ngày, số căn hay số điện thoại. Còn sót khi không có chữ nào trong danh sách ở gần, hay khi chữ ấy còn nghĩa khác mà mã không có dạng một số như vậy. Chiều ngược lại: câu viết không dấu có chữ trùng mặt chữ cũng có thể không được gửi; chỉ mất gợi ý. Trong 160 tin mẫu, một tin không được gửi (m-150, hỏi mã cửa), và đáp án của nó vốn là không có gợi ý.
+- Tên người của sàn trùng một chữ thường thì chữ ấy trong câu cũng có thể bị che, và nay danh sách tên gồm cả người đã rời sàn. Thử với một sàn mang 116 tên, ghép từ 58 tên phổ biến: 21 trong 160 tin mẫu bị che thêm một hai chữ, giá trong tin vẫn còn, một tin (m-093) mất chữ nói lên kết quả. Chỉ mất gợi ý. Với tên người dùng trong lượt đo thì không tin nào đổi.
+- Tên toà gồm toàn chữ cái giống chữ số, viết cách số căn bằng dấu cách, mà số căn có thêm chữ «A»: giá đứng sau có thể bị che nhầm. Chỉ mất gợi ý.
 - Số tài khoản, số giấy tờ dưới tám chữ số hoặc viết giống giá, khi quanh đó không có chữ nào trong danh sách chữ chỉ tài khoản và giấy tờ: không che. Máy nhìn 20 dòng phía trên câu trả lời.
 - Số bàn không kèm mã vùng: đếm theo số chữ số, ngắt nhóm kiểu nào cũng vậy. Từ tám chữ số thì che, trừ khi viết đúng kiểu giá tròn chục nghìn. Bảy chữ số bắt đầu bằng 2 tới 9 thì che. Đứng ngay sau chữ và gạch nối thì từ bảy chữ số là che.
 - Ngoại lệ là mã căn đứng cạnh giá, vì cộng lại cũng bảy, tám chữ số. Máy giữ lại khi số đầu đọc được là tầng và số căn, và một trong hai điều: giá có phần lẻ, nằm cùng tin với mã căn; hoặc ngay sau giá là đơn vị tiền, khi ấy giá ở tin kế cũng được giữ. Số bàn nào viết giống hệt như vậy thì có thể còn sót.
@@ -14,6 +16,10 @@
 - «tk», «ck», «mb» cũng là chữ của nghề (thiết kế, chiết khấu, mặt bằng). Máy chỉ bỏ qua khi mọi số dài quanh đó đều viết như giá, không đứng ngay sau, và gần đó không có chữ chỉ người hay nơi nhận tiền. Còn lại coi là nói về tài khoản. Số tài khoản viết giống hệt giá thì vẫn có thể còn sót ở những chỗ được bỏ qua ấy.
 - Chiều ngược lại: quanh câu trả lời có chữ như vậy thì giá viết đủ số cũng bị che, nên không có gợi ý. Giá viết kèm «tỷ», «triệu» vẫn còn. Chỉ mất gợi ý, không lộ gì.
 - Hai số đứng sát nhau mà cộng lại đủ tám chữ số, như số căn rồi tới giá không kèm đơn vị, cũng bị che như số bàn; ở hai tin liền nhau thì cả câu không gửi. Giá thuê viết liền không dấu chấm cũng vậy. Chỉ mất gợi ý.
+
+**Quyền đọc mới, chủ kho cho ngày 26/12/2026 («Che nốt»), nêu tên hàm để thấy lúc ký:**
+
+- Hàm `app.reply_names_to_hide(mã cuộc trò chuyện)` trả đúng một cột: tên mọi người từng ở sàn, kể cả người đã khoá hay đã gỡ. Không mã người, không email, không ngày. Chỉ trả cho Đầu chủ đang giữ một căn của chính chủ nhà trong cuộc ấy, và chỉ tên của sàn đang chọn; ai khác gọi thì rỗng, và rỗng thì không gửi gì. Tên chỉ dùng để che trước khi gửi, không tới trình duyệt, không vào nhật ký.
 
 **Ai đọc lại được kết quả đã ghi (chủ kho có thể đổi ý):**
 

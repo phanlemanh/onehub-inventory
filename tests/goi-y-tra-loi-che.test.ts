@@ -646,6 +646,61 @@ describe("what leaves with an owner's reply", () => {
       expect(leave(`${said} nhé`), "personal data left the company: access code").toBeNull();
     });
 
+    // Wherever the word stands, and however the code is written: beside it, before it, parted, of letters.
+    const SHAPES = [
+      (word: string, code: string) => `${word} ${code}`,
+      (word: string, code: string) => `${code} ${word}`,
+      (word: string, code: string) => `${word}: ${code}`,
+      (word: string, code: string) => `${word} nhà chị bữa trước ${code}`,
+      (word: string, code: string) => `${code} nhé em, ${word} đó`,
+      (word: string, code: string) => `giữ giá 4 tỷ, ${word} vẫn ${code}`,
+    ];
+    const left = (words: string, codes: readonly string[]) =>
+      words
+        .split("|")
+        .flatMap((word) => codes.flatMap((code) => SHAPES.map((shape) => shape(word, code))))
+        .filter((said) => leave(said) !== null);
+    const DIGITS = ["2468", "24 68", "2.4.6.8", "24-68", "Thu2468", "Thu24"];
+
+    it("sends nothing where a word of one alone is said, whatever the code is made of", () => {
+      const words =
+        "mã cửa|ma cua|mã cổng|mã khoá|mật khẩu|mat khau|wifi|pass cửa|mật mã|hộp khoá|mã két";
+      expect(
+        left(words, [...DIGITS, "thumau", "thu mau"]),
+        "personal data left the company: access code",
+      ).toEqual([]);
+    });
+
+    it("sends nothing where a word with another meaning stands with a number that is said to be nothing", () => {
+      expect(
+        left("cửa|cua|cổng|khoá|khóa|khoa|mã|két|mk|bấm|sảnh", DIGITS),
+        "personal data left the company: access code",
+      ).toEqual([]);
+    });
+
+    // What is said of a number after it, or a room named behind a door, makes it no price and no unit.
+    it("sends nothing where the number right behind the word is said to be something after all", () => {
+      const said = ["mã", "bấm", "pin"].map((word) => `${word} 2468 tr`);
+      const rooms = ["cửa", "cổng", "khoá"].flatMap((word) => [
+        `${word} phòng 2468`,
+        `${word} trước, phòng 2468`,
+        `${word}\nphòng 2468`,
+      ]);
+      expect(
+        [...said, ...rooms].filter((line) => leave(line.split("\n")) !== null),
+        "personal data left the company: access code",
+      ).toEqual([]);
+    });
+
+    it("loses the suggestion of no sample message that had one", () => {
+      const samples = JSON.parse(
+        readFileSync("_acceptance/tra-loi-thanh-ket-qua-goi/evidence/mau-tin.json", "utf8"),
+      ) as { id: string; asked: string | null; reply: string[] }[];
+      expect(samples).toHaveLength(160);
+      const kept = samples.filter(({ reply, asked }) => leave(reply, NAMES, asked) === null);
+      expect(kept.map(({ id }) => id)).toEqual(["m-150"]);
+    });
+
     it("is not read in two lines apart from the word that is far above", () => {
       const far = ["mã cửa đây em", "Dạ", "ok", "Dạ em cảm ơn", "Căn còn không ạ?"];
       expect(leave("còn, 4 tỷ", NAMES, "Căn còn không ạ?", far)?.said).toEqual(["còn, 4 tỷ"]);
@@ -668,6 +723,9 @@ describe("what leaves with an owner's reply", () => {
       "công ty thuê căn 1203 rồi",
       "mã của căn này là S1.01-0905",
       "cổng rộng, 15.000.000 / tháng",
+      "cửa hướng đông nam 70m2, 4 tỷ",
+      "khoá giá 3.950.000.000 tới 30/12",
+      "tầng 12 cửa nam, 3950 triệu",
     ])("leaves an answer that only sounds like one: «%s»", (said) => {
       expect(leave(said)).toEqual({ asked: null, said: [said] });
     });
@@ -751,6 +809,21 @@ describe("what leaves with an owner's reply", () => {
         `personal data left the company: phone: ${left.slice(0, 5).join(" | ")}`,
       ).toBe(0);
     });
+
+    // «oo» and «os» on a Vietnamese keyboard: one letter for two digits.
+    it.each(["09ôô0012", "09ÔÔ 00 12", "0900 ôÔ 12", "O9Ô 000 012", "0900 000 0Ó"])(
+      "reads the letters a keyboard makes of two: «%s»",
+      (shown) => {
+        const said = leave(`gọi ${shown} nhé`)?.said ?? [];
+        expect(said, "personal data left the company: phone").toEqual(["gọi [SĐT] nhé"]);
+      },
+    );
+    it.each(["ô tô đậu được, 4 tỷ", "có ô đỗ xe, 3.950.000.000"])(
+      "leaves the word: «%s»",
+      (said) => {
+        expect(leave(said)?.said).toEqual([said]);
+      },
+    );
 
     it("holds back one sent in two messages", () => {
       for (const [a, b] of [

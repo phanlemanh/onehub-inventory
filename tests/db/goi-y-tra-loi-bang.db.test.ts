@@ -129,6 +129,12 @@ describe("one row for one reply", () => {
     const of = { talk: a.talk, suggestion: await read(w, a.talk), unit: a.unit.id };
     expect(await record(w, "X", of), "recorded on another listing").toBe("42501");
     expect(await record(w, "LA", of, "X")).toBe("42501");
+    // Who leads a team too reads the owner of every unit, so only keeping the unit is left to refuse them.
+    await w.db.owner.query(
+      "update company_members set roles = '{TeamLead,ListAgent}' where company_id = $1 and user_id = $2",
+      [w.A, w.id.X],
+    );
+    expect(await record(w, "X", of), "recorded on another listing").toBe("42501");
     expect(await record(w, "LA", of)).toBe(1);
     expect(await record(w, "LA", of), "recorded twice").toBe("23505");
     expect(await record(w, "X", { ...of, unit: other.id })).toBe(1);
@@ -518,35 +524,89 @@ describe("the names to hide", () => {
       w,
       who,
       async (c) =>
-        (await c.query("select name from app.reply_names_to_hide($1) order by name", [id])).rows,
+        (await c.query("select * from app.reply_names_to_hide($1) order by name", [id])).rows,
       company,
     );
-
-  it("everybody who ever was of the brokerage, for who keeps a unit of the owner; nothing for anyone else", async () => {
-    const w = await make("ten_de_che");
-    const a = await owner(w);
+  /** BA has left the brokerage, and the names of B are other names. */
+  const named = async (suffix: string) => {
+    const w = await make(suffix);
     await w.db.owner.query(
       `update company_members set name = 'Nguyễn Thử Mẫu', locked_at = now(), locked_by = $2,
               removed_at = now(), removed_by = $2 where user_id = $1`,
       [w.id.BA, w.id.CA],
     );
-    const { rows: all } = await w.db.owner.query(
-      "select distinct name from company_members where company_id = $1 order by name",
-      [w.A],
+    await w.db.owner.query("update company_members set name = 'Sàn Bên' where company_id = $1", [
+      w.B,
+    ]);
+    return w;
+  };
+  const roles = (w: World, who: Person, held: string, company: "A" | "B" = "A") =>
+    w.db.owner.query(
+      "update company_members set roles = $3::text[] where company_id = $1 and user_id = $2",
+      [w[company], w.id[who], held],
     );
-    expect(await ask(w, "LA", a.id)).toEqual(all);
-    expect(all, "who was removed is among them").toContainEqual({ name: "Nguyễn Thử Mẫu" });
+  const ALL = [{ name: "Nguyễn Thử Mẫu" }, { name: "[Tên]" }];
+
+  it("everybody who ever was of the brokerage, by name alone, for who keeps a unit of the owner who writes", async () => {
+    const w = await named("ten_de_che");
+    const a = await owner(w);
+    expect(await ask(w, "LA", a.talk), "who was removed is among them").toEqual(ALL);
     for (const who of ["X", "TL", "CA"] as const)
-      expect(await ask(w, who, a.id), `${who} reads the names`).toEqual([]);
-    expect(await ask(w, "Y", a.id, "B"), "answered across companies").toEqual([]);
-    const b = await neighbour(w, "Vẫn vậy em");
-    expect(await ask(w, "Y", b.id, "B"), "names of the brokerage beside").not.toContainEqual({
-      name: "Nguyễn Thử Mẫu",
-    });
-    await disown(w, a.id);
-    expect(await ask(w, "LA", a.id), "still answered once the owner is no longer theirs").toEqual(
-      [],
+      expect(await ask(w, who, a.talk), `${who} reads the names`).toEqual([]);
+  });
+
+  it("nothing by the owner, nor in the conversation of an owner of whom one keeps no unit", async () => {
+    const w = await named("ten_cuoc_khac");
+    const a = await owner(w);
+    const other = await owner(w);
+    await handOver(w, other.unit.id, "X");
+    expect(await ask(w, "LA", a.id), "answered by the owner").toEqual([]);
+    expect(await ask(w, "LA", other.talk), "answered for another owner").toEqual([]);
+    expect(await ask(w, "X", other.talk)).toEqual(ALL);
+  });
+
+  it("nothing any more once the unit is handed over, taken from the owner or removed, or the role is gone", async () => {
+    const w = await named("ten_thoi_giu");
+    const handed = await owner(w);
+    await handOver(w, handed.unit.id, "X");
+    expect(await ask(w, "LA", handed.talk), "answered who no longer keeps the unit").toEqual([]);
+    expect(await ask(w, "X", handed.talk)).toEqual(ALL);
+
+    const sold = await owner(w);
+    expect(await ask(w, "LA", sold.talk)).toEqual(ALL);
+    await disown(w, sold.id);
+    expect(await ask(w, "LA", sold.talk), "answered once the owner sold").toEqual([]);
+
+    const gone = await owner(w);
+    expect(await ask(w, "LA", gone.talk)).toEqual(ALL);
+    const removed = await as(w, "TL", (c) =>
+      c.query(
+        "select code from app.remove_listing($1, (select version from listings where id = $1))",
+        [gone.unit.id],
+      ),
     );
+    expect(removed.rows, "the unit was not removed").toEqual([{ code: "ok" }]);
+    expect(await ask(w, "LA", gone.talk), "answered for a unit that was removed").toEqual([]);
+
+    const kept = await owner(w);
+    expect(await ask(w, "LA", kept.talk)).toEqual(ALL);
+    await roles(w, "LA", "{BuyerAgent}");
+    expect(await ask(w, "LA", kept.talk), "answered without the role").toEqual([]);
+  });
+
+  it("who works at two brokerages reads of each its own, and nothing of one from the other", async () => {
+    const w = await named("ten_hai_san");
+    await roles(w, "X", "{ListAgent}", "B");
+    const a = await owner(w);
+    await handOver(w, a.unit.id, "X");
+    const b = await neighbour(w, "Vẫn vậy em");
+    await handOver(w, b.unit.id, "X");
+    expect(await ask(w, "X", a.talk), "names of the brokerage beside").toEqual(ALL);
+    expect(await ask(w, "X", b.talk, "B"), "names of the brokerage beside").toEqual([
+      { name: "Sàn Bên" },
+    ]);
+    expect(await ask(w, "X", a.talk, "B"), "answered across companies").toEqual([]);
+    expect(await ask(w, "X", b.talk), "answered across companies").toEqual([]);
   });
 });
 

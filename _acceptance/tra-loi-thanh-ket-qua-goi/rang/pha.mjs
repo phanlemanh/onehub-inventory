@@ -170,7 +170,12 @@ const saidRed = (out) =>
 function seen({ want, stays, name, check: [file, only] }, dir, env) {
   const config = file.startsWith("tests/db/") ? ["-c", "vitest.db.config.ts"] : ["--coverage.enabled=false"];
   const pattern = only.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const r = sh("npx", ["vitest", "run", ...config, "--maxWorkers=1", file, "-t", pattern], { cwd: dir, env });
+  // A run clears what dead runs left in the shared temporary folder, and two that do so at once fall over: each has its own.
+  const tam = mkdtempSync(join(dir, ".git", "tam-"));
+  const r = sh("npx", ["vitest", "run", ...config, "--maxWorkers=1", file, "-t", pattern], {
+    cwd: dir,
+    env: { ...env, TMPDIR: tam },
+  });
   const ran = /^\s*Tests\s.*\b[1-9]\d* (?:passed|failed)/m.test(r.out);
   if (stays && r.status === 0 && ran) {
     console.log(`${name}: still refused, by the other layer`);

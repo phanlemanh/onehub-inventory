@@ -657,7 +657,7 @@ describe("dang-nhap (Postgres của dãy)", () => {
     // and row ZL-6's «has this owner a unit you do not keep» (migration 085: app.owner_has_unit_elsewhere; the owner's yes at
     // Gate 1.5, _acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl d-20261224T230822Z-42): 62 + 1,
     // and its names of everybody who ever was of the brokerage, to hide them (app.reply_names_to_hide; the owner's yes on
-    // 2026-12-26, same ledger d-20261226T034200Z-108): 63 + 1.
+    // 2026-12-26, same ledger d-20261226T041414Z-110): 63 + 1.
     expect(await checkIdentityRoleNarrow(w)).toBe(64);
   });
 });
