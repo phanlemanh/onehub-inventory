@@ -42,6 +42,7 @@ KEEPER = M + "listings/ui/record-parts/keeper-change.tsx"
 PANEL = "src/components/candidate/record-panel.tsx"
 ERASE = M + "contacts/ui/erase-dialog.tsx"
 PRESS = "src/components/candidate/own-press.ts"
+CHANGE = "src/components/candidate/use-change.tsx"
 MOUSE = "tests/e2e-db/xoa-bam-dup.spec.ts"
 
 # name (the row of the owner's table first), file, old text, new text, test file, cases (-t), a piece of the red sentence
@@ -183,6 +184,10 @@ FAULTS = [
     ("press · the question of a form leaves the form open to a press", DIALOG,
      '          <DialogPortal>\n            <DialogOverlay forceRender data-slot="form-leave-backdrop" />\n          </DialogPortal>\n', "",
      T + "press.test.tsx", "covers it", "takes the press"),
+    ("nested · the short confirmation leaves the record open to a press", CHANGE, "{nested ? (", "{nested && false ? (", T + "nested.test.tsx",
+     "the short confirmation", "takes the press"),
+    ("nested · a box from the head of the record leaves it open to a press", PANEL, "actions={<InDialog value>{view?.actions}</InDialog>}",
+     "actions={view?.actions}", T + "nested.test.tsx", "from the head", "takes the press"),
     ("mouse · an erase takes the second press", ERASE, "      irreversible={`${seen.id}:${seen.version}`}\n", "", MOUSE, "", "nobody had read about"),
     # Two things hold this one: each person has a box of their own (key), and the pause names the person. So the fault keeps
     # one box that goes on to the next person, and drops the name. Taking the key alone leaves the old person in the box.
