@@ -333,6 +333,18 @@ describe("one large", () => {
       expect(document.activeElement, "the button was drawn again").toBe(walk);
     }
   });
+  it("how the one before did not go in is not said of the next one", async () => {
+    add.mockResolvedValue({ ok: false, why: "not-mine" });
+    await show();
+    const large = await open();
+    await press(W.addThis("S1.01-0905"));
+    expect(text(large)).toContain(W.notMine);
+    await press(W.next);
+    expect(text(large), "said of another photo").not.toContain(W.notMine);
+    expect(within(large).getByRole("button", { name: W.addThis("S1.01-0905") })).toBeTruthy();
+    await press(W.before);
+    expect(text(large)).toContain(W.notMine);
+  });
   it("the picture of the one before is not shown as the next one", async () => {
     await show();
     const large = await open();

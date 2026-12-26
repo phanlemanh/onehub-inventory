@@ -2,7 +2,7 @@
 // Row ZL-7: one picture on the screen: asked for when it comes into view, and its bytes given back when it leaves.
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AddsNotHeard, PhotoDoorsContext, type PhotoDoors, type PictureEnd } from "./photo-doors";
 import { usePicture } from "./use-picture";
@@ -58,6 +58,45 @@ it("gives its bytes back when it leaves, also when the answer comes after", asyn
   late.unmount();
   await act(async () => answer({ ok: true, body: new Blob(["x"]) }));
   expect(held.size).toBe(0);
+});
+describe("another picture in the same place", () => {
+  /** Every picture is answered by hand, in any order. */
+  const walk = () => {
+    const ends: { of: string; end: (got: PictureEnd) => Promise<void> }[] = [];
+    picture.mockImplementation(
+      (of) =>
+        new Promise((done) => ends.push({ of, end: (got) => act(async () => void done(got)) })),
+    );
+    const { result, rerender } = renderHook((id: string) => usePicture(id, "large"), {
+      wrapper,
+      initialProps: "e1",
+    });
+    return { result, to: (id: string) => rerender(id), ends };
+  };
+  const bytes = (): PictureEnd => ({ ok: true, body: new Blob(["x"]) });
+  it("the one before comes late: it is not shown as this one, and nothing of it is kept", async () => {
+    const { result, to, ends } = walk();
+    to("e2");
+    await ends[0]!.end(bytes());
+    expect(result.current.state, "the late one stands under another name").toBe("waiting");
+    expect(held.size, "the bytes of the late one are kept").toBe(0);
+    await ends[1]!.end({ ok: false, why: "failed" });
+    expect(result.current.state).toBe("failed");
+  });
+  it("there and back before the next one came: it waits again, for its bytes were given back", async () => {
+    const { result, to, ends } = walk();
+    await ends[0]!.end(bytes());
+    expect(result.current.state).toBe("shown");
+    to("e2");
+    expect(held.size, "the bytes of the one before are kept").toBe(0);
+    to("e1");
+    expect(result.current, "an address that was given back is shown").toMatchObject({
+      state: "waiting",
+      url: undefined,
+    });
+    await ends[2]!.end(bytes());
+    expect(result.current).toMatchObject({ state: "shown", url: [...held][0] });
+  });
 });
 it.each(["gone", "failed", "bad", "too-large"] as const)("says that it is %s", async (why) => {
   picture.mockResolvedValue({ ok: false, why });

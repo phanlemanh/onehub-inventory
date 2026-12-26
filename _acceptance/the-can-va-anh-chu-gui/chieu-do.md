@@ -40,6 +40,8 @@
 | E4 | thêm | messaging_store_message is copied again without the words of a photo | «copied short: what a photo carries is not stored» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E8 | thêm | erase_photos_by_source is copied again without its mark | «copied short: a photo that stays forgets that its sender was erased» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E7 | thêm | photos_by_source is copied again without the right of a list agent | «copied short: the unit is named to who is no list agent any more» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | thêm | messaging_refusal is copied again without the account of the conversation | «copied short: a reason to refuse is lost» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
+| E3 | thêm | messaging_refusal is copied again without one of two reasons that answer the same | «copied short: a reason to refuse is lost» | `tests/db/the-can-anh-hai-lop.db.test.ts` |
 | E3 | thêm | the words of a card go alone, and nobody looks at the unit | «the words of a card went alone» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E3 | thêm | a press stored before the rule is refused with it | «a stored press is refused» | `tests/db/the-can-anh-cua.db.test.ts` |
 | E3 | thêm | the screen says nothing of what to do with the words of a card | «nothing says to attach the unit» | `src/modules/messaging/ui/inbox/inbox-screen.test.tsx` |
@@ -93,7 +95,9 @@
 | E7 | thêm | an add still on its way counts as never sent | «the one on its way is forgotten» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
 | E7 | thêm | what stands in the place of a photo that did not go in takes no focus | «the focus is nowhere» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
 | E4 | thêm | the buttons that walk are drawn again with every photo | «the button was drawn again» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
-| E4 | thêm | the photo before stands under the name of the next one | «the photo before under the name of this one» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
+| E4 | thêm | the photo before is not forgotten when another is asked for: the photo before under the name of this one | «the photo before under the name of this one» | `src/modules/messaging/ui/inbox/photo-group.test.tsx` |
+| E4 | thêm | the photo before is not forgotten when another is asked for: an address that was given back is shown | «an address that was given back is shown» | `src/modules/messaging/ui/inbox/use-picture.test.tsx` |
+| E4 | thêm | the bytes of a photo that comes late are kept | «the bytes of the late one are kept» | `src/modules/messaging/ui/inbox/use-picture.test.tsx` |
 | E7 | thêm | the large photo offers the same unit beside «try again» | «two buttons ask for the same» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
 | E7 | thêm | a photo seen in the unit stays not known | «not known for ever» | `src/modules/messaging/ui/inbox/photo-group-lost.test.tsx` |
 | E7 | thêm | «no longer there» is written over again | ««no longer there» is written again» | `tests/db/the-can-anh-anh.db.test.ts` |

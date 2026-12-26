@@ -234,17 +234,69 @@ describe("the harm itself", () => {
 // Four functions of earlier rows are written anew by this one, and rows beside it write some of them anew too. Whoever
 // copies the wrong body last drops these lines in silence, so they are asked of the functions the database really has.
 describe("what this row adds to the functions of other rows", () => {
+  /** The body as the database has it, by the name of the function and never by the migration it came from. */
+  const reader = (w: Awaited<ReturnType<typeof start>>["w"]) => async (name: string) => {
+    const found = await rows<{ prosrc: string }>(
+      w,
+      "select prosrc from pg_proc where pronamespace = 'app'::regnamespace and proname = $1",
+      [name],
+    );
+    expect(found, name).toHaveLength(1);
+    return found[0]!.prosrc.replace(/--.*$/gm, "").replace(/\s+/g, " ");
+  };
+
+  it("messaging_refusal still refuses for every reason of the rows before it, in their order", async () => {
+    const { w } = await start("ly_do");
+    // Row ZL-3 asks one function whether this may be somebody else than the owner, after «already invited»: asked for from the day
+    // that function is there.
+    const [zl3] = await rows<{ there: boolean }>(
+      w,
+      "select exists (select from pg_proc where pronamespace = 'app'::regnamespace and proname = 'messaging_not_surely_owner') as there",
+    );
+    const invite: [asked: string, answer: string][] = zl3!.there
+      ? [
+          [
+            "p_kind = 'ask-friend' then",
+            "coalesce(app.messaging_invite_refusal(v_talk, p_task), case when app.messaging_not_surely_owner(v_talk) then 'locked' end)",
+          ],
+        ]
+      : [
+          ["app.messaging_lock(v_talk.id) ->> 'why' like 'merged%'", "'locked'"],
+          ["", "app.messaging_invite_refusal(v_talk, p_task)"],
+        ];
+    // What is asked, and what is answered then. A reason that is taken away or added on purpose is written here.
+    const reasons: [asked: string, answer: string][] = [
+      ["app.messaging_ask_refusal(", "'unit-moved'"],
+      ["app.unit_card_refusal_at_grant(", "v_unit"],
+      ["app.messaging_task_still_stands(p_task)", "'not-allowed'"],
+      ["v_talk.last_in_seq is null", "'never-wrote'"],
+      ["v_talk.phone_changed_at is not null", "'number-changed'"],
+      ["v_talk.account <> p_channel.account", "'old-account'"],
+      ...invite,
+      ["app.messaging_ground(v_talk.id) is null", "'locked'"],
+      ["app.messaging_task_still_stands(p_task)", "'not-allowed'"],
+      [
+        "app.messaging_contact_for_phone(p_channel.company_id, p_phone, p_contact) is null",
+        "'number-changed'",
+      ],
+      ["", "null"],
+    ];
+    const body = await reader(w)("messaging_refusal");
+    const found = [...body.matchAll(/(.*?)\breturn ([^;]+);/g)].map(([, asked, answer]) => [
+      asked!,
+      answer!,
+    ]);
+    expect(
+      found.map(([, answer]) => answer),
+      "copied short: a reason to refuse is lost",
+    ).toEqual(reasons.map(([, answer]) => answer));
+    for (const [n, [asked, answer]] of reasons.entries())
+      expect(found[n]![0], `copied short: ${answer} is not asked as it was`).toContain(asked);
+  });
+
   it("stands in each of the four once every migration has run", async () => {
     const { w } = await start("than_ham");
-    const bodyOf = async (name: string) => {
-      const found = await rows<{ prosrc: string }>(
-        w,
-        "select prosrc from pg_proc where pronamespace = 'app'::regnamespace and proname = $1",
-        [name],
-      );
-      expect(found, name).toHaveLength(1);
-      return found[0]!.prosrc.replace(/--.*$/gm, "").replace(/\s+/g, " ");
-    };
+    const bodyOf = reader(w);
 
     const refusal = await bodyOf("messaging_refusal");
     const asked = refusal.indexOf(

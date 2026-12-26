@@ -11,6 +11,7 @@ const CARD = `${M}/card-store.ts`;
 const PHOTOS = "src/modules/listings/photos-server.ts";
 const READER = "src/lib/pictures/read.ts";
 const HARM = db("hai-lop");
+const EVERY_REASON = "still refuses for every reason of the rows before it, in their order";
 const THIS_ROW = "stands in each of the four once every migration has run";
 const SOURCE = db("nguon");
 const MESSAGE = db("tin");
@@ -208,6 +209,32 @@ export const BREAKS = [
       ],
     ],
   ].map(([of, name, want, edits]) => ({ of, name, want, edits, check: [HARM, THIS_ROW] })),
+  {
+    of: "E3",
+    name: "messaging_refusal is copied again without the account of the conversation",
+    want: "copied short: a reason to refuse is lost",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "    elsif v_talk.account <> p_channel.account then\n      return 'old-account';\n",
+        "",
+      ],
+    ],
+    check: [HARM, EVERY_REASON],
+  },
+  {
+    of: "E3",
+    name: "messaging_refusal is copied again without one of two reasons that answer the same",
+    want: "copied short: a reason to refuse is lost",
+    edits: [
+      [
+        fn("messaging_refusal"),
+        "    if app.messaging_ground(v_talk.id) is null then\n      return 'locked';\n    end if;\n",
+        "",
+      ],
+    ],
+    check: [HARM, EVERY_REASON],
+  },
   {
     of: "E3",
     name: "the words of a card go alone, and nobody looks at the unit",
@@ -813,12 +840,32 @@ export const BREAKS = [
     edits: [[`${UI}/photo-large.tsx`, "<One {...photo}", "<One key={id} {...photo}"]],
     check: [GROUP, "Enter twice walks two"],
   },
+  ...[
+    ["the picture of the one before", "the photo before under the name of this one", GROUP],
+    [
+      "there and back before the next one came",
+      "an address that was given back is shown",
+      `${UI}/use-picture.test.tsx`,
+    ],
+  ].map(([test, want, file]) => ({
+    of: "E4",
+    name: `the photo before is not forgotten when another is asked for: ${want}`,
+    want,
+    edits: [
+      [
+        `${UI}/use-picture.ts`,
+        "if (read.of !== entryId) setRead({ ...WAITING, of: entryId });",
+        "",
+      ],
+    ],
+    check: [file, test],
+  })),
   {
     of: "E4",
-    name: "the photo before stands under the name of the next one",
-    want: "the photo before under the name of this one",
-    edits: [[`${UI}/use-picture.ts`, "read.of === entryId ? read : WAITING", "read"]],
-    check: [GROUP, "the picture of the one before"],
+    name: "the bytes of a photo that comes late are kept",
+    want: "the bytes of the late one are kept",
+    edits: [[`${UI}/use-picture.ts`, "if (left) return;", ""]],
+    check: [`${UI}/use-picture.test.tsx`, "the one before comes late"],
   },
   {
     of: "E7",

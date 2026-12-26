@@ -20,7 +20,8 @@ const WAITING: Now = { state: "waiting", url: undefined };
 export function usePicture(entryId: string, size: "small" | "large", wanted = true): Picture {
   const doors = usePhotoDoors();
   const [read, setRead] = useState<Now & { of: string }>({ ...WAITING, of: entryId });
-  const now = read.of === entryId ? read : WAITING;
+  // Forgotten as soon as another one is asked for: its bytes are given back then, and it may be asked for again.
+  if (read.of !== entryId) setRead({ ...WAITING, of: entryId });
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!wanted) return;
@@ -46,7 +47,7 @@ export function usePicture(entryId: string, size: "small" | "large", wanted = tr
     () => setRead({ state: "bad", url: undefined, of: entryId }),
     [entryId],
   );
-  return { state: now.state, url: now.url, retry, unreadable };
+  return { state: read.state, url: read.url, retry, unreadable };
 }
 
 /** Whether an element came near the part of the page the person sees; it stays so. */
