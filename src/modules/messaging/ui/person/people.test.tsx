@@ -393,7 +393,10 @@ describe("the contacts", () => {
     await press(WORDS.save);
     await pass(500);
     expect(record().textContent, "the old number's person").not.toContain("[Tên] Z");
-    expect(within(record()).queryByRole("button", { name: INVITE })).toBeNull();
+    expect(
+      within(record()).queryByRole("button", { name: INVITE }),
+      "the old number's person can still be invited",
+    ).toBeNull();
     expect(cell(a.id)).toBe("Chưa tìm");
     expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual([`GET /relations/${a.id}`]);
   });

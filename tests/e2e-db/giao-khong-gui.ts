@@ -45,7 +45,7 @@ scene("E9 · chín việc không gửi gì, một lần bấm một lời gọi"
     return said;
   };
   const at = `/conversations/${id}`;
-  const seenSeq = async () => (await w.entries(a.contactId)).length;
+  const seenSeq = async () => Number((await w.entries(a.contactId)).at(-1)!.seq);
 
   await asked("an assignment", () => give(pages.G, w, id, F.id));
   await asked("an assignment", () => give(pages.G, w, id, E.id));

@@ -269,17 +269,20 @@ nút «Kết bạn», và chủ nhà có thể bị mời lần hai.
 **Dừng ngay, đừng bấm thêm, khi:** điện thoại nhận lời mời thứ hai, hoặc màn hiện người lạ. Thử lại từ đầu thì huỷ kết bạn, hay thu
 hồi lời mời đang chờ, trên điện thoại trước, và máy dựng sàn thử mới.
 
+**Kết quả:** đạt cả sáu bước, 06:47–06:50 ngày 26/12/2026, trên bản `88255cf02`. Lần đầu, tối 25/12/2026, dừng ở bước 4 vì dịch vụ hiểu ngược
+hai con số; đã sửa trước lần này. Nhật ký nằm trong hồ sơ của hàng ZL-4.
+
 Nhật ký thử chỉ có tên bước, giờ, nguồn, thư viện, bản mã của sản phẩm, bản mã của dịch vụ, và ba con số ở bước 4. Hai bản mã đọc từ
 chính hai chương trình đang chạy; khác nhau, hoặc đổi giữa chừng, thì bài thử tự dừng. Không có số điện thoại, tên hay lời chào.
 
-| Điều chưa biết                                                    | Sản phẩm đang làm                                          | Biết nhờ đâu                                                 | Kết quả                                                                    |
-| ----------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Con số nào nghĩa là «sàn đã mời»                                  | `isRequested` bằng 1                                       | Bước 4                                                       | `isFriend` 0, `isRequested` 1, `isRequesting` 0, lúc 21:40 ngày 25/12/2026 |
-| Con số nào nghĩa là «người ấy mời sàn»                            | `isRequesting` bằng 1                                      | Cần điện thoại mời sàn trước; sáu bước trên không trả lời    | chưa đo                                                                    |
-| Số không có Zalo có khác người chặn tìm không                     | Màn nói cả hai khả năng                                    | Bước 6 cho biết một vế; vế kia cần một số đã tắt tìm bằng số | chưa đo                                                                    |
-| Mời người đã mời sàn trước thì có thành bạn ngay không            | Mã 222 thì ghi «Đã là bạn»                                 | Cần điện thoại mời sàn trước                                 | chưa đo                                                                    |
-| Lời mời hết hạn sau bao lâu; Zalo cho tìm, mời bao nhiêu lần/ngày | Giữ dấu 30 ngày; cả sàn 100 lần tìm và 20 lời mời một ngày | Dòng `task-ended` có `code` trong tuần chạy thử              | chưa đo                                                                    |
-| Danh bạ Zalo của sàn đầy (khoảng 1.000 người) thì trả mã nào      | Mã lạ thì màn nói «Chưa rõ», không gửi lại                 | Dòng `task-ended` có `code`                                  | chưa đo                                                                    |
+| Điều chưa biết                                                    | Sản phẩm đang làm                                          | Biết nhờ đâu                                                 | Kết quả                                                                                                     |
+| ----------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Con số nào nghĩa là «sàn đã mời»                                  | `isRequested` bằng 1                                       | Bước 4                                                       | `isFriend` 0, `isRequested` 1, `isRequesting` 0, lúc 21:40 ngày 25/12/2026 và lại lúc 06:49 ngày 26/12/2026 |
+| Con số nào nghĩa là «người ấy mời sàn»                            | `isRequesting` bằng 1                                      | Cần điện thoại mời sàn trước; sáu bước trên không trả lời    | chưa đo                                                                                                     |
+| Số không có Zalo có khác người chặn tìm không                     | Màn nói cả hai khả năng                                    | Bước 6 cho biết một vế; vế kia cần một số đã tắt tìm bằng số | Một vế, 06:50 ngày 26/12/2026: số không có Zalo thì màn nói không thấy; vế người chặn tìm chưa đo           |
+| Mời người đã mời sàn trước thì có thành bạn ngay không            | Mã 222 thì ghi «Đã là bạn»                                 | Cần điện thoại mời sàn trước                                 | chưa đo                                                                                                     |
+| Lời mời hết hạn sau bao lâu; Zalo cho tìm, mời bao nhiêu lần/ngày | Giữ dấu 30 ngày; cả sàn 100 lần tìm và 20 lời mời một ngày | Dòng `task-ended` có `code` trong tuần chạy thử              | chưa đo                                                                                                     |
+| Danh bạ Zalo của sàn đầy (khoảng 1.000 người) thì trả mã nào      | Mã lạ thì màn nói «Chưa rõ», không gửi lại                 | Dòng `task-ended` có `code`                                  | chưa đo                                                                                                     |
 
 Ba mã của lời mời lấy từ ghi chú trong thư viện `zca-js` 2.4.0, chưa đối chứng với Zalo thật: 225 là đã là bạn, 222 là người ấy đã mời
 sàn trước, 215 là người ấy có thể đã chặn. Mọi mã khác thành «Chưa rõ lời mời đã đi chưa.» trên màn, và số mã nằm ở dòng `task-ended`,

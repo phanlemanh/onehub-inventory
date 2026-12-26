@@ -154,6 +154,7 @@ export function AskPanel({
     >
       <div
         data-slot="ask-panel"
+        data-sends-out
         className="flex min-h-0 flex-1 flex-col gap-3"
         onFocusCapture={(event) => noteField(event.target)}
       >

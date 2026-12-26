@@ -41,13 +41,19 @@ export const readKeptUnits = (client: Queryable): Promise<OwnedUnit[]> =>
 export const readOwnedUnits = (client: Queryable): Promise<OwnedUnit[]> =>
   readOwned(client, "l.removed_at is null");
 
+/**
+ * The units first, then their owners, then the two together: joined in one step, the rule of the owners asks about a unit again
+ * for every pair while the database has not counted its tables since they grew (migration 077_tinh_mot_lan_luat_doc).
+ */
 async function readOwned(client: Queryable, which: string): Promise<OwnedUnit[]> {
   const { rows } = await client.query(
-    `select ${ROW}, array_agg(distinct o.contact_id::text) as owners
-       from listings l
-       join listing_owners o on o.listing_id = l.id and o.removed_at is null
-      where ${which}
-      group by l.id`,
+    `with units as materialized (select ${ROW} from listings l where ${which}),
+          owners as materialized (
+            select o.listing_id::text as id, array_agg(distinct o.contact_id::text) as owners
+              from listing_owners o
+             where o.removed_at is null and o.listing_id = any (array(select u.id::uuid from units u))
+             group by o.listing_id)
+     select u.*, o.owners from units u join owners o on o.id = u.id`,
     [],
   );
   const owners = new Map(

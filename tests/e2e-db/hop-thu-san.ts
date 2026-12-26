@@ -16,6 +16,8 @@ export const PHONE = (n: number) => `090000${String(n).padStart(4, "0")}`;
 
 export type Entry = {
   id: string;
+  /** Numbered over the whole database: a bigint, so it comes as text. */
+  seq: string;
   kind: "in" | "out" | "note";
   body: string;
   text: string | null;
@@ -55,8 +57,9 @@ export async function makeInbox(owner: pg.Client, product: string) {
     );
   const own = (listing: string, contactId: string, companyId = w.companyId) =>
     owner.query(
-      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
-       values ($1, $2, $3, 'Seller', $4)`,
+      // With the side, as the door writes it for a contact nothing was merged into (migration 074).
+      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by, side)
+       values ($1, $2, $3, 'Seller', $4, $2)`,
       [companyId, contactId, listing, admin.id],
     );
   /** A unit of `keeper`, known by `code`, owned by these contacts; with a price it may go to a customer. */

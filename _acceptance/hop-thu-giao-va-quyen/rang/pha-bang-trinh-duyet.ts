@@ -37,7 +37,32 @@ export const BROWSER_BREAKS: Record<string, Break> = {
     of: "quyen",
     scene: "E2 · mỗi việc ở cửa",
     want: "assign kept went through",
+    // Two locks hold this right, the door's table and the database's: with one of them open the other still refuses.
+    files: [
+      [
+        "src/modules/identity/permissions.ts",
+        "const cell = spec.scope[role];",
+        'const cell = action === "assignConversation" && role === "ListAgent" ? "company" : spec.scope[role];',
+      ],
+    ],
     sql: right("assignConversation", "ListAgent", "company"),
+  },
+  "E2 gõ tên không có ai rồi Enter thì bỏ giao": {
+    of: "quyen",
+    scene: "E2 · gõ tên thì không giao cho ai",
+    want: "given by Enter with nobody in the list",
+    files: [
+      [
+        `${SCREEN}/in-charge.tsx`,
+        "(id !== NOBODY && foldText(nameOf(id)).includes(foldText(by)))",
+        "id === NOBODY || foldText(nameOf(id)).includes(foldText(by))",
+      ],
+      [
+        `${SCREEN}/in-charge.tsx`,
+        'autoHighlight={isAsked && (isOnlyOne || people === "not-yet")}',
+        "autoHighlight",
+      ],
+    ],
   },
   "E2 luật mới lúc bấm, luật cũ lúc cho đi": {
     of: "quyen",
@@ -142,6 +167,12 @@ export const BROWSER_BREAKS: Record<string, Break> = {
         "s.seen_at <= now() - interval '1 day' for update",
       ],
       ["messaging_here", " and w.seen_at > now() - interval '45 seconds');", ");"],
+      // The service tidies up as well, with every beat: with only the door broken, the mark still goes.
+      [
+        "messaging_tidy",
+        "s.seen_at <= now() - interval '45 seconds' and (p_company",
+        "s.seen_at <= now() - interval '1 day' and (p_company",
+      ],
     ],
   },
   "E9 giao thì gọi ra Zalo": {

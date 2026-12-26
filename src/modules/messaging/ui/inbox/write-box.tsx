@@ -11,6 +11,7 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -67,6 +68,8 @@ export function WriteBox({
     return () => void (seen.current = null);
   }, [pane]);
   const [saving, setSaving] = useState(false);
+  /** The words that are here were left here, as the box opened or by a press that did not go: they are read before they go. */
+  const [left, setLeft] = useState(true);
   const busy = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const note = pane === "note";
@@ -79,6 +82,8 @@ export function WriteBox({
     box.current?.focus();
     box.current?.setSelectionRange(box.current.value.length, box.current.value.length);
   }, [asked]);
+  // Not `!locked`: the button of a note comes by the person's own press on its tab, and never went away.
+  const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null, !blocked);
 
   const press = async () => {
     if (busy.current || locked) return;
@@ -91,12 +96,16 @@ export function WriteBox({
     }
     busy.current = true;
     setSaving(true);
+    setLeft(true);
     setProblem();
     const done = await (note && onNote ? onNote : onSend)(text);
     busy.current = false;
     setSaving(false);
-    // What a question said leaves its box where it is stored, also when this one is gone by then (use-ask.ts): not a second time here.
-    if (done.ok) return ask ? undefined : setDraft(withoutSent(draft));
+    if (done.ok) {
+      setLeft(false);
+      // What a question said leaves its box where it is stored, also when this one is gone by then (use-ask.ts): not a second time here.
+      return ask ? undefined : setDraft(withoutSent(draft));
+    }
     const said = nobodyKnows(done)
       ? unsureSentence(done.why, INBOX_COPY.unsure)
       : (ask?.refused(done.why) ?? INBOX_COPY.notStored);
@@ -137,6 +146,7 @@ export function WriteBox({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
+              setLeft(false);
               setProblem();
             }}
             onKeyDown={onKeyDown}
@@ -153,22 +163,24 @@ export function WriteBox({
               (problem ? null : <Hint note={note} locked={locked} who={who} enter={!asked} />)}
           </span>
           {locked ? null : (
-            <TouchTarget phoneOnly>
-              <InputGroupButton
-                size="sm"
-                variant={note || !draft.trim() ? "secondary" : "default"}
-                disabled={saving}
-                focusableWhenDisabled
-                onClick={() => void press()}
-              >
-                {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
-                {note
-                  ? INBOX_COPY.saveNote
-                  : draft.trim() && draft.trim() === ask?.before
-                    ? INBOX_COPY.resend
-                    : INBOX_COPY.send}
-              </InputGroupButton>
-            </TouchTarget>
+            <span className="contents" {...own.guard}>
+              <TouchTarget phoneOnly>
+                <InputGroupButton
+                  size="sm"
+                  variant={note || !draft.trim() ? "secondary" : "default"}
+                  disabled={saving}
+                  focusableWhenDisabled
+                  onClick={() => void press()}
+                >
+                  {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
+                  {note
+                    ? INBOX_COPY.saveNote
+                    : draft.trim() && draft.trim() === ask?.before
+                      ? INBOX_COPY.resend
+                      : INBOX_COPY.send}
+                </InputGroupButton>
+              </TouchTarget>
+            </span>
           )}
         </InputGroupAddon>
       </InputGroup>

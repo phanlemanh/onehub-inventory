@@ -2,8 +2,9 @@
 // fake Zalo. The table is tests/support/giao-bang-quyen.ts. A reply counts as open only when Zalo was called once.
 import { randomUUID } from "node:crypto";
 
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Page, type Locator } from "@playwright/test";
 
+import { findPerson, nowhereElse, typeKeys } from "../e2e/ban-phim";
 import {
   besideOf,
   CELLS,
@@ -15,6 +16,7 @@ import {
 } from "../support/giao-bang-quyen";
 import {
   assignmentOf,
+  bare,
   charge,
   type Crew,
   give as giveTo,
@@ -80,7 +82,8 @@ const runs = (name: string, ms: number, run: (s: Stage) => Promise<void>) =>
 
 runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
   const { w, owners, pages } = s;
-  const seqOf = async (talk: Talk) => (await w.entries(owners[talk].contactId)).length;
+  // The number of the last line: lines are numbered over the whole database, never from one in each conversation.
+  const seqOf = async (talk: Talk) => Number((await w.entries(owners[talk].contactId)).at(-1)!.seq);
   let ran = 0;
   const texts: string[] = [];
 
@@ -112,7 +115,9 @@ runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
           );
           expect(list.text, cell).toContain(said);
           for (const seen of [one.text, list.text])
-            expect(seen, `${cell}: a phone number`).not.toContain(owners[talk].phone.slice(1));
+            expect(bare(seen), `${cell}: a phone number`).not.toContain(
+              owners[talk].phone.slice(1),
+            );
         } else {
           refused(one.status);
           for (const seen of [one.text, list.text]) expect(seen, cell).not.toContain(said);
@@ -187,8 +192,10 @@ runs("E2 · mỗi việc ở cửa đúng bảng", 420_000, async (s) => {
 });
 
 runs("E2 · mỗi vai trên màn đúng bảng", 420_000, async ({ owners, pages }) => {
+  let ran = 0;
   for (const who of PEOPLE)
     for (const talk of TALK_NAMES) {
+      ran += 1;
       const page = pages[who];
       const cell = `${who} ${talk}`;
       const { contactId, said } = owners[talk];
@@ -223,6 +230,132 @@ runs("E2 · mỗi vai trên màn đúng bảng", 420_000, async ({ owners, pages
       for (const code of besideOf(who, talk))
         await expect(beside.filter({ hasText: code }), `${cell}: ${code}`).toHaveCount(1);
     }
+  expect(ran).toBe(PEOPLE.length * TALK_NAMES.length);
+});
+
+/**
+ * What the four owners above do not show on the screen: H, a list agent and a company admin at once, who keeps the unit of `own`; and two
+ * people nobody knows, the second given to F. Written by hand from the table the owner approved: who has something to press for each work.
+ */
+const SEVEN = ["D", "E", "F", "K", "G", "Q", "H"] as const;
+type Seven = (typeof SEVEN)[number];
+type Seen = "own" | "colleague" | "stranger" | "strangerOfF";
+const SHOWN: Record<string, Record<Seen, readonly Seven[]>> = {
+  "read, write, note, close": {
+    own: ["G", "Q", "H"],
+    colleague: ["D", "G", "Q", "H"],
+    stranger: ["G", "Q", "H"],
+    strangerOfF: ["F", "G", "Q", "H"],
+  },
+  give: {
+    own: ["G", "Q", "H"],
+    colleague: ["G", "Q", "H"],
+    stranger: ["G", "Q", "H"],
+    strangerOfF: ["G", "Q", "H"],
+  },
+  save: { own: [], colleague: [], stranger: ["G"], strangerOfF: ["F", "G"] },
+  // The admin half of H reads every conversation; to look up and to invite they need the unit, as any list agent does.
+  "look up": { own: ["G", "H"], colleague: ["D", "G"], stranger: [], strangerOfF: [] },
+  invite: { own: ["G", "H"], colleague: ["D", "G"], stranger: [], strangerOfF: [] },
+};
+
+scene("E2 · người hai vai và người lạ, trên màn", 600_000, async (page, w, browser) => {
+  const H = await w.person("ListAgent", "H");
+  await w.owner.query(
+    "update company_members set roles = '{ListAgent,CompanyAdmin}' where company_id = $1 and user_id = $2",
+    [w.companyId, H.id],
+  );
+  const own = await w.known("own", 1, "SA5 12.08", H);
+  const colleague = await w.known("colleague", 2, "S2 03.11");
+  const [x, y] = [hidden(w, "zalo-x", PHONE(8)), hidden(w, "zalo-y", PHONE(9))];
+  w.startService();
+  await w.connect();
+  const talks = {
+    own: await writes(w, own.user, "chuoi-cua-own"),
+    colleague: await writes(w, colleague.user, "chuoi-cua-colleague"),
+    stranger: await writes(w, x.user, "chuoi-cua-stranger"),
+    strangerOfF: await writes(w, y.user, "chuoi-cua-strangerOfF"),
+  } satisfies Record<Seen, string>;
+  const { D, E, F, K, G, Q } = w;
+  const pages = await pagesOf(browser, page, { D, E, F, K, G, Q, H });
+  await giveTo(pages.G, w, talks.strangerOfF, F.id);
+
+  let ran = 0;
+  const cell = async (work: string, who: Seven, talk: Seen, thing: Locator) => {
+    ran += 1;
+    const open = SHOWN[work]![talk].includes(who);
+    await expect(
+      thing,
+      `${who} ${work} ${talk}: ${open ? "no way to do it" : "something to press"}`,
+    ).toHaveCount(open ? 1 : 0, { timeout: SEEN_MS });
+  };
+  /** Opens it, and waits for what says that the page is there: the words of the conversation, or why there are none. */
+  const opened = async (who: Seven, talk: Seen) => {
+    const theirs = pages[who];
+    if (who === "K") {
+      await theirs.goto(`/inbox?conversation=${talks[talk]}&place=all`);
+      await expect(theirs.getByText("Không đủ quyền").first()).toBeVisible({ timeout: SEEN_MS });
+      return;
+    }
+    await openTalk(theirs, talks[talk]);
+    await expect(
+      SHOWN["read, write, note, close"]![talk].includes(who)
+        ? entryOf(theirs, `chuoi-cua-${talk}`)
+        : theirs.getByText(NO_SUCH).first(),
+      `${who} ${talk}`,
+    ).toBeVisible({ timeout: SEEN_MS });
+  };
+
+  for (const who of SEVEN)
+    for (const talk of Object.keys(talks) as Seen[]) {
+      await opened(who, talk);
+      const theirs = pages[who];
+      for (const thing of [
+        box(theirs),
+        button(theirs, "Gửi"),
+        tab(theirs, "Ghi chú nội bộ"),
+        button(theirs, "Xong"),
+      ])
+        await cell("read, write, note, close", who, talk, thing);
+      await cell("give", who, talk, charge(theirs));
+      await cell("save", who, talk, button(theirs, "Lưu thành liên hệ"));
+    }
+
+  // The numbers of the two owners change: now each conversation waits for a lookup, and says so to whoever reads it.
+  const looks = "Tìm trên Zalo";
+  for (const [n, of] of [own, colleague].entries()) {
+    await w.renumber(of.contactId, PHONE(41 + n));
+    w.zalo.addPerson({ user: of.user, phone: PHONE(41 + n), relation: "none" });
+  }
+  for (const who of SEVEN)
+    for (const talk of ["own", "colleague"] as const) {
+      await opened(who, talk);
+      if (SHOWN["read, write, note, close"]![talk].includes(who))
+        await expect(
+          pages[who].getByText("Số của chủ nhà đã đổi.").first(),
+          `${who} ${talk}: not told why it is locked`,
+        ).toBeVisible({ timeout: SEEN_MS });
+      await cell("look up", who, talk, button(pages[who], looks));
+    }
+  for (const talk of ["own", "colleague"] as const) {
+    await opened("G", talk);
+    await button(pages.G, looks).click();
+    await expect(button(pages.G, "Gửi")).toBeVisible({ timeout: SEEN_MS });
+  }
+  expect(w.calls("find-user"), "one press, one lookup").toHaveLength(2);
+  for (const who of SEVEN)
+    for (const talk of ["own", "colleague"] as const) {
+      await opened(who, talk);
+      // What is known on Zalo is asked after the page stands; whoever may not know it has nothing to wait for.
+      if (!SHOWN["invite"]![talk].includes(who)) await pages[who].waitForTimeout(1_500);
+      await cell("invite", who, talk, button(pages[who], "Kết bạn"));
+    }
+  expect(ran).toBe(SEVEN.length * (4 * 6 + 2 + 2));
+  expect(
+    w.zalo.calls.filter((call) => call.kind === "ask-friend"),
+    "invited without a press",
+  ).toHaveLength(0);
+  for (const who of SEVEN) if (who !== "D") await pages[who].context().close();
 });
 
 runs("E2 · số đã đổi: ai tìm lại được, ai phải nhờ", 300_000, async ({ w, owners, pages }) => {
@@ -294,9 +427,9 @@ runs("E2 · người gửi thấy kết cục của tin mình", 420_000, async (
       ).toContainText(said);
     for (const seen of [
       (await door(page, "GET", contactId ? `/inbox/${contactId}` : `/conversations/${id}`)).text,
-      await page.locator('[data-slot="fill-frame"]').innerText(),
+      await page.locator("body").innerText(),
     ])
-      expect(seen, `${who}: a phone number`).not.toContain(phone.slice(1));
+      expect(bare(seen), `${who}: a phone number`).not.toContain(phone.slice(1));
   }
 });
 
@@ -308,4 +441,184 @@ runs("E2 · người được giao gửi được, tin tới Zalo", 240_000, asy
     { timeout: SEEN_MS },
   );
   expect(w.calls("send-text").map((call) => call["text"])).toEqual(["tra-loi-cua-F"]);
+});
+
+/** What the keyboard of a phone covers at the most, of a screen 800 high. */
+const PHONE_KEYBOARD = 336;
+scene("E2 · gõ tên thì không giao cho ai", 300_000, async (page, w, browser) => {
+  const a = await w.known("A", 1, "SA5 12.08");
+  // More names than a low window shows, whatever the frame of the box measures.
+  for (const name of ["N1", "N2", "N3"]) await w.person("ListAgent", name);
+  w.startService();
+  await w.connect();
+  const id = await writes(w, a.user, "chuoi-cua-A");
+  const { G } = await pagesOf(browser, page, { G: w.G });
+  await giveTo(G, w, id, w.F.id);
+  const given = await assignmentOf(w, id);
+  const pressed: string[] = [];
+  G.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/assignment"))
+      pressed.push(request.postData() ?? "");
+  });
+  const search = findPerson(G);
+  const nobody = G.getByRole("option", { name: "Không giao cho ai" });
+  /** Opens the list, and waits until the letters and the names are there: a letter typed sooner is lost. */
+  const openNames = async (at: string) => {
+    await charge(G).click();
+    await expect(search, at).toBeFocused();
+    await expect(nobody, at).toBeVisible();
+  };
+
+  for (const [width, height] of [
+    [1440, 900],
+    [360, 800],
+  ] as const) {
+    await G.setViewportSize({ width, height });
+    await openTalk(G, id);
+    // Somebody who is there, then three nobody is called: «Kho» begins «Không giao cho ai», the other two have marks and spaces.
+    for (const name of [w.E.name, "Khoa B", "Đỗ Ân B", "[Tên] Ẩn Danh"]) {
+      const at = `${width}, «${name}»`;
+      await openNames(at);
+      await typeKeys(G, name);
+      await expect(search, `${at}: letters are lost`).toHaveValue(name);
+      await nowhereElse(G);
+      expect(pressed, `${at}: given by typing`).toEqual([]);
+      if (name === w.E.name) {
+        const row = G.getByRole("option", { name });
+        const list = (await G.locator('[data-slot="combobox-content"]').boundingBox())!;
+        expect(list.x, `${at}: the list leaves the screen`).toBeGreaterThanOrEqual(0);
+        expect(list.x + list.width, `${at}: the list leaves the screen`).toBeLessThanOrEqual(width);
+        await expect(row, at).toHaveAttribute("data-highlighted", "");
+        if (width === 360)
+          for (const seen of [search, row]) {
+            const { y, height: tall } = (await seen.boundingBox())!;
+            expect(y + tall, `${at}: under the keyboard of the phone`).toBeLessThanOrEqual(
+              height - PHONE_KEYBOARD,
+            );
+          }
+        await G.keyboard.press("Escape");
+      } else await G.keyboard.press("Enter");
+      await expect(search, `${at}: the list is still open`).toHaveCount(0);
+      expect(pressed, `${at}: given by Enter with nobody in the list`).toEqual([]);
+    }
+    // Enter right after it opened, and with several left: nobody was gone to, so nobody is given it.
+    await openNames(`${width}`);
+    await G.keyboard.press("Enter");
+    await expect(search, `${width}: the list is still open`).toHaveCount(0);
+    expect(pressed, `${width}: given by Enter right after the list opened`).toEqual([]);
+    await openNames(`${width}`);
+    await typeKeys(G, "[Tên]");
+    await expect(nobody).toHaveCount(0);
+    expect(await G.getByRole("option").count(), `${width}: several are left`).toBeGreaterThan(1);
+
+    // The mouse lies still over the list, and the names move under it as they are fewer.
+    const lit = G.locator('[role="option"][data-highlighted]');
+    await search.fill("");
+    const second = (await G.getByRole("option").nth(1).boundingBox())!;
+    await G.mouse.move(second.x + 20, second.y + second.height / 2, { steps: 3 });
+    await expect(lit, `${width}: a mouse that moves there lights a name`).toHaveCount(1);
+    await typeKeys(G, "[Tên]");
+    await expect(nobody).toHaveCount(0);
+    await G.waitForTimeout(300);
+    await expect(lit, `${width}: lit by a mouse that lies still`).toHaveCount(0);
+
+    // The letters are marked with the mouse, which is let go over a name; then pressed on one name and let go on another.
+    const middle = async (of: Locator) => {
+      const { x, y, width: wide, height: tall } = (await of.boundingBox())!;
+      return [x + wide / 2, y + tall / 2] as const;
+    };
+    const rowOf = (name: string) => G.getByRole("option", { name });
+    for (const from of [search, rowOf(w.F.name)]) {
+      await G.mouse.move(...(await middle(from)));
+      await G.mouse.down();
+      const [x, y] = await middle(rowOf(w.E.name));
+      await G.mouse.move(x, y, { steps: 6 });
+      // Pressed on a name, the browser tells of no moving until it is let go, so only a mouse pressed elsewhere lights the way.
+      if (from === search) await expect(rowOf(w.E.name)).toHaveAttribute("data-highlighted", "");
+      await G.mouse.up();
+      expect(pressed, `${width}: given by letting go of the mouse`).toEqual([]);
+      await expect(search, `${width}: letting go closed the list`).toBeVisible();
+      await G.mouse.move(x + 6, y, { steps: 3 });
+      await expect(rowOf(w.E.name), `${width}: a mouse that goes to a name`).toHaveAttribute(
+        "data-highlighted",
+        "",
+      );
+      expect(pressed, `${width}: given by going there`).toEqual([]);
+    }
+    await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+
+    // What the browser fills into a box nobody sees.
+    await charge(G).focus();
+    const filled = await G.evaluate((name) => {
+      const boxes = [...document.querySelectorAll<HTMLInputElement>('input[aria-hidden="true"]')];
+      const put = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      for (const box of boxes) {
+        put.call(box, name);
+        for (const kind of ["input", "change"])
+          box.dispatchEvent(new Event(kind, { bubbles: true }));
+      }
+      return boxes.length;
+    }, w.E.name);
+    expect(filled, "no box the browser could fill").toBeGreaterThan(0);
+    expect(pressed, `${width}: given by the browser`).toEqual([]);
+
+    await openNames(`${width}`);
+    await typeKeys(G, "Khoa B");
+    await expect(G.getByText("Không có ai tên như vậy."), `${width}`).toBeVisible();
+    await expect(G.getByRole("option"), `${width}`).toHaveCount(0);
+    await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+
+    // A window so low that the names have to be scrolled: the mouse lights the first, then only its wheel turns.
+    await G.setViewportSize({ width, height: 320 });
+    await openNames(`${width}, a low window`);
+    const names = G.locator('[data-slot="combobox-list"]');
+    const away = await names.evaluate((el) => el.scrollHeight - el.clientHeight);
+    const first = G.getByRole("option").first();
+    const at = (await first.boundingBox())!;
+    expect(away, `${width}: the names do not have to be scrolled`).toBeGreaterThan(at.height);
+    await G.mouse.move(at.x + 20, at.y + at.height / 2, { steps: 3 });
+    await expect(first, `${width}: a mouse that moves there lights a name`).toHaveAttribute(
+      "data-highlighted",
+      "",
+    );
+    await G.mouse.wheel(0, away);
+    await expect.poll(() => names.evaluate((el) => el.scrollTop)).toBeGreaterThan(at.height);
+    await expect(
+      first,
+      `${width}: the light stays on a name that is wheeled away`,
+    ).not.toHaveAttribute("data-highlighted", "");
+    expect(pressed, `${width}: given by the wheel`).toEqual([]);
+    await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+
+    // The wheel, then the arrow keys: the names roll for the keys, and the light stays where the keys went.
+    await openNames(`${width}, a low window again`);
+    const under = (await G.getByRole("option").nth(1).boundingBox())!;
+    await G.mouse.move(under.x + 20, under.y + under.height / 2, { steps: 3 });
+    await G.mouse.wheel(0, away);
+    await expect.poll(() => names.evaluate((el) => el.scrollTop)).toBeGreaterThan(at.height);
+    const litAt = () =>
+      G.getByRole("option").evaluateAll((all) =>
+        all.findIndex((el) => el.hasAttribute("data-highlighted")),
+      );
+    await expect
+      .poll(litAt, `${width}: the wheel lights a name under the mouse`)
+      .toBeGreaterThan(1);
+    const rolledTo = await names.evaluate((el) => el.scrollTop);
+    for (let wanted = (await litAt()) - 1; wanted >= 0; wanted -= 1) {
+      await G.keyboard.press("ArrowUp");
+      // Long enough for what the browser says of the mouse after the names rolled.
+      await G.waitForTimeout(150);
+      expect(await litAt(), `${width}: the mouse took the light from the keys`).toBe(wanted);
+    }
+    expect(
+      await names.evaluate((el) => el.scrollTop),
+      `${width}: the keys did not roll the names`,
+    ).toBeLessThan(rolledTo);
+    await G.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+  }
+  expect(await assignmentOf(w, id), "given without a word on the screen").toBe(given);
 });

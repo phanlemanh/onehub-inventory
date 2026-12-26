@@ -8,7 +8,7 @@ import { convOf, story } from "./viec.mjs";
 /** What the rule is made of; `off` leaves one of them out. */
 export const CLAUSES = [
   "gone", "side", "late", "lateCarried", "lateAccount", "moved", "taken", "aside", "elsewhere", "elsewhereCounts", "every", "changed", "claim", "saved", "shown", "pointing", "lateMessage",
-  "callNumber", "callMerge", "callStart", "sureHour", "sureSide", "sureLate",
+  "callNumber", "callMerge", "callStart", "sureHour", "sureSide", "sureLate", "sureUnit", "sureRest",
 ];
 
 const labelOf = (r) => Object.values(r).join(" · ");

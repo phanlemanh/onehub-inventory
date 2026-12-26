@@ -28,6 +28,7 @@ import {
   rows,
   talk,
   unit,
+  send,
 } from "./hop-thu-world";
 
 vi.mock("server-only", () => ({}));
@@ -368,6 +369,18 @@ describe("du lieu cu", () => {
         (await conversationOf(w, user))["stood_before"],
         "existing person not seen at a merged owner",
       ).toBe(a.owner);
+      // What it is for: who stood there before the row came is not taken for proven, and nothing goes to them until a lookup.
+      const { id } = (await conversationOf(w, user)) as { id: string };
+      const { r } = await ask<{ r: { why?: string } }>(
+        w,
+        "TL",
+        "select app.conversation_lock($1) as r",
+        [id],
+      );
+      expect(r.why, "open since before the row, after a merge").toBe("merged");
+      expect(await send(w, "LA", id, "chào"), "sent after a merge without a lookup").toEqual({
+        why: "locked",
+      });
     }
   });
 

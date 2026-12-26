@@ -15,7 +15,7 @@ import type { NoCall } from "../../src/modules/messaging/unlock-store";
 export const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 export const LONG = "Chị bận mấy hôm nay, em cứ cho khách xem nhà rồi báo chị. ".repeat(12).trim();
 /** The sample company of a development machine has no session, so the person at this screen has no id: the units are theirs. */
-const NOBODY_SIGNED_IN = "";
+export const NOBODY_SIGNED_IN = "";
 const LINK = `https://example.com/${"a".repeat(180)}`;
 const NAMES = [
   ...["An", "Bình", "Chi", "Dũng", "Em", "Giang", "Hà", "Khánh", "Lan"].map((n) => `[Tên] ${n}`),

@@ -419,14 +419,14 @@ export const BREAKS = [
     of: "E2",
     name: "an invitation goes to whoever a call set aside",
     want: "reached somebody set aside",
-    edits: [[fn("messaging_refusal"), "app.messaging_set_aside(v_talk, v_talk.contact_id) or ", ""]],
+    edits: [[fn("messaging_refusal"), "case when app.messaging_not_surely_owner(v_talk) then 'locked' end", "null::text"]],
     check: [ASIDE, "neither goes to whoever a call set aside"],
   },
   {
     of: "E2",
     name: "the block of a person offers whoever was looked at last, set aside or not",
     want: "offers to invite somebody set aside",
-    edits: [[`${MESSAGING}/relation-store.ts`, "s.aside, s.looked_at desc", "s.looked_at desc"]],
+    edits: [[`${MESSAGING}/relation-store.ts`, "coalesce(l.aside, false), s.locked,", "s.locked,"]],
     check: [ASIDE, "neither goes to whoever a call set aside"],
   },
   {

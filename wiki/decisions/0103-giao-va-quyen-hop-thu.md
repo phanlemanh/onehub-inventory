@@ -56,7 +56,12 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
 - **Khoá gửi được tính từ dữ kiện, không lưu.** Dữ kiện là: số ghi cho ai, lúc nào; Zalo trả lời gì cho số ấy; ai đứng ở đó trước; ai đã
   gọi. Mặc định là khoá; danh sách căn cứ để mở là một danh sách đóng, ở một hàm. Không sự kiện nào tự mở một cuộc.
 - **Gọi xác nhận** chỉ mở khoá khi gọi một số chắc là của chủ nhà, tức số của chính bên đứng tên căn và có trong sổ từ trước khi cuộc bắt
-  đầu. Người gọi là Trưởng nhóm; tên và giờ nằm lại trong cuộc.
+  đầu. Người gọi là Trưởng nhóm; tên và giờ nằm lại trong cuộc. Căn ghi bằng số gõ sau khi gộp thì không rõ của bên nào: chỉ gọi số của
+  bên mà người ấy chưa từng tới, và chỉ khi đó là bên duy nhất còn lại; không biết gì, hay còn hai bên như vậy, thì không số nào chắc
+  (077). Đúng hai liên hệ gộp lại mà trước đó cả hai cùng đứng tên một căn thì căn ấy là của cả hai, nên chủ nhà có hai liên hệ vẫn gọi
+  được như trước. Máy biết điều ấy vì dòng chủ nhà của bên bị gộp đóng đúng lúc gộp; dòng do người gỡ thì đóng vào lúc khác, không tính.
+- **Chờ lời chủ kho:** để trả lời câu trên, `app.messaging_sides` trả thêm một cột có hay không, «căn này chắc là của đúng bên ấy». Người
+  được gọi hàm và quyền đọc bảng giữ nguyên.
 - **Không giữ dấu của số đã bỏ.** Chữ số bị xoá, chỉ còn lúc bỏ.
 - **Ở 074, vai `quy_hang_identity` đọc thêm sáu cột của `conversations`:** mã, sàn, liên hệ, người được giao, lúc giao, liên hệ mà người lạ được lưu thành. Không mã Zalo, không số tự
   khai. Của một việc đang chờ, vai ấy đọc bảy cột: mã, sàn, loại việc, người bấm, liên hệ, tin, trạng thái; của một dòng tin chỉ mã dòng
@@ -91,6 +96,17 @@ người khác. Luật «giữ một căn của người ấy» lại đang vi�
     tin đi.
   - Vai API gọi thêm hai hàm: `app.conversations_of_removed_contacts` (074), chỉ trả mã cuộc của chính sàn mình; và `app.conversation_lock` (076),
     trả vì sao một cuộc đang khoá, chỉ cho người đọc được cuộc ấy.
+- **Một hàm và một cột nữa, chủ kho cho** («Đồng ý», 07:26:46 ngày 26/12/2026, sổ `hop-thu-giao-va-quyen`, các dòng `d-20261226T004125Z-222` và `d-20261226T004125Z-223`):
+  - `app.messaging_who_may_read` (077): trong những người được hỏi, ai còn đọc được cuộc này. Chỉ trả lời trong phiên của người đang đọc được
+    chính cuộc ấy, chỉ trả lại mã đã được hỏi, và chỉ `quy_hang_messaging` được gọi. Nhờ vậy người vừa mất quyền xem không còn bị nêu tên là
+    đang mở cuộc, kể từ lần hỏi kế. Dùng thêm ở lúc gộp hai liên hệ đang giao cho hai người: lần giao của người còn đọc được cuộc thắng, dù lần
+    kia mới hơn (`d-20261226T005237Z-228`); chỉ Trưởng nhóm gộp được, và họ đọc được cả hai cuộc.
+  - `app.messaging_sides` trả thêm cột có hay không `holds_own` (077): căn đang có có chắc là của đúng bên ấy không. Người gọi như cũ.
+- **Hai chỗ hở của khoá cuộc giữ nguyên, chủ kho nhận** cùng câu trên (`d-20261226T004125Z-224`). Chủ nhà đổi số rồi xin xoá dữ liệu thì số cũ còn ở cuộc
+  của người lạ đã khai số ấy. Chủ nhà xin xoá khi số còn là của họ thì số tự khai mất theo và cuộc mở; chủ nhà khác được ghi đúng số ấy
+  cũng không khoá lại.
+- **Từ ba liên hệ trở lên gộp vào một thì không số nào được coi là chắc** khi không còn biết căn là của ai; chủ kho nhận cùng câu trên
+  (`d-20261226T004125Z-225`), AC-12 sửa theo.
 - **Tên chủ nhà và các căn trên thẻ gọi do máy chủ đọc bằng quyền của chính Trưởng nhóm.** `app.messaging_call_card` chỉ trả mã liên hệ, ba số
   cuối và giờ; mã liên hệ không ra tới trình duyệt. Vai của dịch vụ không được trả tên một liên hệ nào.
 - **Cuộc nhớ mọi liên hệ nó đã rời đi** (`earlier_contact_ids` của 073), để lúc một người ấy xin xoá dữ liệu thì Trưởng nhóm được nhắc xoá cả liên hệ đang

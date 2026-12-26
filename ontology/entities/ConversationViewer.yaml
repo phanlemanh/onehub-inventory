@@ -15,6 +15,9 @@ rules:
   - id: one-row-per-person
     description: A person has one row in a conversation, renewed while it stays open.
     implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
+  - id: named-only-while-they-may-read
+    description: Whoever has lost the right to read the conversation is not named to the others, from the next time one of them asks.
+    implemented_in: db/migrations/077_ten_nguoi_dang_mo_cuoc.sql
 
 not_set:
   # The door that reads a conversation renews it from the session and the clock.

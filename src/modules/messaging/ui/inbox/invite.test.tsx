@@ -312,7 +312,7 @@ describe("in the conversation", () => {
     await press(INVITE);
     expect(address.path).toBe("/inbox/a?conversation=talk-x");
     expect(greeting()!.value).toBe(GREETING);
-    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(screen.getAllByRole("textbox"), "two boxes to write in").toHaveLength(1);
     expect(foot().getByText(NONE)).toBeTruthy();
     expect(foot().getByText(MIDDLE)).toBeTruthy();
     expect(document.body.textContent).not.toContain(ENTER);
@@ -379,8 +379,11 @@ describe("in the conversation", () => {
     answers["GET /inbox/a"] = talk("talk-y");
     await again();
     await again();
-    expect(greeting()!.value).toBe("Chào chị X");
-    expect(foot().getByText(NONE)).toBeTruthy();
+    // Then the other person writes: the talk is about them, the box is not.
+    answers["GET /inbox/a"] = talk("talk-y", [CAME]);
+    await again();
+    expect(greeting()!.value, "receiver changed while writing").toBe("Chào chị X");
+    expect(foot().getByText(NONE), "receiver changed while writing").toBeTruthy();
     await press(SEND);
     expect(door.to("POST /invitations")[0]!.body).toMatchObject({
       conversationId: "talk-x",
@@ -410,6 +413,26 @@ describe("in the conversation", () => {
     await again();
     expect(greeting()).toBeNull();
   });
+
+  it.each(["", "Chào chị"])(
+    "the answer of the invitation was lost, then the owner writes: nobody is told that «%s» did not go",
+    async (own) => {
+      await open("/inbox/a?conversation=talk-x");
+      await press(INVITE, foot());
+      if (own) fireEvent.change(greeting()!, { target: { value: own } });
+      answers["POST /invitations"] = 500;
+      await press(SEND, foot());
+      answers["GET /inbox"] = list(undefined, { conversations: [ROW] });
+      answers["GET /inbox/a?conversation=talk-x"] = talk("talk-x", [CAME]);
+      await again();
+      expect(greeting()?.value).toBe(own || GREETING);
+      const shown = document.body.textContent;
+      expect(shown, "told that an invitation nobody knows of did not go").not.toContain(
+        INBOX_COPY.leftWords,
+      );
+      expect(shown).toContain(INBOX_COPY.leftUnsure);
+    },
+  );
 
   it.each([
     ["signed out", 401],
@@ -454,7 +477,10 @@ describe("in the conversation", () => {
   it("the sentence of another person of the same owner is never beside this one", async () => {
     answers["GET /inbox"] = list(view({ conversationId: "talk-y" }));
     await open("/inbox/a?conversation=talk-x");
-    expect(foot().queryByRole("button", { name: INVITE })).toBeNull();
+    expect(
+      foot().queryByRole("button", { name: INVITE }),
+      "invited from another person's conversation",
+    ).toBeNull();
     expect(foot().getByText(INBOX_COPY.foundSilent)).toBeTruthy();
   });
 });

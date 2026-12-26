@@ -236,13 +236,24 @@ describe("saving somebody unknown", () => {
       "select app.messaging_claim($1, $2) as said",
       [id, NEW],
     );
-    expect(said, "saved by somebody who may not").toBe("not-allowed");
-    expect((await save(w, "X", id))[0], "saved by somebody who may not").toBe(404);
+    expect(said, "saved by somebody who may not: the admin").toBe("not-allowed");
+    expect((await save(w, "X", id))[0], "found by somebody who may not read it").toBe(404);
     const { conversation } = await talk(w);
     const before = await contacts(w);
     expect(await save(w, "TL", conversation)).toEqual(CHANGED);
     expect(await contacts(w)).toEqual(before);
   });
+});
+
+it("an admin who is a list agent too, where it is not theirs: refused, and not told whose the number is", async () => {
+  const { w, F, id } = await make("hai_vai");
+  const H = await invite(w, "H", "ListAgent", "CompanyAdmin");
+  await unit(w, "LA", await contact(w, [NEW]));
+  expect((await save(w, H, id))[0], "saved by somebody who may not: a colleague").toBe(403);
+  expect(await save(w, F, id)).toEqual([200, { known: "owner" }]);
+  const [status, body] = await save(w, H, id);
+  expect(status, "told whose the number is").toBe(403);
+  expect(body).not.toHaveProperty("known");
 });
 
 describe("correcting the number they gave", () => {
@@ -309,6 +320,35 @@ const find = async (w: World, id: string, outcome: Parameters<typeof carryOut>[2
   await carryOut(w, taskId, outcome);
 };
 
+const KEPT = [
+  "conversations",
+  "conversation_entries",
+  "contacts",
+  "contact_numbers",
+  "listing_owners",
+  "messaging_relations",
+];
+/** Every line of what a lookup may not touch, by its table and its key. What was asked and answered is a line of its own. */
+async function asItStands(w: World): Promise<Map<string, Record<string, unknown>>> {
+  const all = new Map<string, Record<string, unknown>>();
+  for (const table of KEPT)
+    for (const { line } of await rows<{ line: Record<string, unknown> }>(
+      w,
+      `select to_jsonb(t) as line from ${table} t`,
+    ))
+      all.set(`${table} ${line["id"] ?? line["conversation_id"]}`, line);
+  return all;
+}
+/** The columns that are not what they were; a line that came or went is said whole. */
+const changed = (before: Awaited<ReturnType<typeof asItStands>>, after: typeof before) =>
+  [...new Set([...before.keys(), ...after.keys()])].flatMap((key) => {
+    const [was, is] = [before.get(key), after.get(key)];
+    if (!was || !is) return [`${key} ${was ? "is gone" : "is new"}`];
+    return Object.keys(is)
+      .filter((column) => JSON.stringify(was[column]) !== JSON.stringify(is[column]))
+      .map((column) => `${key.split(" ")[0]}.${column}`);
+  });
+
 describe("reading somebody unknown", () => {
   it("they stand in the list of whoever has them, without a name, and in nobody else's", async () => {
     const { w, F, id } = await make("doc");
@@ -340,7 +380,12 @@ describe("reading somebody unknown", () => {
     };
     expect([await offers(F), await offers("TL")]).toEqual([false, true]);
 
+    const before = await asItStands(w);
     await find(w, id, nobody);
+    // That the number was looked up is written down, and nothing else: it is not offered again.
+    expect(changed(before, await asItStands(w)), "nobody was found and more changed").toEqual([
+      "conversations.claimed_result",
+    ]);
     expect(await read(w, "TL", id)).toMatchObject({ sender: { claim: "unchecked" }, block: null });
     expect(await offers("TL"), "offered a number that was looked up already").toBe(false);
   });
@@ -348,7 +393,25 @@ describe("reading somebody unknown", () => {
   it("somebody else answers to the number: it is said to be wrong, and every message stays", async () => {
     const { w, F, id } = await make("doc_khac");
     await save(w, F, id);
+    const before = await asItStands(w);
     await find(w, id, saw("u-khac", "none"));
+    const after = await asItStands(w);
+    const came = [...after].filter(([key]) => !before.has(key));
+    // Whoever answered is on the network for that number, so for the contact that was saved with it, as after every lookup.
+    const { contact } = await one<{ contact: string }>(
+      w,
+      "select saved_contact as contact from conversations where id = $1",
+      [id],
+    );
+    expect(contact, "not saved").not.toBeNull();
+    expect(came.map(([, line]) => [line["zalo_user"], line["contact_id"]])).toEqual([
+      ["u-khac", contact],
+    ]);
+    const isNew = came.map(([key]) => `${key} is new`);
+    expect(changed(before, after), "more changed than the line that says so").toEqual([
+      "conversations.claimed_result",
+      ...isNew,
+    ]);
     expect(
       await rows(
         w,

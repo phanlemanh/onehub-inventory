@@ -227,6 +227,28 @@ const SCREENS: Record<
     )["taskId"] as string,
 };
 type Asked = { A: string; listing: string; phone: string; talk: string; isMerged: boolean };
+/** Whoever keeps the unit presses «find» at that screen, and Zalo answers `user`; a merged conversation is asked by the owner's own number. */
+async function pressedAt(w: World, screen: string, of: Asked, user: string, own: string | null) {
+  await poll(w);
+  const said: Said[] = [];
+  const { call } = openDoors(w, "LA", said, { tableAsks: true });
+  const taskId = await SCREENS[screen]!(call, of);
+  expect(said.at(-1), `${screen} could not look up`).toMatchObject({ 1: 200 });
+  const { phone } = await one<{ phone: string }>(
+    w,
+    "select phone from messaging_tasks where id = $1",
+    [taskId],
+  );
+  // The inbox never asks by a number the stranger may have brought, whatever stands first in the book.
+  const isOwn = screen === "inbox" && own !== null;
+  expect(phone, "the stranger's own number was looked up").toBe(isOwn ? own : of.phone);
+  await carryOut(w, taskId, isOwn ? nobody : saw(user, "none"));
+  if (screen === "the unit") await call("people.tie", taskId, { contactId: of.A });
+  if (screen === "inbox") return;
+  await call("people.result", taskId);
+  expect(said.at(-1)![1]).toBe(200);
+  expect(said.at(-1)![2], "the record reminds too").not.toContain("late");
+}
 /** What was done before the press, the number that is pressed, and what whoever keeps the unit may do after it. */
 const PRESSED: Record<string, [merged: boolean, numbers: string[], after: "opens" | "locked"]> = {
   "only the number changed": [false, [K], "opens"],
@@ -252,33 +274,9 @@ describe("ba man", () => {
     } else await find(w, A, Q, "x");
     await age(w, DAY);
     await phones(w, A, numbers);
-    await poll(w);
-
-    const said: Said[] = [];
-    const { call } = openDoors(w, "LA", said, { tableAsks: true });
-    const taskId = await SCREENS[screen!]!(call, {
-      A,
-      listing,
-      phone: numbers[0]!,
-      talk,
-      isMerged,
-    });
-    expect(said.at(-1), `${screen} could not look up`).toMatchObject({ 1: 200 });
-    const { phone } = await one<{ phone: string }>(
-      w,
-      "select phone from messaging_tasks where id = $1",
-      [taskId],
-    );
-    // The inbox never asks by a number the stranger may have brought, whatever stands first in the book.
-    const isOwn = screen === "inbox" && isMerged;
-    expect(phone, "the stranger's own number was looked up").toBe(isOwn ? Q : numbers[0]);
-    await carryOut(w, taskId, isOwn && after === "locked" ? nobody : saw("x", "none"));
-    if (screen === "the unit") await call("people.tie", taskId, { contactId: A });
-    if (screen !== "inbox") {
-      await call("people.result", taskId);
-      expect(said.at(-1)![1]).toBe(200);
-      expect(said.at(-1)![2], "the record reminds too").not.toContain("late");
-    }
+    // Zalo answers the owner's own number with nobody when that is what keeps the conversation locked.
+    const own = isMerged && after === "locked" ? Q : null;
+    await pressedAt(w, screen!, { A, listing, phone: numbers[0]!, talk, isMerged }, "x", own);
 
     if (after === "opens") {
       expect(
@@ -290,6 +288,58 @@ describe("ba man", () => {
     for (const who of ["LA", "TL", "CA"] as const)
       expect(await reaches(w, who, talk), `lookup lifted the merge lock: ${screen}`).toBe("locked");
     expect(await given(w, talk)).toBe(0);
+  });
+});
+
+const merged = async (w: World, A: string, B: string) => {
+  await mergeContacts(w, B, A);
+  await phones(w, A, [Q, P]);
+};
+const ORDERS: Record<string, (w: World, A: string, B: string) => Promise<void>> = {
+  "merged, then a new account": async (w, A, B) => {
+    await merged(w, A, B);
+    await changeAccount(w);
+  },
+  "a new account, then merged": async (w, A, B) => {
+    await changeAccount(w);
+    await merged(w, A, B);
+  },
+};
+const BROUGHT: Record<string, string[]> = {
+  "the number that came along": [P, Q],
+  "a number added after the merge": [K, Q, P],
+};
+
+describe("gop va doi so Zalo, tung man", () => {
+  it.each(
+    Object.keys(ORDERS).flatMap((order) =>
+      Object.keys(BROUGHT).flatMap((number) =>
+        Object.keys(SCREENS).map((screen) => [order, number, screen] as const),
+      ),
+    ),
+  )("%s: by %s, pressed at %s, nothing goes to them", async (order, number, screen) => {
+    const at = [
+      Object.keys(ORDERS).indexOf(order),
+      Object.keys(BROUGHT).indexOf(number),
+      Object.keys(SCREENS).indexOf(screen),
+    ];
+    const w = await make(`gop_doi_man_${at.join("")}`);
+    const { A, listing } = await owner(w, Q);
+    const B = await contact(w, [P]);
+    await writes(w, "x");
+    await find(w, B, P, "x");
+    await ORDERS[order]!(w, A, B);
+    const talk = await writes(w, "x2", HASH_2);
+    await age(w, DAY);
+    await phones(w, A, BROUGHT[number]!);
+    const phone = BROUGHT[number]![0]!;
+    // On the new account they are somebody unknown until a lookup shows them: only then is there a locked conversation to press at.
+    if (screen === "inbox") await find(w, A, phone, "x2");
+    await pressedAt(w, screen, { A, listing, phone, talk, isMerged: true }, "x2", Q);
+    const why = `account change lifted the merge lock: ${order}, ${number}, ${screen}`;
+    for (const who of ["LA", "TL", "CA"] as const)
+      expect(await reaches(w, who, talk), why).toBe("locked");
+    expect(await given(w, talk), why).toBe(0);
   });
 });
 

@@ -74,7 +74,7 @@ it("the functions that answer are there", async () => {
 
 it("every played state gets the answer of the rule", { timeout: 900_000 }, async () => {
   // Counted, so that an emptied list is not read as a good one.
-  expect(STATES).toHaveLength(172 + 13 + 3111);
+  expect(STATES).toHaveLength(182 + 13 + 3111);
   for (const [n, [, s]] of STATES.entries()) answers.set(n, await askFacts(w, channelId, s, doors));
   expect(faults(STATES).slice(0, 20)).toEqual([]);
 });

@@ -4,6 +4,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 
 import type { ConversationRow, Sender } from "../../conversation";
+import { CHANGED_MEANWHILE } from "./copy";
 
 const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
 const NOT_MINE = "Cuộc này không còn là của bạn.";
@@ -20,6 +21,8 @@ export const ASSIGN_COPY = {
 
   inCharge: LABELS.ContactOwnerMember.pref,
   nobody: "Không giao cho ai",
+  findPerson: "Tìm người",
+  noSuchPerson: "Không có ai tên như vậy.",
   keeps: `${LABELS.KeepingNow.pref.toLocaleLowerCase("vi")} ${NOUN}`,
   noPeople: "Chưa đọc được danh sách người. Đóng ô này rồi mở lại.",
 
@@ -77,6 +80,7 @@ export const SENDER_COPY = {
   saved: (name: string) => `Đã lưu ${name} vào ${LABELS.Contact.pref}.`,
   corrected: "Đã sửa số tự khai.",
   gone: NOT_MINE,
+  changed: CHANGED_MEANWHILE,
 } as const;
 
 export type Known = { known: "owner" | "buyer" | "two"; name?: string };

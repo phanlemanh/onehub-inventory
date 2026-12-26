@@ -3,7 +3,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dropWorld, world, type World } from "./bang-quyen-world";
-import { card, claim, confirm, find, lock, owner, ownSide, sent } from "./giao-goi-world";
+import {
+  calls,
+  card,
+  claim,
+  confirm,
+  find,
+  lock,
+  numberId,
+  owner,
+  ownSide,
+  sent,
+} from "./giao-goi-world";
 import { age, DAY, doors, stranger } from "./giao-world";
 import { migrate } from "./helpers";
 import {
@@ -15,6 +26,7 @@ import {
   HASH,
   HASH_2,
   inbox,
+  mergeContacts,
   message,
   one,
   phones,
@@ -234,6 +246,95 @@ describe("cung mot so o hai ben gop", () => {
       );
     }
   });
+});
+
+/** Each leaves a locked conversation whose owner has no number that is surely theirs, and says which number there is. */
+const DEAD_ENDS: Record<string, (w: World) => Promise<{ talk: string; A: string; phone: string }>> =
+  {
+    "merged, and the side that owns the unit has no number of its own": async (w) => {
+      const { A } = await owner(w, Q!);
+      const B = await contact(w, [P!]);
+      const talk = await stranger(w, "x");
+      await find(w, B, P!, "x");
+      await mergeContacts(w, B, A);
+      await phones(w, A, [P!]);
+      await find(w, A, P!, "x");
+      return { talk, A, phone: P! };
+    },
+    "the owner stands beside an old Zalo, and the number X wrote from was typed in after": async (
+      w,
+    ) => {
+      const { A } = await owner(w, Q!);
+      await find(w, A, Q!, "cu");
+      const talk = await stranger(w, "x");
+      await age(w, DAY);
+      await phones(w, A, [P!]);
+      await find(w, A, P!, "x");
+      return { talk, A, phone: P! };
+    },
+    "the owner's old number was taken off and typed again after the first message": async (w) => {
+      const { A } = await owner(w, Q!);
+      const talk = await stranger(w, "x");
+      await age(w, DAY);
+      await phones(w, A, [K1!]);
+      await phones(w, A, [Q!]);
+      await claim(w, "TL", talk, Q!);
+      await find(w, A, Q!, null);
+      return { talk, A, phone: Q! };
+    },
+    "a new account, and nobody is found": async (w) => {
+      const { A } = await owner(w, Q!);
+      await reconnect(w, HASH_2);
+      await age(w, DAY);
+      const talk = await writesTo(w, HASH_2);
+      await claim(w, "TL", talk, Q!);
+      await find(w, A, Q!, null);
+      return { talk, A, phone: Q! };
+    },
+    "a new account, and an impostor was found before the owner wrote": async (w) => {
+      const { A } = await owner(w, Q!);
+      await reconnect(w, HASH_2);
+      await age(w, DAY);
+      await writesTo(w, HASH_2, "mao-danh");
+      await phones(w, A, [Q!, P!]);
+      await find(w, A, P!, "mao-danh");
+      const talk = await writesTo(w, HASH_2);
+      await phones(w, A, [Q!]);
+      await find(w, A, Q!, "x");
+      return { talk, A, phone: Q! };
+    },
+    "a new account, after a merge that left the owner without a number of their own": async (w) => {
+      const { A } = await owner(w, Q!);
+      const B = await contact(w, [P!]);
+      await stranger(w, "x");
+      await find(w, B, P!, "x");
+      await mergeContacts(w, B, A);
+      await phones(w, A, [P!]);
+      await reconnect(w, HASH_2);
+      await age(w, DAY);
+      const talk = await writesTo(w, HASH_2);
+      await find(w, A, P!, "x");
+      return { talk, A, phone: P! };
+    },
+  };
+
+describe("khong co so chac thi khong mo", () => {
+  it.each(Object.keys(DEAD_ENDS))(
+    "%s: the dialog gives no number, and the door and the database refuse the press",
+    async (name) => {
+      const w = await make(`het_duong_${Object.keys(DEAD_ENDS).indexOf(name)}`);
+      const { talk, A, phone } = await DEAD_ENDS[name]!(w);
+      // The word the screen turns into its two sentences: any other one is another sentence, or another way on.
+      expect(await card(w, "TL", talk), `unlocked without an old number: ${name}`).toEqual(NONE);
+      expect(await confirm(w, "TL", talk, await numberId(w, A, phone)), name).toEqual(NONE);
+      expect(await calls(w), "a refused press left a line").toEqual([]);
+      expect(await lock(w, "TL", talk), "the button is offered").toMatchObject({
+        call: "no-sure-number",
+      });
+      for (const who of ["LA", "TL"] as const)
+        expect(await sent(w, who, talk), name).not.toBe("sent");
+    },
+  );
 });
 
 describe("gioi han ghi tren the", () => {

@@ -53,8 +53,11 @@ export async function saveSender(
   await client.query("savepoint save_sender");
   const made = await createContact(client, who, { ...typed, phones: [phone] });
   if ("taken" in made) {
-    const kept = talk.claimed ? "saved" : await claim(client, conversationId, phone);
-    return kept === "saved" ? whose(client, conversationId, phone, null) : refusal(kept);
+    // Asked also when that number is written already: whoever may not save is not told whose it is.
+    const kept = await claim(client, conversationId, phone);
+    return kept === "saved" || kept === "corrected"
+      ? whose(client, conversationId, phone, null)
+      : refusal(kept);
   }
   const kept = await claim(client, conversationId, phone, made.id);
   if (kept === "saved") return { saved: true };

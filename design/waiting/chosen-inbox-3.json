@@ -5,23 +5,23 @@
   "choices": [
     {
       "kind": "components",
-      "what": "The task of a conversation is the Badge warning-light that Today uses for the reason of a row",
-      "where": "src/modules/messaging/ui/inbox/next-task.tsx:76",
-      "basis": "the same task has the same look on both screens"
+      "what": "Ô «Người phụ trách» là danh sách có ô tìm riêng (Combobox của kho), thay danh sách chọn không có chỗ gõ: chữ có dấu của bộ gõ có chỗ đứng, gõ không giao cho ai, chỉ Enter hay bấm mới giao",
+      "where": "src/modules/messaging/ui/inbox/in-charge.tsx:186",
+      "basis": "Đo ngày 26/12 trên Hộp thư: chữ bộ gõ rơi sang ô tìm khác hoặc mất, rồi dấu cách tự giao cuộc; giám sát chọn giữ ô có tìm"
     },
     {
-      "kind": "actions",
-      "what": "One filter button beside the search opens a menu of radio items and closes after a choice; while it filters, the three cards of the list are hidden as in a search",
-      "where": "src/modules/messaging/ui/inbox/task-filter.tsx:26",
-      "basis": "_acceptance/nhan-chu-nha-tu-hom-nay/design.md line 48: a row of three buttons costs a line of the list"
+      "kind": "words",
+      "what": "Hai câu của ô ấy: «Tìm người» ở ô tìm, «Không có ai tên như vậy.» khi không tên nào khớp",
+      "where": "src/modules/messaging/ui/inbox/assign-copy.ts:23",
+      "basis": "design/language.md; cùng kiểu câu với danh sách không khớp ở Liên hệ và ở ô mã căn"
     },
     {
       "kind": "rules",
-      "what": "ux-copy reviewed as text the names of the tasks, the empty result of the filter and the sentence in the place of the second sending, against design/language.md: none is false and none is changed; no picture was looked at in this review",
-      "where": "src/modules/messaging/ui/inbox/copy.ts:66",
+      "what": "ux-copy đã soát hai câu mới của ô «Người phụ trách» trên văn bản: ngắn, đúng nghĩa, câu không khớp nói về người vì danh sách chỉ có người; chưa xem trên ảnh của màn chạy thật",
+      "where": "src/modules/messaging/ui/inbox/assign-copy.ts:24",
       "basis": "decision:plug-content"
     }
   ],
-  "chosen_on": "2026-12-25",
-  "filed": "6b776e545de0012c"
+  "chosen_on": "2026-12-26",
+  "filed": "c640a79672f394e9"
 }

@@ -32,6 +32,7 @@ import {
   type Inbox,
   type Owner,
 } from "./hop-thu-san";
+import { pressOnceRead } from "./ket-ban-san";
 import { button, seenIn, sleep, until } from "./zalo-san";
 
 export type Scene = {
@@ -485,7 +486,9 @@ export const SCENES = {
       await expect(button(page, "Gửi"), "still closed after the lookup").toBeVisible({
         timeout: SEEN_MS,
       });
-      await send(page, "Dạ còn ạ");
+      // It comes back in the place of «Tìm trên Zalo»: a press in that very moment was not meant for it (SP-3).
+      await box(page).fill("Dạ còn ạ");
+      await pressOnceRead(button(page, "Gửi"));
       await settled(w, a, 1);
       expect(w.calls("send-text")).toHaveLength(1);
     },
@@ -817,7 +820,8 @@ export const SCENES = {
         await expect(entryOf(page, text)).toContainText(said, { timeout: SEEN_MS });
       }
       const refused = entryOf(page, "bị từ chối");
-      await refused.getByRole("button", { name: "Gửi lại" }).click();
+      // The message that failed last came up a moment ago: a press this soon belongs to the one before.
+      await pressOnceRead(refused.getByRole("button", { name: "Gửi lại" }));
       await settled(w, a, 5);
       await expect(entryOf(page, "bị từ chối")).toHaveCount(2);
       await expect(entryOf(page, "bị từ chối").last()).toContainText(w.D.name);
@@ -1185,7 +1189,8 @@ export const SCENES = {
       w.zalo.restore();
       await expect(button(page, "Gửi")).toBeVisible({ timeout: 90_000 });
       await expect(box(page), "draft lost").toHaveValue(words);
-      await button(page, "Gửi").click();
+      // It comes back by itself: a press in that very moment was not meant for it (SP-3).
+      await pressOnceRead(button(page, "Gửi"));
       await settled(w, a, 3);
       expect(w.calls("send-text").map((c) => c["text"])).toEqual(["tin bị từ chối", words]);
     },

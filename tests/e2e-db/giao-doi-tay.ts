@@ -10,6 +10,7 @@ import {
   charge,
   type Crew,
   give,
+  giveOnScreen,
   into,
   listOf,
   openTalk,
@@ -116,6 +117,20 @@ scene("E5 · đổi người giữ, bàn giao, hoàn tác, khoá", 480_000, asyn
   const back = await another(browser, page, F.email);
   expect(await sees({ ...agents, F: back }, id)).toEqual(["D", "F"]);
   await back.context().close();
+
+  // Taken back on the screen while they are locked: once unlocked they have nothing any more.
+  await member(F, "lock");
+  await openTalk(pages.G, id);
+  await expect(charge(pages.G)).toContainText(D.name);
+  await giveOnScreen(pages.G, "Không giao cho ai");
+  await expect(
+    pages.G.getByText("Đã bỏ giao cuộc này.").first(),
+    "not taken back from somebody who is locked",
+  ).toBeVisible();
+  await member(F, "unlock");
+  const again = await another(browser, page, F.email);
+  expect(await sees({ ...agents, F: again }, id), "not taken back").toEqual(["D"]);
+  await again.context().close();
   expect(await entries(), "a message was lost").toBe(1);
 });
 

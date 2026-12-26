@@ -1,0 +1,1 @@
+ZL-4: opening the contacts no longer slows with the number of owners: the rule that says whose Zalo relation one reads works out the owners once for the whole reading (500 owners: 53 s to 1.2 s) — PR #445

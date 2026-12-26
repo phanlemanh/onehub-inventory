@@ -12,6 +12,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
+import { SecondPress } from "@/components/candidate/second-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import type { Listing } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -20,7 +22,10 @@ import type { AsksView, AskView, EntryView } from "@/modules/messaging";
 import { InboxDrafts } from "@/modules/messaging/ui";
 import { TodayScreen, type TodayState } from "@/modules/workspace/ui/today-screen";
 
+import { FRAME_MS, pressesKeepTime } from "./event-clock";
 import { setWidth } from "./hom-nay-kho";
+
+pressesKeepTime();
 
 const { refresh, notifyResult } = vi.hoisted(() => ({ refresh: vi.fn(), notifyResult: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -413,6 +418,53 @@ describe("one press, one message", () => {
     expect(drawer()?.textContent).toContain("Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.");
     expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
     expect(markOn("l-001"), "marked as sent before the outcome").toBeNull();
+  });
+});
+
+// What one press opens or closes leaves «Gửi» where the finger is: the second press of a double one is not for it (SP-3).
+describe("the second press of a double one", () => {
+  const at = async (what: Element, x = 300, y = 600, detail = 1) => {
+    fireEvent.pointerDown(what, { clientX: x, clientY: y });
+    await pass(20);
+    fireEvent.click(what, { clientX: x, clientY: y, detail });
+    await pass(80);
+  };
+  const send = () => screen.getByRole("button", { name: "Gửi" });
+  const showInFrame = () => {
+    setWidth(true);
+    return render(
+      <>
+        <SecondPress />
+        {page(queueAt())}
+      </>,
+    );
+  };
+  const readIt = () => pass(OWN_PRESS_MS + FRAME_MS);
+
+  it("«Nhắn» opens the drawer: the second press sends nothing, and a press of its own sends", async () => {
+    showInFrame();
+    await at(messageOf("l-001"));
+    expect(box().value, "the scene: the question is not written yet").toBe(PRICE);
+    await at(send(), 304, 597, 2);
+    expect(posts(), "the press that opened the drawer sent the question").toEqual([]);
+    await readIt();
+    await at(send(), 304, 597);
+    expect(posts(), "a press of its own is lost").toHaveLength(1);
+  });
+
+  it("staying with the words one typed: the second press sends none of them", async () => {
+    showInFrame();
+    await open();
+    write("Chữ đang viết dở");
+    await press("Đóng");
+    await readIt();
+    await at(screen.getByRole("button", { name: FRAME_COPY.discard.stay }));
+    expect(question(), "the scene: the question still stands").toBeNull();
+    await at(send(), 304, 597, 2);
+    expect(posts(), "the press that kept the words sent them").toEqual([]);
+    await readIt();
+    await at(send(), 304, 597);
+    expect(posts(), "a press of its own is lost").toHaveLength(1);
   });
 });
 

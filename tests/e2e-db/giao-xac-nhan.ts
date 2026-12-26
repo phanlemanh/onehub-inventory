@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Page } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import {
   type Crew,
   hidden,
@@ -20,6 +21,12 @@ import { button, until } from "./zalo-san";
 
 const UNLOCK = "Mở khoá gửi";
 const YES = "Đúng là họ nhắn";
+/** As somebody who has read the question: a press that began with it, or before it, is no answer. */
+const answerYes = async (page: Page) => {
+  await expect(button(page, YES)).toBeVisible();
+  await page.waitForTimeout(OWN_PRESS_MS + 50);
+  await button(page, YES).click();
+};
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
 
@@ -99,7 +106,7 @@ scene(
     await expect(button(page, UNLOCK), "not sure, and it opened").toBeVisible();
 
     await button(page, UNLOCK).click();
-    await button(page, YES).click();
+    await answerYes(page);
     await expect(page.getByText("Đã mở khoá gửi.").first()).toBeVisible();
     await w.asked(2);
     expect(w.zalo.calls, "the press itself did something on Zalo").toHaveLength(calls);
@@ -237,7 +244,26 @@ const LOCKS: Record<string, (page: Page, w: Crew, own: string) => Promise<string
   },
 };
 
-for (const [name, build] of Object.entries(LOCKS))
+/** Merged, and nobody knows whose the unit was: it was recorded by a number both may have, so its row says no side. */
+const UNKNOWN = ", không rõ căn của bên nào";
+const LOCKS_OF_UNKNOWN = Object.fromEntries(
+  Object.entries(LOCKS)
+    .filter(([name]) => name.startsWith("gộp"))
+    .map(([name, build]): [string, (typeof LOCKS)[string]] => [
+      `${name}${UNKNOWN}`,
+      async (page, w, own) => {
+        const id = await build(page, w, own);
+        await w.rows("update listing_owners set side = null where contact_id = $1", [own]);
+        const units = "select side from listing_owners where contact_id = $1";
+        expect(await w.rows(units, [own]), "the unit still says whose it is").toEqual([
+          { side: null },
+        ]);
+        return id;
+      },
+    ]),
+);
+
+for (const [name, build] of Object.entries({ ...LOCKS, ...LOCKS_OF_UNKNOWN }))
   scene(
     `E13 · ${name}: gọi rồi mới gửi được, đúng một lời gọi`,
     420_000,
@@ -269,7 +295,7 @@ for (const [name, build] of Object.entries(LOCKS))
       await expect(dialog, "dialog offers the stranger number").toContainText(
         `Gọi [Tên] A bằng số trong sổ, đuôi ${PHONE(1).slice(-3)}.`,
       );
-      await button(page, YES).click();
+      await answerYes(page);
       await expect(page.getByText("Đã mở khoá gửi.").first()).toBeVisible();
       await w.asked(2);
       expect(w.zalo.calls, "the press itself did something on Zalo").toHaveLength(calls);

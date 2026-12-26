@@ -11,6 +11,8 @@ const proven = [...theirs, ["look", "B", "p"]];
 const intoA = ["merge", "B", "A"];
 const intoB = ["merge", "A", "B"];
 const LOCKED_LATE = "merged-late";
+/** On the new account A stands beside the impostor Y before the owner O has written there. */
+const impostorFirst = [["changeAccount", 2], ["type", "A", "y"], ["write", "Y"], ["look", "A", "y"], ["write", "O"]];
 
 export const CASES = [
   // E7: a claim
@@ -70,6 +72,10 @@ export const CASES = [
   ["a new account, then merged, number added later", world({ k: "X" }), [...proven, ["changeAccount", 2], intoA, ["type", "A", "k"], X, ["look", "A", "k"], ["look", "A", "q"]], { answer: LOCKED_LATE }],
   ["the same, found before they write", world({ k: "X" }), [...proven, ["changeAccount", 2], intoA, ["type", "A", "k"], ["look", "A", "k"], X, ["look", "A", "q"]], { answer: LOCKED_LATE }],
   ["the owner's own old number after both", world({ q: "O" }), [...proven, intoA, ["changeAccount", 2], ["write", "O"], ["look", "A", "q"]], { answer: "lookup", who: "O", reminder: false }],
+  ["the same, their contact kept", world(), [...proven, intoB, ["changeAccount", 2], X, ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-nobody" }],
+  ["merged, then a new account, number added later", world({ k: "X" }), [...proven, intoA, ["changeAccount", 2], X, ["type", "A", "k"], ["look", "A", "k"], ["look", "A", "q"]], { answer: LOCKED_LATE }],
+  ["a new account, then merged, carried number", world(), [...proven, ["changeAccount", 2], intoA, X, findsA, ["look", "A", "q"]], { answer: "merged-nobody" }],
+  ["the same, found before they write there", world(), [...proven, ["changeAccount", 2], intoA, findsA, X, ["look", "A", "q"]], { answer: "merged-nobody" }],
   ["never merged, a number typed a year after the change", world({ k: "O" }), [["changeAccount", 2], ["type", "A", "k"], ["write", "O"], ["look", "A", "k"]], { answer: "lookup", who: "O", reminder: true }],
   // E7: moved to a new contact
   ["the contact is taken out, a new one finds them", world(), [["type", "A", "p"], findsA, X, ["unitOff", "A"], ["remove", "A"], ["type", "C", "p"], ["unit", "C"], ["look", "C", "p"]], { answer: "lookup", reminder: true }],
@@ -85,6 +91,14 @@ export const CASES = [
   ["the number given on the former account is not sure", world({ p: null }), [X, ["type", "A", "p"], ["takeOff", "A", "q"], ["changeAccount", 2], X, ["save", "X", "S", "p"], findsA], { answer: "claimed-owner", call: null }],
   ["nor after the brokerage goes back to its first account", world({ p: null }), [X, ["type", "A", "p"], ["takeOff", "A", "q"], ["changeAccount", 2], ["changeAccount", 1], ["save", "X", "S", "p"], findsA], { answer: "claimed-owner", call: null }],
   ["a number from before the first connection is", world(), [["changeAccount", 2], X, ["save", "X", "S", "q"], ["look", "A", "q"]], { answer: "claimed-owner", call: "q" }],
+  // The three dead ends on a new account. Every number of the owner typed after the first connection: no way out; one from before: a call
+  ["a new account, nobody is found, every number typed after the first connection", world(), [["type", "A", "r"], ["takeOff", "A", "q"], ["changeAccount", 2], X, ["save", "X", "S", "r"], ["look", "A", "r"]], { answer: "claimed-owner", call: null }],
+  ["a new account, the impostor was found first, every number typed after the first connection", world({ r: "O" }), [["type", "A", "r"], ["takeOff", "A", "q"], ...impostorFirst, ["look", "A", "r"]], { answer: "claimed-other-person", who: "O", call: null }],
+  ["the same with a number from before the first connection: a call may be made", world({ q: "O" }), [...impostorFirst, ["look", "A", "q"]], { answer: "claimed-other-person", who: "O", call: "q" }],
+  ["and the call opens the owner", world({ q: "O" }), [...impostorFirst, ["look", "A", "q"], ["call", "O"]], { answer: "call", who: "O" }],
+  ["and sets the impostor aside", world({ q: "O" }), [...impostorFirst, ["look", "A", "q"], ["call", "O"]], { answer: "other-confirmed", who: "Y", call: null }],
+  ["merged while the owner had no number of their own, then a new account", world(), [...proven, ["takeOff", "A", "q"], intoA, ["changeAccount", 2], X, findsA], { answer: "merged-no-number", call: null }],
+  ["the owner's old number is taken off and typed again after the first message", world({ q: null }), [X, ["edit", "A", "q", "q"], ["save", "X", "S", "q"], ["look", "A", "q"]], { answer: "claimed-owner", call: null }],
   ["an old message leaves the number not sure: no call", world(), [["type", "A", "r"], ["takeOff", "A", "q"], X, ["save", "X", "S", "r"], ["look", "A", "r"], ["oldMessage", "X"]], { answer: "claimed-owner", call: null }],
   ["the same after the call: locked again", world(), [["type", "A", "r"], ["takeOff", "A", "q"], X, ["save", "X", "S", "r"], ["look", "A", "r"], ["call", "X"], ["oldMessage", "X"]], { answer: "late-message", call: null }],
   ["a number whose side nobody can tell", world(), [["type", "A", "w", { unknown: true }], ["takeOff", "A", "q"], ["type", "D", "d"], ["merge", "D", "A"], X, ["save", "X", "S", "w"], ["look", "A", "w"]], { answer: "claimed-owner", call: null }],
@@ -138,12 +152,17 @@ for (const keep of ["A", "B"]) {
   CASES.push(
     [`a unit is recorded with a number typed after the merge, ${keep} kept`, world(), after(keep), { answer: "merged" }],
     [`the same, and every number was looked up, ${keep} kept`, world(), [...after(keep), ["look", keep, "n"], ["look", keep, "q"], ["look", keep, "p"]], { answer: "merged-late" }],
+    [`and the call goes to the number of the other side, never to theirs, ${keep} kept`, world(), [...after(keep), ["look", keep, "n"], ["look", keep, "q"], ["look", keep, "p"]], { answer: "merged-late", call: "q" }],
+    [`the same beside a unit the owner had before, ${keep} kept`, world(), [...both, ["look", keep, "n"], ["look", keep, "q"], ["look", keep, "p"]], { answer: "merged-late", call: "q" }],
     [`the owner's first unit is taken off again, ${keep} kept`, world(), [...both, ["unitOff", "A"]], { answer: "merged" }],
     [`the unit is recorded with their own number, ${keep} kept`, world(), [...after(keep).slice(0, -2), ["unit", keep, "p"]], { answer: "lookup" }],
     [`two merges, their number typed between, never saved, ${keep} kept`, world(), [...twice, ["merge", "B", kept], ["look", kept, "p"], ["look", kept, "q"]], { answer: "merged-late" }],
     [`the same, the last merge the other way, ${keep} kept`, world(), [...twice, ["merge", kept, "B"], ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-late" }],
   );
 }
+CASES.push(
+  ["nobody knows whose the unit is, and no number ever showed them: no number is surely the owner's", world(), [["type", "D", "d"], ["unitOff", "A"], ["merge", "D", "A"], ["type", "A", "n"], ["unit", "A", "n"], X, ["save", "X", "S", "q"], ["look", "A", "q"], ["look", "A", "d"], ["look", "A", "n"]], { answer: "claimed-owner", call: null }],
+);
 const someoneNew = [["type", "D", "d"], ["merge", "D", "A"], ["type", "A", "z"], ["look", "A", "z"], ["write", "Z"]];
 CASES.push(
   ["found by a number added after the merge, wrote, the same number looked up again", world(), [...someoneNew, ["look", "A", "z"]], { who: "Z", answer: "lookup" }],
@@ -201,6 +220,9 @@ CASES.push(
 for (const [keep, merge] of [["A", intoA], ["B", intoB]])
   CASES.push(
     [`the owner's own number goes to the stranger after the merge: locked, ${keep} kept`, world({ q: "O" }), [...ownerFound, ...proven, merge, ["zalo", "q", "X"], ["look", keep, "q"]], { answer: "merged-late", call: "q" }],
+    [`and the owner it showed before is still answered, ${keep} kept`, world({ q: "O" }), [...ownerFound, ...proven, merge, ["zalo", "q", "X"], ["look", keep, "q"]], { answer: "lookup", who: "O" }],
+    [`the owner is attached, and a number added after the merge shows them too: they are the one who is answered, ${keep} kept`, world({ q: "O", k: "O" }), [...ownerFound, ...proven, merge, ["type", keep, "k"], ["look", keep, "k"]], { answer: "lookup", who: "O" }],
+    [`and the stranger who came along is not, ${keep} kept`, world({ q: "O", k: "O" }), [...ownerFound, ...proven, merge, ["type", keep, "k"], ["look", keep, "k"]], { answer: "merged-other" }],
     [`the stranger's number goes to the owner after the merge: the stranger stays locked, ${keep} kept`, world({ q: null }), [...proven, merge, ["look", keep, "q"], ["zalo", "p", "O"], ["look", keep, "p"]], { answer: "merged-nobody", call: "q" }],
   );
 
@@ -282,4 +304,19 @@ CASES.push(
   ["never saved, their number in a contact typed by hand, which is kept", world(), [X, ["type", "B", "p"], intoB, ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-nobody" }],
   ["they write only after the merge, their contact kept", world(), [["type", "B", "p"], intoB, X, ["look", "B", "p"], ["look", "B", "q"]], { answer: "merged-nobody" }],
   ["locked by a late message, then called by a number older than it: open", twoOwners, [["type", "A", "r"], ["takeOff", "A", "q"], X, ["save", "X", "S", "r"], ["look", "A", "r"], ["call", "X"], ["oldMessage", "X"], intoA, ["look", "A", "b"], ["call", "X"]], { answer: "call" }],
+);
+// Three contacts and a unit nobody knows the side of: two sides are left that the stranger never came with, and one may be theirs too
+const three = world({ q: null, n: null, d: null, p: "X" });
+const threeMerged = [["type", "D", "d"], ["unitOff", "A"], ["type", "B", "p"], X, ["look", "B", "p"], ["merge", "B", "A"], ["merge", "D", "A"], ["type", "A", "n"], ["unit", "A", "n"], ["look", "A", "q"], ["look", "A", "d"], ["look", "A", "n"]];
+// One owner, two contacts, one unit recorded for both: each side is surely an owner, so the number from before the merge is called
+const twoOfOne = [["type", "B", "b"], ["share", "B", "A"], ["write", "O"], ["save", "O", "S", "q"], ["look", "A", "q"]];
+CASES.push(
+  ["three contacts, nobody knows whose the unit is: no number is surely the owner's", three, threeMerged, { answer: "merged-late", call: null }],
+  ...[["B", "A"], ["A", "B"]].flatMap(([from, to]) => {
+    const looked = [...twoOfOne, ["merge", from, to], ["look", to, "q"], ["look", to, "b"]];
+    return [
+      [`one owner, two contacts on one unit, Zalo shows nobody, ${to} kept: the number they gave is called`, world({ q: null, b: null }), looked, { answer: "claimed-owner", who: "O", call: "q" }],
+      [`the unit is recorded again by a number typed after, ${to} kept: nobody knows any more`, world({ q: null, b: null, n: null }), [...looked, ["unitOff", null], ["type", to, "n"], ["unit", to, "n"], ["look", to, "n"]], { answer: "claimed-owner", who: "O", call: null }],
+    ];
+  }),
 );

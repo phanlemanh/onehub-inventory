@@ -37,8 +37,6 @@ async function offerOf(client: DbClient, inbox: InboxState | null): Promise<Zalo
 const CALLED = `
   select unnest(array[x.contact_id, c.owner_contact_id]) from conversation_entries c join conversations x on x.id = c.conversation_id
    where c.kind = 'confirm'`;
-/** Of those, the contacts at which it said which of two people is the owner. */
-const TOLD_APART = `${CALLED} and c.told_apart`;
 
 /**
  * The newest conversation with a message, by contact, of those the person may read (row ZL-5). One where the owner is not certain
@@ -65,8 +63,10 @@ export const newestTalks = (whose: string) => `
 
 /**
  * One row an owner. Of the people behind one owner on the account connected now, the one with an invitation in force comes
- * first, else the one looked at last, whoever a call set aside after the others; then what a lookup that tied nobody left; then
- * a conversation locked since a number changed. The rules of what counts are those of app.messaging_invite_refusal, which decides again at the press.
+ * first, else the one looked at last; then what a lookup that tied nobody left; then a conversation locked since a number
+ * changed; and last of all somebody who is not surely the owner, whom the door lets nobody invite (row ZL-3). The rules of what counts are
+ * those of app.messaging_invite_refusal, which decides again at the press. The lock is dear and a page asks for hundreds of
+ * owners: it is asked only where an owner has more than one row.
  * Whoever looks up for the whole brokerage (row ZL-3) has everybody but those who only buy, as app.messaging_only_buys says it.
  */
 const READ = `
@@ -93,15 +93,18 @@ with owners as (
               when k.task ->> 'state' = 'unclear' then 'unclear' else 'going' end as invited,
          app.messaging_days_since(k.invited_at) as days,
          app.messaging_days_since(k.invited_at) - app.messaging_days_since(k.looked_at) > 30 as looked_past,
-         (select app.conversation_lock(k.conversation_id) ->> 'unsure' where k.contact_id in (${TOLD_APART}))
-           is not distinct from 'other-confirmed' as aside
+         count(*) over (partition by k.contact_id) > 1 as crowded
     from known k
 ), spoken as (
   select distinct on (s.contact_id) s.*, coalesce(s.invited = 'asked' and s.days <= 30, false) as held
     from said s
-   order by s.contact_id, s.locked, s.conversation_id is null,
-            coalesce(s.invited = 'going' or (s.invited = 'asked' and s.days <= 30), false) desc,
-            s.aside, s.looked_at desc nulls last, s.conversation_id
+   cross join lateral (select coalesce(s.invited = 'going' or (s.invited = 'asked' and s.days <= 30), false) as in_force) i
+    left join lateral (
+      select app.conversation_lock(s.conversation_id) ? 'aside' as aside
+       where s.crowded and s.conversation_id is not null and not i.in_force
+      offset 0) l on true
+   order by s.contact_id, coalesce(l.aside, false), s.locked, s.conversation_id is null, i.in_force desc,
+            s.looked_at desc nulls last, s.conversation_id
 ), newest as (${newestTalks("select id from owners")}
 )
 select o.id::text as contact_id, s.conversation_id::text, s.locked, s.talked, s.result, s.invited, s.invited_at, s.held,

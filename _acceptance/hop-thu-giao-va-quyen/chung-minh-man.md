@@ -79,6 +79,34 @@ Trưởng nhóm thấy cột «Zalo» và khối «người Zalo» mà ZL-4 đã
 | --- | --- | --- |
 | grid | theo mẫu | màn Liên hệ theo mẫu Lưới từ hàng 13a (`design/patterns/luoi.md` ghi `Màn: inventory`); hàng ZL-3 chỉ mở cột và khối có sẵn của ZL-4 cho Trưởng nhóm |
 
+### Ảnh cạnh màn mẫu
+
+| Khổ | Màn này | Màn mẫu | Dữ liệu |
+| --- | --- | --- | --- |
+| 360 | evidence/contacts-360.png | evidence/inventory-360.png | sàn dựng của `rang/anh-mau.pw.ts`: bốn chủ nhà, mỗi người một căn; một đã mời, một tìm ra chưa mời, hai chưa tìm; vai Trưởng nhóm, nền sáng |
+| 414 | evidence/contacts-414.png | evidence/inventory-414.png | sàn dựng của `rang/anh-mau.pw.ts`: bốn chủ nhà, mỗi người một căn; một đã mời, một tìm ra chưa mời, hai chưa tìm; vai Trưởng nhóm, nền sáng |
+| 1024 | evidence/contacts-1024.png | evidence/inventory-1024.png | sàn dựng của `rang/anh-mau.pw.ts`: bốn chủ nhà, mỗi người một căn; một đã mời, một tìm ra chưa mời, hai chưa tìm; vai Trưởng nhóm, nền sáng |
+| 1440 | evidence/contacts-1440.png | evidence/inventory-1440.png | sàn dựng của `rang/anh-mau.pw.ts`: bốn chủ nhà, mỗi người một căn; một đã mời, một tìm ra chưa mời, hai chưa tìm; vai Trưởng nhóm, nền sáng |
+
+Hồ sơ một chủ nhà mở cạnh bảng: `evidence/contacts-record-1440.png`.
+
+### Mặt so
+
+| Mặt | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Khung và bố cục | giống | ảnh 1440: App Shell, cột thứ hai, đầu màn, khung vùng, thanh công cụ, lưới và chân bảng ở cùng chỗ như Bảng hàng; hàng này không đổi bố cục |
+| Cột chính và góc nhìn | khác — có lý do | `src/modules/contacts/ui/contacts-grid.tsx`: cột đầu là Tên liên hệ, từ hàng 13a; hàng này chỉ cho Trưởng nhóm thấy cột «Zalo» của ZL-4 |
+| Thanh công cụ, lọc, tìm, sắp xếp | giống | ảnh 1440: «Hiển thị» và toàn màn hình ở cùng chỗ, hàng ô lọc dưới đầu cột, mũi tên sắp xếp; cột «Zalo» lọc bằng «Chọn» như cột Trạng thái của Bảng hàng |
+| Bảng | giống | ảnh 1440: cột số dòng và cột đầu ghim, kẻ dọc giữa cột, chiều cao dòng và cỡ chữ như Bảng hàng |
+| Mở chi tiết cạnh bảng | giống | ảnh 1440: chữ cột đầu là nút mở; ngăn nổi cạnh bảng (`evidence/contacts-record-1440.png`), lời về Zalo đứng ngay dưới số |
+| Trạng thái tải, trống, lỗi | giống | ảnh 1440: cùng khung vùng nên cùng cách chờ, trống và lỗi của Lưới; chưa tìm thì ô «Zalo» ghi «Chưa tìm»; không đọc được phần Zalo thì ô để trống, danh sách vẫn hiện (`src/modules/messaging/ui/person/column.ts`, của ZL-4) |
+| Ghi và báo đã lưu | khác — có lý do | `src/modules/messaging/ui/person/person.tsx`: tìm và mời là việc của Zalo, mỗi lần bấm một việc, kết quả hiện tại chỗ dưới số; không sửa trong ô như Bảng hàng |
+| Phím tắt | giống | ảnh 1440: cùng lưới nên cùng phím của `design/behaviors.md`; hàng này không thêm phím |
+| Điện thoại | khác — có lý do | `design/patterns/luoi.md`: Bảng hàng khai thẻ nên thành danh sách thẻ, Liên hệ chưa khai thẻ nên giữ bảng; ở 360 cột số dòng và cột đầu đứng yên, bảng cuộn ngang trong vùng, trang không cuộn ngang |
+| Tốc độ mở màn | giống | ảnh 1024: trang dựng ở máy chủ như Bảng hàng; phần Zalo cũng đọc ở máy chủ lúc dựng trang, mở màn không tìm ai trên Zalo |
+| Chữ và nhãn | giống | ảnh 1440: đầu cột, tên vùng và nút lấy từ `ontology/labels.yaml`; hàng này không thêm nhãn, chỉ thêm câu hỏi «có phải là một người không» trong hộp gộp (`src/modules/contacts/ui/contacts-copy.ts`) |
+| Quyền theo vai | khác — có lý do | `_acceptance/hop-thu-giao-va-quyen/contract.md`: Trưởng nhóm thấy phần Zalo của cả sàn, Đầu chủ như ZL-4, Đầu khách vào màn như cũ mà không có gì của Zalo, Quản trị sàn không đọc Liên hệ |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
@@ -138,7 +166,8 @@ Trạng thái riêng của hàng này có cảnh trong `tests/e2e/hop-thu-nhieu-
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
 | --- | --- | --- | --- | --- | --- |
-| Select | trong-kho | | | | ô người phụ trách ở đầu cuộc trò chuyện; ô chọn trong hộp lưu liên hệ |
+| Combobox | trong-kho | | | | ô người phụ trách ở đầu cuộc trò chuyện: có ô tìm riêng, để gõ tên có dấu không rơi sang ô khác |
+| Select | trong-kho | | | | ô chọn loại liên hệ trong hộp lưu liên hệ |
 | FormDialog | trong-kho | | | | hộp «Lưu thành liên hệ» và hộp xác nhận cuộc gọi, bỏ chữ đang gõ thì hỏi trước |
 | RecordField | trong-kho | | | | các ô của hộp lưu liên hệ |
 | Input | trong-kho | | | | tên và số trong hộp lưu liên hệ |

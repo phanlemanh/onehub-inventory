@@ -10,6 +10,7 @@ import { door } from "./hop-thu-san";
 import {
   cell,
   greet,
+  INVITE,
   LOOK,
   lookUp,
   MARK,
@@ -39,6 +40,10 @@ async function doorsRefuse(page: Page, who: { contact: string; listing: string }
   }
   expect(await at.w.tasks()).toHaveLength(before);
 }
+const noButton = async (page: Page) => {
+  for (const name of [LOOK, INVITE])
+    await expect(page.getByRole("button", { name, exact: true }), name).toHaveCount(0);
+};
 async function invited(page: Page, n: number) {
   const who = await at.person(n);
   await signInWithCode(page, at.w.D.email);
@@ -51,6 +56,38 @@ async function invited(page: Page, n: number) {
   );
   return { who, talk: talk!.id };
 }
+
+test("connected: «Tìm trên Zalo» stands at each of the four ways", async ({ page }) => {
+  const who = await at.person(74);
+  await signInWithCode(page, at.w.D.email);
+  await openUnit(page, who.listing);
+  const looks = page.getByRole("menuitem", { name: LOOK, exact: true });
+  await part(page)
+    .getByRole("button", { name: /^Việc với/ })
+    .click();
+  await expect(looks, "the «…» of the owner").toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await part(page).getByRole("button", { name: "Ghi chủ nhà", exact: true }).click();
+  await part(page).getByLabel("Số chủ nhà", { exact: true }).fill("0900000075");
+  await expect(
+    part(page).getByRole("button", { name: LOOK, exact: true }),
+    "under the number being typed",
+  ).toHaveCount(1);
+  await openContacts(page);
+  await page
+    .getByRole("row")
+    .filter({ hasText: who.name })
+    .locator('[data-slot="row-actions"]')
+    .first()
+    .click();
+  await expect(looks, "the «…» of the row").toHaveCount(1);
+  await openContact(page, who.name);
+  await expect(
+    panel(page).getByRole("button", { name: LOOK, exact: true }),
+    "beside the number",
+  ).toHaveCount(1);
+  expect(at.asked("find-user"), "looked up without a press").toEqual([]);
+});
 
 test("expired: the mark and the column stay, one locked line names the admin, no button; the same number again and all is back", async ({
   page,
@@ -65,10 +102,11 @@ test("expired: the mark and the column stay, one locked line names the admin, no
   await expect(result(page)).toContainText(MARK);
   await openUnit(page, other.listing);
   await expect(part(page).getByText(locked, { exact: true })).toHaveCount(1);
+  await noButton(page);
   await openContact(page, other.name);
   await expect(cell(page, "Đã mời")).toHaveCount(1);
   await expect(panel(page).getByText(locked, { exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: LOOK, exact: true })).toHaveCount(0);
+  await noButton(page);
   await doorsRefuse(page, who, talk);
 
   await at.w.connect();

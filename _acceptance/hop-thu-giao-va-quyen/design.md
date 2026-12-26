@@ -211,6 +211,60 @@ Ghi sau khi chủ kho duyệt phạm vi, 24/12. Không đổi tiêu chí nào.
 - **Kế hoạch dựng:** `docs/superpowers/plans/2026-12-24-hop-thu-giao-va-quyen.md`.
 - **Màn Hộp thư chưa có trong sổ màn.** Khi ZL-2 vào nhánh chính thì thêm `inbox` vào `screens:` của hợp đồng và một mục `## Màn inbox` vào `chung-minh-man.md`, trước khi viết mã. Tới lúc ấy `make coverage-matrix` đỏ một dòng ở hồ sơ này: bảng Vai × Màn đã có dòng `inbox`.
 
+## Phép đo hẹp hơn lời hứa (chấm mù 26/12)
+
+Các chỗ dưới đây không phải lỗi sản phẩm đã thấy, mà là chỗ phép đo chưa chạm tới. Lời hứa giữ nguyên; mỗi chỗ có trên thẻ Cổng Bằng chứng.
+
+- **E10, nhật ký:** cảnh trình duyệt tìm chuỗi đánh dấu trong nhật ký của dịch vụ Zalo. Nhật ký của máy chủ sản phẩm chỉ được đọc ở bài Postgres, cho bốn cửa lúc hỏng: ghi chú, gửi tin, giao, lưu liên hệ.
+- **E11, bảng trạng thái:** mười dòng của Bảng hàng và Liên hệ cùng hai trạng thái thoáng qua («đang giao», «giao trùng») đo bằng bài đơn vị, không mở ở bốn khổ, sáng và tối.
+- **E11, axe và nền tối:** cảnh đi bằng bàn phím có đăng nhập chỉ chạy nền sáng, không đo axe.
+- **E11, màn của Đầu chủ so với bản ZL-2:** chưa có phép so. Bài của ZL-2 vẫn chạy với vai Đầu chủ, nhưng chỉ đòi có đủ câu cũ, không đòi không có gì thêm.
+- **E9:** «Hoàn tác» một lần giao và «Mở lại» không nằm trong chín việc được đếm lời gọi.
+- **E8:** «đóng thẻ» được làm bằng cách sang một trang trống.
+
+## Nút hiện ra, biến mất hay dời chỗ (quét cả lớp, 26/12)
+
+Màn tự đọc lại vài giây một lần, nên nút có thể đổi chỗ đúng lúc ngón tay hạ xuống. Hai luật: hộp đang mở thì ở lại tới khi người dùng đóng, việc không còn làm được thì hộp nói một câu; lần bấm bắt đầu trước khi câu hỏi hiện ra, hay trong 600 ms đầu, không bao giờ là câu trả lời (cùng con số với hàng NQ-C).
+
+| Chỗ | Đổi khi nào | Cách xử |
+|---|---|---|
+| «Đúng là họ nhắn» trong hộp «Mở khoá gửi» | số về thì hiện đúng chỗ «Đóng» | sửa: luật 600 ms, tính từ lúc nhấn xuống |
+| Hộp «Mở khoá gửi» | đồng nghiệp mở khoá trước | sửa: hộp ở lại, nói «Cuộc này vừa đổi. Đóng ô này rồi xem lại.» |
+| Hộp «Lưu thành liên hệ», hộp sửa số tự khai | đồng nghiệp lưu trước; số làm cuộc bị khoá; người ấy thành liên hệ; cuộc giao cho người khác | sửa: hộp ở lại, chữ đã gõ còn đó, nói câu trên; mất quyền thì nói «Cuộc này không còn là của bạn.» Ai không còn xem được cuộc thì cả cuộc đóng, hộp đóng theo, màn nói câu ấy và để lại chữ đã gõ để chép |
+| «Tìm trên Zalo», ở thanh trên cuộc, ở chỗ khoá và ở danh sách | đang tìm | sửa: nút đứng yên và tắt đi, bàn phím không mất chỗ |
+| «Tìm trên Zalo» ở thanh trên cuộc | tìm xong | sửa: nút nằm cuối hàng, mất đi thì không nút nào vào chỗ nó |
+| Hàng nút của thanh trên cuộc | một câu báo hiện ra phía trên | sửa: các câu báo nằm dưới hàng nút |
+| Danh sách trong ô người phụ trách | tên về, tên lọc bớt, chuột nằm yên | đã xử từ trước: chỉ giao cho dòng đang thấy và đang sáng |
+| «Tìm trên Zalo» ở thanh trên cuộc | đồng nghiệp lưu người ấy đúng lúc đó, «Lưu thành liên hệ» mất đi nên hai nút sau dồn sang trái | để vậy: hiếm; chạm nhầm thì mất một lượt tìm trong ngày, không gửi gì |
+| Chỗ nút ở câu báo khoá: «Tìm trên Zalo» đổi với «Mở khoá gửi» | tìm xong, hoặc số vừa sửa | để vậy: bấm nhầm thì mở hộp có hỏi lại, hoặc mất một lượt tìm |
+| «Gửi lại» ở tin chưa đi | tin mới đến, hay tin vừa gửi lại, thêm một dòng ở cuối và đẩy các nút lên | sửa: luật 600 ms, tính từ lúc có dòng mới (BHH2 đo ở bốn khổ, 26/12) |
+| Nút mở cột căn ở đầu cuộc | người lạ thành liên hệ | để vậy: chỉ đóng mở một cột |
+| «Xong» và «Mở lại» | đồng nghiệp đánh dấu trước | để vậy: nút của ZL-2, bấm lại là về như cũ |
+| Dòng trong danh sách, và «Tìm trên Zalo» của từng chủ nhà | tin mới đẩy dòng xuống | để vậy: thứ tự danh sách là của ZL-2; bấm nhầm thì mở cuộc khác, hoặc mất một lượt tìm |
+| «Gửi» | câu «cũng đang mở cuộc trò chuyện này» hiện phía trên | không dời: ô viết neo ở đáy, đã đo ở bốn khổ |
+| Ô viết khi khoá vừa mở | đồng nghiệp mở khoá | để vậy: trước đó không có nút nào ở chỗ «Gửi», và chữ gửi đi là chữ người ấy gõ |
+
+### Nút có hậu quả hiện ra ngay dưới chỗ vừa bấm (quét 26/12)
+
+Bấm đúp hay chạm đúp là hai cú trong khoảng một phần tư giây, cùng một chỗ. Cú đầu mở, đóng hay cất một thứ đi thì cú sau có thể rơi trúng nút khác. Luật của màn Hộp thư: cú sau thuộc về nút mà cú đầu đã bấm; trong 600 ms và 24 px, nó không bấm nút nào khác. Luật bao cả hộp thoại và danh sách thả xuống mở từ màn này.
+
+| Bấm gì | Cú sau có thể trúng | Hậu quả | Cách xử |
+|---|---|---|---|
+| Dòng trong danh sách, trên điện thoại | «Gửi» của cuộc vừa mở, còn chữ viết dở | tin đi thật | sửa: luật trên |
+| Dòng trong danh sách, trên điện thoại | «Gửi lại», «Xong», «Tìm trên Zalo», nút mở hộp | tin đi thật; mất một lượt tìm; đánh dấu nhầm | sửa: luật trên |
+| Tên trong ô người phụ trách | «Gửi lại», «Tìm trên Zalo», «Lưu thành liên hệ» nằm dưới danh sách vừa đóng | như trên | sửa: luật trên |
+| Ô người phụ trách | một tên trong danh sách vừa mở | giao cho người không định giao | không xảy ra: danh sách mở bên dưới ô, ô chữ đứng đầu; thêm luật trên |
+| Một tên, rồi lời báo hiện ở đáy màn | «Hoàn tác» | thu lại lần giao vừa làm | để vậy: lời báo hiện sau khi máy chủ trả lời, ở đáy màn, và nói rõ đã thu lại |
+| «Mở khoá gửi» | «Đúng là họ nhắn» | mở khoá không gọi | đã sửa: luật 600 ms của hộp |
+| «Đúng là họ nhắn», khi hộp đóng | «Gửi» vừa hiện vì khoá đã mở | chữ viết dở đi thật | sửa: luật trên |
+| «Lưu thành liên hệ», «Sửa số» | nút lưu trong hộp | không lưu gì: ô bắt buộc còn trống, hộp chỉ báo thiếu | không cần |
+| Nút lưu trong hộp, khi hộp đóng | «Gửi», «Gửi lại» | tin đi thật | sửa: luật trên |
+| «Kết bạn» | «Gửi lời mời» | lời mời đi thật | sửa ở hàng ZL-4; từ danh sách sang cuộc thì có thêm luật trên |
+| «Tìm trên Zalo» | «Mở khoá gửi» | mở một hộp có hỏi lại | không cần |
+| «Về danh sách» trên điện thoại | dòng đầu của danh sách, hay thẻ «Chờ trả lời» | mở nhầm một cuộc | sửa: luật trên |
+
+Bỏ và gộp liên hệ không có nút nào ở Hộp thư. «Gửi» và «Gửi lại» bấm hai lần chỉ là một tin.
+
 ## Rủi ro
 
 - Người giữ căn và người được giao cùng trả lời một chủ nhà. Giảm bằng lời báo cùng mở và dòng giao trong cuộc.

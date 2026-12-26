@@ -162,14 +162,18 @@ describe("nothing in the list", () => {
 
 describe("«Tìm trên …»", () => {
   const phones = (n: number) => inbox({ owners: [owner("Vân", { phones: n })] });
-  it("one press is one lookup, «Đang tìm…» in its place meanwhile", async () => {
+  it("one press is one lookup, «Đang tìm…» meanwhile, and the button keeps its place and the keyboard", async () => {
     let done!: (end: Lookup) => void;
     find.mockReturnValue(new Promise((r) => (done = r)));
     show();
     search("van");
+    screen.getByRole("button", { name: INBOX_COPY.find }).focus();
     await press(INBOX_COPY.find);
     expect(text()).toContain(INBOX_COPY.finding);
-    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    const button = screen.queryByRole("button", { name: INBOX_COPY.find });
+    expect(button?.getAttribute("aria-disabled"), "button left its place to another").toBe("true");
+    expect(document.activeElement).toBe(button);
+    await press(INBOX_COPY.find);
     expect(find).toHaveBeenCalledExactlyOnceWith("Vân", 0);
     await act(async () => done("refused"));
     expect(text()).toContain(lookupSentence("refused"));

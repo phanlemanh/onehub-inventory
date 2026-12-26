@@ -120,6 +120,20 @@ const PULLED = "conversation pulled from its holder";
 const LOST = "invitation lost in the move";
 const STUCK = "stuck behind a removed contact";
 
+/** The door of invitations, for X, while the person is somebody else's. */
+const notInvited = async (w: World) => {
+  const { id } = await conversationOf(w, "u1");
+  expect(await invite(w, "X", id), PULLED).toEqual({ why: "not-allowed" });
+  expect(await rows(w, "select 1 from messaging_tasks where kind = 'ask-friend'")).toEqual([]);
+};
+/** And once it is X's: the invitation goes to that very person. */
+const invitedByX = async (w: World) => {
+  const { taskId } = await invite(w, "X", (await conversationOf(w, "u1")).id);
+  expect(await one(w, "select zalo_user from messaging_tasks where id = $1", [taskId])).toEqual({
+    zalo_user: "u1",
+  });
+};
+
 describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) => {
   const tag = name.split(" ")[0]!;
 
@@ -127,6 +141,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { w, d } = await make(`${tag}_chua_tung`);
     const { e, end } = await way(w, TWO);
     expect(end, PULLED).toBe("attached");
+    await notInvited(w);
     expect(await held(w)).toEqual([2, 0, d, false]);
     expect(await relationOf(w, e)).toMatchObject({ result: "attached", relation: "none" });
   });
@@ -136,6 +151,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     await phones(w, d, [TWO]);
     const { end } = await way(w, THREE);
     expect(end, PULLED).toBe("attached");
+    await notInvited(w);
     expect(await held(w)).toEqual([2, 0, d, true]);
   });
 
@@ -150,6 +166,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     const { e, end } = await way(w, ONE);
     expect(end, STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
+    await invitedByX(w);
     expect((await conversationOf(w, "u1"))["started_at"]).toEqual(before["started_at"]);
   });
 
@@ -158,11 +175,13 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     await removeContact(w, d);
     const { e, end } = await way(w, ONE);
     expect(end, PULLED).toBe("attached");
+    await notInvited(w);
     expect((await conversationOf(w, "u1")).contact_id).toBe(d);
     expect(await entriesOf(w, "X")).toBe(0);
     await disown(w, d);
     expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
+    await invitedByX(w);
   });
 
   it("D's unit removed, then D: a removed unit holds nothing back, but a second one still does", async () => {
@@ -172,9 +191,11 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     await removeContact(w, d);
     const { e, end } = await way(w, ONE);
     expect(end, PULLED).toBe("attached");
+    await notInvited(w);
     await removeUnit(w, second);
     expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
+    await invitedByX(w);
   });
 
   it("D took off the very number E looks up: it stays, locked; D removed, E looks again: it moves", async () => {
@@ -182,6 +203,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     await phones(w, d, [TWO]);
     const { e, end } = await way(w, ONE);
     expect(end, PULLED).toBe("attached");
+    await notInvited(w);
     expect(await held(w)).toEqual([2, 0, d, true]);
     const { id } = await conversationOf(w, "u1");
     expect(await invite(w, "X", id)).toEqual({ why: "not-allowed" });
@@ -190,6 +212,7 @@ describe.each(Object.entries(WAYS))("dang thuoc lien he khac, %s", (name, way) =
     await removeContact(w, d);
     expect(await again(w, e, ONE), STUCK).toBe("linked");
     expect(await held(w)).toEqual([0, 2, e, false]);
+    await invitedByX(w);
   });
 });
 

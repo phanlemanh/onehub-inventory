@@ -190,11 +190,11 @@ export const phones = (w: World, id: string, some: string[]) =>
   );
 
 /** The team lead merges one contact into another. */
-export const mergeContacts = (w: World, from: string, into: string) =>
-  as(w, "TL", (c) =>
+export const mergeContacts = (w: World, from: string, into: string, who: Person = "TL") =>
+  as(w, who, (c) =>
     c.query(
       "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
-      [from, into, w.id.TL],
+      [from, into, w.id[who]],
     ),
   );
 

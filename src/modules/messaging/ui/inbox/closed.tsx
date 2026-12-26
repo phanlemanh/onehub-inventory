@@ -34,15 +34,24 @@ export function Closed({
   const noFind = findable ? noFindSentence(channel, dayHasRoom) : null;
   const search = lookups.of(lock ? view.id : (view.contactId ?? view.id));
   const offered = findable && !noFind && phones > 0;
-  const find = () =>
-    lock || !view.contactId ? lookups.lookUpHere(view.id) : lookups.lookUp(view.contactId, phones);
   return (
     <>
       {stop ? (
         <Notice
           icon={UnplugIcon}
           action={
-            offered ? <FindButton search={search} onFind={() => void find()} /> : (instead ?? null)
+            offered ? (
+              <FindButton
+                search={search}
+                onFind={() =>
+                  void (lock || !view.contactId
+                    ? lookups.lookUpHere(view.id)
+                    : lookups.lookUp(view.contactId, phones))
+                }
+              />
+            ) : (
+              (instead ?? null)
+            )
           }
         >
           {stop}

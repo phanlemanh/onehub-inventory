@@ -538,6 +538,18 @@ describe("the number being typed", () => {
     expect(typed()).toBeUndefined();
   });
 
+  it("away for a moment, then on the screen for longer than two minutes: what was found stays", async () => {
+    answers["GET /lookups/t1"] = FOUND;
+    const gone = people.typing("unit", "0900000001");
+    void people.lookNumber("unit", "0900000001");
+    await pass(0);
+    gone();
+    await pass(5_000);
+    people.typing("unit", "0900000001");
+    await pass(NAME_MS + 6_000);
+    expect(typed()?.end?.found, "cleared under the reader's eyes").toBeDefined();
+  });
+
   it("never drawn again: nothing of the number is kept after two minutes", async () => {
     answers["GET /lookups/t1"] = FOUND;
     const gone = people.typing("unit", "0900000001");
@@ -936,22 +948,31 @@ describe("one press, one invitation", () => {
     },
   );
 
-  // Row ZL-3: two contacts merged since, and only a lookup or a call says whose conversation it is.
+  // Row ZL-3: two contacts merged since, or a call named somebody else. What was open before still speaks of that person.
   it.each([
     ["at the press", () => (answers["POST /invitations"] = refusal("locked"))],
     [
       "while it waited",
       () => (answers["GET /tasks/t2"] = { state: "not-done", why: "locked" } as Answer),
     ],
-  ])("locked by a merge, %s: what to do instead of pressing again", async (_when, lock) => {
-    lock();
-    void send();
-    await pass(0);
-    expect(box()?.problem).toBe(
-      `${LABELS.Contact.pref} này đã được gộp. Tìm lại trên ${LABELS.LeadSourceSocialZalo.pref} hoặc gọi chủ nhà trước khi mời.`,
-    );
-    expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
-  });
+  ])(
+    "not surely the owner any more, %s: read again, the block speaks of the owner, and it is said",
+    async (_when, lock) => {
+      lock();
+      answers["GET /relations/a"] = relation(view({ conversationId: "talk-owner" }));
+      void send();
+      await pass(0);
+      expect(known()?.conversationId, "the block still speaks of whoever was set aside").toBe(
+        "talk-owner",
+      );
+      expect(box()).toBeUndefined();
+      expect(spot().said).toBe(
+        `Chưa đi: chưa chắc người ${LABELS.LeadSourceSocialZalo.pref} vừa rồi là chủ nhà. Gọi chủ nhà nếu chưa rõ.`,
+      );
+      expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
+      expect(drafts.read("greeting talk-owner"), "written to one, offered to another").toBe("");
+    },
+  );
   it("every reason the database refuses an invitation for is said in its own words", async () => {
     const { notGoneSentence } = await import("./copy");
     const { readdirSync, readFileSync } = await import("node:fs");

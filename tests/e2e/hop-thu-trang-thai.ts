@@ -11,10 +11,12 @@ export type State = {
   row?: string;
   path?: string;
   /** Who looks; an agent when nothing is said. */
-  role?: "TeamLead";
+  role?: "TeamLead" | "CompanyAdmin";
   change?: (all: Said) => void;
   then?: (page: Page, all: Said) => Promise<unknown>;
   says: (string | RegExp)[];
+  /** The words of a message, and what stands under that message alone: read by scrolling to it, however long the conversation is. */
+  under?: Record<string, string>;
   hides?: string[];
   /** The state is a whole page of the App Shell, or one still waiting: there are no regions yet. */
   bare?: true;
@@ -29,7 +31,7 @@ const FIND = "Tìm trên Zalo";
 const FOUND = "Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
 const ASK = "Nhờ Quản trị sàn [Tên]";
 /** A reason added to the product and not here does not compile. */
-const NOT_SENT: Record<NotSentReason, string> = {
+export const NOT_SENT: Record<NotSentReason, string> = {
   refused: "Chưa đi: Zalo từ chối tin này.",
   offline: "Chưa đi: Zalo của sàn đang mất kết nối.",
   waited: "Chưa đi: Các tin trước chưa gửi xong.",
@@ -166,7 +168,10 @@ export const STATES: Record<string, State> = {
           went(n + 2, `tin ${n}`, 9 - n, { delivery: "not-sent", why }),
         ),
       ]),
-    says: [...Object.values(NOT_SENT), "Gửi lại"],
+    // One message for each reason: every new reason makes the conversation longer, and the browser leaves what is far above out of the
+    // text of the page, though a person comes to it by scrolling.
+    under: Object.fromEntries(Object.values(NOT_SENT).map((says, n) => [`tin ${n}`, says])),
+    says: ["Gửi lại"],
   },
   unclear: {
     path: TALK,
@@ -230,8 +235,7 @@ export const STATES: Record<string, State> = {
   },
   finding: {
     then: find,
-    says: ["Chủ nhà chưa có cuộc trò chuyện", "[Tên] Vân", "Đang tìm…"],
-    hides: [FIND],
+    says: ["Chủ nhà chưa có cuộc trò chuyện", "[Tên] Vân", FIND, "Đang tìm…"],
   },
   "found-silent": {
     change: (all) => {

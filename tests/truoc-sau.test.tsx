@@ -3,7 +3,7 @@
 // its own change, and stay off when the person changed the filters, the order or the grouping. The cases of the design's
 // table («Trước», «Sau»), typed out by hand; the rule stands in useWalkIds of data-region.tsx.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { typedColumn } from "../src/components/candidate/column-kind";
@@ -13,7 +13,7 @@ import {
   type RegionRecord,
 } from "../src/components/candidate/data-region";
 import { GRID_COPY } from "../src/components/candidate/grid-copy";
-import { recordOpenSelector } from "../src/components/candidate/record-panel";
+import { recordIdIn, recordOpenSelector } from "../src/components/candidate/record-panel";
 import { tallGridViewport } from "./virtual-viewport";
 
 beforeAll(() => {
@@ -35,35 +35,43 @@ beforeAll(() => {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 const UNIT = "Listing.unitNumber";
 const MARK = "Listing.buildingName";
+/** Says the same as MARK, and is filtered by picking a value in a list, as the column «Zalo» is. */
+const PICK = "Listing.subdivisionName";
 const COLUMNS = [
   typedColumn({ field: UNIT, header: "Căn" }),
   typedColumn({ field: MARK, header: "Dấu" }),
+  {
+    ...typedColumn({ field: PICK, header: "Chọn dấu" }),
+    filterBy: { as: "choice" as const, order: ["chua", "da"] },
+  },
 ];
-const start = ["a", "b", "c", "d", "e"].map(
-  (id) => ({ id, [UNIT]: `S1.${id}`, [MARK]: "chua" }) as GridRow,
-);
+const start = ["a", "b", "c", "d", "e"].map((id) => ({ id, [UNIT]: `S1.${id}` }) as GridRow);
 
 type Marks = Record<string, string>;
-let calls: (string | null)[] = [];
 function Grid({ marks }: { marks: Marks }) {
   const rows = useMemo(
-    () => start.map((row) => ({ ...row, [MARK]: marks[row.id] ?? row[MARK] }) as GridRow),
+    () =>
+      start.map((row) => {
+        const mark = marks[row.id] ?? "chua";
+        return { ...row, [MARK]: mark, [PICK]: mark } as GridRow;
+      }),
     [marks],
   );
-  const [openId, setOpenId] = useState<string | null>(null);
+  // As on every screen: the open record stands in the address of the page.
   const record: RegionRecord = {
     render: (row) => ({ title: String(row[UNIT]), body: <p>{row.id}</p> }),
-    address: { openId, navigate: (id) => (calls.push(id), setOpenId(id)) },
   };
   return <DataRegion title="Vùng" columns={COLUMNS} rows={rows} record={record} groupBy={MARK} />;
 }
 let reload: (next: Marks) => void = () => {};
 function show(marks: Marks = {}) {
-  calls = [];
   let now = marks;
   const { rerender } = render(<Grid marks={now} />);
   reload = (next) => {
@@ -99,6 +107,15 @@ async function sort(header: string, way = /Tăng dần/) {
       .catch(() => screen.findByRole("menuitem", { name: way })),
   );
 }
+/** Another filter, by one press on a value of the column's list. */
+async function pick(value: string) {
+  const head = [...document.querySelectorAll("thead th")].find((th) =>
+    th.textContent?.includes("Chọn dấu"),
+  )!;
+  openMenu(head.querySelector('[data-filter-mode="values"] button')!);
+  const name = new RegExp(`^${value} ?\\d*$`);
+  fireEvent.click(await screen.findByRole("button", { name }));
+}
 async function group() {
   openMenu(button(GRID_COPY.sheet.display));
   const name = GRID_COPY.sheet.groupBy("Dấu");
@@ -108,8 +125,11 @@ async function open(id: string) {
   fireEvent.click(document.querySelector<HTMLElement>(recordOpenSelector(id))!);
   await waitFor(() => expect(opened()).toBe(id));
 }
-const opened = () =>
-  document.querySelector('[data-slot="record-panel"]')?.getAttribute("data-record-id");
+const opened = () => {
+  const id = document.querySelector('[data-slot="record-panel"]')?.getAttribute("data-record-id");
+  expect(recordIdIn(window.location.search), "the address names another record").toBe(id ?? null);
+  return id;
+};
 
 type Case = {
   what: string;
@@ -202,7 +222,7 @@ const CASES: Case[] = [
     what: "a new filter hides only the open row",
     marks: { b: "da" },
     open: "b",
-    then: only,
+    then: () => pick("chua"),
     left: ["a", "c", "d", "e"],
     previous: null,
     next: null,
@@ -212,7 +232,7 @@ const CASES: Case[] = [
     what: "a new filter hides several rows",
     marks: { b: "da", c: "da", d: "da" },
     open: "b",
-    then: only,
+    then: () => pick("chua"),
     left: ["a", "e"],
     previous: null,
     next: null,
@@ -306,13 +326,13 @@ describe("«Trước», «Sau» when the open row is no longer where it was", ()
     await before?.();
     await open(id);
     await then();
-    expect(shown()).toEqual(left);
+    await waitFor(() => expect(shown()).toEqual(left));
     expect(opened(), "the record stays open").toBe(id);
     const off = { previous: button("Trước").disabled, next: button("Sau").disabled };
     expect(off, says).toEqual({ previous: previous === null, next: next === null });
     if (next !== null) {
       fireEvent.click(button("Sau"));
-      expect(calls.at(-1)).toBe(next);
+      expect(opened()).toBe(next);
     }
   });
 
@@ -324,7 +344,7 @@ describe("«Trước», «Sau» when the open row is no longer where it was", ()
       await open(id);
       await then();
       fireEvent.click(button("Trước"));
-      expect(calls.at(-1)).toBe(previous);
+      expect(opened()).toBe(previous);
     },
   );
 
@@ -332,12 +352,14 @@ describe("«Trước», «Sau» when the open row is no longer where it was", ()
     show();
     only();
     await open("a");
+    const walked = [opened()];
     for (const id of ["a", "b", "c", "d"]) {
       reload({ [id]: "da" });
       fireEvent.click(button("Sau"));
+      walked.push(opened());
     }
     reload({ e: "da" });
-    expect(calls).toEqual(["a", "b", "c", "d", "e"]);
+    expect(walked).toEqual(["a", "b", "c", "d", "e"]);
     expect([button("Trước").disabled, button("Sau").disabled]).toEqual([true, true]);
   });
 });

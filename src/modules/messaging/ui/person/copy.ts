@@ -110,8 +110,8 @@ const NOT_GONE: Record<
   "not-allowed": notGone(NOT_DONE["not-allowed"]),
   "wrong-account": notGone(NOT_DONE["wrong-account"]),
   unsupported: notGone(NOT_DONE.unsupported),
-  // Row ZL-3: pressing again never opens it.
-  locked: `${LABELS.Contact.pref} này đã được gộp. Tìm lại trên ${ZALO} hoặc gọi ${OWNER} trước khi mời.`,
+  // Row ZL-3: two contacts were merged, or a call to the owner named somebody else. It is read beside whoever is the owner now.
+  locked: notGone(`chưa chắc người ${ZALO} vừa rồi là ${OWNER}. Gọi ${OWNER} nếu chưa rõ.`),
   "number-changed": NUMBER_CHANGED,
   "signed-out": `${FRAME_COPY.sessionExpired.title}. Bạn đăng nhập lại rồi mời.`,
   unsure: `${UNCLEAR} Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.`,

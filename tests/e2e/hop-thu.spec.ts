@@ -5,15 +5,15 @@
 // always whole), a phone's two steps, the keyboard alone, and axe WCAG 2.2 AA in light and dark. The doors themselves are
 // measured with a database in tests/e2e-db/hop-thu-*.spec.ts.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { INBOX_COPY } from "../../src/modules/messaging/ui/inbox/copy";
 
+import { chosen, pick, tabTo, wheelTo } from "./ban-phim";
 import { dungYen } from "./dung-yen";
-import { doors, PERSON_E, pressed, said } from "./hop-thu-du-lieu";
+import { came, doors, PERSON_E, pressed, said, went } from "./hop-thu-du-lieu";
 import { MORE_STATES } from "./hop-thu-nhieu-nguoi";
-import { STATES as ZL2_STATES, type State } from "./hop-thu-trang-thai";
+import { NOT_SENT, STATES as ZL2_STATES, type State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
 /** Rows ZL-2 and ZL-3. */
@@ -45,6 +45,17 @@ async function reach(page: Page, name: string, state: State) {
   await open(page, state.path ?? "/inbox", all, state);
   await state.then?.(page, all);
   const words = () => page.evaluate(() => document.body.innerText);
+  for (const [text, said] of Object.entries(state.under ?? {})) {
+    const words = page.getByText(text, { exact: true });
+    const message = page.getByRole("log").locator('[data-slot="message"]').filter({ has: words });
+    const under = message.getByText(said, { exact: true });
+    await expect(under, `${name}: «${said}» under «${text}»`).toHaveCount(1);
+    await wheelTo(page, page.locator('[data-slot="message-scroller-viewport"]'), under);
+    await expect(under, `${name}: «${said}» under «${text}»`).toBeInViewport({ ratio: 1 });
+    const above = await message.getByText(text, { exact: true }).boundingBox();
+    const below = await under.boundingBox();
+    expect(below!.y, `${name}: «${said}» under «${text}»`).toBeGreaterThan(above!.y);
+  }
   for (const said of state.says)
     await expect
       .poll(words, `${name}: ${String(said)}`)
@@ -116,6 +127,22 @@ test("every state says its words, stands still and keeps the box whole", async (
     });
 });
 
+// Whoever opens a conversation reads at once what became of its last message, on a phone as well.
+test("why the newest message did not go is read without scrolling", async ({ page }) => {
+  for (const [why, says] of Object.entries(NOT_SENT)) {
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    const last = went(2, "Dạ còn ạ", 5, {
+      delivery: "not-sent",
+      why: why as keyof typeof NOT_SENT,
+    });
+    const all = said(
+      ({ talks }) => void (talks["c0"]!.entries = [came(1, "Còn không em?", 6), last]),
+    );
+    await open(page, "/inbox/c0", all);
+    await expect(page.getByText(says, { exact: true }), why).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("break: an element wider than the window is caught", async ({ page }) => {
   await open(page, "/inbox/c0");
   await suaTrang(page.getByRole("log"), (log) => {
@@ -185,41 +212,17 @@ test("the keyboard alone: find an owner, open, write, send, «Xong»", async ({ 
   });
 });
 
-/** Goes there by the keyboard, as somebody without a mouse does. */
-async function tabTo(page: Page, to: Locator, what: string): Promise<void> {
-  const here = () => to.evaluate((el) => el.contains(document.activeElement));
-  for (let i = 0; i < 80 && !(await here()); i++) await page.keyboard.press("Tab");
-  await expect(to, `the keyboard never comes to ${what}`).toBeFocused();
-}
-// Row ZL-3, E11. On a phone the three places stand in the drawer behind ☰.
-test("the keyboard alone: another place, give it to somebody, keep a stranger", async ({
-  page,
-}) => {
-  const got = await open(page, "/inbox?place=mine", said(MORE_STATES["sender-unknown"]!.change), {
+// Row ZL-3, E11. Going to another place is measured signed in (tests/e2e-db/giao-ban-phim.ts): the frame has no places without a session.
+test("the keyboard alone: give it to somebody, keep a stranger", async ({ page }) => {
+  const got = await open(page, "/inbox?place=all", said(MORE_STATES["sender-unknown"]!.change), {
     role: "TeamLead",
   });
-  const place = page.getByRole("link", { name: "Tất cả", exact: true });
-  if (phone(page)) {
-    await expect(place).toBeHidden();
-    await tabTo(page, page.getByRole("button", { name: FRAME_COPY.openSidebar }), "☰");
-    await page.keyboard.press("Enter");
-    for (const name of ["Của tôi", "Chưa giao", "Tất cả"])
-      await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
-  }
-  await tabTo(page, place, "the place");
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/place=all/);
-  await expect(page.locator('[data-slot="page-header-place"]')).toHaveText("Tất cả");
-
   await tabTo(page, row(page, "c0"), "a conversation");
   await page.keyboard.press("Enter");
   const charge = page.getByRole("combobox", { name: "Người phụ trách" });
   await tabTo(page, charge, "who is in charge");
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("option", { name: PERSON_E.name })).toBeVisible();
-  await page.keyboard.type(PERSON_E.name);
-  await page.keyboard.press("Enter");
-  await expect(charge).toHaveText(PERSON_E.name);
+  await pick(page, PERSON_E.name);
+  await expect(chosen(charge)).toHaveText(PERSON_E.name);
   await expect(charge, "the keyboard lost its place").toBeFocused();
 
   await page.goto("/inbox?conversation=tx&role=TeamLead");

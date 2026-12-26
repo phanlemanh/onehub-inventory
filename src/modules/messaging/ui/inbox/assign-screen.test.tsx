@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { LABELS } from "@/generated/labels";
 import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -16,6 +17,7 @@ import type { ConversationRow, ConversationView, InboxView, Words } from "../../
 import type { LockView } from "../../lock";
 import type { InCharge } from "../../places";
 import { PERSON_COPY } from "../person/copy";
+import { SENDER_COPY } from "./assign-copy";
 import { INBOX_COPY, lookupSentence } from "./copy";
 import { InboxDrafts, useDraft } from "./drafts";
 import { InboxScreen } from "./inbox-screen";
@@ -352,6 +354,39 @@ it.each([
   },
 );
 
+it.each([
+  [INBOX_COPY.reply, INBOX_COPY.message, INBOX_COPY.send, "messages"],
+  [LABELS.InternalNote.pref, LABELS.InternalNote.pref, INBOX_COPY.saveNote, "notes"],
+])(
+  "%s: the answer was lost, then the conversation is taken away and given back: nobody is told it did not go, and it is one press",
+  async (pane, box, button, door) => {
+    answers["GET /inbox/a"] = talk("a", [D, F]);
+    await open("/inbox/a", "ListAgent", "f");
+    fireEvent.click(screen.getByRole("tab", { name: pane }));
+    fireEvent.change(screen.getByRole("textbox", { name: box }), { target: { value: "viết rồi" } });
+    answers[`POST /conversations/t-a/${door}`] = 500;
+    await press(button);
+    await pass(3_000);
+    answers["GET /inbox/a"] = 404;
+    await pass(3_000);
+    expect(text()).toContain("Cuộc này không còn là của bạn.");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("viết rồi");
+    expect(text(), "told that it did not go, and nobody knows").not.toMatch(/chưa gửi|chưa lưu/);
+    expect(text()).toContain(INBOX_COPY.leftUnsure);
+
+    answers["GET /inbox/a"] = talk("a", [D, F]);
+    await pass(3_000);
+    fireEvent.click(screen.getByRole("tab", { name: pane }));
+    await press(button);
+    await pass(3_000);
+    const ids = calls
+      .filter((c) => c.path === `/conversations/t-a/${door}`)
+      .map((c) => (c.body as { requestId: string }).requestId);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size, "a second press of the same words").toBe(1);
+  },
+);
+
 it("the contact was removed while somebody wrote: the press is refused and the words are still there to copy", async () => {
   answers["GET /inbox/a"] = talk("a", [D, F]);
   await open("/inbox/a", "ListAgent", "f");
@@ -393,6 +428,19 @@ const nothingRead = () => {
   expect(screen.queryByRole("dialog"), "the card of the call is still open").toBeNull();
   for (const read of ["Chào em", "SA5 12.08", "0xx"]) expect(text()).not.toContain(read);
 };
+
+it("a colleague called meanwhile and the number changed: the card stays until it is closed, then the lookup is offered", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox/a"] = talk("a", [D], { block: "number-changed", find: { phones: 1 } });
+  await pass(15_000);
+  expect(screen.queryByRole("dialog"), "gone without a word").not.toBeNull();
+  expect(text()).toContain(UNLOCK_COPY.changed);
+  // The cross of the dialog has the same name.
+  fireEvent.click(screen.getAllByRole("button", { name: UNLOCK_COPY.close })[0]!);
+  await pass(400);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("button", { name: FINDS })).not.toBeNull();
+});
 
 it("a team lead who becomes a list agent meanwhile: the conversation and the card of the call go, the words stay", async () => {
   await leadAtTheCard();
@@ -473,7 +521,10 @@ it.each([
     refusals[door] = ELSE;
     if (door.endsWith("/here")) await pass(10_000);
     if (door.endsWith("/unlock")) await press(UNLOCK_COPY.open);
-    if (door === "POST /conversations/t-a/unlock") await press(UNLOCK_COPY.yes);
+    if (door === "POST /conversations/t-a/unlock") {
+      await pass(OWN_PRESS_MS);
+      await press(UNLOCK_COPY.yes);
+    }
     if (door.includes("assign")) await act(async () => void fireEvent.click(giveBox()!));
     if (door.endsWith("/assignment")) await choose("[Tên] F");
     await pass();
@@ -714,10 +765,11 @@ const unknown = (more: Partial<ConversationView> = {}) =>
 async function openUnknown(
   more: Partial<ConversationView>,
   role: Role | readonly Role[] = "TeamLead",
+  me = "g",
 ) {
   answers["GET /inbox"] = list([unknownRow()]);
   answers["GET /conversations/t-x"] = unknown(more);
-  await open("/inbox?conversation=t-x", role, "g");
+  await open("/inbox?conversation=t-x", role, me);
 }
 const button = (name: string) => screen.queryByRole("button", { name });
 const heading = () => screen.getByRole("heading", { level: 2 }).textContent;
@@ -857,6 +909,81 @@ it("another person signs in while a lookup is on its way: what it came to is not
   expect(text()).not.toContain(lookupSentence("not-found")!);
 });
 
+// What a colleague does while a dialog is open is said in it: whoever typed a name knows that it was not saved.
+const dialog = () => screen.queryByRole("dialog");
+const nameBox = () =>
+  screen.getByRole<HTMLInputElement>("textbox", { name: LABELS.ContactFullName.pref });
+it.each<[string, Partial<ConversationView>]>([
+  ["a colleague saves them first", { name: "[Tên] Y", sender: { saved: true } }],
+  [
+    "the number they give locks it",
+    {
+      sender: { claim: "unchecked" },
+      correctable: true,
+      block: "locked",
+      lock: { why: "claimed-owner", find: "mine" },
+    },
+  ],
+  ["they turn out to be a contact", { contactId: "x", name: "[Tên] Y", sender: undefined }],
+])(
+  "%s: the open dialog of the name stays, says so, and the words do not come back",
+  async (_, then) => {
+    await openUnknown({});
+    await press(SAVE);
+    fireEvent.change(nameBox(), { target: { value: "[Tên] X" } });
+    answers["GET /conversations/t-x"] = unknown(then);
+    await pass(3_000);
+    expect(dialog(), "gone without a word").not.toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(SENDER_COPY.changed);
+    expect(nameBox().value).toBe("[Tên] X");
+    await press(FRAME_COPY.confirm.cancel);
+    expect(dialog()).toBeNull();
+    expect(button(SAVE)).toBeNull();
+    answers["GET /conversations/t-x"] = 404;
+    await pass(3_000);
+    expect(document.body.innerHTML, "words of a dialog that is over").not.toContain("[Tên] X");
+  },
+);
+
+it("a colleague opens the lock while the card of the call is up: said, then the conversation as it is", async () => {
+  await leadAtTheCard();
+  answers["GET /inbox/a"] = talk("a", [D]);
+  await pass(3_000);
+  expect(dialog(), "gone without a word").not.toBeNull();
+  expect(dialog()!.textContent).toContain(UNLOCK_COPY.changed);
+  await act(
+    async () =>
+      void fireEvent.click(screen.getAllByRole("button", { name: UNLOCK_COPY.close })[0]!),
+  );
+  expect(dialog()).toBeNull();
+  expect(button(UNLOCK_COPY.open), "a lock that is gone").toBeNull();
+  expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("viết dở");
+});
+
+it("no button over somebody unknown takes the place of another while a lookup runs, nor once it has ended", async () => {
+  const names = () =>
+    [...document.querySelectorAll("[data-slot=sender-strip] button")].map((b) => b.textContent);
+  const asked = { sender: { claim: "unchecked", find: true }, correctable: true } as const;
+  await openUnknown(asked);
+  expect(names()).toEqual([SAVE, CORRECT, FINDS]);
+  answers["POST /find"] = { taskId: "t1" };
+  answers["GET /tasks/t1"] = { state: "going" };
+  await press(FINDS);
+  expect(names(), "a button left its place to another").toEqual([SAVE, CORRECT, FINDS]);
+  expect(button(FINDS)!.getAttribute("aria-disabled")).toBe("true");
+  answers["GET /tasks/t1"] = { state: "done", why: "attached" };
+  answers["GET /conversations/t-x"] = unknown({
+    sender: { claim: "someone-else" },
+    correctable: true,
+  });
+  await pass(3_000);
+  expect(names()).toEqual([SAVE, CORRECT]);
+  // Nor does a sentence push the row down.
+  expect(document.querySelector("[data-slot=sender-strip]")!.firstElementChild!.textContent).toBe(
+    SAVE + CORRECT,
+  );
+});
+
 it("no lookups left today stands where the button would be", async () => {
   answers["GET /inbox"] = list([unknownRow()], { dayHasRoom: false });
   const sender = { saved: true, claim: "unchecked", find: true } as const;
@@ -887,20 +1014,23 @@ it("the brokerage changed its number: whoever is unknown can only write again", 
   expect(button(FINDS)).toBeNull();
 });
 
-// AC-2 as the screen shows it, for the conversation of somebody unknown: whoever has two roles has what either of them gives.
+// AC-2 as the screen shows it, for the conversation of somebody unknown who was given to F: whoever has two roles has what either
+// of them gives, and an admin who is a list agent too reads every conversation but saves only out of their own.
 it.each([
-  [["TeamLead"], { save: true, correct: true, give: true }],
-  [["ListAgent"], { save: true, correct: true, give: false }],
-  [["CompanyAdmin"], { save: false, correct: false, give: true }],
-  [["ListAgent", "CompanyAdmin"], { save: true, correct: true, give: true }],
-  [["TeamLead", "CompanyAdmin"], { save: true, correct: true, give: true }],
-] as const)("%s: the buttons over somebody unknown", async (roles, has) => {
-  await openUnknown({ inCharge: [F], assignedTo: "f" }, roles);
+  [["TeamLead"], "g", { save: true, correct: true, give: true }],
+  [["ListAgent"], "f", { save: true, correct: true, give: false }],
+  [["CompanyAdmin"], "q", { save: false, correct: false, give: true }],
+  [["ListAgent", "CompanyAdmin"], "f", { save: true, correct: true, give: true }],
+  [["ListAgent", "CompanyAdmin"], "h", { save: false, correct: false, give: true }],
+  [["TeamLead", "CompanyAdmin"], "g", { save: true, correct: true, give: true }],
+] as const)("%s, as %s: the buttons over somebody unknown", async (roles, me, has) => {
+  const given = { inCharge: [F], assignedTo: "f" };
+  await openUnknown(given, roles, me);
   expect(button(SAVE) !== null, "keeps them as a contact").toBe(has.save);
   expect(button(INBOX_COPY.send), "whoever reads may answer").toBeTruthy();
   expect(giveBox() !== null, "gives them to somebody").toBe(has.give);
   cleanup();
-  await openUnknown({ sender: { claim: "unchecked" }, correctable: true }, roles);
+  await openUnknown({ ...given, sender: { claim: "unchecked" }, correctable: true }, roles, me);
   expect(button(CORRECT) !== null, "corrects the number they gave").toBe(has.correct);
 });
 

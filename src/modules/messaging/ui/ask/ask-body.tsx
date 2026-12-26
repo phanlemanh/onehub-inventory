@@ -4,6 +4,7 @@
 import { ArrowDownIcon, PhoneIcon, UnplugIcon } from "lucide-react";
 import { Fragment, useEffect, type ReactNode } from "react";
 
+import { useOwnPress } from "@/components/candidate/own-press";
 import { PaneState, PaneWaiting } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -227,6 +228,8 @@ function Aside({ children }: { children: string }) {
 const writtenAt = (entry: Words) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
 function LastWords({ entries, name, now }: { entries: Words[]; name: string; now: Date }) {
+  // No «Gửi lại» is drawn here, so there is nothing to hold.
+  const { guard } = useOwnPress(null);
   if (entries.length === 0) return null;
   const days = entries.map((entry) => dayName(writtenAt(entry), now));
   return (
@@ -249,7 +252,7 @@ function LastWords({ entries, name, now }: { entries: Words[]; name: string; now
                   <MessageScrollerItem messageId={entry.id}>
                     <div className="px-3">
                       {/* The box under it is the one way to send from here. */}
-                      <Entry entry={entry} locked={false} resent onResend={never} />
+                      <Entry entry={entry} locked={false} resent own={guard} onResend={never} />
                     </div>
                   </MessageScrollerItem>
                 </Fragment>

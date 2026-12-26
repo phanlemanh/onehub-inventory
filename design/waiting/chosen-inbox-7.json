@@ -1,0 +1,27 @@
+{
+  "id": "chosen-inbox-7",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "The task of a conversation is a Badge outline with the name of the task and the code of the unit, quieter than the warning-light reason of Today, because the list already marks what waits for a reply",
+      "where": "src/modules/messaging/ui/inbox/next-task.tsx:88",
+      "basis": "the code of the row"
+    },
+    {
+      "kind": "actions",
+      "what": "One filter button beside the search opens a menu of radio items and closes after a choice; while it filters, the three cards of the list are hidden as in a search",
+      "where": "src/modules/messaging/ui/inbox/task-filter.tsx:39",
+      "basis": "_acceptance/nhan-chu-nha-tu-hom-nay/design.md line 48: a row of three buttons costs a line of the list"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed as text the names of the tasks, the empty result of the filter and the sentence in the place of the second sending, against design/language.md: none is false and none is changed; no picture was looked at in this review",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:66",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "0dad03544429c7df"
+}

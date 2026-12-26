@@ -68,6 +68,8 @@ export const askedByHolder = (holder: string | null) =>
     ? `Tin này hỏi về ${NOUN} của ${holder}. Để ${holder} gửi lại.`
     : `${LABELS.Unit.pref} này chưa có ai giữ. ${LABELS.ClaimListing.pref} rồi gửi lại.`;
 
+/** What a dialog was opened for is over: a colleague did something meanwhile. */
+export const CHANGED_MEANWHILE = "Cuộc này vừa đổi. Đóng ô này rồi xem lại.";
 export const INBOX_COPY = {
   tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
   search: `Tìm chủ nhà hay mã ${NOUN}`,
@@ -133,6 +135,8 @@ export const INBOX_COPY = {
   willShow: "Nối xong, tin chủ nhà nhắn tới sẽ hiện ở đây.",
   leftWords: "Chữ bạn viết dở chưa gửi, còn ở đây để chép.",
   leftNote: "Ghi chú bạn viết dở chưa lưu, còn ở đây để chép.",
+  /** It was pressed, the answer was lost, and the person cannot look any more: never that it did not go. */
+  leftUnsure: "Chưa rõ đã lưu chưa. Chữ bạn viết còn ở đây để chép.",
   /** What is on the screen was read before the door failed. */
   notFresh: {
     title: "Chưa lấy được tin mới",

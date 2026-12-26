@@ -25,7 +25,7 @@ const REASONS = [
 ];
 const WRONG = [
   "the unit takes the side of the contact that was kept", "looking again moves the first hour", "being found takes back what they said",
-  "a unit both sides owned keeps the side of the contact that was kept",
+  "a unit both sides owned keeps the side of the contact that was kept", "nobody remembers that both owned a unit",
   "erasing a contact takes a conversation that has moved on", "nobody is kept as standing there when 074 arrives",
   "erasing a contact takes back a number somebody else still has",
 ];

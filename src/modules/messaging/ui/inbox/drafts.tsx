@@ -63,14 +63,16 @@ export class Drafts {
     return () => void this.listeners.delete(listener);
   };
   read = (key: string) => this.texts.get(key) ?? "";
-  write = (key: string, change: Change) => {
+  write = (key: string, change: Change) => this.put(key, change);
+  // Its own name: `write` is what sends in use-inbox.ts, and tests/gui-ra-ngoai-co-dau.test.ts follows names to the doors that send.
+  private put(key: string, change: Change) {
     const text = typeof change === "string" ? change : change(this.read(key));
     if (text) this.texts.set(key, text);
     else this.texts.delete(key);
     // An emptied box begins another message, even with the same words. Until then the same words are the same message.
     if (!text) this.forget(key);
     this.changed();
-  };
+  }
   private forget(key: string) {
     const presses = this.presses.get(key);
     presses?.forEach((press, words) => press.going || presses.delete(words));
@@ -110,7 +112,7 @@ export class Drafts {
     const key = boxOf(conversationId, pane);
     if (this.texts.has(key)) return;
     this.opened.set(key, text);
-    this.write(key, text);
+    this.put(key, text);
   }
   /**
    * The words a box opens with became others: a box nobody wrote in follows them, also one that was emptied for good.
@@ -121,7 +123,7 @@ export class Drafts {
     if (!this.opened.has(key)) return this.begin(conversationId, pane, text);
     if (this.touched(conversationId, pane) || this.unsure(key)) return;
     this.opened.set(key, text);
-    this.write(key, text);
+    this.put(key, text);
   }
   private unsure = (key: string) =>
     [this.read(key), this.read(key).trim()].some((sent) => this.presses.get(key)?.has(sent));
@@ -137,14 +139,14 @@ export class Drafts {
   close(conversationId: string, pane: Place) {
     const key = boxOf(conversationId, pane);
     if (this.unsure(key)) return;
-    this.write(key, "");
+    this.put(key, "");
     this.opened.delete(key);
   }
   /** These words are stored: they leave the box, and what was typed after them or instead of them stays. */
   sent = (conversationId: string, pane: Place, text: string) =>
-    this.write(boxOf(conversationId, pane), withoutSent(text));
+    this.put(boxOf(conversationId, pane), withoutSent(text));
   /** The words went, or were dropped. */
-  drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
+  drop = (conversationId: string, pane: Place) => this.put(boxOf(conversationId, pane), "");
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
   press(conversationId: string, pane: Place, text: string, instead?: string) {

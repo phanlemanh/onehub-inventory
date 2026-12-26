@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
+import { ownSide } from "./giao-goi-world";
+import { doors } from "./giao-world";
 import {
   ABLE,
   as,
@@ -321,9 +323,11 @@ describe("hoi lai luc cho di", () => {
   it("merged while it waits: it goes, on the kept contact", async () => {
     const { w, owner, conversation } = await make("gop");
     const { taskId } = await invite(w, "LA", conversation);
+    // The contact kept never owned a unit, so the number that showed the person still says who the owner is. Where both own one, row
+    // ZL-3 stops it: tests/db/giao-quyen-tim-moi.db.test.ts, «nor one who never wrote».
+    await ownSide(w);
     const kept = await contact(w, [OTHER_PHONE]);
-    await unit(w, "LA", kept);
-    await mergeContacts(w, owner, kept);
+    await doors(w).merge(owner, kept);
     await carryOut(w, taskId, { outcome: "done", kind: "ask-friend", now: "asked" });
     expect(await task(w, taskId)).toMatchObject({ contact_id: kept, state: "done" });
   });
@@ -384,20 +388,69 @@ describe("khoa 30 ngay", () => {
     expect(await invite(w, "X", conversation[0])).toEqual({ why: "asked" });
   });
 
-  it("after a merge the kept contact is held by the later of the two", async () => {
-    const s = await make("gop_hai_dau");
-    const { w, owner, conversation } = s;
-    const kept = await contact(w, [OTHER_PHONE]);
-    await unit(w, "LA", kept);
-    const other = await recognise(w, "LA", kept, OTHER_PHONE, "u2");
-    await poll(w, ABLE);
-    await invited({ ...s, conversation: other });
-    await days(w, 26);
+  it.each([
+    ["the one merged away", [26, null], 26],
+    ["the one kept", [null, 26], 26],
+    ["both, the kept one later", [31, 5], 5],
+    ["both, the merged one later", [5, 31], 5],
+  ] as const)(
+    "after a merge the kept contact holds the later mark, to the end of its thirty days: %s",
+    async (what, [gone, stays], since) => {
+      const s = await make(`gop_dau_${what.replaceAll(/\W/g, "_").slice(0, 24)}`);
+      const { w, owner, conversation } = s;
+      const kept = await contact(w, [OTHER_PHONE]);
+      await unit(w, "LA", kept);
+      const other = await recognise(w, "LA", kept, OTHER_PHONE, "u2");
+      await poll(w, ABLE);
+      const marks = [
+        [gone, conversation],
+        [stays, other],
+      ] as const;
+      // The older of the two first, then the days between them.
+      let passed = Math.max(gone ?? 0, stays ?? 0);
+      for (const [ago, one] of [...marks].sort((a, b) => (b[0] ?? 0) - (a[0] ?? 0))) {
+        if (ago === null) continue;
+        await days(w, passed - ago);
+        passed = ago;
+        await invited({ ...s, conversation: one });
+      }
+      await days(w, passed);
+      await mergeContacts(w, owner, kept);
+      for (const each of [other, conversation])
+        expect(await invite(w, "LA", each), "mark lost in merge").toEqual({ why: "asked" });
+      await days(w, 30 - since);
+      for (const each of [other, conversation])
+        expect(await invite(w, "LA", each), "mark lost in merge").toEqual({ why: "asked" });
+      await days(w, 1);
+      // Only who carries the later mark: the other one may be invited by now, and that invitation would hold them both.
+      const marked = marks.find(([ago]) => ago === since)![1];
+      expect(await invite(w, "LA", marked), "held past day 30").toEqual({ why: "look-first" });
+    },
+  );
+
+  it("a second number is added: the mark stays", async () => {
+    const s = await make("them_so_hai");
     await invited(s);
-    await mergeContacts(w, owner, kept);
-    await days(w, 5); // 31 days for one, 5 for the other
-    for (const each of [other, conversation])
-      expect(await invite(w, "LA", each), "mark lost in merge").toEqual({ why: "asked" });
+    await phones(s.w, s.owner, [PHONE, OTHER_PHONE]);
+    await poll(s.w, ABLE);
+    expect(await invite(s.w, "LA", s.conversation), "mark lost with a number added").toEqual({
+      why: "asked",
+    });
+  });
+
+  it("the number goes away and comes back, and the same person is found: the mark is back", async () => {
+    const s = await make("so_cu_tro_lai");
+    const { w, owner, conversation } = s;
+    await invited(s);
+    await phones(w, owner, [OTHER_PHONE]);
+    expect(await invite(w, "LA", conversation), "sent to the old number").toEqual({
+      why: "number-changed",
+    });
+    await phones(w, owner, [PHONE]);
+    await look(w, "LA", owner, PHONE, saw("u1", "none"));
+    expect(await invite(w, "LA", conversation), "mark lost with the number").toEqual({
+      why: "asked",
+    });
   });
 });
 

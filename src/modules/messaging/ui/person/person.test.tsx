@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useLayoutEffect, type ComponentProps, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Input } from "@/components/ui/input";
 import { LABELS } from "@/generated/labels";
@@ -33,6 +34,7 @@ import {
 import { ZaloPeople } from "./people";
 import { ZaloPerson } from "./person";
 import { usePeople } from "./use-people";
+import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
 
 const notifyResult = vi.hoisted(() => vi.fn());
 vi.mock("@/components/templates/notify", () => ({ notifyResult }));
@@ -642,6 +644,7 @@ describe("why it did not go", () => {
     answers["GET /lookups/t1"] = { state: "ended", why };
     await press(LOOK);
     expect(block()!.textContent).toContain(`Chưa tìm được: ${look}`);
+    expect(screen.getByRole("button", { name: LOOK }), "no way to look again").toBeTruthy();
     answers["GET /tasks/t2"] = { state: "not-done", why };
     await press(INVITE);
     await press(SEND);
@@ -716,6 +719,115 @@ describe("why it did not go", () => {
   });
 });
 
+pressesKeepTime();
+/** A mouse or a finger on a button: down, held for `ms`, up, and the click a browser makes of it. */
+async function point(on: () => HTMLElement, detail: number, ms = 0) {
+  fireEvent.pointerDown(on());
+  await pass(ms);
+  fireEvent.pointerUp(on());
+  fireEvent.click(on(), { detail });
+  await pass();
+}
+/** A key on a button, as a browser makes a press of it: Enter as it goes down, Space as it comes up. */
+async function key(on: () => HTMLElement, name: "Enter" | " ", repeat = false) {
+  const goes = fireEvent.keyDown(on(), { key: name, repeat });
+  if (goes && name === "Enter") fireEvent.click(on(), { detail: 0 });
+  if (fireEvent.keyUp(on(), { key: name }) && goes && name === " ")
+    fireEvent.click(on(), { detail: 0 });
+  await pass();
+}
+
+// AC-3: the button that opens the box sends nothing, pressed twice either. The box may open with its send right under the finger, for the record
+// scrolls to show all of it: where the button stands decides nothing here, the press that opened the box does.
+describe("the second press of the one that opened the box", () => {
+  const READ = FRAME_MS + OWN_PRESS_MS;
+  const send = () => screen.getByRole("button", { name: SEND });
+  const sent = () => door.to("POST /invitations").map((c) => c.body);
+  const AS_IT_IS = [expect.objectContaining({ greeting: GREETING })];
+  const SECONDS: [string, () => Promise<void>][] = [
+    ["a double click", () => point(send, 2)],
+    ["a double tap, where each tap counts one", () => point(send, 1)],
+    ["a second press held, then let go", () => point(send, 2, OWN_PRESS_MS + 100)],
+    ["Enter pressed again", () => key(send, "Enter")],
+    ["Enter still held", () => key(send, "Enter", true)],
+    ["Space pressed again", () => key(send, " ")],
+  ];
+  it.each(SECONDS)("%s sends nothing: the box and its words stay", async (_, second) => {
+    show(view());
+    await point(() => screen.getByRole("button", { name: INVITE }), 1);
+    await pass(80);
+    await second();
+    expect(sent(), "sent by the press that opened the box").toEqual([]);
+    expect(box()?.value).toBe(GREETING);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await pass(READ);
+    await point(send, 1);
+    expect(sent(), "a press after reading it").toEqual(AS_IT_IS);
+  });
+  it("just before the time is over it is held back, just after it is not", async () => {
+    show(view());
+    await point(() => screen.getByRole("button", { name: INVITE }), 1);
+    await pass(READ - 20);
+    await point(send, 2);
+    expect(sent()).toEqual([]);
+    await pass(20);
+    await point(send, 1);
+    expect(sent()).toEqual(AS_IT_IS);
+  });
+  it("words of one's own are ready at once: the press on send is a new one", async () => {
+    show(view());
+    await point(() => screen.getByRole("button", { name: INVITE }), 1);
+    write("Chào chị");
+    await point(send, 1);
+    expect(sent(), "a press after writing was held back").toEqual([
+      expect.objectContaining({ greeting: "Chào chị" }),
+    ]);
+  });
+  it("«Thôi» is never held back", async () => {
+    show(view());
+    await point(() => screen.getByRole("button", { name: INVITE }), 1);
+    await point(() => screen.getByRole("button", { name: CANCEL }), 1);
+    expect(box()).toBeNull();
+  });
+  it("«Thôi» pressed twice does not drop what was written: the second press is no answer to the question", async () => {
+    show(view());
+    await press(INVITE);
+    write("Chào chị");
+    await point(() => screen.getByRole("button", { name: CANCEL }), 1);
+    const drop = () => screen.getByRole("button", { name: FRAME_COPY.discard.discard });
+    await point(drop, 2);
+    expect(box()?.value, "dropped by the press that asked").toBe("Chào chị");
+    await pass(READ);
+    await point(drop, 1);
+    expect(box(), "an answer after reading").toBeNull();
+  });
+  it("Enter held on the button that opens it writes no line into the greeting", async () => {
+    show(view());
+    await point(() => screen.getByRole("button", { name: INVITE }), 0);
+    expect(fireEvent.keyDown(box()!, { key: "Enter", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(box()!, { key: "Enter" }), "pressed twice").toBe(false);
+    await pass(READ);
+    expect(fireEvent.keyDown(box()!, { key: "Enter" }), "a line of one's own").toBe(true);
+    write("Chào chị\n");
+    expect(fireEvent.keyDown(box()!, { key: "Enter", repeat: true }), "and more of them").toBe(
+      true,
+    );
+  });
+  it("it did not go and send comes back under the finger: the second press does not send again", async () => {
+    answers["GET /tasks/t2"] = { state: "not-done", why: "refused" };
+    show(view());
+    await press(INVITE);
+    await pass(READ);
+    await point(send, 1);
+    expect(screen.getByRole("alert").textContent).toContain("Chưa đi:");
+    await point(send, 2);
+    expect(sent()).toHaveLength(1);
+    await pass(READ);
+    await point(send, 1);
+    expect(sent()).toHaveLength(2);
+  });
+});
+
 describe("the greeting", () => {
   const sent = () => door.to("POST /invitations");
 
@@ -727,7 +839,8 @@ describe("the greeting", () => {
     expect(block()!.textContent).toContain(`${GREETING.length}/150`);
     expect(block()!.textContent).toContain(FROM);
     expect(buttons()).toEqual([CANCEL, SEND]);
-    // Enter breaks the line.
+    // Enter breaks the line, once it is not the Enter that opened the box.
+    await pass(OWN_PRESS_MS + FRAME_MS);
     expect(fireEvent.keyDown(box()!, { key: "Enter" })).toBe(true);
     expect(sent(), "sent by Enter").toHaveLength(0);
   });
@@ -1219,6 +1332,16 @@ describe("in the inbox, which asks by itself how the connection stands", () => {
     rerender(tree("connected"));
     expect(buttons()).toEqual([CANCEL, SEND]);
     expect(box()!.value).toBe("Chào chị");
+    // «Thôi» stood till now where the button that sends comes back.
+    const send = () => screen.getByRole("button", { name: SEND });
+    await pass(80);
+    await point(send, 1);
+    const sent = () => door.to("POST /invitations");
+    expect(sent(), "sent by the press that was for «Thôi»").toEqual([]);
+    write("Chào chị ạ");
+    await pass(FRAME_MS + OWN_PRESS_MS - 80);
+    await point(send, 1);
+    expect(sent(), "a press after it came back is lost").toHaveLength(1);
   });
 
   it("in the list, the press opens the greeting elsewhere: nothing to write here", async () => {

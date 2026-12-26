@@ -3,12 +3,16 @@
 import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
 import { LABELS } from "@/generated/labels";
 
 import { INBOX_COPY } from "./copy";
 import { InboxDrafts, useDrafts } from "./drafts";
 import type { Done } from "./use-inbox";
 import { WriteBox } from "./write-box";
+import { FRAME_MS, pressesKeepTime } from "../../../../../tests/event-clock";
+
+pressesKeepTime();
 
 const told = vi.hoisted(() => vi.fn());
 vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
@@ -29,19 +33,19 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = (blocked = false, id = "x") =>
-  render(
-    <InboxDrafts owner="a">
-      <WriteBox
-        key={id}
-        conversationId={id}
-        name="[Tên]"
-        blocked={blocked}
-        onSend={onSend}
-        onNote={onNote}
-      />
-    </InboxDrafts>,
-  );
+const at = (blocked = false, id = "x") => (
+  <InboxDrafts owner="a">
+    <WriteBox
+      key={id}
+      conversationId={id}
+      name="[Tên]"
+      blocked={blocked}
+      onSend={onSend}
+      onNote={onNote}
+    />
+  </InboxDrafts>
+);
+const show = (blocked = false, id = "x") => render(at(blocked, id));
 const box = () => screen.getByRole<HTMLTextAreaElement>("textbox");
 const write = (value: string) => fireEvent.change(box(), { target: { value } });
 const settle = () => act(async () => {});
@@ -105,6 +109,97 @@ describe("Enter", () => {
     await enter();
     expect(onSend).not.toHaveBeenCalled();
     expect(box().value).toBe("a");
+  });
+});
+
+// On a phone the conversation opens over the list, and send stands where a row of the list was: the second tap of a double
+// one is nobody's word to send what was left there (SP-3).
+describe("the second press of the one that opened the conversation", () => {
+  const send = () => screen.getByRole("button", { name: INBOX_COPY.send });
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const point = async (detail: number) => {
+    fireEvent.pointerDown(send());
+    fireEvent.click(send(), { detail });
+    await settle();
+  };
+  /** Left with words in the box, and opened again. */
+  const again = () => {
+    const { rerender } = show();
+    write("Dạ còn ạ");
+    rerender(at(false, "y"));
+    expect(box().value).toBe("");
+    rerender(at());
+    expect(box().value).toBe("Dạ còn ạ");
+  };
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it.each([1, 2])("does not send the words that were left there (tap %i)", async (detail) => {
+    again();
+    await pass(80);
+    await point(detail);
+    expect(onSend, "sent by the press that opened the conversation").not.toHaveBeenCalled();
+    expect(box().value).toBe("Dạ còn ạ");
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await point(1);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
+  });
+  it("nothing to send: a press at once is told so", async () => {
+    show();
+    await point(1);
+    expect(screen.getByText(INBOX_COPY.blank)).toBeTruthy();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+  it("another pane was stored: the words that wait in this one go at once", async () => {
+    show();
+    write("Dạ còn ạ");
+    toNote();
+    write("ghi chú");
+    await press(INBOX_COPY.saveNote);
+    fireEvent.click(screen.getByRole("tab", { name: INBOX_COPY.reply }));
+    await point(1);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
+  });
+  it("nothing could be sent for a while: as «Gửi» comes back, a press at once is not for it", async () => {
+    const { rerender } = show();
+    write("Dạ còn ạ");
+    rerender(at(true));
+    expect(screen.queryByRole("button", { name: INBOX_COPY.send })).toBeNull();
+    rerender(at());
+    await pass(80);
+    await point(1);
+    expect(onSend, "sent by the press made before it came back").not.toHaveBeenCalled();
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await point(1);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
+  });
+  it("nothing can be sent, and a note is written: it is kept at once", async () => {
+    show(true);
+    toNote();
+    write("ghi chú");
+    await pass(FRAME_MS);
+    const keep = screen.getByRole("button", { name: INBOX_COPY.saveNote });
+    fireEvent.pointerDown(keep);
+    fireEvent.click(keep, { detail: 1 });
+    await settle();
+    expect(onNote, "the press on the note is lost").toHaveBeenCalledExactlyOnceWith("ghi chú");
+  });
+  it("words written now go at once", async () => {
+    show();
+    write("Dạ còn ạ");
+    await point(1);
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
+  });
+  it("it was not stored and send comes back under the finger: the second press does not send again", async () => {
+    onSend.mockResolvedValue({ ok: false, why: "offline" } as Done);
+    show();
+    write("Dạ còn ạ");
+    await point(1);
+    await point(2);
+    expect(onSend).toHaveBeenCalledOnce();
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await point(1);
+    expect(onSend).toHaveBeenCalledTimes(2);
   });
 });
 

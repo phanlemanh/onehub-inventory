@@ -6,6 +6,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
+import { holdClock, layUnder, middleOf, secondClick } from "./bam-dup";
 import { dungYen } from "./dung-yen";
 import { ago, came, doors as inboxDoors, said, went } from "./hop-thu-du-lieu";
 import {
@@ -480,3 +482,49 @@ test("the keyboard alone: open, change, send, close, and the focus is back on it
   await expect(page.locator('[data-part="ask"]')).toHaveText("Đang gửi");
   await expect(button(page, CLOSE)).toHaveCount(0);
 });
+
+// SP-3: a person presses send. What one press opens or closes leaves «Gửi» under the finger, and the second press of a double one is
+// not for it. In the first the box knows that nobody has read it yet; in the second the words are one's own, and only the mark of the
+// drawer (`data-sends-out`) holds the press back.
+const SECOND: Record<string, (page: Page) => Promise<Locator>> = {
+  "«Nhắn» opens the drawer": async (page) => writers(page).first(),
+  "staying with the words one typed": async (page) => {
+    await writers(page).first().click();
+    await box(page).fill("Chữ đang viết dở");
+    await button(drawer(page), "Đóng").click();
+    return button(page.getByRole("alertdialog"), "Ở lại");
+  },
+};
+for (const [what, reachIt] of Object.entries(SECOND))
+  test(`${what}: the second press of a double one lands on «Gửi», and nothing goes`, async ({
+    page,
+  }) => {
+    const got = await openToday(page, "ready", {
+      "GET /asks/*": askView(),
+      "POST /asks/*": () => ({
+        ...went(2, "x", 0, { delivery: "sending" }),
+        taskId: "00000000-0000-4000-8000-0000000000aa",
+      }),
+      "GET /asks": 503,
+    });
+    const posts = () => got.filter(({ door }) => door.startsWith("POST"));
+    const first = await reachIt(page);
+    await expect(first).toBeVisible();
+    await holdClock(page);
+    const point = await middleOf(first);
+    await page.mouse.click(point.x, point.y);
+    await expect(box(page)).toBeVisible();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    const words = await box(page).inputValue();
+    expect(words).not.toBe("");
+    const send = button(drawer(page), SEND);
+    expect(await layUnder(send, point), "the second press would land elsewhere").toBe(SEND);
+    await page.clock.runFor(80);
+    await secondClick(page);
+    await page.clock.runFor(OWN_PRESS_MS - 100);
+    await expect(box(page)).toHaveValue(words);
+    expect(posts(), "sent by the press before it").toEqual([]);
+    await page.clock.runFor(200);
+    await page.mouse.click(point.x, point.y);
+    await expect.poll(() => posts().length, "a press of its own is lost").toBe(1);
+  });

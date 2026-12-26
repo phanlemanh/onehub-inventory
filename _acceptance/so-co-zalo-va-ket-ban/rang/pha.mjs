@@ -2,14 +2,18 @@
 // Break runs of so-co-zalo-va-ket-ban: `node pha.mjs E1` … `E12`, or `node pha.mjs vua` to only say whether every break
 // still fits its one place. Each break changes one place of the product in a copy of the tree (cay.mjs) and runs the test
 // that guards it. Exit 0 only when every break turned its test red with the pinned message. The lightest test that sees the
-// break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT.
+// break is the one that runs: a unit, then the database, then the browser. Lane Postgres: DB_LANE, DB_PORT. A break of a
+// function or a policy of the database is made in the last migration that defines it (cay.mjs, `broken`).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
-import { changed, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
+import { broken, copyOf, drop, edit, ROOT, sh } from "./cay.mjs";
+import { assertionsWith, fellOver, misread } from "./sap.ts";
 
 const BASE = "db/migrations/072_hop_thu_zalo.sql";
 const SQL = "db/migrations/073_quan_he_zalo.sql";
+const READER = "db/migrations/073_tinh_chu_nha_mot_lan.sql";
 const M = "src/modules/messaging";
 const P = `${M}/ui/person`;
 const STORE = `${P}/use-people.ts`;
@@ -29,8 +33,19 @@ const db = (file, name) => [
 const sample = (name) => [
   ...["playwright", "test", "tests/e2e/ket-ban.spec.ts", "--project=1440", "--grep", name],
 ];
+const onPhone = (name) =>
+  sample(name).map((word) => (word === "--project=1440" ? "--project=360" : word));
+const signedIn = (file, name) => [
+  ...["playwright", "test", "-c", "playwright.db.config.ts", `tests/e2e-db/ket-ban-${file}.spec.ts`],
+  ...["--project=1440", "--grep", name],
+];
 const people = (name) => unit(`${P}/use-people.test.tsx`, name);
 const block = (name) => unit(`${P}/person.test.tsx`, name);
+const [OWN, SECOND] = ["own", "second"].map((lock) => `src/components/candidate/${lock}-press.ts`);
+const PANE = `${M}/ui/inbox/conversation-pane.tsx`;
+const own = (name) => unit(OWN.replace(".ts", ".test.tsx"), name);
+const second = (name) => unit(SECOND.replace(".ts", ".test.tsx"), name);
+const screen = (name) => unit(`${M}/ui/inbox/inbox-screen.test.tsx`, name);
 const inbox = (name) => db("ket-ban-hop-thu", name);
 const reads = (name) => db("ket-ban-api", name);
 const moves = (name) => db("ket-ban-chuyen-cuoc", name);
@@ -128,6 +143,17 @@ const BREAKS = [
   ],
   [
     "E2",
+    "a block that came back is still counted as away",
+    ["cleared under the reader's eyes"],
+    [
+      STORE,
+      "    this.away.delete(listingId);\n    this.fields",
+      "    this.fields",
+    ],
+    people("away for a moment"),
+  ],
+  [
+    "E2",
     "a name that went leaves no way to see it again",
     ["no way to see the name again"],
     [
@@ -201,7 +227,7 @@ const BREAKS = [
   [
     "E3",
     "the two words of Zalo are read the wrong way round",
-    ["as asked", "as asked-us"],
+    ['+   "relation": "asked",'],
     ["services/zalo/src/adapter.ts", 'if (isRequested === 1) return "asked";', 'if (isRequesting === 1) return "asked";'],
     unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
   ],
@@ -337,21 +363,21 @@ const BREAKS = [
   [
     "E3",
     "a page asks for whoever is signed in now",
-    ["nothing stays, nothing more is asked, one reload"],
+    ["still there for another person"],
     [`${M}/ui/inbox/press.ts`, "answer.rule === ANOTHER_OWNER && !left", "answer.rule === ANOTHER_OWNER && left"],
     unit(`${M}/ui/person/tab-owner.test.tsx`, "answered for another session"),
   ],
   [
     "E3",
     "the box of the conversation stays beside the greeting's",
-    ["the invitation opens the conversation, and its box is the box of the greeting"],
+    ["two boxes to write in"],
     [`${M}/ui/inbox/conversation-pane.tsx`, "{greeting ? null : (", "{greeting && !view ? null : ("],
     unit(`${M}/ui/inbox/invite.test.tsx`, "its box is the box of the greeting"),
   ],
   [
     "E3",
     "the sentence of one person of an owner stands in the conversation of another",
-    ["the sentence of another person of the same owner is never beside this one"],
+    ["invited from another person's conversation"],
     [`${M}/ui/inbox/invite.tsx`, "    here: about && silent,\n", "    here: silent,\n"],
     unit(`${M}/ui/inbox/invite.test.tsx`, "never beside this one"),
   ],
@@ -392,6 +418,193 @@ const BREAKS = [
   ],
   [
     "E3",
+    "the press that opened the greeting sends it",
+    ["sent by the press that opened the box"],
+    [
+      `${P}/greeting-box.tsx`,
+      "sending || edited ? null : conversationId",
+      "sending && edited ? conversationId : null",
+    ],
+    block("a double click sends nothing"),
+  ],
+  [
+    "E3",
+    "a second press that is held gets through",
+    ["sent by the press that opened the box"],
+    [
+      OWN,
+      "if (!early(since)) return;",
+      "if (!early(performance.now() + 0 * since)) return;",
+    ],
+    block("a second press held, then let go sends nothing"),
+  ],
+  [
+    "E3",
+    "Enter still held writes a line into the greeting",
+    ["expected true to be false"],
+    [
+      `${P}/greeting-box.tsx`,
+      "if (!edited && !event.nativeEvent.isComposing && press.key(event))",
+      "if (!edited && event.nativeEvent.isComposing && press.key(event))",
+    ],
+    block("Enter held on the button that opens it writes no line"),
+  ],
+  [
+    "E3",
+    "the press that opened a conversation sends the words left in it",
+    ["sent by the press that opened the conversation"],
+    [`${M}/ui/inbox/write-box.tsx`, '<span className="contents" {...own.guard}>', '<span className="contents">'],
+    unit(`${M}/ui/inbox/write-box.test.tsx`, "does not send the words that were left there"),
+  ],
+  [
+    "E3",
+    "the press that opened a conversation sends an old message again",
+    ["sent by the press that opened it"],
+    [`${M}/ui/inbox/entry.tsx`, '<span className="contents" {...own}>', '<span className="contents">'],
+    screen("the press that opened the conversation sends neither"),
+  ],
+  [
+    "E3",
+    "one message sent again takes the next one along",
+    ["the second went by the press on the first"],
+    [PANE, "    own.shown();\n    const end", "    const end"],
+    screen("while the first is on its way"),
+  ],
+  [
+    "E3",
+    "a message that fails moves the button of another under the finger",
+    ["a message went that was not the one pressed"],
+    [PANE, '`${e.id} ${e.kind === "out" && e.delivery}`', "`${e.id}`"],
+    screen("a message fails while a finger is down"),
+  ],
+  [
+    "E3",
+    "«Thôi» pressed twice drops what was written",
+    ["dropped by the press that asked"],
+    [`${P}/greeting-box.tsx`, "    settle: true,\n", ""],
+    block("pressed twice does not drop what was written"),
+  ],
+  [
+    "E3",
+    "a press heard of late is taken for a new one",
+    ["heard late, was taken for a new one"],
+    [OWN, "=> press.timeStamp;", "=> performance.now();"],
+    own("the page heard of late"),
+  ],
+  [
+    "E3",
+    "a question not drawn yet counts as read",
+    ["pressed before, or just as, it was drawn"],
+    [OWN, "at.current = Infinity;", "at.current = performance.now();"],
+    own("takes long to be drawn"),
+  ],
+  [
+    "E3",
+    "a new question in the same place counts as read",
+    ["the new question answered by a press on the old one"],
+    [OWN, "[asked, words]);", "[Boolean(asked), words]);"],
+    own("asks one thing, then another"),
+  ],
+  [
+    "E3",
+    "a button of a form sends though its press is held back",
+    ["the browser sent the form by itself"],
+    [OWN, "          e.preventDefault();\n        },", "        },"],
+    own("a button that sends a form"),
+  ],
+  [
+    "E3",
+    "a space typed before holds back the press after reading",
+    ["a press after reading is lost"],
+    [OWN, 'if (e.key !== " ") down.current = null;\n          else if', "if"],
+    own("with a space, then a screen reader"),
+  ],
+  [
+    "E3",
+    "the second press of a double one presses another button",
+    ["the second press landed on another button"],
+    [SECOND, "control !== last.on &&", "control === last.on &&"],
+    second("button, then button"),
+  ],
+  [
+    "E3",
+    "the empty edge of a button is not the button",
+    ["the second press landed on another button"],
+    [SECOND, '?? edge?.querySelector("a, button") ?? null', "?? (edge && null)"],
+    second("edge, then edge"),
+  ],
+  [
+    "E3",
+    "a first press that was held makes the second one new",
+    ["to not be called at all"],
+    [SECOND, 'if (was === "own" && last)', "if (was === null && last)"],
+    second("the first was held"),
+  ],
+  [
+    "E3",
+    "a finger that scrolled holds back the next press",
+    ["a press after scrolling is lost"],
+    [SECOND, "void (last = down = null)", "void (down = null)"],
+    second("went on to scroll"),
+  ],
+  [
+    "E3",
+    "what closes a dialog or a menu, still on its way out, is no first press",
+    ["the second press landed on another button"],
+    [SECOND, "on.matches(`${CONTROL}, ${BACKDROP}`)", "on.matches(CONTROL)"],
+    second("what is behind a dialog, then button"),
+  ],
+  [
+    "E3",
+    "a notice that goes is no first press",
+    ["the second press landed on another button"],
+    [SECOND, "|| !on.isConnected", ""],
+    second("a notice that goes, then button"),
+  ],
+  [
+    "E3",
+    "two presses are one where nothing is sent",
+    ["a press where nothing is sent is lost"],
+    [SECOND, "control.closest(SENDS_OUT) !== null", "SENDS_OUT !== null"],
+    second("where nothing is sent to anybody"),
+  ],
+  [
+    "E3",
+    "the page hears a dropped press before the lock does",
+    ["the page heard it before the lock"],
+    [SECOND, "window.addEventListener(type, hear,", "document.addEventListener(type, hear,"],
+    second("nothing on the way hears"),
+  ],
+  [
+    "E3",
+    "a button that comes back is pressed at once",
+    ["sent by the press that was for what stood there"],
+    [OWN, "if (here && away.current) button.comes();", ""],
+    own("a button that was away comes back"),
+  ],
+  [
+    "E3",
+    "the connection comes back and «Gửi lời mời» takes the press on «Thôi»",
+    ["sent by the press that was for «Thôi»"],
+    [`${P}/greeting-box.tsx`, "sending || edited ? null : conversationId, !locked)", "sending || edited ? null : conversationId)"],
+    block("the connection is lost while the greeting is written"),
+  ],
+  [
+    "E3",
+    "the connection comes back and «Gửi» takes a press made before",
+    ["sent by the press made before it came back"],
+    [`${M}/ui/inbox/write-box.tsx`, "pane : null, !blocked)", "pane : null)"],
+    unit(`${M}/ui/inbox/write-box.test.tsx`, "nothing could be sent for a while"),
+  ],
+  [
+    "E3",
+    "a button that sends stands outside the mark",
+    ["a button that sends has no mark around it"],
+    [`${P}/greeting-box.tsx`, " data-sends-out", ""],
+    unit("tests/gui-ra-ngoai-co-dau.test.ts", "every button that sends"),
+  ],
+  [
+    "E3",
     "Enter sends",
     ["sent by Enter"],
     [
@@ -414,6 +627,17 @@ const BREAKS = [
   ],
   [
     "E4",
+    "the database no longer holds a second invitation, seen from two screens",
+    ["two invitations"],
+    [
+      SQL,
+      "    return 'asked';\n  end if;\n\n  if v_own.invited = 'went' then",
+      "    null;\n  end if;\n\n  if v_own.invited = 'went' then",
+    ],
+    signedIn("cung-luc", "times 1 to 4 of twenty"),
+  ],
+  [
+    "E4",
     "the person behind the old number stays",
     ["sent to the old number"],
     [
@@ -432,7 +656,7 @@ const BREAKS = [
       "    update public.conversations v set contact_id = new.merged_into,\n",
       "    update public.conversations v set contact_id = null,\n",
     ],
-    rules("after a merge the kept contact is held"),
+    rules("after a merge the kept contact holds the later mark"),
   ],
   [
     "E4",
@@ -552,7 +776,7 @@ const BREAKS = [
   [
     "E7",
     "any list agent stands for the one who keeps the unit",
-    ["only who keeps a unit of that owner"],
+    ["X: expected { Object (taskId) } to deeply equal { why: 'not-allowed' }"],
     [
       BASE,
       "l.removed_at is null and l.list_agent_user_id = p_user));\n$f$;\n\ncreate function app.company_admin_names",
@@ -565,7 +789,7 @@ const BREAKS = [
     "a team lead reads how an owner stands",
     ["manager reads zalo"],
     [
-      SQL,
+      READER,
       "  using ((select app.allowed('findOwnerOnZalo')) = 'own'\n",
       "  using ((select app.allowed('eraseContactPersonalData')) = 'company' or (select app.allowed('findOwnerOnZalo')) = 'own'\n",
     ],
@@ -576,10 +800,11 @@ const BREAKS = [
     "the name on the unit is enough, whatever the role",
     ["former agent reads zalo"],
     [
-      SQL,
+      READER,
       `  using ((select app.allowed('findOwnerOnZalo')) = 'own'
-         and (contact_id in (select app.my_owner_contacts())
-              or conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))));`,
+         and (contact_id = any (array(select app.my_owner_contacts()))
+              or conversation_id = any (array(
+                   select c.id from conversations c where c.contact_id = any (array(select app.my_owner_contacts()))))));`,
       `  using (exists (select from listings l where l.list_agent_user_id = nullif(current_setting('app.user_id', true), '')::uuid));`,
     ],
     rules("a former list agent still named"),
@@ -623,6 +848,17 @@ const BREAKS = [
     ["the greeting of the company before"],
     [PAGE, "<Page key={useDrafts().id} {...props} />", "<Page key={useDrafts() && 0} {...props} />"],
     block("nothing of the page before stays"),
+  ],
+  [
+    "E8",
+    "the service passes on what nobody asked for",
+    ["more is told of the person than was asked for"],
+    [
+      "services/zalo/src/zalo-adapter.ts",
+      "        ...(avatarUrl && { avatarUrl }),\n",
+      "        ...(avatarUrl && { avatarUrl }),\n        ...{ cover: (person as { cover?: unknown }).cover },\n",
+    ],
+    unit("services/zalo/test/zalo-adapter.test.ts", "gives the card with the friendship"),
   ],
   [
     "E8",
@@ -687,6 +923,17 @@ const BREAKS = [
   ]),
   [
     "E7",
+    "an invitation holds back every brokerage that knows the person",
+    ["the invitation of A holds B back"],
+    [
+      SQL,
+      "        where v.company_id = p_talk.company_id and v.contact_id = p_talk.contact_id and v.account = p_talk.account\n",
+      "        where v.zalo_user = p_talk.zalo_user\n",
+    ],
+    reads("A looked up and invited the owner both brokerages know"),
+  ],
+  [
+    "E7",
     "an erasure names a contact of another company",
     ["erasure names a contact of another company"],
     [
@@ -721,7 +968,7 @@ const BREAKS = [
   [
     "E8",
     "who waits from another request joins the box that is open",
-    ["one who waits from another request"],
+    ["expected 'Người này còn ở liên hệ"],
     [
       "src/modules/contacts/ui/erase-steps.ts",
       "!known.has(r.id) && !rest?.others?.includes(r.id)",
@@ -836,7 +1083,7 @@ const BREAKS = [
   [
     "E3",
     "another number in the contacts, the same person under it",
-    ["the old number's person"],
+    ["the old number's person can still be invited"],
     [
       "src/modules/contacts/ui/contacts-grid.tsx",
       "    tellEdited(slots, contacts.map(drawnOf), now.map(drawnOf));\n",
@@ -852,6 +1099,20 @@ const BREAKS = [
     unit(`${P}/people.test.tsx`, "another number written for an owner"),
   ],
   [
+    "E9",
+    "the door takes a list of numbers beside the number",
+    ["taken by the door: numbers beside the number"],
+    [HTTP, "const Typed = z.strictObject({", "const Typed = z.object({"],
+    unit(`${M}/people-http.test.ts`, "numbers beside the number"),
+  ],
+  [
+    "E9",
+    "the door takes a time to send",
+    ["taken by the door: a time to send"],
+    [HTTP, "const Invitation = z.strictObject({", "const Invitation = z.object({"],
+    unit(`${M}/people-http.test.ts`, "a time to send"),
+  ],
+  [
     "E10",
     "the sample page has no such state",
     ["inventory still-unclear"],
@@ -860,8 +1121,50 @@ const BREAKS = [
   ],
   [
     "E10",
+    "in the browser too: the second press on the same point sends",
+    ["sent by the press that opened the box"],
+    [`${P}/greeting-box.tsx`, " data-sends-out {...press.guard}>", ">"],
+    sample("^.* a unit: the second press of a double one"),
+  ],
+  [
+    "E10",
+    "in the browser too: a page that is busy takes the second press for a new one",
+    ["a press made at once, heard late, sent it"],
+    [OWN, "=> press.timeStamp;", "=> performance.now();"],
+    sample("busy as the greeting opens"),
+  ],
+  [
+    "E10",
+    "in the browser too: what is put away leaves «Gửi» under the finger",
+    ["sent by the press that put the units away"],
+    [`${M}/ui/inbox/inbox-screen.tsx`, " data-sends-out", ""],
+    onPhone("the units of a conversation put away"),
+  ],
+  [
+    "E10",
+    "in the browser too: nothing outside the inbox is heard as the first press",
+    ["sent by the press that put away what stood over it"],
+    ["src/app/(app)/layout.tsx", "      <SecondPress />\n", ""],
+    sample("the search put away by a double press .* of a unit"),
+  ],
+  [
+    "E10",
+    "in the browser too: the connection comes back under a press on «Thôi»",
+    ["sent by the press that was for «Thôi»"],
+    [`${P}/greeting-box.tsx`, "sending || edited ? null : conversationId, !locked)", "sending || edited ? null : conversationId)"],
+    sample("the connection comes back as"),
+  ],
+  [
+    "E10",
+    "in the browser too: «Thôi» pressed twice drops what was written",
+    ["answered by the press that asked"],
+    [`${P}/greeting-box.tsx`, "    settle: true,\n", ""],
+    sample("pressed twice with words of one"),
+  ],
+  [
+    "E10",
     "a long name is not cut",
-    ["overflow"],
+    ["overflow: «Nguyễn Thị Tên Rất Dài"],
     [
       BLOCK,
       "<ItemTitle>{card.name}</ItemTitle>",
@@ -872,13 +1175,38 @@ const BREAKS = [
   [
     "E10",
     "one screen says a sentence its own way",
-    ["screens disagree"],
+    ["screens disagree on found"],
     [
       BLOCK,
       "            {sentence}\n          </Shown>",
       "            {kept ? sentence : `${sentence}!`}\n          </Shown>",
     ],
     sample("every state says the same words .*\\(1/3\\)"),
+  ],
+  [
+    "E10",
+    "the inbox ends a session in the words of a record",
+    ["inbox expired: Chưa mời được: "],
+    [
+      `${P}/copy.ts`,
+      "    `Chưa mời được: ${offer.state === \"lost\" ? NOT_DONE.offline : expired(offer)}`,\n",
+      "    offer.state === \"lost\" ? `Chưa mời được: ${NOT_DONE.offline}` : expired(offer),\n",
+    ],
+    sample("every state says the same words in every place"),
+  ],
+  [
+    "E12",
+    "whose owners they are is worked out once more for each owner",
+    ["once more for each owner"],
+    [
+      READER,
+      `         and (contact_id = any (array(select app.my_owner_contacts()))
+              or conversation_id = any (array(
+                   select c.id from conversations c where c.contact_id = any (array(select app.my_owner_contacts()))))));`,
+      `         and (contact_id in (select app.my_owner_contacts())
+              or conversation_id in (select c.id from conversations c where c.contact_id in (select app.my_owner_contacts()))));`,
+    ],
+    db("ket-ban-doc-mot-lan", "asks whose owners they are as often"),
   ],
   [
     "E12",
@@ -889,10 +1217,27 @@ const BREAKS = [
   ],
   [
     "E12",
+    "and so on each of the three real tables",
+    ["next is off after the row left"],
+    [GRID, "    const at = inside || !sameView ? -1 : seen.ids.indexOf(openId);\n", "    const at = -1 as number;\n"],
+    unit("tests/truoc-sau-ba-man.test.tsx", "the open row leaves by its own change"),
+  ],
+  [
+    "E12",
     "the walk goes on under other filters",
     ["steps on after a filter change"],
     [GRID, "  const sameView = seen.view === view;\n", "  const sameView = true;\n"],
     walks,
+  ],
+  [
+    "E12",
+    "and so on each of the three real screens",
+    ["steps on after a filter change"],
+    [GRID, "  const sameView = seen.view === view;\n", "  const sameView = true;\n"],
+    [
+      ...["playwright", "test", "tests/e2e/ket-ban-truoc-sau.spec.ts", "--project=1440"],
+      ...["--grep", "until the open row is gone and others stay"],
+    ],
   ],
   [
     "E12",
@@ -934,6 +1279,13 @@ const BREAKS = [
     [READS, '    await client.query("rollback to savepoint zalo_people");\n', ""],
     reads("the relations cannot be read"),
   ],
+  [
+    "E12",
+    "what failed is thrown at the page of contacts",
+    ["contacts closed by a zalo failure"],
+    [READS, '    return "failed";\n', "    throw err;\n"],
+    signedIn("noi-tiep", "sixty contacts"),
+  ],
 ];
 
 /** A list that chay.sh reads must name every test of the row, and run every one of them whole. */
@@ -968,32 +1320,65 @@ const id = process.argv[2] ?? "";
 const mine = BREAKS.filter(([of]) => of === id);
 if (id === "vua") {
   let bad = 0;
+  let moved = 0;
   for (const [of, name, , [file, from, to]] of BREAKS)
     try {
-      changed(readFileSync(join(ROOT, file), "utf8"), from, to, file);
+      const { rel } = broken(ROOT, file, from, to);
+      if (rel !== file) {
+        moved += 1;
+        console.log(`${of} ${name}: made in ${rel}, which writes it again`);
+      }
     } catch (error) {
       bad += 1;
       console.error(`${of} ${name}: ${error.message}`);
     }
-  console.log(`${BREAKS.length} breaks, ${bad} do not fit`);
+  for (const said of misread()) {
+    bad += 1;
+    console.error(`sap.ts takes this for the other kind: ${said}`);
+  }
+  console.log(`${BREAKS.length} breaks, ${bad} do not fit, ${moved} made in a later migration`);
   process.exit(bad ? 1 : 0);
 }
 if (mine.length === 0 && id !== "danh-sach") {
-  console.error("usage: pha.mjs E1..E8 | E10 | E12 | danh-sach | vua");
+  console.error("usage: pha.mjs E1..E10 | E12 | danh-sach | vua");
   process.exit(2);
 }
 
-/** Runs a check that must fail and say every text of `want`. */
+/** The part of a run's output that tells its failures: vitest's list of failed tests, or playwright's first failure on. */
+function failures(out) {
+  const plain = stripVTControlCharacters(out);
+  const start = plain.search(/^.*⎯ Failed (?:Tests|Suites) |^ +1\) \[/m);
+  // Playwright sets a failure in by four spaces, the signs of a difference with it.
+  return start < 0 ? "" : plain.slice(start).replace(/^ {4}/gm, "");
+}
+
+/**
+ * Why a text of `want` is not what the run is red for, or null. It counts only in what a failed assertion says: the name of
+ * a case and a printed line of code say nothing of why it is red. An assertion that is red because the product fell over
+ * says nothing of the guard. A run without a case has no failed assertion, so it never counts.
+ */
+function unproved(out, text) {
+  const carrying = assertionsWith(failures(out), text);
+  if (carrying.length === 0) return `red without «${text}»`;
+  const fell = carrying.map(fellOver);
+  return fell.includes(null) ? null : `THE PRODUCT FELL OVER (${fell[0]}) where it should have been red with «${text}»`;
+}
+
+/** Runs a check that must fail and say every text of `want`, in the words of a failed assertion when it is a test. */
 function red(name, want, cmd, args, opts) {
   const r = sh(cmd, args, opts);
-  const missing = want.filter((text) => !r.out.includes(text));
-  if (r.status !== 0 && missing.length === 0) {
+  const wrong = want
+    .map((text) => (cmd === "npx" ? unproved(r.out, text) : r.out.includes(text) ? null : `red without «${text}»`))
+    .filter((why) => why !== null);
+  if (r.status !== 0 && wrong.length === 0) {
     console.log(`${name}: red with ${want.map((t) => `«${t}»`).join(", ")}`);
+    // What it is red for, so that a reader need not take the word of this file for it.
+    if (cmd === "npx")
+      for (const said of new Set(want.flatMap((text) => assertionsWith(failures(r.out), text).slice(0, 1))))
+        console.log(said.split("\n").slice(0, 6).map((line) => `    ${line.slice(0, 220)}`).join("\n"));
     return true;
   }
-  console.error(
-    `${name}: ${r.status === 0 ? "STAYED GREEN" : `red without «${missing.join("», «")}»`}`,
-  );
+  console.error(`${name}: ${r.status === 0 ? "STAYED GREEN" : wrong.join("; ")}`);
   console.error(r.out.split("\n").slice(-60).join("\n"));
   return false;
 }
@@ -1014,10 +1399,13 @@ try {
   if (only && !mine.some(([, name]) => name.includes(only))) throw new Error(`no break is called «${only}»`);
   for (const [of, name, want, [file, from, to], check] of mine) {
     if (only && !name.includes(only)) continue;
-    const whole = readFileSync(join(dir, file), "utf8");
-    edit(dir, file, from, to);
-    ok = red(`${of} ${name}`, want, "npx", check, opts) && ok;
-    writeFileSync(join(dir, file), whole);
+    const { rel, text } = broken(dir, file, from, to);
+    const whole = readFileSync(join(dir, rel), "utf8");
+    writeFileSync(join(dir, rel), text);
+    // The sample company is what the pages show with no database named: an address in the shell would open the sign-in.
+    const env = check[0] === "playwright" ? { ...opts.env, DATABASE_URL: "" } : opts.env;
+    ok = red(`${of} ${name}`, want, "npx", check, { ...opts, env }) && ok;
+    writeFileSync(join(dir, rel), whole);
   }
 } catch (error) {
   ok = false;
