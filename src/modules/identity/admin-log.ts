@@ -1,6 +1,8 @@
 // The admin log as people read it (row 19a, decision 0075): the four filters, the cursor of «Xem thêm», and one plain
 // sentence per line. Pure: no database, safe in the browser. The lines hold codes only (roles, setting codes, ids);
 // the sentence turns them into words from ontology/labels.yaml and names from the company's members list.
+import { formatDate } from "@/lib/format";
+
 import { LABELS, type ConceptCode } from "../../generated/labels";
 
 import { ADMIN_LOG_COPY } from "./admin-log-copy";
@@ -136,12 +138,9 @@ function personName(id: string | null, names: ReadonlyMap<string, string>): stri
   return names.get(id) ?? ADMIN_LOG_COPY.unknown;
 }
 
-/** «dd/mm/yyyy» of an ISO day. */
-const day = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
-
 function configSentence(e: AdminLogEntry): string {
   const part = e.part!;
-  if (part === "fees") return `${word("SetFeeSchedule")} · ${day(e.item ?? "")}`;
+  if (part === "fees") return `${word("SetFeeSchedule")} · ${formatDate(e.item)}`;
   // A label is named by its concept's word; the other settings by their code — never by what a person typed.
   const item = part === "labels" ? word(e.item ?? "") : (e.item ?? "");
   switch (e.change) {

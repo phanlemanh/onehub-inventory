@@ -1875,6 +1875,7 @@ export function DataRegion({
                 value={
                   column.valueLabels ? columnCellText(column, info.getValue()) : info.getValue()
                 }
+                tone={column.valueTones?.[String(info.getValue())]}
                 transaction={row.transaction}
                 lockedReason={row.locked?.[column.field]}
                 editMode={editable ? editModeFor(column.kind) : undefined}

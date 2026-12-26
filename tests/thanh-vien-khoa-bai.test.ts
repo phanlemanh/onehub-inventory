@@ -72,6 +72,16 @@ const IA1_NAV_NEW =
   '  const line = text.split("\\n").find((l) => l.includes("href: MEMBERS_HREF"));';
 
 /**
+ * Row NQ-C (don-mot-khoi-mot-kieu, AC-10, owner's scope gate 24/12): Members waits in the frame of its own list, four
+ * grey rows, instead of the page skeleton; that frame says it is busy while the test holds the answer, and it is the
+ * very thing the accessibility check looks at then. These two line swaps, word for word, are the only change allowed.
+ */
+export const NQC_LOADING_OLD = `  await expect(page.locator('[data-state="loading"] [data-slot="page-skeleton"]')).toBeVisible();`;
+export const NQC_LOADING_NEW = `  await expect(page.locator('[data-state="loading"] [data-part="waiting"]').first()).toBeVisible();`;
+export const NQC_BUSY_OLD = `  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);`;
+export const NQC_BUSY_NEW = `  await expect(page.locator('[aria-busy=true]:not([data-state="loading"] *)')).toHaveCount(0);`;
+
+/**
  * Row 18c (go-thanh-vien, option B chosen by the owner, supervisor ruling G-1812-39): every action of a member row moved
  * into the row's «…», so «Đổi vai» is found by opening «Việc với <name>» and choosing its menu item. The button lookup
  * swaps word for word, and each swap brings exactly these two added lines, once; nothing else changes.
@@ -126,12 +136,51 @@ export const ROW_ZL3_IDENTITY_GRANTS = [
   '      "contact_numbers:UPDATE",',
 ];
 
+/**
+ * Row doi-vai-khong-de-len-nhau (supervisor ruling G-2612-1, 2026-12-26): a save of roles now also says which roles the
+ * person saw, and is refused without them (case doi-vai-thieu-bo-cu of tests/db/doi-vai-khong-de.db.test.ts). So the
+ * helper that saves roles sends the ones held now, and the check of another company's member also calls the database
+ * function straight, because the door now answers before it. This whole swap, word for word and once, is allowed; a
+ * part of it, or one line more, is not.
+ */
+export const ROLES_SEEN_SWAP = [
+  "-const setRoles = (w: World, userId: string, roles: unknown, cookie?: string) =>",
+  '-  w.members.setRoles(req(`${MEMBERS}/${userId}/roles`, "PUT", { roles }, cookie), userId);',
+  "+/** Sends the roles the person holds now as the ones seen, as a dialog opened this moment does. */",
+  "+const setRoles = async (w: World, userId: string, roles: unknown, cookie?: string) => {",
+  "+  const seen = (await rolesOf(w, w.p.A, userId)) ?? (await rolesOf(w, w.p.B, userId));",
+  "+  return w.members.setRoles(",
+  '+    req(`${MEMBERS}/${userId}/roles`, "PUT", { seen, roles }, cookie),',
+  "+    userId,",
+  "+  );",
+  "+};",
+  "+  // The door asks who is in the company before it calls the function; the function refuses on its own too.",
+  "+  const [answer] = await direct<{ status: string }>(",
+  "+    w,",
+  "+    w.p.id.P,",
+  "+    w.p.A,",
+  '+    "select app.member_set_roles($1, $2) as status",',
+  '+    [w.p.id.X, ["CompanyAdmin"]],',
+  "+  );",
+  "+  const after = await rolesOf(w, w.p.B, w.p.id.X);",
+  '+  if (answer?.status !== "not-member" || JSON.stringify(after) !== JSON.stringify(["BuyerAgent"]))',
+  '+    throw new Error("doi-vai-nguoi-san-khac: đổi được vai người của sàn khác");',
+];
+
 /** Lines of a unified diff of an unchanged-by-rule file beyond the identity-grant lines of rows 19a, 18a and ZL-3. */
 export function beyondRow19a(diff: string): string[] {
   const lines = diff.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)/.test(l));
   const left = [...ROW_19A_IDENTITY_GRANTS, ...ROW_18A_IDENTITY_GRANTS, ...ROW_ZL3_IDENTITY_GRANTS];
+  const rest = [...lines];
+  let from = 0;
+  const whole = ROLES_SEEN_SWAP.every((l) => {
+    const at = rest.indexOf(l, from);
+    if (at >= 0) rest.splice(at, 1);
+    from = at;
+    return at >= 0;
+  });
   const bad: string[] = [];
-  for (const l of lines) {
+  for (const l of whole ? rest : lines) {
     const at = l.startsWith("+") ? left.indexOf(l.slice(1)) : -1;
     if (at >= 0) left.splice(at, 1);
     else bad.push(l.slice(1));
@@ -168,6 +217,8 @@ export function beyondLocator(diff: string): string[] {
         (r === VP13_EMPTY_OLD && a === VP13_EMPTY_NEW) ||
         (ia1Address(r) !== r && ia1Address(r) === a) ||
         (r === IA1_NAV_OLD && a === IA1_NAV_NEW) ||
+        (r === NQC_LOADING_OLD && a === NQC_LOADING_NEW) ||
+        (r === NQC_BUSY_OLD && a === NQC_BUSY_NEW) ||
         (r.includes(ROW_18C_BUTTON_OLD) &&
           r.replace(ROW_18C_BUTTON_OLD, ROW_18C_BUTTON_NEW) === a));
     if (!allowed) bad.push(r);
@@ -245,6 +296,21 @@ describe("row 9 tests keep their words (row 9c)", () => {
       ROW_ZL3_IDENTITY_GRANTS[4]!,
     ])
       expect(beyondRow19a([...zl3, `+${extra}`].join("\n"))).toEqual([extra]);
+  });
+
+  it("the swap of the roles seen is allowed whole, word for word; a part of it, or one line more, is caught", () => {
+    expect(beyondRow19a(ROLES_SEEN_SWAP.join("\n"))).toEqual([]);
+    for (let i = 0; i < ROLES_SEEN_SWAP.length; i++)
+      expect(beyondRow19a(ROLES_SEEN_SWAP.filter((_, at) => at !== i).join("\n"))).toHaveLength(20);
+    // Two neighbours the other way round: the same lines, another program.
+    for (let i = 1; i < ROLES_SEEN_SWAP.length; i++) {
+      const turned = [...ROLES_SEEN_SWAP];
+      turned.splice(i - 1, 2, ROLES_SEEN_SWAP[i]!, ROLES_SEEN_SWAP[i - 1]!);
+      expect(beyondRow19a(turned.join("\n")), `line ${i}`).toHaveLength(21);
+    }
+    expect(beyondRow19a([...ROLES_SEEN_SWAP, "-  expect(held).toEqual(1);"].join("\n"))).toEqual([
+      "  expect(held).toEqual(1);",
+    ]);
   });
 
   it("pha thu: UPDATE or DELETE on admin_events is caught", () => {
@@ -356,6 +422,27 @@ describe("row 9 tests keep their words (row 9c)", () => {
       `+${IA1_NAV_NEW}`,
     ].join("\n");
     expect(() => assertLocatorOnly(diff)).not.toThrow();
+  });
+
+  const waits = (loading: string, busy: string) =>
+    [
+      "--- a/x",
+      "+++ b/x",
+      `-${NQC_BUSY_OLD}`,
+      `+${busy}`,
+      `-${NQC_LOADING_OLD}`,
+      `+${loading}`,
+    ].join("\n");
+
+  it("row NQ-C's two waits are allowed, word for word", () => {
+    expect(() => assertLocatorOnly(waits(NQC_LOADING_NEW, NQC_BUSY_NEW))).not.toThrow();
+  });
+
+  it("pha thu: a wait of row NQ-C made looser is caught", () => {
+    const anyRow = NQC_LOADING_NEW.replace("toBeVisible()", "toBeAttached()");
+    const nothingBusy = "  await page.waitForTimeout(1);";
+    for (const diff of [waits(anyRow, NQC_BUSY_NEW), waits(NQC_LOADING_NEW, nothingBusy)])
+      expect(() => assertLocatorOnly(diff)).toThrow("row 9 test changed beyond the row locator");
   });
 
   it("pha thu: the members address swapped for another one is caught", () => {

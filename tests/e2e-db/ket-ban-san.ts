@@ -117,12 +117,15 @@ export const greeting = (page: Page) => result(page).getByRole("textbox", { name
 export const cell = (page: Page, word: string) =>
   page.getByRole("gridcell", { name: word, exact: true });
 /** Filters the contacts to one word of the column «Zalo». A value of the grid's filter is a button that stays pressed. */
-export async function filterZalo(page: Page, word: string): Promise<void> {
+export async function filterZalo(
+  page: Page,
+  word: string,
+  press = (filter: Locator) => filter.click(),
+): Promise<void> {
   const list = page.locator('[data-slot="popover-content"]');
-  await page
-    .getByRole("columnheader", { name: /Zalo/ })
-    .locator('[data-slot="popover-trigger"]')
-    .click();
+  await press(
+    page.getByRole("columnheader", { name: /Zalo/ }).locator('[data-slot="popover-trigger"]'),
+  );
   // Its name may end in how many rows hold it.
   const value = list.getByRole("button", { name: new RegExp(`^${word}( ?\\d+)?$`) });
   await value.click();

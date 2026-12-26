@@ -53,7 +53,9 @@ async function doorRefuses(page: Page, who: { user: string }): Promise<void> {
   const answer = await door(page, "POST", "/invitations", {
     ...{ requestId: randomUUID(), conversationId: talk!.id, greeting: GREETING },
   });
-  expect(answer.status, "invited before anybody looked").toBeGreaterThanOrEqual(400);
+  expect(answer, "invited before anybody looked").toMatchObject({
+    ...{ status: 409, body: { why: "look-first" } },
+  });
   expect(at.asked("ask-friend")).toHaveLength(before);
 }
 

@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import { FramedList } from "@/components/candidate/framed-list";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
-import { PageSkeleton } from "@/components/templates/page-skeleton";
 import { PageState } from "@/components/templates/page-state";
 import type { Role } from "@/generated/ontology";
 import { formatDate } from "@/lib/format";
@@ -77,7 +77,19 @@ export interface LockLabels {
   handOver: string;
 }
 
+/** Grey rows while the list is on its way (row NQ-C, AC-10). */
+const WAITING_ROWS = 4;
+
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ready"; members: Member[] };
+
+/** The list with one person's roles replaced: a dialog opened before the list is read again starts from them. */
+function withRoles(load: Load, userId: string, roles: Role[]): Load {
+  if (load.kind !== "ready") return load;
+  return {
+    kind: "ready",
+    members: load.members.map((m) => (m.userId === userId ? { ...m, roles } : m)),
+  };
+}
 
 /** The people of the company in one framed list (ReUI solution-users-8, row 9c), with the invite button at the head. */
 export function MembersScreen({ labels }: { labels: MembersLabels }) {
@@ -123,7 +135,9 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
     return (
       <div className="flex flex-col gap-6" data-state="loading">
         {header}
-        <PageSkeleton />
+        <div className="onehub-reveal-after-1s" aria-hidden="true">
+          <FramedList title={labels.title} rows={[]} waiting={WAITING_ROWS} />
+        </div>
       </div>
     );
 
@@ -153,7 +167,14 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
         }
         roleLabels={labels.roles}
         lockedLabel={labels.lock?.locked}
-        action={(m) => <MemberActions member={m} labels={labels} onDone={reload} />}
+        action={(m) => (
+          <MemberActions
+            member={m}
+            labels={labels}
+            onRoles={(roles) => setLoad((now) => withRoles(now, m.userId, roles))}
+            onDone={reload}
+          />
+        )}
         controlBesideName
       />
     </div>
@@ -171,10 +192,12 @@ type Open = "roles" | "lock" | "remove" | null;
 function MemberActions({
   member,
   labels,
+  onRoles,
   onDone,
 }: {
   member: Member;
   labels: MembersLabels;
+  onRoles: (roles: Role[]) => void;
   onDone: () => void;
 }) {
   const [open, setOpen] = useState<Open>(null);
@@ -217,6 +240,7 @@ function MemberActions({
           labels={labels}
           open={open === "roles"}
           onOpenChange={show("roles")}
+          onRoles={onRoles}
           onSaved={() => {
             notifyResult({ message: COPY.rolesChanged(member.name) });
             onDone();

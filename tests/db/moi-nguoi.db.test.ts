@@ -155,8 +155,14 @@ async function signIn(w: World, email: string, company?: string): Promise<string
 const list = (w: World, cookie?: string) => w.members.list(req(MEMBERS, "GET", undefined, cookie));
 const invite = (w: World, body: unknown, cookie?: string) =>
   w.members.invite(req(MEMBERS, "POST", body, cookie));
-const setRoles = (w: World, userId: string, roles: unknown, cookie?: string) =>
-  w.members.setRoles(req(`${MEMBERS}/${userId}/roles`, "PUT", { roles }, cookie), userId);
+/** Sends the roles the person holds now as the ones seen, as a dialog opened this moment does. */
+const setRoles = async (w: World, userId: string, roles: unknown, cookie?: string) => {
+  const seen = (await rolesOf(w, w.p.A, userId)) ?? (await rolesOf(w, w.p.B, userId));
+  return w.members.setRoles(
+    req(`${MEMBERS}/${userId}/roles`, "PUT", { seen, roles }, cookie),
+    userId,
+  );
+};
 
 async function rolesOf(w: World, company: string, user: string): Promise<string[] | null> {
   const { rows } = await w.db.owner.query<{ roles: string[] }>(
@@ -221,6 +227,17 @@ async function checkOtherCompanyUntouched(w: World): Promise<void> {
   const res = await setRoles(w, w.p.id.X, ["CompanyAdmin"], cookie);
   const xRoles = await rolesOf(w, w.p.B, w.p.id.X);
   if (res.status !== 404 || JSON.stringify(xRoles) !== JSON.stringify(["BuyerAgent"]))
+    throw new Error("doi-vai-nguoi-san-khac: đổi được vai người của sàn khác");
+  // The door asks who is in the company before it calls the function; the function refuses on its own too.
+  const [answer] = await direct<{ status: string }>(
+    w,
+    w.p.id.P,
+    w.p.A,
+    "select app.member_set_roles($1, $2) as status",
+    [w.p.id.X, ["CompanyAdmin"]],
+  );
+  const after = await rolesOf(w, w.p.B, w.p.id.X);
+  if (answer?.status !== "not-member" || JSON.stringify(after) !== JSON.stringify(["BuyerAgent"]))
     throw new Error("doi-vai-nguoi-san-khac: đổi được vai người của sàn khác");
 }
 

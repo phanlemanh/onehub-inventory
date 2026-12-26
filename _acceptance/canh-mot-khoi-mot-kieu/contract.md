@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: []
-status: implemented
+status: signed-off
 design_doc: _acceptance/canh-mot-khoi-mot-kieu/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-24
@@ -298,3 +298,22 @@ Không đổi quyền hay đường vào của vai nào.
 - Tên khối, tên hàm riêng của kho nằm trong tệp dữ liệu khai, tách khỏi phần đọc mã, để sau này đưa phần đọc mã lên design assembly.
 - NQ-D nêu được cả hai phép: khi công cụ có bản mới thì nâng bản, khai trang loại màn, rồi thử trên kho này.
 - Đường nền đo sau khi duyệt phạm vi, trước khi viết mã.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-27:
+  - Ngoài-2: ở Thuế phí và Tuỳ chỉnh sàn, một cú bấm giữ lâu ở câu hỏi «Người khác vừa sửa» có thể lọt qua khoảng chặn và bỏ mất chữ đang gõ.
+  - Ngoài-3: cùng một câu báo lỗi nằm ở bốn tệp chữ; sửa một chỗ thì các màn có thể nói lệch nhau.
+  - Ngoài-4: hai tệp giao diện dài quá mức quy ước, lần sửa sau khó soát hơn.
+  - Ngoài-5: bấm đúp lúc hộp xoá sang người kế, bài trong kho chỉ đo ở 80 phần nghìn giây; mức 157 và 250 đo ngoài kho một lần, thêm vào kho sau 31/12.
+  - Ngoài-6: một phần các phép thử phá không đòi đỏ đúng câu, nên bằng chứng ở đó yếu hơn.
+  - Ngoài-7: sau này câu báo gộp hỏng gọi nhầm tên liên hệ hay nói sai lý do thì bài kiểm có thể không bắt được.
+  - Ngoài-8: sau này ô tên mở ra trống hay chỉ còn một phần tên thì bài kiểm có thể không bắt được.
+  - Ngoài-9: sau này nút «Thôi» ở hộp xoá dữ liệu cá nhân hay gỡ thành viên bị khoá trong chốc lát thì bài kiểm có thể không bắt được.
+  - Ngoài-11: đã bỏ bản nháp căn mà lần lưu về muộn báo mục đã chọn không còn, lời báo vẫn bảo tìm lại trong bản nháp không còn nữa.
+  - Ngoài-12: tài liệu hành vi còn nói quy tắc đóng ô chưa gõ chỉ có ở Bảng hàng, trong khi Liên hệ và lớp riêng của sàn cũng vậy.
+  - Ngoài-13: hai tệp bài kiểm dài quá mức quy ước.
+  - Ngoài-17: sau này sửa liên hệ hỏng mà ô tên bị trắng hay cụt thì bài kiểm có thể không bắt được.
+  - Ngoài-18: phép giữ bài kiểm cũ chỉ đếm tổng, nên một câu kiểm cũ bị bỏ vẫn có thể được báo đạt.
+  - Ngoài-19: một ô được miễn hỏi vẫn được nhận dù bài làm chứng cho lý do miễn đã bị tắt.
+  - Ngoài-20: chỉ một trong bốn thư viện ngày có ca thử đỏ.
+  - Ngoài-21: một ca chỉ xác nhận không hiện hộp hỏi, không xác nhận việc vừa bấm đã chạy.
+- Năm phát hiện đã sửa, không phải giới hạn: Ngoài-10, 14, 15 ở `001bfa123`; Ngoài-16 ở `d468beb6d`; Ngoài-1 ở `f21d13c10`, riêng trang wiki
+  còn tả cách cũ, sửa sau 31/12.

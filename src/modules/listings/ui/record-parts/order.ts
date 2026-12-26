@@ -9,7 +9,9 @@ import { CallMode, type CallModeProps } from "./call-mode";
 
 /** Whether the record of a listing is in its call mode (row 14a): the frame reads the slot's state through this door. */
 export { useCallModeOf } from "./call-mode-store";
-export { resetDraft } from "./draft-state";
+/** The draft and how it opened, with the rule that says whether closing it would lose something (row NQ-C). */
+export { draftTyped } from "./draft-rules";
+export { resetDraft, useDraft, useDraftStart } from "./draft-state";
 import { useConfirmAction } from "./confirm";
 import { DraftOffer } from "./draft-offer";
 import { DRAFT_SAVE_FILLED, useDraftSave } from "./draft-save";
