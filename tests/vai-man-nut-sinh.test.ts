@@ -171,6 +171,8 @@ describe("giu-moi-man", () => {
       "contacts",
       // Row 18a: the handover of a locked member's listings and contacts (planned until its S3 builds it).
       "handover",
+      // Row ZL-2: the inbox of the brokerage's Zalo.
+      "inbox",
       "inventory",
       "members",
       // Row IA-2: the person's companies and profile, in the person's group of the settings entry.
@@ -194,11 +196,11 @@ describe("giu-moi-man", () => {
 describe("bang-du-muc", () => {
   // Row VP12 (AC-10) added the fourth column «Chỗ», written from the button keeper's readings.
   // Row 19a adds the sections of its two planned screens; row 14b the section of its prototype.
-  it("the generated file: 21 sections, 4 columns, 4 role rows each", () => {
+  it("the generated file: 22 sections, 4 columns, 4 role rows each", () => {
     const text = readFileSync(join(ROOT, "design/role-screen-buttons.md"), "utf8");
     const heads = text.split("\n").filter((l) => l.startsWith("## "));
-    // Row 18a: + the handover screen. Row ZL-1: + the Zalo screen.
-    expect(heads).toHaveLength(21);
+    // Row 18a: + the handover screen. Row ZL-1: + the Zalo screen. Row ZL-2: + the inbox.
+    expect(heads).toHaveLength(22);
     for (const block of text.split("\n## ").slice(1)) {
       const rows = block.split("\n").filter((l) => l.startsWith("| "));
       expect(rows[0], block.split("\n")[0]).toMatch(
