@@ -1,0 +1,262 @@
+// @vitest-environment jsdom
+// Record canh-mot-khoi-mot-kieu (row NQ-B), E2: one listing edited from two places while a save is on its way. A cell of
+// the grid, the record and the phone's quick edit all start from what was sent last, and «Hoàn tác» goes back one step:
+// to what the listing held when that very save went through.
+import { act, cleanup, fireEvent } from "@testing-library/react";
+import { toast } from "sonner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { formatMoneyPrecise } from "@/lib/format";
+
+import Page from "../../src/app/(app)/inventory/page";
+import * as P from "../support/inventory-page";
+
+vi.mock("server-only", () => ({}));
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }),
+  usePathname: () => "/inventory",
+  useSearchParams: () => new URLSearchParams(window.location.search),
+  redirect: () => {},
+}));
+vi.mock("../../src/modules/listings/server", () => ({
+  mySavedViews: async () => null,
+  mySavedView: async () => null,
+}));
+vi.mock("../../src/modules/company-config/server", () => ({
+  myCompanyLayer: async () => null,
+  myFeeSchedule: async () => null,
+}));
+vi.mock("../../src/app/(app)/inventory-source", async () => {
+  const { DATA } = await import("../support/inventory-page");
+  return {
+    inventorySource: async () => ({ kind: "ready", data: DATA, live: true }),
+    standInRole: () => null,
+  };
+});
+vi.mock("../../src/modules/identity/server", () => ({
+  currentSession: async () => ({ roles: ["ListAgent", "BuyerAgent"] }),
+}));
+vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+
+beforeEach(() => {
+  P.pageBrowser();
+  vi.mocked(toast).mockClear();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const PRICE = "Listing.listPrice";
+const cell = (field: string) =>
+  document.querySelector(`tr[data-row-id="${P.HERE}"] td[data-col-id="${field}"]`)!;
+const box = () => document.querySelector<HTMLInputElement>('[data-slot="cell-editor"] input')!;
+async function openCell(field: string) {
+  expect(cell(field), `the cell ${field}`).toBeTruthy();
+  await act(async () => {
+    for (const on of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const)
+      fireEvent[on](cell(field));
+    await new Promise((ok) => setTimeout(ok, 5));
+  });
+  await act(async () => void fireEvent.doubleClick(cell(field)));
+  expect(box(), "the cell's editor").not.toBeNull();
+}
+const enter = async () => {
+  await act(async () => void fireEvent.keyDown(box(), { key: "Enter" }));
+  await P.settle();
+};
+const field = (key: string) => document.getElementById(`record-edit-${key}`) as HTMLInputElement;
+const editRecord = () => P.press(P.slot("record-edit"));
+const saveRecord = () => P.press(P.slot("record-edit-save"));
+/** Presses the «Hoàn tác» of the n-th result said, the last one by default; its answer is still to come. */
+const undo = async (n = -1) => {
+  const call = vi.mocked(toast).mock.calls.at(n)![1] as unknown as {
+    action: { onClick: () => void };
+  };
+  await act(async () => call.action.onClick());
+};
+const was = P.DATA.current.find((l) => l.id === P.HERE)!;
+const near = (share: number) => Math.round((was.listPrice! * share) / 1e6) * 1e6;
+/** A price as the open cell writes it. */
+const inCell = (price: number) => price.toLocaleString("vi-VN");
+const [ONE, TWO] = [near(0.98), near(0.97)];
+
+describe("one price, from the record and from the grid", () => {
+  /** A new price sent from the record, which is then left; its answer is still to come. */
+  async function sentFromRecord() {
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    await editRecord();
+    await P.typeIn(field("listPrice"), String(ONE));
+    await saveRecord();
+    await P.closeRecord();
+    if (P.questions().length > 0) await P.drop();
+    return server;
+  }
+
+  it("the cell opened meanwhile starts from the price on its way, and leaves it alone", async () => {
+    const server = await sentFromRecord();
+    await openCell(PRICE);
+    expect(box().value, "the cell shows a price that is being replaced").toBe(inCell(ONE));
+    await server.answer();
+    await enter();
+    expect(server.sent, "the old price was written back over the new one").toHaveLength(1);
+    expect(server.listing(P.HERE).listPrice).toBe(ONE);
+  });
+
+  it("the old price typed on purpose in the cell meanwhile: it is sent", async () => {
+    const server = await sentFromRecord();
+    await openCell(PRICE);
+    await P.typeIn(box(), String(was.listPrice));
+    await enter();
+    await server.answer();
+    await server.answer();
+    expect(server.listing(P.HERE).listPrice).toBe(was.listPrice);
+  });
+
+  it("sent from the record, then from the cell: the record begun again starts from the cell's", async () => {
+    const server = await sentFromRecord();
+    await openCell(PRICE);
+    await P.typeIn(box(), String(TWO));
+    await enter();
+    await P.press(document.querySelector(`[data-record-open="${P.HERE}"]`));
+    await editRecord();
+    expect(field("listPrice").value, "the record shows a price already replaced").toContain(
+      formatMoneyPrecise(TWO).replace(/[^\d.,]/g, ""),
+    );
+    await server.answer();
+    await server.answer();
+    expect(server.listing(P.HERE).listPrice).toBe(TWO);
+    await undo();
+    await server.answer();
+    expect(server.listing(P.HERE).listPrice, "«Hoàn tác» of the cell went back two steps").toBe(
+      ONE,
+    );
+  });
+});
+
+describe("«Hoàn tác» pressed, and the value edited before it is answered", () => {
+  it("from the cell, then the cell again: it starts from the price that comes back", async () => {
+    const server = P.keepServer();
+    await P.openPage(Page as never, "");
+    await openCell(PRICE);
+    await P.typeIn(box(), String(ONE));
+    await enter();
+    await server.answer();
+    await undo();
+    await openCell(PRICE);
+    expect(box().value, "the cell starts from the price being taken back").toBe(
+      inCell(was.listPrice!),
+    );
+    await server.answer();
+    await enter();
+    expect(server.sent, "what was taken back was written again").toHaveLength(2);
+    expect(server.listing(P.HERE).listPrice).toBe(was.listPrice);
+  });
+
+  it("from the cell, then the record", async () => {
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    await openCell(PRICE);
+    await P.typeIn(box(), String(ONE));
+    await enter();
+    await server.answer();
+    await editRecord();
+    const before = field("listPrice").value;
+    await P.press(P.slot("record-edit-cancel"));
+    await undo();
+    await editRecord();
+    expect(field("listPrice").value, "the record starts from the price being taken back").not.toBe(
+      before,
+    );
+    await server.answer();
+    await P.typeIn(field("livingArea"), "77");
+    await saveRecord();
+    await server.answer();
+    expect(server.listing(P.HERE)).toMatchObject({ listPrice: was.listPrice, livingArea: 77 });
+  });
+
+  it("from the record, then the record", async () => {
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    await editRecord();
+    const before = field("listPrice").value;
+    await P.typeIn(field("listPrice"), String(ONE));
+    await saveRecord();
+    await server.answer();
+    await undo();
+    await editRecord();
+    expect(field("listPrice").value).toBe(before);
+    await server.answer();
+    expect(server.listing(P.HERE).listPrice).toBe(was.listPrice);
+  });
+
+  it("from the record, then the cell", async () => {
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    await editRecord();
+    await P.typeIn(field("listPrice"), String(ONE));
+    await saveRecord();
+    await server.answer();
+    await undo();
+    await openCell(PRICE);
+    expect(box().value).toBe(inCell(was.listPrice!));
+    await server.answer();
+    await enter();
+    expect(server.sent).toHaveLength(2);
+  });
+});
+
+describe("«Hoàn tác» goes back one step", () => {
+  it("the catalog's value taken again while a new one is on its way: back to that new one", async () => {
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    // An own area first, so the record offers the catalog's again.
+    await editRecord();
+    await P.typeIn(field("livingArea"), "77");
+    await saveRecord();
+    await server.answer();
+    await editRecord();
+    await P.typeIn(field("livingArea"), "88");
+    await saveRecord();
+    await P.press(P.slot("record-edit-cancel"));
+    if (P.questions().length > 0) await P.drop();
+    await P.press(
+      document.querySelector('[data-slot="record-panel"] [data-slot="attribute-differs"]'),
+      "the mark of an area unlike the catalog's",
+    );
+    await P.press(P.slot("attribute-revert"), "«Lấy lại»");
+    await server.answer();
+    await server.answer();
+    expect(server.sent).toHaveLength(3);
+    expect(server.listing(P.HERE).livingArea).toBeUndefined();
+    await undo();
+    await server.answer();
+    expect(server.listing(P.HERE).livingArea, "two steps back").toBe(88);
+  });
+
+  it("two moves of the status in a row on a phone: back to the first move", async () => {
+    P.phone();
+    const server = P.keepServer();
+    await P.openPage(Page as never);
+    for (const to of ["Pending", "Active"]) {
+      await P.press(P.slot("quick-edit-status-tap"));
+      await P.press(
+        P.slot("quick-edit-status")!.querySelector(`[data-status-option="${to}"]`),
+        `the move to ${to}`,
+      );
+      await P.press(P.slot("quick-edit-cancel"));
+      await P.frame();
+    }
+    await server.answer();
+    await server.answer();
+    expect(server.listing(P.HERE).standardStatus).toBe("Active");
+    await undo();
+    await server.answer();
+    expect(server.listing(P.HERE).standardStatus, "two steps back").toBe("Pending");
+  });
+});

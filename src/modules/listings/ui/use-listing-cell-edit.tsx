@@ -132,6 +132,13 @@ function OpenedAt({
   return children(seen);
 }
 
+/** A change a press of «Hoàn tác» sends back. */
+const undoing = (change: ListingChange): WaitingEdit => ({
+  change,
+  at: new Date().toISOString(),
+  unseen: true,
+});
+
 /**
  * The cell edit of the inventory grid over `rows`. `listings` are the listings the rows show (the sample door holds
  * them); `door` replaces the sample door (tests, and row 10's real write path).
@@ -198,6 +205,8 @@ export function useListingCellEdit({
    * way (row NQ-B). A box opened again meanwhile starts from this, not from the value that is being replaced.
    */
   listingOnWay: (id: string) => Listing | undefined;
+  /** Moves with every edit sent or answered, so the record reads `listingOnWay` again. */
+  sendsTick: number;
   /** What the record's last saved write of a listing went over: what undoing that write goes back to. */
   heldBefore: (id: string) => Listing | undefined;
   /** The project given to a waiting unit from its record, until the page has read it (row NQ-B). */
@@ -304,10 +313,17 @@ export function useListingCellEdit({
       }) as Partial<GridRow>,
     [labels, detailWords, attributes, customKeys],
   );
-  /** The edits of each listing not answered yet, oldest first (row 3i). */
+  /**
+   * The edits of each listing not answered yet, oldest first (row 3i). `unseen`: sent from the record, from a call or by
+   * «Hoàn tác». Every box opened meanwhile starts from those too, the rows wait for the answer (row NQ-B).
+   */
   const waiting = useRef(new Map<string, WaitingEdit[]>());
-  /** The record's edits and calls not answered yet: its boxes start from them, the rows wait for the answer (row NQ-B). */
-  const lent = useRef(new Map<string, WaitingEdit[]>());
+  const drawnOver = useCallback(
+    (id: string) => (waiting.current.get(id) ?? []).filter((e) => !e.unseen),
+    [],
+  );
+  /** Moves with every edit that is sent or answered: the record reads again what is on its way. */
+  const [sendsTick, setSendsTick] = useState(0);
   /**
    * What the last saved of them went over. Taken when its turn comes and told with its answer: the turn of the one
    * behind it comes before anyone has read this.
@@ -339,13 +355,22 @@ export function useListingCellEdit({
   /** The listing as its row shows it, when the grid has touched it: what it holds with its waiting edits over it. */
   const shownOf = useCallback(
     (id: string): Listing | undefined => {
-      const edits = waiting.current.get(id) ?? [];
+      const edits = drawnOver(id);
       const held = heldOf(id);
       return held && (edits.length > 0 || saved.get(id) === held)
         ? withWaiting(held, edits)
         : undefined;
     },
-    [heldOf, saved],
+    [heldOf, saved, drawnOver],
+  );
+  /** The listing with everything on its way to it, shown in its row or not: what a box opened now starts from. */
+  const listingOnWay = useCallback(
+    (id: string) => {
+      const edits = waiting.current.get(id) ?? [];
+      const held = heldOf(id);
+      return held && edits.length > 0 ? withWaiting(held, edits) : undefined;
+    },
+    [heldOf],
   );
   const drawn = useCallback(
     (row: GridRow, shown: Listing | undefined): GridRow => {
@@ -384,11 +409,11 @@ export function useListingCellEdit({
   const draw = useCallback(
     (id: string) => {
       const held = heldOf(id);
-      const shown = held && withWaiting(held, waiting.current.get(id) ?? []);
+      const shown = held && withWaiting(held, drawnOver(id));
       const paint = drawnNow.current;
       setData((all) => all.map((row) => (row.id === id ? paint(row, shown) : row)));
     },
-    [heldOf],
+    [heldOf, drawnOver],
   );
 
   /** The version of a listing this grid knows of: the door's last answer, or the page's when it has read it newer. */
@@ -461,8 +486,14 @@ export function useListingCellEdit({
     },
     [door, versions, knownVersion, saved, onSaved, onServerWork],
   );
+  /** An edit is made, and waits for its answer. */
+  const waits = useCallback((id: string, edit: WaitingEdit) => {
+    waiting.current.set(id, [...(waiting.current.get(id) ?? []), edit]);
+    setSendsTick((n) => n + 1);
+  }, []);
   /** An edit waits no more: the server answered it, or it is not sent. */
   const answered = useCallback((id: string, edit: WaitingEdit) => {
+    setSendsTick((n) => n + 1);
     const left = (waiting.current.get(id) ?? []).filter((e) => e !== edit);
     if (left.length > 0) waiting.current.set(id, left);
     else waiting.current.delete(id);
@@ -523,7 +554,7 @@ export function useListingCellEdit({
   const begin = useCallback(
     (id: string, change: ListingChange, at: string, pressedAt = knownVersion(id)) => {
       const edit: WaitingEdit = { change, at };
-      waiting.current.set(id, [...(waiting.current.get(id) ?? []), edit]);
+      waits(id, edit);
       draw(id);
       let held = heldOf(id);
       const ready = (): WriteOutcome | undefined => {
@@ -541,12 +572,15 @@ export function useListingCellEdit({
         },
       };
     },
-    [attributes, heldOf, knownVersion, answered, draw, write],
+    [attributes, heldOf, knownVersion, waits, answered, draw, write],
   );
   const undoWrite = useCallback(
-    (id: string, back: ListingChange, pressedAt?: number) =>
-      write(id, back, new Date().toISOString(), { pressedAt }),
-    [write],
+    (id: string, back: ListingChange, pressed?: { at: number; edit: WaitingEdit }) => {
+      const edit = pressed?.edit ?? undoing(back);
+      if (!pressed) waits(id, edit);
+      return write(id, back, edit.at, { edit, pressedAt: pressed?.at });
+    },
+    [waits, write],
   );
 
   const save = useCallback(
@@ -682,7 +716,7 @@ export function useListingCellEdit({
       if (!field.attribute || !attributes) return undefined;
       const words = attributes.words;
       // With the edits on their way (row 3i): what the cell shows decides what a choice of the catalog's value undoes.
-      const held = shownOf(row.id) ?? read.get(row.id) ?? {};
+      const held = listingOnWay(row.id) ?? shownOf(row.id) ?? read.get(row.id) ?? {};
       const e = effectiveAttributes(held, attributes.catalogOf(row.id))[field.attribute];
       const hasOwn = e.source === "Typed" || e.source === "File";
       return {
@@ -699,7 +733,7 @@ export function useListingCellEdit({
         noneText: words.sources.Catalog,
       };
     },
-    [attributes, shownOf, read],
+    [attributes, listingOnWay, shownOf, read],
   );
   const dataRef = useRef(data);
   // The latest save, for a command that keeps one identity: the grid's marks call it, and a new function on every render
@@ -759,8 +793,9 @@ export function useListingCellEdit({
       }));
       const lines = new Map(plan.changes.map((c) => [c.id, c]));
       const wentAs = new Map<string, WriteOutcome>();
-      // One press of «Hoàn tác» takes every cell back: all of them count from the versions of that press.
-      let undoAt = new Map<string, number>();
+      // One press of «Hoàn tác» takes every cell back: all of them count from the versions of that press, and wait from it.
+      let pressed = new Map<string, { at: number; edit: WaitingEdit }>();
+      const takenBack = new Set<string>();
       await runDoorBatch({
         writes: edits.map(({ id, row, needs, one }) => ({
           what: `${lines.get(id)?.where ?? ""} · ${lines.get(id)?.field ?? ""}`,
@@ -774,11 +809,24 @@ export function useListingCellEdit({
           },
           get undo() {
             const back = one.back();
-            return back ? () => undoWrite(row.id, back, undoAt.get(row.id)) : undefined;
+            return back
+              ? async () => {
+                  const outcome = await undoWrite(row.id, back, pressed.get(id));
+                  if (outcome === "saved") takenBack.add(id);
+                  return outcome;
+                }
+              : undefined;
           },
         })),
         undoing: () => {
-          undoAt = new Map(picked.map((p) => [p.row.id, knownVersion(p.row.id)]));
+          pressed = new Map();
+          for (const { id, row, one } of [...edits].reverse()) {
+            const back = one.back();
+            if (!back || wentAs.get(id) !== "saved" || takenBack.has(id)) continue;
+            const edit = undoing(back);
+            pressed.set(id, { at: knownVersion(row.id), edit });
+            waits(row.id, edit);
+          }
         },
         done: (saved) =>
           PASTE_COPY.done(saved, say.records(new Set(picked.map((p) => p.row.id)).size)),
@@ -791,7 +839,7 @@ export function useListingCellEdit({
       setApplying(false);
       setPlan(null);
     },
-    [plan, labels, begin, undoWrite, knownVersion],
+    [plan, labels, begin, waits, undoWrite, knownVersion],
   );
 
   const blocked = useMemo(() => new Set(noActivate ?? []), [noActivate]);
@@ -810,39 +858,44 @@ export function useListingCellEdit({
           headers[field as InventoryField] ?? headerOf?.(field) ?? field,
           String(row["Listing.unitNumber"] ?? ""),
         ),
-      render: (session) => (
-        // Keyed: an editor may go straight to another cell, and starts afresh there.
-        <OpenedAt
-          key={`${session.row.id}:${session.field}`}
-          version={() => knownVersion(session.row.id)}
-        >
-          {(seen) => (
-            <ListingCellEdit
-              session={session}
-              labels={labels}
-              onSave={(edit) => void save(session.row, edit, seen)}
-              onAsk={(ask) => setAsk({ ...ask, seen })}
-              canActivate={!blocked.has(session.row.id)}
-              custom={(() => {
-                const own = attrFields.get(session.field);
-                if (own)
-                  return {
-                    field: own,
-                    onSave: (edit: CustomEdit) => void saveAttribute(session.row, edit, seen),
-                    attribute: noteOf(session.row, own),
-                  };
-                const field = customs.get(session.field);
-                return field
-                  ? {
-                      field,
-                      onSave: (edit: CustomEdit) => void saveCustom(session.row, edit, seen),
-                    }
-                  : undefined;
-              })()}
-            />
-          )}
-        </OpenedAt>
-      ),
+      render: (opened) => {
+        // The editor starts from what was sent from the record or by «Hoàn tác» too, and compares with it (row NQ-B).
+        const onWay = listingOnWay(opened.row.id);
+        const session = onWay ? { ...opened, row: drawn(opened.row, onWay) } : opened;
+        return (
+          // Keyed: an editor may go straight to another cell, and starts afresh there.
+          <OpenedAt
+            key={`${session.row.id}:${session.field}`}
+            version={() => knownVersion(session.row.id)}
+          >
+            {(seen) => (
+              <ListingCellEdit
+                session={session}
+                labels={labels}
+                onSave={(edit) => void save(session.row, edit, seen)}
+                onAsk={(ask) => setAsk({ ...ask, seen })}
+                canActivate={!blocked.has(session.row.id)}
+                custom={(() => {
+                  const own = attrFields.get(session.field);
+                  if (own)
+                    return {
+                      field: own,
+                      onSave: (edit: CustomEdit) => void saveAttribute(session.row, edit, seen),
+                      attribute: noteOf(session.row, own),
+                    };
+                  const field = customs.get(session.field);
+                  return field
+                    ? {
+                        field,
+                        onSave: (edit: CustomEdit) => void saveCustom(session.row, edit, seen),
+                      }
+                    : undefined;
+                })()}
+              />
+            )}
+          </OpenedAt>
+        );
+      },
       paste: onPaste,
       pasteRefused: () => notifyResult({ message: pasteWords(labels).refused }),
     };
@@ -862,6 +915,8 @@ export function useListingCellEdit({
     saveAttribute,
     noteOf,
     knownVersion,
+    listingOnWay,
+    drawn,
   ]);
 
   const dialogs = labels ? (
@@ -902,8 +957,8 @@ export function useListingCellEdit({
       via?: "record-ready",
       project?: { gives: ProjectHeld; read: ProjectHeld },
     ) => {
-      const edit: WaitingEdit = { change, at };
-      lent.current.set(id, [...(lent.current.get(id) ?? []), edit]);
+      const edit: WaitingEdit = { change, at, unseen: true };
+      waits(id, edit);
       // A project saved before the page last read the unit: what it read stands, someone may have changed it since.
       const [oldest] = projects.of(id);
       const behind = oldest && projectRead(id, oldest) ? oldest : undefined;
@@ -917,11 +972,8 @@ export function useListingCellEdit({
       };
       let written: WriteOutcome | undefined;
       try {
-        written = await write(id, change, at, { ready, ...(via ? { via } : {}) });
+        written = await write(id, change, at, { ready, edit, ...(via ? { via } : {}) });
       } finally {
-        const left = (lent.current.get(id) ?? []).filter((e) => e !== edit);
-        if (left.length > 0) lent.current.set(id, left);
-        else lent.current.delete(id);
         if (written === "saved") {
           given?.saved(saved.get(id)?.version ?? 0);
           if (over) before.current.set(id, over);
@@ -930,15 +982,7 @@ export function useListingCellEdit({
       // The cell keeps row 4's reading of a 400; the record's dialog says the server would not take it, not «not allowed».
       return written === "refused" && lastKind.current === "invalid" ? "fault" : written;
     },
-    [write, heldOf, saved, projects, projectRead],
-  );
-  const listingOnWay = useCallback(
-    (id: string) => {
-      const edits = [...(waiting.current.get(id) ?? []), ...(lent.current.get(id) ?? [])];
-      const held = heldOf(id);
-      return held && edits.length > 0 ? withWaiting(held, edits) : undefined;
-    },
-    [heldOf],
+    [waits, write, heldOf, saved, projects, projectRead],
   );
   const heldBefore = useCallback((id: string) => before.current.get(id)?.listing, []);
   const projectOf = useCallback(
@@ -959,6 +1003,7 @@ export function useListingCellEdit({
     savedListing,
     shownListing: shownOf,
     listingOnWay,
+    sendsTick,
     heldBefore,
     projectOf,
     projectBefore,

@@ -111,6 +111,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   // The sheet opened again while a price is on its way starts from that one, and compares with it (row NQ-B).
   const onWay = api.onWay?.(listing.id);
   const priceNow = onWay?.listPrice ?? price;
+  const statusNow = onWay?.standardStatus ?? status;
   const unit = data.unit.unitNumber;
   const what = (concept: "ListPrice" | "StandardStatus", shown: string) =>
     `${word(labels, concept, tx)} ${word(labels, "Unit", tx).toLocaleLowerCase("vi")} ${unit}: ${shown}`;
@@ -127,36 +128,45 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
    */
   const save = async (
     change: PriceOrStatusChange,
-    undo: PriceOrStatusChange | null,
     now: string,
-    was: string,
+    /** «Hoàn tác» to what the listing held when the change went through: an earlier one may have been ahead of it. */
+    backTo: (held: Pick<RecordPartProps["listing"], "listPrice" | "standardStatus">) => {
+      undo: PriceOrStatusChange | null;
+      was: string;
+    },
     concept: "ListPrice" | "StandardStatus",
     sheetClosed = false,
-    /** What the change went over, read once it is saved: an earlier one may have been ahead of it. */
-    over?: () => { undo: PriceOrStatusChange | null; was: string },
   ): Promise<Failure | null> => {
+    let back = backTo(listing);
     const write = async (): Promise<WriteOutcome> => {
       const outcome = await writeSafely(api, listing.id, change);
       api.changed();
+      if (outcome === "saved") back = backTo(api.before?.(listing.id) ?? listing);
       return outcome;
     };
     if (!sheetClosed) {
       const outcome = await write();
       if (outcome !== "saved") return outcome;
-      if (over) ({ undo, was } = over());
     }
-    const back = undo;
     const outcome = await runDoorChange({
-      done: COPY.done(what(concept, now), back !== null),
-      undone: COPY.undone(what(concept, was)),
+      // Read once the write is answered: what the listing held then is what «Hoàn tác» goes back to.
+      get done() {
+        return COPY.done(what(concept, now), back.undo !== null);
+      },
+      get undone() {
+        return COPY.undone(what(concept, back.was));
+      },
       write: sheetClosed ? write : () => Promise.resolve("saved"),
-      undo: back
-        ? async () => {
-            const result = await writeSafely(api, listing.id, back);
-            if (result === "saved") api.changed();
-            return result;
-          }
-        : undefined,
+      get undo() {
+        const to = back.undo;
+        return to
+          ? async () => {
+              const result = await writeSafely(api, listing.id, to);
+              if (result === "saved") api.changed();
+              return result;
+            }
+          : undefined;
+      },
       failed: (why) => COPY.saveFailed(what(concept, now).toLocaleLowerCase("vi"), why),
       undoFailed: (why) => COPY.undoFailed(labels, unit, now, why),
     });
@@ -170,19 +180,14 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
 
   const savePrice = async (value: number): Promise<PriceFailure | null> => {
     const still = openings.sent();
-    const backTo = (kept: number | null) => ({
-      undo: priceUndoable(kept) ? { field: "listPrice" as const, listPrice: kept } : null,
-      was: kept === null ? "" : formatMoney(kept),
-    });
-    const { undo, was } = backTo(price);
     const why = await save(
       { field: "listPrice", listPrice: value },
-      undo,
       formatMoney(value),
-      was,
+      ({ listPrice: kept }) => ({
+        undo: priceUndoable(kept) ? { field: "listPrice", listPrice: kept } : null,
+        was: kept ? formatMoney(kept) : "",
+      }),
       "ListPrice",
-      false,
-      onWay && (() => backTo(api.before?.(listing.id)?.listPrice ?? priceNow)),
     );
     if (why) {
       const text = failedSentence(why, formatMoney(value), "ListPrice");
@@ -212,9 +217,11 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
     };
     const why = await save(
       change,
-      statusUndoable(status, to) ? { field: "standardStatus", standardStatus: status } : null,
       statusLabel(to, tx),
-      statusLabel(status, tx),
+      ({ standardStatus: kept }) => ({
+        undo: statusUndoable(kept, to) ? { field: "standardStatus", standardStatus: kept } : null,
+        was: statusLabel(kept, tx),
+      }),
       "StandardStatus",
       edit !== undefined,
     );
@@ -233,7 +240,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
     // A move that needs more: row 4's dialog in the middle of the screen, as on the grid (Hỏi-2).
     toDialog.current = true;
     setOpen(null);
-    setAsk({ row: rowOf(listing.id, status, price, tx), to });
+    setAsk({ row: rowOf(listing.id, statusNow, priceNow, tx), to });
     return null;
   };
 
@@ -327,7 +334,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
           ) : open === "status" ? (
             <StatusSheet
               key={listing.id}
-              status={status}
+              status={statusNow}
               tx={tx}
               canActivate={canActivate}
               onPick={pick}
