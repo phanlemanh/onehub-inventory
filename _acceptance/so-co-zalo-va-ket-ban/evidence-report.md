@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 1272d8e4944a1bb0dccc4e1181e01b0ae19ceeca
-human_signoff:
+human_signoff: Manh Phan 2026-12-27
 ---
 
 # Evidence Report: so-co-zalo-va-ket-ban
@@ -277,9 +277,14 @@ human_signoff:
 - Sáu chỗ đếm lời mời trên trình duyệt không chờ dịch vụ Zalo làm xong mọi việc, nên có thể không thấy một lời mời thừa đi ra muộn: ket-ban-cung-luc.spec.ts lượt cuối, ket-ban-mot-lan-bam.spec.ts hai ca, ket-ban-da-moi.spec.ts, ket-ban-tim.spec.ts, ket-ban-hop-thu.spec.ts. Tầng dữ liệu có ca đo riêng cho «một lần bấm, một lời mời».
 - Suy từ mã, chưa thấy xảy ra: danh sách đọc lại tới sau một lần tìm thì tên và câu báo vừa hiện có thể biến mất, ô lời chào đang mở đóng lại; chữ đã gõ còn giữ.
 - Ca ket-ban.spec.ts:475. Một lần đỏ ở lượt ghim của hàng khác, khổ 414. Điểm bấm lệch khớp số cuộn của trang nằm sau; vì sao trang cuộn thì chưa rõ, chưa dựng lại được. Menu đứng yên trên màn, không có gì được gửi đi. Lặp riêng 8 lần ở Mini M6: đạt cả 8. Ở máy này trên bản đã chấm: 16 trên 16 lần đạt.
-- Hai ca của ket-ban-da-moi (dòng 60 trên CI của PR 455, dòng 81 ở máy M6-01 lúc quá tải) đỏ cùng một kiểu: bấm «Gửi lời mời» ngay sau khi sửa lời chào thì cú bấm không ăn. Hộp còn mở, chữ còn nguyên, không có câu lỗi, không gửi gì; bấm lại thì được là suy từ mã, chưa đo. Có thể cùng gốc, đang tìm; phải rõ trước khi phát hành. Hai ca này thuộc phép E4.
+- Hai ca của ket-ban-da-moi (dòng 60 trên CI của PR 455, dòng 81 ở máy M6-01 lúc quá tải) đỏ cùng một kiểu: bấm «Gửi lời mời» ngay sau khi sửa lời chào thì cú bấm không ăn. Hộp còn mở, chữ còn nguyên, không có câu lỗi, không gửi gì; bấm lại thì gửi đúng một lần. Gốc đã dựng lại: đo ở 1272d8e49, hồ sơ căn, khổ 1440, khi thẻ người nằm thấp hơn chỗ thường khoảng 21 đến 49 px thì hộp mở ra tự cuộn và nút gửi rơi cách nút vừa bấm dưới 24 px; bấm trong 0,6 giây bị coi là bấm đúp, không gửi. Chờ 0,7 giây thì gửi. Người thật chỉ gặp nếu mở hộp, sửa chữ và bấm gửi trong 0,6 giây. Chưa rõ vì sao thẻ thấp xuống ở hai lần đỏ thật. Sửa bài kiểm sau 31/12, không nới 24 px hay 0,6 giây. Hai ca này thuộc phép E4.
 - Lượt so ảnh đỏ 15:20 ngày 26/12: chưa rõ gốc.
 - Năm chỗ khác ảnh duyệt chủ kho đã nhận («Nhận như hiện nay», 19:34:53 ngày 26/12) nằm trong decisions.jsonl. Mọi ô chờ chủ kho và các giới hạn khác nằm ở the-cong-bang-chung.md.
+- Căn có hai chủ nhà: kết quả tìm người trên về, hoặc tên người trên hết hạn sau 2 phút, đúng lúc đang viết lời chào cho người dưới, thì hộp lời chào dời chỗ và ngón tay đang bấm có thể trúng «Gửi lời mời». Lời mời vẫn tới đúng chủ nhà của hộp ấy, đúng lời đang hiện. Đọc mã mà biết, chưa ai dựng được.
+- Viết lời chào quá 2 phút sau lúc tìm: tên và ảnh Zalo hết hạn, hộp lời chào dựng lại. Chữ đã gõ còn trong bản nháp; bấm gửi đúng khoảng 0,6 giây ấy thì không ăn. Con trỏ có thể nhảy, chữ Telex đang gõ dở có thể mất: chưa đo. Không gửi sai.
+- Kết nối Zalo mất rồi có lại trong lúc đang viết lời chào: bấm «Gửi lời mời» trong khoảng 0,6 giây sau khi nút hiện lại thì cú bấm bị bỏ qua, màn không báo. Chữ còn nguyên, bấm lại là gửi. Đo trên mã của hàng ZL-3: 0,4 giây bị bỏ qua, 1,0 tới 1,1 giây thì đi; khoảng giữa chưa đo.
+- Trang Liên hệ có thể chậm khi vừa thêm nhiều chủ nhà mà cơ sở dữ liệu chưa kịp đếm lại bảng. Ở mức sát thực tế, 45 chủ nhà chưa được đếm, trang mở mất khoảng 0,8 tới 1 giây. Dữ liệu và quyền đều đúng. ZL-3 mang bản sửa. Chèn thẳng 60 tới 110 chủ nhà cùng lúc thì mất 4 tới 16 giây, quá 15 giây trên máy GitHub; màn hình hiện không làm được việc này. Câu này thay «khoảng 6 giây» ở ô 5.6 của thẻ.
+- Bốn dòng trên ghi thêm sau lượt chấm, lúc chủ kho ký 27/12; kết luận và số liệu của lượt chấm không đổi.
 
 ## Ngoài hợp đồng
 

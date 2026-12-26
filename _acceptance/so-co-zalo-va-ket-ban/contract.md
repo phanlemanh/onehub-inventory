@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inventory, contacts, inbox]
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-24
 design_doc: _acceptance/so-co-zalo-va-ket-ban/design.md
@@ -197,3 +197,27 @@ chứng trình cho chủ kho; E10U không tính chúng là lỗi, và vẫn đ�
     nhất của mọi dòng, không theo bộ lọc; bảng có một liên hệ «Chưa kết bạn» thì nút hiện đủ (`lh-thay`, `lh-lai`, `lh-loc`). Chữ của cột đọc trọn. Khuyên sửa ở bảng dùng chung, hàng sau.
 
 Không chụp 22 ảnh của `anh/`: 16 ảnh khổ 414 và 1024, ngoài hai khổ của E10U; và `bh-tu-1`, `bh-trong-1`, `bh-co-can-1`, mỗi cảnh hai khổ, là ba lối chủ kho không chọn ở Cổng Phạm vi 24/12.
+
+### Giới hạn nhận ở Cổng Bằng chứng
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-27:
+  - Mù-1: tiêu chí 4 không có kết quả máy ở lượt chấm cuối; lượt đầu của cùng vòng, trên cùng bản, đạt.
+  - 1.2: chủ nhà có hai số có thể nhận hai lời mời, vì tìm số thứ nhất không thấy ai vẫn mở lại nút mời người ở số thứ hai. Sửa trước khi nối Zalo thật ở bản phát hành.
+  - SP-1: chấp nhận có tên. Tệp phá thử tắt ép bảo vệ của bảng quan hệ Zalo, chỉ chạy trên cơ sở dữ liệu nháp; bảng thật vẫn ép.
+  - SP-3: chấp nhận có tên. Chỗ gửi lời mời kết bạn, mỗi lần một người nhận, sau một lần người bấm. Căn có hai chủ nhà: kết quả tìm người trên về, hoặc tên người trên hết hạn sau 2 phút, đúng lúc đang viết lời chào cho người dưới, thì hộp lời chào dời chỗ và ngón tay đang bấm có thể trúng «Gửi lời mời». Lời mời vẫn tới đúng chủ nhà của hộp ấy, đúng lời đang hiện. Đọc mã mà biết, chưa ai dựng được.
+  - Ngoài-1: tài liệu khái niệm còn ghi cuộc trò chuyện chỉ đổi liên hệ khi Trưởng nhóm gộp, trong khi đã có thêm một lối. Sửa trước khi làm tiếp phần Hộp thư.
+  - Ngoài-2, Ngoài-13: tài liệu khái niệm ghi sai quyền xem quan hệ Zalo; máy đang dùng đúng quyền.
+  - Ngoài-3, Ngoài-15: chữ nút «Gửi lời mời» lấy chung với nút mời thành viên; đổi bên kia thì nút này đổi theo.
+  - Ngoài-4: một ghi chú trong mã nói rộng hơn quyền thật khi đọc kết quả tìm và mời.
+  - Ngoài-5, Ngoài-10: chạy các phép cạnh nhau có thể làm một phép báo hỏng oan; không cho qua nhầm.
+  - Ngoài-6: bài kiểm ở Liên hệ chưa làm danh sách tải lại thật giữa lúc soạn; một bài riêng của khối Zalo đo đúng việc ấy và đạt.
+  - Ngoài-7: bài kiểm đọc từng chỗ của dấu đã mời, chưa so sáu chỗ với nhau và với ngày mời thật.
+  - Ngoài-8, Ngoài-12: khung Hộp thư, bảng Liên hệ và bộ lọc không được máy tự so trạng thái trước khi chụp; người chấm ảnh đã xem từng khung.
+  - Ngoài-11: năm tình huống hiếm chưa có bài đo tràn ngang hay cỡ nút trên điện thoại.
+  - Ngoài-14: con số 20 lời mời mỗi ngày có thêm một bản chép không ai đọc.
+  - Ngoài-16, Ngoài-17, Ngoài-18: ba bài kiểm yếu của vòng một, đã siết trong bản đã chấm.
+  - 4.1, 4.2, 6.8: ba chỗ màn có thể còn chữ của số cũ hoặc mất tên vừa hiện, đã tả ở thẻ; sửa cùng hàng với 1.2.
+  - Viết lời chào quá 2 phút sau lúc tìm: tên và ảnh Zalo hết hạn, hộp lời chào dựng lại. Chữ đã gõ còn trong bản nháp; bấm gửi đúng khoảng 0,6 giây ấy thì không ăn. Con trỏ có thể nhảy, chữ Telex đang gõ dở có thể mất: chưa đo. Không gửi sai.
+  - Kết nối Zalo mất rồi có lại trong lúc đang viết lời chào: bấm «Gửi lời mời» trong khoảng 0,6 giây sau khi nút hiện lại thì cú bấm bị bỏ qua, màn không báo. Chữ còn nguyên, bấm lại là gửi.
+  - Mở hộp lời chào, sửa chữ rồi bấm «Gửi lời mời» trong 0,6 giây: có lúc cú bấm bị coi là bấm đúp, không gửi. Chờ 0,7 giây hoặc bấm lại thì gửi đúng một lần.
+  - 5.6: Trang Liên hệ có thể chậm khi vừa thêm nhiều chủ nhà mà cơ sở dữ liệu chưa kịp đếm lại bảng. Ở mức sát thực tế, 45 chủ nhà chưa được đếm, trang mở mất khoảng 0,8 tới 1 giây. Dữ liệu và quyền đều đúng. ZL-3 mang bản sửa. Chèn thẳng 60 tới 110 chủ nhà cùng lúc thì mất 4 tới 16 giây, quá 15 giây trên máy GitHub; màn hình hiện không làm được việc này. Câu này thay «khoảng 6 giây» ở ô 5.6 của thẻ.
