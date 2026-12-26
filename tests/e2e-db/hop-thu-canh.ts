@@ -1157,7 +1157,8 @@ export const SCENES = {
       w.zalo.restore();
       await expect(button(page, "Gửi")).toBeVisible({ timeout: 90_000 });
       await expect(box(page), "draft lost").toHaveValue(words);
-      await button(page, "Gửi").click();
+      // It comes back by itself: a press in that very moment was not meant for it (SP-3).
+      await pressOnceRead(button(page, "Gửi"));
       await settled(w, a, 3);
       expect(w.calls("send-text").map((c) => c["text"])).toEqual(["tin bị từ chối", words]);
     },

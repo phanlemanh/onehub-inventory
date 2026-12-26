@@ -593,7 +593,7 @@ const BREAKS = [
     "E3",
     "the connection comes back and «Gửi» takes a press made before",
     ["sent by the press made before it came back"],
-    [`${M}/ui/inbox/write-box.tsx`, "pane : null, !locked)", "pane : null)"],
+    [`${M}/ui/inbox/write-box.tsx`, "pane : null, !blocked)", "pane : null)"],
     unit(`${M}/ui/inbox/write-box.test.tsx`, "nothing could be sent for a while"),
   ],
   [

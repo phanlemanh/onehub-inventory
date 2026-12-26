@@ -62,7 +62,8 @@ export function WriteBox({
   const box = useRef<HTMLTextAreaElement>(null);
   const note = pane === "note";
   const locked = blocked && !note;
-  const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null, !locked);
+  // Not `!locked`: the button of a note comes by the person's own press on its tab, and never went away.
+  const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null, !blocked);
 
   const press = async () => {
     if (busy.current || locked) return;

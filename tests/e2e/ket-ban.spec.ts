@@ -11,7 +11,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
 import { label } from "../../src/modules/company-config";
 
-import { SHEET, SHEET_BUTTON } from "../../tools/e2e_templates/settle";
+import { SHEET } from "../../tools/e2e_templates/settle";
 
 import { dungYen } from "./dung-yen";
 import { doors as inboxDoors, said, went, type Said } from "./hop-thu-du-lieu";
@@ -930,8 +930,8 @@ const OVER: Record<string, (page: Page) => Promise<[Locator, Point]>> = {
     return [page.locator('[data-slot="record-leave-drop"]'), { x: 6, y: height(page) - 6 }];
   },
   "the navigation of a phone": async (page) => {
-    // Not `openSheet`: the faded edge of the list follows its scroll bar, which that one takes for a sheet still moving.
-    await page.getByRole("button", { name: SHEET_BUTTON }).first().click();
+    // By its key: the button and the wait of `openSheet` are for the tests of the sheet itself.
+    await page.keyboard.press("Control+b");
     return [page.locator(SHEET), { x: width(page) - 6, y: height(page) / 2 }];
   },
   "the units of the owner": async (page) => {
