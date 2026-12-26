@@ -1,0 +1,21 @@
+{
+  "id": "chosen-contacts-3",
+  "kind": "chosen",
+  "item": "chosen:contacts",
+  "choices": [
+    {
+      "kind": "actions",
+      "what": "Đóng hộp gộp liên hệ lúc đang gửi: hộp gộp mở sau ở lại; gộp hỏng thì báo ở góc màn, kèm tên liên hệ.",
+      "where": "src/modules/contacts/ui/contacts-grid.tsx:1098",
+      "basis": "AC-11 của NQ-B, dòng 3; sổ quyết định của NQ-B, dòng 101"
+    },
+    {
+      "kind": "rules",
+      "what": "Không viết câu chữ mới nào ở lần đổi này: các câu báo và câu hỏi đều là câu có sẵn, chỉ hiện ở thêm một lúc. Vì vậy không dùng ux-copy; chưa ai soi ảnh, máy này không chạy máy chủ thử.",
+      "where": "src/modules/contacts/ui/contacts-grid.tsx:1098",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "5e1b545166e81ceb"
+}
