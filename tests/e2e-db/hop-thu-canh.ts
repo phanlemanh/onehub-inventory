@@ -1588,13 +1588,13 @@ export const SCENES = {
         if (!hold) return route.fallback();
         held.add(new URL(route.request().url()).pathname);
       });
-      const tell = await holdHere(page);
+      // Kept back to the end: its answer alone would bring the tab to the new person, and the press would show nothing.
+      await holdHere(page);
       await until(() => held.size === 2, "the first tab never asked", SEEN_MS);
       await page.context().clearCookies();
       await signInWithCode(second, w.D.email);
       hold = false;
       await pressSend(page, "chữ của E");
-      tell();
       await expect(unitsOf(page), "sent as another person").toContainText("SA5 12.08", {
         timeout: SEEN_MS,
       });

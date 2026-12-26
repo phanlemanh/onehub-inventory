@@ -22,6 +22,7 @@ import {
   panel,
   part,
   peopleWorld,
+  pressOnceRead,
   result,
   SEND,
   sendAsItIs,
@@ -61,7 +62,7 @@ for (const place of ["the unit", "the contacts"] as const)
     await expect(greeting(page), "receiver changed while writing").toHaveValue(WORDS);
     await expect(result(page)).toContainText(NOT_FRIEND);
     if (place === "the unit") await expect(result(page)).toContainText(who.zalo);
-    await inResult(page, SEND).click();
+    await pressOnceRead(inResult(page, SEND));
     await expect(result(page)).toContainText(MARK, SOON);
     expect(
       at.asked("ask-friend").map((c) => c["to"]),
@@ -132,7 +133,7 @@ test("the service is killed once the invitation has gone and starts again: still
   await lookUp(page, who);
   await inResult(page, INVITE).click();
   await greeting(page).fill(WORDS);
-  await inResult(page, SEND).click();
+  await pressOnceRead(inResult(page, SEND));
   await expect.poll(() => at.asked("ask-friend").length, SOON).toBe(1);
   await at.w.kill(at.w.services[0]!);
   at.w.startService();
@@ -155,7 +156,7 @@ test("the answer to the press is lost: pressed again with the same words, one in
     lost += 1;
     await route.abort();
   });
-  await inResult(page, SEND).click();
+  await pressOnceRead(inResult(page, SEND));
   await expect(result(page)).toContainText("Chưa rõ lời mời đã đi chưa.", { timeout: 60_000 });
   await expect(greeting(page)).toHaveValue(WORDS);
   expect(lost).toBeGreaterThan(0);
@@ -186,7 +187,7 @@ test("twenty invitations today: a locked line in place of the button; the twenti
        from messaging_channels c, generate_series(1, 20) where c.company_id = $1`,
     [at.w.companyId, at.w.E.id],
   );
-  await inResult(page, SEND).click();
+  await pressOnceRead(inResult(page, SEND));
   await expect(result(page)).toContainText(DAY_FULL, SOON);
   await expect(greeting(page)).toHaveValue(WORDS);
   await expect(inResult(page, SEND)).toHaveCount(0);

@@ -19,6 +19,7 @@ import {
   panel,
   part,
   peopleWorld,
+  pressOnceRead,
   result,
   SEND,
   SOON,
@@ -54,7 +55,7 @@ test("saved fourteen minutes after the lookup: invited without another one, thou
   await inResult(page, INVITE).click();
   await greeting(page).fill("Chào chị, em xin kết bạn ạ.");
   await at.later(130);
-  await inResult(page, SEND).click();
+  await pressOnceRead(inResult(page, SEND));
   await expect(result(page)).toContainText(MARK, SOON);
   expect(at.asked("find-user"), "looked up again by itself").toHaveLength(1);
   expect(at.asked("ask-friend").map((c) => c["to"])).toEqual(["nguoi-11"]);

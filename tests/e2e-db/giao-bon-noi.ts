@@ -234,8 +234,14 @@ scene(
     /** What each of the two screens says last: without it, two pages read too early are the same and nothing was compared. */
     const hasCome = async (main: Locator, path: string, who: "K" | "Q") => {
       // A company admin may not open the contacts: the screen says so, and has nothing else to say.
-      if (!path.startsWith("/inventory"))
-        return expect(main).toContainText(who === "K" ? a.name : "Không đủ quyền");
+      if (!path.startsWith("/inventory")) {
+        // The name also stands in the list: an address that opens the record waits for the record itself.
+        const place =
+          who === "K" && path.includes("record=")
+            ? main.locator('[data-slot="record-panel"]')
+            : main;
+        return expect(place).toContainText(who === "K" ? a.name : "Không đủ quyền");
+      }
       await expect(main.getByRole("tab", { name: /^Gửi được \d+$/ })).toBeVisible();
       await expect(main.locator('[data-slot="listing-history"]')).toContainText(
         "Chưa có việc nào được ghi cho căn này.",
