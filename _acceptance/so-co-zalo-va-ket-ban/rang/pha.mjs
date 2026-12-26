@@ -1097,7 +1097,7 @@ const BREAKS = [
     ["the old number's person"],
     [
       OWNER,
-      "  useTellDrawn(drawn, drawnOf, door?.oneSample === true);\n",
+      '  useTellDrawn(typeof read === "object" ? read.owners : null, drawnOf, false);\n',
       "",
     ],
     unit(`${P}/people.test.tsx`, "another number written for an owner"),
@@ -1130,6 +1130,20 @@ const BREAKS = [
       "",
     ],
     people("a list read before an edit, come after it"),
+  ],
+  [
+    "E2",
+    "a list that brings what is known asks about each of its people",
+    ["asked one by one"],
+    [STORE, "const told = withPage && old?.given !== this.given;", "const told = false;"],
+    people("three hundred of them changed"),
+  ],
+  [
+    "E2",
+    "a list read again keeps the name of a number that changed",
+    ["the old number's person"],
+    [STORE, "          this.leave(now.id);\n", ""],
+    people("three hundred of them changed"),
   ],
   [
     "E2",
