@@ -351,13 +351,6 @@ describe("which outcome fits which status", () => {
   });
 });
 
-/**
- * «ok em» is the one case the approved words of E2 name, so it stays in the measure; and it stands in comments of two files the hash
- * of the reading covers, never in what the machine is told (_acceptance/tra-loi-thanh-ket-qua-goi/decisions.jsonl). Nothing else
- * may join it.
- */
-const NAMED = ["ok em"];
-
 describe("the product does not know the tests' sentences", () => {
   it("holds none of them in src/", () => {
     const root = resolve(import.meta.dirname, "../src");
@@ -382,6 +375,6 @@ describe("the product does not know the tests' sentences", () => {
     ];
     expect(sentences.length).toBeGreaterThan(250);
     const known = [...new Set(sentences.filter((s) => source.includes(s.toLowerCase())))];
-    expect(known, "a sentence of the measure stands in the source").toEqual(NAMED);
+    expect(known, "a sentence of the measure stands in the source").toEqual([]);
   });
 });

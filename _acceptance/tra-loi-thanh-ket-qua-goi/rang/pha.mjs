@@ -232,7 +232,7 @@ try {
       ({ check }) => mode !== "nhe" || !check[0].startsWith("tests/db/"),
     );
     for (const id of ids)
-      if (mode !== "nhe" && !mine.some(({ of }) => of === id)) throw new Error(`no break of ${id}`);
+      if (!mine.some(({ of }) => of === id)) throw new Error(`no break of ${id}${mode && ` in ${mode}`}`);
     for (const one of mine) {
       let whole = [];
       try {

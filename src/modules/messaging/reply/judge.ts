@@ -141,7 +141,7 @@ function offerFor(reading: Reading, burst: BurstWords, unit: UnitFacts): Offer |
     if (pricesIn(words).some((p) => p.bare && priceBeside(p, unit) === null)) return null;
     const said = pricesFor(words, unit);
     if (said.some((p) => p !== from && p !== to)) return null;
-    // «4 tỷ được không?» «ok em»: a price the company offered is not the owner's word, for it or for the old one.
+    // A price the company offered, answered with a polite word: it is not the owner's word, for it or for the old one.
     const offered = joined(burst.before);
     const otherOffered =
       hasUnreadPrice(offered) || pricesFor(offered, unit).some((p) => p !== from);

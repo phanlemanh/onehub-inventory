@@ -21,7 +21,7 @@ export interface Burst {
   to: number;
   /** The company's last words before the answer. */
   asked: Line | null;
-  /** Everything the company wrote since the owner's words before: a price offered there may be what «ok em» accepts. */
+  /** Everything the company wrote since the owner's words before: a price offered there may be what a polite word accepts. */
   before: Line[];
   /** The lines above the answer, on either side, recorded or not; `before` is among them. */
   above: Line[];
@@ -70,7 +70,7 @@ const BESIDE_COURTESY = new Set(
 const KIND_SIGN =
   /[\s\p{P}]|\p{M}|\p{Cf}|\p{Emoji_Modifier}|[👍👌🙏🤝👏💪✌🎉❤♥💕🌹🌸😀-😊😍😘🙂☺🤗🥰😁]/gu;
 
-/** «ok em», «dạ», «cảm ơn anh nhé», a smile, a sticker: polite, and says nothing of the unit. */
+/** A yes, a thank you, a smile, a sticker: polite, and says nothing of the unit. */
 export function isCourtesy(line: Line): boolean {
   if (line.body === "sticker") return true;
   if (line.body !== "text" || line.text === null || line.cut) return false;
@@ -91,7 +91,7 @@ export function isCourtesy(line: Line): boolean {
 const ASKS =
   /[?\p{N}]|(?<!\p{L})(?:giúp|giup|bớt|giảm|giam|hạ|đồng ý)(?!\p{L})|(?<!\p{L})(?:không|khong|ko|chưa|chua|nhỉ|hả)(?: (?:ạ|a|anh|chị|chi|cô|chú|bác|em|vậy|c))*[\s.!)]*$/imu;
 
-/** A line of the company that asks or offers something: the owner's next «ok em» answers it, and is no courtesy. */
+/** A line of the company that asks or offers something: the owner's next polite word answers it, and is no courtesy. */
 const asks = (line: Line): boolean =>
   line.kind === "out" && (line.text === null || ASKS.test(line.text) || hasUnreadPrice(line.text));
 
