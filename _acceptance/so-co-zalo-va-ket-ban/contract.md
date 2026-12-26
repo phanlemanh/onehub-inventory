@@ -71,8 +71,8 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
   sách số, danh sách chủ nhà, giờ hẹn và lời gọi không có người bấm; bảng Liên hệ không có ô chọn dòng, không màn nào có nút tìm hay mời cho nhiều dòng; các thao tác xem ấy đặt 0 việc, và «Sau»
   không mở sẵn ô lời chào của người kế. Thêm một lối tắt nào trong số ấy thì bài đỏ.
 - **AC-10 — Một khối, bốn khổ, mọi trạng thái, mô hình.** Given ba nơi mời trên dữ liệu mẫu · When mở ở 360, 414, 1024, 1440, sáng và tối · Then mỗi trạng thái `zalo-*` của bảng trạng thái, và mỗi dòng ZL-4 của bảng
-  «Trong Hộp thư», hiện đúng câu viết trước, không cuộn ngang, không vi phạm axe, dùng được trọn bằng bàn phím; tên Zalo dài không đẩy vỡ dòng; ba nơi dùng cùng một bộ chữ và một luật nút, khác đúng một chỗ: mất kết
-  nối thì Hộp thư nói sẵn thay nút, hai màn kia nói sau khi bấm. `MessagingRelation`, một thao tác mới, sổ màn, nhãn và trang wiki khai đủ; `make ontology` xanh.
+  «Trong Hộp thư», hiện đúng câu viết trước, không cuộn ngang, không vi phạm axe, dùng được trọn bằng bàn phím; tên Zalo dài không đẩy vỡ dòng; ba nơi dùng cùng một bộ chữ và một luật nút, khác đúng hai chỗ: mất kết
+  nối thì Hộp thư nói sẵn thay nút, hai màn kia nói sau khi bấm; hết phiên thì Hộp thư mở đầu câu bằng «Chưa mời được:», hai màn kia không. `MessagingRelation`, một thao tác mới, sổ màn, nhãn và trang wiki khai đủ; `make ontology` xanh.
 - **AC-11 — Zalo thật.** (cross-layer) Given Zalo thử của sàn đã nối và một số Zalo thứ hai của chủ kho, chưa là bạn · When chủ kho gõ số ấy ở Bảng hàng, tìm, lưu; mở người ấy ở Liên hệ, mời; bấm đồng ý
   trên điện thoại; tìm lại; rồi tìm một số chủ kho biết là không có Zalo · Then lần lượt: đúng tên và ảnh; điện thoại nhận đúng một lời mời với đúng lời chào; «Đã là bạn»; câu không có Zalo. Lần thử còn
   hiệu lực khi các tệp của luồng Zalo chưa đổi từ bản đã thử. Phải thử lại thì chủ kho huỷ kết bạn trên điện thoại, máy dựng sàn thử mới. Nhật ký thử chỉ có tên bước, giờ, kết quả và commit, không

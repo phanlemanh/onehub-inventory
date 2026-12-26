@@ -461,7 +461,7 @@ const BREAKS = [
       "    update public.conversations v set contact_id = new.merged_into,\n",
       "    update public.conversations v set contact_id = null,\n",
     ],
-    rules("after a merge the kept contact is held"),
+    rules("after a merge the kept contact holds the later mark"),
   ],
   [
     "E4",
@@ -946,11 +946,29 @@ const BREAKS = [
     sample("every state says the same words .*\\(1/3\\)"),
   ],
   [
+    "E10",
+    "the inbox ends a session in the words of a record",
+    ["inbox expired: Chưa mời được: "],
+    [
+      `${P}/copy.ts`,
+      "    `Chưa mời được: ${offer.state === \"lost\" ? NOT_DONE.offline : expired(offer)}`,\n",
+      "    offer.state === \"lost\" ? `Chưa mời được: ${NOT_DONE.offline}` : expired(offer),\n",
+    ],
+    sample("every state says the same words in every place"),
+  ],
+  [
     "E12",
     "a row that leaves takes both buttons with it",
     ["next is off after the row left"],
     [GRID, "    const at = inside || !sameView ? -1 : seen.ids.indexOf(openId);\n", "    const at = -1 as number;\n"],
     walks,
+  ],
+  [
+    "E12",
+    "and so on each of the three real tables",
+    ["next is off after the row left"],
+    [GRID, "    const at = inside || !sameView ? -1 : seen.ids.indexOf(openId);\n", "    const at = -1 as number;\n"],
+    unit("tests/truoc-sau-ba-man.test.tsx", "the open row leaves by its own change"),
   ],
   [
     "E12",

@@ -22,8 +22,9 @@ tep() {
     E7) echo "$M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/people-http.test.ts|ket-ban ket-ban-ai-lam-gi ket-ban-api ket-ban-doc-viec bang-quyen bang-quyen-api|quyen" ;;
     E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts src/modules/contacts/contacts-http.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx services/zalo/test/zalo-adapter.test.ts tests/ket-ban-trang-khach.test.ts|ket-ban-doc-viec ket-ban-chuyen-cuoc ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu trang-khach" ;;
     E9) echo "$M/people-http.test.ts tests/zalo-khong-gui.test.ts tests/ket-ban-khong-hang-loat.test.ts||lan-luot" ;;
+    E10) echo "tests/ket-ban-mot-tep-chu.test.ts||" ;;
     E11) echo "tests/ket-ban-thu-that.test.ts||" ;;
-    E12) echo "src/components/candidate/row-actions.test.tsx tests/truoc-sau.test.tsx tests/behavior.test.tsx tests/ho-so-can.test.tsx tests/vong-doi-thao-tac.test.ts $M/ui/person/people.test.tsx|ket-ban-api|noi-tiep" ;;
+    E12) echo "src/components/candidate/row-actions.test.tsx tests/truoc-sau.test.tsx tests/truoc-sau-ba-man.test.tsx tests/behavior.test.tsx tests/ho-so-can.test.tsx tests/vong-doi-thao-tac.test.ts $M/ui/person/people.test.tsx|ket-ban-api|noi-tiep" ;;
   esac
 }
 SAMPLE=tests/e2e/ket-ban.spec.ts
@@ -60,7 +61,7 @@ chay() {
 
 danh_sach() {
   local all="$SAMPLE $HELPERS" id f units dbs specs bad=0
-  for id in E1 E2 E3 E4 E5 E6 E7 E8 E9 E11 E12; do
+  for id in E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12; do
     IFS='|' read -r units dbs specs <<<"$(tep "$id")"
     all+=" $units"
     for f in $dbs; do all+=" tests/db/$f.db.test.ts"; done
@@ -91,7 +92,9 @@ pha() { node "$R/pha.mjs" "$1"; }
 
 case "${1:-}" in E[0-9]*) danh_sach ;; esac
 case "${1:-}" in
-  E1|E2|E3|E4|E5|E8|E12) chay "$1" && pha "$1" ;;
+  E1|E2|E3|E4|E8|E12) chay "$1" && pha "$1" ;;
+  # hop-thu-ban-chinh.mjs: the three tests of the inbox, against main.
+  E5) node "$R/hop-thu-ban-chinh.mjs" && chay E5 && pha E5 ;;
   # hinh.mjs: the owner's part and the contacts, dot for dot what they were before this row.
   E6) chay E6 && pha E6 && node "$R/hinh.mjs" ;;
   E7) chay E7 && bash db/scripts/cach-ly.sh && pha E7 ;;
@@ -99,7 +102,7 @@ case "${1:-}" in
   # tu-thu.mjs: this script ends red when any one of the commands it runs is red.
   E9) chay E9 && pha E9 && pha danh-sach && node "$R/tu-thu.mjs" ;;
   # No database named, as in `make e2e`: with the address of a .env.local the sample company would open the sign-in.
-  E10) DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
+  E10) chay E10 && DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
   E11) chay E11 && node "$R/doc-thu-that.mjs" ;;
   danh-sach) danh_sach ;;
   # The frames E10U judges.

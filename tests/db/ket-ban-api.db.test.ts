@@ -13,6 +13,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { standing, type RelationView, type ZaloPeople } from "@/modules/messaging/relation";
 import { readRelations, readZaloPeople } from "@/modules/messaging/relation-store";
+import { sampleZaloPeople } from "@/modules/messaging/sample";
 
 import { dropWorld, type Person, type World } from "./bang-quyen-world";
 import {
@@ -236,6 +237,71 @@ describe("dau cua tung chu nha", () => {
     await bring(w, await message(w, "u1", "Căn này còn không?"));
     expect(await viewOf(w, id)).toMatchObject({ talked: true });
     await agree(w, quiet);
+  });
+});
+
+describe("moi loi toi mot tinh trang, mot cau tra loi", () => {
+  // The browser opens one way to each state (tests/e2e/ket-ban-trang-thai.ts), on the sample company. The door answers
+  // every other way with the very same body, and that is the body the sample gives the screens: only the ids and the
+  // times are its own.
+  const answered = async (w: World, id: string, who: Person) => {
+    const { status, body } = await door(w, who)(id);
+    expect(status).toBe(200);
+    const { relation } = body as { relation: RelationView };
+    return { ...relation, ...(relation.conversationId && { conversationId: "a talk" }) };
+  };
+  const onScreen = (state: string, talk?: string) => {
+    const shown = sampleZaloPeople(state, ["x"])!.relations!["x"]!;
+    return { ...shown, ...(talk && { conversationId: talk }) };
+  };
+
+  it("seen, and nobody knows whether they are a friend: found by the inbox, told by Zalo, the page closed", async () => {
+    const w = await make("ba_loi_chua_ro");
+    const byInbox = await owner(w, 1);
+    await recognise(w, "LA", byInbox, number(1), "u1");
+
+    const wrote = await owner(w, 2);
+    await bring(w, await message(w, "u2", "Căn này còn không?"));
+    await rows(
+      w,
+      `insert into messaging_tasks (company_id, channel_id, account, kind, zalo_user)
+       select company_id, channel_id, account, 'read-profile', zalo_user from conversations
+        where zalo_user = 'u2' and not exists (select from messaging_tasks where kind = 'read-profile')`,
+    );
+    const { id: profile } = await one<{ id: string }>(
+      w,
+      "select id from messaging_tasks where kind = 'read-profile'",
+    );
+    await settle(w, profile, { outcome: "done", kind: "read-profile", phone: number(2) });
+
+    const closed = await owner(w, 3);
+    await look(w, "LA", closed, number(3), saw("u3", "none"), { read: false });
+
+    const quiet = onScreen("unknown", "a talk");
+    expect(quiet).toMatchObject({ known: "person", relation: "unknown", talked: false });
+    expect(await answered(w, byInbox, "LA"), "found by the inbox").toEqual(quiet);
+    expect(await answered(w, closed, "LA"), "the page was closed").toEqual(quiet);
+    // They wrote, so there is a talk: the one difference, and the same words on the two records.
+    expect(await answered(w, wrote, "LA"), "told by Zalo").toEqual({ ...quiet, talked: true });
+  });
+
+  it("the person is somebody else's: three ways, one body, and not whose", async () => {
+    const taken = onScreen("other-contact");
+    for (const [n, [way, held, looked]] of (
+      [
+        ["the other contact never had the number", undefined, 2],
+        ["the other contact went to a second number, the person to a third", 2, 3],
+        ["the other contact took off this very number", 2, 1],
+      ] as const
+    ).entries()) {
+      const w = await make(`ba_loi_cua_nguoi_khac_${n}`);
+      const theirs = await owner(w, 1);
+      await look(w, "LA", theirs, number(1), saw("u1", "none"));
+      if (held) await phones(w, theirs, [number(held)]);
+      const mine = await owner(w, looked, "X");
+      await look(w, "X", mine, number(looked), saw("u1", "unknown"));
+      expect(await answered(w, mine, "X"), way).toEqual(taken);
+    }
   });
 });
 

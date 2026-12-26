@@ -176,6 +176,12 @@ const short = (here: Locator) =>
       .filter(Boolean),
   );
 
+const INBOX_BEGINS = "Chưa mời được: ";
+test("the inbox has words of its own in exactly two states", () => {
+  const own = Object.entries(STATES).filter(([, s]) => s.lost || typeof s.inbox === "object");
+  expect(own.map(([name]) => name).sort()).toEqual(["expired", "lost"]);
+});
+
 for (const [part, states] of PARTS.entries())
   test(`every state says the same words in every place, inside its record (${part + 1}/3)`, async ({
     page,
@@ -188,11 +194,18 @@ for (const [part, states] of PARTS.entries())
           const here = await reach(page, place, name, state);
           const words = await here.evaluate((el) => (el as HTMLElement).innerText);
           expect(words.replace(/[ .]/g, ""), `${name}: a whole number`).not.toMatch(/\d{10}/);
-          // The one difference that was written down: the inbox knows of the connection before a press.
-          if (place !== "inbox" || state.inbox === true) {
-            read[name] ??= words;
-            expect(words, `screens disagree on ${name}`).toBe(read[name]);
+          // The two differences that were written down (the owner's words of 26/12). Lost: the inbox alone says it before a
+          // press. The session over: the inbox begins with «Chưa mời được:», and says the rest letter for letter.
+          const same =
+            place === "inbox" && name === "expired" ? words.replace(INBOX_BEGINS, "") : words;
+          if (!state.lost) {
+            read[name] ??= same;
+            expect(same, `screens disagree on ${name}`).toBe(read[name]);
           }
+          if (place === "inbox")
+            expect(words.includes(INBOX_BEGINS), `screens disagree on ${name}`).toBe(
+              name === "expired" || name === "lost",
+            );
           expect(await overflow(page, here), `${place} ${name}`).toEqual([]);
           if (state.then)
             expect(await footShown(here), `${place} ${name}: hidden below the fold`).toBe(true);
