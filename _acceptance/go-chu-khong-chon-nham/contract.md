@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inventory, company-layer]
 design_doc: docs/superpowers/specs/2026-12-26-go-chu-khong-chon-nham-design.md
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-26
 ---
@@ -74,3 +74,8 @@ Hàng này không đổi vai nào vào màn nào hay sửa được ô nào.
 - Ngoài-3 (máy định tuyến 2026-12-26, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì. Nhưng nếu sau này bấm Enter lấy nhầm dòng hoặc lưu hai lần ở vài loại danh sách, bài kiểm có thể không phát hiện. — `tests/go-chu-khong-chon-nham.test.tsx`
 - Ngoài-4 (máy định tuyến 2026-12-26, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì. Nhưng nếu sau này đi mũi tên rồi chọn mà không lưu gì ở phí, ô chọn một hay ô có hay không, bài kiểm này có thể vẫn báo đạt. — `tests/go-chu-khong-chon-nham.test.tsx`
 - Ngoài-5 (máy định tuyến 2026-12-26, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì. Việc bấm Esc để đóng ngăn trạng thái ở điện thoại có bàn phím rời chưa được đo đủ, nên nếu sau này hỏng có thể không ai biết. — `tests/go-chu-khong-chon-nham.test.tsx`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-26:
+  - Ngoài-3: bài kiểm có thể không phát hiện nếu sau này Enter lấy nhầm dòng hoặc lưu hai lần ở vài loại danh sách.
+  - Ngoài-4: bài kiểm mũi tên có thể vẫn đạt nếu sau này chọn mà không lưu gì ở phí, ô chọn một hay ô có hay không.
+  - Ngoài-5: Esc ở ngăn trạng thái trên điện thoại có bàn phím rời chưa được đo đủ.
+- Ngoài-2, chủ kho tách thành hàng riêng ngày 2026-12-26: ở «cách viết khác», bấm ra ngoài trước khi lưu xong mà lần lưu ấy hỏng thì người dùng không được báo. Mã của hàng `canh-mot-khoi-mot-kieu` (PR 438) đã có câu báo ấy; kiểm lại khi hàng đó vào `main`, còn lỗi mới mở hàng.
