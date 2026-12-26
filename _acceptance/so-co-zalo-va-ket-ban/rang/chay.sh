@@ -13,17 +13,17 @@ C=src/modules/contacts/ui
 # What each eval runs: <unit files> | <database files> | <browser files with the service>
 tep() {
   case "$1" in
-    E1) echo "$C/owner-part.test.tsx $C/person-slots.test.tsx||tim lan-luot" ;;
-    E2) echo "services/zalo/test/zalo-adapter.test.ts services/zalo/test/task-table.test.ts services/zalo/test/service-loop.test.ts $M/people-http.test.ts $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx src/components/candidate/row-actions.test.tsx||khong-thay" ;;
-    E3) echo "$M/greeting.test.ts $M/inbox-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox|ket-ban-hop-thu|mot-lan-bam tim cham hop-thu" ;;
-    E4) echo "|ket-ban|da-moi hop-thu" ;;
-    E5) echo "$M/relation.test.ts $M/relation-store.test.ts|ket-ban-chuyen-cuoc ket-ban-hop-thu hop-thu hop-thu-viec hop-thu-api|ket-cuc cham hop-thu" ;;
-    E6) echo "||chua-noi" ;;
-    E7) echo "$M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx|ket-ban-ai-lam-gi ket-ban-api ket-ban-doc-viec bang-quyen bang-quyen-api|quyen" ;;
-    E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts src/modules/contacts/contacts-http.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx services/zalo/test/zalo-adapter.test.ts tests/ket-ban-trang-khach.test.ts|ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu trang-khach" ;;
+    E1) echo "$C/owner-part.test.tsx $C/person-slots.test.tsx $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/people.test.tsx||tim lan-luot" ;;
+    E2) echo "services/zalo/test/zalo-adapter.test.ts services/zalo/test/task-table.test.ts services/zalo/test/service-loop.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx src/components/candidate/row-actions.test.tsx||khong-thay" ;;
+    E3) echo "$M/greeting.test.ts $M/people-http.test.ts $M/inbox-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox|ket-ban-hop-thu ket-ban-api|mot-lan-bam tim cham hop-thu" ;;
+    E4) echo "|ket-ban ket-ban-api|da-moi hop-thu cung-luc" ;;
+    E5) echo "$M/relation.test.ts $M/relation-store.test.ts $M/ui/person/person.test.tsx services/zalo/test/task-table.test.ts|ket-ban-api ket-ban-chuyen-cuoc ket-ban-hop-thu hop-thu hop-thu-viec hop-thu-api|ket-cuc cham hop-thu" ;;
+    E6) echo "|ket-ban-api|chua-noi" ;;
+    E7) echo "$M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/people-http.test.ts|ket-ban ket-ban-ai-lam-gi ket-ban-api ket-ban-doc-viec bang-quyen bang-quyen-api|quyen" ;;
+    E8) echo "$C/erase-item.test.tsx $C/erase-dialog.test.tsx $C/contacts-door.test.ts src/modules/contacts/contacts-http.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx services/zalo/test/zalo-adapter.test.ts tests/ket-ban-trang-khach.test.ts|ket-ban-doc-viec ket-ban-chuyen-cuoc ket-ban-nhac-xoa ket-ban-khong-sot xoa-du-lieu-khong-sot zalo-cua-san|xoa du-lieu trang-khach" ;;
     E9) echo "$M/people-http.test.ts tests/zalo-khong-gui.test.ts tests/ket-ban-khong-hang-loat.test.ts||lan-luot" ;;
     E11) echo "tests/ket-ban-thu-that.test.ts||" ;;
-    E12) echo "src/components/candidate/row-actions.test.tsx tests/truoc-sau.test.tsx tests/behavior.test.tsx tests/ho-so-can.test.tsx tests/vong-doi-thao-tac.test.ts||noi-tiep" ;;
+    E12) echo "src/components/candidate/row-actions.test.tsx tests/truoc-sau.test.tsx tests/behavior.test.tsx tests/ho-so-can.test.tsx tests/vong-doi-thao-tac.test.ts $M/ui/person/people.test.tsx|ket-ban-api|noi-tiep" ;;
   esac
 }
 SAMPLE=tests/e2e/ket-ban.spec.ts
@@ -95,9 +95,9 @@ case "${1:-}" in
   # hinh.mjs: the owner's part and the contacts, dot for dot what they were before this row.
   E6) chay E6 && pha E6 && node "$R/hinh.mjs" ;;
   E7) chay E7 && bash db/scripts/cach-ly.sh && pha E7 ;;
-  # The breaks of «only one press at a time» are cases of the two static tests themselves.
+  # The breaks of «only one press at a time» are cases of the two static tests themselves, but for the doors.
   # tu-thu.mjs: this script ends red when any one of the commands it runs is red.
-  E9) chay E9 && pha danh-sach && node "$R/tu-thu.mjs" ;;
+  E9) chay E9 && pha E9 && pha danh-sach && node "$R/tu-thu.mjs" ;;
   # No database named, as in `make e2e`: with the address of a .env.local the sample company would open the sign-in.
   E10) DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
   E11) chay E11 && node "$R/doc-thu-that.mjs" ;;

@@ -49,8 +49,16 @@ test("«Chưa tìm» filtered, then five owners in a row with «Sau»: the recor
   for (const [index, name] of order.entries()) {
     await expect(panel(page)).toContainText(name);
     const who = people.find((one) => one.name === name)!;
+    // Zalo takes two seconds: meanwhile the column keeps its word, and once the answer is on the screen it follows at once.
+    at.w.zalo.answerNext({ lateMs: 2_000 });
     await panel(page).getByRole("button", { name: LOOK, exact: true }).click();
+    await expect(result(page)).toContainText("Đang tìm…");
+    await expect(cell(page, "Chưa tìm")).toHaveCount(order.length - index);
     await expect(result(page)).toContainText(who.zalo, SOON);
+    await expect(cell(page, "Chưa tìm"), "the column follows within a second").toHaveCount(
+      order.length - index - 1,
+      { timeout: 1_000 },
+    );
     await greet(page);
     await expect(result(page)).toContainText(MARK, SOON);
     // The row has left the filtered list, and the record is still this owner's.
@@ -86,25 +94,35 @@ const SIXTY: Record<string, readonly number[]> = {
   "—": [61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72],
 };
 
-/** What stands under «Zalo» beside each name, the whole table gone through from the top. */
+/**
+ * What stands under «Zalo» beside each name, the table gone through once from top to bottom. A machine that draws slowly may
+ * miss rows in one go, so whoever asks compares with `expect.poll`; what it asked the server for is counted outside of that.
+ */
 async function column(page: Page): Promise<Record<string, string>> {
-  const said: Record<string, string> = {};
-  const rows = page.getByRole("row").filter({ hasText: /\[Tên\] Hàng \d\d/ });
   const header = page.getByRole("columnheader", { name: /Zalo/ });
-  const place = await header.evaluate((th) => [...th.parentElement!.children].indexOf(th));
-  await expect(rows.first()).toBeVisible();
-  for (let last = ""; ;) {
-    const seen = await rows.evaluateAll(
-      (all, n) => all.map((row) => [row.textContent!, row.children[n]!.textContent!.trim()]),
-      place,
-    );
-    for (const [row, word] of seen) said[/Hàng (\d\d)/.exec(row!)![1]!] = word!;
-    const bottom = seen.at(-1)![0]!;
-    if (bottom === last) return said;
-    last = bottom;
-    await rows.last().scrollIntoViewIfNeeded();
-    await page.waitForTimeout(150);
-  }
+  return header.evaluate(async (th) => {
+    const place = [...th.parentElement!.children].indexOf(th);
+    let box: Element | null = th.closest("table");
+    while (
+      box &&
+      !(/auto|scroll/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)
+    )
+      box = box.parentElement;
+    box ??= document.scrollingElement!;
+    const drawn = () =>
+      new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const said: Record<string, string> = {};
+    box.scrollTop = 0;
+    for (let at = -1; at !== box.scrollTop; box.scrollTop += box.clientHeight / 2) {
+      at = box.scrollTop;
+      await drawn();
+      for (const row of th.closest("table")!.querySelectorAll("tbody tr")) {
+        const name = /\[Tên\] Hàng (\d\d)/.exec(row.textContent!)?.[1];
+        if (name) said[name] = row.children[place]!.textContent!.trim();
+      }
+    }
+    return said;
+  });
 }
 
 test("sixty contacts: each says the word written down for it, twelve a dash, with one reading of the list and none for a row", async ({
@@ -179,14 +197,13 @@ test("sixty contacts: each says the word written down for it, twelve a dash, wit
       asked.push(`${request.method()} ${pathname}`);
   });
   await openContacts(page);
-  expect(await column(page)).toEqual(want);
+  await expect.poll(() => column(page), { timeout: 20_000 }).toEqual(want);
   // The page brings the list and the column with it; going through the sixty rows asked for nothing more.
   expect(asked, "more than one reading of the list, or one for a row").toEqual(["GET /contacts"]);
   expect(at.asked("find-user"), "opening the table looked somebody up").toEqual([]);
 
   await filterZalo(page, "Chưa tìm");
-  const left = await column(page);
-  expect(Object.keys(left).sort()).toEqual(
-    SIXTY["Chưa tìm"]!.map((n) => String(n).padStart(2, "0")),
-  );
+  await expect
+    .poll(async () => Object.keys(await column(page)).sort(), { timeout: 20_000 })
+    .toEqual(SIXTY["Chưa tìm"]!.map((n) => String(n).padStart(2, "0")));
 });

@@ -617,6 +617,7 @@ describe("why it did not go", () => {
     answers["GET /lookups/t1"] = { state: "ended", why };
     await press(LOOK);
     expect(block()!.textContent).toContain(`Chưa tìm được: ${look}`);
+    expect(screen.getByRole("button", { name: LOOK }), "no way to look again").toBeTruthy();
     answers["GET /tasks/t2"] = { state: "not-done", why };
     await press(INVITE);
     await press(SEND);

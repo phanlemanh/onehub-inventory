@@ -32,6 +32,10 @@ const db = (file, name) => [
 const sample = (name) => [
   ...["playwright", "test", "tests/e2e/ket-ban.spec.ts", "--project=1440", "--grep", name],
 ];
+const signedIn = (file, name) => [
+  ...["playwright", "test", "-c", "playwright.db.config.ts", `tests/e2e-db/ket-ban-${file}.spec.ts`],
+  ...["--project=1440", "--grep", name],
+];
 const people = (name) => unit(`${P}/use-people.test.tsx`, name);
 const block = (name) => unit(`${P}/person.test.tsx`, name);
 const inbox = (name) => db("ket-ban-hop-thu", name);
@@ -425,6 +429,17 @@ const BREAKS = [
       "    null;\n  end if;\n\n  if v_own.invited = 'went' then",
     ],
     rules("two agents pressing for one owner at once"),
+  ],
+  [
+    "E4",
+    "the database no longer holds a second invitation, seen from two screens",
+    ["two invitations"],
+    [
+      SQL,
+      "    return 'asked';\n  end if;\n\n  if v_own.invited = 'went' then",
+      "    null;\n  end if;\n\n  if v_own.invited = 'went' then",
+    ],
+    signedIn("cung-luc", "times 1 to 4 of twenty"),
   ],
   [
     "E4",
@@ -888,6 +903,20 @@ const BREAKS = [
     unit(`${P}/people.test.tsx`, "another number written for an owner"),
   ],
   [
+    "E9",
+    "the door takes a list of numbers beside the number",
+    ["taken by the door: numbers beside the number"],
+    [HTTP, "const Typed = z.strictObject({", "const Typed = z.object({"],
+    unit(`${M}/people-http.test.ts`, "numbers beside the number"),
+  ],
+  [
+    "E9",
+    "the door takes a time to send",
+    ["taken by the door: a time to send"],
+    [HTTP, "const Invitation = z.strictObject({", "const Invitation = z.object({"],
+    unit(`${M}/people-http.test.ts`, "a time to send"),
+  ],
+  [
     "E10",
     "the sample page has no such state",
     ["inventory still-unclear"],
@@ -1024,7 +1053,7 @@ if (id === "vua") {
   process.exit(bad ? 1 : 0);
 }
 if (mine.length === 0 && id !== "danh-sach") {
-  console.error("usage: pha.mjs E1..E8 | E10 | E12 | danh-sach | vua");
+  console.error("usage: pha.mjs E1..E10 | E12 | danh-sach | vua");
   process.exit(2);
 }
 

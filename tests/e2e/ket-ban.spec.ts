@@ -422,6 +422,84 @@ for (const colorScheme of ["light", "dark"] as const)
         }
     });
 
+for (const colorScheme of ["light", "dark"] as const)
+  test(`axe, ${colorScheme}: not connected, the column, not one's own owner, half a number, the row of the inbox`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme });
+    for (const place of RECORDS) {
+      await open(page, place, "");
+      expect(await axe(page, place), `${place}, not connected`).toEqual([]);
+    }
+    await page.goto("/contacts?role=ListAgent&zalo=column&loai=Buyer");
+    await regionReady(page);
+    await pageReady(page);
+    await expect(page.getByRole("columnheader", { name: /Zalo/ })).toHaveCount(1);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(AXE_TAGS)
+      .include("main table")
+      .analyze();
+    expect(
+      violations.map((v) => v.id),
+      "the column",
+    ).toEqual([]);
+    await openContact(page, nameOf("Buyer", "02"));
+    await expect(block(page, "contacts")).toContainText("Chỉ kết bạn được với chủ nhà");
+    expect(await axe(page, "contacts"), "not one's own owner").toEqual([]);
+
+    await open(page, "inventory", "ready");
+    const part = record(page, "inventory");
+    await part.getByRole("button", { name: label("AddListingOwner"), exact: true }).click();
+    await part.getByLabel(label("OwnerPhone"), { exact: true }).fill("09000");
+    await press(part.locator('[data-slot="zalo-typed"]'), LOOK);
+    await expect(part).toContainText("Số chủ nhà cần 10 chữ số");
+    expect(await axe(page, "inventory"), "half a number").toEqual([]);
+
+    await openInbox(page, "/inbox", inboxIn({ zalo: "found-before" }));
+    const row = await rowOf(page);
+    await expect(row).toContainText(NOT_FRIEND);
+    await dungYen(page);
+    const inRow = await new AxeBuilder({ page })
+      .withTags(AXE_TAGS)
+      .include('[data-slot="fill-frame"]')
+      .analyze();
+    expect(
+      inRow.violations.map((v) => v.id),
+      "the row of the inbox",
+    ).toEqual([]);
+  });
+
+// The nine cases of the next button are typed out in tests/truoc-sau.test.tsx, on the table every screen stands in. Here is
+// one of them on each real screen, so that none of the three was given a table of its own.
+test("typed into the filter of a column until the open row is gone: the record stays, «Trước» and «Sau» are off, on each of the three tables", async ({
+  page,
+}) => {
+  test.skip(width(page) !== 1440, "a table with filters in its head is the wide screen's");
+  for (const path of ["/inventory", "/contacts", "/sent"]) {
+    await page.goto(`${path}?role=ListAgent`);
+    await regionReady(page);
+    await pageReady(page);
+    await page.locator("[data-record-open]").nth(1).click();
+    const open = page.locator('[data-slot="record-panel"]');
+    const steps = ["Trước", "Sau"].map((name) =>
+      open.getByRole("button", { name, exact: true }).first(),
+    );
+    for (const step of steps) await expect(step, path).toBeEnabled();
+    const title = await open.locator('[data-slot="record-panel-header"]').innerText();
+    await page
+      .getByLabel(/^Lọc cột/)
+      .first()
+      .fill("khong-dong-nao");
+    await expect(page.locator("[data-record-open]"), path).toHaveCount(0);
+    for (const step of steps)
+      await expect(step, `${path}: steps on after a filter change`).toBeDisabled();
+    await expect(open.locator('[data-slot="record-panel-header"]')).toHaveText(title, {
+      useInnerText: true,
+    });
+  }
+});
+
 test("the number being typed for a new owner: incomplete, looking, found and to save first", async ({
   page,
 }) => {

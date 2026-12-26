@@ -33,14 +33,15 @@ const OPEN = [
   "POST /api/v1/auth/session 400",
   "DELETE /api/v1/auth/session 200",
   "GET /api/v1/health 200",
-  // Not found, whoever asks, and a body refused before it is asked who sent it.
-  "GET /api/v1/listing-photos/[photoId]/[variant] 404",
-  "PATCH /api/v1/listings/[id] 400",
   // Old addresses that only say where the page is now.
   "GET /company-layer 308",
   "/login 200",
   "GET /members 308",
 ];
+/** A door that reads what was sent before it asks who sent it gets something it can read: it must refuse the person. */
+const BODIES: Record<string, object> = {
+  "PATCH /api/v1/listings/[id]": { version: 1, change: { field: "ownerConfirmed" } },
+};
 const at = peopleWorld();
 
 test("a stranger opens every page and every door: only the known ones answer, and none says a word of the owner", async ({
@@ -60,16 +61,17 @@ test("a stranger opens every page and every door: only the known ones answer, an
     ...{ contacts: who.contact, listings: who.listing, owners: who.contact },
     ...{ relations: who.contact, inbox: who.contact },
   };
-  const visit = async ({ method, path }: Way, by = stranger) => {
+  const visit = async ({ name, method, path }: Way, by = stranger) => {
     const answer = await by.fetch(path, {
       method,
       maxRedirects: 0,
-      ...(method === "GET" ? {} : { data: {} }),
+      ...(method === "GET" ? {} : { data: BODIES[name] ?? {} }),
     });
     const body = `${JSON.stringify(answer.headers())}\n${await answer.text()}`;
     return { status: answer.status(), to: answer.headers()["location"] ?? "", body };
   };
-  const all = () => ways((before) => ids[before] ?? nobody);
+  const all = () =>
+    ways((before, part) => (part === "[variant]" ? "full" : (ids[before] ?? nobody)));
 
   // Before there is anything to find: which of them answer, and every one of them is built by then.
   const answers: string[] = [];
@@ -80,6 +82,9 @@ test("a stranger opens every page and every door: only the known ones answer, an
     if (!away) answers.push(`${way.name} ${status}`);
   }
   expect(answers).toEqual(OPEN);
+  // The door of the service has a key of its own, not a session: without it, refused.
+  const service = await stranger.post("/api/v1/messaging/service", { data: {} });
+  expect(service.status(), "the door of the service without its key").toBe(401);
 
   await signInWithCode(page, at.w.D.email);
   await openUnit(page, who.listing);
