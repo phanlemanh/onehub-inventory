@@ -2,12 +2,14 @@
 // part, draft, add row and send panel, over a fetch that stands in for /api/v1. The cases press what a person presses.
 // A test file that uses it mocks what only a server gives, with the factories below: vi.mock is hoisted per file.
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useEffect } from "react";
 import { expect, vi } from "vitest";
 
 import type { ConceptCode } from "@/generated/labels";
 import type { Listing, Role } from "@/generated/ontology";
 import { label, type ProjectOption } from "@/modules/company-config";
 import type { OwnerRow } from "@/modules/contacts/owners";
+import { PlaceChangeProvider, usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { SessionRoles } from "@/modules/identity/ui";
 import { applyChange, type ListingChange } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
@@ -210,11 +212,32 @@ export function pageBrowser() {
   doors.units = [];
   doors.projects = [];
   delete doors.change;
+  Object.assign(live, { again: null, wanted: false, reads: 0 });
   room = 1100;
   vi.stubGlobal("fetch", vi.fn(answer));
 }
 
-export const settle = () => act(() => new Promise<void>((ok) => setTimeout(ok, 0)));
+/** The page open now, and whether it was asked to read its data again since. */
+const live: { again: null | (() => Promise<void>); wanted: boolean; reads: number } = {
+  again: null,
+  wanted: false,
+  reads: 0,
+};
+/**
+ * What `router.refresh()` does on this page: a file gives it to its router, and the page is read for real when the case
+ * next settles. A `refresh` that does nothing would let a case say «the words stay» of a page that was never read again.
+ */
+export const refreshPage = () => void (live.wanted = live.again !== null);
+/** How many times the page was read again for a `refreshPage` since it opened. */
+export const reads = () => live.reads;
+
+export const settle = async () => {
+  await act(() => new Promise<void>((ok) => setTimeout(ok, 0)));
+  if (!live.wanted || !live.again) return;
+  live.wanted = false;
+  live.reads++;
+  await live.again();
+};
 export const frame = () => act(() => new Promise<void>((ok) => requestAnimationFrame(() => ok())));
 export const press = async (el: Element | null | undefined, what = "the element to press") => {
   expect(el, what).toBeTruthy();
@@ -234,14 +257,52 @@ export const typeIn = async (el: HTMLElement | null, text: string) => {
   await settle();
 };
 
+/** The page as Next calls it. */
+type PageOf = (props: {
+  searchParams: Promise<Record<string, string | string[]>>;
+}) => Promise<React.ReactElement>;
+
+/**
+ * What the server is asked for: the address the browser shows now, with what the grid wrote on it since. Next sends that
+ * one on router.refresh() too, so a page read again is not always asked for what it was opened with.
+ */
+function asked(): Promise<Record<string, string | string[]>> {
+  const at = new URLSearchParams(window.location.search);
+  return Promise.resolve(
+    Object.fromEntries(
+      [...new Set(at.keys())].map((name) => {
+        const all = at.getAll(name);
+        return [name, all.length > 1 ? all : all[0]!];
+      }),
+    ),
+  );
+}
+
+const column: { pick: (href: string) => boolean } = { pick: () => false };
+/** Presses a place or a status in the second column, which the open screen may take in place (row 2d). */
+export const pickEntry = async (href: string) => {
+  await act(async () => void expect(column.pick(href), "taken in place").toBe(true));
+  await settle();
+};
+function Column() {
+  const { pick } = usePlaceChange();
+  useEffect(() => void (column.pick = pick), [pick]);
+  return null;
+}
+/** The page as the app draws it: under the person's roles and beside the second column. */
+export const framed = (tree: React.ReactNode) => (
+  <PlaceChangeProvider>
+    <Column />
+    <SessionRoles roles={ROLES}>{tree}</SessionRoles>
+  </PlaceChangeProvider>
+);
+
 /** Opens the page at `query`; `Page` comes from the test file, after its mocks. */
-export async function openPage(
-  Page: (props: { searchParams: Promise<Record<string, string>> }) => Promise<React.ReactElement>,
-  query = `record=${HERE}`,
-) {
+export async function openPage(Page: PageOf, query = `record=${HERE}`) {
   window.history.replaceState(null, "", `/inventory${query ? `?${query}` : ""}`);
-  const tree = await Page({ searchParams: Promise.resolve({}) });
-  const view = render(<SessionRoles roles={ROLES}>{tree}</SessionRoles>);
+  const tree = await Page({ searchParams: asked() });
+  const view = render(framed(tree));
+  live.again = () => readAgain(view, Page);
   await settle();
   const region = slot("data-region")!;
   region.getBoundingClientRect = () => ({ width: room, left: 0, right: room }) as DOMRect;
@@ -256,12 +317,9 @@ export function phone() {
 }
 
 /** The page reads its data again, as after router.refresh(): the same screen, with what DATA holds now. */
-export async function readAgain(
-  view: ReturnType<typeof render>,
-  Page: (props: { searchParams: Promise<Record<string, string>> }) => Promise<React.ReactElement>,
-) {
-  const tree = await Page({ searchParams: Promise.resolve({}) });
-  await act(async () => view.rerender(<SessionRoles roles={ROLES}>{tree}</SessionRoles>));
+export async function readAgain(view: ReturnType<typeof render>, Page: PageOf) {
+  const tree = await Page({ searchParams: asked() });
+  await act(async () => view.rerender(framed(tree)));
   await settle();
 }
 

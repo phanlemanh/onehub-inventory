@@ -10,9 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { formatMoneyPrecise } from "@/lib/format";
+import type { Listing } from "@/generated/ontology";
 import { defaultFeeSchedule } from "@/modules/company-config";
 import { OWNER_COPY } from "@/modules/contacts/ui/owner-copy";
-import { SessionRoles } from "@/modules/identity/ui";
 import type { SaveOutcome, SaveRequest } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
@@ -21,6 +21,7 @@ import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { enterCallMode, leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { CallResultPanel } from "@/modules/listings/ui/record-parts/call-result";
+import { geoHref } from "@/modules/listings/ui/geo-tree";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
 import { RECORD_CALL_MODE } from "@/modules/listings/ui/record-parts/order";
 
@@ -34,6 +35,7 @@ const site = vi.hoisted(() => ({
   push: (_: string) => {},
   views: null as null | [],
   view: null as unknown,
+  unreadable: false,
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: (to: string) => site.push(to), refresh, replace: () => {} }),
@@ -55,7 +57,8 @@ vi.mock("../../src/modules/company-config/server", () => ({
 vi.mock("../../src/app/(app)/inventory-source", async () => {
   const { DATA } = await import("../support/inventory-page");
   return {
-    inventorySource: async () => ({ kind: "ready", data: DATA, live: true }),
+    inventorySource: async () =>
+      site.unreadable ? { kind: "unreadable" } : { kind: "ready", data: DATA, live: true },
     standInRole: () => null,
   };
 });
@@ -66,7 +69,10 @@ vi.mock("../../src/modules/identity/server", () => ({
 }));
 vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
-beforeEach(() => P.pageBrowser());
+beforeEach(() => {
+  P.pageBrowser();
+  refresh.mockImplementation(P.refreshPage);
+});
 afterEach(() => {
   cleanup();
   // The call mode is kept outside React, for the life of the page.
@@ -82,7 +88,8 @@ afterEach(() => void (P.DATA.current = AS_READ));
 const TYPED = "[Tên] vừa gõ";
 const open = (query?: string) => P.openPage(Page as never, query);
 const DISCARD = FRAME_COPY.discard.title;
-const title = () => P.questions()[0]?.querySelector('[data-slot="dialog-title"]')?.textContent;
+const title = (of: Element | undefined = P.questions()[0]) =>
+  of?.querySelector('[data-slot="dialog-title"]')?.textContent;
 
 /** What opens over the record, or turns its body to something else: the press, and what stands there after. */
 const OVER: Record<
@@ -528,9 +535,7 @@ describe("a new view · its save answers", () => {
         await P.settle();
         if (pushed.length === 0) return;
         const tree = await Page({ searchParams: Promise.resolve({ view: "v9" }) });
-        await act(async () =>
-          page.rerender(<SessionRoles roles={P.ROLES}>{tree as never}</SessionRoles>),
-        );
+        await act(async () => page.rerender(P.framed(tree as never)));
         await P.settle();
         await P.frame();
       },
@@ -550,7 +555,7 @@ describe("a new view · its save answers", () => {
     );
     expect(view.pushed).toEqual([]);
     expect(String(vi.mocked(toast).mock.calls[0]?.[0])).toContain("Góc mới");
-    expect(refresh, "the list of views does not have it").toHaveBeenCalled();
+    expect(P.reads(), "the list of views does not have it").toBeGreaterThan(0);
   });
   it("saved beside a unit that is typed in: asks before the page goes to the new view", async () => {
     const view = await start(typeInUnit);
@@ -567,44 +572,223 @@ describe("a new view · its save answers", () => {
     await P.drop();
     expect(view.pushed).toHaveLength(1);
   });
-  it("the open view removed beside a unit that is typed in: asks before the page leaves it", async () => {
-    const own = { id: "v1", screen: "inventory", name: "Góc cũ", view: { filters: [] } };
-    Object.assign(site, { views: [own], view: own });
-    const pushed: string[] = [];
-    site.push = (to) => void pushed.push(to);
-    await open("view=v1");
-    await typeInUnit();
-    const before = fetch;
-    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
-      String(url).includes("saved-views")
-        ? Promise.resolve(new Response(null, { status: 204 }))
-        : before(url, init),
-    );
-    await P.press(P.slot("views-button"), "the views");
-    await P.press(P.slot("views-item")!.querySelector('button[aria-haspopup="menu"]'), "«…»");
-    await P.press([...document.querySelectorAll('[role="menuitem"]')].at(-1), "«Xoá»");
-    const sure = document.querySelector(
-      '[role="alertdialog"], [role="dialog"][data-slot*="confirm"]',
-    );
-    await P.press(
-      [...sure!.querySelectorAll("button")].find((el) => el.textContent === P.word("RemoveView")),
-      "sure",
-    );
-    await P.settle();
-    expect(pushed, "the page left, and the words with it").toEqual([]);
-    expect(
+  describe("the open view removed beside a unit that is typed in, the page read again without it", () => {
+    /** The view is open, a unit is typed in, the view is removed; the page is read again as often as it was asked to. */
+    const removeOpenView = async () => {
+      const own = {
+        id: "v1",
+        screen: "inventory",
+        name: "Góc cũ",
+        view: {
+          filters: { "Listing.standardStatus": ["Active"] },
+          sort: [],
+          grouped: false,
+          hidden: [],
+        },
+      };
+      Object.assign(site, { views: [own], view: own });
+      const pushed: string[] = [];
+      site.push = (to) => {
+        pushed.push(to);
+        window.history.pushState(null, "", to);
+      };
+      const page = await open("view=v1");
+      expect(document.querySelector('[data-slot="page-header"] h1')?.textContent).toBe("Góc cũ");
+      await typeInUnit();
+      const before = fetch;
+      vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+        if (!String(url).includes("saved-views")) return before(url, init);
+        Object.assign(site, { views: [], view: null });
+        return Promise.resolve(new Response(null, { status: 204 }));
+      });
+      await P.press(P.slot("views-button"), "the views");
+      await P.press(P.slot("views-item")!.querySelector('button[aria-haspopup="menu"]'), "«…»");
+      await P.press([...document.querySelectorAll('[role="menuitem"]')].at(-1), "«Xoá»");
+      const sure = document.querySelector(
+        '[role="alertdialog"], [role="dialog"][data-slot*="confirm"]',
+      );
+      await P.press(
+        [...sure!.querySelectorAll("button")].find((el) => el.textContent === P.word("RemoveView")),
+        "sure",
+      );
+      await P.frame();
+      expect(P.reads(), "the page was not read again").toBeGreaterThan(0);
+      return { page, pushed };
+    };
+    const asks = () =>
       P.questions()
-        .map((q) => q.textContent)
-        .join(),
-    ).toContain(DISCARD);
-    await P.stay();
-    expect(typed()).toBe(true);
+        .map((q) => title(q))
+        .includes(DISCARD);
+    it("asks before the page leaves it, and the question stands", async () => {
+      const { pushed } = await removeOpenView();
+      expect(pushed, "the page left, and the words with it").toEqual([]);
+      expect(asks(), "the question went by itself").toBe(true);
+      expect(typed(), "the words went before anyone answered").toBe(true);
+    });
+    it("«Ở lại»: the words stay, also when the page is read again for something else", async () => {
+      const { page, pushed } = await removeOpenView();
+      await P.stay();
+      expect(typed()).toBe(true);
+      await P.readAgain(page, Page as never);
+      await P.frame();
+      expect(typed(), "read again, the words went").toBe(true);
+      const note = P.slot("saved-view-missing")!.textContent;
+      expect(note).toContain("này không còn");
+      expect(note, "the grid keeps the view's arrangement, not every unit").not.toContain("mọi");
+      expect(P.address().get("view"), "the address was written over").toBe("v1");
+      expect(P.address().get("record")).toBe(P.HERE);
+      expect(pushed).toEqual([]);
+    });
+    it("«Bỏ thay đổi»: the list of every unit, the view gone from the views", async () => {
+      const { page, pushed } = await removeOpenView();
+      await P.drop();
+      expect(pushed).toEqual(["/inventory"]);
+      await P.readAgain(page, Page as never);
+      expect(typed()).toBe(false);
+      expect(P.slot("saved-view-missing")!.textContent).toBe("");
+      await P.press(P.slot("views-button"), "the views");
+      expect(P.slot("views-item"), "the removed view is still offered").toBeNull();
+    });
   });
   it("still open: the page goes to the new view", async () => {
     const view = await start();
     await view.answer();
     expect(view.pushed).toHaveLength(1);
     expect(view.pushed[0]).toContain("v9");
+  });
+});
+
+describe("the grid's own filters · the page read again for the address they wrote", () => {
+  afterEach(() => void Object.assign(site, { push: () => {}, unreadable: false }));
+  const typed = () => boxes(document).some((el) => el.value === "123");
+  const lit = () => P.slot("status-menu")!.dataset.lit;
+  const shown = () =>
+    [...document.querySelectorAll<HTMLElement>("[data-record-open]")].map(
+      (el) => el.dataset.recordOpen,
+    );
+  /** Picks a status on the grid: its place in the list, 0 for every status, 2 for the one all three units have. */
+  const pickStatus = async (at: 0 | 2) => {
+    await P.press(P.slot("status-menu"), "the statuses");
+    await P.press(document.querySelectorAll('[role="menuitemradio"]')[at], "a status");
+    await P.frame();
+  };
+  const typeInUnit = async () => {
+    await P.press(document.querySelector(`[data-record-open="${P.HERE}"]`), "a unit");
+    await P.press(P.slot("record-edit"), "«Sửa»");
+    await P.typeIn(
+      boxes(P.slot("record-panel")).find((el) => !el.readOnly)!,
+      "123",
+    );
+    expect(typed()).toBe(true);
+  };
+  /** What the server draws for `query`, and the page taking it: an answer may come after the address moved on. */
+  const drawn = (query: string) =>
+    Page({ searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(query))) });
+  const take = async (page: Awaited<ReturnType<typeof open>>, tree: unknown) => {
+    await act(async () => page.rerender(P.framed(tree as never)));
+    await P.settle();
+    await P.frame();
+  };
+  /** The person goes to another address: ⌘K, an entry of the second column, the browser's Back. */
+  const goTo = async (page: Awaited<ReturnType<typeof open>>, query: string) => {
+    window.history.pushState(null, "", `/inventory${query ? `?${query}` : ""}`);
+    await take(page, await drawn(query));
+  };
+  const project = () => P.DATA.current.find((l) => l.id === P.HERE)!.subdivisionName!;
+
+  const PICKS = {
+    "a status": { pick: () => pickStatus(2), word: "status" },
+    "a place": { pick: () => P.pickEntry(geoHref(project())), word: "place" },
+  };
+  for (const [what, { pick, word }] of Object.entries(PICKS)) {
+    it(`${what} picked, a unit typed in: the words, the filter and the place in the list stay`, async () => {
+      const page = await open("");
+      await pick();
+      const wrote = P.address().get(word);
+      expect(wrote, "the grid did not write its filter").toBeTruthy();
+      await typeInUnit();
+      const [region, rows, light] = [P.slot("data-region"), shown(), lit()];
+      await P.readAgain(page, Page as never);
+      await P.frame();
+      expect(typed(), "read again, the words went").toBe(true);
+      expect(P.slot("data-region") === region, "the list was drawn anew, back at its top").toBe(
+        true,
+      );
+      expect([shown(), lit()]).toEqual([rows, light]);
+      expect(P.address().get(word)).toBe(wrote);
+    });
+  }
+  const LAST = {
+    "every status": { pick: () => pickStatus(0), lit: "all" },
+    "a place too": { pick: () => P.pickEntry(geoHref(project())), lit: "Active" },
+  };
+  for (const [what, last] of Object.entries(LAST))
+    it(`${what} picked last, the answer for the filter before it come late: the words and the last filter stay`, async () => {
+      const page = await open("");
+      await pickStatus(2);
+      const late = await drawn(window.location.search);
+      await last.pick();
+      const wrote = window.location.search;
+      await typeInUnit();
+      await take(page, late);
+      expect(typed(), "read again, the words went").toBe(true);
+      await P.readAgain(page, Page as never);
+      expect(typed(), "read again, the words went").toBe(true);
+      expect(lit()).toBe(last.lit);
+      for (const [word, value] of new URLSearchParams(wrote))
+        expect(P.address().get(word)).toBe(value);
+    });
+  it("a unit more and a unit less in what is read: the list shows them, the words stay", async () => {
+    const page = await open("");
+    await pickStatus(2);
+    await typeInUnit();
+    const [first, here] = P.DATA.current as [Listing, Listing];
+    P.DATA.current = [here, { ...first, id: "new-one", unitNumber: "ZZ-1" }];
+    await P.readAgain(page, Page as never);
+    await P.frame();
+    expect(shown().sort()).toEqual([P.HERE, "new-one"].sort());
+    expect(typed(), "read again, the words went").toBe(true);
+  });
+  for (const read of [false, true]) {
+    const since = read ? ", the page read again since" : "";
+    it(`a status picked${since}, then the person goes elsewhere: the grid opens as that address says`, async () => {
+      const page = await open("");
+      await pickStatus(2);
+      if (read) await P.readAgain(page, Page as never);
+      const region = P.slot("data-region");
+      await goTo(page, "building=khong-co");
+      expect(P.slot("data-region") === region, "still the list of before").toBe(false);
+      expect(lit()).toBe("all");
+      expect(shown()).toEqual([]);
+      await goTo(page, "status=Active");
+      expect(lit()).toBe("Active");
+      expect(shown()).toHaveLength(3);
+    });
+  }
+  it("a status picked, the page read again, then Back to the address before: no status any more", async () => {
+    const page = await open("");
+    await pickStatus(2);
+    await P.readAgain(page, Page as never);
+    await goTo(page, "");
+    expect(lit()).toBe("all");
+  });
+  it("opened at a place on a read that failed: the first read that works shows that place", async () => {
+    const query = geoHref(project()).split("?")[1];
+    const [first, ...rest] = P.DATA.current as [Listing, ...Listing[]];
+    P.DATA.current = [{ ...first, subdivisionName: "Dự án khác" }, ...rest];
+    site.unreadable = true;
+    const page = await open(query);
+    site.unreadable = false;
+    await P.readAgain(page, Page as never);
+    expect(shown().sort()).toEqual(rest.map((l) => l.id).sort());
+  });
+  it("opened with a status, another picked and read, then a link to the first: the first one again", async () => {
+    const page = await open("status=Active");
+    await pickStatus(0);
+    await P.readAgain(page, Page as never);
+    expect(lit()).toBe("all");
+    await goTo(page, "status=Active");
+    expect(lit()).toBe("Active");
   });
 });
 
