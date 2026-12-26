@@ -173,6 +173,17 @@ describe("the second press of the one that opened the conversation", () => {
     await point(1);
     expect(onSend).toHaveBeenCalledExactlyOnceWith("Dạ còn ạ");
   });
+  it("nothing can be sent, and a note is written: it is kept at once", async () => {
+    show(true);
+    toNote();
+    write("ghi chú");
+    await pass(FRAME_MS);
+    const keep = screen.getByRole("button", { name: INBOX_COPY.saveNote });
+    fireEvent.pointerDown(keep);
+    fireEvent.click(keep, { detail: 1 });
+    await settle();
+    expect(onNote, "the press on the note is lost").toHaveBeenCalledExactlyOnceWith("ghi chú");
+  });
   it("words written now go at once", async () => {
     show();
     write("Dạ còn ạ");
