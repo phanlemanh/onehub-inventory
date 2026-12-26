@@ -74,6 +74,16 @@ export const BREAKS = {
     says: "nhom-toan-chu: cột còn đi",
     edits: [[RULE, ALONE, ""]],
   },
+  "dt-la-toa-nha": {
+    of: "E3",
+    says: "nhan-so-may: ĐT38.25.0012 đi nguyên",
+    edits: [[RULE, "(?!(?:${PHONE_WORDS})[-.]?[0-9])", ""]],
+  },
+  "bo-chu-l": {
+    of: "E6",
+    says: "chu-l: 3825l0012 còn nguyên",
+    edits: [[RULE, '"IiＩｉlｌ"', '"IiＩｉ"']],
+  },
   "nhom-chu-cat-ten-cot": {
     of: "E6",
     says: "nhom-toan-chu: 38 25 OO 12 còn nguyên",

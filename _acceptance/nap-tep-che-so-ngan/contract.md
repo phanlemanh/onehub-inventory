@@ -39,7 +39,7 @@ Luật chạm: không luật nào đổi. SP-1 và SP-3 giữ nguyên.
 
 ## Dạng được đi
 
-Đếm chữ số của cả ô, coi mỗi chuỗi liền gồm chữ số và chữ O, I, hoa hay thường, là số (O là 0, I là 1), không đếm số 2 của «m2». Ô dưới 7 chữ số: theo luật hôm nay.
+Đếm chữ số của cả ô, coi mỗi chuỗi liền gồm chữ số và chữ O, I, hoa hay thường, cùng chữ l thường, là số (O là 0; I và l là 1), kể cả một nhóm chỉ toàn các chữ ấy đứng riêng («38 25 OO 12»), không đếm số 2 của «m2». Ô dưới 7 chữ số: theo luật hôm nay.
 Ô có từ 7 chữ số mà không thuộc dạng nào dưới đây thì bị che, tức gửi «[chữ]».
 
 | Dạng | Ví dụ đi nguyên | Ví dụ bị che |
@@ -48,7 +48,7 @@ Luật chạm: không luật nào đổi. SP-1 và SP-3 giữ nguyên.
 | D2. Hai năm liền nhau | «2025-2026» | «3825-0012», «1500-2000» |
 | D3. Một số kèm đơn vị tiền, có thể đứng sau từ chỉ giá | «22.000.000 đ», «USD 1,250,000», «Giá chào 22.000.000 đ» | «DT 38250012», «38250012 m2» |
 | D4. Nhiều số, số nào cũng có đơn vị và dưới 7 chữ số | «120,5 m2 4,65 tỷ», «100.000 m2» | «3825 0012» |
-| D5. Mã căn: một hay hai chữ cái đầu không phải O, I, rồi các nhóm tối đa hai chữ số, nhóm cuối tối đa bốn, tách bằng dấu | «S1.01-0905», «SA5-12.08», «SH-S2.05-1208» | «B1234567», «O243825OO12», «1.12.0905», «S101-1205» |
+| D5. Mã căn: một hay hai chữ cái đầu không phải O, I, và không phải nhãn số máy ĐT, DT, DĐ, LH đứng ngay trước con số, rồi các nhóm tối đa hai chữ số, nhóm cuối tối đa bốn, tách bằng dấu | «S1.01-0905», «SA5-12.08», «SH-S2.05-1208» | «B1234567», «O243825OO12», «1.12.0905», «S101-1205», «S1.010501», «ĐT38.25.0012», «LH38-25-0012» |
 | D6. Giá tròn nghìn theo AC-4 | «22000000», «25.000.000» | «3825 0000», «0825000» |
 
 Đi theo dạng không có nghĩa là nới: ô nào hôm nay đã bị che thì vẫn bị che (AC-7).
@@ -58,7 +58,7 @@ Luật chạm: không luật nào đổi. SP-1 và SP-3 giữ nguyên.
 - AC-1: Given một cột được hỏi, When máy chủ dựng lời gọi, Then ô có từ 7 chữ số chỉ đi nguyên khi thuộc một trong sáu dạng trên; mọi ô khác bị che. Gồm số cố định, số 1800 và 1900,
   số tài khoản, số hộ chiếu, viết liền hay tách bằng dấu bất kỳ, và số đứng sau từ chỉ trường («DT 38250012»).
 - AC-2: Given ô viết như ngày, When dựng lời gọi, Then chỉ ngày theo D1 và hai năm liền nhau theo D2 đi nguyên.
-- AC-3: Given ô viết như mã, When dựng lời gọi, Then chỉ mã căn theo D5 đi nguyên; số máy gõ chữ O, I thay 0, 1 bị che, kể cả khi hai chữ đứng liền nhau («38250OO»).
+- AC-3: Given ô viết như mã, When dựng lời gọi, Then chỉ mã căn theo D5 đi nguyên; số máy gõ chữ O, I thay 0, 1 bị che, kể cả khi hai chữ đứng liền nhau («38250OO») hay thành nhóm riêng («OO-382512»); số đứng ngay sau ĐT, DT, DĐ, LH cũng bị che (chủ kho chọn ngày 2026-12-26).
 - AC-4: Given ô chỉ gồm một số không bắt đầu bằng 0, viết liền hay chia nhóm ba chữ số bằng dấu chấm, phẩy hoặc cách, không đơn vị, When MỌI ô có từ 7 chữ số trong cột, kể cả ô đã che, đều viết như thế,
   đều tận cùng bằng 000, và có ít nhất ba giá trị khác nhau, Then các ô ấy đi nguyên như hôm nay. Ô đã thuộc D1 đến D5 được xét riêng theo dạng của nó, không tính vào điều kiện của cột: một ô
   «22.000.000 đ» hay một ô ngày không làm mất các giá còn lại.
@@ -91,8 +91,9 @@ màn nào. Người nạp tệp thấy cùng các bước như hôm nay, ở m�
 1. Cột có từ ba số máy viết liền khác nhau, số nào cũng tận cùng bằng 000, và không có số máy nào khác; hoặc một số như thế lẫn trong cột giá tròn nghìn: vẫn đi nguyên. Ở Hỏi-1.
 2. Số máy hay số tài khoản có đơn vị tiền ngay trước hay ngay sau («38250012 VND», «VND 38250012»).
 3. Số trùng đúng dạng ngày hay hai năm liền nhau («1900-12-12», «20.10.2012», «2025-2026»).
-4. Số có một hai chữ cái dính trước và tách đúng dạng mã căn («T38.25.0012»).
-5. Chữ khác O, I thay chữ số («3B25S012»), số viết bằng chữ, và một số máy tách ra hai ô hay tách bằng đơn vị («3825k 0012k»).
+4. Số có một hai chữ cái dính trước và tách đúng dạng mã căn («T38.25.0012»), trừ ĐT, DT, DĐ, LH.
+5. Chữ khác O, I, l thay chữ số («3B25S012»), số viết bằng chữ, và một số máy tách ra hai ô hay tách bằng đơn vị («3825k 0012k»).
+6. Ở tên cột, số tài khoản hay giấy tờ đủ cả ba điều: mở đầu bằng 1, các chữ số 1 đầu gõ thành nhóm chữ I (hay l) đứng riêng, và phần sau tối đa sáu chữ số («STK I 382501»). Nhóm ấy không được đếm vì «Quý I, II 2026» là quý. Số điện thoại: không cách viết nào lọt trong 763.596 cách đã thử. Chủ kho nhận ngày 2026-12-26.
 
 Che thêm mà có ích cho Claude: khoảng số không đơn vị («1500-2000», cùng hình với «3825-0012»), mã căn không có chữ cái đầu («1.12.0905»)
 hay có nhóm ba chữ số («S101-1205»), và tên cột có số đứng ngay trước tháng («Giá T1 10/2026»). Một cột giá tròn nghìn

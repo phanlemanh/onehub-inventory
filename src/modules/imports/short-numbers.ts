@@ -15,7 +15,7 @@ const SHAPE_LENGTH = 60;
 
 // Letters people type for digits: «O9I2345678», «38 25 OO 12».
 const LETTERS_FOR_0 = "OoＯｏ";
-const LETTERS_FOR_1 = "IiＩｉ";
+const LETTERS_FOR_1 = "IiＩｉlｌ";
 const DIGIT_LIKE = `0-9${LETTERS_FOR_0}${LETTERS_FOR_1}`;
 const DIGIT_LIKE_RUN = new RegExp(`[${DIGIT_LIKE}]+`, "gu");
 const asDigits = (run: string) =>
@@ -25,7 +25,7 @@ const asDigits = (run: string) =>
 const isLetter = (sign: string | undefined) => sign !== undefined && /[\p{L}\p{M}]/u.test(sign);
 
 /**
- * The digits of a text. O and I are read as 0 and 1 in a run that holds a digit, and in a run that stands alone between
+ * The digits of a text. O is read as 0, I and l as 1, in a run that holds a digit, and in a run that stands alone between
  * signs («38 25 OO 12»), never inside a word; the 2 of «m2» is no digit.
  */
 export function digitsOf(text: string): string {
@@ -85,10 +85,12 @@ function isSmallMeasures(text: string): boolean {
   return at > 0;
 }
 
-// One or two letters, none an O or an I, then groups of at most two digits, the last of at most four (D5).
+// One or two letters, none an O or an I, then groups of at most two digits, the last of at most four (D5). The four short
+// words a phone is written behind are no building: «ĐT38.25.0012».
+const PHONE_WORDS = "ĐT|DT|DĐ|LH";
 const GROUP = "[A-ZĐ]{0,2}[0-9]{1,2}[A-ZĐ]{0,2}";
 const UNIT_CODE = new RegExp(
-  `^[A-HJ-NP-ZĐ]{1,2}[-.]?${GROUP}(?:[-./]${GROUP})*[-./][A-ZĐ]{0,2}[0-9]{2,4}[A-ZĐ]{0,2}$`,
+  `^(?!(?:${PHONE_WORDS})[-.]?[0-9])[A-HJ-NP-ZĐ]{1,2}[-.]?${GROUP}(?:[-./]${GROUP})*[-./][A-ZĐ]{0,2}[0-9]{2,4}[A-ZĐ]{0,2}$`,
   "u",
 );
 const isUnitCode = (text: string) => UNIT_CODE.test(text) && !/[OI][0-9]|[0-9][OI]/.test(text);
@@ -122,7 +124,7 @@ export function heldCells(cells: readonly string[]): ReadonlySet<string> {
 }
 
 // The groups of one number of a column name: anything but a letter or a digit may stand between them, as in redact.ts. The
-// 2 of «m2» starts none. A group of nothing but O and I («OO») stands alone between signs; one of I alone does not start
+// 2 of «m2» starts none. A group of nothing but such letters («OO») stands alone between signs; one of I or l alone does not start
 // a number, for «Quý I, II 2026» counts quarters.
 const LETTERS = `${LETTERS_FOR_0}${LETTERS_FOR_1}`;
 const WITH_A_DIGIT = `[${LETTERS}]*[0-9][${DIGIT_LIKE}]*`;

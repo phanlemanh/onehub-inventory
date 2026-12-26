@@ -223,6 +223,15 @@ describe("a cell on its own", () => {
     expect([...(await goingOut(cells))], "nhom-toan-chu: ô đi nguyên").toEqual([]);
   });
 
+  it("E3 · nhan-so-may: a number right behind the short for «phone» or «contact» is no unit code", async () => {
+    const bodies = ["38.25.0012", "38-25-0012", "38/25/0012", "3.82.50.012", "38.25.0012A"];
+    for (const word of ["ĐT", "DT", "DĐ", "LH"])
+      for (const cell of ["", "-", "."].flatMap((sign) => bodies.map((b) => word + sign + b)))
+        expect(await aloneOut(cell), `nhan-so-may: ${cell} đi nguyên`).toEqual([]);
+    for (const code of ["DA5-12.0812", "LA5-12.0812", "DT2-12.08", "LH1.05-12"])
+      expect(await aloneOut(code), `nhan-so-may: ${code} bị che`).toEqual([code]);
+  });
+
   it("E3 · ma-can: a unit code goes out, in the list and in the files", async () => {
     const codes = [
       ...["S1.01-0905", "S1.02.1205", "SH-S2.05-1208", "S12.05-1208", "A1.02.1205", "B2-10.0308"],
@@ -302,6 +311,7 @@ describe("a whole column", () => {
     "chu-thay-so": [...ROUND, "O9I2345678"],
     "nhom-toan-chu": [...ROUND, "38 25 OO 12"],
     "nhom-toan-chu-kem-chu": [...ROUND, "LH 38 25 OO I2"],
+    "chu-l": [...ROUND, "3825l0l2"],
     "nhom-bon-lan": [...ROUND, "3825 0000"],
     "nhom-bon": ["3825 0000", "3826 0000", "3827 0000"],
     "nhom-bon-gach": ["3825-0000", "3826-0000", "3827-0000"],
@@ -365,6 +375,13 @@ describe("a column name", () => {
       /[0-9]/.test(now.headerToSend(`Sđt ${n}`)),
     );
     expect(left, "nhom-toan-chu: tên cột còn chữ số").toEqual([]);
+  });
+
+  it("E6 · chu-l: the letter l typed for 1 is a digit of the number, not of a word", async () => {
+    for (const number of ["3825l0012", "38 25 ll 12", "O9l2345678", "l9OO l234", "3825ｌ0012"])
+      expect(await headerOf(`Sđt ${number}`), `chu-l: ${number} còn nguyên`).toBe("Sđt [STK]");
+    for (const typed of ["Tel 382501", "Sl 2025-2026", "Tổng lô 382501", "Vol 1 2026"])
+      expect(now.headerToSend(typed), `chu-l: ${typed} bị che`).toBe(typed);
   });
 
   it("E6 · so-la-ma: a Roman numeral before a number is no digit of it, nor the end of a word", () => {
