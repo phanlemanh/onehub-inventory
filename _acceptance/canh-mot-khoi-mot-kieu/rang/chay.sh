@@ -36,8 +36,9 @@ case "${1:-}" in
     # AC-11: the twelve rows of the owner's table, on the drawn pages; row 7 also on Postgres.
     have tests/db/du-an-cho-khop.db.test.ts
     vt "$T/saving.test.tsx" "$T/owner.test.tsx" "$T/undo.test.tsx" "$T/contacts.test.tsx" "$T/cells.test.tsx" "$T/page.test.tsx" \
+      "$T/free.test.ts" src/modules/contacts/ui/person-slots.test.tsx \
       src/components/candidate/late-answer.test.tsx tests/form-dialog.test.tsx
-    npx vitest run -c vitest.db.config.ts tests/db/du-an-cho-khop.db.test.ts -t "AC-5" --coverage.enabled=false --reporter=verbose
+    npx vitest run -c vitest.db.config.ts tests/db/du-an-cho-khop.db.test.ts -t "AC-5|NQ-B" --coverage.enabled=false --reporter=verbose
     ;;
   old)
     # The fourteen signed files of E12, then the count of what this row changed in the tests that were there before it.

@@ -185,11 +185,11 @@ Thêm ngày 26/12/2026. Đổi được một lựa chọn sau khi đã gửi th
 
 Cả ba có sẵn trên `main`, sửa luôn ở hàng này theo lời giám sát.
 
-**Năm hộp dưới đây trên `main` còn đổi được ô chọn hay nút chọn lúc đang lưu. Đã khoá ở hàng này (dòng 2 của câu 2):**
+**Bốn hộp dưới đây trên `main` còn đổi được ô chọn hay nút chọn lúc đang lưu. Đã khoá ở hàng này (dòng 2 của câu 2):**
 
 - `handover-dialog.tsx`, bàn giao khi một người rời sàn: ô chọn người nhận. Trước khi sửa, lưu xong thì căn về người chọn trước, không phải
   người đang hiện trên màn.
 - `fee-part.tsx`: các lựa chọn của từng khoản phí.
-- `member-dialogs.tsx`: ô đánh dấu vai của thành viên.
+- `member-dialogs.tsx`, chỉ hộp «Mời thành viên»: ô đánh dấu vai. Hộp «Đổi vai» **chưa khoá**: một hàng khác đang sửa hộp ấy.
 - `layer-dialogs.tsx`: ô chọn trong các hộp của Tuỳ chỉnh sàn.
 - `listing-cell-edit.tsx`: lý do ngừng hẳn ở hộp «Đổi trạng thái».

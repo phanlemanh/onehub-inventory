@@ -44,6 +44,16 @@ export interface TypedNames extends QuestionNames {
   reasons: readonly Reason[];
 }
 
+export interface FreeNames {
+  /** Dialogs that send what is filled in them, and the property that turns their question off. */
+  dialogs: TypedNames["dialogs"];
+  /** Properties of a control that hand over what a person typed or chose. */
+  changes: readonly string[];
+  /** Properties that hold a control still. */
+  locks: readonly string[];
+  reasons: readonly Reason[];
+}
+
 export interface OpenerNames extends QuestionNames {
   /** The file that owns the record's address. */
   home: string;
@@ -792,7 +802,7 @@ function inAskingDialog(
   tree: Tree,
   sites: Map<ts.Symbol, Tag[]>,
   tag: Tag,
-  d: TypedNames,
+  d: Pick<TypedNames, "dialogs">,
   deep = 0,
 ): boolean {
   let owner: ts.Node | undefined;
@@ -832,7 +842,7 @@ function turnsOff(tree: Tree, from: ts.Expression, off: string): boolean {
   });
 }
 
-function asks(tree: Tree, tag: Tag, d: TypedNames, deep = 0): boolean {
+function asks(tree: Tree, tag: Tag, d: Pick<TypedNames, "dialogs">, deep = 0): boolean {
   const dialog = d.dialogs.find((x) => x.tag === tagName(tree, tag));
   if (dialog) {
     const own = attr(tag, dialog.off);
@@ -1047,6 +1057,40 @@ export function checkTyped(tree: Tree, d: TypedNames): Report {
               p.state && p.root.name === root && !p.presence && way.every((w, i) => p.way[i] === w),
           );
     if (!known) problems.push(`holder forgot the value: ${h.holder} ${h.text}`);
+  }
+  for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
+  return { counts, listed, problems };
+}
+
+/** Every control of a dialog that sends: one that nothing holds still can be changed after what it said was sent. */
+export function checkFree(tree: Tree, d: FreeNames): Report {
+  const sites = sitesIn(tree);
+  const problems: string[] = [];
+  const listed: string[] = [];
+  const counts = { controls: 0, held: 0, exempt: 0 };
+  const unused = [...d.reasons];
+  for (const [file, source] of tree.files) {
+    if (!file.endsWith(".tsx")) continue;
+    tagsAndCallsIn(source).forEach((n) => {
+      if (!isTag(n)) return;
+      const change = d.changes.find((name) => attr(n, name) !== undefined);
+      if (!change || !inAskingDialog(tree, sites, n, d)) return;
+      counts.controls += 1;
+      const locks = d.locks.map((name) => attr(n, name)).filter((v) => v !== undefined);
+      if (locks.some((v) => v === true || !saysNo(tree, v))) {
+        counts.held += 1;
+        return;
+      }
+      const given = attr(n, "value") ?? attr(n, "checked");
+      const what = `${tagName(tree, n)} ${given && given !== true ? textOf(given) : change}`;
+      const at = unused.findIndex((r) => r.file === file && r.what === what);
+      if (at < 0) {
+        problems.push(`control free while its dialog sends: ${file} ${what}`);
+        return;
+      }
+      counts.exempt += 1;
+      listed.push(`${file} ${what}: ${unused.splice(at, 1)[0]!.why}`);
+    });
   }
   for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
   return { counts, listed, problems };

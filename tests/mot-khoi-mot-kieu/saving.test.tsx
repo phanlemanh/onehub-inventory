@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HandoverDialog } from "@/app/(app)/settings/handover/handover-dialog";
 import type { HandoverLabels, Recipient } from "@/app/(app)/settings/handover/handover-screen";
-import { InviteDialog, RolesDialog } from "@/app/(app)/settings/members/member-dialogs";
+import { InviteDialog } from "@/app/(app)/settings/members/member-dialogs";
 import type { Member, MembersLabels } from "@/app/(app)/settings/members/members-screen";
 import type { GridRow } from "@/components/candidate/data-region";
 import type { WriteOutcome } from "@/components/candidate/use-change";
@@ -352,16 +352,6 @@ const PLACES: Place[] = [
       await P.press(screen.getByRole("checkbox", { name: MEMBERS.roles.ListAgent }));
     },
     takes: 6,
-    failed: down,
-  },
-  {
-    name: "a member's roles",
-    draw: async () => {
-      render(<RolesDialog member={MEMBER} labels={MEMBERS} onSaved={vi.fn()} />);
-      await P.press(button(/./));
-    },
-    fill: () => P.press(screen.getByRole("checkbox", { name: MEMBERS.roles.TeamLead })),
-    takes: 4,
     failed: down,
   },
   {
@@ -850,26 +840,6 @@ describe("a box that renames, opened again while its save is on the way", () => 
       expect(field(at.field)?.value).toBe(old);
     });
   }
-
-  it("a member's roles: the second box starts from the roles just sent", async () => {
-    render(<RolesDialog member={MEMBER} labels={MEMBERS} onSaved={vi.fn()} />);
-    const lead = () => screen.getByRole("checkbox", { name: MEMBERS.roles.TeamLead });
-    await P.press(button(/./));
-    await P.press(lead());
-    await submit();
-    await cancel();
-    await P.press(button(/./));
-    expect(lead().getAttribute("aria-checked"), "the old roles stood over those just sent").toBe(
-      "true",
-    );
-    await P.press(screen.getByRole("checkbox", { name: MEMBERS.roles.BuyerAgent }));
-    await submit();
-    expect(asked).toHaveLength(1);
-    await give(ok({}));
-    expect(JSON.parse(asked[1]!.body)).toEqual({ roles: ["ListAgent", "BuyerAgent", "TeamLead"] });
-    await give(ok({}));
-    expect(box()).toBeNull();
-  });
 });
 
 describe("a handover left while it is sent", () => {
