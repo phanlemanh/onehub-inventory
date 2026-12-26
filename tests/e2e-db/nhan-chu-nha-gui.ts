@@ -171,7 +171,10 @@ scene("E4 · bấm mọi nút: mỗi lần nhiều nhất một người", 420_0
     await openAsk(page, of);
     const inside = (await drawer(page)
       .getByRole("button")
-      .evaluateAll((found) => found.map((one) => one.textContent?.trim()))) as string[];
+      // Nobody can press an inert button: the scroller's is one while the last words are in sight.
+      .evaluateAll((found) =>
+        found.filter((one) => !one.closest("[inert]")).map((one) => one.textContent?.trim()),
+      )) as string[];
     for (const name of inside.filter((one) => one && one !== "Đóng" && one !== "Ghi cuộc gọi")) {
       await openToday(page);
       await openAsk(page, of);

@@ -1,6 +1,7 @@
 // Words of the Today screen (row 14, hom-nay, spec §3.8, AC-9, AC-12). Concept words come from the label table through
 // `w`; the sentences here are the screen's own. The result line's two numbers come from the list's own rule
 // (`todayQueue`: held, due), never from a second count.
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS, type ConceptCode } from "@/generated/labels";
 // The plain door and not the one with components: a browser test reads these words outside Next.
 import { bodySentence, moment, NEXT_TASK, type AskMark } from "@/modules/messaging";
@@ -73,6 +74,9 @@ export const TODAY_COPY = {
     `Tin chưa đi: ${lower(w, "Unit")} ${unitCode} đã đổi chủ nhà.`,
   /** What became of a question whose mark is on no row any more. */
   notSent: (unitCode: string, w: Word) => `Tin hỏi về ${lower(w, "Unit")} ${unitCode} chưa đi.`,
+  /** The same, and the session ended meanwhile: why is not known, only what to do. */
+  signedOut: (unitCode: string, w: Word) =>
+    `Tin hỏi về ${lower(w, "Unit")} ${unitCode} chưa đi. ${FRAME_COPY.sessionExpired.title}. Bạn đăng nhập lại rồi gửi.`,
   unclear: (unitCode: string, w: Word) =>
     `Chưa rõ tin hỏi về ${lower(w, "Unit")} ${unitCode} đã đi chưa. Xem ${ZALO} của sàn trên điện thoại trước khi gửi lại.`,
   /** A card's second line on a phone: «reason · price». */

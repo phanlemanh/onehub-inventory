@@ -175,6 +175,23 @@ describe("tin dau tien", () => {
     expect(await press(s)).toBe("placed");
   });
 
+  it("an invitation whose answer was lost, asked for again as another press: refused, and still one invitation", async () => {
+    const { w, owner, conversation } = await make("moi_lai");
+    await look(w, "LA", owner, PHONE, saw("u1", "none"));
+    const again = async () =>
+      (await invite(w, "LA", conversation, { requestId: randomUUID() })).why;
+    const { taskId } = await invite(w, "LA", conversation);
+    expect(await again(), "a second invitation while the first one waits").toBe("asked");
+    await poll(w, { ...ABLE, claims: [taskId] });
+    expect(await again(), "a second invitation while the first one is on its way").toBe("asked");
+    await pass(w, 61);
+    await poll(w, ABLE);
+    expect(await task(w, taskId)).toMatchObject({ state: "unclear" });
+    expect(await again(), "a second invitation while nobody knows").toBe("look-first");
+    const placed = await rows(w, "select id from messaging_tasks where kind = 'ask-friend'");
+    expect(placed, "two invitations").toHaveLength(1);
+  });
+
   it.each(Object.entries(NOT_YET))("%s: refused, with nothing written", async (name, [go, why]) => {
     const s = await make(`chua_${Object.keys(NOT_YET).indexOf(name)}`);
     await go(s);

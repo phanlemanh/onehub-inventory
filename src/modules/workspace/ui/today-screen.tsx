@@ -303,8 +303,9 @@ export function TodayScreen({
     const text = !online ? C.needNetwork : none ? C.noPhone(w) : C.call;
     // The row's one button, outline as on the wide screen: a list of solid buttons breaks the one main button of a
     // screen (the rule «hai nut chinh» of tests/e2e/may-giu-nut.spec.ts; the family's slot one-button, trang-chu.md).
+    // A finger's 44 px spill past the button, so the row is no taller for them.
     return (
-      <TouchTarget phoneOnly>
+      <TouchTarget spill>
         <Button
           variant="outline"
           size="sm"
@@ -347,7 +348,7 @@ export function TodayScreen({
 
   const messageButton = (l: Listing, name: string) => (
     <PermittedAction action="sendMessage">
-      <TouchTarget phoneOnly>
+      <TouchTarget spill>
         <Button
           variant="outline"
           size="sm"

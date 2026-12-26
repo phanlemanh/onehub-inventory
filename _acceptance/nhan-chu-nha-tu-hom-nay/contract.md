@@ -86,7 +86,8 @@ luật. Mọi trường hợp khác vẫn bị cơ sở dữ liệu từ chối.
 - **AC-6 — Câu trả lời hiện ở chính việc ấy và trong Hộp thư.** (cross-layer) Given C mang dấu đã nhắn · When A trả lời; trả lời hai tin; gửi ảnh; C có hai chủ nhà, D hỏi A rồi hỏi
   người kia, và A trả lời; A đã trả lời rồi lần hỏi sau của D không đi được; A có hai căn D cùng đã hỏi; A nhắn một tin trước lúc D hỏi · Then trong 60 giây, không tải lại trang, C lên đầu
   khung với «Chủ nhà đã trả lời» và tin mới nhất trên một dòng; mở ngăn thấy đủ các tin, và Hộp thư có đúng những tin ấy; ảnh thành câu báo của Hộp thư; bất kỳ chủ nhà nào được hỏi trong lượt mà trả
-  lời thì dòng là đã trả lời kèm tên người ấy, và lần hỏi sau bị lỗi không che mất; hai căn cùng hỏi thì cả hai hiện câu trả lời và ngăn nói Zalo không cho biết tin ấy về căn nào; tin có trước lúc hỏi
+  lời thì dòng là đã trả lời kèm tên người ấy, và lần hỏi sau bị lỗi không che mất, miễn là người ấy còn là chủ của căn: không còn là chủ
+  thì Hôm nay không ghi tên nữa, tin vẫn nằm trong Hộp thư; hai căn cùng hỏi thì cả hai hiện câu trả lời và ngăn nói Zalo không cho biết tin ấy về căn nào; tin có trước lúc hỏi
   không tính là trả lời. Câu trả lời không tự ghi giá, trạng thái hay lần xác nhận nào.
 - **AC-7 — Không đi thì nói rõ ở chính việc ấy.** (cross-layer) Given D vừa bấm «Gửi» · When Zalo từ chối; Zalo của sàn đang mất kết nối; hết phiên; kết cục không rõ; máy của D mất mạng trước khi lần gửi
   tới máy chủ; mất mạng sau khi đã tới; D mất căn C trước khi tin đi; D bấm «Gửi lại» ở Hộp thư · Then ba ca đầu dòng ghi «Chưa đi», ca kế «Chưa rõ tin đã đi chưa», không ghi đã nhắn và không xếp xuống dưới; mở ngăn thấy

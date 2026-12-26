@@ -1,5 +1,7 @@
 // What is said with an owner stays inside (row ZL-5, E9, SP-4). The customer's own page is row 17 and is not there yet: what leaves for
 // a customer today is the link, the list of links and the text to copy, as in giao-du-lieu.ts.
+import { randomUUID } from "node:crypto";
+
 import { expect } from "@playwright/test";
 
 import { into, pagesOf, type Scenes } from "./giao-san";
@@ -88,7 +90,8 @@ scene(
   420_000,
   async (page, w, browser) => {
     const { D, G } = w;
-    const a = await ownerOf(w, "A", 1, "SA5 12.08");
+    // A name of this scene alone: the contacts of the scenes before stay in the database.
+    const a = await ownerOf(w, `Xoa-${randomUUID().slice(0, 8)}`, 1, "SA5 12.08");
     w.startService();
     await w.connect();
     await wroteBefore(w, a);
@@ -111,7 +114,9 @@ scene(
     const told = await (await page.request.get(ASKS)).text();
     for (const marker of [ASK, REPLY, a.name]) {
       expect(told).not.toContain(marker);
-      expect(await seenIn(w, marker), "erased person still in the inbox").not.toContain("database");
+      expect(await seenIn(w, marker), `erased person still in the inbox: ${marker}`).not.toContain(
+        "database",
+      );
     }
     expect((await page.request.get(`${ASKS}/${a.listing}`)).ok()).toBe(false);
   },

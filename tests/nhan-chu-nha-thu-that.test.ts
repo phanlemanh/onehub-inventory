@@ -58,6 +58,7 @@ const ON_THE_WAY = [
   "src/modules/messaging/ask-store.ts",
   "src/modules/messaging/ui/ask/use-ask.ts",
   "src/modules/workspace/ui/use-asks.ts",
+  "tests/e2e-db/nhan-chu-nha-san.ts",
 ];
 /** Files of the same folders that nothing the owner tried runs through. */
 const BESIDE_IT = [
@@ -86,7 +87,9 @@ describe("which change makes the trial old", () => {
     for (const file of [...ON_THE_WAY, ...BESIDE_IT]) appendFileSync(join(tree, file), "other\n");
     put("src/modules/messaging/new.ts");
     put("src/modules/messaging/new.test.ts");
-    expect(changedSince(commit, tree)).toEqual([...ON_THE_WAY, "src/modules/messaging/new.ts"]);
+    expect([...changedSince(commit, tree)].sort()).toEqual(
+      [...ON_THE_WAY, "src/modules/messaging/new.ts"].sort(),
+    );
   });
 
   it("the files named here and every path asked for are in this repository", () => {

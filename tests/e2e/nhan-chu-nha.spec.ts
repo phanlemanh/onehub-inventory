@@ -7,7 +7,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { dungYen } from "./dung-yen";
-import { ago, doors as inboxDoors, said, went } from "./hop-thu-du-lieu";
+import { ago, came, doors as inboxDoors, said, went } from "./hop-thu-du-lieu";
 import {
   askView,
   CLOSE,
@@ -154,7 +154,10 @@ const overflow = (page: Page) =>
     }
     return out;
   });
-/** Buttons too small for a finger, by what takes the press. The scroller's button at the last words is not shown and takes none. */
+/**
+ * Buttons too small for a finger, by what takes the press. A target that spills past its button has no size of its own, so
+ * a press at its upper and at its lower edge is tried. The scroller's button at the last words is not shown and takes none.
+ */
 const small = (where: Locator) =>
   where.getByRole("button").evaluateAll((els) =>
     els
@@ -165,12 +168,62 @@ const small = (where: Locator) =>
       )
       .map((el) => {
         const own = el.getBoundingClientRect();
-        const target = (el.closest('[data-slot="touch-target"]') ?? el).getBoundingClientRect();
-        const [w, h] = [Math.max(own.width, target.width), Math.max(own.height, target.height)];
+        const around = el.closest('[data-slot="touch-target"]') ?? el;
+        const target = around.getBoundingClientRect();
+        const w = Math.max(own.width, target.width);
+        let h = Math.max(own.height, target.height);
+        if (around.hasAttribute("data-spill")) {
+          el.scrollIntoView({ block: "center" });
+          const { x, y, width, height } = around.getBoundingClientRect();
+          const takes = (dy: number) =>
+            around.contains(document.elementFromPoint(x + width / 2, y + height / 2 + dy));
+          if (takes(-21.5) && takes(21.5)) h = Math.max(h, 44);
+        }
         return Math.min(w, h) < 43.5 ? `«${el.textContent}» ${Math.round(w)}×${Math.round(h)}` : "";
       })
       .filter(Boolean),
   );
+/**
+ * Places of a screen where the room for a finger around one button takes a press meant for another: two rooms that meet, and a
+ * button or a link whose upper or lower edge no longer answers for itself. A bar that stays while the page runs under it is left out.
+ */
+const crossed = (where: Locator) =>
+  where.evaluate((root) => {
+    const named = (el: Element) => `«${el.getAttribute("aria-label") ?? el.textContent}»`;
+    const stays = (el: Element | null): boolean =>
+      el !== null &&
+      (["sticky", "fixed"].includes(getComputedStyle(el).position) || stays(el.parentElement));
+    const seen = [...root.querySelectorAll<HTMLElement>("button, a")].filter(
+      (el) => el.checkVisibility() && !stays(el),
+    );
+    if (seen.length < 4) return ["too few buttons to compare"];
+    const rooms = seen.map((el) => {
+      const { left, right, top, bottom, height } = (
+        el.closest('[data-slot="touch-target"]') ?? el
+      ).getBoundingClientRect();
+      const more = el.closest("[data-spill]") ? Math.max(0, 44 - height) / 2 : 0;
+      return { left, right, top: top - more, bottom: bottom + more };
+    });
+    const out: string[] = [];
+    seen.forEach((one, i) =>
+      seen.slice(i + 1).forEach((two, n) => {
+        const [a, b] = [rooms[i]!, rooms[i + 1 + n]!];
+        const [across, down] = [
+          Math.min(a.right, b.right) - Math.max(a.left, b.left),
+          Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top),
+        ];
+        if (across > 0.5 && down > 0.5) out.push(`${named(one)} meets ${named(two)}`);
+      }),
+    );
+    for (const el of seen) {
+      el.scrollIntoView({ block: "center" });
+      const { x, width: w, top, bottom } = el.getBoundingClientRect();
+      for (const y of [top + 1, bottom - 1])
+        if (!el.contains(document.elementFromPoint(x + w / 2, y)))
+          out.push(`${named(el)} is covered`);
+    }
+    return out;
+  });
 const shot = async (page: Page, name: string, scheme: string) => {
   const shots = process.env["SHOTS_DIR"];
   if (shots) await chupAnh(page, { path: `${shots}/${name}-${width(page)}-${scheme}.png` });
@@ -197,10 +250,12 @@ for (const colorScheme of ["light", "dark"] as const) {
           row,
         ).toHaveText(says);
       expect(await overflow(page)).toEqual([]);
-      if (phone(page))
-        expect(await small(page.getByRole("main")), "Today: under 44 px").toEqual([]);
-      expect(await axe(page, "main")).toEqual([]);
       await shot(page, "today-asked", colorScheme);
+      if (phone(page)) {
+        expect(await small(page.getByRole("main")), "Today: under 44 px").toEqual([]);
+        expect(await crossed(page.getByRole("main")), "Today: one press, two buttons").toEqual([]);
+      }
+      expect(await axe(page, "main")).toEqual([]);
     });
     for (const [name, state] of Object.entries(DRAWER))
       await test.step(name, async () => {
@@ -236,6 +291,10 @@ for (const colorScheme of ["light", "dark"] as const) {
           const target = way.locator('xpath=ancestor-or-self::*[@data-slot="touch-target"][1]');
           expect((await target.boundingBox())!.height, row).toBeGreaterThanOrEqual(43.5);
         }
+        await expect(way, `${screen}: a button without its edge`).not.toHaveCSS(
+          "border-top-color",
+          "rgba(0, 0, 0, 0)",
+        );
         expect(await axe(page, '[data-slot="record-panel"]'), row).toEqual([]);
         await shot(page, `record-${screen}`, colorScheme);
       });
@@ -299,6 +358,53 @@ test("held back because the unit had gone to somebody else: whoever pressed is t
     timeout: 25_000,
   });
   expect(await overflow(page)).toEqual([]);
+});
+
+// design/states.md, «Chữ dài»: nothing leaves the screen, and what is cut on a row can be read whole.
+test("long names, long messages and an address without a space: all of it stays on the screen", async ({
+  page,
+}) => {
+  const unbroken = `https://example.test/${"a-khong-dau-cach".repeat(30)}`;
+  const names = ["A", "B"].map((one) => `[Tên] ${one} ${"rất là dài ".repeat(4).trim()}`);
+  const reply = `${LAST} ${"Chị nói thêm cho rõ. ".repeat(12)}${unbroken}`;
+  const marks: Record<string, object> = {};
+  const got = await openToday(page, "asked", {
+    "GET /asks": () => ({ zalo: "connected", reach: Object.keys(marks), marks }),
+    "GET /asks/*": askView({
+      owners: names.map((name, n) => ({ contactId: ["a", "b"][n]!, name })),
+      talk: { entries: [came(1, reply, 30), went(2, unbroken, 20, {})] },
+    }),
+  });
+  const id = (await page.locator("[data-listing]").first().getAttribute("data-listing"))!;
+  marks[id] = {
+    ...{ kind: "replied", at: ago(20), from: names[0] },
+    reply: { contactId: "a", seq: 1, wroteAt: ago(30), body: "text", text: reply },
+  };
+  // Back on the network, the page asks for its marks at once.
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  const row = page.locator(`[data-listing="${id}"]`);
+  const line = row.locator('[data-part="ask"]');
+  await expect(line).toContainText(LAST);
+  expect(got.some(({ door }) => door === "GET /asks")).toBe(true);
+  expect(await line.getAttribute("title"), "a line cut short cannot be read whole").toContain(
+    unbroken,
+  );
+  await dungYen(page);
+  expect(await overflow(page), "Today: a line runs off").toEqual([]);
+
+  await row.getByRole("button", { name: /^Nhắn · / }).click();
+  await expect(drawer(page)).toContainText(LAST);
+  await box(page).fill(`${reply}\n${reply}`);
+  await dungYen(page);
+  // The names of two owners stand side by side in a strip that moves sideways by itself.
+  const out = (await overflow(page)).filter(
+    (one) => !names.some((name) => one.includes(name.slice(0, 20))),
+  );
+  expect(out, "the drawer").toEqual([]);
+  await expect(button(drawer(page), SEND), "the button is pushed off").toBeInViewport({ ratio: 1 });
+  await expect(box(page)).toBeInViewport();
+  await drawer(page).getByRole("tab", { name: names[1]! }).click();
+  await shot(page, "drawer-long", "light");
 });
 
 /** Goes there by the keyboard, as somebody without a mouse does. */

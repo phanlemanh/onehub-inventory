@@ -11,7 +11,11 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const file = resolve(root, "_acceptance/nhan-chu-nha-tu-hom-nay/evidence/thu-that.jsonl");
-/** The way of a question from Today to the library and of the answer back, and the trial itself. Tests carry nothing of it. */
+/**
+ * The way of a question from Today to the library and of the answer back, and the trial itself with this row's own part of what it is
+ * laid on. Tests carry nothing of it. Later migrations and what the rows share (playwright.db.config.ts, hop-thu-san.ts, zalo-san.ts)
+ * are left out on purpose: whichever row changes the way of a message has a trial of its own.
+ */
 export const PATHS = [
   "src/app/(app)/page.tsx",
   "src/app/(app)/today",
@@ -23,6 +27,7 @@ export const PATHS = [
   ":(glob)db/migrations/07[2-9]_*.sql",
   ":(glob)_acceptance/nhan-chu-nha-tu-hom-nay/rang/*thu-that*",
   "_acceptance/nhan-chu-nha-tu-hom-nay/rang/playwright.config.ts",
+  "tests/e2e-db/nhan-chu-nha-san.ts",
   ":(exclude,glob)**/*.test.*",
   ":(exclude)services/zalo/test",
   ":(exclude)services/zalo/README.md",

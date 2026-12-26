@@ -228,7 +228,7 @@ it("a question to somebody who is no longer an owner of the unit leaves no mark 
   };
   deep.readContactBriefs.mockResolvedValue([A, FORMER]);
   asked = [question("c-f", 1)];
-  expect(await marks()).toEqual({});
+  expect(await marks(), "a former owner leaves a mark").toEqual({});
   asked = [question("c-a", 2), question("c-f", 3)];
   expect(await marks()).toEqual({ "l-1": { kind: "waiting", at: AT.toISOString() } });
 });

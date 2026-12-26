@@ -253,6 +253,23 @@ describe("opening it", () => {
     );
   });
 
+  it("while it is being read: a frame in the place of the messages, no box and no button that sends", async () => {
+    let read: (answer: Response) => void = () => {};
+    answers["GET /asks/l-001"] = () => new Promise<Response>((done) => (read = done));
+    show();
+    await open();
+    const waiting = () => drawer()!.querySelector('[data-slot="pane-waiting"]');
+    expect(waiting(), "nothing says that it is being read").not.toBeNull();
+    // Under a second nothing turns or blinks (design/states.md).
+    expect(waiting()!.className).toContain("onehub-reveal-after-1s");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
+    read(says(view())());
+    await pass(50);
+    expect(waiting()).toBeNull();
+    expect(box().value).toBe(PRICE);
+  });
+
   it("a failed reading offers to read again", async () => {
     answers["GET /asks/l-001"] = says({}, 500);
     show();
@@ -342,6 +359,27 @@ describe("one press, one message", () => {
     expect(presses.size, "second send for one press").toBe(1);
     expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
     expect(drawer()).toBeNull();
+  });
+
+  it("an answer that was lost, then the session ends: told to look first, and signed in again it is the same message", async () => {
+    answers["POST /asks/l-001"] = lostNet;
+    show();
+    await open();
+    await press("Gửi");
+    await pass(3_000);
+    answers["POST /asks/l-001"] = says({ error: "unauthenticated" }, 401);
+    await press("Gửi");
+    expect(drawer()?.textContent, "a loss was called a refusal").toContain(
+      "Đăng nhập lại xong, xem cuộc trò chuyện đã có chưa rồi hãy gửi.",
+    );
+    expect(box().value).toBe(PRICE);
+    expect(markOn("l-001")).toBe("Chưa rõ tin đã đi chưa");
+    // Signed in again in another tab: this page is the one that was there.
+    answers["POST /asks/l-001"] = says({ entry: out(), taskId: "t-1" });
+    await press("Gửi");
+    const presses = new Set(posts().map(({ body }) => body!.requestId));
+    expect(presses.size, "second send for one press").toBe(1);
+    expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
   });
 
   it("closed while nobody knows: no question, and the same words are the same message later", async () => {
@@ -442,6 +480,45 @@ describe("the unit went to somebody else", () => {
     ]);
   });
 
+  it.each([
+    ["may not be asked", 403, { error: "forbidden" }],
+    [
+      "finds no number of that owner any more",
+      409,
+      { error: "conflict", why: "no-number", owners: [A] },
+    ],
+  ])(
+    "no reason, and the unit's own door %s: nothing is said of the unit",
+    async (_name, status, body) => {
+      show();
+      await open();
+      await press("Gửi");
+      answers["GET /asks/l-001"] = says(body, status);
+      answers["GET /tasks/t-1"] = says({ state: "not-done" });
+      await pass(60_000);
+      expect(notifyResult.mock.calls, "told that the unit or its owner went").toEqual([
+        [{ message: "Tin hỏi về căn S1.01-0901 chưa đi." }],
+      ]);
+    },
+  );
+
+  it("no reason, and the session ended before the unit's own door was asked: told to sign in again", async () => {
+    show();
+    await open();
+    await press("Gửi");
+    answers["GET /asks/l-001"] = says({ error: "unauthenticated" }, 401);
+    answers["GET /tasks/t-1"] = says({ state: "not-done" });
+    await pass(60_000);
+    expect(notifyResult.mock.calls, "not told to sign in again").toEqual([
+      [
+        {
+          message:
+            "Tin hỏi về căn S1.01-0901 chưa đi. Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại rồi gửi.",
+        },
+      ],
+    ]);
+  });
+
   it("its owner left while the unit stayed: said as that, never that the unit went", async () => {
     show();
     await open();
@@ -489,7 +566,7 @@ describe("the unit went to somebody else", () => {
       ...{ kind: "replied", at: EARLIER, from: "[Tên] A" },
       reply: { contactId: "c-a", seq: 2, wroteAt: EARLIER, body: "text", text: "Vẫn giá cũ." },
     };
-    const askB = async (mark: object, end: object) => {
+    const askB = async (mark: object, end: object, hasLeft = false) => {
       answers["GET /asks/l-001"] = says(view({ owners: [A, B] }));
       answers["GET /asks/l-001?owner=c-b"] = says(
         view({ owners: [A, B], contactId: "c-b" }, { conversationId: "v-b" }),
@@ -502,6 +579,12 @@ describe("the unit went to somebody else", () => {
       expect(posts()[0]!.body!.contactId).toBe("c-b");
       answers["GET /asks"] = says({ ...ASKS, marks: { "l-001": mark } });
       answers["GET /tasks/t-1"] = says(end);
+      // The unit is still this person's with A on it: only asked about B does its door say so.
+      if (hasLeft)
+        answers["GET /asks/l-001?owner=c-b"] = says(
+          { error: "conflict", why: "not-owner", owners: [A] },
+          409,
+        );
       await pass(60_000);
     };
     const NOT_SENT = "Tin hỏi về căn S1.01-0901 chưa đi.";
@@ -519,6 +602,14 @@ describe("the unit went to somebody else", () => {
     ])("%s: said once, and the mark stays", async (_name, mark, end, message) => {
       await askB(mark, end);
       expect(notifyResult.mock.calls).toEqual([[{ message }]]);
+      expect(markOn("l-001")).not.toBeNull();
+    });
+
+    it("waiting, and B left with no reason given: asked about B, and said of the owner", async () => {
+      await askB(waiting, { state: "not-done" }, true);
+      expect(notifyResult.mock.calls, "asked about another owner").toEqual([
+        [{ message: CHANGED }],
+      ]);
       expect(markOn("l-001")).not.toBeNull();
     });
 

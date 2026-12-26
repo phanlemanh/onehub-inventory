@@ -52,19 +52,30 @@ scene("E1 · năm trạng thái Zalo, hai khung, hai khổ", 420_000, async (pag
   await dueToday(w, alone, "Hold");
   const all = [a.listing, b.listing, without, alone];
   await enterToday(page, w.D.email);
+  /**
+   * Today, with every button in its last words. A phone asks for each unit whether anybody has a number, and changes the
+   * button of the one nobody owns once it knows.
+   */
+  const settled = async (at: { width: number }) => {
+    await openToday(page);
+    if (at.width < 768)
+      await expect(
+        rowOn(page, { listing: alone }).getByRole("button", { name: /^Chưa có số chủ nhà · / }),
+      ).toBeVisible();
+  };
 
   for (const size of SIZES) {
     await page.setViewportSize(size);
     // Never connected.
     await w.owner.query("delete from messaging_channels where company_id = $1", [w.companyId]);
-    await openToday(page);
+    await settled(size);
     for (const listing of all) await expect(rowOn(page, { listing })).toHaveCount(1);
     const before = await others(page, all);
     expect(before.flat().length, "no button was there").toBeGreaterThanOrEqual(all.length);
 
     for (const state of ["never", "connected", "dropped", "expired", "disconnected"] as const) {
       if (state !== "never") await w.put(state);
-      await openToday(page);
+      await settled(size);
       const has = state === "never" || state === "disconnected" ? 0 : 1;
       const at = `${state} at ${size.width}`;
       for (const one of [a, b])
@@ -80,7 +91,9 @@ scene("E1 · năm trạng thái Zalo, hai khung, hai khổ", 420_000, async (pag
           writeOn(page, { listing }),
           `message button without a number: ${code}, ${at}`,
         ).toHaveCount(0);
-      expect(await others(page, all), `the buttons that were there changed: ${at}`).toEqual(before);
+      await expect
+        .poll(() => others(page, all), { message: `the buttons that were there changed: ${at}` })
+        .toEqual(before);
     }
   }
 

@@ -17,10 +17,13 @@ type Outcome = { state: "going" | "done" | "not-done" | "unclear"; why?: string 
 
 /** The database says one word for a unit that went and for an owner who left it. */
 const MOVED = new Set(["unit-moved", "not-allowed"]);
-/** What this person's own door says of the unit and of the owner that was asked; `kept` while it is theirs with that owner on it. */
-type Standing = "kept" | "owner-left" | "gone";
+/**
+ * What this person's own door says of the unit and of the owner that was asked; `kept` while it is theirs with that owner on it,
+ * `signed-out` when the session ended, and `unknown` when the door will not tell this person.
+ */
+type Standing = "kept" | "owner-left" | "gone" | "signed-out" | "unknown";
 /** How a question ended whose mark is on no row: `went`, with a unit that is this person's no longer. */
-export type AskEnd = "went" | "moved" | "ownerChanged" | "notSent" | "unclear";
+export type AskEnd = "went" | "moved" | "ownerChanged" | "notSent" | "signedOut" | "unclear";
 /** Only of a question that did not go is there nothing more to hear. */
 const awaited = (view: AsksView | null) =>
   Object.values(view?.marks ?? {}).some(({ kind }) => kind !== "not-sent");
@@ -34,7 +37,8 @@ function endOf(task: Outcome | null, stands: Standing, mark?: AskMark["kind"]): 
   if (task?.state !== "not-done") return kept ? null : "went";
   // No reason is given to whoever keeps nothing of that owner any more, and none is known for an owner who never wrote (073): what the
   // page can see for itself is said, and nothing is guessed.
-  const moved = task.why ? MOVED.has(task.why) : stands !== "kept";
+  const moved = task.why ? MOVED.has(task.why) : stands === "gone" || stands === "owner-left";
+  if (!moved && stands === "signed-out") return "signedOut";
   if (!moved) return mark === "not-sent" ? null : "notSent";
   return kept ? "ownerChanged" : "moved";
 }
@@ -156,11 +160,15 @@ class AsksFeed {
     const stands: Standing =
       unit === null || unit.ok
         ? "kept"
-        : unit.why !== "conflict"
+        : unit.why === "not-found"
           ? "gone"
-          : unit.rule === "not-owner"
-            ? "owner-left"
-            : "kept";
+          : unit.why !== "conflict"
+            ? unit.why === "signed-out"
+              ? "signed-out"
+              : "unknown"
+            : unit.rule === "not-owner"
+              ? "owner-left"
+              : "kept";
     // The session is another one by now: how it ended is not theirs to hear.
     if (this.door !== door || !this.pressed.delete(taskId)) return;
     const end = endOf(answer.ok ? answer.body : null, stands, mark);

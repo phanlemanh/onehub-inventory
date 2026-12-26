@@ -85,6 +85,10 @@ case "${1:-}" in
   E12) chay E12 && node "$R/doc-thu-that.mjs" ;;
   danh-sach) danh_sach ;;
   # The frames E11U judges.
-  anh) NHAN_ANH="$PWD/.acceptance-runs/nhan-chu-nha-tu-hom-nay/e11u" npx playwright test -c "$R/playwright.config.ts" ;;
-  *) echo "usage: chay.sh E1..E12 | danh-sach | anh (E11U is a ui-check, E13 the pattern check of the repository)" >&2; exit 2 ;;
+  anh) NHAN_CHU_NHA_ANH="$PWD/.acceptance-runs/nhan-chu-nha-tu-hom-nay/e11u" ZALO_RANG=anh.pw.ts \
+      npx playwright test -c "$R/playwright.config.ts" ;;
+  # The picture pairs of chung-minh-man.md.
+  anh-mau) NHAN_CHU_NHA_ANH="$PWD/.acceptance-runs/nhan-chu-nha-tu-hom-nay/anh-mau" ZALO_RANG=anh-mau.pw.ts \
+      npx playwright test -c "$R/playwright.config.ts" ;;
+  *) echo "usage: chay.sh E1..E12 | danh-sach | anh-mau | anh (E11U is a ui-check, E13 to E15 the pattern check of the repository)" >&2; exit 2 ;;
 esac

@@ -80,7 +80,12 @@ scene("E8 · bốn vai, Đầu chủ khác, sàn khác × từng cửa", 600_000
 scene("E8 · mã của sàn khác: từ chối, không dòng nào đổi", 420_000, async (page, w, browser) => {
   const a = await ownerOf(w, "A", 1, "SA5 12.08");
   const near = await w.neighbour();
-  const owner = await w.contact("Bên cạnh", ["0900000099"], near.companyId);
+  // Written down by a member of that brokerage, as every contact is: `w.contact` signs with the admin of this one.
+  const [{ id: owner }] = (await w.rows<{ id: string }>(
+    `insert into contacts (company_id, full_name, contact_types, phones, phone_key, created_by, lead_source)
+     values ($1, '[Tên] Bên cạnh', '{Seller}', '0900000099', '0900000099', $2, 'Referral') returning id`,
+    [near.companyId, near.agent.id],
+  )) as [{ id: string }];
   const theirs = await w.unit(near.agent, "S9 09.09", [owner], { companyId: near.companyId });
   w.startService();
   await w.connect();

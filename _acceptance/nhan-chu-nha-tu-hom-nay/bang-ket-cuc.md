@@ -64,7 +64,8 @@ Dấu biến khỏi dòng khi căn đổi người giữ, khi người nhận kh
 
 Cửa việc nói «chưa đi» mà không kèm lý do ở hai ca: người bấm không còn giữ căn nào của chủ nhà ấy (073: điều Zalo nói về chủ nhà không
 còn là của họ), và người nhận chưa từng nhắn cho sàn. Khi ấy trang tự hỏi căn này còn của mình không và người nhận còn là chủ không, rồi
-mới chọn câu; không suy từ chỗ trống.
+mới chọn câu; không suy từ chỗ trống. Cửa căn không cho người này xem thì chỉ nói tin chưa đi, không nói
+gì về căn hay chủ; phiên đã hết thì dặn thêm: «Tin hỏi về căn S1.01-0901 chưa đi. Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại rồi gửi.»
 
 Căn có hai chủ và dòng đang mang dấu của câu hỏi cho người kia thì dấu ấy ở nguyên, và lời báo vẫn ra đúng một lần theo bảng trên. Trừ
 khi dòng đã nói đúng điều ấy: dấu «Chưa đi» với tin bị từ chối, dấu «Chưa rõ» với tin chưa rõ. Cửa việc trả 403 hay 404 thì không báo gì:

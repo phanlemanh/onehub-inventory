@@ -59,7 +59,7 @@ evals:
     chay_rieng: true
     layer: backend-effect
     paths: [src/modules/workspace/**, src/modules/messaging/**, services/zalo/**, "src/app/(app)/inbox/**", "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "db/migrations/**", "src/app/api/v1/**", "playwright.db.config.ts", "tests/db/bang-quyen-world.ts", "tests/db/helpers.ts", "tests/db/hop-thu-world.ts", "tests/db/nhan-chu-nha-cua.db.test.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/e2e-db/giao-san.ts", "tests/e2e-db/hop-thu-san.ts", "tests/e2e-db/nhan-chu-nha-san.ts", "tests/e2e-db/nhan-chu-nha-tra-loi.spec.ts", "tests/e2e-db/nhan-chu-nha-tra-loi.ts", "tests/e2e-db/zalo-san.ts", "tests/e2e/sua-trang.ts", "tests/hom-nay-kho.ts", "tests/nhan-chu-nha-hom-nay.test.tsx", "tests/support/fake-zalo-server.ts", "tests/support/lane.ts", "tests/support/temp-dir.ts", "vitest.db.config.ts"]
-    expected: "exit 0; bảy ca, A trả lời ở Zalo giả, đồng hồ thật: dòng đổi ≤60 giây, 0 lần tải lại, đứng đầu khung, chữ là tin mới nhất; ngăn và Hộp thư có cùng danh sách mã tin; ảnh ra câu báo; hai chủ nhà, người hỏi trước trả lời: dòng ghi đã trả lời kèm đúng tên; lần hỏi sau bị từ chối: dòng vẫn ghi đã trả lời; hai căn cùng hỏi: cả hai dòng hiện, ngăn có câu nói không biết về căn nào; tin trước lúc hỏi: không đổi dấu; giá, trạng thái, lần xác nhận của C trước và sau bằng nhau từng byte. Chiều đỏ: chỉ xét lần hỏi gần nhất thì đỏ «earlier owner reply hidden»; tính cả tin có trước lúc hỏi thì đỏ «old message counted as reply»; bỏ nhịp hỏi lại thì đỏ kèm số giây"
+    expected: "exit 0; bảy ca, A trả lời ở Zalo giả, đồng hồ thật: dòng đổi ≤60 giây, 0 lần tải lại, đứng đầu khung, chữ là tin mới nhất; ngăn và Hộp thư có cùng danh sách mã tin; ảnh ra câu báo; hai chủ nhà, người hỏi trước trả lời: dòng ghi đã trả lời kèm đúng tên; lần hỏi sau bị từ chối: dòng vẫn ghi đã trả lời; hai căn cùng hỏi: cả hai dòng hiện, ngăn có câu nói không biết về căn nào; tin trước lúc hỏi: không đổi dấu; giá, trạng thái, lần xác nhận của C trước và sau bằng nhau từng byte. Ở bài đơn vị và Postgres: người không còn là chủ của căn thì dòng không còn dấu và tên của họ. Chiều đỏ: chỉ xét lần hỏi gần nhất thì đỏ «earlier owner reply hidden»; tính cả tin có trước lúc hỏi thì đỏ «old message counted as reply»; còn tính người không còn là chủ thì đỏ «a former owner leaves a mark»; bỏ nhịp hỏi lại thì đỏ kèm số giây"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -128,7 +128,7 @@ evals:
     executor: script
     cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E12
     layer: backend-effect
-    paths: ["src/app/(app)/page.tsx", "src/app/(app)/today/**", "src/app/(app)/inbox/**", src/app/api/v1/messaging/**, "db/migrations/07*.sql", src/modules/workspace/**, src/modules/messaging/**, services/zalo/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "tests/nhan-chu-nha-thu-that.test.ts"]
+    paths: ["src/app/(app)/page.tsx", "src/app/(app)/today/**", "src/app/(app)/inbox/**", src/app/api/v1/messaging/**, "db/migrations/07*.sql", tests/e2e-db/nhan-chu-nha-san.ts, src/modules/workspace/**, src/modules/messaging/**, services/zalo/**, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**", "tests/nhan-chu-nha-thu-that.test.ts"]
     expected: "exit 0; đọc nhật ký lần thử thật của chủ kho tại đúng commit đang chấm: có bước xác nhận hai số chưa từng nhắn nhau trước lần này; đủ các bước theo thứ tự, người cầm máy kia xác nhận một tin đúng chữ, câu trả lời hiện ở việc ≤60 giây; nhật ký chỉ có tên bước, giờ, nguồn, commit. Chiều đỏ: thiếu bước xác nhận ấy, thiếu bước khác, sai commit, hay nhật ký có chữ số dài từ chín trở lên thì đỏ kèm tên bước"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -138,4 +138,20 @@ evals:
     cmd: config:executors.design.khuon
     paths: ["design/patterns/trang-chu.md", "src/modules/workspace/ui/today-screen.tsx"]
     expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm trang-chu"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-11
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-11
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/hop-thu.md", "src/app/(app)/inbox/**/page.tsx", "src/modules/messaging/ui/inbox/**"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm hop-thu"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
