@@ -2,7 +2,7 @@
 
 // Asking an owner from a row of Today (row ZL-5, decision 0104): the frame of the call result panel with the inbox's own box inside. The
 // question stands written; a person reads it, changes it and presses once. What was typed is asked about before it is dropped.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
@@ -13,10 +13,11 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AskMark } from "../../ask";
 import { useDrafts } from "../inbox/drafts";
 import { INBOX_COPY } from "../inbox/copy";
-import { LeftWords } from "../inbox/left-words";
+import { LeftResults, LeftWords, useLeftResults } from "../inbox/left-words";
+import type { Ask } from "../inbox/press";
 import { PERSON_COPY } from "../person/copy";
 import { ZaloPeople } from "../person/people";
-import { AskBody, hasBox } from "./ask-body";
+import { AskBody, hasBox, type Replying } from "./ask-body";
 import { ASK_COPY } from "./copy";
 import { askBox, useAsk } from "./use-ask";
 
@@ -36,8 +37,41 @@ export interface AskPanelProps {
   onMoved: () => void;
   /** Nothing was stored, and the drawer does not show it: it was closed, or is with another owner. */
   onRefused: () => void;
+  /** A suggestion was pressed (row ZL-6), so the row may be done: told once the drawer is gone, never while it is open. */
+  onPressed: () => void;
   /** Where the focus goes when the drawer closes. */
   returnFocus: () => HTMLElement | null;
+}
+
+const RECORDS = /\/reply\/record$/;
+/**
+ * The doors of messages, with an ear at the one that records a result. The answer may come after the drawer was closed, when the
+ * suggestion that asked says nothing any more, and Today has to know of it all the same.
+ */
+function useHeard(door: Ask | null, onPressed: () => void): Ask | null {
+  const drawer = useRef({ open: false, pressed: false });
+  // As it was when the drawer opened: what it tells is told to the session it was opened in.
+  const [tell] = useState(() => onPressed);
+  useEffect(() => {
+    const now = drawer.current;
+    now.open = true;
+    return () => {
+      now.open = false;
+      if (now.pressed) tell();
+      now.pressed = false;
+    };
+  }, [tell]);
+  return useMemo(() => {
+    if (!door) return null;
+    return async (path, method, body, outlives) => {
+      const answer = await door<never>(path, method, body, outlives);
+      if (RECORDS.test(path)) {
+        if (drawer.current.open) drawer.current.pressed = true;
+        else tell();
+      }
+      return answer;
+    };
+  }, [door, tell]);
 }
 
 /** Mounted while it is open; its `key` is the unit. */
@@ -49,6 +83,7 @@ export function AskPanel({
   onSent,
   onMoved,
   onRefused,
+  onPressed,
   returnFocus,
 }: AskPanelProps) {
   const drafts = useDrafts();
@@ -79,11 +114,15 @@ export function AskPanel({
   };
   const greets = () =>
     [...drafts.greetingsOf(listing.id).keys()].some((id) => drafts.loses(id, "greeting"));
+  /** A result is being changed over the drawer, or is on its way: closing the drawer would close that too. */
+  const recording = useRef(false);
+  const onBusy = useCallback((busy: boolean) => void (recording.current = busy), []);
   /**
    * Words are being typed about this unit, here or in a drawer opened since: they stay, and so does it. `but`: the owner whose words
    * were pressed and are of no use any more.
    */
   const typing = (but?: string) =>
+    recording.current ||
     greets() ||
     drafts
       .left()
@@ -93,7 +132,7 @@ export function AskPanel({
           key !== `ask ${askBox(listing.id, but ?? "")}` &&
           !unsure,
       );
-  const { asked, send, seek, choose, again } = useAsk(listing.id, {
+  const { asked, door, send, seek, choose, again } = useAsk(listing.id, {
     onSent: (mark, task) => {
       onSent(mark, task);
       if (task && !typing()) leave();
@@ -104,6 +143,9 @@ export function AskPanel({
     },
     onRefused,
   });
+
+  const heard = useHeard(door, onPressed);
+  const replying = useMemo<Replying | null>(() => heard && { ask: heard, onBusy }, [heard, onBusy]);
 
   const { view, others } = asked;
   const contactId = view?.contactId ?? null;
@@ -140,6 +182,9 @@ export function AskPanel({
       !(owner === contactId && others === null) &&
       drafts.loses(id, "greeting"),
   );
+  /** What was changed in a suggestion of a conversation that is not to be read here any more. */
+  const closedTalk = (others !== null && view?.talk.conversationId) || "";
+  const leftResults = useLeftResults(closedTalk);
   /** Whom one can choose; one owner alone is chosen already, unless the drawer was with somebody else. */
   const choices = others ?? (view && view.owners.length > 1 ? view.owners : []);
 
@@ -156,7 +201,10 @@ export function AskPanel({
         data-slot="ask-panel"
         data-sends-out
         className="flex min-h-0 flex-1 flex-col gap-3"
-        onFocusCapture={(event) => noteField(event.target)}
+        // What opens over the drawer has fields too, and they are gone when the focus is to come back.
+        onFocusCapture={(event) =>
+          event.currentTarget.contains(event.target) && noteField(event.target)
+        }
       >
         <p className="px-4 text-xs text-muted-foreground">{listing.why}</p>
         {choices.length > 0 ? (
@@ -179,6 +227,7 @@ export function AskPanel({
           <AskBody
             listingId={listing.id}
             asked={asked}
+            replying={replying}
             now={now}
             onSend={send}
             onSeek={seek}
@@ -186,7 +235,7 @@ export function AskPanel({
             onGreeting={onGreeting}
           />
         </ZaloPeople>
-        {left.length + leftGreetings.length > 0 ? (
+        {left.length + leftGreetings.length + leftResults.length > 0 ? (
           <div className="flex flex-col gap-3 px-4 text-sm">
             {left.map((owner) => (
               <LeftWords
@@ -204,6 +253,7 @@ export function AskPanel({
                 text={drafts.read(`greeting ${id}`)}
               />
             ))}
+            <LeftResults conversationId={closedTalk} />
           </div>
         ) : null}
       </div>

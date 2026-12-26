@@ -264,6 +264,7 @@ export async function readAsk(
           conversationId: found.id,
           entries: found.entries.slice(-SHOWN),
           block,
+          replies: { keptUnits: found.keptUnits, recorded: found.recorded, unkept: found.unkept },
           ...(away && opens && !found.closed && { waits: true }),
           ...(found.lock && { lock: found.lock }),
           ...(found.lateNumber && { lateNumber: true }),

@@ -82,7 +82,9 @@ beforeEach(() => {
     [A, FORMER].filter(({ id }) => ids.includes(id)),
   );
   deep.readRoundStarts.mockResolvedValue(new Map([["l-1", null]]));
-  deep.readConversation.mockResolvedValue({ id: "v-a", entries: [] });
+  deep.readConversation.mockResolvedValue({
+    ...{ id: "v-a", entries: [], keptUnits: [], recorded: [], unkept: [] },
+  });
 });
 
 describe("why nothing goes now", () => {
@@ -231,4 +233,22 @@ it("a question to somebody who is no longer an owner of the unit leaves no mark 
   expect(await marks(), "a former owner leaves a mark").toEqual({});
   asked = [question("c-a", 2), question("c-f", 3)];
   expect(await marks()).toEqual({ "l-1": { kind: "waiting", at: AT.toISOString() } });
+});
+
+describe("what stands beside an owner's replies", () => {
+  const replies = async () => {
+    const view = await readAsk(client, "l-1", {});
+    return typeof view === "object" && "talk" in view ? view.talk : view;
+  };
+
+  it("it is passed on as the inbox reads it, with the conversation it is of", async () => {
+    const beside = { keptUnits: ["unit"], recorded: ["line"], unkept: ["nobody's"] };
+    deep.readConversation.mockResolvedValue({ id: "v-a", entries: [], ...beside });
+    expect(await replies()).toMatchObject({ conversationId: "v-a", replies: beside });
+  });
+
+  it("there is none before the first message", async () => {
+    deep.readConversation.mockResolvedValue("not-found");
+    expect(await replies()).toEqual({ conversationId: null, entries: [], block: "never-wrote" });
+  });
 });

@@ -10,10 +10,16 @@ import type { Ask } from "../inbox/press";
 import { REPLY_COPY } from "./copy";
 import { ReplyFeed, type ReplyState } from "./reply-feed";
 
+/** What a suggestion needs of its conversation, wherever that stands: the inbox, or the drawer of Today. */
+export type ReplyView = Pick<
+  ConversationView,
+  "id" | "entries" | "keptUnits" | "recorded" | "unkept"
+>;
+
 export type Reply = {
   state: ReplyState;
   feed: ReplyFeed;
-  view: ConversationView;
+  view: ReplyView;
   /** The place of the owner's last words. */
   lastIn: number | null;
   /** The conversation is worth reading again. */
@@ -30,7 +36,7 @@ export function useReply({
   about = null,
   onChanged,
 }: {
-  view: ConversationView;
+  view: ReplyView;
   ask: Ask;
   /** The unit the person came here about: it stands first among several. */
   about?: string | null;
