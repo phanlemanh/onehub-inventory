@@ -4,6 +4,7 @@
 import { CircleAlertIcon, LockIcon, RotateCcwIcon, StickyNoteIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import type { OwnPress } from "@/components/candidate/own-press";
 import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
@@ -23,6 +24,7 @@ export function Entry({
   entry,
   locked,
   resent,
+  own,
   onResend,
 }: {
   entry: EntryView;
@@ -30,6 +32,8 @@ export function Entry({
   locked: boolean;
   /** The same words were sent again after this message. */
   resent: boolean;
+  /** Of the whole list: what goes, or comes, moves the buttons of the others. */
+  own: OwnPress["guard"];
   onResend: (text: string) => Promise<unknown>;
 }) {
   const side = entry.kind === "in" ? "start" : "end";
@@ -75,7 +79,9 @@ export function Entry({
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
-            {resent ? null : <Resend locked={locked} onPress={() => onResend(entry.text)} />}
+            {resent ? null : (
+              <Resend locked={locked} own={own} onPress={() => onResend(entry.text)} />
+            )}
           </div>
         ) : null}
       </MessageContent>
@@ -100,7 +106,15 @@ function Words({ entry }: { entry: EntryView }) {
   );
 }
 
-function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<unknown> }) {
+function Resend({
+  locked,
+  own,
+  onPress,
+}: {
+  locked: boolean;
+  own: OwnPress["guard"];
+  onPress: () => Promise<unknown>;
+}) {
   const pressed = useRef(false);
   const [busy, setBusy] = useState(false);
   if (locked)
@@ -122,17 +136,19 @@ function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<u
     }
   };
   return (
-    <TouchTarget phoneOnly>
-      <Button
-        size="xs"
-        variant="outline"
-        disabled={busy}
-        focusableWhenDisabled
-        onClick={() => void press()}
-      >
-        <RotateCcwIcon aria-hidden />
-        {INBOX_COPY.resend}
-      </Button>
-    </TouchTarget>
+    <span className="contents" {...own}>
+      <TouchTarget phoneOnly>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          focusableWhenDisabled
+          onClick={() => void press()}
+        >
+          <RotateCcwIcon aria-hidden />
+          {INBOX_COPY.resend}
+        </Button>
+      </TouchTarget>
+    </span>
   );
 }

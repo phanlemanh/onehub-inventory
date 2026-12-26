@@ -38,6 +38,21 @@ const inbox = (more: Partial<InboxView> = {}): InboxView => ({
   ...more,
 });
 
+/** Every way a lookup ends but finding them. One added to the type and not here does not compile. */
+const NOT_FOUND: Record<Exclude<Lookup, "found">, true> = {
+  "not-found": true,
+  attached: true,
+  refused: true,
+  offline: true,
+  waited: true,
+  unclear: true,
+  error: true,
+  forbidden: true,
+  "day-full": true,
+  "signed-out": true,
+};
+const ENDS = Object.keys(NOT_FOUND) as (keyof typeof NOT_FOUND)[];
+
 const find = vi.fn<(contactId: string, phone: number) => Promise<Lookup>>();
 const onOpen = vi.fn();
 beforeEach(() => {
@@ -192,6 +207,16 @@ describe("«Tìm trên …»", () => {
     show(inbox({ owners: two }));
     search("van");
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+  });
+  // Found by the first number, and what is known of them on the network could not be read: the last lookup still has its say.
+  it.each(ENDS)("found by one number, then the other: %s is said", async (end) => {
+    const two = [owner("Vân", { found: true, phones: 2 })];
+    show(inbox({ held: true, owners: two }));
+    search("van");
+    find.mockResolvedValue(end);
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(lookupSentence(end));
+    expect(text()).not.toContain(INBOX_COPY.foundSilent);
   });
   it("an owner in conversation with two numbers: offered apart, only while someone unknown wrote", async () => {
     const two = [owner("Lan", { found: true, phones: 2 }), owner("Đông", { found: true })];
