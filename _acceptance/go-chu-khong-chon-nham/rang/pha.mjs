@@ -53,8 +53,9 @@ const OLD = [[WORDS, TYPED], [ALONE, SPACE], [ONCE, HELD], [ARROWS, "an arrow wo
   [POINTER, "letters before the pointer chose a value"], [OPENING, HELD_SPACE], [KEYLESS, PASTED], [MOUSE, "the arrows do not walk the list"],
 ];
 
-const LETTERS = [/letters with spaces leave the database alone/, "letters typed in the list were saved as a value"];
-const LEFT = [/a list saves for the row it was opened on/, "a list left open wrote to the row it was opened on"];
+const LETTERS = [[/letters with spaces leave the database alone/, "letters typed in the list were saved as a value"]];
+const LEFT = [[/a list saves for the row it was opened on/, "a list left open wrote to the row it was opened on"]];
+const OVER = [/pressing the cell of another row closes the list and writes nothing/, "the list stayed open over another cell"];
 
 const BREAKS = [
   { name: "danh sách cũ: nút đầu nhận bàn phím, mọi phím của trình duyệt", file: KEYS, browsers: true, base: LETTERS, red: OLD,
@@ -90,6 +91,8 @@ const BREAKS = [
     edit: swap("      const step = { ArrowDown", '      if (event.key === "Escape") return event.stopPropagation();\n      const step = { ArrowDown') },
   { name: "bấm ra ngoài không đóng danh sách cách viết khác", file: LAYER, base: LEFT, lists: ["a spelling"], red: [[AWAY, "a press outside left the list open"]],
     edit: swap('part === "aliases" ? null : submit', 'part === "aliases" ? () => {} : submit') },
+  { name: "bấm ra ngoài không đóng danh sách nào", file: KEYS, base: [OVER, ...LEFT], sample: [OVER], lists: LISTS.slice(0, 5), red: [[AWAY, "a press outside left the list open"]],
+    edit: swap("        const save = saveRef.current;\n", '        const save = saveRef.current;\n        if (!save && details.reason !== "escape-key") return;\n') },
 ];
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
@@ -168,10 +171,11 @@ try {
     const lists = b.lists ?? LISTS;
     const got = units(`phep-${i + 1}`);
     match(got, held.keys(), (name) => lists.some((l) => name.startsWith(`${l} ·`)) ? b.red.find(([r]) => r.test(name))?.[1] : undefined);
-    if ((b.browsers || b.pasted) && withBrowsers) {
+    if ((b.browsers || b.pasted || b.sample) && withBrowsers) {
       const page = browser(`phep-${i + 1}-mau`, false);
-      say(page.size === 15, `trình duyệt, dữ liệu mẫu: ${page.size} ca (cần 15)`);
+      say(page.size === 17, `trình duyệt, dữ liệu mẫu: ${page.size} ca (cần 17)`);
       match(page, page.keys(), (name) => {
+        if (b.sample) return b.sample.find(([aim]) => aim.test(name))?.[1];
         if (/words pasted/.test(name)) return "a paste, then Enter, chose the first row";
         if (b.pasted) return undefined;
         if (/opened by typing over/.test(name)) return OPENED;
@@ -183,9 +187,8 @@ try {
     }
     if (b.base && withBrowsers) {
       const base = browser(`phep-${i + 1}-csdl`, true);
-      say(base.size === 3, `trình duyệt, Postgres: ${base.size} ca (cần 3)`);
-      const [aim, words] = b.base;
-      match(base, base.keys(), (name) => (aim.test(name) ? words : undefined));
+      say(base.size === 4, `trình duyệt, Postgres: ${base.size} ca (cần 4)`);
+      match(base, base.keys(), (name) => b.base.find(([aim]) => aim.test(name))?.[1]);
     }
     writeFileSync(path, was);
   }

@@ -59,16 +59,23 @@ async function open(page: Page, cot: string, by: keyof typeof OPENS = "Enter"): 
   return cell;
 }
 
-/** Nothing was written or asked, the cell and the page are as before, and the list still waits on its first row. */
-async function untouched(page: Page, cell: Locator, was: string, at: unknown, what: string) {
+/** Nothing was written or asked, the place and the page are as before, and the list still waits on its first row. */
+async function untouched(
+  page: Page,
+  place: Locator,
+  was: string,
+  at: unknown,
+  what: string,
+  { first = options(page).first(), stands = "" } = {},
+) {
   // A write shows at once in the cell; a moment more for one that would come late.
   await page.waitForTimeout(400);
   expect(await saves(page), what).toEqual([]);
-  await expect(cell, what).toHaveText(was);
-  await expect(options(page).first(), `${what}: the list lost the keyboard`).toBeFocused();
-  await expect(page.locator('[data-slot="status-dialog"], [data-slot="record-panel"]')).toHaveCount(
-    0,
-  );
+  await expect(place, what).toHaveText(was);
+  await expect(first, `${what}: the list lost the keyboard`).toBeFocused();
+  // On a phone the list stands in the record: that one is open, and no other.
+  const others = ["status-dialog", "record-panel"].filter((slot) => slot !== stands);
+  await expect(page.locator(others.map((slot) => `[data-slot="${slot}"]`).join())).toHaveCount(0);
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
   expect(await scrolled(page), `${what}: the page moved`).toEqual(at);
 }
@@ -105,6 +112,24 @@ for (const [name, cot] of Object.entries(CELLS)) {
     await untouched(page, cell, was, at, "Enter after letters chose the first row");
   });
 }
+
+for (const [name, cot] of Object.entries(CELLS))
+  test(`${name}: pressing the cell of another row closes the list and writes nothing`, async ({
+    page,
+  }) => {
+    const cell = await open(page, cot);
+    const was = (await cell.innerText()).trim();
+    // The list hangs over the rows under its cell: the row above is free of it.
+    const other = await oCua(page, { dong: "0905", cot });
+    const there = (await other.innerText()).trim();
+    await other.click({ position: { x: 3, y: 3 } });
+    await expect(options(page), "the list stayed open over another cell").toHaveCount(0);
+    await expect(other).toHaveAttribute("data-cell-focused", /.*/);
+    await page.waitForTimeout(400);
+    expect(await saves(page), "a press on another row wrote a value").toEqual([]);
+    await expect(cell).toHaveText(was);
+    await expect(other).toHaveText(there);
+  });
 
 test("words pasted into the open list, then Enter, choose nothing", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -185,13 +210,16 @@ test.describe("on a phone with a keyboard", () => {
     await page.locator("[data-record-open]").filter({ hasText: UNIT }).first().click();
     await page.getByRole("button", { name: /^Đổi trạng thái/ }).click();
     const steps = page.locator('[data-slot="quick-edit-status"] [data-status-option]');
-    await expect(steps.first()).toBeFocused();
+    const first = steps.first();
+    await expect(first).toBeFocused();
+    const status = page.locator('[data-slot="record-panel"] [data-slot="quick-edit-status-tap"]');
+    const was = (await status.innerText()).trim();
+    const at = await scrolled(page);
+    const sheet = { first, stands: "record-panel" };
     await page.keyboard.type("Tam ngung ban", { delay: 30 });
-    await page.waitForTimeout(400);
-    expect(await saves(page), "typing chose a value").toEqual([]);
+    await untouched(page, status, was, at, "typing chose a value", sheet);
     await page.keyboard.press("Enter");
-    await page.waitForTimeout(400);
-    expect(await saves(page), "Enter after letters chose the first row").toEqual([]);
+    await untouched(page, status, was, at, "Enter after letters chose the first row", sheet);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
@@ -208,8 +236,10 @@ test("Enter at once takes the first row, and the pointer takes any, whatever was
   await page.keyboard.press("Enter");
   await expect(cell).toHaveText(statusLabel("Pending"));
   const again = await open(page, CELLS.status);
+  const was = (await again.innerText()).trim();
+  const at = await scrolled(page);
   await page.keyboard.type("Tam ngung", { delay: 30 });
-  expect(await saves(page), "typing chose a value").toEqual([]);
+  await untouched(page, again, was, at, "typing chose a value");
   await options(page).nth(2).click();
   await expect(again).toHaveText(statusLabel("Hold"));
 });

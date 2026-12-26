@@ -18,7 +18,7 @@ Nhánh cắt từ nhánh chính `1c612e7fe`; lúc duyệt phạm vi, nhánh còn
 
 ## Task 3 — Chiều đỏ
 
-- File: `_acceptance/go-chu-khong-chon-nham/rang/pha.mjs`, 26 phép phá, mỗi phép đỏ đúng ca và đúng lời đã ghi.
+- File: `_acceptance/go-chu-khong-chon-nham/rang/pha.mjs`, 27 phép phá, mỗi phép đỏ đúng ca và đúng lời đã ghi.
 - Verify: `bash _acceptance/go-chu-khong-chon-nham/rang/chay.sh pha` thoát 0 trên Mini M6.
 - Phục vụ: E2.
 

@@ -41,6 +41,8 @@ type Place = {
   /** Puts the value the case starts from, which is not the first row of the list. */
   start: () => Promise<unknown>;
   kept: () => Promise<string>;
+  /** How many writes the database has had there. */
+  writes: () => Promise<string>;
   cell: (page: Page) => Promise<Locator>;
   /** How many arrows down, and the value that row stands for. */
   down: number;
@@ -54,6 +56,10 @@ const FEE: Place = {
     ]),
   kept: async () =>
     one("select fee_inclusion as v from listings where id = $1", [
+      companyListingId((await company())!, SAMPLE),
+    ]),
+  writes: async () =>
+    one("select version::text as v from listings where id = $1", [
       companyListingId((await company())!, SAMPLE),
     ]),
   cell: async (page) => {
@@ -77,6 +83,8 @@ const SPELLING: Place = {
     ]),
   kept: async () =>
     one("select value as v from company_value_aliases where company_id = $1", [await company()]),
+  writes: async () =>
+    one("select count(*)::text as v from admin_events where company_id = $1", [await company()]),
   cell: async (page) => {
     await page.goto(layerPartHref("aliases"));
     await expect(page.locator('[data-part="aliases"][data-state="ready"]')).toBeVisible();
@@ -100,6 +108,7 @@ for (const [name, place] of Object.entries({ "the fee of a listing": FEE, "a spe
   }) => {
     await place.start();
     const was = await place.kept();
+    const before = Number(await place.writes());
     const page = await as(browser, place.role);
     const cell = await place.cell(page);
     await pageReady(page);
@@ -116,6 +125,9 @@ for (const [name, place] of Object.entries({ "the fee of a listing": FEE, "a spe
       // Long enough for a request to come back.
       await page.waitForTimeout(1_000);
       expect(await place.kept(), "letters typed in the list were saved as a value").toBe(was);
+      expect(Number(await place.writes()), "letters typed in the list wrote something").toBe(
+        before,
+      );
       await expect(options(page).first(), "the list lost the keyboard").toBeFocused();
       await page.keyboard.press("Escape");
       await expect(options(page)).toHaveCount(0);
@@ -125,8 +137,38 @@ for (const [name, place] of Object.entries({ "the fee of a listing": FEE, "a spe
     for (let n = 0; n < place.down; n += 1) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await expect.poll(place.kept, { message: "Enter saved nothing" }).toBe(place.then);
+    // A second write of the same press would come right after the first.
+    await page.waitForTimeout(1_000);
+    expect(Number(await place.writes()), "one press wrote more than once").toBe(before + 1);
     await page.context().close();
   });
+
+test("the fee of a listing: pressing the cell of another row closes the list and writes nothing", async ({
+  browser,
+}) => {
+  await FEE.start();
+  const [was, before] = [await FEE.kept(), await FEE.writes()];
+  const page = await as(browser, FEE.role);
+  const cell = await FEE.cell(page);
+  await pageReady(page);
+  await cell.scrollIntoViewIfNeeded();
+  await cell.click({ position: { x: 3, y: 3 } });
+  await page.keyboard.press("Enter");
+  await expect(options(page).first()).toBeFocused();
+  // The list hangs over the rows under its cell: the row above is free of it.
+  const above = cell.locator(
+    'xpath=ancestor::tr[1]/preceding-sibling::tr[1]/td[@data-col-id="Listing.feeInclusion"]',
+  );
+  await above.click({ position: { x: 3, y: 3 } });
+  await expect(options(page), "the list stayed open over another cell").toHaveCount(0);
+  await expect(above).toHaveAttribute("data-cell-focused", /.*/);
+  await page.waitForTimeout(1_000);
+  expect([await FEE.kept(), await FEE.writes()], "a press on another row wrote a value").toEqual([
+    was,
+    before,
+  ]);
+  await page.context().close();
+});
 
 test("a spelling: pressing the cell of another row closes the list, and a list saves for the row it was opened on", async ({
   browser,
