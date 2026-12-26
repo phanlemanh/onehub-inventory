@@ -66,6 +66,12 @@ const parse = (path: string, text: string) =>
   ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
 const nameOf = (n: ts.PropertyName) => (ts.isComputedPropertyName(n) ? n.getText() : n.text);
 
+/** The names one declaration gives, `{ PUT }` and `[PUT]` included. */
+const bound = (n: ts.BindingName): string[] =>
+  ts.isIdentifier(n)
+    ? [n.text]
+    : n.elements.flatMap((e) => (ts.isOmittedExpression(e) ? [] : bound(e.name)));
+
 /** Every writing method a route file exports, however it is written. */
 function writes(path: string, text: string): string[] {
   const out: string[] = [];
@@ -77,7 +83,7 @@ function writes(path: string, text: string): string[] {
     if (!ts.getModifiers(n)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return;
     if (ts.isFunctionDeclaration(n) && n.name) out.push(n.name.text);
     if (ts.isVariableStatement(n))
-      out.push(...n.declarationList.declarations.map((d) => d.name.getText()));
+      out.push(...n.declarationList.declarations.flatMap((d) => bound(d.name)));
   });
   return out.filter((m) => WRITE.test(m));
 }
@@ -147,6 +153,8 @@ describe("cua-sua-so-ban", () => {
     for (const text of [
       "export function PUT() {}",
       "export const PUT = save;",
+      "export const { PUT } = doors;",
+      "export const { save: PUT } = doors;",
       'export { PUT } from "./x";',
     ])
       expect(() => check({ ...source, [route]: text })).toThrow(

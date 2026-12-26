@@ -28,8 +28,8 @@ câu báo của hộp «Sửa» đứng ở đầu hộp, không ở chân; vì 
 | 1024 | evidence/company-layer-1024.png | evidence/inventory-1024.png | sàn mẫu «cm1024» của tests/e2e-db/lich-su-muc-thue-phi.spec.ts (anh-chung-minh), chạy trên mã của hàng này: ba mức, 60 lần chào mẫu |
 | 1440 | evidence/company-layer-1440.png | evidence/inventory-1440.png | sàn mẫu «cm1440» của tests/e2e-db/lich-su-muc-thue-phi.spec.ts (anh-chung-minh), chạy trên mã của hàng này: ba mức, 60 lần chào mẫu |
 
-Bốn cặp ảnh chụp ở `b16403952`; sau đó chỉ câu báo đổi (tự cuộn vào tầm nhìn), và câu báo không có trong bốn cặp này. Tám ảnh
-câu báo chụp lại sau lần đổi ấy, ở `776864928`.
+Bốn cặp ảnh chụp ở `b16403952`; sau đó chỉ câu báo đổi, và câu báo không có trong bốn cặp này. Tám ảnh câu báo chụp lại trên mã
+cuối, cây `src` là `9e3da21b3`.
 
 ### Mặt so
 

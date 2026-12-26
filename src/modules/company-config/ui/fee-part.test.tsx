@@ -399,6 +399,12 @@ describe("someone else saved the fees first", () => {
     await waitFor(() => expect(puts()).toHaveLength(sent + 1));
     await waitFor(() => expect(save()!.textContent).toBe(C.save));
   };
+  /** Presses one of the two as a person does who has read the note: a moment after it opened. */
+  const choose = (name: string) => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000);
+    fireEvent.click(screen.getByRole("button", { name }));
+    clock.mockRestore();
+  };
   async function refused() {
     await show("CompanyAdmin", OPENED);
     serve(OPENED, { status: 409, body: { error: "changed", schedule: THEIRS } });
@@ -429,7 +435,7 @@ describe("someone else saved the fees first", () => {
 
   it("«Giữ bản của tôi» sends mine over theirs; items they took out go in again by name, the broker fee too", async () => {
     await refused();
-    fireEvent.click(screen.getByRole("button", { name: CONFLICT_COPY.keepMine }));
+    choose(CONFLICT_COPY.keepMine);
     expect(note()).toBeNull();
     expect(rate("brokerage")!.value).toBe("2");
     await press();
@@ -448,7 +454,7 @@ describe("someone else saved the fees first", () => {
 
   it("«Dùng bản mới» shows theirs and drops what was typed", async () => {
     await refused();
-    fireEvent.click(screen.getByRole("button", { name: CONFLICT_COPY.useTheirs }));
+    choose(CONFLICT_COPY.useTheirs);
     expect(note()).toBeNull();
     expect(rows().map((r) => r.getAttribute("data-fee"))).toEqual(["pit", "registration", "k2"]);
     fireEvent.change(rate("k2")!, { target: { value: "0,4" } });
@@ -456,6 +462,26 @@ describe("someone else saved the fees first", () => {
     expect(puts().at(-1)!.seenVersion).toBe(5);
     expect(puts().at(-1)!.items.at(-1)).toMatchObject({ code: "k2", rateBasisPoints: 40 });
   });
+
+  it.each([CONFLICT_COPY.keepMine, CONFLICT_COPY.useTheirs])(
+    "«%s» takes no press that was meant for the save button, and takes one that comes later",
+    async (name) => {
+      const clock = vi.spyOn(performance, "now").mockReturnValue(5000);
+      await refused();
+      const pressAt = (at: number) => {
+        clock.mockReturnValue(at);
+        fireEvent.click(screen.getByRole("button", { name }));
+      };
+      // A hurried hand goes on: each press it did not take starts the wait again.
+      for (const at of [5000, 5590, 6100, 6690]) pressAt(at);
+      expect(note()).not.toBeNull();
+      expect(rate("brokerage")!.value).toBe("2");
+      expect(puts()).toHaveLength(1);
+      pressAt(7300);
+      expect(note()).toBeNull();
+      clock.mockRestore();
+    },
+  );
 
   it("comes into sight by itself, and closes in a browser that answers the scroll with a promise", async () => {
     // jsdom has no such function, so without this stand-in no case here would run the line.
@@ -468,7 +494,7 @@ describe("someone else saved the fees first", () => {
     try {
       await refused();
       expect(scrolled.mock.contexts).toContain(note());
-      fireEvent.click(screen.getByRole("button", { name: CONFLICT_COPY.keepMine }));
+      choose(CONFLICT_COPY.keepMine);
       expect(note()).toBeNull();
       expect(save()).not.toBeNull();
     } finally {
@@ -481,9 +507,8 @@ describe("someone else saved the fees first", () => {
     "«%s» leaves the focus on the save button, not at the top of the page",
     async (name) => {
       await refused();
-      const pressed = screen.getByRole("button", { name });
-      pressed.focus();
-      fireEvent.click(pressed);
+      screen.getByRole("button", { name }).focus();
+      choose(name);
       expect(note()).toBeNull();
       expect(document.activeElement).toBe(save());
     },

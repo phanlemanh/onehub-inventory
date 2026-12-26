@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 
 import { CONFLICT_COPY as C } from "./copy";
 
+/** How long the two buttons leave a press alone: after the note opens, and after each press they did not take. */
+const SETTLE_MS = 600;
+
 export function ConflictNote({
   why,
   saveAt,
@@ -25,11 +28,19 @@ export function ConflictNote({
   // It opens where the save button was, which may be the foot of the screen: it comes into sight by itself, with room left
   // under it for that button and, on a phone, for the bar.
   const note = useRef<HTMLDivElement>(null);
+  // The save button was pressed a moment ago and the note may slide a button of its own under that finger: a press that
+  // comes that soon was meant for the save button, and choosing here can drop what the person typed.
+  const quietUntil = useRef(Infinity);
   useEffect(() => {
     // In braces: a browser may answer with a promise, and an effect may return only its clean-up.
     note.current?.scrollIntoView?.({ block: "nearest" });
+    quietUntil.current = performance.now() + SETTLE_MS;
   }, [why]);
   const choose = (then: () => void) => () => {
+    if (performance.now() < quietUntil.current) {
+      quietUntil.current = performance.now() + SETTLE_MS;
+      return;
+    }
     document.querySelector<HTMLElement>(saveAt)?.focus();
     then();
   };

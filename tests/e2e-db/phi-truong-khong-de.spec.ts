@@ -9,6 +9,8 @@
 //                       and when P took out the broker fee.
 //   many fees         — six items, «Lưu» pressed at the foot of the screen: the note, its two buttons and «Lưu» all stand
 //                       clear of the bottom bar.
+//   hurried           — «Lưu» tapped again and again, and Enter held on it, from five heights of the screen: neither
+//                       button of the note is chosen, nothing is written.
 //   field             — the same in the dialog «Sửa» of a custom field.
 //   long list         — thirty options, the most a list may hold: the note, its two buttons and «Lưu» all stay on the
 //                       screen, at 360×640 too.
@@ -116,6 +118,14 @@ async function axeClean(page: Page, where: string) {
 const note = (page: Page) => page.locator('[data-slot="conflict-note"]');
 const button = (page: Page, name: string) => note(page).getByRole("button", { name, exact: true });
 
+/** Longer than the note leaves its buttons alone after it opens, or after a press it did not take. */
+const SETTLED = 700;
+/** Chooses as a person does who has read the note first. */
+async function choose(page: Page, name: string) {
+  await page.waitForTimeout(SETTLED);
+  await button(page, name).click();
+}
+
 /** Presses what sends the save and gives the status the server answered. */
 async function answer(page: Page, method: string, part: string, press: () => Promise<void>) {
   const [res] = await Promise.all([
@@ -128,16 +138,18 @@ async function answer(page: Page, method: string, part: string, press: () => Pro
 }
 
 /**
- * Saves, is refused, and presses once more at the very same place, as a hurried hand does: the note has moved the screen
- * meanwhile, and neither of its two buttons may have come under the finger.
+ * Saves, is refused, and presses twice more at the very same place, at once as a hurried hand does and again a moment
+ * later: the note has moved the screen meanwhile, and neither of its two buttons may have come under the finger.
  */
 async function refusedThenPressedAgain(page: Page, save: Locator, press: () => Promise<number>) {
   await save.scrollIntoViewIfNeeded();
   const box = (await save.boundingBox())!;
   expect(await press()).toBe(409);
   await expect(note(page), "không nói người khác vừa sửa").toBeVisible();
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await page.waitForTimeout(500);
+  for (const wait of [SETTLED, 500]) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(wait);
+  }
   await expect(note(page), "chạm lại đúng chỗ cũ đã chọn thay người").toBeVisible();
 }
 
@@ -211,7 +223,7 @@ test("fees", async ({ browser }, info) => {
   await expect(note(q)).toBeVisible();
 
   // Theirs: what P added is there, and Q's change goes on top of it.
-  await button(q, CONFLICT_COPY.useTheirs).click();
+  await choose(q, CONFLICT_COPY.useTheirs);
   await expect(note(q)).toHaveCount(0);
   await expect(q.locator('[data-slot="fee-frame"]').getByText(EXTRA)).toBeVisible();
   await expect(rate(q, "brokerage")).toHaveValue("1");
@@ -223,7 +235,7 @@ test("fees", async ({ browser }, info) => {
   await rate(q, "brokerage").fill("2");
   await pSaves(p, adds("Phí công chứng"));
   expect(await saveFees(q)).toBe(409);
-  await button(q, CONFLICT_COPY.keepMine).click();
+  await choose(q, CONFLICT_COPY.keepMine);
   await expect(note(q)).toHaveCount(0);
   await expect(rate(q, "brokerage")).toHaveValue("2");
   await pSaves(p, adds("Phí đo vẽ"));
@@ -233,7 +245,7 @@ test("fees", async ({ browser }, info) => {
     "Phí đo vẽ": 30,
     brokerage: 150,
   });
-  await button(q, CONFLICT_COPY.keepMine).click();
+  await choose(q, CONFLICT_COPY.keepMine);
   expect(await saveFees(q)).toBe(200);
   expect(await inForce(company)).toEqual({
     pit: 200,
@@ -248,7 +260,7 @@ test("fees", async ({ browser }, info) => {
   await extra.locator('[data-slot="fee-rate"]').fill("0,4");
   await pSaves(p, drops(EXTRA));
   expect(await saveFees(q)).toBe(409);
-  await button(q, CONFLICT_COPY.keepMine).click();
+  await choose(q, CONFLICT_COPY.keepMine);
   await saveFees(q);
   expect(await inForce(company), kept).toEqual({
     pit: 200,
@@ -260,7 +272,7 @@ test("fees", async ({ browser }, info) => {
   await rate(q, "brokerage").fill("2,5");
   await pSaves(p, drops(label("BrokerageFee")));
   expect(await saveFees(q)).toBe(409);
-  await button(q, CONFLICT_COPY.keepMine).click();
+  await choose(q, CONFLICT_COPY.keepMine);
   await saveFees(q);
   expect(await inForce(company), kept).toEqual({
     pit: 200,
@@ -331,7 +343,7 @@ test("field", async ({ browser }, info) => {
   expect(await stored(company), "lưu lại lần hai đã đè").toEqual(["Hồ", "Phố", "Biển"]);
   expect(again).toBe(409);
 
-  await button(q, CONFLICT_COPY.useTheirs).click();
+  await choose(q, CONFLICT_COPY.useTheirs);
   await expect(note(q)).toHaveCount(0);
   await expect(options(q)).toHaveValue("Hồ\nPhố\nBiển");
   await options(q).fill("Hồ\nPhố\nBiển\nVườn");
@@ -345,12 +357,12 @@ test("field", async ({ browser }, info) => {
   await options(q).fill("Hồ\nPhố");
   await pLists(p, id, (o) => [...o, "Núi"]);
   expect(await saveField(q)).toBe(409);
-  await button(q, CONFLICT_COPY.keepMine).click();
+  await choose(q, CONFLICT_COPY.keepMine);
   await expect(options(q)).toHaveValue("Hồ\nPhố");
   await pLists(p, id, (o) => [...o, "Sông"]);
   expect(await saveField(q)).toBe(409);
   expect(await stored(company)).toEqual(["Hồ", "Phố", "Biển", "Vườn", "Núi", "Sông"]);
-  await button(q, CONFLICT_COPY.keepMine).click();
+  await choose(q, CONFLICT_COPY.keepMine);
   expect(await saveField(q)).toBe(200);
   expect(await stored(company)).toEqual(LIST);
 
@@ -383,6 +395,20 @@ async function hidden(page: Page, parts: Record<string, Locator>): Promise<strin
   return under;
 }
 
+/** Scrolls no further than a person has to: «Lưu» just above the bar, or at the foot of a wide screen, or `up` higher. */
+const standAt = (save: Locator, up: number) =>
+  save.evaluate((el, higher) => {
+    const bar = document.querySelector('[data-slot="app-shell-bottom-bar"]');
+    const foot = bar?.getBoundingClientRect().top || innerHeight;
+    const scrolls = (box: Element) =>
+      box.scrollHeight > box.clientHeight + 4 &&
+      /auto|scroll/.test(getComputedStyle(box).overflowY);
+    let box = el.parentElement;
+    while (box && !scrolls(box)) box = box.parentElement;
+    (box ?? document.scrollingElement!).scrollTop +=
+      el.getBoundingClientRect().bottom - (foot - 6 - higher);
+  }, up);
+
 test("many fees", async ({ browser }, info) => {
   test.setTimeout(120_000);
   const { p, q } = await two(browser, info, "nhieu");
@@ -391,21 +417,7 @@ test("many fees", async ({ browser }, info) => {
   await rate(q, "brokerage").fill("1,5");
   await pSaves(p, adds(EXTRA));
   const save = q.locator('[data-slot="fee-save"]');
-  // No further than a person has to scroll: «Lưu» just above the bar, or at the foot of a wide screen.
-  await save.evaluate((el) => {
-    const bar = document.querySelector('[data-slot="app-shell-bottom-bar"]');
-    const foot = bar?.getBoundingClientRect().top || innerHeight;
-    let box = el.parentElement;
-    while (
-      box &&
-      !(
-        box.scrollHeight > box.clientHeight + 4 &&
-        /auto|scroll/.test(getComputedStyle(box).overflowY)
-      )
-    )
-      box = box.parentElement;
-    (box ?? document.scrollingElement!).scrollTop += el.getBoundingClientRect().bottom - (foot - 6);
-  });
+  await standAt(save, 0);
   await refusedThenPressedAgain(q, save, () => saveFees(q));
   const under = await hidden(q, {
     "câu báo": note(q).locator("p"),
@@ -415,6 +427,65 @@ test("many fees", async ({ browser }, info) => {
   });
   expect(under, "câu báo khuất dưới thanh dưới").toEqual([]);
   await expect(rate(q, "brokerage")).toHaveValue("1,5");
+});
+
+/** How far above the foot of the screen «Lưu» stands: the note scrolls by another length at each. */
+const HEIGHTS = [0, 30, 60, 90, 130];
+
+test("hurried", async ({ browser }, info) => {
+  test.setTimeout(180_000);
+  const { company, p, q } = await two(browser, info, "voi");
+  for (const name of ["Phí A", "Phí B", "Phí C"]) await pSaves(p, adds(name));
+  await openFees(q);
+  const save = q.locator('[data-slot="fee-save"]');
+  const choices = [CONFLICT_COPY.keepMine, CONFLICT_COPY.useTheirs];
+  let near = 0;
+  for (const hand of ["taps", "taps a little beside", "holds Enter"] as const) {
+    for (const [i, up] of HEIGHTS.entries()) {
+      await rate(q, "brokerage").fill("1,5");
+      await pSaves(p, (items) =>
+        items.map((d) =>
+          d.name === "Phí A" ? { ...d, rateBasisPoints: d.rateBasisPoints + 10 } : d,
+        ),
+      );
+      const theirs = await inForce(company);
+      await standAt(save, up);
+      const { x, y, width, height } = (await save.boundingBox())!;
+      // A finger does not land on the same spot twice: the first tap on the edge of «Lưu», the next ones 10 pixels left.
+      const beside = hand === "taps a little beside";
+      const first = { x: beside ? x + 4 : x + width / 2, y: y + height / 2 };
+      const at = beside ? { x: first.x - 10, y: first.y } : first;
+      const where = `${hand}, «Lưu» cao ${up}`;
+      if (hand !== "holds Enter") {
+        // Six taps within the time a hurried hand takes; the answer comes between two of them.
+        for (let tap = 0; tap < 6; tap++) {
+          const spot = tap === 0 ? first : at;
+          await q.mouse.click(spot.x, spot.y);
+          await q.waitForTimeout(90);
+        }
+      } else {
+        await save.focus();
+        for (let n = 0; n < 20; n++) {
+          await q.keyboard.down("Enter");
+          await q.waitForTimeout(30);
+        }
+        await q.keyboard.up("Enter");
+      }
+      await expect(note(q), `bấm vội đã chọn thay người: ${where}`).toBeVisible();
+      await expect(rate(q, "brokerage"), `bấm vội đã bỏ chữ đang gõ: ${where}`).toHaveValue("1,5");
+      expect(await inForce(company), `bấm vội đã ghi: ${where}`).toEqual(theirs);
+      for (const name of choices) {
+        const b = (await button(q, name).boundingBox())!;
+        if (at.x >= b.x && at.x <= b.x + b.width && at.y >= b.y && at.y <= b.y + b.height) near++;
+      }
+      await choose(q, CONFLICT_COPY.useTheirs);
+      await expect(note(q), `lần ${i + 1}: hai nút không còn bấm được`).toHaveCount(0);
+    }
+  }
+  // Without one such height the case would pass on any code.
+  if (info.project.name === "360")
+    expect(near, "không vị trí nào đặt nút dưới ngón tay").toBeGreaterThan(0);
+  console.log("NEAR", info.project.name, near);
 });
 
 /** The most options a list may hold (the door's own limit, PROBLEM_COPY["options-count"]). */

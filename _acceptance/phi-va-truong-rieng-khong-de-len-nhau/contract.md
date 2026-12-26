@@ -135,3 +135,5 @@ Kê tay: thứ được sửa × người lưu đã thấy gì × lúc nào lưu
   ấy thuộc NQ-B, vào sau và viết trên bản của hàng này.
 - Ba tệp bài của các hồ sơ ấy, `bang-hang-du-cot-ten-cot.db.test.ts`, `du-lieu-thu-buoc.db.test.ts` và `lop-rieng.spec.ts`, chỉ thêm phần «đã thấy» vào chỗ gửi; điều
   mong đợi giữ nguyên. Dãy A tìm ra khi đọc trước nháp.
+- Mất câu trả lời của một lần lưu, sửa tiếp rồi mới bấm «Lưu» lại: gói khác bản đã lưu nên bị từ chối, và câu báo nêu tên chính
+  người ấy. Không mất gì, «Giữ bản của tôi» thì lưu được. AC-7 chỉ hứa cho lần bấm lại y nguyên. Soát tìm ra ngày 2026-12-26.

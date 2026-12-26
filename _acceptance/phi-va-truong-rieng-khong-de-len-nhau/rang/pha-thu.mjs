@@ -55,9 +55,15 @@ const REDS = {
     ],
     ["E3 a rename with the old list", [OLD_LIST, NO_LIST], db("doi-ten-giu-lua-chon"), "doi-ten-giu-lua-chon: mất lựa chọn"],
     ["E4 a rename with the old list", [OLD_LIST], unit("layer-cell-edit.test.tsx"), "rename sent a stale options list"],
+    [
+      "E4 the dialog sends the old list with a new name",
+      [[DIALOG, "...(sameLines(draft.options, seen.options)\n      ? {}", "...(sameLines(draft.options, seen.options)\n      ? { options: [...seen.options], seenOptions: [...seen.options] }"]],
+      unit("layer-screen.test.tsx"),
+      "the dialog sent a stale options list",
+    ],
     ["E5 no compare", [NO_LIST], db("lua-chon-ban-cu"), "lua-chon-ban-cu: mất lựa chọn người trước thêm"],
     ["E6 the row is not locked", [[LAYER, "retired_at is null for update", "retired_at is null"]], db("cung-luc"), "cung-luc: mất một phần"],
-    ["E6 the compare before the lock", [NO_COMPARE], db("cung-luc"), "cung-luc: mất một phần"],
+    ["E6 no compare", [NO_COMPARE], db("cung-luc"), "cung-luc: mất một phần"],
     ["E8 the same fees twice", [[STORE, "return draftIsCurrent(draft, current)", "return draft.length < 0"]], db("^fees.*bam-lai"), "bam-lai: bị báo về chính mình"],
     ["E8 the same list twice", [[LAYER, "!sameList(now, input.options) && ", ""]], db("^custom field.*bam-lai"), "bam-lai: bị báo về chính mình"],
     [
@@ -81,6 +87,7 @@ const REDS = {
       "chạm lại đúng chỗ cũ đã chọn thay người",
     ],
     ["E7 a long list grows without a limit", [[DIALOG, 'w-full [&>textarea]:max-h-32', "w-full"]], man("long list", 360), "danh sách dài đẩy «Lưu» ra khỏi màn 360×640"],
+    ["E7 the note takes a press meant for the save button", [[NOTE, "if (performance.now() < quietUntil.current) {", "if (quietUntil.current < 0) {"]], man("hurried", 360), "bấm vội đã chọn thay người"],
     ["E7 the note stays under the bar of a phone", [[NOTE, 'note.current?.scrollIntoView?.({ block: "nearest" })', "undefined"]], man("many fees", 360), "câu báo khuất dưới thanh dưới"],
   ],
 };

@@ -270,7 +270,7 @@ describe("gui-va-tu-choi", () => {
     const dialog = document.querySelector('[data-slot="field-dialog"]')!;
     fireEvent.change(screen.getByLabelText(C.nameLabel), { target: { value: "Ghi chú" } });
     await act(async () => fireEvent.submit(dialog.querySelector("form")!));
-    expect(calls.at(-1)).toEqual({
+    expect(calls.at(-1), "the dialog sent a stale options list").toEqual({
       url: "/api/v1/company-layer/fields/huong_view",
       method: "PATCH",
       body: { name: "Ghi chú" },
@@ -294,6 +294,12 @@ describe("gui-va-tu-choi", () => {
     const note = () => document.querySelector('[data-slot="conflict-note"]');
     const send = async () =>
       act(async () => fireEvent.submit(document.querySelector('[data-slot="field-dialog"] form')!));
+    /** Presses one of the two as a person does who has read the note: a moment after it opened. */
+    const choose = (name: string) => {
+      const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 1000);
+      fireEvent.click(screen.getByRole("button", { name }));
+      clock.mockRestore();
+    };
     /** The edit of a field, refused once because the options changed meanwhile. */
     async function refused() {
       serve({ status: 409, body: { error: "options-changed", field: THEIRS } });
@@ -323,7 +329,7 @@ describe("gui-va-tu-choi", () => {
 
     it("«Giữ bản của tôi» sends mine over theirs, and not the name I never touched", async () => {
       await refused();
-      fireEvent.click(screen.getByRole("button", { name: CONFLICT_COPY.keepMine }));
+      choose(CONFLICT_COPY.keepMine);
       expect(note()).toBeNull();
       await send();
       expect(calls.at(-1)!.body).toEqual({ options: ["Hồ", "Phố"], seenOptions: THEIRS.options });
@@ -331,7 +337,7 @@ describe("gui-va-tu-choi", () => {
 
     it("«Dùng bản mới» shows theirs; an edit from there goes with their list", async () => {
       await refused();
-      fireEvent.click(screen.getByRole("button", { name: CONFLICT_COPY.useTheirs }));
+      choose(CONFLICT_COPY.useTheirs);
       expect(note()).toBeNull();
       expect(screen.getByLabelText(C.nameLabel)).toHaveProperty("value", THEIRS.name);
       expect(screen.getByLabelText(C.optionsLabel)).toHaveProperty("value", "Hồ\nBiển");
@@ -349,9 +355,8 @@ describe("gui-va-tu-choi", () => {
       "«%s» leaves the focus on the save button of the form",
       async (name) => {
         await refused();
-        const pressed = screen.getByRole("button", { name });
-        pressed.focus();
-        fireEvent.click(pressed);
+        screen.getByRole("button", { name }).focus();
+        choose(name);
         expect(note()).toBeNull();
         expect(document.activeElement).toBe(
           document.querySelector('[data-slot="field-dialog"] button[type="submit"]'),
