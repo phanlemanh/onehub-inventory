@@ -427,7 +427,7 @@ describe("AC-8 · the customer never sees it: the project's key", () => {
 
   // Two doors stand in the way: the page hands on five values of the catalog unit, and the copy writes the listed fields.
   const HANDED_ON: Edit = [
-    "inventory-view.ts",
+    "catalog-attributes.ts",
     "propertySubType: u.propertySubType ?? null,",
     "propertySubType: u.propertySubType ?? null, projectKey: u.projectKey,",
   ];

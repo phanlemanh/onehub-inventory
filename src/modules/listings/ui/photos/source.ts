@@ -7,7 +7,7 @@
 import { createContext, createElement, useContext, type ReactNode } from "react";
 
 import type { WriteOutcome } from "@/components/candidate/use-change";
-import { failureOfStatus, writeFetch } from "@/lib/write-failure";
+import { failureOfStatus, writeFetch, WriteRefused } from "@/lib/write-failure";
 
 export type PhotoTab = "Public" | "Private";
 
@@ -48,11 +48,14 @@ export interface PhotoSource {
     parts: { full: Blob; thumb: Blob },
     progress: (share: number) => void,
   ): Promise<UploadOutcome>;
-  /** Changes one photo; on success, the listing's photos as the server keeps them now. */
+  /**
+   * Changes one photo; on success, the listing's photos as the server keeps them now. `again`: an undo found the same
+   * picture back in the listing, added again from where it came (row ZL-7).
+   */
   change(
     photoId: string,
     change: PhotoChange,
-  ): Promise<{ outcome: WriteOutcome; photos?: PhotoView[] }>;
+  ): Promise<{ outcome: WriteOutcome; photos?: PhotoView[]; again?: true }>;
 }
 
 const PHOTO_CODES: Readonly<
@@ -116,11 +119,19 @@ export const HTTP_PHOTO_SOURCE: PhotoSource = {
   },
   async change(photoId, change) {
     // One write door of the screens (src/lib/write-failure.ts): a thrown failure is read by the caller's door.
-    const response = await writeFetch(`/api/v1/listing-photos/${encodeURIComponent(photoId)}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(change),
-    });
+    let response: Response;
+    try {
+      response = await writeFetch(`/api/v1/listing-photos/${encodeURIComponent(photoId)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(change),
+      });
+    } catch (failure) {
+      // 409 is «photo-again» alone here (photos-http.ts); a photo that is gone answers 404.
+      if (failure instanceof WriteRefused && failure.status === 409)
+        return { outcome: "conflict", again: true };
+      throw failure;
+    }
     const body = (await response.json().catch(() => null)) as { photos?: PhotoView[] } | null;
     return body?.photos ? { outcome: "saved", photos: body.photos } : { outcome: "fault" };
   },

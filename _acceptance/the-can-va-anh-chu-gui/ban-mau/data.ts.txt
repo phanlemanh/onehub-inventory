@@ -1,0 +1,17 @@
+// Made-up data. No real name, number, message or picture.
+export const q = new URLSearchParams(location.hash.slice(1));
+const D = "[Tên] D"; const t = (h: string) => `2026-12-24T${h}:00Z`;
+const units = [
+  { listingId: "00000000-0000-4000-8000-000000000001", unitCode: "S1.01-0905", status: "Active", listPrice: 4_200_000_000, lastConfirmedAt: "2026-12-12T03:00:00Z" },
+  ...(q.get("nhieu") ? [{ listingId: "00000000-0000-4000-8000-000000000002", unitCode: "S1.01-1101", status: q.get("khoa") ? "Withdrawn" : "Active", listPrice: 5_100_000_000, lastConfirmedAt: "2026-12-23T03:00:00Z" }] : []),
+];
+const entries = [
+  { id: "a1", seq: 1, kind: "out", text: "Chào anh, em đăng lại căn nhà mình tuần này. Anh cho em xin mấy ảnh mới nhé.", author: D, at: t("01:02"), delivery: "delivered" },
+  { id: "a2", seq: 2, kind: "in", body: "text", text: "Ừ, để anh chụp.", wroteAt: t("01:06") },
+  { id: "a3", seq: 3, kind: "in", body: "photo", wroteAt: t("01:10") },
+  ...(q.get("sent") ? [{ id: "a4", seq: 4, kind: "out", text: "Em gửi anh thông tin em đang chào, anh xem giúp em đúng chưa ạ.", card: q.get("the"), author: D, at: t("01:14"), delivery: "delivered" }] : []),
+];
+const row = (id: string, name: string, code: string, text: string, at: string, waiting = true) => ({ id: `t-${id}`, contactId: id, name, units: [code], status: "open", waiting, last: { id: `l${id}`, seq: 9, kind: "in", body: text ? "text" : "photo", text, wroteAt: at }, lastAt: at });
+const inbox = { channel: { state: "connected" }, held: false, dayHasRoom: true, owners: [], conversations: [row("a", "[Tên] A", "S1.01-0905", "", t("01:10")), row("b", "[Tên] B", "S1.02-0601", "Có khách nào hỏi căn nhà chị chưa?", t("00:55")), row("c", "[Tên] C", "S2.05-1203", "Cuối tuần này anh có nhà.", t("00:31"), false)] };
+const talk = { id: "t-a", contactId: "a", name: "[Tên] A", units: units.map((u) => u.unitCode), status: "open", waiting: !q.get("sent"), block: null, entries, more: false, keptUnits: units };
+export const answer = (url: string) => (/conversations\/?\??[^/]*$/.test(url) && !/contact|\/a/.test(url) ? inbox : /a(\?|$|\/)|contact/.test(url) ? talk : inbox);

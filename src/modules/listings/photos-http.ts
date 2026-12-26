@@ -24,6 +24,7 @@ import {
   listPhotos,
   movePhoto,
   PhotoError,
+  purgeRemovedPhotos,
   readPhotoBytes,
   removePhoto,
   restorePhoto,
@@ -48,6 +49,7 @@ const STATUS: Record<PhotosErrorCode, number> = {
   "photo-too-large": 400,
   "photo-too-many": 400,
   "photo-private-cover": 400,
+  "photo-again": 409,
   "photo-not-found": 404,
   "server-error": 500,
 };
@@ -61,6 +63,7 @@ const BYTES_CACHE = "private, no-store";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const Tab = z.enum(["Public", "Private"]);
+const NewPhotoFields = z.object({ tab: Tab }).strict();
 const Variant = z.enum(["full", "thumb"]);
 const Change = z.discriminatedUnion("action", [
   z.object({ action: z.literal("cover") }).strict(),
@@ -86,6 +89,11 @@ export interface PhotoHandlers {
   add(req: Request, listingId: string): Promise<Response>;
   change(req: Request, photoId: string): Promise<Response>;
   bytes(req: Request, photoId: string, variant: string): Promise<Response>;
+  /**
+   * The bytes of erased photos, right after an erase that has already gone through (row ZL-7): purges what the caller
+   * may, a transaction at a time, until nothing is due. Never throws: what is left goes with a later purge.
+   */
+  purgeDue(req: Request): Promise<void>;
 }
 
 const INSUFFICIENT_PRIVILEGE = "42501";
@@ -187,10 +195,14 @@ async function readCapped(req: Request, limit: number): Promise<Uint8Array | nul
   return out;
 }
 
-type NewPhoto = { tab: PhotoTab; full: Uint8Array; thumb: Uint8Array };
-
-/** The photo form of a POST: two renditions and the tab; null when the body is not that form or is too big. */
-async function readNewPhoto(req: Request): Promise<NewPhoto | null> {
+/**
+ * The photo form of a POST: the two renditions, and the caller's own fields as text, checked by `fields` (a strict
+ * object, so an unknown one is refused). Null when the body is not that form, gives a part twice, or is too big.
+ */
+export async function readPhotoForm<T>(
+  req: Request,
+  fields: z.ZodType<T>,
+): Promise<(T & { full: Uint8Array; thumb: Uint8Array }) | null> {
   const type = req.headers.get("content-type") ?? "";
   if (!type.toLowerCase().startsWith("multipart/form-data")) return null;
   const body = await readCapped(req, PHOTO_BODY_LIMIT);
@@ -201,12 +213,19 @@ async function readNewPhoto(req: Request): Promise<NewPhoto | null> {
   } catch {
     return null;
   }
-  const full = form.get("full");
-  const thumb = form.get("thumb");
-  const tab = Tab.safeParse(form.get("tab"));
-  if (!(full instanceof Blob) || !(thumb instanceof Blob) || !tab.success) return null;
+  const parts = new Map<string, FormDataEntryValue>();
+  for (const [name, value] of form) {
+    if (parts.has(name)) return null;
+    parts.set(name, value);
+  }
+  const [full, thumb] = [parts.get("full"), parts.get("thumb")];
+  if (!(full instanceof Blob) || !(thumb instanceof Blob)) return null;
+  parts.delete("full");
+  parts.delete("thumb");
+  const own = fields.safeParse(Object.fromEntries(parts));
+  if (!own.success) return null;
   return {
-    tab: tab.data,
+    ...own.data,
     full: new Uint8Array(await full.arrayBuffer()),
     thumb: new Uint8Array(await thumb.arrayBuffer()),
   };
@@ -261,7 +280,7 @@ export function createPhotoHandlers(deps: PhotoDeps): PhotoHandlers {
         if (!UUID.test(listingId)) return error("not-found");
         const door = await deps.door(req, "addListingPhoto");
         if (typeof door === "string") return error(door);
-        const input = await readNewPhoto(req);
+        const input = await readPhotoForm(req, NewPhotoFields);
         if (!input) return error("bad-request");
         const outcome = await deps.withCompany(door.pool, door.ctx, async (c) => {
           const listing = await listingKeeper(c, listingId);
@@ -338,6 +357,22 @@ export function createPhotoHandlers(deps: PhotoDeps): PhotoHandlers {
         });
       } catch (err) {
         return failure(err);
+      }
+    },
+
+    async purgeDue(req) {
+      try {
+        const door = await deps.door(req, "removeListingPhoto");
+        if (typeof door === "string") return;
+        const purge = () =>
+          deps.withCompany(door.pool, door.ctx, (c) =>
+            purgeRemovedPhotos(c, deps.store(c), actorOf(door), new Date()),
+          );
+        while ((await purge()) > 0);
+      } catch (err) {
+        // The code alone: a store's message may carry an address.
+        const { code } = err as { code?: unknown };
+        console.error("[anh-can] chưa dọn được byte ảnh:", typeof code === "string" ? code : "?");
       }
     },
   };

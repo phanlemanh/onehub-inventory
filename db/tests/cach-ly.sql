@@ -779,9 +779,9 @@ end $$;
 --     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
 --     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing) and row 18c
 --     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). Row ZL-1 is the second exception, for the messaging
---     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093), and row ZL-2 widens it to the inbox
---     (hop-thu-doc-va-tra-loi#d-20261224T044759Z-29, Gate 1.5; decision 0101). A further function needs the owner's word
---     first.
+--     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093), row ZL-2 widens it to the inbox
+--     (hop-thu-doc-va-tra-loi#d-20261224T044759Z-29, Gate 1.5; decision 0101), and row ZL-7 to where the photos of a source
+--     are (the-can-va-anh-chu-gui#d-20261225T001345Z-54, Gate 1.5). A further function needs the owner's word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -846,6 +846,10 @@ insert into ham_cho_phep values
   -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).
   ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
   ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
+  -- 080_nguon_anh_the_can_va_anh_chu_gui.sql (hàng ZL-7): for keys of a source, one row per photo in use in the session's
+  -- company, with the listing only when the caller keeps it (the owner's word at Gate 1.5, 2026-12-25). Case 33 holds it.
+  -- app.erase_photos_by_source of the same migration is not here: no role may call it and no trigger does yet.
+  ('app.photos_by_source', 'quy_hang_identity', 'the-can-va-anh-chu-gui#d-20261225T001345Z-54'),
   -- 064_zalo_cua_san.sql (hàng ZL-1): the messaging service, no person and no company, says how its connections are and asks
   -- what to do. They run as quy_hang_messaging, which reads and changes the messaging tables and nothing else; the
   -- company comes from the row; a signed-in session is refused (the owner approved the plan that names them at Gate 1.5,
@@ -2063,6 +2067,8 @@ insert into photo_bytes (company_id, photo_id, variant, bytes) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0011', 'full', '\x010203'),
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000f0012', 'full', '\x010203'),
   ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000f0021', 'full', '\x010203');
+update listing_photos set source_key = '00000000-0000-4000-8000-0000000f00a1'
+ where id = '00000000-0000-4000-8000-0000000f0012';
 set local role quy_hang_app;
 do $$
 declare n int;
@@ -2120,8 +2126,22 @@ begin
     'set constraints all immediate; insert into photo_bytes (company_id, photo_id, variant, bytes) values '
     '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000f0011'', ''thumb'', ''\x01'')',
     'photo_bytes_photo');
+  -- Row ZL-7 (migration 080): where the photos of a source are, asked from the other company with A's key; and the erase,
+  -- which no session may call.
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: sàn B biết % ảnh của A theo nguồn', n; end if;
+  perform pg_temp.phai_loi('anh-can-theo-san',
+    'select app.erase_photos_by_source(''00000000-0000-4000-8000-00000000000a'', '
+    '''{00000000-0000-4000-8000-0000000f00a1}'', null)', 'permission denied');
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}') s
+   where s.listing_id = '00000000-0000-4000-8000-0000000f0001';
+  if n <> 1 then raise exception 'HỎNG anh-can-theo-san: đối chứng — người giữ căn sàn A thấy % ảnh theo nguồn', n; end if;
   -- No company chosen: nothing.
   perform set_config('app.company_id', '', true);
+  select count(*) into n from app.photos_by_source('{00000000-0000-4000-8000-0000000f00a1}');
+  if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn biết % ảnh theo nguồn', n; end if;
   select count(*) into n from listing_photos;
   if n <> 0 then raise exception 'HỎNG anh-can-theo-san: phiên chưa chọn sàn thấy % ảnh', n; end if;
   select count(*) into n from photo_bytes;

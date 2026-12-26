@@ -1,0 +1,70 @@
+// The two things row ZL-7 adds to the inbox, drawn with the store's components, one drawing per way the owner may choose.
+import { Building2Icon, CheckIcon, CircleAlertIcon, ImagePlusIcon, LockIcon, PaperclipIcon, XIcon } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { q } from "./data";
+import { PICS } from "./pics";
+
+export const CARD = "Căn hộ · 2 phòng ngủ · 68 m²\nToà S1.01 · Dự án mẫu\nHướng Đông Nam · Một phần nội thất · Tầng thấp\nGiá chào 4,2 tỷ";
+const many = q.get("nhieu") === "1"; const n = PICS.length;
+
+export function CardInBubble({ kind }: { kind: string }) {
+  return kind === "anh" ? (
+    <span className="mt-2 flex flex-col gap-2"><img src={PICS[0]} alt="Ảnh bìa của căn" className="aspect-4/3 w-64 rounded-md object-cover" /><span className="whitespace-pre-wrap">{CARD}</span></span>
+  ) : <span className="mt-3 block whitespace-pre-wrap">{CARD}</span>;
+}
+export function AttachUnit() {
+  return (
+    <DropdownMenu defaultOpen={q.get("menu") === "can"}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm"><PaperclipIcon aria-hidden />Kèm căn</Button>} />
+      <DropdownMenuContent align="end" side="top" className="w-72"><DropdownMenuGroup>
+        <DropdownMenuLabel>Chỉ gửi phần gửi được cho khách</DropdownMenuLabel>
+        <DropdownMenuItem><Building2Icon aria-hidden /><span className="tabular-nums">S1.01-0905 · 4,2 tỷ</span></DropdownMenuItem>
+      </DropdownMenuGroup><div className="flex gap-2 px-2 py-1.5 text-sm text-muted-foreground"><LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden /><span><span className="tabular-nums">S1.01-1101</span><span className="block text-xs">Không còn đang chào</span></span></div></DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+export function CardOnBox() {
+  const kind = q.get("the"); const [on, setOn] = useState(kind !== null && !q.get("sent"));
+  if (!on) return null;
+  return (
+    <div className="flex w-full items-start gap-3 border-b p-3 text-sm">
+      {kind === "anh" ? <img src={PICS[0]} alt="Ảnh bìa của căn" className="size-20 shrink-0 rounded-md object-cover" /> : null}
+      <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground"><span className="font-medium text-foreground tabular-nums">S1.01-0905</span> · Mã căn không gửi đi</p><p className="mt-1 whitespace-pre-wrap">{CARD}</p></div>
+      <Button variant="ghost" size="icon-sm" aria-label="Bỏ thẻ" onClick={() => setOn(false)}><XIcon aria-hidden /></Button>
+    </div>
+  );
+}
+const Mark = () => (<p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-xs"><CheckIcon className="size-3.5 shrink-0" aria-hidden />Đã vào ảnh của căn <a href="#" className="font-medium underline underline-offset-2 tabular-nums">S1.01-0905</a></p>);
+export function Photos() {
+  const pick = q.get("anh") === "chon"; const partly = q.get("anh") === "loi"; const [added, setAdded] = useState(q.get("anh") === "da");
+  const [large, setLarge] = useState(q.get("lon") ? 1 : -1); const [on, setOn] = useState(new Set([0, 1]));
+  const [menu, setMenu] = useState(q.get("menu") === "anh");
+  return (
+    <>
+      <div className="grid w-full max-w-md grid-cols-3 gap-1.5">
+        {PICS.map((src, i) => partly && i === 2 ? (
+          <span key={i} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border bg-background p-2 text-center text-xs"><CircleAlertIcon className="size-4 text-destructive" aria-hidden />Zalo không còn giữ ảnh này. Nhờ chủ nhà gửi lại.</span>
+        ) : (
+          <span key={i} className="relative"><button type="button" onClick={() => setLarge(i)} className="block w-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><img src={src} alt={`Ảnh ${i + 1}/${n} chủ nhà gửi lúc 08:10`} className="aspect-square w-full rounded-lg object-cover" /></button>{(added || partly) ? <span className="absolute end-1.5 top-1.5 rounded-full bg-background p-1"><CheckIcon className="size-3.5" aria-hidden /></span> : null}
+            {pick ? <span className="absolute end-1.5 top-1.5 rounded-md bg-background p-1"><Checkbox aria-label={`Chọn ảnh ${i + 1}`} checked={on.has(i)} onCheckedChange={() => setOn((s) => { const x = new Set(s); if (!x.delete(i)) x.add(i); return x; })} /></span> : null}</span>
+        ))}
+      </div>
+      {partly ? <><p className="flex items-center gap-1.5 px-3 text-xs"><CheckIcon className="size-3.5" aria-hidden />2/3 ảnh đã vào căn <span className="font-medium tabular-nums">S1.01-0905</span></p></>
+        : added ? <Mark />
+        : many ? (
+          <DropdownMenu open={menu} onOpenChange={setMenu}><DropdownMenuTrigger render={<Button variant="outline" size="sm" className="w-fit"><ImagePlusIcon aria-hidden />Thêm {n} ảnh vào căn…</Button>} />
+            <DropdownMenuContent align="start" className="w-64"><DropdownMenuGroup><DropdownMenuLabel>Căn của chủ nhà này</DropdownMenuLabel>
+              {["S1.01-0905 · 4,2 tỷ", "S1.01-1101 · 5,1 tỷ"].map((c) => <DropdownMenuItem key={c} onClick={() => setAdded(true)}><Building2Icon aria-hidden /><span className="tabular-nums">{c}</span></DropdownMenuItem>)}
+            </DropdownMenuGroup></DropdownMenuContent></DropdownMenu>
+        ) : <Button variant="outline" size="sm" className="w-fit" onClick={() => setAdded(true)}><ImagePlusIcon aria-hidden />{pick ? `Thêm ${on.size} ảnh đã chọn` : `Thêm ${n} ảnh`} vào căn <span className="tabular-nums">S1.01-0905</span></Button>}
+      <Dialog open={large >= 0} onOpenChange={() => setLarge(-1)}><DialogContent className="sm:max-w-2xl"><DialogHeader><DialogTitle>Ảnh {large + 1}/{n} · [Tên] A gửi 08:10</DialogTitle></DialogHeader>
+        <img src={PICS[Math.max(0, large)]} alt="" className="max-h-[60svh] w-full rounded-lg object-cover" />
+        <div className="flex flex-wrap items-center justify-between gap-2"><span className="flex gap-2"><Button variant="outline" size="sm" onClick={() => setLarge((large + n - 1) % n)}>Ảnh trước</Button><Button variant="outline" size="sm" onClick={() => setLarge((large + 1) % n)}>Ảnh sau</Button></span>
+          <Button size="sm"><ImagePlusIcon aria-hidden />Thêm ảnh này vào căn S1.01-0905</Button></div></DialogContent></Dialog>
+    </>
+  );
+}

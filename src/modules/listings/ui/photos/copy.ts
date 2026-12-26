@@ -81,6 +81,8 @@ export const PHOTO_COPY = {
   },
   removed: "Đã xoá ảnh",
   removeUndone: "Đã đưa ảnh về chỗ cũ",
+  /** An undo of a photo whose picture was added again from the chat it came from (row ZL-7). */
+  backAlready: "Ảnh này đã có lại trong căn.",
   removeFailed: "Không xoá được ảnh — thử lại",
   removeUndoFailed: "Chưa hoàn tác được — ảnh vẫn đã xoá",
   coverSet: "Đã đặt ảnh bìa",

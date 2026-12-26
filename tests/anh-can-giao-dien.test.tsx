@@ -5,6 +5,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { Toaster } from "@/components/ui/sonner";
 import { LABELS } from "@/generated/labels";
 import { PHOTO_LIMITS } from "@/modules/listings/photos";
 import { sampleId, SAMPLE_ID_KIND } from "@/modules/listings/sample";
@@ -15,6 +17,7 @@ import {
   READY_STATUSES,
 } from "@/modules/listings/ui/photos/copy";
 import { PhotoGrid } from "@/modules/listings/ui/photos/photo-grid";
+import { PhotoPart } from "@/modules/listings/ui/photos/photo-part";
 import { PhotoHead } from "@/modules/listings/ui/photos/photo-head";
 import { fitEdge, redraw } from "@/modules/listings/ui/photos/redraw";
 import { samplePhotoSource } from "@/modules/listings/ui/photos/sample-source";
@@ -230,6 +233,21 @@ describe("the doors of /api/v1 as the record calls them", () => {
       outcome: "fault",
     });
     fetch.mockResolvedValueOnce(new Response("", { status: 403 }));
+    await expect(HTTP_PHOTO_SOURCE.change("p1", { action: "restore" })).rejects.toBeTruthy();
+  });
+
+  it("a photo whose source has another photo in use answers «again», not a thrown failure (row ZL-7)", async () => {
+    const answer = (status: number) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response('{"error":"photo-again"}', { status })),
+      );
+    answer(409);
+    expect(await HTTP_PHOTO_SOURCE.change("p1", { action: "restore" })).toEqual({
+      outcome: "conflict",
+      again: true,
+    });
+    answer(404);
     await expect(HTTP_PHOTO_SOURCE.change("p1", { action: "restore" })).rejects.toBeTruthy();
   });
 
@@ -473,5 +491,64 @@ describe("the photo at the head of the record", () => {
     expect(container.innerHTML).toBe("");
     render(<PhotoHead photos={[photo("a")]} source={source} unitNumber="1202" />);
     expect(screen.queryByRole("button", { name: PHOTO_COPY.show(1) })).toBeNull();
+  });
+});
+
+describe("an undo of a photo that is back in the unit another way (row ZL-7, AC-6)", () => {
+  const photo = (id: string): PhotoView => ({
+    id,
+    permission: "Public",
+    isCover: false,
+    width: 64,
+    height: 48,
+    thumbWidth: 32,
+    thumbHeight: 24,
+    addedAt: "2026-12-25T00:00:00.000Z",
+  });
+
+  it("says the photo is there, offers no «Thử lại», and reads the photos again", async () => {
+    let kept = [photo("cu"), photo("khac")];
+    const source: PhotoSource = {
+      ...HTTP_PHOTO_SOURCE,
+      href: () => "data:,",
+      list: vi.fn(async () => kept),
+      change: vi.fn(async (_id, change) => {
+        if (change.action === "restore")
+          return { outcome: "conflict" as const, again: true as const };
+        kept = [photo("khac")];
+        return { outcome: "saved" as const, photos: kept };
+      }),
+    };
+    render(
+      <PhotoSourceProvider source={source}>
+        <Toaster />
+        <PhotoPart
+          listingId="can-zl7"
+          unitNumber="1202"
+          can={{ add: false, update: false, remove: true }}
+          internal
+          frame={(head, body) => (
+            <>
+              {head}
+              {body}
+            </>
+          )}
+        />
+      </PhotoSourceProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: PHOTO_COPY.more(1) }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: PHOTO_COPY.remove }));
+    const undo = await screen.findByRole("button", { name: FRAME_COPY.undo });
+    // The same picture was added again from the chat meanwhile.
+    kept = [photo("khac"), photo("moi")];
+    const reads = vi.mocked(source.list).mock.calls.length;
+    fireEvent.click(undo);
+    expect(await screen.findByText("Ảnh này đã có lại trong căn.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: FRAME_COPY.retry })).toBeNull();
+    expect(screen.queryByText(PHOTO_COPY.removeUndoFailed)).toBeNull();
+    expect(vi.mocked(source.list).mock.calls.length).toBe(reads + 1);
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('[data-slot="photo-tile"]')).toHaveLength(2),
+    );
   });
 });

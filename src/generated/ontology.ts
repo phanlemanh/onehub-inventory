@@ -589,6 +589,9 @@ export interface ListingPhoto {
   removedBy?: string;
   /** ISO datetime */
   removedAt?: string;
+  sourceKey?: string;
+  /** ISO datetime */
+  erasedAt?: string;
 }
 
 /** The link between one listing and the shared-catalog unit it offers, inside one company. */
@@ -2213,7 +2216,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/events", "GET /api/v1/listings/[id]/comparables", "GET /api/v1/listings/[id]/photos", "GET /api/v1/listing-photos/[photoId]/[variant]"],
-      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])"],
+      db: ["table listings select", "table listing_units select", "table listing_pending_units select", "table listing_events select", "table owner_calls select", "table listing_photos select", "table photo_bytes select", "function app.my_reveals_today(uuid[])", "function app.photos_by_source(uuid[])"],
     },
   },
   {
