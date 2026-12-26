@@ -12,7 +12,7 @@ export const MEMBERS_COPY = {
   invitedBy: (name: string | null, date: string) => (name ? `${name} · ${date}` : "—"),
   peopleCount: (n: number) => `${n} người trong sàn`,
   save: "Lưu",
-  sending: "Đang gửi",
+  sending: "Đang gửi…",
   saving: "Đang lưu…",
   inviteDescription: "Người được mời nhận một thư, rồi đăng nhập bằng chính email này để vào sàn.",
   rolesDescription: (name: string) => `Chọn các vai của ${name} trong sàn. Cần ít nhất một vai.`,

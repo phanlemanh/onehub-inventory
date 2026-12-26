@@ -533,6 +533,9 @@ async function companyWithVersions(browser: Browser, info: TestInfo, tag: string
 /** The versions frame of company A6 as one role reads it. Empty when it holds. */
 async function versionsProblems(page: Page, who: string): Promise<string[]> {
   await openPart(page);
+  // The «…» looked for below is there to be found: the admin's own fees carry it in the live schedule (row NQ-C).
+  if (who === "CompanyAdmin")
+    await expect(page.locator('[data-fee] [data-slot="row-actions"]').first()).toBeVisible();
   const box = versionsFrame(page);
   await expect(box, `${who}: khung cac muc`).toBeVisible();
   await expect(box.getByRole("listitem"), `${who}: ba dong`).toHaveCount(3);
@@ -564,7 +567,7 @@ async function versionsProblems(page: Page, who: string): Promise<string[]> {
     ["text field", await box.getByRole("textbox").count()],
     ["switch", await box.getByRole("switch").count()],
     ["button", await box.getByRole("button").count()],
-    ["«…»", await box.locator('[data-slot="fee-more"]').count()],
+    ["«…»", await box.locator('[data-slot="row-actions"]').count()],
   ] as const)
     if (n > 0) problems.push(`${who}: ${n} ${what} inside the versions frame`);
   return problems;

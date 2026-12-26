@@ -27,6 +27,7 @@ import { usePlaceSeed } from "./draft-place-seed";
 import {
   chooseUnit,
   codeToSave,
+  draftTypedBesidesUnit,
   openPlace,
   searchFor,
   setProject,
@@ -34,7 +35,7 @@ import {
   typeCode,
   type DraftState,
 } from "./draft-rules";
-import { resetDraft, updateDraft, useDraft } from "./draft-state";
+import { draftStartsHere, resetDraft, updateDraft, useDraft, useDraftStart } from "./draft-state";
 import { UnitCodeField } from "./draft-unit-code";
 import type { DraftPartProps } from "./types";
 
@@ -132,6 +133,7 @@ function unitError(draft: DraftState, field: "code" | "unitText"): string | null
 
 function DraftUnitRows({ labels, seeded }: { labels: RecordLabels; seeded: boolean }) {
   const draft = useDraft();
+  const asksFirst = draftTypedBesidesUnit(draft, useDraftStart());
   const open = openListingOf(draft);
   return (
     <div className="flex flex-col gap-2">
@@ -161,6 +163,7 @@ function DraftUnitRows({ labels, seeded }: { labels: RecordLabels; seeded: boole
             listingId={open}
             keeper={draft.heldBy}
             ask
+            asksFirst={asksFirst}
           />
         </RecordField>
       ) : null}
@@ -195,6 +198,7 @@ export function DraftUnit({ labels }: DraftPartProps): ReactNode {
       if (start?.kind === "unit") return chooseUnit(asked, start.unit, start.code, start.keeper);
       return asked;
     });
+    draftStartsHere();
     if (start?.kind === "place") focusNextStep();
   }, [seed, start]);
   return <DraftUnitRows labels={labels} seeded={seed !== "" && start === null} />;

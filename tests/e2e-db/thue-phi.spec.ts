@@ -722,28 +722,28 @@ test.describe("thue phi", () => {
     await admin.locator('[data-slot="fee-save"]').click();
     await expect(admin.getByText(FEE_COPY.saved).first()).toBeVisible();
     await frame(admin, "E10-luu");
-    await admin.getByRole("listitem").last().locator('[data-slot="fee-more"]').click();
+    await admin.getByRole("listitem").last().locator('[data-slot="row-actions"]').click();
     await expect(admin.getByRole("menu")).toBeVisible();
     await frame(admin, "E10-menu");
     await admin.keyboard.press("Escape");
     // The first menu closes with an animation; open the next only once it is gone, so one menu is on screen.
     await expect(admin.getByRole("menu")).toHaveCount(0);
     // A changed default item's «…» also offers the reset.
-    await row(admin, "brokerage").locator('[data-slot="fee-more"]').click();
+    await row(admin, "brokerage").locator('[data-slot="row-actions"]').click();
     await expect(admin.getByRole("menu")).toBeVisible();
     await frame(admin, "E10-menu-moi-gioi");
     await admin.keyboard.press("Escape");
     await expect(admin.getByRole("menu")).toHaveCount(0);
     await frame(admin, "E10-luat");
     // For the owner's page: the added item renamed, then taken out, each saved.
-    await admin.getByRole("listitem").last().locator('[data-slot="fee-more"]').click();
+    await admin.getByRole("listitem").last().locator('[data-slot="row-actions"]').click();
     await admin.getByRole("menuitem", { name: label("RenameFeeItem") }).click();
     await expect(admin.getByRole("menu")).toHaveCount(0);
     await admin.locator('[data-slot="fee-name"]').fill("Phí hồ sơ");
     await frame(admin, "E10-doi-ten");
     await admin.locator('[data-slot="fee-save"]').click();
     await expect(admin.getByRole("listitem").last()).toContainText("Phí hồ sơ");
-    await admin.getByRole("listitem").last().locator('[data-slot="fee-more"]').click();
+    await admin.getByRole("listitem").last().locator('[data-slot="row-actions"]').click();
     await admin.getByRole("menuitem", { name: label("RemoveFeeItem") }).click();
     await expect(admin.getByRole("menu")).toHaveCount(0);
     await expect(admin.getByText("Phí hồ sơ")).toHaveCount(0);

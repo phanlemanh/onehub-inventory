@@ -34,7 +34,7 @@ const ASKED_CELLS: Record<AskedReason, string> = {
 };
 /** The same reasons as a sentence beside the cell, saying what to type where an answer helps. */
 const ASKED_WHY: Record<AskedReason, string> = {
-  "price-far": "Xa các giá khác trong cột",
+  "price-far": "gõ lại giá đúng",
   "excel-date": "Excel đã đổi chữ gốc thành ngày — gõ lại đúng như lúc đầu",
   "number-two-ways": "Đọc được hai cách — gõ liền nếu là hàng nghìn, gõ dấu phẩy nếu là phần lẻ",
   "duplicate-unit": "Mã này đã lấy ở dòng khác của tệp",
@@ -48,14 +48,22 @@ const UNREAD_WHY: Readonly<Record<string, string>> = {
   "number-unread": "Chưa đọc ra số — gõ lại bằng chữ số",
   "floor-unread": "Chưa đọc ra số — gõ lại bằng chữ số",
   "date-unread": "Chưa đọc ra ngày — gõ đủ ngày/tháng/năm",
-  "wrong-kind": "Không đúng kiểu của cột này",
+  "wrong-kind": "Không đúng kiểu của cột này — gõ lại cho đúng",
   // Row NT-S: what is missing is a choice, not a spelling.
   "status-not-reachable": `${label("Unit")} mới nạp chưa đặt được trạng thái này. Chọn trạng thái khác; chưa chọn thì căn ở «${label("StatusIncomplete")}».`,
   "status-needs": `Cần ${label("WithdrawnReason").toLocaleLowerCase("vi")}. Chưa chọn thì căn ở «${label("StatusIncomplete")}».`,
 };
 const UNKNOWN_WORD = "Máy chưa hiểu chữ này — gõ cách viết đúng";
+/** The same doubt where the answers are buttons: there is no box to type in. */
+const UNKNOWN_CHOICE = "Máy chưa hiểu chữ này. Chọn cách hiểu đúng.";
 /** A word of the status column the machine does not know: its answer is a button, never a spelling to type. */
 const UNKNOWN_STATUS = `Máy chưa biết chữ này. Chọn một trạng thái; chưa chọn thì căn ở «${label("StatusIncomplete")}».`;
+
+const UNKNOWN = {
+  typed: UNKNOWN_WORD,
+  buttons: UNKNOWN_CHOICE,
+  "status-buttons": UNKNOWN_STATUS,
+} as const;
 
 /** Where the rows named as left out were read from. */
 export type LeftOutOf = "file" | "paste";
@@ -146,16 +154,22 @@ export const IMPORT_COPY = {
   markHead: "Dấu",
   whyHead: "Vì sao",
   inColumn: (raw: string, col: string, n: number) => `«${raw}» ở cột ${col} · ${n} ô`,
+  /** One code that stands in several towers: which unit it is. */
+  manyUnits: (code: string, n: number) =>
+    `«${code}» ở cột ${label("Unit")} · ${n} ô. Chọn đúng ${word("Unit")}.`,
   /** Row NT-C2: the other spellings of a group, a few at most. */
   alsoWritten: (spellings: readonly string[]) => `Cũng viết: ${spellings.join(", ")}`,
   noQuestion: "Không còn câu nào phải trả lời.",
   /** Row NT-C: why a cell asks; a far price names the middle price of its column. */
   askedWhy: (why: AskedReason, median?: number) =>
-    why === "price-far" && median !== undefined
-      ? `${ASKED_WHY[why]} (ở giữa là ${formatMoney(median)})`
+    why === "price-far"
+      ? `Xa các giá khác trong cột${median === undefined ? "" : ` (ở giữa là ${formatMoney(median)})`} — ${ASKED_WHY[why]}`
       : ASKED_WHY[why],
-  unreadWhy: (why: string, isStatus = false) =>
-    UNREAD_WHY[why] ?? (isStatus ? UNKNOWN_STATUS : UNKNOWN_WORD),
+  /** Row NQ-C: the sentence follows how the question is answered: typed, or one of the buttons. */
+  unreadWhy: (why: string, answer: "typed" | "buttons" | "status-buttons" = "typed") =>
+    UNREAD_WHY[why] ?? UNKNOWN[answer],
+  /** Row NQ-C: a row of such a group has a box of its own, which takes a status and no reason. */
+  rowNeedsWhy: `${UNREAD_WHY["status-needs"]} Dòng này khác cả nhóm thì gõ trạng thái đúng.`,
   /** Row NT-S: the answers row by row, closed under the one answer for the whole group. */
   rowByRow: "Trả lời từng dòng",
   /** One line of the preview's sum: how many cells ask for a reason, and the first rows that hold one. */
@@ -167,8 +181,8 @@ export const IMPORT_COPY = {
     const list =
       hidden > 0
         ? `${named.join(", ")}…`
-        : `${named.slice(0, -1).join(", ")} và ${named[named.length - 1]}`;
-    return `Mã ${code} có ở dòng ${list} — lấy dòng nào?`;
+        : `${named.slice(0, -1).join(", ")} và ${named[named.length - 1]}.`;
+    return `Mã ${code} có ở dòng ${list} Chọn dòng lấy vào.`;
   },
   rowNumber: (row: number) => `Dòng ${row + 1}`,
   moreRows: (n: number) => `và ${n} dòng nữa`,
@@ -200,7 +214,7 @@ export const IMPORT_COPY = {
   needsPerson: "Cần người",
   proposalAsk: (rows: number) =>
     `${rows} dòng ghi đã bán: đổi thành ${label("StatusWithdrawn")} · ${label("WithdrawnSoldElsewhere")}?`,
-  proposalWhy: "Máy không tự đổi. Chưa nhận thì các dòng giữ như tệp ghi.",
+  proposalWhy: "Máy không tự đổi. Chọn nhận hoặc bỏ. Chưa nhận thì các dòng giữ như tệp ghi.",
   /** A row whose status column says otherwise: both sides, and the machine takes neither. */
   againstRow: (row: number, col: string, raw: string) =>
     `Dòng ${row + 1}: cột ${col} ghi «${raw}», ô khác ghi đã bán — máy không chọn bên nào.`,

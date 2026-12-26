@@ -125,7 +125,7 @@ describe("the questions say why", () => {
   it("a price far from its column names the middle price", async () => {
     await open(FILE, 3);
     expect(reasonIn(fieldsetOf("46,5 tỷ")), MISSING).toBe(
-      "Xa các giá khác trong cột (ở giữa là 4,6 tỷ)",
+      "Xa các giá khác trong cột (ở giữa là 4,6 tỷ) — gõ lại giá đúng",
     );
   });
 
@@ -173,7 +173,7 @@ describe("the row of a repeated unit", () => {
     await open(FILE, 3);
     expect(repeated(), MISSING).not.toBeNull();
     expect(repeated().querySelector("legend")!.textContent).toBe(
-      "Mã S1.01-0912 có ở dòng 12 và 40 — lấy dòng nào?",
+      "Mã S1.01-0912 có ở dòng 12 và 40. Chọn dòng lấy vào.",
     );
     expect(pressed()).toEqual(["Dòng 12:true", "Dòng 40:false"]);
     expect(screen.getAllByText(/đếm từ dòng ngay dưới tiêu đề/)).toHaveLength(1);
@@ -233,7 +233,9 @@ describe("the preview sums the reasons up", () => {
       .querySelectorAll("div[role=listitem]")[4]!
       .querySelector('[data-why="price-far"]') as HTMLElement;
     expect(cell, MISSING).not.toBeNull();
-    expect(cell.title).toBe("Cần người — Xa các giá khác trong cột (ở giữa là 4,6 tỷ)");
+    expect(cell.title).toBe(
+      "Cần người — Xa các giá khác trong cột (ở giữa là 4,6 tỷ) — gõ lại giá đúng",
+    );
     expect(cell.querySelector(".sr-only")!.textContent).toContain("Xa các giá khác trong cột");
   });
 
