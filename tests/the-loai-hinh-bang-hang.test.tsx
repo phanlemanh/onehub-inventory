@@ -735,6 +735,27 @@ describe("BHH2 AC-4 · the columns of each tab", () => {
     expect(columnsShown()).toEqual(loaded);
   });
 
+  it("stay the person's and the tab's when the saved view they stand on is removed by someone", async () => {
+    const view = stored({ filters: { [TYPE]: [TOWNHOUSE] }, hidden: [TYPE, FLOOR_FIELD] });
+    const drawn = open({ ...openedView(view), askedView: view.id });
+    await toggle(LEGAL);
+    const arranged = columnsShown();
+    expect([has(FLOOR_FIELD), has(TYPE), has(LEGAL)]).toEqual([false, false, false]);
+    const gone = { savedViews: [], openView: null, askedView: view.id };
+    await act(async () =>
+      drawn.rerender(
+        page(gridOf(CASES, { geoTree: TREE, viewLabels: savedViewLabels(), ...gone })),
+      ),
+    );
+    expect(litTabs()).toEqual([TOWNHOUSE]);
+    expect(columnsShown()).toEqual(arranged);
+    await pressTab(null);
+    expect(
+      [has(FLOOR_FIELD), has(TYPE), has(LEGAL)],
+      "a view removed while open: the column the person turned off came back",
+    ).toEqual([true, true, false]);
+  });
+
   it("are the tab's once a read works that a first one failed", async () => {
     // A failed read knows neither the type column nor the word of the address for it.
     const at = { addressFilters: address([TOWNHOUSE]), geoTree: TREE };

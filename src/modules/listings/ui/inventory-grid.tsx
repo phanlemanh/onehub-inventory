@@ -349,7 +349,8 @@ export function InventoryGrid({
   // Row BHH2: whose choice hides a column, the person's or the type tab's. Kept here, outside the region, so it outlives
   // a status pick, which draws the region anew; it starts again with what the region opens with.
   const firstHidden: readonly FieldKey[] = feeHeaders ? HIDDEN_AT_FIRST : NONE_HIDDEN;
-  const opensAs = `${openView?.id ?? ""}:${place.reopened}`;
+  // Named as the region's own key is: a view removed while it was open leaves both as they are (row NQ-B).
+  const opensAs = `${viewHere ?? ""}:${place.reopened}`;
   const opensWith = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
   const openingWith = (now: ColumnFilters | undefined): ColumnChoices =>
     saved

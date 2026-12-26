@@ -28,6 +28,7 @@ need() {
 export DB_LANE="${DB_LANE:-u}" DB_PORT="${DB_PORT:-5587}" DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
 RULE=tests/the-loai-hinh-bang-hang.test.ts
 SCREEN=tests/the-loai-hinh-bang-hang.test.tsx
+PAGE=tests/the-loai-hinh-bang-hang-trang.test.tsx
 SPEC=tests/e2e/the-loai-hinh-bang-hang.spec.ts
 SPEC_DB=tests/e2e-db/the-loai-hinh-bang-hang.spec.ts
 OLD=(tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts tests/e2e/luoi-mot-kieu.spec.ts tests/e2e/khung-luoi-nut.spec.ts
@@ -38,7 +39,7 @@ pw() { passed npx playwright test "$@" --reporter=list; }
 pw_db() { passed npx playwright test -c playwright.db.config.ts "$@" --reporter=list; }
 
 case "${1:-}" in
-  E1) need "$RULE" "$SCREEN"; passed npx vitest run "$RULE" "$SCREEN" --coverage.enabled=false --reporter=verbose ;;
+  E1) need "$RULE" "$SCREEN" "$PAGE"; passed npx vitest run "$RULE" "$SCREEN" "$PAGE" --coverage.enabled=false --reporter=verbose ;;
   E2) need "$SPEC"; pw "$SPEC" --project=1024 --project=1440 -g "AC-7 ·" ;;
   E2b) need "$SPEC"; pw "$SPEC" --project=360 --project=414 --project=1440 -g "AC-8 ·" ;;
   E2c) need "$SPEC"; pw "$SPEC" --project=1440 -g "AC-3 ·" ;;

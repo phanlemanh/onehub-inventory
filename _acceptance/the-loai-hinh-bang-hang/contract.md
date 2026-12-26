@@ -182,6 +182,16 @@ trên r5, đều ra y như cũ (`design.md` §5, §7), nên không còn phần n
 | ngay sau lời duyệt, trên `03a43d565` | mọi tệp mã ở trên, kể cả `data-region.tsx`; ba tệp chữ trong `design/`; bài đơn vị; các dòng bài cũ của `rang/cau-doi.json`; mọi ca của E1 tới E4b |
 | sau khi #438 vào `main` | đo nền; **chạy khô `s4-args`** bằng lượt của dãy U, bắt buộc trước vòng 1 (chưa chạy lần nào: chiều 25/12 dãy khác giữ khoá chấm); vòng chấm; đẩy |
 
+**Nền từ 26/12.** Nhánh dựng lại trên bản gom của NQ-B `b439c0d33` (ref `nhap/nqb-gom-2612`), theo giám sát. Tiêu chí không đổi. Khác với bản trên r5:
+
+- Khoá lưới của trang nay ở `grid-visit.tsx`. Bộ lọc loại hình đi bằng `filter=`, không phải từ mở lưới, và không lối nào trong app chỉ mở `filter=`, nên
+  `OPENING_WORDS` không thêm gì.
+- Góc nhìn bị xoá lúc đang mở thì bảng đứng yên. Ghép nguyên xi thì lựa chọn cột của người dùng mất ở đúng cảnh ấy; đã sửa ở `inventory-grid.tsx`, bài ở E1e.
+- E1 thêm một tệp bài trên cả trang thật, `tests/the-loai-hinh-bang-hang-trang.test.tsx`.
+- NQ-B đã sửa `record-panel.tsx` và `cell-editor.tsx` sau r5, nên phần giữ chữ (E2d) và các ca có hồ sơ (E2, E3d) phải chạy lại trên nền này trước vòng 1.
+- NQ-C vào sau thì `design/decisions.yaml` có một xung đột chữ (giữ cả hai mục), và nút gọn `type-menu` phải khai trong
+  `tests/don-mot-kieu/declared.ts` như nút trạng thái, hoặc đổi sang khối `state-menu.tsx`.
+
 **Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ tính từ
 lời duyệt, hay khoảng 5 tới 13 giờ tính từ lúc NQ-B vào `main`; số sau là ước chia ra, không có số đo. Cả hai dừng ở vòng chấm đạt, chưa gồm chờ ký,
 CI và gộp. Số 14 tới 23 giờ trong đề xuất sáng 25/12 đếm cả phần soạn hồ sơ; số 5 tới 7 của dãy U chỉ đếm tới lúc xong mã. Chọn thêm ba cột nhà đất ở
