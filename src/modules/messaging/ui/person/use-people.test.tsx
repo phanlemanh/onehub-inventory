@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LABELS } from "@/generated/labels";
-import { NAME_MS, standing } from "../../relation";
+import { NAME_MS, standing, type RelationView } from "../../relation";
 import { Drafts } from "../inbox/drafts";
 import { notFoundSentence } from "./copy";
 import {
@@ -441,6 +441,101 @@ describe("the contact was edited", () => {
     await pass(0);
     people.edited("a", true);
     expect(people.snapshot().boxes.a?.sending).toBe(true);
+  });
+
+  const as = (version: number, number = "001") => ({ id: "a", version, number });
+
+  it("drawn as another version than last, wherever it was drawn: edited", async () => {
+    people.list({ offer: OFFER, relations: { a: view() } });
+    people.drawn([as(1)], true);
+    await pass(0);
+    expect(door.calls, "read with the page").toEqual([]);
+    expect(known()).toEqual(view());
+    people.drawn([as(1)], false);
+    await pass(0);
+    expect(door.calls, "the same as before").toEqual([]);
+    answers["GET /relations/a"] = 500;
+    people.drawn([as(2, "099")], false);
+    expect(known(), "at once").toEqual(NEVER);
+  });
+
+  it("drawn first after the page was read: what came with the page is not said, what our own server said is", async () => {
+    people.list({ offer: OFFER, relations: { a: view() } });
+    people.drawn([as(1)], false);
+    expect(known(), "came with the page").toEqual(NEVER);
+    await pass(0);
+    expect(known()).toEqual(view());
+    people.drawn([as(1)], false);
+    await pass(0);
+    expect(known()).toEqual(view());
+    expect(door.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /relations/a"]);
+  });
+
+  it.each<[string, Record<string, RelationView>]>([
+    ["came with the page", { a: view() }],
+    ["is not on the page yet", {}],
+  ])(
+    "edited while our own server is asked of somebody who %s: its answer is of the number before",
+    async (_what, relations) => {
+      const late: ((v: object) => void)[] = [];
+      people.list({ offer: OFFER, relations });
+      answers["GET /relations/a"] = () => new Promise<object>((done) => late.push(done));
+      people.drawn([as(1)], false);
+      // The block asks by itself for somebody the page says nothing of.
+      if (!relations.a) void people.read("a");
+      people.drawn([as(2, "099")], false);
+      late[0]!(relation(view()));
+      await pass(0);
+      expect(known()?.known, "the old number's person").not.toBe("person");
+      late[1]!(relation({ ...NEVER, known: "not-found" }));
+      await pass(0);
+      expect(known()?.known).toBe("not-found");
+    },
+  );
+
+  it("the list is read again and nobody is known behind the number any more: the name and the words go too", async () => {
+    await found();
+    people.list({ offer: OFFER, relations: { a: view({ relation: "friend" }) } });
+    expect(spot().card, "the same person").toBeDefined();
+    people.list({ offer: OFFER, relations: { a: NEVER } });
+    expect(spot().card, "the old number's person").toBeUndefined();
+  });
+
+  it("a list is read again and three hundred of them changed: it brought what is known, and nobody is asked about", async () => {
+    const ids = ["a", ...Array.from({ length: 299 }, (_, i) => `c${i}`)];
+    const all = (version: number, number: string) => ids.map((id) => ({ id, version, number }));
+    const of = (v: RelationView) => Object.fromEntries(ids.map((id) => [id, v]));
+    people.list({ offer: OFFER, relations: of(view()) });
+    people.drawn(all(1, "001"), true);
+    await found();
+    // The new number belongs to the same person on the network: only what this person's own press brought goes.
+    people.list({ offer: OFFER, relations: of(view()) });
+    people.drawn(all(2, "099"), true);
+    await pass(0);
+    expect(door.calls, "asked one by one").toEqual([]);
+    expect(spot().card, "the old number's person").toBeUndefined();
+    people.list({ offer: OFFER, relations: of(NEVER) });
+    people.drawn(all(2, "099"), true);
+    await pass(0);
+    expect(door.calls, "asked one by one").toEqual([]);
+    // One's own edit brings no list: that one is asked about.
+    people.drawn([{ id: "a", version: 3, number: "098" }], true);
+    expect(door.calls.map((c) => c.path)).toEqual(["/relations/a"]);
+  });
+
+  it("a list read before an edit, come after it, brings nobody back", async () => {
+    let answer = (_: object) => {};
+    people.list({ offer: OFFER, relations: { a: view() } });
+    people.drawn([as(1)], false);
+    answers["GET /relations/a"] = relation(NEVER);
+    people.drawn([as(2, "099")], false);
+    await pass(0);
+    answers["GET /relations/a"] = () => new Promise<object>((done) => (answer = done));
+    people.list({ offer: OFFER, relations: { a: view() } });
+    expect(known(), "the old number's person").toEqual(NEVER);
+    answer(relation({ ...NEVER, known: "not-found" }));
+    await pass(0);
+    expect(known()?.known).toBe("not-found");
   });
 
   it("somebody this page knows nothing of: nothing is asked", async () => {

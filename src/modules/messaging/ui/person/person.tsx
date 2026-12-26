@@ -287,6 +287,12 @@ export function ZaloPerson({
     );
     if (!sentence) under = next;
   }
+  // What was known is being asked again, and mostly comes back: the lines below do not move under a finger meanwhile.
+  const held = state.held[contactId];
+  if (!body && !under && held) {
+    const { says, offers } = standing(held);
+    if (says) under = <div aria-hidden className={offers ? "h-11 md:h-7" : "h-5"} />;
+  }
   return (
     <div
       ref={block}

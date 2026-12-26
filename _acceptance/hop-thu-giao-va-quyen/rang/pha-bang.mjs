@@ -73,6 +73,13 @@ export const BREAKS = [
   },
   {
     of: "E1",
+    name: "what a lookup came to outlives the account it was made on",
+    want: "the answer of another account stands",
+    edits: [[`${UI}/lookup.tsx`, "isGone(was.get(contactId), relation) && ", "false && "]],
+    check: [`${UI}/conversation-list.test.tsx`, "the brokerage connects another account"],
+  },
+  {
+    of: "E1",
     name: "the list tells an edit to somebody who may not look the owner up",
     want: "told of an edit without the right to look up",
     edits: [["src/modules/messaging/conversation-store.ts", "...(state.lookup && { version }),", "version,"]],

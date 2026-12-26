@@ -64,7 +64,7 @@ function Inbox({ me }: { me: string }) {
   const place = mayAssign ? placeOf(search.get("place"), true) : null;
   const feed = useInbox(contact, named);
   const { inbox, conversation, problem } = feed;
-  const lookups = useLookups(feed.find, feed.findHere);
+  const lookups = useLookups(feed.find, feed.findHere, inbox?.owners);
   const now = useNow();
   const [unitsOpen, setUnitsOpen] = useState(true);
   /** The conversation whose units are open over it. */

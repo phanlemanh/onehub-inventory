@@ -254,6 +254,30 @@ describe("in the row of the list", () => {
     });
   });
 
+  it.each<[string, RelationView, RelationView]>([
+    ["nobody was found", { ...NEVER, known: "not-found" }, NEVER],
+    ["somebody was known by their first number", view(), { ...NEVER, known: "number-changed" }],
+  ])(
+    "%s, then the number changed: what the lookup came to goes with it",
+    async (_what, relation, now) => {
+      const twice = { phones: 2, found: relation.known === "person" };
+      answers["GET /inbox"] = list(relation, { held: true }, twice);
+      answers["POST /find"] = PLACED;
+      answers["GET /tasks/t1"] = { state: "done", why: "not-found" };
+      await open();
+      await search();
+      await press(LOOK);
+      await pass(3_000);
+      expect(rowText()).toContain("Số này không có");
+      await again();
+      expect(rowText(), "it stays while the number does").toContain("Số này không có");
+      answers["GET /inbox"] = list(now, { held: true }, { phones: 2 });
+      await again();
+      expect(rowText(), "the old number's answer").not.toContain("Số này không có");
+      expect(buttons(), "the new number can be looked up").toContain(LOOK);
+    },
+  );
+
   it("unclear: looking again asks the door of this row, for the owner's first number", async () => {
     answers["GET /inbox"] = list(invited({ state: "unclear" }));
     answers["POST /lookups/contact"] = { taskId: "t1" };

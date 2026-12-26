@@ -68,7 +68,7 @@ beforeEach(() => {
 afterEach(cleanup);
 const onRetry = vi.fn();
 function Listed({ view, place = null }: { view: InboxView; place?: Place | null }) {
-  const lookups = useLookups(find, vi.fn());
+  const lookups = useLookups(find, vi.fn(), view.owners);
   return (
     <ConversationList
       inbox={view}
@@ -348,6 +348,24 @@ describe("a colleague edits the numbers of an owner who was looked up", () => {
     await act(async () => end("not-found"));
     expect(text(), OLD).not.toContain(notFound);
   });
+});
+
+// Nobody edited the owner, so the mark of their numbers stays: our server says that nobody was looked up on this account.
+it("the brokerage connects another account: what a lookup on the one before came to is not said of this one", async () => {
+  find.mockResolvedValue("not-found");
+  const nothing = { relation: "unknown", missed: false, talked: false } as const;
+  const on = (known: "never" | "not-found") =>
+    inbox({ conversations: [], owners: [owner("Vân", { relation: { known, ...nothing } })] });
+  const { rerender } = show(on("never"));
+  search("vân");
+  await press(INBOX_COPY.find);
+  rerender(<Listed view={on("not-found")} />);
+  expect(text(), "gone though the account is the same").toContain(lookupSentence("not-found")!);
+  rerender(<Listed view={on("never")} />);
+  expect(text(), "the answer of another account stands").not.toContain(
+    lookupSentence("not-found")!,
+  );
+  expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
 });
 
 describe("above the list", () => {
