@@ -2,6 +2,7 @@
 // result leaves the unit just as the same call by hand does is measured in tests/db/goi-y-tra-loi-ghi.db.test.ts.
 import { expect } from "@playwright/test";
 
+import { pressAnswer } from "../e2e/dung-yen";
 import type { Scenes } from "./giao-san";
 import { another, enter, entryOf, openInbox, send } from "./hop-thu-san";
 import {
@@ -90,7 +91,7 @@ scene("E4 · giá lệch hơn 20% và đổi trạng thái thì xem lại trư�
     expect(await book(w), "recorded without a press").toEqual(before);
     await button(page, "Lưu").click();
     // A price this far off is asked about once more, as in a call.
-    if (outcome !== "Deposited") await button(page, "Đúng, lưu giá này").click();
+    if (outcome !== "Deposited") await pressAnswer(button(page, "Đúng, lưu giá này"));
     await says(page, new RegExp(`Đã ghi cho ${who.code.replace(".", "\\.")}`));
     await expect(panel(page)).toHaveCount(0);
     expect(await callsOf(w, who.listing), "source lost").toEqual([ZALO(outcome)]);

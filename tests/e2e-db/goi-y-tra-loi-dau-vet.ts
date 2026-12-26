@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { expect } from "@playwright/test";
 
+import { pressAnswer } from "../e2e/dung-yen";
 import { DIST_DIR } from "../../playwright.db.config";
 import { jpeg } from "../fixtures/anh/sinh-anh";
 import { another, enter, entryOf, openInbox } from "./hop-thu-san";
@@ -105,7 +106,7 @@ scene("E9 · chữ của tin chỉ ở bảng tin", 900_000, async (page, w) => 
     if (what === "xem lai" || what === "gia lech") {
       await press(page, "Xem lại rồi ghi").click({ timeout: LOOKED_MS });
       await button(page, "Lưu").click();
-      if (what === "gia lech") await button(page, "Đúng, lưu giá này").click();
+      if (what === "gia lech") await pressAnswer(button(page, "Đúng, lưu giá này"));
     }
     if (what === "doi ket qua") {
       await press(page, "Sửa").click({ timeout: LOOKED_MS });
