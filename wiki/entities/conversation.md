@@ -40,6 +40,8 @@ và không giữ tin.
 - «Chờ trả lời» là cuộc đang mở mà lời cuối đã tới nơi là của chủ nhà. Tin mới tự mở lại cuộc đã xong.
 - Người chưa nhận ra: không ai đọc được tin, Hộp thư chỉ nói là có; quá 30 ngày thì xoá.
 - Gộp liên hệ thì cuộc theo liên hệ được giữ. Xoá dữ liệu cá nhân thì cuộc, tin, ghi chú và việc đang chờ mất cùng lúc.
+- Cuộc nhớ các liên hệ nó đã rời đi, chỉ bằng mã. Xoá dữ liệu của một liên hệ trong số ấy thì Trưởng nhóm được nhắc xoá cả liên hệ đang
+  giữ cuộc; không gì tự xoá (hàng ZL-4).
 - Số điện thoại của một lần tra không ai đọc được sau 15 phút.
 - Tên và ảnh Zalo của người được tìm chỉ có khi lần tra ấy xin (Hộp thư thì không xin), chỉ người bấm đọc được, trong 2 phút,
   rồi xoá. Lời chào của một lời mời kết bạn cũng vậy.
@@ -58,3 +60,4 @@ và không giữ tin.
 ## History
 
 - 2026-12-24: khai ở hàng ZL-2 (`hop-thu-doc-va-tra-loi`), quyết định 0101.
+- 2026-12-25: hàng ZL-4 thêm mã các liên hệ đã rời đi (`db/migrations/073_quan_he_zalo.sql`), quyết định 0102.
