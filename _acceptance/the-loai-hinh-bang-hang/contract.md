@@ -192,6 +192,10 @@ trên r5, đều ra y như cũ (`design.md` §5, §7), nên không còn phần n
 - NQ-C vào sau thì `design/decisions.yaml` có một xung đột chữ (giữ cả hai mục), và nút gọn `type-menu` phải khai trong
   `tests/don-mot-kieu/declared.ts` như nút trạng thái, hoặc đổi sang khối `state-menu.tsx`.
 
+**Nền từ 27/12.** Dựng trên đầu chung của #438, mốc ở `rang/goc.txt`, không có mã của NQ-C. Chấm trước khi #438 vào `main` theo lời chủ kho 26/12
+«Cho chấm và đẩy trước»; thứ tự gộp không đổi: hàng này sau #438. NQ-C vào trước thì hàng này thêm một dòng khai nút gọn `type-menu` ở
+`tests/don-mot-kieu/declared.ts`.
+
 **Giờ máy.** Bảy hàng gần giống mất 2,7 tới 58,6 giờ từ lúc duyệt phạm vi tới vòng chấm đạt, ở giữa là 18,7. Ước cho hàng này: 10 tới 20 giờ tính từ
 lời duyệt, hay khoảng 5 tới 13 giờ tính từ lúc NQ-B vào `main`; số sau là ước chia ra, không có số đo. Cả hai dừng ở vòng chấm đạt, chưa gồm chờ ký,
 CI và gộp. Số 14 tới 23 giờ trong đề xuất sáng 25/12 đếm cả phần soạn hồ sơ; số 5 tới 7 của dãy U chỉ đếm tới lúc xong mã. Chọn thêm ba cột nhà đất ở
