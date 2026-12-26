@@ -108,4 +108,7 @@ Kê tay: người bấm đã thấy gì × lúc nào bấm × ai bấm.
     đổi. AC-5 chỉ hứa cho lần gửi y nguyên. Hộp khi ấy hiện đúng vai đang có, nên chọn lại là lưu được.
   - «Mở khoá» bị từ chối vì mất quyền thì trang tải lại thành «không đủ quyền», và lời ở dải báo có thể biến mất cùng lúc.
   - Hai câu từ chối của «Mở khoá» có từ trước không nêu tên người, và một câu bảo «Đóng hộp» dù «Mở khoá» không có hộp.
+  - Ghi thêm sau vòng 2, trước chữ ký, 2026-12-26: bấm «Lưu», đóng hộp rồi mở lại ngay trước khi có câu trả lời, mà lần lưu ấy hỏng, thì hộp hiện
+    vai cũ với nút «Thử lại»; bấm vào thì màn báo «Đã đổi vai» dù không có gì đổi. Không mất dữ liệu, không sai quyền. Cùng dạng với OOS-6. Sửa sau
+    31/12.
 - Câu đọc sau khi có khoá thấy bản mới nhất chỉ đúng khi máy chủ giữ mức cô lập mặc định; AC-3 đo điều ấy trên Postgres thật.
