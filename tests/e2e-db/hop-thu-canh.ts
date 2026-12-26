@@ -480,7 +480,9 @@ export const SCENES = {
       await expect(button(page, "Gửi"), "still closed after the lookup").toBeVisible({
         timeout: SEEN_MS,
       });
-      await send(page, "Dạ còn ạ");
+      // It comes back in the place of «Tìm trên Zalo»: a press in that very moment was not meant for it (SP-3).
+      await box(page).fill("Dạ còn ạ");
+      await pressOnceRead(button(page, "Gửi"));
       await settled(w, a, 1);
       expect(w.calls("send-text")).toHaveLength(1);
     },
