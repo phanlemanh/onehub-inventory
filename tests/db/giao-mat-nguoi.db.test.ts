@@ -185,6 +185,31 @@ describe("moi duong doi nguoi", () => {
     expect(Object.keys(WAYS)).toHaveLength(12);
   });
 
+  it("taken back while whoever it was given to is locked, or has lost the role: they come back and have nothing", async () => {
+    const GONE: Record<string, [(w: World) => Promise<string>, (w: World) => Promise<string>]> = {
+      locked: [(w) => lock(w, F), (w) => unlockMember(w, F)],
+      "no role for it": [(w) => setRoles(w, F, "BuyerAgent"), (w) => setRoles(w, F, "ListAgent")],
+    };
+    for (const [name, [goes, returns]] of Object.entries(GONE)) {
+      const w = await make(`bo_giao_${Object.keys(GONE).indexOf(name)}`);
+      const { conversation } = await talk(w);
+      await invite(w, F, "ListAgent");
+      const seen = await assign(w, conversation, F);
+      expect(await goes(w), name).toBe("ok");
+      const { r } = await ask<{ r: { assignment: string } }>(
+        w,
+        "TL",
+        "select app.messaging_assign($1, null, $2, $3) as r",
+        [conversation, seen, randomUUID()],
+      );
+      expect(r, name).toEqual({ assignment: expect.any(String) });
+      expect(r.assignment, `${name}: nothing was written`).not.toBe(seen);
+      expect(await returns(w), name).toBe("ok");
+      expect(await reads(w, F), `${name}: has it again though it was taken back`).toBe(0);
+      expect(await inCharge(w, conversation), name).toEqual(["LA unit"]);
+    }
+  });
+
   it("a team lead it was given to loses the role: the same as a list agent", async () => {
     const w = await make("truong_nhom");
     const { conversation } = await talk(w);
@@ -338,5 +363,26 @@ describe("nguoi dieu phoi", () => {
     expect(await give().then(({ r }) => r, refused), "gives still").toEqual({ why: NO });
     expect(await inCharge(w, conversation)).toEqual(["LA unit"]);
     expect(await rows(w, "select id from conversation_entries order by id")).toEqual(lines);
+  });
+
+  it("a team lead who is a list agent too, and stays only that, keeps what is theirs by a unit or an assignment", async () => {
+    const w = await make("hai_vai");
+    const G = await invite(w, "G", "TeamLead", "ListAgent");
+    const [byUnit, given, theirs] = [
+      await talk(w, "u1", "0900000001"),
+      await talk(w, "u2", "0900000002"),
+      await talk(w, "u3", "0900000003"),
+    ];
+    await changeKeeper(w, byUnit!.listing, G);
+    await assign(w, given!.conversation, G);
+    expect(await reads(w, G)).toBe(3);
+    expect(await setRoles(w, G, "ListAgent")).toBe("ok");
+    const left = await as(w, G, (c) => c.query("select id from conversations"));
+    expect(
+      (left.rows as { id: string }[]).map(({ id }) => id).sort(),
+      "lost more than the role",
+    ).toEqual([byUnit!.conversation, given!.conversation].sort());
+    expect(await send(w, G, given!.conversation, "vẫn gửi")).toHaveProperty("taskId");
+    expect(await send(w, G, theirs!.conversation, "không gửi")).toEqual({ why: "not-allowed" });
   });
 });
