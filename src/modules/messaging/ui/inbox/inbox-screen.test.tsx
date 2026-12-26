@@ -650,6 +650,51 @@ describe("one conversation, then another", () => {
     expect(noteBox().value).toBe("ghi chú về a");
   });
 
+  // On a phone the conversation takes the place of the list, and «Gửi» may come up under the finger that opened it.
+  describe("the second press of a double press", () => {
+    const press = (what: Element, x: number, y: number) => {
+      fireEvent.pointerDown(what, { clientX: x, clientY: y });
+      fireEvent.click(what, { clientX: x, clientY: y, detail: 1 });
+    };
+    const begun = async () => {
+      await open("/inbox/a");
+      write("Chưa viết xong");
+      fireEvent.click(screen.getByRole("button", { name: INBOX_COPY.back }));
+      await pass(1_000);
+      press(screen.getAllByRole("link")[0]!, 300, 600);
+      await pass(100);
+      expect(box().value, "the scene: what was begun is not there").toBe("Chưa viết xong");
+      return screen.getByRole("button", { name: INBOX_COPY.send });
+    };
+    const sent = () => calls.filter((c) => c.method === "POST" && c.path.endsWith("/messages"));
+
+    it("sends nothing the person did not see", async () => {
+      press(await begun(), 304, 597);
+      await pass(100);
+      expect(sent(), "the press that opened the conversation sent what was begun").toEqual([]);
+    });
+
+    it("one that never became a click takes nothing from the keyboard", async () => {
+      const send = await begun();
+      fireEvent.pointerDown(send, { clientX: 304, clientY: 597 });
+      fireEvent.keyDown(send, { key: "Enter" });
+      fireEvent.click(send);
+      await pass(100);
+      expect(sent(), "a press of the keyboard is lost").toHaveLength(1);
+    });
+
+    it.each([
+      ["later", 700, 304],
+      ["somewhere else", 0, 200],
+    ])("%s, it is a press of its own", async (_, wait, x) => {
+      const send = await begun();
+      await pass(wait);
+      press(send, x, 597);
+      await pass(100);
+      expect(sent(), "a press of its own is lost").toHaveLength(1);
+    });
+  });
+
   it("a message sent just before moving on lands in its own conversation", async () => {
     let done!: (entry: object) => void;
     answers["POST /conversations/t-a/messages"] = new Promise<object>((r) => (done = r));

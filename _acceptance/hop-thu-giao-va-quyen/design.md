@@ -243,6 +243,27 @@ Màn tự đọc lại vài giây một lần, nên nút có thể đổi chỗ 
 | «Gửi» | câu «cũng đang mở cuộc trò chuyện này» hiện phía trên | không dời: ô viết neo ở đáy, đã đo ở bốn khổ |
 | Ô viết khi khoá vừa mở | đồng nghiệp mở khoá | để vậy: trước đó không có nút nào ở chỗ «Gửi», và chữ gửi đi là chữ người ấy gõ |
 
+### Nút có hậu quả hiện ra ngay dưới chỗ vừa bấm (quét 26/12)
+
+Bấm đúp hay chạm đúp là hai cú trong khoảng một phần tư giây, cùng một chỗ. Cú đầu mở, đóng hay cất một thứ đi thì cú sau có thể rơi trúng nút khác. Luật của màn Hộp thư: cú sau thuộc về nút mà cú đầu đã bấm; trong 600 ms và 24 px, nó không bấm nút nào khác. Luật bao cả hộp thoại và danh sách thả xuống mở từ màn này.
+
+| Bấm gì | Cú sau có thể trúng | Hậu quả | Cách xử |
+|---|---|---|---|
+| Dòng trong danh sách, trên điện thoại | «Gửi» của cuộc vừa mở, còn chữ viết dở | tin đi thật | sửa: luật trên |
+| Dòng trong danh sách, trên điện thoại | «Gửi lại», «Xong», «Tìm trên Zalo», nút mở hộp | tin đi thật; mất một lượt tìm; đánh dấu nhầm | sửa: luật trên |
+| Tên trong ô người phụ trách | «Gửi lại», «Tìm trên Zalo», «Lưu thành liên hệ» nằm dưới danh sách vừa đóng | như trên | sửa: luật trên |
+| Ô người phụ trách | một tên trong danh sách vừa mở | giao cho người không định giao | không xảy ra: danh sách mở bên dưới ô, ô chữ đứng đầu; thêm luật trên |
+| Một tên, rồi lời báo hiện ở đáy màn | «Hoàn tác» | thu lại lần giao vừa làm | để vậy: lời báo hiện sau khi máy chủ trả lời, ở đáy màn, và nói rõ đã thu lại |
+| «Mở khoá gửi» | «Đúng là họ nhắn» | mở khoá không gọi | đã sửa: luật 600 ms của hộp |
+| «Đúng là họ nhắn», khi hộp đóng | «Gửi» vừa hiện vì khoá đã mở | chữ viết dở đi thật | sửa: luật trên |
+| «Lưu thành liên hệ», «Sửa số» | nút lưu trong hộp | không lưu gì: ô bắt buộc còn trống, hộp chỉ báo thiếu | không cần |
+| Nút lưu trong hộp, khi hộp đóng | «Gửi», «Gửi lại» | tin đi thật | sửa: luật trên |
+| «Kết bạn» | «Gửi lời mời» | lời mời đi thật | sửa ở hàng ZL-4; từ danh sách sang cuộc thì có thêm luật trên |
+| «Tìm trên Zalo» | «Mở khoá gửi» | mở một hộp có hỏi lại | không cần |
+| «Về danh sách» trên điện thoại | dòng đầu của danh sách, hay thẻ «Chờ trả lời» | mở nhầm một cuộc | sửa: luật trên |
+
+Bỏ và gộp liên hệ không có nút nào ở Hộp thư. «Gửi» và «Gửi lại» bấm hai lần chỉ là một tin.
+
 ## Rủi ro
 
 - Người giữ căn và người được giao cùng trả lời một chủ nhà. Giảm bằng lời báo cùng mở và dòng giao trong cuộc.

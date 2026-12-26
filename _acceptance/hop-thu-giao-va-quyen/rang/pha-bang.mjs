@@ -1015,6 +1015,13 @@ export const BREAKS = [
     check: [`${UI}/unlock.test.tsx`, "held down since before it came up, and let go long after"],
   },
   {
+    of: "E11",
+    name: "the second press of a double press sends what was begun",
+    want: "the press that opened the conversation sent what was begun",
+    edits: [[`${UI}/second-press.ts`, "stray.current = isSecond && on !== null && on !== before.on;", "stray.current = false && before!.on === on;"]],
+    check: [`${UI}/inbox-screen.test.tsx`, "sends nothing the person did not see"],
+  },
+  {
     of: "E13",
     name: "the card of the call goes when a colleague opens the lock",
     want: "gone without a word",

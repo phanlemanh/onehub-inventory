@@ -21,35 +21,35 @@ const RIGHT_ASKED_ELSEWHERE = [
   "where o.contact_id = p_contact and o.company_id = p_company and o.removed_at is null",
   "and l.removed_at is null and l.list_agent_user_id = p_user));",
 ];
-/** The lines 074 to 077 change on purpose, by the function that loses them. */
+/** The lines 074 to 077 change on purpose, by the file and the function: two files of one number may replace the same function. */
 const CHANGED: Record<string, readonly string[]> = {
   // The side of a unit may change, and nothing else about its owner.
-  "074 app.listing_owner_removal_only": [
+  "074_giao_va_quyen_hop_thu app.listing_owner_removal_only": [
     "(old.id, old.company_id, old.contact_id, old.listing_id, old.contact_type, old.created_by, old.created_at) then",
   ],
   // The whole rule moved into app.messaging_right_holds, where a role that reads the company has its own line.
-  "074 app.messaging_still_allowed": RIGHT_ASKED_ELSEWHERE,
+  "074_giao_va_quyen_hop_thu app.messaging_still_allowed": RIGHT_ASKED_ELSEWHERE,
   // Somebody saved as a contact is no stranger any more: nothing of theirs goes after 30 days.
-  "074 app.messaging_tidy": [
+  "074_giao_va_quyen_hop_thu app.messaging_tidy": [
     "where v.id = e.conversation_id and v.contact_id is null and e.arrived_at <= now() - interval '30 days'",
     "where v.contact_id is null and (p_company is null or v.company_id = p_company)",
   ],
-  "074 app.messaging_store_message": [
+  "074_giao_va_quyen_hop_thu app.messaging_store_message": [
     "select v.id, v.contact_id into v_id, v_contact from public.conversations v",
     // Somebody found before they wrote: the conversation begins with their first message, not with the hour of the lookup.
     "set status = 'open', last_in_seq = v_seq, last_entry_at = now(), started_at = least(v.started_at, v_wrote)",
   ],
   // The line on somebody unknown counts only those nobody looks after.
-  "074 app.messaging_state": [
+  "074_giao_va_quyen_hop_thu app.messaging_state": [
     "'held', coalesce(v_state = 'connected' and v_channel.held_until > now(), false),",
   ],
   // At the press the question is about the person, and only in their own session; at the grant it is about the task.
-  "076 app.messaging_still_allowed": [
+  "076_khoa_va_xac_nhan app.messaging_still_allowed": [
     "or identity.session_user_id() is distinct from p_user",
     "or not app.messaging_only_buys(p_company, p_contact));",
   ],
   // The conversation is held before its lines are taken, and never waited for.
-  "076 app.messaging_tidy": [
+  "076_khoa_va_xac_nhan app.messaging_tidy": [
     "delete from public.conversation_entries e using public.conversations v",
     "where v.id = e.conversation_id and v.contact_id is null and v.saved_contact is null and e.arrived_at <= now() - interval '30 days'",
     "and (p_company is null or v.company_id = p_company);",
@@ -57,20 +57,47 @@ const CHANGED: Record<string, readonly string[]> = {
     "and not exists (select from public.conversation_entries e where e.conversation_id = v.id);",
   ],
   // The second number of an owner shows somebody unknown: the reason says to call, not to merge two contacts.
-  "076 app.messaging_take_result": [
+  "076_khoa_va_xac_nhan app.messaging_take_result": [
     "update public.messaging_tasks t set why = 'attached' where t.id = v_task.id;",
   ],
-  "076 app.messaging_link_found": [
+  "076_khoa_va_xac_nhan app.messaging_link_found": [
     "update public.messaging_tasks t set contact_id = p_contact, why = 'attached' where t.id = v_task.id;",
   ],
   // Whoever has the messages may have them by a saving alone.
-  "076 app.mark_same_number_for_erase": [
+  "076_khoa_va_xac_nhan app.mark_same_number_for_erase": [
     "join public.contacts c on c.id = v.contact_id and c.company_id = v.company_id",
   ],
-  "076 app.messaging_refusal": [
+  "076_khoa_va_xac_nhan app.messaging_refusal": [
     "if v_talk.contact_id is null",
     "or not app.messaging_still_allowed(p_channel.company_id, p_user, v_talk.contact_id, app.messaging_task_action(p_kind)) then",
     "elsif not app.messaging_still_allowed(p_channel.company_id, p_user, p_contact, app.messaging_task_action(p_kind)) then",
+  ],
+  // The same condition, with a comma after it: one more column follows, holds_own.
+  "077_goi_ai_khi_khong_ro_can_cua_ben_nao app.messaging_sides": [
+    "exists (select from units u where coalesce(u.side, t.id) = t.id)",
+  ],
+  "077_goi_ben_con_lai app.messaging_sides": [
+    // The same rows and the same `live`, with the contact, the unit and the hour beside them.
+    "select o.side, o.removed_at is null and l.removed_at is null as live",
+    // Both ways of owning a unit stand, the count read once; a third is added: two contacts merged that both stood at the unit.
+    "exists (select from units u where u.live and (u.side = t.id or (select count(*) from tree) = 1))",
+  ],
+  // The book is read once a conversation. A side still has to hold a unit and to be covered by the number; whose units are not known
+  // is called only as the one side left, where before any side the person had not been at would do.
+  "077_goi_ben_con_lai app.messaging_sure_numbers": [
+    "and exists (select from app.messaging_sides(v.company_id, j.about) s",
+    "where s.holds_unit and s.side = any (n.covers)",
+    "and (s.holds_own or (cardinality(came.sides) > 0 and s.side <> all (came.sides)))",
+  ],
+  // The hour and the id decide as before, after a first question: does whoever it was given to still read the conversation.
+  "077_gop_giu_lan_giao_con_hieu_luc app.messaging_one_assignment": [
+    "order by v.assigned_at desc, v.id limit 1;",
+  ],
+  // The three conditions are asked in v_beside, word for word; the names are then of those who still read the conversation.
+  "077_ten_nguoi_dang_mo_cuoc app.messaging_here": [
+    "from public.conversation_viewers w",
+    "join app.messaging_people(v_company) p on p.user_id = w.user_id",
+    "where w.conversation_id = p_conversation and w.user_id <> v_user and w.seen_at > now() - interval '45 seconds');",
   ],
 };
 
@@ -110,7 +137,7 @@ function faults(all: readonly Migration[], changed = CHANGED): string[] {
       const before = latest.get(fn);
       latest.set(fn, lines);
       if (!before || number < FIRST || number > LAST) continue;
-      const key = `${name.slice(0, 3)} ${fn}`;
+      const key = `${name.replace(".sql", "")} ${fn}`;
       met.add(key);
       const gone = lost(before, lines);
       const meant = changed[key] ?? [];
@@ -147,7 +174,7 @@ it.each(["app.messaging_service_report", "app.messaging_tidy"])(
 );
 
 it("a line written down as changed that still stands is seen", () => {
-  const [line] = CHANGED["074 app.messaging_state"]!;
-  const more = { ...CHANGED, "074 app.messaging_state": [line!, "begin"] };
+  const [line] = CHANGED["074_giao_va_quyen_hop_thu app.messaging_state"]!;
+  const more = { ...CHANGED, "074_giao_va_quyen_hop_thu app.messaging_state": [line!, "begin"] };
   expect(faults(migrations(), more)).toContainEqual(expect.stringContaining("still there: begin"));
 });

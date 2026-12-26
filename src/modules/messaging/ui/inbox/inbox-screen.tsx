@@ -38,6 +38,7 @@ import { LeftWords } from "./left-words";
 import { useLookups } from "./lookup";
 import { inboxHref, placeHref, placeOf, withPlace } from "./places";
 import { KeptUnits } from "./units";
+import { useSecondPress } from "./second-press";
 import { useInbox } from "./use-inbox";
 
 const HOME = "/inbox";
@@ -67,6 +68,7 @@ function Inbox({ me }: { me: string }) {
   /** What the address opens: a contact, or by its own id a conversation with somebody unknown. */
   const at = contact ?? named;
   const { list, pane, open, back } = useAddress(at, place);
+  const secondPress = useSecondPress();
   // What was being written is still there after the conversation is not.
   const [last, setLast] = useState<Open | null>(null);
   if (at && conversation) {
@@ -94,7 +96,7 @@ function Inbox({ me }: { me: string }) {
   return (
     <InvitableOwners inbox={inbox}>
       <FillFrame covers={both && at !== null}>
-        <div className="flex min-h-0 flex-1 bg-background">
+        <div className="flex min-h-0 flex-1 bg-background" {...secondPress}>
           <div
             ref={list}
             className={cn(
