@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Commands of the record canh-mot-khoi-mot-kieu (row NQ-B), one per eval, run from the repository root.
-# Usage: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh <price|owner|message|e2e|typed|locked|header|dates|debt|old>
+# Usage: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh <price|owner|message|e2e|typed|locked|header|dates|debt|repaired|old>
 # The sample screens of tests/e2e draw their sample data only without a database: an address in .env.local would turn them
 # into the sign-in page, so e2e and old empty DATABASE_URL for them.
-# header and old also need a Postgres of this lane, started first: DB_LANE=nqb, DB_PORT=5567 unless the caller sets them.
+# header, repaired and old also need a Postgres of this lane, started first: DB_LANE=nqb, DB_PORT=5567 unless the caller sets them.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-nqb}" DB_PORT="${DB_PORT:-5567}"
@@ -32,6 +32,13 @@ case "${1:-}" in
     ;;
   dates) vt "$T/dates.test.ts" ;;
   debt) vt "$T/debt.test.ts" ;;
+  repaired)
+    # AC-11: the twelve rows of the owner's table, on the drawn pages; row 7 also on Postgres.
+    have tests/db/du-an-cho-khop.db.test.ts
+    vt "$T/saving.test.tsx" "$T/owner.test.tsx" "$T/undo.test.tsx" "$T/contacts.test.tsx" "$T/cells.test.tsx" "$T/page.test.tsx" \
+      src/components/candidate/late-answer.test.tsx tests/form-dialog.test.tsx
+    npx vitest run -c vitest.db.config.ts tests/db/du-an-cho-khop.db.test.ts -t "AC-5" --coverage.enabled=false --reporter=verbose
+    ;;
   old)
     # The fourteen signed files of E12, then the count of what this row changed in the tests that were there before it.
     have tests/e2e/{sua-nhanh-tren-dien-thoai,so-chu-nha,sua-go-xoa-du-lieu,chep-cho-khach}.spec.ts \

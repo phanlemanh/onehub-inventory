@@ -16,7 +16,6 @@ MEMBERS = "src/app/(app)/settings/members/member-dialogs.tsx"
 HANDOVER = "src/app/(app)/settings/handover/handover-dialog.tsx"
 LATE = "src/components/candidate/late-answer.ts"
 DIALOG = "src/components/candidate/form-dialog.tsx"
-LAYER = M + "company-config/ui/layer-dialogs.tsx"
 CONTACTS = M + "contacts/ui/contacts-grid.tsx"
 OWNER = M + "contacts/ui/owner-part.tsx"
 CELLS = M + "listings/ui/use-listing-cell-edit.tsx"
@@ -24,7 +23,6 @@ RECORD = M + "listings/ui/listing-record-edit.tsx"
 QUICK = M + "listings/ui/record-parts/quick-edit.tsx"
 CALL = M + "listings/ui/record-parts/call-result.tsx"
 UNIT = M + "listings/ui/unit-attributes-edit.tsx"
-GRID = M + "listings/ui/inventory-grid.tsx"
 
 # name (the row of the owner's table first), file, old text, new text, test file, cases (-t), a piece of the red sentence
 FAULTS = [
@@ -33,8 +31,8 @@ FAULTS = [
      "        setOpen(false);\n        reset();", T + "saving.test.tsx", "", ""),
     ("3 a late refusal is drawn in the next box", HANDOVER, "if (still()) setError(why);", "if (still() || true) setError(why);",
      T + "saving.test.tsx", "", ""),
-    ("4 a box opened again forgets what was sent", LAYER, "return useSends<Record<string, unknown>, Sent>(layer, {",
-     "return useSends<Record<string, unknown>, Sent>(layer, {\n    caughtUp: () => true,", T + "saving.test.tsx", "", ""),
+    ("4 a box opened again forgets what was sent", LATE, "const sent = standing(key).map((one) => one.value.value);",
+     "const sent = standing(key).map((one) => one.value.value).slice(0, 0);", T + "saving.test.tsx", "", ""),
     ("5 the edit goes with the right to see the owner", OWNER, "const own = typedEdit && ownWords(typedEdit);",
      "const own = null as Edit | null;\n        void ownWords;", T + "owner.test.tsx", "stays", ""),
     ("5 what the server showed stays on the screen", OWNER, "if (own) setEdit(own);", "if (own) setEdit(typedEdit);", T + "owner.test.tsx", "stays", ""),
@@ -54,11 +52,18 @@ FAULTS = [
      "      setStart((now) => ({\n        ...now,\n        ...Object.fromEntries([] as [string, string][]),\n      }));\n      void ((now: EditDraft) => ({\n        ...now,\n        ...Object.fromEntries(",
      T + "page.test.tsx", "both failed", "said to be still there, and gone"),
     ("9 «Hoàn tác» is not among the edits on their way", CELLS, "if (!pressed) waits(id, edit);", "void pressed;", T + "undo.test.tsx", "from the", ""),
-    ("9 the record does not hear of it", GRID, "tick: detailsTick + edit.sendsTick,", "tick: detailsTick,", T + "undo.test.tsx", "record", ""),
+    ("9 the record does not hear of it", CELLS, "setSendsTick((n) => n + 1);", "void setSendsTick;", T + "undo.test.tsx", "record", ""),
     ("10 the catalog's value: undo past the edit ahead", UNIT, "if (over) back = attributeUndo(over, [field]);", "void over;", T + "undo.test.tsx",
      "the catalog's value", ""),
     ("11 the status on a phone: undo past the move ahead", QUICK, 'if (outcome === "saved") back = backTo(api.before?.(listing.id) ?? listing);',
      "void outcome;", T + "undo.test.tsx", "two moves of the status", ""),
+    ("6 a contact's second save refused: its form keeps the version before the first", CONTACTS,
+     "if (over) setBase((now) => (over.version > now.version ? over : now));", "void setBase;",
+     T + "contacts.test.tsx", "«Lưu» again is no one else's", ""),
+    ("6 an owner's second save refused: its box keeps the version before the first", OWNER, "now.version < version", "now.version > version",
+     T + "owner.test.tsx", "«Lưu» again is no one else's", ""),
+    ("8 the unit's first price, its save failed, is taken for kept", RECORD, "{ ...withListing(target, held), listPrice: held.listPrice }",
+     "withListing(target, held)", T + "page.test.tsx", "the first price of the unit failed", ""),
     ("- the price read against itself while it saves", CALL, "previous={busy ? sentOver : standing}", "previous={standing}", T + "page.test.tsx",
      "a lower price is read", ""),
     ("- the room of the error goes with it", DIALOG, ") : errorRoom > 0 ? (", ") : errorRoom < 0 ? (", "tests/form-dialog.test.tsx", "keeps the room",

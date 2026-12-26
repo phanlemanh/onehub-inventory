@@ -74,6 +74,8 @@ Source input: `opportunity.md` · hàng NQ-B trong `docs/plan/lo-trinh.json` · 
   xong (hồ sơ đã ký ở Cổng Bằng chứng, không phải mới duyệt phạm vi), hay dòng nợ thêm quá số đã duyệt đều làm bộ kiểm đỏ;
   NQ-C nhận đủ phần nợ ở mục «Nợ giao NQ-C»; lộ trình có một hàng nhận hai phép canh bỏ ra khỏi hàng này (so thiết lập khối chung,
   kê «Màn cùng khối») và một hàng giữ chữ khi hồ sơ bị dựng lại. Dòng của sổ nói rõ hai phép ấy chưa có máy giữ.
+- AC-11: Given mười hai dòng ở mục «Mười hai dòng của câu 2», When làm lại đúng việc mỗi dòng tả, Then màn làm như cột «Nay» của dòng ấy:
+  không chữ nào đang gõ mất mà không báo, không giá trị cũ nào đè giá trị vừa lưu, không «Hoàn tác» nào lùi quá một bước.
 
 ## Nợ giao NQ-C
 
@@ -139,7 +141,7 @@ Quét theo ma trận kiểm thử, hai không gian:
 - Trục thứ đã nhập: chưa gì | chỉ chọn | đã gõ | gõ rồi trả về | đang lưu | bị từ chối | đã chép — [SUY-TỪ-REPO: _acceptance/ngan-goi-hoi-truoc-khi-bo/contract.md] [thước CE: ma trận đã ký của NQ-A cộng ca chép]
 - Trục loại lệch kiểu: mất chữ | nút mờ | nút đầu màn | thiết lập khối (chờ công cụ chung) | cách viết ngày — [SUY-TỪ-REPO: docs/plan/lo-trinh.json] [thước CE: báo cáo soát 19/12 và phạm vi tối thiểu của hàng]
 
-Core: AC-1 tới AC-7, AC-9, AC-10. Later: so thiết lập khối chung, phép canh «Màn cùng khối», giữ chữ khi hồ sơ bị dựng lại, hỏi khi rời trang, chỗ đặt nút ngoài đầu
+Core: AC-1 tới AC-7, AC-9, AC-10, AC-11 (thêm ngày 26/12 theo câu 2 của thẻ). Later: so thiết lập khối chung, phép canh «Màn cùng khối», giữ chữ khi hồ sơ bị dựng lại, hỏi khi rời trang, chỗ đặt nút ngoài đầu
 màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là lưu, Esc là bỏ.
 
 ## Đường đo
@@ -195,44 +197,40 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   «Gửi cho khách». Đóng ngăn bằng × hoặc đi bằng bàn phím thì tới được, không mất chữ. Có từ trước hàng này; khổ khác chưa đo.
 - Bấm «Ghi cuộc gọi» ở khổ hẹp khi đang ghi chủ nhà, và việc khoá ô lúc đang lưu: giữ bằng bài trên trang dựng trong máy (E2), chưa
   có bài trên trình duyệt thật.
-- Bốn chỗ có thể báo nhầm «người khác vừa sửa» dù chính người ấy vừa sửa. Không chỗ nào ghi đè hay làm mất dữ liệu đã lưu.
-  - Đổi tên ở ô trên lưới Liên hệ rồi mở sửa hồ sơ liên hệ ấy ngay. Có từ trước hàng này, đã chạy.
+- Ba chỗ có thể báo nhầm «người khác vừa sửa» dù chính người ấy vừa sửa. Không chỗ nào ghi đè hay làm mất dữ liệu đã lưu.
   - Sửa căn rồi ghi kết quả cuộc gọi ở màn hẹp ngay. Có từ trước hàng này, đã chạy.
   - Căn bị đứt mạng lúc lưu mà lần lưu ấy thật ra đã xong, rồi lưu lại. Đọc mã mà thấy.
   - Sửa chủ nhà, đóng hẳn hồ sơ lúc đang lưu, mở lại rồi sửa tiếp. Có từ trước hàng này, đọc mã mà thấy.
 
-## Chờ chủ kho quyết ở Cổng Bằng chứng
+## Mười hai dòng của câu 2
 
-Các điều dưới đây có thể làm mất chữ hoặc ghi nhầm, nên **không phải giới hạn đã nhận** (luật L2 của `wiki/decisions/0056`). Tất cả có từ
-trước hàng này, trừ ba lỗi hàng này gây ra hoặc nới rộng, đã sửa sau `4477a819d` và kê ở cuối mục; phần lớn do đọc mã mà thấy, chưa bấm
-thử.
+Chủ kho trả lời câu 2 của thẻ Cổng Bằng chứng ngày 26/12/2026 lúc 06:54:34: «Sửa luôn». Thẻ đã kê đủ mười hai dòng dưới đây; AC-11 chép
+đúng mười hai dòng ấy, không rộng hơn. Cột «Giữ bởi» là tệp bài trong `tests/mot-khoi-mot-kieu/`.
 
-- Tải lại trang hay đóng thẻ trình duyệt lúc đang gõ thì mất chữ, không được hỏi. Tải lại trang và nút Lùi nằm ngoài phạm vi chủ kho
-  duyệt 24/12; đóng thẻ trình duyệt thì chưa được duyệt riêng.
-- Phần Chủ nhà bị từ chối vì quyền hai lần liền thì biến mất cùng chữ đang gõ ở đó, mà bấm × vẫn hỏi.
+| # | Người dùng gặp gì, trước khi sửa | Ở đâu | Nay | Giữ bởi |
+| --- | --- | --- | --- | --- |
+| 1 | Bấm lưu rồi gõ thêm: lưu xong thì phần gõ thêm mất, không có lời báo | 15 ô: mời thành viên (2), hộp thêm và đổi tên ở Tuỳ chỉnh sàn (5), Thuế phí (2), hộp xoá thông tin liên hệ (1), hộp «Đổi trạng thái» (2), tên góc nhìn (1), nối dự án (1), gán dự án (1) | ô khoá suốt lúc đang lưu, con trỏ ở nguyên chỗ | `saving` |
+| 2 | Bấm lưu rồi đổi lựa chọn: màn hiện lựa chọn mới, thứ được lưu là lựa chọn cũ | 5 nơi: người nhận bàn giao, vai khi mời thành viên, Thuế phí, Tuỳ chỉnh sàn, lý do ở hộp «Đổi trạng thái» | lựa chọn khoá suốt lúc đang lưu | `saving` |
+| 3 | Bấm lưu, đóng hộp, mở lại và gõ: câu trả lời cũ về thì đóng luôn hộp đang gõ | mời thành viên, tên góc nhìn, thêm và đổi tên ở Tuỳ chỉnh sàn, «Gắn sang căn khác» | câu trả lời chỉ đóng đúng hộp đã gửi nó; hỏng thì báo một lời | `saving` |
+| 4 | Mở lại hộp đổi tên khi lần lưu trước chưa xong: hộp hiện chữ cũ, bấm «Lưu» là chữ cũ đè chữ vừa lưu | tên góc nhìn; đổi tên ở Tuỳ chỉnh sàn | hộp mở ở chữ vừa gửi; lần lưu sau đi sau lần trước | `saving` |
+| 5 | Lưu bị từ chối vì quyền hai lần liền: phần Chủ nhà biến mất cùng chữ đang gõ | hồ sơ căn | chữ tự gõ ở lại, chỉ đọc; tên và số của chủ nhà đọc từ máy chủ rời màn | `owner` |
+| 6 | Sửa cùng một giá ở hồ sơ rồi ở ô trên Bảng hàng khi lần lưu trước chưa xong: giá cũ có thể đè giá mới | giá của căn; tên ở Liên hệ | hai nơi dùng chung một sổ thứ đã gửi, nơi mở sau bắt đầu từ giá trị gửi sau cùng | `undo`, `contacts`, `cells` |
+| 7 | Căn có hai tin rao: đồng nghiệp đổi dự án qua tin kia, mình đổi sang dự án khác khi trang chưa đọc lại thì đè lên | ô Dự án của căn | trang gửi kèm dự án người sửa đã thấy; máy chủ thấy đã khác thì từ chối và báo, trang đọc lại | `page`; `tests/db/du-an-cho-khop.db.test.ts` |
+| 8 | Sửa căn: lần lưu đầu hỏng, lần sau lưu được thì ô chưa được gửi mất khi phần sửa đóng | sửa căn | ô hiện gì lúc bấm «Lưu» thì được lưu; cả hai lần hỏng thì chữ còn đủ | `page` |
+| 9 | Bấm «Hoàn tác» rồi bấm «Sửa» trước khi có câu trả lời: ô mở ở giá trị đang bị hoàn tác | sửa căn | mở ở giá trị đang được trả về | `undo` |
+| 10 | «Hoàn tác» lùi quá một bước | nút lấy lại giá trị danh mục, bấm lúc đang lưu | về đúng giá trị ngay trước lần ấy | `undo` |
+| 11 | «Hoàn tác» lùi quá một bước | đổi trạng thái hai lần liền trên điện thoại | về trạng thái của lần đổi thứ nhất | `undo` |
+| 12 | Bấm «Hoàn tác» của lần lưu thứ hai khi lần thứ ba đã lưu: căn về giá trị của lần một, không có lời báo riêng | sửa căn | **chưa sửa, chờ quyết**: hồ sơ đã ký `bang-hang-du-cot` (23/12) đòi «Hoàn tác» của lần cũ đưa ô về giá trị trước lần ấy | — |
+
+Nhận thêm ngoài mười hai dòng, không thuộc AC-11: câu báo lỗi trong hộp nhập dùng chung mất đi lúc bấm «Thử lại» thì hộp co lại và «Thôi»
+chạy vào chỗ ngón tay. Nay hộp giữ chỗ của câu báo tới khi đóng.
+
+## Còn mất chữ, đã có lối đi
+
+- Tải lại trang, bấm menu sang màn khác, nút Lùi hay đóng thẻ trình duyệt lúc đang gõ thì mất chữ, không được hỏi. Ba lối đầu nằm ngoài
+  phạm vi chủ kho duyệt 24/12; đóng thẻ trình duyệt thì lời duyệt không nhắc.
+- Đổi bộ lọc trạng thái hay xoay ngang điện thoại khi hồ sơ đang gõ dở: hàng NQ-E.
 - Đổi sàn lúc đang gõ: hàng riêng của Mac Studio, trước phát hành.
-
-- Mười lăm ô vẫn nhận chữ lúc đang lưu, lưu xong thì phần gõ thêm mất. Cả lớp 58 ô đã quét, bảng ở `o-go-dang-luu.md`. Năm hộp còn đổi
-  được ô chọn hay nút chọn lúc đang lưu; nặng nhất là hộp bàn giao: lưu xong thì căn về người chọn trước.
-- Bấm lưu, đóng hộp lúc máy chủ chưa trả lời, mở lại hộp ấy và gõ: câu trả lời cũ về thì có thể đóng hộp đang gõ. Còn ở bốn chỗ: mời
-  thành viên; đặt hay đổi tên góc nhìn; các hộp thêm, đổi tên trong Tuỳ chỉnh sàn; «Gắn sang căn khác» ở hồ sơ căn. Mỗi hộp tự giữ chữ
-  của mình nên không chặn được ở một chỗ chung.
-  Hộp nào mở lại cũng hiện chữ cũ, nên bấm «Lưu» lúc ấy là chữ cũ đè chữ vừa lưu. Phần Chủ nhà cũng vậy khi đóng hẳn hồ sơ căn rồi mở lại
-  lúc đang lưu: lần lưu sau bị báo «người khác vừa sửa», chữ còn.
-
-- Hai hộp khác nhau cùng một trường: sửa giá trong hồ sơ căn, lưu, rồi mở ô giá trên Bảng hàng khi máy chủ chưa trả lời; sửa tên trong hồ
-  sơ liên hệ rồi mở ô tên trên lưới cũng vậy. Hộp thứ hai hiện giá trị cũ, nên lưu ở đó có thể đè giá trị vừa lưu.
-- Sửa căn: lần lưu đầu hỏng, lần sau lưu được, thì ô chưa gửi mất khi phần sửa đóng.
-- Trên điện thoại, mở lại tấm trạng thái lúc đang lưu thì tấm vẫn chào các bước của trạng thái cũ; tấm ghi cuộc gọi cũng vẫn chào các kết quả
-  của trạng thái cũ. Máy chủ từ chối và người dùng được báo. «Hoàn tác» của lần đổi trạng thái thứ hai thì đưa căn về trước cả hai lần.
-- Sửa căn: bấm «Hoàn tác» rồi bấm «Sửa» trước khi có câu trả lời thì các ô mở ở giá trị đang bị hoàn tác. Nút lấy lại giá trị danh mục, bấm
-  khi một lần lưu còn đang gửi, thì «Hoàn tác» của nó lùi quá một bước.
-
-Các ô mở lại được mà do hàng này đổi cách mở thì đã sửa: ô hiện giá trị vừa gửi, không hiện giá trị cũ. Ba chỗ còn sót ở `4477a819d` và
-sửa sau đó: ô Dự án của căn chờ khớp; giá đem so ở «Ghi cuộc gọi» trên điện thoại và ở Hôm nay sau một lần lưu hỏng; «Hoàn tác» khi ba lần lưu
-nối nhau. Ô Dự án có sẵn một phần trên `main`, chỉ trong lúc trang chưa đọc lại; hàng này nới ra suốt lúc đang lưu. Hai lỗi có sẵn trên `main` cùng
-dáng (ô lớp riêng của sàn; giá không ai gõ ở «Ghi cuộc gọi») được sửa cùng một cách. Bảng, kèm kết quả chạy trên hai bản, ở
-`o-go-dang-luu.md`.
 
 ## Vai × Màn
 
