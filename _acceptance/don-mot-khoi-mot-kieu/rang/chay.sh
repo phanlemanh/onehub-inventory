@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record don-mot-khoi-mot-kieu (row NQ-C), one per eval, run from the repository root.
-# Usage: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh <choice|e2e-look|sent|pending|call|draft|dates|words|waiting|old|old-db>, and old-1, -2 and old-db-1, -2, -3 for one part
+# Usage: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh <choice|e2e-look|sent|pending|call|draft|dates|words|waiting|old|old-db>, shots, and old-1, -2 and old-db-1, -2, -3 for one part
 # Every group that needs a database has its Postgres named in postgres_of; start each first, for example
 # `make db-up DB_LANE=nqc DB_PORT=5603`. DB_LANE and DB_PORT given by the caller are one database for all.
 # The browser tests of the sample company (tests/e2e) must not see a database: a .env.local in the checkout turns their
@@ -9,14 +9,15 @@ set -euo pipefail
 cd "$(dirname "$0")/../../.."
 # A grading round starts look, draft, dates and old side by side, and two runs of one test file drop each other's scratch
 # database: so look, draft, dates and each part of old have a Postgres of their own. The other groups measure real time or single
-# pixels and run one after another on the first. nqce 5728 is taken: E12, the person who looks at the screens, opens them on it
-# while these run. Two groups on one Postgres wait for each other: the kernel holds the lock on descriptor 9 while this script or a child
+# pixels and run one after another on the first. The screens E12 is judged by (shots) have
+# one too: they are opened while look, draft, dates and old run. Two groups on one Postgres wait for each other: the kernel holds the lock on descriptor 9 while this script or a child
 # of it lives. The groups without a database take no lock.
 postgres_of() {
   case "$1" in
     e2e-look | old-db-2) echo "nqcb 5725" ;;
     draft | old-db-3) echo "nqcc 5726" ;;
     dates) echo "nqcd 5727" ;;
+    shots) echo "nqce 5728" ;;
     old-1) echo "nqcf 5730" ;;
     old-2) echo "nqch 5731" ;;
     pending | call | waiting | old-db-1) echo "nqc 5603" ;;
@@ -29,6 +30,21 @@ if [ -n "${lane:-}" ]; then
   exec 9>".acceptance-runs/don-mot-khoi-mot-kieu/csdl-$DB_PORT.lock"
   python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
 fi
+# At most three of the browser and database runs a round starts together are at work at once: with six, the machine is slow
+# enough to turn a good test red. The five measures share two places, and shots keeps the third: its eval has no way to say that
+# it may wait. A run takes one place after its Postgres and keeps it, on descriptor 8, until it and its children are gone; who
+# holds a place never waits for anything more, so no two wait for each other. old-db runs alone and is not counted.
+case "${1:-}" in
+  e2e-look | draft | dates | old-[12])
+    until [ -n "${place:-}" ]; do
+      for n in 1 2; do
+        exec 8>".acceptance-runs/don-mot-khoi-mot-kieu/place-$n.lock"
+        if python3 -c 'import fcntl; fcntl.flock(8, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null; then place=$n && break; fi
+      done
+      [ -n "${place:-}" ] || sleep 1
+    done
+    ;;
+esac
 T=tests/don-mot-kieu
 # Every test file must be there: vitest leaves out a path that is not and still exits 0 while another one matches.
 need() {
@@ -126,6 +142,10 @@ case "${1:-}" in
   waiting)
     vt "$T/waiting.test.tsx"
     web "waiting · "
+    ;;
+  shots)
+    export NQC_SHOTS="${NQC_SHOTS:-$PWD/.acceptance-runs/don-mot-khoi-mot-kieu/anh-e12}"
+    web "shots · "
     ;;
   old) old ;;
   old-[12]) node _acceptance/don-mot-khoi-mot-kieu/rang/old-tests.mjs --part "${1#old-}" ;;

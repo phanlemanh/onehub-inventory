@@ -14,7 +14,7 @@ evals:
     covers: [AC-1, AC-2, AC-3]
     executor: test
     cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh e2e-look
-    long_running: 30
+    long_running: 60
     paths: ["src/modules/listings/ui/record-parts/**", "src/app/(app)/settings/**", src/modules/company-config/ui/fee-part.tsx, tests/e2e-db/don-mot-kieu.spec.ts, src/components/candidate/choice-button.tsx, src/components/candidate/touch-target.tsx, src/components/candidate/framed-list.tsx, src/components/templates/page-header.tsx]
     expected: "exit 0; trình duyệt thật, đã đăng nhập. Kết quả gọi và nhánh cọc ở cả hồ sơ căn lẫn ngăn mở từ Hôm nay, 1440 và 360: chọn lần lượt từng mục, không nút nào đổi vị trí hay bề rộng quá 1 px, không chữ nào bị cắt, cả trước khi chọn. Các câu trả lời của chi tiết còn thiếu ở hồ sơ căn, 1440, cũng đo như vậy. Nút đầu màn Thành viên, Thuế phí ở 1440: cao 28, 0 biểu tượng; ở 360 vùng chạm không nhỏ hơn số đo ở base. Sáu trang Cài đặt ở 1440, 1024, 360: mép trái, phải của nội dung khớp vùng làm việc trong 1 px; không cuộn ngang. Chiều đỏ: trả khung hẹp cho một trang → «settings page narrower than its work area: <trang>»; trả cỡ nút cũ → «page-head button 32 px, not 28: <màn>»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -51,7 +51,7 @@ evals:
     criterion: AC-7
     executor: test
     cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh draft
-    long_running: 30
+    long_running: 60
     paths: [src/modules/listings/ui/listing-record-draft.tsx, src/modules/listings/ui/record-parts/draft-open-unit.tsx, src/modules/listings/ui/record-parts/draft-state.ts, "tests/don-mot-kieu/**", tests/e2e-db/don-mot-kieu.spec.ts, src/modules/listings/ui/record-parts/draft-rules.ts, src/modules/listings/ui/record-parts/draft-unit.tsx, tests/support/inventory-page.tsx]
     expected: "exit 0; gõ rồi xoá hết ở từng loại ô (chữ, số, ngày, chọn) rồi đóng → không hỏi; còn một ô có chữ → hỏi. «Mở hồ sơ»: chỉ mã căn → đi thẳng; mã căn và giá → hỏi, «Ở lại» còn cả hai, «Bỏ thay đổi» mở đúng căn. Chiều đỏ: nhớ là đã từng gõ → «asked about an emptied draft»; «Mở hồ sơ» đi thẳng khi có giá → «typed price lost when the record opened». Ô loại «ngày»: bản nháp hôm nay không có ô ngày nào nên không có gì để thử ở đây; ngày chốt được thử ở E5. Lời hứa giữ nguyên: bản nháp có thêm ô ngày thì ô ấy phải vào ca này"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -60,7 +60,7 @@ evals:
     criterion: AC-8
     executor: test
     cmd: bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh dates
-    long_running: 30
+    long_running: 60
     paths: [src/modules/identity/admin-log.ts, src/modules/contacts/ui/contacts-copy.ts, src/modules/imports/ui/import-wizard.tsx, src/modules/imports/store.ts, src/lib/format/index.ts, "tests/mot-khoi-mot-kieu/**", "tests/don-mot-kieu/**", "src/**/*.ts", "src/**/*.tsx", tests/db/don-mot-kieu.db.test.ts]
     expected: "exit 0; mỗi chỗ thử bằng đúng dạng chuỗi máy chủ thật trả (đọc từ Postgres, không tự viết); mốc 18:30 ngày 23/12 giờ quốc tế đều ra «24/12/2026», mốc 16:59 ra «23/12/2026»; tệp khai nợ của NQ-B còn 0 dòng nợ và trọn bộ canh của NQ-B xanh. Chiều đỏ: cắt chuỗi ngày → «24/12/2026 expected, 23/12/2026 shown»; trả lại một dòng nợ đã hết lệch → câu đỏ có sẵn của bộ canh NQ-B"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -120,6 +120,7 @@ evals:
     layer: ui-observed
     paths: ["src/modules/listings/ui/record-parts/**", "src/modules/sharing/ui/**", "src/modules/company-config/ui/**", "src/app/(app)/settings/**"]
     steps:
+      - "Chạy bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh shots: đăng nhập đúng vai, mở và chụp mọi màn của ba bước dưới vào .acceptance-runs/don-mot-khoi-mot-kieu/anh-e12 (deal-, call-, members-, profile-, pending-, sent-), rồi mở từng ảnh mà xem"
       - "Vai Đầu chủ, 1440 sáng rồi 360 tối: mở một căn đang giữ, «Ghi cuộc gọi», chọn «Chốt, cọc», chọn một nhánh; chụp"
       - "Vai Quản trị sàn, 1440 sáng: Thành viên, Hồ sơ của tôi, Căn chờ khớp; chụp từng màn"
       - "Vai Đầu khách, 1440 sáng: mở một link ở Đã gửi; mở Đã gửi khi chưa có link; chụp"

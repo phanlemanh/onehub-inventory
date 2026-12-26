@@ -32,7 +32,7 @@ import {
   type Area,
   type FocusRead,
 } from "../don-mot-kieu/base-read";
-import { dungYen } from "../e2e/dung-yen";
+import { dungYen, pressAnswer } from "../e2e/dung-yen";
 import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -590,7 +590,7 @@ for (const [way, { go, left }] of Object.entries(WAYS))
     await expect(question(typed)).toHaveCount(0);
     await expect(note).toHaveValue("[Ghi chú]");
     await go(typed);
-    await typed.locator('[data-slot="record-leave-drop"]').click();
+    await pressAnswer(typed.locator('[data-slot="record-leave-drop"]'));
     await left(typed);
     expect([...sent, ...writes]).toEqual([]);
     await typed.context().close();
@@ -657,7 +657,7 @@ test("draft · «Mở hồ sơ»: the code alone goes straight, with a price it 
   await expect(priced.locator("#draft-unit-code")).toHaveValue(code);
   await expect(priced.locator("#draft-list-price")).toHaveValue("7,77");
   await open.click();
-  await priced.locator('[data-slot="record-leave-drop"]').click();
+  await pressAnswer(priced.locator('[data-slot="record-leave-drop"]'));
   await expect(record(priced)).toHaveAttribute("data-record-id", id);
   expect([...sent, ...writes]).toEqual([]);
   await priced.context().close();

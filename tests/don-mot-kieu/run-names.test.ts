@@ -47,12 +47,13 @@ const POSTGRES: Record<string, string> = {
   dates: "nqcd 5727",
   words: "",
   waiting: "nqc 5603",
+  shots: "nqce 5728",
 };
 const GROUPS = Object.keys(POSTGRES);
 /** The database of each of the two parts old runs at once. */
 const OLD_PARTS = ["nqcf 5730", "nqch 5731"];
-/** The database under the screens of E12, open while the groups of TOGETHER run; chay.sh does not start it. */
-const LOOKED_AT = "nqce 5728";
+/** The database under the screens E12 is judged by, taken while the groups of TOGETHER run. */
+const LOOKED_AT = POSTGRES["shots"]!;
 /** The groups a round starts together: their evals do not ask to run alone. */
 const TOGETHER = readFileSync("_acceptance/don-mot-khoi-mot-kieu/evals.yaml", "utf8")
   .split(/^ {2}- id: /m)
@@ -177,6 +178,62 @@ describe("the commands of the record, each in a fresh shell", () => {
     expect(most("pending", "waiting"), "ran at once on one database").toBe(1);
     expect(most("e2e-look", "waiting"), "waited for a database of another").toBe(2);
   }, 60_000);
+
+  describe("at most three of the heavy runs of a round are at work at once", () => {
+    const HEAVY = ["e2e-look", "draft", "dates", "old-1", "old-2", "shots"];
+    /** Starts `groups` together; each call of npx says how many runs it met, and the one given `red` ends with 1. */
+    const together = (groups: string[], { red = "never", before = "" } = {}) => {
+      const { root, put } = named();
+      // A part of old, without a repository to compare: one call, as the others.
+      put(
+        `${RANG}/old-tests.mjs`,
+        `import { spawnSync } from "node:child_process";\nprocess.exit(spawnSync("npx", process.argv.slice(2), { stdio: "inherit" }).status);\n`,
+      );
+      put(
+        "bin/npx",
+        `#!/bin/sh\nmkdir -p "${root}/on"; touch "${root}/on/$$"; sleep 1\nls "${root}/on" | wc -l | tr -d ' ' >> "${root}/met"; sleep 1; rm "${root}/on/$$"\ncase "$DB_LANE" in ${red}) exit 1 ;; esac\n`,
+      );
+      chmodSync(join(root, "bin/npx"), 0o755);
+      const each = groups
+        .map(
+          (group) =>
+            `(bash "${join(root, RUN)}" ${group}; echo "${group} $?" >> "${root}/ended") &`,
+        )
+        .join("\n");
+      const run = `bash "${join(root, RUN)}"`;
+      const out = spawnSync("bash", ["-c", `${before.replaceAll("RUN", run)}\n${each}\nwait`], {
+        encoding: "utf8",
+        env: {
+          HOME: root,
+          PATH: `${join(root, "bin")}${delimiter}${process.env["PATH"]}`,
+        } as unknown as NodeJS.ProcessEnv,
+        timeout: 50_000,
+      });
+      const lines = (name: string) => readFileSync(join(root, name), "utf8").trim().split("\n");
+      return {
+        out,
+        most: Math.max(...lines("met").map(Number)),
+        ended: Object.fromEntries(lines("ended").map((line) => line.split(" "))),
+      };
+    };
+
+    it("all six at once: three at most, every one gets its turn, and a red one stays red", () => {
+      const { most, ended } = together(HEAVY, { red: "nqch" });
+      expect(most).toBe(3);
+      expect(ended).toEqual({
+        ...Object.fromEntries(HEAVY.map((group) => [group, "0"])),
+        "old-2": "1",
+      });
+    }, 60_000);
+
+    it("a run that is killed gives its place back", () => {
+      // Two take both places and are killed with their children; the one after them still gets one.
+      const kill = `set -m; RUN draft & a=$!; RUN dates & b=$!; sleep 1.5; kill -9 -- -$a -$b; wait $a $b 2>/dev/null; set +m`;
+      const { out, ended } = together(["e2e-look"], { before: kill });
+      expect(out.error).toBeUndefined();
+      expect(ended).toEqual({ "e2e-look": "0" });
+    }, 60_000);
+  });
 
   it("a lane and a port set by the caller win", () => {
     const { calls } = whole.run("dates", { DB_LANE: "other", DB_PORT: "5999" });
