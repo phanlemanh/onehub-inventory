@@ -6,7 +6,7 @@
 // The first one is heard anywhere on the page, for it may land on what no screen holds: the search, a menu, a notice. The
 // second is dropped only inside `data-sends-out`, which goes around every button that sends something to somebody outside the
 // company (SP-3). Elsewhere two presses are two presses: several things put away one after the other at one place.
-// One more place: what the first one closed. A question put away by its backdrop or «Ở lại», a form, a menu, a list uncovers
+// One more place: what the first one closed. A question put away by its backdrop or by its own button, a form, a menu, a list uncovers
 // what was under it, «Lưu» as often as not, and nobody presses that without seeing it: the second is dropped wherever it lands
 // (row NQ-B). What stays open drops nothing, so quick presses inside a box count as before.
 import { useEffect } from "react";
