@@ -378,6 +378,9 @@ test.describe("the page read again for the filter the grid wrote (NQ-B)", () => 
 test.describe("a double press on the question presses nothing under it (NQ-B)", () => {
   /** From a quick double click to a slow double tap. */
   const GAPS = [90, 157, 250, 400];
+  /** A button by its name, also while the question hides the page under it from the accessibility tree. */
+  const hiddenToo = (within: Locator, name: string) =>
+    within.getByRole("button", { name, exact: true, includeHidden: true });
   const SAVED: Record<string, Place & { widths: readonly string[]; save(page: Page): Locator }> = {
     "sửa giá": {
       ...PLACES["sửa giá"],
@@ -397,12 +400,13 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     "sửa chủ nhà": {
       ...PLACES["sửa chủ nhà"],
       widths: ["360", "1440"],
-      save: (page) => slot(page, "owner-edit").getByRole("button", { name: OWNER_COPY.save }),
+      save: (page) => hiddenToo(slot(page, "owner-edit"), OWNER_COPY.save),
     },
     "ghi chủ nhà": {
       ...PLACES["ghi chủ nhà"],
       widths: ["360", "1440"],
-      save: (page) => slot(page, "owner-form").getByRole("button", { name: OWNER_COPY.save }),
+      // It stands in the head of the part, not in the form.
+      save: (page) => hiddenToo(slot(page, "record-owner"), OWNER_COPY.save),
     },
   };
   type Spot = { x: number; y: number };
@@ -434,45 +438,81 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
       [x, y],
     );
 
+  /** Every control pressed outside the question, by its slot or its words: under it, the second press must reach none. */
+  const reached = async (page: Page) => {
+    await suaTrang(page.locator("body"), (body) => {
+      const w = window as unknown as { __reached: string[] };
+      w.__reached = [];
+      body.ownerDocument.addEventListener(
+        "click",
+        ({ target }) => {
+          const at = (target as Element).closest<HTMLElement>(
+            "a, button, input, textarea, [role=option], [role=tab], [role=menuitem]",
+          );
+          if (at && !at.closest('[data-slot="record-leave"]'))
+            w.__reached.push(at.dataset["slot"] ?? at.textContent?.trim() ?? at.tagName);
+        },
+        true,
+      );
+    });
+    return () => page.evaluate(() => (window as unknown as { __reached: string[] }).__reached);
+  };
+  /** Whether a press here puts the question away: on its backdrop, or on «Ở lại». */
+  const putsAway = async (page: Page, spot: Spot) =>
+    (await isBackdrop(page, spot)) ||
+    (await page.evaluate(
+      ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[data-slot="record-leave-stay"]'),
+      [spot.x, spot.y],
+    ));
+
   for (const [at, { open, field, text, widths, save }] of Object.entries(SAVED))
     test(`${at}: neither beside the question nor on «Ở lại», at any pace`, async ({
       page,
     }, info) => {
       test.skip(!widths.includes(info.project.name), widths.join(" and "));
-      test.setTimeout(60_000);
+      test.setTimeout(150_000);
       const written = countWrites(page);
-      await open(page);
-      await expect(field(page)).toBeVisible();
-      await field(page).fill(text);
-      const presses = await counted(page, save(page));
       const stay = question(page).getByRole("button", { name: FRAME_COPY.discard.stay });
+      const begin = async () => {
+        await open(page);
+        await expect(field(page)).toBeVisible();
+        await field(page).fill(text);
+        return { presses: await counted(page, save(page)), others: await reached(page) };
+      };
+      let now = await begin();
 
-      for (const gap of GAPS)
-        for (const on of ["save", "stay"] as const) {
+      // Every pace and both places are tried before anything is said, so that one fault does not hide another. A press that
+      // went through changed the page: the next try begins again from the start.
+      const wrong: string[] = [];
+      for (const on of ["save", "stay"] as const)
+        for (const gap of GAPS) {
           await save(page).scrollIntoViewIfNeeded();
           await field(page).focus();
           await page.keyboard.press("Escape");
           await expect(question(page)).toBeVisible();
           await dungYen(page);
           const spot = await middle(on === "stay" ? stay : save(page));
-          // The new owner's «Lưu» stands under the question itself on a phone; every other one under its backdrop.
-          if (on === "save" && !(at === "ghi chủ nhà" && isPhone(page)))
-            expect(await isBackdrop(page, spot), "«Lưu» does not stand under the backdrop").toBe(
-              true,
-            );
+          expect(await putsAway(page, spot), "a press there does not put the question away").toBe(
+            true,
+          );
+          const before = { others: await now.others(), written: await written() };
           await twice(page, spot, gap);
-          expect(await presses(), `«Lưu» pressed: on ${on}, ${gap} ms apart`).toBe(0);
-          expect(await written(), `saved: on ${on}, ${gap} ms apart`).toEqual([]);
-          // Pressed on the question, away from its buttons, it still stands.
-          if (await question(page).isVisible()) await stay.click();
+          const under = (await now.others()).slice(before.others.length);
+          const sent = (await written()).slice(before.written.length);
+          if (under.length > 0 || sent.length > 0) {
+            wrong.push(`on ${on}, ${gap} ms apart: pressed ${under.join(", ")}; saved ${sent}`);
+            now = await begin();
+            continue;
+          }
           await expect(question(page)).toHaveCount(0);
           await expect(field(page)).toHaveValue(text);
           await page.waitForTimeout(OWN_PRESS_MS);
         }
+      expect(wrong, "the second press went through the question").toEqual([]);
 
       const { x, y } = await middle(save(page));
       await page.mouse.click(x, y);
-      expect(await presses(), "a press of its own on «Lưu» is lost").toBe(1);
+      expect(await now.presses(), "a press of its own on «Lưu» is lost").toBe(1);
     });
 
   test("a press at once at another place counts: × asks again", async ({ page }, info) => {
@@ -491,6 +531,43 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     await page.waitForTimeout(150);
     await page.mouse.click(close.x, close.y);
     await expect(question(page), "a press of its own is lost").toBeVisible();
+  });
+
+  test("after a press beside a menu closes it, the next one at once counts, at another place and at the same", async ({
+    page,
+  }, info) => {
+    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
+    const call = slot(page, "record-call-open");
+    const started = page.locator('[data-call-choice="keep"]');
+    /** The record with its «…» open, and one press at `spot` beside the menu, which closes it. */
+    const closeMenuAt = async (under: Locator) => {
+      await openRecord(page, ON_OFFER);
+      const spot = await middle(under);
+      await slot(page, "record-more").getByRole("button").click();
+      const menu = page.getByRole("menu");
+      await expect(menu).toBeVisible();
+      await dungYen(page);
+      const inMenu = await page.evaluate(
+        ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[role="menu"]'),
+        [spot.x, spot.y],
+      );
+      expect(inMenu, "the press would land in the menu").toBe(false);
+      await page.mouse.click(spot.x, spot.y);
+      return spot;
+    };
+
+    const elsewhere = await closeMenuAt(slot(page, "record-panel-close"));
+    const { x, y } = await middle(call);
+    expect(Math.max(Math.abs(x - elsewhere.x), Math.abs(y - elsewhere.y))).toBeGreaterThan(24);
+    await page.waitForTimeout(90);
+    await page.mouse.click(x, y);
+    await expect(started, "a press at once at another place is lost").toBeVisible();
+
+    const same = await closeMenuAt(call);
+    await page.waitForTimeout(90);
+    // The button was in sight all along: the first press only closed the menu, the second is meant for it.
+    await page.mouse.click(same.x, same.y);
+    await expect(started, "a press on a button in sight is lost").toBeVisible();
   });
 
   test("two quick presses in a menu that stays open both count", async ({ page }, info) => {
@@ -516,47 +593,66 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
   test("the question of the erase box covers it: one press beside it erases nobody, nor do two", async ({
     page,
   }, info) => {
-    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
-    test.setTimeout(60_000);
+    test.skip(!["360", "414", "1440"].includes(info.project.name), "360, 414 and 1440");
+    test.setTimeout(150_000);
     const calls = () =>
       page.evaluate(
         () => (window as unknown as { __sampleContactCalls?: string[] }).__sampleContactCalls ?? [],
       );
-    await page.goto("/contacts?role=TeamLead");
-    await regionReady(page);
-    await pageReady(page);
-    // The badge of the dev server lies over the foot of a box on a phone.
-    await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
-    await page.getByLabel(`Lọc cột ${label("ContactFullName")}`).fill(ERASABLE);
-    await page
-      .getByRole("button", { name: `Việc với ${ERASABLE}` })
-      .first()
-      .click();
-    await page.getByRole("menuitem", { name: label("EraseContactPersonalData") }).click();
     const box = slot(page, "contact-erase");
-    const erase = box.getByRole("button", { name: label("EraseContactPersonalData") });
-    await answerable(erase);
+    const erase = hiddenToo(box, label("EraseContactPersonalData"));
     const day = box.getByLabel(label("EraseRequestedOn"), { exact: true });
-    await day.fill("2026-01-02");
-    const ask = async () => {
+    const begin = async () => {
+      await page.goto("/contacts?role=TeamLead");
+      await regionReady(page);
+      await pageReady(page);
+      // The badge of the dev server lies over the foot of a box on a phone.
+      await themKieu(page, { content: "nextjs-portal { display: none !important; }" });
+      await page.getByLabel(`Lọc cột ${label("ContactFullName")}`).fill(ERASABLE);
+      await page
+        .getByRole("button", { name: `Việc với ${ERASABLE}` })
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: label("EraseContactPersonalData") }).click();
+      await answerable(erase);
+      await day.fill("2026-01-02");
+    };
+    await begin();
+    /** The lower edge of the button: at 414 the question itself lies over the rest of it, and only this strip is beside it. */
+    const foot = async (el: Locator): Promise<Spot> => {
+      const at = (await el.boundingBox())!;
+      return { x: at.x + at.width / 2, y: at.y + at.height - 3 };
+    };
+    const ask = async (where: (el: Locator) => Promise<Spot>) => {
       await box.getByRole("button", { name: FRAME_COPY.confirm.cancel }).click();
       await expect(question(page)).toBeVisible();
       await dungYen(page);
-      const spot = await middle(erase);
-      expect(await isBackdrop(page, spot), "the erase button is not covered").toBe(true);
-      return spot;
+      return where(erase);
     };
-    const { x, y } = await ask();
-    await page.mouse.click(x, y);
-    await expect(question(page)).toHaveCount(0);
-    await page.waitForTimeout(OWN_PRESS_MS + 100);
-    expect(await calls(), "one press beside the question erased a person").toEqual([]);
-    for (const gap of GAPS) {
-      await twice(page, await ask(), gap);
-      expect(await calls(), `erased, ${gap} ms apart`).toEqual([]);
-      await expect(question(page)).toHaveCount(0);
-      await expect(day).toHaveValue("2026-01-02");
-    }
+    // Said at the end, as above: that the button is not covered, and whether the presses there erased somebody.
+    const wrong: string[] = [];
+    const EDGES = { middle, foot };
+    for (const edge of info.project.name === "414"
+      ? (["foot"] as const)
+      : (["middle", "foot"] as const))
+      for (const gap of [null, ...GAPS]) {
+        const spot = await ask(EDGES[edge]);
+        const how = `${edge}, ${gap === null ? "one press" : `two, ${gap} ms apart`}`;
+        if (!(await isBackdrop(page, spot))) wrong.push(`${how}: the button is not covered`);
+        if (gap === null) {
+          await page.mouse.click(spot.x, spot.y);
+          await page.waitForTimeout(OWN_PRESS_MS + 100);
+        } else await twice(page, spot, gap);
+        if ((await calls()).length > 0) {
+          wrong.push(`${how}: erased`);
+          await begin();
+          continue;
+        }
+        await expect(question(page)).toHaveCount(0);
+        await expect(day).toHaveValue("2026-01-02");
+      }
+    expect(wrong, "a press beside the question reached the erase button").toEqual([]);
+    const { x, y } = await foot(erase);
     await page.mouse.click(x, y);
     await expect.poll(calls, { message: "a press of its own is lost" }).toHaveLength(1);
   });
