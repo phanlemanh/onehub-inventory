@@ -28,6 +28,7 @@ import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import type { InventoryData } from "@/modules/listings/inventory-data";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { changeUnitProject } from "@/modules/listings/unit-project";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -1634,6 +1635,49 @@ describe("AC-5 · the unit changes, once", () => {
     );
     expect(open1.body).toMatchObject({ why: { rule: "unit-open" } });
     expect(await projectNames(w), "a project no unit is in was left behind").toEqual(names);
+  });
+
+  it("the project seen is gone since: a conflict, and asking for it makes nothing (row NQ-B)", async () => {
+    const w = await open("doi_da_mat");
+    const d = doors(w);
+    const n = nonce();
+    const seen = await companyProject(w, w.A, `Khu A ${n}`);
+    const theirs = await companyProject(w, w.A, `Khu B ${n}`);
+    const mine = await companyProject(w, w.A, `Khu C ${n}`);
+    const { id, listingId } = await offered(w, `G1-${n}`, theirs);
+    await w.db.owner.query(
+      "update company_pending_subdivisions set retired_at = now() where id = $1",
+      [seen],
+    );
+    const count = async () =>
+      (await w.db.owner.query("select id from company_pending_subdivisions")).rowCount;
+    const before = await count();
+    const late = await d.change(
+      "LA",
+      listingId,
+      1,
+      record({
+        project: { pendingSubdivisionId: mine },
+        projectRead: { pendingSubdivisionId: seen },
+      }),
+    );
+    expect(late.status).toBe(409);
+    // The same step asked with a name nobody has any more, as an undo may keep one.
+    const run = runAs(w, "LA", w.A);
+    for (const read of [{ newSubdivisionName: `Khu A ${n}` }, { newSubdivisionName: `Khu Z ${n}` }])
+      expect(
+        await run((c) =>
+          changeUnitProject(
+            c,
+            { pendingUnitId: id, code: `G1-${n}`, unitKey: null },
+            { pendingSubdivisionId: mine },
+            undefined,
+            read,
+          ),
+        ),
+      ).toEqual({ conflict: true });
+    expect(await count(), "a project was made by asking whether it still stands").toBe(before);
+    expect(await oneLink(w, id)).toBe(theirs);
   });
 
   it("the history keeps one line per change, that the project changed, and never a name", async () => {
