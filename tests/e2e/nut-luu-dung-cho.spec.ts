@@ -18,7 +18,7 @@ import { FRAME_COPY } from "../../src/components/templates/frame-copy";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
 
-import { dungYen } from "./dung-yen";
+import { dungYen, readFirst } from "./dung-yen";
 import { pageReady, suaTrang } from "./sua-trang";
 
 /** A sample listing on offer, kept by the viewer (ghi-cuoc-goi.spec.ts). */
@@ -155,7 +155,7 @@ test.describe("nut-luu-dung-cho", () => {
       };
       // A press right after something to read came up is not taken: this one is made after reading it.
       const press = async () => {
-        await page.waitForTimeout(OWN_PRESS_MS + 50);
+        await readFirst(page);
         await page.locator(`${SHEET} button`).last().click();
       };
 
@@ -273,7 +273,7 @@ test.describe("nut-luu-dung-cho", () => {
       await expect(asked, `${way}: nothing was asked`).toBeVisible();
     }
     // Control: a press of its own, made after reading, is taken.
-    await page.waitForTimeout(OWN_PRESS_MS + 50);
+    await readFirst(page);
     await asked.focus();
     await keyed(page, "Space");
     const held = "a press of its own was held back";
@@ -315,7 +315,7 @@ test.describe("nut-luu-dung-cho", () => {
       await page.touchscreen.tap(x, y);
       await page.waitForTimeout(300);
       expect(saves(), "a second tap sent the call again").toBe(1);
-      await page.waitForTimeout(OWN_PRESS_MS + 50);
+      await readFirst(page);
       await save.tap();
       await expect.poll(saves, { message: "a tap of its own was held back" }).toBe(2);
     });
