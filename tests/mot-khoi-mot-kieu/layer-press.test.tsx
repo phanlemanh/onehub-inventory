@@ -231,6 +231,32 @@ describe("the second press on what the first one uncovered", () => {
     }
   });
 
+  // The picked item fades out for some 100 ms: still in the page, it takes no press, and the next one goes through it. Drawn by
+  // hand, outside the library's menu, so that only what the first press landed on can tell (the rule of what sends out, ZL-4).
+  it.each(["menuitemradio", "menuitemcheckbox"])(
+    "a %s still in the page was pressed: the next press at once sends nothing out",
+    async (role) => {
+      render(
+        <>
+          <SecondPress />
+          <div role={role} aria-checked="false">
+            Mục
+          </div>
+          <span data-sends-out="">
+            <button onClick={saved}>Gửi</button>
+          </span>
+        </>,
+      );
+      await pressAt(screen.getByText("Mục"));
+      await pass(150);
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "the second press sent it out").not.toHaveBeenCalled();
+      await pass(OWN_PRESS_MS);
+      await pressAt(screen.getByText("Gửi"));
+      expect(saved, "a press of its own is lost").toHaveBeenCalledOnce();
+    },
+  );
+
   it("two quick presses at one place in a box that stays open both count", async () => {
     const did = vi.fn();
     render(

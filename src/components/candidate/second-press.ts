@@ -16,7 +16,7 @@ import { OWN_PRESS_MS, pressTime } from "./own-press";
 /** How far a finger strays between the two. */
 const SAME_SPOT_PX = 24;
 const CONTROL =
-  "a, button, input, textarea, [role=option], [role=tab], [role=radio], [role=menuitem]";
+  "a, button, input, textarea, [role=option], [role=tab], [role=radio], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]";
 /** What a dialog or a menu is closed by pressing: going, it leaves what was behind it under the finger. */
 const BACKDROP = "[data-slot$=overlay], [data-slot$=backdrop], [data-base-ui-inert]";
 const SENDS_OUT = "[data-sends-out]";

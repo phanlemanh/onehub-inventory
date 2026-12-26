@@ -360,6 +360,15 @@ phủ và lớp ấy đã đóng hay đang đóng thì cú thứ hai cùng chỗ
 | Ô sửa bật ra trên lưới, tấm góc nhìn | `cell-editor.tsx`, `views-button.tsx`, dấu lệch thuộc tính | lưới | có khi bấm trong ô; bấm ra ngoài là bấm lên lưới, vẫn tính như mọi cú bấm | không cần |
 | Lời báo nổi | «Hoàn tác» | tuỳ màn | **không**: không phải lớp phủ của thư viện; nút gửi ra ngoài sàn có dấu riêng của hàng Zalo | không áp |
 
+Ba điều luật chọn, có ca giữ:
+
+- **Chọn một mục của menu hay danh sách cũng là đóng lớp ấy.** Chỗ có hậu quả: ở điện thoại, đang ở góc nhìn đã lưu, chạm đúp một trạng thái thì
+  «Lưu thay đổi» hiện ra ngay dưới thanh công cụ, đúng vùng menu vừa mở; cú sau mà ăn thì góc nhìn bị ghi đè không hỏi. Ca trên Postgres
+  `tests/e2e-db/cham-dup-muc-loc.spec.ts`, ở 360 và 414: đo trước hai chỗ có chồng nhau không; không chồng thì ca ghi toạ độ rồi bỏ qua, không ép.
+- **Menu đang mở, cú đầu trên một thẻ căn chỉ đóng menu, bấm lại đúng thẻ ấy trong 0,6 giây: cú ấy bị bỏ.** Mất một cú bấm nhẹ hơn ghi nhầm.
+  Ca đơn vị «a menu, by what is under it» của `layer-press.test.tsx`.
+- **Bấm ở chỗ khác, hoặc cùng chỗ sau 0,6 giây, luôn ăn.** Ca đơn vị cho cả bảy kiểu đóng; ca chuột ở menu «…» của hồ sơ.
+
 Cột cuối đo bằng `tests/mot-khoi-mot-kieu/nested.test.tsx`: hai loại hộp, mở từ đầu và từ thân hồ sơ, trên điện thoại và máy tính, mỗi lần đúng một lớp
 nền và bấm vào nền thì chỉ hộp ấy đóng. Hộp thư: ngăn căn của chủ nhà chỉ có danh sách căn, không mở hộp nào trong nó.
 

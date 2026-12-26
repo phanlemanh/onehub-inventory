@@ -185,6 +185,8 @@ FAULTS = [
     ("press · the question of a form leaves the form open to a press", DIALOG,
      '          <DialogPortal>\n            <DialogOverlay forceRender data-slot="form-leave-backdrop" />\n          </DialogPortal>\n', "",
      T + "press.test.tsx", "covers it", "takes the press"),
+    ("layer · an item picked in a menu and still fading out is no press", SECOND, ", [role=menuitemradio], [role=menuitemcheckbox]", "",
+     T + "layer-press.test.tsx", "still in the page", "sent it out"),
     ("nested · the short confirmation leaves the record open to a press", CHANGE, "{nested ? (", "{nested && false ? (", T + "nested.test.tsx",
      "the short confirmation", "takes the press"),
     ("nested · a box from the head of the record leaves it open to a press", PANEL, "actions={<InDialog value>{view?.actions}</InDialog>}",
