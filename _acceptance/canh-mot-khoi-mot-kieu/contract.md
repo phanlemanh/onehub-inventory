@@ -205,7 +205,6 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   vai» của một thành viên vẫn đổi được lựa chọn lúc đang lưu: hàng khác đang sửa hộp ấy, ở đây chỉ có một dòng miễn trừ.
 - AC-11, dòng 7: vừa tạo dự án mới bằng tên cho căn mà trang chưa đọc lại, đổi tiếp sang dự án khác thì chưa có phép so với đồng nghiệp, vì
   trang chưa biết mã của dự án vừa tạo.
-- Dán giá cũ vào ô giá trên Bảng hàng khi giá mới còn đang lưu: máy coi là không đổi nên không ghi giá cũ. Có từ trước hàng này, đọc mã mà thấy.
 - Khối Zalo của chủ nhà: đóng hồ sơ lúc đang lưu rồi mở lại thì bài chỉ đo tới chỗ khối được vẽ lại; việc khối tự hỏi máy chủ do bài của
   hàng Mời kết bạn Zalo giữ.
 
@@ -234,6 +233,13 @@ lưu cũ ấy, không có lời báo riêng; giá trị mới hiện ngay trên 
 
 Nhận thêm ngoài bảng, không thuộc AC-11: câu báo lỗi trong hộp nhập dùng chung mất đi lúc bấm «Thử lại» thì hộp co lại và «Thôi»
 chạy vào chỗ ngón tay. Nay hộp giữ chỗ của câu báo tới khi đóng.
+
+Ba chỗ nữa nhận thêm sau lượt soát ngày 26/12, cùng dáng với các dòng trên, ca giữ ở `saving`, `contacts`, `undo`:
+
+- Lựa chọn của một trường riêng: đang có câu báo «Người khác vừa sửa», bấm «Lưu» lần nữa rồi bấm «Dùng bản mới» trước khi có câu trả lời
+  thì chữ cũ của mình hiện lại, và lần lưu sau xoá lựa chọn của người kia. Nay bản mới ở lại.
+- Sửa liên hệ: đổi tên ở ô, sửa hồ sơ rồi bấm «Lưu», «Thôi», mở lại và gõ ngay thì chữ vừa gõ mất khi tới lượt lần lưu trước. Nay chữ ở lại.
+- Bảng hàng: dán lại giá trị cũ khi giá trị mới còn đang lưu thì máy nói «không đổi» và bỏ qua. Nay khung xem trước hiện đó là một thay đổi.
 
 ## Còn mất chữ, đã có lối đi
 

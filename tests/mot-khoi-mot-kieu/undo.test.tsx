@@ -289,6 +289,67 @@ describe("«Hoàn tác» goes back one step", () => {
   });
 });
 
+describe("words pasted while a save of the same listing is on its way", () => {
+  /** Pastes one cell as Excel hands it over; the preview is open after. */
+  async function paste(field: string, text: string) {
+    const at = cell(field);
+    expect(at, `the cell ${field}`).toBeTruthy();
+    await act(async () => {
+      for (const on of ["mouseDown", "mouseUp", "click"] as const) fireEvent[on](at);
+    });
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", {
+      value: { getData: (type: string) => (type === "text/plain" ? text : "") },
+    });
+    await act(async () => void at.dispatchEvent(event));
+    await P.settle();
+  }
+  const lines = () => document.querySelector('[data-slot="paste-changes"]')?.textContent ?? "";
+  const apply = () =>
+    P.press(
+      [...document.querySelectorAll("button")].find((b) =>
+        /^Áp \d+ ô$/.test(b.textContent!.trim()),
+      ),
+    );
+  const AREA = "Unit.livingArea";
+  for (const [what, key, on, sent] of [
+    ["price", "listPrice", PRICE, String(ONE)],
+    ["area", "livingArea", AREA, "71,5"],
+  ] as const) {
+    const start = async () => {
+      const server = P.keepServer();
+      await P.openPage(Page as never);
+      const old = what === "price" ? String(was.listPrice) : cell(on).textContent!.trim();
+      await editRecord();
+      await P.typeIn(field(key), sent);
+      await saveRecord();
+      await P.closeRecord();
+      if (P.questions().length > 0) await P.drop();
+      expect(server.sent).toHaveLength(1);
+      return { server, old };
+    };
+    it(`the old ${what} pasted on purpose is offered, sent, and stays`, async () => {
+      const { server, old } = await start();
+      await paste(on, old);
+      expect(lines(), "the pasted value is counted as no change").not.toBe("");
+      await apply();
+      await server.answer();
+      await server.answer();
+      expect(server.sent).toHaveLength(2);
+      expect(lines()).toBe("");
+      if (what === "price") expect(server.listing(P.HERE).listPrice).toBe(was.listPrice);
+      else expect(cell(on).textContent!.trim()).toBe(old);
+    });
+    it(`the ${what} on its way pasted again changes nothing`, async () => {
+      const { server } = await start();
+      await paste(on, sent);
+      expect(lines(), "the same value is offered as a change").toBe("");
+      await server.answer();
+      expect(server.sent).toHaveLength(1);
+    });
+  }
+});
+
 describe("a box opened while a save of the same listing is on its way", () => {
   /** A press of Tab, the other key that saves a cell. */
   const tab = async () => {

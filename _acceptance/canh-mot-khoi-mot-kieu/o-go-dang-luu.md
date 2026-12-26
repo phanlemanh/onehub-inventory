@@ -214,3 +214,29 @@ Nay ô chưa đụng lấy theo lần trước, cả trong phần đang sửa; �
 Tìm lại: `grep -rnE "\(ahead\)|ready: \(\)|remade" src --include="*.tsx" --include="*.ts"`. Máy thứ hai đọc trọn bảng; ở đây đọc lại bốn nơi: hồ sơ Liên
 hệ, ô tên, sửa chủ nhà, sửa căn. Đổi dự án ở căn có hai dòng trên lưới: mở từ dòng nào cũng sửa tin mới nhất của căn, nên không báo nhầm;
 có ca giữ ở `page`.
+
+### Câu trả lời về muộn ghi lại giá trị lấy từ lúc bấm
+
+Thêm ngày 26/12/2026. Dáng lỗi: bấm lưu, máy chủ chưa trả lời, người dùng làm tiếp; câu trả lời về thì màn đặt lại ô, bản nháp hay mốc so
+bằng giá trị của lúc bấm. Lệnh quét in mọi chỗ đặt trạng thái sau một lần chờ, đọc theo cây mã chứ không theo chữ:
+
+`git diff --name-only $(git merge-base HEAD origin/main) HEAD -- src | grep -vE "test|messaging" | xargs node _acceptance/canh-mot-khoi-mot-kieu/rang/late-writes.mjs`
+
+**177 chỗ trong 27 tệp.** Phần lớn chỉ bật tắt cờ bận, đặt câu báo, đóng đúng hộp đã gửi hay nạp danh sách. Các chỗ chở chữ người dùng gõ
+hoặc mốc để so nằm ở bảng này:
+
+| Nơi | Đặt lại gì | Lúc chờ, người dùng đổi được không | Kết quả |
+| --- | --- | --- | --- |
+| Trường riêng, bị từ chối vì người khác vừa sửa | danh sách lựa chọn | được, bằng hai nút của câu báo | **sai**, đã sửa: chỉ ghim khi ô chưa có gì được gõ; `saving` |
+| Sửa liên hệ, tới lượt sau lần lưu trước | bản nháp, mốc so, phiên bản | phần đang gửi thì khoá; «Thôi» rồi mở lại thì gõ được | **sai**, do chính hàng này gây ra; đã sửa: chỉ đặt khi phần đã gửi còn mở; `contacts` |
+| Sửa liên hệ, mở ra sau khi lấy số | bản nháp, mốc so | được, nếu rời đi | đúng: kiểm phần còn mở trước khi đặt |
+| Sửa liên hệ, sửa chủ nhà: mở lại lúc đang lưu | bản nháp, mốc so | được | đúng: chỉ ô chưa đụng đổi theo |
+| Sửa chủ nhà, tới lượt | chỉ phiên bản | được | đúng: không chạm chữ; kiểm đúng người |
+| Chủ nhà, mất quyền xem | phần sửa | được | đúng: đọc chữ đang có lúc ấy, không phải lúc bấm |
+| Liên hệ, chủ nhà: câu báo xung đột | bản mới của người kia | được | đúng: chữ của mình không đổi tới khi bấm một nút |
+| Thuế phí, đọc bảng lần đầu hay thử lại | trọn bản nháp | không: chưa có ô nào trên màn | đúng |
+| Thêm dòng ở Bảng hàng | ô mã căn | được | đúng: chỉ xoá khi chữ còn như lúc gửi |
+| Hộp xoá thông tin liên hệ | bản đã thấy | không: hộp khoá | đúng |
+
+Dán ở Bảng hàng mắc dáng của mục «Mở lại lúc đang lưu»: phần xem trước so với giá trị đang bị thay. Nay nó đọc cùng bản mà ô mở ra đọc,
+cho mọi cột; ca ở `undo` đo giá chào và diện tích.

@@ -552,7 +552,8 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
  * left writes nothing in the form open now: `begin` starts a form afresh, and `onSaved` hears whether it is still open.
  */
 function useContactSave(
-  send: (input: ContactInput) => Promise<ContactWrite>,
+  /** `still`: whether the form that sent is the one open; a later one holds words of its own. */
+  send: (input: ContactInput, still: () => boolean) => Promise<ContactWrite>,
   onSaved: (row: ContactRow, still: boolean) => void,
   team?: readonly ContactMember[],
 ) {
@@ -579,7 +580,7 @@ function useContactSave(
     if (found.length > 0) return;
     setBusy(true);
     const still = sent();
-    const result = await send(input);
+    const result = await send(input, still);
     if (still()) setBusy(false);
     if (result.kind === "saved") return onSaved(result.row, still());
     if (!still()) {
@@ -774,7 +775,7 @@ function ContactRecordBody({
   const [draft, setDraft] = useState<ContactDraft>(start);
   const sentAgain = useRef(false);
   const s = useContactSave(
-    () => {
+    (_input, still) => {
       sentAgain.current = true;
       // Only what this form changed: a name changed in its cell meanwhile is not taken for the one the form began with.
       const began = startOf(base, shown);
@@ -793,11 +794,13 @@ function ContactRecordBody({
         // too, whose next «Lưu» goes over that save as well when this one is refused.
         const phones = edits.saved(row.id)?.value.phones ?? start.phones;
         const met = metBy(draft, start, { ...startOf(over, null), phones });
-        setDraft(met.draft);
-        setStart(met.start);
+        if (still()) {
+          setDraft(met.draft);
+          setStart(met.start);
+        }
         if (met.clash)
           return { kind: "refused", why: "conflict", latest: over, by: C.conflict.me } as const;
-        setBase((now) => (over.version > now.version ? over : now));
+        if (still()) setBase((now) => (over.version > now.version ? over : now));
         return door.update(row.id, over.version, inputOf(met.draft, team));
       });
     },

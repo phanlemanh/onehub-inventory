@@ -93,6 +93,13 @@ FAULTS = [
     ("4 the options made from a save that failed say they were kept", LAYER, ": optionsFrom.kept,", ": optionsFrom.shown,",
      T + "saving.test.tsx", "the options of a field", ""),
     ("1 the options take words while they are saved", LAYER, "readOnly={f.busy}", "readOnly={false}", T + "saving.test.tsx", "", ""),
+    ("- a late refusal puts the refused words over theirs", LAYER,
+     "setTypedOptions((was) => was ?? { shown: shown.options, kept: kept.options, text: options });", "setOptions(options);",
+     T + "saving.test.tsx", "answered while", "the late answer put the old words back"),
+    ("- the turn of a save left behind writes in the edit open now", CONTACTS, "if (still()) {\n          setDraft",
+     "if (still() || (true as boolean)) {\n          setDraft", T + "contacts.test.tsx", "left while it waits", "typing lost"),
+    ("- a paste is weighed against what is being replaced", CELLS, "return onWay ? { ...c, row: drawn(c.row, onWay) } : c;",
+     "return onWay ? c : c;", T + "undo.test.tsx", "words pasted", "the pasted value is counted as no change"),
 ]
 
 

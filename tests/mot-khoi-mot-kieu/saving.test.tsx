@@ -16,7 +16,12 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 import { label, searchProjectNames, type ProjectOption } from "@/modules/company-config";
 import type { CompanyLayer } from "@/modules/company-config/layer-types";
-import { LAYER_COPY, LINK_COPY, optionsTaken } from "@/modules/company-config/ui/copy";
+import {
+  CONFLICT_COPY,
+  LAYER_COPY,
+  LINK_COPY,
+  optionsTaken,
+} from "@/modules/company-config/ui/copy";
 import { useAssignPick } from "@/modules/company-config/ui/assign-project";
 import { FeePart } from "@/modules/company-config/ui/fee-part";
 import {
@@ -896,6 +901,51 @@ describe("the options of a field, changed again while their save is on the way",
     );
     expect(told).toEqual([optionsTaken("Hướng cũ")]);
     expect(reads(), "the screen still shows the options that are gone").toBeGreaterThan(before);
+  });
+});
+
+describe("the note of a refused save, answered while the next save is on its way", () => {
+  const lines = (...of: string[]) => of.join("\n");
+  const THEIRS = { name: "Hướng cũ", options: ["Hồ", "Biển"] };
+  const taken = () => Response.json({ error: "options-changed", field: THEIRS }, { status: 409 });
+  /** Presses one of the two as a person does who has read the note: a moment after it opened. */
+  const choose = async (name: string) => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 5000);
+    await P.press(button(name));
+    clock.mockRestore();
+  };
+  /** Mine refused once, then sent again with the note still open; the answer is still to come. */
+  const again = async () => {
+    await layerScreen("fields")();
+    await more("Hướng cũ", label("Edit"));
+    await P.typeIn(field("options"), lines("Hồ", "Phố"));
+    await submit();
+    await give(taken());
+    await submit();
+    expect(asked).toHaveLength(2);
+  };
+  it("«Dùng bản mới»: the words refused do not come back over theirs", async () => {
+    await again();
+    await choose(CONFLICT_COPY.useTheirs);
+    await give(taken());
+    expect(field("options")!.value, "the late answer put the old words back").toBe(
+      lines(...THEIRS.options),
+    );
+    await submit();
+    expect(JSON.parse(asked[2]!.body), "their option was taken out unasked").not.toHaveProperty(
+      "options",
+    );
+  });
+  it("«Giữ bản của tôi»: mine stays, and goes over theirs", async () => {
+    await again();
+    await choose(CONFLICT_COPY.keepMine);
+    await give(taken());
+    expect(field("options")!.value).toBe(lines("Hồ", "Phố"));
+    await submit();
+    expect(JSON.parse(asked[2]!.body)).toEqual({
+      options: ["Hồ", "Phố"],
+      seenOptions: THEIRS.options,
+    });
   });
 });
 

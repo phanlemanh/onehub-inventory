@@ -207,10 +207,10 @@ export const PROBLEM_COPY: Partial<Record<LayerProblem, { at: string; text: stri
   "not-found": { at: "form", text: "Mục này không còn. Tải lại trang để thấy bản mới nhất." },
 };
 
-/** After a save refused because someone else saved first: the two buttons, word for word as on the Contacts screen. */
-/** Alone where the dialog was left: there is nothing to keep or to take any more. */
+/** The options of a field saved by someone else first; alone where its dialog was left, with nothing to choose any more. */
 export const optionsTaken = (field: string): string =>
   `Người khác vừa sửa các lựa chọn của ${field}.`;
+/** After a save refused because someone else saved first: the two buttons, word for word as on the Contacts screen. */
 export const CONFLICT_COPY = {
   keepMine: "Giữ bản của tôi",
   useTheirs: "Dùng bản mới",

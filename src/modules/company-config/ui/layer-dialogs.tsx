@@ -452,7 +452,8 @@ export function FieldDialog({
     () => onDone(editing ? C.saved(name.trim()) : C.added(name.trim())),
     (now, here) => {
       if (!here) return onStale?.();
-      setOptions(options);
+      // Only a box nobody typed in: the note's buttons may have changed the words since the send this answers.
+      setTypedOptions((was) => was ?? { shown: shown.options, kept: kept.options, text: options });
       setChanged(now);
       setStale(true);
     },

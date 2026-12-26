@@ -604,6 +604,26 @@ describe("contacts · an answer that comes late touches only what sent it", () =
         });
         expect(shown()).toContain(ONE);
       });
+      it("left while it waits behind the name, and begun again: what is typed there stays", async () => {
+        await begun();
+        await rename(ONE, true);
+        await press();
+        await P.press(P.slot("record-edit-cancel"));
+        if (P.questions().length > 0) await P.drop();
+        await PLACES["sửa Liên hệ"].begin();
+        await P.typeIn(emailField(), "khac@example.com");
+        slow = true;
+        await answer();
+        expect(emailField().value, "typing lost when the earlier save's turn came").toBe(
+          "khac@example.com",
+        );
+        await answer();
+        slow = false;
+        expect(emailField().value, "typing lost when the earlier save was answered").toBe(
+          "khac@example.com",
+        );
+        expect(nameField().value).toBe(ONE);
+      });
       it("a colleague's save came between: nothing goes over it, and the record says who", async () => {
         await begun();
         const numbers = ["0900000099"];
