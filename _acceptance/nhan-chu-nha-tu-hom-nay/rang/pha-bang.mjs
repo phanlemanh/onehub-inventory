@@ -473,9 +473,9 @@ export const BREAKS = [
   },
   {
     of: "E7",
-    name: "Today does not ask about a press whose answer was lost",
+    name: "Today does not take in what became of a press whose answer was lost",
     want: "told that a message that went did not",
-    edits: [["src/modules/workspace/ui/use-asks.ts", ".filter(({ taskId }) => taskId === undefined)", ".filter(() => false)"]],
+    edits: [["src/modules/workspace/ui/use-asks.ts", "if (taskId) this.pressed.set(id, { ...press, taskId });", "if (taskId) void 0;"]],
     check: [DRAWER, "stored, and it went: nobody is told that it did not"],
   },
   {
