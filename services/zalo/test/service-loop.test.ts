@@ -88,6 +88,7 @@ const adapter: ZaloAdapter = {
       },
       findUser: async () => ({ found: false }),
       readProfile: async () => ({}),
+      askFriend: async () => ({ now: "asked" }),
       onUnreadable: () => undefined,
       onClose: (callback) => void (tell = callback),
       close: () => void live--,
@@ -443,7 +444,9 @@ describe("messages and tasks", () => {
     expect(told[account]!.accounts).toEqual([
       { channelId: CHANNEL, generation: 1, account: ACCOUNT },
     ]);
-    expect(told[account]!.can).toEqual(["send-text", "find-user", "read-profile"]);
+    expect(told[account]!.can).toEqual([
+      ...["send-text", "find-user", "read-profile", "ask-friend"],
+    ]);
     expect(account).toBeGreaterThan(-1);
     expect(first).toBeGreaterThan(account);
   });

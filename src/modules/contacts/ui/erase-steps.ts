@@ -9,6 +9,8 @@ import type { ContactRow } from "../contacts";
 export interface EraseRest {
   requestedOn: string;
   left: readonly ContactRow[];
+  /** Row ZL-4: the ids of those in `left` who wait from another request. */
+  others?: readonly string[];
   /** The server stopped naming contacts at its limit: others are due beside them. */
   more: boolean;
   /** The erase went through but its answer could not be read: what is left is read again from the server. */
@@ -27,6 +29,8 @@ export interface RemovedRows {
   found?: true;
   /** Row 18e: the due rows the server named, by an erase answer or by the list. */
   due?: true;
+  /** Row ZL-4: the erase just sent marked them, so they are the person it was for. */
+  chained?: true;
   /** Others stay beside them, which no answer named. */
   more?: boolean;
 }
@@ -103,7 +107,10 @@ export function closeOutcome(fate: Fate, step: EraseStep): CloseOutcome {
 
 /** What is still to do of a request when no dialog is open: never «done» while one of these is there. */
 export interface Unfinished {
+  /** Removed contacts. */
   left: number;
+  /** Row ZL-4: the names of the contacts in use that the same person is now behind. */
+  inUse?: readonly string[];
   more: boolean;
   /** The earliest day of a request among those left (YYYY-MM-DD), when the server marked them with one. */
   since?: string;
@@ -117,20 +124,48 @@ export function sinceOf(rows: readonly ContactRow[]): string | undefined {
     .sort()[0];
 }
 
+/** What `rows` leave to do, or null when that is nothing: contacts in use are named, removed ones counted. */
+export function unfinishedOf(
+  rows: readonly ContactRow[],
+  more: boolean,
+  since = sinceOf(rows),
+): Unfinished | null {
+  if (rows.length === 0 && !more) return null;
+  const inUse = rows.filter((r) => r.inUse).map((r) => r.fullName);
+  return {
+    left: rows.length - inUse.length,
+    more,
+    ...(inUse.length > 0 ? { inUse } : {}),
+    ...(since ? { since } : {}),
+  };
+}
+
 const holds = (group: RemovedRows, id: string) => group.rows.some((r) => r.id === id);
+
+/** Whether `other` waits after `row`, both drawn in `group`. */
+const goesOn = (group: RemovedRows, row: ContactRow, other: ContactRow) =>
+  other.id !== row.id &&
+  (group.due !== true ||
+    group.chained === true ||
+    (!other.inUse && other.eraseDueOn === row.eraseDueOn));
 
 /**
  * The team lead picked «erase» on `row`: a removed one brings the others drawn with it. A due row opens with the day its
- * mark carries (Gate 1, Hỏi-3) and goes on with its request, as if it had never been stopped.
+ * mark carries (Gate 1, Hỏi-3) and goes on with its request, as if it had never been stopped. The server names everyone
+ * due, of any request (row ZL-4): from its list only removed contacts marked with the same day go on, and one in use opens
+ * alone, because nothing says any more which person it was named for.
  */
 export function firstStep(row: ContactRow, removed: readonly RemovedRows[] = []): EraseStep {
   const group = removed.find((g) => holds(g, row.id));
+  // Row ZL-4: picked on its own row of the list, a due contact in use is still one the server marked, with its day.
+  const due = group?.rows.find((r) => r.id === row.id && r.inUse);
+  const eraseDueOn = row.eraseDueOn ?? due?.eraseDueOn;
   return {
-    row,
-    waiting: group?.rows.filter((r) => r.id !== row.id) ?? [],
-    follows: group !== undefined && !group.found,
+    row: due ? { ...row, inUse: true } : row,
+    waiting: due && !group?.chained ? [] : (group?.rows.filter((r) => goesOn(group, row, r)) ?? []),
+    follows: group !== undefined && !group.found && (group.chained === true || !due),
     ...(group?.typed !== undefined ? { typed: group.typed } : {}),
-    ...(row.eraseDueOn ? { requestedOn: row.eraseDueOn } : {}),
+    ...(eraseDueOn ? { requestedOn: eraseDueOn } : {}),
     more: group?.more ?? false,
   };
 }
@@ -185,16 +220,29 @@ export function apartFound(
 
 /** The server's answer to the erase of `step.row`, read as what it leaves to do. */
 export function restOf(
-  answer: { left?: readonly ContactRow[]; more?: boolean; unread?: true },
+  answer: {
+    left?: readonly ContactRow[];
+    others?: readonly string[];
+    more?: boolean;
+    unread?: true;
+  },
   requestedOn: string,
 ): EraseRest {
   return {
     requestedOn,
     left: answer.left ?? [],
+    ...(answer.others ? { others: answer.others } : {}),
     more: answer.more ?? false,
     ...(answer.unread ? { unread: true as const } : {}),
   };
 }
+
+/**
+ * Whether the server left some of this request unnamed. It names this request's first (row ZL-4), so once it names anyone
+ * else, those left out are of other requests.
+ */
+const moreAfter = (step: EraseStep, rest?: EraseRest) =>
+  rest ? rest.more && !rest.others?.length : step.more;
 
 /** `step` when its erase was answered «erased already»: the day that erase sent goes on to the contacts that wait. */
 export function heardAlready(step: EraseStep, requestedOn = step.requestedOn): EraseStep {
@@ -204,7 +252,8 @@ export function heardAlready(step: EraseStep, requestedOn = step.requestedOn): E
 /**
  * After `step.row` left: the next contact to open, or null when none waits. The server's answer is the whole list of
  * those due, so a later answer's `more` replaces an earlier one. The next opens with the day this request was sent with
- * (S4-r10 t4: a day the team lead changed carries on), and with its own mark's day only when no day was sent yet.
+ * (S4-r10 t4: a day the team lead changed carries on), and with its own mark's day only when no day was sent yet. Row
+ * ZL-4: who waits from another request never opens here.
  */
 export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
   const known = new Set([step.row.id, ...step.waiting.map((r) => r.id)]);
@@ -213,7 +262,7 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
   const heard = new Map((rest?.left ?? []).map((r) => [r.id, r]));
   const [row, ...waiting] = [
     ...step.waiting.map((r) => heard.get(r.id) ?? r),
-    ...(rest?.left ?? []).filter((r) => !known.has(r.id)),
+    ...(rest?.left ?? []).filter((r) => !known.has(r.id) && !rest?.others?.includes(r.id)),
   ];
   if (!row) return null;
   const requestedOn = rest?.requestedOn ?? step.requestedOn ?? row.eraseDueOn;
@@ -224,7 +273,7 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
     row,
     waiting,
     follows: true,
-    more: rest ? rest.more : step.more,
+    more: moreAfter(step, rest),
     ...(requestedOn ? { requestedOn } : {}),
   };
 }
@@ -232,18 +281,12 @@ export function nextStep(step: EraseStep, rest?: EraseRest): EraseStep | null {
 /** What no dialog will open any more once `step.row` left; null when the request is done. */
 export function unfinishedAfter(step: EraseStep, rest?: EraseRest): Unfinished | null {
   const next = nextStep(step, rest);
-  const more = rest ? rest.more : step.more;
-  const rows = next ? [next.row, ...next.waiting] : [];
-  if (rows.length === 0 && !more) return null;
-  const since = sinceOf(rows);
-  return { left: rows.length, more, ...(since ? { since } : {}) };
+  return unfinishedOf(next ? [next.row, ...next.waiting] : [], moreAfter(step, rest));
 }
 
 /** What the team lead left when they closed `step` without erasing: its contact and those waiting. */
-export function leftAt(step: EraseStep): Unfinished {
-  const rows = [step.row, ...step.waiting];
-  const since = sinceOf(rows);
-  return { left: rows.length, more: step.more, ...(since ? { since } : {}) };
+export function leftAt(step: EraseStep): Unfinished | null {
+  return unfinishedOf([step.row, ...step.waiting], step.more);
 }
 
 /** What the grid draws apart while `step` is open or once it is left: the contact itself and those waiting. */
@@ -251,7 +294,7 @@ function removedAt(step: EraseStep): RemovedRows {
   return {
     rows: [step.row, ...step.waiting],
     ...(step.typed !== undefined ? { typed: step.typed } : {}),
-    ...(step.follows ? { due: true as const } : {}),
+    ...(step.follows ? { due: true as const, chained: true as const } : {}),
     ...(step.more ? { more: true } : {}),
   };
 }

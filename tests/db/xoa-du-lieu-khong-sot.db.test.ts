@@ -743,6 +743,9 @@ const SCAN_TABLES: readonly string[] = [
   // message says (row ZL-1, migration 064), so the scan reads them and erasing a contact has nothing to remove here.
   "public.messaging_channel_codes",
   "public.messaging_channels",
+  // What the brokerage last knew of an owner on Zalo (row ZL-4, migration 073): no name, number or Zalo id. Erasing a contact
+  // removes its rows, by the key to the conversation and by the trigger.
+  "public.messaging_relations",
   "public.messaging_tasks",
   "public.owner_calls",
   "public.owner_floor_prices",
