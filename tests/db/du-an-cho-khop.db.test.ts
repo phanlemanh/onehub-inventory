@@ -1365,6 +1365,15 @@ const projectLinks = async (w: World, unit: string) =>
 
 const record = (over: Record<string, unknown>) => ({ field: "record", ...over });
 
+/** The names of every project the company made. */
+const projectNames = async (w: World): Promise<string[]> =>
+  (
+    await w.db.owner.query<{ name: string }>(
+      "select name from company_pending_subdivisions where company_id = $1 order by name",
+      [w.A],
+    )
+  ).rows.map((r) => r.name);
+
 describe("AC-4 · read order", () => {
   it("a unit shows its catalog unit's project, else the catalog project it was given, else the company's, else none", async () => {
     const w = await open("doc_thu_tu");
@@ -1581,11 +1590,50 @@ describe("AC-5 · the unit changes, once", () => {
     expect((await put(listingId, 4, of(a))).status).toBe(200);
     expect((await put(listingId, 5, null, of(a))).status).toBe(200);
     expect((await put(listingId, 6, { newSubdivisionName: `Khu D ${n}` }, null)).status).toBe(200);
-    // Made by its name just now: the page knows it by that name until it reads the unit again.
-    expect((await put(listingId, 7, of(a), { newSubdivisionName: `Khu D ${n}` })).status).toBe(200);
+    const made = await oneLink(w, id);
+    // Seen by a name: a project is seen by its id only, and saying what was seen never makes one.
+    const names = await projectNames(w);
+    expect((await put(listingId, 7, of(a), { newSubdivisionName: `Khu E ${n}` })).status).toBe(400);
+    expect(await projectNames(w), "a project made by saying it was seen").toEqual(names);
+    expect((await put(listingId, 7, of(a), of(made!))).status).toBe(200);
     expect((await listingRow(w, other)).version).toBe(1);
     // Without a project it says nothing, and is no change.
     expect((await d.change("LA", listingId, 8, record({ projectRead: null }))).status).toBe(400);
+  });
+
+  it("a project typed by a new name with a save that is refused: the name is not kept (row NQ-B)", async () => {
+    const w = await open("doi_mo_coi");
+    const d = doors(w);
+    const n = nonce();
+    const seen = await companyProject(w, w.A, `Khu A ${n}`);
+    const theirs = await companyProject(w, w.A, `Khu B ${n}`);
+    const { id, listingId } = await offered(w, `M1-${n}`, theirs);
+    const names = await projectNames(w);
+    const late = await d.change(
+      "LA",
+      listingId,
+      1,
+      record({
+        project: { newSubdivisionName: `Khu Mới ${n}` },
+        projectRead: { pendingSubdivisionId: seen },
+      }),
+    );
+    expect(late.status).toBe(409);
+    expect(await projectNames(w), "a project no unit is in was left behind").toEqual(names);
+    expect(await oneLink(w, id)).toBe(theirs);
+    // The other refusal that comes after the project is settled: the catalog unit it matches has an open listing.
+    const slug = await catalogWithUnits(w, `Khu Có Mã ${n}`, ["LK05-01"]);
+    const code = { subdivisionKey: slug };
+    expect((await d.add("TL", { code: "LK05-01", project: code })).status).toBe(201);
+    const busy = await offered(w, "LK05-01");
+    const open1 = await d.change(
+      "LA",
+      busy.listingId,
+      1,
+      record({ project: { newSubdivisionName: `Khu Có Mã ${n}` } }),
+    );
+    expect(open1.body).toMatchObject({ why: { rule: "unit-open" } });
+    expect(await projectNames(w), "a project no unit is in was left behind").toEqual(names);
   });
 
   it("the history keeps one line per change, that the project changed, and never a name", async () => {

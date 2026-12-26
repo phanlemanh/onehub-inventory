@@ -1848,6 +1848,10 @@ describe("record · the project of a waiting unit, its edit begun again while a 
     await save();
     await server.answer();
     await server.answer();
+    // Known by the name typed until the page reads the unit again: that is no project the server can look for.
+    expect(Object.keys(change(server, 1)), "a name is said to be what was seen").not.toContain(
+      "projectRead",
+    );
     await undo(-1);
     expect(change(server, 2).project).toEqual({ newSubdivisionName: "Dự án D" });
   });
@@ -1974,7 +1978,7 @@ describe("record · the project of a waiting unit, its edit begun again while a 
         expect(project().value).toBe(B.name);
       });
     it("changed by a colleague meanwhile: said in the edit, and the page is read again", async () => {
-      const { server } = await movedTo(B.name, cancel);
+      const { server, view } = await movedTo(B.name, cancel);
       await server.answer(409);
       refresh.mockClear();
       await choose(C.name);
@@ -1983,6 +1987,16 @@ describe("record · the project of a waiting unit, its edit begun again while a 
       expect(P.slot("record-edit-error")!.textContent).toBe(RECORD_COPY.editFailed("conflict"));
       expect(project().value).toBe(C.name);
       expect(refresh, "«Thôi» shows the project that was replaced").toHaveBeenCalled();
+      // «Thôi», as the error says: their project is shown, and another one can be chosen over it.
+      await readAgain(view, B, 0);
+      await cancel();
+      await edit();
+      expect(project().value).toBe(B.name);
+      await choose(C.name);
+      await save();
+      expect(saw(server, 2), "refused again and again").toEqual(idOf(B));
+      await server.answer();
+      expect(project()).toBeNull();
     });
   });
 

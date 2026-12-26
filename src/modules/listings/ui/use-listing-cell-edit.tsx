@@ -994,7 +994,9 @@ export function useListingCellEdit({
             : began
               ? began.project
               : projectReadOf?.(id);
-          if (seen !== undefined) sent.projectRead = seen;
+          // One made by its name has no id here until the page reads the unit again: nothing is said of it.
+          if (seen !== undefined && !(seen && "newSubdivisionName" in seen))
+            sent.projectRead = seen;
         }
         return undefined;
       };
