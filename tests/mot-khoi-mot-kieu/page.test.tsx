@@ -535,6 +535,14 @@ describe("call sheet · an answer that comes late", () => {
     return { view, onDone, answer };
   }
   const WHYS = ["offline", "conflict", "refused", "expired", "fault"] as const;
+  /** What is told once the call is gone: never of choices «vẫn giữ nguyên», which are no longer there. */
+  const NOT_SAVED: Record<(typeof WHYS)[number], string> = {
+    offline: "Chưa lưu được vì mất kết nối mạng",
+    conflict: "Chưa lưu: lần chào này vừa đổi từ chỗ khác. Đóng ngăn, tải lại trang rồi ghi lại.",
+    refused: "Chưa lưu: vai hiện tại không được sửa lần chào này.",
+    expired: `Chưa lưu: phiên đã hết. ${P.word("SignIn")} lại rồi ghi lại.`,
+    fault: "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút.",
+  };
   for (const why of WHYS)
     for (const way of ["closed", "its screen gone"] as const)
       it(`${why} once ${way}: says the call was not saved`, async () => {
@@ -545,8 +553,7 @@ describe("call sheet · an answer that comes late", () => {
         await P.frame();
         expect(sheet()).toBeNull();
         await answer({ kind: why });
-        expect(told(), "left while saving: nobody was told").toHaveLength(1);
-        expect(told()[0]).not.toMatch(/giữ nguyên/);
+        expect(told(), "told once, of a call that is gone").toEqual([NOT_SAVED[why]]);
         expect(onDone).not.toHaveBeenCalled();
       });
   it("still open: a refusal stays in the sheet, and nothing typed while it saves is taken", async () => {
@@ -560,6 +567,14 @@ describe("call sheet · an answer that comes late", () => {
     expect(price().value).toBe("2,8 tỷ");
   });
   const panel = () => document.querySelector('[data-slot="sheet-content"]');
+  it("a lower price is read against the price it was sent over, while it saves and once it fails", async () => {
+    const read = () => document.querySelector('[data-slot="price-read"]')?.textContent;
+    const against = CALL_COPY.readAs(2_900_000_000, 3_000_000_000);
+    const { answer } = await sending();
+    expect(read(), "compared with itself").toBe(against);
+    await answer({ kind: "fault" });
+    expect(read()).toBe(against);
+  });
   it("the price is locked while it saves, keeps the cursor, and opens again when the save fails", async () => {
     const { answer } = await sending();
     price().focus();
@@ -898,10 +913,10 @@ describe("record · an answer that comes late touches only what sent it", () => 
     ["another unit", P.AFTER],
     ["the same unit", P.HERE],
   ] as const)
-    for (const [how, status] of [
-      ["saved", 200],
-      ["refused", 403],
-      ["failed", 500],
+    for (const [how, status, said] of [
+      ["saved", 200, "Đã lưu cuộc gọi của S1.01 · 1303."],
+      ["refused", 403, "Chưa lưu: vai hiện tại không được sửa lần chào này."],
+      ["failed", 500, "Chưa lưu được — máy chủ báo lỗi. Thử lại sau ít phút."],
     ] as const)
       it(`a call ${how} after the call of ${where} was opened: that one stays, with its note`, async () => {
         const answer = await calling();
@@ -913,8 +928,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
         expect(note().value, "the note typed since was lost").toBe("ghi chú 2");
         expect(document.activeElement).toBe(note());
         expect(P.slot("call-failed"), "the error of another call").toBeNull();
-        expect(told(), "what became of the first call is said once").toHaveLength(1);
-        expect(told()[0]).not.toMatch(/giữ nguyên|còn nguyên/);
+        expect(told(), "what became of the first call is said once").toEqual([said]);
       });
   it("a call saved while its mode is open goes back to reading; refused, it says why in place", async () => {
     const answer = await calling();
@@ -955,11 +969,19 @@ describe("record · an answer that comes late touches only what sent it", () => 
     "another unit opened and edited": () => leaveTo(P.AFTER),
   };
   for (const [way, go] of Object.entries(again))
-    for (const [how, status] of [
-      ["saved", 200],
-      ["refused", 403],
-      ["changed by someone else", 409],
-      ["failed", 500],
+    for (const [how, status, said] of [
+      ["saved", 200, "Đã đổi thông tin căn 1303."],
+      ["refused", 403, "Không đủ quyền làm việc này. Tải lại trang để thấy đúng các nút."],
+      [
+        "changed by someone else",
+        409,
+        "Chưa lưu căn 1303: căn vừa đổi từ chỗ khác. Ô đã về giá trị cũ; tải lại trang để thấy bản mới.",
+      ],
+      [
+        "failed",
+        500,
+        "Chưa lưu được căn 1303 — máy chủ báo lỗi. Ô đã về giá trị cũ; thử lại sau ít phút.",
+      ],
     ] as const)
       it(`a unit's edit ${how} after ${way}: the new edit stays as it is`, async () => {
         const answer = await editing();
@@ -974,8 +996,7 @@ describe("record · an answer that comes late touches only what sent it", () => 
         expect(area()?.value, "typing lost when an earlier edit was answered").toBe("88");
         expect(document.activeElement).toBe(area());
         expect(P.slot("record-edit-error"), "the error of an earlier edit").toBeNull();
-        expect(told(), "what became of the first edit is said once").toHaveLength(1);
-        expect(told()[0]).not.toMatch(/còn nguyên/);
+        expect(told(), "what became of the first edit is said once").toEqual([said]);
       });
   /** A unit's area sent as 77, left by `go`, and its edit begun again before the answer, over a server that keeps it. */
   async function editingAgain(go: () => Promise<void>) {

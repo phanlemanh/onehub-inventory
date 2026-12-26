@@ -127,6 +127,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [closeDate, setCloseDate] = useState(startDate);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
+  /** The price that stood when this call was sent: while it saves, its own price is the one that stands. */
+  const [sentOver, setSentOver] = useState<number | undefined>(undefined);
   /** The server said this role may not save: nothing typed here can be kept. */
   const [refused, setRefused] = useState(false);
   /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
@@ -235,6 +237,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
           : null;
     if (!change) return;
     setBusy(true);
+    setSentOver(standing);
     setRefused(false);
     setProblem(null);
     const still = openings.sent();
@@ -373,7 +376,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
               if (e.key === "Enter") void save();
             }}
           />
-          <PriceRead text={priceText} previous={standing} />
+          <PriceRead text={priceText} previous={busy ? sentOver : standing} />
         </div>
       ) : null}
 
