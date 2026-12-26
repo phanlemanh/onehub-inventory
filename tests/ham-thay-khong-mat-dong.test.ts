@@ -7,9 +7,8 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 
 const DIR = join(import.meta.dirname, "../db/migrations");
-/** The migrations of row ZL-3. */
+/** From the first migration of row ZL-3 on, whichever row writes it: a later one copies the bodies of these. */
 const FIRST = 74;
-const LAST = 77;
 
 const RIGHT_ASKED_ELSEWHERE = [
   "select exists (select from public.company_members m",
@@ -21,7 +20,7 @@ const RIGHT_ASKED_ELSEWHERE = [
   "where o.contact_id = p_contact and o.company_id = p_company and o.removed_at is null",
   "and l.removed_at is null and l.list_agent_user_id = p_user));",
 ];
-/** The lines 074 to 077 change on purpose, by the file and the function: two files of one number may replace the same function. */
+/** The lines changed on purpose, by the file and the function: two files of one number may replace the same function. */
 const CHANGED: Record<string, readonly string[]> = {
   // The side of a unit may change, and nothing else about its owner.
   "074_giao_va_quyen_hop_thu app.listing_owner_removal_only": [
@@ -143,7 +142,7 @@ function faults(all: readonly Migration[], changed = CHANGED): string[] {
       const lines = linesOf(body);
       const before = latest.get(fn);
       latest.set(fn, lines);
-      if (!before || number < FIRST || number > LAST) continue;
+      if (!before || number < FIRST) continue;
       const key = `${name.replace(".sql", "")} ${fn}`;
       met.add(key);
       const gone = lost(before, lines);
@@ -179,6 +178,20 @@ it.each(["app.messaging_service_report", "app.messaging_tidy"])(
     );
   },
 );
+
+it("a line left out by a migration of a later row is seen", () => {
+  const all = migrations();
+  const fn = "app.messaging_refusal";
+  const [whole = "", , , body = ""] = all
+    .flatMap(({ sql }) => [...sql.matchAll(FUNCTION)])
+    .findLast(([, name]) => name === fn)!;
+  const line = linesOf(body).find((l) => l.includes("app.messaging_set_aside("))!;
+  const later = (sql: string) => faults([...all, { name: "999_later_row.sql", sql }]);
+  expect(later(whole), "the same body again").toEqual([]);
+  expect(later(whole.replace(line, ""))).toEqual([
+    `999_later_row ${fn}: a replaced function lost lines of the one before it: ${line}`,
+  ]);
+});
 
 it("a line written down as changed that still stands is seen", () => {
   const [line] = CHANGED["074_giao_va_quyen_hop_thu app.messaging_state"]!;

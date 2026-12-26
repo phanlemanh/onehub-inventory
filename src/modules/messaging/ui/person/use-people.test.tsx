@@ -941,7 +941,7 @@ describe("one press, one invitation", () => {
     },
   );
 
-  // Row ZL-3: two contacts merged since, or a call named somebody else; only a lookup or a call says who the owner is.
+  // Row ZL-3: two contacts merged since, or a call named somebody else. What was open before still speaks of that person.
   it.each([
     ["at the press", () => (answers["POST /invitations"] = refusal("locked"))],
     [
@@ -949,15 +949,21 @@ describe("one press, one invitation", () => {
       () => (answers["GET /tasks/t2"] = { state: "not-done", why: "locked" } as Answer),
     ],
   ])(
-    "not surely the owner any more, %s: what to do instead of pressing again",
+    "not surely the owner any more, %s: read again, the block speaks of the owner, and it is said",
     async (_when, lock) => {
       lock();
+      answers["GET /relations/a"] = relation(view({ conversationId: "talk-owner" }));
       void send();
       await pass(0);
-      expect(box()?.problem).toBe(
-        `Chưa chắc người ${LABELS.LeadSourceSocialZalo.pref} này là chủ nhà. Tìm lại trên ${LABELS.LeadSourceSocialZalo.pref} hoặc gọi chủ nhà trước khi mời.`,
+      expect(known()?.conversationId, "the block still speaks of whoever was set aside").toBe(
+        "talk-owner",
+      );
+      expect(box()).toBeUndefined();
+      expect(spot().said).toBe(
+        `Chưa đi: chưa chắc người ${LABELS.LeadSourceSocialZalo.pref} vừa rồi là chủ nhà. Gọi chủ nhà nếu chưa rõ.`,
       );
       expect(drafts.read("greeting talk-x"), "the words went").toBe(GREETING);
+      expect(drafts.read("greeting talk-owner"), "written to one, offered to another").toBe("");
     },
   );
   it("every reason the database refuses an invitation for is said in its own words", async () => {

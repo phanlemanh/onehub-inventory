@@ -186,6 +186,19 @@ export const BREAKS = [
   },
   {
     of: "E2",
+    name: "refused for somebody set aside, the block goes on speaking of them",
+    want: "the block still speaks of whoever was set aside",
+    edits: [
+      [
+        "src/modules/messaging/ui/person/use-people.ts",
+        'if (why === "locked") return over(box.view, notGoneSentence(why));',
+        "",
+      ],
+    ],
+    check: ["src/modules/messaging/ui/person/use-people.test.tsx", "not surely the owner any more, at the press"],
+  },
+  {
+    of: "E2",
     name: "the page and the door of a lead read only what the keeper of a unit reads",
     want: "the page of a lead",
     edits: [["src/modules/messaging/relation-store.ts", "(select app.allowed('findOwnerOnZalo')) = 'company'", "false"]],

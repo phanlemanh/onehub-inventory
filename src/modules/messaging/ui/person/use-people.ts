@@ -467,6 +467,7 @@ export class People {
       if (this.closed(why, "inviteRoom")) return stay();
       if (why === "number-changed") return over({ ...NEVER, known: "number-changed" });
       if (why === "old-account") return over(box.view, notGoneSentence("wrong-account"));
+      if (why === "locked") return over(box.view, notGoneSentence(why));
       if (OVER.has(why)) return over(box.view);
       if (why === "forbidden") this.bar(contactId, "box");
       if (why.startsWith("signed-out")) this.signedOut();
@@ -501,6 +502,8 @@ export class People {
     }
     // No reason given: what is known now says it, or the owner is no longer this person's and their block goes.
     if (end?.state === "not-done" && !end.why) return over(box.view);
+    // A call named somebody else, or two contacts were merged: the box was opened for whoever is no longer spoken of.
+    if (end?.why === "locked") return over(box.view, notGoneSentence(end.why));
     if (end?.state === "not-done" && end.why !== "number-changed") {
       if (end.why === "not-allowed") this.bar(contactId, "box");
       return stay(end.why);
