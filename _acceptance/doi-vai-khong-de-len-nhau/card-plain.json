@@ -74,5 +74,5 @@
       "p": "Bấm trên màn, gọi thẳng cửa máy chủ, và chỗ gọi khác trong mã (AC-1, AC-4, AC-7)."
     }
   ],
-  "scope_plain": "Lỗi đã dựng lại trên cơ sở dữ liệu thật: vai vừa bị bỏ quay lại, cả hai lần lưu đều báo thành công. Có thể phải ghim lại hồ sơ on-dinh-bai-chap-chon, khoảng 36 đến 48 phút máy."
+  "scope_plain": "Sáu phần không làm ở hàng này. (1) Thẻ trình duyệt mở từ trước lúc phát hành phải tải lại trang mới đổi vai được. (2) Bấm nhầm sàn sau khi đổi sàn ở thẻ khác thuộc hàng riêng. (3) Câu báo không nêu tên người vừa đổi; tên có ở Nhật ký quản trị. (4) Luật nằm ở mã sản phẩm, không nằm trong cơ sở dữ liệu. (5) Khoá, gỡ và mời thành viên giữ như hôm nay; «Mở khoá» chỉ đổi chỗ báo và hai câu báo. (6) Mở hộp rồi lưu mà không chọn gì khác thì màn vẫn nói «Đã đổi vai»."
 }
