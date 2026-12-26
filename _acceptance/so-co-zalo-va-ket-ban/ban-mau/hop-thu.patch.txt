@@ -1,0 +1,211 @@
+--- a/de-xuat.tsx	2026-12-24 11:33:40
++++ b/de-xuat.tsx	2026-12-24 11:33:40
+@@ -105,6 +105,7 @@
+     "Chưa tìm được: Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] Q quét lại mã ở Cài đặt › Zalo của sàn.",
+ };
+ const LONGEST = 2000;
++const INVITED = "Đã mời kết bạn 24/12 · [Tên] D";
+ /** A button whose screen this prototype does not draw says so instead of doing nothing. */
+ const notDrawn = (what: string) => () => toast(`${what}: bản mẫu không vẽ bước này.`);
+
+@@ -445,7 +446,11 @@
+   onSend,
+   stop,
+   find,
++  invited,
++  onInvite,
+ }: {
++  invited: boolean;
++  onInvite: () => void;
+   t: Thread;
+   stage: Stage;
+   draft: string;
+@@ -464,6 +469,9 @@
+   const locked = stop !== undefined && !note;
+   const [missing, setMissing] = useState(false);
+   const long = !note && draft.length > LONGEST;
++  const [greet, setGreet] = useState(
++    "Chào anh chị, em ở sàn [Tên sàn]. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.",
++  );
+   const unit = t.units.find((u) => u.work) ?? t.units[0];
+   /** The button can always be pressed: with nothing written it says so and sends nothing. */
+   const press = () => {
+@@ -474,23 +482,30 @@
+   if (t.stranger)
+     return (
+       <div className="flex flex-col gap-2 border-t bg-background p-3 text-sm">
+-        <p>
+-          Chủ nhà chưa là bạn của Zalo sàn. Gửi lời mời kèm lời chào, chủ nhà đồng ý thì nhắn được.
+-        </p>
+-        <InputGroup>
+-          <InputGroupTextarea
+-            rows={2}
+-            aria-label="Lời chào"
+-            defaultValue={`Chào anh chị, em ở sàn đang phụ trách căn ${unit?.code}.`}
+-          />
+-          <InputGroupAddon align="block-end">
+-            <span className="flex-1" />
+-            <InputGroupButton size="sm" variant="default" onClick={notDrawn("Kết bạn")}>
+-              <UserPlusIcon aria-hidden />
+-              Kết bạn
+-            </InputGroupButton>
+-          </InputGroupAddon>
+-        </InputGroup>
++        {invited ? (
++          <p role="status" className="py-1 text-muted-foreground">{INVITED}</p>
++        ) : (
++          <>
++            <p className="text-muted-foreground">Chưa kết bạn với Zalo của sàn.</p>
++            <InputGroup>
++              <InputGroupTextarea
++                rows={2}
++                aria-label="Lời chào"
++                value={greet}
++                onChange={(e) => setGreet(e.target.value)}
++              />
++              <InputGroupAddon align="block-end">
++                <span className="min-w-0 flex-1 text-xs font-normal text-muted-foreground">
++                  Gửi từ Zalo của sàn, chủ nhà không thấy tên bạn.
++                </span>
++                <span className="text-xs font-normal tabular-nums">{greet.length}/150</span>
++                <InputGroupButton size="sm" variant="default" onClick={onInvite}>
++                  Gửi lời mời
++                </InputGroupButton>
++              </InputGroupAddon>
++            </InputGroup>
++          </>
++        )}
+       </div>
+     );
+   return (
+@@ -656,6 +671,7 @@
+   query?: string;
+   panel?: boolean;
+   state?: Case;
++  friend?: "found" | "write" | "asked";
+   /** A message is held from somebody nobody has recognised yet: the inbox says so, and says nothing else. */
+   held?: boolean;
+ };
+@@ -713,6 +729,22 @@
+   const [mode, setMode] = useState<"reply" | "note">(start.mode ?? "reply");
+   const [recorded, setRecorded] = useState<string[]>([]);
+   const seq = useRef(0);
++  const [met, setMet] = useState<Record<string, "looking" | "found" | "asked">>(
++    start.friend ? { "052": start.friend === "asked" ? "asked" : "found" } : {},
++  );
++  const invite = (o: { name: string; tail: string; units: string }) => {
++    setAll((list) =>
++      list.some((x) => x.id === o.tail)
++        ? list
++        : [...list, { id: o.tail, name: o.name, tail: o.tail, kind: "Chủ bán", at: "", keeper: ME["dau-chu"], stranger: true, units: [{ code: o.units, status: "Đang chào", tone: "success-light", price: "3,6 tỷ", confirmed: 4 }], entries: [] }],
++    );
++    setChosen(o.tail);
++    setInside(true);
++  };
++  useEffect(() => {
++    if (start.friend === "write" || start.friend === "asked") invite(OWNERS[0]!);
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, []);
+   const state = start.state;
+   const stop = state ? STOP[state] : undefined;
+   const noFind = state ? NO_FIND[state] : undefined;
+@@ -731,6 +763,7 @@
+     );
+   const threads = seen
+     .filter((t) => !(start.state === "het-giu" && t.id === "a"))
++    .filter((t) => stage === "du" || !t.stranger)
+     .filter((t) => (tab === "done" ? t.done : !t.done))
+     .filter((t) => tab !== "wait" || waits(t))
+     .filter((t) => filter.length === 0 || works(t).some((w) => filter.includes(w)))
+@@ -1001,18 +1034,43 @@
+                 </p>
+               ) : null}
+               {owners.map((o) => (
+-                <div key={o.tail} className="flex items-center gap-3 px-3 py-2 text-sm">
+-                  <span className="flex min-w-0 flex-1 flex-col">
+-                    <span className="truncate font-medium">{o.name}</span>
+-                    <span className="truncate text-xs text-muted-foreground tabular-nums">
+-                      {o.units} · số đuôi {o.tail}
++                <div
++                  key={o.tail}
++                  className={cn("flex flex-col gap-1.5 rounded-lg px-3 py-2 text-sm", chosen === o.tail && "md:bg-accent")}
++                >
++                  <div className="flex items-center gap-3">
++                    <span className="flex min-w-0 flex-1 flex-col">
++                      <span className="truncate font-medium">{o.name}</span>
++                      <span className="truncate text-xs text-muted-foreground tabular-nums">
++                        {o.units} · số đuôi {o.tail}
++                      </span>
+                     </span>
+-                  </span>
+-                  {noFind ? null : (
+-                    <Button size="sm" variant="outline" onClick={notDrawn("Tìm trên Zalo")}>
+-                      Tìm trên Zalo
+-                    </Button>
+-                  )}
++                    {noFind || met[o.tail] ? null : (
++                      <Button
++                        size="sm"
++                        variant="outline"
++                        onClick={() => {
++                          setMet((m) => ({ ...m, [o.tail]: "looking" }));
++                          setTimeout(() => setMet((m) => ({ ...m, [o.tail]: "found" })), 900);
++                        }}
++                      >
++                        Tìm trên Zalo
++                      </Button>
++                    )}
++                  </div>
++                  {met[o.tail] ? (
++                    <div data-slot="zalo-person" className="flex items-center gap-2">
++                      <span className="min-w-0 flex-1 text-muted-foreground">
++                        {met[o.tail] === "looking" ? "Đang tìm…" : met[o.tail] === "asked" ? INVITED : "Chưa kết bạn với Zalo của sàn."}
++                      </span>
++                      {met[o.tail] === "found" && chosen !== o.tail ? (
++                        <Button size="sm" variant="outline" onClick={() => invite(o)}>
++                          <UserPlusIcon aria-hidden />
++                          Kết bạn
++                        </Button>
++                      ) : null}
++                    </div>
++                  ) : null}
+                 </div>
+               ))}
+             </section>
+@@ -1101,14 +1159,14 @@
+                 </DropdownMenuContent>
+               </DropdownMenu>
+             ) : null}
+-            <Button
++{t.stranger ? null : (            <Button
+               variant="outline"
+               size="sm"
+               onClick={() => change(t.id, (x) => ({ ...x, done: !x.done }))}
+             >
+               {t.done ? <RotateCcwIcon aria-hidden /> : <CheckIcon aria-hidden />}
+               {t.done ? "Mở lại" : "Xong"}
+-            </Button>
++            </Button>)}
+             <span className="hidden xl:block">
+               <Button
+                 variant="ghost"
+@@ -1178,6 +1236,8 @@
+             onSend={send}
+             {...(stop ? { stop } : {})}
+             find={state === "doi-so"}
++            invited={met[t.id] === "asked"}
++            onInvite={() => setMet((m) => ({ ...m, [t.id]: "asked" }))}
+           />
+         </section>
+       ) : (
+--- a/entry.tsx	2026-12-24 11:33:40
++++ b/entry.tsx	2026-12-24 11:33:40
+@@ -84,7 +84,7 @@
+   const [role, setRole] = useState<Role>(q.get("vai") === "tn" ? "truong-nhom" : "dau-chu");
+   const [start, setStart] = useState<Start>({
+     ...(q.get("mo") ? { open: q.get("mo")! } : {}), ...(q.get("ghi") ? { mode: "note" as const } : {}), ...(q.get("so") ? { draft: q.get("so")! } : {}),
+-    card: q.get("the") === "1", unclear: q.get("loi") === "1", held: q.get("giu") === "1", ...(q.get("tt") ? { state: q.get("tt") as NonNullable<Start["state"]> } : {}), panel: q.get("can") === "1", ...(q.get("tim") ? { query: q.get("tim")! } : {}),
++    card: q.get("the") === "1", unclear: q.get("loi") === "1", held: q.get("giu") === "1", ...(q.get("kb") ? { friend: q.get("kb") as "found" | "write" | "asked" } : {}), ...(q.get("tt") ? { state: q.get("tt") as NonNullable<Start["state"]> } : {}), panel: q.get("can") === "1", ...(q.get("tim") ? { query: q.get("tim")! } : {}),
+   });
+   const [turn, setTurn] = useState(0);
+   const { setTheme } = useTheme();

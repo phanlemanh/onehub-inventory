@@ -25,12 +25,15 @@ const checks: Record<string, boolean> = {
   "a message": ["uidFrom", "isSelf"].every((n) => source("models/Message.js").includes(n)),
   "a message taken back": /hasOwn\(msg\.content, "deleteMsg"\)/.test(listen),
   ...Object.fromEntries(
-    ["sendMessage", "findUser", "getUserInfo", "getFriendRequestStatus", "getOwnId"].map((name) => [
-      name,
-      has(name),
-    ]),
+    [
+      ...["sendMessage", "sendFriendRequest", "findUser", "getUserInfo"],
+      ...["getFriendRequestStatus", "getOwnId"],
+    ].map((name) => [name, has(name)]),
   ),
   "text of a send as a string": /typeof message == "string"/.test(source("apis/sendMessage.js")),
+  "an invitation, the words first": /function sendFriendRequest\(msg, userId\)/.test(
+    source("apis/sendFriendRequest.js"),
+  ),
   "nobody with this number": /code != 216/.test(source("apis/findUser.js")),
   "kinds of messages": ["chat.photo", "share.file", "chat.voice", "chat.sticker"].every((kind) =>
     source("utils.js").includes(`"${kind}"`),

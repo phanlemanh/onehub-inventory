@@ -1,0 +1,1 @@
+The owner's trial of an invitation with the real Zalo (06:47, 26 December) stands: only a change on the server's way to Zalo asks for another one, and the rest is rehearsed with the fake Zalo at grading (row ZL-4)
