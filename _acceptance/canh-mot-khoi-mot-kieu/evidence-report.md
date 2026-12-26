@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 1d9dd5d806728b09c005a9a821dbaa9d2e54eb8d
+verified_commit: 4abbe13a2f03238ab4eb0540e516b7241f66c7d2
 human_signoff:
 ---
 
@@ -268,3 +268,7 @@ Round 2: không eval nào đỏ — E4, E12 và `npm run build` chạy lại tr�
 Round 3: trên commit 4477a819dede741de9898bd1f06b3c45cae5c3f1, mọi eval và ba lệnh suite đều đạt; không còn finding trong hợp đồng.
 
 Round 4: trên commit 1d9dd5d806728b09c005a9a821dbaa9d2e54eb8d (mã đã đổi sau round 3), mọi eval, gồm E15 cho AC-11, và ba lệnh suite đều đạt. Phần soát mã không có finding trong hợp đồng; các mục ngoài hợp đồng ở review-findings.md.
+
+### Re-pin lần 1 — 2026-12-26, do ghép NQ-B lên Thuế phí, Gõ chữ, Đổi vai và ZL-4 trước khi vào main
+run_id: repin-20261226T153603Z-38706
+sha: 4abbe13a2f03238ab4eb0540e516b7241f66c7d2 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · ngoài làn máy: E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 1d9dd5d (paths không giao phần đổi, không chạy lại): E4←r4-l4-1-20261226120421, E12←minted-canh-mot-khoi-mot-kieu-E12-r4 · chạy lại theo phần đổi: E1 (vùng bị chạm: tests/mot-khoi-mot-kieu/declared.ts), E2 (vùng bị chạm: tests/mot-khoi-mot-kieu/declared.ts), E3 (vùng bị chạm: tests/mot-khoi-mot-kieu/declared.ts), E5 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E6 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E7 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E9 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E10 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E15 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E13 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E14 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
