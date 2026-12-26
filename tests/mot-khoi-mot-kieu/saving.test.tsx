@@ -6,9 +6,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { HandoverDialog } from "@/app/(app)/settings/handover/handover-dialog";
+import { HandoverDialog, UndoHandoverDialog } from "@/app/(app)/settings/handover/handover-dialog";
 import type { HandoverLabels, Recipient } from "@/app/(app)/settings/handover/handover-screen";
-import { InviteDialog } from "@/app/(app)/settings/members/member-dialogs";
+import {
+  InviteDialog,
+  LockDialog,
+  RemoveDialog,
+  RolesDialog,
+} from "@/app/(app)/settings/members/member-dialogs";
 import type { MembersLabels } from "@/app/(app)/settings/members/members-screen";
 import type { GridRow } from "@/components/candidate/data-region";
 import type { WriteOutcome } from "@/components/candidate/use-change";
@@ -42,6 +47,11 @@ import {
   DetailsEditProvider,
   type DetailsEditApi,
 } from "@/modules/listings/ui/listing-details-edit";
+import {
+  ChangeKeeperDialog,
+  openChangeKeeper,
+  type ChangeOutcome,
+} from "@/modules/listings/ui/record-parts/keeper-change";
 import { MoveToOtherUnitDialog, openMove } from "@/modules/listings/ui/record-parts/draft-move";
 import { SavedViewMenu } from "@/modules/listings/ui/saved-view-menu";
 import { savedViewCopy } from "@/modules/listings/ui/saved-view-copy";
@@ -291,6 +301,8 @@ function Assign() {
   return (
     <>
       <button onClick={() => pick.toggle("p1")}>tick</button>
+      <button onClick={() => pick.toggle("p2")}>tick two</button>
+      <output>{["p1", "p2"].filter(pick.ticked).join()}</output>
       {pick.strip}
     </>
   );
@@ -904,6 +916,72 @@ describe("the options of a field, changed again while their save is on the way",
   });
 });
 
+describe("a name saved once, changed back by someone else, then sent again", () => {
+  /** «Mới» saved and read, then «Hướng cũ» put back by a colleague and read. */
+  const start = async () => {
+    const names = ["Hướng cũ", "Mới", "Hướng cũ"];
+    const before = fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) =>
+        (init?.method ?? "GET") === "GET" && url.endsWith("company-layer")
+          ? Promise.resolve(
+              Response.json({
+                ...LAYER,
+                fields: [
+                  { ...LAYER.fields[0]!, name: names.length > 1 ? names.shift() : names[0] },
+                ],
+              }),
+            )
+          : before(url, init),
+      ),
+    );
+    await layerScreen("fields")();
+    await more("Hướng cũ", label("Edit"));
+    await P.typeIn(field("name"), "Mới");
+    await submit();
+    await give(ok());
+    // Another row of the layer saved: the list is read again, with what the colleague did.
+    await more("Mới", label("Edit"));
+    await P.typeIn(field("options"), "Hồ\nPhố");
+    await submit();
+    await give(ok());
+    asked.length = 0;
+  };
+  const sendName = async () => {
+    await more("Hướng cũ", label("Edit"));
+    await P.typeIn(field("name"), "Mới");
+    await submit();
+    expect(JSON.parse(asked[0]!.body)).toEqual({ name: "Mới" });
+    await cancel();
+    await more("Hướng cũ", label("Edit"));
+    expect(field("name")!.value).toBe("Mới");
+  };
+  for (const typed of [false, true])
+    it(`that send failed, the name ${typed ? "typed again" : "left as it shows"}: it is sent, not called saved`, async () => {
+      await start();
+      await sendName();
+      if (typed) {
+        await P.typeIn(field("name"), "Mới n");
+        await P.typeIn(field("name"), "Mới");
+      }
+      await P.typeIn(field("options"), "Hồ\nPhố\nBiển");
+      await submit();
+      await give(down());
+      expect(JSON.parse(asked[1]!.body), "told saved, and never sent").toMatchObject({
+        name: "Mới",
+      });
+    });
+  it("that send saved: the name is not sent again", async () => {
+    await start();
+    await sendName();
+    await P.typeIn(field("options"), "Hồ\nPhố\nBiển");
+    await submit();
+    await give(ok());
+    expect(JSON.parse(asked[1]!.body)).not.toHaveProperty("name");
+  });
+});
+
 describe("the note of a refused save, answered while the next save is on its way", () => {
   const lines = (...of: string[]) => of.join("\n");
   const THEIRS = { name: "Hướng cũ", options: ["Hồ", "Biển"] };
@@ -971,5 +1049,161 @@ describe("a handover left while it is sent", () => {
     expect(open(), "taken while the same rows are being handed over").toEqual([]);
     await give(down());
     expect(open()).not.toHaveLength(0);
+  });
+});
+
+describe("ticked units left while they are given a project", () => {
+  it("the ticks put on meanwhile stay, those that were sent go", async () => {
+    render(
+      <SessionRoles roles={["ListAgent"]}>
+        <Assign />
+      </SessionRoles>,
+    );
+    const ticked = () => document.querySelector("output")!.textContent;
+    await P.press(button("tick"));
+    await P.press(button(LAYER_COPY.assign));
+    await project("[MAU] Sông Xanh");
+    await submit();
+    await cancel();
+    await P.press(button("tick two"));
+    expect(ticked()).toBe("p1,p2");
+    await give(ok({ matched: 1, waiting: 0 }));
+    expect(ticked()).toBe("p2");
+  });
+});
+
+describe("a handover taken back, left while it is sent", () => {
+  const start = async () => {
+    const row = {
+      userId: "x",
+      name: "[Tên] X",
+      listings: 3,
+      contacts: 4,
+      last: { id: "h1", undone: false },
+    };
+    render(<UndoHandoverDialog row={row as never} labels={HANDOVER} onUndone={vi.fn()} />);
+    await P.press(button(/./));
+    await submit();
+    expect(asked).toHaveLength(1);
+  };
+  it("not done: said by the member's name, and the box opened next is clean", async () => {
+    await start();
+    await cancel();
+    told.length = 0;
+    await give(down());
+    expect(told.join("\n")).toMatch(/\[Tên\] X.*Thử lại sau/);
+    await P.press(button(/./));
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+  it("not done in the open box: said there, and nowhere else", async () => {
+    await start();
+    told.length = 0;
+    await give(down());
+    expect(told).toEqual([]);
+    expect(document.querySelector('[role="alert"]')).not.toBeNull();
+  });
+});
+
+describe("a member's dialog left while it is sent", () => {
+  const X = {
+    userId: "x",
+    name: "[Tên] X",
+    email: "x@example.test",
+    roles: ["ListAgent"],
+  } as never;
+  const words = new Proxy({}, { get: (_, key) => String(key) }) as never;
+  const Held = ({ of: Dialog }: { of: typeof RemoveDialog }) => {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>mở</button>
+        <Dialog
+          member={X}
+          labels={MEMBERS}
+          remove={words}
+          onRemoved={vi.fn()}
+          open={open}
+          onOpenChange={setOpen}
+        />
+      </>
+    );
+  };
+  const DIALOGS = {
+    roles: () => <RolesDialog member={X} labels={MEMBERS} onSaved={vi.fn()} />,
+    lock: () => <LockDialog member={X} labels={MEMBERS} lock={words} onLocked={vi.fn()} />,
+    remove: () => <Held of={RemoveDialog} />,
+  };
+  const start = async (draw: () => React.ReactElement) => {
+    render(draw());
+    await P.press(button(/./));
+    await submit();
+    expect(asked).toHaveLength(1);
+    told.length = 0;
+  };
+  for (const [name, draw] of Object.entries(DIALOGS)) {
+    it(`${name}, not done: said by the member's name, and the box opened next is clean`, async () => {
+      await start(draw);
+      await cancel();
+      await give(down());
+      expect(told.join("\n")).toMatch(/\[Tên\] X.*Thử lại sau/);
+      await P.press(button(/./));
+      expect(document.querySelector('[role="alert"]')).toBeNull();
+    });
+    it(`${name}, not done in the open box: said there, and nowhere else`, async () => {
+      await start(draw);
+      await give(down());
+      expect(told).toEqual([]);
+      expect(document.querySelector('[role="alert"]')).not.toBeNull();
+    });
+  }
+  it("roles, done: the box opened since stays, with the role chosen in it", async () => {
+    await start(DIALOGS.roles);
+    await cancel();
+    await P.press(button(/./));
+    const role = () => screen.getByRole("checkbox", { name: MEMBERS.roles.TeamLead });
+    await P.press(role());
+    expect(role().getAttribute("aria-checked")).toBe("true");
+    await give(ok());
+    expect(box(), "the answer closed the box opened since").not.toBeNull();
+    expect(role().getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("the keeper of a unit changed, the box left while it is", () => {
+  const start = async () => {
+    render(
+      <SessionRoles roles={["TeamLead"]}>
+        <ChangeKeeperDialog
+          read={async () => ({
+            keeper: { userId: "a0", name: "[Tên] Đang giữ" },
+            agents: PEOPLE.map(({ userId, name }) => ({ userId, name })),
+          })}
+          change={() => hold<ChangeOutcome>()}
+        />
+      </SessionRoles>,
+    );
+    const open = async (n: number) => {
+      await act(async () => openChangeKeeper({ listingId: `l${n}`, unitNumber: `110${n}` }));
+      await P.settle();
+      await choose("agent", PEOPLE[n - 1]!.name);
+    };
+    await open(1);
+    await submit();
+    expect(asked).toHaveLength(1);
+    told.length = 0;
+    return open;
+  };
+  it("not done: said by the unit", async () => {
+    await start();
+    await cancel();
+    await give({ kind: "failed" });
+    expect(told.join("\n")).toContain("1101");
+  });
+  it("done: the box of another unit, opened since, stays with the person chosen in it", async () => {
+    const open = await start();
+    await cancel();
+    await open(2);
+    await give({ kind: "ok" });
+    expect(box()?.textContent, "the answer closed the box opened since").toContain(PEOPLE[1]!.name);
   });
 });

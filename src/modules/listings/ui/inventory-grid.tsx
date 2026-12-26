@@ -589,6 +589,7 @@ export function InventoryGrid({
             editLabels,
           }
         : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sendsTick: `onWay` and `before` read a ref, so a save or an undo sent or answered must hand the open record a new value to start from
     [
       listings,
       editLabels,
@@ -602,7 +603,6 @@ export function InventoryGrid({
       refusalOf,
       edit.matchedBy,
       detailsTick,
-      // A save or an undo sent or answered: the open record starts from what is on its way now.
       edit.sendsTick,
     ],
   );

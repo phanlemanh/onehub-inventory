@@ -282,8 +282,16 @@ function useEdit(part: string, id: string | undefined, given: LayerSends | undef
   return {
     sent: <T,>(name: string) =>
       id === undefined ? undefined : (sends.of(key)?.[name] as T | undefined),
-    /** The same of the last save that went through. Read when asked. */
-    saved: <T,>(name: string) => sends.saved(key)?.value[name] as T | undefined,
+    /** The last save the layer was read again after, when typing begins: it no longer says what is kept. */
+    past: () => {
+      const last = sends.saved(key);
+      return last?.read ? last.answer : undefined;
+    },
+    /** The same of the last save that went through, unless it is `past`. Read when asked. */
+    saved: <T,>(name: string, past: Sent | undefined) => {
+      const last = sends.saved(key);
+      return last && last.answer !== past ? (last.value[name] as T | undefined) : undefined;
+    },
     /** `value` is what the row holds after it; `body` what is sent for that, when it is not the whole of it. */
     send: (path: string, value: Record<string, unknown>, body = () => value) =>
       sends.send(key, value, () => send(path, "PATCH", body())),
@@ -381,11 +389,15 @@ export function LabelDialog({
 const sameLines = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((v, i) => v === b[i]);
 
-/** What is typed in a box, and what it started from: what the box showed then, and what was kept then. */
+/**
+ * What is typed in a box, and what it started from: what the box showed then, what was kept then, and the save that was
+ * over by then (`past` of the edit).
+ */
 interface Typed<T> {
   text: string;
   shown: T;
   kept: T;
+  past?: Sent | undefined;
 }
 
 /**
@@ -441,10 +453,14 @@ export function FieldDialog({
   const [typedOptions, setTypedOptions] = useState<Typed<readonly string[]> | null>(null);
   const name = typedName?.text ?? shown.name;
   const options = typedOptions?.text ?? shown.options.join("\n");
-  const setName = (text: string) =>
-    setTypedName((was) => ({ shown: shown.name, kept: kept.name, ...was, text }));
-  const setOptions = (text: string) =>
-    setTypedOptions((was) => ({ shown: shown.options, kept: kept.options, ...was, text }));
+  const setName = (text: string) => {
+    const past = edit.past();
+    setTypedName((was) => ({ shown: shown.name, kept: kept.name, past, ...was, text }));
+  };
+  const setOptions = (text: string) => {
+    const past = edit.past();
+    setTypedOptions((was) => ({ shown: shown.options, kept: kept.options, past, ...was, text }));
+  };
   const [changed, setChanged] = useState<FieldNow | null>(null);
   const [stale, setStale] = useState(false);
   const f = useForm(
@@ -453,7 +469,10 @@ export function FieldDialog({
     (now, here) => {
       if (!here) return onStale?.();
       // Only a box nobody typed in: the note's buttons may have changed the words since the send this answers.
-      setTypedOptions((was) => was ?? { shown: shown.options, kept: kept.options, text: options });
+      const past = edit.past();
+      setTypedOptions(
+        (was) => was ?? { shown: shown.options, kept: kept.options, past, text: options },
+      );
       setChanged(now);
       setStale(true);
     },
@@ -509,8 +528,9 @@ export function FieldDialog({
           return;
         }
         const draft: FieldNow = { name, options: select ? optionLines(options) : [] };
-        const nameFrom = typedName ?? { shown: shown.name, kept: kept.name };
-        const optionsFrom = typedOptions ?? { shown: shown.options, kept: kept.options };
+        const past = edit.past();
+        const nameFrom = typedName ?? { shown: shown.name, kept: kept.name, past };
+        const optionsFrom = typedOptions ?? { shown: shown.options, kept: kept.options, past };
         void f.submit(name.trim(), () =>
           editing
             ? edit.send(
@@ -518,8 +538,8 @@ export function FieldDialog({
                 { name, ...(select ? { options: draft.options } : {}) },
                 // Read once the save before it is answered: what that one saved was seen here, what it failed to was not kept.
                 () => {
-                  const went = edit.saved<string>("name");
-                  const wentOptions = edit.saved<readonly string[]>("options");
+                  const went = edit.saved<string>("name", nameFrom.past);
+                  const wentOptions = edit.saved<readonly string[]>("options", optionsFrom.past);
                   return fieldEditRequest(
                     {
                       name: went === nameFrom.shown ? nameFrom.shown : nameFrom.kept,

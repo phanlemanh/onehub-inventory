@@ -559,7 +559,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       setRead(got === null ? "failed" : got);
       return got;
     },
-    [listingId, slots],
+    [listingId, slots], // eslint-disable-line react-hooks/exhaustive-deps -- closeDraft and closeEdit only set state, and the words do not change while the page is open
   );
 
   useEffect(() => {

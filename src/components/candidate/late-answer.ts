@@ -96,8 +96,11 @@ export interface Sends<T, R> {
   of: (key: string) => T | undefined;
   /** The answer to that send, still to come or just come. */
   ahead: (key: string) => Promise<R> | undefined;
-  /** The last send that was saved, shown by the screen or not: what is kept once a later one failed. Read when asked. */
-  saved: (key: string) => { value: T; answer: R } | undefined;
+  /**
+   * The last send that was saved, shown by the screen or not: what is kept once a later one failed. `read`: the screen
+   * was read again since and says itself what is kept now, which someone else may have changed. Read when asked.
+   */
+  saved: (key: string) => { value: T; answer: R; read: boolean } | undefined;
   /**
    * Sends. The saves of one thing go one after the other: `run` starts once the one before is answered. It gets the
    * answer of the last one that was saved, so it can send the version that one left instead of meeting it as someone
@@ -185,7 +188,9 @@ export function useSends<T, R>(
   const saved = useCallback(
     (key: string) => {
       const one = log.of(key).findLast((x) => x.saved);
-      return one?.saved && { value: one.value.value, answer: one.saved.answer };
+      if (!one?.saved) return undefined;
+      const read = !last.current.standing(key).includes(one);
+      return { value: one.value.value, answer: one.saved.answer, read };
     },
     [log],
   );

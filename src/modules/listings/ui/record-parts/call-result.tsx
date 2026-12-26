@@ -69,7 +69,8 @@ export interface CallResultPanelProps {
   words: Word;
   open: boolean;
   onClose: () => void;
-  onDone: (outcome: CallOutcome) => void;
+  /** `still`, of a call that was sent: whether its sheet is the one open; another may be by now (row NQ-B). */
+  onDone: (outcome: CallOutcome, still?: boolean) => void;
   /** «bottom» on a phone, «right» from 768. */
   side?: "bottom" | "right";
   /** The choice to open with (a phone call kept in the session, AC-7): one of row 14's four, or an outcome (DT-3). */
@@ -279,11 +280,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
     }
     if (change.field === "call") {
       notifyResult({ message: M.saved(unitName) });
-      onDone({ kind: "called", outcome: change.outcome, listing: out.listing });
+      onDone({ kind: "called", outcome: change.outcome, listing: out.listing }, still());
     } else if (isCallChoice(choice)) {
       notifyResult({ message: C.saved(choice, unitName) });
       onChoice?.(null);
-      onDone({ kind: "saved", choice, listing: out.listing });
+      onDone({ kind: "saved", choice, listing: out.listing }, still());
     }
     if (still()) onClose();
   };

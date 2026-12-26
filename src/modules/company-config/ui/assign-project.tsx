@@ -105,8 +105,9 @@ export function useAssignPick({
           <AssignDialog
             ids={ticked}
             unitWord={u}
-            onAssigned={(matched, waiting) => {
-              clear();
+            onAssigned={(matched, waiting, sent) => {
+              // A tick put on after the picker was left was not sent.
+              setOrder((o) => o.filter((id) => !sent.includes(id)));
               done(C.assigned(matched, waiting));
             }}
             onPartly={(matched, waiting) => done(C.assigned(matched, waiting))}
@@ -167,7 +168,7 @@ function AssignDialog({
   ids: readonly string[];
   unitWord: string;
   /** Every ticked unit went through. */
-  onAssigned: (matched: number, waiting: number) => void;
+  onAssigned: (matched: number, waiting: number, sent: readonly string[]) => void;
   /** The person closed the picker after only some turns went through; the ticks stay. */
   onPartly: (matched: number, waiting: number) => void;
 }) {
@@ -240,7 +241,7 @@ function AssignDialog({
       reset();
     }
     if (shown.current) said(at);
-    else onAssigned(at.matched, at.waiting);
+    else onAssigned(at.matched, at.waiting, ids);
   }
 
   /** Says what the turns that went through did, when not every ticked unit was sent. */

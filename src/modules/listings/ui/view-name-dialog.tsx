@@ -46,7 +46,8 @@ export function ViewNameDialog({
   /** Names of the person's other views of this screen. */
   taken: readonly string[];
   send: (name: string) => Promise<SaveOutcome>;
-  onDone: (outcome: Extract<SaveOutcome, { ok: true }>) => void;
+  /** `still`: whether the box that sent is the one open; left meanwhile, the person is doing something else by now. */
+  onDone: (outcome: Extract<SaveOutcome, { ok: true }>, still: boolean) => void;
   copy: SavedViewCopy;
 }) {
   const id = useId();
@@ -87,11 +88,12 @@ export function ViewNameDialog({
       : sends.send(NAME, next, () => send(next)));
     if (still()) setBusy(false);
     if (outcome.ok) {
-      if (still()) {
+      const here = still();
+      if (here) {
         onOpenChange(false);
         reset();
       }
-      onDone(outcome);
+      onDone(outcome, here);
       return;
     }
     if (!still()) {

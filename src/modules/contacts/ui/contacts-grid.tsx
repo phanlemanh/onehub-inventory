@@ -1081,19 +1081,26 @@ function MergeDialog({
   others: readonly ContactRow[];
   door: ContactsDoor;
   onClose: () => void;
-  onMerged: (row: ContactRow, goneId: string) => void;
+  /** `still`: whether this box is the one open; another may have been opened since. */
+  onMerged: (still: boolean) => void;
 }) {
   const [picked, setPicked] = useState<ContactRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const openings = useOpenings();
   const submit = async () => {
     if (!picked) return;
     setBusy(true);
+    const still = openings.sent();
     const result = await door.merge(keep.id, picked.id);
     setBusy(false);
     if (result.kind === "saved") {
-      onMerged(result.row, picked.id);
+      onMerged(still());
       notifyResult({ message: C.merge.done(result.row.fullName) });
+    } else if (!still()) {
+      // Erased meanwhile: the screen said so (hearingErased).
+      if (result.why !== "erased")
+        notifyResult({ message: `${keep.fullName}: ${toldLater(result)}` });
     } else setError(result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : C.editFailed);
   };
   return (
@@ -1799,8 +1806,8 @@ export function ContactsGrid({
           others={contacts.filter((o) => o.id !== merging.id)}
           door={door}
           onClose={() => setMerging(null)}
-          onMerged={() => {
-            setMerging(null);
+          onMerged={(still) => {
+            if (still) setMerging(null);
             refresh();
           }}
         />

@@ -161,6 +161,7 @@ async function open() {
       bodies.push(a[2]),
       slow ? later(() => inner.rename(...a)) : inner.rename(...a)
     ),
+    merge: (...a) => (slow ? later(() => inner.merge(...a)) : inner.merge(...a)),
     reveal: (...a) => (slowNumbers ? later(() => inner.reveal(...a)) : inner.reveal(...a)),
   };
   const theirs = await inner.reveal(ids[1]!);
@@ -864,6 +865,62 @@ describe("contacts · an answer that comes late touches only what sent it", () =
         expect(P.questions(), "the words typed are still asked about").toHaveLength(1);
       });
   }
+  describe("two contacts merged, the box left while they are", () => {
+    const box = () => P.slot("contact-merge");
+    const chosen = () => box()?.querySelector('[data-slot="contact-merge-preview"]') ?? null;
+    /** The merge of the open record: «…», then the duplicate at `n`. */
+    const choose = async (n: number) => {
+      const menu = P.slot("record-panel")!.querySelector('button[aria-haspopup="menu"]');
+      await P.press(menu, "«…» of the record");
+      const items = [...document.querySelectorAll('[role="menuitem"]')];
+      await P.press(
+        items.find((el) => el.textContent === WORDS.mergeWith),
+        "«Gộp với»",
+      );
+      await P.press(box()!.querySelectorAll('[role="option"], [cmdk-item]')[n], "the duplicate");
+      expect(chosen()).not.toBeNull();
+    };
+    const send = async () => {
+      await open();
+      await openRow(0);
+      slow = true;
+      await choose(1);
+      await P.press(box()!.querySelector('button[type="submit"]'));
+    };
+    const quit = async () => {
+      fireEvent.keyDown(box()!, { key: "Escape" });
+      await P.settle();
+      await P.frame();
+      expect(box()).toBeNull();
+    };
+    it("done: the box opened since stays, with the contact chosen in it", async () => {
+      await send();
+      await quit();
+      await choose(3);
+      await answer();
+      expect(chosen(), "the answer closed the box opened since").not.toBeNull();
+    });
+    for (const why of ["offline", "fault", "forbidden", "expired"] as const)
+      it(`${why}: said by the name of the contact`, async () => {
+        await send();
+        await quit();
+        await answer(refused(why));
+        expect(told().join("\n")).toMatch(/^\[?.+: ./);
+        expect(told()[0]).not.toMatch(/vẫn còn|bấm «Lưu»/);
+      });
+    it("not done in the open box: said there, and nowhere else", async () => {
+      await send();
+      await answer(refused("offline"));
+      expect(box()!.textContent).toContain(FRAME_COPY.saveFailedOffline.title);
+      expect(told()).toEqual([]);
+    });
+    it("done in the open box: it closes", async () => {
+      await send();
+      await answer();
+      expect(box()).toBeNull();
+    });
+  });
+
   it("a new contact saved after its draft was closed opens nothing", async () => {
     await adding();
     await leave();

@@ -12,6 +12,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { formatMoneyPrecise } from "@/lib/format";
 import { defaultFeeSchedule } from "@/modules/company-config";
 import { OWNER_COPY } from "@/modules/contacts/ui/owner-copy";
+import { SessionRoles } from "@/modules/identity/ui";
 import type { SaveOutcome, SaveRequest } from "@/modules/listings/save-door";
 import type { FoundUnit } from "@/modules/listings/unit-search-types";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
@@ -28,8 +29,14 @@ import * as P from "../support/inventory-page";
 
 vi.mock("server-only", () => ({}));
 const refresh = vi.hoisted(() => vi.fn());
+/** Where the page sends the person, and the person's saved views: none can be read unless a case says so. */
+const site = vi.hoisted(() => ({
+  push: (_: string) => {},
+  views: null as null | [],
+  view: null as unknown,
+}));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, refresh, replace: () => {} }),
+  useRouter: () => ({ push: (to: string) => site.push(to), refresh, replace: () => {} }),
   usePathname: () => "/inventory",
   useSearchParams: () => new URLSearchParams(window.location.search),
   redirect: () => {},
@@ -38,8 +45,8 @@ vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
 }));
 vi.mock("../../src/modules/listings/server", () => ({
-  mySavedViews: async () => null,
-  mySavedView: async () => null,
+  mySavedViews: async () => site.views,
+  mySavedView: async () => site.view,
 }));
 vi.mock("../../src/modules/company-config/server", () => ({
   myCompanyLayer: async () => null,
@@ -476,6 +483,126 @@ describe("draft · its save answers", () => {
       expect(told()[0]).toMatch(says);
       expect(told()[0]).not.toMatch(/còn nguyên|«Thử lại»/);
     });
+});
+
+describe("a new view · its save answers", () => {
+  afterEach(() => void Object.assign(site, { push: () => {}, views: null, view: null }));
+  const box = () => P.slot("view-name-dialog");
+  const typed = () => boxes(document).some((el) => el.value === "123");
+  const typeInUnit = async () => {
+    await P.press(document.querySelector(`[data-record-open="${P.HERE}"]`), "a unit");
+    await P.press(P.slot("record-edit"), "«Sửa»");
+    await P.typeIn(
+      boxes(P.slot("record-panel")).find((el) => !el.readOnly)!,
+      "123",
+    );
+    expect(typed()).toBe(true);
+  };
+  /** «Lưu góc nhìn» is sent; what the router does with an address is done by hand. */
+  const start = async (first?: () => Promise<void>) => {
+    site.views = [];
+    const page = await open("");
+    await first?.();
+    const before = fetch;
+    let give = (_: Response) => {};
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (!String(url).includes("saved-views")) return before(url, init);
+      const { view } = JSON.parse(String(init!.body)) as { view: unknown };
+      site.view = { id: "v9", screen: "inventory", name: "Góc mới", view };
+      return new Promise<Response>((ok) => (give = ok));
+    });
+    const pushed: string[] = [];
+    site.push = (to) => {
+      pushed.push(to);
+      window.history.pushState(null, "", to);
+    };
+    await P.press(P.slot("save-view"), "«Lưu góc nhìn»");
+    await P.typeIn(box()!.querySelector("input"), "Góc mới");
+    await P.press(box()!.querySelector('button[type="submit"]'));
+    vi.mocked(toast).mockClear();
+    refresh.mockClear();
+    return {
+      pushed,
+      answer: async () => {
+        await act(async () => give(Response.json({ view: { id: "v9", name: "Góc mới" } })));
+        await P.settle();
+        if (pushed.length === 0) return;
+        const tree = await Page({ searchParams: Promise.resolve({ view: "v9" }) });
+        await act(async () =>
+          page.rerender(<SessionRoles roles={P.ROLES}>{tree as never}</SessionRoles>),
+        );
+        await P.settle();
+        await P.frame();
+      },
+    };
+  };
+  it("left, a unit opened and typed in since: the page stays, with every word, and says the view is saved", async () => {
+    const view = await start();
+    fireEvent.keyDown(box()!, { key: "Escape" });
+    await P.settle();
+    await P.frame();
+    expect(box()).toBeNull();
+    await typeInUnit();
+    await view.answer();
+    expect(typed(), "the page went to the new view, and the words with it").toBe(true);
+    expect(view.pushed).toEqual([]);
+    expect(String(vi.mocked(toast).mock.calls[0]?.[0])).toContain("Góc mới");
+    expect(refresh, "the list of views does not have it").toHaveBeenCalled();
+  });
+  it("saved beside a unit that is typed in: asks before the page goes to the new view", async () => {
+    const view = await start(typeInUnit);
+    await view.answer();
+    expect(view.pushed, "the page went to the new view, and the words with it").toEqual([]);
+    expect(title()).toBe(DISCARD);
+    await P.stay();
+    expect(typed()).toBe(true);
+    expect(view.pushed).toEqual([]);
+  });
+  it("the same, the words dropped: the page goes to the new view", async () => {
+    const view = await start(typeInUnit);
+    await view.answer();
+    await P.drop();
+    expect(view.pushed).toHaveLength(1);
+  });
+  it("the open view removed beside a unit that is typed in: asks before the page leaves it", async () => {
+    const own = { id: "v1", screen: "inventory", name: "Góc cũ", view: { filters: [] } };
+    Object.assign(site, { views: [own], view: own });
+    const pushed: string[] = [];
+    site.push = (to) => void pushed.push(to);
+    await open("view=v1");
+    await typeInUnit();
+    const before = fetch;
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      String(url).includes("saved-views")
+        ? Promise.resolve(new Response(null, { status: 204 }))
+        : before(url, init),
+    );
+    await P.press(P.slot("views-button"), "the views");
+    await P.press(P.slot("views-item")!.querySelector('button[aria-haspopup="menu"]'), "«…»");
+    await P.press([...document.querySelectorAll('[role="menuitem"]')].at(-1), "«Xoá»");
+    const sure = document.querySelector(
+      '[role="alertdialog"], [role="dialog"][data-slot*="confirm"]',
+    );
+    await P.press(
+      [...sure!.querySelectorAll("button")].find((el) => el.textContent === P.word("RemoveView")),
+      "sure",
+    );
+    await P.settle();
+    expect(pushed, "the page left, and the words with it").toEqual([]);
+    expect(
+      P.questions()
+        .map((q) => q.textContent)
+        .join(),
+    ).toContain(DISCARD);
+    await P.stay();
+    expect(typed()).toBe(true);
+  });
+  it("still open: the page goes to the new view", async () => {
+    const view = await start();
+    await view.answer();
+    expect(view.pushed).toHaveLength(1);
+    expect(view.pushed[0]).toContain("v9");
+  });
 });
 
 describe("add row · its save answers", () => {
