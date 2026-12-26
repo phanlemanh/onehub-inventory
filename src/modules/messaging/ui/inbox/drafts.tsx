@@ -34,10 +34,16 @@ const saidWith = (text: string, card: ChosenCard | undefined) =>
 const wordsOf = (said: string) => said.split("\0")[0];
 
 /**
- * `going`: its answer is still waited for. `card`: it carried the card of a unit. `read`: the person was told that nobody knows
- * what became of it. `there`: it stands in the conversation.
+ * `going`: its answer is still waited for. `card`: the unit whose card it carried. `read`: the person was told that nobody knows
+ * what became of it, or it comes from the page before. `there`: it stands in the conversation.
  */
-type Press = { id: string; going: boolean; card: boolean; read?: boolean; there?: boolean };
+type Press = {
+  id: string;
+  going: boolean;
+  card: string | undefined;
+  read?: boolean;
+  there?: boolean;
+};
 
 let made = 0;
 export class Drafts {
@@ -74,7 +80,7 @@ export class Drafts {
     else this.texts.delete(key);
     // An emptied box begins another message, even with the same words. Until then the same words are the same message.
     if (!text && !this.cards.has(key)) this.forget(key);
-    this.letGo(key);
+    this.boxChanged(key);
     this.changed();
   };
   cardOf = (conversationId: string) => this.cards.get(boxOf(conversationId, "reply")) ?? null;
@@ -83,7 +89,7 @@ export class Drafts {
     if (card) this.cards.set(key, card);
     else this.cards.delete(key);
     if (!card && !this.texts.has(key)) this.forget(key);
-    this.letGo(key);
+    this.boxChanged(key);
     this.changed();
   }
   /** What was read may not stay; the words beside it do. */
@@ -91,7 +97,7 @@ export class Drafts {
     const keys = [...this.cards.keys()];
     for (const key of keys) if (!this.texts.has(key)) this.forget(key);
     this.cards.clear();
-    keys.forEach((key) => this.letGo(key));
+    keys.forEach((key) => this.boxChanged(key));
     this.changed();
   }
   /**
@@ -108,12 +114,29 @@ export class Drafts {
     presses.delete(said);
     if (press) forgetPresses(new Set([press.id]));
   }
-  /** The box changed: what stood in it is in the conversation already, so the same again is another message. */
-  private letGo(key: string) {
+  /**
+   * Whether the box still holds the message of this press, for one that stands in the conversation: words are the same message until
+   * the box is empty, however they are changed (row ZL-2), and with a card until that card is dropped or another is chosen. The
+   * table is in _acceptance/the-can-va-anh-chu-gui/design.md, and `press-rule.test.ts` has a case for each line.
+   */
+  private stays(key: string, press: Press) {
+    const card = this.cards.get(key);
+    return press.card ? card?.listingId === press.card : this.texts.has(key) || !!card;
+  }
+  private boxChanged(key: string) {
     const presses = this.presses.get(key);
     presses?.forEach(
       (press, said) =>
-        press.there && !press.going && said !== this.holds(key) && this.over(presses, said),
+        press.there && !press.going && !this.stays(key, press) && this.over(presses, said),
+    );
+    // Written again after the page was loaded again: the press of the page before is the press of this box.
+    const said = this.holds(key);
+    const id = said && !presses?.has(said) && keptPress(this.digest(key, said));
+    if (!id) return;
+    const card = this.cards.get(key)?.listingId;
+    this.presses.set(
+      key,
+      (presses ?? new Map<string, Press>()).set(said, { id, going: false, card, read: true }),
     );
   }
   /** What nobody knows of, and the person was not told yet. */
@@ -121,6 +144,8 @@ export class Drafts {
     [...(this.presses.get(key) ?? [])].filter(
       ([, press]) => !press.going && !press.read && !press.there,
     );
+  /** What a press is kept as beyond this page. */
+  private digest = (key: string, said: string) => pressDigest(this.owner, key, said);
   /** What the box holds, as a press of it would say it. */
   private holds = (key: string) => saidWith(this.read(key).trim(), this.cards.get(key));
   /**
@@ -146,8 +171,8 @@ export class Drafts {
     this.changed();
   }
   /**
-   * What was read of a conversation: a press that was lost is there after all, and the same again is another message. While its box
-   * still holds it, pressing again stays the same one; `letGo` ends that as soon as the box changes.
+   * What was read of a conversation: a press that was lost is there after all, and the same again is another message, unless its box
+   * holds it since before it was seen.
    */
   seen(entries: readonly EntryView[]) {
     const there = new Set(entries.flatMap((entry) => ("press" in entry && entry.press) || []));
@@ -156,7 +181,7 @@ export class Drafts {
     for (const [key, presses] of this.presses)
       for (const [said, press] of presses) {
         if (!there.has(press.id)) continue;
-        if (press.going || said === this.holds(key)) {
+        if (press.going || this.stays(key, press)) {
           there.delete(press.id);
           if (press.going || press.there) continue;
           press.there = true;
@@ -217,12 +242,12 @@ export class Drafts {
     const said = saidWith(text, card);
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
     const presses = this.presses.get(key) ?? new Map<string, Press>();
-    const digest = pressDigest(this.owner, key, said);
+    const digest = this.digest(key, said);
     const before = presses.get(said)?.id ?? keptPress(digest);
     const press: Press = presses.get(said) ?? {
       id: before ?? crypto.randomUUID(),
       going: true,
-      card: card !== undefined,
+      card: card?.listingId,
     };
     press.going = true;
     this.presses.set(key, presses.set(said, press));

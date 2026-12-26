@@ -52,7 +52,7 @@ export function doorsFor(drafts: Drafts, leave: () => void) {
 
 export const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** The words may be stored though the press did not end well; signing in again loads the page, and the id goes with it. */
+/** The words may be stored though the press did not end well. The id outlives the page (`kept-press.ts`). */
 const UNSURE = new Set<string | undefined>(["offline", "error", "signed-out-unsure"]);
 export const nobodyKnows = (end: { ok: boolean; why?: string }) => !end.ok && UNSURE.has(end.why);
 
@@ -84,7 +84,9 @@ export async function settle<T>(
             : "error",
     };
   }
-  press.over();
+  // Whose tab it is comes before the id: refused for that, nobody looked whether it is stored.
+  if (!answer.ok && answer.rule === ANOTHER_OWNER && lost) press.lost?.();
+  else press.over();
   return answer.ok
     ? answer
     : {

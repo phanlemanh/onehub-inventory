@@ -188,12 +188,51 @@ Các trạng thái khác của Hộp thư giữ nguyên theo hồ sơ ZL-2.
 - Thẻ đã chọn giữ theo cuộc như chữ đang viết: sang cuộc khác rồi quay lại vẫn còn, tải lại trang thì mất.
 - Tin mất câu trả lời thì gửi lại đúng nó vẫn là một tin, kể cả khi trang đã tải lại, đã đăng nhập lại hay thẻ đã bị bỏ. Thẻ trình duyệt giữ
   mã của lần bấm và dấu băm của tin, tối đa 30 phút, không giữ chữ, tên, số hay mã căn. Điểm này đổi câu «Không ghi xuống máy» của hồ sơ
-  ZL-2 (`hop-thu-doc-va-tra-loi/design.md`, dòng 193); chữ đang viết vẫn không ghi. Tin đã hiện trong cuộc thì gửi lại là tin mới.
+  ZL-2 (`hop-thu-doc-va-tra-loi/design.md`, dòng 193); chữ đang viết vẫn không ghi. Khi nào giữ, khi nào thành tin mới: bảng «Giữ hay bỏ lần bấm» dưới mục này.
 - Nhóm ảnh: 1 ảnh hiện to; 2 trở lên xếp lưới, tối đa 9 ô, còn nữa thì ô cuối ghi «+3». Ảnh chỉ tải khi cuộn tới.
 - Ảnh lớn mở trong hộp thoại; phím mũi tên sang ảnh, Esc đóng, tiêu điểm trở về đúng ảnh.
 - Đang thêm mà sang màn khác: ảnh đã xong thì giữ, ảnh chưa tới thì chưa vào; quay lại thấy đúng dấu của từng ảnh.
 - Ở 360: nút thêm đủ chiều ngang ngón tay; menu căn là menu như ở máy tính.
 - Kết quả thêm được đọc cho trình đọc màn. Ảnh có tên đọc «Ảnh 1/3 chủ nhà gửi lúc 08:10», không đoán nội dung.
+
+#### Giữ hay bỏ lần bấm
+
+Tin đã bấm mà mất câu trả lời, rồi ô viết lại có đúng tin ấy và được bấm lần nữa. «Giữ»: vẫn là tin cũ, chủ nhà nhận một tin. «Bỏ»: là
+một tin mới. Luật gọn: tin chỉ có chữ thì giữ tới khi ô rỗng; tin có thẻ mà đã hiện trong cuộc thì giữ tới khi thẻ bị bỏ hay đổi căn; máy
+chủ đã trả lời rõ thì bỏ ngay. «Tin hiện trong cuộc» là nhận theo mã của lần bấm, nên tin của đồng nghiệp gửi cùng căn không tính.
+Ca đo ở `src/modules/messaging/ui/inbox/press-rule.test.ts`, mỗi dòng một ca.
+
+| Tin | Chuyện xảy ra giữa hai lần bấm | Lần bấm | Ca đo | So với điều ZL-2 đã ký |
+| --- | --- | --- | --- | --- |
+| tin chữ | Bấm lại y nguyên | giữ | `nothing happens in between` | như ZL-2 |
+| tin chữ | Sửa chữ rồi sửa lại như cũ | giữ | `they are changed and changed back` | như ZL-2 |
+| tin chữ | Sửa chữ, tin hiện trong cuộc, sửa lại như cũ | giữ | `they are changed, the message comes into the conversation, and they are changed back` | như ZL-2 |
+| tin chữ | Tin hiện trong cuộc, sửa chữ rồi sửa lại như cũ | giữ | `the message comes into the conversation, they are changed and changed back` | như ZL-2 |
+| tin chữ | Tải lại trang rồi viết lại | giữ | `the page is loaded again` | **khác ZL-2** |
+| tin chữ | Tải lại trang, viết lại, rồi tin mới hiện trong cuộc | giữ | `the page is loaded again, they are written, and then the message comes into the conversation` | **khác ZL-2** |
+| tin chữ | Xoá hết ô | bỏ | `the box was emptied` | như ZL-2 |
+| tin chữ | Tin hiện trong cuộc, rồi xoá hết ô | bỏ | `the message came into the conversation, and the box was emptied` | như ZL-2 |
+| tin chữ | Tải lại trang, tin đã hiện trong cuộc trước khi viết | bỏ | `the page was loaded again, and the message was in the conversation before they were written` | như ZL-2 |
+| tin chữ | Tải lại trang, tin hiện ra lúc ô đang có câu khác | bỏ | `the page was loaded again, and the message came while the box held other words` | như ZL-2 |
+| tin chữ | Tải lại trang, viết lại, xoá hết ô | bỏ | `the page was loaded again, they were written, and the box was emptied` | như ZL-2 |
+| tin chữ | Tải lại trang, viết lại, tin hiện trong cuộc, xoá hết ô | bỏ | `the page was loaded again, they were written, the message came, and the box was emptied` | như ZL-2 |
+| tin chữ | Quá 30 phút, trang đã tải lại | bỏ | `half an hour went by, and the page was loaded again` | như ZL-2 |
+| có thẻ | Bấm lại y nguyên | giữ | `nothing happens in between` | mới |
+| có thẻ | Bỏ thẻ, xoá hết ô; chưa ai thấy tin | giữ | `the card is dropped and the box emptied, and nobody saw the message` | mới |
+| có thẻ | Tin hiện trong cuộc, sửa chữ bên thẻ rồi sửa lại | giữ | `the message comes into the conversation, and the words beside the card are changed and changed back` | mới |
+| có thẻ | Sửa chữ bên thẻ, tin hiện trong cuộc, sửa lại | giữ | `the words beside the card are changed, the message comes, and they are changed back` | mới |
+| có thẻ | Tải lại trang rồi chọn lại | giữ | `the page is loaded again` | mới |
+| có thẻ | Tải lại trang, chọn lại thẻ, rồi tin mới hiện trong cuộc | giữ | `the page is loaded again, the card is chosen, and then the message comes into the conversation` | mới |
+| có thẻ | Tin hiện trong cuộc, rồi bỏ thẻ | bỏ | `the message came into the conversation, and the card was dropped` | mới |
+| có thẻ | Tin hiện trong cuộc, rồi đổi sang căn khác | bỏ | `the message came into the conversation, and another unit was chosen` | mới |
+| có thẻ | Bỏ thẻ, rồi tin hiện trong cuộc | bỏ | `the card was dropped, and then the message came into the conversation` | mới |
+| có thẻ | Tải lại trang, tin đã hiện trước khi chọn thẻ | bỏ | `the page was loaded again, and the message was in the conversation before the card was chosen` | mới |
+| có thẻ | Tải lại trang, chọn thẻ, tin hiện trong cuộc, bỏ thẻ | bỏ | `the page was loaded again, the card was chosen, the message came, and the card was dropped` | mới |
+| mọi tin | Máy chủ trả lời là đã gửi | bỏ ngay | `it went` | như ZL-2 |
+| mọi tin | Máy chủ từ chối, có lý do | bỏ ngay | `it was refused, with the reason` | như ZL-2 |
+| mọi tin | Từng mất câu trả lời, nay thẻ trình duyệt đã thuộc người khác | giữ | `the same message: the tab is of another person now` | sửa lỗi: máy chủ từ chối trước khi tìm tin |
+
+Hai dòng «khác ZL-2» đổi câu «Không ghi xuống máy» (`hop-thu-doc-va-tra-loi/design.md`, dòng 193) như đoạn trên đã nêu, và lên thẻ ký.
 
 ### 5. Xuất xứ component
 

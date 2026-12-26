@@ -219,6 +219,12 @@ describe("a message with a card", () => {
       note,
     ]);
     expect(await pressesOf("TL"), "the press of somebody else is said").toEqual([]);
+    await joinB(w, "LA");
+    const there = await doors(w, "LA", { company: "B" }).open(owner);
+    expect(there.status, "the same person reads it from another company").toBe(404);
+    // Who takes the unit over reads the same lines, and is not told which press they were.
+    await handOver(w, listing, "X");
+    expect(await pressesOf("X"), "the press of who had the unit before is said").toEqual([]);
   });
 
   it("no list agent any more: which unit it was, and which one a photo is in, is not said to who still keeps it", async () => {
