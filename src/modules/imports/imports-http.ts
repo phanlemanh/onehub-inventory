@@ -11,6 +11,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 
 import { CallsUsedUpError, takeCall } from "./call-days";
 import type { FileAbout } from "./group-rows";
+import { arePromisedOf, leftOutOf, type BatchAnswer } from "./left-out";
 import { isOwnerHeader, type Choices, type WithdrawnReason } from "./mark";
 import { REASON_OPTIONS } from "./status-questions";
 import {
@@ -255,6 +256,8 @@ const BATCH = z
     last: z.boolean(),
     about: AboutSchema.optional(),
     allNewFieldCells: z.record(z.string(), Cell).optional(),
+    // The rows of this batch the preview promised, counted over the whole file: the answer says which got no listing.
+    promised: z.array(z.number().int().min(0)).max(BATCH_ROWS).optional(),
   })
   .strict();
 
@@ -359,13 +362,19 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
         const b = await body(req, BATCH);
         if (!b) return error("bad-request");
         if (sendsOwnerColumn(b.headers, choicesOf(b.choices))) return error("owner-column");
+        // Before the write: withCompany commits a refused request too, and the batch would stand behind the refusal.
+        const { promised, ...sent } = b;
+        if (promised && !arePromisedOf(promised, b)) return error("bad-request");
+        const batch = { ...sent, choices: choicesOf(b.choices), about: aboutOfBody(b.about).about };
         const r = await writeBatch(c, id, {
-          ...b,
-          choices: choicesOf(b.choices),
-          about: aboutOfBody(b.about).about,
+          ...batch,
           ...(b.allNewFieldCells ? { allNewFieldCells: b.allNewFieldCells } : {}),
         });
-        return r.ok ? Response.json(r) : error(r.problem);
+        if (!r.ok) return error(r.problem);
+        const answer: BatchAnswer = promised
+          ? { ...r, leftOut: await leftOutOf(c, id, { ...batch, promised }) }
+          : r;
+        return Response.json(answer);
       }),
     undo: (req, id) =>
       guarded(req, "undoImport", async (door, c) => {
