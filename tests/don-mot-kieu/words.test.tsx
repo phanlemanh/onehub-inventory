@@ -148,7 +148,8 @@ describe("the questions of an import (AC-9)", () => {
   });
 });
 
-/** Every box on screen: what is read in it outside its buttons, and how it is answered. */
+const TYPES = /(^|[^\p{L}])gõ([^\p{L}]|$)/iu;
+/** Every box on screen, also those of a part that opens: what is read in it outside its buttons, and how it is answered. */
 const boxesDrawn = () =>
   [...document.querySelectorAll<HTMLElement>("fieldset")].map((box) => {
     const words = box.cloneNode(true) as HTMLElement;
@@ -185,25 +186,25 @@ describe("every kind of question of an import (AC-9)", () => {
         ["A-1", "hai"],
       ],
       by: "press",
-      reads: "Mã A-1 có ở dòng 1 và 2",
+      reads: "Mã A-1 có ở dòng 1 và 2. Chọn dòng lấy vào.",
     },
     "a code in two towers": {
       headers: [CODE, NOTE],
       rows: [[TWO_TOWERS, "một"]],
       by: "press",
-      reads: `«${TWO_TOWERS}» ở cột ${label("Unit")}`,
+      reads: `«${TWO_TOWERS}» ở cột ${label("Unit")} · 1 ô. Chọn đúng căn.`,
     },
     "rows that say sold": {
       headers: [CODE, headerOf("Listing.legalStatus")],
       rows: [["A-1", "Sổ hồng, đã bán"]],
       by: "press",
-      reads: "1 dòng ghi đã bán",
+      reads: "Máy không tự đổi. Chọn nhận hoặc bỏ. Chưa nhận thì các dòng giữ như tệp ghi.",
     },
     "a price far from its column": {
       headers: [CODE, PRICE],
       rows: rowsOf(62, (i) => [`A-${i + 1}`, i === 5 ? "46,5 tỷ" : "4,6 tỷ"]),
       by: "type",
-      reads: "Xa các giá khác trong cột",
+      reads: "Xa các giá khác trong cột (ở giữa là 4,6 tỷ) — gõ lại giá đúng",
     },
     "a price per square metre": {
       headers: [CODE, "Giá/m2"],
@@ -240,7 +241,7 @@ describe("every kind of question of an import (AC-9)", () => {
       headers: [CODE, OWN_NUMBER],
       rows: [["A-1", "chữ lạ"]],
       by: "type",
-      reads: "Không đúng kiểu của cột này",
+      reads: "Không đúng kiểu của cột này — gõ lại cho đúng",
     },
   };
   it.each(Object.entries(KINDS))("%s", async (name, { headers, rows, price, by, reads }) => {
@@ -250,12 +251,39 @@ describe("every kind of question of an import (AC-9)", () => {
     if (by === "press") {
       expect(box!.inputs, name).toBe(0);
       expect(box!.buttons, name).toBeGreaterThan(1);
-      if (/(^|[^\p{L}])gõ([^\p{L}]|$)/iu.test(box!.says))
-        throw new Error(`told to type where only buttons answer: ${name}`);
+      expect(box!.says, `not told to choose: ${name}`).toContain("Chọn");
+      if (TYPES.test(box!.says)) throw new Error(`told to type where only buttons answer: ${name}`);
     } else {
       expect([box!.inputs, box!.buttons], name).toEqual([1, 0]);
+      expect(box!.says, `not told to type: ${name}`).toMatch(TYPES);
       expect(box!.says, `told to choose where only a box answers: ${name}`).not.toMatch(/chọn/i);
     }
+  });
+});
+
+describe("the rows of a unit off the market, answered one by one (AC-9)", () => {
+  const NEEDS = "Cần lý do ngừng. Chưa chọn thì căn ở «Chưa đủ để rao».";
+  it("each row is told to type; the one answer for all of them keeps its sentence", async () => {
+    const boxes = await drawFile(
+      [CODE, headerOf(STATUS)],
+      [
+        ["A-1", "Ngừng hẳn"],
+        ["A-2", "Ngừng hẳn"],
+      ],
+    );
+    const typed = boxes.filter((b) => b.inputs > 0);
+    expect(typed, JSON.stringify(boxes)).toHaveLength(2);
+    for (const row of typed) {
+      expect(row.buttons).toBe(0);
+      expect(row.says, "a row with a box is not told to type").toMatch(TYPES);
+      expect(
+        row.says.endsWith(`${NEEDS} Dòng này khác cả nhóm thì gõ trạng thái đúng.`),
+        row.says,
+      ).toBe(true);
+    }
+    const [all] = boxes.filter((b) => b.buttons > 0);
+    expect(all!.says.endsWith(NEEDS), all!.says).toBe(true);
+    expect(all!.says).not.toMatch(TYPES);
   });
 });
 

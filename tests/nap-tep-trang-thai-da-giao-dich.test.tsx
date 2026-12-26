@@ -1165,7 +1165,7 @@ describe("AC-1 · one reason for each spelling", () => {
         fireEvent.change(input, { target: { value: text } });
         fireEvent.blur(input);
       });
-    expect(says(0)).toBe(C.unreadWhy("status-needs"));
+    expect(says(0)).toBe(C.rowNeedsWhy);
     await s.press(button(boxOf("Ngừng hẳn", reasonBoxes()), "Mất liên lạc"));
     expect([says(0), says(39)], "an answered row still asks").toEqual(
       Array(2).fill("Mất liên lạc"),
@@ -1173,7 +1173,7 @@ describe("AC-1 · one reason for each spelling", () => {
     await type(0, "Đang bán");
     expect(says(0), "an answered row still asks").toBeNull();
     await type(1, "chữ lạ");
-    expect(says(1), "a word nobody can read is no answer").toBe(C.unreadWhy("status-needs"));
+    expect(says(1), "a word nobody can read is no answer").toBe(C.rowNeedsWhy);
     expect(says(2)).toBe("Mất liên lạc");
   });
 

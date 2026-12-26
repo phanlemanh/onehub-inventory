@@ -171,7 +171,7 @@ function QuestionBox({
     case "unit-many":
       return (
         <fieldset className="flex min-w-0 flex-wrap gap-2 rounded-xl border px-4 py-3">
-          <legend className={LEGEND}>{C.inColumn(q.code, label("Unit"), q.cells)}</legend>
+          <legend className={LEGEND}>{C.manyUnits(q.code, q.cells)}</legend>
           {q.unitKeys.map((k) => (
             <Button
               key={k}
@@ -522,7 +522,11 @@ function ValueBox(
       {says === null ? null : (
         <p className="text-muted-foreground text-sm" data-slot="ly-do">
           {says ??
-            (doubt ? C.askedWhy(doubt, column.facts?.priceMedian) : C.unreadWhy(q.why, answered))}
+            (doubt
+              ? C.askedWhy(doubt, column.facts?.priceMedian)
+              : q.why === "status-needs"
+                ? C.rowNeedsWhy
+                : C.unreadWhy(q.why, answered))}
         </p>
       )}
       {buttons ? (
