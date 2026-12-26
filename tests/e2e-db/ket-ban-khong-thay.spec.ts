@@ -6,8 +6,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { label } from "../../src/modules/company-config";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
+  INVITE,
   LOOK,
   look,
+  lookUp,
+  NOT_FRIEND,
+  NUMBER_CHANGED,
   openContact,
   openContacts,
   openUnit,
@@ -15,6 +19,7 @@ import {
   part,
   peopleWorld,
   result,
+  SOON,
 } from "./ket-ban-san";
 import { until } from "./zalo-san";
 
@@ -174,6 +179,52 @@ test("the number is changed while Zalo still looks: the late answer about the ol
   await expect(page.locator("body"), "stale result shown").not.toContainText("[Tên] Zalo 39");
   await expect(lookButton(page)).toBeEnabled();
   await kept(page, "0900000040");
+});
+
+test("nobody was found, then the number is corrected to one that ends in the same three: the answer goes, the look comes back", async ({
+  page,
+}) => {
+  // Written by D, who is then in charge of the contact: only so may D correct its number.
+  await typing(page, "0900000041");
+  await part(page).getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(nameField(page)).toHaveCount(0);
+  await look(page);
+  await expect(result(page)).toContainText(NOT_FOUND, SOON);
+  const menu = part(page).getByRole("button", { name: /^Việc với/ });
+  await menu.click();
+  await page.getByRole("menuitem", { name: label("Edit"), exact: true }).click();
+  // The page holds the last three digits of a number and no more. This one is nobody's: no number begins with 00.
+  await part(page).locator("input[inputmode=tel]").fill("0000000041");
+  const read = page.waitForResponse((r) => /\/relations\/[^/]+$/.test(r.url()));
+  await part(page).getByRole("button", { name: "Lưu", exact: true }).click();
+  expect(await (await read).json()).toMatchObject({ relation: { known: "never" } });
+  await expect(part(page), "the old number's answer").not.toContainText(NOT_FOUND);
+  await menu.click();
+  await expect(page.getByRole("menuitem", { name: LOOK, exact: true })).toBeVisible();
+  expect(lookups(), "Zalo was asked without a press").toHaveLength(1);
+});
+
+test("somebody was found, then somebody else changes the number while another record is read: nobody of the old one is there to invite", async ({
+  page,
+}) => {
+  const who = await at.person(42);
+  const other = await at.person(44);
+  const row = (listing: string) => page.locator(`[data-record-open="${listing}"]`).first();
+  await signInWithCode(page, at.w.D.email);
+  await lookUp(page, who);
+  await panel(page).getByRole("button", { name: "Đóng", exact: true }).click();
+  await expect(panel(page)).toHaveCount(0);
+  // Opened again with nothing between, a record keeps the owners as it read them, the old number too.
+  await row(other.listing).click();
+  await expect(part(page)).toContainText(other.name);
+  await at.w.renumber(who.contact, "0900000043");
+  await row(who.listing).click();
+  await expect(part(page)).toContainText("043");
+  await expect(part(page), "the old number's person").not.toContainText(who.zalo);
+  await expect(part(page), "the old number's person").not.toContainText(NOT_FRIEND);
+  await expect(part(page)).toContainText(NUMBER_CHANGED);
+  await expect(part(page).getByRole("button", { name: INVITE, exact: true })).toHaveCount(0);
+  expect(lookups(), "Zalo was asked without a press").toHaveLength(1);
 });
 
 test("the brokerage looked up a hundred times today: a locked line at all four places, no button, no task", async ({

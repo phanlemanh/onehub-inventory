@@ -195,14 +195,22 @@ const CELLS: Cell[] = [
     "the number changed, nothing was ever said",
     view(
       { ...NEVER, known: "number-changed" },
-      { talk: { block: "number-changed", closed: "number-changed", find: { phones: 1 } } },
+      {
+        talk: {
+          block: "number-changed",
+          closed: "number-changed",
+          find: { phones: 1, version: 1 },
+        },
+      },
     ),
     ["Số của chủ nhà đã đổi."],
     [LOOK],
   ],
   [
     "the brokerage changed its number",
-    view(NEVER, { talk: { block: "old-account", closed: "old-account", find: { phones: 1 } } }),
+    view(NEVER, {
+      talk: { block: "old-account", closed: "old-account", find: { phones: 1, version: 1 } },
+    }),
     ["Cuộc này thuộc số Zalo trước của sàn. Gọi chủ nhà, hoặc tìm lại trên Zalo."],
     [LOOK],
   ],
@@ -591,7 +599,7 @@ describe("a conversation that is closed", () => {
     { ...NEVER, known: "number-changed" },
     {
       talk: {
-        ...{ block: "number-changed", closed: "number-changed", find: { phones: 1 } },
+        ...{ block: "number-changed", closed: "number-changed", find: { phones: 1, version: 1 } },
         entries: [{ id: "e1", seq: 1, kind: "in", body: "text", text: "Còn em nhé", wroteAt: NOW }],
       },
     },

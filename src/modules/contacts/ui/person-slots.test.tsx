@@ -50,10 +50,13 @@ beforeAll(() => {
 
 const label = (code: ConceptCode) => LABELS[code].pref;
 let calls: unknown[][];
+/** Who the places said they draw, in order. */
+let drawn: Parameters<PersonSlots["onDrawn"]>[];
 let slots: PersonSlots;
 beforeEach(() => {
   window.history.replaceState(null, "", "/contacts");
   calls = [];
+  drawn = [];
   slots = {
     column: {
       column: valueColumn({
@@ -83,7 +86,7 @@ beforeEach(() => {
     ),
     onSaved: (...a) => void calls.push(["saved", ...a, screen.queryByTestId("draft") !== null]),
     onList: (...a) => void calls.push(["list", ...a]),
-    onEdited: (...a) => void calls.push(["edited", ...a]),
+    onDrawn: (...a) => void drawn.push(a),
   };
 });
 afterEach(cleanup);
@@ -121,7 +124,7 @@ describe("the owner part", () => {
   });
   const door = (owners: OwnerRow[], add?: OwnerDoor["add"], mine = true) =>
     ({
-      list: async () => ({ mine, owners }),
+      list: async () => ({ mine, owners: [...owners] }),
       add:
         add ?? (async () => ({ kind: "saved", owner: owners[0], linkedExisting: true }) as const),
       edit: async () => ({ kind: "refused", why: "fault" }),
@@ -227,6 +230,16 @@ describe("the owner part", () => {
     expect(calls).toEqual([]);
   });
 
+  it("tells who is drawn: when first read, and again whenever they are read anew, never the number", async () => {
+    const lines = [owner(1)];
+    await show(door(lines));
+    const first = [{ id: "c1", version: 1, number: "012" }];
+    expect(drawn).toEqual([[first, false]]);
+    save();
+    await waitFor(() => expect(drawn).toHaveLength(2));
+    expect(JSON.stringify(drawn)).not.toMatch(/\d{4}/);
+  });
+
   it("nothing lent: the line itself is the row, and nothing stands under it", async () => {
     await show(door([owner(1)]), null);
     expect(lines()[0]!.className).toBe("flex min-h-11 items-center gap-2 md:min-h-9");
@@ -299,6 +312,15 @@ describe("the contacts", () => {
   const rowOf = (id: string) =>
     document.querySelector(`[data-record-open="${id}"]`)!.closest("tr, [role=row]")!;
   const record = () => document.querySelector('[data-slot="contact-record"]');
+
+  it("tells who is drawn, with what the page read of them together", () => {
+    show();
+    expect(drawn).toHaveLength(1);
+    const [rows, withPage] = drawn[0]!;
+    expect(withPage).toBe(true);
+    expect(rows.length).toBeGreaterThan(5);
+    expect(JSON.stringify(rows.map((r) => r.number))).not.toMatch(/\d{4}/);
+  });
 
   it("the column stands right after the number", () => {
     const row = show();

@@ -201,7 +201,7 @@ test.describe("mot-cho-cai-dat", () => {
         expect(rail, `${place} left the rail`).not.toContain(place);
       if (phone(page)) {
         const bar = page.locator('[data-slot="app-shell-bottom-bar"]');
-        await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng"]);
+        await expect(bar.locator("a[href]")).toHaveText(["Hôm nay", "Bảng hàng", "Hộp thư"]);
       }
       // On a computer the rail is icons with names as tooltips: the frame shows the settings entry's name.
       if (!phone(page)) {

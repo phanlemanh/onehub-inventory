@@ -31,14 +31,15 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 ### Ma trận trạng thái
 
 Đo trên thứ hàng ZL-4 thêm vào phần «Chủ nhà» của hồ sơ căn: khối «người Zalo» dưới số, ô lời chào và mục «…». Phần còn lại của màn,
-so với `main` ở `9796466ff`:
+so với `main` ở `121be6504`:
 
-- Không đổi một dòng: lưới Bảng hàng (`src/modules/listings/ui/inventory-grid.tsx`), hồ sơ căn (`src/modules/listings/ui/listing-record.tsx`)
-  và ngăn (`src/components/candidate/record-panel.tsx`).
+- Không đổi một dòng: lưới Bảng hàng (`src/modules/listings/ui/inventory-grid.tsx`) và hồ sơ căn
+  (`src/modules/listings/ui/listing-record.tsx`).
 - Có đổi: `src/modules/contacts/ui/owner-part.tsx` chừa chỗ cho khối dưới dòng số và dưới ô số; `src/components/candidate/row-actions.tsx`
-  nhận một việc bị khoá kèm lý do; `src/components/candidate/data-region.tsx` giữ chỗ cho dòng đang mở khi «Trước», «Sau». Bài trạng thái
-  cũ của ba tệp ấy (`src/modules/contacts/ui/owner-part.test.tsx`, `tests/grid.test.tsx`, `tests/behavior.test.tsx`) không đổi một dòng
-  và vẫn xanh.
+  nhận một việc bị khoá kèm lý do; `src/components/candidate/data-region.tsx` giữ chỗ cho dòng đang mở khi «Trước», «Sau»;
+  `src/components/candidate/record-panel.tsx` cho câu hỏi «Bỏ thay đổi?» giữ nút bỏ 600 ms, chỉ khi nơi hỏi bật (ở hàng này là ô lời
+  chào), hình không đổi. Bài trạng thái cũ (`src/modules/contacts/ui/owner-part.test.tsx`, `tests/grid.test.tsx`,
+  `tests/behavior.test.tsx`) không đổi một dòng và vẫn xanh.
 
 | Trạng thái | Kết quả | Căn cứ |
 | --- | --- | --- |

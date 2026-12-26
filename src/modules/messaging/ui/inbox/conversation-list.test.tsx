@@ -30,6 +30,7 @@ const owner = (id: string, more: Partial<InboxView["owners"][number]> = {}) => (
   name: `[Tên] ${id}`,
   units: ["S2 03.11"],
   phones: 1,
+  version: 1,
   found: false,
   ...more,
 });
@@ -67,7 +68,7 @@ beforeEach(() => {
 afterEach(cleanup);
 const onRetry = vi.fn();
 function Listed({ view, place = null }: { view: InboxView; place?: Place | null }) {
-  const lookups = useLookups(find, vi.fn());
+  const lookups = useLookups(find, vi.fn(), view.owners);
   return (
     <ConversationList
       inbox={view}
@@ -298,6 +299,73 @@ it("a search says it when everybody could not be read, beside whom it did find (
   rerender(<Listed view={inbox({ owners: own, everyOwner: "unread" })} />);
   expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
   expect(text(), "part of the answer passes for all of it").toContain(GRID_COPY.error.title);
+});
+
+describe("a colleague edits the numbers of an owner who was looked up", () => {
+  const OLD = "what an old number came to stands under a new one";
+  const notFound = lookupSentence("not-found")!;
+
+  it("the second number of somebody found already: the answer about the old one goes", async () => {
+    find.mockResolvedValue("not-found");
+    const two = (version: number) =>
+      inbox({ held: true, owners: [owner("Vân", { found: true, phones: 2, version })] });
+    const { rerender } = show(two(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(notFound);
+    rerender(<Listed view={two(1)} />);
+    expect(text(), "gone though nobody edited anything").toContain(notFound);
+    rerender(<Listed view={two(2)} />);
+    expect(text(), OLD).not.toContain(notFound);
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+  });
+
+  it("while they were in no list, the search being empty: found by name again, nothing is said of the old number", async () => {
+    find.mockResolvedValue("not-found");
+    const all = (version: number) =>
+      inbox({ conversations: [], owners: [owner("Vân", { version })], everyOwner: true });
+    const { rerender } = show(all(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    expect(text()).toContain(notFound);
+    search("");
+    rerender(<Listed view={inbox({ conversations: [], owners: [], everyOwner: false })} />);
+    rerender(<Listed view={all(2)} />);
+    search("vân");
+    expect(text(), OLD).not.toContain(notFound);
+  });
+
+  it("during the lookup: its answer is about a number that is no longer there", async () => {
+    let end = (_: Lookup) => {};
+    find.mockReturnValue(new Promise<Lookup>((done) => (end = done)));
+    const one = (version: number) =>
+      inbox({ conversations: [], owners: [owner("Vân", { version })] });
+    const { rerender } = show(one(1));
+    search("vân");
+    await press(INBOX_COPY.find);
+    rerender(<Listed view={one(2)} />);
+    expect(text(), "a lookup under way is not shown").toContain(INBOX_COPY.finding);
+    await act(async () => end("not-found"));
+    expect(text(), OLD).not.toContain(notFound);
+  });
+});
+
+// Nobody edited the owner, so the mark of their numbers stays: our server says that nobody was looked up on this account.
+it("the brokerage connects another account: what a lookup on the one before came to is not said of this one", async () => {
+  find.mockResolvedValue("not-found");
+  const nothing = { relation: "unknown", missed: false, talked: false } as const;
+  const on = (known: "never" | "not-found") =>
+    inbox({ conversations: [], owners: [owner("Vân", { relation: { known, ...nothing } })] });
+  const { rerender } = show(on("never"));
+  search("vân");
+  await press(INBOX_COPY.find);
+  rerender(<Listed view={on("not-found")} />);
+  expect(text(), "gone though the account is the same").toContain(lookupSentence("not-found")!);
+  rerender(<Listed view={on("never")} />);
+  expect(text(), "the answer of another account stands").not.toContain(
+    lookupSentence("not-found")!,
+  );
+  expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
 });
 
 describe("above the list", () => {

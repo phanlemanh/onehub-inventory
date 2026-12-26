@@ -487,6 +487,22 @@ describe("the people to choose from", () => {
     expect(lit(), "lit by a mouse that lies still").toBe("");
   });
 
+  it("the names are wheeled away, and the browser says only that the mouse is on another: that one is lit", async () => {
+    render(ui(TAKEN));
+    await openByKeys();
+    await mouseOver("[Tên] E", 4);
+    const under = () =>
+      act(async () => void fireEvent.mouseEnter(screen.getByRole("option", { name: "[Tên] F" })));
+    await under();
+    expect(lit(), "lit by names that moved by themselves").toBe("[Tên] E");
+    await act(async () => void fireEvent.wheel(screen.getByRole("option", { name: "[Tên] E" })));
+    await under();
+    expect(lit(), "the light stays on a name that is wheeled away").toBe("[Tên] F");
+    await key("ArrowUp");
+    await under();
+    expect(lit(), "the mouse took the light from the keys").toBe("[Tên] E");
+  });
+
   it("the wheel, then the arrow keys: Enter gives to whom the keys went, not to whoever lies under the mouse", async () => {
     render(ui(TAKEN));
     await openByKeys();
