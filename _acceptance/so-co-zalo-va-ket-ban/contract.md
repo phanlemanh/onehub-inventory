@@ -149,3 +149,51 @@ Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng 
 - Hàng 3i và DT-11 đang sửa vùng bảng, kiểu cột và «…» của dòng: hàng này đứng trên cả hai và không sửa kiểu cột chung.
 - AC-12 sửa vùng bảng dùng chung. Hồ sơ đã ký phải ghim lại sau khi gộp: 174 vì các tệp màn chắc chắn chạm, thêm 4 vì vùng bảng. Gom vào đúng một lượt ghim lúc hàng ở đầu lượt gộp, không ghim giữa chừng.
 - Không dựng trước khi ZL-2 gộp. Một migration mới, số do giám sát cấp (đang giữ 073); đổi số thì đổi `paths` của các phép đo cùng lúc.
+
+### Giới hạn đã biết của AC-2, khai trước vòng chấm một (26/12)
+
+Câu hứa «kết quả của số cũ không bao giờ hiện dưới số mới» giữ nguyên chữ và **chưa đạt trọn**. Sáu chỗ dưới đây đã biết; thẻ Cổng Bằng chứng trình từng chỗ cho chủ kho
+chọn. Ở mọi chỗ, máy chủ từ chối lời mời tới người của số cũ hay của tài khoản cũ.
+
+1. Nhóm «Số khác» của Hộp thư: chủ nhà có hai số, một số vừa đổi. Phải sửa máy chủ, đề nghị ZL-3.
+2. Cuộc đã có tin trong Hộp thư, số đổi thêm lần nữa sau khi đã tìm: máy chủ không gửi dấu hiệu nào khác cho màn. Đề nghị ZL-3.
+3. Số mới trùng ba số cuối với số cũ: người của số cũ còn trên màn trong lúc chờ máy chủ của sàn trả lời, rồi mất.
+4. Số đổi đúng lúc đang tìm, với chủ nhà mới về tay sau khi trang đã mở.
+5. Số đổi hai lần mà lần hỏi ở giữa máy chủ không trả lời.
+6. Sàn đổi tài khoản Zalo khi trang đang mở sẵn: điều đã biết bằng tài khoản cũ còn tới khi tải lại trang hay tìm lại.
+
+Ngoài câu hứa, có từ trước hàng này: đóng rồi mở lại đúng một căn thì trang không đọc lại chủ nhà, nên màn còn số cũ cùng người của số cũ. Đường «số đổi trước lần mở hồ sơ đầu tiên»
+và «số đã đổi» trong Hộp thư mới có bài với máy chủ giả.
+
+### Giới hạn đã biết của AC-5, khai trước vòng chấm hai (26/12)
+
+Câu hứa của AC-5 giữ nguyên chữ và **chưa đạt trọn** ở một chỗ. Chủ nhà có hai số, người Zalo đã biết ở số thứ hai; lời mời tới người ấy đã đi quá 30 ngày, hay chưa rõ đã đi chưa.
+Bấm «Tìm trên Zalo» thì sàn chỉ hỏi số thứ nhất. Số ấy không có ai mà lần tìm vẫn được tính là đã tìm lại người ở số thứ hai, nên «Kết bạn» mở lại dù Zalo chưa được hỏi lại về người
+ấy: chủ nhà có thể nhận hai lời mời.
+
+Vòng chấm một nêu ra; mới đọc mã, chưa dựng lại. Không gửi nhầm người, không sai quyền, không lộ hay mất dữ liệu. Chỗ sửa nằm ở `073_quan_he_zalo.sql`, và sửa thì chủ kho phải thử Zalo
+thật lại, nên hàng này không sửa; đề nghị một hàng sau, trước khi nối Zalo ở bản chạy thật. Thẻ Cổng Bằng chứng trình riêng một dòng cho chủ kho chọn.
+
+### Khác ảnh duyệt ở phạm vi, khai trước vòng chấm hai (26/12)
+
+Soát 109 khung của `rang/anh.pw.ts` cạnh ảnh duyệt cùng tên, khổ 360 và 1440, sáng và tối: mọi khung đúng trạng thái đã duyệt. Những điều dưới đây khác ảnh duyệt, đã biết, và thẻ Cổng Bằng
+chứng trình cho chủ kho; E10U không tính chúng là lỗi, và vẫn đỏ với mọi khác biệt không có ở đây.
+
+1. Menu «…» của chủ nhà ở Bảng hàng (`bh-menu-1`): ảnh duyệt xếp Hiện số, Tìm trên Zalo, Sửa, Gỡ khỏi căn; sản phẩm xếp «Sửa» trước «Tìm trên Zalo», như ở Liên hệ. Đủ bốn việc.
+2. Khổ 360, các nút «Tìm trên Zalo», «Kết bạn», «Thôi», «Gửi lời mời» của khối Zalo ở Bảng hàng và Liên hệ (`bh-`, `lh-`) trông thấp hơn ảnh duyệt, khoảng 28 đến 30 điểm thay vì 44; vùng chạm vẫn đủ 44 (E10 đo). Khoảng cách từ dòng chủ nhà tới khối Zalo lệch vài điểm (`bh-moi-1`, `bh-da-moi-1`, `ht-thay`).
+3. Khổ 360, «Tìm trên Zalo» dưới ô số đang gõ (`bh-co-1`, `bh-thieu-1`) sát mép trái; ảnh duyệt đặt thẳng cột với ô số. Khổ 1440 thì thẳng cột.
+4. «Đang tìm…» có thêm vòng quay ở đầu dòng (`bh-khong-1`).
+5. Hộp thư, sau khi mời (`ht-moi`): dưới dòng «Đã mời kết bạn» còn ô «Trả lời», «Ghi chú nội bộ»; trong ô
+   có dòng ổ khoá «Chưa gửi được lúc này.», nói về tin nhắn: chưa là bạn thì chưa nhắn được. Ở khổ 360 thông báo vừa hiện che gần hết ô ấy. Đầu cuộc có nút «Xong».
+6. Hộp thư, lúc soạn lời chào (`ht-soan`): có thêm nút «Thôi», và nút «Xong» ở đầu cuộc; câu «Gửi từ Zalo của sàn…» nằm dưới ô thay vì trong ô, số đếm chữ sang bên trái; ở 1440 dòng bên danh sách còn nút «Kết bạn», mở đúng lời chào ấy.
+7. Hộp thư, cuộc chưa có tin (`ht-soan`, `ht-moi`): câu «Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» ở đầu khung thay cho «Chưa có tin nào.» ở cuối khung.
+8. Hộp thư, lúc đang tìm, là mọi khung `ht-` (`ht-thay`, `ht-soan`, `ht-moi`): không có ba thẻ Đang mở, Chờ trả lời, Đã xong; dòng chủ nhà không có «số đuôi»; dòng đang chọn không tô nền; khung «Chọn một cuộc trò chuyện để đọc.» (`ht-thay` khổ 1440) nền
+   trắng (đen ở bản tối), có biểu tượng, chữ đậm hơn. Ở `ht-soan` và `ht-moi`, dòng dưới tên ở đầu cuộc là mã căn thay cho «Chủ bán · số đuôi», nhãn trạng thái của căn là chữ của bản chính, và cỡ nút mở căn, nút mở cột phải, dải
+   căn theo bản chính.
+9. Ảnh đại diện của người Zalo, ở mọi khung có thẻ người ấy, là vòng tròn có chữ: người thử không có ảnh Zalo.
+10. Do dữ liệu thử: tên, số, căn, ngày, tên sàn; mỗi căn một chủ nhà. Vài khung có hay không có thông báo vừa hiện (`bh-co-3`, `bh-moi-3`, `ht-moi`), và viền hay nền xám của ô, nút đang được chọn, đang trỏ.
+    Phần quanh khối Zalo theo bản chính hôm nay: cột trái của Liên hệ, mục Hộp thư và mục Tài khoản ở thanh dưới (360), biểu tượng Hộp thư, Liên hệ và vòng tròn chữ của tài khoản ở thanh trái (1440), tên sàn ở đầu trang Bảng hàng và Liên hệ, bảng Liên hệ vì có cột trái nên hẹp hơn và phải cuộn ngang, ô «Gõ mã căn…» ở đầu Hộp thư (360 là nút kính lúp), «Lịch sử» của căn, câu «Chưa có căn nào trên Bảng hàng.» ở cột trái Bảng hàng vì căn thử không gắn dự án (`bh-toan-` khổ 1440). Chỗ cuộn của trang trong khung có thể khác (`bh-toan-co-2`).
+11. Bảng Liên hệ chỉ có một liên hệ, chữ «Đã mời» (`lh-moi` khổ 1440): cột «Zalo» hẹp hơn nút lọc của nó, nút «Chọn» bị cắt mép phải và vẫn bấm được. Bảng dùng chung tính bề rộng cột theo chữ dài
+    nhất của mọi dòng, không theo bộ lọc; bảng có một liên hệ «Chưa kết bạn» thì nút hiện đủ (`lh-thay`, `lh-lai`, `lh-loc`). Chữ của cột đọc trọn. Khuyên sửa ở bảng dùng chung, hàng sau.
+
+Không chụp 22 ảnh của `anh/`: 16 ảnh khổ 414 và 1024, ngoài hai khổ của E10U; và `bh-tu-1`, `bh-trong-1`, `bh-co-can-1`, mỗi cảnh hai khổ, là ba lối chủ kho không chọn ở Cổng Phạm vi 24/12.

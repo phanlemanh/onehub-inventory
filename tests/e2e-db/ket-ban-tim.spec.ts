@@ -48,8 +48,12 @@ async function today(page: Page): Promise<string[]> {
 }
 const press = (where: Locator, name: string) =>
   where.getByRole("button", { name, exact: true }).click();
-const noWholeNumber = (page: Page) =>
-  expect(page.locator("body")).not.toContainText(/09000000\d\d/);
+/** A whole number of an owner, however the page writes it: the screens put spaces in it. */
+const WHOLE = /09000000\d\d/;
+const digitsOf = async (page: Page) =>
+  (await page.locator("body").innerText()).replace(/[ .\u00a0]/g, "");
+const noWholeNumber = async (page: Page) =>
+  expect(await digitsOf(page), "a whole number shown").not.toMatch(WHOLE);
 /** The words under the number, beside nothing else: name, picture, sentence, all within ten seconds. */
 async function foundUnder(page: Page, name: string) {
   await expect(result(page).locator("img"), "no picture").toHaveAttribute("src", PICTURE);
@@ -223,6 +227,13 @@ test("the three ways where the number is already written: one press, one lookup 
     { by: at.w.D.id, contact: contacts[2], now: true },
   ]);
   expect(await today(page), "a lookup moved a unit on Today").toEqual(before);
+
+  // The same two readings where the number is asked for: they do see one, so what they said above was not said blind.
+  await openContacts(page);
+  await page.getByText(second.name, { exact: true }).first().click();
+  await press(panel(page), "Hiện số");
+  await expect.poll(() => digitsOf(page), "a shown number is not read").toMatch(WHOLE);
+  expect(await reveals(), "a shown number leaves no mark").toBe("1");
 });
 
 /** The form of a new owner on a fresh unit of D, with this number, and the lookup pressed. */
