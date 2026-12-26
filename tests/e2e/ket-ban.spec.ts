@@ -78,12 +78,14 @@ async function answer(page: Page, doors: Doors = {}, inbox?: Said, zalo = ""): P
       return route.fallback();
     if (path === "/channel") return route.fulfill({ status: 404, json: { error: "not-found" } });
     const door = `${request.method()} ${path}`;
-    // An owner drawn for the first time is asked about once: our own server says what the page was read with.
+    // An owner the page has something to say of is asked about once as they are first drawn: our own server says the same.
     const owner = /^GET \/relations\/(.+)$/.exec(door)?.[1];
-    if (zalo && owner && !met.has(owner)) {
+    if (owner && !met.has(owner)) {
       met.add(owner);
-      const { offer, relations } = sampleZaloPeople(zalo, [owner])!;
-      return route.fulfill({ json: { offer, relation: relations![owner] } });
+      const read = sampleZaloPeople(zalo, [owner]);
+      const relation = read?.relations?.[owner];
+      if (relation && relation.known !== "never")
+        return route.fulfill({ json: { offer: read!.offer, relation } });
     }
     got.push({ door, body: request.method() === "GET" ? undefined : request.postDataJSON() });
     const said = doors[door] ?? doors[door.replace(/\/relations\/.*/, "/relations/*")] ?? 503;
