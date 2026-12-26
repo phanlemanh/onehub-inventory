@@ -256,9 +256,11 @@ describe("layer cell edit", () => {
       checkCellFields({ ...LAYER_CELL_FIELD, "pending-units": "PendingUnit.rawCode" }),
     ).toThrow("pending units are editable");
     checkFieldBody({ name: "View" });
-    for (const list of [LAYER.fields[0]!.options, []])
-      expect(() => checkFieldBody({ name: "View", options: list })).toThrow(
-        "rename sent a stale options list",
-      );
+    expect(() => checkFieldBody({ name: "View", options: LAYER.fields[0]!.options })).toThrow(
+      "rename sent a stale options list",
+    );
+    expect(() => checkFieldBody({ name: "View", options: [] })).toThrow(
+      "rename sent a stale options list",
+    );
   });
 });
