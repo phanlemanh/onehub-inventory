@@ -1108,8 +1108,8 @@ const BREAKS = [
     ["the old number's person"],
     [
       STORE,
-      "      if (old && old.version !== now.version) this.edited(now.id, old.number !== now.number);\n",
-      "      if (old && withPage && old.version !== now.version) this.edited(now.id, old.number !== now.number);\n",
+      "        if (!told) this.edited(now.id, renumbered);\n",
+      "        if (!told && withPage) this.edited(now.id, renumbered);\n",
     ],
     unit(`${P}/people.test.tsx`, "by somebody else"),
   ],
