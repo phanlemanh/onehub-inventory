@@ -16,7 +16,7 @@ import { newestTalks } from "@/modules/messaging/relation-store";
 
 import { dropWorld, type World } from "./bang-quyen-world";
 import { channel, inbox } from "./hop-thu-world";
-import { luat, rowsOf, type Facts } from "./khoa-chung";
+import { hour, luat, rowsOf, type Facts } from "./khoa-chung";
 
 vi.mock("server-only", () => ({}));
 
@@ -100,20 +100,24 @@ const OPENED = `
 
 /** `answers`: the conversations whose words answer a question that was put in this one. */
 type Said = { why: string | null; unsure: string | null; answers: string[] };
+/** Of the conversations that are open, by what opened them: how many there were, and those that carry the mark all the same. */
+const OPEN = `
+  select v.id, app.messaging_ground(v.id) as ground, app.messaging_not_surely_owner(v) as aside
+    from conversations v where v.id = any ($1)`;
+const grounds = new Map<string, number>();
+const markedOpen: string[] = [];
 /** A record that opens another conversation than it would if every lock were asked. */
 const opened: string[] = [];
 /** What the database says of every conversation of a state, by the name it has there. */
 async function said(s: Facts): Promise<Map<string, Said>> {
   const { rows, account, nameOf } = rowsOf(w, channelId, s);
   const db = w.db.owner;
-  const at = (hour: number | null) =>
-    hour === null ? null : new Date(Date.now() - 2 * 86_400_000 + hour * 60_000).toISOString();
   await db.query("begin");
   try {
     await db.query("set local session_replication_role = replica");
     await db.query(
       `update messaging_channels set state = 'connected', account = $2, first_connected_at = $3, account_changed_at = $4 where id = $1`,
-      [channelId, account, at(s.connectedAt), at(s.changedAt) ?? "infinity"],
+      [channelId, account, hour(s.connectedAt), hour(s.changedAt) ?? "infinity"],
     );
     for (const [name, some] of Object.entries(rows)) {
       if (some.length === 0) continue;
@@ -124,6 +128,13 @@ async function said(s: Facts): Promise<Map<string, Said>> {
       );
     }
     const { rows: got } = await db.query<Said & { id: string }>(ANSWERS, [w.A]);
+    const open = got.filter((one) => one.why === null).map((one) => one.id);
+    for (const { id, ground, aside } of (
+      await db.query<{ id: string; ground: string | null; aside: boolean }>(OPEN, [open])
+    ).rows) {
+      grounds.set(ground ?? "none", (grounds.get(ground ?? "none") ?? 0) + 1);
+      if (aside) markedOpen.push(`${nameOf("conv", id)}, opened by ${ground}`);
+    }
     // Whoever wrote last, and then the other way round.
     for (const order of ["", "the other way round: "]) {
       if (order)
@@ -182,48 +193,64 @@ function wrong(
   return undefined;
 }
 const cells = new Map<string, number>();
-const faults: string[] = [];
 /** States with a wrong person beside a certain owner. */
 let mistakes = 0;
+/** The states that were asked to the end, by their place in the list. */
+const asked: number[] = [];
+/** One long case was cut by its time on a busy machine. Neighbours in the list are alike, so a group takes every sixth state. */
+const GROUPS = [0, 1, 2, 3, 4, 5];
 
-it("every state is asked before and after each change", { timeout: 300_000 }, async () => {
-  for (const [name, s] of STATES) {
-    const before = await said(s);
-    for (const v of s.convs) {
-      const was = before.get(v.id)!;
-      // Whoever stands at no contact has words that answer no question; whoever wrote nothing has none.
-      if (v.contact === null || v.startedAt === null || MASKS.includes(was.why ?? "")) continue;
-      const here = luat.root(s, v.contact);
-      const doubt = was.why ?? "certain";
-      if (was.unsure !== was.why)
-        faults.push(`${name}: ${v.id}: unsure ${was.unsure}, locked ${was.why}`);
-      for (const [change, after] of changes(s, here)) {
-        const all = await said(after);
-        const now = all.get(v.id)!;
-        if (isMistake(v.id, now)) mistakes += 1;
-        const cell = `${doubt} × ${change}`;
-        cells.set(cell, (cells.get(cell) ?? 0) + 1);
-        const where = `${cell}: ${name}: ${v.id}: unsure ${now.unsure}, locked ${now.why}`;
-        if (!MASKS.includes(now.why ?? "")) faults.push(`the change hides nothing: ${where}`);
-        else {
-          const fault = wrong(s, v, was, now, all);
-          if (fault) faults.push(`${fault}: ${where}`);
+it.for(GROUPS)(
+  "every state is asked before and after each change, group %i",
+  { timeout: 120_000 },
+  async (group, { signal }) => {
+    const faults: string[] = [];
+    const openedBefore = opened.length;
+    for (const [place, [name, s]] of STATES.entries()) {
+      if (place % GROUPS.length !== group) continue;
+      // A group that is out of time stops, and writes nothing into the scene of the next one.
+      signal.throwIfAborted();
+      const before = await said(s);
+      for (const v of s.convs) {
+        const was = before.get(v.id)!;
+        // Whoever stands at no contact has words that answer no question; whoever wrote nothing has none.
+        if (v.contact === null || v.startedAt === null || MASKS.includes(was.why ?? "")) continue;
+        const here = luat.root(s, v.contact);
+        const doubt = was.why ?? "certain";
+        if (was.unsure !== was.why)
+          faults.push(`${name}: ${v.id}: unsure ${was.unsure}, locked ${was.why}`);
+        for (const [change, after] of changes(s, here)) {
+          const all = await said(after);
+          const now = all.get(v.id)!;
+          if (isMistake(v.id, now)) mistakes += 1;
+          const cell = `${doubt} × ${change}`;
+          cells.set(cell, (cells.get(cell) ?? 0) + 1);
+          const where = `${cell}: ${name}: ${v.id}: unsure ${now.unsure}, locked ${now.why}`;
+          if (!MASKS.includes(now.why ?? "")) faults.push(`the change hides nothing: ${where}`);
+          else {
+            const fault = wrong(s, v, was, now, all);
+            if (fault) faults.push(`${fault}: ${where}`);
+          }
         }
       }
+      asked.push(place);
     }
-  }
+    expect(faults.slice(0, 20)).toEqual([]);
+    expect(
+      opened.slice(openedBefore).slice(0, 20),
+      "a record opens another conversation than its rule says",
+    ).toEqual([]);
+  },
+);
+
+it("every state is asked once, whatever its group", () => {
   if (process.env.KE)
     process.stderr.write(
       [...cells].map(([c, n]) => `${n}\t${c}`).join("\n") +
-        "\n" +
-        faults.length +
-        "\n" +
-        faults.join("\n") +
-        `\n${mistakes} mistakes\n${opened.length} opened\n${[...new Set(opened)].join("\n")}\n`,
+        `\n${asked.length} of ${STATES.length} states\n${mistakes} mistakes\nopen: ${JSON.stringify([...grounds])}, of them set aside: ${markedOpen.length}\n`,
     );
-  expect(faults.slice(0, 20)).toEqual([]);
+  expect(asked.toSorted((a, b) => a - b)).toEqual([...STATES.keys()]);
   expect(mistakes, "no state has a wrong person beside a certain owner").toBeGreaterThan(0);
-  expect(opened.slice(0, 20), "a record opens another conversation than its rule says").toEqual([]);
 });
 
 it("no reason and no change is left out", () => {
@@ -231,4 +258,10 @@ it("no reason and no change is left out", () => {
     CHANGES.map((change) => `${why} × ${change}`),
   );
   expect(wanted.filter((cell) => !cells.has(cell))).toEqual([]);
+});
+
+// The lock would say "aside" of an open conversation as well. There is none: what opens one is what tells that this is the owner.
+it("whoever may be written to is never one whom nobody may invite, whatever opened the conversation", () => {
+  expect(markedOpen.slice(0, 20), "an open conversation that nobody may invite").toEqual([]);
+  expect([...grounds.keys()].sort()).toEqual(["call", "lookup", "stranger"]);
 });

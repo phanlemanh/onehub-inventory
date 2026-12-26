@@ -105,6 +105,18 @@ describe("nguoi bi gat ra", () => {
     ).toMatchObject({ kind: "replied", reply: { text: "Còn em nhé" } });
   });
 
+  it("the lock says both: not to be invited, and not the owner's words; of the owner it says neither", async () => {
+    const w = await make("hai_dau");
+    const { real, old } = await setAside(w);
+    const both = { aside: true, unsure: "other-confirmed" };
+    expect(await lock(w, "LA", old)).toMatchObject({ why: "other-confirmed", ...both });
+    expect(await lock(w, "LA", real)).toBeNull();
+    // The reason speaks of the account from now on; both marks still speak of the person.
+    await disconnect(w);
+    await connect(w, HASH_2);
+    expect(await lock(w, "LA", old)).toMatchObject({ why: "old-account", ...both });
+  });
+
   it("the drawer opens on the owner, though whoever was set aside wrote last", async () => {
     const w = await make("ngan");
     const { A, listing, real, old } = await setAside(w);
