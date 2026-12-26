@@ -865,6 +865,53 @@ describe("one conversation, then another", () => {
     expect(sent()).toHaveLength(1);
   });
 
+  it("«Gửi lại» moved by the line of who else is here: a press on its way there sends nothing", async () => {
+    // jsdom lays nothing out: the test says when the list got another height, as the browser does.
+    const watched = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        private readonly mine = new Set<Element>();
+        constructor(private readonly tell: (sizes: unknown[], self: unknown) => void) {}
+        observe(el: Element) {
+          this.mine.add(el);
+          watched.set(el, () => this.tell([{ target: el }], this));
+        }
+        unobserve(el: Element) {
+          this.mine.delete(el);
+          watched.delete(el);
+        }
+        disconnect() {
+          for (const el of this.mine) this.unobserve(el);
+        }
+      },
+    );
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words });
+    answers["GET /inbox/a"] = talk("a", { entries: [lost(1, "Tin một"), lost(2, "Tin hai")] });
+    await open("/inbox/a");
+    const messages = document.querySelector("[data-slot=message-scroller-viewport]")!;
+    const lower = () => screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+    const finger = async () => {
+      fireEvent.pointerDown(lower());
+      fireEvent.click(lower(), { detail: 1 });
+      await pass();
+    };
+    const sent = () => asked("POST", "/conversations/t-a/messages");
+    await pass(1_000);
+    answers["POST /conversations/t-a/here"] = { others: ["[Tên] LB"] };
+    // Told every ten seconds: the answer came a moment ago.
+    await pass(9_100);
+    expect(text(), "the scene: nobody else is here").toContain("cũng đang mở");
+    const around = [...watched].filter(([el]) => el !== messages && el.contains(messages));
+    act(() => around.forEach(([, tell]) => tell()));
+    await finger();
+    expect(sent(), "sent again by a press on its way to another message").toEqual([]);
+    await pass(OWN_PRESS_MS + FRAME_MS);
+    await finger();
+    expect(sent()).toHaveLength(1);
+  });
+
   // SP-3: what becomes of one message moves the button of the next under the finger; each goes by a press of its own.
   describe("two messages that did not go", () => {
     const failed = (seq: number) => went(seq, "not-sent", { why: "refused", text: `tin ${seq}` });

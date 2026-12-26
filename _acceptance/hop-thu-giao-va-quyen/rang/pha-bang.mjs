@@ -1165,6 +1165,13 @@ export const BREAKS = [
     check: [`${UI}/inbox-screen.test.tsx`, "moved by a message that comes in"],
   },
   {
+    of: "E11",
+    name: "a line under the list moves «Gửi lại» and starts no time",
+    want: "sent again by a press on its way to another message",
+    edits: [[`${UI}/conversation-pane.tsx`, "new ResizeObserver(() => shown())", "new ResizeObserver(() => {})"]],
+    check: [`${UI}/inbox-screen.test.tsx`, "moved by the line of who else is here"],
+  },
+  {
     of: "E13",
     name: "the card of the call goes when a colleague opens the lock",
     want: "gone without a word",

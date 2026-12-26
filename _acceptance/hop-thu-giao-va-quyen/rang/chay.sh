@@ -3,7 +3,22 @@
 # the red side: pha.mjs changes the product in a copy of the tree and asks for the pinned message.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-export DB_LANE="${DB_LANE:-zl3}" DB_PORT="${DB_PORT:-5598}"
+# A grading round starts the measures side by side, and two runs of one test file drop each other's scratch database: so
+# there are four Postgres, and the measures of one of them wait for each other. The kernel holds the lock on descriptor 9
+# while this script or a child of it lives. A database given in the environment is one for all: then they all wait.
+postgres_of() {
+  case "$1" in
+    E13 | E10 | E9) echo "zl3b 5721" ;;
+    E6 | E3 | E1) echo "zl3c 5722" ;;
+    E5 | E11 | E4) echo "zl3d 5723" ;;
+    *) echo "zl3 5598" ;; # E2, E7 and E8: alone, one after the other
+  esac
+}
+read -r lane port <<<"$(postgres_of "${1:-}")"
+export DB_LANE="${DB_LANE:-$lane}" DB_PORT="${DB_PORT:-$port}"
+mkdir -p .acceptance-runs/hop-thu-giao-va-quyen
+exec 9>".acceptance-runs/hop-thu-giao-va-quyen/csdl-$DB_PORT.lock"
+python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
 # How far the walk of the lock goes is written in duyet.mjs, not taken from whoever grades.
 unset DEPTH LOTS SEED
 R=_acceptance/hop-thu-giao-va-quyen/rang

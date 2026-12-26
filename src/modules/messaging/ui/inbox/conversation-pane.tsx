@@ -221,6 +221,15 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
       "\n",
     ),
   );
+  // So it does as a line comes or goes under the list («… cũng đang mở cuộc trò chuyện này»): the list is lower, and moves up.
+  const box = useRef<HTMLDivElement>(null);
+  const { shown } = own;
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(() => shown());
+    sizes.observe(box.current);
+    return () => sizes.disconnect();
+  }, [shown]);
   const resend = async (entry: EntryView, text: string) => {
     own.shown();
     const end = await actions.resend(entry.id, text);
@@ -237,7 +246,7 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
-    <div className="min-h-0 flex-1 bg-muted">
+    <div ref={box} className="min-h-0 flex-1 bg-muted">
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">

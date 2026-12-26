@@ -106,7 +106,8 @@ case "${1:-}" in
   # No database named, as in `make e2e`: with the address of a .env.local the sample company would open the sign-in.
   E10) chay E10 && DATABASE_URL= npx playwright test "$SAMPLE" && python3 tools/proof_gate/check.py --root . && make ontology && pha E10 ;;
   E12) chay E12 && DATABASE_URL= npx playwright test "$WALK" --project=1440 && pha E12 ;;
-  E11) chay E11 && node "$R/doc-thu-that.mjs" ;;
+  # The owner's trial, then the same steps with the fake Zalo on this very tree: what shows them may have changed since.
+  E11) chay E11 && node "$R/doc-thu-that.mjs" && node "$R/thu-that.mjs" dien-lai ;;
   danh-sach) danh_sach ;;
   # The frames E10U judges.
   anh) KET_BAN_ANH="$PWD/.acceptance-runs/so-co-zalo-va-ket-ban/e10u" ZALO_RANG=anh.pw.ts \
