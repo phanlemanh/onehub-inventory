@@ -81,6 +81,11 @@ Kê tay: ở đâu × viết thế nào × là gì × cột quanh nó.
 - Cột quanh nó: toàn giá, lẫn một số máy, một số lặp, một hai dòng → AC-4, AC-5.
 - Cái giá của việc che thêm → AC-7, AC-8.
 
+## Vai × Màn
+
+Không áp: hàng này chỉ đổi thứ máy chủ gửi cho Claude khi hỏi nghĩa của cột, không dựng hay đổi màn nào và không đổi ai vào
+màn nào. Người nạp tệp thấy cùng các bước như hôm nay, ở mọi vai.
+
 ## Còn hở
 
 1. Cột có từ ba số máy viết liền khác nhau, số nào cũng tận cùng bằng 000, và không có số máy nào khác; hoặc một số như thế lẫn trong cột giá tròn nghìn: vẫn đi nguyên. Ở Hỏi-1.
@@ -90,7 +95,9 @@ Kê tay: ở đâu × viết thế nào × là gì × cột quanh nó.
 5. Chữ khác O, I thay chữ số («3B25S012»), số viết bằng chữ, và một số máy tách ra hai ô hay tách bằng đơn vị («3825k 0012k»).
 
 Che thêm mà có ích cho Claude: khoảng số không đơn vị («1500-2000», cùng hình với «3825-0012»), mã căn không có chữ cái đầu («1.12.0905»)
-hay có nhóm ba chữ số («S101-1205»), và tên cột có số đứng ngay trước tháng («Giá T1 10/2026»). Tệp mẫu không có ô hay tên cột nào như vậy: 0 trên 1.307 tên cột đổi.
+hay có nhóm ba chữ số («S101-1205»), và tên cột có số đứng ngay trước tháng («Giá T1 10/2026»). Một cột giá tròn nghìn
+có lẫn một ô ghi chú kiểu «Đợt II 10/2026» thì không gửi giá nào làm ví dụ, vì chữ số La Mã được đếm là số 1; một ô giá lẻ như
+«22000000.5» cũng vậy. Tệp mẫu không có ô hay tên cột nào như vậy: 0 trên 1.307 tên cột đổi.
 
 ## Out of scope
 
