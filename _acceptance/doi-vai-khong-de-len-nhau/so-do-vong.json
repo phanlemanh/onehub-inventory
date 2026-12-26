@@ -1,12 +1,17 @@
 {
   "schema": 1,
   "slug": "doi-vai-khong-de-len-nhau",
-  "ghi_luc": "2026-12-25T22:59:35Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-26T04:41:16Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
       "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PENDING-JUDGMENT",
       "tang": []
     }
   ],
@@ -27,18 +32,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      3,
-      3
+      708,
+      361
     ],
     "thuoc": [
-      6,
-      6
+      62,
+      15
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 1.13,
-    "gio_cho": 7.98,
-    "phan_tram_tuan": 5.58
+    "gio_may": 3.93,
+    "gio_cho": 10.87,
+    "phan_tram_tuan": 6.21
   }
 }
