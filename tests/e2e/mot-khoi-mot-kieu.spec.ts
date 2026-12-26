@@ -569,34 +569,77 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
     const call = slot(page, "record-call-open");
     const started = page.locator('[data-call-choice="keep"]');
-    /** The record with its «…» open, and one press at `spot` beside the menu, which closes it. */
-    const closeMenuAt = async (under: Locator) => {
+    /**
+     * The record with its «…» open, and one press beside the menu, on no control: a control there would take that press too (the
+     * library closes the menu as the press goes down, and the rest of it lands on what stands there). `near`: right above
+     * the call button, close enough to be the same place; otherwise anywhere in the record well away from it.
+     */
+    const closeMenu = async (near: boolean) => {
       await openRecord(page, ON_OFFER);
-      const spot = await middle(under);
       await slot(page, "record-more").getByRole("button").click();
       const menu = page.getByRole("menu");
       await expect(menu).toBeVisible();
       await dungYen(page);
-      const inMenu = await page.evaluate(
-        ([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[role="menu"]'),
-        [spot.x, spot.y],
-      );
-      expect(inMenu, "the press would land in the menu").toBe(false);
-      await page.mouse.click(spot.x, spot.y);
-      return spot;
+      const spot = await page.evaluate((near) => {
+        const at = (el: Element | null) => el!.getBoundingClientRect();
+        const [panel, button, menu] = [
+          at(document.querySelector('[data-slot="record-panel"]')),
+          at(document.querySelector('[data-slot="record-call-open"]')),
+          at(document.querySelector('[role="menu"]')),
+        ];
+        const layer = document.querySelector<HTMLElement>(
+          "[role=presentation][data-base-ui-inert]",
+        );
+        /** What stands at a place under the layer the library lays beneath an open menu. */
+        const under = (x: number, y: number) =>
+          document.elementsFromPoint(x, y).find((el) => el !== layer && !el.contains(layer));
+        const away = (r: DOMRect, x: number, y: number) =>
+          Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom);
+        const blank = (x: number, y: number) => {
+          const el = under(x, y);
+          return (
+            away(menu, x, y) > 4 &&
+            !!el?.closest('[data-slot="record-panel"]') &&
+            !el.closest('a, button, input, textarea, [role="button"], [role="tab"], [tabindex="0"]')
+          );
+        };
+        const middle = button.left + button.width / 2;
+        if (near) {
+          const spot = { x: middle, y: button.top - 6 };
+          return blank(spot.x, spot.y) ? spot : null;
+        }
+        for (let y = panel.bottom - 8; y > panel.top + 8; y -= 8)
+          for (let x = panel.left + 8; x < panel.right - 8; x += 8)
+            if (away(button, x, y) > 60 && blank(x, y)) return { x, y };
+        return null;
+      }, near);
+      expect(spot, "no empty place beside the menu").not.toBeNull();
+      await page.mouse.click(spot!.x, spot!.y);
+      const pressed = Date.now();
+      const left = await page.evaluate(() => ({
+        menu: !!document.querySelector('[role="menu"]:not([data-closed])'),
+        record: !!document.querySelector('[data-slot="record-panel"]'),
+      }));
+      expect(left, "the press did not close the menu alone").toEqual({ menu: false, record: true });
+      return { spot: spot!, pressed };
+    };
+    const next = async (at: Spot, pressed: number) => {
+      await page.waitForTimeout(90);
+      await page.mouse.click(at.x, at.y);
+      const took = Date.now() - pressed;
+      // Slower than the pause, any press counts, and this one shows nothing: the log says so.
+      if (took >= OWN_PRESS_MS)
+        console.log(`beside a menu, ${info.project.name}: ${took} ms apart`);
     };
 
-    const elsewhere = await closeMenuAt(slot(page, "record-panel-close"));
-    const { x, y } = await middle(call);
-    expect(Math.max(Math.abs(x - elsewhere.x), Math.abs(y - elsewhere.y))).toBeGreaterThan(24);
-    await page.waitForTimeout(90);
-    await page.mouse.click(x, y);
+    const far = await closeMenu(false);
+    await next(await middle(call), far.pressed);
     await expect(started, "a press at once at another place is lost").toBeVisible();
 
-    const same = await closeMenuAt(call);
-    await page.waitForTimeout(90);
+    const same = await closeMenu(true);
+    const inside = { x: same.spot.x, y: same.spot.y + 12 };
     // The button was in sight all along: the first press only closed the menu, the second is meant for it.
-    await page.mouse.click(same.x, same.y);
+    await next(inside, same.pressed);
     await expect(started, "a press on a button in sight is lost").toBeVisible();
   });
 
