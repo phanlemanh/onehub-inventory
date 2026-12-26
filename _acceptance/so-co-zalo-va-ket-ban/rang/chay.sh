@@ -15,7 +15,7 @@ tep() {
   case "$1" in
     E1) echo "$C/owner-part.test.tsx $C/person-slots.test.tsx $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/people.test.tsx||tim lan-luot" ;;
     E2) echo "services/zalo/test/zalo-adapter.test.ts services/zalo/test/task-table.test.ts services/zalo/test/service-loop.test.ts $M/people-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx src/components/candidate/row-actions.test.tsx||khong-thay" ;;
-    E3) echo "$M/greeting.test.ts $M/people-http.test.ts $M/inbox-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox src/components/candidate/own-press.test.tsx src/components/candidate/second-press.test.tsx|ket-ban-hop-thu ket-ban-api|mot-lan-bam tim cham hop-thu" ;;
+    E3) echo "$M/greeting.test.ts $M/people-http.test.ts $M/inbox-http.test.ts $M/ui/person/use-people.test.tsx $M/ui/person/person.test.tsx $M/ui/person/people.test.tsx $M/ui/inbox src/components/candidate/own-press.test.tsx src/components/candidate/second-press.test.tsx tests/gui-ra-ngoai-co-dau.test.ts|ket-ban-hop-thu ket-ban-api|mot-lan-bam tim cham hop-thu" ;;
     E4) echo "|ket-ban ket-ban-api|da-moi hop-thu cung-luc" ;;
     E5) echo "$M/relation.test.ts $M/relation-store.test.ts $M/ui/person/person.test.tsx services/zalo/test/task-table.test.ts|ket-ban-api ket-ban-chuyen-cuoc ket-ban-hop-thu hop-thu hop-thu-viec hop-thu-api|ket-cuc cham hop-thu" ;;
     E6) echo "|ket-ban-api|chua-noi" ;;

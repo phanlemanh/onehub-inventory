@@ -58,11 +58,11 @@ export function WriteBox({
   const [saving, setSaving] = useState(false);
   /** The words that are here were left here, as the box opened or by a press that did not go: they are read before they go. */
   const [left, setLeft] = useState(true);
-  const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null);
   const busy = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const note = pane === "note";
   const locked = blocked && !note;
+  const own = useOwnPress(!saving && left && draft.trim() !== "" ? pane : null, !locked);
 
   const press = async () => {
     if (busy.current || locked) return;
