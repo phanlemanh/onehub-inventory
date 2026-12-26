@@ -98,6 +98,7 @@ export function FormDialog({
   focusCancel = false,
   askBeforeDiscard = true,
   irreversible,
+  closeLabel = FRAME_COPY.confirm.cancel,
   children,
 }: {
   /**
@@ -144,6 +145,8 @@ export function FormDialog({
    * pause begins again when the key changes (row NQ-B). Absent, the button takes every press.
    */
   irreversible?: string | undefined;
+  /** The words of the button that closes it, where the work is done and «Thôi» would say it was not (a paste's result). */
+  closeLabel?: string;
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -285,7 +288,7 @@ export function FormDialog({
           ) : null}
           <DialogFooter>
             <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
-              {FRAME_COPY.confirm.cancel}
+              {closeLabel}
             </DialogClose>
             {refused ? null : (
               <Button {...unread} ref={submitRef} type="submit" disabled={busy}>

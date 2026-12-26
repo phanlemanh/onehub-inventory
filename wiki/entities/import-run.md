@@ -155,6 +155,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   (`src/modules/imports/cell-value.ts`). Thêm một từ vào bảng thì xem trước nó có nằm trong danh sách để ngoài không.
 - Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
   sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
+- Dòng Xem trước đã hứa mà lúc ghi không thành tin thì được nêu tên ở màn kết và ở hộp dán: số dòng, mã, lý do (hàng
+  `man-ket-neu-dong-bi-bo`, `src/modules/imports/left-out.ts`). Máy lấy các dòng đã hứa trừ đi các dòng đã có tin, nên
+  không dòng nào vắng; không đọc ra lý do thì nói thế. Lý do không kể tin đang giữ căn là của ai. Đọc danh sách hỏng thì
+  lô vẫn đứng, và màn nói chưa đọc được đủ.
 
 ## Where in the code
 
@@ -199,3 +203,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   đề, nhân 1.000 dưới «nghìn đồng», hoặc hỏi; Xem trước hiện giá đã đọc và dòng tổng của ô đã nhân.
 - 2026-12-24 — Hàng NT-J (`_acceptance/nap-tep-ai-gia-tri/`): bảng từ chung cho nội thất, loại hình và hướng, cùng danh sách
   từ để ngoài bảng.
+- 2026-12-25 — Hàng `man-ket-neu-dong-bi-bo` (`_acceptance/man-ket-neu-dong-bi-bo/`): màn kết và hộp dán nêu từng dòng đã
+  hứa mà chưa thêm được; trước đó người nạp chỉ thấy con số «Đã thêm» nhỏ hơn số đã hứa.
