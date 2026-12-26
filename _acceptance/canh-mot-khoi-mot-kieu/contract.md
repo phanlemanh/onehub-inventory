@@ -209,6 +209,9 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   Đó là nghĩa của nút từ hàng 13a; hàng này không đổi.
 - Hộp hỏi «Bỏ thay đổi?» chưa chặn cú thứ hai của lần bấm đúp. Cách chặn chung do hàng NQ-C làm; ghép xong thì nối vào, xem
   `o-go-dang-luu.md`.
+- Trình nạp tệp chưa được bảng quét của hàng này kết luận: lỗi cùng dáng ở đó thuộc một hàng khác.
+- Ở Tuỳ chỉnh sàn, Thành viên, Bàn giao và Nối dự án: lưu xong mà lần đọc lại danh sách mất mạng thì màn đổi sang câu báo lỗi, và hộp mở từ một
+  dòng trong lúc đó đóng theo.
 - Khối Zalo của chủ nhà: đóng hồ sơ lúc đang lưu rồi mở lại thì bài chỉ đo tới chỗ khối được vẽ lại; việc khối tự hỏi máy chủ do bài của
   hàng Mời kết bạn Zalo giữ.
 
@@ -244,6 +247,18 @@ Ba chỗ nữa nhận thêm sau lượt soát ngày 26/12, cùng dáng với cá
   thì chữ cũ của mình hiện lại, và lần lưu sau xoá lựa chọn của người kia. Nay bản mới ở lại.
 - Sửa liên hệ: đổi tên ở ô, sửa hồ sơ rồi bấm «Lưu», «Thôi», mở lại và gõ ngay thì chữ vừa gõ mất khi tới lượt lần lưu trước. Nay chữ ở lại.
 - Bảng hàng: dán lại giá trị cũ khi giá trị mới còn đang lưu thì máy nói «không đổi» và bỏ qua. Nay khung xem trước hiện đó là một thay đổi.
+
+Lượt soát thứ ba, chiều sâu hơn: việc khối cha làm khi hộp con báo đã xong. Lần quét trước không thấy lớp này; bảng đủ ở `o-go-dang-luu.md`.
+
+| Trước đây | Nay | Giữ bởi |
+| --- | --- | --- |
+| Lưu góc nhìn mới, đóng hộp rồi mở một căn và gõ: lưu xong thì trang chuyển đi, chữ mất | trang ở lại, có lời báo đã lưu | `page` |
+| Đang gõ hồ sơ căn mà lưu góc nhìn mới, hay xoá góc nhìn đang mở: trang chuyển đi, chữ mất, không được hỏi | hỏi «Bỏ thay đổi?» trước khi chuyển | `page` |
+| Hôm nay: lưu một cuộc gọi, đóng phiếu, lưu cuộc khác: căn đã gọi xong hiện lại, con trỏ nhảy chỗ | danh sách giữ đúng việc đã làm; con trỏ ở nguyên chỗ | `today` |
+| Gộp liên hệ, đóng hộp rồi mở hộp gộp khác: hộp sau bị đóng; gộp hỏng thì không ai báo | hộp sau ở lại; hỏng thì báo kèm tên liên hệ | `contacts` |
+| Trường riêng: đã lưu một tên, người khác đổi lại, mình gõ lại đúng tên cũ sau một lần hỏng: màn báo «đã lưu» mà không gửi | được gửi đi | `saving` |
+| Gán dự án cho căn chờ: dấu tích đặt thêm lúc đang gửi mất theo | chỉ bỏ dấu của căn đã gửi | `saving` |
+| «Hoàn tác bàn giao», khoá, gỡ hay đổi vai thành viên, đổi người giữ căn: rời hộp mà hỏng thì không ai báo; ba hộp sau còn đóng luôn hộp mở sau | báo kèm tên; hộp mở sau ở lại | `saving` |
 
 ## Còn mất chữ, đã có lối đi
 

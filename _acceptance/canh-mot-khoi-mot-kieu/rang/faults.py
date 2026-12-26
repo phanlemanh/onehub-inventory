@@ -26,6 +26,11 @@ MODE = M + "listings/ui/record-parts/call-mode.tsx"
 UNIT = M + "listings/ui/unit-attributes-edit.tsx"
 CELL = M + "listings/ui/listing-cell-edit.tsx"
 LAYER = M + "company-config/ui/layer-dialogs.tsx"
+VIEWS = M + "listings/ui/save-view-buttons.tsx"
+VIEW_MENU = M + "listings/ui/saved-view-menu.tsx"
+TODAY = M + "workspace/ui/today-screen.tsx"
+ASSIGN = M + "company-config/ui/assign-project.tsx"
+KEEPER = M + "listings/ui/record-parts/keeper-change.tsx"
 
 # name (the row of the owner's table first), file, old text, new text, test file, cases (-t), a piece of the red sentence
 FAULTS = [
@@ -100,6 +105,37 @@ FAULTS = [
      "if (still() || (true as boolean)) {\n          setDraft", T + "contacts.test.tsx", "left while it waits", "typing lost"),
     ("- a paste is weighed against what is being replaced", CELLS, "return onWay ? { ...c, row: drawn(c.row, onWay) } : c;",
      "return onWay ? c : c;", T + "undo.test.tsx", "words pasted", "the pasted value is counted as no change"),
+    # What a box was handed and calls after its wait: the parent acts on the screen as it is by then.
+    ("- a view saved from a box left meanwhile takes the page along", VIEWS, "if (still) leaveOpenRecord", "if (still || (true as boolean)) leaveOpenRecord",
+     T + "page.test.tsx", "a new view", ""),
+    ("- a view saved beside a unit that is typed in leaves it unasked", VIEWS, "leaveOpenRecord(() => router.push(savedViewHref(saved.id)))",
+     "router.push(savedViewHref(saved.id))", T + "page.test.tsx", "saved beside a unit", "the words with it"),
+    ("- the open view removed beside a unit that is typed in leaves it unasked", VIEW_MENU, "leaveOpenRecord(() => router.push(\"/inventory\"))",
+     "router.push(\"/inventory\")", T + "page.test.tsx", "the open view removed", "the words with it"),
+    ("- Today puts back the list of the press", TODAY, "setQueue((q) => q && after(q));", "setQueue(queue && after(queue));",
+     T + "today.test.tsx", "left", ""),
+    ("- Today moves the cursor for a sheet left meanwhile", TODAY, "if (!still || queueNow.current === null) return;",
+     "if (queueNow.current === null) return;", T + "today.test.tsx", "left", ""),
+    ("- a merge that failed says nothing once its box was left", CONTACTS, 'if (result.why !== "erased")', 'if (result.why === "erased")',
+     T + "contacts.test.tsx", "two contacts merged", ""),
+    ("- a merge answered late closes the box opened since", CONTACTS, "if (still) setMerging(null);", "void still;\n            setMerging(null);",
+     T + "contacts.test.tsx", "two contacts merged", ""),
+    ("- a name saved once is taken for kept for ever", LAYER, "return last && last.answer !== past ?", "void past;\n      return last ?",
+     T + "saving.test.tsx", "a name saved once", ""),
+    ("- giving a project clears the ticks put on meanwhile", ASSIGN, "setOrder((o) => o.filter((id) => !sent.includes(id)));",
+     "void sent;\n              setOrder([]);", T + "saving.test.tsx", "ticked units left", ""),
+    ("- «Hoàn tác bàn giao» that failed says nothing once its box was left", HANDOVER,
+     "        notifyResult({ message: `${row.name}: ${why === COPY.failed ? COPY.failedLater : why}` });", "        void COPY.failedLater;",
+     T + "saving.test.tsx", "a handover taken back", ""),
+    ("- a member's box left meanwhile says nothing of what failed", MEMBERS,
+     "  notifyResult({ message: `${name}: ${why === COPY.failed ? COPY.failedLater : why}` });", "  void [name, why];",
+     T + "saving.test.tsx", "a member's dialog left", ""),
+    ("- roles answered late close the box opened since", MEMBERS, "        if (still()) {\n          setOpen(false);\n          setErrors({});\n        }",
+     "        setOpen(false);\n        setErrors({});", T + "saving.test.tsx", "a member's dialog left", "closed the box opened since"),
+    ("- a keeper changed late closes the box of another unit", KEEPER, "if (still()) onClose();", "onClose();", T + "saving.test.tsx",
+     "the keeper of a unit", ""),
+    ("- a keeper not changed says nothing once its box was left", KEEPER, "if (!still()) {", "if (!still() && (false as boolean)) {",
+     T + "saving.test.tsx", "the keeper of a unit", ""),
 ]
 
 

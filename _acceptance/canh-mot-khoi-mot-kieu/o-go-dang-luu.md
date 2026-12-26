@@ -222,7 +222,7 @@ bằng giá trị của lúc bấm. Lệnh quét in mọi chỗ đặt trạng t
 
 `git diff --name-only $(git merge-base HEAD origin/main) HEAD -- src | grep -vE "test|messaging" | xargs node _acceptance/canh-mot-khoi-mot-kieu/rang/late-writes.mjs`
 
-**177 chỗ trong 27 tệp.** Phần lớn chỉ bật tắt cờ bận, đặt câu báo, đóng đúng hộp đã gửi hay nạp danh sách. Các chỗ chở chữ người dùng gõ
+**171 chỗ trong 29 tệp** của các tệp nhánh này đổi, trừ Hộp thư (hàng khác đọc). Lệnh này chỉ thấy chỗ màn đặt trạng thái của chính nó; việc khối cha làm khi được gọi thì ở mục kế. Phần lớn chỉ bật tắt cờ bận, đặt câu báo, đóng đúng hộp đã gửi hay nạp danh sách. Các chỗ chở chữ người dùng gõ
 hoặc mốc để so nằm ở bảng này:
 
 | Nơi | Đặt lại gì | Lúc chờ, người dùng đổi được không | Kết quả |
@@ -240,6 +240,45 @@ hoặc mốc để so nằm ở bảng này:
 
 Dán ở Bảng hàng mắc dáng của mục «Mở lại lúc đang lưu»: phần xem trước so với giá trị đang bị thay. Nay nó đọc cùng bản mà ô mở ra đọc,
 cho mọi cột; ca ở `undo` đo giá chào và diện tích.
+
+### Khối cha làm gì khi hộp con báo đã xong
+
+Thêm ngày 26/12/2026. Máy thứ hai chỉ ra lệnh quét ở trên không thấy lớp này: hộp con chờ máy chủ, rồi gọi một hàm khối cha đưa xuống
+(`onDone`, `onSaved`, `done`, `close`, `refresh`…); việc đặt trạng thái hay chuyển trang nằm ở khối cha, nơi không có lần chờ nào.
+
+`node _acceptance/canh-mot-khoi-mot-kieu/rang/late-writes.mjs --handed`
+
+**120 lời gọi trong 33 tệp**, trên mọi tệp giao diện của kho, trừ Hộp thư và khối Zalo (hàng khác đọc), các tệp không vẽ màn, và
+component có sẵn của thư viện. Lệnh lấy mọi hàm nhận qua tham số, mọi tên `on…`, và các tên `done`, `close`, `refresh`, `reload`,
+`changed`, `say`… Đã đọc đủ; bảng gộp theo nơi. Cột «Nhớ lần lưu cuối»: nơi ấy có so với lần lưu gần nhất không, và so bằng gì.
+
+| Nơi | Số lời gọi | Khối cha làm gì | Rời hộp rồi làm việc khác thì sao | Nhớ lần lưu cuối | Kết quả |
+| --- | --- | --- | --- | --- | --- |
+| Góc nhìn: lưu mới, đổi tên | 4 | đóng hộp, chuyển trang sang góc nhìn mới, đọc lại | trang vẫn chuyển, hồ sơ mở sau mất chữ | không cần: gửi trọn tên | **sai**, đã sửa: rời hộp thì trang ở lại; hộp còn mở mà hồ sơ có chữ thì hỏi trước; `page` |
+| Góc nhìn: xoá góc đang mở | 2 | chuyển trang về Bảng hàng | hồ sơ đang gõ mất chữ, không được hỏi | không | **sai**, đã sửa: hỏi trước; `page` |
+| Danh sách Hôm nay, qua phiếu gọi | 5 | tính lại danh sách, dời con trỏ, đóng phiếu | danh sách quay về lúc bấm, căn vừa gọi xong hiện lại; con trỏ nhảy | có, theo số bản của căn | **sai**, đã sửa: tính trên danh sách đang có; con trỏ chỉ dời khi phiếu còn mở; `today` |
+| Liên hệ: gộp hai hồ sơ | 2 | đóng hộp, đọc lại | đóng luôn hộp gộp mở sau; hỏng thì không ai báo | không cần: máy chủ so số bản | **sai**, đã sửa cả hai; `contacts` |
+| Liên hệ: hồ sơ, ô tên, ghi chú | 13 | đọc lại; ô và phần sửa tự đóng đúng lần mở của mình | không đổi gì trên màn | có, theo số bản | đúng |
+| Liên hệ: hộp xoá thông tin | 8 | sang bước kế, đọc lại | hộp khoá lúc gửi; đóng rồi thì không gọi | không | đúng |
+| Chủ nhà | 6 | báo cho khung hồ sơ, đặt lại phần sửa | kiểm phần còn mở và đúng người trước khi đặt | có, theo số bản | đúng; mục trên |
+| Tuỳ chỉnh sàn: thêm, đổi tên, trường riêng, ô trên lưới | 13 | báo, đọc lại danh sách | không đóng hộp mở sau | trường riêng có, theo giá trị; các hộp khác gửi trọn giá trị | hộp trường riêng **sai**, đã sửa: lần lưu đã được danh sách đọc lại thì thôi làm mốc; `saving` |
+| Gán dự án cho căn chờ | 1 | bỏ mọi dấu tích | dấu tích đặt thêm trong lúc chờ mất | không | **sai**, đã sửa: chỉ bỏ dấu của căn đã gửi; `saving` |
+| Nối dự án | 4 | báo, đọc lại | không đóng hộp mở sau | không | đúng |
+| Thuế phí | 4 | đặt trọn bản nháp, mở khoá | mọi ô khoá lúc đang lưu, không có hộp để rời | có, máy chủ so bản đã thấy | đúng |
+| Bàn giao, «Hoàn tác bàn giao» | 3 | đọc lại | «Hoàn tác bàn giao» hỏng thì không ai báo; câu lỗi hiện ở hộp mở sau | không cần: không gửi số bản, ô chọn khoá lúc đang gửi | «Hoàn tác bàn giao» **sai**, đã sửa; `saving` |
+| Thành viên: mời, đổi vai, khoá, gỡ, mở khoá | 7 | báo, đọc lại, đóng hộp | đổi vai, khoá, gỡ: đóng luôn hộp mở sau; hỏng thì không ai báo | không cần: gửi trọn vai | ba hộp ấy **sai**, đã sửa; `saving` |
+| Đổi người giữ căn | 1 | đóng hộp | đóng luôn hộp của căn khác mở sau; hỏng thì không ai báo | không cần: gửi kèm người giữ đã thấy | **sai**, đã sửa; `saving` |
+| Hồ sơ căn: sửa, giá và trạng thái, thuộc tính, gắn sang căn khác, xác nhận, sẵn sàng rao, chế độ gọi | 19 | đọc lại; đóng đúng tấm đã gửi | không đóng tấm mở sau | có, theo số bản | đúng |
+| Gỡ căn khỏi kho, từ «…» của hồ sơ | 3 | đóng hồ sơ, đọc lại | chỉ đóng khi đúng hồ sơ ấy còn mở | không | đúng |
+| Ô trên Bảng hàng, dán, thêm dòng, dán thêm căn | 13 | đọc lại, đóng đúng ô | không đóng ô mở sau | có, theo số bản | đúng |
+| Đăng xuất, đổi sàn | 3 | rời trang | ngoài phạm vi | không | không xét ở hàng này |
+| Trình nạp tệp | 9 | đọc lại bảng, sang bước kế | chưa kết luận ở hàng này | chưa đọc | **hàng khác**: máy thứ hai đã thấy lỗi cùng dáng và mở hàng riêng |
+
+Đọc thêm ngoài lệnh: hẹn việc ở Hôm nay chỉ lưu qua phiếu gọi; Đã gửi chỉ đọc; hộp sao chép và chia sẻ (`copy-panel.tsx`) nhớ đúng lời nhắn
+của lúc chép, nên sửa lời nhắn thêm thì đóng vẫn hỏi. Hộp thư (ô viết, bộ đọc hội thoại) và hộp dán thêm căn do máy thứ hai đọc.
+
+Còn một đường chưa sửa: ở Tuỳ chỉnh sàn, Thành viên, Bàn giao và Nối dự án, lưu xong màn đọc lại danh sách; đúng lần đọc ấy mất mạng thì
+màn đổi sang câu báo lỗi, và hộp mở từ một dòng trong lúc đó đóng theo.
 
 ### Cú thứ hai của lần bấm đúp trúng nút trong hộp hỏi
 
