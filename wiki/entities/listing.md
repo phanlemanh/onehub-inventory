@@ -63,6 +63,10 @@ Hồ sơ căn hiện nhãn «Sẵn sàng bán» hay «Chưa sẵn sàng bán» k
 và người có `activateListing`. Máy chủ kiểm lại cùng luật khi nút ghi (`via: "record-ready"`) và trả 400
 `listing-not-ready` kèm danh sách thiếu.
 
+**Luật đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0099](../decisions/0099-luat-nha-da-chua-hinh-thanh.md)): Hiện trạng (`occupantType`) nói ai đang ở, khác với nhà đã xây xong và nghiệm
+thu hay chưa. Pháp lý cũng là chuyện riêng: chưa có sổ không có nghĩa là chưa hình thành. Nhà chưa hình thành thì hỏi ngày dự kiến nhận nhà,
+không hỏi Hiện trạng. Hôm nay chưa có ô nào ghi tình trạng xây, và Sẵn sàng bán vẫn đòi Hiện trạng ở mọi căn; hàng `DTH7` sẽ đổi.
+
 Xoá căn (hàng 18b, `removeListing`): người giữ căn hay Trưởng nhóm xoá một căn tạo nhầm. Dòng còn, kèm ai xoá và lúc
 nào; luật đọc giấu nó khỏi mọi màn. Căn Đã bán, Đã cho thuê hay đã gửi trong một link không xoá được. Một link gửi khách
 không nhận căn đã xoá, kể cả khi lần gửi và lần xoá chạy cùng lúc. Thêm một dòng mang sẵn dấu xoá bị từ chối: chỉ hàm
@@ -165,6 +169,8 @@ không xoá được (`_acceptance/sua-go-xoa-du-lieu/`).
 
 Hàng 18d `nhan-can-va-doi-nguoi-giu`, 18/12/2026: Đầu chủ nhận căn chưa ai giữ, Trưởng nhóm đổi người giữ hay để «Chưa
 ai giữ»; quyền theo người giữ đi theo người giữ mới (`_acceptance/nhan-can-va-doi-nguoi-giu/`).
+
+Luật, 23/12/2026: ghi luật nhà đã, chưa hình thành ([0099](../decisions/0099-luat-nha-da-chua-hinh-thanh.md)) vào trang này. Mô hình và mã chưa đổi.
 
 Hàng 3i `bang-hang-du-cot`, 24/12/2026: Loại hình, Tầng, Hướng là cột của Bảng hàng, đứng sau Phòng ngủ, hiện giá trị như hồ
 sơ căn (giá trị riêng, rồi danh mục), có dấu khi khác danh mục. Ô Loại hình giữ mã chuẩn RESO, chữ lấy từ nhãn của sàn, nên góc
