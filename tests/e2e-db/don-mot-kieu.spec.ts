@@ -721,55 +721,57 @@ for (const [name, path, api, title] of [
   ["Members", "/settings/members", "**/api/v1/members", label("Member")],
   ["Fees", "/settings/fee-schedule", "**/api/v1/company/fee-schedule", label("FeeSchedule")],
 ] as const)
-  test(`waiting · ${name}: the frame comes after a second and stays where it is`, async ({
-    browser,
-  }) => {
-    const context = await browser.newContext({
-      baseURL: test.info().project.use.baseURL!,
-      storageState: stateOf("CompanyAdmin"),
-      viewport: { width: 1440, height: 900 },
-    });
-    const page = await context.newPage();
-    await noteWhenSeen(page);
-    let answer = () => {};
-    const held = new Promise<void>((go) => (answer = go));
-    await page.route(api, async (route) => {
-      await held;
-      await route.continue();
-    });
-    await page.goto(path);
-    const list = page.getByRole("list", { name: title, exact: true, includeHidden: true });
-    const readFrame = () =>
-      list.evaluate((el) => {
-        const frame = el.closest('[data-slot="frame-panel"]')!.parentElement!;
-        const name = frame.querySelector(
-          '[data-slot="frame-panel-title"], [data-slot="frame-title"]',
-        )!;
-        const [box, words] = [frame.getBoundingClientRect(), name.getBoundingClientRect()];
-        return { top: box.top, left: box.left, nameTop: words.top, nameLeft: words.left };
+  for (const width of [1440, 360])
+    test(`waiting · ${name} at ${width}: the frame comes after a second and stays where it is`, async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        baseURL: test.info().project.use.baseURL!,
+        storageState: stateOf("CompanyAdmin"),
+        viewport: { width, height: HEIGHT[width]! },
       });
-    await page.waitForFunction(
-      () => (window as unknown as { __late?: { at?: number } }).__late?.at !== undefined,
-    );
-    const late = await page.evaluate(() => {
-      const { from, at } = (window as unknown as { __late: { from: number; at: number } }).__late;
-      return at - from;
-    });
-    expect(late, "the waiting frame showed too early").toBeGreaterThan(900);
-    expect(late, "the waiting frame showed too late").toBeLessThan(1500);
-    await dungYen(page);
-    const waiting = await readFrame();
-    await expect(list.locator('[data-part="waiting"]')).toHaveCount(4);
-    answer();
-    await expect(page.locator('[data-part="waiting"]')).toHaveCount(0);
-    await dungYen(page);
-    const ready = await readFrame();
-    for (const side of ["top", "left", "nameTop", "nameLeft"] as const)
-      expect(Math.abs(ready[side] - waiting[side]), `the frame moved: ${side}`).toBeLessThanOrEqual(
-        1,
+      const page = await context.newPage();
+      await noteWhenSeen(page);
+      let answer = () => {};
+      const held = new Promise<void>((go) => (answer = go));
+      await page.route(api, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(path);
+      const list = page.getByRole("list", { name: title, exact: true, includeHidden: true });
+      const readFrame = () =>
+        list.evaluate((el) => {
+          const frame = el.closest('[data-slot="frame-panel"]')!.parentElement!;
+          const name = frame.querySelector(
+            '[data-slot="frame-panel-title"], [data-slot="frame-title"]',
+          )!;
+          const [box, words] = [frame.getBoundingClientRect(), name.getBoundingClientRect()];
+          return { top: box.top, left: box.left, nameTop: words.top, nameLeft: words.left };
+        });
+      await page.waitForFunction(
+        () => (window as unknown as { __late?: { at?: number } }).__late?.at !== undefined,
       );
-    await context.close();
-  });
+      const late = await page.evaluate(() => {
+        const { from, at } = (window as unknown as { __late: { from: number; at: number } }).__late;
+        return at - from;
+      });
+      expect(late, "the waiting frame showed too early").toBeGreaterThan(900);
+      expect(late, "the waiting frame showed too late").toBeLessThan(1500);
+      await dungYen(page);
+      const waiting = await readFrame();
+      await expect(list.locator('[data-part="waiting"]')).toHaveCount(4);
+      answer();
+      await expect(page.locator('[data-part="waiting"]')).toHaveCount(0);
+      await dungYen(page);
+      const ready = await readFrame();
+      for (const side of ["top", "left", "nameTop", "nameLeft"] as const)
+        expect(
+          Math.abs(ready[side] - waiting[side]),
+          `the frame moved: ${side}`,
+        ).toBeLessThanOrEqual(1);
+      await context.close();
+    });
 
 test("waiting · «Thử lại» of the log reads it again", async ({ browser }) => {
   const db = new pg.Client({ connectionString: DB_URL });

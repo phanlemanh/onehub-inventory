@@ -5,6 +5,8 @@ import type { ChoiceNames } from "./choice-rule";
 
 const VIEW = "changes how the list is looked at; it answers nothing and already has the soft fill";
 const RANK = "says which of two presses comes first; a press acts at once and nothing stays chosen";
+const CELL =
+  "a value of a cell's editor: a press saves at once and closes it, so nothing stays chosen";
 const PLACE = "a lighter look where the button stands; nothing is chosen";
 
 export const CHOICES: ChoiceNames = {
@@ -48,6 +50,11 @@ export const CHOICES: ChoiceNames = {
       what: "variant",
       why: `«Thêm liên hệ» at the head and in the empty list: ${PLACE}`,
     },
+    {
+      file: "src/components/candidate/row-actions.tsx",
+      what: "i === 0",
+      why: "names the first button of a row's actions; it looks like the others",
+    },
     { file: "src/modules/imports/ui/column-mapping.tsx", what: "i === 0", why: RANK },
     { file: "src/modules/imports/ui/column-mapping.tsx", what: "keepable", why: RANK },
     { file: "src/modules/imports/ui/file-context.tsx", what: "i === 0", why: RANK },
@@ -77,6 +84,27 @@ export const CHOICES: ChoiceNames = {
       why: "opens the status filter and says one is on, one button",
     },
     { file: "src/modules/listings/ui/views-button.tsx", what: "inToolbar", why: PLACE },
+    {
+      file: "src/modules/company-config/ui/layer-cell-edit.tsx",
+      what: "value === previous",
+      why: CELL,
+    },
+    { file: "src/modules/listings/ui/listing-cell-edit.tsx", what: "o.text === shown", why: CELL },
+    {
+      file: "src/modules/listings/ui/listing-cell-edit.tsx",
+      what: "field.attribute && !attribute?.hasOwn ? o.value === null : sameCustomValue(o.value, stored)",
+      why: CELL,
+    },
+    {
+      file: "src/modules/listings/ui/photos/photo-head.tsx",
+      what: "i === at",
+      why: "the small picture shown large now, a picture and not an answer",
+    },
+    {
+      file: "src/modules/messaging/ui/inbox/conversation-pane.tsx",
+      what: "done",
+      why: "marks a conversation done or opens it again, one button",
+    },
     {
       file: "src/modules/sharing/ui/copy-panel.tsx",
       what: "canShareFiles",

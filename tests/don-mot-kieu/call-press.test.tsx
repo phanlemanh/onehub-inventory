@@ -2,7 +2,8 @@
 // Row NQ-C, AC-6: the press that brings a sentence or a question up does not answer it. A double click, a double tap or
 // Enter held down on «Lưu» ran through «look at the history first» and kept a second call, or confirmed a price far from
 // the one before: the button that confirms comes up where «Lưu» was pressed.
-// jsdom presses no button from a key and counts no clicks: `hold` and `twice` send what a browser sends.
+// jsdom presses no button from a key and counts no clicks: the helpers send what a browser sends, in its order.
+// tests/e2e/nut-luu-dung-cho.spec.ts presses the real keys.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -106,38 +107,95 @@ async function afterLost(place: Place, pick = "keep") {
   await act(async () => view.rerender(at(5)));
 }
 
+const act1 = (does: () => void) => act(async () => does());
+/** A mouse or a finger on the button: down, held for `ms`, up, and the click a browser makes of it. */
+async function point(place: Place, detail: number, ms = 0) {
+  await act1(() => fireEvent.pointerDown(button(place)));
+  if (ms > 0) await wait(ms);
+  await act1(() => {
+    fireEvent.pointerUp(button(place));
+    fireEvent.click(button(place), { detail });
+  });
+}
 /** Two clicks at once: `counted` as a mouse counts them; a finger's taps each count one. */
 async function twice(place: Place, counted: boolean) {
-  for (const detail of counted ? [1, 2] : [1, 1])
-    await act(async () => void fireEvent.click(button(place), { detail }));
+  for (const detail of counted ? [1, 2] : [1, 1]) await point(place, detail);
 }
-/** Enter held down on `el`, for longer than the pause of a second press; a button is pressed by each one not stopped. */
+/** Space on the button: a browser presses it as the key comes up, once, however long it was held. */
+async function space(place: Place, ms = 0) {
+  let goes = true;
+  await act1(() => void (goes = fireEvent.keyDown(button(place), { key: " " })));
+  for (let left = ms; left > 0; left -= 100) {
+    await wait(100);
+    await act1(() => void fireEvent.keyDown(button(place), { key: " ", repeat: true }));
+  }
+  await act1(() => {
+    if (fireEvent.keyUp(button(place), { key: " " }) && goes)
+      fireEvent.click(button(place), { detail: 0 });
+  });
+}
+/** Enter on `el` presses a button as the key goes down, again at each repeat that is not stopped. */
+async function enter(el: () => HTMLElement, keys: object = {}) {
+  await act1(() => {
+    const on = el();
+    const goes = fireEvent.keyDown(on, { key: "Enter", ...keys });
+    if (goes && on.tagName === "BUTTON" && !("ctrlKey" in keys)) fireEvent.click(on, { detail: 0 });
+  });
+}
+/** Held for longer than the pause of a second press. */
 async function hold(el: () => HTMLElement, keys: object = {}) {
   for (let i = 0; i < 4; i += 1) {
     if (i > 0) await wait(OWN_PRESS_MS / 3 + 20);
-    await act(async () => {
-      const on = el();
-      const goes = fireEvent.keyDown(on, { key: "Enter", repeat: i > 0, ...keys });
-      if (goes && on.tagName === "BUTTON" && Object.keys(keys).length === 0)
-        fireEvent.click(on, { detail: 0 });
-    });
+    await enter(el, { ...keys, repeat: i > 0 });
   }
 }
+async function enterTwice(el: () => HTMLElement, keys: object = {}) {
+  for (let i = 0; i < 2; i += 1) {
+    await enter(el, keys);
+    await act1(() => void fireEvent.keyUp(el(), { key: "Enter", ...keys }));
+  }
+}
+const LONG = OWN_PRESS_MS + 100;
+const CTRL = { ctrlKey: true };
+const callBox = () => q("[data-slot=call-result]");
+/** Every way to press «Lưu» × twice at once, held × both places: a way that is missing here is a way through. */
 const PRESSES: Record<
   string,
   { places: Place[]; pick?: string; go: (place: Place) => Promise<void> }
 > = {
   "a double click": { places: PLACES, go: (place) => twice(place, true) },
+  "a second click held, then let go": {
+    places: PLACES,
+    go: async (place) => {
+      await point(place, 1);
+      await point(place, 2, LONG);
+    },
+  },
   "a double tap": { places: PLACES, go: (place) => twice(place, false) },
+  "a second tap held, then let go": {
+    places: PLACES,
+    go: async (place) => {
+      await point(place, 1);
+      await point(place, 1, LONG);
+    },
+  },
   "Enter held on the button": { places: PLACES, go: (place) => hold(() => button(place)) },
   "Enter pressed twice at once": {
     places: PLACES,
+    go: (place) => enterTwice(() => button(place)),
+  },
+  "Space pressed twice at once": {
+    places: PLACES,
     go: async (place) => {
-      for (let i = 0; i < 2; i += 1)
-        await act(async () => {
-          if (fireEvent.keyDown(button(place), { key: "Enter" }))
-            fireEvent.click(button(place), { detail: 0 });
-        });
+      await space(place);
+      await space(place);
+    },
+  },
+  "a second Space held, then let go": {
+    places: PLACES,
+    go: async (place) => {
+      await space(place);
+      await space(place, LONG);
     },
   },
   "Enter held in the price": {
@@ -145,9 +203,21 @@ const PRESSES: Record<
     pick: "lower",
     go: () => hold(priceBox),
   },
+  "Enter pressed twice in the price": {
+    places: ["the result sheet"],
+    pick: "lower",
+    go: () => enterTwice(priceBox),
+  },
+  // The sheet has no such key: there it is Enter in the price, as a browser sends it.
   "Ctrl and Enter held": {
-    places: ["the call mode"],
-    go: () => hold(() => q("[data-slot=call-result]"), { ctrlKey: true }),
+    places: PLACES,
+    pick: "lower",
+    go: (place) => hold(place === "the call mode" ? callBox : priceBox, CTRL),
+  },
+  "Ctrl and Enter pressed twice": {
+    places: PLACES,
+    pick: "lower",
+    go: (place) => enterTwice(place === "the call mode" ? callBox : priceBox, CTRL),
   },
 };
 const cells = Object.entries(PRESSES).flatMap(([press, { places }]) =>
@@ -170,6 +240,21 @@ describe("the press that brings «look first» up does not answer it", () => {
     await act(async () => void fireEvent.click(button(place), { detail: 1 }));
     expect(sent).toBe(2);
   });
+});
+
+describe("an ordinary press of Space still saves", () => {
+  it.each(PLACES.flatMap((place) => [0, LONG].map((ms) => ({ place, ms }))))(
+    "$place, held $ms ms, after reading",
+    async ({ place, ms }) => {
+      await afterLost(place);
+      await space(place, ms);
+      expect(says()).toContain(LOOK);
+      expect(sent).toBe(1);
+      await wait(OWN_PRESS_MS + 50);
+      await space(place, ms);
+      expect(sent, "a press of its own was held back").toBe(2);
+    },
+  );
 });
 
 describe("the press that asks about a price far from the one before does not confirm it", () => {

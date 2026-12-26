@@ -3,10 +3,13 @@
 // shows. Told to look at the history and save again, a person presses the same spot twice: «Thôi», which drops what was
 // typed, may never come to stand there. The sheet from Today at 360 and 414, the sheet from the record at 360, 414 and
 // 1024, the call mode at 1440. jsdom lays nothing out and cannot see this.
+// The sheet also takes the real mouse and the real keys: pressed twice at once, or a second time and held, a save that
+// asks about a price far from the one before is not answered by that press (tests/don-mot-kieu/call-press.test.tsx).
 import { expect, test, type Page } from "@playwright/test";
 
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
+import { OWN_PRESS_MS } from "../../src/modules/listings/ui/record-parts/own-press";
 
 import { dungYen } from "./dung-yen";
 import { pageReady, suaTrang } from "./sua-trang";
@@ -140,6 +143,65 @@ test.describe("nut-luu-dung-cho", () => {
       }
     });
   }
+
+  // The sheet alone: there the button that confirms comes up where «Lưu» was pressed. The call mode asks beside it.
+  test("ngăn kết quả từ hồ sơ: bấm liền hai lần không tự trả lời câu hỏi giá", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "360", "pressed at 360");
+    let saves = 0;
+    await page.route(/\/api\/v1\/listings\/[^/?]+$/, async (route) => {
+      if (route.request().method() === "PATCH") saves += 1;
+      return route.fallback();
+    });
+    await openRecord(page);
+    const save = page.locator(`${SHEET} button`).last();
+    await page.getByRole("button", { name: /^Hạ giá/ }).click();
+    const price = page.getByRole("textbox", { name: "Giá mới" });
+    const asked = page.getByRole("button", { name: CALL_COPY.confirmPrice });
+    const key = async (name: string, held = 0) => {
+      await page.keyboard.down(name);
+      if (held > 0) await page.waitForTimeout(held);
+      await page.keyboard.up(name);
+    };
+    const LONG = OWN_PRESS_MS + 200;
+    const ways: Record<string, () => Promise<void>> = {
+      "Space twice": async () => {
+        await key("Space");
+        await key("Space");
+      },
+      "Space again, held": async () => {
+        await key("Space");
+        await key("Space", LONG);
+      },
+      "Enter twice": async () => {
+        await key("Enter");
+        await key("Enter");
+      },
+      "a double click": () => save.dblclick(),
+      "a click again, held": async () => {
+        await save.click();
+        await save.click({ delay: LONG });
+      },
+    };
+    let far = 1;
+    for (const [way, go] of Object.entries(ways)) {
+      // Another price takes the question of the one before away.
+      await price.fill(`1,${far++} tỷ`);
+      await expect(asked).toHaveCount(0);
+      // The question of the way before holds presses back for a moment more.
+      await page.waitForTimeout(OWN_PRESS_MS + 100);
+      await save.focus();
+      await go();
+      expect(saves, `${way}: one press asked and answered`).toBe(0);
+      await expect(asked, `${way}: nothing was asked`).toBeVisible();
+    }
+    // Control: a press of its own, made after reading, is taken.
+    await page.waitForTimeout(OWN_PRESS_MS + 100);
+    await save.focus();
+    await key("Space");
+    await expect.poll(() => saves, { message: "a press of its own was held back" }).toBe(1);
+  });
 
   // The sample company saves at once, so the call mode never waits here: its button is given the words of the wait.
   test("chế độ gọi", async ({ page }, info) => {
