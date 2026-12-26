@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Browser, type Page, type Locator } from "@playwright/test";
 
 import { findPerson, nowhereElse, typeKeys } from "../e2e/ban-phim";
+import { pageReady } from "../e2e/sua-trang";
 import {
   besideOf,
   CELLS,
@@ -257,6 +258,8 @@ const SHOWN: Record<string, Record<Seen, readonly Seven[]>> = {
   // The admin half of H reads every conversation; to look up and to invite they need the unit, as any list agent does.
   "look up": { own: ["G", "H"], colleague: ["D", "G"], stranger: [], strangerOfF: [] },
   invite: { own: ["G", "H"], colleague: ["D", "G"], stranger: [], strangerOfF: [] },
+  // Messages were exchanged there: nobody has an invitation in it, and an admin learns nothing of how the owner stands on Zalo.
+  "invite in the conversation": { own: [], colleague: [], stranger: [], strangerOfF: [] },
 };
 
 scene("E2 · người hai vai và người lạ, trên màn", 600_000, async (page, w, browser) => {
@@ -345,12 +348,25 @@ scene("E2 · người hai vai và người lạ, trên màn", 600_000, async (pa
   expect(w.calls("find-user"), "one press, one lookup").toHaveLength(2);
   for (const who of SEVEN)
     for (const talk of ["own", "colleague"] as const) {
+      const theirs = pages[who];
       await opened(who, talk);
       // What is known on Zalo is asked after the page stands; whoever may not know it has nothing to wait for.
-      if (!SHOWN["invite"]![talk].includes(who)) await pages[who].waitForTimeout(1_500);
-      await cell("invite", who, talk, button(pages[who], "Kết bạn"));
+      await theirs.waitForTimeout(1_500);
+      await cell("invite in the conversation", who, talk, button(theirs, "Kết bạn"));
+      // The record of the contact, which an admin may not open.
+      const { contactId, name } = { own, colleague }[talk];
+      await theirs.goto(`/contacts?record=${contactId}`);
+      await pageReady(theirs);
+      await expect(
+        who === "Q"
+          ? theirs.getByText("Không đủ quyền").first()
+          : theirs.locator('[data-slot="record-panel"]').filter({ hasText: name }),
+        `${who} ${talk}: the record is not open`,
+      ).toBeVisible({ timeout: SEEN_MS });
+      if (!SHOWN["invite"]![talk].includes(who)) await theirs.waitForTimeout(1_500);
+      await cell("invite", who, talk, button(theirs, "Kết bạn"));
     }
-  expect(ran).toBe(SEVEN.length * (4 * 6 + 2 + 2));
+  expect(ran).toBe(SEVEN.length * (4 * 6 + 2 + 2 * 2));
   expect(
     w.zalo.calls.filter((call) => call.kind === "ask-friend"),
     "invited without a press",

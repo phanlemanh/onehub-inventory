@@ -591,6 +591,13 @@ export const BREAKS = [
   },
   {
     of: "E4",
+    name: "a browser that says only which name the mouse came over leaves the light behind",
+    want: "the light stays on a name that is wheeled away",
+    edits: [[BOX, "                if (rolled.current)\n                  currentTarget", "                if (false)\n                  currentTarget"]],
+    check: [BOX_TEST, "the browser says only that the mouse is on another"],
+  },
+  {
+    of: "E4",
     name: "a mouse lying still takes the light from the arrow keys once the wheel was turned",
     want: "the mouse took the light from the keys",
     edits: [[BOX, "            rolled.current = false;\n            if (event.key", "            if (event.key"]],
@@ -1156,6 +1163,20 @@ export const BREAKS = [
     want: "the press that put the units away sent the message",
     edits: [["src/components/candidate/second-press.ts", "last !== null &&", "last !== null && at < 0 &&"]],
     check: [`${UI}/inbox-screen.test.tsx`, "the units put away"],
+  },
+  {
+    of: "E11",
+    name: "the button stays bright while it looks",
+    want: "can be pressed while it looks",
+    edits: [[`${UI}/lookup.tsx`, "disabled={search.busy}", "disabled={false}"]],
+    check: [`${UI}/inbox-screen.test.tsx`, /approved table.*finding$/],
+  },
+  {
+    of: "E11",
+    name: "the button stays off when the lookup has ended",
+    want: "not-found: a dimmed button",
+    edits: [[`${UI}/lookup.tsx`, "disabled={search.busy}", "disabled={search.busy || search.end !== undefined}"]],
+    check: [`${UI}/inbox-screen.test.tsx`, /approved table.*not-found$/],
   },
   {
     of: "E11",

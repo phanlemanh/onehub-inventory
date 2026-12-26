@@ -695,10 +695,8 @@ describe("dau goi", () => {
     for (const called of [true, false]) {
       const w = await make(`ngay_31_${called}`);
       const { talk } = await first(w);
-      if (called) {
-        await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
-        expect(await sent(w, "LA", talk)).toBe("sent");
-      }
+      if (called) await confirm(w, "TL", talk, (await card(w, "TL", talk)).number);
+      const answered = called ? await sent(w, "LA", talk) : null;
       const lines = () =>
         rows<{ id: string; kind: string }>(
           w,
@@ -706,13 +704,14 @@ describe("dau goi", () => {
           [talk],
         );
       const before = await lines();
-      expect(before.map(({ kind }) => kind)).toEqual(called ? ["in", "confirm", "out"] : ["in"]);
       await age(w, 31 * DAY);
       await poll(w);
       expect(
         await lines(),
         called ? "confirmed messages expired" : "a trace of the stranger outlived 30 days",
       ).toEqual(called ? before : []);
+      expect(before.map(({ kind }) => kind)).toEqual(called ? ["in", "confirm", "out"] : ["in"]);
+      expect(answered).toBe(called ? "sent" : null);
     }
   });
 });

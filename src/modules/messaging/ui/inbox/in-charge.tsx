@@ -280,6 +280,11 @@ function Chooser({
               aria-selected={id === before?.userId}
               // The mouse let go here after it was pressed elsewhere, as when letters are marked: the kit would take the row.
               onMouseUp={(event) => event.preventBaseUIHandler()}
+              // The wheel went and not the mouse: some browsers then say only that it came over a name, and the kit lights one for a move.
+              onMouseEnter={({ currentTarget }) => {
+                if (rolled.current)
+                  currentTarget.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+              }}
               // Names that are fewer move under a mouse lying still, and that is no going there: the kit knows it of Safari alone.
               onMouseMove={(event) => {
                 const isStill = event.movementX === 0 && event.movementY === 0;

@@ -23,6 +23,7 @@ import {
 import { door, entryOf, openInbox, PHONE, send } from "./hop-thu-san";
 import { button, seenIn, until } from "./zalo-san";
 
+const NO_SUCH = "Không có cuộc trò chuyện này";
 const HELD = "Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».";
 export const SCENES: Scenes = {};
 const scene = into(SCENES);
@@ -122,9 +123,14 @@ scene("E6 · người lạ hiện, được trả lời, được giao", 420_000
     for (const talk of [id, other!]) {
       await openTalk(theirs, talk);
       await expect(
-        rowOfTalk(theirs, talk),
+        rowOfTalk(theirs, other!),
         "a page that is not drawn yet says nothing",
       ).toBeVisible();
+      // G took it back from F: it leaves the list, and the address of it opens nothing.
+      if (theirs === pages.F && talk === id) {
+        await expect(rowOfTalk(theirs, id), "taken back and still listed").toHaveCount(0);
+        await expect(theirs.getByText(NO_SUCH)).toBeVisible();
+      } else await expect(rowOfTalk(theirs, talk)).toBeVisible();
       // The whole page and not its words: a picture is an address nobody reads.
       expect(await theirs.content(), "a name or a picture of Zalo is on the screen").not.toMatch(
         /chuoi-(ten|anh)-zalo/,

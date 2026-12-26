@@ -112,6 +112,41 @@ export const BROWSER_BREAKS: Record<string, Break> = {
       "drop trigger pha_het_giao on listings; drop function app.pha_het_giao()",
     ],
   },
+  "E2 hồ sơ không mở mà vẫn đếm nút mời": {
+    of: "quyen",
+    scene: "E2 · người hai vai",
+    want: "the record is not open",
+    files: [
+      [
+        "src/components/candidate/record-panel.tsx",
+        'export const RECORD_PARAM = "record";',
+        'export const RECORD_PARAM = "ho-so";',
+      ],
+    ],
+  },
+  "E2 cuộc đã có tin mà vẫn có nút mời": {
+    of: "quyen",
+    scene: "E2 · người hai vai",
+    want: "invite in the conversation colleague: something to press",
+    // Two halves keep it away: the server speaks of nobody who has written, and the screen asks whether a message was exchanged.
+    files: [
+      [`${SCREEN}/invite.tsx`, "here: about && silent,", "here: about,"],
+      ["src/modules/messaging/conversation-store.ts", "...(isSilent.has(id) && zalo?.relations", "...(zalo?.relations"],
+      ["src/modules/messaging/conversation-store.ts", "(await zaloPeopleOf(client, state, silent))", "(await zaloPeopleOf(client, state))"],
+    ],
+  },
+  "E6 giao rồi lấy lại mà vẫn còn trong danh sách": {
+    of: "nguoi-la",
+    scene: "E6 · người lạ hiện",
+    want: "taken back and still listed",
+    functions: [
+      [
+        "my_conversations",
+        "identity.session_user_id()) g;",
+        "identity.session_user_id()) g union select v.id from public.conversations v where v.company_id = app.current_company_id() and v.assigned_at is not null;",
+      ],
+    ],
+  },
   "E6 dòng báo đếm cả cuộc đã giao": {
     of: "nguoi-la",
     scene: "E6 · người lạ hiện",
