@@ -186,6 +186,27 @@ export const BREAKS = [
     check: [NOT_YET, "a conversation that is closed besides has no box"],
   },
   {
+    of: "E2",
+    name: "what a lookup came to stays with a number that changed",
+    want: "said of the number before",
+    edits: [[`${INBOX}/closed.tsx`, "lookups.of(view.contactId, view.find?.version)", "lookups.of(view.contactId)"]],
+    check: [NOT_YET, "the conversation closed because the number had changed"],
+  },
+  {
+    of: "E2",
+    name: "what a lookup came to stays with a lock that has another number",
+    want: "said of the number before",
+    edits: [[`${ASK}/ask-body.tsx`, "if (asksAgain) outdated(key);", ""]],
+    check: [NOT_YET, "a locked conversation: a number may be looked up again"],
+  },
+  {
+    of: "E2",
+    name: "what a lookup came to stays with an owner there is no conversation with",
+    want: "said of the number before",
+    edits: [["src/modules/messaging/ui/person/use-people.ts", "if (isGone(before?.[id], relations?.[id])) this.leave(id);", ""]],
+    check: [NOT_YET, "an owner there is no conversation with"],
+  },
+  {
     of: "E3",
     name: "the sentence carries the name of whoever keeps the unit",
     want: "MARK-KEEPER",

@@ -182,6 +182,13 @@ function WayOn({
   }, [greets, contactId, onGreeting]);
 
   const { block, lock, find } = talk;
+  // As in the inbox: a lookup is offered again once there is another number, and what the last one came to is not about it.
+  const { outdated } = lookups;
+  const asksAgain = lock?.find !== undefined;
+  const key = talk.conversationId ?? contactId;
+  useEffect(() => {
+    if (asksAgain) outdated(key);
+  }, [asksAgain, outdated, key]);
   const closed = block === "locked" || block === "number-changed" || block === "old-account";
   // The chat app would not take the question, whoever wrote first: another look says how they stand now.
   const refused = view.last?.why === "refused";
@@ -192,7 +199,7 @@ function WayOn({
     why = (
       <Closed
         view={{
-          id: talk.conversationId ?? contactId,
+          id: key,
           contactId,
           ...(lock && { lock }),
           ...(find && { find }),
