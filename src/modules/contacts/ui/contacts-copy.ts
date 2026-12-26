@@ -143,6 +143,8 @@ export const CONTACTS_COPY = {
     why: (who: string) => `${who} vừa sửa ${contact} này.`,
     /** The person reading saved it, somewhere else on the same screen; the word of the history. */
     me: "Bạn",
+    /** After the sentence above, once the form or the cell was left: nothing on the screen shows that it was not kept. */
+    unsaved: "Chữ bạn vừa gõ chưa được lưu.",
     keepMine: "Giữ bản của tôi",
     useTheirs: "Dùng bản mới",
   },

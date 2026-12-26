@@ -604,25 +604,52 @@ describe("contacts · an answer that comes late touches only what sent it", () =
         });
         expect(shown()).toContain(ONE);
       });
-      it("left while it waits behind the name, and begun again: what is typed there stays", async () => {
+      const notesField = () => body()!.querySelector<HTMLTextAreaElement>("textarea")!;
+      for (const [what, box, word] of [
+        ["email", emailField, "khac@example.com"],
+        ["note", notesField, "Gọi lại sau"],
+      ] as const) {
+        it(`left while it waits behind the name, and begun again: the ${what} typed there stays`, async () => {
+          await begun();
+          await rename(ONE, true);
+          await press();
+          await P.press(P.slot("record-edit-cancel"));
+          if (P.questions().length > 0) await P.drop();
+          await PLACES["sửa Liên hệ"].begin();
+          await P.typeIn(box(), word);
+          slow = true;
+          await answer();
+          expect(box().value, "typing lost when the earlier save's turn came").toBe(word);
+          await answer();
+          slow = false;
+          expect(box().value, "typing lost when the earlier save was answered").toBe(word);
+          expect(nameField().value).toBe(ONE);
+        });
+        it(`kept open while it waits behind the name: the ${what} is saved as it stood at «Lưu»`, async () => {
+          await begun();
+          await P.typeIn(box(), word);
+          await rename(ONE, true);
+          await press();
+          expect(box().readOnly, "words typed now would be lost").toBe(true);
+          await allAnswered();
+          expect(bodies.at(-1)).toMatchObject({
+            fullName: ONE,
+            [what === "email" ? "email" : "notes"]: word,
+          });
+        });
+      }
+      it("the name changed in both, the record left meanwhile: says whose, and that it is not saved", async () => {
         await begun();
+        await P.typeIn(nameField(), TWO);
         await rename(ONE, true);
         await press();
         await P.press(P.slot("record-edit-cancel"));
         if (P.questions().length > 0) await P.drop();
-        await PLACES["sửa Liên hệ"].begin();
-        await P.typeIn(emailField(), "khac@example.com");
-        slow = true;
-        await answer();
-        expect(emailField().value, "typing lost when the earlier save's turn came").toBe(
-          "khac@example.com",
+        await allAnswered();
+        expect(writes).toEqual(["rename"]);
+        expect(told().at(-1), "nobody can tell which contact, or that it is lost").toBe(
+          `${ONE}: ${CONTACTS_COPY.conflict.why("Bạn")} ${CONTACTS_COPY.conflict.unsaved}`,
         );
-        await answer();
-        slow = false;
-        expect(emailField().value, "typing lost when the earlier save was answered").toBe(
-          "khac@example.com",
-        );
-        expect(nameField().value).toBe(ONE);
       });
       it("a colleague's save came between: nothing goes over it, and the record says who", async () => {
         await begun();

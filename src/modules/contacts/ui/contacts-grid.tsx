@@ -545,6 +545,9 @@ function toldLater(refusal: Extract<ContactWrite, { kind: "refused" }>): string 
   if (why === "invalid" && problems?.[0]) return problemText(problems[0]);
   return OWNER_COPY.refused("fault", "");
 }
+/** A conflict once what was typed is gone from the screen: whose it was, who saved, and that the words were not kept. */
+const conflictLost = (name: string, by: string): string =>
+  `${name}: ${C.conflict.why(by)} ${C.conflict.unsaved}`;
 
 /**
  * Saving a draft or an edit: the browser's check first, then the door; a refusal tied to a field shows under it, any
@@ -585,7 +588,13 @@ function useContactSave(
     if (result.kind === "saved") return onSaved(result.row, still());
     if (!still()) {
       // Erased meanwhile: the screen said so (hearingErased).
-      if (result.why !== "erased") notifyResult({ message: toldLater(result) });
+      if (result.why !== "erased")
+        notifyResult({
+          message:
+            result.why === "conflict"
+              ? conflictLost(result.latest?.fullName ?? draft.fullName, result.by ?? "")
+              : toldLater(result),
+        });
       return;
     }
     if (result.why === "invalid") setProblems(result.problems ?? []);
@@ -1274,7 +1283,12 @@ function ContactNameEditor({
       // The cell was left meanwhile: said by the name of the person it was for, never in the cell open now.
       if (result.why === "conflict") onSaved();
       if (result.why !== "erased")
-        notifyResult({ message: `${row.fullName}: ${toldLater(result)}` });
+        notifyResult({
+          message:
+            result.why === "conflict"
+              ? conflictLost(row.fullName, result.by ?? "")
+              : `${row.fullName}: ${toldLater(result)}`,
+        });
       return;
     }
     if (result.why === "invalid") setWhy(C.nameMissing);

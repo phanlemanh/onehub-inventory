@@ -233,10 +233,27 @@ hoặc mốc để so nằm ở bảng này:
 | Sửa liên hệ, sửa chủ nhà: mở lại lúc đang lưu | bản nháp, mốc so | được | đúng: chỉ ô chưa đụng đổi theo |
 | Sửa chủ nhà, tới lượt | chỉ phiên bản | được | đúng: không chạm chữ; kiểm đúng người |
 | Chủ nhà, mất quyền xem | phần sửa | được | đúng: đọc chữ đang có lúc ấy, không phải lúc bấm |
-| Liên hệ, chủ nhà: câu báo xung đột | bản mới của người kia | được | đúng: chữ của mình không đổi tới khi bấm một nút |
+| Liên hệ, chủ nhà: câu báo xung đột | bản mới của người kia | được | đúng: chữ của mình không đổi tới khi bấm một nút; đã rời thì báo tên liên hệ và chữ chưa được lưu |
 | Thuế phí, đọc bảng lần đầu hay thử lại | trọn bản nháp | không: chưa có ô nào trên màn | đúng |
 | Thêm dòng ở Bảng hàng | ô mã căn | được | đúng: chỉ xoá khi chữ còn như lúc gửi |
 | Hộp xoá thông tin liên hệ | bản đã thấy | không: hộp khoá | đúng |
 
 Dán ở Bảng hàng mắc dáng của mục «Mở lại lúc đang lưu»: phần xem trước so với giá trị đang bị thay. Nay nó đọc cùng bản mà ô mở ra đọc,
 cho mọi cột; ca ở `undo` đo giá chào và diện tích.
+
+### Cú thứ hai của lần bấm đúp trúng nút trong hộp hỏi
+
+Thêm ngày 26/12/2026, đọc mã ở `aff74fe73`; chưa đo trên trình duyệt. Dáng lỗi: cú bấm đầu làm hiện câu hỏi, cú thứ hai rơi vào nút của câu
+hỏi trước khi người dùng kịp đọc.
+
+| Chỗ hiện câu hỏi | Nút làm mất chữ hay ghi ngay | Chặn cú thứ hai |
+| --- | --- | --- |
+| `src/components/candidate/record-panel.tsx`, `useLeaveAsk`: mọi phần sửa trong hồ sơ, ngăn gửi, tấm trên điện thoại | «Bỏ thay đổi» | chưa |
+| `src/components/candidate/form-dialog.tsx`, `discard-changes`: mọi hộp nhập dùng chung | «Bỏ thay đổi» | chưa |
+| `src/modules/listings/ui/record-parts/quick-edit.tsx`, `quick-edit-ask`: giá lệch nhiều, trên điện thoại | «Đổi giá», hiện đúng chỗ của «Lưu» vừa bấm | chưa; có sẵn trên `main` |
+| `src/modules/contacts/ui/contacts-grid.tsx`, `contact-conflict` | «Dùng bản mới», «Giữ bản của tôi» | chưa; có sẵn trên `main` |
+| `src/modules/contacts/ui/owner-part.tsx`, `owner-conflict` | hai nút như trên | chưa; có sẵn trên `main` |
+| `src/modules/listings/ui/listing-cell-edit.tsx`, `price-ask`: ô giá trên lưới | «Đổi giá» | không cần với phím: con trỏ đứng ở «Huỷ» |
+| `src/modules/company-config/ui/conflict-note.tsx` | hai nút như trên | có, 600 ms |
+
+Cách chặn chung là `src/components/candidate/own-press.ts` (NQ-C AC-6), chưa vào nhánh này. Khi ghép thì nối vào năm chỗ đầu, không dựng cách thứ hai.

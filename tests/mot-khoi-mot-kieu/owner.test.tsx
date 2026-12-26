@@ -499,6 +499,10 @@ describe("owner · an answer that comes late touches only the box that sent it",
       await edit.answer(0, ANSWERS[how].edit);
       expect(box("owner-edit")?.getAttribute("data-owner")).toBe(SECOND.id);
       expect(vi.mocked(toast), "the answer is still told").toHaveBeenCalled();
+      if (how === "conflict")
+        expect(vi.mocked(toast).mock.calls.at(-1)![0]).toBe(
+          `${FIRST.fullName}: ${CONTACTS_COPY.conflict.why("[Tên] Đồng nghiệp")} ${CONTACTS_COPY.conflict.unsaved}`,
+        );
       await untouched("sửa", "typed owner lost when an earlier save was answered");
     });
 

@@ -205,6 +205,10 @@ Thêm ngày 26/12/2026, sau lượt chấm thứ hai. Tiêu chí giữ nguyên c
   vai» của một thành viên vẫn đổi được lựa chọn lúc đang lưu: hàng khác đang sửa hộp ấy, ở đây chỉ có một dòng miễn trừ.
 - AC-11, dòng 7: vừa tạo dự án mới bằng tên cho căn mà trang chưa đọc lại, đổi tiếp sang dự án khác thì chưa có phép so với đồng nghiệp, vì
   trang chưa biết mã của dự án vừa tạo.
+- «Giữ bản của tôi» ở Liên hệ ghi trọn bản ghi như đang hiện trên màn, nên phần người kia vừa sửa mà mình không chạm cũng về giá trị trên màn.
+  Đó là nghĩa của nút từ hàng 13a; hàng này không đổi.
+- Hộp hỏi «Bỏ thay đổi?» chưa chặn cú thứ hai của lần bấm đúp. Cách chặn chung do hàng NQ-C làm; ghép xong thì nối vào, xem
+  `o-go-dang-luu.md`.
 - Khối Zalo của chủ nhà: đóng hồ sơ lúc đang lưu rồi mở lại thì bài chỉ đo tới chỗ khối được vẽ lại; việc khối tự hỏi máy chủ do bài của
   hàng Mời kết bạn Zalo giữ.
 

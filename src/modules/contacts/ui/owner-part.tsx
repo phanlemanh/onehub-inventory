@@ -711,7 +711,10 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (!still()) {
-      if (got.why === "conflict") notifyResult({ message: CONTACTS_COPY.conflict.why(got.by) });
+      if (got.why === "conflict")
+        notifyResult({
+          message: `${edit.owner.fullName}: ${CONTACTS_COPY.conflict.why(got.by)} ${CONTACTS_COPY.conflict.unsaved}`,
+        });
       else if (!(await wasErased(edit.owner, got.why))) tellRefused(got.why);
       return;
     }
