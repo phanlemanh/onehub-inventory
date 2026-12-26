@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // E6, dot for dot: hinh.pw.ts takes its pictures on the tree of the commit this row starts from (the merge base with the
 // main branch, or HINH_GOC), then looks for the same pictures on today's tree, then on today's tree with 8 px added under
-// an owner's line, which must be red. Three runs of the browser suite, one after the other, in copies of the trees.
+// an owner's line, and with «Lưu» one shade lighter, which must each be red. Four runs of the browser suite, one after the
+// other, in copies of the trees.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -41,16 +42,32 @@ try {
   const now = run(today, pictures, "--update-snapshots=none");
   if (now.status !== 0) throw new Error(tail(now));
   console.log(`today: ${count} pictures, 0 dots apart`);
-  edit(
-    today,
-    "src/modules/contacts/ui/owner-part.tsx",
-    '<li data-slot="owner-line" data-owner={owner.id} className={row}>',
-    '<li data-slot="owner-line" data-owner={owner.id} className={`${row} mb-2`}>',
-  );
-  const moved = run(today, pictures, "--update-snapshots=none", "--grep", "off 1440");
-  ok = moved.status !== 0 && moved.out.includes("owner part moved: off-owners-1440");
-  if (ok) console.log("8 px under an owner's line: red with «owner part moved»");
-  else console.error(`8 px under an owner's line: not red with its message\n${tail(moved)}`);
+  // Each break alone: the first is seen by anybody, the second by nobody. Both must be red with the name of the picture.
+  const OWNER = "src/modules/contacts/ui/owner-part.tsx";
+  const breaks = [
+    [
+      "8 px under an owner's line",
+      "off-owners-1440",
+      '<li data-slot="owner-line" data-owner={owner.id} className={row}>',
+      '<li data-slot="owner-line" data-owner={owner.id} className={`${row} mb-2`}>',
+    ],
+    [
+      "«Lưu» one shade lighter",
+      "off-adding-1440",
+      "onClick={() => void save()}",
+      "style={{ opacity: 0.99 }} onClick={() => void save()}",
+    ],
+  ];
+  ok = true;
+  for (const [what, picture, from, to] of breaks) {
+    edit(today, OWNER, from, to);
+    const moved = run(today, pictures, "--update-snapshots=none", "--grep", "off 1440");
+    edit(today, OWNER, to, from);
+    const red = moved.status !== 0 && moved.out.includes(`owner part moved: ${picture}`);
+    ok &&= red;
+    if (red) console.log(`${what}: red with «owner part moved: ${picture}»`);
+    else console.error(`${what}: not red with its message\n${tail(moved)}`);
+  }
 } catch (error) {
   console.error(String(error instanceof Error ? error.message : error));
 } finally {
