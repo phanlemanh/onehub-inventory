@@ -21,7 +21,7 @@ case "${1:-}" in
   message) vt "$T/message.test.tsx" tests/chep-cho-khach-ngan.test.tsx tests/inventory-gui-link.test.tsx ;;
   e2e)
     have tests/e2e/mot-khoi-mot-kieu.spec.ts
-    DATABASE_URL= npx playwright test --project=360 --project=1440 --reporter=list tests/e2e/mot-khoi-mot-kieu.spec.ts
+    DATABASE_URL= npx playwright test --project=360 --project=414 --project=1440 --reporter=list tests/e2e/mot-khoi-mot-kieu.spec.ts
     ;;
   typed) vt "$T/typed.test.ts" ;;
   locked) vt "$T/locked.test.ts" tests/ap-0312/nut-gui.test.tsx ;;
@@ -40,7 +40,7 @@ case "${1:-}" in
       "$T/free.test.ts" "$T/press.test.tsx" "$T/nested.test.tsx" "$T/layer-press.test.tsx" src/modules/contacts/ui/person-slots.test.tsx \
       src/components/candidate/late-answer.test.tsx tests/form-dialog.test.tsx
     npx vitest run -c vitest.db.config.ts tests/db/du-an-cho-khop.db.test.ts -t "AC-5|NQ-B" --coverage.enabled=false --reporter=verbose
-    npx playwright test -c playwright.db.config.ts --project=360 --project=1440 --reporter=list tests/e2e-db/xoa-bam-dup.spec.ts
+    npx playwright test -c playwright.db.config.ts --project=360 --project=414 --project=1440 --reporter=list tests/e2e-db/xoa-bam-dup.spec.ts
     npx playwright test -c playwright.db.config.ts --project=360 --project=414 --reporter=list tests/e2e-db/cham-dup-muc-loc.spec.ts
     ;;
   old)

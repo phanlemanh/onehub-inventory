@@ -555,8 +555,8 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
   test("the question of the erase box covers it: one press beside it erases nobody, nor do two", async ({
     page,
   }, info) => {
-    test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
-    test.setTimeout(60_000);
+    test.skip(!["360", "414", "1440"].includes(info.project.name), "360, 414 and 1440");
+    test.setTimeout(120_000);
     const calls = () =>
       page.evaluate(
         () => (window as unknown as { __sampleContactCalls?: string[] }).__sampleContactCalls ?? [],
@@ -577,25 +577,33 @@ test.describe("a double press on the question presses nothing under it (NQ-B)", 
     await answerable(erase);
     const day = box.getByLabel(label("EraseRequestedOn"), { exact: true });
     await day.fill("2026-01-02");
-    const ask = async () => {
+    /** The lower edge of the button: at 414 the question itself lies over the rest of it, and only this strip is beside it. */
+    const foot = async (el: Locator): Promise<Spot> => {
+      const at = (await el.boundingBox())!;
+      return { x: at.x + at.width / 2, y: at.y + at.height - 3 };
+    };
+    const ask = async (where: (el: Locator) => Promise<Spot>) => {
       await box.getByRole("button", { name: FRAME_COPY.confirm.cancel }).click();
       await expect(question(page)).toBeVisible();
       await dungYen(page);
-      const spot = await middle(erase);
+      const spot = await where(erase);
       expect(await isBackdrop(page, spot), "the erase button is not covered").toBe(true);
       return spot;
     };
-    const { x, y } = await ask();
-    await page.mouse.click(x, y);
-    await expect(question(page)).toHaveCount(0);
-    await page.waitForTimeout(OWN_PRESS_MS + 100);
-    expect(await calls(), "one press beside the question erased a person").toEqual([]);
-    for (const gap of GAPS) {
-      await twice(page, await ask(), gap);
-      expect(await calls(), `erased, ${gap} ms apart`).toEqual([]);
+    for (const where of info.project.name === "414" ? [foot] : [middle, foot]) {
+      const { x, y } = await ask(where);
+      await page.mouse.click(x, y);
       await expect(question(page)).toHaveCount(0);
-      await expect(day).toHaveValue("2026-01-02");
+      await page.waitForTimeout(OWN_PRESS_MS + 100);
+      expect(await calls(), "one press beside the question erased a person").toEqual([]);
+      for (const gap of GAPS) {
+        await twice(page, await ask(where), gap);
+        expect(await calls(), `erased, ${gap} ms apart`).toEqual([]);
+        await expect(question(page)).toHaveCount(0);
+        await expect(day).toHaveValue("2026-01-02");
+      }
     }
+    const { x, y } = await foot(erase);
     await page.mouse.click(x, y);
     await expect.poll(calls, { message: "a press of its own is lost" }).toHaveLength(1);
   });

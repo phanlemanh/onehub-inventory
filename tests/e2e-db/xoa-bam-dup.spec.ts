@@ -1,7 +1,7 @@
-// Row NQ-B (canh-mot-khoi-mot-kieu), AC-11, with a real mouse on this lane's Postgres: the second press of a double click
-// never erases a person. It comes on the very button that erases, right after the first press opened the box, and again
-// right after the box went on to the next person with the same number. A press made once the box could be read erases, so
-// the guard does not lock the button. Test data only.
+// Row NQ-B (canh-mot-khoi-mot-kieu), AC-11, with a real mouse and with a finger on this lane's Postgres: the second press
+// of a double click never erases a person. It comes on the very button that erases, right after the first press opened the
+// box, and again right after the box went on to the next person with the same number. A press made once the box could be
+// read erases, so the guard does not lock the button. Test data only.
 //   DB_LANE=<lane> DB_PORT=<port> npx playwright test -c playwright.db.config.ts tests/e2e-db/xoa-bam-dup.spec.ts
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
@@ -18,8 +18,8 @@ const FIRST = "[Tên] Chủ đang dùng";
 const NEXT = "[Tên] Chủ đã gỡ";
 const PHONE = "0900000017";
 const ERASE = label("EraseContactPersonalData");
-/** Between the two presses of a double click. */
-const BETWEEN_MS = 80;
+/** Between the two presses of a double click, from a quick one to a slow one. */
+const BETWEEN_MS = [80, 157, 250];
 
 let db: pg.Client;
 test.beforeAll(async () => {
@@ -68,24 +68,33 @@ const names = async (company: string) =>
     .map((r) => r.full_name)
     .sort();
 
-/** Down and up at the middle of `el`, as the `count`-th press of one series. The press has to land on `el` itself. */
-async function press(page: Page, el: Locator, count: 1 | 2): Promise<void> {
+type Press = (page: Page, el: Locator, count: 1 | 2) => Promise<void>;
+
+/** The middle of `el`. What is pressed there has to be `el` itself. */
+async function spotOf(el: Locator): Promise<{ x: number; y: number }> {
   const hit = await el.evaluate((node) => {
     const b = node.getBoundingClientRect();
     const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
     return { x, y, on: node.contains(document.elementFromPoint(x, y)) };
   });
   expect(hit.on, "something else lies over what is pressed").toBe(true);
-  await page.mouse.move(hit.x, hit.y);
+  return hit;
+}
+/** Down and up, as the `count`-th press of one series. */
+const click: Press = async (page, el, count) => {
+  const { x, y } = await spotOf(el);
+  await page.mouse.move(x, y);
   await page.mouse.down({ clickCount: count });
   await page.mouse.up({ clickCount: count });
-}
+};
+const tap: Press = async (page, el) => {
+  const { x, y } = await spotOf(el);
+  await page.touchscreen.tap(x, y);
+};
 
-test("a double click never erases the person the box has just come up with", async ({
-  page,
-}, info) => {
-  test.skip(!["360", "1440"].includes(info.project.name), "360 and 1440");
-  const w = await world(info.project.name);
+async function neverErases(page: Page, tag: string, press: Press): Promise<void> {
+  test.setTimeout(90_000);
+  const w = await world(tag);
   await signInWithCode(page, w.email);
   await page.goto("/contacts");
   await regionReady(page);
@@ -101,26 +110,32 @@ test("a double click never erases the person the box has just come up with", asy
   /** Long enough for a request that left to be seen. */
   const settled = () => page.waitForTimeout(OWN_PRESS_MS + 200);
 
-  await page
-    .getByRole("button", { name: `Việc với ${FIRST}` })
-    .locator("visible=true")
-    .first()
-    .click();
-  await expect(page.getByRole("menu")).toBeVisible();
-  await dungYen(page);
-  await press(page, page.getByRole("menuitem", { name: ERASE }), 1);
-  await erase.waitFor();
-  await page.waitForTimeout(BETWEEN_MS);
-  await press(page, erase, 2);
-  await settled();
-  expect(sent, "the second press erased a person nobody had read about").toEqual([]);
-  await expect(box).toContainText(FIRST);
+  for (const gap of BETWEEN_MS) {
+    if (await box.count()) {
+      await page.keyboard.press("Escape");
+      await expect(box).toHaveCount(0);
+    }
+    await page
+      .getByRole("button", { name: `Việc với ${FIRST}` })
+      .locator("visible=true")
+      .first()
+      .click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await dungYen(page);
+    await press(page, page.getByRole("menuitem", { name: ERASE }), 1);
+    await erase.waitFor();
+    await page.waitForTimeout(gap);
+    await press(page, erase, 2);
+    await settled();
+    expect(sent, `the second press erased a person nobody had read about, ${gap} ms`).toEqual([]);
+    await expect(box).toContainText(FIRST);
+  }
   expect(await names(w.company)).toEqual([FIRST, NEXT].sort());
 
   await answerable(erase);
   await press(page, erase, 1);
   await box.getByText(NEXT).first().waitFor();
-  await page.waitForTimeout(BETWEEN_MS);
+  await page.waitForTimeout(BETWEEN_MS[0]!);
   await press(page, erase, 2);
   await settled();
   expect(sent, "the second press erased the next person too").toHaveLength(1);
@@ -132,4 +147,21 @@ test("a double click never erases the person the box has just come up with", asy
   await expect(box).toHaveCount(0);
   expect(sent).toHaveLength(2);
   expect(await names(w.company)).toEqual([]);
+}
+
+test("a double click never erases the person the box has just come up with", async ({
+  page,
+}, info) => {
+  test.skip(!["360", "414", "1440"].includes(info.project.name), "360, 414 and 1440");
+  await neverErases(page, info.project.name, click);
+});
+
+test.describe("with a finger", () => {
+  test.use({ hasTouch: true });
+  test("a double tap never erases the person the box has just come up with", async ({
+    page,
+  }, info) => {
+    test.skip(!["360", "414"].includes(info.project.name), "360 and 414");
+    await neverErases(page, `${info.project.name}-ngon-tay`, tap);
+  });
 });
