@@ -161,3 +161,11 @@ Round 1: E1, E7, E2, E3, E4, E6, E5 đều đạt; ba lệnh suite (make check, 
 ### Re-pin lần 1 — 2026-12-26, do ghép nhánh chính 26e7b28ff
 run_id: repin-20261226T035527Z-16910
 sha: 5d0694bb08d511bd35e4ba5e17e322034f5989c3 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E4 · diff chạm vật đo ngoài làn máy: E4 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL)
+
+### E4 xem lại sau khi ghép — 2026-12-26, trên f91b4e1c605b86422713679a5235adf0d89b54d3
+
+Lượt ghim lại ở trên không chạy E4. Sau đó `chay.sh anh` chạy trên Mini M6 ở f91b4e1c6: mã thoát 0, 6 ca đạt. Mã sản phẩm ở f91b4e1c6 giống 5d0694bb0; commit ấy chỉ ghi hồ sơ.
+Ảnh mới: e4-1 9aeec389, e4-2 0e03e381, e4-3 af2e9f72, e4-4 0a58ce28 (tám ký tự đầu của sha256). Các tệp E4-step1 tới E4-step4 giữ nguyên là ảnh vòng 1 mà phần E4 ở trên mô tả.
+Người chấm bối cảnh mới chỉ đọc bốn ảnh mới và trả lời năm câu của E4: PASS, ba câu đầu có, hai câu cuối không, ở cả bốn ảnh.
+So từng điểm ảnh với ảnh vòng 1: khác ở mã căn và tên sàn thử (sinh theo lượt chạy) và ở thanh trái, nơi nhánh chính thêm một nút.
+Đây không phải một vòng chấm mới và không đổi dòng ghim ở trên.
