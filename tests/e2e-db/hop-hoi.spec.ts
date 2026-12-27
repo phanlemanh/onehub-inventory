@@ -36,6 +36,7 @@ import {
   wayBack,
   type World,
 } from "./hop-hoi-san";
+import { closeOwner, freeUnits } from "./them-can-san";
 
 const HANDS: readonly Hand[] = ["chuột", "ngón tay"];
 const SHOTS = ".acceptance-runs/hop-hoi-mot-cach-tra-loi/anh";
@@ -71,6 +72,7 @@ test.afterEach(async () => {
 test.afterAll(async () => {
   await page?.context().close();
   await w?.db.end();
+  await closeOwner();
 });
 
 // ---- The boxes ---------------------------------------------------------------------------------------------------------
@@ -192,9 +194,10 @@ const MERGE: At = {
         where m.company_id = $1 and m.full_name = $2 and k.full_name = $3`,
       [w.company, DUPLICATE, KEEP],
     ),
+  // A merged contact never changes again in the product: the test puts it back past that rule.
   undo: () =>
-    w.db.query(
-      "update contacts set merged_into = null, removed_at = null where company_id = $1 and full_name = $2",
+    w.pastRules(
+      "update contacts set merged_into = null, removed_at = null, removed_by = null where company_id = $1 and full_name = $2",
       [w.company, DUPLICATE],
     ),
 };
@@ -362,6 +365,8 @@ test.describe("dang-go: words typed elsewhere meanwhile", () => {
       // A press outside of a box with nothing typed closes it, and is not a press of what lies under it.
       await expect(invite).toHaveCount(0);
       await expect(ROLES.box(), "the press went through the open box").toHaveCount(0);
+      // At once at the same place it would be the second of a double press, which nothing takes (second-press.ts).
+      await readFirst(page);
       await press(hand, wayBack(page));
       await ROLES.box().waitFor();
       expect(await holds(ROLES.box())).toEqual(typed);
@@ -429,21 +434,16 @@ test.describe("ban-ghi-doi: someone else saved meanwhile", () => {
   });
 
   test("ban-ghi-doi: the unit it moves to was taken", async () => {
-    // The kept unit keeps its place; the unit to move to is one of the sample catalog with no open listing.
-    const free = await w.one<{ upi: string; unit_number: string }>(
-      `select u.upi, u.unit_number from catalog_units u
-        where not exists (select 1 from listing_units l where l.upi = u.upi and l.company_id = $1 and l.open)
-          and (select count(*) from catalog_units o where o.unit_number = u.unit_number) = 1
-        order by u.upi limit 1`,
-      [w.company],
-    );
+    // The kept unit keeps its place; the unit to move to is one of the catalog the company has never listed.
+    const [found] = await freeUnits({ companyId: w.company } as Parameters<typeof freeUnits>[0], 1);
+    const free = found!;
     const move: At = {
       name: "Gắn sang căn khác",
       path: recordPath,
       box: () => slot("move-to-other-unit"),
       open: (hand) => ofRecord(hand, DRAFT_COPY.moveToOtherUnit(label("Unit"))),
       fill: async () => {
-        await page.locator("#move-unit-code").fill(free.unit_number);
+        await page.locator("#move-unit-code").fill(free.code);
         await move.box().locator('[data-slot="draft-place-text"]').waitFor();
       },
       write: ["PATCH", /\/api\/v1\/listings\/[^/]+$/],
@@ -492,9 +492,9 @@ test.describe("ban-ghi-doi: someone else saved meanwhile", () => {
     "liên hệ sắp gộp bị gỡ": {
       at: () => MERGE,
       gone: () =>
-        w.db.query(
-          "update contacts set removed_at = now() where company_id = $1 and full_name = $2",
-          [w.company, DUPLICATE],
+        w.pastRules(
+          "update contacts set removed_at = now(), removed_by = $3 where company_id = $1 and full_name = $2",
+          [w.company, DUPLICATE, w.me],
         ),
       back: () => MERGE.undo(),
     },
@@ -737,13 +737,24 @@ test.describe("cu-hai: the press that opened a question is not its answer", () =
           const twice = await presser(hand);
           await twice({ x: from.x + from.width / 2, y: from.y + from.height / 2 });
           await at.answer().waitFor();
-          // Where the answer comes to stand: the second press is on it, wherever the first one was.
+          // Where the answer comes to stand once the box has grown to its size: the second press is on it, wherever the
+          // first one was. When it comes is written into it, so the wait here is not part of the pause.
+          await dungYen(page);
           const to = (await at.answer().boundingBox())!;
           const mid = to.x + to.width / 2;
           const x = mid + away < to.x + to.width - 3 ? mid + away : Math.max(to.x + 3, mid - away);
           sent = 0;
           const spot = { x, y: to.y + to.height / 2 };
           const what = `${name}, ${gap ?? "after reading"} ms, ${away} px`;
+          expect(
+            await at
+              .answer()
+              .evaluate(
+                (el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)),
+                [spot.x, spot.y],
+              ),
+            `the press is not on the answer: ${what}`,
+          ).toBe(true);
           if (gap === null) {
             await readFirst(page);
             await (

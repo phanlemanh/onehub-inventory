@@ -48,7 +48,8 @@ def edited(edits: Edits) -> dict[str, str]:
 def copy_of_repo(edits: Edits, own_packages: bool = False) -> Iterator[str]:
     changed = edited(edits)
     os.makedirs(RUNS, exist_ok=True)
-    root = tempfile.mkdtemp(prefix="copy-", dir=RUNS)
+    # A server of the framework takes the outermost lockfile for its root: inside the checkout it hangs on the first page.
+    root = os.path.realpath(tempfile.mkdtemp(prefix="copy-", dir=None if own_packages else RUNS))
     try:
         listed = subprocess.run(
             ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -71,6 +72,8 @@ def copy_of_repo(edits: Edits, own_packages: bool = False) -> Iterator[str]:
             share = ["-cR"] if sys.platform == "darwin" else ["-R", "--reflink=auto"]
             held = [e.path for e in os.scandir(os.path.join(ROOT, "node_modules")) if e.name != ".cache"]
             subprocess.run(["cp", *share, *held, packages], check=True)
+            # The signed-in tests ask git whether they wrote into the records.
+            subprocess.run(["git", "init", "-q", root], check=True)
         else:
             os.symlink(os.path.join(ROOT, "node_modules"), packages)
         yield root

@@ -30,6 +30,8 @@ export interface World {
   listing: string;
   one: <T = { id: string }>(sql: string, values?: unknown[]) => Promise<T>;
   count: (sql: string, values?: unknown[]) => Promise<number>;
+  /** Changes a row the product's own rules would keep as it is. */
+  pastRules: (sql: string, values?: unknown[]) => Promise<void>;
 }
 
 export async function hopHoiWorld(info: TestInfo, url: string): Promise<World> {
@@ -39,6 +41,14 @@ export async function hopHoiWorld(info: TestInfo, url: string): Promise<World> {
     (await db.query(sql, values)).rows[0] as T;
   const count = async (sql: string, values: unknown[] = []) =>
     Number((await one<{ n: string }>(`select count(*) as n from ${sql}`, values)).n);
+  const pastRules = async (sql: string, values: unknown[] = []) => {
+    await db.query("set session_replication_role = replica");
+    try {
+      await db.query(sql, values);
+    } finally {
+      await db.query("set session_replication_role = default");
+    }
+  };
   const tag = `${info.project.name}-${info.workerIndex}-${process.env["E2E_DB_RUN"]}`;
   const email = `hop-hoi-${tag}@example.test`;
   const made = async (name: string) =>
@@ -85,7 +95,19 @@ export async function hopHoiWorld(info: TestInfo, url: string): Promise<World> {
      values ($1, 'connected', '[Tên] Số của sàn', $2, now(), now(), now(), 1)`,
     [company, me],
   );
-  return { db, company, other, email, me, first, second, listing: idOf(KEPT), one, count };
+  return {
+    db,
+    company,
+    other,
+    email,
+    me,
+    first,
+    second,
+    listing: idOf(KEPT),
+    one,
+    count,
+    pastRules,
+  };
 }
 
 /** How many times slower than this machine the page runs, in every case (CPU_RATE=1: not at all). */

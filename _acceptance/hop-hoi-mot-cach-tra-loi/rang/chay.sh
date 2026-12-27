@@ -42,6 +42,8 @@ pw() { # pw <config> <spec> <cases> <width…>
   for size in "$@"; do
     npx playwright test -c "$config" "$spec" --project="$size" --retries=0 -g "$cases" >"$out/$size" 2>&1 &
     pids+=("$!")
+    # Two runs that make the roles of a new Postgres at once stop each other: the next one starts once this one has its own.
+    [[ "$config" != *.db.* ]] || until grep -qE '^Running|Error' "$out/$size" || ! kill -0 "$!" 2>/dev/null; do sleep 1; done
   done
   for pid in "${pids[@]}"; do wait "$pid" || red=1; done
   for size in "$@"; do
