@@ -12,8 +12,6 @@ import { COMPARE_COPY } from "./compare-copy";
 
 type Word = (code: ConceptCode) => string;
 
-const lower = (text: string) => text.toLocaleLowerCase("vi");
-
 /**
  * The sentence of a field whose words do not read, `usual`, unless they are a number with both marks: that one names
  * itself, as in every other price field, for the person sees a price in it (row gia-chua-ro-don-vi, AC-1).
@@ -88,14 +86,16 @@ export const CALL_MODE_COPY = {
           : p === "unchanged"
             ? "Giá mới bằng giá đang chào — không có gì để đổi."
             : p === "close-price"
-              ? unreadAs(typed, `Cần ${lower(w("ClosePrice"))} để ghi.`)
+              ? unreadAs(typed, CALL_COPY.closePriceNeeded(w))
               : p === "net"
                 ? CALL_COPY.notUnderstood(typed)
-                : p === "floor-unreadable"
-                  ? floorUnread(typed)
-                  : p === "floor-range"
-                    ? COMPARE_COPY.field.range
-                    : "Ghi chú dài quá 500 ký tự.",
+                : p === "broker"
+                  ? CALL_MODE_COPY.calc.brokerRange
+                  : p === "floor-unreadable"
+                    ? floorUnread(typed)
+                    : p === "floor-range"
+                      ? COMPARE_COPY.field.range
+                      : "Ghi chú dài quá 500 ký tự.",
   saved: (unit: string) => `Đã lưu cuộc gọi của ${unit}.`,
   reload: "Tải lại",
 } as const;

@@ -65,6 +65,11 @@ export interface CalcState {
   /** The side typed last: the asking price drives the net, or the other way. */
   from: "gross" | "net";
   net: string;
+  /**
+   * While the asking price shown is the one the net gives: what stood there before, as typed, or null for the listing's
+   * own. It comes back once the net gives none (row gia-chua-ro-don-vi, AC-1).
+   */
+  before?: string | null;
 }
 
 /** The calculator's starting state: the listing's own fee condition, the schedule's brokerage rate. */
@@ -101,8 +106,44 @@ export function grossAfter(next: CalcState, items: readonly FeeItemValue[]): str
   return back === null ? null : formatMoneyPrecise(back);
 }
 
+/**
+ * The calculator and the asking price after its net, condition or rate changed. The asking price follows the net while
+ * the net gives one. Where it gives none — not understood, emptied, or no rate to reckon with — the price it gave is no
+ * price anybody said: the one of before is back, so what a person typed is never lost (row gia-chua-ro-don-vi, AC-1).
+ */
+export function follow(
+  next: CalcState,
+  typed: string | null,
+  items: readonly FeeItemValue[],
+): { calc: CalcState; typed: string | null } {
+  const gave = grossAfter(next, items);
+  if (gave !== null)
+    return {
+      calc: { ...next, before: next.before === undefined ? typed : next.before },
+      typed: gave,
+    };
+  const { before, ...calc } = next;
+  return { calc, typed: before === undefined ? typed : before };
+}
+
+/** The calculator once the asking price is typed: the net follows it, and no earlier price waits to come back. */
+export const grossTyped = ({ before: _before, ...calc }: CalcState): CalcState => ({
+  ...calc,
+  from: "gross",
+});
+
+/** The net to seller while it is the price typed last, and whether the rate lets it give an asking price. */
+export function typedNetOf(
+  calc: CalcState | null,
+  items: readonly FeeItemValue[] | null,
+): { text: string; rated: boolean } | undefined {
+  if (calc?.from !== "net" || calc.net.trim() === "") return undefined;
+  return { text: calc.net, rated: brokerOf(calc.broker, items ?? []) !== null };
+}
+
 export function CallCalc({
   price,
+  typed,
   onPrice,
   calc,
   onCalc,
@@ -114,7 +155,9 @@ export function CallCalc({
 }: {
   /** «Giá chủ báo» as typed: the draft's one price. */
   price: string;
-  onPrice: (text: string) => void;
+  /** The same as a person or the net wrote it; null while it is still the listing's own. */
+  typed: string | null;
+  onPrice: (text: string | null) => void;
   calc: CalcState;
   onCalc: (next: CalcState) => void;
   items: FeeItemsLoad;
@@ -146,24 +189,12 @@ export function CallCalc({
   const grossValue = gross.ok ? gross.value : null;
   const net = rated && grossValue !== null ? netToSeller(grossValue, calc.inclusion, rated) : null;
   const typedNet = readPrice(calc.net);
-  const recalc = (next: CalcState) => {
-    onCalc(next);
-    const again = grossAfter(next, items.items);
-    if (again !== null) onPrice(again);
+  const change = (next: CalcState) => {
+    const now = follow(next, typed, items.items);
+    onCalc(now.calc);
+    if (next.from === "net") onPrice(now.typed);
   };
-  // The asking price follows the net at every key. Where the net gives none — not understood, emptied, or no rate to
-  // reckon with — the one its earlier keys gave goes too: it is no price anybody said (row gia-chua-ro-don-vi, AC-1).
-  const onNet = (text: string) => {
-    onCalc(
-      text.trim() === ""
-        ? { ...calc, from: "gross", net: "" }
-        : { ...calc, from: "net", net: text },
-    );
-    const read = readPrice(text);
-    const back = rated && read.ok ? grossForNet(read.value, calc.inclusion, rated) : null;
-    onPrice(back === null ? "" : formatMoneyPrecise(back));
-  };
-  const isNetUnread = calc.from === "net" && !typedNet.ok;
+  const isNetUnread = calc.from === "net" && calc.net.trim() !== "" && !typedNet.ok;
   const lines =
     rated && grossValue !== null && calc.inclusion === "Included"
       ? rated
@@ -187,7 +218,7 @@ export function CallCalc({
             aria-pressed={calc.inclusion === v}
             aria-keyshortcuts={`Alt+${i + 1}`}
             data-call-inclusion={v}
-            onClick={() => recalc({ ...calc, inclusion: v })}
+            onClick={() => change({ ...calc, inclusion: v })}
           >
             <span className="flex w-full items-center justify-between gap-2">
               <span>{w(v === "Included" ? "FeeIncluded" : "FeeExcluded")}</span>
@@ -206,7 +237,7 @@ export function CallCalc({
             value={price}
             readOnly={saving}
             onChange={(e) => {
-              onCalc({ ...calc, from: "gross" });
+              onCalc(grossTyped(calc));
               onPrice(e.target.value);
             }}
           />
@@ -220,14 +251,14 @@ export function CallCalc({
             aria-invalid={isNetUnread || undefined}
             value={calc.from === "net" ? calc.net : net === null ? "" : formatMoneyPrecise(net)}
             readOnly={saving}
-            onChange={(e) => onNet(e.target.value)}
+            onChange={(e) => change({ ...calc, from: "net", net: e.target.value })}
           />
           {isNetUnread ? (
             <span data-slot="call-net-read" className="text-xs text-destructive">
               {C.notUnderstood(calc.net)}
             </span>
           ) : null}
-          {calc.from === "net" && typedNet.ok && grossValue !== null ? (
+          {rated && calc.from === "net" && typedNet.ok && grossValue !== null ? (
             <span className="text-xs text-muted-foreground">
               {M.calc.roundedUp(formatMoneyPrecise(grossValue))}
             </span>
@@ -243,7 +274,7 @@ export function CallCalc({
             aria-invalid={rated === null}
             value={calc.broker}
             readOnly={saving}
-            onChange={(e) => recalc({ ...calc, broker: e.target.value })}
+            onChange={(e) => change({ ...calc, broker: e.target.value })}
           />
         </span>
       </label>

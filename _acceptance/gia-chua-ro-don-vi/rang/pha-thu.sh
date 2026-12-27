@@ -25,10 +25,13 @@ RECORD_EDIT=src/modules/listings/ui/listing-record-edit.tsx
 PRICE_ASK=src/modules/listings/ui/record-price-ask.tsx
 CALC=src/modules/listings/ui/record-parts/call-calc.tsx
 CALL=src/modules/listings/ui/record-parts/call-mode-rules.ts
+MODE=src/modules/listings/ui/record-parts/call-mode.tsx
 READ=src/modules/imports/cell-readers.ts
 VALUE=src/modules/imports/cell-value.ts
 FACT=src/modules/imports/column-facts.ts
 ASK=src/modules/imports/price-question.ts
+CONTEXT=src/modules/imports/file-context.ts
+PASTE=src/modules/listings/ui/listing-paste.ts
 GROUP=${1:-nhanh}
 case "$GROUP" in
   nhanh) ONLY='^E[1234]' ;;
@@ -96,7 +99,7 @@ UNIT=tests/gia-chua-ro-don-vi.test.ts
 SCREEN=tests/gia-chua-ro-don-vi-man.test.tsx
 TYPED=$(vt "$UNIT" '\(AC-1, AC-2\)')
 PLACES=$(vt "$SCREEN" 'a price with two readings')
-NET=$(vt "$SCREEN" 'the net to seller')
+NET=$(vt "$SCREEN" 'the net to seller|the other price boxes')
 SCAN=$(vt "$SCREEN" 'every caller')
 ASKS=$(vt "$SCREEN" '\(AC-3\)')
 COLUMNS_=$(vt "$UNIT" '\(AC-[4-8]')
@@ -140,10 +143,29 @@ ${SAVED}call mode, floor price
 ${SAVED}call mode, net to seller
 ${SAVED}draft of a unit
 ${SAVED}status dialog, close price" "$PLACES"
-red "E1 · the price of the earlier keys stays" "$CALC" 'onPrice(back === null ? "" : formatMoneyPrecise(back));' \
-  'if (back !== null) onPrice(formatMoneyPrecise(back));' 'a price of earlier keys was sent' "$NET"
+red "E1 · the paste step names another trouble" "$PASTE" 'why: field === PRICE ? say.price : say.status(row.transaction)' \
+  'why: say.status(row.transaction)' 'nothing says the price is not understood: paste from Excel' "$PLACES"
+LOST='a price typed by hand was lost'
+BACK='return { calc, typed: before === undefined ? typed : before };'
+red "E1 · the price of the earlier keys stays" "$CALC" "$BACK" 'return { calc, typed };' \
+  'a price of earlier keys was sent' "$NET"
+red "E1 · the net wipes a price typed by hand" "$CALC" "$BACK" 'return { calc, typed: "" };' "$LOST" "$NET"
+red "E1 · the second key of the net forgets the price typed" "$CALC" \
+  'before: next.before === undefined ? typed : next.before' 'before: typed' "$LOST" "$NET"
+red "E1 · an older price comes back over the one typed" "$CALC" '  from: "gross",
+});' '  from: "gross",
+  before: _before,
+});' "$LOST" "$NET"
+red "E1 · a price typed is said to come from the net" "$CALC" \
+  '{rated && calc.from === "net" && typedNet.ok && grossValue' '{calc.from === "net" && typedNet.ok && grossValue' \
+  'a price the net did not give was said to be rounded from it' "$NET"
+red "E1 · the key of the condition forgets the price typed" "$MODE" 'follow(next, draft.price, ready ?? [])' \
+  'follow({ ...next, before: undefined }, draft.price, ready ?? [])' "$LOST" "$NET"
 red "E1 · a call goes out while the net is not read" "$CALL" \
-  'if (net !== undefined && !readPrice(net).ok) return { ok: false, problem: "net" };' '' \
+  'if (net !== undefined && !readPrice(net.text).ok) return { ok: false, problem: "net" };' '' \
+  'a call was sent without the price typed' "$NET"
+red "E1 · a call goes out while the rate gives no price" "$CALL" \
+  'if (net !== undefined && !net.rated) return { ok: false, problem: "broker" };' '' \
   'a call was sent without the price typed' "$NET"
 red "E1 · one more caller in a file already listed" "$RECORD_EDIT" 'const read = readPrice(draft.listPrice);' \
   'const read = readPrice(draft.listPrice); void readPrice(draft.livingArea);' \
@@ -152,6 +174,9 @@ red "E1b · dots alone mark thousands" "$RULES" \
   'if (thousands && /^\d{1,3}([.,]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ""));' \
   'if (thousands && /^\d{1,3}([.]\d{3})+$/.test(text)) return Number(text.replace(/[.,]/g, ""));' \
   'a price with one reading changed: 4,650,000,000' "$TYPED"
+
+red "E1b · a bare small number is a price" "$RULES" 'if (plain !== null && plain >= MILLION) value = plain;' \
+  'if (plain !== null) value = plain;' 'words that were no price became one: 12' "$TYPED"
 
 red "E2 · no question before a big change" "$RECORD_EDIT" 'if (!confirmed && from !== undefined' \
   'if (confirmed && from !== undefined' 'the record saved a big change without asking' "$ASKS"
@@ -167,6 +192,13 @@ red "E2 · the question outlives the price it was asked from" "$RECORD_EDIT" '  
     setAsking(null);' '    setUnder(null);' 'the question kept a price that was not saved' "$ASKS"
 
 red "E3 · the shared reader alone is mended" "$VALUE" "$MIXED_ASKS" 'return out;' 'a mixed cell was written' "$COLUMNS_"
+red "E3 · such a cell is written once a person picked a unit over another" "$VALUE" "$MIXED_ASKS" \
+  'return hasMixedMarks(raw) && (!ctx.facts?.priceAs || ctx.facts.priceGuessed) ? ask("price-unread") : out;' \
+  'a mixed cell was written under a unit picked over another' "$COLUMNS_"
+red "E3 · the earlier unit stands over the one picked" "$CONTEXT" \
+  'const kept = field === "priceUnit" && value === null ? l.contexts[0]?.priceBefore : undefined;' \
+  'const kept = field === "priceUnit" ? l.contexts[0]?.priceBefore : undefined;' \
+  'the unit picked never reached the file' "$COLUMNS_"
 red "E3 · such a cell leaves the comparison" "$READ" \
   'readTypedPrice(hasMixedMarks(raw) ? raw.replace(/[.,]/g, "") : raw);' 'readTypedPrice(raw);' \
   'another cell changed' "$COLUMNS_"
@@ -184,7 +216,7 @@ red "E3c · the commas of closing prices stand over a remembered đồng" "$FACT
   'const isByOwnNumbers = said === undefined || isAskingPrice(column);' 'const isByOwnNumbers = true;' \
   'a price in full was asked though đồng is remembered' "$COLUMNS_"
 red "E3b · the earlier unit seen only where a header lets it speak" "$FACT" \
-  '(remembered === undefined || remembered === "Dong");' '(said === undefined || said.unit === "Dong");' \
+  'leavesSmallOpen(remembered);' '(said === undefined || said.unit === "Dong");' \
   'the earlier unit was forgotten' "$COLUMNS_"
 red "E3c · a lone price in full written" "$FACT" \
   'const isFirst = isPlain && !isSaid && remembered === undefined;' 'const isFirst = false;' \
@@ -211,6 +243,8 @@ red "E3f · the answer reaches the first price alone" "$ASK" '    q.texts
       .filter((t) => !t.isOwn)' '    q.texts
       .slice(0, 1)
       .filter((t) => !t.isOwn)' 'a cell of the column still asks' "$WIZARD"
+red "E3f · an answer goes to the other price column too" "$ASK" 'key: valueKey(column, raw)' 'key: valueKey(3 - column, raw)' \
+  'an answer for one price column reached the other' "$SHARED"
 red "E3f · a cell with both marks joins the group" "$ASK" 'const SMALL = /^[1-9]\d{0,2}[.,]?\d{3}$/;' \
   'const SMALL = /^[1-9]\d{0,2}(?:[.,]?\d{3})+$/;' 'an answer reached a cell outside the group' "$SHARED"
 red "E3f · a far price joins the group" "$ASK" 'all.filter((p) => !isFarPrice(p.value, middle));' 'all.filter(() => middle > 0);' \

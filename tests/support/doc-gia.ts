@@ -30,6 +30,8 @@ export interface Run {
   past?: PriceUnit;
   /** An answer typed for a cell, by the text of the cell. */
   answers?: Record<string, string>;
+  /** Answers by their own key, for a file with several price columns. */
+  values?: Choices["values"];
   target?: "Listing.listPrice" | "Listing.closePrice";
 }
 
@@ -53,12 +55,15 @@ export function markFile(
   const choices: Choices = {
     ...NO_CHOICES,
     columns: Object.fromEntries(prices.map(([, standard], i) => [i + 1, { target: { standard } }])),
-    values: Object.fromEntries(
-      Object.entries(run.answers ?? {}).map(([raw, value]) => [
-        valueKey(1, raw),
-        { value, remember: false },
-      ]),
-    ),
+    values: {
+      ...run.values,
+      ...Object.fromEntries(
+        Object.entries(run.answers ?? {}).map(([raw, value]) => [
+          valueKey(1, raw),
+          { value, remember: false },
+        ]),
+      ),
+    },
   };
   const contexts: ImportContext[] | undefined = run.person
     ? [{ scope: "file", priceUnit: run.person, source: "person" }]

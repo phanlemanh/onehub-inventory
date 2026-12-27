@@ -21,7 +21,7 @@ import {
 import type { PriceUnit } from "./file-context";
 import { deniesNext, readYesNoPart } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
-import { leavesUnitOpen, priceDoubtOf, readPriceHeader } from "./price-header";
+import { leavesSmallOpen, leavesUnitOpen, priceDoubtOf, readPriceHeader } from "./price-header";
 import {
   hasDeposit,
   oncePerText,
@@ -293,8 +293,7 @@ function priceFacts(
   const { sure, unit } = readPriceHeader(column.header);
   const isSaid = said?.guessed === false;
   const isPlain = leavesUnitOpen(column.header);
-  // A remembered «đồng» says nothing of a number too small to be in full.
-  const isUnitOpen = isPlain && !isSaid && (remembered === undefined || remembered === "Dong");
+  const isUnitOpen = isPlain && !isSaid && leavesSmallOpen(remembered);
   // «đồng» in the header stands above prices in billions in many files, and no home costs 1 to 100 đồng.
   const inBillions =
     sure &&

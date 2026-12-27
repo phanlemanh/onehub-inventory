@@ -51,10 +51,16 @@ const SONG_NAME = "Khu đô thị Sông Mẫu";
  * The column after a person picked a unit in the block, while an earlier import of the project the file is named after was
  * read in `past`. Sent as a context, `past` would leave the block no line to answer.
  */
-function picked(header: string, cells: readonly string[], unit: PriceUnit, past?: PriceUnit) {
+function picked(
+  header: string,
+  cells: readonly string[],
+  unit: PriceUnit,
+  past?: PriceUnit,
+  target: NonNullable<Run["target"]> = LIST,
+) {
   const rows = cells.map((c, i) => [`A1-${String(i + 1).padStart(2, "0")}`, c]);
   const headers = [HEADER_UNIT, header];
-  const choices = { ...NO_CHOICES, columns: { 1: { target: { standard: LIST as typeof LIST } } } };
+  const choices: Choices = { ...NO_CHOICES, columns: { 1: { target: { standard: target } } } };
   const table = {
     columns: matchColumns(headers, LAYER, choices, rows),
     rows,
@@ -86,6 +92,16 @@ function picked(header: string, cells: readonly string[], unit: PriceUnit, past?
   expect(t.rows[0]!.context?.priceUnit, "the unit picked never reached the file").toBe(unit);
   return cells.map((_, i) => shown(t, i)).join(" ");
 }
+
+/** The column by the unit a person picks over the one an earlier import left, or by whichever of the two there is. */
+const columnBy = (header: string, cells: readonly string[], { past, person, target }: Run) =>
+  past && person
+    ? picked(header, cells, person, past, target)
+    : column(header, cells, {
+        ...(past ? { past } : {}),
+        ...(person ? { person } : {}),
+        ...(target ? { target } : {}),
+      });
 
 const MIXED = [
   "4.650.000,500",
@@ -124,15 +140,26 @@ describe("a typed price with two readings (AC-1, AC-2)", () => {
   });
 
   it.each([
+    // The sixteen spellings of edit-rules.test.ts, each with the price it always had.
     ["4,65 tỷ", 4_650_000_000],
     ["4.65 tỷ", 4_650_000_000],
+    ["4,65t", 4_650_000_000],
     ["4 tỷ 650", 4_650_000_000],
     ["4ty65", 4_650_000_000],
+    ["4,655 tỷ", 4_655_000_000],
     ["950 triệu", 950_000_000],
-    ["4.650 triệu", 4_650_000_000],
-    ["4,650 triệu", 4_650_000_000],
+    ["950tr", 950_000_000],
+    ["950 tr", 950_000_000],
     ["4650000000", 4_650_000_000],
     ["4.650.000.000", 4_650_000_000],
+    ["1,2 tỷ", 1_200_000_000],
+    ["12 tỷ", 12_000_000_000],
+    ["2,8 TỶ", 2_800_000_000],
+    ["  3 tỷ  ", 3_000_000_000],
+    ["1.500 triệu", 1_500_000_000],
+    // One mark for the thousands, either of them, with «đ», «VND» or nothing.
+    ["4.650 triệu", 4_650_000_000],
+    ["4,650 triệu", 4_650_000_000],
     ["4,650,000,000", 4_650_000_000],
     ["4.650.000.000 đ", 4_650_000_000],
     ["4,650,000,000 VND", 4_650_000_000],
@@ -147,6 +174,15 @@ describe("a typed price with two readings (AC-1, AC-2)", () => {
       value,
     });
   });
+
+  it.each(["", "abc", "12", "4,65", "-4 tỷ", "1001 tỷ", "4,65 tỷ 3 triệu 2", "tỷ"])(
+    "«%s» is still no price",
+    (text) => {
+      expect(readPrice(text), `words that were no price became one: ${text}`).toEqual({
+        ok: false,
+      });
+    },
+  );
 
   it("changes only the texts with both marks, of 3,000 typed prices (AC-2)", () => {
     const before = JSON.parse(
@@ -182,20 +218,31 @@ describe("a cell with both marks in a price column (AC-4)", () => {
     {},
     ...UNITS.map((past) => ({ past })),
     ...UNITS.map((person) => ({ person })),
+    // Both at once, every unit against every other: what the person picks stands over what was remembered.
+    ...UNITS.flatMap((past) => UNITS.map((person) => ({ past, person }))),
   ];
 
   it("is asked under every header, remembered unit and unit of the person", () => {
-    const written: string[] = [];
+    const written: Record<"alone" | "both", string[]> = { alone: [], both: [] };
+    let read = 0;
     for (const target of TARGETS)
       for (const header of HEADERS)
         for (const run of RUNS)
           for (const shape of SHAPES)
             for (const cell of withDong(MIXED)) {
-              const first = column(header, shape(cell), { ...run, target }).split(" ")[0]!;
+              read += 1;
+              const first = columnBy(header, shape(cell), { ...run, target }).split(" ")[0]!;
               if (/ty$|tr$/.test(first))
-                written.push(`${cell} under ${header} ${JSON.stringify(run)} → ${first}`);
+                written["past" in run && "person" in run ? "both" : "alone"].push(
+                  `${cell} under ${header} ${JSON.stringify(run)} → ${first}`,
+                );
             }
-    expect(written.slice(0, 5), "a mixed cell was written").toEqual([]);
+    expect.soft(written.alone.slice(0, 5), "a mixed cell was written").toEqual([]);
+    expect
+      .soft(written.both.slice(0, 5), "a mixed cell was written under a unit picked over another")
+      .toEqual([]);
+    // Two columns, five headers, 25 ways the unit is said, three columns of cells, eighteen spellings.
+    expect(read, "the matrix lost some of its cells").toBe(2 * 5 * 25 * 3 * 18);
   });
 
   it("still counts when the other cells are compared", () => {
@@ -214,7 +261,7 @@ describe("a cell with both marks in a price column (AC-4)", () => {
           ] as const)
             for (const shape of SHAPES.slice(1)) {
               const others = (first: string) =>
-                column(header, shape(first), { ...run, target })
+                columnBy(header, shape(first), { ...run, target })
                   .split(" ")
                   .slice(1);
               expect
@@ -850,9 +897,49 @@ describe("one answer for a whole column of prices (AC-10)", () => {
     expect(ask(["8,000", "4.650", "9,500"], {}, { person: "Billion" })).toEqual([]);
   });
 
-  it("answers the closing prices apart, and is never remembered", () => {
+  it("is never remembered, and is asked of a column of closing prices alone", () => {
     expect(Object.values(press(SIX, "Billion").next).every((v) => !v.remember)).toBe(true);
     const run: Run = { target: CLOSE };
     expect(ask(SIX, {}, run, "Giá chốt")).toHaveLength(1);
+  });
+
+  it("answers the closing prices apart from the asking prices beside them", () => {
+    // The same three texts stand in both columns, so an answer that strays is seen.
+    const rows = [
+      ["8,000", "9,500"],
+      ["9,000", "8,000"],
+      ["9,500", "9,000"],
+    ];
+    const APART = "an answer for one price column reached the other";
+    const file = (values: Choices["values"]) => {
+      const marked = markFile(
+        [
+          ["Giá bán", LIST],
+          ["Giá chốt", CLOSE],
+        ],
+        rows,
+        { values },
+      );
+      return {
+        questions: priceQuestionsOf(
+          marked,
+          rows.map((r, i) => [`A1-0${i + 1}`, ...r]),
+          { ...NO_CHOICES, values },
+        ),
+        asking: rows.map((_, i) => shown(marked, i, 1)).join(" "),
+        closing: rows.map((_, i) => shown(marked, i, 2)).join(" "),
+      };
+    };
+    const { questions } = file({});
+    expect(questions.map((q) => [q.column, q.cells])).toEqual([
+      [1, 3],
+      [2, 3],
+    ]);
+    const closed = answerAll(questions[1]!, "Billion");
+    const one = file(closed);
+    expect(one, APART).toMatchObject({ asking: "hỏi hỏi hỏi", closing: "9.5ty 8ty 9ty" });
+    expect(one.questions.map((q) => q.chosen)).toEqual([null, "Billion"]);
+    const both = file({ ...closed, ...answerAll(one.questions[0]!, "Million") });
+    expect(both, APART).toMatchObject({ asking: "8tr 9tr 9.5tr", closing: "9.5ty 8ty 9ty" });
   });
 });

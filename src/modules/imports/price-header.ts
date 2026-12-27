@@ -491,6 +491,13 @@ export function priceDoubtOf(
 }
 
 /**
+ * Whether what an earlier import left says nothing of the unit of a small number: nothing was left, or «đồng», and no
+ * home costs a few thousand đồng (row gia-chua-ro-don-vi).
+ */
+export const leavesSmallOpen = (remembered: PriceUnit | undefined): boolean =>
+  remembered === undefined || remembered === "Dong";
+
+/**
  * Whether a header leaves the unit of its prices open: it names a price, says no unit, and does not ask about every number
  * (row gia-chua-ro-don-vi).
  */

@@ -1,0 +1,101 @@
+Bấm đúp thẻ loại hình trên máy tính, đo lại sau chữ ký, 27/12/2026 11:47-11:52, Mini M6-01
+Mã: 725a338db, ngoài _acceptance/ giống hệt bản chấm edd3ca193. Postgres riêng, một trình duyệt.
+Mỗi lượt: mở góc nhìn đã lưu, chưa đổi gì, bấm hai cú cách nhau 90, 157 hay 250 ms ở bên trái, giữa hoặc bên phải một thẻ.
+Kết quả: 81 lượt (1024: 27, 1440: 54), đủ hai cú, đúng nhịp; 0 lượt ghi đè góc nhìn đã lưu.
+Chọn nhầm loại bên cạnh: 1440, cột trái mở, thẻ Condominium và Townhouse: giữa hoặc phải 12/12, trái 0/6. Nơi khác 0.
+Đối chứng: bấm riêng nút lưu thì ghi đúng một lần, ở cả hai khổ ("control":1).
+1024 chạy hai lần: lần đầu bước đối chứng không chạy được vì cột trái thu thì khổ ấy không vẽ thẻ; đã sửa bước ấy và đo lại trọn 27 lượt.
+Lần đầu cũng 0/27 ghi đè. Dưới đây là 1440 của lần đầu và 1024 của lần hai. "first":"type-count" là số đếm nằm trong chính thẻ được bấm.
+
+{"width": "1440", "at": "open, Condominium at 0.15, 90 ms", "pressed": 2, "age": 781, "first": "Condominium", "real": 93, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.5, 90 ms", "pressed": 2, "age": 791, "first": "Condominium", "real": 92, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.85, 90 ms", "pressed": 2, "age": 788, "first": "type-count", "real": 92, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.15, 90 ms", "pressed": 2, "age": 746, "first": "Townhouse", "real": 90, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.5, 90 ms", "pressed": 2, "age": 782, "first": "Townhouse", "real": 93, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.85, 90 ms", "pressed": 2, "age": 785, "first": "type-count", "real": 92, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.15, 90 ms", "pressed": 2, "age": 763, "first": "Single Family Residence", "real": 93, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.5, 90 ms", "pressed": 2, "age": 793, "first": "Single Family Residence", "real": 93, "second": "status-menu", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.85, 90 ms", "pressed": 2, "age": 788, "first": "type-count", "real": 93, "second": "status-menu", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.15, 157 ms", "pressed": 2, "age": 767, "first": "Condominium", "real": 159, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.5, 157 ms", "pressed": 2, "age": 831, "first": "Condominium", "real": 159, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.85, 157 ms", "pressed": 2, "age": 783, "first": "type-count", "real": 159, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.15, 157 ms", "pressed": 2, "age": 764, "first": "Townhouse", "real": 160, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.5, 157 ms", "pressed": 2, "age": 788, "first": "Townhouse", "real": 160, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.85, 157 ms", "pressed": 2, "age": 786, "first": "type-count", "real": 160, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.15, 157 ms", "pressed": 2, "age": 767, "first": "Single Family Residence", "real": 160, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.5, 157 ms", "pressed": 2, "age": 786, "first": "Single Family Residence", "real": 160, "second": "status-menu", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.85, 157 ms", "pressed": 2, "age": 784, "first": "type-count", "real": 160, "second": "status-menu", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.15, 250 ms", "pressed": 2, "age": 725, "first": "Condominium", "real": 252, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.5, 250 ms", "pressed": 2, "age": 795, "first": "Condominium", "real": 253, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Condominium at 0.85, 250 ms", "pressed": 2, "age": 770, "first": "type-count", "real": 253, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.15, 250 ms", "pressed": 2, "age": 744, "first": "Townhouse", "real": 254, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.5, 250 ms", "pressed": 2, "age": 849, "first": "Townhouse", "real": 254, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Townhouse at 0.85, 250 ms", "pressed": 2, "age": 790, "first": "type-count", "real": 255, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.15, 250 ms", "pressed": 2, "age": 773, "first": "Single Family Residence", "real": 254, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.5, 250 ms", "pressed": 2, "age": 779, "first": "Single Family Residence", "real": 255, "second": "status-menu", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "open, Single Family Residence at 0.85, 250 ms", "pressed": 2, "age": 787, "first": "type-count", "real": 255, "second": "status-menu", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.15, 90 ms", "pressed": 2, "age": 747, "first": "Condominium", "real": 92, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.5, 90 ms", "pressed": 2, "age": 783, "first": "Condominium", "real": 92, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.85, 90 ms", "pressed": 2, "age": 798, "first": "type-count", "real": 94, "second": "type-count", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.15, 90 ms", "pressed": 2, "age": 743, "first": "Townhouse", "real": 92, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.5, 90 ms", "pressed": 2, "age": 776, "first": "Townhouse", "real": 94, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.85, 90 ms", "pressed": 2, "age": 773, "first": "type-count", "real": 93, "second": "type-count", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.15, 90 ms", "pressed": 2, "age": 774, "first": "Single Family Residence", "real": 93, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.5, 90 ms", "pressed": 2, "age": 881, "first": "Single Family Residence", "real": 92, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.85, 90 ms", "pressed": 2, "age": 771, "first": "type-count", "real": 93, "second": "type-count", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.15, 157 ms", "pressed": 2, "age": 746, "first": "Condominium", "real": 159, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.5, 157 ms", "pressed": 2, "age": 795, "first": "Condominium", "real": 159, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.85, 157 ms", "pressed": 2, "age": 786, "first": "type-count", "real": 160, "second": "type-count", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.15, 157 ms", "pressed": 2, "age": 745, "first": "Townhouse", "real": 159, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.5, 157 ms", "pressed": 2, "age": 784, "first": "Townhouse", "real": 160, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.85, 157 ms", "pressed": 2, "age": 772, "first": "type-count", "real": 159, "second": "type-count", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.15, 157 ms", "pressed": 2, "age": 859, "first": "Single Family Residence", "real": 159, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.5, 157 ms", "pressed": 2, "age": 803, "first": "Single Family Residence", "real": 159, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.85, 157 ms", "pressed": 2, "age": 792, "first": "type-count", "real": 160, "second": "type-count", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.15, 250 ms", "pressed": 2, "age": 756, "first": "Condominium", "real": 253, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.5, 250 ms", "pressed": 2, "age": 787, "first": "Condominium", "real": 255, "second": "Condominium", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Condominium at 0.85, 250 ms", "pressed": 2, "age": 781, "first": "type-count", "real": 252, "second": "type-count", "lit": "Condominium", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.15, 250 ms", "pressed": 2, "age": 749, "first": "Townhouse", "real": 255, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.5, 250 ms", "pressed": 2, "age": 787, "first": "Townhouse", "real": 254, "second": "Townhouse", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Townhouse at 0.85, 250 ms", "pressed": 2, "age": 793, "first": "type-count", "real": 255, "second": "type-count", "lit": "Townhouse", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.15, 250 ms", "pressed": 2, "age": 835, "first": "Single Family Residence", "real": 255, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.5, 250 ms", "pressed": 2, "age": 784, "first": "Single Family Residence", "real": 256, "second": "Single Family Residence", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "at": "folded, Single Family Residence at 0.85, 250 ms", "pressed": 2, "age": 783, "first": "type-count", "real": 255, "second": "type-count", "lit": "Single Family Residence", "saves": 0}
+{"width": "1440", "control": 1}
+{"width": "1024", "at": "open, Condominium at 0.15, 90 ms", "pressed": 2, "age": 741, "first": "Condominium", "real": 92, "second": "type-menu", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.5, 90 ms", "pressed": 2, "age": 788, "first": "Condominium", "real": 92, "second": "toolbar-lead", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.85, 90 ms", "pressed": 2, "age": 756, "first": "Condominium", "real": 92, "second": "status-menu", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.15, 90 ms", "pressed": 2, "age": 755, "first": "Townhouse", "real": 92, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.5, 90 ms", "pressed": 2, "age": 771, "first": "Townhouse", "real": 92, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.85, 90 ms", "pressed": 2, "age": 750, "first": "Townhouse", "real": 92, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.15, 90 ms", "pressed": 2, "age": 761, "first": "Single Family Residence", "real": 92, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.5, 90 ms", "pressed": 2, "age": 766, "first": "Single Family Residence", "real": 92, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.85, 90 ms", "pressed": 2, "age": 766, "first": "Single Family Residence", "real": 93, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.15, 157 ms", "pressed": 2, "age": 728, "first": "Condominium", "real": 160, "second": "type-menu", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.5, 157 ms", "pressed": 2, "age": 795, "first": "Condominium", "real": 160, "second": "toolbar-lead", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.85, 157 ms", "pressed": 2, "age": 759, "first": "Condominium", "real": 160, "second": "status-menu", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.15, 157 ms", "pressed": 2, "age": 716, "first": "Townhouse", "real": 160, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.5, 157 ms", "pressed": 2, "age": 769, "first": "Townhouse", "real": 159, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.85, 157 ms", "pressed": 2, "age": 762, "first": "Townhouse", "real": 159, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.15, 157 ms", "pressed": 2, "age": 752, "first": "Single Family Residence", "real": 159, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.5, 157 ms", "pressed": 2, "age": 790, "first": "Single Family Residence", "real": 159, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.85, 157 ms", "pressed": 2, "age": 769, "first": "Single Family Residence", "real": 159, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.15, 250 ms", "pressed": 2, "age": 727, "first": "Condominium", "real": 252, "second": "type-menu", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.5, 250 ms", "pressed": 2, "age": 768, "first": "Condominium", "real": 253, "second": "toolbar-lead", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Condominium at 0.85, 250 ms", "pressed": 2, "age": 805, "first": "Condominium", "real": 253, "second": "status-menu", "lit": "Condominium", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.15, 250 ms", "pressed": 2, "age": 744, "first": "Townhouse", "real": 255, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.5, 250 ms", "pressed": 2, "age": 772, "first": "Townhouse", "real": 254, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Townhouse at 0.85, 250 ms", "pressed": 2, "age": 764, "first": "Townhouse", "real": 255, "second": "status-menu", "lit": "Townhouse", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.15, 250 ms", "pressed": 2, "age": 723, "first": "Single Family Residence", "real": 254, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.5, 250 ms", "pressed": 2, "age": 756, "first": "Single Family Residence", "real": 254, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "at": "open, Single Family Residence at 0.85, 250 ms", "pressed": 2, "age": 761, "first": "Single Family Residence", "real": 255, "second": "toolbar-lead", "lit": "Single Family Residence", "saves": 0}
+{"width": "1024", "column": "folded", "tab": 1, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 2, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 3, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 1, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 2, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 3, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 1, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 2, "drawn": 0}
+{"width": "1024", "column": "folded", "tab": 3, "drawn": 0}
+{"width": "1024", "control": 1}

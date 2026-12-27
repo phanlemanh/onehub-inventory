@@ -17,7 +17,7 @@ import {
 import { countsInBillions, isFormulaError, readNumber } from "./cell-readers";
 import { readPriceHeader } from "./column-facts";
 import type { ColumnMatch, Mark } from "./mark";
-import { leavesUnitOpen } from "./price-header";
+import { leavesSmallOpen, leavesUnitOpen } from "./price-header";
 import { VALUE_CONCEPTS, VALUE_DICTIONARY } from "./targets";
 
 export type { ContextNames };
@@ -668,7 +668,7 @@ function priceOfColumn(
   const { sure, unit: said } = readPriceHeader(column.header);
   if (!sure) return { ...blank("priceUnit"), contexts: past ? [onlyBefore(past)] : [] };
   // So is this evidence. It stands over «đồng» in the header, which many files write above prices in billions.
-  const isUnitOpen = (past === undefined || past === "Dong") && leavesUnitOpen(column.header);
+  const isUnitOpen = leavesSmallOpen(past) && leavesUnitOpen(column.header);
   const inBillions = countsInBillions(cells, isUnitOpen);
   const kept = past ? { priceBefore: past } : {};
   if (inBillions && (said === null || said === "Dong"))

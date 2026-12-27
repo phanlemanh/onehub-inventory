@@ -13,8 +13,9 @@ import {
   sampleInventoryRows,
   sampleRecords,
 } from "../src/app/(app)/inventory-sample-rows";
-import type { GridRow } from "../src/components/candidate/data-region";
+import type { GridRow, RegionPaste } from "../src/components/candidate/data-region";
 import { OWN_PRESS_MS } from "../src/components/candidate/own-press";
+import { PastePreview } from "../src/components/candidate/paste-preview";
 import type { Listing } from "../src/generated/ontology";
 import { defaultFeeSchedule, label } from "../src/modules/company-config";
 import { SessionRoles } from "../src/modules/identity/ui";
@@ -27,7 +28,7 @@ import {
   type PriceUnit,
 } from "../src/modules/imports";
 import { ValueQuestions } from "../src/modules/imports/ui/value-questions";
-import { applyChange, readPastePrice, sampleId, type ListingChange } from "../src/modules/listings";
+import { applyChange, readPrice, sampleId, type ListingChange } from "../src/modules/listings";
 import type { ListingSaveDoor, SaveRequest } from "../src/modules/listings/save-door";
 import {
   DetailsEditProvider,
@@ -40,6 +41,7 @@ import {
 } from "../src/modules/listings/ui";
 import { CELL_EDIT_COPY as COPY, cellEditLabels } from "../src/modules/listings/ui/cell-edit-copy";
 import { ListingCellEdit, StatusNeedsDialog } from "../src/modules/listings/ui/listing-cell-edit";
+import { planPaste } from "../src/modules/listings/ui/listing-paste";
 import { CALL_COPY } from "../src/modules/listings/ui/record-parts/call-copy";
 import { CallResultPanel } from "../src/modules/listings/ui/record-parts/call-result";
 import { checkDraft } from "../src/modules/listings/ui/record-parts/draft-rules";
@@ -382,13 +384,16 @@ const PLACES: Record<string, (text: string) => Promise<Tried>> = {
     return { sent: onSave.mock.calls.length, kept: box.value, said: pageText() };
   },
   "paste from Excel": async (text) => {
-    const cell = readPastePrice({ standardStatus: "Active", listPrice: NOW_PRICE }, text);
-    // The paste step counts the wrong cells and says so in its own words (row 5).
-    return {
-      sent: cell.kind === "change" ? 1 : 0,
-      kept: null,
-      said: cell.kind === "wrong" ? COPY.notUnderstood(text) : cell.kind,
+    const region: RegionPaste = {
+      cells: [{ row: gridRow(), field: "Listing.listPrice", raw: text, open: true }],
+      beyond: { rows: 0, columns: 0 },
     };
+    const plan = planPaste(region, EDIT_LABELS, () => label("ListPrice"));
+    const onApply = vi.fn<(ids: string[]) => void>();
+    render(<PastePreview {...plan} open busy={false} onApply={onApply} onClose={() => {}} />);
+    await press(document.querySelector('[data-slot="paste-preview"] button[type="submit"]'));
+    const applied = onApply.mock.calls.flatMap(([ids]) => ids.filter((id) => plan.writes.has(id)));
+    return { sent: applied.length, kept: null, said: pageText() };
   },
   "unit record": async (text) => {
     const { writes } = await openRecord();
@@ -474,6 +479,12 @@ const PLACES: Record<string, (text: string) => Promise<Tried>> = {
   },
 };
 
+/** What a place says of words it cannot read; the paste step keeps the sentence it always had (AC-1). */
+const refusal = (place: string, text: string) =>
+  place === "paste from Excel"
+    ? `«${text}» — chưa hiểu — gõ như 4,65 tỷ hoặc 950 triệu`
+    : `Chưa hiểu «${text}»`;
+
 describe("a price with two readings (AC-1)", () => {
   describe.each(Object.keys(PLACES))("%s", (place) => {
     it.each(MIXED)("saves nothing from «%s» and keeps the words", async (text) => {
@@ -481,7 +492,7 @@ describe("a price with two readings (AC-1)", () => {
       expect(got.sent, `a price with two readings was saved from: ${place}`).toBe(0);
       if (got.kept !== null) expect(got.kept, `the words typed were lost: ${place}`).toBe(text);
       expect(got.said, `nothing says the price is not understood: ${place}`).toContain(
-        `Chưa hiểu «${text}»`,
+        refusal(place, text),
       );
     });
     it("saves a price with one reading once", async () => {
@@ -527,15 +538,311 @@ describe("the net to seller of a call (AC-1)", () => {
     expect(again.saves).toHaveLength(1);
   });
 
-  it("an emptied net leaves no price behind and holds nothing", async () => {
+  it("an emptied net gives back the price of before and holds nothing", async () => {
     const { saves } = await openCall("DetailsCompleted");
     await byKeys("net", "4,4 tỷ");
     await typeIn(callField("net"), "");
-    expect(callField("gross").value).toBe("");
+    expect(callField("gross").value).toBe("4,5 tỷ");
+    expect(callField("net").value, "the net filled itself in while it was being emptied").toBe("");
     expect(pageText()).not.toContain("Chưa hiểu «»");
     await callSave();
     expect(saves).toHaveLength(1);
     expect(saves[0]!.change).not.toHaveProperty("listPrice");
+  });
+});
+
+/**
+ * Every order in which the two prices of a call and the brokerage rate can be typed over each other: what the asking
+ * price then shows, and what the call sends. A price a person typed is sent, or it still stands on the screen and a
+ * sentence says why the call waits. It is never dropped in silence.
+ */
+describe("the net to seller of a call takes no price a person typed (AC-1)", () => {
+  type Box = "gross" | "price" | "net" | "broker";
+  const HAND = "4,9 tỷ";
+  const HAND_VALUE = 4_900_000_000;
+  const UNREAD = "4.650.000,500";
+  const SAYS = "Chưa hiểu «4.650.000,500»";
+  const RATE = "Môi giới từ 0 đến 5 %, bước 0,1.";
+  const NOW_TEXT = "4,5 tỷ";
+  interface Case {
+    name: string;
+    keys: readonly (readonly [Box, string])[];
+    /** What the asking price shows after them; null where it is the price the net gives. */
+    shows: string | null;
+    /** The price sent, «net» for the one the net gives, or the sentence that says why nothing is. */
+    sends: number | "net" | "none" | { says: string };
+  }
+  const CASES: readonly Case[] = [
+    {
+      name: "a net not read, over a typed price",
+      keys: [
+        ["gross", HAND],
+        ["net", "4"],
+      ],
+      shows: HAND,
+      sends: { says: "Chưa hiểu «4»" },
+    },
+    {
+      name: "the same, the net then emptied",
+      keys: [
+        ["gross", HAND],
+        ["net", "4"],
+        ["net", ""],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "the same, typed in the box of the result",
+      keys: [
+        ["price", HAND],
+        ["net", "4"],
+        ["net", ""],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "a net read, then not read",
+      keys: [
+        ["gross", HAND],
+        ["net", "4,4 tỷ"],
+        ["net", UNREAD],
+      ],
+      shows: HAND,
+      sends: { says: SAYS },
+    },
+    {
+      name: "a net read, then emptied",
+      keys: [
+        ["gross", HAND],
+        ["net", "4,4 tỷ"],
+        ["net", ""],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "a net read twice, then emptied",
+      keys: [
+        ["gross", HAND],
+        ["net", "4,4 tỷ"],
+        ["net", "4,5 tỷ"],
+        ["net", ""],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "a net read",
+      keys: [
+        ["gross", HAND],
+        ["net", "4,4 tỷ"],
+      ],
+      shows: null,
+      sends: "net",
+    },
+    {
+      name: "a price typed over the net",
+      keys: [
+        ["net", "4,4 tỷ"],
+        ["gross", HAND],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "a price typed over a net not read",
+      keys: [
+        ["net", UNREAD],
+        ["gross", HAND],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "a price not read over the net",
+      keys: [
+        ["net", "4,4 tỷ"],
+        ["gross", UNREAD],
+      ],
+      shows: UNREAD,
+      sends: { says: SAYS },
+    },
+    {
+      name: "a net over it again, then emptied",
+      keys: [
+        ["net", "4,4 tỷ"],
+        ["gross", HAND],
+        ["net", "4"],
+        ["net", ""],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "a net under a rate out of range",
+      keys: [
+        ["gross", HAND],
+        ["broker", "9"],
+        ["net", "4,4 tỷ"],
+      ],
+      shows: HAND,
+      sends: { says: RATE },
+    },
+    {
+      name: "the rate out of range after the net",
+      keys: [
+        ["gross", HAND],
+        ["net", "4,4 tỷ"],
+        ["broker", "9"],
+      ],
+      shows: HAND,
+      sends: { says: RATE },
+    },
+    {
+      name: "the rate put right again",
+      keys: [
+        ["gross", HAND],
+        ["net", "4,4 tỷ"],
+        ["broker", "9"],
+        ["broker", "1"],
+      ],
+      shows: null,
+      sends: "net",
+    },
+    {
+      name: "a rate out of range and no net",
+      keys: [
+        ["gross", HAND],
+        ["broker", "9"],
+      ],
+      shows: HAND,
+      sends: HAND_VALUE,
+    },
+    {
+      name: "no price typed, a net not read, then emptied",
+      keys: [
+        ["net", "4"],
+        ["net", ""],
+      ],
+      shows: NOW_TEXT,
+      sends: "none",
+    },
+    {
+      name: "no price typed, a net read, then emptied",
+      keys: [
+        ["net", "4,4 tỷ"],
+        ["net", ""],
+      ],
+      shows: NOW_TEXT,
+      sends: "none",
+    },
+    {
+      name: "no price typed, a net not read",
+      keys: [["net", UNREAD]],
+      shows: NOW_TEXT,
+      sends: { says: SAYS },
+    },
+  ];
+  const LOST = "a price typed by hand was lost";
+
+  it.each(CASES)("$name", async ({ keys, shows, sends }) => {
+    const { saves } = await openCall("DetailsCompleted");
+    for (const [box, text] of keys) await typeIn(callField(box), text);
+    const gross = callField("gross").value;
+    if (shows === null) expect([HAND, NOW_TEXT, ""]).not.toContain(gross);
+    else expect(gross, LOST).toBe(shows);
+    // The line under the net speaks of the price the net gave, and of no other.
+    expect(
+      pageText().includes("Giá chủ báo làm tròn lên một triệu"),
+      "a price the net did not give was said to be rounded from it",
+    ).toBe(shows === null);
+    await callSave();
+    if (typeof sends === "object") {
+      expect(saves, "a call was sent without the price typed").toHaveLength(0);
+      expect(document.querySelector('[data-slot="call-problem"]')?.textContent ?? "").toContain(
+        sends.says,
+      );
+      return;
+    }
+    expect(saves).toHaveLength(1);
+    const { listPrice } = saves[0]!.change as { listPrice?: number };
+    if (sends === "none") expect(listPrice).toBeUndefined();
+    else
+      expect(listPrice, LOST).toBe(
+        sends === "net" ? (readPrice(gross) as { value: number }).value : sends,
+      );
+  });
+
+  // Kept as it was before this row: the person emptied the asking price itself, and both boxes show it.
+  it("an asking price the person empties leaves both boxes empty and changes no price", async () => {
+    const { saves } = await openCall("DetailsCompleted");
+    await typeIn(callField("net"), "4,4 tỷ");
+    await typeIn(callField("gross"), HAND);
+    await typeIn(callField("gross"), "");
+    expect([callField("gross").value, callField("price").value, callField("net").value]).toEqual([
+      "",
+      "",
+      "",
+    ]);
+    await callSave();
+    expect(saves).toHaveLength(1);
+    expect(saves[0]!.change).not.toHaveProperty("listPrice");
+  });
+
+  it("the condition changed by its key or its button asks the net again and forgets no price", async () => {
+    for (const change of [
+      () => press(document.querySelector('[data-call-inclusion="Excluded"]')),
+      () =>
+        act(
+          async () =>
+            void fireEvent.keyDown(callField("net"), { key: "2", code: "Digit2", altKey: true }),
+        ),
+    ]) {
+      await openCall("DetailsCompleted");
+      await typeIn(callField("gross"), HAND);
+      await typeIn(callField("net"), "4,4 tỷ");
+      const included = callField("gross").value;
+      await change();
+      expect(callField("gross").value).toBe("4,4 tỷ");
+      expect(included).not.toBe("4,4 tỷ");
+      await typeIn(callField("net"), "");
+      expect(callField("gross").value, LOST).toBe(HAND);
+      cleanup();
+      leaveCallMode();
+    }
+  });
+});
+
+describe("the other price boxes keep what a person typed (AC-1, AC-3)", () => {
+  it("the unit record: a price, then one not read, then another", async () => {
+    const { writes } = await openRecord();
+    await typeIn(recordField("listPrice"), "4,6 tỷ");
+    await typeIn(recordField("listPrice"), "4.650.000,500");
+    await recordSave();
+    expect(writes).toHaveLength(0);
+    expect(recordField("listPrice").value).toBe("4.650.000,500");
+    await typeIn(recordField("listPrice"), "");
+    await recordSave();
+    expect(writes, "an emptied price was sent").toHaveLength(0);
+    await typeIn(recordField("listPrice"), "4,6 tỷ");
+    await recordSave();
+    expect(writes).toHaveLength(1);
+  });
+
+  it("the floor and the closing price outlive a net not read", async () => {
+    const { saves } = await openCall("SoldHere");
+    await typeIn(callField("close-price"), GOOD);
+    await typeIn(callField("floor"), "4,2 tỷ");
+    await typeIn(callField("net"), "4");
+    await callSave();
+    expect(saves).toHaveLength(0);
+    await typeIn(callField("net"), "");
+    expect([callField("close-price").value, callField("floor").value]).toEqual([GOOD, "4,2 tỷ"]);
+    await callSave();
+    expect(saves).toHaveLength(1);
+    expect(saves[0]!.change).toMatchObject({ closePrice: GOOD_VALUE, floorPrice: 4_200_000_000 });
   });
 });
 
@@ -553,11 +860,10 @@ describe("every caller of the price reader is listed (AC-1)", () => {
     "modules/listings/ui/record-parts/call-calc.tsx · calc.net": "call mode, net to seller",
     "modules/listings/ui/record-parts/call-calc.tsx · next.net": "call mode, net to seller",
     "modules/listings/ui/record-parts/call-calc.tsx · price": "call mode, price in the calculator",
-    "modules/listings/ui/record-parts/call-calc.tsx · text": "call mode, net to seller",
     "modules/listings/ui/record-parts/call-mode-rules.ts · draft.closePrice":
       "call mode, close price",
     "modules/listings/ui/record-parts/call-mode-rules.ts · draft.price": "call mode, new price",
-    "modules/listings/ui/record-parts/call-mode-rules.ts · net": "call mode, net to seller",
+    "modules/listings/ui/record-parts/call-mode-rules.ts · net.text": "call mode, net to seller",
     "modules/listings/ui/record-parts/call-mode-rules.ts · text": "call mode, floor price",
     "modules/listings/ui/record-parts/call-mode.tsx · price": "call mode, new price",
     "modules/listings/ui/record-parts/call-result.tsx · closePriceText": "call sheet, close price",
