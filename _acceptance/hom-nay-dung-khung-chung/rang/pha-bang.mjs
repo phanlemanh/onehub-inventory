@@ -1,0 +1,736 @@
+// The breaks of pha.mjs, one line each: of (the group of chay.sh), name, edits ([file, was, now]; `was` stands there exactly once, and is
+// null for a new file), check ([test file, part of a case's name]) and want (words of the message that case must fail with).
+const C = "src/components/candidate";
+const L = "src/modules/listings/ui";
+const P = `${L}/record-parts`;
+const TODAY = "src/modules/workspace/ui/today-screen.tsx";
+const ASK_PANEL = "src/modules/messaging/ui/ask/ask-panel.tsx";
+const T = "tests/hom-nay-dung-khung-chung";
+const EDGE = "tests/support/right-edge.ts";
+const GUARD = "tests/behavior-guard.test.ts";
+/** The finder sees nothing in a sample that opens a panel on the right. */
+const MISSED = "expected [] to deeply equal [ Array(1) ]";
+
+export const BREAKS = [
+  // AC-1
+  {
+    of: "khung",
+    name: "back and forward are heard after the router",
+    edits: [["src/instrumentation-client.ts", "hearPageMoves();\n", "void hearPageMoves;\n"]],
+    check: [`${T}/list-record.test.tsx`, "in a browser, where the router came first"],
+    want: "Lùi mà hồ sơ không đóng",
+  },
+  {
+    of: "khung",
+    name: "the list's own address is not known before the router writes it",
+    edits: [
+      [
+        `${C}/list-address.ts`,
+        'onMove(recordIdIn(search), recordIdIn(search, DRAFT_PARAM) === "1");\n        return false;',
+        "void search;\n        return false;",
+      ],
+    ],
+    check: [`${T}/list-record.test.tsx`, "in a browser, where the router came first"],
+    want: "Tới mà hồ sơ không mở",
+  },
+  {
+    of: "khung",
+    name: "a closed record leaves its step in the browser",
+    edits: [
+      [
+        `${C}/list-address.ts`,
+        "if (id === null && isOver.current) {\n      isStepping.current = true;",
+        "if (id === null && isOver.current && window.closed) {\n      isStepping.current = true;",
+      ],
+    ],
+    check: [
+      `${T}/list-record.test.tsx`,
+      "leaves the list at once, however many rows were worked through",
+    ],
+    want: "đóng rồi còn thừa một bước Lùi",
+  },
+  {
+    of: "khung",
+    name: "the call opens the record to be read, not its call mode",
+    edits: [
+      [
+        `${L}/listing-list-record.tsx`,
+        "{ before: () => enterCallMode(id, start), focus: callResults }",
+        "{ before: () => void start }",
+      ],
+    ],
+    check: [`${T}/today-record.test.tsx`, "opens the unit's own record in its call mode"],
+    want: "expected false to be true",
+  },
+  {
+    of: "khung",
+    name: "the record is of the unit's newest listing, not of the row's own",
+    edits: [
+      [
+        `${L}/listing-record-full.tsx`,
+        "const inView = useCallModeOf(view.id) ? view.id : pickedId;",
+        "const inView = useCallModeOf(view.id) ? pickedId : pickedId;",
+      ],
+    ],
+    check: [`${T}/today-record.test.tsx`, "is about the row's own listing"],
+    want: MISSED,
+  },
+  // AC-2
+  {
+    of: "goi",
+    name: "a lower price is sent as a price change, not as a call",
+    edits: [
+      [
+        `${P}/call-mode-rules.ts`,
+        'return input.price === undefined ? null : { field: "call", outcome, listPrice: input.price };',
+        'return input.price === undefined ? null : ({ field: "listPrice", listPrice: input.price } as never);',
+      ],
+    ],
+    check: ["tests/hom-nay-ngan.test.tsx", "gia-hieu-la"],
+    want: '"field": "listPrice"',
+  },
+  {
+    of: "goi",
+    name: "the close price is not asked for",
+    edits: [
+      [
+        `${P}/call-mode-rules.ts`,
+        "return input.closePrice === undefined || input.closeDate === undefined\n      ? null\n      : { field",
+        "return input.closeDate === undefined\n      ? null\n      : { field",
+      ],
+    ],
+    check: ["tests/hom-nay-ngan.test.tsx", ""],
+    want: "expected { field: 'call'",
+  },
+  {
+    of: "goi",
+    name: "nobody answered: nothing is sent",
+    edits: [
+      [
+        `${P}/call-mode-rules.ts`,
+        '  if (!outcome) return null;\n  if (outcome === "PriceLowered")\n    return input',
+        '  if (!outcome || outcome === "NoAnswer") return null;\n  if (outcome === "PriceLowered")\n    return input',
+      ],
+    ],
+    check: ["tests/hom-nay-ngan.test.tsx", "khong-nghe-may"],
+    want: "expected [] to deeply equal [ [ {",
+  },
+  // AC-3
+  {
+    of: "luu-xong",
+    name: "the sentence is chosen by the row that stays, not by the answer",
+    edits: [
+      [
+        TODAY,
+        'const waits = call.outcome === "NoAnswer" && next === id;',
+        "const waits = next === id;",
+      ],
+    ],
+    check: [`${T}/today-record.test.tsx`, "the owner talked and the unit stays"],
+    want: "báo căn còn chờ gọi lại dù chủ nhà đã trả lời",
+  },
+  {
+    of: "luu-xong",
+    name: "the focus goes back to the row the call was of, which left",
+    edits: [[TODAY, "if (still) to.current = next;", "if (still) to.current = null;"]],
+    check: [`${T}/today-record.test.tsx`, "a call saved there is a call of the unit"],
+    want: "tiêu điểm không ở nút của dòng kế",
+  },
+  {
+    of: "luu-xong",
+    name: "a late answer closes the record the person is in by now",
+    edits: [
+      [
+        TODAY,
+        "if (still) record.current?.finish();\n    return said;",
+        "record.current?.finish();\n    return said;",
+      ],
+    ],
+    check: [
+      `${T}/today-record.test.tsx`,
+      "an answer that comes once the person is with another unit",
+    ],
+    want: "khung của căn đang ghi bị đóng",
+  },
+  // AC-4
+  {
+    of: "roi",
+    name: "links are not heard",
+    edits: [
+      [
+        `${C}/leave-page.ts`,
+        "useEffect(() => askBeforeLinks(() => question.current, placeOf), [placeOf]);",
+        "void askBeforeLinks;",
+      ],
+    ],
+    check: [`${T}/leave-page.test.tsx`, "asks, keeps the words"],
+    want: "chữ đang gõ mất: expected [] to have a length of 1",
+  },
+  {
+    of: "roi",
+    name: "the router hears of the move that is asked about",
+    edits: [
+      [`${C}/page-moves.ts`, "if (isKept) event.stopImmediatePropagation();", "void isKept;"],
+    ],
+    check: [`${T}/list-record.test.tsx`, "in a browser, where the router came first"],
+    want: "bộ dẫn trang nghe một bước không ai bấm",
+  },
+  {
+    of: "roi",
+    name: "the address is written while the browser is on its way back",
+    edits: [
+      [
+        `${C}/leave-page.ts`,
+        "export const isAwayFromPage = (): boolean => isReturning;",
+        "export const isAwayFromPage = (): boolean => false;",
+      ],
+    ],
+    check: [`${T}/list-record.test.tsx`, ""],
+    want: "mục của danh sách mang mã căn",
+  },
+  {
+    of: "roi",
+    name: "a person who stays loses the focus with the field that is gone",
+    edits: [
+      [
+        `${C}/record-panel.tsx`,
+        "(isThere ? back : underQuestion())?.focus();",
+        "if (isThere) back.focus();\n      void underQuestion;",
+      ],
+    ],
+    check: [`${T}/today-record.test.tsx`, "though nothing had the focus as it asked"],
+    want: "tiêu điểm rơi ra ngoài khung",
+  },
+  {
+    of: "roi",
+    name: "another row's question drops what is typed unasked",
+    edits: [
+      [
+        TODAY,
+        "frame.ask(() => {\n      frame.close();\n      open();\n    });",
+        "frame.close();\n    open();",
+      ],
+    ],
+    check: [`${T}/today-message.test.tsx`, "takes the place of a call being recorded"],
+    want: "chữ đang gõ mất: expected [] to have a length of 1",
+  },
+  // AC-5, AC-7
+  {
+    of: "qua-768",
+    name: "a call kept on a phone opens its sheet on a wide window too",
+    edits: [[TODAY, "if (item && phone) {", "if (item) {"]],
+    check: [`${T}/today-768.test.tsx`, "on a wider window goes on in the unit's record"],
+    want: "ngăn đáy trên máy tính",
+  },
+  {
+    of: "qua-768",
+    name: "the result picked on the phone is lost on the way",
+    edits: [
+      [
+        TODAY,
+        "record.current?.call(toRecord.listingId, { outcome: toRecord.choice });",
+        "record.current?.call(toRecord.listingId);",
+      ],
+    ],
+    check: [`${T}/today-768.test.tsx`, "on a wider window goes on in the unit's record"],
+    want: "mất kết quả đã chọn",
+  },
+  // AC-6
+  {
+    of: "nhan",
+    name: "the box of a closed question stays until the frame has faded",
+    edits: [
+      [
+        `${C}/list-record.tsx`,
+        "return useContext(InsteadOpen) ? children : null;",
+        "return useContext(InsteadOpen) || children ? children : null;",
+      ],
+    ],
+    check: [`${T}/today-message.test.tsx`, "a message refused then is told, once"],
+    want: "expected [] to deeply equal [ 'Tin hỏi về căn 1101 chưa đi.' ]",
+  },
+  {
+    of: "nhan",
+    name: "the question stands in a sheet from below beside the list",
+    edits: [
+      [
+        TODAY,
+        "const frame = phone === true ? null : record.current;",
+        "const frame = record.current && null;",
+      ],
+    ],
+    check: [`${T}/today-message.test.tsx`, ""],
+    want: "Hôm nay tự dựng ngăn riêng: expected +0 to be 1",
+  },
+  // AC-8
+  {
+    of: "vung-hep",
+    name: "a list under 800 px gets a second panel again",
+    edits: [
+      [
+        `${C}/record-pin.ts`,
+        "return windowWidth >= RECORD_BESIDE_FROM && room > 0;",
+        "return windowWidth >= RECORD_BESIDE_FROM && room >= PIN_MIN_AREA;",
+      ],
+    ],
+    check: [`${T}/narrow-call.test.tsx`, "two calls on their way"],
+    want: "một ngăn thứ hai cạnh danh sách",
+  },
+  {
+    of: "vung-hep",
+    name: "the price can be typed over while it is sent",
+    edits: [
+      [
+        `${P}/call-mode.tsx`,
+        "value={price}\n              readOnly={busy}",
+        "value={price}\n              readOnly={false}",
+      ],
+    ],
+    check: [`${T}/narrow-call.test.tsx`, "locked for as long as it takes"],
+    want: "takes keys while it saves",
+  },
+  {
+    of: "vung-hep",
+    name: "a button or a key changes what was sent while it is on its way",
+    edits: [[`${P}/call-mode.tsx`, "if (sending.current) return;\n    setDraft(", "setDraft("]],
+    check: [`${T}/narrow-call.test.tsx`, "no button and no key changes what was sent"],
+    want: "the call sent and the call shown are two",
+  },
+  // AC-9
+  {
+    of: "quyen-that",
+    name: "the page carries every unit of the company",
+    edits: [
+      [
+        "src/app/(app)/list-units.ts",
+        "const only = opened(listed, named);",
+        "const only = new Set([...opened(listed, named), ...data.current.map((l) => l.id)]);",
+      ],
+    ],
+    check: [`${T}/today-data.test.ts`, "carry nothing of another unit"],
+    want: "trang mang hồ sơ của căn khác",
+  },
+  {
+    of: "quyen-that",
+    name: "a unit whose record was not read does not say so",
+    edits: [
+      [
+        "src/app/(app)/list-units.ts",
+        "onInventory.has(id) ? record : { ...record, unread: true as const },",
+        "record,",
+      ],
+    ],
+    check: [`${T}/today-data.test.ts`, "says that its record was not read"],
+    want: "không nói là chưa đọc được hồ sơ",
+  },
+  // AC-10: the finder itself made weaker, one way at a time; its own samples must notice.
+  {
+    of: "rao",
+    name: "the kit's sheet is taken to open from below",
+    edits: [[EDGE, '["SheetContent", "right"]', '["SheetContent", "bottom"]']],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "the inbox's sheet is taken to open from below",
+    edits: [[EDGE, '["PaneSheet", "right"]', '["PaneSheet", "bottom"]']],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a side that cannot be read is let go",
+    edits: [
+      [
+        EDGE,
+        'if (sides.includes("right") || sides.includes(UNREAD))',
+        'if (sides.includes("right"))',
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a component around a sheet is not followed",
+    edits: [[EDGE, "if (name) around.add(name);", "void name;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: "expected [ …(2) ] to deeply equal [ …(4) ]",
+  },
+  {
+    of: "rao",
+    name: "only one half of a condition is read",
+    edits: [
+      [
+        EDGE,
+        "return [...sidesOf(node.whenTrue), ...sidesOf(node.whenFalse)];",
+        "return sidesOf(node.whenTrue);",
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a spread is let go",
+    edits: [[EDGE, "if (mayBringSide(a.expression)) sides = [UNREAD];", "void mayBringSide;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a spread written out is not looked into",
+    edits: [
+      [
+        EDGE,
+        "if (!ts.isObjectLiteralExpression(node)) return true;\n  return node",
+        'if (!ts.isObjectLiteralExpression(node) || node.getText() !== "") return true;\n  return node',
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: "a sheet from below that says so: expected [ Array(1) ] to deeply equal []",
+  },
+  {
+    of: "rao",
+    name: "a sheet under another name is not known",
+    edits: [
+      [
+        EDGE,
+        "names.set(e.name.text, (e.propertyName ?? e.name).text)",
+        "names.set(e.name.text, e.name.text)",
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a sheet through its module is not known",
+    edits: [
+      [
+        EDGE,
+        'node.tagName.getText().split(".").at(-1)!',
+        'node.tagName.getText().split(".").at(0)!',
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a sheet passed on is let go",
+    edits: [
+      [
+        EDGE,
+        "if (SHEETS.has(name) && !followed(node))",
+        'if (SHEETS.has(name) && !followed(node) && node.text === "")',
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a sheet taken apart under another name is let go",
+    edits: [[EDGE, "return !p.propertyName;", "return true;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "classes that pin a box are let go",
+    edits: [[EDGE, "say(`<${tag}> is pinned`);", "void say;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "classes kept in a constant are let go",
+    edits: [[EDGE, 'say("classes pin a panel");', "void say;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a style that pins a box is let go",
+    edits: [[EDGE, 'say("a style pins a panel");', "void say;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a cover that pushes its box to the end is let go",
+    edits: [
+      [
+        EDGE,
+        'if (ground !== "cover" && has(/^inset-0$/) && has(/^justify-end$/)) return true;',
+        "",
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "variants before a class hide it",
+    edits: [
+      [
+        EDGE,
+        '.replace(/^(?:[^\\s:[\\]()]*(?:\\[[^\\]]*\\]|\\([^)]*\\))?[^\\s:[\\]()]*:)+/, "")',
+        "",
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a stretched sheet of the kit is let go",
+    edits: [
+      [
+        EDGE,
+        'if (ground === "kit") return right || freeLeft;',
+        'if (ground === "kit") return false;',
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a freed left edge is let go",
+    edits: [
+      [
+        EDGE,
+        "return pushed || (right && (freeLeft || !left));",
+        "return pushed || (right && !left);",
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a box inside a cover is let go",
+    edits: [[EDGE, "if (classes && covers(stringsIn(classes))) return true;", "void classes;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "a place allowed in one file is allowed in all",
+    edits: [
+      [
+        EDGE,
+        "|| RIGHT_ALLOWED[file] === tag) return;",
+        "|| Object.values(RIGHT_ALLOWED).includes(tag)) return;",
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  {
+    of: "rao",
+    name: "the throw-away prototypes are read as the app",
+    edits: [[EDGE, '"src/app/(app)/proto/"]', '"src/app/(app)/elsewhere/"]']],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: "src/app/(app)/proto/a.tsx: <SheetContent> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "a box that is not fixed counts as pinned",
+    edits: [[EDGE, 'if (ground === "page" && !has(/^fixed$/)) return false;', ""]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: "a mark on the edge of a cell: expected [ Array(1) ] to deeply equal []",
+  },
+  {
+    of: "rao",
+    name: "a box with no height counts as a panel",
+    edits: [[EDGE, "if (!tall) return false;", "void tall;"]],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: "a button in a corner: expected [ Array(1) ] to deeply equal []",
+  },
+  {
+    of: "rao",
+    name: "a stylesheet is not read",
+    edits: [
+      [
+        EDGE,
+        ".filter(({ text }) => pinnedByRule(text))",
+        '.filter(({ text }) => pinnedByRule(text) && text === "")',
+      ],
+    ],
+    check: [GUARD, "one frame on the right of a screen"],
+    want: MISSED,
+  },
+  // AC-10: the six old places put back, and a panel on another screen in three ways.
+  {
+    of: "rao",
+    name: "the shared sheet opens on the right again",
+    edits: [[`${C}/bottom-sheet.tsx`, '<SheetContent side="bottom"', '<SheetContent side="right"']],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/components/candidate/bottom-sheet.tsx: <SheetContent> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "the sheet of a call opens on the right again",
+    edits: [
+      [
+        `${P}/call-result.tsx`,
+        "<BottomSheet open={open} onClose={close} title={title}>",
+        '<BottomSheet open={open} onClose={close} title={title} side="right">',
+      ],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/modules/listings/ui/record-parts/call-result.tsx: <BottomSheet> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "the foot of the record opens it on the right again",
+    edits: [
+      [
+        `${P}/call-result.tsx`,
+        "<BottomSheet open={open} onClose={close} title={title}>",
+        "<BottomSheet open={open} onClose={close} title={title} side={side}>",
+      ],
+      [`${P}/call-footer.tsx`, "<CallResultPanel\n", "<CallResultPanel\n          side={side}\n"],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/modules/listings/ui/record-parts/call-footer.tsx: <CallResultPanel> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "the message box opens on the right again",
+    edits: [
+      [
+        ASK_PANEL,
+        "<BottomSheet open onClose={close} title={title} returnFocus={returnFocus}>",
+        '<BottomSheet open onClose={close} title={title} returnFocus={returnFocus} side="right">',
+      ],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/modules/messaging/ui/ask/ask-panel.tsx: <BottomSheet> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "Today opens the message box on the right again",
+    edits: [
+      [
+        ASK_PANEL,
+        "<BottomSheet open onClose={close} title={title} returnFocus={returnFocus}>",
+        "<BottomSheet open onClose={close} title={title} returnFocus={returnFocus} side={side}>",
+      ],
+      [TODAY, "<AskPanel\n", '<AskPanel\n      side={phone === true ? "bottom" : "right"}\n'],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/modules/workspace/ui/today-screen.tsx: <AskPanel> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "Today opens the sheet of a call on the right again",
+    edits: [
+      [
+        `${P}/call-result.tsx`,
+        "<BottomSheet open={open} onClose={close} title={title}>",
+        "<BottomSheet open={open} onClose={close} title={title} side={side}>",
+      ],
+      [
+        TODAY,
+        "<CallResultPanel\n",
+        '<CallResultPanel\n              side={phone === true ? "bottom" : "right"}\n',
+      ],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/modules/workspace/ui/today-screen.tsx: <CallResultPanel> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "another screen opens the kit's own sheet",
+    edits: [
+      [
+        "src/app/(app)/sent/side.tsx",
+        null,
+        'import { SheetContent } from "@/components/ui/sheet";\nexport const Side = () => <SheetContent className="w-96" />;\n',
+      ],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/app/(app)/sent/side.tsx: <SheetContent> can open on the right",
+  },
+  {
+    of: "rao",
+    name: "another screen pins a box inside its own cover",
+    edits: [
+      [
+        "src/app/(app)/sent/side.tsx",
+        null,
+        'export const Side = () => (\n  <div className="fixed inset-0">\n    <aside className="absolute inset-y-0 right-0 w-96" />\n  </div>\n);\n',
+      ],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/app/(app)/sent/side.tsx: <aside> is pinned to the right by hand",
+  },
+  {
+    of: "rao",
+    name: "a stylesheet pins a panel",
+    edits: [
+      [
+        "src/app/(app)/sent/side.css",
+        null,
+        ".side {\n  position: fixed;\n  top: 0;\n  right: 0;\n  bottom: 0;\n}\n",
+      ],
+    ],
+    check: [GUARD, "finds no panel opened on the right without the record frame"],
+    want: "src/app/(app)/sent/side.css: a rule pins a panel to the right by hand",
+  },
+  // AC-13
+  {
+    of: "doc-lai-that",
+    name: "the record closes as its unit leaves the list",
+    edits: [
+      [
+        `${L}/listing-list-record.tsx`,
+        "return { ...now, read: withOpen(given, held.read, open) };",
+        "return now;",
+      ],
+    ],
+    check: [`${T}/record-stays.test.tsx`, "a call being recorded keeps its words"],
+    want: "hồ sơ đang dùng tự đóng",
+  },
+  {
+    of: "doc-lai-that",
+    name: "a unit that can no longer be read is still drawn",
+    edits: [
+      [
+        `${L}/listing-list-record.tsx`,
+        "if (given.gone === open) {",
+        "if (given.gone === open && window.closed) {",
+      ],
+    ],
+    check: [`${T}/record-stays.test.tsx`, "says why, draws nothing of the unit"],
+    want: "không nói vì sao căn không còn",
+  },
+  {
+    of: "doc-lai-that",
+    name: "what is typed stays for another person",
+    edits: [[`${L}/listing-list-record.tsx`, "              key={hands}\n", ""]],
+    check: [`${T}/today-record.test.tsx`, "keeps nothing typed for another person"],
+    want: "chữ của người trước còn trên màn",
+  },
+  {
+    of: "doc-lai-that",
+    name: "the page is read without the open record in its address",
+    edits: [
+      [
+        `${C}/list-address.ts`,
+        'window.history.replaceState(isOver.current ? { [OVER_LIST]: true } : null, "", hrefOf(id));',
+        "void OVER_LIST;",
+      ],
+    ],
+    check: [
+      `${T}/record-stays.test.tsx`,
+      "is made with the record in the address the router knows",
+    ],
+    want: "đọc lại trang mà không hỏi căn đang mở",
+  },
+];

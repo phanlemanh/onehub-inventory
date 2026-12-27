@@ -66,10 +66,11 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
 - **AC-4 — Không mất chữ đang gõ.** Given ở Hôm nay hay ở Bảng hàng, trong khung đang gõ dở (giá, ghi chú, câu trả lời, ô sửa của hồ sơ, chủ
   nhà đang thêm, câu hỏi gửi chủ nhà) · When rời thứ đang gõ bằng một trong các lối: nút của dòng khác, «Đóng», Esc, và với hồ sơ thì
   «Trước», «Sau»; mục khác ở thanh bên, ô tìm ở đầu trang (bấm, Ctrl hay ⌘ + K, phím /), menu tài khoản, nút Lùi của trình duyệt · Then hộp
-  «Bỏ thay đổi?» hiện trước; «Ở lại» giữ nguyên từng chữ, đúng căn, đúng trang, và phím dùng tiếp được ngay; «Bỏ thay đổi» thì mới đi. Đang
-  hỏi mà bấm Lùi lần nữa thì đi. Không hỏi khi: chưa gõ gì hay mới chọn kết quả; bấm lại đúng nút của căn đang ghi (chữ còn, tiêu điểm về
-  khung); mở liên kết ở thẻ khác (trang này còn nguyên). Trên điện thoại, một cuộc gọi lưu từ đáy của hồ sơ đang có chữ gõ dở thì cuộc gọi
-  vẫn được lưu, rồi hộp ấy hỏi trước khi rời hồ sơ.
+  «Bỏ thay đổi?» hiện trước; «Ở lại» giữ nguyên từng chữ, đúng căn, đúng trang, và phím dùng tiếp được ngay: tiêu điểm về chỗ cũ, chỗ ấy
+  không còn thì về khung hay ngăn đang mở, không rơi ra trang phía sau; «Bỏ thay đổi» thì mới đi. Đang hỏi mà bấm Lùi lần nữa thì đi. Không
+  hỏi khi: chưa gõ gì hay mới chọn kết quả; bấm lại đúng nút của căn đang ghi (chữ còn, tiêu điểm về khung); mở liên kết ở thẻ khác (trang
+  này còn nguyên). Trên điện thoại, một cuộc gọi lưu từ đáy của hồ sơ đang có chữ gõ dở thì cuộc gọi vẫn được lưu, rồi hộp ấy hỏi trước khi
+  rời hồ sơ.
 - **AC-5 — Đổi bề rộng qua 768 không mất gì.** Given đang gõ dở trong hồ sơ căn (ô sửa, ghi cuộc gọi, bản nháp căn mới), trong ô nhắn ở
   khung chung, hay trong ngăn đáy mở lúc ở điện thoại · When cửa sổ đổi từ 768 trở lên xuống dưới 768 rồi quay lại, và theo chiều ngược
   lại · Then chữ, lựa chọn và chế độ đang mở còn nguyên; không hộp hỏi nào hiện, không lần lưu hay lần gửi nào xảy ra. Ngăn đáy và ô nhắn
@@ -111,7 +112,8 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
   Trang quyết định nào có câu bị hàng này thay thì ghi rõ câu ấy và số trang thay. Hồ sơ đã ký không bị sửa.
 - **AC-12 — Bốn khổ, sáng tối, bàn phím.** Given Hôm nay với khung mở ở chế độ gọi, ở lúc đọc hồ sơ và ở ô nhắn · When mở ở 360, 414, 768,
   1024, 1440, sáng và tối · Then trang không cuộn ngang; không chữ nào bị cắt hay ra ngoài nút, kể cả ở khung rộng 320 (chữ 200 %: AC-7);
-  không vi phạm axe (WCAG 2.2 AA); mở, chọn, gõ, lưu, sang dòng kế và đóng làm được trọn bằng bàn phím.
+  vòng tiêu điểm của ô và nút trong khung thấy trọn bốn cạnh; không vi phạm axe (WCAG 2.2 AA); mở, chọn, gõ, lưu, sang dòng kế và đóng làm
+  được trọn bằng bàn phím.
 - **AC-13 — Hồ sơ theo lần đọc mới nhất của trang.** (cross-layer) Given Hôm nay đang mở, có thể đang gõ dở trong khung · When trang được đọc
   lại (sau một lần lưu, hay vì có tin mới) · Then
   - căn vừa vào danh sách mở được hồ sơ, với giá mới nhất; thứ vừa lưu ở ngăn đáy có ngay trong hồ sơ của căn, và lần sửa kế tiếp ghi đè
@@ -216,7 +218,8 @@ Hàng này không đổi quyền của vai nào.
 
 - Bài đã ký phải đổi vì tả ngăn cũ: từng câu cũ, câu mới và vì sao ở `bai-cu-phai-doi.md`. Mỗi ca giữ các vế khác; vế mới chặt bằng hoặc
   hơn vế cũ. Giám sát đồng ý danh sách ngày 28/12.
-- Dòng của sổ `hom-nay` không sửa. Sổ của hàng này ghi một dòng nói dòng G-0912-50 hết hiệu lực.
+- Dòng của sổ `hom-nay` không sửa. Sổ của hàng này ghi một dòng nói dòng `d-20261209T052414Z-50` (tin đợt G-0912-50) hết hiệu lực ở phần cho
+  ngăn mở từ cạnh phải. Ba dòng khác của cùng tin đợt không đổi.
 - **Giới hạn đã biết**, đưa lên thẻ Cổng Bằng chứng:
   - Đóng thẻ trình duyệt hay tải lại trang thì chữ đang gõ mất, không hỏi. Cuộc gọi dở trên điện thoại thì tải lại chỉ giữ kết quả đã chọn,
     không giữ giá đã gõ.
