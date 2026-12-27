@@ -60,6 +60,7 @@ import {
   type CallProblem,
 } from "./call-mode-rules";
 import { leaveCallMode } from "./call-mode-store";
+import { CallSavedContext } from "./call-saved";
 import { CompareCompact } from "./compare-compact";
 import { COMPARE_COPY } from "./compare-copy";
 import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
@@ -92,6 +93,9 @@ type Failed = {
   /** Saving again could keep the call twice: it was sent and is only noted, or an earlier answer to it was lost. */
   twice?: boolean;
 };
+
+/** The call is kept; the listing as the server answered, when this page holds nothing newer. */
+type Saved = { listing: Listing | undefined };
 
 /** What a refusal says beyond its kind: the not-ready parts (AC-5), or an outcome the status no longer takes. */
 function failedOf(why: CallFailure, refusal: Invalid | null | undefined): Failed {
@@ -163,6 +167,7 @@ export function CallMode({
 }: CallModeProps) {
   const router = useRouter();
   const api = useContext(DetailsEditContext);
+  const onSaved = useContext(CallSavedContext);
   const { hold, release } = useRecordWidthHold();
   const root = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -270,15 +275,11 @@ export function CallMode({
       ...(next === "deal" ? {} : { deal: null }),
     });
 
-  const write = async (
-    id: string,
-    c: ListingChange,
-    turn: WriteTurn,
-  ): Promise<"saved" | Failed> => {
+  const write = async (id: string, c: ListingChange, turn: WriteTurn): Promise<Saved | Failed> => {
     const at = new Date().toISOString();
     if (!door && api) {
       const out = await api.write(id, c, at, undefined, undefined, undefined, turn);
-      if (out === "saved") return out;
+      if (out === "saved") return { listing: api.saved(id) };
       const refusal = api.refusal?.(id);
       return failedOf(out === "fault" && refusal ? "invalid" : out, refusal);
     }
@@ -287,7 +288,7 @@ export function CallMode({
     if (!turn.leaves(listing.version)) return failedOf("fault", null);
     const out = await to.save({ id, version: listing.version, change: c, at });
     return out.kind === "saved"
-      ? "saved"
+      ? { listing: out.listing }
       : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
   };
 
@@ -345,7 +346,7 @@ export function CallMode({
         api?.changed();
         return notifyResult({ message: callNotSaved({ why: kept }, unitName, w, tx) });
       }
-      if (out !== "saved") {
+      if ("why" in out) {
         const { why, before } = lost.failed(listing.id, out.why, sent);
         const twice = before || (sent !== null && RECORD_ONLY_OUTCOMES.has(built.change.outcome));
         // Whatever was opened again from this call goes back to what is kept (row NQ-B), and the history the person may be
@@ -359,9 +360,17 @@ export function CallMode({
       }
       lost.saved(listing.id);
       api?.changed();
-      notifyResult({ message: M.saved(unitName) });
       // Left before the answer came: the mode open now, if any, is of another call.
-      if (still()) back();
+      const here = still();
+      // The screen around the record may go on from here by itself: Today, to its next row.
+      if (onSaved && out.listing) {
+        const { outcome } = built.change;
+        const said = onSaved({ kind: "called", outcome, listing: out.listing }, here);
+        if (here) leaveCallMode();
+        return notifyResult({ message: said ?? M.saved(unitName) });
+      }
+      notifyResult({ message: M.saved(unitName) });
+      if (here) back();
       router.refresh();
     } finally {
       over();

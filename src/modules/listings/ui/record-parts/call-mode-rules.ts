@@ -204,8 +204,7 @@ export function callOptions(
 
 const CHOICES: readonly string[] = ["lower", "keep", "deal", "no-answer"];
 /** Whether a pick is one of row 14's four choices, not an outcome picked by itself. */
-export const isCallChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
-const isChoice = isCallChoice;
+const isChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
 
 /** Whether a pick is one of the results of a listing of `status`. */
 export function pickFits(pick: CallPick, status: ListingStandardStatus): boolean {
@@ -237,8 +236,8 @@ export function recordsOnly(pick: CallPick | null, deal: DealPath | null): boole
 }
 
 /**
- * The call the result sheet of the record writes (row DT-2, Hỏi-3): the outcome of the pick with what it needs — the new
- * price of «price lowered», the close price and date of «sold here» — and nothing else; null while it misses one.
+ * The call the result sheet writes, opened from the record or from Today (row DT-2, Hỏi-3): the outcome of the pick with what it
+ * needs — the new price of «price lowered», the close price and date of «sold here» — and nothing else; null while it misses one.
  */
 export function sheetCall(pick: CallPick, input: CallInput = {}): CallChange | null {
   const outcome = outcomeOf(pick, input.deal ?? null);

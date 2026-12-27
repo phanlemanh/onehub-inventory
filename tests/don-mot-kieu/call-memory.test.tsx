@@ -171,7 +171,6 @@ function Grid({ place }: { place: Place | null }) {
           listing={listings[0]!}
           unitName={UNIT}
           words={w}
-          writes="call"
           open
           onClose={() => {}}
           onDone={() => {}}

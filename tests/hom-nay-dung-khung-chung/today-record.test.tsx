@@ -1,0 +1,398 @@
+// @vitest-environment jsdom
+// Row hom-nay-dung-khung-chung (decision 0024), on the Today screen itself: beside the list a call is recorded in the unit's own
+// record and the owner is written to in the same frame, one at a time and never over what a person typed; on a phone both
+// are a sheet from the bottom. Every call goes to the unit's history. Pinned red messages: «Hôm nay tự dựng ngăn riêng»,
+// «hai ngăn cùng mở», «chữ đang gõ mất», «cuộc gọi không vào lịch sử căn».
+import { cleanup, screen } from "@testing-library/react";
+import { toast } from "sonner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { readPhone } from "@/modules/contacts/phone";
+import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
+import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
+import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
+import { TODAY_COPY } from "@/modules/workspace/ui/today-copy";
+
+import * as P from "../support/inventory-page";
+import * as T from "./today-list";
+
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}));
+// What the page's reading brings in beside the pure rules used here.
+vi.mock("../../src/modules/company-config/server", () => ({ myFeeSchedule: async () => null }));
+vi.mock("../../src/modules/identity/server", () => ({ currentSession: async () => null }));
+vi.mock("../../src/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
+vi.mock("../../src/app/(app)/inventory-source", () => ({
+  inventorySource: async () => ({ kind: "unreadable" }),
+}));
+
+beforeEach(() => {
+  T.browser();
+  for (const spy of Object.values(router)) spy.mockReset();
+  vi.mocked(toast).mockClear();
+});
+afterEach(() => {
+  cleanup();
+  // The call mode, and the call a phone keeps, stay outside React for the life of the page.
+  leaveCallMode();
+  window.sessionStorage.clear();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, "", "/");
+});
+
+const RECORD = P.word("RecordOwnerCall");
+const TYPED = "[Tên] hẹn chiều";
+const OWN_PANEL = "Hôm nay tự dựng ngăn riêng";
+const TWO_FRAMES = "hai ngăn cùng mở";
+const LOST = "chữ đang gõ mất";
+const NO_HISTORY = "cuộc gọi không vào lịch sử căn";
+
+const frames = () => document.querySelectorAll('[data-slot="record-panel"]').length;
+const sheet = () => P.slot("sheet-content");
+const inMode = () => P.slot("call-mode") !== null;
+const note = () => document.querySelector<HTMLTextAreaElement>('[data-call-field="note"]')!;
+const pick = (choice: string) =>
+  P.press(document.querySelector(`[data-call-choice="${choice}"]`), choice);
+const save = () => P.press(P.slot("call-save"), "«Lưu cuộc gọi»");
+const said = () => vi.mocked(toast).mock.calls.map(([words]) => words);
+const saved = (id: string) => CALL_MODE_COPY.saved(T.nameOf(id));
+
+describe("a call from Today, beside the list", () => {
+  it("opens the unit's own record in its call mode, in the app's one frame, with the list still in use", async () => {
+    await T.open();
+    expect(T.listed()).toEqual([T.ONE, T.TWO, T.THREE]);
+    await T.pressOn(T.TWO, RECORD);
+    expect(P.recordShown(), OWN_PANEL).toBe(T.TWO);
+    expect(inMode(), OWN_PANEL).toBe(true);
+    expect(sheet(), OWN_PANEL).toBeNull();
+    expect(frames(), TWO_FRAMES).toBe(1);
+    expect(P.address().get("record")).toBe(T.TWO);
+    // The results take the first key; the frame is no modal, so the list keeps every row and its buttons.
+    expect(document.activeElement).toBe(P.slot("call-result"));
+    const dialog = P.slot("record-panel")!.closest('[role="dialog"]')!;
+    expect(dialog.getAttribute("aria-modal")).toBe("false");
+    expect(T.listed()).toEqual([T.ONE, T.TWO, T.THREE]);
+    expect(screen.getAllByRole("button", { name: new RegExp(`^${RECORD} · `) })).toHaveLength(3);
+  });
+
+  it("asks before typed words are dropped for another row's call", async () => {
+    await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await P.typeIn(note(), TYPED);
+    await T.pressOn(T.TWO, RECORD);
+    expect(P.questions(), LOST).toHaveLength(1);
+    await P.stay();
+    expect(P.recordShown()).toBe(T.ONE);
+    expect(note().value, LOST).toBe(TYPED);
+    await T.pressOn(T.TWO, RECORD);
+    await P.drop();
+    expect(P.recordShown()).toBe(T.TWO);
+    expect(inMode()).toBe(true);
+    expect(note().value).toBe("");
+    expect(frames(), TWO_FRAMES).toBe(1);
+  });
+
+  it("keeps the words when the button of the same row is pressed again", async () => {
+    await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await P.typeIn(note(), TYPED);
+    await T.pressOn(T.ONE, RECORD);
+    expect(P.questions()).toHaveLength(0);
+    expect(note().value, LOST).toBe(TYPED);
+    expect(document.activeElement).toBe(P.slot("call-result"));
+  });
+
+  it("a call saved there is a call of the unit; the record closes and the next row takes the focus", async () => {
+    await T.open();
+    const line = P.slot("today-result")!.textContent;
+    await T.pressOn(T.ONE, RECORD);
+    await pick("keep");
+    await save();
+    expect(T.sent.map((r) => r.id)).toEqual([T.ONE]);
+    expect(T.sent[0]!.change, NO_HISTORY).toMatchObject({ field: "call", outcome: "PriceKept" });
+    expect(P.recordShown()).toBeNull();
+    expect(P.address().get("record")).toBeNull();
+    expect(T.listed()).toEqual([T.TWO, T.THREE]);
+    expect(P.slot("today-result")!.textContent).not.toBe(line);
+    expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+    expect(said()).toEqual([saved(T.ONE)]);
+  });
+
+  it("after the last row's call the focus goes to the row now last, and after the only one's to the page", async () => {
+    await T.open({ queue: T.queueOf(T.ONE, T.TWO) });
+    await T.pressOn(T.TWO, RECORD);
+    await pick("keep");
+    await save();
+    expect(document.activeElement).toBe(T.buttonOf(T.ONE, RECORD));
+    await T.pressOn(T.ONE, RECORD);
+    await pick("keep");
+    await save();
+    expect(T.listed()).toEqual([]);
+    expect(document.activeElement?.closest("main")).not.toBeNull();
+  });
+
+  it("nobody answered: the call is kept too, the unit stays to be called again, and the screen says so", async () => {
+    await T.open();
+    await T.pressOn(T.TWO, RECORD);
+    await pick("no-answer");
+    await save();
+    expect(T.sent[0]!.change, NO_HISTORY).toMatchObject({ field: "call", outcome: "NoAnswer" });
+    expect(P.recordShown()).toBeNull();
+    expect(T.listed()).toEqual([T.ONE, T.TWO, T.THREE]);
+    expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+    expect(said()).toEqual([TODAY_COPY.stays(T.nameOf(T.TWO), P.word)]);
+    // The next call of that unit goes over what the server keeps, and takes the unit off the list.
+    await T.pressOn(T.TWO, RECORD);
+    await pick("keep");
+    await save();
+    expect(T.sent).toHaveLength(2);
+    expect(T.listed()).toEqual([T.ONE, T.THREE]);
+    expect(said().at(-1)).toBe(saved(T.TWO));
+  });
+
+  it("an answer that comes once the person is with another unit moves neither them nor the frame", async () => {
+    await T.open();
+    const answer = T.holdSaves();
+    await T.pressOn(T.ONE, RECORD);
+    await pick("keep");
+    await save();
+    await T.pressOn(T.TWO, RECORD);
+    await P.typeIn(note(), TYPED);
+    await answer();
+    expect(P.recordShown()).toBe(T.TWO);
+    expect(note().value, LOST).toBe(TYPED);
+    expect(document.activeElement).toBe(note());
+    expect(T.listed()).toEqual([T.TWO, T.THREE]);
+    expect(said()).toEqual([saved(T.ONE)]);
+  });
+
+  it("«Thôi» goes back to reading the record; closing it gives the focus to its row", async () => {
+    await T.open();
+    await T.pressOn(T.TWO, RECORD);
+    await P.press(P.slot("call-cancel"));
+    expect(inMode()).toBe(false);
+    expect(P.recordShown()).toBe(T.TWO);
+    await P.closeRecord();
+    expect(P.recordShown()).toBeNull();
+    expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+  });
+
+  it("the browser's back closes the record, and the button opens it again", async () => {
+    await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await P.backTo("/");
+    expect(P.recordShown()).toBeNull();
+    await T.pressOn(T.ONE, RECORD);
+    expect(P.recordShown()).toBe(T.ONE);
+    expect(inMode()).toBe(true);
+  });
+});
+
+describe("the record of a unit on Today", () => {
+  it("opens from the page's address, to be read", async () => {
+    await T.open({}, `?record=${T.TWO}`);
+    expect(P.recordShown()).toBe(T.TWO);
+    expect(inMode()).toBe(false);
+    expect(P.slot("record-owner"), "the owner part of the inventory's record").not.toBeNull();
+  });
+
+  it("stays, with what is typed in it, when a later reading of the page brings none", async () => {
+    const again = await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await P.typeIn(note(), TYPED);
+    await again({ units: null });
+    expect(P.recordShown()).toBe(T.ONE);
+    expect(note().value, LOST).toBe(TYPED);
+  });
+
+  it.each([
+    { live: true, reads: 1 },
+    { live: false, reads: 0 },
+  ])("an edit made in it reads a live page again: live $live", async ({ live, reads }) => {
+    const queue = T.queueOf(T.ONE, T.TWO, T.THREE);
+    await T.open({ queue, units: T.unitsFor(queue, undefined, live) }, `?record=${T.ONE}`);
+    await P.press(P.slot("record-edit"), "«Sửa»");
+    await P.typeIn(document.querySelector('input[data-edit-field="floor"]'), "12");
+    await P.press(P.slot("record-edit-save"), "«Lưu»");
+    expect(T.sent.map((r) => [r.id, r.change.field])).toEqual([[T.ONE, "record"]]);
+    expect(router.refresh).toHaveBeenCalledTimes(reads);
+  });
+
+  it("«Add another unit» in its menu goes to the inventory, which drafts one", async () => {
+    await T.open({}, `?record=${T.ONE}`);
+    await P.press(P.slot("record-more")!.querySelector("button"));
+    const item = screen
+      .getAllByRole("menuitem")
+      .find((el) => el.textContent === DRAFT_COPY.addAnotherUnit());
+    await P.press(item, "the item of «…»");
+    expect(router.replace.mock.calls).toEqual([["/inventory?them=1"]]);
+    expect(frames(), "Hôm nay tự mở bản nháp").toBe(0);
+  });
+
+  it.each(["none of them", "that one"])(
+    "where the page read %s, its call is recorded in the sheet, and kept the same way",
+    async (missing) => {
+      const queue = T.queueOf(T.ONE, T.TWO, T.THREE);
+      const units = T.unitsFor(queue);
+      const { [T.ONE]: _gone, ...records } = units.fullRecord.records;
+      await T.open({
+        queue,
+        units:
+          missing === "that one"
+            ? { ...units, fullRecord: { ...units.fullRecord, records } }
+            : null,
+      });
+      await T.pressOn(T.ONE, RECORD);
+      expect(P.recordShown()).toBeNull();
+      expect(sheet()?.dataset["side"]).toBe("bottom");
+      await pick("no-answer");
+      await P.press(screen.getByRole("button", { name: /^Lưu/ }));
+      expect(T.sent[0]!.change, NO_HISTORY).toMatchObject({ field: "call", outcome: "NoAnswer" });
+      expect(sheet()).toBeNull();
+      expect(document.activeElement).toBe(T.buttonOf(T.ONE, RECORD));
+      expect(said()).toEqual([TODAY_COPY.stays(T.nameOf(T.ONE), P.word)]);
+    },
+  );
+});
+
+// Row 14a offered the call in the record from a list 800 px wide, and below it a second drawer over the record (its AC-1). One
+// frame now, wherever the record stands beside its list: from a window of 768 px.
+describe("a call from Today, with little room beside the record", () => {
+  const NARROW = [
+    { at: 768, list: 688 },
+    { at: 780, list: 700 },
+    { at: 879, list: 799 },
+  ];
+  const WAYS = {
+    "the row's button": async () => {
+      await T.pressOn(T.ONE, RECORD);
+    },
+    "the foot of its record": async () => {
+      await P.backTo(`/?record=${T.ONE}`);
+      expect(inMode()).toBe(false);
+      await P.press(P.slot("record-call-open"), "the call button at the record's foot");
+    },
+  };
+  for (const [way, open] of Object.entries(WAYS))
+    it.each(NARROW)(
+      `a list $list px wide, from ${way}: recorded in the one frame, its words asked about`,
+      async ({ at, list }) => {
+        await T.open();
+        await T.windowAt(at);
+        T.listWide(list);
+        await open();
+        expect(P.recordShown(), OWN_PANEL).toBe(T.ONE);
+        expect(inMode(), OWN_PANEL).toBe(true);
+        expect(sheet(), TWO_FRAMES).toBeNull();
+        expect(frames(), TWO_FRAMES).toBe(1);
+        expect(P.slot("record-pin"), "no room to keep it as a column").toBeNull();
+        await P.typeIn(note(), TYPED);
+        await T.pressOn(T.TWO, RECORD);
+        expect(P.questions(), LOST).toHaveLength(1);
+        await P.stay();
+        expect(note().value, LOST).toBe(TYPED);
+        await pick("keep");
+        await save();
+        expect(T.sent.map((r) => r.id)).toEqual([T.ONE]);
+        expect(T.sent[0]!.change, NO_HISTORY).toEqual({
+          field: "call",
+          outcome: "PriceKept",
+          note: TYPED,
+        });
+        expect(frames()).toBe(0);
+      },
+    );
+
+  it("a list 800 px wide may keep the record as a column", async () => {
+    await T.open();
+    await T.windowAt(880);
+    T.listWide(800);
+    await T.pressOn(T.ONE, RECORD);
+    expect(inMode()).toBe(true);
+    expect(P.slot("record-pin")).not.toBeNull();
+  });
+
+  it.each([
+    { at: 768, words: RECORD, inFrame: true },
+    { at: 767, words: TODAY_COPY.call, inFrame: false },
+  ])("in a window of $at px: in the frame $inFrame", async ({ at, words, inFrame }) => {
+    await T.open();
+    await T.windowAt(at);
+    await T.pressOn(T.ONE, words);
+    expect(P.recordShown()).toBe(inFrame ? T.ONE : null);
+    expect(sheet() === null).toBe(inFrame);
+  });
+});
+
+describe("what of an owner and of a unit is on the page", () => {
+  const EARLY = "số chủ nhà ra trang trước khi bấm xem";
+  /** Every text inside what the page was given, however deep. */
+  const textsIn = (value: unknown): string[] =>
+    typeof value === "string"
+      ? [value]
+      : typeof value === "object" && value !== null
+        ? Object.values(value).flatMap(textsIn)
+        : [];
+  const numbersIn = (texts: readonly string[]) => texts.filter((text) => readPhone(text).ok);
+
+  it("the owner's number only once asked for: recording a call and reading the record ask for none", async () => {
+    const given = textsIn(T.unitsFor(T.queueOf(T.ONE, T.TWO, T.THREE)));
+    expect(given.length).toBeGreaterThan(100);
+    expect(numbersIn(given), EARLY).toEqual([]);
+    await T.open();
+    await T.pressOn(T.ONE, RECORD);
+    await P.backTo(`/?record=${T.TWO}`);
+    expect(P.recordShown()).toBe(T.TWO);
+    const owners = P.slot("record-owner")!;
+    expect(owners.textContent).toContain(P.FIRST.fullName);
+    const shown = () => numbersIn([...document.querySelectorAll("*")].map((el) => el.textContent!));
+    expect(P.calls.reveals, EARLY).toEqual([]);
+    expect(shown(), EARLY).toEqual([]);
+    // The same reading once the person asks: the number is there, so an empty one above says something.
+    const more = [...owners.querySelectorAll("button")].find((b) =>
+      b.getAttribute("aria-label")?.includes(P.FIRST.fullName),
+    );
+    await P.press(more, "the «…» of the first owner");
+    await P.press(
+      screen.getByRole("menuitem", { name: P.word("RevealOwnerPhone") }),
+      "the item that shows the number",
+    );
+    expect(P.calls.reveals).toHaveLength(1);
+    expect(shown().length).toBeGreaterThan(0);
+  });
+
+  it("no record of a unit the person's own reading of the inventory does not have, whatever the address says", async () => {
+    const queue = T.queueOf(T.ONE, T.TWO, T.THREE);
+    await T.open({ queue, units: T.unitsFor(queue, "l-khac") }, "?record=l-khac");
+    expect(frames()).toBe(0);
+    expect(T.listed()).toEqual([T.ONE, T.TWO, T.THREE]);
+  });
+});
+
+describe("a call from Today, on a phone", () => {
+  const call = async (choice: string) => {
+    await T.windowAt(375);
+    await T.open();
+    await T.pressOn(T.ONE, TODAY_COPY.call);
+    expect(T.dialled).toEqual(["tel:0900000012"]);
+    expect(sheet()?.dataset["side"]).toBe("bottom");
+    expect(P.recordShown()).toBeNull();
+    await pick(choice);
+    await P.press(screen.getByRole("button", { name: /^Lưu/ }));
+  };
+
+  it.each([
+    { choice: "keep", outcome: "PriceKept", stays: false },
+    { choice: "no-answer", outcome: "NoAnswer", stays: true },
+  ])("«$choice» is a call of the unit, from the sheet at the bottom", async (at) => {
+    await call(at.choice);
+    expect(T.sent[0]!.change, NO_HISTORY).toMatchObject({ field: "call", outcome: at.outcome });
+    expect(sheet()).toBeNull();
+    expect(T.listed().includes(T.ONE)).toBe(at.stays);
+    expect(said()).toEqual([at.stays ? TODAY_COPY.stays(T.nameOf(T.ONE), P.word) : saved(T.ONE)]);
+  });
+});

@@ -186,7 +186,6 @@ function LentBody({ sheet: opens }: { sheet: boolean }) {
             listing={HELD[0]!}
             unitName="[Toà] · A-01"
             words={w}
-            writes="call"
             open
             onClose={() => setSheet(false)}
             onDone={() => {}}
@@ -1185,7 +1184,6 @@ describe("leaving while the call is being saved (AC-6, the late answer)", () => 
                   listing={listing}
                   unitName={UNIT}
                   words={w}
-                  writes="call"
                   open
                   onClose={() => setId(null)}
                   onDone={() => page.refresh()}

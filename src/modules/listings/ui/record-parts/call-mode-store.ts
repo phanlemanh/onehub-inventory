@@ -24,6 +24,9 @@ export const enterCallMode = (listingId: string): void => set(listingId);
 /** Turns the record back to reading. */
 export const leaveCallMode = (): void => set(null);
 
+/** The listing whose record is in its call mode at this press; null when none is. */
+export const callModeNow = (): string | null => calling;
+
 /** Whether the record of `listingId` is in its call mode. */
 export function useCallModeOf(listingId: string): boolean {
   return useSyncExternalStore(
