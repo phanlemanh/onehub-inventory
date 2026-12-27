@@ -6,10 +6,10 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: []
-status: draft
+status: approved
 design_doc: _acceptance/hop-hoi-mot-cach-tra-loi/design.md
-approved_by:
-approved_at:
+approved_by: Manh Phan
+approved_at: 2026-12-27
 ---
 
 # Acceptance Contract: hop-hoi-mot-cach-tra-loi
@@ -63,11 +63,11 @@ Viết theo lời khuyên ở Hỏi-1 tới Hỏi-4. «13 hộp» kê ở mục 
 ## Câu chờ chủ kho
 
 - **Hỏi-1.** Đóng hộp lúc đang lưu. Khuyên: đóng ngay, bị từ chối thì lời báo có «Mở lại». Lối khác: giữ hộp mở tới khi lưu xong (mạng treo thì kẹt); hỏi
-  «Bỏ thay đổi?» cả khi đang lưu (câu hỏi có thể sai vì đã lưu xong). Trả lời: ___
-- **Hỏi-2.** Lời báo có «Mở lại» đứng bao lâu. Khuyên: tới khi bấm, gạt hay rời màn, nằm trên thanh dưới ở điện thoại. Lối khác: tự tắt sau vài giây. Trả lời: ___
-- **Hỏi-3.** Hộp xác nhận nào chờ 0,6 giây. Khuyên: mọi hộp, chỉ nút làm. Lối khác: ba hộp mở từ nút trên trang. Trả lời: ___
+  «Bỏ thay đổi?» cả khi đang lưu (câu hỏi có thể sai vì đã lưu xong). Trả lời (chủ kho duyệt 27/12): theo khuyên.
+- **Hỏi-2.** Lời báo có «Mở lại» đứng bao lâu. Khuyên: tới khi bấm, gạt hay rời màn, nằm trên thanh dưới ở điện thoại. Lối khác: tự tắt sau vài giây. Trả lời (chủ kho duyệt 27/12): theo khuyên.
+- **Hỏi-3.** Hộp xác nhận nào chờ 0,6 giây. Khuyên: mọi hộp, chỉ nút làm. Lối khác: ba hộp mở từ nút trên trang. Trả lời (chủ kho duyệt 27/12): theo khuyên.
 - **Hỏi-4.** Chỗ ghi ngay trong hồ sơ (sửa chi tiết căn, thêm và sửa liên hệ, chủ nhà) cũng mất chữ như vậy nhưng không dùng hộp chung. Khuyên: một hàng riêng ngay
-  sau hàng này, dùng lại cách đã duyệt. Lối khác: làm cùng, hàng thành khoảng 15 tiêu chí và ra chậm hơn. Trả lời: ___
+  sau hàng này, dùng lại cách đã duyệt. Lối khác: làm cùng, hàng thành khoảng 15 tiêu chí và ra chậm hơn. Trả lời (chủ kho duyệt 27/12): theo khuyên.
 
 ## Hộp nào theo luật nào
 
