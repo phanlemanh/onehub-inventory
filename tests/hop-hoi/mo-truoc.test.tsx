@@ -2,7 +2,7 @@
 // Row hop-hoi-mot-cach-tra-loi, AC-1 (E1): the same box opened again BEFORE the answer of the save it was left with. What
 // was sent stays apart from the box opened since, and comes back by «Mở lại», for every way into a box.
 import { screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 
@@ -27,6 +27,7 @@ import {
   WAYS,
   why,
 } from "./boxes";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -69,6 +70,7 @@ vi.mock("@/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
 beforeEach(begin);
 afterEach(end);
+afterAll(noticesDone);
 
 /** Closes the box open now without its words, whether or not it asks. */
 async function drop() {

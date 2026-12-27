@@ -2,7 +2,7 @@
 // Row hop-hoi-mot-cach-tra-loi, E2: how long «Mở lại» of the roles box lives in the banner above the screen, one case for
 // each line of the table «sống tới lúc nào» of the contract. Its words and its way back are in the table of every box too.
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MEMBERS_COPY } from "@/app/(app)/settings/members/copy";
 import { dropWaysBack } from "@/components/candidate/way-back";
@@ -32,6 +32,7 @@ import {
   wayBack,
   why,
 } from "./boxes";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -78,6 +79,7 @@ afterEach(async () => {
   act(clearScreenBanner);
   vi.restoreAllMocks();
 });
+afterAll(noticesDone);
 
 const ROLES = BOXES.find((b) => b.name === "Đổi vai")!;
 const banner = () => P.slot("screen-banner");

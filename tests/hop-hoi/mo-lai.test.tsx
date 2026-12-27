@@ -23,6 +23,7 @@ import {
   WAYS,
   why,
 } from "./boxes";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -66,6 +67,7 @@ vi.mock("@/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 let squares = 0;
 beforeEach(begin);
 afterEach(end);
+afterAll(noticesDone);
 afterAll(() => console.log(`squares run: ${squares}`));
 
 /** The boxes of this run: `BOXES_PART=2/3` takes every third one from the second, so that parts can run side by side. */

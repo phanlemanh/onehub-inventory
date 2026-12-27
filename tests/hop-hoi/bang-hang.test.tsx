@@ -3,7 +3,7 @@
 // which may be closed, or another one, by the time the way back is pressed; a view is sent as the grid was when it was
 // saved; and a box never comes back by itself.
 import { cleanup, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { openListingRefusal } from "@/modules/listings/messages";
@@ -30,6 +30,7 @@ import {
   why,
 } from "./boxes";
 import { inventory } from "./inventory-server";
+import { noticesDone } from "./notices-done";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", async () => {
@@ -72,6 +73,7 @@ vi.mock("@/modules/sharing/server", () => ({ sentListingIds: async () => [] }));
 
 beforeEach(begin);
 afterEach(end);
+afterAll(noticesDone);
 
 const HERE = P.codeOf(P.HERE);
 /** A type tab of the toolbar (row BHH2), one the unit is not of; it filters the table and leaves the record alone. */

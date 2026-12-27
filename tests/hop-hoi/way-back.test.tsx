@@ -2,7 +2,7 @@
 // Row hop-hoi-mot-cach-tra-loi (E1, E3, E5, E7): the screen keeps the words of a box that was left while it saved and whose
 // save failed, and one notice that stays brings them back. The notices here are the real ones, not a stand-in.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
@@ -12,6 +12,7 @@ import { STANDING_REGION } from "@/components/templates/notify";
 import { Toaster } from "@/components/ui/sonner";
 
 import { pageBrowser } from "../support/inventory-page";
+import { noticesDone } from "./notices-done";
 
 /** The question of the record on the page: null when nothing is typed there. */
 let asks: ((go: () => void) => void) | null = null;
@@ -92,6 +93,7 @@ afterEach(async () => {
   cleanup();
   vi.useRealTimers();
 });
+afterAll(noticesDone);
 
 describe("mo-lai: the notice", () => {
   it("says what was not saved, with one button and a way to put it away", async () => {
