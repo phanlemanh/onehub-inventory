@@ -27,6 +27,7 @@ import { label } from "../../src/modules/company-config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { chupAnh } from "../e2e/sua-trang";
 import { shellReady, signInWithCode } from "./dang-nhap-vai";
+import { pressAnswer } from "../e2e/dung-yen";
 
 const MEMBERS = "/settings/members";
 const HANDOVER = "/settings/handover";
@@ -154,7 +155,7 @@ async function openRemove(page: Page, who: Person): Promise<void> {
 /** Removes one person through the row's «…» and the dialog; the dialog closes. */
 async function remove(page: Page, who: Person): Promise<void> {
   await openRemove(page, who);
-  await dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }));
   await expect(dialog(page)).toHaveCount(0);
 }
 
@@ -222,7 +223,7 @@ test("go-tren-man-thanh-vien", async ({ page }, info) => {
   // A send the network drops keeps the dialog open and offers «Thử lại».
   await page.route("**/api/v1/members/*/remove", (route) => route.abort());
   await openRemove(page, c.p["LA"]!);
-  await dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }));
   const retry = dialog(page).getByRole("button", { name: FRAME_COPY.retry, exact: true });
   await expect(retry).toBeVisible();
   await page.unroute("**/api/v1/members/*/remove");
@@ -255,7 +256,7 @@ test("loi-go-tren-hop", async ({ page }, info) => {
   await lock(c, "AD", "LA");
   await signIn(page, c.p["AD"]!, MEMBERS);
   await openRemove(page, c.p["LA"]!);
-  await dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }));
   const error = dialog(page).locator('[data-slot="form-error"]');
   await expect(error).toHaveText(STILL_HOLDS);
   expect(await error.innerText(), "loi-go-tren-hop: câu còn giữ nêu số").not.toMatch(/\d/);
@@ -434,7 +435,7 @@ test("axe-go-sang-toi", async ({ page }, info) => {
 
   // The dialog of a person who still holds things.
   await openRemove(page, c.p["LB"]!);
-  await dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }).click();
+  await pressAnswer(dialog(page).getByRole("button", { name: CONFIRM_REMOVE, exact: true }));
   await expect(dialog(page).locator('[data-slot="form-error"]')).toHaveText(STILL_HOLDS);
   const big = size === "1440";
   drawn.push(...(await state(page, info, "hộp Gỡ còn giữ", big ? "go-con-giu" : undefined)));

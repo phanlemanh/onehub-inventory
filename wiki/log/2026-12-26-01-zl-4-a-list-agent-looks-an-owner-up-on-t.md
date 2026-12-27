@@ -1,0 +1,1 @@
+ZL-4: a list agent looks an owner up on the brokerage's Zalo and sends a friend invitation, both only by a press; the guard of SP-3 now reads a holder under any name — https://github.com/phanlemanh/onehub-inventory/pull/445

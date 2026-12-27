@@ -184,7 +184,8 @@ export function useMoreActions(frame: RecordPartProps): readonly RecordMenuItem[
     : null;
   const router = useRouter();
   const remove = removeListingAction(props, {
-    close: () => closeRecordAddress(),
+    // The record this was pressed in, by the listing its address names; the person may have opened another meanwhile.
+    close: () => closeRecordAddress(frame.view.id),
     refresh: () => router.refresh(),
   });
   return [

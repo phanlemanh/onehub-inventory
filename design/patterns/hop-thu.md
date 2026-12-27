@@ -28,7 +28,7 @@ Người luôn bấm gửi. Mỗi tin nói đúng điều đã biết về nó: 
 gửi lại.
 
 Việc chưa làm được thì chỗ của nút là một dòng chữ có ổ khoá nói lý do, không phải một nút mờ. Phần đang viết không bao giờ mất vì
-kết nối, vì chuyển cuộc, hay vì căn vừa đổi người giữ.
+kết nối, vì chuyển cuộc, hay vì căn vừa đổi người giữ. Với chủ nhà chưa nhắn tới, ô viết của cuộc là ô lời chào kết bạn (ZL-4).
 
 Màn chỉ có một chỗ nên không có cột trái (C-2). Không mục nào mang số đếm.
 

@@ -1,5 +1,6 @@
 // The adapter of the tests: same interface as src/zalo-adapter.ts, but it talks to tests/support/fake-zalo-server.ts.
 import {
+  endOfInvitation,
   SessionEnded,
   SessionRefused,
   ZaloRefused,
@@ -104,6 +105,14 @@ export function createFakeAdapter(url: string): ZaloAdapter {
           for (const event of recent) if (!event.group) tell.message?.(incoming(event));
         })().catch(() => undefined), // the line fell: the next connection asks again
       sendText: (to, text) => call(session, { kind: "send-text", to, text }),
+      async askFriend(to, greeting) {
+        try {
+          return await call(session, { kind: "ask-friend", to, greeting });
+        } catch (error) {
+          if (error instanceof ZaloRefused) return endOfInvitation(error.code);
+          throw error;
+        }
+      },
       async findUser(phone, card): Promise<Found> {
         const person = await call<Partial<FakePerson>>(session, {
           kind: "find-user",
@@ -112,7 +121,7 @@ export function createFakeAdapter(url: string): ZaloAdapter {
         });
         if (!person.user) return { found: false };
         const { user, name, avatarUrl, relation = "none" } = person;
-        if (!card) return { found: true, user, relation: "unknown" };
+        if (!card) return { found: true, user, relation };
         return { found: true, user, relation, name, avatarUrl };
       },
       readProfile: (user) => call(session, { kind: "read-profile", user }),

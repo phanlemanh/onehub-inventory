@@ -116,7 +116,7 @@ export function useAttributeRevert(
       unitNumber,
       COPY.backToCatalog(words, catalogShown),
     );
-    const back = attributeUndo(own, [field]);
+    let back = attributeUndo(own, [field]);
     void runDoorChange({
       done: CELL_EDIT_COPY.done(what, true),
       undone: CELL_EDIT_COPY.undone(what),
@@ -127,6 +127,9 @@ export function useAttributeRevert(
           new Date().toISOString(),
         );
         api.changed();
+        // What the listing held when this went through: an edit may have been ahead of it (row NQ-B).
+        const over = result === "saved" ? api.before?.(id) : undefined;
+        if (over) back = attributeUndo(over, [field]);
         return result;
       },
       undo: async () => {

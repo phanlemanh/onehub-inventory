@@ -21,6 +21,15 @@ type Row = {
   owners: string[];
 };
 
+/** Whether the person of the session keeps this unit, with or without an owner. */
+export async function keepsListing(client: Queryable, listingId: string): Promise<boolean> {
+  const { rows } = await client.query(
+    "select 1 from listings where id = $1 and list_agent_user_id::text = current_setting('app.user_id', true)",
+    [listingId],
+  );
+  return rows.length > 0;
+}
+
 /** Oldest first; only the units of these owners when they are given. */
 export async function readKeptUnits(
   client: Queryable,

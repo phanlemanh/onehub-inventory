@@ -31,6 +31,7 @@ const NOT_SENT: Record<NotSentReason, string> = {
   waited: "Chưa đi: Các tin trước chưa gửi xong.",
   "not-allowed": "Chưa đi: Bạn không còn giữ căn của chủ nhà này.",
   "wrong-account": "Chưa đi: Sàn đã đổi số Zalo.",
+  unsupported: "Chưa đi: Zalo của sàn chưa làm được việc này.",
   "number-changed": "Chưa đi: Số của chủ nhà đã đổi.",
 };
 const at = String.raw`\d\d:\d\d`;

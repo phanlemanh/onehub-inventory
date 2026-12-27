@@ -62,7 +62,7 @@ modules:
     depends_on: [identity]
   - name: messaging
     description: The brokerage's messaging channel — connecting it, seeing it alive or lost — and the inbox of its conversations
-    owns: [MessagingChannel, Conversation, ConversationEntry, MessagingTask]
+    owns: [MessagingChannel, Conversation, ConversationEntry, MessagingTask, MessagingRelation]
     # Row ZL-1 (decision 0093): the doors ask identity for the permission door, withCompany and the names of members. The
     # process that holds the Zalo connection lives outside the app, in services/zalo.
     # Row ZL-2 (decision 0101): the inbox shows the owner's name and masked number from contacts, and the units the person

@@ -15,6 +15,10 @@ const OTHER = "00000000-0000-4000-8000-00000000000d";
 const base = { channelId: CHANNEL, generation: 1, account: "a1" };
 const send = (taskId: string, more: object = {}) =>
   ({ ...base, taskId, kind: "send-text", to: "u1", text: "Dạ em gửi ạ", ...more }) as TaskWork;
+const invite = (taskId: string): TaskWork => ({
+  ...base,
+  ...{ taskId, kind: "ask-friend", to: "u1", greeting: "Chào anh chị\nêm 🙂" },
+});
 
 let clock: number;
 let told: number;
@@ -30,6 +34,7 @@ const at = {
   sendText: vi.fn<Connection["sendText"]>(),
   findUser: vi.fn<Connection["findUser"]>(),
   readProfile: vi.fn<Connection["readProfile"]>(),
+  askFriend: vi.fn<Connection["askFriend"]>(),
 } satisfies Connection;
 
 beforeEach(() => {
@@ -43,6 +48,7 @@ beforeEach(() => {
   at.sendText.mockReset().mockResolvedValue({ ref: "sent-1" });
   at.findUser.mockReset().mockResolvedValue({ found: false });
   at.readProfile.mockReset().mockResolvedValue({});
+  at.askFriend.mockReset().mockResolvedValue({ now: "asked" });
   table = new TaskTable({
     now: () => clock,
     connection: (channelId) => live.get(channelId) ?? null,
@@ -97,9 +103,9 @@ describe("one task at a time", () => {
   });
 
   it("never claims a kind it cannot do", () => {
-    table.offered([{ ...base, taskId: "t1", kind: "ask-friend", to: "u1", greeting: "" }]);
+    table.offered([{ ...base, taskId: "t1", kind: "ask-group", to: "g1" } as unknown as TaskWork]);
     expect(table.claims()).toEqual([]);
-    expect(CAN).toEqual(["send-text", "find-user", "read-profile"]);
+    expect(CAN).toEqual(["send-text", "find-user", "read-profile", "ask-friend"]);
   });
 
   it("claims nothing for a channel that is still opening", () => {
@@ -282,6 +288,59 @@ describe("what became of it", () => {
       kind: "send-text",
       code: 221,
     });
+  });
+});
+
+describe("an invitation to be friends (row ZL-4)", () => {
+  it.each(["asked", "friend"] as const)("asks once and says they are %s now", async (now) => {
+    at.askFriend.mockResolvedValue({ now });
+    expect(await run(invite("t1"))).toEqual([
+      { taskId: "t1", outcome: "done", kind: "ask-friend", now },
+    ]);
+    table.granted(grant("t1"), clock);
+    await settle();
+    expect(at.askFriend.mock.calls).toEqual([["u1", "Chào anh chị\nêm 🙂"]]);
+    expect(at.sendText).not.toHaveBeenCalled();
+  });
+
+  it("is not done when Zalo said no, with its number", async () => {
+    at.askFriend.mockRejectedValue(new ZaloRefused(215));
+    expect(await run(invite("t1"))).toEqual([
+      { taskId: "t1", outcome: "not-done", why: "refused", code: 215 },
+    ]);
+  });
+
+  it("is unclear on a number nobody can explain, which the log holds without the greeting", async () => {
+    at.askFriend.mockRejectedValue(new ZaloFault("zalo", 221));
+    expect(await run(invite("t1"))).toEqual([{ taskId: "t1", outcome: "unclear" }]);
+    expect(vi.mocked(log)).toHaveBeenLastCalledWith("task-ended", {
+      ...{ channelId: CHANNEL, kind: "ask-friend", code: 221 },
+    });
+    expect(JSON.stringify(vi.mocked(log).mock.calls)).not.toContain("Chào");
+  });
+
+  it("is unclear when Zalo does not answer, and is not asked again", async () => {
+    at.askFriend.mockReturnValue(new Promise(() => undefined));
+    expect(await run(invite("t1"))).toEqual([]);
+    clock += LIMITS.zaloCallMs;
+    table.tick();
+    expect(table.results()).toEqual([{ taskId: "t1", outcome: "unclear" }]);
+    table.granted(grant("t1"), clock);
+    await settle();
+    expect(at.askFriend).toHaveBeenCalledTimes(1);
+  });
+
+  it("a service started again after the call does nothing with the grant of before", async () => {
+    await run(invite("t1"));
+    const after = new TaskTable({
+      now: () => clock,
+      connection: (channelId) => live.get(channelId) ?? null,
+      onEnd: () => undefined,
+    });
+    after.granted(grant("t1"), clock);
+    await settle();
+    expect(at.askFriend).toHaveBeenCalledTimes(1);
+    expect(after.results()).toEqual([]);
   });
 });
 

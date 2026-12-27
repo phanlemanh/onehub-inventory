@@ -7,10 +7,19 @@ import type { TaskResult } from "./service-protocol";
 
 export type PlaceTask =
   | { kind: "send-text"; conversationId: string; text: string; requestId: string }
-  | { kind: "find-user"; phone: string; contactId?: string; card: boolean; requestId: string };
+  | { kind: "find-user"; phone: string; contactId?: string; card: boolean; requestId: string }
+  | { kind: "ask-friend"; conversationId: string; greeting: string; requestId: string };
 
+/** The last three are of an invitation: one still holds, look the person up first, friends already. */
 export type PlaceRefusal =
-  "day-full" | "not-allowed" | "never-wrote" | "number-changed" | "old-account";
+  | "day-full"
+  | "not-allowed"
+  | "never-wrote"
+  | "number-changed"
+  | "old-account"
+  | "asked"
+  | "look-first"
+  | "friend";
 
 export type OutcomeView = {
   state: "going" | "done" | "not-done" | "unclear";
@@ -57,11 +66,11 @@ export async function readOutcome(client: DbClient, taskId: string): Promise<Out
   return { state, ...(why && { why }), ...(at && { at }), ...(now && { now }) };
 }
 
-/** Ties the person a lookup found to a contact saved after it. */
+/** Ties what a lookup found to a contact saved after it. `missed`: nobody was found, and that is noted for the contact. */
 export const linkFound = (
   client: DbClient,
   { taskId, contactId }: { taskId: string; contactId: string },
-): Promise<"linked" | "not-found" | "attached"> =>
+): Promise<"linked" | "missed" | "attached" | "not-found"> =>
   one(client, "app.messaging_link_found($1, $2)", [taskId, contactId]);
 
 export type InboxState = {

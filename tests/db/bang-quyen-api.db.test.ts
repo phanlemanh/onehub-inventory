@@ -46,8 +46,10 @@ import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
 import { createChannelHandlers } from "@/modules/messaging/channel-http";
 import { createInboxHandlers } from "@/modules/messaging/inbox-http";
+import { createPeopleHandlers } from "@/modules/messaging/people-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
+import { savingFromNow } from "./fee-seen";
 import {
   doorScope,
   dropWorld,
@@ -99,7 +101,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // disconnectMessagingChannel), 4 doors × 4 roles — 16.
 // Row ZL-2: the inbox (viewConversations and findOwnerOnZalo with two doors each, sendMessage, addInternalNote,
 // changeConversationStatus), 7 doors × 4 roles — 28.
-const API_CELLS = 316;
+// Row ZL-4: looking owners up and asking them to be friends (findOwnerOnZalo with five more doors, sendFriendInvitation),
+// 6 doors × 4 roles — 24.
+const API_CELLS = 340;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -136,10 +140,12 @@ async function apiWorld(suffix: string) {
     withCompany,
   });
   // Row 19: the fee schedule through the same door.
-  const fees = createFeeScheduleHandlers({
-    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
-    withCompany,
-  });
+  const fees = savingFromNow(
+    createFeeScheduleHandlers({
+      door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+      withCompany,
+    }),
+  );
   // Row 10: one listing changed through the same door; a listing that does not exist is answered after the door.
   const listings = createListingsHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
@@ -251,6 +257,10 @@ async function apiWorld(suffix: string) {
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
+  const people = createPeopleHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
   const messagingAt = `${ORIGIN}/api/v1/messaging`;
   // Row 2c: saved views through the identity module's shared door.
   const views = createSavedViewsHandlers({
@@ -308,7 +318,12 @@ async function apiWorld(suffix: string) {
         );
       case "PUT /api/v1/members/[id]/roles":
         return members.setRoles(
-          req(`${ORIGIN}/api/v1/members/${w.id.LA}/roles`, "PUT", { roles: ["ListAgent"] }, cookie),
+          req(
+            `${ORIGIN}/api/v1/members/${w.id.LA}/roles`,
+            "PUT",
+            { seen: ["ListAgent"], roles: ["ListAgent"] },
+            cookie,
+          ),
           w.id.LA,
         );
       case "POST /api/v1/members/[id]/lock":
@@ -653,6 +668,19 @@ async function apiWorld(suffix: string) {
         return inbox.find(req(`${messagingAt}/find`, "POST", {}, cookie));
       case "GET /api/v1/messaging/tasks/[id]":
         return inbox.task(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/lookups/contact":
+        return people.lookContact(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "POST /api/v1/messaging/lookups/number":
+        return people.lookNumber(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/lookups/[task]":
+        return people.result(req(`${messagingAt}/x`, "GET", undefined, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/lookups/[task]":
+        return people.tie(req(`${messagingAt}/x`, "POST", {}, cookie), NO_VIEW);
+      case "POST /api/v1/messaging/invitations":
+        return people.invite(req(`${messagingAt}/x`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/relations/[contact]":
+        // No id at all: past the role, a contact that is not the caller's own answers 403 too.
+        return people.relation(req(`${messagingAt}/x`, "GET", undefined, cookie), "x");
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

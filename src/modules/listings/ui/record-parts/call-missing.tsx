@@ -47,6 +47,7 @@ export function CallMissing({
   missing,
   answers,
   locked,
+  saving = false,
   onAnswer,
   w,
 }: {
@@ -54,6 +55,8 @@ export function CallMissing({
   answers: CallDraft["answers"];
   /** The no-answer outcome is chosen: nothing here is sent. */
   locked: boolean;
+  /** The call is on its way: a word typed now would go with its answer. */
+  saving?: boolean;
   onAnswer: (detail: CallDetail, value: string | undefined) => void;
   w: Word;
 }): ReactNode {
@@ -146,6 +149,7 @@ export function CallMissing({
                 disabled={locked}
                 aria-label={w(NAME[detail])}
                 value={chosen ?? ""}
+                readOnly={saving}
                 onChange={(e) =>
                   onAnswer(detail, e.target.value === "" ? undefined : e.target.value)
                 }

@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { RecordFoot, useRecordAsk, useRecordLeave } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { useRecordWidthHold } from "@/components/candidate/record-pin";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -33,7 +34,7 @@ import { vnDay } from "../../today-queue";
 import { DetailsEditContext } from "../listing-details-edit";
 
 import { CallCalc, calcStart, grossAfter, useFeeItems, type CalcState } from "./call-calc";
-import { CALL_COPY as C, type CallFailure } from "./call-copy";
+import { CALL_COPY as C, callNotSaved, type CallFailure } from "./call-copy";
 import { CallMissing } from "./call-missing";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
@@ -168,23 +169,32 @@ export function CallMode({
   };
   const [read, retry] = useHistory(listing.id, api?.tick, readsHistory);
   const load: Load = readsHistory ? read : NO_HISTORY;
-  const [draft, setDraft] = useState<CallDraft>(() => ({
+  const [startDate] = useState(() => vnDay(now()));
+  // The price the listing has now, or the one on its way to it (row NQ-B): the call opened again while a price saves starts
+  // from that one, and compares with it. `price` is null until a price is typed, so the one shown is never sent by itself.
+  const listPrice = api?.onWay?.(listing.id)?.listPrice ?? listing.listPrice;
+  const [draft, setDraft] = useState<Omit<CallDraft, "price"> & { price: string | null }>(() => ({
     outcome: null,
     deal: null,
-    price: listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "",
+    price: null,
     closePrice: "",
-    closeDate: vnDay(now()),
+    closeDate: startDate,
     answers: {},
     note: "",
     floor: "",
   }));
+  const startPrice = listPrice ? formatMoneyPrecise(listPrice) : "";
+  const price = draft.price ?? startPrice;
   const [calc, setCalc] = useState<CalcState | null>(null);
   const [tab, setTab] = useState("price");
   const [problem, setProblem] = useState<CallProblem | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
+  /** The price that stood when this call was sent: while it saves, its own price is the one that stands. */
+  const [sentOver, setSentOver] = useState<number | undefined>(undefined);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const openings = useOpenings();
 
   // Hold the column at the call width while the mode is open; take the focus to the results, so H G B K work at once.
   useEffect(() => {
@@ -209,13 +219,14 @@ export function CallMode({
   const missing = head.completeness.missing.filter((p): p is CallDetail =>
     (CALL_DETAILS as readonly string[]).includes(p),
   );
-  const startPrice = listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "";
   const dirty =
     picked !== null ||
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
-    draft.price !== startPrice;
+    (draft.price !== null && draft.price !== startPrice) ||
+    draft.closePrice.trim() !== "" ||
+    draft.closeDate !== startDate;
 
   const back = () => {
     leaveCallMode();
@@ -227,12 +238,15 @@ export function CallMode({
     why: FRAME_COPY.discard.why,
     confirm: FRAME_COPY.discard.discard,
     stay: FRAME_COPY.discard.stay,
+    settle: true,
     onLeave: leaveCallMode,
   };
   useRecordLeave(leaveWords);
   const { ask, dialog } = useRecordAsk();
 
   const change = (patch: Partial<CallDraft>) => {
+    // Nothing is taken once the call is sent: its answer closes the mode, and words typed since would go with it.
+    if (sending.current) return;
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);
     setAsking(null);
@@ -267,7 +281,7 @@ export function CallMode({
 
   const save = async (confirmed = false) => {
     if (sending.current) return;
-    const built = buildCall({ ...draft, outcome: picked }, listing.listPrice);
+    const built = buildCall({ ...draft, price, outcome: picked }, listPrice);
     if (!built.ok) {
       setProblem(built.problem);
       return;
@@ -275,26 +289,35 @@ export function CallMode({
     if (
       !confirmed &&
       built.price !== undefined &&
-      listing.listPrice &&
-      priceAsksAgain(listing.listPrice, built.price)
+      listPrice &&
+      priceAsksAgain(listPrice, built.price)
     ) {
-      setAsking(C.askAgain(listing.listPrice, built.price));
+      setAsking(C.askAgain(listPrice, built.price));
       return;
     }
     sending.current = true;
+    setSentOver(listPrice);
     setBusy(true);
     setAsking(null);
     setFailed(null);
+    const still = openings.sent();
     const out = await write(listing.id, built.change);
     sending.current = false;
     setBusy(false);
     if (out !== "saved") {
+      // Whatever was opened again from this call goes back to what is kept.
+      api?.changed();
+      if (!still())
+        return notifyResult({
+          message: out.missing ? C.notReady(out.missing, tx) : callNotSaved(out.why, w),
+        });
       setFailed(out);
       return;
     }
     api?.changed();
     notifyResult({ message: M.saved(unitName) });
-    back();
+    // Left before the answer came: the mode open now, if any, is of another call.
+    if (still()) back();
     router.refresh();
   };
 
@@ -306,6 +329,8 @@ export function CallMode({
     }
     if (e.altKey && (e.code === "Digit1" || e.code === "Digit2") && calcNow) {
       e.preventDefault();
+      // As the boxes: once the call is sent, the fees stay those of its price.
+      if (sending.current) return;
       const next: CalcState = {
         ...calcNow,
         inclusion: e.code === "Digit1" ? "Included" : "Excluded",
@@ -344,7 +369,7 @@ export function CallMode({
     }
   };
 
-  const priceRead = readPrice(draft.price);
+  const priceRead = readPrice(price);
   const columns = width === 0 ? 2 : resultColumns(width);
   // Row 14b (AC-1): a two-column panel sets the compact «So giá» beside «Tính giá».
   const beside = comparing && compareSide(width);
@@ -352,12 +377,7 @@ export function CallMode({
   const last = lastCallLine(lastCall, now());
   const noteLength = [...draft.note.normalize("NFC").trim()].length;
   const problemText = problem
-    ? M.problem(
-        problem,
-        w,
-        problem === "price" ? draft.price : "",
-        oneRow ? options.length : undefined,
-      )
+    ? M.problem(problem, w, problem === "price" ? price : "", oneRow ? options.length : undefined)
     : null;
   const facts: readonly { name: string; value: string }[] = [
     {
@@ -461,18 +481,19 @@ export function CallMode({
               autoComplete="off"
               placeholder={C.priceHint}
               aria-invalid={problem === "price" || problem === "unchanged" || undefined}
-              value={draft.price}
+              value={price}
+              readOnly={busy}
               onChange={(e) => {
                 setCalc((c) => (c ? { ...c, from: "gross" } : c));
                 change({ price: e.target.value });
               }}
             />
             <span data-slot="price-read" className="text-xs text-muted-foreground">
-              {draft.price.trim() === ""
+              {price.trim() === ""
                 ? C.priceHint
                 : priceRead.ok
-                  ? C.readAs(priceRead.value, listing.listPrice ?? undefined)
-                  : C.notUnderstood(draft.price)}
+                  ? C.readAs(priceRead.value, (busy ? sentOver : listPrice) ?? undefined)
+                  : C.notUnderstood(price)}
             </span>
           </label>
         ) : null}
@@ -509,6 +530,7 @@ export function CallMode({
                 autoComplete="off"
                 aria-invalid={problem === "close-price" || undefined}
                 value={draft.closePrice}
+                readOnly={busy}
                 onChange={(e) => change({ closePrice: e.target.value })}
               />
             </label>
@@ -518,6 +540,7 @@ export function CallMode({
                 data-call-field="close-date"
                 type="date"
                 value={draft.closeDate}
+                readOnly={busy}
                 onChange={(e) => change({ closeDate: e.target.value })}
               />
             </label>
@@ -556,10 +579,11 @@ export function CallMode({
           >
             {calcNow ? (
               <CallCalc
-                price={draft.price}
+                price={price}
                 onPrice={(text) => change({ price: text })}
                 calc={calcNow}
-                onCalc={setCalc}
+                onCalc={(next) => (sending.current ? undefined : setCalc(next))}
+                saving={busy}
                 items={fees}
                 lease={lease}
                 wide={!beside && width >= RESULT_ROW_MIN}
@@ -567,7 +591,7 @@ export function CallMode({
               />
             ) : (
               <CallCalc
-                price={draft.price}
+                price={price}
                 onPrice={() => undefined}
                 calc={{ inclusion: "Included", broker: "", from: "gross", net: "" }}
                 onCalc={() => undefined}
@@ -585,6 +609,7 @@ export function CallMode({
             missing={missing}
             answers={draft.answers}
             locked={locked}
+            saving={busy}
             onAnswer={(detail, value) =>
               change({
                 answers: Object.fromEntries(
@@ -607,6 +632,7 @@ export function CallMode({
               floorDraft={draft.floor}
               onFloorDraft={(text) => change({ floor: text })}
               locked={locked}
+              saving={busy}
               w={lockW}
             />
           </TabsContent>
@@ -629,6 +655,7 @@ export function CallMode({
               rows={2}
               aria-invalid={problem === "note" || undefined}
               value={draft.note}
+              readOnly={busy}
               onChange={(e) => change({ note: e.target.value })}
             />
           </label>

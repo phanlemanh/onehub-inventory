@@ -204,7 +204,7 @@ export interface Contact {
   erasedBy?: string;
   /** The day the company received the person's request; ISO date */
   eraseRequestedOn?: string;
-  /** The request day of an erasure this removed contact still keeps a number of; empty once it is erased; ISO date */
+  /** The request day of an erasure this contact still keeps something of: a number, or a conversation; empty once it is erased; ISO date */
   eraseDueOn?: string;
 }
 
@@ -245,6 +245,8 @@ export interface Conversation {
   lastEntryAt?: string;
   /** When a number of the contact was removed; sending is closed until the person is looked up again.; ISO datetime */
   phoneChangedAt?: string;
+  /** The contacts this conversation left, by id only: each one had been removed from the brokerage when it moved, or was merged into the contact that holds it. Read only when one of them is erased, to mark the contact that holds the conversation now. It goes with the conversation. */
+  earlierContactIds: Record<string, unknown> | unknown[];
 }
 
 export type ConversationEntryKind = "in" | "out" | "note";
@@ -667,6 +669,39 @@ export interface MessagingChannel {
   lastMessageAt?: string;
   /** ISO datetime */
   serviceSeenAt?: string;
+}
+
+export type MessagingRelationResult = "not-found" | "attached";
+
+export type MessagingRelationRelation = "friend" | "asked" | "asked-us" | "none" | "unknown";
+
+/** What the brokerage last knew of one person on Zalo from its own number: whether they are friends, who looked them up, who last invited them and when. One row for each person of a conversation, or for a contact whose lookup tied to nobody. It never holds the name, the picture or the Zalo id of the person, nor the greeting. Our own (row ZL-4, decision 0102). */
+export interface MessagingRelation {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** The person Zalo showed. Exactly one of this and the contact is there.; id of Conversation */
+  conversationId?: string;
+  /** The owner whose lookup tied to nobody; it speaks only while no usable conversation of the contact exists.; id of Contact */
+  contactId?: string;
+  /** A hash of the brokerage's Zalo account at that lookup; only on the row of a contact. */
+  account?: string;
+  /** Why the lookup tied to nobody: nobody was found, or the person belongs to another contact; only on the row of a contact. */
+  result?: MessagingRelationResult;
+  /** What Zalo last said. Asked: the brokerage invited them and they have not answered. Asked-us: they invited the brokerage. */
+  relation?: MessagingRelationRelation;
+  /** When Zalo last said the relation.; ISO datetime */
+  foundAt?: string;
+  /** When somebody last looked, found or not.; ISO datetime */
+  lookedAt?: string;
+  lookedBy?: string;
+  /** ISO datetime */
+  invitedAt?: string;
+  invitedBy?: string;
+  /** The task of the last invitation; how it ended is read there and never copied.; id of MessagingTask */
+  inviteTask?: string;
+  /** When a later lookup showed that an invitation of unclear ending did go.; ISO datetime */
+  confirmedAt?: string;
 }
 
 export type MessagingTaskKind = "send-text" | "find-user" | "read-profile" | "ask-friend";
@@ -1188,6 +1223,9 @@ export interface ChangeConversationStatusInput {
 export interface FindOwnerOnZaloInput {
 }
 
+export interface SendFriendInvitationInput {
+}
+
 /** Implement these in src/actions/ — one function per ontology action. */
 export interface ActionHandlers {
   /** Read the roles one holds in the company of the session. */
@@ -1326,6 +1364,8 @@ export interface ActionHandlers {
   changeConversationStatus(input: ChangeConversationStatusInput, ctx: ActionContext): Promise<void>;
   /** Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised. */
   findOwnerOnZalo(input: FindOwnerOnZaloInput, ctx: ActionContext): Promise<void>;
+  /** Ask one owner of a unit one keeps to be friends with the brokerage's Zalo, by pressing send. */
+  sendFriendInvitation(input: SendFriendInvitationInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -2586,7 +2626,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal", "GET /api/v1/listings/[id]/floor-prices"],
-      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select", "function app.messaging_read_task(uuid)"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select"],
     },
   },
   {
@@ -3083,8 +3123,32 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]"],
-      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)"],
+      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]", "POST /api/v1/messaging/lookups/contact", "POST /api/v1/messaging/lookups/number", "GET /api/v1/messaging/lookups/[task]", "POST /api/v1/messaging/lookups/[task]", "GET /api/v1/messaging/relations/[contact]"],
+      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)", "function app.messaging_member_names(uuid[])", "table messaging_relations select"],
+    },
+  },
+  {
+    name: "sendFriendInvitation",
+    description: "Ask one owner of a unit one keeps to be friends with the brokerage's Zalo, by pressing send.",
+    entity: "MessagingRelation",
+    kind: "command",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/invitations"],
+      db: ["function app.messaging_place_task(jsonb)"],
     },
   },
 ];
@@ -3183,6 +3247,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "function app.messaging_service_work(text, jsonb)",
     reason: "Gives the messaging service the channels it holds, the scans to run and the tasks people placed; the same tables and the same refusal (rows ZL-1 and ZL-2, decisions 0093 and 0101).",
+    reads: [],
+  },
+  {
+    door: "function app.messaging_days_since(timestamp with time zone)",
+    reason: "Counts the calendar days of Viet Nam since a moment it is given (row ZL-4); reads no table and no session.",
     reads: [],
   },
   {

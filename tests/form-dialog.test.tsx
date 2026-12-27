@@ -58,6 +58,43 @@ describe("FormDialog", () => {
     expect(submit).toHaveBeenCalledOnce();
   });
 
+  it("keeps the room of an error sentence once it goes, so no button comes under the finger", async () => {
+    // jsdom lays nothing out: a sentence of two lines at 40px, one of one line at 20px.
+    const tall = vi
+      .spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.textContent === "Hai dòng"
+          ? 40
+          : this.dataset["slot"] === "form-error"
+            ? 20
+            : 0;
+      });
+    const submit = () => undefined;
+    const box = () => document.querySelector<HTMLElement>('[data-slot="form-dialog"]')!;
+    const room = () => {
+      const el = box().querySelector<HTMLElement>(
+        '[data-slot="form-error"], [data-slot="form-error-room"]',
+      );
+      if (el) expect(el.className).toContain("min-h-(--error-room)");
+      return Number.parseFloat(el?.style.getPropertyValue("--error-room") || "0");
+    };
+    const { rerender } = render(<Harness onSubmit={submit} />);
+    await screen.findByLabelText("ô");
+    expect(room(), "a dialog that failed nothing has no gap").toBe(0);
+    rerender(<Harness onSubmit={submit} formError="Hai dòng" />);
+    rerender(<Harness onSubmit={submit} busy />);
+    expect(box().textContent, "an old error under a send on its way").not.toContain("Hai dòng");
+    expect(room(), "the dialog shrinks and «Thôi» moves to where «Thử lại» was").toBe(40);
+    rerender(<Harness onSubmit={submit} formError="Một" />);
+    expect(room(), "a shorter sentence moves the buttons too").toBe(40);
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.confirm.cancel }));
+    rerender(<Harness onSubmit={submit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Mở" }));
+    await screen.findByLabelText("ô");
+    expect(room(), "the gap of an earlier opening").toBe(0);
+    tall.mockRestore();
+  });
+
   it("does not submit while busy, and says so on the button", async () => {
     const submit = vi.fn();
     render(<Harness busy onSubmit={submit} />);

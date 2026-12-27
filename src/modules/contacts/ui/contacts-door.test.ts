@@ -286,6 +286,14 @@ describe("httpContactsDoor · erase (row 18b)", () => {
     expect(stored()).toBe("");
   });
 
+  it("row ZL-4: an erasure that went back by itself names nobody and reads no other version", async () => {
+    const { f, sent } = fakeFetch(() => ({ status: 409, body: { error: "not-erased" } }));
+    const door = httpContactsDoor([item("a")], units, { fetch: f });
+    expect(await door.erase!("a", 1, "2026-12-13")).toEqual({ kind: "refused", why: "not-erased" });
+    expect(sent.map((x) => x.method)).toEqual(["POST"]);
+    expect(door.rows().map((r) => r.id)).toEqual(["a"]);
+  });
+
   it("refusals: a save meanwhile names who saved, an erased contact, a refusal; offline sends nothing", async () => {
     const answers: { status: number; body: unknown }[] = [
       {
