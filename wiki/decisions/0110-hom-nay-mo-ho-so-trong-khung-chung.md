@@ -16,7 +16,7 @@ sources:
   [
     "_acceptance/hom-nay-dung-khung-chung/contract.md",
     "_acceptance/hom-nay-dung-khung-chung/design.md",
-    "_acceptance/hom-nay/decisions.jsonl (dòng G-0912-50, ngày 2026-12-09)",
+    "_acceptance/hom-nay/decisions.jsonl (dòng d-20261209T052414Z-50, tin đợt G-0912-50, ngày 2026-12-09)",
     "user, 2026-12-27 23:34 («Soát và sửa gốc dọn dẹp tránh tái phát bỏ các quyết định đã lỗi thời.»)",
     "user, 2026-12-27 23:37, giám sát chuyển lại («các quyết định không có gì thay đổi, chỉ là điều chỉnh lại sai lệch về đúng»)",
   ]
@@ -50,8 +50,10 @@ Gốc là một chỗ thiếu: khung hồ sơ chỉ mở được qua lưới (`
    mở một ngăn phải thứ hai.
 5. **Mọi cuộc gọi là cuộc gọi của căn,** «Không nghe máy» cũng vậy: chọn, rồi lưu, và nó vào lịch sử. Trước đây một bấm là đóng ngăn, không ghi
    gì. Câu này thay dòng của [0087](0087-ket-qua-cuoc-goi-theo-trang-thai.md) nói Hôm nay giữ bốn lựa chọn riêng và ghi qua thay đổi của căn.
-6. **Dòng G-0912-50 hết hiệu lực.** Ngăn đáy chỉ còn một cạnh. Một lần duyệt thay chỉ điền chỗ quyết định cũ để trống; việc đi khác một trang
-   quyết định của chủ kho thì nêu số trang ấy và để chủ kho quyết.
+6. **Dòng G-0912-50 hết hiệu lực** ở phần cho ngăn đáy mở từ cạnh phải (dòng `d-20261209T052414Z-50` của sổ hàng 14); ngăn đáy chỉ còn một cạnh.
+   Phần nới `FramedList` của dòng ấy, và ba dòng khác của cùng tin đợt (-47, -48, -49), vẫn đúng.
+7. **Duyệt thay không mở ngoại lệ.** Một lần duyệt thay chỉ điền chỗ quyết định cũ để trống; việc đi khác một trang quyết định của chủ kho thì nêu
+   số trang ấy và để chủ kho quyết.
 
 ## Consequences
 

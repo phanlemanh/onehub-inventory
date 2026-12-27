@@ -9,7 +9,7 @@ căn. Điện thoại giữ ngăn đáy.
   màn nào dựng ngăn riêng.
 - **Màn không có đường đúng để đi.** Khung hồ sơ chỉ mở được qua `DataRegion`, tức qua lưới. Hôm nay là danh sách khung, và họ Trang chủ cấm
   `DataRegion`. Hàng 14 thiếu mối nối nên dựng một ngăn trượt từ phải.
-- **Lần duyệt thay không nêu số quyết định cũ** (sổ `hom-nay`, dòng G-0912-50), tệp họ màn chép lại thành luật, và rào chỉ nhìn tệp màn nên
+- **Lần duyệt thay không nêu số quyết định cũ** (sổ `hom-nay`, dòng `d-20261209T052414Z-50`, tin đợt G-0912-50), tệp họ màn chép lại thành luật, và rào chỉ nhìn tệp màn nên
   không thấy ngăn nằm trong khối dùng chung. Bốn hàng sau dựng tiếp lên đó.
 
 Vì vậy chữa ở gốc là **làm mối nối còn thiếu**, rồi cho rào thấy mọi chỗ mở ngăn phải; sơn lại ngăn cũ cho giống thì lần sau lại lệch.
