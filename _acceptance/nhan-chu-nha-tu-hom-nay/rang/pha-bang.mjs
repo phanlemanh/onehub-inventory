@@ -749,6 +749,13 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "the undo takes the units of another import",
+    want: "units of another import are gone",
+    edits: [["src/modules/listings/create.ts", "from listings l where l.import_run_id = $1 and l.version = 1`", "from listings l where $1::uuid is not null and l.import_run_id is not null and l.version = 1`"]],
+    check: [DOORS, "another import that nobody touched"],
+  },
+  {
+    of: "E7",
     name: "pressing again after a lost answer is another message",
     want: "second send for one press",
     edits: [[`${INBOX}/drafts.tsx`, "const before = presses.get(text);", "const before = presses.get(text) && undefined;"]],

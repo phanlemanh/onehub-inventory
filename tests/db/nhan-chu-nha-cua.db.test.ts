@@ -545,6 +545,33 @@ describe("an import is undone after an owner was asked", () => {
     expect((end as { kept: string[] }).kept.toSorted()).toEqual([units[0], units[3]].toSorted());
   });
 
+  it("another import that nobody touched either keeps every unit, in both ways of undoing", async () => {
+    const w = await make("hoan_tac_hai_lan");
+    const { owner } = await scene(w);
+    const [all, some, other] = [
+      await imported(w, owner, 3),
+      await imported(w, owner, 3),
+      await imported(w, owner, 3),
+    ];
+    await ask(w, some.units[1]!, owner);
+    // A team lead may delete the untouched units of any import, so only the undo itself tells one import from another.
+    const ends = [await undo(w, "TL", all.run), await undo(w, "TL", some.run)];
+    expect(
+      (
+        await rows<{ id: string }>(w, "select id from listings where import_run_id = $1", [
+          other.run,
+        ])
+      )
+        .map(({ id }) => id)
+        .toSorted(),
+      "units of another import are gone",
+    ).toEqual(other.units.toSorted());
+    expect(ends).toMatchObject([
+      { ok: true, kept: [] },
+      { ok: true, kept: [some.units[1]] },
+    ]);
+  });
+
   it("whoever undoes may no longer read what was asked", async () => {
     const w = await make("hoan_tac_khong_doc");
     const { owner } = await scene(w);

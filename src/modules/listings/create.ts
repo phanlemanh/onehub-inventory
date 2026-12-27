@@ -244,18 +244,25 @@ export async function setFileValues(
  * all, so the database is asked by trying: all at once, and one by one when a foreign key to `listings` refuses. Which keys those
  * are is read from the catalog, so a table added later needs no change here. Every other refusal stops the undo. It runs as whoever
  * undoes, under the same policies as a plain delete; it is one statement because an import has up to 5,000 rows. Every role
- * reads the company's calls (viewListings), so this sees them all.
+ * reads the company's calls (viewListings), so this sees them all. A `do` takes no parameter, and only the one query door sets a
+ * session value: the listings come from the cursor UNTOUCHED, which does take the import as one.
  */
+const UNTOUCHED = `declare undo_untouched no scroll cursor for
+  select array_agg(l.id order by l.id) from listings l where l.import_run_id = $1 and l.version = 1`;
 const REMOVE_UNTOUCHED = `do $undo$
 declare
-  v_run uuid := current_setting('app.undo_import_run')::uuid;
+  v_untouched refcursor := 'undo_untouched';
+  v_ids uuid[];
   v_id uuid;
   v_key text;
   v_table text;
   v_schema text;
 begin
+  fetch v_untouched into v_ids;
+  close v_untouched;
+  if v_ids is null then return; end if;
   begin
-    delete from listings l where l.import_run_id = v_run and l.version = 1
+    delete from listings l where l.id = any (v_ids) and l.version = 1
        and not exists (select from owner_calls o where o.listing_id = l.id);
     return;
   exception when foreign_key_violation then
@@ -264,7 +271,7 @@ begin
                     and k.conrelid = format('%I.%I', v_schema, v_table)::regclass
                     and k.confrelid = 'public.listings'::regclass) then raise; end if;
   end;
-  for v_id in select l.id from listings l where l.import_run_id = v_run and l.version = 1 order by l.id loop
+  foreach v_id in array v_ids loop
     begin
       delete from listings l where l.id = v_id and l.version = 1
         and not exists (select from owner_calls o where o.listing_id = l.id);
@@ -293,7 +300,7 @@ export async function removeImportListings(
   const all = rows as { id: string; version: number }[];
   // A listing someone called the owner about is kept like one someone changed (row 14a, Hỏi-8): its calls stay. So is one
   // with a question to its owner, a photo or a sent link (row ZL-5).
-  await c.query("select set_config('app.undo_import_run', $1, true)", [importRunId]);
+  await c.query(UNTOUCHED, [importRunId]);
   await c.query(REMOVE_UNTOUCHED);
   const left = await c.query("select id from listings where import_run_id = $1", [importRunId]);
   const stays = new Set((left.rows as { id: string }[]).map((r) => r.id));

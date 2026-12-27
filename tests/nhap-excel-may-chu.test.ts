@@ -238,7 +238,9 @@ describe("cua-tao-can", () => {
         { id: "l1", version: 1 },
         { id: "l2", version: 2 },
       ],
-      [{ id: "l1" }],
+      [], // the untouched ones are named to the statement that removes them
+      [],
+      [{ id: "l2" }], // what is left
       [{ code: "S1 01-0905" }],
     ]);
     expect(await removeImportListings(c, "run-1")).toEqual({
@@ -247,7 +249,7 @@ describe("cua-tao-can", () => {
       keptCodes: ["S1 01-0905"],
     });
     // The codes are read for the kept listings only.
-    expect(c.calls[2]!.params![0]).toEqual(["l2"]);
+    expect(c.calls[4]!.params![0]).toEqual(["l2"]);
   });
 });
 
