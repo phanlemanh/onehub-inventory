@@ -226,7 +226,7 @@ test("tieu diem sau go: focus after a label is retired and the list reads again"
     const retired = page.waitForResponse(
       (r) => r.url().endsWith(`/labels/${encodeURIComponent(gone)}/retire`) && r.ok(),
     );
-    await confirm.getByRole("button").last().click();
+    await pressAnswer(confirm.getByRole("button").last());
     await retired;
     // The list read again: one row fewer on the page, and the server no longer lists the label.
     await expect(page.locator(`tr[data-row-id="${gone}"]`)).toHaveCount(0);
