@@ -37,7 +37,7 @@ function AskLine({ mark }: { mark: AskMark }) {
       data-part="ask"
       data-ask={mark.kind}
       title={strong ? `${strong} · ${text}` : text}
-      className={`min-w-0 basis-full truncate text-xs ${
+      className={`min-w-0 basis-full truncate text-xs md:max-w-72 ${
         strong ? "text-foreground" : failed ? "text-destructive" : "text-muted-foreground"
       }`}
     >

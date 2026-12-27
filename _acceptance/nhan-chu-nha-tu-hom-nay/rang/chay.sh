@@ -6,15 +6,27 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export NO_COLOR=1
+# The repository runs on Node 24, and a shell opened by `sh -c` or `env` finds another one on the Studio. The grader takes 97 for a
+# broken machine and not for a red product.
+thay=$(node -p process.version 2>/dev/null) || thay="no Node at all"
+echo "Node $thay"
+case "$thay" in v24.*) ;; *) echo "chay.sh: Node 24 is needed, and this is $thay" >&2; exit 97 ;; esac
 R=_acceptance/nhan-chu-nha-tu-hom-nay/rang
 M=src/modules/messaging
 W=src/modules/workspace
 SAMPLE=tests/e2e/nhan-chu-nha.spec.ts
 
-# What each eval runs: <unit files> | <database files> | <browser files with the service, tests/e2e-db/nhan-chu-nha-*>
+# The suites of Today as rows 14 and DT-3 left them, both frames: this row put a button on their lines (AC-1). Not in here is DT-3's
+# nhac-coc-tam-ngung-gia, a limit of 300 ms on the clock: a grading round runs five measures at once.
+TODAY_UNIT="tests/hom-nay-dong-ket-qua.test.tsx tests/hom-nay-goi.test.tsx tests/hom-nay-ho-trang.test.ts tests/hom-nay-khe-day.test.tsx tests/hom-nay-luat.test.ts tests/hom-nay-man.test.tsx tests/hom-nay-ngan.test.tsx tests/nhac-coc-tam-ngung-luat.test.ts tests/nhac-coc-tam-ngung-man.test.tsx"
+TODAY_DB="hom-nay nhac-coc-tam-ngung"
+TODAY_BROWSER="tests/e2e-db/hom-nay.spec.ts tests/e2e-db/nhac-coc-tam-ngung.spec.ts tests/e2e/hom-nay.spec.ts"
+
+# What each eval runs: <unit files> | <database files> | <browser files>: a name is tests/e2e-db/nhan-chu-nha-<name>, a path is itself.
+# One under tests/e2e/ runs on the sample company, without a database.
 tep() {
   case "$1" in
-    E1) echo "tests/nhan-chu-nha-hom-nay.test.tsx|nhan-chu-nha-cua nhan-chu-nha-khoa|nut" ;;
+    E1) echo "tests/nhan-chu-nha-hom-nay.test.tsx $TODAY_UNIT|nhan-chu-nha-cua nhan-chu-nha-khoa $TODAY_DB|nut $TODAY_BROWSER" ;;
     E2) echo "$M/ask-store.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/nhan-chu-nha-chua-nhan.test.tsx|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien nhan-chu-nha-khoa nhan-chu-nha-gat-ra|ngan" ;;
     E3) echo "tests/nhan-chu-nha-cau-san.test.ts tests/nhan-chu-nha-ngan.test.tsx||" ;;
     E4) echo "$M/ask-http.test.ts tests/nhan-chu-nha-ngan.test.tsx tests/zalo-khong-gui.test.ts|nhan-chu-nha nhan-chu-nha-cua nhan-chu-nha-dau-tien|gui" ;;
@@ -35,7 +47,12 @@ cua() {
   IFS='|' read -r units dbs specs <<<"$(tep "$1")"
   for f in $units; do echo "$f"; done
   for f in $dbs; do echo "tests/db/$f.db.test.ts"; done
-  for f in $specs; do echo "tests/e2e-db/nhan-chu-nha-$f.spec.ts"; done
+  for f in $specs; do
+    case "$f" in
+      */*) echo "$f" ;;
+      *) echo "tests/e2e-db/nhan-chu-nha-$f.spec.ts" ;;
+    esac
+  done
 }
 co_du() {
   local f bad=0
@@ -46,19 +63,21 @@ co_du() {
 # Called before `&&`, where bash does not end a function at its first red command: every line says so itself (tu-thu.mjs).
 chay() {
   local f
-  local -a all=() units=() dbs=() pw=()
+  local -a all=() units=() dbs=() pw=() sample=()
   while IFS= read -r f; do all+=("$f"); done < <(cua "$1")
   co_du "${all[@]}" || return 1
   for f in "${all[@]}"; do
     case "$f" in
       tests/db/*) dbs+=("$f") ;;
       tests/e2e-db/*) pw+=("$f") ;;
+      tests/e2e/*) sample+=("$f") ;;
       *) units+=("$f") ;;
     esac
   done
   [ "${#units[@]}" = 0 ] || npx vitest run --coverage.enabled=false "${units[@]}" || return 1
   [ "${#dbs[@]}" = 0 ] || npx vitest run -c vitest.db.config.ts "${dbs[@]}" || return 1
   [ "${#pw[@]}" = 0 ] || npx playwright test -c playwright.db.config.ts --project=360 --project=1440 "${pw[@]}" || return 1
+  [ "${#sample[@]}" = 0 ] || DATABASE_URL= npx playwright test "${sample[@]}" || return 1
 }
 
 # A grading round starts the measures side by side, and two runs of one test file drop each other's scratch database: so there are

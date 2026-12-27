@@ -32,9 +32,9 @@ const Lost = z.object({
     .pipe(z.array(Id).max(PRESSES_ASKED))
     .optional(),
 });
-const Owner = Lost.extend({ owner: Id.optional() }).strict();
-/** One owner and one text: a second receiver or a second unit is an unknown field. */
-const Asked = Written.extend({ contactId: Id });
+const Owner = Lost.extend({ owner: Id.optional(), talk: Id.optional() }).strict();
+/** One owner, the conversation of theirs that is on the screen, and one text: a second receiver or a second unit is an unknown field. */
+const Asked = Written.extend({ contactId: Id, conversationId: Id });
 const Beside = z.union([z.strictObject({ listing: Id }), z.strictObject({ contact: Id })]);
 
 export function createAskHandlers(deps: InboxDeps): AskHandlers {

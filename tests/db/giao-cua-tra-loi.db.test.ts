@@ -113,7 +113,10 @@ describe("cua tra loi", () => {
       await call("inbox.read", other);
       await call("ask.list");
       await call("ask.open", listing);
-      await call("ask.send", listing, { ...id(), contactId: A, text: "Căn này còn bán không ạ?" });
+      await call("ask.send", listing, {
+        ...{ ...id(), contactId: A, conversationId: talk },
+        text: "Căn này còn bán không ạ?",
+      });
       await call("ask.tasks");
       await call("ask.talks", undefined, undefined, `?contact=${A}`);
 

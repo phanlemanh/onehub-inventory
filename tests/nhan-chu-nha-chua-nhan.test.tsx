@@ -102,7 +102,7 @@ beforeEach(() => {
         ...(init?.body ? { body: JSON.parse(String(init.body)) as unknown } : {}),
       };
       doors.calls.push(call);
-      const answer = doors.answers[`${call.method} ${call.path}`];
+      const answer = doors.answers[`${call.method} ${call.path.replace(/&talk=[^&]*/, "")}`];
       if (answer === undefined) return Response.json({}, { status: 500 });
       return Response.json(
         typeof answer === "function" ? await (answer as () => unknown)() : answer,
@@ -620,6 +620,27 @@ describe("a conversation that is closed", () => {
       { requestId: expect.any(String), contactId: "o-1", phone: 0 },
     ]);
     expect(box(), "nothing opened after the lookup").not.toBeNull();
+  });
+
+  it("the brokerage changed its account under an open box: one press finds them, and the drawer goes where they are now", async () => {
+    doors.answers["POST /find"] = { found: true };
+    await open(view(person("friend"), OPEN));
+    const moved = view(person("friend"), {
+      talk: { block: "old-account", closed: "old-account", find: { phones: 1, version: 1 } },
+    });
+    const now = view(person("friend"), { talk: { block: null, conversationId: "c-2" } });
+    const readings = () => asked(`GET ${READ_AGAIN}&talk=c-1`).length;
+    doors.answers[`GET ${READ_AGAIN}`] = () =>
+      doors.calls.at(-1)!.path.includes("talk=c-1") ? moved : now;
+    await pass(3_100);
+    expect([box(), readings()], "it moved before anybody looked").toEqual([null, 1]);
+    await click(LOOK);
+    await pass(10);
+    expect(box(), "nothing opened after the lookup").not.toBeNull();
+    await click("Gửi");
+    expect(asked(`POST ${DOOR}`).map((call) => call.body)).toMatchObject([
+      { conversationId: "c-2" },
+    ]);
   });
 
   it("somebody else looked it up meanwhile: the box is there at once, not with the next reading", async () => {

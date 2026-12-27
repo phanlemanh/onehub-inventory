@@ -26,6 +26,25 @@ const MESSAGING = "src/modules/messaging";
 const TODAY = "src/modules/workspace/ui/today-screen.tsx";
 
 type Edit = [where: string, from: string, to: string];
+/** The service calls Zalo three seconds after it may: a scene that counts the calls before the task has ended does not see this one. */
+const LATE_CALL: Edit = [
+  "services/zalo/src/task-table.ts",
+  "        void this.#start(held, connected.at);\n",
+  "        setTimeout(() => void this.#start(held, connected.at), 3_000);\n",
+];
+/** The drawer sends by itself, this long after it has read whom it is with. */
+const byItself = (ms: number): Edit => [
+  `${MESSAGING}/ui/ask/use-ask.ts`,
+  "    again.current = read;\n    void read();\n",
+  `    again.current = read;
+    const press = () => {
+      if (!on || !who) return;
+      const conversationId = shown.current.get(who);
+      const body = { requestId: crypto.randomUUID(), contactId: who, conversationId, text: "chào" };
+      void door(\`/asks/\${listingId}\`, "POST", body);
+    };
+    void read().then(() => setTimeout(press, ${ms}));\n`,
+];
 type Break = {
   of: Scenes;
   /** How the name of the scene starts. */
@@ -65,6 +84,12 @@ const BREAKS: Record<string, Break> = {
       ],
     ],
   },
+  "E2 mở lại ngăn thì tự gửi lại, lời gọi đi muộn": {
+    of: DRAWER,
+    scene: "E2 · họ huỷ kết bạn",
+    want: "sent again by itself",
+    files: [byItself(500), LATE_CALL],
+  },
   "E4 một lần bấm hỏi mọi dòng": {
     of: SEND,
     scene: "E4 · bấm mọi nút",
@@ -77,13 +102,22 @@ const BREAKS: Record<string, Break> = {
               void (async () => {
                 for (const { listing } of queue.items) {
                   const at = "/api/v1/messaging/asks/" + listing.id;
-                  const { contactId } = (await (await fetch(at)).json()) as { contactId: string };
-                  const body = JSON.stringify({ requestId: crypto.randomUUID(), contactId, text: "chào" });
+                  type Shown = { contactId: string; talk: { conversationId: string } };
+                  const { contactId, talk } = (await (await fetch(at)).json()) as Shown;
+                  const { conversationId } = talk;
+                  const body = JSON.stringify({ requestId: crypto.randomUUID(), contactId, conversationId, text: "chào" });
                   await fetch(at, { method: "POST", headers: { "content-type": "application/json" }, body });
                 }
               })();\n`,
       ],
     ],
+  },
+  "E4 để yên chín phút thì tự gửi, lời gọi đi muộn": {
+    of: SEND,
+    scene: "E4 · mười phút để yên",
+    want: "sent while nobody pressed",
+    // The last of the ten minutes: nothing after it gives the call time to be seen.
+    files: [byItself(570_000), LATE_CALL],
   },
   "E5 dấu của lượt trước còn lại": {
     of: MARK,
@@ -152,6 +186,20 @@ const BREAKS: Record<string, Break> = {
         `${MESSAGING}/inbox-http.ts`,
         'if (!parsed.success) return error("bad-request");',
         'if (!parsed.success) return error("bad-request");\n        console.error("[messaging]", JSON.stringify(parsed.data));',
+      ],
+    ],
+  },
+  "E9 chữ của tin vào nhật ký của dịch vụ Zalo": {
+    of: INSIDE,
+    scene: "E9 · tin với chủ nhà",
+    fails: "/api/v1/messaging/asks/",
+    want: "chuoi-cau-hoi-chu-nha in the service's log",
+    files: [
+      [
+        "services/zalo/src/task-table.ts",
+        '    log("task-ended", { channelId, kind, ...(code !== undefined && { code }) });\n',
+        // Around log.ts, which takes no text: a line somebody left behind.
+        '    log("task-ended", { channelId, kind, ...(code !== undefined && { code }) });\n    console.error(JSON.stringify(held.task));\n',
       ],
     ],
   },

@@ -33,7 +33,11 @@ function followed(s: Facts | null, contact: string): Facts | null {
     ] as Event[]
   ).reduce<Facts | null>((now, event) => now && step(now, event), s);
 }
-const { step, story } = life as {
+const { connected, start, step, story } = life as {
+  /** Zalo is connected by now; the numbers typed before are older than that. */
+  connected: (s: Facts) => Facts;
+  /** Nothing has happened yet; `zalo` says who answers to a number. */
+  start: (zalo: Record<string, string>) => Facts;
   step: (s: Facts, event: Event) => Facts | null;
   story: (s: Facts, ...events: Event[]) => Facts;
 };
@@ -240,6 +244,54 @@ it.for(GROUPS)(
       opened.slice(openedBefore).slice(0, 20),
       "a record opens another conversation than its rule says",
     ).toEqual([]);
+  },
+);
+
+/**
+ * Two people at one contact on one account, and nothing else that could tell them apart: no number they gave, none corrected, no
+ * merge, no call. Only one of them is certain. None of the states above is one of these, so the record of such a contact is asked here.
+ */
+const TWO_PEOPLE: [string, Event[]][] = [
+  [
+    "the number that showed the first of them stands at an owner as well",
+    [
+      ["type", "A", "p"],
+      ["type", "B", "p"],
+      ["look", "B", "p"],
+      ["write", "X"],
+      ["type", "B", "y"],
+      ["look", "B", "y"],
+      ["write", "Y"],
+      ["unit", "A"],
+    ],
+  ],
+  [
+    "both stood at the owner before the lookups were kept",
+    [
+      ["type", "A", "p"],
+      ["unit", "A"],
+      ["look", "A", "p"],
+      ["write", "X"],
+      ["type", "A", "y"],
+      ["look", "A", "y"],
+      ["write", "Y"],
+      ["release"],
+    ],
+  ],
+];
+it.for(TWO_PEOPLE)(
+  "a record opens the one who is certain, of two people on one account: %s",
+  async ([, events]) => {
+    const s = story(connected(start({ p: "X", y: "Y" })), ...events);
+    const marks = s.convs.flatMap((v) => [v.claim, v.changedAt, v.leftMergeAt]);
+    expect([...marks.filter((m) => m !== null), ...s.merges, ...s.calls], "told apart").toEqual([]);
+    const before = opened.length;
+    const all = await said(s);
+    expect(all.get("X1")!.unsure, "the first of them is certain").not.toBeNull();
+    expect(all.get("Y1")!.unsure, "the second of them is in doubt").toBeNull();
+    expect(opened.slice(before), "a record opens another conversation than its rule says").toEqual(
+      [],
+    );
   },
 );
 

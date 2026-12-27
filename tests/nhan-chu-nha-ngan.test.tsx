@@ -106,7 +106,12 @@ const view = (over: Partial<AskView> = {}, talk: Partial<AskView["talk"]> = {}):
   talk: { conversationId: "v-a", block: null, entries: [], ...talk },
 });
 
-type Call = { call: string; body?: { requestId: string; contactId: string; text: string } };
+type Call = {
+  call: string;
+  /** The conversation a reading stays with. */
+  talk: string | null;
+  body?: { requestId: string; contactId: string; conversationId: string; text: string };
+};
 let calls: Call[];
 /** `lost`: the presses the reading asks about, whose own answer never came. */
 let answers: Record<string, (lost: string[]) => Response | Promise<Response>>;
@@ -181,10 +186,12 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      const lost = new URL(url, "http://localhost").searchParams.get("press")?.split(",") ?? [];
-      const path = url.replace("/api/v1/messaging", "").replace(/[?&]press=[^&]*/, "");
+      const asked = new URL(url, "http://localhost").searchParams;
+      const lost = asked.get("press")?.split(",") ?? [];
+      const path = url.replace("/api/v1/messaging", "").replace(/[?&](?:press|talk)=[^&]*/g, "");
       const call = `${init?.method ?? "GET"} ${path}`;
-      calls.push({ call, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+      const talk = asked.get("talk");
+      calls.push({ call, talk, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
       // Once it is open the drawer names the owner it opened on.
       const answer = answers[call] ?? answers[call.replace(/\?owner=c-a$/, "")];
       if (!answer) return Response.json({ why: `no answer for ${call}` }, { status: 500 });
@@ -313,6 +320,7 @@ describe("one press, one message", () => {
     expect(posts()[0]!.body).toEqual({
       requestId: expect.any(String),
       contactId: "c-a",
+      conversationId: "v-a",
       text: "Căn mình còn bán không ạ?",
     });
     expect(drawer()).toBeNull();
@@ -1219,6 +1227,96 @@ describe("while it is open", () => {
     expect(box().value, "the words went under another name").toBe("Đang gõ dở");
     await press("Gửi");
     expect(posts()[0]!.body).toMatchObject({ contactId: "c-a", text: "Đang gõ dở" });
+  });
+
+  describe("the owner is two people on the network, and the other one writes", () => {
+    const FIRST = "Em cứ nhắn số này.";
+    const OTHER = "Ai đấy ạ?";
+    const of = (conversationId: string, text: string) =>
+      view({}, { conversationId, entries: [into({ id: `e-${conversationId}`, text })] });
+    /** The door as it is: a reading that names a conversation is answered about that one, and any other about whoever wrote last. */
+    const twoPeople = (over: { "v-b"?: AskView } = {}) => {
+      let last = "v-b";
+      answers["GET /asks/l-001"] = () => {
+        const talk = calls.at(-1)!.talk ?? last;
+        return Response.json(talk === "v-b" ? (over["v-b"] ?? of("v-b", FIRST)) : of("v-a", OTHER));
+      };
+      return () => void (last = "v-a");
+    };
+
+    it("while words are being typed: the drawer stays with whom it shows, and so does the press", async () => {
+      const otherWrites = twoPeople();
+      show();
+      await open();
+      write("Chữ đang gõ");
+      otherWrites();
+      await pass(6_100);
+      expect(drawer()?.textContent, "the drawer moved to somebody else by itself").toContain(FIRST);
+      expect(drawer()?.textContent).not.toContain(OTHER);
+      expect(box().value).toBe("Chữ đang gõ");
+      await press("Gửi");
+      expect(
+        posts().map(({ body }) => body),
+        "sent to somebody not shown",
+      ).toMatchObject([{ conversationId: "v-b", contactId: "c-a", text: "Chữ đang gõ" }]);
+    });
+
+    it("closed and opened again: it is with whoever wrote last, and the press goes there", async () => {
+      const otherWrites = twoPeople();
+      show();
+      await open();
+      otherWrites();
+      await press("Đóng");
+      await pass(400);
+      await open();
+      expect(drawer()?.textContent).toContain(OTHER);
+      await press("Gửi");
+      expect(posts()[0]!.body).toMatchObject({ conversationId: "v-a" });
+    });
+
+    it("the answer was lost, and the drawer opened again is with the other one: the same press, and it says who was written to", async () => {
+      const otherWrites = twoPeople();
+      answers["POST /asks/l-001"] = lostNet;
+      show();
+      await open();
+      write("Căn mình còn bán không ạ?");
+      await press("Gửi");
+      await pass(3_000);
+      await press("Đóng");
+      otherWrites();
+      await open();
+      expect(drawer()?.textContent).toContain(OTHER);
+      const entry = out({ text: "Căn mình còn bán không ạ?" });
+      answers["POST /asks/l-001"] = says({ entry, taskId: "t-1", elsewhere: true });
+      await press("Gửi");
+      expect(posts().at(-1)!.body).toMatchObject({ conversationId: "v-a" });
+      expect(new Set(posts().map(({ body }) => body!.requestId)).size, "a second message").toBe(1);
+      expect(drawer()?.textContent, "it looks as though the one shown was written to").toContain(
+        "Tin này đã lưu từ lần bấm trước, ở cuộc trò chuyện khác của chủ nhà này. Lần bấm này không gửi thêm.",
+      );
+      expect(drawer()?.textContent, "it stands among the words of the other one").not.toContain(
+        "Căn mình còn bán không ạ?",
+      );
+      expect(box().value, "the next press would send it again").toBe("");
+      expect(markOn("l-001")).toBe("Đã nhắn 09:30 · chờ chủ nhà");
+    });
+
+    it("the one it shows is this owner's no longer: no box, the words are there to copy, and nobody takes their place", async () => {
+      const over: { "v-b"?: AskView } = {};
+      const otherWrites = twoPeople(over);
+      show();
+      await open();
+      write("Chữ đang gõ");
+      otherWrites();
+      over["v-b"] = view({}, { conversationId: null, block: "locked" });
+      answers["POST /asks/l-001"] = says({ error: "conflict", why: "locked" }, 409);
+      await press("Gửi");
+      await pass(3_100);
+      expect(screen.queryByRole("button", { name: "Gửi" })).toBeNull();
+      expect(drawer()?.textContent).toContain("Chưa gửi được lúc này.");
+      expect(drawer()?.textContent, "the words are gone").toContain("Chữ đang gõ");
+      expect(drawer()?.textContent, "somebody else took their place").not.toContain(OTHER);
+    });
   });
 
   describe("the owner it is with is one no longer", () => {

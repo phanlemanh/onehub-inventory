@@ -2,7 +2,7 @@
 
 // Asking an owner from a row of Today (row ZL-5, decision 0104): the frame of the call result panel with the inbox's own box inside. The
 // question stands written; a person reads it, changes it and presses once. What was typed is asked about before it is dropped.
-import { useCallback, useEffect, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk } from "@/components/candidate/data-region";
@@ -39,6 +39,13 @@ export interface AskPanelProps {
   /** Where the focus goes when the drawer closes. */
   returnFocus: () => HTMLElement | null;
 }
+
+/**
+ * What a low screen has left between the name of the sheet, two lines of it, and its foot. The shared sheet of a phone grows with
+ * what is in it, up past the top of the screen; from here on this part scrolls instead. With large text on a phone held sideways
+ * nothing is left: then a few lines, and the name goes.
+ */
+const ASK_ROOM = { "--ask-room": "max(8rem, calc(100dvh - 12rem))" } as CSSProperties;
 
 /** Mounted while it is open; its `key` is the unit. */
 export function AskPanel({
@@ -158,12 +165,13 @@ export function AskPanel({
       <div
         data-slot="ask-panel"
         data-sends-out
-        className="flex min-h-0 flex-1 flex-col gap-3"
+        className="flex min-h-0 -mb-1 flex-1 flex-col gap-3 overflow-y-auto pb-1 max-md:max-h-(--ask-room)"
+        style={ASK_ROOM}
         onFocusCapture={(event) => noteField(event.target)}
       >
         <p className="px-4 text-xs text-muted-foreground">{listing.why}</p>
         {choices.length > 0 ? (
-          <div className="overflow-x-auto px-4">
+          <div className="shrink-0 overflow-x-auto px-4">
             <Tabs
               value={others ? null : contactId}
               onValueChange={(value) => choose(String(value))}

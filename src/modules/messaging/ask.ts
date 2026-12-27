@@ -80,15 +80,35 @@ export type NotOwner = { refused: "not-owner" | "no-number"; owners: AskView["ow
  * A question as it was stored. The task is how its sender hears that it never went once the unit is another's: they may not
  * read the conversation any more then, and `entry` is null when the same press is asked about that late.
  */
-export type AskSent = { entry: EntryView | null; taskId: string };
+export type AskSent = {
+  entry: EntryView | null;
+  taskId: string;
+  /** This press was stored before, in another conversation of the same owner than the one it names now: nothing went to that one. */
+  elsewhere?: true;
+};
 
 /** The same answer, read by whoever pressed when theirs was lost. `requestId` is the id of their own press. */
-export type StoredPress = AskSent & { requestId: string };
+export type StoredPress = Omit<AskSent, "elsewhere"> & { requestId: string };
 /** How many of them one reading may ask about. */
 export const PRESSES_ASKED = 8;
-/** What a reading names. `press`: whose answers were lost; the reading says what became of them. */
-export const asking = ({ owner, press }: { owner?: string | null; press: readonly string[] }) => {
-  const of = [owner && `owner=${owner}`, press.length > 0 && `press=${press.join(",")}`];
+/**
+ * What a reading names. `talk`: the conversation the drawer stays with; `press`: whose answers were lost, and the reading says what
+ * became of them.
+ */
+export const asking = ({
+  owner,
+  talk,
+  press,
+}: {
+  owner?: string | null;
+  talk?: string | undefined;
+  press: readonly string[];
+}) => {
+  const of = [
+    owner && `owner=${owner}`,
+    talk && `talk=${talk}`,
+    press.length > 0 && `press=${press.join(",")}`,
+  ];
   const said = of.filter(Boolean).join("&");
   return said && `?${said}`;
 };

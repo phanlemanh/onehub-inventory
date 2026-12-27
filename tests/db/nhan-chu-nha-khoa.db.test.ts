@@ -158,7 +158,7 @@ describe("ly do tren man la ly do cua cua", () => {
     await poll(w, ABLE);
     /** An owner of their own number and person, whom the network says this of. */
     const known = async (n: number, says: "friend" | "none" | "unknown") => {
-      const [phone, user] = [`090000001${n}`, `v${n}`];
+      const [phone, user] = [`09000000${10 + n}`, `v${n}`];
       const contactId = await contact(w, [phone]);
       const listing = await unit(w, "LA", contactId);
       const conversation = await recognise(w, "LA", contactId, phone, user);
@@ -171,6 +171,11 @@ describe("ly do tren man la ly do cua cua", () => {
       await settle(w, taskId, { outcome: "done", kind: "ask-friend", now });
       return one;
     };
+    /** One of them writes to the brokerage, whatever the network says of the two. */
+    const writes = async <T>(n: number, one: T) => {
+      await bring(w, await message(w, `v${n}`, "Căn này còn không?"));
+      return one;
+    };
     const renumbered = await known(6, "friend");
     await phones(w, renumbered.owner, ["0900000019"]);
     const never = await contact(w, ["0900000020"]);
@@ -179,20 +184,27 @@ describe("ly do tren man la ly do cua cua", () => {
     await poll(w, ABLE);
     const states = {
       "has written": wrote,
+      "has written, no friend": await writes(11, await known(11, "none")),
+      "has written, invited": await writes(12, await invitedNow(12, "asked")),
       "a friend": await known(1, "friend"),
       "no friend": await known(2, "none"),
       "nobody knows": await known(3, "unknown"),
       invited: await invitedNow(4, "asked"),
       "a friend by an invitation alone": await invitedNow(5, "friend"),
-      "never looked up": { owner: never, listing: await unit(w, "LA", never) },
+      // Nobody was found for them, so the press can only name somebody else.
+      "never looked up": {
+        ...{ owner: never, listing: await unit(w, "LA", never) },
+        names: wrote.conversation,
+      },
       "another number since": renumbered,
       "just merged": into,
     };
     const seen = async () => {
       const said: Record<string, string | null> = {};
-      for (const [what, { owner: to, listing }] of Object.entries(states)) {
+      for (const [what, { owner: to, listing, ...of }] of Object.entries(states)) {
         const { block } = (await open(w, listing, to)).talk;
-        const { status, body } = await press(w, "LA", listing, to);
+        const names = "names" in of ? { conversationId: of.names } : {};
+        const { status, body } = await press(w, "LA", listing, to, names);
         const door = status === 200 ? null : (body as { why: string }).why;
         expect(door, `drawer and door disagree: ${what}`).toBe(block);
         said[what] = block;
@@ -204,11 +216,21 @@ describe("ly do tren man la ly do cua cua", () => {
       ...{ "a friend by an invitation alone": "never-wrote", "never looked up": "never-wrote" },
       ...{ "another number since": "number-changed", "just merged": "locked" },
     };
-    expect(await seen()).toEqual({ "has written": null, "a friend": null, ...closed });
+    const first = await seen();
+    const wroteToo = ["has written, no friend", "has written, invited"] as const;
+    for (const what of wroteToo)
+      expect(first[what], `closed to somebody who wrote: ${what}`).toBeNull();
+    const opened = { "has written": null, "a friend": null };
+    expect(first).toEqual({
+      ...opened,
+      ...{ "has written, no friend": null, "has written, invited": null },
+      ...closed,
+    });
     await connect(w, HASH_2);
     await poll(w, ABLE);
     expect(await seen()).toMatchObject({
       ...{ "has written": "old-account", "a friend": "old-account" },
+      ...{ "has written, no friend": "old-account", "has written, invited": "old-account" },
     });
   });
 
@@ -264,7 +286,9 @@ describe("so ho tu khai", () => {
     expect([view.talk.block, view.talk.entries]).toEqual(["never-wrote", []]);
     expect(view.zalo?.relations?.[A]?.known).toBe("never");
     expect(JSON.stringify(view), "words of somebody unknown").not.toContain("người lạ");
-    expect((await press(w, "LA", listing, A)).body).toMatchObject({ why: "never-wrote" });
+    // Not even by name: the stranger's own conversation is not one of the owner's.
+    const pressed = await press(w, "LA", listing, A, { conversationId: conversation });
+    expect(pressed.body).toMatchObject({ why: "never-wrote" });
   });
 });
 
@@ -276,7 +300,11 @@ describe("ai chi doc", () => {
     await assign(w, conversation, "X");
     await bring(w, await message(w, "u1", "Còn em nhé"));
     const holder = await nameOf(w, "LA");
-    for (const who of ["TL", "CA", "X"] as const) {
+    for (const [who, refusal] of [
+      ["TL", [404, undefined]],
+      ["CA", [404, undefined]],
+      ["X", [409, "unit-moved"]],
+    ] as const) {
       const { entries } = await inTheInbox(w, conversation, who);
       const line = entries.find((e) => e.id === entryId) as Extract<EntryView, { kind: "out" }>;
       expect(line.ask, `${who} reads which unit it was about`).toMatchObject({ holder });
@@ -284,10 +312,11 @@ describe("ai chi doc", () => {
       const { tasks, keeps } = body as TasksView;
       expect([status, tasks], "next task shown to a non-holder").toEqual([200, {}]);
       expect(keeps, `${who}: a filter with nothing in it`).toBe(false);
+      const pressed = await press(w, who, listing, A, { conversationId: conversation });
       expect(
-        (await press(w, who, listing, A)).status,
+        [pressed.status, (pressed.body as { why?: string }).why],
         `reader can send from today: ${who}`,
-      ).not.toBe(200);
+      ).toEqual(refusal);
     }
   });
 });

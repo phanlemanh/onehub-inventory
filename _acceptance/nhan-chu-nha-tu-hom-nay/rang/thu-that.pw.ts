@@ -156,8 +156,16 @@ async function trial(
 
   await enterToday(page, w.D.email);
   expect(await askedOn(page, of).count(), "a mark before anybody asked").toBe(0);
-  await writeOn(page, of).click();
-  await until(visible(drawer(page).getByRole("button", { name: LOOK, exact: true })), "no way to look the owner up", NEXT_MS);
+  await tell(
+    guide,
+    "Mở việc của căn",
+    `Bấm nút dưới đây trước. Màn hình sang Hôm nay: ở dòng của căn «${CODE}», bấm «Nhắn» <b>một lần</b>, rồi chờ trang này mở lại.`,
+    ["Sang Hôm nay"],
+  );
+  await page.bringToFront();
+  if (REHEARSAL) await writeOn(page, of).click();
+  const look = visible(drawer(page).getByRole("button", { name: LOOK, exact: true }));
+  await until(look, "the drawer never offered to look the owner up", PERSON_MS);
   expect(await askBox(page).count(), "a box before anybody looked").toBe(0);
   await tell(
     guide,
@@ -232,7 +240,7 @@ async function trial(
     guide,
     whole ? "Xong" : "Lần này không tính",
     whole
-      ? "Bài thử đạt. Bạn có thể đóng cửa sổ này."
+      ? "Nhìn lại điện thoại thứ hai: phải <b>vẫn đúng một tin</b> của sàn. Đúng thì bấm «Đóng». Hơn một tin thì đừng bấm, và báo lại."
       : "Hôm nay đã gửi hơn một tin. Mỗi lần thử chỉ được gửi một tin, nên phải chạy lại với một số khác.",
     ["Đóng"],
   );

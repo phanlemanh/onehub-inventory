@@ -7,7 +7,7 @@ import type { AskSent, AskView } from "@/modules/messaging/ask";
 
 import type { Person, World } from "./bang-quyen-world";
 import { openDoors } from "./giao-cua-world";
-import { one, poll, type Company } from "./hop-thu-world";
+import { one, poll, rows, type Company } from "./hop-thu-world";
 
 export const ASK = "Căn này anh chị còn bán không?";
 type Answer = { status: number; body: unknown };
@@ -36,17 +36,32 @@ async function hear<T>(...asked: Parameters<typeof knock>): Promise<T> {
 }
 export const open = (w: World, listing: string, owner?: string, who: Person = "LA") =>
   hear<AskView>(w, who, "open", { id: listing, ...(owner && { query: `?owner=${owner}` }) });
-export const press = (
+/**
+ * A press names the conversation the drawer shows; here it is the one a drawer opened now would show. Whom the drawer is closed to has the
+ * last one of this owner, as the database holds it: whoever is refused is refused with the right id in hand, not for a wrong one. An
+ * owner without any has none to name, and a test says itself which one it presses with.
+ */
+export async function press(
   w: World,
   who: Person,
   listing: string,
   contactId: string,
-  more: object = {},
-) =>
-  knock(w, who, "send", {
+  more: { conversationId?: string } = {},
+) {
+  const { body } = await knock(w, who, "open", { id: listing, query: `?owner=${contactId}` });
+  const [last] = await rows<{ id: string }>(
+    w,
+    "select id from conversations where contact_id = $1 order by last_entry_at desc nulls last, id limit 1",
+    [contactId],
+  );
+  const shown = (body as Partial<AskView>).talk?.conversationId;
+  const conversationId = more.conversationId ?? shown ?? last?.id;
+  if (!conversationId) throw new Error("no conversation of this owner: the test has to name one");
+  return knock(w, who, "send", {
     id: listing,
-    body: { requestId: randomUUID(), contactId, text: ASK, ...more },
+    body: { requestId: randomUUID(), contactId, conversationId, text: ASK },
   });
+}
 /** LA asks, and the service carries the message to Zalo. */
 export async function ask(w: World, listing: string, owner: string, who: Person = "LA") {
   const { status, body } = await press(w, who, listing, owner);
