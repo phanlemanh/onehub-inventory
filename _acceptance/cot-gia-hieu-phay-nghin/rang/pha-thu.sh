@@ -246,6 +246,12 @@ else
   red "E2 · «4.650,000» compared another way than «4.650.000»" "$READ" \
     'return full !== null && full >= MILLION && full <= DOUBTED_TO;' 'return full !== null && full < MILLION;' \
     'two spellings read apart: ' "$W"
+  red "E1 · a few prices of homes among rents taken for the middle" "$PAST" \
+    'past.length * 2 >= typed.length ? past : []' 'past' 'a far rent written: ' "$C"
+  red "E1 · numbers typed with both marks counted against the middle" "$PAST" \
+    '.filter((raw) => !isTwoWay(raw))' '' 'a small closing price asked: mostly both marks' "$C"
+  red "E1 · the middle lost beside as many numbers in doubt" "$PAST" \
+    'past.length * 2 >= typed.length' 'past.length * 2 > typed.length' 'a small closing price asked: 4.650.000' "$C"
   red "E2 · the remembered unit reads the column again" "$FACT" 'const said = unitFor(column, file);' \
     'const said = unitFor(column, file?.before ? { unit: file.before, guessed: "from-past" } : file);' \
     'an asked cell is now written: 46500' "$W"

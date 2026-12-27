@@ -349,11 +349,11 @@ describe("whole columns before this row and after it (E2, E2b)", () => {
       "AC-3 written→asked": 634,
       "AC-3 asked→asked": 222,
       "AC-3 asked→written": 560,
-      "AC-4 asked→written": 10,
+      "AC-4 asked→written": 8,
       "AC-8 written→asked": 108,
       "AC-8 asked→asked": 488,
       "AC-8 asked→written": 132,
-      "far written→asked": 126,
+      "far written→asked": 116,
       "reason asked→asked": 74,
     });
     // Each group of AC-5 has columns to be wrong in.

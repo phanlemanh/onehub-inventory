@@ -348,3 +348,50 @@ describe("asking prices typed with both marks (AC-4)", () => {
     ).toEqual(before);
   });
 });
+
+describe("a file of rents under a plain header (AC-4)", () => {
+  const RENTS = [15, 15.5, 16, 18, 14, 15, 150];
+
+  it("keeps asking about a closing rent typed ten times too high, though one asking rent has the same slip", () => {
+    for (const past of ["Billion", "Million"] as const)
+      for (const mark of ["", ".", ","]) {
+        const write = (m: number) => spell(m * 1_000_000, mark);
+        const closing = [15, 15.5, 150, 16, 14, 15.5, 15];
+        const file = markFile(
+          [
+            ["Giá", LIST],
+            ["Giá chốt", CLOSE],
+          ],
+          closing.map((c, i) => [write(RENTS[i]!), write(c)]),
+          { past },
+        );
+        expect.soft(shown(file, 2, 2), `a far rent written: ${past} ${write(150)}`).toBe("xa");
+      }
+  });
+
+  it("leaves homes to sell their middle beside as many numbers in doubt, however they are typed", () => {
+    for (const typed of ["4.650.000", ...TWO_WAY]) {
+      const asking = [typed, typed, "4.800.000.000", "5.200.000.000", "46500", "46500"];
+      const closing = ["4600", "4800", "4.900.000.000", "5.100.000.000", "4600", "4800"];
+      const file = markFile(
+        [
+          ["Giá bán", LIST],
+          ["Giá chốt", CLOSE],
+        ],
+        closing.map((c, i) => [asking[i]!, c]),
+        { past: "Million" },
+      );
+      expect.soft(shown(file, 0, 2), `a small closing price asked: ${typed}`).toBe("4.6ty");
+    }
+    const mostly = [...times(4, "4.650,000"), "4.800.000.000", "5.200.000.000"];
+    const file = markFile(
+      [
+        ["Giá bán", LIST],
+        ["Giá chốt", CLOSE],
+      ],
+      mostly.map((c) => [c, "4600"]),
+      { past: "Million" },
+    );
+    expect(shown(file, 0, 2), "a small closing price asked: mostly both marks").toBe("4.6ty");
+  });
+});

@@ -140,3 +140,6 @@ Hàng này không đổi vai nào vào màn nào.
 - **Hai giới hạn của lần sửa này:** (1) tệp có hai loại ô ấy thì máy hỏi thêm vài ô giá mà hôm nay ghi, ô nào cũng lệch giá chào ở giữa quá 5 lần; phần tệp chỉ có số 1–100 triệu là việc giám sát đang
   hỏi chủ kho. (2) Ở tệp gõ lẫn hai dấu, giá đúng vẫn có thể bị hỏi oan: nhớ Triệu, cột `4.650,000 ; 4.650,000 ; 4.800.000.000 ; 5.200.000.000 ; 450.000.000 ; 4650 ; 4650 ; 4650` thì 4,8 tỷ, 5,2 tỷ
   và `4650` bị hỏi, hôm nay máy ghi. Vòng ba đã hỏi như vậy; viết `4.650.000` thì hôm nay cũng hỏi.
+- **Bảng giá thuê có cột tên «Giá», cũng do soát thấy:** một căn 15 triệu gõ nhầm thành 150 triệu ở cột giá chào làm máy lấy 150 triệu làm giá ở giữa, và ô giá chốt 150 triệu được ghi, hôm nay thì hỏi.
+  Nay giá trên 100 triệu chỉ làm giá ở giữa khi không ít hơn số từ 1 đến 100 triệu; ô gõ lẫn hai dấu không đếm ở bên nào. Đo 40.000 tệp thuê dựng, 805.289 ô: ô hôm nay hỏi «xa» ở cả cách đang gõ lẫn
+  cách viết chấm mà nay ghi, từ 7.195 còn 781, trong đó 780 ở tệp trộn thuê với bán trong một cột. Một ô hôm nay ghi mà nay hỏi: tệp viết phẩy, viết chấm thì hôm nay cũng hỏi.

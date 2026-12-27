@@ -7,6 +7,7 @@ import {
   hasTwoReadings,
   isMaybeThousandth,
   isPastThousands,
+  isTwoWay,
   medianOf,
   readNumber,
   wholeInFull,
@@ -153,10 +154,14 @@ export function fileUnitFor(
   }
 
   const cells = cellsOf(asking, rows, isError);
-  const inFull = cells
-    .filter((raw) => !hasTwoReadings(raw, doubtedTo(false)))
+  // A number typed with both marks says nothing sure of the size of the prices: it is not counted on either side.
+  const typed = cells
+    .filter((raw) => !isTwoWay(raw))
     .map((raw) => wholeInFull(raw) ?? 0)
-    .filter(isPastThousands);
+    .filter((value) => value >= FULL_PRICE);
+  const past = typed.filter(isPastThousands);
+  // A few prices past the doubted ones among more below them, as in a file of rents, are not its middle.
+  const inFull = past.length * 2 >= typed.length ? past : [];
   const closing = priceOf(columns, "Listing.closePrice");
   const prices = [...cells, ...(closing ? cellsOf(closing, rows, isError) : [])];
   const withMiddle: FilePriceUnit = {

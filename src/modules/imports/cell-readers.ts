@@ -237,7 +237,7 @@ export function bareInFull(raw: string): number | null {
 }
 
 /** «4.650.000,500» is 4650000 and a part of a đồng to one person and 4650000500 to another; «4650000.5» is one number. */
-const isTwoWay = (raw: string): boolean => raw.includes(".") && raw.includes(",");
+export const isTwoWay = (raw: string): boolean => raw.includes(".") && raw.includes(",");
 
 /**
  * Whether a number may be a thousandth of the price it stands for: one of 1 to 100 million, «4.650.000», in any spelling,
