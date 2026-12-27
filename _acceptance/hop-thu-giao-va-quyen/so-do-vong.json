@@ -1,11 +1,16 @@
 {
   "schema": 1,
   "slug": "hop-thu-giao-va-quyen",
-  "ghi_luc": "2026-12-26T15:28:15Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-27T03:58:55Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 2,
       "verdict": "PENDING-JUDGMENT",
       "tang": []
     }
@@ -27,18 +32,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      455,
-      72
+      1280,
+      207
     ],
     "thuoc": [
-      152,
-      13
+      307,
+      21
     ],
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 32.99,
+    "gio_may": 45.48,
     "gio_cho": 19.86,
-    "phan_tram_tuan": 36.57
+    "phan_tram_tuan": 47.82
   }
 }

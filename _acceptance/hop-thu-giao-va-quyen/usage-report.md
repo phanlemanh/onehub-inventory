@@ -50,3 +50,55 @@ wall: 6402s
 - **claude-haiku-5-5**: 18 agent · 251 calls · out 250,353 · in 502 · cache_read 14,192,327 · cache_create 1,175,755
 - **claude-opus-5-6**: 3 agent · 34 calls · out 54,228 · in 70 · cache_read 5,541,128 · cache_create 1,367,337
 - **claude-sonnet-5-6**: 6 agent · 25 calls · out 45,304 · in 52 · cache_read 1,902,596 · cache_create 600,284
+
+### S4 round 2 — wf_a416c4f9-00a (28 agent, 315,531 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 30 | 28,935 | 60 | 1,940,775 | 2850 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 27 | 28,048 | 54 | 1,678,853 | 2557 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 29 | 27,969 | 58 | 1,816,542 | 2850 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 23 | 23,705 | 46 | 1,382,308 | 2135 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 24 | 22,958 | 48 | 1,507,511 | 2290 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 21 | 22,204 | 42 | 1,238,757 | 1997 |
+| review:bugs | claude-opus-5-6 | 14 | 19,538 | 28 | 2,908,234 | 209 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 16 | 15,066 | 32 | 858,867 | 1200 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 13 | 14,377 | 26 | 682,441 | 1137 |
+| review:conventions | claude-opus-5-6 | 12 | 13,911 | 24 | 1,723,876 | 156 |
+| synthesize:report | claude-sonnet-5-6 | 4 | 13,818 | 8 | 267,686 | 75 |
+| review:measurement | claude-opus-5-6 | 12 | 13,005 | 24 | 1,414,141 | 142 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 10,337 | 6 | 118,202 | 63 |
+| ui:E11U | claude-sonnet-5-6 | 6 | 10,202 | 14 | 780,677 | 124 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 23 | 9,000 | 46 | 1,230,997 | 2010 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 7 | 7,603 | 14 | 316,767 | 459 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 6 | 6,850 | 12 | 260,460 | 383 |
+| refute:unlock-store.ts | claude-sonnet-5-6 | 9 | 5,515 | 18 | 537,662 | 55 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 6 | 5,449 | 12 | 259,420 | 360 |
+| machine:bash _acceptance/hop-thu-giao-va-quyen/r | claude-haiku-5-5 | 5 | 5,330 | 10 | 203,741 | 309 |
+| triage | claude-sonnet-5-6 | 2 | 3,350 | 4 | 45,353 | 22 |
+| refute:unlock.tsx | claude-sonnet-5-6 | 5 | 3,336 | 10 | 241,632 | 32 |
+| machine:make check | claude-haiku-5-5 | 3 | 1,465 | 6 | 53,343 | 652 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 1,005 | 4 | 42,671 | 7 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 973 | 4 | 37,866 | 6 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 576 | 4 | 42,666 | 6 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 503 | 4 | 42,578 | 31 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 503 | 4 | 38,786 | 8 |
+
+
+wall: 6415s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 17 | 221,043 | 13,558,697 | 6247 | 02:09:43 | 03:53:50 |
+| baseline | 1 | 10,337 | 118,202 | 63 | 02:09:43 | 02:10:46 |
+| ui | 1 | 10,202 | 780,677 | 124 | 02:09:43 | 02:11:47 |
+| review | 3 | 46,454 | 6,046,251 | 366 | 02:12:01 | 02:18:07 |
+| chep-anh | 1 | 973 | 37,866 | 6 | 03:53:50 | 03:53:57 |
+| triage | 1 | 3,350 | 45,353 | 22 | 03:53:57 | 03:54:18 |
+| refute | 2 | 8,851 | 779,294 | 56 | 03:54:18 | 03:55:14 |
+| capture | 1 | 503 | 38,786 | 8 | 03:55:14 | 03:55:23 |
+| synthesize | 1 | 13,818 | 267,686 | 75 | 03:55:23 | 03:56:38 |
+
+- **claude-haiku-5-5**: 18 agent · 241 calls · out 222,016 · in 482 · cache_read 13,596,563 · cache_create 1,149,403
+- **claude-opus-5-6**: 3 agent · 38 calls · out 46,454 · in 76 · cache_read 6,046,251 · cache_create 807,656
+- **claude-sonnet-5-6**: 7 agent · 31 calls · out 47,061 · in 64 · cache_read 2,029,998 · cache_create 668,785
