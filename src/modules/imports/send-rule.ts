@@ -3,7 +3,8 @@
 // with its number. Everything else is «[chữ]», so a person's name needs no rule of its own here: it is simply not
 // known. Eight grading rounds of guessing which words are names (redact.ts) each left new spellings open. A header is
 // still read by that name rule, plus the honorifics typed without marks; its limits are declared in AC-2. One plain
-// word of HEADER_PLAIN_WORDS after an honorific stays in a header (row NT-K2, Hỏi-3), never in a cell.
+// word of HEADER_PLAIN_WORDS after an honorific stays in a header (row NT-K2, Hỏi-3), never in a cell. A number of seven
+// digits or more is asked once more, in a cell and in a header (short-numbers.ts).
 import { fold } from "@/modules/company-config";
 
 import {
@@ -15,6 +16,7 @@ import {
 } from "./known-words";
 import { isFormulaError } from "./mark";
 import { REDACT_MARKS, redactCell, redactText } from "./redact";
+import { heldCells, maskHeaderNumbers } from "./short-numbers";
 
 /** At most this many distinct values of a column leave the machine (AC-2). */
 export const EXAMPLE_LIMIT = 8;
@@ -98,11 +100,10 @@ const FIELD_CELL = new RegExp(
 const isFieldCell = (raw: string) =>
   redactCell(raw) === raw.normalize("NFC").replace(/²/g, "2") && FIELD_CELL.test(asWritten(raw));
 
+const typedCells = (index: number, rows: Rows): string[] =>
+  rows.map((r) => (r[index] ?? "").trim()).filter((c) => c !== "" && !isFormulaError(c));
 const cellsOf = (index: number, rows: Rows): string[] =>
-  rows
-    .map((r) => (r[index] ?? "").trim())
-    .filter((c) => c !== "" && !isFormulaError(c))
-    .map((c) => (c.length > READ_LIMIT ? TEXT_MARK : c));
+  typedCells(index, rows).map((c) => (c.length > READ_LIMIT ? TEXT_MARK : c));
 
 /** The distinct values a column sends, in the order of the file. */
 export function valuesToSend(index: number, rows: Rows): string[] {
@@ -111,12 +112,15 @@ export function valuesToSend(index: number, rows: Rows): string[] {
   const closed =
     new Set(cells.map(bare)).size >= 2 &&
     GROUPS.some((g) => cells.every((c) => groupsOf(c).includes(g.name)));
+  // A long number may be a phone: the whole column is asked, past the eight values it sends.
+  const held = heldCells(typedCells(index, rows));
   const out = new Set<string>();
   for (const raw of cells) {
     if (out.size >= EXAMPLE_LIMIT) break;
     const text = numbersOf(raw);
     const known =
       text !== null &&
+      (ONLY_MARK.test(text) || !held.has(raw)) &&
       (isFieldCell(raw) ||
         isPlain(text) ||
         (groupsOf(text).length > 0 && (closed || /\s/.test(asWritten(text)))));
@@ -157,14 +161,16 @@ const isPlainHeaderWord = (run: string) =>
 export function headerToSend(header: string): string {
   if (header.length > READ_LIMIT) return TEXT_MARK;
   if (isKnownHeader(header)) return header.slice(0, EXAMPLE_LENGTH);
-  return redactText(header, { plainAfterHonorific: isPlainHeaderWord })
-    .replace(AFTER_BARE_HONORIFIC, (found, honorific: string) =>
+  const named = redactText(header, { plainAfterHonorific: isPlainHeaderWord }).replace(
+    AFTER_BARE_HONORIFIC,
+    (found, honorific: string) =>
       // A name typed with marks would carry them on the honorific too: «Chi Phí» is a cost, not «chị».
       hasMarks(found) || A_MARK.test(found) || isPlainHeaderWord(found.slice(honorific.length))
         ? found
         : `${honorific}${REDACT_MARKS.name}`,
-    )
-    .slice(0, EXAMPLE_LENGTH);
+  );
+  // Names first: the mark after «Ghi chu» would read as one.
+  return maskHeaderNumbers(named, EXAMPLE_LENGTH);
 }
 
 const KNOWN_AS_HEADER = new Set(HEADER_FOLDED);
