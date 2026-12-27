@@ -17,6 +17,7 @@ import {
   frame,
   keepNothing,
   openToday,
+  quiet,
   results,
   rowOf,
 } from "../../../tests/e2e-db/hom-nay-san";
@@ -48,7 +49,7 @@ async function shots(
   for (const width of widths) {
     await page.setViewportSize({ width, height: HEIGHTS[width] });
     await come(width);
-    await page.waitForLoadState("networkidle");
+    await quiet(page);
     await page.mouse.move(0, 0);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });

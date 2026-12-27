@@ -7,6 +7,7 @@
 // goes at the end; the working tree is not touched.
 import { spawnSync } from "node:child_process";
 import {
+  constants,
   cpSync,
   existsSync,
   mkdirSync,
@@ -58,9 +59,15 @@ function broken(root, edits) {
   ]);
 }
 
-/** The tracked files and the new ones as they stand, with the packages linked in. */
-function workingCopy() {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "khung-chung-pha-")));
+/** The signed records of other rows: hundreds of megabytes that no break reads. */
+const isOfAnotherRow = (rel) =>
+  rel.startsWith("_acceptance/") && !rel.startsWith("_acceptance/hom-nay-dung-khung-chung/");
+
+/**
+ * The tracked files and the new ones as they stand, put into `dir` with the packages linked in. Where the disk can, a file is cloned and
+ * takes no room of its own.
+ */
+function copyInto(dir) {
   const listed = spawnSync(
     "git",
     ["-C", ROOT, "ls-files", "-z", "-c", "-o", "--exclude-standard"],
@@ -69,17 +76,21 @@ function workingCopy() {
       maxBuffer: 64 * 1024 * 1024,
     },
   );
-  const files = listed.status === 0 ? listed.stdout.split("\0") : [];
+  const files = listed.status === 0 ? listed.stdout.split("\0").filter(Boolean) : [];
+  if (files.length === 0) throw new Error(`git ls-files: ${listed.stderr}`);
   // Drawn from the ontology and the components, kept out of git, and read by the tests.
   const drawn = ["src/generated", "design/component-registry.json"];
-  if (files.length === 0) throw new Error(`git ls-files: ${listed.stderr}`);
-  for (const rel of [...files.filter(Boolean), ...drawn]) {
-    if (!existsSync(join(ROOT, rel))) continue;
+  for (const rel of [...files, ...drawn]) {
+    // A tree whose packages are a link lists that link as a new file; it is made below.
+    if (rel === "node_modules" || isOfAnotherRow(rel) || !existsSync(join(ROOT, rel))) continue;
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
-    cpSync(join(ROOT, rel), join(dir, rel), { recursive: true, verbatimSymlinks: true });
+    cpSync(join(ROOT, rel), join(dir, rel), {
+      recursive: true,
+      verbatimSymlinks: true,
+      mode: constants.COPYFILE_FICLONE,
+    });
   }
   symlinkSync(realpathSync(join(ROOT, "node_modules")), join(dir, "node_modules"));
-  return dir;
 }
 
 /**
@@ -116,6 +127,8 @@ function redMessages(dir, [file, only]) {
     ],
     { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
+  // Stopped from outside: nothing more is run, and the copy goes.
+  if (run.signal) throw new Error(`stopped by ${run.signal}`);
   if (!existsSync(out)) return { ran: 0, said: [`no report: ${run.stderr.slice(-800)}`], came: [] };
   const { testResults } = JSON.parse(readFileSync(out, "utf8"));
   const cases = testResults.flatMap((t) => t.assertionResults);
@@ -181,9 +194,12 @@ if (mine.length === 0) {
   console.error(`pha.mjs: no break of «${group ?? ""}»`);
   process.exit(2);
 }
-const dir = workingCopy();
+// A stop reaches the test that is running too: it ends, this script goes on to the end below, and the copy does not stay behind.
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {});
+const dir = realpathSync(mkdtempSync(join(tmpdir(), "khung-chung-pha-")));
 let bad = 0;
 try {
+  copyInto(dir);
   for (const one of mine) {
     const files = broken(dir, one.edits);
     const whole = files.map(([file]) => [

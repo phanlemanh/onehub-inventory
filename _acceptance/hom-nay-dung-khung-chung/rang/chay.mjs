@@ -25,11 +25,34 @@ const TABLE = readFileSync(join(HERE, "so-ca.tsv"), "utf8")
     skipped: Number(skipped),
   }));
 
-/** What is wrong with the table itself: a file that is not there, a number not filled in, a test of the row in no group, a break whose test
- * its group never runs on the product as it is. */
+/** The groups whose eval says it opens a browser, and the kind of it: without one the group would be green on unit tests alone. */
+const IN_BROWSER = {
+  "goi-that": "that",
+  "quyen-that": "that",
+  "doc-lai-that": "that",
+  "roi-that": "mau",
+  "khung-that": "mau",
+};
+
+/** The browser tests that name this record, in their name or their text. */
+function browserTestsOfTheRow() {
+  return ["tests/e2e", "tests/e2e-db"].flatMap((dir) =>
+    readdirSync(join(ROOT, dir))
+      .filter((name) => name.endsWith(".spec.ts"))
+      .map((name) => `${dir}/${name}`)
+      .filter((file) =>
+        `${file}\n${readFileSync(join(ROOT, file), "utf8")}`.includes("hom-nay-dung-khung-chung"),
+      ),
+  );
+}
+
+/** What is wrong with the table itself: a file that is not there, a number not filled in, a test of the row in no group, a group that says
+ * it opens a browser and does not, a break whose test its group never runs on the product as it is. */
 function wrongInTable() {
-  const own = join(ROOT, "tests/hom-nay-dung-khung-chung");
-  const tests = readdirSync(own).filter((name) => /\.test\.tsx?$/.test(name));
+  const own = "tests/hom-nay-dung-khung-chung";
+  const tests = readdirSync(join(ROOT, own))
+    .filter((name) => /\.test\.tsx?$/.test(name))
+    .map((name) => `${own}/${name}`);
   const listed = new Set(TABLE.map(({ file }) => file));
   return [
     ...TABLE.filter(({ file }) => !existsSync(join(ROOT, file))).map(
@@ -38,10 +61,12 @@ function wrongInTable() {
     ...TABLE.filter(({ passed }) => !(passed > 0)).map(
       ({ group, file }) => `${group}: no number for ${file}`,
     ),
-    ...tests
-      .map((name) => `tests/hom-nay-dung-khung-chung/${name}`)
+    ...[...tests, ...browserTestsOfTheRow()]
       .filter((file) => !listed.has(file))
       .map((file) => `${file} is in no group`),
+    ...Object.entries(IN_BROWSER)
+      .filter(([group, kind]) => !TABLE.some((row) => row.group === group && row.kind === kind))
+      .map(([group, kind]) => `${group}: no browser test (${kind}) is run`),
     ...BREAKS.filter(
       ({ of, check: [file] }) => !TABLE.some((row) => row.group === of && row.file === file),
     ).map(

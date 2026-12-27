@@ -173,6 +173,19 @@ export const BREAKS = [
     want: "báo căn còn chờ gọi lại dù chủ nhà đã trả lời",
   },
   {
+    of: "goi",
+    name: "a call saved from the sheet is sent twice",
+    edits: [
+      [
+        `${P}/call-result.tsx`,
+        "const got = await door.save({\n",
+        "void door.save({ id: listing.id, version, change, at: new Date().toISOString() });\n        const got = await door.save({\n",
+      ],
+    ],
+    check: ["tests/hom-nay-ngan.test.tsx", "gia-hieu-la"],
+    want: "to have a length of 1 but got 2",
+  },
+  {
     of: "luu-xong",
     name: "the focus goes back to the row the call was of, which left",
     edits: [[TODAY, "if (still) to.current = next;", "if (still) to.current = null;"]],
@@ -194,6 +207,23 @@ export const BREAKS = [
       "an answer that comes once the person is with another unit",
     ],
     want: "khung của căn đang ghi bị đóng",
+  },
+  {
+    of: "luu-xong",
+    name: "a save that failed closes the record",
+    edits: [
+      [
+        `${P}/call-mode.tsx`,
+        "press.shown();\n        setFailed({ ...out, why, twice });\n",
+        'press.shown();\n        void twice;\n        document.querySelector<HTMLElement>("[data-slot=record-close]")?.click();\n        leaveCallMode();\n        window.history.back();\n',
+      ],
+    ],
+    check: [
+      `${T}/today-record.test.tsx`,
+      "leaves the record open with all that was picked and typed",
+    ],
+    want: "khung đóng khi lưu hỏng",
+    all: true,
   },
   // AC-4
   {
@@ -257,6 +287,13 @@ export const BREAKS = [
     check: [`${T}/today-message.test.tsx`, "takes the place of a call being recorded"],
     want: "chữ đang gõ mất: expected [] to have a length of 1",
   },
+  {
+    of: "roi",
+    name: "back is heard after the router, which has gone by the time it is asked about",
+    edits: [["src/instrumentation-client.ts", "hearPageMoves();\n", "void hearPageMoves;\n"]],
+    check: [`${T}/list-record.test.tsx`, "asks before the router hears of it"],
+    want: "chữ đang gõ mất: expected null not to be null",
+  },
   // AC-5, AC-7
   {
     of: "qua-768",
@@ -277,6 +314,19 @@ export const BREAKS = [
     ],
     check: [`${T}/today-768.test.tsx`, "on a wider window goes on in the unit's record"],
     want: "mất kết quả đã chọn",
+  },
+  {
+    of: "qua-768",
+    name: "the frame is drawn anew as the window passes 768 px",
+    edits: [
+      [
+        `${C}/record-panel.tsx`,
+        'key={closing ? leaving.key : shownKey}\n            data-slot="record-panel-content"',
+        'key={`${isPhone} ${closing ? leaving.key : shownKey}`}\n            data-slot="record-panel-content"',
+      ],
+    ],
+    check: [`${T}/today-768.test.tsx`, "keeps the words there and back"],
+    want: "chữ đang gõ mất",
   },
   // AC-6
   {
@@ -316,8 +366,9 @@ export const BREAKS = [
         "return windowWidth >= RECORD_BESIDE_FROM && room >= PIN_MIN_AREA;",
       ],
     ],
-    check: [`${T}/narrow-call.test.tsx`, "two calls on their way"],
+    check: [`${T}/narrow-call.test.tsx`],
     want: "một ngăn thứ hai cạnh danh sách",
+    all: true,
   },
   {
     of: "vung-hep",
@@ -338,6 +389,13 @@ export const BREAKS = [
     edits: [[`${P}/call-mode.tsx`, "if (sending.current) return;\n    setDraft(", "setDraft("]],
     check: [`${T}/narrow-call.test.tsx`, "no button and no key changes what was sent"],
     want: "the call sent and the call shown are two",
+  },
+  {
+    of: "vung-hep",
+    name: "a price whose save failed is still the one the next price is compared with",
+    edits: [[`${L}/use-listing-cell-edit.tsx`, "if (edit) answered(id, edit);", "void edit;"]],
+    check: [`${T}/narrow-call.test.tsx`, "behind a lower price that failed"],
+    want: "called unchanged beside a price that was never saved",
   },
   // AC-9
   {
@@ -365,6 +423,37 @@ export const BREAKS = [
     ],
     check: [`${T}/today-data.test.ts`, "says that its record was not read"],
     want: "không nói là chưa đọc được hồ sơ",
+  },
+  {
+    of: "quyen-that",
+    name: "the record the address names is read for a person who has no Today",
+    edits: [
+      [
+        "src/app/(app)/page.tsx",
+        'source.kind === "ready"\n      ? await listUnits(\n          listedOn(source.data.queue),',
+        'source.kind !== "loading"\n      ? await listUnits(\n          source.kind === "ready" ? listedOn(source.data.queue) : [],',
+      ],
+    ],
+    check: [`${T}/today-page.test.tsx`, "reads no record for a person who has no Today"],
+    want: "đọc hồ sơ căn cho người không có Hôm nay",
+    all: true,
+  },
+  {
+    of: "quyen-that",
+    name: "a unit whose record was not read is called in a sheet beside the list",
+    edits: [
+      [
+        TODAY,
+        "onClick={() => record.current?.call(l.id)}",
+        "onClick={() =>\n        units?.fullRecord?.records[l.id]?.unread ? setActive(l) : record.current?.call(l.id)\n      }",
+      ],
+    ],
+    check: [
+      `${T}/record-unread.test.tsx`,
+      "a call is recorded in the same frame, on what the list knows",
+    ],
+    want: "còn mở ngăn đáy trên máy tính",
+    all: true,
   },
   // AC-10: the finder itself made weaker, one way at a time; its own samples must notice.
   {
@@ -787,6 +876,19 @@ export const BREAKS = [
     want: "danh sách nhảy khi khung đóng",
   },
   {
+    of: "khung",
+    name: "the frame dims the list and lies over it",
+    edits: [
+      [
+        `${C}/record-panel.tsx`,
+        "{/* A non-modal dialog: it has its own name and «Đóng», and the grid beside it stays usable. */}",
+        '<div data-slot="record-panel-overlay" className="fixed inset-0 bg-black/10" />',
+      ],
+    ],
+    check: [`${T}/list-record.test.tsx`, "in the page address, with the list still in use"],
+    want: "một lớp mờ phủ lên danh sách",
+  },
+  {
     of: "nhan",
     name: "the row's button takes the focus as the browser would give it",
     edits: [
@@ -794,6 +896,18 @@ export const BREAKS = [
     ],
     check: [`${T}/today-message.test.tsx`, "closing it leaves the list where it was scrolled"],
     want: "danh sách nhảy khi khung đóng",
+  },
+  {
+    of: "nhan",
+    name: "the focus goes to a button of the frame that fades away",
+    edits: [
+      [TODAY, '(press) => press.closest("[inert]") === null,', "(press) => press.isConnected,"],
+    ],
+    check: [
+      `${T}/today-message.test.tsx`,
+      "with no unit left on Today the focus is on the first thing",
+    ],
+    want: "con trỏ rơi mất",
   },
   // The cases of signed rows that were changed (bai-cu-phai-doi.md): each of them is broken once, in every place it runs in.
   {
