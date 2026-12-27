@@ -1,15 +1,17 @@
 ---
 slug: hom-nay-dung-khung-chung
-at: 2026-12-27T21:28:25Z
+at: 2026-12-27T23:02:32Z
 verdict: findings
-p0: 5
-p1: 9
+p0: 9
+p1: 11
 p2: 0
 ---
 
 <!-- Người đọc: phiên Soát, một phiên khác với phiên soạn, không dự phần soạn. Đọc hai lượt: 18:04Z (bản nháp trên cây làm việc) và 21:28Z
-     (đỉnh 71323a9ab), nhắc lại các chỗ còn sót lúc 19:11Z ngày 27/12/2026; lượt cuối gật nội dung, kèm bốn chỗ phải sửa trước khi đổi
-     trạng thái. Khác khuôn của kit ở một điểm: Soát đọc cả mã, vì mã đã có lúc ấy; Soát không chạy gì. Soát không ghi hạng: người soạn xếp
+     (đỉnh 71323a9ab), nhắc lại các chỗ còn sót lúc 19:11Z ngày 27/12/2026; lượt 21:28Z gật nội dung, kèm bốn chỗ phải sửa trước khi đổi
+     trạng thái. Lượt 21:28Z chưa đọc: thư mục rang/, ba bài trình duyệt mới, decisions.jsonl, chung-minh-man.md. Lượt ba, 23:02Z (đỉnh
+     062778b0d), đọc các tệp ấy: gật nội dung hợp đồng và phần quyền xem, cho đổi trạng thái; chưa gật vào vòng chấm vì bốn chỗ của phép đo
+     (bốn dòng P0 cuối bảng), kèm bốn chỗ nên làm (hai dòng P1 cuối bảng, một dòng của decisions.jsonl và chính đoạn này). Khác khuôn của kit ở một điểm: Soát đọc cả mã, vì mã đã có lúc ấy; Soát không chạy gì. Soát không ghi hạng: người soạn xếp
      «phải sửa trước khi đo» và «phải sửa trước khi đổi trạng thái» là P0, còn lại là P1. -->
 
 ## Findings
@@ -30,3 +32,9 @@ p2: 0
 | P1 | design | Khuôn họ Trang chủ còn dạy dựng ngăn ở bên phải | Phiên sau dựng lại đúng cái ngăn vừa gỡ | E11 | fixed: design/patterns/trang-chu.md; E11 quét mọi trang luật |
 | P1 | design | Sổ màn của Hôm nay thiếu bốn trạng thái mới của khung | Trạng thái mới không ai duyệt, ảnh không ai chụp | Lưới sổ màn; chung-minh-man.md | fixed: design/screens/today.yaml và chung-minh-man.md |
 | P1 | evals | Bảng cặp của hồ sơ the-loai-hinh-bang-hang trỏ vào ghi-cuoc-goi.spec.ts theo số dòng, bài này nay đổi | Một hồ sơ đã ký đỏ vì hàng này | Chạy bộ so của hồ sơ ấy | rejected: bộ so ấy đã đỏ sẵn 4 428 dòng về tệp của các hàng khác và chỉ đứng được trên nhánh của chính nó; ghi ở bai-cu-phai-doi.md |
+| P0 | evals | Sổ số ca chỉ có bài không trình duyệt; hai nhóm «đăng nhập thật» xanh mà không mở trình duyệt nào | E9 và E13 báo đạt trong khi không ai đo thứ máy chủ gửi về | `chay.sh vua` | fixed: sổ có dòng cho 13 bài trình duyệt; nhóm nào hứa trình duyệt mà không có dòng nào thì `vua` đỏ, bài nào nêu tên hàng này mà đứng ngoài sổ cũng đỏ |
+| P0 | evals | Nhóm `goi-that` gọi bộ phá mà bảng phá không có dòng nào cho nó | E2 luôn đỏ dù sản phẩm đúng | `chay.sh goi-that` | fixed: nhóm ấy chỉ chạy bài; chiều đỏ ở nhóm `goi` và ở pha-trinh-duyet.md |
+| P0 | evals | evals.yaml hứa chín chiều đỏ mà bảng phá không có | Phép đo được tin là bắt được lỗi trong khi chưa ai thử | rang/pha-bang.mjs | fixed: thêm chín cách phá không trình duyệt, cách nào cũng đỏ đúng câu đã ghim; bốn cách chỉ trình duyệt thấy thì chạy một lần trên bản chép, ghi ở pha-trinh-duyet.md. E9 đổi câu «bỏ điều kiện được xem Bảng hàng» thành «đọc hồ sơ theo địa chỉ cho người không có Hôm nay», vì đó là điều kiện mã thật có |
+| P0 | evals | AC-8: chưa bài nào đo Bảng hàng khi mở cột thứ hai cho đủ | Khung che hết danh sách ở cửa sổ 768 mà mọi phép vẫn xanh | E7, cửa sổ 768 và 1024, cột thứ hai mở | open: ca đo ở hai cửa sổ ấy (bề rộng vùng, khung 320, một khung, bấm được dòng còn thấy) phiên C đang viết, vào trước vòng chấm |
+| P1 | evals | Bài quyền xem chưa có đối chứng dương cho giá | Hàm đếm hỏng cũng ra 0 lần giá | hom-nay-quyen.spec.ts | fixed: ca nào cũng tìm thấy giá và giấy tờ của căn ở thứ Bảng hàng gửi về trước, bằng chính hàm đếm ấy. Bài cũ đọc sai bảng mã của dữ liệu trang nên chữ có dấu không bao giờ khớp; đã chữa |
+| P1 | evals | E10 chạy 33 cách phá mà không khai long_running | Bị cắt ở 600 giây, đỏ vì máy | evals.yaml | rejected: đo trên Studio thì cả nhóm mất 75 giây, dưới mức cắt tám lần; nhóm 18 cách phá của các bài cũ (E3B) đã khai 20 phút |

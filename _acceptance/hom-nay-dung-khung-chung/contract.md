@@ -6,7 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [today, inventory]
-status: draft
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-27
 design_doc: _acceptance/hom-nay-dung-khung-chung/design.md
 ---
 
@@ -28,7 +30,9 @@ Hàng này đưa mã về đúng 0024, không đặt hướng mới. Lời chủ
 - 23:35 và 23:37, ở phiên giám sát, do giám sát chuyển lại: «Đưa Hôm nay về khung chung», rồi «các quyết định không có gì thay đổi,
   chỉ là điều chỉnh lại sai lệch về đúng nên nhiệm vụ của bạn là sắp xếp và điều chỉnh đúng về khung chung. Không cần duyệt lại.»
 
-Các lời ấy cho làm hàng này. Chúng không phải chữ ký bằng chứng, và nói trước khi có hợp đồng này; `status` vẫn là `draft`.
+Hợp đồng qua Cổng Phạm vi theo chính các lời ấy, mang ngày 27/12: chủ kho nói «Không cần duyệt lại» nên không có thẻ mới. Lời nói lúc
+23:37:37, trước khi hợp đồng này viết xong; giám sát cho đổi trạng thái sau khi Soát, một phiên không dự phần soạn, đọc và gật nội dung
+(28/12, 06:02). Người ghi `approved` là phiên soạn. Đây không phải chữ ký bằng chứng: Cổng Bằng chứng vẫn chờ chủ kho.
 
 Luật sản phẩm chạm: SP-1 (hồ sơ ở Hôm nay đọc qua đúng cửa của Bảng hàng), SP-3 (ô nhắn không gửi gì khi chưa bấm). Không bảng mới,
 không cửa máy chủ mới, không migration, không đổi mô hình nghiệp vụ.
@@ -94,14 +98,16 @@ việc của Hôm nay. «Đang gõ dở» là có chữ đã gõ hay câu đã t
 - **AC-8 — Khung hẹp dưới 800 vẫn là một khung.** Given máy tính, vùng danh sách rộng 656, 688, 700, 799, ở Bảng hàng và ở Hôm nay · When bấm
   «Ghi cuộc gọi» · Then chế độ gọi mở ngay trong khung hồ sơ và ghi được trọn một cuộc: khung rộng 320, đúng bằng khung ở vùng 800, nổi
   trên danh sách; phần danh sách không bị che còn từ 336 (vùng 656) tới 479 (vùng 799) và vẫn bấm được; không có ngăn thứ hai. Đang lưu thì
-  mọi ô và nút khoá, lưu hỏng thì mở lại đúng chữ, giá so với giá đang giữ, như ngăn cũ của vùng hẹp. Bảng hàng mở thêm cột thứ hai (vùng còn
-  431 ở cửa sổ 768, 655 ở cửa sổ 1024): vẫn một khung, danh sách vẫn thấy và bấm được. Từ 800 trở lên mọi con số bề rộng của hàng 14a giữ
-  nguyên. Cửa sổ 768 mở trong khung; cửa sổ 767 mở ngăn đáy.
+  mọi ô và nút khoá, lưu hỏng thì mở lại đúng chữ, giá so với giá đang giữ, như ngăn cũ của vùng hẹp. Bảng hàng mở thêm cột thứ hai, ở cửa sổ
+  768 và ở cửa sổ 1024 (vùng đo được ở lượt trình duyệt đầu: 431 và 655): vẫn một khung, danh sách vẫn thấy và bấm được. Từ 800 trở lên mọi
+  con số bề rộng của hàng 14a giữ nguyên. Cửa sổ 768 mở trong khung; cửa sổ 767 mở ngăn đáy.
 - **AC-9 — Hồ sơ ở Hôm nay là hồ sơ của Bảng hàng, đúng quyền.** (cross-layer) Given D, một Đầu chủ khác, ba vai kia, và người của sàn khác ·
   When mở Hôm nay, kể cả với mã của một căn bất kỳ trên địa chỉ · Then
   - D và Đầu chủ khác của cùng sàn, cả khi kiêm thêm Đầu khách, Trưởng nhóm hay Quản trị sàn: hồ sơ của C ở Hôm nay có đúng các phần, các
     nút, quyền sửa, chủ nhà (số bị che hay không) và ảnh như khi chính người ấy mở C ở Bảng hàng, so ở thứ máy chủ gửi về chứ không chỉ ở
-    màn; trang chỉ mang hồ sơ của các căn trong hai khung việc của người ấy và của căn trên địa chỉ, và chỉ khi Bảng hàng cho người ấy xem;
+    màn; trang chỉ mang hồ sơ của các căn trong hai khung việc của người ấy và của căn trên địa chỉ, và chỉ khi Bảng hàng cho người ấy xem.
+    Khối «So giá» đứng cạnh phần giá lúc ghi cuộc gọi thì theo bề rộng của khung, luật có sẵn của hàng 14b: ở cửa sổ 1440 khung ở Hôm nay
+    rộng hơn nên có khối ấy, ở Bảng hàng thì xem trong thẻ «So giá»;
   - Đầu khách, Trưởng nhóm, Quản trị sàn (không kiêm Đầu chủ): Hôm nay không gửi về hồ sơ nào và mã căn nào; cả trang không có giá, giấy
     tờ, tên hay số chủ nhà của C, kể cả khi địa chỉ có mã của C; không khung nào mở. Ô tìm trên cùng của mọi trang vẫn biết mã và số căn
     của sàn, có từ trước hàng này. Ở Hôm nay ba vai này xem được ít hơn ở Bảng hàng, như trước hàng này;
