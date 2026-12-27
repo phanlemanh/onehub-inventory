@@ -1,7 +1,8 @@
 // decision:wcag-aa
 // decision:no-sideways-scroll
 // Row 14a (ghi-cuoc-goi), E2 and E2A on the sample company: the record's foot button turns the record to its call mode
-// from a work area of 800 (1024 and 1440 here) and opens row 14's result panel below it (360, 414, 768); in the call
+// in a window of 768 or more, however narrow the list (row hom-nay-dung-khung-chung, AC-8), and opens row 14's result panel
+// on a phone (360, 414, 767); in the call
 // mode the results stand outside the tabs, the tabs read «Tính giá», «Còn thiếu» (with its count), «Lịch sử», the note
 // is seen from every tab, a tab change keeps what was typed, and nothing scrolls sideways; axe WCAG 2.2 AA in light and
 // dark on three states (typing, asking again, a failed save), with a faint grey control that axe must report.
@@ -76,26 +77,35 @@ test.describe("call mode of the unit record (row 14a)", () => {
     const button = page.locator('[data-slot="record-call-open"]');
     await expect(button).toHaveCount(1);
     await button.click();
-    if (WIDE.has(info.project.name)) {
+    /** The second panel of before, at any edge. */
+    const second = page.locator('[data-slot="sheet-content"]');
+    if (Number(info.project.name) >= 768) {
       await expect(mode(page)).toBeVisible();
       await expect(page.locator('[data-slot="call-result"]')).toBeFocused();
-      await expect(page.getByRole("dialog", { name: /Ghi cuộc gọi/ })).toHaveCount(0);
+      await expect(second).toHaveCount(0);
     } else {
       await expect(mode(page)).toHaveCount(0);
-      await expect(page.getByRole("dialog").last()).toBeVisible();
+      await expect(second).toBeVisible();
     }
     if (info.project.name !== "1024") return;
-    // The work area at the press decides, not the screen: 1024 with the second column open leaves 728, and 768 leaves
-    // less; both open row 14's panel.
+    // The window at the press decides, not the work area: 1024 with the second column open leaves 728, 768 leaves less, and
+    // both record in the frame; one pixel under 768 is a phone.
     for (const [width, height, column] of [
       [1024, 768, "open"],
       [768, 1024, undefined],
+      [767, 1024, undefined],
     ] as const) {
+      const at = `${width} · cột hai ${column ?? "gập"}`;
       await page.setViewportSize({ width, height });
       await openKept(page, column);
       await page.locator('[data-slot="record-call-open"]').click();
-      await expect(mode(page), `${width} · cột hai ${column ?? "gập"}`).toHaveCount(0);
-      await expect(page.getByRole("dialog").last()).toBeVisible();
+      if (width >= 768) {
+        await expect(mode(page), at).toBeVisible();
+        await expect(second, at).toHaveCount(0);
+      } else {
+        await expect(second, at).toBeVisible();
+        await expect(mode(page), at).toHaveCount(0);
+      }
     }
   });
 

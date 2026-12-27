@@ -1,12 +1,15 @@
 // decision:leave-unsaved-asks
-// Record ngan-goi-hoi-truoc-khi-bo (row NQ-A), E4, in a real browser on the sample company: the call result panel asks
-// «Bỏ thay đổi?» above itself before typed input is dropped, at the three places it opens (Today at 1440, Today at 360,
-// the foot of the unit record at 360) × two ways out («Thôi», a press outside) = 6 cases; Esc twice on Today at 1440;
-// and one saved call, the control of the write counter. 8 cases in all.
+// Record ngan-goi-hoi-truoc-khi-bo (row NQ-A), E4, in a real browser on the sample company: the call being recorded asks
+// «Bỏ thay đổi?» above itself before typed input is dropped, at the three places it opens (Today at 1440, where it stands
+// in the record frame since row hom-nay-dung-khung-chung; Today at 360, the foot of the unit record at 360) × two ways out («Thôi», a press outside) = 6 cases; Esc twice on Today at 1440;
+// a press on an empty spot of the list beside the frame, which leaves nothing (decision 0024); and one saved call, the control
+// of the write counter. 9 cases in all.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog/sample";
 import { defaultFeeSchedule } from "../../src/modules/company-config/fee-schedule";
+import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings/sample";
 
 import { dungYen } from "./dung-yen";
 import { pageReady } from "./sua-trang";
@@ -16,7 +19,20 @@ const KEPT = "4d415500-0001-4000-8000-00000000001a";
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const TYPED = "4,65 tỷ";
 
-const panel = (page: Page) => page.getByRole("dialog", { name: /^Kết quả cuộc gọi/ });
+const { listings: SAMPLE } = buildSampleListings({
+  companyId: SAMPLE_COMPANY.id,
+  units: sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) })),
+});
+
+/** The one record frame, where a call is recorded on a computer. */
+const frame = (page: Page) => page.locator('[data-slot="record-panel"]');
+/** The buttons that open a call from the list of Today, beside the frame. */
+const callers = (page: Page) => page.getByRole("button", { name: /^Ghi cuộc gọi · / });
+/** What a call is recorded in: the frame on a computer, the sheet on a phone. */
+const panel = (page: Page) =>
+  page.viewportSize()!.width >= 768
+    ? frame(page)
+    : page.getByRole("dialog", { name: /^Kết quả cuộc gọi/ });
 /** The panel also while the question hides it from the accessibility tree. */
 const panelBox = (page: Page) => page.locator('[data-slot="call-result"]');
 const question = (page: Page) => page.getByRole("alertdialog", { name: "Bỏ thay đổi?" });
@@ -32,12 +48,7 @@ async function countWrites(page: Page): Promise<{ n: number }> {
     await route.fulfill({
       json: {
         listing: {
-          id,
-          companyId: "sample",
-          buildingName: "[Toà]",
-          unitNumber: "A-01",
-          standardStatus: "Active",
-          listPrice: 3_000_000_000,
+          ...SAMPLE.find((l) => l.id === id),
           lastConfirmedAt: new Date().toISOString(),
           version: 2,
         },
@@ -53,12 +64,10 @@ const PLACES = {
     open: async (page: Page) => {
       await page.goto("/?role=ListAgent");
       await pageReady(page);
-      await page
-        .getByRole("button", { name: /^Ghi cuộc gọi · / })
-        .first()
-        .click();
+      await callers(page).first().click();
     },
-    outside: [200, 450],
+    // Beside the frame stands the list itself, still in use: outside is the button of the next unit.
+    outside: null,
   },
   "Hôm nay 360": {
     project: "360",
@@ -138,16 +147,30 @@ test.describe("the call result panel asks before it drops typed input (NQ-A)", (
         const leave = () =>
           way === "Thôi"
             ? panel(page).getByRole("button", { name: "Thôi" }).click()
-            : page.mouse.click(outside[0], outside[1]);
+            : outside
+              ? page.mouse.click(outside[0], outside[1])
+              : callers(page).nth(1).click();
+        /** The unit in the frame; the list beside it takes another one there, and «Thôi» goes back to reading this one. */
+        const unit = () => frame(page).getAttribute("data-record-id");
+        const next = outside === null && way === "bấm ra ngoài";
+        /** Left: on a phone nothing of the call is there; beside the list the frame has what was pressed, with nothing typed. */
+        const left = async (from: string | null) => {
+          await expect(question(page)).toHaveCount(0);
+          if (!next) await expect(panelBox(page)).toHaveCount(0);
+          if (outside !== null) return;
+          if (next) await expect.poll(unit, "the next unit did not open").not.toBe(from);
+          else expect(await unit(), "«Thôi» left the record").toBe(from);
+          await expect(page.locator(`input[value="${TYPED}"]`)).toHaveCount(0);
+        };
         const writes = await countWrites(page);
 
         // The control: nothing typed, the panel closes at once.
         await open(page);
         await expect(panel(page)).toBeVisible();
         await dungYen(page);
+        const first = outside === null ? await unit() : null;
         await leave();
-        await expect(panelBox(page)).toHaveCount(0);
-        await expect(question(page)).toHaveCount(0);
+        await left(first);
 
         await open(page);
         await typePrice(page);
@@ -158,13 +181,13 @@ test.describe("the call result panel asks before it drops typed input (NQ-A)", (
         await expect(question(page)).toHaveCount(0);
         await expect(price(page)).toHaveValue(TYPED);
         await expect(price(page)).toBeFocused();
+        if (outside === null) expect(await unit(), "«Ở lại» changed the unit").toBe(first);
 
         await dungYen(page);
         await leave();
         await pressable(page);
         await question(page).getByRole("button", { name: "Bỏ thay đổi" }).click();
-        await expect(question(page)).toHaveCount(0);
-        await expect(panelBox(page)).toHaveCount(0);
+        await left(first);
         if (place === "hồ sơ căn 360")
           await expect(
             page.locator('[data-slot="record-panel"]'),
@@ -172,6 +195,20 @@ test.describe("the call result panel asks before it drops typed input (NQ-A)", (
           ).toHaveAttribute("data-record-id", KEPT);
         expect(writes.n).toBe(0);
       });
+
+  test("Hôm nay 1440 × bấm vào chỗ trống của danh sách không hỏi, chữ còn nguyên", async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "1440", "1440");
+    const writes = await countWrites(page);
+    await PLACES["Hôm nay 1440"].open(page);
+    await typePrice(page);
+    await page.getByRole("heading", { level: 1 }).first().click();
+    await dungYen(page);
+    await expect(question(page)).toHaveCount(0);
+    await expect(price(page)).toHaveValue(TYPED);
+    expect(writes.n).toBe(0);
+  });
 
   test("Hôm nay 1440 × Esc hai lần", async ({ page }, info) => {
     test.skip(info.project.name !== "1440", "1440");

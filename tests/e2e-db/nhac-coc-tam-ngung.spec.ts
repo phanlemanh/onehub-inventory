@@ -1,5 +1,5 @@
 // Row DT-3 (hom-nay-nhac-coc-va-tam-ngung, _acceptance/hom-nay-nhac-coc-va-tam-ngung/evals.yaml E3 and the photos of E8),
-// signed in, on the lane's Postgres. At 1440 (the side panel) and 360 (the bottom sheet) the list agent calls, from the
+// signed in, on the lane's Postgres. At 1440 (the record's frame) and 360 (the bottom sheet) the list agent calls, from the
 // reminder frame of Today, units kept in Pending or Hold for longer than their reminder:
 // - ghi-3-o: «Cọc bể, bán lại» takes the unit out of the frame in the same save, puts it back on offer with one call row,
 //   and the fresh-stock line and «Gọi chỉnh giá» follow row 14's rule for the saved listing; «Vẫn ngừng» and «Đã nói
@@ -208,7 +208,11 @@ async function callFromFrame(page: Page, id: string, outcome: string): Promise<v
   await inFrame(page, id).getByRole("button").first().click();
   await expect(panel(page)).toBeVisible();
   await panel(page).locator(`[data-call-outcome="${outcome}"]`).click();
-  await page.getByRole("button", { name: CALL_COPY.save, exact: true }).click();
+  // The record's own save beside the list at 1440, the sheet's at 360.
+  await page
+    .locator('[data-slot="call-save"]')
+    .or(page.getByRole("button", { name: CALL_COPY.save, exact: true }))
+    .click();
   await expect(panel(page)).toHaveCount(0);
 }
 
