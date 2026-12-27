@@ -1,11 +1,16 @@
 {
   "schema": 1,
   "slug": "gia-chua-ro-don-vi",
-  "ghi_luc": "2026-12-27T15:16:40Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-27T16:31:09Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 2,
       "verdict": "PENDING-JUDGMENT",
       "tang": []
     }

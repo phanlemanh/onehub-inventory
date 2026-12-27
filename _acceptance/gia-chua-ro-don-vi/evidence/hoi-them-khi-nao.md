@@ -19,6 +19,7 @@ So cùng một bảng thử trên bản trước hàng này (`b5722a0cc`) và b�
    - Trả lời một lần cho cả cột bằng nút «8 tỷ».
    - Nút ấy chỉ dùng cho tệp đang nạp, nên tệp sau lại hỏi. Chọn «Tỷ đồng» ở bước Chọn tệp thì cả cột được ghi ngay, và máy nhớ đơn vị ấy cho các tệp sau của cùng dự án.
    - **Mặt trái của việc chọn «Tỷ đồng»:** sau đó, tệp thuê của cùng dự án ghi `8,000` dưới cột «Giá» sẽ bị ghi 8 tỷ mà máy không hỏi, như trước hàng này. Gặp tệp như vậy thì để trống đơn vị, hoặc đặt tiêu đề «Giá thuê».
+   - **Chọn «Triệu đồng» cũng có mặt trái ấy:** tệp sau của cùng dự án ghi `8,000` dưới cột «Giá» sẽ bị ghi 8 tỷ mà máy không hỏi, trừ khi người nạp chọn lại đơn vị hoặc để trống.
    - Tiêu đề «Giá (tỷ)» thì không bị hỏi. Tiêu đề «Giá (triệu)» mà ghi `8,000` vẫn hỏi như trước.
 2. **Tệp thuê ghi giá theo nghìn dưới cột «Giá», người nạp chọn «Triệu đồng»**, như `8,000` là 8 triệu. Trước đây máy ghi đúng 8 triệu, nay hỏi, vì tệp bán viết y như vậy cũng hay chọn «Triệu đồng». Trả lời bằng nút «8 triệu». Dưới tiêu đề «Giá thuê» thì máy vẫn ghi 8 triệu.
 3. **Cột có vài ô đã tự ghi «tỷ»**, như `8,000 ; 9,000 ; 9,5 tỷ`. Người đọc đoán được cả cột tính theo tỷ, nhưng máy vẫn hỏi hai ô đầu. Khi quá nửa số ô ghi «tỷ» thì không hỏi.
