@@ -83,9 +83,12 @@ type Props = {
 
 export const Unlock = (props: Props) => (
   <PermittedAction action="unlockConversation">
-    <TouchTarget phoneOnly>
-      <UnlockDialog {...props} />
-    </TouchTarget>
+    {/* On a phone it stands under the sentence, on the left: there the dialog has the button that closes, not the one that confirms. */}
+    <span className="flex max-sm:basis-full">
+      <TouchTarget phoneOnly>
+        <UnlockDialog {...props} />
+      </TouchTarget>
+    </span>
   </PermittedAction>
 );
 
@@ -119,7 +122,7 @@ function UnlockDialog({ conversationId, name, ask, now, offered, onOpen, onChang
     }
     setStep({ is: "reading" });
     const answer = await ask<Card>(path);
-    if (still()) setStep(cardStep(answer));
+    if (still()) setStep((was) => (was.is === "reading" ? cardStep(answer) : was));
   };
 
   const confirm = async (number: string) => {
@@ -138,8 +141,10 @@ function UnlockDialog({ conversationId, name, ask, now, offered, onOpen, onChang
     setStep(stopped(end.why, UNLOCK_COPY.unsureStored));
   };
 
-  // Of a press of one's own that is on its way, its answer says what became of it.
-  const step = offered || busy || read.is === "over" ? read : over(UNLOCK_COPY.changed);
+  // Of a press of one's own that is on its way, its answer says what became of it. Said once, it stays until the dialog is closed: a
+  // conversation locked again would bring the button that confirms up over «Đóng».
+  if (open && !offered && !busy && read.is !== "over") setStep(over(UNLOCK_COPY.changed));
+  const step = read;
   const card = step.is === "call" ? step.card : null;
   const { guard } = useOwnPress(card?.number);
   return (
@@ -166,7 +171,8 @@ function UnlockDialog({ conversationId, name, ask, now, offered, onOpen, onChang
         onOpenChange={(next) => void changeOpen(next)}
         onSubmit={() => card && void confirm(card.number)}
         closeLabel={card ? UNLOCK_COPY.unsure : UNLOCK_COPY.close}
-        hideSubmit={card === null}
+        hideSubmit={step.is === "reading" ? "room" : card === null}
+        sideBySide
         focusCancel
         askBeforeDiscard={false}
         slot="unlock"
