@@ -220,7 +220,7 @@ describe("who may", () => {
     expect(await stored(w)).toEqual(NOTHING);
     for (const who of ["LA", "TL", "CA"] as const)
       expect((await doors(w, who).picture(line)).status, who).toBe(200);
-    // As it is today: whether the keeper may still take the photo is an open question to the owner (contract.md).
+    // The lock is about what goes out: the keeper may still take the photo, as the owner chose (contract.md).
     expect((await d.add(line, listing)).status).toBe(200);
   });
 
