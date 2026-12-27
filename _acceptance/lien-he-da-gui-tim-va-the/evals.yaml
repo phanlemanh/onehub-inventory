@@ -1,0 +1,149 @@
+schema_version: 1
+feature_slug: lien-he-da-gui-tim-va-the
+# No separate `make e2e` eval (owner, 2026-12-22) and none for `make check`: both run in every round as suites.
+# The test files, rang/cau-doi.json, rang/ky-vong-cu.mjs and rang/goc.txt are written after the scope gate, before the code they judge;
+# until then rang/chay.sh exits 4 with the missing file's name. Every case also runs its own broken copy, whose message is quoted under «Chiều đỏ».
+evals:
+  - id: E1
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E1
+    paths: ["src/modules/contacts/ui/contact-search.ts", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/data-region.tsx", "src/modules/contacts/phone.ts", "src/components/candidate/grid-view.ts", "tests/lien-he-o-tim.test.ts", "tests/lien-he-o-tim.test.tsx", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; bảng viết trước (chữ gõ → tập người) cho 12 người: có dấu, không dấu, hoa thường, «đ» gõ là «d», một, hai và ba chữ số, tên có chữ số, hai người cùng đuôi số, người có hai số. Ghép với loại «Người mua» và ô lọc Người phụ trách thì ra đúng phần giao; chân bảng ghi đúng số còn lại trên tổng; sắp theo Ngày tạo rồi gõ thì thứ tự không đổi. Chiều đỏ: chỉ khớp tên → 'search: 031 misses the person whose number ends in it'; khớp chữ số ở giữa phần che → 'search: 1 matches the extra-number count'; bỏ gấp dấu → 'search: nguyen misses Nguyễn'; thay lọc thay vì cộng dồn → 'search: the type filter was dropped'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E1b
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E1
+    paths: ["src/modules/contacts/ui/contact-search.ts", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/region-state.tsx", "src/modules/contacts/ui/contacts-copy.ts", "tests/lien-he-o-tim.test.ts", "tests/lien-he-o-tim.test.tsx", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; mười một cảnh không khớp viết trước, mỗi cảnh một câu: chữ, ba chữ số không ai có, số dở (bốn, chín và mười một chữ số), đang chờ, không ai mang số, có mà bộ lọc ẩn, có mà màn chưa có, tra hỏng, chữ kèm bộ lọc khác, chữ khi danh sách tải thiếu, và chữ khi còn một dòng chờ xoá ở trên (số dòng ghi 0). «Xoá lọc» và «Xoá tất cả» làm trống ô tìm và đủ dòng lại; Esc chỉ xoá chữ, các bộ lọc khác còn, tiêu điểm ở ô. Chiều đỏ: mười số không có người mà nói số dở → 'no-match says the number is not whole'; đang chờ mà nói không có ai → 'no-match says nobody while the lookup runs'; mở loại «Người mua» rồi gõ số một chủ bán mà nói không có ai → 'no-match says nobody for a person the filter hides'; dòng chờ xoá che mất câu → 'an erase-pending row hid the no-match words'; quên xoá chữ → 'clear left the search text'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E2
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/components/candidate/region-search.tsx", "src/components/candidate/data-region.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/record-panel.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/column-filter-cell.tsx", "tests/e2e/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; vai có mục Liên hệ, cột thứ hai thấy đủ bốn loại; 768, 1024, 1440 × cột ấy mở (224 px) và gập × hồ sơ đóng, nổi, ghim (ca không ghim được thì bài kiểm đúng điều ấy) × toàn màn hình: đúng một ô vai searchbox, tên «Tìm tên hoặc số», ở đầu dòng; dòng công cụ một dòng; không nút nào đè nhau, in chỗ trống còn lại; ô rộng từ 160 px, hẹp hơn thì là nút kính lúp cùng tên: 768 với cột và hồ sơ cùng mở thì bấm nút, gõ «031» còn một người, Esc xoá chữ, Esc nữa thì thu lại và hồ sơ vẫn mở; hai tiêu đề Tên, Số không có ô lọc và cùng cao độ với năm tiêu đề kia, lệch tối đa 1 px; năm ô lọc kia còn đủ; bảy tiêu đề mở được menu sắp xếp. 360 và 414: ô tìm và «Lọc» chung hàng, cao từ 44 px, chữ 16 px, số dòng trong cùng thanh; cuộn 1.500 px thì cả thanh còn trong màn; ngăn «Lọc» có bảy nút sắp và năm bộ lọc. Đổi từ Tất cả sang Người mua khi đang tìm: ô trống, chỉ còn lọc theo loại. Bốn trạng thái tải, trống, lỗi, không đủ quyền: không có ô tìm. Chiều đỏ: để lại ô lọc dưới Tên → 'two places to type a name'; tiêu đề lệch → 'header titles are not on one line: <cột>'; ô tìm không co lại → 'toolbar overlaps: <nút>'; ô tìm co còn 18 px → 'the search box is too narrow to read: <px>'; cột thứ hai vắng → 'the contact types are not on screen'; ô tìm cuộn mất → 'the search box left the screen'; ngăn Lọc còn ô Số → 'the filter sheet still filters the number'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2b
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E2b
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/components/candidate/phone-list.tsx", "src/components/candidate/region-search.tsx", "src/components/candidate/data-region.tsx", "src/modules/contacts/ui/contact-card.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/touch-target.tsx", "tests/e2e/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; 360 và 414: trang không cuộn ngang; mỗi thẻ có đủ tên, loại, đuôi số, căn đang làm chủ khi có, người phụ trách; tên 5 cụm dài không bị cắt; hai loại hiện loại đầu và «+1»; ở 360 thấy trọn từ 5 thẻ phía trên thanh đáy. Bấm thẻ mở hồ sơ, lùi thì về đúng chỗ cuộn, chữ còn nguyên. «…» rồi «Sửa» trên thẻ: đổi được tên, thẻ hiện tên mới; người chỉ được xem thì không có «Sửa». Chiều đỏ: để màn là bảng → 'contacts at 360 is still a table'; thẻ cắt tên → 'card cuts the name'; mất «Sửa» → 'a phone cannot rename this person'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2c
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E2c
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/components/candidate/region-search.tsx", "src/components/candidate/phone-list.tsx", "src/modules/contacts/ui/contact-card.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/region-state.tsx", "tests/e2e/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; 360 và 1440, sáng và tối: Tab tới ô tìm, gõ, Tab tiếp tới dòng hay thẻ đầu, Enter mở hồ sơ; vùng báo trạng thái đọc số dòng còn lại đúng một lần sau khi ngừng gõ; tên đọc được của thẻ gồm tên, loại, đuôi số, căn đang làm chủ khi có, người phụ trách; axe ở bốn cảnh (đủ dòng, đang tìm, không khớp, ngăn Lọc) không có luật nào ngoài danh sách có sẵn hôm nay (`landmark-unique`). Chiều đỏ: bỏ vùng báo → 'the count is not announced'; gỡ tên ô → 'new axe problem: <luật>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2d
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E2d
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/cell-editor.tsx", "src/components/candidate/record-panel.tsx", "src/components/candidate/region-search.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "tests/e2e/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; 1440: đang gõ dở tên trong hồ sơ rồi tìm «zzz»: bảng 0 dòng, chữ trong hồ sơ còn nguyên, không hộp hỏi. Sửa ô tên thành tên khác rồi bấm sang ô tìm: đúng một lệnh lưu. Ba cảnh ô còn mở rồi tìm người khác: để trống tên; lần lưu bị giữ lại 1,5 giây; lần lưu bị từ chối và lần lưu mất mạng: dòng ấy còn trong bảng cùng lời báo của nó, khung sửa nằm trong khung của ô; Esc hay lưu xong thì dòng rời bảng. Chiều đỏ: lọc cả dòng đang sửa → 'the cell editor is outside its cell: <px>'; dựng lại bảng khi gõ → 'typing in the search box dropped the record text'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E3
+    chay_rieng: true
+    long_running: 40
+    paths: ["src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contact-search.ts", "src/modules/contacts/ui/contacts-door.ts", "src/modules/contacts/ui/contacts-copy.ts", "src/app/api/v1/contacts/lookup/route.ts", "src/modules/contacts/lookup-limit.ts", "tests/e2e-db/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; Postgres của dãy, đăng nhập thật: bốn cách viết số của một người, và số thứ hai của người ấy: mỗi lần đúng một POST lookup, còn đúng một dòng, ô Số hiện chữ vừa gõ. Giữ câu trả lời lại 1,5 giây: bảng nói đang tìm. Số không có ai: đúng câu. Mất mạng, hết phiên, lần thứ 31 trong một phút: câu chưa tìm được và «Thử lại»; bấm lại khi có mạng thì ra người. Gõ số A rồi số B, trả lời B trước A: màn ở B. Mở loại «Người mua» rồi gõ số một chủ bán: câu nói có người nhưng đang bị lọc ẩn; bấm «Bỏ lọc, giữ số» thì còn đúng một dòng là người ấy, ô tìm còn nguyên số, không thêm lệnh tra. Người khác thêm một liên hệ sau khi trang đã mở, gõ số ấy: câu mời tải lại trang, tải lại rồi gõ thì ra. Chiều đỏ: nhận câu trả lời cũ → 'a late answer replaced the newer one'; coi lỗi là không có ai → 'a failed lookup reads as nobody'; có người mà nói không có ai → 'somebody has this number and the screen says nobody'; nút xoá cả số → 'dropping the filters dropped the number too'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3b
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E3b
+    chay_rieng: true
+    long_running: 40
+    paths: ["src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contact-search.ts", "src/components/candidate/region-search.tsx", "src/components/candidate/data-region.tsx", "src/modules/contacts/ui/contacts-door.ts", "src/app/api/v1/contacts/lookup/route.ts", "tests/e2e-db/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; gõ một số đủ mồi và một tên mồi, mở hồ sơ, sắp xếp, lùi, tải lại: tìm hai chuỗi ấy, ở mọi cách viết số, trong địa chỉ, history.state, localStorage, sessionStorage, cookie, địa chỉ của mọi lệnh gọi, và nhật ký của máy chủ: 0 chỗ; số chỉ có trong thân của POST lookup. Sau khi lùi chữ còn; sau khi tải lại ô trống; ô khai không tự điền. Chiều đỏ: ghi chữ tìm vào địa chỉ → 'the typed number is in: <nơi>'; giữ chữ qua tải lại → 'the search text outlived the page'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3c
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E3c
+    chay_rieng: true
+    long_running: 40
+    paths: ["src/modules/contacts/ui/contact-card.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/phone-list.tsx", "src/modules/contacts/ui/person-slots.tsx", "tests/e2e-db/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; 360, sàn đã nối Zalo giả: chữ của cột Zalo hiện trên thẻ của đúng người; sàn chưa nối: thẻ cao đúng bằng khi không có ô ấy, không dấu gạch, không khoảng trống. Chiều đỏ: vẽ ô rỗng → 'a card keeps room for a column nobody lent'; quên cột được cho mượn → 'the card misses the lent column'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3d
+    criterion: AC-10
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E3d
+    chay_rieng: true
+    long_running: 40
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/phone-list.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contact-card.tsx", "src/modules/contacts/ui/contacts-copy.ts", "tests/e2e-db/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; 360 và 1440, Trưởng nhóm có một dòng chờ xoá từ lúc mở trang: gõ một tên có người, một tên không ai có, lọc và sắp xếp: dòng ấy luôn ở đầu, màu chữ mờ, «…» chỉ có xoá; tên không ai có thì câu không khớp hiện bên dưới. Gõ số của một người đã gỡ khác: thêm đúng dòng của người ấy, không câu nói không có ai; Đầu chủ gõ cùng số: không thấy dòng ấy. Hai cảnh tra lại: lần đọc lại sau khi xoá bị hỏng, và đồng nghiệp gỡ người ấy trong lúc hộp xoá đang mở: mỗi cảnh đúng một lệnh tra mang số còn trong ô tìm. Chiều đỏ: lọc cả dòng chờ xoá → 'an erase-pending row left with the search'; thẻ không mờ → 'an erase-pending card looks like a person'; đọc số từ ô lọc cũ → 'the number still in the box was not asked again'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E4
+    chay_rieng: true
+    long_running: 40
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/phone-list.tsx", "src/components/candidate/region-state.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-copy.ts", "tests/e2e/lien-he.spec.ts", "tests/e2e/sua-go-xoa-du-lieu.spec.ts", "tests/e2e/nut-do-du-tuong-phan.spec.ts", "tests/e2e/luoi-mot-kieu.spec.ts", "tests/e2e/ma-can-khong-cat.spec.ts", "tests/e2e/luoi-mot-kieu-buoc.ts", "tests/e2e-db/lien-he.spec.ts", "tests/e2e-db/sua-go-xoa-du-lieu.spec.ts", "tests/e2e-db/xoa-du-lieu-khong-sot.spec.ts", "tests/e2e-db/dong-hop-xoa.spec.ts", "tests/e2e-db/luoi-mot-kieu.spec.ts", "src/modules/contacts/ui/erase-item.test.tsx", "src/modules/contacts/ui/erase-paths.test.tsx", "tests/contacts-screen-ui.test.tsx", "tests/khong-o-tim.test.ts", "tests/mot-khoi-mot-kieu/**", "tools/e2e_templates/**", "tests/e2e/bang-hang-keo-gian-cot.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; bước đầu so git với rang/cau-doi.json: dòng bài cũ nào mất hay thêm mà không ghi trước là đỏ, số ca và số câu đòi của mỗi tệp không giảm, tính cho mọi tệp trong bảng bài cũ của contract.md, gồm cả tệp có cơ sở dữ liệu và bài đơn vị. Rồi bảy tệp bài cũ xanh, mỗi ca ở khổ của chính nó. Chiều đỏ: 'old test line changed without a record: <tệp>:<dòng>'; 'fewer checks than before: <tệp>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4b
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E4b
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/phone-list.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/contacts/ui/contacts-copy.ts", "tests/e2e-db/lien-he.spec.ts", "tests/e2e-db/sua-go-xoa-du-lieu.spec.ts", "tests/e2e-db/xoa-du-lieu-khong-sot.spec.ts", "tests/e2e-db/dong-hop-xoa.spec.ts", "tests/e2e-db/screens.spec.ts", "tests/e2e-db/luoi-mot-kieu.spec.ts", "tests/e2e-db/khung-luoi-3.spec.ts", "tests/e2e/khung-luoi-3.spec.ts", "tests/e2e/luoi-mot-kieu-buoc.ts", "tools/e2e_templates/**", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; bảy tệp bài cũ có cơ sở dữ liệu xanh, gồm bộ bài chung chạy trên mọi màn của sổ màn, sau khi hàm gõ lọc của chúng chuyển sang ô tìm: xoá theo yêu cầu, dòng chờ xoá, tra lại số sau khi xoá, quyền và số che đều như trước. Chiều đỏ có sẵn trong bài cũ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh E5
+    paths: ["design/behaviors.md", "design/patterns/luoi.md", "design/states.md", "ontology/entities/SavedView.yaml", "src/modules/contacts/ui/contacts-copy.ts", "tests/khong-o-tim.test.ts", "tests/grid.test.tsx", "tests/behavior.test.tsx", "tests/contacts-screen-ui.test.tsx", "src/modules/contacts/ui/erase-item.test.tsx", "src/modules/contacts/ui/erase-paths.test.tsx", "tools/e2e_templates/**", "tests/lien-he-o-tim.test.ts", "tests/lien-he-o-tim.test.tsx", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    expected: "exit 0; bài canh chữ «ô tìm» cho qua đúng hai câu nêu tên Liên hệ, mọi câu khác vẫn đỏ; khung bảng không khai thì không có ô vai searchbox ở bảy trạng thái; Bảng hàng, Đã gửi, Căn chờ khớp và năm danh sách Cài đặt dựng ra không có ô tìm; bài mẫu chung `o-tim-vang` cho qua đúng một màn là Liên hệ; ba tệp bài cũ gõ số vào ô lọc cột Số xanh sau khi chuyển sang ô tìm; không câu nào của Liên hệ còn chữ «ô lọc Số liên hệ». Chiều đỏ: thêm câu thứ ba → 'stale search wording in design/behaviors.md'; khai ô tìm ở Bảng hàng → 'a screen other than contacts has a search box: <màn>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/components/candidate/region-search.tsx", "src/modules/contacts/ui/contact-card.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/phone-list.tsx"]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng này chạm. Đây là lưới chung của kho, bằng chứng của AC-7 là E2b và E8"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  # The kit reads chay_rieng on test and script evals only, so the pictures of E8 are taken alone, before the round.
+  - id: E8
+    criterion: AC-7
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/components/candidate/region-search.tsx", "src/modules/contacts/ui/contact-card.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/phone-list.tsx", "tests/e2e/lien-he-o-tim.spec.ts", "_acceptance/lien-he-da-gui-tim-va-the/rang/**"]
+    steps:
+      - "Open the five pictures in _acceptance/lien-he-da-gui-tim-va-the/evidence/: e8-1-o-tim-1440.png, e8-2-o-tim-1440-toi.png (dark), e8-3-ho-so-mo-768.png (a record open, «031» typed), e8-4-the-360.png and e8-5-khong-khop-360.png. They come from one run of `bash _acceptance/lien-he-da-gui-tim-va-the/rang/chay.sh anh` at the last commit that changed src/, a test or rang/, on the real Contacts screen with the sample company. That sha is in e8-sha.txt beside them."
+      - "Put each beside the drawing shown at the scope gate, in evidence/design-pass/: o-tim-1440.png, o-tim-1440-toi.png, ho-so-mo-768.png, the-360.png, khong-khop-360.png."
+      - "Answer each question from the pictures only. Do not start a browser during the round: a missing picture, or one whose sha is not that commit, is a failed eval."
+    question: "Ô tìm có nhìn ra ngay là chỗ gõ để tìm người không, ở sáng và tối? Có bị nhầm với ô ⌘K ở thanh trên không? Có chữ nào bị cắt, nút nào đè nhau không? Trên thẻ điện thoại có đọc được ngay ai, loại gì, đuôi số, căn nào, ai phụ trách không? Bố cục có đúng như hình đã duyệt ở cùng khổ không?"
+    expected: "Câu một: có, ở cả hai nền. Câu hai: không nhầm, vì hai ô ghi hai câu khác nhau và ở hai thanh khác nhau. Câu ba: không. Câu bốn: đọc được cả năm điều. Câu năm: đúng ở cả năm ảnh, khác biệt nào cũng chỉ được vào ảnh và nêu tên. Ảnh thiếu hay sai sha là trượt."
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]
