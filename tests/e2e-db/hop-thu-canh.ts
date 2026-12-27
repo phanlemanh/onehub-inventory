@@ -67,6 +67,32 @@ const find = async (page: Page, code: string) => {
   await search(page).fill(code);
   await button(page, "Tìm trên Zalo").click();
 };
+/**
+ * Keeps back what the page tells of who has a conversation open (row ZL-3) until the function it gives back is called. The
+ * answer to it alone makes a tab of another session load itself again, at a moment no scene chooses.
+ */
+const holdHere = async (page: Page) => {
+  const held: (() => Promise<void>)[] = [];
+  let hold = true;
+  await page.route(`**${API}/conversations/*/here`, async (route) => {
+    if (!hold) return route.fallback();
+    held.push(() => route.fallback());
+  });
+  return () => {
+    hold = false;
+    // Not waited for: the first answer makes the tab load itself again, and the others then end nowhere.
+    for (const answer of held) void answer().catch(() => {});
+  };
+};
+/** The press «Gửi» that asks: a press on an emptied box asks nothing, and a scene of it would measure nothing. */
+const pressSend = async (page: Page, words: string) => {
+  await expect(box(page), "the words were gone before the press").toHaveValue(words);
+  const asked = page.waitForRequest(
+    (one) => one.method() === "POST" && new URL(one.url()).pathname.endsWith("/messages"),
+  );
+  await button(page, "Gửi").click();
+  await asked;
+};
 const texts = async (w: Inbox, { contactId }: Owner) =>
   (await w.entries(contactId)).map((e) => e.text);
 const arrived = (w: Inbox, owner: Owner, n: number, message = "message lost") =>
@@ -348,17 +374,23 @@ export const SCENES = {
       const theirs = await another(browser, page, w.E.email);
       await openInbox(theirs);
 
-      // A unit someone else keeps leads to nobody, by its code or by a call. A list agent cannot read its owner at all; one
-      // who also leads a team reads every owner of the company, and the inbox still holds only the units they keep.
-      for (const lead of [false, true]) {
-        await w.leads(w.D, lead);
-        await openInbox(page);
-        await search(page).fill(hers.code);
-        await shows(page, "Không có cuộc nào khớp", "owner of another keeper found");
-        await expect(button(page, "Tìm trên Zalo")).toHaveCount(0);
-        const call = { requestId: randomUUID(), contactId: hers.contactId, phone: 0 };
-        expect((await door(page, "POST", "/find", call)).status).toBe(403);
-      }
+      // A unit someone else keeps leads a list agent to nobody, by its code or by a call.
+      const call = () => ({ requestId: randomUUID(), contactId: hers.contactId, phone: 0 });
+      await openInbox(page);
+      await search(page).fill(hers.code);
+      await shows(page, "Không có cuộc nào khớp", "owner of another keeper found");
+      await expect(button(page, "Tìm trên Zalo")).toHaveCount(0);
+      expect((await door(page, "POST", "/find", call())).status).toBe(403);
+      // One who also leads a team reads every conversation (row ZL-3): the code leads to it, and there is nobody to look up.
+      await w.leads(w.D, true);
+      await openInbox(page);
+      await search(page).fill(hers.code);
+      await expect(rowOf(page, hers), "a team lead finds no conversation").toBeVisible();
+      await expect(button(page, "Tìm trên Zalo")).toHaveCount(0);
+      expect(await door(page, "POST", "/find", call())).toMatchObject({
+        status: 200,
+        body: { found: true },
+      });
       await w.leads(w.D, false);
       await openInbox(page);
       expect(w.calls("find-user"), "a lookup for someone else's owner").toHaveLength(0);
@@ -434,7 +466,7 @@ export const SCENES = {
       await openInbox(page, a);
       await shows(
         page,
-        "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.",
+        "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi gửi.",
         "number-changed",
       );
       await shows(
@@ -462,7 +494,7 @@ export const SCENES = {
       await w.renumber(a.contactId, PHONE(9));
       await shows(
         page,
-        "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.",
+        "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi gửi.",
         "number-changed",
       );
       await expect(entryOf(page, "Căn này còn không em")).toBeVisible();
@@ -580,7 +612,9 @@ export const SCENES = {
       await openInbox(theirs, a);
       await expect(entryOf(theirs, "Căn này còn không em")).toBeVisible();
       await expect(entryOf(theirs, "Chị hay bận buổi sáng")).toContainText(w.D.name);
-      await expect(entryOf(theirs, "gửi dở cho A")).toContainText(`Chưa đi: ${NOT_MINE}`);
+      await expect(entryOf(theirs, "gửi dở cho A")).toContainText(
+        "Chưa đi: Người gửi không còn quyền nhắn ở cuộc này.",
+      );
       await expect(rowOf(theirs, b)).toHaveCount(0);
       // The owner is put back on a unit of E: every line is there again.
       await w.own(await w.unit(w.E, "S6 02.02", []), b.contactId);
@@ -605,7 +639,7 @@ export const SCENES = {
         ["PATCH", `/conversations/${talkId}`, { status: "done", seenSeq: 0 }],
         ["POST", "/find", { requestId: randomUUID(), contactId: a.contactId, phone: 0 }],
       ];
-      for (const role of ["BuyerAgent", "TeamLead", "CompanyAdmin"] as const) {
+      for (const role of ["BuyerAgent"] as const) {
         const theirs = await another(browser, page, w.people[role].email);
         await theirs.goto(`/inbox/${a.contactId}`);
         await shows(theirs, "Không đủ quyền", `${role} opens the inbox`);
@@ -613,6 +647,28 @@ export const SCENES = {
           expect((await door(theirs, method, path, data)).status, `${role} ${method} ${path}`).toBe(
             403,
           );
+        await theirs.context().close();
+      }
+      // The two who look after the whole company read it (row ZL-3); only the team lead may look an owner up.
+      for (const [role, finds] of [
+        ["TeamLead", 200],
+        ["CompanyAdmin", 403],
+      ] as const) {
+        const theirs = await another(browser, page, w.people[role].email);
+        await openInbox(theirs, a);
+        await expect(
+          entryOf(theirs, "Căn này còn không em"),
+          `${role} cannot read it`,
+        ).toBeVisible();
+        for (const path of ["/inbox", `/inbox/${a.contactId}`]) {
+          const said = await door(theirs, "GET", path);
+          expect(said.status, `${role} GET ${path}`).toBe(200);
+          expect(said.text, `${role} GET ${path}`).toContain("Căn này còn không em");
+        }
+        const pressed = { requestId: randomUUID(), contactId: a.contactId, phone: 0 };
+        expect((await door(theirs, "POST", "/find", pressed)).status, `${role} looks up`).toBe(
+          finds,
+        );
         await theirs.context().close();
       }
       // A list agent of the same company who keeps no unit of the owner, and one of another company.
@@ -1233,7 +1289,11 @@ export const SCENES = {
       await w.asked(4);
       expect(w.calls("send-text"), "sent from another account").toHaveLength(0);
       expect(late).toMatchObject({ status: 409, body: { why: "old-account" } });
-      await shows(page, "Cuộc này thuộc số Zalo trước của sàn.", "the old number is not told");
+      await shows(
+        page,
+        "Cuộc này thuộc số Zalo trước của sàn. Gọi chủ nhà, hoặc tìm lại trên Zalo.",
+        "the old number is not told",
+      );
       await expect(button(page, "Gửi")).toHaveCount(0);
       // The same person's id on another account is another conversation until they are looked up.
       w.zalo.addPerson({ user: "zalo-moi", phone: a.phone });
@@ -1385,20 +1445,24 @@ export const SCENES = {
       expect(await facts("S2 03.11")).toEqual(
         expect.arrayContaining(["Đang bán", "Chưa có giá", "Chưa xác nhận"]),
       );
-      // A list agent cannot read the owner's link to a unit of someone else; one who also leads a team can, and the inbox
-      // still shows only the units they keep.
-      for (const lead of [false, true]) {
-        await w.leads(w.D, lead);
-        await openInbox(page, a);
-        // The screen itself: the search of the top bar carries the codes of the whole company to every page (row 3f).
-        for (const seen of [
-          (await door(page, "GET", "/inbox")).text,
-          (await door(page, "GET", `/inbox/${a.contactId}`)).text,
-          await page.locator('[data-slot="fill-frame"]').innerHTML(),
-        ])
-          for (const code of ["T1 01.01", "T2 02.02"])
-            expect(seen, "unit of another keeper shown").not.toContain(code);
-        await expect(column.getByRole("listitem")).toHaveCount(2);
+      // The screen itself: the search of the top bar carries the codes of the whole company to every page (row 3f).
+      const seenBeside = async () => [
+        (await door(page, "GET", "/inbox")).text,
+        (await door(page, "GET", `/inbox/${a.contactId}`)).text,
+        await page.locator('[data-slot="fill-frame"]').innerHTML(),
+      ];
+      await openInbox(page, a);
+      for (const seen of await seenBeside())
+        for (const code of ["T1 01.01", "T2 02.02"])
+          expect(seen, "unit of another keeper shown").not.toContain(code);
+      await expect(column.getByRole("listitem")).toHaveCount(2);
+      // One who also leads a team sees every unit of this owner (row ZL-3), and still none of another owner.
+      await w.leads(w.D, true);
+      await openInbox(page, a);
+      await expect(column.getByRole("listitem")).toHaveCount(3);
+      for (const seen of await seenBeside()) {
+        expect(seen, "a team lead misses a unit").toContain("T1 01.01");
+        expect(seen, "unit of another owner shown to a team lead").not.toContain("T2 02.02");
       }
       await w.leads(w.D, false);
 
@@ -1524,11 +1588,13 @@ export const SCENES = {
         if (!hold) return route.fallback();
         held.add(new URL(route.request().url()).pathname);
       });
+      // Kept back to the end: its answer alone would bring the tab to the new person, and the press would show nothing.
+      await holdHere(page);
       await until(() => held.size === 2, "the first tab never asked", SEEN_MS);
       await page.context().clearCookies();
       await signInWithCode(second, w.D.email);
       hold = false;
-      await button(page, "Gửi").click();
+      await pressSend(page, "chữ của E");
       await expect(unitsOf(page), "sent as another person").toContainText("SA5 12.08", {
         timeout: SEEN_MS,
       });
@@ -1585,11 +1651,13 @@ export const SCENES = {
           if (!hold) return route.fallback();
           held.set(new URL(route.request().url()).pathname, () => route.fallback());
         });
+        const tell = await holdHere(page);
         await until(() => held.size === 2, "the first tab never asked", SEEN_MS);
         return () => {
           hold = false;
           // Not waited for: the first answer makes the tab load itself again, and the other then ends nowhere.
           for (const answer of held.values()) void answer().catch(() => {});
+          tell();
         };
       };
       const main = page.locator("main");
@@ -1613,8 +1681,10 @@ export const SCENES = {
 
       // Again without a word to the first tab, and D presses «Gửi» there before that tab asked anything.
       await moveTo(here);
-      await openInbox(page, a);
-      await expect(unitsOf(page)).toContainText("SA5 12.08");
+      // By itself again: opening it here would run into the page that loads itself.
+      await expect(unitsOf(page), "the tab of the company before").toContainText("SA5 12.08", {
+        timeout: SEEN_MS,
+      });
       await box(page).fill("chữ viết ở sàn trước");
       speak = await silence();
       const moved = await page
@@ -1623,7 +1693,7 @@ export const SCENES = {
           data: { companyId: next.companyId },
         });
       expect(moved.ok()).toBe(true);
-      await button(page, "Gửi").click();
+      await pressSend(page, "chữ viết ở sàn trước");
       speak();
       await isThere();
       expect(w.calls("send-text"), "sent from the company before").toHaveLength(0);
@@ -1655,6 +1725,8 @@ export const SCENES = {
       // From here the inbox answers nothing: what leaves the screen leaves by itself.
       let hold = true;
       await page.route(`**${API}/inbox**`, (route) => (hold ? undefined : route.fallback()));
+      // Never let through: the page loading itself again would cut off the opening below.
+      await holdHere(page);
       const company = page.locator('[data-slot="app-shell-top-bar"] [data-slot="company-name"]');
       await company.click();
       await page.getByRole("menuitemradio", { name }).click();

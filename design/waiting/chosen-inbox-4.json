@@ -1,0 +1,45 @@
+{
+  "id": "chosen-inbox-4",
+  "kind": "chosen",
+  "item": "chosen:inbox",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Tìm mọi chủ nhà mà máy chủ không đọc được thì vùng danh sách hiện khối lỗi có sẵn của kho kèm «Thử lại», đứng dưới những ai đã tìm thấy; trước đó màn báo đang tìm mãi",
+      "where": "src/modules/messaging/ui/inbox/conversation-list.tsx:209",
+      "basis": "Trạng thái lỗi của vùng trong design/states.md; lời giám sát 25/12: thay bằng câu lỗi đã duyệt kèm thử lại"
+    },
+    {
+      "kind": "words",
+      "what": "Các câu của lúc giao cuộc mà bảng trạng thái không có: đã giao, đã bỏ giao, không giao được, hết quyền, chưa rõ đã giao chưa, người ấy không còn nhận cuộc được, chưa đọc được danh sách người",
+      "where": "src/modules/messaging/ui/inbox/assign-copy.ts:24",
+      "basis": "design/language.md mục 5: câu lỗi nói chuyện gì xảy ra rồi làm gì tiếp"
+    },
+    {
+      "kind": "words",
+      "what": "Các câu của hộp mở khoá gửi mà bảng trạng thái không có: đang tìm số, đang ghi, đã mở khoá, cuộc vừa đổi, hết quyền, chưa đọc được số",
+      "where": "src/modules/messaging/ui/inbox/lock-copy.ts:52",
+      "basis": "design/language.md mục 5"
+    },
+    {
+      "kind": "words",
+      "what": "Với người chưa biết là ai, màn gọi là «Người này», không gọi là chủ nhà",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:27",
+      "basis": "Hợp đồng ZL-3, AC-6: chưa ai biết họ có phải chủ nhà không"
+    },
+    {
+      "kind": "words",
+      "what": "Chủ nhà đã tìm thấy mà chưa từng nhắn giữ câu của ZL-2, khác câu của bảng trạng thái ZL-3, vì câu ấy nói được bước kế",
+      "where": "src/modules/messaging/ui/inbox/copy.ts:35",
+      "basis": "Hai bảng đã duyệt nói khác nhau ở một chỗ; giám sát chọn giữ, 25/12"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát chữ mới của hàng ZL-3 ở Hộp thư trên văn bản, so với design/language.md; không chạy gói của lệnh soát thiết kế, và chưa xem trên ảnh của màn chạy thật; ảnh được xem trước vòng chấm. Kết quả: không câu nào sai; hai câu hết phiên không nói bước kế, giữ nguyên vì cả màn đã chuyển sang chỗ đăng nhập lại",
+      "where": "src/modules/messaging/ui/inbox/assign-copy.ts:29",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-26",
+  "filed": "cca9a72692839a0c"
+}

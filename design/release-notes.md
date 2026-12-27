@@ -2,6 +2,40 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-24: rule written: `structure:Conversation/unlockConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/unlockConversation` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: nút đứng ở chỗ nút gửi mở hộp gọi xác nhận
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/saveSenderAsContact`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/saveSenderAsContact` written: surface dialog, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: hộp hai ô tên và số ở cuộc của người lạ
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/assignConversation`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/assignConversation` written: surface page, mode edit
+- why: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào» — Cổng Phạm vi hàng ZL-3, bảng trạng thái của design.md: ô người phụ trách ở đầu cuộc trò chuyện
+- screens to bring over: inbox
+
+## 2026-12-25: rule written: `decision:type-tabs-are-the-type-filter`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:type-tabs-are-the-type-filter` written: the type tabs of the inventory are the filter of its type column seen another way; a tab only takes columns away, a saved view keeps its own, and a narrow line turns the tabs into one button, then gives the room to the status button
+- why: row BHH2 (the-loai-hinh-bang-hang), after the owner's picture and words of 2026-12-25
+- answered by: Manh Phan approved the scope at the scope gate of BHH2 on 2026-12-25; the wording of the row is a machine's and no person has confirmed it
+- screens to bring over: none
+- files: design/decisions.yaml, design/behaviors.md, design/screens/inventory.yaml
+
 ## 2026-12-24: rule written: `decision:one-answer-one-look`
 
 <!-- design-assembly: rule -->

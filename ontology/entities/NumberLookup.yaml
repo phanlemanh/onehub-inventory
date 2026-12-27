@@ -1,0 +1,38 @@
+name: NumberLookup
+description: >-
+  What Zalo answered about one number of a contact, asked from one Zalo account of the brokerage: which conversation it is,
+  or that nobody has it. It holds neither the number nor a name. Never shown by itself. Our own (row ZL-3, decision 0103).
+reso: none (our own)
+
+properties:
+  companyId: { type: ref, target: Company, required: true, display: none }
+  numberId: { type: ref, target: ContactNumber, required: true, display: none }
+  account:
+    type: string
+    required: true
+    display: none
+    description: A hash of the account that asked; the id of a person is good for that account only.
+  conversationId:
+    type: ref
+    target: Conversation
+    display: none
+    description: Empty when nobody has this number on Zalo.
+  firstAt: { type: datetime, required: true, display: none }
+  lastAt: { type: datetime, required: true, display: none }
+
+rules:
+  - id: one-row-per-answer
+    description: The same answer again only moves the last hour; another answer is another row.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
+  - id: goes-with-what-it-is-about
+    description: It is deleted with its conversation, and with the number of an erased contact.
+    implemented_in: db/migrations/074_giao_va_quyen_hop_thu.sql
+
+not_set:
+  # Written when a lookup ends, from what the messaging service answered.
+  system: [companyId, numberId, account, conversationId, firstAt, lastAt]
+
+code:
+  model: db/migrations/074_giao_va_quyen_hop_thu.sql
+  tests: tests/db/giao-nguon-so.db.test.ts
+wiki: wiki/entities/number-lookup.md

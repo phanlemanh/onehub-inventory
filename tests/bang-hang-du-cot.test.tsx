@@ -514,8 +514,16 @@ describe("a filter kept by its code (E3)", () => {
     const reopened = render(gridOf(FIVE, { ...renamed, addressFilters: asked }));
     expect(lost(reopened.container)).toEqual([]);
     expect(codesShown(reopened.container).toSorted()).toEqual(VILLAS);
-    expect(stripText(reopened.container)).toContain("Nhà vườn");
+    // Row BHH2: one type filtered on is said by its lit tab, not by the strip, and its column is off at that tab.
+    const lit = reopened.container.querySelector('[role="tab"][aria-selected="true"]')!;
+    expect(lit.textContent).toContain("Nhà vườn");
+    await act(async () => void fireEvent.click(lit.parentElement!.firstElementChild!));
     for (const code of VILLAS) expect(shownIn(reopened.container, code, TYPE)).toBe("Nhà vườn");
+    cleanup();
+    // Two types light no tab: the strip says them, in the new word too.
+    const two = [`${TYPE}:${VILLA}`, `${TYPE}:${TOWNHOUSE}`];
+    const both = render(gridOf(FIVE, { ...renamed, addressFilters: two }));
+    expect(stripText(both.container)).toContain("Nhà vườn");
     cleanup();
     window.history.replaceState(null, "", "/inventory");
 
