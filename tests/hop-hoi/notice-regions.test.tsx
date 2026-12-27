@@ -42,7 +42,7 @@ describe("cho-dung: how high the plain notices reach", () => {
     expect(plainReach(list(""))).toBe(0);
   });
   it("one, of two lines", () => {
-    expect(plainReach(list(one(0, 72).replace("li ", "li ")))).toBe(16 + 72);
+    expect(plainReach(list(one(0, 72)))).toBe(16 + 72);
   });
   it("two stacked: the front one, and the edge of the one behind it", () => {
     expect(plainReach(list(one(0, 50) + one(64, 90)))).toBe(16 + 50 + 14);

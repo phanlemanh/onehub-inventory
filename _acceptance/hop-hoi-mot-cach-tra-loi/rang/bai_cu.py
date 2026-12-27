@@ -65,10 +65,14 @@ def check_names() -> int:
 
 
 def run() -> int:
-    done = subprocess.run(["npm", "run", "--silent", "test"], capture_output=True, text=True,
-                          env=dict(os.environ, NO_COLOR="1", DATABASE_URL=""))
+    env = dict(os.environ, NO_COLOR="1", DATABASE_URL="")
+    # Python writes this into its own environment when the shell names no locale; the suite gets the shell's, as `npm test` does.
+    if env.get("LC_CTYPE") == "C.UTF-8":
+        del env["LC_CTYPE"]
+    done = subprocess.run(["npm", "run", "--silent", "test"], capture_output=True, text=True, env=env)
     out = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
     print(out[-3000:])
+    print("\n".join(dict.fromkeys(re.findall(r"^ FAIL .*", out, re.M))))
     total = re.search(r"^\s*Tests\s+(?:(\d+) failed \| )?(\d+) passed(?: \| (\d+) skipped)? \((\d+)\)", out, re.M)
     if done.returncode or not total or total[1]:
         return 1

@@ -308,7 +308,7 @@ async function project(name: string) {
 }
 /** An item of the «…» of the row named. */
 async function more(row: string, item: string) {
-  const at = screen.getAllByRole("button", { name: new RegExp(row.replace(/[[\]]/g, "\\$&")) });
+  const at = screen.getAllByRole("button", { name: (n) => n.includes(row) });
   await P.press(
     at.find((b) => b.getAttribute("aria-haspopup") === "menu"),
     `«…» of ${row}`,

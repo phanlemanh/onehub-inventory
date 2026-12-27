@@ -5,6 +5,9 @@
 # The faults run on a copy of the tracked files (copy_of_repo.py): nothing here edits the checkout.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
+# One locale whatever window starts this: bash 3.2 (macOS) reads a non-ASCII letter after $name as part of the name in a
+# UTF-8 one, and a script the whole unit suite runs then stops with another code.
+unset LC_ALL LC_CTYPE LANG
 T=tests/hop-hoi
 RANG=_acceptance/hop-hoi-mot-cach-tra-loi/rang
 BOXES=18 # ways into a box in tests/hop-hoi/boxes.tsx
@@ -54,6 +57,23 @@ pw() { # pw <config> <spec> <cases> <width…>
   return "$red"
 }
 db() { pw playwright.db.config.ts tests/e2e-db/hop-hoi.spec.ts "$1" 360 1440; }
+# Whole files on the lane's Postgres at their own pace, in four parts side by side: one worker would take hours.
+quarters() {
+  local out part pid red=0 pids=()
+  have "$@"
+  out="$(mktemp -d)"
+  for part in 1 2 3 4; do
+    npx playwright test -c playwright.db.config.ts --retries=0 --shard="$part/4" "$@" >"$out/$part" 2>&1 &
+    pids+=("$!")
+    until grep -qE '^Running|Error' "$out/$part" || ! kill -0 "$!" 2>/dev/null; do sleep 1; done
+  done
+  for pid in "${pids[@]}"; do wait "$pid" || red=1; done
+  cat "$out"/*
+  for part in 1 2 3 4; do
+    grep -qE '^ *[1-9][0-9]* passed' "$out/$part" || { echo "no case ran in part $part" >&2; red=1; }
+  done
+  return "$red"
+}
 case "${1:-}" in
   mo-lai) sweep; vt "$T/way-back.test.tsx" ''; vt "$T/bang-hang.test.tsx" 'record|view'; vt "$T/doi-vai.test.tsx" 'that:'; python3 -I "$RANG/pha.py" AC-1 ;;
   khong-mo-lai) vt "$T/khong-mo-lai.test.tsx" khong-mo-lai; python3 -I "$RANG/pha.py" AC-2 ;;
@@ -83,7 +103,7 @@ case "${1:-}" in
     # Every earlier browser file that answers a question of a box, at each width it runs at.
     press='pressAnswer|answerable|confirm-change|undo-handover|unlink-dialog|lock-dialog|remove-dialog'
     grep -lE "$press" tests/e2e/*.spec.ts | xargs npx playwright test --retries=0
-    grep -lE "$press" tests/e2e-db/*.spec.ts | grep -v /hop-hoi.spec.ts | xargs npx playwright test -c playwright.db.config.ts --retries=0 ;;
+    quarters $(grep -lE "$press" tests/e2e-db/*.spec.ts | grep -v /hop-hoi.spec.ts) ;;
   anh) db 'anh:'; ls .acceptance-runs/hop-hoi-mot-cach-tra-loi/anh ;;
   cu-hai) vt "$T/cu-hai.test.tsx" cu-hai; db 'cu-hai:'; python3 -I "$RANG/pha.py" AC-7 ;;
   cu-that) vt "$T/cu-hai.test.tsx" cu-that; python3 -I "$RANG/pha.py" AC-8 ;;
