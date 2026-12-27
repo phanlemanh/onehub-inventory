@@ -320,6 +320,15 @@ export const CHO: readonly Cho[] = [
     nguon: [{ tep: ROW, trich: "trạng thái là dải thẻ ngay trên bảng" }],
   },
   {
+    // Row BHH2: the type at the head of the same line, four tabs or one button. Its 44 px reach below 768 px is the spilled
+    // touch area of its target, as the status button's, measured by row BHH2's own AC-8.
+    id: "the-loai-hinh",
+    ten: "Loại hình ở đầu dòng công cụ",
+    chon: '[data-slot="type-scope"]',
+    phone44: false,
+    nguon: [{ tep: ROW, trich: "chia Bảng hàng theo thẻ loại hình" }],
+  },
+  {
     id: "thanh-buoc",
     ten: "Thanh bước",
     chon: '[data-slot="stepper"]',

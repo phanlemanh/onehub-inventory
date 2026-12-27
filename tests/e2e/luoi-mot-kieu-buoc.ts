@@ -138,7 +138,9 @@ export function readLine(page: Page): Promise<LineRead> {
       return words.trim();
     };
     const own = ["status-menu", "display-menu", "full-screen-toggle"];
-    const tools = [...bar.querySelectorAll<HTMLElement>("button, a[href]")]
+    const tools = [
+      ...bar.querySelectorAll<HTMLElement>(':is(button, a[href]):not([data-slot="type-scope"] *)'),
+    ]
       .filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0)
       .map((el) => {
         const box = el.getBoundingClientRect();

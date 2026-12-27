@@ -17,6 +17,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -27,6 +28,7 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
   type ReactNode,
+  type Ref,
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
@@ -416,6 +418,31 @@ const GRID_KEYS = new Set([
   "PageUp",
   "PageDown",
 ]);
+
+/**
+ * Row BHH2: how a control the screen puts at the left of the toolbar changes the grid in place, by the way of the chips
+ * and the column filters: the rows, the sort, the groups, the open record and what is typed in it all stay.
+ */
+export interface RegionDoor {
+  /**
+   * Sets or drops the filter of one column and sets the hidden columns, together. An open cell editor saves first, as on
+   * any press outside it; one that still asks (words not understood, a price to confirm) keeps the grid as it is, since
+   * its row could leave from under it. `onDone` runs only when the grid changed.
+   */
+  narrow: (change: {
+    field: FieldKey;
+    value: ColumnFilter | undefined;
+    hidden: readonly FieldKey[];
+    onDone?: () => void;
+  }) => void;
+  /** Sets the hidden columns alone. */
+  hide: (hidden: readonly FieldKey[]) => void;
+}
+
+/** The table's state for a set of hidden columns. */
+function hiddenState(hidden: readonly FieldKey[]): ColumnVisibilityState {
+  return Object.fromEntries(hidden.map((field) => [field, false]));
+}
 
 /** The region's working button and whether the viewer may use it; a button without permission never shows. */
 export interface RegionAction {
@@ -1100,10 +1127,15 @@ export function DataRegion({
   lead?: ReactNode;
   /**
    * Row BH-4: a filter control at the left of the toolbar's one line; without it the left stays empty and the line is the
-   * same (row BH-7). `told` names the column whose filter the control says, so its chip leaves the «Đang lọc» strip. On a
-   * phone `node` stands where `lead` would.
+   * same (row BH-7). `told` names the column whose filter the control says, so its chip leaves the «Đang lọc» strip;
+   * several controls, several columns (row BHH2). On a phone `node` stands where `lead` would. `door` changes the grid in
+   * place. The left of the line is the named container `lead`, all the room the tools at the right leave.
    */
-  toolbarFilter?: { node: ReactNode; told?: FieldKey };
+  toolbarFilter?: {
+    node: ReactNode;
+    told?: FieldKey | readonly FieldKey[];
+    door?: Ref<RegionDoor>;
+  };
   /** Each row's actions, shown as one «…» in a column pinned last; a row with nothing permitted shows none. */
   rowActions?: (row: GridRow) => RegionRowActions;
   /**
@@ -1191,7 +1223,7 @@ export function DataRegion({
       .map(([id, value]) => ({ id, value })),
   );
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() =>
-    Object.fromEntries((opening?.hidden ?? hiddenAtFirst ?? []).map((field) => [field, false])),
+    hiddenState(opening?.hidden ?? hiddenAtFirst ?? []),
   );
   const [grouped, setGrouped] = useState(opening?.grouped ?? false);
   const [expanded, setExpanded] = useState<ExpandedState>(true);
@@ -1206,6 +1238,32 @@ export function DataRegion({
     editingNow.current = cell;
     setEditing(cell);
   }, []);
+  useImperativeHandle(
+    toolbarFilter?.door,
+    (): RegionDoor => ({
+      narrow: ({ field, value, hidden, onDone }) => {
+        const change = () => {
+          const open = editingNow.current;
+          if (open !== null) {
+            // An editor that still asks holds the table; one whose row the screen has taken away is not drawn, and holds nothing.
+            if (rows.some((row) => row.id === open.rowId)) return;
+            editCell(null);
+          }
+          setColumnFilters((state) => [
+            ...state.filter((entry) => entry.id !== field),
+            ...(value === undefined || filterIsEmpty(value) ? [] : [{ id: field, value }]),
+          ]);
+          setColumnVisibility(hiddenState(hidden));
+          onDone?.();
+        };
+        // The editor saves a beat after the pointer is up (cell-editor.tsx); this press is heard before that.
+        if (editingNow.current === null) change();
+        else setTimeout(change, 0);
+      },
+      hide: (hidden) => setColumnVisibility(hiddenState(hidden)),
+    }),
+    [rows, editCell],
+  );
   // Screens build `cellEdit` anew on each of their renders (its editor closes over their state), so the rule below keeps
   // the one it was made from until what it decides changes — the action and the fields. Changing with every new object
   // made the columns new, and new columns draw every cell's content again: right after the grid opened (the screen
@@ -2353,13 +2411,17 @@ export function DataRegion({
     requestAnimationFrame(() => {
       const region = regionRef.current;
       if (!region) return;
+      const own =
+        field === undefined
+          ? region.querySelectorAll<HTMLElement>('[data-slot="column-filter"] :is(input, button)')
+          : region.querySelectorAll<HTMLElement>(
+              `th[data-col-id="${CSS.escape(field)}"] [data-slot="column-filter"] :is(input, button)`,
+            );
       const box = [
-        ...region.querySelectorAll<HTMLElement>(
-          field === undefined
-            ? '[data-slot="column-filter"] :is(input, button)'
-            : `th[data-col-id="${CSS.escape(field)}"] [data-slot="column-filter"] :is(input, button)`,
-        ),
+        ...own,
         ...region.querySelectorAll<HTMLElement>('[data-slot="phone-filter-button"]'),
+        // The column of a removed chip may be hidden (row BHH2): the first filter box then, never nothing.
+        ...region.querySelectorAll<HTMLElement>('[data-slot="column-filter"] :is(input, button)'),
         // A test DOM without layout has no checkVisibility: there every control counts as seen.
       ].find((el) => typeof el.checkVisibility !== "function" || el.checkVisibility());
       box?.focus();
@@ -2387,9 +2449,8 @@ export function DataRegion({
         }
       : undefined;
   // With no row left the no-match block offers «Xoá lọc» itself: the strip keeps its chips only, one button, not two.
-  const untold = toolbarFilter?.told
-    ? chips.filter((chip) => chip.field !== toolbarFilter.told)
-    : chips;
+  const told = new Set<string>([toolbarFilter?.told ?? []].flat());
+  const untold = chips.filter((chip) => !told.has(chip.field));
   const strip =
     untold.length > 0 || note ? (
       <FilterStrip
@@ -2682,7 +2743,13 @@ export function DataRegion({
               data-slot="region-toolbar"
               className="flex flex-wrap items-center gap-2 in-data-record-beside:flex-nowrap in-data-record-float:mr-(--record-float-clear)"
             >
-              <div className="mr-auto min-w-0">{toolbarFilter?.node}</div>
+              {toolbarFilter ? (
+                <div data-slot="toolbar-lead" className="@container/lead mr-auto min-w-0 flex-1">
+                  {toolbarFilter.node}
+                </div>
+              ) : (
+                <div className="mr-auto min-w-0" />
+              )}
               {shownHeadAction}
               <TouchTarget spill>
                 <ButtonGroup aria-label={GRID_COPY.sheet.look}>
