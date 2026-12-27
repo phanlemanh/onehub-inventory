@@ -3912,6 +3912,8 @@ insert into conversations (id, company_id, channel_id, account, zalo_user, conta
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1', 1, '00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000a3', now(), gen_random_uuid());
 insert into number_lookups (company_id, number_id, account, conversation_id)
   select company_id, id, 'x', '00000000-0000-4000-8000-0000000000e1' from contact_numbers where contact_id = '00000000-0000-4000-8000-0000000000d1';
+-- A number they gave of themselves, the owner's own: without one, whose it is has no answer for anybody, and the question below would prove nothing.
+update conversations set claimed_phone = '0900000001' where id = '00000000-0000-4000-8000-0000000000e1';
 insert into conversation_viewers (company_id, conversation_id, user_id) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000a3');
 insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'note', '00000000-0000-4000-8000-0000000000a3', '[Tên]', 'x', gen_random_uuid());
@@ -4015,6 +4017,9 @@ begin
   if dong <> 1 then raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — Trưởng nhóm sàn A thấy % dòng', dong; end if;
   if app.contact_number_side('00000000-0000-4000-8000-0000000000d1', '0900000001') is distinct from '00000000-0000-4000-8000-0000000000d1' then
     raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — sàn A không đọc được nguồn số của mình';
+  end if;
+  if app.messaging_claimed_is('00000000-0000-4000-8000-0000000000e1') is distinct from 'owner' then
+    raise exception 'HỎNG giao-cuoc-theo-san: đối chứng — sàn A không biết số tự khai ở cuộc của mình là của ai';
   end if;
   if app.messaging_assign('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000b2',
                           (select assignment from conversations), gen_random_uuid()) ->> 'why' is distinct from 'not-a-member' then

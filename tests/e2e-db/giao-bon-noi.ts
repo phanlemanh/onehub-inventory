@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { LABELS } from "../../src/generated/labels";
 import { pressAnswer } from "../e2e/dung-yen";
 import { pageReady } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -129,6 +130,11 @@ scene(
       expect(asked("ask-friend"), `${cell}: invited while writing`).toHaveLength(i);
       // It may come up under the press on «Kết bạn»: any sooner is still that press.
       await pressAnswer(at(lead).getByRole("button", { name: "Gửi lời mời", exact: true }));
+      // Told to whoever pressed, on whichever screen: the page is still theirs.
+      await expect(
+        lead.getByText(`${LABELS.Sent.pref} lời mời kết bạn tới ${of.name}.`),
+        `${cell}: sent without a word`,
+      ).toBeVisible({ timeout: SEEN_MS });
       await expect(
         at(lead)
           .getByText(/^Đã mời kết bạn/)

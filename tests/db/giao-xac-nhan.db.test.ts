@@ -506,6 +506,51 @@ describe("khong mo duoc", () => {
     });
   });
 
+  it("all they wrote is deleted after 30 days, and what the brokerage answered is not: the call asks about an hour they did write at", async () => {
+    const w = await make("het_tin");
+    const { A } = await owner(w, Q);
+    const talk = await stranger(w, "x");
+    await age(w, 10 * DAY);
+    expect(await sent(w, "TL", talk)).toBe("sent");
+    await claim(w, "TL", talk, Q);
+    await find(w, A, Q, null);
+    await age(w, 21 * DAY);
+    await poll(w);
+    expect(
+      await rows(w, "select kind from conversation_entries where conversation_id = $1", [talk]),
+      "not the case it is about",
+    ).toEqual([{ kind: "out" }]);
+    const { at } = await one<{ at: Date }>(
+      w,
+      "select started_at as at from conversations where id = $1",
+      [talk],
+    );
+    expect(
+      await as(w, "TL", (c) => readCallCard(c, talk)),
+      "asks about an hour nobody wrote at",
+    ).toMatchObject({
+      name: "[Tên] Chủ",
+      wroteAt: at.toISOString(),
+    });
+  });
+
+  it("found by a lookup and never wrote: no hour is asked about, for there is none", async () => {
+    const w = await make("chua_nhan");
+    const { A } = await owner(w, Q);
+    await find(w, A, Q, "x");
+    const { id: talk } = await conversationOf(w, "x");
+    expect(
+      await one(w, "select last_in_seq as wrote from conversations where id = $1", [talk]),
+      "not the case it is about",
+    ).toEqual({ wrote: null });
+    expect(
+      await as(w, "TL", (c) => readCallCard(c, talk)),
+      "asks about an hour nobody wrote at",
+    ).toEqual({
+      refused: "changed",
+    });
+  });
+
   it("only a team lead: nobody else sees the card or is heard, nor does a lead of another company", async () => {
     const w = await make("vai");
     // They stand at the owner, so whoever keeps the unit has the conversation too.

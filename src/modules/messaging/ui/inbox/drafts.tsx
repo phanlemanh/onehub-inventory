@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { notifyResult } from "@/components/templates/notify";
 import { onSessionChanged } from "@/modules/identity";
 
 /** The two panes of a conversation. */
@@ -278,6 +279,17 @@ export function useDrafts(): Drafts {
   const drafts = use(DraftsContext);
   if (!drafts) throw new Error("the inbox needs InboxDrafts around it");
   return drafts;
+}
+
+/**
+ * Says in the corner of the page what became of a press, to whoever pressed. The answer may come when they have signed out or
+ * the page is another company's: whoever is in front of it by then hears nothing, and no name of the company before.
+ */
+export function useTell(): typeof notifyResult {
+  const drafts = useDrafts();
+  return (said) => {
+    if (drafts.held) notifyResult(said);
+  };
 }
 
 /** Everything the person has begun to write in the inbox, for a screen that has none of its conversations any more. */

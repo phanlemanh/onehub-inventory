@@ -662,3 +662,9 @@ decisions:
     source: "row NQ-C of docs/plan/lo-trinh.json, the scope gate of 2026-12-24: the chosen answer of every «choose one» group has a soft fill and a ✓, never the look of the button that saves; one block draws it, src/components/candidate/choice-button.tsx"
     check: "test:tests/don-mot-kieu/choice.test.tsx"
     note: "approved by Manh Phan at the scope gate of don-mot-khoi-mot-kieu on 2026-12-24. tests/don-mot-kieu/choice-scan.test.ts reads every conditional button of src and wants the shared block or a reason in tests/don-mot-kieu/declared.ts"
+  - id: type-tabs-are-the-type-filter
+    layer: patterns
+    kind: closed
+    source: "row BHH2 of docs/plan/lo-trinh.json, the scope gate of 2026-12-25: the type tabs of the inventory are the filter of its type column seen another way, on the toolbar's one line; a tab only takes away columns its type has no field for, a saved view keeps the columns it was stored with, and where the line is narrow the tabs become one button, then give way to the status button (design/behaviors.md, «Lọc nhanh theo loại hình»)"
+    check: "test:tests/the-loai-hinh-bang-hang.test.tsx"
+    note: "approved by Manh Phan at the scope gate of the-loai-hinh-bang-hang on 2026-12-25; the wording of this row is a machine's and no person has confirmed it. The line itself is measured by tests/e2e/the-loai-hinh-bang-hang.spec.ts and tests/e2e-db/the-loai-hinh-bang-hang.spec.ts"

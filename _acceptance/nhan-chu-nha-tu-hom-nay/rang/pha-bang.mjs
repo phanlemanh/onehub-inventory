@@ -31,6 +31,7 @@ const RULE = `${MESSAGING}/ask.ts`;
 const ASK = `${MESSAGING}/ui/ask`;
 const INBOX = `${MESSAGING}/ui/inbox`;
 const TODAY = "src/modules/workspace/ui/today-screen.tsx";
+const DRAFTS = `${MESSAGING}/ui/inbox/drafts.tsx`;
 const WORDS = "src/modules/workspace/ask-sentences.ts";
 
 const NO_BUTTON = "no channel, or no owner with a number";
@@ -377,6 +378,42 @@ export const BREAKS = [
       ],
     ],
     check: [DRAWER, TWO_PRESSES],
+  },
+  {
+    of: "E4",
+    name: "how a press ended is told after they signed out",
+    want: "told after they signed out",
+    edits: [[TODAY, "ended(codeOf(messaged.listing), end, tell)", "ended(codeOf(messaged.listing), end)"]],
+    check: [DRAWER, "signed out: told to nobody"],
+  },
+  {
+    of: "E4",
+    name: "how a press ended is told by who is there when the answer comes, not by who pressed",
+    want: "told in another session",
+    edits: [
+      [DRAFTS, "export function useTell(", "let front: Drafts | null = null;\nexport function useTell("],
+      [DRAFTS, "if (drafts.held) notifyResult(said);", "if (front?.held) notifyResult(said);"],
+      [DRAFTS, "  useEffect(() => held.hold(), [held]);\n", "  useEffect(() => ((front = held), held.hold()), [held]);\n"],
+    ],
+    check: [DRAWER, "while a press is on its way: its answer changes nothing here"],
+  },
+  {
+    of: "E4",
+    name: "a press that did not go is told on Today alone",
+    want: "it did not go, and they are not told",
+    edits: [
+      [
+        TODAY,
+        "    if (messaged) ended(",
+        "    if (messaged && here.current) ended(",
+      ],
+      [
+        TODAY,
+        "  const told = (end: AskEnd,",
+        "  const here = useRef(true);\n  useEffect(() => () => void (here.current = false), []);\n  const told = (end: AskEnd,",
+      ],
+    ],
+    check: [DRAWER, "on another screen of theirs"],
   },
   {
     of: "E5",

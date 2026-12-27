@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
 
 import {
+  allOver,
   type Crew,
   giveOnScreen,
   hidden,
@@ -33,7 +34,7 @@ async function shutTo(w: Crew, id: string, pages: Page[], why: string): Promise<
     const said = await door(page, "POST", `/conversations/${id}/messages`, body);
     expect([403, 404, 409], `${why}: ${said.text}`).toContain(said.status);
   }
-  await w.asked(2);
+  await allOver(w);
   expect(w.calls("send-text"), why).toHaveLength(calls);
 }
 /** Saves whoever wrote with the dialog of the screen. */
