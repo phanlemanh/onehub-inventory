@@ -24,8 +24,15 @@ const FAR = ["1 tỷ", "99 tỷ"] as const;
 /** The last one is past the 600 ms of `useOwnPress`: from there only the place of the buttons keeps the price. */
 const TAP_GAPS = [100, 200, 400, 700] as const;
 const KEY_GAPS = [80, 200, 700] as const;
+const SPACE_GAPS = [80, 700] as const;
 /** A double tap, and one past the 600 ms of `useOwnPress`. */
 const FINGER_GAPS = [100, 700] as const;
+/** A double click and a double tap, where the button of the box lies under the pointer: within the 600 ms. */
+const DOUBLE_GAPS = [100, 300] as const;
+/** Priced and on offer, and as high as the window must be for the button of its box to come up over its «sold». */
+const UNDER_POINTER = { id: "4d415500-0001-4000-8000-000000000005", width: 1700, height: 642 };
+/** Heights at which the same happens on a phone. */
+const LOW = [580, 616] as const;
 /** As low as a phone is with its keyboard up. */
 const KEYBOARD_UP = 500;
 /** Time for a save to leave, or for a box to close. */
@@ -70,6 +77,31 @@ const linesOf = (text: Locator) =>
     words.selectNodeContents(e);
     return new Set([...words.getClientRects()].map((r) => Math.round(r.top))).size;
   });
+interface Seen {
+  selector: string;
+  /** The words of it, when the selector alone finds others too. */
+  text?: string;
+}
+/** Notes from now on whether `what` came up, however briefly: a press after the one that opened it may take it away again. */
+const watchFor = (page: Page, what: Seen) =>
+  page.evaluate((w) => {
+    const all = window as unknown as { __cameUp?: Record<string, boolean> };
+    const seen = (all.__cameUp ??= {});
+    const key = JSON.stringify(w);
+    seen[key] = false;
+    new MutationObserver(() => {
+      for (const e of document.querySelectorAll(w.selector))
+        if (w.text === undefined || e.textContent?.trim() === w.text) seen[key] = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  }, what);
+const cameUp = (page: Page, what: Seen) =>
+  page.evaluate(
+    (key) => (window as unknown as { __cameUp?: Record<string, boolean> }).__cameUp?.[key],
+    JSON.stringify(what),
+  );
+/** The question about leaving, over a panel or a sheet. */
+const LEAVING: Seen = { selector: '[role="alertdialog"]' };
+const STATUS_BOX: Seen = { selector: '[data-slot="status-dialog"]' };
 const middle = (b: Box) => ({ x: (b.x + b.right) / 2, y: (b.y + b.bottom) / 2 });
 const overlaps = (a: Box, b: Box) =>
   a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom;
@@ -115,6 +147,14 @@ async function onSold(page: Page, step: "Closed" | "Withdrawn" = "Closed"): Prom
   expect(await shownStatus(page), "the unit starts on offer").toBe("Active");
   await sold.focus();
 }
+/** The box is still up, and pressing again where the step was picked would press its button: else the case says nothing. */
+async function underPointer(page: Page, at: { x: number; y: number }): Promise<void> {
+  const b = await boxOf(
+    statusBox(page).getByRole("button", { name: CELL_EDIT_COPY.changeStatus, exact: true }),
+  );
+  const over = b.x < at.x && at.x < b.right && b.y < at.y && at.y < b.bottom;
+  expect(over, "nút của hộp không ở dưới con trỏ, ca này không đo gì").toBe(true);
+}
 const closePrice = (page: Page) => statusBox(page).getByLabel(label("ClosePrice"));
 const leaveSale = (page: Page) =>
   statusBox(page).getByRole("button", { name: FRAME_COPY.confirm.cancel, exact: true });
@@ -140,6 +180,22 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       await expect(statusBox(page), "Enter lần ba đã chọn một nấc").toHaveCount(0);
     });
 
+  // Space presses a button as it comes up again: the other key a hand rests on.
+  for (const gap of SPACE_GAPS)
+    test(`sold · Space, then Space again after ${gap} ms`, async ({ page }) => {
+      await onSold(page);
+      await watchFor(page, STATUS_BOX);
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(gap);
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(SETTLE);
+      expect(await cameUp(page, STATUS_BOX), "phím cách không mở hộp hỏi").toBe(true);
+      expect(await saves(page), "phím cách liền tay đã đổi trạng thái").toBe(0);
+      expect(await shownStatus(page), "phím cách liền tay đã đổi trạng thái").toBe("Active");
+      await expect(statusBox(page), "hộp hỏi chưa đóng").toHaveCount(0);
+      await expect(opener(page), "tiêu điểm không về chỗ vừa mở").toBeFocused();
+    });
+
   // The other step that opens this box: same way in, same way out.
   for (const way of ["Enter again", "Escape"] as const)
     test(`sold · the box of a withdrawal, left by ${way}`, async ({ page }) => {
@@ -152,6 +208,32 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       await expect(opener(page), "tiêu điểm không về chỗ vừa mở").toBeFocused();
       expect(await saves(page), "rời hộp mà đã đổi trạng thái").toBe(0);
       expect(await shownStatus(page), "rời hộp mà đã đổi trạng thái").toBe("Active");
+    });
+
+  for (const gap of DOUBLE_GAPS)
+    test(`sold · clicked twice on the grid, ${gap} ms apart, the button under the pointer`, async ({
+      page,
+    }) => {
+      test.skip(width() !== "1440", "a window of its own");
+      await page.setViewportSize({ width: UNDER_POINTER.width, height: UNDER_POINTER.height });
+      await page.goto("/inventory?role=ListAgent");
+      await regionHydrated(page);
+      const cell = page
+        .locator(`[data-slot="data-region-body"] tbody tr[data-row-id="${UNDER_POINTER.id}"]`)
+        .locator('td[data-col-id="Listing.standardStatus"]')
+        .first();
+      await cell.click({ position: { x: 3, y: 3 } });
+      await page.keyboard.press("F2");
+      const at = middle(await boxOf(page.locator('[data-status-option="Closed"]')));
+      await watchFor(page, STATUS_BOX);
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(gap);
+      await page.mouse.click(at.x, at.y);
+      await page.waitForTimeout(SETTLE);
+      expect(await cameUp(page, STATUS_BOX), "lần bấm đầu không mở hộp hỏi").toBe(true);
+      expect(await saves(page), "bấm hai lần đã đổi trạng thái").toBe(0);
+      await expect(closePrice(page), "hộp mở ra không có giá").not.toHaveValue("");
+      await underPointer(page, at);
     });
 
   test("sold · Enter held for a second", async ({ page }) => {
@@ -203,6 +285,8 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
     typed: Locator;
     save: Locator;
     confirm: Locator;
+    /** Its confirming button, as `watchFor` finds it. */
+    question: Seen;
     cancel: Locator;
     writes: () => Promise<number>;
   }
@@ -241,6 +325,7 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       typed: page.getByRole("textbox", { name: "Giá mới", includeHidden: true }),
       save: button(CALL_COPY.save),
       confirm: button(CALL_COPY.confirmPrice),
+      question: { selector: "button", text: CALL_COPY.confirmPrice },
       cancel: button(CALL_COPY.cancel),
       writes,
     };
@@ -301,6 +386,7 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         typed: at("price-input"),
         save: at("save"),
         confirm: at("ask-confirm"),
+        question: { selector: '[data-slot="quick-edit-ask-confirm"]' },
         cancel: at("ask-cancel"),
         writes: () => saves(page),
       };
@@ -335,14 +421,14 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         await expect(at.typed, `bấm hai lần đã mất giá: ${at.name}`).toHaveValue(FAR[0]);
       });
 
-    const starts = place === PRICE_SHEET ? (["save", "typed"] as const) : (["save"] as const);
-    for (const from of starts) {
+    for (const from of ["save", "typed"] as const) {
       const where = `from the ${from === "save" ? "button" : "price"}`;
       /** Asked about a far price by the keys: `press` is the Enter that asks. */
       const asked = async (page: Page, press: () => Promise<void>) => {
         const at = await place.open(page);
         await at.typed.fill(FAR[0]);
         await at[from].focus();
+        await watchFor(page, LEAVING);
         await press();
         return at;
       };
@@ -352,12 +438,22 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         await keptTyped(page, at, FAR[0], `phím Enter đã mất giá: ${at.name}`);
       };
 
+      const stillAsked = async (page: Page, at: Asking) => {
+        const answered = `phím Enter vừa hỏi đã trả lời luôn: ${at.name}`;
+        expect(await cameUp(page, LEAVING), answered).toBe(false);
+        await expect(at.confirm, answered).toBeVisible();
+      };
+
       test(`${place.title} · Enter ${where} opens the question on the way out`, async ({
         page,
       }) => {
         only(place);
         const at = await asked(page, () => page.keyboard.press("Enter"));
+        // The focus may pass over «Thôi» on its way out: looked at once all is still.
+        await page.waitForTimeout(SETTLE);
+        await stillAsked(page, at);
         await expect(at.cancel, `tiêu điểm không ở «Thôi»: ${at.name}`).toBeFocused();
+        expect(await at.writes(), `phím Enter vừa hỏi đã ghi giá: ${at.name}`).toBe(0);
       });
       // Nothing is waited for in between: where the focus is by then is what the case is about.
       for (const gap of KEY_GAPS)
@@ -368,14 +464,41 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
             await page.waitForTimeout(gap);
             await page.keyboard.press("Enter");
           });
+          // Past the 600 ms the second Enter is a press of its own. The price sheet has no such pause: «Thôi» hears it at once.
+          if (place !== PRICE_SHEET && gap < 600) {
+            await page.waitForTimeout(SETTLE);
+            await stillAsked(page, at);
+          }
           await wroteNothing(page, at, "Enter hai lần đã ghi giá");
         });
       test(`${place.title} · Enter ${where}, held`, async ({ page }) => {
         only(place);
         const at = await asked(page, () => holdEnter(page));
+        if (place !== PRICE_SHEET) {
+          await page.waitForTimeout(SETTLE);
+          await stillAsked(page, at);
+        }
         await wroteNothing(page, at, "giữ phím Enter đã ghi giá");
       });
     }
+
+    for (const gap of SPACE_GAPS)
+      test(`${place.title} · Space on the button, then again after ${gap} ms`, async ({ page }) => {
+        only(place);
+        const at = await place.open(page);
+        await at.typed.fill(FAR[0]);
+        await at.save.focus();
+        await watchFor(page, at.question);
+        await page.keyboard.press("Space");
+        await page.waitForTimeout(gap);
+        await page.keyboard.press("Space");
+        await page.waitForTimeout(SETTLE);
+        expect(await cameUp(page, at.question), `phím cách không mở câu hỏi: ${at.name}`).toBe(
+          true,
+        );
+        expect(await at.writes(), `phím cách hai lần đã ghi giá: ${at.name}`).toBe(0);
+        await keptTyped(page, at, FAR[0], `phím cách đã mất giá: ${at.name}`);
+      });
 
     test(`${place.title} · the question stands clear of the button just pressed`, async ({
       page,
@@ -426,11 +549,15 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       await page.setViewportSize({ ...full, height: KEYBOARD_UP });
       await at.typed.fill(FAR[0]);
       const { x, y } = middle(await boxOf(at.save));
+      await watchFor(page, at.question);
       await page.mouse.click(x, y);
       await page.setViewportSize(full);
       await page.waitForTimeout(200);
       await page.mouse.click(x, y);
       await page.waitForTimeout(SETTLE);
+      expect(await cameUp(page, at.question), `lần chạm đầu không mở câu hỏi: ${at.name}`).toBe(
+        true,
+      );
       expect(await at.writes(), `chạm rơi ra ngoài đã ghi giá: ${at.name}`).toBe(0);
       // The panel has moved down: the tap may have landed on another result, which hides the price and keeps it.
       const lower = page
@@ -483,6 +610,23 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
         expect(await at.writes(), `xác nhận một lần mà ghi hai lần: ${at.name}`).toBe(1);
       });
 
+    test(`${place.title} · control: confirmed by the keys`, async ({ page }) => {
+      only(place);
+      const at = await place.open(page);
+      await at.typed.fill(FAR[0]);
+      await at.save.click();
+      await expect(at.cancel).toBeFocused();
+      await readFirst(page);
+      await page.keyboard.press("Tab");
+      await expect(at.confirm, `Tab không tới nút xác nhận: ${at.name}`).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect
+        .poll(at.writes, { message: `bộ đếm không thấy lần ghi thật: ${at.name}` })
+        .toBe(1);
+      await page.waitForTimeout(SETTLE);
+      expect(await at.writes(), `xác nhận một lần mà ghi hai lần: ${at.name}`).toBe(1);
+    });
+
     if (place !== PRICE_SHEET)
       test(`${place.title} · a save that fails leaves nothing under the finger`, async ({
         page,
@@ -514,11 +658,27 @@ test.describe("cham-hai-lan-khong-doi-gia", () => {
       await page.touchscreen.tap(x, y);
       await page.waitForTimeout(SETTLE);
     };
+    for (const height of LOW)
+      for (const gap of DOUBLE_GAPS)
+        test(`sold · low screen of ${height}, two taps ${gap} ms apart`, async ({ page }) => {
+          test.skip(!isPhone(), "a phone's finger");
+          await page.setViewportSize({ width: Number(width()), height });
+          await onSold(page);
+          const step = page.locator('[data-status-option="Closed"]');
+          const at = middle(await boxOf(step));
+          await watchFor(page, STATUS_BOX);
+          await tapTwice(page, step, gap);
+          expect(await cameUp(page, STATUS_BOX), "lần chạm đầu không mở hộp hỏi").toBe(true);
+          expect(await saves(page), "chạm hai lần ở màn thấp đã đổi trạng thái").toBe(0);
+          await underPointer(page, at);
+        });
     for (const gap of FINGER_GAPS) {
       test(`sold · tapped twice, ${gap} ms apart`, async ({ page }) => {
         test.skip(!isPhone(), "a phone's finger");
         await onSold(page);
+        await watchFor(page, STATUS_BOX);
         await tapTwice(page, page.locator('[data-status-option="Closed"]'), gap);
+        expect(await cameUp(page, STATUS_BOX), "lần chạm đầu không mở hộp hỏi").toBe(true);
         expect(await saves(page), "chạm hai lần đã đổi trạng thái").toBe(0);
         expect(await shownStatus(page), "chạm hai lần đã đổi trạng thái").toBe("Active");
       });

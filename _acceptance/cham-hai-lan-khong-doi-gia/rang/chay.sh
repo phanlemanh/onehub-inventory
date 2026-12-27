@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Commands of the record cham-hai-lan-khong-doi-gia, one per eval, run from anywhere.
-# Usage: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh <E1|E2|E3|E4|anh>
+# Usage: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh <E1|E2|E3|E4|E7|anh>
 #   E1 the two places that ask about a price · E2 the box that closes a sale · E3 the unit cases: each runs HEAD, then its breaks
 #   E4 signed tests of other rows, as they are · anh the pictures of E5
+#   E7 the button that answered while its write is on the way, on Postgres (DB_LANE, DB_PORT), with its breaks
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 SLUG=cham-hai-lan-khong-doi-gia
@@ -28,6 +29,16 @@ case "$name" in
     [ -z "$changed" ] || { echo "a signed test was changed by this row: $changed" >&2; exit 1; }
     npx vitest run "${unit[@]}" --coverage.enabled=false
     npx playwright test "${page[@]}" --workers="${CHL_WORKERS:-2}" --retries=0 --reporter=list
+    ;;
+  E7)
+    unset DATABASE_URL
+    export DB_LANE="${DB_LANE:-cchl}" DB_PORT="${DB_PORT:-5694}"
+    # A Postgres that already answers is the caller's and stays; one started here goes when the run ends.
+    if ! nc -z 127.0.0.1 "$DB_PORT" 2>/dev/null; then
+      make db-up
+      trap 'make db-down' EXIT
+    fi
+    node "_acceptance/$SLUG/rang/pha-thu.mjs" E7
     ;;
   anh) CHL_ANH="$PWD/_acceptance/$SLUG/evidence/sau" npx playwright test "tests/e2e/$SLUG.spec.ts" --project=360 --project=1440 \
     --workers=1 --retries=0 --reporter=list -g "pictures" ;;

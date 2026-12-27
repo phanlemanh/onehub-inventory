@@ -160,6 +160,8 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [closeDate, setCloseDate] = useState(startDate);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
+  /** The save on its way answered the question: the foot stays as it was until the write is back. */
+  const [answered, setAnswered] = useState(false);
   /** The price that stood when this call was sent: while it saves, its own price is the one that stands. */
   const [sentOver, setSentOver] = useState<number | undefined>(undefined);
   /** The server said this role may not save: nothing typed here can be kept. */
@@ -283,6 +285,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
           : null;
     if (!change) return;
     setBusy(true);
+    setAnswered(confirmed);
     setSentOver(standing);
     setRefused(false);
     setProblem(null);
@@ -444,7 +447,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
               setProblem(null);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !press.key(e)) void save();
+              if (e.key !== "Enter") return;
+              // The question takes the focus while the key is still down: let through, this Enter would press «Thôi» there.
+              e.preventDefault();
+              if (!press.key(e)) void save();
             }}
           />
           <PriceRead text={priceText} previous={busy ? sentOver : standing} />
@@ -518,7 +524,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
   // The question has a foot of its own, so none of its buttons is one that was just pressed, renamed. Its guard holds the
   // way out too: the focus goes there, and the Enter that asked may be pressed again or still be held.
   const foot =
-    problem?.kind === "ask" ? (
+    problem?.kind === "ask" || (busy && answered) ? (
       <div {...press.guard} className={ASK_PLACE}>
         <Button type="button" variant="outline" autoFocus onClick={close}>
           {C.cancel}

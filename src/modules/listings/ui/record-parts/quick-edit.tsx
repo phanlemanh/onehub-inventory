@@ -426,7 +426,8 @@ function PriceSheet({
   const [typed, setTyped] = useState<string | null>(null);
   const stored = price === null ? "" : exactNumber(price);
   const text = typed ?? stored;
-  const [asking, setAsking] = useState<number | null>(null);
+  // What was asked, in full: once it is sent the listing holds the new price, and the question stays until the write is back.
+  const [asking, setAsking] = useState<{ from: number; to: number } | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -438,7 +439,6 @@ function PriceSheet({
   const send = async (value: number) => {
     if (inFlight.current) return;
     inFlight.current = true;
-    setAsking(null);
     setBusy(true);
     // A refusal is about the save it answered: the next one is judged afresh.
     setRefused(false);
@@ -449,6 +449,7 @@ function PriceSheet({
     } finally {
       inFlight.current = false;
       setBusy(false);
+      setAsking(null);
     }
   };
   const locked = priceLocked(status);
@@ -469,7 +470,8 @@ function PriceSheet({
     setTried(true);
     if (!read.ok) return;
     if (priceUnchanged(price, read.value)) return onDone();
-    if (priceAsksAgain(price, read.value)) return setAsking(read.value);
+    if (price !== null && priceAsksAgain(price, read.value))
+      return setAsking({ from: price, to: read.value });
     void send(read.value);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -527,24 +529,29 @@ function PriceSheet({
           </p>
         ) : null}
       </div>
-      {asking !== null && price !== null ? (
+      {asking !== null ? (
         <div data-slot="quick-edit-ask" role="alert" className="flex flex-col gap-1 px-4 text-sm">
           <span className="font-medium">
-            {COPY.ask(Math.round(priceSwing(price, asking) * 100))}
+            {COPY.ask(Math.round(priceSwing(asking.from, asking.to) * 100))}
           </span>
-          <span className="text-muted-foreground">{COPY.askFromTo(price, asking)}</span>
+          <span className="text-muted-foreground">{COPY.askFromTo(asking.from, asking.to)}</span>
           {/* At the start of the row: the save just pressed stood at its end, and a second tap there finds nothing. */}
           <span className="flex justify-start gap-2 pt-2 [&>button]:min-h-11">
             <Button
               variant="outline"
               data-slot="quick-edit-ask-cancel"
               autoFocus
-              onClick={() => setAsking(null)}
+              onClick={() => (busy ? onLeave() : setAsking(null))}
             >
               {COPY.cancel}
             </Button>
-            <Button data-slot="quick-edit-ask-confirm" onClick={() => void send(asking)}>
-              {COPY.changePrice}
+            <Button
+              data-slot="quick-edit-ask-confirm"
+              disabled={busy}
+              aria-busy={busy || undefined}
+              onClick={() => void send(asking.to)}
+            >
+              {busy ? RECORD_COPY.saving : COPY.changePrice}
             </Button>
           </span>
         </div>

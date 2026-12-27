@@ -686,6 +686,8 @@ function NeedsDialog({
   const [closeDate, setCloseDate] = useState(() => companyToday());
   const [reason, setReason] = useState<ListingWithdrawnReason | null>(null);
   const [tried, setTried] = useState(false);
+  /** Something here was typed or picked: whoever did that has seen the box. */
+  const [edited, setEdited] = useState(false);
   const closePrice = readPrice(closePriceText);
   const needs = statusNeeds(to, {
     closePrice: closePrice.ok ? closePrice.value : undefined,
@@ -737,6 +739,8 @@ function NeedsDialog({
       }
       // The Enter that picked the step may be pressed again, or still be held: it finds the way out, never the save.
       focusCancel
+      // A sale opens filled in, and on a low screen its button comes up under the finger that picked the step.
+      irreversible={edited || needs.length > 0 ? undefined : `${row.id}:${to}`}
       slot="status-dialog"
     >
       {asks.has("closePrice") ? (
@@ -747,7 +751,10 @@ function NeedsDialog({
               value={closePriceText}
               readOnly={busy}
               aria-invalid={(tried && !closePrice.ok) || undefined}
-              onChange={(e) => setClosePriceText(e.target.value)}
+              onChange={(e) => {
+                setEdited(true);
+                setClosePriceText(e.target.value);
+              }}
             />
             <span className="text-xs text-muted-foreground">
               {closePrice.ok
@@ -763,7 +770,10 @@ function NeedsDialog({
               type="date"
               value={closeDate}
               readOnly={busy}
-              onChange={(e) => setCloseDate(e.target.value)}
+              onChange={(e) => {
+                setEdited(true);
+                setCloseDate(e.target.value);
+              }}
             />
           </label>
         </div>
@@ -785,7 +795,9 @@ function NeedsDialog({
                 aria-checked={reason === r}
                 aria-disabled={busy || undefined}
                 onClick={() => {
-                  if (!busy) setReason(r);
+                  if (busy) return;
+                  setEdited(true);
+                  setReason(r);
                 }}
               >
                 {COPY.reason(labels, r, tx)}
