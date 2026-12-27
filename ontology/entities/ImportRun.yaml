@@ -199,6 +199,12 @@ rules:
       8 distinct values, each cut to 60 characters, and a column whose name is about a person sends no value. A column
       name goes out through the name rule (a person, a phone, an account or a mail in it is masked); one plain header
       word after an honorific stays as typed in a column name, never in a cell («Ghi chú / Note», Hỏi-3 of row NT-K2).
+      A cell of 7 digits or more (O in a number read as 0, I and l as 1, the 2 of m2 aside) goes out only in one of six
+      shapes: (D1) a date of the years 1900 to 2099; (D2) two years in a row; (D3) one amount with its currency; (D4)
+      numbers of fewer than 7 digits, each with its unit; (D5) a unit code of one or two letters, not the ĐT, DT,
+      DĐ or LH of a phone, and groups of at most two digits, the last of at most four; (D6) a round price ending in 000 without a unit, when every long number of
+      the column that has none of the shapes above is one too and the column holds at least three different ones. A run
+      of 7 digits or more in a column name is masked unless it is D1 or D2.
       No call is made unless the header row is sure.
     implemented_in: src/modules/imports/send-rule.ts
     functions:
