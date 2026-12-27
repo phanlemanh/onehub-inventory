@@ -174,4 +174,4 @@ Round 1: mọi eval máy và ba lệnh suite đạt; REJECT vì một lỗi tron
 
 Round 2: E1 đến E7 và ba lệnh suite đạt trên b4e30465c; không còn lỗi trong hợp đồng. Mốc verified_at lấy theo run_id của E2 và E4; các lệnh còn lại không mang giờ riêng.
 
-Phần máy của vòng 2: Studio, 20:30 tới 22:02 ngày 27/12, tải một phút khoảng 5 tới 11. Chạy cạnh E2 (21:38 tới 21:50) có một lệnh `git merge` dưới một phút lúc 21:38:58 và một lượt vitest một luồng khoảng 21:47 tới 21:49; E2 xanh. Buổi thử Zalo của chủ kho bắt đầu sau khi E7 xong (22:01). Không phép nào chạy lại.
+Phần máy của vòng 2: Studio, 20:30 tới 22:02 ngày 27/12, tải một phút khoảng 5 tới 11. Chạy cạnh E2 (21:38 tới 21:50) có một lệnh `git merge` dưới một phút lúc 21:38:58 và một lượt vitest một luồng khoảng 21:47 tới 21:49; E2 xanh. Buổi thử Zalo của chủ kho mở lần đầu từ 22:00:12 tới 22:01:27, cạnh phút cuối của E7 (xong 22:01:05); E7 xanh. Lần sau, từ 22:07:58, đã ngoài vòng. Không phép nào chạy lại.
