@@ -256,7 +256,7 @@ declare
 begin
   begin
     delete from listings l where l.import_run_id = v_run and l.version = 1
-      and not exists (select from owner_calls o where o.listing_id = l.id);
+       and not exists (select from owner_calls o where o.listing_id = l.id);
     return;
   exception when foreign_key_violation then
     get stacked diagnostics v_key = constraint_name, v_table = table_name, v_schema = schema_name;

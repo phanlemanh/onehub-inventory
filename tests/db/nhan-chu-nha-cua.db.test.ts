@@ -531,6 +531,20 @@ describe("an import is undone after an owner was asked", () => {
       ).toHaveLength(1);
   });
 
+  it("a unit whose owner was only called stays with its call, beside one that was asked about", async () => {
+    const w = await make("hoan_tac_da_goi");
+    const { owner } = await scene(w);
+    const { run, units } = await imported(w, owner, 4);
+    await ask(w, units[0]!, owner);
+    await call(w, "LA", units[3]!, "NoAnswer");
+    const end = await undo(w, "TL", run);
+    expect(
+      await rows(w, "select 1 from owner_calls where listing_id = $1", [units[3]!]),
+      "a call is lost with its unit",
+    ).toHaveLength(1);
+    expect((end as { kept: string[] }).kept.toSorted()).toEqual([units[0], units[3]].toSorted());
+  });
+
   it("whoever undoes may no longer read what was asked", async () => {
     const w = await make("hoan_tac_khong_doc");
     const { owner } = await scene(w);

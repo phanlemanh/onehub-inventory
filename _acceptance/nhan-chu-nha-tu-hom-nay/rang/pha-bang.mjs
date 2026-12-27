@@ -742,6 +742,13 @@ export const BREAKS = [
   },
   {
     of: "E7",
+    name: "one by one, the undo takes a unit whose owner was called",
+    want: "a call is lost with its unit",
+    edits: [["src/modules/listings/create.ts", "l.version = 1\n        and not exists (select from owner_calls o where o.listing_id = l.id);", "l.version = 1;"]],
+    check: [DOORS, "a unit whose owner was only called"],
+  },
+  {
+    of: "E7",
     name: "pressing again after a lost answer is another message",
     want: "second send for one press",
     edits: [[`${INBOX}/drafts.tsx`, "const before = presses.get(text);", "const before = presses.get(text) && undefined;"]],
