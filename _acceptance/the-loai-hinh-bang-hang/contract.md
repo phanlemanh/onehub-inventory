@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-25
 design_doc: _acceptance/the-loai-hinh-bang-hang/design.md
@@ -220,8 +220,17 @@ Hỏi-1 thì cộng cỡ 50 giờ nữa; giám sát tính là không kịp 31/12
   Đo lại 25/12 với hai nút lưu thật: dòng còn gãy làm hai, có hay không có phần loại hình cũng vậy. E2 và E3d chỉ miễn đúng chỗ đứng này;
   nơi khác gãy hay đè nhau là đỏ.
 - Trên máy tính, bấm đúp một thẻ loại hình có thể chọn nhầm loại bên cạnh; bấm lại là đúng. Chủ kho 27/12: sửa sau 31/12.
-- Bài `tests/e2e/ket-ban.spec.ts:1102` (hàng ZL-4) đỏ một lần, khổ 414, trong `make e2e` ngày 27/12 ở M6-01 lúc tải máy 33; 2.973 ca khác đạt. Lỗi của
-  bài, không phải của sản phẩm: khoá 600 ms đếm từ khung hình đầu, bài giữ đồng hồ của trang trước khi máy bận vẽ xong khung ấy, nên cú bấm thứ nhất
-  bị coi là quá sớm. Chạy riêng đạt 10 trên 10. Làm khung muộn 300 ms thì đỏ đúng câu ấy 3 trên 3; cùng độ muộn mà đợi khung đầu thì đạt 3 trên 3.
-  Hàng này không chạm tệp ấy; giám sát xếp việc sửa bài vào sau 31/12.
+- Bài `tests/e2e/ket-ban.spec.ts:1102` (hàng ZL-4) đỏ một lần, khổ 414, trong lượt `make e2e` thử ngày 27/12 ở M6-01 lúc tải máy 33; 2.973 ca khác
+  đạt. Trong vòng chấm một, ca ấy và cả `make e2e` đều đạt. Lỗi của bài, không phải của sản phẩm: bước giữ đồng hồ đặt đồng hồ của trang về 5 giây dù
+  trang đã sống lâu hơn (vết lần đỏ: khoảng 8,7 giây), nên cú bấm bị coi là quá sớm. Đo hai chiều trên đúng ca ấy: trang tải nhanh đạt 3 trên 3; trang
+  tải chậm 6 giây đỏ đúng câu 3 trên 3; cũng chậm thế mà cộng tuổi trang vào đồng hồ thì đạt 3 trên 3. Hàng này không chạm tệp ấy; dãy Z sửa ở hàng
+  của mình. Số đo: `evidence/ket-ban-1102.txt`.
 - Bài E3b ẩn nút «N» của Next trước khi bấm «Lưu» ở hồ sơ căn. Nút ấy chỉ có ở bản phát triển, đứng góc phải dưới và đè lên «Lưu» khi hồ sơ mở nổi ở 1440; người dùng không bao giờ gặp. Các bài `thue-phi`, `dong-hop-xoa` và `lich-su-muc-thue-phi` cũng làm vậy.
+- Ngoài-1 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Hôm nay người dùng chưa thấy khác biệt rõ, nhưng nút loại hình và nút trạng thái nằm cạnh nhau được làm riêng. Sau này sửa một bên mà quên bên kia thì hai nút có thể đếm hoặc ghi số không giống nhau. — `src/modules/listings/ui/type-scope.ts`
+- Ngoài-2 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng vẫn thấy đúng chữ «Tất cả». Chỉ là khi muốn đổi cách gọi thì phải sửa thêm một chỗ, dễ bị sót. — `src/modules/listings/ui/type-scope.ts`
+- Ngoài-3 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Người dùng không thấy khác biệt nào. Phần mã của Bảng hàng dài quá mức quy ước nên lần sửa sau khó đọc và dễ sót hơn. — `src/modules/listings/ui/inventory-grid.tsx`
+- Ngoài-4 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu sau này nút bỏ lọc ở bảng không còn dòng khớp bị mất, bài kiểm tự động vẫn báo đạt. Khi đó người dùng có thể kẹt ở bảng trống mà không thấy lối thoát rõ ràng. — `tests/e2e-db/the-loai-hinh-bang-hang.spec.ts`
+- Ngoài-5 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu cột bên trái vô tình hiện thêm số đếm, bài kiểm tự động có thể không phát hiện. Người dùng sẽ thấy con số thừa mà không ai được báo trước. — `tests/e2e/the-loai-hinh-bang-hang.spec.ts`
+- Ngoài-6 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu tên trên bốn thẻ loại hình bị cắt cụt ở một khổ màn nào đó, bài kiểm tự động không nhận ra. Người dùng có thể không đọc trọn được mình đang lọc loại nào. — `tests/e2e/the-loai-hinh-bang-hang-buoc.ts`
+- Ngoài-7 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu lúc mở trang các cột chớp sai, hoặc khung sửa ô bị trôi, chưa chắc bài kiểm tự động bắt được. Người dùng có thể gặp mà không ai được báo trước. — `tests/e2e/the-loai-hinh-bang-hang.spec.ts`
+- Ngoài-8 (máy định tuyến 2026-12-27, đề xuất S4 known-limits): Nếu sau này bấm thẻ loại hình lại bật lên một câu hỏi làm ngắt việc đang gõ, bài kiểm tự động có thể không nhận ra. — `tests/e2e/the-loai-hinh-bang-hang.spec.ts`
