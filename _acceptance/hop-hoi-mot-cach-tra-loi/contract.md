@@ -53,7 +53,8 @@ Viết theo lời khuyên ở Hỏi-1 tới Hỏi-4. «13 hộp» kê ở mục 
 - AC-10: Given hộp chuyển sang «Đã bán», «Đã cho thuê» hay «Rút» đang lưu, When rời rồi lần lưu không thành, Then như AC-1 với giá chốt,
   ngày và lý do. Làm sau khi hàng «chạm hai lần không đổi giá» vào nhánh chính.
 - AC-11: Given máy chạy bài chậm 6 lần, When chạy ba ca bấm hai lần ở `tests/e2e/mot-khoi-mot-kieu.spec.ts`, Then chúng xanh khi sản phẩm đúng và đỏ ở
-  đủ năm bản phá; không đổi 600 ms, 24 px hay điều nào bài đang canh.
+  đủ năm bản phá; Given khung vẽ trễ tới 300 ms, When chạy `tests/don-mot-kieu/call-press.test.tsx` và `tests/mot-khoi-mot-kieu/renumbered.test.tsx`,
+  Then xanh khi sản phẩm đúng và vẫn đỏ khi khoá 0,6 giây mất hay không mở. Không đổi 600 ms, 24 px hay điều nào các bài đang canh.
 
 ## Câu chờ chủ kho
 

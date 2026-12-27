@@ -42,6 +42,26 @@ Bốn ô trống chờ lượt máy; câu trình cổng về hộp xác nhận t
    `saveWithBanner` hôm nay gỡ dải của bất kỳ ai khi một lần lưu xong; sửa để chỉ gỡ dải của chính nó.
 7. **Bài bấm hai lần** của NQ-C: ghép `nqc-sua-hai-lan-bam.patch` ở thư mục ghi chú của đợt (đã thử: ghép sạch trên `7d4b0776e`), rồi chạy năm bản phá.
 
+8. **Hai bài đơn vị chờ quá sát.** `call-press.test.tsx` có sáu chỗ (dòng 111, 244, 331, 387, 397, 406) và `renumbered.test.tsx` có hai (86, 370) chờ đúng
+   `OWN_PRESS_MS + 50`. Khoá đếm từ lúc hộp vẽ ra, bài đếm từ lúc của nó, nên khung vẽ trễ quá khoảng 50 ms là đỏ sai. Số đo của phiên giám sát, ở đây chưa đo lại.
+   Bản vá do NQ-C soạn, đặt cạnh bản vá ở mục 7. Hai bài nằm trong `make check` của mọi PR, nên phần này có thể tách ra một PR chỉ sửa bài và gộp trước.
+
+## Giờ ước
+
+Từ lúc duyệt phạm vi tới lúc trình ký, không tính giờ chờ chủ kho và chờ lượt máy:
+
+| Đoạn | Giờ |
+| --- | --- |
+| Kế hoạch, trình Cổng Kế hoạch | 0,5 |
+| Viết mã và bài, gồm chạy bài trước mỗi commit | 3–4 |
+| Một vòng chấm | 4 |
+| Sửa và vòng chấm thứ hai, nếu có | 4–5 |
+| **Đạt ngay vòng một** | **khoảng 8** |
+| **Hai vòng, nên dùng số này để xếp lịch** | **khoảng 13** |
+
+Căn cứ của giờ chấm: vòng một của `doi-vai-khong-de-len-nhau` mất 3 giờ 40 phút, của `don-mot-khoi-mot-kieu` 5 giờ 50 phút. Cả đoạn duyệt tới thẻ ký của hàng
+đổi vai (7 tiêu chí, hai vòng) là gần 16 giờ, gồm cả giờ chờ. AC-10 chờ hàng «chạm hai lần không đổi giá», không tính ở đây. Hỏi-4 chọn «làm cùng» thì thêm khoảng 4 giờ.
+
 ## Lệnh quét
 
 ```bash

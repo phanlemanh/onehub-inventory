@@ -105,6 +105,14 @@ evals:
     expected: "exit 0; ba ca bấm hai lần xanh khi trang chậm 6 lần, gồm mức 590; ca đối chứng 610 thì luật không được chặn: «Lưu» bị bấm đúng một lần. Năm bản phá trên bản chép, mỗi bản đỏ đúng ca đã nêu: bỏ luật; 600 thành 500; 600 thành 700; bỏ giới hạn 24 px; coi mọi cú hai là vừa lộ ra"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
+  - id: E18
+    criterion: AC-11
+    executor: test
+    cmd: bash _acceptance/hop-hoi-mot-cach-tra-loi/rang/chay.sh cho-qua-sat
+    paths: ["tests/don-mot-kieu/call-press.test.tsx", "tests/mot-khoi-mot-kieu/renumbered.test.tsx", "src/components/candidate/own-press.ts"]
+    expected: "exit 0; hai tệp xanh ở ba mức khung vẽ trễ 0, 100 và 300 ms, in số ca từng mức và số ca bằng bản trước khi sửa. Không còn chỗ nào trong hai tệp chờ OWN_PRESS_MS + 50 tính từ lúc bài tự đếm: phép quét in 0. Chiều đỏ trên bản chép: bỏ khoá → ca bấm sớm đỏ; khoá không bao giờ mở → ca bấm sau 0,6 giây đỏ; bản bài cũ ở mức trễ 100 → đỏ, để biết mức trễ có tác dụng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
   - id: E13
     criterion: AC-8
     executor: test
