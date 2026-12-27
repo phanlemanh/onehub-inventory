@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "hop-thu-giao-va-quyen",
-  "ghi_luc": "2026-12-27T09:42:28Z",
-  "vong_cham": 4,
+  "ghi_luc": "2026-12-27T10:52:05Z",
+  "vong_cham": 5,
   "luot": [
     {
       "vong": 1,
@@ -27,6 +27,11 @@
       "tang": [
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 5,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -65,7 +70,7 @@
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 51.22,
+    "gio_may": 52.38,
     "gio_cho": 19.86,
     "phan_tram_tuan": null
   }
