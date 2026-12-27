@@ -22,16 +22,24 @@ owner: phanlemanh@gmail.com
 Giá lệch quá 20% thì máy hỏi lại trước khi lưu; chủ kho đã duyệt lời ấy ở `sua-nhanh-tren-dien-thoai` AC-2 và ở hồ sơ ghi cuộc
 gọi. Hôm nay lời ấy vỡ khi người dùng bấm «Lưu» hai lần: câu hỏi hiện ra với nút xác nhận nằm đúng dưới ngón tay.
 
-Đo trên `main` `1c612e7fe`, ngày 2026-12-26, dữ liệu mẫu, trình duyệt thật, chuột giả lập:
+Đo lại ngày 2026-12-27 trên `8f4bb30b2` (`main` có NQ-B và `go-chu-khong-chon-nham`, thêm NQ-C), dữ liệu mẫu, trình duyệt thật, chuột giả lập:
 
-| Chỗ | Cách bấm | Giá bị ghi mà chưa ai đọc câu hỏi |
+| Chỗ | Cách bấm | Ghi mà chưa ai đọc câu hỏi |
 | --- | --- | --- |
-| Bảng «Đổi giá», 360 và 414 | chạm hai lần, cách 0,1 · 0,2 · 0,4 giây | 6/6 |
-| Bảng «Kết quả cuộc gọi», 360, 414, 1024, 1440 | bấm hai lần, cách 0,2 giây | 6/6 |
-| Bảng «Kết quả cuộc gọi», 360, 414, 1024, 1440 | Enter hai lần ở «Lưu» | 6/6 |
-| Chọn «Đã bán» ở ô trạng thái của lưới (1024, 1440) hay ở điện thoại (360, 414) | Enter hai lần, cách 0,2 giây | **4/4: căn thành «Đã bán», không hoàn tác được** |
-| Chọn «Đã bán», bấm hai lần · chọn «Ngừng hẳn», Enter hay bấm hai lần | | 0/12 |
-| «Đổi giá», Enter hai lần · ô giá của lưới · chế độ gọi | bấm hay phím hai lần | 0/16 |
+| Bảng «Đổi giá», 360 và 414 | chạm hai lần, cách 0,08 · 0,2 · 0,4 giây | 6/6 |
+| Bảng «Đổi giá», 360 và 414 | chạm hai lần, cách 0,7 · 1 giây | 4/4 |
+| Bảng «Kết quả cuộc gọi», mọi khổ | bấm hai lần cách 0,2 giây, hay Enter hai lần liền | 0/12, nhờ lớp chặn 0,6 giây của NQ-C |
+| Bảng «Kết quả cuộc gọi», mọi khổ | bấm hai lần, cách 0,7 · 1 giây | 12/12 |
+| Bảng «Kết quả cuộc gọi», mọi khổ | Enter lần hai sau 0,7 · 1 giây | 12/12 |
+| Chọn «Đã bán», bốn khổ | Enter hai lần, cách 0,08 · 0,2 giây, hay giữ phím | **12/12: căn thành «Đã bán», không hoàn tác được** |
+| Chọn «Đã bán», bốn khổ | Enter lần hai sau 0,7 · 1 giây | 8/8 |
+| Chọn «Đã bán», bốn khổ | bấm chuột hai lần, cách 0,08 · 0,2 · 0,7 · 1 giây | 0/16 |
+| «Ngừng hẳn» · «Đổi giá» bằng Enter · ô giá của lưới · chế độ gọi | bấm hay phím hai lần | 0 |
+
+So với lần đo 2026-12-26 trên `1c612e7fe`: NQ-C đã chặn lần bấm thứ hai trong 0,6 giây ở bảng gọi; quá mốc ấy thì vẫn ghi. Không tiêu chí nào đổi nghĩa.
+
+Hộp của «Đã bán», «Đã cho thuê» và «Ngừng hẳn» đóng lại mà tiêu điểm không về ô hay khối vừa mở, ở cả bốn khổ: danh sách nấc đã đóng trước khi hộp mở. Lỗi có
+từ trước hàng này, cùng một hộp; AC-7 đòi tiêu điểm về đúng chỗ nên sửa ở đây, cho cả ba.
 
 Ở bảng «Đổi giá», sau khi ghi còn «Hoàn tác». Ở bảng «Kết quả cuộc gọi» thì không: bảng đóng, chỉ còn một dòng báo.
 
@@ -92,6 +100,8 @@ Kê tay: chỗ hỏi lại giá × cách bấm × khổ.
   sửa thì mở căn và đổi lại giá.
 - Cái giá của AC-7 cho người dùng phím: ở hộp «Đổi sang Đã bán» con trỏ không còn đứng sẵn trong ô giá chốt; muốn sửa giá thì bấm Shift+Tab để lùi về ô, hay
   chạm vào ô.
+- «Đã cho thuê» đi cùng đoạn mã với «Đã bán» nhưng chỉ đo bằng bài đơn vị: dữ liệu mẫu không có căn cho thuê nào.
+- Mã viết trên đầu nhánh của NQ-C, trước khi hàng ấy vào `main`; thứ tự gộp giữ nguyên, hàng này vào sau NQ-C.
 - Dựa vào NQ-B: câu «Bỏ thay đổi?» khi chạm ra ngoài bảng «Đổi giá» là của hàng ấy. NQ-B chưa vào `main` thì vế cuối của AC-4 chưa đứng được.
 - Ràng buộc từ bài đã ký, không được sửa bài: `tests/ap-0312/nut-gui.test.tsx` tìm hai nút của bảng gọi bằng `C.busy : C.confirmPrice` và
   `C.busy : C.save}` trong `call-result.tsx`, mỗi nút chỉ khoá khi đang gửi; `ngan-goi-hoi-truoc-khi-bo` AC-6 cũng hứa điều ấy.

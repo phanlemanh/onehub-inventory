@@ -1,0 +1,1 @@
+Rows that ask before a write: the press that opens the question never answers it. The box that closes a sale, a lease or a withdrawal opens on its way out and gives the focus back to the cell or the status it was opened from; the two questions about a far price stand clear of the save just pressed (record cham-hai-lan-khong-doi-gia)

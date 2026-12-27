@@ -113,6 +113,12 @@ export interface CallResultPanelProps {
  */
 export const SAVE_PLACE = "min-w-36";
 
+/**
+ * The two answers to a question about the price: one above the other at the start of the row, clear of the width of
+ * SAVE_PLACE at its end, so a second tap on the save that asked finds nothing. The way out is the lower one.
+ */
+const ASK_PLACE = "flex flex-1 flex-col-reverse items-start gap-2 [&>button]:min-h-11";
+
 /** The outcome a row-14 choice stands for on its own; the deal choice stands for its three paths. */
 const choiceOutcome = (c: CallChoice): OwnerCallOutcome | null =>
   c === "deal" ? null : outcomeOf(c, null);
@@ -509,24 +515,30 @@ export function CallResultPanel(props: CallResultPanelProps) {
     </div>
   );
 
-  const foot = (
-    <>
-      <Button type="button" variant="outline" onClick={close}>
-        {C.cancel}
-      </Button>
-      <div {...press.guard} className={`${SAVE_PLACE} [&>button]:min-h-11`}>
-        {problem?.kind === "ask" ? (
-          <Button className="w-full" type="button" disabled={busy} onClick={() => void save(true)}>
-            {busy ? C.busy : C.confirmPrice}
-          </Button>
-        ) : (
+  // The question has a foot of its own, so none of its buttons is one that was just pressed, renamed. Its guard holds the
+  // way out too: the focus goes there, and the Enter that asked may be pressed again or still be held.
+  const foot =
+    problem?.kind === "ask" ? (
+      <div {...press.guard} className={ASK_PLACE}>
+        <Button type="button" variant="outline" autoFocus onClick={close}>
+          {C.cancel}
+        </Button>
+        <Button type="button" disabled={busy} onClick={() => void save(true)}>
+          {busy ? C.busy : C.confirmPrice}
+        </Button>
+      </div>
+    ) : (
+      <>
+        <Button type="button" variant="outline" onClick={close}>
+          {C.cancel}
+        </Button>
+        <div {...press.guard} className={`${SAVE_PLACE} [&>button]:min-h-11`}>
           <Button className="w-full" type="button" disabled={busy} onClick={() => void save()}>
             {busy ? C.busy : C.save}
           </Button>
-        )}
-      </div>
-    </>
-  );
+        </div>
+      </>
+    );
 
   const title = C.title(unitName);
   return (

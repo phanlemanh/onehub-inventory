@@ -349,6 +349,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
           labels={labels}
           // A move answered late closes the dialog it was sent from, not one opened since.
           onClose={() => setAsk((now) => (now === ask ? null : now))}
+          backTo={() => statusTap.current}
           onSave={async (_row, edit) => {
             if (edit.field !== "Listing.standardStatus") return "refused";
             // The sheet already said why a move did not go through; the dialog only needs to know it stays open.
@@ -532,7 +533,8 @@ function PriceSheet({
             {COPY.ask(Math.round(priceSwing(price, asking) * 100))}
           </span>
           <span className="text-muted-foreground">{COPY.askFromTo(price, asking)}</span>
-          <span className="flex justify-end gap-2 pt-2 [&>button]:min-h-11">
+          {/* At the start of the row: the save just pressed stood at its end, and a second tap there finds nothing. */}
+          <span className="flex justify-start gap-2 pt-2 [&>button]:min-h-11">
             <Button
               variant="outline"
               data-slot="quick-edit-ask-cancel"

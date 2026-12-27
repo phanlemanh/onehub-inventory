@@ -4,7 +4,7 @@
 // chose (Hỏi-4): the input sits in the cell, and one line right under the cell reads the price back, says what was
 // not understood, or asks again on a big change. A move to Closed or Withdrawn asks what it needs in a dialog.
 // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { ChoiceButton } from "@/components/candidate/choice-button";
 import { useChoiceKeys, useSaveOnAway } from "@/components/candidate/cell-editor";
@@ -624,19 +624,34 @@ const NEED_LABEL: Readonly<Record<StatusNeed, "ClosePrice" | "CloseDate" | "With
   withdrawnReason: "WithdrawnReason",
 };
 
+/** What holds the keys on the grid; its selected cell is still the one the list was opened from. */
+const gridKeys = () =>
+  document.querySelector<HTMLElement>(`[data-slot="data-region-scroll-content"] [tabindex="0"]`);
+
 /** Closed asks the close price (prefilled with the list price) and date (today); Withdrawn asks a reason. */
 export function StatusNeedsDialog({
   ask,
   labels,
   onClose,
+  backTo = gridKeys,
   onSave,
 }: {
   ask: StatusAsk | null;
   labels: CellEditLabels;
   onClose: () => void;
+  /** Where the focus goes once the dialog is closed, when that is not the grid. */
+  backTo?: () => HTMLElement | null;
   /** Resolves with the write's outcome; the dialog stays open and busy until then (rule (e), row VP10-3). */
   onSave: (row: GridRow, edit: ListingEdit) => Promise<WriteOutcome>;
 }) {
+  // The list the step was picked from is gone before the dialog opens, so the dialog finds nothing to give the focus back
+  // to by itself, and the keys would be lost.
+  const open = ask !== null;
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (!open && wasOpen.current) requestAnimationFrame(() => backTo()?.focus());
+    wasOpen.current = open;
+  }, [open, backTo]);
   // Keyed, so every ask starts from the prefilled values.
   return ask ? (
     <NeedsDialog
@@ -720,6 +735,8 @@ function NeedsDialog({
           ? COPY.missing(needs.map((n) => word(labels, NEED_LABEL[n], tx).toLocaleLowerCase("vi")))
           : undefined
       }
+      // The Enter that picked the step may be pressed again, or still be held: it finds the way out, never the save.
+      focusCancel
       slot="status-dialog"
     >
       {asks.has("closePrice") ? (
