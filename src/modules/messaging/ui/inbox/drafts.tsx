@@ -12,12 +12,16 @@ import {
   type ReactNode,
 } from "react";
 
+import { notifyResult } from "@/components/templates/notify";
 import { onSessionChanged } from "@/modules/identity";
 
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
-/** What a person may be writing to an owner: the greeting of an invitation stands beside the panes (row ZL-4). */
-type Place = Pane | "greeting";
+/**
+ * What a person may be writing: the greeting of an invitation stands beside the panes (row ZL-4), and so do the name and the
+ * number of somebody they keep as a contact (row ZL-3).
+ */
+export type Place = Pane | "greeting" | "sender-name" | "sender-phone";
 type Change = string | ((now: string) => string);
 
 const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
@@ -143,6 +147,17 @@ export function useDrafts(): Drafts {
   const drafts = use(DraftsContext);
   if (!drafts) throw new Error("the inbox needs InboxDrafts around it");
   return drafts;
+}
+
+/**
+ * Says in the corner of the page what became of a press, to whoever pressed. The answer may come when they have signed out or
+ * the page is another company's: whoever is in front of it by then hears nothing, and no name of the company before.
+ */
+export function useTell(): typeof notifyResult {
+  const drafts = useDrafts();
+  return (said) => {
+    if (drafts.held) notifyResult(said);
+  };
 }
 
 /** Everything the person has begun to write in the inbox, for a screen that has none of its conversations any more. */

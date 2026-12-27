@@ -86,4 +86,7 @@ defines the concept; anything else is marked as our own. Every display label and
 | `Conversation` | Mọi tin một người trên Zalo và số Zalo của sàn nhắn cho nhau từ ngày nối, cùng ghi chú nội bộ của sàn; là của sàn, Đầu chủ thấy khi đang giữ một căn của chủ nhà ấy; riêng của ta. | `MessagingChannel` (kết nối Zalo của sàn, không giữ tin); `OwnerCall` (cuộc gọi điện đã ghi) | Cuộc trò chuyện |
 | `ConversationEntry` | Một dòng của cuộc trò chuyện: tin tới, tin đi có tên người bấm gửi, hoặc ghi chú nội bộ không bao giờ ra ngoài sàn; đã ghi thì không sửa; riêng của ta. | Tin rao (`Listing`) | Tin trò chuyện |
 | `MessagingTask` | Một việc nhờ dịch vụ Zalo làm với đúng một người nhận: gửi một tin, tra một số, hay đọc hồ sơ một người vừa nhắn; làm nhiều nhất một lần; không hiện trên màn; riêng của ta. | Việc của Hôm nay (căn cần gọi) | Việc nhắn tin |
+| `ContactNumber` | Một số điện thoại trong sổ của một liên hệ: nó được ghi cho liên hệ nào, ghi lúc nào, đã bỏ lúc nào. Để biết một số có chắc là của chủ nhà không. | Contact, giữ danh sách số đang dùng | Số của liên hệ |
+| `NumberLookup` | Kết quả của việc tìm một số trên Zalo bằng một tài khoản của sàn: ra cuộc trò chuyện nào, hay không ra ai, lần đầu và lần cuối. | MessagingTask, là lần nhờ dịch vụ đi tìm | Lần tìm theo số |
+| `ConversationViewer` | Một người của sàn đang mở một cuộc trò chuyện, và lần cuối thấy họ ở đó. Chỉ để người khác biết mà không trả lời chồng nhau. | người phụ trách cuộc trò chuyện | Người đang mở |
 <!-- Add your terms above. Keep definitions to one sentence. -->

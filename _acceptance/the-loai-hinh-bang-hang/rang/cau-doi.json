@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "de_lam_gi": "Mọi dòng của bài cũ mà hàng này được đổi, ghi trước khi viết mã. `cu` là nguyên văn trên main hôm nay; `moi` là dòng thay, đã qua Prettier của kho. `rang/ky-vong-cu.mjs` so git với tệp này: dòng cũ nào mất đi hay dòng nào thêm vào mà không có ở đây là đỏ.",
+  "them_sau_cong": "Phải đổi thêm dòng nào sau Cổng Phạm vi thì ghi vào `doi` kèm `\"them_sau_cong\": true` và `ly_do`; thẻ Cổng Bằng chứng nêu từng dòng ấy.",
+  "doi": [
+    {
+      "tep": "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
+      "dong": 83,
+      "cu": [
+        "    const buttons = [...bar.querySelectorAll<HTMLElement>(\"button\")]"
+      ],
+      "moi": [
+        "    const buttons = [...bar.querySelectorAll<HTMLElement>('button:not([data-slot=\"type-scope\"] *)')]"
+      ],
+      "doi_gi": "gom nút của dòng công cụ, trừ nút nằm trong phần loại hình",
+      "vi_sao": "bài gom mọi nút của dòng công cụ rồi đòi nút trạng thái đứng đầu, không có nút lạ, không nút nào còn chữ khi hồ sơ mở; nút của phần loại hình có luật riêng, đo ở E2 và E3d"
+    },
+    {
+      "tep": "tests/e2e/luoi-mot-kieu-buoc.ts",
+      "dong": 136,
+      "cu": [
+        "    const tools = [...bar.querySelectorAll<HTMLElement>(\"button, a[href]\")]"
+      ],
+      "moi": [
+        "    const tools = [",
+        "      ...bar.querySelectorAll<HTMLElement>(':is(button, a[href]):not([data-slot=\"type-scope\"] *)'),",
+        "    ]"
+      ],
+      "doi_gi": "gom nút và liên kết của dòng công cụ, trừ nút nằm trong phần loại hình",
+      "vi_sao": "bài gom mọi nút của dòng công cụ rồi đòi nút trạng thái đứng đầu, không có nút lạ, không nút nào còn chữ khi hồ sơ mở; nút của phần loại hình có luật riêng, đo ở E2 và E3d"
+    },
+    {
+      "tep": "tests/e2e/khung-luoi-nut.spec.ts",
+      "dong": 460,
+      "cu": [
+        "    const buttons = [...bar.querySelectorAll<HTMLElement>(\"button\")].filter(",
+        "      (b) => b.offsetParent !== null,",
+        "    );"
+      ],
+      "moi": [
+        "    const buttons = [",
+        "      ...bar.querySelectorAll<HTMLElement>('button:not([data-slot=\"type-scope\"] *)'),",
+        "    ].filter((b) => b.offsetParent !== null);"
+      ],
+      "doi_gi": "gom nút của dòng công cụ, trừ nút nằm trong phần loại hình",
+      "vi_sao": "bài gom mọi nút của dòng công cụ rồi đòi nút trạng thái đứng đầu, không có nút lạ, không nút nào còn chữ khi hồ sơ mở; nút của phần loại hình có luật riêng, đo ở E2 và E3d"
+    },
+    {
+      "tep": "tests/e2e/khung-luoi-nut.spec.ts",
+      "dong": 494,
+      "cu": [
+        "  const buttons = page.locator('[data-slot=\"region-toolbar\"] button:visible');"
+      ],
+      "moi": [
+        "  const buttons = page.locator(",
+        "    '[data-slot=\"region-toolbar\"] button:visible:not([data-slot=\"type-scope\"] *)',",
+        "  );"
+      ],
+      "doi_gi": "gom nút của dòng công cụ, trừ nút nằm trong phần loại hình",
+      "vi_sao": "bài gom mọi nút của dòng công cụ rồi đòi nút trạng thái đứng đầu, không có nút lạ, không nút nào còn chữ khi hồ sơ mở; nút của phần loại hình có luật riêng, đo ở E2 và E3d"
+    },
+    {
+      "tep": "tests/e2e/khung-luoi-3.spec.ts",
+      "dong": 389,
+      "cu": [
+        "    const buttons = [...bar.querySelectorAll<HTMLButtonElement>(\"button\")]"
+      ],
+      "moi": [
+        "    const buttons = [",
+        "      ...bar.querySelectorAll<HTMLButtonElement>('button:not([data-slot=\"type-scope\"] *)'),",
+        "    ]"
+      ],
+      "doi_gi": "gom nút của dòng công cụ, trừ nút nằm trong phần loại hình",
+      "vi_sao": "bài gom mọi nút của dòng công cụ rồi đòi nút trạng thái đứng đầu, không có nút lạ, không nút nào còn chữ khi hồ sơ mở; nút của phần loại hình có luật riêng, đo ở E2 và E3d"
+    },
+    {
+      "tep": "tests/e2e/can-cu-tra-gia.spec.ts",
+      "dong": 85,
+      "cu": [
+        "    const tabs = page.getByRole(\"tab\");"
+      ],
+      "moi": [
+        "    const tabs = page.locator('[data-slot=\"record-panel\"]').getByRole(\"tab\");"
+      ],
+      "doi_gi": "đếm thẻ trong hồ sơ, thay vì trên cả trang",
+      "vi_sao": "bài đếm bốn thẻ của hồ sơ cuộc gọi; Bảng hàng bên dưới nay cũng có bốn thẻ loại hình"
+    },
+    {
+      "tep": "tests/e2e/ghi-cuoc-goi.spec.ts",
+      "dong": 105,
+      "cu": [
+        "    const tabs = page.getByRole(\"tab\");"
+      ],
+      "moi": [
+        "    const tabs = page.locator('[data-slot=\"record-panel\"]').getByRole(\"tab\");"
+      ],
+      "doi_gi": "đếm thẻ trong hồ sơ, thay vì trên cả trang",
+      "vi_sao": "bài đếm bốn thẻ của hồ sơ cuộc gọi; Bảng hàng bên dưới nay cũng có bốn thẻ loại hình"
+    },
+    {
+      "tep": "tests/bang-hang-du-cot.test.tsx",
+      "dong": 517,
+      "cu": [
+        "    expect(stripText(reopened.container)).toContain(\"Nhà vườn\");"
+      ],
+      "moi": [
+        "    // Row BHH2: one type filtered on is said by its lit tab, not by the strip, and its column is off at that tab.",
+        "    const lit = reopened.container.querySelector('[role=\"tab\"][aria-selected=\"true\"]')!;",
+        "    expect(lit.textContent).toContain(\"Nhà vườn\");",
+        "    await act(async () => void fireEvent.click(lit.parentElement!.firstElementChild!));",
+        "    // Two types light no tab: the strip says them, in the new word too.",
+        "    const two = [`${TYPE}:${VILLA}`, `${TYPE}:${TOWNHOUSE}`];",
+        "    const both = render(gridOf(FIVE, { ...renamed, addressFilters: two }));",
+        "    expect(stripText(both.container)).toContain(\"Nhà vườn\");",
+        "    cleanup();"
+      ],
+      "doi_gi": "đọc chữ mới của loại hình ở thẻ đang sáng thay cho dải «Đang lọc», rồi bấm «Tất cả» để cột Loại hình hiện lại; câu đòi mọi ô của căn biệt thự giữ nguyên; thêm một câu với hai loại, để dải lọc vẫn bị đòi nói chữ mới",
+      "vi_sao": "lọc đúng một loại thì thẻ nói thay dải, và thẻ Biệt thự ẩn cột Loại hình (AC-2, AC-4)",
+      "them_sau_cong": true,
+      "ly_do": "Bài của hàng 3i đã ký, máy sót ở bước thiết kế nên không có trong danh sách trình ở Cổng Phạm vi; `make check` ngày 25/12 mới lộ. Giám sát cho đổi lúc 20:20 cùng ngày. Phá thử: thẻ còn ghi «Biệt thự» sau khi sàn đổi tên thì ca đỏ; dải lọc còn ghi chữ cũ khi lọc hai loại thì ca cũng đỏ."
+    }
+  ],
+  "chi_them": [
+    {
+      "tep": "tests/e2e/nut-cho-ban-do.ts",
+      "sau_dong": 321,
+      "them_gi": "một mục cho phần loại hình ở đầu dòng công cụ, trích câu giao của hàng BHH2 «chia Bảng hàng theo thẻ loại hình»",
+      "vi_sao": "bài này giữ danh sách nút và chỗ của chúng; nút mới không có tên ở đây là đỏ"
+    },
+    {
+      "tep": "tests/may-giu-nut-ban-do.test.ts",
+      "sau_dong": 115,
+      "them_gi": "một dòng của bảng `MA_TRAN`, cùng câu trích ấy",
+      "vi_sao": "bài này đòi mỗi câu của lộ trình về nút có một mục ở tệp trên"
+    },
+    {
+      "tep": "tests/don-mot-kieu/declared.ts",
+      "sau_dong": 107,
+      "them_gi": "một mục nói nút gọn «Loại hình» của `type-tabs.tsx` là gì, cùng dáng mục của `state-menu.tsx`",
+      "vi_sao": "thêm sau Cổng Phạm vi, khi ghép lên NQ-C: bài quét của hàng ấy đòi khối chung hoặc một lý do; khối chung viết cứng tên nút `status-menu`"
+    }
+  ]
+}

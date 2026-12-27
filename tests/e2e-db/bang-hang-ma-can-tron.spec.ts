@@ -404,11 +404,17 @@ async function checkEveryRow(
   const countText =
     (await region(page).locator('[data-slot="region-footer-count"]').textContent()) ?? "";
   const total = Number(/^\s*([\d.]+) dòng/.exec(countText)?.[1]?.replace(/\./g, "") ?? Number.NaN);
-  // The element that scrolls the rows: the region body, or the first element inside it that has rows to scroll.
+  // The element that scrolls the rows: the first one that may scroll and has something to scroll. Taller content alone
+  // does not tell: the type tabs stand 3 px out of the toolbar's line, which never scrolls.
   const scroll = (to: "top" | "next") =>
     body(page).evaluate((root, step) => {
       const all = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
-      const el = all.find((x) => x.scrollHeight > x.clientHeight + 1) ?? root;
+      const el =
+        all.find(
+          (x) =>
+            x.scrollHeight > x.clientHeight + 1 &&
+            /auto|scroll/.test(getComputedStyle(x).overflowY),
+        ) ?? root;
       if (step === "top") {
         el.scrollTo(0, 0);
         return false;

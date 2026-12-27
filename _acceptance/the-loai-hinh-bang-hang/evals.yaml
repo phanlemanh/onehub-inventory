@@ -1,0 +1,165 @@
+schema_version: 1
+feature_slug: the-loai-hinh-bang-hang
+# No separate `make e2e` eval (owner, 2026-12-22) and none for `make check`: both run in every round as suites (config
+# `feature_loop.suite_keys`), and an eval of theirs would declare src/** and tests/**, so every other row's merge would stale it.
+# The test files, rang/ky-vong-cu.mjs and rang/goc.txt are written after the scope gate, before the code they judge; until then
+# rang/chay.sh exits 4 with the missing file's name. Every case also runs its own broken copy, whose message is the one quoted under «Chiều đỏ».
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E1
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/inventory-rows.ts", "src/modules/listings/ui/use-geo-place.ts", "src/modules/catalog/low-rise.ts", "ontology/labels.yaml", "src/components/candidate/grid-view.ts", "src/modules/listings/unit-attributes.ts", "tests/the-loai-hinh-bang-hang.test.ts", "tests/the-loai-hinh-bang-hang.test.tsx", "tests/the-loai-hinh-bang-hang-trang.test.tsx", "tests/support/bang-hang-du-cot.tsx", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; bảng viết trước (thẻ → tập mã căn) cho A, N, B, D, C và năm tên thấp tầng: Căn hộ ra A; Nhà phố ra N, liền kề, shophouse; Biệt thự ra B, song lập, tứ lập, đơn lập; Tất cả ra đủ, có D và C; D và C không ra ở ba thẻ kia. Số trên từng thẻ bằng số dòng khi bấm thẻ ấy, dưới tám tổ hợp nơi × trạng thái × một ô lọc chữ hay số. Thẻ 0 căn vẫn có mặt và bấm được. Đổi chữ «Biệt thự» trong bảng chữ thì thẻ và ô cột cùng đổi. Chiều đỏ: xếp shophouse vào Biệt thự → 'tab sets: the villa tab holds a shophouse'; bỏ C khỏi Tất cả → 'tab sets: the all tab misses the unit without a type'; cho D vào Nhà phố → 'tab sets: the townhouse tab holds a land plot'; đếm trước các ô lọc khác → 'tab count differs from its rows: <thẻ>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E1b
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E1
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/modules/listings/ui/missing-view.tsx", "src/app/(app)/inventory/page.tsx", "tests/support/inventory-page.tsx", "src/modules/listings/ui/use-geo-place.ts", "src/modules/listings/ui/status-strip.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/filter-strip.tsx", "src/components/candidate/column-filter-cell.tsx", "src/components/candidate/phone-list.tsx", "src/components/candidate/grid-view.ts", "src/modules/listings/ui/filter-address.ts", "src/modules/listings/ui/use-filter-address.ts", "src/modules/listings/unit-attributes.ts", "tests/the-loai-hinh-bang-hang.test.ts", "tests/the-loai-hinh-bang-hang.test.tsx", "tests/the-loai-hinh-bang-hang-trang.test.tsx", "tests/support/bang-hang-du-cot.tsx", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; ma trận viết trước 6 trạng thái lọc (không, ba loại, chỉ Đất, hai loại) × 8 cửa (thẻ, ô lọc cột, bỏ chip, «Xoá tất cả», «Tất cả hàng», địa chỉ, góc nhìn, ngăn Lọc điện thoại); ô không thể có thì ghi lý do; cửa «Tất cả hàng» thử cả khi chưa chọn nơi và khi đã chọn nơi; mỗi ô so ba thứ: thẻ sáng, giá trị ô lọc cột, chip ở dải; in số ô. Bấm thẻ khi đang có nơi, trạng thái, lọc giá, sắp giá, nhóm theo Toà và hồ sơ mở: sáu thứ ấy còn nguyên. Trên cả trang thật: chọn trạng thái, bấm Căn hộ, tắt Tầng, gõ dở trong hồ sơ rồi trang đọc lại: chữ đang gõ, thẻ, bộ cột và địa chỉ còn nguyên, bảng là đúng phần tử cũ; đi sang địa chỉ khác thì thẻ và cột theo địa chỉ ấy. Chiều đỏ: thẻ giữ trạng thái riêng → 'one filter state: the chip left but the townhouse tab is still lit'; bấm thẻ dựng lại từ đầu → 'a tab press reset <thứ bị mất>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E1c
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E1
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/inventory-rows.ts", "src/modules/listings/field-set.ts", "src/generated/display.ts", "tests/the-loai-hinh-bang-hang.test.ts", "tests/the-loai-hinh-bang-hang.test.tsx", "tests/the-loai-hinh-bang-hang-trang.test.tsx", "tests/support/bang-hang-du-cot.tsx", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; tiêu đề đầy đủ của bốn thẻ bằng bốn danh sách viết trước theo Hỏi-1, cùng thứ tự; cột riêng của sàn có ở cả bốn. Thêm Tầng vào bộ trường thấp tầng ngay trong bài thì Tầng hiện ở Nhà phố, tức mã đọc bộ trường. Chiều đỏ: viết riêng một danh sách cột → 'the tab columns are not read from the field sets'; thẻ thêm cột → 'a tab shows a column the all tab does not: <cột>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E1d
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E1
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/modules/listings/ui/missing-view.tsx", "src/app/(app)/inventory/page.tsx", "tests/support/inventory-page.tsx", "src/modules/listings/ui/use-geo-place.ts", "src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/column-filter-cell.tsx", "tests/the-loai-hinh-bang-hang.test.ts", "tests/the-loai-hinh-bang-hang.test.tsx", "tests/the-loai-hinh-bang-hang-trang.test.tsx", "tests/support/bang-hang-du-cot.tsx", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; ở Nhà phố tắt Pháp lý và bật lại Tầng; sang Căn hộ: Pháp lý tắt, Tầng hiện như thường; sang Biệt thự: Pháp lý tắt, Tầng vẫn ẩn; về Nhà phố: đúng hai thay đổi; dựng lại trang: về ban đầu. Làm lại hai thay đổi ấy rồi bấm «Tất cả hàng»: thẻ về Tất cả, Pháp lý hiện lại; bấm Nhà phố: Tầng lại ẩn. Danh sách lọc của cột Loại hình đang mở: tích Nhà phố thì thẻ sáng mà cột chưa đổi, tích thêm Biệt thự vẫn được; bấm lại thẻ đang sáng thì bộ cột mới áp. Bỏ chip hay «Xoá tất cả»: cột thẻ ẩn hiện lại, Pháp lý vẫn tắt. Chiều đỏ: trộn hai tập → 'the all tab lost the floor column'; áp bộ cột khi đang tích → 'a column left while its filter list was open'; quên đưa hai tập về ban đầu → 'the listing entry of the second column kept a column choice: <cột>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E1e
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E1
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/modules/listings/ui/missing-view.tsx", "src/app/(app)/inventory/page.tsx", "tests/support/inventory-page.tsx", "src/modules/listings/saved-view.ts", "src/components/candidate/data-region.tsx", "tests/the-loai-hinh-bang-hang.test.ts", "tests/the-loai-hinh-bang-hang.test.tsx", "tests/the-loai-hinh-bang-hang-trang.test.tsx", "tests/support/bang-hang-du-cot.tsx", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; góc nhìn viết bằng bộ ghi có trước hàng này, đang lọc Nhà phố và không ẩn cột nào: thẻ Nhà phố sáng, cột Tầng vẫn hiện, không báo «đã đổi». Góc nhìn lưu ở thẻ Nhà phố: mở ra đúng thẻ, Loại hình và Tầng ẩn, không báo «đã đổi»; bấm Căn hộ thì báo, bấm về Nhà phố thì hết. Góc nhìn bị xoá lúc đang mở: thẻ và bộ cột đứng yên, cột người dùng tắt vẫn tắt, bấm Tất cả thì cột thẻ ẩn hiện lại. Chiều đỏ: áp bộ cột của thẻ lên góc nhìn → 'an old view opens without its floor column'; so với bộ cột của thẻ thay vì của góc nhìn → 'a view reads as changed before anyone changed it'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E2
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "src/modules/listings/ui/views-button.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/record-panel.tsx", "src/components/candidate/display-menu.tsx", "tests/e2e/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; 11 chỗ đứng: 1024 và 1440 × cột trái mở, gập × hồ sơ đóng, nổi, ghim, trừ 1024 cột trái mở vì khổ ấy không ghim được (bài kiểm đúng điều này). Mỗi chỗ ba mức lọc: không lọc; một loại với trạng thái dài nhất; hai loại với hai trạng thái, nên cả hai nút mang chữ dài nhất. 33 ca, số căn bốn chữ số do bài đặt vào trang thật. Mỗi ca: đúng một dòng; loại hình rồi tới trạng thái; không nút nào đè nhau hay ra ngoài; dạng đúng theo bốn mức, tính từ chỗ trống bài đọc trên trang, không ghim theo khổ; nút trạng thái rộng đúng bằng khi trang không có phần loại hình; không chữ nào bị cắt thêm, trừ «Nhiều loại hình» khi chỗ trống dưới 276 px; tên từng loại đang lọc đọc được trọn ở thẻ, ở nút hay ở chip của dải. Thêm 8 ca ở 1440 không hồ sơ, bốn thẻ × cột trái mở, gập: Căn tới Về tay nằm trong khung nhìn đầu, in số px còn dư; cột thứ hai không có số. In đủ 41 ca. Chiều đỏ: bày bốn thẻ khi không đủ chỗ → 'toolbar overlaps: <nút>'; đặt sau nút trạng thái → 'the type control is at 1, wanted first'; bỏ mức nhường chỗ → 'the status button is narrower than today: <px>'; nhường chỗ mà không trả chip về dải → 'the type is filtered but nothing on the page says so: <loại>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2b
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E2b
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/use-geo-place.ts", "src/modules/listings/ui/status-menu.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/phone-list.tsx", "src/components/candidate/touch-target.tsx", "tests/e2e/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; 360 và 414: nút «Loại hình» đứng trước nút trạng thái trên cùng hàng, vùng chạm từ 44 px; danh sách có «Mọi loại hình» rồi từng loại kèm số căn, có Đất; chọn một loại thì nút mang tên loại và ngăn Lọc nói đúng loại ấy; số thẻ căn thấy trọn ở màn đầu bằng khi trang không có nút (đo cả hai trong một lần chạy). 1440 chỉ dùng phím: Tab tới thẻ, mũi tên đi, Enter và phím cách chọn đủ bốn thẻ, tiêu điểm ở lại thẻ vừa chọn. Cây trợ năng: nhóm tên «Loại hình», thẻ đang chọn, số căn. axe sáng và tối ở 360 và 1440: không có lỗi nào mà cùng trang ấy, khi gỡ phần loại hình ra, chưa có. Chiều đỏ: tiêu điểm rời thẻ vừa chọn → 'focus left the type tabs'; vùng chạm 28 px → 'the type button is 28 px high, under 44'; nút xuống hàng riêng → 'whole cards at 360: <n>, was <n>'; gỡ tên nhóm → 'new axe problem: <luật>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2c
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E2c
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/modules/listings/ui/use-geo-place.ts", "src/components/candidate/data-region.tsx", "src/app/(app)/inventory/page.tsx", "src/modules/listings/ui/filter-address.ts", "src/modules/listings/ui/use-filter-address.ts", "tests/e2e/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; 1440: bấm Nhà phố và chọn một phân khu, tải lại, và mở địa chỉ ấy ở một cửa sổ mới: thẻ sáng, tiêu đề cột và tập căn đã đúng trong HTML máy chủ trả về, trước khi máy khách chạy. Địa chỉ mang `Townhouse`, không mang chữ nào của bảng chữ, không có từ truy vấn ngoài danh sách QUERY_WORD. Mã lạ: Tất cả sáng, đủ dòng, dải nói «không áp được». Chiều đỏ: đặt bộ cột sau khi máy khách chạy → 'the first paint still shows the floor column'; ghi chữ hiển thị vào địa chỉ → 'the address carries a displayed word: <chữ>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2d
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E2d
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/use-geo-place.ts", "src/modules/listings/ui/listing-record-edit.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/listings/ui/use-listing-cell-edit.tsx", "src/components/candidate/cell-editor.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/record-panel.tsx", "tests/e2e/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; 1440, vai Đầu chủ, đang gõ dở ô giá trong hồ sơ của một căn hộ: bấm lần lượt Nhà phố (căn ấy rời bảng), Biệt thự, Tất cả. Sau mỗi lần bấm: ô giá là đúng phần tử cũ và còn nguyên chữ vừa gõ, vùng bảng là đúng phần tử cũ, hồ sơ vẫn mở, không câu hỏi nào hiện, tiêu điểm ở thẻ vừa bấm. Rồi đóng hồ sơ, sửa ô Giá chào của một căn hộ ngay trên bảng và bấm Nhà phố, ba lượt. Giá dùng được: lưu đúng một lần, khung sửa đóng, bảng chỉ còn nhà phố. Chữ không hiểu được, và giá gấp ba phải hỏi lại: bảng chưa đổi, Tất cả vẫn sáng, khung sửa nằm đúng ô của nó (lệch không quá 1 px), chữ còn nguyên, chưa lưu gì; Esc ở lượt trước, «Đổi giá» ở lượt sau, rồi bấm lại thì bảng đổi. Chiều đỏ: chạy cùng phép xét trên số đo của trang vừa bị dựng lại → 'a type tab press rebuilt the record: typed text lost'; trên số đo lúc dòng đang sửa đã rời bảng → 'the cell editor is adrift: its row left the table'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-6
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E3
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/modules/listings/ui/missing-view.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/views-button.tsx", "src/modules/listings/saved-view.ts", "src/modules/listings/saved-views.ts", "src/components/candidate/data-region.tsx", "tests/e2e-db/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/db/can-mau.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; 1440, Postgres của dãy: ở thẻ Nhà phố tắt Pháp lý rồi lưu thành góc nhìn; tải lại và mở: đúng thẻ, đúng cột, không báo «đã đổi»; bấm Căn hộ thì báo, bấm về Nhà phố thì hết. Góc nhìn ghi thẳng vào bảng theo khuôn cũ (lọc Nhà phố, không ẩn cột) mở ra còn cột Tầng. Dòng ghi trong bảng chỉ có bốn khoá như trước hàng này. Chiều đỏ: ghi thêm khoá cho thẻ → 'the stored view has a new key: <khoá>'; áp bộ cột của thẻ lên góc nhìn cũ → 'an old view opens without its floor column'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3b
+    criterion: AC-9
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E3b
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/listing-cell-edit.tsx", "src/modules/listings/ui/use-listing-cell-edit.tsx", "src/modules/listings/ui/listing-record-edit.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/filter-strip.tsx", "tests/e2e-db/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/db/can-mau.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; 1440, Postgres của dãy: ở thẻ Nhà phố, bật cột Loại hình trong «Hiển thị» rồi đổi ô của một căn sang Biệt thự: căn rời bảng, số của Nhà phố bớt một, của Biệt thự thêm một; Hoàn tác: căn về, hai số như cũ. Đổi lại lần nữa từ hồ sơ của căn: cùng kết quả, tải lại vẫn đúng. Lọc Tầng 10 tới 20 rồi bấm Nhà phố: chip Tầng ở dải, cột Tầng ẩn, bảng nói «Không có dòng nào khớp» kèm lối bỏ lọc; bỏ chip thì nhà phố ra lại. Sàn không có biệt thự mà bấm Biệt thự: cùng câu ấy, không phải câu của bảng trống. Chiều đỏ: bỏ lọc Tầng khi cột ẩn → 'the floor chip is gone'; giữ số cũ sau khi đổi → 'tab counts did not follow the edit'; thẻ rỗng → 'the empty tab shows the empty inventory message'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3c
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E3c
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-scope.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/grid-visit.tsx", "src/modules/listings/ui/use-geo-place.ts", "src/app/(app)/inventory/page.tsx", "src/modules/listings/ui/filter-address.ts", "src/modules/listings/ui/use-filter-address.ts", "tests/e2e-db/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/db/can-mau.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; 1440, Postgres của dãy: đang ở thẻ Nhà phố của một phân khu thì phiên hết hạn; tải lại, đăng nhập lại: về đúng thẻ, đúng phân khu, đúng cột và đúng căn. Chiều đỏ: đường quay về bỏ chữ lọc của Loại hình → 'sign-in came back without the type'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3d
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E3d
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/modules/listings/ui/views-button.tsx", "src/components/candidate/data-region.tsx", "src/components/candidate/record-panel.tsx", "tests/e2e-db/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "tests/e2e/phone-list.ts", "tests/e2e/sua-trang.ts", "tests/e2e-db/dang-nhap-vai.ts", "tests/db/can-mau.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; Postgres của dãy, một góc nhìn đang mở và đã đổi nên có hai nút lưu thật: 11 chỗ đứng và ba mức lọc của E2 = 33 ca, cùng các phép so của E2. Riêng chỗ 1024, cột trái mở, hồ sơ nổi (hôm nay đã đè nhau): phần loại hình không vẽ ra, vị trí mọi nút bằng khi trang không có nó, và loại đang lọc đọc ở dải. In đủ 33 ca. Thêm hai ca bàn phím ở 1024, góc nhìn còn nguyên, chọn Nhà phố bằng phím thì hai nút lưu hiện ra: cột trái mở, không hồ sơ, bốn thẻ gọn thành một nút và tiêu điểm ở nút ấy; cột trái gập, có hồ sơ, phần loại hình nhường chỗ và tiêu điểm ở chip loại hình. Chiều đỏ: tiêu điểm rơi khi đổi dạng → 'focus was lost when the type control changed form'; vẫn vẽ phần loại hình ở ca ấy → 'the type control is drawn where the toolbar already overlaps'; hai nút lưu không có trên trang → 'no save buttons: the case did not run'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E4
+    chay_rieng: true
+    long_running: 60
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/type-tabs.tsx", "src/components/candidate/data-region.tsx", "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", "tests/e2e/luoi-mot-kieu.spec.ts", "tests/e2e/luoi-mot-kieu-buoc.ts", "tests/e2e/khung-luoi-nut.spec.ts", "tests/e2e/khung-luoi-3.spec.ts", "tests/e2e/the-dien-thoai.spec.ts", "tests/e2e/can-cu-tra-gia.spec.ts", "tests/e2e/ghi-cuoc-goi.spec.ts", "tests/e2e/nut-cho-ban-do.ts", "tests/may-giu-nut-ban-do.test.ts", "tests/bang-hang-du-cot.test.tsx", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; bảy tệp bài cũ xanh: dòng công cụ của Bảng hàng, dòng công cụ của mọi bảng khác (bên trái vẫn trống), nút khi có hồ sơ, khung lưới và thứ tự nút, thẻ điện thoại, và hai bài đếm thẻ trong hồ sơ. Trước đó bước soát rang/ky-vong-cu.mjs đọc git từ commit ghi ở rang/goc.txt, chỉ tính các commit của chính nhánh này, bỏ commit gộp main vì hàng khác cũng sửa bài cũ. Với mỗi tệp bài có từ trước: dòng mất đi và dòng thêm vào phải đúng nguyên văn một mục `doi` của rang/cau-doi.json; hai tệp ở `chi_them` không được mất dòng nào; số ca và số câu khẳng định không ít hơn. Mục nào mang `them_sau_cong` thì in ra kèm lý do. Chiều đỏ, bước soát tự thử trên bản chép: bỏ một ca → '<tệp>: fewer cases than the base'; bỏ một câu khẳng định → '<tệp>: fewer assertions than the base'; đổi một dòng ngoài danh sách, hay đổi đúng dòng ấy thành chữ khác → 'an old expectation changed that cau-doi.json does not name: <tệp>:<dòng>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4b
+    criterion: AC-10
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh E4b
+    chay_rieng: true
+    long_running: 40
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/views-button.tsx", "src/modules/listings/ui/save-view-buttons.tsx", "src/components/candidate/data-region.tsx", "tests/e2e-db/goc-nhin.spec.ts", "tests/e2e-db/bang-hang-mot-dong-cong-cu.spec.ts", "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    expected: "exit 0; hai tệp bài cũ chạy với Postgres của dãy, không sửa dòng nào: góc nhìn lưu rồi mở lại y như cũ (chỉ lọc, sắp, nhóm, cột ẩn), và dòng công cụ rộng nhất có hai nút lưu vẫn một dòng. Chiều đỏ có sẵn trong bài cũ: 'reopened view differs: <phần>' và 'toolbar wraps: <nút>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/components/candidate/data-region.tsx"]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng này chạm. Đây là lưới chung của kho, bằng chứng của AC-7 là E2, E3d và E8"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  # The kit reads chay_rieng on test and script evals only, so E8 cannot carry it: its pictures are taken alone, before the round.
+  - id: E8
+    criterion: AC-7
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: ["src/modules/listings/ui/type-tabs.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/components/candidate/data-region.tsx", "tests/e2e/the-loai-hinh-bang-hang.spec.ts", "tests/e2e/the-loai-hinh-bang-hang-buoc.ts", "_acceptance/the-loai-hinh-bang-hang/rang/**"]
+    steps:
+      - "Open the five pictures in _acceptance/the-loai-hinh-bang-hang/evidence/: e8-1-tat-ca-1440.png (light, the all tab), e8-2-nha-pho-1440-toi.png (dark, the townhouse tab), e8-3-ho-so-mo-1024.png (a record open beside the grid, the second column folded), e8-4-dien-thoai-360.png (the phone) and e8-5-nhuong-cho-1024.png (a record open, the second column open, apartments filtered: the type control gives way and the strip names the type). They come from one run of `bash _acceptance/the-loai-hinh-bang-hang/rang/chay.sh anh` at the last commit that changed src/, a test or rang/, on the real inventory screen with the sample company, taken alone before the round starts. That sha is in e8-sha.txt beside them."
+      - "Put each beside the drawing the owner approved at the scope gate, in evidence/design-pass/: tat-ca-1440.png, nha-pho-1440-toi.png, ho-so-mo-1024.png, mot-nut-360.png, nhuong-cho-1024.png."
+      - "Answer each question from the pictures only. Do not run that command or start a browser during the round: a missing picture, or one whose sha is not that commit, is a failed eval, not one to take again."
+    question: "Thẻ đang chọn có phân biệt được với ba thẻ kia ở sáng và tối không, kể cả khi không phân biệt được màu? Nút trạng thái có bị nhầm là thẻ thứ năm không? Có chữ nào bị cắt, nút nào đè nhau không? Ở ảnh thứ năm, có đọc được bảng đang lọc loại nào không? Bố cục có đúng như hình đã duyệt ở cùng khổ không?"
+    expected: "Câu một: phân biệt được ở cả hai nền. Câu hai: không nhầm. Câu ba: không nút nào đè nhau. Trên dòng công cụ và dải «Đang lọc» của năm ảnh, chỉ hai chỗ được cắt, đều ở ảnh năm: «Trạng t…» và «Xoá tất cả» khuất dưới hồ sơ. Chữ nào khác ở hai dòng ấy bị cắt thì trượt. Chữ ở cột trái và trong ô bảng không xét ở câu này. Câu bốn: đọc được, ở chip của dải «Đang lọc». Câu năm: đúng ở cả năm ảnh, khác biệt nào cũng chỉ được vào ảnh và nêu tên. Ảnh thiếu hay sai sha là trượt."
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]

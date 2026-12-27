@@ -17,6 +17,7 @@ import type { ServiceRequest, TaskResult } from "@/modules/messaging/service-pro
 import { readServiceRequest } from "@/modules/messaging/service-request";
 
 import { dropWorld, type World } from "./bang-quyen-world";
+import { without } from "./giao-world";
 import {
   accountOf,
   as,
@@ -75,6 +76,33 @@ const says = (w: World, state: "open" | "dropped" | "expired", sinceMs = 0) =>
   channel(w).then(({ id, generation }) =>
     poll(w, { channels: [{ channelId: id, generation, state, sinceMs }] }),
   );
+
+/**
+ * A merge as the door does it (contacts-http.ts, `merge`), in one transaction: `from` leaves and its units close; those that `into`
+ * does not own yet open there, and keep the side they had.
+ */
+async function mergeByDoor(w: World, from: string, into: string, opens: string[]) {
+  // The door that adds an owner writes whose unit it is (owners-http.ts); the scenes add one without it.
+  await w.db.owner.query("alter table listing_owners disable trigger user");
+  await w.db.owner.query("update listing_owners set side = contact_id where side is null");
+  await w.db.owner.query("alter table listing_owners enable trigger user");
+  await as(w, "TL", async (c) => {
+    const by = w.id.TL;
+    await c.query(
+      "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
+      [from, into, by],
+    );
+    await c.query(
+      "update listing_owners set removed_at = now(), removed_by = $2 where contact_id = $1 and removed_at is null",
+      [from, by],
+    );
+    await c.query(
+      `insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by)
+       select $1, $2, l, 'Seller', $4 from unnest($3::uuid[]) l`,
+      [w.A, into, opens, by],
+    );
+  });
+}
 
 describe("nhieu nhat mot lan", () => {
   it("a message goes offered, granted, done; the row tells who pressed send", async () => {
@@ -386,10 +414,36 @@ describe("nhieu nhat mot lan", () => {
     const { owner, listing, conversation } = await talk(w);
     const { taskId } = await send(w, "LA", conversation, "Chào anh");
     const keep = await contact(w, ["0900000002"]);
-    await own(w, keep, listing);
-    await mergeContacts(w, owner, keep);
+    await mergeByDoor(w, owner, keep, [listing]);
     expect((await poll(w)).offers).toMatchObject([{ taskId, to: "u1" }]);
     expect((await poll(w, { claims: [taskId] })).granted).toHaveLength(1);
+  });
+
+  // The measure above sees it: were the conversation left behind at the contact that is gone, the same message would stop.
+  it("merged with the unit, a conversation that does not follow stops the message", async () => {
+    const w = await make("gop_khong_theo");
+    await without(
+      w,
+      "app.messaging_follow_contact()",
+      "update public.conversations v set contact_id = new.merged_into",
+      "update public.conversations v set contact_id = v.contact_id",
+    );
+    const { owner, listing, conversation } = await talk(w);
+    const { taskId } = await send(w, "LA", conversation, "Chào anh");
+    await mergeByDoor(w, owner, await contact(w, ["0900000002"]), [listing]);
+    expect((await poll(w, { claims: [taskId] })).granted).toEqual([]);
+  });
+
+  // Row ZL-3 (AC-7): it is not certain any more that who wrote speaks for both.
+  it("merged with another owner of the unit, the message waiting stops there", async () => {
+    const w = await make("gop_hai_chu");
+    const { owner, listing, conversation } = await talk(w);
+    const { taskId, entryId } = await send(w, "LA", conversation, "Chào anh");
+    const keep = await contact(w, ["0900000002"]);
+    await own(w, keep, listing);
+    await mergeByDoor(w, owner, keep, []);
+    expect(await poll(w, { claims: [taskId] })).toMatchObject({ granted: [], settled: [taskId] });
+    expect(await entry(w, entryId!)).toMatchObject({ delivery: "not-sent", why: "locked" });
   });
 
   it("a lookup of a number that is no longer the owner's never starts", async () => {
@@ -427,7 +481,7 @@ describe("nhieu nhat mot lan", () => {
     await connect(w, HASH_2);
     expect(await send(w, "LA", conversation, "Chào anh")).toEqual({ why: "old-account" });
     await expect(place(w, "LA", { kind: "read-profile" })).rejects.toMatchObject({ code: "22023" });
-    expect(await lookUp(w, "TL", "0900000009")).toEqual({ why: "not-allowed" });
+    expect(await lookUp(w, "CA", "0900000009")).toEqual({ why: "not-allowed" });
     expect(await rows(w, "select 1 from conversation_entries where kind = 'out'")).toEqual([]);
   });
 });
@@ -681,7 +735,10 @@ describe("mat ket noi", () => {
       held: false,
       room: { "find-user": true, "ask-friend": true },
     });
-    for (const who of ["BA", "TL", "CA"] as const) expect(await state(w, who)).toBeNull();
+    expect(await state(w, "BA")).toBeNull();
+    // Row ZL-3: whoever reads conversations is told how the connection is.
+    for (const who of ["TL", "CA"] as const)
+      expect(await state(w, who)).toMatchObject({ state: "connected" });
     await bring(w, await message(w, "u-la", "Chào sàn"));
     expect(await state(w, "LA")).toMatchObject({ held: true });
     await pass(w, 91);

@@ -1,0 +1,164 @@
+{
+  "feature_plain": "Liên hệ có một ô tìm ở đầu bảng: gõ tên, ba số cuối hoặc cả số điện thoại là ra người. Trên điện thoại, mỗi người là một thẻ, đọc không phải kéo ngang.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ có đúng một ô «Tìm tên hoặc số» ở đầu dòng công cụ; trên điện thoại ô ấy nằm cạnh nút «Lọc» và luôn ở trên khi cuộn. Hai ô lọc nhỏ dưới cột Tên và cột Số bỏ đi; năm cột kia vẫn lọc như cũ. Cột loại liên hệ bên trái giữ nguyên. Chỗ quá hẹp, như máy tính bảng dọc đang mở hồ sơ, thì ô thu thành nút kính lúp, bấm vào mới mở ra."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ tìm theo tên không cần dấu, hoặc theo một tới ba số cuối. Tìm cộng được với loại liên hệ và các ô lọc khác."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ tìm được bằng cả số điện thoại, viết liền, có dấu cách hay +84 đều được. Chỉ nói «không có ai mang số này» khi đúng là không có; người ấy bị bộ lọc ẩn thì nói rõ và có nút «Bỏ lọc, giữ số»; mất mạng thì nói chưa tìm được. Trưởng nhóm gõ số của người đã gỡ thì thấy người ấy, chỉ để xoá dữ liệu."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ nói rõ vì sao không ra ai: chưa đúng một số điện thoại, không có tên hay đuôi số ấy, đang có thêm bộ lọc khác, hay danh sách tải còn thiếu. «Xoá lọc» xoá cả chữ trong ô tìm."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ không để số điện thoại hay chữ bạn gõ lọt vào địa chỉ trang, bộ nhớ trình duyệt hay nhật ký máy chủ. Tải lại trang thì ô tìm trống."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ giữ nguyên chữ đang gõ dở trong hồ sơ, và giữ dòng đang sửa tên ở lại bảng, khi bạn chuyển sang tìm người khác."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ hiện mỗi người thành một thẻ trên điện thoại: tên và loại; đuôi số và căn đang làm chủ; người phụ trách. Đổi lại: một màn thấy 6 người thay vì 12; sửa tên phải mở hồ sơ; muốn xem Nguồn liên hệ, Ngày tạo hay loại thứ hai cũng phải mở hồ sơ. Khi sàn đã nối Zalo, thẻ có thêm chữ của cột Zalo, sau khi hàng ZL-4 xong."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ dùng được bằng bàn phím và trình đọc màn hình, ở nền sáng và nền tối."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ giữ nguyên Bảng hàng, Đã gửi, Căn chờ khớp và Cài đặt; không màn nào khác có thêm ô tìm."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ giữ như hôm nay với người đã gỡ còn chờ xoá dữ liệu: Trưởng nhóm luôn thấy dòng mờ ấy ở trên cùng, dù đang tìm gì. Đang tìm thì số dòng không đếm người ấy."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG làm phần Đã gửi ở hàng này; ba thẻ lọc của màn ấy thành một hàng nhỏ riêng, sau hàng gửi qua Zalo ZL-8 (Hỏi-1)."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG tìm người ở ô ⌘K; ô ấy vẫn chỉ tìm căn."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG tìm theo ghi chú, email hay căn bằng ô tìm. Căn vẫn lọc được ở cột Chủ nhà căn."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG tìm nhảy chữ: gõ «Nguyễn An» không ra «Nguyễn Văn An», như hôm nay."
+    },
+    {
+      "id": "OOS-5",
+      "p": "KHÔNG thêm thẻ loại liên hệ ở đầu bảng; bốn loại đã có ở cột bên trái."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG có nút gọi ngay trên thẻ; muốn gọi thì mở hồ sơ rồi bấm «Hiện số»."
+    },
+    {
+      "id": "OOS-7",
+      "p": "KHÔNG nhớ chữ đã tìm sau khi tải lại trang, hay khi chuyển sang loại liên hệ khác ở cột bên trái. Hôm nay ô lọc cũng vậy."
+    }
+  ],
+  "scope_plain": "Chỉ đổi màn Liên hệ. Không đổi dữ liệu, không đổi quyền xem.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Chữ gõ vào: có dấu, không dấu, một tới ba số, số chưa đủ, cả số theo bốn cách viết, chữ lẫn số, để trống."
+    },
+    {
+      "i": 1,
+      "p": "Kết quả khi tìm bằng cả số: thấy, bị bộ lọc ẩn, màn chưa có, người đã gỡ, không có ai, đang chờ, bị hỏng, trả lời đến muộn."
+    },
+    {
+      "i": 2,
+      "p": "Mọi nơi số điện thoại có thể lọt ra: địa chỉ, lịch sử trang, bộ nhớ trình duyệt, cookie, nhật ký máy chủ, gợi ý của trình duyệt."
+    },
+    {
+      "i": 3,
+      "p": "Đang làm dở gì khi gõ: không có gì, đang xem hồ sơ, đang gõ trong hồ sơ, đang sửa tên trên bảng, kể cả khi lần lưu bị từ chối."
+    },
+    {
+      "i": 4,
+      "p": "Năm khổ màn từ 360 tới 1440, hồ sơ đóng, nổi hay ghim, và toàn màn hình."
+    },
+    {
+      "i": 5,
+      "p": "Các kiểu người: nhiều số, nhiều loại, tên dài, không làm chủ căn nào, đang chờ xoá dữ liệu."
+    },
+    {
+      "i": 6,
+      "p": "Trạng thái bảng: có dòng, không khớp, đang tải, trống, một phần, lỗi, không đủ quyền."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Có người mang số ấy nhưng đang bị bộ lọc ẩn, màn lại nói không có ai, nên dễ thêm trùng. Đã thêm câu riêng cho hai cảnh như vậy."
+    },
+    {
+      "i": 1,
+      "p": "Bài kiểm chung của kho đang cấm mọi ô tìm trên bảng. Đã ghi rõ chỉ Liên hệ được qua, bảng khác vẫn bị chặn."
+    },
+    {
+      "i": 2,
+      "p": "Danh sách bài kiểm cũ phải sửa còn thiếu tám tệp. Đã thêm, và tăng ước giờ máy lên 14 tới 28."
+    },
+    {
+      "i": 3,
+      "p": "Người đã gỡ còn chờ xoá dữ liệu chưa được nói rõ khi đang tìm. Đã tách thành một điều riêng."
+    },
+    {
+      "i": 4,
+      "p": "Bản nháp viết sai rằng xoá xong là máy luôn tự tìm lại số. Đã viết đúng hai cảnh có thật."
+    },
+    {
+      "i": 5,
+      "p": "Thẻ điện thoại chưa nói những gì mất đi. Đã nói: thấy ít người hơn trên một màn, và hai thông tin không còn trên thẻ."
+    },
+    {
+      "i": 6,
+      "p": "Sửa tên mà lần lưu bị từ chối thì chưa có phép đo. Đã thêm."
+    },
+    {
+      "i": 7,
+      "p": "Phần cột Zalo trên thẻ cần hàng ZL-4 xong trước. Đã ghi thành điều kiện."
+    },
+    {
+      "i": 8,
+      "p": "Một phép đo không chứng được rằng bảng khác không có ô tìm. Đã chuyển sang phép đo đúng."
+    },
+    {
+      "i": 9,
+      "p": "Gõ thừa số cũng bị báo là chưa đủ. Đã đổi câu."
+    },
+    {
+      "i": 10,
+      "p": "Đổi loại liên hệ thì mất chữ đang tìm, hồ sơ chưa nói. Đã ghi vào phần không làm."
+    },
+    {
+      "i": 11,
+      "p": "Gõ ba số không ai có thì chưa có câu trả lời riêng. Đã thêm."
+    },
+    {
+      "i": 12,
+      "p": "Câu hỏi về Đã gửi chưa nói rằng giao cho ZL-8 là thêm việc vào mốc 31/12. Đã nói, và đổi lời khuyên sang làm riêng sau ZL-8."
+    },
+    {
+      "i": 13,
+      "p": "Người ấy bị bộ lọc ẩn mà bấm nút thì mất luôn số vừa gõ. Đã đổi: nút chỉ bỏ lọc, giữ số."
+    }
+  ]
+}

@@ -49,6 +49,8 @@ type End = {
   unnamed?: true;
   said?: string;
   missed?: true;
+  /** Somebody unknown who wrote before: looking again says the same. */
+  held?: true;
   /** Nobody is signed in any more: nothing else is asked. */
   out?: true;
   /** Not theirs to look up any more. */
@@ -329,11 +331,20 @@ export class People {
     if (!end.out && !(await this.read(contactId))) {
       if (end.barred) this.bar(contactId);
       else if (end.found) {
-        // What the page knew of an invitation holds until our own server says otherwise.
         const { invitation } = before ?? {};
-        const mark = invitation && { invitation: { ...invitation, lookedSince: true } };
-        if (!end.found.attached) this.guess(contactId, { ...viewOf(end.found), ...mark });
-        else if (before?.known !== "person") this.guess(contactId, viewOf(end.found));
+        const same = end.found.conversationId === before?.conversationId;
+        if (end.found.attached) {
+          if (before?.known !== "person") this.guess(contactId, viewOf(end.found));
+        } else if (!invitation) this.guess(contactId, viewOf(end.found));
+        // What the page knew of an invitation holds until our own server says otherwise.
+        else if (same)
+          this.guess(contactId, {
+            ...viewOf(end.found),
+            invitation: { ...invitation, lookedSince: true },
+          });
+        // It is another person of this owner: the invitation was not theirs. One that still holds is kept with whom it went to.
+        else if (invitation.state !== "going" && !(invitation.state === "asked" && invitation.held))
+          this.guess(contactId, viewOf(end.found));
       } else if (end.missed && (!before || before.known === "never"))
         this.guess(contactId, { ...NEVER, known: "not-found" });
     }
@@ -347,7 +358,7 @@ export class People {
     const card = seen && found && !this.out && !this.barred.has(contactId) && cardOf(found);
     this.spot(contactId, {
       ...(card && { card }),
-      ...(said && { said, ...(end.said && !end.missed && { failed: true }) }),
+      ...(said && { said, ...(end.said && !end.missed && !end.held && { failed: true }) }),
     });
     // The block may only be off the screen for a moment, and nobody has read yet that the press came to nothing.
     if (!seen && said)
@@ -385,6 +396,7 @@ export class People {
       taskId,
       said: notFoundSentence(why),
       ...(why === "not-found" && { missed: true }),
+      ...(why === "held" && { held: true }),
       ...((barred || why === "not-allowed") && { barred: true }),
     };
   }
@@ -477,7 +489,7 @@ export class People {
     if (tied.body.linked === "missed") return this.land(contactId, end);
     // Tied now, so the same lookup also names the conversation an invitation would go to.
     const again = await this.result(taskId);
-    return this.land(contactId, again.found ? again : end);
+    return this.land(contactId, again.found || again.held ? again : end);
   }
 
   /** Opens the greeting for the person the block speaks of at this press. */
@@ -525,6 +537,7 @@ export class People {
       if (this.closed(why, "inviteRoom")) return stay();
       if (why === "number-changed") return over({ ...NEVER, known: "number-changed" });
       if (why === "old-account") return over(box.view, notGoneSentence("wrong-account"));
+      if (why === "locked") return over(box.view, notGoneSentence(why));
       if (OVER.has(why)) return over(box.view);
       if (why === "forbidden") this.bar(contactId, "box");
       if (why.startsWith("signed-out")) this.signedOut();
@@ -554,11 +567,13 @@ export class People {
       this.drafts.drop(conversationId, "greeting");
       if (end.now === "friend") return over({ ...box.view, relation: "friend" });
       await over(asked("asked"));
-      notifyResult({ message: PERSON_COPY.sent(name) });
+      if (this.drafts.held) notifyResult({ message: PERSON_COPY.sent(name) });
       return true;
     }
     // No reason given: what is known now says it, or the owner is no longer this person's and their block goes.
     if (end?.state === "not-done" && !end.why) return over(box.view);
+    // A call named somebody else, or two contacts were merged: the box was opened for whoever is no longer spoken of.
+    if (end?.why === "locked") return over(box.view, notGoneSentence(end.why));
     if (end?.state === "not-done" && end.why !== "number-changed") {
       if (end.why === "not-allowed") this.bar(contactId, "box");
       return stay(end.why);

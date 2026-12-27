@@ -8,9 +8,11 @@ import type { TaskResult } from "./service-protocol";
 export type PlaceTask =
   | { kind: "send-text"; conversationId: string; text: string; requestId: string }
   | { kind: "find-user"; phone: string; contactId?: string; card: boolean; requestId: string }
+  /** The number that a conversation still has to be checked by: the database picks it (row ZL-3). */
+  | { kind: "find-user"; conversationId: string; card: false; requestId: string }
   | { kind: "ask-friend"; conversationId: string; greeting: string; requestId: string };
 
-/** The last three are of an invitation: one still holds, look the person up first, friends already. */
+/** `asked`, `look-first`, `friend` are of an invitation: one still holds, look the person up first, friends already. */
 export type PlaceRefusal =
   | "day-full"
   | "not-allowed"
@@ -19,7 +21,10 @@ export type PlaceRefusal =
   | "old-account"
   | "asked"
   | "look-first"
-  | "friend";
+  | "friend"
+  /** It is not certain that this person is the owner (row ZL-3). */
+  | "locked"
+  | "nothing-to-look-up";
 
 export type OutcomeView = {
   state: "going" | "done" | "not-done" | "unclear";
@@ -80,13 +85,21 @@ export type InboxState = {
   gap?: { from: string; to: string };
   held: boolean;
   room: Record<"find-user" | "ask-friend", boolean>;
+  /** How far the person looks owners up; a company admin reads the inbox and looks nobody up (row ZL-3). */
+  lookup: "own" | "company" | null;
 };
 
 /** Null for someone without an inbox. */
 export async function readInboxState(client: DbClient): Promise<InboxState | null> {
-  const row = await one<
-    (ChannelState & Omit<InboxState, "channel" | "account"> & { account?: string }) | null
-  >(client, "app.messaging_state()");
+  type Row = ChannelState &
+    Omit<InboxState, "channel" | "account" | "lookup"> & { account?: string };
+  const { rows } = await client.query(
+    "select app.messaging_state() as answer, app.allowed('findOwnerOnZalo') as lookup",
+  );
+  const { answer: row, lookup } = rows[0] as {
+    answer: Row | null;
+    lookup?: InboxState["lookup"];
+  };
   if (!row) return null;
   return {
     channel: {
@@ -98,6 +111,7 @@ export async function readInboxState(client: DbClient): Promise<InboxState | nul
     ...(row.gap && { gap: { from: time(row.gap.from), to: time(row.gap.to) } }),
     held: row.held,
     room: row.room,
+    lookup: lookup ?? null,
   };
 }
 
