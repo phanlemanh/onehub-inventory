@@ -6,9 +6,9 @@ import { CheckIcon, CircleAlertIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
-import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { LABELS } from "@/generated/labels";
@@ -18,11 +18,12 @@ import {
   ChangeKeeperDialog,
   claimOverHttp,
   claimWords,
+  closeChangeKeeper,
   openChangeKeeper,
 } from "@/modules/listings/ui";
 
 import type { RecordedLine, ShownOffer } from "../../reply/view";
-import { unitOf, useDrafts } from "../inbox/drafts";
+import { unitOf, useDrafts, useTell } from "../inbox/drafts";
 import { LeftWords, useLeftResults, WRITTEN } from "../inbox/left-words";
 import {
   offerTitle,
@@ -67,10 +68,22 @@ export function ReplyBlock({ reply, under, now }: { reply: Reply; under: number;
   const left = useLeftResults(view.id).filter(
     ([first]) => under === lastIn && unitOf(first!.key).listingId !== elsewhere?.listingId,
   );
-  if (lines.length + unkept.length + left.length === 0 && !pressed && !offered && !said && !edited)
-    return null;
+  const nothing =
+    lines.length + unkept.length + left.length === 0 && !pressed && !offered && !said && !edited;
+  // One press here records, takes a unit or lets words go. Whatever comes, goes or is uncovered puts another button under a
+  // finger that is on its way, so everything that stands here is held, however it came to stand there.
+  const stands = [
+    lines.map(lineKey),
+    [edited, said, pressed !== null],
+    left.map((words) => words.map(({ key }) => key)),
+    offered,
+    unkept,
+    state.editing?.open,
+  ];
+  const own = useOwnPress(nothing ? null : JSON.stringify(stands));
+  if (nothing) return null;
   return (
-    <div data-slot={SLOT} className="flex flex-col gap-2 pt-2">
+    <div data-slot={SLOT} className="flex flex-col gap-2 pt-2" {...own.guard}>
       {lines.map((line) => (
         <Recorded
           key={lineKey(line)}
@@ -109,7 +122,7 @@ export function ReplyBlock({ reply, under, now }: { reply: Reply; under: number;
         <One key={offered.id} offer={offered.offers.offer} reply={reply} />
       ) : null}
       {offered?.offers.kind === "pick" ? (
-        <Pick key={offered.id} offers={offered.offers.offers} reply={reply} />
+        <Pick key={offered.id} offers={offered.offers.offers} reply={reply} onMore={own.shown} />
       ) : null}
       <Unkept units={unkept} onTaken={reply.onChanged} />
     </div>
@@ -153,21 +166,30 @@ function One({ offer, reply: { feed } }: { offer: ShownOffer; reply: Reply }) {
       <Press onPress={() => feed.press(offer)} opens={offer.press === "review"}>
         {offer.press === "review" ? COPY.review : COPY.record}
       </Press>
-      <Press quiet opens onPress={() => feed.edit(offer)}>
+      <QuietPress opens onPress={() => feed.edit(offer)}>
         {COPY.edit}
-      </Press>
+      </QuietPress>
       <Dismiss feed={feed} />
     </Card>
   );
 }
 
 /** One button for every unit it may be about: none is chosen for the person. */
-function Pick({ offers, reply: { feed } }: { offers: ShownOffer[]; reply: Reply }) {
+function Pick({
+  offers,
+  reply: { feed },
+  onMore,
+}: {
+  offers: ShownOffer[];
+  reply: Reply;
+  onMore: () => void;
+}) {
   const [all, setAll] = useState(false);
   const more = offers.length > SHOWN && !all;
+  const shown = offers.slice(0, more ? SHOWN : undefined);
   return (
     <Card of={COPY.which} title={pickTitle(offers)}>
-      {offers.slice(0, more ? SHOWN : undefined).map((offer, n) => (
+      {shown.map((offer, n) => (
         <Press
           key={offer.listingId}
           onPress={() => feed.press(offer)}
@@ -177,7 +199,16 @@ function Pick({ offers, reply: { feed } }: { offers: ShownOffer[]; reply: Reply 
           {pickButton(offer)}
         </Press>
       ))}
-      {more ? <Press onPress={() => setAll(true)}>{COPY.others}</Press> : null}
+      {more ? (
+        <Press
+          onPress={() => {
+            setAll(true);
+            onMore();
+          }}
+        >
+          {COPY.others}
+        </Press>
+      ) : null}
       <Dismiss feed={feed} />
     </Card>
   );
@@ -185,13 +216,11 @@ function Pick({ offers, reply: { feed } }: { offers: ShownOffer[]; reply: Reply 
 
 function Press({
   onPress,
-  quiet = false,
   opens = false,
   onShown,
   children,
 }: {
   onPress: () => void;
-  quiet?: boolean;
   /** It opens the result panel, and records nothing by itself. */
   opens?: boolean;
   onShown?: (button: HTMLElement | null) => void;
@@ -202,11 +231,35 @@ function Press({
       <Button
         ref={onShown}
         size="sm"
-        variant={quiet ? "ghost" : "secondary"}
+        variant="secondary"
         aria-haspopup={opens ? "dialog" : undefined}
         onClick={onPress}
       >
         <span className="tabular-nums">{children}</span>
+      </Button>
+    </TouchTarget>
+  );
+}
+
+/** A press beside the main one. A button of its own: a look that changes is what says that an answer is chosen. */
+function QuietPress({
+  onPress,
+  opens = false,
+  children,
+}: {
+  onPress: () => void;
+  opens?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <TouchTarget phoneOnly>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-haspopup={opens ? "dialog" : undefined}
+        onClick={onPress}
+      >
+        {children}
       </Button>
     </TouchTarget>
   );
@@ -256,8 +309,7 @@ function Farewell({ onPress, children }: { onPress: () => void; children: ReactN
   const place = useRef<HTMLSpanElement>(null);
   return (
     <span ref={place} className="contents">
-      <Press
-        quiet
+      <QuietPress
         onPress={() => {
           // The button is gone: the keyboard goes on from the conversation around it.
           const around = place.current?.closest<HTMLElement>("[tabindex='0']:not(button)");
@@ -266,7 +318,7 @@ function Farewell({ onPress, children }: { onPress: () => void; children: ReactN
         }}
       >
         {children}
-      </Press>
+      </QuietPress>
     </span>
   );
 }
@@ -345,7 +397,6 @@ function Unkept({ units, onTaken }: { units: UnkeptUnit[]; onTaken: () => void }
         </div>
       ))}
       {left > 0 ? <p className="px-3 text-xs">{COPY.moreUnkept(left)}</p> : null}
-      {units.some((unit) => unit.way === "change") ? <ChangeKeeperDialog /> : null}
     </>
   );
 }
@@ -353,12 +404,13 @@ function Unkept({ units, onTaken }: { units: UnkeptUnit[]; onTaken: () => void }
 /** Once it is theirs the conversation is read again, and then what the owner wrote of it. */
 function Claim({ unit, onTaken }: { unit: UnkeptUnit; onTaken: () => void }) {
   const busy = useRef(false);
+  const tell = useTell();
   const claim = async () => {
     if (busy.current) return;
     busy.current = true;
     const end = await claimOverHttp(unit.listingId);
     busy.current = false;
-    notifyResult({ message: claimWords(end, unit.unitCode) });
+    tell({ message: claimWords(end, unit.unitCode) });
     onTaken();
   };
   return <Press onPress={() => void claim()}>{COPY.claim}</Press>;
@@ -367,7 +419,19 @@ function Claim({ unit, onTaken }: { unit: UnkeptUnit; onTaken: () => void }) {
 /** The result panel over the conversation, filled in with one offer. It stays as it was opened, whatever comes meanwhile. */
 export function ReplyPanel({ reply }: { reply: Reply }) {
   const { editing } = reply.state;
-  return editing ? <Panel key={editing.n} reply={reply} editing={editing} /> : null;
+  return (
+    <>
+      {editing ? <Panel key={editing.n} reply={reply} editing={editing} /> : null}
+      <KeeperBox />
+    </>
+  );
+}
+
+/** Opened under the owner's last words, and standing here: those move on as the owner writes, and the unit may find a keeper. */
+function KeeperBox() {
+  const tell = useTell();
+  useEffect(() => closeChangeKeeper, []);
+  return <ChangeKeeperDialog tell={tell} />;
 }
 
 function Panel({

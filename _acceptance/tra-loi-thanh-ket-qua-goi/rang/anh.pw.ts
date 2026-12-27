@@ -31,9 +31,10 @@ import {
   turn,
   ty,
 } from "../../../tests/e2e-db/goi-y-tra-loi-san";
+import { unanswered } from "../../../tests/e2e-db/goi-y-tra-loi-cong-tac";
 import { enter, entryOf, openInbox } from "../../../tests/e2e-db/hop-thu-san";
 import { button, openPage } from "../../../tests/e2e-db/zalo-san";
-import { dungYen } from "../../../tests/e2e/dung-yen";
+import { dungYen, pressAnswer } from "../../../tests/e2e/dung-yen";
 import { chupAnh } from "../../../tests/e2e/sua-trang";
 
 const DIR = process.env["ZL6_ANH"]!;
@@ -96,7 +97,7 @@ async function today(page: Page, w: Desk) {
   await openToday(page);
   await offeredToday(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing was suggested");
   await shot(page, "today-suggest");
-  await press(page, "Sửa").click();
+  await pressAnswer(press(page, "Sửa"));
   await expect(panel(page).getByRole("textbox", { name: "Giá mới" })).toHaveValue(/^4,1( tỷ)?$/);
   await shot(page, "today-prefilled", "[data-call-choice=lower]");
 }
@@ -148,28 +149,28 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
     await held;
     await route.abort("connectionreset");
   });
-  await press(D, RECORD).click();
+  await pressAnswer(press(D, RECORD));
   await expect(press(D, "Đang ghi…")).toBeVisible();
   await shot(D, "saving");
   go();
   await says(D, /^Chưa rõ đã ghi chưa/);
   await shot(D, "unsure");
   await line.back();
-  await press(D, "Ghi lại").click();
+  await pressAnswer(press(D, "Ghi lại"));
   await says(D, /^Đã ghi cho/);
   await shot(D, "saved");
 
   await lowered();
   await onPress(D, (route) => route.fulfill({ status: 500, json: {} }));
-  await press(D, RECORD).click();
+  await pressAnswer(press(D, RECORD));
   await says(D, "Chưa ghi: sản phẩm đang lỗi.");
   await shot(D, "failed");
 
   const again = await shown("chị vẫn giữ giá nhé");
   const second = await first.context().newPage();
   await openInbox(second, again);
-  await press(second, "Sửa").click({ timeout: LOOKED_MS });
-  await press(D, RECORD).click();
+  await pressAnswer(press(second, "Sửa"));
+  await pressAnswer(press(D, RECORD));
   await says(D, /^Đã ghi cho/);
   await panel(second).locator("[data-call-choice=lower]").click();
   await panel(second).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
@@ -201,14 +202,14 @@ async function inbox(first: Page, w: Desk, pages: Record<"D" | "F" | "G" | "Q", 
       await meanwhile(a);
       await route.continue();
     });
-    await press(D, RECORD).click();
+    await pressAnswer(press(D, RECORD));
     await says(D, sentence);
     await shot(D, name);
   }
 
   // The price changed in the panel, refused, and then the session ends: it is left to copy, and nothing else of the conversation.
   const typed = await lowered();
-  await press(D, "Sửa").click();
+  await pressAnswer(press(D, "Sửa"));
   await panel(D).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
   await onPress(D, (route) => route.fulfill({ json: { notRecorded: "newer" } }));
   await button(D, "Lưu").click();
@@ -265,6 +266,8 @@ desk(all)(
     await inbox(pages.D, w, pages);
     await spend(w, 200);
     await reading(pages.Q, "spent");
+    await unanswered(pages.Q);
+    await reading(pages.Q, "unknown");
   },
   { reading: false },
 );

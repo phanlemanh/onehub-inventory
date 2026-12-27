@@ -2,6 +2,7 @@
 // rule in tests/goi-y-tra-loi-can.test.ts; here two keepers of one owner go through the screen with one reply.
 import { expect } from "@playwright/test";
 
+import { pressAnswer } from "../e2e/dung-yen";
 import type { Scenes } from "./giao-san";
 import { another, enter, openInbox } from "./hop-thu-san";
 import {
@@ -49,7 +50,7 @@ scene("E3 · người chọn căn, mỗi người chỉ thấy căn mình giữ"
   // No unit stands chosen: there is no button that records without naming one, and the keyboard is on none.
   await expect(press(page, RECORD), "listing guessed").toHaveCount(0);
   await expect(offer(page).locator(":focus"), "listing guessed").toHaveCount(0);
-  await press(page, "Căn khác").click();
+  await pressAnswer(press(page, "Căn khác"));
   await expect(press(page, "Ghi cho S1.01-2011 · 7 tỷ")).toBeFocused();
 
   const theirPage = await another(browser, page, w.E.email);
@@ -72,18 +73,18 @@ scene("E3 · người chọn căn, mỗi người chỉ thấy căn mình giữ"
   expect(before.toD, "D is told of none of their own").toContain("S1.01-2011");
   expect(before.toE, "E is told of none of their own").toContain("S2.05-1508");
 
-  await press(page, "Ghi cho S1.01-0905 · 4,2 tỷ").click();
+  await pressAnswer(press(page, "Ghi cho S1.01-0905 · 4,2 tỷ"));
   await says(page, /Đã ghi cho S1\.01-0905: Giữ giá 4,2 tỷ · \[Tên\] D, /);
   // A courtesy in between takes nothing of the rest away.
   await said(w, a, "ok em");
   await expect(press(page, "Ghi cho S1.01-1203 · 5 tỷ")).toBeVisible({ timeout: LOOKED_MS });
-  await press(page, "Ghi cho S1.01-1203 · 5 tỷ").click();
+  await pressAnswer(press(page, "Ghi cho S1.01-1203 · 5 tỷ"));
   await says(page, /Đã ghi cho S1\.01-1203: /);
   for (const [n, listing] of mine.entries())
     expect(await callsOf(w, listing), `unit ${n}`).toHaveLength(n < 2 ? 1 : 0);
   await apart("after D recorded two");
 
-  await press(theirPage, "Ghi cho S2.05-1508 · 3 tỷ").click();
+  await pressAnswer(press(theirPage, "Ghi cho S2.05-1508 · 3 tỷ"));
   await says(theirPage, /Đã ghi cho S2\.05-1508: /);
   expect(await callsOf(w, theirs)).toHaveLength(1);
   await apart("after both recorded");

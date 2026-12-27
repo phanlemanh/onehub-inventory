@@ -96,25 +96,25 @@ scene("E9 · chữ của tin chỉ ở bảng tin", 900_000, async (page, w) => 
     await openInbox(page, a);
     await expect(entryOf(page, MARK)).toBeVisible();
     await ended(w, id, state, `never ended: ${what}`);
-    if (what === "ghi") await press(page, RECORD).click({ timeout: LOOKED_MS });
+    if (what === "ghi") await pressAnswer(press(page, RECORD));
     if (what === "sua") {
-      await press(page, "Sửa").click({ timeout: LOOKED_MS });
+      await pressAnswer(press(page, "Sửa"));
       await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,15 tỷ");
       await button(page, "Lưu").click();
     }
-    if (what === "bo qua") await press(page, "Bỏ qua").click({ timeout: LOOKED_MS });
+    if (what === "bo qua") await pressAnswer(press(page, "Bỏ qua"));
     if (what === "xem lai" || what === "gia lech") {
-      await press(page, "Xem lại rồi ghi").click({ timeout: LOOKED_MS });
+      await pressAnswer(press(page, "Xem lại rồi ghi"));
       await button(page, "Lưu").click();
       if (what === "gia lech") await pressAnswer(button(page, "Đúng, lưu giá này"));
     }
     if (what === "doi ket qua") {
-      await press(page, "Sửa").click({ timeout: LOOKED_MS });
+      await pressAnswer(press(page, "Sửa"));
       await panel(page).locator("[data-call-choice=lower]").click();
       await panel(page).getByRole("textbox", { name: "Giá mới" }).fill("4,1 tỷ");
       await button(page, "Lưu").click();
     }
-    if (what === "tang gia") await press(page, RECORD).click({ timeout: LOOKED_MS });
+    if (what === "tang gia") await pressAnswer(press(page, RECORD));
     if (RECORDED.includes(what)) await says(page, /Đã ghi cho S1\.01-/, `not recorded: ${what}`);
   }
   // Used up, then off: nobody is asked, and nothing is said of the words either.
@@ -165,7 +165,7 @@ scene("E9 · xoá dữ liệu của chủ nhà", 420_000, async (page, w, browse
     "select id::text as suggestion from owner_reply_suggestions where conversation_id = $1",
     [id],
   )) as [{ suggestion: string }];
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, /Đã ghi cho S1\.01-0905: /);
 
   const lead = await another(browser, page, w.G.email);
@@ -195,7 +195,7 @@ scene("E9 · không gì của lần đọc tới khách", 420_000, async (page, 
   await said(w, a, `Để 4 tỷ 1 nhé ${MARK}`);
   await enter(page, w.D.email);
   await offered(page, a, "Hạ giá: 4,2 tỷ còn 4,1 tỷ", "nothing was suggested");
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, /Đã ghi cho S1\.01-0905: /);
 
   const link = await page.request.post("/api/v1/share-links", {

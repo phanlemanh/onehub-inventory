@@ -92,7 +92,8 @@ const Pressed = z.discriminatedUnion("as", [
     outcome: z.enum(SUGGESTED),
     price: z.number().int().positive().nullable(),
   }),
-  z.strictObject({ ...PRESSED, as: z.literal("edited"), change: ReplyCallBody }),
+  // Read at the first press, not on loading: a page takes this module for other things, and needs nothing of the units then.
+  z.strictObject({ ...PRESSED, as: z.literal("edited"), change: z.lazy(() => ReplyCallBody) }),
 ]);
 const Switched = z.strictObject({ on: z.boolean() });
 

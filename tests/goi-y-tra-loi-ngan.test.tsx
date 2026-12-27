@@ -111,8 +111,8 @@ const REPLY = "POST /conversations/v-a/reply";
 const to = (call: string) => calls.filter((one) => one.call === call);
 const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-const page = (queue: TodayQueue) => (
-  <InboxDrafts owner="u co-a">
+const page = (queue: TodayQueue, owner = "u co-a") => (
+  <InboxDrafts owner={owner}>
     <SessionRoles roles={["ListAgent"]}>
       <TodayScreen
         state={{ kind: "ready", data: { queue } }}
@@ -258,6 +258,19 @@ describe("recording from it", () => {
     refresh.mockClear();
     await answer.comes();
     expect(refresh, "the row stays on Today").toHaveBeenCalledTimes(1);
+  });
+
+  it("the answer comes once the page is another company's: nothing is read again for the press", async () => {
+    const answer = late(recorded);
+    answers[`${REPLY}/record`] = answer.said;
+    const shown = show();
+    await open();
+    await press("Ghi kết quả");
+    shown.rerender(page(queueOf(1, 2), "u co-b"));
+    await pass(50);
+    refresh.mockClear();
+    await answer.comes();
+    expect(refresh, "read again for a press of the company before").not.toHaveBeenCalled();
   });
 
   it("the row leaves the list: the focus goes to the one that took its place", async () => {

@@ -133,5 +133,9 @@ export {
 export { NEW_PRICE } from "./record-parts/call-copy";
 // Row ZL-6: a unit nobody keeps, beside the message that cannot be recorded for want of a keeper.
 export { claimOverHttp, claimWords } from "./record-parts/claim";
-export { ChangeKeeperDialog, openChangeKeeper } from "./record-parts/keeper-change";
+export {
+  ChangeKeeperDialog,
+  closeChangeKeeper,
+  openChangeKeeper,
+} from "./record-parts/keeper-change";
 export { useLastCalls } from "./record-parts/last-calls";

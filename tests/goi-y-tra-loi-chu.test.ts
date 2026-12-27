@@ -35,6 +35,7 @@ describe("the switch for reading what owners reply", () => {
     expect(READING_COPY.unsure(true)).toBe(
       "Chưa rõ đã bật chưa vì mất mạng. Tải lại trang để xem.",
     );
+    expect(READING_COPY.unknown).toBe("Chưa rõ đang bật hay tắt. Tải lại trang để xem.");
   });
 
   it.each([

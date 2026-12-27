@@ -10,6 +10,7 @@ import type {
   ShownOffer,
   ShownOffers,
 } from "../../src/modules/messaging/reply/view";
+import { pressAnswer } from "./dung-yen";
 import { ago, type Said } from "./hop-thu-du-lieu";
 import type { State } from "./hop-thu-trang-thai";
 
@@ -21,7 +22,8 @@ const CODE = "SA5 12.08";
 const LISTING = "00000000-0000-4000-8000-000000000000";
 const SOON_MS = 30_000;
 const at = String.raw`\d\d:\d\d`;
-const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
+const press = (page: Page, name: string) =>
+  pressAnswer(page.getByRole("button", { name, exact: true }));
 
 const offer = (more: Partial<ShownOffer> = {}): ShownOffer => ({
   ...{ listingId: LISTING, unitCode: CODE, transaction: "sale", version: 1, outcome: "PriceKept" },

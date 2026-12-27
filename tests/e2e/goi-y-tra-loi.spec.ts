@@ -7,7 +7,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { dungYen } from "./dung-yen";
+import { answerable, dungYen } from "./dung-yen";
 import { four, line, lowered, one, RECORD, STATES, suggests } from "./goi-y-tra-loi-trang-thai";
 import { doors, pressed, said, type Said } from "./hop-thu-du-lieu";
 import type { State } from "./hop-thu-trang-thai";
@@ -112,6 +112,7 @@ test("the keyboard alone: record", async ({ page }) => {
   const got = await open(page, all);
   await expect(card(page)).toBeVisible();
   await tabTo(page, button(page, "Ghi kết quả"), "the press");
+  await answerable(button(page, "Ghi kết quả"));
   await page.keyboard.press("Enter");
   await expect(log(page).getByText(/Đã ghi cho SA5 12\.08: Hạ giá còn 4,1 tỷ/)).toBeVisible();
   // The button is gone: the keyboard goes on from what became of it.
@@ -128,6 +129,7 @@ test("the keyboard alone: edit, then save", async ({ page }) => {
   const got = await open(page, all);
   await expect(card(page)).toBeVisible();
   await tabTo(page, button(page, "Sửa"), "«Sửa»");
+  await answerable(button(page, "Sửa"));
   await page.keyboard.press("Enter");
   const panel = page.getByRole("dialog", { name: "Kết quả cuộc gọi · SA5 12.08" });
   await expect(panel).toBeVisible();
@@ -147,6 +149,7 @@ test("the keyboard alone: set aside, and choose the fourth unit", async ({ page 
   const got = await open(page, said(one()));
   await expect(card(page)).toBeVisible();
   await tabTo(page, button(page, "Bỏ qua"), "«Bỏ qua»");
+  await answerable(button(page, "Bỏ qua"));
   await page.keyboard.press("Enter");
   await expect(card(page)).toHaveCount(0);
   // The conversation as a whole: the frame that scrolls is what takes the keyboard, and the log stands in it.
@@ -160,8 +163,13 @@ test("the keyboard alone: set aside, and choose the fourth unit", async ({ page 
   const again = await open(page, all);
   await expect(card(page)).toBeVisible();
   await tabTo(page, button(page, "Căn khác"), "«Căn khác»");
+  await answerable(button(page, "Căn khác"));
   await page.keyboard.press("Enter");
   await expect(button(page, "Ghi cho S9 09.09 · 4,2 tỷ")).toBeFocused();
+  // Enter pressed twice: the second one belongs to «Căn khác», and records nothing.
+  await page.keyboard.press("Enter");
+  await answerable(button(page, "Ghi cho S9 09.09 · 4,2 tỷ"));
+  expect(recorded(again), "recorded for a unit nobody chose").toHaveLength(0);
   await page.keyboard.press("Enter");
   await expect(log(page).getByText(/Đã ghi cho S9 09\.09/)).toBeVisible();
   expect(recorded(again)).toHaveLength(1);

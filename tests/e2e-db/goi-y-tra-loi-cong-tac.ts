@@ -18,12 +18,14 @@ import {
   said,
   seller,
   spend,
+  turn,
   turnedAway,
   ty,
   wordsIn,
 } from "./goi-y-tra-loi-san";
 import { openPage, until } from "./zalo-san";
 
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 export const SCENES: Scenes = {};
 const scene = desk(SCENES);
 const HANDED = process.env["E2E_OWNER_REPLY_MARKS"];
@@ -39,6 +41,12 @@ const FACTS = [
 ];
 const part = (page: Page) => page.locator('[data-slot="reading-switch"]');
 const lever = (page: Page) => page.getByRole("switch", { name: NAME });
+const READING_DOOR = "**/api/v1/messaging/reading";
+/** Whoever asks which side the switch is on gets no answer. */
+export const unanswered = (page: Page) =>
+  page.route(READING_DOOR, (asks) =>
+    asks.request().method() === "GET" ? asks.abort() : asks.continue(),
+  );
 const readingDoor = (page: Page, on: boolean) => door(page, "PUT", "/reading", { on });
 const isOn = async (w: Desk) =>
   (
@@ -61,6 +69,16 @@ async function tabTo(page: Page): Promise<void> {
     await page.keyboard.press("Tab");
   }
   throw new Error("the keyboard never comes to the switch");
+}
+
+const NOW_IN = (page: Page) =>
+  page.locator('[data-slot="app-shell-top-bar"] [data-slot="company-name"]');
+async function moveTo(page: Page, company: string) {
+  await NOW_IN(page).click();
+  await page.getByRole("menuitemradio", { name: company }).click();
+  await expect(NOW_IN(page)).toContainText(company);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
 }
 
 /** One row of the state table: its words, at the four sizes, in light and dark. */
@@ -165,6 +183,123 @@ if (MARKED) {
       await expect(entryOf(theirs.D, "Để 4 tỷ 1")).toBeVisible();
       await nothingOffered(theirs.D, w, "still suggested with reading off");
       expect(w.machine.requests, "asked with reading off").toHaveLength(1);
+    },
+    { reading: false },
+  );
+
+  // A switch of company is a soft refresh, and another tab hears nothing of it (SP-1). Company A is the one of the scene.
+  scene(
+    "E7 · người của hai sàn: công tắc là của sàn đang mở",
+    300_000,
+    async (page, w) => {
+      const next = await w.neighbour();
+      const nameOf = async (companyId: string) =>
+        (
+          await w.rows<{ name: string }>("select name from companies where id = $1", [companyId])
+        )[0]!.name;
+      const [here, name] = [await nameOf(w.companyId), await nameOf(next.companyId)];
+      const readingIn = async (companyId: string) =>
+        (
+          await w.rows<{ reading: boolean }>(
+            "select reading from owner_reply_switches where company_id = $1",
+            [companyId],
+          )
+        )[0]?.reading ?? false;
+      await enter(page, w.Q.email);
+      await w.owner.query(
+        "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{CompanyAdmin}')",
+        [next.companyId, w.Q.id, w.Q.name],
+      );
+      await turn(w, true);
+
+      // In one tab, there and back: on here, off next door.
+      await openPage(page);
+      await expect(lever(page)).toBeChecked();
+      await moveTo(page, name);
+      await expect(lever(page), "the switch of the company before").not.toBeChecked();
+      await moveTo(page, here);
+      await expect(lever(page), "the switch of the company before").toBeChecked();
+
+      // In two: the page of this company, pressed once the session is next door.
+      await turn(w, false);
+      await openPage(page);
+      await expect(lever(page)).not.toBeChecked();
+      const other = await page.context().newPage();
+      await openPage(other);
+      await moveTo(other, name);
+      await page.bringToFront();
+      await expect(NOW_IN(page), "this tab heard of it by itself").toContainText(here);
+      const door = page.waitForResponse(
+        (answer) => answer.request().method() === "PUT" && answer.url().endsWith("/reading"),
+      );
+      await lever(page).click();
+      const status = (await door).status();
+      expect(await readingIn(next.companyId), "reading turned on in another company").toBe(false);
+      expect(await readingIn(w.companyId)).toBe(false);
+      expect(status).toBe(409);
+      await expect(NOW_IN(page), "the page of the company before stays").toContainText(name);
+      await expect(lever(page)).not.toBeChecked();
+      // Once the page is next door's, the same press is its own.
+      await lever(page).click();
+      await expect(lever(page)).toBeChecked();
+      // The switch shows the side it was moved to at once, before the door has answered.
+      await until(() => readingIn(next.companyId), "not turned on next door", LOOKED_MS);
+      expect(await readingIn(w.companyId), "reading turned on in another company").toBe(false);
+    },
+    { reading: false },
+  );
+
+  // The browser's own «back» draws the page the router kept, with what the server had read before the press.
+  scene(
+    "E7 · quay lại trang: công tắc nói đúng bên đang bật",
+    240_000,
+    async (page, w) => {
+      await enter(page, w.Q.email);
+      await openPage(page);
+      await expect(lever(page)).not.toBeChecked();
+      await lever(page).click();
+      await until(() => isOn(w), "not turned on", LOOKED_MS);
+      await page.locator('a[href="/settings/profile"]:visible').first().click();
+      await expect(part(page)).toHaveCount(0);
+      // Every side it shows from here on, for however short a time.
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        Object.assign(window, { seenSides: seen });
+        new MutationObserver(() => {
+          const side = document.querySelector('[data-slot="reading-switch"]');
+          if (side instanceof HTMLElement) seen.push(side.dataset["state"] ?? "");
+        }).observe(document, { subtree: true, childList: true, attributes: true });
+      });
+      await page.goBack();
+      await expect(lever(page), "says off while replies are sent out").toBeChecked();
+      const sides = await page.evaluate(
+        () => (window as unknown as { seenSides: string[] }).seenSides,
+      );
+      expect(sides, "nothing was watched").toContain("on");
+      expect(sides, "says off while replies are sent out").not.toContain("off");
+    },
+    { reading: false },
+  );
+
+  scene(
+    "E7 · không hỏi được máy chủ: nói chưa rõ, có mạng lại thì đọc lại",
+    240_000,
+    async (page, w) => {
+      await enter(page, w.Q.email);
+      await unanswered(page);
+      await openPage(page);
+      await expect(part(page), "says a side nobody knows").toHaveAttribute("data-state", "unknown");
+      await expect(lever(page), "says a side nobody knows").toHaveCount(0);
+      await expect(part(page)).toContainText("Chưa rõ đang bật hay tắt. Tải lại trang để xem.");
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme });
+        await dungYen(page);
+        const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+        expect(violations.map((v) => v.id)).toEqual([]);
+      }
+      await page.unroute(READING_DOOR);
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await expect(lever(page), "never read again").not.toBeChecked();
     },
     { reading: false },
   );

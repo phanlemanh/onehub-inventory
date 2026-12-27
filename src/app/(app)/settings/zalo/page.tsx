@@ -6,7 +6,7 @@ import { loginHref, PageState } from "@/components/templates/page-state";
 import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { currentSession, sessionDoor, withCompany } from "@/modules/identity/server";
-import type { ChannelView, ReadingView } from "@/modules/messaging";
+import { tabOwner, type ChannelView, type ReadingView } from "@/modules/messaging";
 import { readChannel, readReplyReading } from "@/modules/messaging/server";
 import { ChannelSettings, ReadingSwitch } from "@/modules/messaging/ui";
 
@@ -25,7 +25,7 @@ export default async function Page() {
   if (allowedScope(session.roles, "viewMessagingChannel") === null) {
     return <PageState kind="forbidden" homeHref="/" />;
   }
-  let view: { channel: ChannelView; reading: ReadingView } | null = null;
+  let view: { owner: string; channel: ChannelView; reading: ReadingView } | null = null;
   const door = await sessionDoor("viewMessagingChannel");
   if (typeof door === "string") {
     if (door === "forbidden") return <PageState kind="forbidden" homeHref="/" />;
@@ -33,6 +33,8 @@ export default async function Page() {
   } else {
     try {
       view = await withCompany(door.pool, door.ctx, async (client) => ({
+        // Of the very session it is read under: the page asks for the session twice, and it may have moved in between.
+        owner: tabOwner(door.ctx.userId, door.ctx.companyId),
         channel: await readChannel(client),
         reading: await readReplyReading(client),
       }));
@@ -54,7 +56,7 @@ export default async function Page() {
               now={new Date().toISOString()}
               name={label("MessagingChannel")}
             />
-            <ReadingSwitch initial={view.reading} />
+            <ReadingSwitch key={view.owner} initial={view.reading} />
           </div>
         ) : (
           <div data-state="error">

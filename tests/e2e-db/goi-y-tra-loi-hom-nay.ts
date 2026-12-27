@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { OWN_PRESS_MS } from "../../src/components/candidate/own-press";
-import { answerable, dungYen } from "../e2e/dung-yen";
+import { answerable, dungYen, pressAnswer } from "../e2e/dung-yen";
 import { type Scenes, talkOf, writes } from "./giao-san";
 import { box, enter, entryOf, openInbox } from "./hop-thu-san";
 import { CELLS } from "./goi-y-tra-loi-hop-thu";
@@ -173,7 +173,7 @@ scene("E4 · hỏi, đọc trả lời và ghi ngay trong ngăn", 420_000, async
   await offeredToday(page, a, LOWERED, "nothing was suggested");
   await w.asked(2);
   expect(await book(w), "recorded without a press").toEqual(before);
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, done(a.code, "Hạ giá còn 4,1 tỷ"));
   await expect(offer(page)).toHaveCount(0);
   await expect(drawer(page), "the drawer closed on what was recorded").toBeVisible();
@@ -205,7 +205,7 @@ scene("E4 · khung điền sẵn trên ngăn, và bỏ qua", 600_000, async (pag
   const before = await book(w);
 
   await offeredToday(page, a, LOWERED, "nothing was suggested");
-  await press(page, "Sửa").click();
+  await pressAnswer(press(page, "Sửa"));
   await expect(panel(page), "the panel is of another unit").toContainText(a.code);
   await expect(
     panel(page).locator("[data-call-choice=lower]"),
@@ -229,7 +229,7 @@ scene("E4 · khung điền sẵn trên ngăn, và bỏ qua", 600_000, async (pag
 
   // A result that changes the status is looked at first.
   await offeredToday(page, b, "Đã cọc", "nothing was suggested");
-  await press(page, "Xem lại rồi ghi").click();
+  await pressAnswer(press(page, "Xem lại rồi ghi"));
   await expect(panel(page)).toBeVisible();
   await w.asked(1);
   expect(await callsOf(w, b.listing), "recorded without a press").toEqual([]);
@@ -241,7 +241,7 @@ scene("E4 · khung điền sẵn trên ngăn, và bỏ qua", 600_000, async (pag
 
   // Set aside, the work stays: nothing is known of the unit.
   await offeredToday(page, c, "Giữ giá 4,2 tỷ", "nothing was suggested");
-  await press(page, "Bỏ qua").click();
+  await pressAnswer(press(page, "Bỏ qua"));
   await expect(offer(page)).toHaveCount(0);
   await closeAsk(page);
   await expect(workOf(page, c), "setting aside took the row away").toBeVisible();
@@ -270,14 +270,14 @@ scene("E5 · đứt mạng, hai nơi cùng bấm, căn sang người khác", 600
   // Recorded, and the answer lost; then the owner writes again. «Ghi lại» says what is so.
   await offeredToday(page, a, LOWERED, "nothing was suggested");
   const line = await cutPresses(page, true);
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, "Chưa rõ đã ghi chưa vì mất mạng. Bấm lại không ghi thành hai lần.");
   expect(await callsOf(w, a.listing), "the server never heard of it").toHaveLength(1);
   await writes(w, a.user, "Em xem giúp chị nhé");
   await line.back();
   const [answer] = await Promise.all([
     page.waitForResponse(RECORDS, { timeout: LOOKED_MS }),
-    press(page, "Ghi lại").click(),
+    pressAnswer(press(page, "Ghi lại")),
   ]);
   expect(await answer.json(), "said not recorded after recording").toHaveProperty("recorded");
   await says(page, done(a.code, "Hạ giá còn 4,1 tỷ"), "said not recorded after recording");
@@ -289,6 +289,7 @@ scene("E5 · đứt mạng, hai nơi cùng bấm, căn sang người khác", 600
   const inbox = await page.context().newPage();
   await offered(inbox, b, LOWERED, "nothing was suggested in the inbox");
   await offeredToday(page, b, LOWERED, "nothing was suggested");
+  for (const tab of [page, inbox]) await answerable(press(tab, RECORD));
   await Promise.all([press(page, RECORD).dblclick(), press(inbox, RECORD).click()]);
   for (const tab of [page, inbox]) await says(tab, done(b.code, "Hạ giá còn 4,1 tỷ"));
   expect(await callsOf(w, b.listing), "recorded twice").toHaveLength(1);
@@ -300,7 +301,7 @@ scene("E5 · đứt mạng, hai nơi cùng bấm, căn sang người khác", 600
     await w.handOver(c.listing, w.E);
     await route.continue();
   });
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, "Chưa ghi: bạn không còn giữ căn này.", "recorded on a changed listing");
   expect(await callsOf(w, c.listing), "recorded on a changed listing").toEqual([]);
 });
@@ -339,11 +340,11 @@ scene("E5 · về muộn không đụng ngăn của căn khác", 420_000, async 
 
   await offeredToday(page, a, LOWERED, "nothing was suggested");
   const recorded = late(page, RECORDS);
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await expect(press(page, "Đang ghi…")).toBeVisible();
   await closeAsk(page);
   await offeredToday(page, b, LOWERED, "nothing was suggested");
-  await press(page, "Sửa").click();
+  await pressAnswer(press(page, "Sửa"));
   const price = panel(page).getByRole("textbox", { name: "Giá mới" });
   await price.fill("4,1");
   await recorded;
@@ -450,7 +451,7 @@ scene("E11 · ngăn của Hôm nay ở bốn khổ, sáng và tối", 600_000, a
     await stands(page, drawer(page), `ST-today-suggest at ${width}`);
 
     await box(page).fill("Dạ em");
-    await press(page, "Sửa").click();
+    await pressAnswer(press(page, "Sửa"));
     await expect(
       panel(page).getByRole("textbox", { name: "Giá mới" }),
       `state sentence differs: ST-today-prefilled at ${width}`,
@@ -499,6 +500,7 @@ scene("E11 · chỉ bàn phím, đang gõ và đang đọc phía trên", 600_000
 
   // By the keyboard alone: into the panel, a price, saved, and out of the drawer.
   await tabTo(page, press(page, "Sửa"), "«Sửa»");
+  await answerable(press(page, "Sửa"));
   await page.keyboard.press("Enter");
   const price = panel(page).getByRole("textbox", { name: "Giá mới" });
   await tabTo(page, price, "the price");
@@ -533,10 +535,14 @@ scene("E11 · chỉ bàn phím, đang gõ và đang đọc phía trên", 600_000
   const stopped = async () => {
     let last: number | null = null;
     await expect
-      .poll(async () => last !== null && last === (last = await top()), {
-        message: "it never stops moving",
-        intervals: [300],
-      })
+      .poll(
+        async () => {
+          const was = last;
+          last = await top();
+          return last !== null && last === was;
+        },
+        { message: "it never stops moving", intervals: [300] },
+      )
       .toBe(true);
   };
   await page.getByRole("log").hover();
@@ -545,8 +551,12 @@ scene("E11 · chỉ bàn phím, đang gõ và đang đọc phía trên", 600_000
   await dungYen(page);
   await stopped();
   const before = await top();
-  expect(w.machine.requests, "it came before anybody was reading").toHaveLength(2);
+  // Counted by their own words: the unit before was read once or twice, as its lines were old enough or not.
+  const readings = () =>
+    w.machine.requests.filter((request) => JSON.stringify(request.body).includes("Dòng số 16"));
+  expect(readings(), "it came before anybody was reading").toHaveLength(0);
   await expect(offer(page), "nothing was suggested").toBeAttached({ timeout: LOOKED_MS });
+  expect(readings(), "read twice").toHaveLength(1);
   await dungYen(page);
   await stopped();
   expect(await top(), "the reader was moved").toBe(before);

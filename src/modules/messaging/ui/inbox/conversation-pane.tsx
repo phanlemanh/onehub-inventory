@@ -13,7 +13,7 @@ import {
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "cn";
 
-import { useOwnPress } from "@/components/candidate/own-press";
+import { OWN_PRESS_MS, useOwnPress } from "@/components/candidate/own-press";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
@@ -215,6 +215,9 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
+/** How long «Gửi lại» is held at most under a list whose height changes without a pause. */
+const HELD_MS = 3 * OWN_PRESS_MS;
+
 function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
   // SP-3: «Gửi lại» of one message moves away as another goes, comes or ends, and that of the next is under the finger.
   const own = useOwnPress(
@@ -227,9 +230,24 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const { shown } = own;
   useEffect(() => {
     if (!box.current || typeof ResizeObserver === "undefined") return;
-    const sizes = new ResizeObserver(() => shown());
-    sizes.observe(box.current);
-    return () => sizes.disconnect();
+    const frame = new ResizeObserver(() => shown());
+    frame.observe(box.current);
+    // And as anything among the messages comes, goes or gets another height. While that never ends, it is held no longer
+    // than `HELD_MS`: a button that takes no press at all is of no use to anybody.
+    let began = -Infinity;
+    let last = -Infinity;
+    const lines = new ResizeObserver(() => {
+      const now = performance.now();
+      if (now - last >= OWN_PRESS_MS) began = now;
+      last = now;
+      if (now - began < HELD_MS) shown();
+    });
+    const list = box.current.querySelector("[data-slot=message-scroller-content]");
+    if (list) lines.observe(list);
+    return () => {
+      frame.disconnect();
+      lines.disconnect();
+    };
   }, [shown]);
   const resend = async (entry: EntryView, text: string) => {
     const asked = entry.kind === "out" && entry.ask !== undefined;
@@ -249,7 +267,11 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
-    <div ref={box} className="min-h-0 flex-1 bg-muted">
+    // The list is as high as what stands in it, also where that is less than the screen: or its height would say nothing.
+    <div
+      ref={box}
+      className="min-h-0 flex-1 bg-muted [&_[data-slot=message-scroller-content]]:min-h-0"
+    >
       <MessageScroller>
         <MessageScrollerViewport aria-label={talkWith(personName(view))}>
           <MessageScrollerContent aria-relevant="additions text">

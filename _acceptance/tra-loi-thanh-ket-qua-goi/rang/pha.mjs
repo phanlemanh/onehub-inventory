@@ -114,7 +114,7 @@ async function fit() {
       const pinned =
         id === "E10"
           ? readFileSync(join(ROOT, RANG, "chay.sh"), "utf8").includes(`do_ghim "${words}"`)
-          : BREAKS.some(({ of, want }) => of === id && (want === words || want?.startsWith(`${words}: `)));
+          : [...BREAKS, ...BROWSER_BREAKS].some(({ of, want }) => of === id && (want === words || want?.startsWith(`${words}: `)));
       if (!pinned) misfits.push(`${id}: no break is pinned to «${words}», which evals.yaml promises`);
     }
   }

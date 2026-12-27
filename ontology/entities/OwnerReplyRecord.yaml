@@ -118,7 +118,12 @@ not_set:
 # As a call is: the contract the owner approved keeps changing or removing a saved call out of this row.
 vong_doi:
   them: { co: recordOwnerReply }
-  xem: { co: viewConversations }
+  xem:
+    co: viewConversations
+    chan:
+      BuyerAgent:
+        khong: "Đầu khách không giữ căn, nên Hôm nay của họ không có việc chủ nhà và không có dòng «Đã ghi» nào (AC-8)."
+        duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T220536Z-34"
   sua:
     {
       khong: "Kết quả đã ghi là việc đã xảy ra, không sửa; ghi nhầm thì ghi lại kết quả đúng.",

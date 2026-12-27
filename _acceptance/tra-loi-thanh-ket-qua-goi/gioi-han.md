@@ -29,6 +29,11 @@
 
 - Quản trị sàn tắt khi gợi ý đã hiện trên màn của người giữ căn: người ấy bấm thì kết quả vẫn được ghi. Lần bấm không gửi chữ nào ra ngoài; gợi ý biến mất ở lần đọc sau.
 - Tắt đúng lúc một lượt đọc vừa bắt đầu: lượt ấy vẫn có thể gửi đi. Khe dài vài mili giây.
+- **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Bật công tắc, sang trang khác rồi bấm Quay lại của trình duyệt: màn nói «tắt» trong khi đang bật. Nay công tắc đọc lại khi hiện ra, khi thẻ được nhìn lại và khi có mạng lại.
+- Có một trạng thái và một câu chưa nằm trong bảng trạng thái chủ kho đã duyệt: máy chủ không trả lời thì không vẽ công tắc, và ghi «Chưa rõ đang bật hay tắt. Tải lại trang để xem.». Trong lúc hỏi lại sau khi bấm Quay lại, chỗ công tắc trống một nhịp ngắn.
+- Khi công tắc nhường chỗ cho câu «Chưa rõ…», người đang đứng bàn phím ở đó mất chỗ đứng, và trình đọc màn hình không tự đọc câu ấy.
+- Công tắc không có lớp giữ chống bấm đúp: hiện ra đúng dưới ngón tay thì cú bấm thứ hai vẫn bật hay tắt. Bấm lại là về như cũ.
+- Người khác bật hay tắt khi thẻ của mình vẫn mở và đang được nhìn: màn chỉ biết ở lần đọc sau.
 
 **Sàn nối một tài khoản Zalo khác:**
 
@@ -38,12 +43,27 @@
 
 - Không ai sửa được chính gợi ý, và không ai gỡ được nó cho cả sàn: «Sửa» là sửa kết quả sắp ghi, «Bỏ qua» chỉ ẩn với người bấm. Đây là AC-4 của hợp đồng đã duyệt; trang Cổng Phạm vi không có câu riêng về điều này.
 - Bấm «Bỏ qua» rồi tải lại trang ngay: lựa chọn vẫn tới máy chủ, nhưng nếu trang mới hỏi trước khi máy chủ ghi xong thì gợi ý có thể hiện thêm một lần. Mất mạng đúng lúc bấm thì gợi ý hiện lại, vì chưa có gì được ghi.
+- **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Bấm «Bỏ qua» rồi đóng và mở lại ngăn ngay: gợi ý hiện lại vì máy chủ chưa ghi xong. Nay màn nhớ việc bỏ qua cho tới khi máy chủ trả lời; máy chủ từ chối thì gợi ý hiện lại kèm lời báo.
+- Bấm «Ghi kết quả» rồi đóng và mở lại ngăn trước khi máy chủ trả lời: nút có thể hiện lại trong lúc chờ. Bấm lần nữa không ghi hai lần: máy chủ chỉ nhận một kết quả cho mỗi gợi ý và căn. Đo ở `tests/db/goi-y-tra-loi-ghi.db.test.ts`, ca «twenty presses at once, of two screens».
+- **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Ghi xong một căn thì nút của căn kế hiện đúng chỗ ngón tay, và cú chạm thừa ghi luôn căn ấy; «Căn khác» cũng vậy khi bấm Enter hai lần. Nay nút vừa hiện không nhận cú bấm trong 0,6 giây đầu.
+- **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Gợi ý hiện hay mất làm nút «Gửi lại» của tin hỏng xê dịch mà không được giữ. Nay danh sách đổi chiều cao thì đếm lại 0,6 giây; danh sách đổi liên tục thì giữ tối đa 1,8 giây.
+- Khối gợi ý giữ nguyên mà cả danh sách xê dịch vì một tin phía trên đổi chiều cao: nút trong khối không được giữ. Chỉ «Gửi lại» theo dõi chiều cao danh sách.
+- Danh sách tin đổi chiều cao liên tục, mỗi lần cách nhau dưới 0,6 giây: khoảng 2,4 giây sau lần đổi đầu thì «Gửi lại» nhận bấm dù nút còn có thể xê dịch. Yên đủ 0,6 giây rồi đổi lại thì giữ như mới.
+- Lần đầu kéo lên tin cũ, trình duyệt mới tính chiều cao thật của từng tin: bấm «Gửi lại» ngay lúc vừa dừng tay có thể không ăn. Bấm lần nữa là được.
+- **Tìm thấy ở lượt thử, đã sửa trước vòng chấm.** Bấm «Nhận căn» hai lần thì nhận luôn căn kế; đóng khung «Sửa» rồi chạm thêm một lần thì ghi luôn kết quả nằm bên dưới. Nay mọi nút dưới câu trả lời của chủ nhà đều chờ 0,6 giây sau mỗi lần khối ấy đổi, kể cả gợi ý hiện lần đầu. Ai bấm nhanh hơn thì phải bấm lại một lần.
 - Câu trả lời có đường dẫn mà trong đó chữ dính liền số, đọc giống tên một toà nhà: tin ấy không có gợi ý, vì máy coi như chủ nhà nói về căn khác. Môi giới tự ghi kết quả như trước.
 
 **Chữ đang gõ trong khung «Sửa» (chủ kho chọn ở thẻ, chưa ai nhận):**
 
 - Hai lúc người dùng mất giá mới, giá chốt và ngày bán đang gõ: bị đổi vai mà vẫn còn đăng nhập, khi Hộp thư thành «Không đủ quyền», lối ra «Về trang đầu»; và tự tải lại hay đóng trang. Không có gì bị ghi. Ô viết tin và ghi chú của Hộp thư đang như vậy. Màn «Không đủ quyền» đã duyệt (`ST-inbox-forbidden`, `_acceptance/hop-thu-doc-va-tra-loi/design.md`), còn việc mất chữ thì chưa. Hết phiên, mất căn, cuộc bị khoá gửi hay gợi ý đổi thì chữ còn để chép, kèm mã căn và nút bỏ. Màn hết phiên và màn mất quyền đọc cuộc thì không nêu mã căn, vì lúc ấy người xem không còn được đọc căn; gõ dở hai căn thì hai ô ở đó trùng tên.
 - Lưu hai lần liền nhau, lần sau gửi đi khi lần trước chưa trả lời, mà có một ô giống hệt nhau (cùng giá chốt, khác ngày): lần trước ghi xong thì ô giống nhau ấy thôi hiện để chép. Giá trị ấy đã được ghi; các ô khác nhau vẫn còn.
+
+**Đổi sàn khi một lần bấm còn đang chờ:**
+
+- Người của hai sàn, là quản trị ở sàn cũ mà không phải ở sàn mới, bấm công tắc ở thẻ còn vẽ cho sàn cũ: màn nói «không có quyền» thay vì tải lại trang. Không sàn nào bị bật.
+- Đổi sàn ngay trong thẻ khi lần bấm chưa có câu trả lời: màn có thể hỏi lại bằng dấu của sàn cũ, bị từ chối, rồi trang của sàn mới tải lại một lần. Chữ đang gõ dở ở sàn mới có thể mất. Hết khi hàng `doi-san-tai-lai-va-che-the` vào.
+- Bảng «Ghi cuộc gọi» dùng chung với Bảng hàng: kết quả về sau khi đã đổi sàn thì lời báo vẫn có thể nêu mã căn của sàn cũ. Có từ trước hàng này.
+- Ngăn «Nhắn» ở Hôm nay đóng vì đổi sàn: trang có thể đọc lại thừa một lần. Hết khi hàng `doi-san-tai-lai-va-che-the` vào.
 
 **Giữa hai sàn (thông tin, không phải lỗi):**
 

@@ -122,7 +122,7 @@ case "${1:-}" in
     ;;
   E4)
     xanh don_vi tests/zalo-khong-gui.test.ts
-    xanh don_vi $T-ngan.test.tsx
+    xanh don_vi $T-ngan.test.tsx $T-khoi.test.tsx src/modules/messaging/ui/inbox/drafts.test.tsx
     xanh db ghi
     xanh man ghi
     xanh man hom-nay
@@ -148,7 +148,7 @@ case "${1:-}" in
     ;;
   # The redaction of the import screen too: ZL-6 hides words with the same rules.
   E7)
-    xanh don_vi $T-che.test.ts $T-ten.test.ts $T-dau.test.ts src/modules/messaging/ui/reading-switch.test.tsx
+    xanh don_vi $T-che.test.ts $T-ten.test.ts $T-dau.test.ts $T-doi-san.test.tsx src/modules/messaging/ui/reading-switch.test.tsx
     xanh don_vi tests/nap-tep-ai-ro-ri.test.ts tests/nap-tep-ai-cho-qua.test.ts tests/nap-tep-ai-siet-bai.test.ts
     xanh db doc
     xanh man cong-tac

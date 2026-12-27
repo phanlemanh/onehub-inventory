@@ -202,6 +202,29 @@ const shell = (owner: string) => (
   </InboxDrafts>
 );
 const text = () => document.body.textContent ?? "";
+/** jsdom lays nothing out: the test says when something got another size, as the browser does. Called before the page comes up. */
+function sizesTold() {
+  const watchers = new Set<{ of: Set<Element>; tell: (el: Element) => void }>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly mine = {
+        of: new Set<Element>(),
+        tell: (el: Element) => this.told([{ target: el }], this),
+      };
+      constructor(private readonly told: (sizes: unknown[], self: unknown) => void) {
+        watchers.add(this.mine);
+      }
+      observe = (el: Element) => void this.mine.of.add(el);
+      unobserve = (el: Element) => void this.mine.of.delete(el);
+      disconnect = () => this.mine.of.clear();
+    },
+  );
+  return {
+    changed: (which: (el: Element) => boolean) =>
+      act(() => watchers.forEach(({ of, tell }) => [...of].filter(which).forEach(tell))),
+  };
+}
 const press = async (name: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name }));
   await pass();
@@ -1028,26 +1051,7 @@ describe("one conversation, then another", () => {
   });
 
   it("«Gửi lại» moved by the line of who else is here: a press on its way there sends nothing", async () => {
-    // jsdom lays nothing out: the test says when the list got another height, as the browser does.
-    const watched = new Map<Element, () => void>();
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        private readonly mine = new Set<Element>();
-        constructor(private readonly tell: (sizes: unknown[], self: unknown) => void) {}
-        observe(el: Element) {
-          this.mine.add(el);
-          watched.set(el, () => this.tell([{ target: el }], this));
-        }
-        unobserve(el: Element) {
-          this.mine.delete(el);
-          watched.delete(el);
-        }
-        disconnect() {
-          for (const el of this.mine) this.unobserve(el);
-        }
-      },
-    );
+    const sizes = sizesTold();
     const lost = (seq: number, words: string) =>
       went(seq, "not-sent", { why: "offline", text: words });
     answers["GET /inbox/a"] = talk("a", { entries: [lost(1, "Tin một"), lost(2, "Tin hai")] });
@@ -1065,13 +1069,80 @@ describe("one conversation, then another", () => {
     // Told every ten seconds: the answer came a moment ago.
     await pass(9_100);
     expect(text(), "the scene: nobody else is here").toContain("cũng đang mở");
-    const around = [...watched].filter(([el]) => el !== messages && el.contains(messages));
-    act(() => around.forEach(([, tell]) => tell()));
+    sizes.changed((el) => el !== messages && el.contains(messages));
     await finger();
     expect(sent(), "sent again by a press on its way to another message").toEqual([]);
     await pass(OWN_PRESS_MS + FRAME_MS);
     await finger();
     expect(sent()).toHaveLength(1);
+  });
+
+  describe("«Gửi lại» of the last message, under a list of another height", () => {
+    const lost = (seq: number, words: string) =>
+      went(seq, "not-sent", { why: "offline", text: words });
+    const sent = () => asked("POST", "/conversations/t-a/messages");
+    const finger = async () => {
+      const lower = screen.getAllByRole("button", { name: INBOX_COPY.resend }).at(-1)!;
+      fireEvent.pointerDown(lower);
+      fireEvent.click(lower, { detail: 1 });
+      await pass();
+    };
+    /** A line comes under the list, and the frame around it is lower. */
+    let lowers: () => void;
+    const opened = async () => {
+      const sizes = sizesTold();
+      answers["GET /inbox/a"] = talk("a", { entries: [lost(1, "Tin một"), lost(2, "Tin hai")] });
+      await open("/inbox/a");
+      await pass(1_000);
+      const list = document.querySelector("[data-slot=message-scroller-content]")!;
+      const messages = document.querySelector("[data-slot=message-scroller-viewport]")!;
+      lowers = () => sizes.changed((el) => el !== messages && el !== list && el.contains(messages));
+      return () => sizes.changed((el) => el === list);
+    };
+
+    it("a press on its way there sends nothing, and the next one does", async () => {
+      const grows = await opened();
+      grows();
+      await finger();
+      expect(sent(), "sent again by a press on its way to what stood there").toEqual([]);
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger();
+      expect(sent()).toHaveLength(1);
+    });
+
+    it("a list that grew for long, stood still and grows again: held anew", async () => {
+      const grows = await opened();
+      for (let ms = 0; ms < 3_000; ms += 200) {
+        grows();
+        await pass(200);
+      }
+      await pass(OWN_PRESS_MS);
+      grows();
+      await finger();
+      expect(sent(), "sent again by a press on its way to what stood there").toEqual([]);
+    });
+
+    it("the frame around a list that never stops growing gets lower: held as ever", async () => {
+      const grows = await opened();
+      for (let ms = 0; ms < 3_000; ms += 200) {
+        grows();
+        await pass(200);
+      }
+      lowers();
+      await finger();
+      expect(sent(), "sent again by a press on its way to another message").toEqual([]);
+    });
+
+    it("a list that never stops growing does not keep it from being pressed", async () => {
+      const grows = await opened();
+      for (let ms = 0; ms < 3_000; ms += 200) {
+        grows();
+        await pass(200);
+      }
+      grows();
+      await finger();
+      expect(sent(), "no press gets through any more").toHaveLength(1);
+    });
   });
 
   // SP-3: what becomes of one message moves the button of the next under the finger; each goes by a press of its own.

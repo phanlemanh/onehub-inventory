@@ -15,6 +15,13 @@ const UI = `${M}/ui/reply`;
 const INBOX = `${M}/ui/inbox/inbox-screen.test.tsx`;
 const unit = (name) => `tests/goi-y-tra-loi-${name}`;
 const db = (name) => `tests/db/goi-y-tra-loi-${name}.db.test.ts`;
+const SWITCH = `${M}/ui/reading-switch.test.tsx`;
+const SWITCH_FILE = `${M}/ui/reading-switch.tsx`;
+/** What became of a press is said to whoever stands there by then, as it was before a press had an owner. */
+const toAnybody = (file, from, to) => [
+  [file, from, `import { notifyResult } from "@/components/templates/notify";\n${to}`],
+  [file, "  const tell = useTell();\n", "  const tell = notifyResult;\n"],
+];
 
 /** The three lines of a thing two layers guard. */
 const layers = ({ of, thing, one, two, also = {}, check, want }) => {
@@ -279,6 +286,153 @@ export const BREAKS = [
     edits: [[`${UI}/reply-feed.ts`, '"POST", about, true)', '"POST", about)']],
     check: [unit("khoi.test.tsx"), "sets the suggestion aside for good"],
     want: "lost with the page",
+  },
+  {
+    of: "E4",
+    name: "what was set aside is forgotten with the drawer",
+    edits: [[`${UI}/use-reply.ts`, "aside: drafts.aside", "aside: new drafts.aside.constructor()"]],
+    check: [unit("khoi.test.tsx"), "opened again before the server has written it"],
+    want: "what was set aside came back",
+  },
+  {
+    of: "E4",
+    name: "a suggestion the server never set aside stays hidden",
+    edits: [[`${M}/ui/inbox/set-aside.ts`, "    this.ids.delete(id);\n", ""]],
+    check: [unit("khoi.test.tsx"), "known only before it was opened again"],
+    want: "hidden though the server never wrote it",
+  },
+  {
+    of: "E4",
+    name: "a block opened again does not hear that it was never set aside",
+    edits: [[`${UI}/reply-feed.ts`, "const stop = this.of.aside.onBack(seen);", "const stop = () => {};"]],
+    check: [unit("khoi.test.tsx"), "known only after it was opened again"],
+    want: "hidden though the server never wrote it",
+  },
+  {
+    of: "E4",
+    name: "a setting aside that failed after the drawer was closed is not said",
+    edits: [[`${UI}/reply-feed.ts`, "    this.of.onNotDismissed();\n", "    if (this.live) this.of.onNotDismissed();\n"]],
+    check: [unit("khoi.test.tsx"), "known only before it was opened again"],
+    want: "lost without a word",
+  },
+  {
+    of: "E4",
+    name: "the button of the next unit takes the press meant for the first one",
+    edits: [[`${UI}/reply-block.tsx`, " {...own.guard}", ""]],
+    check: [unit("khoi.test.tsx"), "of the next unit, after a slow answer"],
+    want: "recorded for a unit nobody chose",
+  },
+  {
+    of: "E4",
+    name: "the fourth unit takes the Enter that brought it up",
+    edits: [[`${UI}/reply-block.tsx`, "            onMore();\n", ""]],
+    check: [unit("khoi.test.tsx"), "of the fourth unit, by keyboard"],
+    want: "recorded for a unit nobody chose",
+  },
+  {
+    of: "E4",
+    name: "the unit that is left takes the press meant for the other",
+    edits: [[`${UI}/reply-block.tsx`, "    offered,\n    unkept,\n", "    unkept,\n"]],
+    check: [unit("khoi.test.tsx"), "of the unit that is left, once the other went to somebody"],
+    want: "recorded though nobody read it",
+  },
+  {
+    of: "E4",
+    name: "a second press on «Nhận căn» takes the next unit too",
+    edits: [[`${UI}/reply-block.tsx`, "    offered,\n    unkept,\n", "    offered,\n"]],
+    check: [unit("khoi.test.tsx"), "of the next unit that nobody keeps"],
+    want: "took a unit nobody chose",
+  },
+  {
+    of: "E4",
+    name: "what stood under the panel takes the press that closed it",
+    edits: [[`${UI}/reply-block.tsx`, "    state.editing?.open,\n", ""]],
+    check: [unit("khoi.test.tsx"), "under the panel, once it is closed"],
+    want: "recorded though nobody read it",
+  },
+  {
+    of: "E4",
+    name: "how a change of keeper ended is told to whoever is there",
+    edits: [[`${UI}/reply-block.tsx`, "<ChangeKeeperDialog tell={tell} />", "<ChangeKeeperDialog />"]],
+    check: [unit("khoi.test.tsx"), "a change of keeper ended to whoever sent it: in another"],
+    want: "a unit of the company before is named",
+  },
+  {
+    of: "E4",
+    name: "the box that changes the keeper outlives its conversation",
+    edits: [[`${UI}/reply-block.tsx`, "  useEffect(() => closeChangeKeeper, []);\n", ""]],
+    check: [unit("khoi.test.tsx"), "no other screen opens it again"],
+    want: "the box of the conversation before came up",
+  },
+  {
+    of: "E4",
+    name: "the box that changes the keeper stands under the owner's last words",
+    edits: [
+      [`${UI}/reply-block.tsx`, "      <KeeperBox />\n", ""],
+      [`${UI}/reply-block.tsx`, "      {left > 0 ? <p", "      <KeeperBox />\n      {left > 0 ? <p"],
+    ],
+    check: [unit("khoi.test.tsx"), "stands as it was opened: somebody else took the unit"],
+    want: "the box went, or began anew",
+  },
+  {
+    of: "E4",
+    name: "the second press of a double click sets the suggestion aside",
+    edits: [
+      ["src/components/candidate/second-press.ts", "    if (was === \"stray\" || was === \"uncovered\") {", "    if (was === \"uncovered\") {"],
+    ],
+    check: [unit("khoi.test.tsx"), "a press that still belongs to the one before it"],
+    want: "gone though nothing was pressed",
+  },
+  {
+    of: "E7",
+    name: "the switch is not read again as it comes up",
+    edits: [[SWITCH_FILE, "    seen();\n", ""]],
+    check: [SWITCH, "is read again as it comes up"],
+    want: "says off while it is on",
+  },
+  {
+    of: "E7",
+    name: "a page drawn before shows the side it had then",
+    edits: [[SWITCH_FILE, "    drawnBefore.add(initial);\n", ""]],
+    check: [SWITCH, "when that page was drawn before"],
+    want: "says off while nobody has looked",
+  },
+  ...[
+    ["the tab is looked at again", 'document.addEventListener("visibilitychange", seen);'],
+    ["the network is back", 'window.addEventListener("online", seen);'],
+  ].map(([when, listens]) => ({
+    of: "E7",
+    name: `the switch is not read again when ${when}`,
+    edits: [[SWITCH_FILE, `    ${listens}\n`, ""]],
+    check: [SWITCH, `is read again when ${when}`],
+    want: "says off while it is on",
+  })),
+  {
+    of: "E7",
+    name: "the switch keeps its side when nobody answers",
+    edits: [[SWITCH_FILE, 'setView(now ?? "unknown")', "setView((was) => now ?? was)"]],
+    check: [SWITCH, "is none while nobody can say"],
+    want: "says off while nobody knows",
+  },
+  {
+    of: "E7",
+    name: "an answer from before the press moves the switch back",
+    edits: [[SWITCH_FILE, "    busy.current = true;\n    reads.current += 1;\n", "    busy.current = true;\n"]],
+    check: [SWITCH, "is what the last press made it"],
+    want: "says off while it is on",
+  },
+  {
+    of: "E7",
+    name: "the switch is named after the session the page found first",
+    edits: [
+      [
+        "src/app/(app)/settings/zalo/page.tsx",
+        "tabOwner(door.ctx.userId, door.ctx.companyId)",
+        "tabOwner(session.userId, session.company?.id ?? null)",
+      ],
+    ],
+    check: [unit("doi-san.test.tsx"), "belongs to the company it was read in"],
+    want: "one company's switch under the other one's name",
   },
   // ---- E5 -------------------------------------------------------------------------------------------------------------
   {
@@ -647,6 +801,119 @@ export const BREAKS = [
     ],
     check: [db("doc"), "is off for a brokerage nobody turned on"],
     want: "reading on for a new company",
+  },
+  // A person of two companies (SP-1): one line for what a soft switch keeps in the page, one for the tab left behind.
+  {
+    of: "E7",
+    name: "the switch keeps what the company before had",
+    edits: [
+      [
+        "src/app/(app)/settings/zalo/page.tsx",
+        "key={view.owner}",
+        'key="reading"',
+      ],
+    ],
+    check: [unit("doi-san.test.tsx"), "the switch of another company"],
+    want: "the switch remembers the company before",
+  },
+  {
+    of: "E7",
+    name: "a press does not say for whom its page was drawn",
+    edits: [[`${M}/ui/inbox/inbox-api.ts`, "headers: { [TAB_OWNER]: owner, ...(", "headers: { ...("]],
+    check: [SWITCH, "every call says for whom the page was drawn"],
+    want: "the door cannot tell whose switch was pressed",
+  },
+  {
+    of: "E7",
+    name: "how a turn ended is said in another company",
+    edits: toAnybody(
+      `${M}/ui/reading-switch.tsx`,
+      'import { useTell } from "./inbox/drafts";\n',
+      "",
+    ),
+    check: [SWITCH, "an answer that comes once the page is the other one"],
+    want: "told in another brokerage",
+  },
+  {
+    of: "E11",
+    name: "«Gửi lại» is not held as the list gets another height",
+    edits: [[`${M}/ui/inbox/conversation-pane.tsx`, "    if (list) lines.observe(list);\n", ""]],
+    check: [INBOX, "a press on its way there sends nothing, and the next one does"],
+    want: "sent again by a press on its way to what stood there",
+  },
+  {
+    of: "E11",
+    name: "a list that grew for long is never held again",
+    edits: [
+      [
+        `${M}/ui/inbox/conversation-pane.tsx`,
+        "if (now - last >= OWN_PRESS_MS) began = now;",
+        "if (last === -Infinity) began = now;",
+      ],
+    ],
+    check: [INBOX, "a list that grew for long, stood still and grows again"],
+    want: "sent again by a press on its way to what stood there",
+  },
+  {
+    of: "E11",
+    name: "the frame around a growing list is let go with it",
+    edits: [
+      [
+        `${M}/ui/inbox/conversation-pane.tsx`,
+        "    frame.observe(box.current);\n",
+        "",
+      ],
+      [
+        `${M}/ui/inbox/conversation-pane.tsx`,
+        "    if (list) lines.observe(list);\n",
+        "    if (list) lines.observe(list);\n    lines.observe(box.current);\n",
+      ],
+    ],
+    check: [INBOX, "the frame around a list that never stops growing gets lower"],
+    want: "sent again by a press on its way to another message",
+  },
+  {
+    of: "E11",
+    name: "«Gửi lại» is held for as long as the list grows",
+    edits: [[`${M}/ui/inbox/conversation-pane.tsx`, "      if (now - began < HELD_MS) shown();\n", "      shown();\n"]],
+    check: [INBOX, "a list that never stops growing does not keep it from being pressed"],
+    want: "no press gets through any more",
+  },
+  {
+    of: "E11",
+    name: "how a claim ended is said in another company",
+    edits: [
+      [
+        `${UI}/reply-block.tsx`,
+        "tell({ message: claimWords(end, unit.unitCode) });",
+        "notifyResult({ message: claimWords(end, unit.unitCode) });",
+      ],
+      [
+        `${UI}/reply-block.tsx`,
+        'import { LABELS } from "@/generated/labels";\n',
+        'import { LABELS } from "@/generated/labels";\nimport { notifyResult } from "@/components/templates/notify";\n',
+      ],
+    ],
+    check: [unit("khoi.test.tsx"), "says how a claim ended to whoever pressed: in another company by then"],
+    want: "a unit of the company before is named",
+  },
+  {
+    of: "E11",
+    name: "that a suggestion was not set aside is said in another company",
+    edits: toAnybody(
+      `${UI}/use-reply.ts`,
+      'import { ResultWords, useDrafts, useTell } from "../inbox/drafts";\n',
+      'import { ResultWords, useDrafts } from "../inbox/drafts";\n',
+    ),
+    check: [unit("khoi.test.tsx"), "not set aside, and they are in another company by then"],
+    want: "told in another company",
+  },
+  {
+    of: "E4",
+    name: "Today is read again for a press of the company before",
+    edits: [[`${M}/ui/ask/ask-panel.tsx`, "    if (drafts.held) onPressed();", "    onPressed();"]],
+    check: [unit("ngan.test.tsx"), "the answer comes once the page is another company"],
+    want: "read again for a press of the company before",
   },
   // ---- E8 -------------------------------------------------------------------------------------------------------------
   {

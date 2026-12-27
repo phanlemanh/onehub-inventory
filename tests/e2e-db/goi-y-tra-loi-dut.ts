@@ -3,6 +3,7 @@
 // What comes late to the drawer of Today is in goi-y-tra-loi-hom-nay.ts.
 import { expect, type Page } from "@playwright/test";
 
+import { answerable, pressAnswer } from "../e2e/dung-yen";
 import { type Scenes, writes } from "./giao-san";
 import { box, enter, entryOf, openInbox, rowOf } from "./hop-thu-san";
 import {
@@ -54,13 +55,14 @@ scene("E5 · bấm đúp và bấm ở hai thẻ", 420_000, async (page, w) => {
   const [a, b] = [await lowering(w, 1, "S1.01-0905"), await lowering(w, 2, "S1.01-0906")];
   await enter(page, w.D.email);
   await offered(page, a, LOWERED, "nothing was suggested");
+  await answerable(press(page, RECORD));
   await press(page, RECORD).dblclick();
   await says(page, /Đã ghi cho S1\.01-0905: /);
   expect(await callsOf(w, a.listing), "recorded twice").toHaveLength(1);
 
   const second = await page.context().newPage();
   for (const tab of [page, second]) await offered(tab, b, LOWERED, "nothing was suggested");
-  await Promise.all([page, second].map((tab) => press(tab, RECORD).click()));
+  await Promise.all([page, second].map((tab) => pressAnswer(press(tab, RECORD))));
   for (const tab of [page, second]) await says(tab, /Đã ghi cho S1\.01-0906: /);
   expect(await callsOf(w, b.listing), "recorded twice").toHaveLength(1);
 });
@@ -79,7 +81,7 @@ scene("E5 · mất mạng sau khi đã ghi rồi «Ghi lại»", 600_000, async 
     const a = owners[n]!;
     await offered(page, a, LOWERED, "nothing was suggested");
     const line = await cutPresses(page, true);
-    await press(page, RECORD).click();
+    await pressAnswer(press(page, RECORD));
     await says(page, UNSURE);
     expect(await callsOf(w, a.listing), `the server never heard of it: ${what}`).toHaveLength(1);
     await meanwhile(a);
@@ -88,7 +90,7 @@ scene("E5 · mất mạng sau khi đã ghi rồi «Ghi lại»", 600_000, async 
     // What this very press is answered: the line «Đã ghi» may stand there before it, read with the conversation.
     const [answer] = await Promise.all([
       page.waitForResponse(RECORDS, { timeout: LOOKED_MS }),
-      press(page, "Ghi lại").click(),
+      pressAnswer(press(page, "Ghi lại")),
     ]);
     expect(await answer.json(), `said not recorded after recording: ${what}`).toHaveProperty(
       "recorded",
@@ -112,11 +114,11 @@ scene("E5 · mất mạng khi chưa tới máy chủ, rồi có mạng lại", 2
   await enter(page, w.D.email);
   await offered(page, a, LOWERED, "nothing was suggested");
   const line = await cutPresses(page, false);
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, UNSURE);
   expect(await callsOf(w, a.listing)).toEqual([]);
   await line.back();
-  await press(page, "Ghi lại").click();
+  await pressAnswer(press(page, "Ghi lại"));
   await says(page, /Đã ghi cho S1\.01-0905: /);
   expect(await callsOf(w, a.listing), "recorded twice").toHaveLength(1);
 });
@@ -130,10 +132,10 @@ scene("E5 · đã ghi giữ giá thì bản sửa sau đó không lưu", 300_000
   const second = await page.context().newPage();
   for (const tab of [page, second])
     await offered(tab, a, "Giữ giá 4,2 tỷ", "nothing was suggested");
-  await press(second, "Sửa").click();
+  await pressAnswer(press(second, "Sửa"));
   await expect(panel(second)).toBeVisible();
   await cutPresses(page, true);
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, UNSURE);
 
   await panel(second).locator("[data-call-choice=lower]").click();
@@ -192,7 +194,7 @@ scene("E5 · bốn việc xảy ra giữa lúc thấy và lúc ghi", 900_000, as
       calls = (await callsOf(w, a.listing)).length;
       await route.continue();
     });
-    await press(page, RECORD).click();
+    await pressAnswer(press(page, RECORD));
     await says(page, sentence, `recorded on a changed listing: ${what}`);
     expect(await callsOf(w, a.listing), `recorded on a changed listing: ${what}`).toHaveLength(
       calls,
@@ -210,7 +212,7 @@ scene("E5 · đã ghi rồi chủ nhà đổi ý", 420_000, async (page, w) => {
   await said(w, a, "Chị vẫn giữ giá nhé");
   await enter(page, w.D.email);
   await offered(page, a, "Giữ giá 4,2 tỷ", "nothing was suggested");
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, /Đã ghi cho S1\.01-0905: Giữ giá/);
   // No time is skipped here: the unit has just changed, and an older message would say nothing new of it.
   await writes(w, a.user, "Thôi bớt còn 4 tỷ em nhé");
@@ -231,13 +233,14 @@ scene("E5 · lần ghi về muộn không đụng khung đang mở của căn kh
   // Read once before, so that nothing but the press of A is still on its way later.
   await offered(page, b, LOWERED, "nothing was suggested");
   await rowOf(page, a).click();
-  await expect(press(page, RECORD)).toBeVisible({ timeout: LOOKED_MS });
+  // The suggestion of A, not the one of the conversation left a moment ago.
+  await expect(offer(page)).toContainText("S1.01-0905", { timeout: LOOKED_MS });
   const recorded = late(page, RECORDS);
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await expect(press(page, "Đang ghi…")).toBeVisible();
   await rowOf(page, b).click();
   await expect(offer(page)).toContainText("S1.01-0906", { timeout: LOOKED_MS });
-  await press(page, "Sửa").click();
+  await pressAnswer(press(page, "Sửa"));
   const price = panel(page).getByRole("textbox", { name: "Giá mới" });
   await price.fill("4,1");
   await recorded;
@@ -289,9 +292,10 @@ scene("E5 · lần đọc và lần ghi về muộn không đụng cuộc đang 
   await undisturbed("a late reading", read);
 
   await rowOf(page, a).click();
-  await expect(press(page, RECORD)).toBeVisible({ timeout: LOOKED_MS });
+  // The suggestion of A, not the one of the conversation left a moment ago.
+  await expect(offer(page)).toContainText("S1.01-0905", { timeout: LOOKED_MS });
   const recorded = late(page, RECORDS);
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await expect(press(page, "Đang ghi…")).toBeVisible();
   await undisturbed("a late press", recorded);
   expect(await callsOf(w, a.listing)).toHaveLength(1);

@@ -14,6 +14,7 @@ import {
 
 import { notifyResult } from "@/components/templates/notify";
 import { onSessionChanged } from "@/modules/identity";
+import { SetAside } from "./set-aside";
 
 /** The two panes of a conversation. */
 export type Pane = "reply" | "note";
@@ -54,6 +55,7 @@ export class Drafts {
   private readonly presses = new Map<string, Map<string, Press>>();
   /** The greetings begun beside the question about each unit (row ZL-5), each with its owner: a drawer opened anew has them too. */
   private readonly beside = new Map<string, ReadonlyMap<string, string>>();
+  readonly aside = new SetAside();
   /** The words of a result panel that were sent, by their box, while nobody knows what became of them. */
   private readonly doubted = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
@@ -112,6 +114,7 @@ export class Drafts {
     this.opened.clear();
     this.presses.clear();
     this.beside.clear();
+    this.aside.clear();
     this.doubted.clear();
     this.changed();
   }

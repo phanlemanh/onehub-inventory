@@ -194,6 +194,8 @@ export const READING_COPY = {
   /** The answer was lost, and so was the question what became of it. */
   unsure: (on: boolean) =>
     `Chưa rõ đã ${on ? "bật" : "tắt"} chưa vì mất mạng. Tải lại trang để xem.`,
+  /** In the place of the switch, which could not but show a side. */
+  unknown: "Chưa rõ đang bật hay tắt. Tải lại trang để xem.",
 } as const;
 
 /** The one sentence beside the switch: why nothing can be read, that the day is used up, or who turned it on. */

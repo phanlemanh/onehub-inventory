@@ -15,6 +15,7 @@ import type {
   ShownOffer,
 } from "../../reply/view";
 import type { ResultWords } from "../inbox/drafts";
+import type { SetAside } from "../inbox/set-aside";
 import { settle, type Ask } from "../inbox/press";
 
 const OFFLINE_MS = 5_000;
@@ -108,8 +109,6 @@ export class ReplyFeed {
   private last: number | null = null;
   /** The units this person keeps of the owner: a unit just taken may have something to suggest. */
   private kept = "";
-  /** Set aside here: an answer asked for before that does not bring it back. */
-  private aside = new Set<string>();
 
   constructor(
     private readonly of: {
@@ -117,6 +116,8 @@ export class ReplyFeed {
       conversationId: string;
       /** The unit the person came here about. */
       about: string | null;
+      /** Set aside by this person, which outlives this: an answer asked for before it was written does not bring one back. */
+      aside: SetAside;
       /** Setting a suggestion aside did not go through. */
       onNotDismissed: () => void;
       wordsOf: (offer: ShownOffer) => ResultWords;
@@ -143,9 +144,11 @@ export class ReplyFeed {
     this.onChanged = onChanged;
     const seen = () => void this.read();
     document.addEventListener("visibilitychange", seen);
+    const stop = this.of.aside.onBack(seen);
     void this.read();
     return () => {
       document.removeEventListener("visibilitychange", seen);
+      stop();
       this.live = false;
       clearTimeout(this.timer);
     };
@@ -178,7 +181,7 @@ export class ReplyFeed {
       return;
     }
     const { suggestion, again } = answer.body;
-    const next = suggestion && !this.aside.has(suggestion.id) ? suggestion : null;
+    const next = suggestion && !this.of.aside.has(suggestion.id) ? suggestion : null;
     const { refused } = this.shown;
     this.show({ suggestion: next, ...(next && refused?.of !== next.id && { refused: null }) });
     if (again !== undefined) this.readIn(again);
@@ -320,15 +323,15 @@ export class ReplyFeed {
   dismiss = async () => {
     const { suggestion, press } = this.shown;
     if (!suggestion || press) return;
-    this.aside.add(suggestion.id);
+    this.of.aside.add(suggestion.id);
     this.show({ suggestion: null, refused: null, before: null });
     // It is gone from the screen at once, so a person may well leave before the answer: the request goes on without the page.
     const about = { suggestionId: suggestion.id };
     const answer = await this.of.ask(`${this.path}/dismiss`, "POST", about, true);
-    if (answer.ok || !this.live) return;
-    this.aside.delete(suggestion.id);
+    if (answer.ok) return;
+    // Said wherever the person is by now; every block that is open reads again.
+    this.of.aside.back(suggestion.id);
     this.of.onNotDismissed();
-    void this.read();
   };
 }
 

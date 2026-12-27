@@ -121,7 +121,12 @@ not_set:
 # The reasons are those of the design and the plan the owner approved on 25/12 (record tra-loi-thanh-ket-qua-goi).
 vong_doi:
   them: { co: readOwnerReply }
-  xem: { co: viewConversations }
+  xem:
+    co: viewConversations
+    chan:
+      BuyerAgent:
+        khong: "Đầu khách không giữ căn, nên Hôm nay của họ không có việc chủ nhà và không có gợi ý nào (AC-8)."
+        duyet: "tra-loi-thanh-ket-qua-goi#d-20261224T220536Z-34"
   sua:
     {
       khong: "Gợi ý không sửa được; «Sửa» là sửa kết quả sắp ghi, không sửa gợi ý.",

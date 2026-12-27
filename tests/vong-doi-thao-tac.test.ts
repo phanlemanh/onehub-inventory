@@ -200,6 +200,7 @@ describe("may-thay-man-hien", () => {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
       // Row ZL-5: it asks an owner from there, whom one may look up and invite in the same drawer.
+      // Row ZL-6: under the owner's reply in that drawer, what a machine understood of it and what is recorded from it.
       today: [
         "Conversation",
         "ConversationEntry",
@@ -207,6 +208,8 @@ describe("may-thay-man-hien", () => {
         "ListingOwner",
         "MessagingRelation",
         "OwnerCall",
+        "OwnerReplyRecord",
+        "OwnerReplySuggestion",
       ],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
@@ -1139,8 +1142,15 @@ describe("bang-da-duyet", () => {
     expect(
       refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261225T174713Z-88"),
     ).toHaveLength(2);
-    // The two of the switch (OwnerReplyReading) wait for the owner's own answer; the case on gate lines stays red till then.
-    expect(refs).toHaveLength(39);
+    // The owner's answer of 26/12 holds the switch of a company, which is neither added nor removed.
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261226T034200Z-107"),
+    ).toHaveLength(2);
+    // The approved scope of 25/12, suggestions on Today too, holds the buyer agent who sees neither of the two there.
+    expect(
+      refs.filter((r) => r === "tra-loi-thanh-ket-qua-goi#d-20261224T220536Z-34"),
+    ).toHaveLength(2);
+    expect(refs).toHaveLength(41);
   });
 });
 

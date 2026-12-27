@@ -2,10 +2,8 @@
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
-import { notifyResult } from "@/components/templates/notify";
-
 import type { ConversationView } from "../../conversation";
-import { ResultWords, useDrafts } from "../inbox/drafts";
+import { ResultWords, useDrafts, useTell } from "../inbox/drafts";
 import type { Ask } from "../inbox/press";
 import { REPLY_COPY } from "./copy";
 import { ReplyFeed, type ReplyState } from "./reply-feed";
@@ -44,13 +42,15 @@ export function useReply({
 }): Reply {
   const changed = useEffectEvent(onChanged);
   const drafts = useDrafts();
+  const tell = useTell();
   const [feed] = useState(
     () =>
       new ReplyFeed({
         ask,
         conversationId: view.id,
         about,
-        onNotDismissed: () => notifyResult({ message: REPLY_COPY.notDismissed }),
+        aside: drafts.aside,
+        onNotDismissed: () => tell({ message: REPLY_COPY.notDismissed }),
         wordsOf: (offer) => new ResultWords(drafts, view.id, offer),
       }),
   );

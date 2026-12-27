@@ -46,6 +46,11 @@ export function openChangeKeeper(next: KeeperTarget): void {
   setTarget(next);
 }
 
+/** Puts it away without a word: the screen it was opened on is gone, and the next one with such a box would show it. */
+export function closeChangeKeeper(): void {
+  if (target) setTarget(null);
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -255,11 +260,13 @@ function ChangeBody({
   onClose,
   read,
   change,
+  tell,
 }: {
   at: KeeperTarget;
   onClose: () => void;
   read: (id: string) => Promise<KeeperChoices | null>;
   change: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
+  tell: typeof notifyResult;
 }) {
   const readAgain = useReadAgain();
   const [choices, setChoices] = useState<KeeperChoices | null | "loading">("loading");
@@ -305,7 +312,7 @@ function ChangeBody({
     setBusy(false);
     const said = changeWords(outcome, at.unitNumber, person);
     if (outcome.kind === "ok") {
-      notifyResult({ message: said });
+      tell({ message: said });
       readAgain();
       if (still()) onClose();
       return;
@@ -313,7 +320,7 @@ function ChangeBody({
     if (!still()) {
       // The box was left: said by its unit, never in the box open now.
       const { unitNumber } = at;
-      notifyResult({ message: said.includes(unitNumber) ? said : `${unitNumber}: ${said}` });
+      tell({ message: said.includes(unitNumber) ? said : `${unitNumber}: ${said}` });
       if (["gone", "changed", "closed"].includes(outcome.kind)) readAgain();
       return;
     }
@@ -374,9 +381,12 @@ function ChangeBody({
 export function ChangeKeeperDialog({
   read = readChoices,
   change = (id, from, to) => changeOverHttp(id, from, to),
+  tell = notifyResult,
 }: {
   read?: (id: string) => Promise<KeeperChoices | null>;
   change?: (id: string, from: string | null, to: string | null) => Promise<ChangeOutcome>;
+  /** Says what came of it once the box is closed. A screen that may be another company's by then says it its own way. */
+  tell?: typeof notifyResult;
 }) {
   const at = useSyncExternalStore(subscribe, readTarget, () => null);
   if (!at) return null;
@@ -390,6 +400,7 @@ export function ChangeKeeperDialog({
         onClose={() => setTarget(null)}
         read={read}
         change={change}
+        tell={tell}
       />
     </PermittedAction>
   );

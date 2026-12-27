@@ -49,12 +49,15 @@ export interface AskPanelProps {
 const RECORDS = /\/reply\/record$/;
 /**
  * The doors of messages, with an ear at the one that records a result. The answer may come after the drawer was closed, when the
- * suggestion that asked says nothing any more, and Today has to know of it all the same.
+ * suggestion that asked says nothing any more, and Today has to know of it all the same; never the Today of another session.
  */
 function useHeard(door: Ask | null, onPressed: () => void): Ask | null {
+  const drafts = useDrafts();
   const drawer = useRef({ open: false, pressed: false });
   // As it was when the drawer opened: what it tells is told to the session it was opened in.
-  const [tell] = useState(() => onPressed);
+  const [tell] = useState(() => () => {
+    if (drafts.held) onPressed();
+  });
   useEffect(() => {
     const now = drawer.current;
     now.open = true;

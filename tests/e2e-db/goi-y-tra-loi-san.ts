@@ -11,7 +11,7 @@ import {
   type FakeClaude,
   type SeenRequest,
 } from "../support/fake-claude-server";
-import { pressAnswer } from "../e2e/dung-yen";
+import { pressAnswer, readFirst } from "../e2e/dung-yen";
 import { pageReady, themKieu } from "../e2e/sua-trang";
 import { type Crew, into, type Scenes, talkOf, writes } from "./giao-san";
 import { door, entryOf, openInbox, PHONE } from "./hop-thu-san";
@@ -296,6 +296,8 @@ export async function offeredToday(
 ): Promise<void> {
   await openAsk(page, of);
   await expect(offer(page).getByText(words), message).toBeVisible({ timeout: LOOKED_MS });
+  // «Bỏ qua» comes up right where «Nhắn» was: pressed at once it is the second click of a double click, which is dropped.
+  await readFirst(page);
 }
 
 // The book

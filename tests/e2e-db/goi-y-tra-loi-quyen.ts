@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Page } from "@playwright/test";
 
+import { pressAnswer } from "../e2e/dung-yen";
 import { give, hidden, letGo, openTalk, pagesOf, type Scenes, writes } from "./giao-san";
 import { door, enter, entryOf, openInbox, PHONE } from "./hop-thu-san";
 import {
@@ -104,7 +105,7 @@ scene("E8 · sáu loại người không giữ căn", 600_000, async (page, w, b
 
   await openInbox(pages.D, a);
   await expect(offer(pages.D)).toContainText("Máy đoán", { timeout: LOOKED_MS });
-  await press(pages.D, RECORD).click();
+  await pressAnswer(press(pages.D, RECORD));
   await says(pages.D, /Đã ghi cho S1\.01-0905: /);
   expect(await callsOf(w, a.listing)).toHaveLength(1);
 });
@@ -137,7 +138,7 @@ scene("E8 · ở Hôm nay chỉ người giữ căn thấy gợi ý", 600_000, a
     expect(text, `another keeper's listing leaked to ${who}`).not.toContain(a.code);
   }
   expect(await callsOf(w, a.listing), "recorded without a press").toEqual([]);
-  await press(pages.D, RECORD).click();
+  await pressAnswer(press(pages.D, RECORD));
   await says(pages.D, /Đã ghi cho S1\.01-0905: /);
   expect(await callsOf(w, a.listing)).toHaveLength(1);
 });
@@ -161,7 +162,7 @@ scene("E8 · được giao cuộc và giữ một trong ba căn", 420_000, async
   const ofD = await pressBody(pages.D, id, second);
   await refused(pages.F, id, ofD, "F");
   await refused(pages.F, id, { ...ofD, listingId: a.listing }, "F");
-  await press(pages.F, "Ghi cho S1.01-1507 · 6 tỷ").click();
+  await pressAnswer(press(pages.F, "Ghi cho S1.01-1507 · 6 tỷ"));
   await says(pages.F, /Đã ghi cho S1\.01-1507: /);
   expect(await callsOf(w, theirs)).toHaveLength(1);
   for (const listing of [a.listing, second])
@@ -175,7 +176,7 @@ scene("E8 · Trưởng nhóm kiêm Đầu chủ giữ căn", 300_000, async (pag
   await said(w, a, "Căn để 4 tỷ 1 nhé em");
   await enter(page, w.D.email, a);
   await expect(offer(page), "keeper refused by role").toBeVisible({ timeout: LOOKED_MS });
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, /Đã ghi cho S1\.01-0905: /, "keeper refused by role");
   expect(await callsOf(w, a.listing), "keeper refused by role").toHaveLength(1);
 });
@@ -275,11 +276,11 @@ scene("E8 · căn chưa ai giữ", 600_000, async (page, w, browser) => {
   expect(told.status, told.text).toBe(200);
   expect(told.text, "other keeper's listing leaked").not.toContain("S1.01-0905");
 
-  await button(pages.F, "Nhận căn").click();
+  await pressAnswer(button(pages.F, "Nhận căn"));
   await expect(offer(pages.F), "nothing suggested after the claim").toBeVisible({
     timeout: LOOKED_MS,
   });
-  await offer(pages.F).getByRole("button").first().click();
+  await pressAnswer(offer(pages.F).getByRole("button").first());
   await says(pages.F, /Đã ghi cho S1\.01-0905: /);
   expect(await callsOf(w, a.listing)).toHaveLength(1);
 });
@@ -318,7 +319,7 @@ scene("E8 · người lạ và cuộc đang khoá gửi", 600_000, async (page, 
     await lock(true);
     await route.continue();
   });
-  await press(page, RECORD).click();
+  await pressAnswer(press(page, RECORD));
   await says(page, "Chưa ghi: cuộc này đang khoá gửi, chưa chắc người nhắn là chủ nhà.");
   expect(await callsOf(w, a.listing), "recorded while locked").toEqual([]);
 });

@@ -5,6 +5,11 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OWN_PRESS_MS } from "@/components/candidate/own-press";
+import { SecondPress } from "@/components/candidate/second-press";
+import type { Role } from "@/generated/ontology";
+import { SessionRoles } from "@/modules/identity/ui";
+import { ChangeKeeperDialog } from "@/modules/listings/ui";
 import type { ConversationView, EntryView } from "@/modules/messaging/conversation";
 import type {
   Pressed,
@@ -19,13 +24,18 @@ import type { Ask } from "@/modules/messaging/ui/inbox/press";
 import { ReplyBlock, ReplyPanel } from "@/modules/messaging/ui/reply/reply-block";
 import { useReply } from "@/modules/messaging/ui/reply/use-reply";
 
+import { FRAME_MS, pressesKeepTime } from "./event-clock";
+
+pressesKeepTime();
 const { told } = vi.hoisted(() => ({ told: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
 
 const TY = 1_000_000_000;
 const NOW = new Date("2026-12-24T05:00:00.000Z");
 const AT = "2026-12-24T03:14:00.000Z";
 const CODE = "S1.01-0905";
+const KEEPER = { userId: "u9", name: "[Tên] P" };
 
 const came = (seq: number): EntryView => ({
   id: `e${seq}`,
@@ -107,6 +117,8 @@ let dismisses: Said<object>;
 const changed = vi.fn();
 /** What this person wrote, which outlives the conversation on the screen. */
 let drafts: Drafts;
+/** They signed out, or the page is another company's: as InboxDrafts does it. */
+let leavesSession: () => void;
 /** What is left to copy, wherever it is shown. */
 const left = () => drafts.left().map(({ pane, text, unsure }) => [pane, text, unsure]);
 
@@ -131,6 +143,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   calls = [];
   drafts = new Drafts("[Tên] D");
+  leavesSession = drafts.hold();
   opens = suggests(one());
   records = { recorded: line() };
   dismisses = {};
@@ -182,8 +195,10 @@ const leaves = async () => {
   page.rerender(<Screen view={talk()} here={false} />);
   await pass();
 };
-const open = async (view = talk()) => {
-  page = render(<Screen view={view} />);
+const open = async (view = talk(), roles: Role[] = ["ListAgent"]) => {
+  page = render(<Screen view={view} />, {
+    wrapper: ({ children }) => <SessionRoles roles={roles}>{children}</SessionRoles>,
+  });
   await pass();
 };
 const showNow = async (view: ConversationView) => {
@@ -478,6 +493,112 @@ describe("a press", () => {
     expect(names(), "nothing suggested after the claim").toEqual(NEXT);
   });
 
+  it.each([
+    ["still there", false, 1],
+    ["in another company by then", true, 0],
+  ] as const)("says how a claim ended to whoever pressed: %s", async (_who, gone, times) => {
+    let come = (_: Response) => {};
+    vi.stubGlobal("fetch", () => new Promise<Response>((done) => (come = done)));
+    const free = { listingId: "l1", unitCode: CODE, way: "claim" as const };
+    await open(talk({ keptUnits: [{ ...unit, keeper: "none" }], unkept: [free] }));
+    await press("Nhận căn");
+    if (gone) leavesSession();
+    await act(async () => come(Response.json({})));
+    expect(told, "a unit of the company before is named").toHaveBeenCalledTimes(times);
+  });
+
+  it.each([
+    ["still there", false, 1],
+    ["in another company by then", true, 0],
+  ] as const)(
+    "says how a change of keeper ended to whoever sent it: %s",
+    async (_who, gone, times) => {
+      let come = (_: Response) => {};
+      vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+        if (init?.method === "PATCH") return new Promise<Response>((done) => (come = done));
+        return Response.json(path.endsWith("/imports/list-agents") ? [] : { keeper: KEEPER });
+      });
+      opens = { suggestion: null };
+      const kept = { listingId: "l1", unitCode: CODE, way: "change" as const };
+      await open(talk({ keptUnits: [], unkept: [kept] }), ["TeamLead"]);
+      await press("Đổi người giữ");
+      const box = within(screen.getByRole("dialog"));
+      // Nobody is the one other choice there is.
+      fireEvent.click(box.getByRole("combobox"));
+      await pass(1_000);
+      fireEvent.keyDown(document.activeElement!, { key: "End" });
+      await pass(100);
+      fireEvent.keyDown(document.activeElement!, { key: "Enter" });
+      await pass(1_000);
+      fireEvent.click(box.getByRole("button", { name: "Đổi người giữ" }));
+      await pass();
+      if (gone) leavesSession();
+      await act(async () => come(Response.json({})));
+      expect(told, "a unit of the company before is named").toHaveBeenCalledTimes(times);
+    },
+  );
+
+  describe("the box that changes the keeper", () => {
+    const kept = { listingId: "l1", unitCode: CODE, way: "change" as const };
+    const opensIt = async () => {
+      vi.stubGlobal("fetch", async (path: string) =>
+        Response.json(path.endsWith("/imports/list-agents") ? [] : { keeper: KEEPER }),
+      );
+      opens = { suggestion: null };
+      await open(talk({ keptUnits: [], unkept: [kept] }), ["TeamLead"]);
+      await press("Đổi người giữ");
+      expect(panel(), "no box came up").not.toBeNull();
+    };
+
+    it.each([
+      ["the owner writes again", { entries: [came(1), came(2), came(3)], unkept: [kept] }],
+      ["somebody else took the unit", { unkept: [] }],
+    ])("stands as it was opened: %s", async (_why, change) => {
+      await opensIt();
+      const box = panel();
+      await showNow(talk({ keptUnits: [], ...change }));
+      expect(panel(), "the box went, or began anew").toBe(box);
+    });
+
+    it("is over with the conversation: no other screen opens it again", async () => {
+      await opensIt();
+      await leaves();
+      page.unmount();
+      render(<ChangeKeeperDialog />, {
+        wrapper: ({ children }) => <SessionRoles roles={["TeamLead"]}>{children}</SessionRoles>,
+      });
+      await pass();
+      expect(panel(), "the box of the conversation before came up").toBeNull();
+    });
+  });
+
+  it("a press that still belongs to the one before it presses nothing: what is suggested stands, and is pressed next", async () => {
+    // «Nhắn» of a row opens the drawer, and «Bỏ qua» comes up under the finger within the time of a double click.
+    const at = (on: Element, x: number) => {
+      fireEvent.pointerDown(on, { clientX: x, clientY: 100 });
+      fireEvent.click(on, { detail: 1 });
+    };
+    render(
+      <>
+        <SecondPress />
+        <button type="button">Nhắn</button>
+      </>,
+    );
+    await open();
+    screen.getByRole("log").setAttribute("data-sends-out", "");
+    at(button("Nhắn"), 100);
+    await pass(230);
+    at(button("Bỏ qua"), 120);
+    await pass();
+    expect(names(), "gone though nothing was pressed").toEqual(NEXT);
+    expect(to("dismiss"), "sent").toHaveLength(0);
+    await pass(OWN_PRESS_MS);
+    at(button("Bỏ qua"), 120);
+    await pass();
+    expect(names(), "the next press was lost too").toEqual([]);
+    expect(to("dismiss")).toHaveLength(1);
+  });
+
   it("asks for nothing while the person keeps no unit of the owner, and still shows what was recorded", async () => {
     opens = suggests(one());
     const line = {
@@ -543,6 +664,154 @@ describe("a press", () => {
     expect(document.activeElement).toBe(button("Ghi cho S1.01-0904 · 4,2 tỷ"));
   });
 
+  describe("the button that comes up where another one was pressed", () => {
+    /** Slower than a double click: by then only the button itself can tell. */
+    const SLOW_MS = OWN_PRESS_MS + 200;
+    const finger = async (name: string) => {
+      const on = button(name);
+      fireEvent.pointerDown(on);
+      fireEvent.click(on, { detail: 1 });
+      await pass();
+    };
+    /** A browser presses the button as Enter goes down, unless somebody prevents it: jsdom does not press it. */
+    const enter = async (repeat = false) => {
+      const on = document.activeElement!;
+      if (fireEvent.keyDown(on, { key: "Enter", repeat })) fireEvent.click(on);
+      await pass();
+    };
+    const units = () => to("record").map(({ body }) => body.listingId);
+    const SECOND = "Ghi cho S1.01-0902 · 4,2 tỷ";
+
+    it("of the next unit, after a slow answer: a tap meant for the first one records nothing", async () => {
+      opens = suggests(pick(2));
+      let answer = (_: Pressed) => {};
+      records = new Promise((done) => (answer = done));
+      await open();
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      await finger("Ghi cho S1.01-0901 · 4,2 tỷ");
+      opens = never();
+      await pass(SLOW_MS);
+      await act(async () => answer({ recorded: line({ unitCode: "S1.01-0901" }) }));
+      await pass(FRAME_MS);
+      await finger(SECOND);
+      expect(units(), "recorded for a unit nobody chose").toEqual(["l1"]);
+      await pass(OWN_PRESS_MS);
+      await finger(SECOND);
+      expect(units(), "the next press was lost too").toEqual(["l1", "l2"]);
+    });
+
+    it("of the fourth unit, by keyboard: Enter held down, or pressed again at once, records nothing", async () => {
+      opens = suggests(pick(4));
+      await open();
+      await pass(OWN_PRESS_MS + FRAME_MS);
+      button("Căn khác").focus();
+      await enter();
+      const fourth = button("Ghi cho S1.01-0904 · 4,2 tỷ");
+      expect(document.activeElement, "the scene: the focus is elsewhere").toBe(fourth);
+      await pass(FRAME_MS);
+      await enter();
+      await pass(SLOW_MS);
+      await enter(true);
+      expect(units(), "recorded for a unit nobody chose").toEqual([]);
+      await enter();
+      expect(units(), "the next press was lost too").toEqual(["l4"]);
+    });
+
+    /** Pressed too soon nothing is recorded; the next press is. */
+    const heldThenPressed = async (name: string, then: string[]) => {
+      await finger(name);
+      expect(units(), "recorded though nobody read it").toEqual([]);
+      await pass(OWN_PRESS_MS);
+      await finger(name);
+      expect(units(), "the next press was lost too").toEqual(then);
+    };
+
+    it("of the first thing suggested: a tap meant for what the conversation showed before records nothing", async () => {
+      opens = { suggestion: null, again: 1_000 };
+      await open();
+      opens = suggests(one());
+      await pass(1_000 + FRAME_MS);
+      await heldThenPressed("Ghi kết quả", ["l1"]);
+    });
+
+    it("of a unit just taken: a second tap on «Nhận căn» records nothing", async () => {
+      opens = { suggestion: null };
+      vi.stubGlobal("fetch", async () => Response.json({}));
+      const free = { listingId: "l1", unitCode: CODE, way: "claim" as const };
+      await open(talk({ keptUnits: [{ ...unit, keeper: "none" }], unkept: [free] }));
+      await pass(1_000);
+      await finger("Nhận căn");
+      opens = suggests(one());
+      await showNow(talk());
+      await pass(FRAME_MS);
+      await heldThenPressed("Ghi kết quả", ["l1"]);
+    });
+
+    it("of the unit that is left, once the other went to somebody: a tap meant for that one records nothing", async () => {
+      opens = { ...suggests(pick(2)), again: 1_000 };
+      await open();
+      opens = suggests(one(offer({ listingId: "l2", unitCode: "S1.01-0902" })));
+      await pass(1_000 + FRAME_MS);
+      await heldThenPressed("Ghi kết quả", ["l2"]);
+    });
+
+    it("under the panel, once it is closed: a second tap on «Thôi» records nothing", async () => {
+      await open();
+      await pass(1_000);
+      await finger("Sửa");
+      await pass(1_000);
+      fireEvent.click(within(panel()!).getByRole("button", { name: "Thôi" }));
+      await pass(FRAME_MS);
+      const on = screen.getByText("Ghi kết quả").closest("button")!;
+      fireEvent.pointerDown(on);
+      fireEvent.click(on, { detail: 1 });
+      await pass(OWN_PRESS_MS);
+      expect(units(), "recorded though nobody read it").toEqual([]);
+      await pass(1_000);
+      await finger("Ghi kết quả");
+      expect(units(), "the next press was lost too").toEqual(["l1"]);
+    });
+
+    it("of the next unit that nobody keeps: a second tap on «Nhận căn» takes one unit", async () => {
+      opens = { suggestion: null };
+      const taken: string[] = [];
+      vi.stubGlobal("fetch", async (path: string) => {
+        taken.push(path);
+        return Response.json({});
+      });
+      const free = (n: number) =>
+        ({ listingId: `u${n}`, unitCode: `B-0${n}`, way: "claim" }) as const;
+      await open(talk({ keptUnits: [], unkept: [free(1), free(2)] }));
+      await pass(1_000);
+      const first = async () => {
+        const on = screen.getAllByRole("button", { name: "Nhận căn" })[0]!;
+        fireEvent.pointerDown(on);
+        fireEvent.click(on, { detail: 1 });
+        await pass();
+      };
+      await first();
+      const once = taken.length;
+      expect(once, "the scene: nothing was taken").toBeGreaterThan(0);
+      await showNow(talk({ keptUnits: [], unkept: [free(2)] }));
+      await pass(FRAME_MS);
+      await first();
+      expect(taken, "took a unit nobody chose").toHaveLength(once);
+      await pass(OWN_PRESS_MS);
+      await first();
+      expect(taken.length, "the next press was lost too").toBeGreaterThan(once);
+    });
+
+    it("of something newer, in the place of what was suggested: a tap on its way records nothing", async () => {
+      await open();
+      await pass(1_000);
+      opens = suggests(one(lowered(4.1 * TY)), "s2", 3);
+      await showNow(talk({ entries: [came(1), came(2), came(3)] }));
+      await pass(FRAME_MS);
+      expect(text(), "the scene: nothing newer came").toContain("Hạ giá");
+      await heldThenPressed("Ghi kết quả", ["l1"]);
+    });
+  });
+
   it("sets the suggestion aside for good, and brings it back when that did not go through", async () => {
     await open();
     await press("Bỏ qua");
@@ -557,10 +826,57 @@ describe("a press", () => {
 
     cleanup();
     dismisses = "error";
+    // Another one: the server never offers again what it was told to set aside.
+    opens = suggests(one(), "s2");
     await open();
     await press("Bỏ qua");
     expect(names()).toEqual(NEXT);
     expect(told).toHaveBeenCalledExactlyOnceWith({ message: "Chưa bỏ qua được. Bạn thử lại." });
+  });
+
+  it("set aside, and opened again before the server has written it: it stays away", async () => {
+    let written = (_: object) => {};
+    dismisses = new Promise<object>((done) => (written = done));
+    await open();
+    await press("Bỏ qua");
+    await leaves();
+    await showNow(talk());
+    expect(to("open").length, "opened again, and nothing was asked").toBeGreaterThan(1);
+    expect(text(), "what was set aside came back").toBe("");
+    await act(async () => written({}));
+    expect(text(), "what was set aside came back").toBe("");
+  });
+
+  it.each([
+    ["before it was opened again", false],
+    ["after it was opened again", true],
+  ])(
+    "not set aside, and that is known only %s: it is said, and offered again",
+    async (_when, back) => {
+      let fails = (_: "error") => {};
+      dismisses = new Promise<never>((done) => (fails = done as never));
+      await open();
+      await press("Bỏ qua");
+      await leaves();
+      if (back) await showNow(talk());
+      await act(async () => fails("error"));
+      if (!back) await showNow(talk());
+      await pass();
+      expect(names(), "hidden though the server never wrote it").toEqual(NEXT);
+      expect(told, "lost without a word").toHaveBeenCalledExactlyOnceWith({
+        message: "Chưa bỏ qua được. Bạn thử lại.",
+      });
+    },
+  );
+
+  it("not set aside, and they are in another company by then: nobody is told", async () => {
+    let fails = (_: "error") => {};
+    dismisses = new Promise<never>((done) => (fails = done as never));
+    await open();
+    await press("Bỏ qua");
+    leavesSession();
+    await act(async () => fails("error"));
+    expect(told, "told in another company").not.toHaveBeenCalled();
   });
 });
 

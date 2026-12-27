@@ -15,6 +15,25 @@ function same(of, name) {
   return { of, name, edits: edits.filter(([file]) => file.startsWith("src/")) };
 }
 
+/**
+ * The page asks twice as it opens, and the second time nothing is left to suggest: whether anybody saw the suggestion was left to
+ * chance. Here the first answer is given again, so that the scene comes to look into the book.
+ */
+const RECORDED_AT_ONCE = (() => {
+  const { edits, ...rest } = same("E4", "what is shown is recorded at once");
+  const [[file, from, to]] = edits;
+  const opens = "const got = await openReply(within, id, about, { limits: deps.limits(), ask, now });";
+  const kept = "const kept = ((globalThis as any).zl6Kept ??= new Map());";
+  const again = `${kept}\n      if (kept.has(id)) return kept.get(id);\n      ${opens}`;
+  const records = "        await recordPress(";
+  for (const words of [opens, records])
+    if (to.split(words).length !== 2) throw new Error(`the break of the table no longer says «${words}»`);
+  return {
+    ...rest,
+    edits: [[file, from, to.replace(opens, again).replace(records, `        kept.set(id, got);\n${records}`)]],
+  };
+})();
+
 export const BROWSER_BREAKS = [
   {
     ...same("E1", "an outcome is offered whatever the status of the unit"),
@@ -27,9 +46,29 @@ export const BROWSER_BREAKS = [
     want: "listing guessed",
   },
   {
-    ...same("E4", "what is shown is recorded at once"),
+    ...RECORDED_AT_ONCE,
     scene: ["ghi", "E4 · mở mà không bấm"],
     want: "recorded without a press",
+  },
+  {
+    // The list is drawn as high as the screen, whatever stands in it: a line that comes moves the button, and nobody is told.
+    of: "E4",
+    name: "a short conversation moves «Gửi lại» without a word",
+    edits: [
+      [
+        "src/modules/messaging/ui/inbox/conversation-pane.tsx",
+        " [&_[data-slot=message-scroller-content]]:min-h-0",
+        "",
+      ],
+    ],
+    scene: ["ghi", "E4 · gợi ý hiện ra lúc đang bấm"],
+    want: "sent again by a press on its way to what stood there",
+  },
+  {
+    ...same("E11", "«Gửi lại» is not held as the list gets another height"),
+    of: "E4",
+    scene: ["ghi", "E4 · gợi ý hiện ra lúc đang bấm"],
+    want: "sent again by a press on its way to what stood there",
   },
   {
     ...same("E5", "a newer message is asked about before what was recorded"),
@@ -67,6 +106,37 @@ export const BROWSER_BREAKS = [
     ...same("E7", "a new company has reading on"),
     scene: ["cong-tac", "E7 · sàn mới thì tắt"],
     want: "reading on for a new company",
+  },
+  {
+    // Read again as the page changes, the switch mends itself in a moment: both have to go before a person sees it.
+    of: "E7",
+    name: "the switch keeps what the company before had, and is not read again",
+    edits: [
+      ...same("E7", "the switch keeps what the company before had").edits,
+      ...same("E7", "the switch is not read again as it comes up").edits,
+    ],
+    scene: ["cong-tac", "E7 · người của hai sàn"],
+    want: "the switch of the company before",
+  },
+  {
+    ...same("E7", "a page drawn before shows the side it had then"),
+    scene: ["cong-tac", "E7 · quay lại trang"],
+    want: "says off while replies are sent out",
+  },
+  {
+    ...same("E7", "the switch is not read again as it comes up"),
+    scene: ["cong-tac", "E7 · quay lại trang"],
+    want: "says off while replies are sent out",
+  },
+  {
+    ...same("E7", "the switch keeps its side when nobody answers"),
+    scene: ["cong-tac", "E7 · không hỏi được máy chủ"],
+    want: "says a side nobody knows",
+  },
+  {
+    ...same("E7", "a press does not say for whom its page was drawn"),
+    scene: ["cong-tac", "E7 · người của hai sàn"],
+    want: "reading turned on in another company",
   },
   {
     ...same("E8", "the note of the call comes with what was recorded"),
@@ -123,7 +193,7 @@ export const BROWSER_BREAKS = [
     want: "the unit of this row does not stand first",
   },
   {
-    ...same("E4", "what is shown is recorded at once"),
+    ...RECORDED_AT_ONCE,
     scene: ["hom-nay", "E4 · hỏi, đọc"],
     want: "recorded without a press",
   },
@@ -192,5 +262,19 @@ export const BROWSER_BREAKS = [
     ...same("E11", "a suggestion takes the focus as it comes"),
     scene: ["hom-nay", "E11 · chỉ bàn phím"],
     want: "focus stolen",
+  },
+  {
+    // The scene waits for the lines to stand still before it reads where one is. These drift, slowly and without end.
+    of: "E11",
+    name: "the lines never stand still",
+    edits: [
+      [
+        "src/modules/messaging/ui/ask/ask-body.tsx",
+        "<MessageScrollerItem messageId={entry.id}>",
+        '<MessageScrollerItem messageId={entry.id} ref={(el) => void el?.animate({ translate: ["0 0", "0 42px"] }, { duration: 7_000, iterations: Infinity })}>',
+      ],
+    ],
+    scene: ["hom-nay", "E11 · chỉ bàn phím"],
+    want: "it never stops moving",
   },
 ];
