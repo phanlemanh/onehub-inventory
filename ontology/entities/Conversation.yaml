@@ -38,6 +38,15 @@ properties:
     display: none
     description: When a number of the contact was removed; sending is closed until the person is looked up again.
 
+  earlierContactIds:
+    type: json
+    required: true
+    display: none
+    description: >-
+      The contacts this conversation left, by id only: each one had been removed from the brokerage when it moved, or was
+      merged into the contact that holds it. Read only when one of them is erased, to mark the contact that holds the
+      conversation now. It goes with the conversation.
+
 rules:
   - id: seen-by-who-keeps-a-unit
     description: >-
@@ -57,6 +66,11 @@ rules:
     description: >-
       A conversation linked to a contact goes to another one only when a team lead merges the two contacts.
     implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: erasure-reaches-who-holds-it-now
+    description: >-
+      When a contact the conversation left is erased at that person's request, the contact that holds it now is marked due
+      to be erased too, in use or removed. A person decides; nothing is erased by itself.
+    implemented_in: db/migrations/073_quan_he_zalo.sql
   - id: unrecognised-for-30-days
     description: >-
       Messages of a person nobody recognised are read by no one and are deleted after 30 days; the inbox says only that
@@ -69,7 +83,15 @@ vong_doi:
       khong: "Cuộc trò chuyện có khi người ấy nhắn tới Zalo của sàn, hoặc khi Đầu chủ tìm thấy người ấy trên Zalo.",
       duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
     }
-  xem: { co: viewConversations }
+  xem:
+    co: viewConversations
+    # Row ZL-4: Inventory and Contacts show whether an owner was found on Zalo, and other roles open those screens too.
+    chan:
+      BuyerAgent:
+        khong: "Chỉ Đầu chủ giữ căn thấy phần Zalo của chủ nhà."
+        duyet: "so-co-zalo-va-ket-ban#d-20261225T063116Z-141"
+      TeamLead: { hang: ZL-3, ly_do: "Trưởng nhóm đọc Hộp thư theo quyền của hàng ZL-3." }
+      CompanyAdmin: { hang: ZL-3, ly_do: "Quản trị sàn đọc Hộp thư theo quyền của hàng ZL-3." }
   sua: { co: changeConversationStatus }
   go:
     {

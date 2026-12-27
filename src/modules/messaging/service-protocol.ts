@@ -41,6 +41,9 @@ export const LIMITS = {
   /** The service asks every second for this long after someone was at a screen that needs it. */
   busyMs: 60_000,
   lookupsPerDay: 100,
+  invitationsPerDay: 20,
+  /** The network's room for the greeting of an invitation, in UTF-16 units. */
+  greetingChars: 150,
 } as const;
 
 export type ExpiredReason = "refused" | "kicked" | "opened-elsewhere" | "key-missing";
@@ -67,6 +70,7 @@ export type AttemptReport = {
 
 export type TaskKind = "send-text" | "find-user" | "read-profile" | "ask-friend";
 
+/** What the network says of a person and us. `asked`: we invited them, no answer yet. `asked-us`: they invited us. */
 export type Relation = "friend" | "asked" | "asked-us" | "none" | "unknown";
 
 /** One thing for one person. `account` is the hash of the connected account the ids in it belong to. */

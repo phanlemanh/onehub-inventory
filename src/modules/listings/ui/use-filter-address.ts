@@ -12,6 +12,7 @@ import type { ColumnFilters, GridView } from "@/components/candidate/grid-view";
 
 import { filtersDiffer, writeFilterAddress } from "./filter-address";
 import { GEO_PARAM, withoutPlace } from "./geo-tree";
+import { useAddressWritten } from "./grid-visit";
 
 /**
  * The place to write to `place=`, given the filters the grid opened with and the filters now (row
@@ -83,6 +84,8 @@ export function useFilterAddress({
   active: boolean;
   held?: () => boolean;
 }): () => void {
+  // The page hears each address written here, to tell it from one the person went to.
+  const onWrite = useAddressWritten();
   const first = useRef<ColumnFilters | null>(opening ?? null);
   const moved = useRef(false);
   const latest = useRef<ColumnFilters | null>(null);
@@ -109,7 +112,8 @@ export function useFilterAddress({
     url.search = next;
     // Replacing the address keeps the page as it is; the second column reads it and lights the place.
     window.history.replaceState(null, "", url);
-  }, [active, columns, held]);
+    onWrite?.(url.search);
+  }, [active, columns, held, onWrite]);
 
   /** Writes now, the filters whole: after the «không áp được» note is removed. */
   const writeNow = useCallback(() => {

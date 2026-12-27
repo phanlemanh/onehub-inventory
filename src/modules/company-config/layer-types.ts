@@ -98,4 +98,5 @@ export type LayerProblem =
   | "target-unknown"
   | "columns-mismatch"
   | "taken"
+  | "options-changed"
   | "not-found";

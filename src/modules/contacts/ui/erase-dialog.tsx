@@ -138,7 +138,7 @@ export function EraseDialog({
     if (result.kind === "erased") {
       const rest = restOf(result, day);
       // Row 18e: an answer that could not be read leaves the grid to read who is due from the server.
-      if (onMore && (rest.unread || unfinishedAfter(step, rest))) {
+      if (onMore && (rest.unread || rest.left.length > 0 || unfinishedAfter(step, rest))) {
         onMore(rest);
         return;
       }
@@ -162,7 +162,8 @@ export function EraseDialog({
         setSeen(saved);
         setError(C.erase.changed(by));
       } else setError(C.erase.unread(by));
-    } else if (result.why === "offline") setError(C.erase.offline);
+    } else if (result.why === "not-erased") setError(C.erase.notErased(w.erase));
+    else if (result.why === "offline") setError(C.erase.offline);
     else if (result.why === "expired") setError(C.erase.expired);
     else if (result.why === "erased") setError(C.erase.already(w.erase));
     else if (result.why === "forbidden") {
@@ -182,7 +183,11 @@ export function EraseDialog({
     <FormDialog
       title={C.erase.title(w.erase)}
       description={[
-        ...(step.follows ? [C.erase.sameNumber(step.waiting.length + 1, step.more)] : []),
+        ...(!step.follows
+          ? []
+          : row.inUse
+            ? [C.erase.stillAt(seen.fullName)]
+            : [C.erase.sameNumber(1 + step.waiting.filter((r) => !r.inUse).length, step.more)]),
         C.erase.what(seen.fullName, numbers),
       ].join(" ")}
       submitLabel={w.erase}
@@ -201,6 +206,7 @@ export function EraseDialog({
       refused={refused}
       slot="contact-erase"
       focusCancel
+      irreversible={`${seen.id}:${seen.version}`}
       missing={missing}
     >
       <p data-slot="contact-erase-notes" className="text-sm text-muted-foreground">
@@ -217,6 +223,7 @@ export function EraseDialog({
           type="date"
           value={day}
           max={today}
+          readOnly={busy}
           onChange={(e) => setDay(e.target.value)}
         />
         <FieldMissing field={dayId} />

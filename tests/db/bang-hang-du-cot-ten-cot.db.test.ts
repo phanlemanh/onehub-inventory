@@ -122,14 +122,23 @@ describe("truong-trung-ten-cot", () => {
        values ($1, 'huong', 'Hướng', 'single_select', '["Hồ"]'::jsonb, 1)`,
       [w.A],
     );
-    const kept = await admin.edit("fields", "huong", { name: "Hướng", options: ["Hồ", "Phố"] });
+    const kept = await admin.edit("fields", "huong", {
+      name: "Hướng",
+      options: ["Hồ", "Phố"],
+      seenOptions: ["Hồ"],
+    });
     if (kept.status !== 200)
       throw new Error(
         `truong-trung-ten-cot: không sửa được trường có từ trước (${kept.body.error})`,
       );
-    expect((await admin.edit("fields", "huong", { options: ["Hồ", "Phố", "Biển"] })).status).toBe(
-      200,
-    );
+    expect(
+      (
+        await admin.edit("fields", "huong", {
+          options: ["Hồ", "Phố", "Biển"],
+          seenOptions: ["Hồ", "Phố"],
+        })
+      ).status,
+    ).toBe(200);
     expect((await admin.layer()).fields).toMatchObject([
       { code: "huong", name: "Hướng", options: ["Hồ", "Phố", "Biển"] },
     ]);
@@ -227,7 +236,10 @@ describe("truong-co-tu-truoc", () => {
     const was = await held(old);
     const admin = await as("CA");
     const options = ["Đông", "Hồ", "Phố"];
-    expect((await admin.edit("fields", "huong", { name: "Hướng", options })).status).toBe(200);
+    expect(
+      (await admin.edit("fields", "huong", { name: "Hướng", options, seenOptions: ["Đông", "Hồ"] }))
+        .status,
+    ).toBe(200);
     expect((await admin.edit("fields", "tang", { name: "Tầng" })).status).toBe(200);
     expect((await admin.layer()).fields).toMatchObject([
       { code: "tang", name: "Tầng" },

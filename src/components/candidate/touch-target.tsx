@@ -25,6 +25,7 @@ export function TouchTarget({
   children,
   phoneOnly = false,
   spill = false,
+  lead = false,
 }: {
   children: ReactElement;
   /**
@@ -38,6 +39,11 @@ export function TouchTarget({
    * past the top and bottom edges. The row it stands in must leave that spill unclipped and free of other controls.
    */
   spill?: boolean;
+  /**
+   * With `phoneOnly`: 12 px more of the target before the control, over the empty gap in front of it, so the row lays out
+   * as before. For a control made smaller whose finger area may not shrink (row NQ-C, AC-2: a screen's head button).
+   */
+  lead?: boolean;
 }) {
   const kind = spill ? "spill" : phoneOnly ? "phoneOnly" : "fixed";
   const forward = (event: MouseEvent<HTMLSpanElement>) => {
@@ -51,7 +57,7 @@ export function TouchTarget({
     <span
       data-slot="touch-target"
       data-spill={spill ? "" : undefined}
-      className={KIND_CLASS[kind]}
+      className={lead ? `${KIND_CLASS[kind]} max-md:-ms-3 max-md:ps-3` : KIND_CLASS[kind]}
       onClick={forward}
     >
       {children}

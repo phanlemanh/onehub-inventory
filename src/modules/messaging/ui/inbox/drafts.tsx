@@ -14,10 +14,13 @@ import {
 
 import { onSessionChanged } from "@/modules/identity";
 
+/** The two panes of a conversation. */
 export type Pane = "reply" | "note";
+/** What a person may be writing to an owner: the greeting of an invitation stands beside the panes (row ZL-4). */
+type Place = Pane | "greeting";
 type Change = string | ((now: string) => string);
 
-const boxOf = (conversationId: string, pane: Pane) => `${pane} ${conversationId}`;
+const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
 
 /** `going`: its answer is still waited for. */
 type Press = { id: string; going: boolean };
@@ -31,10 +34,18 @@ export class Drafts {
     readonly owner: string,
   ) {}
   private readonly texts = new Map<string, string>();
+  /** The words a box opened with, which nobody wrote. */
+  private readonly opened = new Map<string, string>();
   /** The presses of each box, and of each «Gửi lại», that nobody knows to be stored or not, by their words. */
   private readonly presses = new Map<string, Map<string, Press>>();
   private readonly listeners = new Set<() => void>();
   private changes = 0;
+  /** The person they are written for is still the one in front of the page. */
+  held = false;
+  hold = () => {
+    this.held = true;
+    return () => void (this.held = false);
+  };
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -59,23 +70,37 @@ export class Drafts {
   }
   /** Someone else is signed in. */
   clear() {
+    this.held = false;
     this.texts.clear();
+    this.opened.clear();
     this.presses.clear();
     this.changed();
   }
   /** Another number whenever `left` may say something else. */
   version = () => this.changes;
-  /** What is in every box now. `unsure`: it was sent, and nobody knows whether it is stored. */
+  /** What a person wrote in every box. `unsure`: it was sent, and nobody knows whether it is stored. */
   left = () =>
-    [...this.texts].map(([key, text]) => ({
-      key,
-      pane: key.split(" ")[0] as Pane,
-      text,
-      unsure: this.presses.get(key)?.has(text.trim()) ?? false,
-    }));
+    [...this.texts]
+      .map(([key, text]) => ({
+        key,
+        pane: key.split(" ")[0] as Place,
+        text,
+        unsure: [text, text.trim()].some((sent) => this.presses.get(key)?.has(sent)),
+      }))
+      .filter(({ key, text, unsure }) => unsure || this.opened.get(key) !== text);
+
+  /** The words a box opens with, unless something is written there already: those stay, and so does the id of their press. */
+  begin(conversationId: string, pane: Place, text: string) {
+    const key = boxOf(conversationId, pane);
+    if (this.texts.has(key)) return;
+    this.opened.set(key, text);
+    this.write(key, text);
+  }
+  /** The words went, or were dropped. */
+  drop = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
 
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
-  press(conversationId: string, pane: Pane, text: string, instead?: string) {
+  press(conversationId: string, pane: Place, text: string, instead?: string) {
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
     const presses = this.presses.get(key) ?? new Map<string, Press>();
     const before = presses.get(text);
@@ -100,7 +125,7 @@ export class Drafts {
   }
 }
 
-const DraftsContext = createContext<Drafts | null>(null);
+export const DraftsContext = createContext<Drafts | null>(null);
 
 /**
  * Stands around the App Shell's screens. `owner` names the person and the company; with another one it starts empty, and so it
@@ -110,6 +135,7 @@ export function InboxDrafts({ owner, children }: { owner: string; children: Reac
   const [held, setHeld] = useState(() => new Drafts(owner));
   if (held.owner !== owner) setHeld(new Drafts(owner));
   useEffect(() => onSessionChanged(() => setHeld((now) => new Drafts(now.owner))), []);
+  useEffect(() => held.hold(), [held]);
   return <DraftsContext value={held}>{children}</DraftsContext>;
 }
 
@@ -128,7 +154,7 @@ export function useLeftDrafts() {
 
 export function useDraft(
   conversationId: string,
-  pane: Pane,
+  pane: Place,
 ): [text: string, write: (change: Change) => void] {
   const drafts = useDrafts();
   const key = boxOf(conversationId, pane);

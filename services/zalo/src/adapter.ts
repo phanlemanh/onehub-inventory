@@ -1,7 +1,7 @@
 // What the rest of the service may do with Zalo: get a code, log in again with a key, listen, close, and the few things a
-// task may ask for one person. Only the task table calls sendText (tests/zalo-khong-gui.test.ts).
+// task may ask for one person. Only the task table calls sendText and askFriend (tests/zalo-khong-gui.test.ts).
 import type { InboundMessage, Relation } from "../../../src/modules/messaging/service-protocol.ts";
-import type { Why } from "./fault.ts";
+import { ZaloFault, type Why } from "./fault.ts";
 import type { SessionKey } from "./key-file.ts";
 
 /** Why Zalo closed a connection. A close we asked for has no cause. */
@@ -31,7 +31,9 @@ export interface Connection {
   catchUp(): void;
   /** Throws ZaloRefused when Zalo said no; after any other error nobody knows whether it went. */
   sendText(to: string, text: string): Promise<{ ref: string }>;
-  /** Name, picture and friendship only for a card. */
+  /** Asks one person to be friends. Throws like sendText; `friend` when they are friends by now. */
+  askFriend(to: string, greeting: string): Promise<{ now: "asked" | "friend" }>;
+  /** The friendship always; the name and the picture only for a card. */
   findUser(phone: string, card: boolean): Promise<Found>;
   /** The phone number, when Zalo shows it. */
   readProfile(user: string): Promise<{ phone?: string }>;
@@ -57,6 +59,34 @@ export class ZaloRefused extends Error {
     super("refused");
     this.code = code;
   }
+}
+
+/** Zalo's numbers for an invitation, from the library's note on sendFriendRequest: friends already, or they had asked us. */
+const FRIENDS_NOW = [225, 222];
+/** From the same note: this person blocks us. */
+const BLOCKED = 215;
+
+/** What Zalo's number says of an invitation. The adapter of the tests reads it here too. */
+export function endOfInvitation(code: number): { now: "friend" } {
+  if (FRIENDS_NOW.includes(code)) return { now: "friend" };
+  // As for a message: a number nobody explains does not say that the invitation stayed behind.
+  throw code === BLOCKED ? new ZaloRefused(code) : new ZaloFault("zalo", code);
+}
+
+/** How a person stands to the account, as Zalo says it: three numbers, of which it may leave one out. */
+export type Friendship = Record<"isFriend" | "isRequested" | "isRequesting", number | undefined>;
+
+/**
+ * The library does not say what its two words mean: read the wrong way round, an owner would be invited twice. The trial of
+ * row ZL-4 with the real Zalo (25/12/2026) says that `isRequested` is 1 for somebody the brokerage asked; that the other
+ * word is for somebody who asked the brokerage follows from it, and was not seen.
+ */
+export function relationOf({ isFriend, isRequested, isRequesting }: Friendship): Relation {
+  if (isFriend === 1) return "friend";
+  if (isRequested === 1) return "asked";
+  if (isRequesting === 1) return "asked-us";
+  // Strangers only when Zalo says all three: one it left out may be the one that matters.
+  return isFriend === 0 && isRequested === 0 && isRequesting === 0 ? "none" : "unknown";
 }
 
 /** Zalo did not accept the key. */

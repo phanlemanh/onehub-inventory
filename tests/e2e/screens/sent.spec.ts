@@ -42,8 +42,8 @@ async function recordShown(page: Page) {
     .locator('[data-slot="sent-record-fields"] [data-field]')
     .evaluateAll((els) =>
       els.map((el) => [
-        el.querySelector("dt")?.textContent?.trim() ?? "",
-        el.querySelector("dd")?.textContent?.trim() ?? "",
+        el.querySelector('[data-slot="record-field-label"]')?.textContent?.trim() ?? "",
+        el.querySelector('[data-slot="record-field-text"]')?.textContent?.trim() ?? "",
       ]),
     );
   const units = await body.locator('[data-slot="sent-record-units"] li').count();

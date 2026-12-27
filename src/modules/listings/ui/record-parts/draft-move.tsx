@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useContext, useState, useSyncExternalStore } from "react";
 
 import { FormDialog, useFieldMissing } from "@/components/candidate/form-dialog";
+import { useOpenings } from "@/components/candidate/late-answer";
 import type { WriteOutcome } from "@/components/candidate/use-change";
 import { notifyResult } from "@/components/templates/notify";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -18,6 +19,7 @@ import { openListingRefusal } from "../../messages";
 import type { Invalid } from "../../save-door";
 import type { FoundUnit, UnitKeeper } from "../../unit-search-types";
 import { DetailsEditContext } from "../listing-details-edit";
+import { CELL_EDIT_COPY } from "../cell-edit-copy";
 import { RECORD_COPY } from "../record-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
@@ -120,6 +122,8 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Closing takes this body away; one opened since on the same listing is another, with its own words (row NQ-B).
+  const openings = useOpenings();
   const taken = takenBy(chosen, at.listingId, keeper);
   const unitWords = label("Unit");
   const submit = async () => {
@@ -129,18 +133,29 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
       return;
     }
     setBusy(true);
+    const still = openings.sent();
     const outcome = await api.write(
       at.listingId,
       { field: "unit", upi: chosen.upi },
       new Date().toISOString(),
     );
     const result = moveResult(outcome, api.refusal?.(at.listingId) ?? null, codeOf(chosen));
-    setBusy(false);
+    if (still()) setBusy(false);
     if (result.kind === "moved") {
       notifyResult({ message: DRAFT_COPY.moveDone(codeOf(chosen)) });
       api.changed();
       router.refresh();
-      onClose();
+      if (still()) onClose();
+    } else if (!still()) {
+      // The dialog was left: said as a result; its own words speak of a dialog and of typing still there.
+      const why =
+        outcome === "refused" || outcome === "saved"
+          ? result.message
+          : CELL_EDIT_COPY.saveFailed(
+              `${unitWords.toLocaleLowerCase("vi")} ${codeOf(chosen)}`,
+              outcome,
+            );
+      notifyResult({ message: why });
     } else if (result.kind === "field") setFieldError(result.message);
     else setFormError({ message: result.message, refused: result.refused });
   };

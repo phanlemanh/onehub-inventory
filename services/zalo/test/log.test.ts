@@ -34,6 +34,20 @@ describe("the log", () => {
     expect(JSON.parse(lines[0]!)).toMatchObject({ event: "task-started", kind: "send-text" });
   });
 
+  it("says how Zalo answered about a friendship, in its own three numbers", () => {
+    log("friendship", { isFriend: 0, isRequested: 0, isRequesting: 1 });
+    expect(JSON.parse(lines[0]!)).toEqual({
+      at: expect.any(String),
+      event: "friendship",
+      isFriend: 0,
+      isRequested: 0,
+      isRequesting: 1,
+    });
+    // @ts-expect-error a flag is a number
+    log("friendship", { isFriend: "marker" });
+    expect(lines.join("")).not.toContain("marker");
+  });
+
   it("does not take a field it does not know, nor text in a known one", () => {
     // @ts-expect-error a field that is not on the list
     log("dropped", { detail: "marker" });
