@@ -66,7 +66,8 @@ describe("the units Today can open", () => {
     const own = new Set(RECORDS[AGAIN.id]!.listings.map((l) => l.id));
     const others = [...DATA.current, ...DATA.earlier].filter((l) => !own.has(l.id));
     expect(others.length).toBeGreaterThan(5);
-    expect(others.filter((l) => sent.includes(`"${l.id}"`)).map((l) => l.id)).toEqual([]);
+    const carried = others.filter((l) => sent.includes(`"${l.id}"`)).map((l) => l.id);
+    expect(carried, "trang mang hồ sơ của căn khác").toEqual([]);
   });
 
   it("are those of both frames and the one the address names, which may have left the list", () => {
@@ -126,7 +127,7 @@ describe("the units Today can open", () => {
       "Listing.listPrice": listPrice,
     });
     const record = units.fullRecord.records["moi"]!;
-    expect(record.unread).toBe(true);
+    expect(record.unread, "không nói là chưa đọc được hồ sơ").toBe(true);
     expect(record.listings).toMatchObject([{ id: "moi", version: 6, listPrice }]);
     expect(units.fullRecord.keepers).toMatchObject({ moi: { kind: "viewer" } });
     expect(units.fullRecord.records[ONCE.id]).toEqual(RECORDS[ONCE.id]);

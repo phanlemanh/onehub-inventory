@@ -3,12 +3,13 @@
 // record and the owner is written to in the same frame, one at a time and never over what a person typed; on a phone both
 // are a sheet from the bottom. Every call goes to the unit's history. Pinned red messages: «Hôm nay tự dựng ngăn riêng»,
 // «hai ngăn cùng mở», «chữ đang gõ mất», «cuộc gọi không vào lịch sử căn».
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { readPhone } from "@/modules/contacts/phone";
+import { CALL_COPY } from "@/modules/listings/ui/record-parts/call-copy";
 import { CALL_MODE_COPY } from "@/modules/listings/ui/record-parts/call-mode-copy";
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
@@ -127,6 +128,33 @@ describe("a call from Today, beside the list", () => {
     expect(document.activeElement, "tiêu điểm rơi ra ngoài khung").toBe(chosen);
   });
 
+  it.each([
+    ["the record frame", 1440, RECORD, "record-panel"],
+    ["a phone's sheet", 390, TODAY_COPY.call, "sheet-content"],
+  ] as const)(
+    "the person stays in %s though nothing had the focus as it asked: the focus is not left on the page behind",
+    async (_, width, opener, surface) => {
+      await T.windowAt(width);
+      await T.open();
+      await T.pressOn(T.ONE, opener);
+      await pick("lower");
+      const price =
+        document.querySelector<HTMLInputElement>('[data-call-field="price"]') ??
+        screen.getByLabelText<HTMLInputElement>(CALL_COPY.newPrice);
+      await P.typeIn(price, "3,1 tỷ");
+      await pick("no-answer");
+      expect(price.isConnected, "the field is gone with its price").toBe(false);
+      // As in Safari, where a press gives a button no focus.
+      await act(async () => (document.activeElement as HTMLElement | null)?.blur());
+      await P.press(screen.getByRole("button", { name: CALL_COPY.cancel }), "«Thôi»");
+      expect(P.questions()).toHaveLength(1);
+      await P.stay();
+      await P.frame();
+      const inside = P.slot(surface)!.contains(document.activeElement);
+      expect(inside, "tiêu điểm rơi ra ngoài khung").toBe(true);
+    },
+  );
+
   it("keeps the words when the button of the same row is pressed again", async () => {
     await T.open();
     await T.pressOn(T.ONE, RECORD);
@@ -149,7 +177,9 @@ describe("a call from Today, beside the list", () => {
     expect(P.address().get("record")).toBeNull();
     expect(T.listed()).toEqual([T.TWO, T.THREE]);
     expect(P.slot("today-result")!.textContent).not.toBe(line);
-    expect(document.activeElement).toBe(T.buttonOf(T.TWO, RECORD));
+    expect(document.activeElement, "tiêu điểm không ở nút của dòng kế").toBe(
+      T.buttonOf(T.TWO, RECORD),
+    );
     expect(said()).toEqual([saved(T.ONE)]);
   });
 
@@ -246,7 +276,7 @@ describe("a call from Today, beside the list", () => {
     await T.pressOn(T.TWO, RECORD);
     await P.typeIn(note(), TYPED);
     await answer();
-    expect(P.recordShown()).toBe(T.TWO);
+    expect(P.recordShown(), "khung của căn đang ghi bị đóng").toBe(T.TWO);
     expect(note().value, LOST).toBe(TYPED);
     expect(document.activeElement).toBe(note());
     expect(T.listed()).toEqual([T.TWO, T.THREE]);

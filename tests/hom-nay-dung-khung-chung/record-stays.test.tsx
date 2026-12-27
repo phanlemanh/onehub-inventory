@@ -130,7 +130,8 @@ describe("the open record, once a reading that asked for it can no longer read i
     await P.typeIn(note()!, TYPED);
     await again(removed(T.ONE));
     expect(P.recordShown()).toBe(T.ONE);
-    expect(gone()?.textContent).toContain(RECORD_READING_COPY.gone);
+    const why = gone()?.textContent ?? "";
+    expect(why, "không nói vì sao căn không còn").toContain(RECORD_READING_COPY.gone);
     expect(words()?.value, "chữ đang gõ mất").toBe(
       [
         `${CALL_MODE_COPY.results}: ${CALL_COPY.choice.lower}`,
@@ -206,6 +207,7 @@ describe("a reading of the page asked for from inside the open record", () => {
     );
     at.length = 0;
     await P.press(reload, `«${CALL_MODE_COPY.reload}»`);
-    expect(at.map((href) => new URL(href).search)).toEqual([`?record=${T.ONE}`]);
+    const asked = at.map((href) => new URL(href).search);
+    expect(asked, "đọc lại trang mà không hỏi căn đang mở").toEqual([`?record=${T.ONE}`]);
   });
 });

@@ -49,8 +49,11 @@ export interface AskPanelProps {
   returnFocus: () => HTMLElement | null;
 }
 
-/** In the record frame its parts reach the edges as in the sheet, whose body has none of the padding of a record. */
-const IN_FRAME = "-mx-4 flex min-h-0 flex-1 flex-col overflow-y-auto";
+/**
+ * In the record frame its parts reach the edges as in the sheet, whose body has none of the padding of a record; above and below it
+ * keeps the room of the ring around a control in focus, as the sheet's body does.
+ */
+const IN_FRAME = "-mx-4 -my-1 flex min-h-0 flex-1 flex-col overflow-y-auto py-1";
 
 /** Mounted while it is open; its `key` is the unit. */
 export function AskPanel({

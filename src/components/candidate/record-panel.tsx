@@ -405,6 +405,10 @@ export function useWordsLeft(): string {
 /** The fields whose typing a leave keeps: text, and the trigger of a choice or a suggestion input. */
 const FIELD_SELECTOR = "input, textarea, [role=combobox]";
 
+/** What a question stands over: the last sheet or dialog opened, else the name of the open record. */
+const UNDER_QUESTION = '[role="dialog"][data-open], h2[tabindex="-1"]';
+const underQuestion = () => [...document.querySelectorAll<HTMLElement>(UNDER_QUESTION)].at(-1);
+
 /**
  * The question before leaving with something typed, and the dialog that asks it (shared by the panel and a body).
  * `about` names what is open here now, null when nothing is. A question still waiting goes when that changes some other
@@ -449,7 +453,9 @@ export function useLeaveAsk(about: string | null, nested = false) {
     const back = lastField.current?.isConnected ? lastField.current : askedAt.current;
     lastField.current = null;
     requestAnimationFrame(() => {
-      if (back?.isConnected) back.focus();
+      // Nothing had the focus as the question came up, or what had it is gone: never left on the page behind.
+      const isThere = back?.isConnected && back !== document.body;
+      (isThere ? back : underQuestion())?.focus();
     });
   };
   const drop = () => {
