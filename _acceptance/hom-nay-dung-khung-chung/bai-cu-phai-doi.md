@@ -8,7 +8,7 @@ Hàng này đưa Hôm nay về khung hồ sơ chung, nên các bài đã ký t�
   tính bằng chính hàm áp thay đổi của máy chủ (`tests/support/one-call.ts`), không chỉ so chữ;
 - hồ sơ đã ký không bị sửa một chữ nào.
 
-Giám sát đồng ý danh sách này ngày 28/12/2026, với các điều kiện ở trên. Hai dòng cuối trang còn chờ trả lời.
+Giám sát đồng ý danh sách này ngày 28/12/2026, với các điều kiện ở trên.
 
 ## `tests/hom-nay-ngan.test.tsx` (hàng 14)
 
@@ -62,9 +62,31 @@ sơ. Trước hàng này nhóm ca ấy đỏ ở 6 chỗ; nay 0 chỗ, không th
 | --- | --- | --- | --- |
 | `today-record.test.tsx`, «where the page read %s, its call is recorded in the sheet» → `record-unread.test.tsx`, «where it did not read %s, a call is recorded in the same frame» | Máy tính, trang chưa đọc được hồ sơ: mở ngăn đáy; cuộc gọi vào lịch sử; tiêu điểm về nút của dòng | Máy tính, trang chưa đọc được hồ sơ: **không có ngăn nào**, khung hồ sơ mở ở chế độ gọi với giá và mã căn, một câu và nút «Thử lại»; cuộc gọi vào lịch sử đúng phiên bản; tiêu điểm về nút của dòng | Giám sát chốt ngày 28/12/2026: máy tính không mở ngăn đáy, kể cả làm đường dự phòng (0024, điều 1) |
 
-## Còn chờ giám sát trả lời
+## `tests/mot-khoi-mot-kieu/page.test.tsx` (hàng NQ-B)
 
-| Bài | Muốn đổi | Vì sao |
+Giám sát cho đổi ngày 28/12/2026, kèm điều kiện: 22 câu đòi ấy phải chạy cả ở vùng hẹp trong khung hồ sơ, bằng đúng câu cũ khi khối còn ở đó.
+
+| Ca | Câu cũ | Câu mới | Vì sao |
+| --- | --- | --- | --- |
+| 22 ca «trên trang hẹp» | Cửa sổ 1440, vùng danh sách rộng 600: «Ghi cuộc gọi» mở ngăn riêng, rồi kiểm ngăn ấy | Điện thoại rộng 375: «Ghi cuộc gọi» mở ngăn đáy, rồi kiểm ngăn ấy. **Không vế nào đổi**; tên ca đổi chữ «trang hẹp» thành «điện thoại» | Từ 768 không còn ngăn riêng nào (AC-8, AC-10); ngăn đáy nay chỉ có trên điện thoại |
+
+Đối chiếu 22 câu đòi ở vùng hẹp 600 trong khung hồ sơ, bài `tests/hom-nay-dung-khung-chung/narrow-call.test.tsx`:
+
+| # | Câu đòi của ca cũ | Trong khung hồ sơ |
 | --- | --- | --- |
-| `tests/mot-khoi-mot-kieu/page.test.tsx`, 22 ca «trên trang hẹp» | Dựng cảnh bằng điện thoại thay vì vùng hẹp dưới 800; đổi chữ «trang hẹp» trong tên ca thành «điện thoại»; không đổi vế kiểm nào | Các ca ấy kiểm **ngăn đáy**, mà ngăn đáy nay chỉ mở trên điện thoại. Thử trên bản sao: 224/224 xanh |
-| `tests/hom-nay-kho.ts` (hàm dùng chung `setWidth`) | Thêm một vật thay `ResizeObserver` cho môi trường kiểm không có nó | Khung chung theo dõi bề rộng danh sách; hai bài của ZL-5 dùng hàm này rồi mở khung. Có vật thay thì 46/46 và 135/135 xanh, không phải sửa hai bài ấy |
+| 1 | Đang ghi chủ nhà mà ghi cuộc gọi: ngăn mở đè lên, không hỏi, chữ còn nguyên | **Không áp nguyên văn được.** Khung chỉ chứa một thứ một lúc (0024), nên cuộc gọi thay chỗ hồ sơ và phải hỏi trước. Câu mới: hỏi đúng một lần; «Ở lại» thì chữ còn nguyên; «Bỏ thay đổi» thì vào chế độ gọi; không có ngăn thứ hai |
+| 2, 3 | Đang lưu thì ô khoá suốt lúc chờ; hỏng (máy chủ lỗi, đứt mạng) thì mở lại đúng chữ; lưu xong thì lần sau mở được | Nguyên văn |
+| 4, 5 | Hai cuộc đang trên đường: cuộc thứ ba so với giá gửi sau cùng | Nguyên văn; câu báo trùng giá là câu của khung («không có gì để đổi») |
+| 6 | Gửi lại khi cuộc trước đang lưu: xếp hàng rồi lưu được | Nguyên văn |
+| 7, 8 | «Giữ giá» và «Chốt»: đang lưu thì không nút nào, phím nào đổi được thứ đã gửi; lưu lại gửi đúng thứ cũ | Nguyên văn; phím gõ cả ở trang lẫn trong khối gọi |
+| 9 | Trang chưa đọc lại sau khi lưu: cuộc sau đi trên phiên bản và giá mới | Nguyên văn |
+| 10, 11 | Sau một lần hạ giá: giá xa giá vừa gửi thì hỏi, gần thì không | Nguyên văn |
+| 12 đến 20 | Cuộc đầu hỏng (đứt mạng, 403, 500): gõ lại đúng giá ấy thì vẫn gửi; giá lệch được so với giá đang giữ, không so với giá chưa lưu | Nguyên văn |
+| 21 | Sau một cuộc lưu được và một cuộc hỏng: đi trên phiên bản và giá của cuộc lưu được | Nguyên văn |
+| 22 | Sau «Giữ giá», sau một lần hạ giá hỏng: giá hỏng không phải giá của căn | Nguyên văn |
+
+## `tests/hom-nay-kho.ts` (hàm dùng chung `setWidth`)
+
+| Hàm | Câu cũ | Câu mới | Vì sao |
+| --- | --- | --- | --- |
+| `setWidth` | Chỉ dựng câu trả lời về bề rộng cửa sổ | Thêm vật thay `ResizeObserver` khi môi trường kiểm không có | Hôm nay ở cửa sổ rộng nay mở khung hồ sơ, khung theo dõi bề rộng danh sách. Vật thay báo kích thước như trình duyệt: khi bắt đầu theo dõi, khi cửa sổ đổi, khi trang đổi (`tests/support/size-observer.ts`, có bài riêng `size-observer.test.tsx`). Giám sát cho đổi ngày 28/12/2026 |

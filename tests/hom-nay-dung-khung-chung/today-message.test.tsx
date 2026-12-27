@@ -2,7 +2,8 @@
 // Row hom-nay-dung-khung-chung (decision 0024, point 3): the question to an owner stands beside the list in the same frame as a
 // record, one at a time, and what is typed in either is asked about before the other comes. On a phone it is a sheet from
 // the bottom. What the box itself does is measured in nhan-chu-nha-ngan.test.tsx.
-import { cleanup, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { leaveCallMode } from "@/modules/listings/ui/record-parts/call-mode-store";
@@ -145,6 +146,45 @@ describe("a question to an owner, beside the list", () => {
     await read();
     await waitFor(() => expect(box()).not.toBeNull());
     expect(document.activeElement).toBe(T.buttonOf(T.THREE, RECORD));
+  });
+});
+
+// The frame draws what it showed 150 ms longer. ZL-5's signed cases found three faults in that time; the third, a box that
+// was still the old one when opened again at once, is kept in list-record.test.tsx.
+describe("while the frame of a closed question fades", () => {
+  const fading = () => P.slot("record-panel-leaving");
+  const told = () => vi.mocked(toast).mock.calls.map(([said]) => said);
+  beforeEach(() => vi.mocked(toast).mockClear());
+
+  it("a message refused then is told, once: nobody sees the box that would have said it", async () => {
+    await T.open();
+    await asked(T.ONE);
+    let answer: (refused: Response) => void = () => {};
+    T.talks.answer = () => new Promise((ok) => (answer = ok));
+    await P.press(screen.getByRole("button", { name: "Gửi" }));
+    await P.closeRecord();
+    expect(fading(), "khung không còn mờ dần").not.toBeNull();
+    await act(async () =>
+      answer(Response.json({ error: "conflict", why: "number-changed" }, { status: 409 })),
+    );
+    expect(fading(), "câu trả lời tới sau khi khung đã mờ hết").not.toBeNull();
+    await waitFor(() => expect(told()).toEqual([`Tin hỏi về căn ${T.codeOf(T.ONE)} chưa đi.`]));
+  });
+
+  it("with no unit left on Today the focus is on the first thing to press, then and once it is gone", async () => {
+    const again = await T.open();
+    await asked(T.ONE);
+    await again({ queue: T.queueOf() });
+    await P.closeRecord();
+    expect(fading(), "khung không còn mờ dần").not.toBeNull();
+    // The frame on its way out still has a button, which goes with it.
+    const first = [...document.querySelectorAll("main a[href], main button")].find(
+      (press) => !fading()!.contains(press),
+    );
+    expect(first).toBeTruthy();
+    expect(document.activeElement, "con trỏ rơi mất").toBe(first);
+    await waitFor(() => expect(fading()).toBeNull());
+    expect(document.activeElement, "con trỏ rơi mất").toBe(first);
   });
 });
 
