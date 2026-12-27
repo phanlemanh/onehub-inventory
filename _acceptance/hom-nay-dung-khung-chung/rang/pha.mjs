@@ -127,8 +127,7 @@ function redMessages(dir, [file, only]) {
     ],
     { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   );
-  // Stopped from outside: nothing more is run, and the copy goes.
-  if (run.signal) throw new Error(`stopped by ${run.signal}`);
+  if (run.signal) throw new Error(`vitest was stopped by ${run.signal}`);
   if (!existsSync(out)) return { ran: 0, said: [`no report: ${run.stderr.slice(-800)}`], came: [] };
   const { testResults } = JSON.parse(readFileSync(out, "utf8"));
   const cases = testResults.flatMap((t) => t.assertionResults);
@@ -194,13 +193,23 @@ if (mine.length === 0) {
   console.error(`pha.mjs: no break of «${group ?? ""}»`);
   process.exit(2);
 }
-// A stop reaches the test that is running too: it ends, this script goes on to the end below, and the copy does not stay behind.
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {});
+/** The signal that asked this script to stop. The run of a test holds everything else up, so it is heard only between two breaks. */
+let stopped = null;
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"])
+  process.on(signal, () => {
+    stopped ??= signal;
+  });
+async function isStopped() {
+  await new Promise((go) => setTimeout(go, 50));
+  return stopped !== null;
+}
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "khung-chung-pha-")));
 let bad = 0;
+let done = 0;
 try {
   copyInto(dir);
   for (const one of mine) {
+    if (await isStopped()) break;
     const files = broken(dir, one.edits);
     const whole = files.map(([file]) => [
       file,
@@ -214,9 +223,14 @@ try {
     for (const [file, text] of whole)
       if (text === null) rmSync(join(dir, file));
       else writeFileSync(join(dir, file), text);
+    done += 1;
   }
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+if (await isStopped()) {
+  console.error(`pha.mjs: ${stopped} after ${done} of ${mine.length} breaks; the copy is gone`);
+  process.exit(1);
 }
 console.log(`${mine.length - bad}/${mine.length} breaks of ${group} are red as pinned`);
 process.exit(bad === 0 ? 0 : 1);

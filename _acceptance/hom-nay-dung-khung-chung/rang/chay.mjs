@@ -46,8 +46,15 @@ function browserTestsOfTheRow() {
   );
 }
 
+/** The breaks only a browser sees, run once by hand: a line of theirs without its red words is a promise and not a measure. */
+const notRunYet = () =>
+  readFileSync(join(HERE, "pha-trinh-duyet.md"), "utf8")
+    .split("\n")
+    .filter((line) => /^\| E\d/.test(line) && line.includes("chờ chạy"))
+    .map((line) => `pha-trinh-duyet.md, not run yet:${line.split("|")[2].trimEnd()}`);
+
 /** What is wrong with the table itself: a file that is not there, a number not filled in, a test of the row in no group, a group that says
- * it opens a browser and does not, a break whose test its group never runs on the product as it is. */
+ * it opens a browser and does not, a break whose test its group never runs on the product as it is, a break in a browser not run yet. */
 function wrongInTable() {
   const own = "tests/hom-nay-dung-khung-chung";
   const tests = readdirSync(join(ROOT, own))
@@ -72,6 +79,7 @@ function wrongInTable() {
     ).map(
       ({ of, name, check: [file] }) => `${of}: ${file} is not run whole, and «${name}» asks it`,
     ),
+    ...notRunYet(),
   ];
 }
 
@@ -177,7 +185,7 @@ if (group === "vua") {
   console.log(
     wrong.length === 0
       ? `${TABLE.length} rows of so-ca.tsv stand`
-      : `${wrong.length} rows do not stand`,
+      : `${wrong.length} things do not stand`,
   );
   process.exit(wrong.length === 0 ? 0 : 1);
 }
