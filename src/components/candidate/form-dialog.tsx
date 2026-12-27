@@ -77,8 +77,8 @@ export function useInDialog(): boolean {
 function SideBySide({ first, second }: { first: ReactNode; second: ReactNode }) {
   return (
     <div className="flex gap-2">
-      <div className="flex shrink-99 grow basis-32 flex-col sm:grow-0 sm:basis-auto">{first}</div>
-      <div className="flex min-w-0 grow basis-32 flex-col *:h-auto *:min-h-8 *:whitespace-normal empty:hidden sm:grow-0 sm:basis-auto">
+      <div className="flex shrink-99 grow basis-36 flex-col sm:grow-0 sm:basis-auto">{first}</div>
+      <div className="flex min-w-0 grow basis-36 flex-col *:h-auto *:min-h-8 *:whitespace-normal empty:hidden sm:grow-0 sm:basis-auto">
         {second}
       </div>
     </div>
