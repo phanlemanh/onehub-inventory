@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ff012afb9c002daa6d774534a2af0696bf52548e
+verified_commit: 5a411dd3c1f47231a0828cec136cee099cfd8af6
 human_signoff: Manh Phan 2026-12-27
 ---
 
@@ -302,3 +302,30 @@ none — mọi eval chạy một lượt, không eval nào cho kết quả lẫn
 ## Iterations
 
 Round 1: không eval nào đỏ (E1 tới E17 đều đạt, ba lệnh suite xanh). Verdict vòng này là PENDING-JUDGMENT, chờ người ở Cổng Bằng chứng.
+
+### Xem lại E12 — 2026-12-27, sau khi gộp hàng đợi
+
+Làn ghim lại không chạy được E12, vì đây là phép xem màn, mà ba tệp màn Thành viên trong vùng của nó đã đổi. Bộ ảnh được chụp lại ở `e83b309a9` và xem hai lần. Lời chấm và chữ ký ở trên giữ nguyên.
+
+- **Chụp:** `bash _acceptance/don-mot-khoi-mot-kieu/rang/chay.sh shots`, mã 0, 18 ảnh. Ảnh Căn chờ khớp ở 1440 của bộ này là khung trắng, chụp trước khi dữ liệu tới, như ở lượt chấm. Vì vậy chạy thêm ca «pending · the quick filter» có ghi hình, mã 0, và xem khung đã tải (`evidence/E12-xem-lai-pending-1440.jpeg`).
+- **Lần xem 1, phiên làm hàng này:** các vế của E12 còn đúng. So điểm ảnh với `evidence/E12-frame-*`: 8 ảnh không có điểm nào khác quá 12/255; 10 ảnh khác ở địa chỉ thư thử, giờ gửi, số ngày của căn mẫu và thanh cuộn.
+- **Lần xem 2, một tác tử chấm mới (`feature-loop:cham-ui`), chỉ nhận đề bài và hai bộ ảnh:** đạt cả năm vế. Nó nêu hai chỗ không chắc:
+  - Menu «Tình trạng» có chữ lờ mờ xuyên qua. Đó là khung lúc menu đang hiện dần; ở khung hiện hẳn, menu đục. Phiên làm hàng này kiểm, tác tử ấy chưa xem khung sau.
+  - Thanh cuộn ngang ở Căn chờ khớp, 360, dài khác bản lúc ký. Mã của lưới và của màn này không đổi giữa `ff012afb9` và `e83b309a9` (mã sản phẩm chỉ đổi ở Thành viên và module `identity`), nên khác biệt không do lần gộp. Nhiều khả năng do lúc chụp; chưa chụp lại để chứng minh.
+- **Chỗ bị cắt:** thư điện tử dài ở Thành viên, tên dự án ở cột trái («Vinhomes Ocean P…» ở cả ba dự án), tiêu đề ngăn hồ sơ ở 360. Đều có sẵn ở bản lúc ký.
+- **Bản ghim là `5a411dd3c`:** so với `e83b309a9`, ngoài thư mục hồ sơ chỉ đổi `design/release-notes.md`, nên các ảnh trên vẫn là ảnh của bản được ghim.
+
+### Các lượt trước lần ghim này — 2026-12-27
+
+- **Làn 1, `e83b309a9`, đỏ:** `make e2e` mã 2, 2.955 ca đạt, một ca đỏ, `[360] tests/e2e/mot-khoi-mot-kieu.spec.ts:310` (bài của hàng NQ-B). Lời gọi đọc lại `/inventory` chờ hơn 5 giây mà máy chủ thử chưa trả byte nào; ngay trước đó cùng trang mất 0,27 giây. Chạy riêng ca ấy sau đó: 10/10 đạt, lúc máy nhẹ hơn. **Nguyên nhân máy chủ thử đứng: chưa tìm ra.**
+- **Làn 2, `8f4bb30b2`, bỏ sau 2,9 phút:** dừng vì `design/release-notes.md` thiếu mục của luật `one-answer-one-look`; mục ấy vào ở `5a411dd3c`. Không có kết quả.
+- **Làn 3, `5a411dd3c`, đỏ:** `make check` mã 2 hai lần, một ca quá hạn 20 giây, `tools/proof_gate/proof-gate-0023.test.ts:1200` (35,6 rồi 23,3 giây). Máy có việc của hàng khác chạy cùng.
+- **Làn 4, `5a411dd3c`, đỏ:** `make check` mã 2, hai ca quá hạn, ca trên (23,8 giây) và một ca của `tools/proof_gate/proof-gate.test.ts` (23,1 giây); 18.776 ca đạt.
+- **Vì sao hai ca ấy quá hạn:** mỗi ca chép trọn `_acceptance` (12.937 tệp, 736 MB). Chép mất khoảng 2 giây khi các tệp đã nằm trong bộ đệm đĩa, 12,6 và 19,8 giây khi chưa. Trên GitHub ca đầu mất 1,65 giây.
+- **Ba lượt thử cách chạy, không ghim:** `make test` với `VITEST_MAX_WORKERS=6` xanh, nhưng ngay sau đó chạy riêng một tệp vẫn có ca 31,2 giây, nên ít luồng một mình không đủ. Thêm một vòng nền chỉ đọc `_acceptance` mỗi 30 giây thì trọn `make check` xanh, rồi `make test` xanh với hai ca còn 3,25 và 3,16 giây.
+- **Lần ghim này chạy đúng cách ấy:** 6 luồng vitest cho cả làn; vòng đọc sống tới hết `make check`, tắt trước `make e2e`. Không sửa bài, không nới hạn. Một máy chủ thử không thuộc hàng này, giữ 4–5 GB, đã được tắt trước đó, lúc 08:04, khi chủ kho đồng ý. Đây là kết quả của một cách chạy có chuẩn bị, không phải bằng chứng hai ca ấy chịu được máy bận; sửa hai bài là việc của một hàng riêng.
+- **Lần đẩy không được móc xét:** `8f4bb30b2` lên nhánh PR lúc 07:09 mà móc trước-khi-đẩy không xét, vì lệnh để đường dẫn trong biến và móc không giải biến. Hồ sơ lúc ấy đang cũ, nên nếu xét thì móc đã chặn. Báo về kit.
+
+### Re-pin lần 1 — 2026-12-27, do main với các hàng 454, 438, 456 đã vào nhánh trước khi gộp PR 452; các làn trước đỏ
+run_id: repin-20261227T011801Z-86480
+sha: 5a411dd3c1f47231a0828cec136cee099cfd8af6 · suites: 3 lệnh exit 0 · evals: 16/16 eval máy đạt kỳ vọng · ngoài làn máy: E12 · diff chạm vật đo ngoài làn máy: E12 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ ff012af (paths không giao phần đổi, không chạy lại): E3←minted-don-mot-khoi-mot-kieu-E3-r1, E4←minted-don-mot-khoi-mot-kieu-E4-r1, E5←minted-don-mot-khoi-mot-kieu-E5-r1, E6←r1-l6-1-20261226163703 · chạy lại theo phần đổi: E1 (vùng bị chạm: src/app/(app)/settings/members/member-dialogs.tsx), E2 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E7 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E8 (vùng bị chạm: src/app/(app)/settings/members/copy.ts), E9 (vùng bị chạm: src/app/(app)/settings/members/member-dialogs.tsx), E10 (vùng bị chạm: src/modules/company-config/ui/fee-part.test.tsx), E17 (vùng bị chạm: ontology/entities/FeeItem.yaml), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E13 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E14 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E15 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E16 (lệnh mang biến shell — không biết lệnh đọc tệp nào)

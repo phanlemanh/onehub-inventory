@@ -1,0 +1,70 @@
+Ca tests/e2e/ket-ban.spec.ts:1102, khổ 414, một worker, máy Mini M6-01, mã eef3ba599 (tệp bài giống hệt bản chấm). Bản nháp không commit.
+
+1. Vết của lần đỏ thật (make e2e thử, 27/12, tải máy 33), giờ tính từ lúc trang bắt đầu mở:
+   0,03 giây xin tài liệu; tài liệu mất 4,47 giây; 7,84 giây tải xong; 8,43 giây bấm mở dòng có «Gửi lại»; 8,67 giây giữ đồng hồ; 8,82 giây bấm.
+   Đồng hồ của trang lúc ấy bị đặt về 5.000 ms rồi chạy thêm 600 ms, nên cú bấm mang giờ 5.600, còn nút đã vẽ lúc khoảng 8.500.
+
+2. Tuổi trang, sau vòng chấm một. A: bài nguyên bản. B: tài liệu chậm 6 giây. C: chậm 6 giây, đồng hồ cộng thêm tuổi trang.
+TUOI TRANG 676
+  ✓  1 [414] › tests/e2e/zz-khung.spec.ts:1116:1 › TUOI A nguyen · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (757ms)
+TUOI TRANG 6885
+  ✘  2 [414] › tests/e2e/zz-khung.spec.ts:1151:1 › TUOI B trang cham · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (11.8s)
+TUOI TRANG 6666
+  ✓  3 [414] › tests/e2e/zz-khung.spec.ts:1190:1 › TUOI C trang cham, cong tuoi trang · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (6.8s)
+TUOI TRANG 628
+  ✓  4 [414] › tests/e2e/zz-khung.spec.ts:1116:1 › TUOI A nguyen · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (725ms)
+TUOI TRANG 6697
+  ✘  5 [414] › tests/e2e/zz-khung.spec.ts:1151:1 › TUOI B trang cham · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (11.7s)
+TUOI TRANG 6710
+  ✓  6 [414] › tests/e2e/zz-khung.spec.ts:1190:1 › TUOI C trang cham, cong tuoi trang · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (6.8s)
+TUOI TRANG 701
+  ✓  7 [414] › tests/e2e/zz-khung.spec.ts:1116:1 › TUOI A nguyen · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (801ms)
+TUOI TRANG 6745
+  ✘  8 [414] › tests/e2e/zz-khung.spec.ts:1151:1 › TUOI B trang cham · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (11.7s)
+TUOI TRANG 6690
+  ✓  9 [414] › tests/e2e/zz-khung.spec.ts:1190:1 › TUOI C trang cham, cong tuoi trang · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (6.8s)
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array [
+    -   "tin một",
+    + Array []
+    > 1178 |   await expect.poll(() => posts).toEqual(["tin một"]);
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array [
+    -   "tin một",
+    + Array []
+    > 1178 |   await expect.poll(() => posts).toEqual(["tin một"]);
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array [
+    -   "tin một",
+    + Array []
+    > 1178 |   await expect.poll(() => posts).toEqual(["tin một"]);
+  3 failed
+  6 passed (1.6m)
+
+3. Khung hình muộn, trước vòng chấm một: một lối đỏ khác, không phải lối của lần đỏ thật. A: nguyên bản. B: khung muộn 300 ms. C: muộn 300 ms, đợi khung đầu.
+  ✓  1 [414] › tests/e2e/zz-khung.spec.ts:1102:1 › KHUNG A nguyen · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (755ms)
+  ✘  2 [414] › tests/e2e/zz-khung.spec.ts:1136:1 › KHUNG B khung muon · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (5.6s)
+  ✓  3 [414] › tests/e2e/zz-khung.spec.ts:1174:1 › KHUNG C khung muon, doi khung dau · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (2.2s)
+  ✓  4 [414] › tests/e2e/zz-khung.spec.ts:1102:1 › KHUNG A nguyen · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (755ms)
+  ✘  5 [414] › tests/e2e/zz-khung.spec.ts:1136:1 › KHUNG B khung muon · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (5.6s)
+  ✓  6 [414] › tests/e2e/zz-khung.spec.ts:1174:1 › KHUNG C khung muon, doi khung dau · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (2.1s)
+  ✓  7 [414] › tests/e2e/zz-khung.spec.ts:1102:1 › KHUNG A nguyen · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (749ms)
+  ✘  8 [414] › tests/e2e/zz-khung.spec.ts:1136:1 › KHUNG B khung muon · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (5.6s)
+  ✓  9 [414] › tests/e2e/zz-khung.spec.ts:1174:1 › KHUNG C khung muon, doi khung dau · «Gửi lại» pressed twice with another message that did not go: the other waits for a press of its own (2.1s)
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array [
+    -   "tin một",
+    + Array []
+    > 1162 |   await expect.poll(() => posts).toEqual(["tin một"]);
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array [
+    -   "tin một",
+    + Array []
+    > 1162 |   await expect.poll(() => posts).toEqual(["tin một"]);
+    Error: expect(received).toEqual(expected) // deep equality
+    - Array [
+    -   "tin một",
+    + Array []
+    > 1162 |   await expect.poll(() => posts).toEqual(["tin một"]);
+  3 failed
+  6 passed (1.0m)
