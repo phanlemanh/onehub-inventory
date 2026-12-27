@@ -34,13 +34,13 @@ case "${1:-}" in
     else echo "KHÔNG đạt: khối (AC-5) cần đúng 4 ca xanh, có ${passed:-ca đỏ}"; fail=1; fi ;;
   E2)
     node $H/so-sanh.mjs ci || fail=1
-    red_with "hạn còn 90" "e2e-db-phan phải là 120" ci --pha con-90
-    red_with "hạn 360" "e2e-db-phan phải là 120" ci --pha thanh-360
+    red_with "hạn còn 90" "e2e-db-phan phải là 150" ci --pha con-90
+    red_with "hạn 360" "e2e-db-phan phải là 150" ci --pha thanh-360
     red_with "nâng cả việc giữ khoá" "dòng ngoài phép" ci --pha nang-khoa
     red_with "thêm continue-on-error" "dòng ngoài phép" ci --pha cho-qua
     red_with "đổi fail-fast" "dòng ngoài phép" ci --pha dung-som
     red_with "bỏ một phần" "dòng ngoài phép" ci --pha bo-phan
-    red_with "chú thích mất số 90" "chú thích phải còn 90 và 120" ci --pha chu-thich
+    red_with "chú thích mất số 90" "chú thích phải còn 90 và 150" ci --pha chu-thich
     red_with "đổi tệp khác" "src/x.ts: tệp ngoài danh sách" ci --them-tep src/x.ts ;;
   E3)
     node $H/so-sanh.mjs bai || fail=1

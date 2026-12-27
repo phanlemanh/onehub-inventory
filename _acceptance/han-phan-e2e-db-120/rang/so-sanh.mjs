@@ -17,7 +17,7 @@ const CI = ".github/workflows/ci.yml";
 const TEST = "tests/ci-yml-patch.test.ts";
 const PARTS = "e2e-db-phan";
 const OLD = "    timeout-minutes: 90";
-const NEW = "    timeout-minutes: 120";
+const NEW = "    timeout-minutes: 150";
 const REMARK = "  # inputs. Ceiling 90 minutes for each of its jobs (owner, 2026-12-02).";
 
 const [mode, ...args] = process.argv.slice(2);
@@ -88,12 +88,12 @@ function patched(text, patch) {
 const CI_BREAKS = {
   "con-90": setCeiling(PARTS, 90),
   "thanh-360": setCeiling(PARTS, 360),
-  "nang-khoa": setCeiling("e2e-db-khoa", 120),
+  "nang-khoa": setCeiling("e2e-db-khoa", 150),
   "cho-qua": (t) => t.replace(`  ${PARTS}:\n`, `  ${PARTS}:\n    continue-on-error: true\n`),
   "dung-som": (t) => t.replace("      fail-fast: false\n", "      fail-fast: true\n"),
   "bo-phan": (t) => t.replace(/^ {10}- \{ phan: co-phien-1440-2,.*\n/m, ""),
   // The remark is the line above «Row 1w», whatever words it has now.
-  "chu-thich": (t) => t.replace(/^.*\n(?= {2}# Row 1w )/m, "  # inputs. Ceiling 120 minutes for each job.\n"),
+  "chu-thich": (t) => t.replace(/^.*\n(?= {2}# Row 1w )/m, "  # inputs. Ceiling 150 minutes for each job.\n"),
 };
 const TEST_BREAKS = {
   "bo-qua-khoi": (t) => t.replace(/^describe\((".*\(AC-5\)")/m, "describe.skip($1"),
@@ -111,7 +111,7 @@ function checkCi() {
   const [a, b] = [v.from.split("\n"), to.split("\n")];
   const at = ceilingAt(a, PARTS);
   if (a[at] !== OLD) stop(2, `so-sanh: gốc không có hạn 90 ở ${PARTS} mà là «${a[at]}»`);
-  if (ceiling(to) !== NEW) bad.push(`${CI}: ${PARTS} phải là 120, đang là «${(ceiling(to) ?? "không khai").trim()}»`);
+  if (ceiling(to) !== NEW) bad.push(`${CI}: ${PARTS} phải là 150, đang là «${(ceiling(to) ?? "không khai").trim()}»`);
   // Compared in place: when a line is added or taken out, the first line that no longer fits is the one named.
   const remark = a.indexOf(REMARK);
   const odd = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => i).find(
@@ -120,8 +120,8 @@ function checkCi() {
   const show = (l) => (l === undefined ? "hết tệp" : `«${l.trim()}»`);
   if (odd !== undefined) bad.push(`${CI}:${odd + 1}: dòng ngoài phép: gốc ${show(a[odd])}, nay ${show(b[odd])}`);
   const edited = remark >= 0 && b[remark] !== REMARK;
-  if (edited && !/^ {2}# (?=.*\b90\b).*\b120\b/.test(b[remark]))
-    bad.push(`${CI}:${remark + 1}: chú thích phải còn 90 và 120: «${b[remark].trim()}»`);
+  if (edited && !/^ {2}# (?=.*\b90\b).*\b150\b/.test(b[remark]))
+    bad.push(`${CI}:${remark + 1}: chú thích phải còn 90 và 150: «${b[remark].trim()}»`);
   const files = v.inMain
     ? []
     : [
@@ -133,13 +133,13 @@ function checkCi() {
     if (f !== CI && f !== TEST && !f.startsWith(`_acceptance/${SLUG}/`) && !f.startsWith("wiki/log/"))
       bad.push(`${f}: tệp ngoài danh sách`);
   const where = `${short(v.rev)}${v.inMain ? " (hàng đã vào main)" : ""}`;
-  const said = `ci.yml chỉ đổi hạn của ${PARTS} 90 → 120 so với ${where}; chú thích ${edited ? "đã sửa theo" : "giữ nguyên"}`;
+  const said = `ci.yml chỉ đổi hạn của ${PARTS} 90 → 150 so với ${where}; chú thích ${edited ? "đã sửa theo" : "giữ nguyên"}`;
   return { bad, said };
 }
 
 /** The test file: the base with the patch agreed at the scope gate, byte for byte. */
 function checkTest() {
-  const mark = 'const PART_CEILING = "120";';
+  const mark = 'const PART_CEILING = "150";';
   const v = versions(TEST, (t) => t.includes(mark), mark);
   const to = broken(v.to, TEST_BREAKS);
   const want = patched(v.from, readFileSync(join(HERE, "bai-kiem.patch"), "utf8"));

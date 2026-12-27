@@ -7,7 +7,7 @@ index 2061a9063..bba6d1fc3 100644
  const E2E_DB_JOBS = ["e2e-db-khoa", "e2e-db-phan", "e2e-db"];
 
 +/** Minutes a part of e2e-db may run (owner, 2026-12-27); the key job and the total keep 90 (owner, 2026-12-02). */
-+const PART_CEILING = "120";
++const PART_CEILING = "150";
 +
  const AGREED_STEPS = [
    "- uses: actions/checkout@v7",
@@ -18,7 +18,7 @@ index 2061a9063..bba6d1fc3 100644
 
 -describe("tran cua e2e-db 90 phut (AC-5)", () => {
 -  /** Why the ceiling of an e2e-db job is not 90 minutes, or "" (row 1w: every one of the three jobs). */
-+describe("tran cua e2e-db: cac phan 120 phut, hai viec kia 90 (AC-5)", () => {
++describe("tran cua e2e-db: cac phan 150 phut, hai viec kia 90 (AC-5)", () => {
 +  /** Why the ceiling of an e2e-db job is not the agreed one, or "" (row 1w: every one of the three jobs). */
    function ceilingProblem(text: string): string {
      for (const name of E2E_DB_JOBS) {
@@ -39,9 +39,9 @@ index 2061a9063..bba6d1fc3 100644
 -  it("pha: ban sao tran 60 thi bat duoc", () => {
 -    const block = job(workflow, "e2e-db-phan");
 +  it.each([
-+    ["e2e-db-khoa", "90", "120"],
++    ["e2e-db-khoa", "90", "150"],
 +    ["e2e-db-phan", PART_CEILING, "90"],
-+    ["e2e-db", "90", "120"],
++    ["e2e-db", "90", "150"],
 +  ])("pha: %s doi tran %s thanh %s thi bat duoc", (name, want, other) => {
 +    const block = job(workflow, name);
      const copy = workflow.replace(

@@ -21,3 +21,5 @@ p2: 5
 | P2 | contract | Mốc cảnh báo 65 phút ở dem-giao-nhan.ts dựa trên hạn 90 | Chú thích ở đó cũ đi | Nói trong Notes | fixed: giữ mốc có chủ ý, chú thích để hàng sau |
 | P2 | contract | Chưa nói cái giá trên main | Gộp dồn thì main không có lượt nào chạy trọn | Nói trong Notes | fixed |
 | P2 | decisions, contract, design | Sổ ghi PR 460, hợp đồng ghi PR 455 | Người tra mở nhầm PR | Đối chiếu lượt CI | không phải lỗi: cả hai đều bị dừng ở phút 90, PR 455 ngày 26/12 và PR 460 ngày 27/12; hai tệp nay nêu cả hai |
+
+Phản biện này đọc bản 120 phút. Bản 150 chỉ đổi con số và lời giải thích; luật đo không đổi, cả ba phép đo chạy lại trên bản 150.

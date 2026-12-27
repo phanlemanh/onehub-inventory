@@ -1,6 +1,6 @@
 ---
 schema_version: 1
-feature: Mỗi phần của việc e2e-db trên CI được chạy tới 120 phút thay cho 90; hai việc còn lại của e2e-db giữ 90; không bớt, không nới bài kiểm nào
+feature: Mỗi phần của việc e2e-db trên CI được chạy tới 150 phút thay cho 90; hai việc còn lại của e2e-db giữ 90; không bớt, không nới bài kiểm nào
 slug: han-phan-e2e-db-120
 owner: phanlemanh@gmail.com
 risk_tier: T2
@@ -17,7 +17,8 @@ Việc `e2e-db` của CI chạy mười một phần cùng lúc, mỗi phần c�
 `co-phien-1440-1` của PR 455 bị dừng ở phút 90, khi mọi bài đã in kết quả. Lượt sau, ngày 27/12, xanh ở 86 phút: chỉ còn dư 4 phút, nên gặp máy
 GitHub chậm là lại chạm hạn. Cùng ngày, PR 460 bị dừng ở phút 90 như vậy, và lượt của `main` (`b2fa5ee9c`, lượt 52123072274) bị dừng ở hai phần: `co-phien-1440-1` và `cach-ly-bai-db`. Chạm hạn không chặn gộp, nhưng làm `e2e-db` đỏ, và lời chủ kho là gộp khi CI xanh.
 
-Chủ kho đồng ý nâng hạn ngày 27/12/2026, 21:51: «Hạn CI 120 phút: đồng ý». Lời ấy trả lời câu hỏi về con số; hợp đồng này vẫn chờ duyệt.
+Chủ kho mới đồng ý **120**, ngày 27/12/2026, 21:51: «Hạn CI 120 phút: đồng ý». Chủ kho **chưa** đồng ý 150. Bản này khuyên 150 vì số đo sau lời ấy: lượt
+`main` 52123072274 bị cắt ở `cach-ly-bai-db`, và phần ấy ước cần 114 tới 124 phút trên máy chậm như vậy. Con số 150 chỉ có hiệu lực khi chủ kho duyệt hợp đồng này.
 
 Người dùng sản phẩm không thấy gì đổi. Hàng này chỉ đổi một hạn giờ của CI và bài kiểm canh hạn ấy. Luật sản phẩm: không
 chạm luật nào. Chủ kho tự sửa `.github/workflows/ci.yml`; máy không sửa tệp ấy.
@@ -34,7 +35,7 @@ Con số 90 của `e2e-db-phan` nằm trong ba hồ sơ đã ký. Duyệt hợp 
 
 | Hồ sơ | Chỗ hứa 90 | Sau hàng này |
 |---|---|---|
-| `e2e-db-narrow-on-pr` | AC-5 (lời chủ kho 02/12) | phần: 120; `e2e-db-khoa` và `e2e-db`: 90 |
+| `e2e-db-narrow-on-pr` | AC-5 (lời chủ kho 02/12) | phần: 150; `e2e-db-khoa` và `e2e-db`: 90 |
 | `bo-thu-dang-nhap-duoi-tran` | AC-1, AC-10 | như trên |
 | `ci-bai-db-ba-luong` | AC-3; OOS-1 để việc đổi hạn ra ngoài hàng ấy | như trên |
 
@@ -45,12 +46,12 @@ Không sửa chữ trong ba hồ sơ ấy: chúng ghi đúng điều đã ký l�
 - **AC-1** — đúng một loại việc được thêm giờ
   - Given: `ci.yml` của cây đang chấm.
   - When: bài kiểm của kho đọc hạn của ba việc `e2e-db-khoa`, `e2e-db-phan`, `e2e-db`.
-  - Then: `e2e-db-phan` là 120, hai việc kia là 90, cả tệp bài kiểm xanh và không ca nào bị bỏ qua.
+  - Then: `e2e-db-phan` là 150, hai việc kia là 90, cả tệp bài kiểm xanh và không ca nào bị bỏ qua.
     - Đổi hạn của bất kỳ việc nào trong ba việc thì bài đỏ, nêu tên việc, số đọc được và số phải có.
 - **AC-2** — `ci.yml` không đổi gì khác
   - Given: nhánh của hàng và chỗ nó tách khỏi `main`, tìm bằng `git merge-base HEAD origin/main`.
   - When: so `ci.yml` của hai bên từng dòng.
-  - Then: đúng một dòng mã đổi, là hạn của `e2e-db-phan`. Dòng chú thích nói về hạn (dòng 113) để nguyên hay sửa đều được; đã sửa thì phải có cả hai số 90 và 120.
+  - Then: đúng một dòng mã đổi, là hạn của `e2e-db-phan`. Dòng chú thích nói về hạn (dòng 113) để nguyên hay sửa đều được; đã sửa thì phải có cả hai số 90 và 150.
     - Nhánh không đổi tệp nào ngoài `ci.yml`, `tests/ci-yml-patch.test.ts`, hồ sơ này và `wiki/log/`.
     - Thêm, bớt hay đổi một dòng khác thì phép so đỏ và in chỗ lệch đầu tiên, cả chữ ở gốc lẫn chữ nay.
 - **AC-3** — bài kiểm chỉ đổi đúng chỗ đã duyệt
@@ -83,10 +84,10 @@ Bài toán một chiều: một con số, ba việc mang nó, một tệp bài c
   nó đòi hạn của mọi việc `e2e-db` là 90. Đó là hệ quả của việc thay lời hứa, không phải lỗi mới. Cổng không tự chạy lại nó.
 - Trên nhánh của hàng này, phép đo `bai-cu.py` của `e2e-db-release-pr` cũng đỏ, vì nó không cho tệp bài kiểm mất dòng nào.
   Vào `main` rồi thì nó so với `main` mới nên hết đỏ vì lý do này.
-- Dư địa ở ca chậm nhất: khoảng 11 phút với `co-phien-1440-1`, và gần như không còn với `cach-ly-bai-db` (ước 114 tới 124 phút trên máy chậm
-  như lượt 52123072274). Hàng này bớt phần lớn các lần bị cắt, không hứa hết. Muốn chắc thì chia lại hai nửa bài cơ sở dữ liệu ở một hàng sau.
+- Dư địa ở ca chậm nhất đã gặp, theo số ước: khoảng 26 phút, với `cach-ly-bai-db` (ước 114 tới 124 phút trên máy chậm
+  như lượt 52123072274). Một phần bị treo thật thì báo đỏ muộn hơn tối đa 60 phút so với hạn 90. Hàng này bớt phần lớn các lần bị cắt, không hứa hết. Muốn chắc thì chia lại hai nửa bài cơ sở dữ liệu ở một hàng sau.
 - Chủ kho chỉ sửa dòng 204 thì dòng chú thích 113 còn ghi «90 minutes for each of its jobs», sai với việc của các phần. Không
   ảnh hưởng tới máy; câu mẫu để sửa cùng lúc nằm ở `design.md`.
-- `bai-db-1` và `cach-ly-bai-db` cũng được chạy tới 120 phút, nhưng `tests/e2e-db/dem-giao-nhan.ts` vẫn cảnh báo «chia lại» từ phút 65.
+- `bai-db-1` và `cach-ly-bai-db` cũng được chạy tới 150 phút, nhưng `tests/e2e-db/dem-giao-nhan.ts` vẫn cảnh báo «chia lại» từ phút 65.
   Giữ mốc ấy có chủ ý: báo sớm vẫn có ích. Chú thích ở đó còn ghi 90 phút, để hàng sau sửa.
-- Cái giá trên `main`: lần gộp sau huỷ lượt CI đang chạy, nên muốn có một lượt trọn thì phải giữ yên `main` lâu hơn, có thể quá hai giờ.
+- Cái giá trên `main`: lần gộp sau huỷ lượt CI đang chạy, nên muốn có một lượt trọn thì phải giữ yên `main` lâu hơn, có thể tới hai giờ rưỡi.
