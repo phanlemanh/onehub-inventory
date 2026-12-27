@@ -7,7 +7,9 @@ risk_tier: T2
 surfaces: [ui]
 screens: [inbox]
 design_doc: docs/superpowers/specs/2026-12-27-mo-khoa-gui-khong-trung-nut-design.md
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-28
 ---
 
 # Acceptance Contract: mo-khoa-gui-khong-trung-nut
@@ -67,7 +69,7 @@ Hàng này không đổi vai nào: chỉ Trưởng nhóm được mở khoá, nh
 - **Giá hằng ngày của lối khuyên:** chạm lại chỗ cũ có thể trúng «Chưa chắc»: hộp đóng, phải mở lại. Không có gì bị ghi.
 - **Giới hạn đã biết:** bấm «Chưa chắc» rồi trong 0,6 giây bấm lại «Mở khoá gửi» ở gần như cùng một chỗ thì phải bấm thêm lần nữa. Đó là luật chống chạm hai lần dùng chung cho cả sản phẩm.
 - **Giới hạn đã biết:** trên điện thoại, các hộp khác vẫn xếp hai nút chồng lên nhau, nên hộp này trông khác chúng.
-- **Giới hạn đã biết:** chữ phóng to 200 % ở máy hẹp hơn 430 thì nút «Đúng là họ nhắn» tràn một phần khỏi hộp; nó vẫn không nằm ở chỗ «Mở khoá gửi».
+- **Giới hạn đã biết, do hàng này gây ra:** chữ phóng to 200 % thì nút «Đúng là họ nhắn» tràn một phần khỏi hộp ở bề rộng 360 (51 điểm) và 393 (18 điểm); mã trước hàng này không tràn ở hai bề rộng ấy. Ở 320 mã trước đã tràn 35 điểm, nay 91. Từ 430 không tràn. Nút vẫn không nằm ở chỗ «Mở khoá gửi» (đo 28/12, `evidence/cong-1/do-chu-200.txt`). Đã thử hai lối chữa ngày 28/12 và bỏ cả hai: xếp dọc, hay ngắt chữ cả hai nút. Hết tràn ngang, nhưng hộp cao thêm và ở 360×616 cả hai nút nằm dưới mép màn; khung hộp dùng chung không cuộn được.
 - **Giới hạn đã biết:** chưa thử trên máy thật. Bề cao dưới 500 chỉ đo ở máy nằm ngang 640×360.
 - **Lỗi thứ hai, đã nằm ở nhánh chính từ khi ZL-3 gộp (27/12, `b2fa5ee9c`):** trong ca của AC-5, «Đúng là họ nhắn» hiện lại đè lên «Đóng». Chỉ gặp được khi `MESSAGING_SERVICE_KEY` đã bật, nên ràng buộc ở trên che cả lỗi này.
 - **Sửa bài của ZL-3, câu hứa giữ nguyên:** ca «nothing can be confirmed while the card is on its way» trong `unlock.test.tsx` nay chỉ đếm nút bấm được, và đòi thêm chỗ trống ở AC-3.

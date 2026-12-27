@@ -1,0 +1,99 @@
+{
+  "feature_plain": "Trên điện thoại, Trưởng nhóm lỡ chạm lại chỗ vừa bấm «Mở khoá gửi» sẽ không còn vô tình xác nhận «Đúng là họ nhắn».",
+  "will_do": [
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ sẵn một chỗ trống cho «Đúng là họ nhắn» trong lúc đọc số cần gọi, để nút ấy không hiện ra dưới ngón tay đang bấm «Đóng». Không đọc được số thì hộp chỉ còn «Đóng»."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ giữ nguyên mọi chỗ khác: màn rộng, nút «Tìm trên Zalo» và các hộp khác trên điện thoại vẫn đặt nút như cũ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ chữa thêm lỗi thứ hai, lỗi này đã nằm sẵn trong bản chính: đồng nghiệp mở khoá trước rồi cuộc lại bị khoá, thì hộp chỉ còn «Đóng», nút xác nhận không hiện lại. Lỗi chỉ gặp được khi đã bật kết nối Zalo."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ KHÔNG để «Đúng là họ nhắn» nằm đè lên chỗ «Mở khoá gửi» vừa đứng. Đã đo 63 trường hợp khổ màn và câu lý do. Hai nút vẫn đủ chữ khi phóng chữ tới 150 %. Giới hạn: phóng chữ 200 % thì hàng này làm kém đi ở máy rộng 360 và 393: nút «Đúng là họ nhắn» tràn một phần khỏi hộp, còn bản chính hiện nay không tràn. Ở máy rộng 320 bản chính đã tràn sẵn, bản mới tràn nhiều hơn. Từ 430 trở lên không tràn. Đã thử hai cách chữa và bỏ: cả hai đẩy nút xuống dưới mép màn, vì hộp của sản phẩm chưa cuộn được khi cao hơn màn."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG ghi một cuộc gọi chưa ai gọi khi người dùng chạm lại chỗ vừa bấm. Trúng «Chưa chắc» thì hộp chỉ đóng lại."
+    },
+    {
+      "id": "AC-6",
+      "p": "Kiểm rằng Hộp thư không hiện số điện thoại đầy đủ, kể cả ở tin cũ chưa cuộn tới; đã kiểm trên bản chính, không thấy số nào."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không đổi khoảng chờ 0,6 giây chống chạm hai lần, không đổi chữ trong hộp, không đổi việc máy chủ ghi gì."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không làm nút gỡ một lần xác nhận đã bấm nhầm."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đụng nút «Ngắt» ở trang cài đặt Zalo; việc đó ghi ở hàng ZL-5 (kết nối Zalo)."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không đổi các hộp xác nhận khác, nên trên điện thoại hộp này xếp nút khác chúng."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Khổ màn: bốn bề rộng điện thoại với năm bề cao, máy nằm ngang và màn rộng, phủ hết dải bề cao từng bị lỗi (AC-1 chỗ đứng của nút, AC-4 chỗ giữ nguyên)."
+    },
+    {
+      "i": 1,
+      "p": "Cỡ chữ: thường, phóng 125 % và 150 % (AC-1 chỗ đứng của nút)."
+    },
+    {
+      "i": 2,
+      "p": "Câu lý do khoá: ngắn, vừa và dài nhất, vì câu càng dài thì nút mở càng đứng cao (AC-1 chỗ đứng của nút)."
+    },
+    {
+      "i": 3,
+      "p": "Lúc chạm lại: sau 0,6 giây, và bấm lại sau khi đóng hộp (AC-2 không ghi nhầm). Chạm trước 0,6 giây đã được chặn từ ZL-3 và được kiểm lại."
+    },
+    {
+      "i": 4,
+      "p": "Trạng thái của hộp: đang đọc số, đã có số, không đọc được số, đồng nghiệp đã mở khoá trước (AC-3 chỗ trống giữ sẵn, AC-5 lỗi thứ hai)."
+    },
+    {
+      "i": 5,
+      "p": "Chỗ có thể lộ số điện thoại: chữ trên trang, mọi tin trong cuộc và mọi câu trả lời của máy chủ (AC-6 kiểm riêng tư)."
+    },
+    {
+      "i": 6,
+      "p": "Hộp khác dùng chung khung: loại có và loại không có nút ghi (AC-4 chỗ giữ nguyên)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Câu hỏi trên thẻ từng thiếu một rủi ro: người quen tìm nút thoát ở bên trái có thể bấm nhầm nút ghi. Đã đổi cách khuyên: nút chính về bên phải; rủi ro ấy nay chỉ còn ở lối thứ hai và được nêu ở đó."
+    },
+    {
+      "i": 1,
+      "p": "Tiêu chí từng nói sai về các hộp khác trên điện thoại. Đã tách riêng và đo chỗ thật của một hộp khác."
+    },
+    {
+      "i": 2,
+      "p": "Từng thiếu trường hợp không đọc được số. Đã thêm vào tiêu chí và kiểm năm kiểu trả lời của máy chủ."
+    },
+    {
+      "i": 3,
+      "p": "Chưa đếm dòng ghi trong cơ sở dữ liệu. Đã xử một phần: trình duyệt dựng lại đúng lỗi ở ba khổ máy và đếm lời gọi. Không thêm bài cơ sở dữ liệu, vì hàng này không đổi máy chủ."
+    },
+    {
+      "i": 4,
+      "p": "Chữ bị cắt từng chỉ được xem ở một khổ ảnh. Đã đo ở cả 63 trường hợp và thêm ảnh máy nhỏ."
+    }
+  ]
+}

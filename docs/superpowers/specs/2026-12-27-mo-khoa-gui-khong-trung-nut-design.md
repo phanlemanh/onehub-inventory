@@ -48,7 +48,7 @@ một hộp đứng cạnh nhau. Ở mọi bề rộng: một chỗ trống đư
 ## Giới hạn
 
 - Chưa thử trên máy thật.
-- Chữ phóng to 200 % ở máy hẹp hơn 430: nút xác nhận tràn một phần khỏi hộp. Tới 150 % thì chữ của nút tự xuống dòng, không tràn.
+- Chữ phóng to 200 % ở máy hẹp hơn 430: nút xác nhận tràn một phần khỏi hộp. Ở 360 và 393 đây là điều mới: trước hàng này nút không tràn. Đã thử xếp dọc và thử ngắt chữ cả hai nút: hết tràn ngang nhưng đẩy cả hai nút xuống dưới mép màn ở 360×616, vì khung hộp dùng chung không cuộn được. Tới 150 % thì chữ của nút tự xuống dòng, không tràn.
 - Chạm lại chỗ cũ có thể trúng «Chưa chắc»: hộp đóng, phải mở lại. Không có gì bị ghi.
 - Trên điện thoại, các hộp khác vẫn xếp hai nút chồng lên nhau, nên hộp này trông khác chúng.
 - Thanh báo khoá đổi chiều cao vì nút có dòng riêng. Với câu lý do dài nhất: cao thêm khoảng 32 điểm ở bề rộng 360, thấp đi khoảng 7 điểm ở 320.
