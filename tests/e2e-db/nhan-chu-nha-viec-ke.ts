@@ -117,6 +117,7 @@ scene("E10 · việc kế ở Hộp thư là việc của Hôm nay", 600_000, as
       0,
     );
     const answer = await one.request.get(TASKS);
+    expect(answer.status(), `the next tasks do not answer: ${who}`).toBe(200);
     expect(
       (await answer.text()).includes(b.listing),
       `next task shown to a non-holder: ${who}`,

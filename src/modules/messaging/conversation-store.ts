@@ -71,8 +71,10 @@ async function entryViews(client: DbClient, rows: readonly EntryRow[]): Promise<
   const units = new Map((await readHolders(client, ids)).map((of) => [of.listingId, of] as const));
   return rows.map((row) => {
     const view = entryView(row);
-    const unit = row.listing ? units.get(row.listing) : undefined;
-    if (view.kind !== "out" || !unit) return view;
+    if (view.kind !== "out" || !row.listing) return view;
+    // A removed unit is read by nobody. The message still asked about one: called a plain message, it could be sent again.
+    const unit = units.get(row.listing);
+    if (!unit) return { ...view, ask: { gone: true } };
     const { unitCode, holder, mine } = unit;
     return { ...view, ask: mine ? { unitCode, again: true } : { unitCode, holder } };
   });

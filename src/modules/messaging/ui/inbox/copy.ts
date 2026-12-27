@@ -68,6 +68,9 @@ export const askedByHolder = (holder: string | null) =>
     ? `Tin này hỏi về ${NOUN} của ${holder}. Để ${holder} gửi lại.`
     : `${LABELS.Unit.pref} này chưa có ai giữ. ${LABELS.ClaimListing.pref} rồi gửi lại.`;
 
+/** The same place, when the unit was removed from the inventory: there is no keeper to leave it to. */
+export const ASKED_ABOUT_GONE = `${LABELS.Unit.pref} này không còn trong kho nên không gửi lại được.`;
+
 /** What a dialog was opened for is over: a colleague did something meanwhile. */
 export const CHANGED_MEANWHILE = "Cuộc này vừa đổi. Đóng ô này rồi xem lại.";
 export const INBOX_COPY = {

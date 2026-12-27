@@ -342,6 +342,15 @@ describe("a question from Today that did not go", () => {
     expect(document.body.textContent).toContain(why);
   });
 
+  it("the unit is in the inventory no more: why, in the place of the button", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [failed({ gone: true })] });
+    await open("/inbox/a?conversation=t-a");
+    expect(resend(), "a question about a removed unit can be sent again").toBeNull();
+    expect(document.body.textContent).toContain(
+      `${LABELS.Unit.pref} này không còn trong kho nên không gửi lại được.`,
+    );
+  });
+
   it("a message written in the inbox names no question", async () => {
     const plain = { ...failed({}), ask: undefined } as EntryView;
     answers["GET /inbox/a"] = talk("a", { entries: [plain] });

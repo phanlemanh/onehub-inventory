@@ -14,7 +14,14 @@ import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { Words as WordsView } from "../../conversation";
-import { askedByHolder, bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
+import {
+  ASKED_ABOUT_GONE,
+  askedByHolder,
+  bodySentence,
+  INBOX_COPY,
+  notSentSentence,
+  seeOnPhone,
+} from "./copy";
 
 // A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
 // sentence under it says what happened.
@@ -82,7 +89,9 @@ export function Entry({
               <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
-            {resent ? null : entry.ask && "holder" in entry.ask ? (
+            {resent ? null : entry.ask && "gone" in entry.ask ? (
+              <NotNow>{ASKED_ABOUT_GONE}</NotNow>
+            ) : entry.ask && "holder" in entry.ask ? (
               <NotNow>{askedByHolder(entry.ask.holder)}</NotNow>
             ) : (
               <Resend locked={locked} own={own} onPress={() => onResend(entry.text)} />
