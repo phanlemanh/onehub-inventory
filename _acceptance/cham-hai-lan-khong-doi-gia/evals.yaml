@@ -1,0 +1,64 @@
+schema_version: 1
+feature_slug: cham-hai-lan-khong-doi-gia
+# Own commands: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh <E1|E2|E3|E4>, written after the scope gate together with the breaks
+# (rang/pha-thu.mjs). Each command sets its own environment, checks that every test file exists, asks for the number of cases it names, then breaks a
+# copy of the code and asks for the pinned message.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
+    executor: script
+    chay_rieng: true
+    cmd: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh E1
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/workspace/ui/today-screen.tsx, src/components/candidate/bottom-sheet.tsx, tests/e2e/cham-hai-lan-khong-doi-gia.spec.ts]
+    expected: "exit 0; trình duyệt thật, ba chỗ mở: «Đổi giá» ở 360 và 414, bảng gọi từ Hôm nay ở 360, 414, 1024, 1440, bảng gọi từ hồ sơ căn ở 360 và 414. Mỗi chỗ: bấm hai lần cách 100, 200, 400 ms thì 0 lần ghi, câu hỏi còn mở, giá đã gõ còn; Enter hai lần, và giữ phím Enter 30 lần lặp, từ «Lưu» của cả hai bảng và từ ô giá của «Đổi giá»: 0 lần ghi, giá đã gõ còn, tiêu điểm sau lần đầu ở «Thôi»; hai nút của câu hỏi rời hẳn bề ngang của «Lưu», kể cả khi câu hỏi dài hai dòng và khung nhìn thấp còn 500 như lúc bàn phím mở; ở 360 và 414, chạm «Lưu» khi khung cao 500 rồi khung về chiều cao đủ và chạm lại đúng toạ độ cũ: 0 lần ghi, giá đã gõ còn (qua câu «Bỏ thay đổi?» thì chọn ở lại rồi đọc ô giá); «Thôi» 0 lần ghi, «Đổi giá» về ô giá, bảng gọi hỏi «Bỏ thay đổi?»; bấm xác nhận thì đúng 1 lần ghi (đối chứng cho bộ đếm). Chiều đỏ trên bản chép, mỗi phép đỏ đúng câu của nó: để nút xác nhận về mép phải thì «nằm dưới ngón tay»; bỏ tiêu điểm ở «Thôi» thì «tiêu điểm không ở «Thôi»»; trả từng bảng về mã hôm nay thì «bấm hai lần đã ghi giá», nêu tên bảng; cho câu hỏi mở với tiêu điểm ở nút xác nhận thì «giữ phím Enter đã ghi giá»."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-7
+    executor: script
+    chay_rieng: true
+    cmd: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh E2
+    paths: [src/modules/listings/ui/listing-cell-edit.tsx, src/modules/listings/ui/record-parts/quick-edit.tsx, src/components/candidate/form-dialog.tsx, tests/e2e/cham-hai-lan-khong-doi-gia.spec.ts]
+    expected: "exit 0; trình duyệt thật ở 360, 414, 1024, 1440. Căn bắt đầu ở «Đang bán», nên nấc đầu của danh sách (Đang giao dịch) khác nấc hiện tại. Chọn «Đã bán» bằng Enter rồi Enter nữa sau 80 và 200 ms: 0 lần ghi, trạng thái cũ, tiêu điểm về đúng ô hay khối; Enter lần ba: danh sách mở lại, 0 lần ghi; giữ phím Enter một giây (30 lần lặp): 0 lần ghi. Hộp vừa mở: tiêu điểm ở «Thôi», giá chốt và ngày bán vẫn điền sẵn. Ca không được chặn: đối chứng: bấm «Đổi trạng thái» thì đúng 1 lần ghi, Enter trong ô giá chốt cũng đúng 1. Chiều đỏ trên bản chép: bỏ focusCancel thì đỏ cả hai câu «Enter liền tay đã đổi trạng thái» và «giữ phím Enter đã đổi trạng thái»."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh E3
+    paths: [src/modules/listings/**, src/app/**, tests/cham-hai-lan-khong-doi-gia.test.tsx]
+    expected: "exit 0; giá lệch 20% trở xuống và ba kết quả gọi khác «Hạ giá»: một lần bấm «Lưu» là một lần ghi. Danh sách tệp gọi priceAsksAgain đọc từ mã, không gõ tay, bằng đúng danh sách khai trong bài; mỗi tệp có một dòng nói đo ở đâu, ở khổ nào, hay vì sao không cần; danh sách rỗng thì đỏ. Chiều đỏ trên bản chép: thêm một tệp gọi priceAsksAgain thì bài đỏ và nêu tên tệp ấy."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-5
+    covers: [AC-5, AC-6, AC-7]
+    executor: script
+    chay_rieng: true
+    cmd: bash _acceptance/cham-hai-lan-khong-doi-gia/rang/chay.sh E4
+    paths: [src/modules/listings/ui/**, tests/ap-0312/nut-gui.test.tsx, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx, tests/hom-nay-ngan.test.tsx, tests/e2e/sua-tren-o.spec.ts, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts, tests/e2e/ngan-goi-hoi-truoc-khi-bo.spec.ts]
+    expected: "exit 0; các bài đã ký của bốn hồ sơ sửa trên ô, sửa nhanh trên điện thoại, ghi cuộc gọi và hỏi trước khi bỏ chạy lại, không sửa một dòng nào của chúng (so với main: sáu tệp ấy không đổi). Bài nào phải đổi mong đợi thì dừng và nêu ra, không tự đổi."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    covers: [AC-4, AC-7]
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/**]
+    steps:
+      - "Mở các ảnh evidence/sau-*.png, sáng và tối, ở 360 và 1440, chụp trên đúng bản được chấm: câu hỏi của bảng «Đổi giá», câu hỏi của bảng gọi, hộp «Đổi sang Đã bán» vừa mở."
+      - "Tìm hai nút, chỗ đứng của tiêu điểm và câu hỏi."
+    expected: "Hai nút của câu hỏi giá ở mép trái, đọc rõ, không chữ bị cắt ở 360; viền tiêu điểm nằm trên «Thôi» ở cả ba chỗ; giá chốt và ngày bán vẫn điền sẵn."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E6
+    criterion: AC-5
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can. Phép này chỉ canh bố cục của hồ sơ căn, không phải bằng chứng cho hành vi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
