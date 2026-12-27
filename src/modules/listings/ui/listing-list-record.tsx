@@ -33,7 +33,7 @@ import { DetailsEditProvider, type DetailsEditApi } from "./listing-details-edit
 import { listingRecord, type FullRecordInput } from "./listing-record";
 import { samplePhotoSource } from "./photos/sample-source";
 import { PhotoSourceProvider } from "./photos/source";
-import { callModeNow, enterCallMode } from "./record-parts/call-mode-store";
+import { callModeNow, enterCallMode, type CallStart } from "./record-parts/call-mode-store";
 import { CallSavedContext, type OnCallSaved } from "./record-parts/call-saved";
 import type { LastCalls } from "./record-parts/last-calls";
 import { ReadAgainContext } from "./record-parts/read-again";
@@ -66,8 +66,11 @@ export interface ListRecordUnits {
 
 /** How the screen moves the record beside its list. */
 export interface ListingRecordDoor {
-  /** Opens the unit's record in its call mode. A call already being recorded there keeps its words and takes the focus. */
-  call: (id: string) => void;
+  /**
+   * Opens the unit's record in its call mode, on a call begun somewhere else with `start`. A call already being recorded
+   * there keeps its words and takes the focus.
+   */
+  call: (id: string, start?: CallStart) => void;
   /**
    * Closes the record once a call recorded in it is saved. In its call mode it held nothing else; under a phone's sheet it is
    * the record as it was, and what is typed there is asked about first.
@@ -232,10 +235,10 @@ export function ListingListRecord({
   useImperativeHandle(
     door,
     () => ({
-      call: (id) => {
+      call: (id, start) => {
         const recording = callModeNow() === id ? callResults() : null;
         if (recording) return recording.focus();
-        frame.current?.open(id, { before: () => enterCallMode(id), focus: callResults });
+        frame.current?.open(id, { before: () => enterCallMode(id, start), focus: callResults });
       },
       finish: () => {
         const its = frame.current;

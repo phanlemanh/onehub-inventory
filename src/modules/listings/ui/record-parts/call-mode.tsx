@@ -58,7 +58,7 @@ import {
   type CallPick,
   type CallProblem,
 } from "./call-mode-rules";
-import { leaveCallMode } from "./call-mode-store";
+import { callStart, leaveCallMode } from "./call-mode-store";
 import { CallSavedContext } from "./call-saved";
 import { callInWords } from "./call-words";
 import { CompareCompact } from "./compare-compact";
@@ -193,7 +193,7 @@ export function CallMode({
   // from that one, and compares with it. `price` is null until a price is typed, so the one shown is never sent by itself.
   const listPrice = api?.onWay?.(listing.id)?.listPrice ?? listing.listPrice;
   const [draft, setDraft] = useState<Omit<CallDraft, "price"> & { price: string | null }>(() => ({
-    outcome: null,
+    outcome: callStart()?.outcome ?? null,
     deal: null,
     price: null,
     closePrice: "",

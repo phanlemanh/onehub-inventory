@@ -23,7 +23,8 @@ Vì vậy chữa ở gốc là **làm mối nối còn thiếu**, rồi cho rào
 3. **Nhắn.** Từ 768, ô nhắn đứng trong chính khung ấy, thay chỗ hồ sơ. Ruột ngăn của ZL-5 giữ nguyên.
 4. **Một cách lưu.** Ngăn đáy của điện thoại và chế độ gọi cùng gửi một thứ: một cuộc gọi của căn (`sheetCall`, `call-mode-rules.ts`). Ba đường lưu cũ
    của ngăn (giá, chủ xác nhận, trạng thái) bị gỡ.
-5. **Dáng chọn lúc bấm, giữ tới khi đóng.** Đổi bề rộng cửa sổ giữa chừng không đổi thứ đang mở, nên không mất chữ.
+5. **Dáng chọn lúc bấm, giữ tới khi đóng.** Đổi bề rộng cửa sổ giữa chừng không đổi thứ đang mở, nên không mất chữ. Tải lại trang thì chọn lại dáng theo bề
+   rộng lúc ấy: cuộc gọi điện thoại đang giữ mở tiếp trong ngăn đáy ở điện thoại, trong hồ sơ của căn ở cửa sổ từ 768, với kết quả đã chọn.
 6. **Dưới 800.** Chế độ gọi mở trong khung ở mọi bề rộng của danh sách khi cửa sổ từ 768; khung rộng 320 như ở 800. Hết ngăn phải thứ hai của
    Bảng hàng.
 7. **Ngăn đáy.** Còn một cạnh. Không cao hơn màn: phần giữa cuộn, tên và nút luôn thấy.
@@ -162,7 +163,8 @@ Một câu duy nhất, viết theo `design:ux-copy` (ổ cắm `decision:plug-co
 
 ## Cho hàng sau
 
-- **ZL-6** mở hồ sơ ở chế độ gọi với kết quả điền sẵn: thêm tham số vào `ListingRecordDoor.call`, không dựng ngăn mới.
+- **ZL-6** mở hồ sơ ở chế độ gọi với kết quả điền sẵn: mở rộng `start` của `ListingRecordDoor.call` (`CallStart`, nay chỉ có kết quả), không dựng ngăn
+  mới.
 - Thứ đứng trong khung thay chỗ hồ sơ (`instead`) **rời trang ngay khi bấm đóng**, không đợi khung mờ hết. Trạng thái cần giữ thì giữ ở màn, không
   giữ trong ruột.
 - Mã nào cần biết một bước Lùi hay Tới trước khi trang vẽ lại thì dùng `hearMovesFirst` của `page-moves.ts`, không tự nghe `popstate`. Bài kiểm về

@@ -126,3 +126,60 @@ describe("the window goes past 768 px while the person writes", () => {
     },
   );
 });
+
+// The tab keeps the call a phone is in the middle of (row hom-nay, AC-7), so it goes on once the page is loaded again.
+describe("a call begun on a phone, and the page loaded again", () => {
+  const chosen = () =>
+    document.querySelector('[data-call-choice="lower"]')?.getAttribute("aria-pressed");
+  const open = () => [P.recordShown(), P.slot("sheet-content") !== null];
+  /** What a page keeps in its memory goes with it; what the tab keeps does not. */
+  const loadedAgain = async (px: number, query = "") => {
+    cleanup();
+    leaveCallMode();
+    await T.windowAt(px);
+    await T.open({}, query);
+  };
+  const begun = async () => {
+    await T.windowAt(PHONE);
+    await T.open();
+    await T.pressOn(T.ONE, TODAY_COPY.call);
+    await P.press(document.querySelector('[data-call-choice="lower"]'), "«Hạ giá»");
+  };
+
+  it("on a wider window goes on in the unit's record, with the result picked so far, once", async () => {
+    await begun();
+    await loadedAgain(WIDE);
+    expect(open(), "ngăn đáy trên máy tính").toEqual([T.ONE, false]);
+    expect(chosen(), "mất kết quả đã chọn").toBe("true");
+    expect((document.activeElement as HTMLElement).dataset["slot"]).toBe("call-result");
+    // The record has it from here on: closed, it does not come back by itself.
+    await P.closeRecord();
+    await loadedAgain(WIDE);
+    expect(open(), "cuộc gọi đã đóng tự mở lại").toEqual([null, false]);
+  });
+
+  it("comes in place of the record the address names", async () => {
+    await begun();
+    await loadedAgain(WIDE, `?record=${T.TWO}`);
+    expect(open()).toEqual([T.ONE, false]);
+    expect(chosen()).toBe("true");
+  });
+
+  it("on a phone goes on in its sheet, which stays as the window turns wide", async () => {
+    await begun();
+    await loadedAgain(PHONE);
+    expect(open()).toEqual([null, true]);
+    expect(chosen(), "mất kết quả đã chọn").toBe("true");
+    await T.windowAt(WIDE);
+    expect(open(), "hai khung cùng một cuộc gọi").toEqual([null, true]);
+    expect(chosen()).toBe("true");
+  });
+
+  it("a call pressed afterwards starts with nothing picked", async () => {
+    await begun();
+    await loadedAgain(WIDE);
+    await P.closeRecord();
+    await T.pressOn(T.TWO, RECORD);
+    expect(chosen(), "cuộc gọi mới mang kết quả của cuộc trước").toBe("false");
+  });
+});

@@ -48,7 +48,14 @@ import { AskPanel, type AskDoor } from "@/modules/messaging/ui";
 
 import { byAsk } from "../ask-order";
 import { askSentenceFor } from "../ask-sentences";
-import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
+import {
+  forgetCall,
+  keepCall,
+  keptCall,
+  useKeptCall,
+  type CallChoice,
+  type KeptCall,
+} from "./call-session";
 import { TODAY_COPY as C, resultLine, waitingLine, waitingReason, type Word } from "./today-copy";
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
 import { todayRow, unitNameOf } from "./today-row";
@@ -208,20 +215,28 @@ export function TodayScreen({
     focusTo.current = null;
   }, [active, queue]);
 
-  // A call kept by this tab opens its sheet again after a reload, with the choice made so far (AC-7). Checked once,
-  // when the tab's storage can first be read; later the sheet's own open and close decide.
+  // A call kept by this tab goes on after a reload, with the choice made so far (AC-7): on a phone in its sheet, on a wider
+  // window in the unit's record. Checked once, when the tab's storage and the window's width can first be read; later the
+  // sheet's own open and close decide.
   const kept = useKeptCall();
   const [restored, setRestored] = useState(false);
-  if (!restored && kept !== undefined && queue !== null) {
+  const [toRecord, setToRecord] = useState<KeptCall | null>(null);
+  if (!restored && kept !== undefined && phone !== undefined && queue !== null) {
     setRestored(true);
     const item = [...queue.items, ...(queue.reminders?.items ?? [])].find(
       (i) => i.listing.id === kept?.listingId,
     );
-    if (item) {
+    if (item && phone) {
       setFirstChoice(kept?.choice ?? null);
       setActive(item.listing);
-    }
+    } else if (item) setToRecord(kept);
   }
+  // The record has it from here on, and keeps it as any call recorded there.
+  useEffect(() => {
+    if (toRecord === null) return;
+    forgetCall();
+    record.current?.call(toRecord.listingId, { outcome: toRecord.choice });
+  }, [toRecord]);
 
   // On a phone, whether each unit has an owner's number, so its card says so before the tap (ST-today-chua-co-so). The
   // owners' list gives the last digits only: nothing is revealed and no number reaches the page.
