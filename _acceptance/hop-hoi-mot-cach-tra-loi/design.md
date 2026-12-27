@@ -1,6 +1,6 @@
 # Thiết kế: lấy lại chữ sau lần lưu bị từ chối, và hộp xác nhận không nhận nhầm cú bấm
 
-Chỉ ở máy tới khi có bản sửa. Mã đọc ở `7d4b0776e`, 27/12/2026.
+Mã đọc ở `7d4b0776e`, 27/12/2026.
 
 ## Vì sao mất chữ, vì sao nhận nhầm
 
@@ -51,6 +51,8 @@ Lượt bấm thật: 27/12 14:01, trên `7d4b0776e`, 10 ca đạt, mã thoát 0
 4. **Đổi vai** báo ở dải đầu màn: dải nhận thêm một nút gọi hàm, cạnh `retry` và liên kết đang có. Đời của dải và nút: bảng riêng trong
    hợp đồng. `useTell` (`member-dialogs.tsx`) đang gỡ dải theo `open` và khi rời màn; phần thêm là nghe dải bị lời khác thay để đưa câu và nút xuống
    lời báo góc màn, và không đặt nút vào dải «Mất kết nối mạng», vì dải ấy tự gỡ khi có mạng lại.
+   Dải có «Mở lại» đứng yên dưới thanh đầu màn khi cuộn: xem ảnh trước vòng một thì thấy người ở cuối danh sách không thấy lời báo. Dải khác cuộn như cũ. Hai lần đổi
+   vai cùng hỏng: người trước giữ dải, người sau có lời báo góc màn.
    **Chỗ của lời báo đứng lâu.** Một vùng thông báo thứ hai (`toasterId` của sonner 2.0.8) đặt trên thanh dưới, tách khỏi vùng của lời báo thường, ẩn khi có hộp mở.
    Bản dựng thử đã chạy được. Thanh dưới còn hiện tới dưới 768 px, còn khổ «điện thoại» của sonner chỉ tới 600 px, nên khoảng cách phải theo thanh, không theo sonner.
 5. **Hộp xác nhận.** `useChange` và ba hộp nhập dùng để xác nhận nhận luật của `own-press.ts`, chỉ trên nút làm. `second-press.ts` không đổi.
@@ -176,7 +178,7 @@ Theo mã thì không bài nào phải nới; chưa chạy. Bài trình duyệt n
 |---|---|---|
 | Hộp nhập chung, hộp xác nhận chung | mở rộng | thêm luật vào khối đang có |
 | Lời báo có một nút | dùng | đã có ở lời báo sau khi gửi link |
-| Dải báo đầu màn | mở rộng | thêm nút gọi hàm |
+| Dải báo đầu màn | mở rộng | thêm nút gọi hàm; có nút ấy thì đứng yên khi cuộn |
 
 ### 6. Khuôn IA đã chọn + căn cứ
 

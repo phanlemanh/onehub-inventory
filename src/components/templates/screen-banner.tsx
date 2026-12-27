@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import { FRAME_COPY } from "./frame-copy";
 
@@ -105,10 +106,31 @@ export function ConnectionWatcher() {
   return null;
 }
 
+/**
+ * A banner that brings back what was not saved stays in sight as the page scrolls, under the top bar: it is the only way
+ * back, and the person may be far down a list. What the keyboard reaches is scrolled clear of it. Any other banner stands
+ * at the head of the screen, as before.
+ */
 export function ScreenBanner() {
   const banner = useScreenBanner();
+  const place = useRef<HTMLDivElement>(null);
+  const stays = !!banner?.press;
+  useEffect(() => {
+    if (!stays) return;
+    const root = document.documentElement;
+    const clear = () => {
+      const bar = place.current!;
+      root.style.scrollPaddingTop = `${(parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight}px`;
+    };
+    clear();
+    window.addEventListener("resize", clear);
+    return () => {
+      window.removeEventListener("resize", clear);
+      root.style.scrollPaddingTop = "";
+    };
+  }, [stays]);
   if (!banner) return null;
-  return (
+  const shown = (
     <div
       role="alert"
       data-slot="screen-banner"
@@ -137,6 +159,12 @@ export function ScreenBanner() {
           {banner.action.label}
         </Button>
       ) : null}
+    </div>
+  );
+  // Its own ground: the banner's colour lets through what scrolls under it.
+  return (
+    <div ref={place} className={cn(stays && "sticky top-12 z-10 bg-background")}>
+      {shown}
     </div>
   );
 }

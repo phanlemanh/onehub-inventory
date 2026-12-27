@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: []
-status: approved
+status: implemented
 design_doc: _acceptance/hop-hoi-mot-cach-tra-loi/design.md
 approved_by: Manh Phan
 approved_at: 2026-12-27
@@ -22,7 +22,7 @@ không lấy lại được chờ 0,6 giây, còn hộp xác nhận chung để 
 
 Mã đọc và đo trên `main` ở `7d4b0776e`. Hạng T3 vì chạm hộp ở Thành viên và Bàn giao, và hộp gộp, xoá liên hệ.
 
-**Hồ sơ này chỉ ở máy tới khi có bản sửa.** Kho công khai; nó tả lỗi chưa sửa.
+Hồ sơ này ở lại máy tới khi có bản sửa, và được đẩy cùng bản sửa.
 
 Source input: `rhl-nhap-pham-vi.md` ở thư mục ghi chú của đợt · thẻ Cổng Bằng chứng của `don-mot-khoi-mot-kieu`, ô 1.3
 

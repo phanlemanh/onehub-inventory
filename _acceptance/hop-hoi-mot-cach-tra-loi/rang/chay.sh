@@ -33,7 +33,7 @@ sweep() {
 }
 # Cases of the browser on the lane's Postgres (make db-up), on a page slowed CPU_RATE times: 360 and 1440 side by side, each
 # with a server and a database of its own. No --reporter: it would leave out the guard that reads what React says.
-export DB_LANE="${DB_LANE:-h}" DB_PORT="${DB_PORT:-5596}" CPU_RATE="${CPU_RATE:-6}"
+export DB_LANE="${DB_LANE:-h}" DB_PORT="${DB_PORT:-5613}" CPU_RATE="${CPU_RATE:-6}"
 pw() { # pw <config> <spec> <cases> <width…>
   local config="$1" spec="$2" cases="$3" size out red=0 pids=()
   shift 3

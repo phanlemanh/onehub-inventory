@@ -83,8 +83,8 @@ describe.each(BOXES.filter((_, i) => i % parts === part - 1))("mo-lai: $name", (
     await leave(way);
     await give(at.fails[fail]);
     expect(notices(), `one notice: ${JSON.stringify(notices())}`).toHaveLength(1);
-    if (at.about) expect(notices()[0]).toContain(at.about());
     expect(wayBack(), `words lost after a refused save: ${at.name}`).toHaveLength(1);
+    if (at.about) expect(notices()[0]).toContain(at.about());
     expect(box(), "a box came back by itself").toBeNull();
     await reopen();
     expect(holds(), `words lost after a refused save: ${at.name}`).toEqual(typed);

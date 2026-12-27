@@ -16,10 +16,13 @@ SECOND = "src/components/candidate/second-press.ts"
 OWN = "src/components/candidate/own-press.ts"
 FOOT = "src/components/candidate/record-footer.ts"
 REGIONS = "src/components/templates/notice-regions.tsx"
+BANNER = "src/components/templates/screen-banner.tsx"
 NOTIFY = "src/components/templates/notify.ts"
 TWICE = ["playwright.config.ts", "tests/e2e/mot-khoi-mot-kieu.spec.ts"]
 STAND = ["playwright.db.config.ts", "tests/e2e-db/hop-hoi.spec.ts"]
 APART = "the page goes by the time of the press"
+# A case that runs at one width only; the others are the phone's.
+WIDE = {"two quick presses in a menu"}
 
 FAULTS = [
     ("AC-11", "no rule", {SECOND: swap("  useEffect(listen, []);\n", "  useEffect(() => void listen, []);\n")}, TWICE,
@@ -38,6 +41,10 @@ FAULTS = [
      "covers a button of the open box"),
     ("AC-12", "without the ×", {NOTIFY: swap("closeButton: true", "closeButton: false")}, STAND, "one, two, three",
      "no way to dismiss"),
+    ("AC-12", "the banner scrolls away with its way back", {BANNER: swap('stays && "sticky top-12 z-10 bg-background"', '""')}, STAND,
+     "the way back in the banner", "out of sight at the foot"),
+    ("AC-12", "the banner over what the keyboard reaches", {BANNER: swap("    clear();\n    window", "    window")}, STAND,
+     "the way back in the banner", "the focus is under the banner"),
 ]
 
 
@@ -62,7 +69,7 @@ def main() -> int:
                 with open(at, "w", encoding="utf-8") as f:
                     f.write(text)
             done = subprocess.run(
-                ["npx", "playwright", "test", "-c", config, spec, "--project=360", "--retries=0", "-g", cases],
+                ["npx", "playwright", "test", "-c", config, spec, f"--project={1440 if cases in WIDE else 360}", "--retries=0", "-g", cases],
                 cwd=root, capture_output=True, text=True, env=dict(os.environ, NO_COLOR="1"),
             )
             for at, text in was.items():

@@ -65,9 +65,11 @@ test.beforeEach(({ browserName: _ }, info) => {
   test.skip(!HERE(info.project.name), "360 and 1440");
   test.setTimeout(420_000);
 });
-test.afterEach(async () => {
+test.afterEach(async ({ browserName: _ }, info) => {
   await page?.unrouteAll({ behavior: "ignoreErrors" });
   await page?.context().setOffline(false);
+  // The page is one for all cases: a width a case asked for is not the next one's.
+  await page?.setViewportSize(info.project.use.viewport!);
 });
 test.afterAll(async () => {
   await page?.context().close();
@@ -226,6 +228,19 @@ async function lost(at: At, hand: Hand = "chuột") {
   await line.over();
   return typed;
 }
+/** What part of it the reader sees now, 0 to 1. The page is not scrolled to it: a press of the test would do that. */
+const inSight = (el: Locator) =>
+  el.evaluate((of) => {
+    const r = of.getBoundingClientRect();
+    let seen = 0;
+    for (const x of [0.1, 0.5, 0.9])
+      for (const y of [0.1, 0.5, 0.9]) {
+        const at = document.elementFromPoint(r.x + x * r.width, r.y + y * r.height);
+        if (at && of.contains(at)) seen += 1;
+      }
+    return seen / 9;
+  });
+const toFoot = () => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 const question = () => page.locator('[data-slot="record-leave"], [data-slot="discard-changes"]');
 const anyBox = () =>
   page.locator('[role="dialog"]:visible:not([aria-modal="false"], [data-slot="record-panel"])');
@@ -247,6 +262,9 @@ test.describe("that: the words come back and are saved once", () => {
         await go(page, at.path());
         const typed = await lost(at, hand);
         expect(await at.saved(), "saved though the server refused").toBe(0);
+        await toFoot();
+        await dungYen(page);
+        expect(await inSight(wayBack(page)), "the way back is out of sight").toBe(1);
         await press(hand, wayBack(page));
         await at.box().waitFor();
         await dungYen(page);
@@ -866,6 +884,41 @@ test.describe("cho-dung: where the notices that stay stand", () => {
     await page.emulateMedia({ colorScheme: "light" });
   });
 
+  test("cho-dung: the way back in the banner stays in sight, and covers nothing in use", async ({
+    browserName: _,
+  }, info) => {
+    for (const width of widths(info.project.name)) {
+      await page.setViewportSize({ width, height: info.project.use.viewport!.height });
+      await ROLES.undo();
+      await go(page, ROLES.path());
+      await lost(ROLES);
+      for (const place of ["foot", "head"]) {
+        await page.evaluate(
+          (foot) => window.scrollTo(0, foot ? document.documentElement.scrollHeight : 0),
+          place === "foot",
+        );
+        await dungYen(page);
+        expect(await inSight(wayBack(page)), `out of sight at the ${place}, ${width}`).toBe(1);
+        expect(await inSight(slot("app-shell-top-bar")), "over the top bar").toBe(1);
+      }
+      if (width < 768) {
+        await toFoot();
+        expect(await covered(bar()), "covers the bottom bar").toBe(0);
+      }
+      // By the keyboard, up the list from its foot: what has the focus is never under the banner.
+      const rows = page
+        .locator("main")
+        .getByRole("button", { name: new RegExp(`^${GRID_COPY.rowActions.more("")}`) });
+      await toFoot();
+      await rows.last().focus();
+      for (let i = await rows.count(); i > 1; i -= 1) {
+        await page.keyboard.press("Shift+Tab");
+        const focused = page.locator(":focus");
+        expect(await inSight(focused), `the focus is under the banner, ${width}`).toBe(1);
+      }
+    }
+  });
+
   test("cho-dung: an open box has none over it, and they come back", async ({
     browserName: _,
   }, info) => {
@@ -971,11 +1024,23 @@ test.describe("anh: the pictures to look at", () => {
       await at.undo();
       await go(page, at.path());
       await lost(at);
+      await toFoot();
       await shot(`${name}-1-loi-bao`, scheme);
       await press("chuột", wayBack(page));
       await at.box().waitFor();
       await shot(`${name}-2-mo-lai`, scheme);
     }
+    // Two refused, one after the other: one has the banner, the other stands at the foot.
+    await ROLES.undo();
+    await go(page, ROLES.path());
+    await lost(ROLES);
+    const other: At = { ...ROLES, open: (hand) => more(hand, SECOND, label("ChangeRoles")) };
+    const { line } = await left(other);
+    line.refuse();
+    await expect(wayBack(page)).toHaveCount(2);
+    await line.over();
+    await toFoot();
+    await shot("doi-vai-3-hai-loi-bao", scheme);
     if (!phone) return;
     await KEEPER.undo();
     await go(page, KEEPER.path());
